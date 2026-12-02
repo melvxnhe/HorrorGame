@@ -104,7 +104,9 @@ Acceptance: evening walking/sofa captures mean luma 23-24/255 after x1.3 with tr
 **M2 approved by the Lead 2026-12-02.** Evidence: `python3 Tools/look_check.py Captures/evening/` = 28/28 PASS (re-run by the Lead), grey-box still 44/44. Mean luma at 1080p: WalkLiving 25.5, WalkHallway 22.8, WalkBedroom 22.5, Sofa 23.7 (check range 20-27), p1 1.8-2.8. Bake FTF-CHECK 12/12 (Shadowmask, Directional, size 512, 10 texels/unit, ambient, max 4 overlapping Mixed lamps). Lamp, fill and sun intensities are the report's; the tuning used albedo tints, fill placement and lamp ranges only (DECISIONS G13-G18). Check (b) runs unskipped on the Desk shot (right share 0.92/0.95). Frames viewed by the Lead against figures 1, 4, 11.
 Open points carried forward: (1) the living-room mean sits at the upper end (25.5; bake-to-bake variation about 1.5 levels): re-check after every re-bake; (2) the Desk capture pose now faces the mounted print used for check (b): M3 adds a separate seated desk view so the Desk rig still shows the desk (§8.1); (3) night feasibility bake gave 4-7/255 at x2.0 against 12.5: M3 needs night fill work; (4) the coffee-table top shows a faint diagonal from the model geometry; (5) evening sidecars record commit 54b3194 (HEAD at capture time; tuning code committed directly after).
 
-### M3 Night and camera feel (branch `m3-night-camera`)
+**Correction to the M2 approval (Lead, 2026-12-02, found in M5).** The M2 numbers above were measured on a wrong picture. The Editor batch capture rendered before the Editor had bound the baked reflection probes, so every specular reflection was black (DECISIONS LL13). The built player binds them on load and reads much higher on the same scene: WalkLiving 36.4 with the look (25.5 in the M2 capture), blacks lifted (p1 8.9). The capture tool is fixed (`EditorLightingBind.BindNow`, Editor 35.8 vs player 36.4 after the fix). Consequence: the M2 evening tuning does not meet §10.12 item 4 in the player; evening and night are re-tuned in M3 on the corrected picture. Process change from here on: a lighting milestone is approved only when the Editor captures and a capture from the built player agree (M5 `Tools/unity/player_capture.sh`).
+
+### M3 Night and camera feel (branches `m3-night` for lighting, `m3-night-camera` for camera code; merged into `m3-night`)
 | Task | Owner | Status |
 |---|---|---|
 | Night scene per §10.3 step 11, re-bake, gain x2.0 | SONNET | [ ] |
@@ -140,8 +142,8 @@ Acceptance: both reviews answered issue by issue; final captures (every state x 
 
 ## Risks the Lead is tracking
 
-1. **No Unity license in the cloud container** until the human signs in. Everything that needs the Editor waits; code is compile-checked against the Editor's managed DLLs meanwhile.
-2. **No GPU here.** Editor runs on software rendering (Xvfb + llvmpipe or lavapipe). Stills are fine; frame rate cannot be judged here. The Windows build cannot be run here (Direct3D 11 path unverified by us): human check.
-3. **Push access to the repo is not granted yet.** Commits are local until it is.
+1. **Unity license lives only in this cloud container** (HUMAN_TODO H1, done). A new session needs a new sign-in.
+2. **No GPU here.** Editor and player run on software rendering (Xvfb + llvmpipe). Stills are fine; frame rate cannot be judged here. The Windows build cannot be run here (Direct3D 11 path unverified by us): human check (H5).
+3. **Editor captures are not the player.** Found in M5 (DECISIONS LL13): a batch capture can differ from the built player (reflection probes were not bound). Mitigation: player captures from the Linux build are part of every lighting approval; the Windows/D3D11 player stays a human check.
 4. **The report's Unity code was never compiled.** Expect API/shader fixes; the maths must stay identical (§10.9 lists what was validated).
 5. **Lightmapper differs from the 2018 original.** Baked brightness will differ (§10.3 step 8); tune by measured luma, not by copying intensities blindly, and log every deviation.
