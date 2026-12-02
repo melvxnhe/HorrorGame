@@ -63,3 +63,6 @@ LightingData.asset.meta text eol=lf
 
 # The report keeps normal git blobs (existing figures are not converted). Must stay AFTER the LFS patterns.
 docs/** !filter !diff !merge
+
+# TMP SDF font atlases (serialised as hex text, 6-25 MB each): keep out of normal git history
+Assets/FtfLook/UI/FontAssets/*.asset filter=lfs diff=lfs merge=lfs -text

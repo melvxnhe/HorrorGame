@@ -586,7 +586,10 @@ namespace FtfLook.EditorTools
             if (go == null) return;
             var c = go.GetComponent<Canvas>(); var s = go.GetComponent<CanvasScaler>();
             if (c == null || s == null) { Add(label + " canvas", false, "Canvas/CanvasScaler missing on root"); return; }
-            Add(label + " canvas mode " + mode, c.renderMode == mode, c.renderMode.ToString());
+            // Canvas.renderMode reads back as ScreenSpaceOverlay for a prefab asset whose Render Camera is still empty (bound at run time by
+            // FtfMenuCanvasBinder); the serialized value is what the prefab really stores, so read that.
+            var storedMode = (RenderMode)new SerializedObject(c).FindProperty("m_RenderMode").intValue;
+            Add(label + " canvas mode " + mode, storedMode == mode, storedMode.ToString());
             Add(label + " scaler ScaleWithScreenSize " + refRes.x + "x" + refRes.y,
                 s.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize && s.referenceResolution == refRes, s.uiScaleMode + " " + s.referenceResolution);
             bool ok = s.screenMatchMode == match && (match == CanvasScaler.ScreenMatchMode.Expand || Near(s.matchWidthOrHeight, matchValue, 1e-4f));
