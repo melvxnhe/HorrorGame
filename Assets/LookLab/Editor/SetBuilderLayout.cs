@@ -115,7 +115,7 @@ namespace LookLab.EditorTools
             F.Frustum(new Vector3(4.75f, 0.03f, 4.0f), 0.014f, 0.014f, 1.27f, 8, "PostMetal");
             F.Frustum(new Vector3(4.75f, 1.28f, 4.0f), 0.21f, 0.14f, 0.30f, 16, ShadeMat);
             // hall ceiling fixtures, bedroom ceiling fixture
-            foreach (var x in new[] { 7.6f, 10.8f }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
+            foreach (var x in new[] { MixedLamps[3].pos.x, MixedLamps[4].pos.x }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
             F.Frustum(new Vector3(14.4f, 2.53f, 2.0f), 0.24f, 0.24f, 0.07f, 16, FixtureMat);
             // desk lamp (box built, DECISIONS G6): base, two arms, shade; stands on the desk top (0.71) against the south wall, shade over the desk
             var lampBase = new Vector3(5.45f, 0.71f, 0.25f);
@@ -309,9 +309,9 @@ namespace LookLab.EditorTools
         {
             new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.2f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.2 (re-tune with reflections)
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
-            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
+            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa); G25: 3.2 (its box off hall lamp 2: shadowmask channels)
             new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
-            new Lamp("L_Hall2", new Vector3(11.0f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.0 (its sphere off the floor lamp's)
+            new Lamp("L_Hall2", new Vector3(11.9f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.9 (its box off the floor and desk lamps': shadowmask channels)
             new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
             new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
         };
@@ -447,14 +447,16 @@ namespace LookLab.EditorTools
                             if (c > max) { max = c; at = p; roomAt = r.n; }
                         }
             Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps" +
-                      " (point-based; Unity assigns shadowmask channels by sphere-to-sphere overlap: the bake check MixedLampsBakeOutput is the authority)");
-            // Unity's rule: two Mixed lights conflict when their range spheres intersect; each gets one of 4 channels, a light left without one is baked.
+                      " (point-based; Unity assigns shadowmask channels by overlap of the lamps' bounding boxes: the bake check MixedLampsBakeOutput is the authority)");
+            // Unity's rule: two Mixed lights conflict when their bounding boxes (centre +- range on every axis) intersect; each gets one of 4 channels, a light
+            // left without one is baked. Boxes, not spheres (G25): the sphere graph of the 2026-12-02 bake that demoted L_Hall2 had a free channel for it,
+            // the box graph reproduces both demotions seen (L_Hall1, L_Hall2) with some lamp order. Zero failing orders = no order can demote a lamp.
             // The order Unity colours them in is not documented, so count the lamp orders in which a greedy 4-colouring fails.
             int n = active.Length;
             if (n == 0) return;
             var adj = new bool[n, n]; var deg = new int[n];
             for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
-                    if (i != j && Vector3.Distance(active[i].pos, active[j].pos) < active[i].range + active[j].range) { adj[i, j] = true; deg[i]++; }
+                    if (i != j && BoxesOverlap(active[i], active[j])) { adj[i, j] = true; deg[i]++; }
             int orders = 0, fails = 0; var perm = Enumerable.Range(0, n).ToArray();
             Action<int> rec = null;
             rec = k =>
@@ -473,8 +475,15 @@ namespace LookLab.EditorTools
                 for (int i = k; i < n; i++) { int t = perm[k]; perm[k] = perm[i]; perm[i] = t; rec(k + 1); t = perm[k]; perm[k] = perm[i]; perm[i] = t; }
             };
             if (n <= 8) rec(0);
-            Debug.Log("FTF-INFO MixedSphereGraph: overlapping spheres per lamp " + string.Join(", ", Enumerable.Range(0, n).Select(i => active[i].name + "=" + deg[i]).ToArray()) +
+            Debug.Log("FTF-INFO MixedBoxGraph: overlapping boxes per lamp " + string.Join(", ", Enumerable.Range(0, n).Select(i => active[i].name + "=" + deg[i]).ToArray()) +
                       "; a greedy 4-channel assignment fails in " + fails + " of " + orders + " lamp orders");
+            Debug.Log("FTF-CHECK MixedChannelOrders=0 failing: " + (fails == 0 ? "PASS" : "FAIL") + " " + fails + " of " + orders + " greedy lamp orders leave a lamp without a shadowmask channel (bounding-box overlap, G25)");
+        }
+
+        static bool BoxesOverlap(Lamp a, Lamp b)
+        {
+            var d = a.pos - b.pos; float r = a.range + b.range;
+            return Mathf.Abs(d.x) < r && Mathf.Abs(d.y) < r && Mathf.Abs(d.z) < r;
         }
 
         // ------------------------------------------------------------------ capture poses, ROI markers, camera

@@ -299,6 +299,7 @@ namespace LookLab.EditorTools
             {
                 var scene = EditorSceneManager.OpenScene(group.Key, OpenSceneMode.Single);
                 EditorLightingBind.BindNow();       // LL13: bind the baked reflection probes now, as the player does on load
+                { var dv = Environment.GetEnvironmentVariable("FTF_DEV_RPI"); if (!string.IsNullOrEmpty(dv)) foreach (var p in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None)) if (p.name != "RP_Exterior") p.intensity = float.Parse(dv, System.Globalization.CultureInfo.InvariantCulture); }   // TEMP dev
                 var rig = new Rig(scene);
                 if (!SelfTest(rig, outDir)) { Debug.LogError("FTF-CAPTURE selftest FAIL"); return false; }
                 foreach (var e in group)
