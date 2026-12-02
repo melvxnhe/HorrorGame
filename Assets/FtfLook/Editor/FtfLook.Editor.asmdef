@@ -1,7 +1,10 @@
 {
     "name": "FtfLook.Editor",
     "rootNamespace": "FtfLook.EditorTools",
-    "references": [],
+    "references": [
+        "FtfLook",
+        "Unity.Postprocessing.Runtime"
+    ],
     "includePlatforms": [
         "Editor"
     ],

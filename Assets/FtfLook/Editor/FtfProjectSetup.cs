@@ -88,7 +88,9 @@ namespace FtfLook.EditorTools
             q.FindPropertyRelative("shadowCascades").intValue = 4;                                    // Four cascades
             q.FindPropertyRelative("shadowmaskMode").intValue = (int)ShadowmaskMode.DistanceShadowmask;
             q.FindPropertyRelative("vSyncCount").intValue = 0;                                        // Don't Sync
-            q.FindPropertyRelative("textureQuality").intValue = 0;                                    // full-resolution textures
+            // full-resolution textures: the field is "globalTextureMipmapLimit" in Unity 2022.2+ ("textureQuality" before)
+            SerializedProperty tq = q.FindPropertyRelative("globalTextureMipmapLimit") ?? q.FindPropertyRelative("textureQuality");
+            if (tq != null) tq.intValue = 0;
             SerializedProperty rp = q.FindPropertyRelative("customRenderPipeline");                   // sec10.2 step 2 (per level)
             if (rp != null) rp.objectReferenceValue = null;
 
