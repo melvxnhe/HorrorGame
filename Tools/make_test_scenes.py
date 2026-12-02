@@ -83,9 +83,8 @@ def room(H, W, variant="evening"):
         for cx, cy, rad in ((0.66, 0.30, 0.025), (0.88, 0.62, 0.02)):
             g = np.exp(-(((X - cx) * W / H) ** 2 + (Y - cy) ** 2) / (2 * rad ** 2))[..., None]
             img += g * np.array([1.8, 1.1, 0.5], np.float32)
-    # shelves: horizontal bright bars (irregular spacing, no periodic row content)
-    for y0, y1 in ((0.585, 0.61), (0.67, 0.70)):
-        _rect(img, 0.52, y0, 0.60, y1, [0.40, 0.33, 0.25])
+    # cabinet block: horizontal edges (top/bottom) with >= 70 px of flat surround above/below
+    _rect(img, 0.52, 0.56, 0.60, 0.68, [0.40, 0.33, 0.25])
     # fine detail poster: 1-px vertical lines + 2-px checker
     y0, y1, x0, x1 = int(0.60 * H), int(0.72 * H), int(0.25 * W), int(0.31 * W)
     patch = np.zeros((y1 - y0, x1 - x0), np.float32)
@@ -104,6 +103,7 @@ def menu(H, W):
     # a moonlit window as a picture element with vertical/horizontal edges
     _rect(img, 0.62, 0.15, 0.78, 0.55, [0.35, 0.40, 0.55])
     _rect(img, 0.62, 0.34, 0.78, 0.36, [0.08, 0.08, 0.10])    # window cross bar (horizontal)
+    _rect(img, 0.0, 0.78, 0.45, 1.0, [0.0, 0.0, 0.0])         # black foreground (true blacks)
     return (img * MENU_EXPOSURE).astype(np.float32)
 
 
