@@ -51,6 +51,7 @@ namespace LookLab
             public FtfLayers layers = FtfLayers.All; // debug layer mask (variants allLookOff ...)
             public bool ao = true, bloom = true;     // PPv2 toggles (variants aoOff / bloomOff)
             public string variant = "";
+            public bool lightmapsOff, lightsOff, reflOff;     // -ftfDiag lighting variants (LookLabLightingDiag.Apply)
             public float luma;                       // §10.12 target (mean 8-bit luma); 0 = none
             public string[] skip = new string[0];
             public string notes = "";
@@ -78,7 +79,8 @@ namespace LookLab
         int settle = 8; float timeout = 3600f;
         readonly Stopwatch clock = Stopwatch.StartNew();
         int shots, bad;
-        Action post;
+        Action post, undoDiag;
+        static bool diag;
 
         void Start()
         {
@@ -92,6 +94,7 @@ namespace LookLab
             if (string.IsNullOrEmpty(outDir) || outDir.StartsWith("-")) { Fail("missing output directory after -ftfCapture", 2); return; }
             if (!LookLabArgs.TryParseResolutions(rs, out resolutions, out err)) { Fail("-ftfCaptureRes: " + err, 2); return; }
             try { Directory.CreateDirectory(outDir); } catch (Exception e) { Fail("cannot create " + outDir + ": " + e.Message, 2); return; }
+            diag = LookLabArgs.Has(a, "-ftfDiag");
             Debug.Log("FTF-CAPTURE start out=" + outDir + " res=" + rs + " settle=" + settle + " gfx=" + SystemInfo.graphicsDeviceType + " " + SystemInfo.graphicsDeviceName);
             StartCoroutine(Run());
         }
@@ -149,6 +152,7 @@ namespace LookLab
                 }
                 var ctx = Find();
                 var table = Table(sceneName);
+                if (diag) Debug.Log("FTF-DIAG player scene=" + sceneName + " " + LookLabLightingDiag.Describe());
                 string sceneToken, sceneTod; LookLabNaming.SplitSceneName(sceneName, out sceneToken, out sceneTod);
                 foreach (var r in resolutions)
                 {
@@ -185,6 +189,7 @@ namespace LookLab
                             try { err = Write(ctx, shot, tex, sceneToken, baseName, W, H); } catch (Exception e) { err = "write exception: " + e; }
                         }
                         if (tex != null) Destroy(tex);
+                        if (undoDiag != null) { undoDiag(); undoDiag = null; }
                         if (err != null) { bad++; Debug.LogError("FTF-CAPTURE BAD " + baseName + " " + err); }
                     }
                 }
@@ -215,6 +220,13 @@ namespace LookLab
                 // debug variants (as in the Editor capture list): isolate which layer changes the picture between Editor and player frames
                 var lo = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma"); lo.variant = "allLookOff"; lo.layers = FtfLayers.None;
                 lo.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(lo);
+                if (diag)
+                    foreach (var v in new[] { "lightmapsOff", "lightsOff", "lightmapsOffLightsOff", "reflOff", "lightmapsOffLightsOffReflOff" })
+                    {
+                        var dv = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma"); dv.variant = "allLookOff-" + v; dv.layers = FtfLayers.None;
+                        dv.lightmapsOff = v.StartsWith("lightmapsOff"); dv.lightsOff = v.Replace("lightmapsOff", "").Contains("ightsOff"); dv.reflOff = v.Contains("eflOff");
+                        dv.notes = "-ftfDiag lighting variant " + v; l.Add(dv);
+                    }
                 var ao = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); ao.variant = "aoOff"; ao.ao = false; l.Add(ao);
                 var bl = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); bl.variant = "bloomOff"; bl.bloom = false; l.Add(bl);
                 l.Add(Sh("Walking", "WalkBedroom", S.WalkingLit, "evening", 0, "luma"));
@@ -251,7 +263,7 @@ namespace LookLab
             else if (sceneName == "GreyBox")
             {
                 l.Add(Sh(null, "RoomWide", S.WalkingLit, "evening", 23.5f));
-                l.Add(Sh(null, "RoomWide", S.SeatedLit, "evening", 23.5f));
+                var seated = Sh(null, "RoomWide", S.SeatedLit, "evening", 23.5f); seated.forceState = true; l.Add(seated);   // the grey-box has only the Walking rig (LL14)
                 l.Add(Sh(null, "RoomWide", S.WalkingDark, "night", 12.5f));
                 var menu = Sh(null, "RoomWide", S.Menu, "menu", 23f); menu.forceState = true; l.Add(menu);
                 l.Add(Sh(null, "LampEdge", S.WalkingLit, "evening", 0, "luma"));
@@ -276,7 +288,16 @@ namespace LookLab
             if (c.showcase != null) c.showcase.HideAll();
             if (c.uiDemo != null) c.uiDemo.SetMode(UiMode.None);
             // time of day of the grey-box (realtime switch, L15/L22)
-            if (c.lighting != null) c.lighting.Apply(s.tod == "night" ? "night" : "evening");
+            // Same two steps as the N key (LookLabDebugOverlay.ToggleNight): lighting AND the rigs' dark presets. Without SetNight the Walking rig's
+            // Activate() below re-applied WalkingLit (x1.3) to the night shot (x2.0), which read 8.5 instead of about 12.5 (DECISIONS LL14).
+            if (c.lighting != null)
+            {
+                bool night = s.tod == "night";
+                c.lighting.Apply(night ? "night" : "evening");
+                var tod = FindFirstObjectByType<LookLabTimeOfDay>();
+                if (tod != null) tod.SetNight(night);
+                else if (c.switcher != null) foreach (var r in c.switcher.rigs) if (r != null) r.SetDark(night);
+            }
 
             // rig / camera
             c.rig = null; c.lc = null;
@@ -305,6 +326,8 @@ namespace LookLab
             c.lc.SetDeath(s.death);
             c.lc.look.SetFixedClock(FinalFrame, FinalTime);
             c.lc.SyncNow();
+            if (s.lightmapsOff || s.lightsOff || s.reflOff) undoDiag = LookLabLightingDiag.Apply(s.lightmapsOff, s.lightsOff, s.reflOff);
+            if (diag) Debug.Log("FTF-DIAG player shot " + s.pose + "-" + s.variant + " cam=" + c.cam.name + " hdr=" + c.cam.allowHDR + " path=" + c.cam.actualRenderingPath + " " + LookLabLightingDiag.Describe());
 
             // UI demos (time-driven ones are pinned)
             switch (s.ui)
