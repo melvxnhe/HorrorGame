@@ -269,6 +269,7 @@ namespace LookLab.EditorTools
             foreach (var group in list.GroupBy(e => e.scenePath))
             {
                 var scene = EditorSceneManager.OpenScene(group.Key, OpenSceneMode.Single);
+                EditorLightingBind.BindNow();       // LL13: bind the baked reflection probes now, as the player does on load
                 var rig = new Rig(scene);
                 if (!SelfTest(rig, outDir)) { Debug.LogError("FTF-CAPTURE selftest FAIL"); return false; }
                 foreach (var e in group)
