@@ -1,7 +1,7 @@
 // LookLabBuild.cs  -  command-line player builds of the Look Lab (PLAN M5).
 //   LookLab.EditorTools.LookLabBuild.BuildWindows   StandaloneWindows64 -> Builds/Windows/LookLab.exe   (the human's Direct3D 11 check, D9)
 //   LookLab.EditorTools.LookLabBuild.BuildLinux     StandaloneLinux64   -> Builds/Linux/LookLab.x86_64  (only to test a real player in this container)
-// Order: FtfProjectSetup.Validate() (§10.2 settings) -> BuildPipeline.BuildPlayer with the enabled scenes of the build settings ->
+// Order: FtfProjectSetup.Validate() (§10.2 settings) + LookLabProjectIdentity.Validate() (company/product name) -> BuildPipeline.BuildPlayer with the enabled scenes of the build settings ->
 // "FTF-BUILD result=..., errors=N, warnings=N, size=..., duration=..." -> every error and the first 50 warnings from BuildReport.steps[].messages ->
 // Builds/build_<target>_report.txt. Exit 0 only on BuildResult.Succeeded. Development build is OFF unless the argument -ftfDev is given.
 // -ftfSkipValidate continues despite failed project-setting checks (logged). Builds/ is git-ignored.
@@ -52,9 +52,9 @@ namespace LookLab.EditorTools
             }
 
             // 1. project settings (§10.2) must hold before a build
-            var fails = FtfProjectSetup.Validate();
+            var fails = LookLabProjectIdentity.ValidateAll();   // §10.2 settings + demo identity
             foreach (var f in fails) Debug.LogError("FTF-BUILD project-setup check failed: " + f);
-            if (fails.Count > 0 && !HasArg("-ftfSkipValidate")) { Debug.LogError("FTF-BUILD result=Failed, errors=" + fails.Count + " (FtfProjectSetup.Validate; fix with ApplyBatch or pass -ftfSkipValidate)"); return false; }
+            if (fails.Count > 0 && !HasArg("-ftfSkipValidate")) { Debug.LogError("FTF-BUILD result=Failed, errors=" + fails.Count + " (FtfProjectSetup.Validate; fix with LookLabProjectIdentity.ApplyBatch or pass -ftfSkipValidate)"); return false; }
             Debug.Log("FTF-BUILD project setup checks " + (fails.Count == 0 ? "PASS" : "skipped (-ftfSkipValidate), " + fails.Count + " failing"));
 
             // 2. scenes from the build settings
