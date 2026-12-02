@@ -79,6 +79,7 @@ namespace LookLab.EditorTools
             {
                 case "greybox": return GreyBoxList();
                 case "evening": return EveningList();
+                case "evdebug": return EveningDebugList();
                 default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
@@ -116,6 +117,17 @@ namespace LookLab.EditorTools
             if (target && LumaTarget.TryGetValue(state, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
             else { e.skip = e.skip.Concat(new[] { "luma" }).Distinct().ToArray(); e.notes = "no §10.12 luma target for this shot"; }
             return e;
+        }
+
+        // development: unfiltered views from corners of the evening set (Captures/evdebug, not committed)
+        static List<CaptureEntry> EveningDebugList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in new[] { "DbgLivingSE", "DbgLivingSW", "DbgLivingNE", "DbgBedFoot", "DbgBedWest", "DbgHallE" })
+            {
+                var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
+            }
+            return l;
         }
 
         static List<CaptureEntry> EveningList()

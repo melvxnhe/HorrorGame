@@ -129,17 +129,17 @@ namespace LookLab.EditorTools
             Place("DeskChair", new Vector3(4.85f, 0f, 1.25f), 180f);
             Place("DeskLamp", new Vector3(5.45f, 0.71f, 0.25f), 180f);
             Place("PictureFrame", new Vector3(5.0f, 1.65f, 0.02f), 0f);         // on the south wall above the desk
-            Place("Bookshelf", new Vector3(0.14f, 0f, 3.85f), 90f);             // west wall, north end
             Place("PottedPlant", new Vector3(0.55f, 0f, 0.55f), 20f);
 
             // bedroom
             Place("Bed", new Vector3(14.7f, 0f, 2.95f), 180f);                  // head against the north wall
             Place("Nightstand", new Vector3(13.5f, 0f, 3.77f), 180f, "Nightstand_L");
             Place("Nightstand", new Vector3(15.9f, 0f, 3.77f), 180f, "Nightstand_R");
-            Place("Bookshelf", new Vector3(12.53f, 0f, 3.45f), 90f, "Bookshelf_Bedroom");
             Place("PottedPlant", new Vector3(15.9f, 0.70f, 3.77f), 0f, "PottedPlant_Nightstand").transform.localScale = Vector3.one * 0.55f;
 
             var Fm = new MB();
+            Bookcase(Fm, new Vector3(0.0f, 0f, 3.85f), 90f, 1);               // living room: west wall, north end
+            Bookcase(Fm, new Vector3(12.4f, 0f, 3.45f), 90f, 2);              // bedroom: west wall, north of the door
             // rugs (thin boxes: Carpet016)
             Fm.Box(new Vector3(2.1f, 0f, 1.85f), new Vector3(4.7f, 0.012f, 3.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
             Fm.Box(new Vector3(6.6f, 0f, 1.85f), new Vector3(11.8f, 0.010f, 2.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
@@ -153,6 +153,31 @@ namespace LookLab.EditorTools
                 Fm.Box(new Vector3(15.70f, 0.95f, z0 + (i == 0 ? 0.70f : 0.06f)), new Vector3(15.74f, 1.15f, z0 + (i == 0 ? 0.74f : 0.10f)), "Metal");
             }
             Group("Furniture", Fm, archRoot, true);
+        }
+
+        // Box-built bookcase (Shelf_01 is a featureless slab, DECISIONS G2): carcass + 4 shelves + rows of books. Local origin = back centre on the wall, front = +z.
+        static void Bookcase(MB mb, Vector3 origin, float yaw, int seed)
+        {
+            var xf = Matrix4x4.TRS(origin, Quaternion.Euler(0, yaw, 0), Vector3.one);
+            const float w = 0.9f, h = 1.85f, d = 0.28f, t = 0.025f; string wd = "DarkWood";
+            Action<Vector3, Vector3, string> bx = (a, b, m) => mb.Box(a, b, m, xf);
+            bx(new Vector3(-w / 2, 0, 0), new Vector3(-w / 2 + t, h, d), wd); bx(new Vector3(w / 2 - t, 0, 0), new Vector3(w / 2, h, d), wd);
+            bx(new Vector3(-w / 2 + t, h - t, 0), new Vector3(w / 2 - t, h, d), wd); bx(new Vector3(-w / 2 + t, 0.08f, 0), new Vector3(w / 2 - t, 0.08f + t, d), wd);
+            bx(new Vector3(-w / 2 + t, 0.08f, 0), new Vector3(w / 2 - t, h - t, 0.012f), wd);
+            var rnd = new System.Random(seed); string[] bookMats = { "BookA", "BookB", "BookC", "BookD" };
+            for (int s = 0; s < 4; s++)
+            {
+                float y = 0.08f + t + s * 0.43f;
+                if (s > 0) bx(new Vector3(-w / 2 + t, y - t, 0.012f), new Vector3(w / 2 - t, y, d), wd);
+                float x = -w / 2 + t + 0.02f, end = w / 2 - t - 0.02f - (float)rnd.NextDouble() * 0.35f;
+                while (x < end)
+                {
+                    float bw = 0.025f + (float)rnd.NextDouble() * 0.03f, bh = 0.22f + (float)rnd.NextDouble() * 0.12f;
+                    if (x + bw > end) break;
+                    bx(new Vector3(x, y, 0.04f), new Vector3(x + bw, y + bh, d - 0.04f), bookMats[rnd.Next(bookMats.Length)]);
+                    x += bw + 0.002f;
+                }
+            }
         }
 
         // ------------------------------------------------------------------ exterior (§6.3 emissive garden lamps and lit-window quads; DECISIONS G2)
@@ -372,14 +397,21 @@ namespace LookLab.EditorTools
 
         static readonly PoseDef[] Poses =
         {
-            new PoseDef("WalkLiving", new Vector3(5.6f, 1.6f, 1.6f), new Vector3(1.0f, 1.2f, 3.2f)),
-            new PoseDef("WalkBedroom", new Vector3(12.9f, 1.6f, 0.5f), new Vector3(15.8f, 1.1f, 3.0f)),
-            new PoseDef("WalkHallway", new Vector3(6.8f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
-            new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.3f), new Vector3(3.0f, 1.2f, -8f)),
-            new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.85f), new Vector3(3.4f, 0.9f, 0.5f)),
-            new PoseDef("Desk", new Vector3(4.85f, 1.15f, 1.2f), new Vector3(4.85f, 1.0f, 0.2f)),
-            new PoseDef("Bed", new Vector3(14.7f, 0.95f, 3.5f), new Vector3(14.7f, 0.9f, 0.0f)),
+            new PoseDef("WalkLiving", new Vector3(1.0f, 1.6f, 3.9f), new Vector3(4.6f, 1.1f, 1.2f)),
+            new PoseDef("WalkBedroom", new Vector3(12.75f, 1.6f, 2.1f), new Vector3(16.0f, 1.1f, 2.8f)),
+            new PoseDef("WalkHallway", new Vector3(6.5f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
+            new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.35f, -8f)),
+            new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.2f, 0.9f, 0.5f)),
+            new PoseDef("Desk", new Vector3(4.85f, 1.1f, 1.2f), new Vector3(5.0f, 1.0f, 0.3f)),
+            new PoseDef("Bed", new Vector3(14.7f, 0.85f, 3.45f), new Vector3(14.5f, 1.0f, 0.0f)),
             new PoseDef("DarkCornerEvening", new Vector3(8.0f, 1.5f, 2.25f), new Vector3(8.0f, 1.5f, 3.2f)),
+            // development views (not part of the capture set; used with LookCapture set "evdebug")
+            new PoseDef("DbgLivingSE", new Vector3(5.8f, 2.0f, 0.3f), new Vector3(1.0f, 0.8f, 3.6f)),
+            new PoseDef("DbgLivingSW", new Vector3(0.3f, 2.0f, 0.3f), new Vector3(4.6f, 0.7f, 3.6f)),
+            new PoseDef("DbgLivingNE", new Vector3(5.8f, 2.0f, 4.2f), new Vector3(1.5f, 0.8f, 1.0f)),
+            new PoseDef("DbgBedFoot", new Vector3(14.7f, 1.6f, 0.4f), new Vector3(14.7f, 0.8f, 3.6f)),
+            new PoseDef("DbgBedWest", new Vector3(12.6f, 1.8f, 0.4f), new Vector3(15.5f, 0.6f, 3.5f)),
+            new PoseDef("DbgHallE", new Vector3(11.8f, 1.6f, 2.25f), new Vector3(6.5f, 1.3f, 2.25f)),
         };
 
         static Transform BuildPoses()

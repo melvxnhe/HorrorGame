@@ -147,6 +147,8 @@ namespace LookLab.EditorTools
             Flat("Pillow", new Color(0.78f, 0.77f, 0.72f), 0.15f);
             Flat("Mattress", new Color(0.72f, 0.70f, 0.66f), 0.15f);
             Flat("DoorLeaf", new Color(0.55f, 0.55f, 0.50f), 0.4f);
+            Flat("BookA", new Color(0.22f, 0.10f, 0.08f), 0.2f); Flat("BookB", new Color(0.10f, 0.14f, 0.20f), 0.2f);
+            Flat("BookC", new Color(0.30f, 0.26f, 0.16f), 0.2f); Flat("BookD", new Color(0.14f, 0.20f, 0.12f), 0.2f);
         }
 
         // ------------------------------------------------------------------ mesh builder (boxes, frustums, world-unit UVs, lightmap UVs)
