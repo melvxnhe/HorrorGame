@@ -307,7 +307,7 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.0f),         // G14: 4.6 -> 4.0
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.4f),         // G14: 4.6 -> 4.0; G23: 3.4 (WalkLiving toward 23.5-24)
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
             new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
             new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
