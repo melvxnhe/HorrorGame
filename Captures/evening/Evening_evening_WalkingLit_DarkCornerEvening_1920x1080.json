@@ -1,0 +1,15 @@
+{
+  "scene": "Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "cb206ce", "capturedUtc": "2026-12-02T11:43:43Z",
+  "rois": {
+    "darkFlat": [[147, 0, 1627, 1080]],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "no §10.12 luma target for this shot; fixed clock frame 1000; measured mean luma 51.597; RT capture, overlay UI via UI camera after the filter"
+}
