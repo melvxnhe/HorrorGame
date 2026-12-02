@@ -78,7 +78,8 @@ namespace LookLab.EditorTools
             switch (set.ToLowerInvariant())
             {
                 case "greybox": return GreyBoxList();
-                default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox)");
+                case "evening": return EveningList();
+                default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
 
@@ -104,6 +105,33 @@ namespace LookLab.EditorTools
             if (LumaTarget.TryGetValue(s, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
             else { e.skip = new[] { "luma" }; e.notes = "no §10.12 luma target for this state"; }
             return e;
+        }
+
+        // ---- M2 demo set (LookLab_Evening): the §10.12 item 4 luma targets (evening walking / sofa 23-24, +-15 %, L23) apply to the
+        // walking room views and the sofa; the window view, the dark corner and the other seated/bed shots have no report target.
+        static CaptureEntry EE(string pose, FtfRecipeLook.CameraState state, bool target, params string[] skip)
+        {
+            var e = new CaptureEntry { scenePath = SetBuilder.EveningScenePath, scene = "Evening", pose = pose, state = state, skip = skip, timeOfDay = "evening" };
+            float t;
+            if (target && LumaTarget.TryGetValue(state, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
+            else { e.skip = e.skip.Concat(new[] { "luma" }).Distinct().ToArray(); e.notes = "no §10.12 luma target for this shot"; }
+            return e;
+        }
+
+        static List<CaptureEntry> EveningList()
+        {
+            var l = new List<CaptureEntry>();
+            var W = FtfRecipeLook.CameraState.WalkingLit;
+            l.Add(EE("WalkLiving", W, true)); l.Add(EE("WalkBedroom", W, true)); l.Add(EE("WalkHallway", W, true));
+            l.Add(EE("WindowView", W, false)); l.Add(EE("DarkCornerEvening", W, false, "bleed"));
+            l.Add(EE("Sofa", FtfRecipeLook.CameraState.SeatedLit, true)); l.Add(EE("Desk", FtfRecipeLook.CameraState.SeatedLit, false));
+            l.Add(EE("Bed", FtfRecipeLook.CameraState.DrowsyBedLit, false)); l.Add(EE("Bed", FtfRecipeLook.CameraState.AwakeBed, false));
+            // whole look off (plain camera + PPv2), one per walking pose: judge the lighting without the filter
+            foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
+            {
+                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (plain camera + PPv2), for judging the lighting"; l.Add(o);
+            }
+            return l;
         }
 
         static List<CaptureEntry> GreyBoxList()
@@ -360,7 +388,8 @@ namespace LookLab.EditorTools
         {
             var e = new CaptureEntry { pose = "RoomWide", state = FtfRecipeLook.CameraState.WalkingLit };
             var pose = rig.poses != null ? rig.poses.Find(e.pose) : null;
-            if (pose == null) { Debug.LogError("FTF-CAPTURE selftest: no RoomWide pose"); return false; }
+            if (pose == null && rig.poses != null && rig.poses.childCount > 0) { pose = rig.poses.GetChild(0); e.pose = pose.name; }   // scenes without a RoomWide pose (LookLab_Evening)
+            if (pose == null) { Debug.LogError("FTF-CAPTURE selftest: no capture pose"); return false; }
             rig.SetSize(640, 360);
             var a = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
             var b = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);

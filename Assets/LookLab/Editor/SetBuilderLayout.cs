@@ -1,0 +1,423 @@
+// SetBuilderLayout.cs  -  geometry, props, exterior, lights, probes, poses of the demo set (see SetBuilder.cs for the layout overview).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using FtfLook.EditorTools;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace LookLab.EditorTools
+{
+    public static partial class SetBuilder
+    {
+        // ---- openings (a = coordinate along the wall)
+        static readonly Op LivSouthWin = new Op(1.4f, 3.8f, 0.9f, 2.1f);      // along x, south wall z -0.2..0
+        static readonly Op LivWestWin = new Op(1.4f, 3.0f, 0.9f, 2.1f);       // along z, west wall x -0.2..0
+        static readonly Op LivDoor = new Op(1.8f, 2.7f, 0f, 2.05f);           // along z, east wall x 6..6.2
+        static readonly Op HallWin = new Op(10.2f, 11.2f, 1.0f, 2.0f);        // along x, hall south wall z 1.35..1.55
+        static readonly Op BedDoor = new Op(1.8f, 2.7f, 0f, 2.05f);           // along z, bedroom west wall x 12.2..12.4
+        static readonly Op BedWin = new Op(13.7f, 15.3f, 0.9f, 2.1f);         // along x, bedroom south wall z -0.2..0
+
+        const float HallZ0 = 1.55f, HallZ1 = 2.95f;                            // hall interior (1.4 m wide)
+
+        // ------------------------------------------------------------------ architecture (§10.3 step 1: simple modular boxes, UV2 generated)
+
+        static void BuildArchitecture()
+        {
+            // ---- living room: interior x 0..6, z 0..4.5
+            var L = new MB();
+            L.Box(new Vector3(-0.2f, -0.3f, -0.2f), new Vector3(6.2f, 0f, 4.7f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" });          // floor slab
+            L.Box(new Vector3(-0.2f, H, -0.2f), new Vector3(6.2f, H + 0.2f, 4.7f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" });             // ceiling slab
+            Wall(L, true, -0.2f, 0f, -0.2f, 6.2f, "Siding", "Wallpaper", "Trim", new[] { LivSouthWin }, "Siding", "Siding");                                   // south
+            Wall(L, true, 4.5f, 4.7f, -0.2f, 6.2f, "Wallpaper", "Siding", "Trim", null, "Siding", "Siding");                                                   // north
+            Wall(L, false, -0.2f, 0f, 0f, 4.5f, "Siding", "Wallpaper", "Trim", new[] { LivWestWin });                                                          // west
+            Wall(L, false, 6f, 6.2f, 0f, HallZ0, "Wallpaper", "Siding", "Trim", null);                                                                          // east, three pieces
+            Wall(L, false, 6f, 6.2f, HallZ0, HallZ1, "Wallpaper", "Plaster", "Trim", new[] { LivDoor });
+            Wall(L, false, 6f, 6.2f, HallZ1, 4.5f, "Wallpaper", "Siding", "Trim", null);
+            WindowFrame(L, true, -0.1f, LivSouthWin.lo, LivSouthWin.hi, LivSouthWin.y0, LivSouthWin.y1);
+            Casing(L, true, 0f, +1, LivSouthWin.lo, LivSouthWin.hi, LivSouthWin.y0, LivSouthWin.y1, true);
+            Casing(L, true, -0.2f, -1, LivSouthWin.lo, LivSouthWin.hi, LivSouthWin.y0, LivSouthWin.y1, false);
+            WindowFrame(L, false, -0.1f, LivWestWin.lo, LivWestWin.hi, LivWestWin.y0, LivWestWin.y1);
+            Casing(L, false, 0f, +1, LivWestWin.lo, LivWestWin.hi, LivWestWin.y0, LivWestWin.y1, true);
+            Casing(L, false, -0.2f, -1, LivWestWin.lo, LivWestWin.hi, LivWestWin.y0, LivWestWin.y1, false);
+            DoorCasing(L, false, 6f, -1, LivDoor.lo, LivDoor.hi, LivDoor.y1);
+            DoorCasing(L, false, 6.2f, +1, LivDoor.lo, LivDoor.hi, LivDoor.y1);
+            Skirting(L, true, 0f, +1, 0f, 6f); Skirting(L, true, 4.5f, -1, 0f, 6f);
+            Skirting(L, false, 0f, +1, 0f, 4.5f); Skirting(L, false, 6f, -1, 0f, 4.5f, LivDoor.lo - 0.07f, LivDoor.hi + 0.07f);
+            Group("Shell_Living", L, archRoot, true);
+
+            // ---- hallway: interior x 6.2..12.2, z 1.55..2.95 (1.4 x 6.0)
+            var Hh = new MB();
+            Hh.Box(new Vector3(6.2f, -0.3f, 1.35f), new Vector3(12.2f, 0f, 3.15f), new[] { null, null, null, "Floor", "Ceiling", "Ceiling" });
+            Hh.Box(new Vector3(6.2f, H, 1.35f), new Vector3(12.2f, H + 0.2f, 3.15f), new[] { null, null, "Ceiling", "Ceiling", "Trim", "Trim" });
+            Wall(Hh, true, 1.35f, 1.55f, 6.2f, 12.2f, "Siding", "Plaster", "Trim", new[] { HallWin });
+            Wall(Hh, true, 2.95f, 3.15f, 6.2f, 12.2f, "Plaster", "Siding", "Trim", null);
+            WindowFrame(Hh, true, 1.45f, HallWin.lo, HallWin.hi, HallWin.y0, HallWin.y1);
+            Casing(Hh, true, 1.55f, +1, HallWin.lo, HallWin.hi, HallWin.y0, HallWin.y1, true);
+            Casing(Hh, true, 1.35f, -1, HallWin.lo, HallWin.hi, HallWin.y0, HallWin.y1, false);
+            Skirting(Hh, true, 1.55f, +1, 6.2f, 12.2f); Skirting(Hh, true, 2.95f, -1, 6.2f, 12.2f);
+            Group("Shell_Hall", Hh, archRoot, true);
+
+            // ---- bedroom: interior x 12.4..16.4, z 0..4
+            var B = new MB();
+            B.Box(new Vector3(12.2f, -0.3f, -0.2f), new Vector3(16.6f, 0f, 4.2f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" });
+            B.Box(new Vector3(12.2f, H, -0.2f), new Vector3(16.6f, H + 0.2f, 4.2f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" });
+            Wall(B, true, -0.2f, 0f, 12.2f, 16.6f, "Siding", "Plaster", "Trim", new[] { BedWin }, "Siding", "Siding");                                         // south
+            Wall(B, true, 4f, 4.2f, 12.2f, 16.6f, "Plaster", "Siding", "Trim", null, "Siding", "Siding");                                                      // north
+            Wall(B, false, 16.4f, 16.6f, 0f, 4f, "Plaster", "Siding", "Trim", null);                                                                           // east
+            Wall(B, false, 12.2f, 12.4f, 0f, HallZ0, "Siding", "Plaster", "Trim", null);                                                                       // west, three pieces
+            Wall(B, false, 12.2f, 12.4f, HallZ0, HallZ1, "Plaster", "Plaster", "Trim", new[] { BedDoor });
+            Wall(B, false, 12.2f, 12.4f, HallZ1, 4f, "Siding", "Plaster", "Trim", null);
+            WindowFrame(B, true, -0.1f, BedWin.lo, BedWin.hi, BedWin.y0, BedWin.y1);
+            Casing(B, true, 0f, +1, BedWin.lo, BedWin.hi, BedWin.y0, BedWin.y1, true);
+            Casing(B, true, -0.2f, -1, BedWin.lo, BedWin.hi, BedWin.y0, BedWin.y1, false);
+            DoorCasing(B, false, 12.2f, -1, BedDoor.lo, BedDoor.hi, BedDoor.y1);
+            DoorCasing(B, false, 12.4f, +1, BedDoor.lo, BedDoor.hi, BedDoor.y1);
+            Skirting(B, true, 0f, +1, 12.4f, 16.4f); Skirting(B, true, 4f, -1, 12.4f, 16.4f);
+            Skirting(B, false, 16.4f, -1, 0f, 4f); Skirting(B, false, 12.4f, +1, 0f, 4f, BedDoor.lo - 0.07f, BedDoor.hi + 0.07f);
+            // a static door leaf standing open (80 degrees into the bedroom), hinge on the north jamb
+            var leaf = Matrix4x4.TRS(new Vector3(12.34f, 0f, BedDoor.hi - 0.02f), Quaternion.Euler(0, -80f, 0), Vector3.one);
+            B.Box(new Vector3(-0.02f, 0.02f, -(BedDoor.hi - BedDoor.lo - 0.04f)), new Vector3(0.02f, 2.03f, 0f), "DoorLeaf", leaf);
+            Group("Shell_Bedroom", B, archRoot, true);
+        }
+
+        // ------------------------------------------------------------------ light fixtures with emissive shades (§10.3 step 10; box/frustum built, G2)
+
+        static string ShadeMat { get { return tod.lampsOn ? "LampShade" : "LampShadeOff"; } }
+        static string FixtureMat { get { return tod.lampsOn ? "FixtureLight" : "FixtureOff"; } }
+
+        static void BuildFixtures()
+        {
+            var F = new MB();
+            // living room pendant (cord + shade)
+            F.Box(new Vector3(2.995f, 2.30f, 2.395f), new Vector3(3.005f, H, 2.405f), "Cord");
+            F.Frustum(new Vector3(3.0f, 2.05f, 2.4f), 0.30f, 0.12f, 0.25f, 16, ShadeMat);
+            // floor lamp next to the sofa
+            F.Frustum(new Vector3(4.75f, 0f, 4.0f), 0.17f, 0.15f, 0.03f, 14, "PostMetal");
+            F.Frustum(new Vector3(4.75f, 0.03f, 4.0f), 0.014f, 0.014f, 1.27f, 8, "PostMetal");
+            F.Frustum(new Vector3(4.75f, 1.28f, 4.0f), 0.21f, 0.14f, 0.30f, 16, ShadeMat);
+            // hall ceiling fixtures, bedroom ceiling fixture
+            foreach (var x in new[] { 7.6f, 10.8f }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
+            F.Frustum(new Vector3(14.4f, 2.53f, 2.0f), 0.24f, 0.24f, 0.07f, 16, FixtureMat);
+            // bedside lamp on the nightstand (nightstand top 0.70)
+            F.Frustum(new Vector3(13.5f, 0.70f, 3.77f), 0.075f, 0.045f, 0.22f, 12, "PostMetal");
+            F.Frustum(new Vector3(13.5f, 0.88f, 3.77f), 0.17f, 0.11f, 0.20f, 16, ShadeMat);
+            Group("Fixtures", F, archRoot, true);
+        }
+
+        // ------------------------------------------------------------------ furniture (CC0 prefabs from ArtImport + box built pieces)
+
+        static GameObject Place(string prefab, Vector3 pos, float yaw, string name = null)
+        {
+            var src = ArtImport.Prop(prefab);
+            if (src == null) throw new InvalidOperationException("prop prefab '" + prefab + "' missing (run ArtImport)");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            go.name = name ?? prefab; go.transform.SetParent(propRoot, false);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            return go;
+        }
+
+        static void BuildFurniture()
+        {
+            // living room
+            Place("Sofa", new Vector3(3.4f, 0f, 4.05f), 180f);                  // against the north wall, facing the room (south)
+            Place("CoffeeTable", new Vector3(3.4f, 0f, 2.75f), 0f);
+            Place("Armchair", new Vector3(1.35f, 0f, 3.35f), 101f);             // in the corner by the west window, facing the table
+            Place("Desk", new Vector3(4.85f, 0f, 0.46f), 0f);                   // against the south wall, east of the window
+            Place("DeskChair", new Vector3(4.85f, 0f, 1.25f), 180f);
+            Place("DeskLamp", new Vector3(5.45f, 0.71f, 0.25f), 180f);
+            Place("PictureFrame", new Vector3(5.0f, 1.65f, 0.02f), 0f);         // on the south wall above the desk
+            Place("Bookshelf", new Vector3(0.14f, 0f, 3.85f), 90f);             // west wall, north end
+            Place("PottedPlant", new Vector3(0.55f, 0f, 0.55f), 20f);
+
+            // bedroom
+            Place("Bed", new Vector3(14.7f, 0f, 2.95f), 180f);                  // head against the north wall
+            Place("Nightstand", new Vector3(13.5f, 0f, 3.77f), 180f, "Nightstand_L");
+            Place("Nightstand", new Vector3(15.9f, 0f, 3.77f), 180f, "Nightstand_R");
+            Place("Bookshelf", new Vector3(12.53f, 0f, 3.45f), 90f, "Bookshelf_Bedroom");
+            Place("PottedPlant", new Vector3(15.9f, 0.70f, 3.77f), 0f, "PottedPlant_Nightstand").transform.localScale = Vector3.one * 0.55f;
+
+            var Fm = new MB();
+            // rugs (thin boxes: Carpet016)
+            Fm.Box(new Vector3(2.1f, 0f, 1.85f), new Vector3(4.7f, 0.012f, 3.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
+            Fm.Box(new Vector3(6.6f, 0f, 1.85f), new Vector3(11.8f, 0.010f, 2.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
+            Fm.Box(new Vector3(13.6f, 0f, 1.0f), new Vector3(15.8f, 0.012f, 2.3f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
+            // wardrobe on the east wall of the bedroom: carcass + two doors + handles (box built, dark wood and metal)
+            Fm.Box(new Vector3(15.78f, 0f, 0.5f), new Vector3(16.4f, 2.1f, 2.3f), new[] { "WardrobePaint", null, "WardrobePaint", "WardrobePaint", "WardrobePaint", "WardrobePaint" });
+            for (int i = 0; i < 2; i++)
+            {
+                float z0 = 0.55f + i * 0.87f;
+                Fm.Box(new Vector3(15.74f, 0.08f, z0), new Vector3(15.78f, 2.04f, z0 + 0.83f), new[] { "DarkWood", "DarkWood", "DarkWood", "DarkWood", "DarkWood", "DarkWood" });
+                Fm.Box(new Vector3(15.70f, 0.95f, z0 + (i == 0 ? 0.70f : 0.06f)), new Vector3(15.74f, 1.15f, z0 + (i == 0 ? 0.74f : 0.10f)), "Metal");
+            }
+            Group("Furniture", Fm, archRoot, true);
+        }
+
+        // ------------------------------------------------------------------ exterior (§6.3 emissive garden lamps and lit-window quads; DECISIONS G2)
+
+        static void BuildExterior()
+        {
+            // ---- ground, path, street
+            var G = new MB();
+            G.Box(new Vector3(-140f, -1.0f, -140f), new Vector3(160f, -0.12f, 140f), new[] { null, null, null, "Grass", null, null });
+            G.Box(new Vector3(-140f, -0.2f, -17f), new Vector3(160f, -0.10f, -11f), new[] { null, null, null, "Paving", null, null });                         // street
+            G.Box(new Vector3(-3f, -0.2f, -3.9f), new Vector3(19f, -0.10f, -2.7f), new[] { null, null, null, "Paving", null, null });                          // path along the house
+            Group("Ground", G, extRoot, false);
+
+            // ---- fence along the street side of the garden (posts, rails, pickets)
+            var Fn = new MB(); string fp = "FencePaint";
+            for (float x = -30f; x <= 40f; x += 2.4f) Fn.Box(new Vector3(x - 0.05f, -0.12f, -9.05f), new Vector3(x + 0.05f, 1.15f, -8.95f), fp);
+            Fn.Box(new Vector3(-30f, 0.25f, -9.10f), new Vector3(40f, 0.31f, -9.04f), fp);
+            Fn.Box(new Vector3(-30f, 0.80f, -9.10f), new Vector3(40f, 0.86f, -9.04f), fp);
+            for (float x = -30f; x < 40f; x += 0.13f) Fn.Box(new Vector3(x, -0.12f, -9.0f), new Vector3(x + 0.07f, 1.0f, -8.97f), fp);
+            Group("Fence", Fn, extRoot, false);
+
+            // ---- garden lamps along the path (emissive heads), hedges
+            var Gd = new MB();
+            foreach (var x in new[] { 0.5f, 3.1f, 5.7f, 8.3f, 10.9f, 13.5f, 16.1f })
+            {
+                Gd.Frustum(new Vector3(x, -0.12f, -2.2f), 0.025f, 0.025f, 0.50f, 8, "PostMetal");
+                Gd.Frustum(new Vector3(x, 0.38f, -2.2f), 0.08f, 0.10f, 0.13f, 10, "GardenLamp");
+                Gd.Frustum(new Vector3(x, 0.51f, -2.2f), 0.10f, 0.02f, 0.05f, 10, "PostMetal", true, false);
+            }
+            Gd.Box(new Vector3(1.0f, -0.12f, -1.15f), new Vector3(4.2f, 0.65f, -0.4f), "Hedge");
+            Gd.Box(new Vector3(-1.5f, -0.12f, 0.9f), new Vector3(-0.5f, 0.8f, 3.5f), "Hedge");
+            Gd.Box(new Vector3(4.6f, -0.12f, -1.5f), new Vector3(6.2f, 0.55f, -0.5f), "Hedge");
+            Group("Garden", Gd, extRoot, false);
+
+            // ---- trees (dark silhouettes), neighbour houses across the street with lit-window quads
+            var Tr = new MB();
+            foreach (var p in new[] { new Vector2(-14f, -14f), new Vector2(-6f, -13.5f), new Vector2(16f, -14f), new Vector2(24f, -13f), new Vector2(-12f, 5f), new Vector2(-9f, 14f), new Vector2(30f, 4f) })
+            {
+                Tr.Frustum(new Vector3(p.x, -0.12f, p.y), 0.28f, 0.2f, 3.2f, 8, "TrunkDark");
+                Tr.Frustum(new Vector3(p.x, 2.2f, p.y), 2.4f, 0.8f, 3.6f, 9, "TreeDark");
+                Tr.Frustum(new Vector3(p.x, 4.6f, p.y), 1.7f, 0.1f, 3.0f, 9, "TreeDark");
+            }
+            Group("Trees", Tr, extRoot, false);
+
+            var Nb = new MB();
+            Neighbour(Nb, -4f, 10f, -30f, -22f, 5.5f, new[] { new Vector2(-1.5f, 1.3f), new Vector2(2.0f, 1.3f), new Vector2(6.0f, 1.3f), new Vector2(-1.5f, 3.9f), new Vector2(4.0f, 3.9f) }, new[] { true, false, true, false, false });
+            Neighbour(Nb, 17f, 31f, -28f, -21f, 5.0f, new[] { new Vector2(20f, 1.3f), new Vector2(24f, 1.3f), new Vector2(28f, 1.3f), new Vector2(22f, 3.7f) }, new[] { false, true, false, false });
+            Neighbour(Nb, -24f, -12f, -30f, -23f, 5.0f, new[] { new Vector2(-21f, 1.3f), new Vector2(-16f, 3.7f) }, new[] { false, false });
+            Group("Neighbours", Nb, extRoot, false);
+
+            // shrubs (CC0 plant model, cutout leaves) near the west and south windows
+            Place("Shrub", new Vector3(-2.6f, -0.1f, 2.3f), 35f, "Shrub_West").transform.SetParent(extRoot, true);
+            Place("Shrub", new Vector3(8.6f, -0.1f, -1.2f), 110f, "Shrub_South").transform.SetParent(extRoot, true);
+        }
+
+        static void Neighbour(MB mb, float x0, float x1, float z0, float z1, float h, Vector2[] windows, bool[] lit)
+        {
+            mb.Box(new Vector3(x0, -0.12f, z0), new Vector3(x1, h, z1), "NeighbourWall");
+            mb.Box(new Vector3(x0 - 0.6f, h, z0 - 0.6f), new Vector3(x1 + 0.6f, h + 0.9f, z1 + 0.6f), "NeighbourRoof");
+            for (int i = 0; i < windows.Length; i++)
+            {
+                var w = windows[i]; float zf = z1 + 0.02f;      // wall face looking towards our house (north)
+                mb.Quad(lit[i] ? "WindowLit" : "WindowDark", new Vector3(w.x - 0.45f, w.y, zf), new Vector3(w.x + 0.45f, w.y, zf), new Vector3(w.x + 0.45f, w.y + 1.3f, zf), new Vector3(w.x - 0.45f, w.y + 1.3f, zf), Vector3.forward);
+            }
+        }
+
+        // ------------------------------------------------------------------ lights (§10.3 steps 5-7)
+
+        public struct Lamp { public string name; public Vector3 pos; public float range; public Lamp(string n, Vector3 p, float r) { name = n; pos = p; range = r; } }
+
+        public static readonly Lamp[] MixedLamps =
+        {
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.6f),
+            new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
+            new Lamp("L_DeskLamp", new Vector3(5.38f, 1.30f, 0.44f), 3.2f),
+            new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
+            new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.0f),
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),
+        };
+
+        struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
+
+        // 1 per window + 1-2 per room ceiling, Baked only, white, 0.2, 1.2 x 0.75..1.72 m (§10.3 step 5)
+        static readonly Fill[] Fills =
+        {
+            new Fill("F_LivSouthA", new Vector3(2.0f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
+            new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
+            new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
+            new Fill("F_LivCeilA", new Vector3(1.8f, 2.55f, 2.25f), new Vector3(90, 0, 0), 1.72f),
+            new Fill("F_LivCeilB", new Vector3(4.4f, 2.55f, 2.25f), new Vector3(90, 0, 0), 1.72f),
+            new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
+            new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
+            new Fill("F_BedWin", new Vector3(14.5f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
+            new Fill("F_BedCeil", new Vector3(14.4f, 2.55f, 2.0f), new Vector3(90, 0, 0), 1.72f),
+        };
+
+        static void BuildLights()
+        {
+            // sun / moon: Directional, Realtime, soft shadows (§10.3 step 7)
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(lightRoot, false);
+            sun.transform.rotation = Quaternion.LookRotation(tod.sunForward.normalized);
+            sun.type = LightType.Directional; sun.color = tod.sunColor; sun.intensity = tod.sunIntensity;
+            sun.lightmapBakeType = LightmapBakeType.Realtime; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1f;
+            RenderSettings.sun = sun;
+
+            // baked fill (§10.3 step 5)
+            foreach (var f in Fills)
+            {
+                var l = new GameObject(f.name).AddComponent<Light>(); l.transform.SetParent(lightRoot, false);
+                l.transform.SetPositionAndRotation(f.pos, Quaternion.Euler(f.euler));
+                l.type = LightType.Rectangle; l.areaSize = new Vector2(SetLightingConfig.FillWidth, f.h);
+                l.color = SetLightingConfig.FillColor; l.intensity = SetLightingConfig.FillIntensity;
+                l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.None;
+            }
+
+            // practical lamps (§10.3 step 6): Point, Mixed, soft shadows. At night they stay in the scene but inactive (step 11).
+            foreach (var m in MixedLamps)
+            {
+                var l = new GameObject(m.name).AddComponent<Light>(); l.transform.SetParent(lightRoot, false);
+                l.transform.position = m.pos;
+                l.type = LightType.Point; l.color = SetLightingConfig.LampColor; l.intensity = SetLightingConfig.LampIntensity; l.range = m.range;
+                l.lightmapBakeType = LightmapBakeType.Mixed; l.shadows = LightShadows.Soft; l.shadowStrength = 1f;
+                l.gameObject.SetActive(tod.lampsOn);
+                mixedLamps.Add(l);
+            }
+        }
+
+        // ------------------------------------------------------------------ probes (§10.3 step 9)
+
+        static void BuildProbes()
+        {
+            var pos = new List<Vector3>();
+            Action<float, float, float, float> grid = (x0, x1, z0, z1) =>
+            {
+                float s = SetLightingConfig.ProbeSpacing;
+                int nx = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / s)), nz = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / s));
+                foreach (var y in SetLightingConfig.ProbeHeights)
+                    for (int i = 0; i <= nx; i++)
+                        for (int k = 0; k <= nz; k++)
+                            pos.Add(new Vector3(x0 + (x1 - x0) * i / nx, y, z0 + (z1 - z0) * k / nz));
+            };
+            grid(0.5f, 5.5f, 0.5f, 4.0f);            // living room
+            grid(6.6f, 11.8f, 2.0f, 2.5f);           // hallway
+            grid(12.9f, 15.9f, 0.5f, 3.5f);          // bedroom
+            grid(-1.0f, 17.0f, -1.2f, -1.2f);        // yard in front of the south windows
+            grid(-1.2f, -1.2f, 0.5f, 3.5f);          // yard in front of the west window
+            var g = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); g.transform.SetParent(probeRoot, false);
+            g.probePositions = pos.ToArray();
+
+            // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe
+            Action<string, Vector3, Vector3, int, bool, int> rp = (name, c, size, res, box, imp) =>
+            {
+                var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
+                p.mode = ReflectionProbeMode.Baked; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
+                p.intensity = 1f; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            };
+            rp("RP_Living", new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Hall", new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Bedroom", new Vector3(14.4f, 1.3f, 2.0f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
+        }
+
+        // ------------------------------------------------------------------ lighting settings asset (§10.3 step 8)
+
+        public static LightingSettings ApplyLightingSettings(TimeSet ts)
+        {
+            string path = SceneDir + "/" + ts.sceneName + ".lighting";
+            var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(path);
+            bool isNew = ls == null;
+            if (isNew) ls = new LightingSettings();
+            ls.name = ts.sceneName;
+            ls.bakedGI = true; ls.realtimeGI = false; ls.autoGenerate = false;                                    // Baked GI on, Realtime GI off
+            ls.mixedBakeMode = MixedLightingMode.Shadowmask;                                                       // Lighting Mode: Shadowmask
+            ls.directionalityMode = LightmapsMode.CombinedDirectional;                                             // Directional Mode: Directional
+            ls.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;                                          // no GPU here
+            ls.lightmapMaxSize = SetLightingConfig.LightmapMaxSize;                                                // Lightmap Size 512
+            ls.lightmapResolution = SetLightingConfig.LightmapResolution;                                          // 10 texels per unit
+            ls.lightmapPadding = (int)SetLightingConfig.LightmapPadding;
+            ls.compressLightmaps = SetLightingConfig.CompressLightmaps;
+            ls.directSampleCount = SetLightingConfig.DirectSamples; ls.indirectSampleCount = SetLightingConfig.IndirectSamples;
+            ls.environmentSampleCount = SetLightingConfig.EnvironmentSamples; ls.maxBounces = SetLightingConfig.Bounces;
+            ls.filteringMode = LightingSettings.FilterMode.Auto;
+            ls.ao = false;
+            if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
+            Lightmapping.lightingSettings = ls;
+            Lightmapping.giWorkflowMode = Lightmapping.GIWorkflowMode.OnDemand;
+            return ls;
+        }
+
+        // ------------------------------------------------------------------ the 4-Mixed-overlap rule (§10.3 step 6)
+
+        static void CheckMixedOverlap()
+        {
+            var active = MixedLamps.Where(m => tod.lampsOn).ToArray();
+            bool rangesOk = MixedLamps.All(m => m.range >= 3.2f - 1e-4f && m.range <= 4.6f + 1e-4f);
+            Debug.Log("FTF-CHECK MixedLamps.count=" + MixedLamps.Length + " ranges 3.2..4.6: " + (rangesOk ? "PASS" : "FAIL"));
+            int max = 0; Vector3 at = Vector3.zero; string roomAt = "";
+            var rooms = new[] { new { n = "living", a = new Vector3(0, 0, 0), b = new Vector3(6, 0, 4.5f) }, new { n = "hall", a = new Vector3(6.2f, 0, 1.55f), b = new Vector3(12.2f, 0, 2.95f) }, new { n = "bedroom", a = new Vector3(12.4f, 0, 0), b = new Vector3(16.4f, 0, 4) } };
+            foreach (var r in rooms)
+                foreach (var y in new[] { 0.1f, 1.0f, 1.7f, 2.5f })
+                    for (float x = r.a.x; x <= r.b.x + 1e-3f; x += 0.25f)
+                        for (float z = r.a.z; z <= r.b.z + 1e-3f; z += 0.25f)
+                        {
+                            var p = new Vector3(x, y, z);
+                            int c = active.Count(m => Vector3.Distance(m.pos, p) <= m.range);
+                            if (c > max) { max = c; at = p; roomAt = r.n; }
+                        }
+            Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps");
+        }
+
+        // ------------------------------------------------------------------ capture poses, ROI markers, camera
+
+        struct PoseDef { public string name; public Vector3 pos, target; public PoseDef(string n, Vector3 p, Vector3 t) { name = n; pos = p; target = t; } }
+
+        public static readonly string[] PoseNames = { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "Sofa", "Desk", "Bed", "DarkCornerEvening" };
+
+        static readonly PoseDef[] Poses =
+        {
+            new PoseDef("WalkLiving", new Vector3(5.6f, 1.6f, 1.6f), new Vector3(1.0f, 1.2f, 3.2f)),
+            new PoseDef("WalkBedroom", new Vector3(12.9f, 1.6f, 0.5f), new Vector3(15.8f, 1.1f, 3.0f)),
+            new PoseDef("WalkHallway", new Vector3(6.8f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
+            new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.3f), new Vector3(3.0f, 1.2f, -8f)),
+            new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.85f), new Vector3(3.4f, 0.9f, 0.5f)),
+            new PoseDef("Desk", new Vector3(4.85f, 1.15f, 1.2f), new Vector3(4.85f, 1.0f, 0.2f)),
+            new PoseDef("Bed", new Vector3(14.7f, 0.95f, 3.5f), new Vector3(14.7f, 0.9f, 0.0f)),
+            new PoseDef("DarkCornerEvening", new Vector3(8.0f, 1.5f, 2.25f), new Vector3(8.0f, 1.5f, 3.2f)),
+        };
+
+        static Transform BuildPoses()
+        {
+            var root = new GameObject("CapturePoses").transform;
+            foreach (var p in Poses)
+            {
+                var t = new GameObject(p.name).transform; t.SetParent(root, false);
+                t.position = p.pos; t.rotation = Quaternion.LookRotation(p.target - p.pos);
+            }
+            return root;
+        }
+
+        static void Roi(RoiKind kind, string pose, string name, Vector3 center, Vector3 size)
+        {
+            var root = GameObject.Find("Rois") ?? new GameObject("Rois");
+            var go = new GameObject(kind + "_" + pose + "_" + name); go.transform.SetParent(root.transform, false); go.transform.position = center;
+            var m = go.AddComponent<LookRoiMarker>(); m.kind = kind; m.pose = pose; m.size = size;
+        }
+
+        static void BuildRois()
+        {
+            Roi(RoiKind.DarkFlat, "DarkCornerEvening", "HallNorthWall", new Vector3(8.0f, 1.5f, 2.95f), new Vector3(1.2f, 1.0f, 0.02f));
+        }
+
+        static void BuildCameraAndVolume(Transform poses)
+        {
+            var camPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FtfLookAssetBuilder.CameraPrefabPath);
+            var volPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FtfLookAssetBuilder.VolumePrefabPath);
+            if (camPrefab == null || volPrefab == null) throw new InvalidOperationException("FtfLook prefabs missing: run Tools/FtfLook/Build Look Assets");
+            var cam = (GameObject)PrefabUtility.InstantiatePrefab(camPrefab);
+            var vol = (GameObject)PrefabUtility.InstantiatePrefab(volPrefab);
+            var first = poses.Find("WalkLiving");
+            cam.transform.SetPositionAndRotation(first.position, first.rotation);
+            vol.transform.position = Vector3.zero;
+            var so = new SerializedObject(cam.GetComponent<FtfLookCamera>());
+            so.FindProperty("postVolume").objectReferenceValue = vol.GetComponent<UnityEngine.Rendering.PostProcessing.PostProcessVolume>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}
