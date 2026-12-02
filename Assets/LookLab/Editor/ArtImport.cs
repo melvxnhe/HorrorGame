@@ -46,10 +46,10 @@ namespace LookLab.EditorTools
         }
 
         // ---- albedo tints (M2 tuning pass, DECISIONS G13; multiply the texture). Effective mean albedo in the comment.
-        public static Color WallpaperTint = new Color(0.39f, 0.31f, 0.21f);   // 0.88 beige -> about (0.34, 0.27, 0.18) ochre-brown
-        public static Color PlasterTint = new Color(0.55f, 0.46f, 0.34f);     // 0.75 -> about (0.41, 0.34, 0.25)
-        public static Color CeilingTint = new Color(0.35f, 0.32f, 0.28f);     // 0.85 -> about (0.30, 0.27, 0.23)
-        public static Color CarpetTint = new Color(0.48f, 0.43f, 0.38f);      // 0.74/0.69/0.58 -> about (0.35, 0.30, 0.22)
+        public static Color WallpaperTint = new Color(0.36f, 0.32f, 0.27f);   // 0.88 beige -> about (0.32, 0.28, 0.24) warm grey-brown (G19: same luma as M2, less saturated)
+        public static Color PlasterTint = new Color(0.52f, 0.47f, 0.40f);     // 0.75 -> about (0.39, 0.35, 0.30) (G19)
+        public static Color CeilingTint = new Color(0.34f, 0.32f, 0.30f);     // 0.85 -> about (0.29, 0.27, 0.25) (G19)
+        public static Color CarpetTint = new Color(0.42f, 0.44f, 0.48f);      // 0.74/0.69/0.58 -> about (0.31, 0.30, 0.28) (G19)
         public static Color SofaTint = new Color(0.62f, 0.62f, 0.55f);        // pink-reading light fabric -> muted grey-olive (0.28, 0.25, 0.20)
         public static Color DuskTintDefault = new Color(0.58f, 0.32f, 0.24f, 0.5f);
 
@@ -450,8 +450,8 @@ namespace LookLab.EditorTools
         // ------------------------------------------------------------------ skies (§10.3 step 12, DECISIONS G1)
 
         public const string DuskSkyMat = GenMatDir + "/Sky_Dusk.mat", NightSkyMat = GenMatDir + "/Sky_Night.mat";
-        public static Color DuskTint = DuskTintDefault, NightTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
-        public static float DuskExposure = 0.22f, NightExposure = 0.60f, DuskRotation = 180f, NightRotation = 0f;
+        public static Color DuskTint = DuskTintDefault, NightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);   // G22: cold night (fig 4 "Cold Night"), was neutral
+        public static float DuskExposure = 0.22f, NightExposure = 0.35f, DuskRotation = 180f, NightRotation = 0f;
 
         static void ImportSkies()
         {

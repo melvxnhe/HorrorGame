@@ -191,6 +191,9 @@ namespace LookLab.EditorTools
                 Fm.Box(new Vector3(15.70f, 0.95f, z0 + (i == 0 ? 0.70f : 0.06f)), new Vector3(15.74f, 1.15f, z0 + (i == 0 ? 0.74f : 0.10f)), "Metal");
             }
             MattedPrint(Fm);
+            // desk dressing (G21): a closed laptop (plain dark slab) and a book, no screen content
+            Fm.Box(new Vector3(4.55f, 0.71f, 0.30f), new Vector3(4.89f, 0.73f, 0.54f), "Laptop");
+            Fm.Box(new Vector3(4.05f, 0.71f, 0.35f), new Vector3(4.27f, 0.745f, 0.52f), "BookB");
             Group("Furniture", Fm, archRoot, true);
         }
 
@@ -199,7 +202,7 @@ namespace LookLab.EditorTools
         // window casing and the room corner: >= 0.29 m of plain board and >= 0.42 m of plain wall beside each outer edge, i.e. >= 200 px
         // from the Desk pose (1.25 m away, square on). No dark frame (a frame band between wall and mat made a two-step profile) and only 3 mm proud
         // of the wall (a 1.5 cm board cast a 2.5 cm soft shadow band above its top edge from the desk lamp below).
-        public static readonly Vector3 PrintCentre = new Vector3(4.94f, 1.60f, 0f);
+        public static readonly Vector3 PrintCentre = new Vector3(4.94f, 1.78f, 0f);     // G21: raised 0.18 m, further from the desk lamp pool
         public const float PrintW = 1.30f, PrintH = 0.80f, ArtW = 0.22f, ArtH = 0.16f;
 
         static void MattedPrint(MB mb)
@@ -322,7 +325,9 @@ namespace LookLab.EditorTools
             new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
             new Fill("F_LivCeil", new Vector3(1.6f, 2.55f, 1.2f), new Vector3(90, 0, 0), 1.72f),        // G14: one living-room ceiling fill (was 2), over the dark south-west quarter
+            new Fill("F_LivCeilB", new Vector3(4.2f, 2.55f, 3.2f), new Vector3(90, 0, 0), 1.72f),       // G19: second living-room ceiling fill (shared by both scenes)
             new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
+            new Fill("F_HallCeilB", new Vector3(7.0f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),     // G19: second hall ceiling fill
             new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
             new Fill("F_BedWin", new Vector3(14.5f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_BedCeil", new Vector3(14.4f, 2.55f, 2.0f), new Vector3(90, 0, 0), 1.72f),
@@ -344,7 +349,7 @@ namespace LookLab.EditorTools
                 var l = new GameObject(f.name).AddComponent<Light>(); l.transform.SetParent(lightRoot, false);
                 l.transform.SetPositionAndRotation(f.pos, Quaternion.Euler(f.euler));
                 l.type = LightType.Rectangle; l.areaSize = new Vector2(SetLightingConfig.FillWidth, f.h);
-                l.color = SetLightingConfig.FillColor; l.intensity = SetLightingConfig.FillIntensity;
+                l.color = SetLightingConfig.FillColor; l.intensity = tod.lampsOn ? SetLightingConfig.FillIntensity : SetLightingConfig.NightFillIntensity;
                 l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.None;
             }
 
@@ -447,7 +452,7 @@ namespace LookLab.EditorTools
 
         struct PoseDef { public string name; public Vector3 pos, target; public PoseDef(string n, Vector3 p, Vector3 t) { name = n; pos = p; target = t; } }
 
-        public static readonly string[] PoseNames = { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "Sofa", "Desk", "Bed", "DarkCornerEvening" };
+        public static readonly string[] PoseNames = { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "Sofa", "Desk", "Bed", "DarkCornerEvening", "EdgePrint", "Menu" };
 
         static readonly PoseDef[] Poses =
         {
@@ -456,7 +461,9 @@ namespace LookLab.EditorTools
             new PoseDef("WalkHallway", new Vector3(6.5f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
             new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.9f, -8f)),
             new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.9f, 0.9f, 0.5f)),      // G17: turned 12 degrees towards the desk lamp (was x 3.2)
-            new PoseDef("Desk", new Vector3(4.94f, 1.2f, 1.4f), new Vector3(4.94f, 1.45f, 0.15f)),    // G18: square on, looking up at the print above the desk (was down at the desk top)
+            new PoseDef("Desk", new Vector3(4.85f, 1.2f, 1.5f), new Vector3(4.9f, 0.85f, 0.2f)),      // seated at the desk, looking at the desk top and the lamp (G21)
+            new PoseDef("EdgePrint", new Vector3(4.94f, 1.3f, 1.4f), new Vector3(4.94f, 1.62f, 0.15f)), // check (b): square on, looking up at the print above the desk (G18, G21)
+            new PoseDef("Menu", new Vector3(5.6f, 1.55f, 1.9f), new Vector3(0.8f, 1.2f, 3.7f)),       // menu rig: the living room from the hall door, west window at dusk (G21)
             new PoseDef("Bed", new Vector3(14.7f, 1.25f, 3.1f), new Vector3(14.6f, 1.0f, 0.0f)),     // sitting up in bed, head below the canopy (G-tuning)
             new PoseDef("DarkCornerEvening", new Vector3(2.2f, 1.5f, 2.4f), new Vector3(0.6f, 1.3f, 4.5f)),      // G17: living-room north-west corner behind the armchair, out of the lamps' reach   // G17: bedroom south-west corner, away from both lamps
             // development views (not part of the capture set; used with LookCapture set "evdebug")
@@ -502,9 +509,9 @@ namespace LookLab.EditorTools
                 Vector3 c = PrintCentre; float hw = PrintW / 2, hh = PrintH / 2;
                 // Only the east edge (wall -> board, next to the desk lamp) is a vertical ROI: on the west edge the board's own lamp gradient
                 // (falling off away from the lamp) reads as a left "tail" of 0.02-0.03 and pushed the right share to 0.68-0.76 between bakes.
-                Roi(RoiKind.VerticalEdge, "Desk", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeTop", new Vector3(c.x - 0.35f, c.y + hh, 0.01f), new Vector3(0.4f, 0.3f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeBottom", new Vector3(c.x - 0.35f, c.y - hh, 0.01f), new Vector3(0.4f, 0.36f, 0.02f));
+                Roi(RoiKind.VerticalEdge, "EdgePrint", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintEdgeTop", new Vector3(c.x - 0.35f, c.y + hh, 0.01f), new Vector3(0.4f, 0.3f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintEdgeBottom", new Vector3(c.x - 0.35f, c.y - hh, 0.01f), new Vector3(0.4f, 0.36f, 0.02f));
             }
             Roi(RoiKind.VerticalEdge, "WalkLiving", "DoorLeftCasing", new Vector3(6.0f, 1.2f, 1.73f), new Vector3(0.02f, 0.5f, 0.4f));
         }
