@@ -97,6 +97,12 @@ namespace LookLab.EditorTools
                 Report("subtitle sample line width at 1920 (info; wraps to two lines if wider than the rect)", true, Px(w) + " of " + Px(avail) + (w > avail ? " -> 2 lines" : " -> 1 line"));
                 var m = sub.fontSharedMaterial;
                 Report("subtitle material has no outline/underlay at run time", m != null && !m.IsKeywordEnabled("OUTLINE_ON") && !m.IsKeywordEnabled("UNDERLAY_ON"), m != null ? m.shader.name : "null");
+                // §10.6 step 3: colour exactly #F4E352 (Color32), no outline / underlay / shadow / box; serif font
+                Color32 c32 = sub.color;
+                Report("subtitle colour exactly #F4E352 (§10.6 step 3)", c32.r == 0xF4 && c32.g == 0xE3 && c32.b == 0x52 && c32.a == 0xFF, "#" + c32.r.ToString("X2") + c32.g.ToString("X2") + c32.b.ToString("X2") + c32.a.ToString("X2"));
+                Report("subtitle has no Outline/Shadow component and no background", sub.GetComponent<UnityEngine.UI.Shadow>() == null && sub.GetComponent<UnityEngine.UI.Outline>() == null && sub.GetComponent<UnityEngine.UI.Image>() == null, "");
+                Report("subtitle outline width 0 (shared material)", m != null && (!m.HasProperty("_OutlineWidth") || m.GetFloat("_OutlineWidth") == 0f), m != null && m.HasProperty("_OutlineWidth") ? m.GetFloat("_OutlineWidth").ToString("0.###") : "no property");
+                Report("subtitle font is the serif face (Libre Baskerville, DECISIONS U2/U3)", sub.font != null && sub.font.name.StartsWith("LibreBaskerville"), sub.font != null ? sub.font.name : "null");
                 UnityEngine.Object.DestroyImmediate(hud);
             }
 
@@ -137,6 +143,15 @@ namespace LookLab.EditorTools
                 float k0 = ScaleOf(sc, Screens[0]);
                 float wTitle = title.GetPreferredValues("SAMPLE TITLE TEXT", 100000f, 0f).x * k0;     // 17 characters, own wording
                 Report("17-character title line fits the 1920 screen on one line", wTitle < 1920f, Px(wTitle) + " (" + (wTitle / 17f).ToString("0.0") + " px per character; the original mono is about 100)");
+                // §10.6 step 4: typed at 0.05 s per character (the FtfTypewriterText of the Title text; the caption is slower on purpose)
+                float secPerChar = -1f;
+                foreach (var mb in Find(tc, "Title").GetComponents<MonoBehaviour>())
+                {
+                    if (mb == null || mb.GetType().Name != "FtfTypewriterText") continue;
+                    var f = mb.GetType().GetField("secondsPerChar"); if (f != null) secPerChar = (float)f.GetValue(mb);
+                }
+                Report("title card typed at 0.05 s/char (§10.6 step 4)", Mathf.Abs(secPerChar - 0.05f) < 1e-6f, secPerChar.ToString("0.###"));
+                Report("title card text white on a black panel (§8.2)", title.color == Color.white, title.color.ToString());
                 UnityEngine.Object.DestroyImmediate(tc);
             }
 
@@ -168,7 +183,9 @@ namespace LookLab.EditorTools
             if (mn != null)
             {
                 var c = mn.GetComponent<Canvas>(); var sc = mn.GetComponent<CanvasScaler>();
-                Report("menu canvas is Screen Space - Camera", c.renderMode == RenderMode.ScreenSpaceCamera, c.renderMode.ToString());
+                // Canvas.renderMode reads back as Overlay while Render Camera is empty (FtfMenuCanvasBinder sets it at run time): check the stored value.
+                var storedMode = (RenderMode)new SerializedObject(c).FindProperty("m_RenderMode").intValue;
+                Report("menu canvas is Screen Space - Camera", storedMode == RenderMode.ScreenSpaceCamera, storedMode.ToString());
                 var cam = new GameObject("TestCam", typeof(Camera)).GetComponent<Camera>(); cam.nearClipPlane = 0.3f;
                 var binder = mn.GetComponent<MonoBehaviour>();
                 foreach (var mb in mn.GetComponents<MonoBehaviour>()) if (mb.GetType().Name == "FtfMenuCanvasBinder") binder = mb;

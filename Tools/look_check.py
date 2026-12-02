@@ -16,8 +16,9 @@ Checks (letters as in the brief; §10.12 item numbers in brackets)
   e  artifacts[5] no periodic row (scanline) pattern, no radial darkening (judged only on a flat
                   field), and no screen pixelation (exec. summary item 3, §10.11)
 
-Status per check: PASS, FAIL, N/A (could not be measured: counts as FAIL unless skipped), SKIP.
-Exit code 0 only if every applicable check is PASS.
+Status per check: PASS, FAIL, N/A (could not be measured: counts as FAIL unless skipped), SKIP, and for checks listed in
+the sidecar "expectFail" (negative controls): XFAIL (failed as expected), XPASS / XNA (did not fail: the control is broken).
+Exit code 0 only if every applicable check is PASS, SKIP or XFAIL.
 
 ---------------------------------------------------------------------------------------------------
 SIDECAR SCHEMA  (<image>.json next to <image>.png, or --meta file.json; every field optional)
@@ -40,6 +41,8 @@ SIDECAR SCHEMA  (<image>.json next to <image>.png, or --meta file.json; every fi
   },
   "skip":  ["a", "b"],                       # checks that do not apply ("a".."e" or grain, bleed,
                                              # ui, luma, artifacts); replaces the state default
+  "expectFail": ["b"],                       # negative-control captures: these checks are run and must FAIL.
+                                             # FAIL -> XFAIL (counts as pass), PASS -> XPASS and N/A -> XNA (count as fail)
   "notes": "free text for the LOOK_LOG row"
 }
 UI ROIs must contain the text plus >= 32 px of plain background on the left and right (the trail
@@ -66,10 +69,13 @@ import numpy as np
 # ===================================================================================================
 # ---- (a) grain grid -------------------------------------------------------------------------------
 GRAIN_LINES = 240                 # §4.1 row 4, §10.12 item 1: grid of 240 rows per screen height
-GRAIN_FREQ_TOL = 0.025            # +-2.5 % (+-6 c/H): the report found the peak at "exactly 240/H" on
-                                  # 7 heights (§4.3 table); 2.5 % covers the Hann main lobe of a
-                                  # partly gappy 1-D signal and rejects the nearest wrong grids
-                                  # (200 or 256 rows = 17 % / 7 % away, 480 = a different line set)
+GRAIN_FREQ_TOL = 0.015            # +-1.5 % (+-3.6 c/H): the report found the peak at "exactly 240/H" on
+                                  # 7 heights (§4.3 table). Lossless captures land on 240.0 c/H every time
+                                  # (86 of 86 passing frames, Unity and synthetic, 1080p and 1440p); the Hann
+                                  # main lobe of the 4x padded spectrum is about +-2 c/H. Was 2.5 % (+-6 c/H)
+                                  # until M2: a grain-free grey-box frame (LampEdge-grainOff, 1080p) showed a
+                                  # content line at 236 c/H that the wider window accepted as the grid.
+                                  # Rejects 200 / 256 / 480-row grids (17 % / 7 % / harmonic set) as before
 GRAIN_SNR_MIN = 12.0              # peak / median spectrum. Report fig 9 shows 35-50 in JPEG frames;
                                   # pure noise gives max/median ~5-6 over the tolerance window
 GRAIN_FOREIGN_MAX = 1.0           # "no stronger peak elsewhere" (brief): non-harmonic peak / 240 peak
@@ -812,6 +818,7 @@ def check_image(path, args=None, meta=None):
     ovl = list(getattr(a, "ui_overlay_roi", []) or []) + list(rois.get("uiOverlay") or [])
     men = list(getattr(a, "ui_menu_roi", []) or []) + list(rois.get("uiMenu") or [])
     flat = bool(getattr(a, "flat_field", False) or rois.get("flatField") or meta.get("flatField"))
+    warnings = []
     if getattr(a, "skip", None) is not None:
         skip = _norm_skip(a.skip)
         skip_src = "--skip"
@@ -821,6 +828,9 @@ def check_image(path, args=None, meta=None):
     else:
         skip = _norm_skip(STATE_DEFAULT_SKIP.get(state, []))
         skip_src = f"default for {state}" if skip else "none"
+    xfail = _norm_skip(meta.get("expectFail") or [])
+    if xfail & skip:
+        warnings.append(f"checks both skipped and expected to fail: {sorted(xfail & skip)} (skip wins)")
     expect, expect_src = None, None
     if getattr(a, "expect_luma", None):
         expect, expect_src = a.expect_luma, "--expect-luma"
@@ -832,7 +842,6 @@ def check_image(path, args=None, meta=None):
             expect = [nom * (1 - DEFAULT_LUMA_TOL), nom * (1 + DEFAULT_LUMA_TOL)]
             expect_src = f"default §10.12 {nom} +-{DEFAULT_LUMA_TOL:.0%}"
     ui_ex = roi_mask(Y.shape, ovl + men)
-    warnings = []
     if meta.get("resolution") and list(meta["resolution"]) != [W, H]:
         warnings.append(f"sidecar resolution {meta['resolution']} != image {W}x{H}")
 
@@ -852,13 +861,20 @@ def check_image(path, args=None, meta=None):
                 checks[cid] = runners[cid]()
             except Exception as ex:                                  # never crash a batch
                 checks[cid] = {"id": cid, "name": CHECK_NAMES[cid], "status": "N/A", "reason": f"error: {ex!r}"}
-    ok = all(c["status"] in ("PASS", "SKIP") for c in checks.values())
+    for cid in xfail - skip:
+        c = checks[cid]
+        st = c["status"]
+        c["expected"] = "FAIL"
+        c["status"] = {"FAIL": "XFAIL", "PASS": "XPASS"}.get(st, "XNA")
+        c["reason"] = ("failed as expected (negative control): " if st == "FAIL" else
+                       f"expected FAIL but got {st} (negative control broken): ") + str(c.get("reason", ""))
+    ok = all(c["status"] in ("PASS", "SKIP", "XFAIL") for c in checks.values())
     return {
         "file": os.path.abspath(path), "sidecar": meta_src, "width": W, "height": H,
         "scene": meta.get("scene", "-"), "timeOfDay": tod or "-", "cameraState": state or "-",
         "gitCommit": meta.get("gitCommit") or _git_commit(path),
         "timeUtc": meta.get("capturedUtc") or _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M"),
-        "notes": meta.get("notes", ""), "warnings": warnings, "skip": sorted(skip),
+        "notes": meta.get("notes", ""), "warnings": warnings, "skip": sorted(skip), "expectFail": sorted(xfail - skip),
         "result": "PASS" if ok else "FAIL", "checks": checks,
     }
 
@@ -879,7 +895,7 @@ def md_row(r):
     ge = (f"worst {e.get('scanline_worst')} SNR {e.get('scanline_worst_snr')}, c/c {e.get('vignette_corner_centre')}"
           if "scanline_worst" in e else "") if e["status"] != "SKIP" else ""
     notes = "; ".join([x for x in [r.get("notes", "")] + r["warnings"] +
-                       [f"{k}: {v['reason']}" for k, v in c.items() if v["status"] in ("FAIL", "N/A")] if x])
+                       [f"{k}: {v['reason']}" for k, v in c.items() if v["status"] in ("FAIL", "N/A", "XPASS", "XNA", "XFAIL")] if x])
     cells = [r["timeUtc"], r["gitCommit"], r["scene"], r["timeOfDay"], r["cameraState"],
              f"{r['width']}x{r['height']}", _cell(a, ga), _cell(b, gb), _cell(ui, gc), _cell(d, gd),
              _cell(e, ge), r["result"], notes.replace("|", "/")]
