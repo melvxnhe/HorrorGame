@@ -37,9 +37,11 @@ namespace LookLab.EditorTools
         public string timeOfDay = "evening";
         public FtfRecipeLook.CameraState state = FtfRecipeLook.CameraState.WalkingLit;
         public bool death;                    // death stack on (sidecar cameraState "Death")
+        public bool showDeathProps;           // show the near figure without the stack (reference shot)
         public string pose;
         public string variant = "";           // layer-off variant: appended to the pose in the file name
         public FtfLayers layers = FtfLayers.All;
+        public bool ao = true, bloom = true;  // PPv2 effect toggles through FtfLookCamera (variants aoOff / bloomOff)
         public UiMode ui = UiMode.None;
         public float? expectLuma0, expectLuma1;
         public string[] skip = new string[0];
@@ -85,33 +87,54 @@ namespace LookLab.EditorTools
             return new CaptureEntry { scenePath = GreyBoxBuilder.ScenePath, scene = "GreyBox", pose = pose, state = state, skip = skip };
         }
 
+        // §10.12 item 4 targets (8-bit BT.601 mean luma) and the states they apply to: evening walking or sofa 23-24, night
+        // walking 12.5, menu 23. Range = nominal +-15 % (Tools/look_check.py DEFAULT_LUMA_TOL). Every other state has no
+        // report target (no measured footage): SeatedDarkNoGain, DrowsyBedLit/Dark, AwakeBed, Death -> luma skipped.
+        static readonly Dictionary<FtfRecipeLook.CameraState, float> LumaTarget = new Dictionary<FtfRecipeLook.CameraState, float>
+        {
+            { FtfRecipeLook.CameraState.WalkingLit, 23.5f }, { FtfRecipeLook.CameraState.SeatedLit, 23.5f },
+            { FtfRecipeLook.CameraState.WalkingDark, 12.5f }, { FtfRecipeLook.CameraState.Menu, 23f },
+        };
+
+        static CaptureEntry Room(FtfRecipeLook.CameraState s, string tod)
+        {
+            var e = E("RoomWide", s);
+            e.timeOfDay = tod;
+            float t;
+            if (LumaTarget.TryGetValue(s, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
+            else { e.skip = new[] { "luma" }; e.notes = "no §10.12 luma target for this state"; }
+            return e;
+        }
+
         static List<CaptureEntry> GreyBoxList()
         {
             var l = new List<CaptureEntry>();
-            // All 8 presets on RoomWide. Luma targets are the report's footage averages and the grey-box is not tuned to them:
-            // only WalkingLit keeps the default luma check (informational); the rest skip it.
-            foreach (var s in FtfLookPreset.BuiltInStates)
-            {
-                var e = E("RoomWide", s, s == FtfRecipeLook.CameraState.WalkingLit ? new string[0] : new[] { "luma" });
-                e.notes = "all-presets set; grey-box luma is not tuned to the §10.12 targets";
-                l.Add(e);
-            }
-            // LampEdge debug variants (layer mask), §10.12 b.
-            var lamp = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma");
-            l.Add(lamp);
+            // Every camera state on RoomWide: lit states on the evening rig, dark states on the night rig (§4.2, §10.3 step 11),
+            // the menu separately (evening rig, PPv2 off, timeOfDay "menu").
+            foreach (var s in new[] { FtfRecipeLook.CameraState.WalkingLit, FtfRecipeLook.CameraState.SeatedLit, FtfRecipeLook.CameraState.DrowsyBedLit, FtfRecipeLook.CameraState.AwakeBed })
+                l.Add(Room(s, "evening"));
+            foreach (var s in new[] { FtfRecipeLook.CameraState.WalkingDark, FtfRecipeLook.CameraState.SeatedDarkNoGain, FtfRecipeLook.CameraState.DrowsyBedDark })
+                l.Add(Room(s, "night"));
+            l.Add(Room(FtfRecipeLook.CameraState.Menu, "menu"));
+            // Death stack (§4.2 last row): night rig, dedicated pose with a near figure stand-in (fig 6); and the same pose
+            // without the stack as its "before death" reference.
+            var d = E("DeathView", FtfRecipeLook.CameraState.WalkingDark, "luma"); d.timeOfDay = "night"; d.death = true; d.notes = "death stack (DeathActive), near figure 1.4 m; no §10.12 luma target"; l.Add(d);
+            var dn = E("DeathView", FtfRecipeLook.CameraState.WalkingDark, "luma", "bleed"); dn.timeOfDay = "night"; dn.variant = "noDeath"; dn.showDeathProps = true; dn.notes = "same pose and figure, death stack off (reference); b skipped: this pose has no edge targets, its only strong edges are the blown doorway emitter and its bloom halo"; l.Add(dn);
+            // LampEdge debug variants (layer mask and PPv2 toggles), §10.12 b and the PPv2 evidence.
+            l.Add(E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"));
             var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "bleed"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.notes = "debug variant: bleed layer off (negative control for b)"; l.Add(bo);
             var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.notes = "debug variant: grain layer off (negative control for a)"; l.Add(go);
             var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(ao);
-            // Death stack on, RoomWide, dark preset (the original stack sits on the night walking camera, L9).
-            var d = E("RoomWide", FtfRecipeLook.CameraState.WalkingDark, "luma"); d.death = true; d.notes = "death stack (DeathActive)"; l.Add(d);
-            // Dark corner and charts.
+            var aoOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); aoOff.variant = "aoOff"; aoOff.ao = false; aoOff.notes = "PPv2 ambient occlusion off (FtfLookCamera toggle)"; l.Add(aoOff);
+            var blOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); blOff.variant = "bloomOff"; blOff.bloom = false; blOff.notes = "PPv2 bloom off (FtfLookCamera toggle)"; l.Add(blOff);
+            // Dark corner and charts (lighting-independent).
             l.Add(E("DarkCorner", FtfRecipeLook.CameraState.WalkingLit, "luma", "bleed"));
             var flat = E("ChartFlatGrey", FtfRecipeLook.CameraState.WalkingLit, "grain", "bleed", "luma"); flat.flatField = true; flat.notes = "flat-field card, uniform before the filter (Unlit/Color 0.5)"; l.Add(flat);
             var dark = E("ChartDarkFlat", FtfRecipeLook.CameraState.WalkingLit, "bleed", "luma"); dark.notes = "dark flat card (Unlit/Color 0.03), grain grid"; l.Add(dark);
             var bars = E("ChartBars", FtfRecipeLook.CameraState.WalkingLit, "grain", "luma"); bars.notes = "colour bars + b/w vertical and horizontal bars"; l.Add(bars);
             // UI (check c).
             var uo = E("ChartDarkFlat", FtfRecipeLook.CameraState.WalkingLit, "bleed", "luma"); uo.variant = "uiOverlay"; uo.ui = UiMode.Overlay; uo.notes = "overlay canvas (white + #F4E352) drawn after the filter"; l.Add(uo);
-            var um = E("ChartDarkFlat", FtfRecipeLook.CameraState.Menu, "bleed", "luma", "grain"); um.variant = "uiMenu"; um.ui = UiMode.Camera; um.notes = "Screen Space - Camera canvas inside the filtered picture, Menu preset, PPv2 off"; l.Add(um);
+            var um = E("ChartDarkFlat", FtfRecipeLook.CameraState.Menu, "bleed", "luma", "grain"); um.variant = "uiMenu"; um.ui = UiMode.Camera; um.timeOfDay = "menu"; um.notes = "Screen Space - Camera canvas inside the filtered picture, Menu preset, PPv2 off"; l.Add(um);
             return l;
         }
 
@@ -193,12 +216,13 @@ namespace LookLab.EditorTools
 
         // ------------------------------------------------------------------ scene rig
 
-        class Rig : IDisposable
+        internal class Rig : IDisposable
         {
             public FtfLookCamera lookCam; public FtfRecipeLook look; public Camera cam;
             public LookUiDemo ui; public Transform poses;
             public LookRoiMarker[] markers;
             public Camera uiCam;
+            public GreyBoxLighting lighting; public GameObject deathProps;
             public RenderTexture rt; public int w, h;
 
             public Rig(UnityEngine.SceneManagement.Scene scene)
@@ -209,6 +233,8 @@ namespace LookLab.EditorTools
                 ui = UnityEngine.Object.FindFirstObjectByType<LookUiDemo>();
                 var p = GameObject.Find("CapturePoses"); poses = p != null ? p.transform : null;
                 markers = UnityEngine.Object.FindObjectsByType<LookRoiMarker>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                lighting = UnityEngine.Object.FindFirstObjectByType<GreyBoxLighting>();
+                var room = GameObject.Find("Room"); var dp = room != null ? room.transform.Find("DeathProps") : null; deathProps = dp != null ? dp.gameObject : null;
                 var go = new GameObject("CaptureUiCamera") { hideFlags = HideFlags.DontSave };
                 uiCam = go.AddComponent<Camera>();
                 uiCam.clearFlags = CameraClearFlags.Nothing;   // keep the filtered colour; the RT has no depth buffer, so UI depth tests always pass uiCam.cullingMask = 1 << 5;     // UI layer only
@@ -227,6 +253,8 @@ namespace LookLab.EditorTools
 
             public void Dispose()
             {
+                if (lighting != null) lighting.Apply("evening");
+                if (deathProps != null) deathProps.SetActive(false);
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 if (uiCam != null) UnityEngine.Object.DestroyImmediate(uiCam.gameObject);
             }
@@ -254,7 +282,7 @@ namespace LookLab.EditorTools
 
         /// <summary>Renders one frame of the real chain into the rig's RT and reads it back (row 0 = bottom, as Unity stores it).
         /// Leaves the rig set up for ROI projection (camera at the pose, UI canvases in their capture state) when keepSetup.</summary>
-        static Texture2D Render(Rig rig, CaptureEntry e, Transform pose, int W, int H, int frame, float time, bool keepSetup)
+        internal static Texture2D Render(Rig rig, CaptureEntry e, Transform pose, int W, int H, int frame, float time, bool keepSetup)
         {
             var cam = rig.cam;
             cam.transform.SetPositionAndRotation(pose.position, pose.rotation);
@@ -264,7 +292,9 @@ namespace LookLab.EditorTools
             rig.look.debugLayers = FtfLayers.All; rig.look.DeathActive = false;
             rig.lookCam.Apply(preset);
             rig.look.debugLayers = e.layers; rig.look.DeathActive = e.death;
-            rig.lookCam.SyncNow();
+            rig.lookCam.AmbientOcclusionEnabled = e.ao; rig.lookCam.BloomEnabled = e.bloom;    // both call SyncNow()
+            if (rig.lighting != null) rig.lighting.Apply(e.timeOfDay);
+            if (rig.deathProps != null) rig.deathProps.SetActive(e.death || e.showDeathProps);
 
             // UI: overlay canvas -> Screen Space - Camera on the UI camera (drawn after the filter); menu canvas stays on the look camera.
             if (rig.ui != null)
@@ -320,6 +350,7 @@ namespace LookLab.EditorTools
                 }
             }
             rig.uiCam.targetTexture = null;
+            if (!e.ao || !e.bloom) { rig.lookCam.AmbientOcclusionEnabled = true; rig.lookCam.BloomEnabled = true; }
             if (!keepSetup) rig.look.useFixedClock = false;
             return tex;
         }
@@ -335,11 +366,19 @@ namespace LookLab.EditorTools
             var b = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
             var c = Render(rig, e, pose, 640, 360, 1001, 1001f / 60f, true);
             double mean = MeanLuma(a), dSame = MeanAbsDiff(a, b), dNext = MeanAbsDiff(a, c);
+            // Same frame with PPv2 off: our chain alone must be bit-exact. The small same-frame difference with PPv2 on is
+            // PPv2's anti-banding dither (§4.1 row 3): Dithering.cs advances its blue-noise index and a System.Random offset on
+            // every render, independent of our fixed clock.
+            rig.lookCam.PostProcessingEnabled = false;
+            var a2 = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
+            var b2 = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
+            rig.lookCam.PostProcessingEnabled = true;
+            double dSameNoPp = MeanAbsDiff(a2, b2);
             Debug.Log("FTF-CAPTURE selftest mean=" + mean.ToString("F2", CultureInfo.InvariantCulture) + " diff(same frame)=" + dSame.ToString("F4", CultureInfo.InvariantCulture) +
-                      " diff(frame+1)=" + dNext.ToString("F4", CultureInfo.InvariantCulture));
-            foreach (var t in new[] { a, b, c }) UnityEngine.Object.DestroyImmediate(t);
-            bool ok = mean > 0.05 && dNext > 0.0 && dSame < dNext * 0.25;
-            if (!ok) Debug.LogError("FTF-CAPTURE selftest: image black, frozen, or not reproducible");
+                      " diff(frame+1)=" + dNext.ToString("F4", CultureInfo.InvariantCulture) + " diff(same frame, PPv2 off)=" + dSameNoPp.ToString("F4", CultureInfo.InvariantCulture));
+            foreach (var t in new[] { a, b, c, a2, b2 }) UnityEngine.Object.DestroyImmediate(t);
+            bool ok = mean > 0.05 && dNext > 0.0 && dSame < dNext * 0.25 && dSameNoPp == 0.0 && dSame <= 1.0;
+            if (!ok) Debug.LogError("FTF-CAPTURE selftest: image black, frozen, or not reproducible (our chain must be bit-exact without PPv2; PPv2 dither <= 1 level)");
             return ok;
         }
 
