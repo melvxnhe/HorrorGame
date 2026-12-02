@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "755c73f", "capturedUtc": "2026-12-02T18:43:04Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1763, 660, 108, 125]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma", "ui"],
+  "notes": "notification banner held in rest position; ui skipped: text on a translucent panel; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 41.261"
+}

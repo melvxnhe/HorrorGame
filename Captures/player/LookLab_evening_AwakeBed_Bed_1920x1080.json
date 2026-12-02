@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "AwakeBed",
+  "resolution": [1920, 1080],
+  "gitCommit": "9f9fbbb", "capturedUtc": "2026-12-02T18:27:41Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma"],
+  "notes": "PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 25.771"
+}
