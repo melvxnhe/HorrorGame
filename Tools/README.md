@@ -78,7 +78,7 @@ std 1.7–2.6 and positive skew.
 
 ## Test results (`test_look_check.py`)
 
-58 of 58 controls behave as intended.
+61 of 61 controls behave as intended.
 
 - **Positive controls** pass (a), (b), (d) and (e):
   - room/menu scenes at 1920×1080 and 2560×1440 for WalkingLit, WalkingDark and Menu, with the C#
@@ -100,6 +100,9 @@ std 1.7–2.6 and positive skew.
   | (e) | scanlines every 2nd row (−10 %), scanlines every 3rd row, NN pixelation to 320 rows, radial vignette on the flat card |
 
 - A vignette on a normal frame is informational and does not fail (e).
+- `expectFail` (sidecar): a negative-control capture lists the checks it exercises; they run and must FAIL (reported
+  XFAIL, counts as pass). If such a check passes (XPASS) or cannot be measured (XNA), the frame fails. Controls: bleed off
+  with `expectFail: [b]` and grain off with `expectFail: [a]` pass as frames; a correct frame with `expectFail: [b]` fails.
 - (e) amplitude floor: on a smooth drowsy frame (16-px BlurHole) a sub-visible row alternation (+1 level on
   15 % of the even-row pixels) passes, and a 10 % scanline on every 2nd row of the same frame fails.
 - N/A semantics: a dark flat frame with no edges fails overall, and passes once `bleed` is skipped.
