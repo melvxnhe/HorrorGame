@@ -1,0 +1,238 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7002464732640900560
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1351833857172269807}
+  - component: {fileID: 1963307405086919532}
+  - component: {fileID: 6210828380852460986}
+  - component: {fileID: 7706185909681421208}
+  - component: {fileID: 3107303075671166651}
+  m_Layer: 0
+  m_Name: FtfLookCamera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1351833857172269807
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7002464732640900560}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!20 &1963307405086919532
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7002464732640900560}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.1
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!114 &6210828380852460986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7002464732640900560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948f4100a11a5c24981795d21301da5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Postprocessing.Runtime::UnityEngine.Rendering.PostProcessing.PostProcessLayer
+  volumeTrigger: {fileID: 1351833857172269807}
+  volumeLayer:
+    serializedVersion: 2
+    m_Bits: 8192
+  stopNaNPropagation: 1
+  finalBlitToCameraTarget: 0
+  antialiasingMode: 0
+  temporalAntialiasing:
+    jitterSpread: 0.75
+    sharpness: 0.25
+    stationaryBlending: 0.95
+    motionBlending: 0.85
+  subpixelMorphologicalAntialiasing:
+    quality: 2
+  fastApproximateAntialiasing:
+    fastMode: 0
+    keepAlpha: 0
+  fog:
+    enabled: 1
+    excludeSkybox: 1
+  debugLayer:
+    lightMeter:
+      width: 512
+      height: 256
+      showCurves: 1
+    histogram:
+      width: 512
+      height: 256
+      channel: 3
+    waveform:
+      exposure: 0.12
+      height: 256
+    vectorscope:
+      size: 256
+      exposure: 0.12
+    overlaySettings:
+      linearDepth: 0
+      motionColorIntensity: 4
+      motionGridSize: 64
+      colorBlindnessType: 0
+      colorBlindnessStrength: 1
+  m_Resources: {fileID: 11400000, guid: d82512f9c8e5d4a4d938b575d47f88d4, type: 2}
+  m_ShowToolkit: 0
+  m_ShowCustomSorter: 0
+  breakBeforeColorGrading: 0
+  m_BeforeTransparentBundles: []
+  m_BeforeStackBundles: []
+  m_AfterStackBundles: []
+--- !u!114 &7706185909681421208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7002464732640900560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dd26678cac14b00998231908d3d387b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FtfLook::FtfRecipeLook
+  shader: {fileID: 4800000, guid: 1ee77fc61e5acd8f5af5b4ae6aa84701, type: 3}
+  extrasShader: {fileID: 4800000, guid: 7b4804bf7f1d0321fb8964627053d639, type: 3}
+  state: 0
+  grain: 0.02
+  noiseLines: 240
+  jitterPx: 0.5
+  tears: 1
+  bleedPx: 2
+  scaleBleedWithResolution: 0
+  brightness: 1.3
+  gamma: 1
+  cornerCA: 0
+  caOffset: 0.005
+  caSize: 0.8
+  caSmooth: 0.26
+  blurHole: 0
+  blurStride: 16
+  blurRadius: 0.32
+  blurSpot: 1.48
+  blurAlpha: 1
+  blurInside: 0.39
+  dreamWarp: 0
+  dream: 1.5
+  tapeNoise: 0
+  tapeNoiseAmount: 1
+  lineNoise: 0
+  lineNoiseAmount: 1
+  signalNoise: 0
+  signalNoiseAmount: 1
+  floatingLines: 0
+  floatingLinesAmount: 1
+  usesPostProcessing: 1
+  deathActive: 0
+  death:
+    filmGrain: 1
+    filmGrainAmount: 0.12
+    ghost: 1
+    ghostAmount: 0.9
+    ghostOffset: 0.03
+    ghostTint: {r: 1, g: 0.12, b: 0.05, a: 1}
+    ghostDepth: 8
+    anomaly: 1
+    anomalyAmount: 0.01
+    anomalyDepth: 8
+    focus: 1
+    focusAmount: 0.08
+    focusRadius: 0.12
+    dream: 1
+    dreamStrength: 1
+    lowResVhs: 1
+    lowResSize: {x: 382, y: 576}
+    chromaColumns: 96
+    trackingNoise: 1
+    trackingBand: 1
+    gain: 2
+  debugLayers: -1
+  useFixedClock: 0
+  fixedFrame: 0
+  fixedTime: 0
+--- !u!114 &3107303075671166651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7002464732640900560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7ae83583ec623419b25f33f73c6f45c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FtfLook::FtfLookCamera
+  look: {fileID: 7706185909681421208}
+  startPreset: {fileID: 11400000, guid: e1e5700262f6aa95298732586efa854a, type: 2}
+  postLayer: {fileID: 6210828380852460986}
+  postVolume: {fileID: 0}
+  postProcessing: 1
+  ambientOcclusion: 1
+  bloom: 1
