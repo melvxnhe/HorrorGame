@@ -9,7 +9,7 @@
 //
 // FtfLook additions (all listed in DECISIONS.md; the report's maths and pass order are unchanged):
 //  - preset assets (FtfLookPreset / FtfLookSettings), Apply(...), CaptureSettings()
-//  - per-layer debug switches (debugLayers, FtfLayers); an "off" layer is an exact identity
+//  - per-layer debug switches (debugLayers, FtfLayers); an "off" layer removes only that layer (the row resampling of pass A stays)
 //  - fixed clock for reproducible captures (useFixedClock / fixedFrame / fixedTime, StepFixedClock)
 //  - menu-only noise layers: extra pass between the 8-bit RT of pass A and pass B (Hidden/FtfRecipe/Extras pass 0)
 //  - death/jumpscare stack (DeathActive), visual only
@@ -293,9 +293,20 @@ public class FtfRecipeLook : MonoBehaviour
 
     float NoiseAmount(bool on, FtfLayers layer, float amount) { return on && IsLayerOn(layer) ? Mathf.Max(amount, 0f) : 0f; }
 
+    bool warnedLookShader, warnedExtrasShader;   // one log per component instance, not per frame
+
     void OnRenderImage(RenderTexture src, RenderTexture dst)
     {
-        if (shader == null || !shader.isSupported) { Graphics.Blit(src, dst); return; }
+        if (shader == null || !shader.isSupported)
+        {
+            if (!warnedLookShader)
+            {
+                warnedLookShader = true;
+                Debug.LogError("FtfRecipeLook on '" + name + "': look shader " + (shader == null ? "is not assigned (assign 'Hidden/FtfRecipe/Look' to the Shader field)" : "'" + shader.name + "' is not supported on this GPU/API") +
+                               "; the look is OFF and the picture is passed through unchanged.", this);
+            }
+            Graphics.Blit(src, dst); return;
+        }
         if (!mat) mat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
         int w = src.width, h = src.height, frame = CurrentFrame;
         float time = CurrentTime;
@@ -308,6 +319,13 @@ public class FtfRecipeLook : MonoBehaviour
         float line = NoiseAmount(lineNoise, FtfLayers.LineNoise, lineNoiseAmount);
         float signal = NoiseAmount(signalNoise, FtfLayers.SignalNoise, signalNoiseAmount);
         float floatL = NoiseAmount(floatingLines, FtfLayers.FloatingLines, floatingLinesAmount);
+        bool extrasWanted = tape > 0f || line > 0f || signal > 0f || floatL > 0f || (deathActive && death != null);
+        if (extrasWanted && !extrasOk && !warnedExtrasShader)
+        {
+            warnedExtrasShader = true;
+            Debug.LogWarning("FtfRecipeLook on '" + name + "': extras shader " + (extrasShader == null ? "is not assigned (assign 'Hidden/FtfRecipe/Extras' to the Extras Shader field)" : "'" + extrasShader.name + "' is not supported") +
+                             "; menu noise and the death stack are disabled.", this);
+        }
         bool noiseOn = extrasOk && (tape > 0f || line > 0f || signal > 0f || floatL > 0f);
         bool deathOn = extrasOk && deathActive && death != null;
         if ((noiseOn || deathOn) && !xmat) xmat = new Material(extrasShader) { hideFlags = HideFlags.HideAndDontSave };
