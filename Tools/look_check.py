@@ -143,7 +143,7 @@ BLEED_PX_REL_RANGE = (0.8, 1.2)   # median fitted spacing / expected spacing. Co
                                   # reference chain 2.0 -> 2.00 (1080p, 1440p), menu 2.5 -> 2.50, x0.5 (1.0)
                                   # -> 1.05, x2 (4.0) -> 3.55 (window-limited, still far out), scaled with
                                   # resolution at 1440p (2.667) -> 2.65 (ratio 1.33), menu scaled (3.33) ->
-                                  # 3.30. Real captures (Captures/greybox, 1080p and 1440p): bleed-2.0
+                                  # 3.30, menu x0.5 -> 1.25, menu x2 -> 3.95. Real captures (Captures/greybox, 1080p and 1440p): bleed-2.0
                                   # states 1.85-2.05 (ratio 0.93-1.03), menu 2.50-2.55 (1.00-1.02);
                                   # evening Desk 1.75-1.83 (0.88-0.91). 0.8 sits between x0.5 (0.53) and
                                   # the lowest real frame (0.88); 1.2 between the highest real (1.03) and
