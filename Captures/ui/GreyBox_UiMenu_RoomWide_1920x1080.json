@@ -1,0 +1,13 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "Menu",
+  "resolution": [1920, 1080],
+  "gitCommit": "55b4f41", "capturedUtc": "2026-12-02T17:19:14Z",
+  "rois": {
+    "darkFlat": [], "verticalEdge": [], "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "grain", "ui", "luma"],
+  "notes": "Menu preset + FtfMenuCanvas over the evening grey-box room: mean luma is informational (menu target 23 is for the real menu scene); fixed clock frame 1000; canvas scale 2.4; measured mean luma 28.17; RT capture, UI prefab from Assets/FtfLook/UI/Prefabs"
+}

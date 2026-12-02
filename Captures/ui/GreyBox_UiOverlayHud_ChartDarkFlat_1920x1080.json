@@ -1,0 +1,13 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "55b4f41", "capturedUtc": "2026-12-02T17:19:07Z",
+  "rois": {
+    "darkFlat": [], "verticalEdge": [], "horizontalEdge": [],
+    "uiOverlay": [[834, 636, 252, 58], [638, 971, 644, 53]],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "FtfOverlayHud (crosshair, prompt, subtitle) drawn after the filter by an unfiltered UI camera; fixed clock frame 1000; canvas scale 2.4; measured mean luma 12.497; RT capture, UI prefab from Assets/FtfLook/UI/Prefabs"
+}

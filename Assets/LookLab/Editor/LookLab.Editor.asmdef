@@ -5,6 +5,7 @@
         "LookLab",
         "FtfLook",
         "FtfLook.Editor",
+        "FtfLook.UI",
         "Unity.InputSystem",
         "Unity.Postprocessing.Runtime",
         "Unity.TextMeshPro",
