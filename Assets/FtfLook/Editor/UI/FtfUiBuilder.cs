@@ -24,6 +24,11 @@ namespace FtfLook.EditorTools
         public const string Root = "Assets/FtfLook/UI";
         public const string FontsDir = Root + "/Fonts", FontAssetsDir = Root + "/FontAssets", SpritesDir = Root + "/Sprites",
                             MaterialsDir = Root + "/Materials", PrefabsDir = Root + "/Prefabs";
+        // The package expects to live at Assets/FtfLook (builders write there, prefabs reference there): keep the folder name and place.
+        public const string RequiredFolder = "Assets/FtfLook";
+        // TextMesh Pro Essential Resources are NOT part of this package: the font assets use TMP_SDF-Mobile and CreateFontAsset needs them.
+        public const string TmpSdfShaderPath = "Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader";
+        public const string TmpHelp = "TextMesh Pro Essential Resources are missing (" + TmpSdfShaderPath + "). Import them first: Window > TextMeshPro > Import TMP Essential Resources.";
         public const string BlurShaderName = "FtfLook/UI/BackdropBlur";
         public const string BlurShaderPath = "Assets/FtfLook/Runtime/UI/Shaders/FtfBackdropBlur.shader";
         public const string BlurMaterialPath = MaterialsDir + "/FtfBackdropBlur.mat";
@@ -38,12 +43,11 @@ namespace FtfLook.EditorTools
         // ASCII is always added; `extra` = accented Latin letters + typographic punctuation we may use in placeholder copy.
         const string Latin = "éèêëàâäôöùûüçñíóúáÉ–—‘’“”•…";
         public static readonly FontSpec Serif      = new FontSpec("LibreBaskerville-Regular", "LibreBaskerville/LibreBaskerville-VF.ttf", 64, 8, 1024);   // subtitle serif (U3)
-        public static readonly FontSpec SerifAlt   = new FontSpec("OldStandard-Regular", "OldStandardTT/OldStandard-Regular.ttf", 64, 8, 1024);           // alternative
         public static readonly FontSpec Mono       = new FontSpec("VT323-Regular", "VT323/VT323-Regular.ttf", 96, 8, 1024, "");                              // title cards
         public static readonly FontSpec InterRegular = new FontSpec("Inter-Regular", "Inter/Inter-Regular.ttf", 64, 8, 1024);
         public static readonly FontSpec InterMedium  = new FontSpec("Inter-Medium", "Inter/Inter-Medium.ttf", 64, 8, 1024);
         public static readonly FontSpec InterBold    = new FontSpec("Inter-Bold", "Inter/Inter-Bold.ttf", 64, 8, 1024);
-        public static readonly FontSpec[] AllFonts = { Serif, SerifAlt, Mono, InterRegular, InterMedium, InterBold };
+        public static readonly FontSpec[] AllFonts = { Serif, Mono, InterRegular, InterMedium, InterBold };
 
         // ---- sprites -------------------------------------------------------------------------------------------------------------
         public const string RingPath = SpritesDir + "/FtfCrosshairRing.png", DotPath = SpritesDir + "/FtfCrosshairDot.png",
@@ -61,6 +65,8 @@ namespace FtfLook.EditorTools
         [MenuItem("Tools/FtfLook/UI/Build UI Assets")]
         public static void Build()
         {
+            if (AssetDatabase.LoadAssetAtPath<Shader>(TmpSdfShaderPath) == null) throw new Exception(TmpHelp);
+            if (!AssetDatabase.IsValidFolder(RequiredFolder)) throw new Exception("FtfLook must stay at '" + RequiredFolder + "' (the builders write there). Move it back or adapt the Root constants.");
             EnsureFolder(FontAssetsDir); EnsureFolder(SpritesDir); EnsureFolder(MaterialsDir); EnsureFolder(PrefabsDir);
             AssetDatabase.Refresh();
             foreach (var f in AllFonts) BuildFontAsset(f);
@@ -532,6 +538,10 @@ namespace FtfLook.EditorTools
         public static List<Check> RunChecks()
         {
             list = new List<Check>();
+            bool tmp = AssetDatabase.LoadAssetAtPath<Shader>(TmpSdfShaderPath) != null;
+            Add("TMP Essential Resources (TMP_SDF-Mobile shader)", tmp, tmp ? "present" : TmpHelp);
+            bool folder = AssetDatabase.IsValidFolder(RequiredFolder);
+            Add("Package folder=" + RequiredFolder, folder, folder ? "ok" : "FtfLook must stay at '" + RequiredFolder + "' (builders and validators use this path)");
             CheckFonts(); CheckSprites(); CheckShader();
             foreach (var p in AllPrefabs) if (AssetDatabase.LoadAssetAtPath<GameObject>(p) == null) Add("prefab " + Path.GetFileName(p), false, "missing");
             CheckHud(); CheckNotification(); CheckTitleCard(); CheckTexting(); CheckMenu();
@@ -618,7 +628,7 @@ namespace FtfLook.EditorTools
             Color32 c = sub.color;
             Add("subtitle colour exactly #F4E352 (§8.2)", c.r == 0xF4 && c.g == 0xE3 && c.b == 0x52 && c.a == 255, c.r.ToString("X2") + c.g.ToString("X2") + c.b.ToString("X2") + c.a.ToString("X2"));
             Add("subtitle font size 33/2.4 canvas units (§8.2 width-matched, DECISIONS U3)", Near(sub.fontSize, FtfUiStyle.SubtitleSize, 0.01f), sub.fontSize.ToString("0.0000"));
-            Add("subtitle serif font", sub.font != null && (sub.font.name == Serif.key + " SDF" || sub.font.name == SerifAlt.key + " SDF"), sub.font != null ? sub.font.name : "null");
+            Add("subtitle serif font", sub.font != null && sub.font.name == Serif.key + " SDF", sub.font != null ? sub.font.name : "null");
             var mat = sub.fontSharedMaterial;
             bool noFx = mat != null && !mat.IsKeywordEnabled(ShaderUtilities.Keyword_Outline) && !mat.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay)
                         && !mat.IsKeywordEnabled(ShaderUtilities.Keyword_Glow)

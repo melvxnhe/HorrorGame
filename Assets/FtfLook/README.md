@@ -3,9 +3,27 @@
 Built-in pipeline, Gamma, Forward, Post Processing v2 3.5.4 (hard rules 1 and 3). Values come from the report
 (`docs/fears-to-fathom-visuals/README.md`, "§"). Nothing in this folder references `Assets/LookLab/` (rule 8).
 
+Keep the folder at `Assets/FtfLook`: the builders and validators use that path and fail with a message if it moved.
+Runtime types are in the global namespace and carry the prefix `Ftf` (`FtfRecipeLook`, `FtfLookCamera`, `FtfLookPreset`, ...); clashes with host code are avoided by that prefix.
+Needs the packages `com.unity.postprocessing` 3.5.4, `com.unity.ugui` (TextMesh Pro) and, for the demo only, `com.unity.inputsystem`.
+
 ## Drop it into a new scene
 
-1. Project settings once: menu `Tools/FtfLook/Apply Project Settings (§10.2)` (Gamma, Forward, HDR tiers, quality level, layer 13 `pps`).
+0. For the UI part: `Window > TextMeshPro > Import TMP Essential Resources` first. The font assets use `Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader`, and `FtfUiBuilder` needs the Essentials to build them (`ValidateBatch` and the build step fail with that message if they are missing).
+1. Project settings once. First run `Tools/FtfLook/Validate Project Settings (§10.2)` to see what differs. `Apply Project Settings (§10.2)` then asks for confirmation and **overwrites** this in your project (it does not touch company or product name):
+
+| Setting overwritten | Report |
+|---|---|
+| Colour space Gamma | §10.2 step 3 |
+| Graphics default render pipeline and each quality level's pipeline: none (Built-in) | §10.2 step 2 |
+| Graphics tiers 1-3 (Standalone): rendering path Forward, HDR on | §10.2 steps 4-5 |
+| Quality: every level deleted except one named `FtfLook`, default for all platforms | §10.2 step 6 |
+| That level: pixel lights 4, anisotropic forced on, 2x MSAA, soft particles, realtime reflection probes, hard+soft shadows, High, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, full-resolution textures | §10.2 step 6 |
+| Layer 13 renamed `pps` (whatever name it has now) | §10.5 step 1 |
+| Windows player: Direct3D 11 only, automatic graphics API off | §2 table, §10.2 step 9 |
+| Standalone scripting backend Mono | §2 table |
+| Fullscreen window, native resolution by default, resizable window | §10.2 step 9 |
+
 2. Per scene: `Tools/FtfLook/Apply Scene Defaults` (fog off, §10.2 step 7). Set Environment Lighting Source to Color (0.158, 0.162, 0.165) (§10.3 step 4).
 3. Drag `Prefabs/FtfLookCamera.prefab` into the scene (it is tagged MainCamera; remove other cameras).
    Component order is fixed: Camera, PostProcessLayer, FtfRecipeLook, FtfLookCamera (§10.5: PPv2 runs first, then the image effect).
@@ -33,7 +51,7 @@ All presets: 240 noise rows, jitter 0.5 px, tears on, bleed not scaled with reso
 
 ## Debug and capture helpers (on `FtfRecipeLook` / `FtfLookCamera`)
 
-- Debug layer mask `debugLayers` (`FtfLayers`): Bleed, Grain, Jitter, Tears, CornerCA, Gain, BlurHole, Dream and the four menu noise layers. An "off" layer is an exact identity; the preset values are untouched.
+- Debug layer mask `debugLayers` (`FtfLayers`): Bleed, Grain, Jitter, Tears, CornerCA, Gain, BlurHole, Dream and the four menu noise layers. An "off" layer removes only that layer's effect (no grain, jitter, tears, bleed or gain); the preset values are untouched. "All look layers off" is the PPv2 picture through the chain's row resampling only: pass A still resamples the rows (2-row average, "row snap"), clamps and stores 8 bit, and no layer switches that off.
 - Fixed clock: `SetFixedClock(frame, time)` / `StepFixedClock()` make grain, jitter, tears and noise reproducible.
 - Death stack (visual only): `DeathActive`, `SetDeath(bool)`, `ToggleDeath()` (§4.2 last row).
 - `FtfLookCamera.Apply(preset)` / `ApplyState(state)` switch looks at run time; the Menu preset switches the PPv2 layer off.

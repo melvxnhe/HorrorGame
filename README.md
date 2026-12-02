@@ -29,7 +29,7 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | N | evening <-> night |
 | M | grey-box measurement scene |
 | B G J T C H | look layers on/off: bleed, grain, row jitter, stretch tears, corner CA, gain |
-| L | all look layers off / on (A/B against the plain picture) |
+| L | all look layers off: PPv2 picture through the chain's row resampling only (no grain, jitter, tears, bleed, gain) / on |
 | O P | PPv2 ambient occlusion / bloom |
 | X | death effect stack on/off (effect only) |
 | F2 F3 F4 | HUD (crosshair + prompt), subtitle sample, notification |
@@ -47,7 +47,13 @@ Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 
 Everything reusable is in `Assets/FtfLook/` and does not reference the demo. Full guide: [Assets/FtfLook/README.md](Assets/FtfLook/README.md).
 
-1. Once per project: menu `Tools/FtfLook/Apply Project Settings (§10.2)`.
+0. UI only: `Window > TextMeshPro > Import TMP Essential Resources` first (the font assets need the TMP shader). Keep the folder at `Assets/FtfLook`.
+1. Once per project: run `Tools/FtfLook/Validate Project Settings (§10.2)` first, then `Apply Project Settings (§10.2)` (asks for confirmation). It overwrites,
+   with the report section that requires each: colour space Gamma (§10.2 step 3); no render pipeline asset in Graphics and in the quality levels (§10.2 step 2);
+   graphics tiers 1-3 Forward + HDR (§10.2 steps 4-5); **all quality levels deleted except one `FtfLook`** with pixel lights 4, anisotropic forced on, 2x MSAA, soft particles,
+   realtime reflection probes, hard+soft shadows, High, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, full-res textures (§10.2 step 6);
+   layer 13 renamed `pps` (§10.5 step 1); Windows graphics API Direct3D 11 only and Mono backend (§2 table); fullscreen window, native resolution, resizable (§10.2 step 9).
+   Company and product name are not touched.
 2. Per scene: `Tools/FtfLook/Apply Scene Defaults` (fog off) and ambient colour (0.158, 0.162, 0.165) (§10.3 step 4).
 3. Add `Assets/FtfLook/Prefabs/FtfLookCamera.prefab` (or the viewpoint rigs in `Prefabs/Rigs/`) and `FtfPostVolume.prefab`.
 4. Pick a preset from `Assets/FtfLook/Presets/` (`FtfLookCamera.Apply(preset)`): WalkingLit, WalkingDark, SeatedLit,
