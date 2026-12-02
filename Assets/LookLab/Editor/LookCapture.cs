@@ -1,0 +1,444 @@
+// LookCapture.cs  -  scene-driven capture of the look chain to lossless PNG + sidecar JSON for Tools/look_check.py.
+//
+// HOW IT RENDERS (see DECISIONS / report): the Editor runs in batch mode (no GUI Editor is usable here: it stops at the
+// Unity Editor Software Terms dialog, which only the human may accept, HUMAN_TODO). So there is no Game view. Each shot is
+//   FtfLookCamera.Render()  ->  real chain HDR camera -> PPv2 (AO, bloom) -> FtfRecipeLook (OnRenderImage)  into an exact-size
+//   ARGB32 RenderTexture (W x H), fixed clock for grain/jitter/tears.
+// Screen Space - Overlay canvases cannot render into a RenderTexture, so the overlay test canvas is switched to
+// Screen Space - Camera for the shot and drawn by a separate UI camera AFTER the filtered image (clear flags Nothing, same RT).
+// That is the same ordering as a real overlay (UI on top of the finished image, unfiltered); only the canvas render mode differs.
+// The Menu-style canvas is Screen Space - Camera on the look camera itself, so it goes through the filter as in the game.
+// The filter itself is never faked.
+//
+// Entry points (batch):
+//   LookLab.EditorTools.LookCapture.CaptureGreyBox          all GreyBox captures at 1920x1080 and 2560x1440
+//   LookLab.EditorTools.LookCapture.CaptureSet -ftfSet <n>  a named set (see Sets); optional  -ftfRes 1920x1080  -ftfOnly <substr>  -ftfOut <dir>
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using FtfLook.EditorTools;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace LookLab.EditorTools
+{
+    /// <summary>One line of a capture list (scene x time of day x pose x state x resolution x UI).</summary>
+    public class CaptureEntry
+    {
+        public string scenePath;
+        public string scene;                  // short name used in file names
+        public string timeOfDay = "evening";
+        public FtfRecipeLook.CameraState state = FtfRecipeLook.CameraState.WalkingLit;
+        public bool death;                    // death stack on (sidecar cameraState "Death")
+        public string pose;
+        public string variant = "";           // layer-off variant: appended to the pose in the file name
+        public FtfLayers layers = FtfLayers.All;
+        public UiMode ui = UiMode.None;
+        public float? expectLuma0, expectLuma1;
+        public string[] skip = new string[0];
+        public bool flatField;
+        public string notes = "";
+
+        // Sidecar "skip" replaces the checker's per-state default, so the defaults are added here (Tools/README.md).
+        public string[] EffectiveSkip
+        {
+            get
+            {
+                var l = new List<string>(skip);
+                if (death) l.AddRange(new[] { "grain", "bleed", "artifacts" });                   // fig 6: 382x576 pass, no 240 grid
+                else if (state == FtfRecipeLook.CameraState.DrowsyBedLit || state == FtfRecipeLook.CameraState.DrowsyBedDark) l.AddRange(new[] { "grain", "bleed" });
+                return l.Distinct().ToArray();
+            }
+        }
+
+        public string StateName { get { return death ? "Death" : state.ToString(); } }
+        public string PoseToken { get { return variant.Length == 0 ? pose : pose + "-" + variant; } }
+        public string FileBase(int w, int h) { return scene + "_" + timeOfDay + "_" + StateName + "_" + PoseToken + "_" + w + "x" + h; }
+    }
+
+    public static class LookCapture
+    {
+        public static readonly int[][] Resolutions = { new[] { 1920, 1080 }, new[] { 2560, 1440 } };
+        const int FinalFrame = 1000; const float FinalTime = 1000f / 60f;     // fixed clock of every shot (§ L7)
+        const int WarmupShots = 3;                                            // let PPv2 history/bloom settle before the final shot
+
+        // ------------------------------------------------------------------ capture sets
+
+        public static List<CaptureEntry> Sets(string set)
+        {
+            switch (set.ToLowerInvariant())
+            {
+                case "greybox": return GreyBoxList();
+                default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox)");
+            }
+        }
+
+        static CaptureEntry E(string pose, FtfRecipeLook.CameraState state, params string[] skip)
+        {
+            return new CaptureEntry { scenePath = GreyBoxBuilder.ScenePath, scene = "GreyBox", pose = pose, state = state, skip = skip };
+        }
+
+        static List<CaptureEntry> GreyBoxList()
+        {
+            var l = new List<CaptureEntry>();
+            // All 8 presets on RoomWide. Luma targets are the report's footage averages and the grey-box is not tuned to them:
+            // only WalkingLit keeps the default luma check (informational); the rest skip it.
+            foreach (var s in FtfLookPreset.BuiltInStates)
+            {
+                var e = E("RoomWide", s, s == FtfRecipeLook.CameraState.WalkingLit ? new string[0] : new[] { "luma" });
+                e.notes = "all-presets set; grey-box luma is not tuned to the §10.12 targets";
+                l.Add(e);
+            }
+            // LampEdge debug variants (layer mask), §10.12 b.
+            var lamp = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma");
+            l.Add(lamp);
+            var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "bleed"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.notes = "debug variant: bleed layer off (negative control for b)"; l.Add(bo);
+            var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.notes = "debug variant: grain layer off (negative control for a)"; l.Add(go);
+            var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(ao);
+            // Death stack on, RoomWide, dark preset (the original stack sits on the night walking camera, L9).
+            var d = E("RoomWide", FtfRecipeLook.CameraState.WalkingDark, "luma"); d.death = true; d.notes = "death stack (DeathActive)"; l.Add(d);
+            // Dark corner and charts.
+            l.Add(E("DarkCorner", FtfRecipeLook.CameraState.WalkingLit, "luma", "bleed"));
+            var flat = E("ChartFlatGrey", FtfRecipeLook.CameraState.WalkingLit, "grain", "bleed", "luma"); flat.flatField = true; flat.notes = "flat-field card, uniform before the filter (Unlit/Color 0.5)"; l.Add(flat);
+            var dark = E("ChartDarkFlat", FtfRecipeLook.CameraState.WalkingLit, "bleed", "luma"); dark.notes = "dark flat card (Unlit/Color 0.03), grain grid"; l.Add(dark);
+            var bars = E("ChartBars", FtfRecipeLook.CameraState.WalkingLit, "grain", "luma"); bars.notes = "colour bars + b/w vertical and horizontal bars"; l.Add(bars);
+            // UI (check c).
+            var uo = E("ChartDarkFlat", FtfRecipeLook.CameraState.WalkingLit, "bleed", "luma"); uo.variant = "uiOverlay"; uo.ui = UiMode.Overlay; uo.notes = "overlay canvas (white + #F4E352) drawn after the filter"; l.Add(uo);
+            var um = E("ChartDarkFlat", FtfRecipeLook.CameraState.Menu, "bleed", "luma", "grain"); um.variant = "uiMenu"; um.ui = UiMode.Camera; um.notes = "Screen Space - Camera canvas inside the filtered picture, Menu preset, PPv2 off"; l.Add(um);
+            return l;
+        }
+
+        // ------------------------------------------------------------------ batch entries
+
+        public static void CaptureGreyBox() { Run("greybox"); }
+
+        public static void CaptureSet()
+        {
+            string set = Arg("-ftfSet");
+            if (string.IsNullOrEmpty(set)) { Debug.LogError("FTF-CAPTURE missing -ftfSet <name>"); EditorApplication.Exit(2); return; }
+            Run(set);
+        }
+
+        [MenuItem("Tools/LookLab/Capture GreyBox Set")]
+        static void CaptureGreyBoxMenu() { Run("greybox", false); }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            return null;
+        }
+
+        static void Run(string set, bool exit = true)
+        {
+            int code = 1;
+            try { code = Execute(set) ? 0 : 1; }
+            catch (Exception e) { Debug.LogError("FTF-CAPTURE exception: " + e); }
+            if (exit) EditorApplication.Exit(code);
+        }
+
+        // ------------------------------------------------------------------ driver
+
+        static bool Execute(string set)
+        {
+            var list = Sets(set);
+            string outDir = Arg("-ftfOut") ?? Path.Combine("Captures", set);
+            string only = Arg("-ftfOnly"), resArg = Arg("-ftfRes");
+            var resolutions = Resolutions.Where(r => resArg == null || resArg == r[0] + "x" + r[1]).ToArray();
+            Directory.CreateDirectory(outDir);
+            string commit = GitCommit();
+            var total = Stopwatch.StartNew();
+            int n = 0, bad = 0; double shotSeconds = 0;
+
+            foreach (var group in list.GroupBy(e => e.scenePath))
+            {
+                var scene = EditorSceneManager.OpenScene(group.Key, OpenSceneMode.Single);
+                var rig = new Rig(scene);
+                if (!SelfTest(rig, outDir)) { Debug.LogError("FTF-CAPTURE selftest FAIL"); return false; }
+                foreach (var e in group)
+                    foreach (var r in resolutions)
+                    {
+                        string name = e.FileBase(r[0], r[1]);
+                        if (only != null && !name.Contains(only)) continue;
+                        var sw = Stopwatch.StartNew();
+                        string reason;
+                        bool ok = Shoot(rig, e, r[0], r[1], outDir, commit, out reason);
+                        sw.Stop(); n++; shotSeconds += sw.Elapsed.TotalSeconds;
+                        if (!ok) bad++;
+                        Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + name + " " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + "s " + reason);
+                    }
+                rig.Dispose();
+            }
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, " + total.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) +
+                      " s total, " + (n > 0 ? (shotSeconds / n).ToString("F1", CultureInfo.InvariantCulture) : "0") + " s per capture, out=" + outDir);
+            return bad == 0 && n > 0;
+        }
+
+        static string GitCommit()
+        {
+            try
+            {
+                var p = Process.Start(new ProcessStartInfo("git", "rev-parse --short HEAD") { RedirectStandardOutput = true, UseShellExecute = false });
+                string s = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(); return s;
+            }
+            catch { return ""; }
+        }
+
+        // ------------------------------------------------------------------ scene rig
+
+        class Rig : IDisposable
+        {
+            public FtfLookCamera lookCam; public FtfRecipeLook look; public Camera cam;
+            public LookUiDemo ui; public Transform poses;
+            public LookRoiMarker[] markers;
+            public Camera uiCam;
+            public RenderTexture rt; public int w, h;
+
+            public Rig(UnityEngine.SceneManagement.Scene scene)
+            {
+                lookCam = UnityEngine.Object.FindFirstObjectByType<FtfLookCamera>();
+                if (lookCam == null) throw new InvalidOperationException("scene has no FtfLookCamera");
+                look = lookCam.GetComponent<FtfRecipeLook>(); cam = lookCam.GetComponent<Camera>();
+                ui = UnityEngine.Object.FindFirstObjectByType<LookUiDemo>();
+                var p = GameObject.Find("CapturePoses"); poses = p != null ? p.transform : null;
+                markers = UnityEngine.Object.FindObjectsByType<LookRoiMarker>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                var go = new GameObject("CaptureUiCamera") { hideFlags = HideFlags.DontSave };
+                uiCam = go.AddComponent<Camera>();
+                uiCam.clearFlags = CameraClearFlags.Nothing;   // keep the filtered colour; the RT has no depth buffer, so UI depth tests always pass uiCam.cullingMask = 1 << 5;     // UI layer only
+                uiCam.allowHDR = false; uiCam.allowMSAA = false; uiCam.nearClipPlane = 0.01f; uiCam.farClipPlane = 10f;
+                uiCam.depth = cam.depth + 1; uiCam.enabled = true;       // enabled: a canvas only sets up its camera-space scale for enabled cameras
+            }
+
+            public void SetSize(int W, int H)
+            {
+                if (rt != null && w == W && h == H) return;
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                // 8-bit, raw (no sRGB conversion): what the game's back buffer holds in Gamma space (§3 step 16).
+                rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
+                rt.antiAliasing = 1; rt.Create(); w = W; h = H;
+            }
+
+            public void Dispose()
+            {
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                if (uiCam != null) UnityEngine.Object.DestroyImmediate(uiCam.gameObject);
+            }
+        }
+
+        // ------------------------------------------------------------------ one shot
+
+        static bool Shoot(Rig rig, CaptureEntry e, int W, int H, string outDir, string commit, out string reason)
+        {
+            reason = "";
+            var pose = rig.poses != null ? rig.poses.Find(e.pose) : null;
+            if (pose == null) { reason = "pose '" + e.pose + "' not found"; return false; }
+            rig.SetSize(W, H);
+            var tex = Render(rig, e, pose, W, H, FinalFrame, FinalTime, true);
+            if (tex == null) { reason = "render failed"; return false; }
+            double mean = MeanLuma(tex);
+            string baseName = Path.Combine(outDir, e.FileBase(W, H));
+            File.WriteAllBytes(baseName + ".png", tex.EncodeToPNG());
+            File.WriteAllText(baseName + ".json", Sidecar(rig, e, W, H, commit, mean));
+            UnityEngine.Object.DestroyImmediate(tex);
+            reason = "meanLuma=" + mean.ToString("F1", CultureInfo.InvariantCulture);
+            if (!(mean > 0.05)) { reason += " (BLACK)"; return false; }
+            return true;
+        }
+
+        /// <summary>Renders one frame of the real chain into the rig's RT and reads it back (row 0 = bottom, as Unity stores it).
+        /// Leaves the rig set up for ROI projection (camera at the pose, UI canvases in their capture state) when keepSetup.</summary>
+        static Texture2D Render(Rig rig, CaptureEntry e, Transform pose, int W, int H, int frame, float time, bool keepSetup)
+        {
+            var cam = rig.cam;
+            cam.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            // state through the real preset asset (FtfLookPreset) -> FtfRecipeLook + PPv2 layer sync (Menu: PPv2 off, §4.2)
+            var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(e.state));
+            if (preset == null) throw new InvalidOperationException("preset asset missing for " + e.state);
+            rig.look.debugLayers = FtfLayers.All; rig.look.DeathActive = false;
+            rig.lookCam.Apply(preset);
+            rig.look.debugLayers = e.layers; rig.look.DeathActive = e.death;
+            rig.lookCam.SyncNow();
+
+            // UI: overlay canvas -> Screen Space - Camera on the UI camera (drawn after the filter); menu canvas stays on the look camera.
+            if (rig.ui != null)
+            {
+                rig.ui.SetMode(e.ui);
+                if (e.ui == UiMode.Overlay)
+                {
+                    var c = rig.ui.overlayCanvas;
+                    // the UI camera must already look like the final shot (pose, FOV, RT size) so that the scaler and canvas placement match
+                    rig.uiCam.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
+                    rig.uiCam.fieldOfView = cam.fieldOfView; rig.uiCam.targetTexture = rig.rt;
+                    c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = rig.uiCam; c.planeDistance = 1f;
+                    // no player loop in batch edit mode: re-enable the canvas so it recomputes its camera-space scale and rect now
+                    c.gameObject.SetActive(false); c.gameObject.SetActive(true);
+                }
+                else if (e.ui == UiMode.Camera) { rig.ui.cameraCanvas.worldCamera = cam; }
+                Canvas.ForceUpdateCanvases();
+                if (Environment.GetCommandLineArgs().Contains("-ftfVerbose") && e.ui != UiMode.None)
+                {
+                    var cv = e.ui == UiMode.Overlay ? rig.ui.overlayCanvas : rig.ui.cameraCanvas;
+                    var t0 = rig.ui.ActiveTexts[0];
+                    Debug.Log("FTF-CAPTURE ui debug: canvas " + cv.renderMode + " active=" + cv.gameObject.activeInHierarchy + " scale=" + cv.scaleFactor + " pixelRect=" + cv.pixelRect +
+                              " cam=" + (cv.worldCamera != null ? cv.worldCamera.name + " " + cv.worldCamera.pixelWidth + "x" + cv.worldCamera.pixelHeight : "null") +
+                              " text='" + t0.text + "' chars=" + t0.textInfo.characterCount + " layer=" + t0.gameObject.layer + " pos=" + t0.transform.position + " scaleT=" + t0.transform.lossyScale);
+                }
+            }
+
+            Texture2D tex = null;
+            int total = WarmupShots + 1;
+            for (int i = 0; i < total; i++)
+            {
+                bool last = i == total - 1;
+                rig.look.SetFixedClock(last ? frame : frame - (total - i), last ? time : time - (total - i) / 60f);
+                cam.targetTexture = rig.rt;
+                cam.Render();
+                if (last && Environment.GetCommandLineArgs().Contains("-ftfVerbose")) { var dbg = ReadRt(rig.rt, W, H); Debug.Log("FTF-CAPTURE debug mean after look render " + MeanLuma(dbg) + " px(100,100)=" + dbg.GetPixel(100, 100) + " px(101,101)=" + dbg.GetPixel(101, 101) + " uiCam.enabled=" + rig.uiCam.enabled); UnityEngine.Object.DestroyImmediate(dbg); }
+                if (e.ui == UiMode.Overlay)
+                {
+                    rig.uiCam.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
+                    rig.uiCam.fieldOfView = cam.fieldOfView;
+                    rig.uiCam.targetTexture = rig.rt;
+                    rig.uiCam.cullingMask = 1 << 5;                 // UI layer only (set right before the render; it is not stable across canvas setup)
+                    rig.uiCam.Render();
+                    if (last && Environment.GetCommandLineArgs().Contains("-ftfVerbose")) { var d2 = ReadRt(rig.rt, W, H); Debug.Log("FTF-CAPTURE debug after ui: mean " + MeanLuma(d2) + " px(100,100)=" + d2.GetPixel(100, 100) + " px(101,101)=" + d2.GetPixel(101, 101) + " clear=" + rig.uiCam.clearFlags); UnityEngine.Object.DestroyImmediate(d2); }
+                }
+                cam.targetTexture = null;
+                if (last)
+                {
+                    var prev = RenderTexture.active; RenderTexture.active = rig.rt;
+                    tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+                    tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                    RenderTexture.active = prev;
+                }
+            }
+            rig.uiCam.targetTexture = null;
+            if (!keepSetup) rig.look.useFixedClock = false;
+            return tex;
+        }
+
+        // Determinism and sanity: not black; fixed clock frame 1000 twice is identical, frame 1001 differs (new grain pattern).
+        static bool SelfTest(Rig rig, string outDir)
+        {
+            var e = new CaptureEntry { pose = "RoomWide", state = FtfRecipeLook.CameraState.WalkingLit };
+            var pose = rig.poses != null ? rig.poses.Find(e.pose) : null;
+            if (pose == null) { Debug.LogError("FTF-CAPTURE selftest: no RoomWide pose"); return false; }
+            rig.SetSize(640, 360);
+            var a = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
+            var b = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
+            var c = Render(rig, e, pose, 640, 360, 1001, 1001f / 60f, true);
+            double mean = MeanLuma(a), dSame = MeanAbsDiff(a, b), dNext = MeanAbsDiff(a, c);
+            Debug.Log("FTF-CAPTURE selftest mean=" + mean.ToString("F2", CultureInfo.InvariantCulture) + " diff(same frame)=" + dSame.ToString("F4", CultureInfo.InvariantCulture) +
+                      " diff(frame+1)=" + dNext.ToString("F4", CultureInfo.InvariantCulture));
+            foreach (var t in new[] { a, b, c }) UnityEngine.Object.DestroyImmediate(t);
+            bool ok = mean > 0.05 && dNext > 0.0 && dSame < dNext * 0.25;
+            if (!ok) Debug.LogError("FTF-CAPTURE selftest: image black, frozen, or not reproducible");
+            return ok;
+        }
+
+        static Texture2D ReadRt(RenderTexture rt, int W, int H)
+        {
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+            RenderTexture.active = prev; return tex;
+        }
+
+        static double MeanLuma(Texture2D t)
+        {
+            var px = t.GetPixels32(); double s = 0;
+            for (int i = 0; i < px.Length; i++) s += 0.299 * px[i].r + 0.587 * px[i].g + 0.114 * px[i].b;
+            return s / px.Length;
+        }
+
+        static double MeanAbsDiff(Texture2D a, Texture2D b)
+        {
+            var pa = a.GetPixels32(); var pb = b.GetPixels32(); double s = 0;
+            for (int i = 0; i < pa.Length; i++) s += Math.Abs(pa[i].r - pb[i].r) + Math.Abs(pa[i].g - pb[i].g) + Math.Abs(pa[i].b - pb[i].b);
+            return s / (pa.Length * 3.0);
+        }
+
+        // ------------------------------------------------------------------ sidecar (Tools/README.md schema)
+
+        static string F(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+
+        static string Sidecar(Rig rig, CaptureEntry e, int W, int H, string commit, double mean)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.Append("  \"scene\": \"" + e.scene + "\", \"timeOfDay\": \"" + e.timeOfDay + "\", \"cameraState\": \"" + e.StateName + "\",\n");
+            sb.Append("  \"resolution\": [" + W + ", " + H + "],\n");
+            if (e.expectLuma0.HasValue && e.expectLuma1.HasValue) sb.Append("  \"expectLuma\": [" + F(e.expectLuma0.Value) + ", " + F(e.expectLuma1.Value) + "],\n");
+            sb.Append("  \"gitCommit\": \"" + commit + "\", \"capturedUtc\": \"" + DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") + "\",\n");
+            sb.Append("  \"rois\": {\n");
+            sb.Append("    \"darkFlat\": " + Rects(MarkerRois(rig, e, RoiKind.DarkFlat, W, H)) + ",\n");
+            sb.Append("    \"verticalEdge\": " + Rects(MarkerRois(rig, e, RoiKind.VerticalEdge, W, H)) + ",\n");
+            sb.Append("    \"horizontalEdge\": " + Rects(MarkerRois(rig, e, RoiKind.HorizontalEdge, W, H)) + ",\n");
+            sb.Append("    \"uiOverlay\": " + Rects(e.ui == UiMode.Overlay ? UiRois(rig, rig.uiCam, W, H) : new List<int[]>()) + ",\n");
+            sb.Append("    \"uiMenu\": " + Rects(e.ui == UiMode.Camera ? UiRois(rig, rig.cam, W, H) : new List<int[]>()) + ",\n");
+            sb.Append("    \"flatField\": " + (e.flatField ? "true" : "false") + "\n  },\n");
+            sb.Append("  \"skip\": [" + string.Join(", ", e.EffectiveSkip.Select(s => "\"" + s + "\"").ToArray()) + "],\n");
+            string notes = e.notes + (e.layers != FtfLayers.All ? " [debugLayers=" + e.layers + "]" : "") + (e.death ? " [DeathActive]" : "") +
+                           "; fixed clock frame " + FinalFrame + "; measured mean luma " + F(mean) + "; RT capture, overlay UI via UI camera after the filter";
+            sb.Append("  \"notes\": \"" + notes.Replace("\"", "'") + "\"\n}\n");
+            return sb.ToString();
+        }
+
+        static string Rects(List<int[]> rects)
+        {
+            return "[" + string.Join(", ", rects.Select(r => "[" + r[0] + ", " + r[1] + ", " + r[2] + ", " + r[3] + "]").ToArray()) + "]";
+        }
+
+        // Projects the 8 corners of each marker of this pose through the capture camera; pixels, origin top-left (no per-resolution numbers).
+        static List<int[]> MarkerRois(Rig rig, CaptureEntry e, RoiKind kind, int W, int H)
+        {
+            var res = new List<int[]>();
+            foreach (var m in rig.markers)
+            {
+                if (m.kind != kind || m.pose != e.pose) continue;
+                var r = Project(rig.cam, m.Corners(), W, H);
+                if (r != null) res.Add(r);
+            }
+            return res;
+        }
+
+        static List<int[]> UiRois(Rig rig, Camera viewCam, int W, int H)
+        {
+            var res = new List<int[]>();
+            foreach (var t in rig.ui.ActiveTexts)
+            {
+                var corners = new Vector3[4]; ((RectTransform)t.transform).GetWorldCorners(corners);
+                var r = Project(viewCam, corners, W, H);
+                if (r != null) res.Add(r);
+            }
+            return res;
+        }
+
+        // Matrix projection to an exact W x H target (Camera.WorldToScreenPoint would use the Game view size once the
+        // camera's targetTexture has been reset).
+        static int[] Project(Camera cam, Vector3[] pts, int W, int H)
+        {
+            var proj = Matrix4x4.Perspective(cam.fieldOfView, W / (float)H, cam.nearClipPlane, cam.farClipPlane) * cam.worldToCameraMatrix;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var p in pts)
+            {
+                var c = proj * new Vector4(p.x, p.y, p.z, 1f);
+                if (c.w <= 0.0001f) return null;                            // behind the camera
+                float sx = (c.x / c.w * 0.5f + 0.5f) * W, sy = (c.y / c.w * 0.5f + 0.5f) * H;
+                x0 = Mathf.Min(x0, sx); x1 = Mathf.Max(x1, sx); y0 = Mathf.Min(y0, sy); y1 = Mathf.Max(y1, sy);
+            }
+            float full = (x1 - x0) * (y1 - y0);
+            float cx0 = Mathf.Clamp(x0, 0, W), cx1 = Mathf.Clamp(x1, 0, W), cy0 = Mathf.Clamp(y0, 0, H), cy1 = Mathf.Clamp(y1, 0, H);
+            if (cx1 - cx0 < 4 || cy1 - cy0 < 4 || (cx1 - cx0) * (cy1 - cy0) < 0.7f * full) return null;   // mostly off-screen: not usable
+            // Screen y runs from the bottom: flip to the top-left origin.
+            return new[] { Mathf.RoundToInt(cx0), Mathf.RoundToInt(H - cy1), Mathf.RoundToInt(cx1 - cx0), Mathf.RoundToInt(cy1 - cy0) };
+        }
+    }
+}
