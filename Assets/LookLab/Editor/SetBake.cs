@@ -97,10 +97,40 @@ namespace LookLab.EditorTools
             int mixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Mixed);
             int baked = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Baked);
             Check("Lights", mixed == MixedLamps.Length && baked == Fills.Length, mixed + " Mixed lamps, " + baked + " Baked area lights, sun " + RenderSettings.sun.lightmapBakeType);
+            if (ts.lampsOn)
+            {   // §10.3 step 6: a Mixed lamp that Unity demoted (more than 4 overlapping in Shadowmask mode) bakes out as "Baked" with no shadowmask channel
+                var lamps = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.lightmapBakeType == LightmapBakeType.Mixed).OrderBy(l => l.name).ToArray();
+                var outs = lamps.Select(l => l.name + "=" + l.bakingOutput.lightmapBakeType + "/" + l.bakingOutput.mixedLightingMode + "/ch" + l.bakingOutput.occlusionMaskChannel).ToArray();
+                bool allMixed = lamps.Length == MixedLamps.Length && lamps.All(l => l.bakingOutput.isBaked && l.bakingOutput.lightmapBakeType == LightmapBakeType.Mixed && l.bakingOutput.mixedLightingMode == MixedLightingMode.Shadowmask && l.bakingOutput.occlusionMaskChannel >= 0);
+                Check("MixedLampsBakeOutput=Mixed+shadowmask channel", allMixed, string.Join(", ", outs));
+            }
             CheckMixedOverlap();
             LightmapStats(maps);
+            ProbeStats(rps);
             Debug.Log("FTF-BAKE done: " + (checks - fails) + "/" + checks + " checks pass, " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             return fails == 0;
+        }
+
+        // Mean of each baked reflection probe (all six faces, as stored: gamma-space values in Gamma colour space). With the Standard shader in
+        // Gamma space a dielectric reflects about 0.22 x this at normal incidence (unity_ColorSpaceDielectricSpec), whatever its albedo (G27).
+        static void ProbeStats(ReflectionProbe[] rps)
+        {
+            string tmp = ArtImport.GenDir + "/_tmpProbe"; Directory.CreateDirectory(tmp);
+            foreach (var r in rps.OrderBy(r => r.name))
+            {
+                if (r.bakedTexture == null) continue;
+                string src = AssetDatabase.GetAssetPath(r.bakedTexture), dst = tmp + "/" + r.name + Path.GetExtension(src);
+                AssetDatabase.CopyAsset(src, dst);
+                var ti = AssetImporter.GetAtPath(dst) as TextureImporter;
+                if (ti != null) { ti.textureShape = TextureImporterShape.Texture2D; ti.textureType = TextureImporterType.Default; ti.sRGBTexture = false; ti.mipmapEnabled = false; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.isReadable = true; ti.SaveAndReimport(); }
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
+                if (t == null) { Debug.Log("FTF-BAKE probe " + r.name + ": cannot read " + src); continue; }
+                var px = t.GetPixels(); double sr = 0, sg = 0, sb = 0; float max = 0;
+                foreach (var c in px) { sr += c.r; sg += c.g; sb += c.b; max = Mathf.Max(max, c.maxColorComponent); }
+                int n = Math.Max(px.Length, 1); double luma = 0.299 * sr / n + 0.587 * sg / n + 0.114 * sb / n;
+                Debug.Log("FTF-BAKE probe " + r.name + " at " + r.transform.position.ToString("F2") + " box " + r.bounds.min.ToString("F2") + ".." + r.bounds.max.ToString("F2") + " intensity " + F(r.intensity) + ": " + t.width + "x" + t.height + " mean RGB " + F(sr / n) + "/" + F(sg / n) + "/" + F(sb / n) + ", mean luma " + F(luma) + ", max " + F(max) + "; 0.22 x mean x 255 = " + F(0.2209 * luma * 255.0) + ", x intensity = " + F(0.2209 * luma * 255.0 * r.intensity) + " (normal incidence, before gain)");
+            }
+            AssetDatabase.DeleteAsset(tmp); AssetDatabase.Refresh();
         }
 
         // Mean / max of the stored (encoded) colour lightmap pages: the EXR files are copied to a temporary readable import.

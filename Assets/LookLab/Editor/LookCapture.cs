@@ -41,7 +41,8 @@ namespace LookLab.EditorTools
         public string pose;
         public string variant = "";           // layer-off variant: appended to the pose in the file name
         public FtfLayers layers = FtfLayers.All;
-        public bool ao = true, bloom = true;  // PPv2 effect toggles through FtfLookCamera (variants aoOff / bloomOff)
+        public bool ao = true, bloom = true;
+        public float fov = 60f;               // camera field of view for the shot (§8.1 / §10.4: walking 60, seated 55.4, bed 60, menu 47.3)  // PPv2 effect toggles through FtfLookCamera (variants aoOff / bloomOff)
         public UiMode ui = UiMode.None;
         public float? expectLuma0, expectLuma1;
         public string[] skip = new string[0];
@@ -85,6 +86,10 @@ namespace LookLab.EditorTools
                 case "evtune": return EveningList().Where(e => e.variant.Length == 0).ToList();     // dev: the look shots only
                 case "evao": return EveningAoList();                                                    // dev: AO on/off, look off
                 case "nightcheck": return NightCheckList();                                             // dev (M3 feasibility): walking views of LookLab_Night
+                case "night": return NightList();
+                case "ntune": return NightList().Where(e => e.variant.Length == 0).ToList();             // dev: the night look shots only
+                case "evcore": return EveningList().Where(e => e.variant.Length == 0 && (e.pose.StartsWith("Walk") || e.pose == "Sofa" || e.pose == "Menu")).ToList();   // dev: the shots with a luma target
+                case "ncore": return NightList().Where(e => e.variant.Length == 0 && e.pose.StartsWith("Walk")).ToList();                                            // dev: night walking
                 default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
@@ -138,6 +143,26 @@ namespace LookLab.EditorTools
             return l;
         }
 
+        public const float SeatedFov = 55.4f, MenuFov = 47.3f;      // §8.1 / §10.4
+
+        // M3 night set (LookLab_Night, lamps off, §10.3 step 11): Dark presets (x2.0 walking, no gain seated, x2.0 drowsy bed); night walking target 12.5
+        static List<CaptureEntry> NightList()
+        {
+            var l = new List<CaptureEntry>();
+            var D = FtfRecipeLook.CameraState.WalkingDark;
+            Func<CaptureEntry, CaptureEntry> night = e => { e.scenePath = SetBuilder.NightScenePath; e.scene = "Night"; e.timeOfDay = "night"; return e; };
+            l.Add(night(EE("WalkLiving", D, true))); l.Add(night(EE("WalkBedroom", D, true))); l.Add(night(EE("WalkHallway", D, true)));
+            l.Add(night(EE("WindowView", D, false))); l.Add(night(EE("DarkCornerEvening", D, false, "bleed")));
+            var sofa = night(EE("Sofa", FtfRecipeLook.CameraState.SeatedDarkNoGain, false)); sofa.fov = SeatedFov; l.Add(sofa);
+            var desk = night(EE("Desk", FtfRecipeLook.CameraState.SeatedDarkNoGain, false)); desk.fov = SeatedFov; l.Add(desk);
+            l.Add(night(EE("Bed", FtfRecipeLook.CameraState.DrowsyBedDark, false))); l.Add(night(EE("Bed", FtfRecipeLook.CameraState.AwakeBed, false)));
+            foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
+            {
+                var o = night(EE(pose, D, false, "grain", "bleed")); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30), for judging the lighting"; l.Add(o);
+            }
+            return l;
+        }
+
         // development (M3 feasibility, not committed captures): the walking views of LookLab_Night with WalkingDark (x2.0), target 12.5
         static List<CaptureEntry> NightCheckList()
         {
@@ -178,16 +203,20 @@ namespace LookLab.EditorTools
             var W = FtfRecipeLook.CameraState.WalkingLit;
             l.Add(EE("WalkLiving", W, true)); l.Add(EE("WalkBedroom", W, true)); l.Add(EE("WalkHallway", W, true));
             l.Add(EE("WindowView", W, false)); l.Add(EE("DarkCornerEvening", W, false, "bleed"));
-            // (b) runs on the Desk shot: the matted print above the desk, square on, gives straight bright edges with a flat surround (G18)
-            l.Add(EE("Sofa", FtfRecipeLook.CameraState.SeatedLit, true));
-            var desk = EE("Desk", FtfRecipeLook.CameraState.SeatedLit, false); desk.skip = desk.skip.Where(x => x != "bleed").ToArray();
-            desk.notes = desk.notes.Replace("; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box)", "; (b) on the matted print above the desk (ROI markers)");
-            l.Add(desk);
+            var sofa = EE("Sofa", FtfRecipeLook.CameraState.SeatedLit, true); sofa.fov = SeatedFov; l.Add(sofa);
+            var desk = EE("Desk", FtfRecipeLook.CameraState.SeatedLit, false); desk.fov = SeatedFov; l.Add(desk);
             l.Add(EE("Bed", FtfRecipeLook.CameraState.DrowsyBedLit, false)); l.Add(EE("Bed", FtfRecipeLook.CameraState.AwakeBed, false));
-            // whole look off (plain camera + PPv2), one per walking pose: judge the lighting without the filter
+            // (b) runs on its own test shot: the mounted print above the desk, square on, gives straight bright edges with a flat surround (G18, G21)
+            var ep = EE("EdgePrint", FtfRecipeLook.CameraState.SeatedLit, false);     // test pose, FOV 60 (the ROIs need the whole print in view)
+            ep.skip = ep.skip.Where(x => x != "bleed").ToArray();
+            ep.notes = ep.notes.Replace("; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box)", "; (b) on the mounted print above the desk (ROI markers)");
+            l.Add(ep);
+            // the menu rig's view (Menu preset: no PPv2, x1.36; FOV 47.3, §8.1 / §10.5); §10.12 item 4 menu target 23, no UI in this capture
+            var menu = EE("Menu", FtfRecipeLook.CameraState.Menu, true); menu.fov = MenuFov; menu.timeOfDay = "menu"; l.Add(menu);
+            // whole look off (PPv2 picture through the chain's row resampling only, L30), one per walking pose: judge the lighting without the filter
             foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
             {
-                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (plain camera + PPv2), for judging the lighting"; l.Add(o);
+                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30), for judging the lighting"; l.Add(o);
             }
             return l;
         }
@@ -210,7 +239,7 @@ namespace LookLab.EditorTools
             l.Add(E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"));
             var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.expectFail = new[] { "bleed" }; bo.notes = "debug variant: bleed layer off (negative control: b must FAIL)"; l.Add(bo);
             var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.expectFail = new[] { "grain" }; go.notes = "debug variant: grain layer off (negative control: a must FAIL)"; l.Add(go);
-            var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(ao);
+            var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30)"; l.Add(ao);
             var aoOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); aoOff.variant = "aoOff"; aoOff.ao = false; aoOff.notes = "PPv2 ambient occlusion off (FtfLookCamera toggle)"; l.Add(aoOff);
             var blOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); blOff.variant = "bloomOff"; blOff.bloom = false; blOff.notes = "PPv2 bloom off (FtfLookCamera toggle)"; l.Add(blOff);
             // Dark corner and charts (lighting-independent).
@@ -338,6 +367,7 @@ namespace LookLab.EditorTools
                 if (rt != null && w == W && h == H) return;
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 // 8-bit, raw (no sRGB conversion): what the game's back buffer holds in Gamma space (§3 step 16).
+                // Bloom-halo check (M3 re-tune): a 24-bit depth buffer on this RT gives the identical image; an ARGBHalf RT breaks the read-back. ARGB32 stays.
                 rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
                 rt.antiAliasing = 1; rt.Create(); w = W; h = H;
             }
@@ -377,6 +407,7 @@ namespace LookLab.EditorTools
         {
             var cam = rig.cam;
             cam.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            cam.fieldOfView = e.fov;
             // state through the real preset asset (FtfLookPreset) -> FtfRecipeLook + PPv2 layer sync (Menu: PPv2 off, §4.2)
             var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(e.state));
             if (preset == null) throw new InvalidOperationException("preset asset missing for " + e.state);

@@ -27,6 +27,7 @@ namespace LookLab.EditorTools
         // ---- baked fill (§10.3 step 5): white Area lights, Baked only
         public static Color FillColor = Color.white;
         public static float FillIntensity = 0.2f;
+        public static float NightFillIntensity = 0.36f;                      // night scene fill intensity (G20; §10.3 step 5 value unless a deviation is logged)
         public static float FillWidth = 1.2f;                                // sizes 1.2 x 0.75..1.72 m; heights are given per light in SetBuilder
 
         // ---- practical lamps (§10.3 step 6): Point, Mixed, soft shadows. Ranges per lamp are in SetBuilder (3.2..4.6 m).
@@ -67,6 +68,7 @@ namespace LookLab.EditorTools
         public static float ProbeSpacing = 1.0f;                             // light probe grid, two heights
         public static float[] ProbeHeights = { 0.5f, 1.6f };
         public static int InteriorReflectionResolution = 128;
+        public static float InteriorReflectionIntensity = 0.55f;              // the three interior probes, evening and night (G27; the report states no value)
         public static int ExteriorReflectionResolution = 128;
 
         // ---- emissives (§10.3 step 10)
