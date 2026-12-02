@@ -361,7 +361,9 @@ namespace LookLab.EditorTools
                 if (rt != null && w == W && h == H) return;
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 // 8-bit, raw (no sRGB conversion): what the game's back buffer holds in Gamma space (§3 step 16).
-                rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
+                var fmt = Environment.GetEnvironmentVariable("FTF_CAPTURE_RT") == "half" ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32;   // dev: bloom halo test
+                int depth = Environment.GetEnvironmentVariable("FTF_CAPTURE_DEPTH") == "24" ? 24 : 0;
+                rt = new RenderTexture(W, H, depth, fmt, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
                 rt.antiAliasing = 1; rt.Create(); w = W; h = H;
             }
 

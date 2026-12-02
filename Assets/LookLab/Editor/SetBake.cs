@@ -97,6 +97,13 @@ namespace LookLab.EditorTools
             int mixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Mixed);
             int baked = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Baked);
             Check("Lights", mixed == MixedLamps.Length && baked == Fills.Length, mixed + " Mixed lamps, " + baked + " Baked area lights, sun " + RenderSettings.sun.lightmapBakeType);
+            if (ts.lampsOn)
+            {   // §10.3 step 6: a Mixed lamp that Unity demoted (more than 4 overlapping in Shadowmask mode) bakes out as "Baked" with no shadowmask channel
+                var lamps = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.lightmapBakeType == LightmapBakeType.Mixed).OrderBy(l => l.name).ToArray();
+                var outs = lamps.Select(l => l.name + "=" + l.bakingOutput.lightmapBakeType + "/" + l.bakingOutput.mixedLightingMode + "/ch" + l.bakingOutput.occlusionMaskChannel).ToArray();
+                bool allMixed = lamps.Length == MixedLamps.Length && lamps.All(l => l.bakingOutput.isBaked && l.bakingOutput.lightmapBakeType == LightmapBakeType.Mixed && l.bakingOutput.mixedLightingMode == MixedLightingMode.Shadowmask && l.bakingOutput.occlusionMaskChannel >= 0);
+                Check("MixedLampsBakeOutput=Mixed+shadowmask channel", allMixed, string.Join(", ", outs));
+            }
             CheckMixedOverlap();
             LightmapStats(maps);
             Debug.Log("FTF-BAKE done: " + (checks - fails) + "/" + checks + " checks pass, " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");

@@ -121,7 +121,9 @@ FTF-BAKE done: 12/12 checks pass
 Filtering Auto resolved to OptiX here (OpenImageDenoise for the evening); same setting. The page mean 0.098 is above the report's Level 2 pages (0.024-0.076) because of
 the 0.35 fills: the picture luma is the target. PNG x6: `Captures/lightmaps/LookLab_Night_page0_x6.png`.
 
-Measured (8-bit captures with the look, 1920x1080 / 2560x1440; target night walking 12.5, check range 10.6-14.4; p1 = 1st percentile):
+Measured (8-bit captures with the look, 1920x1080 / 2560x1440; target night walking 12.5
+
+> **Measured without reflections, superseded** (DECISIONS LL13): these Editor captures had black specular reflections. Re-measured with reflections: see section 12., check range 10.6-14.4; p1 = 1st percentile):
 
 | Pose | Preset | Mean luma | p1 | R/B | Sat | Look off (x1, no look) |
 |---|---|---|---|---|---|---|
@@ -188,6 +190,8 @@ Standing checks after the tuning pass: see the end of section 10.
 
 ## 10. Measured (after the tuning pass)
 
+> **Measured without reflections, superseded** (DECISIONS LL13): these Editor captures had black specular reflections. Re-measured with reflections: see section 12.
+
 Mean luma (BT.601, 0-255) of the 8-bit captures with the look, 1920x1080 / 2560x1440, first bake (report values) -> tuned. p1 = 1st percentile (true blacks: <= 6).
 §10.12 target for evening walking / sofa: 23-24 (check range 20.0-27.0, +-15 %).
 
@@ -241,6 +245,8 @@ NoShadowmaskAtNight PASS), lightmap mean luma 0.071 (report Level 2: 0.024-0.076
 report's range).
 
 ### M3 rebalance (G19, G21, G23)
+
+> **Measured without reflections, superseded** (DECISIONS LL13): these Editor captures had black specular reflections. Re-measured with reflections: see section 12.
 
 The shared changes for night (11 fills, less saturated tints) and the Desk / EdgePrint / Menu poses moved the evening; the pendant range (4.0 -> 3.4) brought it back.
 Same light intensities as M2. 1920x1080 / 2560x1440:
