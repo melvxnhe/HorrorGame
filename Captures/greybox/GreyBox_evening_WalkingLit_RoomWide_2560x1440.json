@@ -2,11 +2,11 @@
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [2560, 1440],
   "expectLuma": [19.975, 27.025],
-  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:05Z",
+  "gitCommit": "79c53c7", "capturedUtc": "2026-12-02T23:09:43Z",
   "rois": {
     "darkFlat": [[346, 587, 337, 400]],
     "verticalEdge": [[1784, 686, 206, 203], [1484, 794, 188, 224]],
-    "horizontalEdge": [[1109, 805, 171, 206], [1109, 669, 171, 206]],
+    "horizontalEdge": [[1109, 669, 171, 206], [1109, 805, 171, 206]],
     "uiOverlay": [],
     "uiMenu": [],
     "flatField": false

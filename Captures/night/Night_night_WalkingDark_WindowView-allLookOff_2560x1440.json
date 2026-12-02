@@ -1,7 +1,7 @@
 {
   "scene": "Night", "timeOfDay": "night", "cameraState": "WalkingDark",
   "resolution": [2560, 1440],
-  "gitCommit": "1bf12c3", "capturedUtc": "2026-12-02T18:55:52Z",
+  "gitCommit": "79c53c7", "capturedUtc": "2026-12-02T23:08:17Z",
   "rois": {
     "darkFlat": [],
     "verticalEdge": [[2066, 645, 405, 382]],
@@ -11,5 +11,5 @@
     "flatField": false
   },
   "skip": ["grain", "bleed", "luma"],
-  "notes": "debug variant: every look layer off (plain camera + PPv2), for judging the lighting [debugLayers=None]; fixed clock frame 1000; measured mean luma 8.355; RT capture, overlay UI via UI camera after the filter"
+  "notes": "debug variant: every look layer off (plain camera + PPv2), for judging the lighting [debugLayers=None]; fixed clock frame 1000; measured mean luma 10.236; RT capture, overlay UI via UI camera after the filter"
 }

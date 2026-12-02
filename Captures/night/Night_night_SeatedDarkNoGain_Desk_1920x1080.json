@@ -1,7 +1,7 @@
 {
   "scene": "Night", "timeOfDay": "night", "cameraState": "SeatedDarkNoGain",
   "resolution": [1920, 1080],
-  "gitCommit": "1bf12c3", "capturedUtc": "2026-12-02T18:51:27Z",
+  "gitCommit": "79c53c7", "capturedUtc": "2026-12-02T23:01:01Z",
   "rois": {
     "darkFlat": [],
     "verticalEdge": [],
@@ -11,5 +11,5 @@
     "flatField": false
   },
   "skip": ["bleed", "luma"],
-  "notes": "no §10.12 luma target for this shot; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 4.663; RT capture, overlay UI via UI camera after the filter"
+  "notes": "no §10.12 luma target for this shot; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 7.254; RT capture, overlay UI via UI camera after the filter"
 }
