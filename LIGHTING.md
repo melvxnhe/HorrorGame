@@ -1,11 +1,11 @@
 # LIGHTING
 
-How the demo set `Assets/LookLab/Scenes/LookLab_Evening.unity` is lit, so that later levels can be lit the same way.
+How the demo sets `Assets/LookLab/Scenes/LookLab_Evening.unity` and `LookLab_Night.unity` are lit, so that later levels can be lit the same way.
 `§` = section of the report (`docs/fears-to-fathom-visuals/README.md`). Every number below is in
 `Assets/LookLab/Editor/SetLightingConfig.cs` or in the light tables of `SetBuilderLayout.cs`; tuning = changing a number and re-running the
 two commands at the end. Deviations from the report: last section, with the `DECISIONS.md` row.
 
-Status: **tuned** to the §10.12 evening luma targets (OPUS tuning pass, DECISIONS G13-G18); before/after in section 10. Light intensities are still the report's.
+Status: evening **tuned** to the §10.12 luma targets (M2, DECISIONS G13-G18; M3 rebalance G19, G23); night **tuned** to 12.5 (M3, G19-G22, section 7). Light intensities are the report's, except the night fill intensity (0.35, G20).
 
 ## 1. Render settings (set by the builder, §10.2 step 7, §10.3 steps 4, 12, 13)
 
@@ -15,7 +15,7 @@ Status: **tuned** to the §10.12 evening luma targets (OPUS tuning pass, DECISIO
 | Environment Lighting Source | **Color**, (0.158, 0.162, 0.165) (= (0.096, 0.098, 0.100) x 1.65) | 10.3 step 4 |
 | Realtime GI / Realtime Environment Lighting | off / default (no effect with Color ambient) | 7, 10.3 step 8 |
 | Fog | **off** | 10.3 step 13 |
-| Skybox | `Sky_Dusk` (Skybox/Cubemap, `glasshouse_sunset_2k.hdr` as Cube): exposure 0.30, tint (0.72, 0.34, 0.20), rotation 180. Night: `Sky_Night` (`rogland_clear_night_2k.hdr`), exposure 0.6, ready for M3 | 10.3 step 12, G10 |
+| Skybox | `Sky_Dusk` (Skybox/Cubemap, `glasshouse_sunset_2k.hdr` as Cube): exposure 0.30, tint (0.72, 0.34, 0.20), rotation 180. Night: `Sky_Night` (`rogland_clear_night_2k.hdr`), tint (0.32, 0.40, 0.55), exposure 0.35 (G22) | 10.3 step 12, G10 |
 | Default reflection | Skybox, intensity 1 (interior probes override it) | |
 | Quality (from `FtfProjectSetup`, unchanged) | Distance Shadowmask, Pixel Light Count 4, Hard and Soft Shadows, shadow distance 150, 4 cascades, aniso forced on, 2x MSAA | 10.2 step 6 |
 
@@ -24,13 +24,13 @@ Status: **tuned** to the §10.12 evening luma targets (OPUS tuning pass, DECISIO
 | Light | Count | Values | Placement rule | § |
 |---|---|---|---|---|
 | **Sun** (Directional) | 1 | colour dusk (0.49, 0.18, 0.16), intensity 0.48, Mode **Realtime**, **Soft** shadows; direction (0.94, -0.21, 0.27) = 12 degrees above the horizon from the west-south-west | low through the west living-room window; patches land on the east wall and the floor. Night: (0.14, 0.25, 0.34), same intensity | 10.3 step 7 |
-| **Baked fill** (Rectangle/Area) | 9 | white, intensity **0.2**, **Baked** only, 1.2 x 0.75..1.72 m, no shadows | 1 per window plus 1-2 per room ceiling, facing into the room (windows) or down (ceilings) | 10.3 step 5 |
+| **Baked fill** (Rectangle/Area) | 11 | white, intensity **0.2** (night scene **0.35**, G20), **Baked** only, 1.2 x 0.75..1.72 m, no shadows | 1 per window plus 1-2 per room ceiling, facing into the room (windows) or down (ceilings) | 10.3 step 5 |
 | **Practical lamps** (Point) | 7 | colour (0.91, 0.55, 0.35), intensity **1**, Mode **Mixed**, **Soft** shadows, range 3.2-4.6 m | one per visible lamp fixture, just below the emissive shade; ranges per lamp below (tuned, G14). The light fixtures themselves cast no shadows (G16) | 10.3 step 6 |
 
-Fill lights (`F_*`): living south window x2 (1.2 x 1.2 at x 2.0 / 3.2, z 0.3), living west window (1.2 x 1.6), living ceiling x1 (1.2 x 1.72 at (1.6, 2.55, 1.2)),
-hall ceiling (1.2 x 0.75), hall window (1.2 x 0.75), bedroom window (1.2 x 1.2), bedroom ceiling x2 (1.2 x 1.72 at (14.4, 2.55, 2.0); 1.2 x 1.2 at (15.3, 2.55, 0.9)). 9 in total (G14).
+Fill lights (`F_*`): living south window x2 (1.2 x 1.2 at x 2.0 / 3.2, z 0.3), living west window (1.2 x 1.6), living ceiling x2 (1.2 x 1.72 at (1.6, 2.55, 1.2) and (4.2, 2.55, 3.2)),
+hall ceiling x2 (1.2 x 0.75 at (7.0, 2.55, 2.25) and the M2 one), hall window (1.2 x 0.75), bedroom window (1.2 x 1.2), bedroom ceiling x2 (1.2 x 1.72 at (14.4, 2.55, 2.0); 1.2 x 1.2 at (15.3, 2.55, 0.9)). 11 in total (G14, G19).
 
-Mixed lamps (`L_*`, position, range; tuned values, G14): Pendant (3.0, 1.98, 2.4) **4.0** (was 4.6); FloorLamp (4.75, 1.38, 4.0) 3.2; DeskLamp (5.45, 1.06, 0.56) **4.6** (was 3.2);
+Mixed lamps (`L_*`, position, range; tuned values, G14): Pendant (3.0, 1.98, 2.4) **3.4** (4.6 -> 4.0 G14, -> 3.4 G23); FloorLamp (4.75, 1.38, 4.0) 3.2; DeskLamp (5.45, 1.06, 0.56) **4.6** (was 3.2);
 Hall1 (7.6, 2.4, 2.25) 3.2; Hall2 (10.8, 2.4, 2.25) 3.2; BedCeiling (14.4, 2.4, 2.0) **4.6** (was 4.0); Bedside (13.5, 1.02, 3.77) **4.6** (was 3.2). The pendant shade is 0.44 m wide (was 0.60).
 
 **The 4-Mixed-overlap rule.** In Shadowmask mode Unity silently bakes a Mixed light that is the fifth to reach a point (and with Pixel Light Count 4 only four
@@ -95,11 +95,52 @@ Bloom (threshold 1.0, soft knee 0.5, from the PPv2 profile) picks values up from
 - Architecture: boxes from `SetBuilder` (walls split around openings, skirting, casings, window frames, ceiling and floor slabs 0.2 / 0.3 m thick against light leaks),
   UVs in world units, UV2 generated, assets saved in `Generated/Meshes`, scene stays small.
 
-## 7. Night readiness (M3, §10.3 step 11)
+## 7. Night (M3, §10.3 step 11, DECISIONS G19-G22)
 
-`SetBuilder.BuildNight()` / `BakeNight()` take the same geometry and layout with the `SetLightingConfig.Night` time set: Mixed lamps **inactive** (lamp shades non-emissive),
-sun (0.14, 0.25, 0.34), `Sky_Night`, scene `LookLab_Night.unity` with its own lighting settings and bake. With no Mixed light enabled, no shadowmask page is written
-(the bake check logs `NoShadowmaskAtNight`). The look preset for it is `WalkingDark` (gain x2.0). Batch: `SetBuilder.BuildNightBatch`, `SetBuilder.BakeNightBatch`, capture set `nightcheck` (walking views, WalkingDark); measured feasibility numbers in section 10. Nothing in the layout code depends on the time of day.
+`SetBuilder.BuildNight()` / `BakeNight()` build `LookLab_Night.unity` from the same geometry, layout and albedos as the evening, with the `SetLightingConfig.Night` time set:
+Mixed lamps **inactive** (lamp shades non-emissive), sun (0.14, 0.25, 0.34) intensity 0.48 Realtime, `Sky_Night` tint (0.32, 0.40, 0.55) exposure 0.35, ambient unchanged
+(0.158, 0.162, 0.165), the same 11 fills at **0.35** (`SetLightingConfig.NightFillIntensity`, G20). Own `LookLab_Night.lighting` with the evening settings. Look preset `WalkingDark` (gain x2.0).
+
+Levers used, in the Lead's order:
+1. **Shared fills 9 -> 11** at 0.2 (G19): living ceiling 1 -> 2, hall ceiling 1 -> 2. Night walking 6.5-8.0 -> about 7-8.5. The evening was rebalanced (pendant range, G23).
+   Same pass: albedo tints kept their luma but lost saturation (G19), because the lamps-off interior read orange (R/B 1.7-1.9).
+2. **Night sky** tint/exposure (G22): cold blue only in the windows; does not light the interior (environment lighting is a flat colour).
+3. **Night fill intensity 0.35** (G20, deviation): the only lever left that reaches 12.5; ambient, gain, post, lamp and sun intensities untouched.
+
+Bake (`FTF-BAKE`, 59.5 s with the second Editor sharing the 4 cores):
+```
+FTF-BAKE lightmaps: 1 color pages [256x256], 1 directional pages, 0 shadowmask pages
+FTF-CHECK NoShadowmaskAtNight: PASS 0 shadowmask pages (no Mixed light enabled, §10.3 step 11)
+FTF-CHECK Lights: PASS 7 Mixed lamps, 11 Baked area lights, sun Realtime
+FTF-CHECK MixedOverlap<=4: PASS ... 0 active lamps
+FTF-BAKE page 0: 256x256, mean RGB 0.0979/0.0984/0.0986, mean luma 0.0983, max 0.213
+FTF-BAKE page 0: 256x256, mean RGB 0.1476/0.1146/0.0951, mean luma 0.1202, max 1.239
+FTF-BAKE done: 12/12 checks pass
+```
+(M3 evening bake, after G19 and G23. The night bake's block is in section 7.)
+Filtering Auto resolved to OptiX here (OpenImageDenoise for the evening); same setting. The page mean 0.098 is above the report's Level 2 pages (0.024-0.076) because of
+the 0.35 fills: the picture luma is the target. PNG x6: `Captures/lightmaps/LookLab_Night_page0_x6.png`.
+
+Measured (8-bit captures with the look, 1920x1080 / 2560x1440; target night walking 12.5, check range 10.6-14.4; p1 = 1st percentile):
+
+| Pose | Preset | Mean luma | p1 | R/B | Sat | Look off (x1, no look) |
+|---|---|---|---|---|---|---|
+| WalkLiving | WalkingDark | **12.61 / 12.61** | 2.0 | 1.49 | 0.33 | 5.37 |
+| WalkBedroom | WalkingDark | **12.02 / 12.01** | 1.2 | 1.61 | 0.38 | 5.07 |
+| WalkHallway | WalkingDark | **12.94 / 12.93** | 1.8 | 1.40 | 0.29 | 5.53 |
+| WindowView | WalkingDark | 17.81 / 18.12 | 2.0 | 1.24 | 0.19 | 8.20 |
+| DarkCornerEvening | WalkingDark | 11.60 / 11.60 | 2.0 | 1.44 | 0.31 | 4.86 |
+| Sofa | SeatedDarkNoGain (FOV 55.4) | 7.40 / 7.45 | 1.0 | 1.50 | 0.33 | |
+| Desk | SeatedDarkNoGain (FOV 55.4) | 4.66 / 4.66 | 1.1 | 1.96 | 0.49 | |
+| Bed | DrowsyBedDark | 12.34 / 12.34 | 3.1 | 1.85 | 0.46 | |
+| Bed | AwakeBed | 8.04 / 8.03 | 0.9 | 1.86 | 0.46 | |
+
+True blacks everywhere (p1 <= 3.1). Colour: a warm grey, blue only in the window panes; R/B 1.4-1.6 on the walking views is above the report's 1.08-1.26 (the
+floor wood and the warm-white fills; see the end of this section). Margins: bedroom 12.0 is 1.4 above the lower bound 10.6, hallway 12.9 is 1.5 below 14.4.
+`look_check Captures/night/`: **28/28 PASS**.
+
+Not reached: R/B 1.08-1.26 and saturation 0.18 on the interior. Taking it there needs a cooler fill colour or a less warm floor; both change the evening (shared) and
+were left for the Lead.
 
 ## 8. Commands
 
@@ -108,8 +149,12 @@ source Tools/unity/editor_env.sh
 Tools/unity/run_method.sh LookLab.EditorTools.ArtImport.ImportBatch          # textures, materials, prefabs, skies (30 s)
 Tools/unity/run_method.sh LookLab.EditorTools.SetBuilder.BuildEveningBatch   # scene + FTF-CHECK MixedOverlap (15 s); a rebuild drops the old bake
 Tools/unity/run_method.sh LookLab.EditorTools.SetBuilder.BakeEveningBatch    # bake + FTF-CHECK lines + lightmap stats (about 60 s); pages as PNG in Captures/lightmaps/
-Tools/unity/capture.sh evening                                               # 14 shots x 1080p / 1440p (about 11 min)
+Tools/unity/capture.sh evening                                               # 16 shots x 1080p / 1440p (about 20 min)
 python3 Tools/look_check.py Captures/evening/
+Tools/unity/run_method.sh LookLab.EditorTools.SetBuilder.BuildNightBatch     # night scene (same layout, lamps inactive)
+Tools/unity/run_method.sh LookLab.EditorTools.SetBuilder.BakeNightBatch      # bake + FTF-CHECK incl. NoShadowmaskAtNight
+Tools/unity/capture.sh night                                                 # 14 shots x 1080p / 1440p
+python3 Tools/look_check.py Captures/night/
 ```
 
 Dev: `FTF_BAKE_VARIANT="off:Bed|nofill|nomixed"` bakes with objects or light groups switched off without saving the scene (how artefact sources were bisected);
@@ -119,7 +164,7 @@ Dev: `FTF_BAKE_VARIANT="off:Bed|nofill|nomixed"` bakes with objects or light gro
 
 ```
 FTF-BAKE start Evening: lightmapper=ProgressiveCPU samples direct/indirect/env=128/1024/256 bounces=2 filtering=Auto denoiserDirect/Indirect/AO=OpenImage/OpenImage/OpenImage cores=4
-FTF-BAKE Lightmapping.Bake() returned True after 53.7 s
+FTF-BAKE Lightmapping.Bake() returned True after 54.0 s
 FTF-BAKE lightmaps: 1 color pages [256x256], 1 directional pages, 1 shadowmask pages
 FTF-CHECK Lightmapping.lightmapper=ProgressiveCPU: PASS
 FTF-CHECK LightmapSize=512: PASS max 512, pages 256x256
@@ -132,11 +177,13 @@ FTF-CHECK LightmapCount>0: PASS 1 pages
 FTF-CHECK LightProbes: PASS baked 162 valid of 162 placed
 FTF-CHECK ReflectionProbes: PASS 4 probes, 4 baked, 1 box-projected, res 128 x4
 FTF-CHECK Ambient=(0.158,0.162,0.165) fog=off: PASS
-FTF-CHECK Lights: PASS 7 Mixed lamps, 9 Baked area lights, sun Realtime
+FTF-CHECK Lights: PASS 7 Mixed lamps, 11 Baked area lights, sun Realtime
 FTF-CHECK MixedLamps.count=7 ranges 3.2..4.6: PASS
 FTF-CHECK MixedOverlap<=4: PASS max overlapping Mixed lamps=4 at (5.50, 0.10, 1.75) (living), 7 active lamps
+FTF-BAKE page 0: 256x256, mean RGB 0.1476/0.1146/0.0951, mean luma 0.1202, max 1.239
 FTF-BAKE done: 12/12 checks pass
 ```
+(M3 evening bake, after G19 and G23. The night bake's block is in section 7.)
 Standing checks after the tuning pass: see the end of section 10.
 
 ## 10. Measured (after the tuning pass)
@@ -193,6 +240,28 @@ NoShadowmaskAtNight PASS), lightmap mean luma 0.071 (report Level 2: 0.024-0.076
 12.5: about half the target, p1 0.0-0.3. Night needs its own fill / moon / sky work in M3; the albedos are not the limiting factor (the night lightmap is already in the
 report's range).
 
+### M3 rebalance (G19, G21, G23)
+
+The shared changes for night (11 fills, less saturated tints) and the Desk / EdgePrint / Menu poses moved the evening; the pendant range (4.0 -> 3.4) brought it back.
+Same light intensities as M2. 1920x1080 / 2560x1440:
+
+| Pose | Preset | M2 | M3 | p1 M3 | R/B M3 |
+|---|---|---|---|---|---|
+| WalkLiving | WalkingLit | 25.5 / 25.6 | **23.80 / 23.88** | 2.2 | 2.60 |
+| WalkBedroom | WalkingLit | 22.5 / 22.4 | **21.74 / 21.67** | 2.1 | 3.18 |
+| WalkHallway | WalkingLit | 22.8 / 22.8 | **23.09 / 23.11** | 3.4 | 2.91 |
+| Sofa | SeatedLit, FOV 55.4 (M2: 60) | 23.7 / 23.7 | **22.75 / 22.82** | 2.1 | 3.17 |
+| Menu | Menu, FOV 47.3 (new) | | **21.26 / 21.28** (target 23, 19.55-26.45) | 3.1 | 2.29 |
+| WindowView | WalkingLit | 21.1 / 21.3 | 19.54 / 19.73 | 2.0 | 2.48 |
+| DarkCornerEvening | WalkingLit | 12.7 / 12.7 | 10.79 / 10.79 | 1.9 | 2.55 |
+| Desk | SeatedLit, FOV 55.4 (seated desk view now, G21) | 51.5 (print view) | 47.90 / 48.00 | 3.5 | 3.40 (1.6 % clipped: the lamp shade) |
+| EdgePrint | SeatedLit, FOV 60 (check (b)) | | 43.98 / 44.04 | 3.6 | 3.01 |
+| Bed | DrowsyBedLit / AwakeBed | 17.9 / 18.0 | 18.51 / 18.65 | 5.2 / 2.9 | 4.2 |
+
+Check (b) runs on `EdgePrint` and PASSES at both resolutions. Lightmap page mean luma 0.120 (M2 0.116). `look_check Captures/evening/`: **32/32 PASS**;
+`Captures/night/`: 28/28; `Captures/greybox/`: 44/44. Standing checks (M3 end): `FtfProjectSetup.ValidateBatch` PASS, `FtfLookAssetBuilder.ValidateBatch` PASS,
+`LookVerify.Run` PASS (49/49), bake FTF-CHECK 12/12 for both scenes.
+
 ## 11. Deviations from the report
 
 | Deviation | DECISIONS |
@@ -213,3 +282,8 @@ report's range).
 | Light fixtures cast no shadows (ceiling band) | G16 |
 | Dark corner pose, sofa / bed poses, hall console | G17 |
 | Mounted print and Desk pose for check (b) | G18 |
+| 11 shared fills, less saturated albedo tints | G19 |
+| Night fill intensity 0.35 (report 0.2) | G20 |
+| Desk seated view, EdgePrint and Menu poses, per-state FOV, print raised | G21 |
+| Night sky tint / exposure | G22 |
+| Pendant range 3.4 | G23 |
