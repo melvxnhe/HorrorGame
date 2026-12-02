@@ -1,15 +1,15 @@
 {
   "scene": "Evening", "timeOfDay": "evening", "cameraState": "SeatedLit",
   "resolution": [2560, 1440],
-  "gitCommit": "f46f9db", "capturedUtc": "2026-12-02T18:35:51Z",
+  "gitCommit": "a36bfe9", "capturedUtc": "2026-12-02T19:16:25Z",
   "rois": {
     "darkFlat": [],
     "verticalEdge": [[385, 420, 651, 410]],
-    "horizontalEdge": [[1412, 800, 391, 337], [1396, 207, 336, 221]],
+    "horizontalEdge": [[1396, 207, 336, 221], [1412, 800, 391, 337]],
     "uiOverlay": [],
     "uiMenu": [],
     "flatField": false
   },
   "skip": ["luma"],
-  "notes": "no §10.12 luma target for this shot; (b) on the mounted print above the desk (ROI markers); fixed clock frame 1000; measured mean luma 46.026; RT capture, overlay UI via UI camera after the filter"
+  "notes": "no §10.12 luma target for this shot; (b) on the mounted print above the desk (ROI markers); fixed clock frame 1000; measured mean luma 44.039; RT capture, overlay UI via UI camera after the filter"
 }
