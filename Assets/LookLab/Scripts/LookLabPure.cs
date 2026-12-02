@@ -52,7 +52,7 @@ namespace LookLab
             new LookLabBinding(LookLabAction.LayerTears,     "T",          "T",   "layer: stretch tears", O),
             new LookLabBinding(LookLabAction.LayerCornerCA,  "C",          "C",   "layer: corner chromatic aberration", O),
             new LookLabBinding(LookLabAction.LayerGain,      "H",          "H",   "layer: gain", O),
-            new LookLabBinding(LookLabAction.LayerAllLook,   "L",          "L",   "all look layers off / on", O),
+            new LookLabBinding(LookLabAction.LayerAllLook,   "L",          "L",   "all look layers off (PPv2 picture, row resampling only) / on", O),
             new LookLabBinding(LookLabAction.ToggleAO,       "O",          "O",   "PPv2 ambient occlusion", O),
             new LookLabBinding(LookLabAction.ToggleBloom,    "P",          "P",   "PPv2 bloom", O),
             new LookLabBinding(LookLabAction.ToggleDeath,    "X",          "X",   "death effect stack (effect only)", O),
@@ -97,12 +97,15 @@ namespace LookLab
         }
 
         /// <summary>Returns one message per key that is bound more than once, or per action listed twice (empty = fine).</summary>
-        public static List<string> FindConflicts()
+        public static List<string> FindConflicts() { return FindConflicts(All()); }
+
+        /// <summary>Same check on any list of bindings (the unit test feeds it a deliberately clashing list).</summary>
+        public static List<string> FindConflicts(IEnumerable<LookLabBinding> bindings)
         {
             var res = new List<string>();
             var byKey = new Dictionary<string, LookLabBinding>(StringComparer.Ordinal);
             var actions = new HashSet<LookLabAction>();
-            foreach (var b in All())
+            foreach (var b in bindings)
             {
                 LookLabBinding other;
                 if (byKey.TryGetValue(b.Key, out other))

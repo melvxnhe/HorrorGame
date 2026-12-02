@@ -1,5 +1,5 @@
 // LightingDiagCapture.cs  -  debug tooling (M5 player-brightness investigation, DECISIONS LL13). Opens a scene, logs
-// LookLabLightingDiag.Describe() ("FTF-DIAG ...") and renders the WalkLiving pose (every look layer off, plain camera + PPv2) through the same
+// LookLabLightingDiag.Describe() ("FTF-DIAG ...") and renders the WalkLiving pose (every look layer off: PPv2 picture, row resampling only) through the same
 // LookCapture.Render path as the capture sets, in controlled variants: as is / lightmaps removed / every light off / both.
 // Batch:  LookLab.EditorTools.LightingDiagCapture.Run  [-ftfDiagScene <path>] [-ftfDiagPose <pose>] [-ftfOut <dir>]
 using System;

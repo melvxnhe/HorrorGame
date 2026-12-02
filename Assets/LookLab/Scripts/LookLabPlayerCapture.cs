@@ -219,7 +219,7 @@ namespace LookLab
                 l.Add(Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 23.5f));
                 // debug variants (as in the Editor capture list): isolate which layer changes the picture between Editor and player frames
                 var lo = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma"); lo.variant = "allLookOff"; lo.layers = FtfLayers.None;
-                lo.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(lo);
+                lo.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only)"; l.Add(lo);
                 if (diag)
                     foreach (var v in new[] { "lightmapsOff", "lightsOff", "lightmapsOffLightsOff", "reflOff", "lightmapsOffLightsOffReflOff" })
                     {

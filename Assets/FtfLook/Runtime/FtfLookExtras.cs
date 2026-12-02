@@ -1,5 +1,5 @@
 // FtfLookExtras.cs  -  types shared by FtfRecipeLook, FtfLookPreset and FtfLookCamera:
-//  - FtfLayers       : per-layer debug switches (an "off" layer is an exact identity, see FtfRecipeLook.OnRenderImage)
+//  - FtfLayers       : per-layer debug switches (an "off" layer removes only that layer; pass A's row resampling stays, see FtfRecipeLook.OnRenderImage)
 //  - FtfDeathSettings: parameters of the death/jumpscare stack (§4.2 last row, §5, §10.5). Visual only.
 // The death stack and the menu noise layers are FtfLook's own designs; the report names them but gives no maths.
 using System;

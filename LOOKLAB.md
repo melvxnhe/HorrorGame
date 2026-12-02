@@ -22,7 +22,7 @@ The panel (F1) lists them with their current state. The keys work while the pane
 | N | evening <-> night scene (grey-box: realtime switch) |
 | M | grey-box scene |
 | B / G / J / T / C / H | layer on/off: bleed, grain, row jitter, stretch tears, corner CA, gain |
-| L | all look layers off / on |
+| L | all look layers off: PPv2 picture through the chain's row resampling only (no grain, jitter, tears, bleed, gain) / on |
 | O / P | PPv2 ambient occlusion / bloom |
 | X | death effect stack on/off (effect only) |
 | F2 / F3 / F4 | UI: HUD (crosshair + prompt) / subtitle sample / notification |
@@ -75,7 +75,7 @@ device is disabled under Xvfb): `Tools/unity/player_tour.sh [outDir] [WxH]` prin
 (`Captures/player-tour/`). Software rendering runs at about one frame per second or slower, so fades and the 3 s subtitle take many frames of real time
 (the rig switcher caps each frame at 0.1 s); the tour waits on state, not on time.
 
-Player captures also write debug variants of the Evening walking view (`-allLookOff`, `-aoOff`, `-bloomOff`) next to the normal shots.
+Player captures also write debug variants of the Evening walking view (`-allLookOff`, `-aoOff`, `-bloomOff`) next to the normal shots. `allLookOff` is the PPv2 picture through the chain's row resampling only (no grain, jitter, tears, bleed, gain), not a plain camera picture.
 
 The player capture starts the player with `-ftfCapture <dir> [-ftfCaptureRes 1920x1080,2560x1440] [-ftfCaptureOnly <text>] [-ftfCaptureSettle <frames>]`. It never runs without that argument. On this container it runs on software OpenGL (pixels are right, speed is not); only the Windows PC checks Direct3D 11.
 
