@@ -1,0 +1,15 @@
+{
+  "scene": "Night", "timeOfDay": "night", "cameraState": "SeatedDarkNoGain",
+  "resolution": [2560, 1440],
+  "gitCommit": "1bf12c3", "capturedUtc": "2026-12-02T18:51:15Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[2218, 371, 234, 208]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "no §10.12 luma target for this shot; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 7.45; RT capture, overlay UI via UI camera after the filter"
+}
