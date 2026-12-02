@@ -27,6 +27,25 @@ namespace LookLab.EditorTools
         static readonly Color LampColor = new Color(0.91f, 0.55f, 0.35f);          // §10.3 step 6
         static readonly Vector3 Bay = new Vector3(40f, 0f, 0f);                    // chart bay origin, far from the room
         static Transform roomRoot, bayRoot, roiRoot;
+        static GreyBoxLighting lighting;
+
+        // ---- exposure of the two lighting variants (tuned with LookTune to §10.12 item 4: evening walking ~23-24/255
+        //      after x1.3, night walking ~12.5/255 after x2.0). Lamp light values stay those of §10.3 step 6.
+        public static float WallAlbedo = 0.06f;                 // dark wall paint (was 0.20: evening mean 43/255; tuned with LookTune)
+        public static float CeilingAlbedo = 0.07f;
+        public static float FloorTint = 0.35f;                  // multiplies the grid texture (0.12 / 0.30)
+        public static float ShadeEmission = 1.6f;               // lamp shade emission (x LampColor), above the bloom knee
+        public static float ShadeDiameter = 0.2f;              // smaller shades: less blown area in frame
+        public static float WindowEmission = 1.05f;              // evening window glow (§10.3 step 10, bloom demo)
+        public static Vector3 WindowSize = new Vector3(0.45f, 0.7f, 0.04f);
+        public static Color NightWindow = new Color(0.10f, 0.15f, 0.24f);     // moonlit window, below the bloom knee
+        public static float NightFillIntensity = 0.14f;         // dim cool fill (night): no lamp is on
+        public static Color NightFillColor = new Color(0.55f, 0.68f, 0.90f);
+        public static Color NightAmbient = new Color(0.158f, 0.162f, 0.165f);   // §10.3 step 4 (same ambient, lamps off)
+        public static float TargetEmission = 0.4f;              // self-lit edge targets (red panel, shelf, detail board), evening
+        public static float NightTargetEmission = 0.3f;         // ... at night (they stand in for lamp-lit objects)
+        public static float PillarAlbedo = 0.35f;
+        public static float RedEmission = 0.75f, NightRedEmission = 0.75f;
 
         [MenuItem("Tools/LookLab/Build GreyBox Scene")]
         public static void Build()
@@ -54,6 +73,8 @@ namespace LookLab.EditorTools
             var stripes = MakeTexture("stripes.png", 256, 256, (x, y) =>
                 ((x % 16 < 8) ? 0.85f : 0.12f) * ((y % 32 < 2) ? 0.55f : 1f));
 
+            lighting = new GameObject("Lighting").AddComponent<GreyBoxLighting>();
+            lighting.eveningAmbient = RenderSettings.ambientLight; lighting.nightAmbient = NightAmbient;
             BuildRoom(grid, stripes);
             BuildChartBay();
             var poses = BuildPoses();
@@ -150,9 +171,9 @@ namespace LookLab.EditorTools
 
         static void BuildRoom(Texture2D grid, Texture2D stripes)
         {
-            var wall = Std("Wall", new Color(0.20f, 0.20f, 0.20f));
-            var ceil = Std("Ceiling", new Color(0.16f, 0.16f, 0.16f));
-            var floor = Std("Floor", Color.white, default(Color), grid, null, new Vector2(6f, 4f));
+            var wall = Std("Wall", new Color(WallAlbedo, WallAlbedo, WallAlbedo));
+            var ceil = Std("Ceiling", new Color(CeilingAlbedo, CeilingAlbedo, CeilingAlbedo));
+            var floor = Std("Floor", new Color(FloorTint, FloorTint, FloorTint), default(Color), grid, null, new Vector2(6f, 4f));
             const float t = 0.2f;
             Cube("Floor", roomRoot, new Vector3(0, -t / 2, 2), new Vector3(6 + 2 * t, t, 4 + 2 * t), floor);
             Cube("Ceiling", roomRoot, new Vector3(0, 2.6f + t / 2, 2), new Vector3(6 + 2 * t, t, 4 + 2 * t), ceil);
@@ -162,38 +183,83 @@ namespace LookLab.EditorTools
             Cube("WallRight", roomRoot, new Vector3(3 + t / 2, 1.3f, 2), new Vector3(t, 2.6f, 4), wall);
 
             // Strong VERTICAL edges on the far wall (z = 4), bright against the dark wall (§10.12 check b).
-            var window = Std("Window", Color.black, new Color(1.00f, 0.97f, 0.90f) * 1.2f);          // emissive window-like panel, 1.2: the bloom demo (§10.3 step 10); not used for edge ROIs
-            Cube("Window", roomRoot, new Vector3(-1.35f, 1.4f, 3.96f), new Vector3(0.8f, 1.1f, 0.04f), window, false);
-            var pillar = Std("Pillar", new Color(0.55f, 0.55f, 0.55f), Color.black);                    // white pillar, lit by the lamps; below the bloom knee so its edges stay measurable
+            var window = Std("Window", Color.black, new Color(1.00f, 0.97f, 0.90f) * WindowEmission);   // emissive window-like panel: the bloom demo (§10.3 step 10); not used for edge ROIs
+            var windowGo = Cube("Window", roomRoot, new Vector3(-1.35f, 1.4f, 3.96f), WindowSize, window, false);
+            Swap(windowGo.GetComponent<Renderer>(), window, Std("WindowNight", Color.black, NightWindow));
+            // Night: a dim cool fill near the window (moonlight stand-in; the room is closed, so no directional light reaches in).
+            var fill = new GameObject("NightFill").AddComponent<Light>(); fill.transform.SetParent(roomRoot, false);
+            fill.transform.position = new Vector3(-1.35f, 1.6f, 3.3f);
+            fill.type = LightType.Point; fill.color = NightFillColor; fill.intensity = NightFillIntensity; fill.range = 6f;
+            fill.shadows = LightShadows.Soft; fill.lightmapBakeType = LightmapBakeType.Realtime; fill.enabled = false;
+            lighting.nightLights = new[] { fill };
+            var pillar = Std("Pillar", new Color(PillarAlbedo, PillarAlbedo, PillarAlbedo), Color.black);                    // white pillar, lit by the lamps; below the bloom knee so its edges stay measurable
             Cube("Pillar", roomRoot, new Vector3(1.0f, 1.3f, 3.8f), new Vector3(0.4f, 2.6f, 0.4f), pillar);
-            var red = Std("RedPanel", Color.black, new Color(0.45f, 0.02f, 0.02f));                        // saturated colour panel, below the bloom knee (0.5)
-            Cube("RedPanel", roomRoot, new Vector3(2.2f, 1.3f, 3.96f), new Vector3(0.8f, 1.2f, 0.04f), red, false);
+            // The red panel keeps more emission than the other targets: its luma step must stay above look_check's 20-level edge minimum.
+            var red = Std("RedPanel", Color.black, new Color(0.45f, 0.02f, 0.02f) * RedEmission);           // saturated colour panel, below the bloom knee (0.5)
+            var redGo = Cube("RedPanel", roomRoot, new Vector3(2.2f, 1.3f, 3.96f), new Vector3(0.8f, 1.2f, 0.04f), red, false);
+            Swap(redGo.GetComponent<Renderer>(), red, Std("RedPanelNight", Color.black, new Color(0.45f, 0.02f, 0.02f) * NightRedEmission));
             // Strong HORIZONTAL edges: bright shelf slab.
-            var shelf = Std("ShelfBar", Color.black, new Color(0.45f, 0.40f, 0.30f));                           // below the bloom knee: horizontal edges stay measurable
-            Cube("ShelfBar", roomRoot, new Vector3(-0.25f, 1.15f, 3.9f), new Vector3(0.7f, 0.4f, 0.1f), shelf, false);
+            // A thin panel flush with the wall: a deeper box showed its top face and an AO crease as a second step, which made the
+            // horizontal edge 3.9 px wide at 1440p even with every look layer off (look_check b, M1 fix round).
+            var shelf = Std("ShelfBar", Color.black, new Color(0.45f, 0.40f, 0.30f) * TargetEmission);           // below the bloom knee: horizontal edges stay measurable
+            var shelfGo = Cube("ShelfBar", roomRoot, new Vector3(-0.25f, 1.15f, 3.97f), new Vector3(0.7f, 0.4f, 0.02f), shelf, false);
+            Swap(shelfGo.GetComponent<Renderer>(), shelf, Std("ShelfBarNight", Color.black, new Color(0.45f, 0.40f, 0.30f) * NightTargetEmission));
             // Fine detail (stripes + grid lines) on the right wall: the comb / bleed is easiest to see here.
-            var detail = Std("Detail", Color.white, new Color(0.5f, 0.5f, 0.5f), stripes, stripes, new Vector2(4f, 4f));
-            Cube("DetailBoard", roomRoot, new Vector3(2.96f, 1.3f, 3.35f), new Vector3(0.04f, 1.0f, 0.9f), detail, false);
+            var detail = Std("Detail", Color.white, new Color(0.5f, 0.5f, 0.5f) * TargetEmission, stripes, stripes, new Vector2(4f, 4f));
+            var detailGo = Cube("DetailBoard", roomRoot, new Vector3(2.96f, 1.3f, 3.35f), new Vector3(0.04f, 1.0f, 0.9f), detail, false);
+            Swap(detailGo.GetComponent<Renderer>(), detail, Std("DetailNight", Color.white, new Color(0.5f, 0.5f, 0.5f) * NightTargetEmission, stripes, stripes, new Vector2(4f, 4f)));
 
             // Three warm practical lamps with emissive shades (§10.3 step 6, step 10). Left half stays dark (dark corner, flat wall).
-            Lamp("LampA", new Vector3(0.3f, 2.0f, 2.9f), 3.2f);
-            Lamp("LampB", new Vector3(2.1f, 2.0f, 2.6f), 4.0f);
-            Lamp("LampC", new Vector3(1.0f, 2.1f, 1.2f), 4.6f);
+            var lamps = new System.Collections.Generic.List<Light>();
+            lamps.Add(Lamp("LampA", new Vector3(0.3f, 2.0f, 2.9f), 3.2f));
+            lamps.Add(Lamp("LampB", new Vector3(2.1f, 2.0f, 2.6f), 4.0f));
+            lamps.Add(Lamp("LampC", new Vector3(1.0f, 2.1f, 1.2f), 4.6f));
+            lighting.eveningLights = lamps.ToArray();
+
+            BuildDeathCorner();
         }
 
-        static void Lamp(string name, Vector3 pos, float range)
+        static void Swap(Renderer r, Material evening, Material night)
+        {
+            var l = new System.Collections.Generic.List<GreyBoxLighting.MaterialSwap>(lighting.swaps);
+            l.Add(new GreyBoxLighting.MaterialSwap { renderer = r, evening = evening, night = night });
+            lighting.swaps = l.ToArray();
+        }
+
+        // Death / jumpscare test corner (fig 6): a dark figure stand-in 1.3 m in front of the DeathView pose, a blown
+        // light in the "doorway" behind it, half hidden by the figure (emission 1.4 on the near wall, behind every other pose's camera).
+        static void BuildDeathCorner()
+        {
+            var figMat = Std("Figure", new Color(0.05f, 0.05f, 0.05f));
+            // The figure lives under "DeathProps", saved inactive: LookCapture shows it only for death captures (it would
+            // otherwise stand in the RoomWide view).
+            var props = new GameObject("DeathProps"); props.transform.SetParent(roomRoot, false);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule); body.name = "DeathFigure";
+            body.transform.SetParent(props.transform, false); body.transform.position = new Vector3(-1.2f, 0.95f, 1.5f); body.transform.localScale = new Vector3(0.42f, 0.95f, 0.3f);
+            UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>()); body.GetComponent<Renderer>().sharedMaterial = figMat;
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere); head.name = "DeathFigureHead";
+            head.transform.SetParent(body.transform.parent, false); head.transform.position = new Vector3(-1.2f, 2.05f, 1.5f); head.transform.localScale = Vector3.one * 0.3f;
+            UnityEngine.Object.DestroyImmediate(head.GetComponent<Collider>()); head.GetComponent<Renderer>().sharedMaterial = figMat;
+            props.SetActive(false);
+            var door = Std("DoorwayLight", Color.black, new Color(1.0f, 0.95f, 0.85f) * 1.4f);
+            Cube("DoorwayLight", roomRoot, new Vector3(-0.75f, 0.95f, 0.02f), new Vector3(0.7f, 1.9f, 0.04f), door, false);
+        }
+
+        static Light Lamp(string name, Vector3 pos, float range)
         {
             var root = new GameObject(name).transform; root.SetParent(roomRoot, false); root.position = pos;
-            var shadeMat = Std(name + "Shade", new Color(0.1f, 0.1f, 0.1f), LampColor * 2.2f);          // emission above 1.0 so bloom reacts
+            var shadeMat = Std(name + "Shade", new Color(0.1f, 0.1f, 0.1f), LampColor * ShadeEmission);   // emission above 1.0 so bloom reacts
             var shade = GameObject.CreatePrimitive(PrimitiveType.Cylinder); shade.name = "Shade";
-            shade.transform.SetParent(root, false); shade.transform.localPosition = Vector3.zero; shade.transform.localScale = new Vector3(0.34f, 0.12f, 0.34f);
+            shade.transform.SetParent(root, false); shade.transform.localPosition = Vector3.zero; shade.transform.localScale = new Vector3(ShadeDiameter, 0.10f, ShadeDiameter);
             UnityEngine.Object.DestroyImmediate(shade.GetComponent<Collider>());
             var r = shade.GetComponent<MeshRenderer>(); r.sharedMaterial = shadeMat; r.shadowCastingMode = ShadowCastingMode.Off;
+            Swap(r, shadeMat, Std("LampShadeOff", new Color(0.1f, 0.1f, 0.1f)));                              // night: lamp off
             var cord = Cube("Cord", root, pos + new Vector3(0, (2.6f - pos.y) / 2 + 0.06f, 0), new Vector3(0.015f, 2.6f - pos.y, 0.015f), Std("Cord", Color.black), false);
             var lg = new GameObject("Light"); lg.transform.SetParent(root, false); lg.transform.localPosition = new Vector3(0, -0.12f, 0);
             var l = lg.AddComponent<Light>();
             l.type = LightType.Point; l.color = LampColor; l.intensity = 1f; l.range = range;
             l.shadows = LightShadows.Soft; l.lightmapBakeType = LightmapBakeType.Realtime;
+            return l;
         }
 
         // ------------------------------------------------------------------ chart bay (Unlit, lit independently of the room)
@@ -207,6 +273,8 @@ namespace LookLab.EditorTools
 
             Cube("FlatGreyCard", bayRoot, Bay + new Vector3(0, 1.5f, 0), new Vector3(16, 9, 0.02f), grey, false);
             Cube("DarkFlatCard", bayRoot, Bay + new Vector3(0, 11.5f, 0), new Vector3(16, 9, 0.02f), dark, false);
+            // Mid-grey card (0.25 = 64/255): stays below clipping at x2.0 so LookVerify can measure every preset's gain ratio.
+            Cube("MidGreyCard", bayRoot, Bay + new Vector3(0, 31.5f, 0), new Vector3(16, 9, 0.02f), Unlit("ChartMidGrey", new Color(0.25f, 0.25f, 0.25f)), false);
 
             // Bars chart at y = 21.5: top row colour bars, bottom left vertical b/w bars, bottom right horizontal b/w bars.
             Vector3 o = Bay + new Vector3(0, 21.5f, 0);
@@ -231,6 +299,8 @@ namespace LookLab.EditorTools
             Pose(root, "ChartFlatGrey", Bay + new Vector3(0, 1.5f, -3.0f), Vector3.zero);
             Pose(root, "ChartDarkFlat", Bay + new Vector3(0, 11.5f, -3.0f), Vector3.zero);
             Pose(root, "ChartBars", Bay + new Vector3(0, 21.5f, -3.6f), Vector3.zero);
+            Pose(root, "ChartMidGrey", Bay + new Vector3(0, 31.5f, -3.0f), Vector3.zero);
+            Pose(root, "DeathView", new Vector3(-1.2f, 1.6f, 2.8f), new Vector3(6f, 180f, 0));   // looks at the near wall: figure 1.3 m ahead, doorway light behind; walls, floor, ceiling >= 2.2 m
             return root;
         }
 
