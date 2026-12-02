@@ -37,3 +37,20 @@ All presets: 240 noise rows, jitter 0.5 px, tears on, bleed not scaled with reso
 - Fixed clock: `SetFixedClock(frame, time)` / `StepFixedClock()` make grain, jitter, tears and noise reproducible.
 - Death stack (visual only): `DeathActive`, `SetDeath(bool)`, `ToggleDeath()` (§4.2 last row).
 - `FtfLookCamera.Apply(preset)` / `ApplyState(state)` switch looks at run time; the Menu preset switches the PPv2 layer off.
+
+## UI look (`Runtime/UI/`, assembly `FtfLook.UI`; builder in `Editor/UI/`, assembly `FtfLook.UI.Editor`; §8.2, §10.6)
+
+`FtfLook.UI` references only TextMesh Pro and uGUI (not `FtfLook`, not the demo). Style constants: `FtfUiStyle`; timing/scaler maths without Unity types: `FtfUiMath`.
+
+1. Menu `Tools/FtfLook/UI/Build UI Assets` (batch: `FtfLook.EditorTools.FtfUiBuilder.BuildBatch`; check with `.ValidateBatch`) writes `UI/FontAssets` (static SDF), `UI/Sprites` (our own drawn PNGs), `UI/Materials/FtfBackdropBlur.mat` and `UI/Prefabs`.
+2. Drop a prefab into the scene; each root carries its own Canvas:
+
+| Prefab | Canvas | Scaler | Behaviour |
+|---|---|---|---|
+| `FtfOverlayHud` | Overlay | 800 x 600, match 0 | `FtfCrosshair.overInteractable`, `FtfSubtitle.Show(text, seconds)` / `Hide()` (instant, 3 s default) |
+| `FtfNotification` | Overlay | 1024 x 768, Expand | `FtfNotificationBanner.Show(title, body)` (1 s in, 5 s hold, 1 s out) |
+| `FtfTitleCard` | Overlay | 800 x 600, match 0 | `FtfTitleCard.Play(lines)` (0.05 s/char), `PlayTimeCaption(text)` (0.2 s/char), `Hide()` |
+| `FtfTextingWindow` | Overlay | 1024 x 768, match 0.956 | static mock; `FtfBackdropBlur` shader blurs and darkens (x0.557) the picture behind |
+| `FtfMenuCanvas` | Screen Space - Camera | 800 x 600, match 0 | `FtfMenuCanvasBinder.Bind(camera)` sets the camera and plane distance near + 0.04 |
+
+Fonts: Libre Baskerville (subtitles, unmodified variable file because of its Reserved Font Name), VT323 (cards), Inter Regular/Medium/Bold (static instances). Licences in `UI/Fonts/*/OFL.txt`, rows in `CREDITS.md`.

@@ -53,7 +53,7 @@ namespace FtfLook.EditorTools
         /// <summary>White rounded rectangle filling the image, corner radius `radius` px: 9-slice with border = radius + 2.</summary>
         public static Image RoundedRect(int size, float radius)
         {
-            var im = new Image(size, size); float c = (size - 1) * 0.5f, half = size * 0.5f - 0.5f;
+            var im = new Image(size, size); float c = (size - 1) * 0.5f, half = size * 0.5f;
             for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
                 im.Set(x, y, 1, 1, 1, Cover(RoundRect(x - c, y - c, half, half, radius)));
             return im;
