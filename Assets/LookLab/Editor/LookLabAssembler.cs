@@ -60,6 +60,8 @@ namespace LookLab.EditorTools
                 int fails = 0;
                 for (int i = 0; i < paths.Length; i++)
                 {
+                    // AssembleAll: the night scene is made by the set builder on another branch; skip it quietly while it does not exist (LL9)
+                    if (!File.Exists(paths[i]) && paths[i] == NightPath && paths.Length > 1) { Debug.LogWarning("FTF-CHECK WARN " + paths[i] + " does not exist yet: skipped"); continue; }
                     if (!File.Exists(paths[i])) { Debug.LogError("FTF-BUILD scene missing: " + paths[i] + " (run the set builder first)"); fails++; continue; }
                     fails += Assemble(paths[i], night[i]).fails;
                 }
