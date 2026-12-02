@@ -46,14 +46,14 @@ namespace LookLab.EditorTools
         }
 
         // ---- albedo tints (M2 tuning pass, DECISIONS G13; multiply the texture). Effective mean albedo in the comment.
-        // G24 (re-tune with reflections, DECISIONS LL13): about 0.7 x the G19 luma and near-neutral (R/B about 1.07 after the photo albedo); the evening
+        // G24 (re-tune with reflections, DECISIONS LL13): about 0.8 x the G19 luma and near-neutral (R/B about 1.07 after the photo albedo); the evening
         // warmth now comes from the lamp colour. Tint = target albedo / mean photo albedo.
-        public static Color WallpaperTint = new Color(0.234f, 0.224f, 0.223f);   // 0.88 photo -> about (0.236, 0.227, 0.221)
-        public static Color PlasterTint = new Color(0.345f, 0.331f, 0.328f);     // 0.75 -> about (0.295, 0.284, 0.276)
-        public static Color CeilingTint = new Color(0.231f, 0.225f, 0.223f);     // 0.85 -> about (0.226, 0.217, 0.211)
-        public static Color CarpetTint = new Color(0.297f, 0.304f, 0.354f);      // 0.74/0.69/0.58 -> about (0.251, 0.242, 0.235)
-        public static Color FloorTint = new Color(0.435f, 0.609f, 0.870f);          // orange wood (0.35, 0.21, 0.05) -> about (0.175, 0.148, 0.053): darker, less orange
-        public static Color TrimTint = new Color(0.522f, 0.609f, 0.739f);           // (0.48, 0.39, 0.30) -> about (0.29, 0.27, 0.26)
+        public static Color WallpaperTint = new Color(0.269f, 0.258f, 0.256f);   // 0.88 photo -> about (0.236, 0.227, 0.221)
+        public static Color PlasterTint = new Color(0.396f, 0.380f, 0.377f);     // 0.75 -> about (0.295, 0.284, 0.276)
+        public static Color CeilingTint = new Color(0.266f, 0.259f, 0.256f);     // 0.85 -> about (0.226, 0.217, 0.211)
+        public static Color CarpetTint = new Color(0.341f, 0.350f, 0.407f);      // 0.74/0.69/0.58 -> about (0.251, 0.242, 0.235)
+        public static Color FloorTint = new Color(0.500f, 0.700f, 1.000f);          // orange wood (0.35, 0.21, 0.05) -> about (0.175, 0.148, 0.053): darker, less orange
+        public static Color TrimTint = new Color(0.600f, 0.700f, 0.850f);           // (0.48, 0.39, 0.30) -> about (0.29, 0.27, 0.26)
         public static Color DarkWoodTint = new Color(0.60f, 0.85f, 1.00f);       // (0.38, 0.21, 0.08) -> about (0.23, 0.17, 0.08)
         public static Color SofaTint = new Color(0.62f, 0.62f, 0.55f);        // pink-reading light fabric -> muted grey-olive (0.28, 0.25, 0.20)
         public static Color DuskTintDefault = new Color(0.58f, 0.32f, 0.24f, 0.5f);

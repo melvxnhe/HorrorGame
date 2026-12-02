@@ -311,7 +311,7 @@ namespace LookLab.EditorTools
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
             new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
             new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
-            new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
+            new Lamp("L_Hall2", new Vector3(11.0f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.0 (its sphere off the floor lamp's)
             new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
             new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
         };
@@ -393,7 +393,7 @@ namespace LookLab.EditorTools
             {
                 var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
                 p.mode = ReflectionProbeMode.Baked; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
-                p.intensity = 1f; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+                p.intensity = name == "RP_Exterior" ? 1f : SetLightingConfig.InteriorReflectionIntensity; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             };
             rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
             rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
@@ -446,7 +446,35 @@ namespace LookLab.EditorTools
                             int c = active.Count(m => Vector3.Distance(m.pos, p) <= m.range);
                             if (c > max) { max = c; at = p; roomAt = r.n; }
                         }
-            Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps");
+            Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps" +
+                      " (point-based; Unity assigns shadowmask channels by sphere-to-sphere overlap: the bake check MixedLampsBakeOutput is the authority)");
+            // Unity's rule: two Mixed lights conflict when their range spheres intersect; each gets one of 4 channels, a light left without one is baked.
+            // The order Unity colours them in is not documented, so count the lamp orders in which a greedy 4-colouring fails.
+            int n = active.Length;
+            if (n == 0) return;
+            var adj = new bool[n, n]; var deg = new int[n];
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+                    if (i != j && Vector3.Distance(active[i].pos, active[j].pos) < active[i].range + active[j].range) { adj[i, j] = true; deg[i]++; }
+            int orders = 0, fails = 0; var perm = Enumerable.Range(0, n).ToArray();
+            Action<int> rec = null;
+            rec = k =>
+            {
+                if (k == n)
+                {
+                    orders++; var col = Enumerable.Repeat(-1, n).ToArray();
+                    foreach (int i in perm)
+                    {
+                        int c = 0; while (c < SetLightingConfig.MaxMixedOverlap && Enumerable.Range(0, n).Any(j => adj[i, j] && col[j] == c)) c++;
+                        if (c == SetLightingConfig.MaxMixedOverlap) { fails++; return; }
+                        col[i] = c;
+                    }
+                    return;
+                }
+                for (int i = k; i < n; i++) { int t = perm[k]; perm[k] = perm[i]; perm[i] = t; rec(k + 1); t = perm[k]; perm[k] = perm[i]; perm[i] = t; }
+            };
+            if (n <= 8) rec(0);
+            Debug.Log("FTF-INFO MixedSphereGraph: overlapping spheres per lamp " + string.Join(", ", Enumerable.Range(0, n).Select(i => active[i].name + "=" + deg[i]).ToArray()) +
+                      "; a greedy 4-channel assignment fails in " + fails + " of " + orders + " lamp orders");
         }
 
         // ------------------------------------------------------------------ capture poses, ROI markers, camera
