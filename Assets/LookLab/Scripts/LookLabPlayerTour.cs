@@ -171,9 +171,20 @@ namespace LookLab
             yield return Press(Key.F1); Check("F1 hides the panel for the UI shots", !LookLabOverlayState.panelVisible);
             yield return Press(Key.F8); Check("F8 hides all UI", !show.HudVisible && !show.TextingVisible && !show.MenuVisible);
             yield return Press(Key.F2); Check("F2 shows the HUD", show.HudVisible);
-            yield return Press(Key.F3);
-            { var st = FindFirstObjectByType<FtfSubtitle>(); Check("F3 subtitle shown", st != null && st.IsShown); }
+            // F3: the sample line lasts 3 s of real time (§8.2) and a software-rendered frame can take about 1 s, so the four frames of
+            // Press() can outlast it. Hold the key and look frame by frame; take the shot in the frame in which the line is up.
+            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F3));
+            bool subtitleSeen = false;
+            for (int i = 0; i < 6 && !subtitleSeen; i++)
+            {
+                yield return null;
+                var st = FindFirstObjectByType<FtfSubtitle>();
+                subtitleSeen = st != null && st.IsShown;
+            }
+            Check("F3 subtitle shown", subtitleSeen);
             yield return Shot("ui_hud_subtitle");
+            InputSystem.QueueStateEvent(kb, new KeyboardState());
+            yield return null; yield return null;
             yield return Press(Key.F4); yield return Frames(15); yield return Shot("ui_notification");
             Check("F4 notification instance exists", FindFirstObjectByType<FtfNotificationBanner>(FindObjectsInactive.Include) != null);
             yield return Press(Key.F5); yield return Frames(20); yield return Shot("ui_title_typing");
