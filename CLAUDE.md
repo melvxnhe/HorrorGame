@@ -49,7 +49,7 @@ Assets/
     UI/                            fonts, sprites, UI prefabs
     README.md                      how to reuse
   LookLab/                         demo only
-    Scenes/                        GreyBox, LookLab_Evening, LookLab_Night, LookLab_Menu
+    Scenes/                        GreyBox, LookLab_Evening, LookLab_Night (the menu is a rig in the evening scene)
     Scripts/                       fly/walk camera, debug overlay
     Editor/                        scene builders, bake, capture CLI, build CLI
     Art/                           CC0 textures, models, skies (LFS)
@@ -110,6 +110,7 @@ Copied from the report so you do not have to reread it. If a number matters for 
 ### Targets (§10.12)
 
 Mean luma: evening walking/sofa 23-24 of 255, night walking about 12.5, menu about 23; true blacks.
+These are means over a walk (the report measured the longplay's walking seconds, fig 4), not per-view limits: judge them with `Tools/walk_mean.py` on the walk capture sets (DECISIONS L32).
 
 ## What not to add (§10.11)
 

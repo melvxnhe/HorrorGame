@@ -49,6 +49,10 @@ Shaders `Hidden/FtfRecipe/Look` and `.../Extras` are held by serialized fields o
 
 All presets: 240 noise rows, jitter 0.5 px, tears on, bleed not scaled with resolution (§10.7).
 
+Two things to know when you use the presets in a game:
+- **Drowsy bed blur.** The 16 px blur outside the centre is the report's code unchanged and reads stronger than the report's own frame (fig 3; DECISIONS L33). Its strength and extent are preset fields; lower them on a copy of the preset if it is too much, the shader stays as it is.
+- **Lens flares.** Episode 1 has lens flares on exterior lamps, on the walking cameras only (§3 step 8). This package ships none (DECISIONS L34). If your scene uses Unity flares, add a Flare Layer to the walking rig's camera.
+
 ## Debug and capture helpers (on `FtfRecipeLook` / `FtfLookCamera`)
 
 - Debug layer mask `debugLayers` (`FtfLayers`): Bleed, Grain, Jitter, Tears, CornerCA, Gain, BlurHole, Dream and the four menu noise layers. An "off" layer removes only that layer's effect (no grain, jitter, tears, bleed or gain); the preset values are untouched. "All look layers off" is the PPv2 picture through the chain's row resampling only: pass A still resamples the rows (2-row average, "row snap"), clamps and stores 8 bit, and no layer switches that off.

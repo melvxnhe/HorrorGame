@@ -39,7 +39,7 @@ Assets/
     UI/                            fonts, sprites, UI prefabs
     README.md                      how to reuse
   LookLab/                         demo only
-    Scenes/                        GreyBox, LookLab_Evening, LookLab_Night, LookLab_Menu
+    Scenes/                        GreyBox, LookLab_Evening, LookLab_Night (the menu is a rig in the evening scene)
     Scripts/                       fly/walk camera, debug overlay
     Editor/                        scene builders, bake, capture CLI, build CLI
     Art/                           CC0 textures, models, skies (LFS)
@@ -105,6 +105,8 @@ Acceptance: evening walking/sofa captures mean luma 23-24/255 after x1.3 with tr
 Open points carried forward: (1) the living-room mean sits at the upper end (25.5; bake-to-bake variation about 1.5 levels): re-check after every re-bake; (2) the Desk capture pose now faces the mounted print used for check (b): M3 adds a separate seated desk view so the Desk rig still shows the desk (§8.1); (3) night feasibility bake gave 4-7/255 at x2.0 against 12.5: M3 needs night fill work; (4) the coffee-table top shows a faint diagonal from the model geometry; (5) evening sidecars record commit 54b3194 (HEAD at capture time; tuning code committed directly after).
 
 **Correction to the M2 approval (Lead, 2026-12-02, found in M5).** The M2 numbers above were measured on a wrong picture. The Editor batch capture rendered before the Editor had bound the baked reflection probes, so every specular reflection was black (DECISIONS LL13). The built player binds them on load and reads much higher on the same scene: WalkLiving 36.4 with the look (25.5 in the M2 capture), blacks lifted (p1 8.9). The capture tool is fixed (`EditorLightingBind.BindNow`, Editor 35.8 vs player 36.4 after the fix). Consequence: the M2 evening tuning does not meet §10.12 item 4 in the player; evening and night are re-tuned in M3 on the corrected picture. Process change from here on: a lighting milestone is approved only when the Editor captures and a capture from the built player agree (M5 `Tools/unity/player_capture.sh`).
+
+**Second correction (Lead, 2026-12-02, from the look-fidelity review, REVIEW_LOG A1).** The re-tune that followed met the brightness numbers the wrong way: it darkened the surfaces (effective albedo 0.22-0.29) to force single lamp-facing views to 23-24, although the report puts the darkness in the light, not in the textures (§6.1: albedo mean luminance 0.54; §7), and its 23-24 and 12.5 are means over the longplay's walking seconds (fig 4), not per-view limits. The night fill deviation (0.36 instead of 0.2) and the lowered reflection intensity (0.55) were consequences. Lighting pass 3 restores the albedo to 0.45-0.55, keeps the report's light values and uses the number of fills and the lamp ranges as levers. **Acceptance for M2/M3 lighting from here on:** evening walk mean 23-24 and night walk mean 12-13 (`Tools/walk_mean.py` on a scripted walk through all rooms), true blacks on the walk frames, in the Editor captures and in the built player (DECISIONS L32).
 
 ### M3 Night and camera feel (branches `m3-night` for lighting, `m3-night-camera` for camera code; merged into `m3-night`)
 | Task | Owner | Status |
