@@ -15,4 +15,5 @@ VER="$(basename "$FW")"
 cat > "$OUT/looklab_test.runtimeconfig.json" <<JSON
 { "runtimeOptions": { "tfm": "net6.0", "framework": { "name": "Microsoft.NETCore.App", "version": "$VER" } } }
 JSON
+export FTF_ROOT="$ROOT"
 exec "$DOTNET" "$OUT/looklab_test.dll"

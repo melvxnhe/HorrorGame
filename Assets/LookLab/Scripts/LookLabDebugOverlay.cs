@@ -156,11 +156,8 @@ namespace LookLab
                 foreach (var kv in keys) if (kb[kv.Value].wasPressedThisFrame) Dispatch(kv.Key);
                 if (ownRigKeys)
                 {
-                    if (kb[Key.Digit1].wasPressedThisFrame) switcher.SwitchTo(0);
-                    if (kb[Key.Digit2].wasPressedThisFrame) switcher.SwitchTo(1);
-                    if (kb[Key.Digit3].wasPressedThisFrame) switcher.SwitchTo(2);
-                    if (kb[Key.Digit4].wasPressedThisFrame) switcher.SwitchTo(3);
-                    if (kb[Key.Digit5].wasPressedThisFrame) switcher.SwitchTo(4);
+                    for (int i = 0; i < LookLabKeys.RigActions.Length; i++)      // keys from LookLabKeyMap
+                        if (LookLabKeys.Pressed(kb, LookLabKeys.RigActions[i])) switcher.SwitchTo(i);
                 }
             }
             TickScreenshot();

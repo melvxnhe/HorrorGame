@@ -104,10 +104,10 @@ namespace LookLab
 
             // cursor: click locks, Esc releases (works even while a fixed rig is active)
             if (Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
-            if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+            if (LookLabKeys.Pressed(kb, LookLabAction.ViewerReleaseCursor)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
             bool live = inputEnabled && Cursor.lockState == CursorLockMode.Locked;
-            if (inputEnabled && kb.tabKey.wasPressedThisFrame) SetMode(Mode == ViewMode.Walk ? ViewMode.Fly : ViewMode.Walk);
+            if (inputEnabled && LookLabKeys.Pressed(kb, LookLabAction.ViewerToggleFly)) SetMode(Mode == ViewMode.Walk ? ViewMode.Fly : ViewMode.Walk);
 
             if (live)
             {
@@ -121,14 +121,14 @@ namespace LookLab
             float ax = 0f, az = 0f;
             if (live)
             {
-                if (kb.dKey.isPressed) ax += 1f; if (kb.aKey.isPressed) ax -= 1f;
-                if (kb.wKey.isPressed) az += 1f; if (kb.sKey.isPressed) az -= 1f;
+                if (LookLabKeys.Held(kb, LookLabAction.ViewerRight)) ax += 1f; if (LookLabKeys.Held(kb, LookLabAction.ViewerLeft)) ax -= 1f;
+                if (LookLabKeys.Held(kb, LookLabAction.ViewerForward)) az += 1f; if (LookLabKeys.Held(kb, LookLabAction.ViewerBack)) az -= 1f;
             }
-            bool shift = live && kb.leftShiftKey.isPressed;
+            bool shift = live && LookLabKeys.Held(kb, LookLabAction.ViewerSprint);
             float dt = Time.deltaTime;
 
             if (Mode == ViewMode.Walk) Walk(ax, az, shift, dt);
-            else Fly(ax, az, live && kb.eKey.isPressed, live && kb.qKey.isPressed, shift, dt);
+            else Fly(ax, az, live && LookLabKeys.Held(kb, LookLabAction.ViewerUp), live && LookLabKeys.Held(kb, LookLabAction.ViewerDown), shift, dt);
         }
 
         void Walk(float ax, float az, bool shift, float dt)

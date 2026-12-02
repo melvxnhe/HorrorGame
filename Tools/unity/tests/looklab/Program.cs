@@ -28,8 +28,24 @@ static class Program
         Check("key map: every action has a binding", true);
         // a deliberate clash must be detected: simulate by building a list with a duplicate
         var dupTest = new List<LookLabBinding>(LookLabKeyMap.All()); dupTest.Add(new LookLabBinding(LookLabAction.LayerBleed, "W", "W", "x", "test"));
-        var seen = new HashSet<string>(); bool dup = false; foreach (var b in dupTest) if (!seen.Add(b.Key)) dup = true;
-        Check("key map: duplicate detection works (negative control)", dup);
+        var negative = LookLabKeyMap.FindConflicts(dupTest);
+        Check("key map: FindConflicts reports two actions on one key (negative control, W for LayerBleed)", negative.Count >= 1 && negative[0].Contains("key W bound twice"), string.Join("; ", negative));
+        // single source: no script reads a Key / keyboard property literally; they use LookLabKeys.Of/Pressed/Held (keys come from the table)
+        string root = Environment.GetEnvironmentVariable("FTF_ROOT");
+        if (string.IsNullOrEmpty(root)) Check("key map: source scan needs FTF_ROOT", false);
+        else
+        {
+            var literal = new System.Text.RegularExpressions.Regex(@"\bKey\.[A-Z]\w*|\b(?:kb|k|keyboard)\.\w+Key\b|Keyboard\.current\.\w+Key\b");
+            var skip = new[] { "LookLabPure.cs", "LookLabKeys.cs", "LookLabPlayerTour.cs" };   // the tour feeds virtual key presses into the real input path
+            var hits = new List<string>();
+            foreach (var f in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Assets", "LookLab", "Scripts"), "*.cs"))
+            {
+                if (Array.IndexOf(skip, System.IO.Path.GetFileName(f)) >= 0) continue;
+                int n = 0;
+                foreach (var line in System.IO.File.ReadAllLines(f)) { n++; if (line.TrimStart().StartsWith("//")) continue; if (literal.IsMatch(line)) hits.Add(System.IO.Path.GetFileName(f) + ":" + n); }
+            }
+            Check("key map: no script hard-codes a key (all read LookLabKeyMap through LookLabKeys)", hits.Count == 0, string.Join(", ", hits));
+        }
 
         // ---- names
         string sn = LookLabNaming.ScreenshotFileName(new DateTime(2026, 12, 2, 13, 4, 5), "LookLab_Night", "Sofa", 2560, 1440);
