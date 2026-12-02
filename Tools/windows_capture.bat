@@ -19,6 +19,10 @@ if "%OUT%"=="" set OUT=Captures\player_d3d11
 if not exist "%OUT%" mkdir "%OUT%"
 set COMMIT=
 for /f %%i in ('git rev-parse --short HEAD 2^>nul') do set COMMIT=%%i
+rem provenance (DECISIONS LL17): "-dirty" when tracked files outside Captures\ differ from HEAD
+if defined COMMIT (
+  git status --porcelain --untracked-files=no -- . ":(exclude)Captures" 2>nul | findstr /r "." >nul && set COMMIT=%COMMIT%-dirty
+)
 set STATUS=0
 for %%R in (1920x1080 2560x1440) do call :run %%R
 echo.

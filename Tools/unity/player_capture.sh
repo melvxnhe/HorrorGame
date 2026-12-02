@@ -15,6 +15,8 @@ GFX_ARG="${GFX_ARG:--force-glcore}"; SETTLE="${SETTLE:-8}"
 command -v xvfb-run >/dev/null || { echo "xvfb-run not installed" >&2; exit 2; }
 mkdir -p "$OUT" "$ROOT/Logs"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo "")"
+# provenance (DECISIONS LL17): "-dirty" when tracked files outside Captures/ differ from HEAD
+if [ -n "$COMMIT" ] && [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no -- . ':!Captures' 2>/dev/null)" ]; then COMMIT="${COMMIT}-dirty"; fi
 status=0
 IFS=',' read -ra LIST <<< "$RES"
 for r in "${LIST[@]}"; do
