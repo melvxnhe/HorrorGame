@@ -251,6 +251,21 @@ def main(argv=None):
     if not sem_ok:
         FAILS.append("na_semantics")
 
+    # ------------------------------------------------------------------ expectFail (negative-control captures)
+    print("== expectFail: a negative-control capture asserts the FAIL of the check it exercises")
+    scene, base, fr = clean[("WalkingLit", 1080)]
+    xm = {"cameraState": "WalkingLit", "timeOfDay": "evening", "skip": ["luma"]}
+    bo = R.render(scene, "WalkingLit", frame=fr, bleed_px=0.0)
+    r1 = run(bo, "xfail_bleed_off_expect_b", outdir, dict(xm, expectFail=["bleed"]), {"b": "XFAIL", "a": "PASS"})
+    go = R.render(scene, "WalkingLit", frame=fr, grain=0.0)
+    r2 = run(go, "xfail_grain_off_expect_a", outdir, dict(xm, expectFail=["a"]), {"a": "XFAIL", "b": "PASS"})
+    r3 = run(base, "xpass_correct_frame_expect_b", outdir, dict(xm, expectFail=["b"]), {"b": "XPASS"})
+    x_ok = r1["result"] == "PASS" and r2["result"] == "PASS" and r3["result"] == "FAIL"
+    print(f"{'ok  ' if x_ok else 'BAD '} results {r1['result']}/{r2['result']} for the expected failures (want PASS), "
+          f"{r3['result']} when the expected failure does not happen (want FAIL)")
+    if not x_ok:
+        FAILS.append("expectfail_semantics")
+
     # ------------------------------------------------------------------ other states (informational)
     print("== other camera states (informational; state default skips applied)")
     for state, var in (("SeatedLit", "evening"), ("SeatedDarkNoGain", "night"), ("AwakeBed", "evening"),

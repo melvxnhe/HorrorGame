@@ -64,7 +64,7 @@ All fields are optional. Pixel rectangles are `[x, y, w, h]` with the origin at 
 
 | Check | §10.12 | Measurement | Pass rule (constants at the top of `look_check.py`) |
 |---|---|---|---|
-| (a) grain | 1 | Dark flat tiles (32 px, luma ≤ 110, 9×9-blurred range ≤ 8 levels) are found automatically, or taken from `darkFlat` / `--roi`. The per-row mean of \|row difference\| gives a 1-D signal; its spectrum is read in cycles per screen height. Brighten-only grain cells give a line at 240 and at its aliased harmonics. | Line at 240 ± 2.5 % with SNR (peak / median) ≥ 12. It must be ≥ 80 % of the strongest line in 60…H/2. No non-harmonic peak may be stronger than it. Grain std and skew are informational (§4.3: std ≈ 1.3–1.9, positive skew). |
+| (a) grain | 1 | Dark flat tiles (32 px, luma ≤ 110, 9×9-blurred range ≤ 8 levels) are found automatically, or taken from `darkFlat` / `--roi`. The per-row mean of \|row difference\| gives a 1-D signal; its spectrum is read in cycles per screen height. Brighten-only grain cells give a line at 240 and at its aliased harmonics. | Line at 240 ± 1.5 % (was 2.5 % until M2: a grain-free capture showed a content line at 236 c/H) with SNR (peak / median) ≥ 12. It must be ≥ 80 % of the strongest line in 60…H/2. No non-harmonic peak may be stronger than it. Grain std and skew are informational (§4.3: std ≈ 1.3–1.9, positive skew). |
 | (b) bleed | 2 | Vertical edges (luma step ≥ 20) are taken from 40-row strips, with flat surround checked. Then: luma 10/50/90 % points, and the noise-subtracted mean chroma deviation (BT.601 Cb/Cr) in a 50-px window left of the 10 % point and right of the 90 % point, each relative to its far plateau. Also the chroma 90 % / 8 % extent and the luma ghost. Horizontal edges are measured the same way along columns. | Median right share right / (left + right) ≥ 0.75. Right tail ≥ 0.008 of the luma step. Chroma 90 % extent 6–60 px. Vertical 10–90 % width ≤ 2.5 px and smaller than the horizontal width. Vertical chroma tail ≤ max(0.5 × right tail, 0.008). |
 | (c) ui | 3 | Per ROI: glyph mask at 50 % of the text contrast. RGB deviation from the per-row background, 3–30 px right of the text minus the same left of it (background cancels), divided by the contrast. Glyph edge width: median 10–90 % width of glyph edges (≥ 2 px of background on one side, ≥ 2 px of glyph core on the other) along x and along y. Sharpness (90th percentile adjacent-pixel step / contrast) is informational only. | Overlay: trail ≤ 0.02, edge width x ≤ 2.0 px and x/y ≤ 1.3 (≥ 30 edges each way, else N/A). Menu: trail ≥ 0.025. |
 | (d) luma | 4 | BT.601 mean of the 8-bit values over the whole frame (`--luma-exclude-ui` drops UI ROIs). Percentiles p0.1, p1 and p5. | Mean inside the expected range. p1 ≤ 6 (fig 30: 1st-percentile luma 1–6, "blacks not lifted"). |
@@ -78,7 +78,7 @@ std 1.7–2.6 and positive skew.
 
 ## Test results (`test_look_check.py`)
 
-58 of 58 controls behave as intended.
+61 of 61 controls behave as intended.
 
 - **Positive controls** pass (a), (b), (d) and (e):
   - room/menu scenes at 1920×1080 and 2560×1440 for WalkingLit, WalkingDark and Menu, with the C#
@@ -100,6 +100,9 @@ std 1.7–2.6 and positive skew.
   | (e) | scanlines every 2nd row (−10 %), scanlines every 3rd row, NN pixelation to 320 rows, radial vignette on the flat card |
 
 - A vignette on a normal frame is informational and does not fail (e).
+- `expectFail` (sidecar): a negative-control capture lists the checks it exercises; they run and must FAIL (reported
+  XFAIL, counts as pass). If such a check passes (XPASS) or cannot be measured (XNA), the frame fails. Controls: bleed off
+  with `expectFail: [b]` and grain off with `expectFail: [a]` pass as frames; a correct frame with `expectFail: [b]` fails.
 - (e) amplitude floor: on a smooth drowsy frame (16-px BlurHole) a sub-visible row alternation (+1 level on
   15 % of the even-row pixels) passes, and a 10 % scanline on every 2nd row of the same frame fails.
 - N/A semantics: a dark flat frame with no edges fails overall, and passes once `bleed` is skipped.

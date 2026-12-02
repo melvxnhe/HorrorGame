@@ -45,6 +45,7 @@ namespace LookLab.EditorTools
         public UiMode ui = UiMode.None;
         public float? expectLuma0, expectLuma1;
         public string[] skip = new string[0];
+        public string[] expectFail = new string[0];   // negative controls: look_check runs these checks and requires them to FAIL (sidecar "expectFail")
         public bool flatField;
         public string notes = "";
 
@@ -78,7 +79,13 @@ namespace LookLab.EditorTools
             switch (set.ToLowerInvariant())
             {
                 case "greybox": return GreyBoxList();
-                default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox)");
+                case "evening": return EveningList();
+                case "evdebug": return EveningDebugList();
+                case "evposes": return EveningPoseList();
+                case "evtune": return EveningList().Where(e => e.variant.Length == 0).ToList();     // dev: the look shots only
+                case "evao": return EveningAoList();                                                    // dev: AO on/off, look off
+                case "nightcheck": return NightCheckList();                                             // dev (M3 feasibility): walking views of LookLab_Night
+                default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
 
@@ -106,6 +113,85 @@ namespace LookLab.EditorTools
             return e;
         }
 
+        // ---- M2 demo set (LookLab_Evening): the §10.12 item 4 luma targets (evening walking / sofa 23-24, +-15 %, L23) apply to the
+        // walking room views and the sofa; the window view, the dark corner and the other seated/bed shots have no report target.
+        static CaptureEntry EE(string pose, FtfRecipeLook.CameraState state, bool target, params string[] skip)
+        {
+            // (b) bleed is skipped on real interior content: it needs sharp, bright, straight edges with >= 70 px of flat surround (Tools/README.md
+            // "Known limits"); this set has soft lamp-lit gradients and textured surfaces. Measured without the skip: N/A or content-limited, see LIGHTING.md.
+            var e = new CaptureEntry { scenePath = SetBuilder.EveningScenePath, scene = "Evening", pose = pose, state = state, skip = skip.Concat(new[] { "bleed" }).Distinct().ToArray(), timeOfDay = "evening" };
+            float t;
+            if (target && LumaTarget.TryGetValue(state, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
+            else { e.skip = e.skip.Concat(new[] { "luma" }).Distinct().ToArray(); e.notes = "no §10.12 luma target for this shot"; }
+            e.notes += "; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box)";
+            return e;
+        }
+
+        // development: unfiltered views from corners of the evening set (Captures/evdebug, not committed)
+        static List<CaptureEntry> EveningDebugList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in new[] { "DbgSky", "DbgLivingSE", "DbgLivingSW", "DbgLivingNE", "DbgBedFoot", "DbgBedWest", "DbgHallE" })
+            {
+                var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
+            }
+            return l;
+        }
+
+        // development (M3 feasibility, not committed captures): the walking views of LookLab_Night with WalkingDark (x2.0), target 12.5
+        static List<CaptureEntry> NightCheckList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway" })
+            {
+                var e = EE(pose, FtfRecipeLook.CameraState.WalkingDark, true); e.scenePath = SetBuilder.NightScenePath; e.scene = "Night"; e.timeOfDay = "night"; l.Add(e);
+            }
+            return l;
+        }
+
+        // development: look off with and without PPv2 AO (Captures/evao, not committed)
+        static List<CaptureEntry> EveningAoList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in new[] { "WalkLiving", "Sofa" })
+            {
+                var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
+                var n = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); n.variant = "allLookOff-aoOff"; n.layers = FtfLayers.None; n.ao = false; l.Add(n);
+            }
+            return l;
+        }
+
+        // development: one unfiltered shot of every capture pose (Captures/evposes, not committed)
+        static List<CaptureEntry> EveningPoseList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in SetBuilder.PoseNames)
+            {
+                var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
+            }
+            return l;
+        }
+
+        static List<CaptureEntry> EveningList()
+        {
+            var l = new List<CaptureEntry>();
+            var W = FtfRecipeLook.CameraState.WalkingLit;
+            l.Add(EE("WalkLiving", W, true)); l.Add(EE("WalkBedroom", W, true)); l.Add(EE("WalkHallway", W, true));
+            l.Add(EE("WindowView", W, false)); l.Add(EE("DarkCornerEvening", W, false, "bleed"));
+            // (b) runs on the Desk shot: the matted print above the desk, square on, gives straight bright edges with a flat surround (G18)
+            l.Add(EE("Sofa", FtfRecipeLook.CameraState.SeatedLit, true));
+            var desk = EE("Desk", FtfRecipeLook.CameraState.SeatedLit, false); desk.skip = desk.skip.Where(x => x != "bleed").ToArray();
+            desk.notes = desk.notes.Replace("; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box)", "; (b) on the matted print above the desk (ROI markers)");
+            l.Add(desk);
+            l.Add(EE("Bed", FtfRecipeLook.CameraState.DrowsyBedLit, false)); l.Add(EE("Bed", FtfRecipeLook.CameraState.AwakeBed, false));
+            // whole look off (plain camera + PPv2), one per walking pose: judge the lighting without the filter
+            foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
+            {
+                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (plain camera + PPv2), for judging the lighting"; l.Add(o);
+            }
+            return l;
+        }
+
         static List<CaptureEntry> GreyBoxList()
         {
             var l = new List<CaptureEntry>();
@@ -122,8 +208,8 @@ namespace LookLab.EditorTools
             var dn = E("DeathView", FtfRecipeLook.CameraState.WalkingDark, "luma", "bleed"); dn.timeOfDay = "night"; dn.variant = "noDeath"; dn.showDeathProps = true; dn.notes = "same pose and figure, death stack off (reference); b skipped: this pose has no edge targets, its only strong edges are the blown doorway emitter and its bloom halo"; l.Add(dn);
             // LampEdge debug variants (layer mask and PPv2 toggles), §10.12 b and the PPv2 evidence.
             l.Add(E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"));
-            var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "bleed"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.notes = "debug variant: bleed layer off (negative control for b)"; l.Add(bo);
-            var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.notes = "debug variant: grain layer off (negative control for a)"; l.Add(go);
+            var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.expectFail = new[] { "bleed" }; bo.notes = "debug variant: bleed layer off (negative control: b must FAIL)"; l.Add(bo);
+            var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.expectFail = new[] { "grain" }; go.notes = "debug variant: grain layer off (negative control: a must FAIL)"; l.Add(go);
             var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(ao);
             var aoOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); aoOff.variant = "aoOff"; aoOff.ao = false; aoOff.notes = "PPv2 ambient occlusion off (FtfLookCamera toggle)"; l.Add(aoOff);
             var blOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); blOff.variant = "bloomOff"; blOff.bloom = false; blOff.notes = "PPv2 bloom off (FtfLookCamera toggle)"; l.Add(blOff);
@@ -360,7 +446,8 @@ namespace LookLab.EditorTools
         {
             var e = new CaptureEntry { pose = "RoomWide", state = FtfRecipeLook.CameraState.WalkingLit };
             var pose = rig.poses != null ? rig.poses.Find(e.pose) : null;
-            if (pose == null) { Debug.LogError("FTF-CAPTURE selftest: no RoomWide pose"); return false; }
+            if (pose == null && rig.poses != null && rig.poses.childCount > 0) { pose = rig.poses.GetChild(0); e.pose = pose.name; }   // scenes without a RoomWide pose (LookLab_Evening)
+            if (pose == null) { Debug.LogError("FTF-CAPTURE selftest: no capture pose"); return false; }
             rig.SetSize(640, 360);
             var a = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
             var b = Render(rig, e, pose, 640, 360, 1000, 1000f / 60f, true);
@@ -424,6 +511,7 @@ namespace LookLab.EditorTools
             sb.Append("    \"uiMenu\": " + Rects(e.ui == UiMode.Camera ? UiRois(rig, rig.cam, W, H) : new List<int[]>()) + ",\n");
             sb.Append("    \"flatField\": " + (e.flatField ? "true" : "false") + "\n  },\n");
             sb.Append("  \"skip\": [" + string.Join(", ", e.EffectiveSkip.Select(s => "\"" + s + "\"").ToArray()) + "],\n");
+            if (e.expectFail.Length > 0) sb.Append("  \"expectFail\": [" + string.Join(", ", e.expectFail.Select(s => "\"" + s + "\"").ToArray()) + "],\n");
             string notes = e.notes + (e.layers != FtfLayers.All ? " [debugLayers=" + e.layers + "]" : "") + (e.death ? " [DeathActive]" : "") +
                            "; fixed clock frame " + FinalFrame + "; measured mean luma " + F(mean) + "; RT capture, overlay UI via UI camera after the filter";
             sb.Append("  \"notes\": \"" + notes.Replace("\"", "'") + "\"\n}\n");

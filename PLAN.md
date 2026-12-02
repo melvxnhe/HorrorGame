@@ -92,14 +92,17 @@ Open points carried forward: (1) overlay UI in captures is drawn by an unfiltere
 ### M2 Demo set and lighting (branch `m2-set-lighting`)
 | Task | Owner | Status |
 |---|---|---|
-| Source CC0 textures/models/skies, log in CREDITS.md | HAIKU | [ ] |
-| Import settings (bilinear, mips, default compression, lightmap UVs) | SONNET | [ ] |
-| Build the set: living room (sofa, desk), bedroom, hallway, window view | SONNET | [ ] |
-| Lighting per §10.3, bake | SONNET | [ ] |
-| Tune to luma targets, compare with figures 1, 4, 11, 23 | OPUS | [ ] |
-| LIGHTING.md | SONNET | [ ] |
+| Source CC0 textures/models/skies, log in CREDITS.md | HAIKU | [x] |
+| Import settings (bilinear, mips, default compression, lightmap UVs) | SONNET | [x] |
+| Build the set: living room (sofa, desk), bedroom, hallway, window view | SONNET | [x] |
+| Lighting per §10.3, bake | SONNET | [x] |
+| Tune to luma targets, compare with figures 1, 4, 11, 23 | OPUS | [x] |
+| LIGHTING.md | SONNET | [x] |
 
 Acceptance: evening walking/sofa captures mean luma 23-24/255 after x1.3 with true blacks; lightmaps 512, ~10 texels/unit, Directional, Shadowmask; ambient (0.158, 0.162, 0.165); at most 4 Mixed lamps overlapping.
+
+**M2 approved by the Lead 2026-12-02.** Evidence: `python3 Tools/look_check.py Captures/evening/` = 28/28 PASS (re-run by the Lead), grey-box still 44/44. Mean luma at 1080p: WalkLiving 25.5, WalkHallway 22.8, WalkBedroom 22.5, Sofa 23.7 (check range 20-27), p1 1.8-2.8. Bake FTF-CHECK 12/12 (Shadowmask, Directional, size 512, 10 texels/unit, ambient, max 4 overlapping Mixed lamps). Lamp, fill and sun intensities are the report's; the tuning used albedo tints, fill placement and lamp ranges only (DECISIONS G13-G18). Check (b) runs unskipped on the Desk shot (right share 0.92/0.95). Frames viewed by the Lead against figures 1, 4, 11.
+Open points carried forward: (1) the living-room mean sits at the upper end (25.5; bake-to-bake variation about 1.5 levels): re-check after every re-bake; (2) the Desk capture pose now faces the mounted print used for check (b): M3 adds a separate seated desk view so the Desk rig still shows the desk (§8.1); (3) night feasibility bake gave 4-7/255 at x2.0 against 12.5: M3 needs night fill work; (4) the coffee-table top shows a faint diagonal from the model geometry; (5) evening sidecars record commit 54b3194 (HEAD at capture time; tuning code committed directly after).
 
 ### M3 Night and camera feel (branch `m3-night-camera`)
 | Task | Owner | Status |

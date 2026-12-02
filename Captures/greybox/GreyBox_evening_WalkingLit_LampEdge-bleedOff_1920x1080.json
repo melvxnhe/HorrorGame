@@ -1,15 +1,16 @@
 {
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [1920, 1080],
-  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:54Z",
+  "gitCommit": "4476528", "capturedUtc": "2026-12-02T16:43:47Z",
   "rois": {
     "darkFlat": [],
-    "verticalEdge": [[617, 612, 182, 217], [761, 612, 181, 217], [960, 508, 191, 191]],
+    "verticalEdge": [[617, 612, 182, 217], [960, 508, 191, 191], [761, 612, 181, 217]],
     "horizontalEdge": [[313, 491, 165, 194]],
     "uiOverlay": [],
     "uiMenu": [],
     "flatField": false
   },
-  "skip": ["luma", "bleed"],
-  "notes": "debug variant: bleed layer off (negative control for b) [debugLayers=-2]; fixed clock frame 1000; measured mean luma 31.399; RT capture, overlay UI via UI camera after the filter"
+  "skip": ["luma"],
+  "expectFail": ["bleed"],
+  "notes": "debug variant: bleed layer off (negative control: b must FAIL) [debugLayers=-2]; fixed clock frame 1000; measured mean luma 31.399; RT capture, overlay UI via UI camera after the filter"
 }
