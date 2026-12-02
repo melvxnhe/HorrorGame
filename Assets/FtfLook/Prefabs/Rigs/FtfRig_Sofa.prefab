@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1660510294332844350
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1351833857172269807, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1963307405086919532, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: field of view
+      value: 55.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3107303075671166651, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: startPreset
+      value: 
+      objectReference: {fileID: 11400000, guid: aeb6af5cc48a61b38a1d5a9fb32ff73a, type: 2}
+    - target: {fileID: 7002464732640900560, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: m_Name
+      value: FtfRig_Sofa
+      objectReference: {fileID: 0}
+    - target: {fileID: 7706185909681421208, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: grain
+      value: 0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: 7706185909681421208, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: state
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7706185909681421208, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      propertyPath: cornerCA
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7002464732640900560, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8940186868807106426}
+  m_SourcePrefab: {fileID: 100100000, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+--- !u!1 &8513652409121397998 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7002464732640900560, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+  m_PrefabInstance: {fileID: 1660510294332844350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8940186868807106426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8513652409121397998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1879c671f474065d9acf99d4441d3edf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FtfLook::FtfViewpointRig
+  rigName: Sofa
+  preset: {fileID: 11400000, guid: aeb6af5cc48a61b38a1d5a9fb32ff73a, type: 2}
+  darkPreset: {fileID: 11400000, guid: 2bcf04944da86118da3943245cbcc22a, type: 2}
+  fieldOfView: 55.4
+  zoomFieldOfView: 30
+  lookEnabled: 1
+  yawLimit: 55
+  pitchLimit: 35
+  degreesPerCount: 0.13333334
