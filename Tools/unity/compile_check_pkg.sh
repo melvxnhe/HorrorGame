@@ -9,12 +9,12 @@
 #   5 LookLab          Assets/LookLab/Scripts/**            refs: FtfLook, FtfLook.UI, InputSystem, PPv2, TMP, UGUI
 #   6 LookLab.Editor   Assets/LookLab/Editor/*.cs           refs: all of the above + TMP.Editor, UnityEditor
 # Env: UNITY_DATA (Editor Data dir), PKG_DLLS (dir with Unity.InputSystem.dll, Unity.Postprocessing.Runtime.dll, Unity.TextMeshPro.dll,
-#      UnityEngine.UI.dll; default: /home/user/melvxnhe/horrorgame/Library/ScriptAssemblies, read only), OUT_DIR (scratch output).
+#      UnityEngine.UI.dll; default: <repo>/Library/ScriptAssemblies of this worktree, read only), OUT_DIR (scratch output).
 # Exit code: non-zero when any assembly has errors. Warnings are printed.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DATA="${UNITY_DATA:-/root/Unity/Hub/Editor/6000.3.29f1/Editor/Data}"
-PKG="${PKG_DLLS:-/home/user/melvxnhe/horrorgame/Library/ScriptAssemblies}"
+PKG="${PKG_DLLS:-$ROOT/Library/ScriptAssemblies}"
 OUT="${OUT_DIR:-${TMPDIR:-/tmp}/ftf_compile_check_pkg}"
 mkdir -p "$OUT"
 DOTNET="$DATA/NetCoreRuntime/dotnet"; CSC="$DATA/DotNetSdkRoslyn/csc.dll"
