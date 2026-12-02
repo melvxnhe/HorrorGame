@@ -1,7 +1,7 @@
 {
-  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "Menu",
+  "scene": "GreyBox", "timeOfDay": "menu", "cameraState": "Menu",
   "resolution": [2560, 1440],
-  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:35:25Z",
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:04:33Z",
   "rois": {
     "darkFlat": [[50, 53, 630, 1335]],
     "verticalEdge": [],

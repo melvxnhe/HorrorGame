@@ -1,7 +1,7 @@
 {
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [1920, 1080],
-  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:35:17Z",
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:04:27Z",
   "rois": {
     "darkFlat": [],
     "verticalEdge": [[139, 644, 160, 313], [257, 644, 185, 313]],

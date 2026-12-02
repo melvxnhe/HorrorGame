@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:04:12Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[617, 612, 182, 217], [761, 612, 181, 217], [960, 508, 191, 191]],
+    "horizontalEdge": [[313, 491, 165, 194]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma"],
+  "notes": "PPv2 bloom off (FtfLookCamera toggle); fixed clock frame 1000; measured mean luma 28.673; RT capture, overlay UI via UI camera after the filter"
+}

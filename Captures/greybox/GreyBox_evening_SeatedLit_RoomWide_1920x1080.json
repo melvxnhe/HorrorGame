@@ -1,7 +1,8 @@
 {
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "SeatedLit",
   "resolution": [1920, 1080],
-  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:34:08Z",
+  "expectLuma": [19.975, 27.025],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:07Z",
   "rois": {
     "darkFlat": [[260, 440, 252, 300]],
     "verticalEdge": [[1338, 515, 154, 152], [1113, 596, 141, 168]],
@@ -10,6 +11,6 @@
     "uiMenu": [],
     "flatField": false
   },
-  "skip": ["luma"],
-  "notes": "all-presets set; grey-box luma is not tuned to the §10.12 targets; fixed clock frame 1000; measured mean luma 42.04; RT capture, overlay UI via UI camera after the filter"
+  "skip": [],
+  "notes": "§10.12 item 4 target 23.5/255; fixed clock frame 1000; measured mean luma 23.21; RT capture, overlay UI via UI camera after the filter"
 }

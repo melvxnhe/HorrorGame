@@ -1,7 +1,7 @@
 {
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [2560, 1440],
-  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:35:16Z",
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:04:26Z",
   "rois": {
     "darkFlat": [[50, 53, 630, 1335]],
     "verticalEdge": [],
@@ -11,5 +11,5 @@
     "flatField": false
   },
   "skip": ["bleed", "luma"],
-  "notes": "dark flat card (Unlit/Color 0.03), grain grid; fixed clock frame 1000; measured mean luma 11.917; RT capture, overlay UI via UI camera after the filter"
+  "notes": "dark flat card (Unlit/Color 0.03), grain grid; fixed clock frame 1000; measured mean luma 11.915; RT capture, overlay UI via UI camera after the filter"
 }

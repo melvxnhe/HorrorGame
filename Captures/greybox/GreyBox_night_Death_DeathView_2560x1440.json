@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "night", "cameraState": "Death",
+  "resolution": [2560, 1440],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:43Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma", "grain", "bleed", "artifacts"],
+  "notes": "death stack (DeathActive), near figure 1.4 m; no §10.12 luma target [DeathActive]; fixed clock frame 1000; measured mean luma 28.246; RT capture, overlay UI via UI camera after the filter"
+}
