@@ -72,6 +72,7 @@ namespace LookLab
                 if (bob != null) bob.CaptureRest();
             }
             yaw = transform.eulerAngles.y;
+            float p0 = head.localEulerAngles.x; pitch = p0 > 180f ? p0 - 360f : p0;     // keep the assembled start pitch when the mouse is first used
         }
 
         /// <summary>Moves the viewer (feet position) and sets its yaw; works in both modes.</summary>

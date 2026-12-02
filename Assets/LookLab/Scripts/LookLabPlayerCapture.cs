@@ -48,6 +48,8 @@ namespace LookLab
             public string tod = "evening";           // file/sidecar time of day: evening, night, menu
             public PUi ui = PUi.None;
             public bool death;
+            public FtfLayers layers = FtfLayers.All; // debug layer mask (variants allLookOff ...)
+            public bool ao = true, bloom = true;     // PPv2 toggles (variants aoOff / bloomOff)
             public string variant = "";
             public float luma;                       // §10.12 target (mean 8-bit luma); 0 = none
             public string[] skip = new string[0];
@@ -210,6 +212,11 @@ namespace LookLab
             if (sceneName == "LookLab_Evening")
             {
                 l.Add(Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 23.5f));
+                // debug variants (as in the Editor capture list): isolate which layer changes the picture between Editor and player frames
+                var lo = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma"); lo.variant = "allLookOff"; lo.layers = FtfLayers.None;
+                lo.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(lo);
+                var ao = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); ao.variant = "aoOff"; ao.ao = false; l.Add(ao);
+                var bl = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); bl.variant = "bloomOff"; bl.bloom = false; l.Add(bl);
                 l.Add(Sh("Walking", "WalkBedroom", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "WalkHallway", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "WindowView", S.WalkingLit, "evening", 0, "luma"));
@@ -293,8 +300,8 @@ namespace LookLab
             if (c.lc == null || c.lc.look == null) return "camera without FtfRecipeLook";
 
             if (s.forceState) c.lc.Apply(FtfLookPreset.BuiltInSettings(s.state));
-            c.lc.look.debugLayers = FtfLayers.All;
-            c.lc.AmbientOcclusionEnabled = true; c.lc.BloomEnabled = true;
+            c.lc.look.debugLayers = s.layers;
+            c.lc.AmbientOcclusionEnabled = s.ao; c.lc.BloomEnabled = s.bloom;
             c.lc.SetDeath(s.death);
             c.lc.look.SetFixedClock(FinalFrame, FinalTime);
             c.lc.SyncNow();

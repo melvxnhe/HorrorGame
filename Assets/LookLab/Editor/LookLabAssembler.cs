@@ -103,6 +103,16 @@ namespace LookLab.EditorTools
             foreach (var l in UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (l.enabled) { l.enabled = false; Debug.Log("FTF-BUILD AudioListener on '" + l.name + "' disabled (one listener under " + RootName + ")"); }
 
+            // Walk mode uses a CharacterController with gravity, but the set scenes carry no colliders (the viewer fell out of the world in the
+            // first player run, LL10): give every mesh without a collider a MeshCollider. Idempotent, rendering unchanged.
+            int added = 0;
+            foreach (var mf in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (mf.sharedMesh == null || mf.GetComponent<Collider>() != null || mf.GetComponent<MeshRenderer>() == null) continue;
+                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; added++;
+            }
+            Debug.Log("FTF-BUILD added " + added + " MeshColliders (walk mode needs a floor)");
+
             var root = new GameObject(RootName);
             SceneManager.MoveGameObjectToScene(root, scene);
 
