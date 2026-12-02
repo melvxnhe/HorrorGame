@@ -38,15 +38,19 @@ public class FtfDeathSettings
     public bool ghost = true;
     [Range(0f, 3f)] public float ghostAmount = 0.9f;
     [Tooltip("Ghost displacement in UV (fraction of the screen).")]
-    [Range(0f, 0.1f)] public float ghostOffset = 0.03f;
+    [Range(0f, 0.1f)] public float ghostOffset = 0.08f;
     public Color ghostTint = new Color(1f, 0.12f, 0.05f, 1f);
-    [Tooltip("Objects closer than half of this (m) are fully masked in; fade to none at this distance.")]
-    public float ghostDepth = 8f;
+    [Tooltip("Eye depth (m) up to which an object counts as fully near (ghosted).")]
+    public float ghostNear = 1.0f;
+    [Tooltip("Eye depth (m) at which the near mask has faded to zero. Keep it below the room's walls/floor/ceiling distance:\n" +
+             "the ghost is meant for a figure close to the camera, not for the room (fig 6: red haze only beside the figure).")]
+    public float ghostFar = 1.7f;
 
     [Tooltip("Depth-masked horizontal wobble of near objects.")]
     public bool anomaly = true;
     [Range(0f, 0.05f)] public float anomalyAmount = 0.01f;
-    public float anomalyDepth = 8f;
+    public float anomalyNear = 1.0f;
+    public float anomalyFar = 1.7f;
 
     [Tooltip("Radial zoom blur, sharp centre.")]
     public bool focus = true;

@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:57Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[823, 816, 242, 290], [1015, 816, 241, 290], [1280, 678, 255, 255]],
+    "horizontalEdge": [[417, 655, 220, 259]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma", "bleed"],
+  "notes": "debug variant: bleed layer off (negative control for b) [debugLayers=-2]; fixed clock frame 1000; measured mean luma 31.595; RT capture, overlay UI via UI camera after the filter"
+}

@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "menu", "cameraState": "Menu",
+  "resolution": [2560, 1440],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:04:33Z",
+  "rois": {
+    "darkFlat": [[50, 53, 630, 1335]],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [[768, 648, 1715, 130]],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma", "grain"],
+  "notes": "Screen Space - Camera canvas inside the filtered picture, Menu preset, PPv2 off; fixed clock frame 1000; measured mean luma 15.347; RT capture, overlay UI via UI camera after the filter"
+}

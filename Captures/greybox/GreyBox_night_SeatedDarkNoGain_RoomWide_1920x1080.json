@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "night", "cameraState": "SeatedDarkNoGain",
+  "resolution": [1920, 1080],
+  "gitCommit": "3b228bc", "capturedUtc": "2026-12-02T11:03:26Z",
+  "rois": {
+    "darkFlat": [[260, 440, 252, 300]],
+    "verticalEdge": [[1338, 515, 154, 152], [1113, 596, 141, 168]],
+    "horizontalEdge": [[832, 604, 128, 155], [832, 501, 128, 154]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma"],
+  "notes": "no §10.12 luma target for this state; fixed clock frame 1000; measured mean luma 6.3; RT capture, overlay UI via UI camera after the filter"
+}

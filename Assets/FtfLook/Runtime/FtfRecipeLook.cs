@@ -381,8 +381,10 @@ public class FtfRecipeLook : MonoBehaviour
         var d = death;
         xmat.SetFloat(idDeathGrain, d.filmGrainAmount);
         xmat.SetColor(idGhostTint, d.ghostTint); xmat.SetFloat(idGhostAmount, d.ghostAmount);
-        xmat.SetFloat(idGhostOffset, d.ghostOffset); xmat.SetFloat(idGhostDepth, Mathf.Max(d.ghostDepth, 0.01f));
-        xmat.SetFloat(idAnomalyAmount, d.anomalyAmount); xmat.SetFloat(idAnomalyDepth, Mathf.Max(d.anomalyDepth, 0.01f));
+        xmat.SetFloat(idGhostOffset, d.ghostOffset);
+        xmat.SetVector(idGhostDepth, new Vector4(Mathf.Max(d.ghostNear, 0f), Mathf.Max(d.ghostFar, d.ghostNear + 0.01f), 0, 0));
+        xmat.SetFloat(idAnomalyAmount, d.anomalyAmount);
+        xmat.SetVector(idAnomalyDepth, new Vector4(Mathf.Max(d.anomalyNear, 0f), Mathf.Max(d.anomalyFar, d.anomalyNear + 0.01f), 0, 0));
         xmat.SetFloat(idFocusAmount, d.focusAmount); xmat.SetFloat(idFocusRadius, d.focusRadius);
         int lw = Mathf.Max(d.lowResSize.x, 1), lh = Mathf.Max(d.lowResSize.y, 1);
         xmat.SetVector(idLowRes, new Vector4(lw, lh, 1f / lw, 1f / lh));

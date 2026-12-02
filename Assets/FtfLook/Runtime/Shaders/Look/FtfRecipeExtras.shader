@@ -6,10 +6,10 @@
 //
 // Pass 0 MENU NOISE      tape noise, line noise, signal noise, floating lines. Runs between pass A's 8-bit point RT
 //                        and pass B (bleed), writing another 8-bit point RT, so the bleed smears the noise (§4.1 row 8).
-// Pass 1 DEATH GRAIN     dark-weighted film grain BEFORE the VHS stage (§4.2 "Film Grain (32) -> VHS").
+// Pass 1 DEATH GRAIN     dark-weighted film grain BEFORE the VHS stage (§4.2 "Film Grain (32) -> VHS"); black stays black.
 // Pass 2 DEPTH PREP      linear eye depth of _CameraDepthTexture, aligned with the chain (reads the camera source's
 //                        texel-size sign, the Unity-documented way to match MSAA-flipped sources on Direct3D).
-// Pass 3 GHOST           depth-masked, displaced, red-tinted ghost of near objects (3D_Ghost, §5).
+// Pass 3 GHOST           depth-masked, displaced, red-tinted ghost of near objects only (3D_Ghost, §5; near/far in metres).
 // Pass 4 ANOMALY         depth-masked horizontal wobble/tear of near objects (3D_Anomaly, §5).
 // Pass 5 FOCUS           radial zoom blur, sharp centre (Blur_Focus, §5).
 // Pass 6 LOW-RES DOWN    box downsample of the picture into the 382 x 576 target (Real_VHS, §3 / §5).
@@ -37,8 +37,10 @@ Shader "Hidden/FtfRecipe/Extras"
         sampler2D _FtfDepthTex;             // pass 2 output: linear eye depth (m)
         float  _FtfDeathGrain;
         float4 _FtfGhostTint;
-        float  _FtfGhostAmount, _FtfGhostOffset, _FtfGhostDepth;
-        float  _FtfAnomalyAmount, _FtfAnomalyDepth;
+        float  _FtfGhostAmount, _FtfGhostOffset;
+        float4 _FtfGhostDepth;              // x near (fully masked in), y far (mask 0), metres of eye depth
+        float  _FtfAnomalyAmount;
+        float4 _FtfAnomalyDepth;
         float  _FtfFocusAmount, _FtfFocusRadius;
         float4 _FtfLowRes;                  // (w, h, 1/w, 1/h) of the low-res target
         float  _FtfChromaColumns, _FtfTrackNoise, _FtfTrackBand;
@@ -50,8 +52,8 @@ Shader "Hidden/FtfRecipe/Extras"
         float FtfRnd(float a, float b, uint salt) { return FtfHash01(uint3(FtfU(a), FtfU(b), (uint)_FtfFrame * 16u + salt)); }
         // Screen-relative size unit: 1 at 1080 rows, so the menu noise keeps its proportions at any resolution.
         float FtfScale()                     { return abs(_MainTex_TexelSize.w) / 1080.0; }
-        // Near-object mask from eye depth: 1 up to half of 'far', fading to 0 at 'far'.
-        float FtfNearMask(float eyeDepth, float far) { return 1.0 - smoothstep(0.5 * far, far, eyeDepth); }
+        // Near-object mask from eye depth: 1 up to range.x, fading to 0 at range.y.
+        float FtfNearMask(float eyeDepth, float4 range) { return 1.0 - smoothstep(range.x, range.y, eyeDepth); }
         ENDCG
 
         Pass // 0  MENU NOISE (reads pass A's 8-bit point RT, writes an 8-bit point RT for pass B)
@@ -150,7 +152,9 @@ Shader "Hidden/FtfRecipe/Extras"
                 c = LinearToGammaSpace(c);
                 #endif
                 float  l = dot(saturate(c), FTF_LUMA709);
-                float  w = (1.0 - l) * (1.0 - l);                         // strongest in the dark
+                // strongest in the dark, but never deeper than the pixel itself: amplitude <= luma, so true black stays
+                // black and the zero-mean noise is not rectified by the clamp (fig 6 keeps its blacks)
+                float  w = (1.0 - l) * (1.0 - l) * saturate(l / max(_FtfDeathGrain, 1e-4));
                 float2 px = i.uv * abs(_MainTex_TexelSize.zw);
                 float  n = FtfRnd(px.x, px.y, 8u) + FtfRnd(px.x, px.y, 9u) - 1.0;   // triangular, zero mean
                 c = max(c + _FtfDeathGrain * w * n, 0);
@@ -191,15 +195,23 @@ Shader "Hidden/FtfRecipe/Extras"
                 float t = _FtfTime;
                 float2 off = float2(_FtfGhostOffset * (0.75 + 0.25 * sin(1.7 * t)), _FtfGhostOffset * 0.2 * sin(1.1 * t));
                 float2 g = i.uv - off;                                   // the ghost appears right of / above its source
+                // soft copy: 16 taps on two rings (24 and 56 px at 1080 rows) around the displaced point, so the ghost is a
+                // diffuse haze with soft edges, not a sharp double image
                 float3 gs = 0; float ms = 0;
-                [unroll] for (int k = 0; k < 4; k++)
+                float px = abs(_MainTex_TexelSize.w) / 1080.0;
+                [unroll] for (int k = 0; k < 16; k++)
                 {
-                    float2 o = g + float2((k - 1.5) * 3.0, ((k & 1) - 0.5) * 2.0) * _MainTex_TexelSize.xy;
+                    float a = k * 0.392699 + (k & 1) * 0.2;
+                    float rad = ((k & 1) ? 56.0 : 24.0) * px;
+                    float2 o = g + float2(cos(a), sin(a)) * rad * abs(_MainTex_TexelSize.xy);
                     float m = FtfNearMask(tex2D(_FtfDepthTex, o).r, _FtfGhostDepth);
                     gs += tex2D(_MainTex, o).rgb * m; ms += m;
                 }
-                gs *= 0.25; ms *= 0.25;
-                float3 haze = saturate(_FtfGhostAmount * _FtfGhostTint.rgb * (0.12 * ms + 0.88 * dot(gs, FTF_LUMA709)));
+                gs *= 0.0625; ms *= 0.0625;
+                // only BESIDE the near object: where this pixel is itself near, the haze is suppressed (fig 6: red haze
+                // next to the dark figure, the figure stays a dark silhouette)
+                float here = FtfNearMask(tex2D(_FtfDepthTex, i.uv).r, _FtfGhostDepth);
+                float3 haze = saturate(_FtfGhostAmount * _FtfGhostTint.rgb * (0.2 * ms + 0.8 * dot(gs, FTF_LUMA709)) * (1.0 - here));
                 float3 c = saturate(tex2D(_MainTex, i.uv).rgb);
                 return float4(1.0 - (1.0 - c) * (1.0 - haze), 1);        // screen blend
             }

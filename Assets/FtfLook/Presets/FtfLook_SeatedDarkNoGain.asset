@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6e4705757b076cef8e8c453d1fd5649, type: 3}
+  m_Name: FtfLook_SeatedDarkNoGain
+  m_EditorClassIdentifier: FtfLook::FtfLookPreset
+  sourceState: 3
+  settings:
+    grain: 0.016
+    noiseLines: 240
+    jitterPx: 0.5
+    tears: 1
+    bleedPx: 2
+    scaleBleedWithResolution: 0
+    brightness: 1
+    gamma: 1
+    cornerCA: 1
+    caOffset: 0.005
+    caSize: 0.8
+    caSmooth: 0.26
+    blurHole: 0
+    blurStride: 16
+    blurRadius: 0.32
+    blurSpot: 1.48
+    blurAlpha: 1
+    blurInside: 0.39
+    dreamWarp: 0
+    dream: 1.5
+    tapeNoise: 0
+    tapeNoiseAmount: 1
+    lineNoise: 0
+    lineNoiseAmount: 1
+    signalNoise: 0
+    signalNoiseAmount: 1
+    floatingLines: 0
+    floatingLinesAmount: 1
+    usesPostProcessing: 1
