@@ -62,6 +62,14 @@ One line per decision or deviation from the report (`docs/fears-to-fathom-visual
 
 | # | Date | Decision / deviation | Reason |
 |---|---|---|---|
+| C1 | 2026-12-02 | Head-bob amplitudes (3.6 cm vertical, 5 cm / night 3 cm lateral, 0.25 deg roll) are read as zero-to-peak values of a sine; roll follows the lateral sway; amplitudes do not change with speed. | §8.1/§10.4 give "bounce 3.6 cm", "sway 5 cm" from the controller's code values without a peak-to-peak convention; amplitude parameters multiplying a sine are the usual form in such controllers. Human to judge by eye (H4). |
+| C2 | 2026-12-02 | Bob frequency is anchored on the two reported pairs (1.5 m/s -> 1.38 Hz, 2 m/s -> 1.67 Hz): proportional to speed below 1.5 m/s (stride 1.087 m), linear between, flat above; lateral and roll at half the vertical frequency (0.69 / 0.835 Hz). | §8.1. A fixed stride length would give 1.84 Hz when sprinting, which contradicts the report's 1.67 Hz. Report says 0.83 Hz for sprint sway: 0.835 is within rounding. |
+| C3 | 2026-12-02 | Bob fades in/out over 0.25 s and is exactly zero at standstill (no idle sway, no noise). Bob and FOV kick advance in a private 50 Hz stepper by default (`stepMode` FixedStep50Hz; EveryFrame available). | §8.1 "no idle sway" and "Update rate: 50 Hz physics step" [C]; the ease time is not in the report. |
+| C4 | 2026-12-02 | Sprint FOV kick: +5 deg over exactly 0.75 s each way with a smoothstep curve. | §8.1 "eased over 0.75 s"; the curve shape is not in the report. |
+| C5 | 2026-12-02 | Seated/bed mouse look is frame-rate independent (0.1333 deg per mouse count = the original's `axis * 80 * dt` at 60 fps). Look-cone limits are our choice: sofa and desk +-55 yaw / +-35 pitch, bed +-50 / +-35. | §8.1 gives the formula and "clamped to a cone" without angles; the original's frame-rate dependence is a defect not worth copying. |
+| C6 | 2026-12-02 | Hold-to-zoom is exactly `Mathf.Lerp(fov, target, 5 * dt)` per frame, both directions; targets bed 40, sofa 30, desk 25; none on the walking camera. | §8.1 [C]. Frame-rate dependent exactly as the report's formula is. |
+| C7 | 2026-12-02 | One camera per viewpoint: each rig is a prefab variant of `FtfLookCamera.prefab` (Walking, Sofa, Desk, Bed, Menu) with its preset; `FtfRigSwitcher` keeps one active and swaps at the end of the hold (1 s out / 0.5 s hold / 1 s in, unscaled time). | §4.2, §10.4 [C]. |
+| C8 | 2026-12-02 | Screen fade is drawn with IMGUI after all cameras, on top of overlay UI. | §8.2 "Transitions" (full-screen black with linear alpha); keeps `UnityEngine.UI` out of the FtfLook assembly (rule 8). |
 
 ## UI
 
