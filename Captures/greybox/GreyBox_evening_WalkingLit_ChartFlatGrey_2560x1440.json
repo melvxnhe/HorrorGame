@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:35:13Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": true
+  },
+  "skip": ["grain", "bleed", "luma"],
+  "notes": "flat-field card, uniform before the filter (Unlit/Color 0.5); fixed clock frame 1000; measured mean luma 166.544; RT capture, overlay UI via UI camera after the filter"
+}

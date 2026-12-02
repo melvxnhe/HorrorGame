@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:34:44Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1280, 678, 255, 255], [1015, 816, 241, 290], [823, 816, 242, 290]],
+    "horizontalEdge": [[417, 655, 220, 259]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma"],
+  "notes": "; fixed clock frame 1000; measured mean luma 55.094; RT capture, overlay UI via UI camera after the filter"
+}

@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "44b937f", "capturedUtc": "2026-12-02T10:35:23Z",
+  "rois": {
+    "darkFlat": [[50, 53, 630, 1335]],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [[768, 648, 1715, 130], [768, 792, 1715, 130]],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "overlay canvas (white + #F4E352) drawn after the filter; fixed clock frame 1000; measured mean luma 14.919; RT capture, overlay UI via UI camera after the filter"
+}
