@@ -58,7 +58,7 @@ namespace LookLab.EditorTools
         public static int LightmapMaxSize = 512;
         public static float LightmapResolution = 10f;                        // texels per unit
         public static bool CompressLightmaps = true;
-        public static int DirectSamples = 64, IndirectSamples = 256, EnvironmentSamples = 128;   // Progressive CPU (§10.3 step 8: original not recoverable)
+        public static int DirectSamples = 128, IndirectSamples = 1024, EnvironmentSamples = 256;   // Progressive CPU (§10.3 step 8: original not recoverable)
         public static int Bounces = 2;
         public static float LightmapPadding = 2f;                            // texels; the lightmapper default
 
