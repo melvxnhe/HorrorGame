@@ -1,30 +1,32 @@
-// Scratch verification (NOT part of the repo): compiles every pass of the FtfLook shaders for D3D11, GLCore and
+// Standing shader/render check (batch: LookLab.EditorTools.FtfShaderCheck.Run). Compiles every pass of the FtfLook shaders for D3D11, GLCore and
 // Vulkan through Unity's own shader compiler, then renders a test scene through FtfRecipeLook and checks pixels.
 using System; using System.IO; using System.Reflection; using System.Linq;
 using UnityEditor; using UnityEditor.Rendering; using UnityEngine; using UnityEngine.Rendering;
 
+namespace LookLab.EditorTools
+{
 public static class FtfShaderCheck
 {
     static int fails;
-    static void Log(string s) { Debug.Log("FTFCHECK " + s); }
-    static void Fail(string s) { fails++; Debug.Log("FTFCHECK FAIL " + s); }
+    static void Log(string s) { Debug.Log("FTF-CHECK " + s); }
+    static void Fail(string s) { fails++; Debug.Log("FTF-CHECK FAIL " + s); }
 
     public static void Run()
     {
         fails = 0;
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         try { if (Environment.GetCommandLineArgs().Contains("-ftfSkipCompile")) Log("compile skipped"); else Compile(); Render(); } catch (Exception e) { Fail(e.ToString()); }
         Log("DONE fails=" + fails);
+        Log("RESULT " + (fails == 0 ? "PASS" : "FAIL"));
         EditorApplication.Exit(fails == 0 ? 0 : 1);
     }
 
     static void Compile()
     {
         var targets = new[] {
-            (ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64),
-            (ShaderCompilerPlatform.GLES3x, BuildTarget.StandaloneLinux64),
+            (ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64),          // Direct3D 11 (§2, D9)
             (ShaderCompilerPlatform.OpenGLCore, BuildTarget.StandaloneLinux64),
-            (ShaderCompilerPlatform.Vulkan, BuildTarget.StandaloneLinux64),
-            (ShaderCompilerPlatform.Vulkan, BuildTarget.StandaloneWindows64) };
+            (ShaderCompilerPlatform.Vulkan, BuildTarget.StandaloneLinux64) };
         foreach (var name in new[] { "Hidden/FtfRecipe/Look", "Hidden/FtfRecipe/Extras" })
         {
             var sh = Shader.Find(name);
@@ -116,7 +118,7 @@ public static class FtfShaderCheck
         // depth texture is rendered with the ShadowCaster pass: give the bar a Standard (emissive) material for this shot
         var std = new Material(Shader.Find("Standard")); std.color = Color.black; std.EnableKeyword("_EMISSION"); std.SetColor("_EmissionColor", Color.white);
         GameObject.Find("Quad").GetComponent<Renderer>().sharedMaterial = std;
-        var probe = cam.gameObject.AddComponent<DepthProbe>();
+        cam.gameObject.AddComponent<DepthProbe>();
         var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); cube.transform.position = new Vector3(-1.5f, -0.5f, 0); Log("cube shader " + cube.GetComponent<Renderer>().sharedMaterial.shader.name);
         look.DeathActive = true;
         foreach (var dd in new[]{false,true}) { look.death.ghost = dd; look.death.anomaly = dd; look.death.lowResVhs = false; look.death.focus=false; look.death.filmGrain=false; var px2 = Shot("death_parts_depth" + dd);
@@ -140,8 +142,9 @@ public static class FtfShaderCheck
         var tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
         tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
         RenderTexture.active = prev; cam.targetTexture = null;
-        Directory.CreateDirectory("FtfCheckOut");
-        File.WriteAllBytes("FtfCheckOut/" + name + ".png", tex.EncodeToPNG());
+        Directory.CreateDirectory("Logs/FtfCheckOut");
+        File.WriteAllBytes("Logs/FtfCheckOut/" + name + ".png", tex.EncodeToPNG());
         var px = tex.GetPixels(); UnityEngine.Object.DestroyImmediate(tex); return px;
     }
+}
 }

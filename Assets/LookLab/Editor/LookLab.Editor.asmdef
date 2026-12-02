@@ -1,0 +1,25 @@
+{
+    "name": "LookLab.Editor",
+    "rootNamespace": "LookLab.EditorTools",
+    "references": [
+        "LookLab",
+        "FtfLook",
+        "FtfLook.Editor",
+        "Unity.InputSystem",
+        "Unity.Postprocessing.Runtime",
+        "Unity.TextMeshPro",
+        "Unity.TextMeshPro.Editor",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
