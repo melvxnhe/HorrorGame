@@ -196,12 +196,14 @@ MonoBehaviour:
     filmGrainAmount: 0.12
     ghost: 1
     ghostAmount: 0.9
-    ghostOffset: 0.03
+    ghostOffset: 0.08
     ghostTint: {r: 1, g: 0.12, b: 0.05, a: 1}
-    ghostDepth: 8
+    ghostNear: 1
+    ghostFar: 1.7
     anomaly: 1
     anomalyAmount: 0.01
-    anomalyDepth: 8
+    anomalyNear: 1
+    anomalyFar: 1.7
     focus: 1
     focusAmount: 0.08
     focusRadius: 0.12
