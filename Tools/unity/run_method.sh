@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run a static Editor method in batch mode on this project, with graphics (no -nographics, so
+# cameras can render screenshots later). Needs a signed-in Unity license (HUMAN_TODO.md);
+# without one the Editor exits with code 198.
+# Usage: Tools/unity/run_method.sh <Namespace.Class.Method> [extra Unity args...]
+# Example: Tools/unity/run_method.sh FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
+# The method should call EditorApplication.Exit(code) itself; otherwise -quit ends the run.
+# Prints the FTF- lines of the log and the Editor exit code; exits with that code.
+set -uo pipefail
+[ "$#" -ge 1 ] || { echo "usage: $0 <Namespace.Class.Method> [extra args]" >&2; exit 2; }
+source "$(dirname "${BASH_SOURCE[0]}")/editor_env.sh"
+METHOD="$1"; shift
+mkdir -p "$FTF_PROJECT/Logs"
+LOG="$FTF_PROJECT/Logs/run_$(echo "$METHOD" | tr -c 'A-Za-z0-9\n' '_')_$(date +%Y%m%d_%H%M%S).log"
+xvfb-run -a "$UNITY_EDITOR" -batchmode -projectPath "$FTF_PROJECT" \
+  -executeMethod "$METHOD" -logFile "$LOG" "$@"
+CODE=$?
+echo "--- FTF lines from $LOG ---"
+grep -E 'FTF-' "$LOG" 2>/dev/null || echo "(none)"
+echo "--- Editor exit code: $CODE ---"
+exit "$CODE"
