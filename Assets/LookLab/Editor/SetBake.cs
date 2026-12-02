@@ -48,13 +48,26 @@ namespace LookLab.EditorTools
             Debug.Log("FTF-BAKE start " + ts.name + ": lightmapper=" + ls.lightmapper + " samples direct/indirect/env=" + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount +
                       " bounces=" + ls.maxBounces + " filtering=" + ls.filteringMode + " denoiserDirect/Indirect/AO=" + ls.denoiserTypeDirect + "/" + ls.denoiserTypeIndirect + "/" + ls.denoiserTypeAO +
                       " cores=" + SystemInfo.processorCount);
+            // Dev experiments only (never saved): FTF_BAKE_VARIANT="off:<ObjectName>|nofill|nomixed" bakes with objects / light groups switched off, to find
+            // what pollutes a lightmap (this is how the PottedPlant / DeskLamp artefact lattice was found, DECISIONS G6).
+            string variant = Environment.GetEnvironmentVariable("FTF_BAKE_VARIANT");
+            if (!string.IsNullOrEmpty(variant))
+            {
+                foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (variant.Contains("nofill") && l.lightmapBakeType == LightmapBakeType.Baked) l.enabled = false;
+                    if (variant.Contains("nomixed") && l.lightmapBakeType == LightmapBakeType.Mixed) l.gameObject.SetActive(false);
+                }
+                foreach (var tok in variant.Split('|')) if (tok.StartsWith("off:")) { var go = GameObject.Find(tok.Substring(4)); if (go != null) go.SetActive(false); else Debug.Log("FTF-BAKE no object " + tok); }
+                Debug.Log("FTF-BAKE variant " + variant);
+            }
             Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
             bool ok = Lightmapping.Bake();
             sw.Stop();
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             if (!ok) return false;
-            EditorSceneManager.SaveScene(scene);
+            if (string.IsNullOrEmpty(variant)) EditorSceneManager.SaveScene(scene);                   // dev variants never touch the scene file
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
 
             // ---- results
@@ -108,6 +121,13 @@ namespace LookLab.EditorTools
                 {
                     if (c.maxColorComponent <= 0f) continue;                    // unused texels
                     sr += c.r; sg += c.g; sb += c.b; sl += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; max = Mathf.Max(max, c.maxColorComponent); n++;
+                }
+                {   // visual copy of the page at x6 exposure (as figure 23), Captures/lightmaps/<scene>_page<i>_x6.png
+                    string od = "Captures/lightmaps"; Directory.CreateDirectory(od);
+                    var vis = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false, true);
+                    var vp = new Color32[px.Length];
+                    for (int k = 0; k < px.Length; k++) vp[k] = new Color(Mathf.Clamp01(px[k].r * 6f), Mathf.Clamp01(px[k].g * 6f), Mathf.Clamp01(px[k].b * 6f), 1f);
+                    vis.SetPixels32(vp); vis.Apply(); File.WriteAllBytes(od + "/" + tod.sceneName + "_page" + i + "_x6.png", vis.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(vis);
                 }
                 Debug.Log("FTF-BAKE page " + i + " (" + src + "): " + t.width + "x" + t.height + ", used texels " + n + " (" + F(100.0 * n / px.Length) + " %), mean RGB " + F(sr / Math.Max(n, 1)) + "/" + F(sg / Math.Max(n, 1)) + "/" + F(sb / Math.Max(n, 1)) + ", mean luma " + F(sl / Math.Max(n, 1)) + ", max " + F(max));
             }

@@ -60,6 +60,7 @@ namespace LookLab.EditorTools
         public static bool CompressLightmaps = true;
         public static int DirectSamples = 128, IndirectSamples = 1024, EnvironmentSamples = 256;   // Progressive CPU (§10.3 step 8: original not recoverable)
         public static int Bounces = 2;
+        public static LightingSettings.FilterMode Filtering = LightingSettings.FilterMode.Auto;     // Auto / None / Advanced
         public static float LightmapPadding = 2f;                            // texels; the lightmapper default
 
         // ---- probes (§10.3 step 9)

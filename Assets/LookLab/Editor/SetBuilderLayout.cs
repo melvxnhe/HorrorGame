@@ -101,6 +101,17 @@ namespace LookLab.EditorTools
             // hall ceiling fixtures, bedroom ceiling fixture
             foreach (var x in new[] { 7.6f, 10.8f }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
             F.Frustum(new Vector3(14.4f, 2.53f, 2.0f), 0.24f, 0.24f, 0.07f, 16, FixtureMat);
+            // desk lamp (box built, DECISIONS G6): base, two arms, shade; stands on the desk top (0.71) against the south wall, shade over the desk
+            var lampBase = new Vector3(5.45f, 0.71f, 0.25f);
+            F.Frustum(lampBase, 0.09f, 0.08f, 0.02f, 14, "PostMetal");
+            Action<Vector3, Vector3> arm = (a, b) =>
+            {
+                var d = b - a; var rot = Quaternion.FromToRotation(Vector3.up, d.normalized);
+                F.Box(new Vector3(-0.006f, 0f, -0.006f), new Vector3(0.006f, d.magnitude, 0.006f), "PostMetal", Matrix4x4.TRS(lampBase + a, rot, Vector3.one));
+            };
+            arm(new Vector3(0f, 0.02f, 0f), new Vector3(0f, 0.40f, 0.10f));
+            arm(new Vector3(0f, 0.40f, 0.10f), new Vector3(0f, 0.46f, 0.30f));
+            F.Frustum(lampBase + new Vector3(0f, 0.33f, 0.31f), 0.11f, 0.04f, 0.15f, 16, ShadeMat);
             // bedside lamp on the nightstand (nightstand top 0.70)
             F.Frustum(new Vector3(13.5f, 0.70f, 3.77f), 0.075f, 0.045f, 0.22f, 12, "PostMetal");
             F.Frustum(new Vector3(13.5f, 0.88f, 3.77f), 0.17f, 0.11f, 0.20f, 16, ShadeMat);
@@ -115,7 +126,7 @@ namespace LookLab.EditorTools
             if (src == null) throw new InvalidOperationException("prop prefab '" + prefab + "' missing (run ArtImport)");
             var go = (GameObject)PrefabUtility.InstantiatePrefab(src);
             go.name = name ?? prefab; go.transform.SetParent(propRoot, false);
-            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0) * src.transform.rotation);   // keep the FBX root rotation (Z-up sources)
             return go;
         }
 
@@ -127,7 +138,6 @@ namespace LookLab.EditorTools
             Place("Armchair", new Vector3(1.35f, 0f, 3.35f), 101f);             // in the corner by the west window, facing the table
             Place("Desk", new Vector3(4.85f, 0f, 0.46f), 0f);                   // against the south wall, east of the window
             Place("DeskChair", new Vector3(4.85f, 0f, 1.25f), 180f);
-            Place("DeskLamp", new Vector3(5.45f, 0.71f, 0.25f), 180f);
             Place("PictureFrame", new Vector3(5.0f, 1.65f, 0.02f), 0f);         // on the south wall above the desk
             Place("PottedPlant", new Vector3(0.55f, 0f, 0.55f), 20f);
 
@@ -223,9 +233,9 @@ namespace LookLab.EditorTools
             Group("Trees", Tr, extRoot, false);
 
             var Nb = new MB();
-            Neighbour(Nb, -4f, 10f, -30f, -22f, 5.5f, new[] { new Vector2(-1.5f, 1.3f), new Vector2(2.0f, 1.3f), new Vector2(6.0f, 1.3f), new Vector2(-1.5f, 3.9f), new Vector2(4.0f, 3.9f) }, new[] { true, false, true, false, false });
-            Neighbour(Nb, 17f, 31f, -28f, -21f, 5.0f, new[] { new Vector2(20f, 1.3f), new Vector2(24f, 1.3f), new Vector2(28f, 1.3f), new Vector2(22f, 3.7f) }, new[] { false, true, false, false });
-            Neighbour(Nb, -24f, -12f, -30f, -23f, 5.0f, new[] { new Vector2(-21f, 1.3f), new Vector2(-16f, 3.7f) }, new[] { false, false });
+            Neighbour(Nb, -4f, 10f, -30f, -22f, 4.6f, new[] { new Vector2(-1.5f, 1.2f), new Vector2(2.0f, 1.2f), new Vector2(6.0f, 1.2f), new Vector2(-1.5f, 3.1f), new Vector2(4.0f, 3.1f) }, new[] { true, false, true, false, false });
+            Neighbour(Nb, 17f, 31f, -28f, -21f, 4.2f, new[] { new Vector2(20f, 1.2f), new Vector2(24f, 1.2f), new Vector2(28f, 1.2f), new Vector2(22f, 3.0f) }, new[] { false, true, false, false });
+            Neighbour(Nb, -24f, -12f, -30f, -23f, 4.2f, new[] { new Vector2(-21f, 1.2f), new Vector2(-16f, 3.0f) }, new[] { false, false });
             Group("Neighbours", Nb, extRoot, false);
 
             // shrubs (CC0 plant model, cutout leaves) near the west and south windows
@@ -252,7 +262,7 @@ namespace LookLab.EditorTools
         {
             new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.6f),
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
-            new Lamp("L_DeskLamp", new Vector3(5.38f, 1.30f, 0.44f), 3.2f),
+            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),
             new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
             new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
             new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.0f),
@@ -314,11 +324,11 @@ namespace LookLab.EditorTools
             Action<float, float, float, float> grid = (x0, x1, z0, z1) =>
             {
                 float s = SetLightingConfig.ProbeSpacing;
-                int nx = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / s)), nz = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / s));
+                int nx = x1 - x0 < 0.01f ? 0 : Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / s)), nz = z1 - z0 < 0.01f ? 0 : Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / s));   // 0 = a single row / column
                 foreach (var y in SetLightingConfig.ProbeHeights)
                     for (int i = 0; i <= nx; i++)
                         for (int k = 0; k <= nz; k++)
-                            pos.Add(new Vector3(x0 + (x1 - x0) * i / nx, y, z0 + (z1 - z0) * k / nz));
+                            pos.Add(new Vector3(nx == 0 ? x0 : x0 + (x1 - x0) * i / nx, y, nz == 0 ? z0 : z0 + (z1 - z0) * k / nz));
             };
             grid(0.5f, 5.5f, 0.5f, 4.0f);            // living room
             grid(6.6f, 11.8f, 2.0f, 2.5f);           // hallway
@@ -360,7 +370,7 @@ namespace LookLab.EditorTools
             ls.compressLightmaps = SetLightingConfig.CompressLightmaps;
             ls.directSampleCount = SetLightingConfig.DirectSamples; ls.indirectSampleCount = SetLightingConfig.IndirectSamples;
             ls.environmentSampleCount = SetLightingConfig.EnvironmentSamples; ls.maxBounces = SetLightingConfig.Bounces;
-            ls.filteringMode = LightingSettings.FilterMode.Auto;
+            ls.filteringMode = SetLightingConfig.Filtering;
             ls.ao = false;
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
             Lightmapping.lightingSettings = ls;
@@ -397,18 +407,19 @@ namespace LookLab.EditorTools
 
         static readonly PoseDef[] Poses =
         {
-            new PoseDef("WalkLiving", new Vector3(1.0f, 1.6f, 3.9f), new Vector3(4.6f, 1.1f, 1.2f)),
-            new PoseDef("WalkBedroom", new Vector3(12.75f, 1.6f, 2.1f), new Vector3(16.0f, 1.1f, 2.8f)),
+            new PoseDef("WalkLiving", new Vector3(0.5f, 1.6f, 0.6f), new Vector3(4.8f, 1.2f, 3.6f)),
+            new PoseDef("WalkBedroom", new Vector3(15.4f, 1.6f, 0.35f), new Vector3(13.4f, 0.95f, 3.5f)),
             new PoseDef("WalkHallway", new Vector3(6.5f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
-            new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.35f, -8f)),
+            new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.9f, -8f)),
             new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.2f, 0.9f, 0.5f)),
-            new PoseDef("Desk", new Vector3(4.85f, 1.1f, 1.2f), new Vector3(5.0f, 1.0f, 0.3f)),
-            new PoseDef("Bed", new Vector3(14.7f, 0.85f, 3.45f), new Vector3(14.5f, 1.0f, 0.0f)),
-            new PoseDef("DarkCornerEvening", new Vector3(8.0f, 1.5f, 2.25f), new Vector3(8.0f, 1.5f, 3.2f)),
+            new PoseDef("Desk", new Vector3(4.9f, 1.2f, 1.4f), new Vector3(4.9f, 0.95f, 0.15f)),
+            new PoseDef("Bed", new Vector3(14.7f, 1.0f, 3.3f), new Vector3(14.6f, 0.9f, 0.0f)),
+            new PoseDef("DarkCornerEvening", new Vector3(9.2f, 1.5f, 2.2f), new Vector3(9.2f, 1.5f, 3.2f)),
             // development views (not part of the capture set; used with LookCapture set "evdebug")
             new PoseDef("DbgLivingSE", new Vector3(5.8f, 2.0f, 0.3f), new Vector3(1.0f, 0.8f, 3.6f)),
             new PoseDef("DbgLivingSW", new Vector3(0.3f, 2.0f, 0.3f), new Vector3(4.6f, 0.7f, 3.6f)),
             new PoseDef("DbgLivingNE", new Vector3(5.8f, 2.0f, 4.2f), new Vector3(1.5f, 0.8f, 1.0f)),
+            new PoseDef("DbgSky", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(3.4f, 3.4f, -8f)),
             new PoseDef("DbgBedFoot", new Vector3(14.7f, 1.6f, 0.4f), new Vector3(14.7f, 0.8f, 3.6f)),
             new PoseDef("DbgBedWest", new Vector3(12.6f, 1.8f, 0.4f), new Vector3(15.5f, 0.6f, 3.5f)),
             new PoseDef("DbgHallE", new Vector3(11.8f, 1.6f, 2.25f), new Vector3(6.5f, 1.3f, 2.25f)),
@@ -434,7 +445,14 @@ namespace LookLab.EditorTools
 
         static void BuildRois()
         {
-            Roi(RoiKind.DarkFlat, "DarkCornerEvening", "HallNorthWall", new Vector3(8.0f, 1.5f, 2.95f), new Vector3(1.2f, 1.0f, 0.02f));
+            // Clean measurement targets (Tools/README.md: edges need >= 70 px of flat surface on both sides). The window is open, so the casing
+            // (dark wood) meets the lit wall at a straight edge; the sky and the dark yard behind it stay dark.
+            Roi(RoiKind.DarkFlat, "DarkCornerEvening", "HallNorthWall", new Vector3(9.2f, 1.5f, 2.95f), new Vector3(1.6f, 1.0f, 0.02f));
+            Roi(RoiKind.DarkFlat, "WalkHallway", "HallSouthWall", new Vector3(7.6f, 1.5f, 1.55f), new Vector3(0.9f, 0.7f, 0.02f));
+            Roi(RoiKind.VerticalEdge, "WindowView", "WindowLeftCasing", new Vector3(1.33f, 1.5f, 0.02f), new Vector3(0.5f, 0.5f, 0.02f));
+            Roi(RoiKind.HorizontalEdge, "WindowView", "WindowHeadCasing", new Vector3(2.6f, 2.17f, 0.02f), new Vector3(0.9f, 0.5f, 0.02f));
+            Roi(RoiKind.VerticalEdge, "Sofa", "WindowLeftCasing", new Vector3(1.33f, 1.5f, 0.02f), new Vector3(0.5f, 0.5f, 0.02f));
+            Roi(RoiKind.VerticalEdge, "WalkLiving", "DoorLeftCasing", new Vector3(6.0f, 1.2f, 1.73f), new Vector3(0.02f, 0.5f, 0.4f));
         }
 
         static void BuildCameraAndVolume(Transform poses)
