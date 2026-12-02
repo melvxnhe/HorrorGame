@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "e66c6af", "capturedUtc": "2026-12-02T19:46:27Z",
+  "rois": {
+    "darkFlat": [[37, 40, 472, 1001]],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [[731, 494, 982, 82], [690, 602, 1062, 82]],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "REAL Screen Space - Overlay canvas (white + #F4E352), compare with the Editor's UI-camera capture (L13); PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 14.514"
+}

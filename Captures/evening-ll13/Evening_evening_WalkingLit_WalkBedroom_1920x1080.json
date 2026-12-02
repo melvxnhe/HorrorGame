@@ -1,0 +1,16 @@
+{
+  "scene": "Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "expectLuma": [19.975, 27.025],
+  "gitCommit": "e66c6af", "capturedUtc": "2026-12-02T19:31:48Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed"],
+  "notes": "§10.12 item 4 target 23.5/255; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 31.274; RT capture, overlay UI via UI camera after the filter"
+}
