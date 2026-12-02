@@ -61,6 +61,28 @@ def run(img, name, outdir, meta, expect):
     return r
 
 
+def soft_text(img, text, xy, size, color, ss=4, blur=0.6, margin=40):
+    """Like make_test_scenes.draw_text, but the glyph coverage is rendered 4x supersampled, box-downsampled and
+    slightly blurred, which gives ~1.5 px anti-aliasing ramps on both axes (TextMesh Pro SDF text measured 1.6 px)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    H, W = img.shape[:2]
+    big = Image.new("L", (W * ss, H * ss), 0)
+    d = ImageDraw.Draw(big)
+    f = M._font(size * ss)
+    d.text((xy[0] * ss, xy[1] * ss), text, fill=255, font=f)
+    bb = d.textbbox((xy[0] * ss, xy[1] * ss), text, font=f)
+    mask = big.resize((W, H), Image.BOX).filter(ImageFilter.GaussianBlur(blur))
+    a = (np.asarray(mask, dtype=np.float32) / 255.0)[..., None]
+    col = np.asarray(color, dtype=np.float32)
+    if img.dtype == np.uint8:
+        out = np.clip(np.floor(img.astype(np.float32) * (1 - a) + col * a + 0.5), 0, 255).astype(np.uint8)
+    else:
+        out = (img * (1 - a) + (col / 255.0) * a).astype(np.float32)
+    x0, y0 = max(bb[0] // ss - margin, 0), max(bb[1] // ss - margin, 0)
+    x1, y1 = min(bb[2] // ss + margin, W), min(bb[3] // ss + margin, H)
+    return out, [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
+
+
 def frame_with_tears(H, start=3):
     """First frame >= start whose C# generator gives at least one active tear band and |jitter| > 0.2."""
     f = start
@@ -142,6 +164,16 @@ def main(argv=None):
                                      size=int(64 * s), color=(235, 235, 235))
         run(img, f"neg_menu_not_filtered_{H}p", outdir,
             {"cameraState": "Menu", "rois": {"uiMenu": [roi_bad_m]}}, {"c": "FAIL"})
+        # soft anti-aliased overlay text (TextMesh Pro SDF-like: ~1.5 px edge ramps on both axes), white and
+        # #F4E352: crisp after the filter, smeared when it goes through it (M1 fix round, overlay rule)
+        for col, cname in (((255, 255, 255), "white"), ((244, 227, 82), "yellow")):
+            img, roi_s = soft_text(lit, "Subtitle text, soft AA", (int(0.30 * W), int(0.80 * H)), int(40 * s), col)
+            run(img, f"ui_overlay_soft_aa_{cname}_{H}p", outdir,
+                {"cameraState": "WalkingLit", "rois": {"uiOverlay": [roi_s]}}, {"c": "PASS"})
+            sc, roi_s2 = soft_text(M.room(H, W, "evening"), "Subtitle text, soft AA", (int(0.30 * W), int(0.80 * H)),
+                                   int(40 * s), col)
+            run(R.render(sc, "WalkingLit", frame=fr), f"neg_overlay_soft_aa_through_filter_{cname}_{H}p", outdir,
+                {"cameraState": "WalkingLit", "rois": {"uiOverlay": [roi_s2]}}, {"c": "FAIL"})
 
     # ------------------------------------------------------------------ negative controls
     print("== negative controls (the named check must FAIL)")
@@ -180,6 +212,18 @@ def main(argv=None):
         run(np.floor(sl + 0.5).astype(np.uint8), f"neg_scanlines_every_3rd_row_{tag}", outdir, meta, {"e": "FAIL"})
         # (e) pixelation: nearest-neighbour to 320 rows and back
         run(pixelate(base, 320), f"neg_pixelated_320_{tag}", outdir, meta, {"e": "FAIL"})
+        # (e) amplitude floor (M1 fix round): on the very smooth drowsy frame (16-px BlurHole), a sub-visible
+        # 0.15-level alternation of the row means must PASS, a 10 % scanline on every 2nd row must still FAIL
+        dmeta = {"scene": "synthetic", "timeOfDay": "night", "cameraState": "DrowsyBedDark"}
+        drow = R.render(M.room(H, W, "night"), "DrowsyBedDark", frame=fr).astype(np.float32)
+        tiny = drow.copy()
+        rows = np.arange(H) % 2 == 0
+        rng = np.random.default_rng(5)
+        tiny[rows] += (rng.random(tiny[rows].shape[:2]) < 0.15)[..., None]     # +1 level on 15 % of even-row pixels
+        run(np.clip(tiny, 0, 255).astype(np.uint8), f"pos_drowsy_subvisible_row_alternation_{tag}", outdir, dmeta, {"e": "PASS"})
+        sl = drow.copy()
+        sl[::2] *= 0.9
+        run(np.floor(sl + 0.5).astype(np.uint8), f"neg_scanlines_drowsy_{tag}", outdir, dmeta, {"e": "FAIL"})
     # (e) vignette on a flat field
     H, W = 1080, 1920
     yy, xx = np.mgrid[0:H, 0:W]

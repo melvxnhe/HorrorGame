@@ -117,10 +117,19 @@ UI_MIN_DIST = 3                   # ignore the first 2 px (glyph anti-aliasing i
 # corrected per row. Crisp overlay text ~0.00-0.01, text through the recipe chain 0.03-0.2
 UI_TRAIL_MAX_OVERLAY = 0.02       # overlay: no colour trail (§10.12 item 3, §4.3 UI row)
 UI_TRAIL_MIN_MENU = 0.025         # menu: must carry a trail (§10.12 item 3)
-UI_SHARP_MIN_OVERLAY = 0.7        # overlay: 90th pct of the adjacent-pixel luma step at glyph edges /
-                                  # contrast. A crisp step is ~1.0 (0.5+ with anti-aliasing); the
-                                  # recipe's luma kernel (max tap 0.486, §4.3) limits filtered text
-                                  # to ~0.45-0.57. Fig 10: overlay UI is "a crisp 1-2 px step"
+UI_EDGE_WIDTH_X_MAX_OVERLAY = 2.0 # px; overlay: median 10-90 % width of glyph edges along x (the bleed
+                                  # direction). Fig 5 / §4.3 UI row: overlay subtitle edges "about 1-2 px",
+                                  # 3D/filtered edges 2.0-4.0 px horizontally (§4.3 table). Measured: overlay
+                                  # 0.9-1.6 px (PIL text and TextMesh Pro SDF text, white and #F4E352, 1080p
+                                  # and 1440p); text through the recipe chain 3.0-5.3 px
+UI_EDGE_ANISO_MAX_OVERLAY = 1.3   # overlay: x width / y width. Anti-aliasing (TMP SDF, supersampling)
+                                  # widens both axes alike (measured 0.7-1.0); the one-sided horizontal
+                                  # kernel widens x only (filtered text 1.65-2.2), §4.3 "horizontal
+                                  # structures stay sharp in the vertical"
+UI_MIN_EDGES = 30                 # glyph edges needed for the width measures
+# Informational only: "sharpness" (90th pct of the adjacent-pixel luma step / contrast). It was the
+# overlay rule up to M1 (>= 0.7) but depends on the anti-aliasing: TMP SDF text gives 0.70 +- 0.01 at
+# 1080p and 1440p (one 1440p capture 0.698), PIL text 1.0, so it cannot separate reliably near 0.7.
 # ---- (d) luma ----------------------------------------------------------------------------------------
 LUMA_WEIGHTS = (0.299, 0.587, 0.114)   # BT.601 on 8-bit gamma values (as the report measures)
 BLACK_P1_MAX = 6.0                # 1st-percentile luma: fig 30 "blacks not lifted (1st percentile
@@ -133,6 +142,11 @@ DEFAULT_LUMA_TOL = 0.15
 # ---- (e) artifacts -----------------------------------------------------------------------------------
 SCANLINE_PERIODS = range(2, 9)    # row periods tested: H/2 ... H/8 cycles per screen height
 SCANLINE_SNR_MAX = 25.0           # line power / local median in the row-mean difference spectrum
+SCANLINE_MIN_PP = 0.5             # ... AND the pattern's peak-to-peak amplitude (row means folded at that
+                                  # period, trend removed) must reach 0.5 of an 8-bit level. §10.12 item 5 is
+                                  # about a visible pattern; a scanline overlay modulates rows by percent
+                                  # (-10 % control: 1-3 levels). On very smooth frames (16-px BlurHole of the
+                                  # drowsy states) the SNR alone flagged a 0.1-level alternation (M1 fix round)
 VIGNETTE_MIN_RATIO = 0.95         # flat field: corner/centre luma (§4.1 "Not in the stack": no
                                   # vignette; fig 30 measured 1.02 for Ep1 frames). 5 % allows an
                                   # imperfectly lit card
@@ -275,7 +289,7 @@ def check_grain(Y, rois, exclude):
     med = float(np.median(P[band & ~near])) if (band & ~near).any() else float(np.median(P[band]))
     pk_i = int(np.argmax(np.where(win, P, -1)))
     peak = float(P[pk_i])
-    snr = peak / med if med > 0 else float("inf")
+    snr = peak / med if med > 0 else (float("inf") if peak > 0 else 0.0)
     foreign = band & ~near
     fo_i = int(np.argmax(np.where(foreign, P, -1)))
     glob_i = int(np.argmax(np.where(band, P, -1)))
@@ -286,21 +300,22 @@ def check_grain(Y, rois, exclude):
     res.update(
         peak_cph=_f(fch[pk_i], 1), peak_snr=_f(snr, 1), expected_cph=nl, tol_cph=_f(tol, 1),
         cell_height_px=_f(H / nl, 2),
-        strongest_cph=_f(fch[glob_i], 1), strongest_snr=_f(P[glob_i] / med, 1),
-        foreign_peak_cph=_f(fch[fo_i], 1), foreign_ratio=_f(P[fo_i] / peak if peak > 0 else np.inf, 3),
+        strongest_cph=_f(fch[glob_i], 1), strongest_snr=_f(P[glob_i] / med if med > 0 else float("inf"), 1),
+        foreign_peak_cph=_f(fch[fo_i], 1), foreign_ratio=_f(P[fo_i] / peak if peak > 0 else float("inf"), 3),
         harmonic_family_cph=[_f(f, 1) for f in family],
         grain_std=_f(std, 2), grain_skew=_f(skew, 2), grain_std_ref=list(GRAIN_STD_REF),
     )
     dom = peak / float(P[glob_i]) if P[glob_i] > 0 else 0.0
     res["dominance"] = _f(dom, 3)
-    ok = snr >= GRAIN_SNR_MIN and P[fo_i] / peak < GRAIN_FOREIGN_MAX and dom >= GRAIN_DOMINANCE_MIN
+    foreign_ratio = P[fo_i] / peak if peak > 0 else float("inf")      # no division by zero on a grain-free ROI
+    ok = snr >= GRAIN_SNR_MIN and foreign_ratio < GRAIN_FOREIGN_MAX and dom >= GRAIN_DOMINANCE_MIN
     reason = []
     if dom < GRAIN_DOMINANCE_MIN:
         reason.append(f"240 line is not the dominant one (strongest at {fch[glob_i]:.0f} c/H, "
                       f"240 = {dom:.2f} of it)")
     if snr < GRAIN_SNR_MIN:
         reason.append(f"no line at {nl} c/H (SNR {snr:.1f} < {GRAIN_SNR_MIN})")
-    if peak > 0 and P[fo_i] / peak >= GRAIN_FOREIGN_MAX:
+    if peak > 0 and foreign_ratio >= GRAIN_FOREIGN_MAX:
         reason.append(f"stronger non-240 peak at {fch[fo_i]:.0f} c/H")
     res.update(status="PASS" if ok else "FAIL",
                reason="; ".join(reason) or f"peak {fch[pk_i]:.1f} c/H, SNR {snr:.0f}")
@@ -478,6 +493,49 @@ def _run_dist(g):
     return dl, dr
 
 
+def _glyph_edge_widths(n, max_span=12):
+    """10-90 % widths (px, sub-pixel) of glyph edges along axis 1 of n (0 = background, 1 = glyph core).
+    An edge counts only if it has >= 2 px of plain background (n < 0.1) on one side and >= 2 px of glyph core
+    (n >= 0.9) on the other, within max_span px: thin strokes that never reach the core are not measured."""
+    out = []
+    for row in n:
+        lo = row < 0.1
+        hi = row >= 0.9
+        W = len(row)
+        i = 1
+        while i < W - 2:
+            if lo[i] and lo[i - 1]:
+                # rising edge: background at i-1, i -> core at j, j+1
+                j = i + 1
+                while j < min(i + max_span, W - 1) and not hi[j]:
+                    j += 1
+                if j < W - 1 and hi[j] and hi[j + 1] and j - i <= max_span:
+                    seg = row[i:j + 1]
+                    if np.all(np.diff(seg) >= -0.05):
+                        x10 = _crossing(seg, 0.1, 0)
+                        x90 = _crossing(seg, 0.9, 0)
+                        if x10 is not None and x90 is not None:
+                            out.append(x90 - x10)
+                    i = j
+                    continue
+            if hi[i] and hi[i - 1]:
+                # falling edge: core at i-1, i -> background at j, j+1 (measured mirrored)
+                j = i + 1
+                while j < min(i + max_span, W - 1) and not lo[j]:
+                    j += 1
+                if j < W - 1 and lo[j] and lo[j + 1] and j - i <= max_span:
+                    seg = 1.0 - row[i:j + 1]
+                    if np.all(np.diff(seg) >= -0.05):
+                        x10 = _crossing(seg, 0.1, 0)
+                        x90 = _crossing(seg, 0.9, 0)
+                        if x10 is not None and x90 is not None:
+                            out.append(x90 - x10)
+                    i = j
+                    continue
+            i += 1
+    return out
+
+
 def measure_ui_roi(rgb, roi):
     x, y, w, h = roi
     sub = rgb[max(y, 0):y + h, max(x, 0):x + w]
@@ -514,9 +572,15 @@ def measure_ui_roi(rgb, roi):
     edge = g[:, 1:] ^ g[:, :-1]
     dx = np.abs(np.diff(Y, axis=1))
     sharp = float(np.percentile(dx[edge], 90)) / contrast if edge.any() else None
+    # glyph edge widths along x (the bleed direction) and along y, background -> glyph core (0..1)
+    nrm = np.clip((Y - ybg) / (np.sign(np.median(Y[g]) - ybg) * contrast if g.any() else contrast), 0, None)
+    wx = _glyph_edge_widths(nrm)
+    wy = _glyph_edge_widths(nrm.T)
     return {"trail": _f(trail, 3), "right": _f(er / contrast, 3), "left": _f(el / contrast, 3),
             "contrast": _f(contrast, 1), "sharpness": _f(sharp, 3), "bg_luma": _f(ybg, 1),
-            "noise_floor": _f(floor, 2)}
+            "noise_floor": _f(floor, 2),
+            "edge_width_x": _f(float(np.median(wx)), 2) if wx else None, "n_edges_x": len(wx),
+            "edge_width_y": _f(float(np.median(wy)), 2) if wy else None, "n_edges_y": len(wy)}
 
 
 def check_ui(rgb, overlay, menu):
@@ -533,7 +597,17 @@ def check_ui(rgb, overlay, menu):
             if m.get("status") == "N/A":
                 na = True
             elif mode == "overlay":
-                ok = m["trail"] <= UI_TRAIL_MAX_OVERLAY and (m["sharpness"] or 0) >= UI_SHARP_MIN_OVERLAY
+                wx, wy = m.get("edge_width_x"), m.get("edge_width_y")
+                if m["n_edges_x"] < UI_MIN_EDGES or m["n_edges_y"] < UI_MIN_EDGES or not wy:
+                    m.update(status="N/A", reason=f"too few measurable glyph edges ({m['n_edges_x']} x, "
+                                                  f"{m['n_edges_y']} y; need {UI_MIN_EDGES})")
+                    na = True
+                    res["rois"].append(m)
+                    continue
+                aniso = wx / wy
+                m["edge_aniso"] = _f(aniso, 2)
+                ok = (m["trail"] <= UI_TRAIL_MAX_OVERLAY and wx <= UI_EDGE_WIDTH_X_MAX_OVERLAY
+                      and aniso <= UI_EDGE_ANISO_MAX_OVERLAY)
                 m["status"] = "PASS" if ok else "FAIL"
                 m["verdict"] = "crisp" if ok else "smeared"
                 allok &= ok
@@ -547,7 +621,8 @@ def check_ui(rgb, overlay, menu):
         res.update(status="N/A", reason="; ".join(f"{r['mode']} {r['roi']}: {r['reason']}" for r in res["rois"] if r.get("status") == "N/A"))
     else:
         res.update(status="PASS" if allok else "FAIL",
-                   reason=", ".join(f"{r['mode']} {r['verdict']} (trail {r['trail']:.3f}, sharpness {r['sharpness']})" for r in res["rois"]))
+                   reason=", ".join(f"{r['mode']} {r['verdict']} (trail {r['trail']:.3f}, edge x {r.get('edge_width_x')} px"
+                                    f"{', x/y ' + str(r['edge_aniso']) if 'edge_aniso' in r else ''})" for r in res["rois"]))
     return res
 
 
@@ -622,7 +697,16 @@ def check_artifacts(rgb, Y, exclude, flat_field):
         lines[f"H/{p}"] = _f(snr, 1)
         if snr > worst[0]:
             worst = (snr, p)
-    scan_ok = worst[0] <= SCANLINE_SNR_MAX
+    # amplitude of the worst period: remove the trend with a p-row moving average, fold the residual at p
+    pp = 0.0
+    if worst[1]:
+        p = worst[1]
+        ker = np.ones(p) / p
+        trend = np.convolve(np.pad(r, (p, p), mode="edge"), ker, mode="same")[p:-p]
+        res_ = (r - trend)[p:-p]
+        prof = np.array([res_[j::p].mean() for j in range(p)])
+        pp = float(prof.max() - prof.min())
+    scan_ok = worst[0] <= SCANLINE_SNR_MAX or pp < SCANLINE_MIN_PP
     # vignette
     cw, chh = max(int(VIGNETTE_CORNER * W), 1), max(int(VIGNETTE_CORNER * H), 1)
     corners = [Y[:chh, :cw], Y[:chh, -cw:], Y[-chh:, :cw], Y[-chh:, -cw:]]
@@ -643,20 +727,22 @@ def check_artifacts(rgb, Y, exclude, flat_field):
     pix_ok = not (dup_c > PIXEL_DUP_COL_MAX and dup_r > PIXEL_DUP_ROW_MAX)
     res.update(scanline_snr=lines, scanline_worst=f"H/{worst[1]}" if worst[1] else None,
                scanline_worst_snr=_f(worst[0], 1), scanline_snr_max=SCANLINE_SNR_MAX,
+               scanline_worst_pp=_f(pp, 3), scanline_min_pp=SCANLINE_MIN_PP,
                vignette_corner_centre=_f(ratio, 3), vignette_min_corner_centre=_f(min_ratio, 3),
                vignette_mode="flat-field (judged)" if flat_field else "content (informational)",
                dup_columns_frac=_f(dup_c, 4), dup_rows_frac=_f(dup_r, 4),
                dup_columns_max=PIXEL_DUP_COL_MAX, dup_rows_max=PIXEL_DUP_ROW_MAX)
     reason = []
     if not scan_ok:
-        reason.append(f"periodic row pattern at H/{worst[1]} (SNR {worst[0]:.0f} > {SCANLINE_SNR_MAX})")
+        reason.append(f"periodic row pattern at H/{worst[1]} (SNR {worst[0]:.0f} > {SCANLINE_SNR_MAX}, "
+                      f"{pp:.2f} levels peak-to-peak >= {SCANLINE_MIN_PP})")
     if not vig_ok:
         reason.append(f"radial darkening on flat field (corner/centre {min_ratio:.3f} < {VIGNETTE_MIN_RATIO})")
     if not pix_ok:
         reason.append(f"screen pixelation ({dup_c:.0%} of columns in runs of >= {PIXEL_RUN_MIN} identical "
                       f"columns, {dup_r:.0%} identical adjacent rows)")
     res.update(status="FAIL" if reason else "PASS",
-               reason="; ".join(reason) or (f"no row pattern (worst SNR {worst[0]:.0f}), corner/centre "
+               reason="; ".join(reason) or (f"no row pattern (worst SNR {worst[0]:.0f}, {pp:.2f} levels p-p), corner/centre "
                                             f"{ratio:.2f}{'' if flat_field else ' (info)'}, full-res"))
     return res
 
@@ -823,12 +909,14 @@ def print_table(r, out=sys.stdout):
         if cid == "c":
             for x in c.get("rois", []):
                 print(f"        {x['mode']:<7} {x['roi']}: {x.get('status')} trail {x.get('trail')} (right "
-                      f"{x.get('right')} left {x.get('left')}) sharpness {x.get('sharpness')} {x.get('reason', '')}", file=out)
+                      f"{x.get('right')} left {x.get('left')}); glyph edge 10-90 width x {x.get('edge_width_x')} / "
+                      f"y {x.get('edge_width_y')} px (n {x.get('n_edges_x')}/{x.get('n_edges_y')}); sharpness "
+                      f"{x.get('sharpness')} (info) {x.get('reason', '')}", file=out)
         if cid == "d" and "mean" in c:
             print(f"        mean {c['mean']} (target {c['expect']} from {c['expect_source']}); p0.1 {c['p0_1']} "
                   f"p1 {c['p1']} p5 {c['p5']} median {c['median']}", file=out)
         if cid == "e" and "scanline_snr" in c:
-            print(f"        row-pattern SNR {c['scanline_snr']}; corner/centre {c['vignette_corner_centre']} "
+            print(f"        row-pattern SNR {c['scanline_snr']} (worst {c['scanline_worst_pp']} levels p-p); corner/centre {c['vignette_corner_centre']} "
                   f"(min {c['vignette_min_corner_centre']}, {c['vignette_mode']}); identical columns "
                   f"{c['dup_columns_frac']}, rows {c['dup_rows_frac']}", file=out)
     print(f"  RESULT: {r['result']}", file=out)

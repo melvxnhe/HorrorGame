@@ -66,9 +66,9 @@ All fields are optional. Pixel rectangles are `[x, y, w, h]` with the origin at 
 |---|---|---|---|
 | (a) grain | 1 | Dark flat tiles (32 px, luma ≤ 110, 9×9-blurred range ≤ 8 levels) are found automatically, or taken from `darkFlat` / `--roi`. The per-row mean of \|row difference\| gives a 1-D signal; its spectrum is read in cycles per screen height. Brighten-only grain cells give a line at 240 and at its aliased harmonics. | Line at 240 ± 2.5 % with SNR (peak / median) ≥ 12. It must be ≥ 80 % of the strongest line in 60…H/2. No non-harmonic peak may be stronger than it. Grain std and skew are informational (§4.3: std ≈ 1.3–1.9, positive skew). |
 | (b) bleed | 2 | Vertical edges (luma step ≥ 20) are taken from 40-row strips, with flat surround checked. Then: luma 10/50/90 % points, and the noise-subtracted mean chroma deviation (BT.601 Cb/Cr) in a 50-px window left of the 10 % point and right of the 90 % point, each relative to its far plateau. Also the chroma 90 % / 8 % extent and the luma ghost. Horizontal edges are measured the same way along columns. | Median right share right / (left + right) ≥ 0.75. Right tail ≥ 0.008 of the luma step. Chroma 90 % extent 6–60 px. Vertical 10–90 % width ≤ 2.5 px and smaller than the horizontal width. Vertical chroma tail ≤ max(0.5 × right tail, 0.008). |
-| (c) ui | 3 | Per ROI: glyph mask at 50 % of the text contrast. RGB deviation from the per-row background, 3–30 px right of the text minus the same left of it (background cancels), divided by the contrast. Sharpness is the 90th percentile of the adjacent-pixel luma step at glyph edges, divided by the contrast. | Overlay: trail ≤ 0.02 and sharpness ≥ 0.7. Menu: trail ≥ 0.025. |
+| (c) ui | 3 | Per ROI: glyph mask at 50 % of the text contrast. RGB deviation from the per-row background, 3–30 px right of the text minus the same left of it (background cancels), divided by the contrast. Glyph edge width: median 10–90 % width of glyph edges (≥ 2 px of background on one side, ≥ 2 px of glyph core on the other) along x and along y. Sharpness (90th percentile adjacent-pixel step / contrast) is informational only. | Overlay: trail ≤ 0.02, edge width x ≤ 2.0 px and x/y ≤ 1.3 (≥ 30 edges each way, else N/A). Menu: trail ≥ 0.025. |
 | (d) luma | 4 | BT.601 mean of the 8-bit values over the whole frame (`--luma-exclude-ui` drops UI ROIs). Percentiles p0.1, p1 and p5. | Mean inside the expected range. p1 ≤ 6 (fig 30: 1st-percentile luma 1–6, "blacks not lifted"). |
-| (e) artifacts | 5 | The spectrum of the differenced row-mean profile at periods 2–8 rows: row means are blind to grain (random per cell) and to jitter (horizontal), and the row snap removes content at H/2. Corner/centre luma ratio. Identical-column runs and identical rows. | Line SNR ≤ 25 at every period. On a flat field only (`flatField` / `--flat-field`): min corner/centre ≥ 0.95. Not pixelated: fail only if > 10 % of columns lie in runs of ≥ 3 identical columns **and** > 50 % of adjacent rows are identical. |
+| (e) artifacts | 5 | The spectrum of the differenced row-mean profile at periods 2–8 rows: row means are blind to grain (random per cell) and to jitter (horizontal), and the row snap removes content at H/2. Corner/centre luma ratio. Identical-column runs and identical rows. | Fail only if the worst line has SNR > 25 **and** its peak-to-peak amplitude (row means folded at that period, trend removed) is ≥ 0.5 levels. On a flat field only (`flatField` / `--flat-field`): min corner/centre ≥ 0.95. Not pixelated: fail only if > 10 % of columns lie in runs of ≥ 3 identical columns **and** > 50 % of adjacent rows are identical. |
 
 The numbers the reference chain produces at 1080p and 1440p are close to the report's predictions.
 Horizontal 10–90 % width is 4.1 px (predicted 4.1, real 2.0–4.0). Vertical width is 1.6 px (predicted
@@ -78,7 +78,7 @@ std 1.7–2.6 and positive skew.
 
 ## Test results (`test_look_check.py`)
 
-46 of 46 controls behave as intended.
+58 of 58 controls behave as intended.
 
 - **Positive controls** pass (a), (b), (d) and (e):
   - room/menu scenes at 1920×1080 and 2560×1440 for WalkingLit, WalkingDark and Menu, with the C#
@@ -87,7 +87,9 @@ std 1.7–2.6 and positive skew.
   - a flat card.
 - **UI controls:** overlay text drawn after the filter passes as overlay, and menu text drawn before
   the filter passes as menu, at both resolutions. Overlay text that went through the filter fails (c),
-  and so does menu text that did not.
+  and so does menu text that did not. Soft anti-aliased overlay text (4x supersampled + 0.6 px blur,
+  ~1.5 px edge ramps like TextMesh Pro SDF text), white and #F4E352, passes as overlay after the filter
+  and fails when it goes through the filter.
 - **Negative controls** fail the check they target, at 1080p and 1440p:
 
   | Check | Controls that fail it |
@@ -98,6 +100,8 @@ std 1.7–2.6 and positive skew.
   | (e) | scanlines every 2nd row (−10 %), scanlines every 3rd row, NN pixelation to 320 rows, radial vignette on the flat card |
 
 - A vignette on a normal frame is informational and does not fail (e).
+- (e) amplitude floor: on a smooth drowsy frame (16-px BlurHole) a sub-visible row alternation (+1 level on
+  15 % of the even-row pixels) passes, and a 10 % scanline on every 2nd row of the same frame fails.
 - N/A semantics: a dark flat frame with no edges fails overall, and passes once `bleed` is skipped.
 
 ## Known limits (what the tool cannot tell)
@@ -119,8 +123,10 @@ std 1.7–2.6 and positive skew.
   (`scaleBleedWithResolution = true`) would not be caught.
 - **(c)** compares the right side of the text with the left side.
   - Busy backgrounds inside the ROI add noise.
-  - Real TMP text is anti-aliased. Sharpness on 1-px AA edges may fall towards 0.7; if a correct
-    overlay fails on sharpness alone, check that ROI by eye.
+  - Overlay crispness is judged by the glyph-edge width along x (≤ 2.0 px) and its x/y ratio (≤ 1.3).
+    Measured (M1 fix round): TMP SDF overlay text 1.6 px, x/y 1.0 at 1080p and 1440p; PIL text 0.9–1.4 px;
+    text through the chain 3.0–5.3 px, x/y 1.65–2.2. The former sharpness rule (≥ 0.7) failed TMP text at
+    0.698 and is now informational.
   - Dark-on-light text and outlined text were not tested.
 - **(d)** mean luma depends on what the camera sees. Default targets are the report's footage
   *averages*, so per-capture `expectLuma` from the capture script is better. The black floor assumes
