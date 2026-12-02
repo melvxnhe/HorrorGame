@@ -88,6 +88,8 @@ namespace LookLab.EditorTools
                 case "nightcheck": return NightCheckList();                                             // dev (M3 feasibility): walking views of LookLab_Night
                 case "night": return NightList();
                 case "ntune": return NightList().Where(e => e.variant.Length == 0).ToList();             // dev: the night look shots only
+                case "evcore": return EveningList().Where(e => e.variant.Length == 0 && (e.pose.StartsWith("Walk") || e.pose == "Sofa" || e.pose == "Menu")).ToList();   // dev: the shots with a luma target
+                case "ncore": return NightList().Where(e => e.variant.Length == 0 && e.pose.StartsWith("Walk")).ToList();                                            // dev: night walking
                 default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
@@ -361,9 +363,8 @@ namespace LookLab.EditorTools
                 if (rt != null && w == W && h == H) return;
                 if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
                 // 8-bit, raw (no sRGB conversion): what the game's back buffer holds in Gamma space (§3 step 16).
-                var fmt = Environment.GetEnvironmentVariable("FTF_CAPTURE_RT") == "half" ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32;   // dev: bloom halo test
-                int depth = Environment.GetEnvironmentVariable("FTF_CAPTURE_DEPTH") == "24" ? 24 : 0;
-                rt = new RenderTexture(W, H, depth, fmt, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
+                // Bloom-halo check (M3 re-tune): a 24-bit depth buffer on this RT gives the identical image; an ARGBHalf RT breaks the read-back. ARGB32 stays.
+                rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "LookCaptureRT" };
                 rt.antiAliasing = 1; rt.Create(); w = W; h = H;
             }
 

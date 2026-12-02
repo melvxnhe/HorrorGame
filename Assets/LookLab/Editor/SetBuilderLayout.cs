@@ -307,13 +307,13 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.4f),         // G14: 4.6 -> 4.0; G23: 3.4 (WalkLiving toward 23.5-24)
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.2f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.2 (re-tune with reflections)
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
             new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
-            new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
+            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
             new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
-            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.6f),      // G14: 4.0 -> 4.6 (bedroom too dark against the living room)
-            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 4.6f),        // G14: 3.2 -> 4.6
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
         };
 
         struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
@@ -387,16 +387,17 @@ namespace LookLab.EditorTools
             var g = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); g.transform.SetParent(probeRoot, false);
             g.probePositions = pos.ToArray();
 
-            // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe
+            // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe (§10.3 step 9)
+            // G26: living / bedroom probes at 1.0 m and away from the lamp right above them (the pendant filled the top face of the living probe)
             Action<string, Vector3, Vector3, int, bool, int> rp = (name, c, size, res, box, imp) =>
             {
                 var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
                 p.mode = ReflectionProbeMode.Baked; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
                 p.intensity = 1f; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             };
-            rp("RP_Living", new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Hall", new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Bedroom", new Vector3(14.4f, 1.3f, 2.0f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Bedroom", new Vector3(14.0f, 1.0f, 2.6f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
             rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
         }
 

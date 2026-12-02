@@ -46,10 +46,15 @@ namespace LookLab.EditorTools
         }
 
         // ---- albedo tints (M2 tuning pass, DECISIONS G13; multiply the texture). Effective mean albedo in the comment.
-        public static Color WallpaperTint = new Color(0.36f, 0.32f, 0.27f);   // 0.88 beige -> about (0.32, 0.28, 0.24) warm grey-brown (G19: same luma as M2, less saturated)
-        public static Color PlasterTint = new Color(0.52f, 0.47f, 0.40f);     // 0.75 -> about (0.39, 0.35, 0.30) (G19)
-        public static Color CeilingTint = new Color(0.34f, 0.32f, 0.30f);     // 0.85 -> about (0.29, 0.27, 0.25) (G19)
-        public static Color CarpetTint = new Color(0.42f, 0.44f, 0.48f);      // 0.74/0.69/0.58 -> about (0.31, 0.30, 0.28) (G19)
+        // G24 (re-tune with reflections, DECISIONS LL13): about 0.7 x the G19 luma and near-neutral (R/B about 1.07 after the photo albedo); the evening
+        // warmth now comes from the lamp colour. Tint = target albedo / mean photo albedo.
+        public static Color WallpaperTint = new Color(0.234f, 0.224f, 0.223f);   // 0.88 photo -> about (0.236, 0.227, 0.221)
+        public static Color PlasterTint = new Color(0.345f, 0.331f, 0.328f);     // 0.75 -> about (0.295, 0.284, 0.276)
+        public static Color CeilingTint = new Color(0.231f, 0.225f, 0.223f);     // 0.85 -> about (0.226, 0.217, 0.211)
+        public static Color CarpetTint = new Color(0.297f, 0.304f, 0.354f);      // 0.74/0.69/0.58 -> about (0.251, 0.242, 0.235)
+        public static Color FloorTint = new Color(0.435f, 0.609f, 0.870f);          // orange wood (0.35, 0.21, 0.05) -> about (0.175, 0.148, 0.053): darker, less orange
+        public static Color TrimTint = new Color(0.522f, 0.609f, 0.739f);           // (0.48, 0.39, 0.30) -> about (0.29, 0.27, 0.26)
+        public static Color DarkWoodTint = new Color(0.60f, 0.85f, 1.00f);       // (0.38, 0.21, 0.08) -> about (0.23, 0.17, 0.08)
         public static Color SofaTint = new Color(0.62f, 0.62f, 0.55f);        // pink-reading light fabric -> muted grey-olive (0.28, 0.25, 0.20)
         public static Color DuskTintDefault = new Color(0.58f, 0.32f, 0.24f, 0.5f);
 
@@ -58,12 +63,12 @@ namespace LookLab.EditorTools
             // Tints (G13): the ambientCG photo albedos are 0.75-0.88 (light beige); fig 1/4 show a darker ochre-brown wallpaper, a darker ceiling and carpet.
             new MatSpec { key = "Wallpaper", set = "Wallpaper001A", prefix = "Wallpaper001A_2K-JPG", tile = 2.4f, tint = WallpaperTint, bumpScale = 0.3f },
             new MatSpec { key = "Plaster",   set = "PaintedPlaster017", prefix = "PaintedPlaster017_2K-JPG", tile = 2.4f, aspect = 0.5f, tint = PlasterTint },
-            new MatSpec { key = "Floor",     set = "WoodFloor070", prefix = "WoodFloor070_2K-JPG", tile = 2.0f, packSmooth = true },
+            new MatSpec { key = "Floor",     set = "WoodFloor070", prefix = "WoodFloor070_2K-JPG", tile = 2.0f, packSmooth = true, tint = FloorTint },
             new MatSpec { key = "Carpet",    set = "Carpet016", prefix = "Carpet016_2K-JPG", tile = 2.0f, ao = true, tint = CarpetTint },
             new MatSpec { key = "Siding",    set = "WoodSiding009", prefix = "WoodSiding009_2K-JPG", tile = 2.4f, ao = true, aspect = 0.5f },
             new MatSpec { key = "Ceiling",   set = "Plaster002", prefix = "Plaster002_1K-JPG", tile = 2.0f, tint = CeilingTint },
-            new MatSpec { key = "Trim",      set = "Wood049", prefix = "Wood049_1K-JPG", tile = 1.5f },
-            new MatSpec { key = "DarkWood",  set = "Wood029", prefix = "Wood029_1K-JPG", tile = 1.5f },
+            new MatSpec { key = "Trim",      set = "Wood049", prefix = "Wood049_1K-JPG", tile = 1.5f, tint = TrimTint },
+            new MatSpec { key = "DarkWood",  set = "Wood029", prefix = "Wood029_1K-JPG", tile = 1.5f, tint = DarkWoodTint },
             new MatSpec { key = "Linen",     set = "Fabric036", prefix = "Fabric036_1K-JPG", tile = 1.2f, ao = true },
             new MatSpec { key = "Blanket",   set = "Fabric040", prefix = "Fabric040_1K-JPG", tile = 1.2f, ao = true },
             new MatSpec { key = "Metal",     set = "Metal009", prefix = "Metal009_1K-JPG", tile = 1.0f, packMetal = true },
