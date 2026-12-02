@@ -71,6 +71,7 @@ namespace LookLab.EditorTools
             public string prefab, fbxDir, fbx;     // prefab name, folder under Art/Models, file name without extension
             public float scale = 1f;               // importer scale on top of the file scale
             public bool cutout;
+            public bool gi = true;                 // Contribute GI; plants stay probe-lit: the thin leaf geometry of PottedPlant produced a lattice of artefacts in the lightmap of the whole set (see SetBuilder notes)
             public string fallbackMat = "Metal";   // material key for slots without a texture set
         }
 
@@ -84,10 +85,10 @@ namespace LookLab.EditorTools
             new ModelSpec { prefab = "Bed", fbxDir = "GothicBed_01", fbx = "GothicBed_01_1k", scale = 1.0f },
             new ModelSpec { prefab = "Nightstand", fbxDir = "ClassicNightstand_01", fbx = "ClassicNightstand_01_1k", scale = 1.0f },
             new ModelSpec { prefab = "Bookshelf", fbxDir = "Shelf_01", fbx = "Shelf_01_1k", scale = 0.9f },
-            new ModelSpec { prefab = "DeskLamp", fbxDir = "desk_lamp_arm_01", fbx = "desk_lamp_arm_01_1k", scale = 1.0f },
+            new ModelSpec { prefab = "DeskLamp", fbxDir = "desk_lamp_arm_01", fbx = "desk_lamp_arm_01_1k", scale = 1.0f, gi = false },
             new ModelSpec { prefab = "PictureFrame", fbxDir = "hanging_picture_frame_02", fbx = "hanging_picture_frame_02_1k", scale = 1.0f },
-            new ModelSpec { prefab = "PottedPlant", fbxDir = "potted_plant_04", fbx = "potted_plant_04_1k", scale = 2.6f },   // 0.27 m -> 0.7 m
-            new ModelSpec { prefab = "Shrub", fbxDir = "anthurium_botany_01", fbx = "anthurium_botany_01_1k", scale = 1.6f, cutout = true },
+            new ModelSpec { prefab = "PottedPlant", fbxDir = "potted_plant_04", fbx = "potted_plant_04_1k", scale = 2.6f, gi = false },   // 0.27 m -> 0.7 m
+            new ModelSpec { prefab = "Shrub", fbxDir = "anthurium_botany_01", fbx = "anthurium_botany_01_1k", scale = 1.6f, cutout = true, gi = false },
         };
 
         // ------------------------------------------------------------------ entry points
@@ -361,7 +362,7 @@ namespace LookLab.EditorTools
 
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
                 inst.name = "Prop_" + spec.prefab;
-                var flags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;   // §10.3 step 1
+                var flags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic | (spec.gi ? StaticEditorFlags.ContributeGI : 0);   // §10.3 step 1
                 float tris = 0; Bounds b = new Bounds(); bool first = true;
                 foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
                 {
@@ -431,7 +432,8 @@ namespace LookLab.EditorTools
         // ------------------------------------------------------------------ skies (§10.3 step 12, DECISIONS G1)
 
         public const string DuskSkyMat = GenMatDir + "/Sky_Dusk.mat", NightSkyMat = GenMatDir + "/Sky_Night.mat";
-        public static float DuskExposure = 0.30f, NightExposure = 0.60f, DuskRotation = 0f, NightRotation = 0f;
+        public static Color DuskTint = new Color(0.72f, 0.34f, 0.20f, 0.5f), NightTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        public static float DuskExposure = 0.30f, NightExposure = 0.60f, DuskRotation = 180f, NightRotation = 0f;
 
         static void ImportSkies()
         {
@@ -450,7 +452,7 @@ namespace LookLab.EditorTools
                 bool dusk = pair[1] == "Sky_Dusk";
                 m.SetFloat("_Exposure", dusk ? DuskExposure : NightExposure);
                 m.SetFloat("_Rotation", dusk ? DuskRotation : NightRotation);
-                m.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                m.SetColor("_Tint", dusk ? DuskTint : NightTint);                       // dusk: pushed towards dull red-orange (G1)
                 SaveMaterial(m, pair[1]);
                 Debug.Log("FTF-IMPORT sky " + pair[1] + " cube=" + (cube != null) + " exposure " + (dusk ? DuskExposure : NightExposure));
             }
