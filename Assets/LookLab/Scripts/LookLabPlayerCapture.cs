@@ -225,8 +225,8 @@ namespace LookLab
                 l.Add(Sh("Desk", "Desk", S.SeatedLit, "evening", 0, "luma"));
                 var drowsy = Sh("Bed", "Bed", S.DrowsyBedLit, "evening", 0, "luma"); l.Add(drowsy);
                 var awake = Sh("Bed", "Bed", S.AwakeBed, "evening", 0, "luma"); awake.forceState = true; l.Add(awake);
-                var menu = Sh("Menu", "Menu", S.Menu, "menu", 23f); menu.forceState = true; menu.ui = PUi.Menu; menu.variant = "uiMenu";
-                menu.notes = "menu rig, Screen Space - Camera canvas inside the filtered picture, PPv2 off"; l.Add(menu);
+                var menu = Sh("Menu", "Menu", S.Menu, "menu", 23f, "bleed", "ui"); menu.forceState = true; menu.ui = PUi.Menu; menu.variant = "uiMenu";
+                menu.notes = "menu rig, Screen Space - Camera canvas inside the filtered picture, PPv2 off; (b) and (c) skipped: the window backdrop is busy (no flat surround for the trail metric), (c) is measured on the grey-box flat card"; l.Add(menu);
                 var hud = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 23.5f); hud.ui = PUi.Hud; hud.variant = "uiHudSubtitle";
                 hud.notes = "real Screen Space - Overlay HUD + subtitle after the filter"; l.Add(hud);
                 var title = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma", "artifacts"); title.ui = PUi.Title; title.variant = "uiTitleCard";

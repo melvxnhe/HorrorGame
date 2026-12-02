@@ -412,8 +412,9 @@ namespace FtfLook.EditorTools
             Txt(nm, "Contact name", InterBold, 14f, FtfUiStyle.AccentText, TextAlignmentOptions.Left);
 
             // chat column: absolute positions, sizes measured from the real text
-            var col = Rect("Chat", win); Stretch(col, 14, 62, 14, 62);
-            col.pivot = new Vector2(0.5f, 1f);
+            var col = Rect("Chat", win);
+            col.pivot = new Vector2(0.5f, 1f);          // BEFORE Stretch: setting the pivot afterwards rewrites the offsets (first bubble ended up over the title bar, DECISIONS LL12)
+            Stretch(col, 14, 62, 14, 62);
             var stamp = Rect("Stamp", col); Anchor(stamp, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(200, 14));
             Txt(stamp, "Today", InterMedium, 10f, new Color(1, 1, 1, 0.55f), TextAlignmentOptions.Center);
             var msgs = new[]
