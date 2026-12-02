@@ -34,6 +34,8 @@ The panel (F1) lists them with their current state. The keys work while the pane
 | W A S D, Shift, Tab, Q / E | walk (Walking rig): move, sprint, walk <-> fly, fly down / up |
 | mouse, right mouse | look; hold right mouse to zoom on Sofa / Desk / Bed (§8.1) |
 
+Walk mode (Tab toggles fly) uses a CharacterController with gravity; the assembler gives every mesh a MeshCollider (DECISIONS LL10), so run the assembler again after the set builder regenerates a scene, otherwise the viewer falls out of the world.
+
 Persistent data path: Windows `%USERPROFILE%\AppData\LocalLow\HorrorGame\Look Lab\LookLabShots`.
 The panel also shows FPS (average over 0.5 s, min / max over 5 s), resolution, rig, preset, time of day, active layers and the clock state.
 
@@ -67,6 +69,13 @@ Tools/unity/build.sh linux                      # Builds/Linux/LookLab.x86_64
 Tools/unity/player_capture.sh                   # Xvfb + software OpenGL, then look_check on Captures/player
 Tools\windows_capture.bat Builds\Windows\LookLab.exe     # Windows, Direct3D 11, then look_check
 ```
+
+Key tour (functional check of every debug key in a real player, with synthetic key presses on a virtual Input System keyboard; the X11 keyboard
+device is disabled under Xvfb): `Tools/unity/player_tour.sh [outDir] [WxH]` prints `FTF-TOUR PASS/FAIL` lines and writes numbered PNGs of the key moments
+(`Captures/player-tour/`). Software rendering runs at about one frame per second or slower, so fades and the 3 s subtitle take many frames of real time
+(the rig switcher caps each frame at 0.1 s); the tour waits on state, not on time.
+
+Player captures also write debug variants of the Evening walking view (`-allLookOff`, `-aoOff`, `-bloomOff`) next to the normal shots.
 
 The player capture starts the player with `-ftfCapture <dir> [-ftfCaptureRes 1920x1080,2560x1440] [-ftfCaptureOnly <text>] [-ftfCaptureSettle <frames>]`. It never runs without that argument. On this container it runs on software OpenGL (pixels are right, speed is not); only the Windows PC checks Direct3D 11.
 
