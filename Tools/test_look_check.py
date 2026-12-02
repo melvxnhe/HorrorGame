@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""test_look_check.py - proves look_check.py with frames from the numpy reference renderer.
+
+    python3 Tools/test_look_check.py            # all controls (about a minute)
+    python3 Tools/test_look_check.py --keep DIR # also keep the PNGs + sidecars for inspection
+
+Positive controls: synthetic scenes rendered by ftf_reference.py at 1920x1080 and 2560x1440 for
+WalkingLit, WalkingDark and Menu must PASS (a) grain, (b) bleed, (e) artifacts (and (d) luma with the
+§10.12 default targets the scenes were calibrated to). Overlay text composited after the filter
+must pass as overlay, text composited before the filter must pass as menu.
+Negative controls must FAIL the check they target (listed per control).
+Robustness: every rendered frame has tear bands and row jitter (verified below), and two extra
+frames force several large tear bands + full jitter.
+Exit code 0 only if every assertion holds.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ftf_reference as R            # noqa: E402
+import look_check as LC              # noqa: E402
+import make_test_scenes as M         # noqa: E402
+
+RESULTS = []
+FAILS = []
+
+
+def save(img, name, outdir, meta):
+    from PIL import Image
+    p = os.path.join(outdir, name + ".png")
+    Image.fromarray(img).save(p)
+    with open(os.path.join(outdir, name + ".json"), "w") as fh:
+        json.dump(meta, fh, indent=1)
+    return p
+
+
+def run(img, name, outdir, meta, expect):
+    """expect: dict check-id -> expected status ('PASS' / 'FAIL')."""
+    p = save(img, name, outdir, meta)
+    r = LC.check_image(p)
+    st = {c: r["checks"][c]["status"] for c in LC.CHECK_IDS}
+    ok = all(st[c] == s for c, s in expect.items())
+    line = f"{'ok  ' if ok else 'BAD '} {name:<42} " + " ".join(f"{c}:{st[c]:<4}" for c in LC.CHECK_IDS)
+    want = " want " + ",".join(f"{c}={s}" for c, s in expect.items())
+    print(line + want)
+    if not ok:
+        for c, s in expect.items():
+            if st[c] != s:
+                print(f"       ({c}) {r['checks'][c].get('reason')}")
+        FAILS.append(name)
+    RESULTS.append((name, st, expect, ok, r))
+    return r
+
+
+def frame_with_tears(H, start=3):
+    """First frame >= start whose C# generator gives at least one active tear band and |jitter| > 0.2."""
+    f = start
+    while True:
+        b = R.tear_bands(f, H)
+        if any(t[3] for t in b) and abs(R.jitter_value(f, 0.5)) > 0.2:
+            return f
+        f += 1
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--keep", help="directory to keep the generated PNGs and sidecars")
+    a = ap.parse_args(argv)
+    outdir = a.keep or tempfile.mkdtemp(prefix="look_check_test_")
+    os.makedirs(outdir, exist_ok=True)
+    t0 = time.time()
+
+    # ------------------------------------------------------------------ positive controls
+    print("== positive controls (expect a, b, d, e PASS)")
+    clean = {}
+    for (W, H) in ((1920, 1080), (2560, 1440)):
+        fr = frame_with_tears(H)
+        bands = [t for t in R.tear_bands(fr, H) if t[3]]
+        print(f"   {W}x{H}: frame {fr}, active tear bands {bands}, jitter {R.jitter_value(fr, 0.5):+.3f} px")
+        for state, scene, tod in (("WalkingLit", M.room(H, W, "evening"), "evening"),
+                                  ("WalkingDark", M.room(H, W, "night"), "night"),
+                                  ("Menu", M.menu(H, W), "menu")):
+            out = R.render(scene, state, frame=fr)
+            clean[(state, H)] = (scene, out, fr)
+            run(out, f"pos_{state}_{H}p", outdir,
+                {"scene": "synthetic", "timeOfDay": tod, "cameraState": state, "resolution": [W, H]},
+                {"a": "PASS", "b": "PASS", "d": "PASS", "e": "PASS"})
+
+    # robustness: forced heavy tears + full jitter
+    print("== robustness: forced tear bands + jitter 0.5 px")
+    for (W, H) in ((1920, 1080), (2560, 1440)):
+        bands = [(int(H * 0.30), 8, int(H * 0.30) - 4, 1), (int(H * 0.55), 7, int(H * 0.55) - 3, 1),
+                 (int(H * 0.81), 6, int(H * 0.81) - 2, 1)]
+        out = R.render(M.room(H, W, "evening"), "WalkingLit", frame=11, tear_bands=bands, jitter_value=0.5)
+        run(out, f"robust_tears_jitter_{H}p", outdir,
+            {"scene": "synthetic", "timeOfDay": "evening", "cameraState": "WalkingLit"},
+            {"a": "PASS", "b": "PASS", "d": "PASS", "e": "PASS"})
+
+    # flat field positive (vignette judged)
+    H, W = 1080, 1920
+    ff = R.render(M.flat_field(H, W), "WalkingLit", frame=5)
+    run(ff, "pos_flat_field", outdir, {"cameraState": "WalkingLit", "rois": {"flatField": True},
+                                       "skip": ["a", "b", "d"]}, {"e": "PASS"})
+
+    # ------------------------------------------------------------------ UI controls
+    print("== UI controls")
+    for (W, H) in ((1920, 1080), (2560, 1440)):
+        s = H / 1080
+        fr = frame_with_tears(H)
+        # overlay subtitle drawn after the filter on the WalkingLit room
+        lit = clean[("WalkingLit", H)][1]
+        img, roi_o = M.draw_text(lit, "I should get some sleep.", (int(0.30 * W), int(0.86 * H)),
+                                 size=int(40 * s), color=(244, 227, 82))
+        run(img, f"ui_overlay_after_filter_{H}p", outdir,
+            {"cameraState": "WalkingLit", "timeOfDay": "evening", "rois": {"uiOverlay": [roi_o]}},
+            {"c": "PASS", "a": "PASS", "b": "PASS", "e": "PASS"})
+        # menu text drawn before the filter on the menu backdrop
+        mscene, roi_m = M.draw_text(M.menu(H, W), "NEW GAME", (int(0.08 * W), int(0.30 * H)),
+                                    size=int(64 * s), color=(235, 235, 235))
+        mscene, roi_m2 = M.draw_text(mscene, "Quit", (int(0.08 * W), int(0.45 * H)),
+                                     size=int(64 * s), color=(200, 60, 40))
+        mout = R.render(mscene, "Menu", frame=fr)
+        run(mout, f"ui_menu_before_filter_{H}p", outdir,
+            {"cameraState": "Menu", "timeOfDay": "menu", "rois": {"uiMenu": [roi_m, roi_m2]}},
+            {"c": "PASS", "e": "PASS"})
+        # negatives: overlay text that went through the filter; menu text that did not
+        sc, roi_bad_o = M.draw_text(M.room(H, W, "evening"), "I should get some sleep.",
+                                    (int(0.30 * W), int(0.86 * H)), size=int(40 * s),
+                                    color=(244, 227, 82))
+        run(R.render(sc, "WalkingLit", frame=fr), f"neg_overlay_through_filter_{H}p", outdir,
+            {"cameraState": "WalkingLit", "rois": {"uiOverlay": [roi_bad_o]}}, {"c": "FAIL"})
+        img, roi_bad_m = M.draw_text(clean[("Menu", H)][1], "NEW GAME", (int(0.08 * W), int(0.30 * H)),
+                                     size=int(64 * s), color=(235, 235, 235))
+        run(img, f"neg_menu_not_filtered_{H}p", outdir,
+            {"cameraState": "Menu", "rois": {"uiMenu": [roi_bad_m]}}, {"c": "FAIL"})
+
+    # ------------------------------------------------------------------ negative controls
+    print("== negative controls (the named check must FAIL)")
+    meta = {"scene": "synthetic", "timeOfDay": "evening", "cameraState": "WalkingLit"}
+    for (W, H) in ((1920, 1080), (2560, 1440)):
+        scene, base, fr = clean[("WalkingLit", H)]
+        tag = f"{H}p"
+        # (a) grain
+        run(R.render(scene, "WalkingLit", frame=fr, noise_lines=480), f"neg_grain_480_rows_{tag}", outdir, meta,
+            {"a": "FAIL", "b": "PASS"})
+        run(R.render(scene, "WalkingLit", frame=fr, noise_lines=200), f"neg_grain_200_rows_{tag}", outdir, meta,
+            {"a": "FAIL", "b": "PASS"})
+        run(R.render(scene, "WalkingLit", frame=fr, grain=0.0), f"neg_grain_off_{tag}", outdir, meta,
+            {"a": "FAIL", "b": "PASS"})
+        # (b) bleed
+        run(R.render(scene, "WalkingLit", frame=fr, bleed_direction=-1), f"neg_bleed_mirrored_{tag}", outdir,
+            meta, {"b": "FAIL", "a": "PASS"})
+        run(R.render(scene, "WalkingLit", frame=fr, bleed_symmetric=True), f"neg_bleed_symmetric_taps_{tag}",
+            outdir, meta, {"b": "FAIL", "a": "PASS"})
+        run(R.render(scene, "WalkingLit", frame=fr, bleed_vertical=True), f"neg_bleed_also_vertical_{tag}",
+            outdir, meta, {"b": "FAIL"})
+        run(R.render(scene, "WalkingLit", frame=fr, bleed_px=0.0), f"neg_bleed_off_{tag}", outdir, meta,
+            {"b": "FAIL", "a": "PASS"})
+        # symmetric Gaussian horizontal blur instead of the one-sided bleed (applied before the gain)
+        run(gauss_instead_of_bleed(scene, fr), f"neg_symmetric_gauss_blur_{tag}", outdir, meta,
+            {"b": "FAIL"})
+        # (d) lifted blacks
+        run(np.clip(base.astype(np.int32) + 8, 0, 255).astype(np.uint8), f"neg_lifted_blacks_{tag}", outdir,
+            meta, {"d": "FAIL"})
+        # (e) scanlines: every second row darkened by 10 %
+        sl = base.astype(np.float32)
+        sl[::2] *= 0.9
+        run(np.floor(sl + 0.5).astype(np.uint8), f"neg_scanlines_{tag}", outdir, meta, {"e": "FAIL"})
+        sl = base.astype(np.float32)
+        sl[::3] *= 0.92
+        run(np.floor(sl + 0.5).astype(np.uint8), f"neg_scanlines_every_3rd_row_{tag}", outdir, meta, {"e": "FAIL"})
+        # (e) pixelation: nearest-neighbour to 320 rows and back
+        run(pixelate(base, 320), f"neg_pixelated_320_{tag}", outdir, meta, {"e": "FAIL"})
+    # (e) vignette on a flat field
+    H, W = 1080, 1920
+    yy, xx = np.mgrid[0:H, 0:W]
+    rr = np.sqrt(((xx + 0.5) / W - 0.5) ** 2 + ((yy + 0.5) / H - 0.5) ** 2) / np.sqrt(0.5)
+    vig = 1.0 - 0.35 * rr ** 2
+    vf = np.floor(ff.astype(np.float32) * vig[..., None] + 0.5).astype(np.uint8)
+    run(vf, "neg_vignette_flat_field", outdir, {"cameraState": "WalkingLit", "rois": {"flatField": True},
+                                                "skip": ["a", "b", "d"]}, {"e": "FAIL"})
+    # vignette on a normal frame is informational only: must not fail (e) by itself
+    scene, base, fr = clean[("WalkingLit", 1080)]
+    vb = np.floor(base.astype(np.float32) * vig[..., None] + 0.5).astype(np.uint8)
+    r = run(vb, "info_vignette_content_frame", outdir, meta, {"e": "PASS"})
+    print(f"       (content-frame corner/centre {r['checks']['e']['vignette_corner_centre']} is informational)")
+
+    # ------------------------------------------------------------------ N/A and skip semantics
+    print("== N/A handling: an unmeasurable check fails the frame unless skipped")
+    H, W = 1080, 1920
+    df = R.render(M.dark_flat(H, W), "WalkingLit", frame=4)
+    r = run(df, "na_dark_flat_no_edges", outdir, {"cameraState": "WalkingLit"}, {"a": "PASS", "b": "N/A"})
+    r2 = run(df, "na_dark_flat_skip_b", outdir, {"cameraState": "WalkingLit", "skip": ["bleed", "luma"]},
+             {"a": "PASS", "b": "SKIP", "e": "PASS"})
+    sem_ok = r["result"] == "FAIL" and r2["result"] == "PASS"
+    print(f"{'ok  ' if sem_ok else 'BAD '} overall result {r['result']} without skip (want FAIL), "
+          f"{r2['result']} with skip (want PASS)")
+    if not sem_ok:
+        FAILS.append("na_semantics")
+
+    # ------------------------------------------------------------------ other states (informational)
+    print("== other camera states (informational; state default skips applied)")
+    for state, var in (("SeatedLit", "evening"), ("SeatedDarkNoGain", "night"), ("AwakeBed", "evening"),
+                       ("DrowsyBedLit", "evening"), ("DrowsyBedDark", "night")):
+        out = R.render(M.room(H, W, var), state, frame=3, time=1.0)
+        p = save(out, f"info_{state}_1080p", outdir, {"cameraState": state, "timeOfDay": var})
+        rr = LC.check_image(p)
+        print(f"     {state:<18} " + " ".join(f"{c}:{rr['checks'][c]['status']:<4}" for c in LC.CHECK_IDS)
+              + "  " + "; ".join(f"{c}: {rr['checks'][c]['reason']}" for c in LC.CHECK_IDS
+                                 if rr['checks'][c]['status'] in ("FAIL", "N/A"))[:300])
+
+    # ------------------------------------------------------------------ CLI smoke test
+    print("== CLI smoke test (batch mode, --json, --md-row)")
+    import subprocess
+    js = os.path.join(outdir, "batch.json")
+    sub = os.path.join(outdir, "cli")
+    os.makedirs(sub, exist_ok=True)
+    for name in ("pos_WalkingLit_1080p", "neg_grain_off_1080p"):
+        for ext in (".png", ".json"):
+            with open(os.path.join(outdir, name + ext), "rb") as src, open(os.path.join(sub, name + ext), "wb") as dst:
+                dst.write(src.read())
+    cp = subprocess.run([sys.executable, os.path.join(HERE, "look_check.py"), sub, "--json", js, "--md-row",
+                         "--quiet"], capture_output=True, text=True)
+    rows = [ln for ln in cp.stdout.splitlines() if ln.startswith("| ")]
+    cli_ok = cp.returncode == 1 and len(rows) == 2 and all(ln.count("|") == 14 for ln in rows) and os.path.exists(js)
+    print(f"{'ok  ' if cli_ok else 'BAD '} batch exit code {cp.returncode} (want 1: one frame fails), "
+          f"{len(rows)} md rows, json {'written' if os.path.exists(js) else 'missing'}")
+    for ln in rows:
+        print("       " + ln[:200])
+    if not cli_ok:
+        FAILS.append("cli")
+        print(cp.stdout[-2000:], cp.stderr[-2000:])
+
+    # ------------------------------------------------------------------ summary
+    n = len(RESULTS) + 1
+    print(f"\n{n - len(FAILS)}/{n} controls as intended in {time.time() - t0:.0f} s"
+          + (f"; FAILED: {', '.join(FAILS)}" if FAILS else ""))
+    if a.keep:
+        print(f"frames kept in {outdir}")
+    else:
+        import shutil
+        shutil.rmtree(outdir, ignore_errors=True)
+    return 1 if FAILS else 0
+
+
+def gauss_instead_of_bleed(scene, fr, sigma=3.0):
+    """The recipe chain with the one-sided bleed replaced by a symmetric Gaussian along rows."""
+    H, W = scene.shape[:2]
+    p = R.apply_preset("WalkingLit")
+    a = R.pass_a(scene, fr, p["grain"], p["noise_lines"], R.jitter_value(fr, 0.5), R.tear_bands(fr, H))
+    r = int(3 * sigma)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    pad = np.pad(a, ((0, 0), (r, r), (0, 0)), mode="edge")
+    out = sum(pad[:, i:i + W] * k[i] for i in range(2 * r + 1))
+    return R.gain_pass(out, p["brightness"], p["gamma"])
+
+
+def pixelate(img, rows):
+    H, W = img.shape[:2]
+    cols = int(round(W * rows / H))
+    yi = (np.arange(rows) * H / rows + H / rows / 2).astype(int)
+    xi = (np.arange(cols) * W / cols + W / cols / 2).astype(int)
+    small = img[yi][:, xi]
+    yb = np.minimum((np.arange(H) * rows / H).astype(int), rows - 1)
+    xb = np.minimum((np.arange(W) * cols / W).astype(int), cols - 1)
+    return small[yb][:, xb]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

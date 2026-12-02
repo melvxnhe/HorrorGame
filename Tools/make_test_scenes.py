@@ -36,7 +36,7 @@ import numpy as np
 
 # exposure multipliers calibrated with ftf_reference (see test_look_check.py, luma controls)
 ROOM_EXPOSURE = {"evening": 0.547, "night": 0.207}
-MENU_EXPOSURE = 0.453
+MENU_EXPOSURE = 0.493
 
 
 def _grid(H, W):
