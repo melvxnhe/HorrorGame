@@ -77,3 +77,16 @@ One line per decision or deviation from the report (`docs/fears-to-fathom-visual
 | U8 | 2026-12-02 | Texting window is our own design: frosted dark glass panel, teal accent #3E7C6D for sent bubbles, warm neutral #E9E6DE for received, no title-bar dots, placeholder texts of our own. The validator rejects the original's #0980FF / #F3F3F3 pair. | Brief ("in our own design, inspired by §8.2") and rule 5. Kept from §8.2: floating window, bubbles, blurred and darkened game image behind it, Inter 13, canvas 1024 x 768 match 0.956. |
 | U9 | 2026-12-02 | Menu demo: our own text title "LOOK LAB" and entries Play / Options / Credits / Quit as plain non-functional Inter Bold text on a Screen Space - Camera canvas bound at run time (plane = near + 0.04). | §8.2/§10.6 step 2 (right-aligned Inter Bold entries, canvas inside the filter); no game logo or entries (rule 5); no functionality (out of scope). |
 | U10 | 2026-12-02 | All UI sprites are drawn by code (ring, dot, rounded panel, soft shadow, avatar blob) and the one deliberately pixelated element is our own 14 x 14 envelope icon, point filtered. Notification slide uses a smoothstep ease; canvas sorting: menu 0, HUD 10, notification 20, texting 30, title card 100. | §8.2 (the original's only pixelated element is a 14 x 14 icon; durations 1/5/1 s without a curve); rule 5. |
+
+## Look Lab
+
+| ID | Date | Decision | Reason / report section |
+|---|---|---|---|
+| LL1 | 2026-12-02 | Debug keys are bound from one table (`LookLabKeyMap`), unit-tested for clashes against the viewer and rig-input keys. | Brief: visual triggers are debug keys, not game systems. A clash fails a test instead of surprising the user. |
+| LL2 | 2026-12-02 | The dark (night) state is applied by `LookLabTimeOfDay` at scene start. | `FtfViewpointRig.dark` is not serialized; night bob amplitude 3 cm per §8.1. |
+| LL3 | 2026-12-02 | The assembler keeps the original capture camera, inactive, instead of deleting it. | `LookCapture` finds the active `FtfLookCamera`; Editor captures keep working and the pre-assembly setup can be restored. |
+| LL4 | 2026-12-02 | One `AudioListener` under `LookLabRuntime`; rig prefabs carry none. | Audio is out of scope; this only avoids the 0-or-2-listeners warning on rig switches. |
+| LL5 | 2026-12-02 | Player captures use true Screen Space - Overlay UI; texting and notification shots skip check (c). | Closes open point L13 (§10.6: overlay UI is drawn after the filter). Their text sits on panels, so the trail metric has no flat surround. |
+| LL6 | 2026-12-02 | Player capture runs one player process per resolution, window started at that size. | `Screen.SetResolution` is unreliable under Xvfb; a wrong-size frame must never be logged as a valid shot (§10.7 pixel-based bleed). |
+| LL7 | 2026-12-02 | Builds run `FtfProjectSetup` validation first and stop on any failed check (`-ftfSkipValidate` overrides); development build only with `-ftfDev`. | §10.2 settings are part of the look. |
+| LL8 | 2026-12-02 | The GreyBox gate scene is not modified by the Look Lab assembler without re-running its capture set and look_check. | M1 gate evidence must stay valid. |
