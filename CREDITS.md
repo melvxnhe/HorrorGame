@@ -33,11 +33,15 @@ Every external asset (texture, model, sky, font, package, code snippet) is logge
 | Hanging Picture Frame 02 (Poly Haven model, 1K FBX + textures, 3,678 tris) | https://polyhaven.com/a/hanging_picture_frame_02 | James Ray Cock (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Models/hanging_picture_frame_02/`; framed picture |
 | Potted Plant 04 (Poly Haven model, 1K FBX + textures, 6,097 tris) | https://polyhaven.com/a/potted_plant_04 | James Ray Cock (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Models/potted_plant_04/`; potted plant |
 | Anthurium Botany 01 (Poly Haven model, 1K FBX + textures, 4,134 tris) | https://polyhaven.com/a/anthurium_botany_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Models/anthurium_botany_01/`; large shrub outside the window (no tree under 60k tris found) |
-| Glasshouse Sunset (Poly Haven HDRI, 2K HDR + tonemapped JPG) | https://polyhaven.com/a/glasshouse_sunset | Jarod Guest, Greg Zaal (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Skies/glasshouse_sunset_2k.hdr`, `glasshouse_sunset.jpg`; dusk sky |
-| Rogland Clear Night (Poly Haven HDRI, 2K HDR + tonemapped JPG) | https://polyhaven.com/a/rogland_clear_night | Greg Zaal (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr`, `rogland_clear_night.jpg`; night sky (starry, Milky Way) |
+| Glasshouse Sunset (Poly Haven HDRI, 2K HDR) | https://polyhaven.com/a/glasshouse_sunset | Jarod Guest, Greg Zaal (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Skies/glasshouse_sunset_2k.hdr`, `glasshouse_sunset.jpg`; dusk sky |
+| Rogland Clear Night (Poly Haven HDRI, 2K HDR) | https://polyhaven.com/a/rogland_clear_night | Greg Zaal (Poly Haven) | CC0 1.0 (page) | 2026-12-02 | `Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr`, `rogland_clear_night.jpg`; night sky (starry, Milky Way) |
+| Old Standard TT (Regular, static TTF) | https://fonts.google.com/specimen/Old+Standard+TT | The Old Standard Project Authors (copyright 2011) | SIL Open Font License 1.1 (licence text read; no Reserved Font Name) | 2026-12-02 | `Assets/FtfLook/UI/Fonts/OldStandardTT/` (subtitle serif candidate, M4) |
+| VT323 (Regular, static TTF) | https://fonts.google.com/specimen/VT323 | The VT323 Project Authors (copyright 2011) | SIL Open Font License 1.1 (licence text read; no Reserved Font Name) | 2026-12-02 | `Assets/FtfLook/UI/Fonts/VT323/` (VCR-style mono for title cards, M4) |
+| Inter (variable TTF, renamed `Inter-Variable.ttf`) | https://fonts.google.com/specimen/Inter | The Inter Project Authors (copyright 2020), https://github.com/rsms/inter | SIL Open Font License 1.1 (licence text read; no Reserved Font Name) | 2026-12-02 | `Assets/FtfLook/UI/Fonts/Inter/` (body UI font, M4) |
 
 ## Not used / forbidden
 
 - Anything from the Fears to Fathom games: game assets, code, logo, texts, extracted fonts (CLAUDE.md rule 5).
 - Paid store assets: VHS Pro, Camera Filter Pack (route A, report §10.1). We use route B only.
+- VCR OSD Mono and Jenriv (the fonts the game itself uses): not used. No licence text could be found for VCR OSD Mono (checked 2026-12-02); OFL look-alikes are used instead.
 - Any asset without a clear license (CC0 or equivalent permissive only for art; check fonts separately).

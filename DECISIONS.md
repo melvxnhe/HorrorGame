@@ -55,6 +55,8 @@ One line per decision or deviation from the report (`docs/fears-to-fathom-visual
 
 | # | Date | Decision / deviation | Reason |
 |---|---|---|---|
+| G1 | 2026-12-02 | Skies: Poly Haven 2K HDRIs `glasshouse_sunset` (dusk) and `rogland_clear_night` (night) as cubemap skyboxes; the 8K tonemapped JPGs were dropped. | §10.3 step 12: a dusk and a night skybox, mostly seen through windows. 75 MB of JPG adds nothing at window size; the original's skies are small LDR cubemaps (§6.1). |
+| G2 | 2026-12-02 | No CC0 floor lamp, tree (all above 60k triangles), mattress, fence or street lamp was found: these are built from primitives with the sourced CC0 textures. | Rule 3/4 (CC0 only, two sources); §10.3 step 1 asks for simple modular geometry anyway. |
 
 ## Camera
 
@@ -66,3 +68,4 @@ One line per decision or deviation from the report (`docs/fears-to-fathom-visual
 | # | Date | Decision / deviation | Reason |
 |---|---|---|---|
 | U1 | 2026-12-02 | TextMesh Pro Essentials (Liberation Sans, OFL) imported to `Assets/TextMesh Pro/` for the grey-box UI test only. | §10.6 step 3 needs TMP; the gate test uses the default font, the real subtitle/title fonts are chosen in M4. |
+| U2 | 2026-12-02 | Fonts: Old Standard TT (serif, subtitles; Libre Baskerville as fallback if too thin), VT323 (VCR-style mono, title cards), Inter (body UI), all SIL OFL 1.1, instead of the game's Jenriv and VCR OSD Mono (§8.2, §10.6 steps 3-5). | Brief: "free serif font", "free VCR-style mono font"; rule 5 (nothing taken from the game); no licence text could be found for VCR OSD Mono. Final pick by eye in M4. |
