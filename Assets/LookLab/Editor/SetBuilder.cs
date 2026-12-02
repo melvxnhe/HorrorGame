@@ -44,6 +44,7 @@ namespace LookLab.EditorTools
 
         /// <summary>M3 entry: same geometry and layout, Mixed lamps inactive, night sun and sky (§10.3 step 11). Not used in M2.</summary>
         public static void BuildNight() { Build(SetLightingConfig.Night); }
+        public static void BuildNightBatch() { RunBatch(() => Build(SetLightingConfig.Night)); }
 
         static void RunBatch(Action a)
         {
@@ -138,8 +139,8 @@ namespace LookLab.EditorTools
             Flat("PostMetal", new Color(0.08f, 0.08f, 0.08f), 0.4f);
             Flat("Cord", new Color(0.03f, 0.03f, 0.03f), 0.2f);
             Flat("FencePaint", new Color(0.55f, 0.55f, 0.52f), 0.3f);
-            Flat("NeighbourWall", new Color(0.30f, 0.29f, 0.30f), 0.2f);
-            Flat("NeighbourRoof", new Color(0.12f, 0.11f, 0.12f), 0.2f);
+            Flat("NeighbourWall", new Color(0.07f, 0.065f, 0.07f), 0.2f);      // dark silhouettes against the dusk sky (G13)
+            Flat("NeighbourRoof", new Color(0.04f, 0.035f, 0.04f), 0.2f);
             Flat("TreeDark", new Color(0.07f, 0.12f, 0.06f), 0.1f);
             Flat("TrunkDark", new Color(0.10f, 0.08f, 0.06f), 0.1f);
             Flat("Hedge", new Color(0.12f, 0.20f, 0.09f), 0.1f);
@@ -147,6 +148,9 @@ namespace LookLab.EditorTools
             Flat("Pillow", new Color(0.78f, 0.77f, 0.72f), 0.15f);
             Flat("Mattress", new Color(0.72f, 0.70f, 0.66f), 0.15f);
             Flat("DoorLeaf", new Color(0.55f, 0.55f, 0.50f), 0.4f);
+            Flat("PrintMat", new Color(0.92f, 0.78f, 0.40f), 0.15f);          // mounted print board, yellow (G18: a saturated, bright board gives a clear chroma trail)
+            Flat("PrintArt", new Color(0.10f, 0.09f, 0.08f), 0.3f);
+            Flat("BlackLacquer", new Color(0.035f, 0.03f, 0.028f), 0.45f);    // hall console (G17)
             Flat("BookA", new Color(0.22f, 0.10f, 0.08f), 0.2f); Flat("BookB", new Color(0.10f, 0.14f, 0.20f), 0.2f);
             Flat("BookC", new Color(0.30f, 0.26f, 0.16f), 0.2f); Flat("BookD", new Color(0.14f, 0.20f, 0.12f), 0.2f);
         }

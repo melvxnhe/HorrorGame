@@ -24,6 +24,7 @@ namespace LookLab.EditorTools
 
         /// <summary>M3 entry (not used in M2).</summary>
         public static void BakeNight() { Bake(SetLightingConfig.Night); }
+        public static void BakeNightBatch() { RunBatchBake(() => Bake(SetLightingConfig.Night)); }
 
         static void RunBatchBake(Func<bool> a)
         {
@@ -95,7 +96,7 @@ namespace LookLab.EditorTools
             Check("Ambient=(0.158,0.162,0.165) fog=off", RenderSettings.ambientMode == UnityEngine.Rendering.AmbientMode.Flat && Mathf.Approximately(RenderSettings.ambientLight.r, 0.158f) && Mathf.Approximately(RenderSettings.ambientLight.g, 0.162f) && Mathf.Approximately(RenderSettings.ambientLight.b, 0.165f) && !RenderSettings.fog, RenderSettings.ambientLight.ToString("F3") + " fog=" + RenderSettings.fog);
             int mixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Mixed);
             int baked = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(l => l.lightmapBakeType == LightmapBakeType.Baked);
-            Check("Lights", mixed == 7 && baked == 9, mixed + " Mixed lamps, " + baked + " Baked area lights, sun " + RenderSettings.sun.lightmapBakeType);
+            Check("Lights", mixed == MixedLamps.Length && baked == Fills.Length, mixed + " Mixed lamps, " + baked + " Baked area lights, sun " + RenderSettings.sun.lightmapBakeType);
             CheckMixedOverlap();
             LightmapStats(maps);
             Debug.Log("FTF-BAKE done: " + (checks - fails) + "/" + checks + " checks pass, " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");

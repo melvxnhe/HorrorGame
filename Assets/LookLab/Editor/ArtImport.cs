@@ -41,16 +41,27 @@ namespace LookLab.EditorTools
             public float tile;                  // metres that one texture repeat covers along U (V keeps the texel density: x aspect)
             public bool ao, packSmooth, packMetal;
             public float aspect = 1f;           // height / width of the colour map
+            public Color tint = Color.white;    // material _Color: darkens the photo albedo without touching the source texture (M2 tuning, DECISIONS G13)
+            public float bumpScale = 1f;        // normal-map strength (G13: the wallpaper relief read as embossed plaster under grazing lamp light)
         }
+
+        // ---- albedo tints (M2 tuning pass, DECISIONS G13; multiply the texture). Effective mean albedo in the comment.
+        public static Color WallpaperTint = new Color(0.39f, 0.31f, 0.21f);   // 0.88 beige -> about (0.34, 0.27, 0.18) ochre-brown
+        public static Color PlasterTint = new Color(0.55f, 0.46f, 0.34f);     // 0.75 -> about (0.41, 0.34, 0.25)
+        public static Color CeilingTint = new Color(0.35f, 0.32f, 0.28f);     // 0.85 -> about (0.30, 0.27, 0.23)
+        public static Color CarpetTint = new Color(0.48f, 0.43f, 0.38f);      // 0.74/0.69/0.58 -> about (0.35, 0.30, 0.22)
+        public static Color SofaTint = new Color(0.62f, 0.62f, 0.55f);        // pink-reading light fabric -> muted grey-olive (0.28, 0.25, 0.20)
+        public static Color DuskTintDefault = new Color(0.58f, 0.32f, 0.24f, 0.5f);
 
         public static readonly MatSpec[] Specs =
         {
-            new MatSpec { key = "Wallpaper", set = "Wallpaper001A", prefix = "Wallpaper001A_2K-JPG", tile = 2.4f },
-            new MatSpec { key = "Plaster",   set = "PaintedPlaster017", prefix = "PaintedPlaster017_2K-JPG", tile = 2.4f, aspect = 0.5f },
+            // Tints (G13): the ambientCG photo albedos are 0.75-0.88 (light beige); fig 1/4 show a darker ochre-brown wallpaper, a darker ceiling and carpet.
+            new MatSpec { key = "Wallpaper", set = "Wallpaper001A", prefix = "Wallpaper001A_2K-JPG", tile = 2.4f, tint = WallpaperTint, bumpScale = 0.3f },
+            new MatSpec { key = "Plaster",   set = "PaintedPlaster017", prefix = "PaintedPlaster017_2K-JPG", tile = 2.4f, aspect = 0.5f, tint = PlasterTint },
             new MatSpec { key = "Floor",     set = "WoodFloor070", prefix = "WoodFloor070_2K-JPG", tile = 2.0f, packSmooth = true },
-            new MatSpec { key = "Carpet",    set = "Carpet016", prefix = "Carpet016_2K-JPG", tile = 2.0f, ao = true },
+            new MatSpec { key = "Carpet",    set = "Carpet016", prefix = "Carpet016_2K-JPG", tile = 2.0f, ao = true, tint = CarpetTint },
             new MatSpec { key = "Siding",    set = "WoodSiding009", prefix = "WoodSiding009_2K-JPG", tile = 2.4f, ao = true, aspect = 0.5f },
-            new MatSpec { key = "Ceiling",   set = "Plaster002", prefix = "Plaster002_1K-JPG", tile = 2.0f },
+            new MatSpec { key = "Ceiling",   set = "Plaster002", prefix = "Plaster002_1K-JPG", tile = 2.0f, tint = CeilingTint },
             new MatSpec { key = "Trim",      set = "Wood049", prefix = "Wood049_1K-JPG", tile = 1.5f },
             new MatSpec { key = "DarkWood",  set = "Wood029", prefix = "Wood029_1K-JPG", tile = 1.5f },
             new MatSpec { key = "Linen",     set = "Fabric036", prefix = "Fabric036_1K-JPG", tile = 1.2f, ao = true },
@@ -61,6 +72,7 @@ namespace LookLab.EditorTools
         };
 
         public static MatSpec Spec(string key) { return Specs.FirstOrDefault(s => s.key == key); }
+
 
         public static float SmoothMin = 0.2f, SmoothMax = 0.6f;     // clamp of the derived constant smoothness
 
@@ -73,13 +85,15 @@ namespace LookLab.EditorTools
             public bool cutout;
             public bool gi = true;                 // Contribute GI; plants stay probe-lit: the thin leaf geometry of PottedPlant produced a lattice of artefacts in the lightmap of the whole set (see SetBuilder notes)
             public string fallbackMat = "Metal";   // material key for slots without a texture set
+            public Color tint = Color.white;       // _Color of the model's materials (G13)
+            public string overrideMat;             // use this environment material for every slot (G13: the coffee table's atlas mapped a stretched X onto the top)
         }
 
         public static readonly ModelSpec[] Models =
         {
-            new ModelSpec { prefab = "Sofa", fbxDir = "Sofa_01", fbx = "Sofa_01_1k", scale = 1.25f },                      // 1.57 m -> 1.96 m wide
+            new ModelSpec { prefab = "Sofa", fbxDir = "Sofa_01", fbx = "Sofa_01_1k", scale = 1.25f, tint = SofaTint },     // 1.57 m -> 1.96 m wide
             new ModelSpec { prefab = "Armchair", fbxDir = "modern_arm_chair_01", fbx = "modern_arm_chair_01_1k", scale = 1.0f },
-            new ModelSpec { prefab = "CoffeeTable", fbxDir = "modern_coffee_table_01", fbx = "modern_coffee_table_01_1k", scale = 1.0f },
+            new ModelSpec { prefab = "CoffeeTable", fbxDir = "modern_coffee_table_01", fbx = "modern_coffee_table_01_1k", scale = 1.0f, overrideMat = "CoffeeTableWood" },
             new ModelSpec { prefab = "Desk", fbxDir = "WoodenTable_01", fbx = "WoodenTable_01_1k", scale = 1.3f },            // 0.55 m high bench -> 0.71 m, 2.34 m wide
             new ModelSpec { prefab = "DeskChair", fbxDir = "SchoolChair_01", fbx = "SchoolChair_01_1k", scale = 1.0f },
             new ModelSpec { prefab = "Bed", fbxDir = "GothicBed_01", fbx = "GothicBed_01_1k", scale = 1.0f },
@@ -307,6 +321,7 @@ namespace LookLab.EditorTools
                 string col = dir + "_Color.jpg", nrm = dir + "_NormalGL.jpg", rgh = dir + "_Roughness.jpg", ao = dir + "_AmbientOcclusion.jpg", met = dir + "_Metalness.jpg";
                 var m = NewStandard();
                 m.SetTexture("_MainTex", Tex(col)); SetNormal(m, Tex(nrm));
+                m.SetColor("_Color", s.tint); m.SetFloat("_BumpScale", s.bumpScale);
                 if (s.ao && File.Exists(ao)) { m.SetTexture("_OcclusionMap", Tex(ao)); m.SetFloat("_OcclusionStrength", 1f); }
                 float meanRough = MeanRoughness(rgh);
                 string note;
@@ -331,6 +346,8 @@ namespace LookLab.EditorTools
                 Debug.Log("FTF-IMPORT material " + s.key + ": " + note);
             }
             SaveEmissive("BulbEmissive", new Color(0.1f, 0.1f, 0.1f), ShadeEmission);
+            // plain stained wood for the coffee table: its texture atlas put a stretched X onto the top (G13)
+            var ct = NewStandard(); ct.SetColor("_Color", new Color(0.42f, 0.30f, 0.20f)); ct.SetFloat("_Glossiness", 0.4f); SaveMaterial(ct, "CoffeeTableWood");
             // glass of the picture frame and any window pane
             var glass = NewStandard(); SetTransparent(glass, new Color(0.9f, 0.95f, 1f, 0.05f)); glass.SetFloat("_Glossiness", 0.9f); SaveMaterial(glass, "Glass");
         }
@@ -358,7 +375,7 @@ namespace LookLab.EditorTools
                 foreach (var r in fbx.GetComponentsInChildren<Renderer>(true))
                     foreach (var m in r.sharedMaterials) if (m != null && !slotNames.Contains(m.name)) slotNames.Add(m.name);
                 var mats = new Dictionary<string, Material>();
-                foreach (var slot in slotNames) mats[slot] = ModelMaterial(spec, slot);
+                foreach (var slot in slotNames) mats[slot] = spec.overrideMat != null ? Mat(spec.overrideMat) : ModelMaterial(spec, slot);
 
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
                 inst.name = "Prop_" + spec.prefab;
@@ -417,6 +434,7 @@ namespace LookLab.EditorTools
                 SetCutout(m, 0.5f);
             }
             m.SetTexture("_MainTex", albedo);
+            m.SetColor("_Color", spec.tint);
             string nor = FindTex(dir, slot, "nor_gl");
             if (nor != null)
             {
@@ -432,8 +450,8 @@ namespace LookLab.EditorTools
         // ------------------------------------------------------------------ skies (§10.3 step 12, DECISIONS G1)
 
         public const string DuskSkyMat = GenMatDir + "/Sky_Dusk.mat", NightSkyMat = GenMatDir + "/Sky_Night.mat";
-        public static Color DuskTint = new Color(0.72f, 0.34f, 0.20f, 0.5f), NightTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
-        public static float DuskExposure = 0.30f, NightExposure = 0.60f, DuskRotation = 180f, NightRotation = 0f;
+        public static Color DuskTint = DuskTintDefault, NightTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        public static float DuskExposure = 0.22f, NightExposure = 0.60f, DuskRotation = 180f, NightRotation = 0f;
 
         static void ImportSkies()
         {

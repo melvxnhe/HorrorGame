@@ -28,8 +28,8 @@ namespace LookLab.EditorTools
         {
             // ---- living room: interior x 0..6, z 0..4.5
             var L = new MB();
-            L.Box(new Vector3(-0.2f, -0.3f, -0.2f), new Vector3(6.2f, 0f, 4.7f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" });          // floor slab
-            L.Box(new Vector3(-0.2f, H, -0.2f), new Vector3(6.2f, H + 0.2f, 4.7f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" });             // ceiling slab
+            Slab(L, new Vector3(-0.2f, -0.3f, -0.2f), new Vector3(6.2f, 0f, 4.7f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" }, false, 0f, 6f, 0f, 4.5f);   // floor slab
+            Slab(L, new Vector3(-0.2f, H, -0.2f), new Vector3(6.2f, H + 0.2f, 4.7f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" }, true, 0f, 6f, 0f, 4.5f);     // ceiling slab
             Wall(L, true, -0.2f, 0f, -0.2f, 6.2f, "Siding", "Wallpaper", "Trim", new[] { LivSouthWin }, "Siding", "Siding");                                   // south
             Wall(L, true, 4.5f, 4.7f, -0.2f, 6.2f, "Wallpaper", "Siding", "Trim", null, "Siding", "Siding");                                                   // north
             Wall(L, false, -0.2f, 0f, 0f, 4.5f, "Siding", "Wallpaper", "Trim", new[] { LivWestWin });                                                          // west
@@ -50,8 +50,11 @@ namespace LookLab.EditorTools
 
             // ---- hallway: interior x 6.2..12.2, z 1.55..2.95 (1.4 x 6.0)
             var Hh = new MB();
-            Hh.Box(new Vector3(6.2f, -0.3f, 1.35f), new Vector3(12.2f, 0f, 3.15f), new[] { null, null, null, "Floor", "Ceiling", "Ceiling" });
-            Hh.Box(new Vector3(6.2f, H, 1.35f), new Vector3(12.2f, H + 0.2f, 3.15f), new[] { null, null, "Ceiling", "Ceiling", "Trim", "Trim" });
+            Slab(Hh, new Vector3(6.2f, -0.3f, 1.35f), new Vector3(12.2f, 0f, 3.15f), new[] { null, null, null, "Floor", "Ceiling", "Ceiling" }, false, 6.2f, 12.2f, HallZ0, HallZ1);
+            Slab(Hh, new Vector3(6.2f, H, 1.35f), new Vector3(12.2f, H + 0.2f, 3.15f), new[] { null, null, "Ceiling", "Ceiling", "Trim", "Trim" }, true, 6.2f, 12.2f, HallZ0, HallZ1);
+            // door thresholds (the room slabs' floor faces stop at the wall surfaces)
+            Hh.Quad("Floor", new Vector3(6.0f, 0f, LivDoor.lo), new Vector3(6.2f, 0f, LivDoor.lo), new Vector3(6.2f, 0f, LivDoor.hi), new Vector3(6.0f, 0f, LivDoor.hi), Vector3.up);
+            Hh.Quad("Floor", new Vector3(12.2f, 0f, BedDoor.lo), new Vector3(12.4f, 0f, BedDoor.lo), new Vector3(12.4f, 0f, BedDoor.hi), new Vector3(12.2f, 0f, BedDoor.hi), Vector3.up);
             Wall(Hh, true, 1.35f, 1.55f, 6.2f, 12.2f, "Siding", "Plaster", "Trim", new[] { HallWin });
             Wall(Hh, true, 2.95f, 3.15f, 6.2f, 12.2f, "Plaster", "Siding", "Trim", null);
             WindowFrame(Hh, true, 1.45f, HallWin.lo, HallWin.hi, HallWin.y0, HallWin.y1);
@@ -62,8 +65,8 @@ namespace LookLab.EditorTools
 
             // ---- bedroom: interior x 12.4..16.4, z 0..4
             var B = new MB();
-            B.Box(new Vector3(12.2f, -0.3f, -0.2f), new Vector3(16.6f, 0f, 4.2f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" });
-            B.Box(new Vector3(12.2f, H, -0.2f), new Vector3(16.6f, H + 0.2f, 4.2f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" });
+            Slab(B, new Vector3(12.2f, -0.3f, -0.2f), new Vector3(16.6f, 0f, 4.2f), new[] { "Ceiling", "Ceiling", null, "Floor", "Ceiling", "Ceiling" }, false, 12.4f, 16.4f, 0f, 4f);
+            Slab(B, new Vector3(12.2f, H, -0.2f), new Vector3(16.6f, H + 0.2f, 4.2f), new[] { "Trim", "Trim", "Ceiling", "Ceiling", "Trim", "Trim" }, true, 12.4f, 16.4f, 0f, 4f);
             Wall(B, true, -0.2f, 0f, 12.2f, 16.6f, "Siding", "Plaster", "Trim", new[] { BedWin }, "Siding", "Siding");                                         // south
             Wall(B, true, 4f, 4.2f, 12.2f, 16.6f, "Plaster", "Siding", "Trim", null, "Siding", "Siding");                                                      // north
             Wall(B, false, 16.4f, 16.6f, 0f, 4f, "Plaster", "Siding", "Trim", null);                                                                           // east
@@ -83,6 +86,19 @@ namespace LookLab.EditorTools
             Group("Shell_Bedroom", B, archRoot, true);
         }
 
+        // Floor / ceiling slab whose room-side face covers only the room interior (DECISIONS G15). Before, that face ran on under the walls:
+        // its lightmap texels there were half inside the walls, and the filtered lightmap bled the darkness back out as a wavy band along the
+        // ceiling-wall junction. The outer faces of the slab stay (light-leak protection).
+        static void Slab(MB mb, Vector3 mn, Vector3 mx, string[] f, bool ceiling, float ix0, float ix1, float iz0, float iz1)
+        {
+            var faces = (string[])f.Clone();
+            string inner = ceiling ? faces[2] : faces[3];
+            if (ceiling) faces[2] = null; else faces[3] = null;
+            mb.Box(mn, mx, faces);
+            float y = ceiling ? mn.y : mx.y;
+            mb.Quad(inner, new Vector3(ix0, y, iz0), new Vector3(ix1, y, iz0), new Vector3(ix1, y, iz1), new Vector3(ix0, y, iz1), ceiling ? Vector3.down : Vector3.up);
+        }
+
         // ------------------------------------------------------------------ light fixtures with emissive shades (§10.3 step 10; box/frustum built, G2)
 
         static string ShadeMat { get { return tod.lampsOn ? "LampShade" : "LampShadeOff"; } }
@@ -93,7 +109,7 @@ namespace LookLab.EditorTools
             var F = new MB();
             // living room pendant (cord + shade)
             F.Box(new Vector3(2.995f, 2.30f, 2.395f), new Vector3(3.005f, H, 2.405f), "Cord");
-            F.Frustum(new Vector3(3.0f, 2.05f, 2.4f), 0.30f, 0.12f, 0.25f, 16, ShadeMat);
+            F.Frustum(new Vector3(3.0f, 2.05f, 2.4f), 0.22f, 0.10f, 0.22f, 16, ShadeMat);     // G14: 0.60 -> 0.44 m wide (less blown area and bloom in the room view)
             // floor lamp next to the sofa
             F.Frustum(new Vector3(4.75f, 0f, 4.0f), 0.17f, 0.15f, 0.03f, 14, "PostMetal");
             F.Frustum(new Vector3(4.75f, 0.03f, 4.0f), 0.014f, 0.014f, 1.27f, 8, "PostMetal");
@@ -115,7 +131,10 @@ namespace LookLab.EditorTools
             // bedside lamp on the nightstand (nightstand top 0.70)
             F.Frustum(new Vector3(13.5f, 0.70f, 3.77f), 0.075f, 0.045f, 0.22f, 12, "PostMetal");
             F.Frustum(new Vector3(13.5f, 0.88f, 3.77f), 0.17f, 0.11f, 0.20f, 16, ShadeMat);
-            Group("Fixtures", F, archRoot, true);
+            // G16: the fixtures (closed frustum shades, the light sits just below them) cast no shadows. Casting, the pendant's own shade put
+            // the whole ceiling and the top of the walls into its shadow, and the 16-sided rim drew a dark wavy band along the ceiling-wall
+            // junction (gone with the lamp shadows off; bias did not help). Every other object still casts soft shadows (§10.3 step 6).
+            Group("Fixtures", F, archRoot, true).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
         // ------------------------------------------------------------------ furniture (CC0 prefabs from ArtImport + box built pieces)
@@ -138,7 +157,7 @@ namespace LookLab.EditorTools
             Place("Armchair", new Vector3(1.35f, 0f, 3.35f), 101f);             // in the corner by the west window, facing the table
             Place("Desk", new Vector3(4.85f, 0f, 0.46f), 0f);                   // against the south wall, east of the window
             Place("DeskChair", new Vector3(4.85f, 0f, 1.25f), 180f);
-            Place("PictureFrame", new Vector3(5.0f, 1.65f, 0.02f), 0f);         // on the south wall above the desk
+            Place("PictureFrame", new Vector3(3.4f, 1.62f, 4.48f), 180f);       // on the north wall above the sofa
             Place("PottedPlant", new Vector3(0.55f, 0f, 0.55f), 20f);
 
             // bedroom
@@ -154,6 +173,15 @@ namespace LookLab.EditorTools
             Fm.Box(new Vector3(2.1f, 0f, 1.85f), new Vector3(4.7f, 0.012f, 3.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
             Fm.Box(new Vector3(6.6f, 0f, 1.85f), new Vector3(11.8f, 0.010f, 2.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
             Fm.Box(new Vector3(13.6f, 0f, 1.0f), new Vector3(15.8f, 0.012f, 2.3f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
+            // hall console (black lacquer) against the north wall between the hall lamps: its shadow gives the hall view true blacks (G17)
+            {
+                float cx0 = 8.7f, cx1 = 9.9f, cz0 = HallZ1 - 0.32f, cz1 = HallZ1, top = 0.80f;
+                Fm.Box(new Vector3(cx0, top - 0.03f, cz0), new Vector3(cx1, top, cz1), "BlackLacquer");
+                Fm.Box(new Vector3(cx0 + 0.02f, 0.12f, cz0 + 0.02f), new Vector3(cx1 - 0.02f, 0.14f, cz1), "BlackLacquer");     // low shelf
+                foreach (var lx in new[] { cx0, cx1 - 0.04f })
+                    foreach (var lz in new[] { cz0, cz1 - 0.04f })
+                        Fm.Box(new Vector3(lx, 0f, lz), new Vector3(lx + 0.04f, top - 0.03f, lz + 0.04f), "BlackLacquer");
+            }
             // wardrobe on the east wall of the bedroom: carcass + two doors + handles (box built, dark wood and metal)
             Fm.Box(new Vector3(15.78f, 0f, 0.5f), new Vector3(16.4f, 2.1f, 2.3f), new[] { "WardrobePaint", null, "WardrobePaint", "WardrobePaint", "WardrobePaint", "WardrobePaint" });
             for (int i = 0; i < 2; i++)
@@ -162,7 +190,23 @@ namespace LookLab.EditorTools
                 Fm.Box(new Vector3(15.74f, 0.08f, z0), new Vector3(15.78f, 2.04f, z0 + 0.83f), new[] { "DarkWood", "DarkWood", "DarkWood", "DarkWood", "DarkWood", "DarkWood" });
                 Fm.Box(new Vector3(15.70f, 0.95f, z0 + (i == 0 ? 0.70f : 0.06f)), new Vector3(15.74f, 1.15f, z0 + (i == 0 ? 0.74f : 0.10f)), "Metal");
             }
+            MattedPrint(Fm);
             Group("Furniture", Fm, archRoot, true);
+        }
+
+        // A mounted print on the south wall above the desk: a 3 mm light mat board (0.74, 0.72, 0.66) without a frame, a small dark print in
+        // the middle (§10.12 item 2 needs bright straight edges with a flat surround; DECISIONS G18). 1.30 x 0.80 m, centred between the
+        // window casing and the room corner: >= 0.29 m of plain board and >= 0.42 m of plain wall beside each outer edge, i.e. >= 200 px
+        // from the Desk pose (1.25 m away, square on). No dark frame (a frame band between wall and mat made a two-step profile) and only 3 mm proud
+        // of the wall (a 1.5 cm board cast a 2.5 cm soft shadow band above its top edge from the desk lamp below).
+        public static readonly Vector3 PrintCentre = new Vector3(4.94f, 1.60f, 0f);
+        public const float PrintW = 1.30f, PrintH = 0.80f, ArtW = 0.22f, ArtH = 0.16f;
+
+        static void MattedPrint(MB mb)
+        {
+            Vector3 c = PrintCentre; float x0 = c.x - PrintW / 2, x1 = c.x + PrintW / 2, y0 = c.y - PrintH / 2, y1 = c.y + PrintH / 2;
+            mb.Box(new Vector3(x0, y0, 0f), new Vector3(x1, y1, 0.003f), new[] { "PrintMat", "PrintMat", "PrintMat", "PrintMat", null, "PrintMat" });
+            mb.Box(new Vector3(c.x - ArtW / 2, c.y - ArtH / 2, 0.003f), new Vector3(c.x + ArtW / 2, c.y + ArtH / 2, 0.004f), new[] { "PrintArt", "PrintArt", "PrintArt", "PrintArt", null, "PrintArt" });
         }
 
         // Box-built bookcase (Shelf_01 is a featureless slab, DECISIONS G2): carcass + 4 shelves + rows of books. Local origin = back centre on the wall, front = +z.
@@ -260,13 +304,13 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.6f),
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.0f),         // G14: 4.6 -> 4.0
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
-            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),
+            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
             new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
             new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
-            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.0f),
-            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.6f),      // G14: 4.0 -> 4.6 (bedroom too dark against the living room)
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 4.6f),        // G14: 3.2 -> 4.6
         };
 
         struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
@@ -277,12 +321,12 @@ namespace LookLab.EditorTools
             new Fill("F_LivSouthA", new Vector3(2.0f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
-            new Fill("F_LivCeilA", new Vector3(1.8f, 2.55f, 2.25f), new Vector3(90, 0, 0), 1.72f),
-            new Fill("F_LivCeilB", new Vector3(4.4f, 2.55f, 2.25f), new Vector3(90, 0, 0), 1.72f),
+            new Fill("F_LivCeil", new Vector3(1.6f, 2.55f, 1.2f), new Vector3(90, 0, 0), 1.72f),        // G14: one living-room ceiling fill (was 2), over the dark south-west quarter
             new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
             new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
             new Fill("F_BedWin", new Vector3(14.5f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_BedCeil", new Vector3(14.4f, 2.55f, 2.0f), new Vector3(90, 0, 0), 1.72f),
+            new Fill("F_BedCeilB", new Vector3(15.3f, 2.55f, 0.9f), new Vector3(90, 0, 0), 1.2f),       // G14: second bedroom ceiling fill
         };
 
         static void BuildLights()
@@ -411,10 +455,10 @@ namespace LookLab.EditorTools
             new PoseDef("WalkBedroom", new Vector3(15.4f, 1.6f, 0.35f), new Vector3(13.4f, 0.95f, 3.5f)),
             new PoseDef("WalkHallway", new Vector3(6.5f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
             new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.9f, -8f)),
-            new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.2f, 0.9f, 0.5f)),
-            new PoseDef("Desk", new Vector3(4.9f, 1.2f, 1.4f), new Vector3(4.9f, 0.95f, 0.15f)),
-            new PoseDef("Bed", new Vector3(14.7f, 1.0f, 3.3f), new Vector3(14.6f, 0.9f, 0.0f)),
-            new PoseDef("DarkCornerEvening", new Vector3(9.2f, 1.5f, 2.2f), new Vector3(9.2f, 1.5f, 3.2f)),
+            new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.9f, 0.9f, 0.5f)),      // G17: turned 12 degrees towards the desk lamp (was x 3.2)
+            new PoseDef("Desk", new Vector3(4.94f, 1.2f, 1.4f), new Vector3(4.94f, 1.45f, 0.15f)),    // G18: square on, looking up at the print above the desk (was down at the desk top)
+            new PoseDef("Bed", new Vector3(14.7f, 1.25f, 3.1f), new Vector3(14.6f, 1.0f, 0.0f)),     // sitting up in bed, head below the canopy (G-tuning)
+            new PoseDef("DarkCornerEvening", new Vector3(2.2f, 1.5f, 2.4f), new Vector3(0.6f, 1.3f, 4.5f)),      // G17: living-room north-west corner behind the armchair, out of the lamps' reach   // G17: bedroom south-west corner, away from both lamps
             // development views (not part of the capture set; used with LookCapture set "evdebug")
             new PoseDef("DbgLivingSE", new Vector3(5.8f, 2.0f, 0.3f), new Vector3(1.0f, 0.8f, 3.6f)),
             new PoseDef("DbgLivingSW", new Vector3(0.3f, 2.0f, 0.3f), new Vector3(4.6f, 0.7f, 3.6f)),
@@ -447,11 +491,21 @@ namespace LookLab.EditorTools
         {
             // Clean measurement targets (Tools/README.md: edges need >= 70 px of flat surface on both sides). The window is open, so the casing
             // (dark wood) meets the lit wall at a straight edge; the sky and the dark yard behind it stay dark.
-            Roi(RoiKind.DarkFlat, "DarkCornerEvening", "HallNorthWall", new Vector3(9.2f, 1.5f, 2.95f), new Vector3(1.6f, 1.0f, 0.02f));
+            Roi(RoiKind.DarkFlat, "DarkCornerEvening", "LivingNorthWallWest", new Vector3(0.95f, 1.75f, 4.5f), new Vector3(1.0f, 0.6f, 0.02f));
             Roi(RoiKind.DarkFlat, "WalkHallway", "HallSouthWall", new Vector3(7.6f, 1.5f, 1.55f), new Vector3(0.9f, 0.7f, 0.02f));
             Roi(RoiKind.VerticalEdge, "WindowView", "WindowLeftCasing", new Vector3(1.33f, 1.5f, 0.02f), new Vector3(0.5f, 0.5f, 0.02f));
             Roi(RoiKind.HorizontalEdge, "WindowView", "WindowHeadCasing", new Vector3(2.6f, 2.17f, 0.02f), new Vector3(0.9f, 0.5f, 0.02f));
             Roi(RoiKind.VerticalEdge, "Sofa", "WindowLeftCasing", new Vector3(1.33f, 1.5f, 0.02f), new Vector3(0.5f, 0.5f, 0.02f));
+            // the mounted print above the desk (G18), seen square-on from the Desk pose: east vertical edge, top and bottom edges
+            // (left of the print centre, away from the desk lamp)
+            {
+                Vector3 c = PrintCentre; float hw = PrintW / 2, hh = PrintH / 2;
+                // Only the east edge (wall -> board, next to the desk lamp) is a vertical ROI: on the west edge the board's own lamp gradient
+                // (falling off away from the lamp) reads as a left "tail" of 0.02-0.03 and pushed the right share to 0.68-0.76 between bakes.
+                Roi(RoiKind.VerticalEdge, "Desk", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeTop", new Vector3(c.x - 0.35f, c.y + hh, 0.01f), new Vector3(0.4f, 0.3f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeBottom", new Vector3(c.x - 0.35f, c.y - hh, 0.01f), new Vector3(0.4f, 0.36f, 0.02f));
+            }
             Roi(RoiKind.VerticalEdge, "WalkLiving", "DoorLeftCasing", new Vector3(6.0f, 1.2f, 1.73f), new Vector3(0.02f, 0.5f, 0.4f));
         }
 

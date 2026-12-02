@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 546e76ca90d0002c7aa75582d1565d4c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 35227b1b1fa5f31ce9b28e531e150b57, type: 2}
+      objectReference: {fileID: 2100000, guid: 6fb83e6f4cfa07af6b36eb8c4bf5c90a, type: 2}
     - target: {fileID: 919132149155446097, guid: 546e76ca90d0002c7aa75582d1565d4c, type: 3}
       propertyPath: m_Name
       value: CoffeeTable
