@@ -69,10 +69,13 @@ import numpy as np
 # ===================================================================================================
 # ---- (a) grain grid -------------------------------------------------------------------------------
 GRAIN_LINES = 240                 # §4.1 row 4, §10.12 item 1: grid of 240 rows per screen height
-GRAIN_FREQ_TOL = 0.025            # +-2.5 % (+-6 c/H): the report found the peak at "exactly 240/H" on
-                                  # 7 heights (§4.3 table); 2.5 % covers the Hann main lobe of a
-                                  # partly gappy 1-D signal and rejects the nearest wrong grids
-                                  # (200 or 256 rows = 17 % / 7 % away, 480 = a different line set)
+GRAIN_FREQ_TOL = 0.015            # +-1.5 % (+-3.6 c/H): the report found the peak at "exactly 240/H" on
+                                  # 7 heights (§4.3 table). Lossless captures land on 240.0 c/H every time
+                                  # (86 of 86 passing frames, Unity and synthetic, 1080p and 1440p); the Hann
+                                  # main lobe of the 4x padded spectrum is about +-2 c/H. Was 2.5 % (+-6 c/H)
+                                  # until M2: a grain-free grey-box frame (LampEdge-grainOff, 1080p) showed a
+                                  # content line at 236 c/H that the wider window accepted as the grid.
+                                  # Rejects 200 / 256 / 480-row grids (17 % / 7 % / harmonic set) as before
 GRAIN_SNR_MIN = 12.0              # peak / median spectrum. Report fig 9 shows 35-50 in JPEG frames;
                                   # pure noise gives max/median ~5-6 over the tolerance window
 GRAIN_FOREIGN_MAX = 1.0           # "no stronger peak elsewhere" (brief): non-harmonic peak / 240 peak
