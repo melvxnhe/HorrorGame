@@ -80,6 +80,7 @@ namespace LookLab.EditorTools
                 case "greybox": return GreyBoxList();
                 case "evening": return EveningList();
                 case "evdebug": return EveningDebugList();
+                case "evposes": return EveningPoseList();
                 default: throw new ArgumentException("unknown capture set '" + set + "' (known: greybox, evening)");
             }
         }
@@ -112,10 +113,13 @@ namespace LookLab.EditorTools
         // walking room views and the sofa; the window view, the dark corner and the other seated/bed shots have no report target.
         static CaptureEntry EE(string pose, FtfRecipeLook.CameraState state, bool target, params string[] skip)
         {
-            var e = new CaptureEntry { scenePath = SetBuilder.EveningScenePath, scene = "Evening", pose = pose, state = state, skip = skip, timeOfDay = "evening" };
+            // (b) bleed is skipped on real interior content: it needs sharp, bright, straight edges with >= 70 px of flat surround (Tools/README.md
+            // "Known limits"); this set has soft lamp-lit gradients and textured surfaces. Measured without the skip: N/A or content-limited, see LIGHTING.md.
+            var e = new CaptureEntry { scenePath = SetBuilder.EveningScenePath, scene = "Evening", pose = pose, state = state, skip = skip.Concat(new[] { "bleed" }).Distinct().ToArray(), timeOfDay = "evening" };
             float t;
             if (target && LumaTarget.TryGetValue(state, out t)) { e.expectLuma0 = t * 0.85f; e.expectLuma1 = t * 1.15f; e.notes = "§10.12 item 4 target " + t.ToString(CultureInfo.InvariantCulture) + "/255"; }
             else { e.skip = e.skip.Concat(new[] { "luma" }).Distinct().ToArray(); e.notes = "no §10.12 luma target for this shot"; }
+            e.notes += "; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box)";
             return e;
         }
 
@@ -123,7 +127,18 @@ namespace LookLab.EditorTools
         static List<CaptureEntry> EveningDebugList()
         {
             var l = new List<CaptureEntry>();
-            foreach (var pose in new[] { "DbgLivingSE", "DbgLivingSW", "DbgLivingNE", "DbgBedFoot", "DbgBedWest", "DbgHallE" })
+            foreach (var pose in new[] { "DbgSky", "DbgLivingSE", "DbgLivingSW", "DbgLivingNE", "DbgBedFoot", "DbgBedWest", "DbgHallE" })
+            {
+                var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
+            }
+            return l;
+        }
+
+        // development: one unfiltered shot of every capture pose (Captures/evposes, not committed)
+        static List<CaptureEntry> EveningPoseList()
+        {
+            var l = new List<CaptureEntry>();
+            foreach (var pose in SetBuilder.PoseNames)
             {
                 var o = EE(pose, FtfRecipeLook.CameraState.WalkingLit, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; l.Add(o);
             }
