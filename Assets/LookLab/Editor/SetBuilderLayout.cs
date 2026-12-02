@@ -516,6 +516,55 @@ namespace LookLab.EditorTools
             new PoseDef("DbgHallE", new Vector3(11.8f, 1.6f, 2.25f), new Vector3(6.5f, 1.3f, 2.25f)),
         };
 
+        // ---- walk route of the walk-mean measurement (LIGHTING.md section 13, DECISIONS G28). The report's brightness numbers are means over
+        // the longplay's walking seconds (fig 4 caption "walking mean", §7, §10.12), so the set is judged on a scripted walk, not on single views.
+        // Waypoints (x, z) in metres, defined once from the layout before tuning (>= 0.4 m from walls and tall furniture; low furniture
+        // below eye height may come closer in plan): living-room loop -> hall -> bedroom loop -> hall -> back to the start. Not tuned.
+        public static readonly Vector2[] WalkRoute =
+        {
+            new Vector2(5.0f, 2.2f),                            // start: living room, just inside the hall door
+            new Vector2(5.0f, 3.3f),                            // north along the east wall (floor lamp, north wall)
+            new Vector2(4.2f, 2.0f),                            // back south-south-west (desk, desk lamp, south window)
+            new Vector2(1.3f, 1.7f),                            // west across the room towards the west window
+            new Vector2(1.0f, 2.4f),                            // north-north-west into the dark north-west corner (armchair, bookcase)
+            new Vector2(2.3f, 2.0f),                            // east-south-east, between armchair and coffee table
+            new Vector2(2.3f, 3.15f),                           // north towards the sofa and the north wall
+            new Vector2(2.3f, 1.9f),                            // south towards the south window
+            new Vector2(5.2f, 2.2f),                            // east towards the hall door
+            new Vector2(6.6f, 2.25f),                           // through the door into the hall
+            new Vector2(11.8f, 2.2f),                           // along the hall
+            new Vector2(12.9f, 2.15f),                          // through the bedroom door
+            new Vector2(13.3f, 1.0f),                           // bedroom loop: south towards the window
+            new Vector2(15.0f, 0.85f),                          // east along the south wall (window, wardrobe)
+            new Vector2(13.2f, 1.3f),                           // back west (bookcase, door)
+            new Vector2(13.25f, 2.0f),                          // north towards the bedside lamp and the bed head
+            new Vector2(12.9f, 2.15f),                          // to the door
+            new Vector2(11.8f, 2.2f),                           // back along the hall
+            new Vector2(6.6f, 2.25f),
+            new Vector2(5.0f, 2.2f),                            // back at the start (not shot again)
+        };
+        public const float WalkStep = 0.75f, WalkEye = 1.6f, WalkPitch = 5f;     // one frame per 0.75 m of path, eye 1.6 m, pitch -5 degrees (looking down)
+
+        public struct WalkFrame { public Vector3 pos; public Quaternion rot; public float s; }
+
+        /// <summary>The walk frames: one every WalkStep metres of path from the start (the end point = start is not repeated); the camera looks
+        /// along the segment it is on (direction of travel), pitched down by WalkPitch.</summary>
+        public static List<WalkFrame> WalkFrames()
+        {
+            var segLen = new float[WalkRoute.Length - 1]; float total = 0f;
+            for (int i = 0; i < segLen.Length; i++) { segLen[i] = (WalkRoute[i + 1] - WalkRoute[i]).magnitude; total += segLen[i]; }
+            var l = new List<WalkFrame>();
+            for (int k = 0; k * WalkStep < total - 1e-3f; k++)
+            {
+                float s = k * WalkStep, acc = 0f; int i = 0;
+                while (i < segLen.Length - 1 && s >= acc + segLen[i] - 1e-4f) { acc += segLen[i]; i++; }
+                Vector2 a = WalkRoute[i], b = WalkRoute[i + 1], d = (b - a) / segLen[i], p = a + d * (s - acc);
+                float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+                l.Add(new WalkFrame { pos = new Vector3(p.x, WalkEye, p.y), rot = Quaternion.Euler(WalkPitch, yaw, 0f), s = s });
+            }
+            return l;
+        }
+
         static Transform BuildPoses()
         {
             var root = new GameObject("CapturePoses").transform;
