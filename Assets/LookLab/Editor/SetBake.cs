@@ -128,7 +128,7 @@ namespace LookLab.EditorTools
                 var px = t.GetPixels(); double sr = 0, sg = 0, sb = 0; float max = 0;
                 foreach (var c in px) { sr += c.r; sg += c.g; sb += c.b; max = Mathf.Max(max, c.maxColorComponent); }
                 int n = Math.Max(px.Length, 1); double luma = 0.299 * sr / n + 0.587 * sg / n + 0.114 * sb / n;
-                Debug.Log("FTF-BAKE probe " + r.name + " at " + r.transform.position.ToString("F2") + " intensity " + F(r.intensity) + ": " + t.width + "x" + t.height + " mean RGB " + F(sr / n) + "/" + F(sg / n) + "/" + F(sb / n) + ", mean luma " + F(luma) + ", max " + F(max) + "; 0.22 x mean x 255 = " + F(0.2209 * luma * 255.0));
+                Debug.Log("FTF-BAKE probe " + r.name + " at " + r.transform.position.ToString("F2") + " box " + r.bounds.min.ToString("F2") + ".." + r.bounds.max.ToString("F2") + " intensity " + F(r.intensity) + ": " + t.width + "x" + t.height + " mean RGB " + F(sr / n) + "/" + F(sg / n) + "/" + F(sb / n) + ", mean luma " + F(luma) + ", max " + F(max) + "; 0.22 x mean x 255 = " + F(0.2209 * luma * 255.0) + ", x intensity = " + F(0.2209 * luma * 255.0 * r.intensity) + " (normal incidence, before gain)");
             }
             AssetDatabase.DeleteAsset(tmp); AssetDatabase.Refresh();
         }

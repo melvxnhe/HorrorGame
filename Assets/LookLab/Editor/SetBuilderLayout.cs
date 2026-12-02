@@ -307,13 +307,13 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.2f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.2 (re-tune with reflections)
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.5f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.2 (re-tune with reflections)
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
             new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa); G25: 3.2 (its box off hall lamp 2: shadowmask channels)
-            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
+            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.6f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
             new Lamp("L_Hall2", new Vector3(11.9f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.9 (its box off the floor and desk lamps': shadowmask channels)
-            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
-            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.2f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.4f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 4.4f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
         };
 
         struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
@@ -325,7 +325,7 @@ namespace LookLab.EditorTools
             new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
             new Fill("F_LivCeil", new Vector3(1.6f, 2.55f, 1.2f), new Vector3(90, 0, 0), 1.72f),        // G14: one living-room ceiling fill (was 2), over the dark south-west quarter
-            new Fill("F_LivCeilB", new Vector3(4.2f, 2.55f, 3.2f), new Vector3(90, 0, 0), 1.72f),       // G19: second living-room ceiling fill (shared by both scenes)
+            new Fill("F_LivCeilB", new Vector3(4.2f, 2.55f, 1.3f), new Vector3(90, 0, 0), 1.72f),       // G19: second living-room ceiling fill (shared by both scenes)
             new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
             new Fill("F_HallCeilB", new Vector3(7.0f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),     // G19: second hall ceiling fill
             new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
@@ -388,17 +388,19 @@ namespace LookLab.EditorTools
             g.probePositions = pos.ToArray();
 
             // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe (§10.3 step 9)
-            // G26: living / bedroom probes at 1.0 m and away from the lamp right above them (the pendant filled the top face of the living probe)
-            Action<string, Vector3, Vector3, int, bool, int> rp = (name, c, size, res, box, imp) =>
+            // G26: living / bedroom probes capture at 1.0 m, away from the lamp right above them (the pendant filled the top face of the living probe).
+            // Only the capture point moves: the influence box stays on the room (box centre and size below, probe.center = box centre - capture point).
+            // A box that moved with the capture point left the ceiling and the far walls outside every interior probe: they took the exterior (sky) probe.
+            Action<string, Vector3, Vector3, Vector3, int, bool, int> rp = (name, c, boxCentre, size, res, box, imp) =>
             {
                 var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
-                p.mode = ReflectionProbeMode.Baked; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
+                p.mode = ReflectionProbeMode.Baked; p.center = boxCentre - c; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
                 p.intensity = name == "RP_Exterior" ? 1f : SetLightingConfig.InteriorReflectionIntensity; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             };
-            rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Bedroom", new Vector3(14.0f, 1.0f, 2.6f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
+            rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Bedroom", new Vector3(14.0f, 1.0f, 2.6f), new Vector3(14.4f, 1.3f, 2.0f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
         }
 
         // ------------------------------------------------------------------ lighting settings asset (§10.3 step 8)
