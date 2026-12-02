@@ -16,8 +16,9 @@ public static class FtfUiStyle
 
     // ---- subtitles (§8.2 "Narration subtitles", §10.6 step 3) ---------------------------------------------------------
     public static readonly Color32 SubtitleColor = new Color32(0xF4, 0xE3, 0x52, 0xFF); // #F4E352
-    public const float SubtitlePixelsAt1920 = 37f;
-    public const float SubtitleSize = SubtitlePixelsAt1920 / ReferenceScaleAt1920;      // 15.4167 canvas units
+    public const float SubtitleReportPixelsAt1920 = 37f;                              // §8.2, nominal size of the original face
+    public const float SubtitlePixelsAt1920 = 33f;                                    // Libre Baskerville matched to the original line width (DECISIONS U3)
+    public const float SubtitleSize = SubtitlePixelsAt1920 / ReferenceScaleAt1920;      // 13.75 canvas units
     public const float SubtitleDefaultSeconds = 3f;                                   // instant on/off, no typewriter
 
     // ---- title cards and time captions (§8.2) -------------------------------------------------------------------------

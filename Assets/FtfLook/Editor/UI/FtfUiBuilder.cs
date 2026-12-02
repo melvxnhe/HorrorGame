@@ -613,7 +613,7 @@ namespace FtfLook.EditorTools
             if (sub == null) { Add("hud subtitle", false, "missing"); return; }
             Color32 c = sub.color;
             Add("subtitle colour exactly #F4E352 (§8.2)", c.r == 0xF4 && c.g == 0xE3 && c.b == 0x52 && c.a == 255, c.r.ToString("X2") + c.g.ToString("X2") + c.b.ToString("X2") + c.a.ToString("X2"));
-            Add("subtitle font size 37/2.4 canvas units (§8.2)", Near(sub.fontSize, 37f / 2.4f, 0.01f), sub.fontSize.ToString("0.0000"));
+            Add("subtitle font size 33/2.4 canvas units (§8.2 width-matched, DECISIONS U3)", Near(sub.fontSize, FtfUiStyle.SubtitleSize, 0.01f), sub.fontSize.ToString("0.0000"));
             Add("subtitle serif font", sub.font != null && (sub.font.name == Serif.key + " SDF" || sub.font.name == SerifAlt.key + " SDF"), sub.font != null ? sub.font.name : "null");
             var mat = sub.fontSharedMaterial;
             bool noFx = mat != null && !mat.IsKeywordEnabled(ShaderUtilities.Keyword_Outline) && !mat.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay)
