@@ -86,8 +86,8 @@ namespace LookLab.EditorTools
                     float ringPx = ring.sizeDelta.x * k;
                     Report("crosshair ring at " + s.x + " (§8.2: about 24 px at 1920)", Mathf.Abs(ringPx - want) <= 0.5f, Px(ringPx));
                     float subPx = sub.fontSize * k;
-                    float subWant = 37f * s.x / 1920f;
-                    Report("subtitle font size at " + s.x + " (§8.2: 37 px at 1920)", Mathf.Abs(subPx - subWant) <= 1f, Px(subPx));
+                    float subWant = 33f * s.x / 1920f;   // FtfUiStyle.SubtitlePixelsAt1920 (this assembly does not reference FtfLook.UI)
+                    Report("subtitle font size at " + s.x + " (§8.2 width-matched: 33 px at 1920, DECISIONS U3)", Mathf.Abs(subPx - subWant) <= 1f, Px(subPx));
                 }
                 // a long sample line: does it fit on one line inside the subtitle rect at 1920?
                 var rt = (RectTransform)sub.transform; float k0 = ScaleOf(sc, Screens[0]);

@@ -60,7 +60,7 @@ static class Program
         Check("scaler 800x600 match 0 at 1920x1080 = 2.4", Near(FtfUiMath.ScaleMatch(800, 600, 0f, 1920, 1080), 2.4f));
         Check("scaler 800x600 match 0 at 2560x1440 = 3.2", Near(FtfUiMath.ScaleMatch(800, 600, 0f, 2560, 1440), 3.2f));
         Check("crosshair ring 10 units = 24 px at 1920 and 32 px at 2560", Near(10f * FtfUiMath.ScaleMatch(800, 600, 0f, 1920, 1080), 24f) && Near(10f * FtfUiMath.ScaleMatch(800, 600, 0f, 2560, 1440), 32f));
-        Check("subtitle 37/2.4 units = 37 px at 1920", Near(37f / 2.4f * FtfUiMath.ScaleMatch(800, 600, 0f, 1920, 1080), 37f, 1e-3f));
+        Check("subtitle 33/2.4 units = 33 px at 1920 (DECISIONS U3)", Near(33f / 2.4f * FtfUiMath.ScaleMatch(800, 600, 0f, 1920, 1080), 33f, 1e-3f));
         float ph = FtfUiMath.ScaleMatch(1024, 768, 0.956f, 1920, 1080);
         Check("scaler 1024x768 match 0.956 at 1920x1080 ~ 1.424", Near(ph, 1.424f, 2e-3f), ph.ToString("0.0000"));
         Check("scaler 1024x768 match 1 = height ratio", Near(FtfUiMath.ScaleMatch(1024, 768, 1f, 1920, 1080), 1080f / 768f));
