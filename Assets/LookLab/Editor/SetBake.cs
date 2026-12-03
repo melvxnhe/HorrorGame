@@ -47,7 +47,7 @@ namespace LookLab.EditorTools
             tod = ts;
             var ls = ApplyLightingSettings(ts);
             Debug.Log("FTF-BAKE start " + ts.name + ": lightmapper=" + ls.lightmapper + " samples direct/indirect/env=" + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount +
-                      " bounces=" + ls.maxBounces + " filtering=" + ls.filteringMode + " denoiserDirect/Indirect/AO=" + ls.denoiserTypeDirect + "/" + ls.denoiserTypeIndirect + "/" + ls.denoiserTypeAO +
+                      " bounces=" + ls.maxBounces + " indirectIntensity=" + ls.indirectScale + " filtering=" + ls.filteringMode + " denoiserDirect/Indirect/AO=" + ls.denoiserTypeDirect + "/" + ls.denoiserTypeIndirect + "/" + ls.denoiserTypeAO +
                       " cores=" + SystemInfo.processorCount);
             // Dev experiments only (never saved): FTF_BAKE_VARIANT="off:<ObjectName>|nofill|nomixed" bakes with objects / light groups switched off, to find
             // what pollutes a lightmap (this is how the PottedPlant / DeskLamp artefact lattice was found, DECISIONS G6).

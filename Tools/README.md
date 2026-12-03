@@ -9,7 +9,8 @@ also runs on Windows. The test suite uses nothing else.
 | `look_check.py` | Measures one PNG, or every PNG in a folder, for checks (a) to (e). Prints a table and can also write JSON and a `LOOK_LOG.md` row. Exit code 0 only if every check that applies passes. |
 | `ftf_reference.py` | numpy port of the recipe chain, line by line from `FtfRecipeCommon.hlsl`, `builtin/FtfRecipeLook.shader` and `FtfRecipeLook.cs`. It uses the same constants, the same PCG3D grain hash, the same C# tear/jitter generators and the same presets. It produces frames with known ground truth. |
 | `make_test_scenes.py` | Synthetic pre-filter scenes at any resolution (dark flat, dark room with lamps, bars, dark corner, fine detail, flat card, menu backdrop). `draw_text()` composites UI text before the filter (menu UI) or after it (overlay UI). |
-| `test_look_check.py` | Proves the checker with positive and negative controls built by the two scripts above. Runs in about 3 minutes. |
+| `test_look_check.py` | Proves the checker with positive and negative controls built by the two scripts above. Runs in about 100 s. |
+| `walk_mean.py` | Walk-mean brightness of a scripted walk set (`Captures/evening-walk`, `Captures/night-walk`; DECISIONS G28): per-frame mean luma, p1, R/B, saturation, blue share, then the walk mean, min/max, mean R/B and saturation, p1 > 6 share and PASS/FAIL. `python3 Tools/walk_mean.py <dir> --target 23.5 --tol 0.5`; exit code 0/1. |
 
 ## Usage
 
