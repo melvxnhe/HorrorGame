@@ -5,7 +5,7 @@ How the demo sets `Assets/LookLab/Scenes/LookLab_Evening.unity` and `LookLab_Nig
 `Assets/LookLab/Editor/SetLightingConfig.cs` or in the light tables of `SetBuilderLayout.cs`; tuning = changing a number and re-running the
 two commands at the end. Deviations from the report: last section, with the `DECISIONS.md` row.
 
-Status: **re-tuned with the reflection probes in the picture** (2026-12-02, DECISIONS LL13, G24-G27, G20; section 12 is the current measurement). Earlier tuning: M2 G13-G18, M3 G19-G23 (measured without reflections, superseded). Light intensities are the report's, except the night fill intensity (0.36, G20); the interior reflection probes run at intensity 0.55 (G27, the report states none).
+Status: **walk-mean pass** (2026-12-03, DECISIONS G28-G33; **section 13 is the current state and measurement**). The report's 23-24 (evening) and 12.5 (night) are judged as means over a scripted walk (G28), the albedo is back near the report's 0.5 (G29), the night fill is the report's 0.2 again (G20 removed). Earlier states: re-tune with reflections (section 12, G24-G27, superseded), M2 G13-G18, M3 G19-G23. Light intensities are all the report's; the evening interior reflection probes run at 0 and the evening lightmapper at indirect intensity 0.5 (G32; the report states neither).
 
 ## 1. Render settings (set by the builder, §10.2 step 7, §10.3 steps 4, 12, 13)
 
@@ -23,15 +23,19 @@ Status: **re-tuned with the reflection probes in the picture** (2026-12-02, DECI
 
 | Light | Count | Values | Placement rule | § |
 |---|---|---|---|---|
-| **Sun** (Directional) | 1 | colour dusk (0.49, 0.18, 0.16), intensity 0.48, Mode **Realtime**, **Soft** shadows; direction (0.94, -0.21, 0.27) = 12 degrees above the horizon from the west-south-west | low through the west living-room window; patches land on the east wall and the floor. Night: (0.14, 0.25, 0.34), same intensity | 10.3 step 7 |
-| **Baked fill** (Rectangle/Area) | 11 | white, intensity **0.2** (night scene **0.36**, G20), **Baked** only, 1.2 x 0.75..1.72 m, no shadows | 1 per window plus 1-2 per room ceiling, facing into the room (windows) or down (ceilings) | 10.3 step 5 |
+| **Sun** (Directional) | 1 | colour dusk (0.49, 0.18, 0.16), intensity 0.48, Mode **Realtime**, **Soft** shadows; evening direction (0.94, -0.21, 0.27) = 12 degrees above the horizon from the west-south-west | low through the west living-room window; patches land on the east wall and the floor. Night: (0.14, 0.25, 0.34), same intensity | 10.3 step 7 |
+| **Baked fill** (Rectangle/Area) | 9 | white, intensity **0.2** in both scenes (G31; was 0.36 at night, G20 removed), **Baked** only, 1.2 x 0.75..1.72 m, no shadows | 1 per window plus 1-2 per room ceiling, facing into the room (windows) or down (ceilings) | 10.3 step 5 |
 | **Practical lamps** (Point) | 7 | colour (0.91, 0.55, 0.35), intensity **1**, Mode **Mixed**, **Soft** shadows, range 3.2-4.6 m | one per visible lamp fixture, just below the emissive shade; ranges per lamp below (tuned, G14). The light fixtures themselves cast no shadows (G16) | 10.3 step 6 |
 
-Fill lights (`F_*`): living south window x2 (1.2 x 1.2 at x 2.0 / 3.2, z 0.3), living west window (1.2 x 1.6), living ceiling x2 (1.2 x 1.72 at (1.6, 2.55, 1.2) and (4.2, 2.55, 1.3), G25),
-hall ceiling x2 (1.2 x 0.75 at (7.0, 2.55, 2.25) and the M2 one), hall window (1.2 x 0.75), bedroom window (1.2 x 1.2), bedroom ceiling x2 (1.2 x 1.72 at (14.4, 2.55, 2.0); 1.2 x 1.2 at (15.3, 2.55, 0.9)). 11 in total (G14, G19).
+Fill lights (`F_*`, G31): living south window (1.2 x 1.2 at x 2.0, z 0.3), living west window (1.2 x 1.6), living ceiling x2 (1.2 x 1.72 at (1.6, 2.55, 1.2) and (4.2, 2.55, 1.3)),
+hall ceiling (1.2 x 0.75 at (9.2, 2.55, 2.25)), hall window (1.2 x 0.75), bedroom window (1.2 x 1.2), bedroom ceiling x2 (1.2 x 1.72 at (14.4, 2.55, 2.0); 1.2 x 1.2 at (15.3, 2.55, 0.9)). 9 in total;
+the second living south-window fill (3.2, 1.5, 0.3) and the second hall ceiling fill (7.0, 2.55, 2.25) were removed in the walk-mean pass (G31).
 
-Mixed lamps (`L_*`, position, range; re-tune values, G25): Pendant (3.0, 1.98, 2.4) **3.5** (4.6 -> 4.0 G14, -> 3.4 G23, -> 3.5 G25); FloorLamp (4.75, 1.38, 4.0) 3.2; DeskLamp (5.45, 1.06, 0.56) **3.2** (4.6 in G14, back to 3.2 for the shadowmask channels, G25);
-Hall1 (**7.4**, 2.4, 2.25) **3.6**; Hall2 (**11.9**, 2.4, 2.25) 3.2 (hall fixtures follow the lamps); BedCeiling (14.4, 2.4, 2.0) **4.4**; Bedside (13.5, 1.02, 3.77) **4.4**. The pendant shade is 0.44 m wide (was 0.60).
+Mixed lamps (`L_*`, position, range; walk-mean values, G31): Pendant (3.0, 1.98, 2.4) **3.5**; FloorLamp (4.75, 1.38, 4.0) 3.2; DeskLamp (5.45, 1.06, 0.56) 3.2 (shadowmask channels, G25);
+Hall1 (7.4, 2.4, 2.25) **3.2**; Hall2 (11.9, 2.4, 2.25) 3.2; BedCeiling (14.4, 2.4, 2.0) **3.6**; Bedside (13.5, 1.02, 3.77) **3.6**. The pendant shade is 0.44 m wide.
+
+Earlier ranges: pendant 4.6 -> 4.0 (G14) -> 3.4 (G23) -> 3.5 (G25); desk lamp 4.6 (G14) -> 3.2 (G25); hall 1 x 7.6 -> 7.4, 3.2 -> 3.6 (G25) -> 3.2 (G31); hall 2 x 10.8 -> 11.9 (G25);
+bedroom ceiling 4.0 -> 4.6 (G14) -> 4.4 (G25) -> 3.6 (G31); bedside 3.2 -> 4.6 (G14) -> 4.4 (G25) -> 3.6 (G31).
 
 **The 4-Mixed-overlap rule.** In Shadowmask mode Unity silently bakes a Mixed light that is the fifth to reach a point (and with Pixel Light Count 4 only four
 lights per object are per-pixel). `SetBuilder.CheckMixedOverlap()` (run by every build and every bake) counts, for a 0.25 m grid at y 0.1 / 1.0 / 1.7 / 2.5
@@ -58,6 +62,7 @@ Box graph now: Pendant 3, FloorLamp 3, DeskLamp 3, Hall1 6, Hall2 3, BedCeiling 
 | Lightmapper | Progressive **CPU** (no GPU in the container) |
 | Samples | direct 128, indirect 1024, environment 256, bounces 2 (min 1), sampling Fixed |
 | Filtering | Auto (resolves to OpenImageDenoise, denoiser type 2, for direct, indirect and AO) |
+| Indirect Intensity | **0.5 in the evening**, 1 (default) at night (G32, lever 5: §10.3 step 8 says the original lightmapper is unknown) |
 | Compress Lightmaps | on; padding 2; packing XAtlas (Unity 6 default); AO off |
 | Auto Generate | off (bake on demand) |
 | Bake time | about 60 s on 4 cores (batch, `Lightmapping.Bake()`) |
@@ -72,7 +77,7 @@ World meshes are **Contribute GI + Batching Static + Reflection Probe Static** w
 | Probe | Count | Values |
 |---|---|---|
 | Light Probe Group | 1 group, 162 placed, 162 valid after the bake | grid 1 m, two heights (0.5 and 1.6 m) through the living room, hall and bedroom, plus rows in the yard in front of the south and west windows. Unity drops probes that fall inside geometry |
-| Reflection probes, interior | 3 (living, hall, bedroom) | **Baked**, resolution **128**, box projection **off**, importance 2, HDR, **intensity 0.55** (G27). Capture points (G26): living (2.0, 1.0, 1.5), hall (9.2, 1.0, 2.25), bedroom (14.0, 1.0, 2.6), away from the lamps; influence boxes on the rooms: living centre (3.0, 1.3, 2.25) 6.2 x 2.6 x 4.7, hall (9.2, 1.3, 2.25) 6.0 x 2.6 x 1.8, bedroom (14.4, 1.3, 2.0) 4.4 x 2.6 x 4.4 (`ReflectionProbe.center` holds the offset) |
+| Reflection probes, interior | 3 (living, hall, bedroom) | **Baked**, resolution **128**, box projection **off**, importance 2, HDR, **intensity 0 in the evening, 1 at night** (G32; was 0.55 in both, G27). Capture points (G26): living (2.0, 1.0, 1.5), hall (9.2, 1.0, 2.25), bedroom (14.0, 1.0, 2.6), away from the lamps; influence boxes on the rooms: living centre (3.0, 1.3, 2.25) 6.2 x 2.6 x 4.7, hall (9.2, 1.3, 2.25) 6.0 x 2.6 x 1.8, bedroom (14.4, 1.3, 2.0) 4.4 x 2.6 x 4.4 (`ReflectionProbe.center` holds the offset) |
 | Reflection probe, exterior | 1 | resolution 128, **box projection on**, 200 x 30 x 200 m, Baked (the report reads realtime-on-awake, G5), importance 1 |
 
 ## 5. Emissives (§10.3 step 10, §7)
@@ -94,6 +99,7 @@ Bloom (threshold 1.0, soft knee 0.5, from the PPv2 profile) picks values up from
 - Textures: **bilinear, mipmaps on, default compression (DXT/BC), Repeat, aniso left at the default, max 2048**; never downscaled or stylised, never point filtered.
   Colour maps sRGB; normal maps Normal map type; roughness, AO, metalness, masks sRGB off. Poly Haven `.exr` normal maps are re-written as 8-bit PNG
   (`Art/Generated/Textures`), the alpha of the plant is merged into its albedo.
+- Albedo: material `_Color` tints only darken neutrally (equal R, G, B) so each surface keeps its texture's hue; effective albedo of the big surfaces about 0.5 (G29, table in section 13).
 - Materials: Unity **Standard** (metallic workflow), opaque (Cutout only for the shrub). Albedo + normal everywhere, occlusion where the set has a map.
   Smoothness = constant `1 - mean(roughness)` clamped to 0.2..0.6; generated metallic(R)/smoothness(A) maps only for the wood floor and the metal.
   Texel density: UVs are in world units, one repeat covers 1.0-3.0 m (see `ArtImport.Specs`).
@@ -106,7 +112,7 @@ Bloom (threshold 1.0, soft knee 0.5, from the PPv2 profile) picks values up from
 
 `SetBuilder.BuildNight()` / `BakeNight()` build `LookLab_Night.unity` from the same geometry, layout and albedos as the evening, with the `SetLightingConfig.Night` time set:
 Mixed lamps **inactive** (lamp shades non-emissive), sun (0.14, 0.25, 0.34) intensity 0.48 Realtime, `Sky_Night` tint (0.32, 0.40, 0.55) exposure 0.35, ambient unchanged
-(0.158, 0.162, 0.165), the same 11 fills at **0.36** (`SetLightingConfig.NightFillIntensity`, G20; 0.35 in M3). Own `LookLab_Night.lighting` with the evening settings. Look preset `WalkingDark` (gain x2.0).
+(0.158, 0.162, 0.165), the same 9 fills at the report's **0.2** (`SetLightingConfig.NightFillIntensity`, G31; 0.35 in M3 and 0.36 in the re-tune, G20, both superseded). Night sun direction (-0.35, -0.70, -0.62): moon from the north-north-east, 44 degrees up (G30). Own `LookLab_Night.lighting` with the evening settings. Look preset `WalkingDark` (gain x2.0).
 
 Levers used, in the Lead's order:
 1. **Shared fills 9 -> 11** at 0.2 (G19): living ceiling 1 -> 2, hall ceiling 1 -> 2. Night walking 6.5-8.0 -> about 7-8.5. The evening was rebalanced (pendant range, G23).
@@ -300,16 +306,24 @@ Check (b) runs on `EdgePrint` and PASSES at both resolutions. Lightmap page mean
 | Dark corner pose, sofa / bed poses, hall console | G17 |
 | Mounted print and Desk pose for check (b) | G18 |
 | 11 shared fills, less saturated albedo tints | G19 |
-| Night fill intensity 0.36 (report 0.2) | G20 |
+| ~~Night fill intensity 0.36 (report 0.2)~~ removed in the walk-mean pass: night fill 0.2 | G20, G31 |
 | Desk seated view, EdgePrint and Menu poses, per-state FOV, print raised | G21 |
 | Night sky tint / exposure | G22 |
 | Pendant range 3.4 | G23 |
-| Re-tune with reflections: albedo tints | G24 |
+| ~~Re-tune with reflections: albedo tints~~ superseded by G29 | G24 |
 | Lamp ranges / placement, shadowmask channel check, fill move | G25 |
 | Reflection probe capture points, own-material smoothness | G26 |
-| Interior reflection intensity 0.55 (report states none) | G27 |
+| ~~Interior reflection intensity 0.55~~ superseded by G32 | G27 |
+| Walk-mean measurement: the report's 23-24 / 12.5 judged as means over a scripted walk | G28 |
+| Albedo tints: neutral, effective albedo about 0.5 (report §6.1 0.54) | G29 |
+| Night moon direction from the north-north-east (§7: no directional light indoors) | G30 |
+| 9 shared fills (report ~30 per house), lamp ranges | G31 |
+| Evening: interior reflection intensity 0 and lightmapper indirect intensity 0.5 (report states neither; night 1 / 1) | G32 |
+| EdgePrint (b) ROIs on the print's art; evening blacks p1 <= 6 on 89 % of walk frames (target 90 %) | G33 |
 
 ## 12. Re-tune with reflections (2026-12-02, DECISIONS LL13, G24-G27, G20)
+
+**Superseded by section 13.** The per-frame targets of this section (fixed lamp-facing poses forced to 23-24 / 12.5) are replaced by the walk-mean rule (G28): the report's numbers are means over walking seconds (fig 4 caption, §7, §10.12 item 4). The values below are kept as history.
 
 (LL13 is the capture-tool row in the Look Lab block of DECISIONS.md on the M5 line, commit 16a598d; it is not in this branch's DECISIONS.md yet.)
 
@@ -410,3 +424,142 @@ Night: FTF-CHECK NoShadowmaskAtNight: PASS 0 shadowmask pages; page 0 mean luma 
 By eye (final frames against fig 4 / fig 1 / fig 11): the evening still reads as warm lamp-lit rooms (orange pools under the shades, bloom on the shades, dull red
 dusk in the windows), but darker and flatter on the walls than the fig 4 F0093 frame (mean 40.8, a brighter frame than the scene mean 24.3); the lamp pools are small
 because the ranges sit at the low end. The night is a dark near-neutral grey with blue only in the windows, as in fig 4 right.
+
+## 13. Walk-mean pass (2026-12-03, DECISIONS G28-G33; current state)
+
+**Why.** An independent review compared the re-tuned set (section 12) with the report: §6.1 measures Episode 1's albedo textures at mean luminance 0.54,
+median saturation 0.18 ("the darkness is not in them"), and §7 puts the darkness in low light. Section 12 did the opposite: tints took the effective albedo
+to 0.22-0.29, near-neutral, three of them blue-shifting colour corrections, and single lamp-facing views (3 lamps in frame) were forced to 23-24. The report's
+23-24 (evening) and 12.5 (night) are **means over the longplay's walking seconds** (fig 4: "Walking-camera mean luma, longplay 1-s means 24.3 ... not from
+the two frames shown"; §7, §10.12 item 4); the one lit frame it shows (F0093, 4 lamps) reads 40.8, R/B 2.63, p1 about 5.3. So: albedo back near the report,
+the report's light values kept, brightness judged as a **walk mean** (G28). Section 12's per-frame targets are superseded.
+
+### 13.1 Walk-mean measurement (G28)
+
+`LookCapture` sets `evwalk` / `nwalk`: a scripted walk along `SetBuilder.WalkRoute`, **one frame every 0.75 m of path** (46 frames), eye 1.6 m, looking along
+the direction of travel, pitch -5 degrees, FOV 60, preset WalkingLit / WalkingDark, whole look on, fixed clock, 1920x1080. The sidecars skip check (d): no
+per-frame mean target. `Tools/walk_mean.py <dir> --target 23.5 --tol 0.5` prints per frame mean luma (Rec.601, 0-255), p1, R/B (ratio of channel means),
+saturation (HSV saturation of the frame's mean colour, as the earlier stats), blue-dominant share (B > 1.3 R and B > 20), then the walk mean (mean of the
+per-frame means), min / max, mean R/B, mean saturation, share of frames with p1 > 6, PASS/FAIL, exit code 0/1. Sofa look-around: `evsofa` / `nsofa`, the Sofa
+pose (seated, FOV 55.4, SeatedLit / SeatedDarkNoGain) turned by -40, -20, 0, +20, +40 degrees (reported, not tuned for). The night pose set no longer has `AwakeBed` (Episode 1 has no awake-bed state in the night scene, §4.2, reviewer A8); DrowsyBedDark stays.
+
+Route (x, z in metres; defined once from the layout before any tuning, never moved; >= 0.4 m from walls and tall furniture, low furniture below eye height
+may come closer in plan; the bedroom door passage has about 0.35-0.4 m to the jamb and the open leaf):
+
+| # | Waypoint | Leg |
+|---|---|---|
+| 0 | (5.0, 2.2) | start, living room inside the hall door |
+| 1 | (5.0, 3.3) | north along the east wall (floor lamp, north wall) |
+| 2 | (4.2, 2.0) | south-south-west (desk, desk lamp, south window) |
+| 3 | (1.3, 1.7) | west across the room to the west window |
+| 4 | (1.0, 2.4) | north-north-west into the dark north-west corner (armchair, bookcase) |
+| 5 | (2.3, 2.0) | east-south-east between armchair and coffee table |
+| 6 | (2.3, 3.15) | north to the sofa and north wall |
+| 7 | (2.3, 1.9) | south to the south window |
+| 8 | (5.2, 2.2) | east to the hall door |
+| 9 | (6.6, 2.25) | through the door |
+| 10 | (11.8, 2.2) | along the hall |
+| 11 | (12.9, 2.15) | through the bedroom door |
+| 12 | (13.3, 1.0) | bedroom: south towards the window |
+| 13 | (15.0, 0.85) | east along the south wall (window, wardrobe) |
+| 14 | (13.2, 1.3) | back west (bookcase, door) |
+| 15 | (13.25, 2.0) | north to the bedside lamp and the bed head |
+| 16 | (12.9, 2.15) | to the door |
+| 17 | (11.8, 2.2) -> (6.6, 2.25) -> (5.0, 2.2) | back along the hall to the start (end point not shot again) |
+
+Path 34.5 m: frames 0-17 living room, 18-27 hall, 28-35 bedroom, 36-45 hall and back. A dev sample of every 3rd frame (`-ftfEvery 3`) read within 0.1 of the
+full set on the baseline (evening 21.57 vs 21.48, night 14.22 vs 14.12). Viewed: no frame is inside geometry; some frames look at a wall from 1-1.5 m.
+
+### 13.2 Albedo (G29)
+
+Texture mean = mean of the gamma-encoded colour map, luminance Rec.601 (the way §6.1 measured the Episode 1 textures); effective = tint x texture mean.
+Tints darken neutrally (equal R, G, B) or not at all, so every surface keeps its texture's hue. Wallpaper normal strength 0.3 and the G13 asset fixes (coffee
+table, sofa fabric (0.62, 0.62, 0.55), neighbour houses) kept.
+
+| Material | Texture | Texture mean RGB, luma, median sat | Tint before (G24) -> effective luma, sat, R/B | Tint now -> effective RGB | Effective luma, sat, R/B |
+|---|---|---|---|---|---|
+| Wallpaper (living walls) | Wallpaper001A | (0.877, 0.881, 0.862), 0.878, 0.02 | (0.269, 0.258, 0.256) -> 0.229, 0.06, 1.07 | 0.60 -> (0.526, 0.528, 0.517) | **0.527**, 0.02, 1.02 |
+| Plaster (hall, bedroom walls) | PaintedPlaster017 | (0.745, 0.748, 0.732), 0.745, 0.02 | (0.390, 0.380, 0.388) -> 0.286, 0.02, 1.02 | 0.70 -> (0.521, 0.523, 0.513) | **0.522**, 0.02, 1.02 |
+| Ceiling | Plaster002 | (0.850, 0.837, 0.823), 0.839, 0.03 | (0.266, 0.259, 0.256) -> 0.219, 0.07, 1.07 | 0.60 -> (0.510, 0.502, 0.494) | **0.504**, 0.03, 1.03 |
+| Carpet | Carpet016 | (0.736, 0.691, 0.578), 0.691, 0.21 | (0.341, 0.350, 0.407) -> 0.244, 0.06, 1.07 | 0.72 -> (0.530, 0.497, 0.416) | **0.498**, 0.21, 1.27 |
+| Wood floor | WoodFloor070 | (0.349, 0.212, 0.053), 0.235, 0.86 | (0.50, 0.70, 1.00) blue-shift -> 0.145, 0.70, 3.29 | none (1) | **0.235**, 0.85, 6.59 |
+| Trim (skirting, casings) | Wood049 | (0.483, 0.388, 0.304), 0.407, 0.37 | (0.60, 0.70, 0.85) blue-shift -> 0.276, 0.11, 1.12 | none (1) | **0.407**, 0.37, 1.59 |
+| Dark wood (wardrobe doors, frames) | Wood029 | (0.378, 0.206, 0.083), 0.243, 0.78 | (0.60, 0.85, 1.00) blue-shift -> 0.180, 0.64, 2.74 | none (1) | **0.243**, 0.78, 4.57 |
+
+Area-weighted (walls about 128 m2 at 0.52, ceilings 51 m2 at 0.50, wood floor 39 m2 at 0.235, carpets 12 m2 at 0.50, trim small): about **0.47** (G24: about 0.22).
+The wood floor and dark wood cannot reach 0.45 under a darken-only tint; they are the textures' own values. Furniture models (bed, desk, nightstands, chair,
+armchair, shelf) stay untinted with their Poly Haven albedos; door leaf (0.55, 0.55, 0.50), wardrobe paint (0.62, 0.60, 0.54) unchanged.
+
+### 13.3 Levers and measured effects (in the Lead's order)
+
+Walk means at 1080p; "sub" = every 3rd frame (16 frames), otherwise the full 46. p1 share = frames with p1 > 6.
+
+| Step | Change | Evening walk (p1 share) | Night walk | Note |
+|---|---|---|---|---|
+| baseline | section 12 state (G24 tints, 11 fills, night fill 0.36, reflections 0.55) | 21.48 (33 %) | 14.12 | night blue-dominant 1.73 % (patches on walls/floor) |
+| 1 albedo | G29 tints; also reflections 1.0 (lever 4 "try 1.0 first"), night fill 0.2, night sun (G30) | 37.26 sub (100 %) | 13.55 sub | albedo x2.2 on the walls roughly doubles every term; night at the report fill already near 12.5 |
+| 2+3 fills, ranges | fills 11 -> 9 (living south B, hall ceiling B), all lamp ranges 3.2 | 33.82 sub (94 %) | **12.20 sub** | night PASS at fill 0.2; 2 fills = -1.35 night, ranges+fills -3.4 evening |
+| 5 indirect | lightmapper indirect intensity 0.5 (both scenes) | 28.93 sub (94 %) | 11.02 sub | bounce of lamps and fills halved |
+| 4 reflections | interior probes 1 -> 0.5 / 0.25 / 0 (capture-time override, dev) | 25.95 / 24.46 / 22.97 sub (50 / 19 / 12 %) | 10.01 / - / 8.98 sub | linear, about -5.9 evening per unit; the only lever that moves p1 by more than 1 level |
+| 4 reflections, full | 0.1 / 0 | 23.23 (15 %) / 22.62 (11 %) | - | |
+| 3 ranges | refl 0: pendant 3.5, hall 1 3.6, bedroom ceiling 3.6, bedside 3.6 | 24.11 (13 %) | - | +1.5 mean, +1 frame over p1 6 (hall frames 40-41) |
+| 3 ranges | hall 1 back to 3.2 | **23.55 (11 %)** | - | final evening |
+| night | own settings: reflections 1, indirect 1 (Unity defaults), fill 0.2 | - | **12.33** | final night; blacks met with reflections on |
+
+Physics in one line: at night only fills, ambient and their bounce (plus specular reflections) light the rooms, so night ~ fills; in the evening the lamps
+add about 2-3 times that, mostly as bounce off the 0.5 walls, which also lifts the darks. Indirect 0.5 and reflections 0 in the evening cut exactly that
+lift; at night neither is needed.
+
+### 13.4 Final values
+
+| Item | Evening | Night | Report | DECISIONS |
+|---|---|---|---|---|
+| Fills | 9 at 0.2 (living 4: south window, west window, 2 ceiling; hall 2: ceiling, window; bedroom 3: window, 2 ceiling) | same 9 at **0.2** | 0.2, ~30 per house at windows and ceilings | G31 (G20 removed) |
+| Lamp ranges | pendant 3.5, floor 3.2, desk 3.2, hall 1 3.2, hall 2 3.2, bedroom ceiling 3.6, bedside 3.6 | inactive | 3.2-4.6 | G31 |
+| Interior reflection intensity | **0** | 1 | not stated | G32 |
+| Lightmapper indirect intensity | **0.5** | 1 | not stated (lightmapper unknown, §10.3 step 8) | G32 |
+| Sun / moon direction | (0.94, -0.21, 0.27), 12 degrees, from west-south-west | **(-0.35, -0.70, -0.62)**, 44 degrees, from north-north-east | not stated; §7 "interiors receive almost no directional light" | G30 |
+| Fixed (untouched) | ambient (0.158, 0.162, 0.165), lamp (0.91, 0.55, 0.35) x 1, sun 0.48 Realtime and colours, gains x1.3 / x2.0, PPv2 profile, `Assets/FtfLook`, lightmap settings §10.3 step 8, emissive shades, probe count/size/modes | | | |
+
+Bake checks: evening 13/13 PASS (`MixedLampsBakeOutput` PASS: every lamp Mixed/Shadowmask with a channel; `MixedChannelOrders=0 failing: PASS 0 of 5040`),
+night 12/12 PASS (`NoShadowmaskAtNight` PASS); `LookVerify.Run` 49/49 PASS.
+
+### 13.5 Results (final captures, sidecar commits 2dabeb6 / 9003150)
+
+Walk sets (`Captures/evening-walk`, `Captures/night-walk`, 46 frames each, `Tools/walk_mean.py`):
+
+| Set | Walk mean (target) | Min - max | Mean R/B (report) | Mean sat (report) | p1 > 6 | Rooms (living / hall / bedroom) | Blue-dominant px |
+|---|---|---|---|---|---|---|---|
+| Evening, before (section 12 state) | 21.48 | 11.36 - 42.70 | 2.30 | 0.56 | 33 % | 22.47 / 20.54 / 21.59 | 0.00 % |
+| **Evening, after** | **23.55** (23.0-24.0) PASS | 11.67 - 56.34 | **2.44** (2.36) | **0.59** (0.59) | **11 %** (target <= 10 %) | 26.95 / 22.34 / 18.92 | 0.00 % |
+| Night, before (fill 0.36) | 14.12 | 10.59 - 20.26 | 1.12 | 0.11 | 0 % | 14.50 / 13.59 / 14.59 | 1.73 % |
+| **Night, after (fill 0.2)** | **12.33** (12.0-13.0) PASS | 6.43 - 21.28 | **1.16** (1.12; 1.08-1.26) | **0.14** (0.18) | **0 %** | 14.29 / 10.65 / 12.11 | 1.31 % (windows only) |
+
+Evening frames over p1 6: 0 and 1 (living room start, facing the floor lamp at 1-1.5 m: means 42.0 and 56.3, p1 8.6 and 11.8; the lamp's bloom veils
+the frame), 33 (bedroom towards the bedside lamp, 6.9), 40 and 41 (hall heading west, 6.9 and 6.5). Frame 1 (56.3) is above the "about 40" of F0093: a
+1 m view of a shade at emission 1.2 with bloom 3.26.
+
+Fixed poses at 1080p (no per-frame mean target any more; check (d) keeps blacks only, sidecar `expectLuma` [0, 255]):
+
+| Pose | State | Mean before -> after | p1 before -> after | R/B before -> after |
+|---|---|---|---|---|
+| WalkLiving | WalkingLit | 23.57 -> 27.46 | 4.7 -> 2.1 | 2.26 -> 2.38 |
+| WalkBedroom | WalkingLit | 22.21 -> 19.65 | 5.4 -> 1.3 | 2.45 -> 2.50 |
+| WalkHallway | WalkingLit | 21.51 -> 24.68 | 5.1 -> 2.3 | 2.37 -> 2.65 |
+| Sofa | SeatedLit | 21.24 -> 24.24 | 4.8 -> 3.0 | 2.52 -> 2.68 |
+| Menu | Menu | 22.54 -> 24.74 | 5.1 -> 2.8 | 2.10 -> 2.19 |
+| WalkLiving | WalkingDark | 13.01 -> 11.99 | 3.9 -> 3.2 | 1.22 -> 1.23 |
+| WalkBedroom | WalkingDark | 11.78 -> 9.81 | 2.6 -> 2.0 | 1.28 -> 1.31 |
+| WalkHallway | WalkingDark | 12.33 -> 7.34 | 2.0 -> 2.0 | 1.10 -> 1.21 |
+| Sofa | SeatedDarkNoGain | 8.88 -> 9.13 | 2.0 -> 2.0 | 1.13 -> 1.06 |
+
+Sofa look-around (1080p, yaw -40 / -20 / 0 / +20 / +40): evening SeatedLit 30.13 / 23.93 / 24.23 / 20.07 / 19.75, mean **23.62** (R/B 2.69, p1 2.8-3.5);
+night SeatedDarkNoGain 6.04 / 8.13 / 9.13 / 8.66 / 10.45, mean 8.48 (no gain, no target).
+
+Night moonlight (G30): blue-dominant share on the night walk 1.73 % -> 1.31 %; the patches on walls and floor are gone (frames 14-16 and 22-24 had 3-7 %,
+now below 0.5 %); what remains is the moonlit yard, fence and sky through the windows (checked by eye on 3 frames with the blue mask).
+
+`look_check`: evening 32/32, night 26/26, evening-walk 46/46, night-walk 46/46, evening-sofa 5/5, night-sofa 5/5 PASS (walk and look-around frames skip (d) and (b); the pose sets' beauty poses run (d) as blacks only). `walk_mean.py`: evening PASS, night PASS.
+
+**Not met:** target 3 asks p1 <= 6 on at least 90 % of the walk frames; the evening walk has 41 of 46 (89 %). Every lever that lowers the five frames
+also lowers the walk mean below 23 (reflections 0 with all ranges 3.2: 22.62, still 5 frames); see DECISIONS G33.
