@@ -46,6 +46,25 @@ namespace LookLab.EditorTools
         public static void BuildNight() { Build(SetLightingConfig.Night); }
         public static void BuildNightBatch() { RunBatch(() => Build(SetLightingConfig.Night)); }
 
+        /// <summary>Re-creates only the ROI markers (no geometry, lights or probes) in both baked scenes, so a marker change does not need a re-bake.
+        /// The result is what Build would produce (same BuildRois code). Walk-mean pass: the EdgePrint horizontal ROIs moved onto the print's art (G33).</summary>
+        public static void UpdateRoisBatch()
+        {
+            RunBatch(() =>
+            {
+                foreach (var path in new[] { EveningScenePath, NightScenePath })
+                {
+                    var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                    var old = GameObject.Find("Rois");
+                    if (old != null) UnityEngine.Object.DestroyImmediate(old);
+                    BuildRois();
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                    Debug.Log("FTF-BUILD ROI markers re-created in " + path + ": " + GameObject.Find("Rois").transform.childCount);
+                }
+            });
+        }
+
         static void RunBatch(Action a)
         {
             int code = 1;

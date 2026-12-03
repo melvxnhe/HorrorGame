@@ -167,53 +167,6 @@ Transform:
   - {fileID: 373362513}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &82774947
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 82774948}
-  - component: {fileID: 82774949}
-  m_Layer: 0
-  m_Name: VerticalEdge_WalkLiving_DoorLeftCasing
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &82774948
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 82774947}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 1.2, z: 1.73}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &82774949
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 82774947}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 1
-  pose: WalkLiving
-  size: {x: 0.02, y: 0.5, z: 0.4}
 --- !u!1 &90400350
 GameObject:
   m_ObjectHideFlags: 0
@@ -528,6 +481,53 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: aabbbfcc7e694ddea99afe1eb58698b0, type: 3}
+--- !u!1 &205835341
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 205835342}
+  - component: {fileID: 205835343}
+  m_Layer: 0
+  m_Name: HorizontalEdge_EdgePrint_PrintArtBottom
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &205835342
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205835341}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.94, y: 1.6999999, z: 0.01}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &205835343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205835341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 2
+  pose: EdgePrint
+  size: {x: 0.18, y: 0.2, z: 0.02}
 --- !u!1001 &219563956
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -652,7 +652,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6532259118775202761, guid: 44095a0fa1ea687808a96284cf395cc5, type: 3}
   m_PrefabInstance: {fileID: 223967368}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &285341920
+--- !u!1 &277595459
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -660,45 +660,45 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 285341921}
-  - component: {fileID: 285341922}
+  - component: {fileID: 277595460}
+  - component: {fileID: 277595461}
   m_Layer: 0
-  m_Name: DarkFlat_DarkCornerEvening_LivingNorthWallWest
+  m_Name: DarkFlat_WalkHallway_HallSouthWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &285341921
+--- !u!4 &277595460
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 285341920}
+  m_GameObject: {fileID: 277595459}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.95, y: 1.75, z: 4.5}
+  m_LocalPosition: {x: 7.6, y: 1.5, z: 1.55}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1562829341}
+  m_Father: {fileID: 633397997}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &285341922
+--- !u!114 &277595461
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 285341920}
+  m_GameObject: {fileID: 277595459}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
   kind: 0
-  pose: DarkCornerEvening
-  size: {x: 1, y: 0.6, z: 0.02}
+  pose: WalkHallway
+  size: {x: 0.9, y: 0.7, z: 0.02}
 --- !u!1 &352447447
 GameObject:
   m_ObjectHideFlags: 0
@@ -858,6 +858,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 14776162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &377342095
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 377342096}
+  - component: {fileID: 377342097}
+  m_Layer: 0
+  m_Name: VerticalEdge_WalkLiving_DoorLeftCasing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &377342096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 377342095}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6, y: 1.2, z: 1.73}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &377342097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 377342095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 1
+  pose: WalkLiving
+  size: {x: 0.02, y: 0.5, z: 0.4}
 --- !u!1 &377499050
 GameObject:
   m_ObjectHideFlags: 0
@@ -986,7 +1033,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 14776162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &402773731
+--- !u!1 &406180610
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -994,45 +1041,45 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 402773732}
-  - component: {fileID: 402773733}
+  - component: {fileID: 406180611}
+  - component: {fileID: 406180612}
   m_Layer: 0
-  m_Name: VerticalEdge_WindowView_WindowLeftCasing
+  m_Name: HorizontalEdge_WindowView_WindowHeadCasing
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &402773732
+--- !u!4 &406180611
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 402773731}
+  m_GameObject: {fileID: 406180610}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.33, y: 1.5, z: 0.02}
+  m_LocalPosition: {x: 2.6, y: 2.17, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1562829341}
+  m_Father: {fileID: 633397997}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &402773733
+--- !u!114 &406180612
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 402773731}
+  m_GameObject: {fileID: 406180610}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 1
+  kind: 2
   pose: WindowView
-  size: {x: 0.5, y: 0.5, z: 0.02}
+  size: {x: 0.9, y: 0.5, z: 0.02}
 --- !u!1 &406675983
 GameObject:
   m_ObjectHideFlags: 0
@@ -1126,6 +1173,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 14776162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &482457392
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 482457393}
+  - component: {fileID: 482457394}
+  m_Layer: 0
+  m_Name: VerticalEdge_WindowView_WindowLeftCasing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &482457393
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 482457392}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.33, y: 1.5, z: 0.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &482457394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 482457392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 1
+  pose: WindowView
+  size: {x: 0.5, y: 0.5, z: 0.02}
 --- !u!1 &485352807
 GameObject:
   m_ObjectHideFlags: 0
@@ -1427,53 +1521,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!1 &541242400
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 541242401}
-  - component: {fileID: 541242402}
-  m_Layer: 0
-  m_Name: HorizontalEdge_EdgePrint_PrintEdgeTop
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &541242401
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 541242400}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.59, y: 2.18, z: 0.01}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &541242402
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 541242400}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 2
-  pose: EdgePrint
-  size: {x: 0.4, y: 0.3, z: 0.02}
 --- !u!1 &589264672
 GameObject:
   m_ObjectHideFlags: 0
@@ -1597,7 +1644,7 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 592251113}
   m_Mesh: {fileID: 4300000, guid: b46f7f74dafeee6b0b95765352b422a8, type: 2}
---- !u!1 &645943025
+--- !u!1 &633397996
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1605,45 +1652,38 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 645943026}
-  - component: {fileID: 645943027}
+  - component: {fileID: 633397997}
   m_Layer: 0
-  m_Name: DarkFlat_WalkHallway_HallSouthWall
+  m_Name: Rois
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &645943026
+--- !u!4 &633397997
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 645943025}
+  m_GameObject: {fileID: 633397996}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.6, y: 1.5, z: 1.55}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
+  m_Children:
+  - {fileID: 1752687690}
+  - {fileID: 277595460}
+  - {fileID: 482457393}
+  - {fileID: 406180611}
+  - {fileID: 851003325}
+  - {fileID: 1257822173}
+  - {fileID: 1754107812}
+  - {fileID: 205835342}
+  - {fileID: 377342096}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &645943027
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 645943025}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 0
-  pose: WalkHallway
-  size: {x: 0.9, y: 0.7, z: 0.02}
 --- !u!1 &653503933
 GameObject:
   m_ObjectHideFlags: 0
@@ -1839,53 +1879,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 14776162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &760714461
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 760714462}
-  - component: {fileID: 760714463}
-  m_Layer: 0
-  m_Name: HorizontalEdge_WindowView_WindowHeadCasing
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &760714462
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 760714461}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.6, y: 2.17, z: 0.02}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &760714463
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 760714461}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 2
-  pose: WindowView
-  size: {x: 0.9, y: 0.5, z: 0.02}
 --- !u!1001 &776946920
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2076,6 +2069,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 14776162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &851003324
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 851003325}
+  - component: {fileID: 851003326}
+  m_Layer: 0
+  m_Name: VerticalEdge_Sofa_WindowLeftCasing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &851003325
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 851003324}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.33, y: 1.5, z: 0.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &851003326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 851003324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 1
+  pose: Sofa
+  size: {x: 0.5, y: 0.5, z: 0.02}
 --- !u!1 &851529161
 GameObject:
   m_ObjectHideFlags: 0
@@ -2268,53 +2308,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!1 &919612613
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 919612614}
-  - component: {fileID: 919612615}
-  m_Layer: 0
-  m_Name: VerticalEdge_Sofa_WindowLeftCasing
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &919612614
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 919612613}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.33, y: 1.5, z: 0.02}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &919612615
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 919612613}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 1
-  pose: Sofa
-  size: {x: 0.5, y: 0.5, z: 0.02}
 --- !u!1001 &930327467
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3025,53 +3018,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1141998346}
   m_Mesh: {fileID: 4300000, guid: 6ca47a4c84e44260d97df7ed77d9f0b3, type: 2}
---- !u!1 &1175171824
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1175171825}
-  - component: {fileID: 1175171826}
-  m_Layer: 0
-  m_Name: HorizontalEdge_EdgePrint_PrintEdgeBottom
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1175171825
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1175171824}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.59, y: 1.38, z: 0.01}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1562829341}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1175171826
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1175171824}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
-  kind: 2
-  pose: EdgePrint
-  size: {x: 0.4, y: 0.36, z: 0.02}
 --- !u!1 &1202429895
 GameObject:
   m_ObjectHideFlags: 0
@@ -3170,7 +3116,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8122300270429616746, guid: 905ec1288af3dfb79ad1f89f132b1261, type: 3}
   m_PrefabInstance: {fileID: 1230300549}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1243518006
+--- !u!1 &1257822172
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3178,8 +3124,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1243518007}
-  - component: {fileID: 1243518008}
+  - component: {fileID: 1257822173}
+  - component: {fileID: 1257822174}
   m_Layer: 0
   m_Name: VerticalEdge_EdgePrint_PrintEdgeEast
   m_TagString: Untagged
@@ -3187,28 +3133,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1243518007
+--- !u!4 &1257822173
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1243518006}
+  m_GameObject: {fileID: 1257822172}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 5.59, y: 1.78, z: 0.01}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1562829341}
+  m_Father: {fileID: 633397997}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1243518008
+--- !u!114 &1257822174
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1243518006}
+  m_GameObject: {fileID: 1257822172}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
@@ -4228,46 +4174,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!1 &1562829340
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1562829341}
-  m_Layer: 0
-  m_Name: Rois
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1562829341
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1562829340}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 285341921}
-  - {fileID: 645943026}
-  - {fileID: 402773732}
-  - {fileID: 760714462}
-  - {fileID: 919612614}
-  - {fileID: 1243518007}
-  - {fileID: 541242401}
-  - {fileID: 1175171825}
-  - {fileID: 82774948}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1575913726
 GameObject:
   m_ObjectHideFlags: 0
@@ -4555,6 +4461,100 @@ ReflectionProbe:
   m_UseOcclusionCulling: 1
   m_Importance: 2
   m_CustomBakedTexture: {fileID: 0}
+--- !u!1 &1752687689
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1752687690}
+  - component: {fileID: 1752687691}
+  m_Layer: 0
+  m_Name: DarkFlat_DarkCornerEvening_LivingNorthWallWest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1752687690
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752687689}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.95, y: 1.75, z: 4.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1752687691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752687689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 0
+  pose: DarkCornerEvening
+  size: {x: 1, y: 0.6, z: 0.02}
+--- !u!1 &1754107811
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1754107812}
+  - component: {fileID: 1754107813}
+  m_Layer: 0
+  m_Name: HorizontalEdge_EdgePrint_PrintArtTop
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1754107812
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1754107811}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.94, y: 1.86, z: 0.01}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 633397997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1754107813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1754107811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95266cbef6b15d86597c0a4d6acbd653, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LookLab::LookLab.LookRoiMarker
+  kind: 2
+  pose: EdgePrint
+  size: {x: 0.18, y: 0.2, z: 0.02}
 --- !u!1 &1754697498
 GameObject:
   m_ObjectHideFlags: 0
@@ -5362,6 +5362,6 @@ SceneRoots:
   - {fileID: 1291647386}
   - {fileID: 1202429896}
   - {fileID: 14776162}
-  - {fileID: 1562829341}
   - {fileID: 189619977}
   - {fileID: 1531808493}
+  - {fileID: 633397997}

@@ -600,8 +600,10 @@ namespace LookLab.EditorTools
                 // Only the east edge (wall -> board, next to the desk lamp) is a vertical ROI: on the west edge the board's own lamp gradient
                 // (falling off away from the lamp) reads as a left "tail" of 0.02-0.03 and pushed the right share to 0.68-0.76 between bakes.
                 Roi(RoiKind.VerticalEdge, "EdgePrint", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintEdgeTop", new Vector3(c.x - 0.35f, c.y + hh, 0.01f), new Vector3(0.4f, 0.3f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintEdgeBottom", new Vector3(c.x - 0.35f, c.y - hh, 0.01f), new Vector3(0.4f, 0.36f, 0.02f));
+                // G33 (walk-mean pass): with the wall at albedo 0.5 the board-to-wall steps above and below the board fell to 14-17 levels (the checker
+                // needs 20), so the horizontal ROIs sit on the top and bottom edges of the dark art on the board (steps about 35-45), inside its width.
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintArtTop", new Vector3(c.x, c.y + ArtH / 2, 0.01f), new Vector3(ArtW - 0.04f, 0.2f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintArtBottom", new Vector3(c.x, c.y - ArtH / 2, 0.01f), new Vector3(ArtW - 0.04f, 0.2f, 0.02f));
             }
             Roi(RoiKind.VerticalEdge, "WalkLiving", "DoorLeftCasing", new Vector3(6.0f, 1.2f, 1.73f), new Vector3(0.02f, 0.5f, 0.4f));
         }
