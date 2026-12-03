@@ -1,0 +1,15 @@
+{
+  "scene": "Evening", "timeOfDay": "evening", "cameraState": "SeatedLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "2dabeb6", "capturedUtc": "2026-12-03T04:45:07Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1663, 278, 176, 156]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "sofa look-around, yaw offset 0 deg; no per-frame luma target (reported only); (b) skipped: no sharp flat-surround edge in this textured interior; fixed clock frame 1000; measured mean luma 24.235; RT capture, overlay UI via UI camera after the filter"
+}

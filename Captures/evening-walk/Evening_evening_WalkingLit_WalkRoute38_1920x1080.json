@@ -1,0 +1,15 @@
+{
+  "scene": "Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "2dabeb6", "capturedUtc": "2026-12-03T04:23:00Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "walk frame 38 of 46 at 28.50 m, pos (10.94, 2.21), yaw 271; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28); (b) skipped: no sharp flat-surround edge in this textured interior; fixed clock frame 1000; measured mean luma 17.078; RT capture, overlay UI via UI camera after the filter"
+}

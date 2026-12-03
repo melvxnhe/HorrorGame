@@ -1,8 +1,8 @@
 {
   "scene": "Night", "timeOfDay": "night", "cameraState": "WalkingDark",
   "resolution": [1920, 1080],
-  "expectLuma": [10.625, 14.375],
-  "gitCommit": "79c53c7", "capturedUtc": "2026-12-02T22:54:50Z",
+  "expectLuma": [0, 255],
+  "gitCommit": "2dabeb6", "capturedUtc": "2026-12-03T03:55:58Z",
   "rois": {
     "darkFlat": [],
     "verticalEdge": [[1322, 495, 81, 94]],
@@ -12,5 +12,5 @@
     "flatField": false
   },
   "skip": ["bleed"],
-  "notes": "§10.12 item 4 target 12.5/255; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 13.012; RT capture, overlay UI via UI camera after the filter"
+  "notes": "blacks only (p1 <= 6), no per-frame mean target: the §10.12 12.5/255 is a walk mean (G28); (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 11.987; RT capture, overlay UI via UI camera after the filter"
 }
