@@ -1,0 +1,15 @@
+{
+  "scene": "Night", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [1920, 1080],
+  "gitCommit": "2dabeb6", "capturedUtc": "2026-12-03T04:30:54Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma"],
+  "notes": "walk frame 13 of 46 at 9.75 m, pos (2.30, 2.21), yaw 180; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28); (b) skipped: no sharp flat-surround edge in this textured interior; fixed clock frame 1000; measured mean luma 18.827; RT capture, overlay UI via UI camera after the filter"
+}

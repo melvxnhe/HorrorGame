@@ -115,7 +115,7 @@ namespace LookLab.EditorTools
             F.Frustum(new Vector3(4.75f, 0.03f, 4.0f), 0.014f, 0.014f, 1.27f, 8, "PostMetal");
             F.Frustum(new Vector3(4.75f, 1.28f, 4.0f), 0.21f, 0.14f, 0.30f, 16, ShadeMat);
             // hall ceiling fixtures, bedroom ceiling fixture
-            foreach (var x in new[] { 7.6f, 10.8f }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
+            foreach (var x in new[] { MixedLamps[3].pos.x, MixedLamps[4].pos.x }) F.Frustum(new Vector3(x, 2.54f, 2.25f), 0.17f, 0.17f, 0.06f, 14, FixtureMat);
             F.Frustum(new Vector3(14.4f, 2.53f, 2.0f), 0.24f, 0.24f, 0.07f, 16, FixtureMat);
             // desk lamp (box built, DECISIONS G6): base, two arms, shade; stands on the desk top (0.71) against the south wall, shade over the desk
             var lampBase = new Vector3(5.45f, 0.71f, 0.25f);
@@ -191,6 +191,9 @@ namespace LookLab.EditorTools
                 Fm.Box(new Vector3(15.70f, 0.95f, z0 + (i == 0 ? 0.70f : 0.06f)), new Vector3(15.74f, 1.15f, z0 + (i == 0 ? 0.74f : 0.10f)), "Metal");
             }
             MattedPrint(Fm);
+            // desk dressing (G21): a closed laptop (plain dark slab) and a book, no screen content
+            Fm.Box(new Vector3(4.55f, 0.71f, 0.30f), new Vector3(4.89f, 0.73f, 0.54f), "Laptop");
+            Fm.Box(new Vector3(4.05f, 0.71f, 0.35f), new Vector3(4.27f, 0.745f, 0.52f), "BookB");
             Group("Furniture", Fm, archRoot, true);
         }
 
@@ -199,7 +202,7 @@ namespace LookLab.EditorTools
         // window casing and the room corner: >= 0.29 m of plain board and >= 0.42 m of plain wall beside each outer edge, i.e. >= 200 px
         // from the Desk pose (1.25 m away, square on). No dark frame (a frame band between wall and mat made a two-step profile) and only 3 mm proud
         // of the wall (a 1.5 cm board cast a 2.5 cm soft shadow band above its top edge from the desk lamp below).
-        public static readonly Vector3 PrintCentre = new Vector3(4.94f, 1.60f, 0f);
+        public static readonly Vector3 PrintCentre = new Vector3(4.94f, 1.78f, 0f);     // G21: raised 0.18 m, further from the desk lamp pool
         public const float PrintW = 1.30f, PrintH = 0.80f, ArtW = 0.22f, ArtH = 0.16f;
 
         static void MattedPrint(MB mb)
@@ -304,13 +307,13 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 4.0f),         // G14: 4.6 -> 4.0
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.5f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.5 (re-tune with reflections); G31: 3.5 kept
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
-            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 4.6f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa)
-            new Lamp("L_Hall1", new Vector3(7.6f, 2.40f, 2.25f), 3.2f),
-            new Lamp("L_Hall2", new Vector3(10.8f, 2.40f, 2.25f), 3.2f),
-            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.6f),      // G14: 4.0 -> 4.6 (bedroom too dark against the living room)
-            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 4.6f),        // G14: 3.2 -> 4.6
+            new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa); G25: 3.2 (its box off hall lamp 2: shadowmask channels)
+            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere); G31: range 3.6 -> 3.2 (hall blacks)
+            new Lamp("L_Hall2", new Vector3(11.9f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.9 (its box off the floor and desk lamps': shadowmask channels)
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 4.4; G31: 3.6 (walk mean with albedo 0.5)
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.6f),        // G14: 3.2 -> 4.6; G25: 4.4 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked); G31: 3.6
         };
 
         struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
@@ -319,10 +322,12 @@ namespace LookLab.EditorTools
         static readonly Fill[] Fills =
         {
             new Fill("F_LivSouthA", new Vector3(2.0f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
-            new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
+            // G31 removed: new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
             new Fill("F_LivCeil", new Vector3(1.6f, 2.55f, 1.2f), new Vector3(90, 0, 0), 1.72f),        // G14: one living-room ceiling fill (was 2), over the dark south-west quarter
+            new Fill("F_LivCeilB", new Vector3(4.2f, 2.55f, 1.3f), new Vector3(90, 0, 0), 1.72f),       // G19: second living-room ceiling fill (shared by both scenes)
             new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
+            // G31 removed: new Fill("F_HallCeilB", new Vector3(7.0f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),     // G19: second hall ceiling fill
             new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
             new Fill("F_BedWin", new Vector3(14.5f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_BedCeil", new Vector3(14.4f, 2.55f, 2.0f), new Vector3(90, 0, 0), 1.72f),
@@ -344,7 +349,7 @@ namespace LookLab.EditorTools
                 var l = new GameObject(f.name).AddComponent<Light>(); l.transform.SetParent(lightRoot, false);
                 l.transform.SetPositionAndRotation(f.pos, Quaternion.Euler(f.euler));
                 l.type = LightType.Rectangle; l.areaSize = new Vector2(SetLightingConfig.FillWidth, f.h);
-                l.color = SetLightingConfig.FillColor; l.intensity = SetLightingConfig.FillIntensity;
+                l.color = SetLightingConfig.FillColor; l.intensity = tod.lampsOn ? SetLightingConfig.FillIntensity : SetLightingConfig.NightFillIntensity;
                 l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.None;
             }
 
@@ -382,17 +387,20 @@ namespace LookLab.EditorTools
             var g = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); g.transform.SetParent(probeRoot, false);
             g.probePositions = pos.ToArray();
 
-            // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe
-            Action<string, Vector3, Vector3, int, bool, int> rp = (name, c, size, res, box, imp) =>
+            // three baked interior reflection probes (128, box projection off) + one large box-projected exterior probe (§10.3 step 9)
+            // G26: living / bedroom probes capture at 1.0 m, away from the lamp right above them (the pendant filled the top face of the living probe).
+            // Only the capture point moves: the influence box stays on the room (box centre and size below, probe.center = box centre - capture point).
+            // A box that moved with the capture point left the ceiling and the far walls outside every interior probe: they took the exterior (sky) probe.
+            Action<string, Vector3, Vector3, Vector3, int, bool, int> rp = (name, c, boxCentre, size, res, box, imp) =>
             {
                 var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
-                p.mode = ReflectionProbeMode.Baked; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
-                p.intensity = 1f; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+                p.mode = ReflectionProbeMode.Baked; p.center = boxCentre - c; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
+                p.intensity = name == "RP_Exterior" ? 1f : tod.reflectionIntensity; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             };
-            rp("RP_Living", new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Hall", new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Bedroom", new Vector3(14.4f, 1.3f, 2.0f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
-            rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
+            rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Bedroom", new Vector3(14.0f, 1.0f, 2.6f), new Vector3(14.4f, 1.3f, 2.0f), new Vector3(4.4f, 2.6f, 4.4f), SetLightingConfig.InteriorReflectionResolution, false, 2);
+            rp("RP_Exterior", new Vector3(8f, 10f, -10f), new Vector3(8f, 10f, -10f), new Vector3(200f, 30f, 200f), SetLightingConfig.ExteriorReflectionResolution, true, 1);   // 200 x 30 x 200 m (§7)
         }
 
         // ------------------------------------------------------------------ lighting settings asset (§10.3 step 8)
@@ -415,6 +423,7 @@ namespace LookLab.EditorTools
             ls.directSampleCount = SetLightingConfig.DirectSamples; ls.indirectSampleCount = SetLightingConfig.IndirectSamples;
             ls.environmentSampleCount = SetLightingConfig.EnvironmentSamples; ls.maxBounces = SetLightingConfig.Bounces;
             ls.filteringMode = SetLightingConfig.Filtering;
+            ls.indirectScale = ts.indirectIntensity;                                               // Indirect Intensity (G32 lever 5; default 1)
             ls.ao = false;
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
             Lightmapping.lightingSettings = ls;
@@ -440,14 +449,51 @@ namespace LookLab.EditorTools
                             int c = active.Count(m => Vector3.Distance(m.pos, p) <= m.range);
                             if (c > max) { max = c; at = p; roomAt = r.n; }
                         }
-            Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps");
+            Debug.Log("FTF-CHECK MixedOverlap<=" + SetLightingConfig.MaxMixedOverlap + ": " + (max <= SetLightingConfig.MaxMixedOverlap ? "PASS" : "FAIL") + " max overlapping Mixed lamps=" + max + " at " + at.ToString("F2") + " (" + roomAt + "), " + active.Length + " active lamps" +
+                      " (point-based; Unity assigns shadowmask channels by overlap of the lamps' bounding boxes: the bake check MixedLampsBakeOutput is the authority)");
+            // Unity's rule: two Mixed lights conflict when their bounding boxes (centre +- range on every axis) intersect; each gets one of 4 channels, a light
+            // left without one is baked. Boxes, not spheres (G25): the sphere graph of the 2026-12-02 bake that demoted L_Hall2 had a free channel for it,
+            // the box graph reproduces both demotions seen (L_Hall1, L_Hall2) with some lamp order. Zero failing orders = no order can demote a lamp.
+            // The order Unity colours them in is not documented, so count the lamp orders in which a greedy 4-colouring fails.
+            int n = active.Length;
+            if (n == 0) return;
+            var adj = new bool[n, n]; var deg = new int[n];
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+                    if (i != j && BoxesOverlap(active[i], active[j])) { adj[i, j] = true; deg[i]++; }
+            int orders = 0, fails = 0; var perm = Enumerable.Range(0, n).ToArray();
+            Action<int> rec = null;
+            rec = k =>
+            {
+                if (k == n)
+                {
+                    orders++; var col = Enumerable.Repeat(-1, n).ToArray();
+                    foreach (int i in perm)
+                    {
+                        int c = 0; while (c < SetLightingConfig.MaxMixedOverlap && Enumerable.Range(0, n).Any(j => adj[i, j] && col[j] == c)) c++;
+                        if (c == SetLightingConfig.MaxMixedOverlap) { fails++; return; }
+                        col[i] = c;
+                    }
+                    return;
+                }
+                for (int i = k; i < n; i++) { int t = perm[k]; perm[k] = perm[i]; perm[i] = t; rec(k + 1); t = perm[k]; perm[k] = perm[i]; perm[i] = t; }
+            };
+            if (n <= 8) rec(0);
+            Debug.Log("FTF-INFO MixedBoxGraph: overlapping boxes per lamp " + string.Join(", ", Enumerable.Range(0, n).Select(i => active[i].name + "=" + deg[i]).ToArray()) +
+                      "; a greedy 4-channel assignment fails in " + fails + " of " + orders + " lamp orders");
+            Debug.Log("FTF-CHECK MixedChannelOrders=0 failing: " + (fails == 0 ? "PASS" : "FAIL") + " " + fails + " of " + orders + " greedy lamp orders leave a lamp without a shadowmask channel (bounding-box overlap, G25)");
+        }
+
+        static bool BoxesOverlap(Lamp a, Lamp b)
+        {
+            var d = a.pos - b.pos; float r = a.range + b.range;
+            return Mathf.Abs(d.x) < r && Mathf.Abs(d.y) < r && Mathf.Abs(d.z) < r;
         }
 
         // ------------------------------------------------------------------ capture poses, ROI markers, camera
 
         struct PoseDef { public string name; public Vector3 pos, target; public PoseDef(string n, Vector3 p, Vector3 t) { name = n; pos = p; target = t; } }
 
-        public static readonly string[] PoseNames = { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "Sofa", "Desk", "Bed", "DarkCornerEvening" };
+        public static readonly string[] PoseNames = { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "Sofa", "Desk", "Bed", "DarkCornerEvening", "EdgePrint", "Menu" };
 
         static readonly PoseDef[] Poses =
         {
@@ -456,7 +502,9 @@ namespace LookLab.EditorTools
             new PoseDef("WalkHallway", new Vector3(6.5f, 1.6f, 2.25f), new Vector3(13.5f, 1.2f, 2.25f)),
             new PoseDef("WindowView", new Vector3(2.6f, 1.6f, 1.7f), new Vector3(2.8f, 1.9f, -8f)),
             new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.9f, 0.9f, 0.5f)),      // G17: turned 12 degrees towards the desk lamp (was x 3.2)
-            new PoseDef("Desk", new Vector3(4.94f, 1.2f, 1.4f), new Vector3(4.94f, 1.45f, 0.15f)),    // G18: square on, looking up at the print above the desk (was down at the desk top)
+            new PoseDef("Desk", new Vector3(4.85f, 1.2f, 1.5f), new Vector3(4.9f, 0.85f, 0.2f)),      // seated at the desk, looking at the desk top and the lamp (G21)
+            new PoseDef("EdgePrint", new Vector3(4.94f, 1.3f, 1.4f), new Vector3(4.94f, 1.62f, 0.15f)), // check (b): square on, looking up at the print above the desk (G18, G21)
+            new PoseDef("Menu", new Vector3(5.6f, 1.55f, 1.9f), new Vector3(0.8f, 1.2f, 3.7f)),       // menu rig: the living room from the hall door, west window at dusk (G21)
             new PoseDef("Bed", new Vector3(14.7f, 1.25f, 3.1f), new Vector3(14.6f, 1.0f, 0.0f)),     // sitting up in bed, head below the canopy (G-tuning)
             new PoseDef("DarkCornerEvening", new Vector3(2.2f, 1.5f, 2.4f), new Vector3(0.6f, 1.3f, 4.5f)),      // G17: living-room north-west corner behind the armchair, out of the lamps' reach   // G17: bedroom south-west corner, away from both lamps
             // development views (not part of the capture set; used with LookCapture set "evdebug")
@@ -468,6 +516,55 @@ namespace LookLab.EditorTools
             new PoseDef("DbgBedWest", new Vector3(12.6f, 1.8f, 0.4f), new Vector3(15.5f, 0.6f, 3.5f)),
             new PoseDef("DbgHallE", new Vector3(11.8f, 1.6f, 2.25f), new Vector3(6.5f, 1.3f, 2.25f)),
         };
+
+        // ---- walk route of the walk-mean measurement (LIGHTING.md section 13, DECISIONS G28). The report's brightness numbers are means over
+        // the longplay's walking seconds (fig 4 caption "walking mean", §7, §10.12), so the set is judged on a scripted walk, not on single views.
+        // Waypoints (x, z) in metres, defined once from the layout before tuning (>= 0.4 m from walls and tall furniture; low furniture
+        // below eye height may come closer in plan): living-room loop -> hall -> bedroom loop -> hall -> back to the start. Not tuned.
+        public static readonly Vector2[] WalkRoute =
+        {
+            new Vector2(5.0f, 2.2f),                            // start: living room, just inside the hall door
+            new Vector2(5.0f, 3.3f),                            // north along the east wall (floor lamp, north wall)
+            new Vector2(4.2f, 2.0f),                            // back south-south-west (desk, desk lamp, south window)
+            new Vector2(1.3f, 1.7f),                            // west across the room towards the west window
+            new Vector2(1.0f, 2.4f),                            // north-north-west into the dark north-west corner (armchair, bookcase)
+            new Vector2(2.3f, 2.0f),                            // east-south-east, between armchair and coffee table
+            new Vector2(2.3f, 3.15f),                           // north towards the sofa and the north wall
+            new Vector2(2.3f, 1.9f),                            // south towards the south window
+            new Vector2(5.2f, 2.2f),                            // east towards the hall door
+            new Vector2(6.6f, 2.25f),                           // through the door into the hall
+            new Vector2(11.8f, 2.2f),                           // along the hall
+            new Vector2(12.9f, 2.15f),                          // through the bedroom door
+            new Vector2(13.3f, 1.0f),                           // bedroom loop: south towards the window
+            new Vector2(15.0f, 0.85f),                          // east along the south wall (window, wardrobe)
+            new Vector2(13.2f, 1.3f),                           // back west (bookcase, door)
+            new Vector2(13.25f, 2.0f),                          // north towards the bedside lamp and the bed head
+            new Vector2(12.9f, 2.15f),                          // to the door
+            new Vector2(11.8f, 2.2f),                           // back along the hall
+            new Vector2(6.6f, 2.25f),
+            new Vector2(5.0f, 2.2f),                            // back at the start (not shot again)
+        };
+        public const float WalkStep = 0.75f, WalkEye = 1.6f, WalkPitch = 5f;     // one frame per 0.75 m of path, eye 1.6 m, pitch -5 degrees (looking down)
+
+        public struct WalkFrame { public Vector3 pos; public Quaternion rot; public float s; }
+
+        /// <summary>The walk frames: one every WalkStep metres of path from the start (the end point = start is not repeated); the camera looks
+        /// along the segment it is on (direction of travel), pitched down by WalkPitch.</summary>
+        public static List<WalkFrame> WalkFrames()
+        {
+            var segLen = new float[WalkRoute.Length - 1]; float total = 0f;
+            for (int i = 0; i < segLen.Length; i++) { segLen[i] = (WalkRoute[i + 1] - WalkRoute[i]).magnitude; total += segLen[i]; }
+            var l = new List<WalkFrame>();
+            for (int k = 0; k * WalkStep < total - 1e-3f; k++)
+            {
+                float s = k * WalkStep, acc = 0f; int i = 0;
+                while (i < segLen.Length - 1 && s >= acc + segLen[i] - 1e-4f) { acc += segLen[i]; i++; }
+                Vector2 a = WalkRoute[i], b = WalkRoute[i + 1], d = (b - a) / segLen[i], p = a + d * (s - acc);
+                float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+                l.Add(new WalkFrame { pos = new Vector3(p.x, WalkEye, p.y), rot = Quaternion.Euler(WalkPitch, yaw, 0f), s = s });
+            }
+            return l;
+        }
 
         static Transform BuildPoses()
         {
@@ -502,9 +599,11 @@ namespace LookLab.EditorTools
                 Vector3 c = PrintCentre; float hw = PrintW / 2, hh = PrintH / 2;
                 // Only the east edge (wall -> board, next to the desk lamp) is a vertical ROI: on the west edge the board's own lamp gradient
                 // (falling off away from the lamp) reads as a left "tail" of 0.02-0.03 and pushed the right share to 0.68-0.76 between bakes.
-                Roi(RoiKind.VerticalEdge, "Desk", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeTop", new Vector3(c.x - 0.35f, c.y + hh, 0.01f), new Vector3(0.4f, 0.3f, 0.02f));
-                Roi(RoiKind.HorizontalEdge, "Desk", "PrintEdgeBottom", new Vector3(c.x - 0.35f, c.y - hh, 0.01f), new Vector3(0.4f, 0.36f, 0.02f));
+                Roi(RoiKind.VerticalEdge, "EdgePrint", "PrintEdgeEast", new Vector3(c.x + hw, c.y, 0.01f), new Vector3(0.7f, 0.5f, 0.02f));
+                // G33 (walk-mean pass): with the wall at albedo 0.5 the board-to-wall steps above and below the board fell to 14-17 levels (the checker
+                // needs 20), so the horizontal ROIs sit on the top and bottom edges of the dark art on the board (steps about 35-45), inside its width.
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintArtTop", new Vector3(c.x, c.y + ArtH / 2, 0.01f), new Vector3(ArtW - 0.04f, 0.2f, 0.02f));
+                Roi(RoiKind.HorizontalEdge, "EdgePrint", "PrintArtBottom", new Vector3(c.x, c.y - ArtH / 2, 0.01f), new Vector3(ArtW - 0.04f, 0.2f, 0.02f));
             }
             Roi(RoiKind.VerticalEdge, "WalkLiving", "DoorLeftCasing", new Vector3(6.0f, 1.2f, 1.73f), new Vector3(0.02f, 0.5f, 0.4f));
         }

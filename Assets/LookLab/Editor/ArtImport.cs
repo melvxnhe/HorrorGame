@@ -45,25 +45,32 @@ namespace LookLab.EditorTools
             public float bumpScale = 1f;        // normal-map strength (G13: the wallpaper relief read as embossed plaster under grazing lamp light)
         }
 
-        // ---- albedo tints (M2 tuning pass, DECISIONS G13; multiply the texture). Effective mean albedo in the comment.
-        public static Color WallpaperTint = new Color(0.39f, 0.31f, 0.21f);   // 0.88 beige -> about (0.34, 0.27, 0.18) ochre-brown
-        public static Color PlasterTint = new Color(0.55f, 0.46f, 0.34f);     // 0.75 -> about (0.41, 0.34, 0.25)
-        public static Color CeilingTint = new Color(0.35f, 0.32f, 0.28f);     // 0.85 -> about (0.30, 0.27, 0.23)
-        public static Color CarpetTint = new Color(0.48f, 0.43f, 0.38f);      // 0.74/0.69/0.58 -> about (0.35, 0.30, 0.22)
+        // ---- albedo tints (multiply the texture; textures untouched). G29 (walk-mean pass, LIGHTING.md section 13): the effective albedo
+        // (tint x texture mean, gamma-encoded values, as §6.1 measured the Episode 1 textures: mean luminance 0.54, median saturation 0.18)
+        // is back near the report's level, about 0.5 on the big surfaces, "the darkness is not in them" (§6.1, §7). Tints only darken
+        // neutrally (equal R, G, B) so every surface keeps its texture's own hue; no colour-correcting tints (G24's blue shifts removed).
+        // Texture mean (Rec.601 luma of the gamma-encoded colour map) -> effective luma in the comment.
+        public static Color WallpaperTint = new Color(0.60f, 0.60f, 0.60f);     // Wallpaper001A 0.878 (sat 0.02) -> 0.527
+        public static Color PlasterTint = new Color(0.70f, 0.70f, 0.70f);       // PaintedPlaster017 0.745 (sat 0.02) -> 0.522
+        public static Color CeilingTint = new Color(0.60f, 0.60f, 0.60f);       // Plaster002 0.839 (sat 0.03) -> 0.503
+        public static Color CarpetTint = new Color(0.72f, 0.72f, 0.72f);        // Carpet016 0.691 (sat 0.21) -> 0.498
+        public static Color FloorTint = Color.white;                            // WoodFloor070 0.235 (sat 0.85): untinted (darken-only rule; was the blue-shifting (0.50, 0.70, 1.00))
+        public static Color TrimTint = Color.white;                             // Wood049 0.407 (sat 0.37): untinted (was (0.60, 0.70, 0.85))
+        public static Color DarkWoodTint = Color.white;                         // Wood029 0.243 (sat 0.78): untinted (was (0.60, 0.85, 1.00))
         public static Color SofaTint = new Color(0.62f, 0.62f, 0.55f);        // pink-reading light fabric -> muted grey-olive (0.28, 0.25, 0.20)
         public static Color DuskTintDefault = new Color(0.58f, 0.32f, 0.24f, 0.5f);
 
         public static readonly MatSpec[] Specs =
         {
-            // Tints (G13): the ambientCG photo albedos are 0.75-0.88 (light beige); fig 1/4 show a darker ochre-brown wallpaper, a darker ceiling and carpet.
+            // Tints: neutral darkening to an effective albedo of about 0.5 (G29, §6.1); the wallpaper keeps the G13 normal strength 0.3.
             new MatSpec { key = "Wallpaper", set = "Wallpaper001A", prefix = "Wallpaper001A_2K-JPG", tile = 2.4f, tint = WallpaperTint, bumpScale = 0.3f },
             new MatSpec { key = "Plaster",   set = "PaintedPlaster017", prefix = "PaintedPlaster017_2K-JPG", tile = 2.4f, aspect = 0.5f, tint = PlasterTint },
-            new MatSpec { key = "Floor",     set = "WoodFloor070", prefix = "WoodFloor070_2K-JPG", tile = 2.0f, packSmooth = true },
+            new MatSpec { key = "Floor",     set = "WoodFloor070", prefix = "WoodFloor070_2K-JPG", tile = 2.0f, packSmooth = true, tint = FloorTint },
             new MatSpec { key = "Carpet",    set = "Carpet016", prefix = "Carpet016_2K-JPG", tile = 2.0f, ao = true, tint = CarpetTint },
             new MatSpec { key = "Siding",    set = "WoodSiding009", prefix = "WoodSiding009_2K-JPG", tile = 2.4f, ao = true, aspect = 0.5f },
             new MatSpec { key = "Ceiling",   set = "Plaster002", prefix = "Plaster002_1K-JPG", tile = 2.0f, tint = CeilingTint },
-            new MatSpec { key = "Trim",      set = "Wood049", prefix = "Wood049_1K-JPG", tile = 1.5f },
-            new MatSpec { key = "DarkWood",  set = "Wood029", prefix = "Wood029_1K-JPG", tile = 1.5f },
+            new MatSpec { key = "Trim",      set = "Wood049", prefix = "Wood049_1K-JPG", tile = 1.5f, tint = TrimTint },
+            new MatSpec { key = "DarkWood",  set = "Wood029", prefix = "Wood029_1K-JPG", tile = 1.5f, tint = DarkWoodTint },
             new MatSpec { key = "Linen",     set = "Fabric036", prefix = "Fabric036_1K-JPG", tile = 1.2f, ao = true },
             new MatSpec { key = "Blanket",   set = "Fabric040", prefix = "Fabric040_1K-JPG", tile = 1.2f, ao = true },
             new MatSpec { key = "Metal",     set = "Metal009", prefix = "Metal009_1K-JPG", tile = 1.0f, packMetal = true },
@@ -450,8 +457,8 @@ namespace LookLab.EditorTools
         // ------------------------------------------------------------------ skies (§10.3 step 12, DECISIONS G1)
 
         public const string DuskSkyMat = GenMatDir + "/Sky_Dusk.mat", NightSkyMat = GenMatDir + "/Sky_Night.mat";
-        public static Color DuskTint = DuskTintDefault, NightTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
-        public static float DuskExposure = 0.22f, NightExposure = 0.60f, DuskRotation = 180f, NightRotation = 0f;
+        public static Color DuskTint = DuskTintDefault, NightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);   // G22: cold night (fig 4 "Cold Night"), was neutral
+        public static float DuskExposure = 0.22f, NightExposure = 0.35f, DuskRotation = 180f, NightRotation = 0f;
 
         static void ImportSkies()
         {

@@ -1,0 +1,16 @@
+{
+  "scene": "Evening", "timeOfDay": "menu", "cameraState": "Menu",
+  "resolution": [1920, 1080],
+  "expectLuma": [0, 255],
+  "gitCommit": "9003150", "capturedUtc": "2026-12-03T05:03:28Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed"],
+  "notes": "blacks only (p1 <= 6), no per-frame mean target: the §10.12 23/255 is a walk mean (G28); (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 24.743; RT capture, overlay UI via UI camera after the filter"
+}
