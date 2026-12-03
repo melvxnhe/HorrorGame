@@ -70,6 +70,9 @@ Tools/unity/player_capture.sh                   # Xvfb + software OpenGL, then l
 Tools\windows_capture.bat Builds\Windows\LookLab.exe     # Windows, Direct3D 11, then look_check
 ```
 
+Walk mean in the player (the brightness check, DECISIONS L32): `WALK=1 Tools/unity/player_capture.sh Captures/player-walk 1920x1080` captures the
+46 walk-route frames in the evening and in the night scene and runs `Tools/walk_mean.py` on both (targets 23.5 and 12.5, tolerance 0.5).
+
 Key tour (functional check of every debug key in a real player, with synthetic key presses on a virtual Input System keyboard; the X11 keyboard
 device is disabled under Xvfb): `Tools/unity/player_tour.sh [outDir] [WxH]` prints `FTF-TOUR PASS/FAIL` lines and writes numbered PNGs of the key moments
 (`Captures/player-tour/`). Software rendering runs at about one frame per second or slower, so fades and the 3 s subtitle take many frames of real time

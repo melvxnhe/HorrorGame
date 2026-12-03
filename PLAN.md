@@ -111,36 +111,44 @@ Open points carried forward: (1) the living-room mean sits at the upper end (25.
 ### M3 Night and camera feel (branches `m3-night` for lighting, `m3-night-camera` for camera code; merged into `m3-night`)
 | Task | Owner | Status |
 |---|---|---|
-| Night scene per §10.3 step 11, re-bake, gain x2.0 | SONNET | [ ] |
-| Fly/walk viewing camera | SONNET | [ ] |
-| Camera feel per §8.1/§10.4 (FOV, bob, roll, no idle sway) | SONNET | [ ] |
-| Fixed rigs (sofa, desk, bed) with presets, look cone, zoom, fades 1/0.5/1 s | SONNET | [ ] |
+| Night scene per §10.3 step 11, re-bake, gain x2.0 | SONNET | [x] |
+| Fly/walk viewing camera | SONNET | [x] |
+| Camera feel per §8.1/§10.4 (FOV, bob, roll, no idle sway) | SONNET | [x] |
+| Fixed rigs (sofa, desk, bed) with presets, look cone, zoom, fades 1/0.5/1 s | SONNET | [x] |
 
 Acceptance: night walking mean luma about 12.5/255; no shadowmask written at night; bob 3.6 cm at 1.38 Hz, sway 5 cm (night 3 cm) + 0.25° roll at 0.69 Hz measured from logged camera transforms; rig switch timing 1 / 0.5 / 1 s.
+
+**M3 approved by the Lead 2026-12-03.** Brightness is judged as a walk mean (second correction above, DECISIONS L32 / G28). Evidence: evening walk mean 23.55 in the Editor capture and 23.78 in the built Linux player (target 23-24), night 12.33 and 12.35 (target 12-13); R/B 2.44 and 1.16 (report 2.36 and 1.12); night bake writes no shadowmask (FTF-BAKE night 12/12, evening 13/13, all 7 lamps Mixed with a channel); `look_check` evening 32/32, night 26/26, walks 46/46 each, player 66/66, player walk 92/92; `LookVerify` 49/49. Camera feel: `CameraFeelCheck` 76/76 and unit tests 42/42 on logged transforms (bob 3.6 cm at 1.38 Hz, sway 5 cm / night 3 cm + 0.25 degree roll at 0.69 Hz, FOV 60 / 65 / 55.4 / 47.3, zoom targets, rig switch 1 / 0.5 / 1 s). Frames viewed by the Lead against figures 1, 4 and 11.
+Accepted residuals, each declared: evening blacks p1 <= 6 on 89 % (Editor) / 87 % (player) of walk frames against 90 % (G33: the frames facing a lamp at 1-1.5 m); evening interior reflection intensity 0 and lightmapper Indirect Intensity 0.5 while the night keeps 1 / 1 (G32: the Lead prefers this to a night fill above the report's 0.2); 9 fills instead of about 30 (G31, small set); night saturation 0.14 against 0.18; fig 4's lit room is more orange-brown with larger lamp pools than ours.
 
 ### M4 UI look (branch `m4-ui-look`)
 | Task | Owner | Status |
 |---|---|---|
-| Verify font licenses, log in CREDITS.md | HAIKU | [ ] |
-| Overlay canvas demo: crosshair, prompt, subtitle, notification | SONNET | [ ] |
-| Menu demo on Screen Space - Camera canvas with Menu preset | SONNET | [ ] |
-| Subtitle style, title card typed at 0.05 s/char | SONNET | [ ] |
-| Texting-window mock (own design) | SONNET | [ ] |
-| UI prefabs | SONNET | [ ] |
+| Verify font licenses, log in CREDITS.md | HAIKU | [x] |
+| Overlay canvas demo: crosshair, prompt, subtitle, notification | SONNET | [x] |
+| Menu demo on Screen Space - Camera canvas with Menu preset | SONNET | [x] |
+| Subtitle style, title card typed at 0.05 s/char | SONNET | [x] |
+| Texting-window mock (own design) | SONNET | [x] |
+| UI prefabs | SONNET | [x] |
 
 Acceptance: look_check (c): overlay text has no colour trail, menu text has one; menu mean luma about 23/255; canvas scalers per §10.6.
+
+**M4 approved by the Lead 2026-12-03.** Evidence: `UiLookCheck` 37/37 (canvas modes, scalers, subtitle #F4E352 serif without outline, title card 0.05 s/char, plane distance near + 0.04); check (c) on `Captures/ui` 6/6 and in the built player (overlay text no trail, menu text trail; 8 frames judged); unit tests ui_timing 51/51; fonts and licenses in CREDITS.md. Menu with its canvas in the built player: 25.9 against the report's "about 23" (inside the check range 19.55-26.45; exterior backdrop and red title per §8.2; the remaining +2.9 is declared in DECISIONS LL21).
 
 ### M5 Look Lab and review (branch `m5-looklab-review`)
 | Task | Owner | Status |
 |---|---|---|
-| Debug overlay (F1) with all toggles | SONNET | [ ] |
-| Windows build via CLI, fix errors, frame-rate check | HAIKU / SONNET | [ ] |
-| Reviewer A (look fidelity), fresh context | OPUS | [ ] |
-| Reviewer B (quality, reuse, rules), fresh context | OPUS | [ ] |
-| Fix or rebut every issue in writing (REVIEW_LOG.md) | FABLE | [ ] |
-| README, final screenshot set with measurements, sign-off | FABLE | [ ] |
+| Debug overlay (F1) with all toggles | SONNET | [x] |
+| Windows build via CLI, fix errors, frame-rate check | HAIKU / SONNET | [x] |
+| Reviewer A (look fidelity), fresh context | OPUS | [x] |
+| Reviewer B (quality, reuse, rules), fresh context | OPUS | [x] |
+| Fix or rebut every issue in writing (REVIEW_LOG.md) | FABLE | [x] |
+| README, final screenshot set with measurements, sign-off | FABLE | [x] |
 
 Acceptance: both reviews answered issue by issue; final captures (every state x evening/night, 1080p + 1440p) pass look_check; Windows build produced without errors.
+
+**M5 approved by the Lead 2026-12-03.** Evidence: debug overlay and every debug key exercised in the built Linux player (key tour 41/41, `Captures/player-tour`); Windows and Linux players built by CLI from `8efa62d` with 0 errors and 0 warnings (219.7 MB / 219.8 MB); Reviewer B (14 findings) and Reviewer A (10 findings) answered one by one in REVIEW_LOG.md, every row fixed, rebutted or declared; final capture set with per-check counts in `Captures/README.md` and LOOK_LOG "Final integration run".
+Not done here and handed to the human (HUMAN_TODO H4, H5): the Windows / Direct3D 11 player was built but never run (no Windows machine, no GPU), so the D3D11 picture, the image-flip check and the frame rate are unverified; visual sign-off by eye.
 
 ## Risks the Lead is tracking
 

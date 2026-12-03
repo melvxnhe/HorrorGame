@@ -71,6 +71,16 @@ The final screenshot set with its measurements is in `Captures/`; every run is l
 python3 Tools/look_check.py Captures/evening/
 ```
 
+Brightness is judged on a scripted walk through all rooms, not on single views, because the report's numbers are means over
+walking seconds (fig 4): evening 23-24, night 12-13 (measured: 23.55 / 12.33 in the Editor capture, 23.78 / 12.35 in the built player).
+
+```
+python3 Tools/walk_mean.py Captures/evening-walk --target 23.5 --tol 0.5
+python3 Tools/walk_mean.py Captures/night-walk --target 12.5 --tol 0.5
+```
+
+`Captures/README.md` lists every folder of the set, what was checked on it and the known residuals.
+
 ## Project documents
 
 | File | Content |

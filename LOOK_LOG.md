@@ -494,3 +494,35 @@ Pose sets (one row per frame):
 | 2026-12-03T04:06:13Z | 2dabeb6 | Night | night | WalkingDark | 2560x1440 | SKIP | SKIP | SKIP | SKIP | worst H/2 SNR 62.0, c/c 0.224 PASS | PASS | debug variant: every look layer off (plain camera + PPv2), for judging the lighting [debugLayers=None]; fixed clock frame 1000; measured mean luma 11.483; RT capture, overlay UI via UI camera after the filter |
 | 2026-12-03T03:58:47Z | 2dabeb6 | Night | night | WalkingDark | 1920x1080 | 240.0 c/H SNR 3723.9 PASS | SKIP | SKIP | SKIP | worst H/6 SNR 6.0, c/c 0.314 PASS | PASS | no §10.12 luma target for this shot; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 24.096; RT capture, overlay UI via UI camera after the filter |
 | 2026-12-03T03:59:10Z | 2dabeb6 | Night | night | WalkingDark | 2560x1440 | 240.0 c/H SNR 4175.8 PASS | SKIP | SKIP | SKIP | worst H/8 SNR 4.7, c/c 0.291 PASS | PASS | no §10.12 luma target for this shot; (b) skipped: no sharp flat-surround edge in this textured interior (checked in the grey-box); fixed clock frame 1000; measured mean luma 24.357; RT capture, overlay UI via UI camera after the filter |
+
+## 2026-12-03 Final integration run on `m5-looklab-review` (walk-mean lighting merged; DECISIONS L32, LL21, LL22)
+
+Order: scenes assembled and committed (`e183719`), player-capture fix committed (`e070e84`), Editor UI and menu captures committed (`8efa62d`), then Linux build, player captures, player walk, key tour and Windows build from the clean tree `8efa62d`. No environment overrides. The Editor sets `evening`, `night`, `evening-walk`, `night-walk`, `evening-sofa`, `night-sofa` are the ones of the walk-mean pass above (clean trees `9003150` / `2dabeb6`; lighting, bakes and look code unchanged since), re-checked here with the tightened `look_check.py`. The Editor menu view was re-captured on the new exterior backdrop at `e183719`.
+
+One summary row per folder. "Judged" = number of frames on which the check really ran and passed (the rest are skipped by the sidecar, with the reason in its `notes`); a total such as 32/32 means "no frame failed a check that applied", not "every check ran on every frame" (REVIEW_LOG A7).
+
+| Date (UTC) | Commit in sidecars | Folder | look_check | (a) grain grid judged | (b) trail judged | (c) UI judged | (d) luma/blacks judged | (e) artefacts judged |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-02 | 79c53c7 (grey-box scene unchanged since) | `Captures/greybox` (Editor) | 44/44 PASS | 28 | 22 | 4 | 8 | 42 |
+| 2026-12-03 | 9003150; menu view e183719 | `Captures/evening` (Editor) | 32/32 PASS | 20 | 2 (EdgePrint) | 0 | 10 (blacks only) | 32 |
+| 2026-12-03 | 2dabeb6 | `Captures/night` (Editor) | 26/26 PASS | 14 | 0 | 0 | 6 (blacks only) | 26 |
+| 2026-12-03 | 2dabeb6 | `Captures/evening-walk` (Editor) | 46/46 PASS | 46 | 0 | 0 | 0 (walk mean instead) | 46 |
+| 2026-12-03 | 2dabeb6 | `Captures/night-walk` (Editor) | 46/46 PASS | 46 | 0 | 0 | 0 (walk mean instead) | 46 |
+| 2026-12-03 | 2dabeb6 | `Captures/evening-sofa`, `night-sofa` (Editor) | 5/5 and 5/5 PASS | 5 + 5 | 0 | 0 | 0 | 5 + 5 |
+| 2026-12-03 | e183719 | `Captures/ui` (Editor, grey-box flat card; red menu title) | 6/6 PASS | 2 | 0 | 4 | 0 | 6 |
+| 2026-12-03 | 8efa62d | `Captures/player` (Linux player, 33 shots x 1080p and 1440p) | 66/66 PASS | 52 | 12 (grey-box 10, EdgePrint 2) | 8 | 18 | 62 |
+| 2026-12-03 | 8efa62d | `Captures/player-walk` (Linux player, 46 evening + 46 night frames, 1080p) | 92/92 PASS | 92 | 0 | 0 | 0 (walk mean instead) | 92 |
+
+Walk means in the built player (`WALK=1 Tools/unity/player_capture.sh Captures/player-walk 1920x1080`, then `Tools/walk_mean.py`):
+
+| Date (UTC) | Commit | Set | Frames | Walk mean (target) | Editor walk mean | Min - max | Mean R/B | Mean sat | p1 <= 6 share | Blue-dominant px | walk_mean.py |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-03 | 8efa62d | player-walk, evening (WalkingLit) | 46 | 23.78 (23.0-24.0) | 23.55 | 11.67 - 57.09 | 2.42 | 0.58 | 87 % (40/46; target 90 %, G33) | 0.00 % | PASS |
+| 2026-12-03 | 8efa62d | player-walk, night (WalkingDark) | 46 | 12.35 (12.0-13.0) | 12.33 | 6.47 - 21.28 | 1.16 | 0.14 | 100 % | 1.28 % (windows) | PASS |
+
+Single views, player against Editor (mean luma, 1080p; 1440p within 0.1 of these): evening WalkLiving 27.91 / 27.46, WalkBedroom 19.81 / 19.65, WalkHallway 24.74 / 24.68, Sofa 24.40 / 24.24; night WalkLiving 12.00 / 11.99, WalkBedroom 9.82 / 9.81, WalkHallway 7.34 / 7.34, Sofa (no gain) 9.18 / 9.13. p1 1.3-3.3 on all of them.
+
+Menu (§10.12 item 4 "menu about 23", measured with `FtfMenuCanvas` bound, Menu rig, exterior backdrop, LL21): player 25.90 at 1080p, 25.80 at 1440p (check range 19.55-26.45: PASS; p1 3.8; R/B 1.85). The same view without the canvas in the Editor: 22.57.
+
+Functional checks (no look measurement): key tour in the Linux player `Tools/unity/player_tour.sh Captures/player-tour 1280x720` = 41/41 PASS (23 numbered frames); `LookVerify.Run` 49/49 PASS (`Captures/verify`, difference images of AO and bloom); `UiLookCheck.Run` 37/37; `CameraFeelCheck.Run` 76/76; unit tests camera_feel 42/42, looklab 34/34, ui_timing 51/51; validators (project settings, identity, look assets, rigs, UI assets) PASS; `LookLabAssembler` PASS. Builds from `8efa62d`: Linux 219.8 MB, Windows 219.7 MB, both 0 errors, 0 warnings.
+

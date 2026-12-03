@@ -563,3 +563,7 @@ now below 0.5 %); what remains is the moonlit yard, fence and sky through the wi
 
 **Not met:** target 3 asks p1 <= 6 on at least 90 % of the walk frames; the evening walk has 41 of 46 (89 %). Every lever that lowers the five frames
 also lowers the walk mean below 23 (reflections 0 with all ranges 3.2: 22.62, still 5 frames); see DECISIONS G33.
+
+### 13.6 Built player (final integration run, commit 8efa62d)
+
+The Linux player agrees with the Editor capture: evening walk mean 23.78 (Editor 23.55), night 12.35 (12.33); single views within 0.5 in the evening (WalkLiving 27.91 / 27.46) and within 0.05 at night. Evening frames with p1 <= 6: 40 of 46 in the player (41 in the Editor). The menu rig now looks at the house from the south garden (pose `Menu`, DECISIONS LL21): 22.57 without the canvas, 25.9 with it in the player. Rows in LOOK_LOG "Final integration run".
