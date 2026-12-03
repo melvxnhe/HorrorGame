@@ -100,7 +100,11 @@ namespace LookLab.EditorTools
             try
             {
                 var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short HEAD") { RedirectStandardOutput = true, UseShellExecute = false });
-                string s = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(); return s;
+                string s = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit();
+                // provenance: "-dirty" when tracked files outside Captures/ differ from HEAD (DECISIONS LL17)
+                var d = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "status --porcelain --untracked-files=no -- . \":!Captures\"") { RedirectStandardOutput = true, UseShellExecute = false });
+                string dirty = d.StandardOutput.ReadToEnd().Trim(); d.WaitForExit();
+                return dirty.Length > 0 && s.Length > 0 ? s + "-dirty" : s;
             }
             catch { return ""; }
         }

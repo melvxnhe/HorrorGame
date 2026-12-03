@@ -1,5 +1,7 @@
 // Project setup and validation for the Look Lab (report section 10.2, "Project setup").
-// Apply()          : writes every setting this project needs (menu: Tools/FtfLook/Apply Project Settings (10.2)).
+// Apply()          : writes every setting this project needs, silently (batch use). The menu item
+//                    Tools/FtfLook/Apply Project Settings (10.2) asks for confirmation first (ApplyMenu).
+//                    It does NOT set company or product name: those belong to the host project.
 // Validate()       : returns the list of failed checks (empty = all good).
 // ApplyBatch()     : -executeMethod FtfLook.EditorTools.FtfProjectSetup.ApplyBatch  (apply + validate + exit code)
 // ValidateBatch()  : -executeMethod FtfLook.EditorTools.FtfProjectSetup.ValidateBatch (log FTF-CHECK lines + exit code)
@@ -32,7 +34,31 @@ namespace FtfLook.EditorTools
 
         // ------------------------------------------------------------------ Apply
 
+        /// <summary>What Apply() overwrites, one line each, with the report step that requires it.</summary>
+        public static readonly string[] OverwrittenSettings =
+        {
+            "Colour space -> Gamma (§10.2 step 3)",
+            "Graphics > Default render pipeline and every quality level's pipeline -> none / Built-in (§10.2 step 2)",
+            "Graphics tiers 1-3 (Standalone): rendering path -> Forward, HDR -> on (§10.2 steps 4-5)",
+            "Quality: ALL quality levels are deleted except one, renamed '" + QualityLevelName + "'; it becomes the default of every platform (§10.2 step 6)",
+            "Quality level values: pixel lights 4, anisotropic forced on, 2x MSAA, soft particles, realtime reflection probes, hard+soft shadows, High resolution, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, full-resolution textures (§10.2 step 6)",
+            "Layer 13 -> renamed '" + PostProcessLayerName + "' (whatever name it has now is replaced) (§10.5 step 1)",
+            "Windows player: Direct3D 11 only, automatic graphics API off (§2 table, §10.2 step 9)",
+            "Standalone scripting backend -> Mono (§2 table)",
+            "Player: fullscreen window, native resolution by default, resizable window (§10.2 step 9)",
+        };
+
         [MenuItem("Tools/FtfLook/Apply Project Settings (§10.2)")]
+        public static void ApplyMenu()
+        {
+            string msg = "This overwrites the following project settings of THIS project:\n\n- " + string.Join("\n- ", OverwrittenSettings) +
+                         "\n\nCompany and product name are not touched. Run 'Validate Project Settings' first to see what differs. Continue?";
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("FtfLook: apply project settings (§10.2)", msg, "Overwrite", "Cancel"))
+                return;
+            Apply();
+        }
+
+        /// <summary>Writes every §10.2 setting without asking (batch entry points and the demo's setup call this).</summary>
         public static void Apply()
         {
             // sec10.2 step 3: Color Space Gamma.
@@ -127,9 +153,6 @@ namespace FtfLook.EditorTools
 
         static void ApplyPlayer()
         {
-            PlayerSettings.companyName = "HorrorGame";
-            PlayerSettings.productName = "Look Lab";
-
             // sec2 table: Direct3D 11 only (the original's graphics API); auto API off. Linux editor stays automatic.
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
@@ -291,8 +314,6 @@ namespace FtfLook.EditorTools
             Add("Player.fullScreenMode=FullScreenWindow", PlayerSettings.fullScreenMode == FullScreenMode.FullScreenWindow, PlayerSettings.fullScreenMode);
             Add("Player.defaultIsNativeResolution=true", PlayerSettings.defaultIsNativeResolution, PlayerSettings.defaultIsNativeResolution);
             Add("Player.resizableWindow=true", PlayerSettings.resizableWindow, PlayerSettings.resizableWindow);
-            Add("Player.companyName=HorrorGame", PlayerSettings.companyName == "HorrorGame", PlayerSettings.companyName);
-            Add("Player.productName=Look Lab", PlayerSettings.productName == "Look Lab", PlayerSettings.productName);
 
             // Packages: PPv2 3.5.4 present, no URP / HDRP / SRP core (CLAUDE.md rules 1 and 3).
             string ppsVersion = "missing";

@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:43:52Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1763, 660, 108, 125]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["grain", "bleed", "luma"],
+  "notes": "debug variant: every look layer off (PPv2 picture through the chain's row resampling only); PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 20.67"
+}

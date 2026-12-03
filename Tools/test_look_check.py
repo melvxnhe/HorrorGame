@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """test_look_check.py - proves look_check.py with frames from the numpy reference renderer.
 
-    python3 Tools/test_look_check.py            # all controls (about a minute)
+    python3 Tools/test_look_check.py            # all controls (about 3 minutes)
     python3 Tools/test_look_check.py --keep DIR # also keep the PNGs + sidecars for inspection
 
 Positive controls: synthetic scenes rendered by ftf_reference.py at 1920x1080 and 2560x1440 for
 WalkingLit, WalkingDark and Menu must PASS (a) grain, (b) bleed, (e) artifacts (and (d) luma with the
 §10.12 default targets the scenes were calibrated to). Overlay text composited after the filter
 must pass as overlay, text composited before the filter must pass as menu.
-Negative controls must FAIL the check they target (listed per control).
+Negative controls must FAIL the check they target (listed per control). Bleed size (b): x0.5 and x2
+of the preset at 1080p and 1440p, bleed scaled with resolution at 1440p (gameplay and menu), menu x0.5 / x2,
+and a menu frame labelled as a gameplay state must FAIL (b); a menu frame without a state must PASS.
 Robustness: every rendered frame has tear bands and row jitter (verified below), and two extra
 frames force several large tear bands + full jitter.
 Exit code 0 only if every assertion holds.
@@ -32,6 +34,7 @@ import make_test_scenes as M         # noqa: E402
 
 RESULTS = []
 FAILS = []
+SIZE_ROWS = []                       # (label, resolution, result) for the bleed-size table
 
 
 def save(img, name, outdir, meta):
@@ -113,9 +116,11 @@ def main(argv=None):
                                   ("Menu", M.menu(H, W), "menu")):
             out = R.render(scene, state, frame=fr)
             clean[(state, H)] = (scene, out, fr)
-            run(out, f"pos_{state}_{H}p", outdir,
-                {"scene": "synthetic", "timeOfDay": tod, "cameraState": state, "resolution": [W, H]},
-                {"a": "PASS", "b": "PASS", "d": "PASS", "e": "PASS"})
+            r = run(out, f"pos_{state}_{H}p", outdir,
+                    {"scene": "synthetic", "timeOfDay": tod, "cameraState": state, "resolution": [W, H]},
+                    {"a": "PASS", "b": "PASS", "d": "PASS", "e": "PASS"})
+            if state in ("WalkingLit", "Menu"):
+                SIZE_ROWS.append((f"{state} preset ({2.5 if state == 'Menu' else 2.0} px)", f"{H}p", r))
 
     # robustness: forced heavy tears + full jitter
     print("== robustness: forced tear bands + jitter 0.5 px")
@@ -197,6 +202,11 @@ def main(argv=None):
             outdir, meta, {"b": "FAIL"})
         run(R.render(scene, "WalkingLit", frame=fr, bleed_px=0.0), f"neg_bleed_off_{tag}", outdir, meta,
             {"b": "FAIL", "a": "PASS"})
+        # (b) bleed SIZE (review R3): x0.5 and x2 of the 2.0-px preset fail; the correct size passes above
+        for bpx, nm in ((1.0, "x0.5"), (4.0, "x2")):
+            r = run(R.render(scene, "WalkingLit", frame=fr, bleed_px=bpx), f"neg_bleed_size_{nm}_{tag}", outdir,
+                    meta, {"b": "FAIL", "a": "PASS"})
+            SIZE_ROWS.append((f"WalkingLit {nm} ({bpx} px)", tag, r))
         # symmetric Gaussian horizontal blur instead of the one-sided bleed (applied before the gain)
         run(gauss_instead_of_bleed(scene, fr), f"neg_symmetric_gauss_blur_{tag}", outdir, meta,
             {"b": "FAIL"})
@@ -224,6 +234,41 @@ def main(argv=None):
         sl = drow.copy()
         sl[::2] *= 0.9
         run(np.floor(sl + 0.5).astype(np.uint8), f"neg_scanlines_drowsy_{tag}", outdir, dmeta, {"e": "FAIL"})
+    # (b) bleed size: resolution scaling and the per-state expectation (review R3, §10.7, §4.2)
+    print("== bleed size: same px at every resolution, menu 2.5 px (the state comes from the sidecar)")
+    W, H = 2560, 1440
+    scene, base, fr = clean[("WalkingLit", H)]
+    r = run(R.render(scene, "WalkingLit", frame=fr, scale_bleed_with_resolution=True),
+            "neg_bleed_scaled_with_resolution_1440p", outdir, meta, {"b": "FAIL", "a": "PASS"})
+    SIZE_ROWS.append(("WalkingLit scaled with resolution (2.667 px)", "1440p", r))
+    mscene, mbase, mfr = clean[("Menu", H)]
+    mmeta = {"scene": "synthetic", "timeOfDay": "menu", "cameraState": "Menu"}
+    r = run(R.render(mscene, "Menu", frame=mfr, scale_bleed_with_resolution=True),
+            "neg_menu_bleed_scaled_with_resolution_1440p", outdir, mmeta, {"b": "FAIL"})
+    SIZE_ROWS.append(("Menu scaled with resolution (3.333 px)", "1440p", r))
+    mscene, mbase, mfr = clean[("Menu", 1080)]
+    for bpx, nm in ((1.25, "x0.5"), (5.0, "x2")):
+        r = run(R.render(mscene, "Menu", frame=mfr, bleed_px=bpx), f"neg_menu_bleed_size_{nm}_1080p", outdir,
+                mmeta, {"b": "FAIL"})
+        SIZE_ROWS.append((f"Menu {nm} ({bpx} px)", "1080p", r))
+    # the menu's 2.5 px is right for Menu and wrong for a gameplay state; without a state both are accepted
+    r = run(mbase, "neg_menu_frame_labelled_WalkingLit_1080p", outdir, dict(mmeta, cameraState="WalkingLit"),
+            {"b": "FAIL"})
+    SIZE_ROWS.append(("Menu frame (2.5 px) labelled WalkingLit", "1080p", r))
+    r = run(mbase, "pos_menu_frame_no_state_1080p", outdir, {"scene": "synthetic"}, {"b": "PASS"})
+    SIZE_ROWS.append(("Menu frame (2.5 px), no cameraState", "1080p", r))
+    consts_ok = (np.allclose(LC._FTF_RGB2YIQ, R.FTF_RGB2YIQ) and np.allclose(LC._FTF_YIQ2RGB, R.FTF_YIQ2RGB)
+                 and np.allclose(LC._FTF_LUMA_W, R.FTF_LUMA_W) and np.allclose(LC._FTF_CHROMA_W, R.FTF_CHROMA_W))
+    print(f"{'ok  ' if consts_ok else 'BAD '} look_check's copy of the bleed constants equals ftf_reference.py")
+    if not consts_ok:
+        FAILS.append("bleed_constants")
+    print("     bleed size measurements (b):  fitted taps | expected | H 10-90 width | ghost | chroma extent90 | (b)")
+    for label, tag, rr in SIZE_ROWS:
+        b = rr["checks"]["b"]
+        print(f"     {label:<46} {tag:<5} {str(b.get('bleed_px_fit')):>5} px | {str(b.get('bleed_px_range')):<12} | "
+              f"{str(b.get('hwidth_px')):>5} | {str(b.get('ghost_px_from_x10')):>5} | {str(b.get('extent90_px')):>5} | "
+              f"{b['status']}")
+
     # (e) vignette on a flat field
     H, W = 1080, 1920
     yy, xx = np.mgrid[0:H, 0:W]

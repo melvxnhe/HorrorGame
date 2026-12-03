@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [2560, 1440],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T07:01:50Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[2066, 645, 405, 382]],
+    "horizontalEdge": [[973, 151, 669, 373]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma", "bleed"],
+  "notes": "PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 24.377"
+}

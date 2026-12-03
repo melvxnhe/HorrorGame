@@ -175,6 +175,11 @@ namespace LookLab.EditorTools
                     inside &= r.sizeDelta.x <= win.sizeDelta.x - 28f;
                 }
                 Report("all " + bubbles + " bubbles lie inside the chat column", bubbles == 5 && -lowest <= chatH && inside, "lowest edge " + (-lowest).ToString("0") + " of " + chatH.ToString("0") + " units");
+                // the chat column starts below the title bar (a player frame showed the first bubble over the header, DECISIONS LL12)
+                var barRt = (RectTransform)Find(tx, "TitleBar");
+                float barBottomInset = -barRt.anchoredPosition.y + barRt.rect.height;      // distance of the bar's lower edge below the window top (pivot 1)
+                float chatTopInset = -chat.offsetMax.y;                                      // stretched: distance of the chat column's top below the window top
+                Report("chat column starts below the title bar", chatTopInset >= barBottomInset - 0.01f, "chat top " + chatTopInset.ToString("0.0") + " units, bar bottom " + barBottomInset.ToString("0.0") + " units below the window top; chat anchors " + chat.anchorMin + "/" + chat.anchorMax + " pivot " + chat.pivot);
                 UnityEngine.Object.DestroyImmediate(tx);
             }
 

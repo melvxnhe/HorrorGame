@@ -142,12 +142,12 @@ namespace LookLab
         {
             if (!enableDebugKeys) return;
             var k = Keyboard.current; if (k == null) return;
-            if (k.f2Key.wasPressedThisFrame) ShowHud(!hudOn);
-            if (k.f3Key.wasPressedThisFrame) ShowSubtitleSample();
-            if (k.f4Key.wasPressedThisFrame) ShowNotificationSample();
-            if (k.f5Key.wasPressedThisFrame) PlayTitleCard();
-            if (k.f6Key.wasPressedThisFrame) ShowTextingWindow(!textingOn);
-            if (k.f7Key.wasPressedThisFrame) ShowMenu(!menuOn);
+            if (LookLabKeys.Pressed(k, LookLabAction.UiHud)) ShowHud(!hudOn);
+            if (LookLabKeys.Pressed(k, LookLabAction.UiSubtitle)) ShowSubtitleSample();
+            if (LookLabKeys.Pressed(k, LookLabAction.UiNotification)) ShowNotificationSample();
+            if (LookLabKeys.Pressed(k, LookLabAction.UiTitleCard)) PlayTitleCard();
+            if (LookLabKeys.Pressed(k, LookLabAction.UiTexting)) ShowTextingWindow(!textingOn);
+            if (LookLabKeys.Pressed(k, LookLabAction.UiMenu)) ShowMenu(!menuOn);
         }
     }
 }

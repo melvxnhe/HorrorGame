@@ -18,7 +18,7 @@ namespace FtfLook.EditorTools
 {
     public static class FtfLookAssetBuilder
     {
-        public const string Root = "Assets/FtfLook";
+        public const string Root = "Assets/FtfLook";   // fixed on purpose: keep the package folder at Assets/FtfLook (README)
         public const string PresetDir = Root + "/Presets";
         public const string PrefabDir = Root + "/Prefabs";
         public const string ProfilePath = PresetDir + "/FtfLook_PostProfile.asset";
@@ -218,6 +218,8 @@ namespace FtfLook.EditorTools
                 list.Add(new FtfProjectSetup.CheckResult { Name = name, Pass = pass, Actual = Convert.ToString(actual, System.Globalization.CultureInfo.InvariantCulture) });
             }
             bool Near(float a, float b) { return Mathf.Abs(a - b) < 1e-5f; }
+            bool folderOk = AssetDatabase.IsValidFolder(Root);
+            Add("Package folder=" + Root, folderOk, folderOk ? "ok" : "FtfLook must stay at '" + Root + "' (builders and validators use this path)");
 
             // 8 presets equal the built-in table
             foreach (var s in FtfLookPreset.BuiltInStates)

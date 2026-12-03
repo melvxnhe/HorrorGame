@@ -29,7 +29,8 @@ python3 Tools/test_look_check.py [--keep DIR]
 
 `--md-row` prints the `LOOK_LOG.md` columns: date/time UTC | git commit | scene | time of day | camera
 state | resolution | grain-240 peak | bleed right-only | UI crisp/smeared | mean luma (target) |
-scanline/vignette | PASS/FAIL | notes.
+scanline/vignette | PASS/FAIL | notes. The git commit is the sidecar's `gitCommit`, else `git rev-parse
+--short HEAD` with `-dirty` appended when tracked files outside `Captures/` are modified.
 
 ## Sidecar (`<image>.json`, written by the Unity capture script)
 
@@ -38,7 +39,7 @@ All fields are optional. Pixel rectangles are `[x, y, w, h]` with the origin at 
 ```json
 {
   "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
-  "resolution": [1920, 1080], "expectLuma": [22.0, 25.0],
+  "resolution": [1920, 1080], "expectLuma": [22.0, 25.0], "bleedPx": 2.0,
   "gitCommit": "abc1234", "capturedUtc": "2026-12-02T10:00:00Z",
   "rois": {
     "darkFlat": [[x, y, w, h]], "verticalEdge": [[...]], "horizontalEdge": [[...]],
@@ -54,6 +55,14 @@ All fields are optional. Pixel rectangles are `[x, y, w, h]` with the origin at 
   and edges), and `Death` skips a, b and e (382×576 downsample, no 240 grid by design, fig 6).
 - Without `expectLuma`, the §10.12 nominal ±15 % is used: WalkingLit and SeatedLit 23.5, WalkingDark
   12.5, Menu 23. Other states have no default, so (d) is N/A unless the sidecar gives a range.
+  The ±15 % (23.5 → 19.98–27.02) is wider than §10.12's "23–24" on purpose (DECISIONS L32): the report's
+  number is a scene average over a longplay's walking seconds, single poses vary around it, and
+  bake-to-bake variation is about ±0.8. The Lead's approval rule is stricter than the tool: the two
+  views the report names (evening walking in the living room, sofa) must read 23–24 in the built player.
+- `cameraState` also sets the expected bleed size for (b): 2.5 px for `Menu`, 2.0 px for every other
+  state (§4.1 row 7, §4.2). `bleedPx` overrides it. Without a state, 2.0 and 2.5 are both accepted
+  (1.6–3.0 px), so a resolution-scaled gameplay bleed at 1440p (2.67 px) is only caught when the state is
+  known: capture sidecars always carry it.
 - A check that cannot be measured is reported as **N/A**, with the reason. It counts as a fail unless
   the check is skipped. (c) is the exception: with no UI ROI declared it is SKIP, because nothing was
   asked.
@@ -66,10 +75,10 @@ All fields are optional. Pixel rectangles are `[x, y, w, h]` with the origin at 
 | Check | §10.12 | Measurement | Pass rule (constants at the top of `look_check.py`) |
 |---|---|---|---|
 | (a) grain | 1 | Dark flat tiles (32 px, luma ≤ 110, 9×9-blurred range ≤ 8 levels) are found automatically, or taken from `darkFlat` / `--roi`. The per-row mean of \|row difference\| gives a 1-D signal; its spectrum is read in cycles per screen height. Brighten-only grain cells give a line at 240 and at its aliased harmonics. | Line at 240 ± 1.5 % (was 2.5 % until M2: a grain-free capture showed a content line at 236 c/H) with SNR (peak / median) ≥ 12. It must be ≥ 80 % of the strongest line in 60…H/2. No non-harmonic peak may be stronger than it. Grain std and skew are informational (§4.3: std ≈ 1.3–1.9, positive skew). |
-| (b) bleed | 2 | Vertical edges (luma step ≥ 20) are taken from 40-row strips, with flat surround checked. Then: luma 10/50/90 % points, and the noise-subtracted mean chroma deviation (BT.601 Cb/Cr) in a 50-px window left of the 10 % point and right of the 90 % point, each relative to its far plateau. Also the chroma 90 % / 8 % extent and the luma ghost. Horizontal edges are measured the same way along columns. | Median right share right / (left + right) ≥ 0.75. Right tail ≥ 0.008 of the luma step. Chroma 90 % extent 6–60 px. Vertical 10–90 % width ≤ 2.5 px and smaller than the horizontal width. Vertical chroma tail ≤ max(0.5 × right tail, 0.008). |
+| (b) bleed | 2 | Vertical edges (luma step ≥ 20) are taken from 40-row strips, with flat surround checked. Then: luma 10/50/90 % points, and the noise-subtracted mean chroma deviation (BT.601 Cb/Cr) in a 50-px window left of the 10 % point and right of the 90 % point, each relative to its far plateau. Also the chroma 90 % / 8 % extent and the luma ghost. Horizontal edges are measured the same way along columns. **Size:** each vertical edge's RGB profile is split (least squares, the report's transposed-YIQ matrices) into the step response of the luma taps and of the chroma taps; the tap spacing b is the value (0–6 px, 0.05 steps) for which luma-response ⊛ chroma-kernel(b) equals chroma-response ⊛ luma-kernel(b). That identity holds for any scene edge, so the scene's own blur cancels. | Median right share right / (left + right) ≥ 0.75. Right tail ≥ 0.008 of the luma step. Chroma 90 % extent 6–60 px. Vertical 10–90 % width ≤ 2.5 px and smaller than the horizontal width. Vertical chroma tail ≤ max(0.5 × right tail, 0.008). **Size:** median fitted spacing over the edges that fit (rms mismatch ≤ 0.06 of the step, ≥ 2 edges, else N/A) within 0.8–1.2 × the preset spacing (2.0 px, Menu 2.5 px), the same px at 1080p and 1440p (§10.7). The horizontal 10–90 % width and the ghost distance are reported, not judged (see Known limits). |
 | (c) ui | 3 | Per ROI: glyph mask at 50 % of the text contrast. RGB deviation from the per-row background, 3–30 px right of the text minus the same left of it (background cancels), divided by the contrast. Glyph edge width: median 10–90 % width of glyph edges (≥ 2 px of background on one side, ≥ 2 px of glyph core on the other) along x and along y. Sharpness (90th percentile adjacent-pixel step / contrast) is informational only. | Overlay: trail ≤ 0.02, edge width x ≤ 2.0 px and x/y ≤ 1.3 (≥ 30 edges each way, else N/A). Menu: trail ≥ 0.025. |
 | (d) luma | 4 | BT.601 mean of the 8-bit values over the whole frame (`--luma-exclude-ui` drops UI ROIs). Percentiles p0.1, p1 and p5. | Mean inside the expected range. p1 ≤ 6 (fig 30: 1st-percentile luma 1–6, "blacks not lifted"). |
-| (e) artifacts | 5 | The spectrum of the differenced row-mean profile at periods 2–8 rows: row means are blind to grain (random per cell) and to jitter (horizontal), and the row snap removes content at H/2. Corner/centre luma ratio. Identical-column runs and identical rows. | Fail only if the worst line has SNR > 25 **and** its peak-to-peak amplitude (row means folded at that period, trend removed) is ≥ 0.5 levels. On a flat field only (`flatField` / `--flat-field`): min corner/centre ≥ 0.95. Not pixelated: fail only if > 10 % of columns lie in runs of ≥ 3 identical columns **and** > 50 % of adjacent rows are identical. |
+| (e) artifacts | 5 | The spectrum of the differenced row-mean profile at periods 2–8 rows: row means are blind to grain (random per cell) and to jitter (horizontal), and the row snap removes content at H/2. Corner/centre luma ratio. Identical-column runs and identical rows. | Fail only if the worst line has SNR > 25 **and** its peak-to-peak amplitude (row means folded at that period, trend removed) is ≥ 0.5 levels. On a flat field only (`flatField` / `--flat-field`): min corner/centre ≥ 0.95. **Radial darkening is enforced only on those flat-field frames** (the two grey-box ChartFlatGrey captures); on all other frames corner/centre is informational. Not pixelated: fail only if > 10 % of columns lie in runs of ≥ 3 identical columns **and** > 50 % of adjacent rows are identical. |
 
 The numbers the reference chain produces at 1080p and 1440p are close to the report's predictions.
 Horizontal 10–90 % width is 4.1 px (predicted 4.1, real 2.0–4.0). Vertical width is 1.6 px (predicted
@@ -79,7 +88,7 @@ std 1.7–2.6 and positive skew.
 
 ## Test results (`test_look_check.py`)
 
-61 of 61 controls behave as intended.
+71 of 71 controls behave as intended (about 3 minutes).
 
 - **Positive controls** pass (a), (b), (d) and (e):
   - room/menu scenes at 1920×1080 and 2560×1440 for WalkingLit, WalkingDark and Menu, with the C#
@@ -96,10 +105,25 @@ std 1.7–2.6 and positive skew.
   | Check | Controls that fail it |
   |---|---|
   | (a) | grain on 480 rows, grain on 200 rows, grain off |
-  | (b) | mirrored bleed, symmetric taps, Gaussian blur instead of the bleed, bleed off, bleed also run vertically |
+  | (b) | mirrored bleed, symmetric taps, Gaussian blur instead of the bleed, bleed off, bleed also run vertically, bleed ×0.5 (1.0 px) and ×2 (4.0 px) |
   | (d) | +8/255 lifted blacks |
   | (e) | scanlines every 2nd row (−10 %), scanlines every 3rd row, NN pixelation to 320 rows, radial vignette on the flat card |
 
+- **Bleed size (b)** (fitted tap spacing; the old extent-only rule's verdict in brackets):
+
+  | Control | Res. | Fitted | Accepted | (b) now (before) |
+  |---|---|---|---|---|
+  | WalkingLit 2.0 px | 1080p / 1440p | 2.00 / 2.00 | 1.6–2.4 | PASS (PASS) |
+  | Menu 2.5 px | 1080p / 1440p | 2.50 / 2.50 | 2.0–3.0 | PASS (PASS) |
+  | WalkingLit ×0.5 (1.0 px) | 1080p / 1440p | 1.05 / 1.05 | 1.6–2.4 | FAIL (FAIL) |
+  | WalkingLit ×2 (4.0 px) | 1080p / 1440p | 3.55 / 3.55 | 1.6–2.4 | FAIL (PASS) |
+  | WalkingLit scaled with resolution (2.67 px) | 1440p | 2.65 | 1.6–2.4 | FAIL (PASS) |
+  | Menu scaled with resolution (3.33 px) | 1440p | 3.30 | 2.0–3.0 | FAIL (PASS) |
+  | Menu ×0.5 (1.25 px) / ×2 (5.0 px) | 1080p | 1.25 / 3.95 | 2.0–3.0 | FAIL / FAIL (PASS / PASS) |
+  | Menu frame labelled WalkingLit | 1080p | 2.50 | 1.6–2.4 | FAIL (PASS) |
+  | Menu frame without `cameraState` | 1080p | 2.50 | 1.6–3.0 | PASS (PASS) |
+
+  The suite also asserts that the checker's copy of the recipe constants equals `ftf_reference.py`.
 - A vignette on a normal frame is informational and does not fail (e).
 - `expectFail` (sidecar): a negative-control capture lists the checks it exercises; they run and must FAIL (reported
   XFAIL, counts as pass). If such a check passes (XPASS) or cannot be measured (XNA), the frame fails. Controls: bleed off
@@ -121,10 +145,24 @@ std 1.7–2.6 and positive skew.
     (SeatedDarkNoGain) rarely have steps ≥ 20 levels; in the test that state gives (b) N/A.
   - Slanted edges, textured walls and moving objects are rejected rather than measured. The capture
     scene should contain a test card, with edge ROIs in the sidecar.
-- **(b)** measures the *output only*. It cannot tell a correct one-sided kernel from another one-sided
-  kernel of similar length. Its exact kernel shape is not fitted (the report fitted kernels against
-  the clean texture, fig 8). Extent bounds are loose: a bleed scaled with resolution
-  (`scaleBleedWithResolution = true`) would not be caught.
+- **(b)** measures the *output only*.
+  - The size fit assumes the recipe's own kernel shape (22 taps, the report's weights) and fits only
+    the spacing. A different one-sided kernel is not identified as such; it would fit poorly (edges
+    rejected → N/A) or land at some spacing.
+  - Size controls (reference chain, fitted spacing): 2.0 px → 2.00 at 1080p and 1440p; menu 2.5 →
+    2.50; ×0.5 → 1.05; ×2 → 3.55 (the 66-px window cuts the 88-px ramp, still far out); scaled with
+    resolution at 1440p (2.67) → 2.65, menu scaled (3.33) → 3.30. Real grey-box captures: bleed-2.0
+    states 1.85–2.05, menu 2.50–2.55 (1080p and 1440p). The scaled-at-1440p case on a real Unity
+    capture has not been captured; that it lands near 2.65 is inferred from the reference chain.
+  - Why not the widths: on the grey-box captures at bleed 2.0 the horizontal 10–90 % width reads
+    4.1–9.0 px (§4.3 real 2.0–4.0), the ghost 9.5–16.5 px (§10.12: 11–15) and the chroma extent
+    22–28 px, depending on the edge (soft lamp-lit RoomWide edges, bloom). Scene blur also grows with
+    resolution, so a width rule cannot tell scaled bleed from scene content. They stay informational.
+  - Falling edges onto clamped black (undershoot cut at 0) and scene features inside the 66-px window
+    misfit; they are rejected by the mismatch limit or outvoted by the median. Frames with fewer than
+    2 fitting edges give (b) N/A.
+  - Without `cameraState` (or `bleedPx`) 1.6–3.0 px is accepted, which includes a scaled gameplay bleed
+    at 1440p.
 - **(c)** compares the right side of the text with the left side.
   - Busy backgrounds inside the ROI add noise.
   - Overlay crispness is judged by the glyph-edge width along x (≤ 2.0 px) and its x/y ratio (≤ 1.3).
@@ -133,12 +171,16 @@ std 1.7–2.6 and positive skew.
     0.698 and is now informational.
   - Dark-on-light text and outlined text were not tested.
 - **(d)** mean luma depends on what the camera sees. Default targets are the report's footage
-  *averages*, so per-capture `expectLuma` from the capture script is better. The black floor assumes
+  *averages*, so per-capture `expectLuma` from the capture script is better. The per-frame tolerance
+  (±15 %) is looser than §10.12's "23–24"; the stricter approval rule for the two named views is the
+  Lead's (see the sidecar notes above). The black floor assumes
   that the frame contains some truly dark surface; a frame with no dark area cannot show "true blacks"
   and will fail p1 ≤ 6.
 - **(e)**
   - Vignette is judged only on a flat field. On real content the corner/centre ratio is content-driven
-    (fig 30) and only reported.
+    (fig 30) and only reported. So a vignette is caught by the grey-box flat chart (ChartFlatGrey) only,
+    not in the Look Lab scenes. That is sufficient because the look chain is the same `FtfRecipeLook`
+    component in every scene: a vignette added to it would show on the chart.
   - The scanline test covers periods 2–8 rows only. A slow periodic pattern (> 8 rows) is not tested,
     except indirectly through (a)'s "no stronger foreign line".
   - Pixelation detection needs both axes to repeat in runs of ≥ 3 pixels. A ×2 pixelation, or a

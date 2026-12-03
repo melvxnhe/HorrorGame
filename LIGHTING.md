@@ -323,9 +323,9 @@ Check (b) runs on `EdgePrint` and PASSES at both resolutions. Lightmap page mean
 
 ## 12. Re-tune with reflections (2026-12-02, DECISIONS LL13, G24-G27, G20)
 
-**Superseded by section 13.** The per-frame targets of this section (fixed lamp-facing poses forced to 23-24 / 12.5) are replaced by the walk-mean rule (G28): the report's numbers are means over walking seconds (fig 4 caption, §7, §10.12 item 4). The values below are kept as history.
+**Superseded by section 13.** The per-frame targets of this section (fixed lamp-facing poses forced to 23-24 / 12.5) are replaced by the walk-mean rule (G28, L32): the report's numbers are means over walking seconds (fig 4 caption, §7, §10.12 item 4). The values below are kept as history.
 
-(LL13 is the capture-tool row in the Look Lab block of DECISIONS.md on the M5 line, commit 16a598d; it is not in this branch's DECISIONS.md yet.)
+(LL13 is the capture-tool row in the Look Lab block of DECISIONS.md.)
 
 Every number in sections 7 and 10 was measured with black specular reflections (the Editor capture bound the baked reflection probes too late, LL13).
 With them bound, the M3 bake read evening 30-34 with p1 8-12 (blacks lifted) and night 14.9-16.2. This pass brings it back with the Lead's lever order
@@ -563,3 +563,7 @@ now below 0.5 %); what remains is the moonlit yard, fence and sky through the wi
 
 **Not met:** target 3 asks p1 <= 6 on at least 90 % of the walk frames; the evening walk has 41 of 46 (89 %). Every lever that lowers the five frames
 also lowers the walk mean below 23 (reflections 0 with all ranges 3.2: 22.62, still 5 frames); see DECISIONS G33.
+
+### 13.6 Built player (final integration run, commit 8efa62d)
+
+The Linux player agrees with the Editor capture: evening walk mean 23.78 (Editor 23.55), night 12.35 (12.33); single views within 0.5 in the evening (WalkLiving 27.91 / 27.46) and within 0.05 at night. Evening frames with p1 <= 6: 40 of 46 in the player (41 in the Editor). The menu rig now looks at the house from the south garden (pose `Menu`, DECISIONS LL21): 22.57 without the canvas, 25.9 with it in the player. Rows in LOOK_LOG "Final integration run".

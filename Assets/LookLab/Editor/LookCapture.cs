@@ -206,7 +206,7 @@ namespace LookLab.EditorTools
             l.Add(night(EE("Bed", FtfRecipeLook.CameraState.DrowsyBedDark, false)));     // no AwakeBed at night: Episode 1 has no awake-bed state in the night scene (§4.2, reviewer A8)
             foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
             {
-                var o = night(EE(pose, D, false, "grain", "bleed")); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (plain camera + PPv2), for judging the lighting"; l.Add(o);
+                var o = night(EE(pose, D, false, "grain", "bleed")); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30), for judging the lighting"; l.Add(o);
             }
             return l;
         }
@@ -261,10 +261,10 @@ namespace LookLab.EditorTools
             l.Add(ep);
             // the menu rig's view (Menu preset: no PPv2, x1.36; FOV 47.3, §8.1 / §10.5); §10.12 item 4 menu target 23, no UI in this capture
             var menu = EE("Menu", FtfRecipeLook.CameraState.Menu, true); menu.fov = MenuFov; menu.timeOfDay = "menu"; l.Add(menu);
-            // whole look off (plain camera + PPv2), one per walking pose: judge the lighting without the filter
+            // whole look off (PPv2 picture through the chain's row resampling only, L30), one per walking pose: judge the lighting without the filter
             foreach (var pose in new[] { "WalkLiving", "WalkBedroom", "WalkHallway", "WindowView", "DarkCornerEvening" })
             {
-                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (plain camera + PPv2), for judging the lighting"; l.Add(o);
+                var o = EE(pose, W, false, "grain", "bleed"); o.variant = "allLookOff"; o.layers = FtfLayers.None; o.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30), for judging the lighting"; l.Add(o);
             }
             return l;
         }
@@ -287,7 +287,7 @@ namespace LookLab.EditorTools
             l.Add(E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"));
             var bo = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); bo.variant = "bleedOff"; bo.layers = FtfLayers.All & ~FtfLayers.Bleed; bo.expectFail = new[] { "bleed" }; bo.notes = "debug variant: bleed layer off (negative control: b must FAIL)"; l.Add(bo);
             var go = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); go.variant = "grainOff"; go.layers = FtfLayers.All & ~FtfLayers.Grain; go.expectFail = new[] { "grain" }; go.notes = "debug variant: grain layer off (negative control: a must FAIL)"; l.Add(go);
-            var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (plain camera + PPv2)"; l.Add(ao);
+            var ao = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma", "grain", "bleed"); ao.variant = "allLookOff"; ao.layers = FtfLayers.None; ao.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only, DECISIONS L30)"; l.Add(ao);
             var aoOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); aoOff.variant = "aoOff"; aoOff.ao = false; aoOff.notes = "PPv2 ambient occlusion off (FtfLookCamera toggle)"; l.Add(aoOff);
             var blOff = E("LampEdge", FtfRecipeLook.CameraState.WalkingLit, "luma"); blOff.variant = "bloomOff"; blOff.bloom = false; blOff.notes = "PPv2 bloom off (FtfLookCamera toggle)"; l.Add(blOff);
             // Dark corner and charts (lighting-independent).
@@ -381,7 +381,11 @@ namespace LookLab.EditorTools
             try
             {
                 var p = Process.Start(new ProcessStartInfo("git", "rev-parse --short HEAD") { RedirectStandardOutput = true, UseShellExecute = false });
-                string s = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(); return s;
+                string s = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit();
+                // provenance: "-dirty" when tracked files outside Captures/ differ from HEAD (DECISIONS LL17)
+                var d = Process.Start(new ProcessStartInfo("git", "status --porcelain --untracked-files=no -- . \":!Captures\"") { RedirectStandardOutput = true, UseShellExecute = false });
+                string dirty = d.StandardOutput.ReadToEnd().Trim(); d.WaitForExit();
+                return dirty.Length > 0 && s.Length > 0 ? s + "-dirty" : s;
             }
             catch { return ""; }
         }

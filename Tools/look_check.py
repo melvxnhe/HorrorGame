@@ -10,11 +10,19 @@ Report: docs/fears-to-fathom-visuals/README.md ("§" = its sections). Needs only
 
 Checks (letters as in the brief; §10.12 item numbers in brackets)
   a  grain    [1] row-difference spectrum of dark flat areas peaks at 240 cycles / screen height
-  b  bleed    [2] colour trails to the RIGHT of vertical edges only; horizontal edges stay sharp
+  b  bleed    [2] colour trails to the RIGHT of vertical edges only; horizontal edges stay sharp; the
+                  bleed has the preset's SIZE: tap spacing fitted from the edges = 2.0 px (2.5 px Menu)
+                  +-20 %, the same px at 1080p and 1440p (§10.7). The state comes from the sidecar
+                  "cameraState" (or --state; sidecar "bleedPx" overrides the expected spacing)
   c  ui       [3] overlay-UI ROIs show no colour trail, menu-UI ROIs show one
-  d  luma     [4] whole-frame mean luma (BT.601, 8-bit) inside the expected range; blacks not lifted
-  e  artifacts[5] no periodic row (scanline) pattern, no radial darkening (judged only on a flat
-                  field), and no screen pixelation (exec. summary item 3, §10.11)
+  d  luma     [4] whole-frame mean luma (BT.601, 8-bit) inside the expected range; blacks not lifted.
+                  Default range = §10.12 value +-15 % per frame (reason at STATE_DEFAULT_LUMA)
+  e  artifacts[5] no periodic row (scanline) pattern, no radial darkening, and no screen pixelation
+                  (exec. summary item 3, §10.11). Radial darkening is ENFORCED ONLY on frames marked
+                  flatField (the two grey-box ChartFlatGrey frames); on every other frame corner/centre
+                  is informational, because room content sets it. A vignette is therefore caught by the
+                  grey-box flat chart only. That is sufficient because the look chain is the same
+                  FtfRecipeLook component in every scene: a vignette added to it shows on the chart.
 
 Status per check: PASS, FAIL, N/A (could not be measured: counts as FAIL unless skipped), SKIP, and for checks listed in
 the sidecar "expectFail" (negative controls): XFAIL (failed as expected), XPASS / XNA (did not fail: the control is broken).
@@ -29,6 +37,8 @@ SIDECAR SCHEMA  (<image>.json next to <image>.png, or --meta file.json; every fi
   "cameraState": "WalkingLit",               # FtfRecipeLook.CameraState name, or "Death"
   "resolution":  [1920, 1080],               # checked against the PNG size (warning if different)
   "expectLuma":  [22.0, 25.0],               # mean-luma pass range (8-bit BT.601 units)
+  "bleedPx":     2.0,                        # (b) expected tap spacing in px; default from cameraState
+                                             # (Menu 2.5, other states 2.0; no state: 2.0 or 2.5 accepted)
   "gitCommit":   "abc1234",                  # optional; else `git rev-parse --short HEAD`
   "capturedUtc": "2026-12-02T10:00:00Z",     # optional; else the time of the check
   "rois": {                                  # pixel rectangles [x, y, w, h], origin TOP-LEFT
@@ -107,8 +117,42 @@ TAIL_MIN_NORM = 0.008             # median mean-chroma-deviation in the 50-px ri
 BLEED_EXTENT90_RANGE = (6.0, 60.0)  # px from the luma 50 % point to where 90 % of the chroma change
                                   # is done. §4.3: predicted 26 px, real frames 11-20 px, visible
                                   # 20-40 px, reach 43 (54 menu); loose bounds catch "no bleed" and
-                                  # a grossly scaled bleed only
-HWIDTH_REF = (2.0, 4.0)           # informational: §4.3 horizontal 10-90 % width (real 2.0-4.0)
+                                  # a grossly scaled bleed only. The SIZE rule is the tap-spacing fit below
+# Bleed SIZE (review R3, DECISIONS L31). The tap spacing in screen px is estimated per vertical edge
+# and must match the preset: 2.0 px, 2.5 px in the menu (§4.1 row 7, §4.2), the same px at every
+# resolution (§10.7: scaleBleedWithResolution = false). Method (_bleed_fit): the strip-mean RGB profile
+# of an edge is split, by least squares with the report's transposed-YIQ matrices (§4.3), into the
+# step response of the luma taps SY = E*kY and of the chroma taps SC = E*kC, where E is the unknown
+# scene edge. For the true spacing b, SY*kC(b) == SC*kY(b) whatever E is (convolution commutes), so b
+# is the grid value with the smallest mismatch. This cancels the scene edge, which the luma 10-90 %
+# width, the ghost distance and the chroma extent do not: on the grey-box captures at bleed 2.0 they
+# read 4.1-9.0 px, 9.5-16.5 px and 22-28 px depending on the edge (soft lamp-lit edges, bloom), and
+# scene blur grows with resolution, so they cannot tell a 1440p frame with scaled bleed from content.
+BLEED_FIT_GRID = (0.0, 6.0, 0.05) # px: candidate tap spacings (lo, hi, step)
+BLEED_FIT_RES_MAX = 0.06          # an edge counts only if its mismatch (rms, in units of the step) is
+                                  # <= 0.06. Measured: reference chain 0.003-0.043 (night, x2 gain grain);
+                                  # grey-box rising edges 0.004-0.046; falling edges onto clamped black
+                                  # (ChartBars, 151 -> 2 levels: the undershoot is cut at 0) 0.073-0.077
+                                  # with a wrong b of 1.3-1.45. Scene features inside the window (a dark
+                                  # crease 10 px after a LampEdge edge) give 0.023-0.05 and b 0.8-1.35:
+                                  # these are outvoted by the median
+BLEED_FIT_MAX_EDGES = 80          # edges fitted per frame (evenly spread over the samples)
+STATE_BLEED_PX = {"Menu": 2.5}    # §4.1 row 7, §4.2: bleed 2.5 in the menu, 2.0 in every other preset
+BLEED_PX_DEFAULT = 2.0
+BLEED_PX_REL_RANGE = (0.8, 1.2)   # median fitted spacing / expected spacing. Controls (test_look_check.py):
+                                  # reference chain 2.0 -> 2.00 (1080p, 1440p), menu 2.5 -> 2.50, x0.5 (1.0)
+                                  # -> 1.05, x2 (4.0) -> 3.55 (window-limited, still far out), scaled with
+                                  # resolution at 1440p (2.667) -> 2.65 (ratio 1.33), menu scaled (3.33) ->
+                                  # 3.30, menu x0.5 -> 1.25, menu x2 -> 3.95. Real captures (Captures/greybox, 1080p and 1440p): bleed-2.0
+                                  # states 1.85-2.05 (ratio 0.93-1.03), menu 2.50-2.55 (1.00-1.02);
+                                  # evening Desk 1.75-1.83 (0.88-0.91). 0.8 sits between x0.5 (0.53) and
+                                  # the lowest real frame (0.88); 1.2 between the highest real (1.03) and
+                                  # resolution-scaled (1.32)
+HWIDTH_REF = (2.0, 4.0)           # informational: §4.3 horizontal 10-90 % width (real 2.0-4.0). Content-
+                                  # dependent on our captures (4.1-9.0 px at bleed 2.0): not a pass rule
+GHOST_REF = (11.0, 15.0)          # informational: §10.12 item 2 "faint ghost edge about 11-15 px out".
+                                  # Grey-box at bleed 2.0: 11.0-12.2 px on sharp chart/lamp edges, 14.3-16.5
+                                  # on soft RoomWide edges, 9.5 on one night frame: not a pass rule
 VWIDTH_MAX = 2.5                  # px; §4.3: vertical 10-90 % width 0.3-2.2 (pred. 0.8-1.6) + margin
 VTAIL_MAX_RATIO = 0.5             # vertical chroma tail (above/below horizontal edges, noise-
                                   # subtracted) must stay below max(0.5 x horizontal right tail,
@@ -144,7 +188,13 @@ BLACK_P1_MAX = 6.0                # 1st-percentile luma: fig 30 "blacks not lift
 # defaults when the sidecar gives no expectLuma (§10.12 item 4 nominal values, +-15 % per frame)
 # (WalkingLit / SeatedLit only exist in the evening scene, WalkingDark only at night, §4.2)
 STATE_DEFAULT_LUMA = {"WalkingLit": 23.5, "SeatedLit": 23.5, "WalkingDark": 12.5, "Menu": 23.0}
-DEFAULT_LUMA_TOL = 0.15
+DEFAULT_LUMA_TOL = 0.15           # per-frame tool tolerance (23.5 -> 19.98-27.02), wider than §10.12's
+                                  # "23-24" on purpose (Lead decision, review R10, DECISIONS L32): the
+                                  # report's number is a scene AVERAGE over a longplay's walking seconds;
+                                  # single poses vary around it, and bake-to-bake variation is about +-0.8.
+                                  # The Lead's approval rule is stricter than this tool: the two views the
+                                  # report names (evening walking in the living room, sofa) must read
+                                  # 23-24 in the built player
 # ---- (e) artifacts -----------------------------------------------------------------------------------
 SCANLINE_PERIODS = range(2, 9)    # row periods tested: H/2 ... H/8 cycles per screen height
 SCANLINE_SNR_MAX = 25.0           # line power / local median in the row-mean difference spectrum
@@ -153,7 +203,7 @@ SCANLINE_MIN_PP = 0.5             # ... AND the pattern's peak-to-peak amplitude
                                   # about a visible pattern; a scanline overlay modulates rows by percent
                                   # (-10 % control: 1-3 levels). On very smooth frames (16-px BlurHole of the
                                   # drowsy states) the SNR alone flagged a 0.1-level alternation (M1 fix round)
-VIGNETTE_MIN_RATIO = 0.95         # flat field: corner/centre luma (§4.1 "Not in the stack": no
+VIGNETTE_MIN_RATIO = 0.95         # judged ONLY on flatField frames (see header, check e). Flat field: corner/centre luma (§4.1 "Not in the stack": no
                                   # vignette; fig 30 measured 1.02 for Ep1 frames). 5 % allows an
                                   # imperfectly lit card
 VIGNETTE_CORNER = 0.10            # corner patch size (fraction of W and H)
@@ -431,7 +481,62 @@ def _med(vals):
     return float(np.median(v)) if v else None
 
 
-def check_bleed(rgb, Y, rois_v, rois_h, exclude):
+# Recipe constants for the size fit, copied from FtfRecipeCommon.hlsl (same as Tools/ftf_reference.py;
+# test_look_check.py asserts they are identical). The checker stays standalone (numpy + Pillow only).
+_FTF_RGB2YIQ = np.array([[0.2989, 0.5959, 0.2115], [0.5870, -0.2744, -0.5229], [0.1140, -0.3216, 0.3114]])
+_FTF_YIQ2RGB = np.array([[1.000196, 1.000073, 0.999989], [0.955984, -0.271989, -1.106017],
+                         [0.621137, -0.647014, 1.702974]])
+_FTF_LUMA_W = np.array([0.15869, 0.48605, 0.33810, 0.15869, 0.01121, -0.06666, -0.07528, -0.04335,
+                        -0.00587, 0.01512, 0.01671, 0.00850, 0.00116, -0.00083, 0.00061, 0.00171,
+                        0.00077, -0.00116, -0.00222, -0.00173, -0.00051, 0.00030])
+_FTF_CHROMA_W = np.array([0.10098, 0.09722, 0.09259, 0.08723, 0.08129, 0.07494, 0.06833, 0.06164,
+                          0.05500, 0.04855, 0.04239, 0.03661, 0.03128, 0.02645, 0.02211, 0.01829,
+                          0.01496, 0.01211, 0.00969, 0.00768, 0.00601, 0.00466])
+_BGRID = np.round(np.arange(BLEED_FIT_GRID[0], BLEED_FIT_GRID[1] + 1e-9, BLEED_FIT_GRID[2]), 3)
+# tap k of the recipe reads floor(x + 0.5 - (k + 0.5) * b): a delay of ceil((k + 0.5) * b - 0.5) px
+_BDELAYS = np.array([[int(math.ceil((k + 0.5) * b - 0.5)) for k in range(len(_FTF_LUMA_W))] for b in _BGRID])
+
+
+def _bleed_fit(rgb, e, lplat=(-40, -12)):
+    """Tap spacing (px) that best explains one vertical-edge sample, and the rms mismatch (step units).
+    See BLEED_FIT_* above. Returns (b, residual) or None."""
+    S = EDGE_STRIP
+    r0, xe = e["strip"], e["pos"]
+    i10, i90 = int(math.floor(e["x10"])), int(math.ceil(e["x90"]))
+    W = rgb.shape[1]
+    lo, hi = i10 - 12, i90 + BLEED_TAIL_WIN + BLEED_REF_WIN
+    if lo < 0 or hi > W:
+        return None
+    p = rgb[r0:r0 + S].mean(0).astype(np.float64)                    # (W, 3) strip-mean RGB
+    left = p[xe + lplat[0]:xe + lplat[1]].mean(0)
+    right = p[i90 + BLEED_TAIL_WIN:hi].mean(0)                      # beyond the 50-px tail window
+    myiq = _FTF_RGB2YIQ @ (right - left)                            # the step in the bleed's YIQ space
+    A = np.stack([_FTF_YIQ2RGB[:, 0] * myiq[0], _FTF_YIQ2RGB[:, 1:] @ myiq[1:]], 1)   # RGB per unit SY, SC
+    if np.linalg.norm(A[:, 0]) < 1e-6 or np.linalg.norm(A[:, 1]) < 1e-6:
+        return None
+    sol = np.linalg.lstsq(A, (p[lo:hi] - left).T, rcond=None)[0]    # (2, n): SY(x), SC(x), 0 -> 1
+    n = hi - lo
+    pad = int(_BDELAYS.max()) + 1
+    idx = np.arange(n)[None, None, :] - _BDELAYS[:, :, None] + pad   # (grid, taps, n)
+    sy = np.concatenate([np.zeros(pad), sol[0]])[idx]               # left of the window: settled (0)
+    sc = np.concatenate([np.zeros(pad), sol[1]])[idx]
+    a = np.einsum("k,gkn->gn", _FTF_CHROMA_W, sy)                   # SY * kC(b)
+    c = np.einsum("k,gkn->gn", _FTF_LUMA_W, sc)                     # SC * kY(b)
+    err = np.sqrt(((a - c) ** 2).mean(1))
+    j = int(np.argmin(err))
+    return float(_BGRID[j]), float(err[j])
+
+
+def expected_bleed_px(state, meta):
+    """(expected tap spacing in px or None, source). None = state unknown: accept 2.0 and 2.5."""
+    if meta.get("bleedPx") is not None:
+        return float(meta["bleedPx"]), "sidecar bleedPx"
+    if state:
+        return float(STATE_BLEED_PX.get(state, BLEED_PX_DEFAULT)), f"preset {state}"
+    return None, "no cameraState: 2.0 (gameplay) or 2.5 (menu) accepted"
+
+
+def check_bleed(rgb, Y, rois_v, rois_h, exclude, state=None, meta=None):
     res = {"id": "b", "name": "bleed"}
     C = chroma(rgb)
     H, W = Y.shape
@@ -460,8 +565,33 @@ def check_bleed(rgb, Y, rois_v, rois_h, exclude):
                ghost_px_from_x10=_f(_med([e["ghost"] for e in v]), 1),
                overshoot=_f(_med([e["overshoot"] for e in v]), 3),
                hwidth_px=_f(hw, 2), vwidth_px=_f(vw, 2), vertical_tail_norm=_f(vt, 3),
-               hwidth_ref=list(HWIDTH_REF), vwidth_max=VWIDTH_MAX)
+               hwidth_ref=list(HWIDTH_REF), ghost_ref=list(GHOST_REF), vwidth_max=VWIDTH_MAX)
+    # size: tap spacing fitted per edge (BLEED_FIT_*), median over the edges that fit
+    step_i = max(1, int(math.ceil(len(v) / BLEED_FIT_MAX_EDGES)))
+    fits = []
+    for e in v[::step_i]:
+        fr = _bleed_fit(rgb, e)
+        if fr is not None:
+            e["bleed_fit_px"], e["bleed_fit_res"] = fr
+            fits.append(fr)
+    good = [b for b, r in fits if r <= BLEED_FIT_RES_MAX]
+    exp_px, exp_src = expected_bleed_px(state, meta or {})
+    if exp_px is None:
+        lim = (BLEED_PX_REL_RANGE[0] * BLEED_PX_DEFAULT, BLEED_PX_REL_RANGE[1] * STATE_BLEED_PX["Menu"])
+    else:
+        lim = (BLEED_PX_REL_RANGE[0] * exp_px, BLEED_PX_REL_RANGE[1] * exp_px)
+    bpx = float(np.median(good)) if len(good) >= MIN_VEDGES else None
+    res.update(bleed_px_fit=_f(bpx, 2), bleed_px_expected=exp_px, bleed_px_expected_source=exp_src,
+               bleed_px_range=[_f(lim[0], 2), _f(lim[1], 2)], bleed_fit_edges=len(good),
+               bleed_fit_rejected=len(fits) - len(good))
     reason = []
+    size_na = None
+    if bpx is None:
+        size_na = (f"bleed size not measurable ({len(good)} edges fit the recipe kernel, need {MIN_VEDGES}; "
+                   f"{len(fits) - len(good)} rejected)")
+    elif not (lim[0] <= bpx <= lim[1]):
+        reason.append(f"bleed size {bpx:.2f} px outside {lim[0]:.2f}-{lim[1]:.2f} px ({exp_src}"
+                      f"{'' if exp_px is None else f', expected {exp_px:g} px'}; same px at every resolution, §10.7)")
     if share < RIGHT_SHARE_MIN:
         reason.append(f"trail not right-only (right share {share:.2f} < {RIGHT_SHARE_MIN})")
     if tr < TAIL_MIN_NORM:
@@ -475,9 +605,13 @@ def check_bleed(rgb, Y, rois_v, rois_h, exclude):
         reason.append(f"vertical colour tail ({vt:.3f} > {vt_lim:.3f})")
     if hw <= vw:
         reason.append("vertical edges not softer than horizontal ones")
-    res.update(status="FAIL" if reason else "PASS",
-               reason="; ".join(reason) or f"right share {share:.2f}, extent90 {ext90:.0f} px, "
-                                           f"widths H {hw:.1f} / V {vw:.1f} px")
+    if reason:
+        res.update(status="FAIL", reason="; ".join(reason + ([size_na] if size_na else [])))
+    elif size_na:
+        res.update(status="N/A", reason=size_na)
+    else:
+        res.update(status="PASS", reason=f"right share {share:.2f}, bleed {bpx:.2f} px (expect {lim[0]:.2f}-"
+                                         f"{lim[1]:.2f}), extent90 {ext90:.0f} px, widths H {hw:.1f} / V {vw:.1f} px")
     res["vertical_edge_samples"] = [_round_sample(e) for e in v[:60]]
     res["horizontal_edge_samples"] = [_round_sample(e) for e in h[:60]]
     return res
@@ -777,13 +911,18 @@ def _norm_skip(items):
 
 
 def _git_commit(path):
-    """Short HEAD of the repo holding the image, else of the repo holding this script."""
+    """Short HEAD of the repo holding the image, else of the repo holding this script. "-dirty" is
+    appended when tracked files outside Captures/ are modified (review R4): the frame may then come
+    from code that is not in that commit. Untracked files and capture output do not count."""
     for d in (os.path.dirname(os.path.abspath(path)), os.path.dirname(os.path.abspath(__file__))):
         try:
-            out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=d, capture_output=True,
-                                 text=True, timeout=5).stdout.strip()
+            run = lambda *a, cwd=d: subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True,
+                                                   timeout=10)
+            out = run("rev-parse", "--short", "HEAD").stdout.strip()
             if out:
-                return out
+                top = run("rev-parse", "--show-toplevel").stdout.strip() or d
+                st = run("status", "--porcelain", "--untracked-files=no", "--", ".", ":!Captures", cwd=top)
+                return out + ("-dirty" if st.returncode == 0 and st.stdout.strip() else "")
         except Exception:
             pass
     return "-"
@@ -848,7 +987,7 @@ def check_image(path, args=None, meta=None):
     checks = {}
     runners = {
         "a": lambda: check_grain(Y, dark, ui_ex),
-        "b": lambda: check_bleed(rgb, Y, vedge, hedge, ui_ex),
+        "b": lambda: check_bleed(rgb, Y, vedge, hedge, ui_ex, state, meta),
         "c": lambda: check_ui(rgb, ovl, men),
         "d": lambda: check_luma(Y, expect, ui_ex if getattr(a, "luma_exclude_ui", False) else np.zeros_like(ui_ex), expect_src),
         "e": lambda: check_artifacts(rgb, Y, ui_ex, flat),
@@ -888,7 +1027,8 @@ def md_row(r):
     c = r["checks"]
     a, b, ui, d, e = c["a"], c["b"], c["c"], c["d"], c["e"]
     ga = (f"{a.get('peak_cph')} c/H SNR {a.get('peak_snr')}" if "peak_cph" in a else "") if a["status"] != "SKIP" else ""
-    gb = (f"share {b.get('right_share')}, 90% @{b.get('extent90_px')} px" if "right_share" in b else "") if b["status"] != "SKIP" else ""
+    gb = (f"share {b.get('right_share')}, 90% @{b.get('extent90_px')} px, taps {b.get('bleed_px_fit')} px"
+          if "right_share" in b else "") if b["status"] != "SKIP" else ""
     gc = ", ".join(f"{x['mode']} {x.get('verdict', x.get('status'))}" for x in ui.get("rois", [])) if ui["status"] != "SKIP" else ""
     exp = d.get("expect")
     gd = f"{d.get('mean')} ({exp[0]}-{exp[1]})" if exp and "mean" in d else (f"{d.get('mean')} (no target)" if "mean" in d else "")
@@ -922,6 +1062,9 @@ def print_table(r, out=sys.stdout):
                   f"ratio {c['asymmetry_ratio']}); chroma 90% {c['extent90_px']} px, 8% {c['extent8_px']} px; "
                   f"ghost {c['ghost_px_from_x10']} px; 10-90 width H {c['hwidth_px']} / V {c['vwidth_px']} px; "
                   f"vertical tail {c['vertical_tail_norm']}", file=out)
+            print(f"        bleed tap spacing (fit) {c['bleed_px_fit']} px over {c['bleed_fit_edges']} edges "
+                  f"({c['bleed_fit_rejected']} rejected), expect {c['bleed_px_range'][0]}-{c['bleed_px_range'][1]} px "
+                  f"({c['bleed_px_expected_source']}); ghost / H width are informational", file=out)
         if cid == "c":
             for x in c.get("rois", []):
                 print(f"        {x['mode']:<7} {x['roi']}: {x.get('status')} trail {x.get('trail')} (right "

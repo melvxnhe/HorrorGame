@@ -16,8 +16,6 @@ namespace LookLab
         [Tooltip("Feed the mouse delta only while the cursor is locked.")]
         public bool requireCursorLock = true;
 
-        static readonly Key[] Keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
-
         public bool SwitchToIndex(int index) { return switcher != null && switcher.SwitchTo(index); }
 
         void Update()
@@ -25,7 +23,7 @@ namespace LookLab
             if (switcher == null) return;
             var kb = Keyboard.current; var mouse = Mouse.current;
             if (kb != null)
-                for (int i = 0; i < Keys.Length; i++) if (kb[Keys[i]].wasPressedThisFrame) SwitchToIndex(i);
+                for (int i = 0; i < LookLabKeys.RigActions.Length; i++) if (LookLabKeys.Pressed(kb, LookLabKeys.RigActions[i])) SwitchToIndex(i);   // keys from LookLabKeyMap
 
             var active = switcher.Active;
             if (viewer != null) viewer.inputEnabled = active == null || active == walkingRig;

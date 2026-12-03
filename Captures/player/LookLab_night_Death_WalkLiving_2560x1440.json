@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "night", "cameraState": "Death",
+  "resolution": [2560, 1440],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T07:05:04Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1763, 660, 108, 125]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma", "grain", "bleed", "artifacts"],
+  "notes": "death stack (DeathActive) on the night walking view; no §10.12 luma target; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 16.113"
+}

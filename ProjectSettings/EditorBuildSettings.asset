@@ -4,7 +4,16 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/LookLab/Scenes/LookLab_Evening.unity
+    guid: adda56ecba9d2acd28f23e8f9c8ea385
+  - enabled: 1
+    path: Assets/LookLab/Scenes/LookLab_Night.unity
+    guid: f3897d757f06b3af9922f6a9ccf833ad
+  - enabled: 1
+    path: Assets/LookLab/Scenes/GreyBox.unity
+    guid: 09ddb779382d2a627a5b2b64eda46287
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}
   m_UseUCBPForAssetBundles: 0

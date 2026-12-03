@@ -97,6 +97,8 @@ public class FtfLookCamera : MonoBehaviour
     {
         if (postVolume != null) return postVolume;
         if (postLayer == null) return null;
+        // A miss is cached: FindObjectsByType is not run again for one second (call ResetVolumeSearch() after adding a volume).
+        if (Time.realtimeSinceStartup < nextVolumeSearch) return null;
         int mask = postLayer.volumeLayer.value;
         PostProcessVolume best = null;
         foreach (var v in FindObjectsByType<PostProcessVolume>(FindObjectsSortMode.None))
@@ -105,8 +107,13 @@ public class FtfLookCamera : MonoBehaviour
             if (best == null || v.priority > best.priority) best = v;
         }
         postVolume = best;
+        if (best == null) nextVolumeSearch = Time.realtimeSinceStartup + 1f;
         return best;
     }
+
+    float nextVolumeSearch;
+    /// <summary>Forget a cached "no volume found" so the next ResolveVolume() searches again.</summary>
+    public void ResetVolumeSearch() { nextVolumeSearch = 0f; }
 
     void ReleaseCopy()
     {
