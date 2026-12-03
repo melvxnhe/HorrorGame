@@ -256,6 +256,8 @@ namespace LookLab
                     }
                 var ao = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); ao.variant = "aoOff"; ao.ao = false; l.Add(ao);
                 var bl = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "luma"); bl.variant = "bloomOff"; bl.bloom = false; l.Add(bl);
+                var ep = Sh("Walking", "EdgePrint", S.WalkingLit, "evening", 0, "luma");
+                ep.notes = "check (b) of the demo set in the player: square on to the print above the desk (pose EdgePrint, G21), walking camera, FOV 60"; l.Add(ep);
                 l.Add(Sh("Walking", "WalkBedroom", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "WalkHallway", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "WindowView", S.WalkingLit, "evening", 0, "luma"));
@@ -428,6 +430,9 @@ namespace LookLab
             if (s.death) skip.AddRange(new[] { "grain", "bleed", "artifacts" });
             else if (s.state == S.DrowsyBedLit || s.state == S.DrowsyBedDark) skip.AddRange(new[] { "grain", "bleed" });
             if (s.luma <= 0 && !s.blacksOnly && !skip.Contains("luma")) skip.Add("luma");
+            // (b) on the demo set is measured on the EdgePrint pose only, as in the Editor capture (LookCapture.EE): the other interior views have
+            // soft lamp-lit gradients and textured surfaces, no sharp bright edge with a flat surround (Tools/README.md "Known limits").
+            if (sceneToken != "GreyBox" && s.pose != "EdgePrint" && !skip.Contains("bleed")) skip.Add("bleed");
             d.Skip = new List<string>(new HashSet<string>(skip)).ToArray();
 
             Camera cam = c.cam;
