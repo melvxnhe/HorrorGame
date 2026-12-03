@@ -53,6 +53,7 @@ namespace LookLab
             public string variant = "";
             public bool lightmapsOff, lightsOff, reflOff;     // -ftfDiag lighting variants (LookLabLightingDiag.Apply)
             public float luma;                       // §10.12 target (mean 8-bit luma); 0 = none
+            public bool blacksOnly;                  // check (d) for true blacks only (p1 <= 6), no per-frame mean target (DECISIONS L32)
             public string[] skip = new string[0];
             public string notes = "";
             public string StateName { get { return death ? "Death" : state.ToString(); } }
@@ -75,6 +76,7 @@ namespace LookLab
         }
 
         string outDir, only, commit = "";
+        bool walk;                                   // -ftfCaptureWalk: capture only the walk-route frames (walk mean, DECISIONS L32 / G28)
         List<int[]> resolutions;
         int settle = 8; float timeout = 3600f;
         readonly Stopwatch clock = Stopwatch.StartNew();
@@ -87,6 +89,7 @@ namespace LookLab
             var a = Environment.GetCommandLineArgs();
             outDir = LookLabArgs.Value(a, "-ftfCapture");
             only = LookLabArgs.Value(a, "-ftfCaptureOnly");
+            walk = LookLabArgs.Has(a, "-ftfCaptureWalk");
             commit = LookLabArgs.Value(a, "-ftfCommit") ?? "";
             int s; if (int.TryParse(LookLabArgs.Value(a, "-ftfCaptureSettle"), NumberStyles.None, CultureInfo.InvariantCulture, out s) && s >= 1) settle = s;
             float t; if (float.TryParse(LookLabArgs.Value(a, "-ftfCaptureTimeout"), NumberStyles.Float, CultureInfo.InvariantCulture, out t) && t > 10) timeout = t;
@@ -151,7 +154,7 @@ namespace LookLab
                     yield return null; yield return null; yield return null;
                 }
                 var ctx = Find();
-                var table = Table(sceneName);
+                var table = walk ? WalkTable(sceneName, ctx.poses) : Table(sceneName);
                 if (diag) Debug.Log("FTF-DIAG player scene=" + sceneName + " " + LookLabLightingDiag.Describe());
                 string sceneToken, sceneTod; LookLabNaming.SplitSceneName(sceneName, out sceneToken, out sceneTod);
                 foreach (var r in resolutions)
@@ -208,6 +211,30 @@ namespace LookLab
             return new Shot { rig = rig, pose = pose, state = state, tod = tod, luma = luma, skip = skip };
         }
 
+        // Single views of the demo set carry no mean target: the report's 23-24 / 12.5 are means over a walk (fig 4 caption, DECISIONS L32).
+        // They keep check (d) for true blacks only; the mean is judged on the walk frames (WalkTable, Tools/walk_mean.py).
+        static Shot Blacks(Shot s) { s.blacksOnly = true; s.notes = "blacks only (p1 <= 6), no per-frame mean target: the §10.12 mean is a walk mean (L32)"; return s; }
+
+        /// <summary>The walk-route frames of a demo-set scene (-ftfCaptureWalk): every CapturePoses child named WalkRouteNN (written by the
+        /// assembler from SetBuilder.WalkFrames), walking rig, WalkingLit in the evening scene and WalkingDark in the night scene. No
+        /// per-frame checks on mean or trail: Tools/walk_mean.py judges the walk mean of the folder.</summary>
+        public static List<Shot> WalkTable(string sceneName, Transform poses)
+        {
+            var l = new List<Shot>();
+            if (poses == null || (sceneName != "LookLab_Evening" && sceneName != "LookLab_Night")) return l;
+            bool night = sceneName == "LookLab_Night";
+            var names = new List<string>();
+            foreach (Transform t in poses) if (t.name.StartsWith("WalkRoute", StringComparison.Ordinal)) names.Add(t.name);
+            names.Sort(StringComparer.Ordinal);
+            foreach (var n in names)
+            {
+                var s = Sh("Walking", n, night ? S.WalkingDark : S.WalkingLit, night ? "night" : "evening", 0, "luma", "bleed");
+                s.notes = "walk frame, no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, L32)";
+                l.Add(s);
+            }
+            return l;
+        }
+
         /// <summary>The shots of one scene (null = not a capture scene). Mirrors the Editor capture list's intent (L23): walking views,
         /// sofa, desk, bed drowsy + awake, the menu with the camera-space canvas, HUD + subtitle, title card, texting window, notification,
         /// and the death stack on the night walking view.</summary>
@@ -216,7 +243,7 @@ namespace LookLab
             var l = new List<Shot>();
             if (sceneName == "LookLab_Evening")
             {
-                l.Add(Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 23.5f));
+                l.Add(Blacks(Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0)));
                 // debug variants (as in the Editor capture list): isolate which layer changes the picture between Editor and player frames
                 var lo = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma"); lo.variant = "allLookOff"; lo.layers = FtfLayers.None;
                 lo.notes = "debug variant: every look layer off (PPv2 picture through the chain's row resampling only)"; l.Add(lo);
@@ -233,13 +260,13 @@ namespace LookLab
                 l.Add(Sh("Walking", "WalkHallway", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "WindowView", S.WalkingLit, "evening", 0, "luma"));
                 l.Add(Sh("Walking", "DarkCornerEvening", S.WalkingLit, "evening", 0, "luma", "bleed"));
-                l.Add(Sh("Sofa", "Sofa", S.SeatedLit, "evening", 23.5f));
+                l.Add(Blacks(Sh("Sofa", "Sofa", S.SeatedLit, "evening", 0)));
                 l.Add(Sh("Desk", "Desk", S.SeatedLit, "evening", 0, "luma"));
                 var drowsy = Sh("Bed", "Bed", S.DrowsyBedLit, "evening", 0, "luma"); l.Add(drowsy);
                 var awake = Sh("Bed", "Bed", S.AwakeBed, "evening", 0, "luma"); awake.forceState = true; l.Add(awake);
                 var menu = Sh("Menu", "Menu", S.Menu, "menu", 23f, "bleed", "ui"); menu.forceState = true; menu.ui = PUi.Menu; menu.variant = "uiMenu";
                 menu.notes = "menu rig, Screen Space - Camera canvas inside the filtered picture, PPv2 off; (b) and (c) skipped: the window backdrop is busy (no flat surround for the trail metric), (c) is measured on the grey-box flat card"; l.Add(menu);
-                var hud = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 23.5f); hud.ui = PUi.Hud; hud.variant = "uiHudSubtitle";
+                var hud = Blacks(Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0)); hud.ui = PUi.Hud; hud.variant = "uiHudSubtitle";
                 hud.notes = "real Screen Space - Overlay HUD + subtitle after the filter"; l.Add(hud);
                 var title = Sh("Walking", "WalkLiving", S.WalkingLit, "evening", 0, "grain", "bleed", "luma", "artifacts"); title.ui = PUi.Title; title.variant = "uiTitleCard";
                 title.notes = "full black title card, typed text complete (Skip)"; l.Add(title);
@@ -250,7 +277,7 @@ namespace LookLab
             }
             else if (sceneName == "LookLab_Night")
             {
-                l.Add(Sh("Walking", "WalkLiving", S.WalkingDark, "night", 12.5f));
+                l.Add(Blacks(Sh("Walking", "WalkLiving", S.WalkingDark, "night", 0)));
                 l.Add(Sh("Walking", "WalkBedroom", S.WalkingDark, "night", 0, "luma"));
                 l.Add(Sh("Walking", "WalkHallway", S.WalkingDark, "night", 0, "luma"));
                 l.Add(Sh("Walking", "WindowView", S.WalkingDark, "night", 0, "luma"));
@@ -395,11 +422,12 @@ namespace LookLab
                 Scene = sceneToken, TimeOfDay = s.tod, CameraState = s.StateName, Width = W, Height = H,
                 GitCommit = commit, CapturedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
             };
-            if (s.luma > 0) { d.ExpectLuma0 = s.luma * 0.85; d.ExpectLuma1 = s.luma * 1.15; }
+            if (s.blacksOnly) { d.ExpectLuma0 = 0; d.ExpectLuma1 = 255; }
+            else if (s.luma > 0) { d.ExpectLuma0 = s.luma * 0.85; d.ExpectLuma1 = s.luma * 1.15; }
             var skip = new List<string>(s.skip);
             if (s.death) skip.AddRange(new[] { "grain", "bleed", "artifacts" });
             else if (s.state == S.DrowsyBedLit || s.state == S.DrowsyBedDark) skip.AddRange(new[] { "grain", "bleed" });
-            if (s.luma <= 0 && !skip.Contains("luma")) skip.Add("luma");
+            if (s.luma <= 0 && !s.blacksOnly && !skip.Contains("luma")) skip.Add("luma");
             d.Skip = new List<string>(new HashSet<string>(skip)).ToArray();
 
             Camera cam = c.cam;

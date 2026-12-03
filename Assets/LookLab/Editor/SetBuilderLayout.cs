@@ -504,7 +504,7 @@ namespace LookLab.EditorTools
             new PoseDef("Sofa", new Vector3(3.4f, 1.05f, 3.8f), new Vector3(3.9f, 0.9f, 0.5f)),      // G17: turned 12 degrees towards the desk lamp (was x 3.2)
             new PoseDef("Desk", new Vector3(4.85f, 1.2f, 1.5f), new Vector3(4.9f, 0.85f, 0.2f)),      // seated at the desk, looking at the desk top and the lamp (G21)
             new PoseDef("EdgePrint", new Vector3(4.94f, 1.3f, 1.4f), new Vector3(4.94f, 1.62f, 0.15f)), // check (b): square on, looking up at the print above the desk (G18, G21)
-            new PoseDef("Menu", new Vector3(5.6f, 1.55f, 1.9f), new Vector3(0.8f, 1.2f, 3.7f)),       // menu rig: the living room from the hall door, west window at dusk (G21)
+            new PoseDef("Menu", new Vector3(3.0f, 1.5f, -4.0f), new Vector3(3.4f, 0.2f, 0f)),         // menu rig: the house from the south garden, lit living-room window, path lamp (§8.2 "live 3D exterior"; LL21)
             new PoseDef("Bed", new Vector3(14.7f, 1.25f, 3.1f), new Vector3(14.6f, 1.0f, 0.0f)),     // sitting up in bed, head below the canopy (G-tuning)
             new PoseDef("DarkCornerEvening", new Vector3(2.2f, 1.5f, 2.4f), new Vector3(0.6f, 1.3f, 4.5f)),      // G17: living-room north-west corner behind the armchair, out of the lamps' reach   // G17: bedroom south-west corner, away from both lamps
             // development views (not part of the capture set; used with LookCapture set "evdebug")
@@ -564,6 +564,28 @@ namespace LookLab.EditorTools
                 l.Add(new WalkFrame { pos = new Vector3(p.x, WalkEye, p.y), rot = Quaternion.Euler(WalkPitch, yaw, 0f), s = s });
             }
             return l;
+        }
+
+        /// <summary>Brings the CapturePoses of an already built (and baked) scene in line with this file without a re-build: named poses are
+        /// moved to their current definition (missing ones are created) and the walk-route frames are written as children WalkRoute00..NN
+        /// so that the built player can stand on them (LookLabPlayerCapture -ftfCaptureWalk; DECISIONS L32 / G28). Poses are plain transforms:
+        /// nothing baked depends on them. Called by LookLabAssembler.</summary>
+        public static void SyncPoses(Transform root)
+        {
+            foreach (var p in Poses)
+            {
+                var t = root.Find(p.name);
+                if (t == null) { t = new GameObject(p.name).transform; t.SetParent(root, false); }
+                t.position = p.pos; t.rotation = Quaternion.LookRotation(p.target - p.pos);
+            }
+            for (int i = root.childCount - 1; i >= 0; i--)
+                if (root.GetChild(i).name.StartsWith("WalkRoute", System.StringComparison.Ordinal)) UnityEngine.Object.DestroyImmediate(root.GetChild(i).gameObject);
+            var frames = WalkFrames();
+            for (int i = 0; i < frames.Count; i++)
+            {
+                var t = new GameObject("WalkRoute" + i.ToString("00")).transform; t.SetParent(root, false);
+                t.SetPositionAndRotation(frames[i].pos, frames[i].rot);
+            }
         }
 
         static Transform BuildPoses()

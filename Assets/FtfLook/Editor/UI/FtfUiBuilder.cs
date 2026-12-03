@@ -470,7 +470,9 @@ namespace FtfLook.EditorTools
 
             var title = Rect("Title", root.transform);
             Anchor(title, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(60, 70), new Vector2(420, 70));
-            var tt = Txt(title, "LOOK LAB", InterBold, 54f, new Color(0.93f, 0.90f, 0.82f, 1f), TextAlignmentOptions.Left);
+            // §8.2: the menu title is a saturated colour (pink logo in the game), so the right-only bleed trails red behind it (fig 5);
+            // our own wording and our own red (DECISIONS U9).
+            var tt = Txt(title, "LOOK LAB", InterBold, 54f, new Color(0.86f, 0.27f, 0.36f, 1f), TextAlignmentOptions.Left);
             tt.characterSpacing = 8f;
             var sub = Rect("Subtitle", root.transform);
             Anchor(sub, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 22), new Vector2(420, 26));

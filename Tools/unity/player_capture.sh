@@ -5,6 +5,9 @@
 # Usage: Tools/unity/player_capture.sh [outDir (default Captures/player)] [resolutions (default 1920x1080,2560x1440)]
 # Env:   PLAYER (default Builds/Linux/LookLab.x86_64), GFX_ARG (default -force-glcore; software GL = llvmpipe), SETTLE (frames, default 8),
 #        ONLY (substring of the file name to capture only some shots).
+#        WALK=1: capture only the walk-route frames of the evening and the night scene (CapturePoses/WalkRouteNN) and judge the two walk
+#        means with Tools/walk_mean.py (evening 23.5 +-0.5, night 12.5 +-0.5; DECISIONS L32). Example:
+#        WALK=1 Tools/unity/player_capture.sh Captures/player-walk 1920x1080
 # Limits: software rendering is slow (seconds per 1440p frame); this is NOT the Direct3D 11 path (human: Tools/windows_capture.bat).
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
@@ -26,10 +29,15 @@ for r in "${LIST[@]}"; do
   ARGS=(-screen-fullscreen 0 -screen-width "$W" -screen-height "$H" "$GFX_ARG" -logFile "$LOG"
         -ftfCapture "$OUT" -ftfCaptureRes "$r" -ftfCaptureSettle "$SETTLE" -ftfCommit "$COMMIT")
   [ -n "${ONLY:-}" ] && ARGS+=(-ftfCaptureOnly "$ONLY")
+  [ -n "${WALK:-}" ] && ARGS+=(-ftfCaptureWalk)
   xvfb-run -a -s "-screen 0 2560x1440x24" "$PLAYER" "${ARGS[@]}"
   rc=$?; echo "player exit code $rc"; grep -E 'FTF-CAPTURE' "$LOG" 2>/dev/null | tail -60
   [ $rc -eq 0 ] || status=1
 done
 echo "--- files in $OUT ---"; ls "$OUT" | head -80
 python3 "$ROOT/Tools/look_check.py" "$OUT" || status=1
+if [ -n "${WALK:-}" ]; then
+  python3 "$ROOT/Tools/walk_mean.py" "$OUT" --glob '*_evening_*.png' --target 23.5 --tol 0.5 --quiet || status=1
+  python3 "$ROOT/Tools/walk_mean.py" "$OUT" --glob '*_night_*.png' --target 12.5 --tol 0.5 --quiet || status=1
+fi
 exit $status

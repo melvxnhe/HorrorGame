@@ -90,6 +90,7 @@ namespace LookLab.EditorTools
             var poses = GameObject.Find("CapturePoses");
             Transform P(string n) { return poses != null ? poses.transform.Find(n) : null; }
             if (poses == null) Warn(res, "scene has no CapturePoses object: rigs stay at the origin");
+            else if (scenePath != GreyBoxPath) SetBuilder.SyncPoses(poses.transform);   // pose definitions + walk-route frames for the player capture (L32)
 
             // standalone cameras of the scene (not ours): keep, but inactive
             foreach (var c in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
