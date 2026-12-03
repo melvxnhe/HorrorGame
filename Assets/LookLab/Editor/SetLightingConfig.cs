@@ -15,6 +15,8 @@ namespace LookLab.EditorTools
         public float sunIntensity = 0.48f;
         public Vector3 sunForward;        // direction the light travels
         public string skyMaterial;        // Assets path of the Skybox/Cubemap material
+        public float reflectionIntensity = 1f;   // the three interior reflection probes (G27/G32; the report states no value, §7, §10.3 step 9)
+        public float indirectIntensity = 1f;     // Lighting Settings "Indirect Intensity" (G32 lever 5; Unity default 1; §10.3 step 8: the original lightmapper is unknown)
         public float gain;                // final gain of the look preset for this scene (x1.3 evening, x2.0 night): informational, the preset owns it
     }
 
@@ -27,7 +29,7 @@ namespace LookLab.EditorTools
         // ---- baked fill (§10.3 step 5): white Area lights, Baked only
         public static Color FillColor = Color.white;
         public static float FillIntensity = 0.2f;
-        public static float NightFillIntensity = 0.36f;                      // night scene fill intensity (G20; §10.3 step 5 value unless a deviation is logged)
+        public static float NightFillIntensity = 0.2f;                       // night scene fill intensity: the §10.3 step 5 value (G20 removed in the walk-mean pass, G31)
         public static float FillWidth = 1.2f;                                // sizes 1.2 x 0.75..1.72 m; heights are given per light in SetBuilder
 
         // ---- practical lamps (§10.3 step 6): Point, Mixed, soft shadows. Ranges per lamp are in SetBuilder (3.2..4.6 m).
@@ -45,14 +47,19 @@ namespace LookLab.EditorTools
             // low sun from the west-south-west, travelling east and slightly north, 12 degrees above the horizon: it comes in through the west window
             sunForward = new Vector3(0.94f, -0.21f, 0.27f),
             skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Dusk.mat", gain = 1.3f,
+            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,     // G32: evening only (blacks, walk mean), LIGHTING.md section 13
         };
 
         public static TimeSet Night = new TimeSet
         {
             name = "Night", sceneName = "LookLab_Night", lampsOn = false,
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,
-            sunForward = new Vector3(0.94f, -0.21f, 0.27f),
+            // G30 (reviewer A5): moon high in the north-north-east (44 degrees up), travelling south-south-west. Every window faces south or west,
+            // so no direct moonlight enters the rooms (§7: "interiors receive almost no directional light; blue appears in windows and exteriors
+            // only"); the yard, street and the house fronts across the street seen through the windows stay moonlit. Was the dusk direction.
+            sunForward = new Vector3(-0.35f, -0.70f, -0.62f),
             skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Night.mat", gain = 2.0f,
+            reflectionIntensity = 1.0f, indirectIntensity = 1.0f,     // night: Unity defaults; blacks and 12.5 met without them (G32)
         };
 
         // ---- lightmapping (§10.3 step 8) -> LightingSettings asset next to the scene
@@ -68,7 +75,7 @@ namespace LookLab.EditorTools
         public static float ProbeSpacing = 1.0f;                             // light probe grid, two heights
         public static float[] ProbeHeights = { 0.5f, 1.6f };
         public static int InteriorReflectionResolution = 128;
-        public static float InteriorReflectionIntensity = 0.55f;              // the three interior probes, evening and night (G27; the report states no value)
+        // interior reflection intensity and lightmapper indirect intensity: per time of day in the TimeSets above (G32)
         public static int ExteriorReflectionResolution = 128;
 
         // ---- emissives (§10.3 step 10)

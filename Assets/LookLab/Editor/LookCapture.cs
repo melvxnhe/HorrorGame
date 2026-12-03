@@ -337,6 +337,8 @@ namespace LookLab.EditorTools
             var list = Sets(set);
             int every;                                                         // dev steering: -ftfEvery 3 shoots every 3rd entry of the set
             if (int.TryParse(Arg("-ftfEvery") ?? "1", out every) && every > 1) list = list.Where((e, i) => i % every == 0).ToList();
+            int start;                                                         // dev resume: -ftfStart 22 skips the first 22 entries
+            if (int.TryParse(Arg("-ftfStart") ?? "0", out start) && start > 0) list = list.Skip(start).ToList();
             string outDir = Arg("-ftfOut") ?? Path.Combine("Captures", set);
             string only = Arg("-ftfOnly"), resArg = Arg("-ftfRes");
             var resolutions = Resolutions.Where(r => resArg == null || resArg == r[0] + "x" + r[1]).ToArray();
@@ -348,6 +350,10 @@ namespace LookLab.EditorTools
             foreach (var group in list.GroupBy(e => e.scenePath))
             {
                 var scene = EditorSceneManager.OpenScene(group.Key, OpenSceneMode.Single);
+                float rpi;                          // dev steering only (never in final captures): -ftfReflIntensity 0.6 overrides the interior probes' intensity
+                if (float.TryParse(Arg("-ftfReflIntensity") ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out rpi))
+                    foreach (var rp in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                        if (rp.name != "RP_Exterior") { rp.intensity = rpi; Debug.Log("FTF-CAPTURE dev override " + rp.name + " intensity " + rpi); }
                 EditorLightingBind.BindNow();       // LL13: bind the baked reflection probes now, as the player does on load
                 var rig = new Rig(scene);
                 if (!SelfTest(rig, outDir)) { Debug.LogError("FTF-CAPTURE selftest FAIL"); return false; }

@@ -307,13 +307,13 @@ namespace LookLab.EditorTools
 
         public static readonly Lamp[] MixedLamps =
         {
-            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.5f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.2 (re-tune with reflections)
+            new Lamp("L_Pendant", new Vector3(3.0f, 1.98f, 2.4f), 3.5f),         // G14: 4.6 -> 4.0; G23: 3.4; G25: 3.5 (re-tune with reflections); G31: 3.5 kept
             new Lamp("L_FloorLamp", new Vector3(4.75f, 1.38f, 4.0f), 3.2f),
             new Lamp("L_DeskLamp", new Vector3(5.45f, 1.06f, 0.56f), 3.2f),       // G14: 3.2 -> 4.6 (lights the south wall seen from the sofa); G25: 3.2 (its box off hall lamp 2: shadowmask channels)
-            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.6f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere)
+            new Lamp("L_Hall1", new Vector3(7.4f, 2.40f, 2.25f), 3.2f),          // G25: x 7.6 -> 7.4 (off the bedside lamp sphere); G31: range 3.6 -> 3.2 (hall blacks)
             new Lamp("L_Hall2", new Vector3(11.9f, 2.40f, 2.25f), 3.2f),         // G25: x 10.8 -> 11.9 (its box off the floor and desk lamps': shadowmask channels)
-            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 4.4f),      // G14: 4.0 -> 4.6; G25: 3.6 (with reflections; off the hall-1 and desk-lamp spheres)
-            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 4.4f),        // G14: 3.2 -> 4.6; G25: 3.2 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked)
+            new Lamp("L_BedCeiling", new Vector3(14.4f, 2.40f, 2.0f), 3.6f),      // G14: 4.0 -> 4.6; G25: 4.4; G31: 3.6 (walk mean with albedo 0.5)
+            new Lamp("L_Bedside", new Vector3(13.5f, 1.02f, 3.77f), 3.6f),        // G14: 3.2 -> 4.6; G25: 4.4 (with 4.6 its sphere touched 4 others: Unity demoted it to Baked); G31: 3.6
         };
 
         struct Fill { public string name; public Vector3 pos; public Vector3 euler; public float h; public Fill(string n, Vector3 p, Vector3 e, float h) { name = n; pos = p; euler = e; this.h = h; } }
@@ -322,12 +322,12 @@ namespace LookLab.EditorTools
         static readonly Fill[] Fills =
         {
             new Fill("F_LivSouthA", new Vector3(2.0f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
-            new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
+            // G31 removed: new Fill("F_LivSouthB", new Vector3(3.2f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_LivWest", new Vector3(0.3f, 1.5f, 2.2f), new Vector3(0, 90, 0), 1.6f),
             new Fill("F_LivCeil", new Vector3(1.6f, 2.55f, 1.2f), new Vector3(90, 0, 0), 1.72f),        // G14: one living-room ceiling fill (was 2), over the dark south-west quarter
             new Fill("F_LivCeilB", new Vector3(4.2f, 2.55f, 1.3f), new Vector3(90, 0, 0), 1.72f),       // G19: second living-room ceiling fill (shared by both scenes)
             new Fill("F_HallCeil", new Vector3(9.2f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),
-            new Fill("F_HallCeilB", new Vector3(7.0f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),     // G19: second hall ceiling fill
+            // G31 removed: new Fill("F_HallCeilB", new Vector3(7.0f, 2.55f, 2.25f), new Vector3(90, 0, 0), 0.75f),     // G19: second hall ceiling fill
             new Fill("F_HallWin", new Vector3(10.7f, 1.5f, 1.65f), new Vector3(0, 0, 0), 0.75f),
             new Fill("F_BedWin", new Vector3(14.5f, 1.5f, 0.3f), new Vector3(0, 0, 0), 1.2f),
             new Fill("F_BedCeil", new Vector3(14.4f, 2.55f, 2.0f), new Vector3(90, 0, 0), 1.72f),
@@ -395,7 +395,7 @@ namespace LookLab.EditorTools
             {
                 var p = new GameObject(name).AddComponent<ReflectionProbe>(); p.transform.SetParent(probeRoot, false); p.transform.position = c;
                 p.mode = ReflectionProbeMode.Baked; p.center = boxCentre - c; p.size = size; p.resolution = res; p.boxProjection = box; p.importance = imp; p.hdr = true;
-                p.intensity = name == "RP_Exterior" ? 1f : SetLightingConfig.InteriorReflectionIntensity; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+                p.intensity = name == "RP_Exterior" ? 1f : tod.reflectionIntensity; p.clearFlags = ReflectionProbeClearFlags.Skybox; p.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             };
             rp("RP_Living", new Vector3(2.0f, 1.0f, 1.5f), new Vector3(3f, 1.3f, 2.25f), new Vector3(6.2f, 2.6f, 4.7f), SetLightingConfig.InteriorReflectionResolution, false, 2);
             rp("RP_Hall", new Vector3(9.2f, 1.0f, 2.25f), new Vector3(9.2f, 1.3f, 2.25f), new Vector3(6.0f, 2.6f, 1.8f), SetLightingConfig.InteriorReflectionResolution, false, 2);
@@ -423,6 +423,7 @@ namespace LookLab.EditorTools
             ls.directSampleCount = SetLightingConfig.DirectSamples; ls.indirectSampleCount = SetLightingConfig.IndirectSamples;
             ls.environmentSampleCount = SetLightingConfig.EnvironmentSamples; ls.maxBounces = SetLightingConfig.Bounces;
             ls.filteringMode = SetLightingConfig.Filtering;
+            ls.indirectScale = ts.indirectIntensity;                                               // Indirect Intensity (G32 lever 5; default 1)
             ls.ao = false;
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
             Lightmapping.lightingSettings = ls;
