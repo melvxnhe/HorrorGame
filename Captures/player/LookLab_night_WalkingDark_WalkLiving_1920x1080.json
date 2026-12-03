@@ -1,0 +1,16 @@
+{
+  "scene": "LookLab", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [1920, 1080],
+  "expectLuma": [0, 255],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:37:01Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1322, 495, 81, 94]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed"],
+  "notes": "blacks only (p1 <= 6), no per-frame mean target: the §10.12 mean is a walk mean (L32); PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 12.001"
+}

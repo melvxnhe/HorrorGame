@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:35:20Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1322, 495, 81, 94]],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["grain", "bleed", "luma", "ui"],
+  "notes": "texting window over blurred picture; ui skipped: bubbles sit on coloured panels, not plain background; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 31.177"
+}

@@ -1,0 +1,16 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "expectLuma": [0, 255],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:34:12Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[1322, 495, 81, 94]],
+    "horizontalEdge": [],
+    "uiOverlay": [[630, 971, 660, 53]],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["bleed"],
+  "notes": "real Screen Space - Overlay HUD + subtitle after the filter; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 28.459"
+}

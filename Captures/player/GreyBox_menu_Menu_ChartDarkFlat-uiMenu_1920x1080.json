@@ -1,0 +1,15 @@
+{
+  "scene": "GreyBox", "timeOfDay": "menu", "cameraState": "Menu",
+  "resolution": [1920, 1080],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:40:29Z",
+  "rois": {
+    "darkFlat": [[37, 40, 472, 1001]],
+    "verticalEdge": [],
+    "horizontalEdge": [],
+    "uiOverlay": [],
+    "uiMenu": [[705, 494, 1032, 82]],
+    "flatField": false
+  },
+  "skip": ["bleed", "luma", "grain"],
+  "notes": "Screen Space - Camera canvas inside the filtered picture, Menu preset; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 15.416"
+}

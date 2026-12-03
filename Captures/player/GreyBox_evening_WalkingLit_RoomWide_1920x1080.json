@@ -1,0 +1,16 @@
+{
+  "scene": "GreyBox", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "expectLuma": [19.975, 27.025],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:40:17Z",
+  "rois": {
+    "darkFlat": [[260, 440, 252, 300]],
+    "verticalEdge": [[1113, 596, 141, 168], [1338, 515, 154, 152]],
+    "horizontalEdge": [[832, 604, 128, 155], [832, 501, 128, 154]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": [],
+  "notes": "PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 25.375"
+}

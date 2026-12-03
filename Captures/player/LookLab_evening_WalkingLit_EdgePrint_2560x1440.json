@@ -1,0 +1,15 @@
+{
+  "scene": "LookLab", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [2560, 1440],
+  "gitCommit": "8efa62d", "capturedUtc": "2026-12-03T06:46:34Z",
+  "rois": {
+    "darkFlat": [],
+    "verticalEdge": [[385, 420, 651, 410]],
+    "horizontalEdge": [[1200, 599, 159, 171], [1203, 473, 155, 163]],
+    "uiOverlay": [],
+    "uiMenu": [],
+    "flatField": false
+  },
+  "skip": ["luma"],
+  "notes": "check (b) of the demo set in the player: square on to the print above the desk (pose EdgePrint, G21), walking camera, FOV 60; PLAYER capture (LinuxPlayer, OpenGLCore), real overlay UI, fixed clock frame 1000, measured mean luma 46.242"
+}
