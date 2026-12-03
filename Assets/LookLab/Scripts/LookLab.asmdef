@@ -3,6 +3,7 @@
     "rootNamespace": "LookLab",
     "references": [
         "FtfLook",
+        "FtfLook.UI",
         "Unity.InputSystem",
         "Unity.Postprocessing.Runtime",
         "Unity.TextMeshPro",
