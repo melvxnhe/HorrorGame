@@ -2,7 +2,7 @@
 
 Lead: FABLE. Source of truth: `docs/fears-to-fathom-visuals/README.md` ("the report"; `§` = its sections).
 Scope: the look only (rendering, post, lighting, camera feel, UI style) in a small demo set.
-Out of scope: story, quests, interaction, NPC/AI, dialogue logic, scare logic, saving, functional menus, audio, phone logic.
+Out of scope **for phase 1 (this plan, finished 2026-12-03)**: story, quests, interaction, NPC/AI, dialogue logic, scare logic, saving, functional menus, audio, phone logic. Later phases are not bound by this list; see `HANDOVER.md`.
 
 Status legend: `[ ]` open, `[~]` in progress, `[x]` done, `[!]` blocked (see HUMAN_TODO.md).
 
