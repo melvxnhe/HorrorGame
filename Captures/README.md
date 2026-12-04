@@ -17,7 +17,7 @@ Sidecars (`*.json`) record the commit the frame was rendered from, with a `-dirt
 | `player-walk/` | The walk in the built Linux player, evening and night (92 frames, 1080p) | `WALK=1 Tools/unity/player_capture.sh Captures/player-walk 1920x1080` | 8efa62d | 92/92 | 92 / 0 / 0 / walk mean / 92 |
 | `player-tour/` | Numbered frames of the debug-key tour in the built player (functional evidence, 41/41 key checks) | `Tools/unity/player_tour.sh` | 8efa62d | not a look measurement | - |
 | `verify/` | Difference images (x8) of PPv2 AO and bloom, on minus off | `Tools/unity/run_method.sh LookLab.EditorTools.LookVerify.Run` (49/49) | latest run | not a look measurement | - |
-| `lightmaps/` | Visual copies (x6 exposure) of the baked lightmap pages | `LookLab.EditorTools.SetBake` | 2dabeb6 | - | - |
+| `lightmaps/` | Visual copies (x6 exposure) of the baked lightmap pages | `LookLab.EditorTools.SetBuilder.BakeEveningBatch` / `BakeNightBatch` (`SetBake.cs`) | 2dabeb6 | - | - |
 | `diag-ll13/` | Editor vs player frame pairs that found the missing baked reflection probes (DECISIONS LL13); history, not part of the final set | `LightingDiagCapture` and the player with `-ftfDiag` | - | - | - |
 
 ## Brightness (§10.12 item 4)

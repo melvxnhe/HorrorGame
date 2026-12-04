@@ -24,7 +24,7 @@ Needs the packages `com.unity.postprocessing` 3.5.4, `com.unity.ugui` (TextMesh 
 | Standalone scripting backend Mono | §2 table |
 | Fullscreen window, native resolution by default, resizable window | §10.2 step 9 |
 
-2. Per scene: `Tools/FtfLook/Apply Scene Defaults` (fog off, §10.2 step 7). Set Environment Lighting Source to Color (0.158, 0.162, 0.165) (§10.3 step 4).
+2. Per scene: `Tools/FtfLook/Apply Scene Defaults (fog off, §10.2 step 7)`. Set Environment Lighting Source to Color (0.158, 0.162, 0.165) (§10.3 step 4).
 3. Drag `Prefabs/FtfLookCamera.prefab` into the scene (it is tagged MainCamera; remove other cameras).
    Component order is fixed: Camera, PostProcessLayer, FtfRecipeLook, FtfLookCamera (§10.5: PPv2 runs first, then the image effect).
 4. Drag `Prefabs/FtfPostVolume.prefab` into the scene (global volume on layer `pps`, profile `Presets/FtfLook_PostProfile.asset` = AO 0.47 + Bloom 3.26 and nothing else, §10.5 step 4).

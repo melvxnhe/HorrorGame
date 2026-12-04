@@ -2,7 +2,7 @@
 
 The visual foundation for a first-person horror game in Unity: the look documented in
 [How Fears to Fathom gets its look](docs/fears-to-fathom-visuals/README.md) ("the report", `§` = its sections), rebuilt from
-scratch as a reusable package plus a small demo set that proves it. There is no game here: no story, tasks, interaction,
+scratch as a reusable package plus a small demo set that proves it. There is no game here yet (this was phase 1; see `HANDOVER.md` for what comes next): no story, tasks, interaction,
 AI, audio or saving. Everything visual is shown with debug keys.
 
 Unity **6000.3.29f1**, Built-in render pipeline, Gamma colour space, Forward rendering, Post Processing v2 (§10.2).
@@ -54,7 +54,7 @@ Everything reusable is in `Assets/FtfLook/` and does not reference the demo. Ful
    realtime reflection probes, hard+soft shadows, High, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, full-res textures (§10.2 step 6);
    layer 13 renamed `pps` (§10.5 step 1); Windows graphics API Direct3D 11 only and Mono backend (§2 table); fullscreen window, native resolution, resizable (§10.2 step 9).
    Company and product name are not touched.
-2. Per scene: `Tools/FtfLook/Apply Scene Defaults` (fog off) and ambient colour (0.158, 0.162, 0.165) (§10.3 step 4).
+2. Per scene: `Tools/FtfLook/Apply Scene Defaults (fog off, §10.2 step 7)` and ambient colour (0.158, 0.162, 0.165) (§10.3 step 4).
 3. Add `Assets/FtfLook/Prefabs/FtfLookCamera.prefab` (or the viewpoint rigs in `Prefabs/Rigs/`) and `FtfPostVolume.prefab`.
 4. Pick a preset from `Assets/FtfLook/Presets/` (`FtfLookCamera.Apply(preset)`): WalkingLit, WalkingDark, SeatedLit,
    SeatedDarkNoGain, DrowsyBedLit, DrowsyBedDark, AwakeBed, Menu.

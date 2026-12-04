@@ -1,4 +1,4 @@
-# Look Lab: how to use it (draft for the README)
+# Look Lab: how to use it
 
 The Look Lab is a small walkable demo set that shows the visual look documented in `docs/fears-to-fathom-visuals/README.md` ("the report", `§` = its sections). It is debug tooling only: every action is a key, nothing is a game system.
 
@@ -95,7 +95,7 @@ Tools/unity/build.sh linux        # Builds/Linux/LookLab.x86_64
 Details: `Assets/FtfLook/README.md`.
 
 1. Menu `Tools/FtfLook/Apply Project Settings (§10.2)` once per project (Gamma, Forward, HDR, quality level, layer 13 `pps`).
-2. Per scene: `Tools/FtfLook/Apply Scene Defaults` (fog off) and set the environment ambient colour to (0.158, 0.162, 0.165).
+2. Per scene: `Tools/FtfLook/Apply Scene Defaults (fog off, §10.2 step 7)` and set the environment ambient colour to (0.158, 0.162, 0.165).
 3. Add `Assets/FtfLook/Prefabs/FtfLookCamera.prefab` (or the rigs in `Prefabs/Rigs/`) and remove other cameras.
 4. Add `Assets/FtfLook/Prefabs/FtfPostVolume.prefab` (AO 0.47 + bloom 3.26 only).
 5. Pick a preset (`FtfLookCamera.Apply(preset)` or a rig's `preset` / `darkPreset`); add UI prefabs from `Assets/FtfLook/UI/Prefabs/` as needed.

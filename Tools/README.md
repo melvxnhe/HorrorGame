@@ -7,10 +7,26 @@ also runs on Windows. The test suite uses nothing else.
 | Script | What it does |
 |---|---|
 | `look_check.py` | Measures one PNG, or every PNG in a folder, for checks (a) to (e). Prints a table and can also write JSON and a `LOOK_LOG.md` row. Exit code 0 only if every check that applies passes. |
-| `ftf_reference.py` | numpy port of the recipe chain, line by line from `FtfRecipeCommon.hlsl`, `builtin/FtfRecipeLook.shader` and `FtfRecipeLook.cs`. It uses the same constants, the same PCG3D grain hash, the same C# tear/jitter generators and the same presets. It produces frames with known ground truth. |
+| `ftf_reference.py` | numpy port of the recipe chain, line by line from `FtfRecipeCommon.hlsl`, `builtin/FtfRecipeLook.shader` (all three under `docs/fears-to-fathom-visuals/recreation_code/`; the project copies are in `Assets/FtfLook/Runtime/`) and `FtfRecipeLook.cs`. It uses the same constants, the same PCG3D grain hash, the same C# tear/jitter generators and the same presets. It produces frames with known ground truth. |
 | `make_test_scenes.py` | Synthetic pre-filter scenes at any resolution (dark flat, dark room with lamps, bars, dark corner, fine detail, flat card, menu backdrop). `draw_text()` composites UI text before the filter (menu UI) or after it (overlay UI). |
 | `test_look_check.py` | Proves the checker with positive and negative controls built by the two scripts above. Runs in about 100 s. |
 | `walk_mean.py` | Walk-mean brightness of a scripted walk set (`Captures/evening-walk`, `Captures/night-walk`; DECISIONS G28): per-frame mean luma, p1, R/B, saturation, blue share, then the walk mean, min/max, mean R/B and saturation, p1 > 6 share and PASS/FAIL. `python3 Tools/walk_mean.py <dir> --target 23.5 --tol 0.5`; exit code 0/1. |
+
+## `unity/`: batch helpers for the Editor and the built player
+
+All of them are bash, start the Editor headless under xvfb and read the Editor path from `unity/editor_env.sh` (override with `UNITY_EDITOR` / `UNITY_DATA`). Each script's header comment lists its options.
+
+| Script | What it does |
+|---|---|
+| `unity/run_method.sh <Namespace.Class.Method>` | Runs one static Editor method in batch mode and prints the log tail. Everything else builds on this. |
+| `unity/capture.sh <set>` | Editor captures of a named set (`LookCapture.Sets`) into `Captures/<set>/`, PNG plus JSON sidecar for `look_check.py`. |
+| `unity/build.sh <windows\|linux>` | Builds the player into `Builds/` (git-ignored). |
+| `unity/player_capture.sh` | Runs the built Linux player with its capture flags and checks the frames; `WALK=1` adds the walk routes and `walk_mean.py`. |
+| `unity/player_tour.sh` | Functional key tour of the built Linux player: synthetic key presses drive the real debug keys; exit code 0 only if every check passed. |
+| `unity/tests/*/run.sh` | Three unit-test suites that compile and run outside the Editor. |
+| `unity/checks/` | Shader and C# syntax checks without the Editor (glslang, standalone compile). |
+| `unity/dev_cycle.sh [set]` | Rebuilds the evening set and captures debug views (a leftover M2 helper). |
+| `unity/compile_check.sh`, `compile_check_pkg.sh` | Quick compile without the Editor. **Not reliable** (false errors seen 2026-12-03); trust the Editor's compile. |
 
 ## Usage
 
