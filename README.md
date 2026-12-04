@@ -85,6 +85,7 @@ python3 Tools/walk_mean.py Captures/night-walk --target 12.5 --tol 0.5
 
 | File | Content |
 |---|---|
+| [HANDOVER.md](HANDOVER.md) | start here for new work: what exists, fresh-session setup, checks, traps, open items |
 | [PLAN.md](PLAN.md) | milestones, acceptance criteria, approvals |
 | [DECISIONS.md](DECISIONS.md) | every decision and every deviation from the report, with the reason |
 | [LIGHTING.md](LIGHTING.md) | lighting setup and bake settings |

@@ -1,13 +1,19 @@
 # CLAUDE.md
 
-Instructions for every Claude agent working in this repo. Read PLAN.md and DECISIONS.md first.
+Instructions for every Claude agent working in this repo.
 
-## Mission
+## Status: read this first
+
+**Phase 1 (the "Look Lab") is finished and on `main` since 2026-12-03.** A new session starts with [HANDOVER.md](HANDOVER.md): what exists, how to set up a fresh container, how to check that nothing is broken, traps, open items. Then DECISIONS.md for the area you touch. PLAN.md, REVIEW_LOG.md and LOOK_LOG.md are the history of phase 1.
+
+Later phases (audio, interaction, story, ...) build on top of the look. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
+
+## Mission of phase 1 (done)
 
 Build only the visual foundation ("Look Lab") of a future first-person horror game in Unity. Reproduce the look documented in `docs/fears-to-fathom-visuals/README.md` ("the report"; `§` = its sections). The deliverable is a reusable look package plus a small demo set that proves it.
 
-**Out of scope:** story, quests/tasks, interaction systems, NPC behaviour/AI, dialogue logic, scare/jumpscare sequences, saving, menus with real functionality, audio, phone logic.
-If something visual needs a trigger, use a debug key, not a game system.
+**Out of scope in phase 1:** story, quests/tasks, interaction systems, NPC behaviour/AI, dialogue logic, scare/jumpscare sequences, saving, menus with real functionality, audio, phone logic. None of these exists in the project yet.
+In the Look Lab demo, anything visual that needs a trigger uses a debug key, not a game system.
 
 ## Hard rules
 
@@ -21,7 +27,9 @@ If something visual needs a trigger, use a debug key, not a game system.
 8. Reusable parts (`Assets/FtfLook/`) must not reference the demo (`Assets/LookLab/`) and contain no demo hacks.
 9. Anything only the human can do goes in `HUMAN_TODO.md`; continue with everything else.
 
-## The report is the source of truth
+## The report is the source of truth for visuals
+
+The report covers visuals only. It says nothing usable about audio or game design; for those the human gives the brief.
 
 - Cite the section for every visual decision, e.g. "per §10.3 step 8", in code comments, commits and logs.
 - Any deviation from the report gets one line in `DECISIONS.md` with the reason.
@@ -124,7 +132,7 @@ Leave these out: vertex snapping, affine texture warping, point-filtered world t
 4. Mean luma matches the targets above, with true blacks.
 5. No periodic scanline pattern, no radial darkening.
 
-Run: `python3 Tools/look_check.py <png>` (written by another agent). After every change to the look or lighting: capture, run the check, append a row to `LOOK_LOG.md`.
+Run: `python3 Tools/look_check.py <png or folder>`; brightness on the walk sets: `python3 Tools/walk_mean.py <folder> --target 23.5 --tol 0.5`. After every change to the look or lighting: capture, run the check, append a row to `LOOK_LOG.md`.
 
 ## Who does what
 
@@ -141,7 +149,8 @@ Escalation: SONNET fails twice -> OPUS with the error log. HAIKU needs judgment 
 
 - Linux cloud container, no GPU. Rendering is software (Xvfb). Frame rate cannot be judged here.
 - Unity CLI at `~/.local/bin/unity`; add it to PATH: `export PATH="$HOME/.local/bin:$PATH"`.
-- Editor 6000.3.29f1 is installed through the CLI. It needs a signed-in license (see HUMAN_TODO.md).
+- Editor 6000.3.29f1 is installed through the CLI and needs a signed-in license. A fresh container may have neither: HANDOVER.md "Setting up a fresh cloud session".
+- Cloud sessions cannot create GitHub releases or push tags.
 - The Windows build cannot be run here; the Direct3D 11 path is checked by the human.
 
 ## Tracking files
@@ -153,5 +162,6 @@ Escalation: SONNET fails twice -> OPUS with the error log. HAIKU needs judgment 
 | HUMAN_TODO.md | things only the human can do |
 | LOOK_LOG.md | one row per capture + look_check run |
 | CREDITS.md | every external asset: name, URL, license |
-| LIGHTING.md | lighting setup and bake settings per scene (written in M2) |
+| LIGHTING.md | lighting setup and bake settings per scene (current state: section 13) |
+| HANDOVER.md | start point for a new session: state, setup, checks, traps, open items |
 | REVIEW_LOG.md | reviewer issues and the written answer to each (M5) |
