@@ -23,7 +23,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T16 | Segment recordings, match clips | SONNET | DONE | `evidence/recordings/segments.csv`, `events.csv`, `tools/recordings/cut_segments.py`, `match_clips.py`, `make_events.py` (notes in `segmentation_notes.md` via the orchestrator) |
 | T17 | Measure recordings | OPUS | TODO | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `findings_recordings.md` |
 | T18 | Per-episode comparison | OPUS | TODO | `evidence/recordings/episode_comparison.md` |
-| T19 | Figures | SONNET | TODO | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |
+| T19 | Figures | SONNET | PART 1 DONE (file figures) | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |
 | T20 | Recreation spec and Phase B targets | OPUS | TODO | `evidence/analysis/recreation_spec.md` |
 | T21 | Free-sound candidates with license check | HAIKU | TODO | `evidence/analysis/free_sound_candidates.csv` |
 | T22 | Cross-check and draft v1 | FABLE | TODO | `evidence/analysis/crosscheck.md`, `report/draft_v1.md` |
