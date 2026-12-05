@@ -16,6 +16,14 @@ Conventions
 Dependencies: numpy, scipy, soundfile (ffmpeg optional for decoding/resampling). pyloudnorm is not used here;
 the tests use it and ffmpeg's ebur128 filter only as cross-checks.
 
+Not done / open
+---------------
+* `estimate_unique_samples` threshold (max_dist 4.0) is only validated on synthetic sources; calibrate it on
+  Ep 1 walking segments (known clip count) before use on Ep 2-6.
+* Whole-recording clip search (match_clips.py, T16) is not here; `match_pitch` is its per-event primitive.
+* True peak uses the BS.1770-4 Annex 2 filter designed for 48 kHz; at other rates convert to 48 kHz first
+  (`load` does).
+
 CLI
 ---
     python audiometrics.py measure <wav> [--json] [--stream]   (files > 20 min are streamed: loudness/peaks only)
@@ -189,9 +197,14 @@ def k_weighted_power(x, fs: int, weights=None) -> np.ndarray:
     """Per-sample channel-weighted K-weighted power z[n] = sum_i G_i y_i[n]^2 (BS.1770-4 eq. 1-2 before
     averaging). All loudness values below are -0.691 + 10 log10(mean of z over a window)."""
     x = as_2d(x)
-    y = signal.sosfilt(k_weighting_sos(fs), x, axis=0)
+    sos = k_weighting_sos(fs)
     g = _channel_weights(x.shape[1], weights)
-    return (y * y) @ g
+    z = np.zeros(len(x))
+    for c in range(x.shape[1]):  # per channel keeps memory at a few signal lengths
+        if g[c] != 0:
+            y = signal.sosfilt(sos, x[:, c])
+            z += g[c] * y * y
+    return z
 
 
 def _lufs(mean_power) -> np.ndarray:
@@ -336,7 +349,9 @@ def noise_floor_dbfs(x, fs: int, frame_s: float = 0.05, pct: float = 10.0) -> fl
     Digital-silence frames count as -150 dBFS."""
     m = mono(x)
     w = max(1, int(frame_s * fs))
-    mp, _ = _frame_power(m * m, w, w)
+    k = len(m) // w
+    mb = m[:k * w].reshape(k, w)
+    mp = np.einsum("ij,ij->i", mb, mb) / w
     if len(mp) == 0:
         return rms_dbfs(x)
     with np.errstate(divide="ignore"):
@@ -390,9 +405,19 @@ def psd(x, fs: int, nfft: int = 8192):
         seg //= 2
     if n < seg:
         x = np.vstack([x, np.zeros((seg - n, x.shape[1]))])
-    f, p = signal.welch(x, fs=fs, window="hann", nperseg=seg, noverlap=seg // 2, detrend=False,
-                        scaling="density", axis=0)
-    return f, p.mean(axis=1)
+        n = seg
+    hop = seg // 2
+    nseg = 1 + (n - seg) // hop
+    K = 512  # segments per chunk; chunks overlap by one hop so the average equals one Welch call
+    acc, f = None, None
+    for c in range(x.shape[1]):
+        for s0 in range(0, nseg, K):
+            k = min(K, nseg - s0)
+            a = s0 * hop
+            f, p = signal.welch(x[a:a + (k - 1) * hop + seg, c], fs=fs, window="hann", nperseg=seg,
+                                noverlap=seg - hop, detrend=False, scaling="density")
+            acc = p * k if acc is None else acc + p * k
+    return f, acc / (nseg * x.shape[1])
 
 
 def band_energies(x, fs: int, bands=BANDS, nfft: int = 8192) -> dict:
@@ -631,7 +656,8 @@ def detect_onsets(x, fs: int, merge_s: float = 0.25, delta_db: float = 2.0, k_ma
     (`median_s` window) by max(`delta_db`, `k_mad` x running MAD), and the event's 5 ms RMS peak (next 50 ms) is
     within `min_rel_db` of the loudest event. Candidates closer than `merge_s` (250 ms) are merged into the
     first one. With `refine`, each onset is moved to the first sample where the 1 ms RMS envelope reaches 30 %
-    of the event's local maximum (searching from 25 ms before the flux frame)."""
+    of the event's local maximum (searching from 25 ms before the start of the flux frame). Works on the mono
+    mix; tuned for footsteps/impacts (sharp broadband attacks), not for soft swells."""
     m = mono(x)
     hop = 128
     t, fl = spectral_flux(m, fs, hop=hop)
@@ -647,26 +673,23 @@ def detect_onsets(x, fs: int, merge_s: float = 0.25, delta_db: float = 2.0, k_ma
     cand = np.flatnonzero((fl >= thr) & (fl >= mx) & (fl > 0))
     if len(cand) == 0:
         return np.zeros(0)
-    _, env1 = rms_envelope(m, fs, 0.001)
-    _, env5 = rms_envelope(m, fs, 0.005)
+    w1, w5 = max(1, int(0.001 * fs)), max(1, int(0.005 * fs))
     times, peaks = [], []
     for i in cand:
-        c = int(round(t[i] * fs))
-        a = max(0, c - int(0.6 * 1024))
-        b = min(len(env5), c + int(0.05 * fs))
-        if b <= a:
+        c = int(round(t[i] * fs))  # flux frame centre (sample)
+        a = max(0, c - 512 - int(0.025 * fs))
+        b = min(len(m), c + int(0.05 * fs))
+        if b - a < w5:
             continue
-        pk = float(env5[a:b].max())
+        seg2 = m[a:b] ** 2
+        env5 = np.sqrt(np.convolve(seg2, np.ones(w5) / w5, mode="same"))  # centred 5 ms RMS
+        pk = float(env5[max(0, c - 512 - a):].max())
         tt = t[i]
         if refine:
-            a1 = max(0, c - int(0.5 * 1024) - int(0.025 * fs))
-            b1 = min(len(env1), c + int(0.05 * fs))
-            seg = env1[a1:b1]
-            if len(seg):
-                lmax = seg.max()
-                hit = np.flatnonzero(seg >= 0.3 * lmax)
-                if len(hit):
-                    tt = (a1 + hit[0]) / fs
+            env1 = np.sqrt(np.convolve(seg2, np.ones(w1) / w1, mode="same"))  # centred 1 ms RMS
+            hit = np.flatnonzero(env1 >= 0.3 * env1.max())
+            if len(hit):
+                tt = (a + hit[0]) / fs
         times.append(tt)
         peaks.append(pk)
     if not times:
@@ -776,6 +799,44 @@ def match_pitch(event, reference, fs: int, ratios=None) -> dict:
             best = {"ratio": float(r), "score": float(ncc[k]), "lag_s": k / fs,
                     "gain_db": db_amp(abs(cc[k]) / yy)}
     return best
+
+
+def event_mfcc(x, fs: int, onset_s: float, window_s: float = 0.1, n_mels: int = 40, n_coef: int = 13,
+               fmin: float = 50.0, fmax: float = 16000.0) -> np.ndarray:
+    """MFCC vector of one event: power spectrum of [onset, onset + `window_s`] (Hann, zero-padded FFT),
+    `n_mels` triangular mel bands (HTK mel scale) between `fmin` and `fmax`, log10, DCT-II (orthonormal);
+    returns coefficients 1..`n_coef`-1 (c0, the level, is dropped so gain does not matter)."""
+    from scipy.fft import dct
+    m = mono(x)
+    a = max(0, int(onset_s * fs))
+    seg = m[a:a + int(window_s * fs)]
+    nfft = 1 << max(10, int(math.ceil(math.log2(max(len(seg), 2)))))
+    sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), nfft)) ** 2
+    f = np.fft.rfftfreq(nfft, 1 / fs)
+    mel = lambda hz: 2595.0 * np.log10(1 + hz / 700.0)
+    imel = lambda mm: 700.0 * (10 ** (mm / 2595.0) - 1)
+    edges = imel(np.linspace(mel(fmin), mel(min(fmax, fs / 2)), n_mels + 2))
+    fb = np.zeros((n_mels, len(f)))
+    for i in range(n_mels):
+        lo, c, hi = edges[i], edges[i + 1], edges[i + 2]
+        fb[i] = np.clip(np.minimum((f - lo) / (c - lo), (hi - f) / (hi - c)), 0, None)
+    lm = np.log10(np.maximum(fb @ sp, 1e-20))
+    return dct(lm, type=2, norm="ortho")[1:n_coef]
+
+
+def estimate_unique_samples(x, fs: int, onsets, max_dist: float = 4.0, window_s: float = 0.1) -> dict:
+    """Clustering estimate of how many distinct samples produced a set of events (plan 4, Ep 2-6 footsteps,
+    where no clips exist to match): MFCC vector per event (`event_mfcc`), average-linkage hierarchical
+    clustering on Euclidean distance, cut at `max_dist`. The threshold is a heuristic: calibrate it on Ep 1
+    walking segments, where the true number of clips is known from the files, before quoting a result; results
+    are [L] at best. Returns n_clusters and the label per event."""
+    from scipy.cluster.hierarchy import fcluster, linkage
+    on = np.asarray(onsets, dtype=float)
+    if len(on) < 2:
+        return {"n_clusters": int(len(on)), "labels": [1] * len(on)}
+    F = np.array([event_mfcc(x, fs, t, window_s) for t in on])
+    lab = fcluster(linkage(F, method="average", metric="euclidean"), t=max_dist, criterion="distance")
+    return {"n_clusters": int(lab.max()), "labels": [int(v) for v in lab]}
 
 
 # ----------------------------------------------------------------------------------------------------------
@@ -1142,15 +1203,15 @@ def main(argv=None):
     a = sub.add_parser("measure", help="measure a whole file")
     a.add_argument("wav")
     a.add_argument("--json", action="store_true")
+    a.add_argument("--stream", action="store_true",
+                   help="loudness and peaks only, read block-wise (automatic above --max-min minutes)")
+    a.add_argument("--max-min", type=float, default=20.0)
     b = sub.add_parser("segment", help="measure [start, end) seconds of a file")
     b.add_argument("wav")
     b.add_argument("--start", type=float, required=True)
     b.add_argument("--end", type=float, required=True)
     b.add_argument("--json", action="store_true")
     b.add_argument("--out", help="also write the cut segment as float WAV")
-    a.add_argument("--stream", action="store_true",
-                   help="loudness and peaks only, read block-wise (automatic above --max-min minutes)")
-    a.add_argument("--max-min", type=float, default=20.0)
     args = ap.parse_args(argv)
     if args.cmd == "measure":
         try:
@@ -1162,9 +1223,19 @@ def main(argv=None):
             r["file"] = os.path.basename(args.wav)
             print(json.dumps(_jsonable(r), indent=1)) if args.json else _print_flat(_jsonable(r))
             return 0
-    x, fs = load(args.wav)
-    if args.cmd == "segment":
-        x = segment(x, fs, args.start, args.end)
+        x, fs = load(args.wav)
+    else:
+        try:
+            info = sf.info(args.wav)
+        except Exception:
+            info = None
+        if info is not None and info.samplerate == FS:  # read only the slice
+            fs = FS
+            x, _ = sf.read(args.wav, start=max(0, int(round(args.start * fs))),
+                           stop=min(info.frames, int(round(args.end * fs))), dtype="float64", always_2d=True)
+        else:
+            x, fs = load(args.wav)
+            x = segment(x, fs, args.start, args.end)
         if args.out:
             sf.write(args.out, x, fs, subtype="FLOAT")
     r = measure(x, fs)

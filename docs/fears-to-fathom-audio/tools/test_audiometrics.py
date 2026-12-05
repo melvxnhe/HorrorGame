@@ -5,7 +5,7 @@ Signals are generated here; no game data. Cross-checks: pyloudnorm and ffmpeg's 
 ffmpeg is missing).
 
 Validation record (2026-12-05, audiometrics 1.0.0, ffmpeg 6.1.1, numpy 2.5.5, scipy 1.18.1, Python 3.13):
-  30 tests pass; also stable over 5 further random seeds. ffmpeg ebur128=peak=true cross-check, see RECORD
+  33 tests pass (about 15 s); the 30 tests of the first version were also stable over 5 further random seeds. ffmpeg ebur128=peak=true cross-check, see RECORD
   below (re-printed on every run by test_ffmpeg_crosscheck).
 """
 import json
@@ -32,8 +32,8 @@ RECORD = """
 file A (EBU Tech 3342 case-4 sine steps -50/-35/-20/-35/-50 dBFS, stereo, 100 s):
   I   am=-24.49 ffmpeg=-24.5 diff=0.01 LU | LRA am=15.00 ffmpeg=15.0 diff=0.00 LU | TP am=-19.99 ffmpeg=-20.0 dBTP
 file B (pink noise, 0.1 Hz +-6 dB level modulation, partly correlated stereo, 60 s):
-  I   am=-21.42 ffmpeg=-21.4 diff=0.02 LU | LRA am=9.29  ffmpeg=9.3  diff=0.01 LU | TP am=-7.04  ffmpeg=-7.0  dBTP
-Tolerances: I 0.2 LU, LRA 1 LU, TP 0.5 dB. Over 5 other seeds file B stayed within 0.06 LU (I) and 0.06 LU (LRA).
+  I   am=-21.43 ffmpeg=-21.4 diff=0.03 LU | LRA am=9.31  ffmpeg=9.3  diff=0.01 LU | TP am=-6.77  ffmpeg=-6.7  dBTP
+Tolerances: I 0.2 LU, LRA 1 LU, TP 0.5 dB. Over 5 other noise seeds file B stayed within 0.06 LU (I) and 0.06 LU (LRA) of ffmpeg.
 """
 
 
@@ -350,6 +350,27 @@ class ClickTrain(unittest.TestCase):
             self.assertAlmostEqual(m["ratio"], r, delta=0.0101)
             self.assertGreater(m["score"], 0.9)
             self.assertAlmostEqual(m["gain_db"], 20 * math.log10(0.3) + g, delta=0.5)
+
+
+class UniqueSamples(unittest.TestCase):
+    def test_three_sources(self):
+        from scipy import signal
+        rng = np.random.default_rng(11)
+        srcs = []
+        for fc in (400, 1500, 5000):
+            sos = signal.butter(2, [fc / 1.6, fc * 1.6], btype="bandpass", fs=FS, output="sos")
+            srcs.append(signal.sosfilt(sos, rng.standard_normal(int(0.12 * FS))) * np.exp(-np.arange(int(0.12 * FS)) / (0.03 * FS)))
+        order = [i % 3 for i in range(24)]
+        x = 1e-4 * rng.standard_normal(int(24 * 0.6 * FS + FS))
+        on = []
+        for k, i in enumerate(order):
+            r = rng.uniform(0.95, 1.05)
+            y = signal.resample(srcs[i], int(len(srcs[i]) / r)) * db_to_amp(rng.uniform(-3, 3))
+            a = int((0.5 + 0.6 * k) * FS)
+            x[a:a + len(y)] += y / np.max(np.abs(y)) * 0.3
+            on.append(a / FS)
+        res = am.estimate_unique_samples(x, FS, on)
+        self.assertEqual(res["n_clusters"], 3, res)
 
 
 class Loop(unittest.TestCase):
