@@ -20,7 +20,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T13 | Source and fetch recordings | SONNET | DONE | `evidence/recordings/sources.md`, `tools/recordings/fetch.sh` (fetch started 2026-12-05; see sources.md for status) |
 | T14 | Recording script for the human | SONNET | DONE | `tools/human/record_ep1.md`, `record_ep1.ps1`, HUMAN_TODO H9 row (final text in drafts until copied) |
 | T15 | Log recordings | HAIKU | DONE | `evidence/recordings/recordings_log.csv` |
-| T16 | Segment recordings, match clips | SONNET | TODO | `evidence/recordings/segments.csv`, `events.csv` |
+| T16 | Segment recordings, match clips | SONNET | DONE | `evidence/recordings/segments.csv`, `events.csv`, `tools/recordings/cut_segments.py`, `match_clips.py`, `make_events.py` (notes in `segmentation_notes.md` via the orchestrator) |
 | T17 | Measure recordings | OPUS | TODO | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `findings_recordings.md` |
 | T18 | Per-episode comparison | OPUS | TODO | `evidence/recordings/episode_comparison.md` |
 | T19 | Figures | SONNET | TODO | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |

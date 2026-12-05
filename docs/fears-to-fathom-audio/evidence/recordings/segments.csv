@@ -1,0 +1,348 @@
+rec_id,episode,start_s,end_s,scene,location,state,speech,music_overlay,usable_for,notes
+R-E1-a,1,0,8.5,menu,main menu (house exterior),menu,none,menu music,none,menu music loop only remainder (events or level changes)
+R-E1-a,1,8.5,15,menu,main menu episode select,menu,none,menu music,none,UI hover/click events
+R-E1-a,1,15,18.9,menu,menu to scene load,menu,none,menu music,none,transition
+R-E1-a,1,18.9,68,evening,intro text cards (black screen),cutscene,none,no,none,subtitle cards; evening ambience at low level remainder (events or level changes)
+R-E1-a,1,68,83,evening,intro text cards (black screen),cutscene,none,no,bed,"subtitle cards; evening ambience at low level stable window, median -30.3 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,83,95,evening,intro text cards (black screen),cutscene,none,no,none,subtitle cards; evening ambience at low level remainder (events or level changes)
+R-E1-a,1,95,102.985,evening,bedroom (waking up; book; first steps),idle,none,no,none,steps 101-108; hmm at 110.7; first phone notification 117.5 remainder (events or level changes)
+R-E1-a,1,102.985,108.444,evening,bedroom (waking up; book; first steps),walk,none,no,footsteps,"steps 101-108; hmm at 110.7; first phone notification 117.5 footstep run 7 steps, median interval 0.75 s, clip-detected, surface wood"
+R-E1-a,1,108.444,121,evening,bedroom (waking up; book; first steps),idle,none,no,none,steps 101-108; hmm at 110.7; first phone notification 117.5 remainder (events or level changes)
+R-E1-a,1,121,127,evening,phone message overlay,cutscene,none,no,none,phone UI overlay
+R-E1-a,1,127,143,evening,hallway and kitchen (fridge),walk,none,no,bed,"fridge open 130-140 stable window, median -24.9 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,143,155,evening,hallway and kitchen (fridge),walk,none,no,bed,"fridge open 130-140 stable window, median -21.4 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,155,160,evening,hallway and kitchen (fridge),walk,none,no,none,fridge open 130-140 remainder (events or level changes)
+R-E1-a,1,160,174,evening,kitchen and living room,walk,none,no,bed,"stable window, median -26.8 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,174,175,evening,kitchen and living room,walk,none,no,none,remainder (events or level changes)
+R-E1-a,1,175,176,evening,living room sofa (eating; TV on),idle,none,no,none,TV picture on; seated remainder (events or level changes)
+R-E1-a,1,176,194,evening,living room sofa (eating; TV on),idle,none,no,bed,"TV picture on; seated stable window, median -25.8 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,194,195,evening,living room sofa (eating; TV on),idle,none,no,none,TV picture on; seated remainder (events or level changes)
+R-E1-a,1,195,200,evening,black (time skip),cutscene,none,no,none,
+R-E1-a,1,200,210,evening,house walking and phone messages,walk,none,no,none,notifications 202.5 and 222 remainder (events or level changes)
+R-E1-a,1,210,222,evening,house walking and phone messages,walk,none,no,bed,"notifications 202.5 and 222 stable window, median -24.2 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,222,232,evening,house walking and phone messages,walk,none,no,none,notifications 202.5 and 222 remainder (events or level changes)
+R-E1-a,1,232,240,evening,bedroom book idle,idle,none,no,none,remainder (events or level changes)
+R-E1-a,1,240,250,evening,clock card 12:38 AM,cutscene,none,no,none,black card
+R-E1-a,1,250,262.815,evening,dark bedroom to hallway,walk,none,no,none,notification 255.9; steps 255-264 remainder (events or level changes)
+R-E1-a,1,262.815,265.137,evening,dark bedroom to hallway,walk,none,no,footsteps,"notification 255.9; steps 255-264 footstep run 3 steps, median interval 0.66 s, clip-detected, surface wood"
+R-E1-a,1,265.137,269.77,evening,dark bedroom to hallway,walk,none,no,none,notification 255.9; steps 255-264 remainder (events or level changes)
+R-E1-a,1,269.77,274.3,night,black (night scene start),cutscene,none,no,none,night builder drone starts 269.77
+R-E1-a,1,274.3,280.841,night,bedroom hallway kitchen (get water),walk,none,no,none,notifications 302.5 323 329.5; drinking 285.7 remainder (events or level changes)
+R-E1-a,1,280.841,283.868,night,bedroom hallway kitchen (get water),walk,none,no,footsteps,"notifications 302.5 323 329.5; drinking 285.7 footstep run 3 steps, median interval 1.01 s, clip-detected, surface wood"
+R-E1-a,1,283.868,304,night,bedroom hallway kitchen (get water),walk,none,no,none,notifications 302.5 323 329.5; drinking 285.7 remainder (events or level changes)
+R-E1-a,1,304,323,night,bedroom hallway kitchen (get water),walk,none,no,bed,"notifications 302.5 323 329.5; drinking 285.7 stable window, median -33.9 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,323,333,night,bedroom hallway kitchen (get water),walk,none,no,none,notifications 302.5 323 329.5; drinking 285.7 remainder (events or level changes)
+R-E1-a,1,333,340,night,window stare (mic/crouch look),scare,none,no,none,eerie 333.8; small jumpscare 337.8
+R-E1-a,1,340,355,night,dark house walking,walk,none,no,bed,"stable window, median -32.0 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,355,356.276,night,dark house walking,walk,none,no,none,remainder (events or level changes)
+R-E1-a,1,356.276,359.26,night,dark house walking,walk,none,no,footsteps,"footstep run 4 steps, median interval 0.66 s, clip-detected, surface wood"
+R-E1-a,1,359.26,374,night,dark house walking,walk,none,no,bed,"stable window, median -55.0 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,374,374.5,night,dark house walking,walk,none,no,none,remainder (events or level changes)
+R-E1-a,1,374.5,378,night,glass shatter,scare,none,no,none,glass shatter 374.9
+R-E1-a,1,378,379.337,night,hallway upstairs after shatter,walk,none,no,none,steps 379-396 remainder (events or level changes)
+R-E1-a,1,379.337,384.583,night,hallway upstairs after shatter,walk,none,no,footsteps,"steps 379-396 footstep run 7 steps, median interval 0.67 s, clip-detected, surface wood"
+R-E1-a,1,384.583,390.089,night,hallway upstairs after shatter,walk,none,no,none,steps 379-396 remainder (events or level changes)
+R-E1-a,1,390.089,392.327,night,hallway upstairs after shatter,walk,none,no,footsteps,"steps 379-396 footstep run 3 steps, median interval 0.62 s, clip-detected, surface carpet/wood"
+R-E1-a,1,392.327,398,night,hallway upstairs after shatter,walk,none,no,none,steps 379-396 remainder (events or level changes)
+R-E1-a,1,398,420,night,doorbell cycle and phone (hide room),idle,none,no,none,doorbells 398.9 416.9 439; phone 400-430 remainder (events or level changes)
+R-E1-a,1,420,439,night,doorbell cycle and phone (hide room),idle,none,no,bed,"doorbells 398.9 416.9 439; phone 400-430 stable window, median -52.3 dBFS (1 s RMS within 9 dB)"
+R-E1-a,1,439,451,night,doorbell cycle and phone (hide room),idle,none,no,none,doorbells 398.9 416.9 439; phone 400-430 remainder (events or level changes)
+R-E1-a,1,451,482,night,ending sequence (cop car) with ending music,ending,none,ending music,none,ending music from 452
+R-E1-a,1,482,491,menu,main menu and credits,menu,none,menu music,none,menu music restarts 482
+R-E1-a,1,491,515,night,second run: bedroom and hallway,walk,none,no,none,notifications 497.7 508.3 remainder (events or level changes)
+R-E1-a,1,515,520,night,exit door open and carpet steps,walk,none,no,none,carpet steps 516.5-518.7
+R-E1-a,1,520,533,night,exit-door scare (VHS filter stack),scare,none,no,none,jumpScare1 520.0 with glitch clip
+R-E1-a,1,533,549,night,after scare: bedroom steps and static,walk,none,no,none,steps 533-535; static picture
+R-E1-b,1,0,45,menu,main menu,menu,none,menu music,none,
+R-E1-b,1,45,95,evening,intro text cards,cutscene,none,no,none,coarse (50 s sheet step) remainder (events or level changes)
+R-E1-b,1,95,650,evening,house rooms (bedroom hall kitchen sofa),walk,none,no,none,coarse remainder (events or level changes)
+R-E1-b,1,650,700,evening,clock card 12:38 AM,cutscene,none,no,none,
+R-E1-b,1,700,715.117,night,house at night (hallway rooms phone),walk,none,no,none,coarse remainder (events or level changes)
+R-E1-b,1,715.117,718.335,night,house at night (hallway rooms phone),walk,none,no,footsteps,"coarse footstep run 3 steps, median interval 1.11 s, clip-detected, surface wood"
+R-E1-b,1,718.335,1290,night,house at night (hallway rooms phone),walk,none,no,none,coarse remainder (events or level changes)
+R-E1-b,1,1290,1340,ending,ending title and credits,ending,none,ending music,none,
+R-E1-b,1,1340,1420,menu,main menu again,menu,none,menu music,none,
+R-E1-b,1,1420,1457,night,second run bedroom,walk,none,no,none,coarse remainder (events or level changes)
+R-E1-b,1,1457,1482,night,second run bedroom,walk,none,no,bed,"coarse stable window, median -40.4 dBFS (1 s RMS within 7 dB)"
+R-E2-a,2,0,40,menu,main menu and episode select,menu,none,menu music,none,UI hover/click events
+R-E2-a,2,40,99,intro,black title card and text cards,cutscene,none,no,bed,"subtitle text cards stable window, median -31.9 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,99,100,intro,black title card and text cards,cutscene,none,no,none,subtitle text cards remainder (events or level changes)
+R-E2-a,2,100,126,drive night,car interior driving on forest road,drive,none,no,bed,"engine and road; windshield view stable window, median -31.8 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,126,188,drive night,car interior driving on forest road,drive,none,no,none,engine and road; windshield view remainder (events or level changes)
+R-E2-a,2,188,209,drive night,car interior driving on forest road,drive,none,no,bed,"engine and road; windshield view stable window, median -23.3 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,209,262,drive night,car interior driving on forest road,drive,none,no,none,engine and road; windshield view remainder (events or level changes)
+R-E2-a,2,262,280,transition,black cut,cutscene,none,no,none,
+R-E2-a,2,280,375,gas station,shop interior with clerk (dialogue text boxes),idle,none,no,none,text-box dialogue with typewriter; phone notification 284.7
+R-E2-a,2,375,432.414,drive night,car interior driving and outside stops,drive,none,no,none,phone UI 420-440 remainder (events or level changes)
+R-E2-a,2,432.414,434.964,drive night,car interior driving and outside stops,walk,none,no,footsteps,"phone UI 420-440 footstep run 4 steps, median interval 0.52 s, auto-detected, surface ?"
+R-E2-a,2,434.964,455,drive night,car interior driving and outside stops,drive,none,no,none,phone UI 420-440 remainder (events or level changes)
+R-E2-a,2,455,490,drive night,car interior driving and outside stops,drive,none,no,bed,"phone UI 420-440 stable window, median -22.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,490,518.455,drive night,car interior driving and outside stops,drive,none,no,none,phone UI 420-440 remainder (events or level changes)
+R-E2-a,2,518.455,520.948,drive night,car interior driving and outside stops,walk,none,no,footsteps,"phone UI 420-440 footstep run 4 steps, median interval 0.49 s, auto-detected, surface ?"
+R-E2-a,2,520.948,540,drive night,car interior driving and outside stops,drive,none,no,none,phone UI 420-440 remainder (events or level changes)
+R-E2-a,2,540,567,drive night,bridge and forest road to fallen log,drive,none,no,bed,"stable window, median -26.7 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,567,602,drive night,bridge and forest road to fallen log,drive,none,no,bed,"stable window, median -31.7 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,602,612,drive night,bridge and forest road to fallen log,drive,none,no,none,remainder (events or level changes)
+R-E2-a,2,612,634,drive night,bridge and forest road to fallen log,drive,none,no,bed,"stable window, median -32.1 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,634,660,drive night,bridge and forest road to fallen log,drive,none,no,none,remainder (events or level changes)
+R-E2-a,2,660,685,forest road,outside the car (hood open),walk,none,no,bed,"get out of car at 660 stable window, median -31.5 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,685,720,forest road,outside the car (hood open),walk,none,no,none,get out of car at 660 remainder (events or level changes)
+R-E2-a,2,720,741,forest road,night forest walking with clock cards 10:23 and 10:43 PM,walk,none,no,bed,"black clock cards stable window, median -31.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,741,752,forest road,night forest walking with clock cards 10:23 and 10:43 PM,walk,none,no,none,black clock cards remainder (events or level changes)
+R-E2-a,2,752,783,forest road,night forest walking with clock cards 10:23 and 10:43 PM,walk,none,no,bed,"black clock cards stable window, median -19.4 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,783,800,forest road,night forest walking with clock cards 10:23 and 10:43 PM,walk,none,no,none,black clock cards remainder (events or level changes)
+R-E2-a,2,800,1000,drive night,car interior with hitchhiker (dialogue boxes),drive,none,no,none,passenger dialogue as text boxes
+R-E2-a,2,1000,1022,transition,black text cards,cutscene,none,no,bed,"stable window, median -28.5 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1022,1030,transition,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E2-a,2,1030,1054,transition,black text cards,cutscene,none,no,bed,"stable window, median -29.3 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1054,1060,transition,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E2-a,2,1060,1120,motel,lobby and phone messages,idle,none,no,none,clerk dialogue text; phone 1100
+R-E2-a,2,1120,1150,motel,room bathroom view,idle,none,no,none,remainder (events or level changes)
+R-E2-a,2,1150,1210,motel,vending machine UI,idle,none,no,none,UI progress bar
+R-E2-a,2,1210,1256,motel,motel room (bed window blinds),walk,none,no,bed,"stable window, median -20.7 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1256,1285.33,motel,motel room (bed window blinds),walk,none,no,bed,"stable window, median -20.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1285.33,1289.34,motel,motel room (bed window blinds),walk,none,no,footsteps,"footstep run 7 steps, median interval 0.49 s, auto-detected, surface ?"
+R-E2-a,2,1289.34,1301,motel,motel room (bed window blinds),walk,none,no,none,remainder (events or level changes)
+R-E2-a,2,1301,1361,motel,motel room (bed window blinds),walk,none,no,bed,"stable window, median -28.7 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1361,1380,motel,motel room (bed window blinds),walk,none,no,none,remainder (events or level changes)
+R-E2-a,2,1380,1400,motel,espresso machine UI,idle,none,no,none,
+R-E2-a,2,1400,1412,transition,black with subtitle card,cutscene,none,no,none,remainder (events or level changes)
+R-E2-a,2,1412,1433,transition,black with subtitle card,cutscene,none,no,bed,"stable window, median -20.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1433,1459,transition,black with subtitle card,cutscene,none,no,bed,"stable window, median -29.8 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1459,1460,transition,black with subtitle card,cutscene,none,no,none,remainder (events or level changes)
+R-E2-a,2,1460,1486,motel night,room and outside with stranger (dialogue),walk,none,no,none,red vignette at night remainder (events or level changes)
+R-E2-a,2,1486,1507,motel night,room and outside with stranger (dialogue),walk,none,no,bed,"red vignette at night stable window, median -29.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1507,1567,motel night,room and outside with stranger (dialogue),walk,none,no,bed,"red vignette at night stable window, median -20.9 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1567,1620,motel night,room and outside with stranger (dialogue),walk,none,no,bed,"red vignette at night stable window, median -20.6 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1620,1668,motel night,room idle at window blinds,idle,none,no,none,static view at window remainder (events or level changes)
+R-E2-a,2,1668,1728,motel night,room idle at window blinds,idle,none,no,bed,"static view at window stable window, median -29.5 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1728,1788,motel night,room idle at window blinds,idle,none,no,bed,"static view at window stable window, median -29.5 dBFS (1 s RMS within 5 dB)"
+R-E2-a,2,1788,1800,motel night,room idle at window blinds,idle,none,no,none,static view at window remainder (events or level changes)
+R-E2-a,2,1800,1900,motel night,door scene with mic UI (stranger asks to open),idle,none,no,none,mic bar visible
+R-E2-a,2,1900,1990,credits,text cards and credits screens,ending,none,ending music,none,credits then text
+R-E2-a,2,1990,2040,motel night,door scene second part with mic bar,idle,none,no,none,
+R-E2-a,2,2040,2079,motel night,figure at door and ending flash,scare,none,no,none,blur filter and flash
+R-E2-b,2,0,132,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.33]
+R-E2-b,2,132,192,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -24.7 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,192,219,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.07]
+R-E2-b,2,219,240,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -23.4 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,240,534,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.16]
+R-E2-b,2,534,555,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -23.2 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,555,557,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 1.00]
+R-E2-b,2,557,585,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -23.2 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,585,616,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.16]
+R-E2-b,2,616,641,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -24.0 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,641,906,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.16]
+R-E2-b,2,906,932,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -26.9 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,932,1228,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.12]
+R-E2-b,2,1228,1248,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -23.1 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,1248,3606,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.16]
+R-E2-b,2,3606,3627,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -39.9 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,3627,3680,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.04]
+R-E2-b,2,3680,3727,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -40.3 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,3727,4025,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.62]
+R-E2-b,2,4025,4046,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -20.2 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,4046,4075,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -18.6 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,4075,4101,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -20.7 dBFS (1 s RMS within 7 dB)"
+R-E2-b,2,4101,4102,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes)
+R-E3-a,3,0,20,menu,main menu,menu,none,menu music,none,
+R-E3-a,3,20,33,intro,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E3-a,3,33,68,intro,black text cards,cutscene,none,no,bed,"stable window, median -45.2 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,68,80,intro,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E3-a,3,80,160,laundromat,laundromat (green tint) with NPC dialogue,idle,none,no,none,text-box dialogue
+R-E3-a,3,160,200,house night,dark house (he said),idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,200,270,house,yard and stairs and bathroom,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,270,340,phone,phone messages and desk,idle,none,no,none,phone UI overlay 280 and 320 remainder (events or level changes)
+R-E3-a,3,340,398,house night,hallway and basement (dark),walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,398,445,house night,hallway and basement (dark),walk,none,no,bed,"stable window, median -31.0 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,445,465,house night,hallway and basement (dark),walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,465,492,house night,hallway and basement (dark),walk,none,no,bed,"stable window, median -21.1 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,492,500,house night,hallway and basement (dark),walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,500,700,computer,desktop OS screens (computer UI),cutscene,none,no,none,computer UI sounds expected
+R-E3-a,3,700,774,house night,living room TV and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,774,797,house night,living room TV and phone,idle,none,no,bed,"stable window, median -29.1 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,797,830,house night,living room TV and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,830,854,street night,walking to the store,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,854,888,street night,walking to the store,walk,none,no,bed,"stable window, median -20.5 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,888,900,street night,walking to the store,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,900,1120,store,store shopping and NPC dialogue,walk,none,no,none,text-box dialogue
+R-E3-a,3,1120,1148,street night,walking back,walk,none,no,bed,"stable window, median -28.2 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,1148,1160,street night,walking back,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,1160,1180,street night,walking back,walk,none,no,bed,"stable window, median -19.1 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,1180,1192,house night,bathroom,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1192,1212,house night,bathroom,idle,none,no,bed,"stable window, median -28.8 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,1212,1240,house night,bathroom,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1240,1290,computer,browser search,cutscene,none,no,none,
+R-E3-a,3,1290,1360,house night,dark hall,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,1360,1397.16,house night,living room pizza and TV,idle,none,no,none,man at the door text at 1340 remainder (events or level changes)
+R-E3-a,3,1397.16,1402.05,house night,living room pizza and TV,walk,none,no,footsteps,"man at the door text at 1340 footstep run 5 steps, median interval 1.01 s, auto-detected, surface ?"
+R-E3-a,3,1402.05,1449.73,house night,living room pizza and TV,idle,none,no,none,man at the door text at 1340 remainder (events or level changes)
+R-E3-a,3,1449.73,1454.51,house night,living room pizza and TV,walk,none,no,footsteps,"man at the door text at 1340 footstep run 5 steps, median interval 0.92 s, auto-detected, surface ?"
+R-E3-a,3,1454.51,1480,house night,living room pizza and TV,idle,none,no,none,man at the door text at 1340 remainder (events or level changes)
+R-E3-a,3,1480,1560,cameras,security camera screen (green),idle,none,no,none,camera UI
+R-E3-a,3,1560,1578.53,house night,dark room and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1578.53,1585.05,house night,dark room and phone,walk,none,no,footsteps,"footstep run 6 steps, median interval 1.11 s, auto-detected, surface ?"
+R-E3-a,3,1585.05,1680,house night,dark room and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1680,1800,computer,video player on the desktop,cutscene,none,no,none,video playing
+R-E3-a,3,1800,1835.26,house night,dark house and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1835.26,1838.77,house night,dark house and phone,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.61 s, auto-detected, surface ?"
+R-E3-a,3,1838.77,1839.39,house night,dark house and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1839.39,1844.11,house night,dark house and phone,walk,none,no,footsteps,"footstep run 6 steps, median interval 0.80 s, auto-detected, surface ?"
+R-E3-a,3,1844.11,1876,house night,dark house and phone,idle,none,no,none,remainder (events or level changes)
+R-E3-a,3,1876,1900,house night,dark house and phone,idle,none,no,bed,"stable window, median -31.0 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,1900,2040,cameras,night-vision camera screens,idle,none,no,none,
+R-E3-a,3,2040,2080,house night,dialogue at the door,idle,none,no,none,
+R-E3-a,3,2080,2104,house night,mic door hide (mic bar),idle,none,no,none,mic bar on remainder (events or level changes)
+R-E3-a,3,2104,2125,house night,mic door hide (mic bar),idle,none,no,bed,"mic bar on stable window, median -24.2 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,2125,2140,house night,mic door hide (mic bar),idle,none,no,none,mic bar on remainder (events or level changes)
+R-E3-a,3,2140,2141,transition,text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E3-a,3,2141,2169,transition,text cards,cutscene,none,no,bed,"stable window, median -23.2 dBFS (1 s RMS within 5 dB)"
+R-E3-a,3,2169,2200,transition,text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E3-a,3,2200,2280,credits,credits and ending screens,ending,none,ending music,none,credits text
+R-E3-a,3,2280,2335,house night,dark house reading messages,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,2335,2380,scare,figure scare,scare,none,no,none,blur figure; jumpScare asset reused
+R-E3-a,3,2380,2420,house night,computer and flashlight walking,walk,none,no,none,remainder (events or level changes)
+R-E3-a,3,2420,2440,scare,figure close-up,scare,none,no,none,
+R-E3-a,3,2440,2545,house night,mic door hide at the end,idle,none,no,none,final scare at ~2538
+R-E3-b,3,0,4875,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.30]
+R-E3-b,3,4875,4925,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -28.4 dBFS (1 s RMS within 7 dB)"
+R-E3-b,3,4925,5217,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.22]
+R-E3-b,3,5217,5246,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -30.0 dBFS (1 s RMS within 7 dB)"
+R-E3-b,3,5246,5777,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.63]
+R-E4-a,4,0,30,menu,main menu,menu,none,menu music,none,
+R-E4-a,4,30,90,intro,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E4-a,4,90,94,drive,car interior driving through forest,drive,none,no,none,remainder (events or level changes)
+R-E4-a,4,94,116.74,drive,car interior driving through forest,drive,none,no,bed,"stable window, median -23.4 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,116.74,120.852,drive,car interior driving through forest,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.78 s, auto-detected, surface ?"
+R-E4-a,4,120.852,154,drive,car interior driving through forest,drive,none,no,bed,"stable window, median -23.4 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,154,214,drive,car interior driving through forest,drive,none,no,bed,"stable window, median -24.7 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,214,240,drive,car interior driving through forest,drive,none,no,none,remainder (events or level changes)
+R-E4-a,4,240,450,diner,roadside diner interior (NPC dialogue and eating),idle,some,no,none,voiced NPC dialogue expected (VA credits)
+R-E4-a,4,450,458,diner,phone messages and diner seat,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,458,497,diner,phone messages and diner seat,idle,none,no,bed,"stable window, median -30.3 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,497,501.228,diner,phone messages and diner seat,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,501.228,505.123,diner,phone messages and diner seat,walk,none,no,footsteps,"footstep run 7 steps, median interval 0.48 s, auto-detected, surface ?"
+R-E4-a,4,505.123,510,diner,phone messages and diner seat,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,510,537,drive,car interior driving and outside,drive,none,no,none,remainder (events or level changes)
+R-E4-a,4,537,566,drive,car interior driving and outside,drive,none,no,bed,"stable window, median -24.2 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,566,600,drive,car interior driving and outside,drive,none,no,none,remainder (events or level changes)
+R-E4-a,4,600,660,ranger station,ranger station with NPC,idle,some,no,none,NPC dialogue
+R-E4-a,4,660,668.55,forest,night forest walking to the tower,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,668.55,671.981,forest,night forest walking to the tower,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.65 s, auto-detected, surface ?"
+R-E4-a,4,671.981,722,forest,night forest walking to the tower,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,722,748,forest,night forest walking to the tower,walk,none,no,bed,"stable window, median -28.8 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,748,769.591,forest,night forest walking to the tower,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,769.591,773.13,forest,night forest walking to the tower,walk,none,no,footsteps,"footstep run 6 steps, median interval 0.51 s, auto-detected, surface ?"
+R-E4-a,4,773.13,780,forest,night forest walking to the tower,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,780,797.281,tower,tower interior (settling in),idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,797.281,802.21,tower,tower interior (settling in),walk,none,no,footsteps,"footstep run 6 steps, median interval 0.75 s, auto-detected, surface ?"
+R-E4-a,4,802.21,810,tower,tower interior (settling in),idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,810,990,computer,retro computer and FPS mini-game,cutscene,none,no,none,computer UI and game sounds
+R-E4-a,4,990,1370,computer,training videos on the computer,cutscene,none,no,none,videos playing
+R-E4-a,4,1370,1500,tower,tower interior with radio (voiced radio contact),idle,some,no,none,radio VO
+R-E4-a,4,1500,1600,tower,balcony view and tower interior,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,1600,1641,tower,balcony view at sunset (calm),idle,none,no,none,cup on rail remainder (events or level changes)
+R-E4-a,4,1641,1677,tower,balcony view at sunset (calm),idle,none,no,bed,"cup on rail stable window, median -33.0 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,1677,1700,tower,balcony view at sunset (calm),idle,none,no,none,cup on rail remainder (events or level changes)
+R-E4-a,4,1700,1740,tower,radio and computer,idle,some,no,none,radio VO
+R-E4-a,4,1740,1758,forest,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,1758,1779,forest,night forest walking,walk,none,no,bed,"stable window, median -38.5 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,1779,1794.2,forest,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,1794.2,1799.52,forest,night forest walking,walk,none,no,footsteps,"footstep run 10 steps, median interval 0.47 s, auto-detected, surface ?"
+R-E4-a,4,1799.52,1855.01,forest,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,1855.01,1857.93,forest,night forest walking,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.48 s, auto-detected, surface ?"
+R-E4-a,4,1857.93,1860,forest,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,1860,1890,transition,text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E4-a,4,1890,2010,tower,tower kitchen and radio dialogue,idle,some,no,none,radio VO
+R-E4-a,4,2010,2034,tower,computer and microwave,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2034,2057,tower,computer and microwave,idle,none,no,bed,"stable window, median -32.0 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,2057,2059.68,tower,computer and microwave,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2059.68,2063.58,tower,computer and microwave,walk,none,no,footsteps,"footstep run 6 steps, median interval 0.55 s, auto-detected, surface ?"
+R-E4-a,4,2063.58,2070,tower,computer and microwave,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2070,2104,tower night,dark tower mic bar,idle,none,no,none,mic bar on remainder (events or level changes)
+R-E4-a,4,2104,2125,tower night,dark tower mic bar,idle,none,no,bed,"mic bar on stable window, median -26.0 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,2125,2130,tower night,dark tower mic bar,idle,none,no,none,mic bar on remainder (events or level changes)
+R-E4-a,4,2130,2250,tower,lasagna and radio,idle,some,no,none,radio VO
+R-E4-a,4,2250,2340,tower night,dark tower idle,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2340,2375,tower,morning text and binoculars,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2375,2400,tower,morning text and binoculars,idle,none,no,bed,"stable window, median -28.3 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,2400,2520,tower,tower interior and radio,idle,some,no,none,radio VO
+R-E4-a,4,2520,2640,tower,hiker at the door (NPC dialogue),idle,some,no,none,NPC dialogue
+R-E4-a,4,2640,2659.25,tower,computer and fire board,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2659.25,2663.82,tower,computer and fire board,walk,none,no,footsteps,"footstep run 6 steps, median interval 0.75 s, auto-detected, surface ?"
+R-E4-a,4,2663.82,2693.18,tower,computer and fire board,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2693.18,2698.59,tower,computer and fire board,walk,none,no,footsteps,"footstep run 6 steps, median interval 0.88 s, auto-detected, surface ?"
+R-E4-a,4,2698.59,2712,tower,computer and fire board,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2712,2733,tower,computer and fire board,idle,none,no,bed,"stable window, median -35.0 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,2733,2739,tower,computer and fire board,idle,none,no,none,remainder (events or level changes)
+R-E4-a,4,2739,2760,tower,computer and fire board,idle,none,no,bed,"stable window, median -38.8 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,2760,2850,tower,binoculars and NPC dialogue,idle,some,no,none,
+R-E4-a,4,2850,3000,tower,radio dialogue,idle,some,no,none,radio VO
+R-E4-a,4,3000,3120,computer,console on the computer,cutscene,none,no,none,
+R-E4-a,4,3120,3180,forest night,generator area outside,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,3180,3270,transition,black text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E4-a,4,3270,3304,tower night,dark cabin with mic bar,idle,none,no,none,mic bar on remainder (events or level changes)
+R-E4-a,4,3304,3343,tower night,dark cabin with mic bar,idle,none,no,bed,"mic bar on stable window, median -17.0 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,3343,3364,tower night,dark cabin with mic bar,idle,none,no,none,mic bar on remainder (events or level changes)
+R-E4-a,4,3364,3390,tower night,dark cabin with mic bar,idle,none,no,bed,"mic bar on stable window, median -30.6 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,3390,3393.68,forest night,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,3393.68,3396.75,forest night,night forest walking,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.51 s, auto-detected, surface ?"
+R-E4-a,4,3396.75,3403.59,forest night,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,3403.59,3407.45,forest night,night forest walking,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.72 s, auto-detected, surface ?"
+R-E4-a,4,3407.45,3480,forest night,night forest walking,walk,none,no,none,remainder (events or level changes)
+R-E4-a,4,3480,3489,transition,text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E4-a,4,3489,3518.57,transition,text cards,cutscene,none,no,bed,"stable window, median -49.4 dBFS (1 s RMS within 7 dB)"
+R-E4-a,4,3518.57,3523.05,transition,text cards,walk,none,no,footsteps,"footstep run 5 steps, median interval 0.88 s, auto-detected, surface ?"
+R-E4-a,4,3523.05,3540,transition,text cards,cutscene,none,no,none,remainder (events or level changes)
+R-E4-a,4,3540,3763,credits,credits,ending,none,ending music,none,credits music
+R-E4-b,4,0,6156,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.11]
+R-E4-b,4,6156,6180,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -27.8 dBFS (1 s RMS within 7 dB)"
+R-E4-b,4,6180,6195,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes)
+R-E4-b,4,6195,6215,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -36.0 dBFS (1 s RMS within 7 dB)"
+R-E4-b,4,6215,6283,unlabelled,whole file (scene order not resolved; second take),unknown,some,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.22]
+R-E4-b,4,6283,6303,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -36.5 dBFS (1 s RMS within 7 dB)"
+R-E4-b,4,6303,6788,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.44]
+R-E4-b,4,6788,6832,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -41.0 dBFS (1 s RMS within 7 dB)"
+R-E5-a,5,0,150,gameplay,bathroom and house,idle,heavy,no,none,facecam visible top-left; commentary video; state not resolved at 150 s sheet step remainder (events or level changes) [voice-like flag share 0.59]
+R-E5-a,5,150,450,gameplay,indoor dialogue scenes,idle,heavy,no,none,facecam; dialogue remainder (events or level changes) [voice-like flag share 0.67]
+R-E5-a,5,450,750,gameplay,car interior driving in snow at night,drive,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.76]
+R-E5-a,5,750,1050,gameplay,pizza place and dialogue,idle,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.66]
+R-E5-a,5,1050,1350,gameplay,indoor dialogue and snowy street,walk,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.49]
+R-E5-a,5,1350,1950,gameplay,house interior and dialogue,walk,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.60]
+R-E5-a,5,1950,2400,gameplay,house exterior and snow yard,walk,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.65]
+R-E5-a,5,2400,2700,gameplay,house interior,idle,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.64]
+R-E5-a,5,2700,3000,gameplay,dark basement with mic bar,idle,heavy,no,none,facecam; mic bar remainder (events or level changes) [voice-like flag share 0.46]
+R-E5-a,5,3000,3600,gameplay,dark cabin and dialogue,idle,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.59]
+R-E5-a,5,3600,4081,gameplay,dark rooms with flashlight and mic bar,idle,heavy,no,none,facecam remainder (events or level changes) [voice-like flag share 0.44]
+R-E5-a,5,4081,4111,gameplay,dark rooms with flashlight and mic bar,idle,none,no,bed,"facecam stable window, median -37.1 dBFS (1 s RMS within 7 dB)"
+R-E5-a,5,4111,4112,gameplay,dark rooms with flashlight and mic bar,idle,none,no,none,facecam remainder (events or level changes)
+R-E5-a,5,4112,4133,gameplay,dark rooms with flashlight and mic bar,idle,none,no,bed,"facecam stable window, median -36.0 dBFS (1 s RMS within 7 dB)"
+R-E5-a,5,4133,4141,gameplay,dark rooms with flashlight and mic bar,idle,none,no,none,facecam remainder (events or level changes)
+R-E5-a,5,4141,4166,gameplay,dark rooms with flashlight and mic bar,idle,none,no,bed,"facecam stable window, median -36.6 dBFS (1 s RMS within 7 dB)"
+R-E5-a,5,4166,4350,gameplay,dark rooms with flashlight and mic bar,idle,some,no,none,facecam remainder (events or level changes) [voice-like flag share 0.11]
+R-E5-a,5,4350,4564,ending,end screens,ending,heavy,no,none,facecam [voice-like flag share 0.68]
+R-E5-b,5,0,2095,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.49]
+R-E5-b,5,2095,2121,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -21.8 dBFS (1 s RMS within 7 dB)"
+R-E5-b,5,2121,3150,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.52]
+R-E5-b,5,3150,3180,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -23.1 dBFS (1 s RMS within 7 dB)"
+R-E5-b,5,3180,7881,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.40]
+R-E5-b,5,7881,7920,unlabelled,whole file (scene order not resolved; second take),unknown,none,unknown,bed,"only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) stable window, median -40.9 dBFS (1 s RMS within 7 dB)"
+R-E5-b,5,7920,8559,unlabelled,whole file (scene order not resolved; second take),unknown,heavy,unknown,none,only voice-free stable windows are bed candidates; commentary probable (facecam/voice share see speech column) remainder (events or level changes) [voice-like flag share 0.50]
+R-E6-a1,6,0,120,day,loading a moving truck outside the house (co-op),walk,some,no,none,day exterior and house interior remainder (events or level changes) [voice-like flag share 0.17]
+R-E6-a1,6,120,136,day,car interior driving in the neighbourhood,drive,some,no,none,subtitled NPC line near 108-120 remainder (events or level changes) [voice-like flag share 0.06]
+R-E6-a1,6,136,151,day,car interior driving in the neighbourhood,drive,none,no,bed,"subtitled NPC line near 108-120 stable window, median -43.0 dBFS (1 s RMS within 8 dB)"
+R-E6-a1,6,151,216,day,car interior driving in the neighbourhood,drive,some,no,none,subtitled NPC line near 108-120 remainder (events or level changes) [voice-like flag share 0.12]
+R-E6-a1,6,216,228,transition,phone message overlay,cutscene,none,no,none,
+R-E6-a1,6,228,252,dusk,car interior driving at dusk/night,drive,some,no,none,remainder (events or level changes) [voice-like flag share 0.08]
+R-E6-a1,6,252,268,dusk,car interior driving at dusk/night,drive,none,no,bed,"stable window, median -18.5 dBFS (1 s RMS within 8 dB)"
+R-E6-a1,6,268,300,dusk,car interior driving at dusk/night,drive,some,no,none,remainder (events or level changes) [voice-like flag share 0.22]
+R-E6-a2,6,0,11,night,car interior driving at night (phone overlays at 0-30 and 84-96 near),drive,some,no,none,remainder (events or level changes) [voice-like flag share 0.18]
+R-E6-a2,6,11,32,night,car interior driving at night (phone overlays at 0-30 and 84-96 near),drive,none,no,bed,"stable window, median -19.9 dBFS (1 s RMS within 8 dB)"
+R-E6-a2,6,32,35,night,car interior driving at night (phone overlays at 0-30 and 84-96 near),drive,heavy,no,none,remainder (events or level changes) [voice-like flag share 0.67]
+R-E6-a2,6,35,62,night,car interior driving at night (phone overlays at 0-30 and 84-96 near),drive,none,no,bed,"stable window, median -20.8 dBFS (1 s RMS within 8 dB)"
+R-E6-a2,6,62,72,night,car interior driving at night (phone overlays at 0-30 and 84-96 near),drive,none,no,none,remainder (events or level changes)
+R-E6-a2,6,72,300,night,car interior driving and stop (subtitled dialogue near 240-260),drive,some,no,none,remainder (events or level changes) [voice-like flag share 0.17]
+R-E6-a3,6,0,223,night,car interior (dark; look around and driving),drive,some,no,none,remainder (events or level changes) [voice-like flag share 0.16]
+R-E6-a4,6,0,228,night,car interior driving to the motel sign and gas station,drive,some,no,none,phone overlays remainder (events or level changes) [voice-like flag share 0.09]
+R-E6-a4,6,228,300,night,gas station shop interior and outside,walk,some,no,none,subtitled dialogue [voice-like flag share 0.14]
+R-E6-a5,6,0,144,night,outside gas station with NPCs (subtitled dialogue),idle,some,no,none,dialogue [voice-like flag share 0.19]

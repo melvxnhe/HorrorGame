@@ -9,6 +9,8 @@ from clip_as_built.csv (2D sources only give a clean calibration; 3D sources are
 A clean calibration of the recording chain (player volume, capture, uploader normalisation) is offset_db ~ constant.
 
 Usage: python -I match_clips.py REC_ID [--out CSV] [--clips DIR] [--thr 0.3] [--jobs 3]
+       python -I match_clips.py REC_ID --track "CLIP NAME" START_S END_S [--loop] [--win 10]
+         bed tracking: with the playback start known (from an earlier match), least-squares gain and NCC per window.
 No game data inside: clip names come from the folder, metadata from evidence/files/clip_as_built.csv.
 """
 import argparse, csv, glob, math, os, sys
@@ -134,15 +136,54 @@ def load_as_built():
     return d
 
 
+def track(rec_id, clip, start, end, loop=False, win=10.0, clips=os.path.join(WORK, "clips")):
+    """Windowed gain of a bed clip whose playback start (s, in the recording) is known."""
+    rec = mono48(os.path.join(WORK, "recordings", rec_id, "audio_48k_f32.wav"))
+    ref = mono48(os.path.join(clips, clip + ".wav"))
+    r48, c48 = band(rec, 150, 3000, FS), band(ref, 150, 3000, FS)
+    out = []
+    t = max(0.0, start)
+    while t + win <= end + 1e-6 and t + win <= len(rec) / FS:
+        a = int(t * FS)
+        pos = (t - start)
+        if loop:
+            pos = pos % (len(ref) / FS)
+        elif pos + win > len(ref) / FS:
+            break
+        b = int(pos * FS)
+        n = int(win * FS)
+        if b + n > len(c48):  # window straddles the loop point: skip
+            t += win
+            continue
+        e, y = r48[a:a + n].astype(np.float64), c48[b:b + n].astype(np.float64)
+        yy, ee, ey = float(y @ y), float(e @ e), float(e @ y)
+        if yy <= 1e-12:  # silent part of the clip
+            t += win
+            continue
+        out.append((t, ey / math.sqrt(yy * ee + 1e-30), 20 * math.log10(abs(ey / yy) + 1e-12),
+                    10 * math.log10(ee / n + 1e-20)))
+        t += win
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("rec")
+    ap.add_argument("--track", nargs=3, metavar=("CLIP", "START_S", "END_S"))
+    ap.add_argument("--loop", action="store_true")
+    ap.add_argument("--win", type=float, default=10.0)
     ap.add_argument("--out")
     ap.add_argument("--clips", default=os.path.join(WORK, "clips"))
     ap.add_argument("--thr", type=float, default=0.3)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--only")
+    ap.add_argument("--maxdur", type=float, default=1e9, help="skip clips longer than this (s), e.g. 15 to skip beds")
     a = ap.parse_args()
+    if a.track:
+        print("t_s,ncc,gain_vs_file_db,rec_rms_db")
+        for t, n, g, l in track(a.rec, a.track[0], float(a.track[1]), float(a.track[2]), a.loop, a.win, a.clips):
+            print(f"{t:.1f},{n:.3f},{g:.2f},{10*math.log10(10**(l/10)):.1f}")
+        return
     rec = mono48(os.path.join(WORK, "recordings", a.rec, "audio_48k_f32.wav"))
     rec48 = band(rec, 100, 8000, FS)
     rec_lo = band(signal.resample_poly(rec, 1, 3), 100, 6500, FS_LO)
@@ -152,7 +193,8 @@ def main():
         paths = [p for p in paths if a.only.lower() in os.path.basename(p).lower()]
     ab = load_as_built()
     out = a.out or os.path.join(WORK, "seg", f"match_{a.rec}.csv")
-    jobs = [(os.path.splitext(os.path.basename(p))[0], p, a.thr) for p in paths]
+    jobs = [(os.path.splitext(os.path.basename(p))[0], p, a.thr) for p in paths
+            if sf.info(p).duration <= a.maxdur]
     with Pool(a.jobs, initializer=init, initargs=(rec48, rec_lo, cum_lo)) as pool, open(out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["rec_id", "clip", "kind", "t_s", "clip_offset_s", "score", "gain_vs_file_db", "as_built_gain_db",
