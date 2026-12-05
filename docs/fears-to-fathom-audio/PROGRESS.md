@@ -13,7 +13,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T6 | AudioSources and listeners per scene, verification | SONNET | DONE | `evidence/files/sources.csv`, `listeners.csv`, `scenes.md`, `verification.md` |
 | T7 | Shared measurement library + self-tests | OPUS | DONE | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
 | T8 | Per-clip measurements | SONNET | DONE | `evidence/files/clip_measurements.csv`, `clip_as_built.csv`, `clip_contexts.csv` |
-| T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
+| T9 | Interpretation of the files | OPUS | DONE | `evidence/files/findings_assets.md` (text in the T9 hand-back: the subagent file write was blocked by the harness, the orchestrator saves it), `tools/files/source_geometry.py`, `tools/files/assets_interpret.py` |
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | DONE | `evidence/code/mic_system.md`, `tools/code/dump_mic_fields.py` |
 | T12 | Footstep, ambience, scare, voice, music logic | OPUS | DONE | `evidence/code/scripts_analysis.md`, `findings_code.md`, `tools/code/dump_script_fields.py`, `dump_surfaces.py`, `step_timing.py` |

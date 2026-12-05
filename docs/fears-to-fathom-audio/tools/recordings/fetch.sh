@@ -13,6 +13,7 @@ set -euo pipefail
 WORK="${WORK:-/home/user/ftf_audio_work}"
 OUT="$WORK/recordings"
 JOBS="${JOBS:-3}"
+SEG="${SEG:-6}"
 mkdir -p "$OUT"
 
 # id | archive.org identifier | original file path in the item | derivative (480p) path or '-'
@@ -42,11 +43,22 @@ fetch_one() {
   local url="https://archive.org/download/$ident/$(enc "$path")"
   if [ ! -s "$d/audio_orig.m4a" ] || [ ! -s "$d/video_lowres.mp4" ]; then
     if [ "$deriv" != "-" ]; then
-      # Whole-file download first (HTTP range seeking per audio chunk is far slower), then local extract, then delete.
-      curl -sS -L --fail -C - --retry 5 -o "$d/src_orig.mp4" "$url" || return 1
-      ffmpeg -nostdin -v error -y -i "$d/src_orig.mp4" -vn -c:a copy -f ipod "$d/audio_orig.m4a.part" || return 1
-      ffprobe -v error -show_format -show_streams -of json "$d/src_orig.mp4" > "$d/probe_source.json" || true
-      rm -f "$d/src_orig.mp4"
+      # ffmpeg reads only the audio chunks over HTTP range requests (the 6-11 GB video is never downloaded), but it is
+      # latency-bound (about 1.2 s of audio per second), so the file is cut into SEG time segments fetched in parallel
+      # and joined with the concat demuxer (stream copy; seam error at most one AAC packet, 21 ms).
+      local dur seglen i
+      dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$url") || return 1
+      seglen=$(python3 -c "import math,sys;print(math.ceil(float(sys.argv[1])/int(sys.argv[2])))" "$dur" "$SEG")
+      : > "$d/concat.txt"
+      for ((i=0;i<SEG;i++)); do
+        ( ffmpeg -nostdin -v error -y -ss $((i*seglen)) -t "$seglen" -i "$url" -vn -c:a copy -f ipod "$d/seg$i.m4a" ) &
+        echo "file 'seg$i.m4a'" >> "$d/concat.txt"
+      done
+      wait || true
+      for ((i=0;i<SEG;i++)); do [ -s "$d/seg$i.m4a" ] || return 1; done
+      ffmpeg -nostdin -v error -y -f concat -safe 0 -i "$d/concat.txt" -c copy -f ipod "$d/audio_orig.m4a.part" || return 1
+      ffprobe -v error -show_format -show_streams -of json "$url" > "$d/probe_source.json" || true
+      rm -f "$d"/seg*.m4a "$d/concat.txt"
       mv "$d/audio_orig.m4a.part" "$d/audio_orig.m4a"
       curl -sS -L --fail -C - -o "$d/video_lowres_src.mp4" "https://archive.org/download/$ident/$(enc "$deriv")" || return 1
       ffmpeg -nostdin -v error -y -i "$d/video_lowres_src.mp4" -an -c:v copy -f mp4 "$d/video_lowres.mp4.part" || return 1
