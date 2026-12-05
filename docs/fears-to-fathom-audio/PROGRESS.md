@@ -12,7 +12,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T5 | Clip catalogue | HAIKU | DONE | `evidence/files/clips.csv` |
 | T6 | AudioSources and listeners per scene, verification | SONNET | DONE | `evidence/files/sources.csv`, `listeners.csv`, `scenes.md`, `verification.md` |
 | T7 | Shared measurement library + self-tests | OPUS | DONE | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
-| T8 | Per-clip measurements | SONNET | TODO | `evidence/files/clip_measurements.csv` |
+| T8 | Per-clip measurements | SONNET | DONE | `evidence/files/clip_measurements.csv`, `clip_as_built.csv`, `clip_contexts.csv` |
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | DONE | `evidence/code/mic_system.md`, `tools/code/dump_mic_fields.py` |
