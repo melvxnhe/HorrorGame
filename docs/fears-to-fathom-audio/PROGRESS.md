@@ -6,7 +6,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 |---|---|---|---|---|
 | T0 | Research plan | FABLE | DONE | `research_plan.md` |
 | T1 | Public links: collect and skim | HAIKU | DONE | `evidence/public/links.csv`, `blocked.md` |
-| T2 | Public claims and developer statements | SONNET | RUNNING | `evidence/public/claims.md`, `dev_statements.md` |
+| T2 | Public claims and developer statements | SONNET | DONE | `evidence/public/claims.md`, `dev_statements.md` |
 | T3 | Credibility of public claims | OPUS | TODO | `evidence/public/credibility.md`, `findings_public.md` |
 | T4 | Stack, settings, clip extraction script | SONNET | DONE | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
 | T5 | Clip catalogue | HAIKU | DONE | `evidence/files/clips.csv` |
@@ -16,7 +16,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | DONE | `evidence/code/mic_system.md`, `tools/code/dump_mic_fields.py` |
-| T12 | Footstep, ambience, scare, voice, music logic | OPUS | TODO | `evidence/code/scripts_analysis.md`, `findings_code.md` |
+| T12 | Footstep, ambience, scare, voice, music logic | OPUS | RUNNING | `evidence/code/scripts_analysis.md`, `findings_code.md` |
 | T13 | Source and fetch recordings | SONNET | RUNNING | `evidence/recordings/sources.md`, `tools/recordings/fetch.sh` (fetch started 2026-12-05; see sources.md for status) |
 | T14 | Recording script for the human | SONNET | RUNNING | `tools/human/record_ep1.md` (DRAFT, route refined after T11/T12); `HUMAN_TODO.md` entry still to do |
 | T15 | Log recordings | HAIKU | TODO | `evidence/recordings/recordings_log.csv` |

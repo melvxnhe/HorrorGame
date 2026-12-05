@@ -18,7 +18,7 @@ the tests use it and ffmpeg's ebur128 filter only as cross-checks.
 
 CLI
 ---
-    python audiometrics.py measure <wav> [--json]
+    python audiometrics.py measure <wav> [--json] [--stream]   (files > 20 min are streamed: loudness/peaks only)
     python audiometrics.py segment <wav> --start S --end S [--json] [--out cut.wav]
 """
 from __future__ import annotations
@@ -288,13 +288,36 @@ def true_peak_dbtp(x, fs: int = FS, per_channel: bool = False):
     so the result is floored at the sample peak. Float input: the annex's -12.04 dB headroom step is not
     needed. Intended for 48 kHz input (the annex filter; 44.1 kHz is close)."""
     x = as_2d(x)
-    h = _TP_PHASES.T.reshape(-1)  # interleave: h[4j + k] = phase_k[j]
-    out = []
-    for c in range(x.shape[1]):
-        y = signal.upfirdn(h, x[:, c], up=4)
-        out.append(max(float(np.max(np.abs(y))) if len(y) else 0.0, float(np.max(np.abs(x[:, c])))))
+    out = [_tp_linear(x[:, c]) for c in range(x.shape[1])]
     vals = [db_amp(v) for v in out]
     return vals if per_channel else max(vals)
+
+
+class _TruePeakState:
+    """Streaming 4x true-peak meter for one channel (BS.1770-4 Annex 2 FIR), fed block by block."""
+    H = _TP_PHASES.T.reshape(-1)  # interleave: h[4j + k] = phase_k[j]
+
+    def __init__(self):
+        self.hist = np.zeros(11)
+        self.peak = 0.0
+
+    def feed(self, v: np.ndarray):
+        if len(v) == 0:
+            return
+        buf = np.concatenate([self.hist, v])
+        y = signal.upfirdn(self.H, buf, up=4)[44:4 * len(buf)]  # drop outputs that depend on the zero history
+        self.peak = max(self.peak, float(np.max(np.abs(y))) if len(y) else 0.0, float(np.max(np.abs(v))))
+        self.hist = buf[-11:]
+
+
+def _tp_linear(v: np.ndarray, chunk: int = 1 << 20) -> float:
+    st = _TruePeakState()
+    for a in range(0, len(v), chunk):
+        st.feed(v[a:a + chunk])
+    if len(v):  # flush the filter tail (last samples' interpolation)
+        st.feed(np.zeros(11))
+        st.peak = max(st.peak, float(np.max(np.abs(v))))
+    return st.peak
 
 
 def rms_dbfs(x) -> float:
@@ -503,9 +526,10 @@ def loop_seam(x, fs: int, edge_s: float = 0.05) -> dict:
     * level_step_db = RMS dB(first) - RMS dB(last): the level jump heard at the wrap.
     * spectral_diff_db = RMS over octave bands 125 Hz-16 kHz of the band-level difference (dB) between the two
       edges (Hann-windowed FFTs), a coarse timbre jump. Two independent noise windows give ~1-2 dB here.
-    * jump_z = |x[0] - x[-1]| / RMS(first difference of the clip), max over channels: the waveform step at the
-      wrap in units of a typical sample-to-sample step (smooth wrap ~0-2; a click is >> 3).
-    * slope_z = |(x[1]-x[0]) - (x[-1]-x[-2])| / RMS(second difference): derivative break at the wrap.
+    * jump_z = |x[0] - x[-1]| / RMS(first differences inside the two edge windows), max over channels: the
+      waveform step at the wrap in units of a typical local sample-to-sample step (smooth ~0-2; a click >> 3).
+      Weak on noise-like (HF-rich) material, where the level step is the useful measure.
+    * slope_z = |(x[1]-x[0]) - (x[-1]-x[-2])| / RMS(local second differences): derivative break at the wrap.
     seamless = |level_step_db| <= 1.5 and jump_z <= 3 and slope_z <= 4 (heuristic, flag only)."""
     x = as_2d(x)
     w = int(edge_s * fs)
@@ -530,8 +554,8 @@ def loop_seam(x, fs: int, edge_s: float = 0.05) -> dict:
     jz = sz = 0.0
     for c in range(x.shape[1]):
         v = x[:, c]
-        d1 = np.diff(v)
-        d2 = np.diff(v, 2)
+        d1 = np.concatenate([np.diff(v[-w:]), np.diff(v[:w])])
+        d2 = np.concatenate([np.diff(v[-w:], 2), np.diff(v[:w], 2)])
         r1 = float(np.sqrt(np.mean(d1 * d1)))
         r2 = float(np.sqrt(np.mean(d2 * d2)))
         wrap1 = v[0] - v[-1]
@@ -568,15 +592,32 @@ def spectral_flux(x, fs: int, n_fft: int = 1024, hop: int = 128, fmin: float = 3
     if len(m) < n_fft:
         m = np.concatenate([m, np.zeros(n_fft - len(m))])
     nfr = 1 + (len(m) - n_fft) // hop
-    idx = np.arange(n_fft)[None, :] + hop * np.arange(nfr)[:, None]
     win = np.hanning(n_fft)
-    spec = np.abs(np.fft.rfft(m[idx] * win, axis=1))
     f = np.fft.rfftfreq(n_fft, 1 / fs)
     sel = (f >= fmin) & (f <= fmax)
-    s = 20 * np.log10(np.maximum(spec[:, sel], EPS))
-    s = np.maximum(s, s.max() - range_db)
+    chunk = 4096  # frames per block, keeps memory flat on long recordings
+    blocks = []
+    for a in range(0, nfr, chunk):
+        b = min(nfr, a + chunk)
+        idx = np.arange(n_fft)[None, :] + hop * np.arange(a, b)[:, None]
+        sp = np.abs(np.fft.rfft(m[idx] * win, axis=1))[:, sel]
+        blocks.append((20 * np.log10(np.maximum(sp, EPS))).astype(np.float32))
+    gmax = max(float(bl.max()) for bl in blocks)
     fl = np.zeros(nfr)
-    fl[1:] = np.mean(np.maximum(np.diff(s, axis=0), 0.0), axis=1)
+    prev = None
+    for i, bl in enumerate(blocks):
+        bl = np.maximum(bl, gmax - range_db)
+        if prev is not None:
+            bl_ = np.vstack([prev[-1:], bl])
+        else:
+            bl_ = bl
+        d = np.mean(np.maximum(np.diff(bl_, axis=0), 0.0), axis=1)
+        a = i * chunk
+        if prev is None:
+            fl[a + 1:a + 1 + len(d)] = d
+        else:
+            fl[a:a + len(d)] = d
+        prev = bl
     t = (np.arange(nfr) * hop + n_fft / 2) / fs
     return t, fl
 
@@ -595,6 +636,7 @@ def detect_onsets(x, fs: int, merge_s: float = 0.25, delta_db: float = 2.0, k_ma
     if len(fl) < 3:
         return np.zeros(0)
     k = max(3, int(round(median_s * fs / hop)) | 1)
+    k = min(k, len(fl) if len(fl) % 2 else len(fl) - 1)
     med = signal.medfilt(fl, k)
     mad = signal.medfilt(np.abs(fl - med), k) * 1.4826
     thr = med + np.maximum(delta_db, k_mad * mad)
@@ -646,8 +688,8 @@ def _running_max(v, w):
 
 def event_features(x, fs: int, onsets, window_s: float = 0.15, pre_s: float = 0.005) -> list:
     """Per-event level and brightness: for each onset, the window [onset - `pre_s`, onset + `window_s`]
-    (cut at the next onset) gives peak dBFS, RMS dBFS and spectral centroid (Hz, power-weighted, Hann FFT,
-    20 Hz-Nyquist)."""
+    (cut at the next onset) gives peak dBFS, RMS dBFS and spectral centroid (Hz, power-weighted, FFT with a
+    Tukey(0.1) window so the attack at the window start is not attenuated, 20 Hz-Nyquist)."""
     m = mono(x)
     on = np.asarray(onsets, dtype=float)
     out = []
@@ -662,7 +704,7 @@ def event_features(x, fs: int, onsets, window_s: float = 0.15, pre_s: float = 0.
             out.append({"t_s": float(t0), "peak_dbfs": float("nan"), "rms_dbfs": float("nan"),
                         "centroid_hz": float("nan")})
             continue
-        sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+        sp = np.abs(np.fft.rfft(seg * signal.windows.tukey(len(seg), 0.1))) ** 2
         f = np.fft.rfftfreq(len(seg), 1 / fs)
         s = f >= 20
         cen = float(np.sum(f[s] * sp[s]) / np.sum(sp[s])) if np.sum(sp[s]) > 0 else float("nan")
@@ -745,8 +787,10 @@ def scare_to_bed(x, fs: int, t0: float, other_events=(), bed_window=(-30.0, -2.0
       windows that contain any time in `other_events` (other logged events).
     * peak_lufs_m: max momentary (400 ms) loudness of the windows lying fully inside [t0, t0+3] s.
     * ratio_lu = peak - bed.
-    * rise_ms: 10 % -> 90 % rise of the 5 ms RMS amplitude envelope towards its max in [t0, t0+3]
-      (first crossing of 10 % at or after t0, then first crossing of 90 %).
+    * rise_ms: 10 % -> 90 % rise of the 5 ms RMS amplitude envelope (first crossing of 10 % at or after t0,
+      then first crossing of 90 %). The 100 % reference is the max of the 50 ms RMS envelope in [t0, t0+3]:
+      on noise-like scares the 5 ms envelope's own max is a random spike late in the sound, which would turn
+      the rise time into "time to the loudest spike".
     * pre_dip_lu: min momentary loudness of windows fully inside [t0-5, t0] minus bed (negative = drop).
     * tail_s: from t0 to the end time of the first short-term window, after the short-term maximum within
       [t0, t0+3+3], whose loudness is back within 3 LU of the bed; nan if not within `tail_max_s`.
@@ -767,11 +811,13 @@ def scare_to_bed(x, fs: int, t0: float, other_events=(), bed_window=(-30.0, -2.0
     dip = float(np.min(mo[ds]) - bed) if ds.any() and np.isfinite(bed) else float("nan")
     # rise time
     te, env = rms_envelope(x, fs, 0.005)
+    tl, envl = rms_envelope(x, fs, 0.05)
     es = (te >= t0) & (te <= t0 + peak_window_s)
+    ls = (tl >= t0) & (tl <= t0 + peak_window_s)
     rise = float("nan")
-    if es.any():
+    if es.any() and ls.any():
         seg, tseg = env[es], te[es]
-        pk = seg.max()
+        pk = envl[ls].max()
         i10 = np.flatnonzero(seg >= 0.1 * pk)
         if len(i10):
             i90 = np.flatnonzero(seg[i10[0]:] >= 0.9 * pk)
@@ -825,7 +871,10 @@ def schroeder_decay(x, fs: int, start_s: float | None = None, band_hz: float | N
                     noise_tail_frac: float = 0.1, block_s: float = 0.01) -> dict:
     """Reverb decay of a clip by Schroeder backward integration (ISO 3382-1 / Schroeder 1965), plan section 4.
     * start: `start_s`, else the envelope maximum within 50 ms after the last detected onset (global max if none).
-    * noise floor: mean power of the last `noise_tail_frac` (10 %, >= 50 ms) of the signal.
+    * noise floor: mean power of the last `noise_tail_frac` (10 %, >= 50 ms) of the part after the start;
+      if that is more than half of it, nothing is measurable. A clip that ends while still decaying therefore
+      gets a high floor and a small dynamic range, i.e. 'not measurable' rather than a wrong T60.
+      Digital silence as floor gives dynamic_range_db = 300 (cap).
     * truncation and compensation (Lundeby-style): a line fitted to the 10 ms-block envelope (dB) from the peak
       -5 dB down to noise + 10 dB gives the crossing point with the noise level; integration stops there and the
       energy after it is added as P(tc) T/13.8 (exponential continuation).
@@ -855,8 +904,11 @@ def schroeder_decay(x, fs: int, start_s: float | None = None, band_hz: float | N
     else:
         i0 = int(start_s * fs)
     out["start_s"] = i0 / fs
-    nt = max(int(noise_tail_frac * n), int(0.05 * fs))
-    noise = float(np.mean(p[-nt:])) if nt < n - i0 else 0.0
+    post = n - i0
+    nt = max(int(noise_tail_frac * post), int(0.05 * fs))
+    if nt > post // 2:
+        return out  # too little signal after the start to see both decay and floor
+    noise = float(np.mean(p[-nt:]))
     eb, ends = _frame_power(p[i0:], blk, blk)
     if len(eb) < 4:
         return out
@@ -985,6 +1037,75 @@ def measure(x, fs: int = FS, loop: bool = True, decay: bool = True, onsets: bool
     return r
 
 
+def loudness_stream(path: str, fs: int = FS, block_s: float = 10.0, weights=None) -> dict:
+    """Loudness and peaks of a long file without loading it whole (for full longplays): the file is read in
+    `block_s` blocks (converted to `fs` with `to_48k` first if needed), K-weighted with carried filter state,
+    and reduced to 100 ms block powers. Momentary (4 blocks) and short-term (30 blocks) at 100 ms hop are then
+    identical to `momentary`/`short_term`; LUFS-I and LRA follow `integrated_loudness`/`loudness_range`.
+    Also sample peak, true peak (streamed Annex 2 FIR) and RMS. Returns a dict like part of `measure`."""
+    info = sf.info(path)
+    tmpdir = None
+    if info.samplerate != fs:
+        tmpdir = tempfile.TemporaryDirectory()
+        path = to_48k(path, os.path.join(tmpdir.name, "conv.wav"), fs)
+        info = sf.info(path)
+    try:
+        nch = info.channels
+        sos = k_weighting_sos(fs)
+        zi = np.zeros((sos.shape[0], 2, nch))
+        g = _channel_weights(nch, weights)
+        h100 = int(round(0.1 * fs))
+        bs = h100 * max(1, int(round(block_s / 0.1)))
+        tps = [_TruePeakState() for _ in range(nch)]
+        p100, carry = [], np.zeros(0)
+        sq = 0.0
+        npk = 0.0
+        n = 0
+        for blk in sf.blocks(path, blocksize=bs, dtype="float64", always_2d=True):
+            y, zi = signal.sosfilt(sos, blk, axis=0, zi=zi)
+            z = np.concatenate([carry, (y * y) @ g])
+            k = len(z) // h100
+            p100.append(z[:k * h100].reshape(k, h100).mean(axis=1))
+            carry = z[k * h100:]
+            sq += float(np.sum(blk * blk))
+            npk = max(npk, float(np.max(np.abs(blk))) if blk.size else 0.0)
+            n += len(blk)
+            for c in range(nch):
+                tps[c].feed(blk[:, c])
+        for st in tps:
+            st.feed(np.zeros(11))
+        p = np.concatenate(p100) if p100 else np.zeros(0)
+        cs = np.concatenate([[0.0], np.cumsum(p)])
+
+        def series(nb):
+            return _lufs((cs[nb:] - cs[:-nb]) / nb) if len(p) >= nb else np.zeros(0)
+
+        mo, st_ = series(4), series(30)
+        # integrated: gating blocks = momentary windows at 100 ms hop
+        I = float("-inf")
+        if len(mo):
+            mp = (cs[4:] - cs[:-4]) / 4
+            ok = mo > -70
+            if ok.any():
+                rel = -0.691 + 10 * math.log10(mp[ok].mean()) - 10
+                ok &= mo > rel
+                I = float(-0.691 + 10 * math.log10(mp[ok].mean()))
+        v = st_[np.isfinite(st_) & (st_ > -70)]
+        lra = float("nan")
+        if len(v) >= 2:
+            v = v[v > 10 * math.log10(np.mean(10 ** (v / 10))) - 20]
+            if len(v) >= 2:
+                lra = float(np.percentile(v, 95) - np.percentile(v, 10))
+        return {"version": __version__, "fs_hz": fs, "channels": nch, "duration_s": n / fs, "streamed": True,
+                "peak_dbfs": db_amp(npk), "true_peak_dbtp": max(db_amp(t.peak) for t in tps),
+                "rms_dbfs": db_pow(sq / max(1, n * nch)), "lufs_i": I, "lra_lu": lra,
+                "momentary": series_stats(mo), "short_term": series_stats(st_),
+                "silence_share": float(np.mean(mo < I - 30)) if len(mo) and np.isfinite(I) else float("nan")}
+    finally:
+        if tmpdir is not None:
+            tmpdir.cleanup()
+
+
 # ----------------------------------------------------------------------------------------------------------
 # CLI
 # ----------------------------------------------------------------------------------------------------------
@@ -1025,7 +1146,20 @@ def main(argv=None):
     b.add_argument("--end", type=float, required=True)
     b.add_argument("--json", action="store_true")
     b.add_argument("--out", help="also write the cut segment as float WAV")
+    a.add_argument("--stream", action="store_true",
+                   help="loudness and peaks only, read block-wise (automatic above --max-min minutes)")
+    a.add_argument("--max-min", type=float, default=20.0)
     args = ap.parse_args(argv)
+    if args.cmd == "measure":
+        try:
+            dur_min = sf.info(args.wav).duration / 60
+        except Exception:
+            dur_min = 0.0
+        if args.stream or dur_min > args.max_min:
+            r = loudness_stream(args.wav)
+            r["file"] = os.path.basename(args.wav)
+            print(json.dumps(_jsonable(r), indent=1)) if args.json else _print_flat(_jsonable(r))
+            return 0
     x, fs = load(args.wav)
     if args.cmd == "segment":
         x = segment(x, fs, args.start, args.end)

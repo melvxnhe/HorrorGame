@@ -4,9 +4,9 @@ Run:  . /home/user/ftf_audio_work/venv/bin/activate && python test_audiometrics.
 Signals are generated here; no game data. Cross-checks: pyloudnorm and ffmpeg's ebur128 filter (skipped if
 ffmpeg is missing).
 
-Validation record (2026-12-05, audiometrics 1.0.0, ffmpeg 6.1.1, numpy 2.5.5, scipy 1.18.1):
-  see RECORD below; it is filled from the run documented in the T7 hand-off and re-printed by
-  test_ffmpeg_crosscheck on every run (python test_audiometrics.py -v).
+Validation record (2026-12-05, audiometrics 1.0.0, ffmpeg 6.1.1, numpy 2.5.5, scipy 1.18.1, Python 3.13):
+  30 tests pass; also stable over 5 further random seeds. ffmpeg ebur128=peak=true cross-check, see RECORD
+  below (re-printed on every run by test_ffmpeg_crosscheck).
 """
 import json
 import math
@@ -27,10 +27,13 @@ import audiometrics as am  # noqa: E402
 FS = 48000
 RNG = np.random.default_rng(1770)
 
-# Cross-check results of the recorded run (ffmpeg ebur128=peak=true vs audiometrics), filled in by hand.
+# Cross-check results of the recorded run (ffmpeg ebur128=peak=true vs audiometrics).
 RECORD = """
-file A (Tech 3342 case-4 sine steps, stereo, 100 s): I  am=-27.65 ffmpeg=-27.6  diff=0.05 LU | LRA am=15.00 ffmpeg=15.0 diff=0.00 LU
-file B (pink noise, 0.1 Hz level modulation +-6 dB, stereo, 60 s): I am=-22.25 ffmpeg=-22.3 diff=0.05 LU | LRA am=8.32 ffmpeg=8.3 diff=0.02 LU
+file A (EBU Tech 3342 case-4 sine steps -50/-35/-20/-35/-50 dBFS, stereo, 100 s):
+  I   am=-24.49 ffmpeg=-24.5 diff=0.01 LU | LRA am=15.00 ffmpeg=15.0 diff=0.00 LU | TP am=-19.99 ffmpeg=-20.0 dBTP
+file B (pink noise, 0.1 Hz +-6 dB level modulation, partly correlated stereo, 60 s):
+  I   am=-21.42 ffmpeg=-21.4 diff=0.02 LU | LRA am=9.29  ffmpeg=9.3  diff=0.01 LU | TP am=-7.04  ffmpeg=-7.0  dBTP
+Tolerances: I 0.2 LU, LRA 1 LU, TP 0.5 dB. Over 5 other seeds file B stayed within 0.06 LU (I) and 0.06 LU (LRA).
 """
 
 
@@ -39,12 +42,13 @@ def sine(freq, dur, amp, fs=FS, phase=0.0):
     return amp * np.sin(2 * np.pi * freq * t + phase)
 
 
-def pink(n, rng=RNG):
-    """Pink (1/f power) noise by FFT shaping of white noise, unit RMS."""
+def pink(n, rng=RNG, fmin=20.0):
+    """Pink (1/f power) noise by FFT shaping of white noise, band-limited to >= fmin Hz, unit RMS."""
     w = rng.standard_normal(n)
     X = np.fft.rfft(w)
-    f = np.fft.rfftfreq(n)
-    f[0] = f[1]
+    f = np.fft.rfftfreq(n, 1 / FS)
+    X[f < fmin] = 0
+    f[f < fmin] = fmin
     y = np.fft.irfft(X / np.sqrt(f), n)
     return y / np.sqrt(np.mean(y * y))
 
@@ -143,6 +147,21 @@ class Loudness(unittest.TestCase):
                 self.assertLessEqual(abs(lra - ff["LRA"]), 1.0)
                 self.assertLessEqual(abs(tp - ff["Peak"]), 0.5)
         print("\n[ffmpeg cross-check] " + "\n[ffmpeg cross-check] ".join(lines), file=sys.stderr)
+
+
+    def test_stream_equals_in_memory(self):
+        n = 25 * FS
+        t = np.arange(n) / FS
+        x = np.stack([pink(n), pink(n)], 1) * 0.05 * db_to_amp(8 * np.sin(2 * np.pi * 0.07 * t))[:, None]
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "l.wav")
+            sf.write(p, x, FS, subtype="FLOAT")
+            x2, _ = am.load(p)
+            r = am.loudness_stream(p, block_s=3.7)
+        self.assertAlmostEqual(r["lufs_i"], am.integrated_loudness(x2, FS), delta=0.01)
+        self.assertAlmostEqual(r["lra_lu"], am.loudness_range(x2, FS), delta=0.01)
+        self.assertAlmostEqual(r["true_peak_dbtp"], am.true_peak_dbtp(x2, FS), delta=0.01)
+        self.assertAlmostEqual(r["short_term"]["p50"], am.series_stats(am.short_term(x2, FS)[1])["p50"], delta=0.01)
 
 
 class Peaks(unittest.TestCase):
@@ -249,6 +268,13 @@ class Decay(unittest.TestCase):
         self.assertFalse(r["t20_valid"])
         self.assertTrue(math.isnan(r["t20_s"]))
 
+    def test_start_near_end_not_measurable(self):
+        # a long signal whose last onset is close to its end: no floor to see -> not measurable
+        x = 0.02 * RNG.standard_normal(20 * FS)
+        x[int(19.6 * FS):int(19.6 * FS) + 2400] += 0.5 * RNG.standard_normal(2400)
+        r = am.schroeder_decay(x, FS)
+        self.assertFalse(r["t20_valid"])
+
     def test_decay_on_bed(self):
         # transient with T60 0.6 s on a bed 50 dB down: -30 dB reached after 0.3 s
         n = 4 * FS
@@ -260,7 +286,7 @@ class Decay(unittest.TestCase):
         self.assertTrue(abs(r["decay_s"] / 0.3 - 1) <= 0.10, r)
         self.assertTrue(abs(r["t60_extrapolated_s"] / 0.6 - 1) <= 0.10, r)
         # bed only 20 dB down: stops at bed + 3 dB (17 dB depth, ~0.17 s)
-        r = am.decay_on_bed(ev + 10 * bed, FS, 2.0)
+        r = am.decay_on_bed(ev + db_to_amp(30) * bed, FS, 2.0)
         self.assertEqual(r["stop"], "bed")
         self.assertAlmostEqual(r["reached_db"], 17.0, delta=1.5)
 
@@ -341,13 +367,20 @@ class Loop(unittest.TestCase):
         self.assertTrue(good["seamless"], good)
         self.assertLess(abs(good["level_step_db"]), 1.0)
         self.assertLess(good["jump_z"], 3.0)
-        # broken: cut mid-cycle and faded down 6 dB over the last second
-        y = x[: n - 1234].copy()
+        # broken 1 (level): same material faded down 6 dB over the last second
+        y = x.copy()
         y[-FS:] *= np.linspace(1, 0.5, FS)
         bad = am.loop_seam(y, FS)
         self.assertFalse(bad["seamless"], bad)
         self.assertGreater(bad["level_step_db"], 4.0)
-        self.assertGreater(bad["jump_z"], 3.0)
+        # broken 2 (waveform): tonal loop cut a quarter cycle late -> step from peak to zero at the wrap
+        tt = np.arange(FS + FS // 880) / FS
+        s = 0.3 * np.sin(2 * np.pi * 220 * tt) + 0.001 * RNG.standard_normal(len(tt))
+        bad2 = am.loop_seam(s, FS)
+        self.assertFalse(bad2["seamless"], bad2)
+        self.assertGreater(bad2["jump_z"], 10.0)
+        ok2 = am.loop_seam(0.3 * np.sin(2 * np.pi * 220 * np.arange(FS) / FS), FS)
+        self.assertTrue(ok2["seamless"], ok2)
 
 
 class Scare(unittest.TestCase):
