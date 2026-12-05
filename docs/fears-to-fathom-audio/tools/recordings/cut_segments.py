@@ -48,8 +48,26 @@ def sheets(rec, step=5.0, start=0.0, end=None, cols=5, rows=5, out=None, tw=256)
         k += 1
 
 
+def _pitch_frames(m16, fs=16000, frame=400, hop=160):
+    """Per 10 ms frame: energy (dB), voicing (normalised autocorrelation peak at 80-350 Hz) and f0 (Hz)."""
+    n = (len(m16) - frame) // hop
+    if n <= 0:
+        return np.zeros(0), np.zeros(0), np.zeros(0)
+    idx = np.arange(frame)[None, :] + hop * np.arange(n)[:, None]
+    fr = m16[idx] * np.hanning(frame)[None, :]
+    en = 10 * np.log10(np.mean(fr ** 2, axis=1) + 1e-20)
+    nf = 1024
+    sp = np.fft.rfft(fr, nf, axis=1)
+    ac = np.fft.irfft(np.abs(sp) ** 2, nf, axis=1)[:, :frame]
+    ac = ac / (ac[:, :1] + 1e-20)
+    lo, hi = int(fs / 350), int(fs / 80)
+    seg = ac[:, lo:hi]
+    k = np.argmax(seg, axis=1)
+    return en, seg[np.arange(n), k], fs / (lo + k)
+
+
 def features(rec, outcsv=None, wav=None):
-    """per-second features, streamed in 60 s blocks."""
+    """Per-second table (streamed in 60 s blocks): rms_dbfs, band shares, voicing fraction, f0 median/variation."""
     import soundfile as sf
     wav = wav or os.path.join(REC, rec, "audio_48k_f32.wav")
     outcsv = outcsv or os.path.join(WORK, "seg", f"feat_{rec}.csv")
@@ -59,60 +77,58 @@ def features(rec, outcsv=None, wav=None):
     sos_v = signal.butter(4, [300, 3400], "bandpass", fs=fs, output="sos")
     sos_l = signal.butter(4, 200, "lowpass", fs=fs, output="sos")
     sos_h = signal.butter(4, 6000, "highpass", fs=fs, output="sos")
-    rows = []
+    sos_s = signal.butter(4, [80, 4000], "bandpass", fs=16000, output="sos")
+    out = []
     sec = 0
-    blk = 60 * fs
-    zi_v = zi_l = zi_h = None
-    carry_env = []
+    f0hist = []  # (voiced_frac, f0 median) per second, for window variation
+    rows = []
     while True:
-        x = f.read(blk, dtype="float32", always_2d=True)
+        x = f.read(60 * fs, dtype="float32", always_2d=True)
         if len(x) == 0:
             break
         m = x.mean(axis=1)
-        v = signal.sosfilt(sos_v, m)
-        l = signal.sosfilt(sos_l, m)
-        h = signal.sosfilt(sos_h, m)
+        v = signal.sosfilt(sos_v, m); l = signal.sosfilt(sos_l, m); h = signal.sosfilt(sos_h, m)
+        m16 = signal.sosfilt(sos_s, signal.resample_poly(m, 1, 3)).astype(np.float32)
+        en, vo, f0 = _pitch_frames(m16)
         nsec = len(m) // fs
         for i in range(nsec):
-            s = slice(i * fs, (i + 1) * fs)
-            p = np.mean(m[s] ** 2) + 1e-20
-            pv, pl, ph = np.mean(v[s] ** 2) + 1e-20, np.mean(l[s] ** 2) + 1e-20, np.mean(h[s] ** 2) + 1e-20
-            # envelope of voice band at 100 Hz
-            e = np.sqrt(np.convolve(v[s] ** 2, np.ones(480) / 480, mode="same"))[::480]
-            rows.append([sec, 10 * math.log10(p), 10 * math.log10(pl / p), 10 * math.log10(pv / p), 10 * math.log10(ph / p), e])
+            s_ = slice(i * fs, (i + 1) * fs)
+            p = np.mean(m[s_] ** 2) + 1e-20
+            pv, pl, ph = np.mean(v[s_] ** 2) + 1e-20, np.mean(l[s_] ** 2) + 1e-20, np.mean(h[s_] ** 2) + 1e-20
+            a, b = i * 100, min(len(en), (i + 1) * 100)
+            e_, v_, f_ = en[a:b], vo[a:b], f0[a:b]
+            # a frame counts as voiced if its pitch correlation > 0.55 and it is not near-silent
+            vm = (v_ > 0.55) & (e_ > en.max() - 45 if len(en) else False)
+            vf = float(vm.mean()) if len(vm) else 0.0
+            f0m = float(np.median(f_[vm])) if vm.sum() >= 5 else 0.0
+            f0sd = float(np.std(np.log(f_[vm]))) if vm.sum() >= 5 else 0.0
+            rows.append([sec, 10 * math.log10(p), 10 * math.log10(pl / p), 10 * math.log10(pv / p), 10 * math.log10(ph / p), vf, f0m, f0sd])
             sec += 1
-    # modulation index over 3 s windows: share of envelope variance in 3-8 Hz
-    env = np.concatenate([r[5] for r in rows]) if rows else np.zeros(0)
-    out = []
-    W = 300  # 3 s at 100 Hz
-    for i, r in enumerate(rows):
-        a = max(0, (i - 1) * 100)
-        b = min(len(env), a + W)
-        seg = env[a:b]
-        mod = 0.0
-        if len(seg) >= 200 and seg.mean() > 1e-5:
-            sg = seg - seg.mean()
-            sp = np.abs(np.fft.rfft(sg * np.hanning(len(sg)))) ** 2
-            fr = np.fft.rfftfreq(len(sg), 0.01)
-            band = (fr >= 3) & (fr <= 8)
-            mod = float(sp[band].sum() / (sp[(fr >= 0.5) & (fr <= 30)].sum() + 1e-20))
-        cv = float(seg.std() / (seg.mean() + 1e-12)) if len(seg) else 0.0
-        out.append([r[0], round(r[1], 2), round(r[2], 2), round(r[3], 2), round(r[4], 2), round(mod, 3), round(cv, 3)])
     with open(outcsv, "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["t_s", "rms_dbfs", "lf_share_db", "voice_share_db", "hf_share_db", "mod_3_8", "env_cv"])
-        w.writerows(out)
-    print(outcsv, len(out), "s")
-    return out
+        w.writerow(["t_s", "rms_dbfs", "lf_share_db", "voice_share_db", "hf_share_db", "voiced_frac", "f0_hz", "f0_logsd"])
+        for r in rows:
+            w.writerow([r[0]] + [round(x, 3) for x in r[1:]])
+    print(outcsv, len(rows), "s")
+    return rows
 
 
-def voice_flags(rows, rms_min=-60.0):
-    """Per-second boolean: voice-band modulation high + enough voice-band share.
-    Heuristic only (nobody can listen); thresholds tuned on the game's own speech-free clips."""
+def voice_flags(rows, rms_min=-65.0):
+    """Per-second voice flag from the 3 s neighbourhood: voiced frames >= 25 %, f0 in 85-300 Hz, and pitch
+    that moves (log f0 SD >= 0.05 within the second or a change of > 6 % between neighbours), which separates
+    speech from steady tonal drones. Heuristic only (nobody can listen)."""
+    n = len(rows)
     flags = []
-    for r in rows:
-        t, rms, lf, vs, hf, mod, cv = r
-        flags.append(bool(rms > rms_min and mod >= 0.35 and vs > -9.0 and cv > 0.5))
+    for i in range(n):
+        lo, hi = max(0, i - 1), min(n, i + 2)
+        nb = rows[lo:hi]
+        ok = [r for r in nb if r[5] >= 0.25 and 85 <= r[6] <= 300 and r[1] > rms_min]
+        if len(ok) >= 2:
+            f0s = [r[6] for r in ok]
+            moves = max(f0s) / min(f0s) > 1.06 or max(r[7] for r in ok) >= 0.05
+            flags.append(bool(moves))
+        else:
+            flags.append(False)
     return flags
 
 
