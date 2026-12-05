@@ -1,118 +1,102 @@
-# T14 recording script for the human: Episode 1 (Home Alone), game-only audio
+# Recording script for the human: Fears to Fathom Episode 1 (itch build v1.1.2, Windows)
 
-**DRAFT.** Written 2026-12-05 by T14 before the code analysis (T11, T12). The route, the test list and the mic test levels get refined once the code analysis says which rooms, surfaces and mic thresholds exist. Do not start recording from this draft alone; wait for the final version and the matching entry in `HUMAN_TODO.md`.
+Final version (T14, 2026-12-05). Optional but valuable: the audio report stands without it, but this gives the only **absolute levels** and clean (lossless) reference sounds. HUMAN_TODO H9.
 
-Why: the public recordings (`evidence/recordings/sources.md`) are lossy (AAC 128-192 kbps), often have commentary, and have unknown volume settings. A clean capture gives true levels, the full spectrum up to 20 kHz, and controlled tests (silence, steps, doors, mic). Phase A stands without it; it makes the measured numbers much firmer.
+What we want to settle (from the code and file analysis): real loudness of beds, footsteps and stings at the game's own output; whether night footsteps are masked by the loud bed; which side of the bedroom door is the "quiet" bed state; how stereo clips on 3D sources sum (Unity spread 0); reverb versus designed decay in sting tails; whether the loop gaps are audible; the mic threshold.
 
-Nothing is recorded of yourself except in the mic tests (section 6). No commentary at any time. Do not talk, do not play music, do not run chat or voice apps.
+Rules: **no commentary, no music, no chat apps, no alt-tab, no pause** during a take (alt-tab also stops the game's mic). Keep every Windows and OBS volume unchanged from the first calibration to the last take. Never normalise or amplify anything.
 
-## 1. What you need
+## 1. Setup (once, about 20 min)
 
-- Windows 10/11 PC that runs Episode 1 (free on Steam, appid 1671340).
-- Headphones or speakers are irrelevant for capture (it records the game's digital output), but you need to hear nothing; leave them connected so the game finds an output device.
-- OBS Studio (current version) or, for audio only, Audacity (3.x). OBS is preferred because it also gives the matching video.
-- A microphone for the mic mechanic (section 6) and a second device that plays a test tone (a phone with a tone-generator app or a web tone generator is enough).
-- About 30 GB free disk. Total recording time about 60-90 minutes.
+1. Windows: Sound > output device the game uses: master volume **100 %**. mmsys.cpl > Playback > device > Properties: Advanced: **48000 Hz, 24 bit**; Enhancements **off**; Spatial sound **Off**. Turn off vendor effects (Realtek, Nahimic, Sonic Studio...). Volume mixer: game and OBS at 100 %. Focus assist / Do Not Disturb on. Close browser and chat.
+2. Mic (for section 7): Recording tab > the mic > Levels: set once, **write down** level % and boost dB; enhancements off; "Listen to this device" off. Settings > Privacy > Microphone: allow desktop apps. Make this mic the **default** input (the game opens `devices[0]` but reads the default device).
+3. Game: run the itch build v1.1.2 (note the build in the log), windowed or full screen, any resolution. The game has no audio settings; nothing to set.
+4. OBS Studio (current):
+   - Settings > Audio: Sample Rate **48 kHz**, Stereo; Desktop Audio and Mic/Aux **Disabled** (the sources below do the job). Windows audio ducking: **Do nothing**.
+   - Sources: **Game Capture** or Window Capture (video, only to identify scenes); **Application Audio Capture** set to the game .exe (OBS 28+, Win 10 2004+). If missing, use Desktop Audio and keep the PC otherwise silent.
+   - Audio Mixer: faders **0.0 dB**, no filters on any source (no gain, compressor, limiter, noise suppression/gate).
+   - For the mic test (section 7) add an **Audio Input Capture** source on the same mic, no filters.
+   - Settings > Output > Advanced > Recording: Matroska (.mkv), video x264/NVENC ~12 Mbps, **Audio Encoder FFmpeg PCM 24-bit** (or FLAC; if only AAC, 320 kbps and say so in the log). Audio tracks **1 and 2**. Advanced Audio Properties: game audio source on **track 1 only**, mic source on **track 2 only**, 32 bit float where offered.
+5. Run `record_ep1.ps1` (same folder; right-click > Run with PowerShell). It creates `C:\ftf_ep1\` with `wav\`, `mkv\`, the log file `e1_log.txt` from the sheet in section 9, and `cal_1khz_-20dBFS.wav` (see section 2).
 
-## 2. Windows settings (once, before recording)
+## 2. Calibration (5 min)
 
-1. Sound settings, Output: pick the device the game will use. Set **Master volume 100 %**.
-2. Sound control panel (mmsys.cpl) > Playback > the device > Properties:
-   - Advanced tab: Default Format **48000 Hz, 24 bit**. Untick "Allow applications to take exclusive control" (keeps loopback working).
-   - Enhancements: **Disable all enhancements** (or "Audio Enhancements: Off" on Windows 11). No loudness equalisation, no bass boost, no virtual surround.
-   - Spatial sound tab: **Off** (no Windows Sonic, no Dolby Atmos, no DTS).
-3. Volume mixer: the game and OBS at **100 %**. Close everything else that makes sound (browser, chat, notifications). Turn on Do Not Disturb / Focus assist.
-4. Vendor audio software (Realtek, Nahimic, Sonic Studio, Razer, SteelSeries): disable effects, EQ and "game mode" or "surround".
-5. Microphone for section 6: Recording tab > the mic > Properties > Levels: set and **write down** the input level (percent) and boost (dB). Enhancements off, "Listen to this device" off.
+Purpose: prove that the chain from game to file has unity gain, so levels in the files equal what the game outputs. (The Windows test tone is not calibrated; do not use it.)
 
-## 3. Game settings
+1. Play `C:\ftf_ep1\cal_1khz_-20dBFS.wav` (1 kHz sine, exactly -20 dBFS peak, 20 s) in any player (Windows Media Player, VLC) to the **same output device at 100 %** while OBS records the **Desktop Audio** (enable it temporarily at 0 dB, disable Application Audio Capture) for 20 s. File `e1_cal_tone1k_t01`. Then record the same tone with Application Audio Capture on the player .exe: `e1_cal_tone1k_t02`. Expected peak -20 dBFS (-20.0 +/- 0.1); we compare. If it differs, note it and do not "fix" it.
+2. Record **10 s of digital silence** (nothing playing, OBS running): `e1_cal_silence_t01` (noise floor).
+3. Optional (needs a phone sound-meter app or meter, about 10 min): with the speakers or headphones you will listen on at their usual setting, play the tone again and note the dB SPL at the ear/mic position. Only one number; it tells how loud the game is for a real player.
+4. Write down: Windows master %, OBS fader dB, device, format.
 
-- Run at the default quality, any window or full-screen mode, 1920x1080 if possible. Note the resolution in the log.
-- In the in-game audio/settings menu: master volume to **maximum** (100 %). Write down every audio slider you see and its value (the log sheet, section 8). If there is a language option, leave English.
-- Note the game version (Steam > Properties > Updates, or the build id).
+## 3. Menu (about 3 min)
 
-## 4. OBS settings
+1. Start recording, wait 3 s. Start the game and stay in the main menu **30 s** untouched (drone loop, 0.35). `e1_menu_idle_t01`.
+2. Hover each button once, click each once (hover + click sources at 1.0), 3 s pauses: `e1_menu_click_t01` (about 30 s). Do not start the game yet.
 
-Settings > Audio:
-- Sample Rate **48 kHz**, Channels **Stereo**.
-- Desktop Audio: **Default** (or the exact game output device). Desktop Audio 2, Mic/Aux 1-4: **Disabled** (for sections 5-7; see section 6 for the mic test).
-- Settings > Audio > Advanced: Monitoring Device Default (monitoring itself off), Windows audio ducking **Do nothing**.
+## 4. Evening scene (about 40 min)
 
-Add sources:
-- **Game Capture** (or Window Capture) for the video. Better for audio isolation: add **Application Audio Capture** (OBS 28+, Windows 10 2004+) set to the game's .exe, and leave Desktop Audio disabled. This records only the game, with no system sounds. If the option is missing, use Desktop Audio and keep everything else silent.
-- In Audio Mixer: every fader at **0.0 dB**, no filters on the audio source (no gain, no compressor, no limiter, no noise suppression, no noise gate).
+Take names below are the `<scene>_<test>`; add `_t01`. Start recording, wait 3 s, do the test, wait 3 s, stop. Do not skip the 3 s margins.
 
-Settings > Output > Recording (Advanced mode):
-- Type Standard, Recording Format **Matroska (.mkv)** (survives crashes), Video Encoder x264 or NVENC at about 12 Mbps is enough (video is only for scene identification), Audio Encoder **FFmpeg PCM 24-bit** or **FLAC**; if only AAC is offered, use AAC 320 kbps and say so in the log. Audio Track: **1 only**.
-- Settings > Video: base and output resolution 1920x1080, 30 or 60 fps.
+1. **Bed start with alarm fade-in**: start recording on the menu, press Start, keep still on the Bed rig. Record until the alarm fade has finished and you can move (at least **45 s** after the scene loads; the alarm rises 0 to 0.75 in 0.005 steps per 0.1 s, 15 s or longer). `e1_bed_start_alarm_t01`. Do not touch the alarm until the end of the take, then dismiss it.
+2. **Bedroom, door shut vs open (the open point: which side is quiet).** Stand still, camera still, 30 s each:
+   - `e1_bedroom_still_doorshut`: close the bedroom door while standing close to it **inside** the room. Say in the log where you stood (1 m / 2 m from the door, inside).
+   - `e1_bedroom_still_dooropen`: open the door, stand still inside, 30 s.
+   - `e1_bedroom_still_doorshut_far`: close the door and then step well back (3-4 m) inside, 30 s. If the bed level differs from the first take, the strips set the level and you have found the side.
+   - `e1_bedroom_doorstep_inside` and `..._outside`: stand on the inside side of the door, then on the outside side, with the door **shut**, 15 s each. Listen on headphones and write down in the log "louder / quieter" at each; the recording will show the step.
+   - `e1_bedroom_doortoggle`: stand inside right at the door and open and close it 3 times, 5 s apart (the bed should jump +12 dB in one step).
+3. **Parents' door** (the other upstairs door, forced to 0.05 volume): `e1_parents_door_t01`: open and close it 3 times from the hall, 5 s apart; also stand still 15 s on each side of it, shut.
+4. **Hallway upstairs**: `e1_hall_still`, 30 s, still.
+5. **Kitchen near the fridge** (room tone loop, 3D): `e1_kitchen_still_fridge` at about 1 m from the fridge, 30 s; `e1_kitchen_still_far` at about 4 m, 30 s. Optional: stay by the fridge 280 s to catch the 1.6 s loop gap (every 274 s): `e1_kitchen_fridgeloop`.
+6. **Living room / sofa, TV on**: `e1_living_still_tv`: switch the TV on, stand/sit still on the sofa, 60 s (124 s and 53 s tracks play through a 3D source). Then switch the TV off and record `e1_living_still_tvoff`, 30 s.
+7. **Radio, three switch-ons**: `e1_living_radio_t01`: switch the radio on three times in a row, listening 12 s (clip 1, 9.6 s loop), 65 s (clip 2) and 20 s (song, 154 s) before switching on again. If it cycles differently, keep going and log the order. Switch off at the end.
+8. **Walking** (use the keys of the game; log them): each 30 s, straight line, turn, return, camera level:
+   - `e1_hall_walkwood` (wood floor, normal walk); `e1_hall_walkcarpet` (the carpet runner, two crossing passes); `e1_hall_sprintwood` 15 s; `e1_hall_crouchwood` 20 s; `e1_hall_stairs` up and down 3 times.
+   - Optional: `e1_living_walkcarpet` (the living room may be silent: "unmapped colliders").
+9. **Doors downstairs**: `e1_hall_door_inside`, `e1_hall_door_front` (open/close 3 times, 4 s pauses, standing next to the door), `e1_hall_door_far`: the same from 4 m away.
+10. **Evening stare sting**: if you reach the "Stare Grandpa" moment in normal play, keep recording 30 s before to 30 s after: `e1_all_stare_t01`. Do not look for it specially.
 
-Level check before the first take: start recording 10 s of game main menu; stop; open the file in Audacity or play it back; the meter must not clip (no red). Do **not** lower any volume to avoid clipping; report it instead.
+## 5. Night scene (about 40 min)
 
-Audacity alternative (audio only, no video): Audio Setup > Host **Windows WASAPI**, Recording Device = the output device with "(loopback)", Channels 2 (Stereo), Project Rate **48000 Hz**, Sample format **32-bit float** in Preferences > Quality. Record, then File > Export > WAV, 48 kHz, 24-bit PCM (or 32-bit float). A marker (Ctrl+B) per test helps.
+1. **Night start, standing still 90 s** (horror builder drone from t = 0, near-2D at 0.058, 82 s; second bed from t = 5.5 s): start recording on the evening level end/loading, load the night scene, do **not move** for **90 s**. `e1_bed_nightstart_still_t01`. Keep it going to 180 s for the 119 s loop hole in the dark bed: `e1_bed_nightstart_still_180s` (one of the two files is enough; do 180 s once if time is short).
+2. **Night quiet room and hall**: `e1_bedroom_night_doorshut`, `e1_bedroom_night_dooropen`, `e1_hall_night_still` (hall / downstairs, door open), each 30 s still.
+3. **Night footsteps, masked or not**: `e1_hall_night_walkwood` 30 s, walking in the open (loud bed state), and `e1_bedroom_night_walk` 15 s with the door shut inside the room (quiet bed state). Log which one you hear steps in (you can listen on headphones; the files decide).
+4. **Fridge tone** (night 0.5): `e1_kitchen_night_still_fridge` 30 s.
+5. **Notifications**: the phone messages (`notif`) arrive in normal play; do not trigger them specially.
 
-## 5. Tests (record each as its own file, game only, no talking)
+## 6. Scares (about 20 min, play normally, each 60-90 s of recording)
 
-Each test gets one or more takes. Start recording, wait 3 s, do the test, wait 3 s, stop. Times below are the test duration.
+Keep recording from 30 s before to 30 s after. **Exit-door scare** (the big one): `e1_door_scare_exit_t01`. Open the exit door, stand still and listen to the silence the code builds (beds stopped), then step on the door trigger with the cube in view; the sting plays 0.2 s after the figure and the game quits 11 s later (OBS keeps the file; stop recording afterwards). Keep your **Windows volume at 100 %**: this is the loudest sound in the game (+1.5 dBFS predicted); lower your headphone volume (hardware knob) or take them off before it, not the Windows/OBS levels. If the file clips, report it.
 
-| Test id | What to do | Length |
-|---|---|---|
-| `menu_idle` | Main menu, do not touch mouse or keyboard | 30 s |
-| `menu_click` | Hover and click each menu button once (Start, Options, Quit hover) | about 30 s |
-| `room_<name>_still` | Stand still in the room, no camera movement; one file per room (names to be fixed after T12; likely: bedroom, hallway, living room, kitchen, bathroom, basement/garage) | 30 s each |
-| `walk_<surface>` | Walk at normal speed in a straight line on each floor surface, then turn and come back; surfaces to be fixed after T12 (likely: carpet, wood, tile, stairs, outdoor). Note the key held (walk vs sprint if the game has both). | 30 s each |
-| `walk_sprint_<surface>` | Same with sprint, if available | 15 s |
-| `door_<name>_open_close` | Open and close each door type 3 times with pauses of 3 s (interior, front door, cupboard, fridge if interactive) | 30 s each |
-| `props_<name>` | Interact with every interactable that has a sound (switch, phone, TV, tap, drawer, pickup) 3 times each, pauses 3 s | 30-60 s each |
-| `scare_<n>` | The scripted scare(s): play the route until the event; keep recording from 30 s before to 30 s after. Do not restart in the middle. | 60-90 s each |
-| `mic_*` | See section 6 | see below |
-| `full_run` | One uninterrupted playthrough of the whole episode, no pauses; write down the wall-clock time you start | whole episode |
+Optional: the chase (`e1_all_chase_t01`), hide-room chain (lit windows, shatter, doorbell, phone message; `e1_all_hideroom_t01`).
 
-Notes for all tests: keep the camera still unless the test says otherwise; stay out of the ambient noise of other rooms (stay inside the room); do not pause; do not alt-tab. If a sound you did not expect happens, keep the file and add a note.
+## 7. Window mic test (the mic mechanic; about 30 min)
 
-## 6. Microphone mechanic test (Episode 1 asks for a microphone)
+Trigger (from the code): in the night scene, **crouched** inside the "Ground Window Big" blind trigger with the figure ("hello grandpa") **on screen**, any mic frame with **peak > -10 dBFS** makes the figure stare (one-shot: sting `HORROR BUILT`, 0.2 s later camera shake and the "scared" one-shot). The figure appears after you drink the water and enter the "call mum" alert trigger. Crouching there without noise plays the `eerie` clip once.
 
-Goal: learn how the game's mic input level maps to the in-game reaction. The code analysis (T11) will say which loudness thresholds matter; this part may be shortened or extended then. The microphone is plugged in and selected as the game's (or Windows) default input; OBS records the **game audio** only (the mic is not recorded by OBS). Optionally add the mic as a second track for reference; label it in the log.
+Setup: OBS records the mic on **track 2** (section 1); do not change the Windows mic level from now on. The game stays in the foreground the whole time (focus loss stops the mic).
 
-Known input levels, two options (do both if you can):
+Per run (restart the night scene for each run; the event is one-shot): get to the window, crouch, figure on screen, then run a **ladder** with 5 s pauses, ascending only, and stop as soon as the stare fires:
+1. Silence 10 s (room quiet, keyboard untouched; the crouch key press itself is a possible trigger, note it).
+2. **Tone from a phone**, 1 kHz sine, at the mic, volume step noted. Distances 100 cm, 30 cm, 10 cm, 10 s each.
+3. **Speech**, the word "hello": quiet (whisper), normal, loud, each 3 times, 10 cm from the mic, 3 s apart.
+4. Clap once at 30 cm, then once at 10 cm.
+5. If still nothing: shout.
+Run 1 `e1_window_mic_ladder_t01` (full ladder). Run 2 `..._t02` in the opposite spirit: start at normal speech, to see whether a frame-rate-limited detection misses short peaks. Control run `e1_window_mic_standing_t01`: figure on screen, **standing** (not crouched), loud shout; the stare must **not** fire. Mic-in-game on/off: `e1_window_mic_unplugged_t01`: mic unplugged before starting the game, same ladder (note: nothing should happen, no crash).
 
-A. Tone from a second device. Phone speaker or small speaker playing a **1 kHz sine tone** at a fixed volume (note the phone volume step). Place the phone at **10 cm, 30 cm, 100 cm** from the mic, tone on for 10 s each, 5 s silence between. Measure the actual level at the mic with any sound-level-meter app on a third device or from a separate recording of the mic if possible (log the dB SPL reading if you have one). Do not change the Windows mic level between distances.
+Afterwards, from the mic track (track 2), measure/see the peak dBFS at the moment the stare sting starts: that gives the real threshold in the player's own gain. Write in the log which step fired and the time on the recording.
 
-B. Voice. Say the same neutral word ("hello") three times at **quiet / normal / loud**, 10 cm from the mic, 3 s pauses. Same Windows mic level for all.
+## 8. File naming, format
 
-Record per condition: `mic_tone_10cm`, `mic_tone_30cm`, `mic_tone_100cm`, `mic_voice_quiet`, `mic_voice_normal`, `mic_voice_loud`, `mic_silence` (room quiet, 30 s). Do each at the spot in the game where the mic matters (to be named after T11), and repeat `mic_silence` and one loud case at the main menu if the menu also reacts.
+`<ep>_<scene>_<test>_<take>` all lowercase with underscores, `e1_` prefix, take `t01`, `t02`...: e.g. `e1_bed_start_alarm_t01`, `e1_kitchen_still_fridge_t01`, `e1_hall_walkwood_t01`, `e1_window_mic_ladder_t01`. OBS writes MKV; after each session convert (level unchanged):
+`ffmpeg -i in.mkv -map 0:a:0 -ar 48000 -c:a pcm_s24le game.wav` (track 1 = game) and `-map 0:a:1 mic.wav` for the mic track. Keep the originals. No trimming other than cutting to the test with the 3 s margins; no normalisation, no gain.
 
-Also test: mic muted in Windows (note what the game does), mic unplugged before starting the game (note what the game does; send the Player.log excerpt if the game wrote one).
+## 9. Log sheet (`C:\ftf_ep1\e1_log.txt`, the script creates it)
 
-## 7. File naming
+Header: date, Windows version, game build (itch v1.1.2), resolution, output device, default format, enhancements/spatial off (yes/no), Windows master %, mixer % for game and OBS, OBS version, audio source type, encoder, mic model, Windows mic level % and boost dB, phone model and tone volume step, dB SPL reading if any.
+Per file, one line: `file | what happened | surprises (crash, notification sound, took a wrong turn) | what you heard`.
 
-`<ep>_<scene>_<test>_<take>.wav` (video files get the same name with `.mkv`), all lowercase, underscores, no spaces.
+## 10. Time and hand-over
 
-- `<ep>`: `e1`.
-- `<scene>`: `menu`, `bedroom`, `hall`, `living`, `kitchen`, `bath`, `garage`, `outside`, `all` (names final after T12).
-- `<test>`: from the table in section 5, e.g. `still`, `walkcarpet`, `door_front`, `scare1`, `mic_tone30cm`.
-- `<take>`: `t01`, `t02`, ...
+Setup and calibration 25 min, menu 5, evening 40, night 40, scares 20, mic test 30, conversion and log 20: **about 3 hours** (about 2 hours if you skip the optional lines). It can be split over days if the Windows and OBS settings are not changed in between (then repeat the calibration at the start of each day).
 
-Examples: `e1_menu_idle_t01.wav`, `e1_living_still_t01.wav`, `e1_hall_walkwood_t02.wav`, `e1_hall_door_front_t01.wav`, `e1_bedroom_mic_tone30cm_t01.wav`, `e1_all_fullrun_t01.wav`.
-
-Format of the delivered audio: WAV, **48 kHz, 24-bit PCM** (or 32-bit float), stereo, no normalisation, no trimming other than cutting the file to the test (keep the 3 s margins). If OBS wrote MKV with PCM/FLAC, convert without changing level: `ffmpeg -i in.mkv -vn -ar 48000 -c:a pcm_s24le out.wav` (the sample rate argument is a no-op if already 48 kHz). Do not use any "normalise" or "amplify" option anywhere.
-
-## 8. Log sheet (a text file `e1_log.txt` next to the recordings)
-
-- Date, Windows version, game build id, game resolution.
-- Windows: output device, default format, enhancements off (yes/no), spatial sound off (yes/no), master volume, game volume in the mixer.
-- OBS (or Audacity) version, audio source type (Application Audio Capture / Desktop Audio / WASAPI loopback), encoder and bitrate.
-- In-game audio settings: every slider and its value.
-- Mic: model, Windows input level and boost, distance method, phone model and volume step, any dB SPL reading.
-- Per file: one line with the file name, what happened, anything unexpected (a crash, a pause, a notification sound).
-
-## 9. Upload
-
-**Never into the git repository** (audio and game recordings are not committed; project rule 5). Use a private cloud folder (Google Drive, OneDrive, Dropbox, or a file-transfer link), zip or tar the folder (WAV files are large: about 35 MB per minute at 48 kHz/24-bit stereo), and send the link in the Claude session. The agent downloads into `/home/user/ftf_audio_work/recordings/human_e1/` (local only). Keep the originals until the agent confirms the files arrived and their sha256 match (give the sha256 list: PowerShell `Get-FileHash -Algorithm SHA256 *.wav`).
-
-## 10. Open points to settle after the code analysis (T11, T12)
-
-- Final room and surface list, and which doors and props have sounds.
-- Mic thresholds and the exact place to run the mic tests; whether a single loud peak or a sustained level triggers the reaction (then a clap test is added).
-- Whether the game has a sprint and a crouch; add `walk_crouch_*`.
-- Whether the game has radio, TV or phone audio worth separate takes.
-- Whether the in-game volume slider exists (add the 100 %, 50 %, 25 % comparison on one fixed scene to learn its mapping).
+Hand-over: **never into the git repository**. Zip or `7z` the `C:\ftf_ep1\` folder (WAV is about 35 MB per minute; expect 2-4 GB), upload to a private cloud folder (Google Drive, OneDrive, Dropbox) and send the link in the Claude chat; add `Get-FileHash -Algorithm SHA256 *.wav > sha256.txt`. The agent downloads it to `/home/user/ftf_audio_work/recordings/human_e1/` (local only). Keep the originals until the agent confirms.
