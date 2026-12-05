@@ -8,9 +8,9 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T1 | Public links: collect and skim | HAIKU | DONE | `evidence/public/links.csv`, `blocked.md` |
 | T2 | Public claims and developer statements | SONNET | RUNNING | `evidence/public/claims.md`, `dev_statements.md` |
 | T3 | Credibility of public claims | OPUS | TODO | `evidence/public/credibility.md`, `findings_public.md` |
-| T4 | Stack, settings, clip extraction script | SONNET | TODO | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
-| T5 | Clip catalogue | HAIKU | TODO | `evidence/files/clips.csv` |
-| T6 | AudioSources and listeners per scene, verification | SONNET | TODO | `evidence/files/sources.csv`, `listeners.csv`, `scenes.md`, `verification.md` |
+| T4 | Stack, settings, clip extraction script | SONNET | DONE | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
+| T5 | Clip catalogue | HAIKU | DONE | `evidence/files/clips.csv` |
+| T6 | AudioSources and listeners per scene, verification | SONNET | DONE | `evidence/files/sources.csv`, `listeners.csv`, `scenes.md`, `verification.md` |
 | T7 | Shared measurement library + self-tests | OPUS | RUNNING | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
 | T8 | Per-clip measurements | SONNET | TODO | `evidence/files/clip_measurements.csv` |
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |

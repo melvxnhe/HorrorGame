@@ -7,7 +7,11 @@ import UnityPy
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
 data, out, clipmap = sys.argv[1:4]
-SCENES = {'level0': 'main menu', 'level1': 'Scene 1', 'level2': 'Scene 1 Dark'}   # build order from globalgamemanagers BuildSettings
+def _scenes():  # levelN = build index N; names come from BuildSettings in globalgamemanagers
+    for o in UnityPy.load(os.path.join(data, 'globalgamemanagers')).objects:
+        if o.type.name == 'BuildSettings':
+            return {'level%d' % i: os.path.splitext(os.path.basename(p))[0] for i, p in enumerate(o.read_typetree()['scenes'])}
+SCENES = _scenes()
 ASSETS = ['resources.assets', 'sharedassets0.assets', 'sharedassets1.assets', 'sharedassets2.assets', 'globalgamemanagers.assets']
 ROLLOFF = {0: 'Logarithmic', 1: 'Linear', 2: 'Custom'}
 
