@@ -1,0 +1,50 @@
+{
+ "scenes": {
+  "main menu": {
+   "file": "level0",
+   "gameobjects": 1379
+  },
+  "Scene 1": {
+   "file": "level1",
+   "gameobjects": 2499
+  },
+  "Scene 1 Dark": {
+   "file": "level2",
+   "gameobjects": 2807
+  },
+  "(asset) resources.assets": {
+   "file": "resources.assets",
+   "gameobjects": 0
+  },
+  "(asset) sharedassets0.assets": {
+   "file": "sharedassets0.assets",
+   "gameobjects": 0
+  },
+  "(asset) sharedassets1.assets": {
+   "file": "sharedassets1.assets",
+   "gameobjects": 4
+  },
+  "(asset) sharedassets2.assets": {
+   "file": "sharedassets2.assets",
+   "gameobjects": 0
+  },
+  "(asset) globalgamemanagers.assets": {
+   "file": "globalgamemanagers.assets",
+   "gameobjects": 0
+  }
+ },
+ "unreadable_monobehaviours": [
+  [
+   "level1",
+   10255
+  ],
+  [
+   "level2",
+   10992
+  ],
+  [
+   "resources.assets",
+   437
+  ]
+ ]
+}

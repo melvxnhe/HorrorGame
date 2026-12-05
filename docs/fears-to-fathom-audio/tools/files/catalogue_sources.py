@@ -41,8 +41,15 @@ def tt(o):
         except Exception as e: tcache[k] = None
     return tcache[k]
 
+import struct
+def raw_script_ptr(o):
+    # MonoBehaviour layout is fixed: PPtr m_GameObject (4+8), m_Enabled (1, padded to 4), PPtr m_Script (4+8).
+    # The typetree generator misreads m_Script here (bogus file id), so it is read from raw bytes.
+    b = o.get_raw_data()
+    fid, pid = struct.unpack_from('<iq', b, 16)
+    return {'m_FileID': fid, 'm_PathID': pid}
 def script_name(o, t):
-    r = resolve(o, t['m_Script'], own_file[id(o.assets_file)])
+    r = resolve(o, raw_script_ptr(o), own_file[id(o.assets_file)])
     so = index.get(r) if r else None
     if so is None: return '?'
     s = tt(so)

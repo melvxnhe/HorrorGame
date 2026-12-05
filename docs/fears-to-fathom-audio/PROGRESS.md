@@ -6,7 +6,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 |---|---|---|---|---|
 | T0 | Research plan | FABLE | DONE | `research_plan.md` |
 | T1 | Public links: collect and skim | HAIKU | DONE | `evidence/public/links.csv`, `blocked.md` |
-| T2 | Public claims and developer statements | SONNET | TODO | `evidence/public/claims.md`, `dev_statements.md` |
+| T2 | Public claims and developer statements | SONNET | RUNNING | `evidence/public/claims.md`, `dev_statements.md` |
 | T3 | Credibility of public claims | OPUS | TODO | `evidence/public/credibility.md`, `findings_public.md` |
 | T4 | Stack, settings, clip extraction script | SONNET | TODO | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
 | T5 | Clip catalogue | HAIKU | TODO | `evidence/files/clips.csv` |
