@@ -42,7 +42,11 @@ fetch_one() {
   local url="https://archive.org/download/$ident/$(enc "$path")"
   if [ ! -s "$d/audio_orig.m4a" ] || [ ! -s "$d/video_lowres.mp4" ]; then
     if [ "$deriv" != "-" ]; then
-      ffmpeg -nostdin -v error -y -i "$url" -vn -c:a copy -f ipod "$d/audio_orig.m4a.part" || return 1
+      # Whole-file download first (HTTP range seeking per audio chunk is far slower), then local extract, then delete.
+      curl -sS -L --fail -C - --retry 5 -o "$d/src_orig.mp4" "$url" || return 1
+      ffmpeg -nostdin -v error -y -i "$d/src_orig.mp4" -vn -c:a copy -f ipod "$d/audio_orig.m4a.part" || return 1
+      ffprobe -v error -show_format -show_streams -of json "$d/src_orig.mp4" > "$d/probe_source.json" || true
+      rm -f "$d/src_orig.mp4"
       mv "$d/audio_orig.m4a.part" "$d/audio_orig.m4a"
       curl -sS -L --fail -C - -o "$d/video_lowres_src.mp4" "https://archive.org/download/$ident/$(enc "$deriv")" || return 1
       ffmpeg -nostdin -v error -y -i "$d/video_lowres_src.mp4" -an -c:v copy -f mp4 "$d/video_lowres.mp4.part" || return 1
@@ -56,7 +60,7 @@ fetch_one() {
   fi
   [ -s "$d/audio_48k_f32.wav" ] || ffmpeg -nostdin -v error -y -i "$d/audio_orig.m4a" -ar 48000 -c:a pcm_f32le "$d/audio_48k_f32.wav" || return 1
   ffprobe -v error -show_format -show_streams -of json "$d/audio_orig.m4a" > "$d/probe_audio.json"
-  ffprobe -v error -show_format -show_streams -of json "$url" > "$d/probe_source.json" || true
+  [ -s "$d/probe_source.json" ] || ffprobe -v error -show_format -show_streams -of json "$url" > "$d/probe_source.json" || true
   (cd "$d" && sha256sum audio_orig.m4a audio_48k_f32.wav video_lowres.mp4 > sha256.txt)
   echo "DONE $id"
 }

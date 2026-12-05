@@ -1,0 +1,162 @@
+clip,scene,context,path_id,source_object,source_volume,scale,volume_override,loop,volume_basis,spatial_blend,note
+Drone Fluttering Madness,main menu,AudioSource sounds/music,5858,sounds/music,0.35,1.0,,True,serialized,0.0,
+mm button click,main menu,AudioSource sounds/mm button click sound,5859,sounds/mm button click sound,1.0,1.0,,False,serialized,0.0,
+button hover,main menu,AudioSource sounds/button hover,5860,sounds/button hover,1.0,1.0,,False,serialized,0.0,
+car-drive,Scene 1,AudioSource carSpawner/CAR spawner (1)/Car_Gray,9019,carSpawner/CAR spawner (1)/Car_Gray,1.0,1.0,,False,serialized,1.0,
+notif,Scene 1,AudioSource Notification/Notification (LeanPulse),9020,Notification/Notification (LeanPulse),1.0,1.0,,False,serialized,0.0,
+eerie strings,Scene 1,AudioSource Stare Grandpa,9024,Stare Grandpa,1.0,1.0,,False,serialized,0.0,
+dog bark long,Scene 1,AudioSource sounds/blind down,9026,sounds/blind down,0.505,1.0,,False,serialized,1.0,
+eerie strings,Scene 1,AudioSource Grandpa walking up/Grandpa walking up,9030,Grandpa walking up/Grandpa walking up,1.0,1.0,,False,serialized,0.0,
+creepy hello placeholder,Scene 1,AudioSource hello grandpa,9031,hello grandpa,1.0,1.0,,True,serialized,1.0,"never played (playOnAwake off, no Play() caller): looped flag moot"
+car-drive,Scene 1,AudioSource carSpawner/CAR spawner/Car_Gray,9032,carSpawner/CAR spawner/Car_Gray,1.0,1.0,,False,serialized,1.0,
+car-drive,Scene 1,AudioSource carSpawner/CAR spawner (1)/Car_Red,9034,carSpawner/CAR spawner (1)/Car_Red,1.0,1.0,,False,serialized,1.0,
+kitchen_roomtone_with_refrigerator_002,Scene 1,AudioSource sounds/refg sound,9043,sounds/refg sound,0.9,1.0,,True,serialized,1.0,
+eating lasagna,Scene 1,AudioSource sounds/FOOD SOUND,9049,sounds/FOOD SOUND,0.12,1.0,,True,serialized,0.0,
+car-drive,Scene 1,AudioSource carSpawner/CAR spawner/Car_Red,9052,carSpawner/CAR spawner/Car_Red,1.0,1.0,,False,serialized,1.0,
+doorbell,Scene 1 Dark,AudioSource sounds/Door Bell,9751,sounds/Door Bell,1.0,1.0,,False,serialized,1.0,
+370937__inspectorj__horror-violin-tremolo-cluster-b,Scene 1 Dark,AudioSource g_father_fixed,9752,g_father_fixed,0.436,1.0,,False,serialized,0.0,
+HELLO DADA,Scene 1 Dark,AudioSource hello grandpa,9757,hello grandpa,1.0,1.0,,True,serialized,1.0,"never played (playOnAwake off, no Play() caller): looped flag moot"
+glass shatter,Scene 1 Dark,AudioSource sounds/Glass Shatter,9758,sounds/Glass Shatter,0.296,1.0,,False,serialized,1.0,
+horror builder,Scene 1 Dark,AudioSource sounds/HORROR BUILDER,9760,sounds/HORROR BUILDER,0.058,1.0,,False,serialized,0.293,
+floor creaks,Scene 1 Dark,AudioSource floor creaks,9765,floor creaks,1.0,1.0,,False,serialized,1.0,
+small jumpscare,Scene 1 Dark,AudioSource sounds/HORROR BUILT,9766,sounds/HORROR BUILT,0.353,1.0,,False,serialized,0.0,
+hello grandpa jumpscare,Scene 1 Dark,AudioSource hello grandpa jumpscare,9767,hello grandpa jumpscare,1.0,1.0,,False,serialized,1.0,"never played (playOnAwake off, no Play() caller): looped flag moot"
+futureistic heartbeat,Scene 1 Dark,AudioSource sounds/Deathsound,9769,sounds/Deathsound,0.7,1.0,,False,serialized,0.0,
+kitchen_roomtone_with_refrigerator_002,Scene 1 Dark,AudioSource sounds/refg sound,9770,sounds/refg sound,0.5,1.0,,True,serialized,1.0,
+eating,Scene 1 Dark,AudioSource sounds/FOOD SOUND,9777,sounds/FOOD SOUND,1.0,1.0,,True,serialized,0.0,
+intruder footsteps creaks,Scene 1 Dark,AudioSource Intruder footsteps,9779,Intruder footsteps,1.0,1.0,,False,serialized,1.0,
+eerie,Scene 1 Dark,AudioSource sounds/EERIE,9781,sounds/EERIE,0.7,1.0,,False,serialized,0.0,
+ending music placeholder,Scene 1 Dark,AudioSource sounds/ending music,9782,sounds/ending music,0.7,1.0,,False,serialized,0.0,
+jumpScare1,Scene 1 Dark,AudioSource Parents Room Grandpa,9784,Parents Room Grandpa,1.0,1.0,,False,serialized,1.0,
+notif,Scene 1 Dark,AudioSource Notification/Notification (LeanPulse),9785,Notification/Notification (LeanPulse),1.0,1.0,,False,serialized,0.0,
+police-siren,Scene 1 Dark,AudioSource cop car/PoliceLight/sound,9786,cop car/PoliceLight/sound,1.0,1.0,,True,serialized,1.0,
+WOOD FLOOR FOOT 1,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+WOOD FLOOR FOOT 3,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+WOOD FLOOR FOOT 4,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+WOOD FLOOR FOOT 6,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+WOOD FLOOR FOOT 7,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Grass_01,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Grass_02,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Grass_03,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Grass_04,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Concrete-01,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Concrete-02,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Concrete-03,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Concrete-04,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Concrete-05,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Carpet-01,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Carpet-02,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Carpet-03,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Carpet-04,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+Carpet-05,Scene 1,footstep PlayOneShot Volume/10 (FirstPersonAIO),9055,FirstPerson-AIO,1.0,0.9,,False,serialized,0.0,scripts_analysis.md s3: 0.9 evening; surface set chosen by floor PhysicMaterial
+WOOD FLOOR FOOT 1,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+WOOD FLOOR FOOT 3,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+WOOD FLOOR FOOT 4,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+WOOD FLOOR FOOT 6,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+WOOD FLOOR FOOT 7,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Grass_01,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Grass_02,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Grass_03,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Grass_04,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Concrete-01,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Concrete-02,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Concrete-03,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Concrete-04,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Concrete-05,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Carpet-01,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Carpet-02,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Carpet-03,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Carpet-04,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+Carpet-05,Scene 1 Dark,footstep PlayOneShot Volume/10 (FirstPersonAIO),9783,FirstPerson-AIO,1.0,0.272,,False,serialized,0.0,scripts_analysis.md s3: 0.272 night
+door_open_004,Scene 1,"door one-shot, downstairs door source",9036,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,1.0,1.0,,False,serialized,1.0,
+door_close_003,Scene 1,"door one-shot, downstairs door source",9036,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,1.0,1.0,,False,serialized,1.0,
+door_open_004,Scene 1,"door one-shot, upstairs door (globalDoorVolume)",9038,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_close_003,Scene 1,"door one-shot, upstairs door (globalDoorVolume)",9038,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_open_004,Scene 1,"door one-shot, upstairs door (1) (globalDoorVolume)",9039,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_close_003,Scene 1,"door one-shot, upstairs door (1) (globalDoorVolume)",9039,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_open_004,Scene 1 Dark,"door one-shot, downstairs door source",9761,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,1.0,1.0,,False,serialized,1.0,
+door_close_003,Scene 1 Dark,"door one-shot, downstairs door source",9761,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,1.0,1.0,,False,serialized,1.0,
+door_open_004,Scene 1 Dark,"door one-shot, upstairs door (globalDoorVolume)",9763,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_close_003,Scene 1 Dark,"door one-shot, upstairs door (globalDoorVolume)",9763,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_open_004,Scene 1 Dark,"door one-shot, upstairs door (1) (globalDoorVolume)",9764,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_close_003,Scene 1 Dark,"door one-shot, upstairs door (1) (globalDoorVolume)",9764,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,0.05,1.0,0.05,False,script_override,1.0,soundManager.Start forces 0.05
+door_open_004,Scene 1 Dark,exit door one-shot (DoorHelloGrandpa),9774,useable props/exit door/Door_Inside,0.281,1.0,,False,serialized,1.0,
+door_close_003,Scene 1 Dark,exit door one-shot (DoorHelloGrandpa),9774,useable props/exit door/Door_Inside,0.281,1.0,,False,serialized,1.0,
+refrigerator open,Scene 1,fridge door one-shot,9025,useable props/Fridge/Fridge_Doors,1.0,1.0,,False,serialized,1.0,
+Refrigerator Close,Scene 1,fridge door one-shot,9025,useable props/Fridge/Fridge_Doors,1.0,1.0,,False,serialized,1.0,
+refrigerator open,Scene 1 Dark,fridge door one-shot,9753,useable props/Fridge/Fridge_Doors,1.0,1.0,,False,serialized,1.0,
+Refrigerator Close,Scene 1 Dark,fridge door one-shot,9753,useable props/Fridge/Fridge_Doors,1.0,1.0,,False,serialized,1.0,
+Blind up,Scene 1,blind one-shot (blindVolume 0.5),9027,BLINDS/blinds1 skeleton (4)/blinds1 blinds,1.0,0.5,,False,serialized,1.0,
+Blind down,Scene 1,blind one-shot (blindVolume 0.5),9027,BLINDS/blinds1 skeleton (4)/blinds1 blinds,1.0,0.5,,False,serialized,1.0,
+Blind up,Scene 1 Dark,blind one-shot (blindVolume 0.5),9754,BLINDS/blinds1 skeleton (4)/blinds1 blinds,1.0,0.5,,False,serialized,1.0,
+Blind down,Scene 1 Dark,blind one-shot (blindVolume 0.5),9754,BLINDS/blinds1 skeleton (4)/blinds1 blinds,1.0,0.5,,False,serialized,1.0,
+alarm off,Scene 1,alarm-off one-shot (sleepCamRaycast),,,1.0,0.5,1.0,False,assumed,0.0,"scale 0.5 from code; source volume not mapped, 1.0 assumed"
+alarm off,Scene 1 Dark,alarm-off one-shot (sleepCamRaycast),,,1.0,0.5,1.0,False,assumed,0.0,"scale 0.5 from code; source volume not mapped, 1.0 assumed"
+tv on,Scene 1,TV body source one-shot,9035,useable props/MAIN TV,0.816,1.0,,False,serialized,1.0,
+tv off,Scene 1,TV body source one-shot,9035,useable props/MAIN TV,0.816,1.0,,False,serialized,1.0,
+radio 1,Scene 1,radio loop (source set to loop by code),9045,useable props/D_Radio,1.0,1.0,,True,serialized,1.0,
+radio 2,Scene 1,radio loop (source set to loop by code),9045,useable props/D_Radio,1.0,1.0,,True,serialized,1.0,
+radio gloomy sunday rev,Scene 1,radio loop (source set to loop by code),9045,useable props/D_Radio,1.0,1.0,,True,serialized,1.0,
+click 1,Scene 1,radio switch click (child source),9047,useable props/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+click 2,Scene 1,radio switch click (child source),9047,useable props/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+click 3,Scene 1,radio switch click (child source),9047,useable props/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+radio 1,Scene 1 Dark,radio loop (source set to loop by code),9772,interior stuff/D_Radio,1.0,1.0,,True,serialized,1.0,
+radio 2,Scene 1 Dark,radio loop (source set to loop by code),9772,interior stuff/D_Radio,1.0,1.0,,True,serialized,1.0,
+radio gloomy sunday rev,Scene 1 Dark,radio loop (source set to loop by code),9772,interior stuff/D_Radio,1.0,1.0,,True,serialized,1.0,
+click 1,Scene 1 Dark,radio switch click (child source),9775,interior stuff/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+click 2,Scene 1 Dark,radio switch click (child source),9775,interior stuff/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+click 3,Scene 1 Dark,radio switch click (child source),9775,interior stuff/D_Radio/click,1.0,1.0,,False,serialized,1.0,
+hmm,Scene 1,book click one-shot (scale 0.2),9046,useable props/book click detector,1.0,0.2,,False,serialized,0.0,
+hah,Scene 1,book click one-shot (scale 0.2),9046,useable props/book click detector,1.0,0.2,,False,serialized,0.0,
+hmm,Scene 1 Dark,book click one-shot (scale 0.2),9773,useable props/book click detector,1.0,0.2,,False,serialized,0.0,
+hah,Scene 1 Dark,book click one-shot (scale 0.2),9773,useable props/book click detector,1.0,0.2,,False,serialized,0.0,
+burp,Scene 1,burp one-shot (scale 0.2),9054,sounds/BURP,1.0,0.2,,False,serialized,0.0,
+plastic drop,Scene 1,plate throw one-shot,9022,useable props/food,1.0,1.0,,False,serialized,1.0,
+plastic drop,Scene 1 Dark,plate throw one-shot,9787,useable props/ Empty Food,1.0,1.0,,False,serialized,1.0,
+oven,Scene 1,oven loop clip via Play() on stove source,9018,useable props/Stove,0.5,1.0,,False,serialized,1.0,
+oven start,Scene 1,oven child source (Stove/ding),9053,useable props/Stove/ding,0.528,1.0,,False,serialized,1.0,
+oven ding,Scene 1,oven child source (Stove/ding),9053,useable props/Stove/ding,0.528,1.0,,False,serialized,1.0,
+oven take,Scene 1,oven child source (Stove/ding),9053,useable props/Stove/ding,0.528,1.0,,False,serialized,1.0,
+foodHereSound,Scene 1,sink Play(),9023,useable props/sink,1.0,1.0,,False,serialized,0.0,
+bottle drop 1,Scene 1,bottle one-shot,9041,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,0.914,
+bottle drop 2,Scene 1,bottle one-shot,9041,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,0.914,
+bottle drop 3,Scene 1,bottle one-shot,9041,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,0.914,
+drinking water 1,Scene 1,bottle one-shot,9041,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,0.914,
+drinking water 2,Scene 1,bottle one-shot,9041,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,0.914,
+bottle drop 1,Scene 1 Dark,bottle one-shot,9788,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,1.0,
+bottle drop 2,Scene 1 Dark,bottle one-shot,9788,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,1.0,
+bottle drop 3,Scene 1 Dark,bottle one-shot,9788,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,1.0,
+drinking water 1,Scene 1 Dark,bottle one-shot,9788,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,1.0,
+drinking water 2,Scene 1 Dark,bottle one-shot,9788,useable props/WATER BOTTLE ,1.0,1.0,,False,serialized,1.0,
+Thud,Scene 1,"phone UI LeanPlaySound (new default 2D source, Data.Volume 1.0)",,,1.0,1.0,1.0,False,default_source,0.0,
+Click,Scene 1,"phone UI LeanPlaySound (new default 2D source, Data.Volume 1.0)",,,1.0,1.0,1.0,False,default_source,0.0,
+Thud,Scene 1 Dark,"phone UI LeanPlaySound (new default 2D source, Data.Volume 1.0)",,,1.0,1.0,1.0,False,default_source,0.0,
+Click,Scene 1 Dark,"phone UI LeanPlaySound (new default 2D source, Data.Volume 1.0)",,,1.0,1.0,1.0,False,default_source,0.0,
+hesitation1,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation2,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation3,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation4,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation5,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation6,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation7,Scene 1,hesitation one-shot (UNREACHABLE in v1.1.2),9055,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation1,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation2,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation3,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation4,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation5,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation6,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+hesitation7,Scene 1 Dark,hesitation one-shot (UNREACHABLE in v1.1.2),9783,FirstPerson-AIO,1.0,0.3,,False,serialized,0.0,thisIsAnExitDoor = 0 on all doors
+little scared when see hello grandpa,Scene 1 Dark,mic-stare one-shot on player source,9783,FirstPerson-AIO,1.0,0.7,,False,serialized,0.0,
+jumpScare1,Scene 1 Dark,exit-door jumpscare (2D),9768,TRIGGERS/jumpscare cube,1.0,1.0,,False,serialized,0.0,
+jumpScare1,Scene 1 Dark,chase-start sting (3D at the figure),9784,Parents Room Grandpa,1.0,1.0,,False,serialized,1.0,
+glitchBeforeQuit,Scene 1 Dark,death glitch on EERIE source,9781,sounds/EERIE,0.7,1.0,,False,serialized,0.0,
+y2mate.com - INSOMNIA - Dark Hallway (Horror AmbienceScary SoundscapeDroneWhite Noise)_bGQinoTqBkI,Scene 1,"bed, quiet (door closed, audioControl initaialVolume)",9050,sounds/AMBIENCE,0.05,1.0,0.05,True,script_override,0.0,
+y2mate.com - INSOMNIA - Dark Hallway (Horror AmbienceScary SoundscapeDroneWhite Noise)_bGQinoTqBkI,Scene 1,"bed, loud (door open, audioControl maxVolume)",9050,sounds/AMBIENCE,0.2,1.0,0.2,True,script_override,0.0,
+darkScene horror ambience,Scene 1 Dark,"bed, quiet (door closed, audioControl initaialVolume)",9778,sounds/AMBIENCE,0.02,1.0,0.02,True,script_override,0.0,
+darkScene horror ambience,Scene 1 Dark,"bed, loud (door open, audioControl maxVolume)",9778,sounds/AMBIENCE,0.1,1.0,0.1,True,script_override,0.0,
+SW011_Alarms_Siren_High-Pitch_Constant-Tone_High-Rate_8,Scene 1,alarm clock after alarmSoundFadeIn (ramp 0 to >=0.75 over >=15 s),9029,interior stuff/D_AlarmClock,0.75,1.0,0.75,True,script_override,1.0,
+SW011_Alarms_Siren_High-Pitch_Constant-Tone_High-Rate_8,Scene 1 Dark,"alarm clock, silent at night (fade-in disabled)",9756,interior stuff/D_AlarmClock,0.0,1.0,0.0,True,script_override,1.0,
+genericInventoryGet,,none found (unreferenced or loaded by name),,,,,,False,none,,no AudioSource/script reference
+genericPhysicsImpact,,none found (unreferenced or loaded by name),,,,,,False,none,,no AudioSource/script reference
+genericPickup,,none found (unreferenced or loaded by name),,,,,,False,none,,no AudioSource/script reference
+genericPutBack,,none found (unreferenced or loaded by name),,,,,,False,none,,no AudioSource/script reference
