@@ -1,0 +1,27 @@
+event_id,episode,rec_id,t0_s,kind,matched_clip,onset_method,bed_lufs_s,peak_lufs_m,ratio_lu,rise_ms,pre_dip_lu,quiet_before_s,tail_s,n_bed_windows,event_peak_dbfs,limited,decay_s,decay_reached_db,decay_stop,clip_decay_s,tail_ratio_rec_clip,file_peak_lufs_m,file_ratio_lu,note
+R-E1-a@333.81,1,R-E1-a,333.81,sting: crouch-look eerie (2D),eerie,clip match NCC 0.83,-31.19,-14.79,16.40,13.69,-0.85,0.00,3.89,1972,-9.32,yes,1.23,12.83,bed,0.16,7.66,-4.46,26.73,clip match; K§5.1
+R-E1-a@337.80,1,R-E1-a,337.80,sting: mic-stare small jumpscare (2D),small jumpscare,clip match NCC 0.81,-30.33,-16.99,13.33,9.10,-1.15,0.00,3.82,1702,-9.47,yes,0.93,14.86,bed,0.72,1.29,-14.70,15.63,clip match; K§5.1
+R-E1-a@374.92,1,R-E1-a,374.92,glass shatter (3D),glass shatter,clip match NCC 0.92,-42.61,-23.22,19.39,2.69,-13.86,1.73,3.48,2501,-13.43,no,1.83,30.21,depth,1.64,1.12,,,clip match; K§5.3
+R-E1-a@398.94,1,R-E1-a,398.94,doorbell (3D),doorbell,clip match NCC 0.98,-43.52,-20.03,23.49,39.23,-14.60,0.00,4.93,1542,-9.73,yes,3.53,30.51,depth,3.14,1.12,,,clip match; K§5.3
+R-E1-a@416.94,1,R-E1-a,416.94,doorbell (3D),doorbell,clip match NCC 0.98,-44.59,-20.01,24.58,38.79,-8.86,0.00,5.09,1601,-9.60,yes,3.33,28.28,bed,2.84,1.17,,,clip match
+R-E1-a@438.96,1,R-E1-a,438.96,doorbell (3D),doorbell,clip match NCC 0.82,-49.28,-20.01,29.27,36.17,-1.77,0.00,,2201,-9.83,yes,,,,,,,,clip match
+R-E1-a@509.48,1,R-E1-a,509.48,"sting: crouch-look eerie (2D), second run",eerie,clip match NCC 0.81,-21.30,-14.69,6.62,13.69,-7.25,0.00,1.99,1949,-9.13,yes,0.26,5.44,bed,0.05,5.10,-4.46,16.84,clip match
+R-E1-a@520.02,1,R-E1-a,520.02,exit-door jumpScare1 + glitch (2D),jumpScare1,clip match NCC 0.99,-27.47,-9.16,18.31,120.27,-inf,5.67,12.95,1784,-8.95,yes,9.92,31.15,depth,2.21,4.49,9.05,36.52,clip match; K§5.2
+R-E1-b@1221.52,1,R-E1-b,1221.52,sting: crouch-look eerie (2D),eerie,clip match NCC 0.84,-21.48,-22.38,-0.90,46.00,-27.50,5.45,6.01,2201,-12.97,no,0.90,21.81,bed,0.57,1.59,-21.96,-0.48,clip match
+R-E2-a@2012.35,2,R-E2-a,2012.35,scare: jumpScare1 (figure glitch close-up),jumpScare1,clip match NCC 0.97,-27.50,-11.19,16.31,106.44,-1.44,0.00,14.43,2102,-9.19,yes,2.31,7.73,bed,1.39,1.66,,,video sheet + clip match
+R-E3-a@1732.23,3,R-E3-a,1732.23,screen scare? (face video on screen),,envelope onset (rise 11 dB),-23.33,-4.96,18.37,918.02,-9.33,0.00,8.73,2501,0.16,no,5.44,20.30,bed,,,,,video sheet
+R-E3-a@2339.54,3,R-E3-a,2339.54,scare,,envelope onset (rise 17 dB),-31.62,-1.59,30.03,65.40,7.33,0.00,16.65,2501,1.31,no,4.69,14.49,bed,,,,,video sheet
+R-E3-a@2372.65,3,R-E3-a,2372.65,scare: jumpScare1,jumpScare1,clip match NCC 0.94,-22.96,-0.65,22.31,11.29,-53.55,3.87,14.04,2501,0.26,no,4.00,30.16,depth,2.21,1.81,,,video sheet + clip match
+R-E3-a@2422.43,3,R-E3-a,2422.43,scare,,envelope onset (rise 25 dB),-30.29,-2.13,28.16,37.31,-0.37,0.00,18.51,2501,1.44,no,3.00,21.77,bed,,,,,video sheet
+R-E3-a@2537.46,3,R-E3-a,2537.46,scare,,envelope onset (rise 20 dB),-22.55,-1.89,20.66,147.56,-2.27,0.00,,2501,1.25,no,4.22,13.86,bed,,,,,video sheet
+R-E4-a@2790.81,4,R-E4-a,2790.81,scare: man at window,,envelope onset (rise 38 dB),-27.14,-6.00,21.14,0.00,-14.25,0.00,5.62,2382,-0.20,no,3.28,30.14,depth,,,,,video sheet
+R-E4-a@3624.23,4,R-E4-a,3624.23,scare: creature glitch,,envelope onset (rise 42 dB),-28.33,-3.04,25.30,4.35,-18.17,0.79,13.47,2501,0.44,no,2.00,30.36,depth,,,,,video sheet
+R-E4-a@3688.83,4,R-E4-a,3688.83,scare: jumpScare1,jumpScare1,clip match NCC 0.94,-11.92,-0.45,11.47,69.83,-29.34,4.52,3.63,2501,0.87,no,2.17,30.30,depth,2.21,0.98,,,video sheet + clip match
+R-E4-a@3723.01,4,R-E4-a,3723.01,scare: final creature,,envelope onset (rise 33 dB),-18.14,-1.89,16.25,4.46,-14.93,0.83,5.26,2501,0.35,no,2.84,24.63,bed,,,,,video sheet
+R-E4-a@3755.47,4,R-E4-a,3755.47,scare: final creature,,envelope onset (rise 42 dB),-17.28,-1.90,15.38,5.42,-30.64,1.00,5.03,2501,0.78,no,2.28,11.90,bed,,,,,video sheet
+R-E4-a@612.61,4,R-E4-a,612.61,transient: throw/flashlight,,envelope onset (rise 33 dB),-34.83,-5.92,28.90,2.42,-2.43,0.00,23.14,2501,-0.26,no,3.48,28.80,bed,,,,,video sheet
+R-E4-a@848.63,4,R-E4-a,848.63,transient: in-game computer gunshot,,envelope onset (rise 14 dB),-28.27,-8.39,19.88,37.21,5.84,0.00,,2201,1.67,no,0.38,9.43,bed,,,,,video sheet
+R-E6-a2@288.45,6,R-E6-a2,288.45,transient: thunder (lightning on screen),,envelope onset (rise 20 dB),-33.18,-6.44,26.74,936.48,-3.39,0.00,,1901,0.31,yes,2.15,17.47,bed,,,,,video sheet
+R-E6-a3@20.92,6,R-E6-a3,20.92,transient: thunder (lightning on screen),,envelope onset (rise 21 dB),-21.01,-2.33,18.68,165.02,-4.86,0.00,5.22,1292,0.42,yes,0.11,19.96,bed,,,,,video sheet
+R-E6-a3@191.83,6,R-E6-a3,191.83,transient: thunder (lightning on screen),,envelope onset (rise 16 dB),-22.35,-5.77,16.59,26.31,-4.90,0.00,3.16,2501,0.29,yes,0.22,10.31,bed,,,,,video sheet
+R-E6-a4@172.70,6,R-E6-a4,172.70,title-card sting? (text card on black),,envelope onset (rise 76 dB),-51.82,-12.73,39.09,2440.02,-37.73,1.61,,2501,0.37,yes,0.23,32.39,depth,,,,,video sheet

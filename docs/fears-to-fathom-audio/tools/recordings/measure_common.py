@@ -264,7 +264,7 @@ def speech_seconds(path: str, a: float = 0.0, b: float | None = None):
     return rows
 
 
-SMI_THR = 0.40  # set from the calibration printed by measure_segments.py --speech-calibration
+SMI_THR = 0.35  # calibration (measure_speech.py calibrate): R-E1-a false-positive 3.7 % of seconds, R-E5-a commentary spans 44 %
 
 
 def speech_flag(r, smi_thr: float = SMI_THR) -> bool:
@@ -290,3 +290,87 @@ def self_test():
 
 if __name__ == "__main__":
     self_test()
+
+
+# ----------------------------------------------------------------------------------------------------------
+# clip tracking (Ep 1 calibration and reuse checks)
+# ----------------------------------------------------------------------------------------------------------
+
+def _clip48(name):
+    from scipy import signal as sg
+    x, fs = sf.read(os.path.join(CLIPS, name + ".wav"), dtype="float64", always_2d=True)
+    if fs != FS:
+        g = math.gcd(fs, FS)
+        x = sg.resample_poly(x, FS // g, fs // g, axis=0)
+    if x.shape[1] == 1:
+        x = np.repeat(x, 2, axis=1)
+    return x
+
+
+def track_clip(rec, clip, t_start, a, b, win=3.0, band=(60.0, 3000.0), loop=False, maxlag_s=0.25):
+    """Windowed least-squares gain of a long clip (bed) whose playback starts at `t_start` (s, recording time)
+    in [a, b]: both channels band-passed (zero-phase Butterworth), per window the lag (+-`maxlag_s`) with the
+    largest |NCC| summed over L and R, gain = 20 log10(<rec, clip>/<clip, clip>) at that lag. Only windows
+    with NCC >= 0.9 give a trustworthy gain (other sources mixed in lower the NCC and bias the gain).
+    Returns rows (t, ncc, lag_ms, gain_db)."""
+    sos = signal.butter(4, band, "bandpass", fs=FS, output="sos")
+    off = max(0.0, a - 1.0)
+    x = read(rec, off, b + 1.0)
+    xb = signal.sosfiltfilt(sos, x, axis=0)
+    c = _clip48(clip)
+    cb = signal.sosfiltfilt(sos, c, axis=0)
+    L = len(cb) / FS
+    ml = int(maxlag_s * FS)
+    out = []
+    t = a
+    while t + win <= b + 1e-9:
+        pos = (t - t_start) % L if loop else (t - t_start)
+        i0, n = int(pos * FS), int(win * FS)
+        ia = int((t - off) * FS)
+        if pos < 0 or i0 + n > len(cb) or ia - ml < 0 or ia + n + ml > len(xb):
+            t += win
+            continue
+        y = cb[i0:i0 + n]
+        yy = float((y * y).sum())
+        if yy < 1e-12:
+            t += win
+            continue
+        seg = xb[ia - ml:ia + n + ml]
+        cc = sum(signal.fftconvolve(seg[:, k], y[::-1, k], mode="valid") for k in range(2))
+        e2 = np.cumsum(np.concatenate([[0.0], (seg ** 2).sum(1)]))
+        ee = e2[n:] - e2[:-n]
+        ncc = cc / np.sqrt(ee * yy + 1e-30)
+        k = int(np.argmax(np.abs(ncc)))
+        out.append((t, float(ncc[k]), (k - ml) / FS * 1000, 20 * math.log10(abs(cc[k]) / yy + 1e-12)))
+        t += win
+    return out
+
+
+def event_gain(rec, clip, t_guess, search_s=0.5, band=(100.0, 8000.0), dur=None, mono_mix=True):
+    """Gain of a one-shot clip at a known time: lag search +-`search_s` around `t_guess` on the mono mix,
+    100-8000 Hz; returns dict(t, ncc, gain_db) with gain = least-squares gain of the clip onto the recording
+    (mono mean of both, clip mono mean). Also the per-100-ms gain profile over the first 2 s (median, spread),
+    which shows whether the gain is constant (fixed chain) or level-dependent (compressor/AGC)."""
+    c = _clip48(clip).mean(axis=1)
+    if dur is not None:
+        c = c[:int(dur * FS)]
+    sos = signal.butter(4, band, "bandpass", fs=FS, output="sos")
+    x = read(rec, t_guess - search_s, t_guess + search_s + len(c) / FS).mean(axis=1)
+    xb, cb = signal.sosfilt(sos, x), signal.sosfilt(sos, c)
+    n = len(cb)
+    cc = signal.fftconvolve(xb, cb[::-1], mode="valid")
+    e2 = np.cumsum(np.concatenate([[0.0], xb ** 2]))
+    ee = e2[n:] - e2[:-n]
+    yy = float(cb @ cb)
+    ncc = cc / np.sqrt(ee * yy + 1e-30)
+    k = int(np.argmax(ncc))
+    prof = []
+    w = int(0.1 * FS)
+    for i in range(0, min(n, int(2.0 * FS)) - w, w):
+        y = cb[i:i + w]; e = xb[k + i:k + i + w]
+        yy_ = float(y @ y)
+        if yy_ > 1e-10 * w and float(e @ y) / math.sqrt(yy_ * float(e @ e) + 1e-30) > 0.9:
+            prof.append(20 * math.log10(abs(float(e @ y)) / yy_))
+    return {"t": t_guess - search_s + k / FS, "ncc": float(ncc[k]), "gain_db": 20 * math.log10(abs(cc[k]) / yy + 1e-12),
+            "profile_med_db": float(np.median(prof)) if prof else float("nan"),
+            "profile_range_db": float(np.ptp(prof)) if len(prof) > 1 else float("nan"), "profile_n": len(prof)}

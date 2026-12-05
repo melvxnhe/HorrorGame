@@ -21,7 +21,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T14 | Recording script for the human | SONNET | DONE | `tools/human/record_ep1.md`, `record_ep1.ps1`, HUMAN_TODO H9 row (final text in drafts until copied) |
 | T15 | Log recordings | HAIKU | DONE | `evidence/recordings/recordings_log.csv` |
 | T16 | Segment recordings, match clips | SONNET | DONE | `evidence/recordings/segments.csv`, `events.csv`, `tools/recordings/cut_segments.py`, `match_clips.py`, `make_events.py` (notes in `segmentation_notes.md` via the orchestrator) |
-| T17 | Measure recordings | OPUS | TODO | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `findings_recordings.md` |
+| T17 | Measure recordings | OPUS | DONE | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `ep1_file_check.csv`, `reuse.csv`, `ltas_by_location.csv`, `tools/recordings/measure_*.py`; `findings_recordings.md` drafted (scratchpad, to be copied in by the orchestrator) |
 | T18 | Per-episode comparison | OPUS | TODO | `evidence/recordings/episode_comparison.md` |
 | T19 | Figures | SONNET | PART 1 DONE (file figures) | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |
 | T20 | Recreation spec and Phase B targets | OPUS | TODO | `evidence/analysis/recreation_spec.md` |
