@@ -488,22 +488,24 @@ def stereo_metrics(x, fs: int, block_s: float = 0.4) -> dict:
         return {"corr": 1.0, "corr_block_p10": 1.0, "corr_block_p50": 1.0, "side_mid_db": float("-inf"),
                 "mono_source": True}
     L, R = x[:, 0], x[:, 1]
-    den = math.sqrt(float(np.sum(L * L)) * float(np.sum(R * R)))
-    corr = float(np.sum(L * R) / den) if den > 0 else float("nan")
+    sll, srr, slr = float(np.dot(L, L)), float(np.dot(R, R)), float(np.dot(L, R))
+    den = math.sqrt(sll * srr)
+    corr = slr / den if den > 0 else float("nan")
     w = max(1, int(block_s * fs))
-    lr, _ = _frame_power(L * R, w, w)
-    ll, _ = _frame_power(L * L, w, w)
-    rr, _ = _frame_power(R * R, w, w)
-    d = np.sqrt(ll * rr)
-    ok = d > 1e-12
+    k = len(L) // w
+    Lb, Rb = L[:k * w].reshape(k, w), R[:k * w].reshape(k, w)
+    lr = np.einsum("ij,ij->i", Lb, Rb)
+    d = np.sqrt(np.einsum("ij,ij->i", Lb, Lb) * np.einsum("ij,ij->i", Rb, Rb))
+    ok = d > 1e-12 * w
     bc = lr[ok] / d[ok]
-    M, S = (L + R) / 2, (L - R) / 2
-    em, es = float(np.mean(M * M)), float(np.mean(S * S))
+    D = L - R
+    es = float(np.dot(D, D)) / 4  # sum of S^2, S = (L-R)/2 (exact zero for identical channels)
+    em = (sll + 2 * slr + srr) / 4  # sum of M^2, M = (L+R)/2
     return {"corr": corr,
             "corr_block_p10": float(np.percentile(bc, 10)) if len(bc) else float("nan"),
             "corr_block_p50": float(np.percentile(bc, 50)) if len(bc) else float("nan"),
-            "side_mid_db": db_pow(es / em) if em > 0 else float("inf"),
-            "mono_source": bool(np.allclose(L, R))}
+            "side_mid_db": db_pow(max(es, 0.0) / em) if em > 0 else float("inf"),
+            "mono_source": es == 0.0}
 
 
 def silence_share(x, fs: int, below_lu: float = 30.0, ref_lufs: float | None = None, z=None) -> float:
@@ -879,7 +881,7 @@ def schroeder_decay(x, fs: int, start_s: float | None = None, band_hz: float | N
       -5 dB down to noise + 10 dB gives the crossing point with the noise level; integration stops there and the
       energy after it is added as P(tc) T/13.8 (exponential continuation).
     * EDC(t) in dB; EDT = 6 x fit 0..-10 dB; T20 = 3 x fit -5..-25 dB; T30 = 2 x fit -5..-35 dB (all as T60).
-    * validity (plan 4): T20 only if the decay range (peak - noise floor) >= 35 dB, T30 >= 45 dB, EDT >= 20 dB;
+    * validity (plan 4): T20 and EDT only if the decay range (peak - noise floor) >= 35 dB, T30 only if >= 45 dB;
       otherwise nan ('not measurable').
     `band_hz` filters to that octave band first (plan: broadband plus 500, 1000, 2000 Hz).
     Returns dict with edt_s, t20_s, t30_s, r2 of the fits, dynamic_range_db, start_s, crosspoint_s, valid flags."""
@@ -942,7 +944,7 @@ def schroeder_decay(x, fs: int, start_s: float | None = None, band_hz: float | N
     t, edc = t[::dec], edc[::dec]
     out["crosspoint_s"] = (i0 + tc_idx) / fs
     dr = out["dynamic_range_db"]
-    if dr >= 20:
+    if dr >= 35:
         out["edt_s"], _ = _fit_decay(t, edc, 0.0, -10.0)
     if dr >= 35:
         out["t20_s"], out["t20_r2"] = _fit_decay(t, edc, -5.0, -25.0)

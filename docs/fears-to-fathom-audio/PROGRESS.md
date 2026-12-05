@@ -16,7 +16,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | DONE | `evidence/code/mic_system.md`, `tools/code/dump_mic_fields.py` |
-| T12 | Footstep, ambience, scare, voice, music logic | OPUS | RUNNING | `evidence/code/scripts_analysis.md`, `findings_code.md` |
+| T12 | Footstep, ambience, scare, voice, music logic | OPUS | DONE | `evidence/code/scripts_analysis.md`, `findings_code.md`, `tools/code/dump_script_fields.py`, `dump_surfaces.py`, `step_timing.py` |
 | T13 | Source and fetch recordings | SONNET | RUNNING | `evidence/recordings/sources.md`, `tools/recordings/fetch.sh` (fetch started 2026-12-05; see sources.md for status) |
 | T14 | Recording script for the human | SONNET | RUNNING | `tools/human/record_ep1.md` (DRAFT, route refined after T11/T12); `HUMAN_TODO.md` entry still to do |
 | T15 | Log recordings | HAIKU | TODO | `evidence/recordings/recordings_log.csv` |
