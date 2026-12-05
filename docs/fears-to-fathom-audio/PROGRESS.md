@@ -11,7 +11,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T4 | Stack, settings, clip extraction script | SONNET | TODO | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
 | T5 | Clip catalogue | HAIKU | TODO | `evidence/files/clips.csv` |
 | T6 | AudioSources and listeners per scene, verification | SONNET | TODO | `evidence/files/sources.csv`, `listeners.csv`, `scenes.md`, `verification.md` |
-| T7 | Shared measurement library + self-tests | OPUS | TODO | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
+| T7 | Shared measurement library + self-tests | OPUS | RUNNING | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
 | T8 | Per-clip measurements | SONNET | TODO | `evidence/files/clip_measurements.csv` |
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
