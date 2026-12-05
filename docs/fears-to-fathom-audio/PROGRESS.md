@@ -5,7 +5,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | # | Task | Model | Status | Output |
 |---|---|---|---|---|
 | T0 | Research plan | FABLE | DONE | `research_plan.md` |
-| T1 | Public links: collect and skim | HAIKU | TODO | `evidence/public/links.csv`, `blocked.md` |
+| T1 | Public links: collect and skim | HAIKU | DONE | `evidence/public/links.csv`, `blocked.md` |
 | T2 | Public claims and developer statements | SONNET | TODO | `evidence/public/claims.md`, `dev_statements.md` |
 | T3 | Credibility of public claims | OPUS | TODO | `evidence/public/credibility.md`, `findings_public.md` |
 | T4 | Stack, settings, clip extraction script | SONNET | TODO | `evidence/files/audio_settings.md`, `tools/files/extract_clips.py` |
@@ -14,7 +14,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T7 | Shared measurement library + self-tests | OPUS | TODO | `tools/audiometrics.py`, `tools/test_audiometrics.py` |
 | T8 | Per-clip measurements | SONNET | TODO | `evidence/files/clip_measurements.csv` |
 | T9 | Interpretation of the files | OPUS | TODO | `evidence/files/findings_assets.md` |
-| T10 | Code pre-filter | HAIKU | TODO | `evidence/code/code_index.csv` |
+| T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | TODO | `evidence/code/mic_system.md` |
 | T12 | Footstep, ambience, scare, voice, music logic | OPUS | TODO | `evidence/code/scripts_analysis.md`, `findings_code.md` |
 | T13 | Source and fetch recordings | SONNET | TODO | `evidence/recordings/sources.md` |
