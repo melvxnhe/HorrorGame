@@ -17,8 +17,8 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T10 | Code pre-filter | HAIKU | DONE | `evidence/code/code_index.csv`, `evidence/code/audio_code_index.md`, `tools/code/prefilter.sh` |
 | T11 | Microphone system | OPUS | DONE | `evidence/code/mic_system.md`, `tools/code/dump_mic_fields.py` |
 | T12 | Footstep, ambience, scare, voice, music logic | OPUS | TODO | `evidence/code/scripts_analysis.md`, `findings_code.md` |
-| T13 | Source and fetch recordings | SONNET | TODO | `evidence/recordings/sources.md` |
-| T14 | Recording script for the human | SONNET | TODO | `tools/human/record_ep1.md`, `HUMAN_TODO.md` entry |
+| T13 | Source and fetch recordings | SONNET | RUNNING | `evidence/recordings/sources.md`, `tools/recordings/fetch.sh` (fetch started 2026-12-05; see sources.md for status) |
+| T14 | Recording script for the human | SONNET | RUNNING | `tools/human/record_ep1.md` (DRAFT, route refined after T11/T12); `HUMAN_TODO.md` entry still to do |
 | T15 | Log recordings | HAIKU | TODO | `evidence/recordings/recordings_log.csv` |
 | T16 | Segment recordings, match clips | SONNET | TODO | `evidence/recordings/segments.csv`, `events.csv` |
 | T17 | Measure recordings | OPUS | TODO | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `findings_recordings.md` |
