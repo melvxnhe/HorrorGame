@@ -1,0 +1,164 @@
+rec_id,clip,kind,t_s,clip_offset_s,score,gain_vs_file_db,as_built_gain_db,spatial_blend,offset_db,dur_s,contexts
+R-E2-a,Carpet-02,whole,743.376,0.00,0.307,-113.52,-0.92,0.0,-112.60,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,1405.083,0.00,0.743,-10.05,-0.92,0.0,-9.14,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,2024.711,0.00,0.169,-114.14,-0.92,0.0,-113.22,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,273.646,0.00,0.646,-10.31,-0.92,0.0,-9.40,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,1787.673,0.00,0.627,4.89,-0.92,0.0,5.80,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,1805.346,0.00,0.618,4.19,-0.92,0.0,5.11,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,1358.328,0.00,0.614,9.08,-0.92,0.0,10.00,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-02,whole,2009.067,0.00,0.610,4.61,-0.92,0.0,5.52,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,273.643,0.00,0.922,-15.29,-0.92,0.0,-14.37,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1779.478,0.00,0.878,-0.74,-0.92,0.0,0.18,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1800.555,0.00,0.861,-0.98,-0.92,0.0,-0.07,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1787.670,0.00,0.847,-0.63,-0.92,0.0,0.29,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1645.675,0.00,0.835,-0.40,-0.92,0.0,0.51,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1498.667,0.00,0.812,-0.92,-0.92,0.0,-0.00,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1366.059,0.00,0.803,-1.24,-0.92,0.0,-0.33,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1359.574,0.00,0.799,-0.24,-0.92,0.0,0.68,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,2009.064,0.00,0.793,-1.15,-0.92,0.0,-0.24,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1405.080,0.00,0.766,-17.07,-0.92,0.0,-16.16,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1775.467,0.00,0.765,-1.04,-0.92,0.0,-0.12,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,2010.493,0.00,0.730,-1.73,-0.92,0.0,-0.82,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1347.972,0.00,0.691,-0.30,-0.92,0.0,0.62,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,2023.953,0.00,0.689,0.12,-0.92,0.0,1.04,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,2022.953,0.00,0.681,-0.02,-0.92,0.0,0.89,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1824.406,0.00,0.675,-1.55,-0.92,0.0,-0.63,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1791.974,0.00,0.635,-2.23,-0.92,0.0,-1.32,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,1795.799,0.00,0.629,-3.27,-0.92,0.0,-2.36,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-01,whole,743.373,0.00,0.135,-125.07,-0.92,0.0,-124.15,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,274.006,0.00,0.885,-15.40,-0.92,0.0,-14.49,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1374.315,0.00,0.860,-0.54,-0.92,0.0,0.38,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,270.251,0.00,0.849,-9.29,-0.92,0.0,-8.37,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,2061.381,0.00,0.838,0.19,-0.92,0.0,1.11,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1768.427,0.00,0.837,-0.75,-0.92,0.0,0.17,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1497.558,0.00,0.833,-1.02,-0.92,0.0,-0.11,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1371.179,0.00,0.817,-0.64,-0.92,0.0,0.27,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,2026.906,0.00,0.802,-0.88,-0.92,0.0,0.04,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1361.729,0.00,0.801,-0.41,-0.92,0.0,0.51,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,381.995,0.00,0.703,-9.06,-0.92,0.0,-8.15,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,2027.910,0.00,0.645,-4.13,-0.92,0.0,-3.22,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1823.725,0.00,0.635,-3.30,-0.92,0.0,-2.39,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1828.077,0.00,0.625,-4.27,-0.92,0.0,-3.36,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-03,whole,1801.090,0.00,0.603,-4.04,-0.92,0.0,-3.12,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1828.075,0.00,0.833,-0.59,-0.92,0.0,0.33,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1801.089,0.00,0.800,-0.30,-0.92,0.0,0.62,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,2027.909,0.00,0.788,-1.17,-0.92,0.0,-0.25,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1366.955,0.00,0.761,-1.09,-0.92,0.0,-0.17,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1823.723,0.00,0.761,-0.36,-0.92,0.0,0.55,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1778.518,0.00,0.668,-1.53,-0.92,0.0,-0.61,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1374.314,0.00,0.665,-1.56,-0.92,0.0,-0.64,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1767.197,0.00,0.626,-0.00,-0.92,0.0,0.91,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,743.347,0.00,0.624,-79.09,-0.92,0.0,-78.18,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,274.004,0.00,0.625,-17.25,-0.92,0.0,-16.34,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,270.250,0.00,0.607,-11.17,-0.92,0.0,-10.26,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-04,whole,1371.178,0.00,0.597,-2.07,-0.92,0.0,-1.16,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-05,whole,1365.441,0.00,0.705,-0.54,-0.92,0.0,0.37,0.61,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-05,whole,1770.411,0.00,0.669,-0.87,-0.92,0.0,0.05,0.61,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-05,whole,1777.451,0.00,0.648,0.06,-0.92,0.0,0.97,0.61,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Carpet-05,whole,2007.954,0.00,0.619,-0.45,-0.92,0.0,0.46,0.61,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Concrete-02,whole,743.375,0.00,0.250,-126.33,-0.92,0.0,-125.41,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Concrete-03,whole,743.376,0.00,0.249,-127.12,-0.92,0.0,-126.20,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Concrete-04,whole,743.373,0.00,0.264,-117.85,-0.92,0.0,-116.94,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Concrete-04,whole,786.086,0.00,0.649,-81.59,-0.92,0.0,-80.68,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,Concrete-05,whole,2025.498,0.00,0.771,0.96,-0.92,0.0,1.88,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1228.801,0.00,0.784,-2.54,-0.92,0.0,-1.63,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1298.390,0.00,0.701,-2.64,-0.92,0.0,-1.72,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1401.707,0.00,0.659,-3.16,-0.92,0.0,-2.24,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1284.310,0.00,0.634,-3.18,-0.92,0.0,-2.27,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1265.217,0.00,0.628,-2.36,-0.92,0.0,-1.44,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1296.470,0.00,0.620,-2.58,-0.92,0.0,-1.67,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 1,whole,1096.641,0.00,0.618,-2.32,-0.92,0.0,-1.41,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 3,whole,1098.817,0.00,0.647,-2.48,-0.92,0.0,-1.57,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 3,whole,1401.238,0.00,0.639,-3.59,-0.92,0.0,-2.67,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 3,whole,1265.622,0.00,0.618,-2.73,-0.92,0.0,-1.82,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 4,whole,275.699,0.00,0.636,-9.67,-0.92,0.0,-8.76,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 7,whole,273.638,0.00,0.602,-13.79,-0.92,0.0,-12.88,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,WOOD FLOOR FOOT 7,whole,1645.670,0.00,0.602,1.75,-0.92,0.0,2.66,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E2-a,button hover,whole,15.702,0.00,0.966,-5.04,0.00,0.0,-5.04,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,8.961,0.00,0.954,-5.28,0.00,0.0,-5.28,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,1.686,0.00,0.949,-4.28,0.00,0.0,-4.28,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,15.403,0.00,0.957,-4.75,0.00,0.0,-4.75,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,1.494,0.00,0.948,-4.58,0.00,0.0,-4.58,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,1984.612,0.00,0.951,-5.23,0.00,0.0,-5.23,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,7.190,0.00,0.931,-4.21,0.00,0.0,-4.21,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,14.913,0.00,0.928,-5.19,0.00,0.0,-5.19,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,1968.079,0.00,0.861,-4.48,0.00,0.0,-4.48,0.06,main menu:sounds/button hover
+R-E2-a,button hover,whole,8.278,0.00,0.624,-5.15,0.00,0.0,-5.15,0.06,main menu:sounds/button hover
+R-E2-a,click 2,whole,743.320,0.00,0.800,-88.08,0.00,1.0,-88.08,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1801.062,0.00,0.699,-14.79,0.00,1.0,-14.79,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,743.146,0.00,0.660,-81.62,0.00,1.0,-81.62,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1828.049,0.00,0.659,-15.38,0.00,1.0,-15.38,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1895.177,0.00,0.630,-14.47,0.00,1.0,-14.47,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1805.309,0.00,0.630,-14.71,0.00,1.0,-14.71,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1366.929,0.00,0.629,-16.18,0.00,1.0,-16.18,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,2027.882,0.00,0.626,-15.71,0.00,1.0,-15.71,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1823.697,0.00,0.623,-15.16,0.00,1.0,-15.16,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1358.291,0.00,0.622,-9.47,0.00,1.0,-9.47,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,381.967,0.00,0.620,-23.20,0.00,1.0,-23.20,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1792.335,0.00,0.615,-15.08,0.00,1.0,-15.08,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1787.636,0.00,0.615,-14.26,0.00,1.0,-14.26,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1498.633,0.00,0.614,-14.55,0.00,1.0,-14.55,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,272.360,0.00,0.613,-30.22,0.00,1.0,-30.22,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,273.610,0.00,0.612,-28.97,0.00,1.0,-28.97,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1366.026,0.00,0.612,-14.56,0.00,1.0,-14.56,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1374.287,0.00,0.612,-15.02,0.00,1.0,-15.02,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1779.444,0.00,0.606,-14.42,0.00,1.0,-14.42,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,785.998,0.00,0.603,-86.84,0.00,1.0,-86.84,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,2009.030,0.00,0.603,-14.59,0.00,1.0,-14.59,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1494.831,0.00,0.603,-18.16,0.00,1.0,-18.16,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 2,whole,1371.151,0.00,0.601,-15.19,0.00,1.0,-15.19,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,door_close_003,whole,1644.993,0.00,0.725,-10.51,0.00,1.0,-10.51,0.67,Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:useable props/exit door/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside
+R-E2-a,click 3,whole,275.707,0.00,0.823,-18.83,0.00,1.0,-18.83,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2012.132,0.00,0.805,-8.17,0.00,1.0,-8.17,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1371.176,0.00,0.779,-7.77,0.00,1.0,-7.77,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1792.360,0.00,0.772,-7.96,0.00,1.0,-7.96,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1361.725,0.00,0.750,-7.85,0.00,1.0,-7.85,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,274.003,0.00,0.749,-22.99,0.00,1.0,-22.99,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1374.312,0.00,0.745,-8.00,0.00,1.0,-8.00,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1196.197,0.00,0.742,-5.13,0.00,1.0,-5.13,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1497.555,0.00,0.740,-8.50,0.00,1.0,-8.50,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1065.957,0.00,0.728,-4.02,0.00,1.0,-4.02,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2029.311,0.00,0.719,-12.60,0.00,1.0,-12.60,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1208.848,0.00,0.715,-3.55,0.00,1.0,-3.55,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1387.707,0.00,0.710,-3.35,0.00,1.0,-3.35,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1504.464,0.00,0.709,-11.74,0.00,1.0,-11.74,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1768.424,0.00,0.707,-8.30,0.00,1.0,-8.30,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2026.903,0.00,0.704,-8.60,0.00,1.0,-8.60,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2061.377,0.00,0.704,-7.36,0.00,1.0,-7.36,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,270.248,0.00,0.698,-16.80,0.00,1.0,-16.80,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1828.074,0.00,0.695,-9.86,0.00,1.0,-9.86,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1234.875,0.00,0.686,-6.49,0.00,1.0,-6.49,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,381.992,0.00,0.685,-16.70,0.00,1.0,-16.70,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1183.120,0.00,0.676,-4.92,0.00,1.0,-4.92,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2027.907,0.00,0.665,-10.23,0.00,1.0,-10.23,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1235.899,0.00,0.666,-4.73,0.00,1.0,-4.73,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1823.722,0.00,0.665,-9.40,0.00,1.0,-9.40,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1801.087,0.00,0.646,-10.12,0.00,1.0,-10.12,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1153.915,0.00,0.639,-3.62,0.00,1.0,-3.62,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1192.955,0.00,0.639,-3.49,0.00,1.0,-3.49,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,2041.748,0.00,0.636,-11.95,0.00,1.0,-11.95,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,275.959,0.00,0.636,-20.36,0.00,1.0,-20.36,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1809.552,0.00,0.625,-12.55,0.00,1.0,-12.55,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,567.556,0.00,0.622,-11.99,0.00,1.0,-11.99,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1527.184,0.00,0.619,-4.37,0.00,1.0,-4.37,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1205.925,0.00,0.613,-4.36,0.00,1.0,-4.36,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,click 3,whole,1081.595,0.00,0.603,-5.47,0.00,1.0,-5.47,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E2-a,genericInventoryGet,whole,2024.710,0.00,0.120,-114.39,nan,,nan,0.28,:
+R-E2-a,glitchBeforeQuit,whole,2012.349,0.00,0.621,-4.54,-3.10,0.0,-1.45,10.41,Scene 1 Dark:sounds/EERIE
+R-E2-a,jumpScare1,whole,2012.349,0.00,0.815,-10.93,0.00,1.0,-10.93,5.04,Scene 1 Dark:Parents Room Grandpa|Scene 1 Dark:TRIGGERS/jumpscare cube
+R-E2-a,mm button click,whole,1986.325,0.00,0.969,3.67,0.00,0.0,3.67,0.56,main menu:sounds/mm button click sound
+R-E2-a,mm button click,whole,1.849,0.00,0.965,3.76,0.00,0.0,3.76,0.56,main menu:sounds/mm button click sound
+R-E2-a,mm button click,whole,18.844,0.00,0.960,3.64,0.00,0.0,3.64,0.56,main menu:sounds/mm button click sound
+R-E2-a,mm button click,whole,14.564,0.00,0.946,3.56,0.00,0.0,3.56,0.56,main menu:sounds/mm button click sound
+R-E2-a,mm button click,whole,1968.086,0.00,0.924,3.03,0.00,0.0,3.03,0.56,main menu:sounds/mm button click sound
+R-E2-a,mm button click,whole,8.304,0.00,0.763,-3.53,0.00,0.0,-3.53,0.56,main menu:sounds/mm button click sound
+R-E2-a,notif,whole,284.737,0.00,0.972,8.02,0.00,0.0,8.02,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,208.875,0.00,0.955,7.31,0.00,0.0,7.31,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,216.001,0.00,0.943,7.11,0.00,0.0,7.11,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,339.073,0.00,0.928,7.91,0.00,0.0,7.91,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,135.297,0.00,0.917,8.02,0.00,0.0,8.02,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,1107.307,0.00,0.916,5.66,0.00,0.0,5.66,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,1412.715,0.00,0.891,7.99,0.00,0.0,7.99,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,419.734,0.00,0.865,7.70,0.00,0.0,7.70,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,notif,whole,171.030,0.00,0.733,6.14,0.00,0.0,6.14,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E2-a,tv on,whole,1336.363,0.00,0.623,-3.82,-1.77,1.0,-2.06,0.66,Scene 1:useable props/MAIN TV

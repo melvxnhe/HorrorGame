@@ -1,0 +1,277 @@
+clip,scene,object_path,kind,script,field
+Drone Fluttering Madness,main menu,sounds/music,AudioSource.m_audioClip,,m_audioClip
+mm button click,main menu,sounds/mm button click sound,AudioSource.m_audioClip,,m_audioClip
+button hover,main menu,sounds/button hover,AudioSource.m_audioClip,,m_audioClip
+car-drive,Scene 1,carSpawner/CAR spawner (1)/Car_Gray,AudioSource.m_audioClip,,m_audioClip
+notif,Scene 1,Notification/Notification (LeanPulse),AudioSource.m_audioClip,,m_audioClip
+eerie strings,Scene 1,Stare Grandpa,AudioSource.m_audioClip,,m_audioClip
+dog bark long,Scene 1,sounds/blind down,AudioSource.m_audioClip,,m_audioClip
+SW011_Alarms_Siren_High-Pitch_Constant-Tone_High-Rate_8,Scene 1,interior stuff/D_AlarmClock,AudioSource.m_audioClip,,m_audioClip
+eerie strings,Scene 1,Grandpa walking up/Grandpa walking up,AudioSource.m_audioClip,,m_audioClip
+creepy hello placeholder,Scene 1,hello grandpa,AudioSource.m_audioClip,,m_audioClip
+car-drive,Scene 1,carSpawner/CAR spawner/Car_Gray,AudioSource.m_audioClip,,m_audioClip
+car-drive,Scene 1,carSpawner/CAR spawner (1)/Car_Red,AudioSource.m_audioClip,,m_audioClip
+kitchen_roomtone_with_refrigerator_002,Scene 1,sounds/refg sound,AudioSource.m_audioClip,,m_audioClip
+eating lasagna,Scene 1,sounds/FOOD SOUND,AudioSource.m_audioClip,,m_audioClip
+y2mate.com - INSOMNIA - Dark Hallway (Horror AmbienceScary SoundscapeDroneWhite Noise)_bGQinoTqBkI,Scene 1,sounds/AMBIENCE,AudioSource.m_audioClip,,m_audioClip
+car-drive,Scene 1,carSpawner/CAR spawner/Car_Red,AudioSource.m_audioClip,,m_audioClip
+oven,Scene 1,useable props/Stove,MonoBehaviour field,Oven,clip1
+oven ding,Scene 1,useable props/Stove,MonoBehaviour field,Oven,ovenDing
+oven start,Scene 1,useable props/Stove,MonoBehaviour field,Oven,ovenStart
+oven take,Scene 1,useable props/Stove,MonoBehaviour field,Oven,ovenTake
+Thud,Scene 1,Phone/old/Panel/Scroll View/Viewport/Content/Photo Clickable (1)/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+burp,Scene 1,useable props/food,MonoBehaviour field,food,burp
+plastic drop,Scene 1,useable props/food,MonoBehaviour field,food,plasticDrop
+hesitation1,Scene 1,GM,MonoBehaviour field,audioList,hesitation[0]
+hesitation2,Scene 1,GM,MonoBehaviour field,audioList,hesitation[1]
+hesitation3,Scene 1,GM,MonoBehaviour field,audioList,hesitation[2]
+hesitation4,Scene 1,GM,MonoBehaviour field,audioList,hesitation[3]
+hesitation5,Scene 1,GM,MonoBehaviour field,audioList,hesitation[4]
+hesitation6,Scene 1,GM,MonoBehaviour field,audioList,hesitation[5]
+hesitation7,Scene 1,GM,MonoBehaviour field,audioList,hesitation[6]
+foodHereSound,Scene 1,useable props/sink,MonoBehaviour field,sink,clip1
+refrigerator open,Scene 1,useable props/Fridge/Fridge_Doors,MonoBehaviour field,DoorRef,doorOpen
+Refrigerator Close,Scene 1,useable props/Fridge/Fridge_Doors,MonoBehaviour field,DoorRef,doorClose
+Blind up,Scene 1,BLINDS/blinds1 skeleton (3)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton (3)/blind trigger,MonoBehaviour field,openBlinds,downSound
+Blind up,Scene 1,BLINDS/blinds1 skeleton (1)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton (1)/blind trigger,MonoBehaviour field,openBlinds,downSound
+alarm off,Scene 1,Sofa Player/Camera,MonoBehaviour field,sleepCamRaycast,alarmOffSound
+tv on,Scene 1,useable props/MAIN TV,MonoBehaviour field,tvScript,tvOn
+tv off,Scene 1,useable props/MAIN TV,MonoBehaviour field,tvScript,tvOff
+door_open_004,Scene 1,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1,House01_WithInterior/Doors/Door_Windowed_Brown_Parent_Anim/Door_Windowed_Brown,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1,House01_WithInterior/Doors/Door_Windowed_Brown_Parent_Anim/Door_Windowed_Brown,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1,House01_WithInterior/Doors/Door_White_Parent_Anim/Door_White,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1,House01_WithInterior/Doors/Door_White_Parent_Anim/Door_White,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorClose
+drinking water 1,Scene 1,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,drinkingAudio1
+drinking water 2,Scene 1,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,drinkingAudio2
+bottle drop 1,Scene 1,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio1
+bottle drop 2,Scene 1,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio2
+bottle drop 3,Scene 1,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio3
+Click,Scene 1,Phone/old/Panel/Scroll View/Viewport/Content/Photo Clickable (1)/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Blind up,Scene 1,BLINDS/blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,downSound
+hesitation1,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[107]
+hesitation2,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[108]
+hesitation3,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[109]
+hesitation4,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[110]
+hesitation5,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[111]
+hesitation6,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[112]
+hesitation7,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[113]
+alarm off,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[150]
+Thud,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[380]
+Click,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[384]
+door_open_004,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2500]
+door_close_003,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2501]
+Blind up,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10189]
+Blind down,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10190]
+drinking water 1,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10287]
+drinking water 2,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10288]
+bottle drop 1,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10289]
+bottle drop 2,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10290]
+bottle drop 3,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10291]
+refrigerator open,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10320]
+Refrigerator Close,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10321]
+radio 1,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10339]
+radio 2,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10340]
+radio gloomy sunday rev,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10341]
+click 1,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10342]
+click 2,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10343]
+click 3,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10344]
+burp,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10368]
+plastic drop,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10369]
+oven,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10440]
+oven ding,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10441]
+oven start,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10442]
+hmm,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10546]
+hah,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10547]
+foodHereSound,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[10643]
+tv on,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[21313]
+tv off,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[21314]
+oven take,Scene 1,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[406553]
+radio 1,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,clip1
+radio 2,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,clip2
+radio gloomy sunday rev,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,clip3
+click 1,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,click1
+click 2,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,click2
+click 3,Scene 1,useable props/D_Radio,MonoBehaviour field,radio,click3
+Blind up,Scene 1,BLINDS/blinds1 skeleton (5)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton (5)/blind trigger,MonoBehaviour field,openBlinds,downSound
+hmm,Scene 1,useable props/book click detector,MonoBehaviour field,bookClickDetector,hm
+hah,Scene 1,useable props/book click detector,MonoBehaviour field,bookClickDetector,hah
+Blind up,Scene 1,BLINDS/blinds1 skeleton (2)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton (2)/blind trigger,MonoBehaviour field,openBlinds,downSound
+alarm off,Scene 1,Bed Player/Camera,MonoBehaviour field,sleepCamRaycast,alarmOffSound
+Blind up,Scene 1,BLINDS/blinds1 skeleton (4)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1,BLINDS/blinds1 skeleton (4)/blind trigger,MonoBehaviour field,openBlinds,downSound
+WOOD FLOOR FOOT 1,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[0]
+WOOD FLOOR FOOT 3,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[1]
+WOOD FLOOR FOOT 4,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[2]
+WOOD FLOOR FOOT 6,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[3]
+WOOD FLOOR FOOT 7,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[4]
+Grass_01,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[0]
+Grass_02,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[1]
+Grass_03,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[2]
+Grass_04,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[3]
+Concrete-01,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[0]
+Concrete-02,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[1]
+Concrete-03,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[2]
+Concrete-04,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[3]
+Concrete-05,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[4]
+Carpet-01,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[0]
+Carpet-02,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[1]
+Carpet-03,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[2]
+Carpet-04,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[3]
+Carpet-05,Scene 1,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[4]
+Click,Scene 1,Phone/Ray/Panel/Scroll View/Viewport/Content/photo/Photo Clickable/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Thud,Scene 1,Phone/Ray/Panel/Scroll View/Viewport/Content/photo/Photo Clickable/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Thud,Scene 1,Notification/Pulse Button (LeanButton)/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Click,Scene 1,Notification/Pulse Button (LeanButton)/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+drinking water 1,Scene 1,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,drinkingAudio1
+drinking water 2,Scene 1,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,drinkingAudio2
+bottle drop 1,Scene 1,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio1
+bottle drop 2,Scene 1,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio2
+bottle drop 3,Scene 1,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio3
+doorbell,Scene 1 Dark,sounds/Door Bell,AudioSource.m_audioClip,,m_audioClip
+370937__inspectorj__horror-violin-tremolo-cluster-b,Scene 1 Dark,g_father_fixed,AudioSource.m_audioClip,,m_audioClip
+SW011_Alarms_Siren_High-Pitch_Constant-Tone_High-Rate_8,Scene 1 Dark,interior stuff/D_AlarmClock,AudioSource.m_audioClip,,m_audioClip
+HELLO DADA,Scene 1 Dark,hello grandpa,AudioSource.m_audioClip,,m_audioClip
+glass shatter,Scene 1 Dark,sounds/Glass Shatter,AudioSource.m_audioClip,,m_audioClip
+horror builder,Scene 1 Dark,sounds/HORROR BUILDER,AudioSource.m_audioClip,,m_audioClip
+floor creaks,Scene 1 Dark,floor creaks,AudioSource.m_audioClip,,m_audioClip
+small jumpscare,Scene 1 Dark,sounds/HORROR BUILT,AudioSource.m_audioClip,,m_audioClip
+hello grandpa jumpscare,Scene 1 Dark,hello grandpa jumpscare,AudioSource.m_audioClip,,m_audioClip
+futureistic heartbeat,Scene 1 Dark,sounds/Deathsound,AudioSource.m_audioClip,,m_audioClip
+kitchen_roomtone_with_refrigerator_002,Scene 1 Dark,sounds/refg sound,AudioSource.m_audioClip,,m_audioClip
+eating,Scene 1 Dark,sounds/FOOD SOUND,AudioSource.m_audioClip,,m_audioClip
+darkScene horror ambience,Scene 1 Dark,sounds/AMBIENCE,AudioSource.m_audioClip,,m_audioClip
+intruder footsteps creaks,Scene 1 Dark,Intruder footsteps,AudioSource.m_audioClip,,m_audioClip
+eerie,Scene 1 Dark,sounds/EERIE,AudioSource.m_audioClip,,m_audioClip
+ending music placeholder,Scene 1 Dark,sounds/ending music,AudioSource.m_audioClip,,m_audioClip
+jumpScare1,Scene 1 Dark,Parents Room Grandpa,AudioSource.m_audioClip,,m_audioClip
+notif,Scene 1 Dark,Notification/Notification (LeanPulse),AudioSource.m_audioClip,,m_audioClip
+police-siren,Scene 1 Dark,cop car/PoliceLight/sound,AudioSource.m_audioClip,,m_audioClip
+burp,Scene 1 Dark,useable props/food,MonoBehaviour field,food,burp
+hesitation1,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[0]
+hesitation2,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[1]
+hesitation3,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[2]
+hesitation4,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[3]
+hesitation5,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[4]
+hesitation6,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[5]
+hesitation7,Scene 1 Dark,GM,MonoBehaviour field,audioList,hesitation[6]
+refrigerator open,Scene 1 Dark,useable props/Fridge/Fridge_Doors,MonoBehaviour field,DoorRef,doorOpen
+Refrigerator Close,Scene 1 Dark,useable props/Fridge/Fridge_Doors,MonoBehaviour field,DoorRef,doorClose
+Blind up,Scene 1 Dark,BLINDS/blinds1 skeleton (3)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,BLINDS/blinds1 skeleton (3)/blind trigger,MonoBehaviour field,openBlinds,downSound
+Blind up,Scene 1 Dark,BLINDS/blinds1 skeleton (1)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,BLINDS/blinds1 skeleton (1)/blind trigger,MonoBehaviour field,openBlinds,downSound
+alarm off,Scene 1 Dark,Sofa Player/Camera,MonoBehaviour field,sleepCamRaycast,alarmOffSound
+door_open_004,Scene 1 Dark,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1 Dark,House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1 Dark,House01_WithInterior/Doors/Door_Windowed_Brown_Parent_Anim/Door_Windowed_Brown,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1 Dark,House01_WithInterior/Doors/Door_Windowed_Brown_Parent_Anim/Door_Windowed_Brown,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1 Dark,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1 Dark,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside,MonoBehaviour field,Door,doorClose
+door_open_004,Scene 1 Dark,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorOpen
+door_close_003,Scene 1 Dark,House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside,MonoBehaviour field,Door,doorClose
+Click,Scene 1 Dark,Phone/Mom/Panel/Scroll View/Viewport/Content/photo (1)/Photo Clickable/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Thud,Scene 1 Dark,Phone/Mom/Panel/Scroll View/Viewport/Content/photo (1)/Photo Clickable/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Blind up,Scene 1 Dark,blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,downSound
+little scared when see hello grandpa,Scene 1 Dark,blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,littleScared
+eerie,Scene 1 Dark,blinds1 skeleton/blind trigger,MonoBehaviour field,openBlinds,eerieSound
+jumpScare1,Scene 1 Dark,TRIGGERS/jumpscare cube,MonoBehaviour field,jumpscareCube,jumpscareSound1
+jumpScare1,Scene 1 Dark,TRIGGERS/jumpscare cube,MonoBehaviour field,jumpscareCube,jumpscareSound2
+glitchBeforeQuit,Scene 1 Dark,TRIGGERS/jumpscare cube,MonoBehaviour field,jumpscareCube,glitchBeforeQuit
+radio 1,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,clip1
+radio 2,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,clip2
+radio gloomy sunday rev,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,clip3
+click 1,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,click1
+click 2,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,click2
+click 3,Scene 1 Dark,interior stuff/D_Radio,MonoBehaviour field,radio,click3
+Blind up,Scene 1 Dark,BLINDS/blinds1 skeleton (5)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,BLINDS/blinds1 skeleton (5)/blind trigger,MonoBehaviour field,openBlinds,downSound
+hmm,Scene 1 Dark,useable props/book click detector,MonoBehaviour field,bookClickDetector,hm
+hah,Scene 1 Dark,useable props/book click detector,MonoBehaviour field,bookClickDetector,hah
+door_open_004,Scene 1 Dark,useable props/exit door/Door_Inside,MonoBehaviour field,DoorHelloGrandpa,doorOpen
+door_close_003,Scene 1 Dark,useable props/exit door/Door_Inside,MonoBehaviour field,DoorHelloGrandpa,doorClose
+Blind up,Scene 1 Dark,BLINDS/blinds1 skeleton (2)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,BLINDS/blinds1 skeleton (2)/blind trigger,MonoBehaviour field,openBlinds,downSound
+alarm off,Scene 1 Dark,UnderBedPlayer/Camera,MonoBehaviour field,sleepCamRaycast,alarmOffSound
+hesitation1,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[128]
+hesitation2,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[129]
+hesitation3,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[130]
+hesitation4,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[131]
+hesitation5,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[132]
+hesitation6,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[133]
+hesitation7,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[134]
+alarm off,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[173]
+Blind up,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[750]
+Blind down,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[751]
+little scared when see hello grandpa,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[755]
+eerie,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[756]
+door_open_004,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[1278]
+door_close_003,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[1279]
+radio 1,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2089]
+radio 2,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2090]
+radio gloomy sunday rev,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2091]
+click 1,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2092]
+click 2,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2093]
+click 3,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[2094]
+refrigerator open,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[3851]
+Refrigerator Close,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[3852]
+hmm,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9395]
+hah,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9396]
+drinking water 1,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9651]
+drinking water 2,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9652]
+bottle drop 1,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9653]
+bottle drop 2,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9654]
+bottle drop 3,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[9655]
+Thud,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[45399]
+Click,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[45403]
+glitchBeforeQuit,Scene 1 Dark,Easy Save 3 Manager,MonoBehaviour field,ES3ReferenceMgr,idRef._Values[479509]
+alarm off,Scene 1 Dark,Bed Player/Camera,MonoBehaviour field,sleepCamRaycast,alarmOffSound
+Blind up,Scene 1 Dark,BLINDS/blinds1 skeleton (4)/blind trigger,MonoBehaviour field,openBlinds,upSound
+Blind down,Scene 1 Dark,BLINDS/blinds1 skeleton (4)/blind trigger,MonoBehaviour field,openBlinds,downSound
+WOOD FLOOR FOOT 1,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[0]
+WOOD FLOOR FOOT 3,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[1]
+WOOD FLOOR FOOT 4,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[2]
+WOOD FLOOR FOOT 6,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[3]
+WOOD FLOOR FOOT 7,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.woodClipSet[4]
+Grass_01,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[0]
+Grass_02,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[1]
+Grass_03,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[2]
+Grass_04,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.grassClipSet[3]
+Concrete-01,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[0]
+Concrete-02,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[1]
+Concrete-03,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[2]
+Concrete-04,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[3]
+Concrete-05,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.rockAndConcreteClipSet[4]
+Carpet-01,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[0]
+Carpet-02,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[1]
+Carpet-03,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[2]
+Carpet-04,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[3]
+Carpet-05,Scene 1 Dark,FirstPerson-AIO,MonoBehaviour field,FirstPersonAIO,dynamicFootstep.customClipSet[4]
+glitchBeforeQuit,Scene 1 Dark,Parents Room Grandpa,MonoBehaviour field,parentsRoomGrandpa,glitchBeforeQuit
+Thud,Scene 1 Dark,Phone/old/Panel/Scroll View/Viewport/Content/Photo Clickable (1)/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Click,Scene 1 Dark,Phone/old/Panel/Scroll View/Viewport/Content/Photo Clickable (1)/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+burp,Scene 1 Dark,useable props/ Empty Food,MonoBehaviour field,food,burp
+plastic drop,Scene 1 Dark,useable props/ Empty Food,MonoBehaviour field,food,plasticDrop
+Thud,Scene 1 Dark,Notification/Pulse Button (LeanButton)/[Down Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+Click,Scene 1 Dark,Notification/Pulse Button (LeanButton)/[Click Transitions],MonoBehaviour field,LeanPlaySound,Data.Target
+drinking water 1,Scene 1 Dark,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,drinkingAudio1
+drinking water 2,Scene 1 Dark,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,drinkingAudio2
+bottle drop 1,Scene 1 Dark,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio1
+bottle drop 2,Scene 1 Dark,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio2
+bottle drop 3,Scene 1 Dark,useable props/WATER BOTTLE ,MonoBehaviour field,waterBottle,bottleDropAudio3
+drinking water 1,Scene 1 Dark,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,drinkingAudio1
+drinking water 2,Scene 1 Dark,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,drinkingAudio2
+bottle drop 1,Scene 1 Dark,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio1
+bottle drop 2,Scene 1 Dark,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio2
+bottle drop 3,Scene 1 Dark,useable props/WATER BOTTLE 2,MonoBehaviour field,waterBottle,bottleDropAudio3

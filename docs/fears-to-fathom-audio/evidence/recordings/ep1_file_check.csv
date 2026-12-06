@@ -1,0 +1,37 @@
+rec_id,item,clip,t_s,n,ncc_min,gain_vs_file_db,gain_sd_db,file_volume,file_gain_db,chain_offset_db,file_prediction,recording_value,verdict,note
+R-E1-a,bed evening quiet 0.05,y2mate.com - INSOMNIA - Dark Hallway (Ho,20-268,10,0.90,-17.71,0.03,0.05,-26.02,8.31,,,,2D stereo bed
+R-E1-a,bed evening loud 0.2,y2mate.com - INSOMNIA - Dark Hallway (Ho,20-268,5,0.90,-5.59,0.18,0.20,-13.98,8.39,,,,2D stereo bed
+R-E1-a,bed step evening,y2mate.com - INSOMNIA - Dark Hallway (Ho,20-268,15,0.90,,,,,,+12.04,+12.12,match,quiet -> loud
+R-E1-a,bed night quiet 0.02,darkScene horror ambience,276-452,6,0.90,-25.70,0.05,0.02,-33.98,8.28,,,,2D stereo bed
+R-E1-a,bed night loud 0.1,darkScene horror ambience,276-452,5,0.90,-11.63,0.04,0.10,-20.00,8.37,,,,2D stereo bed
+R-E1-a,bed step night,darkScene horror ambience,276-452,11,0.90,,,,,,+13.98,+14.08,match,quiet -> loud
+R-E1-a,bed menu drone 0.35,Drone Fluttering Madness,0-18,3,0.90,-0.93,0.31,0.35,-9.12,8.18,,,,2D stereo bed
+R-E1-a,bed menu drone 0.35 (2nd),Drone Fluttering Madness,482-491,0,0.90,nan,nan,0.35,-9.12,nan,,,,2D stereo bed
+R-E1-a,"bed night builder 0.058 (blend 0.29, inside min distance)",horror builder,270-350,8,0.90,-16.52,0.34,0.06,-24.73,8.21,,,,2D stereo bed
+R-E1-a,bed ending music 0.7,ending music placeholder,452-481,9,0.90,3.36,1.30,0.70,-3.10,6.45,,,,2D stereo bed
+R-E1-b,bed night loud 0.1,darkScene horror ambience,1100-1290,5,0.90,-27.09,0.18,0.10,-20.00,-7.09,,,,2D stereo bed
+R-E1-a,one-shot button hover,button hover,8.86,1,0.986,-5.29,nan,1.00,0.00,-5.29,,,,stereo 2D; menu hover source 1.0; gain_sd_db column = range of the 100 ms gain profile (n 0)
+R-E1-a,one-shot mm button click,mm button click,14.31,1,0.965,2.22,6.48,1.00,0.00,2.22,,,,stereo 2D; menu click source 1.0; gain_sd_db column = range of the 100 ms gain profile (n 4)
+R-E1-a,one-shot hmm,hmm,110.68,1,0.984,-5.55,1.08,0.20,-13.98,8.43,,,,"stereo 2D; book source, PlayOneShot 0.2; gain_sd_db column = range of the 100 ms gain profile (n 5)"
+R-E1-a,one-shot notif,notif,117.55,1,0.880,7.07,2.36,1.00,0.00,7.07,,,,stereo 2D; notification 1.0; gain_sd_db column = range of the 100 ms gain profile (n 6)
+R-E1-a,one-shot notif,notif,302.53,1,0.986,8.17,0.73,1.00,0.00,8.17,,,,stereo 2D; notification 1.0 (night); gain_sd_db column = range of the 100 ms gain profile (n 8)
+R-E1-a,one-shot notif,notif,404.93,1,0.999,8.21,0.59,1.00,0.00,8.21,,,,stereo 2D; notification 1.0 (night); gain_sd_db column = range of the 100 ms gain profile (n 15)
+R-E1-a,one-shot eerie,eerie,333.81,1,0.832,-4.70,12.42,0.70,-3.10,-1.61,,,,"stereo 2D; EERIE 0.7, crouch-look sting; gain_sd_db column = range of the 100 ms gain profile (n 14)"
+R-E1-a,one-shot small jumpscare,small jumpscare,337.80,1,0.814,-3.38,5.45,0.35,-9.04,5.66,,,,"stereo 2D; HORROR BUILT 0.353, mic-stare sting; gain_sd_db column = range of the 100 ms gain profile (n 9)"
+R-E1-a,one-shot eerie,eerie,509.48,1,0.807,-4.60,12.41,0.70,-3.10,-1.50,,,,stereo 2D; EERIE 0.7 (second run); gain_sd_db column = range of the 100 ms gain profile (n 12)
+R-E1-a,one-shot jumpScare1,jumpScare1,520.02,1,0.991,-9.52,1.07,1.00,0.00,-9.52,,,,stereo 2D; exit-door cube 1.0 (first 2 s: glitch clip overlaps later); gain_sd_db column = range of the 100 ms gain profile (n 18)
+R-E1-a,one-shot glass shatter,glass shatter,374.92,1,0.922,-21.79,2.79,0.30,-10.57,-11.21,,,,"mono 3D; Glass Shatter 0.296, min 2.37 m (distance unknown); gain_sd_db column = range of the 100 ms gain profile (n 19)"
+R-E1-a,one-shot doorbell,doorbell,398.94,1,0.978,-7.90,4.65,1.00,0.00,-7.90,,,,"mono 3D; Door Bell 1.0, min 2.5 m (distance unknown); gain_sd_db column = range of the 100 ms gain profile (n 19)"
+R-E1-a,one-shot doorbell,doorbell,416.94,1,0.976,-7.91,4.88,1.00,0.00,-7.91,,,,"mono 3D; Door Bell 1.0, min 2.5 m; gain_sd_db column = range of the 100 ms gain profile (n 19)"
+R-E1-a,one-shot drinking water 1,drinking water 1,285.72,1,0.815,9.54,nan,1.00,0.00,9.54,,,,"stereo 3D 0.91-1.0; bottle 1.0 (held, ~0.5 m); gain_sd_db column = range of the 100 ms gain profile (n 1)"
+R-E1-b,one-shot button hover,button hover,31.24,1,0.993,-10.01,nan,1.00,0.00,-10.01,,,,stereo 2D; menu hover source 1.0; gain_sd_db column = range of the 100 ms gain profile (n 0)
+R-E1-b,one-shot mm button click,mm button click,49.05,1,0.989,-7.64,0.33,1.00,0.00,-7.64,,,,stereo 2D; menu click source 1.0; gain_sd_db column = range of the 100 ms gain profile (n 4)
+R-E1-b,one-shot notif,notif,988.95,1,0.979,-9.47,0.79,1.00,0.00,-9.47,,,,stereo 2D; notification 1.0; gain_sd_db column = range of the 100 ms gain profile (n 8)
+R-E1-b,one-shot notif,notif,1215.78,1,0.978,-9.46,0.81,1.00,0.00,-9.46,,,,stereo 2D; notification 1.0; gain_sd_db column = range of the 100 ms gain profile (n 8)
+R-E1-b,one-shot eerie,eerie,1221.52,1,0.843,-13.38,0.33,0.70,-3.10,-10.28,,,,"stereo 2D; EERIE 0.7, crouch-look sting; gain_sd_db column = range of the 100 ms gain profile (n 2)"
+R-E1-a,steps evening,WOOD/Carpet (10 clips),95-270,17,0.90,4.43,0.22,0.90,-0.92,5.35,,,,mono 2D (player source 1.0 x Volume/10)
+R-E1-a,steps night,WOOD/Carpet (10 clips),270-549,26,0.90,-5.94,0.13,0.27,-11.31,5.37,,,,mono 2D (player source 1.0 x Volume/10)
+R-E1-a,steps night - evening,,,43,0.90,,,,,,-10.39,-10.37,match,PlayOneShot scale 0.272 vs 0.9
+R-E1-b,steps evening,WOOD/Carpet (10 clips),95-810,18,0.90,-12.91,0.14,0.90,-0.92,-12.00,,,,mono 2D (player source 1.0 x Volume/10)
+R-E1-b,steps night,WOOD/Carpet (10 clips),810-1290,19,0.90,-23.32,0.24,0.27,-11.31,-12.01,,,,mono 2D (player source 1.0 x Volume/10)
+R-E1-b,steps night - evening,,,37,0.90,,,,,,-10.39,-10.41,match,PlayOneShot scale 0.272 vs 0.9

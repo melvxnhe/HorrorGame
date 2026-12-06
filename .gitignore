@@ -90,3 +90,14 @@ __pycache__/
 
 # Player output
 /Builds/
+
+# Audio research (phase A): raw game audio, recordings and decompiled code never enter the repo (CLAUDE.md rule 5)
+/docs/fears-to-fathom-audio/**/*.wav
+/docs/fears-to-fathom-audio/**/*.ogg
+/docs/fears-to-fathom-audio/**/*.mp3
+/docs/fears-to-fathom-audio/**/*.flac
+/docs/fears-to-fathom-audio/**/*.m4a
+/docs/fears-to-fathom-audio/**/*.mp4
+/docs/fears-to-fathom-audio/**/*.mkv
+/docs/fears-to-fathom-audio/**/*.webm
+/docs/fears-to-fathom-audio/**/raw/

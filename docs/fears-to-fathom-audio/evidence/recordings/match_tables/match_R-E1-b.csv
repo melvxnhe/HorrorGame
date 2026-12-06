@@ -1,0 +1,371 @@
+rec_id,clip,kind,t_s,clip_offset_s,score,gain_vs_file_db,as_built_gain_db,spatial_blend,offset_db,dur_s,contexts
+R-E1-b,Carpet-03,whole,616.701,0.00,0.831,-12.70,-0.92,0.0,-11.79,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,615.954,0.00,0.789,-12.45,-0.92,0.0,-11.53,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,498.813,0.00,0.772,-12.66,-0.92,0.0,-11.74,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,762.215,0.00,0.754,-12.38,-0.92,0.0,-11.46,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1452.542,0.00,0.713,-12.99,-0.92,0.0,-12.07,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,892.714,0.00,0.649,-22.54,-0.92,0.0,-21.62,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1045.529,0.00,0.638,-2.20,-0.92,0.0,-1.28,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,145.681,0.00,0.630,-16.73,-0.92,0.0,-15.81,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1113.436,0.00,0.626,-17.58,-0.92,0.0,-16.66,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1021.600,0.00,0.623,-6.25,-0.92,0.0,-5.34,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,548.925,0.00,0.622,-12.52,-0.92,0.0,-11.60,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1370.001,0.00,0.616,-6.85,-0.92,0.0,-5.93,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1349.159,0.00,0.616,-11.86,-0.92,0.0,-10.94,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,680.549,0.00,0.602,-6.42,-0.92,0.0,-5.51,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-03,whole,1034.153,0.00,0.601,-6.36,-0.92,0.0,-5.44,0.29,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-04,whole,589.415,0.00,0.745,-11.23,-0.92,0.0,-10.32,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-04,whole,801.170,0.00,0.612,-12.02,-0.92,0.0,-11.10,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-04,whole,774.909,0.00,0.601,-12.18,-0.92,0.0,-11.26,0.39,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1236.417,0.00,0.770,-3.05,-0.92,0.0,-2.14,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,977.321,0.00,0.707,-12.21,-0.92,0.0,-11.30,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,66.804,0.00,0.696,-10.19,-0.92,0.0,-9.27,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,979.686,0.00,0.686,2.46,-0.92,0.0,3.38,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,922.946,0.00,0.671,-17.60,-0.92,0.0,-16.68,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1021.623,0.00,0.669,-6.26,-0.92,0.0,-5.34,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,441.741,0.00,0.663,1.07,-0.92,0.0,1.98,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1214.056,0.00,0.662,-5.30,-0.92,0.0,-4.39,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1057.951,0.00,0.652,-17.57,-0.92,0.0,-16.65,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1048.482,0.00,0.654,-19.54,-0.92,0.0,-18.63,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1235.921,0.00,0.655,-8.27,-0.92,0.0,-7.35,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1445.931,0.00,0.652,-6.41,-0.92,0.0,-5.50,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1412.309,0.00,0.645,-4.89,-0.92,0.0,-3.98,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,963.446,0.00,0.640,-8.98,-0.92,0.0,-8.07,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1029.256,0.00,0.632,-12.80,-0.92,0.0,-11.88,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,675.928,0.00,0.626,-7.75,-0.92,0.0,-6.83,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1153.211,0.00,0.620,-11.62,-0.92,0.0,-10.70,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1421.822,0.00,0.617,-1.70,-0.92,0.0,-0.78,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,1034.182,0.00,0.615,-11.54,-0.92,0.0,-10.62,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,680.572,0.00,0.613,-4.80,-0.92,0.0,-3.89,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-02,whole,922.520,0.00,0.602,-4.14,-0.92,0.0,-3.22,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,922.943,0.00,0.951,-22.60,-0.92,0.0,-21.69,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,675.925,0.00,0.819,-13.33,-0.92,0.0,-12.42,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1238.172,0.00,0.817,-17.20,-0.92,0.0,-16.28,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,590.162,0.00,0.803,-12.43,-0.92,0.0,-11.52,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1029.253,0.00,0.798,-18.81,-0.92,0.0,-17.89,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1048.479,0.00,0.795,-25.79,-0.92,0.0,-24.88,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1236.420,0.00,0.793,-11.52,-0.92,0.0,-10.61,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1057.955,0.00,0.783,-24.54,-0.92,0.0,-23.62,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1214.059,0.00,0.781,-12.38,-0.92,0.0,-11.46,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,979.706,0.00,0.742,-11.32,-0.92,0.0,-10.40,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,114.679,0.00,0.724,-12.83,-0.92,0.0,-11.92,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,680.575,0.00,0.723,-12.22,-0.92,0.0,-11.31,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1235.911,0.00,0.723,-12.98,-0.92,0.0,-12.07,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,441.745,0.00,0.697,-7.07,-0.92,0.0,-6.15,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1057.337,0.00,0.689,-28.72,-0.92,0.0,-27.80,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1168.835,0.00,0.690,-0.14,-0.92,0.0,0.78,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,158.296,0.00,0.687,-21.23,-0.92,0.0,-20.32,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1199.628,0.00,0.682,-15.76,-0.92,0.0,-14.84,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,880.782,0.00,0.681,0.45,-0.92,0.0,1.37,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,922.517,0.00,0.676,-10.89,-0.92,0.0,-9.98,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1142.803,0.00,0.670,-21.38,-0.92,0.0,-20.46,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1412.306,0.00,0.667,-12.26,-0.92,0.0,-11.34,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1398.378,0.00,0.664,-12.42,-0.92,0.0,-11.51,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1385.104,0.00,0.654,-18.88,-0.92,0.0,-17.96,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,433.812,0.00,0.641,-1.99,-0.92,0.0,-1.08,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,440.225,0.00,0.637,-8.00,-0.92,0.0,-7.08,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,926.385,0.00,0.636,-18.55,-0.92,0.0,-17.64,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1047.003,0.00,0.611,-27.25,-0.92,0.0,-26.34,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1404.546,0.00,0.631,-13.50,-0.92,0.0,-12.59,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,877.269,0.00,0.631,-12.93,-0.92,0.0,-12.02,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,522.001,0.00,0.630,-6.95,-0.92,0.0,-6.03,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,870.852,0.00,0.628,-13.58,-0.92,0.0,-12.67,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,513.668,0.00,0.626,-11.91,-0.92,0.0,-11.00,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1407.996,0.00,0.622,-17.42,-0.92,0.0,-16.50,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1246.786,0.00,0.622,-22.28,-0.92,0.0,-21.36,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,247.941,0.00,0.617,-11.73,-0.92,0.0,-10.81,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,368.888,0.00,0.613,-15.66,-0.92,0.0,-14.75,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,977.318,0.00,0.612,-20.38,-0.92,0.0,-19.47,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1208.779,0.00,0.613,-12.81,-0.92,0.0,-11.90,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1041.881,0.00,0.611,-31.55,-0.92,0.0,-30.63,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,1169.371,0.00,0.608,-21.42,-0.92,0.0,-20.51,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,963.450,0.00,0.603,-19.33,-0.92,0.0,-18.42,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-01,whole,304.552,0.00,0.603,-11.98,-0.92,0.0,-11.07,0.35,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Carpet-05,whole,602.130,0.00,0.602,-11.48,-0.92,0.0,-10.57,0.61,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Concrete-02,whole,1334.886,0.00,0.649,-18.44,-0.92,0.0,-17.53,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,Concrete-02,whole,1113.439,0.00,0.604,-21.75,-0.92,0.0,-20.84,0.31,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,148.197,0.00,0.980,-12.80,-0.92,0.0,-11.89,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1041.129,0.00,0.979,-23.23,-0.92,0.0,-22.31,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,160.485,0.00,0.975,-12.76,-0.92,0.0,-11.84,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,715.517,0.00,0.975,-12.71,-0.92,0.0,-11.80,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1044.095,0.00,0.968,-23.34,-0.92,0.0,-22.42,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,957.545,0.00,0.965,-22.96,-0.92,0.0,-22.04,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,152.677,0.00,0.960,-12.97,-0.92,0.0,-12.05,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,751.186,0.00,0.956,-12.90,-0.92,0.0,-11.99,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,161.743,0.00,0.949,-12.57,-0.92,0.0,-11.65,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,802.239,0.00,0.932,-12.94,-0.92,0.0,-12.02,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1153.968,0.00,0.922,-23.49,-0.92,0.0,-22.57,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1056.895,0.00,0.911,-23.32,-0.92,0.0,-22.40,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,822.036,0.00,0.918,-23.32,-0.92,0.0,-22.41,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,796.349,0.00,0.916,-12.74,-0.92,0.0,-11.82,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,573.607,0.00,0.905,-12.64,-0.92,0.0,-11.72,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,514.045,0.00,0.900,-13.01,-0.92,0.0,-12.10,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1046.313,0.00,0.825,-23.17,-0.92,0.0,-22.26,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1155.355,0.00,0.882,-23.19,-0.92,0.0,-22.27,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,608.829,0.00,0.880,-12.83,-0.92,0.0,-11.91,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,630.205,0.00,0.870,-13.27,-0.92,0.0,-12.35,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1023.465,0.00,0.865,-23.03,-0.92,0.0,-22.12,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,898.303,0.00,0.853,-23.63,-0.92,0.0,-22.71,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1224.617,0.00,0.850,-23.12,-0.92,0.0,-22.20,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,908.628,0.00,0.830,-23.39,-0.92,0.0,-22.47,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,508.498,0.00,0.847,-12.96,-0.92,0.0,-12.05,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,499.559,0.00,0.837,-12.51,-0.92,0.0,-11.60,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1018.537,0.00,0.814,-22.75,-0.92,0.0,-21.84,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,898.516,0.00,0.805,-22.94,-0.92,0.0,-22.02,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,827.668,0.00,0.814,-23.50,-0.92,0.0,-22.58,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,303.037,0.00,0.813,-12.79,-0.92,0.0,-11.88,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1024.191,0.00,0.807,-23.56,-0.92,0.0,-22.65,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1164.208,0.00,0.804,-23.01,-0.92,0.0,-22.10,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,746.194,0.00,0.804,-11.97,-0.92,0.0,-11.05,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1048.340,0.00,0.761,-23.17,-0.92,0.0,-22.25,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1035.433,0.00,0.790,-23.30,-0.92,0.0,-22.39,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,629.458,0.00,0.785,-13.04,-0.92,0.0,-12.13,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1036.180,0.00,0.757,-23.10,-0.92,0.0,-22.18,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,744.722,0.00,0.761,-13.35,-0.92,0.0,-12.44,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,374.461,0.00,0.761,-13.07,-0.92,0.0,-12.15,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1244.994,0.00,0.750,-23.54,-0.92,0.0,-22.63,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,509.266,0.00,0.745,-14.08,-0.92,0.0,-13.17,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,617.469,0.00,0.732,-12.94,-0.92,0.0,-12.03,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,606.503,0.00,0.731,-12.96,-0.92,0.0,-12.04,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,739.858,0.00,0.723,-12.95,-0.92,0.0,-12.04,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,592.381,0.00,0.722,-12.45,-0.92,0.0,-11.54,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,311.954,0.00,0.720,-14.32,-0.92,0.0,-13.41,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,300.370,0.00,0.715,-12.94,-0.92,0.0,-12.03,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,255.954,0.00,0.713,-12.02,-0.92,0.0,-11.10,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1216.915,0.00,0.703,-23.98,-0.92,0.0,-23.06,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,518.205,0.00,0.697,-13.34,-0.92,0.0,-12.42,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,330.514,0.00,0.677,-13.04,-0.92,0.0,-12.13,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,802.537,0.00,0.665,-12.10,-0.92,0.0,-11.18,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,802.964,0.00,0.663,-12.77,-0.92,0.0,-11.85,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,628.397,0.00,0.652,-9.26,-0.92,0.0,-8.35,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,852.543,0.00,0.650,-23.83,-0.92,0.0,-22.91,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,829.055,0.00,0.640,-23.46,-0.92,0.0,-22.54,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,1368.454,0.00,0.633,-10.61,-0.92,0.0,-9.69,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,977.230,0.00,0.632,-5.30,-0.92,0.0,-4.39,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,876.235,0.00,0.631,-7.79,-0.92,0.0,-6.87,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 1,whole,208.656,0.00,0.628,-6.12,-0.92,0.0,-5.21,0.18,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,917.823,0.00,0.959,-22.94,-0.92,0.0,-22.03,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,693.309,0.00,0.929,-12.83,-0.92,0.0,-11.92,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,967.764,0.00,0.924,-23.39,-0.92,0.0,-22.48,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,930.815,0.00,0.920,-23.24,-0.92,0.0,-22.32,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,950.633,0.00,0.912,-23.18,-0.92,0.0,-22.27,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,713.767,0.00,0.889,-12.50,-0.92,0.0,-11.58,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,964.244,0.00,0.853,-23.26,-0.92,0.0,-22.35,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,965.524,0.00,0.853,-23.68,-0.92,0.0,-22.77,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,766.247,0.00,0.846,-12.87,-0.92,0.0,-11.96,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1056.703,0.00,0.826,-23.49,-0.92,0.0,-22.58,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,558.503,0.00,0.742,-12.70,-0.92,0.0,-11.78,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,267.474,0.00,0.733,-13.42,-0.92,0.0,-12.50,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,876.242,0.00,0.731,2.74,-0.92,0.0,3.65,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,628.394,0.00,0.724,1.24,-0.92,0.0,2.16,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,62.252,0.00,0.724,-0.37,-0.92,0.0,0.55,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1045.513,0.00,0.721,5.36,-0.92,0.0,6.28,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,977.247,0.00,0.718,4.05,-0.92,0.0,4.96,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,109.448,0.00,0.717,6.64,-0.92,0.0,7.55,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,148.007,0.00,0.717,4.51,-0.92,0.0,5.42,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,766.482,0.00,0.716,-13.90,-0.92,0.0,-12.99,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1258.157,0.00,0.715,5.81,-0.92,0.0,6.72,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1021.559,0.00,0.708,5.57,-0.92,0.0,6.49,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,680.534,0.00,0.707,2.14,-0.92,0.0,3.06,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,361.950,0.00,0.707,5.64,-0.92,0.0,6.55,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,234.597,0.00,0.705,-1.56,-0.92,0.0,-0.65,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,145.003,0.00,0.704,5.64,-0.92,0.0,6.55,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1036.905,0.00,0.703,-23.23,-0.92,0.0,-22.31,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1012.132,0.00,0.704,2.81,-0.92,0.0,3.73,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1368.451,0.00,0.701,0.13,-0.92,0.0,1.05,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,759.997,0.00,0.701,-12.54,-0.92,0.0,-11.62,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1099.706,0.00,0.700,1.84,-0.92,0.0,2.75,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1106.226,0.00,0.699,0.97,-0.92,0.0,1.89,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,226.357,0.00,0.696,2.91,-0.92,0.0,3.82,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,722.023,0.00,0.695,-13.26,-0.92,0.0,-12.34,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,221.563,0.00,0.695,-3.54,-0.92,0.0,-2.63,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,693.166,0.00,0.695,1.44,-0.92,0.0,2.35,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,174.693,0.00,0.693,-12.93,-0.92,0.0,-12.01,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,26.465,0.00,0.692,8.46,-0.92,0.0,9.38,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,310.533,0.00,0.687,3.10,-0.92,0.0,4.01,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,132.751,0.00,0.688,-13.26,-0.92,0.0,-12.34,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,209.906,0.00,0.685,-0.41,-0.92,0.0,0.50,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1123.173,0.00,0.682,-0.21,-0.92,0.0,0.70,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,98.515,0.00,0.679,-0.85,-0.92,0.0,0.06,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,955.222,0.00,0.679,-0.27,-0.92,0.0,0.64,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1397.555,0.00,0.677,4.85,-0.92,0.0,5.77,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1108.513,0.00,0.678,5.83,-0.92,0.0,6.74,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1227.625,0.00,0.677,7.85,-0.92,0.0,8.77,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,981.932,0.00,0.675,12.69,-0.92,0.0,13.60,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,945.352,0.00,0.673,4.36,-0.92,0.0,5.28,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,725.217,0.00,0.671,4.57,-0.92,0.0,5.49,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1138.716,0.00,0.670,1.27,-0.92,0.0,2.18,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1361.214,0.00,0.669,8.30,-0.92,0.0,9.21,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1349.109,0.00,0.666,0.59,-0.92,0.0,1.51,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1122.739,0.00,0.659,4.82,-0.92,0.0,5.73,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,243.809,0.00,0.665,2.06,-0.92,0.0,2.98,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,29.057,0.00,0.664,5.72,-0.92,0.0,6.64,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,321.426,0.00,0.662,-13.05,-0.92,0.0,-12.14,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,584.488,0.00,0.653,1.95,-0.92,0.0,2.87,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,1125.374,0.00,0.659,6.84,-0.92,0.0,7.76,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 4,whole,667.409,0.00,0.659,-4.06,-0.92,0.0,-3.15,0.12,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,718.567,0.00,0.889,-12.79,-0.92,0.0,-11.88,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,682.365,0.00,0.880,-12.32,-0.92,0.0,-11.40,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,966.271,0.00,0.854,-23.34,-0.92,0.0,-22.43,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,764.925,0.00,0.831,-12.95,-0.92,0.0,-12.04,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,266.002,0.00,0.777,-12.43,-0.92,0.0,-11.51,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,656.615,0.00,0.736,-12.84,-0.92,0.0,-11.92,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 6,whole,763.687,0.00,0.688,-13.39,-0.92,0.0,-12.48,0.25,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,1041.876,0.00,0.922,-22.77,-0.92,0.0,-21.86,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,920.041,0.00,0.881,-22.62,-0.92,0.0,-21.70,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,1043.348,0.00,0.880,-23.03,-0.92,0.0,-22.12,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,968.511,0.00,0.869,-22.15,-0.92,0.0,-21.23,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,967.017,0.00,0.800,-22.28,-0.92,0.0,-21.36,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,795.005,0.00,0.787,-13.01,-0.92,0.0,-12.10,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,803.519,0.00,0.773,-11.49,-0.92,0.0,-10.57,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,919.295,0.00,0.751,-22.71,-0.92,0.0,-21.79,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,751.399,0.00,0.750,-12.61,-0.92,0.0,-11.69,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,542.312,0.00,0.709,-11.24,-0.92,0.0,-10.33,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,767.506,0.00,0.703,-12.24,-0.92,0.0,-11.32,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,1236.409,0.00,0.674,-7.27,-0.92,0.0,-6.36,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,760.744,0.00,0.625,-12.47,-0.92,0.0,-11.55,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 7,whole,761.469,0.00,0.604,-13.28,-0.92,0.0,-12.37,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,button hover,whole,31.241,0.00,0.993,-10.01,0.00,0.0,-10.01,0.06,main menu:sounds/button hover
+R-E1-b,button hover,whole,28.767,0.00,0.647,-10.31,0.00,0.0,-10.31,0.06,main menu:sounds/button hover
+R-E1-b,button hover,whole,28.831,0.00,0.637,-11.59,0.00,0.0,-11.59,0.06,main menu:sounds/button hover
+R-E1-b,button hover,whole,862.967,0.00,0.611,-10.45,0.00,0.0,-10.45,0.06,main menu:sounds/button hover
+R-E1-b,click 2,whole,923.653,0.00,0.668,-44.36,0.00,1.0,-44.36,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,589.389,0.00,0.648,-25.52,0.00,1.0,-25.52,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,762.187,0.00,0.640,-25.92,0.00,1.0,-25.92,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,877.015,0.00,0.633,-24.59,0.00,1.0,-24.59,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,801.144,0.00,0.626,-26.14,0.00,1.0,-26.14,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,922.909,0.00,0.624,-36.16,0.00,1.0,-36.16,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,597.346,0.00,0.613,-26.60,0.00,1.0,-26.60,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,1181.653,0.00,0.605,-37.15,0.00,1.0,-37.15,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 2,whole,774.882,0.00,0.600,-26.78,0.00,1.0,-26.78,0.09,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,WOOD FLOOR FOOT 3,whole,150.458,0.00,0.983,-13.00,-0.92,0.0,-12.08,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,918.569,0.00,0.979,-23.29,-0.92,0.0,-22.38,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1063.892,0.00,0.980,-23.48,-0.92,0.0,-22.57,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,716.989,0.00,0.976,-12.93,-0.92,0.0,-12.01,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,136.186,0.00,0.968,-13.01,-0.92,0.0,-12.10,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1037.865,0.00,0.968,-23.36,-0.92,0.0,-22.44,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1238.914,0.00,0.967,-23.50,-0.92,0.0,-22.58,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,717.735,0.00,0.961,-12.94,-0.92,0.0,-12.02,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,266.749,0.00,0.950,-13.06,-0.92,0.0,-12.15,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,951.380,0.00,0.944,-23.33,-0.92,0.0,-22.41,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1030.249,0.00,0.944,-23.41,-0.92,0.0,-22.50,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,911.295,0.00,0.935,-23.46,-0.92,0.0,-22.55,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,556.903,0.00,0.911,-13.09,-0.92,0.0,-12.17,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,803.455,0.00,0.902,-12.84,-0.92,0.0,-11.92,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,791.954,0.00,0.887,-13.09,-0.92,0.0,-12.18,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,716.263,0.00,0.874,-12.99,-0.92,0.0,-12.07,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1237.741,0.00,0.863,-23.28,-0.92,0.0,-22.37,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,253.373,0.00,0.861,-12.97,-0.92,0.0,-12.05,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,371.474,0.00,0.854,-12.94,-0.92,0.0,-12.03,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,802.623,0.00,0.818,-12.76,-0.92,0.0,-11.84,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,766.631,0.00,0.815,-12.15,-0.92,0.0,-11.24,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,572.882,0.00,0.811,-12.82,-0.92,0.0,-11.91,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1236.994,0.00,0.811,-23.46,-0.92,0.0,-22.54,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,803.071,0.00,0.810,-12.66,-0.92,0.0,-11.74,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,581.757,0.00,0.797,-12.79,-0.92,0.0,-11.87,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,378.151,0.00,0.790,-12.99,-0.92,0.0,-12.07,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,612.263,0.00,0.787,-12.60,-0.92,0.0,-11.68,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,830.527,0.00,0.768,-23.09,-0.92,0.0,-22.18,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,745.447,0.00,0.762,-13.01,-0.92,0.0,-12.10,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,366.802,0.00,0.753,-12.79,-0.92,0.0,-11.87,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,602.877,0.00,0.751,-13.38,-0.92,0.0,-12.47,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,555.346,0.00,0.739,-13.64,-0.92,0.0,-12.73,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1177.968,0.00,0.739,-23.56,-0.92,0.0,-22.65,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,518.930,0.00,0.737,-12.63,-0.92,0.0,-11.72,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,746.855,0.00,0.734,-11.67,-0.92,0.0,-10.76,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,507.005,0.00,0.703,-13.52,-0.92,0.0,-12.61,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,504.893,0.00,0.701,-12.94,-0.92,0.0,-12.03,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,987.220,0.00,0.699,-23.74,-0.92,0.0,-22.82,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1219.838,0.00,0.691,-23.21,-0.92,0.0,-22.29,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,551.613,0.00,0.682,-12.78,-0.92,0.0,-11.86,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,389.138,0.00,0.683,-13.19,-0.92,0.0,-12.28,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,990.633,0.00,0.680,-23.55,-0.92,0.0,-22.63,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,747.431,0.00,0.656,-13.57,-0.92,0.0,-12.66,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,515.517,0.00,0.643,-12.85,-0.92,0.0,-11.93,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1404.489,0.00,0.622,-6.29,-0.92,0.0,-5.38,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1223.849,0.00,0.613,-23.26,-0.92,0.0,-22.34,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,66.051,0.00,0.600,-4.58,-0.92,0.0,-3.66,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,1241.602,0.00,0.601,-23.05,-0.92,0.0,-22.14,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,WOOD FLOOR FOOT 3,whole,514.770,0.00,0.597,-11.99,-0.92,0.0,-11.08,0.32,Scene 1 Dark:FirstPerson-AIO|Scene 1:FirstPerson-AIO
+R-E1-b,click 3,whole,762.212,0.00,0.769,-19.14,0.00,1.0,-19.14,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1358.883,0.00,0.761,-16.27,0.00,1.0,-16.27,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,615.951,0.00,0.745,-19.87,0.00,1.0,-19.87,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1452.539,0.00,0.727,-18.12,0.00,1.0,-18.12,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,616.697,0.00,0.721,-20.24,0.00,1.0,-20.24,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1238.937,0.00,0.715,-28.00,0.00,1.0,-28.00,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,717.012,0.00,0.713,-17.62,0.00,1.0,-17.62,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,150.481,0.00,0.712,-17.64,0.00,1.0,-17.64,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1063.915,0.00,0.711,-28.10,0.00,1.0,-28.10,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,717.759,0.00,0.709,-17.43,0.00,1.0,-17.43,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,918.593,0.00,0.707,-27.93,0.00,1.0,-27.93,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,498.810,0.00,0.707,-19.99,0.00,1.0,-19.99,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1037.889,0.00,0.705,-28.04,0.00,1.0,-28.04,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,266.772,0.00,0.704,-17.69,0.00,1.0,-17.69,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,136.209,0.00,0.703,-17.67,0.00,1.0,-17.67,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1045.521,0.00,0.702,-6.56,0.00,1.0,-6.56,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1030.273,0.00,0.702,-27.94,0.00,1.0,-27.94,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1369.997,0.00,0.693,-10.87,0.00,1.0,-10.87,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,951.403,0.00,0.679,-27.94,0.00,1.0,-27.94,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,158.268,0.00,0.680,-15.29,0.00,1.0,-15.29,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1113.405,0.00,0.680,-12.46,0.00,1.0,-12.46,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,145.677,0.00,0.679,-21.15,0.00,1.0,-21.15,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,148.227,0.00,0.675,-20.84,0.00,1.0,-20.84,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,830.550,0.00,0.673,-27.62,0.00,1.0,-27.62,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,766.655,0.00,0.670,-16.97,0.00,1.0,-16.97,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,911.318,0.00,0.665,-28.28,0.00,1.0,-28.28,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,680.541,0.00,0.664,-10.41,0.00,1.0,-10.41,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1041.160,0.00,0.664,-31.51,0.00,1.0,-31.51,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1044.125,0.00,0.664,-31.42,0.00,1.0,-31.42,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,876.264,0.00,0.663,-11.51,0.00,1.0,-11.51,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,791.977,0.00,0.662,-17.73,0.00,1.0,-17.73,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,556.927,0.00,0.661,-18.01,0.00,1.0,-18.01,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1334.875,0.00,0.659,-19.15,0.00,1.0,-19.15,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,19.918,0.00,0.658,-16.29,0.00,1.0,-16.29,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,160.515,0.00,0.657,-20.92,0.00,1.0,-20.92,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,957.576,0.00,0.656,-31.28,0.00,1.0,-31.28,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,40.197,0.00,0.653,-21.27,0.00,1.0,-21.27,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,33.740,0.00,0.650,-6.59,0.00,1.0,-6.59,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1153.998,0.00,0.648,-31.64,0.00,1.0,-31.64,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,802.646,0.00,0.648,-16.86,0.00,1.0,-16.86,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1123.190,0.00,0.647,-14.81,0.00,1.0,-14.81,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,572.905,0.00,0.645,-17.17,0.00,1.0,-17.17,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,863.622,0.00,0.601,-1.19,0.00,1.0,-1.19,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,110.099,0.00,0.644,-17.16,0.00,1.0,-17.16,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,803.478,0.00,0.643,-17.59,0.00,1.0,-17.59,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1033.712,0.00,0.637,-1.16,0.00,1.0,-1.16,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,225.012,0.00,0.643,-11.05,0.00,1.0,-11.05,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1258.175,0.00,0.642,-8.54,0.00,1.0,-8.54,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,518.953,0.00,0.641,-16.49,0.00,1.0,-16.49,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,253.396,0.00,0.639,-17.81,0.00,1.0,-17.81,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,863.138,0.00,0.635,4.75,0.00,1.0,4.75,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,715.547,0.00,0.634,-21.32,0.00,1.0,-21.32,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,161.774,0.00,0.634,-20.67,0.00,1.0,-20.67,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,152.707,0.00,0.633,-21.07,0.00,1.0,-21.07,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,721.277,0.00,0.633,-12.40,0.00,1.0,-12.40,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,204.782,0.00,0.632,-16.05,0.00,1.0,-16.05,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,803.094,0.00,0.632,-17.12,0.00,1.0,-17.12,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,1449.701,0.00,0.631,-14.46,0.00,1.0,-14.46,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,711.452,0.00,0.629,-11.34,0.00,1.0,-11.34,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,click 3,whole,542.124,0.00,0.629,-14.28,0.00,1.0,-14.28,0.16,Scene 1 Dark:interior stuff/D_Radio/click|Scene 1:useable props/D_Radio/click
+R-E1-b,door_open_004,whole,606.759,0.00,0.657,-16.10,0.00,1.0,-16.10,0.75,Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:useable props/exit door/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside
+R-E1-b,door_close_003,whole,514.578,0.00,0.741,-14.98,0.00,1.0,-14.98,0.67,Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:useable props/exit door/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside
+R-E1-b,door_close_003,whole,611.517,0.00,0.632,-12.67,0.00,1.0,-12.67,0.67,Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1 Dark:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside|Scene 1 Dark:useable props/exit door/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim (1)/Door_Inside|Scene 1:House01_WithInterior/2ndFloor_Walls/Door_Inside_Parent_Anim/Door_Inside|Scene 1:House01_WithInterior/Doors/Door_Inside_Parent_Anim/Door_Inside
+R-E1-b,doorbell,whole,1066.667,0.00,0.654,-38.31,0.00,1.0,-38.31,5.78,Scene 1 Dark:sounds/Door Bell
+R-E1-b,drinking water 2,whole,876.543,0.00,0.730,-6.16,0.00,0.914,-6.16,5.21,Scene 1 Dark:useable props/WATER BOTTLE |Scene 1:useable props/WATER BOTTLE 
+R-E1-b,eerie,whole,1221.523,0.00,0.843,-13.38,-3.10,0.0,-10.28,3.51,Scene 1 Dark:sounds/EERIE
+R-E1-b,genericPhysicsImpact,whole,1235.899,0.00,0.687,-19.70,nan,,nan,0.40,:
+R-E1-b,genericPhysicsImpact,whole,1236.408,0.00,0.643,-19.78,nan,,nan,0.40,:
+R-E1-b,genericPhysicsImpact,whole,1029.247,0.00,0.616,-27.95,nan,,nan,0.40,:
+R-E1-b,genericPhysicsImpact,whole,1214.047,0.00,0.611,-21.16,nan,,nan,0.40,:
+R-E1-b,notif,whole,1215.785,0.00,0.978,-9.46,0.00,0.0,-9.46,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E1-b,notif,whole,988.948,0.00,0.979,-9.47,0.00,0.0,-9.47,3.25,Scene 1 Dark:Notification/Notification (LeanPulse)|Scene 1:Notification/Notification (LeanPulse)
+R-E1-b,mm button click,whole,49.055,0.00,0.989,-7.64,0.00,0.0,-7.64,0.56,main menu:sounds/mm button click sound
+R-E1-b,mm button click,whole,445.052,0.00,0.678,-19.28,0.00,0.0,-19.28,0.56,main menu:sounds/mm button click sound
+R-E1-b,mm button click,whole,793.472,0.00,0.628,-7.56,0.00,0.0,-7.56,0.56,main menu:sounds/mm button click sound
+R-E1-b,mm button click,whole,1142.650,0.00,0.619,-34.28,0.00,0.0,-34.28,0.56,main menu:sounds/mm button click sound
+R-E1-b,mm button click,whole,697.879,0.00,0.603,-5.06,0.00,0.0,-5.06,0.56,main menu:sounds/mm button click sound
+R-E1-b,mm button click,whole,445.754,0.00,0.600,-19.76,0.00,0.0,-19.76,0.56,main menu:sounds/mm button click sound
+R-E1-b,plastic drop,whole,441.192,0.00,0.672,-8.57,0.00,1.0,-8.57,0.90,Scene 1 Dark:useable props/ Empty Food|Scene 1:useable props/food
+R-E1-b,refrigerator open,whole,872.681,0.00,0.940,-8.50,0.00,1.0,-8.50,1.43,Scene 1 Dark:useable props/Fridge/Fridge_Doors|Scene 1:useable props/Fridge/Fridge_Doors
+R-E1-b,refrigerator open,whole,329.213,0.00,0.699,-10.29,0.00,1.0,-10.29,1.43,Scene 1 Dark:useable props/Fridge/Fridge_Doors|Scene 1:useable props/Fridge/Fridge_Doors
+R-E1-b,tv on,whole,379.303,0.00,0.659,-9.38,-1.77,1.0,-7.62,0.66,Scene 1:useable props/MAIN TV

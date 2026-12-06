@@ -1,0 +1,18 @@
+fig,file,title,data sources,script
+01,fig_01_signal_flow.png,Episode 1 audio signal flow,findings_assets.md F§9; sources.csv; listeners.csv; audio_settings.md; findings_code.md K§8,evidence/analysis/fig_01_signal_flow.py
+02,fig_02_mix_as_built.png,The mix as built per scene state with scare-to-bed ratios,"findings_assets.md F§11 (clip_as_built.csv, geometry)",evidence/analysis/fig_02_mix_as_built.py
+03,fig_03_clip_loudness_length.png,Clip loudness per category and clip length histogram,clip_measurements.csv,evidence/analysis/fig_03_clip_loudness_length.py
+04,fig_04_spectrograms.png,"Spectrograms: evening bed, night bed, jumpScare1, wood footstep",decoded clips (local only) via tools/audiometrics.py,evidence/analysis/fig_04_spectrograms.py
+05,fig_05_band_balance.png,"Band-energy balance: beds (4 beds and drones incl. menu drone and the non-looped night underscore: 82 % below 250 Hz; the two gameplay beds 86-88 %), stings, footsteps, voice",clip_measurements.csv band_db_*,evidence/analysis/fig_05_band_balance.py
+06,fig_06_mic_mechanic.png,"Microphone mechanic: peak to game db, trigger window, meter mapping",evidence/code/mic_system.md,evidence/analysis/fig_06_mic_mechanic.py
+07,fig_07_footstep_timing.png,"Footstep intervals, evening vs night gain, wood-clip levels",findings_code.md K§2; scripts_analysis.md s2; clip_as_built.csv,evidence/analysis/fig_07_footstep_timing.py
+08,fig_08_loop_defects.png,Loop defects of INSOMNIA and darkScene across the wrap,decoded clips (local only) via audiometrics.momentary; clip_measurements.csv; F§13,evidence/analysis/fig_08_loop_defects.py
+09,fig_09_rolloff_curves.png,3D rolloff curves for the minDistance groups,findings_assets.md F§9; sources.csv,evidence/analysis/fig_09_rolloff_curves.py
+10,fig_10_ep1_loudness.png,"Episode 1 loudness over time with scenes, the two bed level steps (~115-116 s up, ~232-234 s down) and scares (R-E1-a)",recordings/segments.csv; scares.csv; events.csv; recording R-E1-a (local only) via tools/audiometrics.py,evidence/analysis/fig_10_ep1_loudness.py
+11,fig_11_longplay_loudness.png,"Loudness over time of one longplay per episode (Ep 2, 3, 4) with scares",recordings/segments.csv; scares.csv; recordings R-E2-a R-E3-a R-E4-a (local only) via tools/audiometrics.py,evidence/analysis/fig_11_longplay_loudness.py
+12,fig_12_scare_closeups.png,jumpScare1 close-ups in Ep 1-4 aligned at the onset,recordings/scares.csv; recordings (local only) via tools/audiometrics.py,evidence/analysis/fig_12_scare_closeups.py
+13,fig_13_scare_to_bed.png,Scare-to-bed ratio per episode (limited peaks hollow),recordings/scares.csv,evidence/analysis/fig_13_scare_to_bed.py
+14,fig_14_ltas_by_location.png,Normalised long-term average spectrum per location type,recordings/ltas_by_location.csv,evidence/analysis/fig_14_ltas_by_location.py
+15,fig_15_footstep_cadence.png,"Footstep cadence and level spread per episode (Ep 1 confirmed, others unverified); 'matched' counts are onset runs matched to a clip at NCC >= 0.6 (run level), clip reuse see R§5",recordings/footsteps.csv,evidence/analysis/fig_15_footstep_cadence.py
+16,fig_16_ep1_file_arithmetic.png,Episode 1 file arithmetic: predicted vs measured in the recordings,recordings/ep1_file_check.csv; findings_recordings.md R§1,evidence/analysis/fig_16_ep1_file_arithmetic.py
+17,fig_17_reuse_matrix.png,Cross-episode clip reuse matrix with NCC,recordings/reuse.csv,evidence/analysis/fig_17_reuse_matrix.py
