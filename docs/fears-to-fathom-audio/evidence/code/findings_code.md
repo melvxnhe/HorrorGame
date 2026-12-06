@@ -1,6 +1,6 @@
 # Findings from the code (key K), Episode 1 itch v1.1.2
 
-One-page summary for the report writer. Details, file/method references and the full constants table: `scripts_analysis.md` (§ numbers below point there). Microphone: `mic_system.md` (key M). Labels: [C] confirmed in code and scene values, [L] likely, [S] speculation. Tools: `tools/code/dump_script_fields.py`, `dump_surfaces.py`, `step_timing.py`.
+One-page summary for the report writer. Details, file/method references and the full constants table: `scripts_analysis.md` (§ numbers below point there). **Pointer convention (T22, X-04): K§1-K§9 = the paragraphs of this file; KS§n(.m) = section n(.m) of `scripts_analysis.md`.** Microphone: `mic_system.md` (key M). Labels: [C] confirmed in code and scene values, [L] likely, [S] speculation. Tools: `tools/code/dump_script_fields.py`, `dump_surfaces.py`, `step_timing.py`.
 
 **K§1 What runs.** The player controller in both gameplay scenes is `FirstPersonAIO` ("First Person All-in-One"; vendor [L]). The Standard Assets `FirstPersonController`, every `FPE*` script ("First Person Exploration Kit" [L]) and every `Demo*` script are compiled in but **placed in no scene**; their audio code (pickup/impact sounds, audio diaries with fade-out, journal sounds) and the four `generic*` Resources clips never play [C]. Phone UI sounds use Lean Transition's `LeanPlaySound`, the notification uses Lean GUI's `LeanPulse` [C]. None of this third-party code may be reused in our project.
 
@@ -37,4 +37,4 @@ One-page summary for the report writer. Details, file/method references and the 
 **K§9 Recreation hints (for T20, not decisions).** Steps from bob phase (2 per cycle), uniform random, 5 clips per surface, no pitch/volume jitter if we copy Ep 1 (any jitter is our own choice, to be marked as such); a quieter night step gain (−10 dB); room-bound bed levels with a fixed step (a short ramp would be our own change); silence-before-scare by stopping beds; sting 0.2 s after the visual; no audio pause on the phone.
 
 ## Not done / open
-- Trigger volumes not mapped in space (room reading [L]); carpet ray order not checked; TV video audio not extracted; audible effect of per-frame restarts and stair hops not verified (needs T16/T17).
+- Trigger volumes not mapped in space (room reading [L]); carpet ray order not checked; TV video audio: extracted and measured afterwards by T9 (F§9, F§11); audible effect of per-frame restarts and stair hops not verified (needs T16/T17).

@@ -2,7 +2,7 @@
 
 Draft by T2, finished by T3 (OPUS), 2026-12-05. Sources: `links.csv` (P001-P091; P092-P093 added by T3, see `credibility.md` section 2), claims `P-C-nn` in `claims.md` (P-C-58..64 in `credibility.md`), developer statements `D-nn` in `dev_statements.md`. Final labels and reasons per claim: `credibility.md` (it replaces the draft labels in `claims.md`). Labels: [C] confirmed, [C rec] confirmed from recordings only, [L] likely, [S] speculation (plan section 5).
 
-Public sources are checked here against the Ep 1 files and code (keys F, K, M; build itch v1.1.2). Ep 1 findings are not extended to Ep 2-6. No recording was listened to or measured, so no claim carries [C rec] yet. Only about 40 percent of the planned board searches could be done (see the end).
+Public sources are checked here against the Ep 1 files and code (keys F, K, M; build itch v1.1.2; KS§n = section n of `code/scripts_analysis.md`, K§n = `code/findings_code.md`). Ep 1 findings are not extended to Ep 2-6. When T3 wrote this, no recording had been measured, so no claim carries [C rec] here; T18 later checked several claims against recordings and in-game credits (RX§6-RX§9, RX§15), and those results supersede the labels below where they differ (noted inline by T22). Only about 40 percent of the planned board searches could be done (see the end).
 
 ## Summary in six lines
 1. The developer says almost nothing about audio. First-party audio text is limited to: Ep 1 "Use microphone for enhanced experience", the "Player voice activity" feature in all six episodes, "Proximity Voice Chat" in Ep 6, the Steam language tables, and the achievement names "Loud" (Ep 1 "Alert NPCs", Ep 5 "Alert the hiker") (D-01 to D-08, P092, P093). [C]
@@ -19,27 +19,27 @@ Public sources are checked here against the Ep 1 files and code (keys F, K, M; b
 - Ep 6: the developer says the code base was refactored after release (D-10, P-C-47) [C]. Ep 6 may share less with Ep 1 than Ep 2-5.
 
 ## P§2 Mixer, volume, settings
-- Ep 1: no settings menu, no volume key, `AudioListener.volume` never changed, AudioManager volume 1.0, no mixer (K §9, F§2) [C].
+- Ep 1: no settings menu, no volume key, `AudioListener.volume` never changed, AudioManager volume 1.0, no mixer (KS§9, F§2) [C].
 - Ep 3 and Ep 4 players say there are no audio settings (P060, P063, P066) [L]; an Ep 4 poster wants separate music, ambience and effects control (P063). The visual report records an in-game graphics menu from Ep 2 (visual report §9), so later episodes have a settings menu without audio controls [L].
 - No developer reply to these requests in the opened threads.
 
 ## P§3 Ambience
-- No first-party text. Community remarks are generic: "atmosphere" and "sound design" praise (P-C-53), two looping beds in Ep 2's long road walk (P-C-31), audio cutting in Ep 3's neighbourhood (P-C-54), outdoor storm and dog in Ep 3 (P077 comment). All [S]. Nothing about levels or layers. Ep 1 beds come from the files (K §4, F§8), not from public sources.
+- No first-party text. Community remarks are generic: "atmosphere" and "sound design" praise (P-C-53), two looping beds in Ep 2's long road walk (P-C-31), audio cutting in Ep 3's neighbourhood (P-C-54), outdoor storm and dog in Ep 3 (P077 comment). All [S]. Nothing about levels or layers. Ep 1 beds come from the files (KS§4, F§8), not from public sources.
 
 ## P§4 Foley, footsteps, props
-- Chewing loop: in Ep 1 the 2D `eating lasagna` loop starts with the first bite and is destroyed only at the 4th; a player who stands up earlier keeps hearing it until the night scene loads (K §3, code `food`, `sofaSwitch`). The reports (P-C-11, three posters 2021-2025) are thus explained [C, Ep 1 v1.1.2]; "for the rest of the game" means the rest of the evening scene. Ep 3 shows the same pattern with the pizza (P-C-12) [L]; Ep 4 chewing is called too loud by one player and too quiet by another (P-C-13) [S]. Chewing as a recurring motif across episodes: [L].
+- Chewing loop: in Ep 1 the 2D `eating lasagna` loop starts with the first bite and is destroyed only at the 4th; a player who stands up earlier keeps hearing it until the night scene loads (KS§3, code `food`, `sofaSwitch`). The reports (P-C-11, three posters 2021-2025) are thus explained [C, Ep 1 v1.1.2]; "for the rest of the game" means the rest of the evening scene. Ep 3 shows the same pattern with the pizza (P-C-12) [L]; Ep 4 chewing is called too loud by one player and too quiet by another (P-C-13) [S]. Chewing as a recurring motif across episodes: [L].
 - Ep 2 phone notification tone: a player wants it identified (P-C-57) [S].
-- Ep 3: phone ding audible in the next room (P-C-56), a hint of 3D props [S]. (Ep 1's notification is 2D: K §8.)
+- Ep 3: phone ding audible in the next room (P-C-56), a hint of 3D props [S]. (Ep 1's notification is 2D: KS§8.)
 - No public source on footsteps.
 
 ## P§5 Scares and loud events
-- Ep 1 "big buzzing sound": one loud ~1 s buzz after heating the lasagna, two posters, the second also describing a hang (P-C-10) [S]. Candidate in Ep 1 code, unproven: the evening `eerie strings` sting is restarted every frame for up to 3 s while the figure in the parents' room is watched (K §5.5); T16/T17 can look for it.
-- Ep 1 "the game crashes" after opening the front door once the figure has gone (P-C-60): the designed exit-door jumpscare that ends in `Application.Quit()` (K §5.2) [C].
+- Ep 1 "big buzzing sound": one loud ~1 s buzz after heating the lasagna, two posters, the second also describing a hang (P-C-10) [S]. Candidate in Ep 1 code, unproven: the evening `eerie strings` sting is restarted every frame for up to 3 s while the figure in the parents' room is watched (KS§5.5); T16/T17 can look for it.
+- Ep 1 "the game crashes" after opening the front door once the figure has gone (P-C-60): the designed exit-door jumpscare that ends in `Application.Quit()` (KS§5.2) [C].
 - Ep 4: loud "getting caught" scream, high-pitched beeps, "jump scares at high volume" (P-C-27, 28) [S]. Levels must come from recordings (T17: scare-to-bed ratio).
 - Ep 3 leans on dread more than jump scares (P-C-53): opinion [S].
 
 ## P§6 Voice, narration, localisation, dubbing
-- Store framing "narrated by the ones who survived" (D-04) [C as text]. In Ep 1 it is framing only: no narrator or dialogue audio exists; the story is on-screen text, and the only voice is non-verbal (hesitation, hmm/hah, burp, a scared breath, chewing) (K §6) [C, Ep 1].
+- Store framing "narrated by the ones who survived" (D-04) [C as text]. In Ep 1 it is framing only: no narrator or dialogue audio exists; the story is on-screen text, and the only voice is non-verbal (hesitation, hmm/hah, burp, a scared breath, chewing) (KS§6) [C, Ep 1].
 - Dubbing: Steam ticks Full Audio for 6 languages (Ep 2, Ep 3), 9 (Ep 4), 8 (Ep 5, Ep 6); Ep 1 English only (D-05, D-06, P-C-42) [C that Steam says it]. For Ep 1 the tick says nothing about voice acting (no speech clips; TV-video and radio speech unchecked). For Ep 2-6 the accuracy of the ticks is [S] until a build or recording is checked. No credit or method (human, synthetic) is stated anywhere readable. itch language lists differ from Steam (P-C-43) [C as an inconsistency].
 - Ep 6 patch notes name Portuguese, Spanish and Russian "localization fixes" (D-09) [C]; text or audio is not stated.
 - Ep 4 in-game video: a player suspects an AI voice; replies attribute the video to a YouTuber and say the voice-over was replaced in the final draft (P-C-39) [S]. No developer statement on AI voices.
@@ -49,7 +49,7 @@ Public sources are checked here against the Ep 1 files and code (keys F, K, M; b
 ## P§7 Music and composer
 - Wikipedia: infobox composer Nathan Hall (no reference) and a soundtrack sentence ("downtempo and chill-hop"); the studio sentence is cited to the IGN India interview (2023-11-14) (P017, P084). The readable IGN text has no composer, music or audio statement (P085, P-C-37) [C]. The composer claim is single-source: [S].
 - Ep 1 files show third-party sources: the main evening ambience is a YouTube-ripped file ("INSOMNIA - Dark Hallway"), a Freesound clip (ID 370937), a sound-library alarm, the song "Gloomy Sunday" on the radio, and two music tracks named "placeholder" (F§8) [C, from names]. This does not fit "all music scored by one composer" for Ep 1; who made the other Ep 1 music is not shown.
-- Ep 2 radio: a player credits the artist "neb" and links two lyric videos (P052, P086, P087, P-C-30) [S]; another player names a different song. The Ep 3 startup splash, known second-hand, says all music tracks are copyright free (P-C-32, D-12) [S]. Unresolved (`credibility.md` contradictions 11, 12).
+- Ep 2 radio: a player credits the artist "neb" and links two lyric videos (P052, P086, P087, P-C-30): supported by the Ep 2 in-game credits, which list radio tracks by two artists, one of them Neb [C rec, frames; RX§7] (T22, X-32); another player names a different song (not checked). The Ep 3 startup splash, known second-hand, says all music tracks are copyright free (P-C-32, D-12) [S]. Unresolved (`credibility.md` contradictions 11, 12).
 - Ep 4: the driving radio plays lyrical music; clicking it switches it off (P-C-29) [L]. Ep 5: credits music praised (P-C-33) [S].
 - No soundtrack release found on Spotify, Bandcamp or YouTube Music (P-C-38) [C as a negative search]. Players ask for isolated themes (P-C-34) [S].
 
@@ -101,5 +101,5 @@ All contradictions between sources, with the call made for each, are in `credibi
 - Press: Sportskeeda (WAF), dotesports (403), IMDb (empty), MobyGames (403), Fandom (403). Only IGN India (no audio text) and Destructoid (proximity chat) read.
 - itch.io comment pages: 3 of ~25 Ep 1 pages; Ep 2-5 first pages only.
 - No credits roll, cast list, soundtrack listing or demo found.
-- No [C rec] label yet; recording checks proposed in `credibility.md` (P-C-10, 11, 21, 27, 28, 32).
+- As of T3 no [C rec] label; done since by T18: P-C-30 (Ep 2 radio artist), P-C-36 (composer: not supported), P-C-39 (Ep 4 video voice), P-C-42 (Ep 2 "Full Audio"): RX§15. Still open: P-C-10 (buzz), P-C-11 (chewing after standing), P-C-21, P-C-27, P-C-28, P-C-32.
 - P092 and P093 still need rows in `links.csv`.

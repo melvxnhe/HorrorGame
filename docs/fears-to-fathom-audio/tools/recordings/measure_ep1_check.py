@@ -13,7 +13,7 @@ What it measures (all with the decoded Ep 1 clips in WORK/clips as references):
    shows whether the gain is constant inside the event (fixed chain) or level-dependent (compressor/AGC).
 3. Night vs evening footsteps (median gain of the clip-matched steps).
 Volumes are typed in from evidence/files (sources.csv / clip_as_built.csv / scripts_analysis.md §2.2, §4.2);
-the context per event follows segments.csv and the code (K§4, K§5).
+the context per event follows segments.csv and the code (KS§4, KS§5 = scripts_analysis.md).
 """
 import csv
 import math

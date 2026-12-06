@@ -254,6 +254,15 @@ def calibrate():
             print(f"  {t:4.1f}  {np.mean([abs(a - b) for a, b, _ in v]):.2f}  {np.mean([c for _, _, c in v]):.3f}")
 
 
+def seg_at(rec, t0, fallback):
+    """Segment of segments.csv that contains the run start (crosscheck X-44: spans() merges touching spans, so a step
+    row carries the id of the first span of its merged block; the run row must look its own segment up)."""
+    for s in mc.segments():
+        if s["rec_id"] == rec and s["start_s"] <= t0 < s["end_s"]:
+            return s
+    return fallback
+
+
 def runs_of(times, max_gap=1.6, min_n=3):
     runs, cur = [], []
     for i, t in enumerate(times):
@@ -286,7 +295,7 @@ def summarise(rec, rs, kind, thr):
     within = [np.std(v, ddof=1) for v in by.values() if len(v) >= 2]
     F = [mfcc_of(rec, tt) for tt in t]
     lab = cluster(F, thr) if len(F) >= 2 else np.ones(len(F), int)
-    seg = rs[0]
+    seg = seg_at(rec, float(t[0]), rs[0])
     return {"rec_id": rec, "episode": rec.split("-")[1][1:], "seg_id": seg["seg_id"], "location": seg["location"],
             "state": seg["state"], "t_start_s": float(t[0]), "t_end_s": float(t[-1]),
             "surface": "|".join(f"{k}:{v}" for k, v in sorted(surf.items(), key=lambda kv: -kv[1])) or "unknown",

@@ -1,6 +1,6 @@
 # Script analysis: footsteps, ambience, scares, voice/subtitles, music, radio/TV/phone, UI, volume and fades (T12)
 
-Evidence key **K** (summary in `findings_code.md`). Episode 1, itch build v1.1.2 (Unity 2018.4.14f1, Mono). Microphone (`micInput`, `micProcess`, the mic gate in `openBlinds`) is covered by T11 in `mic_system.md` (key M) and only cross-referenced here.
+Evidence key **K** (summary in `findings_code.md`, cited as K§1-K§9). Sections of this file are cited from other files as **KS§n** (e.g. KS§4.2); inside this file plain "§n" is used. Episode 1, itch build v1.1.2 (Unity 2018.4.14f1, Mono). Microphone (`micInput`, `micProcess`, the mic gate in `openBlinds`) is covered by T11 in `mic_system.md` (key M) and only cross-referenced here.
 
 **Sources.** Decompiled C# in `WORK/decompiled/Assembly-CSharp/` (local only; file and method names are given, code is paraphrased, no code is copied). Lean GUI / Lean Transition DLLs were decompiled locally for this task (`WORK/decompiled_lean/`, same rule). Serialized values come from the scenes via `tools/code/dump_script_fields.py` (dump kept in `WORK/t12_fields.json`), surface materials via `tools/code/dump_surfaces.py`, step timing via `tools/code/step_timing.py`. Object paths match `evidence/files/sources.csv` (`scene` + `object_path`).
 
@@ -385,6 +385,6 @@ No music system, no playlists, no crossfades, no ducking. CONFIRMED.
 - Whether the living-room/toilet carpet colliders sit above the wooden floor (silent steps) was not checked along the ray.
 - The real walking speed under physics contact and the effect of the stair hop on extra steps need a recording (T16/T17 footstep matching).
 - Audible results of the per-frame `Play()` restarts (floor creak, evening sting) are unverified.
-- The TV VideoClip audio tracks are not extracted or measured (not AudioClips; outside `clips.csv`).
+- The TV VideoClip audio tracks were not extracted in this task (not AudioClips; outside `clips.csv`); T9 extracted and measured them afterwards (F§9, F§11).
 - The vendor names of FirstPersonAIO and the FPE kit rest on class/menu names only.
 - `sources.csv` was re-read at the end of this task (85 rows); later additions are not covered.

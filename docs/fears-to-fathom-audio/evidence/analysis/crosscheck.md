@@ -12,6 +12,8 @@ Recomputations: python 3 in the work venv (`-I`), on the evidence CSVs and on th
 No evidence file was edited (the Lead decides the fixes). Nothing from the game is quoted here beyond numbers and asset names
 already in the evidence.
 
+> **Resolved by the Lead in T22 (2026-12-06).** Every row below has a call and an applied fix; the list is in `crosscheck_resolution.md` (same folder) and in the report's "Conflicts between sources" table. Pointer convention adopted for all files (X-04): K§n = `findings_code.md`, **KS§n** = `scripts_analysis.md` (this file's "K §n.m" = KS§n.m). Open items of section 6: 85 vs 87 resolved (53 + 13 + 18 + 3 menu-only = 87; the "14" was a miscount); S§0's −41.7 reproduced as −41.6 (energy over the 0.74 s step cycle); Ep 5 has no T16 match table, the T17 step table is now in `recordings/match_tables/`; bed step re-tracked at ≈115-116 s / ≈232-234 s. The body below is the cross-checker's original text and describes the state *before* the fixes.
+
 **Totals: 48 rows (X-01…X-48): 0 critical, 14 major, 32 minor needing a fix, 2 consistent rows kept for traceability (X-22, X-23).**
 No spec target value is wrong; the spec issues are basis/tag/metric fixes (X-16, X-18…X-21, X-24…X-26, X-46).
 Severity: *critical* = a spec value or a CONFIRMED conclusion is wrong; *major* = a wrong label, pointer or figure a reader

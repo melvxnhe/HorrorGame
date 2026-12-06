@@ -8,7 +8,7 @@ Written 2026-12-06 by T18 (OPUS). Episode numbering as in `evidence/public/episo
 `reuse.csv`, `ltas_by_location.csv`, `segments.csv`, `events.csv`, `segmentation_notes.md`, `sources.md`,
 `recordings_log.csv`. Public: `findings_public.md` (P§), `credibility.md`, `claims.md` (P-C-nn), `dev_statements.md`
 (D-nn), `episodes.md`. Ep 1 baseline: `../files/findings_assets.md` (F§), `../code/findings_code.md` (K§),
-`../code/mic_system.md` (M§).
+`../code/mic_system.md` (M§). K§n here always means the summary `findings_code.md`; `scripts_analysis.md` would be KS§n (T22, X-04). T22 revised the footstep-reuse labels (X-07..X-09), the Ep 3 median (X-45), the composer wording (X-31) and RX§6's dubbing cell (X-30).
 
 **New in T18** (scripts in `tools/recordings/`, no game data inside; recordings and clips stay in `WORK`):
 - `compare_episodes.py` → `episode_comparison.csv` (36 rows): bed segments grouped by environment
@@ -54,10 +54,13 @@ so no engine, mixer, clip list, threshold or 3D setting is known for Ep 2-6 (P§
 Bed = commentary-free, non-menu segments ≥ 8-20 s with a stable level (`measurements.csv`, `usable_for = bed`,
 speech share < 0.1); grouped by `compare_episodes.py`. *rel* = integrated loudness relative to the whole recording;
 *bass − mid* = band_db_bass (60-250 Hz) − band_db_mid (500-2000 Hz).
+Grouping note (X-41): R§2 pools every commentary-free non-menu segment ≥ 8 s of an episode (e.g. Ep 2: 34 segments, median centroid
+116 Hz; Ep 3: 188 Hz; Ep 4: 486 Hz). This table uses only `usable_for = bed` segments, split by environment, so its n and medians
+differ (Ep 2: 22 segments; Ep 3: 139 / 133 Hz; Ep 4: 405 / 457 Hz). Both are right for their grouping.
 
 | Ep | Beds measured (n, s) | Level rel. to own scenes | Centroid (median) | Stereo width | Bass − mid | Layering | Label, evidence |
 |---|---|---|---|---|---|---|---|
-| 1 | 10 segs, 155 s (R-E1-a) | evening walking −4 to +2 LU; night quiet −27.5 / −31.2 LU: **the widest in-episode bed range of the set (33 LU)**. Files: evening 0.05 ↔ 0.2 (+12 dB), night 0.02 ↔ 0.1 (+14 dB) as instant steps, both reproduced to 0.1 dB in R-E1-a | 206 Hz indoor (100-550); files: INSOMNIA 175 Hz, darkScene 198 Hz, 86-87 % of energy below 250 Hz | evening 0.75-0.95 (narrow INSOMNIA, corr 0.84 in the file); night 0.13-0.6 (darkScene corr 0.30 in the file) | +12.1 dB | 2D stereo drone bed + 3D fridge room tone + 3D props/cars; night adds a once-only near-2D drone for 82 s; at most 4-8 sources at once | [C] files/code (F§11-F§13, K§3); recording check [C] (R§1, R§2) |
+| 1 | 10 segs, 155 s (R-E1-a) | evening walking −4 to +2 LU; night quiet −27.5 / −31.2 LU: **the widest in-episode bed range of the set (33 LU)**. Files: evening 0.05 ↔ 0.2 (+12 dB), night 0.02 ↔ 0.1 (+14 dB) as instant steps, both reproduced to 0.1 dB in R-E1-a | 206 Hz indoor (100-550); files: INSOMNIA 175 Hz, darkScene 198 Hz, 86-88 % of energy below 250 Hz | evening 0.75-0.95 (narrow INSOMNIA, corr 0.84 in the file); night 0.13-0.6 (darkScene corr 0.30 in the file) | +12.1 dB | 2D stereo drone bed + 3D fridge room tone + 3D props/cars; night adds a once-only near-2D drone for 82 s; at most 4-8 sources at once | [C] files/code (F§11-F§13, K§3); recording check [C] (R§1, R§2) |
 | 2 | 22 segs, 784 s | car loudest (−3 to −4 LU in motion), motel room +1 to +2 LU, motel night −7 LU, forest road −10 to −14 LU | **74 Hz motel, 106 Hz car, 114 Hz outside**: the darkest beds of the series (median 116 Hz over 34 segments, R§2) | **motel decorrelated (corr 0.00, S/M 0 dB, n 8)**; car correlated (0.96, S/M −10.7 dB) | +11 to +16 dB | unknown; a player reports two looping beds on the long road walk (P-C-31) | [C rec] (R§2; `episode_comparison.csv`); layering [S] |
 | 3 | 11 segs, 307 s | house −2 to −12 LU, outside −9 to +1 LU, black text cards −21 LU (the quietest card bed of the set) | 139 Hz indoor, 133 Hz outdoor | **near mono indoors and out (corr 0.98-0.99, S/M −19 to −21 dB)**; wide only in the final hide and its text cards (corr 0.21 / 0.33) | +14.5 to +19.8 dB | unknown | [C rec] (R§2, `episode_comparison.csv`) |
 | 4 | 15 segs, 443 s | drive −5 LU, forest −10 to −17.5 LU, tower interior −7 to −19 LU (one dark-cabin hide bed +4.5 LU; radio/computer scenes −0.4 to −2.4 LU) | **405 Hz indoor, 457 Hz outdoor**, 205 Hz car: the brightest beds of the set; night-forest presence band −21 dB vs −35 to −44 dB in Ep 2 forest beds | forest/tower 0.58-0.63 (S/M −6 dB); car 0.96 | +4.7 to +7.9 dB (car +9.4) | unknown | [C rec] (R§2, `episode_comparison.csv`) |
@@ -98,16 +101,16 @@ one repeated pattern is the **car as the loudest, most correlated bed** of its e
 | Ep | Surfaces heard (clip match) | Cadence | Reuse of the Ep 1 library | Randomisation | Label, evidence |
 |---|---|---|---|---|---|
 | 1 | wood (5 clips) and carpet (5); grass and concrete sets present but dead (no collider uses them) | walk 0.74 s, sprint 0.60-0.62 s, crouch 1.24 s (code); recording clusters 0.62 / 0.75 s | — | none: pitch 1.00, gain SD 0.13-0.24 dB inside a state | [C] (K§2, R§1, R§4) |
-| 2 | carpet (Carpet-01/03/04, NCC 0.78-0.86, T16); wood weak | onset runs 0.48 s median (n 9, SD 0.03): faster than any Ep 1 gait | [L] carpet set; the onset runs do not match the Ep 1 clips | not measurable | [L] library, [S] cadence (unverified onset runs) |
-| 3 | wood (NCC 1.000), grass, concrete (0.98-0.998) | onset runs 0.93 s median (n 11; slow walking in the house) | **[C rec]** wood + grass + concrete | pitch 1.00 at NCC ≥ 0.9 (n 4) | [C rec] (R§4, R§5) |
-| 4 | carpet (all five, NCC 0.92-0.98), concrete (4 clips), wood | onset runs 0.58 s median (n 23, IQR 0.48-0.70) | **[C rec]** carpet + concrete + wood | pitch 1.00 at NCC ≥ 0.9 | [C rec] (R§4, R§5) |
-| 5 | concrete (NCC ≥ 0.9, n 3), wood (weak) | onset runs 0.63 s median (n 17) | [C rec, small n] concrete | pitch 1.00 (n 3) | [C rec] concrete; rest [S] |
+| 2 | one carpet clip (Carpet-01, NCC 0.92, one segment at 273.6 s); Carpet-03/04 0.83-0.89; wood weak | onset runs 0.48 s median (n 9, SD 0.03): faster than any Ep 1 gait | [L] one carpet clip; the onset runs do not match the Ep 1 clips | not measurable | [L] reuse, [S] cadence (unverified onset runs) |
+| 3 | wood (NCC 0.92-1.000, two segments); grass, concrete (0.98-0.998, one run at 2360-2365 s) | onset runs 0.93 s median (n 11; slow walking in the house) | **[C rec]** wood; **[L]** grass + concrete | pitch 1.00 at NCC ≥ 0.9 (n 4) | [C rec] wood, [L] grass/concrete (R§4, R§5, `match_tables/`) |
+| 4 | carpet (Carpet-01..04, NCC 0.93-0.98, 8 hits); concrete (Concrete-05 once, 0.94); wood not matched (max 0.69) | onset runs 0.58 s median (n 23, IQR 0.48-0.70) | **[C rec]** carpet 01-04; **[L]** concrete | pitch 1.00 at NCC ≥ 0.9 | [C rec] carpet, [L] concrete (R§4, R§5, `match_tables/`) |
+| 5 | concrete (NCC ≥ 0.9, n 3, one stretch at 2794-2809 s), wood (weak) | onset runs 0.63 s median (n 17) | [L] concrete (one stretch, commentary recording) | pitch 1.00 (n 3) | [L] concrete; rest [S] |
 | 6 | wood (3 weak matches, pitch scattered 0.93-1.20: unreliable) | 0.43-0.78 s (n 4) | not shown | not measurable | [S] |
 
-- **The Ep 1 step library (5 wood, 5 carpet, 4 grass, 5 concrete) is reused in Ep 3, 4 and 5 at pitch 1.00**, and
-  the grass and concrete sets that are dead in Ep 1 become audible once the episodes go outdoors [C rec].
+- **Parts of the Ep 1 step library are reused at pitch 1.00**: wood in Ep 3 and carpet 01-04 in Ep 4 [C rec]; the grass and
+  concrete sets that are dead in Ep 1 show up in Ep 3 (one run), Ep 4 (one hit) and Ep 5 (one stretch) [L].
 - No recording shows a step at another pitch with NCC ≥ 0.9 (R§4): **no pitch randomisation in Ep 1, 3, 5** ([C] Ep 1,
-  [C rec] Ep 3, 5). Whether Ep 2-6 randomise volume is not measurable.
+  [C rec] Ep 3, [L] Ep 5). Whether Ep 2-6 randomise volume is not measurable.
 - Later episodes add steps that match no Ep 1 clip (many onsets, few matches in Ep 3/4) [L]; their sample counts
   stay [S] (R§4: the MFCC estimator over-counts 1.2-1.4×).
 - Cadence comparisons for Ep 2-6 rest on unverified onset runs [L at best]; the Ep 1 two-steps-per-bob rule is not
@@ -120,9 +123,9 @@ Coded stings checked on video only (thunder, doorbell, glass, NPC steps not coun
 
 | Ep | Stings (rec) | Per 10 min | Position | Ratio LU, median [range] | Rise | Quiet/cut before | Tails | jumpScare1 | Label |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 3 (+1 repeat), R-E1-a | **3.3** | from 61 % of the run | measured 16.4 [13.3-18.3] (limited); **file arithmetic 26.7 [15.6-36.5]**, exit door +45 LU over the bed it cut | stings 9-14 ms; jumpScare1 120 ms (glitch layer first) | **5.7 s digital silence** before jumpScare1 (beds stopped by code ≥ 3 s before); others land on the bed (−0.9 / −1.2 LU) | clip's own decay (rec/clip 1.12-1.17); no added reverb | exit-door sting, 2D, with glitch, then quit | [C] (F§11, K§4, R§1, R§3) |
+| 1 | 3 (+1 repeat), R-E1-a | **3.3** | from 61 % of the run | measured 16.4 [13.3-18.3] (limited); **as-played file arithmetic 26.7 [15.6-36.5]** (bed as present in R-E1-a); design-state file arithmetic F§11: +31.8 / +21.6 / +45.3, i.e. exit door +45 LU over the bed it cut | stings 9-14 ms; jumpScare1 120 ms (glitch layer first) | **5.7 s digital silence** before jumpScare1 (beds stopped by code ≥ 3 s before); others land on the bed (−0.9 / −1.2 LU) | clip's own decay (rec/clip 1.12-1.17); no added reverb | exit-door sting, 2D, with glitch, then quit | [C] (F§11, K§4, R§1, R§3) |
 | 2 | 1, R-E2-a | 0.3 | at 97 % (ending) | 16.3 (lower bound) | 106 ms | **none** (pre-dip −1.4 LU, 0 s) | jumpScare1 2.3 s to −8 dB (limited) | ending figure close-up, NCC 0.967 | [C rec] reuse; ratio [L] (limited) |
-| 3 | 4 (+1 screen video), R-E3-a | 0.9 (1.2) | all in the last 8 min (from 92 %) | **25.3 [20.7-30.0]** (not limited: best data of the set) | 11-150 ms (median 51) | jumpScare1 after a **3.9 s quiet cut** (−53.6 LU); other stings 0 s | jumpScare1 4.0 s (clip 2.21 s + overlaid glitch/static, as in Ep 1); stings 3.0-4.7 s to −14..−22 dB | NCC 0.940 | [C rec] |
+| 3 | 4 (+1 screen video), R-E3-a | 0.9 (1.2) | all in the last 8 min (from 92 %) | **25.2 [20.7-30.0]** (not limited: best data of the set) | 11-150 ms (median 51) | jumpScare1 after a **3.9 s quiet cut** (−53.6 LU); other stings 0 s | jumpScare1 4.0 s (clip 2.21 s + overlaid glitch/static, as in Ep 1); stings 3.0-4.7 s to −14..−22 dB | NCC 0.940 | [C rec] |
 | 4 | 5, R-E4-a | 0.8 | from 74 %, last 15 min | 16.3 [11.5-25.3] | **creature stings 0-5 ms (hard cuts)**; jumpScare1 70 ms | **4 of 5 after a quiet cut**: jumpScare1 4.5 s (−29.3 LU), creature stings 0.8-1.0 s (−14 to −31 LU) | jumpScare1 2.17 s vs clip 2.21 s (0.98): baked, no added reverb | NCC 0.944 | [C rec] |
 | 5 | not measured (commentary) | — | — | — | — | — | — | not found in R-E5-a/b (best 0.12-0.14, null level; a miss under commentary is weak evidence) | not comparable |
 | 6 | none in the clips (start of the episode) | 0 in 22 min of clips | — | thunder 16.6-26.7 LU (limited); one title-card sting on black 39.1 LU over near-silence | thunder 26-940 ms | title-card sting after 1.6 s near-silence (−37.7 LU) | — | not found in the five clips | [C rec] for the clips only |
@@ -131,14 +134,14 @@ Across the series [C rec unless marked]:
 - **Stings are scarce and back-loaded**: 0.3-0.9 per 10 min in Ep 2-4 (3.3 in the 9-min Ep 1), and in Ep 2-4 they sit in
   the last 3-26 % of the run. Tension in the long middle stretches is carried by beds, stalker scenes and the mic
   hides, not by stings.
-- **Scare-to-bed 15-30 LU where not limited** (Ep 3, Ep 4: 11.5-30.0 LU, median 16-25); Ep 1 file arithmetic
-  15.6-36.5 LU (45 LU at the exit door after the cut) [C Ep 1, C rec Ep 3-4].
+- **Scare-to-bed 15-30 LU where not limited** (Ep 3, Ep 4: 11.5-30.0 LU, median 16-25); Ep 1 as-played file arithmetic
+  15.6-36.5 LU, design state 21.6-45.3 LU (45 LU at the exit door after the cut; F§11) [C Ep 1, C rec Ep 3-4].
 - **A silent cut before the big hit is the house style from Ep 1 on**: 3.9-5.7 s before jumpScare1 in Ep 1, 3, 4; Ep 4
   adds sub-second cuts before every creature sting. Ep 2 is the exception (no cut) [C rec].
 - **Tails are the clips' own decay**: rec/clip 0.98-1.17 (Ep 1 glass/doorbell, Ep 4 jumpScare1); no room reverb
   added in any episode [C Ep 1 (no reverb zones/filters), C rec Ep 4].
 - **The same jumpScare1 waveform closes or nearly closes Ep 1, 2, 3 and 4** at pitch 1.00 (NCC 0.94-0.99, null p99
-  ≤ 0.07; `reuse.csv`) [C rec]. It was not found in Ep 5 (commentary) or the Ep 6 clips (no scare in them).
+  ≤ 0.07; `reuse.csv`) [C rec as a series-level statement: one event per episode in three independent recordings, X-28]. It was not found in Ep 5 (commentary) or the Ep 6 clips (no scare in them).
 - Attacks get harder over time: Ep 1 stings 9-14 ms, Ep 4 creature stings 0-5 ms [C rec, two episodes].
 
 ## RX§6 Voice
@@ -146,7 +149,7 @@ Across the series [C rec unless marked]:
 | Ep | What is there | Measured speech-likeness (dialogue spans vs clean beds; `episode_comparison.csv`) | Credits (video) | Steam "Full Audio" | Label |
 |---|---|---|---|---|---|
 | 1 | **no speech audio**: story as on-screen text; only non-verbal player vocalisations (hmm/hah, burp, scared breath, chewing); TV video tracks and 8 kHz radio clips unchecked for speech | no dialogue spans; beds 0.0 % | (menu credits not read) | English (1 language) | [C] (K§5, F§12) |
-| 2 | NPC dialogue in **pixel-font text boxes with reply choices** (clerk, hitchhiker, stranger at the door) | **0.0-0.5 % of seconds speech-flagged in the clerk, hitchhiker and stranger spans** (555 s; false-positive rate on R-E1-a 3.7 %); voiced+moving 2-5 % | end credits list radio music, ending music, special thanks; **no voice role**; menu Credits page lists radio tracks, music/SFX and 3D attributions, no voice section | 6 languages | **[C rec] NPC dialogue is unvoiced** (3 spans + credits); dubbing claim contradicted (RX§12, conflict 1) |
+| 2 | NPC dialogue in **pixel-font text boxes with reply choices** (clerk, hitchhiker, stranger at the door) | **0.0-0.5 % of seconds speech-flagged in the clerk, hitchhiker and stranger spans** (555 s; false-positive rate on R-E1-a 3.7 %); voiced+moving 2-5 % | end credits list radio music, ending music, special thanks; **no voice role**; menu Credits page lists radio tracks, music/SFX and 3D attributions, no voice section | 6 languages | **[C rec] NPC dialogue is unvoiced** (3 spans + credits); the dubbing claim is not checkable (no voice track exists to dub in the measured spans; RX§15 conflict 1) |
 | 3 | text-box NPC dialogue (laundromat, store, door) and on-screen TV/computer videos | laundromat 13.8 %, store 4.1 %, door 2.5 %; total 4.6 % vs 0.7 % in beds; TV spans 0-4 % | **one voice role, for an in-game TV cooking show**; plus "ambience/sfx assist", "TV animations", "narrative assist" | 6 languages | [L] one voiced video; NPC dialogue voicing [S] (low, mixed signal) |
 | 4 | text-box NPC dialogue, **radio contact scenes**, in-game training videos and an interview video | **training-video span 35 %** (commentary reference 44 %); tower radio spans 1-5 % except one 120 s span at 21.7 %; diner/hiker 3 %; most radio spans have a **mid-band centroid 1.08-1.36 kHz** vs 200-460 Hz beds | **three voice roles**: one character, an interview video, an employee-training video | 9 languages | **[C rec] voiced videos** (credits + 35 % span); radio voice [L] (credit for a character + mid-band content + one 22 % span); NPC text boxes [S] |
 | 5 | not measurable: facecam commentary over all of R-E5-a except about 85 s (speech flag 46 % of dialogue-span seconds) | — | not read | 8 languages | [S]: a blocked press snippet names streamers as cast (P-C-40) |
@@ -176,8 +179,9 @@ Across the series [C rec unless marked]:
 - **Credits/ending music is the loudest stretch of its recording in every clean longplay** (+1.7 to +4.6 LU above the
   recording's integrated level; beds sit at −2 to −31 LU) [C rec, Ep 1-4].
 - **No score system in Ep 1** [C]; in Ep 2-4 the credits name only radio, dream-sequence and ending tracks, never a
-  composer or a gameplay score [C rec, frames]. The Wikipedia composer claim (P-C-36) is not supported by any in-game
-  credit read here (conflict 3).
+  composer or a gameplay score [C rec, frames]. The Wikipedia composer claim (P-C-36) is **not supported** by any in-game
+  credit read here (RX§15 conflict 3). It is not contradicted either: the credited ending-music artist appears under a one-word
+  handle, whether that is the same person is unknown, and the Ep 1 credits were not read. P-C-36 stays [S].
 - Diegetic radio songs are a constant from Ep 1 (radio song) through Ep 2 and Ep 4 (credited radio tracks) [C Ep 1,
   C rec Ep 2, 4]. The player "neb" attribution for Ep 2 (P-C-30) is supported by the in-game credit [C rec, frame]; the
   second artist named by another player is not checked.
@@ -259,12 +263,12 @@ mono points for props, dry body sounds in the head, no speech, no score, three c
 the final jumpscare that ends the game [C]. Ep 2 opens the world (car, forest road, motel) and adds the things that stay:
 the car bed, text-box NPCs, the mic hide with a visible right-edge meter, credited radio songs and a credited ending
 song, while still reusing the Ep 1 menu drone, phone tone, menu clicks and jumpScare1 [C rec]. Ep 3 returns to a house
-with near-mono beds, reuses the Ep 1 step library on new outdoor surfaces, keeps the menu drone, gets its first voiced
-screen content (a TV show) and the clearest scare data of the set: four late stings at 20-30 LU, one after a 3.9 s
+with near-mono beds, reuses Ep 1 wood steps (and, in one outdoor run, the grass and concrete sets [L]), keeps the menu drone, gets its first voiced
+screen content (a TV show) and the clearest scare data of the set: four late stings at 20.7-30.0 LU, one after a 3.9 s
 cut [C rec]. Ep 4 is the largest change in sound: brighter, wider forest and tower beds (centroid ~400-460 Hz vs
 70-210 Hz before), a new menu track, credited ambience/SFX work, voiced videos and probably voiced radio, and harder
 creature stings (0-5 ms attacks) each preceded by a short cut [C rec]. Ep 5 cannot be measured beyond a few dark-room
-seconds, the same step and phone sounds, and a second "Loud" window achievement [C rec small n / C]. Ep 6, after a
+seconds, three matched concrete steps and one phone-tone match [L], and a second "Loud" window achievement [C]. Ep 6, after a
 code-base refactor, keeps the phone tone but turns the player mic into proximity voice chat between two players; its
 opening clips have car beds near the Ep 4 brightness and no stings [C rec, clips only]. Over five years the series adds
 space, voice and credited music around an unchanged core of reused one-shots and the quiet-bed / scarce-sting balance.
@@ -276,12 +280,12 @@ Each line holds in at least three episodes with the label shown; this list feeds
 1. **A quiet, low, steady bed carries every scene**: centroid < 500 Hz in every bed group of Ep 1-6, bass 5-20 dB over
    mid, median 1.4-5.4 LU of movement inside a bed group; dark in Ep 1-3 (66-206 Hz), brighter from Ep 4 (≈ 400 Hz) [C Ep 1; C rec Ep 2-4, 6].
 2. **Scares are scarce, late and far above the bed**: 0.3-0.9 stings per 10 min in Ep 2-4 (3.3 in the short Ep 1),
-   clustered in the last part of each episode, 15-30 LU over the bed where measurable (file arithmetic up to 45 LU in
+   clustered in the last part of each episode, 15-30 LU over the bed where measurable (design-state file arithmetic up to 45 LU in
    Ep 1) [C Ep 1; C rec Ep 2-4].
 3. **Silence before the big hit**: the beds cut out 3.9-5.7 s before jumpScare1 in Ep 1, 3, 4 (coded in Ep 1), and
    Ep 4 cuts briefly before every creature sting [C Ep 1; C rec Ep 3, 4; Ep 2 is the exception].
 4. **Dry, fixed, reused one-shots**: the same jumpScare1 (Ep 1-4), phone notification (Ep 1-6), menu hover/click (Ep 1-4),
-   menu drone (Ep 1-3) and step library (Ep 1, 3, 4, 5) play at pitch 1.00 with their own baked tails; no added reverb,
+   menu drone (Ep 1-3) and step clips (Ep 1; wood in Ep 3, carpet in Ep 4; single hits in Ep 2 and Ep 5) play at pitch 1.00 with their own baked tails; no added reverb,
    no pitch randomisation on steps [C Ep 1; C rec Ep 2-4; L Ep 5-6].
 5. **The player is heard through the mic, not seen speaking**: no voiced player character and no narrator in any
    recording (story as on-screen text); the microphone is a stealth/noticing input from Ep 1, with a right-edge level
@@ -316,7 +320,7 @@ Each line holds in at least three episodes with the label shown; this list feeds
 |---|---|---|---|---|
 | 1 | Ep 2 voice | Steam: Full Audio in 6 languages (D-06, P-C-42) | Recording: NPC dialogue spans 0.0-0.5 % speech; credits list no voice role (frames) | Public recording > developer statement. Ep 2 NPC dialogue is unvoiced [C rec]; what the tick covers is open [S] |
 | 2 | Ep 2 radio artist | One player: "neb" (P052); another player: a different song | In-game credits: radio tracks by two artists, one of them Neb (frame) | Credits support the first post [C rec]; the second artist not checked |
-| 3 | Composer | Wikipedia: Nathan Hall, chill-hop/downtempo score (P-C-36) | Ep 2-4 in-game credits: radio, dream and ending tracks credited to named artists, an ambience/SFX contributor, no composer role; Ep 1 clip names show third-party sources (F§15) | In-game credits > wiki. No composer credit seen [C rec as a negative in three credits rolls] |
+| 3 | Composer | Wikipedia: Nathan Hall, chill-hop/downtempo score (P-C-36) | Ep 2-4 in-game credits: radio, dream and ending tracks credited to named artists, an ambience/SFX contributor, no composer role; Ep 1 clip names show third-party sources (F§15) | In-game credits > wiki. No composer credit seen [C rec as a negative in three credits rolls, Ep 2-4]: the claim is "not supported", not "contradicted" (the ending-music artist is credited under a handle that could be an alias; Ep 1 credits not read). P-C-36 stays [S] |
 | 4 | Ep 3 "copyright-free music" splash (P-C-32) | second-hand quote | not seen in R-E3-a (recording starts at the menu); credits list Freesound and Sonniss GDC sources | Unresolved; the splash may precede the recorded part [S] |
 | 5 | Ep 4 video voice "AI / replaced" (P-C-39) | community | credits list voice roles for an interview video and an employee-training video | A credited human voice role exists for both videos [C rec]; whether an earlier version was synthetic is not shown [S] |
 | 6 | T16 "radio VO" label (Ep 4) | segment notes: voiced radio expected from VA credits | speech flag only 1-5 % in most radio spans (one 22 %) | Kept as [L]; the label was an expectation, not a measurement |

@@ -10,12 +10,12 @@ local (`/home/user/ftf_audio_work/`). No dialogue was transcribed.
 
 Labels (plan §5): **[C]** confirmed from the Ep 1 files/code or measured here against them; **[C rec]** confirmed
 from recordings only (two segments or two recordings; mechanism unknown); **[L]** likely; **[S]** speculation.
-Every number names its recording. Uploads are re-encoded AAC and most are loudness-normalised, so only
+Pointers: K§n = `../code/findings_code.md`, KS§n = `../code/scripts_analysis.md` (T22, X-04). Every number names its recording. Uploads are re-encoded AAC and most are loudness-normalised, so only
 differences inside one recording (LU, dB) are used; absolute game levels come from the files (F).
 
 ## R§0 Read this first: two recordings are brick-wall limited
 
-* **[C] R-E1-a and R-E2-a pass through a brick-wall limiter at about −10 dBFS sample peak.** The 20 ms block peaks
+* **[C rec] R-E1-a and R-E2-a pass through a brick-wall limiter at about −10 dBFS sample peak.** The 20 ms block peaks
   pile up in the −10 dB bin (pile-up ratio 5.9 in R-E1-a, 9.1 in R-E2-a; every other full recording ≤ 1.1)
   (`measure_ceiling.py`). With the known Ep 1 clips and the measured chain gain (R§1), every input that would
   exceed −10 dBFS comes out flattened to −9/−10 dBFS.
@@ -49,15 +49,19 @@ compared with the file volumes (`measure_ep1_check.py` → `ep1_file_check.csv`)
 | Night steps − evening steps (scale 0.272 vs 0.9) | −10.39 dB | **−10.37 dB** (n 26 / 17, SD 0.13 / 0.22) | **−10.41 dB** (n 19 / 18) | **[C] match**, both recordings |
 | Exit door: beds stop ≥ 3 s before jumpScare1 | ≥ 3 s | digital silence from 514.9 s, onset 520.02 s: **5.7 s** | | **[C] match** |
 | One chain gain for all 2D stereo sources | one mixer, no groups | beds +8.28 / +8.31 / +8.37 / +8.39, menu drone +8.18, horror builder +8.21, notif +8.17 / +8.21, book "hmm" +8.43 | notif −9.47 / −9.46 | **[C]** +8.3 dB (R-E1-a), −9.4 dB (R-E1-b) |
-| Mono 2D (player steps) vs stereo 2D | mono source on a stereo output | steps offset +5.35 / +5.37 = **−2.95 dB** | −12.0 = **−2.6 dB** | **[C]** −3 dB mono pan law |
+| Mono 2D (player steps) vs stereo 2D | mono source on a stereo output | steps offset +5.35 / +5.37 = **−2.95 dB** | −12.0 = **−2.6 dB** | **[C rec]** −2.95 / −2.6 dB measured; cause = pan law for a mono clip on a 2D source **[L]** (not visible in code or files) |
 | Ending music 0.7 | 0.7 | offset +6.45, SD 1.3 (fades) | | approx. (−1.9 dB) |
-| Crouch-look eerie 0.7 over the evening/night bed | file arithmetic 26.7 LU | 16.4 LU (limited) | | consistent once the limiter is removed |
-| Small jumpscare 0.353 | 15.6 LU | 13.3 LU (limited) | | consistent |
-| Exit-door jumpScare1 1.0 over the night bed | 36.5 LU | 18.3 LU (limited, held 18 dB) | | consistent once the limiter is removed |
-| Eerie over the loud night bed (R-E1-b, not limited) | 31.8 LU | | clip-domain 28.6 LU; plan ratio −0.9 LU because the bed window is commentary | consistent within 3.2 dB; plan ratio unusable there |
+| Crouch-look eerie 0.7 over the bed present in R-E1-a | as-played file arithmetic 26.7 LU (design state F§11: +31.8) | 16.4 LU (limited) | | consistent once the limiter is removed |
+| Small jumpscare 0.353 | as-played 15.6 LU (F§11: +21.6) | 13.3 LU (limited) | | consistent |
+| Exit-door jumpScare1 1.0 over the night bed | as-played 36.5 LU (F§11: +45.3 over the loud bed it replaced) | 18.3 LU (limited, held 18 dB) | | consistent once the limiter is removed |
+| Eerie over the loud night bed (R-E1-b, not limited) | design-state 31.8 LU (F§11) | | clip-domain 28.6 LU; plan ratio −0.9 LU because the bed window is commentary | consistent within 3.2 dB; plan ratio unusable there |
 | Step pitch randomisation | none in code | 27 steps at NCC ≥ 0.9: all at pitch 1.00 | 6 at 1.00 | **[C] match** |
 | Step volume randomisation | none in code | gain SD inside one state 0.13 / 0.22 dB | 0.14 / 0.24 dB | **[C] match** |
 | Step interval walk 0.74 s / sprint 0.60-0.62 s | code | T16-matched step pairs: median 0.671 s, quartiles 0.619 / 0.747 (n 32): two clusters at 0.62 and 0.75-0.77 | | **[C] match** (walk and sprint both present) |
+
+**Two file-derived ratios (naming fixed in T22, X-03).** *Design-state file arithmetic* = F§11: clip level × source volume against the bed state the design implies (eerie +31.8, small jumpscare +21.6, jumpScare1 +45.3 LU). *As-played file arithmetic* = `scares.csv` `file_ratio_lu`: the same clip levels against the bed that was actually sounding in R-E1-a's bed window (horror builder still running at 333 s; second-run events inside jumpScare1's window): 26.7 / 15.6 / 36.5 LU. Both are file-derived; the recreation targets use the design-state values.
+
+**Bed step times in R-E1-a** (T22 gain tracking of the INSOMNIA clip, 3 s windows): quiet (−17.7 dB vs file) until ≈115 s, loud (−5.6 dB) from ≈116 s, back to quiet at ≈232-234 s (X-01/X-02; fig_10).
 
 Night quiet bed at file scale (chain removed): −60.5 / −56.8 LUFS (two segments) against −58.6 in F§11 [C rec, ± 2 dB].
 
@@ -79,7 +83,7 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
   menu drone. File scale: evening walking about −27 to −31 LUFS, night quiet −57 to −60, ending music −26.
   Character: low drones, segment centroids 100-550 Hz; brightness only from one-shots (glass 2.9 kHz).
 * **Scares [C]**: three coded stings in the first run (eerie, small jumpscare, jumpScare1; the eerie repeats in the
-  second run) = **3.3 per 10 min**. Measured ratios 13.3-18.3 LU (all limited); file arithmetic 15.6-36.5 LU. Rise
+  second run) = **3.3 per 10 min**. Measured ratios 13.3-18.3 LU (all limited); as-played file arithmetic 15.6-36.5 LU (design state F§11: 21.6-45.3). Rise
   9-14 ms for the stings, 120 ms for jumpScare1 (glitch layer first).
 * **Pre-dip [C]**: 5.7 s digital silence before jumpScare1; the other stings land on the bed (pre-dip −0.9 / −1.2 LU).
 * **Tails [C]**: unlimited one-shots decay like their dry clips: glass 1.83 s vs 1.64 s, doorbell 3.53 / 3.33 s vs
@@ -98,20 +102,21 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
 * **Scares [C rec, limited]**: one coded sting found by level and video: **jumpScare1 at 2012.35 s**, 16.3 LU over the
   bed (lower bound; gain profile range 5.6 dB = limiter). ≈ 0.3 per 10 min; tension comes from stalker scenes, not
   stings. No quiet run before it (−1.4 LU, 0 s), unlike Ep 1, 3, 4.
-* **Footsteps [L]**: onset-detected runs (unverified) median interval 0.48 s, SD 0.03 s; carpet clips Carpet-01/03/04
-  matched by T16 (NCC 0.78-0.86).
+* **Footsteps [L]**: onset-detected runs (unverified) median interval 0.48 s, SD 0.03 s; one Ep 1 carpet clip matched at
+  NCC ≥ 0.9 (Carpet-01, 0.922 at 273.6 s, one segment); Carpet-03/04 reach 0.83-0.89 (`match_tables/match_R-E2-a.csv`; X-07).
 
 ### Ep 3 (R-E3-a; R-E3-b with commentary)
 
 * **Beds [C rec]**: house beds −6 to −10 LU rel., **near mono (corr 0.97-0.99, S/M −18 to −22 dB)**; walking outside
   −6 to −9; text cards −21. Median centroid 188 Hz (110-340).
 * **Scares [C rec]** (not limited: best scare ratios of the set): 2339.5 s 30.0 LU, 2372.65 jumpScare1 22.3, 2422.4
-  28.2, 2537.5 20.7; plus 1732.2 a face video on a screen (18.4 LU, 0.9 s rise; maybe diegetic). **Median 25.3 LU
+  28.2, 2537.5 20.7; plus 1732.2 a face video on a screen (18.4 LU, 0.9 s rise; maybe diegetic). **Median 25.2 LU
   (n 4), 0.9 per 10 min (1.2 with the screen event), all in the last 8 min.** Rises 11-150 ms.
 * **Pre-dip [C rec]**: jumpScare1 after a cut: 3.9 s quiet, pre-dip −53.6 LU.
 * **Tails**: jumpScare1 4.0 s to −30 dB vs 2.21 s for the clip; the extra is the overlaid glitch/static layer (as in
   Ep 1, 9.9 s). Other stings 3.0-4.7 s to −14..−22 dB (decaying music stings, not room tails).
-* **Footsteps [C rec]**: Ep 1 wood (NCC 1.000, −8.1 dB rel.) and Grass / Concrete (NCC 0.98-0.998) at pitch 1.00.
+* **Footsteps**: Ep 1 wood clips at pitch 1.00 in two segments (356.4 s NCC 0.920; 2365.3-2365.7 s NCC 1.000, −8.1 dB rel.) **[C rec]**;
+  Grass and Concrete-01 (NCC 0.98-0.998) only inside one run at 2360-2365 s **[L]** (`match_tables/match_R-E3-a.csv`; X-09).
 
 ### Ep 4 (R-E4-a; R-E4-b with commentary)
 
@@ -126,12 +131,14 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
   a short cut before the hit is used throughout Ep 4.
 * **Tails [C rec]**: jumpScare1 2.17 s vs clip 2.21 s (ratio 0.98): baked, no added reverb. Stings 2.0-3.3 s to
   −25..−30 dB.
-* **Footsteps [C rec]**: Ep 1 carpet clips (all five) at +6.1..+7.0 dB rel., NCC 0.92-0.98.
+* **Footsteps**: Ep 1 carpet clips Carpet-01..04 at +6.1..+7.0 dB rel., NCC 0.93-0.98, 8 hits in 584-2770 s **[C rec]** (Carpet-05 max
+  0.844); Concrete-05 once (0.939 at 2784.6 s) **[L]**; no wood clip above 0.70 (`match_tables/match_R-E4-a.csv`; X-08).
 
 ### Ep 5 (R-E5-a, R-E5-b: both with commentary)
 
 * Only 4-5 segments are commentary-free: dark rooms with a flashlight, −16 LU rel., centroid about 190 Hz, corr 0.6.
-* Ep 1 Concrete step clips matched at NCC ≥ 0.9, pitch 1.00 (n 3) [C rec, small n].
+* Ep 1 Concrete step clips matched at NCC ≥ 0.9, pitch 1.00 (n 3: Concrete-03 twice, Concrete-02; all inside 2793.9-2809.3 s, one
+  stretch of a commentary recording) **[L]** (`match_tables/steps_R-E5-a.csv`; X-09).
 * 52 level-jump candidates were not used as scares: in a commentary recording a jump is as likely the streamer.
 
 ### Ep 6 (R-E6-a1..a5: five DVR clips, 2.4-5 min)
@@ -146,14 +153,14 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
 
 | Ep | Rec | Coded stings | Per 10 min | Ratio LU median [range] | Limited | Quiet before jumpScare1 |
 |---|---|---|---|---|---|---|
-| 1 | R-E1-a | 3 (+1 repeat) | 3.3 | measured 16.4 [13.3-18.3]; file 26.7 [15.6-36.5] | yes | 5.7 s |
+| 1 | R-E1-a | 3 (+1 repeat) | 3.3 | measured 16.4 [13.3-18.3]; as-played file 26.7 [15.6-36.5]; design-state file 31.8 [21.6-45.3] (F§11) | yes | 5.7 s |
 | 2 | R-E2-a | 1 | 0.3 | 16.3 (lower bound) | yes | 0 s |
-| 3 | R-E3-a | 4 (+1 screen?) | 0.9 (1.2) | 25.3 [20.7-30.0] | no | 3.9 s |
+| 3 | R-E3-a | 4 (+1 screen?) | 0.9 (1.2) | 25.2 [20.7-30.0] | no | 3.9 s |
 | 4 | R-E4-a | 5 | 0.8 | 16.3 [11.5-25.3] | no | 4.5 s |
 
 * [C rec] Stings cluster at the end of each episode (Ep 2 ending, Ep 3 last 8 min, Ep 4 last 15 min); Ep 1, the short
   episode, has the highest rate.
-* [L] Scare-to-bed 15-30 LU where not limited; the Ep 1 file arithmetic gives 15.6-36.5 LU.
+* [L] Scare-to-bed 15-30 LU where not limited; the Ep 1 as-played file arithmetic gives 15.6-36.5 LU (design state 21.6-45.3, F§11).
 * [C rec] A silent cut of 3.9-5.7 s before jumpScare1 in three of four episodes (Ep 1, 3, 4).
 * [C rec] Tails are the clips' own decay (rec/clip 0.98-1.17 for Ep 1 glass/doorbell and Ep 4 jumpScare1). No added
   room reverb was found in any episode.
@@ -169,8 +176,8 @@ matched against the 19 Ep 1 step clips on a pitch grid 0.80-1.20; runs = steps <
 
 * **[C] Ep 1 cadence**: walk ≈ 0.75 s, sprint ≈ 0.62 s (T16 step pairs: clusters at 0.619 and 0.747-0.768 s, n 32;
   clip-matched runs median 0.683 s, run SD 0.05 s). Code: 0.74 / 0.60-0.62 s.
-* **[C] No pitch randomisation**: every NCC ≥ 0.9 step sits at pitch 1.00 (R-E1-a 27, R-E1-b 6). **[C rec] the same
-  holds in Ep 3 (4) and Ep 5 (3)**; no recording shows a step at another pitch with NCC ≥ 0.9.
+* **[C] No pitch randomisation**: every NCC ≥ 0.9 step sits at pitch 1.00 (R-E1-a 27, R-E1-b 6). **the same
+  holds in Ep 3 (4 steps, two segments) [C rec] and Ep 5 (3 steps, one stretch) [L]**; no recording shows a step at another pitch with NCC ≥ 0.9.
 * **[C] No volume randomisation**: gain SD inside one Ep 1 state 0.13-0.24 dB (the pooled 5 dB SD in `footsteps.csv`
   is the 10.4 dB evening/night step plus weak matches).
 * **Level and brightness spread per run** (all steps, clip-independent): Ep 1 level SD 2.0-4.6 dB, centroid SD 40-170 Hz;
@@ -182,18 +189,19 @@ matched against the 19 Ep 1 step clips on a pitch grid 0.80-1.20; runs = steps <
   threshold 1.25 gives 7 clusters (ARI 0.87), 1.5 gives 6 (ARI 0.70); 1.4 is used. The estimator **over-counts by about
   1.2-1.4 x** on real data (codec and bed under the steps); on 6 steps under commentary (R-E1-b) it fails (ARI 0.08).
   Ep 2-6 per-run estimates (4-6 clusters per run) are therefore [S]; the better answer for Ep 2-5 is the clip match
-  itself: the Ep 1 library (5 wood, 5 carpet, 4 grass, 5 concrete) is reused [C rec], and steps that match none of it
+  itself: parts of the Ep 1 library are reused (wood in Ep 3 and carpet 01-04 in Ep 4 [C rec]; grass/concrete in Ep 3, one
+  concrete clip in Ep 4, concrete in Ep 5 and one carpet clip in Ep 2 [L]; R§5), and steps that match none of it
   exist in Ep 3/4 (many onsets, few matches), so later episodes add their own sets [L].
 
 ## R§5 Cross-episode reuse
 
 | Ep 1 clip | Ep 2 | Ep 3 | Ep 4 | Verdict |
 |---|---|---|---|---|
-| jumpScare1 | 2012.35 s, NCC 0.967 (null p99 0.056), 1/3-oct r 0.81 | 2372.65 s, NCC 0.940 (null p99 0.058), 100 ms gain profile flat within 1.3 dB, r 0.82 | 3688.83 s, NCC 0.944 (null p99 0.068), r 0.88 | **[C rec] same waveform in Ep 2, 3, 4** (Ep 1 reference NCC 0.991) |
+| jumpScare1 | 2012.35 s, NCC 0.967 (null p99 0.056), 1/3-oct r 0.81 | 2372.65 s, NCC 0.940 (null p99 0.058), 100 ms gain profile flat within 1.3 dB, r 0.82 | 3688.83 s, NCC 0.944 (null p99 0.068), r 0.88 | **[C rec] as a series-level statement: the same waveform in three further episodes** (one event in each of three independent recordings, NCC 10-17 × the null p99; per episode it is a single event, so plan §5's two-segment rule is met across recordings, not inside one; Ep 1 reference NCC 0.991; X-28) |
 | notif (phone) | NCC 0.972, profile flat 0.9 dB | NCC 0.978 | NCC 0.807 (profile too short) | [C rec] Ep 2, 3; [L] Ep 4 |
 | button hover | NCC 0.966 | 0.998 | 1.000 | **[C rec]** same menu UI |
 | mm button click | 0.969 | 0.996 | 0.994 | **[C rec]** |
-| step clips | Carpet-01/03/04, NCC 0.78-0.86 (T16) | wood NCC 1.000; Grass/Concrete 0.98-0.998 | all 5 carpet, 0.92-0.98 | **[C rec]** library reused; Grass and Concrete, unused in Ep 1, are used in Ep 3/4 (and Concrete in Ep 5) |
+| step clips | Carpet-01 NCC 0.92 (one segment); Carpet-03/04 0.83-0.89 **[L]** | wood NCC 0.92-1.000 in two segments **[C rec]**; Grass/Concrete 0.98-0.998 in one run **[L]** | Carpet-01..04, 0.93-0.98 **[C rec]**; Concrete-05 once 0.94 **[L]**; wood not matched | wood (Ep 3) and carpet (Ep 4) **[C rec]**; Grass and Concrete, dead in Ep 1, appear in Ep 3 (one run), Ep 4 (one hit) and Ep 5 (one stretch) **[L]**. Evidence: `match_tables/` (X-07..X-09) |
 | click 3 (generic) | many at 0.70-0.82 | many at 0.70-0.82 | 60+ at 0.85-0.89 | [L] |
 
 Null distribution: the same NCC at 200 random times in the same recording (seeded); the reuse NCCs are 10-17 x the

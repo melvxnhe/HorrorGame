@@ -1,11 +1,13 @@
 # Recreation spec and Phase B acceptance targets (T20, key S)
 
 Written 2026-12-06 by T20 (OPUS). Input for A§14 (recreation guide) and A§15 (acceptance targets).
+Revised 2026-12-06 by T22 (Lead) after the cross-check: basis tags and metrics (X-16, X-18…X-21, X-24…X-26, X-46), the K/KS pointer
+convention (X-04), and one target value: the evening step level in renders (S§5.5, A-FEET-E) now includes the mono pan law (L-01).
 Target project: Unity 6000.3.29f1, Built-in pipeline, built-in Unity audio (FMOD inside Unity, no middleware), free assets only,
 new reusable package `Assets/FtfAudio/`, demo integration into the existing Look Lab scenes through the generator code only.
 
 **Evidence keys** (plan section 2.3): F = `evidence/files/findings_assets.md` (F§9-F§16) + `findings_files.md` (F§1-F§8) + the file
-CSVs; K = `evidence/code/findings_code.md` (K§1-K§9), "K §n.m" = section n.m of `scripts_analysis.md`; M = `evidence/code/mic_system.md`;
+CSVs; K = `evidence/code/findings_code.md` (K§1-K§9), **KS§n(.m)** = section n(.m) of `scripts_analysis.md` (T22, X-04: one convention in every file); M = `evidence/code/mic_system.md`;
 R = `evidence/recordings/findings_recordings.md` (+ `scares.csv`, `footsteps.csv`, `ep1_file_check.csv`, `measurements.csv`, `reuse.csv`);
 P = `evidence/public/findings_public.md`. Project code is cited by file name.
 
@@ -35,7 +37,7 @@ the true-peak rule.**
 
 | Anchor | Value | Why |
 |---|---|---|
-| Evening walk route render (loud bed zone, steps, room hum, no events, S§11 render AR-E-walk) | **LUFS-I −30.0 ± 1.5** | Ep 1 bed + steps + hum computes to −35.4 LUFS (F§11 numbers: bed −36.1, step energy mean −41.7 minus the −3 dB mono pan law of R§1, hum at 3 m about −50); +5 dB gives −30.4 |
+| Evening walk route render (loud bed zone, steps, room hum, no events, S§11 render AR-E-walk) | **LUFS-I −30.0 ± 1.5** | Ep 1 bed + steps + hum computes to −35.4 LUFS (F§11 numbers: bed −36.1; steps −41.6 = energy of the five evening wood clips as built averaged over the 0.74 s step cycle (power mean −36.6, `clip_as_built.csv`, × duty cycle 0.238 s / 0.74 s = −5.0 dB; T22, X-18) minus the 2.95 dB that mono 2D steps read below stereo 2D sources (R§1 [C rec]); hum at 3 m about −50); +5 dB gives −30.4 |
 | Night loud bed R_N | −39.6 LUFS ST p50 | Ep 1 −44.6 (F§11) + 5 |
 | Full-session integrated (a future game) | about −24 LUFS (estimate, not a Phase B target) | Ep 1 whole run −29.3 at file scale + 5; lands at the console guideline of −24 LKFS (ASWG-R001) without compressing anything |
 | Biggest sting | momentary max −8 ± 1 LUFS, true peak ≤ −1.0 dBTP | the −1 dBTP rule (F§16 "drop clipping") is the hard ceiling; a designed sting with a peak-to-momentary ratio of ≥ 7 dB lands at −8 |
@@ -93,7 +95,7 @@ Assets/FtfAudio/                         reusable audio package (rule 8: never r
 ## S§2 Mixer layout
 
 Ep 1: zero AudioMixer, zero filters, zero reverb zones; mixing is per-source volume only; no ducking; the only "ducking" is `Stop()` on
-whole beds before the big scares; scene loads cut everything (F§1, F§9, K§8, K §9). [C]
+whole beds before the big scares; scene loads cut everything (F§1, F§9, K§8, KS§9). [C]
 
 **Decision [ours]:** one AudioMixer with groups for categories, **no effects anywhere**, and snapshots used only to reproduce Ep 1's hard
 cuts (pre-scare `Stop()` lists, death, scene-load-like menu cut). Reasons: the groups give the human a familiar editing view, exposed
@@ -129,11 +131,11 @@ Master                       exposed MasterVol (dB, default 0)
 | Snapshot | Leaves changed | Transition | Reproduces |
 |---|---|---|---|
 | `Play` (default) | none | — | normal play |
-| `PreScare` | Beds −80, Positional −80, Located3D −80 | **0.02 s** | Ep 1 `Stop()` on the beds, room tone, night drone (exit door: 5 sources; chase: 7 incl. glass and doorbell; ending: 8 incl. siren) (K §5.2-5.4, K §9) [C]. 0.02 s = Ep 1's next physics step (K §4.2) and avoids a click [ours] |
-| `Death` | as `PreScare` + Footsteps −80 | 0.02 s | Ep 1 death: beds cut, player frozen so steps stop on the same frame (K §2.1 "Freeze", K §5.3) [C] |
-| `Menu` | all leaves −80 except MenuMusic 0 and UI 0 | 0 s, applied at the rig swap under black | Ep 1 menu is its own scene: the load is a hard cut (K §5.6, K §9) [C] |
+| `PreScare` | Beds −80, Positional −80, Located3D −80 | **0.02 s** | Ep 1 `Stop()` on the beds, room tone, night drone (exit door: 5 sources; chase: 7 incl. glass and doorbell; ending: 8 incl. siren) (KS§5.2-5.4, KS§9) [C]. 0.02 s = Ep 1's next physics step (KS§4.2) and avoids a click [ours] |
+| `Death` | as `PreScare` + Footsteps −80 | 0.02 s | Ep 1 death: beds cut, player frozen so steps stop on the same frame (KS§2.1 "Freeze", KS§5.3) [C] |
+| `Menu` | all leaves −80 except MenuMusic 0 and UI 0 | 0 s, applied at the rig swap under black | Ep 1 menu is its own scene: the load is a hard cut (KS§5.6, KS§9) [C] |
 
-- **No snapshot for screen fades or rig switches** [Ep1]: Ep 1 keeps every bed playing through the 1 s / 0.5 s / 1 s black (K §5.6) [C].
+- **No snapshot for screen fades or rig switches** [Ep1]: Ep 1 keeps every bed playing through the 1 s / 0.5 s / 1 s black (KS§5.6) [C].
 - **No evening/night snapshot** [ours]: the time-of-day differences are per-source values held in `FtfAmbienceProfile` (S§4), because
   evening and night are separate scenes in both Ep 1 and the Look Lab, and a base snapshot would conflict with `PreScare`/`Death`.
 - Restore from `PreScare`/`Death` to `Play`: Ep 1 never undoes a cut (K§8). In the Look Lab (debug only) [ours]: 2.0 s transition,
@@ -152,22 +154,22 @@ parameter names implemented in code as volume multipliers on the sources; nothin
 ## S§3 AudioSource presets per category
 
 Ep 1 values from `sources.csv` (F§6, F§9, F§10): pitch 1, priority 128 on all, Doppler level 1 on all, spread 0, max distance 500 m,
-rolloff Logarithmic (84 of 85), min distance 1.0 m on 70 sources, 2D for "in the head" layers and 3D for "in the house" [C].
+rolloff Logarithmic (84 of 85), min distance 1.0 m on 70 of 85 sources (47 of the 3D ones, F§9), 2D for "in the head" layers and 3D for "in the house" [C].
 Rolloff model: gain = min/d for d > min (Unity inverse-distance, rolloff scale 1) [L, F§9]; −6 dB per doubling (checked in S§11 A-ROLL).
 
 | Preset | Used for | spatialBlend | Rolloff | min / max (m) | spread | Doppler | priority | volume | Basis |
 |---|---|---|---|---|---|---|---|---|---|
 | `Bed2D` | evening/night bed, menu music, ending music | 0 | — | — | 0 | 0 | **32** | from profile | 2D beds [Ep1 C, F§10]; priority [ours] (protect beds; Ep 1 128 everywhere, irrelevant at ≤ 8 voices, F§10 [L]) |
-| `Underscore` | night opening drone | **0.29** | **Linear** | **12 / 500** | 0 | 0 | 32 | profile | [Ep1 C]: `horror builder` 0.293, linear, min 11.97 (F§9, K §4.1): "almost 2D" |
-| `Body2D` | footsteps, breaths, player vocalisations | 0 | — | — | 0 | 0 | 64 | 1.0 (gain in the cue) | [Ep1 C]: steps 2D on the player source (K §2.2). Mono clip on a 2D source = −3 dB vs a stereo clip (pan law, R§1 [C]): level matching is done on renders, not on assets alone |
+| `Underscore` | night opening drone | **0.29** | **Linear** | **12 / 500** | 0 | 0 | 32 | profile | [Ep1 C]: `horror builder` 0.293, linear, min 11.97 (F§9, KS§4.1): "almost 2D" Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
+| `Body2D` | footsteps, breaths, player vocalisations | 0 | — | — | 0 | 0 | 64 | 1.0 (gain in the cue) | [Ep1 C]: steps 2D on the player source (KS§2.2). Mono clip on a 2D source reads −2.95 dB vs a stereo clip in R-E1-a (R§1 [C rec]; the pan-law cause is [L]): level matching is done on renders, not on assets alone Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
 | `Sting2D` | 2D stings, death layers | 0 | — | — | 0 | 0 | **16** | cue | [Ep1 C] (F§10); priority [ours] |
-| `UI2D` | notification, menu hover/click, phone UI | 0 | — | — | 0 | 0 | 48 | cue | [Ep1 C] (F§10); `ignoreListenerPause = true` [ours] (nothing in the game uses AudioListener.pause, as Ep 1, K§8) |
+| `UI2D` | notification, menu hover/click, phone UI | 0 | — | — | 0 | 0 | 48 | cue | [Ep1 C] (F§10); `ignoreListenerPause = true` [ours] (nothing in the game uses AudioListener.pause, as Ep 1, K§8); Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
 | `Narration2D` | narration, phone voice held to the ear | 0 | — | — | 0 | 0 | 24 | cue | [ours] (Ep 1 has no speech, K§5) |
 | `Prop3D` | appliances, doors, alarm clock, radio/TV body | 1 | Logarithmic | **1.0** / 500 | 0 | **0** | 128 | cue | [Ep1 C] min 1 m (F§9 table); Doppler 0 [ours]: static props gain nothing from it, and it removes the pitch glitch on a listener jump (R6) |
-| `RoomHum3D` | fridge / appliance room tone | 1 | Logarithmic | **1.2** / 500 | 0 | 0 | 64 | profile | [Ep1 C] min 1.19 m (F§9) |
-| `Diegetic3D` | radio/TV speech and music | **0.95** | Logarithmic | **1.5** / 500 | 0 | 0 | 64 | cue | [Ep1 C] TV video sound 0.956, min 1.56 (F§9) |
-| `Located3D` | glass, knock, doorbell, intruder steps, chase figure | 1 | Logarithmic | **2.5** (2.0-3.0) / 500 | 0 | 0 static / 1 moving | 24 | cue | [Ep1 C] glass 2.37, doorbell 2.5, intruder 3.1, chase 2.05 (F§9, F§10) |
-| `Vehicle3D` | passing cars | 1 | Logarithmic | **7.0** / 500 | 0 | **1** | 160 | cue | [Ep1 C] min 6.6-7.7 m, Doppler 1 (K §3: about ±4 % at 15 m/s) |
+| `RoomHum3D` | fridge / appliance room tone | 1 | Logarithmic | **1.2** / 500 | 0 | 0 | 64 | profile | [Ep1 C] min 1.19 m (F§9); Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
+| `Diegetic3D` | radio/TV speech and music | **0.95** | Logarithmic | **1.5** / 500 | 0 | 0 | 64 | cue | [Ep1 C] TV video sound 0.956, min 1.56 (F§9); Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
+| `Located3D` | glass, knock, doorbell, intruder steps, chase figure | 1 | Logarithmic | **2.5** (2.0-3.0) / 500 | 0 | 0 static / 1 moving | 24 | cue | [Ep1 C] glass 2.37, doorbell 2.5, intruder 3.1, chase 2.05 (F§9, F§10); Doppler 0 and priority [ours] (Ep 1: Doppler 1 and priority 128 on all 85 sources, F§6; static sources gain nothing from Doppler). |
+| `Vehicle3D` | passing cars | 1 | Logarithmic | **7.0** / 500 | 0 | **1** | 160 | cue | [Ep1 C] min 6.6-7.7 m, Doppler 1 (KS§3: about ±4 % at 15 m/s); priority [ours] (Ep 1: 128 on all 85 sources, F§6). |
 
 All presets: `spatialize = false` (no spatializer plugin, F§1 [C]), `bypassEffects/ListenerEffects/ReverbZones = false`,
 `reverbZoneMix = 1` (no zones exist), pitch 1.0 except where a cue applies jitter (S§5.4). 3D clips are mono (S§9), so spread 0 loses
@@ -196,21 +198,21 @@ Levels at our anchor (S§0). "rel." = relative to R_E (evening) or R_N (night).
 | Layer | Evening | Night | Source / loop | Basis |
 |---|---|---|---|---|
 | **2D bed, loud zone** | **R_E = −31.1 LUFS** ST p50 | **R_N = −39.6** | `Bed2D`, seamless loop ≥ 120 s | [Ep1 C] −36.1 / −44.6 + G (F§11) |
-| **2D bed, quiet zone** | −43.1 (**−12.0 dB**) | −53.6 (**−14.0 dB**) | same source, volume step | [Ep1 C] 0.05↔0.2, 0.02↔0.1 (K §4.2); recordings +12.12 / +14.08 dB (R§1) |
-| Bed level change | **ramp 0.75 s**, linear in dB | same | `FtfAmbienceController` | Ep 1: instant step on the next physics tick (K §4.2 [C]); ramp [ours] inside F§16's 0.5-1.0 s, so a zone change is not a "switch" (F§11 [L]) |
-| Bed start | scene load, **3.0 s fade-in** (linear in dB) | night bed starts at **t = 5.5 s**, 3.0 s fade-in | — | Ep 1 evening: the asset's own 4.3 s silent lead + about 2 s fade (F§13); night 5.5 s [Ep1 C] (K §4.3). The 3 s matches the scene-start picture fade of 3 s (`FtfRigSwitcher.sceneStartFade`) [ours] |
-| **Night opening drone** | — | t = 0, once, **60-90 s, no loop**, ends with its own 15-20 s fade; ST p50 −38.6 (R_N +1), p95 about −31.6 | `Underscore`, Beds leaf | [Ep1 C] `horror builder` 81.8 s, not looped, 0.058 → −43.6 / p95 −36.6, last 19.9 s fade (F§11, F§13, K §4.1) |
+| **2D bed, quiet zone** | −43.1 (**−12.0 dB**) | −53.6 (**−14.0 dB**) | same source, volume step | [Ep1 C] 0.05↔0.2, 0.02↔0.1 (KS§4.2); recordings +12.12 / +14.08 dB (R§1) |
+| Bed level change | **ramp 0.75 s**, linear in dB | same | `FtfAmbienceController` | Ep 1: instant step on the next physics tick (KS§4.2 [C]); ramp [ours] inside F§16's 0.5-1.0 s, so a zone change is not a "switch" (F§11 [L]) |
+| Bed start | scene load, **3.0 s fade-in** (linear in dB) | night bed starts at **t = 5.5 s**, 3.0 s fade-in | — | Ep 1 evening: the asset's own 4.3 s silent lead + about 2 s fade (F§13); night 5.5 s [Ep1 C] (KS§4.3). The 3 s matches the scene-start picture fade of 3 s (`FtfRigSwitcher.sceneStartFade`) [ours] |
+| **Night opening drone** | — | t = 0, once, **60-90 s, no loop**, ends with its own 15-20 s fade; ST p50 −38.6 (R_N +1), p95 about −31.6 | `Underscore`, Beds leaf | [Ep1 C] `horror builder` 81.8 s, not looped, 0.058 → −43.6 / p95 −36.6, last 19.9 s fade (F§11, F§13, KS§4.1) |
 | **Room hum** ("fridge") | at min distance −37.1 (R_E −6.0) | −42.2 (−5.1 dB vs evening) | `RoomHum3D`, mono loop ≥ 60 s | [Ep1 C] room tone 0.9 / 0.5 at min 1.19 m: −42.1 / −47.2 as built (`clip_as_built.csv`) + G |
-| **Cars** | 2 spawners, ST max at WalkLiving R_E 0 ± 3 | none | `Vehicle3D` (S§4.4) | [Ep1 C] cars in the evening scene only (K §3, K §3 table); level at the house [ours]: Ep 1 car positions were not mapped (K §3 "not checked") |
-| Alarm clock (key R, S§10.3) | Bed rig, after the fade M max R_E +22 ± 3 | off | `Prop3D`, loop | [Ep1 C] 0 → 0.75, +0.005 per 0.1 s (≥ 15 s, linear amplitude), −13.7 at 0.9 m = loud bed +22.4 (F§11, K §9) |
-| Ticking clock | **not added** | — | — | Ep 1 has none (F§10, K §3) [ours: a 1 Hz transient would be the loudest event in the quiet zone] |
-| Outdoor wind/insects bed | **not added** | — | — | Ep 1 has none; beds are 2D only (K §3) [Ep1] |
+| **Cars** | 2 spawners, ST max at WalkLiving R_E 0 ± 3 | none | `Vehicle3D` (S§4.4) | [Ep1 C] cars in the evening scene only (KS§3, KS§3 table); level at the house [ours]: Ep 1 car positions were not mapped (KS§3 "not checked") |
+| Alarm clock (key R, S§10.3) | Bed rig, after the fade M max R_E +22 ± 3 | off | `Prop3D`, loop | [Ep1 C] 0 → 0.75, +0.005 per 0.1 s (≥ 15 s, linear amplitude), −13.7 at 0.9 m = loud bed +22.4 (F§11, KS§9) |
+| Ticking clock | **not added** | — | — | Ep 1 has none (F§10, KS§3) [ours: a 1 Hz transient would be the loudest event in the quiet zone] |
+| Outdoor wind/insects bed | **not added** | — | — | Ep 1 has none; beds are 2D only (KS§3) [Ep1] |
 
 Layer count in normal play: bed + hum + steps + at most one event (cars, one-shot): **≤ 5 sources** [Ep1 L: about 4-8, F§10].
 
 ### S§4.3 Zones and positions in the Look Lab [ours, adapting Ep 1]
 
-- **Zones.** Ep 1 sets the bed level from four thin floor strips at the two upstairs doors, "door shut" = quiet (K §4.2, F§11 [L]).
+- **Zones.** Ep 1 sets the bed level from four thin floor strips at the two upstairs doors, "door shut" = quiet (KS§4.2, F§11 [L]).
   The Look Lab has no door that closes. Mapping: **Bedroom = Quiet zone** (box x 12.2-16.4, z 0-4, y 0-2.6), **Hall + Living room =
   Loud zone** (everything else inside). `FtfAudioZone` tests the **listener** position each frame (no physics, so it works in edit-mode
   checks), so a switch to the Bed rig gives the quiet level and the ramp runs under the black hold. Debug key 7 forces the other level
@@ -223,11 +225,11 @@ Layer count in normal play: bed + hum + steps + at most one event (cars, one-sho
   8.0 m, WalkLiving 10.2 m. Ep 1 doorbell heard at 4.7-7 m, glass at 10.9 m (F§11).
 - **Car line** along the street at z −14, y 0.5, x −60 to +80; WalkLiving to the street ≈ 14.8 m (−6.5 dB at min 7 m).
 
-### S§4.4 Cars [Ep1 C, K §3]
+### S§4.4 Cars [Ep1 C, KS§3]
 
 Two spawners, each waits `Random.Range(10, 60)` s (uniform float), spawns one car with a random speed 4-15 m/s and a random direction,
 destroys it at the end of the line; average one car every ~17.5 s over both [L]. Source: `Vehicle3D`, a **steady** mono drive loop (no
-baked pass-by: the approach comes from rolloff and Doppler) [ours: Ep 1 used a 56 s drive clip on the moving source, K §3]. Seeded RNG
+baked pass-by: the approach comes from rolloff and Doppler) [ours: Ep 1 used a 56 s drive clip on the moving source, KS§3]. Seeded RNG
 (seed in the profile) so renders repeat. The listener-jump Doppler guard of R6 applies.
 
 ### S§4.5 Loop requirements (all looped assets) [ours, fixing F§13]
@@ -239,7 +241,7 @@ whole loop (no dropouts); no fade at either end; minimum length: beds ≥ 120 s,
 
 ### S§4.6 Spectral and stereo character of beds [Ep1 C, F§12]
 
-≥ 80 % of power below 250 Hz (Ep 1 86-87 %), presence 4-8 kHz ≤ −30 dB of total (INSOMNIA −40), centroid 120-300 Hz (175 / 198 Hz),
+≥ 80 % of power below 250 Hz (Ep 1 86-88 %: INSOMNIA 86.4, darkScene 87.8), presence 4-8 kHz ≤ −30 dB of total (INSOMNIA −40), centroid 120-300 Hz (175 / 198 Hz),
 no tonal melody, no events inside the bed. Stereo correlation: evening 0.5-0.85 (INSOMNIA 0.84), night 0.3-0.6 (darkScene 0.30, "very
 wide") — R§2: night corridor beds 0.13-0.6 in the recordings. Room hum: steady (LRA ≤ 1 LU; Ep 1 0.6), centroid 200-400 Hz (291 Hz).
 
@@ -251,7 +253,7 @@ wide") — R§2: night corridor beds 0.13-0.6 in the recordings. Room hum: stead
 
 Ep 1: steps come from the head-bob phase driven by measured speed, **two steps per bob cycle** (= one per vertical bounce), no stride
 counter, steps stop the moment the body stops; intervals walk **0.74 s**, sprint **0.60/0.62 s**, crouch **1.24 s** at 1.5 / 2.0 / 0.75 m/s
-(K§2, K §2.1-2.3 [C]); recordings: clusters at 0.62 and 0.75-0.77 s (R§1, R§4 [C]).
+(K§2, KS§2.1-2.3 [C]); recordings: clusters at 0.62 and 0.75-0.77 s (R§1, R§4 [C]).
 
 Our `FtfHeadBob` already counts **vertical** cycles in `FtfBobState.phase` (wrapped at 2; lateral/roll at half rate), with VerticalHz
 1.38 Hz at 1.5 m/s and 1.67 Hz at 2.0 m/s (`FtfCameraMath.cs`). Change [ours], bob values untouched:
@@ -259,13 +261,13 @@ Our `FtfHeadBob` already counts **vertical** cycles in `FtfBobState.phase` (wrap
   and store the `sprinting` flag that `SetMoveState` currently ignores.
 - In `Advance`, around each `state.Step(...)`: remember the phase before, unwrap the phase after (+2 if it wrapped), and raise `Stepped`
   for every `k + stepPhase` (k integer) with `before < k + stepPhase ≤ after`. **`stepPhase = 0.75`** = the trough of the vertical bounce
-  (y = −A), where heel strike is felt [ours; Ep 1's step phase is fixed but arbitrary, K §2.1]. Foot = which half of the 0..2 phase.
+  (y = −A), where heel strike is felt [ours; Ep 1's step phase is fixed but arbitrary, KS§2.1]. Foot = which half of the 0..2 phase.
 - Steps only while the phase advances: speed > `minSpeed` (0.05 m/s) and `bobEnabled` (so fly mode is silent). Standing: no steps.
 - Resulting intervals: walk 1/1.38 = **0.725 s**, sprint 1/1.67 = **0.599 s** (in `FixedStep50Hz` mode they alternate 0.72/0.74 s and
-  0.60/0.58 s, means 0.725 / 0.599) — Ep 1 0.74 / 0.615 [C]: within 0.02 s.
+  0.60/0.58 s, means 0.725 / 0.599) — 0.015-0.016 s shorter than Ep 1's coded 0.74 / 0.615 s [C] (KS§2.3) and about 0.02-0.025 s shorter than the recorded 0.75 / 0.62 s [C rec] (R§4): a difference of our bob law, not an Ep 1 value (T22, X-21).
 - Crouch: the Look Lab viewer has no crouch. Note for a future game: our bob law gives 0.69 Hz at 0.75 m/s → **1.45 s**, Ep 1 1.24 s;
   that is a camera-feel (visual) question for FtfHeadBobMath, left open here.
-- Ep 1's extra take-off/landing steps on lost ground contact (stairs, K §2.1 [L]) are **dropped** [ours]: no stairs in the set, and an
+- Ep 1's extra take-off/landing steps on lost ground contact (stairs, KS§2.1 [L]) are **dropped** [ours]: no stairs in the set, and an
   artefact rather than a design.
 - Checks: `CameraFeelCheck` 76/76 and `Tools/unity/tests/camera_feel` must pass unchanged; add a golden test that the bob samples over
   10 s of walking are bit-identical before and after the change, plus step tests (S§11 A-STEP).
@@ -273,7 +275,7 @@ Our `FtfHeadBob` already counts **vertical** cycles in `FtfBobState.phase` (wrap
 ### S§5.2 Surface detection — decided once: **PhysicMaterial**, as Ep 1
 
 Ep 1: downward `Physics.Raycast` from the capsule centre, `hit.collider.sharedMaterial` matched against per-surface lists; no tags, no
-terrain or renderer materials; unmapped colliders give **silent steps** (K §2.1, K §2.4 [C]).
+terrain or renderer materials; unmapped colliders give **silent steps** (KS§2.1, KS§2.4 [C]).
 
 Decision [Ep1 method + ours fix]: `FtfFootsteps` casts down from the feet object + 0.9 m (capsule centre), max 1.5 m, `RaycastAll` with
 `QueryTriggerInteraction.Collide`, sorted by distance, takes the **first hit whose PhysicMaterial is in `FtfSurfaceMap`**; no mapped
@@ -293,13 +295,13 @@ Look Lab wiring by the assembler (the set meshes have no PhysicMaterials; the as
 
 | Surface | Where | Clips | Basis |
 |---|---|---|---|
-| Wood (default) | all floors of living room, hall, bedroom | **≥ 5, 8 preferred** | Ep 1 5 wood (K §2.2) [C]; 8 [ours: with no-repeat, 5 makes a 4-cycle easier to hear] |
+| Wood (default) | all floors of living room, hall, bedroom | **≥ 5, 8 preferred** | Ep 1 5 wood (KS§2.2) [C]; 8 [ours: with no-repeat, 5 makes a 4-cycle easier to hear] |
 | Carpet | the three rugs | ≥ 5, 8 preferred | Ep 1 5 carpet [C] |
-| Grass, Paving | outside (not reachable) | ≥ 5 each, optional, low priority | Ep 1 shipped dead grass/concrete sets (K §2.4); later episodes use them (R§5 [C rec]) |
+| Grass, Paving | outside (not reachable) | ≥ 5 each, optional, low priority | Ep 1 shipped dead grass/concrete sets (KS§2.4); later episodes use them (R§5 [L]: one run or hit per episode) |
 
 ### S§5.4 Selection and randomisation
 
-- Ep 1: `Random.Range(0, n)` uniform **with repeats**, no pitch change, no volume change (K §2.1); recordings: every NCC ≥ 0.9 step at
+- Ep 1: `Random.Range(0, n)` uniform **with repeats**, no pitch change, no volume change (KS§2.1); recordings: every NCC ≥ 0.9 step at
   pitch 1.00, gain SD 0.13-0.24 dB inside one state (R§1, R§4) [C].
 - **Recommended default [ours]:** uniform random **excluding the last played clip** of that surface (never the same clip twice in a row);
   pitch uniform **0.97-1.03**; gain uniform **±1.0 dB**; seeded RNG for renders. Reason: Ep 1's wood set spans 10.4 LU between clips, so
@@ -311,12 +313,12 @@ Look Lab wiring by the assembler (the set meshes have no PhysicMaterials; the as
 
 | Item | Target | Basis |
 |---|---|---|
-| Level matching inside a set (asset) | K-weighted level over the clip, spread ≤ 3 LU (SD ≤ 1.5) | Ep 1 wood 10.4 LU spread, carpet 8 LU (F§11, `clip_as_built.csv`) → [ours, F§16 "level-match"] |
-| Evening steps in render (Footsteps stem), momentary max median | **R_E − 4 ± 2 LU** (≈ −35 LUFS) | Ep 1 −9.6 … +0.8 LU over the loud bed, power mean about −4.4 (F§11) [C] |
+| Level matching inside a set (asset) | K-weighted level over the clip, spread ≤ 3 LU (SD ≤ 1.5) | Ep 1 wood 10.6 LU spread in K-weighted level (10.4 LU in momentary max, F§11), carpet 8.0 LU (`clip_as_built.csv`) → [ours, F§16 "level-match"] |
+| Evening steps in render (Footsteps stem): K-weighted level of each step window, median | **R_E − 7 ± 2 LU** (≈ −38 LUFS) | Ep 1 median K-level of the wood set as built −40.46 = −4.4 LU vs the loud bed (file arithmetic, `clip_as_built.csv` [C]; power mean of the set −0.5 LU; momentary-max range −9.6 … +0.8, F§11), minus the 2.95 dB that mono 2D steps read below stereo 2D sources in the recording (R§1 [C rec]) = −7.3 LU as heard. T22 L-01: the first version of this row (R_E − 4, "power mean") left the pan law out although S§0 includes it, and −4.4 is the median, not the power mean (X-18) |
 | Carpet vs wood median | equal ± 2 LU | Ep 1 medians −40.6 / −40.5 as built (`clip_as_built.csv`) [C] |
-| **Night step gain** | **−10.4 dB** vs evening (profile `stepGainDb` 0 / −10.4) | [Ep1 C] 0.9 vs 0.272 (K §2.2); recordings −10.37 / −10.41 dB (R§1) |
-| Night steps vs night loud bed | ≈ R_N − 5.9 LU | follows; Ep 1 −11.5 … −1.1 (F§11): steps partly masked in the loud night state — kept, flagged by ear (S§12) |
-| Sprint | same gain as walking | [Ep1 C] (K §2.1) |
+| **Night step gain** | **−10.4 dB** vs evening (profile `stepGainDb` 0 / −10.4) | [Ep1 C] 0.9 vs 0.272 (KS§2.2); recordings −10.37 / −10.41 dB (R§1) |
+| Night steps vs night loud bed | ≈ R_N − 8.9 LU | follows (−7 − 10.4 + 8.5); Ep 1 file arithmetic −11.5 … −1.1 in momentary max (F§11), 3 dB lower as heard: steps partly masked in the loud night state — kept, flagged by ear (S§12) |
+| Sprint | same gain as walking | [Ep1 C] (KS§2.1) |
 
 Spectral character: wood centroid 200-350 Hz (Ep 1 206-291 Hz, F§11), dry (energy −20 dB within 0.3 s), mono, no reverb tail; carpet
 softer (centroid ≤ wood).
@@ -329,17 +331,17 @@ softer (centroid ≤ wood).
 
 | Event (Look Lab trigger) | Ep 1 reference | Target | Tag |
 |---|---|---|---|
-| **Big sting with pre-dip** (key K) | exit-door `jumpScare1` + glitch: beds `Stop()` ≥ 3 s before, sting 0.2 s after the figure, +45 LU over the cut night bed, rise 81 ms, T20 3.95 s (F§11, F§12, K §5.2); measured quiet before 5.7 s (Ep 1), 3.9 s (Ep 3), 4.5 s (Ep 4) (R§3) | `PreScare` at t_K, sting at **t_K + 4.5 s**; sting M max **−8 ± 1 LUFS**, TP ≤ −1.0 dBTP; **R_N + 28 … 34 LU** (night), ≈ R_E + 23 (evening) | pre-dip [Ep1 C rec]; 4.5 s [ours: median of 3.9 / 4.5 / 5.7]; level [ours, S§0] |
+| **Big sting with pre-dip** (key K) | exit-door `jumpScare1` + glitch: beds `Stop()` ≥ 3 s before, sting 0.2 s after the figure, +45 LU over the cut night bed, rise 81 ms, T20 3.95 s (F§11, F§12, KS§5.2); measured quiet before 5.7 s (Ep 1), 3.9 s (Ep 3), 4.5 s (Ep 4) (R§3) | `PreScare` at t_K, sting at **t_K + 4.5 s**; sting M max **−8 ± 1 LUFS**, TP ≤ −1.0 dBTP; **R_N + 28 … 34 LU** (night), ≈ R_E + 23 (evening) | pre-dip [Ep1 C] (coded: KS§5.2; 5.7 s in R-E1-a, R§1), also seen in Ep 3 / Ep 4 [C rec] (R§3); 4.5 s [ours: median of 3.9 / 4.5 / 5.7]; level [ours, S§0] |
 | Soft sting (key Y), evening | `eerie strings`: +3.6 LU over the loud bed, +15.6 over the quiet one; rise 0.6 s, peak 1.4 s, 15 s (F§11, F§12) | M max **R_E + 13 ± 3 LU**, rise 0.3-1.0 s, length 8-15 s | [ours]: Ep 1's +3.6 "barely clears" the bed (F§11); by ear (S§12) |
-| Soft sting (key Y), night = window-stare hit | `small jumpscare` +21.6 LU (low hit, 87 % < 250 Hz, rise 24 ms), crouch-look `eerie` +31.8 (F§11, F§12) | M max **R_N + 22 ± 3 LU**, rise ≤ 30 ms | [Ep1 C] |
-| Located 3D event (key U) | doorbell +18 … +21.6 over the loud bed, glass +27.3 over the quiet one; rise 4 ms; tails T20 8-10.6 s (F§11, F§12) | from WalkHallway: M max **R_N + 22 ± 3 LU** (evening: R_E + 12 ± 3) | [Ep1 C] |
-| Death stack (key X) | caught: beds cut, glitch (3 s swell, peak 3.7 s) + heartbeat (sub-bass, 6 s) at 0.7, same frame as the six-filter stack (K §5.3, F§12) | `Death` snapshot + both layers on the **same frame** as `LookLabOverlayState.death = true`; combined M max **−9 ± 2 LUFS**, TP ≤ −1.0 | [Ep1 C] timing; level [ours, S§0] |
-| Notification (key F4) | `notif` 3.25 s, 2D, 1.0, same frame as the panel pulse; +14.8 LU over the loud bed (F§11, K §8) | sound starts on the `Show()` frame (the 1 s slide-in starts there); M max **R_E + 15 ± 2 LU** | [Ep1 C] |
-| Title card (key F5) | no typing sound, no voice sync; the bed keeps playing under the intro cards (K§5, K §6; R-E1-a intro card segments carry the bed) | **no sound of its own**, beds unchanged | [Ep1 C] |
-| Texting window (key F6) | phone open: no sound, no pause, no duck (K §8) | **no sound** on open/close | [Ep1 C] |
+| Soft sting (key Y), night = window-stare hit | `small jumpscare` +21.6 LU (low hit, 87.5 % < 250 Hz, rise 24 ms), crouch-look `eerie` +31.8 (F§11, F§12) | M max **R_N + 22 ± 3 LU**, rise ≤ 30 ms | clip levels and rise [Ep1 C]; the two ratios assume the loud bed (0.1) under the window events, which F§11 marks [L]; target [ours] at the lower of the two |
+| Located 3D event (key U) | doorbell +18 … +21.6 over the loud bed, glass +27.3 over the quiet one; rise 4 ms; tails T20 8-10.6 s (F§11, F§12) | from WalkHallway: M max **R_N + 22 ± 3 LU** (evening: R_E + 12 ± 3) | targets [ours]; basis: night doorbell +18 … +21.6 (F§11; clip level and volume [C], listener distances 4.7-7 m assumed [L]); evening: Ep 1 downstairs doors at an assumed 2 m = +12 (F§11 [L]) |
+| Death stack (key X) | caught: beds cut, glitch (3 s swell, peak 3.7 s) + heartbeat (sub-bass, 6 s) at 0.7, same frame as the six-filter stack (KS§5.3, F§12) | `Death` snapshot + both layers on the **same frame** as `LookLabOverlayState.death = true`; combined M max **−9 ± 2 LUFS**, TP ≤ −1.0 | [Ep1 C] timing; level [ours, S§0] |
+| Notification (key F4) | `notif` 3.25 s, 2D, 1.0, same frame as the panel pulse; +14.8 LU over the loud bed (F§11, KS§8) | sound starts on the `Show()` frame (the 1 s slide-in starts there); M max **R_E + 15 ± 2 LU** | [Ep1 C] |
+| Title card (key F5) | no typing sound, no voice sync; the bed keeps playing under the intro cards (K§5, KS§6; R-E1-a intro card segments carry the bed) | **no sound of its own**, beds unchanged | [Ep1 C] |
+| Texting window (key F6) | phone open: no sound, no pause, no duck (KS§8) | **no sound** on open/close | [Ep1 C] |
 | Menu (key F7) | separate scene: menu drone 2D 0.35 (−28.9 LUFS), hover −27.3, click −21.4 M max (F§11) | `Menu` snapshot at the swap; drone ST p50 **−23.9 ± 1**, hover M max −22.3, click −16.4 (± 2) | [Ep1 C] + G |
-| Rig switch (keys 1-5) | beds play through the 1 s / 0.5 s / 1 s black; the listener jumps at the swap (K §5.6, F§9) | **no audio change**; listener moves at the swap (end of the hold) | [Ep1 C] |
-| Scene change (key N) | `LoadScene` = hard cut (K §9) | hard cut; new scene's audio from its t = 0 | [Ep1 C] |
+| Rig switch (keys 1-5) | beds play through the 1 s / 0.5 s / 1 s black; the listener jumps at the swap (KS§5.6, F§9) | **no audio change**; listener moves at the swap (end of the hold) | [Ep1 C] |
+| Scene change (key N) | `LoadScene` = hard cut (KS§9) | hard cut; new scene's audio from its t = 0 | [Ep1 C] |
 
 ### S§6.2 Asset character of stings [Ep1 C, F§12; R§2-R§3]
 
@@ -353,20 +355,20 @@ softer (centroid ≤ wood).
 
 ### S§6.3 Timing rules
 
-- Picture leads sound by **0.2 s** for the big sting (figure first, then sting + filter stack together) [Ep1 C, K §5.2]. The Look Lab K key
+- Picture leads sound by **0.2 s** for the big sting (figure first, then sting + filter stack together) [Ep1 C, KS§5.2]. The Look Lab K key
   has no figure; the sting and any visual flash share a frame.
-- Scarcity: no random or timer-driven stingers [Ep1 C, K §5.7]; Ep 1 rate 3.3 per 10 min in a short episode, later episodes 0.3-0.9 (R§3).
-  Only the doorbell repeats (first +10 s, then every 12-23 s, K §5.3) — available as an option of `FtfStingDirector` (repeat interval
+- Scarcity: no random or timer-driven stingers [Ep1 C, KS§5.7]; Ep 1 rate 3.3 per 10 min in a short episode, later episodes 0.3-0.9 (R§3).
+  Only the doorbell repeats (first +10 s, then every 12-23 s, KS§5.3) — available as an option of `FtfStingDirector` (repeat interval
   integer-uniform 12-23 s), off in the Look Lab.
-- Never restart a playing sting every frame (Ep 1 floor creak and evening sting restart per frame, K §2.5, K §5.5) [ours: dropped].
+- Never restart a playing sting every frame (Ep 1 floor creak and evening sting restart per frame, KS§2.5, KS§5.5) [ours: dropped].
 
 ---
 
 ## S§7 Voice and narration chain
 
 Ep 1 has **no recorded speech**: story text is subtitles and typed cards; the only voice is non-verbal (hmm/hah 0.2, burp 0.2, scared 0.7,
-eating loop 0.12), dry, close, dual-mono, unprocessed, noise floor −47.5 to −62.6 dBFS (K§5, K §6, F§12 [C]). Radio voices = 8 kHz mono
-files, nothing above 4 kHz: the band-limit is **baked in the asset**, not a filter (F§12, K §8 [C]). No public statement on how voices
+eating loop 0.12), dry, close, dual-mono, unprocessed, noise floor −47.5 to −62.6 dBFS (K§5, KS§6, F§12 [C]). Radio voices = 8 kHz mono
+files, nothing above 4 kHz: the band-limit is **baked in the asset**, not a filter (F§12, KS§8 [C]). No public statement on how voices
 were made (P§6).
 
 | Stage | Narration / NPC (ElevenLabs placeholder, Phase B rule 10) | Phone / radio / TV voice | Player vocalisations |
@@ -378,10 +380,10 @@ were made (P§6).
 | Level (asset) | LUFS-I −23 ± 1, TP ≤ −3 dBTP | LUFS-I −23 ± 1 | K-weighted −20 ± 2 |
 | Level (render) | dialogue LUFS-I **R_E + 8 ± 2 LU** (≈ −23 LUFS) | at the listener per 3D preset | M max R_E + 3 ± 3 (by ear) |
 | Playback | `Narration2D`, Voice/Narration leaf | phone to the ear: `Narration2D` on Voice/Diegetic; radio/TV: `Diegetic3D` | `Body2D`, Voice/Body |
-| Subtitles | `FtfSubtitle` shown on the clip's start frame, held for clip length + 0.5 s, minimum 3 s (Ep 1 default hold 3 s, K §6) [ours] | same | none |
+| Subtitles | `FtfSubtitle` shown on the clip's start frame, held for clip length + 0.5 s, minimum 3 s (Ep 1 default hold 3 s, KS§6) [ours] | same | none |
 
 Tags: chain values [ours] (reason: Ep 1 gives only "dry, close, mono, baked band-limit"; −23 LUFS speech is the broadcast norm and sits
-8 LU over the loud evening bed, so it is intelligible without ducking, which Ep 1 never does). No typing sound (K §6) [Ep1].
+8 LU over the loud evening bed, so it is intelligible without ducking, which Ep 1 never does). No typing sound (KS§6) [Ep1].
 
 ---
 
@@ -495,17 +497,17 @@ Used today: F1-F12, `, . /`, N M B G J T C H L O P X F Z, 1-5, Tab, W A S D Q E,
 
 | Key | Action | Ep 1 analogue |
 |---|---|---|
-| K | big sting with pre-dip: `PreScare` now, sting at +4.5 s, restore 10 s after the sting (2 s) | exit-door scare (K §5.2) |
-| Y | soft sting over the bed (evening: tonal swell; night: low hit) | evening stare sting / window stare (K §5.1) |
-| U | located 3D event at the emitter outside the hall window (evening: distant dog bark; night: knock/glass) | dog bark, glass, doorbell (K §2.5, K §5.3) |
-| R | alarm clock start (fade 0 → target over 15 s) / stop + "alarm off" click | alarm (K §3, K §9) |
-| 6 | spawn one car now (evening) | car spawner (K §3) |
-| 7 | force the other bed level (quiet ↔ loud), ramp 0.75 s | `audioControl` step (K §4.2) |
-| 8 | footsteps `ep1Exact` on/off (A/B by ear) | K §2.1 |
+| K | big sting with pre-dip: `PreScare` now, sting at +4.5 s, restore 10 s after the sting (2 s) | exit-door scare (KS§5.2) |
+| Y | soft sting over the bed (evening: tonal swell; night: low hit) | evening stare sting / window stare (KS§5.1) |
+| U | located 3D event at the emitter outside the hall window (evening: distant dog bark; night: knock/glass) | dog bark, glass, doorbell (KS§2.5, KS§5.3) |
+| R | alarm clock start (fade 0 → target over 15 s) / stop + "alarm off" click | alarm (KS§3, KS§9) |
+| 6 | spawn one car now (evening) | car spawner (KS§3) |
+| 7 | force the other bed level (quiet ↔ loud), ramp 0.75 s | `audioControl` step (KS§4.2) |
+| 8 | footsteps `ep1Exact` on/off (A/B by ear) | KS§2.1 |
 | V | mic meter show/hide (opens/closes the mic) | Ep 2+ meter (P§8) |
 | I | inject a −5 dBFS mic frame | debug (M§9.9) |
-| X (existing) | death stack: visual + `Death` snapshot + glitch + heartbeat, same frame | caught (K §5.3) |
-| F4 / F5 / F6 / F7 (existing) | notification sound / nothing / nothing / menu snapshot + drone | K §8, K §6 |
+| X (existing) | death stack: visual + `Death` snapshot + glitch + heartbeat, same frame | caught (KS§5.3) |
+| F4 / F5 / F6 / F7 (existing) | notification sound / nothing / nothing / menu snapshot + drone | KS§8, KS§6 |
 
 The F1 panel gets audio lines (zone and bed level, snapshot, last step surface + clip, cars, mic state/peak/meter). The key tour
 (`Tools/unity/player_tour.sh`) gets the new keys. LOOKLAB.md and README key tables are updated by the implementing task.
@@ -552,37 +554,37 @@ The F1 panel gets audio lines (zone and bed level, snapshot, last step surface +
 | A-ANCH | Absolute anchor | AR-E-walk | `integrated_loudness` | **−30.0 ± 1.5 LUFS** | S§0 [ours] |
 | A-BED-E | Evening loud bed | AR-E-walk Ambience stem | `short_term` p50 | −31.1 ± 1.0 | F§11 + G |
 | A-BED-N | Night loud bed | AR-N-walk Ambience stem | ST p50 | −39.6 ± 1.0 | F§11 + G |
-| A-STEP-BED | Bed level step | AR-E-step / AR-N-step | ST p50 after − before (windows outside the ramp) | **+12.0 ± 0.3 dB** / **+14.0 ± 0.3 dB** | K §4.2, R§1 [C] |
+| A-STEP-BED | Bed level step | AR-E-step / AR-N-step | ST p50 after − before (windows outside the ramp) | **+12.0 ± 0.3 dB** / **+14.0 ± 0.3 dB** | KS§4.2, R§1 [C] |
 | A-RAMP | Ramp length | AR-*-step | 10-90 % of the dB change, momentary series at 10 ms hop | 0.6-0.9 s | [ours] 0.75 s |
 | A-QUIET | Quiet beds | AR-E-quiet / AR-N-quiet Ambience stem | ST p50 | −43.1 / −53.6 ± 1.0 | F§11 + G |
-| A-DRONE | Night opening | AR-N-open | drone ST p50 (0-80 s) / p95 − p50 / bed onset | R_N + 1 ± 2 / 5-9 LU / 5.5 ± 0.1 s | F§11, K §4.3 [C] |
+| A-DRONE | Night opening | AR-N-open | drone ST p50 (0-80 s) / p95 − p50 / bed onset | R_N + 1 ± 2 / 5-9 LU / 5.5 ± 0.1 s | F§11, KS§4.3 [C] |
 | A-HUM | Room hum level | AR-E-walk Positional stem at WalkLiving | ST p50 | R_E − 17.5 ± 2 (−6.0 at min minus 11.5 at 4.5 m) | F§9, S§4.3 |
-| A-FEET-E | Evening steps | AR-E-feet | `event_features` momentary-equivalent max per step, median | **R_E − 4 ± 2 LU** | F§11 [C] |
-| A-FEET-N | Night − evening steps | AR-N-feet vs AR-E-feet, same seed | median step level difference | **−10.4 ± 0.3 dB** | K §2.2, R§1 [C] |
-| A-FEET-SET | Level spread inside a set | each footstep asset | `k_weighted_level` | max − min ≤ 3 LU | [ours] (Ep 1 10.4, F§11) |
+| A-FEET-E | Evening steps | AR-E-feet (Foley stem) + event log | `k_weighted_level` of each step window (onset to onset + clip length), median | **R_E − 7 ± 2 LU** | [ours] from Ep 1: −4.4 LU file arithmetic (`clip_as_built.csv` [C]) − 2.95 dB mono 2D (R§1 [C rec]) = −7.3 as heard (S§5.5, L-01) |
+| A-FEET-N | Night − evening steps | AR-N-feet vs AR-E-feet, same seed | median step level difference | **−10.4 ± 0.3 dB** | KS§2.2, R§1 [C] |
+| A-FEET-SET | Level spread inside a set | each footstep asset | `k_weighted_level` | max − min ≤ 3 LU | [ours] (Ep 1 10.6 LU in this metric; 10.4 LU in momentary max, F§11) |
 | A-CARPET | Carpet vs wood | AR-E-feet | median difference | 0 ± 2 LU | `clip_as_built.csv` [C] |
-| A-INT | Step interval | AR-*-feet, `detect_onsets` + event log | mean interval walk / sprint; SD at constant speed | **0.725 ± 0.02 s / 0.599 ± 0.02 s**; SD ≤ 0.03 s | K §2.3, R§4 [C], S§5.1 |
+| A-INT | Step interval | AR-*-feet, `detect_onsets` + event log | mean interval walk / sprint; SD at constant speed | **0.725 ± 0.02 s / 0.599 ± 0.02 s**; SD ≤ 0.03 s | [ours] (our bob law, S§5.1). Ep 1 for comparison: coded 0.74 / 0.615 s [C] (KS§2.3), recorded 0.75 / 0.62 s [C rec] (R§4); the Ep 1 recorded walk value lies outside this window by design |
 | A-2PC | Steps per lateral bob cycle | event log + bob phase | count | exactly 2 | K§2 [C] |
-| A-STILL | No steps standing / flying | AR-E-walk last 10 s; fly mode | onsets in the Foley stem | 0 | K §2.1 [C] |
+| A-STILL | No steps standing / flying | AR-E-walk last 10 s; fly mode | onsets in the Foley stem | 0 | KS§2.1 [C] |
 | A-REP | No immediate repeat | event log of all feet renders | same clip twice in a row on one surface | **0** (with `ep1Exact` off) | [ours] |
-| A-UNIQ | Unique samples | asset folders + event log | clips per surface, clips actually played in 60 steps | ≥ 5 per surface (8 preferred); all clips played | K §2.2 [C] / [ours] |
+| A-UNIQ | Unique samples | asset folders + event log | clips per surface, clips actually played in 60 steps | ≥ 5 per surface (8 preferred); all clips played | KS§2.2 [C] / [ours] |
 | A-JIT | Randomisation range | event log | pitch, gain offsets | pitch ∈ [0.97, 1.03], gain ∈ [−1.0, +1.0] dB; `ep1Exact`: pitch 1.00, gain 0 | R§1 [C] / [ours] |
 | A-SURF | Surface correctness | event log vs `SetBuilder.Rugs` | share of steps over a rug that used carpet clips, and vice versa | 100 % | [ours] |
-| A-PRE | Pre-dip | AR-K-E / AR-K-N | quiet-before = time before t0 with momentary < bed − 20 LU; `scare_to_bed` pre_dip_lu | **4.5 ± 0.1 s (≥ 3.0)**; pre_dip_lu ≤ −20 LU or −inf | K §5.2, R§3 [C rec] |
+| A-PRE | Pre-dip | AR-K-E / AR-K-N | quiet-before = time before t0 with momentary < bed − 20 LU; `scare_to_bed` pre_dip_lu | **4.5 ± 0.1 s (≥ 3.0)**; pre_dip_lu ≤ −20 LU or −inf | KS§5.2 [C], R§1 [C], R§3 [C rec]; 4.5 s [ours] |
 | A-K | Big sting ratio | AR-K-N / AR-K-E | `scare_to_bed` ratio_lu; peak_lufs_m | **28-34 LU** (night), 20-26 (evening); M max −8 ± 1 | S§0, S§6.1 |
 | A-Y | Soft sting | AR-Y-E / AR-Y-N | ratio_lu; rise_ms | R_E +13 ± 3 (rise 300-1000 ms) / R_N +22 ± 3 (rise ≤ 30 ms) | F§11, F§12 |
-| A-U | Located event | AR-U-N / AR-U-E | ratio_lu | +22 ± 3 / +12 ± 3 | F§11 [C] |
-| A-X | Death stack | AR-X-N | onset vs X frame (event log); M max | ≤ 1 frame (20 ms); −9 ± 2 LUFS | K §5.3 [C] |
+| A-U | Located event | AR-U-N / AR-U-E | ratio_lu | +22 ± 3 / +12 ± 3 | targets [ours]; night: Ep 1 doorbell +18 … +21.6 (F§11, distances assumed [L]); evening: Ep 1 doors at an assumed 2 m +12 (F§11 [L]) |
+| A-X | Death stack | AR-X-N | onset vs X frame (event log); M max | ≤ 1 frame (20 ms); −9 ± 2 LUFS | KS§5.3 [C] |
 | A-RISE | Big-sting attack | AR-K-* | rise_ms | 4-80 ms | F§12 [C] |
 | A-TAIL | No runtime reverb | AR-K-*, AR-U-* vs assets | `decay_on_bed` (to −30 dB) render / asset | 0.8-1.2 | R§2-R§3 [C] |
 | A-TP | True peak, whole mix | every render, AR-TOUR | `true_peak_dbtp` | **≤ −1.0 dBTP** | F§16 [ours]; Ep 1 +1.54 dBFS (F§9) |
-| A-LRA | Dynamics | AR-E-walk, AR-N-walk; AR-TOUR | `loudness_range` | ≤ 6 LU walking; ≥ 20 LU for AR-TOUR | Ep 1 walking 1.4-6.6 LU, whole run 21 LU (`measurements.csv`, R§0) |
-| A-NOTIF | Notification | AR-F4 | onset vs `Show()` frame; ratio_lu | ≤ 20 ms; +15 ± 2 | K §8, F§11 [C] |
-| A-SILENT-UI | Title card / texting add nothing | AR-F5, AR-F6 | onsets after the key; ST change | 0 onsets; \|Δ ST p50\| < 0.5 LU | K §6, K §8 [C] |
-| A-MENU | Menu | AR-F7 | game layers gone at the swap (Ambience+Foley stems < −70 LUFS M); drone ST p50 | ≤ 1 frame after the swap; −23.9 ± 1 | K §7, F§11 |
-| A-RIG | Rig switch | AR-RIG | bed-only stem ST across switches in one zone; listener position (log) | \|Δ\| < 0.5 LU; listener = new camera from the swap frame on | K §5.6, F§9 [C] |
+| A-LRA | Dynamics | AR-E-walk, AR-N-walk; AR-TOUR | `loudness_range` | ≤ 6 LU walking; ≥ 20 LU for AR-TOUR | [ours]; Ep 1 (R-E1-a, `measurements.csv`): the 8 of 10 evening walk segments without a bed step or event 1.4-6.6 LU (the other two 15.4 and 18.9); night walk segments 0.9-16.8 LU incl. events; whole run 21 LU (R§0) |
+| A-NOTIF | Notification | AR-F4 | onset vs `Show()` frame; ratio_lu | ≤ 20 ms; +15 ± 2 | KS§8, F§11 [C] |
+| A-SILENT-UI | Title card / texting add nothing | AR-F5, AR-F6 | onsets after the key; ST change | 0 onsets; \|Δ ST p50\| < 0.5 LU | KS§6, KS§8 [C] |
+| A-MENU | Menu | AR-F7 | game layers gone at the swap (Ambience+Foley stems < −70 LUFS M); drone ST p50 | ≤ 1 frame after the swap; −23.9 ± 1 | KS§7, F§11 |
+| A-RIG | Rig switch | AR-RIG | bed-only stem ST across switches in one zone; listener position (log) | \|Δ\| < 0.5 LU; listener = new camera from the swap frame on | KS§5.6, F§9 [C] |
 | A-ROLL | Distance law | AR-ROLL | level per doubling beyond min | −6.0 ± 0.3 dB | F§9 [L → checked] |
-| A-PAN | Mono 2D pan law | test: same mono clip as mono vs dual-mono stereo on `Bed2D` | level difference | −3.0 ± 0.3 dB | R§1 [C] |
+| A-PAN | Mono 2D pan law | test: same mono clip as mono vs dual-mono stereo on `Bed2D` | level difference | −3.0 ± 0.3 dB | R§1: −2.95 dB [C rec] in Ep 1's Unity 2018.4; cause [L]; this test settles it for Unity 6 |
 | A-LOOP | Loops | every looped asset; AR-LOOP | `loop_seam` seamless; silence runs; ST p10 ≥ p50 − 6; \|Δ ST\| across the wrap | true; none > 50 ms; holds; < 1 LU | F§13 [ours] |
 | A-SPEC | Bed spectrum | bed assets; Ambience stems | `band_energies`: sub + bass power; presence; `spectral_centroid` | **≥ 80 %** below 250 Hz; ≤ −30 dB; 120-300 Hz | F§12 [C] |
 | A-WIDTH | Bed stereo | bed assets | `stereo_metrics` corr | evening 0.5-0.85, night 0.3-0.6 | F§12, R§2 |
@@ -614,7 +616,7 @@ comfortable volume:
 7. Pre-dip length 4.5 s before the K sting: tension or "something broke"?
 8. Sting tails: natural decay, no abrupt ends; stingers fit the VHS look; nothing sounds like Fears to Fathom's own sounds (rule 5).
 9. Cars: Doppler and approach natural; frequency of cars right; no glitch at rig switches.
-10. Alarm fade-in (linear amplitude, most of the rise in the first seconds, K §9): acceptable, or linear in dB (F§16)?
+10. Alarm fade-in (linear amplitude, most of the rise in the first seconds, KS§9): acceptable, or linear in dB (F§16)?
 11. Listener jump at a rig switch: any audible jump of the room hum under the black?
 12. Narration placeholder voice (ElevenLabs): natural, close, dry; phone voice band-limit convincing.
 13. Microphone with a real mic: threshold −10 dBFS (normal speech does not trigger, a raised voice does, M§5); keyboard clicks; device
@@ -700,10 +702,10 @@ From our fixes: no clipping assets, no loop gaps or fades, no per-frame `Play()`
   (F§9 [L]; A-ROLL). All are Phase B step 0 checks.
 - **Crouch** step interval differs between our bob law (1.45 s at 0.75 m/s) and Ep 1 (1.24 s); no crouch exists in the Look Lab. Open
   for whoever adds a crouch (visual decision first).
-- **Zone mapping** (bedroom = quiet) is our adaptation; Ep 1's room reading of the `audioControl` strips is itself [L] (F§11, K §4.2).
+- **Zone mapping** (bedroom = quiet) is our adaptation; Ep 1's room reading of the `audioControl` strips is itself [L] (F§11, KS§4.2).
 - The `+5 dB` offset and every absolute target rest on Ep 1 file arithmetic confirmed by recordings for steps and beds only; stings were
   limited in the Ep 1 upload (R§0). A human loopback recording (H9) would confirm the absolute Ep 1 levels; it is not required.
 - `audiometrics.py` has no direct "quiet-before" or event-log helpers; two small helpers are named in S§11.1 for Phase B (`measure_scares.py`
   in `tools/recordings/` already computes quiet-before for recordings and can be reused).
-- T18 (episode comparison) was not finished when this spec was written; Ep 2-6 values used here come from R§2-R§5 only.
+- T18 (episode comparison) was not finished when this spec was written; Ep 2-6 values used here come from R§2-R§5 only. T22 checked the spec against RX afterwards: no value changes; the footstep-reuse wording in S§5.3 ("later episodes use them, R§5 [C rec]") is now [L] for grass/concrete (X-09).
 - DECISIONS.md rows for every [ours] value are written by the implementing task in Phase B, not here (Phase A adds nothing to the project).

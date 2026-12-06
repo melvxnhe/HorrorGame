@@ -26,7 +26,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T19 | Figures | SONNET | DONE (part 1 file figures 01-09, part 2 recording figures 10-17) | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |
 | T20 | Recreation spec and Phase B targets | OPUS | DONE | `evidence/analysis/recreation_spec.md` (draft in scratchpad `drafts/docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md`, to be copied in by the orchestrator) |
 | T21 | Free-sound candidates with license check | HAIKU | DONE (candidates only, no downloads; gaps N03/N19/N21 and unverified licences marked in the CSV) | `evidence/analysis/free_sound_candidates.csv` |
-| T22 | Cross-check and draft v1 | FABLE | TODO | `evidence/analysis/crosscheck.md`, `report/draft_v1.md` |
+| T22 | Cross-check and draft v1 | FABLE | DONE (X-01..X-48 resolved and applied in the evidence files; L-01 step target corrected in the spec; draft v1 not yet reviewed) | evidence fixes in place (uncommitted); `evidence/recordings/match_tables/`; drafts in the scratchpad `drafts/docs/fears-to-fathom-audio/`: `README.md` (draft v1) and `evidence/analysis/crosscheck_resolution.md`, to be copied in by the orchestrator |
 | T23 | Reviewer A (evidence) | OPUS | TODO | `report/review_A.md` |
 | T24 | Reviewer A helper (existence, rule-5 file check) | HAIKU | TODO | `report/review_A_existence.md` |
 | T25 | Reviewer B (technical, recreation) | OPUS | TODO | `report/review_B.md` |

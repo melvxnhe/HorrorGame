@@ -35,5 +35,5 @@ axs[0].legend(loc="upper left", fontsize=10, framealpha=0.95)
 title(fig, 15, "Footstep cadence and level spread per episode",
       "Ep 1 confirmed (walk about 0.75 s, sprint about 0.62 s, matched against the step clips); Ep 2-6 rest on unverified onset detections, so cadence there is LIKELY, not confirmed.")
 foot(fig, "CAVEAT: all recording levels are relative (re-encoded uploads); R-E1-a / R-E2-a are limited near -10 dBFS (steps are far below it). Auto runs accept any periodic transient (footsteps, car or machinery clicks).\n"
-          "Source: evidence/recordings/footsteps.csv (runs with 3+ steps; pooled rows excluded). Drawn by fig_15_footstep_cadence.py.")
+          "Source: evidence/recordings/footsteps.csv (runs with 3+ steps; pooled rows excluded). 'matched' = onset runs matched to an Ep 1 clip at NCC >= 0.6 (run level); for clip reuse at NCC >= 0.9 see R§5 and recordings/match_tables/. Drawn by fig_15_footstep_cadence.py.")
 save(fig, "fig_15_footstep_cadence.png")

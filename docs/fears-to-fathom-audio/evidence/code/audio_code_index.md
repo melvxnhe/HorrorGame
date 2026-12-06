@@ -10,7 +10,7 @@ Kinds: mic, footstep, ambience, voice/subtitle, scare, ui, music, phone, generic
 
 | file (rel. decompiled/) | class | method | line | kind | description |
 |---|---|---|---|---|---|
-| Assembly-CSharp/micInput.cs | micInput | InitMic | 19 | mic | Opens the default microphone as a looping 44.1 kHz recording buffer. |
+| Assembly-CSharp/micInput.cs | micInput | InitMic | 19 | mic | Starts recording on `Microphone.devices[0]` (first listed device) as a looping 44.1 kHz, 999 s buffer; the read position is taken from the default device (M§3). |
 | Assembly-CSharp/micInput.cs | micInput | OnEnable | 55 | mic | Calls InitMic when the component is enabled. |
 | Assembly-CSharp/micInput.cs | micInput | Update | 50 | mic | Each frame stores the current mic level (LevelMax) in a static field MicLoudness. |
 | Assembly-CSharp/micInput.cs | micInput | LevelMax | 33 | mic | Scans the last 128 mic samples and returns the largest squared value as a loudness estimate. |
@@ -19,7 +19,7 @@ Kinds: mic, footstep, ambience, voice/subtitle, scare, ui, music, phone, generic
 | Assembly-CSharp/micInput.cs | micInput | OnDestroy | 68 | mic | Stops the microphone when the object is destroyed. |
 | Assembly-CSharp/micInput.cs | micInput | OnApplicationFocus | 80 | mic | Stops the microphone when the application loses focus. |
 | Assembly-CSharp/micProcess.cs | micProcess | Update | 30 | mic | Converts MicLoudness to dB, remaps it to 0-1 and moves a UI slider each frame (visual mic meter). |
-| Assembly-CSharp/openBlinds.cs | openBlinds | Update | 63 | mic | Reads MicLoudness in dB; a level inside a narrow window (-20 to 1 dB) triggers SeenHelloGrandpa. Also starts the eerie loop once on a set condition. |
+| Assembly-CSharp/openBlinds.cs | openBlinds | Update | 63 | mic | Reads MicLoudness in dB; a level inside a narrow window (-20 to 1 dB) triggers SeenHelloGrandpa. Also plays the `eerie` clip once (not a loop) on a set condition (crouch-look, M§3). |
 | Assembly-CSharp/openBlinds.cs | openBlinds | OnTriggerEnter | 118 | generic-play | Stops the blind sound and plays the blind-up one-shot at blindVolume when the player reaches the blinds. |
 | Assembly-CSharp/openBlinds.cs | openBlinds | OnTriggerExit | 131 | generic-play | Plays the blind-down one-shot when the player leaves the trigger. |
 | Assembly-CSharp/openBlinds.cs | openBlinds | DoStare | 86 | scare | Plays a short 'little scared' one-shot on the player audio source. |
@@ -33,12 +33,12 @@ Kinds: mic, footstep, ambience, voice/subtitle, scare, ui, music, phone, generic
 | Assembly-CSharp/footstepsTrigger.cs | footstepsTrigger | OnTriggerEnter | 13 | footstep | Starts a scripted footsteps AudioSource when the player enters the trigger. |
 | Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | Update | 128 | footstep | Once the player is in the room and the shatter has happened, starts the intruder footsteps source and slides it toward the player; also plays a floor creak. |
 | Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | CallingShatter | 217 | scare | Plays the glass-shatter source and disables the jumpscare objects. |
-| Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | doorBellIni | 244 | generic-play | Picks a random delay (12-24 s) before the doorbell rings. |
+| Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | doorBellIni | 244 | generic-play | Picks a random delay before the doorbell rings: `Random.Range(12, 24)` on integers = 12-23 s (KS§5.3). |
 | Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | PlayDoorBell | 262 | generic-play | Plays the doorbell source. |
 | Assembly-CSharp/horrorEventsHandler.cs | horrorEventsHandler | Ending | 272 | music | Plays the ending music source, stops the audio list sources and sets the Ended flag. |
 | Assembly-CSharp/DemoSlidingDoorScript.cs | DemoSlidingDoorScript | Update | 68 | generic-play | Calls Play() on the door AudioSource when the sliding door starts or ends its move (demo prop). |
 | Assembly-CSharp/soundManager.cs | soundManager | Start | 17 | ambience | Sets the ambience source to the initial volume and sets every door source to the global door volume. |
-| Assembly-CSharp/audioControl.cs | audioControl | OnTriggerStay | 36 | ambience | While inside a room trigger, sets the ambience volume to the initial or max value depending on the room code and the mom-alert flag. |
+| Assembly-CSharp/audioControl.cs | audioControl | OnTriggerStay | 36 | ambience | While inside a room trigger, sets the ambience volume to the initial or max value depending on the linked door's open/closed state, or always max if `keepMaxOnTrigger` (KS§4.2). |
 | Assembly-CSharp/bedSwitchDark.cs | bedSwitchDark | Start | 57 | ambience | At scene start, runs a fade and then plays the horror-builder and ambience sources. |
 | Assembly-CSharp/bedSwitchDark.cs | bedSwitchDark | fadeWait | 91 | ambience | Bed interaction coroutine: fades to black, plays the horror-builder and ambience sources, then fades back in. |
 | Assembly-CSharp/alarmSoundFadeIn.cs | alarmSoundFadeIn | Start | 16 | ambience | Caches the alarm AudioSource and starts the fade-in. |
@@ -46,11 +46,11 @@ Kinds: mic, footstep, ambience, voice/subtitle, scare, ui, music, phone, generic
 | Assembly-CSharp/alarmSoundFadeIn.cs | alarmSoundFadeIn | FadeIn | 37 | ambience | Raises the alarm volume step by step until it reaches alarmVolume. |
 | Assembly-CSharp/tvScript.cs | tvScript | Update | 75 | generic-play | Swaps the TV source clip between on and off sounds and plays it when the TV toggles. |
 | Assembly-CSharp/sleepCamRaycast.cs | sleepCamRaycast | Update | 50 | generic-play | Stops the alarm clock source and plays the alarm-off one-shot at 0.5 when the player dismisses it. |
-| Assembly-CSharp/Oven.cs | Oven | Update | 66 | generic-play | Plays the oven loop clip on the main source and click sounds on the click source during use. |
-| Assembly-CSharp/Oven.cs | Oven | FoodCooked | 116 | generic-play | Plays the click source when the food is cooked. |
+| Assembly-CSharp/Oven.cs | Oven | Update | 66 | generic-play | Plays the `oven` clip on the stove source and `oven start` on the stove's first child (`Stove/ding`); the `Stove/click` source is never used (KS§3). |
+| Assembly-CSharp/Oven.cs | Oven | FoodCooked | 116 | generic-play | Plays `oven ding` on the stove's first child (`Stove/ding`) when the food is cooked; the `Stove/click` source is never used (KS§3). |
 | Assembly-CSharp/food.cs | food | Update | 111 | generic-play | Plays the plastic-drop one-shot and the food sound; plays the burp one-shot when eaten (state flag set to FoodDone). |
 | Assembly-CSharp/food.cs | food | FoodAte | 210 | generic-play | Removes the food sound source when the food is eaten. |
-| Assembly-CSharp/sink.cs | sink | Update | 39 | generic-play | Plays the running-water clip while the food is held in the FoodDone state. |
+| Assembly-CSharp/sink.cs | sink | Update | 39 | generic-play | Plays `foodHereSound` once via `Play()` when the empty plate is put in the sink (KS§3). |
 | Assembly-CSharp/waterBottle.cs | waterBottle | Update | 76 | generic-play | On interaction, picks a random bottle-drop or drinking clip and plays it; sets DrankWater when drunk. |
 | Assembly-CSharp/radio.cs | radio | Update | 54 | generic-play | Plays the radio clips in sequence (first, second, third) by a first-time-state flag and stops the loop when off; sets radio state flags. |
 | Assembly-CSharp/radio.cs | radio | playClick | 92 | generic-play | Plays one of three random click one-shots on the click source. |

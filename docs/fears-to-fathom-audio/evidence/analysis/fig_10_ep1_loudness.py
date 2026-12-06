@@ -36,9 +36,11 @@ for r in sc:
     x0 = fnum(r["t0_s"]); nm = names.get(round(x0, 2), "")
     dy = {333.81: 0, 337.80: 4.5, 509.48: 0, 520.02: 0}.get(round(x0, 2), 0)
     ax.text(x0 + (0.8 if round(x0, 2) != 509.48 else -0.8), -1.0, nm, rotation=90, fontsize=9.5, color=C["shot"], va="top", ha="left" if round(x0, 2) != 509.48 else "right")
-for xx, txt, ytxt in ((69.0, "candidate bed step\n(+15 dB jump, unmatched)", -66), (98.0, "candidate bed step\n(+14 dB jump, unmatched)", -66)):
-    ax.axvline(xx, color=C["amber"], lw=1.4, ls=":")
-    ax.text(xx - 1 if xx == 69.0 else xx + 1, ytxt, txt, ha="right" if xx == 69.0 else "left", fontsize=9.5, color=C["amber"], va="bottom")
+# Bed level steps: gain tracking of the INSOMNIA clip in R-E1-a (3 s windows, crosscheck X-01/X-02): quiet -17.7 dB until ~115 s,
+# loud -5.6 dB from ~116 s, back to -17.7 dB at ~233 s. The auto level-jump candidates at 69 s and 98 s (events.csv) are NOT bed steps.
+for xx, txt, ha in ((115.5, "bed step +12 dB\n(0.05 -> 0.2) at ~115-116 s", "left"), (233.0, "bed step -12 dB\n(0.2 -> 0.05) at ~232-234 s", "right")):
+    ax.axvline(xx, color=C["amber"], lw=1.6, ls=":")
+    ax.text(xx + (1 if ha == "left" else -1), -66 if ha == "left" else -59.5, txt, ha=ha, fontsize=9.5, color=C["amber"], va="bottom")
 ax.axvline(269.77, color=C["purple"], lw=1.8)
 ax.text(271, -66, "night start\n(bed swap, steps -10.4 dB)", fontsize=9.5, color=C["purple"], va="bottom")
 ax.set_xlim(0, 548.7); ax.set_ylim(-70, 0)
@@ -48,8 +50,8 @@ ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.07), fontsize=10.2, ncol=4, f
 title(fig, 10, "Episode 1 loudness over time: scenes, level steps and scares (R-E1-a, 549 s)",
       "Dark line = short-term (3 s), light = momentary (400 ms). Bands: scene from segments.csv. Red lines: scares from scares.csv (solid = peak limited, so a lower bound).")
 foot(fig, "CAVEAT: R-E1-a passes a brick-wall limiter near -10 dBFS, so scare peaks are LOWER BOUNDS; the upload is re-encoded and all levels are RELATIVE, not game levels.\n"
-          "Sources: recordings/segments.csv, scares.csv, events.csv (level-jump candidates at 69 s and 98 s, not matched to a clip), ep1_file_check.csv; loudness via audiometrics.py. Drawn by fig_10_ep1_loudness.py.")
+          "Sources: recordings/segments.csv, scares.csv, events.csv, ep1_file_check.csv; bed steps at ~115-116 s / ~232-234 s from gain tracking of the bed clip (crosscheck X-01); loudness via audiometrics.py. Drawn by fig_10_ep1_loudness.py.")
 fig.text(0.06, 0.12, "Reading: walking and room tone swing the short-term level between -50 and -18 LUFS; the quiet night stretches (355-440 s) fall to about -50 to -54 LUFS, and each scare or doorbell\n"
-         "jumps 13-29 LU above that. The bed level steps themselves are verified against the files (Fig 16). Grey band before 520 s: 5.7 s of digital silence.",
+         "jumps 13-29 LU above that. Amber lines: the two evening bed level steps (+12 / -12 dB), verified against the files (Fig 16). Grey band before 520 s: 5.7 s of digital silence.",
          fontsize=10.6, color="#2d3748", va="top")
 save(fig, "fig_10_ep1_loudness.png")

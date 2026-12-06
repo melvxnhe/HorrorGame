@@ -40,14 +40,14 @@ CHAIN = {"R-E1-a": 8.3, "R-E1-b": -9.2}
 
 # Curated scare list: (rec, t_logged, kind, clip or "", as-built volume x scale (2D) or None, source of the label)
 SCARES = [
-    ("R-E1-a", 333.81, "sting: crouch-look eerie (2D)", "eerie", 0.7, "clip match; K§5.1"),
-    ("R-E1-a", 337.80, "sting: mic-stare small jumpscare (2D)", "small jumpscare", 0.353, "clip match; K§5.1"),
-    ("R-E1-a", 374.92, "glass shatter (3D)", "glass shatter", None, "clip match; K§5.3"),
-    ("R-E1-a", 398.94, "doorbell (3D)", "doorbell", None, "clip match; K§5.3"),
+    ("R-E1-a", 333.81, "sting: crouch-look eerie (2D)", "eerie", 0.7, "clip match; KS§5.1"),
+    ("R-E1-a", 337.80, "sting: mic-stare small jumpscare (2D)", "small jumpscare", 0.353, "clip match; KS§5.1"),
+    ("R-E1-a", 374.92, "glass shatter (3D)", "glass shatter", None, "clip match; KS§5.3"),
+    ("R-E1-a", 398.94, "doorbell (3D)", "doorbell", None, "clip match; KS§5.3"),
     ("R-E1-a", 416.94, "doorbell (3D)", "doorbell", None, "clip match"),
     ("R-E1-a", 438.96, "doorbell (3D)", "doorbell", None, "clip match"),
     ("R-E1-a", 509.48, "sting: crouch-look eerie (2D), second run", "eerie", 0.7, "clip match"),
-    ("R-E1-a", 520.02, "exit-door jumpScare1 + glitch (2D)", "jumpScare1", 1.0, "clip match; K§5.2"),
+    ("R-E1-a", 520.02, "exit-door jumpScare1 + glitch (2D)", "jumpScare1", 1.0, "clip match; KS§5.2"),
     ("R-E1-b", 1221.52, "sting: crouch-look eerie (2D)", "eerie", 0.7, "clip match"),
 ]
 EXTRA_CSV = os.path.join(mc.WORK, "seg", "t17_scare_candidates_checked.csv")  # video-checked Ep 2-6 events

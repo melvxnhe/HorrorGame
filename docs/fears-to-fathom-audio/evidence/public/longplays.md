@@ -1,5 +1,7 @@
 # Candidate no-commentary recordings per episode (best first)
 
+> **Superseded (T22, X-36).** This is the T1 candidate list. The recordings actually used, their uploaders and ids (R-E1-a … R-E6-a5, incl. two for Episode 1) are in `../recordings/sources.md` and `../recordings/recordings_log.csv`. Where this list differs (e.g. the uploader of the Carson House longplay, "Episode 1: no candidate found"), `sources.md` is right.
+
 None is confirmed. Commentary and music overlays were not checked by listening; the audio track of each candidate still needs T15/T13 to check it. Nothing downloaded; the video sizes are given so the fetch can be planned.
 
 ## Episode 3 (Carson House)

@@ -86,6 +86,7 @@ evidence/recordings/
   footsteps.csv          seg_id,n_steps,interval_mean_s,interval_sd_s,unique_clips_matched,pitch_min,pitch_max,gain_sd_db
   findings_recordings.md summary, sections R§1.. (key R)
   episode_comparison.md  key RX
+  match_tables/          per-recording clip-match tables (times, scores, clip names; no audio), added in T22
   human/                 results sent back by the human (measurements only; key H)
 evidence/analysis/       scripts that produce the tables and figures; fig_NN_<slug>.py writes figures/fig_NN_<slug>.png
   crosscheck.md          file vs code vs recording vs public, per claim (key X)
@@ -106,7 +107,8 @@ figures/                 fig_NN_<slug>.png (numbers assigned in T19; one generat
 | Key | File |
 |---|---|
 | F | `evidence/files/findings_assets.md` (+ `audio_settings.md`, `scenes.md`, `verification.md`, the CSVs) |
-| K | `evidence/code/findings_code.md` (+ `scripts_analysis.md`) |
+| K | `evidence/code/findings_code.md` (K§1-K§9, the summary) |
+| KS | `evidence/code/scripts_analysis.md` (KS§1-KS§11, the detail; added in T22 so that one token never points to two files, X-04) |
 | M | `evidence/code/mic_system.md` |
 | R | `evidence/recordings/findings_recordings.md` (+ `measurements.csv`, `scares.csv`, `footsteps.csv`) |
 | RX | `evidence/recordings/episode_comparison.md` |

@@ -1,0 +1,7 @@
+file,rec_id,made_by,content,note
+match_R-E1-a.csv,R-E1-a,T16 tools/recordings/match_clips.py,"every NCC peak of every decoded Ep 1 clip in the recording: clip name, time, score (NCC), least-squares gain, as-built gain, offset","numbers and asset names only, no audio; copied from WORK/seg by T22 (crosscheck X-07..X-09)"
+match_R-E1-b.csv,R-E1-b,T16 match_clips.py,same,commentary recording
+match_R-E2-a.csv,R-E2-a,T16 match_clips.py,same,"step clips at NCC >= 0.9: Carpet-01 once (273.6 s)"
+match_R-E3-a.csv,R-E3-a,T16 match_clips.py,same,"step clips at NCC >= 0.9: wood at 356.4 s and 2365.3-2365.7 s; grass and concrete only in 2360-2365 s"
+match_R-E4-a.csv,R-E4-a,T16 match_clips.py,same,"step clips at NCC >= 0.9: Carpet-01..04 (8 hits, 584-2770 s); Concrete-05 once (2784.6 s); wood max 0.694"
+steps_R-E5-a.csv,R-E5-a,T17 tools/recordings/measure_footsteps.py (step detail),"one row per detected step onset: best Ep 1 step clip, pitch ratio, NCC, gain, level, centroid","no T16 match table exists for Ep 5; NCC >= 0.9: three concrete steps at 2793.9-2809.3 s (one stretch)"
