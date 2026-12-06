@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -168,7 +169,7 @@ static class Program
             if (cur >= 0) cur += stepsAtFrame[i];
         }
         bool ok = counts.Count >= 10; foreach (var c in counts) if (c != 2) ok = false;
-        Check(name + ": exactly 2 steps per lateral bob cycle (A-2PC)", ok, counts.Count + " cycles, counts {" + string.Join(",", counts.ConvertAll(c => c.ToString()).ToArray()).Substring(0, Math.Min(40, counts.Count * 2)) + "...}");
+        Check(name + ": exactly 2 steps per lateral bob cycle (A-2PC)", ok, counts.Count + " cycles, steps per cycle min " + (counts.Count > 0 ? counts.Min() : -1) + " max " + (counts.Count > 0 ? counts.Max() : -1));
     }
 
     static void StepTests()
