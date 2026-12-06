@@ -22,7 +22,7 @@ Tracker for the audio research. One row per task from the brief. Status: TODO / 
 | T15 | Log recordings | HAIKU | DONE | `evidence/recordings/recordings_log.csv` |
 | T16 | Segment recordings, match clips | SONNET | DONE | `evidence/recordings/segments.csv`, `events.csv`, `tools/recordings/cut_segments.py`, `match_clips.py`, `make_events.py` (notes in `segmentation_notes.md` via the orchestrator) |
 | T17 | Measure recordings | OPUS | DONE | `evidence/recordings/measurements.csv`, `scares.csv`, `footsteps.csv`, `ep1_file_check.csv`, `reuse.csv`, `ltas_by_location.csv`, `tools/recordings/measure_*.py`; `findings_recordings.md` drafted (scratchpad, to be copied in by the orchestrator) |
-| T18 | Per-episode comparison | OPUS | TODO | `evidence/recordings/episode_comparison.md` |
+| T18 | Per-episode comparison | OPUS | DONE | `evidence/recordings/episode_comparison.md` (drafted in the scratchpad, to be copied in by the orchestrator), `episode_comparison.csv`, `episode_bed_reuse.csv`, `episode_ui_reuse.csv`, `tools/recordings/compare_episodes.py`, `compare_bed_reuse.py`, `compare_ui_reuse.py` |
 | T19 | Figures | SONNET | DONE (part 1 file figures 01-09, part 2 recording figures 10-17) | `figures/fig_NN_*.png`, `evidence/analysis/fig_NN_*.py` |
 | T20 | Recreation spec and Phase B targets | OPUS | DONE | `evidence/analysis/recreation_spec.md` (draft in scratchpad `drafts/docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md`, to be copied in by the orchestrator) |
 | T21 | Free-sound candidates with license check | HAIKU | TODO | `evidence/analysis/free_sound_candidates.csv` |
