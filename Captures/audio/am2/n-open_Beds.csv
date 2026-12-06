@@ -2,5 +2,5 @@ t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
 0,8,drone,FtfDrone_NightOpen,-11.68,1,8.2,1.5,2.2,Underscore,,0.35062,1.87945,1.06784,,0,play t=0
 0,8,hum,FtfRoomHum,-18.96,1,1,0.9,5,Positional,,0.35062,1.87945,1.06784,,0,play loop
 0,8,scenario,,0,1,,,,,,0.35062,1.87945,1.06784,,0,n-open start; scene time 0.35 s
-5.51565,255,bed,FtfBed_Night,-15.14,1,,,,Beds,,0.33636,1.68,1.08349,,0,play t=5.51 fadeIn 3 s
-100.01908,4941,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-open end
+5.51457,256,bed,FtfBed_Night,-15.14,1,,,,Beds,,0.33636,1.68,1.08349,,0,play t=5.52 fadeIn 3 s
+100.0182,4964,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-open end

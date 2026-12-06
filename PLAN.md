@@ -250,13 +250,13 @@ Exit: audio_check + look suite + Lead approval.
 | (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [x] `Tools/audio_check_set.sh` + `Tools/audio_check_extra.py` (in the repo now) |
 | (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [ ] |
 | (AM1 condition) A1 quote confirmation in HUMAN_TODO.md | HAIKU | [x] H15 |
-| (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [ ] |
+| (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [x] 23 renders from d90c86e, A-LIST PASS in all; check set 140 PASS, 0 FAIL |
 | `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [x] 2ce7d8c, 8c04cf0; DECISIONS A22 |
 | Footstep sets wood, carpet, grass, paving: trim, level-match within 3 LU, 48 kHz, CREDITS rows (synthesised sets, the human's choice over Kenney, DECISIONS A20) | HAIKU | [x] 26 clips, asset check 199/199 with the rest of `Audio/` |
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [x] eee3eea, a978201, 5895ab5; A-SURF 0 wrong of 86 (e, n); assembler 145 lines PASS, two runs identical |
 | No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [x] A-REP 0, A-JIT ±3 % / ±1 dB, A-FEET-E -35.45 LUFS, A-FEET-N -10.40 dB, key 8 (A23-A25, A36) |
 | Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [-] dropped (DECISIONS A21): no asset in S§13, no free key in S§10.3; the alarm-off click (AM1) is the prop cue |
-| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [ ] |
+| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [x] `Captures/audio/am2/`; A-ANCH final with steps -30.64 LUFS-I, A-LRA 1.59 / 2.49 LU |
 
 Acceptance: A-ANCH (final), A-FEET-E, A-FEET-N, A-FEET-SET, A-CARPET, A-INT, A-2PC, A-STILL, A-REP, A-UNIQ, A-JIT, A-SURF, A-LRA (walking), A-TP, A-ASSET, A-LOOK with the bob samples bit-identical.
 Note: the Look Lab has no usable doors or switches as game systems; prop sounds are cues on a debug key, no interaction system is built.

@@ -1,9 +1,9 @@
-Scenario e-feet, Linux player, 2026-12-06 15:18:27Z
+Scenario e-feet, Linux player, 2026-12-06 16:07:38Z
 scenario e-feet: scene LookLab_Evening, stem Footsteps, lead 5 s, profile FtfAmbience_Evening
 feet: walker at (1.30, 0.85) facing 90 deg, seed 2401
 capture started at scene time 5.00 s
-scenario ended at clock 66.013 s (planned 66 s)
+scenario ended at clock 66.001 s (planned 66 s)
 footsteps: 86 steps, last Wood / FtfStep_Wood_01, seed 2401, ep1Exact False
 ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
-FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 16703 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
-guards: frames 66.005 s, dsp 66.005 s, |frames-dsp| 0.0000 s; frame dt mean 0.02014 s, max 0.0578 s; frames > 30 ms: 7 of 3277 (0.21 %); first frame (skipped by the guards) 0.0084 s; PASS
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 20545 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 65.984 s, dsp 65.984 s, |frames-dsp| 0.0000 s; frame dt mean 0.02009 s, max 0.0698 s; frames > 30 ms: 2 of 3285 (0.06 %); first frame (skipped by the guards) 0.0098 s; PASS
