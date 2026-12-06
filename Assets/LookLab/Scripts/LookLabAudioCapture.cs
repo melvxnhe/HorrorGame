@@ -9,6 +9,7 @@
 //                                e-f4 / e-f5 / e-f6 (WalkLiving, 40 s of bed, the UI sample, 15 s), e-f7 (10 s, menu rig, hover + click, 40 s, back), e-f5opt / e-f6opt (T1 on),
 //                                e-rigopt (AR-RIG-opt: T2 duck -12 dB, a car on the road for the Doppler guard), e-voice (AR-VOICE: narration, phone, body lines).
 //                                AM3e: n-tour (S§11.2 AR-TOUR: night, every key of S§10.3 in sequence, 300 s from scene load with the opening drone, cars not switched off).
+//                                AM4: e-unear / n-unear (AR-U from the nearest point the walker can reach to the LocatedEmitter, emitter at 90 degrees right; DECISIONS A83).
 //                                Stems of the new renders: Beds, Stings2D (k, y, x), Located3D (u), UI (f4, f6opt), Positional (f7).
 //                                e-rigs / n-rigs: the A-LIST play-mode test (S§11.3): every rig of the switcher in turn with fades, then back to Walking.
 //                                Timeline zero (S§11.1): 5 s after scene load (evening), 95 s (night); n-open starts at scene load. Cars off except e-cars.
@@ -145,7 +146,8 @@ namespace LookLab
 
         static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs", "feet", "alarm",
                                            "k", "y", "u", "x", "f4", "f5", "f6", "f7", "f5opt", "f6opt", "rigopt", "voice",          // AM3d
-                                           "tour" };                                                                              // AM3e
+                                           "tour",                                                                                // AM3e
+                                           "unear" };                                                                             // AM4 (A83)
 
         bool ParseScenario(string sc)
         {
@@ -243,7 +245,7 @@ namespace LookLab
             // the same scenario without that stem keeps the 95 s of the other night renders.
             bool feetStem = kind == "feet" && stem == "Footsteps";
             // AM3d: an event render on a stem other than the drone's needs no 95 s lead (the drone is on Underscore and muted; the bed has long started at 5 s + 3 s fade-in)
-            bool eventStem = (kind == "k" || kind == "y" || kind == "u" || kind == "x") && !string.IsNullOrEmpty(stem) && stem != "Underscore";
+            bool eventStem = (kind == "k" || kind == "y" || kind == "u" || kind == "unear" || kind == "x") && !string.IsNullOrEmpty(stem) && stem != "Underscore";
             lead = kind == "open" || kind == "tour" ? 0f : (night && kind != "rigs" && !feetStem && !eventStem ? 95f : 5f);   // AR-TOUR contains the drone (S§11.2)
             Note("scenario " + scenario + ": scene " + sceneName + ", stem " + (stem ?? "all") + ", lead " + lead + " s, profile " + ctl.profile.name);
             if (kind != "cars" && kind != "tour") ctl.SetCarsEnabled(false);                // S§11.1 "cars off" in every render except AR-CARS and AR-TOUR (the night scene has no spawners, S§4.2)
@@ -255,6 +257,7 @@ namespace LookLab
             if (kind == "step") StandAt("WalkHallway");
             if (kind == "walk" || kind == "cars") StandAt("WalkLiving");                     // S§11.2: AR-*-walk and AR-CARS stand at the WalkLiving start pose
             if (kind == "k" || kind == "y" || kind == "u") StandAt("WalkHallway");           // S§11.2: AR-K / AR-Y / AR-U stand at the WalkHallway pose
+            if (kind == "unear") yield return NearEmitter();                                 // AM4 (A83): AR-U from the nearest point the walker can reach
             if (kind == "x" || kind == "f4" || kind == "f5" || kind == "f6" || kind == "f5opt" || kind == "f6opt" || kind == "voice") StandAt("WalkLiving");   // loud zone standing
             if (kind == "rigopt" || kind == "f7" || kind == "tour") StandAt("WalkLiving");
             camsDirty = true; yield return null;
@@ -302,6 +305,7 @@ namespace LookLab
                 case "k": total = 70f; yield return EventAt(40, () => keys.PressBigSting(), 70); break;
                 case "y": total = 70f; yield return EventAt(40, () => keys.PressSoftSting(), 70); break;
                 case "u": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
+                case "unear": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
                 case "x": total = 55f; yield return EventAt(40, () => LookLabOverlayState.SetDeath(true), 55); break;                 // the same call as the X key
                 case "f4": total = 55f; yield return WarmUi(() => showcase.ShowNotificationSample(), null); yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4
                 case "f5": total = 55f; yield return EventAt(40, () => showcase.PlayTitleCard(), 55); break;                         // key F5 (first press)
@@ -325,6 +329,33 @@ namespace LookLab
             if (!ok) { Fail("render guards: " + why, 5); yield break; }
             if (!listOk) { Fail("A-LIST: " + listLine, 6); yield break; }
             Quit(0);
+        }
+
+        // ---- unear (AM4, DECISIONS A83): the U event heard from the nearest point to the LocatedEmitter that the walker can reach. From the WalkHallway pose the viewer is
+        // put on the hall centre line level with the emitter (x of the emitter, z 2.25) and walks straight at it until the wall stops the CharacterController; then it
+        // turns to face along the hall (+x, as WalkHallway), so the emitter is at 90 degrees on its right: the most one-sided pan of the 3D source (worst case for A-TP).
+        IEnumerator NearEmitter()
+        {
+            var em = keys.director != null ? keys.director.locatedEmitter : null;
+            StandAt("WalkHallway");
+            if (em == null) { Note("WARN no LocatedEmitter: unear stands at WalkHallway"); yield break; }
+            Vector3 e = em.position, feet = viewer.transform.position;
+            float yawTo = e.z < 2.25f ? 180f : 0f;                                             // straight at the emitter across the hall (it sits in the south wall, -z)
+            viewer.TeleportTo(new Vector3(e.x, feet.y, 2.25f), yawTo);
+            float still = 0f, t = 0f; Vector3 last = viewer.transform.position;
+            while (t < 6f && still < 0.5f)
+            {
+                viewer.SetScriptedInput(new Vector2(0f, 1f), false, yawTo);
+                yield return null;
+                t += Time.deltaTime;
+                still = (viewer.transform.position - last).sqrMagnitude < 1e-8f ? still + Time.deltaTime : 0f; last = viewer.transform.position;
+            }
+            viewer.SetScriptedInput(Vector2.zero, false, 90f);                                 // face +x along the hall: emitter at 90 degrees right
+            for (int i = 0; i < 10; i++) yield return null;
+            Vector3 lp = follower.transform.position;
+            Note("unear: walked " + t.ToString("0.00", CultureInfo.InvariantCulture) + " s toward the emitter " + e.ToString("F2") + "; stopped at feet " + viewer.transform.position.ToString("F2") +
+                 ", listener " + lp.ToString("F2") + ", distance " + Vector3.Distance(lp, e).ToString("0.00", CultureInfo.InvariantCulture) + " m (Located3D min distance " +
+                 (keys.director.windowKnock != null && keys.director.windowKnock.preset != null ? keys.director.windowKnock.preset.minDistance.ToString("0.0", CultureInfo.InvariantCulture) : "?") + " m)");
         }
 
         // ---- walk: 10 s standing, 60 s along the loud-zone WalkRouteNN frames as waypoints at 1.5 m/s (ping-pong), 10 s standing (S§11.2)

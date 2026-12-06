@@ -35,7 +35,9 @@ namespace FtfAudio.EditorTools
         static class CueGains
         {
             public const float StingBig = 0f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
-            public const float DogDistant = -6f, WindowKnock = -0.8f, GlassBreak = -0.8f, Doorbell = -12.5f;
+            // AM4 (A83 / A84 proposal): Located3D min distance 5.0 m and no Located3D leaf make-up; the cue gain alone sets the level at WalkHallway (no roll-off there).
+            // One pass from the AM3 renders (A13 method): the net gain at the pose was cue + 6.5 dB make-up - 5.4 dB roll-off at 4.65 m.
+            public const float DogDistant = -3.7f, WindowKnock = -0.5f, GlassBreak = -0.5f, Doorbell = -11.4f;
             public const float Notification = -4.5f, UiHover = 0f, UiClick = 0f;
             public const float MenuDrone = 0f, Narration = 0f, Phone = 0f, Body = -10f;
         }
@@ -97,7 +99,7 @@ namespace FtfAudio.EditorTools
             new P("Prop3D",      1f,    Log, 1f,   500f, 0f, 128, "S§3 Prop3D: blend 1, Log, min 1 / max 500, Doppler 0, priority 128"),
             new P("RoomHum3D",   1f,    Log, 1.2f, 500f, 0f, 64,  "S§3 RoomHum3D: blend 1, Log, min 1.2 / max 500, Doppler 0, priority 64"),
             new P("Diegetic3D",  0.95f, Log, 1.5f, 500f, 0f, 64,  "S§3 Diegetic3D: blend 0.95, Log, min 1.5 / max 500, priority 64"),
-            new P("Located3D",   1f,    Log, 2.5f, 500f, 0f, 24,  "S§3 Located3D: blend 1, Log, min 2.5 / max 500, Doppler 0 (static), priority 24"),
+            new P("Located3D",   1f,    Log, 5.0f, 500f, 0f, 24,  "S§3 Located3D: blend 1, Log, max 500, Doppler 0 (static), priority 24; min 5.0 m, not 2.5 (DECISIONS A84 proposal, A83: the WalkHallway pose at 4.65 m from the hall-window emitter is inside it, so no point in the house is louder than the measured pose)"),
             new P("Vehicle3D",   1f,    Log, 7.0f, 500f, 1f, 160, "S§3 Vehicle3D: blend 1, Log, min 7.0 / max 500, Doppler 1, priority 160"),
         };
 

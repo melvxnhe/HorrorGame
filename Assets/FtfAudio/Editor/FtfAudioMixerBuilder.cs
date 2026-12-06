@@ -43,7 +43,7 @@ namespace FtfAudio.EditorTools
         {
             float v = LeafDbRaw(snapshot, leaf);
             if (v <= FtfAudioMath.SilentDb + 1f) return v;
-            return leaf == "Stings2D" ? v + Stings2DMakeupDb : leaf == "Located3D" ? v + Located3DMakeupDb : v;
+            return leaf == "Stings2D" ? v + Stings2DMakeupDb : v;
         }
 
         /// <summary>Stings2D leaf make-up gain in every snapshot that leaves it audible (AM3 DECISIONS proposal): a mono 2D clip loses 3 dB
@@ -51,9 +51,8 @@ namespace FtfAudio.EditorTools
         /// boost (volume cap 1). +3.0 dB gives the 2D stings back the headroom the assets were built with: TP stays <= -1 dBTP (S§11.3 A-TP).</summary>
         public const float Stings2DMakeupDb = 3.0f;
 
-        /// <summary>Located3D leaf make-up (AM3 DECISIONS proposal): the glass / knock assets (M -16.1 / -20.4 LUFS at unit gain) lose another 3-6 dB to the 3D
-        /// distance roll-off at the hall-window emitter (10 m from the listener), and a cue cannot exceed 0 dB, so the night events (R_N + 22 +- 3, S§6.1) need the leaf.</summary>
-        public const float Located3DMakeupDb = 6.5f;
+        // Located3D has no leaf make-up any more (AM4, DECISIONS A83 / A84 proposal): the +6.5 dB of A60 made up for the roll-off at the WalkHallway pose only, so inside the
+        // 2.5 m minimum distance the night knock reached about +4.5 dBTP. The Located3D preset now has a 5.0 m minimum distance (the pose is inside it) and the cue gains set the level.
 
         static float LeafDbRaw(string snapshot, string leaf)
         {
@@ -124,7 +123,7 @@ namespace FtfAudio.EditorTools
         public static AudioMixer Build(bool rebuild)
         {
             var existing = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
-            if (existing != null && !rebuild) { Debug.Log("FTF-BUILD mixer exists, kept: " + MixerPath); return existing; }
+            if (existing != null && !rebuild) { Debug.Log("FTF-BUILD mixer exists, kept: " + MixerPath); SetLevels(existing); return existing; }
             if (existing != null) { AssetDatabase.DeleteAsset(MixerPath); Debug.Log("FTF-BUILD mixer deleted for rebuild"); }
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(MixerPath));
 
@@ -206,6 +205,30 @@ namespace FtfAudio.EditorTools
             AssetDatabase.ImportAsset(MixerPath, ImportAssetOptions.ForceUpdate);
             Debug.Log("FTF-BUILD mixer created " + MixerPath + " (" + groups.Count + " groups, " + snapByName.Count + " snapshots, " + list.Count + " exposed)");
             return AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
+        }
+
+        /// <summary>Sets every leaf volume of every snapshot of an existing mixer to LeafDb (idempotent, keeps all GUIDs, so cues and scenes stay valid; AM4).</summary>
+        static void SetLevels(AudioMixer mixer)
+        {
+            var ctrl = (object)mixer;
+            var byName = new Dictionary<string, AudioMixerGroup>();
+            foreach (var g in mixer.FindMatchingGroups("Master")) byName[g.name] = g;
+            int changed = 0;
+            foreach (var s in (Array)Get(ctrl, "snapshots"))
+            {
+                string sn = ((UnityEngine.Object)s).name;
+                foreach (var leaf in AllLeaves())
+                {
+                    if (!byName.ContainsKey(leaf)) continue;
+                    float want = LeafDb(sn, leaf), v = (float)Call(byName[leaf], "GetValueForVolume", ctrl, s);
+                    if (Mathf.Abs(v - want) < 0.001f) continue;
+                    Call(byName[leaf], "SetValueForVolume", ctrl, s, want);
+                    EditorUtility.SetDirty((UnityEngine.Object)s); changed++;
+                    Debug.Log("FTF-BUILD mixer snapshot " + sn + " leaf " + leaf + ": " + v.ToString("0.###", CultureInfo.InvariantCulture) + " -> " + want.ToString("0.###", CultureInfo.InvariantCulture) + " dB");
+                }
+            }
+            if (changed > 0) { EditorUtility.SetDirty(mixer); AssetDatabase.SaveAssets(); }
+            Debug.Log("FTF-BUILD mixer levels: " + changed + " leaf volume(s) changed");
         }
 
         // ------------------------------------------------------------------ validate (FTF-CHECK lines)

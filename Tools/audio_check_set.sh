@@ -62,6 +62,8 @@ blk e-y --target A-Y,A-TAIL --tod e --waive A-Y.rise_ms=A59
 blk n-y --target A-Y,A-TAIL --tod n
 blk e-u --target A-U --tod e
 blk n-u --target A-U --tod n
+# AM4 (DECISIONS A83): the U event from the nearest reachable point to the emitter (e-unear / n-unear, emitter at 90 degrees right): A-TP on the mix
+for t in e n; do [ -e "$A/$t-unear.wav" ] && run "$A/$t-unear.wav" --target A-TP || echo "SKIP $t-unear: no render in $A"; done
 # A-TAIL on the located events: the night glass break (the evening dog asset has 28.7 dB of decay range, below the 35 dB the Schroeder fit needs, S§11.3 review B-22)
 U="$A/n-u_Located3D.wav"
 if [ -e "$U" ]; then mm=$(main n-u); run "$mm" --stem-dir "$T/n-u" --events "${mm%.wav}.csv" --target A-TAIL --tod n --stem-name Located3D --cue-regex glass; fi
