@@ -222,7 +222,7 @@ Exit: audio_check Step 0 + look suite + Lead approval.
 | Task | Owner | Status |
 |---|---|---|
 | Synthesise N01, N02, N03, N04, N09, N10 (`Tools/audio_synth/`), check each asset (A-LOOP, A-SPEC, A-WIDTH, A-ASSET) | OPUS (design) / HAIKU (runs) | [ ] |
-| (AM0 condition) Re-run the Editor look checks on the merged tree and log them | HAIKU | [ ] |
+| (AM0 condition) Re-run the Editor look checks on the merged tree and log them | HAIKU | [x] all pass (AUDIO_LOG) |
 | (AM0 condition) AR-RIG measures 2.5 s on the WAV for a rig switch; closes DECISIONS A5 | OPUS | [ ] |
 | (AM0 condition) The tap event clock steps in DSP blocks of 1024 samples (21.3 ms), above the 20 ms tolerance of R8: log on the tap's sample count, or record the tolerance in DECISIONS | OPUS | [ ] |
 | (AM0 condition) Every tap render fails automatically if written frames differ from the DSP clock or the frame time leaves 50 fps (mean and max dt) | SONNET | [ ] |
