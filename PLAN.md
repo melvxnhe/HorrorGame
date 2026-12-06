@@ -216,10 +216,17 @@ Acceptance: Step 0 passes (sample peak −20.0 ± 0.1 dBFS, RMS −23.0 ± 0.1, 
 If `AudioRenderer` gives silence: record why in DECISIONS.md and use S§14 R3 (a) PulseAudio null sink, then (b), then (c).
 Exit: audio_check Step 0 + look suite + Lead approval.
 
+**AM0 approved by the Lead 2026-12-06 with conditions (no blockers).** Evidence: Step 0 21/21 in the batch Editor and the Linux player (re-run by the Lead), audio_math 52/52, secrets check OK, no `FtfAudio` -> `LookLab` reference, DECISIONS A1-A12, AUDIO_LOG. The Lead found estimated times in four AUDIO_LOG rows; a correction row gives the real ones. Conditions, done first in AM1: the rows marked "(AM0 condition)" below.
+
 #### AM1 Ambience (branch `audio-m1-ambience`)
 | Task | Owner | Status |
 |---|---|---|
 | Synthesise N01, N02, N03, N04, N09, N10 (`Tools/audio_synth/`), check each asset (A-LOOP, A-SPEC, A-WIDTH, A-ASSET) | OPUS (design) / HAIKU (runs) | [ ] |
+| (AM0 condition) Re-run the Editor look checks on the merged tree and log them | HAIKU | [ ] |
+| (AM0 condition) AR-RIG measures 2.5 s on the WAV for a rig switch; closes DECISIONS A5 | OPUS | [ ] |
+| (AM0 condition) The tap event clock steps in DSP blocks of 1024 samples (21.3 ms), above the 20 ms tolerance of R8: log on the tap's sample count, or record the tolerance in DECISIONS | OPUS | [ ] |
+| (AM0 condition) Every tap render fails automatically if written frames differ from the DSP clock or the frame time leaves 50 fps (mean and max dt) | SONNET | [ ] |
+| (AM0 condition) The human confirms the DECISIONS A1 quote against the brief (the brief text is not in the repo) | human | [ ] |
 | `FtfAudioImportRules` (AssetPostprocessor, S§9.2), moved from AM0 | SONNET | [ ] |
 | `FtfAudioSourcePreset`, `FtfAudioCue`, `FtfAudioPlayer`, `FtfAmbienceProfile`, `FtfAmbienceController`, `FtfAudioZone` (S§3, S§4) | SONNET | [ ] |
 | Evening and night profiles; night opening drone schedule; hard cut on key N, `Play` at scene load (S§2.2) | SONNET | [ ] |

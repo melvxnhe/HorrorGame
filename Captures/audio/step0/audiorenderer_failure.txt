@@ -17,5 +17,13 @@ Run 2 (run_FtfAudio_EditorTools_FtfAudioStep0_RunBatch_20261206_031753.log): ren
   FTF-AUDIO render done Captures/audio/step0/step0_editor.wav 54.500 s
   step0_editor.wav: 48000 Hz, 2616000 frames x 2 ch, max |x| = 0.0 (file deleted after this note; 20 MB of zeros)
 
+Run 3, Linux player (log audio_render_step0_20261206_031212.log, AudioRenderer mode, which was the default before the tap existed; Logs/ is not in git): same result:
+  FTF-AUDIO render start Captures/audio/step0/step0_player.wav rate 48000 ch 2 fps 50
+  FTF-AUDIO frame 12 update 1 samples 0 empty 1 clock 0.000 dt 0.0200 unscaledDt 0.8014
+  FTF-AUDIO frame 261 update 250 samples 0 empty 250 clock 0.000 dt 0.0200 unscaledDt 0.8219
+  FTF-AUDIO AudioRenderer delivered 0 samples in 300 frames
+  FTF-AUDIO FAIL no samples (R1)
+  FTF-AUDIO exit 4
+
 Working route: FtfAudioCaptureMode.ListenerTap (S§14 R3 b): step0_editor_tap.wav (batch Editor) and step0_player_tap.wav
 (Linux player, cameras off), both 21/21 in: python3 Tools/audio_check.py step0 <wav>

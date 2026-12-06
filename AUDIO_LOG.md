@@ -5,6 +5,7 @@ Spec: `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` (S§); t
 
 How a row is made: render (`Tools/unity/audio_render.sh <scenario> <wav>` in the Linux player, or the batch Editor for Step 0), run `python3 Tools/audio_check.py <mode> <wav> ...` with the audio venv (numpy, scipy, soundfile), write the result here. Captures live in `Captures/audio/` (LFS).
 Commit `114cdf3+wip` = made from the uncommitted AM0 work tree on top of `114cdf3`; the AM0 commit follows the row.
+Times are read from the run logs (`Logs/`, file modification time), never estimated.
 
 Columns: Date (UTC) | Commit | Render / run | Route | Metric | Value | Target | Result | Notes
 
@@ -19,3 +20,4 @@ Columns: Date (UTC) | Commit | Render / run | Route | Metric | Value | Target | 
 | 2026-12-06 03:40 | 114cdf3+wip | `FtfAudioMixerBuilder.ValidateBatch`, `FtfAudioSetup.ValidateBatch` | batch Editor | FTF-CHECK lines (groups, snapshots, leaf volumes, exposed names, effects; 48 kHz) | 0 fails | 0 fails | PASS | S§2.1, S§2.2, S§9.1 |
 | 2026-12-06 04:05 | 114cdf3+wip | Look suite at AM0 exit (A-LOOK) | batch Editor + shell tests | ValidateBatch, UiLookCheck, CameraFeelCheck, LookVerify, tests camera_feel / looklab / ui_timing / audio_math, look_check | PASS, 37/37, 76/76, 49/49, 42/42, 34/34, 51/51, 52/52, 32/32 | = baseline | PASS | look unchanged by AM0 |
 | 2026-12-06 04:15 | 114cdf3+wip | `LookLabAssembler.AssembleAllBatch` run twice | batch Editor | audio root check, listener check; scenes after run 2 vs run 3 | PASS x3 scenes; listener <= 1 PASS; 0 content differences with object IDs masked (357/423/423 objects) | audio root survives re-runs | PASS | vs `main` each scene gains 3 objects (`LookLabRuntime/Audio`: GameObject, Transform, `FtfAudioRoot`); object IDs change on every run as in phase 1 |
+| 2026-12-06 03:35 | 16b993b | Correction of the AM0 rows dated 03:40, 04:05 and 04:15 (Lead review of AM0) | - | run times | the times in those rows were estimates, not the real run times. Real times from the logs: audio_math 03:25; test_audio_check / check_secrets 03:27; FtfAudioSetup and FtfAudioMixerBuilder ValidateBatch 03:29-03:30; look suite Editor checks 03:28-03:30, shell tests and look_check 03:30-03:31; assembler runs 03:30 (run 2) and 03:31 (run 3, the committed scenes). The Editor look checks ran on the run-2 scenes, which equal the committed run-3 scenes with object IDs masked. | - | INFO | results unchanged; the look suite is re-run on the merged tree as the first AM1 task |
