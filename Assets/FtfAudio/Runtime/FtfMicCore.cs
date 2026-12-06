@@ -11,6 +11,10 @@
 //     4. no device / Start fails / not recording -> state Unavailable, logged once, peak -inf, meter clamped to [0, 1], never throws; retried on focus gain;
 //     5. opened only on request (Open / Close), closed by default;
 //     6. sensitivity offset in dB added to the peak before the threshold; debug injection Inject(peakDbfs) for exactly one frame (the container has no mic, M§9.9).
+//   * AM4 (Lead AM3 condition 3, DECISIONS A86 proposal) [ours]: a device delivers samples in chunks (Microphone.GetPosition moves in steps of about 10-43 ms),
+//     so at 90-144 fps most frames see no new sample. Such a frame HOLDS the last scanned peak for the meter and PeakDbfs (not -inf, which pulled the meter
+//     mean to 0.138 at 90 fps and 0.003 at 144 fps on a constant -5 dBFS signal, Lead AM3), for at most HoldSeconds; the trigger is unchanged: LoudPeak is
+//     judged on newly scanned samples only, so a held peak never fires twice. A re-sync, a restart, Close and Unavailable drop the hold.
 // API names follow S§8.3. FtfMicTriggerCore is the one-shot trigger of S§8.3 (Ep 1: fires once per armed event, M§3).
 using System;
 
@@ -43,6 +47,9 @@ public sealed class FtfMicCore
     public const float ResyncSeconds = 0.5f;
     /// <summary>[ours] a recording whose write position has not moved this long after Start is Unavailable ("no samples").</summary>
     public const float StartTimeoutSeconds = 2f;
+    /// <summary>AM4 [ours]: a frame without new samples holds the last scanned peak (meter, PeakDbfs) for at most this long; longer than any device chunk
+    /// (10-43 ms seen), shorter than a re-sync, so a stalled device still lets the meter fall.</summary>
+    public const float HoldSeconds = 0.25f;
 
     readonly IFtfMicDevice dev;
     float[] ring = new float[0];
@@ -52,13 +59,16 @@ public sealed class FtfMicCore
     float injectDbfs = float.NaN;
     // MinBlocks state (S§8.2 #2): the 10 ms block being filled and the run of loud blocks, carried across frames
     int blockIndex = -1, loudRun; float blockPeak;
+    // AM4 hold: the last scanned peak (dBFS, -inf = none) and the time since it was scanned
+    float heldDbfs = float.NegativeInfinity, heldAge;
 
     public FtfMicCore(IFtfMicDevice device) { dev = device; PeakDbfs = float.NegativeInfinity; }
 
     public FtfMicState State { get; private set; }
     /// <summary>The ONE device name (null or empty = system default; S§8.2 #1).</summary>
     public string DeviceName { get; private set; }
-    /// <summary>Peak of this frame in dBFS (-inf when nothing was scanned, closed or unavailable).</summary>
+    /// <summary>Peak of this frame in dBFS: the new samples' peak, or the held last peak on a frame without new samples (AM4, at most HoldSeconds);
+    /// -inf when nothing is held, closed or unavailable.</summary>
     public float PeakDbfs { get; private set; }
     /// <summary>Ep 1's "game dB" = 20 log10(peak^2) = 2 x PeakDbfs, read-only for parity (S§8.1).</summary>
     public float GameDb { get { return FtfAudioMath.GameDb(PeakDbfs); } }
@@ -150,7 +160,7 @@ public sealed class FtfMicCore
         int need = ringFrames * channels;
         if (ring.Length != need) ring = new float[need];          // allocated on (re)open only, never per frame (S§8.2 #3)
         else Array.Clear(ring, 0, ring.Length);
-        lastPos = 0; startWait = 0f; needResync = true; blockIndex = -1; loudRun = 0; blockPeak = 0f;
+        lastPos = 0; startWait = 0f; needResync = true; blockIndex = -1; loudRun = 0; blockPeak = 0f; heldDbfs = float.NegativeInfinity;
         State = FtfMicState.Starting; UnavailableReason = "";
         Say("mic started: device " + (DeviceName ?? "(default)") + ", " + f + " Hz, " + ringFrames + " frames x " + channels + " ch");
     }
@@ -174,7 +184,7 @@ public sealed class FtfMicCore
     /// `unscaledDt` is Time.unscaledDeltaTime.</summary>
     public bool Tick(float unscaledDt)
     {
-        float peakLin = 0f; bool scanned = false; bool blocksFire = false;
+        float peakLin = 0f; bool scanned = false, hold = false; bool blocksFire = false;
         if (State == FtfMicState.Starting || State == FtfMicState.Recording)
         {
             bool rec; int pos;
@@ -190,6 +200,7 @@ public sealed class FtfMicCore
             else if (needResync || unscaledDt > ResyncSeconds)
             {
                 lastPos = pos; needResync = false; Resyncs++; blockIndex = -1; loudRun = 0;   // S§8.2 #2: a hitch aliases the ring; store the position, scan nothing
+                heldDbfs = float.NegativeInfinity;
             }
             else if (pos != lastPos)
             {
@@ -199,12 +210,18 @@ public sealed class FtfMicCore
                 if (MinBlocks > 1) blocksFire = ScanBlocks(lastPos, pos);
                 lastPos = pos; scanned = true;
             }
+            else hold = State == FtfMicState.Recording;                                     // AM4: recording, no new samples this frame (chunked device)
         }
+        if (State != FtfMicState.Recording) heldDbfs = float.NegativeInfinity;
         float peak = scanned ? FtfAudioMath.PeakToDbfs(peakLin) : float.NegativeInfinity;
+        if (scanned) { heldDbfs = peak; heldAge = 0f; }
+        else if (hold) heldAge += Math.Max(0f, unscaledDt);
+        // the trigger sees new samples only (Ep 1 / S§8.1 unchanged); the meter and PeakDbfs see the held peak on a frame without new samples (AM4)
+        float shown = hold && heldAge <= HoldSeconds ? heldDbfs : peak;
         bool injected = !float.IsNaN(injectDbfs);
-        if (injected) { if (!(peak >= injectDbfs)) peak = injectDbfs; injectDbfs = float.NaN; }
-        PeakDbfs = peak;
-        Meter01 = FtfAudioMath.MeterStep(Meter01, peak, Math.Max(0f, unscaledDt));
+        if (injected) { if (!(peak >= injectDbfs)) peak = injectDbfs; if (!(shown >= injectDbfs)) shown = injectDbfs; injectDbfs = float.NaN; }
+        PeakDbfs = shown;
+        Meter01 = FtfAudioMath.MeterStep(Meter01, shown, Math.Max(0f, unscaledDt));
         bool fire = MinBlocks > 1 && !injected ? blocksFire : FtfAudioMath.MicTriggers(peak, SensitivityDb);
         if (fire) { LoudPeaks++; var h = LoudPeak; if (h != null) h(peak); }
         return fire;
