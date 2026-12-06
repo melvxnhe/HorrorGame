@@ -131,6 +131,7 @@ TARGETS = {
     "A-MENU-DRONE":    (*c(-23.9, 1.0), "S§11.3 A-MENU drone ST p50"),
     "A-RIG-DST":       (None, 0.5, "S§11.3 A-RIG |dST p50| LU in one zone"),
     "A-RIG-LISTENER":  (None, 0.02, "S§11.3 A-RIG listener moved at the swap (s)"),
+    "REF-RESIDUAL":    (None, -20.0, "DECISIONS A17 alignment: median residual of the stem against --ref-clip (dB; Vorbis floor about -27)"),
     # ---- asset targets (S§4.5, S§4.6, S§5.5, S§6.2, S§7, S§9.2, S§11.3) ------------------------------
     "ASSET-RATE":      (FS, FS, "S§9.2 / A-ASSET Hz"),
     "ASSET-CLIP":      (0, 0, "A-ASSET clipping runs"),
@@ -858,7 +859,7 @@ def t_step_bed(ctx):
     sig = ctx.stem("Beds")
     if ctx.a.ref_clip:
         tg, g, res, _ = ref_gain(sig, ctx.a.ref_clip)
-        ctx.rep.info("A-STEP-BED.ref_residual_median_db", float(np.nanmedian(res)))
+        ctx.rep.rng("A-STEP-BED.ref_residual_median_db", float(np.nanmedian(res)), "REF-RESIDUAL")  # a failed alignment fails (AM1 Lead)
     for i, t in enumerate(times):
         b, a_ = _step_windows(sig, times, i)
         if ctx.a.ref_clip:  # DECISIONS A17: the gain, not the material; ST windows stay as information
@@ -1182,6 +1183,18 @@ def t_tp(ctx):
     ctx.rep.rng("A-TP.true_peak_dbtp", am.true_peak_dbtp(am.segment(ctx.main.x, FS, lo, hi), FS), "A-TP")
 
 
+def t_spec(ctx):
+    """A-SPEC on the Beds stem of a render (S§4.6, S§11.3; AM1 Lead condition): the bed as heard, after the mixer, keeps the asset's
+    spectrum: power share below 250 Hz, presence 4-8 kHz re total, centroid."""
+    sig = ctx.stem("Beds")
+    lo, hi = ctx.window(sig)
+    x = am.segment(sig.x, sig.fs, lo, hi)
+    be = am.band_energies(x, sig.fs)
+    ctx.rep.rng("A-SPEC.share_below_250hz", p(be["sub"]) + p(be["bass"]), "BED-LOW-SHARE")
+    ctx.rep.rng("A-SPEC.presence_db", be["presence"], "BED-PRESENCE")
+    ctx.rep.rng("A-SPEC.centroid_hz", am.spectral_centroid(x, sig.fs), "BED-CENTROID")
+
+
 def t_lra(ctx):
     lo, hi = ctx.window(ctx.main)
     lra = am.loudness_range(am.segment(ctx.main.x, FS, lo, hi), FS)
@@ -1280,11 +1293,13 @@ def t_rig(ctx):
     meds = [sig.st_p50(s, s + L) for s in starts]
     ctx.rep.info("A-RIG.segment_st_p50_lufs", ";".join(f"{v:.2f}" for v in meds))
     if ctx.a.ref_clip:  # DECISIONS A17: the bed's gain per segment, not its material
-        tg, g, _, _ = ref_gain(sig, ctx.a.ref_clip)
+        tg, g, res, _ = ref_gain(sig, ctx.a.ref_clip)
+        ctx.rep.rng("A-RIG.ref_residual_median_db", float(np.nanmedian(res)), "REF-RESIDUAL")
         meds = [_gmed(tg, g, s, s + L) for s in starts]
         ctx.rep.info("A-RIG.segment_gain_db", ";".join(f"{v:.2f}" for v in meds))
+    what = "abs_dgain_seg{}_to_seg{}_db" if ctx.a.ref_clip else "abs_dST_seg{}_to_seg{}_lu"  # gain in dB with --ref-clip (AM1 Lead)
     for i in range(len(meds) - 1):
-        ctx.rep.rng(f"A-RIG.abs_dST_seg{i}_to_seg{i + 1}_lu", abs(meds[i + 1] - meds[i]), "A-RIG-DST")
+        ctx.rep.rng("A-RIG." + what.format(i, i + 1), abs(meds[i + 1] - meds[i]), "A-RIG-DST")
     # ASSUMPTION: the event log has cue ~"rig" rows (xyz = the new camera) and cue "listener" rows (xyz = listener).
     sw = [e for e in ctx.events if re.search(ctx.a.cue_regex or DEFAULT_CUE["rig"], e["cue"], re.I) and e["cue"].lower() != "listener"]
     ls = [e for e in ctx.events if e["cue"].lower() == "listener"]
@@ -1311,7 +1326,7 @@ def t_loop(ctx):
         return
     tg, g, res, wraps = ref_gain(sig, ctx.a.ref_clip, win=0.02)
     floor = float(np.nanmedian(res))
-    ctx.rep.info("A-LOOP.ref_residual_median_db", floor)
+    ctx.rep.rng("A-LOOP.ref_residual_median_db", floor, "REF-RESIDUAL")
     if not len(wraps):
         ctx.rep.flag("A-LOOP.wrap_in_render", False, "none", ">=1 wrap")
     for w in wraps:
@@ -1332,7 +1347,7 @@ RENDER_TARGETS = {
     "A-ANCH": t_anch, "A-LOOP": t_loop, "A-BED": t_bed, "A-QUIET": t_quiet, "A-STEP-BED": t_step_bed, "A-RAMP": t_ramp,
     "A-HUM": t_hum, "A-DRONE": t_drone, "A-FEET-E": t_feet_e, "A-FEET-N": t_feet_n, "A-INT": t_int,
     "A-STILL": t_still, "A-REP": t_rep, "A-JIT": t_jit, "A-PRE": t_pre, "A-K": t_k, "A-Y": t_y, "A-U": t_u,
-    "A-X": t_x, "A-TP": t_tp, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
+    "A-X": t_x, "A-TP": t_tp, "A-SPEC": t_spec, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
     "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig,
 }
 NOT_IMPLEMENTED = {"A-2PC": "needs bob phase in the log", "A-UNIQ": "asset count is in `assets`; played-clip count: use step_stats",

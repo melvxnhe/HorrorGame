@@ -246,8 +246,8 @@ Exit: audio_check + look suite + Lead approval.
 | (AM1 condition) AUDIO_LOG correction row: night-opening timing, pass-2 count, pass-3 worst guard, A-RIG metric label | HAIKU | [x] row of 2026-12-06 05:45 |
 | (AM1 condition) Night opening: capture starts before the drone; bed time judged on the audio clock, or the scene clock kept with the measured gap in DECISIONS; length of the skipped first frame in every `.txt` | OPUS | [ ] |
 | (AM1 condition) Alarm render at the Bed rig (key R, past the 15 s fade): M max against R_E + 22 +- 3 and A-TP; calibrate if needed | HAIKU (runs) / OPUS | [ ] |
-| (AM1 condition) Reference-clip residual becomes a PASS/FAIL line in `audio_check.py` | SONNET | [ ] |
-| (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [ ] |
+| (AM1 condition) Reference-clip residual becomes a PASS/FAIL line in `audio_check.py` | SONNET | [x] target REF-RESIDUAL <= -20 dB (AM1 set -27.5 ... -28.0; wrong clip -0.05 FAILs) |
+| (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [x] `Tools/audio_check_set.sh` + `Tools/audio_check_extra.py` (in the repo now) |
 | (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [ ] |
 | (AM1 condition) A1 quote confirmation in HUMAN_TODO.md | HAIKU | [x] H15 |
 | (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [ ] |
