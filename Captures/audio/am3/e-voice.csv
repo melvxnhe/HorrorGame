@@ -1,0 +1,7 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,3904,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice start; scene time 5.00 s
+5.08583,4154,voice_narration,FtfNarr_01,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,"line 0: The house is quieter than I remember. Just the hum of the fridge, and the clock in the hall."
+15.0119,4645,voice_phone,FtfPhone_01,0,1,,,,Diegetic,,0.31556,1.68,1.06758,,0,"line 0: Hi, it's me. Just checking you got home all right. Call me back when you can, okay?"
+25.00946,5143,voice_body,FtfBody_Breath,-10,1,,,,Body,,0.31556,1.68,1.06758,,0,line 0
+30.00141,5392,voice_narration,FtfNarr_04,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,line 3: Strange. I'm sure I locked the back door earlier this evening.
+40.00841,5891,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice end

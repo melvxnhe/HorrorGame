@@ -53,6 +53,27 @@ blk e-rig --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-re
 blk e-loop --target A-LOOP --ref-clip $BED_E
 blk n-loop --target A-LOOP --ref-clip $BED_N
 if [ -e "$A/e-roll.wav" ]; then T0=$(awk -F, '$3=="roll"{print $1; exit}' "$A/e-roll.csv"); run "$A/e-roll.wav" --target A-ROLL --t "$T0" --seg-len 3 --dists 1,2,4,8; fi
+# AM3d events (S§11.2 AR-K / AR-Y / AR-U / AR-X-N / AR-F4..F7 / AR-RIG-opt / voice). Deviations are written ones (A-K peak: the big-sting assets are 11.5-12.3 dB
+# peak-to-M, so -1 dBTP caps M max at about -10; A-Y evening rise: FtfSting_Soft rises in 1070 ms in isolation) and print as WAIVE, not FAIL.
+W_K=(--waive A-K.peak_lufs_m=A58)
+blk e-k --target A-PRE,A-K,A-TAIL --tod e "${W_K[@]}"
+blk n-k --target A-PRE,A-K,A-TAIL --tod n "${W_K[@]}"
+blk e-y --target A-Y,A-TAIL --tod e --waive A-Y.rise_ms=A59
+blk n-y --target A-Y,A-TAIL --tod n
+blk e-u --target A-U --tod e
+blk n-u --target A-U --tod n
+# A-TAIL on the located events: the night glass break (the evening dog asset has 28.7 dB of decay range, below the 35 dB the Schroeder fit needs, S§11.3 review B-22)
+U="$A/n-u_Located3D.wav"
+if [ -e "$U" ]; then mm=$(main n-u); run "$mm" --stem-dir "$T/n-u" --events "${mm%.wav}.csv" --target A-TAIL --tod n --stem-name Located3D --cue-regex glass; fi
+blk n-x --target A-X --tod n
+blk e-f4 --target A-NOTIF --tod e
+blk e-f5 --target A-SILENT-UI --tod e
+blk e-f6 --target A-SILENT-UI --tod e
+blk e-f6opt --target A-NOTIF --tod e
+# the F7 render has a warm-up menu cycle first (hitch of the first draw); the checked cycle is the last two `menu` rows
+if [ -e "$A/e-f7.csv" ]; then TM=$(awk -F, '$3=="menu"{print $1}' "$A/e-f7.csv" | tail -2 | paste -sd,); blk e-f7 --target A-MENU --tod e --t "$TM"; fi
+blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
+blk e-voice --target A-VOICE --tod e
 echo "### A-TP on every WAV"; for f in "$A"/*.wav; do run "$f" --target A-TP; done
 echo "### extra (step bursts in stems, cars, rig switch durations, A-LIST lines)"; blocks=$((blocks + 1))
 out=$("$PY" Tools/audio_check_extra.py "$A" 2>&1); rc=$?; echo "$out"; count "$out"

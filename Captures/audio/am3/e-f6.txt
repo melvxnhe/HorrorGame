@@ -1,0 +1,9 @@
+Scenario e-f6, Linux player, 2026-12-06 19:49:26Z
+scenario e-f6: scene LookLab_Evening, stem all, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+scenario ended at clock 55.009 s (planned 55 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 7389 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 54.997 s, dsp 54.997 s, |frames-dsp| 0.0000 s; frame dt mean 0.02019 s, max 0.3253 s; frames > 30 ms: 2 of 2724 (0.07 %); first frame (skipped by the guards) 0.0075 s; PASS

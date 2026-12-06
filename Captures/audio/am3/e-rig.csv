@@ -1,0 +1,25 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.023,4079,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rig start; scene time 5.00 s
+10.00343,4576,rigswitch,,0,1,,,,,,0.31556,1.68,1.06758,,0,to Sofa started
+11.49988,4651,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,4.17 m to Sofa
+11.50026,4651,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.50028,4651,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.50029,4651,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+11.50112,4651,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+12.50133,4701,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,done after 2.498 s
+20.01099,5074,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+21.51345,5149,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+21.51347,5149,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51382,5149,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51383,5149,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+21.51414,5149,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+22.51331,5199,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,done after 2.502 s
+30.00182,5572,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+31.50523,5647,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+31.50524,5647,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.50525,5647,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.50526,5647,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+31.50552,5647,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+31.52547,5648,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -18.93 dB
+32.50866,5697,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,0,done after 2.507 s
+40.00814,6071,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-rig end

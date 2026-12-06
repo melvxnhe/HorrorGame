@@ -37,7 +37,7 @@ public class FtfUiAudio : MonoBehaviour
     public float rigSwitchDuckDb = 0f;
     public float duckRampSeconds = 1f;
     [Tooltip("Lead of a scheduled start in DSP blocks.")]
-    public float scheduleLeadBlocks = 1f;
+    public float scheduleLeadBlocks = 2f;
 
     public static FtfUiAudio Current { get; private set; }
     public bool MenuActive { get { return menuOn; } }
@@ -60,6 +60,9 @@ public class FtfUiAudio : MonoBehaviour
         if (switcher != null) switcher.RigChanged -= OnRigChanged;
         if (Current == this) Current = null;
     }
+
+    /// <summary>A snapshot change is executed by the audio thread at the next DSP block: the `menu` rows carry that time (DSP clock, DECISIONS A15 / AM2 condition 8), so A-MENU measures the cut from the instant it can happen.</summary>
+    static double SnapshotStamp() { return FtfAudioEventLog.ClockOfDsp(AudioSettings.dspTime + FtfAudioPlayer.BlockSeconds); }
 
     double Lead { get { return FtfAudioPlayer.BlockSeconds * scheduleLeadBlocks; } }
 
@@ -118,7 +121,7 @@ public class FtfUiAudio : MonoBehaviour
     {
         menuOn = true;
         var root = FtfAudioRoot.Current;
-        FtfAudioEventLog.Mark("menu", "swap in: Menu snapshot (0 s) + drone");
+        FtfAudioEventLog.MarkAt(SnapshotStamp(), "menu", "swap in: Menu snapshot (0 s) + drone");
         if (root != null) root.ApplySnapshot("Menu", 0f, "menu rig active");
         if (droneSrc == null && menuDrone != null)
         {
@@ -144,7 +147,7 @@ public class FtfUiAudio : MonoBehaviour
         var root = FtfAudioRoot.Current;
         if (droneSrc != null) droneSrc.Stop();
         if (root != null) root.ApplySnapshot("Play", 0f, "menu rig left");
-        FtfAudioEventLog.Mark("menu", "swap out: Play snapshot, drone stopped");
+        FtfAudioEventLog.MarkAt(SnapshotStamp(), "menu", "swap out: Play snapshot, drone stopped");
         LastEvent = "menu left: Play";
     }
 

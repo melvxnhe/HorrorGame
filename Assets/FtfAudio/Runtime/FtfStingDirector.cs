@@ -34,13 +34,14 @@ public class FtfStingDirector : MonoBehaviour
     public float deathSnapshotSeconds = 0.02f;
     [Tooltip("Night U: the glass breaks this long after the knock.")]
     public float knockToGlassSeconds = 2.5f;
-    [Tooltip("Lead of a scheduled start in DSP blocks (1 = one block ahead, ~21 ms).")]
-    public float scheduleLeadBlocks = 1f;
+    [Tooltip("Lead of a scheduled start in DSP blocks (2 blocks = 43 ms: the stamp of the row is the scheduled time and the start is sample accurate; one block was eaten by the main thread in about a third of the presses, measured +25 ms late on the death stack).")]
+    public float scheduleLeadBlocks = 2f;
     [Header("Doorbell repeat (S§6.3, off in the Look Lab)")]
     public bool doorbellRepeat = false;
     public int doorbellSeed = 5101;
-    /// <summary>The heartbeat layer of the death stack starts this long after the glitch (S§2.1 "stings that start together are staggered": coincident peaks of the two layers went to +2 dBTP).</summary>
-    public float heartbeatDelay = 0.5f;
+    /// <summary>The glitch layer of the death stack starts this long after the heartbeat's first beat, which is the sample-accurate onset of the stack (the glitch asset is a swell that stays under -50 dBFS for 0.84 s)
+    /// (S§2.1 "stings that start together are staggered": coincident peaks of the two layers went to +2 dBTP; 1.5 s measured -1.34 dBTP, M max -10.7 on the summed assets).</summary>
+    public float glitchDelay = 1.5f;
     /// <summary>First K takes this clip of the big cue (0/1), -1 = the cue's own no-repeat pick. Capture hook: Big_02 meets A-RISE (Big_01 is the known asset FAIL).</summary>
     public int firstBigTake = -1;
 
@@ -150,8 +151,8 @@ public class FtfStingDirector : MonoBehaviour
             FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "death", "on: Death snapshot, glitch + heartbeat scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture) + " (visual frame " + Time.frameCount + ")");
             if (pl != null)
             {
-                hGlitch = pl.PlayCueScheduled(glitch, t, null, "death stack");
-                hHeart = pl.PlayCueScheduled(heartbeat, t + heartbeatDelay, null, "death stack, heartbeat " + F(heartbeatDelay) + " s after the glitch");
+                hGlitch = pl.PlayCueScheduled(glitch, t + glitchDelay, null, "death stack, glitch swell " + F(glitchDelay) + " s after the heartbeat");
+                hHeart = pl.PlayCueScheduled(heartbeat, t, null, "death stack");
             }
             Note("X: Death snapshot + glitch + heartbeat");
         }

@@ -1,0 +1,9 @@
+Scenario n-k, Linux player, 2026-12-06 20:16:21Z
+scenario n-k: scene LookLab_Night, stem Stings2D, lead 5 s, profile FtfAmbience_Night
+standing at pose WalkHallway (6.50, 1.60, 2.25)
+capture started at scene time 5.00 s
+scenario ended at clock 70.012 s (planned 70 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 21199 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 69.995 s, dsp 69.995 s, |frames-dsp| 0.0000 s; frame dt mean 0.02016 s, max 0.0735 s; frames > 30 ms: 10 of 3472 (0.29 %); first frame (skipped by the guards) 0.0107 s; PASS

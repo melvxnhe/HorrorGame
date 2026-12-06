@@ -161,6 +161,21 @@ namespace LookLab
             yield return Frames(3); yield return Shot("death_stack");
             yield return Press(Key.X); Check("X turns the death stack off", !lc.look.DeathActive);
 
+            // audio keys (AM3d, S§10.3): K / Y / U, options 9 and 0 (the sound itself is judged on renders; here the key paths and states)
+            var sting = FindFirstObjectByType<FtfStingDirector>(); var uia = FindFirstObjectByType<FtfUiAudio>();
+            Check("scene has the sting director and UI audio", sting != null && uia != null);
+            if (sting != null && uia != null)
+            {
+                yield return Press(Key.K); Check("K starts the pre-dip (Dip, or Sting once the 4.5 s have passed on the slow software frames)", sting.K != FtfStingDirector.KPhase.Idle, sting.K.ToString());
+                yield return Press(Key.K); Check("K again restores", sting.K == FtfStingDirector.KPhase.Idle, sting.K.ToString());
+                yield return Press(Key.Y); yield return Press(Key.U);
+                Check("Y and U reach the director", sting.LastEvent != null && sting.LastEvent.Contains("U"), sting.LastEvent);
+                yield return Press(Key.Digit9); Check("9 turns options T1 on", uia.incomingMessageSound && uia.titleCardBedFade);
+                yield return Press(Key.Digit9); Check("9 turns options T1 off", !uia.incomingMessageSound && !uia.titleCardBedFade);
+                yield return Press(Key.Digit0); Check("0 sets the rig-switch duck to -12 dB", Mathf.Approximately(uia.rigSwitchDuckDb, -12f), uia.rigSwitchDuckDb.ToString());
+                yield return Press(Key.Digit0); Check("0 sets the duck back to 0 dB", Mathf.Approximately(uia.rigSwitchDuckDb, 0f), uia.rigSwitchDuckDb.ToString());
+            }
+
             // fixed clock
             yield return Press(Key.F); Check("F freezes the clock", LookLabOverlayState.frozen && lc.look.useFixedClock);
             int f0 = LookLabOverlayState.frozenFrame; yield return Press(Key.Z);

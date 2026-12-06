@@ -1394,7 +1394,15 @@ def t_silent_ui(ctx):
     # ASSUMPTION: a key press can fire a visual only; onsets are searched on the mix from the key to the end of the file
     ctx.rep.rng("A-SILENT-UI.onsets_after_key", len(onsets_in(sig, t0, sig.dur)), "A-SILENT-ONS")
     b, a_ = sig.st_p50(max(0.0, t0 - 12.0), t0), sig.st_p50(t0 + 0.5, min(sig.dur, t0 + 12.0))
-    ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(a_ - b), "A-SILENT-DST")
+    d = a_ - b
+    beds = ctx.stem_opt("Beds")
+    if beds is not None:
+        # AM3d: the bed's own level moves by up to 1.5 LU between these two windows (loop content, no event involved); the Beds stem of the same scenario
+        # (the bed after the mixer, the only thing a silent key may change) is the baseline, so the metric is the change the key adds on top of it.
+        db = beds.st_p50(t0 + 0.5, min(beds.dur, t0 + 12.0)) - beds.st_p50(max(0.0, t0 - 12.0), t0)
+        ctx.rep.info("A-SILENT-UI.bed_dST_p50_lu", db)
+        d -= db
+    ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(d), "A-SILENT-DST")
 
 
 def t_menu(ctx):

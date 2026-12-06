@@ -16,7 +16,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1daea2c615519bb89849023a612e5375, type: 3}
   group: {fileID: 3787871796837867682, guid: 545c35d6287cacdd28f1e25c61597736, type: 2}
   preset: {fileID: 11400000, guid: 5b0378d2806d992138d60b18be358fdf, type: 2}
-  gainDb: -5.5
+  gainDb: 0
   pitchRange: {x: 1, y: 1}
   gainJitterDb: {x: 0, y: 0}
   noRepeat: 1

@@ -34,8 +34,8 @@ namespace FtfAudio.EditorTools
         /// <summary>Cue levels in dB (AM3d calibration; first pass = estimates from the assets' measured M max, then exact offsets from the renders).</summary>
         static class CueGains
         {
-            public const float StingBig = 0f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = -5.5f;
-            public const float DogDistant = -6f, WindowKnock = 0f, GlassBreak = 0f, Doorbell = -12.5f;
+            public const float StingBig = 0f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
+            public const float DogDistant = -6f, WindowKnock = -0.8f, GlassBreak = -0.8f, Doorbell = -12.5f;
             public const float Notification = -4.5f, UiHover = 0f, UiClick = 0f;
             public const float MenuDrone = 0f, Narration = 0f, Phone = 0f, Body = -10f;
         }

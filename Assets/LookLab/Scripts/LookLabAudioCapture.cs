@@ -233,6 +233,7 @@ namespace LookLab
             var pg = GameObject.Find("CapturePoses"); poses = pg != null ? pg.transform : null;
             if (ctl == null || switcher == null || viewer == null || keys == null || follower == null || showcase == null || glue == null || keys.director == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
             listArmed = true;
+            { var le = Environment.GetEnvironmentVariable("FTF_UI_LEAD"); float lb; if (!string.IsNullOrEmpty(le) && float.TryParse(le, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lb) && uiAudio != null) { uiAudio.scheduleLeadBlocks = lb; Note("FTF_UI_LEAD " + lb); } }   // calibration hook (AM3d)
             if (kind == "k") keys.director.firstBigTake = 1;                                 // AR-K takes FtfSting_Big_02: Big_01 is the known asset A-RISE FAIL (rise 106 ms), Big_02 passes it
             // rigs: listener test only. feet on the Footsteps stem: the drone and the bed are muted (other leaves), so the 95 s lead is irrelevant there and 5 s is used (AM2);
             // the same scenario without that stem keeps the 95 s of the other night renders.
@@ -298,12 +299,12 @@ namespace LookLab
                 case "y": total = 70f; yield return EventAt(40, () => keys.PressSoftSting(), 70); break;
                 case "u": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
                 case "x": total = 55f; yield return EventAt(40, () => LookLabOverlayState.SetDeath(true), 55); break;                 // the same call as the X key
-                case "f4": total = 55f; yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4
+                case "f4": total = 55f; yield return WarmUi(() => showcase.ShowNotificationSample(), null); yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4
                 case "f5": total = 55f; yield return EventAt(40, () => showcase.PlayTitleCard(), 55); break;                         // key F5 (first press)
                 case "f6": total = 55f; yield return EventAt(40, () => showcase.ShowTextingWindow(true), 55); break;                 // key F6
                 case "f5opt": total = 65f; yield return F5Opt(); break;
                 case "f6opt": total = 55f; yield return F6Opt(); break;
-                case "f7": total = 50f; yield return F7(); break;
+                case "f7": total = 60f; yield return F7(); break;
                 case "rigopt": total = 50f; yield return RigOpt(); break;
                 case "voice": total = 40f; yield return Voice(); break;
             }
@@ -509,6 +510,20 @@ namespace LookLab
         }
 
         // ---- AM3d event scenarios (S§11.2): the same public calls the keys make; the clock is the capture clock
+        /// <summary>The first draw of a UI panel is a frame hitch under software GL (0.16 s measured), and Unity hands the frame's AudioSource commands to the audio thread at the end of the frame:
+        /// a sound started in that frame is late by the rest of the hitch. The panel is shown once, silently (the cue is taken off the UI audio for that moment), at 8 s, so the timed event at 40 s is on a warm frame.</summary>
+        IEnumerator WarmUi(Action show, Action hide)
+        {
+            yield return WaitClock(8);
+            var cue = uiAudio != null ? uiAudio.notification : null;
+            if (uiAudio != null) uiAudio.notification = null;
+            show(); yield return WaitClock(16);
+            if (hide != null) hide();
+            yield return WaitClock(20);
+            if (uiAudio != null) uiAudio.notification = cue;
+            Note("UI warm-up done (silent)");
+        }
+
         IEnumerator EventAt(double t, Action act, double end)
         {
             yield return WaitClock(t); act();
@@ -528,6 +543,7 @@ namespace LookLab
         IEnumerator F6Opt()
         {
             yield return WaitClock(2); keys.PressOptionT1();
+            yield return WarmUi(() => showcase.ShowTextingWindow(true), () => showcase.ShowTextingWindow(false));
             yield return WaitClock(40); showcase.ShowTextingWindow(true);
             yield return WaitClock(55);
         }
@@ -536,11 +552,15 @@ namespace LookLab
         IEnumerator F7()
         {
             switcher.RigChanged += (a, b) => camsDirty = true;
-            yield return WaitClock(10); showcase.ShowMenu(true);
-            yield return WaitClock(20); Note("menu entries: " + glue.EntryCount); glue.HoverEntry(0);
-            yield return WaitClock(25); glue.ClickEntry(0);
-            yield return WaitClock(40); showcase.ShowMenu(false);
-            yield return WaitClock(50);
+            // warm-up cycle (3 s in, 12 s out): the first draw of the menu is a frame hitch under software GL and Unity hands the mixer-snapshot command to the audio thread at the end of
+            // the frame, so the first cut came 95 ms after its log row; the checked cycle is the second one (the set script reads the last two `menu` rows)
+            yield return WaitClock(3); showcase.ShowMenu(true);
+            yield return WaitClock(12); showcase.ShowMenu(false);
+            yield return WaitClock(20); showcase.ShowMenu(true);
+            yield return WaitClock(30); Note("menu entries: " + glue.EntryCount); glue.HoverEntry(0);
+            yield return WaitClock(35); glue.ClickEntry(0);
+            yield return WaitClock(50); showcase.ShowMenu(false);
+            yield return WaitClock(60);
         }
 
         // AR-RIG-opt (S§6.1, A10 T2, S§10.2 R6): T2 on (key 0) at 2 s, a car on the road at 8 s (it is still moving at the first swap, 11.5 s), then Walking -> Sofa -> Desk -> Bed

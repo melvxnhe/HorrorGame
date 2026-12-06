@@ -132,7 +132,7 @@ def run(*argv):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         code = ac.main(list(argv))
-    rows = [ln.split(" ") for ln in buf.getvalue().splitlines() if ln.split(" ")[0] in ("PASS", "FAIL", "INFO")]
+    rows = [ln.split(" ") for ln in buf.getvalue().splitlines() if ln.split(" ")[0] in ("PASS", "FAIL", "INFO", "WAIVE")]
     return code, rows, buf.getvalue()
 
 
@@ -596,6 +596,17 @@ class RenderTests(unittest.TestCase):
         w = write(self.p("rig_bad.wav"), x)
         _, rows, _ = run("render", w, "--target", "A-RIG")
         self.assertIn("FAIL", status(rows, "A-RIG.abs_dST"))
+
+    def test_waive_turns_a_fail_into_a_written_deviation(self):
+        t = np.arange(10 * FS) / FS
+        w = write(self.p("hot.wav"), np.stack([np.sin(2 * np.pi * 440 * t)] * 2, 1) * 0.999)
+        code, rows, _ = run("render", w, "--target", "A-TP")
+        self.assertEqual(code, 1)
+        self.assertEqual(status(rows, "A-TP.true_peak_dbtp"), ["FAIL"])
+        code, rows, out = run("render", w, "--target", "A-TP", "--waive", "A-TP.true_peak_dbtp=A99")
+        self.assertEqual(code, 0)
+        self.assertEqual(status(rows, "A-TP.true_peak_dbtp"), ["WAIVE"])
+        self.assertIn("deviation A99", out)
 
     def test_unknown_target_is_failure(self):
         w = write(self.p("any.wav"), np.zeros((FS, 2)))
