@@ -244,8 +244,8 @@ Exit: audio_check + look suite + Lead approval.
 | Task | Owner | Status |
 |---|---|---|
 | (AM1 condition) AUDIO_LOG correction row: night-opening timing, pass-2 count, pass-3 worst guard, A-RIG metric label | HAIKU | [x] row of 2026-12-06 05:45 |
-| (AM1 condition) Night opening: capture starts before the drone; bed time judged on the audio clock, or the scene clock kept with the measured gap in DECISIONS; length of the skipped first frame in every `.txt` | OPUS | [ ] |
-| (AM1 condition) Alarm render at the Bed rig (key R, past the 15 s fade): M max against R_E + 22 +- 3 and A-TP; calibrate if needed | HAIKU (runs) / OPUS | [ ] |
+| (AM1 condition) Night opening: capture starts before the drone; bed time judged on the audio clock, or the scene clock kept with the measured gap in DECISIONS; length of the skipped first frame in every `.txt` | OPUS | [x] capture starts before the drone (`deferAutoStart`, A28); bed delay on real time, drone to bed 5.51 s on the WAV (A29, A-DRONE PASS); first frame in every `.txt` (A34) |
+| (AM1 condition) Alarm render at the Bed rig (key R, past the 15 s fade): M max against R_E + 22 +- 3 and A-TP; calibrate if needed | HAIKU (runs) / OPUS | [x] `e-alarm_Props`: M max -9.72 LUFS, TP -8.31 dBTP, no recalibration (A33) |
 | (AM1 condition) Reference-clip residual becomes a PASS/FAIL line in `audio_check.py` | SONNET | [x] target REF-RESIDUAL <= -20 dB (AM1 set -27.5 ... -28.0; wrong clip -0.05 FAILs) |
 | (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [x] `Tools/audio_check_set.sh` + `Tools/audio_check_extra.py` (in the repo now) |
 | (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [ ] |
@@ -253,8 +253,8 @@ Exit: audio_check + look suite + Lead approval.
 | (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [ ] |
 | `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [x] 2ce7d8c, 8c04cf0; DECISIONS A22 |
 | Footstep sets wood, carpet, grass, paving: trim, level-match within 3 LU, 48 kHz, CREDITS rows (synthesised sets, the human's choice over Kenney, DECISIONS A20) | HAIKU | [x] 26 clips, asset check 199/199 with the rest of `Audio/` |
-| `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [ ] |
-| No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [ ] |
+| `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [x] eee3eea, a978201, 5895ab5; A-SURF 0 wrong of 86 (e, n); assembler 145 lines PASS, two runs identical |
+| No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [x] A-REP 0, A-JIT ±3 % / ±1 dB, A-FEET-E -35.45 LUFS, A-FEET-N -10.40 dB, key 8 (A23-A25, A36) |
 | Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [-] dropped (DECISIONS A21): no asset in S§13, no free key in S§10.3; the alarm-off click (AM1) is the prop cue |
 | Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [ ] |
 

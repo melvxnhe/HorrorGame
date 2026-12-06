@@ -36,6 +36,7 @@ The panel (F1) lists them with their current state. The keys work while the pane
 | R | audio: alarm clock start (amplitude fade over 15 s) / stop + off click (evening scene; S§10.3) |
 | 6 | audio: spawn one passing car now (evening scene) |
 | 7 | audio: force the other bed level, quiet <-> loud, 0.75 s ramp; the panel shows zone, bed level, snapshot, cars, alarm |
+| 8 | audio: footsteps Ep 1 exact (repeats allowed, pitch 1, no gain jitter) on / off, for A/B by ear; the panel shows the last step (surface / clip) (S§10.3, S§5.4) |
 
 Walk mode (Tab toggles fly) uses a CharacterController with gravity; the assembler gives every mesh a MeshCollider (DECISIONS LL10), so run the assembler again after the set builder regenerates a scene, otherwise the viewer falls out of the world.
 
