@@ -15,6 +15,9 @@ public class FtfAudioRoot : MonoBehaviour
 
     public static FtfAudioRoot Current { get; private set; }
 
+    /// <summary>Name of the snapshot last applied by this root (F1 panel, event log); the start snapshot after Awake.</summary>
+    public string ActiveSnapshot { get; private set; }
+
     void OnEnable() { Current = this; }
     void OnDisable() { if (Current == this) Current = null; }
 
@@ -22,7 +25,7 @@ public class FtfAudioRoot : MonoBehaviour
     {
         if (mixer == null) return;
         var s = mixer.FindSnapshot(startSnapshot);
-        if (s != null) s.TransitionTo(0f);
+        if (s != null) { s.TransitionTo(0f); ActiveSnapshot = startSnapshot; }
     }
 
     /// <summary>First mixer group whose name matches (e.g. "Beds"), or null.</summary>

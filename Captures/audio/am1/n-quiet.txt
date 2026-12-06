@@ -1,0 +1,6 @@
+Scenario n-quiet, Linux player, 2026-12-06 04:22:21Z
+scenario n-quiet: scene LookLab_Night, stem all, lead 95 s, profile FtfAmbience_Night
+capture started at scene time 95.00 s
+scenario ended at clock 60.008 s (planned 60 s)
+ambience: zone Quiet_Bedroom, bed -29.1 dB, forced False, cars active 0, alarm Off, listener rig Bed, teleports 1
+guards: frames 59.989 s, dsp 59.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02006 s, max 0.0218 s; frames > 30 ms: 0 of 2991 (0.00 %); PASS

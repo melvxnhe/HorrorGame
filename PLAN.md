@@ -221,26 +221,36 @@ Exit: audio_check Step 0 + look suite + Lead approval.
 #### AM1 Ambience (branch `audio-m1-ambience`)
 | Task | Owner | Status |
 |---|---|---|
-| Synthesise N01, N02, N03, N04, N09, N10 (`Tools/audio_synth/`), check each asset (A-LOOP, A-SPEC, A-WIDTH, A-ASSET) | OPUS (design) / HAIKU (runs) | [ ] |
-| (AM0 condition) Re-run the Editor look checks on the merged tree and log them | HAIKU | [ ] |
-| (AM0 condition) AR-RIG measures 2.5 s on the WAV for a rig switch; closes DECISIONS A5 | OPUS | [ ] |
-| (AM0 condition) The tap event clock steps in DSP blocks of 1024 samples (21.3 ms), above the 20 ms tolerance of R8: log on the tap's sample count, or record the tolerance in DECISIONS | OPUS | [ ] |
-| (AM0 condition) Every tap render fails automatically if written frames differ from the DSP clock or the frame time leaves 50 fps (mean and max dt) | SONNET | [ ] |
+| Synthesise N01, N02, N03, N04, N09, N10 (`Tools/audio_synth/`), check each asset (A-LOOP, A-SPEC, A-WIDTH, A-ASSET) | OPUS (design) / HAIKU (runs) | [x] 61/61 (AUDIO_LOG; alarm loop 4 s, DECISIONS A18) |
+| (AM0 condition) Re-run the Editor look checks on the merged tree and log them | HAIKU | [x] all pass (AUDIO_LOG) |
+| (AM0 condition) AR-RIG measures 2.5 s on the WAV for a rig switch; closes DECISIONS A5 | OPUS | [x] 2.506 / 2.504 / 2.505 s (AUDIO_LOG) |
+| (AM0 condition) The tap event clock steps in DSP blocks of 1024 samples (21.3 ms), above the 20 ms tolerance of R8: log on the tap's sample count, or record the tolerance in DECISIONS | OPUS | [x] clock on the sample count + tolerance +-41.3 ms (DECISIONS A15) |
+| (AM0 condition) Every tap render fails automatically if written frames differ from the DSP clock or the frame time leaves 50 fps (mean and max dt) | SONNET | [x] exit code 5 (DECISIONS A15) |
 | (AM0 condition) The human confirms the DECISIONS A1 quote against the brief (the brief text is not in the repo) | human | [ ] |
-| `FtfAudioImportRules` (AssetPostprocessor, S§9.2), moved from AM0 | SONNET | [ ] |
-| `FtfAudioSourcePreset`, `FtfAudioCue`, `FtfAudioPlayer`, `FtfAmbienceProfile`, `FtfAmbienceController`, `FtfAudioZone` (S§3, S§4) | SONNET | [ ] |
-| Evening and night profiles; night opening drone schedule; hard cut on key N, `Play` at scene load (S§2.2) | SONNET | [ ] |
-| Positional sources: room hum, alarm clock (key R), located emitter, `FtfVehicleSpawner` (key 6), bed level key 7 (S§4.3, S§4.4) | SONNET | [ ] |
-| `FtfListenerFollower`; assembler step "Audio"; check "== 1"; play-mode test across all rig switches (S§10.1, S§10.2) | SONNET | [ ] |
-| Walk driver `LookLabViewer.SetScriptedInput`, `LookLabAudioCapture` scenarios (S§11.1) | SONNET | [ ] |
-| Renders AR-E/N-walk, -quiet, -step, AR-N-open, AR-LOOP, AR-CARS, AR-ROLL, AR-RIG; log | HAIKU | [ ] |
+| `FtfAudioImportRules` (AssetPostprocessor, S§9.2), moved from AM0 | SONNET | [x] |
+| `FtfAudioSourcePreset`, `FtfAudioCue`, `FtfAudioPlayer`, `FtfAmbienceProfile`, `FtfAmbienceController`, `FtfAudioZone` (S§3, S§4) | SONNET | [x] |
+| Evening and night profiles; night opening drone schedule; hard cut on key N, `Play` at scene load (S§2.2) | SONNET | [x] |
+| Positional sources: room hum, alarm clock (key R), located emitter, `FtfVehicleSpawner` (key 6), bed level key 7 (S§4.3, S§4.4) | SONNET | [x] |
+| `FtfListenerFollower`; assembler step "Audio"; check "== 1"; play-mode test across all rig switches (S§10.1, S§10.2) | SONNET | [x] assembler 125/125 twice; play-mode test = renders `e-rigs` / `n-rigs` (A-LIST, AUDIO_LOG) |
+| Walk driver `LookLabViewer.SetScriptedInput`, `LookLabAudioCapture` scenarios (S§11.1) | SONNET | [x] |
+| Renders AR-E/N-walk, -quiet, -step, AR-N-open, AR-LOOP, AR-CARS, AR-ROLL, AR-RIG; log | HAIKU | [x] 50/50 checks (AUDIO_LOG) |
 
 Acceptance: A-ANCH (bed + hum part; final with steps in AM2), A-BED-E, A-BED-N, A-STEP-BED, A-RAMP, A-QUIET, A-DRONE, A-HUM, A-ROLL, A-PAN, A-LOOP, A-SPEC, A-WIDTH, A-SIL, A-RIG, A-LIST, A-TP, A-ASSET, A-LOOK. Audio objects survive two assembler runs in a row (same FTF-CHECK lines).
 Exit: audio_check + look suite + Lead approval.
 
+**AM1 approved by the Lead 2026-12-06 with conditions (no blockers).** Evidence re-checked by the Lead: render checks 50/50 and asset checks 61/61 re-run with identical output; the 7 synthesised files regenerate byte-identical; A17 confirmed with a second method (loud vs quiet renders 11.96 / 13.79 dB); A-SPEC on the Beds stems passes; true peak of all WAVs <= -17.4 dBTP; guards of all reports PASS; A-LIST 1 listener over 5372 / 6188 frames; assembler 125/125 twice; no `FtfAudio` -> `LookLab` reference; `docs/`, `Assets/FtfLook/`, `ProjectSettings/`, `Packages/` unchanged; AUDIO_LOG times match the logs. Partial by design: A-ANCH (final with steps in AM2); A-PAN was done in AM0. Conditions, done first in AM2: the rows marked "(AM1 condition)" in the AM2 table.
+
 #### AM2 Foley (branch `audio-m2-foley`)
 | Task | Owner | Status |
 |---|---|---|
+| (AM1 condition) AUDIO_LOG correction row: night-opening timing, pass-2 count, pass-3 worst guard, A-RIG metric label | HAIKU | [x] row of 2026-12-06 05:45 |
+| (AM1 condition) Night opening: capture starts before the drone; bed time judged on the audio clock, or the scene clock kept with the measured gap in DECISIONS; length of the skipped first frame in every `.txt` | OPUS | [ ] |
+| (AM1 condition) Alarm render at the Bed rig (key R, past the 15 s fade): M max against R_E + 22 +- 3 and A-TP; calibrate if needed | HAIKU (runs) / OPUS | [ ] |
+| (AM1 condition) Reference-clip residual becomes a PASS/FAIL line in `audio_check.py` | SONNET | [ ] |
+| (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [ ] |
+| (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [ ] |
+| (AM1 condition) A1 quote confirmation in HUMAN_TODO.md | HAIKU | [x] H15 |
+| (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [ ] |
 | `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [ ] |
 | Kenney footstep sets wood, carpet, grass, concrete: trim, level-match within 3 LU, 48 kHz, CREDITS rows | HAIKU | [ ] |
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [ ] |

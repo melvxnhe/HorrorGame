@@ -3,7 +3,9 @@
 //   Rigs/ FtfRig_Sofa, _Desk, _Bed  at poses Sofa, Desk, Bed;  FtfRig_Menu at pose Menu (else WindowView)   (missing pose: warning, rig stays at the start pose)
 //   RigSwitcher (FtfRigSwitcher with the 5 rigs, Walking active, FtfScreenFade), RigInput (LookLabRigInput, keys 1-5),
 //   TimeOfDay (LookLabTimeOfDay; night = dark presets, §4.2), UiShowcase (LookLabUiShowcase wired to the 5 UI prefabs, menu bound to the Menu rig),
-//   DebugOverlay (LookLabDebugOverlay, F1), AudioListener (one, so that rig switches never leave 0 or 2), and the FtfPostVolume prefab if the scene has no volume.
+//   DebugOverlay (LookLabDebugOverlay, F1), AudioListener (one, unparented, + FtfListenerFollower: rig switches never leave 0 or 2 listeners, S§10.2),
+//   Audio (S§10.1: FtfAudioRoot + AmbienceController, Zones, RoomHum, AlarmClock, LocatedEmitter, Cars, AudioPlayer, AudioKeys; Phase B AM1),
+//   and the FtfPostVolume prefab if the scene has no volume.
 // The scene's own stand-alone camera (the capture camera) is kept in the scene but set INACTIVE. LookCapture finds its camera with
 // FindFirstObjectByType<FtfLookCamera>() (active objects only): after assembly it therefore picks up the Walking rig camera, moves it to the
 // pose and renders it into its RenderTexture in edit mode, so the Editor capture keeps working (re-enable the old camera and disable
@@ -209,13 +211,16 @@ namespace LookLab.EditorTools
             foreach (var pn in PresetNames) presets.Add(AssetDatabase.LoadAssetAtPath<FtfLookPreset>(PresetDir + "/FtfLook_" + pn + ".asset"));
             ov.presets = presets.ToArray();
 
+            // the ONE AudioListener: never reparented, never inactive; FtfListenerFollower copies the active rig's pose (S§10.2)
             var alGo = new GameObject("AudioListener"); alGo.transform.SetParent(root.transform, false); alGo.AddComponent<AudioListener>();
+            var follower = alGo.AddComponent<FtfListenerFollower>(); follower.switcher = sw;
 
             // audio (Phase B, S§10.1): everything under LookLabRuntime/Audio is rebuilt on every run (assembler trap R9)
             var audioGo = new GameObject("Audio"); audioGo.transform.SetParent(root.transform, false);
             var audioRoot = audioGo.AddComponent<FtfAudioRoot>();
             audioRoot.mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(FtfAudio.EditorTools.FtfAudioMixerBuilder.MixerPath);
             if (audioRoot.mixer == null) { Debug.LogError("FTF-BUILD mixer missing: " + FtfAudio.EditorTools.FtfAudioMixerBuilder.MixerPath + " (run FtfAudioMixerBuilder.BuildBatch)"); res.fails++; }
+            if (!greyBox) BuildAudio(res, audioGo.transform, night, ov);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -223,6 +228,59 @@ namespace LookLab.EditorTools
             SetBuildSettings();
             Validate(res, scenePath, night);
             return res;
+        }
+
+        // ------------------------------------------------------------------ audio step (S§10.1, AM1)
+
+        static FtfAudioSourcePreset SrcPreset(string name) { return AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(FtfAudio.EditorTools.FtfAudioPresetBuilder.SourcePath(name)); }
+
+        static Transform Node(Transform parent, string name, Vector3 pos)
+        {
+            var t = new GameObject(name).transform; t.SetParent(parent, false); t.position = pos; return t;
+        }
+
+        /// <summary>S§10.1 positions (S§4.3): Quiet_Bedroom x 12.2-16.4, z 0-4, y 0-2.6; room hum (1.0, 0.9, 5.0); alarm clock (13.5, 0.75, 3.77);
+        /// located emitter (10.7, 1.2, 0.3); car line x -60..+80 at z -14, y 0.5 (S§4.4).</summary>
+        static void BuildAudio(Result res, Transform audio, bool night, LookLabDebugOverlay ov)
+        {
+            var prof = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>(night ? FtfAudio.EditorTools.FtfAudioPresetBuilder.NightProfilePath : FtfAudio.EditorTools.FtfAudioPresetBuilder.EveningProfilePath);
+            if (prof == null) { Debug.LogError("FTF-BUILD ambience profile missing (run FtfAudioPresetBuilder.BuildBatch)"); res.fails++; }
+
+            var playerGo = new GameObject("AudioPlayer"); playerGo.transform.SetParent(audio, false);
+            var player = playerGo.AddComponent<FtfAudioPlayer>(); player.poolSize = 16; player.seed = 12345;
+
+            var zones = new GameObject("Zones").transform; zones.SetParent(audio, false);
+            var qz = Node(zones, "Quiet_Bedroom", new Vector3(14.3f, 1.3f, 2.0f)).gameObject.AddComponent<FtfAudioZone>();
+            qz.level = FtfZoneLevel.Quiet; qz.size = new Vector3(4.2f, 2.6f, 4.0f);
+            var lz = Node(zones, "Loud_House", new Vector3(5.6f, 1.3f, 2.5f)).gameObject.AddComponent<FtfAudioZone>();
+            lz.level = FtfZoneLevel.Loud; lz.size = new Vector3(12.4f, 2.6f, 6.0f);              // marker: loud is the default everywhere outside Quiet
+
+            var hum = Node(audio, "RoomHum", new Vector3(1.0f, 0.9f, 5.0f));
+            var alarm = Node(audio, "AlarmClock", new Vector3(13.5f, 0.75f, 3.77f));
+            Node(audio, "LocatedEmitter", new Vector3(10.7f, 1.2f, 0.3f));                       // empty transform for AM3
+
+            var spawners = new List<FtfVehicleSpawner>();
+            if (!night)
+            {
+                var cars = new GameObject("Cars").transform; cars.SetParent(audio, false);
+                foreach (var n in new[] { "Spawner_A", "Spawner_B" })
+                {
+                    var sp = new GameObject(n).AddComponent<FtfVehicleSpawner>(); sp.transform.SetParent(cars, false);
+                    sp.lineStart = new Vector3(-60f, 0.5f, -14f); sp.lineEnd = new Vector3(80f, 0.5f, -14f);
+                    spawners.Add(sp);
+                }
+            }
+
+            var ctlGo = new GameObject("AmbienceController"); ctlGo.transform.SetParent(audio, false);
+            var ctl = ctlGo.AddComponent<FtfAmbienceController>();
+            ctl.profile = prof;
+            ctl.bedPreset = SrcPreset("Bed2D"); ctl.underscorePreset = SrcPreset("Underscore"); ctl.humPreset = SrcPreset("RoomHum3D");
+            ctl.propPreset = SrcPreset("Prop3D"); ctl.vehiclePreset = SrcPreset("Vehicle3D");
+            ctl.humAnchor = hum; ctl.alarmAnchor = alarm; ctl.spawners = spawners.ToArray(); ctl.player = player;
+
+            var keys = new GameObject("AudioKeys"); keys.transform.SetParent(audio, false);
+            keys.AddComponent<LookLabAudioKeys>().ambience = ctl;
+            ov.ambience = ctl;
         }
 
         static GameObject LoadUi(string name) { return AssetDatabase.LoadAssetAtPath<GameObject>(UiDir + "/" + name + ".prefab"); }
@@ -248,6 +306,43 @@ namespace LookLab.EditorTools
             Debug.Log("FTF-CHECK " + name + ": " + (pass ? "PASS " : "FAIL ") + Convert.ToString(actual, CultureInfo.InvariantCulture));
         }
 
+        static bool Near(Vector3 a, Vector3 b) { return (a - b).sqrMagnitude < 1e-6f; }
+
+        /// <summary>FTF-CHECK lines for every object of the audio step (S§10.1, S§4.3, S§4.4).</summary>
+        static void ValidateAudio(Result r, string n, bool night)
+        {
+            Transform T(string path) { var ar = UnityEngine.Object.FindFirstObjectByType<FtfAudioRoot>(FindObjectsInactive.Include); return ar != null ? ar.transform.Find(path) : null; }
+            var ctl = UnityEngine.Object.FindFirstObjectByType<FtfAmbienceController>(FindObjectsInactive.Include);
+            Check(r, n + "AmbienceController with the " + (night ? "Night" : "Evening") + " profile and the five S§3 presets",
+                  ctl != null && ctl.profile != null && ctl.profile.name == (night ? "FtfAmbience_Night" : "FtfAmbience_Evening") && ctl.bedPreset != null && ctl.underscorePreset != null &&
+                  ctl.humPreset != null && ctl.propPreset != null && ctl.vehiclePreset != null, ctl != null && ctl.profile != null ? ctl.profile.name : "null");
+            var qz = T("Zones/Quiet_Bedroom") != null ? T("Zones/Quiet_Bedroom").GetComponent<FtfAudioZone>() : null;
+            Check(r, n + "Zones/Quiet_Bedroom: Quiet box x 12.2-16.4, z 0-4, y 0-2.6 (S§4.3)",
+                  qz != null && qz.level == FtfZoneLevel.Quiet && qz.Contains(new Vector3(12.21f, 0.01f, 0.01f)) && qz.Contains(new Vector3(16.39f, 2.59f, 3.99f)) &&
+                  !qz.Contains(new Vector3(12.19f, 1f, 2f)) && !qz.Contains(new Vector3(16.41f, 1f, 2f)) && !qz.Contains(new Vector3(14f, 2.61f, 2f)) && !qz.Contains(new Vector3(14f, 1f, -0.01f)) && !qz.Contains(new Vector3(14f, 1f, 4.01f)),
+                  qz != null ? qz.WorldCenter + " " + qz.size : "null");
+            var lz = T("Zones/Loud_House") != null ? T("Zones/Loud_House").GetComponent<FtfAudioZone>() : null;
+            Check(r, n + "Zones/Loud_House marker (Loud)", lz != null && lz.level == FtfZoneLevel.Loud, lz != null);
+            Check(r, n + "Bed rig (14.7, 1.25, 3.1) is in the Quiet zone; Walking start (0.5, 1.6, 0.6) and Menu (3.0, 1.5, -4.0) are not (S§4.3)",
+                  qz != null && qz.Contains(new Vector3(14.7f, 1.25f, 3.1f)) && !qz.Contains(new Vector3(0.5f, 1.6f, 0.6f)) && !qz.Contains(new Vector3(3f, 1.5f, -4f)), "");
+            var hum = T("RoomHum"); var alarm = T("AlarmClock"); var loc = T("LocatedEmitter");
+            Check(r, n + "RoomHum at (1.0, 0.9, 5.0) (S§4.3)", hum != null && Near(hum.position, new Vector3(1f, 0.9f, 5f)) && ctl != null && ctl.humAnchor == hum, hum != null ? hum.position.ToString() : "null");
+            Check(r, n + "AlarmClock at (13.5, 0.75, 3.77) (S§4.3)", alarm != null && Near(alarm.position, new Vector3(13.5f, 0.75f, 3.77f)) && ctl != null && ctl.alarmAnchor == alarm, alarm != null ? alarm.position.ToString() : "null");
+            Check(r, n + "LocatedEmitter at (10.7, 1.2, 0.3) (S§4.3, empty for AM3)", loc != null && Near(loc.position, new Vector3(10.7f, 1.2f, 0.3f)) && loc.childCount == 0, loc != null ? loc.position.ToString() : "null");
+            var ca = T("Cars/Spawner_A"); var cb = T("Cars/Spawner_B");
+            if (night) Check(r, n + "no Cars spawners at night (S§4.2)", T("Cars") == null && ctl != null && ctl.spawners.Length == 0, ctl != null ? ctl.spawners.Length : -1);
+            else Check(r, n + "Cars/Spawner_A and _B on the line x -60..80, z -14, y 0.5, wired to the controller (S§4.4)",
+                       ca != null && cb != null && ctl != null && ctl.spawners.Length == 2 && ca.GetComponent<FtfVehicleSpawner>() != null && cb.GetComponent<FtfVehicleSpawner>() != null &&
+                       Near(ca.GetComponent<FtfVehicleSpawner>().lineStart, new Vector3(-60f, 0.5f, -14f)) && Near(cb.GetComponent<FtfVehicleSpawner>().lineEnd, new Vector3(80f, 0.5f, -14f)), ctl != null ? ctl.spawners.Length : -1);
+            var ap = T("AudioPlayer") != null ? T("AudioPlayer").GetComponent<FtfAudioPlayer>() : null;
+            Check(r, n + "AudioPlayer pool of 16, wired to the controller", ap != null && ap.poolSize == 16 && ctl != null && ctl.player == ap, ap != null ? ap.poolSize : -1);
+            var ak = T("AudioKeys") != null ? T("AudioKeys").GetComponent<LookLabAudioKeys>() : null;
+            Check(r, n + "AudioKeys (R, 6, 7) wired to the controller; overlay shows the audio lines", ak != null && ctl != null && ak.ambience == ctl &&
+                  UnityEngine.Object.FindFirstObjectByType<LookLabDebugOverlay>(FindObjectsInactive.Include).ambience == ctl, "");
+            Check(r, n + "key table has R, 6, 7 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
+        }
+
         static void Validate(Result r, string scenePath, bool night)
         {
             string n = System.IO.Path.GetFileNameWithoutExtension(scenePath) + ".";
@@ -256,11 +351,18 @@ namespace LookLab.EditorTools
             foreach (var l in UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (l.enabled) listeners++;
             Check(r, n + "active cameras == 1", cams == 1, cams);
             Check(r, n + "active MainCamera == 1", mains == 1, mains);
-            Check(r, n + "active AudioListener <= 1", listeners <= 1, listeners);
+            Check(r, n + "active AudioListener == 1 (S§10.1)", listeners == 1, listeners);
+            var lis = UnityEngine.Object.FindFirstObjectByType<AudioListener>(FindObjectsInactive.Include);
+            var fol = lis != null ? lis.GetComponent<FtfListenerFollower>() : null;
+            Check(r, n + "listener unparented under " + RootName + ", active, FtfListenerFollower wired to the rig switcher (S§10.2)",
+                  lis != null && lis.gameObject.activeInHierarchy && lis.transform.parent != null && lis.transform.parent.name == RootName && fol != null &&
+                  fol.switcher != null && fol.switcher == UnityEngine.Object.FindFirstObjectByType<FtfRigSwitcher>(FindObjectsInactive.Include), lis != null ? lis.name : "null");
 
             var ar = UnityEngine.Object.FindFirstObjectByType<FtfAudioRoot>(FindObjectsInactive.Include);
             Check(r, n + "audio root LookLabRuntime/Audio with the FtfAudio mixer (S§10.1)", ar != null && ar.mixer != null && ar.transform.parent != null && ar.transform.parent.name == RootName,
                   ar != null && ar.mixer != null ? ar.mixer.name : "null");
+
+            if (scenePath != GreyBoxPath) ValidateAudio(r, n, night);
 
             var sw = UnityEngine.Object.FindFirstObjectByType<FtfRigSwitcher>(FindObjectsInactive.Include);
             Check(r, n + "switcher present", sw != null, sw != null);

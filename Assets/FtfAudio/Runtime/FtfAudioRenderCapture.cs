@@ -2,7 +2,10 @@
 //   AudioRenderer (S§11.1, risk R13): Time.captureFramerate = 50, AudioRenderer.Render() every frame, offline and frame-locked.
 //     Delivers no samples in the cloud container (GetSampleCountForCaptureFrame() stays 0; DECISIONS A2).
 //   ListenerTap (S§14 R3 b): FtfAudioListenerTap copies the final mix in OnAudioFilterRead; the game runs in real time at
-//     Application.targetFrameRate = 50 and the clock is the DSP clock since Begin(). The mode every render in this container uses.
+//     Application.targetFrameRate = 50 and the clock is the tap's block-stamped clock (FtfAudioListenerTap.Clock: frames at the last
+//     DSP block end / rate + wall time since, capped at one block; AM0 sign-off condition 5), not quantised to 1024-sample blocks.
+//     The mode every render in this container uses. Guards (condition 6): at Finish() the capture computes |frames written / rate -
+//     DSP elapsed|, the mean and max frame time and the count of frames longer than 30 ms; GuardsPass() judges them.
 // Also opens FtfAudioEventLog next to the WAV (same name, .csv) on the render clock (review B-18).
 // Use: add the component, set outputPath (and optional seconds), it starts on enable; Finish() or reaching `seconds` closes the files.
 using System;
@@ -57,11 +60,40 @@ public class FtfAudioRenderCapture : MonoBehaviour
     {
         get
         {
-            if (mode == FtfAudioCaptureMode.ListenerTap) return running || done ? (done ? tapEnd : AudioSettings.dspTime - dspStart) : 0.0;
+            if (mode == FtfAudioCaptureMode.ListenerTap) return running || done ? (done ? tapEnd : (tap != null ? tap.Clock : 0.0)) : 0.0;
             int sr = SampleRate; return sr > 0 ? (double)FramesRendered / sr : 0.0;
         }
     }
     FtfAudioListenerTap tap; double dspStart, tapEnd;
+
+    // ---- guards (AM0 sign-off condition 6): frame-time statistics over the run (the first frame is skipped) and the frames-vs-DSP error
+    public const float SlowFrameSeconds = 0.030f;
+    long guardFrames, guardSlow; double guardSumDt, guardMaxDt; bool guardFirst = true;
+    public long GuardFrames { get { return guardFrames; } }
+    public long GuardSlowFrames { get { return guardSlow; } }
+    public double GuardMeanDt { get { return guardFrames > 0 ? guardSumDt / guardFrames : 0.0; } }
+    public double GuardMaxDt { get { return guardMaxDt; } }
+    /// <summary>Seconds of audio written to the WAV (frames / rate) and the DSP time elapsed between Begin() and Finish().</summary>
+    public double GuardFramesSeconds { get; private set; }
+    public double GuardDspSeconds { get; private set; }
+    public double GuardFramesVsDsp { get { return System.Math.Abs(GuardFramesSeconds - GuardDspSeconds); } }
+
+    /// <summary>True if the run is trustworthy: |frames - dsp| &lt;= 0.05 s, mean dt 0.0195-0.0210 s, at most 1 % of frames over 30 ms.
+    /// `why` lists every violated guard. Only meaningful in ListenerTap mode after Finish().</summary>
+    public bool GuardsPass(out string why)
+    {
+        return FtfAudioMath.RenderGuardsPass(GuardFramesSeconds, GuardDspSeconds, GuardMeanDt, guardFrames, guardSlow, out why);
+    }
+
+    /// <summary>Human-readable guard values (for the .txt report).</summary>
+    public string GuardReport()
+    {
+        string why; bool ok = GuardsPass(out why);
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        return "guards: frames " + GuardFramesSeconds.ToString("0.000", c) + " s, dsp " + GuardDspSeconds.ToString("0.000", c) + " s, |frames-dsp| " + GuardFramesVsDsp.ToString("0.0000", c) +
+               " s; frame dt mean " + GuardMeanDt.ToString("0.00000", c) + " s, max " + GuardMaxDt.ToString("0.0000", c) + " s; frames > " + (SlowFrameSeconds * 1000f).ToString("0", c) +
+               " ms: " + guardSlow + " of " + guardFrames + " (" + (guardFrames > 0 ? 100.0 * guardSlow / guardFrames : 0.0).ToString("0.00", c) + " %); " + (ok ? "PASS" : "FAIL " + why);
+    }
     int prevTargetFrameRate;
     public string LastError { get; private set; }
 
@@ -117,6 +149,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         prevTargetFrameRate = Application.targetFrameRate;
         Application.targetFrameRate = captureFramerate;      // real time at 50 fps: the bob's 20 ms step, one frame = one tolerance unit
         dspStart = AudioSettings.dspTime;
+        guardFrames = 0; guardSlow = 0; guardSumDt = 0; guardMaxDt = 0; guardFirst = true; GuardFramesSeconds = 0; GuardDspSeconds = 0;
         tap.Begin();
         if (writeEventLog)
         {
@@ -133,6 +166,8 @@ public class FtfAudioRenderCapture : MonoBehaviour
         if (mode == FtfAudioCaptureMode.ListenerTap)
         {
             updates++;
+            if (guardFirst) guardFirst = false;
+            else { double d = Time.unscaledDeltaTime; guardFrames++; guardSumDt += d; if (d > guardMaxDt) guardMaxDt = d; if (d > SlowFrameSeconds) guardSlow++; }
             if (verbose && (updates <= 5 || updates % 250 == 0))
                 Debug.Log("FTF-AUDIO frame " + Time.frameCount + " update " + updates + " clock " + Clock.ToString("0.000") + " tapFrames " + FramesRendered +
                           " dt " + Time.deltaTime.ToString("0.0000") + " unscaledDt " + Time.unscaledDeltaTime.ToString("0.0000"));
@@ -175,11 +210,14 @@ public class FtfAudioRenderCapture : MonoBehaviour
         running = false; done = true;
         if (mode == FtfAudioCaptureMode.ListenerTap)
         {
-            tapEnd = AudioSettings.dspTime - dspStart;
+            GuardDspSeconds = AudioSettings.dspTime - dspStart;
             if (tap != null) tap.Finish();
+            GuardFramesSeconds = tap != null ? tap.WrittenSeconds : 0.0;
+            tapEnd = GuardFramesSeconds;
             Application.targetFrameRate = prevTargetFrameRate;
             if (writeEventLog) { FtfAudioEventLog.End(); FtfAudioEventLog.Clock = null; }
-            Debug.Log("FTF-AUDIO tap capture done " + outputPath + " dsp " + tapEnd.ToString("0.000") + " s, written " + (tap != null ? tap.Clock.ToString("0.000") : "0") + " s");
+            Debug.Log("FTF-AUDIO tap capture done " + outputPath + " dsp " + GuardDspSeconds.ToString("0.000") + " s, written " + GuardFramesSeconds.ToString("0.000") + " s");
+            Debug.Log("FTF-AUDIO " + GuardReport());
             return;
         }
         AudioRenderer.Stop();

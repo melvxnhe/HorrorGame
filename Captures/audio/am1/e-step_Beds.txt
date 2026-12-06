@@ -1,0 +1,7 @@
+Scenario e-step, Linux player, 2026-12-06 05:03:36Z
+scenario e-step: scene LookLab_Evening, stem Beds, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkHallway (6.50, 1.60, 2.25)
+capture started at scene time 5.00 s
+scenario ended at clock 60.019 s (planned 60 s)
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+guards: frames 60.011 s, dsp 60.011 s, |frames-dsp| 0.0000 s; frame dt mean 0.02006 s, max 0.0285 s; frames > 30 ms: 0 of 2991 (0.00 %); PASS

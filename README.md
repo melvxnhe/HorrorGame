@@ -40,6 +40,9 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | F Z | freeze / run the look clock; step one frame (for comparing stills) |
 | W A S D, Shift, Tab, Q E | move, sprint, walk <-> fly, fly down / up (Walking rig) |
 | mouse, right mouse | look; hold right mouse to zoom on Sofa, Desk, Bed (§8.1) |
+| R | audio: alarm clock start (15 s fade-in, Bed rig is nearest) / stop + click (evening) |
+| 6 | audio: spawn one passing car now (evening) |
+| 7 | audio: force the other bed level (loud <-> quiet, 0.75 s ramp) |
 
 Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 

@@ -1,0 +1,194 @@
+// FtfAudioPresetBuilder.cs  -  creates / updates (idempotent: existing assets are edited in place, so GUIDs stay) the generated audio assets:
+//   Presets/Sources/FtfSource_<Name>.asset   the S§3 AudioSource presets (constants below, each with its S§3 basis)
+//   Presets/FtfAmbience_Evening.asset / _Night.asset   the S§4.2 profiles (levels are the AM1 starting values; the audio renders calibrate them)
+//   Presets/Cues/FtfCue_AlarmOff.asset       the cue of the "alarm off" click (S§10.3 key R)
+// Batch: FtfAudio.EditorTools.FtfAudioPresetBuilder.BuildBatch (build + validate) / ValidateBatch (FTF-CHECK lines, each field vs S§3 / S§4.2).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace FtfAudio.EditorTools
+{
+    public static class FtfAudioPresetBuilder
+    {
+        public const string SourcesDir = "Assets/FtfAudio/Presets/Sources";
+        public const string CuesDir = "Assets/FtfAudio/Presets/Cues";
+        public const string EveningProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Evening.asset";
+        public const string NightProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Night.asset";
+        public const string AlarmOffCuePath = CuesDir + "/FtfCue_AlarmOff.asset";
+        const string Amb = "Assets/FtfAudio/Audio/Ambience/", Props = "Assets/FtfAudio/Audio/Foley/Props/";
+
+        public static string SourcePath(string name) { return SourcesDir + "/FtfSource_" + name + ".asset"; }
+
+        public struct P
+        {
+            public string name; public float blend; public AudioRolloffMode rolloff; public float min, max; public float spread, doppler; public int prio; public bool ignorePause; public string basis;
+            public P(string n, float blend, AudioRolloffMode ro, float min, float max, float doppler, int prio, string basis, bool ignorePause = false)
+            { name = n; this.blend = blend; rolloff = ro; this.min = min; this.max = max; spread = 0f; this.doppler = doppler; this.prio = prio; this.basis = basis; this.ignorePause = ignorePause; }
+        }
+
+        const AudioRolloffMode Log = AudioRolloffMode.Logarithmic, Lin = AudioRolloffMode.Linear;
+
+        /// <summary>S§3 table, one row per preset. 2D presets keep Unity's log 1/500 (the rolloff is irrelevant at blend 0).</summary>
+        public static readonly P[] Presets =
+        {
+            new P("Bed2D",       0f,    Log, 1f,   500f, 0f, 32,  "S§3 Bed2D: blend 0, priority 32"),
+            new P("Underscore",  0.29f, Lin, 12f,  500f, 0f, 32,  "S§3 Underscore: blend 0.29, Linear, 12/500, priority 32"),
+            new P("Body2D",      0f,    Log, 1f,   500f, 0f, 64,  "S§3 Body2D: blend 0, priority 64"),
+            new P("Sting2D",     0f,    Log, 1f,   500f, 0f, 16,  "S§3 Sting2D: blend 0, priority 16"),
+            new P("UI2D",        0f,    Log, 1f,   500f, 0f, 48,  "S§3 UI2D: blend 0, priority 48, ignoreListenerPause", true),
+            new P("Narration2D", 0f,    Log, 1f,   500f, 0f, 24,  "S§3 Narration2D: blend 0, priority 24"),
+            new P("Prop3D",      1f,    Log, 1f,   500f, 0f, 128, "S§3 Prop3D: blend 1, Log, min 1 / max 500, Doppler 0, priority 128"),
+            new P("RoomHum3D",   1f,    Log, 1.2f, 500f, 0f, 64,  "S§3 RoomHum3D: blend 1, Log, min 1.2 / max 500, Doppler 0, priority 64"),
+            new P("Diegetic3D",  0.95f, Log, 1.5f, 500f, 0f, 64,  "S§3 Diegetic3D: blend 0.95, Log, min 1.5 / max 500, priority 64"),
+            new P("Located3D",   1f,    Log, 2.5f, 500f, 0f, 24,  "S§3 Located3D: blend 1, Log, min 2.5 / max 500, Doppler 0 (static), priority 24"),
+            new P("Vehicle3D",   1f,    Log, 7.0f, 500f, 1f, 160, "S§3 Vehicle3D: blend 1, Log, min 7.0 / max 500, Doppler 1, priority 160"),
+        };
+
+        static T Ensure<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a != null) return a;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+
+        [MenuItem("Tools/FtfAudio/Build Presets and Profiles (S§3, S§4.2)")] static void MenuBuild() { Build(); Validate(); }
+        public static void BuildBatch() { Exit(() => { Build(); return Validate(); }); }
+        public static void ValidateBatch() { Exit(Validate); }
+
+        static void Exit(Func<int> f)
+        {
+            int code = 1;
+            try { int fails = f(); Debug.Log("FTF-RESULT " + (fails == 0 ? "PASS" : "FAIL (" + fails + ")")); code = fails == 0 ? 0 : 1; }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        static AudioClip Clip(string path)
+        {
+            var c = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (c == null) Debug.LogError("FTF-BUILD clip missing: " + path);
+            return c;
+        }
+
+        static AudioMixerGroup Group(string name)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<AudioMixer>(FtfAudioMixerBuilder.MixerPath);
+            if (m == null) { Debug.LogError("FTF-BUILD mixer missing (run FtfAudioMixerBuilder.BuildBatch)"); return null; }
+            foreach (var g in m.FindMatchingGroups(name)) if (g.name == name) return g;
+            return null;
+        }
+
+        public static void Build()
+        {
+            foreach (var p in Presets)
+            {
+                var a = Ensure<FtfAudioSourcePreset>(SourcePath(p.name));
+                a.spatialBlend = p.blend; a.rolloff = p.rolloff; a.minDistance = p.min; a.maxDistance = p.max; a.spread = p.spread; a.dopplerLevel = p.doppler;
+                a.priority = p.prio; a.volume = 1f; a.ignoreListenerPause = p.ignorePause;
+                EditorUtility.SetDirty(a);
+            }
+
+            // cue: the alarm-off click (Props leaf, Prop3D, 0 dB, no jitter)
+            var cue = Ensure<FtfAudioCue>(AlarmOffCuePath);
+            cue.clips = new[] { Clip(Props + "FtfAlarmClock_Off.wav") };
+            cue.group = Group("Props");
+            cue.preset = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(SourcePath("Prop3D"));
+            cue.gainDb = 0f; cue.pitchRange = new Vector2(1f, 1f); cue.gainJitterDb = Vector2.zero; cue.noRepeat = true; cue.ep1Exact = false;
+            EditorUtility.SetDirty(cue);
+
+            // profiles (S§4.2). Start levels from the AM1 brief: evening bed -7.1, night bed -15.6, drone -14.6, hum -13.1 / -18.2, car -0.6, alarm 0 dB.
+            var ev = Ensure<FtfAmbienceProfile>(EveningProfilePath);
+            // Levels calibrated on renders 2026-12-06 (AUDIO_LOG AM1 calibration; DECISIONS A13): bed ST p50 = R_E / R_N, hum A-HUM,
+            // drone R_N + 1, car ST max at WalkLiving = R_E (S§0, S§4.2, S§4.3). Gains are linear, so one measuring pass gives exact offsets.
+            ev.bed = Clip(Amb + "FtfBed_Evening.wav"); ev.bedLoudDb = -6.93f; ev.quietOffsetDb = FtfAudioMath.QuietOffsetEveningDb;
+            ev.rampSeconds = FtfAudioMath.BedRampSeconds; ev.fadeInSeconds = 3f; ev.bedStartDelay = 0f;
+            ev.drone = null; ev.droneDb = -14.6f; ev.dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
+            ev.hum = Clip(Amb + "FtfRoomHum.wav"); ev.humDb = -13.86f;
+            ev.carsEnabled = true; ev.carClip = Clip(Amb + "FtfCar_Drive.wav"); ev.carDb = -0.1f; ev.carSeed = 4401;
+            ev.alarmClip = Clip(Props + "FtfAlarmClock_Loop.wav"); ev.alarmOffCue = cue; ev.alarmMaxDb = 0f; ev.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;
+            ev.bedsGroup = "Beds"; ev.underscoreGroup = "Underscore"; ev.positionalGroup = "Positional"; ev.propsGroup = "Props";
+            EditorUtility.SetDirty(ev);
+
+            var ni = Ensure<FtfAmbienceProfile>(NightProfilePath);
+            ni.bed = Clip(Amb + "FtfBed_Night.wav"); ni.bedLoudDb = -15.14f; ni.quietOffsetDb = FtfAudioMath.QuietOffsetNightDb;
+            ni.rampSeconds = FtfAudioMath.BedRampSeconds; ni.fadeInSeconds = 3f; ni.bedStartDelay = 5.5f;
+            ni.drone = Clip(Amb + "FtfDrone_NightOpen.wav"); ni.droneDb = -11.68f; ni.dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
+            ni.hum = Clip(Amb + "FtfRoomHum.wav"); ni.humDb = -18.96f;
+            ni.carsEnabled = false; ni.carClip = null; ni.carDb = -0.6f; ni.carSeed = 4401;
+            ni.alarmClip = null; ni.alarmOffCue = null; ni.alarmMaxDb = 0f; ni.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;     // S§4.2: alarm "off" at night
+            ni.bedsGroup = "Beds"; ni.underscoreGroup = "Underscore"; ni.positionalGroup = "Positional"; ni.propsGroup = "Props";
+            EditorUtility.SetDirty(ni);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("FTF-BUILD presets, cue and profiles written (" + Presets.Length + " source presets)");
+        }
+
+        // ------------------------------------------------------------------ validate
+
+        static int fails;
+        static void Check(string name, bool pass, object actual)
+        {
+            if (!pass) fails++;
+            Debug.Log("FTF-CHECK Presets " + name + ": " + (pass ? "PASS " : "FAIL ") + Convert.ToString(actual, CultureInfo.InvariantCulture));
+        }
+        static bool Eq(float a, float b) { return Mathf.Abs(a - b) < 1e-4f; }
+
+        public static int Validate()
+        {
+            fails = 0;
+            foreach (var p in Presets)
+            {
+                var a = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(SourcePath(p.name));
+                if (a == null) { Check(p.name + " exists", false, SourcePath(p.name)); continue; }
+                Check(p.name + " blend " + p.blend + ", rolloff " + p.rolloff + ", min/max " + p.min + "/" + p.max + " (" + p.basis + ")",
+                      Eq(a.spatialBlend, p.blend) && a.rolloff == p.rolloff && Eq(a.minDistance, p.min) && Eq(a.maxDistance, p.max),
+                      a.spatialBlend + " " + a.rolloff + " " + a.minDistance + "/" + a.maxDistance);
+                Check(p.name + " spread 0, Doppler " + p.doppler + ", priority " + p.prio + ", ignoreListenerPause " + p.ignorePause,
+                      Eq(a.spread, 0f) && Eq(a.dopplerLevel, p.doppler) && a.priority == p.prio && a.ignoreListenerPause == p.ignorePause,
+                      a.spread + " " + a.dopplerLevel + " " + a.priority + " " + a.ignoreListenerPause);
+                // S§3 footer: Apply() produces spatialize false, no bypass, reverbZoneMix 1
+                var go = new GameObject("tmp"); go.hideFlags = HideFlags.HideAndDontSave;
+                var s = go.AddComponent<AudioSource>(); a.Apply(s);
+                Check(p.name + " Apply(): spatialize false, no bypass, reverbZoneMix 1 (S§3 footer)",
+                      !s.spatialize && !s.bypassEffects && !s.bypassListenerEffects && !s.bypassReverbZones && Eq(s.reverbZoneMix, 1f) && Eq(s.spatialBlend, p.blend) && s.priority == p.prio,
+                      s.spatialize + " " + s.reverbZoneMix);
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+            var cue = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(AlarmOffCuePath);
+            Check("cue FtfCue_AlarmOff: clip, Props leaf, Prop3D preset", cue != null && cue.clips != null && cue.clips.Length == 1 && cue.clips[0] != null && cue.group != null && cue.group.name == "Props" &&
+                  cue.preset != null && cue.preset.name == "FtfSource_Prop3D", cue != null && cue.group != null ? cue.group.name : "null");
+            CheckProfile("Evening", EveningProfilePath, false);
+            CheckProfile("Night", NightProfilePath, true);
+            Debug.Log("FTF-CHECK Presets result " + (fails == 0 ? "PASS" : "FAIL (" + fails + ")"));
+            return fails;
+        }
+
+        static void CheckProfile(string n, string path, bool night)
+        {
+            var p = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>(path);
+            if (p == null) { Check("profile " + n + " exists", false, path); return; }
+            Check("profile " + n + " bed " + (night ? "FtfBed_Night" : "FtfBed_Evening"), p.bed != null && p.bed.name == (night ? "FtfBed_Night" : "FtfBed_Evening"), p.bed != null ? p.bed.name : "null");
+            Check("profile " + n + " quiet offset " + (night ? -14 : -12) + " dB (S§4.2)", Eq(p.quietOffsetDb, night ? -14f : -12f), p.quietOffsetDb);
+            Check("profile " + n + " ramp 0.75 s, fade-in 3.0 s (S§4.2)", Eq(p.rampSeconds, 0.75f) && Eq(p.fadeInSeconds, 3f), p.rampSeconds + " " + p.fadeInSeconds);
+            Check("profile " + n + " bed start delay " + (night ? 5.5f : 0f) + " s (S§4.2)", Eq(p.bedStartDelay, night ? 5.5f : 0f), p.bedStartDelay);
+            Check("profile " + n + " drone " + (night ? "present at (8.2, 1.5, 2.2)" : "none") + " (S§4.2)",
+                  night ? p.drone != null && (p.dronePosition - new Vector3(8.2f, 1.5f, 2.2f)).sqrMagnitude < 1e-6f : p.drone == null, p.drone != null ? p.drone.name : "null");
+            Check("profile " + n + " room hum clip", p.hum != null, p.hum != null ? p.hum.name : "null");
+            Check("profile " + n + " cars " + (night ? "off" : "on with clip, seed") + " (S§4.2, S§4.4)", night ? !p.carsEnabled : p.carsEnabled && p.carClip != null, p.carsEnabled);
+            Check("profile " + n + " alarm " + (night ? "off (S§4.2)" : "clip + off cue, fade 15 s"),
+                  night ? p.alarmClip == null : p.alarmClip != null && p.alarmOffCue != null && Eq(p.alarmFadeSeconds, 15f), p.alarmClip != null ? p.alarmClip.name : "null");
+            Check("profile " + n + " leaf names Beds/Underscore/Positional/Props (S§2.1)", p.bedsGroup == "Beds" && p.underscoreGroup == "Underscore" && p.positionalGroup == "Positional" && p.propsGroup == "Props", "");
+            Check("profile " + n + " levels (bed " + p.bedLoudDb + ", hum " + p.humDb + ", drone " + p.droneDb + ", car " + p.carDb + ", alarm " + p.alarmMaxDb + " dB) <= 0 dB",
+                  p.bedLoudDb <= 0f && p.humDb <= 0f && p.droneDb <= 0f && p.carDb <= 0f && p.alarmMaxDb <= 0f, "");
+        }
+    }
+}

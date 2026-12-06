@@ -1,0 +1,8 @@
+Scenario e-walk, Linux player, 2026-12-06 04:08:56Z
+scenario e-walk: scene LookLab_Evening, stem all, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+walk route: 27 waypoints (WalkRoute frames with x < 12.2)
+scenario ended at clock 80.008 s (planned 80 s)
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+guards: frames 80.000 s, dsp 80.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02006 s, max 0.0328 s; frames > 30 ms: 1 of 3985 (0.03 %); PASS

@@ -1,0 +1,6 @@
+Scenario e-roll, Linux player, 2026-12-06 05:17:01Z
+scenario e-roll: scene LookLab_Evening, stem Props, lead 5 s, profile FtfAmbience_Evening
+capture started at scene time 5.00 s
+scenario ended at clock 12.540 s (planned 12 s)
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 0
+guards: frames 12.523 s, dsp 12.523 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0203 s; frames > 30 ms: 0 of 624 (0.00 %); PASS

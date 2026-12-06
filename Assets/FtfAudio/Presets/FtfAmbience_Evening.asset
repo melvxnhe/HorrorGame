@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06a42fa456cbbb07ea5821add8a73296, type: 3}
+  m_Name: FtfAmbience_Evening
+  m_EditorClassIdentifier: FtfAudio::FtfAmbienceProfile
+  bed: {fileID: 8300000, guid: 63eb004266ecdea0f90b375314969569, type: 3}
+  bedLoudDb: -6.93
+  quietOffsetDb: -12
+  rampSeconds: 0.75
+  fadeInSeconds: 3
+  bedStartDelay: 0
+  drone: {fileID: 0}
+  droneDb: -14.6
+  dronePosition: {x: 8.2, y: 1.5, z: 2.2}
+  hum: {fileID: 8300000, guid: 59f575368eca2c025bee81801ec01e5c, type: 3}
+  humDb: -13.86
+  carsEnabled: 1
+  carClip: {fileID: 8300000, guid: d46953dda124c919c8082188b30b61fb, type: 3}
+  carDb: -0.1
+  carSeed: 4401
+  alarmClip: {fileID: 8300000, guid: 9360ef67b76a0d60ca8e831d1fc7f5d6, type: 3}
+  alarmOffCue: {fileID: 11400000, guid: 6b98d4c01d6dc5fe4961ac4938dfe515, type: 2}
+  alarmMaxDb: 0
+  alarmFadeSeconds: 15
+  bedsGroup: Beds
+  underscoreGroup: Underscore
+  positionalGroup: Positional
+  propsGroup: Props

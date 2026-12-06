@@ -41,6 +41,84 @@ public static class FtfAudioMath
         return current + Math.Sign(target - current) * maxDelta;
     }
 
+    // ------------------------------------------------------------------ ambience (S§4.2, S§4.4, S§10.2, AM1)
+
+    /// <summary>S§4.2: bed level changes ramp 0.75 s, linear in dB.</summary>
+    public const float BedRampSeconds = 0.75f;
+    /// <summary>S§4.2 quiet-zone offsets of the bed: evening -12.0 dB, night -14.0 dB (Ep 1 0.05/0.2 and 0.02/0.1, KS§4.2).</summary>
+    public const float QuietOffsetEveningDb = -12f, QuietOffsetNightDb = -14f;
+    /// <summary>S§4.2 alarm clock: amplitude fade 0 -> max over at least 15 s (Ep 1: 0 -> 0.75, +0.005 per 0.1 s).</summary>
+    public const float AlarmFadeSeconds = 15f;
+    /// <summary>S§10.2: a copied listener position that moves further than this in one frame is a teleport (rig swap).</summary>
+    public const float TeleportMeters = 0.5f;
+
+    /// <summary>A linear-in-dB level ramp that can be re-aimed from wherever it currently is (S§4.2: a zone change that happens
+    /// during a running ramp continues from the current level, not from the old target).</summary>
+    public sealed class DbRamp
+    {
+        float from, to, dur, t;
+        /// <summary>Current level in dB.</summary>
+        public float Db { get; private set; }
+        public float Target { get { return to; } }
+        public bool Running { get { return t < dur; } }
+        public DbRamp(float db) { Snap(db); }
+        /// <summary>Jumps to `db` with no ramp.</summary>
+        public void Snap(float db) { from = to = Db = db; dur = 0f; t = 0f; }
+        /// <summary>Starts a ramp from the CURRENT level to `toDb` over `seconds` (no-op when already aimed there).</summary>
+        public void RetargetFromCurrent(float toDb, float seconds)
+        {
+            if (Math.Abs(toDb - to) < 1e-6f && Math.Abs(Db - toDb) < 1e-6f) return;
+            if (Math.Abs(toDb - to) < 1e-6f && Running) return;     // already ramping there
+            from = Db; to = toDb; dur = seconds; t = 0f;
+            if (seconds <= 1e-6f) { Db = toDb; }
+        }
+        /// <summary>Advances by dt seconds and returns the new level.</summary>
+        public float Step(float dt)
+        {
+            if (dur <= 1e-6f || t >= dur) { Db = to; return Db; }
+            t += dt;
+            Db = RampDb(from, to, dur, t);
+            return Db;
+        }
+    }
+
+    /// <summary>Gain (linear) of the bed source: level (dB) times the S§4.2 fade-in since the bed started (silent before the start).</summary>
+    public static float BedGainLin(float levelDb, float fadeSeconds, float sinceStart)
+    {
+        return DbToLin(levelDb) * FadeInGain(fadeSeconds, sinceStart);
+    }
+
+    /// <summary>S§4.2 alarm: linear-in-amplitude fade from 0 to `maxLin` over `fadeSeconds` (t = seconds since the start).</summary>
+    public static float AlarmGain(float maxLin, float fadeSeconds, float t)
+    {
+        if (t <= 0f) return 0f;
+        if (fadeSeconds <= 1e-6f || t >= fadeSeconds) return maxLin;
+        return maxLin * (t / fadeSeconds);
+    }
+
+    /// <summary>S§4.4: seconds a car spawner waits: Random.Range(10, 60) from a uniform draw.</summary>
+    public static float CarWaitSeconds(double u) { return Lerp(10f, 60f, u); }
+    /// <summary>S§4.4: random car speed 4-15 m/s from a uniform draw.</summary>
+    public static float CarSpeed(double u) { return Lerp(4f, 15f, u); }
+    /// <summary>S§4.4: seconds a car needs to cross the line.</summary>
+    public static float CarTravelSeconds(float lineLength, float speed) { return speed <= 1e-6f ? float.PositiveInfinity : lineLength / speed; }
+    /// <summary>S§10.2: true if the displacement (dx, dy, dz) is longer than `threshold` metres.</summary>
+    public static bool JumpExceeds(float dx, float dy, float dz, float threshold) { return dx * dx + dy * dy + dz * dz > threshold * threshold; }
+
+    /// <summary>Render-clock guards (AM0 sign-off conditions 5/6): the run passes if the written frames match the DSP clock within
+    /// `maxFrameErrSec`, the mean frame time lies in [meanLo, meanHi] and at most `maxSlowShare` of the frames took longer than slowDt.</summary>
+    public static bool RenderGuardsPass(double framesSeconds, double dspSeconds, double meanDt, long frames, long slowFrames,
+                                        out string why, double maxFrameErrSec = 0.05, double meanLo = 0.0195, double meanHi = 0.0210, double maxSlowShare = 0.01)
+    {
+        var sb = new System.Text.StringBuilder();
+        if (Math.Abs(framesSeconds - dspSeconds) > maxFrameErrSec) sb.Append("|frames-dsp| ").Append(Math.Abs(framesSeconds - dspSeconds).ToString("0.000")).Append(" > ").Append(maxFrameErrSec).Append("; ");
+        if (meanDt < meanLo || meanDt > meanHi) sb.Append("mean dt ").Append(meanDt.ToString("0.00000")).Append(" outside ").Append(meanLo).Append("-").Append(meanHi).Append("; ");
+        double share = frames > 0 ? (double)slowFrames / frames : 1.0;
+        if (share > maxSlowShare) sb.Append("slow-frame share ").Append(share.ToString("0.0000")).Append(" > ").Append(maxSlowShare).Append("; ");
+        why = sb.ToString();
+        return why.Length == 0;
+    }
+
     // ------------------------------------------------------------------ microphone (S§8.1, kept from Ep 1, M§3-M§5)
 
     /// <summary>Trigger threshold in dBFS: strict "peak > -10 dBFS" (Ep 1 "game dB" > -20, S§8.1).</summary>

@@ -200,6 +200,7 @@ FOLDER_CATEGORY = [
     (("UI",), "ui"),
     (("Voice",), "voice"),
     (("Music",), "music"),
+    (("Ambience",), "ambience"),  # flat Ambience/ as in the spec layout (S§9): category by file name below
 ]
 # file-name keywords refining the base category (checked in order)
 NAME_REFINE = {
@@ -209,6 +210,12 @@ NAME_REFINE = {
     "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
               (("big", "jumpscare", "scare"), "sting_big")],
     "voice": [(("phone", "radio", "tv"), "voice_phone")],
+    "prop": [(("alarmclock_loop", "alarm_loop"), "alarm_loop")],  # the looped alarm (S§4.4) in Foley/Props/
+    # flat Ambience/ (S§9): "drone" before "night" (FtfDrone_NightOpen is the night opening underscore, S§4.2)
+    "ambience": [(("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
+                 (("car", "drive", "vehicle"), "car_loop"), (("alarm",), "alarm_loop"),
+                 (("bed_night", "bednight", "bed-night"), "bed_night"), (("bed_evening", "bedevening", "bed-evening", "bed_dusk"), "bed_evening"),
+                 (("bed",), "bed")],
 }
 
 
@@ -732,6 +739,88 @@ def need_times(ctx, name, key):
     return t
 
 
+
+# ---------------------------------------------------------------------------------------------------- reference-clip gain (DECISIONS A17)
+def ref_align(stem, clip, fs, at=None, L=3.0):
+    """Clip index k with stem[n] ~ g * clip[(n - n0 + k) mod len(clip)], found by FFT cross-correlation of an L-second excerpt of the
+    stem (default: its loudest second) against the looped clip. For a looping 2D bed played at a constant rate (no resampling)."""
+    s = stem.mean(1)
+    c = clip.mean(1)
+    N = len(c)
+    if at is None:
+        w = int(fs)
+        e = np.array([np.sum(s[i:i + w] ** 2) for i in range(0, max(1, len(s) - w), w)])
+        at = (int(np.argmax(e)) * w) / fs
+    n0 = int(at * fs)
+    ex = s[n0:n0 + int(L * fs)]
+    cc = np.concatenate([c, c[:len(ex)]])
+    n = 1 << int(np.ceil(np.log2(len(cc) + len(ex))))
+    r = np.fft.irfft(np.fft.rfft(cc, n) * np.conj(np.fft.rfft(ex, n)), n)[:N]
+    return n0, int(np.argmax(r))
+
+
+def ref_gain(sig, clip_path, win=0.05):
+    """Gain of a stem against its source clip in `win` windows: least-squares g per window (dB), the residual power under the signal
+    (dB; Vorbis 0.80 reads about -27 dB) and the stem times where the clip wraps. Cancels the bed's own movement, so gains (bed steps,
+    ramps, rig switches, loop wraps) can be judged to +-0.3 dB as S§11.3 intends ("gains, not material")."""
+    clip, cfs = am.load(clip_path)
+    if cfs != sig.fs:
+        raise ValueError(f"ref clip {clip_path}: {cfs} Hz, render {sig.fs} Hz")
+    x = sig.x
+    if clip.shape[1] != x.shape[1]:
+        clip = np.repeat(clip.mean(1, keepdims=True), x.shape[1], axis=1)
+    n0, k = ref_align(x, clip, sig.fs)
+    N = len(clip)
+    ref = clip[(np.arange(len(x)) - n0 + k) % N]
+    w = int(win * sig.fs)
+    m = len(x) // w
+    S = x[:m * w].reshape(m, w, -1)
+    R = ref[:m * w].reshape(m, w, -1)
+    num, den, pw = (S * R).sum((1, 2)), (R * R).sum((1, 2)), (S * S).sum((1, 2))
+    g = num / np.maximum(den, 1e-20)
+    res = ((S - g[:, None, None] * R) ** 2).sum((1, 2)) / np.maximum(pw, 1e-20)
+    t = (np.arange(m) + 0.5) * win
+    gdb = np.where((den > 1e-12) & (g > 1e-9), 20 * np.log10(np.maximum(g, 1e-9)), np.nan)
+    wraps = (n0 - k + N * np.arange(0, len(x) // N + 2)) / sig.fs
+    wraps = wraps[(wraps > 0) & (wraps < sig.dur)]
+    return t, gdb, 10 * np.log10(np.maximum(res, 1e-12)), wraps
+
+
+def _gmed(t, g, lo, hi):
+    m = (t >= lo) & (t <= hi) & np.isfinite(g)
+    return float(np.median(g[m])) if m.any() else float("nan")
+
+
+def ramp_10_90_gain(t, g, tc):
+    """10-90 % time of a level change around tc on the reference-gain curve (dB): levels = medians before (tc-4..tc-0.2) and after
+    (tc+RAMP_S+0.3..tc+RAMP_S+4); crossings by linear interpolation at 10 % and 90 % of the change."""
+    lb, la = _gmed(t, g, tc - 4.0, tc - 0.2), _gmed(t, g, tc + RAMP_S + 0.3, tc + RAMP_S + 4.0)
+    if not np.isfinite(lb) or not np.isfinite(la) or abs(la - lb) < 3.0:
+        return float("nan"), la - lb
+    s = np.flatnonzero((t >= tc - 0.5) & (t <= tc + RAMP_S + 1.0) & np.isfinite(g))
+    frac = (g[s] - lb) / (la - lb)
+    ts = t[s]
+    # S§4.2: the ramp is linear in dB, so fit start and length of a clipped line by least squares (10 ms grid) and report
+    # 0.8 x length; first crossings of 20 ms gain readings (about +-0.4 dB of codec noise) fire early on a 1.2 dB threshold.
+    best = (float("inf"), float("nan"))
+    starts = np.arange(tc - 0.3, tc + 0.3, 0.01)
+    for length in np.arange(0.1, 2.0, 0.01):
+        model = np.clip((ts[None, :] - starts[:, None]) / length, 0.0, 1.0)
+        sse = ((frac[None, :] - model) ** 2).sum(axis=1)
+        k = int(np.argmin(sse))
+        if sse[k] < best[0]:
+            best = (float(sse[k]), float(length))
+    return 0.8 * best[1], la - lb
+
+
+def scene_offset(ctx):
+    """Scene time at the capture start, from the event-log row `scenario ... start; scene time X s` (0 if absent)."""
+    for e in ctx.events:
+        m = re.search(r"start; scene time ([0-9.]+) s", e.get("note", "") or "")
+        if e["cue"] == "scenario" and m:
+            return float(m.group(1))
+    return 0.0
+
 # ---- targets -----------------------------------------------------------------------------------------
 def t_anch(ctx):
     lo, hi = ctx.window(ctx.main)
@@ -767,10 +856,19 @@ def t_step_bed(ctx):
     key, _ = ctx.tod_key("A-STEP-BED")
     times = need_times(ctx, "A-STEP-BED", "zone")
     sig = ctx.stem("Beds")
+    if ctx.a.ref_clip:
+        tg, g, res, _ = ref_gain(sig, ctx.a.ref_clip)
+        ctx.rep.info("A-STEP-BED.ref_residual_median_db", float(np.nanmedian(res)))
     for i, t in enumerate(times):
         b, a_ = _step_windows(sig, times, i)
-        ctx.rep.info(f"A-STEP-BED.signed_db@{_s(t)}s", a_ - b)
-        ctx.rep.rng(f"A-STEP-BED.abs_db@{_s(t)}s", abs(a_ - b), key)
+        if ctx.a.ref_clip:  # DECISIONS A17: the gain, not the material; ST windows stay as information
+            ctx.rep.info(f"A-STEP-BED.st_windows_signed_db@{_s(t)}s", a_ - b)
+            gb, ga = _gmed(tg, g, t - 8.0, t - 0.2), _gmed(tg, g, t + RAMP_S + 0.3, t + 8.0)
+            ctx.rep.info(f"A-STEP-BED.gain_before_after_db@{_s(t)}s", f"{gb:.2f}/{ga:.2f}")
+            ctx.rep.rng(f"A-STEP-BED.abs_gain_db@{_s(t)}s", abs(ga - gb), key)
+        else:
+            ctx.rep.info(f"A-STEP-BED.signed_db@{_s(t)}s", a_ - b)
+            ctx.rep.rng(f"A-STEP-BED.abs_db@{_s(t)}s", abs(a_ - b), key)
 
 
 def _pav(y):
@@ -833,6 +931,13 @@ def ramp_10_90(sig, t, before_s=4.0, after_s=4.0):
 def t_ramp(ctx):
     times = need_times(ctx, "A-RAMP", "zone")
     sig = ctx.stem("Beds")
+    if ctx.a.ref_clip:  # DECISIONS A17
+        tg, g, _, _ = ref_gain(sig, ctx.a.ref_clip, win=0.02)
+        for t in times:
+            r, d = ramp_10_90_gain(tg, g, t)
+            ctx.rep.info(f"A-RAMP.gain_change_db@{_s(t)}s", d)
+            ctx.rep.rng(f"A-RAMP.t10_90_gain_s@{_s(t)}s", r, "A-RAMP")
+        return
     for t in times:
         r, d, r2 = ramp_10_90(sig, t)
         ctx.rep.info(f"A-RAMP.change_db@{_s(t)}s", d)
@@ -855,13 +960,27 @@ def t_drone(ctx):
         ctx.rep.rng("A-DRONE.p95_minus_p50_lu", p95 - p50, "A-DRONE-SPREAD")
     else:
         ctx.rep.flag("A-DRONE.st_p50_lufs", False, "no_windows", "0-80s")
+    # Times are scene times (S§4.2: the night bed starts 5.5 s after scene load); the capture starts `off` s after the load.
+    off = scene_offset(ctx)
+    ctx.rep.info("A-DRONE.capture_start_scene_time_s", off)
     te, e = b.env()
-    pre = e[te < 5.5 - 0.02]
+    t_bed = next((ev["t"] for ev in ctx.events if ev["cue"] == "bed"), 5.5 - off)
+    pre = e[te < t_bed - 0.02]
     ctx.rep.flag("A-DRONE.beds_silent_before_5.5s", bool(len(pre) and pre.max() < 1e-4),
                  am.db_amp(pre.max()) if len(pre) else "nan", "<-80dBFS")
-    # ASSUMPTION: bed Play() time is read as the first Beds-stem sample within 50 dB of its maximum (a 3 s fade-in starts at -40 dB).
-    t_on, _ = cut_swap_time(te, e, 5.5, "onset", depth_db=50.0, search=(-5.5, 20.0))
-    ctx.rep.rng("A-DRONE.bed_onset_s", t_on, "A-DRONE-BED-T")
+    # S§11.3 "bed Play() time from the event log": the controller stamps its own scene time in the bed row ("play t=5.5"); the
+    # render clock and the scene clock differ by the loading hitch at scene load, so the scene time is read from the stamp.
+    beds = [ev for ev in ctx.events if ev["cue"] == "bed"]
+    m = re.search(r"play t=([0-9.]+)", (beds[0].get("note") or "")) if beds else None
+    if m:
+        ctx.rep.rng("A-DRONE.bed_play_scene_time_s (event log stamp)", float(m.group(1)), "A-DRONE-BED-T")
+    else:
+        ctx.rep.flag("A-DRONE.bed_play_scene_time_s (event log stamp)", False, "no bed row", "play t=5.5")
+    # The audible onset (first Beds-stem sample within 50 dB of its maximum; the fade starts 40 dB down) follows the bed row on the
+    # render clock within +-(one frame + one DSP block) = +-41.3 ms (DECISIONS A15).
+    if beds:
+        t_on, _ = cut_swap_time(te, e, beds[0]["t"], "onset", depth_db=50.0, search=(-1.0, 2.0))
+        ctx.rep.rng("A-DRONE.bed_onset_minus_log_row_s", t_on - beds[0]["t"] if np.isfinite(t_on) else float("nan"), lo=-0.0413, hi=0.0413)
 
 
 def _step_events(ctx, events=None, cue=None):
@@ -1160,10 +1279,14 @@ def t_rig(ctx):
     L = ctx.a.seg_len_rig
     meds = [sig.st_p50(s, s + L) for s in starts]
     ctx.rep.info("A-RIG.segment_st_p50_lufs", ";".join(f"{v:.2f}" for v in meds))
+    if ctx.a.ref_clip:  # DECISIONS A17: the bed's gain per segment, not its material
+        tg, g, _, _ = ref_gain(sig, ctx.a.ref_clip)
+        meds = [_gmed(tg, g, s, s + L) for s in starts]
+        ctx.rep.info("A-RIG.segment_gain_db", ";".join(f"{v:.2f}" for v in meds))
     for i in range(len(meds) - 1):
         ctx.rep.rng(f"A-RIG.abs_dST_seg{i}_to_seg{i + 1}_lu", abs(meds[i + 1] - meds[i]), "A-RIG-DST")
     # ASSUMPTION: the event log has cue ~"rig" rows (xyz = the new camera) and cue "listener" rows (xyz = listener).
-    sw = [e for e in ctx.events if re.search(DEFAULT_CUE["rig"], e["cue"], re.I) and e["cue"].lower() != "listener"]
+    sw = [e for e in ctx.events if re.search(ctx.a.cue_regex or DEFAULT_CUE["rig"], e["cue"], re.I) and e["cue"].lower() != "listener"]
     ls = [e for e in ctx.events if e["cue"].lower() == "listener"]
     if sw and ls:
         for e in sw:
@@ -1179,8 +1302,34 @@ def t_rig(ctx):
         ctx.rep.info("A-RIG.listener", "no_rig/listener_rows_in_log")
 
 
+def t_loop(ctx):
+    """A-LOOP render part (S§11.2 AR-LOOP, S§4.5); needs --ref-clip. At each wrap of the clip in the Beds stem: |gain before - after|
+    < 1 dB, and no residual spike (a click or a gap reads far above the codec floor); no digital-silence run > 50 ms."""
+    sig = ctx.stem("Beds")
+    if not ctx.a.ref_clip:
+        ctx.rep.flag("A-LOOP.ref_clip", False, "missing", "--ref-clip")
+        return
+    tg, g, res, wraps = ref_gain(sig, ctx.a.ref_clip, win=0.02)
+    floor = float(np.nanmedian(res))
+    ctx.rep.info("A-LOOP.ref_residual_median_db", floor)
+    if not len(wraps):
+        ctx.rep.flag("A-LOOP.wrap_in_render", False, "none", ">=1 wrap")
+    for w in wraps:
+        gb, ga = _gmed(tg, g, w - 5.0, w - 0.1), _gmed(tg, g, w + 0.1, w + 5.0)
+        ctx.rep.rng(f"A-LOOP.abs_gain_step_db@{_s(w)}s", abs(ga - gb), lo=0.0, hi=1.0)
+        m = (tg >= w - 0.1) & (tg <= w + 0.1)
+        ctx.rep.rng(f"A-LOOP.residual_at_wrap_minus_floor_db@{_s(w)}s",
+                    float(np.max(res[m])) - floor if m.any() else float("nan"), lo=-60.0, hi=6.0)
+    q = np.all(np.abs(sig.x) < 1e-5, axis=1)
+    run = best = 0
+    for v in q[int(sig.fs):]:
+        run = run + 1 if v else 0
+        best = max(best, run)
+    ctx.rep.rng("A-LOOP.longest_silence_run_ms", 1000.0 * best / sig.fs, lo=0.0, hi=50.0)
+
+
 RENDER_TARGETS = {
-    "A-ANCH": t_anch, "A-BED": t_bed, "A-QUIET": t_quiet, "A-STEP-BED": t_step_bed, "A-RAMP": t_ramp,
+    "A-ANCH": t_anch, "A-LOOP": t_loop, "A-BED": t_bed, "A-QUIET": t_quiet, "A-STEP-BED": t_step_bed, "A-RAMP": t_ramp,
     "A-HUM": t_hum, "A-DRONE": t_drone, "A-FEET-E": t_feet_e, "A-FEET-N": t_feet_n, "A-INT": t_int,
     "A-STILL": t_still, "A-REP": t_rep, "A-JIT": t_jit, "A-PRE": t_pre, "A-K": t_k, "A-Y": t_y, "A-U": t_u,
     "A-X": t_x, "A-TP": t_tp, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
@@ -1287,6 +1436,7 @@ def build_parser():
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
     r.add_argument("--clips-dir")
+    r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
     r.add_argument("--ep1-exact", action="store_true")
     r.add_argument("--dists", default="1,2,4,8")
     r.add_argument("--min-dist", type=float, default=1.0)

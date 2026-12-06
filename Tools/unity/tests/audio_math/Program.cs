@@ -102,6 +102,58 @@ static class Program
         for (int i = 0; i < 500; i++) { float nb = ph + 2f * f * dt; steps += FtfAudioMath.StepCrossings(ph, nb, 0.75f, null); ph = nb >= 2f ? nb - 2f : nb; }
         Check("10 s at 1.38 Hz -> 27-28 steps", steps == 27 || steps == 28, steps + "");
 
+
+        // ---- AM1 ambience maths (S§4.2, S§4.4, S§10.2)
+        var r = new FtfAudioMath.DbRamp(-7.1f);
+        Check("DbRamp starts at its snap level", Near(r.Db, -7.1, 1e-6) && !r.Running, F(r.Db));
+        r.RetargetFromCurrent(-19.1f, 0.75f);
+        Check("DbRamp retarget starts running at the current level", r.Running && Near(r.Db, -7.1, 1e-6), F(r.Db));
+        r.Step(0.375f);
+        Check("DbRamp half way = -13.1 dB (linear in dB)", Near(r.Db, -13.1, 1e-4), F(r.Db));
+        r.RetargetFromCurrent(-7.1f, 0.75f);      // zone left again during the ramp: continue from the CURRENT level, not from -19.1
+        Check("DbRamp re-aim during a ramp starts from the current level", Near(r.Db, -13.1, 1e-4) && Near(r.Target, -7.1, 1e-6), F(r.Db));
+        r.Step(0.375f);
+        Check("DbRamp re-aimed half way = -10.1 dB", Near(r.Db, -10.1, 1e-4), F(r.Db));
+        r.Step(1f);
+        Check("DbRamp ends exactly on the target", r.Db == -7.1f && !r.Running, F(r.Db));
+        r.RetargetFromCurrent(-7.1f, 0.75f);
+        Check("DbRamp re-aim at the same target is a no-op", !r.Running, "");
+        var r2 = new FtfAudioMath.DbRamp(0f); r2.RetargetFromCurrent(-12f, 0.75f);
+        float tsum = 0; int steps2 = 0; while (r2.Running && steps2 < 100) { r2.Step(0.02f); tsum += 0.02f; steps2++; }
+        Check("DbRamp -12 dB at 50 fps takes 0.75 s (38 frames)", steps2 >= 37 && steps2 <= 38 && r2.Db == -12f, steps2 + " frames, " + F(r2.Db));
+        Check("QuietOffsets -12 / -14", FtfAudioMath.QuietOffsetEveningDb == -12f && FtfAudioMath.QuietOffsetNightDb == -14f, "");
+        Check("BedGainLin before start = 0", FtfAudioMath.BedGainLin(-7.1f, 3f, -0.5f) == 0f, "");
+        Check("BedGainLin at t=0 is level - 40 dB", Near(FtfAudioMath.LinToDb(FtfAudioMath.BedGainLin(-7.1f, 3f, 0f)), -47.1, 1e-3), F(FtfAudioMath.LinToDb(FtfAudioMath.BedGainLin(-7.1f, 3f, 0f))));
+        Check("BedGainLin mid fade = level - 20 dB", Near(FtfAudioMath.LinToDb(FtfAudioMath.BedGainLin(-7.1f, 3f, 1.5f)), -27.1, 1e-3), "");
+        Check("BedGainLin after fade = level", Near(FtfAudioMath.LinToDb(FtfAudioMath.BedGainLin(-7.1f, 3f, 5f)), -7.1, 1e-3), "");
+        Check("AlarmGain t=0 is silent", FtfAudioMath.AlarmGain(1f, 15f, 0f) == 0f, "");
+        Check("AlarmGain is linear in AMPLITUDE (7.5 s = half)", Near(FtfAudioMath.AlarmGain(1f, 15f, 7.5f), 0.5, 1e-6), F(FtfAudioMath.AlarmGain(1f, 15f, 7.5f)));
+        Check("AlarmGain 0.75 target at 15 s (Ep 1 0.005 x 150)", Near(FtfAudioMath.AlarmGain(0.75f, 15f, 15f), 0.75, 1e-6) && Near(FtfAudioMath.AlarmGain(0.75f, 15f, 30f), 0.75, 1e-6), "");
+        Check("CarWaitSeconds 10..60", FtfAudioMath.CarWaitSeconds(0.0) == 10f && Near(FtfAudioMath.CarWaitSeconds(0.5), 35.0, 1e-5) && Near(FtfAudioMath.CarWaitSeconds(1.0), 60.0, 1e-4), "");
+        Check("CarSpeed 4..15", FtfAudioMath.CarSpeed(0.0) == 4f && Near(FtfAudioMath.CarSpeed(1.0), 15.0, 1e-4), "");
+        Check("CarTravelSeconds 140 m at 14 m/s = 10 s", Near(FtfAudioMath.CarTravelSeconds(140f, 14f), 10.0, 1e-6), "");
+        // the car schedule is a pure function of the seed: two System.Random with one seed give the same waits, speeds and directions
+        var ra = new Random(4401); var rb = new Random(4401); bool same = true; double total = 0; int cars = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            float wa = FtfAudioMath.CarWaitSeconds(ra.NextDouble()), wb = FtfAudioMath.CarWaitSeconds(rb.NextDouble());
+            float sa = FtfAudioMath.CarSpeed(ra.NextDouble()), sb = FtfAudioMath.CarSpeed(rb.NextDouble());
+            bool da = ra.NextDouble() < 0.5, db = rb.NextDouble() < 0.5;
+            same &= wa == wb && sa == sb && da == db; total += wa; cars++;
+        }
+        Check("car schedule repeats for one seed", same, "");
+        Check("20 waits average between 10 and 60 s (S§4.4 ~35 s per spawner)", total / cars > 20 && total / cars < 50, F(total / cars));
+        Check("JumpExceeds 0.5 m threshold", !FtfAudioMath.JumpExceeds(0.3f, 0.3f, 0f, 0.5f) && FtfAudioMath.JumpExceeds(0.5f, 0.5f, 0f, 0.5f) && !FtfAudioMath.JumpExceeds(0.01f, 0f, 0.02f, FtfAudioMath.TeleportMeters), "");
+        Check("JumpExceeds rig swap (4 m)", FtfAudioMath.JumpExceeds(4f, 0f, 0f, FtfAudioMath.TeleportMeters), "");
+        string why;
+        Check("RenderGuards: good run passes", FtfAudioMath.RenderGuardsPass(60.00, 60.02, 0.0200, 3000, 5, out why) && why == "", why);
+        Check("RenderGuards: frames vs dsp 0.06 s fails", !FtfAudioMath.RenderGuardsPass(60.00, 60.06, 0.0200, 3000, 5, out why) && why.Contains("frames-dsp"), why);
+        Check("RenderGuards: mean dt 0.0215 fails", !FtfAudioMath.RenderGuardsPass(60.0, 60.0, 0.0215, 3000, 5, out why) && why.Contains("mean dt"), why);
+        Check("RenderGuards: mean dt 0.0190 fails", !FtfAudioMath.RenderGuardsPass(60.0, 60.0, 0.0190, 3000, 5, out why), why);
+        Check("RenderGuards: 1.1 % slow frames fails", !FtfAudioMath.RenderGuardsPass(60.0, 60.0, 0.0200, 3000, 33, out why) && why.Contains("slow-frame"), why);
+        Check("RenderGuards: exactly 1 % slow passes", FtfAudioMath.RenderGuardsPass(60.0, 60.0, 0.0200, 3000, 30, out why), why);
+        Check("RenderGuards: no frames fails", !FtfAudioMath.RenderGuardsPass(0.0, 0.0, 0.0, 0, 0, out why), why);
+
         Console.WriteLine("SUMMARY " + (checks - fails) + "/" + checks + (fails == 0 ? " PASS" : " FAIL"));
         return fails == 0 ? 0 : 1;
     }

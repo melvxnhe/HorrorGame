@@ -1,0 +1,6 @@
+Scenario e-rig, Linux player, 2026-12-06 05:16:35Z
+scenario e-rig: scene LookLab_Evening, stem Beds, lead 5 s, profile FtfAmbience_Evening
+capture started at scene time 5.00 s
+scenario ended at clock 40.008 s (planned 40 s)
+ambience: zone Quiet_Bedroom, bed -18.9 dB, forced False, cars active 0, alarm Off, listener rig Bed, teleports 3
+guards: frames 40.000 s, dsp 40.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02006 s, max 0.0234 s; frames > 30 ms: 0 of 1993 (0.00 %); PASS
