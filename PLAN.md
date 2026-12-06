@@ -157,3 +157,149 @@ Not done here and handed to the human (HUMAN_TODO H4, H5): the Windows / Direct3
 3. **Editor captures are not the player.** Found in M5 (DECISIONS LL13): a batch capture can differ from the built player (reflection probes were not bound). Mitigation: player captures from the Linux build are part of every lighting approval; the Windows/D3D11 player stays a human check.
 4. **The report's Unity code was never compiled.** Expect API/shader fixes; the maths must stay identical (§10.9 lists what was validated).
 5. **Lightmapper differs from the 2018 original.** Baked brightness will differ (§10.3 step 8); tune by measured luma, not by copying intensities blindly, and log every deviation.
+
+## Audio (Phase B)
+
+Lead: FABLE. Source of truth: `docs/fears-to-fathom-audio/README.md` ("the audio report", `A§`) and its detailed spec
+`docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` (`S§`). Where they differ, the spec wins (it carries the review fixes of A§17).
+Scope: the sound of the Look Lab (ambience, foley, stingers, UI sounds, voice chain, microphone component) as a reusable package plus demo hooks.
+Out of scope: story, quests, dialogue logic, scare logic, AI, saving, functional menus. Every trigger in the demo is a debug key.
+The look does not change. Hard rules 1-9 of CLAUDE.md stay in force.
+
+Status legend as above: `[ ]` open, `[~]` in progress, `[x]` done, `[!]` blocked (HUMAN_TODO.md).
+
+### Fixed decisions (each gets a row in the new "Audio" block of DECISIONS.md)
+
+| Topic | Decision |
+|---|---|
+| Engine audio | Built-in Unity audio, no middleware, no paid assets (S§1). 48 kHz. |
+| Package | `Assets/FtfAudio/`, assemblies `FtfAudio` and `FtfAudio.Editor`. May reference `FtfLook`. Never references `LookLab*`. `FtfLook*` never references `FtfAudio` (S§1). |
+| Demo | Audio enters `Assets/LookLab/` only through generator code: `LookLabAssembler` step "Audio" under `LookLabRuntime/Audio`; `SetBuilder` only for the rug rectangles (S§10.1). Audio objects are rebuilt on every assembler run. |
+| Mixer | One mixer, groups and leaves of S§2.1, snapshots `Play`, `PreScare`, `Death`, `Menu` (S§2.2). No effects, no master limiter (S§2.1, S§15). Built by code; fallback `FtfAudioBus` (S§2.3). |
+| Anchor | Master offset +5 dB over Ep 1; evening walk render −30.0 ± 1.5 LUFS-I; R_E −31.1, R_N −39.6 LUFS (S§0). |
+| Listener | Exactly one `AudioListener`, unparented, always active, follows the active rig through `FtfListenerFollower` and `FtfRigSwitcher.RigChanged` (S§10.2). Assembler check becomes "active AudioListener == 1". |
+| Footsteps | New `Stepped` event in `FtfHeadBob`, step phase 0.75, no bob value changed (S§5.1). Surface by PhysicMaterial (S§5.2). |
+| Verification | `Tools/audio_check.py` (wraps `docs/fears-to-fathom-audio/tools/audiometrics.py`, which is not edited; the two helpers of S§11.1 live in `Tools/`). Results in `AUDIO_LOG.md`. Renders by `AudioRenderer` in the built Linux player (S§11.1); fallbacks S§14 R1-R3. |
+| Sounds | Free licenses only, no NC/ND. Freesound is not used (no login). Footsteps: Kenney "Impact Sounds" (CC0) wanted, but kenney.nl refuses automated downloads (HTTP 403, 2026-12-06): synthesised placeholder sets (`Tools/audio_synth/`) until the human downloads the pack (HUMAN_TODO H14). Beds N01/N02, hum N04, alarm N10, heartbeat N18, doorbell N20, glitch N15, menu music N21: our own Python synthesis in `Tools/audio_synth/` (own work, regenerable). ElevenLabs Sound Effects: N14, N16, N17, N19, N11, N12, N13, N23. ElevenLabs TTS: N22, N24. Car loop N09: synthesis or CC0. Exclusion list of S§13 applies (rule 5). |
+| ElevenLabs | Plan "creator" (H8). Scripts in `Tools/elevenlabs/`. Key only from env `ELEVENLABS_API_KEY`. Prompts and settings in `Assets/FtfAudio/Generated/prompts.md`. One CREDITS.md row per file (product, date, plan, prompt, voice settings). `Tools/audio_check.py --secrets` and the build/verify scripts fail if a key-shaped string is in the tree. |
+| Keys | Free keys only (S§10.3): K, Y, U, R, V, I, 6, 7, 8, plus 9 and 0 for the two options below. Listed in README.md, LOOKLAB.md and the F1 panel. |
+
+#### Two places where the brief and the spec differ (Lead decision, flagged for the human as H13)
+
+| # | Brief | Spec (Ep 1 evidence) | Decision |
+|---|---|---|---|
+| T1 | F6 texting window -> message sound. F5 title card -> silence/fade. | F6: no sound on open/close. F5: no sound of its own, beds keep playing (S§6.1, KS§6, KS§8). | Both are built as options of the package, **off by default** (Ep 1 behaviour, A-SILENT-UI stays valid). `incomingMessageSound`: a sound only when the texting window shows an incoming message, never on open/close. `titleCardBedFade`: beds ramp to silence under the card (1.0 s out, 1.0 s back). Key 9 switches both on in the Look Lab. Rendered and measured in both states (AR-F5/AR-F6 and AR-F5-opt/AR-F6-opt). The human picks the default by ear. |
+| T2 | AM3 rig-switch handling (ducking). | No audio change on a rig switch; beds play through the black (S§6.1, S§15, KS§5.6). | "Rig-switch handling" = listener move at the swap, Doppler guard, `Menu` snapshot. A duck option `rigSwitchDuckDb` exists, **default 0 dB = Ep 1**. Key 0 sets it to −12 dB in the Look Lab (ramp with the fade, [ours]). A-RIG is measured with the default; AR-RIG-opt records the option. The human picks by ear. |
+
+Both options are code-level volume ramps on the bed sources, not mixer effects, so S§15 "no ducking" holds for the default.
+
+### Milestones
+
+Each milestone: own branch, small commits, closed by `Tools/audio_check.py` on its renders + the full look suite (A-LOOK) + Lead approval, then merge to `main`.
+Look suite = HANDOVER "Check that nothing is broken": ValidateBatch, UiLookCheck 37/37, CameraFeelCheck 76/76, LookVerify 49/49, the three shell tests, look_check 32/32. Run once before Phase B starts (baseline in AUDIO_LOG.md) and at every milestone exit.
+Every milestone appends rows to `AUDIO_LOG.md` (render, metric, value, target, pass/fail) and updates CREDITS.md and DECISIONS.md.
+
+#### AM0 Setup (branch `audio-m0-setup`)
+| Task | Owner | Status |
+|---|---|---|
+| Read A§14, A§15, A§17 and the spec; write this section | FABLE | [x] |
+| Look suite baseline before any change, logged | HAIKU | [x] all pass 2026-12-06 |
+| `FtfAudio` skeleton, both asmdefs, `LookLab*` references, `.gitattributes` (`*.mixer`; check audio is LFS) | SONNET | [x] 2026-12-06 (DECISIONS A11, A12) |
+| `FtfAudioSetup.ValidateBatch` (AudioManager, S§9.1) and `FtfAudioImportRules` (S§9.2) | SONNET | [x] ValidateBatch 2026-12-06 (A6); `FtfAudioImportRules` moved to AM1, where the first audio files enter |
+| `FtfAudioMixerBuilder` by reflection with FTF-CHECK lines; decide mixer or `FtfAudioBus` (S§2.3, R5) | OPUS | [x] mixer, 0 fails (A7) |
+| `FtfAudioRenderCapture`, `FtfAudioEventLog`, `Tools/unity/audio_render.sh`; Step 0 tone render in the Linux player (S§11.1) | OPUS | [x] AudioRenderer silent; listener tap 21/21 in Editor and player (A2-A4) |
+| Step 0 unscaled-time check: a rig switch is 2.5 s of rendered audio (R8) | OPUS | [x] real-time tap: unscaled clock = DSP clock (A5); AR-RIG render in AM1 |
+| `Tools/audio_check.py` (target table of S§11.3, secrets check), `AUDIO_LOG.md`, `Tools/elevenlabs/` with one test call | SONNET | [x] `step0`/`assets`/`render` modes, 29 tests; `check_secrets.py` in build and verify; test call = `usage.py` (plan creator, 0 used); no generation yet |
+| Source catalogue: Kenney files, synthesis list, ElevenLabs list against S§13; CREDITS.md layout for audio | HAIKU | [x] CREDITS layout; Kenney blocked (H14), synthesis in `Tools/audio_synth/` (A9); catalogue kept outside the repo until files are used |
+
+Acceptance: Step 0 passes (sample peak −20.0 ± 0.1 dBFS, RMS −23.0 ± 0.1, 48 000 Hz, silence share 0); A-PAN first data point logged; mixer route decided and validated (all groups, snapshots, exposed names); rig switch = 2.5 s on the WAV clock or `useUnscaledTime = false` in renders; A-LOOK passes; no key string in the tree.
+If `AudioRenderer` gives silence: record why in DECISIONS.md and use S§14 R3 (a) PulseAudio null sink, then (b), then (c).
+Exit: audio_check Step 0 + look suite + Lead approval.
+
+#### AM1 Ambience (branch `audio-m1-ambience`)
+| Task | Owner | Status |
+|---|---|---|
+| Synthesise N01, N02, N03, N04, N09, N10 (`Tools/audio_synth/`), check each asset (A-LOOP, A-SPEC, A-WIDTH, A-ASSET) | OPUS (design) / HAIKU (runs) | [ ] |
+| `FtfAudioImportRules` (AssetPostprocessor, S§9.2), moved from AM0 | SONNET | [ ] |
+| `FtfAudioSourcePreset`, `FtfAudioCue`, `FtfAudioPlayer`, `FtfAmbienceProfile`, `FtfAmbienceController`, `FtfAudioZone` (S§3, S§4) | SONNET | [ ] |
+| Evening and night profiles; night opening drone schedule; hard cut on key N, `Play` at scene load (S§2.2) | SONNET | [ ] |
+| Positional sources: room hum, alarm clock (key R), located emitter, `FtfVehicleSpawner` (key 6), bed level key 7 (S§4.3, S§4.4) | SONNET | [ ] |
+| `FtfListenerFollower`; assembler step "Audio"; check "== 1"; play-mode test across all rig switches (S§10.1, S§10.2) | SONNET | [ ] |
+| Walk driver `LookLabViewer.SetScriptedInput`, `LookLabAudioCapture` scenarios (S§11.1) | SONNET | [ ] |
+| Renders AR-E/N-walk, -quiet, -step, AR-N-open, AR-LOOP, AR-CARS, AR-ROLL, AR-RIG; log | HAIKU | [ ] |
+
+Acceptance: A-ANCH (bed + hum part; final with steps in AM2), A-BED-E, A-BED-N, A-STEP-BED, A-RAMP, A-QUIET, A-DRONE, A-HUM, A-ROLL, A-PAN, A-LOOP, A-SPEC, A-WIDTH, A-SIL, A-RIG, A-LIST, A-TP, A-ASSET, A-LOOK. Audio objects survive two assembler runs in a row (same FTF-CHECK lines).
+Exit: audio_check + look suite + Lead approval.
+
+#### AM2 Foley (branch `audio-m2-foley`)
+| Task | Owner | Status |
+|---|---|---|
+| `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [ ] |
+| Kenney footstep sets wood, carpet, grass, concrete: trim, level-match within 3 LU, 48 kHz, CREDITS rows | HAIKU | [ ] |
+| `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [ ] |
+| No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [ ] |
+| Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [ ] |
+| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [ ] |
+
+Acceptance: A-ANCH (final), A-FEET-E, A-FEET-N, A-FEET-SET, A-CARPET, A-INT, A-2PC, A-STILL, A-REP, A-UNIQ, A-JIT, A-SURF, A-LRA (walking), A-TP, A-ASSET, A-LOOK with the bob samples bit-identical.
+Note: the Look Lab has no usable doors or switches as game systems; prop sounds are cues on a debug key, no interaction system is built.
+Exit: audio_check + look suite + Lead approval.
+
+#### AM3 Events and mic (branch `audio-m3-events`)
+| Task | Owner | Status |
+|---|---|---|
+| ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [ ] |
+| `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [ ] |
+| UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [ ] |
+| Options T1 and T2 (`incomingMessageSound`, `titleCardBedFade`, `rigSwitchDuckDb`), keys 9 and 0, DECISIONS rows | SONNET | [ ] |
+| Rig-switch handling: `ListenerTeleported`, Doppler guard (R6) | SONNET | [ ] |
+| Voice chain: narration 2D, phone band baked offline, body vocalisations (S§7) | OPUS | [ ] |
+| `FtfMicInput`, `FtfMicTrigger`, unit tests on synthetic buffers; `FtfLevelMeter` in FtfLook.UI; keys V and I (S§8) | OPUS (maths) / SONNET (UI) | [ ] |
+| Audio lines in the F1 panel; new keys in `LookLabKeyMap`, key tour, README.md, LOOKLAB.md | SONNET | [ ] |
+| Renders AR-K, AR-Y, AR-U, AR-X-N, AR-F4/F5/F6/F7 (+ -opt), AR-RIG-opt, AR-TOUR; log | HAIKU | [ ] |
+
+Acceptance: A-PRE, A-K, A-Y, A-U, A-X, A-RISE, A-TAIL, A-NOTIF, A-SILENT-UI (defaults), A-MENU, A-RIG (default), A-STING-SPEC, A-T20, A-VOICE, A-MIC, A-TP and A-LRA on AR-TOUR, A-ASSET, A-LOOK (UiLookCheck with the meter rows). Option renders: message sound onset ≤ 20 ms after the message frame; title-card fade and duck values logged, no target.
+Exit: audio_check + look suite + key tour + Lead approval.
+
+#### AM4 Review and handover (branch `audio-m4-review`)
+| Task | Owner | Status |
+|---|---|---|
+| Full render set S§11.2, every target of S§11.3, final rows in AUDIO_LOG.md; reference WAVs in `Captures/audio/` (LFS) | HAIKU | [ ] |
+| Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [ ] |
+| Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [ ] |
+| Credits check: every audio file has a CREDITS.md row; licenses; rule 5 exclusion list | HAIKU | [ ] |
+| Fix or rebut every issue in writing in REVIEW_LOG.md | FABLE | [ ] |
+| Windows and Linux builds by CLI; Linux player key tour with audio | HAIKU / SONNET | [ ] |
+| Docs: CLAUDE.md audio section, HANDOVER.md, README.md, LOOKLAB.md, `Assets/FtfAudio/README.md` | SONNET, checked by FABLE | [ ] |
+| HUMAN_TODO: H10 listening sign-off (S§12 list), H11 Windows microphone test, H12 Windows build audio (with H5), H13 choice on T1/T2 | FABLE | [ ] |
+
+Acceptance: all S§11.3 targets pass or carry a DECISIONS row; both reviews and the credits check answered issue by issue; builds without errors; look suite passes; secrets check passes.
+Exit: Lead sign-off. Listening, microphone and Windows audio stay open for the human.
+
+### Order of work and gates
+
+1. Look suite baseline. Nothing else starts before it is logged.
+2. **Step 0 gate (AM0)**: tone render in the Linux player, mixer by reflection, unscaled-time check. A failure picks a fallback (R1-R3, R5, R8) and gets a DECISIONS row. No ambience work before this gate.
+3. Sound sourcing runs beside AM0 and AM1 (HAIKU). No file enters `Assets/FtfAudio/Audio/` without a CREDITS.md row and an asset check.
+4. AM1 before AM2: the anchor needs beds first; steps are levelled against R_E.
+5. The `FtfHeadBob` change is the only edit to FtfLook runtime code. It lands alone, with the golden test, before any footstep code.
+6. AM3 needs the mixer snapshots (AM0) and the bed levels (AM1). ElevenLabs runs only after the secrets check exists.
+7. Every milestone: audio_check, look suite, Lead approval, merge to `main`, next branch from `main`.
+8. Escalation: SONNET fails twice -> OPUS with the log. HAIKU needs judgment -> SONNET.
+
+### Risks the Lead is tracking (audio; numbers from S§14)
+
+| # | Risk | Plan |
+|---|---|---|
+| R1-R3 | No audio device in the container; batch or player render may be silent | Step 0 decides. Render in the built Linux player under Xvfb, no `-nographics`. Fallbacks: PulseAudio null sink, `OnAudioFilterRead` tap, offline Python mixer. |
+| R5 | Mixer authoring API is internal | Reflection builder with validator; fallback `FtfAudioBus` with the same names. |
+| R8 | Snapshot and unscaled-time timing in offline renders | Event log on the WAV clock, tolerance one frame; Step 0 rig-switch check. |
+| R9 | Assembler wipes `LookLabRuntime` | All audio objects come from the assembler step; two-run check in AM1. |
+| R10 | `FtfHeadBob` change alters the camera feel | Golden test, CameraFeelCheck 76/76, look suite at every exit. |
+| R6 | Doppler spike when the listener jumps | `ListenerTeleported`, Doppler 0 for two frames. |
+| R11 | Licenses, ElevenLabs terms, sound-alikes of the game | CREDITS row per file, exclusion list S§13, credits check in AM4. |
+| R4, R7, R12 | No microphone, Bluetooth profile switch, Windows audio never run | Unit tests and `Inject`; human checks H11, H12. |
+| new | Nobody here can listen | Targets are measured only; every by-ear item of S§12 goes to H10. No claim of "sounds right" in any log. |
+| new | No Freesound; synthesised beds and Kenney steps may miss the character targets (A-SPEC, A-FEET-SET, N05 "one session") | Asset checks before use; ElevenLabs is not allowed for beds or steps (S§13), so a miss is solved by synthesis changes or another CC0 library, with a DECISIONS row. |
+| new | API key leak | Key from env only (placeholder in this container); secrets check in audio_check and the build scripts. |
+| new | Brief and spec differ (T1, T2) | Options off by default, measured both ways, human choice H13. |

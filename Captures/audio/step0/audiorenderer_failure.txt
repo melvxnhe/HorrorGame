@@ -1,0 +1,21 @@
+Step 0 (S§11.1) with AudioRenderer: evidence of the failure (DECISIONS A2). Written 2026-12-06 from the batch Editor logs.
+Unity 6000.3.29f1, Linux cloud container, no sound device. FMOD at start (batch Editor, then Linux player):
+  FMOD failed to initialize the output device.: "Error initializing output device. " (60)
+  Forced to initialize FMOD to to the device driver's system output rate 48000, this may impact performance and/or give inconsistent experiences compared to selected sample rate 48000
+  FMOD failed to initialize the output device.: "Error initializing output device. " (60)
+
+Run 1 (run_FtfAudio_EditorTools_FtfAudioStep0_RunBatch_20261206_030744.log): AudioRenderer.Start() true, GetSampleCountForCaptureFrame() = 0 in every frame:
+  FTF-AUDIO frame 2 update 1 samples 0 empty 1 clock 0.000 dt 0.0200 unscaledDt 0.2445
+  FTF-AUDIO frame 251 update 250 samples 0 empty 250 clock 0.000 dt 0.0200 unscaledDt 0.0001
+  FTF-STEP0 AudioRenderer delivered 0 samples in 300 frames (outputSampleRate 48000, driverCaps Stereo, config 48000/Stereo)
+  FTF-RESULT FAIL
+
+Run 2 (run_FtfAudio_EditorTools_FtfAudioStep0_RunBatch_20261206_031753.log): renderFixedCount on (960 samples asked per frame), Render() returns true, but every sample is 0.0:
+  FTF-AUDIO render start Captures/audio/step0/step0_editor.wav rate 48000 ch 2 fps 50
+  FTF-AUDIO frame 2 update 1 samples 960 empty 1 renderFail 0 clock 0.000 dt 0.0200 unscaledDt 0.2789
+  FTF-AUDIO frame 251 update 250 samples 960 empty 250 renderFail 0 clock 4.980 dt 0.0200 unscaledDt 0.0003
+  FTF-AUDIO render done Captures/audio/step0/step0_editor.wav 54.500 s
+  step0_editor.wav: 48000 Hz, 2616000 frames x 2 ch, max |x| = 0.0 (file deleted after this note; 20 MB of zeros)
+
+Working route: FtfAudioCaptureMode.ListenerTap (S§14 R3 b): step0_editor_tap.wav (batch Editor) and step0_player_tap.wav
+(Linux player, cameras off), both 21/21 in: python3 Tools/audio_check.py step0 <wav>

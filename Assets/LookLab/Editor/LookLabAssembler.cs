@@ -211,6 +211,12 @@ namespace LookLab.EditorTools
 
             var alGo = new GameObject("AudioListener"); alGo.transform.SetParent(root.transform, false); alGo.AddComponent<AudioListener>();
 
+            // audio (Phase B, S§10.1): everything under LookLabRuntime/Audio is rebuilt on every run (assembler trap R9)
+            var audioGo = new GameObject("Audio"); audioGo.transform.SetParent(root.transform, false);
+            var audioRoot = audioGo.AddComponent<FtfAudioRoot>();
+            audioRoot.mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(FtfAudio.EditorTools.FtfAudioMixerBuilder.MixerPath);
+            if (audioRoot.mixer == null) { Debug.LogError("FTF-BUILD mixer missing: " + FtfAudio.EditorTools.FtfAudioMixerBuilder.MixerPath + " (run FtfAudioMixerBuilder.BuildBatch)"); res.fails++; }
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, scenePath);
             Debug.Log("FTF-BUILD scene saved " + scenePath);
@@ -251,6 +257,10 @@ namespace LookLab.EditorTools
             Check(r, n + "active cameras == 1", cams == 1, cams);
             Check(r, n + "active MainCamera == 1", mains == 1, mains);
             Check(r, n + "active AudioListener <= 1", listeners <= 1, listeners);
+
+            var ar = UnityEngine.Object.FindFirstObjectByType<FtfAudioRoot>(FindObjectsInactive.Include);
+            Check(r, n + "audio root LookLabRuntime/Audio with the FtfAudio mixer (S§10.1)", ar != null && ar.mixer != null && ar.transform.parent != null && ar.transform.parent.name == RootName,
+                  ar != null && ar.mixer != null ? ar.mixer.name : "null");
 
             var sw = UnityEngine.Object.FindFirstObjectByType<FtfRigSwitcher>(FindObjectsInactive.Include);
             Check(r, n + "switcher present", sw != null, sw != null);

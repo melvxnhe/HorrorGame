@@ -1,0 +1,1311 @@
+#!/usr/bin/env python3
+"""audio_check.py - Phase B acceptance checker (the audio counterpart of look_check.py).
+
+Spec: docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md ("S§"), targets table S§11.3.
+Measurements: docs/fears-to-fathom-audio/tools/audiometrics.py only (imported, never edited).
+Needs numpy, scipy, soundfile (the venv /home/user/ftf_audio_work/venv has them).
+
+    python Tools/audio_check.py assets Assets/FtfAudio/Audio/            # asset hygiene, every file under it
+    python Tools/audio_check.py assets some_bed.wav foot1.wav foot2.wav
+    python Tools/audio_check.py render walk.wav --target A-ANCH,A-LRA --stem-dir stems/ --events walk.csv
+    python Tools/audio_check.py render night_feet.wav --target A-FEET-N --events n.csv --ref evening_feet.wav --ref-events e.csv
+
+Output: one line per check   PASS|FAIL|INFO <file> <check> <value> <target>   (no spaces inside a field), then a count.
+Exit code 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
+
+---------------------------------------------------------------------------------------------------
+MODE assets   (S§11.3 A-ASSET, A-LOOP, A-SPEC, A-WIDTH, A-FEET-SET, A-UNIQ(count), A-STING-SPEC, A-T20, A-RISE, A-VOICE)
+---------------------------------------------------------------------------------------------------
+The category comes from the folder under Assets/FtfAudio/Audio/ (table FOLDER_CATEGORY: the path components
+are matched anywhere in the path, so a copy in a temp folder works) refined by keywords in the file name
+(night/evening, hum, car, alarm, low/heart/big, phone/radio). A sidecar `<file>.check.json` overrides:
+    {"category": "bed_night", "loop": true, "min_len_s": 120, "tp_max_dbtp": -3, "roomtone": false}
+Categories: see CATEGORIES (channels, true-peak limit, loop, minimum length per S§9.2, S§4.5, S§11.3).
+
+---------------------------------------------------------------------------------------------------
+MODE render   (S§11.3 render targets; --target ID[,ID...] ; ID = key of RENDER_TARGETS, "-E"/"-N" suffix = --tod)
+---------------------------------------------------------------------------------------------------
+  <wav>            the mix render (48 kHz float stereo, S§11.1); other rates are resampled with soxr
+  --stem-dir DIR   stems written by the capture: Beds.wav, Underscore.wav, Positional.wav, Footsteps.wav,
+                   Stings2D.wav, Located3D.wav (any case). A missing stem falls back to <wav> with an INFO line
+                   (use it when you pass the stem itself as <wav>).
+  --events CSV     event log of FtfAudioEventLog, columns t,cue,clip,gainDb,pitch,x,y,z,group,surface
+                   (t = rendered samples / 48000 = the WAV clock, S§11.1)
+  --ref WAV / --ref-events CSV   second render: A-FEET-N (the evening one), A-PAN (the dual-mono one)
+  --tod e|n        evening / night constants (needed by A-STEP-BED, A-QUIET, A-K, A-Y, A-U, A-FEET-N ...)
+  --t a,b,c        explicit event times (s); otherwise taken from the event log by --cue-regex (default per target)
+  --window a,b     restrict the measurement to [a,b] s (A-ANCH, A-BED, A-QUIET, A-LRA, A-TP)
+  --mode walk|sprint|tour   A-INT (walk or sprint segment), A-LRA (walk <= 6 LU, tour >= 20 LU)
+  --step-len S     clip length used for the step window of A-FEET (default 0.30 s; --clips-dir looks it up per clip)
+  --ep1-exact      A-JIT expects pitch 1.00 and gain 0 (FtfFootsteps.ep1Exact)
+  --dists 1,2,4,8 --min-dist 1 --seg-len 3   A-ROLL
+
+Where the spec leaves something open, the choice is a comment at the function (search for "ASSUMPTION").
+Two helpers named in S§11.1 are public: cut_swap_time() and step_stats().
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import re
+import sys
+
+import numpy as np
+import soundfile as sf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "docs", "fears-to-fathom-audio", "tools")))
+import audiometrics as am  # noqa: E402
+
+FS = 48000
+AUDIO_EXT = (".wav", ".flac", ".ogg", ".mp3", ".aif", ".aiff")
+
+# ==========================================================================================================
+# CONSTANTS (one table; the S§ citation is on every row)
+# ==========================================================================================================
+R_E = -31.1   # S§0 evening loud bed, ST p50 (LUFS)
+R_N = -39.6   # S§0 night loud bed, ST p50 (LUFS)
+RAMP_S = 0.75  # S§4.2 bed level change ramp, linear in dB
+
+
+def c(center, tol):
+    return (center - tol, center + tol)
+
+
+# id -> (lo, hi, citation).  None = open side.
+TARGETS = {
+    # ---- render targets, S§11.3 -------------------------------------------------------------------
+    "A-ANCH":          (*c(-30.0, 1.5), "S§0, S§11.3 LUFS-I"),
+    "A-BED-E":         (*c(R_E, 1.0), "S§11.3 ST p50, F§11+G"),
+    "A-BED-N":         (*c(R_N, 1.0), "S§11.3 ST p50, F§11+G"),
+    "A-STEP-BED-E":    (*c(12.0, 0.3), "S§11.3, S§4.2 [C] KS§4.2 |dB| after-before"),
+    "A-STEP-BED-N":    (*c(14.0, 0.3), "S§11.3, S§4.2 [C] KS§4.2 |dB| after-before"),
+    "A-RAMP":          (*c(0.60, 0.08), "S§11.3 10-90 % of a 0.75 s linear-dB ramp = 0.60 s (B-08)"),
+    "A-QUIET-E":       (*c(-43.1, 1.0), "S§11.3, S§4.2 quiet zone"),
+    "A-QUIET-N":       (*c(-53.6, 1.0), "S§11.3, S§4.2 quiet zone"),
+    "A-DRONE-P50":     (*c(R_N + 1, 2.0), "S§11.3 A-DRONE Underscore ST p50 0-80 s"),
+    "A-DRONE-SPREAD":  (5.0, 9.0, "S§11.3 A-DRONE p95-p50"),
+    "A-DRONE-BED-T":   (*c(5.5, 0.02), "S§11.3 A-DRONE bed starts at 5.5 s +-1 frame"),
+    "A-HUM":           (*c(R_E - 17.5, 2.0), "S§11.3 A-HUM, S§4.3 first 10 s Positional stem"),
+    "A-FEET-E":        (*c(R_E - 4.4, 2.0), "S§11.3, S§5.5 K-weighted step level median"),
+    "A-FEET-N":        (*c(-10.4, 0.3), "S§11.3, S§5.5 night - evening step level"),
+    "A-CARPET":        (*c(0.0, 2.0), "S§11.3 carpet vs wood median"),
+    "A-INT-WALK":      (*c(0.725, 0.02), "S§11.3, S§5.1 walk interval"),
+    "A-INT-SPRINT":    (*c(0.599, 0.02), "S§11.3, S§5.1 sprint interval"),
+    "A-INT-SD":        (None, 0.03, "S§11.3 interval SD at constant speed"),
+    "A-STILL":         (0, 0, "S§11.3 onsets while standing"),
+    "A-REP":           (0, 0, "S§11.3, S§5.4 same clip twice in a row on one surface"),
+    "A-JIT-PITCH":     (0.97, 1.03, "S§11.3, S§5.4"),
+    "A-JIT-GAIN":      (-1.0, 1.0, "S§11.3, S§5.4 dB"),
+    "A-PRE-DT":        (*c(4.5, 0.05), "S§11.3 A-PRE sting onset - cut"),
+    "A-PRE-DT-MIN":    (3.0, None, "S§11.3 A-PRE (hard floor, KS§5.2)"),
+    "A-PRE-DIP":       (None, -20.0, "S§11.3 A-PRE scare_to_bed pre_dip_lu"),
+    "A-K-E":           (20.0, 26.0, "S§11.3 A-K ratio_lu evening"),
+    "A-K-N":           (28.0, 34.0, "S§11.3 A-K ratio_lu night"),
+    "A-K-PEAK":        (*c(-8.0, 1.0), "S§11.3 A-K peak_lufs_m, S§0"),
+    "A-RISE-K":        (4.0, 80.0, "S§11.3 A-RISE, S§6.2 ms"),
+    "A-Y-E":           (*c(13.0, 3.0), "S§11.3 A-Y ratio_lu evening (R_E+13)"),
+    "A-Y-N":           (*c(22.0, 3.0), "S§11.3 A-Y ratio_lu night (R_N+22)"),
+    "A-Y-RISE-E":      (300.0, 1000.0, "S§11.3 A-Y rise ms evening"),
+    "A-Y-RISE-N":      (None, 30.0, "S§11.3 A-Y rise ms night"),
+    "A-U-E":           (*c(12.0, 3.0), "S§11.3 A-U ratio_lu evening"),
+    "A-U-N":           (*c(22.0, 3.0), "S§11.3 A-U ratio_lu night"),
+    "A-X-DT":          (None, 0.02, "S§11.3 A-X onset vs X frame (s)"),
+    "A-X-PEAK":        (*c(-9.0, 2.0), "S§11.3 A-X M max LUFS"),
+    "A-TP":            (None, -1.0, "S§11.3 A-TP dBTP, F§16"),
+    "A-LRA-WALK":      (None, 6.0, "S§11.3 A-LRA walking LU"),
+    "A-LRA-TOUR":      (20.0, None, "S§11.3 A-LRA tour LU"),
+    "A-ROLL":          (*c(-6.0, 0.3), "S§11.3 A-ROLL dB per doubling beyond min"),
+    "A-PAN-CH":        (*c(-3.0, 0.3), "S§11.3 A-PAN per-channel rms diff mono vs dual-mono"),
+    "A-PAN-LUFS":      (*c(0.0, 0.3), "S§11.3 A-PAN mono render vs 1-channel file"),
+    "A-SIL":           (None, 0.02, "S§11.3 A-SIL silence_share(-30 LU)"),
+    "A-NOTIF-DT":      (None, 0.02, "S§11.3 A-NOTIF onset vs Show() frame (s)"),
+    "A-NOTIF-RATIO":   (*c(15.0, 2.0), "S§11.3 A-NOTIF ratio_lu"),
+    "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
+    "A-SILENT-DST":    (None, 0.5, "S§11.3 A-SILENT-UI |dST p50| LU"),
+    "A-MENU-DOWN":     (60.0, None, "S§11.3 A-MENU dB down within 20 ms of the swap"),
+    "A-MENU-WITHIN":   (None, 0.02, "S§11.3 A-MENU s after the swap"),
+    "A-MENU-DRONE":    (*c(-23.9, 1.0), "S§11.3 A-MENU drone ST p50"),
+    "A-RIG-DST":       (None, 0.5, "S§11.3 A-RIG |dST p50| LU in one zone"),
+    "A-RIG-LISTENER":  (None, 0.02, "S§11.3 A-RIG listener moved at the swap (s)"),
+    # ---- asset targets (S§4.5, S§4.6, S§5.5, S§6.2, S§7, S§9.2, S§11.3) ------------------------------
+    "ASSET-RATE":      (FS, FS, "S§9.2 / A-ASSET Hz"),
+    "ASSET-CLIP":      (0, 0, "A-ASSET clipping runs"),
+    "ASSET-DUALMONO":  (None, 0.98, "S§9.2 / A-ASSET stereo corr"),
+    "LOOP-SILENCE":    (None, 0.050, "S§4.5 longest |x|<1e-5 run (s)"),
+    "LOOP-ST":         (-6.0, None, "S§4.5 ST p10 - p50 (LU)"),
+    "BED-LOW-SHARE":   (0.80, None, "S§4.6 / A-SPEC power share < 250 Hz"),
+    "BED-PRESENCE":    (None, -30.0, "S§4.6 / A-SPEC presence 4-8k re total (dB)"),
+    "BED-CENTROID":    (120.0, 300.0, "S§4.6 / A-SPEC Hz"),
+    "WIDTH-E":         (0.5, 0.85, "S§4.6 / A-WIDTH evening corr"),
+    "WIDTH-N":         (0.3, 0.6, "S§4.6 / A-WIDTH night corr"),
+    "HUM-LRA":         (None, 1.0, "S§4.6 LRA (LU)"),
+    "HUM-CENTROID":    (200.0, 400.0, "S§4.6 Hz"),
+    "FEET-SET":        (None, 3.0, "S§5.5 / A-FEET-SET k_weighted_level max-min (LU)"),
+    "FEET-LEN":        (0.15, 0.40, "S§5.5 clip length (s)"),
+    "FEET-COUNT":      (5, None, "S§11.3 A-UNIQ clips per surface (8 preferred)"),
+    "FEET-CENTROID":   (200.0, 350.0, "S§5.5 wood centroid Hz (advisory)"),
+    "STING-CENTROID":  (1000.0, 3300.0, "S§6.2 / A-STING-SPEC Hz"),
+    "STING-LOW-SHARE": (None, 0.15, "S§6.2 / A-STING-SPEC power share < 250 Hz"),
+    "LOWHIT-LOW-SHARE": (0.80, None, "S§6.2 low hit share < 250 Hz"),
+    "HEART-CENTROID":  (20.0, 120.0, "S§6.2 heartbeat sub-bass, centroid ~50 Hz"),
+    "STING-T20":       (3.0, 5.0, "S§6.2 / A-T20 s"),
+    "STING-RISE":      (4.0, 80.0, "S§6.2 big sting rise ms"),
+    "LOW-RISE":        (None, 30.0, "S§6.2 low hit rise ms"),
+    "VOICE-LUFS":      (*c(-23.0, 1.0), "S§7 / A-VOICE LUFS-I asset"),
+    "VOICE-NOISE":     (None, -70.0, "S§7 noise floor dBFS (room-tone take)"),
+    "PHONE-NOISE":     (None, -60.0, "S§7 phone voice noise floor dBFS"),
+    "PHONE-HF":        (None, -60.0, "S§7 / A-VOICE phone presence+air re total dB"),
+}
+
+
+def lim(key):
+    lo, hi, _ = TARGETS[key]
+    return lo, hi
+
+
+# category -> channels ("mono"|"stereo"|"any"), true-peak limit dBTP, default loop, minimum length s (S§9.2, S§4.5, S§11.3 A-ASSET)
+CATEGORIES = {
+    "bed_evening": dict(ch="stereo", tp=-3.0, loop=True, min_len=120.0),
+    "bed_night":   dict(ch="stereo", tp=-3.0, loop=True, min_len=120.0),
+    "bed":         dict(ch="stereo", tp=-3.0, loop=True, min_len=120.0),
+    "underscore":  dict(ch="stereo", tp=-3.0, loop=False, min_len=None),
+    "room_hum":    dict(ch="mono", tp=-3.0, loop=True, min_len=60.0),
+    "car_loop":    dict(ch="mono", tp=-3.0, loop=True, min_len=10.0),
+    "alarm_loop":  dict(ch="mono", tp=-3.0, loop=True, min_len=2.0),
+    "positional":  dict(ch="mono", tp=-1.0, loop=False, min_len=None),
+    "footstep":    dict(ch="mono", tp=-1.0, loop=False, min_len=None),
+    "prop":        dict(ch="mono", tp=-1.0, loop=False, min_len=None),
+    "sting_big":   dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "sting_low":   dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "sting_heart": dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "sting":       dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "ui":          dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "voice":       dict(ch="mono", tp=-3.0, loop=False, min_len=None),
+    "voice_phone": dict(ch="mono", tp=-3.0, loop=False, min_len=None),
+    "music":       dict(ch="stereo", tp=-3.0, loop=False, min_len=None),
+}
+
+# folder (path components under Assets/FtfAudio/Audio/) -> base category; matched anywhere in the path, longest first.
+FOLDER_CATEGORY = [
+    (("Ambience", "Beds"), "bed"),
+    (("Ambience", "Underscore"), "underscore"),
+    (("Ambience", "Positional"), "positional"),
+    (("Foley", "Footsteps"), "footstep"),
+    (("Foley", "Props"), "prop"),
+    (("Stingers",), "sting"),
+    (("UI",), "ui"),
+    (("Voice",), "voice"),
+    (("Music",), "music"),
+]
+# file-name keywords refining the base category (checked in order)
+NAME_REFINE = {
+    "bed": [(("night",), "bed_night"), (("evening", "dusk"), "bed_evening")],
+    "positional": [(("hum", "roomtone", "room_tone", "fridge"), "room_hum"), (("car", "drive", "vehicle"), "car_loop"),
+                   (("alarm",), "alarm_loop")],
+    "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
+              (("big", "jumpscare", "scare"), "sting_big")],
+    "voice": [(("phone", "radio", "tv"), "voice_phone")],
+}
+
+
+# ==========================================================================================================
+# Report
+# ==========================================================================================================
+def _s(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, np.integer)):
+        return str(int(v))
+    if isinstance(v, (float, np.floating)):
+        if math.isnan(v):
+            return "nan"
+        if math.isinf(v):
+            return "inf" if v > 0 else "-inf"
+        return f"{v:.3f}".rstrip("0").rstrip(".") if abs(v) < 1e4 else f"{v:.1f}"
+    return str(v).replace(" ", "_")
+
+
+def _target(lo, hi):
+    if lo is None and hi is None:
+        return "-"
+    if lo is None:
+        return f"<={_s(hi)}"
+    if hi is None:
+        return f">={_s(lo)}"
+    return f"[{_s(lo)},{_s(hi)}]"
+
+
+class Report:
+    def __init__(self, quiet=False):
+        self.rows = []
+        self.quiet = quiet
+        self.file = "-"
+
+    def add(self, status, check, value, target):
+        row = (status, self.file, check, _s(value), target)
+        self.rows.append(row)
+        if not self.quiet:
+            print(" ".join(row))
+
+    def info(self, check, value, target="-"):
+        self.add("INFO", check, value, target)
+
+    def rng(self, check, value, key=None, lo=None, hi=None, tol=1e-9):
+        """PASS if lo <= value <= hi (limits from TARGETS[key] unless given); nan/None = FAIL."""
+        if key is not None:
+            lo, hi = lim(key)
+        ok = value is not None and not (isinstance(value, float) and math.isnan(value))
+        if ok and lo is not None and value < lo - tol:
+            ok = False
+        if ok and hi is not None and value > hi + tol:
+            ok = False
+        self.add("PASS" if ok else "FAIL", check, "nan" if value is None else value, _target(lo, hi))
+        return ok
+
+    def flag(self, check, ok, value, target):
+        self.add("PASS" if ok else "FAIL", check, value, target)
+        return ok
+
+    @property
+    def fails(self):
+        return sum(r[0] == "FAIL" for r in self.rows)
+
+    @property
+    def passes(self):
+        return sum(r[0] == "PASS" for r in self.rows)
+
+
+# ==========================================================================================================
+# Small helpers
+# ==========================================================================================================
+def p(db):  # dB power -> linear
+    return 10.0 ** (db / 10.0)
+
+
+def read_audio(path):
+    """(x float64 (n,ch) resampled to 48 kHz, native rate, native channel count)."""
+    info = sf.info(path)
+    x, fs = am.load(path)
+    return x, int(info.samplerate), int(info.channels)
+
+
+def _f(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def read_events(path):
+    """Event-log CSV -> list of dicts (t, gainDb, pitch, x, y, z as float; other columns str)."""
+    rows = []
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            d = {k.strip(): (v.strip() if isinstance(v, str) else v) for k, v in r.items() if k}
+            for k in ("t", "gainDb", "pitch", "x", "y", "z"):
+                d[k] = _f(d.get(k))
+            for k in ("cue", "clip", "group", "surface"):
+                d[k] = d.get(k) or ""
+            rows.append(d)
+    return rows
+
+
+def max_silence_run_s(x, fs, thr=1e-5):
+    """Longest run (s) in which every channel is below `thr` (S§4.5 digital silence)."""
+    m = np.max(np.abs(am.as_2d(x)), axis=1) < thr
+    d = np.diff(np.concatenate([[0], m.astype(np.int8), [0]]))
+    st, en = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    return float((en - st).max() / fs) if len(st) else 0.0
+
+
+def rise_time_ms(x, fs):
+    """10 % -> 90 % rise (ms) of the 5 ms rms envelope against the max of the 50 ms envelope (as scare_to_bed, 1 ms resolution)."""
+    te, e5 = am.rms_envelope(x, fs, 0.005, hop_s=0.001)
+    _, e50 = am.rms_envelope(x, fs, 0.05, hop_s=0.001)
+    if len(e5) == 0 or e50.max() <= 0:
+        return float("nan")
+    pk = e50.max()
+    i10 = np.flatnonzero(e5 >= 0.1 * pk)
+    if not len(i10):
+        return float("nan")
+    i90 = np.flatnonzero(e5[i10[0]:] >= 0.9 * pk)
+    return float((te[i10[0] + i90[0]] - te[i10[0]]) * 1000.0) if len(i90) else float("nan")
+
+
+def cut_swap_time(env_t, env, t_event, kind="cut", depth_db=40.0, ref_window=(-20.0, -2.0), search=(-1.0, 8.0)):
+    """S§11.1 helper (review B-04): cut / swap / onset time read on a 5 ms rms_envelope (env_t, env) of ONE stem,
+    compared with an event-log time `t_event`. Never use `momentary` for this (400 ms window bias).
+      kind="cut"   : first envelope sample in t_event+search that is >= depth_db under the envelope median over
+                     t_event+ref_window (A-PRE cut of the Beds stem: 40 dB; A-MENU swap: 60 dB)
+      kind="onset" : first sample in t_event+search that is within depth_db of the stem's maximum in that search window
+                     (A-PRE / A-X / A-NOTIF sting onset; depth_db=40 default)
+    Returns (time_s, time_s - t_event); (nan, nan) if there is no such sample (or no reference level)."""
+    env_t, env = np.asarray(env_t), np.asarray(env)
+    s = (env_t >= t_event + search[0]) & (env_t <= t_event + search[1])
+    if not s.any():
+        return float("nan"), float("nan")
+    if kind == "cut":
+        r = (env_t >= t_event + ref_window[0]) & (env_t <= t_event + ref_window[1])
+        if not r.any():
+            return float("nan"), float("nan")
+        med = float(np.median(env[r]))
+        if med <= 0:
+            return float("nan"), float("nan")
+        idx = np.flatnonzero(s & (env <= med * 10 ** (-depth_db / 20.0)))
+    elif kind == "onset":
+        pk = float(env[s].max())
+        if pk <= 0:
+            return float("nan"), float("nan")
+        idx = np.flatnonzero(s & (env >= pk * 10 ** (-depth_db / 20.0)))
+    else:
+        raise ValueError(kind)
+    if not len(idx):
+        return float("nan"), float("nan")
+    t = float(env_t[idx[0]])
+    return t, t - t_event
+
+
+def step_stats(events, step_cue=r"foot|step", t0=None, t1=None):
+    """S§11.1 helper: step statistics straight from the event log (A-INT, A-REP, A-JIT, A-SURF, A-UNIQ).
+    Returns dict: n, times, intervals, interval_mean/sd/median, repeats (same clip twice in a row on one surface),
+    pitch_min/max, gain_min/max, clips_by_surface {surface: set(clips)}, levels_by_surface placeholders."""
+    rx = re.compile(step_cue, re.I)
+    ev = [e for e in events if rx.search(e["cue"]) and not math.isnan(e["t"])]
+    if t0 is not None:
+        ev = [e for e in ev if e["t"] >= t0]
+    if t1 is not None:
+        ev = [e for e in ev if e["t"] <= t1]
+    ev.sort(key=lambda e: e["t"])
+    t = np.array([e["t"] for e in ev])
+    iv = np.diff(t)
+    last, reps, clips = {}, 0, {}
+    for e in ev:
+        sf_ = e["surface"] or "-"
+        if last.get(sf_) is not None and e["clip"] and last[sf_] == e["clip"]:
+            reps += 1
+        last[sf_] = e["clip"]
+        clips.setdefault(sf_, set()).add(e["clip"])
+    pit = np.array([e["pitch"] for e in ev if not math.isnan(e["pitch"])])
+    gn = np.array([e["gainDb"] for e in ev if not math.isnan(e["gainDb"])])
+    nan = float("nan")
+    return {"n": len(ev), "events": ev, "times": t, "intervals": iv,
+            "interval_mean": float(iv.mean()) if len(iv) else nan,
+            "interval_sd": float(iv.std(ddof=1)) if len(iv) > 1 else nan,
+            "interval_median": float(np.median(iv)) if len(iv) else nan,
+            "repeats": reps, "clips_by_surface": clips,
+            "pitch_min": float(pit.min()) if len(pit) else nan, "pitch_max": float(pit.max()) if len(pit) else nan,
+            "gain_min": float(gn.min()) if len(gn) else nan, "gain_max": float(gn.max()) if len(gn) else nan}
+
+
+class Sig:
+    """One WAV with cached loudness series and envelopes."""
+
+    def __init__(self, path):
+        self.path = path
+        self.x, self.fs = am.load(path)
+        self._z = self._st = self._mo = None
+        self._env = {}
+
+    @property
+    def dur(self):
+        return len(self.x) / self.fs
+
+    @property
+    def z(self):
+        if self._z is None:
+            self._z = am.k_weighted_power(self.x, self.fs)
+        return self._z
+
+    def st(self):
+        if self._st is None:
+            self._st = am.short_term(None, self.fs, 0.1, z=self.z)
+        return self._st
+
+    def mo(self):
+        if self._mo is None:
+            self._mo = am.momentary(None, self.fs, 0.1, z=self.z)
+        return self._mo
+
+    def env(self, win=0.005, hop=0.001):
+        k = (win, hop)
+        if k not in self._env:
+            self._env[k] = am.rms_envelope(self.x, self.fs, win, hop_s=hop)
+        return self._env[k]
+
+    def peak(self):
+        return float(np.max(np.abs(self.x))) if self.x.size else 0.0
+
+    def st_vals(self, lo=None, hi=None):
+        """Short-term values of 3 s windows lying fully inside [lo, hi] (window end times ts: ts-3 >= lo, ts <= hi)."""
+        ts, v = self.st()
+        m = np.ones(len(ts), bool)
+        if lo is not None:
+            m &= ts - 3.0 >= lo - 1e-9
+        if hi is not None:
+            m &= ts <= hi + 1e-9
+        v = v[m]
+        return v[np.isfinite(v)]
+
+    def st_p50(self, lo=None, hi=None):
+        v = self.st_vals(lo, hi)
+        return float(np.percentile(v, 50)) if len(v) else float("nan")
+
+
+def onsets_in(sig, t0, t1):
+    """Onsets (am.detect_onsets on the mono mix) inside [t0, t1]; [] for a silent signal."""
+    if sig.peak() < 1e-6:
+        return np.zeros(0)
+    on = am.detect_onsets(sig.x, sig.fs)
+    return on[(on >= t0) & (on <= t1)]
+
+
+# ==========================================================================================================
+# MODE assets
+# ==========================================================================================================
+def components(path):
+    return [s for s in re.split(r"[\\/]+", os.path.abspath(path)) if s]
+
+
+def categorize(path, sidecar):
+    """Base category by folder, refined by file-name keywords; sidecar["category"] wins. None if unknown."""
+    if sidecar.get("category"):
+        return sidecar["category"]
+    comp = components(path)
+    low = [s.lower() for s in comp[:-1]]
+    base = None
+    for frag, cat in FOLDER_CATEGORY:
+        f = [s.lower() for s in frag]
+        for i in range(len(low) - len(f), -1, -1):  # last occurrence = nearest to the file
+            if i >= 0 and low[i:i + len(f)] == f:
+                base = cat
+                break
+        if base:
+            break
+    if base is None:
+        return None
+    name = os.path.splitext(comp[-1])[0].lower()
+    for kws, cat in NAME_REFINE.get(base, []):
+        if any(k in name for k in kws):
+            return cat
+    return base
+
+
+def surface_of(path):
+    comp = components(path)
+    low = [s.lower() for s in comp]
+    if "footsteps" in low:
+        i = low.index("footsteps")
+        if i + 1 < len(comp) - 1:
+            return comp[i + 1]
+    return os.path.basename(os.path.dirname(os.path.abspath(path)))
+
+
+def check_asset(path, rep, feet_groups):
+    rep.file = os.path.basename(path)
+    sc = {}
+    scp = path + ".check.json"
+    if os.path.exists(scp):
+        with open(scp, encoding="utf-8") as fh:
+            sc = json.load(fh)
+    cat = categorize(path, sc)
+    try:
+        x, rate, nch = read_audio(path)
+    except Exception as e:  # unreadable file
+        rep.flag("A-ASSET.readable", False, str(e)[:60].replace(" ", "_"), "readable")
+        return
+    fs = FS
+    if cat is None or cat not in CATEGORIES:
+        rep.info("category", cat or "unknown", "folder->category table")
+        spec = dict(ch="any", tp=-1.0, loop=False, min_len=None)
+    else:
+        rep.info("category", cat)
+        spec = dict(CATEGORIES[cat])
+    spec["loop"] = bool(sc.get("loop", spec["loop"]))
+    spec["min_len"] = sc.get("min_len_s", spec["min_len"])
+    spec["tp"] = sc.get("tp_max_dbtp", spec["tp"])
+    dur = len(x) / fs
+    # ---- A-ASSET -------------------------------------------------------------------------------------
+    rep.rng("A-ASSET.rate_hz", rate, "ASSET-RATE")
+    if spec["ch"] == "mono":
+        rep.flag("A-ASSET.channels", nch == 1, nch, "1(mono,S§9.2)")
+    elif spec["ch"] == "stereo":
+        rep.flag("A-ASSET.channels", nch == 2, nch, "2(stereo,S§9.2)")
+    else:
+        rep.info("A-ASSET.channels", nch, "S§9.2:any")
+    tp = am.true_peak_dbtp(x, fs)
+    rep.rng("A-ASSET.true_peak_dbtp", tp, hi=spec["tp"])
+    cl = am.clipping(x)
+    rep.rng("A-ASSET.clip_runs", cl["clip_runs"], "ASSET-CLIP")
+    if nch >= 2:
+        corr = am.stereo_metrics(x, fs)["corr"]
+        rep.rng("A-ASSET.stereo_corr", corr, "ASSET-DUALMONO")
+    if sc.get("roomtone") or "roomtone" in rep.file.lower():
+        nf = am.noise_floor_dbfs(x, fs)
+        rep.rng("A-ASSET.noise_floor_dbfs", nf, "PHONE-NOISE" if cat == "voice_phone" else "VOICE-NOISE")
+    # ---- A-LOOP --------------------------------------------------------------------------------------
+    if spec["loop"]:
+        sm = am.loop_seam(x, fs)
+        rep.flag("A-LOOP.seamless", sm["seamless"] is True,
+                 f"step={_s(sm['level_step_db'])}dB;jump_z={_s(sm['jump_z'])};slope_z={_s(sm['slope_z'])}",
+                 "step<=1.5;jump_z<=3;slope_z<=4")
+        rep.rng("A-LOOP.silence_run_s", max_silence_run_s(x, fs), "LOOP-SILENCE")
+        _, st = am.short_term(x, fs, 0.1)
+        if len(st):
+            stv = np.where(np.isfinite(st), st, -120.0)  # digital silence counts as a dropout
+            rep.rng("A-LOOP.st_p10_minus_p50", float(np.percentile(stv, 10) - np.percentile(stv, 50)), "LOOP-ST")
+        else:
+            rep.flag("A-LOOP.st_p10_minus_p50", False, "too_short", "ST")
+        if spec["min_len"]:
+            rep.rng("A-LOOP.min_length_s", dur, lo=spec["min_len"])
+    # ---- beds: A-SPEC, A-WIDTH -----------------------------------------------------------------------
+    if cat in ("bed", "bed_evening", "bed_night"):
+        be = am.band_energies(x, fs)
+        low = p(be["sub"]) + p(be["bass"])
+        rep.rng("A-SPEC.share_below_250hz", low, "BED-LOW-SHARE")
+        rep.rng("A-SPEC.presence_db", be["presence"], "BED-PRESENCE")
+        rep.rng("A-SPEC.centroid_hz", am.spectral_centroid(x, fs), "BED-CENTROID")
+        if nch >= 2:
+            corr = am.stereo_metrics(x, fs)["corr"]
+            if cat == "bed_evening":
+                rep.rng("A-WIDTH.corr", corr, "WIDTH-E")
+            elif cat == "bed_night":
+                rep.rng("A-WIDTH.corr", corr, "WIDTH-N")
+            else:
+                rep.info("A-WIDTH.corr", corr, "evening0.5-0.85;night0.3-0.6(set_category)")
+    if cat == "room_hum":
+        rep.rng("A-SPEC.hum_lra_lu", am.loudness_range(x, fs), "HUM-LRA")
+        rep.rng("A-SPEC.hum_centroid_hz", am.spectral_centroid(x, fs), "HUM-CENTROID")
+    # ---- footsteps -----------------------------------------------------------------------------------
+    if cat == "footstep":
+        rep.rng("A-FEET.length_s", dur, "FEET-LEN")
+        lvl = am.k_weighted_level(x, fs)
+        rep.info("A-FEET.k_level_lufs", lvl)
+        ce = am.spectral_centroid(x, fs)
+        rep.info("A-FEET.centroid_hz", ce, _target(*lim("FEET-CENTROID")))
+        feet_groups.setdefault(os.path.dirname(os.path.abspath(path)), []).append((rep.file, lvl))
+    # ---- stings --------------------------------------------------------------------------------------
+    if cat in ("sting_big", "sting_low", "sting_heart"):
+        ce = am.spectral_centroid(x, fs)
+        be = am.band_energies(x, fs)
+        low = p(be["sub"]) + p(be["bass"])
+        if cat == "sting_big":
+            rep.rng("A-STING-SPEC.centroid_hz", ce, "STING-CENTROID")
+            rep.rng("A-STING-SPEC.share_below_250hz", low, "STING-LOW-SHARE")
+            rep.rng("A-RISE.rise_ms", rise_time_ms(x, fs), "STING-RISE")
+        elif cat == "sting_low":
+            rep.rng("A-STING-SPEC.share_below_250hz", low, "LOWHIT-LOW-SHARE")
+            rep.rng("A-RISE.rise_ms", rise_time_ms(x, fs), "LOW-RISE")
+        else:
+            rep.rng("A-STING-SPEC.centroid_hz", ce, "HEART-CENTROID")
+        if cat in ("sting_big", "sting_low"):
+            r = am.schroeder_decay(x, fs)
+            t20 = r.get("t20_s", float("nan"))
+            rep.rng("A-T20.t20_s", t20, "STING-T20")
+            rep.info("A-T20.decay_range_db", r.get("dynamic_range_db", float("nan")), ">=35")
+            if np.isfinite(t20):
+                rep.rng("A-T20.min_length_s", dur, lo=0.6 * t20 + 0.5)  # S§6.2 asset >= 0.6 T20 + 0.5 s
+    elif cat == "sting":
+        rep.info("A-STING-SPEC.centroid_hz", am.spectral_centroid(x, fs), "big-sting-only")
+    # ---- voice ---------------------------------------------------------------------------------------
+    if cat in ("voice", "voice_phone"):
+        rep.rng("A-VOICE.lufs_i", am.integrated_loudness(x, fs), "VOICE-LUFS")
+        if cat == "voice_phone":
+            be = am.band_energies(x, fs)
+            hi_db = am.db_pow(p(be["presence"]) + p(be["air"]))
+            rep.rng("A-VOICE.above_4khz_db", hi_db, "PHONE-HF")
+    return
+
+
+def finish_feet_groups(rep, feet_groups):
+    for d, items in feet_groups.items():
+        rep.file = os.path.basename(d) + "/"
+        lv = [v for _, v in items if np.isfinite(v)]
+        if len(lv) >= 2:
+            rep.rng("A-FEET-SET.spread_lu", max(lv) - min(lv), "FEET-SET")
+        rep.rng("A-UNIQ.clips_in_set", len(items), "FEET-COUNT")
+
+
+def collect_assets(paths):
+    files = []
+    for pth in paths:
+        if os.path.isdir(pth):
+            for root, _, names in os.walk(pth):
+                for n in sorted(names):
+                    if n.lower().endswith(AUDIO_EXT):
+                        files.append(os.path.join(root, n))
+        else:
+            files.append(pth)
+    return sorted(files)
+
+
+def mode_assets(a):
+    rep = Report()
+    files = collect_assets(a.paths)
+    if not files:
+        print("no audio files found", file=sys.stderr)
+        return 2
+    feet = {}
+    for f in files:
+        check_asset(f, rep, feet)
+    finish_feet_groups(rep, feet)
+    print(f"SUMMARY files={len(files)} PASS={rep.passes} FAIL={rep.fails}")
+    return 1 if rep.fails else 0
+
+
+# ==========================================================================================================
+# MODE render
+# ==========================================================================================================
+DEFAULT_CUE = {  # ASSUMPTION: cue names of FtfAudioEventLog are not fixed yet; regexes are matched case-insensitively
+    "zone": r"zone|bedstep|bed_step|ambience|key7",
+    "prescare": r"prescare|pre_scare|bedcut|bed_cut|key_?k",
+    "sting": r"sting|scare",
+    "located": r"located|doorbell|glass|key_?u",
+    "death": r"death|key_?x",
+    "notif": r"notif|key_?f4",
+    "ui": r"title|text|key_?f[56]",
+    "menu": r"menu|swap|key_?f7",
+    "rig": r"rig",
+}
+
+
+class Ctx:
+    def __init__(self, a, rep):
+        self.a, self.rep = a, rep
+        self.main = Sig(a.wav)
+        self._stems = {}
+        self.events = read_events(a.events) if a.events else []
+        self.ref = Sig(a.ref) if a.ref else None
+        self.ref_events = read_events(a.ref_events) if a.ref_events else []
+        self.tod = a.tod
+        self.times = [float(v) for v in a.t.split(",")] if a.t else []
+        self._warned = set()
+
+    def stem(self, name):
+        """Stem `name` (Beds, Underscore, Positional, Footsteps, Stings2D, Located3D) from --stem-dir, else the main WAV."""
+        if name in self._stems:
+            return self._stems[name]
+        sig = None
+        d = self.a.stem_dir
+        if d and os.path.isdir(d):
+            for fn in os.listdir(d):
+                if os.path.splitext(fn)[0].lower() == name.lower() and fn.lower().endswith(AUDIO_EXT):
+                    sig = Sig(os.path.join(d, fn))
+                    break
+        if sig is None:
+            if name not in self._warned:
+                self.rep.info(f"stem.{name}", "missing->using_main_wav", "--stem-dir")
+                self._warned.add(name)
+            sig = self.main
+        self._stems[name] = sig
+        return sig
+
+    def event_times(self, key_or_regex, cue=None):
+        """Explicit --t list first, else event-log rows whose cue matches the regex; [] if neither."""
+        if self.times:
+            return list(self.times)
+        rx = re.compile(cue or self.a.cue_regex or DEFAULT_CUE.get(key_or_regex, key_or_regex), re.I)
+        return sorted(e["t"] for e in self.events if rx.search(e["cue"]) and not math.isnan(e["t"]))
+
+    def window(self, sig):
+        if self.a.window:
+            lo, hi = [float(v) for v in self.a.window.split(",")]
+            return lo, hi
+        return 0.0, sig.dur
+
+    def tod_key(self, base):
+        if self.tod not in ("e", "n"):
+            if "tod" not in self._warned:
+                self.rep.info("tod", "not_given->evening", "--tod e|n")
+                self._warned.add("tod")
+            return base + "-E", "e"
+        return base + ("-E" if self.tod == "e" else "-N"), self.tod
+
+
+def need_times(ctx, name, key):
+    t = ctx.event_times(key)
+    if not t:
+        ctx.rep.flag(name + ".event_time", False, "none", f"--t or events with cue~{DEFAULT_CUE.get(key, key)}")
+    return t
+
+
+# ---- targets -----------------------------------------------------------------------------------------
+def t_anch(ctx):
+    lo, hi = ctx.window(ctx.main)
+    x = am.segment(ctx.main.x, FS, lo, hi)
+    ctx.rep.rng("A-ANCH.lufs_i", am.integrated_loudness(x, FS), "A-ANCH")
+
+
+def t_bed(ctx):
+    key, _ = ctx.tod_key("A-BED")
+    sig = ctx.stem("Beds")
+    lo, hi = ctx.window(sig)
+    ctx.rep.rng("A-BED.st_p50_lufs", sig.st_p50(lo, hi), key)
+
+
+def t_quiet(ctx):
+    key, _ = ctx.tod_key("A-QUIET")
+    sig = ctx.stem("Beds")
+    lo, hi = ctx.window(sig)
+    ctx.rep.rng("A-QUIET.st_p50_lufs", sig.st_p50(lo, hi), key)
+
+
+def _step_windows(sig, times, i, span=12.0, margin=0.25):
+    """ST windows fully outside the ramp before / after step i (S§11.3 A-STEP-BED)."""
+    t = times[i]
+    prev_end = times[i - 1] + RAMP_S + margin if i > 0 else 0.0
+    nxt = times[i + 1] if i + 1 < len(times) else sig.dur
+    before = sig.st_p50(max(prev_end, t - span), t)
+    after = sig.st_p50(t + RAMP_S + margin, min(nxt, t + span))
+    return before, after
+
+
+def t_step_bed(ctx):
+    key, _ = ctx.tod_key("A-STEP-BED")
+    times = need_times(ctx, "A-STEP-BED", "zone")
+    sig = ctx.stem("Beds")
+    for i, t in enumerate(times):
+        b, a_ = _step_windows(sig, times, i)
+        ctx.rep.info(f"A-STEP-BED.signed_db@{_s(t)}s", a_ - b)
+        ctx.rep.rng(f"A-STEP-BED.abs_db@{_s(t)}s", abs(a_ - b), key)
+
+
+def _pav(y):
+    """Pool-adjacent-violators: non-decreasing least-squares fit of y."""
+    vals, wts = [], []
+    for v in y:
+        vals.append(float(v))
+        wts.append(1)
+        while len(vals) > 1 and vals[-2] > vals[-1]:
+            v2, w2 = vals.pop(), wts.pop()
+            vals[-1] = (vals[-1] * wts[-1] + v2 * w2) / (wts[-1] + w2)
+            wts[-1] += w2
+    return np.repeat(vals, wts)
+
+
+def ramp_10_90(sig, t, before_s=4.0, after_s=4.0):
+    """10-90 % time (s) of the dB change of the 50 ms rms_envelope (10 ms hop) around a step command at `t`.
+    Levels: median dB before (t-4..t-0.3) and after (t+1.25..t+5.25). Returns (t10_90 from the linear-in-dB ramp fit,
+    change in dB, t10_90 from monotone-fit crossings). ASSUMPTION: the spec gives no noise handling for the 10/90 % readings.
+    Accuracy (synthetic, 8 seeds): broadband bed 0.60 +-0.02 s; a bed below 250 Hz scatters +-0.1 s (narrow-band noise
+    fluctuates in a 50 ms window), so a 0.08 s tolerance needs a broadband step test signal or a longer averaging stem."""
+    te, e = sig.env(0.05, 0.01)
+    db = 20 * np.log10(np.maximum(e, 1e-9))
+    m_b = (te >= t - before_s) & (te <= t - 0.3)
+    m_a = (te >= t + RAMP_S + 0.5) & (te <= t + RAMP_S + 0.5 + after_s)
+    if not m_b.any() or not m_a.any():
+        return float("nan"), float("nan"), float("nan")
+    lb, la = float(np.median(db[m_b])), float(np.median(db[m_a]))
+    if abs(la - lb) < 3.0:
+        return float("nan"), la - lb, float("nan")
+    s = np.flatnonzero((te >= t - 1.0) & (te <= t + 4.0))
+    frac = (db[s] - lb) / (la - lb)  # 0 before, 1 after, whichever direction
+    ts = te[s]
+    # (1) parametric: S§4.2 says the ramp is LINEAR IN DB, so fit start and length of a clipped line to the dB envelope by
+    #     least squares (grid 10 ms); 10-90 % of a linear ramp = 0.8 x length. Noise-robust (the 50 ms envelope of a bed < 250 Hz
+    #     fluctuates by 1-2 dB, more than the 10 % level of a 12 dB step).
+    best = (float("inf"), float("nan"))
+    t_starts = np.arange(t - 0.4, t + 0.6, 0.01)
+    for length in np.arange(0.05, 3.0, 0.01):
+        model = np.clip((ts[None, :] - t_starts[:, None]) / length, 0.0, 1.0)
+        sse = ((frac[None, :] - model) ** 2).sum(axis=1)
+        k = int(np.argmin(sse))
+        if sse[k] < best[0]:
+            best = (float(sse[k]), float(length))
+    fit_len = best[1]
+    # (2) crossings of a monotone (pool-adjacent-violators) fit, reported as INFO by t_ramp (no linear-ramp assumption)
+    fit = _pav(frac)
+
+    def cross(level):
+        i = np.flatnonzero(fit >= level)
+        if not len(i) or i[0] == 0:
+            return float("nan")
+        j = i[0]
+        f0, f1 = fit[j - 1], fit[j]
+        return float(ts[j - 1] + (ts[j] - ts[j - 1]) * (level - f0) / (f1 - f0)) if f1 > f0 else float(ts[j])
+
+    return 0.8 * fit_len, la - lb, cross(0.9) - cross(0.1)
+
+
+def t_ramp(ctx):
+    times = need_times(ctx, "A-RAMP", "zone")
+    sig = ctx.stem("Beds")
+    for t in times:
+        r, d, r2 = ramp_10_90(sig, t)
+        ctx.rep.info(f"A-RAMP.change_db@{_s(t)}s", d)
+        ctx.rep.info(f"A-RAMP.t10_90_crossings_s@{_s(t)}s", r2)
+        ctx.rep.rng(f"A-RAMP.t10_90_s@{_s(t)}s", r, "A-RAMP")
+
+
+def t_hum(ctx):
+    sig = ctx.stem("Positional")
+    lo, hi = (0.0, 10.0) if not ctx.a.window else ctx.window(sig)
+    ctx.rep.rng("A-HUM.st_p50_lufs", sig.st_p50(lo, hi), "A-HUM")
+
+
+def t_drone(ctx):
+    u, b = ctx.stem("Underscore"), ctx.stem("Beds")
+    v = u.st_vals(0.0, 80.0)
+    if len(v):
+        p50, p95 = float(np.percentile(v, 50)), float(np.percentile(v, 95))
+        ctx.rep.rng("A-DRONE.st_p50_lufs", p50, "A-DRONE-P50")
+        ctx.rep.rng("A-DRONE.p95_minus_p50_lu", p95 - p50, "A-DRONE-SPREAD")
+    else:
+        ctx.rep.flag("A-DRONE.st_p50_lufs", False, "no_windows", "0-80s")
+    te, e = b.env()
+    pre = e[te < 5.5 - 0.02]
+    ctx.rep.flag("A-DRONE.beds_silent_before_5.5s", bool(len(pre) and pre.max() < 1e-4),
+                 am.db_amp(pre.max()) if len(pre) else "nan", "<-80dBFS")
+    # ASSUMPTION: bed Play() time is read as the first Beds-stem sample within 50 dB of its maximum (a 3 s fade-in starts at -40 dB).
+    t_on, _ = cut_swap_time(te, e, 5.5, "onset", depth_db=50.0, search=(-5.5, 20.0))
+    ctx.rep.rng("A-DRONE.bed_onset_s", t_on, "A-DRONE-BED-T")
+
+
+def _step_events(ctx, events=None, cue=None):
+    return step_stats(ctx.events if events is None else events, cue or ctx.a.step_cue)
+
+
+def _clip_len(ctx, clip):
+    if ctx.a.clips_dir and clip:
+        for ext in AUDIO_EXT:
+            f = os.path.join(ctx.a.clips_dir, clip if clip.lower().endswith(AUDIO_EXT) else clip + ext)
+            if os.path.exists(f):
+                return sf.info(f).duration
+    return ctx.a.step_len
+
+
+def step_levels(ctx, sig, events):
+    """K-weighted level of each step window (onset .. onset + clip length) on the stereo Footsteps render."""
+    out = []
+    for e in step_stats(events, ctx.a.step_cue)["events"]:
+        seg = am.segment(sig.x, FS, e["t"], e["t"] + _clip_len(ctx, e["clip"]))
+        out.append((e, am.k_weighted_level(seg, FS) if len(seg) else float("nan")))
+    return out
+
+
+def t_feet_e(ctx):
+    sig = ctx.stem("Footsteps")
+    lv = step_levels(ctx, sig, ctx.events)
+    if not lv:
+        ctx.rep.flag("A-FEET-E.steps", False, 0, "events needed (--events)")
+        return
+    vals = np.array([v for _, v in lv if np.isfinite(v)])
+    ctx.rep.info("A-FEET-E.n_steps", len(vals))
+    ctx.rep.rng("A-FEET-E.median_k_level_lufs", float(np.median(vals)), "A-FEET-E")
+    # A-CARPET: median wood vs carpet (surface column; ASSUMPTION: names containing "carpet"/"rug" are carpet, "wood" is wood)
+    car = np.array([v for e, v in lv if re.search(r"carpet|rug", e["surface"], re.I) and np.isfinite(v)])
+    wood = np.array([v for e, v in lv if re.search(r"wood", e["surface"], re.I) and np.isfinite(v)])
+    if len(car) and len(wood):
+        ctx.rep.rng("A-CARPET.median_diff_lu", float(np.median(car) - np.median(wood)), "A-CARPET")
+
+
+def t_feet_n(ctx):
+    if ctx.ref is None:
+        ctx.rep.flag("A-FEET-N.ref", False, "missing", "--ref evening feet WAV (+ --ref-events)")
+        return
+    night = [v for _, v in step_levels(ctx, ctx.stem("Footsteps"), ctx.events)]
+    ev = [v for _, v in step_levels(ctx, ctx.ref, ctx.ref_events)]
+    night, ev = np.array(night), np.array(ev)
+    if len(night) and len(night) == len(ev):  # same seed: pair by step index
+        d = float(np.median(night - ev))
+        ctx.rep.info("A-FEET-N.pairing", f"by_index_n={len(ev)}")
+    elif len(night) and len(ev):
+        d = float(np.median(night) - np.median(ev))  # ASSUMPTION: counts differ -> difference of medians
+        ctx.rep.info("A-FEET-N.pairing", f"median_of_medians_n={len(night)}/{len(ev)}")
+    else:
+        ctx.rep.flag("A-FEET-N.steps", False, 0, "events for both renders")
+        return
+    ctx.rep.rng("A-FEET-N.median_diff_db", d, "A-FEET-N")
+
+
+def t_int(ctx):
+    mode = ctx.a.mode if ctx.a.mode in ("walk", "sprint") else "walk"
+    lo, hi = ctx.window(ctx.main)
+    key = "A-INT-SPRINT" if mode == "sprint" else "A-INT-WALK"
+    if ctx.events:
+        ss = step_stats(ctx.events, ctx.a.step_cue, lo, hi)
+        ctx.rep.info("A-INT.log_steps", ss["n"])
+        ctx.rep.rng(f"A-INT.log_mean_{mode}_s", ss["interval_mean"], key)
+        ctx.rep.rng("A-INT.log_sd_s", ss["interval_sd"], "A-INT-SD")
+    sig = ctx.stem("Footsteps")
+    on = onsets_in(sig, lo, hi)
+    iv = np.diff(on)
+    ctx.rep.info("A-INT.detected_onsets", len(on))
+    if len(iv):
+        ctx.rep.rng(f"A-INT.detected_mean_{mode}_s", float(iv.mean()), key)
+        ctx.rep.rng("A-INT.detected_sd_s", float(iv.std(ddof=1)) if len(iv) > 1 else float("nan"), "A-INT-SD")
+    else:
+        ctx.rep.flag(f"A-INT.detected_mean_{mode}_s", False, "no_onsets", _target(*lim(key)))
+
+
+def t_still(ctx):
+    sig = ctx.stem("Footsteps")
+    lo, hi = (max(0.0, sig.dur - 10.0), sig.dur) if not ctx.a.window else ctx.window(sig)
+    ctx.rep.rng("A-STILL.onsets", len(onsets_in(sig, lo, hi)), "A-STILL")
+
+
+def t_rep(ctx):
+    if not ctx.events:
+        ctx.rep.flag("A-REP.events", False, 0, "--events")
+        return
+    ctx.rep.rng("A-REP.repeats", step_stats(ctx.events, ctx.a.step_cue)["repeats"], "A-REP")
+
+
+def t_jit(ctx):
+    ss = step_stats(ctx.events, ctx.a.step_cue)
+    if not ss["n"]:
+        ctx.rep.flag("A-JIT.steps", False, 0, "--events")
+        return
+    if ctx.a.ep1_exact:  # S§5.4 ep1Exact: no jitter
+        ctx.rep.rng("A-JIT.pitch_min", ss["pitch_min"], lo=1.0, hi=1.0)
+        ctx.rep.rng("A-JIT.pitch_max", ss["pitch_max"], lo=1.0, hi=1.0)
+        ctx.rep.rng("A-JIT.gain_min_db", ss["gain_min"], lo=0.0, hi=0.0)
+        ctx.rep.rng("A-JIT.gain_max_db", ss["gain_max"], lo=0.0, hi=0.0)
+    else:
+        ctx.rep.rng("A-JIT.pitch_min", ss["pitch_min"], "A-JIT-PITCH")
+        ctx.rep.rng("A-JIT.pitch_max", ss["pitch_max"], "A-JIT-PITCH")
+        ctx.rep.rng("A-JIT.gain_min_db", ss["gain_min"], "A-JIT-GAIN")
+        ctx.rep.rng("A-JIT.gain_max_db", ss["gain_max"], "A-JIT-GAIN")
+
+
+def _sting_t0(ctx, stem_name, key):
+    """Sting onset: --t / event log if given, else the onset on the stem's 5 ms envelope (first sample within 40 dB of its max)."""
+    t = ctx.event_times(key)
+    sig = ctx.stem(stem_name)
+    te, e = sig.env()
+    on, _ = cut_swap_time(te, e, 0.0, "onset", 40.0, search=(0.0, sig.dur))
+    if t and np.isfinite(on):
+        # event time is only a hint: the onset nearest after it on the stem envelope
+        on2, _ = cut_swap_time(te, e, t[0], "onset", 40.0, search=(-0.5, 8.0))
+        return on2 if np.isfinite(on2) else on
+    return on if np.isfinite(on) else (t[0] if t else float("nan"))
+
+
+def t_pre(ctx):
+    rep = ctx.rep
+    tk = ctx.event_times("prescare")
+    if not tk:
+        rep.flag("A-PRE.event_time", False, "none", "--t or cue~" + DEFAULT_CUE["prescare"])
+        return
+    tk = tk[0]
+    beds, st = ctx.stem("Beds"), ctx.stem("Stings2D")
+    te, e = beds.env()
+    t_cut, d_cut = cut_swap_time(te, e, tk, "cut", 40.0, (-20.0, -2.0), (-1.0, 6.0))
+    rep.info("A-PRE.cut_minus_event_s", d_cut)
+    ts_, es_ = st.env()
+    t_on, _ = cut_swap_time(ts_, es_, tk, "onset", 40.0, search=(0.0, 12.0))
+    dt = t_on - t_cut
+    rep.rng("A-PRE.sting_minus_cut_s", dt, "A-PRE-DT")
+    rep.rng("A-PRE.sting_minus_cut_min_s", dt, "A-PRE-DT-MIN")
+    r = am.scare_to_bed(ctx.main.x, FS, t_on)  # default bed window [t0-30, t0-2]: bed + the cut (S§11.1 timeline)
+    dip = r["pre_dip_lu"]
+    ok = (dip == float("-inf")) or (np.isfinite(dip) and dip <= -20.0)
+    rep.flag("A-PRE.pre_dip_lu", bool(ok), dip, "<=-20|-inf")
+
+
+def _scare(ctx, stem_name, cue_key):
+    t0 = _sting_t0(ctx, stem_name, cue_key)
+    if not np.isfinite(t0):
+        ctx.rep.flag("event.onset", False, "none", f"{stem_name} stem or --t")
+        return None, None
+    others = [t for t in (e["t"] for e in ctx.events) if abs(t - t0) > 0.5 and np.isfinite(t)]
+    return t0, am.scare_to_bed(ctx.main.x, FS, t0, other_events=others)
+
+
+def t_k(ctx):
+    key, _ = ctx.tod_key("A-K")
+    t0, r = _scare(ctx, "Stings2D", "sting")
+    if r is None:
+        return
+    ctx.rep.info("A-K.onset_s", t0)
+    ctx.rep.info("A-K.bed_lufs_s", r["bed_lufs_s"])
+    ctx.rep.rng("A-K.ratio_lu", r["ratio_lu"], key)
+    ctx.rep.rng("A-K.peak_lufs_m", r["peak_lufs_m"], "A-K-PEAK")
+    ctx.rep.rng("A-RISE.rise_ms", r["rise_ms"], "A-RISE-K")
+
+
+def t_y(ctx):
+    key, tod = ctx.tod_key("A-Y")
+    t0, r = _scare(ctx, "Stings2D", "sting")
+    if r is None:
+        return
+    ctx.rep.rng("A-Y.ratio_lu", r["ratio_lu"], key)
+    ctx.rep.rng("A-Y.rise_ms", r["rise_ms"], "A-Y-RISE-E" if tod == "e" else "A-Y-RISE-N")
+
+
+def t_u(ctx):
+    key, _ = ctx.tod_key("A-U")
+    t0, r = _scare(ctx, "Located3D", "located")
+    if r is None:
+        return
+    ctx.rep.rng("A-U.ratio_lu", r["ratio_lu"], key)
+
+
+def t_x(ctx):
+    tx = ctx.event_times("death")
+    if not tx:
+        ctx.rep.flag("A-X.event_time", False, "none", "--t or cue~" + DEFAULT_CUE["death"])
+        return
+    st = ctx.stem("Stings2D")
+    te, e = st.env()
+    t_on, d = cut_swap_time(te, e, tx[0], "onset", 40.0, search=(-0.1, 4.0))
+    ctx.rep.rng("A-X.onset_minus_event_s", d, "A-X-DT")
+    tm, mo = ctx.main.mo()
+    s = (tm - 0.4 >= tx[0] - 1e-9) & (tm <= tx[0] + 10.0)
+    ctx.rep.rng("A-X.m_max_lufs", float(np.max(mo[s])) if s.any() else float("nan"), "A-X-PEAK")
+
+
+def t_tp(ctx):
+    lo, hi = ctx.window(ctx.main)
+    ctx.rep.rng("A-TP.true_peak_dbtp", am.true_peak_dbtp(am.segment(ctx.main.x, FS, lo, hi), FS), "A-TP")
+
+
+def t_lra(ctx):
+    lo, hi = ctx.window(ctx.main)
+    lra = am.loudness_range(am.segment(ctx.main.x, FS, lo, hi), FS)
+    ctx.rep.rng("A-LRA.lra_lu", lra, "A-LRA-TOUR" if ctx.a.mode == "tour" else "A-LRA-WALK")
+
+
+def t_roll(ctx):
+    """ASSUMPTION: test-tone segments of --seg-len s (default 3) start at --t[0] (default 0); level of each = rms of its
+    middle 60 %; compared per doubling for distances >= --min-dist (default: the first, 1 m)."""
+    d = [float(v) for v in ctx.a.dists.split(",")]
+    t0 = ctx.times[0] if ctx.times else 0.0
+    L = ctx.a.seg_len
+    lv = []
+    for i in range(len(d)):
+        seg = am.segment(ctx.main.x, FS, t0 + i * L + 0.2 * L, t0 + (i + 1) * L - 0.2 * L)
+        lv.append(am.rms_dbfs(seg))
+    ctx.rep.info("A-ROLL.levels_db", ";".join(f"{v:.2f}" for v in lv))
+    for i in range(len(d) - 1):
+        if d[i] >= ctx.a.min_dist and abs(d[i + 1] / d[i] - 2.0) < 1e-6:
+            ctx.rep.rng(f"A-ROLL.db_{_s(d[i])}m_to_{_s(d[i + 1])}m", lv[i + 1] - lv[i], "A-ROLL")
+
+
+def t_pan(ctx):
+    """Per-channel rms difference mono render vs dual-mono render (<wav> = mono source on Bed2D, --ref = dual-mono
+    source), and k_weighted_level of the mono render vs the 1-channel file. ASSUMPTION: the 1-channel file is taken as
+    channel 0 of the dual-mono render (identical to the file by construction at volume 1, mixer 0 dB)."""
+    if ctx.ref is None:
+        ctx.rep.flag("A-PAN.ref", False, "missing", "--ref dual-mono render")
+        return
+    m, d = ctx.main.x, ctx.ref.x
+    n = min(len(m), len(d))
+    diffs = [am.rms_dbfs(m[:n, ch]) - am.rms_dbfs(d[:n, ch]) for ch in range(min(m.shape[1], d.shape[1]))]
+    for ch, v in enumerate(diffs):
+        ctx.rep.rng(f"A-PAN.rms_diff_ch{ch}_db", v, "A-PAN-CH")
+    one = am.k_weighted_level(d[:n, :1], FS)
+    ctx.rep.rng("A-PAN.lufs_mono_render_minus_1ch_file", am.k_weighted_level(m[:n], FS) - one, "A-PAN-LUFS")
+
+
+def t_sil(ctx):
+    lo, hi = ctx.window(ctx.main)
+    sh = am.silence_share(am.segment(ctx.main.x, FS, lo, hi), FS, below_lu=30.0)
+    ctx.rep.rng("A-SIL.silence_share", sh, "A-SIL")
+
+
+def t_notif(ctx):
+    tn = ctx.event_times("notif")
+    if not tn:
+        ctx.rep.flag("A-NOTIF.event_time", False, "none", "--t (Show() frame) or cue~" + DEFAULT_CUE["notif"])
+        return
+    st = ctx.stem("Stings2D")
+    te, e = st.env()
+    t_on, d = cut_swap_time(te, e, tn[0], "onset", 40.0, search=(-0.1, 2.0))
+    ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
+    r = am.scare_to_bed(ctx.main.x, FS, t_on if np.isfinite(t_on) else tn[0])
+    ctx.rep.rng("A-NOTIF.ratio_lu", r["ratio_lu"], "A-NOTIF-RATIO")
+
+
+def t_silent_ui(ctx):
+    tk = need_times(ctx, "A-SILENT-UI", "ui")
+    if not tk:
+        return
+    sig = ctx.main
+    t0 = tk[0]
+    # ASSUMPTION: a key press can fire a visual only; onsets are searched on the mix from the key to the end of the file
+    ctx.rep.rng("A-SILENT-UI.onsets_after_key", len(onsets_in(sig, t0, sig.dur)), "A-SILENT-ONS")
+    b, a_ = sig.st_p50(max(0.0, t0 - 12.0), t0), sig.st_p50(t0 + 0.5, min(sig.dur, t0 + 12.0))
+    ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(a_ - b), "A-SILENT-DST")
+
+
+def t_menu(ctx):
+    ts = need_times(ctx, "A-MENU", "menu")
+    if not ts:
+        return
+    t0 = ts[0]
+    for name in ("Beds", "Underscore", "Positional", "Footsteps"):
+        sig = ctx.stem(name)
+        te, e = sig.env()
+        r = (te >= t0 - 3.0) & (te <= t0 - 0.05)
+        med = float(np.median(e[r])) if r.any() else 0.0
+        if med <= 1e-7:
+            ctx.rep.info(f"A-MENU.{name}", "silent_before_swap")
+            continue
+        end = ts[1] if len(ts) > 1 else sig.dur
+        aft = (te >= t0 + 0.02) & (te <= end - 0.05)
+        worst = float(e[aft].max()) if aft.any() else 0.0
+        down = am.db_amp(med) - am.db_amp(worst) if worst > 0 else float("inf")
+        ctx.rep.rng(f"A-MENU.{name}_down_db_after_20ms", down, "A-MENU-DOWN")
+    end = ts[1] if len(ts) > 1 else ctx.main.dur
+    ctx.rep.rng("A-MENU.drone_st_p50_lufs", ctx.main.st_p50(t0 + 1.0, end), "A-MENU-DRONE")
+
+
+def t_rig(ctx):
+    sig = ctx.stem("Beds")
+    starts = [float(v) for v in ctx.a.segments.split(",")]
+    L = ctx.a.seg_len_rig
+    meds = [sig.st_p50(s, s + L) for s in starts]
+    ctx.rep.info("A-RIG.segment_st_p50_lufs", ";".join(f"{v:.2f}" for v in meds))
+    for i in range(len(meds) - 1):
+        ctx.rep.rng(f"A-RIG.abs_dST_seg{i}_to_seg{i + 1}_lu", abs(meds[i + 1] - meds[i]), "A-RIG-DST")
+    # ASSUMPTION: the event log has cue ~"rig" rows (xyz = the new camera) and cue "listener" rows (xyz = listener).
+    sw = [e for e in ctx.events if re.search(DEFAULT_CUE["rig"], e["cue"], re.I) and e["cue"].lower() != "listener"]
+    ls = [e for e in ctx.events if e["cue"].lower() == "listener"]
+    if sw and ls:
+        for e in sw:
+            nxt = [m for m in ls if m["t"] >= e["t"] - 1e-6]
+            if not nxt:
+                ctx.rep.flag(f"A-RIG.listener@{_s(e['t'])}s", False, "none", "listener row")
+                continue
+            m = nxt[0]
+            dist = math.dist((e["x"], e["y"], e["z"]), (m["x"], m["y"], m["z"]))
+            ctx.rep.rng(f"A-RIG.listener_dt@{_s(e['t'])}s", m["t"] - e["t"], "A-RIG-LISTENER")
+            ctx.rep.flag(f"A-RIG.listener_dist_m@{_s(e['t'])}s", dist < 0.01, dist, "<0.01")
+    else:
+        ctx.rep.info("A-RIG.listener", "no_rig/listener_rows_in_log")
+
+
+RENDER_TARGETS = {
+    "A-ANCH": t_anch, "A-BED": t_bed, "A-QUIET": t_quiet, "A-STEP-BED": t_step_bed, "A-RAMP": t_ramp,
+    "A-HUM": t_hum, "A-DRONE": t_drone, "A-FEET-E": t_feet_e, "A-FEET-N": t_feet_n, "A-INT": t_int,
+    "A-STILL": t_still, "A-REP": t_rep, "A-JIT": t_jit, "A-PRE": t_pre, "A-K": t_k, "A-Y": t_y, "A-U": t_u,
+    "A-X": t_x, "A-TP": t_tp, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
+    "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig,
+}
+NOT_IMPLEMENTED = {"A-2PC": "needs bob phase in the log", "A-UNIQ": "asset count is in `assets`; played-clip count: use step_stats",
+                   "A-SURF": "needs SetBuilder.Rugs geometry", "A-CARPET": "part of A-FEET-E", "A-TAIL": "needs the asset WAV",
+                   "A-LOOP": "assets mode (render part needs AudioSource.timeSamples run)"}
+
+
+def mode_render(a):
+    rep = Report()
+    rep.file = os.path.basename(a.wav)
+    ctx = Ctx(a, rep)
+    for raw in a.target.split(","):
+        tid = raw.strip().upper()
+        if not tid:
+            continue
+        fn = RENDER_TARGETS.get(tid)
+        if fn is None and tid[-2:] in ("-E", "-N") and tid[:-2] in RENDER_TARGETS:
+            fn = RENDER_TARGETS[tid[:-2]]
+            ctx.tod = tid[-1].lower()
+        if fn is None:
+            reason = NOT_IMPLEMENTED.get(tid)
+            rep.flag(tid, False, "not_implemented" + (f"({reason})".replace(" ", "_") if reason else ""),
+                     "one of " + ",".join(sorted(RENDER_TARGETS)))
+            continue
+        fn(ctx)
+    print(f"SUMMARY PASS={rep.passes} FAIL={rep.fails}")
+    return 1 if rep.fails else 0
+
+
+# ==========================================================================================================
+# Step 0 (S§11.1): the FtfAudioCalibration render. Segment times are those of FtfAudioCalibration.cs (render clock, seconds).
+STEP0_SEGMENTS = {  # name: (start, end) of the measured window, with 0.5-1 s margins inside the segment
+    "A": (1.5, 9.5), "B": (12.0, 20.0), "C": (22.5, 30.5),
+    "D1": (32.5, 35.0), "D2": (36.0, 38.5), "D3": (39.5, 42.0), "D4": (43.0, 45.5),
+    "E": (47.0, 49.0), "F_before": (50.5, 51.9), "F_after": (52.1, 53.9),
+}
+
+
+def mode_step0(a):
+    """Step 0 of S§11.1: 1 kHz sine at -20.00 dBFS peak (A: stereo, B: mono -> A-PAN, C: through the Beds leaf), pink at 1/2/4/8 m
+    (A-ROLL), exposed AmbienceVol -6 dB (E), snapshot PreScare cut (F). Exit 1 on any FAIL."""
+    rep = Report()
+    rep.file = os.path.basename(a.wav)
+    x, fs = sf.read(a.wav, always_2d=True)
+    rep.flag("Step0.sample_rate", fs == 48000, fs, "48000")
+    rep.flag("Step0.channels", x.shape[1] == 2, x.shape[1], "2")
+    dur = len(x) / fs
+    rep.flag("Step0.duration_s", dur >= 54.0, round(dur, 3), ">=54")
+    seg = {k: x[int(v[0] * fs):int(v[1] * fs)] for k, v in STEP0_SEGMENTS.items()}
+    pk = {k: 20 * np.log10(np.max(np.abs(v), axis=0) + 1e-12) for k, v in seg.items()}
+    rms = {k: 10 * np.log10(np.mean(v ** 2, axis=0) + 1e-20) for k, v in seg.items()}
+
+    def within(name, val, want, tol):
+        rep.flag(name, abs(val - want) <= tol, round(float(val), 3), f"{want}+-{tol}")
+
+    for ch in range(2):
+        within(f"Step0.A_peak_dbfs_ch{ch}", pk["A"][ch], -20.0, 0.1)
+        within(f"Step0.A_rms_dbfs_ch{ch}", rms["A"][ch], -23.0, 0.1)
+        within(f"Step0.C_minus_A_db_ch{ch} (mixer at 0 dB adds nothing)", rms["C"][ch] - rms["A"][ch], 0.0, 0.1)
+        within(f"A-PAN.mono_minus_stereo_db_ch{ch}", rms["B"][ch] - rms["A"][ch], -3.0, 0.3)
+        within(f"Step0.E_exposed_minus6_db_ch{ch}", rms["E"][ch] - rms["A"][ch], -6.0, 0.1)
+    a_sil = float(np.mean(np.all(np.abs(seg["A"]) < 1e-5, axis=1)))
+    rep.info("Step0.A_sample_share_below_1e-5", round(a_sil, 4))  # a 1 kHz sine at 48 kHz has exact zero crossings: information only
+    rep.flag("Step0.A_silence_share(-30LU)", am.silence_share(seg["A"], fs) == 0.0, am.silence_share(seg["A"], fs), "0")
+    # A-PAN in LUFS: the mono render (2 ch at -3 dB) reads at the 1-channel file level (S§5.5, review B-01) = the stereo render - 3.01
+    lb, la = am.k_weighted_level(seg["B"], fs), am.k_weighted_level(seg["A"], fs)
+    within("A-PAN.lufs_mono_render_minus_stereo_render (expect -3.01: 1-channel file level)", lb - la, -3.01, 0.3)
+    # A-ROLL: -6 dB per doubling beyond min distance 1 m
+    d = [float(np.mean(rms[k])) for k in ("D1", "D2", "D3", "D4")]
+    for i in range(3):
+        within(f"A-ROLL.doubling_{2 ** i}m_to_{2 ** (i + 1)}m_db", d[i + 1] - d[i], -6.0, 0.3)
+    within("Step0.D1_rms_at_min_distance_dbfs (pink -20 dBFS RMS mono -> -23.0 per channel)", d[0], -23.0, 0.3)
+    # F: PreScare snapshot (Beds -80 dB, 0.02 s)
+    within("Step0.F_before_rms_dbfs", float(np.mean(rms["F_before"])), -23.0, 0.1)
+    after = float(np.mean(rms["F_after"]))
+    rep.flag("Step0.F_after_prescare_rms_dbfs", after < -90.0, round(after, 2), "< -90 (Beds cut)")
+    print(f"SUMMARY PASS={rep.passes} FAIL={rep.fails}")
+    return 1 if rep.fails else 0
+
+
+# ==========================================================================================================
+def build_parser():
+    ap = argparse.ArgumentParser(description="Phase B audio acceptance checks (S§11.3 of the recreation spec).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("assets", help="asset hygiene of files or folders (Assets/FtfAudio/Audio/)")
+    s.add_argument("paths", nargs="+")
+    z = sub.add_parser("step0", help="Step 0 calibration render (S§11.1): levels, A-PAN, A-ROLL, mixer, snapshot")
+    z.add_argument("wav")
+    r = sub.add_parser("render", help="render targets of one WAV (+ stems, event log)")
+    r.add_argument("wav")
+    r.add_argument("--target", required=True, help="ID[,ID...], e.g. A-ANCH,A-BED-E,A-TP; keys: " + ",".join(sorted(RENDER_TARGETS)))
+    r.add_argument("--stem-dir")
+    r.add_argument("--events")
+    r.add_argument("--ref")
+    r.add_argument("--ref-events")
+    r.add_argument("--tod", choices=["e", "n"])
+    r.add_argument("--t", help="event times in s, comma separated (overrides the event log)")
+    r.add_argument("--cue-regex", help="cue names of the event of interest (overrides the default of the target)")
+    r.add_argument("--window", help="a,b seconds")
+    r.add_argument("--mode", choices=["walk", "sprint", "tour"], default="walk")
+    r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
+    r.add_argument("--step-len", type=float, default=0.30)
+    r.add_argument("--clips-dir")
+    r.add_argument("--ep1-exact", action="store_true")
+    r.add_argument("--dists", default="1,2,4,8")
+    r.add_argument("--min-dist", type=float, default=1.0)
+    r.add_argument("--seg-len", type=float, default=3.0)
+    r.add_argument("--segments", default="0,10,20,30", help="A-RIG: segment start times")
+    r.add_argument("--seg-len-rig", type=float, default=10.0)
+    return ap
+
+
+def main(argv=None):
+    a = build_parser().parse_args(argv)
+    try:
+        if a.cmd == "step0":
+            return mode_step0(a)
+        return mode_assets(a) if a.cmd == "assets" else mode_render(a)
+    except FileNotFoundError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,36 @@
+Scenario step0, Linux player, 2026-12-06 03:24:25Z
+outputSampleRate 48000; config sampleRate 48000 dspBuffer 1024 speakerMode Stereo realVoices 32 virtualVoices 512; driverCaps Stereo
+mixer FtfAudioMixer beds group Beds
+frame 12 deltaTime 0.333333 unscaledDeltaTime 0.780979 captureFramerate 0
+t=0.810667 A stereo sine 2D direct
+frame 13 deltaTime 0.032005 unscaledDeltaTime 0.032005 captureFramerate 0
+frame 14 deltaTime 0.020101 unscaledDeltaTime 0.020101 captureFramerate 0
+frame 15 deltaTime 0.020017 unscaledDeltaTime 0.020017 captureFramerate 0
+frame 16 deltaTime 0.020099 unscaledDeltaTime 0.020099 captureFramerate 0
+frame 17 deltaTime 0.020101 unscaledDeltaTime 0.020101 captureFramerate 0
+frame 18 deltaTime 0.020129 unscaledDeltaTime 0.020129 captureFramerate 0
+frame 19 deltaTime 0.020096 unscaledDeltaTime 0.020096 captureFramerate 0
+frame 20 deltaTime 0.020079 unscaledDeltaTime 0.020079 captureFramerate 0
+frame 21 deltaTime 0.020062 unscaledDeltaTime 0.020062 captureFramerate 0
+frame 22 deltaTime 0.020037 unscaledDeltaTime 0.020037 captureFramerate 0
+frame 23 deltaTime 0.020065 unscaledDeltaTime 0.020065 captureFramerate 0
+frame 24 deltaTime 0.020054 unscaledDeltaTime 0.020054 captureFramerate 0
+frame 25 deltaTime 0.02 unscaledDeltaTime 0.02 captureFramerate 0
+frame 26 deltaTime 0.020064 unscaledDeltaTime 0.020064 captureFramerate 0
+frame 27 deltaTime 0.020071 unscaledDeltaTime 0.020071 captureFramerate 0
+frame 28 deltaTime 0.020039 unscaledDeltaTime 0.020039 captureFramerate 0
+frame 29 deltaTime 0.020149 unscaledDeltaTime 0.020149 captureFramerate 0
+frame 30 deltaTime 0.020012 unscaledDeltaTime 0.020012 captureFramerate 0
+frame 31 deltaTime 0.020045 unscaledDeltaTime 0.020045 captureFramerate 0
+t=11.008 B mono sine 2D direct
+t=21.504 C stereo sine via Beds
+t=32 D1 pink 3D at 1 m
+t=35.541333 D2 pink 3D at 2 m
+t=39.018667 D3 pink 3D at 4 m
+t=42.517333 D4 pink 3D at 8 m
+t=46.506667 E stereo sine via Beds, AmbienceVol=-6 set True read -6
+t=50.005333 F stereo sine via Beds, PreScare at 52.0
+t=52.010667 F_prescare snapshot PreScare found True Play found True
+t=54.016 F_play snapshot Play
+frames 2679 mean deltaTime 0.020179 mean unscaledDeltaTime 0.020346
+render clock 54.506667 s; rendered frames 2616320; error none

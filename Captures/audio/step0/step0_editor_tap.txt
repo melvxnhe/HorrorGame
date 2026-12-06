@@ -1,0 +1,38 @@
+Step 0 (S§11.1) batch Editor, 2026-12-06 03:21:45Z
+outputSampleRate 48000; config sampleRate 48000 dspBuffer 1024 speakerMode Stereo realVoices 32 virtualVoices 512; driverCaps Stereo
+mixer FtfAudioMixer beds group Beds
+frame 2 deltaTime 0.02 unscaledDeltaTime 0.274998 captureFramerate 0
+frame 3 deltaTime 0.084982 unscaledDeltaTime 0.084982 captureFramerate 0
+frame 4 deltaTime 0.018612 unscaledDeltaTime 0.018612 captureFramerate 0
+frame 5 deltaTime 0.020014 unscaledDeltaTime 0.020014 captureFramerate 0
+frame 6 deltaTime 0.02 unscaledDeltaTime 0.02 captureFramerate 0
+frame 7 deltaTime 0.02 unscaledDeltaTime 0.02 captureFramerate 0
+frame 8 deltaTime 0.019986 unscaledDeltaTime 0.019986 captureFramerate 0
+frame 9 deltaTime 0.019999 unscaledDeltaTime 0.019999 captureFramerate 0
+frame 10 deltaTime 0.020005 unscaledDeltaTime 0.020005 captureFramerate 0
+frame 11 deltaTime 0.019996 unscaledDeltaTime 0.019996 captureFramerate 0
+frame 12 deltaTime 0.019995 unscaledDeltaTime 0.019995 captureFramerate 0
+frame 13 deltaTime 0.020008 unscaledDeltaTime 0.020008 captureFramerate 0
+frame 14 deltaTime 0.020005 unscaledDeltaTime 0.020005 captureFramerate 0
+frame 15 deltaTime 0.020005 unscaledDeltaTime 0.020005 captureFramerate 0
+frame 16 deltaTime 0.019993 unscaledDeltaTime 0.019993 captureFramerate 0
+frame 17 deltaTime 0.019989 unscaledDeltaTime 0.019989 captureFramerate 0
+t=0.512 A stereo sine 2D direct
+frame 18 deltaTime 0.019965 unscaledDeltaTime 0.019965 captureFramerate 0
+frame 19 deltaTime 0.020032 unscaledDeltaTime 0.020032 captureFramerate 0
+frame 20 deltaTime 0.019987 unscaledDeltaTime 0.019987 captureFramerate 0
+frame 21 deltaTime 0.020001 unscaledDeltaTime 0.020001 captureFramerate 0
+t=11.008 B mono sine 2D direct
+t=21.504 C stereo sine via Beds
+t=32 D1 pink 3D at 1 m
+t=35.52 D2 pink 3D at 2 m
+t=39.018667 D3 pink 3D at 4 m
+t=42.517333 D4 pink 3D at 8 m
+t=46.506667 E stereo sine via Beds, AmbienceVol=-6 set True read -6
+t=50.005333 F stereo sine via Beds, PreScare at 52.0
+t=52.010667 F_prescare snapshot PreScare found True Play found True
+t=54.016 F_play snapshot Play
+frames 2715 mean deltaTime 0.020023 mean unscaledDeltaTime 0.020117
+render clock 54.506667 s; rendered frames 2616320; error none
+
+capture mode ListenerTap
