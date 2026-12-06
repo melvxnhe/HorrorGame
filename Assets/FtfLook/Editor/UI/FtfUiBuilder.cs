@@ -3,6 +3,8 @@
 //   UI/Sprites/*.png        our OWN procedurally drawn sprites (FtfUiSpriteDraw): ring, dot, panel, shadow, 14x14 pixel icon, avatar
 //   UI/Materials/FtfBackdropBlur.mat   the texting-window blur material (shader FtfLook/UI/BackdropBlur)
 //   UI/Prefabs/FtfOverlayHud, FtfNotification, FtfTitleCard, FtfTextingWindow, FtfMenuCanvas   each with its own canvas (§10.6 step 1/2)
+//   UI/Prefabs/FtfLevelMeter   microphone level meter of the audio spec (S§8.5): own Overlay canvas, hidden by default
+//     (BuildLevelMeterBatch builds only this prefab, so the other assets are not rewritten)
 // Idempotent: existing assets keep their GUID and are overwritten in place.
 //   Menu  : Tools/FtfLook/UI/Build UI Assets   Tools/FtfLook/UI/Validate UI Assets
 //   Batch : -executeMethod FtfLook.EditorTools.FtfUiBuilder.BuildBatch / ValidateBatch   (FTF-BUILD / FTF-CHECK lines)
@@ -57,8 +59,8 @@ namespace FtfLook.EditorTools
         // ---- prefabs -------------------------------------------------------------------------------------------------------------
         public const string HudPath = PrefabsDir + "/FtfOverlayHud.prefab", NotificationPath = PrefabsDir + "/FtfNotification.prefab",
                             TitleCardPath = PrefabsDir + "/FtfTitleCard.prefab", TextingPath = PrefabsDir + "/FtfTextingWindow.prefab",
-                            MenuPath = PrefabsDir + "/FtfMenuCanvas.prefab";
-        public static readonly string[] AllPrefabs = { HudPath, NotificationPath, TitleCardPath, TextingPath, MenuPath };
+                            MenuPath = PrefabsDir + "/FtfMenuCanvas.prefab", LevelMeterPath = PrefabsDir + "/FtfLevelMeter.prefab";
+        public static readonly string[] AllPrefabs = { HudPath, NotificationPath, TitleCardPath, TextingPath, MenuPath, LevelMeterPath };
 
         // ================================================================== build ==================================================================
 
@@ -75,7 +77,7 @@ namespace FtfLook.EditorTools
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             BuildBlurMaterial();
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
-            BuildHud(); BuildNotification(); BuildTitleCard(); BuildTexting(); BuildMenu();
+            BuildHud(); BuildNotification(); BuildTitleCard(); BuildTexting(); BuildMenu(); BuildLevelMeter();
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             Debug.Log("FTF-BUILD ui assets written under " + Root);
         }
@@ -89,6 +91,24 @@ namespace FtfLook.EditorTools
                 var fails = Validate();
                 foreach (var f in fails) Debug.LogError("FTF-BUILD validation failed: " + f);
                 Debug.Log("FTF-BUILD ui result " + (fails.Count == 0 ? "PASS" : "FAIL"));
+                code = fails.Count == 0 ? 0 : 1;
+            }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        /// <summary>Builds only FtfLevelMeter.prefab (audio spec S§8.5) and validates all UI assets; the fonts, sprites and the other prefabs are left as they are.</summary>
+        public static void BuildLevelMeterBatch()
+        {
+            int code = 1;
+            try
+            {
+                EnsureFolder(PrefabsDir);
+                BuildLevelMeter();
+                AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
+                var fails = Validate();
+                foreach (var f in fails) Debug.LogError("FTF-BUILD validation failed: " + f);
+                Debug.Log("FTF-BUILD level meter result " + (fails.Count == 0 ? "PASS" : "FAIL"));
                 code = fails.Count == 0 ? 0 : 1;
             }
             catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
@@ -488,6 +508,27 @@ namespace FtfLook.EditorTools
             SavePrefab(root, MenuPath);
         }
 
+        // ---- FtfLevelMeter (audio spec S§8.5: Overlay, vertical 8 x 140 px at 1080p at the right edge, fill white 0.77, track black 0.35, 2 px tick at 0.714, hidden) ----
+
+        static void BuildLevelMeter()
+        {
+            var root = NewRoot("FtfLevelMeter");
+            var canvas = MakeCanvas(root, RenderMode.ScreenSpaceOverlay, FtfUiStyle.MeterReference, CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, FtfUiStyle.MeterMatch, 30);
+            var track = Rect("Track", root.transform);
+            Anchor(track, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-FtfUiStyle.MeterRightMargin, 0), new Vector2(FtfUiStyle.MeterWidth, FtfUiStyle.MeterHeight));
+            Img(track, null, new Color(0, 0, 0, FtfUiStyle.MeterTrackAlpha));
+            var fill = Rect("Fill", track);                                   // bottom-anchored; FtfLevelMeter moves its top anchor to the level
+            fill.anchorMin = new Vector2(0, 0); fill.anchorMax = new Vector2(1, 0); fill.pivot = new Vector2(0.5f, 0); fill.offsetMin = Vector2.zero; fill.offsetMax = Vector2.zero;
+            Img(fill, null, new Color(1, 1, 1, FtfUiStyle.MeterFillAlpha));
+            var tick = Rect("Tick", track);                                   // the -10 dBFS trigger level
+            tick.anchorMin = tick.anchorMax = new Vector2(0.5f, FtfUiStyle.MeterTickLevel); tick.pivot = new Vector2(0.5f, 0.5f);
+            tick.anchoredPosition = Vector2.zero; tick.sizeDelta = new Vector2(FtfUiStyle.MeterTickWidth, FtfUiStyle.MeterTickHeight);
+            Img(tick, null, Color.white);
+            var lm = root.AddComponent<FtfLevelMeter>(); lm.canvas = canvas; lm.fill = fill;
+            canvas.enabled = false;                                           // hidden by default (Ep 1 never shows its meter, M§1)
+            SavePrefab(root, LevelMeterPath);
+        }
+
         static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
@@ -546,7 +587,7 @@ namespace FtfLook.EditorTools
             Add("Package folder=" + RequiredFolder, folder, folder ? "ok" : "FtfLook must stay at '" + RequiredFolder + "' (builders and validators use this path)");
             CheckFonts(); CheckSprites(); CheckShader();
             foreach (var p in AllPrefabs) if (AssetDatabase.LoadAssetAtPath<GameObject>(p) == null) Add("prefab " + Path.GetFileName(p), false, "missing");
-            CheckHud(); CheckNotification(); CheckTitleCard(); CheckTexting(); CheckMenu();
+            CheckHud(); CheckNotification(); CheckTitleCard(); CheckTexting(); CheckMenu(); CheckLevelMeter();
             CheckAllText();
             return list;
         }
@@ -709,6 +750,16 @@ namespace FtfLook.EditorTools
             foreach (var t in go.GetComponentsInChildren<TMP_Text>(true))
                 if (t.name.StartsWith("Entry_")) { entries++; right &= t.alignment == TextAlignmentOptions.Right; bold &= t.font.name == InterBold.key + " SDF"; }
             Add("menu: 4 right-aligned Inter Bold entries", entries == 4 && right && bold, entries + " entries");
+        }
+
+        static void CheckLevelMeter()
+        {
+            var go = Load(LevelMeterPath); if (go == null) return;
+            CheckCanvas("level meter", go, RenderMode.ScreenSpaceOverlay, FtfUiStyle.MeterReference, CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, FtfUiStyle.MeterMatch);
+            var lm = go.GetComponent<FtfLevelMeter>(); var c = go.GetComponent<Canvas>();
+            Add("level meter: FtfLevelMeter wired, hidden by default (canvas off)", lm != null && lm.canvas == c && lm.fill != null && !lm.Visible && c != null && !c.enabled, lm != null ? "visible " + lm.Visible : "missing");
+            var track = go.transform.Find("Track") as RectTransform;
+            Add("level meter: track 8 x 140 at the right edge", track != null && track.sizeDelta == new Vector2(FtfUiStyle.MeterWidth, FtfUiStyle.MeterHeight) && track.anchorMin.x == 1f, track != null ? track.sizeDelta.ToString() : "missing");
         }
 
         static void CheckAllText()
