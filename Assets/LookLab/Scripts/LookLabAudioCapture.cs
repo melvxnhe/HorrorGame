@@ -146,10 +146,12 @@ namespace LookLab
         /// <summary>Stems and camera upkeep, every frame (S§11.1 review B-03: pooled and spawned sources included).</summary>
         void LateUpdate()
         {
-            if (cap == null || !cap.IsRunning) return;
+            // Stems are muted from the first frame a stem is chosen, not only while the capture runs: the tap's first DSP block already
+            // holds audio mixed before Begin() (n-open: the drone started at scene load leaked into the Beds stem for 0.5 s).
             if (!string.IsNullOrEmpty(stem))
                 foreach (var s in FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     s.mute = s.outputAudioMixerGroup == null || s.outputAudioMixerGroup.name != stem;
+            if (cap == null || !cap.IsRunning) return;
             if (camsDirty && !keepCameras)
             {
                 camsDirty = false;
