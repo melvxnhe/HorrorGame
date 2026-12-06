@@ -3,7 +3,8 @@
 //   Audio/Ambience/FtfBed_*, FtfDrone_*   stereo, Streaming, Vorbis 0.80, preload on
 //   Audio/Ambience/FtfRoomHum*, FtfCar_*  Force To Mono, Compressed In Memory, Vorbis 0.70, preload + load in background on
 //   Audio/Foley/Props/*  shorter than 1 s: mono, Decompress On Load, PCM;   1 s or longer: mono, Decompress On Load, Vorbis 0.80
-// Other FtfAudio clips are left to the later milestones' rules (AM2 footsteps, AM3 stings, ...): add a Rule() branch there.
+//   Audio/Foley/Footsteps/<Surface>/*     mono, Decompress On Load, PCM, preload on (AM2)
+// Other FtfAudio clips are left to the later milestones' rules (AM3 stings, UI, voice ...): add a Rule() branch there.
 // Batch: FtfAudio.EditorTools.FtfAudioImportRules.ApplyBatch (re-import every clip with the rules) / ValidateBatch (FTF-CHECK lines).
 using System;
 using System.Collections.Generic;
@@ -42,6 +43,8 @@ namespace FtfAudio.EditorTools
                 if (f.StartsWith("FtfRoomHum", StringComparison.Ordinal) || f.StartsWith("FtfCar_", StringComparison.Ordinal))
                     return new Rule { mono = true, load = AudioClipLoadType.CompressedInMemory, format = AudioCompressionFormat.Vorbis, quality = 0.70f, preload = true, background = true, why = "S§9.2 room hum / car loop" };
             }
+            if (p.Contains("/Foley/Footsteps/"))
+                return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.PCM, quality = 1f, preload = true, background = false, why = "S§9.2 footsteps" };
             if (p.Contains("/Foley/Props/"))
             {
                 if (seconds < 1.0) return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.PCM, quality = 1f, preload = true, background = false, why = "S§9.2 props < 1 s" };
