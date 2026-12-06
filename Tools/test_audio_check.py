@@ -74,8 +74,8 @@ def write(path, x, fs=FS):
 
 
 def write_events(path, rows):
-    """rows: dicts with t,cue,clip,gainDb,pitch,x,y,z,group,surface."""
-    cols = ["t", "cue", "clip", "gainDb", "pitch", "x", "y", "z", "group", "surface"]
+    """rows: dicts with t,cue,clip,gainDb,pitch,x,y,z,group,surface,note."""
+    cols = ["t", "cue", "clip", "gainDb", "pitch", "x", "y", "z", "group", "surface", "note"]
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(",".join(cols) + "\n")
         for r in rows:
@@ -345,6 +345,26 @@ class RenderTests(unittest.TestCase):
         _, rows, _ = run("render", w3, "--target", "A-INT", "--events", ev3, "--mode", "sprint")
         self.assertTrue(all(s == "PASS" for s in status(rows, "A-INT")), rows)
 
+    def test_int_by_speed(self):
+        # AM2 Lead condition 5: a slow leg (0.9 s gaps, minspd 0.4) is excluded by the measured speed, the rest is judged; old logs fall back to the window
+        t = [1.0]
+        for k in range(40):
+            t.append(t[-1] + (0.9 if k in (10, 11, 25) else 0.725))
+        x, _ = step_train(0.725, 40, 33.0, level_db=-35.5)
+        rows_ = feet_rows(t)
+        for k, r in enumerate(rows_):
+            slow = k in (11, 12, 26)
+            r["note"] = "foot %d speed %s minspd %s sprint 0 idx %d" % (k % 2, "1.5", "0.4" if slow else "1.5", k)
+        ev = write_events(self.p("int_speed.csv"), rows_)
+        w = write(self.p("int_speed.wav"), np.zeros((FS * 40, 2)))
+        _, rows, out = run("render", w, "--target", "A-INT", "--events", ev, "--mode", "walk")
+        self.assertEqual(status(rows, "A-INT.log_mean"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-INT.log_sd"), ["PASS"], out)
+        self.assertIn("kept_37_excluded_3_of_40", out)
+        # sprint mode: no interval at 2 m/s
+        _, rows, out = run("render", w, "--target", "A-INT", "--events", ev, "--mode", "sprint")
+        self.assertEqual(status(rows, "A-INT.log_mean"), ["FAIL"], out)
+
     def test_still_detects_steps(self):
         x, times = step_train(0.725, 10, 12.0, level_db=-35.5)
         w = write(self.p("still_bad.wav"), x)
@@ -374,6 +394,12 @@ class RenderTests(unittest.TestCase):
         wn2 = write(self.p("fn2.wav"), x * 10 ** (-6.0 / 20))
         _, rows, _ = run("render", wn2, "--target", "A-FEET-N", "--events", ev, "--ref", we, "--ref-events", ev)
         self.assertEqual(status(rows, "A-FEET-N"), ["FAIL"])
+        # pairing only where the clip is equal: shift the night clip names by one -> no equal pair, a FAIL with the reason
+        rows_ = feet_rows(times); rows_[3]["clip"] = "z"
+        evz = write_events(self.p("fz.csv"), rows_)
+        _, rows, out = run("render", wn, "--target", "A-FEET-N", "--events", evz, "--ref", we, "--ref-events", ev)
+        self.assertEqual(status(rows, "A-FEET-N"), ["PASS"], out)
+        self.assertIn("equal_clip_n=29_of_30", out)
         # evening level 5 LU too loud
         wl = write(self.p("fl.wav"), x * 10 ** (5.0 / 20))
         _, rows, _ = run("render", wl, "--target", "A-FEET-E", "--events", ev)

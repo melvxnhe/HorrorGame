@@ -8,7 +8,9 @@
 //   * level (S§5.5): volume = 10^((stepBaseDb + stepGainDb + jitter) / 20), stepBaseDb = the calibrated level of the step set against the
 //     S§0 anchor (AM2 render), stepGainDb = evening 0 / night -10.4 (profile), sprint uses the same gain.
 // Every step is logged (FtfAudioEventLog, cue "step"): gainDb = the jitter offset in dB (A-JIT reads it as such, S§11.3), pitch = the pitch
-// actually set, position = the feet, surface, note = "foot, speed, sprint, level dB, volume".
+// actually set, position = the feet, surface, note = "foot, speed, minspd, sprint, idx, level dB, volume". minspd = the lowest horizontal speed seen
+// since the previous step (AM2 Lead condition 5: A-INT selects "constant speed" intervals by this measurement, not by a time window).
+// Stem renders (AM2 Lead condition 2): a step starts muted when FtfAudioStem says its group is not the audible stem.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -49,6 +51,7 @@ public class FtfFootsteps : MonoBehaviour
     readonly Dictionary<FtfFootstepSet, int> lastClip = new Dictionary<FtfFootstepSet, int>();
     System.Random rng;
     FtfHeadBob subscribed;
+    float minSpeedSince = float.PositiveInfinity;
     static readonly RaycastHit[] hitBuf = new RaycastHit[32];
 
     Transform Feet { get { return feet != null ? feet : transform; } }
@@ -67,6 +70,7 @@ public class FtfFootsteps : MonoBehaviour
 
     void OnEnable()
     {
+        minSpeedSince = float.PositiveInfinity;
         if (headBob != null) { headBob.Stepped += OnStepped; subscribed = headBob; }
         else Debug.LogWarning("FtfFootsteps: no FtfHeadBob assigned, no steps");
         FtfAudioEventLog.Speed = () => subscribed != null ? subscribed.Speed : 0f;
@@ -77,6 +81,12 @@ public class FtfFootsteps : MonoBehaviour
         if (subscribed != null) subscribed.Stepped -= OnStepped;
         subscribed = null;
         FtfAudioEventLog.Speed = null;
+    }
+
+    // The lowest speed since the previous step: sampled every frame after the walker has set it (LateUpdate), and at the step itself.
+    void LateUpdate()
+    {
+        if (subscribed != null && subscribed.Speed < minSpeedSince) minSpeedSince = subscribed.Speed;
     }
 
     AudioSource NewSource()
@@ -130,14 +140,15 @@ public class FtfFootsteps : MonoBehaviour
         else { s.spatialBlend = 0f; s.priority = 64; }
         var root = FtfAudioRoot.Current;
         s.outputAudioMixerGroup = root != null ? root.Group(group) : null;
-        s.clip = set.clips[d.index]; s.loop = false; s.mute = false;
+        s.clip = set.clips[d.index]; s.loop = false; s.mute = FtfAudioStem.Muted(group);       // muted BEFORE Play(): no leak into other stems
         float vol = Mathf.Min(1f, FtfAudioMath.DbToLin(levelDb) * (preset != null ? preset.volume : 1f));
         s.volume = vol;
         s.pitch = d.pitch;
         s.Play();
+        float minSpd = Mathf.Min(minSpeedSince, e.speed); minSpeedSince = float.PositiveInfinity;
         Steps++; LastSurface = set.surface; LastClip = s.clip.name; LastIndex = d.index;
         FtfAudioEventLog.Log("step", s.clip.name, d.gainOffsetDb, d.pitch, Feet.position, group, set.surface,
-            "foot " + e.foot + " speed " + e.speed.ToString("0.##", CultureInfo.InvariantCulture) + " sprint " + (e.sprinting ? 1 : 0) + " idx " + e.index +
+            "foot " + e.foot + " speed " + e.speed.ToString("0.##", CultureInfo.InvariantCulture) + " minspd " + minSpd.ToString("0.###", CultureInfo.InvariantCulture) + " sprint " + (e.sprinting ? 1 : 0) + " idx " + e.index +
             " level " + FtfAudioMath.LinToDb(vol).ToString("0.##", CultureInfo.InvariantCulture) + " dB vol " + vol.ToString("0.#####", CultureInfo.InvariantCulture) + (ep1Exact ? " ep1Exact" : ""));
         return true;
     }

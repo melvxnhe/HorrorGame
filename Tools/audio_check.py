@@ -1026,31 +1026,87 @@ def t_feet_n(ctx):
     if ctx.ref is None:
         ctx.rep.flag("A-FEET-N.ref", False, "missing", "--ref evening feet WAV (+ --ref-events)")
         return
-    night = [v for _, v in step_levels(ctx, ctx.stem("Footsteps"), ctx.events)]
-    ev = [v for _, v in step_levels(ctx, ctx.ref, ctx.ref_events)]
-    night, ev = np.array(night), np.array(ev)
-    if len(night) and len(night) == len(ev):  # same seed: pair by step index
-        d = float(np.median(night - ev))
-        ctx.rep.info("A-FEET-N.pairing", f"by_index_n={len(ev)}")
-    elif len(night) and len(ev):
-        d = float(np.median(night) - np.median(ev))  # ASSUMPTION: counts differ -> difference of medians
-        ctx.rep.info("A-FEET-N.pairing", f"median_of_medians_n={len(night)}/{len(ev)}")
-    else:
+    night = step_levels(ctx, ctx.stem("Footsteps"), ctx.events)
+    ev = step_levels(ctx, ctx.ref, ctx.ref_events)
+    if not (night and ev):
         ctx.rep.flag("A-FEET-N.steps", False, 0, "events for both renders")
         return
-    ctx.rep.rng("A-FEET-N.median_diff_db", d, "A-FEET-N")
+    # AM2 Lead condition 7: pair step i of both renders (same seed, same bob start) but only where the clip is the same, so the level difference is
+    # the profile gain and not the clip spread
+    m = min(len(night), len(ev))
+    d_ = [vn - ve for (en, vn), (ee, ve) in zip(night[:m], ev[:m]) if en["clip"] == ee["clip"] and np.isfinite(vn) and np.isfinite(ve)]
+    ctx.rep.info("A-FEET-N.pairing", f"by_index_equal_clip_n={len(d_)}_of_{m}_steps_{len(night)}/{len(ev)}")
+    if not d_:
+        ctx.rep.flag("A-FEET-N.steps", False, 0, "steps with equal clips in both renders")
+        return
+    ctx.rep.rng("A-FEET-N.median_diff_db", float(np.median(d_)), "A-FEET-N")
+
+
+NOMINAL_SPEED = {"walk": 1.5, "sprint": 2.0}     # m/s, S§5.1 / S§8.1 (head bob values at 1.5 m/s walk, 2 m/s sprint)
+
+
+def _speeds(e):
+    """(speed at the step, lowest speed since the previous step) from the step note ("speed 1.5 minspd 1.5"; AM2 Lead condition 5), None when absent."""
+    note = e.get("note", "") or ""
+    m = re.search(r"\bspeed ([0-9.]+)", note)
+    k = re.search(r"\bminspd ([0-9.]+)", note)
+    return (float(m.group(1)), float(k.group(1))) if m and k else None
+
+
+def speed_intervals(events, mode, tol, step_cue=r"foot|step", t0=None, t1=None):
+    """A-INT 'at constant speed' by measurement (AM2 Lead condition 5): the intervals between consecutive log steps whose lowest speed since the
+    previous step AND the speeds at both steps lie within `tol` (fraction) of the nominal speed of `mode`. Returns (kept [(t_a, t_b)], n_all);
+    None when the log has no minspd (old renders). Window t0/t1 (optional) keeps only intervals with both steps inside."""
+    ss = step_stats(events, step_cue, t0, t1)["events"]
+    if not ss or any(_speeds(e) is None for e in ss):
+        return None
+    nom = NOMINAL_SPEED[mode]
+    lo, hi = nom * (1 - tol), nom * (1 + tol)
+    kept = []
+    for a_, b_ in zip(ss[:-1], ss[1:]):
+        sa, sb = _speeds(a_), _speeds(b_)
+        if min(sa[0], sb[0], sb[1]) >= lo and max(sa[0], sb[0]) <= hi:
+            kept.append((a_["t"], b_["t"]))
+    return kept, len(ss) - 1
 
 
 def t_int(ctx):
     mode = ctx.a.mode if ctx.a.mode in ("walk", "sprint") else "walk"
     lo, hi = ctx.window(ctx.main)
     key = "A-INT-SPRINT" if mode == "sprint" else "A-INT-WALK"
+    sig = ctx.stem("Footsteps")
+    sel = speed_intervals(ctx.events, mode, ctx.a.speed_tol, ctx.a.step_cue, lo, hi) if ctx.events else None
+    if sel is not None:
+        kept, n_all = sel
+        iv = np.array([b - a for a, b in kept])
+        ctx.rep.info("A-INT.selection", f"by_speed_{mode}_{NOMINAL_SPEED[mode]}_m/s_tol_{ctx.a.speed_tol * 100:g}%_kept_{len(kept)}_excluded_{n_all - len(kept)}_of_{n_all}")
+        ctx.rep.info("A-INT.log_steps", len(kept) + 1 if kept else 0)
+        ctx.rep.rng(f"A-INT.log_mean_{mode}_s", float(iv.mean()) if len(iv) else float("nan"), key)
+        ctx.rep.rng("A-INT.log_sd_s", float(iv.std(ddof=1)) if len(iv) > 1 else float("nan"), "A-INT-SD")
+        # detected: the audio onset nearest to each stamp of a kept pair (within 50 ms), interval between the two onsets
+        on = onsets_in(sig, max(0.0, lo - 0.1), hi + 0.1)
+        div = []
+        for a_, b_ in kept:
+            if not len(on):
+                break
+            ia, ib = int(np.argmin(np.abs(on - a_))), int(np.argmin(np.abs(on - b_)))
+            if abs(on[ia] - a_) <= 0.05 and abs(on[ib] - b_) <= 0.05:
+                div.append(on[ib] - on[ia])
+        div = np.array(div)
+        ctx.rep.info("A-INT.detected_onsets", len(on))
+        ctx.rep.info("A-INT.detected_pairs", len(div))
+        if len(div):
+            ctx.rep.rng(f"A-INT.detected_mean_{mode}_s", float(div.mean()), key)
+            ctx.rep.rng("A-INT.detected_sd_s", float(div.std(ddof=1)) if len(div) > 1 else float("nan"), "A-INT-SD")
+        else:
+            ctx.rep.flag(f"A-INT.detected_mean_{mode}_s", False, "no_onsets", _target(*lim(key)))
+        return
     if ctx.events:
+        ctx.rep.info("A-INT.selection", "by_time_window (the log has no minspd)")
         ss = step_stats(ctx.events, ctx.a.step_cue, lo, hi)
         ctx.rep.info("A-INT.log_steps", ss["n"])
         ctx.rep.rng(f"A-INT.log_mean_{mode}_s", ss["interval_mean"], key)
         ctx.rep.rng("A-INT.log_sd_s", ss["interval_sd"], "A-INT-SD")
-    sig = ctx.stem("Footsteps")
     on = onsets_in(sig, lo, hi)
     iv = np.diff(on)
     ctx.rep.info("A-INT.detected_onsets", len(on))
@@ -1450,6 +1506,7 @@ def build_parser():
     r.add_argument("--mode", choices=["walk", "sprint", "tour"], default="walk")
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
+    r.add_argument("--speed-tol", type=float, default=0.05, help="A-INT: fraction around the nominal speed (1.5 walk, 2.0 sprint m/s) that a constant-speed interval must stay within (minspd in the step note)")
     r.add_argument("--clips-dir")
     r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
     r.add_argument("--ep1-exact", action="store_true")

@@ -31,6 +31,8 @@ using Debug = UnityEngine.Debug;
 
 namespace LookLab
 {
+    // Runs after every other script's LateUpdate (AM2 Lead condition 2): the stem mute pass sees every source that started this frame.
+    [DefaultExecutionOrder(32000)]
     public class LookLabAudioCapture : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -83,6 +85,7 @@ namespace LookLab
                     if (!ParseScenario(scenario)) { Fail("unknown scenario '" + scenario + "'", 2); break; }
                     stem = LookLabArgs.Value(a, "-ftfAudioStem");
                     if (string.IsNullOrEmpty(stem) || stem.StartsWith("-")) stem = kind == "roll" || kind == "alarm" ? "Props" : null;
+                    FtfAudioStem.Only = stem;                                                  // sources that start in another LateUpdate (steps) start muted
                     StartCoroutine(RunScenario());
                     break;
             }
@@ -457,6 +460,9 @@ namespace LookLab
         IEnumerator Feet()
         {
             yield return WaitClock(2);
+            // AM2 Lead condition 7: the same bob state at the walk start in every render, so evening and night first steps come at the same time
+            // and the clips pair by index.
+            if (feet != null && feet.headBob != null) feet.headBob.ResetBob();
             FtfAudioEventLog.Mark("feet", "wood walk start");
             yield return Loop(WoodLoop, false, 32);                                         // clock 2-32 s: 30 s on wood
             FtfAudioEventLog.Mark("feet", "rug walk start");

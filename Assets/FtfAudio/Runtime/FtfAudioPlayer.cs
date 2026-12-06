@@ -80,7 +80,7 @@ public class FtfAudioPlayer : MonoBehaviour
         float vol = FtfAudioMath.DbToLin(gainDb) * (cue.preset != null ? cue.preset.volume : 1f);
         s.volume = Mathf.Min(1f, vol);
         s.pitch = pitch;
-        s.mute = false;
+        s.mute = FtfAudioStem.Muted(cue.group != null ? cue.group.name : null);       // stem renders: start muted (AM2 Lead condition 2)
         if (position.HasValue) { s.transform.position = position.Value; if (cue.preset == null) s.spatialBlend = 1f; }
         else { s.transform.localPosition = Vector3.zero; if (cue.preset == null) s.spatialBlend = 0f; }
         s.Play();
