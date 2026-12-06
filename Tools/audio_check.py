@@ -18,7 +18,7 @@ MODE assets   (S§11.3 A-ASSET, A-LOOP, A-SPEC, A-WIDTH, A-FEET-SET, A-UNIQ(coun
 ---------------------------------------------------------------------------------------------------
 The category comes from the folder under Assets/FtfAudio/Audio/ (table FOLDER_CATEGORY: the path components
 are matched anywhere in the path, so a copy in a temp folder works) refined by keywords in the file name
-(night/evening, hum, car, alarm, low/heart/big, phone/radio). A sidecar `<file>.check.json` overrides:
+(night/evening, hum, car, alarm, low/heart/big, phone/radio, body/breath/gasp/hmm). A sidecar `<file>.check.json` overrides:
     {"category": "bed_night", "loop": true, "min_len_s": 120, "tp_max_dbtp": -3, "roomtone": false}
 Categories: see CATEGORIES (channels, true-peak limit, loop, minimum length per S§9.2, S§4.5, S§11.3).
 
@@ -162,6 +162,7 @@ TARGETS = {
     "VOICE-NOISE":     (None, -70.0, "S§7 noise floor dBFS (room-tone take)"),
     "PHONE-NOISE":     (None, -60.0, "S§7 phone voice noise floor dBFS"),
     "PHONE-HF":        (None, -60.0, "S§7 / A-VOICE phone presence+air re total dB"),
+    "BODY-KW":         (*c(-20.0, 2.0), "S§7 player vocalisations, K-weighted level of the asset (ungated)"),
 }
 
 
@@ -189,6 +190,7 @@ CATEGORIES = {
     "ui":          dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "voice":       dict(ch="mono", tp=-3.0, loop=False, min_len=None),
     "voice_phone": dict(ch="mono", tp=-3.0, loop=False, min_len=None),
+    "voice_body":  dict(ch="mono", tp=-3.0, loop=False, min_len=None),  # S§7 player vocalisations (Voice/FtfBody_*)
     "music":       dict(ch="stereo", tp=-3.0, loop=False, min_len=None),
 }
 
@@ -212,7 +214,7 @@ NAME_REFINE = {
                    (("alarm",), "alarm_loop")],
     "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
               (("big", "jumpscare", "scare"), "sting_big")],
-    "voice": [(("phone", "radio", "tv"), "voice_phone")],
+    "voice": [(("phone", "radio", "tv"), "voice_phone"), (("body", "breath", "gasp", "hmm"), "voice_body")],
     "prop": [(("alarmclock_loop", "alarm_loop"), "alarm_loop")],  # the looped alarm (S§4.4) in Foley/Props/
     # flat Ambience/ (S§9): "drone" before "night" (FtfDrone_NightOpen is the night opening underscore, S§4.2)
     "ambience": [(("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
@@ -621,6 +623,8 @@ def check_asset(path, rep, feet_groups):
     elif cat == "sting":
         rep.info("A-STING-SPEC.centroid_hz", am.spectral_centroid(x, fs), "big-sting-only")
     # ---- voice ---------------------------------------------------------------------------------------
+    if cat == "voice_body":  # S§7: vocalisations are levelled K-weighted (-20 +- 2), not LUFS-I (clips of 0.3-1.5 s)
+        rep.rng("A-VOICE.k_level", am.k_weighted_level(x, fs), "BODY-KW")
     if cat in ("voice", "voice_phone"):
         rep.rng("A-VOICE.lufs_i", am.integrated_loudness(x, fs), "VOICE-LUFS")
         if cat == "voice_phone":

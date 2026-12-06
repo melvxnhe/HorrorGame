@@ -19,12 +19,12 @@ Chains (recreation_spec S§6, S§7, S§9.2; all 48 kHz 24-bit WAV, resampled wit
           as sting, always mono.
   narr    narration / NPC (S§7): mono; trim to 50 ms lead / 50 ms tail around the speech (frames 10 ms above peak - 45 dB)
           with 10 ms raised-cosine fades; high-pass 80 Hz, 12 dB/oct (2nd-order Butterworth, applied before the trim);
-          nothing else (no reverb, compression, EQ); one gain to LUFS-I -23.0 (S§7 level asset); TP must stay <= -3 dBTP
-          (reported, never limited).
+          nothing else (no reverb, compression, EQ); one gain to LUFS-I -23.0 (S§7 level asset); if that gain would put the true
+          peak above -3 dBTP, the gain stops at -3 dBTP instead (one plain gain, no limiter; logged).
   phone   phone voice (S§7): mono; band limit baked: down-sample to 8 kHz (soxr VHQ, nothing above 4 kHz) and back to 48 kHz,
           band-pass 300-3400 Hz (4th-order Butterworth band-pass, zero phase); trim and fades as narr; LUFS-I -23.0.
   body    player vocalisation (S§7: "none (dry, close)"): mono; trim and fades as narr, no filter; one gain to an ungated
-          K-weighted level of -20.0 LUFS (S§7 "K-weighted -20 +- 2"; audiometrics.k_weighted_level).
+          K-weighted level of -20.0 LUFS (S§7 "K-weighted -20 +- 2"; audiometrics.k_weighted_level), same -3 dBTP ceiling.
 Mono = mean of the delivered channels. Every written asset appends one line {"kind": "asset", ...} to generated_log.jsonl
 that names the generation it came from (sha256 of the raw delivery = the "sha256" of its generation line) and the chain.
 """
@@ -50,6 +50,7 @@ FS = 48000
 TP_STING = -1.0      # S§11.3 A-ASSET stings, dBTP
 VOICE_LUFS = -23.0   # S§7 narration / phone asset LUFS-I
 BODY_KW = -20.0      # S§7 vocalisations, K-weighted
+TP_VOICE = -3.0      # S§7 / S§11.3 A-ASSET voice true-peak ceiling, dBTP
 LEAD_S = 0.050       # S§7 trim to 50 ms lead / tail
 FADE_S = 0.010       # S§7 10 ms fades
 
@@ -136,12 +137,6 @@ def gain_to_tp(x, target=TP_STING, margin=0.02):
     return x * g, 20 * math.log10(g)
 
 
-def gain_to(x, target, meter):
-    lv = meter(x, FS)
-    g = 10 ** ((target - lv) / 20)
-    return x * g, 20 * math.log10(g)
-
-
 def measure(y):
     r = {"length_s": round(len(y) / FS, 3), "channels": int(y.shape[1]),
          "true_peak_dbtp": round(am.true_peak_dbtp(y, FS), 2),
@@ -180,11 +175,17 @@ def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
         x, a, b = trim_voice(x)
         steps.append(f"trimmed to {a:.3f}-{b:.3f} s of the delivery (50 ms lead / tail around speech, 10 ms raised-cosine fades)")
         if mode == "body":
-            x, g = gain_to(x, BODY_KW, am.k_weighted_level)
-            steps.append(f"gain {g:+.2f} dB to K-weighted level -20.0 (ungated)")
+            target, meter, what = BODY_KW, am.k_weighted_level, "K-weighted level -20.0 (ungated)"
         else:
-            x, g = gain_to(x, VOICE_LUFS, am.integrated_loudness)
-            steps.append(f"gain {g:+.2f} dB to LUFS-I -23.0")
+            target, meter, what = VOICE_LUFS, am.integrated_loudness, "LUFS-I -23.0"
+        g = target - meter(x, FS)
+        g_tp = TP_VOICE - 0.02 - am.true_peak_dbtp(x, FS)
+        if g_tp < g:  # one plain gain, never a limiter: the true-peak ceiling wins and the level lands below target
+            steps.append(f"gain {g_tp:+.2f} dB (true-peak ceiling {TP_VOICE:g} dBTP; {what} would need {g:+.2f} dB)")
+            g = g_tp
+        else:
+            steps.append(f"gain {g:+.2f} dB to {what}")
+        x = x * 10 ** (g / 20)
     else:
         sys.exit(f"unknown mode {mode}")
     if np.abs(x).max() >= 1.0:
