@@ -74,6 +74,18 @@ blk e-f6opt --target A-NOTIF --tod e
 if [ -e "$A/e-f7.csv" ]; then TM=$(awk -F, '$3=="menu"{print $1}' "$A/e-f7.csv" | tail -2 | paste -sd,); blk e-f7 --target A-MENU --tod e --t "$TM"; fi
 blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
 blk e-voice --target A-VOICE --tod e
+# AM3e AR-TOUR (S§11.2: night, every key of S§10.3 in sequence, 300 s from scene load with the drone): A-TP <= -1 dBTP and A-LRA >= 20 LU on the whole mix
+# (S§11.3); A-LIST is read from its report by the extra block below; the render guards (frames vs DSP clock, frame times, DECISIONS A15) from its report here.
+blk n-tour --target A-TP,A-LRA --tod n --mode tour
+if [ -e "$A/n-tour.txt" ]; then
+  echo "### n-tour render guards"; blocks=$((blocks + 1)); g=$(grep "^guards:" "$A/n-tour.txt" | tail -1)
+  if [ -n "$g" ] && [ "${g%PASS}" != "$g" ]; then echo "PASS n-tour render guards: $g"; passes=$((passes + 1)); else echo "FAIL n-tour render guards: ${g:-no guards line}"; fails=$((fails + 1)); fi
+fi
+# A-MIC (S§11.3): the microphone logic on synthetic buffers (unit tests, no device: Tools/unity/tests/mic, FtfMicCore + FtfAudioMath); not a render, run with every set
+echo "### A-MIC unit tests (Tools/unity/tests/mic)"; blocks=$((blocks + 1))
+mo=$(bash Tools/unity/tests/mic/run.sh 2>&1); mrc=$?; ms=$(printf '%s\n' "$mo" | grep "^SUMMARY A-MIC" | tail -1)
+printf '%s\n' "$mo" | grep -E "^CHECK A-MIC .*: FAIL" || true
+if [ "$mrc" -eq 0 ] && [ -n "$ms" ]; then echo "PASS A-MIC: ${ms#SUMMARY A-MIC }"; passes=$((passes + 1)); else echo "FAIL A-MIC: ${ms:-unit tests did not run (exit $mrc)}"; printf '%s\n' "$mo" | tail -5; fails=$((fails + 1)); fi
 echo "### A-TP on every WAV"; for f in "$A"/*.wav; do run "$f" --target A-TP; done
 echo "### extra (step bursts in stems, cars, rig switch durations, A-LIST lines)"; blocks=$((blocks + 1))
 out=$("$PY" Tools/audio_check_extra.py "$A" 2>&1); rc=$?; echo "$out"; count "$out"
