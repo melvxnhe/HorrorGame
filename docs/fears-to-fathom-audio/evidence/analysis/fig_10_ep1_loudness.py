@@ -29,7 +29,7 @@ for r in sc:
     x0 = fnum(r["t0_s"]); lim = r["limited"] == "yes"
     ax.axvline(x0, color=C["shot"], lw=1.0, ls="-" if lim else "--", alpha=0.8)
 ax.axvspan(520.02 - 5.67, 520.02, color="#4a5568", alpha=0.25, lw=0)
-ax.annotate("5.7 s digital silence\nbefore jumpScare1 (exit door)", xy=(517.2, -52), xytext=(430, -62), fontsize=10, color="#2d3748",
+ax.annotate("5.7 s quiet: beds stopped, only steps\nbefore jumpScare1 (exit door)", xy=(517.2, -52), xytext=(430, -62), fontsize=10, color="#2d3748",
             arrowprops=dict(arrowstyle="->", color="#4a5568"))
 names = {333.81: "eerie", 337.80: "small\njumpscare", 374.92: "glass", 398.94: "doorbell", 416.94: "doorbell", 438.96: "doorbell", 509.48: "eerie 2", 520.02: "jumpScare1"}
 for r in sc:
@@ -52,6 +52,6 @@ title(fig, 10, "Episode 1 loudness over time: scenes, level steps and scares (R-
 foot(fig, "CAVEAT: R-E1-a passes a brick-wall limiter near -10 dBFS, so scare peaks are LOWER BOUNDS; the upload is re-encoded and all levels are RELATIVE, not game levels.\n"
           "Sources: recordings/segments.csv, scares.csv, events.csv, ep1_file_check.csv; bed steps at ~115-116 s / ~232-234 s from gain tracking of the bed clip (crosscheck X-01); loudness via audiometrics.py. Drawn by fig_10_ep1_loudness.py.")
 fig.text(0.06, 0.12, "Reading: walking and room tone swing the short-term level between -50 and -18 LUFS; the quiet night stretches (355-440 s) fall to about -50 to -54 LUFS, and each scare or doorbell\n"
-         "jumps 13-29 LU above that. Amber lines: the two evening bed level steps (+12 / -12 dB), verified against the files (Fig 16). Grey band before 520 s: 5.7 s of digital silence.",
+         "jumps 13-29 LU above that. Amber lines: the two evening bed level steps (+12 / -12 dB), verified against the files (Fig 16). Grey band before 520 s: 5.7 s with the beds stopped (only the player's steps).",
          fontsize=10.6, color="#2d3748", va="top")
 save(fig, "fig_10_ep1_loudness.png")

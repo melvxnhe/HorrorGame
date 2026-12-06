@@ -32,13 +32,13 @@ Episode numbering follows the Steam release order (`evidence/public/episodes.md`
 | R-E4-b | 4 | `youtube-qC01-CW9Cac` | 113 min 53 s | AAC 128 kbps, 44.1 kHz | probable | n/k | n/k | second take |
 | R-E5-a | 5 Woodbury Getaway | `videoplayback-3_20240921` (YouTube re-upload, "Kubz Scouts") | 76 min 5 s | AAC 127 kbps, 44.1 kHz | yes (reaction title, clickbait style) | n/k | n/k | only complete run found; poor: commentary, 360p |
 | R-E5-b | 5 | `these-fears-are-unfathomable`, file "Jack Plays" | 142 min 39 s | AAC 128 kbps, 44.1 kHz | yes (player series) | n/k | n/k | second, poor |
-| R-E6-a1..a5 | 6 Scratch Creek (co-op) | `fears-to-fathom-scratch-creek-2026.06.20-12.49.11.12.-dvr` (5 DVR clips) | 300 + 300 + 223 + 300 + 144 s (21 min 48 s total) | AAC 192 kbps, 48 kHz | unknown: raw 4K60 DVR clips (50 Mbps); game is co-op with proximity voice chat, so players' voices may be in the game audio; check in T16 | no (clips are raw capture) | no | only Ep 6 source that is not a streamer VOD; clips only, not the whole game |
+| R-E6-a1..a5 | 6 Scratch Creek (co-op) | `fears-to-fathom-scratch-creek-2026.06.20-12.49.11.12.-dvr` (5 DVR clips) | 300 + 300 + 223 + 300 + 144 s (21 min 9 s total: 1268.7 s in `recordings_log.csv`; an earlier "21 min 48 s" was an addition error, review A-14) | AAC 192 kbps, 48 kHz | unknown: raw 4K60 DVR clips (50 Mbps); game is co-op with proximity voice chat, so players' voices may be in the game audio; check in T16 | no (clips are raw capture) | no | only Ep 6 source that is not a streamer VOD; clips only, not the whole game |
 
 Quality notes per episode
 - Ep 1: one clean 192 kbps source, but only 9 min; the second source is 128 kbps with probable commentary. Ep 1 is the one that gets the human recording (T14).
 - Ep 2-4: good (48 kHz, 191-193 kbps, no commentary expected) plus a lower-quality second take each. Encoder cutoff of the 192 kbps AAC is not measured yet; spectrum above it unreliable.
 - Ep 5: weak. Both fetched files are commentary reaction videos at 44.1 kHz / 128 kbps. Candidates not fetched: streamer VODs (below). Ep 5 measurements will mostly be from gaps between speech.
-- Ep 6: 4K60 DVR clips with the stream at 192 kbps, about 22 minutes in total. Not the full episode. The visual report used these clips (`§12.3` "4K60 recording"; the same item is a candidate there).
+- Ep 6: 4K60 DVR clips with the stream at 192 kbps, about 21 minutes in total. Not the full episode. The visual report used these clips (`§12.3` "4K60 recording"; the same item is a candidate there).
 
 ## Per-recording facts (generated)
 

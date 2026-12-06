@@ -47,9 +47,9 @@ compared with the file volumes (`measure_ep1_check.py` → `ep1_file_check.csv`)
 | Evening bed step quiet → loud (INSOMNIA 0.05 → 0.2) | +12.04 dB | **+12.12 dB** (n 10 + 5 windows, SD 0.03 / 0.18) | under commentary | **[C] match** |
 | Night bed step quiet → loud (darkScene 0.02 → 0.1) | +13.98 dB | **+14.08 dB** (n 6 + 5, SD 0.05 / 0.04) | | **[C] match** |
 | Night steps − evening steps (scale 0.272 vs 0.9) | −10.39 dB | **−10.37 dB** (n 26 / 17, SD 0.13 / 0.22) | **−10.41 dB** (n 19 / 18) | **[C] match**, both recordings |
-| Exit door: beds stop ≥ 3 s before jumpScare1 | ≥ 3 s | digital silence from 514.9 s, onset 520.02 s: **5.7 s** | | **[C] match** |
+| Exit door: beds stop ≥ 3 s before jumpScare1 | ≥ 3 s | beds stopped at 514.55 s (digital silence to 516.45 s, then only the player's carpet steps with digital silence between them), sting onset 520.02 s: beds off for 5.5 s; `quiet_before_s` (below bed − 20 LU) **5.7 s** (trace re-read in T26, review A-22) | | **[C] match** |
 | One chain gain for all 2D stereo sources | one mixer, no groups | beds +8.28 / +8.31 / +8.37 / +8.39, menu drone +8.18, horror builder +8.21, notif +8.17 / +8.21, book "hmm" +8.43 | notif −9.47 / −9.46 | **[C]** +8.3 dB (R-E1-a), −9.4 dB (R-E1-b) |
-| Mono 2D (player steps) vs stereo 2D | mono source on a stereo output | steps offset +5.35 / +5.37 = **−2.95 dB** | −12.0 = **−2.6 dB** | **[C rec]** −2.95 / −2.6 dB measured; cause = pan law for a mono clip on a 2D source **[L]** (not visible in code or files) |
+| Mono 2D (player steps) vs stereo 2D | mono source on a stereo output | steps offset +5.35 / +5.37 = **−2.95 dB** | −12.0 = **−2.6 dB** | **[C rec]** −2.95 / −2.6 dB measured; cause = pan law for a mono clip on a 2D source **[L]** (not visible in code or files). These are **per-channel amplitude gains** (clip onto the mono mean of the recording). In LUFS, which sums the channel powers, a mono 2D clip reads at its 1-channel file level: +5.35 + 3.01 = +8.36 ≈ the chain (T26, review B-01) |
 | Ending music 0.7 | 0.7 | offset +6.45, SD 1.3 (fades) | | approx. (−1.9 dB) |
 | Crouch-look eerie 0.7 over the bed present in R-E1-a | as-played file arithmetic 26.7 LU (design state F§11: +31.8) | 16.4 LU (limited) | | consistent once the limiter is removed |
 | Small jumpscare 0.353 | as-played 15.6 LU (F§11: +21.6) | 13.3 LU (limited) | | consistent |
@@ -82,10 +82,10 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
 * **Beds [C]**: evening bed (INSOMNIA) at two levels 12 dB apart, night bed (darkScene) at two levels 14 dB apart,
   menu drone. File scale: evening walking about −27 to −31 LUFS, night quiet −57 to −60, ending music −26.
   Character: low drones, segment centroids 100-550 Hz; brightness only from one-shots (glass 2.9 kHz).
-* **Scares [C]**: three coded stings in the first run (eerie, small jumpscare, jumpScare1; the eerie repeats in the
-  second run) = **3.3 per 10 min**. Measured ratios 13.3-18.3 LU (all limited); as-played file arithmetic 15.6-36.5 LU (design state F§11: 21.6-45.3). Rise
+* **Scares [C]**: three coded stings in R-E1-a, which holds one full run and a partial second run (eerie and small jumpscare in
+  the first run; the eerie again and jumpScare1 in the second) = **3.3 per 10 min of recording** (T26, review A-31). Measured ratios 13.3-18.3 LU (all limited); as-played file arithmetic 15.6-36.5 LU (design state F§11: 21.6-45.3). Rise
   9-14 ms for the stings, 120 ms for jumpScare1 (glitch layer first).
-* **Pre-dip [C]**: 5.7 s digital silence before jumpScare1; the other stings land on the bed (pre-dip −0.9 / −1.2 LU).
+* **Pre-dip [C]**: 5.7 s of quiet before jumpScare1 (beds stopped; digital silence broken only by the player's steps); the other stings land on the bed (pre-dip −0.9 / −1.2 LU).
 * **Tails [C]**: unlimited one-shots decay like their dry clips: glass 1.83 s vs 1.64 s, doorbell 3.53 / 3.33 s vs
   3.14 / 2.84 s to −30 dB (ratio 1.12-1.17, inside the 20 % rule). **Reverb is baked into the clips; no room reverb
   is added.**
@@ -160,7 +160,7 @@ segment's total power (`measurements.csv`, `ltas_by_location.csv`).
 
 * [C rec] Stings cluster at the end of each episode (Ep 2 ending, Ep 3 last 8 min, Ep 4 last 15 min); Ep 1, the short
   episode, has the highest rate.
-* [L] Scare-to-bed 15-30 LU where not limited; the Ep 1 as-played file arithmetic gives 15.6-36.5 LU (design state 21.6-45.3, F§11).
+* [L] Scare-to-bed 15-30 LU where not limited (as a round summary; the measured range in Ep 3-4 is 11.5-30.0 LU, medians 25.2 / 16.3 [C rec]); the Ep 1 as-played file arithmetic gives 15.6-36.5 LU (design state 21.6-45.3, F§11).
 * [C rec] A silent cut of 3.9-5.7 s before jumpScare1 in three of four episodes (Ep 1, 3, 4).
 * [C rec] Tails are the clips' own decay (rec/clip 0.98-1.17 for Ep 1 glass/doorbell and Ep 4 jumpScare1). No added
   room reverb was found in any episode.

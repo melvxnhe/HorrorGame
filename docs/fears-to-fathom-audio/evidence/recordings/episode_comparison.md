@@ -42,7 +42,7 @@ Nobody listened: every "voice", "music" or "silence" below is a measurement or a
 | 3 | R-E3-a (42 min, no commentary); R-E3-b (commentary) | yes | no | no | best scare data of the set; beds, reuse |
 | 4 | R-E4-a (63 min, no commentary); R-E4-b (commentary) | yes | no | no | beds, scares, reuse, credits |
 | 5 | R-E5-a (facecam commentary), R-E5-b (commentary) | **no** | n/k | no | 3 commentary-free bed segments (76 s), clip matches, video frames; **no scare or bed statistics** |
-| 6 | R-E6-a1..a5 (5 DVR clips, 22 min, start of the episode only) | partly (co-op talk possible) | **yes**, clipped at 0 dBFS | no | car beds (79 s clean), transients, clip matches, frames; 4 of 5 clips cut off at 9.6-13 kHz |
+| 6 | R-E6-a1..a5 (5 DVR clips, 21 min, start of the episode only) | partly (co-op talk possible) | **yes**, clipped at 0 dBFS | no | car beds (79 s clean), transients, clip matches, frames; 4 of 5 clips cut off at 9.6-13 kHz |
 
 One playthrough per episode: rates (scares per 10 min, cadence) depend on the player. No Ep 2-6 build was examined,
 so no engine, mixer, clip list, threshold or 3D setting is known for Ep 2-6 (P§1, R§6).
@@ -128,13 +128,13 @@ Coded stings checked on video only (thunder, doorbell, glass, NPC steps not coun
 | 3 | 4 (+1 screen video), R-E3-a | 0.9 (1.2) | all in the last 8 min (from 92 %) | **25.2 [20.7-30.0]** (not limited: best data of the set) | 11-150 ms (median 51) | jumpScare1 after a **3.9 s quiet cut** (−53.6 LU); other stings 0 s | jumpScare1 4.0 s (clip 2.21 s + overlaid glitch/static, as in Ep 1); stings 3.0-4.7 s to −14..−22 dB | NCC 0.940 | [C rec] |
 | 4 | 5, R-E4-a | 0.8 | from 74 %, last 15 min | 16.3 [11.5-25.3] | **creature stings 0-5 ms (hard cuts)**; jumpScare1 70 ms | **4 of 5 after a quiet cut**: jumpScare1 4.5 s (−29.3 LU), creature stings 0.8-1.0 s (−14 to −31 LU) | jumpScare1 2.17 s vs clip 2.21 s (0.98): baked, no added reverb | NCC 0.944 | [C rec] |
 | 5 | not measured (commentary) | — | — | — | — | — | — | not found in R-E5-a/b (best 0.12-0.14, null level; a miss under commentary is weak evidence) | not comparable |
-| 6 | none in the clips (start of the episode) | 0 in 22 min of clips | — | thunder 16.6-26.7 LU (limited); one title-card sting on black 39.1 LU over near-silence | thunder 26-940 ms | title-card sting after 1.6 s near-silence (−37.7 LU) | — | not found in the five clips | [C rec] for the clips only |
+| 6 | none in the clips (start of the episode) | 0 in 21 min of clips | — | thunder 16.6-26.7 LU (limited); one title-card sting on black 39.1 LU over near-silence | thunder 26-940 ms | title-card sting after 1.6 s near-silence (−37.7 LU) | — | not found in the five clips | [C rec] for the clips only |
 
 Across the series [C rec unless marked]:
 - **Stings are scarce and back-loaded**: 0.3-0.9 per 10 min in Ep 2-4 (3.3 in the 9-min Ep 1), and in Ep 2-4 they sit in
   the last 3-26 % of the run. Tension in the long middle stretches is carried by beds, stalker scenes and the mic
   hides, not by stings.
-- **Scare-to-bed 15-30 LU where not limited** (Ep 3, Ep 4: 11.5-30.0 LU, median 16-25); Ep 1 as-played file arithmetic
+- **Scare-to-bed 11-30 LU where not limited** (Ep 3, Ep 4: 11.5-30.0 LU, medians 25.2 / 16.3; the round "15-30 LU" is [L], review A-02); Ep 1 as-played file arithmetic
   15.6-36.5 LU, design state 21.6-45.3 LU (45 LU at the exit door after the cut; F§11) [C Ep 1, C rec Ep 3-4].
 - **A silent cut before the big hit is the house style from Ep 1 on**: 3.9-5.7 s before jumpScare1 in Ep 1, 3, 4; Ep 4
   adds sub-second cuts before every creature sting. Ep 2 is the exception (no cut) [C rec].
@@ -176,8 +176,10 @@ Across the series [C rec unless marked]:
 | 5 | not measured | not measured | credits music praised by players (P-C-33) | not read | [S] |
 | 6 | not in the clips | car scenes: no song found in the measured clips | not in the clips | not read | not comparable |
 
-- **Credits/ending music is the loudest stretch of its recording in every clean longplay** (+1.7 to +4.6 LU above the
-  recording's integrated level; beds sit at −2 to −31 LU) [C rec, Ep 1-4].
+- **Credits/ending music is louder than every bed in every clean longplay** (+1.7 to +4.6 LU above the
+  recording's integrated level; beds sit at −2 to −31 LU) [C rec, Ep 1-4]. It is not the loudest stretch of a run: in each run a
+  scare segment is louder (`measurements.csv` `lufs_i_rel_rec`: R-E1-a +6.6 / +6.2, R-E2-a +7.0, R-E3-a +11.8 / +9.8; in R-E4-a a
+  tower interior at +6.0). Corrected in T26 (review A-06; the earlier wording said "the loudest stretch").
 - **No score system in Ep 1** [C]; in Ep 2-4 the credits name only radio, dream-sequence and ending tracks, never a
   composer or a gameplay score [C rec, frames]. The Wikipedia composer claim (P-C-36) is **not supported** by any in-game
   credit read here (RX§15 conflict 3). It is not contradicted either: the credited ending-music artist appears under a one-word
@@ -202,7 +204,7 @@ Across the series [C rec unless marked]:
 
 - **The mic is a hiding-and-noticing input in every episode**; from Ep 2 it gets a visible **vertical level bar on
   the right edge** that keeps one design through Ep 4 (frames) and probably Ep 5 [C rec Ep 2-4, L Ep 5]. Ep 1's meter
-  exists in code but is never shown [C].
+  exists in code; its Slider is inactive and no code activates it [C], so it is never shown [L] (M§1; T26, review A-11).
 - **The "be heard at a window" event repeats**: Ep 1 "Loud" / "Alert NPCs" and Ep 5 "Loud" / "Alert the hiker" [C
   as achievement names (P092, P093); L as one design].
 - Ep 6 turns the mic into **voice chat between players** (D-03, P-C-44); whether the mic still gates NPC reactions
@@ -259,7 +261,7 @@ Absolute levels and true peaks cannot be compared across episodes (R§0, R§6).
 ## RX§12 Evolution across the series
 
 Ep 1 is a small, static house mix: two dark 2D drone beds that switch level in hard 12-14 dB steps at the bedroom doors,
-mono points for props, dry body sounds in the head, no speech, no score, three coded stings, and a coded silence before
+mono points for props, dry body sounds in the head, no voiced narration or dialogue, no score, three coded stings, and a coded silence before
 the final jumpscare that ends the game [C]. Ep 2 opens the world (car, forest road, motel) and adds the things that stay:
 the car bed, text-box NPCs, the mic hide with a visible right-edge meter, credited radio songs and a credited ending
 song, while still reusing the Ep 1 menu drone, phone tone, menu clicks and jumpScare1 [C rec]. Ep 3 returns to a house
@@ -280,7 +282,7 @@ Each line holds in at least three episodes with the label shown; this list feeds
 1. **A quiet, low, steady bed carries every scene**: centroid < 500 Hz in every bed group of Ep 1-6, bass 5-20 dB over
    mid, median 1.4-5.4 LU of movement inside a bed group; dark in Ep 1-3 (66-206 Hz), brighter from Ep 4 (≈ 400 Hz) [C Ep 1; C rec Ep 2-4, 6].
 2. **Scares are scarce, late and far above the bed**: 0.3-0.9 stings per 10 min in Ep 2-4 (3.3 in the short Ep 1),
-   clustered in the last part of each episode, 15-30 LU over the bed where measurable (design-state file arithmetic up to 45 LU in
+   clustered in the last part of each episode, 11-30 LU over the bed where measurable and not limited (design-state file arithmetic up to 45 LU in
    Ep 1) [C Ep 1; C rec Ep 2-4].
 3. **Silence before the big hit**: the beds cut out 3.9-5.7 s before jumpScare1 in Ep 1, 3, 4 (coded in Ep 1), and
    Ep 4 cuts briefly before every creature sting [C Ep 1; C rec Ep 3, 4; Ep 2 is the exception].
@@ -291,7 +293,7 @@ Each line holds in at least three episodes with the label shown; this list feeds
    recording (story as on-screen text); the microphone is a stealth/noticing input from Ep 1, with a right-edge level
    bar from Ep 2, and becomes co-op voice chat in Ep 6 [C Ep 1; C rec Ep 2-4, 6; L Ep 5].
 6. **Music lives in the world and at the end, not under gameplay**: radio songs (Ep 1, 2, 4), a dream track (Ep 3) and a
-   credits song that is the loudest stretch of each run (+1.7 to +4.6 LU, Ep 1-4); no gameplay score is credited
+   credits song that is louder than every bed but below the loudest scare segments (+1.7 to +4.6 LU over the run level, Ep 1-4; corrected in T26, review A-06); no gameplay score is credited
    [C Ep 1; C rec Ep 2-4].
 7. **No user audio controls**: none in Ep 1 (code); no audio entry seen in the Ep 2 menu; players report none in Ep 3-4
    [C Ep 1; C rec Ep 2 (one frame); L Ep 3-4].
@@ -301,7 +303,7 @@ Each line holds in at least three episodes with the label shown; this list feeds
 - **Ep 5**: both recordings have commentary (R-E5-a facecam over the whole run except about 85 s); only 76 s of dark-room bed, three
   concrete steps, one phone-tone match and video frames. No scare count, ratio, pre-dip, tail, cadence, voice amount or
   music statement for Ep 5.
-- **Ep 6**: five DVR clips (22 min) from the start of the episode only, clipped at 0 dBFS, codec cutoff 9.6-13 kHz in
+- **Ep 6**: five DVR clips (21 min) from the start of the episode only, clipped at 0 dBFS, codec cutoff 9.6-13 kHz in
   four; no scare, no menu, no credits, no ending. NPC voice vs partner chat cannot be separated.
 - **No files for Ep 2-6**: no clip list, source volumes, 2D/3D settings, rolloff, mixer, loop quality, step logic,
   mic code or thresholds; every mechanism there is [L] at best, every level a within-recording difference.

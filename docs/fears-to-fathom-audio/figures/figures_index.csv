@@ -3,7 +3,7 @@ fig,file,title,data sources,script
 02,fig_02_mix_as_built.png,The mix as built per scene state with scare-to-bed ratios,"findings_assets.md F§11 (clip_as_built.csv, geometry)",evidence/analysis/fig_02_mix_as_built.py
 03,fig_03_clip_loudness_length.png,Clip loudness per category and clip length histogram,clip_measurements.csv,evidence/analysis/fig_03_clip_loudness_length.py
 04,fig_04_spectrograms.png,"Spectrograms: evening bed, night bed, jumpScare1, wood footstep",decoded clips (local only) via tools/audiometrics.py,evidence/analysis/fig_04_spectrograms.py
-05,fig_05_band_balance.png,"Band-energy balance: beds (4 looping beds incl. menu drone and night underscore: 82 % below 250 Hz; the two gameplay beds 86-88 %), stings, footsteps, voice",clip_measurements.csv band_db_*,evidence/analysis/fig_05_band_balance.py
+05,fig_05_band_balance.png,"Band-energy balance: beds (4 beds and drones incl. menu drone and the non-looped night underscore: 82 % below 250 Hz; the two gameplay beds 86-88 %), stings, footsteps, voice",clip_measurements.csv band_db_*,evidence/analysis/fig_05_band_balance.py
 06,fig_06_mic_mechanic.png,"Microphone mechanic: peak to game db, trigger window, meter mapping",evidence/code/mic_system.md,evidence/analysis/fig_06_mic_mechanic.py
 07,fig_07_footstep_timing.png,"Footstep intervals, evening vs night gain, wood-clip levels",findings_code.md K§2; scripts_analysis.md s2; clip_as_built.csv,evidence/analysis/fig_07_footstep_timing.py
 08,fig_08_loop_defects.png,Loop defects of INSOMNIA and darkScene across the wrap,decoded clips (local only) via audiometrics.momentary; clip_measurements.csv; F§13,evidence/analysis/fig_08_loop_defects.py

@@ -33,7 +33,7 @@ ax.grid(axis="x", visible=False)
 bed = list(res.values())
 for gi, g in enumerate(G):
     lt250 = 10 * np.log10(10 ** (res[g][0] / 10) + 10 ** (res[g][1] / 10))
-    fig.text(0.62, 0.20 - gi * 0.045, f"{['4 looping beds (2 gameplay beds: 86-88 %)','stings','footsteps','voice'][gi]}: {100 * 10 ** (lt250 / 10):.0f} % of energy below 250 Hz", fontsize=11, color=cols[gi], fontweight="bold")
+    fig.text(0.62, 0.20 - gi * 0.045, f"{['4 beds and drones (2 gameplay beds: 86-88 %)','stings','footsteps','voice'][gi]}: {100 * 10 ** (lt250 / 10):.0f} % of energy below 250 Hz", fontsize=11, color=cols[gi], fontweight="bold")
 title(fig, 5, "Band-energy balance: beds vs stings vs footsteps vs voice",
       "Bars: mean share of clip energy per band (power mean over clips); whiskers: lowest and highest clip. Beds and steps share the same low band; stings sit higher.")
 foot(fig, "Source: evidence/files/clip_measurements.csv band_db_* (audiometrics 1.0.0, plan section 4 bands). Beds = INSOMNIA 86.4 %, darkScene 87.8 %, menu Drone 94.2 %, horror builder 60.2 % (mean 82 %); F§12 quotes the two gameplay beds (86-88 %). Drawn by fig_05_band_balance.py.")

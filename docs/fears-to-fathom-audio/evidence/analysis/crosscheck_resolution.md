@@ -46,7 +46,7 @@ The report's table "Conflicts between sources and the call made on each" (A§16.
 | X-45 | Ep 3 median scare ratio 25.2 LU | R§3, RX§5 |
 | X-47 | Ep 1 voice-activity note; composer [S] | `evidence/public/episodes.md` |
 | X-48 | Min distance 0.84 m belongs to an unused 2D source; noted | F§6, F§9 |
-| L-01 (Lead) | S§5.5 evening step target left out the mono-2D offset that S§0 includes: changed from R_E − 4 to **R_E − 7 ± 2 LU**, metric `k_weighted_level` per step window; night follows (R_N − 8.9) | S§5.5, S§11.3 (A-FEET-E) |
+| L-01 (Lead) | S§5.5 evening step target left out the mono-2D offset that S§0 includes: changed from R_E − 4 to **R_E − 7 ± 2 LU**, metric `k_weighted_level` per step window; night follows (R_N − 8.9). **Reversed in T26** (review B-01): the −2.95 dB is a per-channel amplitude gain and is no offset in LUFS; final target **R_E − 4.4 ± 2 LU**, night R_N − 6.3, anchor arithmetic −34.9 (report conflict C13) | S§0, S§5.5, S§11.3 (A-FEET-E) |
 | Open item: match tables | T16 match tables and the T17 Ep 5 step table copied (times, scores, clip names only; no audio) | `evidence/recordings/match_tables/` (6 CSVs + `index.csv`), `segmentation_notes.md`, `research_plan.md` |
 
 ## Not resolved
@@ -58,4 +58,5 @@ The report's table "Conflicts between sources and the call made on each" (A§16.
 - R-E1-b night bed reads 2.1 dB above the file arithmetic: unexplained.
 - Which side of each `audioControl` strip is quiet: [L].
 - Crouch interval (X-22, X-23): open until a crouch exists in the project.
-- L-01 changes a Phase B target: Reviewer B should confirm it.
+- L-01 changes a Phase B target: Reviewer B should confirm it. (T26: Reviewer B did not confirm it; L-01 was reversed, see the row above.)
+- X-16 wording "47 of the 3D ones" refined in T26 (review A-15): 45 of the 57 fully 3D sources, 47 with the two water bottles.
