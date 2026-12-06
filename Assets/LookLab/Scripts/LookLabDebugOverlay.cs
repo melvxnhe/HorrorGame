@@ -38,6 +38,8 @@ namespace LookLab
         public LookLabTimeOfDay timeOfDay;
         [Tooltip("Ambience controller of the scene (audio lines of the panel); found at run time when empty.")]
         public FtfAmbienceController ambience;
+        [Tooltip("Footsteps of the viewer (the F1 line 'last step'); found at run time when empty.")]
+        public FtfFootsteps footsteps;
         [Tooltip("The 8 look presets cycled by , and . (assembler fills them from Assets/FtfLook/Presets). Empty = built-in values.")]
         public FtfLookPreset[] presets = new FtfLookPreset[0];
         [Header("Options")]
@@ -414,6 +416,9 @@ namespace LookLab
                   ambience.BedTargetDb.ToString("F1") + (ambience.Forced ? "  [forced, key 7]" : "") + (ambience.BedPlaying ? "" : "  [bed not playing]"));
             s.Add("Audio snapshot " + (root != null && !string.IsNullOrEmpty(root.ActiveSnapshot) ? root.ActiveSnapshot : "?") + "   listener rig " + (fol != null ? fol.RigName : "-") +
                   "   cars " + (ambience.CarsEnabled ? ambience.CarsActive + " active" : "off") + "   alarm " + ambience.Alarm);
+            if (footsteps == null) footsteps = FindFirstObjectByType<FtfFootsteps>();
+            if (footsteps != null)
+                s.Add("Audio last step: " + (footsteps.Steps > 0 ? footsteps.LastSurface + " / " + footsteps.LastClip : "none yet") + "   steps " + footsteps.Steps + (footsteps.ep1Exact ? "  [ep1Exact, key 8]" : ""));
         }
 
         // ------------------------------------------------------------------ drawing

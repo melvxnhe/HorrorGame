@@ -1,0 +1,7 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.02459,3952,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-roll start; scene time 5.00 s
+0.51279,3977,roll,ftf_roll_sine,-20,1,0.31556,1.68,2.06758,Props,,0.31556,1.68,1.06758,,0,tone at 1 m
+3.5062,4126,roll,ftf_roll_sine,-20,1,0.31556,1.68,3.06758,Props,,0.31556,1.68,1.06758,,0,tone at 2 m
+6.51399,4276,roll,ftf_roll_sine,-20,1,0.31556,1.68,5.06758,Props,,0.31556,1.68,1.06758,,0,tone at 4 m
+9.51938,4426,roll,ftf_roll_sine,-20,1,0.31556,1.68,9.06758,Props,,0.31556,1.68,1.06758,,0,tone at 8 m
+12.53132,4576,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-roll end

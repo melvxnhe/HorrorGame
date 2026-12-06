@@ -43,6 +43,7 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | R | audio: alarm clock start (15 s fade-in, Bed rig is nearest) / stop + click (evening) |
 | 6 | audio: spawn one passing car now (evening) |
 | 7 | audio: force the other bed level (loud <-> quiet, 0.75 s ramp) |
+| 8 | audio: footsteps Ep 1 exact (repeats allowed, pitch 1, no gain jitter) on / off, for A/B by ear |
 
 Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 

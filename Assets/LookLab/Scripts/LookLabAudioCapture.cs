@@ -2,7 +2,9 @@
 // AudioRenderer delivers no samples in this container, so the default capture is the real-time tap on the AudioListener
 // (FtfAudioCaptureMode.ListenerTap, S§14 R3 b; DECISIONS A2). Arguments:
 //   -ftfAudioRender <scenario>   scenario name: step0 (S§11.1 Step 0 calibration) or <e|n>-<kind> (S§11.2, AM1): e-walk, n-walk, e-quiet, n-quiet,
-//                                e-step, n-step, n-open, e-loop, n-loop, e-cars, e-roll, e-rig, e-rigs, n-rigs. e = LookLab_Evening, n = LookLab_Night (loaded by this script).
+//                                e-step, n-step, n-open, e-loop, n-loop, e-cars, e-roll, e-rig, e-rigs, n-rigs;
+//                                AM2: e-feet, n-feet (S§11.2 AR-*-feet, Footsteps stem: 30 s walk on wood, 15 s on the living-room rug, 15 s sprint on wood, seeded),
+//                                e-alarm (Bed rig, key R at t = 5 s, 25 s, Props stem). e = LookLab_Evening, n = LookLab_Night (loaded by this script).
 //                                e-rigs / n-rigs: the A-LIST play-mode test (S§11.3): every rig of the switcher in turn with fades, then back to Walking.
 //                                Timeline zero (S§11.1): 5 s after scene load (evening), 95 s (night); n-open starts at scene load. Cars off except e-cars.
 //   -ftfAudioOut <file.wav>      output WAV (the event log is written next to it as .csv, the report as .txt)
@@ -10,6 +12,7 @@
 //   -ftfAudioMode tap|renderer   capture mode (default tap: AudioRenderer gives no samples in this container, DECISIONS A-rows)
 //   -ftfAudioStem <leaf>         stem render: every AudioSource whose mixer group is not that leaf (Beds, Underscore, Positional, Props) is muted every frame
 //                                (pooled and spawned sources included; S§11.1 review B-03). e-roll defaults to the Props stem (only the test tone).
+//   -ftfAudioEp1Exact            e-feet / n-feet: render with FtfFootsteps.ep1Exact on (A-JIT ep1Exact check)
 //   -ftfAudioKeepCameras         keep the cameras rendering (default: every Camera is disabled, so software-rendered frames keep the
 //                                real-time 50 fps the tap needs; the picture is not judged in audio renders)
 // Exit code: 0 = render written, 2 = bad arguments, 3 = timeout, 4 = AudioRenderer delivered no samples, 5 = render guards failed
@@ -37,6 +40,7 @@ namespace LookLab
             if (!LookLabArgs.Has(args, "-ftfAudioRender")) return;
             if (Application.isEditor) { Debug.LogWarning("FTF-AUDIO -ftfAudioRender is ignored in the Editor"); return; }
             LookLabOverlayState.captureMode = true;
+            if (LookLabArgs.Value(args, "-ftfAudioRender") == "n-open") FtfAmbienceController.deferAutoStart = true;   // AM1 condition 2: the tap starts before the drone
             var go = new GameObject("LookLabAudioCapture");
             DontDestroyOnLoad(go);
             go.AddComponent<LookLabAudioCapture>();
@@ -78,7 +82,7 @@ namespace LookLab
                 default:
                     if (!ParseScenario(scenario)) { Fail("unknown scenario '" + scenario + "'", 2); break; }
                     stem = LookLabArgs.Value(a, "-ftfAudioStem");
-                    if (string.IsNullOrEmpty(stem) || stem.StartsWith("-")) stem = kind == "roll" ? "Props" : null;
+                    if (string.IsNullOrEmpty(stem) || stem.StartsWith("-")) stem = kind == "roll" || kind == "alarm" ? "Props" : null;
                     StartCoroutine(RunScenario());
                     break;
             }
@@ -123,13 +127,13 @@ namespace LookLab
         // ------------------------------------------------------------------ AM1 scenarios (S§11.2)
 
         bool night; string kind, stem;
-        FtfAmbienceController ctl; FtfRigSwitcher switcher; LookLabViewer viewer; LookLabAudioKeys keys; FtfListenerFollower follower;
+        FtfAmbienceController ctl; FtfFootsteps feet; FtfRigSwitcher switcher; LookLabViewer viewer; LookLabAudioKeys keys; FtfListenerFollower follower;
         Transform poses; string sceneName;
         bool camsDirty, keepCameras;
         readonly StringBuilder rep = new StringBuilder();
         float lead; double t0;
 
-        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs" };
+        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs", "feet", "alarm" };
 
         bool ParseScenario(string sc)
         {
@@ -137,6 +141,7 @@ namespace LookLab
             night = sc[0] == 'n'; kind = sc.Substring(2);
             if (System.Array.IndexOf(Kinds, kind) < 0) return false;
             if (night && (kind == "cars" || kind == "roll" || kind == "rig")) return false;       // S§11.2: AR-CARS, AR-ROLL, AR-RIG are evening renders
+            if (night && kind == "alarm") return false;                                          // S§4.2: the alarm clock is off at night
             if (!night && kind == "open") return false;                                           // AR-N-open only
             return true;
         }
@@ -211,18 +216,22 @@ namespace LookLab
                 SceneManager.LoadScene(sceneName);
                 for (int i = 0; i < 3; i++) yield return null;
             }
-            ctl = FindFirstObjectByType<FtfAmbienceController>(); switcher = FindFirstObjectByType<FtfRigSwitcher>();
+            ctl = FindFirstObjectByType<FtfAmbienceController>(); feet = FindFirstObjectByType<FtfFootsteps>(); switcher = FindFirstObjectByType<FtfRigSwitcher>();
             viewer = FindFirstObjectByType<LookLabViewer>(); keys = FindFirstObjectByType<LookLabAudioKeys>(); follower = FindFirstObjectByType<FtfListenerFollower>();
             var pg = GameObject.Find("CapturePoses"); poses = pg != null ? pg.transform : null;
             if (ctl == null || switcher == null || viewer == null || keys == null || follower == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
             listArmed = true;
-            lead = kind == "open" ? 0f : (night && kind != "rigs" ? 95f : 5f);                // rigs: listener test only, no level judged
+            // rigs: listener test only. feet on the Footsteps stem: the drone and the bed are muted (other leaves), so the 95 s lead is irrelevant there and 5 s is used (AM2);
+            // the same scenario without that stem keeps the 95 s of the other night renders.
+            bool feetStem = kind == "feet" && stem == "Footsteps";
+            lead = kind == "open" ? 0f : (night && kind != "rigs" && !feetStem ? 95f : 5f);
             Note("scenario " + scenario + ": scene " + sceneName + ", stem " + (stem ?? "all") + ", lead " + lead + " s, profile " + ctl.profile.name);
             if (kind != "cars") ctl.SetCarsEnabled(false);                                  // S§11.1 "cars off" in every render except AR-CARS
             Stand();
 
             // preparation before the clock starts
-            if (kind == "quiet") switcher.SwitchImmediate(3);                                // Bed rig: the quiet zone
+            if (kind == "quiet" || kind == "alarm") switcher.SwitchImmediate(3);             // Bed rig: the quiet zone (AR-E-alarm: the alarm clock sits in the bedroom)
+            if (kind == "feet") PrepareFeet();
             if (kind == "step") StandAt("WalkHallway");
             if (kind == "walk" || kind == "cars") StandAt("WalkLiving");                     // S§11.2: AR-*-walk and AR-CARS stand at the WalkLiving start pose
             camsDirty = true; yield return null;
@@ -239,10 +248,17 @@ namespace LookLab
                 for (int i = 0; i < 10; i++) yield return null;
             }
             if (kind == "cars") ctl.RestartCars();
+            if (kind == "feet" && feet != null) { feet.SetSeed(feetSeed); if (LookLabArgs.Has(Environment.GetCommandLineArgs(), "-ftfAudioEp1Exact")) feet.ep1Exact = true; }
             camsDirty = true;
             cap.Begin();
             if (cap.LastError != null) { Fail("capture: " + cap.LastError, 2); yield break; }
             t0 = cap.Clock;
+            if (kind == "open")
+            {
+                // AM1 condition 2: the tap is running, now the ambience starts (drone at t = 0, bed 5.5 s later); both are logged on the tap clock
+                ctl.BeginAmbience();
+                Note("ambience begun at clock " + (cap.Clock - t0).ToString("0.000", CultureInfo.InvariantCulture) + " s after the capture start (autoStart off; bed starts " + ctl.profile.bedStartDelay.ToString("0.0", CultureInfo.InvariantCulture) + " s later)");
+            }
             FtfAudioEventLog.Mark("scenario", scenario + " start; scene time " + Time.timeSinceLevelLoad.ToString("0.00", CultureInfo.InvariantCulture) + " s");
             Note("capture started at scene time " + Time.timeSinceLevelLoad.ToString("0.00", CultureInfo.InvariantCulture) + " s");
 
@@ -258,9 +274,12 @@ namespace LookLab
                 case "roll": total = 12f; yield return Roll(); break;
                 case "rig": total = 40f; yield return Rig(); break;
                 case "rigs": yield return Rigs(); total = (float)(cap.Clock - t0); break;
+                case "feet": total = 66f; yield return Feet(); break;
+                case "alarm": total = 25f; yield return Alarm(); break;
             }
             FtfAudioEventLog.Mark("scenario", scenario + " end");
             Note("scenario ended at clock " + cap.Clock.ToString("0.000", CultureInfo.InvariantCulture) + " s (planned " + total + " s)");
+            if (feet != null) Note("footsteps: " + feet.Steps + " steps, last " + feet.LastSurface + " / " + feet.LastClip + ", seed " + feet.seed + ", ep1Exact " + feet.ep1Exact);
             Note("ambience: zone " + ctl.ZoneName + ", bed " + ctl.BedDb.ToString("0.0", CultureInfo.InvariantCulture) + " dB, forced " + ctl.Forced + ", cars active " + ctl.CarsActive +
                  ", alarm " + ctl.Alarm + ", listener rig " + follower.RigName + ", teleports " + follower.TeleportCount);
             cap.Finish();
@@ -382,6 +401,78 @@ namespace LookLab
                 while (ok && switcher.IsSwitching) yield return null;
                 yield return WaitClock(cap.Clock + 1.0);
             }
+        }
+
+        // ---- feet (S§11.2 AR-*-feet, A-FEET-E/-N, A-INT, A-CARPET, A-SURF, A-REP, A-JIT, A-UNIQ): 2 s standing, then 30 s walk on wood, 15 s walk on the
+        // living-room rug, 15 s sprint on wood (clock 2-62 s), 4 s standing. Steps come from the real FtfHeadBob through LookLabViewer.SetScriptedInput.
+        // The walker never stops between legs: it steers along a closed loop of waypoints at a limited turn rate (pure pursuit), so the step interval
+        // stays constant (A-INT SD). Loops (world metres, feet position): the wood loop is the free strip south of the rug in the living room
+        // (x 1.3-3.2, z 0.85-1.55: the desk starts at x 3.68, the plant ends at x 0.83, the rug at z 1.85), the rug loop goes round the coffee table
+        // (x 2.8-4.0, z 2.45-3.05) on the rug (x 2.1-4.7, z 1.85-3.65; the sofa front is at z 3.68, its west corner at x 2.43), clearances from the collider bounds of the scene (CharacterController radius 0.3).
+        const int feetSeed = 2401;
+        const float TurnRate = 200f;                                                       // degrees per second: an arc of radius 0.43 m at 1.5 m/s
+        static readonly Vector2[] WoodLoop = { new Vector2(1.3f, 0.85f), new Vector2(3.2f, 0.85f), new Vector2(3.2f, 1.55f), new Vector2(1.3f, 1.55f) };
+        static readonly Vector2[] RugLoop = { new Vector2(4.5f, 2.0f), new Vector2(4.5f, 3.2f), new Vector2(2.3f, 3.2f), new Vector2(2.3f, 2.0f) };
+
+        void PrepareFeet()
+        {
+            if (viewer == null) return;
+            viewer.SetMode(LookLabViewer.ViewMode.Walk);
+            var a = WoodLoop[0]; var b = WoodLoop[1];
+            float yaw = Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg;
+            viewer.TeleportTo(new Vector3(a.x, 0f, a.y), yaw);
+            if (viewer.head != null) viewer.head.localRotation = Quaternion.identity;
+            Stand();
+            Note("feet: walker at " + a + " facing " + yaw.ToString("0") + " deg, seed " + feetSeed);
+        }
+
+        /// <summary>Walks the loop `loop` until the capture clock reaches `until` s after t0. Starts at waypoint `startIdx`, else at the one that lies ahead of the walker (within 70
+        /// degrees of its heading, nearest), else the nearest. A walker that has not moved for 1 s (blocked by furniture) goes on to the next waypoint.</summary>
+        IEnumerator Loop(Vector2[] loop, bool sprint, double until, int startIdx = -1, float turnRate = TurnRate)
+        {
+            Vector3 p0 = viewer.transform.position; float yaw = viewer.transform.eulerAngles.y;
+            int idx = startIdx; float best = float.MaxValue;
+            for (int pass = 0; pass < 2 && idx < 0; pass++)
+                for (int i = 0; i < loop.Length; i++)
+                {
+                    Vector2 d = loop[i] - new Vector2(p0.x, p0.z);
+                    float ang = Mathf.Abs(Mathf.DeltaAngle(yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg));
+                    if (pass == 0 && ang > 70f) continue;
+                    if (d.sqrMagnitude < best) { best = d.sqrMagnitude; idx = i; }
+                }
+            float still = 0f; Vector3 last = p0; int skipped = 0;
+            while (cap.Clock - t0 < until)
+            {
+                Vector3 pos = viewer.transform.position; Vector2 to = loop[idx] - new Vector2(pos.x, pos.z);
+                still = (pos - last).sqrMagnitude < 1e-6f ? still + Time.deltaTime : 0f; last = pos;
+                if (to.magnitude < 0.4f || still > 1f) { if (still > 1f) { skipped++; still = 0f; } idx = (idx + 1) % loop.Length; to = loop[idx] - new Vector2(pos.x, pos.z); }
+                float want = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
+                yaw = Mathf.MoveTowardsAngle(yaw, want, turnRate * (sprint ? 2f / 1.5f : 1f) * Time.deltaTime);   // same arc radius at both speeds
+                viewer.SetScriptedInput(new Vector2(0f, 1f), sprint, yaw);
+                yield return null;
+            }
+            if (skipped > 0) Note("WARN feet loop: the walker was blocked " + skipped + " time(s) and skipped a waypoint");
+        }
+
+        IEnumerator Feet()
+        {
+            yield return WaitClock(2);
+            FtfAudioEventLog.Mark("feet", "wood walk start");
+            yield return Loop(WoodLoop, false, 32);                                         // clock 2-32 s: 30 s on wood
+            FtfAudioEventLog.Mark("feet", "rug walk start");
+            yield return Loop(RugLoop, false, 47, 0, 360f);                                // tight arcs (r 0.24 m): the rug is narrow                                          // 32-47 s: 15 s on the living-room rug
+            FtfAudioEventLog.Mark("feet", "wood sprint start");
+            yield return Loop(WoodLoop, true, 62);                                          // 47-62 s: 15 s sprint on wood
+            viewer.SetScriptedInput(Vector2.zero, false, viewer.transform.eulerAngles.y);
+            FtfAudioEventLog.Mark("feet", "standing");
+            yield return WaitClock(66);
+        }
+
+        // ---- alarm (S§11.2 AM1 condition 3): Bed rig, key R at t = 5 s, 25 s (the 15 s fade ends at t = 20 s), Props stem
+        IEnumerator Alarm()
+        {
+            yield return WaitClock(5); keys.PressAlarm();
+            yield return WaitClock(25);
         }
 
         void WriteReport(string report)

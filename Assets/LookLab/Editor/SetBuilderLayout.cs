@@ -170,9 +170,8 @@ namespace LookLab.EditorTools
             Bookcase(Fm, new Vector3(0.0f, 0f, 3.85f), 90f, 1);               // living room: west wall, north end
             Bookcase(Fm, new Vector3(12.4f, 0f, 3.45f), 90f, 2);              // bedroom: west wall, north of the door
             // rugs (thin boxes: Carpet016)
-            Fm.Box(new Vector3(2.1f, 0f, 1.85f), new Vector3(4.7f, 0.012f, 3.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
-            Fm.Box(new Vector3(6.6f, 0f, 1.85f), new Vector3(11.8f, 0.010f, 2.65f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
-            Fm.Box(new Vector3(13.6f, 0f, 1.0f), new Vector3(15.8f, 0.012f, 2.3f), new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
+            foreach (var rug in Rugs)       // the three rectangles live in SetBuilder.Rugs (audio S§5.2: the assembler reads them for the carpet triggers)
+                Fm.Box(rug.min, rug.max, new[] { "Carpet", "Carpet", null, "Carpet", "Carpet", "Carpet" });
             // hall console (black lacquer) against the north wall between the hall lamps: its shadow gives the hall view true blacks (G17)
             {
                 float cx0 = 8.7f, cx1 = 9.9f, cz0 = HallZ1 - 0.32f, cz1 = HallZ1, top = 0.80f;
@@ -196,6 +195,22 @@ namespace LookLab.EditorTools
             Fm.Box(new Vector3(4.05f, 0.71f, 0.35f), new Vector3(4.27f, 0.745f, 0.52f), "BookB");
             Group("Furniture", Fm, archRoot, true);
         }
+
+        /// <summary>One rug: a thin box from `min` to `max` (y 0 .. thickness), world metres.</summary>
+        public struct RugRect
+        {
+            public string name; public Vector3 min, max;
+            public RugRect(string name, Vector3 min, Vector3 max) { this.name = name; this.min = min; this.max = max; }
+        }
+
+        /// <summary>The three rugs of the Furniture mesh: living room, hall runner, bedroom (Carpet016). Moved here from inline literals for the audio step
+        /// (S§5.2: carpet trigger boxes read these); same numbers, same box order, no geometry change.</summary>
+        public static readonly RugRect[] Rugs =
+        {
+            new RugRect("Rug_Living",  new Vector3(2.1f, 0f, 1.85f),  new Vector3(4.7f, 0.012f, 3.65f)),
+            new RugRect("Rug_Hall",    new Vector3(6.6f, 0f, 1.85f),  new Vector3(11.8f, 0.010f, 2.65f)),
+            new RugRect("Rug_Bedroom", new Vector3(13.6f, 0f, 1.0f),  new Vector3(15.8f, 0.012f, 2.3f)),
+        };
 
         // A mounted print on the south wall above the desk: a 3 mm light mat board (0.74, 0.72, 0.66) without a frame, a small dark print in
         // the middle (§10.12 item 2 needs bright straight edges with a flat surround; DECISIONS G18). 1.30 x 0.80 m, centred between the

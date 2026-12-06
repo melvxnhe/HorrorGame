@@ -68,7 +68,9 @@ public class FtfAudioRenderCapture : MonoBehaviour
 
     // ---- guards (AM0 sign-off condition 6): frame-time statistics over the run (the first frame is skipped) and the frames-vs-DSP error
     public const float SlowFrameSeconds = 0.030f;
-    long guardFrames, guardSlow; double guardSumDt, guardMaxDt; bool guardFirst = true;
+    long guardFrames, guardSlow; double guardSumDt, guardMaxDt, guardFirstDt; bool guardFirst = true;
+    /// <summary>Length of the first frame after Begin(), which the guards skip (AM1 condition 2); written into every report.</summary>
+    public double GuardFirstDt { get { return guardFirstDt; } }
     public long GuardFrames { get { return guardFrames; } }
     public long GuardSlowFrames { get { return guardSlow; } }
     public double GuardMeanDt { get { return guardFrames > 0 ? guardSumDt / guardFrames : 0.0; } }
@@ -92,7 +94,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         var c = System.Globalization.CultureInfo.InvariantCulture;
         return "guards: frames " + GuardFramesSeconds.ToString("0.000", c) + " s, dsp " + GuardDspSeconds.ToString("0.000", c) + " s, |frames-dsp| " + GuardFramesVsDsp.ToString("0.0000", c) +
                " s; frame dt mean " + GuardMeanDt.ToString("0.00000", c) + " s, max " + GuardMaxDt.ToString("0.0000", c) + " s; frames > " + (SlowFrameSeconds * 1000f).ToString("0", c) +
-               " ms: " + guardSlow + " of " + guardFrames + " (" + (guardFrames > 0 ? 100.0 * guardSlow / guardFrames : 0.0).ToString("0.00", c) + " %); " + (ok ? "PASS" : "FAIL " + why);
+               " ms: " + guardSlow + " of " + guardFrames + " (" + (guardFrames > 0 ? 100.0 * guardSlow / guardFrames : 0.0).ToString("0.00", c) + " %); first frame (skipped by the guards) " + guardFirstDt.ToString("0.0000", c) + " s; " + (ok ? "PASS" : "FAIL " + why);
     }
     int prevTargetFrameRate;
     public string LastError { get; private set; }
@@ -149,7 +151,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         prevTargetFrameRate = Application.targetFrameRate;
         Application.targetFrameRate = captureFramerate;      // real time at 50 fps: the bob's 20 ms step, one frame = one tolerance unit
         dspStart = AudioSettings.dspTime;
-        guardFrames = 0; guardSlow = 0; guardSumDt = 0; guardMaxDt = 0; guardFirst = true; GuardFramesSeconds = 0; GuardDspSeconds = 0;
+        guardFrames = 0; guardSlow = 0; guardSumDt = 0; guardMaxDt = 0; guardFirstDt = 0; guardFirst = true; GuardFramesSeconds = 0; GuardDspSeconds = 0;
         tap.Begin();
         if (writeEventLog)
         {
@@ -166,7 +168,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         if (mode == FtfAudioCaptureMode.ListenerTap)
         {
             updates++;
-            if (guardFirst) guardFirst = false;
+            if (guardFirst) { guardFirst = false; guardFirstDt = Time.unscaledDeltaTime; }
             else { double d = Time.unscaledDeltaTime; guardFrames++; guardSumDt += d; if (d > guardMaxDt) guardMaxDt = d; if (d > SlowFrameSeconds) guardSlow++; }
             if (verbose && (updates <= 5 || updates % 250 == 0))
                 Debug.Log("FTF-AUDIO frame " + Time.frameCount + " update " + updates + " clock " + Clock.ToString("0.000") + " tapFrames " + FramesRendered +

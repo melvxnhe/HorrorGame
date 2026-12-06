@@ -1,0 +1,19 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,4522,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rig start; scene time 5.00 s
+10.00188,5021,rigswitch,,0,1,,,,,,0.31556,1.68,1.06758,,0,to Sofa started
+11.50875,5096,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,4.17 m to Sofa
+11.50908,5096,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+11.51128,5096,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+12.50847,5146,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,done after 2.507 s
+20.01067,5520,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+21.52064,5595,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+21.52072,5595,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+21.52117,5595,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+22.52806,5645,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,done after 2.517 s
+30.01319,6018,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+31.51729,6093,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+31.51731,6093,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+31.51826,6093,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+31.53067,6094,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -18.93 dB
+32.52066,6143,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,0,done after 2.507 s
+40.01899,6517,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-rig end

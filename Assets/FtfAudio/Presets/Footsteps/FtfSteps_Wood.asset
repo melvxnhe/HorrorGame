@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a765a5062c526f199b9b9886cf37cc4a, type: 3}
+  m_Name: FtfSteps_Wood
+  m_EditorClassIdentifier: FtfAudio::FtfFootstepSet
+  surface: Wood
+  clips:
+  - {fileID: 8300000, guid: 54249ab7ba65808d4b4475918e9ad7e9, type: 3}
+  - {fileID: 8300000, guid: 80b67ffa35dc0d539bb570698b29645e, type: 3}
+  - {fileID: 8300000, guid: 33a0df1fa0bf4f24ebcb48ee480268f3, type: 3}
+  - {fileID: 8300000, guid: 5d9133622ba9af3cfbfa05801bc2cd60, type: 3}
+  - {fileID: 8300000, guid: e006f98b5a257afa9b933022c602d55c, type: 3}
+  - {fileID: 8300000, guid: 9d7b18686dfe6231ab6d7d82c4dc5a40, type: 3}
+  - {fileID: 8300000, guid: e7d811f851b9d6ba48cef9d36598a771, type: 3}
+  - {fileID: 8300000, guid: abc83041c180173dab12c411cfa2fb2d, type: 3}

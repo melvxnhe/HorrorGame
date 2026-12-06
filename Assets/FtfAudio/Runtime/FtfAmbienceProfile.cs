@@ -44,6 +44,12 @@ public class FtfAmbienceProfile : ScriptableObject
     [Tooltip("Amplitude fade 0 -> max, linear (S§4.2: 15 s).")]
     public float alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;
 
+    [Header("Footsteps (S§5.5, FtfFootsteps)")]
+    [Tooltip("Base level of the step set in dB, calibrated by the AM2 render so the median step window reads R_E - 4.4 LU (S§5.5); same in both profiles.")]
+    public float stepBaseDb = 0f;
+    [Tooltip("Time-of-day step gain in dB: evening 0, night -10.4 (S§5.5: Ep 1 0.9 vs 0.272, KS§2.2). Sprint uses the same gain.")]
+    public float stepGainDb = 0f;
+
     [Header("Mixer leaves by name (S§2.1)")]
     public string bedsGroup = "Beds";
     public string underscoreGroup = "Underscore";

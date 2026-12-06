@@ -181,6 +181,36 @@ public static class FtfAudioMath
     /// <summary>Linear map of a uniform 0..1 draw to [lo, hi] (S§5.4 jitter: pitch 0.97-1.03, gain -1..+1 dB).</summary>
     public static float Lerp(float lo, float hi, double u) { return (float)(lo + (hi - lo) * u); }
 
+    // ------------------------------------------------------------------ footstep draw (S§5.4, S§5.5)
+
+    /// <summary>S§5.4 pitch jitter range of a step: uniform 0.97-1.03.</summary>
+    public const float StepPitchMin = 0.97f, StepPitchMax = 1.03f;
+    /// <summary>S§5.4 gain jitter of a step: uniform +-1.0 dB.</summary>
+    public const float StepGainJitterDb = 1f;
+    /// <summary>S§5.5 night step gain: -10.4 dB vs evening (Ep 1 0.9 vs 0.272, KS§2.2; recordings -10.37 / -10.41 dB, R§1).</summary>
+    public const float NightStepGainDb = -10.4f;
+
+    /// <summary>One footstep draw: clip index, pitch, gain offset in dB.</summary>
+    public struct StepDraw
+    {
+        public int index; public float pitch; public float gainOffsetDb;
+    }
+
+    /// <summary>S§5.4 draw of one step from three uniform 0..1 values (callers always take all three from their seeded RNG, in this order,
+    /// so the stream does not depend on `ep1Exact` or on the set size): clip = uniform over the others of `n` clips (never `last`),
+    /// pitch uniform 0.97-1.03, gain uniform +-1.0 dB. `ep1Exact` (key 8): repeats allowed, pitch 1, gain 0 (Ep 1, KS§2.1).</summary>
+    public static StepDraw DrawStep(int n, int last, double uClip, double uPitch, double uGain, bool ep1Exact)
+    {
+        var d = new StepDraw();
+        d.index = PickNoRepeat(n, last, uClip, ep1Exact);
+        d.pitch = ep1Exact ? 1f : Lerp(StepPitchMin, StepPitchMax, uPitch);
+        d.gainOffsetDb = ep1Exact ? 0f : Lerp(-StepGainJitterDb, StepGainJitterDb, uGain);
+        return d;
+    }
+
+    /// <summary>S§5.5 level of a step in dB: calibrated base level + profile `stepGainDb` (evening 0, night -10.4) + the jitter offset.</summary>
+    public static float StepLevelDb(float baseDb, float profileGainDb, float jitterDb) { return baseDb + profileGainDb + jitterDb; }
+
     // ------------------------------------------------------------------ step crossings of the bob phase (S§5.1)
 
     /// <summary>S§5.1: the step phase inside one vertical bob cycle: 0.75 = the trough of the vertical bounce (y = -A).</summary>

@@ -128,6 +128,24 @@ public struct FtfBobState
     public void Reset() { phase = 0f; ramp = 0f; }
 }
 
+/// <summary>One footstep, raised by FtfHeadBob.Stepped (audio recreation_spec S§5.1): a plain event with no audio type in it.
+/// A step falls on every vertical bob cycle at phase k + <see cref="StepPhase"/> (two steps per lateral cycle).</summary>
+public struct FtfStepEvent
+{
+    /// <summary>S§5.1 stepPhase: 0.75 vertical cycles = the trough of the vertical bounce (y = -A), where heel strike is felt.</summary>
+    public const float StepPhase = 0.75f;
+
+    /// <summary>Running count of steps raised by this FtfHeadBob (0, 1, 2, ...).</summary>
+    public int index;
+    /// <summary>0 = left, 1 = right: which half of the 0..2 bob phase the step falls in (0.75 -> 0, 1.75 -> 1). In the first half
+    /// the lateral sway is past its right peak and heading left, so the foot that lands is the left one.</summary>
+    public int foot;
+    /// <summary>Horizontal speed in m/s given to SetMoveState for that step.</summary>
+    public float speed;
+    /// <summary>Sprint flag given to SetMoveState for that step.</summary>
+    public bool sprinting;
+}
+
 /// <summary>FOV kick of the walking camera, §8.1: +5 degrees while sprinting, eased over 0.75 s in both directions.
 /// A normalised ramp 0..1 moves linearly toward the target in exactly `duration` seconds; the offset is smoothstep(ramp) * bonus,
 /// so a reversal in mid-ramp is continuous and each direction takes at most 0.75 s (FtfLook choice for the "eased" shape).</summary>

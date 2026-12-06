@@ -25,7 +25,7 @@ namespace LookLab
         RigWalking, RigSofa, RigDesk, RigBed, RigMenu,
         ViewerToggleFly, ViewerForward, ViewerLeft, ViewerBack, ViewerRight, ViewerDown, ViewerUp, ViewerSprint, ViewerReleaseCursor,
         // audio keys (Phase B, S§10.3), handled by LookLabAudioKeys
-        AudioAlarm, AudioCar, AudioForceLevel,
+        AudioAlarm, AudioCar, AudioForceLevel, AudioEp1Exact,
     }
 
     public struct LookLabBinding
@@ -93,6 +93,7 @@ namespace LookLab
             new LookLabBinding(LookLabAction.AudioAlarm,  "R",         "R",     "audio: alarm clock start (15 s fade) / stop + click", A),
             new LookLabBinding(LookLabAction.AudioCar,    "Digit6",    "6",     "audio: spawn one car now (evening)", A),
             new LookLabBinding(LookLabAction.AudioForceLevel, "Digit7", "7",    "audio: force the other bed level (0.75 s ramp)", A),
+            new LookLabBinding(LookLabAction.AudioEp1Exact, "Digit8",   "8",     "audio: footsteps Ep 1 exact (repeats, no jitter) on / off", A),
         };
 
         /// <summary>Overlay then external bindings.</summary>

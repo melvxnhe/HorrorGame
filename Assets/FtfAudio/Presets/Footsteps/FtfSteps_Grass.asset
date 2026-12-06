@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a765a5062c526f199b9b9886cf37cc4a, type: 3}
+  m_Name: FtfSteps_Grass
+  m_EditorClassIdentifier: FtfAudio::FtfFootstepSet
+  surface: Grass
+  clips:
+  - {fileID: 8300000, guid: 71d50d4954b8bd49d8680dc66170be06, type: 3}
+  - {fileID: 8300000, guid: 9f6d5c677cafc0e35a3f406d48d8feee, type: 3}
+  - {fileID: 8300000, guid: ebcf5c6b362f64fe5bfac2e19528d3c8, type: 3}
+  - {fileID: 8300000, guid: c6fb4851552898dc69dc3a6b19ebce6d, type: 3}
+  - {fileID: 8300000, guid: ff403a6e459a9b7688118dfc4d6237c7, type: 3}

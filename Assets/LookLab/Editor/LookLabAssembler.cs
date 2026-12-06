@@ -4,7 +4,7 @@
 //   RigSwitcher (FtfRigSwitcher with the 5 rigs, Walking active, FtfScreenFade), RigInput (LookLabRigInput, keys 1-5),
 //   TimeOfDay (LookLabTimeOfDay; night = dark presets, §4.2), UiShowcase (LookLabUiShowcase wired to the 5 UI prefabs, menu bound to the Menu rig),
 //   DebugOverlay (LookLabDebugOverlay, F1), AudioListener (one, unparented, + FtfListenerFollower: rig switches never leave 0 or 2 listeners, S§10.2),
-//   Audio (S§10.1: FtfAudioRoot + AmbienceController, Zones, RoomHum, AlarmClock, LocatedEmitter, Cars, AudioPlayer, AudioKeys; Phase B AM1),
+//   Audio (S§10.1: FtfAudioRoot + AmbienceController, Zones, RoomHum, AlarmClock, LocatedEmitter, Cars, Surfaces, AudioPlayer, AudioKeys; Footsteps on the Viewer; Phase B AM1, AM2),
 //   and the FtfPostVolume prefab if the scene has no volume.
 // The scene's own stand-alone camera (the capture camera) is kept in the scene but set INACTIVE. LookCapture finds its camera with
 // FindFirstObjectByType<FtfLookCamera>() (active objects only): after assembly it therefore picks up the Walking rig camera, moves it to the
@@ -278,9 +278,51 @@ namespace LookLab.EditorTools
             ctl.propPreset = SrcPreset("Prop3D"); ctl.vehiclePreset = SrcPreset("Vehicle3D");
             ctl.humAnchor = hum; ctl.alarmAnchor = alarm; ctl.spawners = spawners.ToArray(); ctl.player = player;
 
+            // surfaces (S§5.2): PhysicsMaterials on the shell colliders (outside LookLabRuntime, so they are set on EVERY run), carpet triggers per rug
+            var wood = LoadSurface("Wood"); var carpet = LoadSurface("Carpet"); var grass = LoadSurface("Grass"); var paving = LoadSurface("Paving");
+            foreach (var shell in new[] { "Shell_Living", "Shell_Hall", "Shell_Bedroom" }) SetShellMaterial(res, shell, wood);
+            SetShellMaterial(res, "Ground", grass);                                            // exterior ground (unreachable, set for reuse)
+            foreach (var pn in new[] { "Path", "Street" }) SetShellMaterial(res, pn, paving, true);   // path / street: none in the set today
+            var surfaces = new GameObject("Surfaces").transform; surfaces.SetParent(audio, false);
+            foreach (var rug in SetBuilder.Rugs)
+            {
+                var go = new GameObject(rug.name); go.transform.SetParent(surfaces, false);
+                var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.sharedMaterial = carpet;
+                // footprint = the rug rectangle, y 0 to 0.05 m (S§5.2); the box is in world axes, the transform stays at the origin
+                go.transform.position = new Vector3((rug.min.x + rug.max.x) * 0.5f, 0.025f, (rug.min.z + rug.max.z) * 0.5f);
+                bc.size = new Vector3(rug.max.x - rug.min.x, 0.05f, rug.max.z - rug.min.z);
+            }
+
+            // footsteps on the viewer, wired to the walking rig's FtfHeadBob (S§10.1, S§5.1)
+            var map = AssetDatabase.LoadAssetAtPath<FtfSurfaceMap>(FtfAudio.EditorTools.FtfAudioPresetBuilder.SurfaceMapPath);
+            FtfFootsteps fs = null;
+            if (ov.viewer != null && ov.viewer.walkingRig != null)
+            {
+                fs = ov.viewer.gameObject.AddComponent<FtfFootsteps>();
+                fs.headBob = ov.viewer.walkingRig.GetComponent<FtfHeadBob>(); fs.feet = ov.viewer.transform;
+                fs.map = map; fs.preset = SrcPreset("Body2D"); fs.profile = prof; fs.group = "Footsteps";
+            }
+            else { Debug.LogError("FTF-BUILD no viewer / walking rig for the footsteps"); res.fails++; }
+
             var keys = new GameObject("AudioKeys"); keys.transform.SetParent(audio, false);
-            keys.AddComponent<LookLabAudioKeys>().ambience = ctl;
-            ov.ambience = ctl;
+            var ak = keys.AddComponent<LookLabAudioKeys>(); ak.ambience = ctl; ak.footsteps = fs;
+            ov.ambience = ctl; ov.footsteps = fs;
+        }
+
+        static PhysicsMaterial LoadSurface(string surface)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(FtfAudio.EditorTools.FtfAudioPresetBuilder.SurfaceMaterialPath(surface));
+            if (m == null) Debug.LogError("FTF-BUILD PhysicsMaterial missing: " + surface + " (run FtfAudioPresetBuilder.BuildBatch)");
+            return m;
+        }
+
+        /// <summary>S§5.2: sets `m` on the Collider(s) of every scene object called `name` (MeshColliders added above). `optional`: none found is fine.</summary>
+        static void SetShellMaterial(Result res, string name, PhysicsMaterial m, bool optional = false)
+        {
+            int n = 0;
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c.gameObject.name == name && c.gameObject.scene.IsValid() && !(c is CharacterController)) { c.sharedMaterial = m; n++; }
+            if (n == 0 && !optional) { Debug.LogError("FTF-BUILD no collider on '" + name + "' (surface " + (m != null ? m.name : "null") + " not set)"); res.fails++; }
         }
 
         static GameObject LoadUi(string name) { return AssetDatabase.LoadAssetAtPath<GameObject>(UiDir + "/" + name + ".prefab"); }
@@ -337,10 +379,39 @@ namespace LookLab.EditorTools
             var ap = T("AudioPlayer") != null ? T("AudioPlayer").GetComponent<FtfAudioPlayer>() : null;
             Check(r, n + "AudioPlayer pool of 16, wired to the controller", ap != null && ap.poolSize == 16 && ctl != null && ctl.player == ap, ap != null ? ap.poolSize : -1);
             var ak = T("AudioKeys") != null ? T("AudioKeys").GetComponent<LookLabAudioKeys>() : null;
-            Check(r, n + "AudioKeys (R, 6, 7) wired to the controller; overlay shows the audio lines", ak != null && ctl != null && ak.ambience == ctl &&
+            Check(r, n + "AudioKeys (R, 6, 7, 8) wired to the controller; overlay shows the audio lines", ak != null && ctl != null && ak.ambience == ctl &&
                   UnityEngine.Object.FindFirstObjectByType<LookLabDebugOverlay>(FindObjectsInactive.Include).ambience == ctl, "");
-            Check(r, n + "key table has R, 6, 7 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
-                  LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
+            // surfaces and footsteps (S§5.2, S§10.1): one line per collider, per trigger and for the footsteps component
+            string[] surfNames = { "Shell_Living", "Shell_Hall", "Shell_Bedroom", "Ground" };
+            string[] surfWant = { "FtfSurface_Wood", "FtfSurface_Wood", "FtfSurface_Wood", "FtfSurface_Grass" };
+            for (int i = 0; i < surfNames.Length; i++)
+            {
+                var cs = new List<Collider>();
+                foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (c.gameObject.name == surfNames[i]) cs.Add(c);
+                bool allOk = cs.Count > 0; foreach (var c in cs) allOk &= c.sharedMaterial != null && c.sharedMaterial.name == surfWant[i];
+                Check(r, n + "collider(s) of " + surfNames[i] + " carry " + surfWant[i] + " (S§5.2)", allOk, cs.Count + " collider(s)" + (cs.Count > 0 && cs[0].sharedMaterial != null ? " " + cs[0].sharedMaterial.name : ""));
+            }
+            var rugs = SetBuilder.Rugs;
+            foreach (var rug in rugs)
+            {
+                var rt = T("Surfaces/" + rug.name); var bc = rt != null ? rt.GetComponent<BoxCollider>() : null;
+                Vector3 want = new Vector3((rug.min.x + rug.max.x) * 0.5f, 0.025f, (rug.min.z + rug.max.z) * 0.5f);
+                Check(r, n + "Surfaces/" + rug.name + ": trigger box over the rug rectangle x " + rug.min.x + "-" + rug.max.x + ", z " + rug.min.z + "-" + rug.max.z + ", y 0-0.05, FtfSurface_Carpet (S§5.2)",
+                      bc != null && bc.isTrigger && bc.sharedMaterial != null && bc.sharedMaterial.name == "FtfSurface_Carpet" && Near(rt.position, want) &&
+                      Mathf.Abs(bc.size.x - (rug.max.x - rug.min.x)) < 1e-4f && Mathf.Abs(bc.size.z - (rug.max.z - rug.min.z)) < 1e-4f && Mathf.Abs(bc.size.y - 0.05f) < 1e-5f && Near(bc.center, Vector3.zero),
+                      bc != null ? "centre " + rt.position.ToString("F3") + " size " + bc.size.ToString("F3") : "null");
+            }
+            var fsv = UnityEngine.Object.FindFirstObjectByType<LookLabViewer>(FindObjectsInactive.Include);
+            var fst = fsv != null ? fsv.GetComponent<FtfFootsteps>() : null;
+            Check(r, n + "Footsteps (FtfFootsteps) on the Viewer, wired to the walking rig's FtfHeadBob, surface map, Body2D, profile, leaf Footsteps (S§10.1)",
+                  fst != null && fsv.walkingRig != null && fst.headBob == fsv.walkingRig.GetComponent<FtfHeadBob>() && fst.headBob != null && fst.feet == fsv.transform && fst.map != null &&
+                  fst.map.defaultSet != null && fst.map.defaultSet.surface == "Wood" && fst.preset != null && fst.preset.name == "FtfSource_Body2D" && fst.profile == ctl.profile && fst.group == "Footsteps" && !fst.ep1Exact,
+                  fst != null ? (fst.profile != null ? fst.profile.name : "no profile") : "null");
+            Check(r, n + "FtfFootsteps step gain " + (night ? "-10.4" : "0") + " dB from the profile (S§5.5)", fst != null && fst.profile != null && Mathf.Abs(fst.profile.stepGainDb - (night ? -10.4f : 0f)) < 1e-4f, fst != null && fst.profile != null ? fst.profile.stepGainDb : float.NaN);
+            Check(r, n + "AudioKeys + overlay wired to the footsteps (key 8, F1 line)", ak != null && ak.footsteps == fst && UnityEngine.Object.FindFirstObjectByType<LookLabDebugOverlay>(FindObjectsInactive.Include).footsteps == fst, "");
+            Check(r, n + "key table has R, 6, 7, 8 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioEp1Exact).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
         }
 
         static void Validate(Result r, string scenePath, bool night)

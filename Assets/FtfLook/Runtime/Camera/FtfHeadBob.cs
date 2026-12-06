@@ -7,6 +7,10 @@
 // Where it acts: it writes localPosition / localRotation of `target` (default: this transform) as REST + bob. The rest
 // pose is captured on enable, so the target should be a node that nothing else moves in local space (put the look pitch
 // on its parent). §8.1 "Update rate": with stepMode FixedStep50Hz the bob advances in 20 ms steps like the original [C].
+// Footsteps (audio recreation_spec S§5.1): the `Stepped` event fires once per vertical bob cycle at phase k + 0.75 (the trough
+// of the bounce), so two steps per lateral cycle, only while the phase advances (moving and bobEnabled). It only reads the
+// phase around each state.Step(): the bob values and the camera motion are unchanged (golden test Tools/unity/tests/step_event).
+using System;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -32,6 +36,8 @@ public class FtfHeadBob : MonoBehaviour
     public bool bobEnabled = true;
 
     float speed;
+    bool sprinting;                // S§5.1: stored for FtfStepEvent; the bob itself does not use it
+    int stepIndex;                 // S§5.1: running FtfStepEvent.index
     FtfBobState state;
     FtfFixedStepper stepper;
     FtfBobSample sample;
@@ -45,9 +51,18 @@ public class FtfHeadBob : MonoBehaviour
     /// <summary>Peak lateral amplitude in use (night or evening).</summary>
     public float LateralAmplitudeNow { get { return night ? nightLateralAmplitude : lateralAmplitude; } }
 
-    /// <summary>Horizontal speed in m/s (0 when standing or airborne). `sprinting` is accepted for symmetry with
-    /// FtfFovKick; the bob frequency follows the speed (1.5 m/s walking, 2 m/s sprint), see FtfHeadBobMath.</summary>
-    public void SetMoveState(float horizontalSpeed, bool sprinting) { speed = horizontalSpeed < 0f ? 0f : horizontalSpeed; }
+    /// <summary>S§5.1: raised for every step, i.e. each time the bob phase passes k + FtfStepEvent.StepPhase (the trough of the
+    /// vertical bounce): two per lateral cycle, walk every 1/1.38 = 0.725 s, sprint 1/1.67 = 0.599 s. Never while standing
+    /// (speed &lt;= minSpeed) or with bobEnabled off (fly mode). Raised from inside Advance(), at the 20 ms step it belongs to.</summary>
+    public event Action<FtfStepEvent> Stepped;
+
+    /// <summary>Horizontal speed in m/s (0 when standing or airborne). The bob frequency follows the speed only (1.5 m/s walking,
+    /// 2 m/s sprint), see FtfHeadBobMath; `sprinting` is only passed on in FtfStepEvent (S§5.1).</summary>
+    public void SetMoveState(float horizontalSpeed, bool sprinting)
+    {
+        speed = horizontalSpeed < 0f ? 0f : horizontalSpeed;
+        this.sprinting = sprinting;
+    }
 
     public void SetNight(bool value) { night = value; }
 
@@ -86,16 +101,32 @@ public class FtfHeadBob : MonoBehaviour
             if (stepMode == FtfStepMode.FixedStep50Hz)
             {
                 int n = stepper.Consume(frameDt);
-                for (int i = 0; i < n; i++) state.Step(c, speed, FtfFixedStepper.Step);
+                for (int i = 0; i < n; i++) StepAndRaise(c, FtfFixedStepper.Step);
                 if (n > 0) sample = state.Sample(c);                     // the offset only changes on a physics step (§8.1)
             }
             else
             {
-                state.Step(c, speed, frameDt);
+                StepAndRaise(c, frameDt);
                 sample = state.Sample(c);
             }
         }
         Apply();
+    }
+
+    /// <summary>One state.Step plus the S§5.1 step detection: phase before, phase after unwrapped (+2 if it wrapped), and one
+    /// Stepped event for every k + StepPhase (k integer) with before &lt; k + StepPhase &lt;= after. Reads the phase only.</summary>
+    void StepAndRaise(in FtfBobConfig c, float dt)
+    {
+        float before = state.phase;
+        state.Step(c, speed, dt);
+        if (speed <= c.minSpeed) return;                       // standing: the phase does not advance, no step (S§5.1)
+        float after = state.phase;
+        if (after < before) after += 2f;                       // wrapped at 2 (once at most: < 2 cycles per step for dt < 1.2 s; Unity caps deltaTime at 0.33 s)
+        for (int k = (int)Math.Floor(before - FtfStepEvent.StepPhase) + 1; k + FtfStepEvent.StepPhase <= after; k++)
+        {
+            var e = new FtfStepEvent { index = stepIndex++, foot = k & 1, speed = speed, sprinting = sprinting };
+            var h = Stepped; if (h != null) h(e);
+        }
     }
 
     void Apply()

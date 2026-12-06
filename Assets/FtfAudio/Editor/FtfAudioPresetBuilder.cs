@@ -2,6 +2,8 @@
 //   Presets/Sources/FtfSource_<Name>.asset   the S§3 AudioSource presets (constants below, each with its S§3 basis)
 //   Presets/FtfAmbience_Evening.asset / _Night.asset   the S§4.2 profiles (levels are the AM1 starting values; the audio renders calibrate them)
 //   Presets/Cues/FtfCue_AlarmOff.asset       the cue of the "alarm off" click (S§10.3 key R)
+//   Presets/Surfaces/FtfSurface_<Surface>.asset   PhysicsMaterials Wood / Carpet / Grass / Paving (S§5.2; "PhysicMaterial" in the spec)
+//   Presets/Footsteps/FtfSteps_<Surface>.asset + FtfSurfaceMap.asset   the footstep sets (S§5.3) and the PhysicsMaterial -> set map (AM2)
 // Batch: FtfAudio.EditorTools.FtfAudioPresetBuilder.BuildBatch (build + validate) / ValidateBatch (FTF-CHECK lines, each field vs S§3 / S§4.2).
 using System;
 using System.Collections.Generic;
@@ -20,6 +22,16 @@ namespace FtfAudio.EditorTools
         public const string EveningProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Evening.asset";
         public const string NightProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Night.asset";
         public const string AlarmOffCuePath = CuesDir + "/FtfCue_AlarmOff.asset";
+        public const string SurfacesDir = "Assets/FtfAudio/Presets/Surfaces";
+        public const string StepSetsDir = "Assets/FtfAudio/Presets/Footsteps";
+        public const string SurfaceMapPath = StepSetsDir + "/FtfSurfaceMap.asset";
+        public const string StepClipsDir = "Assets/FtfAudio/Audio/Foley/Footsteps";
+        /// <summary>S§5.3 surfaces and the clip count the set must have (>= 5; Wood and Carpet 8 preferred).</summary>
+        public static readonly string[] Surfaces = { "Wood", "Carpet", "Grass", "Paving" };
+        public static string SurfaceMaterialPath(string surface) { return SurfacesDir + "/FtfSurface_" + surface + ".asset"; }
+        public static string StepSetPath(string surface) { return StepSetsDir + "/FtfSteps_" + surface + ".asset"; }
+        /// <summary>S§5.5 base level of the step set in dB, calibrated by the AM2 render (A-FEET-E: median step window R_E - 4.4 LU); both profiles.</summary>
+        public const float StepBaseDb = -13.43f;
         const string Amb = "Assets/FtfAudio/Audio/Ambience/", Props = "Assets/FtfAudio/Audio/Foley/Props/";
 
         public static string SourcePath(string name) { return SourcesDir + "/FtfSource_" + name + ".asset"; }
@@ -104,6 +116,27 @@ namespace FtfAudio.EditorTools
             cue.gainDb = 0f; cue.pitchRange = new Vector2(1f, 1f); cue.gainJitterDb = Vector2.zero; cue.noRepeat = true; cue.ep1Exact = false;
             EditorUtility.SetDirty(cue);
 
+            // surfaces (S§5.2, S§5.3): one PhysicsMaterial and one footstep set per surface, and the map; Wood is the default (never silent)
+            var map = Ensure<FtfSurfaceMap>(SurfaceMapPath);
+            var entries = new List<FtfSurfaceMap.Entry>();
+            foreach (var sn in Surfaces)
+            {
+                var pm = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(SurfaceMaterialPath(sn));
+                if (pm == null) { Directory.CreateDirectory(SurfacesDir); pm = new PhysicsMaterial("FtfSurface_" + sn); AssetDatabase.CreateAsset(pm, SurfaceMaterialPath(sn)); }
+                var set = Ensure<FtfFootstepSet>(StepSetPath(sn));
+                set.surface = sn;
+                var clips = new List<AudioClip>();
+                foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { StepClipsDir + "/" + sn }))
+                    clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)));
+                clips.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                set.clips = clips.ToArray();
+                EditorUtility.SetDirty(set); EditorUtility.SetDirty(pm);
+                entries.Add(new FtfSurfaceMap.Entry { material = pm, set = set });
+                if (sn == "Wood") map.defaultSet = set;
+            }
+            map.entries = entries.ToArray();
+            EditorUtility.SetDirty(map);
+
             // profiles (S§4.2). Start levels from the AM1 brief: evening bed -7.1, night bed -15.6, drone -14.6, hum -13.1 / -18.2, car -0.6, alarm 0 dB.
             var ev = Ensure<FtfAmbienceProfile>(EveningProfilePath);
             // Levels calibrated on renders 2026-12-06 (AUDIO_LOG AM1 calibration; DECISIONS A13): bed ST p50 = R_E / R_N, hum A-HUM,
@@ -114,6 +147,7 @@ namespace FtfAudio.EditorTools
             ev.hum = Clip(Amb + "FtfRoomHum.wav"); ev.humDb = -13.86f;
             ev.carsEnabled = true; ev.carClip = Clip(Amb + "FtfCar_Drive.wav"); ev.carDb = -0.1f; ev.carSeed = 4401;
             ev.alarmClip = Clip(Props + "FtfAlarmClock_Loop.wav"); ev.alarmOffCue = cue; ev.alarmMaxDb = 0f; ev.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;
+            ev.stepBaseDb = StepBaseDb; ev.stepGainDb = 0f;                                                      // S§5.5 evening 0
             ev.bedsGroup = "Beds"; ev.underscoreGroup = "Underscore"; ev.positionalGroup = "Positional"; ev.propsGroup = "Props";
             EditorUtility.SetDirty(ev);
 
@@ -124,6 +158,7 @@ namespace FtfAudio.EditorTools
             ni.hum = Clip(Amb + "FtfRoomHum.wav"); ni.humDb = -18.96f;
             ni.carsEnabled = false; ni.carClip = null; ni.carDb = -0.6f; ni.carSeed = 4401;
             ni.alarmClip = null; ni.alarmOffCue = null; ni.alarmMaxDb = 0f; ni.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;     // S§4.2: alarm "off" at night
+            ni.stepBaseDb = StepBaseDb; ni.stepGainDb = FtfAudioMath.NightStepGainDb;                            // S§5.5 night -10.4 dB
             ni.bedsGroup = "Beds"; ni.underscoreGroup = "Underscore"; ni.positionalGroup = "Positional"; ni.propsGroup = "Props";
             EditorUtility.SetDirty(ni);
 
@@ -166,10 +201,28 @@ namespace FtfAudio.EditorTools
             var cue = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(AlarmOffCuePath);
             Check("cue FtfCue_AlarmOff: clip, Props leaf, Prop3D preset", cue != null && cue.clips != null && cue.clips.Length == 1 && cue.clips[0] != null && cue.group != null && cue.group.name == "Props" &&
                   cue.preset != null && cue.preset.name == "FtfSource_Prop3D", cue != null && cue.group != null ? cue.group.name : "null");
+            CheckSurfaces();
             CheckProfile("Evening", EveningProfilePath, false);
             CheckProfile("Night", NightProfilePath, true);
             Debug.Log("FTF-CHECK Presets result " + (fails == 0 ? "PASS" : "FAIL (" + fails + ")"));
             return fails;
+        }
+
+        static void CheckSurfaces()
+        {
+            var map = AssetDatabase.LoadAssetAtPath<FtfSurfaceMap>(SurfaceMapPath);
+            Check("surface map exists, default set Wood (S§5.2: never silent)", map != null && map.defaultSet != null && map.defaultSet.surface == "Wood", map != null && map.defaultSet != null ? map.defaultSet.name : "null");
+            foreach (var sn in Surfaces)
+            {
+                var pm = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(SurfaceMaterialPath(sn));
+                var set = AssetDatabase.LoadAssetAtPath<FtfFootstepSet>(StepSetPath(sn));
+                int need = sn == "Wood" || sn == "Carpet" ? 8 : 5;
+                int n = set != null && set.clips != null ? set.clips.Length : 0, nul = 0;
+                if (n > 0) foreach (var c in set.clips) if (c == null || !c.name.StartsWith("FtfStep_" + sn + "_")) nul++;
+                Check("footstep set " + sn + ": " + need + " clips FtfStep_" + sn + "_NN (S§5.3)", set != null && set.surface == sn && n >= need && nul == 0, n + " clips, " + nul + " wrong");
+                Check("PhysicsMaterial FtfSurface_" + sn + " mapped to set " + sn + " (S§5.2)", pm != null && map != null && map.Find(pm) == set && set != null, pm != null ? pm.name : "null");
+            }
+            Check("surface map has one entry per surface, no duplicate material", map != null && map.entries.Length == Surfaces.Length, map != null ? map.entries.Length : -1);
         }
 
         static void CheckProfile(string n, string path, bool night)
@@ -186,6 +239,8 @@ namespace FtfAudio.EditorTools
             Check("profile " + n + " cars " + (night ? "off" : "on with clip, seed") + " (S§4.2, S§4.4)", night ? !p.carsEnabled : p.carsEnabled && p.carClip != null, p.carsEnabled);
             Check("profile " + n + " alarm " + (night ? "off (S§4.2)" : "clip + off cue, fade 15 s"),
                   night ? p.alarmClip == null : p.alarmClip != null && p.alarmOffCue != null && Eq(p.alarmFadeSeconds, 15f), p.alarmClip != null ? p.alarmClip.name : "null");
+            Check("profile " + n + " step gain " + (night ? FtfAudioMath.NightStepGainDb : 0f) + " dB (S§5.5), base level " + p.stepBaseDb + " dB equal in both profiles, <= 0",
+                  Eq(p.stepGainDb, night ? FtfAudioMath.NightStepGainDb : 0f) && Eq(p.stepBaseDb, StepBaseDb) && p.stepBaseDb <= 0f, p.stepGainDb + " " + p.stepBaseDb);
             Check("profile " + n + " leaf names Beds/Underscore/Positional/Props (S§2.1)", p.bedsGroup == "Beds" && p.underscoreGroup == "Underscore" && p.positionalGroup == "Positional" && p.propsGroup == "Props", "");
             Check("profile " + n + " levels (bed " + p.bedLoudDb + ", hum " + p.humDb + ", drone " + p.droneDb + ", car " + p.carDb + ", alarm " + p.alarmMaxDb + " dB) <= 0 dB",
                   p.bedLoudDb <= 0f && p.humDb <= 0f && p.droneDb <= 0f && p.carDb <= 0f && p.alarmMaxDb <= 0f, "");

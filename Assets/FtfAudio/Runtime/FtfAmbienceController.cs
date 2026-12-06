@@ -2,7 +2,7 @@
 //   * 2D bed (Bed2D, Beds leaf, loop): loud / quiet level by the LISTENER position against the FtfAudioZone boxes (S§4.3), level change
 //     = linear-in-dB ramp 0.75 s from the current level (FtfAudioMath.DbRamp); ForceOtherLevel() flips the level (key 7, S§10.3).
 //     Evening: starts at scene load with a 3.0 s fade-in (linear in dB from -40 dB, silent before the start); night: starts at
-//     t = 5.5 s with the same fade-in (S§4.2, KS§4.3). Time base: Time.timeSinceLevelLoad (real time in the tap renders, DECISIONS A5).
+//     t = 5.5 s with the same fade-in (S§4.2, KS§4.3). Time base of the start delay: Time.unscaledTime since the ambience began (Time.deltaTime is clamped to 0.333 s after a long first frame, AM2); the fade-in runs on Time.timeSinceLevelLoad (real time in the tap renders, DECISIONS A5).
 //   * night opening drone (Underscore preset, once, no loop) at t = 0 (S§4.2);
 //   * room hum (RoomHum3D, loop) at the assigned anchor; alarm clock (Prop3D, loop) at its anchor, AlarmToggle() = key R (S§10.3):
 //     start = amplitude fade 0 -> max over 15 s (S§4.2), stop = immediate Stop + the "alarm off" click cue;
@@ -25,13 +25,20 @@ public class FtfAmbienceController : MonoBehaviour
     public FtfVehicleSpawner[] spawners = new FtfVehicleSpawner[0];
     [Tooltip("Plays the alarm-off click; FtfAudioPlayer.Current when empty.")]
     public FtfAudioPlayer player;
+    [Tooltip("true: the ambience (drone, hum, bed clock) starts in Start, as in the game. false: nothing plays until BeginAmbience() " +
+             "(the n-open render starts its capture first, so the drone onset and the bed start are both on the WAV, AM1 condition 2).")]
+    public bool autoStart = true;
+    /// <summary>Overrides `autoStart` for every controller of the next scene loads (set before the scene loads; the audio capture does it for
+    /// the n-open render so its tap is running before the drone plays). Default false: nothing changes in a game.</summary>
+    public static bool deferAutoStart;
 
     public enum AlarmPhase { Off, Ramping, Full }
 
     AudioSource bedSrc, droneSrc, humSrc, alarmSrc;
     FtfAudioMath.DbRamp ramp;
     bool forced, bedStarted, alarmOn, carsOn = true;
-    float alarmT, bedStartTime, quietOffset;
+    float alarmT, bedStartTime, quietOffset, ambienceT0;
+    bool begun;
     FtfAudioZone zone;
     bool inQuiet;
     AudioListener listenerCache;
@@ -42,6 +49,7 @@ public class FtfAmbienceController : MonoBehaviour
     public float BedDb { get { return ramp != null ? ramp.Db : FtfAudioMath.SilentDb; } }
     public float BedTargetDb { get { return ramp != null ? ramp.Target : FtfAudioMath.SilentDb; } }
     public bool Forced { get { return forced; } }
+    public bool Begun { get { return begun; } }
     public bool BedPlaying { get { return bedSrc != null && bedSrc.isPlaying; } }
     public AlarmPhase Alarm { get { return !alarmOn ? AlarmPhase.Off : (alarmT >= (profile != null ? profile.alarmFadeSeconds : 15f) ? AlarmPhase.Full : AlarmPhase.Ramping); } }
     public bool CarsEnabled { get { return carsOn; } }
@@ -78,22 +86,6 @@ public class FtfAmbienceController : MonoBehaviour
         UpdateZone(false);
         ramp = new FtfAudioMath.DbRamp(TargetDb());
         bedStartTime = p.bedStartDelay;
-        // drone (night only: clip present), plays once at t = 0
-        if (p.drone != null)
-        {
-            droneSrc = MakeSource(Child("Drone", p.dronePosition), underscorePreset, p.underscoreGroup, p.drone, false);
-            droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.droneDb));
-            droneSrc.Play();
-            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, p.dronePosition, p.underscoreGroup, "", "play t=" + F(Time.timeSinceLevelLoad));
-        }
-        // room hum
-        if (p.hum != null && humAnchor != null)
-        {
-            humSrc = MakeSource(humAnchor.gameObject, humPreset, p.positionalGroup, p.hum, true);
-            humSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.humDb));
-            humSrc.Play();
-            FtfAudioEventLog.Log("hum", p.hum.name, p.humDb, 1f, humAnchor.position, p.positionalGroup, "", "play loop");
-        }
         // alarm clock (silent until AlarmToggle)
         if (p.alarmClip != null && alarmAnchor != null) alarmSrc = MakeSource(alarmAnchor.gameObject, propPreset, p.propsGroup, p.alarmClip, true);
         // cars
@@ -105,8 +97,40 @@ public class FtfAmbienceController : MonoBehaviour
             sp.spawningEnabled = p.carsEnabled && carsOn;
         }
         if (!p.carsEnabled) carsOn = false;
-        if (p.bedStartDelay <= 0f) StartBed();
+        if (autoStart && !deferAutoStart) DoBegin(Time.unscaledTime);          // time base: real time since the start (see Update)
         ApplyBedVolume();
+    }
+
+    /// <summary>Starts the ambience when `autoStart` was off (S§4.2): the drone at t = 0, the room hum, and the bed after `bedStartDelay`
+    /// seconds counted from this call. No-op when it has begun already.</summary>
+    public void BeginAmbience() { DoBegin(Time.unscaledTime); }
+
+    /// <summary>Seconds since the ambience began, on real (unscaled) time: Time.deltaTime is clamped to maximumDeltaTime (0.333 s), so after a long first
+    /// frame (the scene load hitch, 0.7 s in the n-open render) the game clock lags the audio clock and a 5.5 s bed delay would end 5.86 s after the drone on the WAV.</summary>
+    float SinceBegin { get { return Time.unscaledTime - ambienceT0; } }
+
+    void DoBegin(float t0)
+    {
+        if (begun || profile == null) return;
+        begun = true; ambienceT0 = t0;
+        var p = profile;
+        // drone (night only: clip present), plays once at t = 0
+        if (p.drone != null)
+        {
+            droneSrc = MakeSource(Child("Drone", p.dronePosition), underscorePreset, p.underscoreGroup, p.drone, false);
+            droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.droneDb));
+            droneSrc.Play();
+            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, p.dronePosition, p.underscoreGroup, "", "play t=" + F(SinceBegin));
+        }
+        // room hum
+        if (p.hum != null && humAnchor != null)
+        {
+            humSrc = MakeSource(humAnchor.gameObject, humPreset, p.positionalGroup, p.hum, true);
+            humSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.humDb));
+            humSrc.Play();
+            FtfAudioEventLog.Log("hum", p.hum.name, p.humDb, 1f, humAnchor.position, p.positionalGroup, "", "play loop");
+        }
+        if (p.bedStartDelay <= 0f) StartBed();
     }
 
     void StartBed()
@@ -114,7 +138,7 @@ public class FtfAmbienceController : MonoBehaviour
         if (bedStarted || bedSrc == null || bedSrc.clip == null) return;
         bedSrc.volume = 0f;
         bedSrc.Play(); bedStarted = true; bedStartTime = Time.timeSinceLevelLoad;
-        FtfAudioEventLog.Log("bed", bedSrc.clip.name, ramp.Db, 1f, null, profile.bedsGroup, "", "play t=" + F(Time.timeSinceLevelLoad) + " fadeIn " + F(profile.fadeInSeconds) + " s");
+        FtfAudioEventLog.Log("bed", bedSrc.clip.name, ramp.Db, 1f, null, profile.bedsGroup, "", "play t=" + F(SinceBegin) + " fadeIn " + F(profile.fadeInSeconds) + " s");
     }
 
     float TargetDb() { return inQuiet != forced ? profile.bedLoudDb + quietOffset : profile.bedLoudDb; }
@@ -206,7 +230,7 @@ public class FtfAmbienceController : MonoBehaviour
         float dt = Time.deltaTime;
         UpdateZone(true);
         ramp.Step(dt);
-        if (!bedStarted && profile.bedStartDelay > 0f && Time.timeSinceLevelLoad >= profile.bedStartDelay) StartBed();
+        if (begun && !bedStarted && profile.bedStartDelay > 0f && SinceBegin >= profile.bedStartDelay) StartBed();
         ApplyBedVolume();
         if (alarmOn && alarmSrc != null)
         {
