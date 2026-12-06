@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a765a5062c526f199b9b9886cf37cc4a, type: 3}
+  m_Name: FtfSteps_Paving
+  m_EditorClassIdentifier: FtfAudio::FtfFootstepSet
+  surface: Paving
+  clips:
+  - {fileID: 8300000, guid: 0be70ea0a3667c7af9eaa6dd38ba9b44, type: 3}
+  - {fileID: 8300000, guid: a5845ad42610fc1d2955f5959480330d, type: 3}
+  - {fileID: 8300000, guid: d8d63b7b80eaede148d988dbcfbb1b5f, type: 3}
+  - {fileID: 8300000, guid: 2cf7249dc04270235bdfc9bc161da83b, type: 3}
+  - {fileID: 8300000, guid: db41cf97ac870d270b25d8e5911896bb, type: 3}

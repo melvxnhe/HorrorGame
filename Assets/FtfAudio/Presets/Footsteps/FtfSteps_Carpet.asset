@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a765a5062c526f199b9b9886cf37cc4a, type: 3}
+  m_Name: FtfSteps_Carpet
+  m_EditorClassIdentifier: FtfAudio::FtfFootstepSet
+  surface: Carpet
+  clips:
+  - {fileID: 8300000, guid: b25d25fea74fe165f8f44f98bb8069e9, type: 3}
+  - {fileID: 8300000, guid: fcd6417e378e8064a895dad641750534, type: 3}
+  - {fileID: 8300000, guid: 4a03e670a4b04260d816041068e7960c, type: 3}
+  - {fileID: 8300000, guid: f3d94f6b0feaca091aff4e2953e32f91, type: 3}
+  - {fileID: 8300000, guid: 1554dfb00f1b3defcb04f7b40bcd4f3c, type: 3}
+  - {fileID: 8300000, guid: 25ed2c22bc7bdf148a36030f2c034459, type: 3}
+  - {fileID: 8300000, guid: 67c5041aa74efad048fe5fe78f2038ac, type: 3}
+  - {fileID: 8300000, guid: 23453896c41ed7b18a6a72ac659e1681, type: 3}

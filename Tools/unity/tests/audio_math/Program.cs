@@ -154,6 +154,38 @@ static class Program
         Check("RenderGuards: exactly 1 % slow passes", FtfAudioMath.RenderGuardsPass(60.0, 60.0, 0.0200, 3000, 30, out why), why);
         Check("RenderGuards: no frames fails", !FtfAudioMath.RenderGuardsPass(0.0, 0.0, 0.0, 0, 0, out why), why);
 
+        // ---- footstep draw (S§5.4, S§5.5; AM2)
+        {
+            var rs = new Random(7); int lastS = -1; bool noRepS = true, pitchOk = true, gainOk = true, inRng = true; var seen = new HashSet<int>();
+            float pMin = 9, pMax = 0, gMin = 9, gMax = -9;
+            for (int i = 0; i < 20000; i++)
+            {
+                var d = FtfAudioMath.DrawStep(8, lastS, rs.NextDouble(), rs.NextDouble(), rs.NextDouble(), false);
+                noRepS &= d.index != lastS; inRng &= d.index >= 0 && d.index < 8; seen.Add(d.index);
+                pitchOk &= d.pitch >= 0.97f && d.pitch <= 1.03f; gainOk &= d.gainOffsetDb >= -1f && d.gainOffsetDb <= 1f;
+                pMin = Math.Min(pMin, d.pitch); pMax = Math.Max(pMax, d.pitch); gMin = Math.Min(gMin, d.gainOffsetDb); gMax = Math.Max(gMax, d.gainOffsetDb);
+                lastS = d.index;
+            }
+            Check("DrawStep: never the last clip (20000 draws of 8)", noRepS && inRng, "");
+            Check("DrawStep: every clip is used", seen.Count == 8, seen.Count.ToString());
+            Check("DrawStep: pitch within 0.97-1.03, gain within +-1 dB, ranges are used", pitchOk && gainOk && pMin < 0.971f && pMax > 1.029f && gMin < -0.99f && gMax > 0.99f, F(pMin) + ".." + F(pMax) + " " + F(gMin) + ".." + F(gMax));
+            var e1 = FtfAudioMath.DrawStep(8, 3, 0.37, 0.9, 0.1, true);
+            Check("DrawStep ep1Exact: pitch 1, gain 0", e1.pitch == 1f && e1.gainOffsetDb == 0f, F(e1.pitch) + " " + F(e1.gainOffsetDb));
+            int rep = 0; var rx = new Random(11); int l2 = -1;
+            for (int i = 0; i < 5000; i++) { var d = FtfAudioMath.DrawStep(5, l2, rx.NextDouble(), 0.5, 0.5, true); if (d.index == l2) rep++; l2 = d.index; }
+            Check("DrawStep ep1Exact: repeats occur (Ep 1 Random.Range, about 1 in 5)", rep > 700 && rep < 1300, rep.ToString());
+            var ra2 = new Random(99); var rb2 = new Random(99); bool same2 = true; int la = -1, lb = -1;
+            for (int i = 0; i < 200; i++)
+            {
+                var a = FtfAudioMath.DrawStep(8, la, ra2.NextDouble(), ra2.NextDouble(), ra2.NextDouble(), false);
+                var b = FtfAudioMath.DrawStep(8, lb, rb2.NextDouble(), rb2.NextDouble(), rb2.NextDouble(), false);
+                same2 &= a.index == b.index && a.pitch == b.pitch && a.gainOffsetDb == b.gainOffsetDb; la = a.index; lb = b.index;
+            }
+            Check("DrawStep: one seed gives one sequence (renders repeat)", same2, "");
+            Check("DrawStep: u = 1.0 stays in range", FtfAudioMath.DrawStep(8, 7, 1.0, 1.0, 1.0, false).index >= 0 && FtfAudioMath.DrawStep(8, 7, 1.0, 1.0, 1.0, false).index < 8, "");
+            Check("StepLevelDb adds base + profile + jitter; night is -10.4 dB below evening", Near(FtfAudioMath.StepLevelDb(-12f, FtfAudioMath.NightStepGainDb, 0.5f) - FtfAudioMath.StepLevelDb(-12f, 0f, 0.5f), -10.4, 1e-5), "");
+        }
+
         Console.WriteLine("SUMMARY " + (checks - fails) + "/" + checks + (fails == 0 ? " PASS" : " FAIL"));
         return fails == 0 ? 0 : 1;
     }

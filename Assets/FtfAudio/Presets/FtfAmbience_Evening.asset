@@ -31,6 +31,8 @@ MonoBehaviour:
   alarmOffCue: {fileID: 11400000, guid: 6b98d4c01d6dc5fe4961ac4938dfe515, type: 2}
   alarmMaxDb: 0
   alarmFadeSeconds: 15
+  stepBaseDb: -6
+  stepGainDb: 0
   bedsGroup: Beds
   underscoreGroup: Underscore
   positionalGroup: Positional
