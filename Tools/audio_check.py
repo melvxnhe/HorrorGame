@@ -200,6 +200,7 @@ FOLDER_CATEGORY = [
     (("UI",), "ui"),
     (("Voice",), "voice"),
     (("Music",), "music"),
+    (("Ambience",), "ambience"),  # flat Ambience/ as in the spec layout (S§9): category by file name below
 ]
 # file-name keywords refining the base category (checked in order)
 NAME_REFINE = {
@@ -209,6 +210,12 @@ NAME_REFINE = {
     "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
               (("big", "jumpscare", "scare"), "sting_big")],
     "voice": [(("phone", "radio", "tv"), "voice_phone")],
+    "prop": [(("alarmclock_loop", "alarm_loop"), "alarm_loop")],  # the looped alarm (S§4.4) in Foley/Props/
+    # flat Ambience/ (S§9): "drone" before "night" (FtfDrone_NightOpen is the night opening underscore, S§4.2)
+    "ambience": [(("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
+                 (("car", "drive", "vehicle"), "car_loop"), (("alarm",), "alarm_loop"),
+                 (("bed_night", "bednight", "bed-night"), "bed_night"), (("bed_evening", "bedevening", "bed-evening", "bed_dusk"), "bed_evening"),
+                 (("bed",), "bed")],
 }
 
 

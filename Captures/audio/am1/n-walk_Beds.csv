@@ -1,0 +1,5 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,115612,scenario,,0,1,,,,,,0.34488,1.68,1.09265,,,n-walk start; scene time 95.00 s
+10.00252,116110,walk,,0,1,,,,,,0.34488,1.68,1.09265,,,start
+70.00323,119101,walk,,0,1,,,,,,2.3546,1.72099,2.50644,,,end
+80.00766,119598,scenario,,0,1,,,,,,2.33354,1.692,2.48058,,,n-walk end

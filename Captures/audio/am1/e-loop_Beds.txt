@@ -1,0 +1,7 @@
+Scenario e-loop, Linux player, 2026-12-06 05:11:01Z
+scenario e-loop: scene LookLab_Evening, stem Beds, lead 5 s, profile FtfAmbience_Evening
+bed timeSamples set to 7680000 of 8640000 (20 s before the loop end)
+capture started at scene time 5.01 s
+scenario ended at clock 40.018 s (planned 40 s)
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 0
+guards: frames 40.000 s, dsp 40.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0244 s; frames > 30 ms: 0 of 1995 (0.00 %); PASS

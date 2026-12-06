@@ -1,0 +1,7 @@
+Scenario n-step, Linux player, 2026-12-06 05:06:23Z
+scenario n-step: scene LookLab_Night, stem Beds, lead 95 s, profile FtfAmbience_Night
+standing at pose WalkHallway (6.50, 1.60, 2.25)
+capture started at scene time 95.00 s
+scenario ended at clock 60.007 s (planned 60 s)
+ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+guards: frames 59.989 s, dsp 59.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0290 s; frames > 30 ms: 0 of 2991 (0.00 %); PASS

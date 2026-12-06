@@ -1,0 +1,3 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,112432,scenario,,0,1,,,,,,14.7,1.25,3.1,,,n-quiet start; scene time 95.00 s
+60.00775,115424,scenario,,0,1,,,,,,14.7,1.25,3.1,,,n-quiet end

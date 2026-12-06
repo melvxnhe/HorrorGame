@@ -4,9 +4,9 @@ Measured with docs/fears-to-fathom-audio/tools/audiometrics.py via measure_synth
 (test sines 16-bit). Beds, drone, hum, car, menu music are normalised to LUFS-I -24 (TP cap -3 dBTP);
 runtime level is set by AudioSource volume / mixer. Footsteps: each clip K-weighted ungated level -20 +-0.5 LU, TP <= -1.
 
-alarm_loop [N10] 2.00 s, 1 ch
-  parameters: 2 s mono loop; 2 cycles of 4 x 0.1 s beeps (0.15 s pitch) at 2.7 kHz + weak 3rd harmonic, 3 ms ramps; file boundary inside a beep; peak -6 dBFS
-  measured: LUFS-I K-9.0, TP -6.0 dBTP, centroid 2819 Hz, 0.0% <250 Hz, presence -42.9 dB, corr -, LRA -, loop_seam True (step -0.0 dB, jump_z 1.8, slope_z 1.3)
+alarm_loop [N10] 4.00 s, 1 ch
+  parameters: 4 s mono loop; 4 cycles of 4 x 0.1 s beeps (0.15 s pitch) at 2.7 kHz + weak 3rd harmonic, 3 ms ramps; circular speaker hiss 300-8000 Hz 60 dB under the beeps (no digital silence, S§4.5); file boundary inside a beep; peak -6 dBFS
+  measured: LUFS-I -8.6 (K ungated -9.0, as the 2 s version), TP -6.0 dBTP, centroid 2819 Hz, 0.0% <250 Hz, presence -42.7 dB, corr -, LRA 0.00, loop_seam True (step -0.0 dB, jump_z 1.8, slope_z 1.3)
 
 alarm_off_click [N10] 0.15 s, 1 ch
   parameters: 0.15 s mono button click: 0.9-4.2 kHz noise tick + 780 Hz body; peak -4 dBFS

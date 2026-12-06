@@ -265,15 +265,16 @@ def room_hum(out):
 
 # ---------------------------------------------------------------------------------------------- alarm
 def alarm(out):
-    dur = 2.0
+    # 4 s = 4 ring cycles: long enough for the short-term check of S§4.5 (3 s window); was 2 s in the first AM1 version
+    dur = 4.0
     n = int(dur * FS)
     t = np.arange(n) / FS
-    f0 = 2700.0  # 5400 cycles over 2 s -> phase continuous at the wrap
+    f0 = 2700.0  # 10800 cycles over 4 s -> phase continuous at the wrap
     carrier = np.sin(TAU * f0 * t) + 0.22 * np.sin(TAU * 3 * f0 * t) / 1.0 * 0  # sine core
     sq = np.sin(TAU * f0 * t) + np.sin(TAU * 3 * f0 * t) / 3.0 * 0.45 + np.sin(TAU * 5 * f0 * t) / 5.0 * 0.0
     gate = np.zeros(n)
     ramp = int(0.003 * FS)
-    for cyc in range(2):
+    for cyc in range(4):
         for b in range(4):
             s = int((cyc * 1.0 + b * 0.15) * FS)
             e = s + int(0.1 * FS)
@@ -282,6 +283,10 @@ def alarm(out):
             g[-ramp:] = g[-ramp:] * 0.5 * (1 + np.cos(np.linspace(0, np.pi, ramp)))
             gate[s:e] = g
     x = sq * gate
+    # faint speaker hiss 60 dB under the beeps (circular, so the wrap stays seamless): the gaps between beeps are
+    # no digital silence (S§4.5: no run below 1e-5 longer than 50 ms)
+    hiss = circ_filter(rng_for("alarm_loop_hiss"), n, lambda f: hp(f, 300, 2) * lp(f, 8000, 2))
+    x = x + hiss * 10 ** (-60 / 20)
     # roll the circular buffer so the file boundary falls inside a beep (no level step at the wrap)
     x = np.roll(x, -(int((0.45 + 0.05) * FS)))  # middle of the 4th beep of cycle 1
     x = normalise_peak(x, -6.0)

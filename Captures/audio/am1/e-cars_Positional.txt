@@ -1,0 +1,7 @@
+Scenario e-cars, Linux player, 2026-12-06 05:15:41Z
+scenario e-cars: scene LookLab_Evening, stem Positional, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+scenario ended at clock 120.021 s (planned 120 s)
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 2, alarm Off, listener rig Walking, teleports 1
+guards: frames 120.021 s, dsp 120.021 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0238 s; frames > 30 ms: 0 of 5982 (0.00 %); PASS
