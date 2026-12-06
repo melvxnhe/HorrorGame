@@ -1,7 +1,12 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,3904,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice start; scene time 5.00 s
-5.08583,4154,voice_narration,FtfNarr_01,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,"line 0: The house is quieter than I remember. Just the hum of the fridge, and the clock in the hall."
-15.0119,4645,voice_phone,FtfPhone_01,0,1,,,,Diegetic,,0.31556,1.68,1.06758,,0,"line 0: Hi, it's me. Just checking you got home all right. Call me back when you can, okay?"
-25.00946,5143,voice_body,FtfBody_Breath,-10,1,,,,Body,,0.31556,1.68,1.06758,,0,line 0
-30.00141,5392,voice_narration,FtfNarr_04,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,line 3: Strange. I'm sure I locked the back door earlier this evening.
-40.00841,5891,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice end
+0,3506,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice start; scene time 5.00 s
+5.0818,3756,voice_narration,FtfNarr_01,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,"line 0: The house is quieter than I remember. Just the hum of the fridge, and the clock in the hall."
+11.0045,4048,voice_narration,FtfNarr_02,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,line 1: It's getting dark early. I should close the curtains before it gets late.
+16.01663,4298,voice_narration,FtfNarr_03,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,line 2: Someone left the porch light on again. I'll switch it off before bed.
+21.0192,4547,voice_narration,FtfNarr_04,0,1,,,,Narration,,0.31556,1.68,1.06758,,0,line 3: Strange. I'm sure I locked the back door earlier this evening.
+26.01161,4796,voice_phone,FtfPhone_01,0,1,,,,Diegetic,,0.31556,1.68,1.06758,,0,"line 0: Hi, it's me. Just checking you got home all right. Call me back when you can, okay?"
+32.0189,5095,voice_phone,FtfPhone_02,0,1,,,,Diegetic,,0.31556,1.68,1.06758,,0,"line 1: Hey, sorry to call so late. Did you hear anything strange outside tonight?"
+38.01144,5394,voice_body,FtfBody_Breath,-10,1,,,,Body,,0.31556,1.68,1.06758,,0,line 0
+41.00926,5543,voice_body,FtfBody_Gasp,-10,1,,,,Body,,0.31556,1.68,1.06758,,0,line 1
+44.01969,5693,voice_body,FtfBody_Hmm,-10,1,,,,Body,,0.31556,1.68,1.06758,,0,line 2
+48.00577,5892,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-voice end

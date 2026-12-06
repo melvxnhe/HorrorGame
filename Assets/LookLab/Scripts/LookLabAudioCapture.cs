@@ -310,7 +310,7 @@ namespace LookLab
                 case "f6opt": total = 55f; yield return F6Opt(); break;
                 case "f7": total = 60f; yield return F7(); break;
                 case "rigopt": total = 50f; yield return RigOpt(); break;
-                case "voice": total = 40f; yield return Voice(); break;
+                case "voice": total = 48f; yield return Voice(); break;
                 case "tour": total = 300f; yield return Tour(); break;
             }
             FtfAudioEventLog.Mark("scenario", scenario + " end");
@@ -594,14 +594,20 @@ namespace LookLab
             yield return WaitClock(40);
         }
 
-        // AR-VOICE (S§7, A-VOICE): narration line 0 at 5 s, phone line 0 at 15 s, body line 0 at 25 s, narration line 3 at 30 s (subtitles on the start frame)
+        // AR-VOICE (S§7, A-VOICE): every voice asset once (AM3e: the AM3d version played 4 of the 9 lines, so FtfNarr_02/03, FtfPhone_02, FtfBody_Gasp/Hmm were never
+        // measured in a render). Each line starts after the previous one and its subtitle hold (max(3, clip + 0.5) s) are over; subtitles on the start frame.
         IEnumerator Voice()
         {
             yield return WaitClock(5); glue.PlayNarration(0);
-            yield return WaitClock(15); glue.PlayPhone(0);
-            yield return WaitClock(25); glue.PlayBody(0);
-            yield return WaitClock(30); glue.PlayNarration(3);
-            yield return WaitClock(40);
+            yield return WaitClock(11); glue.PlayNarration(1);
+            yield return WaitClock(16); glue.PlayNarration(2);
+            yield return WaitClock(21); glue.PlayNarration(3);
+            yield return WaitClock(26); glue.PlayPhone(0);
+            yield return WaitClock(32); glue.PlayPhone(1);
+            yield return WaitClock(38); glue.PlayBody(0);
+            yield return WaitClock(41); glue.PlayBody(1);
+            yield return WaitClock(44); glue.PlayBody(2);
+            yield return WaitClock(48);
         }
 
         // AR-TOUR (S§11.2, AM3e): night, from scene load (the opening drone at 0 s, the bed at 5.5 s), every key of S§10.3 in sequence through the same calls the keys

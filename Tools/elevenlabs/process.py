@@ -104,16 +104,24 @@ def trim_sting(x, fade_out_s=None, pre_s=0.002, start_db=-50.0, end_dbfs=-90.0):
 
 
 def trim_voice(x, gate_db=-45.0):
-    """Speech = 10 ms frames above (frame peak - 45 dB); keep 50 ms before the first and after the last, 10 ms fades."""
+    """Speech = 10 ms frames above (frame peak - 45 dB); keep 50 ms before the first and after the last, 10 ms fades (S§7).
+    A delivery with less than 50 ms before / after the speech (some ElevenLabs takes start on the first consonant or end inside a
+    breath) is faded on its own edge and padded with digital silence up to the 50 ms, so every asset has the S§7 lead and tail
+    (AM3e review: FtfNarr_03 had 10 ms, FtfNarr_04 30 ms, FtfPhone_02 0 ms lead, FtfBody_Breath 0 ms tail)."""
     e, w = env_db(x)
     on = np.flatnonzero(e >= e.max() + gate_db)
-    a = max(0, on[0] * w - int(LEAD_S * FS))
-    b = min(len(x), (on[-1] + 1) * w + int(LEAD_S * FS))
+    lead = int(LEAD_S * FS)
+    a0 = on[0] * w - lead
+    b0 = (on[-1] + 1) * w + lead
+    a, b = max(0, a0), min(len(x), b0)
     y = x[a:b].copy()
     n = int(FADE_S * FS)
     y[:n] *= cos_fade(n)[:, None]
     y[-n:] *= cos_fade(n, rising=False)[:, None]
-    return y, a / FS, b / FS
+    pre, post = a - a0, b0 - b
+    if pre > 0 or post > 0:
+        y = np.concatenate([np.zeros((pre, y.shape[1])), y, np.zeros((post, y.shape[1]))])
+    return y, a / FS, b / FS, pre / FS, post / FS
 
 
 def hpf80(x):
@@ -172,8 +180,10 @@ def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
         elif mode == "phone":
             x = phone_band(x)
             steps.append("band limit: soxr VHQ 48 k -> 8 kHz -> 48 kHz; band-pass 300-3400 Hz (Butterworth 4th order, zero phase)")
-        x, a, b = trim_voice(x)
-        steps.append(f"trimmed to {a:.3f}-{b:.3f} s of the delivery (50 ms lead / tail around speech, 10 ms raised-cosine fades)")
+        x, a, b, pre, post = trim_voice(x)
+        steps.append(f"trimmed to {a:.3f}-{b:.3f} s of the delivery (50 ms lead / tail around speech, 10 ms raised-cosine fades)"
+                     + (f"; padded with {pre * 1000:.0f} ms / {post * 1000:.0f} ms of digital silence (the delivery had less than 50 ms lead / tail)"
+                        if pre > 0 or post > 0 else ""))
         if mode == "body":
             target, meter, what = BODY_KW, am.k_weighted_level, "K-weighted level -20.0 (ungated)"
         else:

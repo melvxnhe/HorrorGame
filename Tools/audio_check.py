@@ -165,6 +165,7 @@ TARGETS = {
     "VOICE-NOISE":     (None, -70.0, "S§7 noise floor dBFS (room-tone take)"),
     "PHONE-NOISE":     (None, -60.0, "S§7 phone voice noise floor dBFS"),
     "PHONE-HF":        (None, -60.0, "S§7 / A-VOICE phone presence+air re total dB"),
+    "VOICE-EDGE":      (40.0, 70.0, "S§7 trim to 50 ms lead / tail (10 ms frames; a 10 ms fade on a padded speech edge can move it one frame)"),
     "BODY-KW":         (*c(-20.0, 2.0), "S§7 player vocalisations, K-weighted level of the asset (ungated)"),
 }
 
@@ -522,6 +523,21 @@ def surface_of(path):
     return os.path.basename(os.path.dirname(os.path.abspath(path)))
 
 
+def voice_edges_ms(x, fs, gate_db=-45.0, win_s=0.010):
+    """S§7 lead / tail of a voice asset in ms: silence before the first and after the last 10 ms RMS frame above (frame max + gate_db),
+    the speech definition of Tools/elevenlabs/process.py trim_voice."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim == 1:
+        x = x[:, None]
+    w = int(win_s * fs)
+    k = len(x) // w
+    if k == 0:
+        return float("nan"), float("nan")
+    e = 10 * np.log10(np.maximum((x[:k * w].reshape(k, w, x.shape[1]) ** 2).mean(axis=1).max(axis=1), 1e-20))
+    on = np.flatnonzero(e >= e.max() + gate_db)
+    return on[0] * w / fs * 1000.0, (len(x) - (on[-1] + 1) * w) / fs * 1000.0
+
+
 def check_asset(path, rep, feet_groups):
     rep.file = os.path.basename(path)
     sc = {}
@@ -629,6 +645,10 @@ def check_asset(path, rep, feet_groups):
     elif cat == "sting":
         rep.info("A-STING-SPEC.centroid_hz", am.spectral_centroid(x, fs), "big-sting-only")
     # ---- voice ---------------------------------------------------------------------------------------
+    if cat in ("voice", "voice_phone", "voice_body"):  # S§7 trim: 50 ms lead / tail around the speech (10 ms RMS frames above frame max - 45 dB, as process.py)
+        lead_ms, tail_ms = voice_edges_ms(x, fs)
+        rep.rng("A-VOICE.lead_ms", lead_ms, "VOICE-EDGE")
+        rep.rng("A-VOICE.tail_ms", tail_ms, "VOICE-EDGE")
     if cat == "voice_body":  # S§7: vocalisations are levelled K-weighted (-20 +- 2), not LUFS-I (clips of 0.3-1.5 s)
         rep.rng("A-VOICE.k_level", am.k_weighted_level(x, fs), "BODY-KW")
     if cat in ("voice", "voice_phone"):

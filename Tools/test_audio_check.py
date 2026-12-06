@@ -257,6 +257,18 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(status(rows, "A-UNIQ"), ["PASS", "PASS"])
         self.assertEqual(code, 1)
 
+    def test_voice_edges(self):
+        # S§7 trim: 50 ms of silence before / after the speech (AM3e); a take that starts on the first consonant has 0 ms
+        fs = 48000
+        rng = np.random.default_rng(7)
+        speech = 0.1 * rng.standard_normal(fs)
+        lead, tail = ac.voice_edges_ms(np.concatenate([np.zeros(2400), speech, np.zeros(2400)]), fs)
+        self.assertEqual((round(lead), round(tail)), (50, 50))
+        lead, tail = ac.voice_edges_ms(np.concatenate([speech, np.zeros(2400)]), fs)
+        self.assertEqual((round(lead), round(tail)), (0, 50))
+        lo, hi = ac.lim("VOICE-EDGE")
+        self.assertTrue(lo <= 50 <= hi and not lo <= 0 <= hi)
+
 
 # ---------------------------------------------------------------------------------------------------
 class RenderTests(unittest.TestCase):
