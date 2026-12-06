@@ -69,6 +69,10 @@ public static class FtfAudioEventLog
     /// <summary>A marker row (key press, snapshot, rig swap): cue = name, note = details.</summary>
     public static void Mark(string name, string note = null) { Log(name, "", 0f, 1f, null, "", "", note); }
 
+    /// <summary>AM4 (Lead AM3 condition 4, DECISIONS A80): a `frame` row on the frame clock (Now) of the frame that shows a visual, written next to the
+    /// DSP-stamped row of its scheduled sound, so the checker can print both start minus stamp and start minus visual frame. `what` names the visual (X, F4).</summary>
+    public static void MarkFrame(string what) { Mark("frame", what + " visual frame " + Time.frameCount); }
+
     /// <summary>A marker row stamped at an explicit log time (the DSP start of a scheduled sound).</summary>
     public static void MarkAt(double t, string name, string note = null) { LogAt(t, name, "", 0f, 1f, null, "", "", note); }
 }

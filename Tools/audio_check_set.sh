@@ -78,6 +78,8 @@ blk e-voice --target A-VOICE --tod e
 # AM3e AR-TOUR (S§11.2: night, every key of S§10.3 in sequence, 300 s from scene load with the drone): A-TP <= -1 dBTP and A-LRA >= 20 LU on the whole mix
 # (S§11.3); A-LIST is read from its report by the extra block below; the render guards (frames vs DSP clock, frame times, DECISIONS A15) from its report here.
 blk n-tour --target A-TP,A-LRA --tod n --mode tour --waive A-LRA.lra_lu=A76
+# AM4 (Lead AM3 condition 4, A80): start timing of every X and F4 of the tour on the mix (start minus stamp, start minus the visual frame)
+blk n-tour --target A-X,A-NOTIF --tod n --mode tour
 if [ -e "$A/n-tour.txt" ]; then
   echo "### n-tour render guards"; blocks=$((blocks + 1)); g=$(grep "^guards:" "$A/n-tour.txt" | tail -1)
   if [ -n "$g" ] && [ "${g%PASS}" != "$g" ]; then echo "PASS n-tour render guards: $g"; passes=$((passes + 1)); else echo "FAIL n-tour render guards: ${g:-no guards line}"; fails=$((fails + 1)); fi

@@ -128,6 +128,8 @@ TARGETS = {
     "A-VOICE-RENDER":  (*c(R_E + 8.0, 2.0), "S§7 / A-VOICE render LUFS-I of a dialogue line"),
     "A-VOICE-BODY":    (*c(R_E + 3.0, 3.0), "S§7 / A-VOICE body vocalisation M max (by ear)"),
     "A-NOTIF-DT":      (None, 0.02, "S§11.3 A-NOTIF onset vs Show() frame (s)"),
+    "A-START-STAMP":   (None, 1.0, "AM4 (Lead AM3 cond. 4): |clip start (cross-correlation) - row stamp| (ms)"),
+    "A-START-FRAME":   (0.0, 45.0, "DECISIONS A80: clip start - frame clock of the visual frame (ms)"),
     "A-NOTIF-RATIO":   (*c(15.0, 2.0), "S§11.3 A-NOTIF ratio_lu"),
     "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
     "A-SILENT-DST":    (None, 0.5, "S§11.3 A-SILENT-UI |dST p50| LU"),
@@ -1316,7 +1318,67 @@ def t_u(ctx):
     ctx.rep.rng("A-U.ratio_lu", r["ratio_lu"], key)
 
 
+def _xcorr_start(sig, clip_path, t_stamp, before=0.15, after=0.15, L=1.0):
+    """Start time (s) of the clip in `sig` near t_stamp: lag of the largest |cross-correlation| of the clip's first L s (mono) against the
+    signal's mono mix in [t_stamp - before, t_stamp + after + L] (Lead AM3 onsets.py method); also the normalised score (0..1)."""
+    from scipy.signal import fftconvolve
+    a, afs = am.load(clip_path)
+    a = am.as_2d(a).mean(axis=1)
+    if afs != sig.fs:
+        import soxr
+        a = soxr.resample(a, afs, sig.fs, quality="VHQ")
+    n = min(len(a), int(L * sig.fs))
+    seg = a[:n]
+    m = am.as_2d(sig.x).mean(axis=1)
+    i0 = max(0, int((t_stamp - before) * sig.fs))
+    i1 = min(len(m), int((t_stamp + after) * sig.fs) + n)
+    x = m[i0:i1]
+    if len(x) < n or not np.any(seg):
+        return float("nan"), 0.0
+    cc = fftconvolve(x, seg[::-1], mode="valid")
+    k = int(np.argmax(np.abs(cc)))
+    score = abs(cc[k]) / (math.sqrt(float(np.sum(seg ** 2)) * float(np.sum(x[k:k + n] ** 2))) + 1e-20)
+    return (i0 + k) / sig.fs, float(score)
+
+
+def t_start_timing(ctx, prefix, what, ev_key, sig):
+    """AM4 (Lead AM3 condition 4, DECISIONS A80): for every `frame` row of visual `what` (X, F4; FtfAudioEventLog.MarkFrame, the frame clock of the
+    frame that shows the visual) and the scheduled event row of the same frame (`death` / `notif`, stamped with the DSP start), the clip rows stamped
+    at that same DSP start: clip start by cross-correlation of the asset with `sig`; prints start minus stamp (|.| <= 1 ms) and start minus the
+    visual frame (<= 45 ms, A80). Returns the number of pairs found."""
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    rx = re.compile(DEFAULT_CUE[ev_key], re.I)
+    rows = [e for e in ctx.events if not math.isnan(e["t"])]
+    frames = [e for e in rows if e["cue"] == "frame" and (e.get("note") or "").startswith(what + " visual frame")]
+    n = 0
+    for fr in frames:
+        f = fr.get("frame")
+        ev = [e for e in rows if e.get("frame") == f and rx.search(e["cue"]) and e["cue"] != "frame"]
+        if not ev:
+            continue
+        stamp = ev[0]["t"]
+        clips = [e for e in rows if e.get("frame") == f and e["clip"] and abs(e["t"] - stamp) < 5e-4]
+        for c in clips:
+            path = _clip_index(ctx).get(os.path.splitext(c["clip"])[0].lower())
+            if not path:
+                ctx.rep.info(f"{prefix}.start.{c['clip']}", "clip_not_found", "--clips-dir")
+                continue
+            start, score = _xcorr_start(sig, path, stamp)
+            tag = f"{prefix}.{n + 1}.{os.path.splitext(c['clip'])[0]}"
+            ctx.rep.info(f"{tag}.frame_t_s/stamp_s/start_s/corr", f"{fr['t']:.4f}/{stamp:.4f}/{start:.4f}/{score:.3f}")
+            ctx.rep.rng(f"{tag}.start_minus_stamp_ms", abs(start - stamp) * 1000.0, "A-START-STAMP")
+            ctx.rep.rng(f"{tag}.start_minus_visual_frame_ms", (start - fr["t"]) * 1000.0, "A-START-FRAME")
+            n += 1
+    if n == 0:
+        ctx.rep.info(f"{prefix}.start_timing", "no_frame_rows", "AM4 `frame` rows (renders before AM4 have none)")
+    return n
+
+
 def t_x(ctx):
+    if ctx.a.mode == "tour":  # AM4: in the tour (mix only, beds under it) only the start timing of every X press is judged
+        t_start_timing(ctx, "A-X", "X", "death", ctx.main)
+        return
     tx = ctx.event_times("death")
     if not tx:
         ctx.rep.flag("A-X.event_time", False, "none", "--t or cue~" + DEFAULT_CUE["death"])
@@ -1328,6 +1390,7 @@ def t_x(ctx):
     tm, mo = ctx.main.mo()
     s = (tm - 0.4 >= tx[0] - 1e-9) & (tm <= tx[0] + 10.0)
     ctx.rep.rng("A-X.m_max_lufs", float(np.max(mo[s])) if s.any() else float("nan"), "A-X-PEAK")
+    t_start_timing(ctx, "A-X", "X", "death", ctx.stem_opt("Stings2D") or ctx.main)
 
 
 def t_tp(ctx):
@@ -1392,6 +1455,9 @@ def t_sil(ctx):
 
 
 def t_notif(ctx):
+    if ctx.a.mode == "tour":  # AM4: in the tour only the start timing of every F4 (the ratio needs a quiet bed around the event)
+        t_start_timing(ctx, "A-NOTIF", "F4", "notif", ctx.main)
+        return
     tn = ctx.event_times("notif")
     if not tn:
         ctx.rep.flag("A-NOTIF.event_time", False, "none", "--t (Show() frame) or cue~" + DEFAULT_CUE["notif"])
@@ -1403,6 +1469,7 @@ def t_notif(ctx):
     ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
     r = am.scare_to_bed(ctx.main.x, FS, t_on if np.isfinite(t_on) else tn[0])
     ctx.rep.rng("A-NOTIF.ratio_lu", r["ratio_lu"], "A-NOTIF-RATIO")
+    t_start_timing(ctx, "A-NOTIF", "F4", "notif", ctx.stem_opt("UI") or ctx.main)
 
 
 def t_silent_ui(ctx):

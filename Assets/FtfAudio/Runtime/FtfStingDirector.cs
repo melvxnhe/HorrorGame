@@ -145,7 +145,9 @@ public class FtfStingDirector : MonoBehaviour
             if (kPhase != KPhase.Idle) { hK.Stop(); kPhase = KPhase.Idle; }
             double t = AudioSettings.dspTime + Lead;
             if (root != null) root.ApplySnapshot("Death", deathSnapshotSeconds, "death stack on");
-            // the stamp of the `death` row is the DSP start of the layers (A-X compares the onset with it; DECISIONS A15 / AM2 condition 8)
+            // the stamp of the `death` row is the DSP start of the layers (A-X compares the onset with it; DECISIONS A15 / AM2 condition 8);
+            // the `frame` row is the frame clock of the visual frame (AM4, A80: the checker also prints start minus visual frame)
+            FtfAudioEventLog.MarkFrame("X");
             FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "death", "on: Death snapshot, glitch + heartbeat scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture) + " (visual frame " + Time.frameCount + ")");
             if (pl != null)
             {

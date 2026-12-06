@@ -609,6 +609,40 @@ class RenderTests(unittest.TestCase):
         _, rows, _ = run("render", w, "--target", "A-RIG")
         self.assertIn("FAIL", status(rows, "A-RIG.abs_dST"))
 
+    def test_start_timing_frame_rows(self):
+        """AM4 (Lead AM3 condition 4, A80): clip start by cross-correlation vs the row stamp (<= 1 ms) and vs the `frame` row of the visual frame (<= 45 ms)."""
+        clips = os.path.join(self.d, "timing_clips")
+        os.makedirs(clips, exist_ok=True)
+        rng = np.random.default_rng(77)
+        n = int(0.5 * FS)
+        c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.08 * FS)) * 0.3
+        write(os.path.join(clips, "TestBeat.wav"), c[:, None])
+        bed = set_k_level(lp_noise(20, 78), -40.0)
+
+        def case(name, at):
+            x = bed.copy()
+            i = int(round(at * FS))
+            x[i:i + n, 0] += c
+            x[i:i + n, 1] += c
+            w = write(self.p(name + ".wav"), x)
+            ev = self.p(name + ".csv")
+            with open(ev, "w", encoding="utf-8") as fh:
+                fh.write("t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,note\n")
+                fh.write("10.0,7,frame,,,,,,,,,X visual frame 7\n")
+                fh.write("10.04,7,death,,0,1,,,,,,on\n")
+                fh.write("10.04,7,FtfCue_Heartbeat,TestBeat,0,1,,,,Stings2D,,death stack\n")
+                fh.write("12.0,9,death,,0,1,,,,,,off\n")
+            return run("render", w, "--target", "A-X", "--mode", "tour", "--events", ev, "--clips-dir", clips)
+
+        _, rows, out = case("timing_ok", 10.04)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_ms"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_ms"), ["PASS"], out)
+        self.assertAlmostEqual(value(rows, "A-X.1.TestBeat.start_minus_visual_frame_ms"), 40.0, delta=0.1)
+        self.assertNotIn("A-X.2.", out)          # the `off` row has no frame row: not a pair
+        _, rows, out = case("timing_late", 10.06)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_ms"), ["FAIL"], out)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_ms"), ["FAIL"], out)
+
     def test_waive_turns_a_fail_into_a_written_deviation(self):
         t = np.arange(10 * FS) / FS
         w = write(self.p("hot.wav"), np.stack([np.sin(2 * np.pi * 440 * t)] * 2, 1) * 0.999)
