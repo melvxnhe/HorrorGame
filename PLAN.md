@@ -275,7 +275,7 @@ Exit: audio_check + look suite + Lead approval.
 | (AM2 condition 6) DECISIONS rows `AudioRandomContainer`, A-STILL window, carpet clip length; corrected A24 and A32 | HAIKU | [x] A38, A39, A40; A24 and A32 corrected (at the AM2 merge) |
 | (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [x] eba1824 (A44) |
 | (AM2 condition 8) (with the AM1 condition) A-X / A-NOTIF: correct the log stamp by the measured offset (-9.4 ms) or stamp on the DSP clock | OPUS | [ ] |
-| ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [ ] |
+| ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [x] 74a218a, f221dcd: 17 assets (N13 is own synthesis, A9); 29 calls, 1,412 credits by the account counter; asset check 284 PASS / 2 FAIL = deviations A49, A50; CREDITS rows; prompts.md |
 | `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [ ] |
 | UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [ ] |
 | Options T1 and T2 (`incomingMessageSound`, `titleCardBedFade`, `rigSwitchDuckDb`), keys 9 and 0, DECISIONS rows | SONNET | [ ] |
