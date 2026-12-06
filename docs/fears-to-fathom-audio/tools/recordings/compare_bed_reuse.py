@@ -8,8 +8,11 @@ Method: recording and clip are summed to mono, band-passed 40-1800 Hz, decimated
 the clip (taken where the clip is within 10 dB of its loudest 4 s) are slid over the whole recording; the score is
 the normalised cross-correlation with a sliding-energy denominator (cumulative sums), max over all lags. Null: the
 same excerpt time-reversed (identical spectrum and level statistics, no true match) slid the same way. A clip is
-called reused when the best forward score >= 0.8 and >= 3 x the best reversed score, with the hit time stated.
-R-E1-a is the positive control. Nobody listened.
+called reused when the best forward score >= 0.8 and exceeds the best reversed score by >= 0.3 (tonal drones give
+reversed scores up to 0.6, so a ratio rule fails even on the R-E1-a control), with the hit time stated.
+Second pass (menu spans only): 12 excerpts spaced evenly through the menu drone; reused when >= 2 excerpts score
+>= 0.8 at lags that advance like the clip (spacing within 0.5 s), or one excerpt scores >= 0.95.
+R-E1-a is the positive control (the ending-music control fails: that test is inconclusive). Nobody listened.
 """
 import csv
 import os
@@ -83,6 +86,33 @@ def ncc_max(x, ref):
     return float(s[i]), i / FS2
 
 
+MENU_SPANS = {"R-E1-a": [(0, 19)], "R-E2-a": [(0, 40)], "R-E3-a": [(0, 20), (2255, 2280)], "R-E4-a": [(0, 30)]}
+
+
+def menu_pass():
+    x, fs = sf.read(os.path.join(mc.CLIPS, CLIPS["menu drone"]), always_2d=True)
+    cl = prep(x, fs)
+    n = int(EXC_S * FS2)
+    step = int(len(cl) / 12)
+    exc = [(s / FS2, cl[s:s + n]) for s in range(0, len(cl) - n, step)]
+    rows = []
+    for rec, spans in MENU_SPANS.items():
+        for a, b in spans:
+            y = prep(mc.read(rec, a, b))
+            fw = [(t_clip, *ncc_max(y, e)) for t_clip, e in exc]
+            null = max(ncc_max(y, e[::-1])[0] for _, e in exc)
+            hits = [(tc, v, a + t) for tc, v, t in fw if v >= 0.8]
+            consistent = any(abs((h2[2] - h1[2]) - (h2[0] - h1[0])) <= 0.5 for h1, h2 in zip(hits, hits[1:]))
+            best = max(fw, key=lambda r: r[1])
+            reused = (len(hits) >= 2 and consistent) or best[1] >= 0.95
+            rows.append({"rec_id": rec, "pass": f"menu span {a}-{b} s", "clip": "menu drone",
+                         "n_excerpts": len(exc), "best_ncc": round(best[1], 3), "best_t_s": round(a + best[2], 1),
+                         "n_exc_ge_0p8": len(hits), "null_reversed_max": round(null, 3),
+                         "verdict": "reused" if reused else "not found", "version": VERSION})
+            print(rows[-1], flush=True)
+    return rows
+
+
 def main():
     clips = {}
     for k, fn in CLIPS.items():
@@ -98,12 +128,13 @@ def main():
                 rv.append(ncc_max(x, e[::-1])[0])
             best = max(fw, key=lambda t: t[0])
             null = max(rv)
-            reused = best[0] >= 0.8 and best[0] >= 3 * null
-            rows.append({"rec_id": rec, "clip": k, "n_excerpts": len(exc), "best_ncc": round(best[0], 3),
+            reused = best[0] >= 0.8 and best[0] - null >= 0.3
+            rows.append({"rec_id": rec, "pass": "whole recording", "clip": k, "n_excerpts": len(exc), "best_ncc": round(best[0], 3),
                          "best_t_s": round(best[1], 1), "n_exc_ge_0p8": sum(1 for v, _ in fw if v >= 0.8),
                          "null_reversed_max": round(null, 3), "verdict": "reused" if reused else "not found",
                          "version": VERSION})
             print(rows[-1], flush=True)
+    rows += menu_pass()
     out = os.path.join(mc.RECEV, "episode_bed_reuse.csv")
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
