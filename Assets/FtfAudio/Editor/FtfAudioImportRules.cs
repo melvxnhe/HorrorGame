@@ -10,6 +10,7 @@
 //   Audio/Stingers/FtfEvent_*             located 3D events: Force To Mono, Decompress On Load, Vorbis 0.80 (AM3)
 //   Audio/Voice/FtfBody_*                 player vocalisations: mono, Decompress On Load, PCM < 1 s, else Vorbis 0.80 (AM3)
 //   Audio/Voice/* (narration, NPC, phone) mono, Vorbis 0.80; Decompress On Load < 10 s, Compressed In Memory >= 10 s (AM3)
+//   Audio/Music/*                         menu / ending music: stereo (real stereo only), Streaming, Vorbis 0.80, preload on (S§9.2 first row, AM3d)
 //   Audio/UI/*                            mono, Decompress On Load, PCM < 1 s, else Vorbis 0.80 (AM3)
 // Other FtfAudio clips are left to later rules: add a Rule() branch there.
 // Batch: FtfAudio.EditorTools.FtfAudioImportRules.ApplyBatch (re-import every clip with the rules) / ValidateBatch (FTF-CHECK lines).
@@ -59,6 +60,8 @@ namespace FtfAudio.EditorTools
                 // 2D stings keep the channels they were made with: stereo only when designed wide (S§9.2; dual-mono is rejected by the asset check, A-ASSET)
                 return new Rule { mono = WavChannels(p) == 1, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.90f, preload = true, background = false, why = "S§9.2 2D sting" };
             }
+            if (p.Contains("/Music/"))
+                return new Rule { mono = false, load = AudioClipLoadType.Streaming, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 menu / ending music (> 30 s, 2D)" };
             if (p.Contains("/Voice/"))
             {
                 if (f.StartsWith("FtfBody_", StringComparison.Ordinal))

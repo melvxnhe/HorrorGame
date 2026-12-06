@@ -257,7 +257,7 @@ namespace LookLab.EditorTools
 
             var hum = Node(audio, "RoomHum", new Vector3(1.0f, 0.9f, 5.0f));
             var alarm = Node(audio, "AlarmClock", new Vector3(13.5f, 0.75f, 3.77f));
-            Node(audio, "LocatedEmitter", new Vector3(10.7f, 1.2f, 0.3f));                       // empty transform for AM3
+            var emitter = Node(audio, "LocatedEmitter", new Vector3(10.7f, 1.2f, 0.3f));                // the located events (key U) sound here (S§10.1)
 
             var spawners = new List<FtfVehicleSpawner>();
             if (!night)
@@ -307,6 +307,43 @@ namespace LookLab.EditorTools
             var keys = new GameObject("AudioKeys"); keys.transform.SetParent(audio, false);
             var ak = keys.AddComponent<LookLabAudioKeys>(); ak.ambience = ctl; ak.footsteps = fs;
             ov.ambience = ctl; ov.footsteps = fs;
+
+            // ---- AM3d: stings, UI sounds, options, voice (S§6, S§7, S§10.1); cues from FtfAudioPresetBuilder
+            FtfAudioCue Cue(string name) { var c = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(FtfAudio.EditorTools.FtfAudioPresetBuilder.CuePath(name)); if (c == null) { Debug.LogError("FTF-BUILD cue missing: " + name + " (run FtfAudioPresetBuilder.BuildBatch)"); res.fails++; } return c; }
+            AudioClip Clip(string path) { var c = AssetDatabase.LoadAssetAtPath<AudioClip>(path); if (c == null) { Debug.LogError("FTF-BUILD clip missing: " + path); res.fails++; } return c; }
+            var dirGo = new GameObject("StingDirector"); dirGo.transform.SetParent(audio, false);
+            var dir = dirGo.AddComponent<FtfStingDirector>();
+            dir.player = player; dir.night = night; dir.locatedEmitter = emitter; dir.doorbellRepeat = false;
+            dir.bigSting = Cue("FtfCue_StingBig"); dir.softSting = Cue("FtfCue_StingSoft"); dir.lowHit = Cue("FtfCue_StingLowHit"); dir.dogDistant = Cue("FtfCue_DogDistant");
+            dir.windowKnock = Cue("FtfCue_WindowKnock"); dir.glassBreak = Cue("FtfCue_GlassBreak"); dir.doorbell = Cue("FtfCue_Doorbell"); dir.glitch = Cue("FtfCue_Glitch"); dir.heartbeat = Cue("FtfCue_Heartbeat");
+
+            var uiAudioGo = new GameObject("UiAudio"); uiAudioGo.transform.SetParent(audio, false);
+            var uia = uiAudioGo.AddComponent<FtfUiAudio>();
+            uia.player = player; uia.switcher = ov.switcher; uia.menuRig = ov.showcase != null ? ov.showcase.menuRig : null;
+            uia.notification = Cue("FtfCue_Notification"); uia.hover = Cue("FtfCue_UiHover"); uia.click = Cue("FtfCue_UiClick");
+            uia.menuDrone = Clip(FtfAudio.EditorTools.FtfAudioPresetBuilder.MenuDronePath); uia.dronePreset = SrcPreset("Bed2D"); uia.menuDroneDb = FtfAudio.EditorTools.FtfAudioPresetBuilder.MenuDroneDb;
+            uia.incomingMessageSound = false; uia.titleCardBedFade = false; uia.rigSwitchDuckDb = 0f;                 // DECISIONS A10: defaults = Ep 1
+
+            var voiceGo = new GameObject("Voice"); voiceGo.transform.SetParent(audio, false);
+            var voice = voiceGo.AddComponent<FtfVoicePlayer>();
+            voice.narrationPreset = SrcPreset("Narration2D"); voice.bodyPreset = SrcPreset("Body2D");
+            voice.narrationDb = FtfAudio.EditorTools.FtfAudioPresetBuilder.NarrationDb; voice.phoneDb = FtfAudio.EditorTools.FtfAudioPresetBuilder.PhoneDb; voice.bodyDb = FtfAudio.EditorTools.FtfAudioPresetBuilder.BodyDb;
+            const string V = "Assets/FtfAudio/Audio/Voice/";
+            voice.narration = new[] {
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfNarr_01.wav"), text = "The house is quieter than I remember. Just the hum of the fridge, and the clock in the hall." },
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfNarr_02.wav"), text = "It's getting dark early. I should close the curtains before it gets late." },
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfNarr_03.wav"), text = "Someone left the porch light on again. I'll switch it off before bed." },
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfNarr_04.wav"), text = "Strange. I'm sure I locked the back door earlier this evening." } };
+            voice.phone = new[] {
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfPhone_01.wav"), text = "Hi, it's me. Just checking you got home all right. Call me back when you can, okay?" },
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfPhone_02.wav"), text = "Hey, sorry to call so late. Did you hear anything strange outside tonight?" } };
+            voice.body = new[] {
+                new FtfVoicePlayer.Line { clip = Clip(V + "FtfBody_Breath.wav") }, new FtfVoicePlayer.Line { clip = Clip(V + "FtfBody_Gasp.wav") }, new FtfVoicePlayer.Line { clip = Clip(V + "FtfBody_Hmm.wav") } };
+
+            var glueGo = new GameObject("AudioGlue"); glueGo.transform.SetParent(audio, false);
+            var glue = glueGo.AddComponent<LookLabAudioGlue>();
+            glue.showcase = ov.showcase; glue.director = dir; glue.ui = uia; glue.voice = voice;
+            ak.director = dir; ak.ui = uia;
         }
 
         static PhysicsMaterial LoadSurface(string surface)
@@ -370,7 +407,7 @@ namespace LookLab.EditorTools
             var hum = T("RoomHum"); var alarm = T("AlarmClock"); var loc = T("LocatedEmitter");
             Check(r, n + "RoomHum at (1.0, 0.9, 5.0) (S§4.3)", hum != null && Near(hum.position, new Vector3(1f, 0.9f, 5f)) && ctl != null && ctl.humAnchor == hum, hum != null ? hum.position.ToString() : "null");
             Check(r, n + "AlarmClock at (13.5, 0.75, 3.77) (S§4.3)", alarm != null && Near(alarm.position, new Vector3(13.5f, 0.75f, 3.77f)) && ctl != null && ctl.alarmAnchor == alarm, alarm != null ? alarm.position.ToString() : "null");
-            Check(r, n + "LocatedEmitter at (10.7, 1.2, 0.3) (S§4.3, empty for AM3)", loc != null && Near(loc.position, new Vector3(10.7f, 1.2f, 0.3f)) && loc.childCount == 0, loc != null ? loc.position.ToString() : "null");
+            Check(r, n + "LocatedEmitter at (10.7, 1.2, 0.3) (S§4.3, S§10.1: the key U events sound here)", loc != null && Near(loc.position, new Vector3(10.7f, 1.2f, 0.3f)) && loc.childCount == 0, loc != null ? loc.position.ToString() : "null");
             var ca = T("Cars/Spawner_A"); var cb = T("Cars/Spawner_B");
             if (night) Check(r, n + "no Cars spawners at night (S§4.2)", T("Cars") == null && ctl != null && ctl.spawners.Length == 0, ctl != null ? ctl.spawners.Length : -1);
             else Check(r, n + "Cars/Spawner_A and _B on the line x -60..80, z -14, y 0.5, wired to the controller (S§4.4)",
@@ -409,6 +446,29 @@ namespace LookLab.EditorTools
                   fst != null ? (fst.profile != null ? fst.profile.name : "no profile") : "null");
             Check(r, n + "FtfFootsteps step gain " + (night ? "-10.4" : "0") + " dB from the profile (S§5.5)", fst != null && fst.profile != null && Mathf.Abs(fst.profile.stepGainDb - (night ? -10.4f : 0f)) < 1e-4f, fst != null && fst.profile != null ? fst.profile.stepGainDb : float.NaN);
             Check(r, n + "AudioKeys + overlay wired to the footsteps (key 8, F1 line)", ak != null && ak.footsteps == fst && UnityEngine.Object.FindFirstObjectByType<LookLabDebugOverlay>(FindObjectsInactive.Include).footsteps == fst, "");
+            // AM3d: stings, UI sounds, options, voice, glue (S§6, S§7, S§10.1, S§10.3)
+            var dir = T("StingDirector") != null ? T("StingDirector").GetComponent<FtfStingDirector>() : null;
+            Check(r, n + "StingDirector (" + (night ? "night" : "evening") + "): player, emitter, nine cues wired, doorbell repeat off (S§6.1, S§6.3)",
+                  dir != null && dir.player == ap && dir.night == night && dir.locatedEmitter == loc && dir.bigSting != null && dir.softSting != null && dir.lowHit != null && dir.dogDistant != null &&
+                  dir.windowKnock != null && dir.glassBreak != null && dir.doorbell != null && dir.glitch != null && dir.heartbeat != null && !dir.doorbellRepeat &&
+                  Mathf.Abs(dir.preDipSeconds - 4.5f) < 1e-6f && Mathf.Abs(dir.restoreAfterSeconds - 10f) < 1e-6f && Mathf.Abs(dir.restoreSeconds - 2f) < 1e-6f && Mathf.Abs(dir.preScareSeconds - 0.02f) < 1e-6f,
+                  dir != null ? "night " + dir.night : "null");
+            var uia = T("UiAudio") != null ? T("UiAudio").GetComponent<FtfUiAudio>() : null;
+            var showc = UnityEngine.Object.FindFirstObjectByType<LookLabUiShowcase>(FindObjectsInactive.Include);
+            var swc = UnityEngine.Object.FindFirstObjectByType<FtfRigSwitcher>(FindObjectsInactive.Include);
+            Check(r, n + "UiAudio: switcher, menu rig, notification / hover / click cues, menu drone clip; options default OFF (A10: T1 off, T2 0 dB)",
+                  uia != null && uia.switcher == swc && showc != null && uia.menuRig == showc.menuRig && uia.menuRig != null && uia.menuRig.rigName == "Menu" && uia.notification != null && uia.hover != null && uia.click != null &&
+                  uia.menuDrone != null && !uia.incomingMessageSound && !uia.titleCardBedFade && uia.rigSwitchDuckDb == 0f, uia != null ? uia.menuRig != null ? uia.menuRig.rigName : "no menu rig" : "null");
+            var vo = T("Voice") != null ? T("Voice").GetComponent<FtfVoicePlayer>() : null;
+            Check(r, n + "Voice (S§7): 4 narration + 2 phone lines with text, 3 body clips, Narration2D / Body2D presets",
+                  vo != null && vo.narration.Length == 4 && vo.phone.Length == 2 && vo.body.Length == 3 && vo.narration[0].clip != null && !string.IsNullOrEmpty(vo.narration[3].text) && !string.IsNullOrEmpty(vo.phone[1].text) &&
+                  vo.narrationPreset != null && vo.narrationPreset.name == "FtfSource_Narration2D" && vo.bodyPreset != null && vo.bodyPreset.name == "FtfSource_Body2D", vo != null ? vo.narration.Length + "/" + vo.phone.Length + "/" + vo.body.Length : "null");
+            var gl = T("AudioGlue") != null ? T("AudioGlue").GetComponent<LookLabAudioGlue>() : null;
+            Check(r, n + "AudioGlue wired to the showcase, StingDirector, UiAudio and Voice; AudioKeys (K, Y, U, 9, 0) wired to the director and the UI audio",
+                  gl != null && gl.showcase == showc && gl.director == dir && gl.ui == uia && gl.voice == vo && ak != null && ak.director == dir && ak.ui == uia, "");
+            Check(r, n + "key table has K, Y, U, 9, 0 (S§10.3) and R, 6, 7, 8, free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioBigSting).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioSoftSting).HasValue && LookLabKeyMap.Find(LookLabAction.AudioLocated).HasValue && LookLabKeyMap.Find(LookLabAction.AudioOptionT1).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioOptionT2).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
             Check(r, n + "key table has R, 6, 7, 8 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioEp1Exact).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));

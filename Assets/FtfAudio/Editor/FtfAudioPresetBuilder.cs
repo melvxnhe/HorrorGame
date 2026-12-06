@@ -22,6 +22,44 @@ namespace FtfAudio.EditorTools
         public const string EveningProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Evening.asset";
         public const string NightProfilePath = "Assets/FtfAudio/Presets/FtfAmbience_Night.asset";
         public const string AlarmOffCuePath = CuesDir + "/FtfCue_AlarmOff.asset";
+        const string Sting = "Assets/FtfAudio/Audio/Stingers/", UiDir = "Assets/FtfAudio/Audio/UI/", MusicDir = "Assets/FtfAudio/Audio/Music/";
+
+        /// <summary>The event cues of AM3d (S§6.1, S§7): name, clips, leaf, source preset, start level in dB. Levels are the AM3d calibration (renders, DECISIONS A13 method:
+        /// one measuring pass, then exact dB offsets; AudioSource volume cannot exceed 1, so a cue level is &lt;= 0 dB).</summary>
+        public struct CueDef
+        {
+            public string name; public string[] clips; public string group; public string preset; public float gainDb; public string basis;
+            public CueDef(string name, string[] clips, string group, string preset, float gainDb, string basis) { this.name = name; this.clips = clips; this.group = group; this.preset = preset; this.gainDb = gainDb; this.basis = basis; }
+        }
+        /// <summary>Cue levels in dB (AM3d calibration; first pass = estimates from the assets' measured M max, then exact offsets from the renders).</summary>
+        static class CueGains
+        {
+            public const float StingBig = 0f, StingSoft = -9.4f, StingLowHit = -3.9f, Glitch = 0f, Heartbeat = 0f;
+            public const float DogDistant = -6f, WindowKnock = 0f, GlassBreak = 0f, Doorbell = -6f;
+            public const float Notification = -4.5f, UiHover = 0f, UiClick = 0f;
+            public const float MenuDrone = 0f, Narration = 0f, Phone = 0f, Body = -10f;
+        }
+        public static string CuePath(string name) { return CuesDir + "/" + name + ".asset"; }
+        public static readonly CueDef[] EventCues =
+        {
+            new CueDef("FtfCue_StingBig",     new[] { Sting + "FtfSting_Big_01.wav", Sting + "FtfSting_Big_02.wav" }, "Stings2D", "Sting2D", CueGains.StingBig, "S§6.1 key K: M max -8 +- 1 LUFS; no immediate repeat of the two takes"),
+            new CueDef("FtfCue_StingSoft",    new[] { Sting + "FtfSting_Soft.wav" },    "Stings2D", "Sting2D", CueGains.StingSoft,  "S§6.1 key Y evening: R_E + 13 +- 3 LU"),
+            new CueDef("FtfCue_StingLowHit",  new[] { Sting + "FtfSting_LowHit.wav" },  "Stings2D", "Sting2D", CueGains.StingLowHit, "S§6.1 key Y night: R_N + 22 +- 3 LU"),
+            new CueDef("FtfCue_Glitch",       new[] { Sting + "FtfSting_Glitch.wav" },  "Stings2D", "Sting2D", CueGains.Glitch,    "S§6.1 key X: death stack layer 1 (glitch), combined M max -9 +- 2 LUFS"),
+            new CueDef("FtfCue_Heartbeat",    new[] { Sting + "FtfSting_Heartbeat.wav" }, "Stings2D", "Sting2D", CueGains.Heartbeat, "S§6.1 key X: death stack layer 2 (heartbeat)"),
+            new CueDef("FtfCue_DogDistant",   new[] { Amb + "FtfDog_Distant_01.wav" },  "Located3D", "Located3D", CueGains.DogDistant, "S§6.1 key U evening: R_E + 12 +- 3 LU from WalkHallway"),
+            new CueDef("FtfCue_WindowKnock",  new[] { Sting + "FtfEvent_WindowKnock.wav" }, "Located3D", "Located3D", CueGains.WindowKnock, "S§6.1 key U night: R_N + 22 +- 3 LU"),
+            new CueDef("FtfCue_GlassBreak",   new[] { Sting + "FtfEvent_GlassBreak.wav" }, "Located3D", "Located3D", CueGains.GlassBreak, "S§6.1 key U night: R_N + 22 +- 3 LU"),
+            new CueDef("FtfCue_Doorbell",     new[] { Sting + "FtfEvent_Doorbell.wav" }, "Located3D", "Located3D", CueGains.Doorbell, "S§6.3 doorbell repeat option (off in the Look Lab)"),
+            new CueDef("FtfCue_Notification", new[] { UiDir + "FtfUI_Notification.wav" }, "UI", "UI2D", CueGains.Notification, "S§6.1 key F4: R_E + 15 +- 2 LU, 2D, UI leaf"),
+            new CueDef("FtfCue_UiHover",      new[] { UiDir + "FtfUI_Hover.wav" },      "UI", "UI2D", CueGains.UiHover, "S§6.1 menu: hover M max -22.3 +- 2"),
+            new CueDef("FtfCue_UiClick",      new[] { UiDir + "FtfUI_Click.wav" },      "UI", "UI2D", CueGains.UiClick, "S§6.1 menu: click M max -16.4 +- 2"),
+        };
+        /// <summary>Menu drone (S§6.1: 2D loop on MenuMusic, ST p50 -23.9 +- 1) level in dB, calibrated on AR-F7.</summary>
+        public const float MenuDroneDb = CueGains.MenuDrone;
+        /// <summary>Voice levels in dB (S§7): narration / phone LUFS-I R_E + 8 +- 2 (asset -23 LUFS-I, so 0 dB), body M max R_E + 3 +- 3.</summary>
+        public const float NarrationDb = CueGains.Narration, PhoneDb = CueGains.Phone, BodyDb = CueGains.Body;
+        public const string MenuDronePath = MusicDir + "FtfMenu_Drone.wav";
         public const string SurfacesDir = "Assets/FtfAudio/Presets/Surfaces";
         public const string StepSetsDir = "Assets/FtfAudio/Presets/Footsteps";
         public const string SurfaceMapPath = StepSetsDir + "/FtfSurfaceMap.asset";
@@ -118,6 +156,17 @@ namespace FtfAudio.EditorTools
             cue.gainDb = 0f; cue.pitchRange = new Vector2(1f, 1f); cue.gainJitterDb = Vector2.zero; cue.noRepeat = true; cue.ep1Exact = false;
             EditorUtility.SetDirty(cue);
 
+            // event cues (AM3d): stings, located events, UI
+            foreach (var d in EventCues)
+            {
+                var c = Ensure<FtfAudioCue>(CuePath(d.name));
+                var list = new List<AudioClip>(); foreach (var cp in d.clips) list.Add(Clip(cp));
+                c.clips = list.ToArray(); c.group = Group(d.group);
+                c.preset = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(SourcePath(d.preset));
+                c.gainDb = d.gainDb; c.pitchRange = new Vector2(1f, 1f); c.gainJitterDb = Vector2.zero; c.noRepeat = true; c.ep1Exact = false;
+                EditorUtility.SetDirty(c);
+            }
+
             // surfaces (S§5.2, S§5.3): one PhysicsMaterial and one footstep set per surface, and the map; Wood is the default (never silent)
             var map = Ensure<FtfSurfaceMap>(SurfaceMapPath);
             var entries = new List<FtfSurfaceMap.Entry>();
@@ -203,6 +252,14 @@ namespace FtfAudio.EditorTools
             var cue = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(AlarmOffCuePath);
             Check("cue FtfCue_AlarmOff: clip, Props leaf, Prop3D preset", cue != null && cue.clips != null && cue.clips.Length == 1 && cue.clips[0] != null && cue.group != null && cue.group.name == "Props" &&
                   cue.preset != null && cue.preset.name == "FtfSource_Prop3D", cue != null && cue.group != null ? cue.group.name : "null");
+            foreach (var d in EventCues)
+            {
+                var c = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(CuePath(d.name));
+                bool ok = c != null && c.clips != null && c.clips.Length == d.clips.Length && c.group != null && c.group.name == d.group && c.preset != null && c.preset.name == "FtfSource_" + d.preset && Eq(c.gainDb, d.gainDb) && c.gainDb <= 0f;
+                foreach (var cl in c != null && c.clips != null ? c.clips : new AudioClip[0]) if (cl == null) ok = false;
+                Check("cue " + d.name + ": " + d.clips.Length + " clip(s), leaf " + d.group + ", preset " + d.preset + ", " + d.gainDb.ToString("0.00", CultureInfo.InvariantCulture) + " dB (" + d.basis + ")", ok,
+                      c != null ? (c.group != null ? c.group.name : "no group") + " " + c.gainDb : "null");
+            }
             CheckSurfaces();
             CheckProfile("Evening", EveningProfilePath, false);
             CheckProfile("Night", NightProfilePath, true);

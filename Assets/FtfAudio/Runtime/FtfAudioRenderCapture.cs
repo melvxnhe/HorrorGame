@@ -65,6 +65,8 @@ public class FtfAudioRenderCapture : MonoBehaviour
         }
     }
     FtfAudioListenerTap tap; double dspStart, tapEnd;
+    /// <summary>Seconds added to (DSP time - tap DSP start) to get the WAV time of a scheduled start; measured on the renders (AM3d), 0 = none.</summary>
+    public double dspClockOffset = 0.0;
 
     // ---- guards (AM0 sign-off condition 6): frame-time statistics over the run (the first frame is skipped) and the frames-vs-DSP error
     public const float SlowFrameSeconds = 0.030f;
@@ -157,6 +159,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         {
             FtfAudioEventLog.Begin(System.IO.Path.ChangeExtension(outputPath, ".csv"));
             FtfAudioEventLog.Clock = () => Clock;
+            FtfAudioEventLog.DspToClock = d => d - tap.DspStart + dspClockOffset;      // sounds started with PlayScheduled are stamped on the DSP clock (AM3d)
         }
         running = true;
         Debug.Log("FTF-AUDIO tap capture start " + outputPath + " rate " + AudioSettings.outputSampleRate + " targetFrameRate " + captureFramerate);
@@ -217,7 +220,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
             GuardFramesSeconds = tap != null ? tap.WrittenSeconds : 0.0;
             tapEnd = GuardFramesSeconds;
             Application.targetFrameRate = prevTargetFrameRate;
-            if (writeEventLog) { FtfAudioEventLog.End(); FtfAudioEventLog.Clock = null; }
+            if (writeEventLog) { FtfAudioEventLog.End(); FtfAudioEventLog.Clock = null; FtfAudioEventLog.DspToClock = null; }
             Debug.Log("FTF-AUDIO tap capture done " + outputPath + " dsp " + GuardDspSeconds.ToString("0.000") + " s, written " + GuardFramesSeconds.ToString("0.000") + " s");
             Debug.Log("FTF-AUDIO " + GuardReport());
             return;
@@ -225,7 +228,7 @@ public class FtfAudioRenderCapture : MonoBehaviour
         AudioRenderer.Stop();
         Time.captureFramerate = prevCaptureFramerate;
         if (wav != null) { wav.Close(); }
-        if (writeEventLog) { FtfAudioEventLog.End(); FtfAudioEventLog.Clock = null; }
+        if (writeEventLog) { FtfAudioEventLog.End(); FtfAudioEventLog.Clock = null; FtfAudioEventLog.DspToClock = null; }
         if (buf.IsCreated) buf.Dispose();
         Debug.Log("FTF-AUDIO render done " + outputPath + " " + Clock.ToString("0.000") + " s");
     }
