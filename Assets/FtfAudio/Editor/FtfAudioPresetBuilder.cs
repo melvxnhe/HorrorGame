@@ -30,8 +30,10 @@ namespace FtfAudio.EditorTools
         public static readonly string[] Surfaces = { "Wood", "Carpet", "Grass", "Paving" };
         public static string SurfaceMaterialPath(string surface) { return SurfacesDir + "/FtfSurface_" + surface + ".asset"; }
         public static string StepSetPath(string surface) { return StepSetsDir + "/FtfSteps_" + surface + ".asset"; }
-        /// <summary>S§5.5 base level of the step set in dB, calibrated by the AM2 render (A-FEET-E: median step window R_E - 4.4 LU); both profiles.</summary>
-        public const float StepBaseDb = -13.43f;
+        /// <summary>S§5.5 base level of the step set in dB, both profiles. Calibrated on the S§11.3 A-FEET-E window (median K-level of detected onset to
+        /// onset + clip length / pitch = R_E - 4.4 LU = -35.5 LUFS): AM2 -13.43 dB read -33.62 LUFS on that window (AM2 Lead condition 1), gains are
+        /// linear (A13 method), so -13.43 + (-35.5 + 33.62) = -15.31 dB (AM3).</summary>
+        public const float StepBaseDb = -15.31f;
         const string Amb = "Assets/FtfAudio/Audio/Ambience/", Props = "Assets/FtfAudio/Audio/Foley/Props/";
 
         public static string SourcePath(string name) { return SourcesDir + "/FtfSource_" + name + ".asset"; }

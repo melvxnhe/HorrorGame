@@ -31,7 +31,7 @@ MonoBehaviour:
   alarmOffCue: {fileID: 0}
   alarmMaxDb: 0
   alarmFadeSeconds: 15
-  stepBaseDb: -13.43
+  stepBaseDb: -15.31
   stepGainDb: -10.4
   bedsGroup: Beds
   underscoreGroup: Underscore
