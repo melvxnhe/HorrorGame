@@ -255,7 +255,7 @@ Exit: audio_check + look suite + Lead approval.
 | Footstep sets wood, carpet, grass, paving: trim, level-match within 3 LU, 48 kHz, CREDITS rows (synthesised sets, the human's choice over Kenney, DECISIONS A20) | HAIKU | [x] 26 clips, asset check 199/199 with the rest of `Audio/` |
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [ ] |
 | No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [ ] |
-| Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [ ] |
+| Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [-] dropped (DECISIONS A21): no asset in S§13, no free key in S§10.3; the alarm-off click (AM1) is the prop cue |
 | Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [ ] |
 
 Acceptance: A-ANCH (final), A-FEET-E, A-FEET-N, A-FEET-SET, A-CARPET, A-INT, A-2PC, A-STILL, A-REP, A-UNIQ, A-JIT, A-SURF, A-LRA (walking), A-TP, A-ASSET, A-LOOK with the bob samples bit-identical.
