@@ -268,12 +268,12 @@ Exit: audio_check + look suite + Lead approval.
 | Task | Owner | Status |
 |---|---|---|
 | (AM2 condition 1) Step level: checker window = detected onset to + clip length ÷ pitch, clip found by name; `stepBaseDb` -15.31 dB (A37); re-render `e-feet`, `n-feet`, `e-walk`, `n-walk` + stems; A-ANCH final | OPUS / HAIKU | [ ] |
-| (AM2 condition 2) Stem mute pass after all `LateUpdate`s (or footsteps off on other stems); check line for step bursts in stems | SONNET | [ ] |
-| (AM2 condition 3) `audio_check_set.sh`: checker crash = FAIL, absolute paths, PASS total and block count printed | SONNET | [ ] |
+| (AM2 condition 2) Stem mute pass after all `LateUpdate`s (or footsteps off on other stems); check line for step bursts in stems | SONNET | [x] eba1824 (A41) |
+| (AM2 condition 3) `audio_check_set.sh`: checker crash = FAIL, absolute paths, PASS total and block count printed | SONNET | [x] eba1824 (A45) |
 | (AM2 condition 4) H10 listening list for AM2 after the re-render | HAIKU | [ ] |
-| (AM2 condition 5) Lowest speed since the previous step in the step row; A-INT selects intervals by speed, rug leg included | SONNET | [ ] |
+| (AM2 condition 5) Lowest speed since the previous step in the step row; A-INT selects intervals by speed, rug leg included | SONNET | [x] eba1824 (A43) |
 | (AM2 condition 6) DECISIONS rows `AudioRandomContainer`, A-STILL window, carpet clip length; corrected A24 and A32 | HAIKU | [x] A38, A39, A40; A24 and A32 corrected (at the AM2 merge) |
-| (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [ ] |
+| (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [x] eba1824 (A44) |
 | (AM2 condition 8) (with the AM1 condition) A-X / A-NOTIF: correct the log stamp by the measured offset (-9.4 ms) or stamp on the DSP clock | OPUS | [ ] |
 | ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [ ] |
 | `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [ ] |
