@@ -256,15 +256,25 @@ Exit: audio_check + look suite + Lead approval.
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [x] eee3eea, a978201, 5895ab5; A-SURF 0 wrong of 86 (e, n); assembler 145 lines PASS, two runs identical |
 | No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [x] A-REP 0, A-JIT ±3 % / ±1 dB, A-FEET-E -35.45 LUFS, A-FEET-N -10.40 dB, key 8 (A23-A25, A36) |
 | Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [-] dropped (DECISIONS A21): no asset in S§13, no free key in S§10.3; the alarm-off click (AM1) is the prop cue |
-| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [x] `Captures/audio/am2/`; A-ANCH final with steps -30.64 LUFS-I, A-LRA 1.59 / 2.49 LU |
+| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [x] `Captures/audio/am2/`; A-ANCH with steps -30.64 LUFS-I, final after the AM3 step recalibration (AM2 condition 1); A-LRA 1.59 / 2.49 LU |
 
 Acceptance: A-ANCH (final), A-FEET-E, A-FEET-N, A-FEET-SET, A-CARPET, A-INT, A-2PC, A-STILL, A-REP, A-UNIQ, A-JIT, A-SURF, A-LRA (walking), A-TP, A-ASSET, A-LOOK with the bob samples bit-identical.
 Note: the Look Lab has no usable doors or switches as game systems; prop sounds are cues on a debug key, no interaction system is built.
 Exit: audio_check + look suite + Lead approval.
 
+**AM2 approved by the Lead 2026-12-06 with conditions (no blockers).** Re-checked by the Lead: check set 140/0 and asset check 199/199 with identical output; 33 synthesised files regenerate byte-identical; step log 0 wrong surfaces, 0 repeats, 8/8 + 8/8 clips, jitter inside ±3 % / ±1 dB; A-INT walk 0.726 / 0.725 s, sprint 0.599 s; golden bob test bit-identical on `main` and on the branch; A-ANCH -30.6 LUFS-I and true peak ≤ -8.4 dBTP with a second tool; one listener in every scene and report; no FtfAudio -> LookLab reference; `docs/`, `ProjectSettings/`, `Packages/` unchanged. Not as logged: step level -33.62 LUFS on the spec's window (logged -35.58); footstep bursts in the walk stems; the check script passes on a checker crash. Its conditions are the first rows of AM3.
+
 #### AM3 Events and mic (branch `audio-m3-events`)
 | Task | Owner | Status |
 |---|---|---|
+| (AM2 condition 1) Step level: checker window = detected onset to + clip length ÷ pitch, clip found by name; `stepBaseDb` -15.31 dB (A37); re-render `e-feet`, `n-feet`, `e-walk`, `n-walk` + stems; A-ANCH final | OPUS / HAIKU | [ ] |
+| (AM2 condition 2) Stem mute pass after all `LateUpdate`s (or footsteps off on other stems); check line for step bursts in stems | SONNET | [ ] |
+| (AM2 condition 3) `audio_check_set.sh`: checker crash = FAIL, absolute paths, PASS total and block count printed | SONNET | [ ] |
+| (AM2 condition 4) H10 listening list for AM2 after the re-render | HAIKU | [ ] |
+| (AM2 condition 5) Lowest speed since the previous step in the step row; A-INT selects intervals by speed, rug leg included | SONNET | [ ] |
+| (AM2 condition 6) DECISIONS rows `AudioRandomContainer`, A-STILL window, carpet clip length; corrected A24 and A32 | HAIKU | [x] A38, A39, A40; A24 and A32 corrected (at the AM2 merge) |
+| (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [ ] |
+| (AM2 condition 8) (with the AM1 condition) A-X / A-NOTIF: correct the log stamp by the measured offset (-9.4 ms) or stamp on the DSP clock | OPUS | [ ] |
 | ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [ ] |
 | `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [ ] |
 | UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [ ] |
