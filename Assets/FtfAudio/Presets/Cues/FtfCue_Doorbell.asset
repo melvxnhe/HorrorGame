@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: FtfAudio::FtfAudioCue
   clips:
   - {fileID: 8300000, guid: 86cd8228a063cfdd0ad556b1a9bfffb1, type: 3}
-  group: {fileID: 6406433794977747615, guid: 545c35d6287cacdd28f1e25c61597736, type: 2}
+  group: {fileID: 319562248677230111, guid: 545c35d6287cacdd28f1e25c61597736, type: 2}
   preset: {fileID: 11400000, guid: 9fcca9d8a8f20c7028e9ebf7bf0ca35c, type: 2}
-  gainDb: -6
+  gainDb: -12.5
   pitchRange: {x: 1, y: 1}
   gainJitterDb: {x: 0, y: 0}
   noRepeat: 1

@@ -321,7 +321,7 @@ def heartbeat(out):
 
     period = 60.0 / 55.0
     for k in range(5):
-        b = 0.15 + k * period
+        b = 0.005 + k * period                      # first beat at once: the death stack layer starts on the frame of the X press (A-X, S§11.3: onset within 20 ms)
         thump(b, 64, 44, 0.03, 1.0, 0.075)
         thump(b + 0.30, 70, 50, 0.025, 0.62, 0.065)
     sos = signal.butter(4, 110, "lowpass", fs=FS, output="sos")

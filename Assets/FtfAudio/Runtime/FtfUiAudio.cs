@@ -133,7 +133,7 @@ public class FtfUiAudio : MonoBehaviour
             droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(menuDroneDb));
             droneSrc.mute = FtfAudioStem.Muted(menuDroneGroup);
             droneSrc.Play();
-            FtfAudioEventLog.Log("menudrone", menuDrone.name, menuDroneDb, 1f, null, menuDroneGroup, "", "play loop");
+            FtfAudioEventLog.Log("mdrone", menuDrone.name, menuDroneDb, 1f, null, menuDroneGroup, "", "play loop");
         }
         LastEvent = "menu: snapshot Menu + drone";
     }

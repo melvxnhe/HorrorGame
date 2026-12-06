@@ -124,6 +124,9 @@ TARGETS = {
     "A-PAN-CH":        (*c(-3.0, 0.3), "S§11.3 A-PAN per-channel rms diff mono vs dual-mono"),
     "A-PAN-LUFS":      (*c(0.0, 0.3), "S§11.3 A-PAN mono render vs 1-channel file"),
     "A-SIL":           (None, 0.02, "S§11.3 A-SIL silence_share(-30 LU)"),
+    "A-TAIL":          (*c(1.0, 0.2), "S§11.3 A-TAIL T20 stem / T20 asset"),
+    "A-VOICE-RENDER":  (*c(R_E + 8.0, 2.0), "S§7 / A-VOICE render LUFS-I of a dialogue line"),
+    "A-VOICE-BODY":    (*c(R_E + 3.0, 3.0), "S§7 / A-VOICE body vocalisation M max (by ear)"),
     "A-NOTIF-DT":      (None, 0.02, "S§11.3 A-NOTIF onset vs Show() frame (s)"),
     "A-NOTIF-RATIO":   (*c(15.0, 2.0), "S§11.3 A-NOTIF ratio_lu"),
     "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
@@ -256,8 +259,11 @@ class Report:
         self.rows = []
         self.quiet = quiet
         self.file = "-"
+        self.waive = {}      # check name -> DECISIONS row of a written deviation (--waive); a FAIL of that check prints as WAIVE
 
     def add(self, status, check, value, target):
+        if status == "FAIL" and check in self.waive:
+            status, target = "WAIVE", f"{target} deviation {self.waive[check]}"
         row = (status, self.file, check, _s(value), target)
         self.rows.append(row)
         if not self.quiet:
@@ -680,7 +686,7 @@ DEFAULT_CUE = {  # ASSUMPTION: cue names of FtfAudioEventLog are not fixed yet; 
     "located": r"located|doorbell|glass|key_?u",
     "death": r"death|key_?x",
     "notif": r"notif|key_?f4",
-    "ui": r"title|text|key_?f[56]",
+    "ui": r"^ui$|title|text|key_?f[56]",           # AM3d: FtfUiAudio logs F5 / F6 as `ui` rows
     "menu": r"menu|swap|key_?f7",
     "rig": r"rig",
 }
@@ -716,6 +722,15 @@ class Ctx:
             sig = self.main
         self._stems[name] = sig
         return sig
+
+    def stem_opt(self, name):
+        """Stem `name` from --stem-dir, or None when it is not there (no fallback to the mix): for checks of a leaf that must be judged on its own stem."""
+        d = self.a.stem_dir
+        if d and os.path.isdir(d):
+            for fn in os.listdir(d):
+                if os.path.splitext(fn)[0].lower() == name.lower() and fn.lower().endswith(AUDIO_EXT):
+                    return self.stem(name)
+        return None
 
     def event_times(self, key_or_regex, cue=None):
         """Explicit --t list first, else event-log rows whose cue matches the regex; [] if neither."""
@@ -1361,7 +1376,8 @@ def t_notif(ctx):
     if not tn:
         ctx.rep.flag("A-NOTIF.event_time", False, "none", "--t (Show() frame) or cue~" + DEFAULT_CUE["notif"])
         return
-    st = ctx.stem("Stings2D")
+    # AM3d: the notification is on the UI leaf (S§2.1), so its own stem is the UI stem; the Stings2D stem is the fallback (older sets)
+    st = ctx.stem_opt("UI") or ctx.stem("Stings2D")
     te, e = st.env()
     t_on, d = cut_swap_time(te, e, tn[0], "onset", 40.0, search=(-0.1, 2.0))
     ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
@@ -1387,7 +1403,10 @@ def t_menu(ctx):
         return
     t0 = ts[0]
     for name in ("Beds", "Underscore", "Positional", "Footsteps"):
-        sig = ctx.stem(name)
+        sig = ctx.stem_opt(name)          # AM3d: only stems that were rendered; a missing one falls back to the mix, which holds the menu drone, so it is skipped
+        if sig is None:
+            ctx.rep.info(f"A-MENU.{name}", "no_stem_render")
+            continue
         te, e = sig.env()
         r = (te >= t0 - 3.0) & (te <= t0 - 0.05)
         med = float(np.median(e[r])) if r.any() else 0.0
@@ -1434,6 +1453,64 @@ def t_rig(ctx):
         ctx.rep.info("A-RIG.listener", "no_rig/listener_rows_in_log")
 
 
+def t_tail(ctx):
+    """A-TAIL (S§11.3, S§6.2 "no runtime reverb"): Schroeder T20 of the event's decay on its own stem (--stem-name, default Stings2D) divided by the T20 of the asset
+    named in the event log (found under --clips-dir, default Assets/FtfAudio/Audio); 0.8-1.2. The segment runs from the onset of the first matching event (--cue-regex,
+    default sting|dog|glass) to the end of the stem or the next event row, whichever is first, capped at the asset length / pitch."""
+    name = ctx.a.stem_name or "Stings2D"
+    sig = ctx.stem(name)
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    rx = re.compile(ctx.a.cue_regex or r"sting|dog|glass", re.I)
+    rows = [e for e in ctx.events if e["clip"] and not math.isnan(e["t"])]
+    sel = [e for e in rows if rx.search(e["cue"]) and _clip_index(ctx).get(os.path.splitext(e["clip"])[0].lower())]
+    if not sel:
+        ctx.rep.flag("A-TAIL.event", False, "none", "event row with a clip found under --clips-dir")
+        return
+    e0 = sel[0]
+    path = _clip_index(ctx)[os.path.splitext(e0["clip"])[0].lower()]
+    ax, afs = am.load(path)
+    te, env = sig.env()
+    t_on, _ = cut_swap_time(te, env, e0["t"], "onset", 40.0, search=(-0.3, 1.0))
+    if not np.isfinite(t_on):
+        ctx.rep.flag("A-TAIL.onset", False, "none", "onset on the stem")
+        return
+    nxt = [x["t"] for x in rows if x["t"] > e0["t"] + 0.5]
+    t_end = min([sig.dur, t_on + len(ax) / afs / max(e0["pitch"], 0.5) if e0["pitch"] == e0["pitch"] else sig.dur] + ([min(nxt)] if nxt else []))
+    seg = am.segment(sig.x, sig.fs, t_on, t_end)
+    r_stem, r_ast = am.schroeder_decay(seg, sig.fs), am.schroeder_decay(ax, afs)
+    t_s, t_a = r_stem.get("t20_s", float("nan")), r_ast.get("t20_s", float("nan"))
+    ctx.rep.info("A-TAIL.stem_t20_s", t_s)
+    ctx.rep.info("A-TAIL.asset_t20_s", t_a)
+    ctx.rep.rng("A-TAIL.t20_ratio", t_s / t_a if np.isfinite(t_s) and np.isfinite(t_a) and t_a > 0 else float("nan"), "A-TAIL")
+
+
+def t_voice(ctx):
+    """A-VOICE render part (S§7): LUFS-I of each narration / phone line over its own window (row `voice_narration` / `voice_phone`, clip length from --clips-dir) = R_E + 8 +- 2;
+    body vocalisations: M max R_E + 3 +- 3 (by ear)."""
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    n = 0
+    for e in ctx.events:
+        m = re.match(r"voice_(narration|phone|body)$", e["cue"])
+        if not m or math.isnan(e["t"]):
+            continue
+        L = _clip_len(ctx, e["clip"])
+        if L is None:
+            ctx.rep.flag("A-VOICE.clip", False, e["clip"], "clip found under --clips-dir")
+            continue
+        n += 1
+        seg = am.segment(ctx.main.x, FS, e["t"], e["t"] + L + 0.1)
+        if m.group(1) == "body":
+            tm, mo = ctx.main.mo()
+            s = (tm - 0.4 >= e["t"] - 1e-9) & (tm <= e["t"] + L + 0.1)
+            ctx.rep.rng(f"A-VOICE.body_m_max_lufs@{_s(e['t'])}s", float(np.max(mo[s])) if s.any() else float("nan"), "A-VOICE-BODY")
+        else:
+            ctx.rep.rng(f"A-VOICE.{m.group(1)}_lufs_i@{_s(e['t'])}s", am.integrated_loudness(seg, FS), "A-VOICE-RENDER")
+    if not n:
+        ctx.rep.flag("A-VOICE.events", False, 0, "voice_* rows in --events")
+
+
 def t_loop(ctx):
     """A-LOOP render part (S§11.2 AR-LOOP, S§4.5); needs --ref-clip. At each wrap of the clip in the Beds stem: |gain before - after|
     < 1 dB, and no residual spike (a click or a gap reads far above the codec floor); no digital-silence run > 50 ms."""
@@ -1465,15 +1542,16 @@ RENDER_TARGETS = {
     "A-HUM": t_hum, "A-DRONE": t_drone, "A-FEET-E": t_feet_e, "A-FEET-N": t_feet_n, "A-INT": t_int,
     "A-STILL": t_still, "A-REP": t_rep, "A-JIT": t_jit, "A-PRE": t_pre, "A-K": t_k, "A-Y": t_y, "A-U": t_u,
     "A-X": t_x, "A-TP": t_tp, "A-SPEC": t_spec, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
-    "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig,
+    "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig, "A-TAIL": t_tail, "A-VOICE": t_voice,
 }
 NOT_IMPLEMENTED = {"A-2PC": "needs bob phase in the log", "A-UNIQ": "asset count is in `assets`; played-clip count: use step_stats",
-                   "A-SURF": "needs SetBuilder.Rugs geometry", "A-CARPET": "part of A-FEET-E", "A-TAIL": "needs the asset WAV",
+                   "A-SURF": "needs SetBuilder.Rugs geometry", "A-CARPET": "part of A-FEET-E",
                    "A-LOOP": "assets mode (render part needs AudioSource.timeSamples run)"}
 
 
 def mode_render(a):
     rep = Report()
+    rep.waive = dict(w.split("=", 1) for w in (getattr(a, "waive", None) or []))
     rep.file = os.path.basename(a.wav)
     ctx = Ctx(a, rep)
     for raw in a.target.split(","):
@@ -1568,6 +1646,8 @@ def build_parser():
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
     r.add_argument("--speed-tol", type=float, default=0.05, help="A-INT: fraction around the nominal speed (1.5 walk, 2.0 sprint m/s) that a constant-speed interval must stay within (minspd in the step note)")
+    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-K.peak_lufs_m=A58); it does not count as a FAIL")
+    r.add_argument("--stem-name", help="A-TAIL: the stem that holds the event (default Stings2D; Located3D for the located events)")
     r.add_argument("--clips-dir")
     r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
     r.add_argument("--ep1-exact", action="store_true")

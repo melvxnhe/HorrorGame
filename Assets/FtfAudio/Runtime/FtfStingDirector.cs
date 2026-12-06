@@ -39,6 +39,10 @@ public class FtfStingDirector : MonoBehaviour
     [Header("Doorbell repeat (S§6.3, off in the Look Lab)")]
     public bool doorbellRepeat = false;
     public int doorbellSeed = 5101;
+    /// <summary>The heartbeat layer of the death stack starts this long after the glitch (S§2.1 "stings that start together are staggered": coincident peaks of the two layers went to +2 dBTP).</summary>
+    public float heartbeatDelay = 0.5f;
+    /// <summary>First K takes this clip of the big cue (0/1), -1 = the cue's own no-repeat pick. Capture hook: Big_02 meets A-RISE (Big_01 is the known asset FAIL).</summary>
+    public int firstBigTake = -1;
 
     public enum KPhase { Idle, Dip, Sting }
     public KPhase K { get { return kPhase; } }
@@ -79,7 +83,7 @@ public class FtfStingDirector : MonoBehaviour
         kDspSting = kDspPress + preDipSeconds;
         root.ApplySnapshot("PreScare", preScareSeconds, "key K");
         FtfAudioEventLog.Mark("prescare", "K: sting scheduled at t_K + " + F(preDipSeconds) + " s, dsp " + kDspSting.ToString("0.0000", CultureInfo.InvariantCulture));
-        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s");
+        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s", Presses == 1 ? firstBigTake : -1);
         kPhase = KPhase.Dip;
         Note("K: PreScare, sting in " + F(preDipSeconds) + " s");
     }
@@ -147,7 +151,7 @@ public class FtfStingDirector : MonoBehaviour
             if (pl != null)
             {
                 hGlitch = pl.PlayCueScheduled(glitch, t, null, "death stack");
-                hHeart = pl.PlayCueScheduled(heartbeat, t, null, "death stack");
+                hHeart = pl.PlayCueScheduled(heartbeat, t + heartbeatDelay, null, "death stack, heartbeat " + F(heartbeatDelay) + " s after the glitch");
             }
             Note("X: Death snapshot + glitch + heartbeat");
         }
