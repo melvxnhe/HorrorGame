@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FtfAmbience_Evening
   m_EditorClassIdentifier: FtfAudio::FtfAmbienceProfile
   bed: {fileID: 8300000, guid: 63eb004266ecdea0f90b375314969569, type: 3}
-  bedLoudDb: -7.1
+  bedLoudDb: -6.93
   quietOffsetDb: -12
   rampSeconds: 0.75
   fadeInSeconds: 3
@@ -22,10 +22,10 @@ MonoBehaviour:
   droneDb: -14.6
   dronePosition: {x: 8.2, y: 1.5, z: 2.2}
   hum: {fileID: 8300000, guid: 59f575368eca2c025bee81801ec01e5c, type: 3}
-  humDb: -13.1
+  humDb: -13.86
   carsEnabled: 1
   carClip: {fileID: 8300000, guid: d46953dda124c919c8082188b30b61fb, type: 3}
-  carDb: -0.6
+  carDb: -0.1
   carSeed: 4401
   alarmClip: {fileID: 8300000, guid: 9360ef67b76a0d60ca8e831d1fc7f5d6, type: 3}
   alarmOffCue: {fileID: 11400000, guid: 6b98d4c01d6dc5fe4961ac4938dfe515, type: 2}

@@ -106,20 +106,22 @@ namespace FtfAudio.EditorTools
 
             // profiles (S§4.2). Start levels from the AM1 brief: evening bed -7.1, night bed -15.6, drone -14.6, hum -13.1 / -18.2, car -0.6, alarm 0 dB.
             var ev = Ensure<FtfAmbienceProfile>(EveningProfilePath);
-            ev.bed = Clip(Amb + "FtfBed_Evening.wav"); ev.bedLoudDb = -7.1f; ev.quietOffsetDb = FtfAudioMath.QuietOffsetEveningDb;
+            // Levels calibrated on renders 2026-12-06 (AUDIO_LOG AM1 calibration; DECISIONS A13): bed ST p50 = R_E / R_N, hum A-HUM,
+            // drone R_N + 1, car ST max at WalkLiving = R_E (S§0, S§4.2, S§4.3). Gains are linear, so one measuring pass gives exact offsets.
+            ev.bed = Clip(Amb + "FtfBed_Evening.wav"); ev.bedLoudDb = -6.93f; ev.quietOffsetDb = FtfAudioMath.QuietOffsetEveningDb;
             ev.rampSeconds = FtfAudioMath.BedRampSeconds; ev.fadeInSeconds = 3f; ev.bedStartDelay = 0f;
             ev.drone = null; ev.droneDb = -14.6f; ev.dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
-            ev.hum = Clip(Amb + "FtfRoomHum.wav"); ev.humDb = -13.1f;
-            ev.carsEnabled = true; ev.carClip = Clip(Amb + "FtfCar_Drive.wav"); ev.carDb = -0.6f; ev.carSeed = 4401;
+            ev.hum = Clip(Amb + "FtfRoomHum.wav"); ev.humDb = -13.86f;
+            ev.carsEnabled = true; ev.carClip = Clip(Amb + "FtfCar_Drive.wav"); ev.carDb = -0.1f; ev.carSeed = 4401;
             ev.alarmClip = Clip(Props + "FtfAlarmClock_Loop.wav"); ev.alarmOffCue = cue; ev.alarmMaxDb = 0f; ev.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;
             ev.bedsGroup = "Beds"; ev.underscoreGroup = "Underscore"; ev.positionalGroup = "Positional"; ev.propsGroup = "Props";
             EditorUtility.SetDirty(ev);
 
             var ni = Ensure<FtfAmbienceProfile>(NightProfilePath);
-            ni.bed = Clip(Amb + "FtfBed_Night.wav"); ni.bedLoudDb = -15.6f; ni.quietOffsetDb = FtfAudioMath.QuietOffsetNightDb;
+            ni.bed = Clip(Amb + "FtfBed_Night.wav"); ni.bedLoudDb = -15.14f; ni.quietOffsetDb = FtfAudioMath.QuietOffsetNightDb;
             ni.rampSeconds = FtfAudioMath.BedRampSeconds; ni.fadeInSeconds = 3f; ni.bedStartDelay = 5.5f;
-            ni.drone = Clip(Amb + "FtfDrone_NightOpen.wav"); ni.droneDb = -14.6f; ni.dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
-            ni.hum = Clip(Amb + "FtfRoomHum.wav"); ni.humDb = -18.2f;
+            ni.drone = Clip(Amb + "FtfDrone_NightOpen.wav"); ni.droneDb = -11.68f; ni.dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
+            ni.hum = Clip(Amb + "FtfRoomHum.wav"); ni.humDb = -18.96f;
             ni.carsEnabled = false; ni.carClip = null; ni.carDb = -0.6f; ni.carSeed = 4401;
             ni.alarmClip = null; ni.alarmOffCue = null; ni.alarmMaxDb = 0f; ni.alarmFadeSeconds = FtfAudioMath.AlarmFadeSeconds;     // S§4.2: alarm "off" at night
             ni.bedsGroup = "Beds"; ni.underscoreGroup = "Underscore"; ni.positionalGroup = "Positional"; ni.propsGroup = "Props";

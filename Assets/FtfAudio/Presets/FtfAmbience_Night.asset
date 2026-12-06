@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: FtfAmbience_Night
   m_EditorClassIdentifier: FtfAudio::FtfAmbienceProfile
   bed: {fileID: 8300000, guid: 2b48987bbd2f373d2a75c2b772a22662, type: 3}
-  bedLoudDb: -15.6
+  bedLoudDb: -15.14
   quietOffsetDb: -14
   rampSeconds: 0.75
   fadeInSeconds: 3
   bedStartDelay: 5.5
   drone: {fileID: 8300000, guid: a6ed0eece39df1db1bc3111a007dc8ba, type: 3}
-  droneDb: -14.6
+  droneDb: -11.68
   dronePosition: {x: 8.2, y: 1.5, z: 2.2}
   hum: {fileID: 8300000, guid: 59f575368eca2c025bee81801ec01e5c, type: 3}
-  humDb: -18.2
+  humDb: -18.96
   carsEnabled: 0
   carClip: {fileID: 0}
   carDb: -0.6
