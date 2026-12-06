@@ -33,6 +33,9 @@ The panel (F1) lists them with their current state. The keys work while the pane
 | F / Z | freeze / run the fixed clock (grain, jitter, tears stand still: compare stills) / step one frame |
 | W A S D, Shift, Tab, Q / E | walk (Walking rig): move, sprint, walk <-> fly, fly down / up |
 | mouse, right mouse | look; hold right mouse to zoom on Sofa / Desk / Bed (§8.1) |
+| R | audio: alarm clock start (amplitude fade over 15 s) / stop + off click (evening scene; S§10.3) |
+| 6 | audio: spawn one passing car now (evening scene) |
+| 7 | audio: force the other bed level, quiet <-> loud, 0.75 s ramp; the panel shows zone, bed level, snapshot, cars, alarm |
 
 Walk mode (Tab toggles fly) uses a CharacterController with gravity; the assembler gives every mesh a MeshCollider (DECISIONS LL10), so run the assembler again after the set builder regenerates a scene, otherwise the viewer falls out of the world.
 

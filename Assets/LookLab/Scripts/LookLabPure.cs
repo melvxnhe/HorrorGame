@@ -24,6 +24,8 @@ namespace LookLab
         // handled by other scripts (listed so the key map can show and check them)
         RigWalking, RigSofa, RigDesk, RigBed, RigMenu,
         ViewerToggleFly, ViewerForward, ViewerLeft, ViewerBack, ViewerRight, ViewerDown, ViewerUp, ViewerSprint, ViewerReleaseCursor,
+        // audio keys (Phase B, S§10.3), handled by LookLabAudioKeys
+        AudioAlarm, AudioCar, AudioForceLevel,
     }
 
     public struct LookLabBinding
@@ -35,7 +37,7 @@ namespace LookLab
 
     public static class LookLabKeyMap
     {
-        const string O = "overlay", R = "rig input", V = "viewer";
+        const string O = "overlay", R = "rig input", V = "viewer", A = "audio keys";
 
         /// <summary>Keys the overlay binds itself (Input System Key names).</summary>
         public static readonly LookLabBinding[] Overlay =
@@ -88,6 +90,9 @@ namespace LookLab
             new LookLabBinding(LookLabAction.ViewerUp,    "E",         "E",     "fly up", V),
             new LookLabBinding(LookLabAction.ViewerSprint, "LeftShift", "Shift", "sprint / fly fast", V),
             new LookLabBinding(LookLabAction.ViewerReleaseCursor, "Escape", "Esc", "release the mouse (click locks it)", V),
+            new LookLabBinding(LookLabAction.AudioAlarm,  "R",         "R",     "audio: alarm clock start (15 s fade) / stop + click", A),
+            new LookLabBinding(LookLabAction.AudioCar,    "Digit6",    "6",     "audio: spawn one car now (evening)", A),
+            new LookLabBinding(LookLabAction.AudioForceLevel, "Digit7", "7",    "audio: force the other bed level (0.75 s ramp)", A),
         };
 
         /// <summary>Overlay then external bindings.</summary>

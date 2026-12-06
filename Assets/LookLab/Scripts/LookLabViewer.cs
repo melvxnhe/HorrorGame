@@ -97,8 +97,34 @@ namespace LookLab
             else if (bob != null) bob.bobEnabled = true;
         }
 
+        // ---- scripted input (S§11.1 "Walk driver", review B-06): the audio capture walks the viewer through the same Walk() as the keys do
+        bool scripted; Vector2 scriptedAxis; bool scriptedSprint; float scriptedYaw;
+        public bool ScriptedInputActive { get { return scripted; } }
+
+        /// <summary>Drives the walk from code: axis.x = strafe right, axis.y = forward (both -1..1), sprint, and the yaw of the body in degrees.
+        /// Bypasses the cursor-lock test and the keyboard; used by the audio capture only. Pitch is kept. Walk mode only.</summary>
+        public void SetScriptedInput(Vector2 axis, bool sprint, float yawDeg)
+        {
+            scripted = true; scriptedAxis = axis; scriptedSprint = sprint; scriptedYaw = yawDeg;
+        }
+
+        /// <summary>Back to keyboard and mouse.</summary>
+        public void ClearScriptedInput() { scripted = false; scriptedAxis = Vector2.zero; scriptedSprint = false; }
+
+        void UpdateScripted()
+        {
+            yaw = scriptedYaw;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            float dt = Time.deltaTime;
+            Vector2 a = inputEnabled ? scriptedAxis : Vector2.zero;
+            bool sprint = inputEnabled && scriptedSprint;
+            if (Mode == ViewMode.Walk) Walk(a.x, a.y, sprint, dt);
+            else Fly(a.x, a.y, false, false, sprint, dt);
+        }
+
         void Update()
         {
+            if (scripted) { UpdateScripted(); return; }
             var kb = Keyboard.current; var mouse = Mouse.current;
             if (kb == null || mouse == null) return;
 

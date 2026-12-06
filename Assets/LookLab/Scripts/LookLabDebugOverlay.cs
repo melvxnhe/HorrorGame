@@ -36,6 +36,8 @@ namespace LookLab
         public LookLabUiShowcase showcase;
         public LookLabViewer viewer;
         public LookLabTimeOfDay timeOfDay;
+        [Tooltip("Ambience controller of the scene (audio lines of the panel); found at run time when empty.")]
+        public FtfAmbienceController ambience;
         [Tooltip("The 8 look presets cycled by , and . (assembler fills them from Assets/FtfLook/Presets). Empty = built-in values.")]
         public FtfLookPreset[] presets = new FtfLookPreset[0];
         [Header("Options")]
@@ -394,11 +396,24 @@ namespace LookLab
                   " bloom " + OnOff(LookLabOverlayState.bloom) + "  death " + OnOff(LookLabOverlayState.death));
             s.Add("Clock " + (LookLabOverlayState.frozen ? "FROZEN at frame " + LookLabOverlayState.frozenFrame : "live"));
             if (viewer != null) s.Add("Viewer " + viewer.Mode + "   cursor " + Cursor.lockState);
+            AddAudioRows(s);
             stateRows = s;
 
             var e = new List<string>();
             foreach (var b in LookLabKeyMap.External) e.Add(b.KeyLabel + "  " + b.Label);
             externalRows = e;
+        }
+
+        // audio lines of the panel (Phase B, S§10.3): zone and bed level, snapshot, cars, alarm, listener rig
+        void AddAudioRows(List<string> s)
+        {
+            if (ambience == null) ambience = FindFirstObjectByType<FtfAmbienceController>();
+            if (ambience == null) { s.Add("Audio: no ambience controller in this scene"); return; }
+            var root = FtfAudioRoot.Current; var fol = FtfListenerFollower.Current;
+            s.Add("Audio zone " + ambience.ZoneName + " (" + (ambience.InQuietZone != ambience.Forced ? "quiet" : "loud") + ")  bed " + ambience.BedDb.ToString("F1") + " dB -> " +
+                  ambience.BedTargetDb.ToString("F1") + (ambience.Forced ? "  [forced, key 7]" : "") + (ambience.BedPlaying ? "" : "  [bed not playing]"));
+            s.Add("Audio snapshot " + (root != null && !string.IsNullOrEmpty(root.ActiveSnapshot) ? root.ActiveSnapshot : "?") + "   listener rig " + (fol != null ? fol.RigName : "-") +
+                  "   cars " + (ambience.CarsEnabled ? ambience.CarsActive + " active" : "off") + "   alarm " + ambience.Alarm);
         }
 
         // ------------------------------------------------------------------ drawing
