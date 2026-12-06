@@ -2,7 +2,7 @@
 //   * 2D bed (Bed2D, Beds leaf, loop): loud / quiet level by the LISTENER position against the FtfAudioZone boxes (S§4.3), level change
 //     = linear-in-dB ramp 0.75 s from the current level (FtfAudioMath.DbRamp); ForceOtherLevel() flips the level (key 7, S§10.3).
 //     Evening: starts at scene load with a 3.0 s fade-in (linear in dB from -40 dB, silent before the start); night: starts at
-//     t = 5.5 s with the same fade-in (S§4.2, KS§4.3). Time base: Time.timeSinceLevelLoad (real time in the tap renders, DECISIONS A5).
+//     t = 5.5 s with the same fade-in (S§4.2, KS§4.3). Time base of the start delay: Time.unscaledTime since the ambience began (Time.deltaTime is clamped to 0.333 s after a long first frame, AM2); the fade-in runs on Time.timeSinceLevelLoad (real time in the tap renders, DECISIONS A5).
 //   * night opening drone (Underscore preset, once, no loop) at t = 0 (S§4.2);
 //   * room hum (RoomHum3D, loop) at the assigned anchor; alarm clock (Prop3D, loop) at its anchor, AlarmToggle() = key R (S§10.3):
 //     start = amplitude fade 0 -> max over 15 s (S§4.2), stop = immediate Stop + the "alarm off" click cue;
@@ -97,13 +97,17 @@ public class FtfAmbienceController : MonoBehaviour
             sp.spawningEnabled = p.carsEnabled && carsOn;
         }
         if (!p.carsEnabled) carsOn = false;
-        if (autoStart && !deferAutoStart) DoBegin(0f);                          // time base: scene load, as before AM2
+        if (autoStart && !deferAutoStart) DoBegin(Time.unscaledTime);          // time base: real time since the start (see Update)
         ApplyBedVolume();
     }
 
     /// <summary>Starts the ambience when `autoStart` was off (S§4.2): the drone at t = 0, the room hum, and the bed after `bedStartDelay`
     /// seconds counted from this call. No-op when it has begun already.</summary>
-    public void BeginAmbience() { DoBegin(Time.timeSinceLevelLoad); }
+    public void BeginAmbience() { DoBegin(Time.unscaledTime); }
+
+    /// <summary>Seconds since the ambience began, on real (unscaled) time: Time.deltaTime is clamped to maximumDeltaTime (0.333 s), so after a long first
+    /// frame (the scene load hitch, 0.7 s in the n-open render) the game clock lags the audio clock and a 5.5 s bed delay would end 5.86 s after the drone on the WAV.</summary>
+    float SinceBegin { get { return Time.unscaledTime - ambienceT0; } }
 
     void DoBegin(float t0)
     {
@@ -116,7 +120,7 @@ public class FtfAmbienceController : MonoBehaviour
             droneSrc = MakeSource(Child("Drone", p.dronePosition), underscorePreset, p.underscoreGroup, p.drone, false);
             droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.droneDb));
             droneSrc.Play();
-            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, p.dronePosition, p.underscoreGroup, "", "play t=" + F(Time.timeSinceLevelLoad));
+            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, p.dronePosition, p.underscoreGroup, "", "play t=" + F(SinceBegin));
         }
         // room hum
         if (p.hum != null && humAnchor != null)
@@ -134,7 +138,7 @@ public class FtfAmbienceController : MonoBehaviour
         if (bedStarted || bedSrc == null || bedSrc.clip == null) return;
         bedSrc.volume = 0f;
         bedSrc.Play(); bedStarted = true; bedStartTime = Time.timeSinceLevelLoad;
-        FtfAudioEventLog.Log("bed", bedSrc.clip.name, ramp.Db, 1f, null, profile.bedsGroup, "", "play t=" + F(Time.timeSinceLevelLoad) + " fadeIn " + F(profile.fadeInSeconds) + " s");
+        FtfAudioEventLog.Log("bed", bedSrc.clip.name, ramp.Db, 1f, null, profile.bedsGroup, "", "play t=" + F(SinceBegin) + " fadeIn " + F(profile.fadeInSeconds) + " s");
     }
 
     float TargetDb() { return inQuiet != forced ? profile.bedLoudDb + quietOffset : profile.bedLoudDb; }
@@ -226,7 +230,7 @@ public class FtfAmbienceController : MonoBehaviour
         float dt = Time.deltaTime;
         UpdateZone(true);
         ramp.Step(dt);
-        if (begun && !bedStarted && profile.bedStartDelay > 0f && Time.timeSinceLevelLoad - ambienceT0 >= profile.bedStartDelay) StartBed();
+        if (begun && !bedStarted && profile.bedStartDelay > 0f && SinceBegin >= profile.bedStartDelay) StartBed();
         ApplyBedVolume();
         if (alarmOn && alarmSrc != null)
         {

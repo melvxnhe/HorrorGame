@@ -26,6 +26,17 @@ blk n-quiet --target A-QUIET,A-SIL --tod n
 blk e-step --target A-STEP-BED,A-RAMP --tod e --cue-regex '^level$' --ref-clip $BED_E
 blk n-step --target A-STEP-BED,A-RAMP --tod n --cue-regex '^level$' --ref-clip $BED_N
 [ -e "$A/n-open_Beds.wav" ] && run "$A/n-open_Beds.wav" --target A-DRONE --tod n --stem-dir "$T/n-open" --events "$A/n-open_Beds.csv"
+# AM2 footsteps (Footsteps stem renders, S§11.2 AR-*-feet): clock 2-32 s walk on wood, 32-47 s rug, 47-62 s sprint on wood, 62-66 s standing.
+# A-INT is judged on the wood walk (3-32 s) and the sprint (48-62 s); the rug leg brushes the coffee table once per lap (one 0.9 s step gap), see AUDIO_LOG.
+for t in e n; do
+  F="$A/$t-feet_Footsteps"
+  [ -e "$F.wav" ] || { echo "SKIP $t-feet: no render in $A"; continue; }
+  if [ "$t" = e ]; then run "$F.wav" --target A-FEET-E --tod e --events "$F.csv"
+  else run "$F.wav" --target A-FEET-N --tod n --events "$F.csv" --ref "$A/e-feet_Footsteps.wav" --ref-events "$A/e-feet_Footsteps.csv"; fi
+  run "$F.wav" --target A-INT --mode walk --window 3,32 --events "$F.csv"
+  run "$F.wav" --target A-INT --mode sprint --window 48,62 --events "$F.csv"
+  run "$F.wav" --target A-STILL,A-REP,A-JIT --window 63,66 --events "$F.csv"
+done
 blk e-rig --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
 blk e-loop --target A-LOOP --ref-clip $BED_E
 blk n-loop --target A-LOOP --ref-clip $BED_N

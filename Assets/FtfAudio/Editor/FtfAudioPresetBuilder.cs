@@ -31,7 +31,7 @@ namespace FtfAudio.EditorTools
         public static string SurfaceMaterialPath(string surface) { return SurfacesDir + "/FtfSurface_" + surface + ".asset"; }
         public static string StepSetPath(string surface) { return StepSetsDir + "/FtfSteps_" + surface + ".asset"; }
         /// <summary>S§5.5 base level of the step set in dB, calibrated by the AM2 render (A-FEET-E: median step window R_E - 4.4 LU); both profiles.</summary>
-        public const float StepBaseDb = -6f;
+        public const float StepBaseDb = -13.43f;
         const string Amb = "Assets/FtfAudio/Audio/Ambience/", Props = "Assets/FtfAudio/Audio/Foley/Props/";
 
         public static string SourcePath(string name) { return SourcesDir + "/FtfSource_" + name + ".asset"; }

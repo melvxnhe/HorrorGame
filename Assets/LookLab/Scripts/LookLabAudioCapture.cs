@@ -408,11 +408,11 @@ namespace LookLab
         // The walker never stops between legs: it steers along a closed loop of waypoints at a limited turn rate (pure pursuit), so the step interval
         // stays constant (A-INT SD). Loops (world metres, feet position): the wood loop is the free strip south of the rug in the living room
         // (x 1.3-3.2, z 0.85-1.55: the desk starts at x 3.68, the plant ends at x 0.83, the rug at z 1.85), the rug loop goes round the coffee table
-        // (x 2.8-4.0, z 2.45-3.05) on the rug (x 2.1-4.7, z 1.85-3.65; the sofa front is at z 3.68), clearances from the collider bounds of the scene (CharacterController radius 0.3).
+        // (x 2.8-4.0, z 2.45-3.05) on the rug (x 2.1-4.7, z 1.85-3.65; the sofa front is at z 3.68, its west corner at x 2.43), clearances from the collider bounds of the scene (CharacterController radius 0.3).
         const int feetSeed = 2401;
         const float TurnRate = 200f;                                                       // degrees per second: an arc of radius 0.43 m at 1.5 m/s
         static readonly Vector2[] WoodLoop = { new Vector2(1.3f, 0.85f), new Vector2(3.2f, 0.85f), new Vector2(3.2f, 1.55f), new Vector2(1.3f, 1.55f) };
-        static readonly Vector2[] RugLoop = { new Vector2(2.3f, 2.05f), new Vector2(4.5f, 2.05f), new Vector2(4.5f, 3.3f), new Vector2(2.3f, 3.3f) };
+        static readonly Vector2[] RugLoop = { new Vector2(4.5f, 2.0f), new Vector2(4.5f, 3.2f), new Vector2(2.3f, 3.2f), new Vector2(2.3f, 2.0f) };
 
         void PrepareFeet()
         {
@@ -426,22 +426,32 @@ namespace LookLab
             Note("feet: walker at " + a + " facing " + yaw.ToString("0") + " deg, seed " + feetSeed);
         }
 
-        /// <summary>Walks the loop `loop` (index `idx` is the next waypoint) until the capture clock reaches `until` s after t0; returns the new index.</summary>
-        IEnumerator Loop(Vector2[] loop, bool sprint, double until)
+        /// <summary>Walks the loop `loop` until the capture clock reaches `until` s after t0. Starts at waypoint `startIdx`, else at the one that lies ahead of the walker (within 70
+        /// degrees of its heading, nearest), else the nearest. A walker that has not moved for 1 s (blocked by furniture) goes on to the next waypoint.</summary>
+        IEnumerator Loop(Vector2[] loop, bool sprint, double until, int startIdx = -1, float turnRate = TurnRate)
         {
-            // start at the waypoint of this loop that lies ahead of the walker and nearest to it
-            Vector3 p0 = viewer.transform.position; int idx = 0; float best = float.MaxValue;
-            for (int i = 0; i < loop.Length; i++) { float d = (loop[i] - new Vector2(p0.x, p0.z)).sqrMagnitude; if (d < best) { best = d; idx = i; } }
-            float yaw = viewer.transform.eulerAngles.y;
+            Vector3 p0 = viewer.transform.position; float yaw = viewer.transform.eulerAngles.y;
+            int idx = startIdx; float best = float.MaxValue;
+            for (int pass = 0; pass < 2 && idx < 0; pass++)
+                for (int i = 0; i < loop.Length; i++)
+                {
+                    Vector2 d = loop[i] - new Vector2(p0.x, p0.z);
+                    float ang = Mathf.Abs(Mathf.DeltaAngle(yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg));
+                    if (pass == 0 && ang > 70f) continue;
+                    if (d.sqrMagnitude < best) { best = d.sqrMagnitude; idx = i; }
+                }
+            float still = 0f; Vector3 last = p0; int skipped = 0;
             while (cap.Clock - t0 < until)
             {
                 Vector3 pos = viewer.transform.position; Vector2 to = loop[idx] - new Vector2(pos.x, pos.z);
-                if (to.magnitude < 0.4f) { idx = (idx + 1) % loop.Length; to = loop[idx] - new Vector2(pos.x, pos.z); }
+                still = (pos - last).sqrMagnitude < 1e-6f ? still + Time.deltaTime : 0f; last = pos;
+                if (to.magnitude < 0.4f || still > 1f) { if (still > 1f) { skipped++; still = 0f; } idx = (idx + 1) % loop.Length; to = loop[idx] - new Vector2(pos.x, pos.z); }
                 float want = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
-                yaw = Mathf.MoveTowardsAngle(yaw, want, TurnRate * (sprint ? 2f / 1.5f : 1f) * Time.deltaTime);   // same arc radius at both speeds
+                yaw = Mathf.MoveTowardsAngle(yaw, want, turnRate * (sprint ? 2f / 1.5f : 1f) * Time.deltaTime);   // same arc radius at both speeds
                 viewer.SetScriptedInput(new Vector2(0f, 1f), sprint, yaw);
                 yield return null;
             }
+            if (skipped > 0) Note("WARN feet loop: the walker was blocked " + skipped + " time(s) and skipped a waypoint");
         }
 
         IEnumerator Feet()
@@ -450,7 +460,7 @@ namespace LookLab
             FtfAudioEventLog.Mark("feet", "wood walk start");
             yield return Loop(WoodLoop, false, 32);                                         // clock 2-32 s: 30 s on wood
             FtfAudioEventLog.Mark("feet", "rug walk start");
-            yield return Loop(RugLoop, false, 47);                                          // 32-47 s: 15 s on the living-room rug
+            yield return Loop(RugLoop, false, 47, 0, 360f);                                // tight arcs (r 0.24 m): the rug is narrow                                          // 32-47 s: 15 s on the living-room rug
             FtfAudioEventLog.Mark("feet", "wood sprint start");
             yield return Loop(WoodLoop, true, 62);                                          // 47-62 s: 15 s sprint on wood
             viewer.SetScriptedInput(Vector2.zero, false, viewer.transform.eulerAngles.y);
