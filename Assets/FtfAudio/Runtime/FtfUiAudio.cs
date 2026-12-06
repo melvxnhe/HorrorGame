@@ -43,10 +43,14 @@ public class FtfUiAudio : MonoBehaviour
     public bool MenuActive { get { return menuOn; } }
     public string LastEvent { get; private set; }
     public float AmbienceOffsetDb { get { return duck.Db + titleFade.Db; } }
+    /// <summary>The two option levels (dB): T2 rig-switch duck, T1 title-card fade.</summary>
+    public float DuckDb { get { return duck.Db; } }
+    public float TitleFadeDb { get { return titleFade.Db; } }
 
     AudioSource droneSrc;
-    bool menuOn, titleOn, lastSwitching;
-    readonly FtfAudioMath.DbRamp duck = new FtfAudioMath.DbRamp(0f), titleFade = new FtfAudioMath.DbRamp(0f);
+    bool menuOn, titleOn;
+    // AM4 (Lead AM3 condition 6): state-driven, read every frame, so keys 9 / 0 at any moment (title card showing, switch running) bring the beds back to 0 dB
+    readonly FtfAudioMath.OptionRamp duck = new FtfAudioMath.OptionRamp(), titleFade = new FtfAudioMath.OptionRamp();
     float written = 0f; bool wrote;
     FtfAudioPlayer P { get { return player != null ? player : FtfAudioPlayer.Current; } }
 
@@ -100,8 +104,7 @@ public class FtfUiAudio : MonoBehaviour
     /// <summary>The title card started or ended (key F5). No sound, no bed change unless T1 titleCardBedFade is on.</summary>
     public void OnTitleCardChanged(bool shown)
     {
-        titleOn = shown;
-        if (titleCardBedFade) titleFade.RetargetFromCurrent(shown ? titleCardFadeDb : 0f, titleCardFadeSeconds);
+        titleOn = shown;                                                 // Update follows the state (AM4): the fade starts on this frame if T1 is on
         FtfAudioEventLog.Mark("ui", "F5 title card " + (shown ? "shown" : "hidden") + (titleCardBedFade ? ": beds fade (T1 on) to " + (shown ? titleCardFadeDb : 0f).ToString("0.#", CultureInfo.InvariantCulture) + " dB" : ": no sound, beds unchanged (KS§6)"));
         LastEvent = "F5: " + (shown ? "title card" : "ended");
     }
@@ -168,13 +171,9 @@ public class FtfUiAudio : MonoBehaviour
         // down with the fade out (1 s) and through the hold, back up with the fade in (S§6.1; T2, default 0 dB = nothing happens)
         var ph = switcher != null ? switcher.Phase : FtfFadeSequencer.Phase.Idle;
         bool down = ph == FtfFadeSequencer.Phase.FadeOut || ph == FtfFadeSequencer.Phase.Hold;
-        if (down != lastSwitching)
-        {
-            lastSwitching = down;
-            if (rigSwitchDuckDb < 0f) duck.RetargetFromCurrent(down ? rigSwitchDuckDb : 0f, duckRampSeconds);
-        }
         float dt = Time.unscaledDeltaTime;
-        duck.Step(dt); titleFade.Step(dt);
+        duck.Tick(rigSwitchDuckDb < 0f, down, rigSwitchDuckDb, duckRampSeconds, dt);
+        titleFade.Tick(titleCardBedFade, titleOn, titleCardFadeDb, titleCardFadeSeconds, dt);
         float total = duck.Db + titleFade.Db;
         var root = FtfAudioRoot.Current;
         if (root != null && root.mixer != null && (Mathf.Abs(total) > 1e-4f || wrote) && Mathf.Abs(total - written) > 1e-4f)
