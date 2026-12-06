@@ -288,9 +288,20 @@ Exit: audio_check + look suite + Lead approval.
 Acceptance: A-PRE, A-K, A-Y, A-U, A-X, A-RISE, A-TAIL, A-NOTIF, A-SILENT-UI (defaults), A-MENU, A-RIG (default), A-STING-SPEC, A-T20, A-VOICE, A-MIC, A-TP and A-LRA on AR-TOUR, A-ASSET, A-LOOK (UiLookCheck with the meter rows). Option renders: message sound onset ≤ 20 ms after the message frame; title-card fade and duck values logged, no target.
 Exit: audio_check + look suite + key tour + Lead approval.
 
+**AM3 approved by the Lead 2026-12-06 with conditions (no blockers).** Re-checked by the Lead: check set 138 / 0 with 4 WAIVE lines and asset check 323 / 2 with identical output; mic 57/57 and the five other unit suites; 6 synthesised files regenerate byte-identical, 17 ElevenLabs assets re-process byte-identical from raw takes with matching sha256; 23 new files in CREDITS.md, 135 audio files as LFS pointers, secrets OK; scheduled starts at 0.00 ms from their stamp (7 of 8); options T1 -18 dB and T2 -12 dB as specified; one listener per scene; no FtfAudio -> LookLab and no FtfLook -> FtfAudio reference. Waivers: A59 accepted, A76 upheld (A82), A58 / A49 / A50 end in AM4. Not as logged: A-X / A-NOTIF are 34-41 ms after the visual frame (A80); night key U can clip near the window (A83); the mic meter fails above the microphone's chunk rate; the render set is from several builds.
+
 #### AM4 Review and handover (branch `audio-m4-review`)
 | Task | Owner | Status |
 |---|---|---|
+| (AM3 condition 1) Located3D: no pose-specific make-up; render U from the nearest reachable point; A-TP on it (A83) | OPUS / SONNET | [ ] |
+| (AM3 condition 2) Layered big sting in `process.py`, CREDITS and prompts rows, cue gain to M max -8 ± 1; remove the A58 waive, A63 and `firstBigTake`; retry the death stack without the stagger | OPUS | [ ] |
+| (AM3 condition 3) Mic meter holds the last peak in frames without new samples; chunked-device unit test | OPUS | [ ] |
+| (AM3 condition 4) Frame-clock rows for X and F4; checker lines start minus stamp and start minus visual frame; both on the tour (A80) | SONNET | [ ] |
+| (AM3 condition 5) Cold UI panels: warm at start or record the human's result (H12) | SONNET | [ ] |
+| (AM3 condition 6) `FtfUiAudio`: T1 and T2 always return to 0 dB | SONNET | [ ] |
+| (AM3 condition 7) Full set from one build of one commit; commit in every report | HAIKU | [ ] |
+| (AM3 condition 8) Hover / click M max lines; A-MENU against the swap row | SONNET | [ ] |
+| (AM3 condition 9) Stale "one DSP block" comments; F1 panel at 720p (A78) | SONNET | [ ] |
 | Full render set S§11.2, every target of S§11.3, final rows in AUDIO_LOG.md; reference WAVs in `Captures/audio/` (LFS) | HAIKU | [ ] |
 | Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [ ] |
 | Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [ ] |
