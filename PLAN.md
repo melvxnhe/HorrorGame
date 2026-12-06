@@ -280,10 +280,10 @@ Exit: audio_check + look suite + Lead approval.
 | UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [x] ba83c98, 4e15db0 (A64, A65) |
 | Options T1 and T2 (`incomingMessageSound`, `titleCardBedFade`, `rigSwitchDuckDb`), keys 9 and 0, DECISIONS rows | SONNET | [x] ba83c98; keys 9 / 0 (A10) |
 | Rig-switch handling: `ListenerTeleported`, Doppler guard (R6) | SONNET | [x] ba83c98: A-RIG gain steps ≤ 0.012 dB, listener checks PASS |
-| Voice chain: narration 2D, phone band baked offline, body vocalisations (S§7) | OPUS | [x] ba83c98 (SONNET; A-VOICE PASS, A67); OPUS check with the mic part |
-| `FtfMicInput`, `FtfMicTrigger`, unit tests on synthetic buffers; `FtfLevelMeter` in FtfLook.UI; keys V and I (S§8) | OPUS (maths) / SONNET (UI) | [ ] |
+| Voice chain: narration 2D, phone band baked offline, body vocalisations (S§7) | OPUS | [x] ba83c98 (SONNET; A-VOICE PASS, A67); OPUS check 2669094: lead/tail fix, e-voice 9/9 (A77) |
+| `FtfMicInput`, `FtfMicTrigger`, unit tests on synthetic buffers; `FtfLevelMeter` in FtfLook.UI; keys V and I (S§8) | OPUS (maths) / SONNET (UI) | [x] 3cadca7, 5eb8e2e, dcce499: A-MIC 57/57, UiLookCheck 50/50, keys V / I (A68-A74) |
 | Audio lines in the F1 panel; new keys in `LookLabKeyMap`, key tour, README.md, LOOKLAB.md | SONNET | [x] ba83c98, 4e15db0: key tour 49/49 PASS; README / LOOKLAB rows K, Y, U, 9, 0 |
-| Renders AR-K, AR-Y, AR-U, AR-X-N, AR-F4/F5/F6/F7 (+ -opt), AR-RIG-opt, AR-TOUR; log | HAIKU | [ ] all but AR-TOUR in `Captures/audio/am3/` (4e15db0, SET-TOTAL 128 PASS, 0 FAIL blocks); AR-TOUR after the mic part |
+| Renders AR-K, AR-Y, AR-U, AR-X-N, AR-F4/F5/F6/F7 (+ -opt), AR-RIG-opt, AR-TOUR; log | HAIKU | [x] 4e15db0, 033429f (AR-TOUR = n-tour, A75); check set 138 PASS, 0 FAIL blocks, 4 WAIVE lines (A58, A59, A76) |
 
 Acceptance: A-PRE, A-K, A-Y, A-U, A-X, A-RISE, A-TAIL, A-NOTIF, A-SILENT-UI (defaults), A-MENU, A-RIG (default), A-STING-SPEC, A-T20, A-VOICE, A-MIC, A-TP and A-LRA on AR-TOUR, A-ASSET, A-LOOK (UiLookCheck with the meter rows). Option renders: message sound onset ≤ 20 ms after the message frame; title-card fade and duck values logged, no target.
 Exit: audio_check + look suite + key tour + Lead approval.

@@ -49,6 +49,8 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | U | audio: located event outside the hall window (evening distant dog, night knock then glass) |
 | 9 | audio: option T1 on / off: message sound on F6 and bed fade on F5 (off by default) |
 | 0 | audio: option T2, rig-switch duck 0 / -12 dB (off by default) |
+| V | audio: mic level meter show / hide; opens / closes the microphone ("Unavailable" without a device, no error) |
+| I | audio: inject one -5 dBFS mic frame (one loud peak; the meter moves for that frame) |
 
 Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 
