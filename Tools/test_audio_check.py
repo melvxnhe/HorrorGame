@@ -598,6 +598,22 @@ class RenderTests(unittest.TestCase):
         write(os.path.join(d, "Beds.wav"), slow)
         _, rows, _ = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--t", "10")
         self.assertEqual(status(rows, "A-MENU.Beds"), ["FAIL"])
+        # AM4: hover / click M max on the UI stem (S§6.1: -22.3 / -16.4 +- 2), found by the `ui` rows "menu hover" / "menu click"
+        ui = np.zeros((total * FS, 2))
+        for at, target in ((20.0, -22.3), (25.0, -19.0)):     # the click 2.6 dB under its range: FAIL
+            b = band_sting(0.15, 0.05, int(at))
+            b = np.pad(np.stack([b, b], 1), ((0, FS), (0, 0)))  # 1 s of silence after it: the 400 ms window fits
+            for _ in range(3):
+                _, mo = am.momentary(b, FS)
+                b *= 10 ** ((target - np.max(mo)) / 20)
+            i = int(at * FS)
+            ui[i:i + len(b)] += b
+        write(os.path.join(d, "UI.wav"), ui)
+        ev = write_events(self.p("menu_ui.csv"), [dict(t=10, cue="rig"), dict(t=20, cue="ui", note="menu hover"), dict(t=25, cue="ui", note="menu click"), dict(t=30, cue="rig")])
+        _, rows, out = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--events", ev, "--cue-regex", "^rig$")
+        self.assertEqual(status(rows, "A-MENU.hover_m_max"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-MENU.click_m_max"), ["FAIL"], out)
+        self.assertAlmostEqual(value(rows, "A-MENU.hover_m_max"), -22.3, delta=0.3)
 
     def test_rig_switch(self):
         w = write(self.p("rig_ok.wav"), set_k_level(lp_noise(40, 40), -31.1))

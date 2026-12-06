@@ -71,8 +71,11 @@ blk e-f4 --target A-NOTIF --tod e
 blk e-f5 --target A-SILENT-UI --tod e
 blk e-f6 --target A-SILENT-UI --tod e
 blk e-f6opt --target A-NOTIF --tod e
-# the F7 render has a warm-up menu cycle first (hitch of the first draw); the checked cycle is the last two `menu` rows
-if [ -e "$A/e-f7.csv" ]; then TM=$(awk -F, '$3=="menu"{print $1}' "$A/e-f7.csv" | tail -2 | paste -sd,); blk e-f7 --target A-MENU --tod e --t "$TM"; fi
+# AM4 (Lead AM3 condition 8): A-MENU is timed from the `rig` swap rows (the frame the menu rig became active), not the DSP-stamped `menu` rows; no warm-up cycle
+# any more (the game path warms the panels, A64 superseded), so the render's two swaps are the checked ones. Hover / click M max (S§6.1) on the UI stem.
+# Older sets (AM3) keep their warm-up cycle: there the checked cycle is the last two `rig` rows.
+# Each stem render is timed from its own log (its own frame clock): --cue-regex '^rig$', last two rows (audio_check t_menu).
+blk e-f7 --target A-MENU --tod e --cue-regex '^rig$'
 blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
 blk e-voice --target A-VOICE --tod e
 # AM3e AR-TOUR (S§11.2: night, every key of S§10.3 in sequence, 300 s from scene load with the drone): A-TP <= -1 dBTP and A-LRA >= 20 LU on the whole mix

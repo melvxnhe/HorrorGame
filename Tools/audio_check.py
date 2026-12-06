@@ -136,6 +136,8 @@ TARGETS = {
     "A-MENU-DOWN":     (60.0, None, "S§11.3 A-MENU dB down within 20 ms of the swap"),
     "A-MENU-WITHIN":   (None, 0.02, "S§11.3 A-MENU s after the swap"),
     "A-MENU-DRONE":    (*c(-23.9, 1.0), "S§11.3 A-MENU drone ST p50"),
+    "A-MENU-HOVER":    (*c(-22.3, 2.0), "S§6.1 menu hover M max LUFS (AM4, Lead AM3 condition 8)"),
+    "A-MENU-CLICK":    (*c(-16.4, 2.0), "S§6.1 menu click M max LUFS (AM4, Lead AM3 condition 8)"),
     "A-RIG-DST":       (None, 0.5, "S§11.3 A-RIG |dST p50| LU in one zone"),
     "A-RIG-LISTENER":  (None, 0.02, "S§11.3 A-RIG listener moved at the swap (s)"),
     "REF-RESIDUAL":    (None, -20.0, "DECISIONS A17 alignment: median residual of the stem against --ref-clip (dB; Vorbis floor about -27)"),
@@ -1412,8 +1414,22 @@ def t_spec(ctx):
 
 def t_lra(ctx):
     lo, hi = ctx.window(ctx.main)
-    lra = am.loudness_range(am.segment(ctx.main.x, FS, lo, hi), FS)
+    seg = am.segment(ctx.main.x, FS, lo, hi)
+    lra = am.loudness_range(seg, FS)
     ctx.rep.rng("A-LRA.lra_lu", lra, "A-LRA-TOUR" if ctx.a.mode == "tour" else "A-LRA-WALK")
+    if ctx.a.mode == "tour":
+        # AM4 (Lead AM3 condition 7, DECISIONS A82 / A76): the parts of the LRA as information: the gated ST distribution (EBU Tech 3342 gates, as
+        # audiometrics.loudness_range) p10 / p95, and the short-term maximum minus p10 (the range the scares actually span over the quiet beds)
+        _, st = am.short_term(seg, FS, 0.1)
+        st = st[np.isfinite(st) & (st > -70.0)]
+        if len(st) >= 2:
+            rel = 10.0 * math.log10(np.mean(10.0 ** (st / 10.0))) - 20.0
+            g = st[st > rel]
+            p10, p95, mx = float(np.percentile(g, 10)), float(np.percentile(g, 95)), float(np.max(st))
+            ctx.rep.info("A-LRA.st_p10_lufs", p10)
+            ctx.rep.info("A-LRA.st_p95_lufs", p95)
+            ctx.rep.info("A-LRA.st_max_lufs", mx)
+            ctx.rep.info("A-LRA.st_max_minus_p10_lu", mx - p10)
 
 
 def t_roll(ctx):
@@ -1492,29 +1508,62 @@ def t_silent_ui(ctx):
     ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(d), "A-SILENT-DST")
 
 
+def _own_times(ctx, sig, fallback):
+    """AM4: the swap times of a stem render from its OWN event log (<stem wav>.csv next to the real file), with the same cue regex, last two; a stem
+    render has its own frame clock, so `rig` rows (frame clock) differ between renders by up to a frame. Fallback: the times of the mix."""
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if not ctx.a.cue_regex or not os.path.exists(path):
+        return fallback
+    rx = re.compile(ctx.a.cue_regex, re.I)
+    t = sorted(e["t"] for e in read_events(path) if rx.search(e["cue"]) and not math.isnan(e["t"]))
+    return t[-2:] if t else fallback
+
+
 def t_menu(ctx):
     ts = need_times(ctx, "A-MENU", "menu")
     if not ts:
         return
+    ts = ts[-2:]                          # AM4: the last swap in / out pair (an AM3 render has a warm-up cycle first)
     t0 = ts[0]
+    ctx.rep.info("A-MENU.swap_times_s", ";".join(f"{v:.5f}" for v in ts), ctx.a.cue_regex or DEFAULT_CUE["menu"])
     for name in ("Beds", "Underscore", "Positional", "Footsteps"):
         sig = ctx.stem_opt(name)          # AM3d: only stems that were rendered; a missing one falls back to the mix, which holds the menu drone, so it is skipped
         if sig is None:
             ctx.rep.info(f"A-MENU.{name}", "no_stem_render")
             continue
+        own = _own_times(ctx, sig, ts)
+        t0, end = own[0], (own[1] if len(own) > 1 else sig.dur)
         te, e = sig.env()
         r = (te >= t0 - 3.0) & (te <= t0 - 0.05)
         med = float(np.median(e[r])) if r.any() else 0.0
         if med <= 1e-7:
             ctx.rep.info(f"A-MENU.{name}", "silent_before_swap")
             continue
-        end = ts[1] if len(ts) > 1 else sig.dur
         aft = (te >= t0 + 0.02) & (te <= end - 0.05)
         worst = float(e[aft].max()) if aft.any() else 0.0
         down = am.db_amp(med) - am.db_amp(worst) if worst > 0 else float("inf")
         ctx.rep.rng(f"A-MENU.{name}_down_db_after_20ms", down, "A-MENU-DOWN")
+        # the instant of the cut (envelope 60 dB below the level before), as information: after the swap row of this render
+        cut = np.flatnonzero((te >= t0 - 0.05) & (e < med * 10 ** (-60.0 / 20.0)))
+        ctx.rep.info(f"A-MENU.{name}_cut_minus_swap_ms", (te[cut[0]] - t0) * 1000.0 if len(cut) else float("nan"))
+    t0 = ts[0]
     end = ts[1] if len(ts) > 1 else ctx.main.dur
     ctx.rep.rng("A-MENU.drone_st_p50_lufs", ctx.main.st_p50(t0 + 1.0, end), "A-MENU-DRONE")
+    # AM4 (Lead AM3 condition 8): hover / click M max (S§6.1) on the UI stem, each sound on its own (the next `ui` row or 1.5 s, whichever is first)
+    ui = ctx.stem_opt("UI")
+    rows = [e for e in ctx.events if e["cue"] == "ui" and not math.isnan(e["t"])]
+    for kind, key in (("hover", "A-MENU-HOVER"), ("click", "A-MENU-CLICK")):
+        sel = [e for e in rows if (e.get("note") or "").strip() == "menu " + kind]
+        if ui is None or not sel:
+            ctx.rep.info(f"A-MENU.{kind}_m_max", "no_UI_stem" if ui is None else "no_row", "UI stem render with `ui` rows 'menu " + kind + "'")
+            continue
+        tm, mo = ui.mo()
+        for i, e in enumerate(sel, 1):
+            nxt = [x["t"] for x in rows if x["t"] > e["t"] + 1e-3]
+            hi = min([e["t"] + 1.5] + nxt)
+            m = (tm >= e["t"] + 0.01) & (tm <= hi + 0.4)
+            v = mo[m & np.isfinite(mo)]
+            ctx.rep.rng(f"A-MENU.{kind}{i if len(sel) > 1 else ''}_m_max_lufs", float(np.max(v)) if len(v) else float("nan"), key)
 
 
 def t_rig(ctx):
