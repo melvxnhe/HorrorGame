@@ -15,6 +15,7 @@
 //                                Timeline zero (S§11.1): 5 s after scene load (evening), 95 s (night); n-open starts at scene load. Cars off except e-cars.
 //   -ftfAudioOut <file.wav>      output WAV (the event log is written next to it as .csv, the report as .txt)
 //   -ftfAudioTimeout <seconds>   real-time limit (default 1800)
+//   -ftfCommit <hash>            the commit of the build, printed in the report header (audio_render.sh passes Builds/Linux/build_commit.txt, AM4)
 //   -ftfAudioMode tap|renderer   capture mode (default tap: AudioRenderer gives no samples in this container, DECISIONS A-rows)
 //   -ftfAudioStem <leaf>         stem render: every AudioSource whose mixer group is not that leaf (Beds, Underscore, Positional, Props) is muted every frame
 //                                (pooled and spawned sources included; S§11.1 review B-03). e-roll defaults to the Props stem (only the test tone).
@@ -700,7 +701,8 @@ namespace LookLab
 
         void WriteReport(string report)
         {
-            try { File.WriteAllText(Path.ChangeExtension(outPath, ".txt"), "Scenario " + scenario + ", Linux player, " + DateTime.UtcNow.ToString("u") + "\n" + report); }
+            string commit = LookLabArgs.Value(Environment.GetCommandLineArgs(), "-ftfCommit");     // AM4: the build's commit (audio_render.sh reads build_commit.txt)
+            try { File.WriteAllText(Path.ChangeExtension(outPath, ".txt"), "Scenario " + scenario + ", Linux player, " + DateTime.UtcNow.ToString("u") + ", build commit " + (string.IsNullOrEmpty(commit) ? "unknown" : commit) + "\n" + report); }
             catch (Exception e) { Debug.LogError("FTF-AUDIO report write failed: " + e.Message); }
             foreach (var line in (report ?? "").Split('\n')) if (line.Trim().Length > 0) Debug.Log("FTF-AUDIO " + line.TrimEnd());
         }

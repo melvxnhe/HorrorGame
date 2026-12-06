@@ -1,7 +1,7 @@
 // FtfUiAudio.cs  -  the UI and menu sounds of S§6.1 plus the two options of DECISIONS A10 (T1, T2). The package never reads keys or UI objects: the host calls
 // OnNotificationShown() on the frame the banner's Show() ran, OnTextingChanged / OnTitleCardChanged when those windows open / close, PlayHover / PlayClick for menu
 // entries; the menu rig is passed in (`switcher`, `menuRig`).
-//   * Notification (key F4, KS§8): FtfUI_Notification, 2D, UI leaf, starts on the Show() frame: AudioSource.PlayScheduled one DSP block ahead, stamped on the DSP
+//   * Notification (key F4, KS§8): FtfUI_Notification, 2D, UI leaf, starts on the Show() frame: AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead (A61), stamped on the DSP
 //     clock (`notif` row; A-NOTIF <= 20 ms, DECISIONS A15).
 //   * Title card (F5) and texting window (F6): NO sound and no bed change by default (S§6.1, A-SILENT-UI; Ep 1 KS§6, KS§8).
 //     T1 `incomingMessageSound` (default off): opening the texting window plays the notification.   T1 `titleCardBedFade` (default off): the beds fade
@@ -72,7 +72,8 @@ public class FtfUiAudio : MonoBehaviour
 
     // ------------------------------------------------------------------ notification, texting, title card
 
-    /// <summary>Call in the frame the banner's Show() ran (key F4): the sound starts one DSP block later, sample accurate, stamped on the DSP clock.</summary>
+    /// <summary>Call in the frame the banner's Show() ran (key F4): the sound starts `scheduleLeadBlocks` (2) DSP blocks later (about 43 ms, A61 / A80), sample accurate, stamped on the DSP clock;
+    /// a `frame` row marks the visual frame (AM4).</summary>
     public void OnNotificationShown()
     {
         var pl = P; if (pl == null || notification == null) { LastEvent = "F4: no cue"; return; }

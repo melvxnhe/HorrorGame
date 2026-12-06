@@ -462,16 +462,24 @@ namespace LookLab
             if (shotStage != 0) return;
             MakeStyles();
             GUI.depth = -32001;                                           // above the screen fade (-32000)
+            const float lh = 17f, pad = 8f;
+            float leftW = 420f, rightW = 520f;
+            float h1 = pad * 2 + lh * (overlayRows.Count + 1);
+            float h2 = pad * 2 + lh * (stateRows.Count + 1) + lh * (externalRows.Count + 2) + 8;
             float sc = Mathf.Max(1f, Screen.height / 1080f);
+            if (LookLabOverlayState.panelVisible)
+            {
+                // AM4 (DECISIONS A78): the panel is laid out for 1080 rows; on a shorter (720p) or narrower screen it is scaled down until both panels and the
+                // toast line fit, instead of running off the bottom. Only the debug panel changes; the picture is not touched.
+                float needH = 8f + Mathf.Max(h1, h2) + 8f + 34f, needW = 8f + leftW + 8f + rightW + 8f;
+                sc = Mathf.Min(sc, Mathf.Min(Screen.height / needH, Screen.width / needW));
+            }
             var oldM = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             float vw = Screen.width / sc, vh = Screen.height / sc;
 
             if (LookLabOverlayState.panelVisible)
             {
-                const float lh = 17f, pad = 8f;
-                float leftW = 420f, rightW = 520f;
                 // keys panel
-                float h1 = pad * 2 + lh * (overlayRows.Count + 1);
                 Box(new Rect(8, 8, leftW, h1), 0.72f);
                 GUI.Label(new Rect(8 + pad, 8 + pad, leftW, lh + 4), "LOOK LAB  -  debug keys (F1 hides)", headStyle);
                 for (int i = 0; i < overlayRows.Count && i < LookLabKeyMap.Overlay.Length; i++)
@@ -483,7 +491,6 @@ namespace LookLab
                 // state panel
                 float x2 = 8 + leftW + 8;
                 if (x2 + rightW > vw) x2 = Mathf.Max(8, vw - rightW - 8);
-                float h2 = pad * 2 + lh * (stateRows.Count + 1) + lh * (externalRows.Count + 2) + 8;
                 Box(new Rect(x2, 8, rightW, h2), 0.72f);
                 GUI.Label(new Rect(x2 + pad, 8 + pad, rightW, lh + 4), "State", headStyle);
                 for (int i = 0; i < stateRows.Count; i++) GUI.Label(new Rect(x2 + pad, 8 + pad + lh * (i + 1) + 4, rightW - 2 * pad, lh), stateRows[i], textStyle);

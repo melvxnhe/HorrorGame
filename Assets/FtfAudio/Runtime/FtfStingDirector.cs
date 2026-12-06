@@ -7,7 +7,7 @@
 //     (S§6.1); optional doorbell repeat (S§6.3: first +10 s, then every 12-23 s integer-uniform), OFF in the Look Lab.
 //   * Death stack (key X, KS§5.3): `Death` snapshot + glitch + heartbeat on the SAME frame as the visual death stack; restore (2.0 s) when it is cleared.
 // S§6.3: a sting that is still playing (or scheduled) is never restarted; a second press while it plays is ignored and logged.
-// Starts that must meet 20 ms (A-X) use AudioSource.PlayScheduled one DSP block ahead (FtfAudioPlayer.PlayCueScheduled) and are stamped on the DSP clock
+// Starts that must meet 20 ms (A-X) use AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead, about 43 ms (FtfAudioPlayer.PlayCueScheduled; A61 / A80) and are stamped on the DSP clock
 // (DECISIONS A15, AM2 condition 8). Every event is written to FtfAudioEventLog (marks `prescare`, `snapshot`, `death`, `located`, plus the cue rows).
 using System;
 using System.Globalization;
