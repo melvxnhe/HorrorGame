@@ -403,7 +403,56 @@ class RenderTests(unittest.TestCase):
         # evening level 5 LU too loud
         wl = write(self.p("fl.wav"), x * 10 ** (5.0 / 20))
         _, rows, _ = run("render", wl, "--target", "A-FEET-E", "--events", ev)
-        self.assertEqual(status(rows, "A-FEET-E"), ["FAIL"])
+        self.assertEqual(status(rows, "A-FEET-E.median"), ["FAIL"])
+
+    def test_feet_window_onset_and_clip_length(self):
+        # AM2 Lead condition 1 / S§11.3: the step window runs from the detected onset (here 9 ms before the log stamp, as measured in AM2)
+        # to onset + clip length / pitch; the clip is found by the log's name under the surface folders (--clips-dir).
+        clips = os.path.join(self.d, "clips")
+        lib = {}
+        for k in range(4):
+            for surf, off in (("Wood", 0.0), ("Carpet", 1.0)):
+                name = f"FtfStep_{surf}_{k:02d}"
+                b = burst(0.20 + 0.05 * k, seed=60 + k, tau=0.04) * 10 ** (off / 20)
+                write(os.path.join(clips, surf, name + ".wav"), b[:, None])
+                lib[name] = b
+        rng = np.random.default_rng(7)
+        x = np.zeros((int(20 * FS), 2))
+        rows_, expect = [], []
+        for i in range(20):
+            surf = "Carpet" if i % 4 == 3 else "Wood"
+            name = f"FtfStep_{surf}_{i % 4:02d}"
+            pitch, gdb = rng.uniform(0.97, 1.03), rng.uniform(-1, 1)
+            c = lib[name]
+            n = int(round(len(c) / pitch))
+            y = np.interp(np.arange(n) * pitch, np.arange(len(c)), c) * 10 ** (gdb / 20)
+            stamp = 1.0 + 0.725 * i
+            a = int(round((stamp - 0.009) * FS))
+            x[a:a + n, 0] += y
+            x[a:a + n, 1] += y
+            expect.append((surf, am.k_weighted_level(np.stack([y, y], 1), FS)))
+            rows_.append(dict(t=f"{stamp:.4f}", cue="step", clip=name, gainDb=f"{gdb:.3f}", pitch=f"{pitch:.4f}", surface=surf, group="Footsteps"))
+        scale = -35.5 - float(np.median([v for _, v in expect]))
+        x *= 10 ** (scale / 20)
+        w = write(self.p("feet_win.wav"), x)
+        ev = write_events(self.p("feet_win.csv"), rows_)
+        _, rows, out = run("render", w, "--target", "A-FEET-E", "--events", ev, "--clips-dir", clips)
+        self.assertIn("onset_matched_20_of_20_clip_found_20_of_20_onset_minus_stamp_ms_mean_-8.9_min_-9.0_max_-8.9", out)  # burst sample 0 is 0
+        self.assertEqual(status(rows, "A-FEET-E"), ["PASS", "PASS"], out)
+        self.assertAlmostEqual(value(rows, "A-FEET-E.median"), -35.5, delta=0.02)
+        car = np.median([v for s_, v in expect if s_ == "Carpet"]) - np.median([v for s_, v in expect if s_ == "Wood"])
+        self.assertAlmostEqual(value(rows, "A-CARPET"), car, delta=0.02)
+        # clip not found: the window falls back to --step-len (here 0.6 s, longer than every clip) and reads lower
+        _, rows, out = run("render", w, "--target", "A-FEET-E", "--events", ev, "--clips-dir", self.p("no_clips"), "--step-len", "0.6")
+        self.assertIn("clip_found_0_of_20", out)
+        self.assertLess(value(rows, "A-FEET-E.median"), -36.5, out)
+        # a step whose audio is missing: no onset within 50 ms -> FAIL
+        x2 = x.copy()
+        a = int(round((1.0 + 0.725 * 5 - 0.009) * FS))
+        x2[a:a + int(0.5 * FS)] = 0
+        w2 = write(self.p("feet_win_gap.wav"), x2)
+        _, rows, out = run("render", w2, "--target", "A-FEET-E", "--events", ev, "--clips-dir", clips)
+        self.assertEqual(status(rows, "A-FEET-E.onsets_matched"), ["FAIL"], out)
 
     # ---- stings ------------------------------------------------------------------------------------
     def big_scare(self, name, t_cut=60.0, t_sting=64.5, tod_bed=-39.6, total=100.0):

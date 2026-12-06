@@ -36,7 +36,9 @@ MODE render   (S§11.3 render targets; --target ID[,ID...] ; ID = key of RENDER_
   --t a,b,c        explicit event times (s); otherwise taken from the event log by --cue-regex (default per target)
   --window a,b     restrict the measurement to [a,b] s (A-ANCH, A-BED, A-QUIET, A-LRA, A-TP)
   --mode walk|sprint|tour   A-INT (walk or sprint segment), A-LRA (walk <= 6 LU, tour >= 20 LU)
-  --step-len S     clip length used for the step window of A-FEET (default 0.30 s; --clips-dir looks it up per clip)
+  --clips-dir DIR  where the footstep clips named in the log are found (recursive; default Assets/FtfAudio/Audio/Foley/Footsteps).
+                   A-FEET window (S§11.3): detected onset nearest the log stamp (within 50 ms) to onset + clip length / pitch
+  --step-len S     window length for a step whose clip is not found (default 0.30 s)
   --ep1-exact      A-JIT expects pitch 1.00 and gain 0 (FtfFootsteps.ep1Exact)
   --dists 1,2,4,8 --min-dist 1 --seg-len 3   A-ROLL
 
@@ -988,30 +990,85 @@ def _step_events(ctx, events=None, cue=None):
     return step_stats(ctx.events if events is None else events, cue or ctx.a.step_cue)
 
 
+FOOTSTEP_CLIPS = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio", "Foley", "Footsteps"))  # S§5.5 surface folders
+ONSET_DB = -60.0      # step onset: first sample within 60 dB of the stem's peak ...
+ONSET_GAP_S = 0.020   # ... after at least 20 ms below that (the stem is digital zero between steps, AM2 Lead finding 1)
+ONSET_MATCH_S = 0.050  # an onset belongs to a log step when it is within 50 ms of the stamp (measured -18.4 .. +3.0 ms, AM2 Lead)
+
+
+def _clip_index(ctx):
+    """{clip name without extension (lower case): path} of every audio file under --clips-dir, else under the footstep surface folders
+    Assets/FtfAudio/Audio/Foley/Footsteps/<Surface>/ (S§5.5); the log's clip column names the file (AM3, AM2 Lead condition 1)."""
+    if getattr(ctx, "_clips", None) is None:
+        root = ctx.a.clips_dir or FOOTSTEP_CLIPS
+        ctx._clips = {}
+        for d, _, files in os.walk(root):
+            for fn in sorted(files):
+                if fn.lower().endswith(AUDIO_EXT):
+                    ctx._clips.setdefault(os.path.splitext(fn)[0].lower(), os.path.join(d, fn))
+    return ctx._clips
+
+
 def _clip_len(ctx, clip):
-    if ctx.a.clips_dir and clip:
-        for ext in AUDIO_EXT:
-            f = os.path.join(ctx.a.clips_dir, clip if clip.lower().endswith(AUDIO_EXT) else clip + ext)
-            if os.path.exists(f):
-                return sf.info(f).duration
-    return ctx.a.step_len
+    """Length (s) of the clip named in the log, None when no file of that name is found."""
+    if not clip:
+        return None
+    f = _clip_index(ctx).get(os.path.splitext(clip)[0].lower() if clip.lower().endswith(AUDIO_EXT) else clip.lower())
+    return sf.info(f).duration if f else None
 
 
-def step_levels(ctx, sig, events):
-    """K-weighted level of each step window (onset .. onset + clip length) on the stereo Footsteps render."""
-    out = []
+def step_onsets(sig):
+    """Sample-accurate onsets (s) on a Footsteps stem: the first sample whose |x| (max over channels) is within ONSET_DB of the stem's peak
+    after at least ONSET_GAP_S below that threshold."""
+    x = sig.x if sig.x.ndim == 1 else np.max(np.abs(sig.x), axis=1)
+    x = np.abs(x)
+    pk = float(x.max()) if x.size else 0.0
+    if pk <= 0:
+        return np.zeros(0)
+    act = x > pk * 10 ** (ONSET_DB / 20)
+    gap = int(round(ONSET_GAP_S * sig.fs))
+    c = np.concatenate([[0], np.cumsum(act)])
+    i = np.arange(len(act))
+    before = c[i] - c[np.maximum(0, i - gap)]
+    return np.flatnonzero(act & (before == 0)) / sig.fs
+
+
+def step_levels(ctx, sig, events, tag=None):
+    """S§11.3 A-FEET window (AM2 Lead condition 1): K-weighted level of each step from its detected audio onset (the onset nearest to the log
+    stamp, within ONSET_MATCH_S) to onset + clip length / pitch, on the stereo Footsteps render. The clip is found by the log's clip name
+    (_clip_index). A step without a matched onset starts at its stamp, a clip not found falls back to --step-len; both are counted on an
+    INFO line (and A-FEET-E fails on an unmatched step). Returns [(event, level)]."""
+    out, matched, found, lag = [], 0, 0, []
+    on = step_onsets(sig)
     for e in step_stats(events, ctx.a.step_cue)["events"]:
-        seg = am.segment(sig.x, FS, e["t"], e["t"] + _clip_len(ctx, e["clip"]))
+        t0 = e["t"]
+        if len(on):
+            j = int(np.argmin(np.abs(on - e["t"])))
+            if abs(on[j] - e["t"]) <= ONSET_MATCH_S:
+                t0 = float(on[j]); matched += 1; lag.append(t0 - e["t"])
+        L = _clip_len(ctx, e["clip"])
+        if L is None:
+            L = ctx.a.step_len
+        else:
+            found += 1
+            pitch = e["pitch"] if np.isfinite(e["pitch"]) and e["pitch"] > 0 else 1.0
+            L /= pitch
+        seg = am.segment(sig.x, FS, t0, t0 + L)
         out.append((e, am.k_weighted_level(seg, FS) if len(seg) else float("nan")))
-    return out
+    if tag:
+        n = len(out)
+        lg = f"_onset_minus_stamp_ms_mean_{np.mean(lag) * 1e3:.1f}_min_{np.min(lag) * 1e3:.1f}_max_{np.max(lag) * 1e3:.1f}" if lag else ""
+        ctx.rep.info(f"{tag}.window", f"onset_matched_{matched}_of_{n}_clip_found_{found}_of_{n}{lg}", "onset..onset+clip_len/pitch(S§11.3)")
+    return out, matched
 
 
 def t_feet_e(ctx):
     sig = ctx.stem("Footsteps")
-    lv = step_levels(ctx, sig, ctx.events)
+    lv, matched = step_levels(ctx, sig, ctx.events, "A-FEET-E")
     if not lv:
         ctx.rep.flag("A-FEET-E.steps", False, 0, "events needed (--events)")
         return
+    ctx.rep.flag("A-FEET-E.onsets_matched", matched == len(lv), f"{matched}/{len(lv)}", "every_step_has_an_audio_onset_within_50ms")
     vals = np.array([v for _, v in lv if np.isfinite(v)])
     ctx.rep.info("A-FEET-E.n_steps", len(vals))
     ctx.rep.rng("A-FEET-E.median_k_level_lufs", float(np.median(vals)), "A-FEET-E")
@@ -1026,8 +1083,8 @@ def t_feet_n(ctx):
     if ctx.ref is None:
         ctx.rep.flag("A-FEET-N.ref", False, "missing", "--ref evening feet WAV (+ --ref-events)")
         return
-    night = step_levels(ctx, ctx.stem("Footsteps"), ctx.events)
-    ev = step_levels(ctx, ctx.ref, ctx.ref_events)
+    night, _ = step_levels(ctx, ctx.stem("Footsteps"), ctx.events, "A-FEET-N.night")
+    ev, _ = step_levels(ctx, ctx.ref, ctx.ref_events, "A-FEET-N.evening")
     if not (night and ev):
         ctx.rep.flag("A-FEET-N.steps", False, 0, "events for both renders")
         return
