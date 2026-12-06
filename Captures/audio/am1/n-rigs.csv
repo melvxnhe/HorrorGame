@@ -1,0 +1,26 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,5220,scenario,,0,1,,,,,,0.34488,1.68,1.09265,,,n-rigs start; scene time 5.00 s
+0.51994,5246,bed,FtfBed_Night,-15.14,1,,,,Beds,,0.34488,1.68,1.09265,,,play t=5.51 fadeIn 3 s
+2.00287,5320,rigswitch,,0,1,,,,,,0.34488,1.68,1.09265,,,to Sofa started
+3.50736,5395,teleport,,0,1,,,,,,0.34488,1.68,1.09265,,,4.13 m to Sofa
+3.50741,5395,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,,swap
+3.5086,5395,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,,after swap
+5.51111,5495,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,,to Desk started
+7.01406,5570,teleport,,0,1,,,,,,3.4,1.05,3.8,,,2.72 m to Desk
+7.01407,5570,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,,swap
+7.01443,5570,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,,after swap
+9.0213,5670,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,,to Bed started
+10.52553,5745,teleport,,0,1,,,,,,4.85,1.2,1.5,,,9.98 m to Bed
+10.52554,5745,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,,swap
+10.52586,5745,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,,after swap
+10.5453,5746,zone,,0,1,,,,,,14.7,1.25,3.1,,,Quiet_Bedroom quiet target -29.14 dB
+12.52871,5845,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,,to Menu started
+14.03163,5920,teleport,,0,1,,,,,,14.7,1.25,3.1,,,13.69 m to Menu
+14.03165,5920,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,,swap
+14.03206,5920,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,,after swap
+14.0516,5921,zone,,0,1,,,,,,3,1.5,-4,,,Loud (default) loud target -15.14 dB
+16.03908,6020,rigswitch,,0,1,,,,,,3,1.5,-4,,,to Walking started
+17.54436,6095,teleport,,0,1,,,,,,3,1.5,-4,,,5.75 m to Walking
+17.54438,6095,rig,Walking,0,1,0.34488,1.68,1.09265,,,0.34488,1.68,1.09265,,,swap
+17.54468,6095,listener,Walking,0,1,0.34488,1.68,1.09265,,,0.34488,1.68,1.09265,,,after swap
+19.54836,6195,scenario,,0,1,,,,,,0.34488,1.68,1.09265,,,n-rigs end

@@ -2,7 +2,8 @@
 // AudioRenderer delivers no samples in this container, so the default capture is the real-time tap on the AudioListener
 // (FtfAudioCaptureMode.ListenerTap, S§14 R3 b; DECISIONS A2). Arguments:
 //   -ftfAudioRender <scenario>   scenario name: step0 (S§11.1 Step 0 calibration) or <e|n>-<kind> (S§11.2, AM1): e-walk, n-walk, e-quiet, n-quiet,
-//                                e-step, n-step, n-open, e-loop, n-loop, e-cars, e-roll, e-rig. e = LookLab_Evening, n = LookLab_Night (loaded by this script).
+//                                e-step, n-step, n-open, e-loop, n-loop, e-cars, e-roll, e-rig, e-rigs, n-rigs. e = LookLab_Evening, n = LookLab_Night (loaded by this script).
+//                                e-rigs / n-rigs: the A-LIST play-mode test (S§11.3): every rig of the switcher in turn with fades, then back to Walking.
 //                                Timeline zero (S§11.1): 5 s after scene load (evening), 95 s (night); n-open starts at scene load. Cars off except e-cars.
 //   -ftfAudioOut <file.wav>      output WAV (the event log is written next to it as .csv, the report as .txt)
 //   -ftfAudioTimeout <seconds>   real-time limit (default 1800)
@@ -12,7 +13,8 @@
 //   -ftfAudioKeepCameras         keep the cameras rendering (default: every Camera is disabled, so software-rendered frames keep the
 //                                real-time 50 fps the tap needs; the picture is not judged in audio renders)
 // Exit code: 0 = render written, 2 = bad arguments, 3 = timeout, 4 = AudioRenderer delivered no samples, 5 = render guards failed
-// (|frames written - DSP elapsed| > 0.05 s, mean frame time outside 0.0195-0.0210 s, or more than 1 % of frames over 30 ms; AM0 condition 6).
+// (|frames written - DSP elapsed| > 0.05 s, mean frame time outside 0.0195-0.0210 s, or more than 1 % of frames over 30 ms; AM0 condition 6),
+// 6 = A-LIST failed (S§11.3, every AM1 scenario audits it every frame: exactly one enabled AudioListener, its parent never changes).
 using System;
 using System.Collections;
 using System.Diagnostics;
@@ -127,7 +129,7 @@ namespace LookLab
         readonly StringBuilder rep = new StringBuilder();
         float lead; double t0;
 
-        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig" };
+        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs" };
 
         bool ParseScenario(string sc)
         {
@@ -146,6 +148,7 @@ namespace LookLab
         /// <summary>Stems and camera upkeep, every frame (S§11.1 review B-03: pooled and spawned sources included).</summary>
         void LateUpdate()
         {
+            AuditListeners();
             // Stems are muted from the first frame a stem is chosen, not only while the capture runs: the tap's first DSP block already
             // holds audio mixed before Begin() (n-open: the drone started at scene load leaked into the Beds stem for 0.5 s).
             if (!string.IsNullOrEmpty(stem))
@@ -157,6 +160,30 @@ namespace LookLab
                 camsDirty = false;
                 foreach (var cam in FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) cam.enabled = false;
             }
+        }
+
+        // ---- A-LIST (S§11.3, S§10.1, S§10.2): exactly one enabled AudioListener at all times, its parent never changes. Audited every
+        // frame from the moment the scenario scene is set up (follower found) to the end; a breach fails the render with exit code 6.
+        int listMin = int.MaxValue, listMax, listFrames, listParentChanges; Transform listParent, listObj; bool listArmed;
+        void AuditListeners()
+        {
+            if (!listArmed) return;
+            int n = 0; AudioListener one = null;
+            foreach (var l in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (l.isActiveAndEnabled) { n++; one = l; }
+            listFrames++; listMin = Mathf.Min(listMin, n); listMax = Mathf.Max(listMax, n);
+            if (n == 1)
+            {
+                if (listObj == null) { listObj = one.transform; listParent = listObj.parent; }
+                else if (one.transform != listObj || one.transform.parent != listParent) { listParentChanges++; listObj = one.transform; listParent = listObj.parent; }
+            }
+        }
+        bool ListPass(out string line)
+        {
+            bool ok = listFrames > 0 && listMin == 1 && listMax == 1 && listParentChanges == 0;
+            line = "FTF-CHECK A-LIST enabled AudioListeners min " + (listFrames > 0 ? listMin : 0) + " max " + listMax + " over " + listFrames + " frames, listener object or parent changes " +
+                   listParentChanges + " (parent " + (listParent != null ? listParent.name : "none") + "): " + (ok ? "PASS" : "FAIL");
+            return ok;
         }
 
         Transform Pose(string name) { return poses != null ? poses.Find(name) : null; }
@@ -188,7 +215,8 @@ namespace LookLab
             viewer = FindFirstObjectByType<LookLabViewer>(); keys = FindFirstObjectByType<LookLabAudioKeys>(); follower = FindFirstObjectByType<FtfListenerFollower>();
             var pg = GameObject.Find("CapturePoses"); poses = pg != null ? pg.transform : null;
             if (ctl == null || switcher == null || viewer == null || keys == null || follower == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
-            lead = kind == "open" ? 0f : (night ? 95f : 5f);
+            listArmed = true;
+            lead = kind == "open" ? 0f : (night && kind != "rigs" ? 95f : 5f);                // rigs: listener test only, no level judged
             Note("scenario " + scenario + ": scene " + sceneName + ", stem " + (stem ?? "all") + ", lead " + lead + " s, profile " + ctl.profile.name);
             if (kind != "cars") ctl.SetCarsEnabled(false);                                  // S§11.1 "cars off" in every render except AR-CARS
             Stand();
@@ -229,15 +257,18 @@ namespace LookLab
                 case "cars": total = 120f; yield return WaitClock(total); break;
                 case "roll": total = 12f; yield return Roll(); break;
                 case "rig": total = 40f; yield return Rig(); break;
+                case "rigs": yield return Rigs(); total = (float)(cap.Clock - t0); break;
             }
             FtfAudioEventLog.Mark("scenario", scenario + " end");
             Note("scenario ended at clock " + cap.Clock.ToString("0.000", CultureInfo.InvariantCulture) + " s (planned " + total + " s)");
             Note("ambience: zone " + ctl.ZoneName + ", bed " + ctl.BedDb.ToString("0.0", CultureInfo.InvariantCulture) + " dB, forced " + ctl.Forced + ", cars active " + ctl.CarsActive +
                  ", alarm " + ctl.Alarm + ", listener rig " + follower.RigName + ", teleports " + follower.TeleportCount);
             cap.Finish();
+            string listLine; bool listOk = ListPass(out listLine); Note(listLine);
             string why; bool ok = cap.GuardsPass(out why);
             WriteReport(rep.ToString() + cap.GuardReport() + "\n");
             if (!ok) { Fail("render guards: " + why, 5); yield break; }
+            if (!listOk) { Fail("A-LIST: " + listLine, 6); yield break; }
             Quit(0);
         }
 
@@ -333,6 +364,24 @@ namespace LookLab
                 FtfAudioEventLog.Mark("rigswitch", "done after " + (cap.Clock - req).ToString("0.000", CultureInfo.InvariantCulture) + " s");
             }
             yield return WaitClock(40);
+        }
+
+        // ---- rigs (A-LIST play-mode test, S§11.3): every rig of the switcher in turn (1 / 0.5 / 1 s fades), 1 s on each, then back to rig 0
+        IEnumerator Rigs()
+        {
+            switcher.RigChanged += (a, b) => camsDirty = true;
+            yield return WaitClock(t0 + 2.0);
+            int n = switcher.rigs.Count;
+            Note("rigs: " + n + " in the switcher");
+            for (int k = 1; k <= n; k++)
+            {
+                int i = k % n;                                                             // ..., then rig 0 (Walking) again
+                bool ok = switcher.SwitchTo(i);
+                FtfAudioEventLog.Mark("rigswitch", "to " + (switcher.rigs[i] != null ? switcher.rigs[i].rigName : "null") + " " + (ok ? "started" : "REFUSED"));
+                if (!ok) Note("WARN switch to rig " + i + " refused");
+                while (ok && switcher.IsSwitching) yield return null;
+                yield return WaitClock(cap.Clock + 1.0);
+            }
         }
 
         void WriteReport(string report)
