@@ -252,7 +252,7 @@ Exit: audio_check + look suite + Lead approval.
 | (AM1 condition) A1 quote confirmation in HUMAN_TODO.md | HAIKU | [x] H15 |
 | (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [ ] |
 | `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [ ] |
-| Kenney footstep sets wood, carpet, grass, concrete: trim, level-match within 3 LU, 48 kHz, CREDITS rows | HAIKU | [ ] |
+| Footstep sets wood, carpet, grass, paving: trim, level-match within 3 LU, 48 kHz, CREDITS rows (synthesised sets, the human's choice over Kenney, DECISIONS A20) | HAIKU | [x] 26 clips, asset check 199/199 with the rest of `Audio/` |
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [ ] |
 | No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [ ] |
 | Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [ ] |
