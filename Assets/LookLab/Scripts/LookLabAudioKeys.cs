@@ -1,6 +1,6 @@
 // LookLabAudioKeys.cs  -  demo only. The debug keys of the ambience (S§10.3): R alarm clock start / stop, 6 spawn one car now (evening),
 // 7 force the other bed level, 8 footsteps ep1Exact on/off (S§5.4), K big sting with pre-dip, Y soft sting, U located event (S§6.1), 9 options T1 on/off,
-// 0 option T2 (rig-switch duck -12 dB / 0 dB; DECISIONS A10). Keys come from the key table (LookLabKeyMap / LookLabKeys, DECISIONS LL16); the actions are plain
+// 0 option T2 (rig-switch duck -12 dB / 0 dB; DECISIONS A10), V mic meter show / hide + mic open / close, I inject a -5 dBFS mic frame (S§8.4). Keys come from the key table (LookLabKeyMap / LookLabKeys, DECISIONS LL16); the actions are plain
 // FtfAmbienceController calls, so the audio capture scenarios call the same Press* methods. Every press leaves a `key` mark in the event log.
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,6 +13,9 @@ namespace LookLab
         public FtfFootsteps footsteps;
         public FtfStingDirector director;
         public FtfUiAudio ui;
+        public FtfMicInput mic;
+        [Tooltip("The meter instance (FtfLook.UI); its level comes from mic.onMeter as a persistent call (S§8.3).")]
+        public FtfLevelMeter meter;
         public string LastAction { get; private set; }
 
         public void PressAlarm() { Mark("R alarm"); if (ambience != null) ambience.AlarmToggle(); }
@@ -46,6 +49,18 @@ namespace LookLab
             Mark("0 option T2 duck " + ui.rigSwitchDuckDb.ToString("0") + " dB");
         }
 
+        /// <summary>Key V (S§8.4): shows the meter and opens the mic, or hides it and closes the mic (the mic is closed by default, S§8.2 #5).</summary>
+        public void PressMicMeter()
+        {
+            bool on = meter != null ? !meter.Visible : !(mic != null && mic.Wanted);
+            if (meter != null) meter.SetVisible(on);
+            if (mic != null) { if (on) mic.Open(); else mic.Close(); }
+            Mark("V mic meter " + (on ? "on" : "off") + (mic != null ? " (mic " + mic.State + (mic.State == FtfMicState.Unavailable ? ": " + mic.UnavailableReason : "") + ")" : " (no mic)"));
+        }
+
+        /// <summary>Key I (S§8.4): injects a -5 dBFS mic frame for one frame (meter jump + LoudPeak; the container has no microphone, M§9.9).</summary>
+        public void PressMicInject() { Mark("I mic inject -5 dBFS"); if (mic != null) mic.Inject(-5f); }
+
         void Mark(string what) { LastAction = what; FtfAudioEventLog.Mark("key", what); }
 
         void Update()
@@ -61,6 +76,8 @@ namespace LookLab
             if (LookLabKeys.Pressed(kb, LookLabAction.AudioLocated)) PressLocated();
             if (LookLabKeys.Pressed(kb, LookLabAction.AudioOptionT1)) PressOptionT1();
             if (LookLabKeys.Pressed(kb, LookLabAction.AudioOptionT2)) PressOptionT2();
+            if (LookLabKeys.Pressed(kb, LookLabAction.AudioMicMeter)) PressMicMeter();
+            if (LookLabKeys.Pressed(kb, LookLabAction.AudioMicInject)) PressMicInject();
         }
     }
 }

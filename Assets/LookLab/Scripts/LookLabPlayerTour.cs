@@ -176,6 +176,27 @@ namespace LookLab
                 yield return Press(Key.Digit0); Check("0 sets the duck back to 0 dB", Mathf.Approximately(uia.rigSwitchDuckDb, 0f), uia.rigSwitchDuckDb.ToString());
             }
 
+            // microphone keys (AM3e, S§8.4): V meter + mic open / close, I injects a -5 dBFS frame (the container has no microphone: the mic reads Unavailable, M§9.9)
+            var mic = FindFirstObjectByType<FtfMicInput>(); var meter = FindFirstObjectByType<FtfLevelMeter>(FindObjectsInactive.Include);
+            Check("scene has the mic input and the level meter; meter hidden and mic Off by default (S§8.2 #5, S§8.5)", mic != null && meter != null && !meter.Visible && mic.State == FtfMicState.Off,
+                  mic != null && meter != null ? "meter visible " + meter.Visible + ", mic " + mic.State : "missing");
+            if (mic != null && meter != null)
+            {
+                yield return Press(Key.V);
+                Check("V shows the meter and opens the mic (Starting / Recording, or Unavailable without a device, no exception)", meter.Visible && meter.canvas != null && meter.canvas.enabled && mic.Wanted && mic.State != FtfMicState.Off,
+                      mic.State + (mic.State == FtfMicState.Unavailable ? " (" + mic.UnavailableReason + ")" : ""));
+                yield return Frames(3); yield return Shot("mic_meter");
+                int lp0 = mic.LoudPeaks; float lastPeak = 0f, meterMax = 0f;
+                Action<float> onPeak = p => lastPeak = p; UnityEngine.Events.UnityAction<float> onMeter = v => meterMax = Mathf.Max(meterMax, v);
+                mic.LoudPeak += onPeak; mic.onMeter.AddListener(onMeter);
+                yield return Press(Key.I);
+                mic.LoudPeak -= onPeak; mic.onMeter.RemoveListener(onMeter);
+                Check("I injects one -5 dBFS frame: exactly one loud peak at -5 dBFS", mic.LoudPeaks == lp0 + 1 && Mathf.Abs(lastPeak + 5f) < 1e-4f, (mic.LoudPeaks - lp0) + " peak(s), last " + lastPeak.ToString("0.00"));
+                Check("I moves the meter up (onMeter reaches the meter instance)", meterMax > 0f && meter.Level >= 0f, "max " + meterMax.ToString("0.000") + ", meter now " + meter.Level.ToString("0.000"));
+                yield return Press(Key.V);
+                Check("V again hides the meter and closes the mic", !meter.Visible && !meter.canvas.enabled && mic.State == FtfMicState.Off && !mic.Wanted, mic.State.ToString());
+            }
+
             // fixed clock
             yield return Press(Key.F); Check("F freezes the clock", LookLabOverlayState.frozen && lc.look.useFixedClock);
             int f0 = LookLabOverlayState.frozenFrame; yield return Press(Key.Z);

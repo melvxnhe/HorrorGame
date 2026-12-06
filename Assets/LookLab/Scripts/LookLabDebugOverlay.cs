@@ -427,6 +427,11 @@ namespace LookLab
                       (voice != null && !string.IsNullOrEmpty(voice.LastEvent) ? "   voice: " + voice.LastEvent : ""));
             if (ui != null)
                 s.Add("Audio options (key 9: T1, key 0: T2): message sound " + OnOff(ui.incomingMessageSound) + "  title-card bed fade " + OnOff(ui.titleCardBedFade) + "  rig-switch duck " + ui.rigSwitchDuckDb.ToString("0") + " dB (ambience offset " + ui.AmbienceOffsetDb.ToString("F1") + " dB)");
+            var mic = FtfMicInput.Current;
+            if (mic != null)
+                s.Add("Audio mic (V meter, I inject): " + mic.State + (mic.State == FtfMicState.Unavailable ? " (" + mic.UnavailableReason + ")" : "") + (mic.Suspended ? " [suspended: menu]" : "") +
+                      "  device " + (string.IsNullOrEmpty(mic.DeviceName) ? "default" : mic.DeviceName) + "  peak " + (float.IsNegativeInfinity(mic.PeakDbfs) ? "-inf" : mic.PeakDbfs.ToString("F1")) +
+                      " dBFS  meter " + mic.Meter01.ToString("F2") + "  loud peaks " + mic.LoudPeaks);
             if (footsteps == null) footsteps = FindFirstObjectByType<FtfFootsteps>();
             if (footsteps != null)
                 s.Add("Audio last step: " + (footsteps.Steps > 0 ? footsteps.LastSurface + " / " + footsteps.LastClip : "none yet") + "   steps " + footsteps.Steps + (footsteps.ep1Exact ? "  [ep1Exact, key 8]" : ""));

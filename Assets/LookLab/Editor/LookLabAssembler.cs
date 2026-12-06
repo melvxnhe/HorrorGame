@@ -4,7 +4,8 @@
 //   RigSwitcher (FtfRigSwitcher with the 5 rigs, Walking active, FtfScreenFade), RigInput (LookLabRigInput, keys 1-5),
 //   TimeOfDay (LookLabTimeOfDay; night = dark presets, §4.2), UiShowcase (LookLabUiShowcase wired to the 5 UI prefabs, menu bound to the Menu rig),
 //   DebugOverlay (LookLabDebugOverlay, F1), AudioListener (one, unparented, + FtfListenerFollower: rig switches never leave 0 or 2 listeners, S§10.2),
-//   Audio (S§10.1: FtfAudioRoot + AmbienceController, Zones, RoomHum, AlarmClock, LocatedEmitter, Cars, Surfaces, AudioPlayer, AudioKeys; Footsteps on the Viewer; Phase B AM1, AM2),
+//   Audio (S§10.1: FtfAudioRoot + AmbienceController, Zones, RoomHum, AlarmClock, LocatedEmitter, Cars, Surfaces, AudioPlayer, AudioKeys; Footsteps on the Viewer; Phase B AM1, AM2;
+//   AM3d StingDirector, UiAudio, Voice, AudioGlue; AM3e MicInput + MicMeter (FtfLevelMeter prefab, onMeter -> SetLevel as a persistent call, S§8)),
 //   and the FtfPostVolume prefab if the scene has no volume.
 // The scene's own stand-alone camera (the capture camera) is kept in the scene but set INACTIVE. LookCapture finds its camera with
 // FindFirstObjectByType<FtfLookCamera>() (active objects only): after assembly it therefore picks up the Walking rig camera, moves it to the
@@ -344,6 +345,23 @@ namespace LookLab.EditorTools
             var glue = glueGo.AddComponent<LookLabAudioGlue>();
             glue.showcase = ov.showcase; glue.director = dir; glue.ui = uia; glue.voice = voice;
             ak.director = dir; ak.ui = uia;
+
+            // ---- AM3e: microphone + meter (S§8, S§10.1 "MicInput + the meter instance"): closed by default, suspended on the menu rig (S§8.2 #5); the meter is the
+            // FtfLook.UI prefab, hidden by default, fed by a PERSISTENT call FtfMicInput.onMeter -> FtfLevelMeter.SetLevel (S§8.3: no assembly reference between them)
+            var micGo = new GameObject("MicInput"); micGo.transform.SetParent(audio, false);
+            var mic = micGo.AddComponent<FtfMicInput>();
+            mic.openOnEnable = false; mic.sensitivityDb = 0f; mic.minBlocks = 1; mic.switcher = ov.switcher; mic.menuRig = ov.showcase != null ? ov.showcase.menuRig : null;
+            var meterPrefab = LoadUi("FtfLevelMeter");
+            FtfLevelMeter meter = null;
+            if (meterPrefab == null) { Debug.LogError("FTF-BUILD prefab missing: " + UiDir + "/FtfLevelMeter.prefab (run FtfLook.EditorTools.FtfUiBuilder.BuildLevelMeterBatch)"); res.fails++; }
+            else
+            {
+                var mgo = (GameObject)PrefabUtility.InstantiatePrefab(meterPrefab, audio);
+                mgo.name = "MicMeter";
+                meter = mgo.GetComponent<FtfLevelMeter>();
+                UnityEditor.Events.UnityEventTools.AddPersistentListener(mic.onMeter, meter.SetLevel);
+            }
+            ak.mic = mic; ak.meter = meter;
         }
 
         static PhysicsMaterial LoadSurface(string surface)
@@ -469,6 +487,23 @@ namespace LookLab.EditorTools
             Check(r, n + "key table has K, Y, U, 9, 0 (S§10.3) and R, 6, 7, 8, free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioBigSting).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioSoftSting).HasValue && LookLabKeyMap.Find(LookLabAction.AudioLocated).HasValue && LookLabKeyMap.Find(LookLabAction.AudioOptionT1).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioOptionT2).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
+            // AM3e: microphone and meter (S§8.2 #5, S§8.3, S§8.4, S§8.5, S§10.1)
+            var mic = T("MicInput") != null ? T("MicInput").GetComponent<FtfMicInput>() : null;
+            Check(r, n + "MicInput (FtfMicInput): closed by default, sensitivity 0 dB, minBlocks 1, suspended on the Menu rig (S§8.2 #5)",
+                  mic != null && !mic.openOnEnable && mic.sensitivityDb == 0f && mic.minBlocks == 1 && mic.switcher == swc && showc != null && mic.menuRig == showc.menuRig && mic.menuRig != null && mic.menuRig.rigName == "Menu",
+                  mic != null ? "openOnEnable " + mic.openOnEnable : "null");
+            var mm = T("MicMeter") != null ? T("MicMeter").GetComponent<FtfLevelMeter>() : null;
+            bool meterPrefab = mm != null && PrefabUtility.GetCorrespondingObjectFromSource(mm.gameObject) != null &&
+                               AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(mm.gameObject)) == UiDir + "/FtfLevelMeter.prefab";
+            Check(r, n + "MicMeter: FtfLevelMeter prefab instance, Overlay canvas, hidden by default (S§8.5)",
+                  meterPrefab && !mm.Visible && mm.canvas != null && !mm.canvas.enabled && mm.canvas.renderMode == RenderMode.ScreenSpaceOverlay, mm != null ? "visible " + mm.Visible : "null");
+            bool wired = mic != null && mm != null && mic.onMeter.GetPersistentEventCount() == 1 && mic.onMeter.GetPersistentTarget(0) == mm && mic.onMeter.GetPersistentMethodName(0) == "SetLevel" &&
+                         mic.onMeter.GetPersistentListenerState(0) == UnityEngine.Events.UnityEventCallState.RuntimeOnly;
+            Check(r, n + "MicInput.onMeter -> MicMeter.SetLevel: one persistent call, runtime only (S§8.3)", wired, mic != null ? mic.onMeter.GetPersistentEventCount() + " call(s)" : "null");
+            Check(r, n + "AudioKeys (V, I) wired to MicInput and MicMeter; key table has V and I free of clashes (S§8.4, S§10.3)",
+                  ak != null && ak.mic == mic && ak.meter == mm && mic != null && LookLabKeyMap.FindConflicts().Count == 0 &&
+                  LookLabKeyMap.Find(LookLabAction.AudioMicMeter).HasValue && LookLabKeyMap.Find(LookLabAction.AudioMicMeter).Value.Key == "V" &&
+                  LookLabKeyMap.Find(LookLabAction.AudioMicInject).HasValue && LookLabKeyMap.Find(LookLabAction.AudioMicInject).Value.Key == "I", string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
             Check(r, n + "key table has R, 6, 7, 8 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioEp1Exact).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));

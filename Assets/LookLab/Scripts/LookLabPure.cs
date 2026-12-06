@@ -27,6 +27,7 @@ namespace LookLab
         // audio keys (Phase B, S§10.3), handled by LookLabAudioKeys
         AudioAlarm, AudioCar, AudioForceLevel, AudioEp1Exact,
         AudioBigSting, AudioSoftSting, AudioLocated, AudioOptionT1, AudioOptionT2,           // AM3d: K, Y, U, 9, 0 (S§10.3)
+        AudioMicMeter, AudioMicInject,                                                       // AM3e: V, I (S§8.4, S§10.3)
     }
 
     public struct LookLabBinding
@@ -100,6 +101,8 @@ namespace LookLab
             new LookLabBinding(LookLabAction.AudioLocated, "U",         "U",     "audio: located 3D event outside the hall window (evening dog / night knock + glass)", A),
             new LookLabBinding(LookLabAction.AudioOptionT1, "Digit9",   "9",     "audio option T1 on / off: F6 message sound + F5 bed fade (default off)", A),
             new LookLabBinding(LookLabAction.AudioOptionT2, "Digit0",   "0",     "audio option T2: rig-switch duck -12 dB / 0 dB (default 0)", A),
+            new LookLabBinding(LookLabAction.AudioMicMeter, "V",        "V",     "audio: mic level meter show / hide (opens / closes the microphone)", A),
+            new LookLabBinding(LookLabAction.AudioMicInject, "I",       "I",     "audio: inject a -5 dBFS mic frame (meter jump + loud peak)", A),
         };
 
         /// <summary>Overlay then external bindings.</summary>
