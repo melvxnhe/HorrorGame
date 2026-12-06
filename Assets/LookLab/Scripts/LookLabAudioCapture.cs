@@ -19,6 +19,7 @@
 //   -ftfAudioStem <leaf>         stem render: every AudioSource whose mixer group is not that leaf (Beds, Underscore, Positional, Props) is muted every frame
 //                                (pooled and spawned sources included; S§11.1 review B-03). e-roll defaults to the Props stem (only the test tone).
 //   -ftfAudioEp1Exact            e-feet / n-feet: render with FtfFootsteps.ep1Exact on (A-JIT ep1Exact check)
+//   -ftfAudioGlitchDelay <s>     x: FtfStingDirector.glitchDelay for this render (AM4: the death stack without stagger, 0, against A-TP; DECISIONS A62)
 //   -ftfAudioKeepCameras         keep the cameras rendering (default: every Camera is disabled, so software-rendered frames keep the
 //                                real-time 50 fps the tap needs; the picture is not judged in audio renders)
 // Exit code: 0 = render written, 2 = bad arguments, 3 = timeout, 4 = AudioRenderer delivered no samples, 5 = render guards failed
@@ -240,7 +241,7 @@ namespace LookLab
             if (ctl == null || switcher == null || viewer == null || keys == null || follower == null || showcase == null || glue == null || keys.director == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
             listArmed = true;
             { var le = Environment.GetEnvironmentVariable("FTF_UI_LEAD"); float lb; if (!string.IsNullOrEmpty(le) && float.TryParse(le, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lb) && uiAudio != null) { uiAudio.scheduleLeadBlocks = lb; Note("FTF_UI_LEAD " + lb); } }   // calibration hook (AM3d)
-            if (kind == "k") keys.director.firstBigTake = 1;                                 // AR-K takes FtfSting_Big_02: Big_01 is the known asset A-RISE FAIL (rise 106 ms), Big_02 passes it
+            { var gd = LookLabArgs.Value(Environment.GetCommandLineArgs(), "-ftfAudioGlitchDelay"); float g; if (!string.IsNullOrEmpty(gd) && float.TryParse(gd, NumberStyles.Float, CultureInfo.InvariantCulture, out g)) { keys.director.glitchDelay = g; Note("glitch delay " + g.ToString("0.###", CultureInfo.InvariantCulture) + " s (-ftfAudioGlitchDelay)"); } }   // AM4: death stack stagger retry (A62)
             // rigs: listener test only. feet on the Footsteps stem: the drone and the bed are muted (other leaves), so the 95 s lead is irrelevant there and 5 s is used (AM2);
             // the same scenario without that stem keeps the 95 s of the other night renders.
             bool feetStem = kind == "feet" && stem == "Footsteps";

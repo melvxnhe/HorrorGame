@@ -3,6 +3,7 @@
 
     PY=/home/user/ftf_audio_work/venv/bin/python
     $PY Tools/elevenlabs/process.py sting  RAW.wav Assets/FtfAudio/Audio/Stingers/FtfSting_Big_01.wav [--stereo] [--fade-out 1.0]
+    $PY Tools/elevenlabs/process.py layer  RAW1.wav RAW2.wav Assets/FtfAudio/Audio/Stingers/FtfSting_Big_Layered.wav --fade-out 0.3 --drive 0.76
     $PY Tools/elevenlabs/process.py event  RAW.wav Assets/FtfAudio/Audio/Stingers/FtfEvent_GlassBreak.wav
     $PY Tools/elevenlabs/process.py narr   RAW.wav Assets/FtfAudio/Audio/Voice/FtfNarr_01.wav
     $PY Tools/elevenlabs/process.py phone  RAW.wav Assets/FtfAudio/Audio/Voice/FtfPhone_01.wav
@@ -15,6 +16,12 @@ Chains (recreation_spec S§6, S§7, S§9.2; all 48 kHz 24-bit WAV, resampled wit
           with a 2 ms raised-cosine fade-in, no click); optional --fade-out S (raised cosine to digital silence at the end, so the
           tail ends in silence, S§6.2 "or faded to silence"); end trimmed after the last sample above -90 dBFS; one gain so
           that the true peak is -1.0 dBTP (S§11.3 A-ASSET; render level comes from the cue gain, S§6.1).
+  layer   layered stinger (AM4, DECISIONS A58 correction / A85 proposal): every raw take through the `sting` chain above (mono,
+          same trim / fade-out / gain to -1.0 dBTP, so each layer equals its single-take asset), the layers summed sample by sample
+          from their trimmed starts, one gain to -1.0 dBTP, then optionally a static (memoryless) saturation
+          y = tanh(drive * x / sample_peak(x)) and one gain to -1.0 dBTP again. The saturation raises the peak-to-loudness density by
+          20*log10(drive / tanh(drive)) dB at the peak (1.48 dB at drive 0.76) and adds no time constant (no compressor / limiter,
+          so the attack and decay of the sum are kept). Deterministic: same raw takes and options give the same samples.
   event   located 3D event (S§6.2 "mono, rise <= 10 ms, baked decay"), the dog bark (S§13 N11) and the notification (N12):
           as sting, always mono.
   narr    narration / NPC (S§7): mono; trim to 50 ms lead / 50 ms tail around the speech (frames 10 ms above peak - 45 dB)
@@ -154,6 +161,30 @@ def measure(y):
     return r
 
 
+def layer(raws, fade_out=None, start_db=-50.0, drive=None):
+    """`layer` mode (see the module text): sting chain per take, sum, -1 dBTP, optional static tanh saturation, -1 dBTP."""
+    parts, steps = [], []
+    for i, r in enumerate(raws, 1):
+        y, st = process("sting", r, False, fade_out, start_db)
+        parts.append(y)
+        steps.append(f"layer {i}: " + "; ".join(st[:-1]))
+    n = max(len(y) for y in parts)
+    x = sum(np.pad(y, ((0, n - len(y)), (0, 0))) for y in parts)
+    steps.append(f"sum of the {len(parts)} layers from their trimmed starts (length {n / FS:.3f} s)")
+    x, g = gain_to_tp(x)
+    steps.append(f"gain {g:+.2f} dB to true peak -1.0 dBTP")
+    if drive:
+        pk = float(np.abs(x).max())
+        x = np.tanh(x * drive / pk)
+        steps.append(f"static saturation y = tanh({drive:g} * x / {pk:.6f}) (memoryless; peak density +{20 * math.log10(drive / math.tanh(drive)):.2f} dB)")
+        x, g = gain_to_tp(x)
+        steps.append(f"gain {g:+.2f} dB to true peak -1.0 dBTP (no compression / EQ / reverb)")
+    if np.abs(x).max() >= 1.0:
+        sys.exit("would clip after gain: refusing (no limiter in this chain)")
+    steps.append("write 48 kHz 24-bit WAV")
+    return x, steps
+
+
 def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
     x, rate = load48(raw)
     steps = [f"read {os.path.basename(raw)} ({rate} Hz, {x.shape[1]} ch)" + (" -> soxr VHQ 48 kHz" if rate != FS else "")]
@@ -206,16 +237,25 @@ def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["sting", "event", "narr", "phone", "body"])
-    ap.add_argument("raw")
-    ap.add_argument("out")
+    ap.add_argument("mode", choices=["sting", "layer", "event", "narr", "phone", "body"])
+    ap.add_argument("raw", nargs="+", help="the raw delivery (layer: two or more, in layer order), then the output path")
     ap.add_argument("--stereo", action="store_true", help="sting: keep stereo (refused if dual-mono)")
     ap.add_argument("--fade-out", type=float, help="seconds of raised-cosine fade to silence at the end")
     ap.add_argument("--start-db", type=float, default=-50.0,
                     help="sting/event: the hit starts at the first sample at sample peak + this (dB, default -50)")
+    ap.add_argument("--drive", type=float, help="layer: static saturation drive relative to the sample peak (none = plain sum)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
-    y, steps = process(a.mode, a.raw, a.stereo, a.fade_out, a.start_db)
+    *raws, a.out = a.raw
+    if a.mode == "layer":
+        if len(raws) < 2:
+            ap.error("layer needs at least two raw takes and the output path")
+        y, steps = layer(raws, a.fade_out, a.start_db, a.drive)
+    else:
+        if len(raws) != 1:
+            ap.error(f"{a.mode} takes one raw delivery and the output path")
+        a.raw = raws[0]
+        y, steps = process(a.mode, a.raw, a.stereo, a.fade_out, a.start_db)
     m = measure(y)
     print(json.dumps({"out": a.out, "steps": steps, "measured": m}, indent=1))
     if a.dry_run:
@@ -223,11 +263,16 @@ def main(argv=None):
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     sf.write(a.out, y, FS, subtype="PCM_24")
     rel = os.path.relpath(os.path.abspath(a.out), ROOT).replace(os.sep, "/")
-    proc = f"Tools/elevenlabs/process.py {a.mode} <raw> {rel}" + (" --stereo" if a.stereo else "") + \
-        (f" --fade-out {a.fade_out:g}" if a.fade_out else "") + (f" --start-db {a.start_db:g}" if a.start_db != -50.0 else "")
-    entry = {"kind": "asset", "asset": rel, "date": el.utc_now(), "from_file": a.raw.replace(os.sep, "/"),
-             "from_sha256": el.sha256_file(a.raw), "processing": proc, "mode": a.mode, "steps": steps, "measured": m,
-             "sha256": el.sha256_file(a.out)}
+    raw_arg = " ".join(f"<raw{i}>" for i in range(1, len(raws) + 1)) if a.mode == "layer" else "<raw>"
+    proc = f"Tools/elevenlabs/process.py {a.mode} {raw_arg} {rel}" + (" --stereo" if a.stereo else "") + \
+        (f" --fade-out {a.fade_out:g}" if a.fade_out else "") + (f" --start-db {a.start_db:g}" if a.start_db != -50.0 else "") + \
+        (f" --drive {a.drive:g}" if a.mode == "layer" and a.drive else "")
+    if a.mode == "layer":  # several sources: lists, in layer order (prompts_md.py reads both forms)
+        src = {"from_file": [r.replace(os.sep, "/") for r in raws], "from_sha256": [el.sha256_file(r) for r in raws]}
+    else:
+        src = {"from_file": a.raw.replace(os.sep, "/"), "from_sha256": el.sha256_file(a.raw)}
+    entry = {"kind": "asset", "asset": rel, "date": el.utc_now(), **src, "processing": proc, "mode": a.mode, "steps": steps,
+             "measured": m, "sha256": el.sha256_file(a.out)}
     with open(el.LOG_PATH, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     print(f"wrote {rel}; logged")

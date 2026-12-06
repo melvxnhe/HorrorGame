@@ -46,11 +46,21 @@ def latest_assets(assets):
     return [d[k] for k in sorted(d)]
 
 
+def sources(asset):
+    """sha256 of the raw deliveries an asset was made from: one (sting / event / voice) or several in layer order (process.py layer, AM4)."""
+    s = asset["from_sha256"]
+    return list(s) if isinstance(s, list) else [s]
+
+
+def gens_of(gens, asset):
+    """The generation line of every source of the asset, in source order (None where a source is not in the log)."""
+    by = {g["sha256"]: g for g in gens}
+    return [by.get(h) for h in sources(asset)]
+
+
 def gen_of(gens, asset):
-    for g in gens:
-        if g["sha256"] == asset["from_sha256"]:
-            return g
-    return None
+    """The generation of a single-source asset (the first source of a layered one)."""
+    return gens_of(gens, asset)[0]
 
 
 def settings_text(g):
@@ -67,7 +77,7 @@ def settings_text(g):
 def render_md(entries):
     gens, assets = split(entries)
     assets = latest_assets(assets)
-    used = {a["from_sha256"] for a in assets}
+    used = {h for a in assets for h in sources(a)}
     out = ["# Generated audio: prompts and settings", "",
            "Every file made with ElevenLabs (DECISIONS A1) has one entry here, so it can be made again; the same text is in its "
            "CREDITS.md row. Allowed only for narration, NPC voices, stingers and special one-off sounds (S§13).", "",
@@ -80,23 +90,34 @@ def render_md(entries):
     else:
         out += ["## Committed assets", ""]
     for a in assets:
-        g = gen_of(gens, a)
+        gs = gens_of(gens, a)
         out += [f"### `{a['asset']}`", ""]
-        if g is None:
-            out += [f"- generation: NOT FOUND in the log (from_sha256 `{a['from_sha256']}`)", ""]
+        missing = [h for h, g in zip(sources(a), gs) if g is None]
+        if missing:
+            out += [f"- generation: NOT FOUND in the log (from_sha256 `{', '.join(missing)}`)", ""]
             continue
-        out += [f"- product: ElevenLabs {g['product']}, model: `{g['model_id']}`, plan: {g['plan']}, generation date (UTC): {g['date']}",
-                f"- settings: {settings_text(g)}",
-                f"- request: `{g.get('endpoint')}`, output_format {g.get('output_format')} (source {g.get('source_sample_rate')} Hz); "
-                f"raw delivery sha256 `{g['sha256']}`",
-                f"- processing ({a['date']}): `{a['processing']}`: " + "; ".join(a["steps"][1:]),
-                f"- asset sha256 `{a['sha256']}`; measured: `{json.dumps(a['measured'])}`", "",
-                "Text / prompt (exact):", "", "```text", g["text"], "```", ""]
+        layered = len(gs) > 1
+        if layered:
+            out += [f"- layered from {len(gs)} generations (in layer order), each made again as below, then the processing command with the raw "
+                    "deliveries in that order", ""]
+        for i, g in enumerate(gs, 1):
+            head = f"- layer {i}: " if layered else "- "
+            out += [f"{head}product: ElevenLabs {g['product']}, model: `{g['model_id']}`, plan: {g['plan']}, generation date (UTC): {g['date']}",
+                    f"- settings: {settings_text(g)}",
+                    f"- request: `{g.get('endpoint')}`, output_format {g.get('output_format')} (source {g.get('source_sample_rate')} Hz); "
+                    f"raw delivery sha256 `{g['sha256']}`"]
+            if layered:
+                out += ["", f"Text / prompt of layer {i} (exact):", "", "```text", g["text"], "```", ""]
+        steps = a["steps"] if layered else a["steps"][1:]
+        out += [f"- processing ({a['date']}): `{a['processing']}`: " + "; ".join(steps),
+                f"- asset sha256 `{a['sha256']}`; measured: `{json.dumps(a['measured'])}`", ""]
+        if not layered:
+            out += ["Text / prompt (exact):", "", "```text", gs[0]["text"], "```", ""]
     out += ["## Every generation call", "",
             "All billed calls in order, including candidates that were not kept (raw deliveries stay outside the repo).", "",
             "| # | date (UTC) | product | model | settings | kept as | text / prompt |", "|---|---|---|---|---|---|---|"]
     for i, g in enumerate(gens, 1):
-        kept = ", ".join(f"`{a['asset']}`" for a in assets if a["from_sha256"] == g["sha256"]) if g["sha256"] in used else "not kept"
+        kept = ", ".join(f"`{a['asset']}`" for a in assets if g["sha256"] in sources(a)) if g["sha256"] in used else "not kept"
         out.append(f"| {i} | {g['date']} | {g['product']} | `{g['model_id']}` | {cell(settings_text(g))} | {kept} | {cell(g['text'])} |")
     out.append("")
     return "\n".join(out)
@@ -107,15 +128,23 @@ def credit_rows(entries):
     gens, assets = split(entries)
     rows = []
     for a in latest_assets(assets):
-        g = gen_of(gens, a)
-        if g is None:
+        gs = gens_of(gens, a)
+        if not gs or any(g is None for g in gs):
             continue
-        name = f"{os.path.basename(a['asset'])} (ElevenLabs {g['product']}, `{g['model_id']}`, plan {g['plan']})"
-        src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; {settings_text(g)}; exact text: \"{g['text']}\"; "
-               f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+        g = gs[0]
+        plans = sorted({x["plan"] for x in gs})
+        name = f"{os.path.basename(a['asset'])} (ElevenLabs {g['product']}, `{g['model_id']}`, plan {', '.join(plans)})"
+        if len(gs) == 1:
+            src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; {settings_text(g)}; exact text: \"{g['text']}\"; "
+                   f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+        else:  # layered (process.py layer): derived from several takes, each named with its own settings and text
+            parts = "; ".join(f"layer {i}: generation {x['date']}, {settings_text(x)}, exact text: \"{x['text']}\"" for i, x in enumerate(gs, 1))
+            src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; derived from {len(gs)} takes ({parts}); "
+                   f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+        dates = sorted(x["date"][:10] for x in gs)
         rows.append(f"| {cell(name)} | {cell(src)} | ElevenLabs (generated for this repo from our own prompt / text) "
-                    f"| ElevenLabs terms for the {cell(g['plan'])} plan on the generation date (human to confirm commercial use) "
-                    f"| {g['date'][:10]} | `{a['asset']}` |")
+                    f"| ElevenLabs terms for the {cell(', '.join(plans))} plan on the generation date (human to confirm commercial use) "
+                    f"| {dates[0] if dates[0] == dates[-1] else dates[0] + ' / ' + dates[-1]} | `{a['asset']}` |")
     return rows
 
 

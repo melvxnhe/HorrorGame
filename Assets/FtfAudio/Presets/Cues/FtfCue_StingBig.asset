@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: FtfCue_StingBig
   m_EditorClassIdentifier: FtfAudio::FtfAudioCue
   clips:
-  - {fileID: 8300000, guid: 632c07fae0c169f43869c0f450974003, type: 3}
-  - {fileID: 8300000, guid: 14c6c491a0575c6ef9b525dc1afdd8ed, type: 3}
+  - {fileID: 8300000, guid: b7aac62cddc3d46c8b98eea32ca75a46, type: 3}
   group: {fileID: 3787871796837867682, guid: 545c35d6287cacdd28f1e25c61597736, type: 2}
   preset: {fileID: 11400000, guid: 5b0378d2806d992138d60b18be358fdf, type: 2}
   gainDb: 0

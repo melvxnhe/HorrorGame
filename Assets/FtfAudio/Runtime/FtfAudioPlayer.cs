@@ -81,15 +81,14 @@ public class FtfAudioPlayer : MonoBehaviour
     /// <summary>Same as PlayCue, but the sound starts at the DSP time `dspTime` (AudioSource.PlayScheduled: sample accurate, S§11.3 A-X / A-NOTIF 20 ms,
     /// DECISIONS A15). The event row is stamped with that start time on the log clock (FtfAudioEventLog.ClockOfDsp) and carries the DSP time in its note.
     /// A `dspTime` that already passed starts at the next block. Handle.Stop() also cancels a start that has not happened yet.</summary>
-    public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null, int forceClip = -1) { return Start(cue, position, note, dspTime, forceClip); }
+    public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null) { return Start(cue, position, note, dspTime); }
 
-    Handle Start(FtfAudioCue cue, Vector3? position, string note, double dsp, int forceClip = -1)
+    Handle Start(FtfAudioCue cue, Vector3? position, string note, double dsp)
     {
         if (cue == null) return default(Handle);
         if (rng == null) rng = new System.Random(seed);
         int lastIdx; if (!last.TryGetValue(cue, out lastIdx)) lastIdx = -1;
         int idx = cue.Pick(lastIdx, rng.NextDouble());
-        if (forceClip >= 0 && cue.clips != null && forceClip < cue.clips.Length) idx = forceClip;      // capture / test hook: a fixed take
         if (idx < 0 || cue.clips[idx] == null) return default(Handle);
         last[cue] = idx;
         float pitch = FtfAudioMath.Lerp(cue.pitchRange.x, cue.pitchRange.y, rng.NextDouble());

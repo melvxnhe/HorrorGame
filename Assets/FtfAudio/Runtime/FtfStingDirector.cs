@@ -1,6 +1,6 @@
 // FtfStingDirector.cs  -  the stingers and scare events of S§6 (Look Lab keys K, Y, U, X call the public Press* / SetDeath methods; the package never reads keys).
 //   * Big sting with pre-dip (Ep 1 exit-door scare, KS§5.2; S§2.2 / S§6.1 key K): the `PreScare` snapshot now (0.02 s hard cut of Beds, Underscore,
-//     Positional, Located3D), the big sting (FtfSting_Big_01 / _02, no immediate repeat) scheduled at t_K + 4.5 s on the DSP clock, restore to `Play` over 2.0 s
+//     Positional, Located3D), the big sting (FtfSting_Big_Layered: Big_01 + Big_02 layered, AM4 / A58 correction) scheduled at t_K + 4.5 s on the DSP clock, restore to `Play` over 2.0 s
 //     10 s after the sting onset, or at once (2.0 s) when K is pressed again, which also cancels a sting that has not started.
 //   * Soft sting (key Y): evening FtfSting_Soft (tonal swell), night FtfSting_LowHit (S§6.1).
 //   * Located 3D event (key U): at `locatedEmitter` outside the hall window; evening FtfDog_Distant_01, night FtfEvent_WindowKnock then FtfEvent_GlassBreak
@@ -42,8 +42,6 @@ public class FtfStingDirector : MonoBehaviour
     /// <summary>The glitch layer of the death stack starts this long after the heartbeat's first beat, which is the sample-accurate onset of the stack (the glitch asset is a swell that stays under -50 dBFS for 0.84 s)
     /// (S§2.1 "stings that start together are staggered": coincident peaks of the two layers went to +2 dBTP; 1.5 s measured -1.34 dBTP, M max -10.7 on the summed assets).</summary>
     public float glitchDelay = 1.5f;
-    /// <summary>First K takes this clip of the big cue (0/1), -1 = the cue's own no-repeat pick. Capture hook: Big_02 meets A-RISE (Big_01 is the known asset FAIL).</summary>
-    public int firstBigTake = -1;
 
     public enum KPhase { Idle, Dip, Sting }
     public KPhase K { get { return kPhase; } }
@@ -84,7 +82,7 @@ public class FtfStingDirector : MonoBehaviour
         kDspSting = kDspPress + preDipSeconds;
         root.ApplySnapshot("PreScare", preScareSeconds, "key K");
         FtfAudioEventLog.Mark("prescare", "K: sting scheduled at t_K + " + F(preDipSeconds) + " s, dsp " + kDspSting.ToString("0.0000", CultureInfo.InvariantCulture));
-        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s", Presses == 1 ? firstBigTake : -1);
+        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s");
         kPhase = KPhase.Dip;
         Note("K: PreScare, sting in " + F(preDipSeconds) + " s");
     }

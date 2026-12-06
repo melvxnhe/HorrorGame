@@ -1674,7 +1674,7 @@ def build_parser():
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
     r.add_argument("--speed-tol", type=float, default=0.05, help="A-INT: fraction around the nominal speed (1.5 walk, 2.0 sprint m/s) that a constant-speed interval must stay within (minspd in the step note)")
-    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-K.peak_lufs_m=A58); it does not count as a FAIL")
+    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-Y.rise_ms=A59); it does not count as a FAIL")
     r.add_argument("--stem-name", help="A-TAIL: the stem that holds the event (default Stings2D; Located3D for the located events)")
     r.add_argument("--clips-dir")
     r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
