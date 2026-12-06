@@ -19,6 +19,7 @@
 //   -ftfAudioStem <leaf>         stem render: every AudioSource whose mixer group is not that leaf (Beds, Underscore, Positional, Props) is muted every frame
 //                                (pooled and spawned sources included; S§11.1 review B-03). e-roll defaults to the Props stem (only the test tone).
 //   -ftfAudioEp1Exact            e-feet / n-feet: render with FtfFootsteps.ep1Exact on (A-JIT ep1Exact check)
+//   -ftfNoUiWarm                 (read by LookLabUiShowcase) no off-screen UI warm-up at start: the cold A/B of AM4 (the capture has no warm-ups of its own since AM4)
 //   -ftfAudioGlitchDelay <s>     x: FtfStingDirector.glitchDelay for this render (AM4: the death stack without stagger, 0, against A-TP; DECISIONS A62)
 //   -ftfAudioKeepCameras         keep the cameras rendering (default: every Camera is disabled, so software-rendered frames keep the
 //                                real-time 50 fps the tap needs; the picture is not judged in audio renders)
@@ -241,6 +242,7 @@ namespace LookLab
             if (ctl == null || switcher == null || viewer == null || keys == null || follower == null || showcase == null || glue == null || keys.director == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
             listArmed = true;
             { var le = Environment.GetEnvironmentVariable("FTF_UI_LEAD"); float lb; if (!string.IsNullOrEmpty(le) && float.TryParse(le, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lb) && uiAudio != null) { uiAudio.scheduleLeadBlocks = lb; Note("FTF_UI_LEAD " + lb); } }   // calibration hook (AM3d)
+            Note("UI panels warmed off-screen at start (game path, AM4): " + (showcase.Warmed ? "yes, " + (showcase.WarmSeconds * 1000f).ToString("0", CultureInfo.InvariantCulture) + " ms" : "no (-ftfNoUiWarm)"));
             { var gd = LookLabArgs.Value(Environment.GetCommandLineArgs(), "-ftfAudioGlitchDelay"); float g; if (!string.IsNullOrEmpty(gd) && float.TryParse(gd, NumberStyles.Float, CultureInfo.InvariantCulture, out g)) { keys.director.glitchDelay = g; Note("glitch delay " + g.ToString("0.###", CultureInfo.InvariantCulture) + " s (-ftfAudioGlitchDelay)"); } }   // AM4: death stack stagger retry (A62)
             // rigs: listener test only. feet on the Footsteps stem: the drone and the bed are muted (other leaves), so the 95 s lead is irrelevant there and 5 s is used (AM2);
             // the same scenario without that stem keeps the 95 s of the other night renders.
@@ -308,7 +310,7 @@ namespace LookLab
                 case "u": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
                 case "unear": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
                 case "x": total = 55f; yield return EventAt(40, () => LookLabOverlayState.SetDeath(true), 55); break;                 // the same call as the X key
-                case "f4": total = 55f; yield return WarmUi(() => showcase.ShowNotificationSample(), null); yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4
+                case "f4": total = 55f; yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4 (panels warmed by the game path, AM4)
                 case "f5": total = 55f; yield return EventAt(40, () => showcase.PlayTitleCard(), 55); break;                         // key F5 (first press)
                 case "f6": total = 55f; yield return EventAt(40, () => showcase.ShowTextingWindow(true), 55); break;                 // key F6
                 case "f5opt": total = 65f; yield return F5Opt(); break;
@@ -553,19 +555,8 @@ namespace LookLab
         }
 
         // ---- AM3d event scenarios (S§11.2): the same public calls the keys make; the clock is the capture clock
-        /// <summary>The first draw of a UI panel is a frame hitch under software GL (0.16 s measured), and Unity hands the frame's AudioSource commands to the audio thread at the end of the frame:
-        /// a sound started in that frame is late by the rest of the hitch. The panel is shown once, silently (the cue is taken off the UI audio for that moment), at 8 s, so the timed event at 40 s is on a warm frame.</summary>
-        IEnumerator WarmUi(Action show, Action hide)
-        {
-            yield return WaitClock(8);
-            var cue = uiAudio != null ? uiAudio.notification : null;
-            if (uiAudio != null) uiAudio.notification = null;
-            show(); yield return WaitClock(16);
-            if (hide != null) hide();
-            yield return WaitClock(20);
-            if (uiAudio != null) uiAudio.notification = cue;
-            Note("UI warm-up done (silent)");
-        }
+        // AM4: the capture's own silent UI warm-ups (A64: WarmUi before F4 / F6-opt, the F7 warm-up cycle) are gone: LookLabUiShowcase.WarmPanels warms every panel
+        // off-screen at start in the game path, so the measured press meets the panels as a player would (-ftfNoUiWarm renders the cold case).
 
         IEnumerator EventAt(double t, Action act, double end)
         {
@@ -586,7 +577,6 @@ namespace LookLab
         IEnumerator F6Opt()
         {
             yield return WaitClock(2); keys.PressOptionT1();
-            yield return WarmUi(() => showcase.ShowTextingWindow(true), () => showcase.ShowTextingWindow(false));
             yield return WaitClock(40); showcase.ShowTextingWindow(true);
             yield return WaitClock(55);
         }
@@ -595,10 +585,8 @@ namespace LookLab
         IEnumerator F7()
         {
             switcher.RigChanged += (a, b) => camsDirty = true;
-            // warm-up cycle (3 s in, 12 s out): the first draw of the menu is a frame hitch under software GL and Unity hands the mixer-snapshot command to the audio thread at the end of
-            // the frame, so the first cut came 95 ms after its log row; the checked cycle is the second one (the set script reads the last two `menu` rows)
-            yield return WaitClock(3); showcase.ShowMenu(true);
-            yield return WaitClock(12); showcase.ShowMenu(false);
+            // AM4: no warm-up cycle (A64 superseded): the panels are warmed at start by the game path (LookLabUiShowcase.WarmPanels) and the drone source is made in
+            // FtfUiAudio.Start, so the first cycle is the checked one (A-MENU against its `rig` swap row)
             yield return WaitClock(20); showcase.ShowMenu(true);
             yield return WaitClock(30); Note("menu entries: " + glue.EntryCount); glue.HoverEntry(0);
             yield return WaitClock(35); glue.ClickEntry(0);

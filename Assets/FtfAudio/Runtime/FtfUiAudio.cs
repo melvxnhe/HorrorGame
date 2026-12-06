@@ -124,14 +124,7 @@ public class FtfUiAudio : MonoBehaviour
         var root = FtfAudioRoot.Current;
         FtfAudioEventLog.MarkAt(SnapshotStamp(), "menu", "swap in: Menu snapshot (0 s) + drone");
         if (root != null) root.ApplySnapshot("Menu", 0f, "menu rig active");
-        if (droneSrc == null && menuDrone != null)
-        {
-            var go = new GameObject("MenuDrone"); go.transform.SetParent(transform, false);
-            droneSrc = go.AddComponent<AudioSource>();
-            if (dronePreset != null) dronePreset.Apply(droneSrc);
-            droneSrc.outputAudioMixerGroup = root != null ? root.Group(menuDroneGroup) : null;
-            droneSrc.clip = menuDrone; droneSrc.loop = true; droneSrc.playOnAwake = false;
-        }
+        EnsureDrone();
         if (droneSrc != null)
         {
             droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(menuDroneDb));
@@ -141,6 +134,22 @@ public class FtfUiAudio : MonoBehaviour
         }
         LastEvent = "menu: snapshot Menu + drone";
     }
+
+    /// <summary>The drone's AudioSource, made once (AM4, Lead AM3 condition 5: made lazily in the first EnterMenu, its creation and first routing to the MenuMusic
+    /// leaf put the first Menu snapshot cut one DSP block later than the later ones; Start makes it silently, not playing).</summary>
+    void EnsureDrone()
+    {
+        if (droneSrc != null || menuDrone == null) return;
+        var root = FtfAudioRoot.Current;
+        var go = new GameObject("MenuDrone"); go.transform.SetParent(transform, false);
+        droneSrc = go.AddComponent<AudioSource>();
+        if (dronePreset != null) dronePreset.Apply(droneSrc);
+        droneSrc.outputAudioMixerGroup = root != null ? root.Group(menuDroneGroup) : null;
+        droneSrc.clip = menuDrone; droneSrc.loop = true; droneSrc.playOnAwake = false;
+        if (menuDrone.loadState == AudioDataLoadState.Unloaded) menuDrone.LoadAudioData();
+    }
+
+    void Start() { EnsureDrone(); }
 
     void LeaveMenu()
     {
