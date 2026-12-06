@@ -74,8 +74,8 @@ def write(path, x, fs=FS):
 
 
 def write_events(path, rows):
-    """rows: dicts with t,cue,clip,gainDb,pitch,x,y,z,group,surface."""
-    cols = ["t", "cue", "clip", "gainDb", "pitch", "x", "y", "z", "group", "surface"]
+    """rows: dicts with t,cue,clip,gainDb,pitch,x,y,z,group,surface,note."""
+    cols = ["t", "cue", "clip", "gainDb", "pitch", "x", "y", "z", "group", "surface", "note"]
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(",".join(cols) + "\n")
         for r in rows:
@@ -132,7 +132,7 @@ def run(*argv):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         code = ac.main(list(argv))
-    rows = [ln.split(" ") for ln in buf.getvalue().splitlines() if ln.split(" ")[0] in ("PASS", "FAIL", "INFO")]
+    rows = [ln.split(" ") for ln in buf.getvalue().splitlines() if ln.split(" ")[0] in ("PASS", "FAIL", "INFO", "WAIVE")]
     return code, rows, buf.getvalue()
 
 
@@ -257,6 +257,18 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(status(rows, "A-UNIQ"), ["PASS", "PASS"])
         self.assertEqual(code, 1)
 
+    def test_voice_edges(self):
+        # S§7 trim: 50 ms of silence before / after the speech (AM3e); a take that starts on the first consonant has 0 ms
+        fs = 48000
+        rng = np.random.default_rng(7)
+        speech = 0.1 * rng.standard_normal(fs)
+        lead, tail = ac.voice_edges_ms(np.concatenate([np.zeros(2400), speech, np.zeros(2400)]), fs)
+        self.assertEqual((round(lead), round(tail)), (50, 50))
+        lead, tail = ac.voice_edges_ms(np.concatenate([speech, np.zeros(2400)]), fs)
+        self.assertEqual((round(lead), round(tail)), (0, 50))
+        lo, hi = ac.lim("VOICE-EDGE")
+        self.assertTrue(lo <= 50 <= hi and not lo <= 0 <= hi)
+
 
 # ---------------------------------------------------------------------------------------------------
 class RenderTests(unittest.TestCase):
@@ -345,6 +357,26 @@ class RenderTests(unittest.TestCase):
         _, rows, _ = run("render", w3, "--target", "A-INT", "--events", ev3, "--mode", "sprint")
         self.assertTrue(all(s == "PASS" for s in status(rows, "A-INT")), rows)
 
+    def test_int_by_speed(self):
+        # AM2 Lead condition 5: a slow leg (0.9 s gaps, minspd 0.4) is excluded by the measured speed, the rest is judged; old logs fall back to the window
+        t = [1.0]
+        for k in range(40):
+            t.append(t[-1] + (0.9 if k in (10, 11, 25) else 0.725))
+        x, _ = step_train(0.725, 40, 33.0, level_db=-35.5)
+        rows_ = feet_rows(t)
+        for k, r in enumerate(rows_):
+            slow = k in (11, 12, 26)
+            r["note"] = "foot %d speed %s minspd %s sprint 0 idx %d" % (k % 2, "1.5", "0.4" if slow else "1.5", k)
+        ev = write_events(self.p("int_speed.csv"), rows_)
+        w = write(self.p("int_speed.wav"), np.zeros((FS * 40, 2)))
+        _, rows, out = run("render", w, "--target", "A-INT", "--events", ev, "--mode", "walk")
+        self.assertEqual(status(rows, "A-INT.log_mean"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-INT.log_sd"), ["PASS"], out)
+        self.assertIn("kept_37_excluded_3_of_40", out)
+        # sprint mode: no interval at 2 m/s
+        _, rows, out = run("render", w, "--target", "A-INT", "--events", ev, "--mode", "sprint")
+        self.assertEqual(status(rows, "A-INT.log_mean"), ["FAIL"], out)
+
     def test_still_detects_steps(self):
         x, times = step_train(0.725, 10, 12.0, level_db=-35.5)
         w = write(self.p("still_bad.wav"), x)
@@ -374,10 +406,65 @@ class RenderTests(unittest.TestCase):
         wn2 = write(self.p("fn2.wav"), x * 10 ** (-6.0 / 20))
         _, rows, _ = run("render", wn2, "--target", "A-FEET-N", "--events", ev, "--ref", we, "--ref-events", ev)
         self.assertEqual(status(rows, "A-FEET-N"), ["FAIL"])
+        # pairing only where the clip is equal: shift the night clip names by one -> no equal pair, a FAIL with the reason
+        rows_ = feet_rows(times); rows_[3]["clip"] = "z"
+        evz = write_events(self.p("fz.csv"), rows_)
+        _, rows, out = run("render", wn, "--target", "A-FEET-N", "--events", evz, "--ref", we, "--ref-events", ev)
+        self.assertEqual(status(rows, "A-FEET-N"), ["PASS"], out)
+        self.assertIn("equal_clip_n=29_of_30", out)
         # evening level 5 LU too loud
         wl = write(self.p("fl.wav"), x * 10 ** (5.0 / 20))
         _, rows, _ = run("render", wl, "--target", "A-FEET-E", "--events", ev)
-        self.assertEqual(status(rows, "A-FEET-E"), ["FAIL"])
+        self.assertEqual(status(rows, "A-FEET-E.median"), ["FAIL"])
+
+    def test_feet_window_onset_and_clip_length(self):
+        # AM2 Lead condition 1 / S§11.3: the step window runs from the detected onset (here 9 ms before the log stamp, as measured in AM2)
+        # to onset + clip length / pitch; the clip is found by the log's name under the surface folders (--clips-dir).
+        clips = os.path.join(self.d, "clips")
+        lib = {}
+        for k in range(4):
+            for surf, off in (("Wood", 0.0), ("Carpet", 1.0)):
+                name = f"FtfStep_{surf}_{k:02d}"
+                b = burst(0.20 + 0.05 * k, seed=60 + k, tau=0.04) * 10 ** (off / 20)
+                write(os.path.join(clips, surf, name + ".wav"), b[:, None])
+                lib[name] = b
+        rng = np.random.default_rng(7)
+        x = np.zeros((int(20 * FS), 2))
+        rows_, expect = [], []
+        for i in range(20):
+            surf = "Carpet" if i % 4 == 3 else "Wood"
+            name = f"FtfStep_{surf}_{i % 4:02d}"
+            pitch, gdb = rng.uniform(0.97, 1.03), rng.uniform(-1, 1)
+            c = lib[name]
+            n = int(round(len(c) / pitch))
+            y = np.interp(np.arange(n) * pitch, np.arange(len(c)), c) * 10 ** (gdb / 20)
+            stamp = 1.0 + 0.725 * i
+            a = int(round((stamp - 0.009) * FS))
+            x[a:a + n, 0] += y
+            x[a:a + n, 1] += y
+            expect.append((surf, am.k_weighted_level(np.stack([y, y], 1), FS)))
+            rows_.append(dict(t=f"{stamp:.4f}", cue="step", clip=name, gainDb=f"{gdb:.3f}", pitch=f"{pitch:.4f}", surface=surf, group="Footsteps"))
+        scale = -35.5 - float(np.median([v for _, v in expect]))
+        x *= 10 ** (scale / 20)
+        w = write(self.p("feet_win.wav"), x)
+        ev = write_events(self.p("feet_win.csv"), rows_)
+        _, rows, out = run("render", w, "--target", "A-FEET-E", "--events", ev, "--clips-dir", clips)
+        self.assertIn("onset_matched_20_of_20_clip_found_20_of_20_onset_minus_stamp_ms_mean_-8.9_min_-9.0_max_-8.9", out)  # burst sample 0 is 0
+        self.assertEqual(status(rows, "A-FEET-E"), ["PASS", "PASS"], out)
+        self.assertAlmostEqual(value(rows, "A-FEET-E.median"), -35.5, delta=0.02)
+        car = np.median([v for s_, v in expect if s_ == "Carpet"]) - np.median([v for s_, v in expect if s_ == "Wood"])
+        self.assertAlmostEqual(value(rows, "A-CARPET"), car, delta=0.02)
+        # clip not found: the window falls back to --step-len (here 0.6 s, longer than every clip) and reads lower
+        _, rows, out = run("render", w, "--target", "A-FEET-E", "--events", ev, "--clips-dir", self.p("no_clips"), "--step-len", "0.6")
+        self.assertIn("clip_found_0_of_20", out)
+        self.assertLess(value(rows, "A-FEET-E.median"), -36.5, out)
+        # a step whose audio is missing: no onset within 50 ms -> FAIL
+        x2 = x.copy()
+        a = int(round((1.0 + 0.725 * 5 - 0.009) * FS))
+        x2[a:a + int(0.5 * FS)] = 0
+        w2 = write(self.p("feet_win_gap.wav"), x2)
+        _, rows, out = run("render", w2, "--target", "A-FEET-E", "--events", ev, "--clips-dir", clips)
+        self.assertEqual(status(rows, "A-FEET-E.onsets_matched"), ["FAIL"], out)
 
     # ---- stings ------------------------------------------------------------------------------------
     def big_scare(self, name, t_cut=60.0, t_sting=64.5, tod_bed=-39.6, total=100.0):
@@ -521,6 +608,17 @@ class RenderTests(unittest.TestCase):
         w = write(self.p("rig_bad.wav"), x)
         _, rows, _ = run("render", w, "--target", "A-RIG")
         self.assertIn("FAIL", status(rows, "A-RIG.abs_dST"))
+
+    def test_waive_turns_a_fail_into_a_written_deviation(self):
+        t = np.arange(10 * FS) / FS
+        w = write(self.p("hot.wav"), np.stack([np.sin(2 * np.pi * 440 * t)] * 2, 1) * 0.999)
+        code, rows, _ = run("render", w, "--target", "A-TP")
+        self.assertEqual(code, 1)
+        self.assertEqual(status(rows, "A-TP.true_peak_dbtp"), ["FAIL"])
+        code, rows, out = run("render", w, "--target", "A-TP", "--waive", "A-TP.true_peak_dbtp=A99")
+        self.assertEqual(code, 0)
+        self.assertEqual(status(rows, "A-TP.true_peak_dbtp"), ["WAIVE"])
+        self.assertIn("deviation A99", out)
 
     def test_unknown_target_is_failure(self):
         w = write(self.p("any.wav"), np.zeros((FS, 2)))

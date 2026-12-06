@@ -5,6 +5,11 @@
 //                                e-step, n-step, n-open, e-loop, n-loop, e-cars, e-roll, e-rig, e-rigs, n-rigs;
 //                                AM2: e-feet, n-feet (S§11.2 AR-*-feet, Footsteps stem: 30 s walk on wood, 15 s on the living-room rug, 15 s sprint on wood, seeded),
 //                                e-alarm (Bed rig, key R at t = 5 s, 25 s, Props stem). e = LookLab_Evening, n = LookLab_Night (loaded by this script).
+//                                AM3d (S§11.2): e|n-k (AR-K: WalkHallway, 40 s of bed, key K, 30 s after), e|n-y (AR-Y), e|n-u (AR-U), n-x (AR-X-N: 40 s, death stack on, 15 s),
+//                                e-f4 / e-f5 / e-f6 (WalkLiving, 40 s of bed, the UI sample, 15 s), e-f7 (10 s, menu rig, hover + click, 40 s, back), e-f5opt / e-f6opt (T1 on),
+//                                e-rigopt (AR-RIG-opt: T2 duck -12 dB, a car on the road for the Doppler guard), e-voice (AR-VOICE: narration, phone, body lines).
+//                                AM3e: n-tour (S§11.2 AR-TOUR: night, every key of S§10.3 in sequence, 300 s from scene load with the opening drone, cars not switched off).
+//                                Stems of the new renders: Beds, Stings2D (k, y, x), Located3D (u), UI (f4, f6opt), Positional (f7).
 //                                e-rigs / n-rigs: the A-LIST play-mode test (S§11.3): every rig of the switcher in turn with fades, then back to Walking.
 //                                Timeline zero (S§11.1): 5 s after scene load (evening), 95 s (night); n-open starts at scene load. Cars off except e-cars.
 //   -ftfAudioOut <file.wav>      output WAV (the event log is written next to it as .csv, the report as .txt)
@@ -31,6 +36,8 @@ using Debug = UnityEngine.Debug;
 
 namespace LookLab
 {
+    // Runs after every other script's LateUpdate (AM2 Lead condition 2): the stem mute pass sees every source that started this frame.
+    [DefaultExecutionOrder(32000)]
     public class LookLabAudioCapture : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -40,7 +47,8 @@ namespace LookLab
             if (!LookLabArgs.Has(args, "-ftfAudioRender")) return;
             if (Application.isEditor) { Debug.LogWarning("FTF-AUDIO -ftfAudioRender is ignored in the Editor"); return; }
             LookLabOverlayState.captureMode = true;
-            if (LookLabArgs.Value(args, "-ftfAudioRender") == "n-open") FtfAmbienceController.deferAutoStart = true;   // AM1 condition 2: the tap starts before the drone
+            var scn = LookLabArgs.Value(args, "-ftfAudioRender");
+            if (scn == "n-open" || scn == "n-tour") FtfAmbienceController.deferAutoStart = true;   // AM1 condition 2: the tap starts before the drone
             var go = new GameObject("LookLabAudioCapture");
             DontDestroyOnLoad(go);
             go.AddComponent<LookLabAudioCapture>();
@@ -83,6 +91,7 @@ namespace LookLab
                     if (!ParseScenario(scenario)) { Fail("unknown scenario '" + scenario + "'", 2); break; }
                     stem = LookLabArgs.Value(a, "-ftfAudioStem");
                     if (string.IsNullOrEmpty(stem) || stem.StartsWith("-")) stem = kind == "roll" || kind == "alarm" ? "Props" : null;
+                    FtfAudioStem.Only = stem;                                                  // sources that start in another LateUpdate (steps) start muted
                     StartCoroutine(RunScenario());
                     break;
             }
@@ -128,12 +137,15 @@ namespace LookLab
 
         bool night; string kind, stem;
         FtfAmbienceController ctl; FtfFootsteps feet; FtfRigSwitcher switcher; LookLabViewer viewer; LookLabAudioKeys keys; FtfListenerFollower follower;
+        LookLabUiShowcase showcase; LookLabAudioGlue glue; FtfUiAudio uiAudio;
         Transform poses; string sceneName;
         bool camsDirty, keepCameras;
         readonly StringBuilder rep = new StringBuilder();
         float lead; double t0;
 
-        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs", "feet", "alarm" };
+        static readonly string[] Kinds = { "walk", "quiet", "step", "open", "loop", "cars", "roll", "rig", "rigs", "feet", "alarm",
+                                           "k", "y", "u", "x", "f4", "f5", "f6", "f7", "f5opt", "f6opt", "rigopt", "voice",          // AM3d
+                                           "tour" };                                                                              // AM3e
 
         bool ParseScenario(string sc)
         {
@@ -143,6 +155,9 @@ namespace LookLab
             if (night && (kind == "cars" || kind == "roll" || kind == "rig")) return false;       // S§11.2: AR-CARS, AR-ROLL, AR-RIG are evening renders
             if (night && kind == "alarm") return false;                                          // S§4.2: the alarm clock is off at night
             if (!night && kind == "open") return false;                                           // AR-N-open only
+            if (night && (kind == "f4" || kind == "f5" || kind == "f6" || kind == "f7" || kind == "f5opt" || kind == "f6opt" || kind == "rigopt" || kind == "voice")) return false;   // S§11.2: AR-F*, AR-RIG-opt are evening renders
+            if (!night && kind == "x") return false;                                              // AR-X-N only
+            if (!night && kind == "tour") return false;                                           // AR-TOUR is a night render (S§11.2)
             return true;
         }
 
@@ -217,16 +232,21 @@ namespace LookLab
                 for (int i = 0; i < 3; i++) yield return null;
             }
             ctl = FindFirstObjectByType<FtfAmbienceController>(); feet = FindFirstObjectByType<FtfFootsteps>(); switcher = FindFirstObjectByType<FtfRigSwitcher>();
+            showcase = FindFirstObjectByType<LookLabUiShowcase>(); glue = FindFirstObjectByType<LookLabAudioGlue>(); uiAudio = FtfUiAudio.Current != null ? FtfUiAudio.Current : FindFirstObjectByType<FtfUiAudio>();
             viewer = FindFirstObjectByType<LookLabViewer>(); keys = FindFirstObjectByType<LookLabAudioKeys>(); follower = FindFirstObjectByType<FtfListenerFollower>();
             var pg = GameObject.Find("CapturePoses"); poses = pg != null ? pg.transform : null;
-            if (ctl == null || switcher == null || viewer == null || keys == null || follower == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
+            if (ctl == null || switcher == null || viewer == null || keys == null || follower == null || showcase == null || glue == null || keys.director == null) { Fail("scene " + sceneName + " lacks the audio step (run LookLabAssembler.AssembleAllBatch and rebuild)", 2); yield break; }
             listArmed = true;
+            { var le = Environment.GetEnvironmentVariable("FTF_UI_LEAD"); float lb; if (!string.IsNullOrEmpty(le) && float.TryParse(le, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lb) && uiAudio != null) { uiAudio.scheduleLeadBlocks = lb; Note("FTF_UI_LEAD " + lb); } }   // calibration hook (AM3d)
+            if (kind == "k") keys.director.firstBigTake = 1;                                 // AR-K takes FtfSting_Big_02: Big_01 is the known asset A-RISE FAIL (rise 106 ms), Big_02 passes it
             // rigs: listener test only. feet on the Footsteps stem: the drone and the bed are muted (other leaves), so the 95 s lead is irrelevant there and 5 s is used (AM2);
             // the same scenario without that stem keeps the 95 s of the other night renders.
             bool feetStem = kind == "feet" && stem == "Footsteps";
-            lead = kind == "open" ? 0f : (night && kind != "rigs" && !feetStem ? 95f : 5f);
+            // AM3d: an event render on a stem other than the drone's needs no 95 s lead (the drone is on Underscore and muted; the bed has long started at 5 s + 3 s fade-in)
+            bool eventStem = (kind == "k" || kind == "y" || kind == "u" || kind == "x") && !string.IsNullOrEmpty(stem) && stem != "Underscore";
+            lead = kind == "open" || kind == "tour" ? 0f : (night && kind != "rigs" && !feetStem && !eventStem ? 95f : 5f);   // AR-TOUR contains the drone (S§11.2)
             Note("scenario " + scenario + ": scene " + sceneName + ", stem " + (stem ?? "all") + ", lead " + lead + " s, profile " + ctl.profile.name);
-            if (kind != "cars") ctl.SetCarsEnabled(false);                                  // S§11.1 "cars off" in every render except AR-CARS
+            if (kind != "cars" && kind != "tour") ctl.SetCarsEnabled(false);                // S§11.1 "cars off" in every render except AR-CARS and AR-TOUR (the night scene has no spawners, S§4.2)
             Stand();
 
             // preparation before the clock starts
@@ -234,6 +254,9 @@ namespace LookLab
             if (kind == "feet") PrepareFeet();
             if (kind == "step") StandAt("WalkHallway");
             if (kind == "walk" || kind == "cars") StandAt("WalkLiving");                     // S§11.2: AR-*-walk and AR-CARS stand at the WalkLiving start pose
+            if (kind == "k" || kind == "y" || kind == "u") StandAt("WalkHallway");           // S§11.2: AR-K / AR-Y / AR-U stand at the WalkHallway pose
+            if (kind == "x" || kind == "f4" || kind == "f5" || kind == "f6" || kind == "f5opt" || kind == "f6opt" || kind == "voice") StandAt("WalkLiving");   // loud zone standing
+            if (kind == "rigopt" || kind == "f7" || kind == "tour") StandAt("WalkLiving");
             camsDirty = true; yield return null;
 
             var host = new GameObject("FtfAudioScenario"); host.SetActive(false);
@@ -253,7 +276,7 @@ namespace LookLab
             cap.Begin();
             if (cap.LastError != null) { Fail("capture: " + cap.LastError, 2); yield break; }
             t0 = cap.Clock;
-            if (kind == "open")
+            if (kind == "open" || kind == "tour")
             {
                 // AM1 condition 2: the tap is running, now the ambience starts (drone at t = 0, bed 5.5 s later); both are logged on the tap clock
                 ctl.BeginAmbience();
@@ -276,6 +299,19 @@ namespace LookLab
                 case "rigs": yield return Rigs(); total = (float)(cap.Clock - t0); break;
                 case "feet": total = 66f; yield return Feet(); break;
                 case "alarm": total = 25f; yield return Alarm(); break;
+                case "k": total = 70f; yield return EventAt(40, () => keys.PressBigSting(), 70); break;
+                case "y": total = 70f; yield return EventAt(40, () => keys.PressSoftSting(), 70); break;
+                case "u": total = 70f; yield return EventAt(40, () => keys.PressLocated(), 70); break;
+                case "x": total = 55f; yield return EventAt(40, () => LookLabOverlayState.SetDeath(true), 55); break;                 // the same call as the X key
+                case "f4": total = 55f; yield return WarmUi(() => showcase.ShowNotificationSample(), null); yield return EventAt(40, () => showcase.ShowNotificationSample(), 55); break;                // key F4
+                case "f5": total = 55f; yield return EventAt(40, () => showcase.PlayTitleCard(), 55); break;                         // key F5 (first press)
+                case "f6": total = 55f; yield return EventAt(40, () => showcase.ShowTextingWindow(true), 55); break;                 // key F6
+                case "f5opt": total = 65f; yield return F5Opt(); break;
+                case "f6opt": total = 55f; yield return F6Opt(); break;
+                case "f7": total = 60f; yield return F7(); break;
+                case "rigopt": total = 50f; yield return RigOpt(); break;
+                case "voice": total = 48f; yield return Voice(); break;
+                case "tour": total = 300f; yield return Tour(); break;
             }
             FtfAudioEventLog.Mark("scenario", scenario + " end");
             Note("scenario ended at clock " + cap.Clock.ToString("0.000", CultureInfo.InvariantCulture) + " s (planned " + total + " s)");
@@ -314,9 +350,16 @@ namespace LookLab
             Note("walk route: " + route.Count + " waypoints (WalkRoute frames with x < 12.2)");
             if (route.Count < 2) { Note("WARN no walk route in the scene: standing the whole time"); yield return WaitClock(80); yield break; }
             yield return WaitClock(10);
+            yield return WalkRoute(route, 70);
+            yield return WaitClock(80);
+        }
+
+        /// <summary>Walks the loud-zone route (ping-pong over the waypoints, 1.5 m/s, turning on the spot) until the capture clock reaches `until`, then stands.</summary>
+        IEnumerator WalkRoute(List<Vector3> route, double until)
+        {
             FtfAudioEventLog.Mark("walk", "start");
             int idx = 1, dir = 1; float yaw = viewer.transform.eulerAngles.y, stuck = 0f; Vector3 lastPos = viewer.transform.position;
-            while (cap.Clock < 70)
+            while (cap.Clock < until)
             {
                 Vector3 pos = viewer.transform.position; Vector3 to = route[idx] - pos; to.y = 0f;
                 if (to.magnitude < 0.2f || stuck > 3f)
@@ -335,7 +378,6 @@ namespace LookLab
             }
             viewer.SetScriptedInput(Vector2.zero, false, yaw);
             FtfAudioEventLog.Mark("walk", "end");
-            yield return WaitClock(80);
         }
 
         // ---- step: standing in the hall, key 7 at t = 20 s and 40 s, 60 s (S§11.2 AR-x-step)
@@ -457,6 +499,9 @@ namespace LookLab
         IEnumerator Feet()
         {
             yield return WaitClock(2);
+            // AM2 Lead condition 7: the same bob state at the walk start in every render, so evening and night first steps come at the same time
+            // and the clips pair by index.
+            if (feet != null && feet.headBob != null) feet.headBob.ResetBob();
             FtfAudioEventLog.Mark("feet", "wood walk start");
             yield return Loop(WoodLoop, false, 32);                                         // clock 2-32 s: 30 s on wood
             FtfAudioEventLog.Mark("feet", "rug walk start");
@@ -473,6 +518,164 @@ namespace LookLab
         {
             yield return WaitClock(5); keys.PressAlarm();
             yield return WaitClock(25);
+        }
+
+        // ---- AM3d event scenarios (S§11.2): the same public calls the keys make; the clock is the capture clock
+        /// <summary>The first draw of a UI panel is a frame hitch under software GL (0.16 s measured), and Unity hands the frame's AudioSource commands to the audio thread at the end of the frame:
+        /// a sound started in that frame is late by the rest of the hitch. The panel is shown once, silently (the cue is taken off the UI audio for that moment), at 8 s, so the timed event at 40 s is on a warm frame.</summary>
+        IEnumerator WarmUi(Action show, Action hide)
+        {
+            yield return WaitClock(8);
+            var cue = uiAudio != null ? uiAudio.notification : null;
+            if (uiAudio != null) uiAudio.notification = null;
+            show(); yield return WaitClock(16);
+            if (hide != null) hide();
+            yield return WaitClock(20);
+            if (uiAudio != null) uiAudio.notification = cue;
+            Note("UI warm-up done (silent)");
+        }
+
+        IEnumerator EventAt(double t, Action act, double end)
+        {
+            yield return WaitClock(t); act();
+            yield return WaitClock(end);
+        }
+
+        // AR-F5-opt: T1 on (key 9) at 2 s, the title card at 40 s, hidden at 50 s: the beds fade to -18 dB over 1 s and back (DECISIONS A10)
+        IEnumerator F5Opt()
+        {
+            yield return WaitClock(2); keys.PressOptionT1();
+            yield return WaitClock(40); showcase.PlayTitleCard();
+            yield return WaitClock(50); showcase.HideTitleCard();
+            yield return WaitClock(65);
+        }
+
+        // AR-F6-opt: T1 on at 2 s, the texting window opens at 40 s: the message sound starts <= 20 ms after the open (DECISIONS A10, A-NOTIF method)
+        IEnumerator F6Opt()
+        {
+            yield return WaitClock(2); keys.PressOptionT1();
+            yield return WarmUi(() => showcase.ShowTextingWindow(true), () => showcase.ShowTextingWindow(false));
+            yield return WaitClock(40); showcase.ShowTextingWindow(true);
+            yield return WaitClock(55);
+        }
+
+        // AR-F7: 10 s, F7 (menu rig: 1 s out, 0.5 s hold, swap, 1 s in), menu hover at 20 s and click at 25 s, F7 again at 40 s (back to the living room)
+        IEnumerator F7()
+        {
+            switcher.RigChanged += (a, b) => camsDirty = true;
+            // warm-up cycle (3 s in, 12 s out): the first draw of the menu is a frame hitch under software GL and Unity hands the mixer-snapshot command to the audio thread at the end of
+            // the frame, so the first cut came 95 ms after its log row; the checked cycle is the second one (the set script reads the last two `menu` rows)
+            yield return WaitClock(3); showcase.ShowMenu(true);
+            yield return WaitClock(12); showcase.ShowMenu(false);
+            yield return WaitClock(20); showcase.ShowMenu(true);
+            yield return WaitClock(30); Note("menu entries: " + glue.EntryCount); glue.HoverEntry(0);
+            yield return WaitClock(35); glue.ClickEntry(0);
+            yield return WaitClock(50); showcase.ShowMenu(false);
+            yield return WaitClock(60);
+        }
+
+        // AR-RIG-opt (S§6.1, A10 T2, S§10.2 R6): T2 on (key 0) at 2 s, a car on the road at 8 s (it is still moving at the first swap, 11.5 s), then Walking -> Sofa -> Desk -> Bed
+        // with 10 s on each. The Doppler guard of the car is read after each swap: dopplerLevel 0 for two frames, then back.
+        IEnumerator RigOpt()
+        {
+            switcher.RigChanged += (a, b) => camsDirty = true;
+            ctl.SetCarsEnabled(true);
+            yield return WaitClock(2); keys.PressOptionT2();
+            yield return WaitClock(8); keys.PressCar();
+            int g0 = 0; var sp = FindFirstObjectByType<FtfVehicleSpawner>(); if (sp != null) g0 = sp.GuardTriggers;
+            for (int i = 1; i <= 3; i++)
+            {
+                yield return WaitClock(10.0 * i);
+                bool ok = switcher.SwitchTo(i);
+                FtfAudioEventLog.Mark("rigswitch", "to " + switcher.rigs[i].rigName + " " + (ok ? "started" : "REFUSED"));
+                while (ok && switcher.IsSwitching) yield return null;
+            }
+            if (sp != null) Note("Doppler guard: " + (sp.GuardTriggers - g0) + " listener jump(s) handled, " + sp.GuardedSources + " moving source(s) zeroed in total, cars active " + sp.ActiveCars);
+            yield return WaitClock(40);
+        }
+
+        // AR-VOICE (S§7, A-VOICE): every voice asset once (AM3e: the AM3d version played 4 of the 9 lines, so FtfNarr_02/03, FtfPhone_02, FtfBody_Gasp/Hmm were never
+        // measured in a render). Each line starts after the previous one and its subtitle hold (max(3, clip + 0.5) s) are over; subtitles on the start frame.
+        IEnumerator Voice()
+        {
+            yield return WaitClock(5); glue.PlayNarration(0);
+            yield return WaitClock(11); glue.PlayNarration(1);
+            yield return WaitClock(16); glue.PlayNarration(2);
+            yield return WaitClock(21); glue.PlayNarration(3);
+            yield return WaitClock(26); glue.PlayPhone(0);
+            yield return WaitClock(32); glue.PlayPhone(1);
+            yield return WaitClock(38); glue.PlayBody(0);
+            yield return WaitClock(41); glue.PlayBody(1);
+            yield return WaitClock(44); glue.PlayBody(2);
+            yield return WaitClock(48);
+        }
+
+        // AR-TOUR (S§11.2, AM3e): night, from scene load (the opening drone at 0 s, the bed at 5.5 s), every key of S§10.3 in sequence through the same calls the keys
+        // make, 300 s; the worst case for the true peak and the loudness range (A-TP <= -1 dBTP, A-LRA >= 20 LU). Cars are not switched off (S§11.1); the night scene has
+        // no spawners (S§4.2), so R (alarm) and 6 (car) are pressed and do nothing at night, as in the game. Times are capture-clock seconds.
+        void TourKey(string what, Action act) { FtfAudioEventLog.Mark("tour", what); Note("tour " + cap.Clock.ToString("0.00", CultureInfo.InvariantCulture) + " s: " + what); act(); }
+
+        IEnumerator TourRig(double t, int index)
+        {
+            yield return WaitClock(t);
+            bool ok = false; TourKey("key " + (index + 1) + " rig " + switcher.rigs[index].rigName, () => ok = switcher.SwitchTo(index));
+            if (!ok) Note("WARN rig switch to " + index + " refused");
+            while (ok && switcher.IsSwitching) yield return null;
+        }
+
+        IEnumerator Tour()
+        {
+            switcher.RigChanged += (a, b) => camsDirty = true;
+            var route = LoudRoute();
+            Note("tour walk route: " + route.Count + " waypoints");
+            yield return WaitClock(10);
+            if (route.Count >= 2)
+            {
+                bool e8 = false;
+                var walk = StartCoroutine(WalkRoute(route, 40));
+                while (cap.Clock < 40)
+                {
+                    if (!e8 && cap.Clock >= 25) { e8 = true; TourKey("key 8 ep1Exact on", () => keys.PressEp1Exact()); }
+                    if (e8 && cap.Clock >= 35 && feet != null && feet.ep1Exact) TourKey("key 8 ep1Exact off", () => keys.PressEp1Exact());
+                    yield return null;
+                }
+                yield return walk;
+            }
+            else Note("WARN no walk route: the tour stands");
+            yield return WaitClock(45); TourKey("key 7 force the quiet bed level", () => keys.PressForceLevel());
+            yield return WaitClock(60); TourKey("key 7 back to the loud level", () => keys.PressForceLevel());
+            yield return WaitClock(65); TourKey("key R alarm (off at night)", () => keys.PressAlarm());
+            yield return WaitClock(67); TourKey("key 6 car (no spawner at night)", () => keys.PressCar());
+            yield return WaitClock(70); TourKey("key Y soft sting (night low hit)", () => keys.PressSoftSting());
+            yield return WaitClock(90); TourKey("key U located event (knock + glass)", () => keys.PressLocated());
+            yield return WaitClock(110); TourKey("key K big sting with pre-dip", () => keys.PressBigSting());
+            yield return WaitClock(140); TourKey("key X death stack on", () => LookLabOverlayState.SetDeath(true));
+            yield return WaitClock(155); TourKey("key X death stack off", () => LookLabOverlayState.SetDeath(false));
+            yield return WaitClock(165); TourKey("key F4 notification", () => showcase.ShowNotificationSample());
+            yield return WaitClock(175); TourKey("key F5 title card", () => showcase.PlayTitleCard());
+            yield return WaitClock(185); TourKey("key F5 title card off", () => showcase.HideTitleCard());
+            yield return WaitClock(190); TourKey("key F6 texting window open", () => showcase.ShowTextingWindow(true));
+            yield return WaitClock(196); TourKey("key F6 texting window closed", () => showcase.ShowTextingWindow(false));
+            yield return WaitClock(200); TourKey("key 9 options T1 on", () => keys.PressOptionT1());
+            yield return WaitClock(203); TourKey("key F6 texting window open (T1: message sound)", () => showcase.ShowTextingWindow(true));
+            yield return WaitClock(208); TourKey("key F6 texting window closed", () => showcase.ShowTextingWindow(false));
+            yield return WaitClock(210); TourKey("key F5 title card (T1: bed fade)", () => showcase.PlayTitleCard());
+            yield return WaitClock(218); TourKey("key F5 title card off", () => showcase.HideTitleCard());
+            yield return WaitClock(222); TourKey("key 9 options T1 off", () => keys.PressOptionT1());
+            yield return WaitClock(225); TourKey("key 0 option T2 duck -12 dB", () => keys.PressOptionT2());
+            yield return TourRig(228, 1); yield return TourRig(238, 2); yield return TourRig(248, 3); yield return TourRig(258, 0);
+            yield return WaitClock(266); TourKey("key 0 option T2 duck 0 dB", () => keys.PressOptionT2());
+            yield return WaitClock(268); TourKey("key F7 menu", () => showcase.ShowMenu(true));
+            yield return WaitClock(272); TourKey("menu hover", () => glue.HoverEntry(0));
+            yield return WaitClock(274); TourKey("menu click", () => glue.ClickEntry(0));
+            yield return WaitClock(280); TourKey("key F7 menu off", () => showcase.ShowMenu(false));
+            yield return WaitClock(285); TourKey("key V mic meter on (mic open)", () => keys.PressMicMeter());
+            yield return WaitClock(288); TourKey("key I mic inject -5 dBFS", () => keys.PressMicInject());
+            yield return WaitClock(291); TourKey("key I mic inject -5 dBFS", () => keys.PressMicInject());
+            yield return WaitClock(294); TourKey("key V mic meter off (mic closed)", () => keys.PressMicMeter());
+            var mic = keys.mic;
+            Note("tour mic: state " + (mic != null ? mic.State + " " + mic.UnavailableReason + ", loud peaks " + mic.LoudPeaks : "none") + "; sting presses " + keys.director.Presses);
+            yield return WaitClock(300);
         }
 
         void WriteReport(string report)

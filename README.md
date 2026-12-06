@@ -31,7 +31,7 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | B G J T C H | look layers on/off: bleed, grain, row jitter, stretch tears, corner CA, gain |
 | L | all look layers off: PPv2 picture through the chain's row resampling only (no grain, jitter, tears, bleed, gain) / on |
 | O P | PPv2 ambient occlusion / bloom |
-| X | death effect stack on/off (effect only) |
+| X | death effect stack on/off, with its audio (heartbeat, glitch 1.5 s later) |
 | F2 F3 F4 | HUD (crosshair + prompt), subtitle sample, notification |
 | F5 | typed title card -> time caption -> off |
 | F6 F7 F8 | texting window, menu canvas (switches to the Menu rig), hide all UI |
@@ -44,6 +44,13 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | 6 | audio: spawn one passing car now (evening) |
 | 7 | audio: force the other bed level (loud <-> quiet, 0.75 s ramp) |
 | 8 | audio: footsteps Ep 1 exact (repeats allowed, pitch 1, no gain jitter) on / off, for A/B by ear |
+| K | audio: big sting (pre-scare dip, sting at +4.5 s, bed restored 10 s later) |
+| Y | audio: soft sting (evening Soft, night LowHit) |
+| U | audio: located event outside the hall window (evening distant dog, night knock then glass) |
+| 9 | audio: option T1 on / off: message sound on F6 and bed fade on F5 (off by default) |
+| 0 | audio: option T2, rig-switch duck 0 / -12 dB (off by default) |
+| V | audio: mic level meter show / hide; opens / closes the microphone ("Unavailable" without a device, no error) |
+| I | audio: inject one -5 dBFS mic frame (one loud peak; the meter moves for that frame) |
 
 Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 

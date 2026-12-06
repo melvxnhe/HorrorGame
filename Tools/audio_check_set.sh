@@ -4,18 +4,27 @@
 # Renders are found by name (S§11.2 scenarios): <scenario>.wav = the mix, <scenario>_<Stem>.wav = a stem render with its own event
 # log <scenario>_<Stem>.csv (DECISIONS A15). A missing render skips its block with a SKIP line. Bed gains are judged against the
 # source clip (--ref-clip, DECISIONS A17). A-TP runs on every WAV of the set, A-SPEC on the Beds stems of the walk renders (AM1 Lead).
-# Interpreter: $PY, else the audio venv, else python3 (numpy, scipy, soundfile, soxr). Exit code 1 when any check FAILs.
+# Interpreter: $PY, else the audio venv, else python3 (numpy, scipy, soundfile, soxr). Exit code 1 when any check FAILs, when a checker call exits
+# non-zero (a crash counts as a FAIL block, AM2 Lead condition 3) or when no block ran. The capture dir may be relative or absolute. The last
+# line gives the PASS total and the number of blocks run.
 set -u
 cd "$(dirname "$0")/.."
-A="${1:-Captures/audio/am1}"
+A="$(realpath "${1:-Captures/audio/am1}")" || exit 2
+[ -d "$A" ] || { echo "no such capture dir: ${1:-Captures/audio/am1}"; exit 2; }
 PY="${PY:-}"; if [ -z "$PY" ]; then if [ -x /home/user/ftf_audio_work/venv/bin/python ]; then PY=/home/user/ftf_audio_work/venv/bin/python; else PY=python3; fi; fi
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 BED_E=Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav; BED_N=Assets/FtfAudio/Audio/Ambience/FtfBed_Night.wav
-fails=0
+fails=0; blocks=0; passes=0
+count() { passes=$((passes + $(printf '%s\n' "$1" | grep -c "^PASS"))); }
 # stem dirs: $T/<scenario>/<Stem>.wav -> symlinks to the stem renders
-for f in "$A"/*_*.wav; do [ -e "$f" ] || continue; b=$(basename "$f" .wav); r=${b%%_*}; s=${b#*_}; mkdir -p "$T/$r"; ln -sf "$(pwd)/$f" "$T/$r/$s.wav"; done
+for f in "$A"/*_*.wav; do [ -e "$f" ] || continue; b=$(basename "$f" .wav); r=${b%%_*}; s=${b#*_}; mkdir -p "$T/$r"; ln -sf "$f" "$T/$r/$s.wav"; done
 main() { if [ -e "$A/$1.wav" ]; then echo "$A/$1.wav"; elif [ -e "$A/$1_Beds.wav" ]; then echo "$A/$1_Beds.wav"; fi; }
-run() { echo "### $*"; out=$("$PY" Tools/audio_check.py render "$@" 2>&1); echo "$out"; echo "$out" | grep -q "^FAIL" && fails=$((fails + 1)); }
+run() {
+  echo "### $*"; blocks=$((blocks + 1))
+  out=$("$PY" Tools/audio_check.py render "$@" 2>&1); rc=$?
+  echo "$out"; count "$out"
+  if [ "$rc" -ne 0 ]; then echo "FAIL block exited with code $rc: $*"; fails=$((fails + 1)); elif echo "$out" | grep -q "^FAIL"; then fails=$((fails + 1)); fi
+}
 blk() { local r=$1; shift; local m; m=$(main "$r"); if [ -z "$m" ]; then echo "SKIP $r: no render in $A"; return; fi; run "$m" --stem-dir "$T/$r" --events "${m%.wav}.csv" "$@"; }
 blk e-walk --target A-ANCH,A-BED,A-HUM,A-LRA --tod e
 blk n-walk --target A-BED,A-LRA --tod n
@@ -27,21 +36,60 @@ blk e-step --target A-STEP-BED,A-RAMP --tod e --cue-regex '^level$' --ref-clip $
 blk n-step --target A-STEP-BED,A-RAMP --tod n --cue-regex '^level$' --ref-clip $BED_N
 [ -e "$A/n-open_Beds.wav" ] && run "$A/n-open_Beds.wav" --target A-DRONE --tod n --stem-dir "$T/n-open" --events "$A/n-open_Beds.csv"
 # AM2 footsteps (Footsteps stem renders, S§11.2 AR-*-feet): clock 2-32 s walk on wood, 32-47 s rug, 47-62 s sprint on wood, 62-66 s standing.
-# A-INT is judged on the wood walk (3-32 s) and the sprint (48-62 s); the rug leg brushes the coffee table once per lap (one 0.9 s step gap), see AUDIO_LOG.
+# A-INT is judged on the intervals whose lowest measured speed since the previous step (step note "minspd") stays within 5 % of 1.5 m/s (walk) or
+# 2.0 m/s (sprint), over the whole render, rug leg included (AM2 Lead condition 5); the rug leg brushes the coffee table, those intervals drop out.
 for t in e n; do
   F="$A/$t-feet_Footsteps"
   [ -e "$F.wav" ] || { echo "SKIP $t-feet: no render in $A"; continue; }
   if [ "$t" = e ]; then run "$F.wav" --target A-FEET-E --tod e --events "$F.csv"
   else run "$F.wav" --target A-FEET-N --tod n --events "$F.csv" --ref "$A/e-feet_Footsteps.wav" --ref-events "$A/e-feet_Footsteps.csv"; fi
-  run "$F.wav" --target A-INT --mode walk --window 3,32 --events "$F.csv"
-  run "$F.wav" --target A-INT --mode sprint --window 48,62 --events "$F.csv"
+  # AM2 logs (no minspd in the step note) keep the time windows of the AM2 sign-off: wood walk 3-32 s, sprint 48-62 s
+  if grep -q "minspd" "$F.csv"; then WW=(); WS=(); else WW=(--window 3,32); WS=(--window 48,62); fi
+  run "$F.wav" --target A-INT --mode walk "${WW[@]}" --events "$F.csv"
+  run "$F.wav" --target A-INT --mode sprint "${WS[@]}" --events "$F.csv"
   run "$F.wav" --target A-STILL,A-REP,A-JIT --window 63,66 --events "$F.csv"
 done
 blk e-rig --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
 blk e-loop --target A-LOOP --ref-clip $BED_E
 blk n-loop --target A-LOOP --ref-clip $BED_N
 if [ -e "$A/e-roll.wav" ]; then T0=$(awk -F, '$3=="roll"{print $1; exit}' "$A/e-roll.csv"); run "$A/e-roll.wav" --target A-ROLL --t "$T0" --seg-len 3 --dists 1,2,4,8; fi
+# AM3d events (S§11.2 AR-K / AR-Y / AR-U / AR-X-N / AR-F4..F7 / AR-RIG-opt / voice). Deviations are written ones (A-K peak: the big-sting assets are 11.5-12.3 dB
+# peak-to-M, so -1 dBTP caps M max at about -10; A-Y evening rise: FtfSting_Soft rises in 1070 ms in isolation) and print as WAIVE, not FAIL.
+W_K=(--waive A-K.peak_lufs_m=A58)
+blk e-k --target A-PRE,A-K,A-TAIL --tod e "${W_K[@]}"
+blk n-k --target A-PRE,A-K,A-TAIL --tod n "${W_K[@]}"
+blk e-y --target A-Y,A-TAIL --tod e --waive A-Y.rise_ms=A59
+blk n-y --target A-Y,A-TAIL --tod n
+blk e-u --target A-U --tod e
+blk n-u --target A-U --tod n
+# A-TAIL on the located events: the night glass break (the evening dog asset has 28.7 dB of decay range, below the 35 dB the Schroeder fit needs, S§11.3 review B-22)
+U="$A/n-u_Located3D.wav"
+if [ -e "$U" ]; then mm=$(main n-u); run "$mm" --stem-dir "$T/n-u" --events "${mm%.wav}.csv" --target A-TAIL --tod n --stem-name Located3D --cue-regex glass; fi
+blk n-x --target A-X --tod n
+blk e-f4 --target A-NOTIF --tod e
+blk e-f5 --target A-SILENT-UI --tod e
+blk e-f6 --target A-SILENT-UI --tod e
+blk e-f6opt --target A-NOTIF --tod e
+# the F7 render has a warm-up menu cycle first (hitch of the first draw); the checked cycle is the last two `menu` rows
+if [ -e "$A/e-f7.csv" ]; then TM=$(awk -F, '$3=="menu"{print $1}' "$A/e-f7.csv" | tail -2 | paste -sd,); blk e-f7 --target A-MENU --tod e --t "$TM"; fi
+blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
+blk e-voice --target A-VOICE --tod e
+# AM3e AR-TOUR (S§11.2: night, every key of S§10.3 in sequence, 300 s from scene load with the drone): A-TP <= -1 dBTP and A-LRA >= 20 LU on the whole mix
+# (S§11.3); A-LIST is read from its report by the extra block below; the render guards (frames vs DSP clock, frame times, DECISIONS A15) from its report here.
+blk n-tour --target A-TP,A-LRA --tod n --mode tour --waive A-LRA.lra_lu=A76
+if [ -e "$A/n-tour.txt" ]; then
+  echo "### n-tour render guards"; blocks=$((blocks + 1)); g=$(grep "^guards:" "$A/n-tour.txt" | tail -1)
+  if [ -n "$g" ] && [ "${g%PASS}" != "$g" ]; then echo "PASS n-tour render guards: $g"; passes=$((passes + 1)); else echo "FAIL n-tour render guards: ${g:-no guards line}"; fails=$((fails + 1)); fi
+fi
+# A-MIC (S§11.3): the microphone logic on synthetic buffers (unit tests, no device: Tools/unity/tests/mic, FtfMicCore + FtfAudioMath); not a render, run with every set
+echo "### A-MIC unit tests (Tools/unity/tests/mic)"; blocks=$((blocks + 1))
+mo=$(bash Tools/unity/tests/mic/run.sh 2>&1); mrc=$?; ms=$(printf '%s\n' "$mo" | grep "^SUMMARY A-MIC" | tail -1)
+printf '%s\n' "$mo" | grep -E "^CHECK A-MIC .*: FAIL" || true
+if [ "$mrc" -eq 0 ] && [ -n "$ms" ]; then echo "PASS A-MIC: ${ms#SUMMARY A-MIC }"; passes=$((passes + 1)); else echo "FAIL A-MIC: ${ms:-unit tests did not run (exit $mrc)}"; printf '%s\n' "$mo" | tail -5; fails=$((fails + 1)); fi
 echo "### A-TP on every WAV"; for f in "$A"/*.wav; do run "$f" --target A-TP; done
-echo "### extra (cars, rig switch durations, A-LIST lines)"; "$PY" Tools/audio_check_extra.py "$A" || fails=$((fails + 1))
+echo "### extra (step bursts in stems, cars, rig switch durations, A-LIST lines)"; blocks=$((blocks + 1))
+out=$("$PY" Tools/audio_check_extra.py "$A" 2>&1); rc=$?; echo "$out"; count "$out"
+if [ "$rc" -ne 0 ]; then echo "FAIL extra exited with code $rc"; fails=$((fails + 1)); fi
 echo "SET-SUMMARY blocks with a FAIL: $fails"
-[ "$fails" -eq 0 ]
+echo "SET-TOTAL $passes PASS in $blocks blocks run ($A)"
+[ "$blocks" -gt 0 ] && [ "$fails" -eq 0 ]

@@ -24,6 +24,10 @@ namespace LookLab
         public static bool panelVisible = true;
         public static FtfLayers layers = FtfLayers.All;
         public static bool ao = true, bloom = true, death, frozen;
+        /// <summary>Raised when the death stack flips (X key or a capture scenario), in the same call that sets `death`: the audio death stack (FtfStingDirector.SetDeath) follows on the same frame (S§6.1).</summary>
+        public static event System.Action<bool> DeathChanged;
+        /// <summary>Sets the death state and raises DeathChanged. The overlay pushes the state to the camera right after (PushState).</summary>
+        public static void SetDeath(bool on) { if (death == on) return; death = on; if (DeathChanged != null) DeathChanged(on); }
         public static int frozenFrame; public static float frozenTime;
         public static int rigIndex = -1;                // rig active before a scene switch (-1 = scene default)
     }
@@ -188,7 +192,7 @@ namespace LookLab
                     LookLabOverlayState.layers = (LookLabOverlayState.layers & Six) != 0 ? FtfLayers.None : FtfLayers.All; PushState(); break;
                 case LookLabAction.ToggleAO: LookLabOverlayState.ao = !LookLabOverlayState.ao; PushState(); break;
                 case LookLabAction.ToggleBloom: LookLabOverlayState.bloom = !LookLabOverlayState.bloom; PushState(); break;
-                case LookLabAction.ToggleDeath: LookLabOverlayState.death = !LookLabOverlayState.death; PushState(); break;
+                case LookLabAction.ToggleDeath: LookLabOverlayState.SetDeath(!LookLabOverlayState.death); PushState(); break;
                 case LookLabAction.UiHud: if (NeedShowcase()) showcase.ShowHud(!showcase.HudVisible); break;
                 case LookLabAction.UiSubtitle: if (NeedShowcase()) showcase.ShowSubtitleSample(); break;
                 case LookLabAction.UiNotification: if (NeedShowcase()) showcase.ShowNotificationSample(); break;
@@ -416,6 +420,18 @@ namespace LookLab
                   ambience.BedTargetDb.ToString("F1") + (ambience.Forced ? "  [forced, key 7]" : "") + (ambience.BedPlaying ? "" : "  [bed not playing]"));
             s.Add("Audio snapshot " + (root != null && !string.IsNullOrEmpty(root.ActiveSnapshot) ? root.ActiveSnapshot : "?") + "   listener rig " + (fol != null ? fol.RigName : "-") +
                   "   cars " + (ambience.CarsEnabled ? ambience.CarsActive + " active" : "off") + "   alarm " + ambience.Alarm);
+            var dir = FindFirstObjectByType<FtfStingDirector>(); var ui = FtfUiAudio.Current; var voice = FtfVoicePlayer.Current;
+            if (dir != null)
+                s.Add("Audio stings: K " + dir.K + (dir.DeathOn ? "  death stack ON" : "") + "   last event: " + (string.IsNullOrEmpty(dir.LastEvent) ? "none" : dir.LastEvent) +
+                      (ui != null ? "   UI: " + (string.IsNullOrEmpty(ui.LastEvent) ? "none" : ui.LastEvent) + (ui.MenuActive ? " [menu drone]" : "") : "") +
+                      (voice != null && !string.IsNullOrEmpty(voice.LastEvent) ? "   voice: " + voice.LastEvent : ""));
+            if (ui != null)
+                s.Add("Audio options (key 9: T1, key 0: T2): message sound " + OnOff(ui.incomingMessageSound) + "  title-card bed fade " + OnOff(ui.titleCardBedFade) + "  rig-switch duck " + ui.rigSwitchDuckDb.ToString("0") + " dB (ambience offset " + ui.AmbienceOffsetDb.ToString("F1") + " dB)");
+            var mic = FtfMicInput.Current;
+            if (mic != null)
+                s.Add("Audio mic (V meter, I inject): " + mic.State + (mic.State == FtfMicState.Unavailable ? " (" + mic.UnavailableReason + ")" : "") + (mic.Suspended ? " [suspended: menu]" : "") +
+                      "  device " + (string.IsNullOrEmpty(mic.DeviceName) ? "default" : mic.DeviceName) + "  peak " + (float.IsNegativeInfinity(mic.PeakDbfs) ? "-inf" : mic.PeakDbfs.ToString("F1")) +
+                      " dBFS  meter " + mic.Meter01.ToString("F2") + "  loud peaks " + mic.LoudPeaks);
             if (footsteps == null) footsteps = FindFirstObjectByType<FtfFootsteps>();
             if (footsteps != null)
                 s.Add("Audio last step: " + (footsteps.Steps > 0 ? footsteps.LastSurface + " / " + footsteps.LastClip : "none yet") + "   steps " + footsteps.Steps + (footsteps.ep1Exact ? "  [ep1Exact, key 8]" : ""));

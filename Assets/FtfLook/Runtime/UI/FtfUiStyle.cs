@@ -43,6 +43,17 @@ public static class FtfUiStyle
     public const float NotificationSlideOut = 1f;
     public const float NotificationAlpha = 0.77f;
 
+    // ---- microphone level meter (audio spec recreation_spec S§8.5, ours; fig 12 "vertical mic-level meter") ---------------------------------
+    // Units of its own 1920 x 1080 canvas matched to HEIGHT, i.e. pixels at 1080p.
+    public static readonly Vector2 MeterReference = new Vector2(1920f, 1080f);
+    public const float MeterMatch = 1f;                                               // match height: "8 x 140 px at 1080p"
+    public const float MeterWidth = 8f, MeterHeight = 140f;
+    public const float MeterRightMargin = 24f;                                        // ours: distance of the bar from the right edge, vertically centred
+    public const float MeterFillAlpha = NotificationAlpha;                            // white at 0.77, the notification panel alpha
+    public const float MeterTrackAlpha = 0.35f;                                       // black track
+    public const float MeterTickLevel = 1f - 10f / 35f;                               // 0.714: the -10 dBFS trigger on the meter law clamp01(1 + dBFS/35)
+    public const float MeterTickHeight = 2f, MeterTickWidth = 12f;                    // 2 px tick, 2 px wider than the bar on each side (ours: readable over the fill)
+
     // ---- texting window backdrop (§5, §8.2: GrabPass blur, tint 0.557) -----------------------------------------------------
     public const float BackdropTint = 0.557f;
 

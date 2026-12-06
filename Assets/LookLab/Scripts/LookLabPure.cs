@@ -26,6 +26,8 @@ namespace LookLab
         ViewerToggleFly, ViewerForward, ViewerLeft, ViewerBack, ViewerRight, ViewerDown, ViewerUp, ViewerSprint, ViewerReleaseCursor,
         // audio keys (Phase B, S§10.3), handled by LookLabAudioKeys
         AudioAlarm, AudioCar, AudioForceLevel, AudioEp1Exact,
+        AudioBigSting, AudioSoftSting, AudioLocated, AudioOptionT1, AudioOptionT2,           // AM3d: K, Y, U, 9, 0 (S§10.3)
+        AudioMicMeter, AudioMicInject,                                                       // AM3e: V, I (S§8.4, S§10.3)
     }
 
     public struct LookLabBinding
@@ -94,6 +96,13 @@ namespace LookLab
             new LookLabBinding(LookLabAction.AudioCar,    "Digit6",    "6",     "audio: spawn one car now (evening)", A),
             new LookLabBinding(LookLabAction.AudioForceLevel, "Digit7", "7",    "audio: force the other bed level (0.75 s ramp)", A),
             new LookLabBinding(LookLabAction.AudioEp1Exact, "Digit8",   "8",     "audio: footsteps Ep 1 exact (repeats, no jitter) on / off", A),
+            new LookLabBinding(LookLabAction.AudioBigSting, "K",        "K",     "audio: big sting with pre-dip (PreScare now, sting +4.5 s, restore); again = restore", A),
+            new LookLabBinding(LookLabAction.AudioSoftSting, "Y",       "Y",     "audio: soft sting (evening swell / night low hit)", A),
+            new LookLabBinding(LookLabAction.AudioLocated, "U",         "U",     "audio: located 3D event outside the hall window (evening dog / night knock + glass)", A),
+            new LookLabBinding(LookLabAction.AudioOptionT1, "Digit9",   "9",     "audio option T1 on / off: F6 message sound + F5 bed fade (default off)", A),
+            new LookLabBinding(LookLabAction.AudioOptionT2, "Digit0",   "0",     "audio option T2: rig-switch duck -12 dB / 0 dB (default 0)", A),
+            new LookLabBinding(LookLabAction.AudioMicMeter, "V",        "V",     "audio: mic level meter show / hide (opens / closes the microphone)", A),
+            new LookLabBinding(LookLabAction.AudioMicInject, "I",       "I",     "audio: inject a -5 dBFS mic frame (meter jump + loud peak)", A),
         };
 
         /// <summary>Overlay then external bindings.</summary>

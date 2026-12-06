@@ -3,6 +3,9 @@
   AM2 feet renders (<e|n>-feet_Footsteps.csv): A-SURF (every step over a SetBuilder.Rugs rectangle used carpet clips and every other step wood, read
   from the x/z of the event log and the Rugs array in SetBuilderLayout.cs), A-UNIQ (clips played per surface = all clips of the set, 8 for Wood), A-2PC
   (feet alternate 0/1 and the step index runs on without a gap: exactly 2 steps per lateral bob cycle), step cue count; e-alarm_Props: M max and true peak.
+  stem step bursts (AM2 Lead condition 2): in every <e|n>-walk_<Stem> render whose stem is not Footsteps, the step rows of its event log must not mark
+  energy bursts: of the 2000 highest samples at most max(15 %, 3 x the share of time inside the windows) lie within +-30 ms of a step row (clean AM1
+  stems 2 %, chance 5 %, the leaking AM2 stems 47-88 %), and the peak inside the windows is not more than 1 dB above the peak outside them.
   cars: ST max of the e-cars Positional stem from 3 s = R_E +- 3 (S§4.4); rig switch durations from the e-rig event log = 2.5 s +- 2 frames
   (DECISIONS A5); A-LIST: every render report that has an "FTF-CHECK A-LIST" line must say PASS (S§11.3, DECISIONS A19).
 Exit 1 on a FAIL."""
@@ -82,8 +85,36 @@ def feet(a):
         show("alarm true peak (A-TP)", round(tp, 2), tp <= -1.0, "<= -1.0 dBTP")
 
 
+def bursts(a):
+    """AM2 Lead condition 2: footsteps must not sound on the other stems (+-30 ms around each step row; the log stamp is -18..+3 ms from the first sample)."""
+    for p in sorted(glob.glob(os.path.join(a, "[en]-walk_*.wav"))):
+        stem = os.path.basename(p)[len("e-walk_"):-4]
+        if stem == "Footsteps":
+            continue
+        c = p[:-4] + ".csv"
+        ts = [float(e["t"]) for e in rows(c) if e["cue"] == "step"] if os.path.exists(c) else []
+        name = os.path.basename(p)
+        if not ts:
+            print(f"INFO step bursts {name}: no step rows in its log (render without footsteps)")
+            continue
+        x, fs = sf.read(p, always_2d=True)
+        pk = np.abs(x).max(1)
+        m = np.zeros(len(pk), bool)
+        for t in ts:
+            m[max(0, int((t - 0.03) * fs)):int((t + 0.03) * fs) + 1] = True
+        share = float(m.mean())
+        top = np.argsort(pk)[-2000:]
+        frac = float(m[top].mean())
+        lim = max(0.15, 3 * share)
+        d_pk = 20 * np.log10(max(float(pk[m].max()), 1e-9)) - 20 * np.log10(max(float(pk[~m].max()), 1e-9))
+        show(f"A-BURST {name}: share of the 2000 highest samples within +-30 ms of a step ({len(ts)} steps, windows = {share * 100:.1f} % of the time)",
+             f"{frac * 100:.1f} %", frac <= lim, f"<= {lim * 100:.0f} %")
+        show(f"A-BURST {name}: peak in the step windows minus peak elsewhere", f"{d_pk:+.2f} dB", d_pk <= 1.0, "<= +1.0 dB")
+
+
 def main(a):
     feet(a)
+    bursts(a)
     p = os.path.join(a, "e-cars_Positional")
     if os.path.exists(p + ".wav"):
         x, fs = sf.read(p + ".wav", always_2d=True)

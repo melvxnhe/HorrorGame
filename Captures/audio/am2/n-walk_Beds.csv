@@ -1,74 +1,74 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,112255,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-walk start; scene time 95.00 s
-10.00116,112753,walk,,0,1,,,,,,0.33636,1.68,1.08349,,0,start
-10.20199,112763,step,FtfStep_Wood_01,-0.92362,0.98893,0.61312,0.08,1.20055,Footsteps,Wood,0.59032,1.65196,1.17074,,1.5,foot 0 speed 1.5 sprint 0 idx 0 level -24.75 dB vol 0.05785
-10.91992,112799,step,FtfStep_Wood_02,0.57504,0.9834,1.61889,0.08,1.60165,Footsteps,Wood,1.58007,1.6444,1.61043,,1.5,foot 1 speed 1.5 sprint 0 idx 1 level -23.25 dB vol 0.06875
-11.64877,112835,step,FtfStep_Carpet_06,-0.95731,1.02919,2.62564,0.092,2.00313,Footsteps,Carpet,2.6036,1.65662,1.96965,,1.50001,foot 0 speed 1.5 sprint 0 idx 2 level -24.79 dB vol 0.05763
-12.4664,112876,step,FtfStep_Carpet_05,0.9254,0.98091,3.67365,0.40634,2.26937,Footsteps,Carpet,3.6346,1.96015,2.27373,,1.5,foot 1 speed 1.5 sprint 0 idx 3 level -22.9 dB vol 0.07158
-13.8857,112947,step,FtfStep_Wood_03,0.2292,1.00614,4.82121,0.08,2.83064,Footsteps,Wood,4.82543,1.68,2.86042,,1.5,foot 0 speed 1.5 sprint 0 idx 4 level -23.6 dB vol 0.06606
-14.61383,112983,step,FtfStep_Carpet_04,0.22746,0.97867,4.04141,0.092,2.10975,Footsteps,Carpet,4.08119,1.6564,2.10999,,1.5,foot 1 speed 1.5 sprint 0 idx 5 level -23.6 dB vol 0.06605
-15.32396,113018,step,FtfStep_Carpet_06,0.67814,1.02961,3.00091,0.092,1.88624,Footsteps,Carpet,3.03082,1.65661,1.91288,,1.50001,foot 0 speed 1.5 sprint 0 idx 6 level -23.15 dB vol 0.06957
-16.07133,113055,step,FtfStep_Wood_08,0.62416,1.01638,1.8942,0.08,1.76241,Footsteps,Wood,1.9291,1.64413,1.74443,,1.50001,foot 1 speed 1.5 sprint 0 idx 7 level -23.21 dB vol 0.06914
-17.17032,113110,step,FtfStep_Wood_01,-0.54061,1.01852,1.5514,0.08,2.16919,Footsteps,Wood,1.51856,1.65478,2.15904,,1.5,foot 0 speed 1.5 sprint 0 idx 8 level -24.37 dB vol 0.06046
-18.01324,113152,step,FtfStep_Carpet_03,0.49897,1.01405,2.26562,0.092,2.63339,Footsteps,Carpet,2.23994,1.65634,2.60301,,1.5,foot 1 speed 1.5 sprint 0 idx 9 level -23.33 dB vol 0.06815
-19.33503,113218,step,FtfStep_Carpet_06,0.59363,1.02359,2.64853,0.092,2.02813,Footsteps,Carpet,2.60725,1.65654,2.02667,,1.5,foot 0 speed 1.5 sprint 0 idx 10 level -23.24 dB vol 0.06889
-20.08255,113255,step,FtfStep_Carpet_02,0.63508,0.97123,3.75336,0.092,2.05449,Footsteps,Carpet,3.71869,1.65611,2.07275,,1.5,foot 1 speed 1.5 sprint 0 idx 11 level -23.19 dB vol 0.06922
-20.80735,113291,step,FtfStep_Wood_08,0.03795,1.00958,4.83264,0.08,2.16111,Footsteps,Wood,4.8021,1.64417,2.13714,,1.50001,foot 0 speed 1.5 sprint 0 idx 12 level -23.79 dB vol 0.06462
-21.62964,113332,step,FtfStep_Wood_02,0.54201,1.01459,5.92061,0.08,2.22639,Footsteps,Wood,5.887,1.64419,2.24718,,1.50001,foot 1 speed 1.5 sprint 0 idx 13 level -23.29 dB vol 0.06849
-22.35379,113368,step,FtfStep_Carpet_07,0.60136,1.02881,7.00383,0.09,2.24285,Footsteps,Carpet,6.9711,1.65432,2.22032,,1.50001,foot 0 speed 1.5 sprint 0 idx 14 level -23.23 dB vol 0.06896
-23.08009,113404,step,FtfStep_Carpet_02,-0.85796,0.98252,8.08977,0.09,2.2353,Footsteps,Carpet,8.05715,1.65451,2.25834,,1.49999,foot 1 speed 1.5 sprint 0 idx 15 level -24.69 dB vol 0.05829
-23.81555,113441,step,FtfStep_Carpet_06,-0.28653,1.0036,9.20319,0.09,2.22494,Footsteps,Carpet,9.17018,1.65411,2.20386,,1.49998,foot 0 speed 1.5 sprint 0 idx 16 level -24.12 dB vol 0.06225
-24.51955,113476,step,FtfStep_Carpet_07,0.27257,1.00388,10.2551,0.09,2.21485,Footsteps,Carpet,10.22255,1.65416,2.23697,,1.50002,foot 1 speed 1.5 sprint 0 idx 17 level -23.56 dB vol 0.06639
-25.24501,113512,step,FtfStep_Carpet_08,0.08499,0.98008,11.33763,0.09,2.20445,Footsteps,Carpet,11.30458,1.65427,2.18254,,1.49998,foot 0 speed 1.5 sprint 0 idx 18 level -23.75 dB vol 0.06498
-26.55719,113577,step,FtfStep_Carpet_02,-0.1708,0.97138,10.69356,0.09,2.22756,Footsteps,Carpet,10.7269,1.65444,2.20581,,1.49998,foot 1 speed 1.5 sprint 0 idx 19 level -24 dB vol 0.06309
-27.29357,113614,step,FtfStep_Carpet_05,-0.49558,0.98943,9.5809,0.09,2.22241,Footsteps,Carpet,9.61382,1.6541,2.24339,,1.50001,foot 0 speed 1.5 sprint 0 idx 20 level -24.33 dB vol 0.06077
-27.99852,113649,step,FtfStep_Carpet_02,-0.42241,0.97373,8.52444,0.09,2.23164,Footsteps,Carpet,8.55708,1.65414,2.20965,,1.50002,foot 1 speed 1.5 sprint 0 idx 21 level -24.25 dB vol 0.06129
-28.72278,113685,step,FtfStep_Carpet_03,0.16368,0.97117,7.43815,0.09,2.24195,Footsteps,Carpet,7.47117,1.65423,2.26373,,1.5,foot 0 speed 1.5 sprint 0 idx 22 level -23.67 dB vol 0.06557
-29.5638,113727,step,FtfStep_Wood_07,-0.03034,1.00648,6.33659,0.08,2.23258,Footsteps,Wood,6.3698,1.64411,2.21194,,1.49999,foot 1 speed 1.5 sprint 0 idx 23 level -23.86 dB vol 0.06412
-30.28862,113763,step,FtfStep_Wood_01,-0.49916,0.99523,5.25408,0.08,2.19035,Footsteps,Wood,5.2858,1.64416,2.21375,,1.50002,foot 0 speed 1.5 sprint 0 idx 24 level -24.33 dB vol 0.06075
-31.01595,113799,step,FtfStep_Carpet_01,0.58543,0.9735,4.1748,0.092,2.0924,Footsteps,Carpet,4.20966,1.65627,2.0736,,1.50001,foot 1 speed 1.5 sprint 0 idx 25 level -23.24 dB vol 0.06883
-31.75274,113836,step,FtfStep_Carpet_02,0.20022,1.01802,3.0818,0.092,1.96572,Footsteps,Carpet,3.11327,1.65611,1.98905,,1.5,foot 0 speed 1.5 sprint 0 idx 26 level -23.63 dB vol 0.06584
-32.54021,113875,step,FtfStep_Carpet_03,-0.65151,1.00941,2.33044,0.092,2.52663,Footsteps,Carpet,2.31093,1.65617,2.49239,,1.5,foot 1 speed 1.5 sprint 0 idx 27 level -24.48 dB vol 0.05969
-33.98061,113947,step,FtfStep_Wood_04,-0.3431,1.01394,1.90404,0.08,2.17862,Footsteps,Wood,1.9371,1.64947,2.19358,,1.5,foot 0 speed 1.5 sprint 0 idx 28 level -24.17 dB vol 0.06185
-35.02661,113999,step,FtfStep_Wood_02,0.70523,0.98421,1.53232,0.08,1.81951,Footsteps,Wood,1.51434,1.64445,1.85343,,1.5,foot 1 speed 1.5 sprint 0 idx 29 level -23.12 dB vol 0.06978
-35.76328,114036,step,FtfStep_Wood_03,0.27338,1.01026,2.64054,0.09196,1.84525,Footsteps,Wood,2.60967,1.65601,1.82115,,1.50001,foot 0 speed 1.5 sprint 0 idx 30 level -23.56 dB vol 0.0664
-36.48854,114072,step,FtfStep_Carpet_01,-0.16146,1.01169,3.71728,0.092,1.95797,Footsteps,Carpet,3.68161,1.65614,1.97083,,1.50001,foot 1 speed 1.5 sprint 0 idx 31 level -23.99 dB vol 0.06316
-37.21334,114108,step,FtfStep_Carpet_05,0.83602,1.00428,4.54375,0.092,2.61964,Footsteps,Carpet,4.54237,1.65624,2.58008,,1.5,foot 0 speed 1.5 sprint 0 idx 32 level -22.99 dB vol 0.07084
-38.75948,114185,step,FtfStep_Wood_05,-0.62191,0.97272,5.02729,0.08,2.46783,Footsteps,Wood,5.01298,1.67756,2.44128,,1.49999,foot 1 speed 1.5 sprint 0 idx 33 level -24.45 dB vol 0.0599
-39.72267,114233,step,FtfStep_Carpet_04,0.90403,1.02474,4.53248,0.092,2.49952,Footsteps,Carpet,4.53396,1.65661,2.53949,,1.49999,foot 0 speed 1.5 sprint 0 idx 34 level -22.93 dB vol 0.0714
-40.46991,114270,step,FtfStep_Carpet_08,-0.71175,1.01535,3.58174,0.092,1.97404,Footsteps,Carpet,3.61777,1.65613,1.95859,,1.5,foot 1 speed 1.5 sprint 0 idx 35 level -24.54 dB vol 0.05928
-41.19136,114306,step,FtfStep_Wood_03,-0.78064,1.0227,2.50981,0.09117,1.82765,Footsteps,Wood,2.53985,1.65561,1.85334,,1.5,foot 0 speed 1.5 sprint 0 idx 36 level -24.61 dB vol 0.05881
-41.90602,114342,step,FtfStep_Wood_07,-0.55486,0.98288,1.46228,0.08,1.86572,Footsteps,Wood,1.47527,1.64434,1.82811,,1.5,foot 1 speed 1.5 sprint 0 idx 37 level -24.38 dB vol 0.06036
-43.01618,114397,step,FtfStep_Wood_06,0.33383,0.99395,1.97103,0.08,2.08569,Footsteps,Wood,1.93405,1.64453,2.07041,,1.5,foot 0 speed 1.5 sprint 0 idx 38 level -23.5 dB vol 0.06686
-44.45924,114469,step,FtfStep_Carpet_01,-0.34031,1.02275,2.33211,0.092,2.45029,Footsteps,Carpet,2.35553,1.65985,2.48,,1.5,foot 1 speed 1.5 sprint 0 idx 39 level -24.17 dB vol 0.06187
-45.22442,114507,step,FtfStep_Carpet_08,0.56553,0.97032,3.12762,0.092,2.00061,Footsteps,Carpet,3.09623,1.65617,1.9768,,1.5,foot 0 speed 1.5 sprint 0 idx 40 level -23.26 dB vol 0.06867
-45.94899,114543,step,FtfStep_Carpet_06,0.87398,1.00132,4.20706,0.092,2.09857,Footsteps,Carpet,4.17218,1.65629,2.1174,,1.50001,foot 1 speed 1.5 sprint 0 idx 41 level -22.96 dB vol 0.07115
-46.66305,114579,step,FtfStep_Wood_07,0.45141,1.02942,5.2867,0.08,2.19006,Footsteps,Wood,5.25549,1.64447,2.16529,,1.49999,foot 0 speed 1.5 sprint 0 idx 42 level -23.38 dB vol 0.06778
-47.48461,114620,step,FtfStep_Wood_06,-0.02608,1.00296,6.37447,0.08,2.23942,Footsteps,Wood,6.3415,1.64452,2.262,,1.5,foot 1 speed 1.5 sprint 0 idx 43 level -23.86 dB vol 0.06415
-48.23088,114657,step,FtfStep_Carpet_08,0.51007,0.99997,7.48687,0.09,2.24004,Footsteps,Carpet,7.45394,1.65411,2.21885,,1.5,foot 0 speed 1.5 sprint 0 idx 44 level -23.32 dB vol 0.06823
-48.94782,114693,step,FtfStep_Carpet_03,0.4891,1.01017,8.56948,0.09,2.23096,Footsteps,Carpet,8.53684,1.65417,2.2531,,1.49999,foot 1 speed 1.5 sprint 0 idx 45 level -23.34 dB vol 0.06807
-49.67276,114729,step,FtfStep_Carpet_02,0.95321,1.00125,9.653,0.09,2.22063,Footsteps,Carpet,9.61993,1.65428,2.19871,,1.49999,foot 0 speed 1.5 sprint 0 idx 46 level -22.88 dB vol 0.07181
-50.397,114765,step,FtfStep_Carpet_03,-0.28299,1.01648,10.73582,0.09,2.21023,Footsteps,Carpet,10.70329,1.65445,2.23318,,1.50003,foot 1 speed 1.5 sprint 0 idx 47 level -24.11 dB vol 0.06228
-51.71914,114831,step,FtfStep_Carpet_07,-0.08747,1.00152,11.2896,0.09,2.25785,Footsteps,Carpet,11.32095,1.66097,2.27886,,1.50003,foot 0 speed 1.5 sprint 0 idx 48 level -23.92 dB vol 0.0637
-52.44435,114867,step,FtfStep_Carpet_03,-0.40865,0.98739,10.20722,0.09,2.21979,Footsteps,Carpet,10.23995,1.65414,2.19798,,1.5,foot 1 speed 1.5 sprint 0 idx 49 level -24.24 dB vol 0.06139
-53.15996,114903,step,FtfStep_Carpet_07,0.38443,0.99645,9.12402,0.09,2.22624,Footsteps,Carpet,9.15706,1.65424,2.24807,,1.49997,foot 0 speed 1.5 sprint 0 idx 50 level -23.45 dB vol 0.06725
-53.88565,114939,step,FtfStep_Carpet_05,-0.91996,1.00309,8.03982,0.09,2.2362,Footsteps,Carpet,8.07242,1.65439,2.21337,,1.50002,foot 1 speed 1.5 sprint 0 idx 51 level -24.75 dB vol 0.05788
-54.61092,114975,step,FtfStep_Carpet_03,-0.2193,1.0156,6.95497,0.09,2.24375,Footsteps,Carpet,6.98782,1.6546,2.26655,,1.50001,foot 0 speed 1.5 sprint 0 idx 52 level -24.05 dB vol 0.06274
-55.45069,115017,step,FtfStep_Wood_01,0.53076,0.97143,5.85281,0.08,2.21999,Footsteps,Wood,5.88685,1.64427,2.19943,,1.50001,foot 1 speed 1.5 sprint 0 idx 53 level -23.3 dB vol 0.0684
-56.17758,115053,step,FtfStep_Wood_04,-0.34199,1.00328,4.7719,0.08326,2.14975,Footsteps,Wood,4.80246,1.64444,2.1753,,1.49999,foot 0 speed 1.5 sprint 0 idx 54 level -24.17 dB vol 0.06186
-56.91393,115090,step,FtfStep_Carpet_06,0.43037,1.0225,3.66409,0.092,2.04071,Footsteps,Carpet,3.69891,1.6561,2.02287,,1.5,foot 1 speed 1.5 sprint 0 idx 55 level -23.4 dB vol 0.06761
-57.61875,115125,step,FtfStep_Carpet_04,0.45931,0.99421,2.64786,0.092,2.04955,Footsteps,Carpet,2.68707,1.65629,2.05566,,1.5,foot 0 speed 1.5 sprint 0 idx 56 level -23.37 dB vol 0.06784
-58.92016,115190,step,FtfStep_Carpet_08,-0.2835,1.02134,2.20497,0.092,2.59067,Footsteps,Carpet,2.22415,1.6753,2.61659,,1.5,foot 1 speed 1.5 sprint 0 idx 57 level -24.11 dB vol 0.06228
-59.86851,115237,step,FtfStep_Wood_03,-0.53863,1.01656,1.43156,0.08,2.21581,Footsteps,Wood,1.45802,1.64411,2.24588,,1.5,foot 0 speed 1.5 sprint 0 idx 58 level -24.37 dB vol 0.06047
-60.91414,115289,step,FtfStep_Wood_04,0.99349,1.02918,2.01056,0.08,1.79878,Footsteps,Wood,1.97726,1.64415,1.81964,,1.5,foot 1 speed 1.5 sprint 0 idx 59 level -22.84 dB vol 0.07214
-61.62882,115325,step,FtfStep_Carpet_04,0.40101,0.99604,3.08818,0.092,1.88705,Footsteps,Carpet,3.05783,1.65624,1.86176,,1.50001,foot 0 speed 1.5 sprint 0 idx 60 level -23.43 dB vol 0.06738
-62.35484,115361,step,FtfStep_Carpet_05,-0.78313,0.97473,4.11444,0.092,2.16722,Footsteps,Carpet,4.07494,1.6564,2.17143,,1.5,foot 1 speed 1.5 sprint 0 idx 61 level -24.61 dB vol 0.0588
-63.36056,115411,step,FtfStep_Wood_07,0.89596,0.98719,4.84658,0.08,2.89789,Footsteps,Wood,4.82571,1.68,2.91957,,1.50001,foot 0 speed 1.5 sprint 0 idx 62 level -22.93 dB vol 0.07133
-64.93466,115490,step,FtfStep_Wood_06,0.81908,0.97029,4.92859,0.08,2.88419,Footsteps,Wood,4.9578,1.68,2.89111,,1.49999,foot 1 speed 1.5 sprint 0 idx 63 level -23.01 dB vol 0.07071
-65.67101,115526,step,FtfStep_Carpet_03,-0.00581,0.98243,4.12141,0.092,2.17236,Footsteps,Carpet,4.13521,1.65621,2.20938,,1.49998,foot 0 speed 1.5 sprint 0 idx 64 level -23.84 dB vol 0.0643
-66.38668,115562,step,FtfStep_Carpet_02,-0.56009,1.01595,3.09181,0.092,1.89554,Footsteps,Carpet,3.12702,1.65634,1.8771,,1.5,foot 1 speed 1.5 sprint 0 idx 65 level -24.39 dB vol 0.06032
-67.11236,115598,step,FtfStep_Wood_01,0.30039,0.97721,2.01585,0.08,1.77521,Footsteps,Wood,2.04596,1.64454,1.80133,,1.5,foot 0 speed 1.5 sprint 0 idx 66 level -23.53 dB vol 0.06661
-68.23132,115654,step,FtfStep_Wood_07,0.7729,1.0268,1.46305,0.08,2.17694,Footsteps,Wood,1.43089,1.66737,2.1818,,1.5,foot 1 speed 1.5 sprint 0 idx 67 level -23.06 dB vol 0.07033
-69.07433,115696,step,FtfStep_Carpet_05,0.17019,1.0198,2.25703,0.092,2.54417,Footsteps,Carpet,2.27525,1.65618,2.5085,,1.49999,foot 0 speed 1.5 sprint 0 idx 68 level -23.66 dB vol 0.06562
-70.00116,115742,walk,,0,1,,,,,,2.36718,1.72093,2.52504,,1.49999,end
-80.00728,116239,scenario,,0,1,,,,,,2.34629,1.692,2.49867,,0,n-walk end
+0,98087,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-walk start; scene time 95.00 s
+10.00082,98585,walk,,0,1,,,,,,0.33636,1.68,1.08349,,0,start
+10.23201,98596,step,FtfStep_Wood_01,-0.92362,0.98893,0.64155,0.08,1.21191,Footsteps,Wood,0.61867,1.64796,1.18143,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 0 level -26.63 dB vol 0.04659
+10.95261,98632,step,FtfStep_Wood_02,0.57504,0.9834,1.65016,0.08,1.61413,Footsteps,Wood,1.61104,1.6444,1.62279,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 1 level -25.13 dB vol 0.05537
+11.68814,98669,step,FtfStep_Carpet_06,-0.95731,1.02919,2.66367,0.092,1.99632,Footsteps,Carpet,2.65048,1.6562,1.97854,,0.95482,foot 0 speed 0.95 minspd 0.909 sprint 0 idx 2 level -26.67 dB vol 0.04641
+12.47694,98708,step,FtfStep_Carpet_05,0.9254,0.98091,3.67656,0.41561,2.2819,Footsteps,Carpet,3.63752,1.96971,2.28654,,1.5,foot 1 speed 1.5 minspd 0.899 sprint 0 idx 3 level -24.78 dB vol 0.05765
+13.88849,98778,step,FtfStep_Wood_03,0.2292,1.00614,4.82828,0.08,2.83481,Footsteps,Wood,4.83115,1.68,2.86476,,1.49999,foot 0 speed 1.5 minspd 0 sprint 0 idx 4 level -25.48 dB vol 0.05321
+14.60815,98814,step,FtfStep_Carpet_04,0.22746,0.97867,4.0523,0.092,2.11454,Footsteps,Carpet,4.09208,1.65641,2.1144,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 5 level -25.48 dB vol 0.0532
+15.33403,98850,step,FtfStep_Carpet_06,0.67814,1.02961,3.0041,0.092,1.88534,Footsteps,Carpet,3.03401,1.65663,1.91195,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 6 level -25.03 dB vol 0.05603
+16.05282,98886,step,FtfStep_Wood_08,0.62416,1.01638,1.92049,0.08,1.7651,Footsteps,Wood,1.95546,1.64413,1.74708,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 7 level -25.09 dB vol 0.05568
+17.16034,98941,step,FtfStep_Wood_01,-0.54061,1.01852,1.51968,0.08,2.1745,Footsteps,Wood,1.48794,1.6589,2.16424,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 8 level -26.25 dB vol 0.04869
+18.00225,98983,step,FtfStep_Carpet_03,0.49897,1.01405,2.26238,0.092,2.60393,Footsteps,Carpet,2.23666,1.65636,2.57366,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 9 level -25.21 dB vol 0.05488
+19.34438,99050,step,FtfStep_Carpet_06,0.59363,1.02359,2.64885,0.092,2.02794,Footsteps,Carpet,2.60747,1.65655,2.02654,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 10 level -25.12 dB vol 0.05549
+20.09203,99087,step,FtfStep_Carpet_02,0.63508,0.97123,3.75282,0.092,2.05441,Footsteps,Carpet,3.71802,1.65612,2.07269,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 11 level -25.07 dB vol 0.05575
+20.79685,99122,step,FtfStep_Wood_08,0.03795,1.00958,4.80109,0.08,2.15901,Footsteps,Wood,4.77064,1.64762,2.1339,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 12 level -25.67 dB vol 0.05205
+21.61813,99163,step,FtfStep_Wood_02,0.54201,1.01459,5.88729,0.08,2.22556,Footsteps,Wood,5.85372,1.6442,2.24641,,1.50001,foot 1 speed 1.5 minspd 0.485 sprint 0 idx 13 level -25.17 dB vol 0.05516
+22.33202,99199,step,FtfStep_Carpet_07,0.60136,1.02881,6.97117,0.09,2.24267,Footsteps,Carpet,6.93844,1.65433,2.2201,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 14 level -25.11 dB vol 0.05554
+23.05853,99235,step,FtfStep_Carpet_02,-0.85796,0.98252,8.05555,0.09,2.2356,Footsteps,Carpet,8.02292,1.65453,2.25868,,1.49998,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 15 level -26.57 dB vol 0.04695
+23.80476,99272,step,FtfStep_Carpet_06,-0.28653,1.0036,9.17158,0.09,2.22524,Footsteps,Carpet,9.13854,1.65411,2.20412,,1.49997,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 16 level -26 dB vol 0.05014
+24.53061,99308,step,FtfStep_Carpet_07,0.27257,1.00388,10.25555,0.09,2.21485,Footsteps,Carpet,10.22294,1.65417,2.23701,,1.50003,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 17 level -25.44 dB vol 0.05347
+25.25566,99344,step,FtfStep_Carpet_08,0.08499,0.98008,11.34069,0.09,2.20442,Footsteps,Carpet,11.30767,1.65429,2.18248,,1.49998,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 18 level -25.63 dB vol 0.05233
+26.57834,99410,step,FtfStep_Carpet_02,-0.1708,0.97138,10.63258,0.09,2.22422,Footsteps,Carpet,10.66586,1.65446,2.20229,,1.50002,foot 1 speed 1.5 minspd 0 sprint 0 idx 19 level -25.88 dB vol 0.05081
+27.31586,99447,step,FtfStep_Carpet_05,-0.49558,0.98943,9.51993,0.09,2.22279,Footsteps,Carpet,9.55285,1.65411,2.24381,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 20 level -26.21 dB vol 0.04895
+28.03963,99483,step,FtfStep_Carpet_02,-0.42241,0.97373,8.43885,0.09,2.23243,Footsteps,Carpet,8.47139,1.65415,2.2104,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 21 level -26.13 dB vol 0.04936
+28.76453,99519,step,FtfStep_Carpet_03,0.16368,0.97117,7.35561,0.09,2.24237,Footsteps,Carpet,7.38848,1.65424,2.26439,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 22 level -25.55 dB vol 0.05281
+29.60777,99561,step,FtfStep_Wood_07,-0.03034,1.00648,6.25388,0.08,2.23058,Footsteps,Wood,6.28716,1.64412,2.20985,,1.50001,foot 1 speed 1.5 minspd 0.451 sprint 0 idx 23 level -25.74 dB vol 0.05164
+30.32321,99597,step,FtfStep_Wood_01,-0.49916,0.99523,5.17185,0.08,2.18641,Footsteps,Wood,5.20355,1.64418,2.20992,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 24 level -26.21 dB vol 0.04893
+31.04938,99633,step,FtfStep_Carpet_01,0.58543,0.9735,4.09313,0.092,2.08405,Footsteps,Carpet,4.12806,1.6563,2.06517,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 25 level -25.12 dB vol 0.05543
+31.78667,99670,step,FtfStep_Carpet_02,0.20022,1.01802,2.99986,0.092,1.96041,Footsteps,Carpet,3.03134,1.65612,1.9838,,1.49999,foot 0 speed 1.5 minspd 1.291 sprint 0 idx 26 level -25.51 dB vol 0.05303
+32.55102,99708,step,FtfStep_Carpet_03,-0.65151,1.00941,2.33526,0.092,2.57998,Footsteps,Carpet,2.31643,1.65619,2.54533,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 27 level -26.36 dB vol 0.04808
+34.02305,99781,step,FtfStep_Wood_04,-0.3431,1.01394,1.8894,0.08,2.18692,Footsteps,Wood,1.92437,1.64432,2.20354,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 28 level -26.05 dB vol 0.04981
+35.05823,99833,step,FtfStep_Wood_02,0.70523,0.98421,1.5672,0.08,1.80419,Footsteps,Wood,1.54719,1.6445,1.837,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 29 level -25 dB vol 0.0562
+35.80309,99870,step,FtfStep_Wood_03,0.27338,1.01026,2.67699,0.09199,1.84815,Footsteps,Wood,2.64622,1.65607,1.82393,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 30 level -25.44 dB vol 0.05348
+36.52963,99906,step,FtfStep_Carpet_01,-0.16146,1.01169,3.74994,0.092,1.97878,Footsteps,Carpet,3.71259,1.65616,1.98559,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 31 level -25.87 dB vol 0.05087
+37.24389,99942,step,FtfStep_Carpet_05,0.83602,1.00428,4.56753,0.092,2.64955,Footsteps,Carpet,4.56637,1.65627,2.60991,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 32 level -24.87 dB vol 0.05706
+38.78026,100018,step,FtfStep_Wood_05,-0.62191,0.97272,5.0326,0.08,2.49106,Footsteps,Wood,5.01821,1.67484,2.46427,,1.50001,foot 1 speed 1.5 minspd 0 sprint 0 idx 33 level -26.33 dB vol 0.04824
+39.78193,100068,step,FtfStep_Carpet_04,0.90403,1.02474,4.46869,0.092,2.42523,Footsteps,Carpet,4.47693,1.6561,2.46195,,1.50001,foot 0 speed 1.5 minspd 0 sprint 0 idx 34 level -24.81 dB vol 0.0575
+40.49842,100104,step,FtfStep_Carpet_08,-0.71175,1.01535,3.51761,0.092,1.96095,Footsteps,Carpet,3.55367,1.65614,1.9453,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 35 level -26.42 dB vol 0.04774
+41.22474,100140,step,FtfStep_Wood_03,-0.78064,1.0227,2.44477,0.09058,1.82082,Footsteps,Wood,2.47506,1.6551,1.84625,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 36 level -26.49 dB vol 0.04737
+41.94951,100176,step,FtfStep_Wood_07,-0.55486,0.98288,1.40983,0.08,1.91812,Footsteps,Wood,1.42378,1.64438,1.88092,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 37 level -26.26 dB vol 0.04861
+43.18628,100238,step,FtfStep_Wood_06,0.33383,0.99395,2.03952,0.08584,2.12572,Footsteps,Wood,2.02021,1.65315,2.09335,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 38 level -25.38 dB vol 0.05385
+44.46786,100302,step,FtfStep_Carpet_01,-0.34031,1.02275,2.33533,0.092,2.43806,Footsteps,Carpet,2.36084,1.65755,2.46711,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 39 level -26.05 dB vol 0.04983
+45.25701,100341,step,FtfStep_Carpet_08,0.56553,0.97032,3.18267,0.092,2.00517,Footsteps,Carpet,3.15109,1.6562,1.98138,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 40 level -25.14 dB vol 0.05531
+45.98185,100377,step,FtfStep_Carpet_06,0.87398,1.00132,4.26399,0.092,2.10436,Footsteps,Carpet,4.22903,1.65633,2.12328,,1.49999,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 41 level -24.84 dB vol 0.05731
+46.69867,100413,step,FtfStep_Wood_07,0.45141,1.02942,5.34381,0.08,2.19421,Footsteps,Wood,5.31245,1.64452,2.16937,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 42 level -25.26 dB vol 0.05458
+47.52692,100454,step,FtfStep_Wood_06,-0.02608,1.00296,6.4345,0.08,2.23976,Footsteps,Wood,6.40165,1.64456,2.26241,,1.49999,foot 1 speed 1.5 minspd 0.485 sprint 0 idx 43 level -25.74 dB vol 0.05166
+48.27347,100491,step,FtfStep_Carpet_08,0.51007,0.99997,7.54722,0.09,2.23964,Footsteps,Carpet,7.51426,1.65412,2.21837,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 44 level -25.2 dB vol 0.05495
+48.98911,100527,step,FtfStep_Carpet_03,0.4891,1.01017,8.62995,0.09,2.23039,Footsteps,Carpet,8.59741,1.65418,2.2526,,1.49999,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 45 level -25.22 dB vol 0.05482
+49.69414,100562,step,FtfStep_Carpet_02,0.95321,1.00125,9.6831,0.09,2.22034,Footsteps,Carpet,9.65006,1.65431,2.19835,,1.49997,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 46 level -24.76 dB vol 0.05783
+50.41067,100598,step,FtfStep_Carpet_03,-0.28299,1.01648,10.76622,0.09,2.20994,Footsteps,Carpet,10.73366,1.65449,2.23296,,1.49998,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 47 level -25.99 dB vol 0.05016
+51.75467,100665,step,FtfStep_Carpet_07,-0.08747,1.00152,11.23083,0.09,2.24887,Footsteps,Carpet,11.26011,1.65784,2.27282,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 48 level -25.8 dB vol 0.0513
+52.48,100701,step,FtfStep_Carpet_03,-0.40865,0.98739,10.1475,0.09,2.22005,Footsteps,Carpet,10.18034,1.65416,2.19817,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 49 level -26.12 dB vol 0.04944
+53.20954,100737,step,FtfStep_Carpet_07,0.38443,0.99645,9.06312,0.09,2.22675,Footsteps,Carpet,9.09608,1.65426,2.24866,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 50 level -25.33 dB vol 0.05417
+53.92779,100773,step,FtfStep_Carpet_05,-0.91996,1.00309,7.98021,0.09,2.23677,Footsteps,Carpet,8.0128,1.65443,2.21387,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 51 level -26.63 dB vol 0.04661
+54.6639,100809,step,FtfStep_Carpet_03,-0.2193,1.0156,6.87941,0.09,2.24405,Footsteps,Carpet,6.91231,1.6541,2.26516,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 52 level -25.93 dB vol 0.05053
+55.4886,100850,step,FtfStep_Wood_01,0.53076,0.97143,5.80794,0.08,2.21807,Footsteps,Wood,5.84177,1.64431,2.19741,,1.5,foot 1 speed 1.5 minspd 0.458 sprint 0 idx 53 level -25.18 dB vol 0.05509
+56.20847,100886,step,FtfStep_Wood_04,-0.34199,1.00328,4.72662,0.09082,2.14595,Footsteps,Wood,4.75716,1.65111,2.17161,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 54 level -26.05 dB vol 0.04982
+56.94662,100923,step,FtfStep_Carpet_06,0.43037,1.0225,3.61737,0.092,2.03593,Footsteps,Carpet,3.65224,1.65611,2.01805,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 55 level -25.28 dB vol 0.05445
+57.67137,100959,step,FtfStep_Carpet_04,0.45931,0.99421,2.57829,0.092,2.07655,Footsteps,Carpet,2.61752,1.65632,2.08213,,1.5,foot 0 speed 1.5 minspd 1.287 sprint 0 idx 56 level -25.25 dB vol 0.05463
+58.97366,101024,step,FtfStep_Carpet_08,-0.2835,1.02134,2.22504,0.092,2.56883,Footsteps,Carpet,2.24318,1.67107,2.59779,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 57 level -25.99 dB vol 0.05016
+59.90094,101070,step,FtfStep_Wood_03,-0.53863,1.01656,1.41285,0.08,2.20596,Footsteps,Wood,1.43845,1.64411,2.23564,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 58 level -26.25 dB vol 0.0487
+60.94565,101122,step,FtfStep_Wood_04,0.99349,1.02918,2.04689,0.08244,1.79684,Footsteps,Wood,2.01329,1.64416,1.81746,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 59 level -24.72 dB vol 0.0581
+61.67146,101158,step,FtfStep_Carpet_04,0.40101,0.99604,3.12569,0.092,1.89095,Footsteps,Carpet,3.09532,1.65627,1.86557,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 60 level -25.31 dB vol 0.05427
+62.38643,101194,step,FtfStep_Carpet_05,-0.78313,0.97473,4.14896,0.092,2.18948,Footsteps,Carpet,4.10943,1.65644,2.19419,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 61 level -26.49 dB vol 0.04735
+63.39042,101244,step,FtfStep_Wood_07,0.89596,0.98719,4.86683,0.08,2.85053,Footsteps,Wood,4.84691,1.67754,2.87322,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 62 level -24.81 dB vol 0.05745
+64.91484,101320,step,FtfStep_Wood_06,0.81908,0.97029,4.90219,0.08,2.87239,Footsteps,Wood,4.93118,1.67857,2.88053,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 63 level -24.89 dB vol 0.05694
+65.6405,101356,step,FtfStep_Carpet_03,-0.00581,0.98243,4.1026,0.092,2.15885,Footsteps,Carpet,4.11639,1.65623,2.19598,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 64 level -25.72 dB vol 0.05179
+66.36856,101392,step,FtfStep_Carpet_02,-0.56009,1.01595,3.0685,0.092,1.89375,Footsteps,Carpet,3.10375,1.65638,1.87527,,1.49999,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 65 level -26.27 dB vol 0.04858
+67.08947,101428,step,FtfStep_Wood_01,0.30039,0.97721,1.99073,0.08,1.77267,Footsteps,Wood,2.02109,1.64459,1.79893,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 66 level -25.41 dB vol 0.05364
+68.23199,101485,step,FtfStep_Wood_07,0.7729,1.0268,1.45501,0.08,2.17847,Footsteps,Wood,1.42326,1.66737,2.18585,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 67 level -24.94 dB vol 0.05664
+69.05659,101526,step,FtfStep_Carpet_05,0.17019,1.0198,2.25037,0.092,2.51254,Footsteps,Carpet,2.26588,1.6562,2.47471,,1.49999,foot 0 speed 1.5 minspd 0 sprint 0 idx 68 level -25.54 dB vol 0.05285
+70.01319,101574,walk,,0,1,,,,,,2.36422,1.72313,2.49095,,1.49999,end
+80,102070,scenario,,0,1,,,,,,2.33899,1.692,2.46684,,0,n-walk end

@@ -16,6 +16,11 @@ public static class FtfAudioEventLog
     /// <summary>Optional context the demo can fill (listener position, bob phase, speed) - read at every Log call.</summary>
     public static Func<Vector3> ListenerPosition;
     public static Func<float> BobPhase, Speed;
+    /// <summary>Maps a DSP time (AudioSettings.dspTime) to the log clock; set by FtfAudioRenderCapture in tap mode. Null: the log clock is Now.
+    /// A sound started with PlayScheduled is stamped with its DSP start time through this (AM3d, DECISIONS A15 / AM2 condition 8).</summary>
+    public static Func<double, double> DspToClock;
+    /// <summary>Log clock of a DSP time (Now when no mapping exists).</summary>
+    public static double ClockOfDsp(double dsp) { return DspToClock != null ? DspToClock(dsp) : Now; }
 
     public static bool Active { get { return w != null; } }
     public static double Now { get { return Clock != null ? Clock() : Time.time; } }
@@ -42,9 +47,15 @@ public static class FtfAudioEventLog
     /// <summary>One row. position: world position (null = 2D). note: free text (e.g. "snapshot PreScare").</summary>
     public static void Log(string cue, string clip, float gainDb, float pitch, Vector3? position, string group, string surface, string note = null)
     {
+        LogAt(Now, cue, clip, gainDb, pitch, position, group, surface, note);
+    }
+
+    /// <summary>Same row with an explicit log time `t` (e.g. ClockOfDsp(start) of a scheduled sound).</summary>
+    public static void LogAt(double t, string cue, string clip, float gainDb, float pitch, Vector3? position, string group, string surface, string note = null)
+    {
         if (w == null) return;
         sb.Length = 0;
-        sb.Append(F(Now)).Append(',').Append(Time.frameCount).Append(',').Append(Q(cue)).Append(',').Append(Q(clip)).Append(',')
+        sb.Append(F(t)).Append(',').Append(Time.frameCount).Append(',').Append(Q(cue)).Append(',').Append(Q(clip)).Append(',')
           .Append(F(gainDb)).Append(',').Append(F(pitch)).Append(',');
         if (position.HasValue) sb.Append(F(position.Value.x)).Append(',').Append(F(position.Value.y)).Append(',').Append(F(position.Value.z)).Append(',');
         else sb.Append(",,,");
@@ -57,4 +68,7 @@ public static class FtfAudioEventLog
 
     /// <summary>A marker row (key press, snapshot, rig swap): cue = name, note = details.</summary>
     public static void Mark(string name, string note = null) { Log(name, "", 0f, 1f, null, "", "", note); }
+
+    /// <summary>A marker row stamped at an explicit log time (the DSP start of a scheduled sound).</summary>
+    public static void MarkAt(double t, string name, string note = null) { LogAt(t, name, "", 0f, 1f, null, "", "", note); }
 }

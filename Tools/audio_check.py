@@ -18,7 +18,7 @@ MODE assets   (S§11.3 A-ASSET, A-LOOP, A-SPEC, A-WIDTH, A-FEET-SET, A-UNIQ(coun
 ---------------------------------------------------------------------------------------------------
 The category comes from the folder under Assets/FtfAudio/Audio/ (table FOLDER_CATEGORY: the path components
 are matched anywhere in the path, so a copy in a temp folder works) refined by keywords in the file name
-(night/evening, hum, car, alarm, low/heart/big, phone/radio). A sidecar `<file>.check.json` overrides:
+(night/evening, hum, car, alarm, low/heart/big, phone/radio, body/breath/gasp/hmm). A sidecar `<file>.check.json` overrides:
     {"category": "bed_night", "loop": true, "min_len_s": 120, "tp_max_dbtp": -3, "roomtone": false}
 Categories: see CATEGORIES (channels, true-peak limit, loop, minimum length per S§9.2, S§4.5, S§11.3).
 
@@ -36,7 +36,9 @@ MODE render   (S§11.3 render targets; --target ID[,ID...] ; ID = key of RENDER_
   --t a,b,c        explicit event times (s); otherwise taken from the event log by --cue-regex (default per target)
   --window a,b     restrict the measurement to [a,b] s (A-ANCH, A-BED, A-QUIET, A-LRA, A-TP)
   --mode walk|sprint|tour   A-INT (walk or sprint segment), A-LRA (walk <= 6 LU, tour >= 20 LU)
-  --step-len S     clip length used for the step window of A-FEET (default 0.30 s; --clips-dir looks it up per clip)
+  --clips-dir DIR  where the footstep clips named in the log are found (recursive; default Assets/FtfAudio/Audio/Foley/Footsteps).
+                   A-FEET window (S§11.3): detected onset nearest the log stamp (within 50 ms) to onset + clip length / pitch
+  --step-len S     window length for a step whose clip is not found (default 0.30 s)
   --ep1-exact      A-JIT expects pitch 1.00 and gain 0 (FtfFootsteps.ep1Exact)
   --dists 1,2,4,8 --min-dist 1 --seg-len 3   A-ROLL
 
@@ -122,6 +124,9 @@ TARGETS = {
     "A-PAN-CH":        (*c(-3.0, 0.3), "S§11.3 A-PAN per-channel rms diff mono vs dual-mono"),
     "A-PAN-LUFS":      (*c(0.0, 0.3), "S§11.3 A-PAN mono render vs 1-channel file"),
     "A-SIL":           (None, 0.02, "S§11.3 A-SIL silence_share(-30 LU)"),
+    "A-TAIL":          (*c(1.0, 0.2), "S§11.3 A-TAIL T20 stem / T20 asset"),
+    "A-VOICE-RENDER":  (*c(R_E + 8.0, 2.0), "S§7 / A-VOICE render LUFS-I of a dialogue line"),
+    "A-VOICE-BODY":    (*c(R_E + 3.0, 3.0), "S§7 / A-VOICE body vocalisation M max (by ear)"),
     "A-NOTIF-DT":      (None, 0.02, "S§11.3 A-NOTIF onset vs Show() frame (s)"),
     "A-NOTIF-RATIO":   (*c(15.0, 2.0), "S§11.3 A-NOTIF ratio_lu"),
     "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
@@ -160,6 +165,8 @@ TARGETS = {
     "VOICE-NOISE":     (None, -70.0, "S§7 noise floor dBFS (room-tone take)"),
     "PHONE-NOISE":     (None, -60.0, "S§7 phone voice noise floor dBFS"),
     "PHONE-HF":        (None, -60.0, "S§7 / A-VOICE phone presence+air re total dB"),
+    "VOICE-EDGE":      (40.0, 70.0, "S§7 trim to 50 ms lead / tail (10 ms frames; a 10 ms fade on a padded speech edge can move it one frame)"),
+    "BODY-KW":         (*c(-20.0, 2.0), "S§7 player vocalisations, K-weighted level of the asset (ungated)"),
 }
 
 
@@ -187,6 +194,7 @@ CATEGORIES = {
     "ui":          dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "voice":       dict(ch="mono", tp=-3.0, loop=False, min_len=None),
     "voice_phone": dict(ch="mono", tp=-3.0, loop=False, min_len=None),
+    "voice_body":  dict(ch="mono", tp=-3.0, loop=False, min_len=None),  # S§7 player vocalisations (Voice/FtfBody_*)
     "music":       dict(ch="stereo", tp=-3.0, loop=False, min_len=None),
 }
 
@@ -210,7 +218,7 @@ NAME_REFINE = {
                    (("alarm",), "alarm_loop")],
     "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
               (("big", "jumpscare", "scare"), "sting_big")],
-    "voice": [(("phone", "radio", "tv"), "voice_phone")],
+    "voice": [(("phone", "radio", "tv"), "voice_phone"), (("body", "breath", "gasp", "hmm"), "voice_body")],
     "prop": [(("alarmclock_loop", "alarm_loop"), "alarm_loop")],  # the looped alarm (S§4.4) in Foley/Props/
     # flat Ambience/ (S§9): "drone" before "night" (FtfDrone_NightOpen is the night opening underscore, S§4.2)
     "ambience": [(("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
@@ -252,8 +260,11 @@ class Report:
         self.rows = []
         self.quiet = quiet
         self.file = "-"
+        self.waive = {}      # check name -> DECISIONS row of a written deviation (--waive); a FAIL of that check prints as WAIVE
 
     def add(self, status, check, value, target):
+        if status == "FAIL" and check in self.waive:
+            status, target = "WAIVE", f"{target} deviation {self.waive[check]}"
         row = (status, self.file, check, _s(value), target)
         self.rows.append(row)
         if not self.quiet:
@@ -512,6 +523,21 @@ def surface_of(path):
     return os.path.basename(os.path.dirname(os.path.abspath(path)))
 
 
+def voice_edges_ms(x, fs, gate_db=-45.0, win_s=0.010):
+    """S§7 lead / tail of a voice asset in ms: silence before the first and after the last 10 ms RMS frame above (frame max + gate_db),
+    the speech definition of Tools/elevenlabs/process.py trim_voice."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim == 1:
+        x = x[:, None]
+    w = int(win_s * fs)
+    k = len(x) // w
+    if k == 0:
+        return float("nan"), float("nan")
+    e = 10 * np.log10(np.maximum((x[:k * w].reshape(k, w, x.shape[1]) ** 2).mean(axis=1).max(axis=1), 1e-20))
+    on = np.flatnonzero(e >= e.max() + gate_db)
+    return on[0] * w / fs * 1000.0, (len(x) - (on[-1] + 1) * w) / fs * 1000.0
+
+
 def check_asset(path, rep, feet_groups):
     rep.file = os.path.basename(path)
     sc = {}
@@ -619,6 +645,12 @@ def check_asset(path, rep, feet_groups):
     elif cat == "sting":
         rep.info("A-STING-SPEC.centroid_hz", am.spectral_centroid(x, fs), "big-sting-only")
     # ---- voice ---------------------------------------------------------------------------------------
+    if cat in ("voice", "voice_phone", "voice_body"):  # S§7 trim: 50 ms lead / tail around the speech (10 ms RMS frames above frame max - 45 dB, as process.py)
+        lead_ms, tail_ms = voice_edges_ms(x, fs)
+        rep.rng("A-VOICE.lead_ms", lead_ms, "VOICE-EDGE")
+        rep.rng("A-VOICE.tail_ms", tail_ms, "VOICE-EDGE")
+    if cat == "voice_body":  # S§7: vocalisations are levelled K-weighted (-20 +- 2), not LUFS-I (clips of 0.3-1.5 s)
+        rep.rng("A-VOICE.k_level", am.k_weighted_level(x, fs), "BODY-KW")
     if cat in ("voice", "voice_phone"):
         rep.rng("A-VOICE.lufs_i", am.integrated_loudness(x, fs), "VOICE-LUFS")
         if cat == "voice_phone":
@@ -674,7 +706,7 @@ DEFAULT_CUE = {  # ASSUMPTION: cue names of FtfAudioEventLog are not fixed yet; 
     "located": r"located|doorbell|glass|key_?u",
     "death": r"death|key_?x",
     "notif": r"notif|key_?f4",
-    "ui": r"title|text|key_?f[56]",
+    "ui": r"^ui$|title|text|key_?f[56]",           # AM3d: FtfUiAudio logs F5 / F6 as `ui` rows
     "menu": r"menu|swap|key_?f7",
     "rig": r"rig",
 }
@@ -710,6 +742,15 @@ class Ctx:
             sig = self.main
         self._stems[name] = sig
         return sig
+
+    def stem_opt(self, name):
+        """Stem `name` from --stem-dir, or None when it is not there (no fallback to the mix): for checks of a leaf that must be judged on its own stem."""
+        d = self.a.stem_dir
+        if d and os.path.isdir(d):
+            for fn in os.listdir(d):
+                if os.path.splitext(fn)[0].lower() == name.lower() and fn.lower().endswith(AUDIO_EXT):
+                    return self.stem(name)
+        return None
 
     def event_times(self, key_or_regex, cue=None):
         """Explicit --t list first, else event-log rows whose cue matches the regex; [] if neither."""
@@ -988,30 +1029,85 @@ def _step_events(ctx, events=None, cue=None):
     return step_stats(ctx.events if events is None else events, cue or ctx.a.step_cue)
 
 
+FOOTSTEP_CLIPS = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio", "Foley", "Footsteps"))  # S§5.5 surface folders
+ONSET_DB = -60.0      # step onset: first sample within 60 dB of the stem's peak ...
+ONSET_GAP_S = 0.020   # ... after at least 20 ms below that (the stem is digital zero between steps, AM2 Lead finding 1)
+ONSET_MATCH_S = 0.050  # an onset belongs to a log step when it is within 50 ms of the stamp (measured -18.4 .. +3.0 ms, AM2 Lead)
+
+
+def _clip_index(ctx):
+    """{clip name without extension (lower case): path} of every audio file under --clips-dir, else under the footstep surface folders
+    Assets/FtfAudio/Audio/Foley/Footsteps/<Surface>/ (S§5.5); the log's clip column names the file (AM3, AM2 Lead condition 1)."""
+    if getattr(ctx, "_clips", None) is None:
+        root = ctx.a.clips_dir or FOOTSTEP_CLIPS
+        ctx._clips = {}
+        for d, _, files in os.walk(root):
+            for fn in sorted(files):
+                if fn.lower().endswith(AUDIO_EXT):
+                    ctx._clips.setdefault(os.path.splitext(fn)[0].lower(), os.path.join(d, fn))
+    return ctx._clips
+
+
 def _clip_len(ctx, clip):
-    if ctx.a.clips_dir and clip:
-        for ext in AUDIO_EXT:
-            f = os.path.join(ctx.a.clips_dir, clip if clip.lower().endswith(AUDIO_EXT) else clip + ext)
-            if os.path.exists(f):
-                return sf.info(f).duration
-    return ctx.a.step_len
+    """Length (s) of the clip named in the log, None when no file of that name is found."""
+    if not clip:
+        return None
+    f = _clip_index(ctx).get(os.path.splitext(clip)[0].lower() if clip.lower().endswith(AUDIO_EXT) else clip.lower())
+    return sf.info(f).duration if f else None
 
 
-def step_levels(ctx, sig, events):
-    """K-weighted level of each step window (onset .. onset + clip length) on the stereo Footsteps render."""
-    out = []
+def step_onsets(sig):
+    """Sample-accurate onsets (s) on a Footsteps stem: the first sample whose |x| (max over channels) is within ONSET_DB of the stem's peak
+    after at least ONSET_GAP_S below that threshold."""
+    x = sig.x if sig.x.ndim == 1 else np.max(np.abs(sig.x), axis=1)
+    x = np.abs(x)
+    pk = float(x.max()) if x.size else 0.0
+    if pk <= 0:
+        return np.zeros(0)
+    act = x > pk * 10 ** (ONSET_DB / 20)
+    gap = int(round(ONSET_GAP_S * sig.fs))
+    c = np.concatenate([[0], np.cumsum(act)])
+    i = np.arange(len(act))
+    before = c[i] - c[np.maximum(0, i - gap)]
+    return np.flatnonzero(act & (before == 0)) / sig.fs
+
+
+def step_levels(ctx, sig, events, tag=None):
+    """S§11.3 A-FEET window (AM2 Lead condition 1): K-weighted level of each step from its detected audio onset (the onset nearest to the log
+    stamp, within ONSET_MATCH_S) to onset + clip length / pitch, on the stereo Footsteps render. The clip is found by the log's clip name
+    (_clip_index). A step without a matched onset starts at its stamp, a clip not found falls back to --step-len; both are counted on an
+    INFO line (and A-FEET-E fails on an unmatched step). Returns [(event, level)]."""
+    out, matched, found, lag = [], 0, 0, []
+    on = step_onsets(sig)
     for e in step_stats(events, ctx.a.step_cue)["events"]:
-        seg = am.segment(sig.x, FS, e["t"], e["t"] + _clip_len(ctx, e["clip"]))
+        t0 = e["t"]
+        if len(on):
+            j = int(np.argmin(np.abs(on - e["t"])))
+            if abs(on[j] - e["t"]) <= ONSET_MATCH_S:
+                t0 = float(on[j]); matched += 1; lag.append(t0 - e["t"])
+        L = _clip_len(ctx, e["clip"])
+        if L is None:
+            L = ctx.a.step_len
+        else:
+            found += 1
+            pitch = e["pitch"] if np.isfinite(e["pitch"]) and e["pitch"] > 0 else 1.0
+            L /= pitch
+        seg = am.segment(sig.x, FS, t0, t0 + L)
         out.append((e, am.k_weighted_level(seg, FS) if len(seg) else float("nan")))
-    return out
+    if tag:
+        n = len(out)
+        lg = f"_onset_minus_stamp_ms_mean_{np.mean(lag) * 1e3:.1f}_min_{np.min(lag) * 1e3:.1f}_max_{np.max(lag) * 1e3:.1f}" if lag else ""
+        ctx.rep.info(f"{tag}.window", f"onset_matched_{matched}_of_{n}_clip_found_{found}_of_{n}{lg}", "onset..onset+clip_len/pitch(S§11.3)")
+    return out, matched
 
 
 def t_feet_e(ctx):
     sig = ctx.stem("Footsteps")
-    lv = step_levels(ctx, sig, ctx.events)
+    lv, matched = step_levels(ctx, sig, ctx.events, "A-FEET-E")
     if not lv:
         ctx.rep.flag("A-FEET-E.steps", False, 0, "events needed (--events)")
         return
+    ctx.rep.flag("A-FEET-E.onsets_matched", matched == len(lv), f"{matched}/{len(lv)}", "every_step_has_an_audio_onset_within_50ms")
     vals = np.array([v for _, v in lv if np.isfinite(v)])
     ctx.rep.info("A-FEET-E.n_steps", len(vals))
     ctx.rep.rng("A-FEET-E.median_k_level_lufs", float(np.median(vals)), "A-FEET-E")
@@ -1026,31 +1122,87 @@ def t_feet_n(ctx):
     if ctx.ref is None:
         ctx.rep.flag("A-FEET-N.ref", False, "missing", "--ref evening feet WAV (+ --ref-events)")
         return
-    night = [v for _, v in step_levels(ctx, ctx.stem("Footsteps"), ctx.events)]
-    ev = [v for _, v in step_levels(ctx, ctx.ref, ctx.ref_events)]
-    night, ev = np.array(night), np.array(ev)
-    if len(night) and len(night) == len(ev):  # same seed: pair by step index
-        d = float(np.median(night - ev))
-        ctx.rep.info("A-FEET-N.pairing", f"by_index_n={len(ev)}")
-    elif len(night) and len(ev):
-        d = float(np.median(night) - np.median(ev))  # ASSUMPTION: counts differ -> difference of medians
-        ctx.rep.info("A-FEET-N.pairing", f"median_of_medians_n={len(night)}/{len(ev)}")
-    else:
+    night, _ = step_levels(ctx, ctx.stem("Footsteps"), ctx.events, "A-FEET-N.night")
+    ev, _ = step_levels(ctx, ctx.ref, ctx.ref_events, "A-FEET-N.evening")
+    if not (night and ev):
         ctx.rep.flag("A-FEET-N.steps", False, 0, "events for both renders")
         return
-    ctx.rep.rng("A-FEET-N.median_diff_db", d, "A-FEET-N")
+    # AM2 Lead condition 7: pair step i of both renders (same seed, same bob start) but only where the clip is the same, so the level difference is
+    # the profile gain and not the clip spread
+    m = min(len(night), len(ev))
+    d_ = [vn - ve for (en, vn), (ee, ve) in zip(night[:m], ev[:m]) if en["clip"] == ee["clip"] and np.isfinite(vn) and np.isfinite(ve)]
+    ctx.rep.info("A-FEET-N.pairing", f"by_index_equal_clip_n={len(d_)}_of_{m}_steps_{len(night)}/{len(ev)}")
+    if not d_:
+        ctx.rep.flag("A-FEET-N.steps", False, 0, "steps with equal clips in both renders")
+        return
+    ctx.rep.rng("A-FEET-N.median_diff_db", float(np.median(d_)), "A-FEET-N")
+
+
+NOMINAL_SPEED = {"walk": 1.5, "sprint": 2.0}     # m/s, S§5.1 / S§8.1 (head bob values at 1.5 m/s walk, 2 m/s sprint)
+
+
+def _speeds(e):
+    """(speed at the step, lowest speed since the previous step) from the step note ("speed 1.5 minspd 1.5"; AM2 Lead condition 5), None when absent."""
+    note = e.get("note", "") or ""
+    m = re.search(r"\bspeed ([0-9.]+)", note)
+    k = re.search(r"\bminspd ([0-9.]+)", note)
+    return (float(m.group(1)), float(k.group(1))) if m and k else None
+
+
+def speed_intervals(events, mode, tol, step_cue=r"foot|step", t0=None, t1=None):
+    """A-INT 'at constant speed' by measurement (AM2 Lead condition 5): the intervals between consecutive log steps whose lowest speed since the
+    previous step AND the speeds at both steps lie within `tol` (fraction) of the nominal speed of `mode`. Returns (kept [(t_a, t_b)], n_all);
+    None when the log has no minspd (old renders). Window t0/t1 (optional) keeps only intervals with both steps inside."""
+    ss = step_stats(events, step_cue, t0, t1)["events"]
+    if not ss or any(_speeds(e) is None for e in ss):
+        return None
+    nom = NOMINAL_SPEED[mode]
+    lo, hi = nom * (1 - tol), nom * (1 + tol)
+    kept = []
+    for a_, b_ in zip(ss[:-1], ss[1:]):
+        sa, sb = _speeds(a_), _speeds(b_)
+        if min(sa[0], sb[0], sb[1]) >= lo and max(sa[0], sb[0]) <= hi:
+            kept.append((a_["t"], b_["t"]))
+    return kept, len(ss) - 1
 
 
 def t_int(ctx):
     mode = ctx.a.mode if ctx.a.mode in ("walk", "sprint") else "walk"
     lo, hi = ctx.window(ctx.main)
     key = "A-INT-SPRINT" if mode == "sprint" else "A-INT-WALK"
+    sig = ctx.stem("Footsteps")
+    sel = speed_intervals(ctx.events, mode, ctx.a.speed_tol, ctx.a.step_cue, lo, hi) if ctx.events else None
+    if sel is not None:
+        kept, n_all = sel
+        iv = np.array([b - a for a, b in kept])
+        ctx.rep.info("A-INT.selection", f"by_speed_{mode}_{NOMINAL_SPEED[mode]}_m/s_tol_{ctx.a.speed_tol * 100:g}%_kept_{len(kept)}_excluded_{n_all - len(kept)}_of_{n_all}")
+        ctx.rep.info("A-INT.log_steps", len(kept) + 1 if kept else 0)
+        ctx.rep.rng(f"A-INT.log_mean_{mode}_s", float(iv.mean()) if len(iv) else float("nan"), key)
+        ctx.rep.rng("A-INT.log_sd_s", float(iv.std(ddof=1)) if len(iv) > 1 else float("nan"), "A-INT-SD")
+        # detected: the audio onset nearest to each stamp of a kept pair (within 50 ms), interval between the two onsets
+        on = onsets_in(sig, max(0.0, lo - 0.1), hi + 0.1)
+        div = []
+        for a_, b_ in kept:
+            if not len(on):
+                break
+            ia, ib = int(np.argmin(np.abs(on - a_))), int(np.argmin(np.abs(on - b_)))
+            if abs(on[ia] - a_) <= 0.05 and abs(on[ib] - b_) <= 0.05:
+                div.append(on[ib] - on[ia])
+        div = np.array(div)
+        ctx.rep.info("A-INT.detected_onsets", len(on))
+        ctx.rep.info("A-INT.detected_pairs", len(div))
+        if len(div):
+            ctx.rep.rng(f"A-INT.detected_mean_{mode}_s", float(div.mean()), key)
+            ctx.rep.rng("A-INT.detected_sd_s", float(div.std(ddof=1)) if len(div) > 1 else float("nan"), "A-INT-SD")
+        else:
+            ctx.rep.flag(f"A-INT.detected_mean_{mode}_s", False, "no_onsets", _target(*lim(key)))
+        return
     if ctx.events:
+        ctx.rep.info("A-INT.selection", "by_time_window (the log has no minspd)")
         ss = step_stats(ctx.events, ctx.a.step_cue, lo, hi)
         ctx.rep.info("A-INT.log_steps", ss["n"])
         ctx.rep.rng(f"A-INT.log_mean_{mode}_s", ss["interval_mean"], key)
         ctx.rep.rng("A-INT.log_sd_s", ss["interval_sd"], "A-INT-SD")
-    sig = ctx.stem("Footsteps")
     on = onsets_in(sig, lo, hi)
     iv = np.diff(on)
     ctx.rep.info("A-INT.detected_onsets", len(on))
@@ -1244,7 +1396,8 @@ def t_notif(ctx):
     if not tn:
         ctx.rep.flag("A-NOTIF.event_time", False, "none", "--t (Show() frame) or cue~" + DEFAULT_CUE["notif"])
         return
-    st = ctx.stem("Stings2D")
+    # AM3d: the notification is on the UI leaf (S§2.1), so its own stem is the UI stem; the Stings2D stem is the fallback (older sets)
+    st = ctx.stem_opt("UI") or ctx.stem("Stings2D")
     te, e = st.env()
     t_on, d = cut_swap_time(te, e, tn[0], "onset", 40.0, search=(-0.1, 2.0))
     ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
@@ -1261,7 +1414,15 @@ def t_silent_ui(ctx):
     # ASSUMPTION: a key press can fire a visual only; onsets are searched on the mix from the key to the end of the file
     ctx.rep.rng("A-SILENT-UI.onsets_after_key", len(onsets_in(sig, t0, sig.dur)), "A-SILENT-ONS")
     b, a_ = sig.st_p50(max(0.0, t0 - 12.0), t0), sig.st_p50(t0 + 0.5, min(sig.dur, t0 + 12.0))
-    ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(a_ - b), "A-SILENT-DST")
+    d = a_ - b
+    beds = ctx.stem_opt("Beds")
+    if beds is not None:
+        # AM3d: the bed's own level moves by up to 1.5 LU between these two windows (loop content, no event involved); the Beds stem of the same scenario
+        # (the bed after the mixer, the only thing a silent key may change) is the baseline, so the metric is the change the key adds on top of it.
+        db = beds.st_p50(t0 + 0.5, min(beds.dur, t0 + 12.0)) - beds.st_p50(max(0.0, t0 - 12.0), t0)
+        ctx.rep.info("A-SILENT-UI.bed_dST_p50_lu", db)
+        d -= db
+    ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(d), "A-SILENT-DST")
 
 
 def t_menu(ctx):
@@ -1270,7 +1431,10 @@ def t_menu(ctx):
         return
     t0 = ts[0]
     for name in ("Beds", "Underscore", "Positional", "Footsteps"):
-        sig = ctx.stem(name)
+        sig = ctx.stem_opt(name)          # AM3d: only stems that were rendered; a missing one falls back to the mix, which holds the menu drone, so it is skipped
+        if sig is None:
+            ctx.rep.info(f"A-MENU.{name}", "no_stem_render")
+            continue
         te, e = sig.env()
         r = (te >= t0 - 3.0) & (te <= t0 - 0.05)
         med = float(np.median(e[r])) if r.any() else 0.0
@@ -1317,6 +1481,64 @@ def t_rig(ctx):
         ctx.rep.info("A-RIG.listener", "no_rig/listener_rows_in_log")
 
 
+def t_tail(ctx):
+    """A-TAIL (S§11.3, S§6.2 "no runtime reverb"): Schroeder T20 of the event's decay on its own stem (--stem-name, default Stings2D) divided by the T20 of the asset
+    named in the event log (found under --clips-dir, default Assets/FtfAudio/Audio); 0.8-1.2. The segment runs from the onset of the first matching event (--cue-regex,
+    default sting|dog|glass) to the end of the stem or the next event row, whichever is first, capped at the asset length / pitch."""
+    name = ctx.a.stem_name or "Stings2D"
+    sig = ctx.stem(name)
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    rx = re.compile(ctx.a.cue_regex or r"sting|dog|glass", re.I)
+    rows = [e for e in ctx.events if e["clip"] and not math.isnan(e["t"])]
+    sel = [e for e in rows if rx.search(e["cue"]) and _clip_index(ctx).get(os.path.splitext(e["clip"])[0].lower())]
+    if not sel:
+        ctx.rep.flag("A-TAIL.event", False, "none", "event row with a clip found under --clips-dir")
+        return
+    e0 = sel[0]
+    path = _clip_index(ctx)[os.path.splitext(e0["clip"])[0].lower()]
+    ax, afs = am.load(path)
+    te, env = sig.env()
+    t_on, _ = cut_swap_time(te, env, e0["t"], "onset", 40.0, search=(-0.3, 1.0))
+    if not np.isfinite(t_on):
+        ctx.rep.flag("A-TAIL.onset", False, "none", "onset on the stem")
+        return
+    nxt = [x["t"] for x in rows if x["t"] > e0["t"] + 0.5]
+    t_end = min([sig.dur, t_on + len(ax) / afs / max(e0["pitch"], 0.5) if e0["pitch"] == e0["pitch"] else sig.dur] + ([min(nxt)] if nxt else []))
+    seg = am.segment(sig.x, sig.fs, t_on, t_end)
+    r_stem, r_ast = am.schroeder_decay(seg, sig.fs), am.schroeder_decay(ax, afs)
+    t_s, t_a = r_stem.get("t20_s", float("nan")), r_ast.get("t20_s", float("nan"))
+    ctx.rep.info("A-TAIL.stem_t20_s", t_s)
+    ctx.rep.info("A-TAIL.asset_t20_s", t_a)
+    ctx.rep.rng("A-TAIL.t20_ratio", t_s / t_a if np.isfinite(t_s) and np.isfinite(t_a) and t_a > 0 else float("nan"), "A-TAIL")
+
+
+def t_voice(ctx):
+    """A-VOICE render part (S§7): LUFS-I of each narration / phone line over its own window (row `voice_narration` / `voice_phone`, clip length from --clips-dir) = R_E + 8 +- 2;
+    body vocalisations: M max R_E + 3 +- 3 (by ear)."""
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    n = 0
+    for e in ctx.events:
+        m = re.match(r"voice_(narration|phone|body)$", e["cue"])
+        if not m or math.isnan(e["t"]):
+            continue
+        L = _clip_len(ctx, e["clip"])
+        if L is None:
+            ctx.rep.flag("A-VOICE.clip", False, e["clip"], "clip found under --clips-dir")
+            continue
+        n += 1
+        seg = am.segment(ctx.main.x, FS, e["t"], e["t"] + L + 0.1)
+        if m.group(1) == "body":
+            tm, mo = ctx.main.mo()
+            s = (tm - 0.4 >= e["t"] - 1e-9) & (tm <= e["t"] + L + 0.1)
+            ctx.rep.rng(f"A-VOICE.body_m_max_lufs@{_s(e['t'])}s", float(np.max(mo[s])) if s.any() else float("nan"), "A-VOICE-BODY")
+        else:
+            ctx.rep.rng(f"A-VOICE.{m.group(1)}_lufs_i@{_s(e['t'])}s", am.integrated_loudness(seg, FS), "A-VOICE-RENDER")
+    if not n:
+        ctx.rep.flag("A-VOICE.events", False, 0, "voice_* rows in --events")
+
+
 def t_loop(ctx):
     """A-LOOP render part (S§11.2 AR-LOOP, S§4.5); needs --ref-clip. At each wrap of the clip in the Beds stem: |gain before - after|
     < 1 dB, and no residual spike (a click or a gap reads far above the codec floor); no digital-silence run > 50 ms."""
@@ -1348,15 +1570,16 @@ RENDER_TARGETS = {
     "A-HUM": t_hum, "A-DRONE": t_drone, "A-FEET-E": t_feet_e, "A-FEET-N": t_feet_n, "A-INT": t_int,
     "A-STILL": t_still, "A-REP": t_rep, "A-JIT": t_jit, "A-PRE": t_pre, "A-K": t_k, "A-Y": t_y, "A-U": t_u,
     "A-X": t_x, "A-TP": t_tp, "A-SPEC": t_spec, "A-LRA": t_lra, "A-ROLL": t_roll, "A-PAN": t_pan, "A-SIL": t_sil,
-    "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig,
+    "A-NOTIF": t_notif, "A-SILENT-UI": t_silent_ui, "A-MENU": t_menu, "A-RIG": t_rig, "A-TAIL": t_tail, "A-VOICE": t_voice,
 }
 NOT_IMPLEMENTED = {"A-2PC": "needs bob phase in the log", "A-UNIQ": "asset count is in `assets`; played-clip count: use step_stats",
-                   "A-SURF": "needs SetBuilder.Rugs geometry", "A-CARPET": "part of A-FEET-E", "A-TAIL": "needs the asset WAV",
+                   "A-SURF": "needs SetBuilder.Rugs geometry", "A-CARPET": "part of A-FEET-E",
                    "A-LOOP": "assets mode (render part needs AudioSource.timeSamples run)"}
 
 
 def mode_render(a):
     rep = Report()
+    rep.waive = dict(w.split("=", 1) for w in (getattr(a, "waive", None) or []))
     rep.file = os.path.basename(a.wav)
     ctx = Ctx(a, rep)
     for raw in a.target.split(","):
@@ -1450,6 +1673,9 @@ def build_parser():
     r.add_argument("--mode", choices=["walk", "sprint", "tour"], default="walk")
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
+    r.add_argument("--speed-tol", type=float, default=0.05, help="A-INT: fraction around the nominal speed (1.5 walk, 2.0 sprint m/s) that a constant-speed interval must stay within (minspd in the step note)")
+    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-K.peak_lufs_m=A58); it does not count as a FAIL")
+    r.add_argument("--stem-name", help="A-TAIL: the stem that holds the event (default Stings2D; Located3D for the located events)")
     r.add_argument("--clips-dir")
     r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
     r.add_argument("--ep1-exact", action="store_true")

@@ -28,6 +28,19 @@ public class FtfAudioRoot : MonoBehaviour
         if (s != null) { s.TransitionTo(0f); ActiveSnapshot = startSnapshot; }
     }
 
+    /// <summary>Transition to the snapshot `name` over `seconds` (S§2.2: PreScare / Death 0.02 s, Menu 0 s, restore 2.0 s). Records ActiveSnapshot (F1 panel)
+    /// and writes a `snapshot` row to the event log. False when there is no mixer or no such snapshot.</summary>
+    public bool ApplySnapshot(string name, float seconds, string why = null)
+    {
+        if (mixer == null) return false;
+        var s = mixer.FindSnapshot(name);
+        if (s == null) return false;
+        s.TransitionTo(Mathf.Max(0f, seconds));
+        ActiveSnapshot = name;
+        FtfAudioEventLog.Mark("snapshot", name + " over " + seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " s" + (why != null ? " (" + why + ")" : ""));
+        return true;
+    }
+
     /// <summary>First mixer group whose name matches (e.g. "Beds"), or null.</summary>
     public AudioMixerGroup Group(string name)
     {

@@ -2,7 +2,9 @@
     "name": "FtfAudio",
     "rootNamespace": "",
     "references": [
-        "FtfLook"
+        "FtfLook",
+        "FtfLook.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

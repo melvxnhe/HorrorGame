@@ -19,9 +19,10 @@ public class FtfAudioPlayer : MonoBehaviour
     {
         internal AudioSource source; internal int serial; internal FtfAudioPlayer owner;
         public bool IsValid { get { return source != null && owner != null && owner.Serial(source) == serial; } }
-        public bool IsPlaying { get { return IsValid && source.isPlaying; } }
+        /// <summary>True while the sound plays or is scheduled and has not started yet.</summary>
+        public bool IsPlaying { get { return IsValid && (source.isPlaying || owner.Pending(source)); } }
         public AudioSource Source { get { return IsValid ? source : null; } }
-        public void Stop() { if (IsValid) source.Stop(); }
+        public void Stop() { if (IsValid) { source.Stop(); owner.scheduledEnd.Remove(source); } }
     }
 
     readonly List<AudioSource> pool = new List<AudioSource>();
@@ -32,6 +33,7 @@ public class FtfAudioPlayer : MonoBehaviour
 
     public int Plays { get { return plays; } }
     public int PoolCount { get { return pool.Count; } }
+    internal bool Pending(AudioSource s) { double until; return scheduledEnd.TryGetValue(s, out until) && until > AudioSettings.dspTime; }
     internal int Serial(AudioSource s) { int v; return serials.TryGetValue(s, out v) ? v : -1; }
 
     /// <summary>Re-seeds the RNG (clears the no-repeat memory).</summary>
@@ -53,19 +55,41 @@ public class FtfAudioPlayer : MonoBehaviour
         return s;
     }
 
+    readonly Dictionary<AudioSource, double> scheduledEnd = new Dictionary<AudioSource, double>();
+
     AudioSource Acquire()
     {
-        foreach (var s in pool) if (!s.isPlaying) return s;
+        double now = AudioSettings.dspTime;
+        foreach (var s in pool)
+        {
+            double until;
+            if (scheduledEnd.TryGetValue(s, out until) && until > now) continue;       // a scheduled start that has not played out yet
+            if (!s.isPlaying) return s;
+        }
         return NewSource();
     }
 
+    /// <summary>Length in seconds of one DSP block (the smallest lead a scheduled start needs to land on an exact sample).</summary>
+    public static double BlockSeconds
+    {
+        get { int len, n; AudioSettings.GetDSPBufferSize(out len, out n); int sr = AudioSettings.outputSampleRate; return sr > 0 ? (double)len / sr : 0.0213; }
+    }
+
     /// <summary>Plays `cue`; position null = 2D at the player's transform. Returns an invalid handle if the cue has no clip.</summary>
-    public Handle PlayCue(FtfAudioCue cue, Vector3? position = null, string note = null)
+    public Handle PlayCue(FtfAudioCue cue, Vector3? position = null, string note = null) { return Start(cue, position, note, -1.0); }
+
+    /// <summary>Same as PlayCue, but the sound starts at the DSP time `dspTime` (AudioSource.PlayScheduled: sample accurate, S§11.3 A-X / A-NOTIF 20 ms,
+    /// DECISIONS A15). The event row is stamped with that start time on the log clock (FtfAudioEventLog.ClockOfDsp) and carries the DSP time in its note.
+    /// A `dspTime` that already passed starts at the next block. Handle.Stop() also cancels a start that has not happened yet.</summary>
+    public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null, int forceClip = -1) { return Start(cue, position, note, dspTime, forceClip); }
+
+    Handle Start(FtfAudioCue cue, Vector3? position, string note, double dsp, int forceClip = -1)
     {
         if (cue == null) return default(Handle);
         if (rng == null) rng = new System.Random(seed);
         int lastIdx; if (!last.TryGetValue(cue, out lastIdx)) lastIdx = -1;
         int idx = cue.Pick(lastIdx, rng.NextDouble());
+        if (forceClip >= 0 && cue.clips != null && forceClip < cue.clips.Length) idx = forceClip;      // capture / test hook: a fixed take
         if (idx < 0 || cue.clips[idx] == null) return default(Handle);
         last[cue] = idx;
         float pitch = FtfAudioMath.Lerp(cue.pitchRange.x, cue.pitchRange.y, rng.NextDouble());
@@ -80,9 +104,20 @@ public class FtfAudioPlayer : MonoBehaviour
         float vol = FtfAudioMath.DbToLin(gainDb) * (cue.preset != null ? cue.preset.volume : 1f);
         s.volume = Mathf.Min(1f, vol);
         s.pitch = pitch;
-        s.mute = false;
+        s.mute = FtfAudioStem.Muted(cue.group != null ? cue.group.name : null);       // stem renders: start muted (AM2 Lead condition 2)
         if (position.HasValue) { s.transform.position = position.Value; if (cue.preset == null) s.spatialBlend = 1f; }
         else { s.transform.localPosition = Vector3.zero; if (cue.preset == null) s.spatialBlend = 0f; }
+        if (dsp >= 0.0)
+        {
+            double now = AudioSettings.dspTime;
+            s.PlayScheduled(dsp);
+            scheduledEnd[s] = Math.Max(dsp, now) + s.clip.length / Math.Max(0.01f, Mathf.Abs(pitch)) + 0.05;
+            string n = "scheduled dsp " + dsp.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " (" + (dsp - now).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " s ahead)" + (note != null ? "; " + note : "");
+            plays++;
+            FtfAudioEventLog.LogAt(FtfAudioEventLog.ClockOfDsp(Math.Max(dsp, now)), cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", n);
+            return new Handle { source = s, serial = serials[s], owner = this };
+        }
+        scheduledEnd.Remove(s);
         s.Play();
         plays++;
         FtfAudioEventLog.Log(cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", note);

@@ -40,8 +40,15 @@ public class FtfVehicleSpawner : MonoBehaviour
 
     void OnTeleport()
     {
-        foreach (var c in cars) { if (c.src == null) continue; c.src.dopplerLevel = 0f; c.dopplerOffFrames = 2; }
+        int n = 0;
+        foreach (var c in cars) { if (c.src == null) continue; c.src.dopplerLevel = 0f; c.dopplerOffFrames = 2; n++; }
+        GuardTriggers++; GuardedSources += n;
+        FtfAudioEventLog.Mark("doppler", "guard: listener teleported, " + n + " moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)");
     }
+
+    /// <summary>How many listener jumps the Doppler guard handled and how many moving sources it zeroed (F1 panel, AR-RIG-opt report).</summary>
+    public int GuardTriggers { get; private set; }
+    public int GuardedSources { get; private set; }
 
     public void ClearCars()
     {

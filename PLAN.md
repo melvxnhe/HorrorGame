@@ -248,7 +248,7 @@ Exit: audio_check + look suite + Lead approval.
 | (AM1 condition) Alarm render at the Bed rig (key R, past the 15 s fade): M max against R_E + 22 +- 3 and A-TP; calibrate if needed | HAIKU (runs) / OPUS | [x] `e-alarm_Props`: M max -9.72 LUFS, TP -8.31 dBTP, no recalibration (A33) |
 | (AM1 condition) Reference-clip residual becomes a PASS/FAIL line in `audio_check.py` | SONNET | [x] target REF-RESIDUAL <= -20 dB (AM1 set -27.5 ... -28.0; wrong clip -0.05 FAILs) |
 | (AM1 condition) Check script: A-SPEC on the Beds stems and A-TP on every WAV | SONNET | [x] `Tools/audio_check_set.sh` + `Tools/audio_check_extra.py` (in the repo now) |
-| (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [ ] |
+| (AM1 condition, for AM3) A-X and A-NOTIF first try a start that meets 20 ms (`PlayScheduled`); +-41.3 ms (A15) is the fallback only | OPUS | [x] ba83c98, 4e15db0: `PlayScheduled` two DSP blocks ahead; A-X +7 ms, A-NOTIF +4 ms (A61) |
 | (AM1 condition) A1 quote confirmation in HUMAN_TODO.md | HAIKU | [x] H15 |
 | (AM1 condition) At AM2 exit, re-render all mixes with the final player, A-LIST line in every report | HAIKU | [x] 23 renders from d90c86e, A-LIST PASS in all; check set 140 PASS, 0 FAIL |
 | `FtfHeadBob.Stepped` event; bob golden test (samples bit-identical); CameraFeelCheck 76/76; DECISIONS row | OPUS | [x] 2ce7d8c, 8c04cf0; DECISIONS A22 |
@@ -256,7 +256,7 @@ Exit: audio_check + look suite + Lead approval.
 | `FtfFootsteps`, `FtfFootstepSet`, `FtfSurfaceMap`, PhysicMaterials, rug triggers from `SetBuilder.Rugs` (S§5.2-S§5.5) | SONNET | [x] eee3eea, a978201, 5895ab5; A-SURF 0 wrong of 86 (e, n); assembler 145 lines PASS, two runs identical |
 | No-repeat pick, ±3 % pitch, ±1 dB, `ep1Exact` on key 8, night −10.4 dB (S§5.4, S§5.5) | SONNET | [x] A-REP 0, A-JIT ±3 % / ±1 dB, A-FEET-E -35.45 LUFS, A-FEET-N -10.40 dB, key 8 (A23-A25, A36) |
 | Doors and switches: prop cues (alarm-off click, door, light switch) on `Prop3D` presets, debug-key driven (A§7.2) | SONNET | [-] dropped (DECISIONS A21): no asset in S§13, no free key in S§10.3; the alarm-off click (AM1) is the prop cue |
-| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [x] `Captures/audio/am2/`; A-ANCH with steps -30.64 LUFS-I, final after the AM3 step recalibration (AM2 condition 1); A-LRA 1.59 / 2.49 LU |
+| Renders AR-E/N-feet, AR-E/N-walk again; log | HAIKU | [x] `Captures/audio/am2/`; A-ANCH with steps -30.64 LUFS-I; final -30.81 LUFS-I after the AM3 step recalibration (A47); A-LRA 1.59 / 2.49 LU |
 
 Acceptance: A-ANCH (final), A-FEET-E, A-FEET-N, A-FEET-SET, A-CARPET, A-INT, A-2PC, A-STILL, A-REP, A-UNIQ, A-JIT, A-SURF, A-LRA (walking), A-TP, A-ASSET, A-LOOK with the bob samples bit-identical.
 Note: the Look Lab has no usable doors or switches as game systems; prop sounds are cues on a debug key, no interaction system is built.
@@ -267,30 +267,41 @@ Exit: audio_check + look suite + Lead approval.
 #### AM3 Events and mic (branch `audio-m3-events`)
 | Task | Owner | Status |
 |---|---|---|
-| (AM2 condition 1) Step level: checker window = detected onset to + clip length ÷ pitch, clip found by name; `stepBaseDb` -15.31 dB (A37); re-render `e-feet`, `n-feet`, `e-walk`, `n-walk` + stems; A-ANCH final | OPUS / HAIKU | [ ] |
-| (AM2 condition 2) Stem mute pass after all `LateUpdate`s (or footsteps off on other stems); check line for step bursts in stems | SONNET | [ ] |
-| (AM2 condition 3) `audio_check_set.sh`: checker crash = FAIL, absolute paths, PASS total and block count printed | SONNET | [ ] |
-| (AM2 condition 4) H10 listening list for AM2 after the re-render | HAIKU | [ ] |
-| (AM2 condition 5) Lowest speed since the previous step in the step row; A-INT selects intervals by speed, rug leg included | SONNET | [ ] |
+| (AM2 condition 1) Step level: checker window = detected onset to + clip length ÷ pitch, clip found by name; `stepBaseDb` -15.31 dB (A37); re-render `e-feet`, `n-feet`, `e-walk`, `n-walk` + stems; A-ANCH final | OPUS / HAIKU | [x] 83d5903, 5df8b0b, 66df23f (A46, A47): A-FEET-E -35.50 LUFS, A-ANCH -30.81 LUFS-I final, set 147 PASS / 0 FAIL |
+| (AM2 condition 2) Stem mute pass after all `LateUpdate`s (or footsteps off on other stems); check line for step bursts in stems | SONNET | [x] eba1824 (A41) |
+| (AM2 condition 3) `audio_check_set.sh`: checker crash = FAIL, absolute paths, PASS total and block count printed | SONNET | [x] eba1824 (A45) |
+| (AM2 condition 4) H10 listening list for AM2 after the re-render | HAIKU | [x] HUMAN_TODO H10 (AM2 list) |
+| (AM2 condition 5) Lowest speed since the previous step in the step row; A-INT selects intervals by speed, rug leg included | SONNET | [x] eba1824 (A43) |
 | (AM2 condition 6) DECISIONS rows `AudioRandomContainer`, A-STILL window, carpet clip length; corrected A24 and A32 | HAIKU | [x] A38, A39, A40; A24 and A32 corrected (at the AM2 merge) |
-| (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [ ] |
-| (AM2 condition 8) (with the AM1 condition) A-X / A-NOTIF: correct the log stamp by the measured offset (-9.4 ms) or stamp on the DSP clock | OPUS | [ ] |
-| ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [ ] |
-| `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [ ] |
-| UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [ ] |
-| Options T1 and T2 (`incomingMessageSound`, `titleCardBedFade`, `rigSwitchDuckDb`), keys 9 and 0, DECISIONS rows | SONNET | [ ] |
-| Rig-switch handling: `ListenerTeleported`, Doppler guard (R6) | SONNET | [ ] |
-| Voice chain: narration 2D, phone band baked offline, body vocalisations (S§7) | OPUS | [ ] |
-| `FtfMicInput`, `FtfMicTrigger`, unit tests on synthetic buffers; `FtfLevelMeter` in FtfLook.UI; keys V and I (S§8) | OPUS (maths) / SONNET (UI) | [ ] |
-| Audio lines in the F1 panel; new keys in `LookLabKeyMap`, key tour, README.md, LOOKLAB.md | SONNET | [ ] |
-| Renders AR-K, AR-Y, AR-U, AR-X-N, AR-F4/F5/F6/F7 (+ -opt), AR-RIG-opt, AR-TOUR; log | HAIKU | [ ] |
+| (AM2 condition 7) `ResetBob` at the feet walk start; A-FEET-N pairs equal clips only | SONNET | [x] eba1824 (A44) |
+| (AM2 condition 8) (with the AM1 condition) A-X / A-NOTIF: correct the log stamp by the measured offset (-9.4 ms) or stamp on the DSP clock | OPUS | [x] 4e15db0: DSP-clock stamp of the scheduled start, onset minus stamp +0.0 to +0.3 ms (A61) |
+| ElevenLabs generation: N14, N16, N17, N19, N11, N12, N13, N23, N22, N24; prompts.md; CREDITS rows; asset checks | HAIKU (runs) / OPUS (picks, A-STING-SPEC, A-T20) | [x] 74a218a, f221dcd: 17 assets (N13 is own synthesis, A9); 29 calls, 1,412 credits by the account counter; asset check 284 PASS / 2 FAIL = deviations A49, A50; CREDITS rows; prompts.md |
+| `FtfStingDirector`: K pre-dip 4.5 s, Y, U, X death stack on the frame of the visual stack, restore (S§6) | SONNET | [x] ba83c98, 4e15db0 (A58, A59, A60, A62, A63) |
+| UI sounds: F4 notification on the `Show()` frame, F7 menu drone, hover, click, `Menu` snapshot on `RigChanged` | SONNET | [x] ba83c98, 4e15db0 (A64, A65) |
+| Options T1 and T2 (`incomingMessageSound`, `titleCardBedFade`, `rigSwitchDuckDb`), keys 9 and 0, DECISIONS rows | SONNET | [x] ba83c98; keys 9 / 0 (A10) |
+| Rig-switch handling: `ListenerTeleported`, Doppler guard (R6) | SONNET | [x] ba83c98: A-RIG gain steps ≤ 0.012 dB, listener checks PASS |
+| Voice chain: narration 2D, phone band baked offline, body vocalisations (S§7) | OPUS | [x] ba83c98 (SONNET; A-VOICE PASS, A67); OPUS check 2669094: lead/tail fix, e-voice 9/9 (A77) |
+| `FtfMicInput`, `FtfMicTrigger`, unit tests on synthetic buffers; `FtfLevelMeter` in FtfLook.UI; keys V and I (S§8) | OPUS (maths) / SONNET (UI) | [x] 3cadca7, 5eb8e2e, dcce499: A-MIC 57/57, UiLookCheck 50/50, keys V / I (A68-A74) |
+| Audio lines in the F1 panel; new keys in `LookLabKeyMap`, key tour, README.md, LOOKLAB.md | SONNET | [x] ba83c98, 4e15db0: key tour 49/49 PASS; README / LOOKLAB rows K, Y, U, 9, 0 |
+| Renders AR-K, AR-Y, AR-U, AR-X-N, AR-F4/F5/F6/F7 (+ -opt), AR-RIG-opt, AR-TOUR; log | HAIKU | [x] 4e15db0, 033429f (AR-TOUR = n-tour, A75); check set 138 PASS, 0 FAIL blocks, 4 WAIVE lines (A58, A59, A76) |
 
 Acceptance: A-PRE, A-K, A-Y, A-U, A-X, A-RISE, A-TAIL, A-NOTIF, A-SILENT-UI (defaults), A-MENU, A-RIG (default), A-STING-SPEC, A-T20, A-VOICE, A-MIC, A-TP and A-LRA on AR-TOUR, A-ASSET, A-LOOK (UiLookCheck with the meter rows). Option renders: message sound onset ≤ 20 ms after the message frame; title-card fade and duck values logged, no target.
 Exit: audio_check + look suite + key tour + Lead approval.
 
+**AM3 approved by the Lead 2026-12-06 with conditions (no blockers).** Re-checked by the Lead: check set 138 / 0 with 4 WAIVE lines and asset check 323 / 2 with identical output; mic 57/57 and the five other unit suites; 6 synthesised files regenerate byte-identical, 17 ElevenLabs assets re-process byte-identical from raw takes with matching sha256; 23 new files in CREDITS.md, 135 audio files as LFS pointers, secrets OK; scheduled starts at 0.00 ms from their stamp (7 of 8); options T1 -18 dB and T2 -12 dB as specified; one listener per scene; no FtfAudio -> LookLab and no FtfLook -> FtfAudio reference. Waivers: A59 accepted, A76 upheld (A82), A58 / A49 / A50 end in AM4. Not as logged: A-X / A-NOTIF are 34-41 ms after the visual frame (A80); night key U can clip near the window (A83); the mic meter fails above the microphone's chunk rate; the render set is from several builds.
+
 #### AM4 Review and handover (branch `audio-m4-review`)
 | Task | Owner | Status |
 |---|---|---|
+| (AM3 condition 1) Located3D: no pose-specific make-up; render U from the nearest reachable point; A-TP on it (A83) | OPUS / SONNET | [ ] |
+| (AM3 condition 2) Layered big sting in `process.py`, CREDITS and prompts rows, cue gain to M max -8 ± 1; remove the A58 waive, A63 and `firstBigTake`; retry the death stack without the stagger | OPUS | [ ] |
+| (AM3 condition 3) Mic meter holds the last peak in frames without new samples; chunked-device unit test | OPUS | [ ] |
+| (AM3 condition 4) Frame-clock rows for X and F4; checker lines start minus stamp and start minus visual frame; both on the tour (A80) | SONNET | [ ] |
+| (AM3 condition 5) Cold UI panels: warm at start or record the human's result (H12) | SONNET | [ ] |
+| (AM3 condition 6) `FtfUiAudio`: T1 and T2 always return to 0 dB | SONNET | [ ] |
+| (AM3 condition 7) Full set from one build of one commit; commit in every report | HAIKU | [ ] |
+| (AM3 condition 8) Hover / click M max lines; A-MENU against the swap row | SONNET | [ ] |
+| (AM3 condition 9) Stale "one DSP block" comments; F1 panel at 720p (A78) | SONNET | [ ] |
 | Full render set S§11.2, every target of S§11.3, final rows in AUDIO_LOG.md; reference WAVs in `Captures/audio/` (LFS) | HAIKU | [ ] |
 | Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [ ] |
 | Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [ ] |

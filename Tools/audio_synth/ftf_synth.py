@@ -321,7 +321,7 @@ def heartbeat(out):
 
     period = 60.0 / 55.0
     for k in range(5):
-        b = 0.15 + k * period
+        b = 0.005 + k * period                      # first beat at once: the death stack layer starts on the frame of the X press (A-X, S§11.3: onset within 20 ms)
         thump(b, 64, 44, 0.03, 1.0, 0.075)
         thump(b + 0.30, 70, 50, 0.025, 0.62, 0.065)
     sos = signal.butter(4, 110, "lowpass", fs=FS, output="sos")
@@ -463,10 +463,10 @@ def ui_sounds(out):
     m = int(0.07 * FS)
     tt = np.arange(m) / FS
     nz = signal.sosfilt(signal.butter(2, [1500, 5000], "bandpass", fs=FS, output="sos"), rng.standard_normal(m))
-    x = nz * np.exp(-tt / 0.004) * 0.7 + 0.5 * np.sin(TAU * 1750 * tt) * np.exp(-tt / 0.010)
+    x = nz * np.exp(-tt / 0.006) * 0.7 + 0.5 * np.sin(TAU * 1750 * tt) * np.exp(-tt / 0.016)
     x[:int(0.0006 * FS)] *= np.linspace(0, 1, int(0.0006 * FS))
     x = fade_tail(x, 0.015)
-    res["ui_hover"] = normalise_peak(x, -6.0)
+    res["ui_hover"] = normalise_peak(x, -1.5)
     # click: 0.3 s soft low click
     m = int(0.3 * FS)
     tt = np.arange(m) / FS
@@ -476,7 +476,7 @@ def ui_sounds(out):
     x = np.sin(ph) * np.exp(-tt / 0.07) + 0.45 * nz * np.exp(-tt / 0.006)
     x[:int(0.0008 * FS)] *= np.linspace(0, 1, int(0.0008 * FS))
     x = fade_tail(x, 0.06)
-    res["ui_click"] = normalise_peak(x, -6.0)
+    res["ui_click"] = normalise_peak(x, -1.5)
     return res
 
 

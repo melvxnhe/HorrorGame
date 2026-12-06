@@ -4,7 +4,15 @@
 //   Audio/Ambience/FtfRoomHum*, FtfCar_*  Force To Mono, Compressed In Memory, Vorbis 0.70, preload + load in background on
 //   Audio/Foley/Props/*  shorter than 1 s: mono, Decompress On Load, PCM;   1 s or longer: mono, Decompress On Load, Vorbis 0.80
 //   Audio/Foley/Footsteps/<Surface>/*     mono, Decompress On Load, PCM, preload on (AM2)
-// Other FtfAudio clips are left to the later milestones' rules (AM3 stings, UI, voice ...): add a Rule() branch there.
+//   Audio/Ambience/FtfDog_*               ambience one-shot: Force To Mono, Decompress On Load, Vorbis 0.80 (AM3)
+//   Audio/Stingers/FtfSting_*             2D stings: channels as designed (stereo only if wide, S§9.2; the asset check rejects
+//                                         dual-mono), Decompress On Load, Vorbis 0.90 (AM3)
+//   Audio/Stingers/FtfEvent_*             located 3D events: Force To Mono, Decompress On Load, Vorbis 0.80 (AM3)
+//   Audio/Voice/FtfBody_*                 player vocalisations: mono, Decompress On Load, PCM < 1 s, else Vorbis 0.80 (AM3)
+//   Audio/Voice/* (narration, NPC, phone) mono, Vorbis 0.80; Decompress On Load < 10 s, Compressed In Memory >= 10 s (AM3)
+//   Audio/Music/*                         menu / ending music: stereo (real stereo only), Streaming, Vorbis 0.80, preload on (S§9.2 first row, AM3d)
+//   Audio/UI/*                            mono, Decompress On Load, PCM < 1 s, else Vorbis 0.80 (AM3)
+// Other FtfAudio clips are left to later rules: add a Rule() branch there.
 // Batch: FtfAudio.EditorTools.FtfAudioImportRules.ApplyBatch (re-import every clip with the rules) / ValidateBatch (FTF-CHECK lines).
 using System;
 using System.Collections.Generic;
@@ -42,6 +50,32 @@ namespace FtfAudio.EditorTools
                     return new Rule { mono = false, load = AudioClipLoadType.Streaming, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 beds / night drone" };
                 if (f.StartsWith("FtfRoomHum", StringComparison.Ordinal) || f.StartsWith("FtfCar_", StringComparison.Ordinal))
                     return new Rule { mono = true, load = AudioClipLoadType.CompressedInMemory, format = AudioCompressionFormat.Vorbis, quality = 0.70f, preload = true, background = true, why = "S§9.2 room hum / car loop" };
+                if (f.StartsWith("FtfDog_", StringComparison.Ordinal))
+                    return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 one-shot 1-10 s (dog, S§13 N11)" };
+            }
+            if (p.Contains("/Stingers/"))
+            {
+                if (f.StartsWith("FtfEvent_", StringComparison.Ordinal))
+                    return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 located 3D event" };
+                // 2D stings keep the channels they were made with: stereo only when designed wide (S§9.2; dual-mono is rejected by the asset check, A-ASSET)
+                return new Rule { mono = WavChannels(p) == 1, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.90f, preload = true, background = false, why = "S§9.2 2D sting" };
+            }
+            if (p.Contains("/Music/"))
+                return new Rule { mono = false, load = AudioClipLoadType.Streaming, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 menu / ending music (> 30 s, 2D)" };
+            if (p.Contains("/Voice/"))
+            {
+                if (f.StartsWith("FtfBody_", StringComparison.Ordinal))
+                {
+                    if (seconds < 1.0) return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.PCM, quality = 1f, preload = true, background = false, why = "S§9.2 vocalisation < 1 s" };
+                    return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 vocalisation >= 1 s" };
+                }
+                if (seconds < 10.0) return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 voice < 10 s" };
+                return new Rule { mono = true, load = AudioClipLoadType.CompressedInMemory, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 voice >= 10 s" };
+            }
+            if (p.Contains("/UI/"))
+            {
+                if (seconds < 1.0) return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.PCM, quality = 1f, preload = true, background = false, why = "S§9.2 UI < 1 s" };
+                return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 UI >= 1 s" };
             }
             if (p.Contains("/Foley/Footsteps/"))
                 return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.PCM, quality = 1f, preload = true, background = false, why = "S§9.2 footsteps" };
@@ -51,6 +85,27 @@ namespace FtfAudio.EditorTools
                 return new Rule { mono = true, load = AudioClipLoadType.DecompressOnLoad, format = AudioCompressionFormat.Vorbis, quality = 0.80f, preload = true, background = false, why = "S§9.2 props 1-10 s" };
             }
             return null;
+        }
+
+        /// <summary>Channel count of a PCM WAV from its header (0 if unreadable).</summary>
+        public static int WavChannels(string assetPath)
+        {
+            try
+            {
+                using (var fs = File.OpenRead(assetPath))
+                using (var r = new BinaryReader(fs))
+                {
+                    if (new string(r.ReadChars(4)) != "RIFF") return 0; r.ReadInt32(); if (new string(r.ReadChars(4)) != "WAVE") return 0;
+                    while (fs.Position + 8 <= fs.Length)
+                    {
+                        string id = new string(r.ReadChars(4)); int size = r.ReadInt32();
+                        if (id == "fmt ") { r.ReadInt16(); return r.ReadInt16(); }
+                        fs.Position += size + (size & 1);
+                    }
+                }
+            }
+            catch (Exception) { }
+            return 0;
         }
 
         /// <summary>Duration of a PCM WAV from its header (the importer's AudioClip is not loaded yet in the pre-process step).</summary>

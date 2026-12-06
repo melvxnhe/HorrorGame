@@ -1,0 +1,6 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,21481,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-y start; scene time 5.00 s
+40.0108,23474,key,,0,1,,,,,,6.5,1.68,2.25,,0,Y soft sting
+40.01135,23474,sting,,0,1,,,,,,6.5,1.68,2.25,,0,Y low hit (night)
+40.01956,23474,FtfCue_StingLowHit,FtfSting_LowHit,-6.4,1,,,,Stings2D,,6.5,1.68,2.25,,0,key Y
+70.00301,24967,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-y end

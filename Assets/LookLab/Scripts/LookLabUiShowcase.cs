@@ -26,7 +26,13 @@ namespace LookLab
         public string notificationTitle = "Contact name";
         public string notificationBody = "Placeholder message text";
 
+        /// <summary>Audio glue hooks (LookLabAudioGlue): raised in the call that does the visual, so the sound follows on the same frame (S§6.1). FtfLook.UI is not changed.</summary>
+        public event System.Action NotificationShown;
+        public event System.Action<bool> TextingChanged, TitleCardChanged;
+
         GameObject hud, notification, titleCard, texting, menu;
+        public GameObject MenuObject { get { return menu; } }
+        public FtfSubtitle Subtitle { get { return hud != null ? hud.GetComponentInChildren<FtfSubtitle>(true) : null; } }
         FtfViewpointRig rigBeforeMenu;
         bool hudOn, textingOn, menuOn;
 
@@ -71,6 +77,7 @@ namespace LookLab
             notification.SetActive(true);
             var n = notification.GetComponent<FtfNotificationBanner>();
             if (n != null) n.Show(notificationTitle, notificationBody);
+            if (NotificationShown != null) NotificationShown();
         }
 
         /// <summary>Black card with the title lines typed at 0.05 s/char; a second call types the time caption (0.2 s/char).</summary>
@@ -81,6 +88,7 @@ namespace LookLab
             titleCard.SetActive(true);
             var c = titleCard.GetComponent<FtfTitleCard>();
             if (c != null) c.Play(titleLines);
+            if (TitleCardChanged != null) TitleCardChanged(true);
         }
 
         public void PlayTimeCaption()
@@ -97,6 +105,7 @@ namespace LookLab
             if (titleCard == null) return;
             var c = titleCard.GetComponent<FtfTitleCard>();
             if (c != null) c.Hide();
+            if (TitleCardChanged != null) TitleCardChanged(false);
         }
 
         /// <summary>Static texting window mock over a blurred, darkened picture (§5, §8.2).</summary>
@@ -105,6 +114,7 @@ namespace LookLab
             textingOn = on;
             if (on) Make(ref texting, textingPrefab, transform);
             if (texting != null) texting.SetActive(on);
+            if (TextingChanged != null) TextingChanged(on);
         }
 
         /// <summary>

@@ -1,0 +1,5 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,3684,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 start; scene time 5.00 s
+40.04267,5667,notif,,0,1,,,,,,0.31556,1.68,1.06758,,0,"Show() frame 5667, sound scheduled dsp 53.8453"
+40.04267,5667,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,0.31556,1.68,1.06758,,0,scheduled dsp 53.8453 (0.0213 s ahead); notification
+55.01901,6414,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 end

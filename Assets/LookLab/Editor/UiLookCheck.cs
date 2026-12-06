@@ -66,6 +66,16 @@ namespace LookLab.EditorTools
 
         static string Px(float v) { return v.ToString("0.0") + " px"; }
 
+        static bool FillCheck(FtfLevelMeter m, RectTransform fill)
+        {
+            if (m == null || fill == null) return false;
+            bool bottom = fill.anchorMin == Vector2.zero && fill.pivot.y == 0f;
+            m.SetLevel(0.5f); bool half = Mathf.Abs(fill.anchorMax.y - 0.5f) < 1e-6f;
+            m.SetLevel(2f); bool clamp = fill.anchorMax.y == 1f;
+            m.SetLevel(0f); bool zero = fill.anchorMax.y == 0f;
+            return bottom && half && clamp && zero;
+        }
+
         public static bool Execute()
         {
             fails = 0; checks = 0;
@@ -206,6 +216,37 @@ namespace LookLab.EditorTools
                 }
                 UnityEngine.Object.DestroyImmediate(cam.gameObject);
                 UnityEngine.Object.DestroyImmediate(mn);
+            }
+
+            // ---- microphone level meter (audio spec S§8.5) -------------------------------------------------------------------------
+            // Expected values are the spec's numbers, written here on purpose (not read from FtfUiStyle), so this is an independent check.
+            var lm = Inst("FtfLevelMeter.prefab");
+            if (lm != null)
+            {
+                var c = lm.GetComponent<Canvas>(); var sc = lm.GetComponent<CanvasScaler>();
+                var storedMode = (RenderMode)new SerializedObject(c).FindProperty("m_RenderMode").intValue;
+                Report("level meter canvas is Screen Space - Overlay (crisp: no colour trail on overlay graphics, §10.12 check 3, S§8.5)", storedMode == RenderMode.ScreenSpaceOverlay, storedMode.ToString());
+                var meter = lm.GetComponent<FtfLevelMeter>();
+                Report("level meter hidden by default (canvas disabled, S§8.5)", meter != null && !meter.Visible && !c.enabled, meter != null ? "visible " + meter.Visible + ", canvas " + c.enabled : "no FtfLevelMeter");
+                var track = (RectTransform)Find(lm, "Track"); var fill = (RectTransform)Find(lm, "Fill"); var tick = (RectTransform)Find(lm, "Tick");
+                foreach (var s in Screens)
+                {
+                    float k = ScaleOf(sc, s), f = s.y / 1080f;
+                    float w = track.sizeDelta.x * k, h = track.sizeDelta.y * k;
+                    Report("level meter bar at " + s.x + "x" + s.y + ": vertical 8 x 140 px at 1080p (S§8.5)", Mathf.Abs(w - 8f * f) < 0.05f && Mathf.Abs(h - 140f * f) < 0.05f && h > w, Px(w) + " x " + Px(h));
+                    float right = s.x + track.anchoredPosition.x * k;           // anchor and pivot at the right edge, middle
+                    Report("level meter at the right edge, vertically centred, inside the screen at " + s.x, track.anchorMin == new Vector2(1f, 0.5f) && track.pivot == new Vector2(1f, 0.5f) && right <= s.x && right > s.x - 60f * f,
+                           "right edge of the bar at " + Px(right) + ", margin " + Px(s.x - right));
+                    float tickPx = tick.sizeDelta.y * k;
+                    Report("level meter tick 2 px at 1080p (" + s.x + ")", Mathf.Abs(tickPx - 2f * f) < 0.05f, Px(tickPx));
+                }
+                var fi = fill.GetComponent<Image>(); var ti = track.GetComponent<Image>();
+                Report("level meter fill white at alpha 0.77 (the notification panel alpha)", fi != null && fi.color.r == 1f && fi.color.g == 1f && fi.color.b == 1f && Mathf.Abs(fi.color.a - 0.77f) < 1e-4f, fi != null ? fi.color.ToString("F3") : "null");
+                Report("level meter track black at alpha 0.35", ti != null && ti.color.r == 0f && ti.color.g == 0f && ti.color.b == 0f && Mathf.Abs(ti.color.a - 0.35f) < 1e-4f, ti != null ? ti.color.ToString("F3") : "null");
+                Report("level meter tick at 0.714 of the bar (-10 dBFS on clamp01(1 + dBFS/35))", Mathf.Abs(tick.anchorMin.y - (1f - 10f / 35f)) < 1e-4f && tick.anchorMin.y == tick.anchorMax.y, tick.anchorMin.y.ToString("0.0000"));
+                Report("level meter fill grows from the bottom: SetLevel(0.5) -> half the bar, SetLevel(2) clamps to 1", FillCheck(meter, fill), fill.anchorMax.y.ToString("0.000"));
+                Report("level meter has no text (nothing for the colour-trail check to read)", lm.GetComponentsInChildren<TMP_Text>(true).Length == 0, "");
+                UnityEngine.Object.DestroyImmediate(lm);
             }
 
             Debug.Log("FTF-RESULT " + (fails == 0 ? "PASS" : "FAIL") + " (" + (checks - fails) + "/" + checks + ")");

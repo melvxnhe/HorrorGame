@@ -41,6 +41,22 @@ namespace FtfAudio.EditorTools
         /// <summary>Leaf volume per snapshot in dB (S§2.2); unlisted leaves 0 dB.</summary>
         public static float LeafDb(string snapshot, string leaf)
         {
+            float v = LeafDbRaw(snapshot, leaf);
+            if (v <= FtfAudioMath.SilentDb + 1f) return v;
+            return leaf == "Stings2D" ? v + Stings2DMakeupDb : leaf == "Located3D" ? v + Located3DMakeupDb : v;
+        }
+
+        /// <summary>Stings2D leaf make-up gain in every snapshot that leaves it audible (AM3 DECISIONS proposal): a mono 2D clip loses 3 dB
+        /// per channel to the pan law (S§4.2 A-PAN, R§1), so the -1 dBTP asset sits at -4.2 dBTP in the render and an AudioSource cannot
+        /// boost (volume cap 1). +3.0 dB gives the 2D stings back the headroom the assets were built with: TP stays <= -1 dBTP (S§11.3 A-TP).</summary>
+        public const float Stings2DMakeupDb = 3.0f;
+
+        /// <summary>Located3D leaf make-up (AM3 DECISIONS proposal): the glass / knock assets (M -16.1 / -20.4 LUFS at unit gain) lose another 3-6 dB to the 3D
+        /// distance roll-off at the hall-window emitter (10 m from the listener), and a cue cannot exceed 0 dB, so the night events (R_N + 22 +- 3, S§6.1) need the leaf.</summary>
+        public const float Located3DMakeupDb = 6.5f;
+
+        static float LeafDbRaw(string snapshot, string leaf)
+        {
             const float off = FtfAudioMath.SilentDb;
             switch (snapshot)
             {
