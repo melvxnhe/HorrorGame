@@ -10,7 +10,9 @@
         "Unity.Postprocessing.Runtime",
         "Unity.TextMeshPro",
         "Unity.TextMeshPro.Editor",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "FtfAudio",
+        "FtfAudio.Editor"
     ],
     "includePlatforms": [
         "Editor"

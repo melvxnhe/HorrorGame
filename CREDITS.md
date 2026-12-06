@@ -46,9 +46,25 @@ Every external asset (texture, model, sky, font, package, code snippet) is logge
 | Libre Baskerville (variable TTF, unmodified, file renamed `LibreBaskerville-VF.ttf`) | https://github.com/google/fonts/tree/main/ofl/librebaskerville | The Libre Baskerville Project Authors (copyright 2012, https://github.com/impallari/Libre-Baskerville); Reserved Font Name "Libre Baskerville" | SIL Open Font License 1.1 (licence text read; RFN applies, so the file is not modified) | 2026-12-02 | `Assets/FtfLook/UI/Fonts/LibreBaskerville/` (subtitle serif) |
 | Inter Regular / Medium / Bold (static instances cut from `Inter-Variable.ttf` with fontTools instancer, wght 400/500/700, opsz 14) | https://github.com/rsms/inter | The Inter Project Authors (copyright 2020) | SIL Open Font License 1.1 (no Reserved Font Name, so modified instances are allowed) | 2026-12-02 | `Assets/FtfLook/UI/Fonts/Inter/Inter-{Regular,Medium,Bold}.ttf` (HUD, menu, notification, texting window); the builder's font specs read these three files |
 
+## Audio (Phase B)
+
+Every audio file in the repo gets one row before it is committed (brief rule 6). Columns as above; the "Author" column names the person or the generator. Layout by kind:
+
+- **Free library file** (CC0 or CC-BY only; no NC, no ND): file name, page URL, author, license with the page's wording, date retrieved, path in `Assets/FtfAudio/Audio/` or `Assets/LookLab/`.
+- **Own synthesis** (`Tools/audio_synth/ftf_synth.py`): "own work", the asset id (N01, ...) and the command that regenerates it (deterministic seed); no external material.
+- **ElevenLabs** (DECISIONS A1): Source = "ElevenLabs", then model/product (TTS, Sound Effects, Voice Design), generation date, plan name ("creator", HUMAN_TODO H8), and the exact prompt or voice settings (voice id, model id, stability, similarity, style). The same text is kept in `Assets/FtfAudio/Generated/prompts.md`.
+- **Renders and captures** under `Captures/audio/` are made by this repo's code from the files above and get no row of their own.
+
+| Name | Source URL | Author | License | Retrieved | Used in |
+|---|---|---|---|---|---|
+| NumPy, SciPy (Python packages, tools only, not shipped) | https://numpy.org, https://scipy.org (PyPI) | NumPy and SciPy developers | BSD 3-Clause | 2026-12-05 | `Tools/audio_check.py`, `Tools/audio_synth/`, `docs/fears-to-fathom-audio/tools/audiometrics.py` (audio venv) |
+| python-soundfile (Python package, tools only, not shipped; wraps libsndfile, LGPL-2.1) | https://github.com/bastibe/python-soundfile (PyPI) | Bastian Bechtold and contributors | BSD 3-Clause (libsndfile: LGPL-2.1, used as a library by the tool) | 2026-12-05 | WAV reading and writing in the audio tools |
+
 ## Not used / forbidden
 
 - Anything from the Fears to Fathom games: game assets, code, logo, texts, extracted fonts (CLAUDE.md rule 5).
 - Paid store assets: VHS Pro, Camera Filter Pack (route A, report §10.1). We use route B only.
 - VCR OSD Mono and Jenriv (the fonts the game itself uses): not used. No licence text could be found for VCR OSD Mono (checked 2026-12-02); OFL look-alikes are used instead.
 - Any asset without a clear license (CC0 or equivalent permissive only for art; check fonts separately).
+- Any sound from the Fears to Fathom games (audio files, voice lines, music), and sounds made to imitate a specific one of them (brief rule 6, S§13 exclusion list).
+- Sounds under NC or ND licenses, from any site. Freesound is not used in phase B (its downloads need a login, PLAN.md "Audio"); Kenney files are CC0 and allowed (HUMAN_TODO H14).

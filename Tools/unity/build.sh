@@ -7,6 +7,8 @@
 set -uo pipefail
 [ "$#" -ge 1 ] || { echo "usage: $0 <windows|linux> [extra args]" >&2; exit 2; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Never build with an ElevenLabs API key in the work tree (Tools/check_secrets.py).
+python3 "$HERE/../check_secrets.py" || { echo "build.sh: aborted, a secret was found in the work tree" >&2; exit 1; }
 case "$1" in
   windows) METHOD=LookLab.EditorTools.LookLabBuild.BuildWindows; OUT=Builds/Windows ;;
   linux)   METHOD=LookLab.EditorTools.LookLabBuild.BuildLinux;   OUT=Builds/Linux ;;

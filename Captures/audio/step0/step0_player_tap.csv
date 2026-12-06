@@ -1,0 +1,12 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.81067,12,A,,0,1,,,,,,,,,,,stereo sine 2D direct
+11.008,522,B,,0,1,,,,,,,,,,,mono sine 2D direct
+21.504,1045,C,,0,1,,,,,,,,,,,stereo sine via Beds
+32,1568,D1,,0,1,,,,,,,,,,,pink 3D at 1 m
+35.54133,1744,D2,,0,1,,,,,,,,,,,pink 3D at 2 m
+39.01867,1918,D3,,0,1,,,,,,,,,,,pink 3D at 4 m
+42.51733,2092,D4,,0,1,,,,,,,,,,,pink 3D at 8 m
+46.50667,2292,E,,0,1,,,,,,,,,,,"stereo sine via Beds, AmbienceVol=-6 set True read -6"
+50.00533,2466,F,,0,1,,,,,,,,,,,"stereo sine via Beds, PreScare at 52.0"
+52.01067,2566,F_prescare,,0,1,,,,,,,,,,,snapshot PreScare found True Play found True
+54.016,2666,F_play,,0,1,,,,,,,,,,,snapshot Play

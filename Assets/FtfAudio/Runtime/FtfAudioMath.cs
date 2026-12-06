@@ -1,0 +1,133 @@
+// FtfAudioMath.cs  -  pure audio maths of the FtfAudio package (no UnityEngine dependency: compiled and unit-tested outside Unity by
+// Tools/unity/tests/audio_math). Every value is cited to the audio report (A§n) or its recreation spec (S§n,
+// docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md).
+//   dB <-> linear, linear-in-dB ramps (S§4.2 bed ramp 0.75 s, bed fade-in from -40 dB),
+//   the microphone law kept from Ep 1 (S§8.1: trigger peak > -10 dBFS, meter = clamp01(1 + dBFS/35), slew 1.5/s),
+//   no-immediate-repeat pick with pitch/gain jitter (S§5.4), and the step crossings of the head-bob phase (S§5.1).
+using System;
+using System.Collections.Generic;
+
+public static class FtfAudioMath
+{
+    /// <summary>Silence floor used for "-80 dB" snapshot leaves and for log(0) (S§2.2).</summary>
+    public const float SilentDb = -80f;
+
+    public static float DbToLin(float db) { return db <= SilentDb ? 0f : (float)Math.Pow(10.0, db / 20.0); }
+    public static float LinToDb(float lin) { return lin <= 1e-4f ? SilentDb : (float)(20.0 * Math.Log10(lin)); }
+
+    /// <summary>Linear-in-dB ramp from `fromDb` to `toDb` over `seconds`: value at time t (clamped). S§4.2: bed level changes ramp
+    /// 0.75 s linear in dB; the fade-in runs from -40 dB to 0 dB and is silent below -40 (callers map FadeFloorDb to 0 gain).</summary>
+    public static float RampDb(float fromDb, float toDb, float seconds, float t)
+    {
+        if (seconds <= 1e-6f || t >= seconds) return toDb;
+        if (t <= 0f) return fromDb;
+        return fromDb + (toDb - fromDb) * (t / seconds);
+    }
+
+    /// <summary>S§4.2 bed fade-in floor: the fade runs linear in dB from here to 0 dB; below it the source is silent.</summary>
+    public const float FadeFloorDb = -40f;
+
+    /// <summary>Gain of a fade-in at time t (S§4.2): 0 before the start, -40 dB -> 0 dB linear in dB over `seconds`.</summary>
+    public static float FadeInGain(float seconds, float t)
+    {
+        if (t < 0f) return 0f;
+        return DbToLin(RampDb(FadeFloorDb, 0f, seconds, t));
+    }
+
+    /// <summary>Moves `current` toward `target` by at most `maxDelta` (Mathf.MoveTowards without UnityEngine).</summary>
+    public static float MoveTowards(float current, float target, float maxDelta)
+    {
+        if (Math.Abs(target - current) <= maxDelta) return target;
+        return current + Math.Sign(target - current) * maxDelta;
+    }
+
+    // ------------------------------------------------------------------ microphone (S§8.1, kept from Ep 1, M§3-M§5)
+
+    /// <summary>Trigger threshold in dBFS: strict "peak > -10 dBFS" (Ep 1 "game dB" > -20, S§8.1).</summary>
+    public const float MicTriggerDbfs = -10f;
+    /// <summary>Meter range: 0 at -35 dBFS, 1 at 0 dBFS (S§8.1).</summary>
+    public const float MicMeterRangeDb = 35f;
+    /// <summary>Meter slew in units per second, up and down (S§8.1).</summary>
+    public const float MicMeterSlewPerSec = 1.5f;
+
+    /// <summary>Peak absolute sample value (0..1+) -> dBFS; -inf for 0.</summary>
+    public static float PeakToDbfs(float peak) { return peak <= 0f ? float.NegativeInfinity : (float)(20.0 * Math.Log10(peak)); }
+    /// <summary>Ep 1's "game dB" = 20*log10(peak^2) = 2 x dBFS (kept read-only for parity, S§8.1).</summary>
+    public static float GameDb(float peakDbfs) { return 2f * peakDbfs; }
+    /// <summary>True if this frame's peak triggers (S§8.1: strictly above -10 dBFS, one frame is enough).</summary>
+    public static bool MicTriggers(float peakDbfs, float sensitivityOffsetDb = 0f) { return peakDbfs + sensitivityOffsetDb > MicTriggerDbfs; }
+    /// <summary>Meter target: clamp01(1 + dBFS/35) (S§8.1; Ep 1's meter was unclamped, fixed per S§8.2 #4).</summary>
+    public static float MeterTarget(float peakDbfs)
+    {
+        if (float.IsNegativeInfinity(peakDbfs) || float.IsNaN(peakDbfs)) return 0f;
+        float v = 1f + peakDbfs / MicMeterRangeDb;
+        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    }
+    /// <summary>One meter frame: MoveTowards(meter, target, 1.5*dt), result clamped to [0,1] (S§8.1).</summary>
+    public static float MeterStep(float meter, float peakDbfs, float dt)
+    {
+        float m = MoveTowards(meter, MeterTarget(peakDbfs), MicMeterSlewPerSec * dt);
+        return m < 0f ? 0f : (m > 1f ? 1f : m);
+    }
+
+    /// <summary>Peak |x| over the new samples of a looping ring buffer, from `lastPos` (exclusive of nothing: the sample at lastPos is
+    /// the first new one) up to `pos` (exclusive), handling the wrap by reading two parts (S§8.2 #2). Returns 0 if no new samples.</summary>
+    public static float RingPeak(float[] ring, int lastPos, int pos)
+    {
+        if (ring == null || ring.Length == 0 || lastPos == pos) return 0f;
+        float peak = 0f;
+        int n = ring.Length;
+        if (pos > lastPos) { for (int i = lastPos; i < pos; i++) { float a = Math.Abs(ring[i]); if (a > peak) peak = a; } }
+        else
+        {
+            for (int i = lastPos; i < n; i++) { float a = Math.Abs(ring[i]); if (a > peak) peak = a; }
+            for (int i = 0; i < pos; i++) { float a = Math.Abs(ring[i]); if (a > peak) peak = a; }
+        }
+        return peak;
+    }
+
+    // ------------------------------------------------------------------ cue selection (S§5.4)
+
+    /// <summary>Uniform pick of an index in [0, n) that is not `last` (unless n == 1 or allowRepeat). `u` is a uniform 0..1 draw
+    /// (callers pass their seeded RNG value so renders repeat). S§5.4: never the same clip twice in a row; ep1Exact = repeats allowed.</summary>
+    public static int PickNoRepeat(int n, int last, double u, bool allowRepeat)
+    {
+        if (n <= 0) return -1;
+        if (n == 1) return 0;
+        if (u < 0) u = 0; if (u >= 1) u = 0.999999999;
+        if (allowRepeat || last < 0 || last >= n) return (int)(u * n);
+        int k = (int)(u * (n - 1));            // one of the n-1 others
+        return k >= last ? k + 1 : k;
+    }
+
+    /// <summary>Linear map of a uniform 0..1 draw to [lo, hi] (S§5.4 jitter: pitch 0.97-1.03, gain -1..+1 dB).</summary>
+    public static float Lerp(float lo, float hi, double u) { return (float)(lo + (hi - lo) * u); }
+
+    // ------------------------------------------------------------------ step crossings of the bob phase (S§5.1)
+
+    /// <summary>S§5.1: the step phase inside one vertical bob cycle: 0.75 = the trough of the vertical bounce (y = -A).</summary>
+    public const float StepPhase = 0.75f;
+
+    /// <summary>Adds to `steps` every crossing k + stepPhase (k integer) with before &lt; k + stepPhase &lt;= after, where `after` is the
+    /// UNWRAPPED phase (after + 2 if the 0..2 phase wrapped). Each entry is the crossing phase wrapped to [0, 2); its foot is
+    /// floor(crossing) (0 = first half of the 0..2 cycle, 1 = second half). Returns the number added.</summary>
+    public static int StepCrossings(float before, float afterUnwrapped, float stepPhase, List<float> steps)
+    {
+        if (afterUnwrapped <= before) return 0;
+        int added = 0;
+        double k = Math.Ceiling(before - stepPhase);
+        if (k + stepPhase <= before) k += 1;
+        for (; k + stepPhase <= afterUnwrapped + 1e-7; k += 1)
+        {
+            double c = k + stepPhase;
+            double w = c - Math.Floor(c / 2.0) * 2.0;
+            if (steps != null) steps.Add((float)w);
+            added++;
+            if (added > 64) break;               // guard against absurd dt
+        }
+        return added;
+    }
+
+    /// <summary>Unwraps a 0..2 phase: if after &lt; before the phase wrapped once, so add 2.</summary>
+    public static float Unwrap(float before, float after) { return after < before ? after + 2f : after; }
+}
