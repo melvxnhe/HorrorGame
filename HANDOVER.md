@@ -192,7 +192,6 @@ If you change anything audible (a clip, a gain, the mixer, the head bob, `FtfAud
 | Microphone on Windows | H11 | The container has no microphone; the mic law is tested with fake devices only (64/64). |
 | Audio in the Windows build, UI warm-up hitch | H12 (with H5) | The UI warm-up at start takes 1.3-5.3 s under software GL (A88). Windows was never run. |
 | Defaults for T1 / T2 | H13 | Message sound on F6, bed fade on F5, rig-switch duck: off by default (A10). |
-| Licence of the 18 ElevenLabs files, and the A92 ruling | H16 | Only the account owner can confirm commercial use of the creator plan terms. |
 | Sounds too close to the game? | H17 | By ear: notification and stingers (rule 5). |
 | Overlapping events | DECISIONS A94 | Y or U during the K peak, or K during the death-stack tail, are never rendered or limited. The K sting has 0.2 dB of true-peak headroom (-1.21 dBTP). The phase that adds scare logic needs a limiter on the Stings bus or a scheduling rule. |
 | Distant dog | A102 | Rise 54 ms against the S§6.2 located-event target of 10 ms; kept, a known FAIL in the SUPP asset lines. |

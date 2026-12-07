@@ -162,9 +162,19 @@ def credit_rows(entries):
                    f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
         dates = sorted(x["date"][:10] for x in gs)
         rows.append(f"| {cell(name)} | {cell(src)} | ElevenLabs (generated for this repo from our own prompt / text) "
-                    f"| ElevenLabs terms for the {cell(', '.join(plans))} plan on the generation date (human to confirm commercial use) "
+                    f"| {cell(licence_text(', '.join(plans), [x['date'] for x in gs]))} "
                     f"| {dates[0] if dates[0] == dates[-1] else dates[0] + ' / ' + dates[-1]} | `{a['asset']}` |")
     return rows
+
+# HUMAN_TODO H16 (2026-12-07): the human confirmed that the creator plan allows commercial use of the generations made up to that date.
+# Later generations need a new confirmation, so they keep the "human to confirm" text.
+H16_CONFIRMED_THROUGH = "2026-12-07"
+
+
+def licence_text(plan, dates):
+    if plan == "creator" and all(d[:10] <= H16_CONFIRMED_THROUGH for d in dates):
+        return f"ElevenLabs terms for the {plan} plan on the generation date; commercial use confirmed by the account owner (HUMAN_TODO H16, 2026-12-07)"
+    return f"ElevenLabs terms for the {plan} plan on the generation date (human to confirm commercial use)"
 
 
 def credit_rows_raw(entries):
@@ -182,7 +192,7 @@ def credit_rows_raw(entries):
                f"unprocessed delivery, sha256 `{g['sha256']}`, {g.get('output_format')}; kept so that the asset(s) {kept} can be processed again "
                f"identically (`Tools/elevenlabs/process.py`); exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
         rows.append(f"| {cell(name)} | {cell(src)} | ElevenLabs (generated for this repo from our own prompt / text) "
-                    f"| ElevenLabs terms for the {cell(g['plan'])} plan on the generation date (human to confirm commercial use) "
+                    f"| {cell(licence_text(g['plan'], [g['date']]))} "
                     f"| {g['date'][:10]} | `{rp}` |")
     return rows
 

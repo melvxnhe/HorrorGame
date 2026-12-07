@@ -65,7 +65,7 @@ HAIKU credits check: 57/57 tracked audio files under `Assets/` have exactly one 
 | # | Severity | Finding (short) | Lead's answer | Status |
 |---|---|---|---|---|
 | C1 | minor | HUMAN_TODO H16 says 17 ElevenLabs files; there are 18 (the layered big sting, A85, is the 18th). | Fixed: H16 now says 18 (17 generated takes kept + 1 layered from two of them). | fixed |
-| C2 | open | The licence column of the 18 ElevenLabs rows is a paraphrase; commercial use is unconfirmed until H16. | Accepted as a known limit: only the account owner can confirm the plan terms. Recorded in HUMAN_TODO H16. | open (human) |
+| C2 | open | The licence column of the 18 ElevenLabs rows is a paraphrase; commercial use is unconfirmed until H16. | Accepted as a known limit: only the account owner can confirm the plan terms. Recorded in HUMAN_TODO H16. | closed 2026-12-07 (H16 confirmed by the human) |
 | C3 | judgment | Do FtfDog_Distant_01, FtfUI_Notification and FtfBody_Breath / Gasp / Hmm fit the A1 list ("narration, NPC voices, stingers and special one-off sounds")? | Lead ruling (DECISIONS A92): yes. The dog plays once per U press as a located event (it is not a bed loop); the notification is a single UI event (F4); the body sounds are single vocal reactions to events. All three count as "special one-off sounds". The human can overrule this in H16; the replacement would be own synthesis. | ruled, human may overrule |
 | C4 | judgment | `Assets/FtfAudio/README.md:3` and `FtfAudioMath.cs:3` cite the path `docs/fears-to-fathom-audio/...`. | Rebutted: rule 5 forbids taking assets, code, logos, texts or fonts from the game. These lines cite our own research folder by path; no game content is copied. Same practice as the look package citing the visual report. | rebutted |
 
