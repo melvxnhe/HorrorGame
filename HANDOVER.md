@@ -5,7 +5,7 @@ For whoever starts the next piece of work (interaction, story, anything else). W
 ## Where things stand
 
 - **Phase 1, the Look Lab, is finished**: the look (rendering, post-processing, lighting, camera feel, UI style) is built, measured against the report and merged to `main`. Milestones M0-M5 are approved in [PLAN.md](PLAN.md).
-- **Phase B, audio, is finished (2026-12-07)** on branch `audio-m4-review`, merged to `main` after the Lead's sign-off: reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
+- **Phase B, audio, is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md): reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
 - **Nothing else exists yet**: no interaction, no story, no AI, no saving, no real menu. These were out of scope for phase 1 on purpose, and phase B built only the audio foundation.
 - **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H13, H16, H17 (list under "Phase B (audio)", open items).
 - **Not published**: a beta release `v0.1.0-beta` was prepared but cloud sessions may not create GitHub releases or tags; the human publishes it from their own computer.
@@ -109,7 +109,7 @@ If you changed anything that can alter the picture (camera, post stack, lighting
 
 ## Phase B (audio)
 
-Finished 2026-12-07 on branch `audio-m4-review` (merge to `main` after the Lead's sign-off). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A105; the measured state is the last rows of AUDIO_LOG.md.
+Finished 2026-12-07; on `main` since merge 066f1bb (branch `audio-m4-review`). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A105; the measured state is the last rows of AUDIO_LOG.md.
 
 ### What exists
 
