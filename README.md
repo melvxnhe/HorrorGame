@@ -110,7 +110,7 @@ Renders and checks (Linux player, no sound card needed; the venv for the checker
 Tools/unity/build.sh linux
 Tools/unity/audio_render.sh e-walk                      # one scenario to Captures/audio/e-walk/; names: header of Assets/LookLab/Scripts/LookLabAudioCapture.cs
 bash Tools/audio_check_set.sh Captures/audio/final      # every S§11.3 check on the final set of 61 renders: 301 PASS in 104 blocks, 0 FAIL blocks
-python3 Tools/audio_check.py assets Assets/FtfAudio/Audio/
+/home/user/ftf_audio_work/venv/bin/python Tools/audio_check.py assets Assets/FtfAudio/Audio/
 python3 Tools/check_secrets.py                          # no ElevenLabs key anywhere in the tree
 ```
 

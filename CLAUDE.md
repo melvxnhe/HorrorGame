@@ -189,7 +189,7 @@ Run with the checker venv (HANDOVER.md "Phase B (audio)" says how to make it; th
 
 ```
 bash Tools/audio_check_set.sh Captures/audio/final         # every S§11.3 render check; STRICT on a folder named final
-python3 Tools/audio_check.py assets Assets/FtfAudio/Audio/  # asset hygiene (needs numpy, scipy, soundfile)
+/home/user/ftf_audio_work/venv/bin/python Tools/audio_check.py assets Assets/FtfAudio/Audio/  # asset hygiene (needs numpy, scipy, soundfile)
 python3 Tools/check_secrets.py                             # before every commit
 bash Tools/verify_all.sh                                   # secrets, look_check, checker unit tests (about 2 min)
 ```

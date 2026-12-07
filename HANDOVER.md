@@ -155,7 +155,7 @@ Tools/unity/run_method.sh LookLab.EditorTools.LookLabAssembler.AssembleAllBatch 
 for t in audio_math mic step_event; do bash Tools/unity/tests/$t/run.sh; done        # 99/99, 64/64, 30/30
 bash Tools/verify_all.sh                                                            # secrets, look_check 32/32, test_audio_check (38 tests), test_audiometrics
 bash Tools/audio_check_set.sh Captures/audio/final                                  # 301 PASS in 104 blocks, 0 FAIL blocks
-python3 Tools/audio_check.py assets Assets/FtfAudio/Audio/                          # 57 files
+/home/user/ftf_audio_work/venv/bin/python Tools/audio_check.py assets Assets/FtfAudio/Audio/                          # 57 files
 python3 Tools/audio_check.py step0 Captures/audio/step0/step0_player_tap.wav        # 21 PASS, 0 FAIL
 ```
 
