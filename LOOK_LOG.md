@@ -526,3 +526,5 @@ Menu (§10.12 item 4 "menu about 23", measured with `FtfMenuCanvas` bound, Menu 
 
 Functional checks (no look measurement): key tour in the Linux player `Tools/unity/player_tour.sh Captures/player-tour 1280x720` = 41/41 PASS (23 numbered frames); `LookVerify.Run` 49/49 PASS (`Captures/verify`, difference images of AO and bloom); `UiLookCheck.Run` 37/37; `CameraFeelCheck.Run` 76/76; unit tests camera_feel 42/42, looklab 34/34, ui_timing 51/51; validators (project settings, identity, look assets, rigs, UI assets) PASS; `LookLabAssembler` PASS. Builds from `8efa62d`: Linux 219.8 MB, Windows 219.7 MB, both 0 errors, 0 warnings.
 
+
+Phase B (audio, 2026-12-05 to 2026-12-07, DECISIONS A95): no look parameter changed. The look suite was run before and after every audio milestone (AM0-AM4) and is logged in AUDIO_LOG.md (look_check 32/32, CameraFeelCheck 76/76, LookVerify 49/49, UiLookCheck 37 → 50 rows after the hidden level meter of S§8.5 was added in AM3e).
