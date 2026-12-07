@@ -124,8 +124,8 @@ One sudden deep sub-bass boom for a horror scare, a single low cinematic impact 
 - product: ElevenLabs Sound Effects, model: `eleven_text_to_sound_v3`, plan: creator, generation date (UTC): 2026-12-06T18:30:52Z
 - settings: model id `eleven_text_to_sound_v3`, duration_seconds 12.0, prompt_influence 0.5, loop False, seed none (the Sound Effects API takes none)
 - request: `/v1/sound-generation`, output_format wav_48000 (source 48000 Hz); raw delivery sha256 `e08812c6826f89926992297ab2896eea86ab18755f9810b6a3e472a98af6144d`, raw file `Tools/elevenlabs/raw/soft_a2.wav` (Git LFS)
-- processing (2026-12-06T18:34:39Z): `Tools/elevenlabs/process.py sting <raw> Assets/FtfAudio/Audio/Stingers/FtfSting_Soft.wav --stereo --fade-out 1`: stereo kept; leading 0.0 ms trimmed (start = first sample at sample peak -50 dB, 2 ms raised-cosine pre-roll / fade-in, at least 1 ms), tail cut below -90 dBFS, 1 s raised-cosine fade-out to silence; gain +0.09 dB to true peak -1.0 dBTP (no compression / EQ / reverb); write 48 kHz 24-bit WAV
-- asset sha256 `bb31bc5e4e2af82cbeabaf32f68b21151b4245544c11e1c499c2f10d7eff7c54`; measured: `{"length_s": 12.0, "channels": 2, "true_peak_dbtp": -1.02, "lufs_i": -14.26, "k_level": -18.68, "corr": 0.462}`
+- processing (2026-12-07T08:08:30Z): `Tools/elevenlabs/process.py sting <raw> Assets/FtfAudio/Audio/Stingers/FtfSting_Soft.wav --stereo --fade-out 1 --head-trim 0.25`: stereo kept; leading 0.0 ms trimmed (start = first sample at sample peak -50 dB, 2 ms raised-cosine pre-roll / fade-in, at least 1 ms), tail cut below -90 dBFS, 1 s raised-cosine fade-out to silence; head trim: first 0.25 s of the trimmed sting cut off, 10 ms raised-cosine fade-in on the new start (AM4c RA-1); gain +0.09 dB to true peak -1.0 dBTP (no compression / EQ / reverb); write 48 kHz 24-bit WAV
+- asset sha256 `10754beb2e96bf5bbba64598ed186b95703dbe0b4b4f2d7ed5370c0de9705ae4`; measured: `{"length_s": 11.75, "channels": 2, "true_peak_dbtp": -1.02, "lufs_i": -14.07, "k_level": -18.6, "corr": 0.463}`
 
 Text / prompt (exact):
 

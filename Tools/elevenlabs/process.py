@@ -4,6 +4,7 @@
     PY=/home/user/ftf_audio_work/venv/bin/python
     $PY Tools/elevenlabs/process.py sting  RAW.wav Assets/FtfAudio/Audio/Stingers/FtfSting_Big_01.wav [--stereo] [--fade-out 1.0]
     $PY Tools/elevenlabs/process.py layer  RAW1.wav RAW2.wav Assets/FtfAudio/Audio/Stingers/FtfSting_Big_Layered.wav --fade-out 0.3 --drive 0.76
+    $PY Tools/elevenlabs/process.py sting  RAW.wav Assets/FtfAudio/Audio/Stingers/FtfSting_Soft.wav --stereo --fade-out 1 --head-trim 0.25
     $PY Tools/elevenlabs/process.py event  RAW.wav Assets/FtfAudio/Audio/Stingers/FtfEvent_GlassBreak.wav
     $PY Tools/elevenlabs/process.py narr   RAW.wav Assets/FtfAudio/Audio/Voice/FtfNarr_01.wav
     $PY Tools/elevenlabs/process.py phone  RAW.wav Assets/FtfAudio/Audio/Voice/FtfPhone_01.wav
@@ -14,8 +15,10 @@ Chains (recreation_spec S§6, S§7, S§9.2; all 48 kHz 24-bit WAV, resampled wit
   sting   one-shot stinger (S§6.2, S§6.1): keep the delivered dynamics (no compression, no EQ, no reverb); mono unless --stereo
           (stereo only if the delivery is not dual-mono, S§9.2); trim leading silence so the hit starts at once (2 ms pre-roll
           with a 2 ms raised-cosine fade-in, no click); optional --fade-out S (raised cosine to digital silence at the end, so the
-          tail ends in silence, S§6.2 "or faded to silence"); end trimmed after the last sample above -90 dBFS; one gain so
-          that the true peak is -1.0 dBTP (S§11.3 A-ASSET; render level comes from the cue gain, S§6.1).
+          tail ends in silence, S§6.2 "or faded to silence"); end trimmed after the last sample above -90 dBFS; optional
+          --head-trim S (AM4c RA-1): after that, the first S seconds of the trimmed sting are cut off and the new start gets a
+          10 ms raised-cosine fade-in (--head-fade), so a swell whose first 0.25 s is the quiet lead-in rises in the S§11.3 window;
+          one gain so that the true peak is -1.0 dBTP (S§11.3 A-ASSET; render level comes from the cue gain, S§6.1).
   layer   layered stinger (AM4, DECISIONS A58 correction / A85): every raw take through the `sting` chain above (mono,
           same trim / fade-out / gain to -1.0 dBTP, so each layer equals its single-take asset), the layers summed sample by sample
           from their trimmed starts, one gain to -1.0 dBTP, then optionally a static (memoryless) saturation
@@ -110,6 +113,17 @@ def trim_sting(x, fade_out_s=None, pre_s=0.002, start_db=-50.0, end_dbfs=-90.0):
     return y, s / FS
 
 
+def head_trim(x, seconds, fade_s=0.010):
+    """AM4c RA-1: cut the first `seconds` and raised-cosine fade the new start in over `fade_s` (deterministic; no level, EQ or dynamics change)."""
+    n0 = int(round(seconds * FS))
+    if n0 >= len(x):
+        sys.exit(f"--head-trim {seconds:g} s is longer than the sting ({len(x) / FS:.3f} s)")
+    y = x[n0:].copy()
+    nf = min(len(y), max(int(round(fade_s * FS)), 1))
+    y[:nf] *= cos_fade(nf)[:, None]
+    return y
+
+
 def trim_voice(x, gate_db=-45.0):
     """Speech = 10 ms frames above (frame peak - 45 dB); keep 50 ms before the first and after the last, 10 ms fades (S§7).
     A delivery with less than 50 ms before / after the speech (some ElevenLabs takes start on the first consonant or end inside a
@@ -185,7 +199,7 @@ def layer(raws, fade_out=None, start_db=-50.0, drive=None):
     return x, steps
 
 
-def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
+def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0, head_trim_s=None, head_fade_s=0.010):
     x, rate = load48(raw)
     steps = [f"read {os.path.basename(raw)} ({rate} Hz, {x.shape[1]} ch)" + (" -> soxr VHQ 48 kHz" if rate != FS else "")]
     if mode in ("sting", "event"):
@@ -200,6 +214,9 @@ def process(mode, raw, stereo=False, fade_out=None, start_db=-50.0):
         x, t0 = trim_sting(x, fade_out, start_db=start_db)
         steps.append(f"leading {t0 * 1000:.1f} ms trimmed (start = first sample at sample peak {start_db:+g} dB, 2 ms raised-cosine pre-roll / fade-in, at least 1 ms), tail cut below -90 dBFS"
                      + (f", {fade_out:g} s raised-cosine fade-out to silence" if fade_out else ""))
+        if head_trim_s:
+            x = head_trim(x, head_trim_s, head_fade_s)
+            steps.append(f"head trim: first {head_trim_s:g} s of the trimmed sting cut off, {head_fade_s * 1000:g} ms raised-cosine fade-in on the new start (AM4c RA-1)")
         x, g = gain_to_tp(x)
         steps.append(f"gain {g:+.2f} dB to true peak -1.0 dBTP (no compression / EQ / reverb)")
     elif mode in ("narr", "phone", "body"):
@@ -243,6 +260,8 @@ def main(argv=None):
     ap.add_argument("--fade-out", type=float, help="seconds of raised-cosine fade to silence at the end")
     ap.add_argument("--start-db", type=float, default=-50.0,
                     help="sting/event: the hit starts at the first sample at sample peak + this (dB, default -50)")
+    ap.add_argument("--head-trim", type=float, help="sting/event: cut this many seconds off the head of the trimmed sting, then fade in (AM4c RA-1)")
+    ap.add_argument("--head-fade", type=float, default=0.010, help="seconds of raised-cosine fade-in after --head-trim (default 0.010)")
     ap.add_argument("--drive", type=float, help="layer: static saturation drive relative to the sample peak (none = plain sum)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
@@ -255,7 +274,9 @@ def main(argv=None):
         if len(raws) != 1:
             ap.error(f"{a.mode} takes one raw delivery and the output path")
         a.raw = raws[0]
-        y, steps = process(a.mode, a.raw, a.stereo, a.fade_out, a.start_db)
+        if a.head_trim and a.mode not in ("sting", "event"):
+            ap.error("--head-trim is for sting / event")
+        y, steps = process(a.mode, a.raw, a.stereo, a.fade_out, a.start_db, a.head_trim, a.head_fade)
     m = measure(y)
     print(json.dumps({"out": a.out, "steps": steps, "measured": m}, indent=1))
     if a.dry_run:
@@ -266,7 +287,8 @@ def main(argv=None):
     raw_arg = " ".join(f"<raw{i}>" for i in range(1, len(raws) + 1)) if a.mode == "layer" else "<raw>"
     proc = f"Tools/elevenlabs/process.py {a.mode} {raw_arg} {rel}" + (" --stereo" if a.stereo else "") + \
         (f" --fade-out {a.fade_out:g}" if a.fade_out else "") + (f" --start-db {a.start_db:g}" if a.start_db != -50.0 else "") + \
-        (f" --drive {a.drive:g}" if a.mode == "layer" and a.drive else "")
+        (f" --drive {a.drive:g}" if a.mode == "layer" and a.drive else "") + \
+        (f" --head-trim {a.head_trim:g}" + (f" --head-fade {a.head_fade:g}" if a.head_fade != 0.010 else "") if a.head_trim else "")
     if a.mode == "layer":  # several sources: lists, in layer order (prompts_md.py reads both forms)
         src = {"from_file": [r.replace(os.sep, "/") for r in raws], "from_sha256": [el.sha256_file(r) for r in raws]}
     else:
