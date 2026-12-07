@@ -1570,8 +1570,9 @@ def t_menu(ctx):
         worst = float(e[aft].max()) if aft.any() else 0.0
         down = am.db_amp(med) - am.db_amp(worst) if worst > 0 else float("inf")
         ctx.rep.rng(f"A-MENU.{name}_down_db_after_20ms", down, "A-MENU-DOWN")
-        # the instant of the cut (envelope 60 dB below the level before), as information: after the swap row of this render
-        cut = np.flatnonzero((te >= t0 - 0.05) & (e < med * 10 ** (-60.0 / 20.0)))
+        # the instant of the cut (envelope 60 dB below the level before), as information, from 1 s before the swap row of this render
+        # (AM4: the Menu snapshot is applied at the start of the 0.5 s black hold, so the cut comes about 0.5 s BEFORE the swap)
+        cut = np.flatnonzero((te >= t0 - 1.0) & (e < med * 10 ** (-60.0 / 20.0)))
         ctx.rep.info(f"A-MENU.{name}_cut_minus_swap_ms", (te[cut[0]] - t0) * 1000.0 if len(cut) else float("nan"))
     t0 = ts[0]
     end = ts[1] if len(ts) > 1 else ctx.main.dur

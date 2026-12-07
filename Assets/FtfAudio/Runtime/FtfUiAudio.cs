@@ -6,8 +6,11 @@
 //   * Title card (F5) and texting window (F6): NO sound and no bed change by default (S§6.1, A-SILENT-UI; Ep 1 KS§6, KS§8).
 //     T1 `incomingMessageSound` (default off): opening the texting window plays the notification.   T1 `titleCardBedFade` (default off): the beds fade
 //     to `titleCardFadeDb` over 1.0 s while the title card shows and back when it closes (mixer exposed AmbienceVol, parent level, S§2.1).
-//   * Menu (key F7, S§2.2, S§6.1): when the menu rig becomes active (FtfRigSwitcher.RigChanged, so key 5 and F7 behave alike) the `Menu` snapshot is applied at
-//     once (0 s, under the black hold) and the menu drone (FtfMenu_Drone, 2D loop, MenuMusic leaf) starts; leaving the rig applies `Play` and stops the drone.
+//   * Menu (key F7, S§2.2, S§6.1): when a switch to the menu rig reaches the black hold (FtfRigSwitcher.Phase Hold with Pending = menu rig), or the menu rig
+//     becomes active without a fade (RigChanged), the `Menu` snapshot is applied at once (0 s) and the menu drone (FtfMenu_Drone, 2D loop, MenuMusic leaf)
+//     starts; key 5 and F7 behave alike. AM4: at the start of the hold, 0.5 s before the swap, not at the swap: a snapshot lands on the first DSP block the
+//     audio thread mixes after the frame, 7-27 ms after the swap row in the AM4 renders, so "game stems >= 60 dB down within 20 ms of the swap" (S§11.3 A-MENU)
+//     held only by chance. The screen is black from the hold on. Leaving the rig applies `Play` and stops the drone at the swap (unchanged).
 //   * T2 `rigSwitchDuckDb` (default 0 = Ep 1, S§6.1 "no audio change"): while a rig switch runs the Ambience parent is ducked by this many dB, ramped with the
 //     1 s fades (linear in dB).
 using System.Globalization;
@@ -115,11 +118,15 @@ public class FtfUiAudio : MonoBehaviour
     public void PlayHover() { var pl = P; if (pl != null && hover != null) { FtfAudioEventLog.Mark("ui", "menu hover"); pl.PlayCue(hover, null, "menu hover"); LastEvent = "menu hover"; } }
     public void PlayClick() { var pl = P; if (pl != null && click != null) { FtfAudioEventLog.Mark("ui", "menu click"); pl.PlayCue(click, null, "menu click"); LastEvent = "menu click"; } }
 
-    void OnRigChanged(FtfViewpointRig prev, FtfViewpointRig next)
+    void OnRigChanged(FtfViewpointRig prev, FtfViewpointRig next) { SyncMenu(); }
+
+    /// <summary>Menu wanted = the menu rig is active, or a switch to it is in its black hold (AM4, S§11.3 A-MENU). Called on RigChanged and every Update.</summary>
+    void SyncMenu()
     {
-        if (menuRig == null) return;
-        if (next == menuRig && !menuOn) EnterMenu();
-        else if (prev == menuRig && next != menuRig && menuOn) LeaveMenu();
+        if (menuRig == null || switcher == null) return;
+        bool want = switcher.Active == menuRig || (switcher.Pending == menuRig && switcher.Phase == FtfFadeSequencer.Phase.Hold);
+        if (want && !menuOn) EnterMenu();
+        else if (!want && menuOn) LeaveMenu();
     }
 
     void EnterMenu()
@@ -127,7 +134,7 @@ public class FtfUiAudio : MonoBehaviour
         menuOn = true;
         var root = FtfAudioRoot.Current;
         FtfAudioEventLog.MarkAt(SnapshotStamp(), "menu", "swap in: Menu snapshot (0 s) + drone");
-        if (root != null) root.ApplySnapshot("Menu", 0f, "menu rig active");
+        if (root != null) root.ApplySnapshot("Menu", 0f, switcher != null && switcher.Active != menuRig ? "black hold before the menu rig" : "menu rig active");
         EnsureDrone();
         if (droneSrc != null)
         {
@@ -169,6 +176,7 @@ public class FtfUiAudio : MonoBehaviour
 
     void Update()
     {
+        SyncMenu();
         // down with the fade out (1 s) and through the hold, back up with the fade in (S§6.1; T2, default 0 dB = nothing happens)
         var ph = switcher != null ? switcher.Phase : FtfFadeSequencer.Phase.Idle;
         bool down = ph == FtfFadeSequencer.Phase.FadeOut || ph == FtfFadeSequencer.Phase.Hold;
