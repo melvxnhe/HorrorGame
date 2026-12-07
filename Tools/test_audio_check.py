@@ -176,6 +176,23 @@ class AssetTests(unittest.TestCase):
         short = band_sting(1.5, 0.8, 8)
         short *= 10 ** (-3.0 / 20) / np.max(np.abs(short))
         write(os.path.join(st, "big_sting_short.wav"), short)
+        # AM4c RA-5: located events (S§6.2: mono, rise <= 10 ms): a sharp knock (two hits, the second louder), a bark that swells for 100 ms, a stereo knock
+        def hit(at, amp, n=int(0.2 * FS), seed=0):
+            h = np.zeros(n)
+            m = int(0.12 * FS)
+            h[at:at + m] += amp * np.random.default_rng(seed).standard_normal(m) * np.exp(-np.arange(m) / (0.03 * FS)) * np.minimum(1.0, np.arange(m) / (0.003 * FS))
+            return h
+        kn = np.zeros(int(0.8 * FS))
+        kn[:int(0.12 * FS)] += hit(0, 0.3, int(0.12 * FS), 21)[:int(0.12 * FS)]
+        kn[int(0.3 * FS):int(0.42 * FS)] += hit(0, 0.6, int(0.12 * FS), 22)[:int(0.12 * FS)]
+        kn *= 10 ** (-3.0 / 20) / np.max(np.abs(kn))
+        write(os.path.join(st, "FtfEvent_TestKnock.wav"), kn[:, None])
+        write(os.path.join(st, "FtfEvent_TestKnockStereo.wav"), np.stack([kn, kn * 0.9], 1))
+        nb = int(0.8 * FS)
+        bark = np.random.default_rng(23).standard_normal(nb) * np.exp(-np.arange(nb) / (0.15 * FS)) * np.minimum(1.0, np.arange(nb) / (0.1 * FS))
+        bark *= 10 ** (-3.0 / 20) / np.max(np.abs(bark))
+        os.makedirs(os.path.join(r, "Ambience"), exist_ok=True)
+        write(os.path.join(r, "Ambience", "FtfDog_Test.wav"), bark[:, None])
         good = os.path.join(r, "Foley", "Footsteps", "Wood")
         bad = os.path.join(r, "Foley", "Footsteps", "Carpet")
         for k in range(5):
@@ -187,6 +204,19 @@ class AssetTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.td.cleanup()
+
+    def test_located_events_mono_and_rise(self):
+        """AM4c RA-5 (S§6.2 "located events: mono, rise <= 10 ms"): the knock is judged on its FIRST attack (its later hit is louder), the swelling bark fails, a stereo file fails."""
+        _, rows, out = run("assets", os.path.join(self.root, "Stingers", "FtfEvent_TestKnock.wav"))
+        self.assertIn("category located", out)
+        self.assertEqual(status(rows, "A-RISE.rise_ms"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-ASSET.channels"), ["PASS"], out)
+        _, rows, out = run("assets", os.path.join(self.root, "Stingers", "FtfEvent_TestKnockStereo.wav"))
+        self.assertEqual(status(rows, "A-ASSET.channels"), ["FAIL"], out)
+        code, rows, out = run("assets", os.path.join(self.root, "Ambience", "FtfDog_Test.wav"))
+        self.assertIn("category located", out)
+        self.assertEqual(status(rows, "A-RISE.rise_ms"), ["FAIL"], out)
+        self.assertEqual(code, 1)
 
     def test_good_bed_passes_everything(self):
         code, rows, _ = run("assets", os.path.join(self.beds, "bed_night_good.wav"))
@@ -588,7 +618,8 @@ class RenderTests(unittest.TestCase):
             write(os.path.join(d, n + ".wav"), np.zeros((total * FS, 2)))
         mix = write(self.p("menu.wav"), bed + drone)
         _, rows, out = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--t", "10")
-        self.assertEqual(status(rows, "A-MENU.Beds"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-MENU.Beds"), ["PASS", "PASS"], out)          # AM4c RA-2: down >= 60 dB after 41.3 ms (A15) + the cut within +-41.3 ms of the swap
+        self.assertEqual(status(rows, "A-MENU.Beds_cut_within_s"), ["PASS"], out)
         self.assertEqual(status(rows, "A-MENU.drone"), ["PASS"], out)
         # a bed that fades over 1 s is not down 60 dB within 20 ms
         slow = set_k_level(lp_noise(total, 30), -31.0)
@@ -597,7 +628,77 @@ class RenderTests(unittest.TestCase):
         slow[n + FS:] = 0
         write(os.path.join(d, "Beds.wav"), slow)
         _, rows, _ = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--t", "10")
-        self.assertEqual(status(rows, "A-MENU.Beds"), ["FAIL"])
+        self.assertEqual(status(rows, "A-MENU.Beds"), ["FAIL", "FAIL"])
+        # AM4c RA-2 (A91 reverted): the cut is judged two-sided. 30 ms after the swap is inside A15 (+-41.3 ms), 0.5 s BEFORE it (the A91 behaviour) and 0.2 s after it are not
+        for name, cut_at, expect in (("late30", 10.030, "PASS"), ("early", 9.5, "FAIL"), ("late", 10.2, "FAIL"), ("early30", 9.970, "PASS")):
+            b = set_k_level(lp_noise(total, 30), -31.0)
+            b[int(round(cut_at * FS)):] = 0
+            write(os.path.join(d, "Beds.wav"), b)
+            _, rows, out = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--t", "10")
+            self.assertEqual(status(rows, "A-MENU.Beds_cut_within_s"), [expect], name + "\n" + out)
+        # AM4: hover / click M max on the UI stem (S§6.1: -22.3 / -16.4 +- 2), found by the `ui` rows "menu hover" / "menu click"
+        ui = np.zeros((total * FS, 2))
+        for at, target in ((20.0, -22.3), (25.0, -19.0)):     # the click 2.6 dB under its range: FAIL
+            b = band_sting(0.15, 0.05, int(at))
+            b = np.pad(np.stack([b, b], 1), ((0, FS), (0, 0)))  # 1 s of silence after it: the 400 ms window fits
+            for _ in range(3):
+                _, mo = am.momentary(b, FS)
+                b *= 10 ** ((target - np.max(mo)) / 20)
+            i = int(at * FS)
+            ui[i:i + len(b)] += b
+        write(os.path.join(d, "UI.wav"), ui)
+        ev = write_events(self.p("menu_ui.csv"), [dict(t=10, cue="rig"), dict(t=20, cue="ui", note="menu hover"), dict(t=25, cue="ui", note="menu click"), dict(t=30, cue="rig")])
+        _, rows, out = run("render", mix, "--target", "A-MENU", "--stem-dir", d, "--events", ev, "--cue-regex", "^rig$")
+        self.assertEqual(status(rows, "A-MENU.hover_m_max"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-MENU.click_m_max"), ["FAIL"], out)
+        self.assertAlmostEqual(value(rows, "A-MENU.hover_m_max"), -22.3, delta=0.3)
+
+    def test_rig_hum_step_against_the_rolloff(self):
+        """AM4c RA-9: on the Positional stem the hum step at each swap equals the roll-off prediction of the preset (Logarithmic, min 1.2 m) at the emitter-listener
+        distances of the log, within 0.3 dB; a step that is 1 dB off fails; a car on the leaf in a window is not judged."""
+        total = 40
+        starts = [3.0, 13.5, 23.5, 33.5]
+        dists = [3.0, 6.0, 12.0, 24.0]                      # the emitter at (1, 0, 0), the listener x = 1 + d
+        def stems(err):
+            d = os.path.join(self.d, "hum_stems" + str(err))
+            os.makedirs(d, exist_ok=True)
+            write(os.path.join(d, "Beds.wav"), set_k_level(lp_noise(total, 90), -31.1))
+            pos = np.zeros((total * FS, 2))
+            hum = lp_noise(total, 91, fc=200.0)
+            base = set_k_level(hum, -30.0)
+            for i, s0 in enumerate(starts):
+                lo, hi = int(s0 * FS), int((s0 + 6) * FS)
+                g = 20 * np.log10(dists[0] / dists[i]) + (err if i == 2 else 0.0)
+                pos[lo:hi] = base[lo:hi] * 10 ** (g / 20)
+            write(os.path.join(d, "Positional.wav"), pos)
+            return d
+        rows_ev = [dict(t=0.1, cue="hum", clip="FtfRoomHum", x=1, y=0, z=0, group="Positional", note="play loop")]
+        names = ["Walking", "Sofa", "Desk", "Bed"]
+        ev = []
+        for i in range(1, 4):
+            t = 10.0 * i
+            ev.append(dict(t=t - 1.5, cue="rigswitch", note="to " + names[i] + " started", lx=1 + dists[i - 1], ly=0, lz=0))
+            ev.append(dict(t=t, cue="rig", clip=names[i], x=1 + dists[i], y=0, z=0, note="swap"))
+            ev.append(dict(t=t + 0.02, cue="listener", clip=names[i], x=1 + dists[i], y=0, z=0, note="after swap"))
+        cols = ["t", "cue", "clip", "gainDb", "pitch", "x", "y", "z", "group", "surface", "lx", "ly", "lz", "note"]
+        def events(extra=()):
+            path = self.p("hum_events%d.csv" % len(extra))
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(",".join(cols) + "\n")
+                for r in sorted(rows_ev + ev + list(extra), key=lambda r: r["t"]):
+                    fh.write(",".join(str(r.get(c, "")) for c in cols) + "\n")
+            return path
+        mix = write(self.p("hum_mix.wav"), set_k_level(lp_noise(total, 92), -31.1))
+        args = ["render", mix, "--target", "A-RIG", "--segments", "3,13.5,23.5", "--seg-len-rig", "6", "--cue-regex", "^rig$"]
+        _, rows, out = run(*args, "--stem-dir", stems(0.0), "--events", events())
+        self.assertEqual(status(rows, "A-RIG.hum_step_swap"), ["PASS"] * 3, out)
+        self.assertAlmostEqual(value(rows, "A-RIG.hum_step_swap1_minus_rolloff_db"), 0.0, delta=0.05)
+        _, rows, out = run(*args, "--stem-dir", stems(1.0), "--events", events())       # the Desk segment is 1 dB too loud: swaps 2 and 3 are 1 dB off
+        self.assertEqual(status(rows, "A-RIG.hum_step_swap"), ["PASS", "FAIL", "FAIL"], out)
+        car = dict(t=9.0, cue="car", clip="FtfCar_Drive", x=0, y=0, z=0, note="spawn +x speed 5.0 travel 30.0 s")
+        _, rows, out = run(*args, "--stem-dir", stems(1.0), "--events", events([car]))
+        self.assertEqual(status(rows, "A-RIG.hum_step_swap"), [], out)                     # a car is in every window: information only
+        self.assertIn("not_judged", out.replace(" ", "_"))
 
     def test_rig_switch(self):
         w = write(self.p("rig_ok.wav"), set_k_level(lp_noise(40, 40), -31.1))
@@ -608,6 +709,111 @@ class RenderTests(unittest.TestCase):
         w = write(self.p("rig_bad.wav"), x)
         _, rows, _ = run("render", w, "--target", "A-RIG")
         self.assertIn("FAIL", status(rows, "A-RIG.abs_dST"))
+
+    def test_start_timing_frame_rows(self):
+        """AM4 (Lead AM3 condition 4, A80): clip start by cross-correlation vs the row stamp (<= 1 ms) and vs the `frame` row of the visual frame (<= 45 ms)."""
+        clips = os.path.join(self.d, "timing_clips")
+        os.makedirs(clips, exist_ok=True)
+        rng = np.random.default_rng(77)
+        n = int(0.5 * FS)
+        c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.08 * FS)) * 0.3
+        write(os.path.join(clips, "TestBeat.wav"), c[:, None])
+        bed = set_k_level(lp_noise(20, 78), -40.0)
+
+        def case(name, at):
+            x = bed.copy()
+            i = int(round(at * FS))
+            x[i:i + n, 0] += c
+            x[i:i + n, 1] += c
+            w = write(self.p(name + ".wav"), x)
+            ev = self.p(name + ".csv")
+            with open(ev, "w", encoding="utf-8") as fh:
+                fh.write("t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,note\n")
+                fh.write("10.0,7,frame,,,,,,,,,X visual frame 7\n")
+                fh.write("10.04,7,death,,0,1,,,,,,on\n")
+                fh.write("10.04,7,FtfCue_Heartbeat,TestBeat,0,1,,,,Stings2D,,death stack\n")
+                fh.write("12.0,9,death,,0,1,,,,,,off\n")
+            return run("render", w, "--target", "A-X", "--mode", "tour", "--events", ev, "--clips-dir", clips)
+
+        _, rows, out = case("timing_ok", 10.04)
+        # AM4c RA-3: 40 ms after the visual frame is the A80 case: the S§11.3 line (<= 20 ms) prints WAIVE A80 up to 45 ms
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_s"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_s"), ["WAIVE"], out)
+        self.assertIn("deviation A80", out)
+        self.assertAlmostEqual(value(rows, "A-X.1.TestBeat.start_minus_visual_frame_s"), 0.040, delta=0.001)
+        self.assertNotIn("A-X.2.", out)          # the `off` row has no frame row: not a pair
+        _, rows, out = case("timing_late", 10.06)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_s"), ["FAIL"], out)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_s"), ["FAIL"], out)      # 60 ms: above the A80 bound
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_s", None), ["FAIL"])
+
+    def test_start_timing_s11_3_line_and_f6_option(self):
+        """AM4c RA-3: PASS <= 20 ms after the visual frame; the F6 option (T1) has its own `F6 visual frame` rows, measured like F4."""
+        clips = os.path.join(self.d, "timing_f6_clips")
+        os.makedirs(clips, exist_ok=True)
+        rng = np.random.default_rng(81)
+        n = int(0.5 * FS)
+        c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.08 * FS)) * 0.3
+        write(os.path.join(clips, "TestBeat.wav"), c[:, None])
+        bed = set_k_level(lp_noise(20, 82), -40.0)
+
+        def case(name, what, at, frame_t=10.0):
+            x = bed.copy()
+            i = int(round(at * FS))
+            x[i:i + n, 0] += c
+            x[i:i + n, 1] += c
+            w = write(self.p(name + ".wav"), x)
+            ev = self.p(name + ".csv")
+            with open(ev, "w", encoding="utf-8") as fh:
+                fh.write("t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,note\n")
+                fh.write(f"{frame_t},7,frame,,,,,,,,,{what} visual frame 7\n")
+                fh.write(f"{at},7,ui,,0,1,,,,,,{what} scheduled\n")
+                fh.write(f"{at},7,FtfUI_Notification,TestBeat,0,1,,,,UI,,message sound\n")
+            return run("render", w, "--target", "A-NOTIF", "--mode", "tour", "--events", ev, "--clips-dir", clips)
+
+        _, rows, out = case("f6_ok", "F6", 10.015)
+        self.assertEqual(status(rows, "A-NOTIF.F6.1.TestBeat.start_minus_visual_frame_s"), ["PASS"], out)
+        self.assertEqual(status(rows, "A-NOTIF.F6.1.TestBeat.start_minus_stamp_s"), ["PASS"], out)
+        _, rows, out = case("f6_a80", "F6", 10.0343)
+        self.assertEqual(status(rows, "A-NOTIF.F6.1.TestBeat.start_minus_visual_frame_s"), ["WAIVE"], out)
+        _, rows, out = case("f4_a80", "F4", 10.0343)
+        self.assertEqual(status(rows, "A-NOTIF.1.TestBeat.start_minus_visual_frame_s"), ["WAIVE"], out)
+        _, rows, out = case("f4_before", "F4", 10.0, frame_t=10.01)
+        self.assertEqual(status(rows, "A-NOTIF.1.TestBeat.start_minus_visual_frame_s"), ["FAIL"], out)      # before the visual frame
+
+    def test_stem_render_is_timed_against_its_own_event_log(self):
+        """AM4: a stem is a separate render; the press lands one DSP block later in it. The stem's audio must be timed against the stem's
+        own <wav>.csv (start timing, A-X onset), not the mix's rows (that cross-check read 21.3 ms "late" starts)."""
+        clips = os.path.join(self.d, "own_clips")
+        os.makedirs(clips, exist_ok=True)
+        rng = np.random.default_rng(79)
+        n = int(0.5 * FS)
+        c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.08 * FS)) * 0.3
+        write(os.path.join(clips, "TestBeat.wav"), c[:, None])
+        bed = set_k_level(lp_noise(20, 80), -40.0)
+
+        def render(name, frame_t, at):
+            x = bed.copy()
+            i = int(round(at * FS))
+            x[i:i + n, 0] += c
+            x[i:i + n, 1] += c
+            w = write(self.p(name + ".wav"), x)
+            with open(self.p(name + ".csv"), "w", encoding="utf-8") as fh:
+                fh.write("t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,note\n")
+                fh.write(f"{frame_t},7,frame,,,,,,,,,X visual frame 7\n")
+                fh.write(f"{at},7,death,,0,1,,,,,,on\n")
+                fh.write(f"{at},7,FtfCue_Heartbeat,TestBeat,0,1,,,,Stings2D,,death stack\n")
+            return w
+
+        mix = render("own_mix", 10.0, 10.04)
+        stem = render("own_mix_Stings2D", 10.0, 10.0613)          # the stem render: the same press, one block later on its clock
+        sd = os.path.join(self.d, "own_stems")
+        os.makedirs(sd, exist_ok=True)
+        os.symlink(stem, os.path.join(sd, "Stings2D.wav"))
+        _, rows, out = run("render", mix, "--target", "A-X", "--stem-dir", sd, "--events", self.p("own_mix.csv"), "--clips-dir", clips)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_s"), ["PASS"], out)
+        self.assertAlmostEqual(value(rows, "A-X.1.TestBeat.start_minus_visual_frame_s"), 0.0613, delta=0.001)
+        self.assertEqual(status(rows, "A-X.start_minus_stamp_s"), ["PASS"], out)
 
     def test_waive_turns_a_fail_into_a_written_deviation(self):
         t = np.arange(10 * FS) / FS

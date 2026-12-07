@@ -1,13 +1,13 @@
 // FtfStingDirector.cs  -  the stingers and scare events of S§6 (Look Lab keys K, Y, U, X call the public Press* / SetDeath methods; the package never reads keys).
 //   * Big sting with pre-dip (Ep 1 exit-door scare, KS§5.2; S§2.2 / S§6.1 key K): the `PreScare` snapshot now (0.02 s hard cut of Beds, Underscore,
-//     Positional, Located3D), the big sting (FtfSting_Big_01 / _02, no immediate repeat) scheduled at t_K + 4.5 s on the DSP clock, restore to `Play` over 2.0 s
+//     Positional, Located3D), the big sting (FtfSting_Big_Layered: Big_01 + Big_02 layered, AM4 / A58 correction) scheduled at t_K + 4.5 s on the DSP clock, restore to `Play` over 2.0 s
 //     10 s after the sting onset, or at once (2.0 s) when K is pressed again, which also cancels a sting that has not started.
 //   * Soft sting (key Y): evening FtfSting_Soft (tonal swell), night FtfSting_LowHit (S§6.1).
 //   * Located 3D event (key U): at `locatedEmitter` outside the hall window; evening FtfDog_Distant_01, night FtfEvent_WindowKnock then FtfEvent_GlassBreak
 //     (S§6.1); optional doorbell repeat (S§6.3: first +10 s, then every 12-23 s integer-uniform), OFF in the Look Lab.
-//   * Death stack (key X, KS§5.3): `Death` snapshot + glitch + heartbeat on the SAME frame as the visual death stack; restore (2.0 s) when it is cleared.
+//   * Death stack (key X, KS§5.3): `Death` snapshot + heartbeat on the same frame as the visual death stack (the heartbeat's first beat is the audio onset), the glitch layer staggered 1.5 s later (`glitchDelay`, A62, S§2.1); restore (2.0 s) when it is cleared.
 // S§6.3: a sting that is still playing (or scheduled) is never restarted; a second press while it plays is ignored and logged.
-// Starts that must meet 20 ms (A-X) use AudioSource.PlayScheduled one DSP block ahead (FtfAudioPlayer.PlayCueScheduled) and are stamped on the DSP clock
+// Starts that must meet 20 ms (A-X) use AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead, about 43 ms (FtfAudioPlayer.PlayCueScheduled; A61 / A80) and are stamped on the DSP clock
 // (DECISIONS A15, AM2 condition 8). Every event is written to FtfAudioEventLog (marks `prescare`, `snapshot`, `death`, `located`, plus the cue rows).
 using System;
 using System.Globalization;
@@ -42,8 +42,6 @@ public class FtfStingDirector : MonoBehaviour
     /// <summary>The glitch layer of the death stack starts this long after the heartbeat's first beat, which is the sample-accurate onset of the stack (the glitch asset is a swell that stays under -50 dBFS for 0.84 s)
     /// (S§2.1 "stings that start together are staggered": coincident peaks of the two layers went to +2 dBTP; 1.5 s measured -1.34 dBTP, M max -10.7 on the summed assets).</summary>
     public float glitchDelay = 1.5f;
-    /// <summary>First K takes this clip of the big cue (0/1), -1 = the cue's own no-repeat pick. Capture hook: Big_02 meets A-RISE (Big_01 is the known asset FAIL).</summary>
-    public int firstBigTake = -1;
 
     public enum KPhase { Idle, Dip, Sting }
     public KPhase K { get { return kPhase; } }
@@ -81,10 +79,13 @@ public class FtfStingDirector : MonoBehaviour
         if (death) { Note("K ignored (death stack on)"); return; }
         if (root == null || pl == null || bigSting == null) { Note("K: no mixer / player / cue"); return; }
         kDspPress = AudioSettings.dspTime;
-        kDspSting = kDspPress + preDipSeconds;
+        // S§11.3 A-PRE: the sting starts preDipSeconds after the CUT (onset - cut = 4.5 +- 0.05 s). dspTime is the start of a block at or before the
+        // press and the PreScare snapshot lands about one DSP block later (the same rule as FtfUiAudio.SnapshotStamp), so the sting is counted from
+        // that block: kDspPress + one block + 4.5 s (AM4; before it, onset - cut measured 4.44-4.49 s, DECISIONS A86).
+        kDspSting = kDspPress + FtfAudioPlayer.BlockSeconds + preDipSeconds;
         root.ApplySnapshot("PreScare", preScareSeconds, "key K");
         FtfAudioEventLog.Mark("prescare", "K: sting scheduled at t_K + " + F(preDipSeconds) + " s, dsp " + kDspSting.ToString("0.0000", CultureInfo.InvariantCulture));
-        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s", Presses == 1 ? firstBigTake : -1);
+        hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s");
         kPhase = KPhase.Dip;
         Note("K: PreScare, sting in " + F(preDipSeconds) + " s");
     }
@@ -147,7 +148,9 @@ public class FtfStingDirector : MonoBehaviour
             if (kPhase != KPhase.Idle) { hK.Stop(); kPhase = KPhase.Idle; }
             double t = AudioSettings.dspTime + Lead;
             if (root != null) root.ApplySnapshot("Death", deathSnapshotSeconds, "death stack on");
-            // the stamp of the `death` row is the DSP start of the layers (A-X compares the onset with it; DECISIONS A15 / AM2 condition 8)
+            // the stamp of the `death` row is the DSP start of the layers (A-X compares the onset with it; DECISIONS A15 / AM2 condition 8);
+            // the `frame` row is the frame clock of the visual frame (AM4, A80: the checker also prints start minus visual frame)
+            FtfAudioEventLog.MarkFrame("X");
             FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "death", "on: Death snapshot, glitch + heartbeat scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture) + " (visual frame " + Time.frameCount + ")");
             if (pl != null)
             {

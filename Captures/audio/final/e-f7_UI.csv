@@ -1,0 +1,24 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,3755,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f7 start; scene time 5.00 s
+21.51518,4828,mic,,0,1,,,,,,0.31556,1.68,1.06758,,0,suspended (menu): Off
+21.52533,4828,menu,,0,1,,,,,,0.31556,1.68,1.06758,,0,swap in: Menu snapshot (0 s) + drone
+21.51612,4828,snapshot,,0,1,,,,,,0.31556,1.68,1.06758,,0,Menu over 0 s (menu rig active)
+21.51628,4828,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,0.31556,1.68,1.06758,,0,play loop
+21.5163,4828,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,5.74 m to Menu
+21.51631,4828,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51633,4828,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51634,4828,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
+21.51761,4828,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
+30.016,5252,ui,,0,1,,,,,,3,1.5,-4,,0,menu hover
+30.02083,5252,FtfCue_UiHover,FtfUI_Hover,0,1,,,,UI,,3,1.5,-4,,0,menu hover
+35.0042,5501,ui,,0,1,,,,,,3,1.5,-4,,0,menu click
+35.00431,5501,FtfCue_UiClick,FtfUI_Click,0,1,,,,UI,,3,1.5,-4,,0,menu click
+51.52,6325,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
+51.52,6325,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
+51.52,6325,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
+51.52,6325,teleport,,0,1,,,,,,3,1.5,-4,,0,5.74 m to Walking
+51.52,6325,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+51.52,6325,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+51.52,6325,rig,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,swap
+51.52,6325,listener,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,after swap
+60.01103,6748,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f7 end

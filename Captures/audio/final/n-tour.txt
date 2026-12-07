@@ -1,0 +1,49 @@
+Scenario n-tour, Linux player, 2026-12-07 10:03:55Z, build commit 8034fc3
+UI panels warmed off-screen at start (game path, AM4): yes, 1141 ms
+scenario n-tour: scene LookLab_Night, stem all, lead 0 s, profile FtfAmbience_Night
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+ambience begun at clock 0.000 s after the capture start (autoStart off; bed starts 5.5 s later)
+capture started at scene time 0.35 s
+tour walk route: 27 waypoints
+tour 25.01 s: key 8 ep1Exact on
+tour 35.01 s: key 8 ep1Exact off
+tour 45.01 s: key 7 force the quiet bed level
+tour 60.01 s: key 7 back to the loud level
+tour 65.01 s: key R alarm (off at night)
+tour 67.02 s: key 6 car (no spawner at night)
+tour 70.01 s: key Y soft sting (night low hit)
+tour 90.01 s: key U located event (knock + glass)
+tour 110.00 s: key K big sting with pre-dip
+tour 140.01 s: key X death stack on
+tour 155.02 s: key X death stack off
+tour 165.02 s: key F4 notification
+tour 175.02 s: key F5 title card
+tour 185.02 s: key F5 title card off
+tour 190.01 s: key F6 texting window open
+tour 196.00 s: key F6 texting window closed
+tour 200.02 s: key 9 options T1 on
+tour 203.01 s: key F6 texting window open (T1: message sound)
+tour 208.02 s: key F6 texting window closed
+tour 210.00 s: key F5 title card (T1: bed fade)
+tour 218.02 s: key F5 title card off
+tour 222.01 s: key 9 options T1 off
+tour 225.02 s: key 0 option T2 duck -12 dB
+tour 228.01 s: key 2 rig Sofa
+tour 238.01 s: key 3 rig Desk
+tour 248.01 s: key 4 rig Bed
+tour 258.00 s: key 1 rig Walking
+tour 266.01 s: key 0 option T2 duck 0 dB
+tour 268.01 s: key F7 menu
+tour 272.00 s: menu hover
+tour 274.01 s: menu click
+tour 280.01 s: key F7 menu off
+tour 285.02 s: key V mic meter on (mic open)
+tour 288.00 s: key I mic inject -5 dBFS
+tour 291.01 s: key I mic inject -5 dBFS
+tour 294.01 s: key V mic meter off (mic closed)
+tour mic: state Off , loud peaks 2; sting presses 3
+scenario ended at clock 300.007 s (planned 300 s)
+footsteps: 35 steps, last Carpet / FtfStep_Carpet_04, seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 7
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 14926 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 299.989 s, dsp 299.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0406 s; frames > 30 ms: 2 of 14924 (0.01 %); first frame (skipped by the guards) 0.6606 s; PASS

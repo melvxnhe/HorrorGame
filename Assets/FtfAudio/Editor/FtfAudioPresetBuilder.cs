@@ -34,15 +34,22 @@ namespace FtfAudio.EditorTools
         /// <summary>Cue levels in dB (AM3d calibration; first pass = estimates from the assets' measured M max, then exact offsets from the renders).</summary>
         static class CueGains
         {
-            public const float StingBig = 0f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
-            public const float DogDistant = -6f, WindowKnock = -0.8f, GlassBreak = -0.8f, Doorbell = -12.5f;
+            // StingBig (AM4, A58 correction): the layered take FtfSting_Big_Layered (Big_01 + Big_02 summed, static saturation drive 0.76, Tools/elevenlabs/process.py layer)
+            // has M max -7.99 LUFS at unity per channel (mono 2D: -3 dB pan law + Stings2D +3 dB make-up). At 0 dB the built player measured M max -8.14 but
+            // A-TP -0.84 dBTP (the Vorbis import raises the -1.02 dBTP asset peak), so the cue is -0.4 dB: A-TP about -1.24, M max about -8.54 (S§6.1 K, S§11.3 A-TP).
+            public const float StingBig = -0.4f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
+            // AM4 (A83 / A84): Located3D min distance 5.0 m and no Located3D leaf make-up; the cue gain alone sets the level at WalkHallway (no roll-off there).
+            // One pass from the AM3 renders (A13 method): the net gain at the pose was cue + 6.5 dB make-up - 5.4 dB roll-off at 4.65 m.
+            public const float DogDistant = -3.7f, WindowKnock = -0.5f, GlassBreak = -0.5f, Doorbell = -11.4f;
             public const float Notification = -4.5f, UiHover = 0f, UiClick = 0f;
             public const float MenuDrone = 0f, Narration = 0f, Phone = 0f, Body = -10f;
         }
         public static string CuePath(string name) { return CuesDir + "/" + name + ".asset"; }
         public static readonly CueDef[] EventCues =
         {
-            new CueDef("FtfCue_StingBig",     new[] { Sting + "FtfSting_Big_01.wav", Sting + "FtfSting_Big_02.wav" }, "Stings2D", "Sting2D", CueGains.StingBig, "S§6.1 key K: M max -8 +- 1 LUFS; no immediate repeat of the two takes"),
+            // AM4 (A58 correction, DECISIONS A85): one clip, the layered take. Big_01 (A-RISE 106 ms) and Big_02 (A-STING-SPEC centroid 683 Hz) each fail one S§6.2 asset
+            // target, so neither is a cue entry any more; their files stay as the committed per-take intermediates of the layer (the raw deliveries are outside the repo).
+            new CueDef("FtfCue_StingBig",     new[] { Sting + "FtfSting_Big_Layered.wav" }, "Stings2D", "Sting2D", CueGains.StingBig, "S§6.1 key K: M max -8 +- 1 LUFS; S§6.2 big-sting asset targets met by the layered take (A-RISE, A-STING-SPEC, A-T20, A-TP)"),
             new CueDef("FtfCue_StingSoft",    new[] { Sting + "FtfSting_Soft.wav" },    "Stings2D", "Sting2D", CueGains.StingSoft,  "S§6.1 key Y evening: R_E + 13 +- 3 LU"),
             new CueDef("FtfCue_StingLowHit",  new[] { Sting + "FtfSting_LowHit.wav" },  "Stings2D", "Sting2D", CueGains.StingLowHit, "S§6.1 key Y night: R_N + 22 +- 3 LU"),
             new CueDef("FtfCue_Glitch",       new[] { Sting + "FtfSting_Glitch.wav" },  "Stings2D", "Sting2D", CueGains.Glitch,    "S§6.1 key X: death stack layer 1 (glitch), combined M max -9 +- 2 LUFS"),
@@ -97,7 +104,7 @@ namespace FtfAudio.EditorTools
             new P("Prop3D",      1f,    Log, 1f,   500f, 0f, 128, "S§3 Prop3D: blend 1, Log, min 1 / max 500, Doppler 0, priority 128"),
             new P("RoomHum3D",   1f,    Log, 1.2f, 500f, 0f, 64,  "S§3 RoomHum3D: blend 1, Log, min 1.2 / max 500, Doppler 0, priority 64"),
             new P("Diegetic3D",  0.95f, Log, 1.5f, 500f, 0f, 64,  "S§3 Diegetic3D: blend 0.95, Log, min 1.5 / max 500, priority 64"),
-            new P("Located3D",   1f,    Log, 2.5f, 500f, 0f, 24,  "S§3 Located3D: blend 1, Log, min 2.5 / max 500, Doppler 0 (static), priority 24"),
+            new P("Located3D",   1f,    Log, 5.0f, 500f, 0f, 24,  "S§3 Located3D: blend 1, Log, max 500, Doppler 0 (static), priority 24; min 5.0 m, not 2.5 (DECISIONS A84, A83: the WalkHallway pose at 4.65 m from the hall-window emitter is inside it, so no point in the house is louder than the measured pose)"),
             new P("Vehicle3D",   1f,    Log, 7.0f, 500f, 1f, 160, "S§3 Vehicle3D: blend 1, Log, min 7.0 / max 500, Doppler 1, priority 160"),
         };
 

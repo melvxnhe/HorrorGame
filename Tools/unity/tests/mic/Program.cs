@@ -30,6 +30,20 @@ sealed class FakeMic : IFtfMicDevice
     public void WriteAt(int frame, float v) { for (int c = 0; c < channels; c++) data[frame * channels + c] = v; }
 }
 
+/// <summary>AM4 (after Lead AM3 mictest/Lead.cs): real time advances by dt, the write position moves only in whole chunks of `chunk` frames of value v.</summary>
+sealed class ChunkMic : IFtfMicDevice
+{
+    public int frames = 48000; public float[] data; public int pos; public double fed; public float v;
+    public int DeviceCount { get { return 1; } }
+    public int ClampFrequency(string d, int w) { return w; }
+    public bool Start(string d, int l, int f, out int rf, out int ch) { rf = frames; ch = 1; data = new float[frames]; pos = 0; return true; }
+    public bool IsRecording(string d) { return true; }
+    public int GetPosition(string d) { return pos; }
+    public bool Read(float[] dest, int s, int n) { Array.Copy(data, s, dest, s, n); return true; }
+    public void End(string d) { }
+    public void Advance(double dt, int chunk) { fed += dt * 48000; while (fed >= chunk) { for (int i = 0; i < chunk; i++) { data[pos] = v; pos = (pos + 1) % frames; } fed -= chunk; } }
+}
+
 static class Program
 {
     static int fails, checks;
@@ -106,8 +120,8 @@ static class Program
             Check("a peak on the first frame after the wrap is found", f2 && Math.Abs(c.PeakDbfs + 2) < 1e-3, "peak " + F(c.PeakDbfs));
             m.Write(300, 0.001f); c.Tick(Dt);
             Check("no new loud samples -> no trigger (old loud samples are not read again)", Math.Abs(c.PeakDbfs + 60) < 1e-3, "peak " + F(c.PeakDbfs));
-            bool noNew = !c.Tick(Dt) && float.IsNegativeInfinity(c.PeakDbfs);
-            Check("no new samples -> peak -inf", noNew, F(c.PeakDbfs));
+            bool noNew = !c.Tick(Dt) && Math.Abs(c.PeakDbfs + 60) < 1e-3;
+            Check("no new samples -> the last peak is held, no trigger (AM4)", noNew, F(c.PeakDbfs));
             // frame-rate independence: a 3 ms burst between two frames is found at 10, 60 and 240 fps (Ep 1 saw 2.9 ms per frame, M§3)
             foreach (var fps in new[] { 10, 60, 240 })
             {
@@ -115,6 +129,40 @@ static class Program
                 for (int i = 0; i < fps; i++) { m2.Write(per / 2, 0.001f); m2.Write(144, 0.8f); m2.Write(per - per / 2 - 144, 0.001f); if (c2.Tick(1f / fps)) hit++; }
                 Check("a 3 ms burst in every frame is found at " + fps + " fps", hit == fps, hit + " of " + fps);
             }
+        }
+
+        // ---- AM4 (Lead AM3 condition 3): a device that delivers whole chunks (21 ms = 1008 frames, as Microphone.GetPosition moves) while the game runs at
+        // 60 / 90 / 144 fps: frames without new samples hold the last peak, so the meter mean on a constant -17.5 dBFS signal is the law value 0.5
+        // (clamp01(1 + dBFS / 35), S§8.1); before AM4 such frames read -inf (Lead AM3: mean 0.138 at 90 fps, 0.003 at 144 fps on -5 dBFS).
+        foreach (var fps in new[] { 60.0, 90.0, 144.0 })
+        {
+            var m = new ChunkMic(); var c = new FtfMicCore(m); int loud = 0; c.LoudPeak += v => loud++;
+            c.Open(48000); float dt = (float)(1.0 / fps); m.v = Lin(-17.5);
+            for (int i = 0; i < (int)fps; i++) { m.Advance(dt, 1008); c.Tick(dt); }                 // 1 s: Recording, meter settled
+            int n = (int)(3 * fps), empty = 0, held = 0; double sum = 0, lo = 1, hi = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int before = m.pos; m.Advance(dt, 1008); c.Tick(dt);
+                if (m.pos == before) held++; if (float.IsNegativeInfinity(c.PeakDbfs)) empty++;
+                sum += c.Meter01; lo = Math.Min(lo, c.Meter01); hi = Math.Max(hi, c.Meter01);
+            }
+            double mean = sum / n;
+            Check("21 ms chunks at " + F(fps) + " fps: meter mean at the law value 0.5 (+- 0.005) on -17.5 dBFS", Math.Abs(mean - 0.5) <= 0.005 && empty == 0,
+                  "mean " + F(mean) + ", min " + F(lo) + ", max " + F(hi) + "; " + held + " of " + n + " frames without new samples, " + empty + " at -inf");
+            // the trigger is unchanged: one loud chunk raises LoudPeak once, not again on the frames that hold it
+            m.v = Lin(-5); int l0 = loud; m.Advance(1008.0 / 48000.0, 1008); c.Tick(dt); m.v = Lin(-17.5);
+            for (int i = 0; i < 4; i++) { m.fed = 0; c.Tick(dt); }                                     // no new samples for 4 frames: held -5 dBFS
+            Check("21 ms chunks at " + F(fps) + " fps: one loud chunk fires once (held frames do not fire)", loud - l0 == 1 && Math.Abs(c.PeakDbfs + 5) < 1e-3,
+                  (loud - l0) + " LoudPeak, peak held " + F(c.PeakDbfs));
+        }
+        {
+            // a stalled device: the hold ends after HoldSeconds (0.25 s), the peak goes to -inf and the meter falls with its slew
+            var m = new ChunkMic(); var c = new FtfMicCore(m); c.Open(48000); m.v = Lin(-17.5);
+            for (int i = 0; i < 60; i++) { m.Advance(Dt, 1008); c.Tick(Dt); }
+            int k = 0; while (!float.IsNegativeInfinity(c.PeakDbfs) && k < 100) { c.Tick(Dt); k++; }
+            float after = c.Meter01; c.Tick(Dt);
+            Check("stalled device: the hold ends after " + F(FtfMicCore.HoldSeconds) + " s, then the meter falls", k * Dt > FtfMicCore.HoldSeconds - 1e-4 && k * Dt <= FtfMicCore.HoldSeconds + Dt + 1e-4 && c.Meter01 < after,
+                  "held " + F(k * Dt) + " s, meter " + F(after) + " -> " + F(c.Meter01));
         }
 
         // ---- hitch > 0.5 s re-syncs without a false trigger (S§8.2 #2, review B-20)

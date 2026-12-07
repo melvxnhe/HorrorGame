@@ -28,6 +28,7 @@ namespace LookLab
         AudioAlarm, AudioCar, AudioForceLevel, AudioEp1Exact,
         AudioBigSting, AudioSoftSting, AudioLocated, AudioOptionT1, AudioOptionT2,           // AM3d: K, Y, U, 9, 0 (S§10.3)
         AudioMicMeter, AudioMicInject,                                                       // AM3e: V, I (S§8.4, S§10.3)
+        AudioNextVoice,                                                                      // AM4c RB-9: - (Minus) plays the next voice line (S§7)
     }
 
     public struct LookLabBinding
@@ -59,7 +60,7 @@ namespace LookLab
             new LookLabBinding(LookLabAction.LayerAllLook,   "L",          "L",   "all look layers off (PPv2 picture, row resampling only) / on", O),
             new LookLabBinding(LookLabAction.ToggleAO,       "O",          "O",   "PPv2 ambient occlusion", O),
             new LookLabBinding(LookLabAction.ToggleBloom,    "P",          "P",   "PPv2 bloom", O),
-            new LookLabBinding(LookLabAction.ToggleDeath,    "X",          "X",   "death effect stack (effect only)", O),
+            new LookLabBinding(LookLabAction.ToggleDeath,    "X",          "X",   "death effect stack + its audio", O),
             new LookLabBinding(LookLabAction.UiHud,          "F2",         "F2",  "UI: HUD (crosshair + prompt)", O),
             new LookLabBinding(LookLabAction.UiSubtitle,     "F3",         "F3",  "UI: subtitle sample (3 s)", O),
             new LookLabBinding(LookLabAction.UiNotification, "F4",         "F4",  "UI: notification (1 / 5 / 1 s)", O),
@@ -103,6 +104,7 @@ namespace LookLab
             new LookLabBinding(LookLabAction.AudioOptionT2, "Digit0",   "0",     "audio option T2: rig-switch duck -12 dB / 0 dB (default 0)", A),
             new LookLabBinding(LookLabAction.AudioMicMeter, "V",        "V",     "audio: mic level meter show / hide (opens / closes the microphone)", A),
             new LookLabBinding(LookLabAction.AudioMicInject, "I",       "I",     "audio: inject a -5 dBFS mic frame (meter jump + loud peak)", A),
+            new LookLabBinding(LookLabAction.AudioNextVoice, "Minus",   "-",     "audio: play the next voice line in order (4 narration, 2 phone, 3 body; subtitles; wraps)", A),
         };
 
         /// <summary>Overlay then external bindings.</summary>

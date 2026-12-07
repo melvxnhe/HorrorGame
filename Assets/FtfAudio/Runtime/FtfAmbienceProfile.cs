@@ -22,7 +22,7 @@ public class FtfAmbienceProfile : ScriptableObject
     [Header("Night opening drone (S§4.2, Underscore); empty clip = none (evening)")]
     public AudioClip drone;
     public float droneDb = -14.6f;
-    [Tooltip("World position of the drone source: the house centre (S§4.2).")]
+    [Tooltip("World position of the drone source: the house centre (S§4.2). Used when the FtfAmbienceController has no droneAnchor (AM4c RB-5; Look Lab data).")]
     public Vector3 dronePosition = new Vector3(8.2f, 1.5f, 2.2f);
 
     [Header("Room hum (S§4.2, RoomHum3D)")]

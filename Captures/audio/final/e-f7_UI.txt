@@ -1,0 +1,11 @@
+Scenario e-f7, Linux player, 2026-12-07 09:07:46Z, build commit 8034fc3
+UI panels warmed off-screen at start (game path, AM4): yes, 4245 ms
+scenario e-f7: scene LookLab_Evening, stem UI, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+menu entries: 4
+scenario ended at clock 60.011 s (planned 60 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 3
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 6744 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 60.011 s, dsp 60.011 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0259 s; frames > 30 ms: 0 of 2992 (0.00 %); first frame (skipped by the guards) 0.0066 s; PASS

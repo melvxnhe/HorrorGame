@@ -1,0 +1,42 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,5907,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rigs start; scene time 5.00 s
+2.01252,6007,rigswitch,,0,1,,,,,,0.31556,1.68,1.06758,,0,to Sofa started
+3.51775,6082,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,4.17 m to Sofa
+3.51821,6082,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+3.51823,6082,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+3.51824,6082,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+3.52011,6082,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+5.53101,6183,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+7.03791,6258,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+7.03792,6258,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+7.03793,6258,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+7.03825,6258,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+7.03833,6258,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+9.04194,6358,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+10.54666,6433,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+10.54668,6433,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+10.54669,6433,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+10.5467,6433,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+10.54726,6433,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+10.56616,6434,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -18.93 dB
+12.55078,6533,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,0,to Menu started
+14.04305,6608,mic,,0,1,,,,,,14.7,1.25,3.1,,0,suspended (menu): Off
+14.05867,6608,menu,,0,1,,,,,,14.7,1.25,3.1,,0,swap in: Menu snapshot (0 s) + drone
+14.04394,6608,snapshot,,0,1,,,,,,14.7,1.25,3.1,,0,Menu over 0 s (menu rig active)
+14.04412,6608,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,14.7,1.25,3.1,,0,play loop
+14.04413,6608,teleport,,0,1,,,,,,14.7,1.25,3.1,,0,13.69 m to Menu
+14.04414,6608,doppler,,0,1,,,,,,14.7,1.25,3.1,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+14.04415,6608,doppler,,0,1,,,,,,14.7,1.25,3.1,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+14.04416,6608,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
+14.04441,6608,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
+14.06321,6609,zone,,0,1,,,,,,3,1.5,-4,,0,Loud (default) loud target -6.93 dB
+16.04838,6708,rigswitch,,0,1,,,,,,3,1.5,-4,,0,to Walking started
+17.55079,6783,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
+17.55156,6783,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
+17.55733,6783,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
+17.5516,6783,teleport,,0,1,,,,,,3,1.5,-4,,0,5.74 m to Walking
+17.55161,6783,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+17.55162,6783,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+17.55162,6783,rig,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,swap
+17.55217,6783,listener,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,after swap
+19.55792,6883,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rigs end

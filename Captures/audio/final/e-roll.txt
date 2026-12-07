@@ -1,0 +1,9 @@
+Scenario e-roll, Linux player, 2026-12-07 09:20:11Z, build commit 8034fc3
+UI panels warmed off-screen at start (game path, AM4): yes, 3601 ms
+scenario e-roll: scene LookLab_Evening, stem Props, lead 5 s, profile FtfAmbience_Evening
+capture started at scene time 5.00 s
+scenario ended at clock 12.538 s (planned 12 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 0
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 5142 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 12.523 s, dsp 12.523 s, |frames-dsp| 0.0000 s; frame dt mean 0.02004 s, max 0.0217 s; frames > 30 ms: 0 of 625 (0.00 %); first frame (skipped by the guards) 0.0104 s; PASS

@@ -22,6 +22,8 @@ public class FtfAmbienceController : MonoBehaviour
     [Tooltip("Preset assets (S§3): Bed2D, Underscore, RoomHum3D, Prop3D, Vehicle3D.")]
     public FtfAudioSourcePreset bedPreset, underscorePreset, humPreset, propPreset, vehiclePreset;
     public Transform humAnchor, alarmAnchor;
+    [Tooltip("AM4c RB-5: where the night drone plays (S§4.2). Empty = the profile's dronePosition (the Look Lab value), so nothing changes there; a game puts the drone on its own object.")]
+    public Transform droneAnchor;
     public FtfVehicleSpawner[] spawners = new FtfVehicleSpawner[0];
     [Tooltip("Plays the alarm-off click; FtfAudioPlayer.Current when empty.")]
     public FtfAudioPlayer player;
@@ -117,10 +119,11 @@ public class FtfAmbienceController : MonoBehaviour
         // drone (night only: clip present), plays once at t = 0
         if (p.drone != null)
         {
-            droneSrc = MakeSource(Child("Drone", p.dronePosition), underscorePreset, p.underscoreGroup, p.drone, false);
+            Vector3 dronePos = droneAnchor != null ? droneAnchor.position : p.dronePosition;
+            droneSrc = MakeSource(Child("Drone", dronePos), underscorePreset, p.underscoreGroup, p.drone, false);
             droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(p.droneDb));
             droneSrc.Play();
-            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, p.dronePosition, p.underscoreGroup, "", "play t=" + F(SinceBegin));
+            FtfAudioEventLog.Log("drone", p.drone.name, p.droneDb, 1f, dronePos, p.underscoreGroup, "", "play t=" + F(SinceBegin));
         }
         // room hum
         if (p.hum != null && humAnchor != null)

@@ -94,6 +94,7 @@ public class FtfVehicleSpawner : MonoBehaviour
         s.Play();
         var car = new Car { go = go, src = s, dir = (b - a).normalized, speed = speed, length = (b - a).magnitude, dopplerLevel = preset != null ? preset.dopplerLevel : 1f };
         cars.Add(car); spawned++;
+        if (FtfAudioEventLog.Active)      // AM4c RB-6: the note string is built only when the event log is on
         FtfAudioEventLog.Log("car", clip.name, levelDb, 1f, a, group != null ? group.name : "", "",
             "spawn " + (forward ? "+x" : "-x") + " speed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " travel " +
             FtfAudioMath.CarTravelSeconds(car.length, speed).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");

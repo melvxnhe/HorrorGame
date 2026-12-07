@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FtfAudio::FtfAudioSourcePreset
   spatialBlend: 1
   rolloff: 0
-  minDistance: 2.5
+  minDistance: 5
   maxDistance: 500
   spread: 0
   dopplerLevel: 0

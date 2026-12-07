@@ -1,0 +1,6 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,18,scenario,,0,1,,,,,,10.7,1.69,2,,0,e-unear start; scene time 5.35 s
+40.01646,1956,key,,0,1,,,,,,10.7,1.69,2,,0,U located event
+40.01989,1956,located,,0,1,,,,,,10.7,1.69,2,,0,"U evening at (10.70, 1.20, 0.30)"
+40.02133,1956,FtfCue_DogDistant,FtfDog_Distant_01,-3.7,1,10.7,1.2,0.3,Located3D,,10.7,1.69,2,,0,key U
+70.00862,3443,scenario,,0,1,,,,,,10.7,1.69,2,,0,e-unear end

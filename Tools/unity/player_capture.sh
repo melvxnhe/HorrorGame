@@ -33,6 +33,8 @@ for r in "${LIST[@]}"; do
   xvfb-run -a -s "-screen 0 2560x1440x24" "$PLAYER" "${ARGS[@]}"
   rc=$?; echo "player exit code $rc"; grep -E 'FTF-CAPTURE' "$LOG" 2>/dev/null | tail -60
   [ $rc -eq 0 ] || status=1
+  # AM4c RB-1: "Script error" / "error CS" in the player log fails the run
+  source "$HERE/log_guard.sh"; ftf_log_guard "$LOG" "player_capture $r" || status=1
 done
 echo "--- files in $OUT ---"; ls "$OUT" | head -80
 python3 "$ROOT/Tools/look_check.py" "$OUT" || status=1

@@ -15,8 +15,12 @@ PLAYER="${PLAYER:-$ROOT/Builds/Linux/LookLab.x86_64}"; GFX_ARG="${GFX_ARG:--forc
 mkdir -p "$(dirname "$OUT")" "$ROOT/Logs"
 LOG="$ROOT/Logs/audio_render_${SC}_$(date +%Y%m%d_%H%M%S).log"
 W="${RES%%x*}"; H="${RES##*x}"
+# AM4: the commit of the build (build.sh writes build_commit.txt next to the player) goes into the report's first line
+BC="$(cat "$(dirname "$PLAYER")/build_commit.txt" 2>/dev/null || echo unknown)"
 xvfb-run -a -s "-screen 0 1280x720x24" "$PLAYER" -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" "$GFX_ARG" -logFile "$LOG" \
-  -ftfAudioRender "$SC" -ftfAudioOut "$OUT" "$@"
+  -ftfAudioRender "$SC" -ftfAudioOut "$OUT" -ftfCommit "$BC" "$@"
 rc=$?
 echo "player exit code $rc (log $LOG)"; grep -E 'FTF-AUDIO' "$LOG" | tail -40
+# AM4c RB-1: "Script error" / "error CS" in the player log fails the render
+source "$HERE/log_guard.sh"; if ! ftf_log_guard "$LOG" "audio_render $SC"; then [ $rc -eq 0 ] && rc=3; fi
 exit $rc

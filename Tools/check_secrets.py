@@ -7,12 +7,17 @@
 
 Scanned: every file of `git ls-files -co --exclude-standard` (tracked + untracked, not ignored), as BYTES, so binary
 files (WAV, PNG, DLL, ...) are covered; large files are read in chunks with an overlap, so a key on a chunk border is found.
+AM4c RB-7: also, when present and even if git ignores them: `Logs/` (every file), `Builds/**/*.txt` and all of `Captures/` (a log or a
+report can carry a key that git never lists).
 Detected:
   (a) the literal value of the env var ELEVENLABS_API_KEY, if set and not a placeholder
       (placeholders: empty, "proxy-injected", "dummy", "placeholder"; values shorter than 8 characters are ignored)
   (b) the ElevenLabs key pattern  sk_[0-9a-f]{48}
   (c) an `xi-api-key` header/argument with a long literal value (>= 20 chars of [A-Za-z0-9_-] containing a digit; plain
       variable names such as `xi-api-key: api_key` do not match)
+  (d) AM4c RB-7: a literal of 32 or more hex digits on a line that also names `elevenlabs`, `xi-api-key` or `api_key`
+      (case-insensitive), as the key of a form that has no `sk_` prefix. Lines that name `sha256` are a digest, not a key, and are
+      skipped (prompts.md lists the raw-delivery sha256 next to the word ElevenLabs).
 Output: `path:line: <what> (value masked, N chars)`. The matched value is NEVER printed.
 Exit codes: 0 clean, 1 key found, 2 usage/environment error (not a git work tree, git missing).
 """
@@ -31,6 +36,8 @@ OVERLAP = 1024
 
 PAT_KEY = re.compile(rb"sk_[0-9a-f]{48}")
 # xi-api-key as a header ("xi-api-key: VALUE", "'xi-api-key': 'VALUE'", "xi-api-key=VALUE", "-H 'xi-api-key: VALUE'")
+NAMES = (b"elevenlabs", b"xi-api-key", b"api_key")
+PAT_HEX = re.compile(rb"(?<![0-9A-Za-z])[0-9A-Fa-f]{32,}(?![0-9A-Za-z])")
 PAT_HEADER = re.compile(rb"xi-api-key[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9_\-]{20,200})", re.I)
 
 
@@ -48,7 +55,24 @@ def list_files(root):
     except (OSError, subprocess.CalledProcessError) as e:
         msg = getattr(e, "stderr", b"") or str(e).encode()
         raise RuntimeError(f"git ls-files failed in {root}: {msg.decode(errors='replace').strip()}")
-    return sorted(set(p for p in out.decode("utf-8", "surrogateescape").split("\0") if p))
+    files = set(p for p in out.decode("utf-8", "surrogateescape").split("\0") if p)
+    files.update(extra_files(root))
+    return sorted(files)
+
+
+def extra_files(root):
+    """AM4c RB-7: files git does not list but a key could be in: Logs/ (all), Builds/**/*.txt, Captures/ (all), when present."""
+    found = []
+    for top, only_txt in (("Logs", False), ("Builds", True), ("Captures", False)):
+        base = os.path.join(root, top)
+        if not os.path.isdir(base):
+            continue
+        for dp, _dn, fn in os.walk(base):
+            for f in fn:
+                if only_txt and not f.lower().endswith(".txt"):
+                    continue
+                found.append(os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/"))
+    return found
 
 
 def _hits(data, literal):
@@ -59,6 +83,22 @@ def _hits(data, literal):
         v = m.group(1)
         if any(ch in b"0123456789" for ch in v) and v.lower() not in (b"proxy-injected",):
             yield m.start(1), m.end(1), "xi-api-key header with a literal value", len(v)
+    low = data.lower()  # (d): find the naming words on the lower-cased copy (much faster than a case-insensitive regex over binary data)
+    pos = []
+    for name in NAMES:
+        i = low.find(name)
+        while i >= 0:
+            pos.append((i, len(name)))
+            i = low.find(name, i + 1)
+    for kstart, klen in sorted(pos):
+        ls = data.rfind(b"\n", 0, kstart) + 1
+        le = data.find(b"\n", kstart + klen)
+        le = len(data) if le < 0 else le
+        line = data[ls:le]
+        if len(line) > 4096 or b"sha256" in low[ls:le]:
+            continue
+        for h in PAT_HEX.finditer(line):
+            yield ls + h.start(), ls + h.end(), "32+ hex literal on a line naming elevenlabs / xi-api-key / api_key", len(h.group(0))
     if literal:
         i = data.find(literal)
         while i >= 0:
@@ -118,7 +158,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as td:
         subprocess.run(["git", "init", "-q"], cwd=td, check=True)
         with open(os.path.join(td, ".gitignore"), "w") as fh:
-            fh.write("ignored/\n")
+            fh.write("ignored/\nLogs/\nBuilds/\nCaptures/\n")  # ignored by git: only the AM4c extra scan can find these
         os.makedirs(os.path.join(td, "ignored"))
         os.makedirs(os.path.join(td, "sub"))
         W = lambda rel, data: open(os.path.join(td, rel), "wb").write(data)  # noqa: E731
@@ -127,6 +167,14 @@ def self_test():
         W("sub/leak_bin.wav", b"RIFF\x00\x00\x00\x00" + b"\x00" * 100 + fake.encode() + b"\xff" * 50)
         W("header.sh", b"curl -H 'xi-api-key: " + (b"a1b2" * 8) + b"' https://example.invalid\n")
         W("ignored/secret.txt", fake.encode())  # ignored by git: must NOT be scanned
+        W("digest.txt", b"ElevenLabs raw delivery sha256 " + b"ab" * 32 + b"\n")  # a digest line: not a key
+        W("hex_only.txt", b"checksum " + b"cd" * 20 + b"\n")  # long hex without a naming word: not a key
+        W("hexkey.txt", b"x\nelevenlabs key = " + b"0f" * 16 + b" # no sk_ prefix\n")  # (d)
+        os.makedirs(os.path.join(td, "Logs")); os.makedirs(os.path.join(td, "Builds", "Linux")); os.makedirs(os.path.join(td, "Captures", "audio"))
+        W("Logs/editor.log", b"start\nrequest api_key=" + b"9e" * 20 + b"\n")  # not listed by git (here: ignored dir below)
+        W("Builds/Linux/report.txt", b"XI-API-KEY " + b"1a" * 16 + b"\n")
+        W("Captures/audio/blob.bin", b"\x00" * 64 + fake.encode())
+        W("Builds/Linux/player.bin", fake.encode())  # Builds/**/*.bin is NOT in the extra set (only *.txt)
         # a key lying across the chunk border of the big-file path
         global CHUNK
         old = CHUNK
@@ -137,12 +185,13 @@ def self_test():
         finally:
             CHUNK = old
         got = {(f, l) for f, l, _, _ in found}
-        expect = {("leak_text.txt", 3), ("sub/leak_bin.wav", 1), ("header.sh", 1), ("border.bin", 1)}
+        expect = {("leak_text.txt", 3), ("sub/leak_bin.wav", 1), ("header.sh", 1), ("border.bin", 1),
+                  ("hexkey.txt", 2), ("Logs/editor.log", 2), ("Builds/Linux/report.txt", 1), ("Captures/audio/blob.bin", 1)}
         for e in sorted(expect):
             good = e in got
             print(("PASS" if good else "FAIL"), "caught", e)
             ok &= good
-        for bad in ("clean.txt", "ignored/secret.txt"):
+        for bad in ("clean.txt", "ignored/secret.txt", "digest.txt", "hex_only.txt", "Builds/Linux/player.bin"):
             good = not any(f == bad for f, _, _, _ in found)
             print(("PASS" if good else "FAIL"), "no finding in", bad)
             ok &= good

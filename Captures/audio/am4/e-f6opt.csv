@@ -1,0 +1,6 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,3558,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f6opt start; scene time 5.00 s
+2.01297,3658,key,,0,1,,,,,,0.31556,1.68,1.06758,,0,9 option T1 on
+40.04267,5539,ui,,0,1,,,,,,0.31556,1.68,1.06758,,0,"F6 texting opened: message sound (T1 on), scheduled dsp 54.3573"
+40.04267,5539,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,0.31556,1.68,1.06758,,0,scheduled dsp 54.3573 (0.0427 s ahead); incoming message
+55.00039,6283,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f6opt end

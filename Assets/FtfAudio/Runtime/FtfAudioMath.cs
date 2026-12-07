@@ -82,6 +82,25 @@ public static class FtfAudioMath
         }
     }
 
+    /// <summary>
+    /// AM4 (Lead AM3 condition 6, DECISIONS A10 T1 / T2): an option level that follows STATE, not edges. Every frame the target is `onDb` while the option is on
+    /// AND its state holds (title card showing / rig switch fading out or holding), else 0 dB; the ramp re-aims from the current level whenever that target
+    /// changes. So turning the option off at any moment (key 9 / 0 during a title card or a switch) brings the beds back to 0 dB over `seconds`.
+    /// </summary>
+    public sealed class OptionRamp
+    {
+        readonly DbRamp r = new DbRamp(0f);
+        public float Db { get { return r.Db; } }
+        public float Target { get { return r.Target; } }
+        public static float TargetDb(bool optionOn, bool stateOn, float onDb) { return optionOn && stateOn ? onDb : 0f; }
+        /// <summary>One frame: re-aim at TargetDb(optionOn, stateOn, onDb) if it changed, then advance by dt. Returns the level in dB.</summary>
+        public float Tick(bool optionOn, bool stateOn, float onDb, float seconds, float dt)
+        {
+            r.RetargetFromCurrent(TargetDb(optionOn, stateOn, onDb), seconds);
+            return r.Step(dt);
+        }
+    }
+
     /// <summary>Gain (linear) of the bed source: level (dB) times the S§4.2 fade-in since the bed started (silent before the start).</summary>
     public static float BedGainLin(float levelDb, float fadeSeconds, float sinceStart)
     {

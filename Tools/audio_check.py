@@ -116,6 +116,7 @@ TARGETS = {
     "A-U-E":           (*c(12.0, 3.0), "S§11.3 A-U ratio_lu evening"),
     "A-U-N":           (*c(22.0, 3.0), "S§11.3 A-U ratio_lu night"),
     "A-X-DT":          (None, 0.02, "S§11.3 A-X onset vs X frame (s)"),
+    "A-X-STAMP-ENV":   (None, 0.02, "AM4c RA-3: A-X stem envelope onset vs the DSP stamp (s), the detector bound of a 5 ms envelope; the exact line is start_minus_stamp (A61, <= 1 ms)"),
     "A-X-PEAK":        (*c(-9.0, 2.0), "S§11.3 A-X M max LUFS"),
     "A-TP":            (None, -1.0, "S§11.3 A-TP dBTP, F§16"),
     "A-LRA-WALK":      (None, 6.0, "S§11.3 A-LRA walking LU"),
@@ -128,14 +129,21 @@ TARGETS = {
     "A-VOICE-RENDER":  (*c(R_E + 8.0, 2.0), "S§7 / A-VOICE render LUFS-I of a dialogue line"),
     "A-VOICE-BODY":    (*c(R_E + 3.0, 3.0), "S§7 / A-VOICE body vocalisation M max (by ear)"),
     "A-NOTIF-DT":      (None, 0.02, "S§11.3 A-NOTIF onset vs Show() frame (s)"),
+    "A-NOTIF-STAMP-ENV": (None, 0.02, "AM4c RA-3: A-NOTIF stem envelope onset vs the DSP stamp (s), the detector bound of a 5 ms envelope; the exact line is start_minus_stamp (A61, <= 1 ms)"),
+    "A-START-VISUAL":  (0.0, 0.02, "S§11.3 A-X / A-NOTIF clip start - visual frame (s); 20-45 ms prints WAIVE A80 (AM4c RA-3)"),
+    "A-START-STAMP":   (None, 0.001, "A61 (AM4c RA-3): |clip start (cross-correlation) - DSP stamp of its row| (s), <= 1 ms"),
+    "A-START-FRAME":   (0.0, 0.045, "DECISIONS A80: clip start - frame clock of the visual frame (s), the bound of the WAIVE"),
     "A-NOTIF-RATIO":   (*c(15.0, 2.0), "S§11.3 A-NOTIF ratio_lu"),
     "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
     "A-SILENT-DST":    (None, 0.5, "S§11.3 A-SILENT-UI |dST p50| LU"),
     "A-MENU-DOWN":     (60.0, None, "S§11.3 A-MENU dB down within 20 ms of the swap"),
-    "A-MENU-WITHIN":   (None, 0.02, "S§11.3 A-MENU s after the swap"),
+    "A-MENU-WITHIN":   (None, 0.0413, "S§11.3 A-MENU |cut - swap row| s, two-sided bound one frame + one DSP block (A15); the 20 ms target is the -DOWN line (AM4c RA-2, A103)"),
     "A-MENU-DRONE":    (*c(-23.9, 1.0), "S§11.3 A-MENU drone ST p50"),
+    "A-MENU-HOVER":    (*c(-22.3, 2.0), "S§6.1 menu hover M max LUFS (AM4, Lead AM3 condition 8)"),
+    "A-MENU-CLICK":    (*c(-16.4, 2.0), "S§6.1 menu click M max LUFS (AM4, Lead AM3 condition 8)"),
     "A-RIG-DST":       (None, 0.5, "S§11.3 A-RIG |dST p50| LU in one zone"),
     "A-RIG-LISTENER":  (None, 0.02, "S§11.3 A-RIG listener moved at the swap (s)"),
+    "A-RIG-HUM-STEP":  (None, 0.3, "AM4c RA-9: |hum level step at a swap - S§4.3 roll-off prediction| dB (Positional stem, listener / emitter distances from the log)"),
     "REF-RESIDUAL":    (None, -20.0, "DECISIONS A17 alignment: median residual of the stem against --ref-clip (dB; Vorbis floor about -27)"),
     # ---- asset targets (S§4.5, S§4.6, S§5.5, S§6.2, S§7, S§9.2, S§11.3) ------------------------------
     "ASSET-RATE":      (FS, FS, "S§9.2 / A-ASSET Hz"),
@@ -161,6 +169,7 @@ TARGETS = {
     "STING-T20":       (3.0, 5.0, "S§6.2 / A-T20 s"),
     "STING-RISE":      (4.0, 80.0, "S§6.2 big sting rise ms"),
     "LOW-RISE":        (None, 30.0, "S§6.2 low hit rise ms"),
+    "LOCATED-RISE":    (None, 10.0, "S§6.2 located events rise ms (AM4c RA-5)"),
     "VOICE-LUFS":      (*c(-23.0, 1.0), "S§7 / A-VOICE LUFS-I asset"),
     "VOICE-NOISE":     (None, -70.0, "S§7 noise floor dBFS (room-tone take)"),
     "PHONE-NOISE":     (None, -60.0, "S§7 phone voice noise floor dBFS"),
@@ -190,6 +199,7 @@ CATEGORIES = {
     "sting_big":   dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "sting_low":   dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "sting_heart": dict(ch="any", tp=-1.0, loop=False, min_len=None),
+    "located":     dict(ch="mono", tp=-1.0, loop=False, min_len=None),   # AM4c RA-5, S§6.2 "located events: mono, rise <= 10 ms": knock, glass, doorbell, dog (Located3D)
     "sting":       dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "ui":          dict(ch="any", tp=-1.0, loop=False, min_len=None),
     "voice":       dict(ch="mono", tp=-3.0, loop=False, min_len=None),
@@ -216,12 +226,12 @@ NAME_REFINE = {
     "bed": [(("night",), "bed_night"), (("evening", "dusk"), "bed_evening")],
     "positional": [(("hum", "roomtone", "room_tone", "fridge"), "room_hum"), (("car", "drive", "vehicle"), "car_loop"),
                    (("alarm",), "alarm_loop")],
-    "sting": [(("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
+    "sting": [(("event_", "windowknock", "glassbreak", "doorbell"), "located"), (("heart",), "sting_heart"), (("lowhit", "low_hit", "low-hit", "thud"), "sting_low"),
               (("big", "jumpscare", "scare"), "sting_big")],
     "voice": [(("phone", "radio", "tv"), "voice_phone"), (("body", "breath", "gasp", "hmm"), "voice_body")],
     "prop": [(("alarmclock_loop", "alarm_loop"), "alarm_loop")],  # the looped alarm (S§4.4) in Foley/Props/
     # flat Ambience/ (S§9): "drone" before "night" (FtfDrone_NightOpen is the night opening underscore, S§4.2)
-    "ambience": [(("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
+    "ambience": [(("dog",), "located"), (("drone", "underscore"), "underscore"), (("hum", "roomtone", "room_tone", "fridge"), "room_hum"),
                  (("car", "drive", "vehicle"), "car_loop"), (("alarm",), "alarm_loop"),
                  (("bed_night", "bednight", "bed-night"), "bed_night"), (("bed_evening", "bedevening", "bed-evening", "bed_dusk"), "bed_evening"),
                  (("bed",), "bed")],
@@ -353,6 +363,27 @@ def rise_time_ms(x, fs):
         return float("nan")
     i90 = np.flatnonzero(e5[i10[0]:] >= 0.9 * pk)
     return float((te[i10[0] + i90[0]] - te[i10[0]]) * 1000.0) if len(i90) else float("nan")
+
+
+def attack_rise_ms(x, fs, window_s=0.1):
+    """AM4c RA-5, S§6.2 "located events: rise <= 10 ms": 10 % -> 90 % rise (ms) of the FIRST attack, the definition of rise_time_ms with a local reference.
+    rise_time_ms measures against the loudest 50 ms of the whole file, which for a knock (several hits, the later ones louder) or a doorbell (a quiet first
+    strike) would time the loudest hit, not the onset. Here the onset is the first 1 ms-hop sample of the 5 ms rms envelope at 10 % of the file's loudest 50 ms,
+    and the 100 % reference is the loudest 50 ms envelope within `window_s` (100 ms) after it. A bark that swells for 100 ms has no attack and reads long."""
+    te, e5 = am.rms_envelope(x, fs, 0.005, hop_s=0.001)
+    _, e50 = am.rms_envelope(x, fs, 0.05, hop_s=0.001)
+    if len(e5) == 0 or e50.max() <= 0:
+        return float("nan")
+    i10 = np.flatnonzero(e5 >= 0.1 * e50.max())
+    if not len(i10):
+        return float("nan")
+    i0 = int(i10[0])
+    pk = e50[i0:i0 + int(window_s * 1000) + 1].max()
+    a = np.flatnonzero(e5[i0:] >= 0.1 * pk)
+    b = np.flatnonzero(e5[i0:] >= 0.9 * pk)
+    if not len(a) or not len(b):
+        return float("nan")
+    return float((te[i0 + b[0]] - te[i0 + a[0]]) * 1000.0)
 
 
 def cut_swap_time(env_t, env, t_event, kind="cut", depth_db=40.0, ref_window=(-20.0, -2.0), search=(-1.0, 8.0)):
@@ -642,6 +673,8 @@ def check_asset(path, rep, feet_groups):
             rep.info("A-T20.decay_range_db", r.get("dynamic_range_db", float("nan")), ">=35")
             if np.isfinite(t20):
                 rep.rng("A-T20.min_length_s", dur, lo=0.6 * t20 + 0.5)  # S§6.2 asset >= 0.6 T20 + 0.5 s
+    elif cat == "located":     # AM4c RA-5, S§6.2: mono (A-ASSET.channels above) and rise <= 10 ms (10 -> 90 % of the 5 ms rms envelope)
+        rep.rng("A-RISE.rise_ms", attack_rise_ms(x, fs), "LOCATED-RISE")
     elif cat == "sting":
         rep.info("A-STING-SPEC.centroid_hz", am.spectral_centroid(x, fs), "big-sting-only")
     # ---- voice ---------------------------------------------------------------------------------------
@@ -1256,6 +1289,29 @@ def _sting_t0(ctx, stem_name, key):
     return on if np.isfinite(on) else (t[0] if t else float("nan"))
 
 
+def _own_rows(ctx, sig):
+    """AM4: the event rows of the render `sig` comes from: its OWN log (<wav>.csv next to the real file) when `sig` is a stem render, else the
+    mix's rows. A stem is a separate render; the same press lands in another frame / DSP block there, so its audio must not be timed against
+    the mix's rows (that cross-check gave the 21.3 ms "late starts" of the first AM4 passes)."""
+    if sig is ctx.main or ctx.times:
+        return ctx.events
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if os.path.realpath(sig.path) == os.path.realpath(ctx.main.path) or not os.path.exists(path):
+        return ctx.events
+    return read_events(path)
+
+
+def _own_event(ctx, sig, key, fallback):
+    """AM4: the first row of `key` (DEFAULT_CUE regex) in the OWN event log of a stem render (<stem wav>.csv next to the real file); a stem render
+    has its own clock. Fallback (explicit --t, no log, no row): the time of the mix."""
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if ctx.times or not os.path.exists(path):
+        return fallback
+    rx = re.compile(DEFAULT_CUE.get(key, key), re.I)
+    t = sorted(e["t"] for e in read_events(path) if rx.search(e["cue"]) and not math.isnan(e["t"]))
+    return t[0] if t else fallback
+
+
 def t_pre(ctx):
     rep = ctx.rep
     tk = ctx.event_times("prescare")
@@ -1264,12 +1320,16 @@ def t_pre(ctx):
         return
     tk = tk[0]
     beds, st = ctx.stem("Beds"), ctx.stem("Stings2D")
+    # AM4: the Beds and Stings2D stems are separate renders, each with its own clock; the press lands up to a frame / DSP block apart in them.
+    # So the cut is timed from the Beds render's own prescare row and the onset from the Stings2D render's own row (as A-MENU, _own_times).
+    tk_b, tk_s = _own_event(ctx, beds, "prescare", tk), _own_event(ctx, st, "prescare", tk)
     te, e = beds.env()
-    t_cut, d_cut = cut_swap_time(te, e, tk, "cut", 40.0, (-20.0, -2.0), (-1.0, 6.0))
+    t_cut, d_cut = cut_swap_time(te, e, tk_b, "cut", 40.0, (-20.0, -2.0), (-1.0, 6.0))
     rep.info("A-PRE.cut_minus_event_s", d_cut)
     ts_, es_ = st.env()
-    t_on, _ = cut_swap_time(ts_, es_, tk, "onset", 40.0, search=(0.0, 12.0))
-    dt = t_on - t_cut
+    t_on, _ = cut_swap_time(ts_, es_, tk_s, "onset", 40.0, search=(0.0, 12.0))
+    rep.info("A-PRE.onset_minus_event_s", t_on - tk_s)
+    dt = (t_on - tk_s) - (t_cut - tk_b)
     rep.rng("A-PRE.sting_minus_cut_s", dt, "A-PRE-DT")
     rep.rng("A-PRE.sting_minus_cut_min_s", dt, "A-PRE-DT-MIN")
     r = am.scare_to_bed(ctx.main.x, FS, t_on)  # default bed window [t0-30, t0-2]: bed + the cut (S§11.1 timeline)
@@ -1316,18 +1376,85 @@ def t_u(ctx):
     ctx.rep.rng("A-U.ratio_lu", r["ratio_lu"], key)
 
 
+def _xcorr_start(sig, clip_path, t_stamp, before=0.15, after=0.15, L=1.0):
+    """Start time (s) of the clip in `sig` near t_stamp: lag of the largest |cross-correlation| of the clip's first L s (mono) against the
+    signal's mono mix in [t_stamp - before, t_stamp + after + L] (Lead AM3 onsets.py method); also the normalised score (0..1)."""
+    from scipy.signal import fftconvolve
+    a, afs = am.load(clip_path)
+    a = am.as_2d(a).mean(axis=1)
+    if afs != sig.fs:
+        import soxr
+        a = soxr.resample(a, afs, sig.fs, quality="VHQ")
+    n = min(len(a), int(L * sig.fs))
+    seg = a[:n]
+    m = am.as_2d(sig.x).mean(axis=1)
+    i0 = max(0, int((t_stamp - before) * sig.fs))
+    i1 = min(len(m), int((t_stamp + after) * sig.fs) + n)
+    x = m[i0:i1]
+    if len(x) < n or not np.any(seg):
+        return float("nan"), 0.0
+    cc = fftconvolve(x, seg[::-1], mode="valid")
+    k = int(np.argmax(np.abs(cc)))
+    score = abs(cc[k]) / (math.sqrt(float(np.sum(seg ** 2)) * float(np.sum(x[k:k + n] ** 2))) + 1e-20)
+    return (i0 + k) / sig.fs, float(score)
+
+
+def t_start_timing(ctx, prefix, what, ev_key, sig, quiet=False):
+    """AM4 (Lead AM3 condition 4, DECISIONS A80): for every `frame` row of visual `what` (X, F4, F6; FtfAudioEventLog.MarkFrame, the frame clock of the
+    frame that shows the visual) and the scheduled event row of the same frame (`death` / `notif`, stamped with the DSP start), the clip rows stamped
+    at that same DSP start: clip start by cross-correlation of the asset with `sig`. Two lines (AM4c RA-3, Reviewer A):
+      start_minus_stamp_s          |start - DSP stamp| <= 1 ms (A61: the scheduled start is sample accurate); this is NOT the S§11.3 line
+      start_minus_visual_frame_s   start - the frame clock of the visual frame, the S§11.3 A-X / A-NOTIF line: PASS <= 20 ms, WAIVE A80 up to 45 ms (two DSP
+                                   blocks of lead, A61), FAIL above 45 ms or before the frame
+    Returns the number of pairs found."""
+    if not ctx.a.clips_dir:
+        ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
+    rx = re.compile(DEFAULT_CUE[ev_key], re.I)
+    rows = [e for e in _own_rows(ctx, sig) if not math.isnan(e["t"])]
+    frames = [e for e in rows if e["cue"] == "frame" and (e.get("note") or "").startswith(what + " visual frame")]
+    n = 0
+    for fr in frames:
+        f = fr.get("frame")
+        ev = [e for e in rows if e.get("frame") == f and rx.search(e["cue"]) and e["cue"] != "frame"]
+        if not ev:
+            continue
+        stamp = ev[0]["t"]
+        clips = [e for e in rows if e.get("frame") == f and e["clip"] and abs(e["t"] - stamp) < 5e-4]
+        for c in clips:
+            path = _clip_index(ctx).get(os.path.splitext(c["clip"])[0].lower())
+            if not path:
+                ctx.rep.info(f"{prefix}.start.{c['clip']}", "clip_not_found", "--clips-dir")
+                continue
+            start, score = _xcorr_start(sig, path, stamp)
+            tag = f"{prefix}.{n + 1}.{os.path.splitext(c['clip'])[0]}"
+            ctx.rep.info(f"{tag}.frame_t_s/stamp_s/start_s/corr", f"{fr['t']:.4f}/{stamp:.4f}/{start:.4f}/{score:.3f}")
+            ctx.rep.rng(f"{tag}.start_minus_stamp_s", abs(start - stamp), "A-START-STAMP")
+            vis, chk = start - fr["t"], f"{tag}.start_minus_visual_frame_s"
+            if 0.02 < vis <= 0.045 and chk not in ctx.rep.waive:
+                ctx.rep.waive[chk] = "A80"          # a FAIL of this line prints as WAIVE A80 (20 ms < start - frame <= 45 ms)
+            ctx.rep.rng(chk, vis, "A-START-VISUAL")
+            n += 1
+    if n == 0 and not quiet:
+        ctx.rep.info(f"{prefix}.start_timing", "no_frame_rows", "AM4 `frame` rows (renders before AM4 have none)")
+    return n
+
+
 def t_x(ctx):
+    if ctx.a.mode == "tour":  # AM4: in the tour (mix only, beds under it) only the start timing of every X press is judged
+        t_start_timing(ctx, "A-X", "X", "death", ctx.main)
+        return
     tx = ctx.event_times("death")
     if not tx:
         ctx.rep.flag("A-X.event_time", False, "none", "--t or cue~" + DEFAULT_CUE["death"])
         return
     st = ctx.stem("Stings2D")
     te, e = st.env()
-    t_on, d = cut_swap_time(te, e, tx[0], "onset", 40.0, search=(-0.1, 4.0))
-    ctx.rep.rng("A-X.onset_minus_event_s", d, "A-X-DT")
+    t_on, d = cut_swap_time(te, e, _own_event(ctx, st, "death", tx[0]), "onset", 40.0, search=(-0.1, 4.0))   # AM4: the stem's own row
+    ctx.rep.rng("A-X.start_minus_stamp_s", d, "A-X-STAMP-ENV")      # AM4c RA-3: the stem envelope against the DSP stamp (A61); the S§11.3 line is start_minus_visual_frame_s
     tm, mo = ctx.main.mo()
     s = (tm - 0.4 >= tx[0] - 1e-9) & (tm <= tx[0] + 10.0)
     ctx.rep.rng("A-X.m_max_lufs", float(np.max(mo[s])) if s.any() else float("nan"), "A-X-PEAK")
+    t_start_timing(ctx, "A-X", "X", "death", ctx.stem_opt("Stings2D") or ctx.main)
 
 
 def t_tp(ctx):
@@ -1349,8 +1476,22 @@ def t_spec(ctx):
 
 def t_lra(ctx):
     lo, hi = ctx.window(ctx.main)
-    lra = am.loudness_range(am.segment(ctx.main.x, FS, lo, hi), FS)
+    seg = am.segment(ctx.main.x, FS, lo, hi)
+    lra = am.loudness_range(seg, FS)
     ctx.rep.rng("A-LRA.lra_lu", lra, "A-LRA-TOUR" if ctx.a.mode == "tour" else "A-LRA-WALK")
+    if ctx.a.mode == "tour":
+        # AM4 (Lead AM3 condition 7, DECISIONS A82 / A76): the parts of the LRA as information: the gated ST distribution (EBU Tech 3342 gates, as
+        # audiometrics.loudness_range) p10 / p95, and the short-term maximum minus p10 (the range the scares actually span over the quiet beds)
+        _, st = am.short_term(seg, FS, 0.1)
+        st = st[np.isfinite(st) & (st > -70.0)]
+        if len(st) >= 2:
+            rel = 10.0 * math.log10(np.mean(10.0 ** (st / 10.0))) - 20.0
+            g = st[st > rel]
+            p10, p95, mx = float(np.percentile(g, 10)), float(np.percentile(g, 95)), float(np.max(st))
+            ctx.rep.info("A-LRA.st_p10_lufs", p10)
+            ctx.rep.info("A-LRA.st_p95_lufs", p95)
+            ctx.rep.info("A-LRA.st_max_lufs", mx)
+            ctx.rep.info("A-LRA.st_max_minus_p10_lu", mx - p10)
 
 
 def t_roll(ctx):
@@ -1391,7 +1532,17 @@ def t_sil(ctx):
     ctx.rep.rng("A-SIL.silence_share", sh, "A-SIL")
 
 
+def t_notif_frames(ctx, sig):
+    """AM4c RA-3: the start timing of every notification sound: F4 (Show() frame) and the F6 option T1 (the texting window opening, `F6 visual frame` rows)."""
+    n = t_start_timing(ctx, "A-NOTIF", "F4", "notif", sig, quiet=True) + t_start_timing(ctx, "A-NOTIF.F6", "F6", "notif", sig, quiet=True)
+    if n == 0:
+        ctx.rep.info("A-NOTIF.start_timing", "no_frame_rows", "AM4 `frame` rows (renders before AM4 have none)")
+
+
 def t_notif(ctx):
+    if ctx.a.mode == "tour":  # AM4: in the tour only the start timing of every F4 / F6 option (the ratio needs a quiet bed around the event)
+        t_notif_frames(ctx, ctx.main)
+        return
     tn = ctx.event_times("notif")
     if not tn:
         ctx.rep.flag("A-NOTIF.event_time", False, "none", "--t (Show() frame) or cue~" + DEFAULT_CUE["notif"])
@@ -1399,10 +1550,11 @@ def t_notif(ctx):
     # AM3d: the notification is on the UI leaf (S§2.1), so its own stem is the UI stem; the Stings2D stem is the fallback (older sets)
     st = ctx.stem_opt("UI") or ctx.stem("Stings2D")
     te, e = st.env()
-    t_on, d = cut_swap_time(te, e, tn[0], "onset", 40.0, search=(-0.1, 2.0))
-    ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
+    t_on, d = cut_swap_time(te, e, _own_event(ctx, st, "notif", tn[0]), "onset", 40.0, search=(-0.1, 2.0))   # AM4: the stem's own row
+    ctx.rep.rng("A-NOTIF.start_minus_stamp_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-STAMP-ENV")      # AM4c RA-3: against the DSP stamp (A61), not the visual frame
     r = am.scare_to_bed(ctx.main.x, FS, t_on if np.isfinite(t_on) else tn[0])
     ctx.rep.rng("A-NOTIF.ratio_lu", r["ratio_lu"], "A-NOTIF-RATIO")
+    t_notif_frames(ctx, ctx.stem_opt("UI") or ctx.main)
 
 
 def t_silent_ui(ctx):
@@ -1425,29 +1577,78 @@ def t_silent_ui(ctx):
     ctx.rep.rng("A-SILENT-UI.abs_dST_p50_lu", abs(d), "A-SILENT-DST")
 
 
+def _own_times(ctx, sig, fallback):
+    """AM4: the swap times of a stem render from its OWN event log (<stem wav>.csv next to the real file), with the same cue regex, last two; a stem
+    render has its own frame clock, so `rig` rows (frame clock) differ between renders by up to a frame. Fallback: the times of the mix."""
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if not ctx.a.cue_regex or not os.path.exists(path):
+        return fallback
+    rx = re.compile(ctx.a.cue_regex, re.I)
+    t = sorted(e["t"] for e in read_events(path) if rx.search(e["cue"]) and not math.isnan(e["t"]))
+    return t[-2:] if t else fallback
+
+
 def t_menu(ctx):
     ts = need_times(ctx, "A-MENU", "menu")
     if not ts:
         return
+    ts = ts[-2:]                          # AM4: the last swap in / out pair (an AM3 render has a warm-up cycle first)
     t0 = ts[0]
+    ctx.rep.info("A-MENU.swap_times_s", ";".join(f"{v:.5f}" for v in ts), ctx.a.cue_regex or DEFAULT_CUE["menu"])
     for name in ("Beds", "Underscore", "Positional", "Footsteps"):
         sig = ctx.stem_opt(name)          # AM3d: only stems that were rendered; a missing one falls back to the mix, which holds the menu drone, so it is skipped
         if sig is None:
             ctx.rep.info(f"A-MENU.{name}", "no_stem_render")
             continue
+        own = _own_times(ctx, sig, ts)
+        t0, end = own[0], (own[1] if len(own) > 1 else sig.dur)
         te, e = sig.env()
         r = (te >= t0 - 3.0) & (te <= t0 - 0.05)
         med = float(np.median(e[r])) if r.any() else 0.0
         if med <= 1e-7:
             ctx.rep.info(f"A-MENU.{name}", "silent_before_swap")
             continue
-        end = ts[1] if len(ts) > 1 else sig.dur
-        aft = (te >= t0 + 0.02) & (te <= end - 0.05)
-        worst = float(e[aft].max()) if aft.any() else 0.0
-        down = am.db_amp(med) - am.db_amp(worst) if worst > 0 else float("inf")
-        ctx.rep.rng(f"A-MENU.{name}_down_db_after_20ms", down, "A-MENU-DOWN")
+        down = lambda start: (lambda aft: am.db_amp(med) - am.db_amp(float(e[aft].max())) if aft.any() and float(e[aft].max()) > 0 else float("inf"))((te >= start) & (te <= end - 0.05))
+        # S§11.3 A-MENU "60 dB down within 20 ms of the swap" is the judged line (Lead AM4c ruling, DECISIONS A103). The snapshot lands on the first block
+        # mixed after the frame (A15); if it is not 60 dB down at 20 ms but is at 41.3 ms (one frame + one DSP block), the 20 ms line prints WAIVE A15
+        d20, d41 = down(t0 + 0.02), down(t0 + 0.0413)
+        chk = f"A-MENU.{name}_down_db_after_20ms"
+        if d20 < 60.0 <= d41 and chk not in ctx.rep.waive:
+            ctx.rep.waive[chk] = "A15"
+        ctx.rep.rng(chk, d20, "A-MENU-DOWN")
+        ctx.rep.info(f"A-MENU.{name}_down_db_after_41ms", d41, "one frame + one DSP block (A15), the bound of the WAIVE")
+        # AM4c RA-2 (A91 reverted): the Menu snapshot is applied at the swap (RigChanged, S§2.2). The instant of the cut = the first envelope sample, searched from
+        # 1 s before the swap row, from which the stem stays 60 dB under its level before the swap until the swap back; it must lie within +-41.3 ms of the swap
+        # row (two-sided: a cut 0.5 s early, as A91 had it, fails like a cut 0.5 s late)
+        thr = med * 10 ** (-60.0 / 20.0)
+        win = np.flatnonzero((te >= t0 - 1.0) & (te <= end - 0.05))
+        loud = win[e[win] >= thr] if len(win) else win
+        if not len(win):
+            cut_t = float("nan")
+        elif not len(loud):
+            cut_t = float(te[win[0]])            # already silent at the start of the window: cut at least 1 s early
+        else:
+            cut_t = float(te[loud[-1] + 1]) if loud[-1] + 1 < len(te) else float("nan")
+        ctx.rep.info(f"A-MENU.{name}_cut_minus_swap_ms", (cut_t - t0) * 1000.0 if np.isfinite(cut_t) else float("nan"))
+        ctx.rep.rng(f"A-MENU.{name}_cut_within_s", abs(cut_t - t0) if np.isfinite(cut_t) else float("nan"), "A-MENU-WITHIN")
+    t0 = ts[0]
     end = ts[1] if len(ts) > 1 else ctx.main.dur
     ctx.rep.rng("A-MENU.drone_st_p50_lufs", ctx.main.st_p50(t0 + 1.0, end), "A-MENU-DRONE")
+    # AM4 (Lead AM3 condition 8): hover / click M max (S§6.1) on the UI stem, each sound on its own (the next `ui` row or 1.5 s, whichever is first)
+    ui = ctx.stem_opt("UI")
+    rows = [e for e in ctx.events if e["cue"] == "ui" and not math.isnan(e["t"])]
+    for kind, key in (("hover", "A-MENU-HOVER"), ("click", "A-MENU-CLICK")):
+        sel = [e for e in rows if (e.get("note") or "").strip() == "menu " + kind]
+        if ui is None or not sel:
+            ctx.rep.info(f"A-MENU.{kind}_m_max", "no_UI_stem" if ui is None else "no_row", "UI stem render with `ui` rows 'menu " + kind + "'")
+            continue
+        tm, mo = ui.mo()
+        for i, e in enumerate(sel, 1):
+            nxt = [x["t"] for x in rows if x["t"] > e["t"] + 1e-3]
+            hi = min([e["t"] + 1.5] + nxt)
+            m = (tm >= e["t"] + 0.01) & (tm <= hi + 0.4)
+            v = mo[m & np.isfinite(mo)]
+            ctx.rep.rng(f"A-MENU.{kind}{i if len(sel) > 1 else ''}_m_max_lufs", float(np.max(v)) if len(v) else float("nan"), key)
 
 
 def t_rig(ctx):
@@ -1479,6 +1680,95 @@ def t_rig(ctx):
             ctx.rep.flag(f"A-RIG.listener_dist_m@{_s(e['t'])}s", dist < 0.01, dist, "<0.01")
     else:
         ctx.rep.info("A-RIG.listener", "no_rig/listener_rows_in_log")
+    t_rig_hum(ctx, sw)
+
+
+def _preset_rolloff(name="FtfSource_RoomHum3D"):
+    """(mode, min m, max m) of an FtfAudioSourcePreset asset (YAML text): mode 0 Logarithmic, 1 Linear, 2 Custom (UnityEngine.AudioRolloffMode)."""
+    path = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Presets", "Sources", name + ".asset"))
+    vals = {}
+    with open(path, encoding="utf-8") as fh:
+        for ln in fh:
+            m = re.match(r"\s+(rolloff|minDistance|maxDistance):\s*(\S+)", ln)
+            if m:
+                vals[m.group(1)] = float(m.group(2))
+    return int(vals.get("rolloff", 0)), vals.get("minDistance", 1.0), vals.get("maxDistance", 500.0)
+
+
+def rolloff_db(d, mode, dmin, dmax):
+    """Distance gain in dB of a Unity AudioSource: Logarithmic = dmin / d beyond dmin (1 below it); Linear = 1 - (d - dmin) / (dmax - dmin)."""
+    d = max(d, dmin)
+    if mode == 0:
+        return 20.0 * math.log10(dmin / d)
+    if mode == 1:
+        return 20.0 * math.log10(max(1.0 - (d - dmin) / (dmax - dmin), 1e-6))
+    raise ValueError("custom roll-off curve")
+
+
+# S§4.3 table (hum min 1.2 m): rig -> (distance m, gain dB). The Walking rig stands wherever the viewer is, so it has no entry.
+S43_HUM = {"Sofa": (2.7, -7.1), "Desk": (5.2, -12.8), "Bed": (13.8, -21.3)}
+
+
+def t_rig_hum(ctx, sw):
+    """AM4c RA-9 (Reviewer A): the Beds check of A-RIG passes trivially on a 2D bed; the 3D part of a rig switch is the room hum. On the Positional stem the hum's level
+    step at each swap must equal the roll-off prediction (the preset's curve at the emitter-listener distances of the log) within 0.3 dB. The distances come from the
+    log: the emitter = the `hum` row, the listener before = the listener column of the last row before the switch, after = the `listener` row after the swap.
+    The S§4.3 table (listener-to-hum distances and gains of Sofa / Desk / Bed) is printed beside it; a disagreement between the two is information, not a verdict."""
+    pos = ctx.stem_opt("Positional")
+    if pos is None:
+        ctx.rep.info("A-RIG.hum_step", "no_Positional_stem_render", "AM4c RA-9")
+        return
+    hum = [e for e in ctx.events if e["cue"] == "hum" and not any(math.isnan(e[k]) for k in ("x", "y", "z"))]
+    if hum:
+        em = (hum[0]["x"], hum[0]["y"], hum[0]["z"])
+    elif ctx.a.hum_pos:                        # the ambience starts in Start, before the event log is active (the rig renders have no capture-time begin), so no `hum` row: the scene value is given
+        em = tuple(float(v) for v in ctx.a.hum_pos.split(","))
+    else:
+        em = None
+    if em is None or not sw:
+        ctx.rep.info("A-RIG.hum_step", "no_hum_row_in_log_and_no_--hum-pos", "AM4c RA-9")
+        return
+    mode, dmin, dmax = _preset_rolloff()
+    segs = [float(v) for v in (ctx.a.hum_segments or "").split(",") if v.strip()]
+    if not segs:
+        segs = [float(v) for v in ctx.a.segments.split(",")]
+        segs.append(segs[-1] + (segs[-1] - segs[-2] if len(segs) > 1 else 10.0))
+    L = ctx.a.seg_len_rig
+    lvl = [pos.st_p50(s0, s0 + L) for s0 in segs]
+    ctx.rep.info("A-RIG.hum_segment_st_p50_lufs", ";".join(f"{v:.2f}" for v in lvl), f"Positional stem, segments {','.join(f'{v:g}' for v in segs)}")
+    cars = []
+    for e in ctx.events:                       # a moving car on the Positional leaf (e-rigopt) adds to the hum: windows it overlaps are not judged
+        m = re.search(r"travel ([0-9.]+) s", e.get("note") or "")
+        if e["cue"] == "car" and m and not math.isnan(e["t"]):
+            cars.append((e["t"], e["t"] + float(m.group(1))))
+    lis = lambda r: tuple(_f(r.get(k)) for k in ("lx", "ly", "lz"))
+    swaps = sorted(sw, key=lambda e: e["t"])
+    for k, e in enumerate(swaps[:len(segs) - 1]):
+        before = [r for r in ctx.events if r["t"] < e["t"] - 0.6 and not any(math.isnan(v) for v in lis(r))]
+        after = [r for r in ctx.events if r["cue"].lower() == "listener" and r["t"] >= e["t"] - 1e-6]
+        if not before or not after:
+            ctx.rep.flag(f"A-RIG.hum_step_swap{k + 1}", False, "no_listener_position_in_log", "rows")
+            continue
+        lb, la = lis(before[-1]), (after[0]["x"], after[0]["y"], after[0]["z"])
+        db_, da_ = math.dist(lb, em), math.dist(la, em)
+        try:
+            pred = rolloff_db(da_, mode, dmin, dmax) - rolloff_db(db_, mode, dmin, dmax)
+        except ValueError:
+            ctx.rep.info(f"A-RIG.hum_step_swap{k + 1}", "custom_rolloff_curve_not_predicted", "AM4c RA-9")
+            continue
+        meas = lvl[k + 1] - lvl[k]
+        name_b, name_a = (before[-1].get("clip") or "?"), (e.get("clip") or "?")
+        tab = ""
+        rn_b = next((r.get("clip") for r in reversed(ctx.events) if r["cue"].lower() == "rig" and r["t"] < e["t"] - 1e-6), None)
+        if rn_b in S43_HUM and name_a in S43_HUM:
+            tp = S43_HUM[name_a][1] - S43_HUM[rn_b][1]
+            tab = f";S4.3_table_{rn_b}->{name_a}={tp:+.2f}dB(dist {S43_HUM[rn_b][0]}->{S43_HUM[name_a][0]}m)"
+        ctx.rep.info(f"A-RIG.hum_step_swap{k + 1}_distances_m_pred_db_meas_db", f"{db_:.2f}->{da_:.2f};{pred:+.2f};{meas:+.2f}{tab}", f"{name_a}")
+        busy = [c for c in cars if any(c[0] <= s0 + L and c[1] >= s0 for s0 in (segs[k], segs[k + 1]))]
+        if busy:
+            ctx.rep.info(f"A-RIG.hum_step_swap{k + 1}_error_db", abs(meas - pred), "a car is on the Positional leaf in a window: not judged")
+            continue
+        ctx.rep.rng(f"A-RIG.hum_step_swap{k + 1}_minus_rolloff_db", abs(meas - pred), "A-RIG-HUM-STEP")
 
 
 def t_tail(ctx):
@@ -1674,7 +1964,7 @@ def build_parser():
     r.add_argument("--step-cue", default=r"foot|step", help="regex of the footstep cue names in the log")
     r.add_argument("--step-len", type=float, default=0.30)
     r.add_argument("--speed-tol", type=float, default=0.05, help="A-INT: fraction around the nominal speed (1.5 walk, 2.0 sprint m/s) that a constant-speed interval must stay within (minspd in the step note)")
-    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-K.peak_lufs_m=A58); it does not count as a FAIL")
+    r.add_argument("--waive", action="append", default=[], metavar="CHECK=DECISION", help="a written deviation: a FAIL of CHECK prints as WAIVE (AM3d, e.g. A-Y.rise_ms=A59); it does not count as a FAIL")
     r.add_argument("--stem-name", help="A-TAIL: the stem that holds the event (default Stings2D; Located3D for the located events)")
     r.add_argument("--clips-dir")
     r.add_argument("--ref-clip", help="source clip of the Beds stem: judge A-STEP-BED, A-RAMP, A-RIG, A-LOOP on the gain against it (DECISIONS A17)")
@@ -1684,6 +1974,8 @@ def build_parser():
     r.add_argument("--seg-len", type=float, default=3.0)
     r.add_argument("--segments", default="0,10,20,30", help="A-RIG: segment start times")
     r.add_argument("--seg-len-rig", type=float, default=10.0)
+    r.add_argument("--hum-pos", default=None, help="A-RIG hum step (AM4c RA-9): room-hum emitter x,y,z when the log has no `hum` row (Look Lab: 1.0,0.9,5.0, S§4.3)")
+    r.add_argument("--hum-segments", default=None, help="A-RIG hum step (AM4c RA-9): segment start times of the Positional stem, one per rig incl. the last one (default: --segments plus the last + 10 s)")
     return ap
 
 

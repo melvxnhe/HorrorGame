@@ -1,0 +1,25 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.02394,3184,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rig start; scene time 5.00 s
+10.0015,3680,rigswitch,,0,1,,,,,,0.31556,1.68,1.06758,,0,to Sofa started
+11.51349,3755,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,4.17 m to Sofa
+11.51401,3755,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.51404,3755,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.51405,3755,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+11.51634,3755,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+12.52537,3805,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,done after 2.524 s
+20.01708,4177,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+21.52731,4252,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+21.52733,4252,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.52778,4252,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.52779,4252,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+21.52911,4252,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+22.53357,4302,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,done after 2.516 s
+30.01993,4674,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+31.51683,4749,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+31.51685,4749,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.51686,4749,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.51687,4749,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+31.518,4749,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -18.93 dB
+31.51843,4749,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+32.53061,4799,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,0,done after 2.511 s
+40.00607,5171,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-rig end

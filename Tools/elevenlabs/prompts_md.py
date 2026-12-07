@@ -4,11 +4,13 @@
     python3 Tools/elevenlabs/prompts_md.py                       # writes Assets/FtfAudio/Generated/prompts.md
     python3 Tools/elevenlabs/prompts_md.py docs_out/prompts.md   # another path
     python3 Tools/elevenlabs/prompts_md.py --credits             # CREDITS.md rows (stdout), one per committed asset
+    python3 Tools/elevenlabs/prompts_md.py --credits-raw         # CREDITS.md rows (stdout), one per raw delivery kept in the repo (AM4c RB-10)
 
 CREDITS columns: Name | Source URL | Author | License | Retrieved | Used in. License text: output of the account's plan on the
 generation date (ElevenLabs terms; the human checks the commercial-use right of the plan, HUMAN_TODO).
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -17,6 +19,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "generated_log.jsonl")
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 DEFAULT_OUT = os.path.join(ROOT, "Assets", "FtfAudio", "Generated", "prompts.md")
+RAW_DIR = os.path.join(ROOT, "Tools", "elevenlabs", "raw")
+RAW_REL = "Tools/elevenlabs/raw"
+
+
+def raw_repo_path(g):
+    """AM4c RB-10: repo path of the raw delivery of generation `g` (Tools/elevenlabs/raw/<original name>, in LFS) when the file is there and its
+    sha256 is the logged one; None otherwise (a candidate that was not kept stays outside the repo)."""
+    name = os.path.basename(g.get("file", ""))
+    path = os.path.join(RAW_DIR, name)
+    if not name or not os.path.isfile(path):
+        return None
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return f"{RAW_REL}/{name}" if h.hexdigest() == g["sha256"] else None
 
 
 def read_log(path=LOG):
@@ -46,11 +64,21 @@ def latest_assets(assets):
     return [d[k] for k in sorted(d)]
 
 
+def sources(asset):
+    """sha256 of the raw deliveries an asset was made from: one (sting / event / voice) or several in layer order (process.py layer, AM4)."""
+    s = asset["from_sha256"]
+    return list(s) if isinstance(s, list) else [s]
+
+
+def gens_of(gens, asset):
+    """The generation line of every source of the asset, in source order (None where a source is not in the log)."""
+    by = {g["sha256"]: g for g in gens}
+    return [by.get(h) for h in sources(asset)]
+
+
 def gen_of(gens, asset):
-    for g in gens:
-        if g["sha256"] == asset["from_sha256"]:
-            return g
-    return None
+    """The generation of a single-source asset (the first source of a layered one)."""
+    return gens_of(gens, asset)[0]
 
 
 def settings_text(g):
@@ -67,7 +95,7 @@ def settings_text(g):
 def render_md(entries):
     gens, assets = split(entries)
     assets = latest_assets(assets)
-    used = {a["from_sha256"] for a in assets}
+    used = {h for a in assets for h in sources(a)}
     out = ["# Generated audio: prompts and settings", "",
            "Every file made with ElevenLabs (DECISIONS A1) has one entry here, so it can be made again; the same text is in its "
            "CREDITS.md row. Allowed only for narration, NPC voices, stingers and special one-off sounds (S§13).", "",
@@ -80,23 +108,35 @@ def render_md(entries):
     else:
         out += ["## Committed assets", ""]
     for a in assets:
-        g = gen_of(gens, a)
+        gs = gens_of(gens, a)
         out += [f"### `{a['asset']}`", ""]
-        if g is None:
-            out += [f"- generation: NOT FOUND in the log (from_sha256 `{a['from_sha256']}`)", ""]
+        missing = [h for h, g in zip(sources(a), gs) if g is None]
+        if missing:
+            out += [f"- generation: NOT FOUND in the log (from_sha256 `{', '.join(missing)}`)", ""]
             continue
-        out += [f"- product: ElevenLabs {g['product']}, model: `{g['model_id']}`, plan: {g['plan']}, generation date (UTC): {g['date']}",
-                f"- settings: {settings_text(g)}",
-                f"- request: `{g.get('endpoint')}`, output_format {g.get('output_format')} (source {g.get('source_sample_rate')} Hz); "
-                f"raw delivery sha256 `{g['sha256']}`",
-                f"- processing ({a['date']}): `{a['processing']}`: " + "; ".join(a["steps"][1:]),
-                f"- asset sha256 `{a['sha256']}`; measured: `{json.dumps(a['measured'])}`", "",
-                "Text / prompt (exact):", "", "```text", g["text"], "```", ""]
+        layered = len(gs) > 1
+        if layered:
+            out += [f"- layered from {len(gs)} generations (in layer order), each made again as below, then the processing command with the raw "
+                    "deliveries in that order", ""]
+        for i, g in enumerate(gs, 1):
+            head = f"- layer {i}: " if layered else "- "
+            out += [f"{head}product: ElevenLabs {g['product']}, model: `{g['model_id']}`, plan: {g['plan']}, generation date (UTC): {g['date']}",
+                    f"- settings: {settings_text(g)}",
+                    f"- request: `{g.get('endpoint')}`, output_format {g.get('output_format')} (source {g.get('source_sample_rate')} Hz); "
+                    f"raw delivery sha256 `{g['sha256']}`" + (f", raw file `{raw_repo_path(g)}` (Git LFS)" if raw_repo_path(g) else "")]
+            if layered:
+                out += ["", f"Text / prompt of layer {i} (exact):", "", "```text", g["text"], "```", ""]
+        steps = a["steps"] if layered else a["steps"][1:]
+        out += [f"- processing ({a['date']}): `{a['processing']}`: " + "; ".join(steps),
+                f"- asset sha256 `{a['sha256']}`; measured: `{json.dumps(a['measured'])}`", ""]
+        if not layered:
+            out += ["Text / prompt (exact):", "", "```text", gs[0]["text"], "```", ""]
     out += ["## Every generation call", "",
-            "All billed calls in order, including candidates that were not kept (raw deliveries stay outside the repo).", "",
+            "All billed calls in order, including candidates that were not kept (the raw deliveries of the takes that were kept are in "
+            f"`{RAW_REL}/` (Git LFS, original names, sha256 above); the candidates that were not kept stay outside the repo).", "",
             "| # | date (UTC) | product | model | settings | kept as | text / prompt |", "|---|---|---|---|---|---|---|"]
     for i, g in enumerate(gens, 1):
-        kept = ", ".join(f"`{a['asset']}`" for a in assets if a["from_sha256"] == g["sha256"]) if g["sha256"] in used else "not kept"
+        kept = ", ".join(f"`{a['asset']}`" for a in assets if g["sha256"] in sources(a)) if g["sha256"] in used else "not kept"
         out.append(f"| {i} | {g['date']} | {g['product']} | `{g['model_id']}` | {cell(settings_text(g))} | {kept} | {cell(g['text'])} |")
     out.append("")
     return "\n".join(out)
@@ -107,15 +147,43 @@ def credit_rows(entries):
     gens, assets = split(entries)
     rows = []
     for a in latest_assets(assets):
-        g = gen_of(gens, a)
-        if g is None:
+        gs = gens_of(gens, a)
+        if not gs or any(g is None for g in gs):
             continue
-        name = f"{os.path.basename(a['asset'])} (ElevenLabs {g['product']}, `{g['model_id']}`, plan {g['plan']})"
+        g = gs[0]
+        plans = sorted({x["plan"] for x in gs})
+        name = f"{os.path.basename(a['asset'])} (ElevenLabs {g['product']}, `{g['model_id']}`, plan {', '.join(plans)})"
+        if len(gs) == 1:
+            src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; {settings_text(g)}; exact text: \"{g['text']}\"; "
+                   f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+        else:  # layered (process.py layer): derived from several takes, each named with its own settings and text
+            parts = "; ".join(f"layer {i}: generation {x['date']}, {settings_text(x)}, exact text: \"{x['text']}\"" for i, x in enumerate(gs, 1))
+            src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; derived from {len(gs)} takes ({parts}); "
+                   f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+        dates = sorted(x["date"][:10] for x in gs)
+        rows.append(f"| {cell(name)} | {cell(src)} | ElevenLabs (generated for this repo from our own prompt / text) "
+                    f"| ElevenLabs terms for the {cell(', '.join(plans))} plan on the generation date (human to confirm commercial use) "
+                    f"| {dates[0] if dates[0] == dates[-1] else dates[0] + ' / ' + dates[-1]} | `{a['asset']}` |")
+    return rows
+
+
+def credit_rows_raw(entries):
+    """One CREDITS.md row per raw delivery kept in the repo (AM4c RB-10): the same terms as the processed assets made from it."""
+    gens, assets = split(entries)
+    used = {h for a in latest_assets(assets) for h in sources(a)}
+    rows = []
+    for g in gens:
+        rp = raw_repo_path(g)
+        if g["sha256"] not in used or rp is None:
+            continue
+        kept = ", ".join(f"`{a['asset']}`" for a in latest_assets(assets) if g["sha256"] in sources(a))
+        name = f"{os.path.basename(rp)} (ElevenLabs {g['product']} raw delivery, `{g['model_id']}`, plan {g['plan']})"
         src = (f"ElevenLabs API `{g.get('endpoint')}`, https://elevenlabs.io; {settings_text(g)}; exact text: \"{g['text']}\"; "
-               f"processed with `{a['processing']}`; exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
+               f"unprocessed delivery, sha256 `{g['sha256']}`, {g.get('output_format')}; kept so that the asset(s) {kept} can be processed again "
+               f"identically (`Tools/elevenlabs/process.py`); exact text and settings also in `Assets/FtfAudio/Generated/prompts.md`")
         rows.append(f"| {cell(name)} | {cell(src)} | ElevenLabs (generated for this repo from our own prompt / text) "
                     f"| ElevenLabs terms for the {cell(g['plan'])} plan on the generation date (human to confirm commercial use) "
-                    f"| {g['date'][:10]} | `{a['asset']}` |")
+                    f"| {g['date'][:10]} | `{rp}` |")
     return rows
 
 
@@ -123,9 +191,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", nargs="?", default=DEFAULT_OUT)
     ap.add_argument("--credits", action="store_true", help="print CREDITS.md rows instead of writing the markdown")
+    ap.add_argument("--credits-raw", action="store_true", help="print CREDITS.md rows for the raw deliveries kept in the repo")
     ap.add_argument("--log", default=LOG)
     a = ap.parse_args(argv)
     entries = read_log(a.log)
+    if a.credits_raw:
+        print("\n".join(credit_rows_raw(entries)))
+        return 0
     if a.credits:
         print("\n".join(credit_rows(entries)))
         return 0

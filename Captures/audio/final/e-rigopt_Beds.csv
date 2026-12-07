@@ -1,0 +1,26 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.02539,4724,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-rigopt start; scene time 5.00 s
+2.02233,4824,key,,0,1,,,,,,0.31556,1.68,1.06758,,0,0 option T2 duck -12 dB
+8.01641,5123,key,,0,1,,,,,,0.31556,1.68,1.06758,,0,6 car
+8.01812,5123,car,FtfCar_Drive,-0.1,1,-60,0.5,-14,Positional,,0.31556,1.68,1.06758,,0,spawn +x speed 5.7 travel 24.7 s
+10.01987,5223,rigswitch,,0,1,,,,,,0.31556,1.68,1.06758,,0,to Sofa started
+11.52787,5298,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,4.17 m to Sofa
+11.52789,5298,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.52791,5298,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 1 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+11.52792,5298,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+11.54092,5298,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+20.01566,5722,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+21.51856,5797,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+21.51857,5797,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51858,5797,doppler,,0,1,,,,,,3.4,1.05,3.8,,0,"guard: listener teleported, 1 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51859,5797,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+21.51884,5797,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+30.01202,6221,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+31.45123,6293,car,FtfCar_Drive,-0.1,1,80,0.5,-14,Positional,,4.85,1.2,1.5,,0,spawn -x speed 8.9 travel 15.7 s
+31.51445,6296,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+31.51446,6296,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 1 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.51447,6296,doppler,,0,1,,,,,,4.85,1.2,1.5,,0,"guard: listener teleported, 1 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+31.51448,6296,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+31.51477,6296,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+31.53433,6297,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -18.93 dB
+40.00926,6720,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-rigopt end

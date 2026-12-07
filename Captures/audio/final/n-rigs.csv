@@ -1,0 +1,32 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,6081,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-rigs start; scene time 5.00 s
+2.00284,6181,rigswitch,,0,1,,,,,,0.33636,1.68,1.08349,,0,to Sofa started
+3.49688,6256,teleport,,0,1,,,,,,0.33636,1.68,1.08349,,0,4.14 m to Sofa
+3.49691,6256,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+3.4993,6256,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+5.50104,6356,rigswitch,,0,1,,,,,,3.4,1.05,3.8,,0,to Desk started
+7.01376,6431,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+7.01378,6431,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+7.01409,6431,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+9.01857,6531,rigswitch,,0,1,,,,,,4.85,1.2,1.5,,0,to Bed started
+10.52271,6606,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+10.52272,6606,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+10.52298,6606,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+10.54216,6607,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -29.14 dB
+12.52868,6706,rigswitch,,0,1,,,,,,14.7,1.25,3.1,,0,to Menu started
+14.03137,6781,mic,,0,1,,,,,,14.7,1.25,3.1,,0,suspended (menu): Off
+14.03733,6781,menu,,0,1,,,,,,14.7,1.25,3.1,,0,swap in: Menu snapshot (0 s) + drone
+14.03206,6781,snapshot,,0,1,,,,,,14.7,1.25,3.1,,0,Menu over 0 s (menu rig active)
+14.03255,6781,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,14.7,1.25,3.1,,0,play loop
+14.03256,6781,teleport,,0,1,,,,,,14.7,1.25,3.1,,0,13.69 m to Menu
+14.03257,6781,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
+14.03399,6781,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
+14.04395,6782,zone,,0,1,,,,,,3,1.5,-4,,0,Loud (default) loud target -15.14 dB
+16.02792,6881,rigswitch,,0,1,,,,,,3,1.5,-4,,0,to Walking started
+17.53382,6956,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
+17.53435,6956,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
+17.536,6956,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
+17.53439,6956,teleport,,0,1,,,,,,3,1.5,-4,,0,5.74 m to Walking
+17.5344,6956,rig,Walking,0,1,0.33636,1.68,1.08349,,,0.33636,1.68,1.08349,,0,swap
+17.53478,6956,listener,Walking,0,1,0.33636,1.68,1.08349,,,0.33636,1.68,1.08349,,0,after swap
+19.53745,7056,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-rigs end

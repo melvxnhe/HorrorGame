@@ -1,0 +1,24 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0.02228,3404,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f7 start; scene time 5.00 s
+21.01333,4448,menu,,0,1,,,,,,0.31556,1.68,1.06758,,0,swap in: Menu snapshot (0 s) + drone
+21.01074,4448,snapshot,,0,1,,,,,,0.31556,1.68,1.06758,,0,Menu over 0 s (black hold before the menu rig)
+21.01093,4448,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,0.31556,1.68,1.06758,,0,play loop
+21.51245,4473,mic,,0,1,,,,,,0.31556,1.68,1.06758,,0,suspended (menu): Off
+21.51249,4473,teleport,,0,1,,,,,,0.31556,1.68,1.06758,,0,5.74 m to Menu
+21.5125,4473,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51253,4473,doppler,,0,1,,,,,,0.31556,1.68,1.06758,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+21.51253,4473,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
+21.51459,4473,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
+30.016,4896,ui,,0,1,,,,,,3,1.5,-4,,0,menu hover
+30.02092,4896,FtfCue_UiHover,FtfUI_Hover,0,1,,,,UI,,3,1.5,-4,,0,menu hover
+35.00346,5144,ui,,0,1,,,,,,3,1.5,-4,,0,menu click
+35.00362,5144,FtfCue_UiClick,FtfUI_Click,0,1,,,,UI,,3,1.5,-4,,0,menu click
+51.51565,5966,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
+51.52,5966,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
+51.51573,5966,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
+51.51574,5966,teleport,,0,1,,,,,,3,1.5,-4,,0,5.74 m to Walking
+51.51575,5966,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+51.51576,5966,doppler,,0,1,,,,,,3,1.5,-4,,0,"guard: listener teleported, 0 moving source(s) at dopplerLevel 0 for 2 frames (S§10.2, R6)"
+51.51577,5966,rig,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,swap
+51.51745,5966,listener,Walking,0,1,0.31556,1.68,1.06758,,,0.31556,1.68,1.06758,,0,after swap
+60.0178,6389,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f7 end

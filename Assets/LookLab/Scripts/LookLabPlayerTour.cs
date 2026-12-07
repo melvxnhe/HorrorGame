@@ -197,6 +197,26 @@ namespace LookLab
                 Check("V again hides the meter and closes the mic", !meter.Visible && !meter.canvas.enabled && mic.State == FtfMicState.Off && !mic.Wanted, mic.State.ToString());
             }
 
+            // AM4c RB-9: key - (Minus) plays the next voice line in the AR-VOICE order (4 narration, 2 phone, 3 body), with its subtitle, and wraps
+            var glueT = FindFirstObjectByType<LookLabAudioGlue>(); var voiceT = FindFirstObjectByType<FtfVoicePlayer>();
+            Check("scene has the audio glue and the voice player", glueT != null && voiceT != null);
+            if (glueT != null && voiceT != null)
+            {
+                int total = voiceT.narration.Length + voiceT.phone.Length + voiceT.body.Length;
+                int i0 = glueT.NextVoiceIndex;
+                yield return Press(Key.F8); yield return Press(Key.Minus); yield return Frames(2);
+                Check("- plays the next voice line (narration first), the HUD is shown for its subtitle", glueT.LastVoiceIndex == i0 && voiceT.LastEvent != null &&
+                      voiceT.LastEvent.StartsWith(i0 < voiceT.narration.Length ? "narration" : i0 < voiceT.narration.Length + voiceT.phone.Length ? "phone" : "body") &&
+                      glueT.NextVoiceIndex == (i0 + 1) % total && show.HudVisible, "line " + glueT.LastVoiceIndex + " of " + total + ", " + voiceT.LastEvent);
+                // the ignore rule needs an AudioSource that reports isPlaying; a player without an audio output device (the cloud container) never does, so there the press
+                // is allowed to advance (the rule is measured on the e-voice render, where the line is on the WAV)
+                bool playing = false; foreach (var a in voiceT.GetComponentsInChildren<AudioSource>(true)) playing |= a.isPlaying;
+                yield return Press(Key.Minus); yield return Frames(2);
+                Check(playing ? "- while the line plays is ignored and does not advance (S§6.3)" : "- second press (no audio output here, isPlaying is false: advances; the ignore rule is measured on the e-voice render)",
+                      playing ? glueT.NextVoiceIndex == (i0 + 1) % total : glueT.NextVoiceIndex == (i0 + 2) % total, "playing " + playing + ", next " + glueT.NextVoiceIndex);
+                yield return Press(Key.F8);
+            }
+
             // fixed clock
             yield return Press(Key.F); Check("F freezes the clock", LookLabOverlayState.frozen && lc.look.useFixedClock);
             int f0 = LookLabOverlayState.frozenFrame; yield return Press(Key.Z);

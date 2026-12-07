@@ -118,6 +118,33 @@ static class Program
         Check("DbRamp ends exactly on the target", r.Db == -7.1f && !r.Running, F(r.Db));
         r.RetargetFromCurrent(-7.1f, 0.75f);
         Check("DbRamp re-aim at the same target is a no-op", !r.Running, "");
+        // AM4 (Lead AM3 condition 6): T1 / T2 levels follow the option AND the state every frame; keys 9 / 0 at any moment bring the beds back to 0 dB
+        {
+            const float fdt = 0.02f;
+            var tf = new FtfAudioMath.OptionRamp();
+            for (int i = 0; i < 60; i++) tf.Tick(true, true, -18f, 1f, fdt);              // T1 on, title card showing 1.2 s: at -18
+            Check("T1 title fade: card shown with T1 on -> -18 dB after 1 s", tf.Db == -18f, F(tf.Db));
+            int n = 0; while (tf.Db != 0f && n < 500) { tf.Tick(false, true, -18f, 1f, fdt); n++; }   // key 9 while the card still shows
+            Check("T1 turned off while the title card shows -> back to 0 dB in 1 s", tf.Db == 0f && n >= 49 && n <= 51, n + " frames, " + F(tf.Db));
+            for (int i = 0; i < 10; i++) tf.Tick(true, true, -18f, 1f, fdt);              // key 9 again mid-card: fades down from 0
+            for (int i = 0; i < 25; i++) tf.Tick(false, true, -18f, 1f, fdt);             // off again: ramps back from -3.6 dB (1 s ramp, half way at 0.5 s)
+            Check("T1 toggled on then off mid-card: ramping back, half way at 0.5 s", Near(tf.Db, -1.8, 1e-3), F(tf.Db));
+            for (int i = 0; i < 26; i++) tf.Tick(false, true, -18f, 1f, fdt);
+            Check("T1 toggled on then off mid-card ends at 0 dB", tf.Db == 0f, F(tf.Db));
+            for (int i = 0; i < 100; i++) tf.Tick(false, true, -18f, 1f, fdt);
+            Check("T1 off: the card showing does not move the beds", tf.Db == 0f, F(tf.Db));
+            var du = new FtfAudioMath.OptionRamp();
+            for (int i = 0; i < 60; i++) du.Tick(true, true, -12f, 1f, fdt);              // T2 on, switch fading out / holding
+            Check("T2 duck: switch running with T2 on -> -12 dB", du.Db == -12f, F(du.Db));
+            n = 0; while (du.Db != 0f && n < 500) { du.Tick(false, true, -12f, 1f, fdt); n++; }      // key 0 during the hold
+            Check("T2 turned off during the hold -> back to 0 dB in 1 s (was stuck at -12 before AM4)", du.Db == 0f && n >= 49 && n <= 51, n + " frames, " + F(du.Db));
+            var d2 = new FtfAudioMath.OptionRamp();
+            for (int i = 0; i < 30; i++) d2.Tick(true, true, -12f, 1f, fdt);              // T2 on, half way down
+            for (int i = 0; i < 100; i++) d2.Tick(true, false, -12f, 1f, fdt);            // the fade-in phase: state off, back to 0
+            Check("T2 on: duck released when the switch fades in", d2.Db == 0f, F(d2.Db));
+            Check("OptionRamp.TargetDb truth table", FtfAudioMath.OptionRamp.TargetDb(true, true, -12f) == -12f && FtfAudioMath.OptionRamp.TargetDb(false, true, -12f) == 0f
+                  && FtfAudioMath.OptionRamp.TargetDb(true, false, -12f) == 0f && FtfAudioMath.OptionRamp.TargetDb(false, false, -12f) == 0f, "");
+        }
         var r2 = new FtfAudioMath.DbRamp(0f); r2.RetargetFromCurrent(-12f, 0.75f);
         float tsum = 0; int steps2 = 0; while (r2.Running && steps2 < 100) { r2.Step(0.02f); tsum += 0.02f; steps2++; }
         Check("DbRamp -12 dB at 50 fps takes 0.75 s (38 frames)", steps2 >= 37 && steps2 <= 38 && r2.Db == -12f, steps2 + " frames, " + F(r2.Db));

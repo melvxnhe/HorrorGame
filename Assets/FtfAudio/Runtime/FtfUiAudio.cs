@@ -1,13 +1,15 @@
 // FtfUiAudio.cs  -  the UI and menu sounds of S§6.1 plus the two options of DECISIONS A10 (T1, T2). The package never reads keys or UI objects: the host calls
 // OnNotificationShown() on the frame the banner's Show() ran, OnTextingChanged / OnTitleCardChanged when those windows open / close, PlayHover / PlayClick for menu
 // entries; the menu rig is passed in (`switcher`, `menuRig`).
-//   * Notification (key F4, KS§8): FtfUI_Notification, 2D, UI leaf, starts on the Show() frame: AudioSource.PlayScheduled one DSP block ahead, stamped on the DSP
+//   * Notification (key F4, KS§8): FtfUI_Notification, 2D, UI leaf, starts on the Show() frame: AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead (A61), stamped on the DSP
 //     clock (`notif` row; A-NOTIF <= 20 ms, DECISIONS A15).
 //   * Title card (F5) and texting window (F6): NO sound and no bed change by default (S§6.1, A-SILENT-UI; Ep 1 KS§6, KS§8).
 //     T1 `incomingMessageSound` (default off): opening the texting window plays the notification.   T1 `titleCardBedFade` (default off): the beds fade
 //     to `titleCardFadeDb` over 1.0 s while the title card shows and back when it closes (mixer exposed AmbienceVol, parent level, S§2.1).
 //   * Menu (key F7, S§2.2, S§6.1): when the menu rig becomes active (FtfRigSwitcher.RigChanged, so key 5 and F7 behave alike) the `Menu` snapshot is applied at
 //     once (0 s, under the black hold) and the menu drone (FtfMenu_Drone, 2D loop, MenuMusic leaf) starts; leaving the rig applies `Play` and stops the drone.
+//     AM4c RA-2 (DECISIONS A91 reverted): at the swap from RigChanged as in S§2.2, not 0.5 s earlier at the start of the black hold; S§11.3 A-MENU is judged
+//     two-sided, the cut within +-41.3 ms (one frame + one DSP block, A15) of the swap row.
 //   * T2 `rigSwitchDuckDb` (default 0 = Ep 1, S§6.1 "no audio change"): while a rig switch runs the Ambience parent is ducked by this many dB, ramped with the
 //     1 s fades (linear in dB).
 using System.Globalization;
@@ -43,10 +45,14 @@ public class FtfUiAudio : MonoBehaviour
     public bool MenuActive { get { return menuOn; } }
     public string LastEvent { get; private set; }
     public float AmbienceOffsetDb { get { return duck.Db + titleFade.Db; } }
+    /// <summary>The two option levels (dB): T2 rig-switch duck, T1 title-card fade.</summary>
+    public float DuckDb { get { return duck.Db; } }
+    public float TitleFadeDb { get { return titleFade.Db; } }
 
     AudioSource droneSrc;
-    bool menuOn, titleOn, lastSwitching;
-    readonly FtfAudioMath.DbRamp duck = new FtfAudioMath.DbRamp(0f), titleFade = new FtfAudioMath.DbRamp(0f);
+    bool menuOn, titleOn;
+    // AM4 (Lead AM3 condition 6): state-driven, read every frame, so keys 9 / 0 at any moment (title card showing, switch running) bring the beds back to 0 dB
+    readonly FtfAudioMath.OptionRamp duck = new FtfAudioMath.OptionRamp(), titleFade = new FtfAudioMath.OptionRamp();
     float written = 0f; bool wrote;
     FtfAudioPlayer P { get { return player != null ? player : FtfAudioPlayer.Current; } }
 
@@ -68,11 +74,13 @@ public class FtfUiAudio : MonoBehaviour
 
     // ------------------------------------------------------------------ notification, texting, title card
 
-    /// <summary>Call in the frame the banner's Show() ran (key F4): the sound starts one DSP block later, sample accurate, stamped on the DSP clock.</summary>
+    /// <summary>Call in the frame the banner's Show() ran (key F4): the sound starts `scheduleLeadBlocks` (2) DSP blocks later (about 43 ms, A61 / A80), sample accurate, stamped on the DSP clock;
+    /// a `frame` row marks the visual frame (AM4).</summary>
     public void OnNotificationShown()
     {
         var pl = P; if (pl == null || notification == null) { LastEvent = "F4: no cue"; return; }
         double t = AudioSettings.dspTime + Lead;
+        FtfAudioEventLog.MarkFrame("F4");                                                 // AM4 (A80): frame clock of the visual frame
         FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "notif", "Show() frame " + Time.frameCount + ", sound scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture));
         pl.PlayCueScheduled(notification, t, null, "notification");
         LastEvent = "F4: notification";
@@ -85,6 +93,7 @@ public class FtfUiAudio : MonoBehaviour
         {
             var pl = P; if (pl == null || notification == null) return;
             double t = AudioSettings.dspTime + Lead;
+            FtfAudioEventLog.MarkFrame("F6");                                             // AM4c RA-3: frame clock of the visual frame, so the checker times the F6 option like F4
             FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "ui", "F6 texting opened: message sound (T1 on), scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture));
             pl.PlayCueScheduled(notification, t, null, "incoming message");
             LastEvent = "F6: message sound (T1)";
@@ -99,8 +108,7 @@ public class FtfUiAudio : MonoBehaviour
     /// <summary>The title card started or ended (key F5). No sound, no bed change unless T1 titleCardBedFade is on.</summary>
     public void OnTitleCardChanged(bool shown)
     {
-        titleOn = shown;
-        if (titleCardBedFade) titleFade.RetargetFromCurrent(shown ? titleCardFadeDb : 0f, titleCardFadeSeconds);
+        titleOn = shown;                                                 // Update follows the state (AM4): the fade starts on this frame if T1 is on
         FtfAudioEventLog.Mark("ui", "F5 title card " + (shown ? "shown" : "hidden") + (titleCardBedFade ? ": beds fade (T1 on) to " + (shown ? titleCardFadeDb : 0f).ToString("0.#", CultureInfo.InvariantCulture) + " dB" : ": no sound, beds unchanged (KS§6)"));
         LastEvent = "F5: " + (shown ? "title card" : "ended");
     }
@@ -123,14 +131,7 @@ public class FtfUiAudio : MonoBehaviour
         var root = FtfAudioRoot.Current;
         FtfAudioEventLog.MarkAt(SnapshotStamp(), "menu", "swap in: Menu snapshot (0 s) + drone");
         if (root != null) root.ApplySnapshot("Menu", 0f, "menu rig active");
-        if (droneSrc == null && menuDrone != null)
-        {
-            var go = new GameObject("MenuDrone"); go.transform.SetParent(transform, false);
-            droneSrc = go.AddComponent<AudioSource>();
-            if (dronePreset != null) dronePreset.Apply(droneSrc);
-            droneSrc.outputAudioMixerGroup = root != null ? root.Group(menuDroneGroup) : null;
-            droneSrc.clip = menuDrone; droneSrc.loop = true; droneSrc.playOnAwake = false;
-        }
+        EnsureDrone();
         if (droneSrc != null)
         {
             droneSrc.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(menuDroneDb));
@@ -140,6 +141,22 @@ public class FtfUiAudio : MonoBehaviour
         }
         LastEvent = "menu: snapshot Menu + drone";
     }
+
+    /// <summary>The drone's AudioSource, made once (AM4, Lead AM3 condition 5: made lazily in the first EnterMenu, its creation and first routing to the MenuMusic
+    /// leaf put the first Menu snapshot cut one DSP block later than the later ones; Start makes it silently, not playing).</summary>
+    void EnsureDrone()
+    {
+        if (droneSrc != null || menuDrone == null) return;
+        var root = FtfAudioRoot.Current;
+        var go = new GameObject("MenuDrone"); go.transform.SetParent(transform, false);
+        droneSrc = go.AddComponent<AudioSource>();
+        if (dronePreset != null) dronePreset.Apply(droneSrc);
+        droneSrc.outputAudioMixerGroup = root != null ? root.Group(menuDroneGroup) : null;
+        droneSrc.clip = menuDrone; droneSrc.loop = true; droneSrc.playOnAwake = false;
+        if (menuDrone.loadState == AudioDataLoadState.Unloaded) menuDrone.LoadAudioData();
+    }
+
+    void Start() { EnsureDrone(); }
 
     void LeaveMenu()
     {
@@ -158,13 +175,9 @@ public class FtfUiAudio : MonoBehaviour
         // down with the fade out (1 s) and through the hold, back up with the fade in (S§6.1; T2, default 0 dB = nothing happens)
         var ph = switcher != null ? switcher.Phase : FtfFadeSequencer.Phase.Idle;
         bool down = ph == FtfFadeSequencer.Phase.FadeOut || ph == FtfFadeSequencer.Phase.Hold;
-        if (down != lastSwitching)
-        {
-            lastSwitching = down;
-            if (rigSwitchDuckDb < 0f) duck.RetargetFromCurrent(down ? rigSwitchDuckDb : 0f, duckRampSeconds);
-        }
         float dt = Time.unscaledDeltaTime;
-        duck.Step(dt); titleFade.Step(dt);
+        duck.Tick(rigSwitchDuckDb < 0f, down, rigSwitchDuckDb, duckRampSeconds, dt);
+        titleFade.Tick(titleCardBedFade, titleOn, titleCardFadeDb, titleCardFadeSeconds, dt);
         float total = duck.Db + titleFade.Db;
         var root = FtfAudioRoot.Current;
         if (root != null && root.mixer != null && (Mathf.Abs(total) > 1e-4f || wrote) && Mathf.Abs(total - written) > 1e-4f)

@@ -9,6 +9,7 @@
 set -uo pipefail
 [ "$#" -ge 1 ] || { echo "usage: $0 <Namespace.Class.Method> [extra args]" >&2; exit 2; }
 source "$(dirname "${BASH_SOURCE[0]}")/editor_env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/log_guard.sh"
 METHOD="$1"; shift
 mkdir -p "$FTF_PROJECT/Logs"
 LOG="$FTF_PROJECT/Logs/run_$(echo "$METHOD" | tr -c 'A-Za-z0-9\n' '_')_$(date +%Y%m%d_%H%M%S).log"
@@ -18,4 +19,6 @@ CODE=$?
 echo "--- FTF lines from $LOG ---"
 grep -E 'FTF-' "$LOG" 2>/dev/null || echo "(none)"
 echo "--- Editor exit code: $CODE ---"
+# AM4c RB-1: "Script error" / "error CS" in the log fails the run even when the Editor exit code is 0
+if ! ftf_log_guard "$LOG" "$METHOD"; then [ "$CODE" -eq 0 ] && CODE=3; fi
 exit "$CODE"

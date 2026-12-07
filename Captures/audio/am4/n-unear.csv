@@ -1,0 +1,7 @@
+t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
+0,260472,scenario,,0,1,,,,,,10.7,1.69,2,,0,n-unear start; scene time 95.00 s
+40,262459,key,,0,1,,,,,,10.7,1.69,2,,0,U located event
+40,262459,located,,0,1,,,,,,10.7,1.69,2,,0,"U night at (10.70, 1.20, 0.30)"
+40,262459,FtfCue_WindowKnock,FtfEvent_WindowKnock,-0.5,1,10.7,1.2,0.3,Located3D,,10.7,1.69,2,,0,key U
+42.50854,262584,FtfCue_GlassBreak,FtfEvent_GlassBreak,-0.5,1,10.7,1.2,0.3,Located3D,,10.7,1.69,2,,0,after the knock
+70.02079,263947,scenario,,0,1,,,,,,10.7,1.69,2,,0,n-unear end

@@ -12,4 +12,6 @@ mkdir -p "$OUT" "$ROOT/Logs"
 W="${RES%%x*}"; H="${RES##*x}"; LOG="$ROOT/Logs/player_tour_$(date +%Y%m%d_%H%M%S).log"
 xvfb-run -a -s "-screen 0 2560x1440x24" "$PLAYER" -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" "$GFX_ARG" -logFile "$LOG" -ftfKeyTour "$OUT"
 rc=$?; echo "player exit code $rc (log $LOG)"; grep -E 'FTF-TOUR|Exception|NullReference|shader|Shader' "$LOG" | grep -v "^Shader\b" | head -150
+# AM4c RB-1: "Script error" / "error CS" in the player log fails the tour
+source "$HERE/log_guard.sh"; if ! ftf_log_guard "$LOG" "player_tour"; then [ $rc -eq 0 ] && rc=3; fi
 exit $rc
