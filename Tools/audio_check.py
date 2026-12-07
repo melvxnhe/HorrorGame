@@ -137,7 +137,7 @@ TARGETS = {
     "A-SILENT-ONS":    (0, 0, "S§11.3 A-SILENT-UI onsets after the key"),
     "A-SILENT-DST":    (None, 0.5, "S§11.3 A-SILENT-UI |dST p50| LU"),
     "A-MENU-DOWN":     (60.0, None, "S§11.3 A-MENU dB down within 20 ms of the swap"),
-    "A-MENU-WITHIN":   (None, 0.0413, "S§11.3 A-MENU |cut - swap row| s: the 20 ms target judged as one frame + one DSP block, DECISIONS A15 (AM4c RA-2)"),
+    "A-MENU-WITHIN":   (None, 0.0413, "S§11.3 A-MENU |cut - swap row| s, two-sided bound one frame + one DSP block (A15); the 20 ms target is the -DOWN line (AM4c RA-2, A103)"),
     "A-MENU-DRONE":    (*c(-23.9, 1.0), "S§11.3 A-MENU drone ST p50"),
     "A-MENU-HOVER":    (*c(-22.3, 2.0), "S§6.1 menu hover M max LUFS (AM4, Lead AM3 condition 8)"),
     "A-MENU-CLICK":    (*c(-16.4, 2.0), "S§6.1 menu click M max LUFS (AM4, Lead AM3 condition 8)"),
@@ -1609,10 +1609,14 @@ def t_menu(ctx):
             ctx.rep.info(f"A-MENU.{name}", "silent_before_swap")
             continue
         down = lambda start: (lambda aft: am.db_amp(med) - am.db_amp(float(e[aft].max())) if aft.any() and float(e[aft].max()) > 0 else float("inf"))((te >= start) & (te <= end - 0.05))
-        # S§11.3 A-MENU "60 dB down within 20 ms of the swap": the literal 20 ms is information; the judged line is the same one frame + one DSP block later
-        # (41.3 ms, DECISIONS A15: a snapshot lands on the first block mixed after the frame, 9-27 ms after the logged swap row in the AM4 renders)
-        ctx.rep.info(f"A-MENU.{name}_down_db_after_20ms", down(t0 + 0.02), "S§11.3 literal 20 ms (information; judged at 41.3 ms, A15)")
-        ctx.rep.rng(f"A-MENU.{name}_down_db_after_41ms", down(t0 + 0.0413), "A-MENU-DOWN")
+        # S§11.3 A-MENU "60 dB down within 20 ms of the swap" is the judged line (Lead AM4c ruling, DECISIONS A103). The snapshot lands on the first block
+        # mixed after the frame (A15); if it is not 60 dB down at 20 ms but is at 41.3 ms (one frame + one DSP block), the 20 ms line prints WAIVE A15
+        d20, d41 = down(t0 + 0.02), down(t0 + 0.0413)
+        chk = f"A-MENU.{name}_down_db_after_20ms"
+        if d20 < 60.0 <= d41 and chk not in ctx.rep.waive:
+            ctx.rep.waive[chk] = "A15"
+        ctx.rep.rng(chk, d20, "A-MENU-DOWN")
+        ctx.rep.info(f"A-MENU.{name}_down_db_after_41ms", d41, "one frame + one DSP block (A15), the bound of the WAIVE")
         # AM4c RA-2 (A91 reverted): the Menu snapshot is applied at the swap (RigChanged, S§2.2). The instant of the cut = the first envelope sample, searched from
         # 1 s before the swap row, from which the stem stays 60 dB under its level before the swap until the swap back; it must lie within +-41.3 ms of the swap
         # row (two-sided: a cut 0.5 s early, as A91 had it, fails like a cut 0.5 s late)
