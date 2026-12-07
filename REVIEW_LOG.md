@@ -55,3 +55,16 @@ built player; single views are free within what the report's own frames show (it
 ## Reviewer B: remaining limits of the checker (reported by the verification engineer while fixing B3)
 
 Recorded so that nobody reads more into a PASS than it means: without a `cameraState` in the sidecar a resolution-scaled gameplay bleed would pass (all capture tools write the state); ghost distance and horizontal edge width are reported, not judged; a vignette is caught on the flat chart only; scanline periods above 8 rows, a x2 pixelation before the bleed, grain refresh rate, jitter/tear rate and corner chromatic-aberration strength are not measured by the checker. Those are covered by the port-fidelity diff against the report's code (Reviewer B: maths, constants, tap counts and pass order unchanged) and by `LookVerify.Run`, not by frame measurements.
+
+## Phase B (audio), AM4: HAIKU credits check
+
+Run 2026-12-07 on `audio-m4-review` (read-only; scripts in the session scratchpad `credits_am4/`).
+
+HAIKU credits check: 57/57 tracked audio files under `Assets/` have exactly one CREDITS.md row (0 missing, 0 duplicate, 0 orphan); licences: 39 own synthesis (`ftf_synth.py`, regenerate command present, output names match the script) + 18 ElevenLabs (creator plan; endpoint, model id, date, plan and exact text or voice settings present; 18/18 match `prompts.md` and `generated_log.jsonl`), 0 CC0, 0 NC/ND/BY. Rule 5: no game-name text in prompts, the generation log or FtfAudio text files (only path references to our own research folder); 0 of 57 files byte-identical to anything under `docs/fears-to-fathom-audio/` (it holds no audio). LFS: 173/173 audio files (57 Assets + 116 Captures/audio), 0 pointers in the working tree. `check_secrets.py` OK (2605 files). The orchestrator re-counted the 57 one-row matches.
+
+| # | Severity | Finding (short) | Lead's answer | Status |
+|---|---|---|---|---|
+| C1 | minor | HUMAN_TODO H16 says 17 ElevenLabs files; there are 18 (the layered big sting, A85, is the 18th). | Fixed: H16 now says 18 (17 generated takes kept + 1 layered from two of them). | fixed |
+| C2 | open | The licence column of the 18 ElevenLabs rows is a paraphrase; commercial use is unconfirmed until H16. | Accepted as a known limit: only the account owner can confirm the plan terms. Recorded in HUMAN_TODO H16. | open (human) |
+| C3 | judgment | Do FtfDog_Distant_01, FtfUI_Notification and FtfBody_Breath / Gasp / Hmm fit the A1 list ("narration, NPC voices, stingers and special one-off sounds")? | Lead ruling (DECISIONS A92): yes. The dog plays once per U press as a located event (it is not a bed loop); the notification is a single UI event (F4); the body sounds are single vocal reactions to events. All three count as "special one-off sounds". The human can overrule this in H16; the replacement would be own synthesis. | ruled, human may overrule |
+| C4 | judgment | `Assets/FtfAudio/README.md:3` and `FtfAudioMath.cs:3` cite the path `docs/fears-to-fathom-audio/...`. | Rebutted: rule 5 forbids taking assets, code, logos, texts or fonts from the game. These lines cite our own research folder by path; no game content is copied. Same practice as the look package citing the visual report. | rebutted |
