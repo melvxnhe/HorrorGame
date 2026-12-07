@@ -35,8 +35,9 @@ namespace FtfAudio.EditorTools
         static class CueGains
         {
             // StingBig (AM4, A58 correction): the layered take FtfSting_Big_Layered (Big_01 + Big_02 summed, static saturation drive 0.76, Tools/elevenlabs/process.py layer)
-            // has M max -7.99 LUFS at unity per channel (mono 2D: -3 dB pan law + Stings2D +3 dB make-up), so the cue stays at 0 dB for S§6.1 K "M max -8 +- 1".
-            public const float StingBig = 0f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
+            // has M max -7.99 LUFS at unity per channel (mono 2D: -3 dB pan law + Stings2D +3 dB make-up). At 0 dB the built player measured M max -8.14 but
+            // A-TP -0.84 dBTP (the Vorbis import raises the -1.02 dBTP asset peak), so the cue is -0.4 dB: A-TP about -1.24, M max about -8.54 (S§6.1 K, S§11.3 A-TP).
+            public const float StingBig = -0.4f, StingSoft = -12.2f, StingLowHit = -6.4f, Glitch = 0f, Heartbeat = 0f;
             // AM4 (A83 / A84 proposal): Located3D min distance 5.0 m and no Located3D leaf make-up; the cue gain alone sets the level at WalkHallway (no roll-off there).
             // One pass from the AM3 renders (A13 method): the net gain at the pose was cue + 6.5 dB make-up - 5.4 dB roll-off at 4.65 m.
             public const float DogDistant = -3.7f, WindowKnock = -0.5f, GlassBreak = -0.5f, Doorbell = -11.4f;

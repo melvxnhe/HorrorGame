@@ -79,7 +79,10 @@ public class FtfStingDirector : MonoBehaviour
         if (death) { Note("K ignored (death stack on)"); return; }
         if (root == null || pl == null || bigSting == null) { Note("K: no mixer / player / cue"); return; }
         kDspPress = AudioSettings.dspTime;
-        kDspSting = kDspPress + preDipSeconds;
+        // S§11.3 A-PRE: the sting starts preDipSeconds after the CUT (onset - cut = 4.5 +- 0.05 s). dspTime is the start of a block at or before the
+        // press and the PreScare snapshot lands about one DSP block later (the same rule as FtfUiAudio.SnapshotStamp), so the sting is counted from
+        // that block: kDspPress + one block + 4.5 s (AM4; before it, onset - cut measured 4.44-4.49 s, DECISIONS A90 proposal).
+        kDspSting = kDspPress + FtfAudioPlayer.BlockSeconds + preDipSeconds;
         root.ApplySnapshot("PreScare", preScareSeconds, "key K");
         FtfAudioEventLog.Mark("prescare", "K: sting scheduled at t_K + " + F(preDipSeconds) + " s, dsp " + kDspSting.ToString("0.0000", CultureInfo.InvariantCulture));
         hK = pl.PlayCueScheduled(bigSting, kDspSting, null, "big sting at t_K + " + F(preDipSeconds) + " s");
