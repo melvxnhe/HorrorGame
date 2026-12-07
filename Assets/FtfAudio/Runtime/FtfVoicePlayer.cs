@@ -56,6 +56,7 @@ public class FtfVoicePlayer : MonoBehaviour
         s.clip = l.clip; s.volume = Mathf.Min(1f, FtfAudioMath.DbToLin(db)); s.pitch = 1f;
         s.mute = FtfAudioStem.Muted(group);
         s.Play();
+        if (FtfAudioEventLog.Active)      // AM4c RB-6
         FtfAudioEventLog.Log("voice_" + kind, l.clip.name, db, 1f, null, group, "", "line " + i + (string.IsNullOrEmpty(l.text) ? "" : ": " + l.text));
         if (subtitles && !string.IsNullOrEmpty(l.text))
         {

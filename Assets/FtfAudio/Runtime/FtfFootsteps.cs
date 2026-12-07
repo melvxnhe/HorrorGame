@@ -32,6 +32,9 @@ public class FtfFootsteps : MonoBehaviour
     public FtfAmbienceProfile profile;
     [Tooltip("Mixer leaf (S§2.1).")]
     public string group = "Footsteps";
+    [Tooltip("AM4c RB-5: layers the surface raycast (S§5.2) may hit. Default Everything = the former ~0, so the Look Lab behaves as before; a game narrows it to its floor layers.")]
+    public LayerMask surfaceMask = ~0;
+    AudioMixerGroup cachedGroup; FtfAudioRoot cachedRoot; string cachedGroupName;
 
     [Header("Behaviour")]
     [Tooltip("S§5.4 / key 8: Ep 1 behaviour: repeats allowed, no pitch or gain jitter.")]
@@ -108,7 +111,7 @@ public class FtfFootsteps : MonoBehaviour
     {
         if (map == null) return null;
         var origin = Feet.position + Vector3.up * rayHeight;
-        int n = Physics.RaycastNonAlloc(origin, Vector3.down, hitBuf, rayRange, ~0, QueryTriggerInteraction.Collide);
+        int n = Physics.RaycastNonAlloc(origin, Vector3.down, hitBuf, rayRange, surfaceMask, QueryTriggerInteraction.Collide);
         // sorted by distance (S§5.2); the buffer is tiny, insertion sort
         for (int i = 1; i < n; i++) { var h = hitBuf[i]; int j = i - 1; while (j >= 0 && hitBuf[j].distance > h.distance) { hitBuf[j + 1] = hitBuf[j]; j--; } hitBuf[j + 1] = h; }
         for (int i = 0; i < n; i++)
@@ -139,7 +142,9 @@ public class FtfFootsteps : MonoBehaviour
         if (preset != null) preset.Apply(s);
         else { s.spatialBlend = 0f; s.priority = 64; }
         var root = FtfAudioRoot.Current;
-        s.outputAudioMixerGroup = root != null ? root.Group(group) : null;
+        // AM4c RB-6: the mixer group is looked up once per (root, name), not with FindMatchingGroups (a new array) on every step
+        if (root != cachedRoot || group != cachedGroupName) { cachedRoot = root; cachedGroupName = group; cachedGroup = root != null ? root.Group(group) : null; }
+        s.outputAudioMixerGroup = cachedGroup;
         s.clip = set.clips[d.index]; s.loop = false; s.mute = FtfAudioStem.Muted(group);       // muted BEFORE Play(): no leak into other stems
         float vol = Mathf.Min(1f, FtfAudioMath.DbToLin(levelDb) * (preset != null ? preset.volume : 1f));
         s.volume = vol;
@@ -147,6 +152,7 @@ public class FtfFootsteps : MonoBehaviour
         s.Play();
         float minSpd = Mathf.Min(minSpeedSince, e.speed); minSpeedSince = float.PositiveInfinity;
         Steps++; LastSurface = set.surface; LastClip = s.clip.name; LastIndex = d.index;
+        if (FtfAudioEventLog.Active)      // AM4c RB-6: the note string and the clip name are built only when the event log is on
         FtfAudioEventLog.Log("step", s.clip.name, d.gainOffsetDb, d.pitch, Feet.position, group, set.surface,
             "foot " + e.foot + " speed " + e.speed.ToString("0.##", CultureInfo.InvariantCulture) + " minspd " + minSpd.ToString("0.###", CultureInfo.InvariantCulture) + " sprint " + (e.sprinting ? 1 : 0) + " idx " + e.index +
             " level " + FtfAudioMath.LinToDb(vol).ToString("0.##", CultureInfo.InvariantCulture) + " dB vol " + vol.ToString("0.#####", CultureInfo.InvariantCulture) + (ep1Exact ? " ep1Exact" : ""));
