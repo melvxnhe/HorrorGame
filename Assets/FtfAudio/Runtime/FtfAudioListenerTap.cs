@@ -18,7 +18,7 @@ public class FtfAudioListenerTap : MonoBehaviour
     FtfWavWriter wav;
     volatile int channels;
     volatile bool recording;
-    long blocks, framesTotal; double dspStart;
+    long blocks, framesTotal; double dspStart, dspStartMain; volatile bool dspStartFromAudio;
     public long Blocks { get { return blocks; } }
     public long FramesWritten { get { return wav != null ? wav.FramesWritten : 0; } }
     /// <summary>Seconds of audio written to the WAV so far (lags the clock by the queue).</summary>
@@ -43,16 +43,22 @@ public class FtfAudioListenerTap : MonoBehaviour
     }
     /// <summary>Seconds of audio the audio thread has produced since Begin() (whole blocks).</summary>
     public double ProducedSeconds { get { var s = System.Threading.Volatile.Read(ref stamp); int r = rate; return s == null || r <= 0 ? 0.0 : (double)s.frames / r; } }
-    public double DspStart { get { return dspStart; } }
+    /// <summary>DSP time of the WAV's first sample. AM4: read on the audio thread in the first recorded block (AudioSettings.dspTime there is the
+    /// start of the block being mixed), so a sound started with PlayScheduled at DSP time d sits at (d - DspStart) in the WAV exactly. The main-thread
+    /// read in Begin() is only the fallback until that block arrives: it can be one block off either way (AM4 renders: a scheduled start landed
+    /// 21.3 ms after its stamp in n-x and 21.3 ms before it in e-k_Stings2D).</summary>
+    public double DspStart { get { return dspStartFromAudio ? System.Threading.Volatile.Read(ref dspStart) : dspStartMain; } }
+    /// <summary>Audio-thread DSP start minus the main-thread read in Begin(), seconds (0 until the first block).</summary>
+    public double DspStartCorrection { get { return dspStartFromAudio ? DspStart - dspStartMain : 0.0; } }
 
     public void Begin()
     {
         if (recording) return;
-        dspStart = AudioSettings.dspTime;
+        dspStartMain = AudioSettings.dspTime; dspStartFromAudio = false;
         rate = AudioSettings.outputSampleRate;
         framesTotal = 0; stamp = null;
         recording = true;
-        Debug.Log("FTF-AUDIO tap start " + outputPath + " dspTime " + dspStart.ToString("0.000"));
+        Debug.Log("FTF-AUDIO tap start " + outputPath + " dspTime " + dspStartMain.ToString("0.0000"));
     }
 
     void OnAudioFilterRead(float[] data, int ch)
@@ -60,6 +66,7 @@ public class FtfAudioListenerTap : MonoBehaviour
         if (!recording) return;
         channels = ch;
         int blockFrames = ch > 0 ? data.Length / ch : 0;
+        if (framesTotal == 0) { System.Threading.Volatile.Write(ref dspStart, AudioSettings.dspTime); dspStartFromAudio = true; }   // first recorded block (AM4)
         framesTotal += blockFrames;                      // audio thread only
         System.Threading.Volatile.Write(ref stamp, new Stamp { frames = framesTotal, blockFrames = blockFrames, ticks = Stopwatch.GetTimestamp() });
         var copy = new float[data.Length];
@@ -86,7 +93,8 @@ public class FtfAudioListenerTap : MonoBehaviour
         recording = false;
         Drain();
         if (wav != null) wav.Close();
-        Debug.Log("FTF-AUDIO tap done " + outputPath + " " + WrittenSeconds.ToString("0.000") + " s, " + blocks + " blocks");
+        Debug.Log("FTF-AUDIO tap done " + outputPath + " " + WrittenSeconds.ToString("0.000") + " s, " + blocks + " blocks; DSP start " + DspStart.ToString("0.0000")
+                  + " (audio thread " + (dspStartFromAudio ? "yes" : "no") + ", minus the Begin() read " + (DspStartCorrection * 1000.0).ToString("0.0") + " ms)");
     }
 
     void OnDisable() { Finish(); }
