@@ -1,0 +1,11 @@
+Scenario n-unear, Linux player, 2026-12-07 04:31:55Z, build commit d38aa19
+UI panels warmed off-screen at start (game path, AM4): yes, 1689 ms
+scenario n-unear: scene LookLab_Night, stem all, lead 95 s, profile FtfAmbience_Night
+standing at pose WalkHallway (6.50, 1.60, 2.25)
+unear: walked 1.00 s toward the emitter (10.70, 1.20, 0.30); stopped at feet (10.70, 0.09, 2.00), listener (10.70, 1.69, 2.00), distance 1.77 m (Located3D min distance 5.0 m)
+capture started at scene time 95.00 s
+scenario ended at clock 70.021 s (planned 70 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 263940 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 70.016 s, dsp 70.016 s, |frames-dsp| 0.0000 s; frame dt mean 0.02014 s, max 0.0436 s; frames > 30 ms: 1 of 3474 (0.03 %); first frame (skipped by the guards) 0.0097 s; PASS

@@ -1,0 +1,11 @@
+Scenario e-rigopt, Linux player, 2026-12-07 04:24:18Z, build commit d38aa19
+UI panels warmed off-screen at start (game path, AM4): yes, 4704 ms
+scenario e-rigopt: scene LookLab_Evening, stem Beds, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+Doppler guard: 3 listener jump(s) handled, 3 moving source(s) zeroed in total, cars active 1
+scenario ended at clock 40.004 s (planned 50 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Quiet_Bedroom, bed -18.9 dB, forced False, cars active 1, alarm Off, listener rig Bed, teleports 4
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 5429 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 40.000 s, dsp 40.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02022 s, max 0.0515 s; frames > 30 ms: 8 of 1977 (0.40 %); first frame (skipped by the guards) 0.0095 s; PASS
