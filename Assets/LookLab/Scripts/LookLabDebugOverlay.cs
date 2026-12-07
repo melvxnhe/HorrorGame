@@ -424,7 +424,7 @@ namespace LookLab
             if (dir != null)
                 s.Add("Audio stings: K " + dir.K + (dir.DeathOn ? "  death stack ON" : "") + "   last event: " + (string.IsNullOrEmpty(dir.LastEvent) ? "none" : dir.LastEvent) +
                       (ui != null ? "   UI: " + (string.IsNullOrEmpty(ui.LastEvent) ? "none" : ui.LastEvent) + (ui.MenuActive ? " [menu drone]" : "") : "") +
-                      (voice != null && !string.IsNullOrEmpty(voice.LastEvent) ? "   voice: " + voice.LastEvent : ""));
+                      (voice != null && !string.IsNullOrEmpty(voice.LastEvent) ? "   voice (key -): " + voice.LastEvent : ""));
             if (ui != null)
                 s.Add("Audio options (key 9: T1, key 0: T2): message sound " + OnOff(ui.incomingMessageSound) + "  title-card bed fade " + OnOff(ui.titleCardBedFade) + "  rig-switch duck " + ui.rigSwitchDuckDb.ToString("0") + " dB (ambience offset " + ui.AmbienceOffsetDb.ToString("F1") + " dB)");
             var mic = FtfMicInput.Current;

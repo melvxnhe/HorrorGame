@@ -3,8 +3,8 @@
 //   * the UI showcase (F4 notification Show(), F5 title card, F6 texting window) -> FtfUiAudio (S§6.1, DECISIONS A10 options T1);
 //   * the menu canvas entries: hover (the mouse enters an entry) and click -> FtfUiAudio.PlayHover / PlayClick (S§6.1; the menu has no buttons in FtfLook.UI, so the
 //     rectangles of the `Entry_*` objects are tested against the mouse, as a button's pointer events would);
-//   * voice lines (S§7): PlayNarration / PlayPhone / PlayBody show the HUD first so the subtitle appears on the clip's start frame. No key is free for them in the
-//     Look Lab (S§10.3), so the audio capture scenarios call them (AR-VOICE).
+//   * voice lines (S§7): PlayNarration / PlayPhone / PlayBody show the HUD first so the subtitle appears on the clip's start frame. The audio capture scenarios call them
+//     (AR-VOICE); AM4c RB-9: PlayNextVoice (key - / Minus, no S§10.3 key) plays the 9 lines in the AR-VOICE order, one per press, and wraps.
 // FtfLook is not changed: the hooks live on LookLabUiShowcase (also demo code).
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -43,6 +43,22 @@ namespace LookLab
         public bool PlayNarration(int i = -1) { Hud(); return voice != null && voice.PlayNarration(i); }
         public bool PlayPhone(int i = -1) { Hud(); return voice != null && voice.PlayPhone(i); }
         public bool PlayBody(int i = -1) { return voice != null && voice.PlayBody(i); }
+
+        /// <summary>AM4c RB-9: the next voice line in the AR-VOICE order (narration 0..n-1, phone, body), wrapping after the last. A press while a line is
+        /// still playing is ignored (S§6.3) and does not advance. No dialogue logic: only "next line".</summary>
+        public bool PlayNextVoice()
+        {
+            if (voice == null) return false;
+            int nN = voice.narration.Length, nP = voice.phone.Length, nB = voice.body.Length, total = nN + nP + nB;
+            if (total == 0) return false;
+            int i = NextVoiceIndex % total;
+            bool ok = i < nN ? PlayNarration(i) : i < nN + nP ? PlayPhone(i - nN) : PlayBody(i - nN - nP);
+            if (ok) { LastVoiceIndex = i; NextVoiceIndex = (i + 1) % total; }
+            return ok;
+        }
+        /// <summary>Index (0..8) of the line the next key press plays; LastVoiceIndex the one played last (-1 none).</summary>
+        public int NextVoiceIndex { get; private set; }
+        public int LastVoiceIndex { get; private set; } = -1;
 
         // ---- menu entries
         void FindEntries()

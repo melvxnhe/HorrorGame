@@ -26,6 +26,7 @@ static class Program
         foreach (LookLabAction a in Enum.GetValues(typeof(LookLabAction)))
             if (!LookLabKeyMap.Find(a).HasValue) Check("key map: action listed " + a, false);
         Check("key map: every action has a binding", true);
+        Check("key map: AM4c RB-9 key - (Minus) plays the next voice line, bound once", LookLabKeyMap.Find(LookLabAction.AudioNextVoice).HasValue && LookLabKeyMap.Find(LookLabAction.AudioNextVoice).Value.Key == "Minus" && LookLabKeyMap.Find(LookLabAction.AudioNextVoice).Value.KeyLabel == "-" && LookLabKeyMap.FindConflicts().Count == 0);
         // a deliberate clash must be detected: simulate by building a list with a duplicate
         var dupTest = new List<LookLabBinding>(LookLabKeyMap.All()); dupTest.Add(new LookLabBinding(LookLabAction.LayerBleed, "W", "W", "x", "test"));
         var negative = LookLabKeyMap.FindConflicts(dupTest);

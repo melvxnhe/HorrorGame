@@ -344,7 +344,7 @@ namespace LookLab.EditorTools
             var glueGo = new GameObject("AudioGlue"); glueGo.transform.SetParent(audio, false);
             var glue = glueGo.AddComponent<LookLabAudioGlue>();
             glue.showcase = ov.showcase; glue.director = dir; glue.ui = uia; glue.voice = voice;
-            ak.director = dir; ak.ui = uia;
+            ak.director = dir; ak.ui = uia; ak.glue = glue;
 
             // ---- AM3e: microphone + meter (S§8, S§10.1 "MicInput + the meter instance"): closed by default, suspended on the menu rig (S§8.2 #5); the meter is the
             // FtfLook.UI prefab, hidden by default, fed by a PERSISTENT call FtfMicInput.onMeter -> FtfLevelMeter.SetLevel (S§8.3: no assembly reference between them)
@@ -504,6 +504,9 @@ namespace LookLab.EditorTools
                   ak != null && ak.mic == mic && ak.meter == mm && mic != null && LookLabKeyMap.FindConflicts().Count == 0 &&
                   LookLabKeyMap.Find(LookLabAction.AudioMicMeter).HasValue && LookLabKeyMap.Find(LookLabAction.AudioMicMeter).Value.Key == "V" &&
                   LookLabKeyMap.Find(LookLabAction.AudioMicInject).HasValue && LookLabKeyMap.Find(LookLabAction.AudioMicInject).Value.Key == "I", string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
+            Check(r, n + "AudioKeys key - (Minus) wired to the glue; key table has it free of clashes (AM4c RB-9)",
+                  ak != null && ak.glue == gl && gl != null && LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioNextVoice).HasValue &&
+                  LookLabKeyMap.Find(LookLabAction.AudioNextVoice).Value.Key == "Minus", string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
             Check(r, n + "key table has R, 6, 7, 8 free of clashes (LL16)", LookLabKeyMap.FindConflicts().Count == 0 && LookLabKeyMap.Find(LookLabAction.AudioAlarm).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioCar).HasValue && LookLabKeyMap.Find(LookLabAction.AudioForceLevel).HasValue &&
                   LookLabKeyMap.Find(LookLabAction.AudioEp1Exact).HasValue, string.Join("; ", LookLabKeyMap.FindConflicts().ToArray()));
