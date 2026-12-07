@@ -6,7 +6,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase 1 (the "Look Lab") is finished and on `main` since 2026-12-03.** A new session starts with [HANDOVER.md](HANDOVER.md): what exists, how to set up a fresh container, how to check that nothing is broken, traps, open items. Then DECISIONS.md for the area you touch. PLAN.md, REVIEW_LOG.md and LOOK_LOG.md are the history of phase 1.
 
-**Phase B (audio) is finished (2026-12-07)** on branch `audio-m4-review`; it is merged to `main` after the Lead's sign-off. What exists, how to check it and what is open: HANDOVER.md "Phase B (audio)". Audio rules and numbers: the "Audio (phase B)" section below. PLAN.md "Audio (Phase B)", REVIEW_LOG.md, AUDIO_LOG.md and DECISIONS.md rows A1-A105 are its history; the human's listening sign-off (HUMAN_TODO H10) is still open.
+**Phase B (audio) is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md). What exists, how to check it and what is open: HANDOVER.md "Phase B (audio)". Audio rules and numbers: the "Audio (phase B)" section below. PLAN.md "Audio (Phase B)", REVIEW_LOG.md, AUDIO_LOG.md and DECISIONS.md rows A1-A105 are its history; the human's listening sign-off (HUMAN_TODO H10) is still open.
 
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
