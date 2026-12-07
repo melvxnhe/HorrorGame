@@ -1,6 +1,6 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,4927,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 start; scene time 5.00 s
-40.0079,6923,frame,,0,1,,,,,,0.31556,1.68,1.06758,,0,F4 visual frame 6923
-40.04267,6923,notif,,0,1,,,,,,0.31556,1.68,1.06758,,0,"Show() frame 6923, sound scheduled dsp 53.9520"
-40.04267,6923,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,0.31556,1.68,1.06758,,0,scheduled dsp 53.9520 (0.0427 s ahead); notification
-55.00272,7671,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 end
+0,5670,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 start; scene time 5.00 s
+40.01849,7669,frame,,0,1,,,,,,0.31556,1.68,1.06758,,0,F4 visual frame 7669
+40.04267,7669,notif,,0,1,,,,,,0.31556,1.68,1.06758,,0,"Show() frame 7669, sound scheduled dsp 52.0107"
+40.04267,7669,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,0.31556,1.68,1.06758,,0,scheduled dsp 52.0107 (0.0213 s ahead); notification
+55.00371,8416,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f4 end

@@ -1,7 +1,7 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,460456,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-step start; scene time 95.00 s
-20.00502,461454,key,,0,1,,,,,,6.5,1.68,2.25,,0,7 force level
-20.00539,461454,level,,0,1,,,,,,6.5,1.68,2.25,,0,forced quiet target -29.14 dB
-40.00501,462451,key,,0,1,,,,,,6.5,1.68,2.25,,0,7 force level
-40.00505,462451,level,,0,1,,,,,,6.5,1.68,2.25,,0,released loud target -15.14 dB
-60.00827,463449,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-step end
+0,555044,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-step start; scene time 95.00 s
+20.01825,556044,key,,0,1,,,,,,6.5,1.68,2.25,,0,7 force level
+20.01846,556044,level,,0,1,,,,,,6.5,1.68,2.25,,0,forced quiet target -29.14 dB
+40.01734,557043,key,,0,1,,,,,,6.5,1.68,2.25,,0,7 force level
+40.01737,557043,level,,0,1,,,,,,6.5,1.68,2.25,,0,released loud target -15.14 dB
+60.01416,558042,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-step end

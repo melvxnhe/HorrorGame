@@ -1,11 +1,11 @@
-Scenario n-walk, Linux player, 2026-12-07 10:14:33Z, build commit 8034fc3
-UI panels warmed off-screen at start (game path, AM4): yes, 1329 ms
+Scenario n-walk, Linux player, 2026-12-07 22:14:13Z, build commit 698b7cd
+UI panels warmed off-screen at start (game path, AM4): yes, 1001 ms
 scenario n-walk: scene LookLab_Night, stem all, lead 95 s, profile FtfAmbience_Night
 standing at pose WalkLiving (0.50, 1.60, 0.60)
 capture started at scene time 95.00 s
 walk route: 27 waypoints (WalkRoute frames with x < 12.2)
-scenario ended at clock 80.016 s (planned 80 s)
+scenario ended at clock 80.017 s (planned 80 s)
 footsteps: 69 steps, last Carpet / FtfStep_Carpet_05, seed 2401, ep1Exact False
 ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
-FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 125049 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
-guards: frames 80.000 s, dsp 80.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02005 s, max 0.0304 s; frames > 30 ms: 1 of 3988 (0.03 %); first frame (skipped by the guards) 0.0083 s; PASS
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 166033 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 80.000 s, dsp 80.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02002 s, max 0.0221 s; frames > 30 ms: 0 of 3995 (0.00 %); first frame (skipped by the guards) 0.0074 s; PASS

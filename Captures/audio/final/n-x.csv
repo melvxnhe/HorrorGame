@@ -1,8 +1,8 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,127965,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-x start; scene time 95.00 s
-40.01703,129962,snapshot,,0,1,,,,,,0.33636,1.68,1.08349,,0,Death over 0.02 s (death stack on)
-40.0171,129962,frame,,0,1,,,,,,0.33636,1.68,1.08349,,0,X visual frame 129962
-40.04267,129962,death,,0,1,,,,,,0.33636,1.68,1.08349,,0,"on: Death snapshot, glitch + heartbeat scheduled dsp 146.8160 (visual frame 129962)"
-41.54267,129962,FtfCue_Glitch,FtfSting_Glitch,0,1,,,,Stings2D,,0.33636,1.68,1.08349,,0,"scheduled dsp 148.3160 (1.5427 s ahead); death stack, glitch swell 1.5 s after the heartbeat"
-40.04267,129962,FtfCue_Heartbeat,FtfSting_Heartbeat,0,1,,,,Stings2D,,0.33636,1.68,1.08349,,0,scheduled dsp 146.8160 (0.0213 s ahead); death stack
-55.01197,130710,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-x end
+0,168036,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-x start; scene time 95.00 s
+40.00988,170036,snapshot,,0,1,,,,,,0.33636,1.68,1.08349,,0,Death over 0.02 s (death stack on)
+40.00995,170036,frame,,0,1,,,,,,0.33636,1.68,1.08349,,0,X visual frame 170036
+40.04267,170036,death,,0,1,,,,,,0.33636,1.68,1.08349,,0,"on: Death snapshot, glitch + heartbeat scheduled dsp 144.3200 (visual frame 170036)"
+41.54267,170036,FtfCue_Glitch,FtfSting_Glitch,0,1,,,,Stings2D,,0.33636,1.68,1.08349,,0,"scheduled dsp 145.8200 (1.5427 s ahead); death stack, glitch swell 1.5 s after the heartbeat"
+40.04267,170036,FtfCue_Heartbeat,FtfSting_Heartbeat,0,1,,,,Stings2D,,0.33636,1.68,1.08349,,0,scheduled dsp 144.3200 (0.0427 s ahead); death stack
+55.01461,170786,scenario,,0,1,,,,,,0.33636,1.68,1.08349,,0,n-x end

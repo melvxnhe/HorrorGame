@@ -2,163 +2,163 @@ t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
 0,8,drone,FtfDrone_NightOpen,-11.68,1,8.2,1.5,2.2,Underscore,,0.51425,1.63589,0.58435,,1.05464,play t=0
 0,8,hum,FtfRoomHum,-18.96,1,1,0.9,5,Positional,,0.51425,1.63589,0.58435,,1.05464,play loop
 0,8,scenario,,0,1,,,,,,0.51425,1.63589,0.58435,,1.05464,n-tour start; scene time 0.35 s
-5.52533,251,bed,FtfBed_Night,-15.14,1,,,,Beds,,0.33636,1.68,1.08349,,0,play t=5.51 fadeIn 3 s
-10.02016,475,walk,,0,1,,,,,,0.33636,1.68,1.08349,,0,start
-10.21604,485,step,FtfStep_Wood_01,-0.92362,0.98893,0.6127,0.08,1.20031,Footsteps,Wood,0.58929,1.65101,1.17203,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 0 level -26.63 dB vol 0.04659
-10.93909,521,step,FtfStep_Wood_02,0.57504,0.9834,1.61682,0.08,1.60076,Footsteps,Wood,1.57816,1.64426,1.60921,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 1 level -25.13 dB vol 0.05537
-11.6631,557,step,FtfStep_Carpet_06,-0.95731,1.02919,2.62261,0.092,2.00188,Footsteps,Carpet,2.60051,1.65642,1.96876,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 2 level -26.67 dB vol 0.04641
-12.48492,598,step,FtfStep_Carpet_05,0.9254,0.98091,3.67155,0.4063,2.26932,Footsteps,Carpet,3.63261,1.96006,2.27334,,1.49999,foot 1 speed 1.5 minspd 0.9 sprint 0 idx 3 level -24.78 dB vol 0.05765
-13.36115,642,step,FtfStep_Wood_03,0.2292,1.00614,4.84802,0.08,2.87213,Footsteps,Wood,4.82872,1.64415,2.8378,,1.50001,foot 0 speed 1.5 minspd 0 sprint 0 idx 4 level -25.48 dB vol 0.05321
-14.62906,705,step,FtfStep_Carpet_04,0.22746,0.97867,4.08836,0.092,2.14082,Footsteps,Carpet,4.12789,1.65626,2.14115,,1.49998,foot 1 speed 1.5 minspd 0 sprint 0 idx 5 level -25.48 dB vol 0.0532
-15.34436,741,step,FtfStep_Carpet_06,0.67814,1.02961,3.04916,0.092,1.89112,Footsteps,Carpet,3.07904,1.65642,1.91736,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 6 level -25.03 dB vol 0.05603
-16.07109,777,step,FtfStep_Wood_08,0.62416,1.01638,1.97511,0.08,1.77089,Footsteps,Wood,2.01015,1.64463,1.75152,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 7 level -25.09 dB vol 0.05568
-17.19314,833,step,FtfStep_Wood_01,-0.54061,1.01852,1.48835,0.08,2.17635,Footsteps,Wood,1.45758,1.66314,2.16649,,1.49999,foot 0 speed 1.5 minspd 0 sprint 0 idx 8 level -26.25 dB vol 0.04869
-18.03269,875,step,FtfStep_Carpet_03,0.49897,1.01405,2.25854,0.092,2.57262,Footsteps,Carpet,2.23317,1.65622,2.54236,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 9 level -25.21 dB vol 0.05488
-19.37665,942,step,FtfStep_Carpet_06,0.59363,1.02359,2.62422,0.092,2.0421,Footsteps,Carpet,2.58312,1.65636,2.04416,,1.49999,foot 0 speed 1.5 minspd 0 sprint 0 idx 10 level -25.12 dB vol 0.05549
-20.10177,978,step,FtfStep_Carpet_02,0.63508,0.97123,3.69241,0.092,2.04873,Footsteps,Carpet,3.65767,1.65656,2.06838,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 11 level -25.07 dB vol 0.05575
-20.83515,1015,step,FtfStep_Wood_08,0.03795,1.00958,4.80048,0.08,2.15896,Footsteps,Wood,4.77,1.6477,2.13425,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 12 level -25.67 dB vol 0.05205
-21.66093,1056,step,FtfStep_Wood_02,0.54201,1.01459,5.88678,0.08,2.22554,Footsteps,Wood,5.85332,1.64412,2.24599,,1.5,foot 1 speed 1.5 minspd 0.485 sprint 0 idx 13 level -25.17 dB vol 0.05516
-22.38707,1092,step,FtfStep_Carpet_07,0.60136,1.02881,6.96946,0.09,2.24265,Footsteps,Carpet,6.93678,1.6542,2.22049,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 14 level -25.11 dB vol 0.05554
-23.10105,1128,step,FtfStep_Carpet_02,-0.85796,0.98252,8.05244,0.09,2.23562,Footsteps,Carpet,8.01985,1.65434,2.2583,,1.50003,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 15 level -26.57 dB vol 0.04695
-23.82718,1164,step,FtfStep_Carpet_06,-0.28653,1.0036,9.13403,0.09,2.22559,Footsteps,Carpet,9.10109,1.65453,2.20312,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 16 level -26 dB vol 0.05014
-24.56836,1201,step,FtfStep_Carpet_07,0.27257,1.00388,10.24509,0.09,2.21495,Footsteps,Carpet,10.21252,1.65411,2.2367,,1.50002,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 17 level -25.44 dB vol 0.05347
-25.00536,1223,tour,,0,1,,,,,,10.87722,1.71852,2.18198,,1.49998,key 8 ep1Exact on
-25.00559,1223,key,,0,1,,,,,,10.87722,1.71852,2.18198,,1.49998,8 ep1Exact
-25.00566,1223,ep1Exact,,0,1,,,,,,10.87722,1.71852,2.18198,,1.49998,on
-25.28916,1237,step,FtfStep_Carpet_08,0,1,11.32561,0.09,2.20456,Footsteps,Carpet,11.29267,1.65417,2.18302,,1.50003,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 18 level -25.71 dB vol 0.05182 ep1Exact
-26.61172,1303,step,FtfStep_Carpet_02,0,1,10.67778,0.09,2.22607,Footsteps,Carpet,10.71182,1.65429,2.20461,,1.50003,foot 1 speed 1.5 minspd 0 sprint 0 idx 19 level -25.71 dB vol 0.05182 ep1Exact
-27.33535,1339,step,FtfStep_Carpet_05,0,1,9.5955,0.09,2.22236,Footsteps,Carpet,9.62842,1.65446,2.24474,,1.49998,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 20 level -25.71 dB vol 0.05182 ep1Exact
-28.05066,1375,step,FtfStep_Carpet_03,0,1,8.51351,0.09,2.23174,Footsteps,Carpet,8.54615,1.65411,2.21013,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 21 level -25.71 dB vol 0.05182 ep1Exact
-28.77571,1411,step,FtfStep_Carpet_02,0,1,7.43174,0.09,2.24201,Footsteps,Carpet,7.46472,1.65415,2.26342,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 22 level -25.71 dB vol 0.05182 ep1Exact
-29.59449,1452,step,FtfStep_Wood_07,0,1,6.36043,0.08,2.23323,Footsteps,Wood,6.39372,1.64451,2.21124,,1.50001,foot 1 speed 1.5 minspd 0.455 sprint 0 idx 23 level -25.71 dB vol 0.05182 ep1Exact
-30.336,1489,step,FtfStep_Wood_01,0,1,5.24914,0.08,2.19016,Footsteps,Wood,5.28088,1.64411,2.21316,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 24 level -25.71 dB vol 0.05182 ep1Exact
-31.05711,1525,step,FtfStep_Carpet_01,0,1,4.173,0.092,2.09227,Footsteps,Carpet,4.20776,1.65616,2.07386,,1.50002,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 25 level -25.71 dB vol 0.05182 ep1Exact
-31.78262,1561,step,FtfStep_Carpet_01,0,1,3.11185,0.092,1.96756,Footsteps,Carpet,3.14314,1.65653,1.99225,,1.5,foot 0 speed 1.5 minspd 1.301 sprint 0 idx 26 level -25.71 dB vol 0.05182 ep1Exact
-32.58527,1601,step,FtfStep_Carpet_02,0,1,2.33178,0.092,2.52529,Footsteps,Carpet,2.31278,1.65611,2.49107,,1.49999,foot 1 speed 1.5 minspd 0 sprint 0 idx 27 level -25.71 dB vol 0.05182 ep1Exact
-34.02268,1673,step,FtfStep_Wood_04,0,1,1.90511,0.08,2.17974,Footsteps,Wood,1.93839,1.64663,2.19597,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 28 level -25.71 dB vol 0.05182 ep1Exact
-35.008,1722,tour,,0,1,,,,,,1.47302,1.64779,1.88452,,0,key 8 ep1Exact off
-35.008,1722,key,,0,1,,,,,,1.47302,1.64779,1.88452,,0,8 ep1Exact
-35.008,1722,ep1Exact,,0,1,,,,,,1.47302,1.64779,1.88452,,0,off
-35.06444,1725,step,FtfStep_Wood_02,0.70523,0.98421,1.53392,0.08,1.81887,Footsteps,Wood,1.51602,1.64429,1.85257,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 29 level -25 dB vol 0.0562
-35.79363,1761,step,FtfStep_Wood_03,0.27338,1.01026,2.60966,0.0919,1.84228,Footsteps,Wood,2.57903,1.65628,1.8168,,1.49999,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 30 level -25.44 dB vol 0.05348
-36.52879,1798,step,FtfStep_Carpet_01,-0.16146,1.01169,3.71449,0.092,1.95767,Footsteps,Carpet,3.67888,1.65611,1.97013,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 31 level -25.87 dB vol 0.05087
-37.25501,1834,step,FtfStep_Carpet_05,0.83602,1.00428,4.54446,0.092,2.60985,Footsteps,Carpet,4.54338,1.65615,2.57057,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 32 level -24.87 dB vol 0.05706
-38.77811,1910,step,FtfStep_Wood_05,-0.62191,0.97272,5.01445,0.08,2.4374,Footsteps,Wood,4.99897,1.67935,2.41167,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 33 level -26.33 dB vol 0.04824
-39.76085,1959,step,FtfStep_Carpet_04,0.90403,1.02474,4.52942,0.092,2.49081,Footsteps,Carpet,4.53174,1.6564,2.53054,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 34 level -24.81 dB vol 0.0575
-40.01453,1972,walk,,0,1,,,,,,4.25349,1.71092,2.25811,,1.5,end
-45.01382,2221,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 7 force the quiet bed level
-45.01416,2221,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,7 force level
-45.0144,2221,level,,0,1,,,,,,4.22551,1.692,2.24806,,0,forced quiet target -29.14 dB
-60.0058,2969,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 7 back to the loud level
-60.00606,2969,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,7 force level
-60.00608,2969,level,,0,1,,,,,,4.22551,1.692,2.24806,,0,released loud target -15.14 dB
-65.01053,3219,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key R alarm (off at night)
-65.01091,3219,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,R alarm
-67.01519,3319,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 6 car (no spawner at night)
-67.01554,3319,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,6 car
-70.00976,3468,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key Y soft sting (night low hit)
-70.01003,3468,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,Y soft sting
-70.01043,3468,sting,,0,1,,,,,,4.22551,1.692,2.24806,,0,Y low hit (night)
-70.0147,3468,FtfCue_StingLowHit,FtfSting_LowHit,-6.4,1,,,,Stings2D,,4.22551,1.692,2.24806,,0,key Y
-90.01087,4464,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key U located event (knock + glass)
-90.01131,4464,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,U located event
-90.01247,4464,located,,0,1,,,,,,4.22551,1.692,2.24806,,0,"U night at (10.70, 1.20, 0.30)"
-90.01269,4464,FtfCue_WindowKnock,FtfEvent_WindowKnock,-0.5,1,10.7,1.2,0.3,Located3D,,4.22551,1.692,2.24806,,0,key U
-92.54034,4590,FtfCue_GlassBreak,FtfEvent_GlassBreak,-0.5,1,10.7,1.2,0.3,Located3D,,4.22551,1.692,2.24806,,0,after the knock
-110.00254,5461,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key K big sting with pre-dip
-110.003,5461,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,K big sting
-110.00399,5461,snapshot,,0,1,,,,,,4.22551,1.692,2.24806,,0,PreScare over 0.02 s (key K)
-110.00405,5461,prescare,,0,1,,,,,,4.22551,1.692,2.24806,,0,"K: sting scheduled at t_K + 4.5 s, dsp 126.4627"
-114.516,5461,FtfCue_StingBig,FtfSting_Big_Layered,-0.4,1,,,,Stings2D,,4.22551,1.692,2.24806,,0,scheduled dsp 126.4627 (4.5213 s ahead); big sting at t_K + 4.5 s
-124.53019,6185,snapshot,,0,1,,,,,,4.22551,1.692,2.24806,,0,Play over 2 s (10 s after the sting)
-140.00827,6957,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key X death stack on
-140.00929,6957,snapshot,,0,1,,,,,,4.22551,1.692,2.24806,,0,Death over 0.02 s (death stack on)
-140.00937,6957,frame,,0,1,,,,,,4.22551,1.692,2.24806,,0,X visual frame 6957
-140.032,6957,death,,0,1,,,,,,4.22551,1.692,2.24806,,0,"on: Death snapshot, glitch + heartbeat scheduled dsp 151.9787 (visual frame 6957)"
-141.532,6957,FtfCue_Glitch,FtfSting_Glitch,0,1,,,,Stings2D,,4.22551,1.692,2.24806,,0,"scheduled dsp 153.4787 (1.5427 s ahead); death stack, glitch swell 1.5 s after the heartbeat"
-140.032,6957,FtfCue_Heartbeat,FtfSting_Heartbeat,0,1,,,,Stings2D,,4.22551,1.692,2.24806,,0,scheduled dsp 151.9787 (0.0427 s ahead); death stack
-155.01673,7706,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key X death stack off
-155.01696,7706,snapshot,,0,1,,,,,,4.22551,1.692,2.24806,,0,Play over 2 s (death stack cleared)
-155.01698,7706,death,,0,1,,,,,,4.22551,1.692,2.24806,,0,off: restore over 2 s
-165.02009,8205,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F4 notification
-165.021,8205,frame,,0,1,,,,,,4.22551,1.692,2.24806,,0,F4 visual frame 8205
-165.056,8205,notif,,0,1,,,,,,4.22551,1.692,2.24806,,0,"Show() frame 8205, sound scheduled dsp 177.0027"
-165.056,8205,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,4.22551,1.692,2.24806,,0,scheduled dsp 177.0027 (0.0427 s ahead); notification
-175.01828,8701,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F5 title card
-175.01867,8701,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F5 title card shown: no sound, beds unchanged (KS§6)"
-185.01726,9200,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F5 title card off
-185.01783,9200,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F5 title card hidden: no sound, beds unchanged (KS§6)"
-190.01347,9449,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F6 texting window open
-190.01469,9449,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F6 texting opened: no sound (Ep 1, KS§8)"
-196.00355,9748,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F6 texting window closed
-196.00413,9748,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F6 texting closed: no sound (Ep 1, KS§8)"
-200.01733,9948,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 9 options T1 on
-200.01765,9948,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,9 option T1 on
-203.008,10097,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F6 texting window open (T1: message sound)
-203.008,10097,frame,,0,1,,,,,,4.22551,1.692,2.24806,,0,F6 visual frame 10097
-203.02933,10097,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F6 texting opened: message sound (T1 on), scheduled dsp 214.9760"
-203.02933,10097,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,4.22551,1.692,2.24806,,0,scheduled dsp 214.9760 (0.0427 s ahead); incoming message
-208.01616,10347,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F6 texting window closed
-208.01653,10347,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,"F6 texting closed: no sound (Ep 1, KS§8)"
-210.00183,10446,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F5 title card (T1: bed fade)
-210.00249,10446,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,F5 title card shown: beds fade (T1 on) to -18 dB
-218.02098,10846,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F5 title card off
-218.02142,10846,ui,,0,1,,,,,,4.22551,1.692,2.24806,,0,F5 title card hidden: beds fade (T1 on) to 0 dB
-222.01012,11044,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 9 options T1 off
-222.01034,11044,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,9 option T1 off
-225.02103,11194,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 0 option T2 duck -12 dB
-225.02151,11194,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,0 option T2 duck -12 dB
-228.0067,11343,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 2 rig Sofa
-229.5109,11418,teleport,,0,1,,,,,,4.22551,1.692,2.24806,,0,1.87 m to Sofa
-229.51092,11418,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
-229.51188,11418,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
-238.01006,11842,tour,,0,1,,,,,,3.4,1.05,3.8,,0,key 3 rig Desk
-239.50665,11917,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
-239.50667,11917,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
-239.50714,11917,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
-248.00601,12341,tour,,0,1,,,,,,4.85,1.2,1.5,,0,key 4 rig Bed
-249.5102,12416,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
-249.51022,12416,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
-249.51053,12416,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
-249.52973,12417,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -29.14 dB
-258.0023,12838,tour,,0,1,,,,,,14.7,1.25,3.1,,0,key 1 rig Walking
-259.50717,12913,teleport,,0,1,,,,,,14.7,1.25,3.1,,0,10.52 m to Walking
-259.50719,12913,rig,Walking,0,1,4.22551,1.692,2.24806,,,4.22551,1.692,2.24806,,0,swap
-259.5077,12913,listener,Walking,0,1,4.22551,1.692,2.24806,,,4.22551,1.692,2.24806,,0,after swap
-259.52643,12914,zone,,0,1,,,,,,4.22551,1.692,2.24806,,0,Loud (default) loud target -15.14 dB
-266.00912,13237,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key 0 option T2 duck 0 dB
-266.00932,13237,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,0 option T2 duck 0 dB
-268.01492,13337,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key F7 menu
-269.51853,13412,mic,,0,1,,,,,,4.22551,1.692,2.24806,,0,suspended (menu): Off
-269.52533,13412,menu,,0,1,,,,,,4.22551,1.692,2.24806,,0,swap in: Menu snapshot (0 s) + drone
-269.51913,13412,snapshot,,0,1,,,,,,4.22551,1.692,2.24806,,0,Menu over 0 s (menu rig active)
-269.51922,13412,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,4.22551,1.692,2.24806,,0,play loop
-269.51923,13412,teleport,,0,1,,,,,,4.22551,1.692,2.24806,,0,6.37 m to Menu
-269.51924,13412,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
-269.51962,13412,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
-272.00493,13536,tour,,0,1,,,,,,3,1.5,-4,,0,menu hover
-272.00554,13536,ui,,0,1,,,,,,3,1.5,-4,,0,menu hover
-272.00566,13536,FtfCue_UiHover,FtfUI_Hover,0,1,,,,UI,,3,1.5,-4,,0,menu hover
-274.00533,13636,tour,,0,1,,,,,,3,1.5,-4,,0,menu click
-274.00533,13636,ui,,0,1,,,,,,3,1.5,-4,,0,menu click
-274.00533,13636,FtfCue_UiClick,FtfUI_Click,0,1,,,,UI,,3,1.5,-4,,0,menu click
-280.00503,13935,tour,,0,1,,,,,,3,1.5,-4,,0,key F7 menu off
-281.50983,14010,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
-281.51015,14010,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
-281.51467,14010,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
-281.51017,14010,teleport,,0,1,,,,,,3,1.5,-4,,0,6.37 m to Walking
-281.51018,14010,rig,Walking,0,1,4.22551,1.692,2.24806,,,4.22551,1.692,2.24806,,0,swap
-281.51052,14010,listener,Walking,0,1,4.22551,1.692,2.24806,,,4.22551,1.692,2.24806,,0,after swap
-285.02041,14185,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key V mic meter on (mic open)
-285.02183,14185,mic,,0,1,,,,,,4.22551,1.692,2.24806,,0,open: Unavailable (no recording device)
-285.02189,14185,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,V mic meter on (mic Unavailable: no recording device)
-288.00423,14334,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key I mic inject -5 dBFS
-288.00458,14334,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,I mic inject -5 dBFS
-288.0047,14334,mic,,0,1,,,,,,4.22551,1.692,2.24806,,0,inject -5.0 dBFS
-291.01415,14484,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key I mic inject -5 dBFS
-291.0144,14484,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,I mic inject -5 dBFS
-291.01442,14484,mic,,0,1,,,,,,4.22551,1.692,2.24806,,0,inject -5.0 dBFS
-294.01345,14634,tour,,0,1,,,,,,4.22551,1.692,2.24806,,0,key V mic meter off (mic closed)
-294.01391,14634,mic,,0,1,,,,,,4.22551,1.692,2.24806,,0,close
-294.01395,14634,key,,0,1,,,,,,4.22551,1.692,2.24806,,0,V mic meter off (mic Off)
-300.00696,14933,scenario,,0,1,,,,,,4.22551,1.692,2.24806,,0,n-tour end
+5.504,259,bed,FtfBed_Night,-15.14,1,,,,Beds,,0.33636,1.68,1.08349,,0,play t=5.5 fadeIn 3 s
+10.01452,484,walk,,0,1,,,,,,0.33636,1.68,1.08349,,0,start
+10.21681,494,step,FtfStep_Wood_01,-0.92362,0.98893,0.6125,0.08,1.20031,Footsteps,Wood,0.5891,1.65101,1.17203,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 0 level -26.63 dB vol 0.04659
+10.92939,530,step,FtfStep_Wood_02,0.57504,0.9834,1.61635,0.08,1.60063,Footsteps,Wood,1.57766,1.64426,1.60907,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 1 level -25.13 dB vol 0.05537
+11.65415,566,step,FtfStep_Carpet_06,-0.95731,1.02919,2.62113,0.092,2.00133,Footsteps,Carpet,2.59911,1.65642,1.96825,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 2 level -26.67 dB vol 0.04641
+12.45897,606,step,FtfStep_Carpet_05,0.9254,0.98091,3.64396,0.39554,2.25513,Footsteps,Carpet,3.60439,1.94726,2.26062,,1.5,foot 1 speed 1.5 minspd 0.9 sprint 0 idx 3 level -24.78 dB vol 0.05765
+13.34942,651,step,FtfStep_Wood_03,0.2292,1.00614,4.84721,0.08,2.87171,Footsteps,Wood,4.82789,1.64413,2.83754,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 4 level -25.48 dB vol 0.05321
+14.61902,714,step,FtfStep_Carpet_04,0.22746,0.97867,4.08771,0.092,2.14046,Footsteps,Carpet,4.12717,1.65621,2.14095,,1.49999,foot 1 speed 1.5 minspd 0 sprint 0 idx 5 level -25.48 dB vol 0.0532
+15.33478,750,step,FtfStep_Carpet_06,0.67814,1.02961,3.04722,0.092,1.89076,Footsteps,Carpet,3.07721,1.65635,1.91686,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 6 level -25.03 dB vol 0.05603
+16.05984,786,step,FtfStep_Wood_08,0.62416,1.01638,1.97214,0.08,1.77055,Footsteps,Wood,2.0071,1.64455,1.75132,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 7 level -25.09 dB vol 0.05568
+17.18224,842,step,FtfStep_Wood_01,-0.54061,1.01852,1.4683,0.08,2.19126,Footsteps,Wood,1.43789,1.66737,2.18398,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 8 level -26.25 dB vol 0.04869
+18.04386,885,step,FtfStep_Carpet_03,0.49897,1.01405,2.24866,0.092,2.55589,Footsteps,Carpet,2.22286,1.65618,2.52615,,1.50001,foot 1 speed 1.5 minspd 0 sprint 0 idx 9 level -25.21 dB vol 0.05488
+19.38009,952,step,FtfStep_Carpet_06,0.59363,1.02359,2.57607,0.092,2.07006,Footsteps,Carpet,2.53657,1.6563,2.0729,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 10 level -25.12 dB vol 0.05549
+20.10528,988,step,FtfStep_Carpet_02,0.63508,0.97123,3.63291,0.092,2.0429,Footsteps,Carpet,3.5982,1.65648,2.0624,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 11 level -25.07 dB vol 0.05575
+20.84324,1025,step,FtfStep_Wood_08,0.03795,1.00958,4.73834,0.08954,2.15262,Footsteps,Wood,4.70794,1.65599,2.12808,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 12 level -25.67 dB vol 0.05205
+21.66125,1066,step,FtfStep_Wood_02,0.54201,1.01459,5.82301,0.08,2.22332,Footsteps,Wood,5.78953,1.64411,2.24363,,1.5,foot 1 speed 1.5 minspd 0.485 sprint 0 idx 13 level -25.17 dB vol 0.05516
+22.38712,1102,step,FtfStep_Carpet_07,0.60136,1.02881,6.90371,0.09,2.24224,Footsteps,Carpet,6.8711,1.65417,2.2202,,1.50002,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 14 level -25.11 dB vol 0.05554
+23.10091,1138,step,FtfStep_Carpet_02,-0.85796,0.98252,7.98454,0.09,2.23621,Footsteps,Carpet,7.95201,1.65429,2.25876,,1.50001,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 15 level -26.57 dB vol 0.04695
+23.82662,1174,step,FtfStep_Carpet_06,-0.28653,1.0036,9.06484,0.09,2.22624,Footsteps,Carpet,9.03191,1.65447,2.20389,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 16 level -26 dB vol 0.05014
+24.56271,1211,step,FtfStep_Carpet_07,0.27257,1.00388,10.17543,0.09,2.21562,Footsteps,Carpet,10.1429,1.65411,2.23724,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 17 level -25.44 dB vol 0.05347
+25.00825,1233,tour,,0,1,,,,,,10.80774,1.71825,2.18256,,1.50002,key 8 ep1Exact on
+25.00843,1233,key,,0,1,,,,,,10.80774,1.71825,2.18256,,1.50002,8 ep1Exact
+25.0085,1233,ep1Exact,,0,1,,,,,,10.80774,1.71825,2.18256,,1.50002,on
+25.28865,1247,step,FtfStep_Carpet_08,0,1,11.25636,0.09,2.20523,Footsteps,Carpet,11.22342,1.65415,2.18382,,1.50004,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 18 level -25.71 dB vol 0.05182 ep1Exact
+26.61038,1313,step,FtfStep_Carpet_02,0,1,10.73003,0.09,2.22717,Footsteps,Carpet,10.76338,1.65425,2.20581,,1.49997,foot 1 speed 1.5 minspd 0 sprint 0 idx 19 level -25.71 dB vol 0.05182 ep1Exact
+27.32484,1349,step,FtfStep_Carpet_05,0,1,9.64907,0.09,2.22183,Footsteps,Carpet,9.6819,1.6544,2.24427,,1.49998,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 20 level -25.71 dB vol 0.05182 ep1Exact
+28.04972,1385,step,FtfStep_Carpet_03,0,1,8.568,0.09,2.23122,Footsteps,Carpet,8.60053,1.65462,2.20798,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 21 level -25.71 dB vol 0.05182 ep1Exact
+28.78655,1422,step,FtfStep_Carpet_02,0,1,7.45645,0.09,2.24178,Footsteps,Carpet,7.48944,1.65413,2.26306,,1.50001,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 22 level -25.71 dB vol 0.05182 ep1Exact
+29.60528,1463,step,FtfStep_Wood_07,0,1,6.38667,0.08,2.23392,Footsteps,Wood,6.41991,1.64444,2.21207,,1.5,foot 1 speed 1.5 minspd 0.457 sprint 0 idx 23 level -25.71 dB vol 0.05182 ep1Exact
+30.35192,1500,step,FtfStep_Wood_01,0,1,5.27635,0.08,2.19155,Footsteps,Wood,5.30799,1.6441,2.2144,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 24 level -25.71 dB vol 0.05182 ep1Exact
+31.06812,1536,step,FtfStep_Carpet_01,0,1,4.20013,0.092,2.09505,Footsteps,Carpet,4.2349,1.65614,2.07679,,1.49999,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 25 level -25.71 dB vol 0.05182 ep1Exact
+31.79455,1572,step,FtfStep_Carpet_01,0,1,3.13929,0.092,1.96897,Footsteps,Carpet,3.17066,1.65646,1.99352,,1.5,foot 0 speed 1.5 minspd 1.304 sprint 0 idx 26 level -25.71 dB vol 0.05182 ep1Exact
+32.59183,1612,step,FtfStep_Carpet_02,0,1,2.33198,0.092,2.49582,Footsteps,Carpet,2.31297,1.65611,2.46171,,1.49999,foot 1 speed 1.5 minspd 0 sprint 0 idx 27 level -25.71 dB vol 0.05182 ep1Exact
+34.03297,1684,step,FtfStep_Wood_04,0,1,1.93435,0.08,2.17307,Footsteps,Wood,1.96584,1.64935,2.19054,,1.5,foot 0 speed 1.5 minspd 0 sprint 0 idx 28 level -25.71 dB vol 0.05182 ep1Exact
+35.01492,1733,tour,,0,1,,,,,,1.44917,1.64873,1.90541,,1.5,key 8 ep1Exact off
+35.0151,1733,key,,0,1,,,,,,1.44917,1.64873,1.90541,,1.5,8 ep1Exact
+35.01511,1733,ep1Exact,,0,1,,,,,,1.44917,1.64873,1.90541,,1.5,off
+35.07917,1736,step,FtfStep_Wood_02,0.70523,0.98421,1.50521,0.08,1.83272,Footsteps,Wood,1.48991,1.64441,1.86751,,1.5,foot 1 speed 1.5 minspd 0 sprint 0 idx 29 level -25 dB vol 0.0562
+35.79231,1772,step,FtfStep_Wood_03,0.27338,1.01026,2.57691,0.09182,1.83966,Footsteps,Wood,2.54631,1.65612,1.81434,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 30 level -25.44 dB vol 0.05348
+36.51823,1808,step,FtfStep_Carpet_01,-0.16146,1.01169,3.65391,0.092,1.94401,Footsteps,Carpet,3.61899,1.65661,1.96353,,1.5,foot 1 speed 1.5 minspd 1.5 sprint 0 idx 31 level -25.87 dB vol 0.05087
+37.25274,1845,step,FtfStep_Carpet_05,0.83602,1.00428,4.52599,0.092,2.58423,Footsteps,Carpet,4.52476,1.65613,2.54504,,1.5,foot 0 speed 1.5 minspd 1.5 sprint 0 idx 32 level -24.87 dB vol 0.05706
+38.8031,1922,step,FtfStep_Wood_05,-0.62191,0.97272,5.01402,0.08,2.43742,Footsteps,Wood,4.99855,1.67935,2.41168,,1.50001,foot 1 speed 1.5 minspd 0 sprint 0 idx 33 level -26.33 dB vol 0.04824
+39.77482,1971,step,FtfStep_Carpet_04,0.90403,1.02474,4.53145,0.092,2.49413,Footsteps,Carpet,4.53382,1.65634,2.53382,,1.49999,foot 0 speed 1.5 minspd 0 sprint 0 idx 34 level -24.81 dB vol 0.0575
+40,1982,walk,,0,1,,,,,,4.30248,1.69989,2.3007,,1.49999,end
+45.00981,2232,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 7 force the quiet bed level
+45.01025,2232,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,7 force level
+45.01068,2232,level,,0,1,,,,,,4.27673,1.692,2.28615,,0,forced quiet target -29.14 dB
+60.01877,2982,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 7 back to the loud level
+60.01905,2982,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,7 force level
+60.01908,2982,level,,0,1,,,,,,4.27673,1.692,2.28615,,0,released loud target -15.14 dB
+65.00635,3231,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key R alarm (off at night)
+65.00663,3231,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,R alarm
+67.01433,3331,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 6 car (no spawner at night)
+67.01468,3331,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,6 car
+70.01633,3481,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key Y soft sting (night low hit)
+70.01671,3481,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,Y soft sting
+70.01732,3481,sting,,0,1,,,,,,4.27673,1.692,2.28615,,0,Y low hit (night)
+70.02124,3481,FtfCue_StingLowHit,FtfSting_LowHit,-6.4,1,,,,Stings2D,,4.27673,1.692,2.28615,,0,key Y
+90.00223,4477,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key U located event (knock + glass)
+90.00251,4477,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,U located event
+90.00324,4477,located,,0,1,,,,,,4.27673,1.692,2.28615,,0,"U night at (10.70, 1.20, 0.30)"
+90.00334,4477,FtfCue_WindowKnock,FtfEvent_WindowKnock,-0.5,1,10.7,1.2,0.3,Located3D,,4.27673,1.692,2.28615,,0,key U
+92.51911,4603,FtfCue_GlassBreak,FtfEvent_GlassBreak,-0.5,1,10.7,1.2,0.3,Located3D,,4.27673,1.692,2.28615,,0,after the knock
+110.01213,5476,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key K big sting with pre-dip
+110.01247,5476,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,K big sting
+110.01353,5476,snapshot,,0,1,,,,,,4.27673,1.692,2.28615,,0,PreScare over 0.02 s (key K)
+110.01361,5476,prescare,,0,1,,,,,,4.27673,1.692,2.28615,,0,"K: sting scheduled at t_K + 4.5 s, dsp 124.6493"
+114.516,5476,FtfCue_StingBig,FtfSting_Big_Layered,-0.4,1,,,,Stings2D,,4.27673,1.692,2.28615,,0,scheduled dsp 124.6493 (4.5213 s ahead); big sting at t_K + 4.5 s
+124.52974,6201,snapshot,,0,1,,,,,,4.27673,1.692,2.28615,,0,Play over 2 s (10 s after the sting)
+140.01874,6975,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key X death stack on
+140.01941,6975,snapshot,,0,1,,,,,,4.27673,1.692,2.28615,,0,Death over 0.02 s (death stack on)
+140.01954,6975,frame,,0,1,,,,,,4.27673,1.692,2.28615,,0,X visual frame 6975
+140.05333,6975,death,,0,1,,,,,,4.27673,1.692,2.28615,,0,"on: Death snapshot, glitch + heartbeat scheduled dsp 150.1867 (visual frame 6975)"
+141.55333,6975,FtfCue_Glitch,FtfSting_Glitch,0,1,,,,Stings2D,,4.27673,1.692,2.28615,,0,"scheduled dsp 151.6867 (1.5427 s ahead); death stack, glitch swell 1.5 s after the heartbeat"
+140.05333,6975,FtfCue_Heartbeat,FtfSting_Heartbeat,0,1,,,,Stings2D,,4.27673,1.692,2.28615,,0,scheduled dsp 150.1867 (0.0427 s ahead); death stack
+155.01593,7724,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key X death stack off
+155.01617,7724,snapshot,,0,1,,,,,,4.27673,1.692,2.28615,,0,Play over 2 s (death stack cleared)
+155.01619,7724,death,,0,1,,,,,,4.27673,1.692,2.28615,,0,off: restore over 2 s
+165.00808,8223,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F4 notification
+165.00912,8223,frame,,0,1,,,,,,4.27673,1.692,2.28615,,0,F4 visual frame 8223
+165.03467,8223,notif,,0,1,,,,,,4.27673,1.692,2.28615,,0,"Show() frame 8223, sound scheduled dsp 175.1680"
+165.03467,8223,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,4.27673,1.692,2.28615,,0,scheduled dsp 175.1680 (0.0427 s ahead); notification
+175.00488,8721,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F5 title card
+175.00591,8721,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,F5 title card shown: beds fade (T1 on) to -18 dB
+185.01144,9221,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F5 title card off
+185.01177,9221,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,F5 title card hidden: beds fade (T1 on) to 0 dB
+190.01292,9471,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F6 texting window open
+190.01392,9471,frame,,0,1,,,,,,4.27673,1.692,2.28615,,0,F6 visual frame 9471
+190.03733,9471,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F6 texting opened: message sound (T1 on), scheduled dsp 200.1707"
+190.03733,9471,FtfCue_Notification,FtfUI_Notification,-4.5,1,,,,UI,,4.27673,1.692,2.28615,,0,scheduled dsp 200.1707 (0.0427 s ahead); incoming message
+196.00438,9770,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F6 texting window closed
+196.00488,9770,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F6 texting closed: no sound (Ep 1, KS§8)"
+200.00717,9970,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 9 options T1 off (default on since A106)
+200.00765,9970,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,9 option T1 off
+203.00564,10120,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F6 texting window open (T1 off: no sound)
+203.00605,10120,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F6 texting opened: no sound (Ep 1, KS§8)"
+208.01605,10370,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F6 texting window closed
+208.01652,10370,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F6 texting closed: no sound (Ep 1, KS§8)"
+210.00082,10469,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F5 title card (T1 off: no bed fade)
+210.00134,10469,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F5 title card shown: no sound, beds unchanged (KS§6)"
+218.01097,10869,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F5 title card off
+218.0112,10869,ui,,0,1,,,,,,4.27673,1.692,2.28615,,0,"F5 title card hidden: no sound, beds unchanged (KS§6)"
+222.01354,11069,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 9 options T1 on again
+222.01371,11069,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,9 option T1 on
+225.02079,11219,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 0 option T2 duck -12 dB
+225.0212,11219,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,0 option T2 duck -12 dB
+228.00647,11368,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 2 rig Sofa
+229.49955,11443,teleport,,0,1,,,,,,4.27673,1.692,2.28615,,0,1.86 m to Sofa
+229.49957,11443,rig,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,swap
+229.50057,11443,listener,Sofa,0,1,3.4,1.05,3.8,,,3.4,1.05,3.8,,0,after swap
+238.01326,11868,tour,,0,1,,,,,,3.4,1.05,3.8,,0,key 3 rig Desk
+239.51776,11943,teleport,,0,1,,,,,,3.4,1.05,3.8,,0,2.72 m to Desk
+239.51778,11943,rig,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,swap
+239.51821,11943,listener,Desk,0,1,4.85,1.2,1.5,,,4.85,1.2,1.5,,0,after swap
+248.01691,12368,tour,,0,1,,,,,,4.85,1.2,1.5,,0,key 4 rig Bed
+249.52057,12443,teleport,,0,1,,,,,,4.85,1.2,1.5,,0,9.98 m to Bed
+249.52058,12443,rig,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,swap
+249.52107,12443,listener,Bed,0,1,14.7,1.25,3.1,,,14.7,1.25,3.1,,0,after swap
+249.54118,12444,zone,,0,1,,,,,,14.7,1.25,3.1,,0,Quiet_Bedroom quiet target -29.14 dB
+258.00283,12865,tour,,0,1,,,,,,14.7,1.25,3.1,,0,key 1 rig Walking
+259.50742,12940,teleport,,0,1,,,,,,14.7,1.25,3.1,,0,10.46 m to Walking
+259.50744,12940,rig,Walking,0,1,4.27673,1.692,2.28615,,,4.27673,1.692,2.28615,,0,swap
+259.50808,12940,listener,Walking,0,1,4.27673,1.692,2.28615,,,4.27673,1.692,2.28615,,0,after swap
+259.52764,12941,zone,,0,1,,,,,,4.27673,1.692,2.28615,,0,Loud (default) loud target -15.14 dB
+266.01077,13265,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key 0 option T2 duck 0 dB
+266.01093,13265,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,0 option T2 duck 0 dB
+268.01722,13365,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key F7 menu
+269.52533,13440,menu,,0,1,,,,,,4.27673,1.692,2.28615,,0,swap in: Menu snapshot (0 s) + drone
+269.51936,13440,snapshot,,0,1,,,,,,4.27673,1.692,2.28615,,0,Menu over 0 s (menu rig active)
+269.51941,13440,mdrone,FtfMenu_Drone,0,1,,,,MenuMusic,,4.27673,1.692,2.28615,,0,play loop
+269.51946,13440,mic,,0,1,,,,,,4.27673,1.692,2.28615,,0,suspended (menu): Off
+269.51947,13440,teleport,,0,1,,,,,,4.27673,1.692,2.28615,,0,6.42 m to Menu
+269.51947,13440,rig,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,swap
+269.51988,13440,listener,Menu,0,1,3,1.5,-4,,,3,1.5,-4,,0,after swap
+272.01502,13565,tour,,0,1,,,,,,3,1.5,-4,,0,menu hover
+272.01548,13565,ui,,0,1,,,,,,3,1.5,-4,,0,menu hover
+272.01557,13565,FtfCue_UiHover,FtfUI_Hover,0,1,,,,UI,,3,1.5,-4,,0,menu hover
+274.00564,13664,tour,,0,1,,,,,,3,1.5,-4,,0,menu click
+274.00603,13664,ui,,0,1,,,,,,3,1.5,-4,,0,menu click
+274.00609,13664,FtfCue_UiClick,FtfUI_Click,0,1,,,,UI,,3,1.5,-4,,0,menu click
+280.00807,13964,tour,,0,1,,,,,,3,1.5,-4,,0,key F7 menu off
+281.51143,14039,snapshot,,0,1,,,,,,3,1.5,-4,,0,Play over 0 s (menu rig left)
+281.51467,14039,menu,,0,1,,,,,,3,1.5,-4,,0,"swap out: Play snapshot, drone stopped"
+281.51148,14039,mic,,0,1,,,,,,3,1.5,-4,,0,resumed: Off
+281.51149,14039,teleport,,0,1,,,,,,3,1.5,-4,,0,6.42 m to Walking
+281.51149,14039,rig,Walking,0,1,4.27673,1.692,2.28615,,,4.27673,1.692,2.28615,,0,swap
+281.51199,14039,listener,Walking,0,1,4.27673,1.692,2.28615,,,4.27673,1.692,2.28615,,0,after swap
+285.00889,14214,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key V mic meter on (mic open)
+285.01016,14214,mic,,0,1,,,,,,4.27673,1.692,2.28615,,0,open: Unavailable (no recording device)
+285.01021,14214,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,V mic meter on (mic Unavailable: no recording device)
+288.00569,14364,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key I mic inject -5 dBFS
+288.00591,14364,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,I mic inject -5 dBFS
+288.00601,14364,mic,,0,1,,,,,,4.27673,1.692,2.28615,,0,inject -5.0 dBFS
+291.01517,14514,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key I mic inject -5 dBFS
+291.01535,14514,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,I mic inject -5 dBFS
+291.01537,14514,mic,,0,1,,,,,,4.27673,1.692,2.28615,,0,inject -5.0 dBFS
+294.01385,14664,tour,,0,1,,,,,,4.27673,1.692,2.28615,,0,key V mic meter off (mic closed)
+294.01416,14664,mic,,0,1,,,,,,4.27673,1.692,2.28615,,0,close
+294.01418,14664,key,,0,1,,,,,,4.27673,1.692,2.28615,,0,V mic meter off (mic Off)
+300.01833,14964,scenario,,0,1,,,,,,4.27673,1.692,2.28615,,0,n-tour end

@@ -1,5 +1,5 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,4450,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-alarm start; scene time 5.00 s
-5.01333,4700,key,,0,1,,,,,,14.7,1.25,3.1,,0,R alarm
-5.01333,4700,alarm,FtfAlarmClock_Loop,0,1,13.5,0.75,3.77,Props,,14.7,1.25,3.1,,0,start fade 15 s
-25.0183,5698,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-alarm end
+0,4552,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-alarm start; scene time 5.00 s
+5.01068,4803,key,,0,1,,,,,,14.7,1.25,3.1,,0,R alarm
+5.01115,4803,alarm,FtfAlarmClock_Loop,0,1,13.5,0.75,3.77,Props,,14.7,1.25,3.1,,0,start fade 15 s
+25.00845,5802,scenario,,0,1,,,,,,14.7,1.25,3.1,,0,e-alarm end

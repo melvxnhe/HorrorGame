@@ -1,7 +1,7 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,19760,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-u start; scene time 5.00 s
-40.00737,21755,key,,0,1,,,,,,6.5,1.68,2.25,,0,U located event
-40.00815,21755,located,,0,1,,,,,,6.5,1.68,2.25,,0,"U night at (10.70, 1.20, 0.30)"
-40.0112,21755,FtfCue_WindowKnock,FtfEvent_WindowKnock,-0.5,1,10.7,1.2,0.3,Located3D,,6.5,1.68,2.25,,0,key U
-42.52442,21881,FtfCue_GlassBreak,FtfEvent_GlassBreak,-0.5,1,10.7,1.2,0.3,Located3D,,6.5,1.68,2.25,,0,after the knock
-70.01378,23251,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-u end
+0,24724,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-u start; scene time 5.00 s
+40.01722,26722,key,,0,1,,,,,,6.5,1.68,2.25,,0,U located event
+40.01824,26722,located,,0,1,,,,,,6.5,1.68,2.25,,0,"U night at (10.70, 1.20, 0.30)"
+40.02299,26722,FtfCue_WindowKnock,FtfEvent_WindowKnock,-0.5,1,10.7,1.2,0.3,Located3D,,6.5,1.68,2.25,,0,key U
+42.5546,26849,FtfCue_GlassBreak,FtfEvent_GlassBreak,-0.5,1,10.7,1.2,0.3,Located3D,,6.5,1.68,2.25,,0,after the knock
+70.0031,28219,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-u end
