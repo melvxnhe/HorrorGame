@@ -1,0 +1,609 @@
+### /home/user/HorrorGame/Captures/audio/final/e-walk.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-walk --events /home/user/HorrorGame/Captures/audio/final/e-walk.csv --target A-ANCH,A-BED,A-HUM,A-LRA --tod e
+PASS e-walk.wav A-ANCH.lufs_i -30.819 [-31.5,-28.5]
+PASS e-walk.wav A-BED.st_p50_lufs -31.13 [-32.1,-30.1]
+PASS e-walk.wav A-HUM.st_p50_lufs -48.653 [-50.6,-46.6]
+PASS e-walk.wav A-LRA.lra_lu 1.655 <=6
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-walk.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-walk --events /home/user/HorrorGame/Captures/audio/final/n-walk.csv --target A-BED,A-LRA --tod n
+PASS n-walk.wav A-BED.st_p50_lufs -39.653 [-40.6,-38.6]
+PASS n-walk.wav A-LRA.lra_lu 2.473 <=6
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-walk_Beds.wav --target A-SPEC --tod e
+INFO e-walk_Beds.wav stem.Beds missing->using_main_wav --stem-dir
+PASS e-walk_Beds.wav A-SPEC.share_below_250hz 0.844 >=0.8
+PASS e-walk_Beds.wav A-SPEC.presence_db -50.97 <=-30
+PASS e-walk_Beds.wav A-SPEC.centroid_hz 177.133 [120,300]
+SUMMARY PASS=3 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-walk_Beds.wav --target A-SPEC --tod n
+INFO n-walk_Beds.wav stem.Beds missing->using_main_wav --stem-dir
+PASS n-walk_Beds.wav A-SPEC.share_below_250hz 0.883 >=0.8
+PASS n-walk_Beds.wav A-SPEC.presence_db -35.465 <=-30
+PASS n-walk_Beds.wav A-SPEC.centroid_hz 164.878 [120,300]
+SUMMARY PASS=3 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-quiet_Beds.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-quiet --events /home/user/HorrorGame/Captures/audio/final/e-quiet_Beds.csv --target A-QUIET --tod e
+PASS e-quiet_Beds.wav A-QUIET.st_p50_lufs -43.172 [-44.1,-42.1]
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-quiet.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-quiet --events /home/user/HorrorGame/Captures/audio/final/n-quiet.csv --target A-QUIET,A-SIL --tod n
+PASS n-quiet.wav A-QUIET.st_p50_lufs -53.555 [-54.6,-52.6]
+PASS n-quiet.wav A-SIL.silence_share 0 <=0.02
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-step_Beds.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-step --events /home/user/HorrorGame/Captures/audio/final/e-step_Beds.csv --target A-STEP-BED,A-RAMP --tod e --cue-regex ^level$ --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav
+PASS e-step_Beds.wav A-STEP-BED.ref_residual_median_db -27.548 <=-20
+INFO e-step_Beds.wav A-STEP-BED.st_windows_signed_db@20.006s -12.98 -
+INFO e-step_Beds.wav A-STEP-BED.gain_before_after_db@20.006s -6.94/-18.95 -
+PASS e-step_Beds.wav A-STEP-BED.abs_gain_db@20.006s 12.008 [11.7,12.3]
+INFO e-step_Beds.wav A-STEP-BED.st_windows_signed_db@40s 10.45 -
+INFO e-step_Beds.wav A-STEP-BED.gain_before_after_db@40s -18.95/-6.96 -
+PASS e-step_Beds.wav A-STEP-BED.abs_gain_db@40s 11.997 [11.7,12.3]
+INFO e-step_Beds.wav A-RAMP.gain_change_db@20.006s -12.013 -
+PASS e-step_Beds.wav A-RAMP.t10_90_gain_s@20.006s 0.6 [0.52,0.68]
+INFO e-step_Beds.wav A-RAMP.gain_change_db@40s 12.001 -
+PASS e-step_Beds.wav A-RAMP.t10_90_gain_s@40s 0.616 [0.52,0.68]
+SUMMARY PASS=5 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-step_Beds.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-step --events /home/user/HorrorGame/Captures/audio/final/n-step_Beds.csv --target A-STEP-BED,A-RAMP --tod n --cue-regex ^level$ --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Night.wav
+PASS n-step_Beds.wav A-STEP-BED.ref_residual_median_db -28.038 <=-20
+INFO n-step_Beds.wav A-STEP-BED.st_windows_signed_db@20.017s -12.674 -
+INFO n-step_Beds.wav A-STEP-BED.gain_before_after_db@20.017s -15.16/-29.16 -
+PASS n-step_Beds.wav A-STEP-BED.abs_gain_db@20.017s 13.997 [13.7,14.3]
+INFO n-step_Beds.wav A-STEP-BED.st_windows_signed_db@40.008s 11.335 -
+INFO n-step_Beds.wav A-STEP-BED.gain_before_after_db@40.008s -29.16/-15.16 -
+PASS n-step_Beds.wav A-STEP-BED.abs_gain_db@40.008s 13.994 [13.7,14.3]
+INFO n-step_Beds.wav A-RAMP.gain_change_db@20.017s -14.014 -
+PASS n-step_Beds.wav A-RAMP.t10_90_gain_s@20.017s 0.616 [0.52,0.68]
+INFO n-step_Beds.wav A-RAMP.gain_change_db@40.008s 13.998 -
+PASS n-step_Beds.wav A-RAMP.t10_90_gain_s@40.008s 0.6 [0.52,0.68]
+SUMMARY PASS=5 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-open_Beds.wav --target A-DRONE --tod n --stem-dir /tmp/tmp.1AQkMpZeav/n-open --events /home/user/HorrorGame/Captures/audio/final/n-open_Beds.csv
+PASS n-open_Beds.wav A-DRONE.st_p50_lufs -38.606 [-40.6,-36.6]
+PASS n-open_Beds.wav A-DRONE.p95_minus_p50_lu 7.978 [5,9]
+INFO n-open_Beds.wav A-DRONE.capture_start_scene_time_s 0.35 -
+PASS n-open_Beds.wav A-DRONE.beds_silent_before_5.5s -inf <-80dBFS
+PASS n-open_Beds.wav A-DRONE.bed_play_scene_time_s (event log stamp) 5.52 [5.48,5.52]
+PASS n-open_Beds.wav A-DRONE.bed_onset_minus_log_row_s -0.009 [-0.041,0.041]
+SUMMARY PASS=5 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --target A-FEET-E --tod e --events /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.csv
+INFO e-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO e-feet_Footsteps.wav A-FEET-E.window onset_matched_86_of_86_clip_found_86_of_86_onset_minus_stamp_ms_mean_-8.3_min_-18.3_max_2.9 onset..onset+clip_len/pitch(S§11.3)
+PASS e-feet_Footsteps.wav A-FEET-E.onsets_matched 86/86 every_step_has_an_audio_onset_within_50ms
+INFO e-feet_Footsteps.wav A-FEET-E.n_steps 86 -
+PASS e-feet_Footsteps.wav A-FEET-E.median_k_level_lufs -35.501 [-37.5,-33.5]
+PASS e-feet_Footsteps.wav A-CARPET.median_diff_lu 0.393 [-2,2]
+SUMMARY PASS=3 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --target A-INT --mode walk --events /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.csv
+INFO e-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO e-feet_Footsteps.wav A-INT.selection by_speed_walk_1.5_m/s_tol_5%_kept_53_excluded_32_of_85 -
+INFO e-feet_Footsteps.wav A-INT.log_steps 54 -
+PASS e-feet_Footsteps.wav A-INT.log_mean_walk_s 0.725 [0.705,0.745]
+PASS e-feet_Footsteps.wav A-INT.log_sd_s 0.012 <=0.03
+INFO e-feet_Footsteps.wav A-INT.detected_onsets 86 -
+INFO e-feet_Footsteps.wav A-INT.detected_pairs 53 -
+PASS e-feet_Footsteps.wav A-INT.detected_mean_walk_s 0.725 [0.705,0.745]
+PASS e-feet_Footsteps.wav A-INT.detected_sd_s 0.014 <=0.03
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --target A-INT --mode sprint --events /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.csv
+INFO e-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO e-feet_Footsteps.wav A-INT.selection by_speed_sprint_2.0_m/s_tol_5%_kept_24_excluded_61_of_85 -
+INFO e-feet_Footsteps.wav A-INT.log_steps 25 -
+PASS e-feet_Footsteps.wav A-INT.log_mean_sprint_s 0.599 [0.579,0.619]
+PASS e-feet_Footsteps.wav A-INT.log_sd_s 0.011 <=0.03
+INFO e-feet_Footsteps.wav A-INT.detected_onsets 86 -
+INFO e-feet_Footsteps.wav A-INT.detected_pairs 24 -
+PASS e-feet_Footsteps.wav A-INT.detected_mean_sprint_s 0.599 [0.579,0.619]
+PASS e-feet_Footsteps.wav A-INT.detected_sd_s 0.016 <=0.03
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --target A-STILL,A-REP,A-JIT --window 63,66 --events /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.csv
+INFO e-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+PASS e-feet_Footsteps.wav A-STILL.onsets 0 [0,0]
+PASS e-feet_Footsteps.wav A-REP.repeats 0 [0,0]
+PASS e-feet_Footsteps.wav A-JIT.pitch_min 0.97 [0.97,1.03]
+PASS e-feet_Footsteps.wav A-JIT.pitch_max 1.03 [0.97,1.03]
+PASS e-feet_Footsteps.wav A-JIT.gain_min_db -0.98 [-1,1]
+PASS e-feet_Footsteps.wav A-JIT.gain_max_db 0.993 [-1,1]
+SUMMARY PASS=6 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.wav --target A-FEET-N --tod n --events /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.csv --ref /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --ref-events /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.csv
+INFO n-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO n-feet_Footsteps.wav A-FEET-N.night.window onset_matched_86_of_86_clip_found_86_of_86_onset_minus_stamp_ms_mean_-8.7_min_-18.4_max_3.0 onset..onset+clip_len/pitch(S§11.3)
+INFO n-feet_Footsteps.wav A-FEET-N.evening.window onset_matched_86_of_86_clip_found_86_of_86_onset_minus_stamp_ms_mean_-8.3_min_-18.3_max_2.9 onset..onset+clip_len/pitch(S§11.3)
+INFO n-feet_Footsteps.wav A-FEET-N.pairing by_index_equal_clip_n=86_of_86_steps_86/86 -
+PASS n-feet_Footsteps.wav A-FEET-N.median_diff_db -10.4 [-10.7,-10.1]
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.wav --target A-INT --mode walk --events /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.csv
+INFO n-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO n-feet_Footsteps.wav A-INT.selection by_speed_walk_1.5_m/s_tol_5%_kept_53_excluded_32_of_85 -
+INFO n-feet_Footsteps.wav A-INT.log_steps 54 -
+PASS n-feet_Footsteps.wav A-INT.log_mean_walk_s 0.725 [0.705,0.745]
+PASS n-feet_Footsteps.wav A-INT.log_sd_s 0.013 <=0.03
+INFO n-feet_Footsteps.wav A-INT.detected_onsets 86 -
+INFO n-feet_Footsteps.wav A-INT.detected_pairs 53 -
+PASS n-feet_Footsteps.wav A-INT.detected_mean_walk_s 0.725 [0.705,0.745]
+PASS n-feet_Footsteps.wav A-INT.detected_sd_s 0.014 <=0.03
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.wav --target A-INT --mode sprint --events /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.csv
+INFO n-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+INFO n-feet_Footsteps.wav A-INT.selection by_speed_sprint_2.0_m/s_tol_5%_kept_24_excluded_61_of_85 -
+INFO n-feet_Footsteps.wav A-INT.log_steps 25 -
+PASS n-feet_Footsteps.wav A-INT.log_mean_sprint_s 0.599 [0.579,0.619]
+PASS n-feet_Footsteps.wav A-INT.log_sd_s 0.012 <=0.03
+INFO n-feet_Footsteps.wav A-INT.detected_onsets 86 -
+INFO n-feet_Footsteps.wav A-INT.detected_pairs 24 -
+PASS n-feet_Footsteps.wav A-INT.detected_mean_sprint_s 0.598 [0.579,0.619]
+PASS n-feet_Footsteps.wav A-INT.detected_sd_s 0.016 <=0.03
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.wav --target A-STILL,A-REP,A-JIT --window 63,66 --events /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.csv
+INFO n-feet_Footsteps.wav stem.Footsteps missing->using_main_wav --stem-dir
+PASS n-feet_Footsteps.wav A-STILL.onsets 0 [0,0]
+PASS n-feet_Footsteps.wav A-REP.repeats 0 [0,0]
+PASS n-feet_Footsteps.wav A-JIT.pitch_min 0.97 [0.97,1.03]
+PASS n-feet_Footsteps.wav A-JIT.pitch_max 1.03 [0.97,1.03]
+PASS n-feet_Footsteps.wav A-JIT.gain_min_db -0.98 [-1,1]
+PASS n-feet_Footsteps.wav A-JIT.gain_max_db 0.993 [-1,1]
+SUMMARY PASS=6 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rig.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-rig --events /home/user/HorrorGame/Captures/audio/final/e-rig.csv --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex ^rig$ --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav
+INFO e-rig.wav A-RIG.segment_st_p50_lufs -30.89;-30.47;-31.92 -
+PASS e-rig.wav A-RIG.ref_residual_median_db -27.667 <=-20
+INFO e-rig.wav A-RIG.segment_gain_db -6.95;-6.94;-6.96 -
+PASS e-rig.wav A-RIG.abs_dgain_seg0_to_seg1_db 0.005 <=0.5
+PASS e-rig.wav A-RIG.abs_dgain_seg1_to_seg2_db 0.015 <=0.5
+PASS e-rig.wav A-RIG.listener_dt@11.532s 0.002 <=0.02
+PASS e-rig.wav A-RIG.listener_dist_m@11.532s 0 <0.01
+PASS e-rig.wav A-RIG.listener_dt@21.52s 0.002 <=0.02
+PASS e-rig.wav A-RIG.listener_dist_m@21.52s 0 <0.01
+PASS e-rig.wav A-RIG.listener_dt@31.509s 0 <=0.02
+PASS e-rig.wav A-RIG.listener_dist_m@31.509s 0 <0.01
+SUMMARY PASS=9 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-loop_Beds.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-loop --events /home/user/HorrorGame/Captures/audio/final/e-loop_Beds.csv --target A-LOOP --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav
+PASS e-loop_Beds.wav A-LOOP.ref_residual_median_db -27.755 <=-20
+PASS e-loop_Beds.wav A-LOOP.abs_gain_step_db@19.979s 0.004 [0,1]
+PASS e-loop_Beds.wav A-LOOP.residual_at_wrap_minus_floor_db@19.979s 1.765 [-60,6]
+PASS e-loop_Beds.wav A-LOOP.longest_silence_run_ms 0.021 [0,50]
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-loop_Beds.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-loop --events /home/user/HorrorGame/Captures/audio/final/n-loop_Beds.csv --target A-LOOP --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Night.wav
+PASS n-loop_Beds.wav A-LOOP.ref_residual_median_db -28.046 <=-20
+PASS n-loop_Beds.wav A-LOOP.abs_gain_step_db@20s 0.009 [0,1]
+PASS n-loop_Beds.wav A-LOOP.residual_at_wrap_minus_floor_db@20s 2.557 [-60,6]
+PASS n-loop_Beds.wav A-LOOP.longest_silence_run_ms 0.021 [0,50]
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-roll.wav --target A-ROLL --t 0.512 --seg-len 3 --dists 1,2,4,8
+INFO e-roll.wav A-ROLL.levels_db -26.02;-32.04;-38.06;-44.08 -
+PASS e-roll.wav A-ROLL.db_1m_to_2m -6.021 [-6.3,-5.7]
+PASS e-roll.wav A-ROLL.db_2m_to_4m -6.021 [-6.3,-5.7]
+PASS e-roll.wav A-ROLL.db_4m_to_8m -6.021 [-6.3,-5.7]
+SUMMARY PASS=3 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-k.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-k --events /home/user/HorrorGame/Captures/audio/final/e-k.csv --target A-PRE,A-K,A-TAIL --tod e
+INFO e-k.wav A-PRE.cut_minus_event_s 0.017 -
+INFO e-k.wav A-PRE.onset_minus_event_s 4.522 -
+PASS e-k.wav A-PRE.sting_minus_cut_s 4.504 [4.45,4.55]
+PASS e-k.wav A-PRE.sting_minus_cut_min_s 4.504 >=3
+PASS e-k.wav A-PRE.pre_dip_lu -inf <=-20|-inf
+INFO e-k.wav A-K.onset_s 44.528 -
+INFO e-k.wav A-K.bed_lufs_s -30.572 -
+PASS e-k.wav A-K.ratio_lu 22.028 [20,26]
+PASS e-k.wav A-K.peak_lufs_m -8.543 [-9,-7]
+PASS e-k.wav A-RISE.rise_ms 73.667 [4,80]
+INFO e-k.wav A-TAIL.stem_t20_s 4.076 -
+INFO e-k.wav A-TAIL.asset_t20_s 3.992 -
+PASS e-k.wav A-TAIL.t20_ratio 1.021 [0.8,1.2]
+SUMMARY PASS=7 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-k.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-k --events /home/user/HorrorGame/Captures/audio/final/n-k.csv --target A-PRE,A-K,A-TAIL --tod n
+INFO n-k.wav A-PRE.cut_minus_event_s 0.013 -
+INFO n-k.wav A-PRE.onset_minus_event_s 4.51 -
+PASS n-k.wav A-PRE.sting_minus_cut_s 4.497 [4.45,4.55]
+PASS n-k.wav A-PRE.sting_minus_cut_min_s 4.497 >=3
+PASS n-k.wav A-PRE.pre_dip_lu -inf <=-20|-inf
+INFO n-k.wav A-K.onset_s 44.528 -
+INFO n-k.wav A-K.bed_lufs_s -38.595 -
+PASS n-k.wav A-K.ratio_lu 30.051 [28,34]
+PASS n-k.wav A-K.peak_lufs_m -8.543 [-9,-7]
+PASS n-k.wav A-RISE.rise_ms 73.667 [4,80]
+INFO n-k.wav A-TAIL.stem_t20_s 4.076 -
+INFO n-k.wav A-TAIL.asset_t20_s 3.992 -
+PASS n-k.wav A-TAIL.t20_ratio 1.021 [0.8,1.2]
+SUMMARY PASS=7 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-y.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-y --events /home/user/HorrorGame/Captures/audio/final/e-y.csv --target A-Y,A-TAIL --tod e --waive A-Y.rise_ms=A59
+PASS e-y.wav A-Y.ratio_lu 12.971 [10,16]
+WAIVE e-y.wav A-Y.rise_ms 1125.333 [300,1000] deviation A59
+INFO e-y.wav A-TAIL.stem_t20_s 9.567 -
+INFO e-y.wav A-TAIL.asset_t20_s 9.576 -
+PASS e-y.wav A-TAIL.t20_ratio 0.999 [0.8,1.2]
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-y.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-y --events /home/user/HorrorGame/Captures/audio/final/n-y.csv --target A-Y,A-TAIL --tod n
+PASS n-y.wav A-Y.ratio_lu 21.918 [19,25]
+PASS n-y.wav A-Y.rise_ms 9.604 <=30
+INFO n-y.wav A-TAIL.stem_t20_s 4.075 -
+INFO n-y.wav A-TAIL.asset_t20_s 4.074 -
+PASS n-y.wav A-TAIL.t20_ratio 1 [0.8,1.2]
+SUMMARY PASS=3 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-u.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-u --events /home/user/HorrorGame/Captures/audio/final/e-u.csv --target A-U --tod e
+PASS e-u.wav A-U.ratio_lu 11.802 [9,15]
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-u.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-u --events /home/user/HorrorGame/Captures/audio/final/n-u.csv --target A-U --tod n
+PASS n-u.wav A-U.ratio_lu 21.937 [19,25]
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-unear.wav --target A-TP
+PASS e-unear.wav A-TP.true_peak_dbtp -4.316 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-unear.wav --target A-TP
+PASS n-unear.wav A-TP.true_peak_dbtp -2.174 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-u.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-u --events /home/user/HorrorGame/Captures/audio/final/n-u.csv --target A-TAIL --tod n --stem-name Located3D --cue-regex glass
+INFO n-u.wav A-TAIL.stem_t20_s 1.857 -
+INFO n-u.wav A-TAIL.asset_t20_s 1.996 -
+PASS n-u.wav A-TAIL.t20_ratio 0.93 [0.8,1.2]
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-x.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-x --events /home/user/HorrorGame/Captures/audio/final/n-x.csv --target A-X --tod n
+PASS n-x.wav A-X.onset_minus_event_s 0.007 <=0.02
+PASS n-x.wav A-X.m_max_lufs -10.913 [-11,-7]
+INFO n-x.wav A-X.1.FtfSting_Heartbeat.frame_t_s/stamp_s/start_s/corr 40.0119/40.0427/40.0427/1.000 -
+PASS n-x.wav A-X.1.FtfSting_Heartbeat.start_minus_stamp_ms 0.003 <=1
+PASS n-x.wav A-X.1.FtfSting_Heartbeat.start_minus_visual_frame_ms 30.737 [0,45]
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f4.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-f4 --events /home/user/HorrorGame/Captures/audio/final/e-f4.csv --target A-NOTIF --tod e
+PASS e-f4.wav A-NOTIF.onset_minus_show_s 0.004 <=0.02
+PASS e-f4.wav A-NOTIF.ratio_lu 14.686 [13,17]
+INFO e-f4.wav A-NOTIF.1.FtfUI_Notification.frame_t_s/stamp_s/start_s/corr 40.0079/40.0427/40.0427/1.000 -
+PASS e-f4.wav A-NOTIF.1.FtfUI_Notification.start_minus_stamp_ms 0.003 <=1
+PASS e-f4.wav A-NOTIF.1.FtfUI_Notification.start_minus_visual_frame_ms 34.767 [0,45]
+SUMMARY PASS=4 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f5.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-f5 --events /home/user/HorrorGame/Captures/audio/final/e-f5.csv --target A-SILENT-UI --tod e
+PASS e-f5.wav A-SILENT-UI.onsets_after_key 0 [0,0]
+INFO e-f5.wav A-SILENT-UI.bed_dST_p50_lu -1.557 -
+PASS e-f5.wav A-SILENT-UI.abs_dST_p50_lu 0.068 <=0.5
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-f6 --events /home/user/HorrorGame/Captures/audio/final/e-f6.csv --target A-SILENT-UI --tod e
+PASS e-f6.wav A-SILENT-UI.onsets_after_key 0 [0,0]
+INFO e-f6.wav A-SILENT-UI.bed_dST_p50_lu -1.578 -
+PASS e-f6.wav A-SILENT-UI.abs_dST_p50_lu 0.062 <=0.5
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6opt.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-f6opt --events /home/user/HorrorGame/Captures/audio/final/e-f6opt.csv --target A-NOTIF --tod e
+PASS e-f6opt.wav A-NOTIF.onset_minus_show_s 0.004 <=0.02
+PASS e-f6opt.wav A-NOTIF.ratio_lu 14.72 [13,17]
+INFO e-f6opt.wav A-NOTIF.start_timing no_frame_rows AM4 `frame` rows (renders before AM4 have none)
+SUMMARY PASS=2 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f7.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-f7 --events /home/user/HorrorGame/Captures/audio/final/e-f7.csv --target A-MENU --tod e --cue-regex ^rig$
+INFO e-f7.wav A-MENU.swap_times_s 21.51750;51.50449 ^rig$
+PASS e-f7.wav A-MENU.Beds_down_db_after_20ms inf >=60
+INFO e-f7.wav A-MENU.Beds_cut_minus_swap_ms -506.3 -
+INFO e-f7.wav A-MENU.Underscore no_stem_render -
+PASS e-f7.wav A-MENU.Positional_down_db_after_20ms inf >=60
+INFO e-f7.wav A-MENU.Positional_cut_minus_swap_ms -495.21 -
+INFO e-f7.wav A-MENU.Footsteps no_stem_render -
+PASS e-f7.wav A-MENU.drone_st_p50_lufs -23.654 [-24.9,-22.9]
+PASS e-f7.wav A-MENU.hover_m_max_lufs -23.47 [-24.3,-20.3]
+PASS e-f7.wav A-MENU.click_m_max_lufs -17.711 [-18.4,-14.4]
+SUMMARY PASS=5 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rigopt.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-rigopt --events /home/user/HorrorGame/Captures/audio/final/e-rigopt.csv --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex ^rig$ --ref-clip Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav
+INFO e-rigopt.wav A-RIG.segment_st_p50_lufs -30.89;-30.48;-31.91 -
+PASS e-rigopt.wav A-RIG.ref_residual_median_db -27.562 <=-20
+INFO e-rigopt.wav A-RIG.segment_gain_db -6.96;-6.95;-6.96 -
+PASS e-rigopt.wav A-RIG.abs_dgain_seg0_to_seg1_db 0.008 <=0.5
+PASS e-rigopt.wav A-RIG.abs_dgain_seg1_to_seg2_db 0.008 <=0.5
+PASS e-rigopt.wav A-RIG.listener_dt@11.506s 0.002 <=0.02
+PASS e-rigopt.wav A-RIG.listener_dist_m@11.506s 0 <0.01
+PASS e-rigopt.wav A-RIG.listener_dt@21.509s 0.001 <=0.02
+PASS e-rigopt.wav A-RIG.listener_dist_m@21.509s 0 <0.01
+PASS e-rigopt.wav A-RIG.listener_dt@31.517s 0.001 <=0.02
+PASS e-rigopt.wav A-RIG.listener_dist_m@31.517s 0 <0.01
+SUMMARY PASS=9 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-voice.wav --stem-dir /tmp/tmp.1AQkMpZeav/e-voice --events /home/user/HorrorGame/Captures/audio/final/e-voice.csv --target A-VOICE --tod e
+PASS e-voice.wav A-VOICE.narration_lufs_i@5.022s -23.326 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.narration_lufs_i@11.014s -23.018 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.narration_lufs_i@16.003s -22.647 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.narration_lufs_i@21.001s -22.865 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.phone_lufs_i@26.003s -22.51 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.phone_lufs_i@32.016s -22.542 [-25.1,-21.1]
+PASS e-voice.wav A-VOICE.body_m_max_lufs@38.02s -25.645 [-31.1,-25.1]
+PASS e-voice.wav A-VOICE.body_m_max_lufs@41.007s -26.239 [-31.1,-25.1]
+PASS e-voice.wav A-VOICE.body_m_max_lufs@44.019s -27.45 [-31.1,-25.1]
+SUMMARY PASS=9 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-tour.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-tour --events /home/user/HorrorGame/Captures/audio/final/n-tour.csv --target A-TP,A-LRA --tod n --mode tour --waive A-LRA.lra_lu=A76
+PASS n-tour.wav A-TP.true_peak_dbtp -1.237 <=-1
+WAIVE n-tour.wav A-LRA.lra_lu 19.044 >=20 deviation A76
+INFO n-tour.wav A-LRA.st_p10_lufs -40.809 -
+INFO n-tour.wav A-LRA.st_p95_lufs -21.765 -
+INFO n-tour.wav A-LRA.st_max_lufs -14.731 -
+INFO n-tour.wav A-LRA.st_max_minus_p10_lu 26.078 -
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-tour.wav --stem-dir /tmp/tmp.1AQkMpZeav/n-tour --events /home/user/HorrorGame/Captures/audio/final/n-tour.csv --target A-X,A-NOTIF --tod n --mode tour
+INFO n-tour.wav A-X.1.FtfSting_Heartbeat.frame_t_s/stamp_s/start_s/corr 140.0077/140.0320/140.0320/1.000 -
+PASS n-tour.wav A-X.1.FtfSting_Heartbeat.start_minus_stamp_ms 0.021 <=1
+PASS n-tour.wav A-X.1.FtfSting_Heartbeat.start_minus_visual_frame_ms 24.309 [0,45]
+INFO n-tour.wav A-NOTIF.1.FtfUI_Notification.frame_t_s/stamp_s/start_s/corr 165.0215/165.0560/165.0560/0.994 -
+PASS n-tour.wav A-NOTIF.1.FtfUI_Notification.start_minus_stamp_ms 0 <=1
+PASS n-tour.wav A-NOTIF.1.FtfUI_Notification.start_minus_visual_frame_ms 34.47 [0,45]
+SUMMARY PASS=4 FAIL=0
+### n-tour render guards
+PASS n-tour render guards: guards: frames 299.989 s, dsp 299.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02009 s, max 0.0465 s; frames > 30 ms: 14 of 14899 (0.09 %); first frame (skipped by the guards) 0.5957 s; PASS
+### A-MIC unit tests (Tools/unity/tests/mic)
+PASS A-MIC: 64/64 PASS
+### A-TP on every WAV
+### /home/user/HorrorGame/Captures/audio/final/e-alarm_Props.wav --target A-TP
+PASS e-alarm_Props.wav A-TP.true_peak_dbtp -8.305 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-cars_Positional.wav --target A-TP
+PASS e-cars_Positional.wav A-TP.true_peak_dbtp -17.521 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f4.wav --target A-TP
+PASS e-f4.wav A-TP.true_peak_dbtp -8.112 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f4_UI.wav --target A-TP
+PASS e-f4_UI.wav A-TP.true_peak_dbtp -8.424 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f5.wav --target A-TP
+PASS e-f5.wav A-TP.true_peak_dbtp -18.324 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f5_Beds.wav --target A-TP
+PASS e-f5_Beds.wav A-TP.true_peak_dbtp -18.473 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f5opt.wav --target A-TP
+PASS e-f5opt.wav A-TP.true_peak_dbtp -18.324 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6.wav --target A-TP
+PASS e-f6.wav A-TP.true_peak_dbtp -18.324 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6_Beds.wav --target A-TP
+PASS e-f6_Beds.wav A-TP.true_peak_dbtp -18.473 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6opt.wav --target A-TP
+PASS e-f6opt.wav A-TP.true_peak_dbtp -7.818 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f6opt_UI.wav --target A-TP
+PASS e-f6opt_UI.wav A-TP.true_peak_dbtp -8.424 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f7.wav --target A-TP
+PASS e-f7.wav A-TP.true_peak_dbtp -4.961 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f7_Beds.wav --target A-TP
+PASS e-f7_Beds.wav A-TP.true_peak_dbtp -18.479 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f7_Positional.wav --target A-TP
+PASS e-f7_Positional.wav A-TP.true_peak_dbtp -39.311 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-f7_UI.wav --target A-TP
+PASS e-f7_UI.wav A-TP.true_peak_dbtp -4.631 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-feet_Footsteps.wav --target A-TP
+PASS e-feet_Footsteps.wav A-TP.true_peak_dbtp -18.457 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-k.wav --target A-TP
+PASS e-k.wav A-TP.true_peak_dbtp -1.237 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-k_Beds.wav --target A-TP
+PASS e-k_Beds.wav A-TP.true_peak_dbtp -18.473 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-k_Stings2D.wav --target A-TP
+PASS e-k_Stings2D.wav A-TP.true_peak_dbtp -1.237 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-loop_Beds.wav --target A-TP
+PASS e-loop_Beds.wav A-TP.true_peak_dbtp -17.822 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-quiet_Beds.wav --target A-TP
+PASS e-quiet_Beds.wav A-TP.true_peak_dbtp -30.473 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rig.wav --target A-TP
+PASS e-rig.wav A-TP.true_peak_dbtp -18.55 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rig_Beds.wav --target A-TP
+PASS e-rig_Beds.wav A-TP.true_peak_dbtp -18.479 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rigopt.wav --target A-TP
+PASS e-rigopt.wav A-TP.true_peak_dbtp -16.621 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rigopt_Beds.wav --target A-TP
+PASS e-rigopt_Beds.wav A-TP.true_peak_dbtp -18.479 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-rigs.wav --target A-TP
+PASS e-rigs.wav A-TP.true_peak_dbtp -14.369 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-roll.wav --target A-TP
+PASS e-roll.wav A-TP.true_peak_dbtp -20.115 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-step_Beds.wav --target A-TP
+PASS e-step_Beds.wav A-TP.true_peak_dbtp -18.479 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-u.wav --target A-TP
+PASS e-u.wav A-TP.true_peak_dbtp -4.959 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-u_Located3D.wav --target A-TP
+PASS e-u_Located3D.wav A-TP.true_peak_dbtp -5.273 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-unear.wav --target A-TP
+PASS e-unear.wav A-TP.true_peak_dbtp -4.316 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-voice.wav --target A-TP
+PASS e-voice.wav A-TP.true_peak_dbtp -5.722 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-walk.wav --target A-TP
+PASS e-walk.wav A-TP.true_peak_dbtp -16.088 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-walk_Beds.wav --target A-TP
+PASS e-walk_Beds.wav A-TP.true_peak_dbtp -18.453 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-walk_Positional.wav --target A-TP
+PASS e-walk_Positional.wav A-TP.true_peak_dbtp -35.773 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-y.wav --target A-TP
+PASS e-y.wav A-TP.true_peak_dbtp -9.235 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/e-y_Stings2D.wav --target A-TP
+PASS e-y_Stings2D.wav A-TP.true_peak_dbtp -10.194 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-feet_Footsteps.wav --target A-TP
+PASS n-feet_Footsteps.wav A-TP.true_peak_dbtp -28.857 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-k.wav --target A-TP
+PASS n-k.wav A-TP.true_peak_dbtp -1.237 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-k_Beds.wav --target A-TP
+PASS n-k_Beds.wav A-TP.true_peak_dbtp -25.892 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-k_Stings2D.wav --target A-TP
+PASS n-k_Stings2D.wav A-TP.true_peak_dbtp -1.237 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-loop_Beds.wav --target A-TP
+PASS n-loop_Beds.wav A-TP.true_peak_dbtp -26.284 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-open.wav --target A-TP
+PASS n-open.wav A-TP.true_peak_dbtp -18.013 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-open_Beds.wav --target A-TP
+PASS n-open_Beds.wav A-TP.true_peak_dbtp -25.08 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-open_Underscore.wav --target A-TP
+PASS n-open_Underscore.wav A-TP.true_peak_dbtp -18.675 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-quiet.wav --target A-TP
+PASS n-quiet.wav A-TP.true_peak_dbtp -39.6 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-quiet_Beds.wav --target A-TP
+PASS n-quiet_Beds.wav A-TP.true_peak_dbtp -39.693 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-rigs.wav --target A-TP
+PASS n-rigs.wav A-TP.true_peak_dbtp -14.369 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-step_Beds.wav --target A-TP
+PASS n-step_Beds.wav A-TP.true_peak_dbtp -25.781 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-tour.wav --target A-TP
+PASS n-tour.wav A-TP.true_peak_dbtp -1.237 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-u.wav --target A-TP
+PASS n-u.wav A-TP.true_peak_dbtp -2.105 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-u_Located3D.wav --target A-TP
+PASS n-u_Located3D.wav A-TP.true_peak_dbtp -2.028 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-unear.wav --target A-TP
+PASS n-unear.wav A-TP.true_peak_dbtp -2.174 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-walk.wav --target A-TP
+PASS n-walk.wav A-TP.true_peak_dbtp -24.499 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-walk_Beds.wav --target A-TP
+PASS n-walk_Beds.wav A-TP.true_peak_dbtp -25.693 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-x.wav --target A-TP
+PASS n-x.wav A-TP.true_peak_dbtp -1.24 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-x_Stings2D.wav --target A-TP
+PASS n-x_Stings2D.wav A-TP.true_peak_dbtp -1.24 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-y.wav --target A-TP
+PASS n-y.wav A-TP.true_peak_dbtp -4.085 <=-1
+SUMMARY PASS=1 FAIL=0
+### /home/user/HorrorGame/Captures/audio/final/n-y_Stings2D.wav --target A-TP
+PASS n-y_Stings2D.wav A-TP.true_peak_dbtp -4.258 <=-1
+SUMMARY PASS=1 FAIL=0
+### extra (step bursts in stems, cars, rig switch durations, A-LIST lines)
+PASS SetBuilder.Rugs parsed: 3 (target 3 rectangles)
+PASS A-SURF e-feet: steps with the wrong surface (of 86): 0 (target 0 (100 %))
+PASS A-UNIQ e-feet: Wood clips played (67 steps): 8 (target all 8)
+INFO A-UNIQ e-feet: Carpet 8 clips in 19 steps, Wood 8 clips in 67 steps
+PASS A-2PC e-feet: feet alternate, no step index missing (2 steps per lateral cycle): alternate=True contiguous=True (target exactly 2)
+PASS A-SURF n-feet: steps with the wrong surface (of 86): 0 (target 0 (100 %))
+PASS A-UNIQ n-feet: Wood clips played (67 steps): 8 (target all 8)
+INFO A-UNIQ n-feet: Carpet 8 clips in 19 steps, Wood 8 clips in 67 steps
+PASS A-2PC n-feet: feet alternate, no step index missing (2 steps per lateral cycle): alternate=True contiguous=True (target exactly 2)
+PASS alarm M max (e-alarm Props stem): -9.63 (target -9.1 +-3 (R_E + 22))
+PASS alarm true peak (A-TP): -8.31 (target <= -1.0 dBTP)
+PASS A-BURST e-walk_Beds.wav: share of the 2000 highest samples within +-30 ms of a step (69 steps, windows = 5.2 % of the time): 8.2 % (target <= 16 %)
+PASS A-BURST e-walk_Beds.wav: peak in the step windows minus peak elsewhere: -0.02 dB (target <= +1.0 dB)
+PASS A-BURST e-walk_Positional.wav: share of the 2000 highest samples within +-30 ms of a step (69 steps, windows = 5.2 % of the time): 1.7 % (target <= 16 %)
+PASS A-BURST e-walk_Positional.wav: peak in the step windows minus peak elsewhere: -1.03 dB (target <= +1.0 dB)
+PASS A-BURST n-walk_Beds.wav: share of the 2000 highest samples within +-30 ms of a step (69 steps, windows = 5.2 % of the time): 0.9 % (target <= 16 %)
+PASS A-BURST n-walk_Beds.wav: peak in the step windows minus peak elsewhere: -1.50 dB (target <= +1.0 dB)
+PASS cars ST max (e-cars Positional stem): -31.11 (target -31.1 +-3)
+INFO cars logged: 6
+PASS rig switch duration @12.53s (e-rig.csv): 2.51 (target 2.5 +- 2 frames)
+PASS rig switch duration @22.52s (e-rig.csv): 2.514 (target 2.5 +- 2 frames)
+PASS rig switch duration @32.51s (e-rig.csv): 2.509 (target 2.5 +- 2 frames)
+PASS rig switch duration @12.51s (e-rig_Beds.csv): 2.503 (target 2.5 +- 2 frames)
+PASS rig switch duration @22.52s (e-rig_Beds.csv): 2.504 (target 2.5 +- 2 frames)
+PASS rig switch duration @32.52s (e-rig_Beds.csv): 2.509 (target 2.5 +- 2 frames)
+PASS A-LIST e-alarm_Props.txt: 5571 frames (target PASS)
+PASS A-LIST e-cars_Positional.txt: 10040 frames (target PASS)
+PASS A-LIST e-f4.txt: 7225 frames (target PASS)
+PASS A-LIST e-f4_UI.txt: 6924 frames (target PASS)
+PASS A-LIST e-f5.txt: 6955 frames (target PASS)
+PASS A-LIST e-f5_Beds.txt: 6786 frames (target PASS)
+PASS A-LIST e-f5opt.txt: 7364 frames (target PASS)
+PASS A-LIST e-f6.txt: 6407 frames (target PASS)
+PASS A-LIST e-f6_Beds.txt: 7131 frames (target PASS)
+PASS A-LIST e-f6opt.txt: 7431 frames (target PASS)
+PASS A-LIST e-f6opt_UI.txt: 7177 frames (target PASS)
+PASS A-LIST e-f7.txt: 7376 frames (target PASS)
+PASS A-LIST e-f7_Beds.txt: 7395 frames (target PASS)
+PASS A-LIST e-f7_Positional.txt: 7358 frames (target PASS)
+PASS A-LIST e-f7_UI.txt: 7260 frames (target PASS)
+PASS A-LIST e-feet_Footsteps.txt: 20900 frames (target PASS)
+PASS A-LIST e-k.txt: 21992 frames (target PASS)
+PASS A-LIST e-k_Beds.txt: 23196 frames (target PASS)
+PASS A-LIST e-k_Stings2D.txt: 23128 frames (target PASS)
+PASS A-LIST e-loop_Beds.txt: 6374 frames (target PASS)
+PASS A-LIST e-quiet_Beds.txt: 7409 frames (target PASS)
+PASS A-LIST e-rig.txt: 6747 frames (target PASS)
+PASS A-LIST e-rig_Beds.txt: 6461 frames (target PASS)
+PASS A-LIST e-rigopt.txt: 6541 frames (target PASS)
+PASS A-LIST e-rigopt_Beds.txt: 6116 frames (target PASS)
+PASS A-LIST e-rigs.txt: 5217 frames (target PASS)
+PASS A-LIST e-roll.txt: 5078 frames (target PASS)
+PASS A-LIST e-step_Beds.txt: 18817 frames (target PASS)
+PASS A-LIST e-u.txt: 21579 frames (target PASS)
+PASS A-LIST e-u_Located3D.txt: 20343 frames (target PASS)
+PASS A-LIST e-unear.txt: 3454 frames (target PASS)
+PASS A-LIST e-voice.txt: 6045 frames (target PASS)
+PASS A-LIST e-walk.txt: 7893 frames (target PASS)
+PASS A-LIST e-walk_Beds.txt: 8099 frames (target PASS)
+PASS A-LIST e-walk_Positional.txt: 8007 frames (target PASS)
+PASS A-LIST e-y.txt: 22529 frames (target PASS)
+PASS A-LIST e-y_Stings2D.txt: 21180 frames (target PASS)
+PASS A-LIST n-feet_Footsteps.txt: 23862 frames (target PASS)
+PASS A-LIST n-k.txt: 482206 frames (target PASS)
+PASS A-LIST n-k_Beds.txt: 25545 frames (target PASS)
+PASS A-LIST n-k_Stings2D.txt: 24883 frames (target PASS)
+PASS A-LIST n-loop_Beds.txt: 116027 frames (target PASS)
+PASS A-LIST n-open.txt: 4944 frames (target PASS)
+PASS A-LIST n-open_Beds.txt: 4940 frames (target PASS)
+PASS A-LIST n-open_Underscore.txt: 4945 frames (target PASS)
+PASS A-LIST n-quiet.txt: 112733 frames (target PASS)
+PASS A-LIST n-quiet_Beds.txt: 116071 frames (target PASS)
+PASS A-LIST n-rigs.txt: 6174 frames (target PASS)
+PASS A-LIST n-step_Beds.txt: 472599 frames (target PASS)
+PASS A-LIST n-tour.txt: 14901 frames (target PASS)
+PASS A-LIST n-u.txt: 468125 frames (target PASS)
+PASS A-LIST n-u_Located3D.txt: 24385 frames (target PASS)
+PASS A-LIST n-unear.txt: 428489 frames (target PASS)
+PASS A-LIST n-walk.txt: 110418 frames (target PASS)
+PASS A-LIST n-walk_Beds.txt: 113284 frames (target PASS)
+PASS A-LIST n-x.txt: 112067 frames (target PASS)
+PASS A-LIST n-x_Stings2D.txt: 7736 frames (target PASS)
+PASS A-LIST n-y.txt: 457260 frames (target PASS)
+PASS A-LIST n-y_Stings2D.txt: 21794 frames (target PASS)
+### SUPP (not render checks, not counted in the set exit code): A-PAN / A-ROLL on the Step 0 calibration render
+SUPP step0 PASS step0_player_tap.wav Step0.sample_rate 48000 48000
+SUPP step0 PASS step0_player_tap.wav Step0.channels 2 2
+SUPP step0 PASS step0_player_tap.wav Step0.duration_s 54.507 >=54
+SUPP step0 PASS step0_player_tap.wav Step0.A_peak_dbfs_ch0 -20 -20.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.A_rms_dbfs_ch0 -23.01 -23.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.C_minus_A_db_ch0 (mixer at 0 dB adds nothing) -0 0.0+-0.1
+SUPP step0 PASS step0_player_tap.wav A-PAN.mono_minus_stereo_db_ch0 -3.01 -3.0+-0.3
+SUPP step0 PASS step0_player_tap.wav Step0.E_exposed_minus6_db_ch0 -6.002 -6.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.A_peak_dbfs_ch1 -20 -20.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.A_rms_dbfs_ch1 -23.01 -23.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.C_minus_A_db_ch1 (mixer at 0 dB adds nothing) -0 0.0+-0.1
+SUPP step0 PASS step0_player_tap.wav A-PAN.mono_minus_stereo_db_ch1 -3.01 -3.0+-0.3
+SUPP step0 PASS step0_player_tap.wav Step0.E_exposed_minus6_db_ch1 -6.002 -6.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.A_silence_share(-30LU) 0 0
+SUPP step0 PASS step0_player_tap.wav A-PAN.lufs_mono_render_minus_stereo_render (expect -3.01: 1-channel file level) -3.01 -3.01+-0.3
+SUPP step0 PASS step0_player_tap.wav A-ROLL.doubling_1m_to_2m_db -6.061 -6.0+-0.3
+SUPP step0 PASS step0_player_tap.wav A-ROLL.doubling_2m_to_4m_db -6.027 -6.0+-0.3
+SUPP step0 PASS step0_player_tap.wav A-ROLL.doubling_4m_to_8m_db -6.022 -6.0+-0.3
+SUPP step0 PASS step0_player_tap.wav Step0.D1_rms_at_min_distance_dbfs (pink -20 dBFS RMS mono -> -23.0 per channel) -23.113 -23.0+-0.3
+SUPP step0 PASS step0_player_tap.wav Step0.F_before_rms_dbfs -23.01 -23.0+-0.1
+SUPP step0 PASS step0_player_tap.wav Step0.F_after_prescare_rms_dbfs -200 < -90 (Beds cut)
+SUPP step0: 21 PASS, 0 FAIL
+### SUPP: asset checks (A-ASSET, A-LOOP, A-SPEC, A-WIDTH, A-FEET-SET, A-UNIQ count, A-STING-SPEC, A-T20, A-RISE)
+SUPP assets FAIL FtfSting_Big_01.wav A-RISE.rise_ms 106 [4,80]
+SUPP assets FAIL FtfSting_Big_02.wav A-STING-SPEC.centroid_hz 682.965 [1000,3300]
+SUPP assets: 331 PASS, 2 FAIL
+SET-SUMMARY blocks with a FAIL: 0; skipped renders: 0 (STRICT=1)
+SET-TOTAL 290 PASS in 102 blocks run (/home/user/HorrorGame/Captures/audio/final)

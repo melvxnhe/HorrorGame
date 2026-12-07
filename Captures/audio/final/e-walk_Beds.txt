@@ -1,0 +1,11 @@
+Scenario e-walk, Linux player, 2026-12-07 06:13:22Z, build commit 1fca64d
+UI panels warmed off-screen at start (game path, AM4): yes, 3977 ms
+scenario e-walk: scene LookLab_Evening, stem Beds, lead 5 s, profile FtfAmbience_Evening
+standing at pose WalkLiving (0.50, 1.60, 0.60)
+capture started at scene time 5.00 s
+walk route: 27 waypoints (WalkRoute frames with x < 12.2)
+scenario ended at clock 80.014 s (planned 80 s)
+footsteps: 69 steps, last Carpet / FtfStep_Carpet_05, seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 1
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 8099 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 80.000 s, dsp 80.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02010 s, max 0.0380 s; frames > 30 ms: 4 of 3978 (0.10 %); first frame (skipped by the guards) 0.0137 s; PASS

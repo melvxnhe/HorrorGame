@@ -1,0 +1,10 @@
+Scenario n-loop, Linux player, 2026-12-07 06:27:32Z, build commit 1fca64d
+UI panels warmed off-screen at start (game path, AM4): yes, 1410 ms
+scenario n-loop: scene LookLab_Night, stem Beds, lead 95 s, profile FtfAmbience_Night
+bed timeSamples set to 7680000 of 8640000 (20 s before the loop end)
+capture started at scene time 95.02 s
+scenario ended at clock 40.000 s (planned 40 s)
+footsteps: 0 steps, last  / , seed 2401, ep1Exact False
+ambience: zone Loud (default), bed -15.1 dB, forced False, cars active 0, alarm Off, listener rig Walking, teleports 0
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 116027 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 39.979 s, dsp 39.979 s, |frames-dsp| 0.0000 s; frame dt mean 0.02009 s, max 0.0256 s; frames > 30 ms: 0 of 1990 (0.00 %); first frame (skipped by the guards) 0.0099 s; PASS
