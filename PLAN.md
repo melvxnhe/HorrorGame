@@ -293,15 +293,15 @@ Exit: audio_check + look suite + key tour + Lead approval.
 #### AM4 Review and handover (branch `audio-m4-review`)
 | Task | Owner | Status |
 |---|---|---|
-| (AM3 condition 1) Located3D: no pose-specific make-up; render U from the nearest reachable point; A-TP on it (A83) | OPUS / SONNET | [ ] |
-| (AM3 condition 2) Layered big sting in `process.py`, CREDITS and prompts rows, cue gain to M max -8 ± 1; remove the A58 waive, A63 and `firstBigTake`; retry the death stack without the stagger | OPUS | [ ] |
-| (AM3 condition 3) Mic meter holds the last peak in frames without new samples; chunked-device unit test | OPUS | [ ] |
-| (AM3 condition 4) Frame-clock rows for X and F4; checker lines start minus stamp and start minus visual frame; both on the tour (A80) | SONNET | [ ] |
-| (AM3 condition 5) Cold UI panels: warm at start or record the human's result (H12) | SONNET | [ ] |
-| (AM3 condition 6) `FtfUiAudio`: T1 and T2 always return to 0 dB | SONNET | [ ] |
-| (AM3 condition 7) Full set from one build of one commit; commit in every report | HAIKU | [ ] |
-| (AM3 condition 8) Hover / click M max lines; A-MENU against the swap row | SONNET | [ ] |
-| (AM3 condition 9) Stale "one DSP block" comments; F1 panel at 720p (A78) | SONNET | [ ] |
+| (AM3 condition 1) Located3D: no pose-specific make-up; render U from the nearest reachable point; A-TP on it (A83) | OPUS / SONNET | [x] b67cff1 (A84) |
+| (AM3 condition 2) Layered big sting in `process.py`, CREDITS and prompts rows, cue gain to M max -8 ± 1; remove the A58 waive, A63 and `firstBigTake`; retry the death stack without the stagger | OPUS | [x] bf60be5, 30a82d6 (A85, A86) |
+| (AM3 condition 3) Mic meter holds the last peak in frames without new samples; chunked-device unit test | OPUS | [x] cde599c (A87) |
+| (AM3 condition 4) Frame-clock rows for X and F4; checker lines start minus stamp and start minus visual frame; both on the tour (A80) | SONNET | [x] 4d71fc2, 071d7c4 (A89) |
+| (AM3 condition 5) Cold UI panels: warm at start or record the human's result (H12) | SONNET | [x] 88cf881 (A88) |
+| (AM3 condition 6) `FtfUiAudio`: T1 and T2 always return to 0 dB | SONNET | [x] 3d7d8c3 (A90) |
+| (AM3 condition 7) Full set from one build of one commit; commit in every report | HAIKU | [x] fab25dd: `Captures/audio/am4/`, 37 renders from build d38aa19, check set 158 PASS / 0 FAIL blocks |
+| (AM3 condition 8) Hover / click M max lines; A-MENU against the swap row | SONNET | [x] 4f7c0be, d38aa19 (A91) |
+| (AM3 condition 9) Stale "one DSP block" comments; F1 panel at 720p (A78) | SONNET | [x] 4eacdab (A91) |
 | Full render set S§11.2, every target of S§11.3, final rows in AUDIO_LOG.md; reference WAVs in `Captures/audio/` (LFS) | HAIKU | [ ] |
 | Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [ ] |
 | Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [ ] |
