@@ -1,12 +1,13 @@
 # HANDOVER
 
-For whoever starts the next piece of work (audio, interaction, story, anything else). Written 2026-12-04, after the Look Lab phase was merged to `main`.
+For whoever starts the next piece of work (interaction, story, anything else). Written 2026-12-04, after the Look Lab phase was merged to `main`; the phase B (audio) part was added 2026-12-07 (section "Phase B (audio)").
 
 ## Where things stand
 
 - **Phase 1, the Look Lab, is finished**: the look (rendering, post-processing, lighting, camera feel, UI style) is built, measured against the report and merged to `main`. Milestones M0-M5 are approved in [PLAN.md](PLAN.md).
-- **Nothing else exists yet**: no audio, no interaction, no story, no AI, no saving, no real menu. These were out of scope for phase 1 on purpose.
-- **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4).
+- **Phase B, audio, is finished (2026-12-07)** on branch `audio-m4-review`, merged to `main` after the Lead's sign-off: reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
+- **Nothing else exists yet**: no interaction, no story, no AI, no saving, no real menu. These were out of scope for phase 1 on purpose, and phase B built only the audio foundation.
+- **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H13, H16, H17 (list under "Phase B (audio)", open items).
 - **Not published**: a beta release `v0.1.0-beta` was prepared but cloud sessions may not create GitHub releases or tags; the human publishes it from their own computer.
 
 ## Read in this order
@@ -14,11 +15,11 @@ For whoever starts the next piece of work (audio, interaction, story, anything e
 1. [CLAUDE.md](CLAUDE.md): rules, key numbers, folder layout (loaded automatically in every session).
 2. This file.
 3. [README.md](README.md) and [LOOKLAB.md](LOOKLAB.md): how to open and drive the demo, every debug key, capture and build commands.
-4. [Assets/FtfLook/README.md](Assets/FtfLook/README.md): how to reuse the look in a new scene.
-5. [DECISIONS.md](DECISIONS.md): every deviation from the report with its reason. Read the rows of the area you touch before changing it.
-6. Only when you touch lighting or the look: [LIGHTING.md](LIGHTING.md) section 13 (current state), [Captures/README.md](Captures/README.md), [LOOK_LOG.md](LOOK_LOG.md).
+4. [Assets/FtfLook/README.md](Assets/FtfLook/README.md): how to reuse the look in a new scene. [Assets/FtfAudio/README.md](Assets/FtfAudio/README.md): the same for the audio package.
+5. [DECISIONS.md](DECISIONS.md): every deviation from the report (look rows D, G, L, LL and others) and from the audio spec (rows A1-A105) with its reason. Read the rows of the area you touch before changing it.
+6. Only when you touch lighting or the look: [LIGHTING.md](LIGHTING.md) section 13 (current state), [Captures/README.md](Captures/README.md), [LOOK_LOG.md](LOOK_LOG.md). Only when you touch audio: [AUDIO_LOG.md](AUDIO_LOG.md) (last rows = the state of the final set) and the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md`.
 
-[PLAN.md](PLAN.md), [REVIEW_LOG.md](REVIEW_LOG.md) and LOOK_LOG are history of phase 1. They explain why things are as they are; they are not a to-do list.
+[PLAN.md](PLAN.md), [REVIEW_LOG.md](REVIEW_LOG.md), LOOK_LOG and AUDIO_LOG are history of phase 1 and phase B. They explain why things are as they are; they are not a to-do list.
 
 ## What exists
 
@@ -28,7 +29,11 @@ For whoever starts the next piece of work (audio, interaction, story, anything e
 | Demo set | `Assets/LookLab/` | Scenes `LookLab_Evening`, `LookLab_Night`, `GreyBox`; viewer, debug overlay, set builder, bake, capture and build tools. |
 | Checker and tools | `Tools/` | `look_check.py` (§10.12 checks), `walk_mean.py` (brightness on a walk), `Tools/unity/*.sh` (batch Editor, captures, builds, key tour), unit tests in `Tools/unity/tests/`. |
 | Final screenshot set | `Captures/` | Index with what was checked: `Captures/README.md`. |
-| The report | `docs/fears-to-fathom-visuals/` | Source of truth for everything visual. Do not edit. It covers visuals only (see "Audio" below). |
+| The report | `docs/fears-to-fathom-visuals/` | Source of truth for everything visual. Do not edit. It covers visuals only. |
+| Reusable audio package | `Assets/FtfAudio/` | Phase B. Runtime, Editor builders, mixer, presets, 57 clips, `Generated/prompts.md`. Own assemblies (table below). Must not reference the demo. Guide: `Assets/FtfAudio/README.md`. |
+| Audio checkers and tools | `Tools/` | `audio_check.py`, `audio_check_extra.py`, `audio_check_set.sh`, `check_secrets.py`, `verify_all.sh`, `elevenlabs/`, `audio_synth/`; `Tools/unity/audio_render.sh`, `log_guard.sh`, unit tests `audio_math`, `mic`, `step_event`. |
+| Audio render set | `Captures/audio/final/` | 61 renders with event logs and reports, `check_set.txt` (the checker output). `step0/` = the calibration render; `am1`-`am4/` = history. |
+| The audio spec and research | `docs/fears-to-fathom-audio/` | Source of truth for audio (spec = `evidence/analysis/recreation_spec.md`, `S§`; research `README.md`, `A§`). Do not edit. |
 
 Scenes are generated by Editor code in `Assets/LookLab/Editor/` (namespace `LookLab.EditorTools`), run with `Tools/unity/run_method.sh <Namespace.Class.Method>`:
 
@@ -46,10 +51,12 @@ The committed scenes are the assembled ones. **Do not hand-edit generated parts*
 | `FtfLook.UI` | `Assets/FtfLook/Runtime/UI/` | TextMesh Pro, uGUI | UI components; does not reference `FtfLook`, and `FtfLook` does not reference it |
 | `FtfLook.Editor` | `Assets/FtfLook/Editor/` | `FtfLook`, PPv2 | Editor only: project settings, preset and rig builders |
 | `FtfLook.UI.Editor` | `Assets/FtfLook/Editor/UI/` | `FtfLook.UI`, TextMesh Pro | Editor only: UI prefab and font-asset builder |
-| `LookLab` | `Assets/LookLab/Scripts/` | `FtfLook`, `FtfLook.UI`, Input System, PPv2, TextMesh Pro, uGUI | demo runtime: viewer, debug overlay, rig input, UI showcase, player capture |
-| `LookLab.Editor` | `Assets/LookLab/Editor/` | `LookLab`, both package assemblies and their Editor parts | Editor only: set builder, bake, assembler, captures, builds |
+| `FtfAudio` | `Assets/FtfAudio/Runtime/` | `FtfLook`, `FtfLook.UI`, TextMesh Pro | audio runtime (phase B). Needs `FtfLook` for the rig switcher, viewpoint rig, head bob and fade sequencer, `FtfLook.UI` for `FtfSubtitle` and `FtfLevelMeter`, TMP because `FtfLook.UI` does (DECISIONS A81) |
+| `FtfAudio.Editor` | `Assets/FtfAudio/Editor/` | `FtfAudio`, `FtfLook` | Editor only: AudioManager setup, mixer and preset builders, import rules, Step 0 |
+| `LookLab` | `Assets/LookLab/Scripts/` | `FtfLook`, `FtfLook.UI`, `FtfAudio`, Input System, PPv2, TextMesh Pro, uGUI | demo runtime: viewer, debug overlay, rig input, UI showcase, player capture, audio keys / glue / render scenarios |
+| `LookLab.Editor` | `Assets/LookLab/Editor/` | `LookLab`, the package assemblies (`FtfLook*`, `FtfAudio`, `FtfAudio.Editor`) and their Editor parts | Editor only: set builder, bake, assembler, captures, builds |
 
-Rule 8 in assembly terms: the four `FtfLook*` assemblies never reference `LookLab*`.
+Rule 8 in assembly terms: the four `FtfLook*` assemblies never reference `LookLab*` or `FtfAudio*`; `FtfAudio*` never references `LookLab*`. The references only go one way: `LookLab` -> `FtfAudio` -> `FtfLook` / `FtfLook.UI`.
 
 ### Player, camera and input as they are now
 
@@ -71,8 +78,8 @@ unity license status                 # needs "Unity Personal"
 
 - **Editor path**: the scripts expect `/root/Unity/Hub/Editor/6000.3.29f1/Editor/Unity`. If it is elsewhere, set `UNITY_EDITOR` and `UNITY_DATA` (see `Tools/unity/editor_env.sh`).
 - **License**: signing in is a browser step only the human can do (`unity auth login` prints a link that lives 5 minutes; HUMAN_TODO H1). Without a license the Editor exits with code 198.
-- **Git LFS**: textures, lightmaps and captures are LFS files. If a PNG is a small text pointer, run `git lfs pull`.
-- **Python**: the tools need `numpy` and `Pillow`.
+- **Git LFS**: textures, lightmaps, captures and all audio files (`wav`, `ogg`, `mp3`, `flac`) are LFS files. If a PNG or a WAV is a small text pointer, run `git lfs pull`, then `git lfs checkout` (see the LFS trap in "Phase B (audio)").
+- **Python**: the look tools need `numpy` and `Pillow`; the audio tools need a venv with more packages ("Phase B (audio)", set-up).
 - `xvfb-run` must exist: the Editor runs in batch mode under a virtual display (`Tools/unity/run_method.sh` does this).
 - The first Editor start imports the project (`Library/` is not in git); allow several minutes.
 - No GPU in the container: rendering is software, slow, and frame rate cannot be judged. The Windows player cannot be run there at all.
@@ -83,10 +90,10 @@ Run these before and after your own work. All must pass. They are checks only; t
 
 ```
 Tools/unity/run_method.sh FtfLook.EditorTools.FtfProjectSetup.ValidateBatch      # Built-in, Gamma, Forward (§10.2)
-Tools/unity/run_method.sh LookLab.EditorTools.UiLookCheck.Run                    # 37/37
+Tools/unity/run_method.sh LookLab.EditorTools.UiLookCheck.Run                    # 50/50 (37 look rows + 13 level-meter rows, DECISIONS A95)
 Tools/unity/run_method.sh LookLab.EditorTools.CameraFeelCheck.Run                # 76/76
 Tools/unity/run_method.sh LookLab.EditorTools.LookVerify.Run                     # 49/49
-for t in camera_feel looklab ui_timing; do bash Tools/unity/tests/$t/run.sh; done
+for t in camera_feel looklab ui_timing; do bash Tools/unity/tests/$t/run.sh; done   # 42/42, 35/35, 51/51
 python3 Tools/look_check.py Captures/evening/                                    # 32/32 on the committed frames
 ```
 
@@ -94,19 +101,109 @@ If you changed anything that can alter the picture (camera, post stack, lighting
 
 ## Rules for the next phase
 
-- **Still in force**: CLAUDE.md hard rules 1-9. In short: Unity 6000.3.29f1, Built-in pipeline, Gamma, Forward, never URP; no paid assets; every external asset in CREDITS.md with URL and license; nothing taken from Fears to Fathom; the report stays the source of truth for visuals; deviations get a row in DECISIONS.md; `Assets/FtfLook/` stays free of demo and game references.
-- **No longer a limit**: the "out of scope" list of phase 1 (audio, interaction, story, AI, saving, menus, phone logic). Build what the human asks for in the new session, and only that.
-- **Suggested, not decided**: put game code and content in a new folder such as `Assets/Game/` with its own assembly that references `FtfLook` and `FtfLook.UI`, and leave `Assets/LookLab/` as the measurement demo. Game code should not reference the `LookLab` assembly: copy what is useful from `LookLabViewer` into a real player controller instead. For input, new code may poll devices like the demo or use an actions asset; decide once. Record these choices in DECISIONS.md.
+- **Still in force**: CLAUDE.md hard rules 1-9 and the audio rules (CLAUDE.md "Audio (phase B)", including the ElevenLabs rule 10, DECISIONS A1). In short: Unity 6000.3.29f1, Built-in pipeline, Gamma, Forward, never URP; no paid assets; every external asset in CREDITS.md with URL and license; nothing taken from Fears to Fathom; the report stays the source of truth for visuals; deviations get a row in DECISIONS.md; `Assets/FtfLook/` stays free of demo and game references.
+- **No longer a limit**: the "out of scope" list of phase 1 (audio, interaction, story, AI, saving, menus, phone logic; audio was built in phase B). Build what the human asks for in the new session, and only that.
+- **Suggested, not decided**: put game code and content in a new folder such as `Assets/Game/` with its own assembly that references `FtfLook`, `FtfLook.UI` and `FtfAudio`, and leave `Assets/LookLab/` as the measurement demo. Game code should not reference the `LookLab` assembly: copy what is useful from `LookLabViewer` into a real player controller instead. For input, new code may poll devices like the demo or use an actions asset; decide once. Record these choices in DECISIONS.md.
 - **New scenes**: the simplest safe route is a game scene of its own that uses the package prefabs, added to the build settings by hand or by its own build code (and see the assembler trap below). The three Look Lab scenes stay as the measured reference.
 - **Git**: one branch per milestone (`mN-name` in phase 1; a feature name is fine from now on), small commits, merge to `main` only after its check passes. No pull request unless the human asks.
 
-## Audio: what a new session will find
+## Phase B (audio)
 
-- The report says nothing usable about sound: it is a visual analysis. There is **no source of truth for audio in this repository**; the human has to give the brief (style, references, what to build).
-- Unity's audio module is in `Packages/manifest.json` and audio is enabled in the project settings. There are no audio files, mixers or audio sources in the project.
-- Each assembled scene has exactly **one AudioListener, on a fixed object `LookLabRuntime/AudioListener`**, not on a camera. It was put there so that switching viewpoint rigs never leaves zero or two listeners. For positional sound it must follow the active camera: `FtfRigSwitcher.RigChanged` (event with the old and the new rig) is the hook. The assembler creates the listener (`Assets/LookLab/Editor/LookLabAssembler.cs`) and checks "active AudioListener <= 1".
-- Useful timings that already exist: rig switch 1 s fade out, 0.5 s black, 1 s fade in (`FtfRigSwitcher.Phase`); head bob 1.38 Hz vertical at 1.5 m/s; its phase lives in a private `FtfBobState` inside `FtfHeadBob` (`Assets/FtfLook/Runtime/Camera/`) and is not exposed, so footsteps in step with the bob need a small public accessor or event added there; evening/night switch on key N (`LookLabTimeOfDay`).
-- Audio assets fall under the same rules: free licenses only, logged in CREDITS.md, nothing from the game.
+Finished 2026-12-07 on branch `audio-m4-review` (merge to `main` after the Lead's sign-off). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A105; the measured state is the last rows of AUDIO_LOG.md.
+
+### What exists
+
+| Part | Where | Notes |
+|---|---|---|
+| Package | `Assets/FtfAudio/` | Reuse guide: `Assets/FtfAudio/README.md`. Mixer `Mixer/FtfAudioMixer.mixer` (built by code, S§2), presets, cues, 57 clips. |
+| Ambience | `FtfAmbienceController`, `FtfAmbienceProfile` (Evening, Night), `FtfAudioZone`, `FtfVehicleSpawner` | 2D bed with loud / quiet zones, night opening drone, room hum, alarm clock (key R), cars (evening). |
+| Footsteps | `FtfFootsteps`, `FtfSurfaceMap`, `FtfFootstepSet` | One step per `FtfHeadBob.Stepped` event (FtfLook change, A22); 4 surfaces, 26 clips. |
+| Events | `FtfStingDirector` (K, Y, U, X), `FtfUiAudio` (F4, menu, options T1 / T2), `FtfVoicePlayer` (narration, phone, body) | Debug-key driven; the package reads no keys. |
+| Microphone | `FtfMicInput`, `FtfMicTrigger`, `FtfMicCore` | Trigger and level meter (`FtfLevelMeter` in `FtfLook.UI`, wired by a persistent UnityEvent); closed by default. |
+| Listener | `FtfListenerFollower` | The one AudioListener follows the active rig. |
+| Render tooling | `FtfAudioRenderCapture`, `FtfAudioListenerTap`, `FtfAudioEventLog`, `FtfAudioCalibration`, `FtfAudioStem`, `FtfWavWriter` | Real-time listener tap, because `AudioRenderer` gives no samples in the container (A2). |
+| Demo | `Assets/LookLab/Scripts/LookLabAudioKeys`, `LookLabAudioGlue`, `LookLabAudioCapture`; assembler step "Audio" | Keys in README.md / LOOKLAB.md; the whole `LookLabRuntime/Audio` branch is generated. |
+| Sources | 39 own synthesis (`Tools/audio_synth/ftf_synth.py`, deterministic), 18 ElevenLabs (`Tools/elevenlabs/`, prompts in `Assets/FtfAudio/Generated/prompts.md`, 17 raw deliveries in `Tools/elevenlabs/raw/`) | Every file has a CREDITS.md row (57 of 57). |
+| Checkers | `Tools/audio_check.py` (modes `assets`, `step0`, `render`), `audio_check_extra.py`, `audio_check_set.sh` | Header of `audio_check_set.sh` maps every S§11.3 target to its block. |
+| Renders | `Captures/audio/final/` | 61 renders from the Linux build of 8034fc3; `check_set.txt` = the checker output. |
+
+The assembler (`LookLabAssembler`, step "Audio", S§10.1) needs the mixer and the presets to exist: run `FtfAudioMixerBuilder.BuildBatch` and `FtfAudioPresetBuilder.BuildBatch` first on a project where they were removed (they are idempotent and keep GUIDs); `RebuildBatch` / the menu "Rebuild Mixer (new GUIDs!)" breaks every reference to the mixer.
+
+### Set up for audio work in a fresh container
+
+1. `git lfs pull` and then `git lfs checkout` (see the LFS trap below). Unity and the Editor as in "Setting up a fresh cloud session".
+2. Python venv for the checkers. The repo has no install script; this is how `/home/user/ftf_audio_work/venv` was made (its `pyvenv.cfg`: `python3 -m venv`, Python 3.13) and the packages the tools import:
+   ```
+   python3 -m venv /home/user/ftf_audio_work/venv
+   /home/user/ftf_audio_work/venv/bin/pip install numpy scipy soundfile soxr pyloudnorm pillow
+   ```
+   Versions of the last run: numpy 2.5.5, scipy 1.18.1, soundfile 0.14.0, soxr 1.2.0, pyloudnorm 0.2.0, Pillow 13.0.0. Who needs what: `audio_check*.py`, `audio_synth/`, `elevenlabs/process.py`: numpy, scipy, soundfile, soxr; `look_check.py`, `walk_mean.py`: numpy, Pillow; `docs/fears-to-fathom-audio/tools/test_audiometrics.py`: pyloudnorm (cross-check only); `check_secrets.py`: standard library only. `ffmpeg` is optional (resampling and mp3 decoding only). UnityPy was used only in the research phase A and is not needed.
+   `audio_check_set.sh`, `verify_all.sh` and the tests use that venv path if it exists; elsewhere set `PY=/path/to/venv/bin/python` (or have numpy, scipy, soundfile, soxr, Pillow in `python3`).
+3. ElevenLabs only if you generate: `export ELEVENLABS_API_KEY=proxy-injected` in the cloud container (the real key is a network secret the proxy injects, `request_credential` adds it; scripts never see it). Outside the cloud the variable holds the real key and stays out of the repo. Read DECISIONS A1 first.
+4. Renders need the Linux player: `Tools/unity/build.sh linux`, then `Tools/unity/audio_render.sh <scenario>` (scenario names: header of `Assets/LookLab/Scripts/LookLabAudioCapture.cs`). Renders run in real time (a 300 s tour takes 300 s; all 61 of the final set took 5914 s) and need `xvfb-run`.
+
+### Check that nothing is broken (audio)
+
+Run the look suite above first (it must still read 50/50, 76/76, 49/49, 32/32), then:
+
+```
+Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioSetup.ValidateBatch           # AudioManager (S§9.1)
+Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioMixerBuilder.ValidateBatch    # mixer (S§2)
+Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioPresetBuilder.ValidateBatch   # presets, cues, profiles (S§3, S§4.2)
+Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioImportRules.ValidateBatch     # clip import settings (S§9.2)
+Tools/unity/run_method.sh LookLab.EditorTools.LookLabAssembler.AssembleAllBatch      # twice: same FTF-CHECK lines; one listener per scene
+for t in audio_math mic step_event; do bash Tools/unity/tests/$t/run.sh; done        # 99/99, 64/64, 30/30
+bash Tools/verify_all.sh                                                            # secrets, look_check 32/32, test_audio_check (38 tests), test_audiometrics
+bash Tools/audio_check_set.sh Captures/audio/final                                  # 301 PASS in 104 blocks, 0 FAIL blocks
+python3 Tools/audio_check.py assets Assets/FtfAudio/Audio/                          # 57 files
+python3 Tools/audio_check.py step0 Captures/audio/step0/step0_player_tap.wav        # 21 PASS, 0 FAIL
+```
+
+Expected values (AUDIO_LOG, last rows, 2026-12-07):
+
+- Audio validators: all PASS. Assembler: both Look Lab scenes and the grey box, same FTF-CHECK lines on every run.
+- `audio_check_set.sh Captures/audio/final`: `SET-TOTAL 301 PASS in 104 blocks run`, `SET-SUMMARY blocks with a FAIL: 0; skipped renders: 0 (STRICT=1)`. Printed WAIVE lines, and only these: A76 (tour LRA 18.99 LU against 20) and six A80 lines (visual frame 21-37 ms against 20 ms). Printed SUPP lines: step0 21 PASS / 0 FAIL; assets 338 PASS / 3 FAIL (the three known: `FtfSting_Big_01` rise, `FtfSting_Big_02` centroid, both intermediates of the layered sting, A85; `FtfDog_Distant_01` rise 54 ms, A102).
+- Key tour in the Linux player (`Tools/unity/player_tour.sh`, 1280x720): 57 checks, 0 failed (includes the audio keys and Minus).
+- Windows build (`Tools/unity/build.sh windows`): 0 errors; never run (H5, H12).
+
+If you change anything audible (a clip, a gain, the mixer, the head bob, `FtfAudio*` code on the render path): rebuild the Linux player, re-render the affected scenarios from that one build, run `audio_check_set.sh`, add rows to AUDIO_LOG.md. A set must come from one build: every report names the commit of its build.
+
+### Traps (audio)
+
+- **LFS pointers.** After a checkout, or after a partial fetch (`git lfs pull --skip`-style, `GIT_LFS_SKIP_SMUDGE=1`), run `git lfs checkout`. Otherwise every WAV under `Assets/FtfAudio/Audio/`, `Tools/elevenlabs/raw/` and `Captures/audio/` is a small text pointer instead of audio, and the checks fail in odd ways (read errors, wrong lengths). Test: `head -c 4 Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav` must print `RIFF`.
+- **One Unity process at a time.** Editor batch runs, builds and the Linux player renders share `Library/` and the lock file; two at once break both. Do not start a render while an Editor runs.
+- **A build adds `InputSystem_Actions` to the `preloadedAssets` of `ProjectSettings/ProjectSettings.asset` temporarily.** After a build `git status` must show no change in `ProjectSettings/`; if it does, restore that file (`git checkout -- ProjectSettings`). Never commit it. The AUDIO_LOG build rows say "ProjectSettings clean afterwards".
+- **The key tour overwrites `Captures/player-tour/`.** After `player_tour.sh` restore the committed set: `git checkout -- Captures/player-tour/`.
+- **`Tools/unity/log_guard.sh` fails a run** (`run_method.sh`, `build.sh`, `audio_render.sh`, `player_capture.sh`, `player_tour.sh`) whose log has `Script error` or `error CS<n>`, whatever the exit code (A96). A `Start(...)` with parameters on a MonoBehaviour logs a "Script error" on every domain load and was invisible to the build report for four milestones.
+- **STRICT mode.** `audio_check_set.sh` treats a folder named `final` as strict: a missing S§11.2 render is a FAIL, not a SKIP (A93). Test other sets in a folder with another name. The checker prints PASS / FAIL / WAIVE / SUPP; a WAIVE needs its DECISIONS row.
+- **The ElevenLabs key is a proxy-injected network secret.** The scripts run with a placeholder value of `ELEVENLABS_API_KEY` in the cloud container; a real value must never be written to a file, a log or a commit. `check_secrets.py` takes about two minutes (it scans `Captures/` too).
+- **Sound Effects has no seed.** A new call gives a new take. Identical rebuilds of the 17 generated assets come from the raw deliveries in `Tools/elevenlabs/raw/` through `Tools/elevenlabs/process.py` (deterministic, A48, A100); the command of each asset is in `prompts.md`. Do not delete a raw file. TTS has fixed seeds (A54).
+- **Levels are calibrated by render, not by arithmetic** (A13). Gains are linear: one measuring render gives the exact dB offset. Clip gain, pan law (mono 2D loses 3 dB), roll-off and the Vorbis import all move the result, so a changed clip or cue gain means a new render, never a guess.
+- **Real-time renders.** The capture is a real-time tap at 50 fps with every Camera disabled (A2, A4); the picture of an audio render is never judged. Guards in every report (written audio vs DSP clock, frame time, frames over 30 ms) fail the render with exit code 5.
+- **Event-log notes cost nothing when logging is off** (A97): keep new log strings inside `if (FtfAudioEventLog.Active)`.
+- **Debug panel.** The F1 panel is about 755 px tall; it fits at 720p after A91, with one long "Audio options" line overrunning its background.
+- **Listener.** Never put an AudioListener on a camera or rig of a new scene: the assembler disables every other listener, and a second one breaks A-LIST.
+
+### Open items (audio)
+
+| Item | Where | What |
+|---|---|---|
+| Listening sign-off | HUMAN_TODO H10 | 18 items of S§12 with key and render each. No log says "sounds right" until the human answers. |
+| Microphone on Windows | H11 | The container has no microphone; the mic law is tested with fake devices only (64/64). |
+| Audio in the Windows build, UI warm-up hitch | H12 (with H5) | The UI warm-up at start takes 1.3-5.3 s under software GL (A88). Windows was never run. |
+| Defaults for T1 / T2 | H13 | Message sound on F6, bed fade on F5, rig-switch duck: off by default (A10). |
+| Licence of the 18 ElevenLabs files, and the A92 ruling | H16 | Only the account owner can confirm commercial use of the creator plan terms. |
+| Sounds too close to the game? | H17 | By ear: notification and stingers (rule 5). |
+| Overlapping events | DECISIONS A94 | Y or U during the K peak, or K during the death-stack tail, are never rendered or limited. The K sting has 0.2 dB of true-peak headroom (-1.21 dBTP). The phase that adds scare logic needs a limiter on the Stings bus or a scheduling rule. |
+| Distant dog | A102 | Rise 54 ms against the S§6.2 located-event target of 10 ms; kept, a known FAIL in the SUPP asset lines. |
+| Located3D min distance 5.0 m | A84 | Deviation from S§3 / S§4.3: inside 5 m (hall, WalkHallway 4.66 m, Bed 4.9 m) key U does not change with distance. |
+| Tour LRA | A76, A82 | 18.99 LU against 20 (WAIVE, Lead ruling): the value follows the tour's timing. |
+| Start timing against the visual frame | A80 | Scheduled cues start 21-37 ms after the visual frame, 20 ms is the S§11.3 target (WAIVE A80, limit 45 ms). Start against the stamp is 0 ms. |
+| Capture tooling inside `FtfAudio` | REVIEW_LOG RB-6 | `FtfAudioRenderCapture`, `FtfAudioListenerTap`, `FtfWavWriter`, `FtfAudioEventLog`, `FtfAudioCalibration`, `FtfAudioStem` live in the runtime assembly. A separate asmdef was refused for now (small, no effect when unused); do it when the package is reused. |
+| Voice noise floor | A57 | The S§7 noise floor of TTS lines is not measured (no room-tone take); judged by ear in H10. |
+| No door or switch sounds | A21 | No asset in the spec's list; another `FtfAudioCue` asset when a game needs one. |
+| No voice keys beyond Minus | A67, A99 | Dialogue logic is not built; `FtfVoicePlayer` plays the lines it is given. |
+
 
 ## Traps that cost time in phase 1
 
