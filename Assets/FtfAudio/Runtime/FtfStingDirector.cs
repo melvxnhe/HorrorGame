@@ -5,7 +5,7 @@
 //   * Soft sting (key Y): evening FtfSting_Soft (tonal swell), night FtfSting_LowHit (S§6.1).
 //   * Located 3D event (key U): at `locatedEmitter` outside the hall window; evening FtfDog_Distant_01, night FtfEvent_WindowKnock then FtfEvent_GlassBreak
 //     (S§6.1); optional doorbell repeat (S§6.3: first +10 s, then every 12-23 s integer-uniform), OFF in the Look Lab.
-//   * Death stack (key X, KS§5.3): `Death` snapshot + glitch + heartbeat on the SAME frame as the visual death stack; restore (2.0 s) when it is cleared.
+//   * Death stack (key X, KS§5.3): `Death` snapshot + heartbeat on the same frame as the visual death stack (the heartbeat's first beat is the audio onset), the glitch layer staggered 1.5 s later (`glitchDelay`, A62, S§2.1); restore (2.0 s) when it is cleared.
 // S§6.3: a sting that is still playing (or scheduled) is never restarted; a second press while it plays is ignored and logged.
 // Starts that must meet 20 ms (A-X) use AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead, about 43 ms (FtfAudioPlayer.PlayCueScheduled; A61 / A80) and are stamped on the DSP clock
 // (DECISIONS A15, AM2 condition 8). Every event is written to FtfAudioEventLog (marks `prescare`, `snapshot`, `death`, `located`, plus the cue rows).
@@ -81,7 +81,7 @@ public class FtfStingDirector : MonoBehaviour
         kDspPress = AudioSettings.dspTime;
         // S§11.3 A-PRE: the sting starts preDipSeconds after the CUT (onset - cut = 4.5 +- 0.05 s). dspTime is the start of a block at or before the
         // press and the PreScare snapshot lands about one DSP block later (the same rule as FtfUiAudio.SnapshotStamp), so the sting is counted from
-        // that block: kDspPress + one block + 4.5 s (AM4; before it, onset - cut measured 4.44-4.49 s, DECISIONS A90 proposal).
+        // that block: kDspPress + one block + 4.5 s (AM4; before it, onset - cut measured 4.44-4.49 s, DECISIONS A86).
         kDspSting = kDspPress + FtfAudioPlayer.BlockSeconds + preDipSeconds;
         root.ApplySnapshot("PreScare", preScareSeconds, "key K");
         FtfAudioEventLog.Mark("prescare", "K: sting scheduled at t_K + " + F(preDipSeconds) + " s, dsp " + kDspSting.ToString("0.0000", CultureInfo.InvariantCulture));

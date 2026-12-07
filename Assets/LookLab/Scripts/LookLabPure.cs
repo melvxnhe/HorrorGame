@@ -59,7 +59,7 @@ namespace LookLab
             new LookLabBinding(LookLabAction.LayerAllLook,   "L",          "L",   "all look layers off (PPv2 picture, row resampling only) / on", O),
             new LookLabBinding(LookLabAction.ToggleAO,       "O",          "O",   "PPv2 ambient occlusion", O),
             new LookLabBinding(LookLabAction.ToggleBloom,    "P",          "P",   "PPv2 bloom", O),
-            new LookLabBinding(LookLabAction.ToggleDeath,    "X",          "X",   "death effect stack (effect only)", O),
+            new LookLabBinding(LookLabAction.ToggleDeath,    "X",          "X",   "death effect stack + its audio", O),
             new LookLabBinding(LookLabAction.UiHud,          "F2",         "F2",  "UI: HUD (crosshair + prompt)", O),
             new LookLabBinding(LookLabAction.UiSubtitle,     "F3",         "F3",  "UI: subtitle sample (3 s)", O),
             new LookLabBinding(LookLabAction.UiNotification, "F4",         "F4",  "UI: notification (1 / 5 / 1 s)", O),

@@ -51,7 +51,7 @@ namespace FtfAudio.EditorTools
         /// boost (volume cap 1). +3.0 dB gives the 2D stings back the headroom the assets were built with: TP stays <= -1 dBTP (S§11.3 A-TP).</summary>
         public const float Stings2DMakeupDb = 3.0f;
 
-        // Located3D has no leaf make-up any more (AM4, DECISIONS A83 / A84 proposal): the +6.5 dB of A60 made up for the roll-off at the WalkHallway pose only, so inside the
+        // Located3D has no leaf make-up any more (AM4, DECISIONS A83 / A84): the +6.5 dB of A60 made up for the roll-off at the WalkHallway pose only, so inside the
         // 2.5 m minimum distance the night knock reached about +4.5 dBTP. The Located3D preset now has a 5.0 m minimum distance (the pose is inside it) and the cue gains set the level.
 
         static float LeafDbRaw(string snapshot, string leaf)

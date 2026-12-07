@@ -3,7 +3,7 @@
 // Prefabs are instantiated on first use when no scene instance was assigned. The menu rig switch is optional and decoupled: it only
 // happens when `rigSwitcher` and `menuRig` are assigned.
 // Optional debug keys (Input System, DECISIONS D7): off by default; F2 HUD, F3 subtitle, F4 notification, F5 title card, F6 texting, F7 menu.
-// AM4 (Lead AM3 condition 5, DECISIONS A87 proposal): every panel is instantiated and drawn once at start, OFF-SCREEN and silently (WarmPanels), so the first
+// AM4 (Lead AM3 condition 5, DECISIONS A88): every panel is instantiated and drawn once at start, OFF-SCREEN and silently (WarmPanels), so the first
 // F4 / F5 / F6 / F7 is not a cold frame (first draw = a 0.16 s hitch under software GL; Unity hands audio commands to the audio thread at frame end, so the
 // first notification sound came 161 ms after its key in the AM3 tour). Nothing is drawn on screen and no audio event is raised. -ftfNoUiWarm turns it off (A/B).
 using System.Collections;

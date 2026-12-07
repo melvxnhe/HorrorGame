@@ -11,7 +11,7 @@
 //     4. no device / Start fails / not recording -> state Unavailable, logged once, peak -inf, meter clamped to [0, 1], never throws; retried on focus gain;
 //     5. opened only on request (Open / Close), closed by default;
 //     6. sensitivity offset in dB added to the peak before the threshold; debug injection Inject(peakDbfs) for exactly one frame (the container has no mic, M§9.9).
-//   * AM4 (Lead AM3 condition 3, DECISIONS A86 proposal) [ours]: a device delivers samples in chunks (Microphone.GetPosition moves in steps of about 10-43 ms),
+//   * AM4 (Lead AM3 condition 3, DECISIONS A87) [ours]: a device delivers samples in chunks (Microphone.GetPosition moves in steps of about 10-43 ms),
 //     so at 90-144 fps most frames see no new sample. Such a frame HOLDS the last scanned peak for the meter and PeakDbfs (not -inf, which pulled the meter
 //     mean to 0.138 at 90 fps and 0.003 at 144 fps on a constant -5 dBFS signal, Lead AM3), for at most HoldSeconds; the trigger is unchanged: LoudPeak is
 //     judged on newly scanned samples only, so a held peak never fires twice. A re-sync, a restart, Close and Unavailable drop the hold.

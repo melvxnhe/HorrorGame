@@ -16,7 +16,7 @@ Chains (recreation_spec S§6, S§7, S§9.2; all 48 kHz 24-bit WAV, resampled wit
           with a 2 ms raised-cosine fade-in, no click); optional --fade-out S (raised cosine to digital silence at the end, so the
           tail ends in silence, S§6.2 "or faded to silence"); end trimmed after the last sample above -90 dBFS; one gain so
           that the true peak is -1.0 dBTP (S§11.3 A-ASSET; render level comes from the cue gain, S§6.1).
-  layer   layered stinger (AM4, DECISIONS A58 correction / A85 proposal): every raw take through the `sting` chain above (mono,
+  layer   layered stinger (AM4, DECISIONS A58 correction / A85): every raw take through the `sting` chain above (mono,
           same trim / fade-out / gain to -1.0 dBTP, so each layer equals its single-take asset), the layers summed sample by sample
           from their trimmed starts, one gain to -1.0 dBTP, then optionally a static (memoryless) saturation
           y = tanh(drive * x / sample_peak(x)) and one gain to -1.0 dBTP again. The saturation raises the peak-to-loudness density by
