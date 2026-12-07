@@ -14,8 +14,8 @@
 # lines and never change the set's exit code (the two known asset FAILs, DECISIONS A85, would otherwise hide the render result).
 # S§11.3 coverage (target ID -> block): A-ANCH,A-BED(-E/-N),A-HUM,A-LRA e-walk/n-walk | A-SPEC e-walk_Beds/n-walk_Beds | A-QUIET,A-SIL e-quiet/n-quiet |
 # A-STEP-BED,A-RAMP e-step/n-step | A-DRONE n-open(+Beds,Underscore) | A-FEET-E/-N,A-CARPET,A-INT,A-STILL,A-REP,A-JIT e-feet/n-feet | A-SURF,A-UNIQ(played),
-# A-2PC extra block | A-RIG e-rig,e-rigopt (+ rig durations, extra) | A-LOOP e-loop/n-loop | A-ROLL e-roll | A-PRE,A-K,A-RISE,A-TAIL e-k/n-k | A-Y e-y/n-y |
-# A-U e-u/n-u (+ n-u_Located3D A-TAIL, e/n-unear A-TP) | A-X n-x, n-tour | A-NOTIF e-f4,e-f6opt,n-tour | A-SILENT-UI e-f5,e-f6 | A-MENU e-f7 | A-VOICE e-voice |
+# A-2PC extra block | A-RIG e-rig,e-rigopt (Beds stem + AM4c RA-9 hum step on the Positional stem; + rig durations, extra) | A-LOOP e-loop/n-loop | A-ROLL e-roll | A-PRE,A-K,A-RISE,A-TAIL e-k/n-k | A-Y e-y/n-y |
+# A-U e-u/n-u (+ n-u_Located3D A-TAIL, e/n-unear A-TP) | A-X n-x, n-tour | A-NOTIF e-f4,e-f6opt (AM4c: F4 and F6-option start timing) ,n-tour | A-SILENT-UI e-f5,e-f6 | A-MENU e-f7 | A-VOICE e-voice |
 # A-TP every WAV | A-LIST every report (extra) | A-MIC unit tests. Not render checks (SUPP): A-PAN step0; A-ASSET,A-FEET-SET,A-UNIQ(count),A-WIDTH,A-STING-SPEC,
 # A-T20 assets; A-LOOK look suite (Tools/unity, HANDOVER); A-LOOP/A-SPEC/A-RISE also on the assets.
 set -u
@@ -63,7 +63,7 @@ for t in e n; do
   run "$F.wav" --target A-INT --mode sprint "${WS[@]}" --events "$F.csv"
   run "$F.wav" --target A-STILL,A-REP,A-JIT --window 63,66 --events "$F.csv"
 done
-blk e-rig --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
+blk e-rig --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E --hum-pos 1.0,0.9,5.0
 blk e-loop --target A-LOOP --ref-clip $BED_E
 blk n-loop --target A-LOOP --ref-clip $BED_N
 if [ -e "$A/e-roll.wav" ]; then T0=$(awk -F, '$3=="roll"{print $1; exit}' "$A/e-roll.csv"); run "$A/e-roll.wav" --target A-ROLL --t "$T0" --seg-len 3 --dists 1,2,4,8; else skip "e-roll: no render in $A"; fi
@@ -71,7 +71,7 @@ if [ -e "$A/e-roll.wav" ]; then T0=$(awk -F, '$3=="roll"{print $1; exit}' "$A/e-
 # 1070 ms in isolation) and print as WAIVE, not FAIL. AM4: no A-K waive (A58 corrected: the layered big sting meets M max -8 +- 1 at -1 dBTP).
 blk e-k --target A-PRE,A-K,A-TAIL --tod e
 blk n-k --target A-PRE,A-K,A-TAIL --tod n
-blk e-y --target A-Y,A-TAIL --tod e --waive A-Y.rise_ms=A59
+blk e-y --target A-Y,A-TAIL --tod e
 blk n-y --target A-Y,A-TAIL --tod n
 blk e-u --target A-U --tod e
 blk n-u --target A-U --tod n
@@ -90,7 +90,7 @@ blk e-f6opt --target A-NOTIF --tod e
 # Older sets (AM3) keep their warm-up cycle: there the checked cycle is the last two `rig` rows.
 # Each stem render is timed from its own log (its own frame clock): --cue-regex '^rig$', last two rows (audio_check t_menu).
 blk e-f7 --target A-MENU --tod e --cue-regex '^rig$'
-blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E
+blk e-rigopt --target A-RIG --tod e --segments 3,13.5,23.5 --seg-len-rig 6 --cue-regex '^rig$' --ref-clip $BED_E --hum-pos 1.0,0.9,5.0
 blk e-voice --target A-VOICE --tod e
 # AM3e AR-TOUR (S§11.2: night, every key of S§10.3 in sequence, 300 s from scene load with the drone): A-TP <= -1 dBTP and A-LRA >= 20 LU on the whole mix
 # (S§11.3); A-LIST is read from its report by the extra block below; the render guards (frames vs DSP clock, frame times, DECISIONS A15) from its report here.

@@ -38,9 +38,6 @@ public class FtfRigSwitcher : MonoBehaviour
     public bool IsSwitching { get { return seq.Busy; } }
     public float FadeAlpha { get { return seq.Alpha; } }
     public FtfFadeSequencer.Phase Phase { get { return seq.Current; } }
-    /// <summary>The rig a running switch will swap to at the end of the hold (null when none). Read-only: lets a listener act while the screen is
-    /// already black (the audio package applies the menu snapshot at the start of the hold).</summary>
-    public FtfViewpointRig Pending { get { return pending; } }
     /// <summary>Raised when a rig has become active (previous, next); previous may be null.</summary>
     public event Action<FtfViewpointRig, FtfViewpointRig> RigChanged;
 
