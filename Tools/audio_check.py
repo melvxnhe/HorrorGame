@@ -1260,6 +1260,18 @@ def _sting_t0(ctx, stem_name, key):
     return on if np.isfinite(on) else (t[0] if t else float("nan"))
 
 
+def _own_rows(ctx, sig):
+    """AM4: the event rows of the render `sig` comes from: its OWN log (<wav>.csv next to the real file) when `sig` is a stem render, else the
+    mix's rows. A stem is a separate render; the same press lands in another frame / DSP block there, so its audio must not be timed against
+    the mix's rows (that cross-check gave the 21.3 ms "late starts" of the first AM4 passes)."""
+    if sig is ctx.main or ctx.times:
+        return ctx.events
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if os.path.realpath(sig.path) == os.path.realpath(ctx.main.path) or not os.path.exists(path):
+        return ctx.events
+    return read_events(path)
+
+
 def _own_event(ctx, sig, key, fallback):
     """AM4: the first row of `key` (DEFAULT_CUE regex) in the OWN event log of a stem render (<stem wav>.csv next to the real file); a stem render
     has its own clock. Fallback (explicit --t, no log, no row): the time of the mix."""
@@ -1366,7 +1378,7 @@ def t_start_timing(ctx, prefix, what, ev_key, sig):
     if not ctx.a.clips_dir:
         ctx.a.clips_dir = os.path.normpath(os.path.join(HERE, "..", "Assets", "FtfAudio", "Audio"))
     rx = re.compile(DEFAULT_CUE[ev_key], re.I)
-    rows = [e for e in ctx.events if not math.isnan(e["t"])]
+    rows = [e for e in _own_rows(ctx, sig) if not math.isnan(e["t"])]
     frames = [e for e in rows if e["cue"] == "frame" and (e.get("note") or "").startswith(what + " visual frame")]
     n = 0
     for fr in frames:
@@ -1402,7 +1414,7 @@ def t_x(ctx):
         return
     st = ctx.stem("Stings2D")
     te, e = st.env()
-    t_on, d = cut_swap_time(te, e, tx[0], "onset", 40.0, search=(-0.1, 4.0))
+    t_on, d = cut_swap_time(te, e, _own_event(ctx, st, "death", tx[0]), "onset", 40.0, search=(-0.1, 4.0))   # AM4: the stem's own row
     ctx.rep.rng("A-X.onset_minus_event_s", d, "A-X-DT")
     tm, mo = ctx.main.mo()
     s = (tm - 0.4 >= tx[0] - 1e-9) & (tm <= tx[0] + 10.0)
@@ -1496,7 +1508,7 @@ def t_notif(ctx):
     # AM3d: the notification is on the UI leaf (S§2.1), so its own stem is the UI stem; the Stings2D stem is the fallback (older sets)
     st = ctx.stem_opt("UI") or ctx.stem("Stings2D")
     te, e = st.env()
-    t_on, d = cut_swap_time(te, e, tn[0], "onset", 40.0, search=(-0.1, 2.0))
+    t_on, d = cut_swap_time(te, e, _own_event(ctx, st, "notif", tn[0]), "onset", 40.0, search=(-0.1, 2.0))   # AM4: the stem's own row
     ctx.rep.rng("A-NOTIF.onset_minus_show_s", abs(d) if np.isfinite(d) else d, "A-NOTIF-DT")
     r = am.scare_to_bed(ctx.main.x, FS, t_on if np.isfinite(t_on) else tn[0])
     ctx.rep.rng("A-NOTIF.ratio_lu", r["ratio_lu"], "A-NOTIF-RATIO")

@@ -659,6 +659,40 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_ms"), ["FAIL"], out)
         self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_visual_frame_ms"), ["FAIL"], out)
 
+    def test_stem_render_is_timed_against_its_own_event_log(self):
+        """AM4: a stem is a separate render; the press lands one DSP block later in it. The stem's audio must be timed against the stem's
+        own <wav>.csv (start timing, A-X onset), not the mix's rows (that cross-check read 21.3 ms "late" starts)."""
+        clips = os.path.join(self.d, "own_clips")
+        os.makedirs(clips, exist_ok=True)
+        rng = np.random.default_rng(79)
+        n = int(0.5 * FS)
+        c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.08 * FS)) * 0.3
+        write(os.path.join(clips, "TestBeat.wav"), c[:, None])
+        bed = set_k_level(lp_noise(20, 80), -40.0)
+
+        def render(name, frame_t, at):
+            x = bed.copy()
+            i = int(round(at * FS))
+            x[i:i + n, 0] += c
+            x[i:i + n, 1] += c
+            w = write(self.p(name + ".wav"), x)
+            with open(self.p(name + ".csv"), "w", encoding="utf-8") as fh:
+                fh.write("t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,note\n")
+                fh.write(f"{frame_t},7,frame,,,,,,,,,X visual frame 7\n")
+                fh.write(f"{at},7,death,,0,1,,,,,,on\n")
+                fh.write(f"{at},7,FtfCue_Heartbeat,TestBeat,0,1,,,,Stings2D,,death stack\n")
+            return w
+
+        mix = render("own_mix", 10.0, 10.04)
+        stem = render("own_mix_Stings2D", 10.0, 10.0613)          # the stem render: the same press, one block later on its clock
+        sd = os.path.join(self.d, "own_stems")
+        os.makedirs(sd, exist_ok=True)
+        os.symlink(stem, os.path.join(sd, "Stings2D.wav"))
+        _, rows, out = run("render", mix, "--target", "A-X", "--stem-dir", sd, "--events", self.p("own_mix.csv"), "--clips-dir", clips)
+        self.assertEqual(status(rows, "A-X.1.TestBeat.start_minus_stamp_ms"), ["PASS"], out)
+        self.assertAlmostEqual(value(rows, "A-X.1.TestBeat.start_minus_visual_frame_ms"), 61.3, delta=0.1)
+        self.assertEqual(status(rows, "A-X.onset_minus_event_s"), ["PASS"], out)
+
     def test_waive_turns_a_fail_into_a_written_deviation(self):
         t = np.arange(10 * FS) / FS
         w = write(self.p("hot.wav"), np.stack([np.sin(2 * np.pi * 440 * t)] * 2, 1) * 0.999)
