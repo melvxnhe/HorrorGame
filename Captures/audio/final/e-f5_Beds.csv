@@ -1,4 +1,4 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,4052,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f5 start; scene time 5.00 s
-40.00882,6042,ui,,0,1,,,,,,0.31556,1.68,1.06758,,0,"F5 title card shown: no sound, beds unchanged (KS§6)"
-55.00233,6790,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f5 end
+0,3450,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f5 start; scene time 5.00 s
+40.00589,5446,ui,,0,1,,,,,,0.31556,1.68,1.06758,,0,"F5 title card shown: no sound, beds unchanged (KS§6)"
+55.00537,6194,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-f5 end

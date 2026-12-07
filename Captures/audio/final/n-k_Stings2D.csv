@@ -1,8 +1,8 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,21403,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-k start; scene time 5.00 s
-40.01653,23397,key,,0,1,,,,,,6.5,1.68,2.25,,0,K big sting
-40.01757,23397,snapshot,,0,1,,,,,,6.5,1.68,2.25,,0,PreScare over 0.02 s (key K)
-40.01762,23397,prescare,,0,1,,,,,,6.5,1.68,2.25,,0,"K: sting scheduled at t_K + 4.5 s, dsp 61.7800"
-44.52133,23397,FtfCue_StingBig,FtfSting_Big_Layered,-0.4,1,,,,Stings2D,,6.5,1.68,2.25,,0,scheduled dsp 61.7800 (4.5000 s ahead); big sting at t_K + 4.5 s
-54.53752,24120,snapshot,,0,1,,,,,,6.5,1.68,2.25,,0,Play over 2 s (10 s after the sting)
-70.0022,24890,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-k end
+0,22824,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-k start; scene time 5.00 s
+40.00838,24820,key,,0,1,,,,,,6.5,1.68,2.25,,0,K big sting
+40.00916,24820,snapshot,,0,1,,,,,,6.5,1.68,2.25,,0,PreScare over 0.02 s (key K)
+40.0092,24820,prescare,,0,1,,,,,,6.5,1.68,2.25,,0,"K: sting scheduled at t_K + 4.5 s, dsp 61.7160"
+44.52133,24820,FtfCue_StingBig,FtfSting_Big_Layered,-0.4,1,,,,Stings2D,,6.5,1.68,2.25,,0,scheduled dsp 61.7160 (4.5213 s ahead); big sting at t_K + 4.5 s
+54.53434,25544,snapshot,,0,1,,,,,,6.5,1.68,2.25,,0,Play over 2 s (10 s after the sting)
+70.0243,26317,scenario,,0,1,,,,,,6.5,1.68,2.25,,0,n-k end

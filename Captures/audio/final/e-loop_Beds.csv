@@ -1,3 +1,3 @@
 t,frame,cue,clip,gainDb,pitch,x,y,z,group,surface,lx,ly,lz,bobPhase,speed,note
-0,4384,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-loop start; scene time 5.01 s
-40.01893,6378,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-loop end
+0,3381,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-loop start; scene time 5.01 s
+40.00834,5377,scenario,,0,1,,,,,,0.31556,1.68,1.06758,,0,e-loop end

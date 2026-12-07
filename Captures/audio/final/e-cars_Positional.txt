@@ -1,10 +1,10 @@
-Scenario e-cars, Linux player, 2026-12-07 05:35:39Z, build commit 1fca64d
-UI panels warmed off-screen at start (game path, AM4): yes, 3630 ms
+Scenario e-cars, Linux player, 2026-12-07 08:52:11Z, build commit 8034fc3
+UI panels warmed off-screen at start (game path, AM4): yes, 3336 ms
 scenario e-cars: scene LookLab_Evening, stem Positional, lead 5 s, profile FtfAmbience_Evening
 standing at pose WalkLiving (0.50, 1.60, 0.60)
 capture started at scene time 5.00 s
-scenario ended at clock 120.001 s (planned 120 s)
+scenario ended at clock 120.000 s (planned 120 s)
 footsteps: 0 steps, last  / , seed 2401, ep1Exact False
 ambience: zone Loud (default), bed -6.9 dB, forced False, cars active 2, alarm Off, listener rig Walking, teleports 1
-FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 10040 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
-guards: frames 120.000 s, dsp 120.000 s, |frames-dsp| 0.0000 s; frame dt mean 0.02008 s, max 0.0333 s; frames > 30 ms: 1 of 5972 (0.02 %); first frame (skipped by the guards) 0.0082 s; PASS
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 9440 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 119.979 s, dsp 119.979 s, |frames-dsp| 0.0000 s; frame dt mean 0.02004 s, max 0.0287 s; frames > 30 ms: 0 of 5985 (0.00 %); first frame (skipped by the guards) 0.0094 s; PASS

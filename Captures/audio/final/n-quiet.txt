@@ -1,9 +1,9 @@
-Scenario n-quiet, Linux player, 2026-12-07 06:36:03Z, build commit 1fca64d
-UI panels warmed off-screen at start (game path, AM4): yes, 1473 ms
+Scenario n-quiet, Linux player, 2026-12-07 09:52:31Z, build commit 8034fc3
+UI panels warmed off-screen at start (game path, AM4): yes, 1036 ms
 scenario n-quiet: scene LookLab_Night, stem all, lead 95 s, profile FtfAmbience_Night
 capture started at scene time 95.00 s
-scenario ended at clock 60.011 s (planned 60 s)
+scenario ended at clock 60.003 s (planned 60 s)
 footsteps: 0 steps, last  / , seed 2401, ep1Exact False
 ambience: zone Quiet_Bedroom, bed -29.1 dB, forced False, cars active 0, alarm Off, listener rig Bed, teleports 1
-FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 112733 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
-guards: frames 59.989 s, dsp 59.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02007 s, max 0.0318 s; frames > 30 ms: 1 of 2989 (0.03 %); first frame (skipped by the guards) 0.0103 s; PASS
+FTF-CHECK A-LIST enabled AudioListeners min 1 max 1 over 124741 frames, listener object or parent changes 0 (parent LookLabRuntime): PASS
+guards: frames 59.989 s, dsp 59.989 s, |frames-dsp| 0.0000 s; frame dt mean 0.02006 s, max 0.0325 s; frames > 30 ms: 2 of 2990 (0.07 %); first frame (skipped by the guards) 0.0071 s; PASS
