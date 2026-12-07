@@ -323,7 +323,7 @@ namespace LookLab.EditorTools
             uia.player = player; uia.switcher = ov.switcher; uia.menuRig = ov.showcase != null ? ov.showcase.menuRig : null;
             uia.notification = Cue("FtfCue_Notification"); uia.hover = Cue("FtfCue_UiHover"); uia.click = Cue("FtfCue_UiClick");
             uia.menuDrone = Clip(FtfAudio.EditorTools.FtfAudioPresetBuilder.MenuDronePath); uia.dronePreset = SrcPreset("Bed2D"); uia.menuDroneDb = FtfAudio.EditorTools.FtfAudioPresetBuilder.MenuDroneDb;
-            uia.incomingMessageSound = false; uia.titleCardBedFade = false; uia.rigSwitchDuckDb = 0f;                 // DECISIONS A10: defaults = Ep 1
+            // options: the package defaults stay (DECISIONS A106: T1 on, T2 0 dB); not set here, so the demo follows the package
 
             var voiceGo = new GameObject("Voice"); voiceGo.transform.SetParent(audio, false);
             var voice = voiceGo.AddComponent<FtfVoicePlayer>();
@@ -474,9 +474,9 @@ namespace LookLab.EditorTools
             var uia = T("UiAudio") != null ? T("UiAudio").GetComponent<FtfUiAudio>() : null;
             var showc = UnityEngine.Object.FindFirstObjectByType<LookLabUiShowcase>(FindObjectsInactive.Include);
             var swc = UnityEngine.Object.FindFirstObjectByType<FtfRigSwitcher>(FindObjectsInactive.Include);
-            Check(r, n + "UiAudio: switcher, menu rig, notification / hover / click cues, menu drone clip; options default OFF (A10: T1 off, T2 0 dB)",
+            Check(r, n + "UiAudio: switcher, menu rig, notification / hover / click cues, menu drone clip; options at the package defaults (A106: T1 on, T2 0 dB)",
                   uia != null && uia.switcher == swc && showc != null && uia.menuRig == showc.menuRig && uia.menuRig != null && uia.menuRig.rigName == "Menu" && uia.notification != null && uia.hover != null && uia.click != null &&
-                  uia.menuDrone != null && !uia.incomingMessageSound && !uia.titleCardBedFade && uia.rigSwitchDuckDb == 0f, uia != null ? uia.menuRig != null ? uia.menuRig.rigName : "no menu rig" : "null");
+                  uia.menuDrone != null && uia.incomingMessageSound && uia.titleCardBedFade && uia.rigSwitchDuckDb == 0f, uia != null ? uia.menuRig != null ? uia.menuRig.rigName : "no menu rig" : "null");
             var vo = T("Voice") != null ? T("Voice").GetComponent<FtfVoicePlayer>() : null;
             Check(r, n + "Voice (S§7): 4 narration + 2 phone lines with text, 3 body clips, Narration2D / Body2D presets",
                   vo != null && vo.narration.Length == 4 && vo.phone.Length == 2 && vo.body.Length == 3 && vo.narration[0].clip != null && !string.IsNullOrEmpty(vo.narration[3].text) && !string.IsNullOrEmpty(vo.phone[1].text) &&

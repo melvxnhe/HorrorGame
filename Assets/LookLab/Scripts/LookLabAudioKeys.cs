@@ -34,13 +34,29 @@ namespace LookLab
         /// <summary>Key U: located 3D event at the emitter outside the hall window.</summary>
         public void PressLocated() { Mark("U located event"); if (director != null) director.PressLocated(); }
 
-        /// <summary>Key 9: options T1 on / off together: F6 plays the message sound and F5 fades the beds (DECISIONS A10, default off).</summary>
+        /// <summary>Key 9: options T1 on / off together: F6 plays the message sound and F5 fades the beds (DECISIONS A10, default on since A106).</summary>
         public void PressOptionT1()
         {
             if (ui == null) return;
             bool on = !(ui.incomingMessageSound && ui.titleCardBedFade);
             ui.incomingMessageSound = on; ui.titleCardBedFade = on;
             Mark("9 option T1 " + (on ? "on" : "off"));
+        }
+
+        /// <summary>Capture scenarios (A106): set T1 explicitly instead of relying on the package default; same marks as the key.</summary>
+        public void SetOptionT1(bool on)
+        {
+            if (ui == null) return;
+            ui.incomingMessageSound = on; ui.titleCardBedFade = on;
+            Mark("T1 set " + (on ? "on" : "off") + " (scenario)");
+        }
+
+        /// <summary>Capture scenarios (A106): set the T2 rig-switch duck (0 = off) explicitly.</summary>
+        public void SetOptionT2(float db)
+        {
+            if (ui == null) return;
+            ui.rigSwitchDuckDb = db;
+            Mark("T2 set " + db.ToString("0") + " dB (scenario)");
         }
 
         /// <summary>Key 0: option T2, the rig-switch duck between 0 dB (Ep 1) and -12 dB (DECISIONS A10).</summary>

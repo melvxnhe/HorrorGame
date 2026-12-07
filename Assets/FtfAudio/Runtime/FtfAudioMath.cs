@@ -87,6 +87,10 @@ public static class FtfAudioMath
     /// AND its state holds (title card showing / rig switch fading out or holding), else 0 dB; the ramp re-aims from the current level whenever that target
     /// changes. So turning the option off at any moment (key 9 / 0 during a title card or a switch) brings the beds back to 0 dB over `seconds`.
     /// </summary>
+    /// <summary>Package defaults of the UI options (DECISIONS A10, A106 / H13): T1 (F6 message sound, F5 bed fade) ON, T2 (rig-switch duck) 0 dB = off. FtfUiAudio's fields start from these.</summary>
+    public const bool DefaultT1MessageSound = true, DefaultT1TitleCardFade = true;
+    public const float DefaultT2DuckDb = 0f;
+
     public sealed class OptionRamp
     {
         readonly DbRamp r = new DbRamp(0f);

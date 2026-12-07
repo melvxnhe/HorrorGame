@@ -6,8 +6,8 @@
 //                                AM2: e-feet, n-feet (S§11.2 AR-*-feet, Footsteps stem: 30 s walk on wood, 15 s on the living-room rug, 15 s sprint on wood, seeded),
 //                                e-alarm (Bed rig, key R at t = 5 s, 25 s, Props stem). e = LookLab_Evening, n = LookLab_Night (loaded by this script).
 //                                AM3d (S§11.2): e|n-k (AR-K: WalkHallway, 40 s of bed, key K, 30 s after), e|n-y (AR-Y), e|n-u (AR-U), n-x (AR-X-N: 40 s, death stack on, 15 s),
-//                                e-f4 / e-f5 / e-f6 (WalkLiving, 40 s of bed, the UI sample, 15 s), e-f7 (10 s, menu rig, hover + click, 40 s, back), e-f5opt / e-f6opt (T1 on),
-//                                e-rigopt (AR-RIG-opt: T2 duck -12 dB, a car on the road for the Doppler guard), e-voice (AR-VOICE: narration, phone, body lines).
+//                                e-f4 / e-f5 / e-f6 (WalkLiving, 40 s of bed, the UI sample, 15 s; T1 OFF = the Ep 1 behaviour, A-SILENT-UI), e-f7 (10 s, menu rig, hover + click, 40 s, back), e-f5opt / e-f6opt (T1 on = the package default since DECISIONS A106),
+//                                e-rigopt (AR-RIG-opt: T2 duck -12 dB; T1 on, a car on the road for the Doppler guard), e-voice (AR-VOICE: narration, phone, body lines).
 //                                AM3e: n-tour (S§11.2 AR-TOUR: night, every key of S§10.3 in sequence, 300 s from scene load with the opening drone, cars not switched off).
 //                                AM4: e-unear / n-unear (AR-U from the nearest point the walker can reach to the LocatedEmitter, emitter at 90 degrees right; DECISIONS A83).
 //                                Stems of the new renders: Beds, Stings2D (k, y, x), Located3D (u), UI (f4, f6opt), Positional (f7).
@@ -17,6 +17,8 @@
 //   -ftfAudioTimeout <seconds>   real-time limit (default 1800)
 //   -ftfCommit <hash>            the commit of the build, printed in the report header (audio_render.sh passes Builds/Linux/build_commit.txt, AM4)
 //   -ftfAudioMode tap|renderer   capture mode (default tap: AudioRenderer gives no samples in this container, DECISIONS A-rows)
+//   Options (A106): every scenario sets T1 and T2 explicitly before the clock starts, so a render never depends on the package default:
+//                                e-f5 / e-f6 = T1 off, T2 0; e-f5opt / e-f6opt = T1 on (set again at 2 s), T2 0; e-rigopt = T1 on, T2 -12 dB (at 2 s); everything else = T1 on, T2 0 (the defaults).
 //   -ftfAudioStem <leaf>         stem render: every AudioSource whose mixer group is not that leaf (Beds, Underscore, Positional, Props) is muted every frame
 //                                (pooled and spawned sources included; S§11.1 review B-03). e-roll defaults to the Props stem (only the test tone).
 //   -ftfAudioEp1Exact            e-feet / n-feet: render with FtfFootsteps.ep1Exact on (A-JIT ep1Exact check)
@@ -264,6 +266,8 @@ namespace LookLab
             if (kind == "unear") yield return NearEmitter();                                 // AM4 (A83): AR-U from the nearest point the walker can reach
             if (kind == "x" || kind == "f4" || kind == "f5" || kind == "f6" || kind == "f5opt" || kind == "f6opt" || kind == "voice") StandAt("WalkLiving");   // loud zone standing
             if (kind == "rigopt" || kind == "f7" || kind == "tour") StandAt("WalkLiving");
+            // A106: T1 / T2 explicit for every scenario (e-f5 / e-f6 keep the Ep 1 behaviour that A-SILENT-UI measures; the rest follow the new default)
+            keys.SetOptionT1(!(kind == "f5" || kind == "f6")); keys.SetOptionT2(0f);
             camsDirty = true; yield return null;
 
             var host = new GameObject("FtfAudioScenario"); host.SetActive(false);
@@ -565,19 +569,19 @@ namespace LookLab
             yield return WaitClock(end);
         }
 
-        // AR-F5-opt: T1 on (key 9) at 2 s, the title card at 40 s, hidden at 50 s: the beds fade to -18 dB over 1 s and back (DECISIONS A10)
+        // AR-F5-opt: T1 on (set explicitly at 2 s; the default since A106), the title card at 40 s, hidden at 50 s: the beds fade to -18 dB over 1 s and back (DECISIONS A10)
         IEnumerator F5Opt()
         {
-            yield return WaitClock(2); keys.PressOptionT1();
+            yield return WaitClock(2); keys.SetOptionT1(true);
             yield return WaitClock(40); showcase.PlayTitleCard();
             yield return WaitClock(50); showcase.HideTitleCard();
             yield return WaitClock(65);
         }
 
-        // AR-F6-opt: T1 on at 2 s, the texting window opens at 40 s: the message sound starts <= 20 ms after the open (DECISIONS A10, A-NOTIF method)
+        // AR-F6-opt: T1 on (set explicitly at 2 s), the texting window opens at 40 s: the message sound starts <= 20 ms after the open (DECISIONS A10, A-NOTIF method)
         IEnumerator F6Opt()
         {
-            yield return WaitClock(2); keys.PressOptionT1();
+            yield return WaitClock(2); keys.SetOptionT1(true);
             yield return WaitClock(40); showcase.ShowTextingWindow(true);
             yield return WaitClock(55);
         }
@@ -595,7 +599,7 @@ namespace LookLab
             yield return WaitClock(60);
         }
 
-        // AR-RIG-opt (S§6.1, A10 T2, S§10.2 R6): T2 on (key 0) at 2 s, a car on the road at 8 s (it is still moving at the first swap, 11.5 s), then Walking -> Sofa -> Desk -> Bed
+        // AR-RIG-opt (S§6.1, A10 T2, S§10.2 R6): T2 on (key 0, from 0 dB) at 2 s, a car on the road at 8 s (it is still moving at the first swap, 11.5 s), then Walking -> Sofa -> Desk -> Bed
         // with 10 s on each. The Doppler guard of the car is read after each swap: dopplerLevel 0 for two frames, then back.
         IEnumerator RigOpt()
         {
@@ -677,12 +681,12 @@ namespace LookLab
             yield return WaitClock(185); TourKey("key F5 title card off", () => showcase.HideTitleCard());
             yield return WaitClock(190); TourKey("key F6 texting window open", () => showcase.ShowTextingWindow(true));
             yield return WaitClock(196); TourKey("key F6 texting window closed", () => showcase.ShowTextingWindow(false));
-            yield return WaitClock(200); TourKey("key 9 options T1 on", () => keys.PressOptionT1());
-            yield return WaitClock(203); TourKey("key F6 texting window open (T1: message sound)", () => showcase.ShowTextingWindow(true));
+            yield return WaitClock(200); TourKey("key 9 options T1 off (default on since A106)", () => keys.PressOptionT1());
+            yield return WaitClock(203); TourKey("key F6 texting window open (T1 off: no sound)", () => showcase.ShowTextingWindow(true));
             yield return WaitClock(208); TourKey("key F6 texting window closed", () => showcase.ShowTextingWindow(false));
-            yield return WaitClock(210); TourKey("key F5 title card (T1: bed fade)", () => showcase.PlayTitleCard());
+            yield return WaitClock(210); TourKey("key F5 title card (T1 off: no bed fade)", () => showcase.PlayTitleCard());
             yield return WaitClock(218); TourKey("key F5 title card off", () => showcase.HideTitleCard());
-            yield return WaitClock(222); TourKey("key 9 options T1 off", () => keys.PressOptionT1());
+            yield return WaitClock(222); TourKey("key 9 options T1 on again", () => keys.PressOptionT1());
             yield return WaitClock(225); TourKey("key 0 option T2 duck -12 dB", () => keys.PressOptionT2());
             yield return TourRig(228, 1); yield return TourRig(238, 2); yield return TourRig(248, 3); yield return TourRig(258, 0);
             yield return WaitClock(266); TourKey("key 0 option T2 duck 0 dB", () => keys.PressOptionT2());

@@ -145,6 +145,14 @@ static class Program
             Check("OptionRamp.TargetDb truth table", FtfAudioMath.OptionRamp.TargetDb(true, true, -12f) == -12f && FtfAudioMath.OptionRamp.TargetDb(false, true, -12f) == 0f
                   && FtfAudioMath.OptionRamp.TargetDb(true, false, -12f) == 0f && FtfAudioMath.OptionRamp.TargetDb(false, false, -12f) == 0f, "");
         }
+        // A106 / H13: a fresh FtfUiAudio starts from these defaults: T1 on (message sound + title-card bed fade), T2 duck 0 dB (off)
+        Check("UI option defaults: T1 on (message sound, title-card fade), T2 0 dB", FtfAudioMath.DefaultT1MessageSound && FtfAudioMath.DefaultT1TitleCardFade && FtfAudioMath.DefaultT2DuckDb == 0f, "");
+        {
+            // with the defaults, T1 on: a title card fades the beds to -18 dB in 1 s and key 9 (T1 off) always returns them to 0 dB
+            var td = new FtfAudioMath.OptionRamp();
+            for (int i = 0; i < 60; i++) td.Tick(FtfAudioMath.DefaultT1TitleCardFade, true, -18f, 1f, 0.02f);
+            Check("default T1: the title card fades the beds to -18 dB", td.Db == -18f, F(td.Db));
+        }
         var r2 = new FtfAudioMath.DbRamp(0f); r2.RetargetFromCurrent(-12f, 0.75f);
         float tsum = 0; int steps2 = 0; while (r2.Running && steps2 < 100) { r2.Step(0.02f); tsum += 0.02f; steps2++; }
         Check("DbRamp -12 dB at 50 fps takes 0.75 s (38 frames)", steps2 >= 37 && steps2 <= 38 && r2.Db == -12f, steps2 + " frames, " + F(r2.Db));

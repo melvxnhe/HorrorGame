@@ -3,14 +3,16 @@
 // entries; the menu rig is passed in (`switcher`, `menuRig`).
 //   * Notification (key F4, KS§8): FtfUI_Notification, 2D, UI leaf, starts on the Show() frame: AudioSource.PlayScheduled `scheduleLeadBlocks` (2) DSP blocks ahead (A61), stamped on the DSP
 //     clock (`notif` row; A-NOTIF <= 20 ms, DECISIONS A15).
-//   * Title card (F5) and texting window (F6): NO sound and no bed change by default (S§6.1, A-SILENT-UI; Ep 1 KS§6, KS§8).
-//     T1 `incomingMessageSound` (default off): opening the texting window plays the notification.   T1 `titleCardBedFade` (default off): the beds fade
+//   * Title card (F5) and texting window (F6): Ep 1 has NO sound and no bed change (S§6.1, A-SILENT-UI; KS§6, KS§8); option T1 turns that off, and T1 is ON by default
+//     (DECISIONS A106, the human's H13 decision: a text must be noticed, the fade marks the title card).
+//     T1 `incomingMessageSound` (default ON): opening the texting window plays the notification.   T1 `titleCardBedFade` (default ON): the beds fade
 //     to `titleCardFadeDb` over 1.0 s while the title card shows and back when it closes (mixer exposed AmbienceVol, parent level, S§2.1).
+//     Set both to false for the Ep 1 behaviour (silent F5 / F6, A-SILENT-UI).
 //   * Menu (key F7, S§2.2, S§6.1): when the menu rig becomes active (FtfRigSwitcher.RigChanged, so key 5 and F7 behave alike) the `Menu` snapshot is applied at
 //     once (0 s, under the black hold) and the menu drone (FtfMenu_Drone, 2D loop, MenuMusic leaf) starts; leaving the rig applies `Play` and stops the drone.
 //     AM4c RA-2 (DECISIONS A91 reverted): at the swap from RigChanged as in S§2.2, not 0.5 s earlier at the start of the black hold; S§11.3 A-MENU is judged
 //     two-sided, the cut within +-41.3 ms (one frame + one DSP block, A15) of the swap row.
-//   * T2 `rigSwitchDuckDb` (default 0 = Ep 1, S§6.1 "no audio change"): while a rig switch runs the Ambience parent is ducked by this many dB, ramped with the
+//   * T2 `rigSwitchDuckDb` (default 0 = Ep 1, off, S§6.1 "no audio change"): while a rig switch runs the Ambience parent is ducked by this many dB, ramped with the
 //     1 s fades (linear in dB).
 using System.Globalization;
 using UnityEngine;
@@ -29,14 +31,14 @@ public class FtfUiAudio : MonoBehaviour
     public FtfAudioSourcePreset dronePreset;
     public float menuDroneDb = -6f;
     public string menuDroneGroup = "MenuMusic";
-    [Header("Options (DECISIONS A10; defaults = Ep 1 evidence)")]
-    [Tooltip("T1: opening the texting window plays the notification (default off: KS§8 phone open = no sound).")]
-    public bool incomingMessageSound = false;
-    [Tooltip("T1: fade the beds while the title card shows (default off: KS§6 the bed keeps playing under the cards).")]
-    public bool titleCardBedFade = false;
+    [Header("Options (DECISIONS A10; T1 default ON since A106 / H13, T2 default off = Ep 1)")]
+    [Tooltip("T1: opening the texting window plays the notification (default ON, A106; off = Ep 1, KS§8 phone open = no sound).")]
+    public bool incomingMessageSound = FtfAudioMath.DefaultT1MessageSound;
+    [Tooltip("T1: fade the beds while the title card shows (default ON, A106; off = Ep 1, KS§6 the bed keeps playing under the cards).")]
+    public bool titleCardBedFade = FtfAudioMath.DefaultT1TitleCardFade;
     public float titleCardFadeDb = -18f, titleCardFadeSeconds = 1f;
     [Tooltip("T2: duck of the Ambience parent during a rig switch in dB (default 0 = no change; the Look Lab key 0 sets -12).")]
-    public float rigSwitchDuckDb = 0f;
+    public float rigSwitchDuckDb = FtfAudioMath.DefaultT2DuckDb;
     public float duckRampSeconds = 1f;
     [Tooltip("Lead of a scheduled start in DSP blocks.")]
     public float scheduleLeadBlocks = 2f;
@@ -86,7 +88,7 @@ public class FtfUiAudio : MonoBehaviour
         LastEvent = "F4: notification";
     }
 
-    /// <summary>The texting window opened or closed (key F6). No sound unless T1 incomingMessageSound is on (then: on open).</summary>
+    /// <summary>The texting window opened or closed (key F6). Plays the notification on open when T1 incomingMessageSound is on (default, A106); no sound when it is off (Ep 1, KS§8).</summary>
     public void OnTextingChanged(bool open)
     {
         if (open && incomingMessageSound)
@@ -105,7 +107,7 @@ public class FtfUiAudio : MonoBehaviour
         }
     }
 
-    /// <summary>The title card started or ended (key F5). No sound, no bed change unless T1 titleCardBedFade is on.</summary>
+    /// <summary>The title card started or ended (key F5). Beds fade when T1 titleCardBedFade is on (default, A106); no sound, no bed change when it is off (Ep 1, KS§6).</summary>
     public void OnTitleCardChanged(bool shown)
     {
         titleOn = shown;                                                 // Update follows the state (AM4): the fade starts on this frame if T1 is on

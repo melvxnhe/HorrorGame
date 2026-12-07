@@ -170,8 +170,8 @@ namespace LookLab
                 yield return Press(Key.K); Check("K again restores", sting.K == FtfStingDirector.KPhase.Idle, sting.K.ToString());
                 yield return Press(Key.Y); yield return Press(Key.U);
                 Check("Y and U reach the director", sting.LastEvent != null && sting.LastEvent.Contains("U"), sting.LastEvent);
-                yield return Press(Key.Digit9); Check("9 turns options T1 on", uia.incomingMessageSound && uia.titleCardBedFade);
-                yield return Press(Key.Digit9); Check("9 turns options T1 off", !uia.incomingMessageSound && !uia.titleCardBedFade);
+                yield return Press(Key.Digit9); Check("9 turns options T1 off (default on, A106)", !uia.incomingMessageSound && !uia.titleCardBedFade);
+                yield return Press(Key.Digit9); Check("9 turns options T1 on again", uia.incomingMessageSound && uia.titleCardBedFade);
                 yield return Press(Key.Digit0); Check("0 sets the rig-switch duck to -12 dB", Mathf.Approximately(uia.rigSwitchDuckDb, -12f), uia.rigSwitchDuckDb.ToString());
                 yield return Press(Key.Digit0); Check("0 sets the duck back to 0 dB", Mathf.Approximately(uia.rigSwitchDuckDb, 0f), uia.rigSwitchDuckDb.ToString());
             }
