@@ -44,6 +44,7 @@ The panel (F1) lists them with their current state. The keys work while the pane
 | 0 | audio: option T2, rig-switch duck 0 / -12 dB (off by default) (DECISIONS A10, HUMAN_TODO H13) |
 | V | audio: mic level meter show / hide; opens / closes the microphone ("Unavailable" without a device, no error) (S§8.4, S§8.5) |
 | I | audio: inject one -5 dBFS mic frame (one loud peak; the meter moves for that frame) (S§8.4) |
+| - | audio: play the next voice line in order (4 narration, 2 phone, 3 body; subtitles; wraps) (S§7; DECISIONS A99) |
 
 Walk mode (Tab toggles fly) uses a CharacterController with gravity; the assembler gives every mesh a MeshCollider (DECISIONS LL10), so run the assembler again after the set builder regenerates a scene, otherwise the viewer falls out of the world.
 

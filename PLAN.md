@@ -303,10 +303,10 @@ Exit: audio_check + look suite + key tour + Lead approval.
 | (AM3 condition 8) Hover / click M max lines; A-MENU against the swap row | SONNET | [x] 4f7c0be, d38aa19 (A91) |
 | (AM3 condition 9) Stale "one DSP block" comments; F1 panel at 720p (A78) | SONNET | [x] 4eacdab (A91) |
 | Full render set S§11.2, every target of S§11.3, final rows in AUDIO_LOG.md; reference WAVs in `Captures/audio/` (LFS) | HAIKU | [x] 81bdcee: `Captures/audio/final/`, 59 renders (the union of am1-am4) from build 1fca64d; check set STRICT 290 PASS in 102 blocks, 0 FAIL blocks; S§11.3 coverage map in `Tools/audio_check_set.sh` (ad61043, A93) |
-| Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [ ] |
-| Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [ ] |
+| Reviewer A (fidelity to A§ and S§), fresh context | OPUS | [x] f3f54c2: RA-1..10 (no blocker, no major; own re-measurement matches) |
+| Reviewer B (rules, reuse, generator-only, secrets), fresh context | OPUS | [x] f3f54c2: RB-1..10 (1 major: RB-1) |
 | Credits check: every audio file has a CREDITS.md row; licenses; rule 5 exclusion list | HAIKU | [x] 1fca64d: REVIEW_LOG C1-C4 (57 files, one row each; licence of the 18 ElevenLabs files waits for H16; A92) |
-| Fix or rebut every issue in writing in REVIEW_LOG.md | FABLE | [ ] |
+| Fix or rebut every issue in writing in REVIEW_LOG.md | FABLE | [x] AM4c 1d6f99e-ede3848 + Lead docs: 16 fixed, 3 rebutted (RA-7, RA-10 / A94, RB-6 asmdef part), RA-5 dog as deviation A102; DECISIONS A96-A105; final set re-rendered from 8034fc3 (301 PASS / 0 FAIL blocks) |
 | Windows and Linux builds by CLI; Linux player key tour with audio | HAIKU / SONNET | [x] Linux 235.8 MB and Windows 235.7 MB, both 0 errors / 0 warnings (Windows not run: H5, H12); key tour 54 checks, 0 failed |
 | Docs: CLAUDE.md audio section, HANDOVER.md, README.md, LOOKLAB.md, `Assets/FtfAudio/README.md` | SONNET, checked by FABLE | [ ] |
 | HUMAN_TODO: H10 listening sign-off (S§12 list), H11 Windows microphone test, H12 Windows build audio (with H5), H13 choice on T1/T2 | FABLE | [ ] |

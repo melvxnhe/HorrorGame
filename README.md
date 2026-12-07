@@ -51,6 +51,7 @@ A Windows build is made with `Tools/unity/build.sh windows` (output `Builds/Wind
 | 0 | audio: option T2, rig-switch duck 0 / -12 dB (off by default) |
 | V | audio: mic level meter show / hide; opens / closes the microphone ("Unavailable" without a device, no error) |
 | I | audio: inject one -5 dBFS mic frame (one loud peak; the meter moves for that frame) |
+| - | audio: play the next voice line in order (4 narration, 2 phone, 3 body; subtitles; wraps) |
 
 Details, capture commands and the key tour: [LOOKLAB.md](LOOKLAB.md).
 
