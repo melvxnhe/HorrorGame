@@ -1260,6 +1260,17 @@ def _sting_t0(ctx, stem_name, key):
     return on if np.isfinite(on) else (t[0] if t else float("nan"))
 
 
+def _own_event(ctx, sig, key, fallback):
+    """AM4: the first row of `key` (DEFAULT_CUE regex) in the OWN event log of a stem render (<stem wav>.csv next to the real file); a stem render
+    has its own clock. Fallback (explicit --t, no log, no row): the time of the mix."""
+    path = os.path.splitext(os.path.realpath(sig.path))[0] + ".csv"
+    if ctx.times or not os.path.exists(path):
+        return fallback
+    rx = re.compile(DEFAULT_CUE.get(key, key), re.I)
+    t = sorted(e["t"] for e in read_events(path) if rx.search(e["cue"]) and not math.isnan(e["t"]))
+    return t[0] if t else fallback
+
+
 def t_pre(ctx):
     rep = ctx.rep
     tk = ctx.event_times("prescare")
@@ -1268,12 +1279,16 @@ def t_pre(ctx):
         return
     tk = tk[0]
     beds, st = ctx.stem("Beds"), ctx.stem("Stings2D")
+    # AM4: the Beds and Stings2D stems are separate renders, each with its own clock; the press lands up to a frame / DSP block apart in them.
+    # So the cut is timed from the Beds render's own prescare row and the onset from the Stings2D render's own row (as A-MENU, _own_times).
+    tk_b, tk_s = _own_event(ctx, beds, "prescare", tk), _own_event(ctx, st, "prescare", tk)
     te, e = beds.env()
-    t_cut, d_cut = cut_swap_time(te, e, tk, "cut", 40.0, (-20.0, -2.0), (-1.0, 6.0))
+    t_cut, d_cut = cut_swap_time(te, e, tk_b, "cut", 40.0, (-20.0, -2.0), (-1.0, 6.0))
     rep.info("A-PRE.cut_minus_event_s", d_cut)
     ts_, es_ = st.env()
-    t_on, _ = cut_swap_time(ts_, es_, tk, "onset", 40.0, search=(0.0, 12.0))
-    dt = t_on - t_cut
+    t_on, _ = cut_swap_time(ts_, es_, tk_s, "onset", 40.0, search=(0.0, 12.0))
+    rep.info("A-PRE.onset_minus_event_s", t_on - tk_s)
+    dt = (t_on - tk_s) - (t_cut - tk_b)
     rep.rng("A-PRE.sting_minus_cut_s", dt, "A-PRE-DT")
     rep.rng("A-PRE.sting_minus_cut_min_s", dt, "A-PRE-DT-MIN")
     r = am.scare_to_bed(ctx.main.x, FS, t_on)  # default bed window [t0-30, t0-2]: bed + the cut (S§11.1 timeline)
