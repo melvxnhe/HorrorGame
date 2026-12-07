@@ -76,14 +76,14 @@ public class FtfAudioPlayer : MonoBehaviour
     }
 
     /// <summary>Plays `cue`; position null = 2D at the player's transform. Returns an invalid handle if the cue has no clip.</summary>
-    public Handle PlayCue(FtfAudioCue cue, Vector3? position = null, string note = null) { return Start(cue, position, note, -1.0); }
+    public Handle PlayCue(FtfAudioCue cue, Vector3? position = null, string note = null) { return StartCue(cue, position, note, -1.0); }
 
     /// <summary>Same as PlayCue, but the sound starts at the DSP time `dspTime` (AudioSource.PlayScheduled: sample accurate, S§11.3 A-X / A-NOTIF 20 ms,
     /// DECISIONS A15). The event row is stamped with that start time on the log clock (FtfAudioEventLog.ClockOfDsp) and carries the DSP time in its note.
     /// A `dspTime` that already passed starts at the next block. Handle.Stop() also cancels a start that has not happened yet.</summary>
-    public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null) { return Start(cue, position, note, dspTime); }
+    public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null) { return StartCue(cue, position, note, dspTime); }
 
-    Handle Start(FtfAudioCue cue, Vector3? position, string note, double dsp)
+    Handle StartCue(FtfAudioCue cue, Vector3? position, string note, double dsp)
     {
         if (cue == null) return default(Handle);
         if (rng == null) rng = new System.Random(seed);
@@ -111,15 +111,18 @@ public class FtfAudioPlayer : MonoBehaviour
             double now = AudioSettings.dspTime;
             s.PlayScheduled(dsp);
             scheduledEnd[s] = Math.Max(dsp, now) + s.clip.length / Math.Max(0.01f, Mathf.Abs(pitch)) + 0.05;
+            if (FtfAudioEventLog.Active)      // AM4c RB-6: the note string and the names are built only when the event log is on
+            {
             string n = "scheduled dsp " + dsp.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " (" + (dsp - now).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " s ahead)" + (note != null ? "; " + note : "");
-            plays++;
             FtfAudioEventLog.LogAt(FtfAudioEventLog.ClockOfDsp(Math.Max(dsp, now)), cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", n);
+            }
+            plays++;
             return new Handle { source = s, serial = serials[s], owner = this };
         }
         scheduledEnd.Remove(s);
         s.Play();
         plays++;
-        FtfAudioEventLog.Log(cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", note);
+        if (FtfAudioEventLog.Active) FtfAudioEventLog.Log(cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", note);
         return new Handle { source = s, serial = serials[s], owner = this };
     }
 }

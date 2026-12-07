@@ -21,4 +21,6 @@ xvfb-run -a -s "-screen 0 1280x720x24" "$PLAYER" -screen-fullscreen 0 -screen-wi
   -ftfAudioRender "$SC" -ftfAudioOut "$OUT" -ftfCommit "$BC" "$@"
 rc=$?
 echo "player exit code $rc (log $LOG)"; grep -E 'FTF-AUDIO' "$LOG" | tail -40
+# AM4c RB-1: "Script error" / "error CS" in the player log fails the render
+source "$HERE/log_guard.sh"; if ! ftf_log_guard "$LOG" "audio_render $SC"; then [ $rc -eq 0 ] && rc=3; fi
 exit $rc
