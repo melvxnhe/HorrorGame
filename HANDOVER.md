@@ -7,7 +7,7 @@ For whoever starts the next piece of work (interaction, story, anything else). W
 - **Phase 1, the Look Lab, is finished**: the look (rendering, post-processing, lighting, camera feel, UI style) is built, measured against the report and merged to `main`. Milestones M0-M5 are approved in [PLAN.md](PLAN.md).
 - **Phase B, audio, is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md): reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
 - **Nothing else exists yet**: no interaction, no story, no AI, no saving, no real menu. These were out of scope for phase 1 on purpose, and phase B built only the audio foundation.
-- **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H13, H16, H17 (list under "Phase B (audio)", open items).
+- **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H12 and H17 (H13 and H16 are done; list under "Phase B (audio)", open items).
 - **Not published**: a beta release `v0.1.0-beta` was prepared but cloud sessions may not create GitHub releases or tags; the human publishes it from their own computer.
 
 ## Read in this order
@@ -16,7 +16,7 @@ For whoever starts the next piece of work (interaction, story, anything else). W
 2. This file.
 3. [README.md](README.md) and [LOOKLAB.md](LOOKLAB.md): how to open and drive the demo, every debug key, capture and build commands.
 4. [Assets/FtfLook/README.md](Assets/FtfLook/README.md): how to reuse the look in a new scene. [Assets/FtfAudio/README.md](Assets/FtfAudio/README.md): the same for the audio package.
-5. [DECISIONS.md](DECISIONS.md): every deviation from the report (look rows D, G, L, LL and others) and from the audio spec (rows A1-A105) with its reason. Read the rows of the area you touch before changing it.
+5. [DECISIONS.md](DECISIONS.md): every deviation from the report (look rows D, G, L, LL and others) and from the audio spec (rows A1-A106) with its reason. Read the rows of the area you touch before changing it.
 6. Only when you touch lighting or the look: [LIGHTING.md](LIGHTING.md) section 13 (current state), [Captures/README.md](Captures/README.md), [LOOK_LOG.md](LOOK_LOG.md). Only when you touch audio: [AUDIO_LOG.md](AUDIO_LOG.md) (last rows = the state of the final set) and the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md`.
 
 [PLAN.md](PLAN.md), [REVIEW_LOG.md](REVIEW_LOG.md), LOOK_LOG and AUDIO_LOG are history of phase 1 and phase B. They explain why things are as they are; they are not a to-do list.
@@ -109,7 +109,7 @@ If you changed anything that can alter the picture (camera, post stack, lighting
 
 ## Phase B (audio)
 
-Finished 2026-12-07; on `main` since merge 066f1bb (branch `audio-m4-review`). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A105; the measured state is the last rows of AUDIO_LOG.md.
+Finished 2026-12-07; on `main` since merge 066f1bb (branch `audio-m4-review`). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A106 (A106: option T1 on by default, the H13 decision); the measured state is the last rows of AUDIO_LOG.md.
 
 ### What exists
 
@@ -125,7 +125,7 @@ Finished 2026-12-07; on `main` since merge 066f1bb (branch `audio-m4-review`). S
 | Demo | `Assets/LookLab/Scripts/LookLabAudioKeys`, `LookLabAudioGlue`, `LookLabAudioCapture`; assembler step "Audio" | Keys in README.md / LOOKLAB.md; the whole `LookLabRuntime/Audio` branch is generated. |
 | Sources | 39 own synthesis (`Tools/audio_synth/ftf_synth.py`, deterministic), 18 ElevenLabs (`Tools/elevenlabs/`, prompts in `Assets/FtfAudio/Generated/prompts.md`, 17 raw deliveries in `Tools/elevenlabs/raw/`) | Every file has a CREDITS.md row (57 of 57). |
 | Checkers | `Tools/audio_check.py` (modes `assets`, `step0`, `render`), `audio_check_extra.py`, `audio_check_set.sh` | Header of `audio_check_set.sh` maps every S§11.3 target to its block. |
-| Renders | `Captures/audio/final/` | 61 renders from the Linux build of 8034fc3; `check_set.txt` = the checker output. |
+| Renders | `Captures/audio/final/` | 61 renders from the Linux build of 698b7cd (T1 on by default, A106); `check_set.txt` = the checker output. |
 
 The assembler (`LookLabAssembler`, step "Audio", S§10.1) needs the mixer and the presets to exist: run `FtfAudioMixerBuilder.BuildBatch` and `FtfAudioPresetBuilder.BuildBatch` first on a project where they were removed (they are idempotent and keep GUIDs); `RebuildBatch` / the menu "Rebuild Mixer (new GUIDs!)" breaks every reference to the mixer.
 
@@ -152,7 +152,7 @@ Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioMixerBuilder.ValidateBatc
 Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioPresetBuilder.ValidateBatch   # presets, cues, profiles (S§3, S§4.2)
 Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioImportRules.ValidateBatch     # clip import settings (S§9.2)
 Tools/unity/run_method.sh LookLab.EditorTools.LookLabAssembler.AssembleAllBatch      # twice: same FTF-CHECK lines; one listener per scene
-for t in audio_math mic step_event; do bash Tools/unity/tests/$t/run.sh; done        # 99/99, 64/64, 30/30
+for t in audio_math mic step_event; do bash Tools/unity/tests/$t/run.sh; done        # 101/101, 64/64, 30/30
 bash Tools/verify_all.sh                                                            # secrets, look_check 32/32, test_audio_check (38 tests), test_audiometrics
 bash Tools/audio_check_set.sh Captures/audio/final                                  # 301 PASS in 104 blocks, 0 FAIL blocks
 /home/user/ftf_audio_work/venv/bin/python Tools/audio_check.py assets Assets/FtfAudio/Audio/                          # 57 files
@@ -162,7 +162,7 @@ python3 Tools/audio_check.py step0 Captures/audio/step0/step0_player_tap.wav    
 Expected values (AUDIO_LOG, last rows, 2026-12-07):
 
 - Audio validators: all PASS. Assembler: both Look Lab scenes and the grey box, same FTF-CHECK lines on every run.
-- `audio_check_set.sh Captures/audio/final`: `SET-TOTAL 301 PASS in 104 blocks run`, `SET-SUMMARY blocks with a FAIL: 0; skipped renders: 0 (STRICT=1)`. Printed WAIVE lines, and only these: A76 (tour LRA 18.99 LU against 20) and six A80 lines (visual frame 21-37 ms against 20 ms). Printed SUPP lines: step0 21 PASS / 0 FAIL; assets 338 PASS / 3 FAIL (the three known: `FtfSting_Big_01` rise, `FtfSting_Big_02` centroid, both intermediates of the layered sting, A85; `FtfDog_Distant_01` rise 54 ms, A102).
+- `audio_check_set.sh Captures/audio/final`: `SET-TOTAL 301 PASS in 104 blocks run`, `SET-SUMMARY blocks with a FAIL: 0; skipped renders: 0 (STRICT=1)`. Printed WAIVE lines, and only these: A76 (tour LRA 18.99 LU against 20) and six A80 lines; a fresh render of e-f7 may add WAIVE A15 on the A-MENU 20 ms line (3 of 4 renders in AT1, A106: frame / DSP-block timing, allowed by A103) (visual frame 21-37 ms against 20 ms). Printed SUPP lines: step0 21 PASS / 0 FAIL; assets 338 PASS / 3 FAIL (the three known: `FtfSting_Big_01` rise, `FtfSting_Big_02` centroid, both intermediates of the layered sting, A85; `FtfDog_Distant_01` rise 54 ms, A102).
 - Key tour in the Linux player (`Tools/unity/player_tour.sh`, 1280x720): 57 checks, 0 failed (includes the audio keys and Minus).
 - Windows build (`Tools/unity/build.sh windows`): 0 errors; never run (H5, H12).
 
@@ -191,7 +191,6 @@ If you change anything audible (a clip, a gain, the mixer, the head bob, `FtfAud
 | Listening sign-off | HUMAN_TODO H10 | 18 items of S§12 with key and render each. No log says "sounds right" until the human answers. |
 | Microphone on Windows | H11 | The container has no microphone; the mic law is tested with fake devices only (64/64). |
 | Audio in the Windows build, UI warm-up hitch | H12 (with H5) | The UI warm-up at start takes 1.3-5.3 s under software GL (A88). Windows was never run. |
-| Defaults for T1 / T2 | H13 | Message sound on F6, bed fade on F5, rig-switch duck: off by default (A10). |
 | Sounds too close to the game? | H17 | By ear: notification and stingers (rule 5). |
 | Overlapping events | DECISIONS A94 | Y or U during the K peak, or K during the death-stack tail, are never rendered or limited. The K sting has 0.2 dB of true-peak headroom (-1.21 dBTP). The phase that adds scare logic needs a limiter on the Stings bus or a scheduling rule. |
 | Distant dog | A102 | Rise 54 ms against the S§6.2 located-event target of 10 ms; kept, a known FAIL in the SUPP asset lines. |

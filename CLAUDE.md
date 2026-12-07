@@ -6,7 +6,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase 1 (the "Look Lab") is finished and on `main` since 2026-12-03.** A new session starts with [HANDOVER.md](HANDOVER.md): what exists, how to set up a fresh container, how to check that nothing is broken, traps, open items. Then DECISIONS.md for the area you touch. PLAN.md, REVIEW_LOG.md and LOOK_LOG.md are the history of phase 1.
 
-**Phase B (audio) is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md). What exists, how to check it and what is open: HANDOVER.md "Phase B (audio)". Audio rules and numbers: the "Audio (phase B)" section below. PLAN.md "Audio (Phase B)", REVIEW_LOG.md, AUDIO_LOG.md and DECISIONS.md rows A1-A105 are its history; the human's listening sign-off (HUMAN_TODO H10) is still open.
+**Phase B (audio) is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md). What exists, how to check it and what is open: HANDOVER.md "Phase B (audio)". Audio rules and numbers: the "Audio (phase B)" section below. PLAN.md "Audio (Phase B)", REVIEW_LOG.md, AUDIO_LOG.md and DECISIONS.md rows A1-A106 are its history; the human's listening sign-off (HUMAN_TODO H10) is still open.
 
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
@@ -145,7 +145,7 @@ These are means over a walk (the report measured the longplay's walking seconds,
 
 ## Audio (phase B)
 
-Spec: `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("the spec", `S§` = its sections; targets S§11.3). Research: `docs/fears-to-fathom-audio/README.md` (`A§`). Same rules as for the report: cite the S§ in code, commits and logs, one DECISIONS row per deviation (audio rows A1-A105), do not edit `docs/`.
+Spec: `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("the spec", `S§` = its sections; targets S§11.3). Research: `docs/fears-to-fathom-audio/README.md` (`A§`). Same rules as for the report: cite the S§ in code, commits and logs, one DECISIONS row per deviation (audio rows A1-A106), do not edit `docs/`.
 
 ### Audio rules (phase B)
 
@@ -177,7 +177,7 @@ Absolute anchor (S§0): evening loud bed R_E = -31.1 LUFS ST p50, night R_N = -3
 | Located event (U) | night R_N + 22 ± 3, evening R_E + 12 ± 3 from WalkHallway; Located3D min distance 5.0 m (deviation A84) | 6.1 |
 | Death stack (X) | `Death` snapshot + heartbeat on the visual frame, glitch 1.5 s later (A62); combined M max -9 ± 2 | 6.1 |
 | UI | notification R_E + 15 ± 2 (starts on the `Show()` frame); title card and texting window silent; menu drone ST p50 -23.9 ± 1, hover -22.3, click -16.4 (M max) | 6.1 |
-| Options (off by default, A10) | T1: F6 message sound, F5 bed fade -18 dB over 1 s (key 9); T2: rig-switch duck -12 dB (key 0) | 6.1 |
+| Options (A10, A106) | T1 **on by default** (H13): F6 message sound, F5 bed fade -18 dB over 1 s; key 9 turns it off (Ep 1). T2 off by default: rig-switch duck -12 dB (key 0). Defaults in `FtfAudioMath.Default*` | 6.1 |
 | Scheduled starts | `PlayScheduled` two DSP blocks (about 43 ms) ahead; the log stamp is the scheduled time | A61 |
 | Voice | narration / phone -23 ± 1 LUFS-I as asset (render R_E + 8 ± 2); body K-weighted -20 ± 2; subtitle max(3 s, clip + 0.5 s) | 7, A52, A53 |
 | Microphone | trigger: peak > -10 dBFS; meter `clamp01(1 + dBFS/35)`, slew 1.5 per s; 1 s ring; closed by default, suspended on the Menu rig | 8 |
@@ -194,7 +194,7 @@ python3 Tools/check_secrets.py                             # before every commit
 bash Tools/verify_all.sh                                   # secrets, look_check, checker unit tests (about 2 min)
 ```
 
-Expected on the committed final set (render of 8034fc3): `SET-TOTAL 301 PASS in 104 blocks run`, 0 FAIL blocks, WAIVE A76 (tour LRA) and 6 x A80 only. Renders are made by `Tools/unity/audio_render.sh <scenario>` in the built Linux player (real-time listener tap, A2).
+Expected on the committed final set (render of 698b7cd, A106): `SET-TOTAL 301 PASS in 104 blocks run`, 0 FAIL blocks, WAIVE A76 (tour LRA) and 6 x A80 only. A fresh render of e-f7 may add WAIVE A15 on the A-MENU 20 ms line (timing, A103 / A106); that is allowed, a FAIL is not. Renders are made by `Tools/unity/audio_render.sh <scenario>` in the built Linux player (real-time listener tap, A2).
 After every change to audio, levels, the mixer or anything the renders depend on: render, run the check, append a row to `AUDIO_LOG.md` (rows are never edited). Look-suite runs of phase B go in AUDIO_LOG too, not LOOK_LOG (A95). Judging by ear is the human's (H10); no log claims "sounds right" before that.
 
 ## What not to add (§10.11)

@@ -314,6 +314,8 @@ Exit: audio_check + look suite + key tour + Lead approval.
 Acceptance: all S§11.3 targets pass or carry a DECISIONS row; both reviews and the credits check answered issue by issue; builds without errors; look suite passes; secrets check passes.
 
 **AM4 approved by the Lead 2026-12-07; phase B is finished.** Evidence: final set `Captures/audio/final/` (61 renders from one build of 8034fc3), `audio_check_set.sh` STRICT re-run by the Lead: 301 PASS in 104 blocks, 0 FAIL blocks, WAIVE only A76 (tour LRA 18.99 LU) and A80 (visual frame 21-37 ms, ≤ 45 ms); A-MENU judged at the S§11.3 20 ms (A103). Reviewer A (own re-measurement matches) and Reviewer B answered issue by issue in REVIEW_LOG (16 fixed in AM4c/AM4d, RA-5 dog as deviation A102, RA-7 and RA-10 rebutted, RB-6 asmdef part rebutted); HAIKU credits check C1-C4 answered. Linux and Windows builds 0 errors; Linux key tour 57/57; look suite unchanged (UiLookCheck 50/50, CameraFeelCheck 76/76, LookVerify 49/49, look_check 32/32); `verify_all.sh` ALL PASS; secrets OK. Open for the human: H10 listening (table), H11 mic, H12 Windows audio (with H5), H13 T1/T2 defaults, H16 ElevenLabs licence, H17 resemblance by ear. Open for a later phase: A94 (overlapping events need scare logic and a limiter or a scheduling rule), capture tooling in its own asmdef (RB-6).
+
+**After the sign-off (2026-12-07, branch `audio-t1-default`): H13 decided.** The human delegated the T1 / T2 defaults to the Lead: T1 on by default, T2 off (DECISIONS A106). Final set re-rendered from build 698b7cd: 301 PASS in 104 blocks, 0 FAIL blocks, WAIVE A76 + 6 × A80; key tour 57/57; look suite unchanged; audio_math 101/101.
 Exit: Lead sign-off. Listening, microphone and Windows audio stay open for the human.
 
 ### Order of work and gates
@@ -342,4 +344,4 @@ Exit: Lead sign-off. Listening, microphone and Windows audio stay open for the h
 | new | Nobody here can listen | Targets are measured only; every by-ear item of S§12 goes to H10. No claim of "sounds right" in any log. |
 | new | No Freesound; synthesised beds and Kenney steps may miss the character targets (A-SPEC, A-FEET-SET, N05 "one session") | Asset checks before use; ElevenLabs is not allowed for beds or steps (S§13), so a miss is solved by synthesis changes or another CC0 library, with a DECISIONS row. |
 | new | API key leak | Key from env only (placeholder in this container); secrets check in audio_check and the build scripts. |
-| new | Brief and spec differ (T1, T2) | Options off by default, measured both ways, human choice H13. |
+| new | Brief and spec differ (T1, T2) | Options, measured both ways, human choice H13; decided 2026-12-07: T1 on by default, T2 off (A106). |

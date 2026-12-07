@@ -2,7 +2,7 @@
 
 Ambience, footsteps, stings, UI sounds, voice, microphone and the tools to render and check them, for the first-person horror game.
 Built from `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("the spec", `S§` = its sections; research: `docs/fears-to-fathom-audio/README.md`, `A§`).
-Every number in code carries its S§. Reasons for every deviation: `DECISIONS.md` rows A1-A105. Rules for working here: `CLAUDE.md` "Audio (phase B)".
+Every number in code carries its S§. Reasons for every deviation: `DECISIONS.md` rows A1-A106. Rules for working here: `CLAUDE.md` "Audio (phase B)".
 
 ## Dependencies
 
@@ -30,7 +30,7 @@ Runtime types are in the global namespace with the prefix `Ftf` (A12); Editor to
 | Listener | `FtfListenerFollower`: the one AudioListener follows `FtfRigSwitcher.Active`; `ListenerTeleported` (Doppler guard) | S§10.2 |
 | Footsteps | `FtfFootsteps` (one step per `FtfHeadBob.Stepped`), `FtfSurfaceMap` (PhysicsMaterial -> set), `FtfFootstepSet`; surfaces Wood, Carpet, Grass, Paving in `Presets/Surfaces`, `Presets/Footsteps` | S§5 |
 | Stings and events | `FtfStingDirector`: `PressBigSting`, `PressSoftSting`, `PressLocated`, `SetDeath`; optional doorbell repeat | S§6 |
-| UI and menu sounds | `FtfUiAudio`: `OnNotificationShown`, `OnTextingChanged`, `OnTitleCardChanged`, `PlayHover`, `PlayClick`, menu drone from `RigChanged`; options T1 / T2 (off by default) | S§6.1, A10 |
+| UI and menu sounds | `FtfUiAudio`: `OnNotificationShown`, `OnTextingChanged`, `OnTitleCardChanged`, `PlayHover`, `PlayClick`, menu drone from `RigChanged`; options T1 (on by default) / T2 (off by default); defaults in `FtfAudioMath.Default*` | S§6.1, A10, A106 |
 | Voice | `FtfVoicePlayer`: `PlayNarration`, `PlayPhone`, `PlayBody` with `FtfSubtitle` | S§7 |
 | Microphone | `FtfMicInput` (Open, Close, Inject, `onMeter`, `LoudPeak`), `FtfMicTrigger` (one-shot), `FtfMicCore` (pure logic behind `IFtfMicDevice`) | S§8 |
 | Maths | `FtfAudioMath` (no UnityEngine; unit-tested outside Unity) | S§4.2, S§4.4, S§5, S§8 |
@@ -90,7 +90,7 @@ The ElevenLabs rule (only narration, NPC voices, stingers and special one-off so
 export PATH="$HOME/.local/bin:$PATH"
 Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioPresetBuilder.BuildBatch        # presets, cues, profiles + FTF-CHECK lines
 Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioImportRules.ValidateBatch       # clip import settings (S§9.2)
-bash Tools/unity/tests/audio_math/run.sh                                               # 99/99
+bash Tools/unity/tests/audio_math/run.sh                                               # 101/101
 ```
 
 Renders (built Linux player): `Tools/unity/audio_render.sh <scenario> [out.wav] [-ftfAudioStem Beds|Underscore|Positional|...]`; scenarios and guards: header of `Assets/LookLab/Scripts/LookLabAudioCapture.cs`.
