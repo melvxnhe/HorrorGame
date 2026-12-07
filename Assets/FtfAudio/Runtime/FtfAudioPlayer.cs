@@ -18,8 +18,6 @@ public class FtfAudioPlayer : MonoBehaviour
     public struct Handle
     {
         internal AudioSource source; internal int serial; internal FtfAudioPlayer owner;
-        /// <summary>The DSP time the scheduled start was really handed to PlayScheduled (after the lead guard in Start; -1 for PlayCue).</summary>
-        public double StartDsp { get; internal set; }
         public bool IsValid { get { return source != null && owner != null && owner.Serial(source) == serial; } }
         /// <summary>True while the sound plays or is scheduled and has not started yet.</summary>
         public bool IsPlaying { get { return IsValid && (source.isPlaying || owner.Pending(source)); } }
@@ -82,8 +80,7 @@ public class FtfAudioPlayer : MonoBehaviour
 
     /// <summary>Same as PlayCue, but the sound starts at the DSP time `dspTime` (AudioSource.PlayScheduled: sample accurate, S§11.3 A-X / A-NOTIF 20 ms,
     /// DECISIONS A15). The event row is stamped with that start time on the log clock (FtfAudioEventLog.ClockOfDsp) and carries the DSP time in its note.
-    /// A `dspTime` less than 1.5 DSP blocks ahead at the call is moved later by whole blocks to 2 blocks ahead (AM4 lead guard); Handle.StartDsp is the
-    /// time used. Handle.Stop() also cancels a start that has not happened yet.</summary>
+    /// A `dspTime` that already passed starts at the next block. Handle.Stop() also cancels a start that has not happened yet.</summary>
     public Handle PlayCueScheduled(FtfAudioCue cue, double dspTime, Vector3? position = null, string note = null) { return Start(cue, position, note, dspTime); }
 
     Handle Start(FtfAudioCue cue, Vector3? position, string note, double dsp)
@@ -111,26 +108,18 @@ public class FtfAudioPlayer : MonoBehaviour
         else { s.transform.localPosition = Vector3.zero; if (cue.preset == null) s.spatialBlend = 0f; }
         if (dsp >= 0.0)
         {
-            // Lead guard (AM4, A61): the caller read dspTime earlier in the frame; if the DSP clock moved on since, so that less than 1.5 blocks
-            // are left, the start could only land a block late while the row says otherwise (AM4 n-x: X pressed on a block boundary, the
-            // heartbeat started 21.3 ms after its stamp). Move it later by whole blocks to >= 2 blocks ahead and stamp the moved time;
-            // the sound starts in the same block it would have reached anyway. Callers stamp their own rows with Handle.StartDsp.
-            double now = AudioSettings.dspTime, blk = BlockSeconds, asked = dsp;
-            if (blk > 0.0 && dsp - now < 1.5 * blk) dsp += Math.Ceiling((now + 2.0 * blk - dsp) / blk - 1e-6) * blk;
+            double now = AudioSettings.dspTime;
             s.PlayScheduled(dsp);
             scheduledEnd[s] = Math.Max(dsp, now) + s.clip.length / Math.Max(0.01f, Mathf.Abs(pitch)) + 0.05;
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
-            string n = "scheduled dsp " + dsp.ToString("0.0000", ci) + " (" + (dsp - now).ToString("0.0000", ci) + " s ahead"
-                     + (dsp != asked ? "; asked dsp " + asked.ToString("0.0000", ci) + " had " + ((asked - now) * 1000.0).ToString("0.0", ci) + " ms left, moved " + Math.Round((dsp - asked) / blk) + " block(s) later" : "")
-                     + ")" + (note != null ? "; " + note : "");
+            string n = "scheduled dsp " + dsp.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " (" + (dsp - now).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) + " s ahead)" + (note != null ? "; " + note : "");
             plays++;
-            FtfAudioEventLog.LogAt(FtfAudioEventLog.ClockOfDsp(dsp), cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", n);
-            return new Handle { source = s, serial = serials[s], owner = this, StartDsp = dsp };
+            FtfAudioEventLog.LogAt(FtfAudioEventLog.ClockOfDsp(Math.Max(dsp, now)), cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", n);
+            return new Handle { source = s, serial = serials[s], owner = this };
         }
         scheduledEnd.Remove(s);
         s.Play();
         plays++;
         FtfAudioEventLog.Log(cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", note);
-        return new Handle { source = s, serial = serials[s], owner = this, StartDsp = -1.0 };
+        return new Handle { source = s, serial = serials[s], owner = this };
     }
 }

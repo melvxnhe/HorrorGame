@@ -78,10 +78,9 @@ public class FtfUiAudio : MonoBehaviour
     {
         var pl = P; if (pl == null || notification == null) { LastEvent = "F4: no cue"; return; }
         double t = AudioSettings.dspTime + Lead;
-        var h = pl.PlayCueScheduled(notification, t, null, "notification");
-        if (h.IsValid) t = h.StartDsp;                                                    // the start it really got (FtfAudioPlayer lead guard, AM4)
         FtfAudioEventLog.MarkFrame("F4");                                                 // AM4 (A80): frame clock of the visual frame
         FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "notif", "Show() frame " + Time.frameCount + ", sound scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture));
+        pl.PlayCueScheduled(notification, t, null, "notification");
         LastEvent = "F4: notification";
     }
 
@@ -92,9 +91,8 @@ public class FtfUiAudio : MonoBehaviour
         {
             var pl = P; if (pl == null || notification == null) return;
             double t = AudioSettings.dspTime + Lead;
-            var h = pl.PlayCueScheduled(notification, t, null, "incoming message");
-            if (h.IsValid) t = h.StartDsp;                                                // FtfAudioPlayer lead guard (AM4)
             FtfAudioEventLog.MarkAt(FtfAudioEventLog.ClockOfDsp(t), "ui", "F6 texting opened: message sound (T1 on), scheduled dsp " + t.ToString("0.0000", CultureInfo.InvariantCulture));
+            pl.PlayCueScheduled(notification, t, null, "incoming message");
             LastEvent = "F6: message sound (T1)";
         }
         else
