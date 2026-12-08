@@ -1,0 +1,123 @@
+// IwImportRules.cs  -  import settings for everything under Assets/Iwatsuki/Art/** (WORLD.md "Materials" and "Coordinates"; report §10.3).
+//   FBX (World chunks, Kit pieces): global scale 1 (Blender exports FBX_SCALE_ALL), bakeAxisConversion OFF (the builder's yaw-180 wrapper
+//     does the axis fix, WORLD.md), no cameras / lights / animation / blend shapes, Read/Write off, mesh compression off, Generate
+//     Lightmap UVs on (§10.3 step 1), normals imported, tangents calculated. Colliders: none here (the builder adds them).
+//     Materials: imported as embedded placeholders named after the Blender material (ImportViaMaterialDescription, InPrefab). The builder
+//     replaces every slot by Assets/Iwatsuki/Materials/<name>.mat. (Import mode None would drop the material names, and the builder needs
+//     them to know which slot is which: deviation from the brief's "None", same result - no generated material is ever used.)
+//     Exception: IW_AxisProbe.fbx is Read/Write ON, so the builder can read its tip vertex.
+//   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
+//     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048); *_Normal.* as Normal map (linear), everything else sRGB.
+// Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Iwatsuki.EditorTools
+{
+    public class IwImportRules : AssetPostprocessor
+    {
+        public const int Version = 1;
+        static bool Ours(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.ArtDir + "/", StringComparison.Ordinal); }
+
+        public override uint GetVersion() { return (uint)Version; }
+
+        void OnPreprocessModel()
+        {
+            if (!Ours(assetPath)) return;
+            var mi = assetImporter as ModelImporter;
+            if (mi == null) return;
+            ApplyModel(mi, Path.GetFileNameWithoutExtension(assetPath) == Path.GetFileNameWithoutExtension(IwWorldConfig.AxisProbePath));
+        }
+
+        public static void ApplyModel(ModelImporter mi, bool readable)
+        {
+            mi.globalScale = 1f;
+            mi.useFileScale = true;
+            mi.bakeAxisConversion = false;
+            mi.importCameras = false;
+            mi.importLights = false;
+            mi.importVisibility = false;
+            mi.importBlendShapes = false;
+            mi.importAnimation = false;
+            mi.animationType = ModelImporterAnimationType.None;
+            mi.isReadable = readable;
+            mi.meshCompression = ModelImporterMeshCompression.Off;
+            mi.addCollider = false;
+            mi.importNormals = ModelImporterNormals.Import;
+            mi.importTangents = ModelImporterTangents.CalculateMikk;
+            mi.generateSecondaryUV = true;                                                  // §10.3 step 1
+            mi.secondaryUVMarginMethod = ModelImporterSecondaryUVMarginMethod.Calculate;    // margin from the real lightmap density below
+            mi.secondaryUVMinLightmapResolution = IwWorldConfig.LightmapResolution * IwWorldConfig.BackdropScaleInLightmap;
+            mi.secondaryUVMinObjectScale = 1f;
+            mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
+        }
+
+        void OnPreprocessTexture()
+        {
+            if (!Ours(assetPath)) return;
+            var ti = assetImporter as TextureImporter;
+            if (ti == null) return;
+            bool normal = Path.GetFileNameWithoutExtension(assetPath).EndsWith("_Normal", StringComparison.OrdinalIgnoreCase);
+            ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            ti.sRGBTexture = !normal;
+            ti.filterMode = FilterMode.Bilinear;                                            // §10.3 step 3: never point
+            ti.mipmapEnabled = true;
+            ti.wrapMode = TextureWrapMode.Repeat;
+            ti.anisoLevel = 1;                                                              // quality level forces anisotropy on (§10.2 step 6)
+            ti.textureCompression = TextureImporterCompression.Compressed;                  // DXT1 / DXT5 (§10.3 step 3)
+            ti.isReadable = false;
+            ti.streamingMipmaps = false;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.maxTextureSize = PngOrJpgSize(assetPath) >= 2048 ? 2048 : 1024;               // WORLD.md: 1024, 2048 only for large surfaces
+        }
+
+        /// <summary>Largest side of a PNG (IHDR) or JPEG (SOF) file in pixels, 0 when unknown.</summary>
+        public static int PngOrJpgSize(string path)
+        {
+            try
+            {
+                var b = File.ReadAllBytes(path);
+                if (b.Length > 24 && b[0] == 0x89 && b[1] == 0x50)          // PNG: width / height big endian at 16 / 20
+                {
+                    int w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+                    return Math.Max(w, h);
+                }
+                if (b.Length > 4 && b[0] == 0xFF && b[1] == 0xD8)             // JPEG: walk the segments to the first SOFn
+                {
+                    int i = 2;
+                    while (i + 9 < b.Length)
+                    {
+                        if (b[i] != 0xFF) { i++; continue; }
+                        int marker = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+                        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
+                            return Math.Max((b[i + 5] << 8) | b[i + 6], (b[i + 7] << 8) | b[i + 8]);
+                        i += 2 + len;
+                    }
+                }
+            }
+            catch (Exception) { }
+            return 0;
+        }
+
+        /// <summary>Re-imports every model and texture under Assets/Iwatsuki/Art (after a rule change). Batch: exits 0.</summary>
+        public static void ReimportBatch()
+        {
+            int code = 1;
+            try
+            {
+                int n = 0;
+                foreach (var guid in AssetDatabase.FindAssets("t:Model t:Texture2D", new[] { IwWorldConfig.ArtDir }))
+                {
+                    AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate); n++;
+                }
+                Debug.Log("FTF-BUILD IwImportRules re-imported " + n + " assets under " + IwWorldConfig.ArtDir);
+                code = 0;
+            }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+    }
+}

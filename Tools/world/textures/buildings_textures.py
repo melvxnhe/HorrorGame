@@ -1,0 +1,802 @@
+"""buildings_textures.py - procedural textures for the Iwatsuki buildings (owner: buildings; WORLD.md, W§4, W§5a, W§8).
+
+Run:  /home/user/bpyvenv/bin/python Tools/world/textures/buildings_textures.py
+(buildings.py runs it first, so one command rebuilds everything.)
+
+Everything is own work: numpy noise and Pillow drawing, fixed seeds, no external images. Japanese text on signs is
+rendered with Noto Sans / Serif CJK JP (SIL OFL 1.1, /usr/share/fonts/opentype/noto/). Every sign text is an invented
+shop name from the layout (Tools/world/layout/NAMES.md) or an allowed public name (岩槻駅, 岩槻人形博物館, 時の鐘).
+
+Outputs: Assets/Iwatsuki/Art/Textures/Bldg_<Name>/Bldg_<Name>_Color.png (+ _Normal, _Emission) and
+Assets/Iwatsuki/Art/Textures/Bldg_Signs/Bldg_Signs_index.json (atlas rectangles, read by buildings.py).
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+TEX = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Textures")
+LAYOUT = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
+FONT_DIR = "/usr/share/fonts/opentype/noto"
+SANS_B = os.path.join(FONT_DIR, "NotoSansCJK-Bold.ttc")
+SANS_R = os.path.join(FONT_DIR, "NotoSansCJK-Regular.ttc")
+SERIF_B = os.path.join(FONT_DIR, "NotoSerifCJK-Bold.ttc")
+JP = 0  # face index of the JP face in the Noto CJK collections
+
+
+def log(*a):
+    print("[bldg-tex]", *a)
+    sys.stdout.flush()
+
+
+# ----------------------------------------------------------------------------------------------- noise helpers
+def tnoise(n, cx, cy, rng, smooth=True):
+    """Tileable value noise, n x n pixels, cx x cy cells, values 0..1."""
+    g = rng.random((cy, cx))
+    ys = np.arange(n) * cy / n
+    xs = np.arange(n) * cx / n
+    y0 = np.floor(ys).astype(int); x0 = np.floor(xs).astype(int)
+    fy = ys - y0; fx = xs - x0
+    if smooth:
+        fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+    y1 = (y0 + 1) % cy; x1 = (x0 + 1) % cx
+    a = g[np.ix_(y0, x0)]; b = g[np.ix_(y0, x1)]; c = g[np.ix_(y1, x0)]; d = g[np.ix_(y1, x1)]
+    fx = fx[None, :]; fy = fy[:, None]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(n, base, rng, octaves=5, aniso=(1, 1)):
+    out = np.zeros((n, n)); amp = 1.0; tot = 0
+    for o in range(octaves):
+        c = base * (2 ** o)
+        out += amp * tnoise(n, max(1, int(c * aniso[0])), max(1, int(c * aniso[1])), rng)
+        tot += amp; amp *= 0.5
+    return out / tot
+
+
+def streaks(n, rng, count=60, strength=1.0):
+    """Vertical rain streaks (0 = none, 1 = dark), tileable horizontally, fading downwards."""
+    col = tnoise(n, 96, 1, rng)[0]
+    col = np.clip((col - 0.55) * 3, 0, 1)
+    ys = np.linspace(0, 1, n)[:, None]
+    fade = np.clip(1.0 - ys * 0.6, 0, 1)
+    s = col[None, :] * fade
+    s *= 0.6 + 0.4 * fbm(n, 4, rng, 3, aniso=(4, 1))
+    return np.clip(s * strength, 0, 1)
+
+
+def to_img(rgb):
+    return Image.fromarray(np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8))
+
+
+def normal_from_height(h, strength=4.0):
+    """Tileable normal map (OpenGL convention, +Y up, as Unity expects)."""
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5 * strength
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5 * strength
+    nx = -dx; ny = dy; nz = np.ones_like(h)
+    l = np.sqrt(nx * nx + ny * ny + nz * nz)
+    return np.stack([nx / l * 0.5 + 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5 + 0.5], -1)
+
+
+def save(name, color, normal=None, emission=None, alpha=None):
+    d = os.path.join(TEX, "Bldg_" + name)
+    os.makedirs(d, exist_ok=True)
+    if isinstance(color, np.ndarray):
+        img = to_img(color)
+    else:
+        img = color
+    if alpha is not None:
+        img = img.convert("RGB")
+        a = Image.fromarray(np.clip(alpha * 255 + 0.5, 0, 255).astype(np.uint8))
+        img.putalpha(a)
+    img.save(os.path.join(d, f"Bldg_{name}_Color.png"), optimize=True)
+    if normal is not None:
+        to_img(normal).save(os.path.join(d, f"Bldg_{name}_Normal.png"), optimize=True)
+    if emission is not None:
+        (to_img(emission) if isinstance(emission, np.ndarray) else emission).save(
+            os.path.join(d, f"Bldg_{name}_Emission.png"), optimize=True)
+
+
+def grey3(v):
+    return np.repeat(v[..., None], 3, -1)
+
+
+# ----------------------------------------------------------------------------------------------- wall surfaces
+def tex_mortar():
+    """Near-white mortar / stucco; tinted per material (beige, grey, white). Covers 4 x 4 m (tiling 0.25)."""
+    rng = np.random.default_rng(101); n = 1024
+    base = 0.86 + 0.08 * (fbm(n, 4, rng, 6) - 0.5) + 0.05 * (rng.random((n, n)) - 0.5)
+    s = streaks(n, rng, strength=0.6)
+    s = np.asarray(Image.fromarray((s * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))) / 255.0
+    base = base * (1 - 0.16 * s)
+    blot = np.clip((fbm(n, 3, rng, 4) - 0.6) * 2.5, 0, 1)
+    base *= 1 - 0.08 * blot
+    h = fbm(n, 32, rng, 3)
+    save("Mortar", grey3(base), normal_from_height(h, 1.5))
+
+
+def tex_siding():
+    """Corrugated metal siding, vertical ribs 76 mm pitch, covers 2 x 2 m (tiling 0.5). Tinted (grey-white / galvalume)."""
+    rng = np.random.default_rng(102); n = 1024
+    x = np.arange(n) / n * 2.0  # metres
+    rib = 0.5 + 0.5 * np.cos(2 * math.pi * x / (2.0 / 26))
+    h = np.tile(rib[None, :], (n, 1))
+    shade = 0.80 + 0.14 * rib[None, :] + 0.04 * (fbm(n, 6, rng, 4) - 0.5)
+    shade = shade * (1 - 0.18 * streaks(n, rng, strength=0.8))
+    # horizontal panel lap every 1 m
+    y = np.arange(n)
+    lap = (np.abs((y % 512) - 0) < 3)[:, None]
+    shade = np.where(lap, shade * 0.75, shade)
+    save("Siding", grey3(shade), normal_from_height(h, 6.0))
+
+
+def tex_panel():
+    """White wall panels 0.91 x 3 m with sealed joints, covers 4 x 4 m (tiling 0.25)."""
+    rng = np.random.default_rng(103); n = 1024
+    v = 0.90 + 0.04 * (fbm(n, 6, rng, 4) - 0.5)
+    v *= 1 - 0.15 * streaks(n, rng, strength=0.7)
+    xs = np.arange(n) / n * 4.0
+    joint_x = (np.abs((xs + 0.455) % 0.91 - 0.455) < 0.008)
+    ys = np.arange(n) / n * 4.0
+    joint_y = (np.abs((ys + 1.5) % 3.0 - 1.5) < 0.008)
+    j = joint_x[None, :] | joint_y[:, None]
+    v = np.where(j, v * 0.62, v)
+    h = np.where(j, 0.0, 1.0)
+    save("Panel", grey3(v), normal_from_height(h.astype(float), 2.0))
+
+
+def tex_brick():
+    """Brick tiles 227 x 60 mm, 8 mm joints, brown-red variance; covers 2 x 2 m (tiling 0.5). Tint white = brown."""
+    rng = np.random.default_rng(104); n = 1024
+    m_per_px = 2.0 / n
+    ys = np.arange(n) * m_per_px; xs = np.arange(n) * m_per_px
+    rowh = 2.0 / 30  # 66.7 mm rows
+    row = np.floor(ys / rowh).astype(int)
+    colw = 2.0 / 8   # 250 mm
+    off = (row % 2) * colw / 2
+    X = (xs[None, :] + off[:, None]) % 2.0
+    col = np.floor(X / colw).astype(int)
+    jx = (X % colw) < 0.009
+    jy = ((ys % rowh) < 0.007)[:, None]
+    joint = jx | jy
+    cid = (row[:, None] * 97 + col * 31) % 1024
+    lut = rng.random(1024)
+    lut2 = rng.random(1024)
+    t = lut[cid]
+    r = 0.46 + 0.10 * t; g = 0.30 + 0.07 * t; b = 0.22 + 0.05 * t
+    dark = lut2[cid] < 0.12
+    r = np.where(dark, r * 0.72, r); g = np.where(dark, g * 0.72, g); b = np.where(dark, b * 0.75, b)
+    nz = 0.06 * (fbm(n, 24, rng, 3) - 0.5)
+    rgb = np.stack([r + nz, g + nz, b + nz], -1)
+    rgb[joint] = [0.55, 0.53, 0.49]
+    rgb *= (1 - 0.18 * streaks(n, rng, strength=0.8))[..., None]
+    h = np.where(joint, 0.0, 1.0) + 0.1 * fbm(n, 64, rng, 2)
+    save("BrickTile", rgb, normal_from_height(h, 3.0))
+
+
+def tex_mosaic():
+    """White mosaic tiles 25 mm, covers 1 x 1 m (tiling 1)."""
+    rng = np.random.default_rng(105); n = 1024
+    px = np.arange(n)
+    cell = n / 40
+    joint = ((px % cell) < 3)
+    j = joint[None, :] | joint[:, None]
+    lut = rng.random((41, 41))
+    t = lut[np.ix_((px // cell).astype(int), (px // cell).astype(int))]
+    v = 0.86 + 0.08 * t
+    rgb = np.stack([v, v * 0.985, v * 0.95], -1)
+    rgb[j] = [0.58, 0.57, 0.54]
+    rgb *= (1 - 0.25 * streaks(n, rng, strength=0.9))[..., None]
+    save("Mosaic", rgb, normal_from_height(np.where(j, 0.0, 1.0), 2.0))
+
+
+def tex_timber():
+    """Dark vertical timber boards 180 mm, covers 2 x 2 m (tiling 0.5)."""
+    rng = np.random.default_rng(106); n = 1024
+    xs = np.arange(n) / n * 2.0
+    bw = 2.0 / 11
+    bid = np.floor(xs / bw).astype(int)
+    lut = rng.random(64)
+    grain = fbm(n, 4, rng, 5, aniso=(8, 0.5))
+    v = 0.17 + 0.05 * lut[bid][None, :] + 0.05 * (grain - 0.5)
+    gap = ((xs % bw) < 0.006)[None, :].repeat(n, 0)
+    v = np.where(gap, 0.05, v)
+    rgb = np.stack([v * 1.15, v * 0.92, v * 0.72], -1)
+    h = np.where(gap, 0.0, 1.0) + 0.2 * grain
+    save("Timber", rgb, normal_from_height(h, 3.0))
+
+
+def tex_louvre():
+    """Dark timber-look vertical louvres (civic buildings, W§3.6), fins 150 mm pitch with shadow gaps; covers 2 x 2 m."""
+    rng = np.random.default_rng(107); n = 1024
+    xs = np.arange(n) / n * 2.0
+    p = 0.15 * (2.0 / 0.15 / round(2.0 / 0.15))
+    f = (xs % p) / p
+    fin = f < 0.45
+    grain = fbm(n, 4, rng, 4, aniso=(10, 0.4))
+    v = np.where(fin[None, :], 0.24 + 0.06 * grain, 0.04 + 0.03 * f[None, :])
+    rgb = np.stack([v * 1.18, v * 0.95, v * 0.72], -1)
+    h = np.tile(np.where(fin, 1.0, 0.0)[None, :], (n, 1))
+    save("Louvre", rgb, normal_from_height(h, 3.0))
+
+
+def tex_block():
+    """Concrete block wall, 390 x 190 mm blocks with 10 mm joints; covers 2 x 2 m (tiling 0.5)."""
+    rng = np.random.default_rng(108); n = 1024
+    m = 2.0 / n
+    ys = np.arange(n) * m; xs = np.arange(n) * m
+    row = np.floor(ys / 0.2).astype(int)
+    off = (row % 2) * 0.2
+    X = (xs[None, :] + off[:, None]) % 2.0
+    joint = ((X % 0.4) < 0.01) | ((ys % 0.2) < 0.01)[:, None]
+    lut = rng.random(256)
+    cid = (row[:, None] * 13 + np.floor(X / 0.4).astype(int) * 7) % 256
+    v = 0.58 + 0.06 * lut[cid] + 0.07 * (fbm(n, 16, rng, 4) - 0.5)
+    v = np.where(joint, v * 0.8, v)
+    v *= 1 - 0.25 * streaks(n, rng, strength=1.0)
+    moss = np.clip((fbm(n, 3, rng, 4) - 0.55) * 3, 0, 1) * np.linspace(0.2, 1, n)[:, None]
+    rgb = grey3(v)
+    rgb[..., 0] *= 1 - 0.1 * moss; rgb[..., 2] *= 1 - 0.18 * moss
+    save("Block", rgb, normal_from_height(np.where(joint, 0.0, 1.0), 2.0))
+
+
+def tex_concrete():
+    """Plain cast concrete, grey, with formwork tie holes; covers 4 x 4 m (tiling 0.25)."""
+    rng = np.random.default_rng(109); n = 1024
+    v = 0.62 + 0.08 * (fbm(n, 5, rng, 6) - 0.5) + 0.03 * (rng.random((n, n)) - 0.5)
+    v *= 1 - 0.3 * streaks(n, rng, strength=1.0)
+    img = to_img(grey3(v)); d = ImageDraw.Draw(img)
+    for y in range(0, n, 154):
+        for x in range(0, n, 230):
+            d.ellipse([x + 100, y + 70, x + 106, y + 76], fill=(110, 110, 108))
+    save("Concrete", img)
+
+
+# ----------------------------------------------------------------------------------------------- roofs
+def tex_rooftile():
+    """Japanese J-tile (sangawara) roof: rolls running down the slope every 0.3 m, rows 0.235 m.
+    UV u = along the eave, v = up the slope (metres); covers 2 x 2 m (tiling 0.5). Greyscale, tinted per material."""
+    rng = np.random.default_rng(110); n = 1024
+    m = 2.0 / n
+    xs = np.arange(n) * m; ys = np.arange(n) * m
+    pitch = 2.0 / 7          # 0.286 m
+    rowh = 2.0 / 9           # 0.222 m
+    fx = (xs % pitch) / pitch
+    wave = np.sin(fx * 2 * math.pi) * 0.5 + 0.5
+    fy = (ys % rowh) / rowh
+    lap = np.clip(fy * 6, 0, 1)                    # shadow just above each row edge (the lower tile's overlap)
+    h = wave[None, :] * 0.6 + lap[:, None] * 0.4
+    row = np.floor(ys / rowh).astype(int); col = np.floor(xs / pitch).astype(int)
+    lut = rng.random(512)
+    var = lut[(row[:, None] * 17 + col[None, :] * 5) % 512]
+    v = 0.38 + 0.42 * wave[None, :] ** 0.7 + 0.06 * (var - 0.5)
+    v *= 0.72 + 0.28 * lap[:, None]
+    v *= 1 - 0.1 * fbm(n, 3, rng, 4)
+    save("RoofTile", grey3(np.clip(v, 0, 1)), normal_from_height(h, 7.0))
+
+
+def tex_roofseam():
+    """Standing-seam metal roof, seams every 0.4 m along the slope (u along eave). Covers 2 x 2 m."""
+    rng = np.random.default_rng(111); n = 1024
+    xs = np.arange(n) / n * 2.0
+    f = (xs % 0.4) / 0.4
+    seam = np.exp(-((f - 0.5) / 0.025) ** 2)
+    v = 0.78 + 0.2 * seam[None, :] + 0.05 * (fbm(n, 4, rng, 4, aniso=(1, 6)) - 0.5)
+    v = v * (1 - 0.1 * streaks(n, rng).T[::-1])
+    save("RoofSeam", grey3(np.clip(v, 0, 1)), normal_from_height(np.tile(seam[None, :], (n, 1)), 6.0))
+
+
+def tex_flatroof():
+    """Flat roof membrane / concrete with ponding stains; covers 8 x 8 m (tiling 0.125)."""
+    rng = np.random.default_rng(112); n = 1024
+    v = 0.55 + 0.1 * (fbm(n, 3, rng, 6) - 0.5)
+    pond = np.clip((fbm(n, 2, rng, 4) - 0.55) * 3, 0, 1)
+    v *= 1 - 0.3 * pond
+    save("FlatRoof", grey3(v))
+
+
+# ----------------------------------------------------------------------------------------------- openings
+def tex_shutter():
+    """Grey steel roll-up shutter slats, 75 mm pitch, horizontal; covers 1 x 1 m (tiling 1)."""
+    rng = np.random.default_rng(113); n = 512
+    ys = np.arange(n) / n
+    f = (ys % (1 / 13)) * 13
+    prof = np.sin(f * math.pi) ** 0.6
+    v = 0.52 + 0.18 * prof[:, None] + 0.04 * (fbm(n, 4, rng, 4, aniso=(0.3, 3)) - 0.5)
+    v *= 1 - 0.12 * streaks(n, rng, strength=0.7)
+    save("Shutter", grey3(v), normal_from_height(np.tile(prof[:, None], (1, n)), 5.0))
+
+
+def tex_amado():
+    """Closed amado rain-shutter panels (UV 0..1 per window): two panels, embossed horizontal ribs, frame."""
+    rng = np.random.default_rng(114); n = 512
+    ys = np.arange(n) / n
+    rib = (np.sin(ys * 2 * math.pi * 14) * 0.5 + 0.5)[:, None]
+    v = 0.60 + 0.08 * rib + 0.03 * (fbm(n, 4, rng, 3) - 0.5)
+    v = np.tile(v, (1, 1)) * np.ones((1, n))
+    img = to_img(grey3(v)); d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, n - 1, n - 1], outline=(120, 120, 118), width=10)
+    d.line([n // 2, 0, n // 2, n], fill=(95, 95, 92), width=6)
+    save("Amado", img, normal_from_height(np.tile(rib, (1, n)), 3.0))
+
+
+def _sash_frame(d, n, x0, y0, x1, y1, col=(176, 178, 176)):
+    """Aluminium two-pane sliding sash drawn on a cell."""
+    w = x1 - x0
+    d.rectangle([x0, y0, x1, y1], outline=col, width=max(3, n // 64))
+    d.rectangle([x0 + w // 2 - n // 90, y0, x0 + w // 2 + n // 90, y1], fill=col)
+    # sliding pane meeting rails slightly offset
+    d.line([x0 + w // 2 + n // 60, y0, x0 + w // 2 + n // 60, y1], fill=(130, 132, 130), width=2)
+
+
+def tex_windows():
+    """Window atlases, 2 x 2 variants per texture (UV quadrant chosen per window in buildings.py):
+    WinDark (unlit glass: sky reflection, curtain behind, blinds, frosted), WinLit (warm lit curtains, + Emission)."""
+    rng = np.random.default_rng(115); n = 1024; h = n // 2
+    # ---- dark
+    img = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img)
+    for k in range(4):
+        cx, cy = (k % 2) * h, (k // 2) * h
+        g = np.linspace(0, 1, h)[:, None]
+        if k == 0:     # plain glass, dusk sky reflection gradient, dark room
+            rgb = np.stack([0.10 + 0.10 * (1 - g), 0.11 + 0.10 * (1 - g), 0.13 + 0.12 * (1 - g)], -1) * np.ones((1, h, 1))
+        elif k == 1:   # lace curtain behind glass
+            lace = 0.30 + 0.06 * np.sin(np.arange(h) / h * 60)[None, :]
+            rgb = np.stack([lace, lace * 0.98, lace * 0.95], -1) * np.ones((h, 1, 1))
+        elif k == 2:   # venetian blinds
+            bl = 0.25 + 0.08 * ((np.arange(h) // 9) % 2)[:, None]
+            rgb = np.stack([bl, bl, bl * 1.02], -1) * np.ones((1, h, 1))
+        else:          # frosted (bathroom)
+            fr = 0.42 + 0.05 * tnoise(h, 32, 32, rng)
+            rgb = np.stack([fr, fr * 1.01, fr * 1.03], -1)
+        rgb = rgb + 0.02 * (tnoise(h, 8, 8, rng)[..., None] - 0.5)
+        img.paste(to_img(rgb), (cx, cy))
+        _sash_frame(d, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5)
+    save("WinDark", img)
+    # ---- lit (warm)
+    img = Image.new("RGB", (n, n)); em = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img); de = ImageDraw.Draw(em)
+    for k in range(4):
+        cx, cy = (k % 2) * h, (k // 2) * h
+        xs = np.arange(h) / h
+        if k == 0:     # drawn curtains, warm folds
+            fold = 0.75 + 0.25 * np.sin(xs * 2 * math.pi * 9) ** 2
+            a = np.stack([fold * 0.95, fold * 0.70, fold * 0.42], -1)[None, :, :] * np.ones((h, 1, 1))
+        elif k == 1:   # lace curtain, lamp glow in one corner
+            yy, xx = np.mgrid[0:h, 0:h] / h
+            glow = np.exp(-((xx - 0.7) ** 2 + (yy - 0.35) ** 2) * 6)
+            lace = 0.55 + 0.1 * np.sin(xx * 70)
+            a = np.stack([lace * (0.6 + 0.4 * glow), lace * (0.48 + 0.3 * glow), lace * (0.30 + 0.2 * glow)], -1)
+        elif k == 2:   # half-open curtains, room visible (ceiling light, wall)
+            yy, xx = np.mgrid[0:h, 0:h] / h
+            room = 0.65 - 0.35 * yy
+            a = np.stack([room, room * 0.82, room * 0.6], -1)
+            cur = (xx < 0.22) | (xx > 0.8)
+            a[cur] = a[cur] * np.array([0.85, 0.55, 0.35])
+        else:          # shoji-like paper screen, very warm
+            yy, xx = np.mgrid[0:h, 0:h] / h
+            a = np.stack([0.95 + 0 * xx, 0.78 + 0 * xx, 0.52 + 0 * xx], -1)
+            grid = ((xx * 6) % 1 < 0.04) | ((yy * 8) % 1 < 0.03)
+            a[grid] = [0.35, 0.25, 0.15]
+        img.paste(to_img(a), (cx, cy)); em.paste(to_img(a * 0.95), (cx, cy))
+        _sash_frame(d, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5)
+        _sash_frame(de, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5, col=(0, 0, 0))
+    save("WinLit", img, emission=em)
+
+
+def tex_shopfront():
+    """Shop glass atlas 2 x 2 (shelves, goods, lit counter), + Emission (lit interior). Convenience store separate."""
+    rng = np.random.default_rng(116); n = 1024; h = n // 2
+    img = Image.new("RGB", (n, n), (40, 38, 36)); d = ImageDraw.Draw(img)
+    em = Image.new("RGB", (n, n), (0, 0, 0)); de = ImageDraw.Draw(em)
+    pal = [(150, 60, 50), (60, 90, 140), (200, 180, 120), (90, 120, 80), (180, 160, 150), (120, 80, 110)]
+    for k in range(4):
+        cx, cy = (k % 2) * h, (k // 2) * h
+        wall = [(200, 180, 150), (210, 205, 195), (190, 165, 130), (215, 200, 170)][k]
+        d.rectangle([cx, cy, cx + h, cy + h], fill=wall)
+        for s in range(4):  # shelves
+            y = cy + 60 + s * 95
+            d.rectangle([cx + 20, y + 70, cx + h - 20, y + 78], fill=(90, 80, 70))
+            x = cx + 24
+            while x < cx + h - 40:
+                w = int(rng.integers(14, 40)); hh = int(rng.integers(25, 68))
+                d.rectangle([x, y + 70 - hh, x + w, y + 70], fill=pal[int(rng.integers(0, len(pal)))])
+                x += w + int(rng.integers(3, 10))
+        d.rectangle([cx, cy, cx + h, cy + 30], fill=(235, 235, 225))       # ceiling light band
+        de.rectangle([cx, cy, cx + h, cy + h], fill=tuple(int(c * 0.75) for c in wall))
+        de.rectangle([cx, cy, cx + h, cy + 30], fill=(255, 250, 235))
+        _sash_frame(d, n, cx + 3, cy + 3, cx + h - 4, cy + h - 4, col=(60, 60, 60))
+        _sash_frame(de, n, cx + 3, cy + 3, cx + h - 4, cy + h - 4, col=(0, 0, 0))
+    a = np.asarray(img).astype(float) / 255
+    e = np.asarray(em).astype(float) / 255
+    save("ShopFront", img, emission=to_img(np.clip(e * 0.4 + a * 0.6, 0, 1) * (e.mean(-1, keepdims=True) > 0.01)))
+    # convenience store interior: bright, white, shelves and a fridge wall, 2 m x 2.4 m panels
+    n2 = 1024
+    img = Image.new("RGB", (n2, n2), (238, 240, 236)); d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, n2, 70], fill=(255, 255, 250))
+    for s in range(5):
+        y = 220 + s * 140
+        d.rectangle([0, y + 90, n2, y + 100], fill=(170, 170, 170))
+        x = 4
+        while x < n2:
+            w = int(rng.integers(16, 44)); hh = int(rng.integers(30, 88))
+            c = pal[int(rng.integers(0, len(pal)))]
+            d.rectangle([x, y + 90 - hh, x + w, y + 90], fill=c)
+            x += w + int(rng.integers(2, 6))
+    for x in range(0, n2, 256):
+        d.rectangle([x, 0, x + 12, n2], fill=(90, 92, 95))
+    a = np.asarray(img).astype(float) / 255
+    save("StoreFront", img, emission=to_img(np.clip(a * 1.0, 0, 1)))
+
+
+def tex_doors():
+    """Door atlas 2 x 2: house entrance (brown aluminium + glass slit), apartment steel door (no numbers),
+    shop glass door, plain service door. UV quadrant per door."""
+    n = 1024; h = n // 2
+    img = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img)
+    # 0 house door: brown with vertical glass strip
+    d.rectangle([0, 0, h, h], fill=(78, 62, 50)); d.rectangle([60, 40, 110, h - 40], fill=(40, 45, 50))
+    d.rectangle([h - 110, h // 2 - 30, h - 96, h // 2 + 30], fill=(190, 180, 160))
+    # 1 apartment steel door: beige-grey panel, lever handle, newspaper slot, peephole (no room number)
+    d.rectangle([h, 0, n, h], fill=(168, 160, 145)); d.rectangle([h + 20, 20, n - 20, h - 20], outline=(120, 115, 105), width=6)
+    d.rectangle([n - 120, h // 2 - 8, n - 60, h // 2 + 8], fill=(200, 200, 200)); d.rectangle([h + 180, 330, h + 330, 350], fill=(90, 90, 90))
+    d.ellipse([h + 248, 120, h + 262, 134], fill=(60, 60, 60))
+    # 2 shop glass door
+    d.rectangle([0, h, h, n], fill=(70, 70, 70)); d.rectangle([24, h + 24, h - 24, n - 24], fill=(60, 72, 80))
+    d.rectangle([h // 2 - 4, h + 24, h // 2 + 4, n - 24], fill=(70, 70, 70))
+    # 3 service door: grey steel
+    d.rectangle([h, h, n, n], fill=(120, 124, 126)); d.rectangle([h + 16, h + 16, n - 16, n - 16], outline=(90, 92, 94), width=5)
+    d.rectangle([n - 110, h + h // 2 - 6, n - 60, h + h // 2 + 6], fill=(60, 60, 60))
+    save("Door", img)
+
+
+def tex_acunit():
+    """Front of an AC outdoor unit: fan grille (right), louvres (left). 256 x 256, UV 0..1."""
+    n = 256
+    img = Image.new("RGB", (n, n), (214, 212, 204)); d = ImageDraw.Draw(img)
+    cx, cy, r = 160, 128, 82
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(60, 60, 60))
+    for k in range(1, 8):
+        rr = r * k / 8
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(170, 170, 165), width=2)
+    for a in range(0, 360, 30):
+        d.line([cx, cy, cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))], fill=(170, 170, 165), width=2)
+    for y in range(40, 220, 12):
+        d.line([20, y, 70, y], fill=(150, 150, 145), width=4)
+    d.rectangle([0, 0, n - 1, n - 1], outline=(160, 158, 150), width=4)
+    save("ACUnit", img)
+
+
+def tex_cutouts():
+    """Alpha-cutout textures: balcony rail (alu bars), black steel fence, window grille, scaffold net, wooden lattice."""
+    # balcony rail: covers 1 m along x, full height in v (0..1); top rail drawn by geometry
+    n = 512
+    a = np.zeros((n, n)); rgb = np.ones((n, n, 3)) * 0.78
+    for x in range(0, n, 51):
+        a[:, x:x + 9] = 1
+    a[:14, :] = 1; a[-14:, :] = 1
+    save("Rail", rgb, alpha=a)
+    # black steel bar fence: bars every 0.12 m, covers 1 m x full height
+    a = np.zeros((n, n)); rgb = np.ones((n, n, 3)) * 0.06
+    for x in range(0, n, 61):
+        a[:, x:x + 8] = 1
+    a[:18, :] = 1; a[-18:, :] = 1; a[n // 2 - 4:n // 2 + 4, :] = 1
+    save("Fence", rgb, alpha=a)
+    # window grille (men-goshi): vertical alu bars, frame
+    a = np.zeros((n, n)); rgb = np.ones((n, n, 3)) * 0.70
+    for x in range(0, n, 46):
+        a[:, x:x + 8] = 1
+    a[:12, :] = 1; a[-12:, :] = 1; a[:, :12] = 1; a[:, -12:] = 1
+    save("Grille", rgb, alpha=a)
+    # scaffold mesh sheet: grey-green net, 2 m x 2 m (tiling 0.5)
+    rng = np.random.default_rng(117); n = 512
+    yy, xx = np.mgrid[0:n, 0:n]
+    holes = ((xx % 6) < 4) & ((yy % 6) < 4)
+    a = np.where(holes, 0.0, 1.0)
+    tear = np.clip((fbm(n, 4, rng, 4) - 0.7) * 6, 0, 1)
+    a = np.where(tear > 0.5, 0.0, a)
+    v = 0.45 + 0.08 * fbm(n, 6, rng, 3)
+    rgb = np.stack([v * 0.85, v, v * 0.92], -1)
+    save("ScaffoldNet", rgb, alpha=a)
+    # machiya lattice (koshi): dense vertical dark timber bars, 1 m x full height
+    n = 512
+    a = np.zeros((n, n)); rgb = np.stack([np.full((n, n), 0.20), np.full((n, n), 0.15), np.full((n, n), 0.11)], -1)
+    for x in range(0, n, 26):
+        a[:, x:x + 14] = 1
+    a[:16, :] = 1; a[-16:, :] = 1
+    save("Lattice", rgb, alpha=a)
+
+
+def tex_curtainwall():
+    """Glazed curtain wall (station passage, civic glass), mullions every 1.5 m, covers 3 x 3 m (tiling 1/3).
+    Emission = lit interior (ceiling strips) for the station concourse and the hall café."""
+    rng = np.random.default_rng(118); n = 1024
+    g = np.linspace(0, 1, n)[:, None] * np.ones((1, n))
+    v = 0.14 + 0.10 * (1 - g) + 0.03 * (fbm(n, 3, rng, 3) - 0.5)
+    rgb = np.stack([v * 0.95, v * 1.0, v * 1.08], -1)
+    px = np.arange(n)
+    mull = ((px % (n // 2)) < 10)
+    rgb[mull[None, :].repeat(n, 0)] = [0.32, 0.33, 0.34]
+    rgb[mull[:, None].repeat(n, 1)] = [0.32, 0.33, 0.34]
+    em = np.zeros_like(rgb)
+    band = ((px % (n // 2)) > 40) & ((px % (n // 2)) < 70)
+    em[band, :] = [0.95, 0.93, 0.85]
+    lower = (px > n * 0.55)
+    em[lower, :] = np.maximum(em[lower, :], [0.38, 0.34, 0.28])
+    em[mull[None, :].repeat(n, 0)] = 0
+    em[mull[:, None].repeat(n, 1)] = 0
+    save("CurtainWall", rgb, emission=em)
+
+
+def tex_solar():
+    """Solar panel modules (museum roof), 1 x 1.65 m per UV unit (u 0..1, v 0..1 per module)."""
+    n = 512
+    img = Image.new("RGB", (n, n), (18, 24, 44)); d = ImageDraw.Draw(img)
+    for i in range(1, 6):
+        d.line([i * n / 6, 0, i * n / 6, n], fill=(70, 78, 95), width=2)
+    for j in range(1, 10):
+        d.line([0, j * n / 10, n, j * n / 10], fill=(70, 78, 95), width=2)
+    d.rectangle([0, 0, n - 1, n - 1], outline=(170, 172, 175), width=8)
+    save("Solar", img)
+
+
+def tex_pilotis_floor():
+    """Clinic pilotis car-park floor (W§3.3): red pavers, white bay lines, white arrow, painted bay numbers 25/26.
+    Covers 5 x 5 m per UV unit (planar, set in buildings.py)."""
+    rng = np.random.default_rng(119); n = 1024
+    m = 5.0 / n
+    ys = np.arange(n) * m; xs = np.arange(n) * m
+    row = np.floor(ys / 0.1).astype(int)
+    off = (row % 2) * 0.1
+    X = (xs[None, :] + off[:, None])
+    joint = ((X % 0.2) < 0.008) | ((ys % 0.1) < 0.008)[:, None]
+    v = 0.9 + 0.1 * fbm(n, 12, rng, 3)
+    rgb = np.stack([0.48 * v, 0.22 * v, 0.18 * v], -1)
+    rgb[joint] *= 0.7
+    img = to_img(rgb); d = ImageDraw.Draw(img)
+    W = (235, 232, 222)
+    d.rectangle([0, 0, 14, n], fill=W); d.rectangle([n // 2 - 7, 0, n // 2 + 7, n], fill=W)
+    f = ImageFont.truetype(SANS_B, 150, index=JP)
+    for k, txt in enumerate(["25", "26"]):
+        d.text((k * n // 2 + n // 4, int(n * 0.83)), txt, font=f, fill=W, anchor="mm")
+    for k in range(2):
+        cx = k * n // 2 + n // 4
+        d.polygon([(cx, 150), (cx - 70, 290), (cx - 25, 290), (cx - 25, 480), (cx + 25, 480), (cx + 25, 290), (cx + 70, 290)], fill=W)
+    save("PilotisFloor", img)
+
+
+def tex_earth():
+    """Earth bank with sparse grass (bell tower platform, W§3.7); covers 4 x 4 m."""
+    rng = np.random.default_rng(120); n = 1024
+    v = fbm(n, 6, rng, 6)
+    grass = np.clip((fbm(n, 5, rng, 5) - 0.45) * 3, 0, 1)
+    rgb = np.stack([0.36 + 0.1 * v, 0.30 + 0.08 * v, 0.22 + 0.06 * v], -1)
+    gcol = np.stack([0.22 + 0.08 * v, 0.30 + 0.1 * v, 0.14 + 0.04 * v], -1)
+    rgb = rgb * (1 - grass[..., None]) + gcol * grass[..., None]
+    save("Earth", rgb)
+
+
+def tex_backdrop_facade():
+    """Backdrop facade atlas: 4 x 4 cells, each cell = one bay of one storey (4.0 m x 2.9 m). The material tiles it
+    at [1/16, 1/11.6] on metric UVs. White-ish wall with windows (tinted per material) + Emission: lit windows (~28 %)."""
+    rng = np.random.default_rng(121); n = 1024; c = n // 4
+    wall = 0.82 + 0.06 * (fbm(n, 8, rng, 4) - 0.5)
+    rgb = grey3(wall) * (1 - 0.15 * streaks(n, rng, strength=0.6))[..., None]
+    img = to_img(rgb); d = ImageDraw.Draw(img)
+    em = Image.new("RGB", (n, n), (0, 0, 0)); de = ImageDraw.Draw(em)
+    px_w = c / 4.0; px_h = c / 2.9
+    for j in range(4):
+        for i in range(4):
+            x0, y0 = i * c, j * c
+            kind = int(rng.integers(0, 6))
+            if kind == 5:
+                continue  # blank bay
+            ww, wh, sill = [(1.7, 1.1, 0.9), (1.7, 1.8, 0.25), (0.9, 0.9, 1.1), (1.7, 1.1, 0.9), (2.6, 1.8, 0.25)][kind]
+            cx = x0 + c / 2 + (rng.random() - 0.5) * c * 0.15
+            wx0 = int(cx - ww * px_w / 2); wx1 = int(cx + ww * px_w / 2)
+            # cell rows: image y downwards; v=0 is the bottom of the image -> storey floor at the bottom of each cell
+            wy1 = int(y0 + c - sill * px_h); wy0 = int(wy1 - wh * px_h)
+            lit = rng.random() < 0.28
+            if lit:
+                col = tuple(int(v) for v in rng.choice([(230, 170, 95), (240, 200, 130), (215, 150, 80), (225, 225, 210)]))
+                d.rectangle([wx0, wy0, wx1, wy1], fill=col)
+                de.rectangle([wx0, wy0, wx1, wy1], fill=col)
+            else:
+                shut = rng.random() < 0.3
+                d.rectangle([wx0, wy0, wx1, wy1], fill=(150, 150, 146) if shut else (34, 38, 44))
+            d.rectangle([wx0, wy0, wx1, wy1], outline=(170, 170, 168), width=2)
+            d.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(170, 170, 168), width=2)
+            de.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(0, 0, 0), width=2)
+            if kind in (0, 3):  # amado box
+                d.rectangle([wx0 - 3, wy0 - 12, wx1 + 3, wy0 - 2], fill=(120, 118, 112))
+            if kind in (1, 4):  # balcony rail band
+                d.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(150, 150, 148))
+                de.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(0, 0, 0))
+        # floor slab line
+        d.line([0, j * c + c - 1, n, j * c + c - 1], fill=(130, 130, 128), width=3)
+    save("Facade", img, emission=em)
+
+
+def tex_station_panel():
+    """White metal facade panels of the station (W§5): 1.2 x 0.6 m panels with dark joints; covers 4 x 4 m."""
+    rng = np.random.default_rng(122); n = 1024
+    v = 0.90 + 0.03 * (fbm(n, 6, rng, 3) - 0.5)
+    v *= 1 - 0.1 * streaks(n, rng, strength=0.6)
+    xs = np.arange(n) / n * 4.0
+    jx = (np.abs(((xs + 0.6) % 1.2) - 0.6) < 0.006)
+    jy = (np.abs(((xs + 0.3) % 0.6) - 0.3) < 0.006)
+    j = jx[None, :] | jy[:, None]
+    v = np.where(j, 0.55, v)
+    save("WhiteMetal", grey3(v), normal_from_height(np.where(j, 0.0, 1.0), 2.0))
+
+
+# ----------------------------------------------------------------------------------------------- signs (W§5a)
+SIGN_STYLE = {   # colour names in the layout -> (background, text)
+    "red": (178, 34, 40), "white": (240, 238, 230), "blue": (30, 70, 150), "green": (30, 110, 70), "yellow": (235, 200, 40),
+    "black": (22, 20, 20), "gold": (205, 165, 70), "brown": (95, 60, 35), "cream": (235, 222, 190), "teal": (0, 140, 140),
+    "orange": (235, 120, 30), "dark_grey": (50, 52, 55),
+}
+
+
+def _fit_font(path, text, max_w, max_h, vertical=False):
+    size = int(max_h)
+    while size > 8:
+        f = ImageFont.truetype(path, size, index=JP)
+        if vertical:
+            w = max(f.getbbox(ch)[2] - f.getbbox(ch)[0] for ch in text if ch.strip())
+            h = sum(size * 1.02 if ch.strip() else size * 0.5 for ch in text)
+        else:
+            b = f.getbbox(text); w = b[2] - b[0]; h = b[3] - b[1]
+        if w <= max_w and h <= max_h:
+            return f
+        size -= 2
+    return ImageFont.truetype(path, 8, index=JP)
+
+
+def _draw_band(img, box, text, bg, fg, font=SANS_B, sub=None, border=None, cross=False, stripe=None):
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=bg)
+    if stripe:
+        for k, col in enumerate(stripe):
+            hh = (y1 - y0) * 0.09
+            d.rectangle([x0, y1 - hh * (len(stripe) - k), x1, y1 - hh * (len(stripe) - k - 1)], fill=col)
+    if border:
+        d.rectangle(box, outline=border, width=6)
+    tx0 = x0 + 14
+    if cross:  # white cross on red, medical sign (W§3.3)
+        s = (y1 - y0) * 0.72; cx = x0 + (y1 - y0) * 0.55; cy = (y0 + y1) / 2; t = s * 0.3
+        d.rectangle([cx - s / 2, cy - t / 2, cx + s / 2, cy + t / 2], fill=(250, 250, 250))
+        d.rectangle([cx - t / 2, cy - s / 2, cx + t / 2, cy + s / 2], fill=(250, 250, 250))
+        tx0 = x0 + (y1 - y0) * 1.1
+    if not text:
+        d.rectangle([x0 + 10, y0 + 10, x1 - 10, y1 - 10], outline=fg, width=3)
+        return
+    bh = (y1 - y0) * (0.56 if sub else 0.72)
+    f = _fit_font(font, text, (x1 - tx0) - 24, bh)
+    cy = (y0 + y1) / 2 - ((y1 - y0) * 0.14 if sub else 0)
+    d.text(((tx0 + x1) / 2, cy), text, font=f, fill=fg, anchor="mm")
+    if sub:
+        fs = _fit_font(SANS_R, sub, (x1 - tx0) - 40, (y1 - y0) * 0.2)
+        d.text(((tx0 + x1) / 2, y1 - (y1 - y0) * 0.16), sub, font=fs, fill=fg, anchor="mm")
+
+
+def _draw_vertical(img, box, text, bg, fg, font=SANS_B):
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=bg)
+    d.rectangle(box, outline=fg, width=4)
+    chars = [c for c in text if c.strip()]
+    step = (y1 - y0 - 20) / max(1, len(chars))
+    size = int(min(step * 0.92, (x1 - x0) * 0.8))
+    f = ImageFont.truetype(font, size, index=JP)
+    for k, ch in enumerate(chars):
+        d.text(((x0 + x1) / 2, y0 + 10 + step * (k + 0.5)), ch, font=f, fill=fg, anchor="mm")
+
+
+def tex_signs():
+    """Sign atlases: Bldg_SignBand (2048², cells 512 x 128, bands / roof boards / plates / station name),
+    Bldg_SignVert (1024², cells 128 x 512). Index json maps sign keys -> uv rects (u0, v0, u1, v1), v from the bottom."""
+    with open(LAYOUT, encoding="utf-8") as f:
+        L = json.load(f)
+    band_items = []   # (key, text, bg, fg, font, sub, cross, stripe)
+    vert_items = []
+    seen = set()
+
+    def addb(key, *args):
+        if key not in seen:
+            seen.add(key); band_items.append((key,) + args)
+
+    def addv(key, *args):
+        if key not in seen:
+            seen.add(key); vert_items.append((key,) + args)
+
+    by_building = {}
+    for b in L["buildings"]:
+        rec = {}
+        s = b.get("shop")
+        if s:
+            cols = s.get("colors") or ["white", "blue"]
+            c0 = SIGN_STYLE.get(cols[0], (240, 238, 230))
+            c1 = SIGN_STYLE.get(cols[1] if len(cols) > 1 else "black", (20, 20, 20))
+            name = s.get("name_ja") or ""
+            kind = s.get("sign", "band")
+            if not name:   # backdrop shop without a name: a blank coloured band (no text, W§5a)
+                key = f"blank:{cols[0]}:{cols[1]}"
+                addb(key, "", c0, c1, SANS_B, None, False, None); rec["band"] = key
+            elif kind == "vertical":
+                key = f"v:{name}:{cols[0]}:{cols[1]}"
+                addv(key, name, c0, c1); rec["vert"] = key
+            elif b["id"] == "b_p2_clinic":
+                addb("clinic", name, SIGN_STYLE["red"], SIGN_STYLE["white"], SANS_B, None, True, None)
+                addv("clinic_v", name, SIGN_STYLE["white"], SIGN_STYLE["red"])
+                rec["band"] = "clinic"; rec["vert"] = "clinic_v"
+            elif b["id"] == "b_p3_store":
+                addb("store", name, SIGN_STYLE["white"], SIGN_STYLE["teal"], SANS_B, None, False,
+                     [SIGN_STYLE["orange"], SIGN_STYLE["teal"]])
+                rec["band"] = "store"
+            elif kind == "roof" and b["type"] == "D":
+                key = f"r:{name}"
+                addb(key, name, SIGN_STYLE["black"], SIGN_STYLE["gold"], SERIF_B, None, False, None); rec["roof"] = key
+            elif kind == "raised_letters":
+                key = f"raised:{name}"
+                addb(key, name, (226, 224, 216), (120, 118, 110), SERIF_B, None, False, None); rec["raised"] = key
+            elif kind == "low_wall":
+                key = f"museum:{name}"
+                addb(key, name, SIGN_STYLE["dark_grey"], SIGN_STYLE["white"], SERIF_B, None, False, None); rec["plate"] = key
+            else:
+                bg, fg = (SIGN_STYLE["white"], c1) if cols[0] == "white" else (c0, c1)
+                key = f"b:{name}:{cols[0]}:{cols[1]}"
+                addb(key, name, bg, fg, SANS_B, None, False, None)
+                rec["roof" if kind == "roof" else "band"] = key
+        if b.get("apartment_name"):
+            key = f"apt:{b['apartment_name']}"
+            addb(key, b["apartment_name"], (226, 222, 210), (60, 55, 50), SERIF_B, None, False, None); rec["apt"] = key
+        if rec:
+            by_building[b["id"]] = rec
+    # station name boards (W§5, W§5a): white panel, kanji + hiragana + roman, no operator logo
+    addb("station", "岩槻駅", (246, 246, 244), (20, 22, 26), SANS_B, "いわつき  Iwatsuki", False, None)
+    addb("bell", "時の鐘", (60, 45, 32), (235, 225, 200), SERIF_B, None, False, None)
+
+    N = 2048; cw, ch = 512, 128
+    cols_n = N // cw
+    img = Image.new("RGB", (N, N), (128, 128, 128))
+    index = {"band": {}, "vert": {}, "by_building": by_building}
+    for i, it in enumerate(band_items):
+        key, text, bg, fg, font, sub, cross, stripe = it
+        cx, cy = (i % cols_n) * cw, (i // cols_n) * ch
+        assert cy + ch <= N, "band atlas full"
+        _draw_band(img, (cx + 2, cy + 2, cx + cw - 3, cy + ch - 3), text, bg, fg, font, sub, None, cross, stripe)
+        index["band"][key] = [(cx + 2) / N, 1 - (cy + ch - 3) / N, (cx + cw - 3) / N, 1 - (cy + 2) / N]
+    em = img.copy()
+    save("SignBand", img, emission=em)
+    N2 = 1024; vw, vh = 128, 512
+    img = Image.new("RGB", (N2, N2), (128, 128, 128))
+    for i, it in enumerate(vert_items):
+        key, text, bg, fg = it
+        cx, cy = (i % (N2 // vw)) * vw, (i // (N2 // vw)) * vh
+        assert cy + vh <= N2, "vertical atlas full"
+        _draw_vertical(img, (cx + 2, cy + 2, cx + vw - 3, cy + vh - 3), text, bg, fg)
+        index["vert"][key] = [(cx + 2) / N2, 1 - (cy + vh - 3) / N2, (cx + vw - 3) / N2, 1 - (cy + 2) / N2]
+    save("SignVert", img, emission=img.copy())
+    os.makedirs(os.path.join(TEX, "Bldg_SignBand"), exist_ok=True)
+    with open(os.path.join(TEX, "Bldg_SignBand", "Bldg_Signs_index.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, indent=1, sort_keys=True)
+    log(f"signs: {len(band_items)} band cells, {len(vert_items)} vertical cells")
+
+
+ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
+       tex_rooftile, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
+       tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
+       tex_station_panel, tex_signs]
+
+if __name__ == "__main__":
+    only = sys.argv[1:]
+    for fn in ALL:
+        if only and fn.__name__ not in only:
+            continue
+        fn()
+        log("done", fn.__name__)

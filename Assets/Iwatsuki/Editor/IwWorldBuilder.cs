@@ -1,0 +1,310 @@
+// IwWorldBuilder.cs  -  builds the Iwatsuki street world scenes from scratch (WORLD.md, brief W§8 / W§10; report §7, §10.3):
+//   Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity and Iwatsuki_Night.unity (same world; the IwTimeSet in IwWorldConfig differs).
+// Steps of Build(ts), all generator code (no hand edits in the scenes; a re-run rebuilds everything):
+//   1  materials from the registries (IwMaterialBuilder), FtfLook camera / rig prefabs if missing, the axis self-check (IW_AxisProbe.fbx)
+//   2  World/Chunks: every FBX in Assets/Iwatsuki/Art/World under a wrapper at the origin with the axis rotation (WORLD.md), materials
+//      replaced by Assets/Iwatsuki/Materials/<name>.mat, static (Contribute GI, Batching, Reflection Probe), lightmapped, MeshColliders with
+//      a footstep PhysicsMaterial (S§5.2)
+//   3  World/Kit: layout.props as instances of generated kit prefabs (Assets/Iwatsuki/Generated/Kit, one per Art/Kit/<kit>.fbx), total yaw = facing
+//   4  World/Vegetation: layout.vegetation -> Tree_* kit pieces scaled to the layout height (ids in nature_baked_ids.json are skipped)
+//   5  World/Boundaries: invisible box colliders along layout.boundaries; a safety floor just under street level
+//   6  Lighting: sun / moon (Realtime, soft shadows), lamps from layout.lamps (Baked; `mixed: true` -> Mixed, at most 4 overlapping),
+//      light probes, reflection probes, ambient Source Color, fog off, sky, LightingSettings (Baked GI, Shadowmask, Directional)
+//   7  Night-only emissive materials (IwNightEmissives)
+//   8  IwatsukiRuntime: Player (IwWalker + walking rig + FtfFootsteps), FtfPostVolume, RigSwitcher, TimeOfDay, the ONE AudioListener
+//      (unparented from any camera, FtfListenerFollower), Audio (FtfAudioRoot, ambience, cars), Spawns (IwSpawnPoint per layout spawn)
+//   9  build settings: both scenes added, every other scene kept (LookLabAssembler.SetBuildSettings keeps them too)
+// Robust to missing art: a missing FBX / kit / material is a WARN line, never an exception.
+// Batch (Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.<entry>): BuildEveningBatch, BuildNightBatch, BuildAllBatch,
+//   BakeEveningBatch, BakeNightBatch (IwWorldBuilder.Lighting.cs). Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using FtfLook.EditorTools;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Iwatsuki.EditorTools
+{
+    public static partial class IwWorldBuilder
+    {
+        public const string WorldRootName = "World";
+        public const string RuntimeRootName = "IwatsukiRuntime";
+
+        class Result
+        {
+            public int fails, warns;
+            public readonly List<string> missingKits = new List<string>();
+            public readonly HashSet<string> missingMaterials = new HashSet<string>();
+            public int chunks, chunkRenderers, meshColliders, kitInstances, vegInstances, vegSkipped, boundarySegments, lampsBaked, lampsMixed, demoted;
+        }
+
+        static void Check(Result r, string name, bool pass, object actual)
+        {
+            if (!pass) r.fails++;
+            Debug.Log("FTF-CHECK " + name + ": " + (pass ? "PASS" : "FAIL") + " " + actual);
+        }
+        static void Warn(Result r, string msg) { r.warns++; Debug.LogWarning("FTF-CHECK WARN " + msg); }
+        static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+        static string V(Vector3 v) { return "(" + F(v.x) + ", " + F(v.y) + ", " + F(v.z) + ")"; }
+
+        // ------------------------------------------------------------------ entries
+
+        [MenuItem("Tools/Iwatsuki/Build Evening Scene")] static void MenuEvening() { Build(IwWorldConfig.Evening); }
+        [MenuItem("Tools/Iwatsuki/Build Night Scene")] static void MenuNight() { Build(IwWorldConfig.Night); }
+
+        public static void BuildEveningBatch() { RunBatch(() => Build(IwWorldConfig.Evening)); }
+        public static void BuildNightBatch() { RunBatch(() => Build(IwWorldConfig.Night)); }
+        public static void BuildAllBatch() { RunBatch(() => Build(IwWorldConfig.Evening) & Build(IwWorldConfig.Night)); }
+
+        static void RunBatch(Func<bool> a)
+        {
+            int code = 1;
+            try { code = a() ? 0 : 1; }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        // ------------------------------------------------------------------ build
+
+        static Dictionary<string, Material> matCache;
+        static Dictionary<string, IwMaterialBuilder.Spec> registry;
+
+        /// <summary>Builds and saves one world scene. True when no FAIL line was written.</summary>
+        public static bool Build(IwTimeSet ts)
+        {
+            var res = new Result();
+            Debug.Log("FTF-BUILD Iwatsuki " + ts.name + ": start");
+            AssetDatabase.Refresh();
+            foreach (var d in new[] { IwWorldConfig.SceneDir, IwWorldConfig.MaterialsDir, IwWorldConfig.GeneratedDir, IwWorldConfig.KitPrefabDir }) IwEditorUtil.EnsureFolder(d);
+            if (!IwMaterialBuilder.Build()) res.fails++;
+            registry = IwMaterialBuilder.LoadRegistry();
+            matCache = new Dictionary<string, Material>();
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(FtfLookAssetBuilder.CameraPrefabPath) == null) FtfLookAssetBuilder.Build();
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(FtfRigBuilder.RigPath("Walking")) == null) FtfRigBuilder.Build();
+
+            IwLayout L;
+            try { L = IwLayout.Load(); }
+            catch (Exception e) { Debug.LogError("FTF-CHECK layout readable: FAIL " + e.Message); return false; }
+            Debug.Log("FTF-BUILD layout v" + L.version + ": " + L.props.Count + " props, " + L.vegetation.Count + " vegetation, " + L.lamps.Count + " lamps, " + L.spawns.Count + " spawns, " +
+                      L.boundaries.Count + " boundaries, " + L.roads.Count + " roads");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneManager.SetActiveScene(scene);
+            CheckAxisMapping(res);
+            var kitInfo = BuildKitPrefabs(res);
+
+            // §10.2 step 7, §10.3 steps 4, 12, 13
+            RenderSettings.fog = IwWorldConfig.Fog;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = IwWorldConfig.Ambient;
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(ts.skyMaterial);
+            if (sky == null) Warn(res, "sky material missing: " + ts.skyMaterial + " (camera clears to the sky colour of an empty skybox)");
+            RenderSettings.skybox = sky;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = ts.reflectionIntensity;
+
+            var world = new GameObject(WorldRootName).transform;
+            BuildChunks(res, world);
+            BuildKit(res, world, L, kitInfo);
+            BuildVegetation(res, world, L, kitInfo);
+            BuildBoundaries(res, world, L);
+            var em = BuildNightEmissives(res, world, ts);
+            BuildLighting(res, ts, L);
+            BuildProbes(res, ts, L);
+            BuildRuntime(res, scene, ts, L, em);
+
+            ApplyLightingSettings(ts);
+            FtfProjectSetup.ApplySceneDefaults(scene);
+            string path = IwWorldConfig.ScenePath(ts);
+            EditorSceneManager.MarkSceneDirty(scene);
+            bool saved = EditorSceneManager.SaveScene(scene, path);
+            AssetDatabase.SaveAssets();
+            Check(res, ts.name + " scene saved " + path, saved, saved);
+            AddScenesToBuildSettings();
+
+            Debug.Log("FTF-BUILD Iwatsuki " + ts.name + " counts: chunks " + res.chunks + " (" + res.chunkRenderers + " renderers, " + res.meshColliders + " MeshColliders), kit instances " + res.kitInstances +
+                      ", vegetation " + res.vegInstances + " (+" + res.vegSkipped + " skipped as baked into nature chunks), boundary segments " + res.boundarySegments +
+                      ", lamps Baked " + res.lampsBaked + " / Mixed " + res.lampsMixed + (res.demoted > 0 ? " (" + res.demoted + " demoted to Baked)" : "") + ", night-emissive slots " + (em != null ? em.Count : 0));
+            if (res.missingKits.Count > 0) Warn(res, "kit FBX missing for " + res.missingKits.Count + " kit names: " + string.Join(", ", res.missingKits.Distinct().OrderBy(x => x).ToArray()));
+            if (res.missingMaterials.Count > 0) Warn(res, "materials not in the registry (embedded FBX placeholder kept): " + string.Join(", ", res.missingMaterials.OrderBy(x => x).ToArray()));
+            Debug.Log("FTF-BUILD Iwatsuki " + ts.name + " done: " + res.fails + " FAIL, " + res.warns + " WARN");
+            return res.fails == 0;
+        }
+
+        // ------------------------------------------------------------------ build settings (HANDOVER trap: never drop other scenes)
+
+        /// <summary>Adds (or re-enables) the two world scenes at the end of the build list; every other entry and its order is kept.</summary>
+        public static void AddScenesToBuildSettings()
+        {
+            var list = EditorBuildSettings.scenes.ToList();
+            foreach (var p in new[] { IwWorldConfig.EveningScenePath, IwWorldConfig.NightScenePath })
+            {
+                if (!File.Exists(p)) continue;
+                int i = list.FindIndex(s => s.path == p);
+                if (i >= 0) { if (!list[i].enabled) list[i] = new EditorBuildSettingsScene(p, true); }
+                else list.Add(new EditorBuildSettingsScene(p, true));
+            }
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log("FTF-BUILD build settings scenes: " + string.Join(", ", list.Select(s => s.path).ToArray()));
+        }
+
+        // ------------------------------------------------------------------ materials on imported models
+
+        static Material RegistryMaterial(string cleanName)
+        {
+            if (string.IsNullOrEmpty(cleanName)) return null;
+            Material m;
+            if (matCache.TryGetValue(cleanName, out m)) return m;
+            m = AssetDatabase.LoadAssetAtPath<Material>(IwMaterialBuilder.MaterialPath(cleanName));
+            matCache[cleanName] = m;
+            return m;
+        }
+
+        /// <summary>Replaces every material slot under `go` by the registry material of the same name (the FBX's embedded ones are placeholders).</summary>
+        static void AssignMaterials(Result res, GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    string n = mats[i] != null ? IwMaterialBuilder.CleanName(mats[i].name) : null;
+                    var m = RegistryMaterial(n);
+                    if (m != null) { if (mats[i] != m) { mats[i] = m; changed = true; } }
+                    else if (n != null) res.missingMaterials.Add(n);
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
+        // ------------------------------------------------------------------ static flags, lightmap scale
+
+        const StaticEditorFlags WorldFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;
+
+        static void SetStatic(GameObject go, bool lightmapped, float scaleInLightmap)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, WorldFlags);
+                var mr = t.GetComponent<MeshRenderer>();
+                if (mr == null) continue;
+                mr.receiveGI = lightmapped ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;       // kit / vegetation: probe-lit (proposed DECISIONS row)
+                mr.shadowCastingMode = ShadowCastingMode.On;
+                if (lightmapped && Math.Abs(scaleInLightmap - 1f) > 1e-4f)
+                {
+                    var so = new SerializedObject(mr);
+                    var p = so.FindProperty("m_ScaleInLightmap");
+                    if (p != null) { p.floatValue = scaleInLightmap; so.ApplyModifiedPropertiesWithoutUndo(); }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ 2. world chunks
+
+        static IEnumerable<string> Fbxs(string dir)
+        {
+            if (!Directory.Exists(dir)) return new string[0];
+            return Directory.GetFiles(dir, "*.fbx").Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal);
+        }
+
+        static Transform Group(string name, Transform parent)
+        {
+            var t = new GameObject(name).transform; t.SetParent(parent, false); return t;
+        }
+
+        /// <summary>The axis wrapper (WORLD.md): a node whose local rotation maps Blender axes to the world grid.</summary>
+        static Transform Wrapper(string name, Transform parent)
+        {
+            var t = Group(name, parent);
+            t.localRotation = Quaternion.Euler(IwWorldConfig.AxisWrapperEuler);
+            return t;
+        }
+
+        static void BuildChunks(Result res, Transform world)
+        {
+            var root = Group("Chunks", world);
+            var files = Fbxs(IwWorldConfig.WorldArtDir).ToList();
+            if (files.Count == 0) Warn(res, "no world chunk FBX in " + IwWorldConfig.WorldArtDir + " yet (the scene has only kit, vegetation, lights and the safety floor)");
+            var surfaceCounts = new Dictionary<string, int>();
+            foreach (var f in files)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(f);
+                string name = Path.GetFileNameWithoutExtension(f);
+                if (model == null) { Warn(res, "chunk " + f + " did not import (not a model?)"); continue; }
+                var wrap = Wrapper(name, root);
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
+                AssignMaterials(res, inst);
+                bool backdrop = name.IndexOf("Backdrop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("_BD", StringComparison.Ordinal) >= 0;
+                SetStatic(inst, true, backdrop ? IwWorldConfig.BackdropScaleInLightmap : 1f);
+                res.chunks++;
+                foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || mf.GetComponent<MeshRenderer>() == null) continue;
+                    res.chunkRenderers++;
+                    if (IwEditorUtil.NameHasAny(mf.name, IwWorldConfig.NoColliderTokens) || IwEditorUtil.NameHasAny(name, IwWorldConfig.NoColliderTokens)) continue;
+                    var mc = mf.GetComponent<MeshCollider>(); if (mc == null) mc = mf.gameObject.AddComponent<MeshCollider>();     // no "??": Unity fake-null
+                    mc.sharedMesh = mf.sharedMesh;
+                    string surface = SurfaceOf(res, mf);
+                    mc.sharedMaterial = SurfaceMaterial(surface);
+                    int c; surfaceCounts.TryGetValue(surface, out c); surfaceCounts[surface] = c + 1;
+                    res.meshColliders++;
+                }
+            }
+            Debug.Log("FTF-BUILD chunks: " + res.chunks + " FBX, " + res.chunkRenderers + " renderers, " + res.meshColliders + " MeshColliders; surfaces " +
+                      string.Join(", ", surfaceCounts.OrderBy(k => k.Key).Select(k => k.Key + " " + k.Value).ToArray()));
+        }
+
+        // ------------------------------------------------------------------ footstep surfaces (S§5.2)
+
+        static readonly Dictionary<string, PhysicsMaterial> surfaceMats = new Dictionary<string, PhysicsMaterial>();
+
+        public static PhysicsMaterial SurfaceMaterial(string surface)
+        {
+            PhysicsMaterial m;
+            if (surfaceMats.TryGetValue(surface, out m) && m != null) return m;
+            m = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(FtfAudio.EditorTools.FtfAudioPresetBuilder.SurfaceMaterialPath(surface));
+            if (m == null) Debug.LogWarning("FTF-CHECK WARN PhysicsMaterial missing: " + surface + " (run FtfAudio.EditorTools.FtfAudioPresetBuilder.BuildBatch)");
+            surfaceMats[surface] = m;
+            return m;
+        }
+
+        /// <summary>Footstep surface of a material name: the registry's optional "surface" field, else the keyword table, else DefaultSurface.</summary>
+        public static string SurfaceOfMaterial(string materialName)
+        {
+            string n = IwMaterialBuilder.CleanName(materialName ?? "");
+            IwMaterialBuilder.Spec s;
+            if (registry != null && registry.TryGetValue(n, out s) && !string.IsNullOrEmpty(s.surface) && FtfAudio.EditorTools.FtfAudioPresetBuilder.Surfaces.Contains(s.surface)) return s.surface;
+            string low = n.ToLowerInvariant();
+            foreach (var row in IwWorldConfig.SurfaceKeywords)
+                for (int i = 1; i < row.Length; i++) if (low.Contains(row[i])) return row[0];
+            return IwWorldConfig.DefaultSurface;
+        }
+
+        /// <summary>One collider = one PhysicsMaterial: the surface of the sub-mesh with the most indices decides (index counts are metadata,
+        /// so this works on Read/Write-off meshes). A renderer mixing walkable surfaces is a WARN: the owner should split the object.</summary>
+        static string SurfaceOf(Result res, MeshFilter mf)
+        {
+            var mr = mf.GetComponent<MeshRenderer>();
+            var mats = mr.sharedMaterials; var mesh = mf.sharedMesh;
+            var bySurface = new Dictionary<string, long>();
+            for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++)
+            {
+                if (mats[i] == null) continue;
+                string s = SurfaceOfMaterial(mats[i].name);
+                long c; bySurface.TryGetValue(s, out c); bySurface[s] = c + (long)mesh.GetIndexCount(i);
+            }
+            if (bySurface.Count == 0) return IwWorldConfig.DefaultSurface;
+            var best = bySurface.OrderByDescending(k => k.Value).First().Key;
+            if (bySurface.ContainsKey("Grass") && bySurface.Count > 1)
+                Warn(res, "renderer " + mf.name + " mixes footstep surfaces (" + string.Join(", ", bySurface.Select(k => k.Key + " " + k.Value).ToArray()) + "): collider uses " + best + "; split the object in Blender to fix");
+            return best;
+        }
+    }
+}

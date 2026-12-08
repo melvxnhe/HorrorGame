@@ -1,0 +1,161 @@
+// IwWorldConfig.cs  -  every path, axis and lighting number of the Iwatsuki world builder in one place (WORLD.md, brief W§8, report §7 / §10.3).
+// Tuning = change a number here and re-run IwWorldBuilder.BuildAllBatch + the two bakes. Look numbers (post stack, gains, presets) are NOT here:
+// they belong to Assets/FtfLook and stay unchanged (CLAUDE.md hard rules). Deviations from the report get a DECISIONS.md row (proposed rows:
+// Tools/world/unity/README.md).
+using UnityEngine;
+
+namespace Iwatsuki.EditorTools
+{
+    /// <summary>Time-of-day values of one world scene (§10.3 steps 7, 11; W§8).</summary>
+    public class IwTimeSet
+    {
+        public string name;               // "Evening" / "Night"
+        public string sceneName;          // Iwatsuki_Evening / Iwatsuki_Night
+        public bool night;
+        public bool lampsOn;              // street lamp and lantern lights (and their Mixed shadowmask channels)
+        public Color sunColor;
+        public float sunIntensity = 0.48f;
+        public float sunAzimuth;          // compass bearing the light COMES FROM (0 = N, 90 = E)
+        public float sunElevation;        // degrees above the horizon
+        public string skyMaterial;
+        public float reflectionIntensity = 1f;
+        public float indirectIntensity = 1f;
+        public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
+
+        public Vector3 SunForward
+        {
+            get
+            {
+                // light travels from the azimuth towards the opposite bearing, downwards
+                float az = (sunAzimuth + 180f) * Mathf.Deg2Rad, el = sunElevation * Mathf.Deg2Rad;
+                return new Vector3(Mathf.Sin(az) * Mathf.Cos(el), -Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)).normalized;
+            }
+        }
+    }
+
+    public static class IwWorldConfig
+    {
+        // ---------------------------------------------------------------- paths (WORLD.md "Pipeline" and "Folders and owners")
+        public const string Root = "Assets/Iwatsuki";
+        public const string LayoutPath = Root + "/Layout/iwatsuki_layout.json";
+        public const string WorldArtDir = Root + "/Art/World";
+        public const string KitArtDir = Root + "/Art/Kit";
+        public const string ArtDir = Root + "/Art";
+        public const string MaterialsDir = Root + "/Materials";
+        public const string GeneratedDir = Root + "/Generated";                    // builder output (kit prefabs, surface map); rebuilt on every run
+        public const string KitPrefabDir = GeneratedDir + "/Kit";
+        public const string SurfaceMapPath = GeneratedDir + "/IwSurfaceMap.asset";
+        public const string SceneDir = Root + "/Scenes";
+        public const string RegistryDir = "Tools/world/materials";                 // relative to the project root (Unity's working directory)
+        public const string NatureBakedIdsPath = RegistryDir + "/nature_baked_ids.json";
+        public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
+        public const string CaptureDir = "Captures/world/unity";
+        public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
+        public static string EveningScenePath { get { return ScenePath(Evening); } }
+        public static string NightScenePath { get { return ScenePath(Night); } }
+
+        // ---------------------------------------------------------------- axis rule (WORLD.md "Coordinates") - THE one constant
+        // Blender exports with -Z forward / Y up; Unity imports with bakeAxisConversion = false, i.e. Blender (x, y, z) -> Unity (-x, z, -y).
+        // Every imported model sits under a wrapper with this local rotation, giving Blender (x, y, z) -> Unity (x, z, y).
+        // IwWorldBuilder checks it on IW_AxisProbe.fbx (tip vertex at Blender (10, 20, 3) must land at Unity (10, 3, 20)) and, on FAIL,
+        // prints the rotation that would pass. Change only this line.
+        public static readonly Vector3 AxisWrapperEuler = new Vector3(0f, 180f, 0f);
+        public static readonly Vector3 AxisProbeBlenderTip = new Vector3(10f, 20f, 3f);
+        public static readonly Vector3 AxisProbeExpectedUnity = new Vector3(10f, 3f, 20f);
+        /// <summary>Kit pieces face Blender -Y = Unity -Z (bearing 180) after the wrapper; a kit instance root therefore gets yaw = facing - 180,
+        /// so the total yaw on the model is `facing` (WORLD.md: "Kit pieces: total yaw = facing").</summary>
+        public static float KitRootYaw(float facing) { return facing - 180f; }
+
+        // ---------------------------------------------------------------- environment (§10.3 step 4, §10.2 step 7, §10.3 step 13)
+        public static readonly Color Ambient = new Color(0.158f, 0.162f, 0.165f);    // Source Color, (0.096, 0.098, 0.100) x 1.65
+        public const bool Fog = false;
+
+        // ---------------------------------------------------------------- lamps (§10.3 step 6, W§8)
+        public static readonly Color WarmLamp = new Color(0.91f, 0.55f, 0.35f);       // the look's practical lamp colour: lanterns (W§8)
+        public static readonly Color CoolLamp = new Color(0.86f, 0.93f, 1.00f);       // "slightly cool white" for ordinary pole lamps (W§8 recommendation)
+        public const int MaxMixedOverlap = 4;                                          // shadowmask channels (§10.3 step 6)
+        public const float PoleSpotAngle = 120f;                                       // pole_arm heads: downward spot (wide cobra-head LED)
+        public const float PoleSpotTilt = 15f;                                         // tilted from straight down towards the lamp's facing
+        public const float LampShadowRadius = 0.15f;                                   // baked soft shadow radius (m), informational
+
+        // ---------------------------------------------------------------- lightmapping (§10.3 step 8, scaled to a ~460 x 230 m core)
+        public const int LightmapMaxSize = 512;                                        // §10.3 step 8 page size kept
+        public const float LightmapResolution = 1.5f;                                  // texels per unit (Look Lab rooms: 10). Proposed DECISIONS row.
+        public const float BackdropScaleInLightmap = 0.35f;                            // chunks named *Backdrop* / *_BD*: ~0.5 texels per unit
+        public const float MaxChunkPageFill = 0.85f;                                   // a chunk may use at most this share of one 512 page
+        public const bool CompressLightmaps = true;
+        public const int DirectSamples = 64, IndirectSamples = 512, EnvironmentSamples = 256, Bounces = 2;   // lower than the rooms: 100x the area
+        public const int LightmapPadding = 2;
+
+        // ---------------------------------------------------------------- probes (§10.3 step 9)
+        public const float ProbeRoadSpacing = 8f;                                      // light probes along every road polyline
+        public static readonly float[] ProbeHeights = { 0.5f, 2.5f, 6.0f };
+        public const float ProbeDedupCell = 2f;
+        public const float ReflectionProbeSpacing = 60f;                               // along the walk route (+ one per spawn)
+        public static readonly Vector3 ReflectionProbeSize = new Vector3(80f, 40f, 80f);
+        public const int ReflectionProbeResolution = 128;
+
+        // ---------------------------------------------------------------- time sets
+        public static IwTimeSet Evening = new IwTimeSet
+        {
+            name = "Evening", sceneName = "Iwatsuki_Evening", night = false,
+            // W§8: dusk 18:40 mid-August, sunset ~18:30: lamps not yet on (photocells lag sunset; the W§8 evening light list has no street
+            // lamps). One switch here if the human wants them on (captures decide; proposed DECISIONS row).
+            lampsOn = false,
+            sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
+            sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
+            skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Dusk.mat",
+            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // Look Lab evening values (DECISIONS G32) as the start point
+            preset = "WalkingLit",
+        };
+
+        public static IwTimeSet Night = new IwTimeSet
+        {
+            name = "Night", sceneName = "Iwatsuki_Night", night = true,
+            lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
+            sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,                  // §10.3 step 7
+            sunAzimuth = 160f, sunElevation = 40f,                                              // moon high in the SSE (W§8 "cold moon"; direction is ours)
+            skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Night.mat",
+            reflectionIntensity = 1.0f, indirectIntensity = 1.0f,                               // Look Lab night values (Unity defaults)
+            preset = "WalkingDark",
+        };
+
+        // ---------------------------------------------------------------- colliders and surfaces (S§5.2)
+        /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
+        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking" };
+        /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
+        /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
+        public static readonly string[][] SurfaceKeywords =
+        {
+            new[] { "Grass", "grass", "soil", "dirt", "earth", "weed", "moss", "lawn", "field", "plot", "gravel" },
+            new[] { "Wood", "wood", "timber", "plank", "deck", "board" },
+            new[] { "Carpet", "carpet", "tatami" },
+            new[] { "Paving", "asphalt", "paving", "concrete", "kerb", "curb", "stone", "tile", "brick", "block", "road", "sidewalk", "manhole", "gutter", "metal", "steel" },
+        };
+        public const string DefaultSurface = "Paving";                                 // outdoors; the Look Lab default is Wood (proposed DECISIONS row)
+        public const float SafetyGroundTop = -0.02f;                                   // invisible catch floor just below street level (W§1: flat world)
+
+        // ---------------------------------------------------------------- vegetation kind -> kit name keywords (nature owner names Tree_*)
+        public static readonly string[][] VegetationKeywords =
+        {
+            new[] { "juniper_column", "junipercolumn", "juniper", "column" },
+            new[] { "pine_niwaki", "pineniwaki", "niwaki", "pine" },
+            new[] { "weeping_willow", "weepingwillow", "willow" },
+            new[] { "ginkgo", "ginkgo", "icho" },
+            new[] { "cherry", "cherry", "sakura" },
+            new[] { "broadleaf", "broadleaf", "broad", "deciduous" },
+            new[] { "bamboo", "bamboo" },
+            new[] { "shrub", "shrub", "bush" },
+            new[] { "weeds", "weeds", "weed" },
+            new[] { "grass_patch", "grasspatch", "grass" },
+            new[] { "hedge", "hedge" },
+            new[] { "potted", "potted", "pot", "planter" },
+        };
+        /// <summary>Kinds scaled in x/z by 2 x radius (and in y by height); every other kind is scaled uniformly by height.</summary>
+        public static readonly string[] SpreadKinds = { "shrub", "weeds", "grass_patch", "hedge", "bamboo" };
+        /// <summary>Kinds without a collider (walk through).</summary>
+        public static readonly string[] NoColliderKinds = { "weeds", "grass_patch" };
+        /// <summary>Kinds with a trunk capsule instead of a bounds box.</summary>
+        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf" };
+    }
+}

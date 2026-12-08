@@ -1,0 +1,96 @@
+// IwLayout.cs  -  typed read-only view of Assets/Iwatsuki/Layout/iwatsuki_layout.json (schema: WORLD.md "Layout JSON schema"; owner: layout).
+// World grid: x east, z north, metres, y up; 2D points [x, z], 3D [x, y, z] (Unity axes). Unknown fields are ignored; missing lists are empty.
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using J = Iwatsuki.EditorTools.IwJson;
+
+namespace Iwatsuki.EditorTools
+{
+    public class IwLayout
+    {
+        public class Spawn { public string id, note; public Vector3 pos; public float facing, pitch, eyeHeight = 1.6f; }
+        public class Lamp { public string id, kind, color; public Vector3 pos; public float facing, range, intensity; public bool mixed; }
+        public class Prop { public string id, kit; public Vector3 pos; public float facing; public int variant; }
+        public class Veg { public string id, kind, kit; public Vector2 pos; public float height, radius, facing; public int variant; }
+        public class Boundary { public string id, kind; public List<Vector2> polyline; public float height; }
+        public class Road { public string id, kind; public List<Vector2> polyline; public float width; }
+
+        public Rect core, world;
+        public readonly List<Spawn> spawns = new List<Spawn>();
+        public readonly List<Lamp> lamps = new List<Lamp>();
+        public readonly List<Prop> props = new List<Prop>();
+        public readonly List<Veg> vegetation = new List<Veg>();
+        public readonly List<Boundary> boundaries = new List<Boundary>();
+        public readonly List<Road> roads = new List<Road>();
+        public readonly List<Vector2> walkRoute = new List<Vector2>();
+        public int version;
+
+        static Rect R(List<object> b) { return b != null && b.Count >= 4 ? Rect.MinMaxRect(J.F(b[0]), J.F(b[1]), J.F(b[2]), J.F(b[3])) : new Rect(-300, -300, 600, 600); }
+
+        public static IwLayout Load(string path = IwWorldConfig.LayoutPath)
+        {
+            if (!File.Exists(path)) throw new FileNotFoundException("layout JSON missing: " + path);
+            var root = J.O(IwJson.Parse(File.ReadAllText(path)));
+            var L = new IwLayout();
+            L.version = J.I(J.O(root, "meta"), "version");
+            var bounds = J.O(root, "bounds");
+            L.core = R(J.A(bounds, "core")); L.world = R(J.A(bounds, "world"));
+            foreach (var o in J.A(root, "spawns") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V3(J.Get(d, "pos")); if (p == null) continue;
+                L.spawns.Add(new Spawn { id = J.S(d, "id", "spawn" + L.spawns.Count), note = J.S(d, "note", ""), pos = p.Value, facing = J.F(d, "facing"), pitch = J.F(d, "pitch"), eyeHeight = J.F(d, "eye_height", 1.6f) });
+            }
+            foreach (var o in J.A(root, "lamps") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V3(J.Get(d, "pos")); if (p == null) continue;
+                L.lamps.Add(new Lamp { id = J.S(d, "id", "lamp" + L.lamps.Count), kind = J.S(d, "kind", "pole_arm"), color = J.S(d, "color", "cool"), pos = p.Value,
+                                       facing = J.F(d, "facing"), range = J.F(d, "range", 10f), intensity = J.F(d, "intensity", 1f), mixed = J.B(d, "mixed") });
+            }
+            foreach (var o in J.A(root, "props") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V3(J.Get(d, "pos")); var kit = J.S(d, "kit"); if (p == null || string.IsNullOrEmpty(kit)) continue;
+                L.props.Add(new Prop { id = J.S(d, "id", "prop" + L.props.Count), kit = kit, pos = p.Value, facing = J.F(d, "facing"), variant = J.I(d, "variant") });
+            }
+            foreach (var o in J.A(root, "vegetation") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V2(J.Get(d, "pos")); if (p == null) continue;
+                L.vegetation.Add(new Veg { id = J.S(d, "id", "veg" + L.vegetation.Count), kind = J.S(d, "kind", "shrub"), kit = J.S(d, "kit"), pos = p.Value,
+                                           height = J.F(d, "height", 1f), radius = J.F(d, "radius", 0.5f), facing = J.F(d, "facing"), variant = J.I(d, "variant") });
+            }
+            foreach (var o in J.A(root, "boundaries") ?? new List<object>())
+            {
+                var d = J.O(o); var pl = J.Polyline(J.Get(d, "polyline")); if (pl.Count < 2) continue;
+                L.boundaries.Add(new Boundary { id = J.S(d, "id", "bnd" + L.boundaries.Count), kind = J.S(d, "kind", "invisible"), polyline = pl, height = J.F(d, "height", 2f) });
+            }
+            foreach (var o in J.A(root, "roads") ?? new List<object>())
+            {
+                var d = J.O(o); var pl = J.Polyline(J.Get(d, "polyline")); if (pl.Count < 2) continue;
+                L.roads.Add(new Road { id = J.S(d, "id", "road" + L.roads.Count), kind = J.S(d, "kind", "lane"), polyline = pl, width = J.F(d, "width", 6f) });
+            }
+            L.walkRoute.AddRange(J.Polyline(J.Get(root, "walk_route")));
+            return L;
+        }
+
+        public Spawn FindSpawn(string id) { foreach (var s in spawns) if (s.id == id) return s; return spawns.Count > 0 ? spawns[0] : null; }
+
+        public static float PolylineLength(List<Vector2> pl) { float l = 0f; for (int i = 1; i < pl.Count; i++) l += Vector2.Distance(pl[i - 1], pl[i]); return l; }
+
+        /// <summary>Points every `step` metres along a polyline, with the unit tangent at each (x, z).</summary>
+        public static List<KeyValuePair<Vector2, Vector2>> Sample(List<Vector2> pl, float step)
+        {
+            var r = new List<KeyValuePair<Vector2, Vector2>>();
+            if (pl == null || pl.Count < 2 || step <= 0f) return r;
+            float carry = 0f;
+            for (int i = 1; i < pl.Count; i++)
+            {
+                Vector2 a = pl[i - 1], b = pl[i]; float len = Vector2.Distance(a, b); if (len < 1e-4f) continue;
+                Vector2 t = (b - a) / len;
+                float s = carry;
+                for (; s <= len; s += step) r.Add(new KeyValuePair<Vector2, Vector2>(a + t * s, t));
+                carry = s - len;                                   // distance into the next segment where the next sample falls
+            }
+            return r;
+        }
+    }
+}

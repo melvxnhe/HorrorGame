@@ -1,0 +1,401 @@
+{
+ "IW_Nature_DirtGrass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_DirtGrass/Nature_DirtGrass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Nature_Grass": {
+  "albedo": "Assets/LookLab/Art/Textures/Grass004/Grass004_1K-JPG_Color.jpg",
+  "color": [
+   0.8,
+   0.82,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/Grass004/Grass004_1K-JPG_NormalGL.jpg",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Nature_LeafLitter": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_LeafLitter/Nature_LeafLitter_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Nature_Plaque": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Plaque/Nature_Plaque_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_RetainingWall": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_RetainingWall/Nature_RetainingWall_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Nature_ShrineDark": {
+  "albedo": null,
+  "color": [
+   0.06,
+   0.05,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_ShrineRoof": {
+  "albedo": null,
+  "color": [
+   0.22,
+   0.25,
+   0.24
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_ShrineWood": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
+  "color": [
+   0.3,
+   0.22,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_Soil": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Soil/Nature_Soil_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Nature_Stone": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Stone/Nature_Stone_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_ToriiRed": {
+  "albedo": null,
+  "color": [
+   0.58,
+   0.2,
+   0.13
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_BambooCulm": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_BambooCulm/Nature_BambooCulm_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   2.0,
+   2.86
+  ]
+ },
+ "IW_Tree_Bark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
+  "color": [
+   0.72,
+   0.7,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_FoliageCore": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_FoliageDense/Nature_FoliageDense_Color.png",
+  "color": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Tree_LeafAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_LeafAtlas/Nature_LeafAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_MorningGlory": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_MorningGlory/Nature_MorningGlory_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_PlantAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_PlantAtlas/Nature_PlantAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_PotPlastic": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.27,
+   0.22
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_PotTerracotta": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.3,
+   0.2
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_Stick": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.48,
+   0.32
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_String": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.8,
+   0.74
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ }
+}

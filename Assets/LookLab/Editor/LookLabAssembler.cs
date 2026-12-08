@@ -386,11 +386,16 @@ namespace LookLab.EditorTools
 
         // ------------------------------------------------------------------ build settings
 
+        /// <summary>Look Lab scenes first, in this order (Evening = index 0); every other scene already in the list (e.g. the Iwatsuki world
+        /// scenes) is kept after them, unchanged, in its old order and enabled state.</summary>
         public static void SetBuildSettings()
         {
+            var ours = new[] { EveningPath, NightPath, GreyBoxPath };
             var list = new List<EditorBuildSettingsScene>();
-            foreach (var p in new[] { EveningPath, NightPath, GreyBoxPath })
+            foreach (var p in ours)
                 if (File.Exists(p)) list.Add(new EditorBuildSettingsScene(p, true));
+            foreach (var s in EditorBuildSettings.scenes)
+                if (Array.IndexOf(ours, s.path) < 0 && !list.Exists(x => x.path == s.path)) list.Add(s);
             EditorBuildSettings.scenes = list.ToArray();
             Debug.Log("FTF-BUILD build settings scenes: " + string.Join(", ", list.ConvertAll(s => s.path).ToArray()));
         }

@@ -1,0 +1,138 @@
+# Streets (owner: streets) - roads, paint, kerbs, gutters, poles, wires, lamps, railway, fences, street furniture, cars
+
+Brief: `Tools/world/brief/iwatsuki-world-design-prompt.md` (W§2.2, W§3, W§5, W§5a, W§8). Contract: `WORLD.md`.
+Everything is built from `Assets/Iwatsuki/Layout/iwatsuki_layout.json`; nothing is placed by hand.
+
+## Rebuild (one command)
+
+```
+/home/user/bpyvenv/bin/python Tools/world/blender/streets_build.py           # textures + kit + chunks + registry, ~45 s
+/home/user/bpyvenv/bin/python Tools/world/blender/streets_build.py --notex   # skip the textures, ~5 s
+```
+
+Self-check previews (Workbench, 960 x 540, one view at a time; the bpy module has no EGL, so the script starts its own
+Xvfb display when `DISPLAY` is unset):
+
+```
+/home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py kit                        # 4 contact sheets, every Prop_
+/home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py origin west mound crossing  # spawn views (+ Bldg_/Nature_)
+   other views: plaza p1 rail p7 lane pref2 store car hoarding deadend top_p1 top_p7 top_p6 top_origin; --noothers
+```
+
+Output goes to `/tmp/streets_preview/`; the kept ones are `Captures/world/streets_origin.png` (P0 heading 49),
+`streets_west.png` (P0 heading 300, the P1 crossroads), `streets_mound.png` (railway road at P4).
+
+| Script | Writes |
+|---|---|
+| `Tools/world/textures/streets_textures.py` | `Assets/Iwatsuki/Art/Textures/Streets_*/` (57 folders, 1024² `_Color`, some `_Normal` / `_Emission`; `Streets_PolePlates_cells.json` = plate atlas map) |
+| `Tools/world/blender/streets_kit.py` | `Assets/Iwatsuki/Art/Kit/Prop_*.fbx` (45 files) + `Prop_Instances.json` |
+| `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks) |
+| `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 139 materials), mesh builder, polyline maths |
+| `Tools/world/blender/streets_build.py` | runs the three above and writes `Tools/world/materials/streets.json` |
+| `Tools/world/blender/streets_preview.py` | previews only |
+
+## For the Unity builder: `Assets/Iwatsuki/Art/Kit/Prop_Instances.json`
+
+`{"instances": {"<layout prop id>": {"kit": ..., "fbx": "Assets/Iwatsuki/Art/Kit/<file>.fbx", "materials": {"<slot>": "<replacement>"}}}}`.
+A prop not listed uses `<kit>.fbx` with its own materials (so the file is optional; without it every prop still has a
+correct default model). 137 of 264 props are listed:
+
+- geometry variants (separate FBX): `Prop_KeiCar_B` (odd variants: lower roof, sloped hatch), `Prop_CurveMirror_2` (two
+  mirrors), `Prop_TrafficSignalArm_<arm cm>[M]` (layout `arm_length`; `M` = arm towards kit -X, chosen so the head hangs
+  over the nearest road), `Prop_CrossingBarrier_M` (arm towards -X, same rule), `Prop_BicycleShelter_B<n>` (layout `bikes`).
+- material swaps: car body colour `IW_Car_Body` -> `IW_Car_Body_<Colour>` (layout `color`), bicycle frame
+  `IW_Bike_Frame` -> `IW_Bike_Frame_<0-5>` (variant), vending machine `IW_Vend_Front_Red` / `IW_Vend_Body_Red` ->
+  `_BlueWhite` / `_White`, garbage net green -> blue, round sign ped/bike -> `IW_Sign_Round40` / `30`, direction sign
+  `IW_Sign_Dir0` -> `Dir1` / `Dir2`, info board `IW_Sign_Info0` -> `Info1` / `Info2`, address plate 2 -> 3 / 6 chōme.
+
+Animated lights: lens materials are separate per colour and state, swap by name `_Off` <-> `_On`:
+`IW_Signal_Green|Amber|Red_On|Off` (vehicle heads; FBX default green on), `IW_PedSignal_Red|Green_On|Off` (default red on),
+`IW_Crossing_LampL|LampR_On|Off` (level-crossing lamps flash alternately L/R; default both off). The crossing barrier
+reflector uses `IW_Signal_Red_Off`.
+
+## Kit (origin = footprint centre on the ground, front -Y, metres)
+
+| Piece | Tris | Piece | Tris | Piece | Tris |
+|---|---|---|---|---|---|
+| Prop_KeiCar (3.4 x 1.475 x 1.72) | 442 | Prop_KeiCar_B | 442 | Prop_Minivan (4.7 x 1.7 x 1.85) | 442 |
+| Prop_Bicycle (mamachari, basket) | 348 | Prop_BicycleRack (6 slots) | 308 | Prop_BicycleShelter (empty) | 102 |
+| Prop_BicycleShelter_B4 / B5 / B6 / B7 | 934 / 1142 / 1350 / 1584 | Prop_VendingMachine | 30 | Prop_StorePoleSign (8 m, lit) | 50 |
+| Prop_TrafficSignalArm (5.25 m arm) + _375 / _400 / _425 / _425M | 154 each | Prop_PedSignal | 72 | Prop_CurveMirror / _2 | 96 / 186 |
+| Prop_CrossingBarrier / _M (5 m arm, down) | 50 | Prop_CrossingLights (crossbuck, 2 x 2 lamps) | 190 | Prop_PostBox | 32 |
+| Prop_PSign | 48 | Prop_ParkingSignWhite | 44 | Prop_PayMachine | 32 |
+| Prop_LockPlate | 24 | Prop_SignRound | 112 | Prop_SignDirection | 48 |
+| Prop_SignVertical | 48 | Prop_AddressPlate (wall plate, origin = plate bottom) | 12 | Prop_InfoBoard | 44 |
+| Prop_NoticeBoard | 44 | Prop_GarbageNet (folded net + schedule board) | 48 | Prop_SlidingGate (3 m) | 286 |
+| Prop_GatePost | 22 | Prop_ChainBarrier (6 m) | 184 | Prop_Cone | 64 |
+| Prop_OrangePost | 108 | Prop_StoneBollard | 12 | Prop_Planter | 122 |
+| Prop_ACUnit | 66 | Prop_GasCylinder (2) | 162 | Prop_WaterHeater | 46 |
+
+All 34 kit names of `layout.props` exist; the build stops if the layout gains a kit name without a builder.
+
+## World chunks (true world position, wrapper yaw 180 per WORLD.md)
+
+| Chunk | Tris | Content |
+|---|---|---|
+| Streets_Roads_R122 | 1 608 | Route 122, its west leg and the P1 south leg: carriageways, pavements with kerbs (red-brown span at P2), gutter covers, catch basins, manholes, circular junction pads |
+| Streets_Roads_Pref2 | 968 | Pref Rd 2 with 4 m red-grey block pavements |
+| Streets_Roads_Lanes | 2 942 | railway road (flush pavement), mound lane, P6 cross road (ramped over the crossing), back lanes A/B; covered U-gutters along kerb-less edges |
+| Streets_Markings | 3 080 | orange / white / dashed lines, green and ochre strips, zebras, stop lines, 止まれ, 122, 県道2号, blue bicycle arrows, patch and crack-seal decals, coin-park bay lines are in Lots |
+| Streets_Ground_Lots | 184 | coin parks and car parks (asphalt + bay lines), plaza stone, concrete drive / recess, railway land |
+| Streets_Walls | 3 559 | block wall with pierced row (rusty at P1), block + steel fence, chain-link, railway board fences, mound guardrail, plaza low stone walls with 岩槻人形博物館 plates, steel fences, hoarding (boundary), road-closed barriers (boundaries) |
+| Streets_Railway | 26 498 | 680 m double track: ballast bed, concrete sleepers every 0.6 m, rust-brown rails with bright heads, level-crossing panels, catenary portals every 50 m, contact / messenger / feeder wires |
+| Streets_Poles | 11 864 | 53 concrete poles 12-14 m: crossarms, insulators, braces, pole-top transformers, telecom band, yellow-black guard sleeves, number + address plates (atlas) |
+| Streets_Wires | 34 822 | 646 cables (173 spans): sagging 4-sided tubes, power on the crossarms, telecom lower, 2-cable service drops to every core house |
+| Streets_Lamps | 5 422 | 22 curved-arm LED heads (cool, emissive) on their poles, 14 dark-green lantern posts with 3 warm lanterns |
+| Streets_Backdrop | 1 962 | the five backdrop roads (asphalt, pavements, lines) |
+| Streets_GroundBase | 572 | flat base ground (y -0.08) over `bounds.world`, 40 m tiles |
+| **Total** | **93 481** | (kit pieces are instanced on top) |
+
+Objects per chunk are split by footstep surface for the unity builder (one collider = one surface): `Streets_Ground_Lots`
+(hard lots) + `_1` (railway land, dirt), `Streets_Walls` + `_1` (board fences, Wood), `Streets_Railway` (ballast) +
+`Streets_Railway_Track` + `Streets_Railway_Wires` (no collider by name). Registry `surface` fields: `IW_Ground_Base`,
+`IW_Lot_Dirt`, `IW_Rail_Ballast` Grass, `IW_Fence_Board` Wood; everything else falls to the keyword rule (Paving).
+
+Surface heights: roads in 1 cm tiers so overlapping junctions never z-fight (Pref Rd 2 0.00, Route 122 -0.01, west leg -0.02,
+railway road / P1 south -0.03, lanes -0.04, backdrop -0.05), junction pads 5 mm under the highest road, lots -0.06,
+base -0.08, paint +8 mm, decals +4-5 mm, pavements at `kerb_height`. UVs in metres; tiling per material in streets.json.
+
+## Invented names on streets props
+
+ともしびマート (store pole sign, teal / orange chain) and ヒバリパーク (P sign, parking sign); both from NAMES.md. Other text
+is generic: 月極・時間貸 駐車場, 24時間 営業, 精算機, つめた～い (vending), OPEN 24, ごみ集積所 schedule, notice-board headings
+(回覧板, お知らせ, 夏祭り, 防災訓練, ごみの出し方, 町内会), 工事中 / ご迷惑をおかけします, 通行止め, 踏切注意, 〒 POST /
+取集時刻, 現在地. Real public names: 岩槻駅, 国道122号, 県道2号, 本町, 時の鐘, 愛宕神社, 岩槻人形博物館, さいたま市岩槻区本町
+2/3/6丁目 (no house numbers). Pole number plates use the layout's 本町幹NN. No logos, no badges, blank number plates.
+
+## Simplifications
+
+- Covered U-gutters only (cover slabs, every 4th a grate, by texture); no open trough sections.
+- Junction corners are a circular asphalt pad, not kerb radii; pavements end square where another road enters.
+- Wires: 4-sided tubes (11 mm power, 18 mm telecom, 9 mm drops), parabolic sag; cable `i` of a span uses attachment slot
+  `i` at both poles (crossarm insulators first, then telecom slots 4.8 m below the top).
+- Railway: no droppers, no platforms; flat 0.6 m sleeper spacing over the whole 680 m line.
+- Cars: two kei bodies + one minivan shape, side glass as flat panels, wheels as discs on the body side with dark arches.
+- Vending machines, pay machine, post box: detail in the texture on simple boxes.
+
+## Deviations / decisions (one line each, for DECISIONS W rows)
+
+1. Pole lamps cool-white LED, lantern posts warm (W§8 recommendation; report §7 warm practicals). Lamp heads (`IW_Lamp_LED_Cool`, `IW_Lamp_Lantern_Warm`) are `night_only_emission: true` to match the unity builder's lamps-off evening; vending fronts, store sign and signals glow in both scenes.
+2. Road text reads like vertical writing from the driver's seat: first character farthest (止まれ, 県道2号); route number 122 written across the lane. [I]
+3. Paint stops inside signalised / 3+-road junctions (radius to the outer zebra edge) and across every zebra; the main road's centre line runs on across unsignalised T-junctions. [I]
+4. Level crossing: the P6 cross road ramps up to rail-head height 0.30 m over the 7.2 m track bed with 3 m ramps; layout markings that fell on the track bed (the 止まれ / stop line at (33.9, 136.5) / (34.9, 135.4)) are slid along their facing until clear. Layout owner may want to move them.
+5. Soft lots (garden, empty_lot, vegetable_plot) are not built here: Nature_Ground already covers them (nature owner). Streets builds coin parks, car parks, plaza, building lots (concrete) and railway land.
+6. `Streets_GroundBase`: a flat ground plane under the whole world at y -0.08 (no owner was named for generic ground). Drop it if the unity or nature owner provides one.
+7. Asphalt patches and crack-seal lines are decals (seeded per road), not texture features, so they do not repeat every tile.
+8. Kit variants: geometry variants as separate FBX, colour / text variants as material swaps, both mapped per prop id in `Prop_Instances.json`. The unity builder (IwWorldBuilder.Kit.cs, 2026-12-08) does not read it yet: until it does every prop gets the default model (white kei car, red vending machine, ped/bike round sign, 2-chōme plate, 5.25 m +X signal arm).
+9. Traffic-signal arm and crossing-barrier arm direction chosen from the layout geometry (head / arm over the nearest road), since the layout gives only `facing`.
+10. Default FBX lamp states: vehicle green on, pedestrian red on, crossing lamps off (barriers down per `bnd_crossing`).
+11. Plaza canopy not built here: it is a layout building (`b_plaza_canopy`, buildings owner). Mound retaining wall: nature owner.
+12. Railway: ballast crest at y 0.05, rail head 0.30 (low bed so the road crossing ramp stays short). [I]
+
+## Gaps
+
+- No collision meshes, no LODs; Unity generates lightmap UVs (import rule).
+- FBX files are geometrically deterministic but not byte-identical between runs (FBX header time stamps).
+- Signal heads are one-sided (the layout places one prop per approach).
+- Lamp kinds `urakoji_lantern`, `wall`, `plain_pole` fall back to a single-lantern post (none are in the layout yet).
+- Car interiors, wipers, number-plate text: none (plates blank on purpose).

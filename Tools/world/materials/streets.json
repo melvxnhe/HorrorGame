@@ -1,0 +1,2699 @@
+{
+ "IW_Bike_Frame": {
+  "albedo": null,
+  "color": [
+   0.75,
+   0.75,
+   0.76
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_0": {
+  "albedo": null,
+  "color": [
+   0.75,
+   0.75,
+   0.76
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_1": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_2": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.85,
+   0.83
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_3": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.1,
+   0.12
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_4": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.3,
+   0.5
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bike_Frame_5": {
+  "albedo": null,
+  "color": [
+   0.6,
+   0.55,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.88,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_Black": {
+  "albedo": null,
+  "color": [
+   0.06,
+   0.06,
+   0.07
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_Cream": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.85,
+   0.7
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_DarkBlue": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.14,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_Grey": {
+  "albedo": null,
+  "color": [
+   0.4,
+   0.41,
+   0.42
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_PaleBlue": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.74,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_PaleGreen": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.78,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_PinkBeige": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.72,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_Red": {
+  "albedo": null,
+  "color": [
+   0.6,
+   0.1,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_Silver": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.67,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Body_White": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.88,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Glass": {
+  "albedo": null,
+  "color": [
+   0.08,
+   0.1,
+   0.11
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.92,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Parts": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarParts/Streets_CarParts_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Trim": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Car_Wheel": {
+  "albedo": null,
+  "color": [
+   0.6,
+   0.6,
+   0.62
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.7,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Crossing_LampL_Off": {
+  "albedo": null,
+  "color": [
+   0.22,
+   0.04,
+   0.03
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Crossing_LampL_On": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.15,
+   0.08
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.12,
+   0.06
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Crossing_LampR_Off": {
+  "albedo": null,
+  "color": [
+   0.22,
+   0.04,
+   0.03
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Crossing_LampR_On": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.15,
+   0.08
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.12,
+   0.06
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Fence_Board": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_BoardFence/Streets_BoardFence_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_BoardFence/Streets_BoardFence_Normal.png",
+  "smoothness": 0.05,
+  "surface": "Wood",
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Fence_ChainLink": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_ChainLink/Streets_ChainLink_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   2.0,
+   2.0
+  ]
+ },
+ "IW_Fence_SteelBars": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_SteelBars/Streets_SteelBars_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Ground_Base": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Dirt/Streets_Dirt_Color.png",
+  "color": [
+   0.82,
+   0.82,
+   0.82
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Dirt/Streets_Dirt_Normal.png",
+  "smoothness": 0.05,
+  "surface": "Grass",
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Gutter_Cover": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_GutterCover/Streets_GutterCover_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.08,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Gutter_Water": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.055,
+   0.05
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.85,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Hoarding": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Hoarding/Streets_Sign_Hoarding_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Kerb_Concrete": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Lamp_Housing": {
+  "albedo": null,
+  "color": [
+   0.45,
+   0.46,
+   0.46
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Lamp_LED_Cool": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.9,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.88,
+   0.94,
+   1.0
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": true,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Lamp_Lantern_Warm": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.85,
+   0.6
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.72,
+   0.42
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": true,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Lamp_Post_Green": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.19,
+   0.15
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Lot_Concrete": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.33333,
+   0.33333
+  ]
+ },
+ "IW_Lot_Dirt": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Dirt/Streets_Dirt_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Dirt/Streets_Dirt_Normal.png",
+  "smoothness": 0.05,
+  "surface": "Grass",
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Lot_Soil": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Soil/Streets_Soil_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Soil/Streets_Soil_Normal.png",
+  "smoothness": 0.05,
+  "tiling": [
+   0.33333,
+   0.33333
+  ]
+ },
+ "IW_Mark_122": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_122/Streets_Mark_122_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_BikeArrow": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_BikeArrow/Streets_Mark_BikeArrow_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Green": {
+  "albedo": null,
+  "color": [
+   0.27,
+   0.48,
+   0.32
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Ochre": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.5,
+   0.26
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Orange": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.5,
+   0.12
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Pref2": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_Pref2/Streets_Mark_Pref2_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Tomare": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_Tomare/Streets_Mark_Tomare_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_White": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.88,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Pave_Concrete": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaveConcrete/Streets_PaveConcrete_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_PaveConcrete/Streets_PaveConcrete_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.41667,
+   0.41667
+  ]
+ },
+ "IW_Pave_PlazaStone": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PlazaStone/Streets_PlazaStone_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_PlazaStone/Streets_PlazaStone_Normal.png",
+  "smoothness": 0.15,
+  "tiling": [
+   0.27778,
+   0.27778
+  ]
+ },
+ "IW_Pave_RedBrown": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaveRedBrown/Streets_PaveRedBrown_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_PaveRedBrown/Streets_PaveRedBrown_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Pave_RedGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaveRedGrey/Streets_PaveRedGrey_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_PaveRedGrey/Streets_PaveRedGrey_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_PedSignal_Green_Off": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Green/Streets_PedSig_Green_Color.png",
+  "color": [
+   0.35,
+   0.35,
+   0.35
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_PedSignal_Green_On": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Green/Streets_PedSig_Green_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Green/Streets_PedSig_Green_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_PedSignal_Red_Off": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Red/Streets_PedSig_Red_Color.png",
+  "color": [
+   0.35,
+   0.35,
+   0.35
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_PedSignal_Red_On": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Red/Streets_PedSig_Red_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_PedSig_Red/Streets_PedSig_Red_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Pole_Concrete": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   0.92,
+   0.92,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Pole_Insulator": {
+  "albedo": null,
+  "color": [
+   0.82,
+   0.82,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Pole_Plates": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PolePlates/Streets_PolePlates_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Pole_Steel": {
+  "albedo": null,
+  "color": [
+   0.5,
+   0.51,
+   0.5
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Pole_Transformer": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.57,
+   0.57
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Basket": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_ChainLink/Streets_ChainLink_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   4.0,
+   4.0
+  ]
+ },
+ "IW_Prop_Beige": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.77,
+   0.7
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Chrome": {
+  "albedo": null,
+  "color": [
+   0.75,
+   0.75,
+   0.76
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.9,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.75,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_ConeRed": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.22,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Flowers": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.35,
+   0.45
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Foliage": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.33,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Granite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   0.6,
+   0.59,
+   0.57
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Mirror": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.82,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 1.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.95,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_NetBlue": {
+  "albedo": null,
+  "color": [
+   0.15,
+   0.3,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_NetGreen": {
+  "albedo": null,
+  "color": [
+   0.15,
+   0.45,
+   0.25
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Orange": {
+  "albedo": null,
+  "color": [
+   0.93,
+   0.45,
+   0.08
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_PlasticBlack": {
+  "albedo": null,
+  "color": [
+   0.07,
+   0.07,
+   0.075
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_PlasticWhite": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.86,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_PostRed": {
+  "albedo": null,
+  "color": [
+   0.78,
+   0.1,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Roof": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.68,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Rubber": {
+  "albedo": null,
+  "color": [
+   0.04,
+   0.04,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_SteelDark": {
+  "albedo": null,
+  "color": [
+   0.18,
+   0.18,
+   0.19
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_SteelGrey": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.56,
+   0.56
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Prop_Yellow": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.72,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Rail_Ballast": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Ballast/Streets_Ballast_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Ballast/Streets_Ballast_Normal.png",
+  "smoothness": 0.05,
+  "surface": "Grass",
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Rail_CrossingPanel": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   0.2,
+   0.2,
+   0.2
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Rail_Head": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.6,
+   0.58
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.9,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Rail_Mast": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.57,
+   0.56
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Rail_Sleeper": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   0.78,
+   0.78,
+   0.76
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Rail_Steel": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Rust/Streets_Rust_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Rail_Wire": {
+  "albedo": null,
+  "color": [
+   0.12,
+   0.1,
+   0.08
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Road_Asphalt": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Asphalt/Streets_Asphalt_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Asphalt/Streets_Asphalt_Normal.png",
+  "smoothness": 0.12,
+  "tiling": [
+   0.125,
+   0.125
+  ]
+ },
+ "IW_Road_AsphaltLane": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_AsphaltLane/Streets_AsphaltLane_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_AsphaltLane/Streets_AsphaltLane_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.125,
+   0.125
+  ]
+ },
+ "IW_Road_CrackSeal": {
+  "albedo": null,
+  "color": [
+   0.07,
+   0.07,
+   0.075
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Road_Manhole": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Manhole/Streets_Manhole_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Road_Patch": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_AsphaltPatch/Streets_AsphaltPatch_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_AsphaltPatch/Streets_AsphaltPatch_Normal.png",
+  "smoothness": 0.15,
+  "tiling": [
+   0.125,
+   0.125
+  ]
+ },
+ "IW_Sign_Address2": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Address2/Streets_Sign_Address2_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Address3": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Address3/Streets_Sign_Address3_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Address6": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Address6/Streets_Sign_Address6_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Back": {
+  "albedo": null,
+  "color": [
+   0.6,
+   0.61,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_CrossingWarn": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_CrossingWarn/Streets_Sign_CrossingWarn_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Dir0": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Dir0/Streets_Sign_Dir0_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Dir1": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Dir1/Streets_Sign_Dir1_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Dir2": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Dir2/Streets_Sign_Dir2_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Garbage": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Garbage/Streets_Sign_Garbage_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Info0": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Info0/Streets_Sign_Info0_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Info1": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Info1/Streets_Sign_Info1_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Info2": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Info2/Streets_Sign_Info2_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_MuseumPlate": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_MuseumPlate/Streets_Sign_MuseumPlate_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Notice": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Notice/Streets_Sign_Notice_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_P": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_P/Streets_Sign_P_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_ParkingWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_ParkingWhite/Streets_Sign_ParkingWhite_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_PayMachine": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_PayMachine/Streets_Sign_PayMachine_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_PostBox": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_PostBox/Streets_Sign_PostBox_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_RoadClosed": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_RoadClosed/Streets_Sign_RoadClosed_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Round30": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Round30/Streets_Sign_Round30_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Round40": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Round40/Streets_Sign_Round40_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_RoundPedBike": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_RoundPedBike/Streets_Sign_RoundPedBike_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Store": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Store/Streets_Sign_Store_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Store/Streets_Sign_Store_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Vertical": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Vertical/Streets_Sign_Vertical_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Amber_Off": {
+  "albedo": null,
+  "color": [
+   0.18,
+   0.12,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Amber_On": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.65,
+   0.1
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.65,
+   0.1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Green_Off": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.16,
+   0.13
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Green_On": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.95,
+   0.75
+  ],
+  "cutout": false,
+  "emission": [
+   0.2,
+   0.95,
+   0.75
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Housing": {
+  "albedo": null,
+  "color": [
+   0.42,
+   0.43,
+   0.43
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Red_Off": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.04,
+   0.03
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Signal_Red_On": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.12,
+   0.08
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.12,
+   0.08
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Steel_Black": {
+  "albedo": null,
+  "color": [
+   0.08,
+   0.08,
+   0.085
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Steel_Galv": {
+  "albedo": null,
+  "color": [
+   0.6,
+   0.61,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Stone_DarkGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
+  "color": [
+   0.42,
+   0.41,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Normal.png",
+  "smoothness": 0.15,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Stripe_RW": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_StripeRW/Streets_StripeRW_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   2.0,
+   2.0
+  ]
+ },
+ "IW_Stripe_YB": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_StripeYB/Streets_StripeYB_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   2.0,
+   2.0
+  ]
+ },
+ "IW_Vend_Body_BlueWhite": {
+  "albedo": null,
+  "color": [
+   0.16,
+   0.35,
+   0.7
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Vend_Body_Red": {
+  "albedo": null,
+  "color": [
+   0.75,
+   0.12,
+   0.14
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Vend_Body_White": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.88,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Vend_Front_BlueWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Vend_BlueWhite/Streets_Vend_BlueWhite_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_BlueWhite/Streets_Vend_BlueWhite_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Vend_Front_Red": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Vend_Red/Streets_Vend_Red_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_Red/Streets_Vend_Red_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Vend_Front_White": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Vend_White/Streets_Vend_White_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_White/Streets_Vend_White_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Wall_Block": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_BlockWall/Streets_BlockWall_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_BlockWall/Streets_BlockWall_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.625,
+   0.625
+  ]
+ },
+ "IW_Wall_BlockPierced": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_BlockPierced/Streets_BlockPierced_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.08,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Wall_BlockRusty": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_BlockWallRusty/Streets_BlockWallRusty_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_BlockWallRusty/Streets_BlockWallRusty_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.625,
+   0.625
+  ]
+ },
+ "IW_Wire": {
+  "albedo": null,
+  "color": [
+   0.03,
+   0.03,
+   0.03
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ }
+}
