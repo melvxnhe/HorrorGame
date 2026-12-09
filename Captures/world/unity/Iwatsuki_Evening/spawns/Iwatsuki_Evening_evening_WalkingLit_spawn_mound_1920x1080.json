@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "fc034ba-dirty", "capturedUtc": "2026-12-09T09:35:41Z",
+  "camera": {"pos": [-8.33, 1.57, 81.97], "euler": [357, 47, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "spawn 'mound' facing 47 pitch 3; W§3.5 / W§10: retaining wall with trees right, road, tracks behind the board fence left; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 29.089; RT capture"
+}

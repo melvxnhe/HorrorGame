@@ -64,7 +64,7 @@ namespace Iwatsuki.EditorTools
         public static readonly Color SkyDuskTint = new Color(0.58f, 0.32f, 0.24f, 0.5f), SkyNightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);
         // Night exposure 0.35 -> 0.12 (first Unity run 2026-12-09, tuning round 1): G22's 0.35 was set for a sky seen through windows; outdoors the
         // night sky fills a third of a walking frame and alone read ~70 of 255 after the x2.0 night gain (walk mean 47 vs 12.5). Proposed DECISIONS row.
-        public const float SkyDuskExposure = 0.17f, SkyNightExposure = 0.06f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
+        public const float SkyDuskExposure = 0.17f, SkyNightExposure = 0.035f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
@@ -142,7 +142,7 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.8f, lanternLampScale = 0.35f,                                     // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            poleLampScale = 0.55f, lanternLampScale = 0.3f,                                     // round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingDark",
         };
 
