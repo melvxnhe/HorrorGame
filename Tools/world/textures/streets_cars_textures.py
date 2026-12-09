@@ -5,6 +5,8 @@ Writes (own work: numpy + Pillow, fixed seeds, deterministic):
       wheel faces (hubcap, black / silver steel wheel), tyre sidewall and tread, plates, grilles, small lenses, chrome
   Assets/Iwatsuki/Art/Textures/Streets_CarLamps/Streets_CarLamps_Color.png + _Normal.png     512 x 512 atlas:
       headlamp units (tall-wagon projector lamp, round lamp in a square bezel), tail lamps (vertical, horizontal, truck)
+  Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png   256 x 256 (round 3): body dust film, albedo of every
+      IW_Car_Body* paint material (multiplied by the paint colour; white above the sills)
 Rects below are UV rects (u0, v0, u1, v1), v up, read by Tools/world/blender/streets_cars.py (keep this file import-light:
 Pillow and numpy are imported inside the functions).
 
@@ -42,9 +44,12 @@ DETAIL = {
     "vent": (0.875, 0.4375, 1.0, 0.5),
     # round 2: flat swatches for the merged IW_Car_Interior (seats, dash) faces; IW_Car_Trim faces use "black"
     "interior": (0.0, 0.375, 0.125, 0.4375),
+    # round 3: unpainted textured bumper plastic (valances under the split bumpers)
+    "plastic": (0.125, 0.375, 0.25, 0.4375),
 }
 LAMPS = {
-    "head_tall": (0.0, 0.5, 0.5, 1.0),
+    "head_tall": (0.0, 0.75, 0.5, 1.0),       # round 3: 256 x 128 (minivan, kei van)
+    "head_swept": (0.0, 0.5, 0.5, 0.75),      # round 3: tall wagon, tapered lamp that wraps the corner (review U1_2 NIT V-N1)
     "head_round": (0.5, 0.75, 0.75, 1.0),     # round 2: 128 px is enough for the truck's round lamp
     "proj": (0.75, 0.75, 1.0, 1.0),           # round 2: projector lens disc (modelled projector units)
     "head_wide": (0.5, 0.5, 1.0, 0.75),       # round 2: horizontal wrapping lamp (height wagon, hatch), ~0.12 m tall
@@ -222,7 +227,7 @@ def detail_atlas():
     # --- small flat swatches
     for name, c in (("chrome", (190, 192, 196)), ("black", (14, 14, 15)), ("amber", (230, 120, 20)), ("clear", (210, 214, 216)),
                     ("reflector", (150, 14, 14)), ("brake_disc", (70, 68, 66)), ("metal_dark", (52, 53, 55)),
-                    ("interior", (31, 31, 32))):
+                    ("interior", (31, 31, 32)), ("plastic", (30, 30, 32))):
         x0, y0, x1, y1 = cell(name)
         dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=c)
     x0, y0, x1, y1 = cell("chrome")
@@ -235,6 +240,10 @@ def detail_atlas():
         for xx in range(x0 + 2, x1, 8):
             dc.rectangle((xx, yy, xx + 4, yy + 4), fill=(190, 30, 25))
             dh.rectangle((xx, yy, xx + 4, yy + 4), fill=170)
+    x0, y0, x1, y1 = cell("plastic")                 # fine stipple of textured PP plastic (normal map only, colour stays dark)
+    for k in range(900):
+        xx, yy = x0 + int(rg.integers(0, x1 - x0)), y0 + int(rg.integers(0, y1 - y0))
+        dh.ellipse((xx - 1, yy - 1, xx + 1, yy + 1), fill=int(rg.integers(90, 170)))
     x0, y0, x1, y1 = cell("vent")
     dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(40, 40, 42))
     for yy in range(y0 + 6, y1 - 4, 10):
@@ -267,19 +276,74 @@ def lamp_atlas():
             dc.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=g)
             dh.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=int(60 + 130 * t))
 
-    # --- tall-wagon headlamp: rounded unit, black inner bezel, projector + reflector cup, amber strip at the outer end
-    x0, y0, x1, y1 = _px(LAMPS["head_tall"], N)
-    w, h = x1 - x0, y1 - y0
-    dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(10, 10, 11))
-    dc.rounded_rectangle((x0 + 8, y0 + 40, x1 - 9, y1 - 40), radius=60, fill=(150, 153, 160), outline=(60, 62, 66), width=7)
-    dh.rounded_rectangle((x0 + 8, y0 + 40, x1 - 9, y1 - 40), radius=60, fill=110)
-    cup(x0 + w * 0.36, y0 + h * 0.5, h * 0.24)
-    dc.ellipse((x0 + w * 0.36 - 30, y0 + h * 0.5 - 30, x0 + w * 0.36 + 30, y0 + h * 0.5 + 30), fill=(30, 32, 36))
-    dc.ellipse((x0 + w * 0.36 - 24, y0 + h * 0.5 - 24, x0 + w * 0.36 + 24, y0 + h * 0.5 + 24), fill=(235, 240, 250))
-    dh.ellipse((x0 + w * 0.36 - 26, y0 + h * 0.5 - 26, x0 + w * 0.36 + 26, y0 + h * 0.5 + 26), fill=220)
-    cup(x0 + w * 0.68, y0 + h * 0.5, h * 0.17)
-    dc.rounded_rectangle((x0 + w * 0.84, y0 + h * 0.3, x0 + w * 0.94, y0 + h * 0.7), radius=10, fill=(215, 120, 25))
-    dc.line((x0 + 30, y0 + h * 0.5 + h * 0.3, x1 - 40, y0 + h * 0.5 + h * 0.3), fill=(180, 185, 190), width=4)   # LED line
+    def head(rect, vlo, vhi, proj_u, amber=True):
+        """Round 3 (review U1_2 NIT V-N1): headlamp seen through a CLEAR lens: chrome / grey reflector over the whole unit (no dark
+        disc), a chrome projector bowl (the modelled projector sits in it), a fluted horizontal reflector, LED line along the
+        bottom edge, amber at the outer end. vlo(u) / vhi(u) = the lens outline in the cell (the shape is mapped u along the outline,
+        v over the shape height), so the features follow a tapered lamp."""
+        x0, y0, x1, y1 = _px(rect, N)
+        w, h = x1 - x0, y1 - y0
+        X = lambda u: x0 + u * w            # noqa: E731
+        Y = lambda v: y1 - v * h            # noqa: E731
+        dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(26, 26, 28))
+        n = 24
+        outline = [(X(i / n), Y(vhi(i / n))) for i in range(n + 1)] + [(X(1 - i / n), Y(vlo(1 - i / n))) for i in range(n + 1)]
+        dc.polygon(outline, fill=(104, 108, 114))
+        dh.polygon(outline, fill=120)
+        m = 0.06
+
+        def band(u, a, b):                  # v at fraction a..b of the lens height at u, inside the bezel
+            lo, hi = vlo(u), vhi(u)
+            lo, hi = lo + (hi - lo) * m, hi - (hi - lo) * m
+            return lo + (hi - lo) * a, lo + (hi - lo) * b
+        # chrome reflector body: vertical gradient, light flutes
+        for i in range(w):
+            u = (i + 0.5) / w
+            lo, hi = band(u, 0.0, 1.0)
+            for j in range(int(Y(hi)), int(Y(lo)) + 1):
+                t = (Y(lo) - j) / max(1.0, Y(lo) - Y(hi))
+                g = int(150 + 60 * (1 - abs(t - 0.62) * 1.6))
+                if (j // 5) % 2 == 0:
+                    g -= 10
+                dc.point((x0 + i, j), fill=(g - 4, g, g + 6))
+        # fluted horizontal reflector (outer half)
+        for i in range(int(w * 0.47), int(w * 0.80)):
+            u = (i + 0.5) / w
+            lo, hi = band(u, 0.28, 0.78)
+            g = 222 if (i // 6) % 2 == 0 else 188
+            dc.line((x0 + i, Y(hi), x0 + i, Y(lo)), fill=(g - 4, g, g + 6))
+            dh.line((x0 + i, Y(hi), x0 + i, Y(lo)), fill=150 if (i // 6) % 2 == 0 else 110)
+        # projector bowl: bright chrome rings, centre left for the modelled projector lens
+        pu = proj_u
+        lo, hi = band(pu, 0.0, 1.0)
+        cx, cy = X(pu), Y((lo + hi) / 2)
+        R = min((Y(lo) - Y(hi)) * 0.46, w * 0.11)
+        for k in range(16, 0, -1):
+            rr = R * k / 16
+            g = int(238 - 70 * abs(k / 16 - 0.7))
+            dc.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(g - 4, g, g + 6))
+            dh.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=int(90 + 100 * k / 16))
+        dc.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(150, 154, 160), width=2)
+        # LED line along the bottom edge
+        pts = []
+        for i in range(0, int(w * 0.80)):
+            u = (i + 0.5) / w
+            lo, hi = band(u, 0.10, 0.16)
+            pts.append((x0 + i, Y(lo), Y(hi)))
+        for xx, ya, yb in pts:
+            dc.line((xx, yb, xx, ya), fill=(236, 240, 246))
+        if amber:
+            for i in range(int(w * 0.84), int(w * 0.95)):
+                u = (i + 0.5) / w
+                lo, hi = band(u, 0.12, 0.55)
+                dc.line((x0 + i, Y(hi), x0 + i, Y(lo)), fill=(215, 120, 25))
+
+    # --- minivan / kei van headlamp (rectangular shape: the lens fills the cell)
+    head(LAMPS["head_tall"], lambda u: 0.0, lambda u: 1.0, 0.36)
+    # --- tall wagon (round 3): tapered lamp, zt (0.985 inner, 0.955 outer), heights 0.13 inner / 0.20 outer -> lens outline in v
+    zlo, zhi = 0.955 - 0.20, 0.985
+    head(LAMPS["head_swept"], lambda u: (0.985 - 0.13 + (0.13 - 0.20 - 0.03) * u - zlo) / (zhi - zlo) + 0.0,
+         lambda u: (0.985 - 0.03 * u - zlo) / (zhi - zlo), 0.30)
 
     # --- round lamp in a square bezel (kei truck / van)
     x0, y0, x1, y1 = _px(LAMPS["head_round"], N)
@@ -312,12 +376,12 @@ def lamp_atlas():
     # --- round 2: projector lens disc (bright centre, dark ring)
     x0, y0, x1, y1 = _px(LAMPS["proj"], N)
     cx, cy, R = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
-    dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(40, 42, 46))
-    for k in range(20, 0, -1):
+    dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(160, 164, 170))
+    for k in range(20, 0, -1):          # round 3: clear lens with a light chrome rim, no dark ring (review U1_2 NIT V-N1)
         rr = R * 0.95 * k / 20
-        g = int(250 - 90 * (k / 20) ** 2)
+        g = int(250 - 60 * (k / 20) ** 2)
         dc.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(g - 8, g - 4, g))
-    dc.ellipse((cx - R * 0.95, cy - R * 0.95, cx + R * 0.95, cy + R * 0.95), outline=(30, 32, 36), width=6)
+    dc.ellipse((cx - R * 0.95, cy - R * 0.95, cx + R * 0.95, cy + R * 0.95), outline=(128, 132, 140), width=3)
     dh.ellipse((cx - R * 0.9, cy - R * 0.9, cx + R * 0.9, cy + R * 0.9), fill=200)
 
     # --- vertical tail lamp (tall wagon D-pillar): red top, clear reverse, amber indicator, red bottom
@@ -357,8 +421,40 @@ def lamp_atlas():
     return [_save("CarLamps", "Color", col, N), _save("CarLamps", "Normal", _normal_from_height(h, 4.0), N)]
 
 
+GRIME_H, GRIME_U = 2.0, 4.0     # metres per texture height / width (streets_cars.GRIME_H / GRIME_U: body UV v = z / 2, u = (y + |x|) / 4)
+
+
+def grime():
+    """Round 3 (review U1_2 NIT V-N2, R1.4 dirt): body albedo shared by every IW_Car_Body* paint material (Standard: albedo x
+    colour, so the colour swap stays one slot). White (x1.0) above ~0.45 m; below, a warm road-dust film down to x0.78 at the
+    sills, uneven along the car, with a few faint spray streaks rising behind the wheels' height. 256 x 256, v up = height."""
+    import numpy as np
+    N = 256
+    rg = np.random.default_rng(3107)
+    z = (np.arange(N)[::-1] + 0.5) / N * GRIME_H                      # row 0 = top of the image = z 2 m
+    u = (np.arange(N) + 0.5) / N
+    # top of the film varies slowly along the car (0.36-0.46 m), streaks reach a little higher
+    wav = 0.41 + 0.035 * np.sin(2 * np.pi * (u * 3 + 0.2)) + 0.015 * np.sin(2 * np.pi * (u * 7 + 0.6))
+    streak = np.zeros(N)
+    for k in range(14):
+        c, wd, a = rg.uniform(0, 1), rg.uniform(0.008, 0.03), rg.uniform(0.01, 0.05)
+        dd = np.minimum(np.abs(u - c), 1 - np.abs(u - c))
+        streak += a * np.exp(-(dd / wd) ** 2)
+    top = wav[None, :] + streak[None, :]
+    t = np.clip((top - z[:, None]) / 0.30, 0.0, 1.0)                  # 0 above the film, 1 at 0.30 m below its top
+    t = t * t * (3 - 2 * t)
+    amt = 0.22 * t * (1.0 + rg.normal(0, 0.06, (N, N)))               # x0.78 at full film, mottled
+    dirt = np.array([0.80, 0.76, 0.70])                                # warm grey-brown multiplier at full strength
+    k = np.clip(amt / 0.22, 0, 1.2)[..., None]
+    mul = 1.0 - k * (1.0 - dirt[None, None, :]) * (0.22 / 0.24)
+    mul = np.clip(mul, 0.70, 1.0)
+    return [_save("CarGrime", "Color", mul, N)], float(mul.mean()), float(mul[z < 0.5].mean())
+
+
 def main():
-    out = detail_atlas() + lamp_atlas()
+    g, mean_all, mean_low = grime()
+    print("[cars] grime multiplier mean %.3f (whole 0-2 m), %.3f below 0.5 m" % (mean_all, mean_low))
+    out = detail_atlas() + lamp_atlas() + g
     print("[cars] textures written:", len(out))
     for p in out:
         print("  ", p)

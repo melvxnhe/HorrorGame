@@ -2,8 +2,8 @@
 (Tools/world/upgrade/PLAN.md, nature_U1.md). Cycles CPU, 960 x 540, eye height 1.6 m, vertical FOV 60 (walking FOV).
 Not the look check (no FtfLook post stack); dusk light and materials as preview.py (lead) does it.
 
-  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py kit   <tag>   # cherry, broadleaf, garden, hedge, weeds; r2: juniper, ginkgo(+trunk), bamboo (+willow)
-  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py world <tag>   # wallbase, kerb, mound (nature + buildings
+  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py kit   <tag>   # cherry, broadleaf, garden, hedge, weeds; r2: juniper, ginkgo(+trunk), bamboo (+willow); r3: willow
+  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py world <tag>   # wallbase, kerb, mound, r3: willowplaza (nature + buildings
                                                                                           #  chunks, grey road stand-ins)
   /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py ground <tag> [Nature_Mound.fbx]  # mound ground, no trees
 Writes Captures/world/upgrade/nature_<view>_<tag>.png (tag = before | after). Optional third arg: comma list of views.
@@ -126,6 +126,14 @@ def kit_views(tag, only):
         kit_obj(mats, coll, "Tree_WeepingWillow", (4.0, 9.5, 0), facing=160)
         cam = PV.camera(coll)
         shoot(cam, "bamboo", tag, (0, 0, 1.6), 0.0, 16.0)
+    if want("willow"):       # U1 round 3: the plaza weeping willow rebuilt (REVIEW_U1_2 Nature 1)
+        mats, coll = scene_base()
+        ground_plane(coll, (0.36, 0.35, 0.33))
+        kit_obj(mats, coll, "Tree_WeepingWillow", (0, 8.0, 0), facing=160)
+        cam = PV.camera(coll)
+        shoot(cam, "willow", tag, (0.3, 0, 1.6), 0.0, 14.0)            # 8 m, against the dusk sky
+        shoot(cam, "willowlit", tag, (-7.0, 11.5, 1.6), 117.0, 14.0)    # same tree from the sun side (sun az 285 behind)
+        shoot(cam, "willowunder", tag, (1.2, 4.6, 1.6), 345.0, 32.0)   # 3.5 m, looking up into the limbs
     if want("weeds"):
         mats, coll = scene_base()
         ground_plane(coll, (0.34, 0.33, 0.31))
@@ -236,6 +244,14 @@ def world_views(tag, only):
     if want("kerb"):        # U1 round 2: tufts and moss on the L-gutter apron at the kerb face, R122 south pavement
         pos, hd, pt = kerb_view(lay, "r122", 60.0, -1)
         shoot(cam, "kerb", tag, pos, hd, pt)
+    if want("willowplaza"):  # U1 round 3: the plaza willow in the world, 9 m from it on the plaza side, and the plaza spawn
+        w = [v for v in lay["vegetation"] if v["kind"] == "weeping_willow"][0]
+        sp = [s for s in lay["spawns"] if s["id"] == "plaza"][0]
+        wp, spp = Vector(w["pos"]), Vector((sp["pos"][0], sp["pos"][2]))
+        d = (spp - wp).normalized()
+        eye = wp + d * 9.0
+        shoot(cam, "willowplaza", tag, (eye.x, eye.y, 1.6), math.degrees(math.atan2(-d.x, -d.y)) % 360, 12.0)
+        shoot(cam, "plazaspawn", tag, (spp.x, spp.y, 1.6), sp["facing"], sp.get("pitch", 0.0))
     if want("mound"):
         sp = [s for s in lay["spawns"] if s["id"] == "mound"][0]
         loc = wlib.lay2bl(sp["pos"])

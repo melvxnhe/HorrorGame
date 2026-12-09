@@ -305,3 +305,68 @@ None (procedural).
 - Bicycle rack / shelter frames, stone bollards and the orange post were not upgraded.
 - The routing depends on the buildings FBX: if `buildings.py` changes facades again, re-run `streets_build.py` and `streets_preview.py
   wirecheck`.
+
+---------------------------------------------------------------------------------------------------------------------------------
+
+# Round 3 (2026-12-09): review U1-2 Streets 1-4 and NIT 6 (manholes, gutters at bends / junctions, bicycle arrows, decal stacks)
+
+Renders (Cycles, 960 x 540, round-1 settings) `Captures/world/upgrade/streets_u_<manhole|gutter|arrow>_r3.png` (after) and
+`..._r3before.png` (round-2 FBX via the new `--world DIR`), side by side in `streets_decals_r3.png`. New views `u_manhole` (Route 122
+by the origin spawn, the review's lid-under-patch case), `u_gutter` (lane_a bend at (73, -41)), `u_arrow` (Pref Rd 2 at (177, -83)).
+
+## Safe layer step (Unity: 24-bit depth, near 0.1 m in FtfLookCamera, 0.05 m taken as worst case, far 1000 m)
+
+Depth resolution at view depth z: dz = z^2 (f - n) / (n f 2^24): 20 m 0.24 / 0.48 mm, **40 m 0.95 / 1.91 mm**, 60 m 2.15 / 4.29 mm
+(n = 0.1 / 0.05). That is the face-on case; a road layer seen from eye height 1.6 m at distance D is h * D / 1.6 apart along the view
+ray (x25 at 40 m), so face-on is the worst case. Rule used: **overlapping road surfaces are >= 4 mm apart** (`DECAL_STEP`: 2x the worst
+step at 40 m with n 0.05, safe to 60 m with n 0.1), and anything that would need a third step is merged into one layer (same height,
+cut so that nothing overlaps). Layers over a road: `Z_L1` +4 mm (patches + seal frame, trench + seals, crack seals, seal seams,
+manhole patch ring, road-text side layer), `Z_PAINT` +8 mm (paint, road text, bicycle arrows, manhole frames, catch-basin collars).
+L-gutter apron dish 7-14 mm (was 3-14 mm).
+
+## Fixes (streets_world.py)
+
+| Review item | Fix |
+|---|---|
+| S1 manholes: lid under the patch | patch is a ring round the frame (square or round), its seal merged into the ring, frame +8 mm, lid +4 / +6 / +11 / +14 mm over nothing but the road. Manholes that would lie under road text / arrows step 3-6 m along the road. `streets_preview.py manholes` (rays from above): **before 12 of 34 lids hidden (first hit IW_Road_Patch), after 0 of 32** |
+| S2 gutters at bends / junctions | `unfold()` drops the samples next to a bend that made every offset strip fold back on the inner side (lane gutters, U-wall tops, kerbs, paint, trench); lid corners follow the mitred strip, units never span a bend, gratings only on straight units; `plan_gutters()` gives each square metre one owner (priority, then length), end faces on the U-walls. Lid / grate / U-wall overlaps **402 + 219 + 170 + 124 + 279 -> 0** |
+| S3 bicycle arrows | `plan_markings()` places them 0.2 m inside the edge line (Pref Rd 2: lateral 3.15 -> 2.50 m, 28 arrows) and steps them off zebras (2 moved 0.75 m); road text keeps 0.15 m from edge lines, strips, aprons and the centre line. Arrow / edge line / grate / apron pairs **546 + 183 + 37 (+ side layer 546 + 183) -> 0** |
+| S4 paint over paint | lines are cut exactly at stop lines, zebra stripes and manholes (`free_intervals`, bisection to < 1 mm); stop lines end at the apron. **White / White 313, Ochre 91, Green 64, Green / White 57, Ochre / White 46, Orange / White 37 -> 0** |
+| NIT 6 1.5 mm stacks | patch + seal and trench + seals are one layer, crack seals one mitred strip (they overlapped at every joint), all layer-1 decals avoid each other, aprons, gutters, manholes and text (`Foot` registries). **CrackSeal / Patch 872 + 1 562, CrackSeal / Trench 968, CrackSeal / CrackSeal 676 -> 0** |
+| found by the finder | apron joints were dark strips 1.5 mm over the apron (15 254 pairs): now 8 mm gaps with the joint face 3 mm down in them; kerb joint faces exactly the gap wide; junction pads under all roads of their junction (they were 1-3 mm from the lower road's layers) and 4 mm apart where they overlap; `lane_mound` / `p1_south` 4 mm lower (same priority as the road they meet, coplanar carriageways); no decal in the carriageway of an as-high or higher road (`World.upper`: the r122 zebra inside Pref Rd 2 at j_p7); the level-crossing stop line on p6_cross slid 9 m downstream into the rail-road junction: it now slides upstream (9.25 m) and its 止まれ moves with it |
+| other chunks (finder) | crossarm L-angle legs (vertical leg under the horizontal one), LV-rack band 15 mm off the shaft (was inside the crossarm band), rack brackets end inside the bar; LED lens 4 mm under the housing bottom (was 1.5 mm: emissive flicker at night); pierced-row webs and buttress faces 6 mm off the pierced sheet; board-fence posts 5 mm behind the rails; steel / guard fence post tops 10-15 mm over the rail; museum plate 6 mm proud |
+
+## Coplanar-overlap finder (`streets_preview.py coplanar [--world DIR] [--sites]`, `CP_SITE=x,y,r` lists pairs at a spot)
+
+Round trip of the exported FBX. Two triangles count when they face the same way (normals within 1.8 deg), every vertex of each lies
+within 4 mm of the other's plane, and their overlap is > 1 cm2; bands < 1 mm (coplanar) and 1-3.95 mm (closer than the 4 mm step;
+float32 FBX coordinates: 0.05 mm tolerance). All Streets_* chunks, 527 k triangles, about 20 s.
+
+| Triangle pairs | Before (round 2 FBX) | After |
+|---|---|---|
+| Road chunks (Roads_*, *_detail, Markings, Ground_Lots, Backdrop), < 1 mm | 4 600 | **0** |
+| Road chunks, 1-4 mm | 30 073 | **0** |
+| Walls, Poles, Lamps, Wires, < 1 mm | 1 779 | 30 |
+| Walls, Poles, Lamps, Wires, 1-4 mm | 1 237 | 48 |
+| **Total** < 1 mm / 1-4 mm | **6 379 / 31 310** (62.2 / 582.5 m2) | **30 / 48** (0.15 / 0.36 m2) |
+
+Left: 27 `IW_Kerb_Concrete` footing / capping pairs, 2 BlockRusty, 1 Mortar at the corners of the coursed block walls (same material and
+world-planar UV on both faces, so the same texel either way) and 48 `IW_Wire_Telecom` pairs inside cable bundles (4-sided tubes 2-3 mm
+apart, 6 m up).
+
+## Numbers
+
+- Triangles: Streets_Markings 91 146 -> 91 426, Roads_R122 53 540, Roads_Pref2 43 700, Roads_Lanes 62 058; streets world chunks
+  527 301 (largest Streets_Poles 102 916 < 300 k). `streets_build.py` (with textures) runs without errors and within budget (1 min 27 s).
+- Decal area (Streets_Markings, faces up): Patch 217.6 -> 171.5 m2, Trench 185.8 -> 151.3, CrackSeal 52.3 -> 45.7 (overlapping copies
+  are gone; a patch that hits something tries the other side of the lane or 2-4 m along, a trench the other lane).
+- Textures: none changed (no Streets_* non-car `_Color.png` differs from round 2), so the albedo means are the round-2 ones.
+- `wirecheck`: 0 wire / pole-detail hits above 5.75 m (unchanged).
+- Layout markings were not edited; the moves are computed in `plan_markings` and logged (`[world] marking moved ...`).
+
+## Gaps
+
+- The coursed block walls still overlap at polyline corners (footing and capping sweeps per segment); same material and UV, so no
+  visible flicker, but a mitred corner would be cleaner.
+- Telecom bundles keep their touching tubes.
+- Corner catch basins at gutter junctions were not added (the side gutter ends at the through gutter's wall with an end face).

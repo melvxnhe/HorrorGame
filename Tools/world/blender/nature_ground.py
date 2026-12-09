@@ -96,10 +96,23 @@ class Site:
             bpy.ops.import_scene.fbx(filepath=path)
             objs += [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
         dg = bpy.context.evaluated_depsgraph_get()
+
+        def bvh(o):
+            # U1 r3: world space. BVHTree.FromObject builds in object space, and the buildings owner's b_* objects carry their
+            # building position in the object transform, so round 2 tested weeds against those meshes at the wrong place.
+            M = o.matrix_world
+            me = o.evaluated_get(dg).to_mesh()
+            T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+            o.evaluated_get(dg).to_mesh_clear()
+            return T
+        self.caps = []          # U1 r3: lids, grates, decals (not ground, but flat cards must lie above them, REVIEW_U1_2 N3)
         for o in objs:
-            if any(t in o.name.lower() for t in GROUND_SKIP):
+            nm = o.name.lower()
+            if any(t in nm for t in GROUND_SKIP):
+                if ("detail" in nm or "decal" in nm) and not any(t in nm for t in ("wire", "cable", "lamp", "backdrop")):
+                    self.caps.append(bvh(o))
                 continue
-            self.trees.append(BVHTree.FromObject(o, dg))
+            self.trees.append(bvh(o))
         wlib.log("weeds site: %d ground meshes from the world chunks, %d car / prop footprints" % (len(self.trees), len(self.foot)))
         wlib.reset_scene()
 
@@ -114,6 +127,20 @@ class Site:
             if abs(r.dot(al)) < hl + m and abs(r.dot(ac)) < hw + m:
                 return kind
         return None
+
+    def top(self, p, z):
+        """Highest upward-facing surface of any chunk mesh (ground, kerb, lid, grate, decal) within z - 0.05 .. z + 0.12 under
+        p, or None: flat ground cards lie on top of it (no coplanar faces, REVIEW_U1_2 Nature 3)."""
+        down = Vector((0, 0, -1))
+        best = None
+        o = Vector((p[0], p[1], z + 0.12))
+        for T in self.trees + self.caps:
+            loc, nor, idx, d = T.ray_cast(o, down, 0.17)
+            while loc is not None and nor.z <= 0.3:
+                loc, nor, idx, d = T.ray_cast(loc + down * 1e-4, down, 0.17 - (o.z - loc.z))
+            if loc is not None and (best is None or loc.z > best):
+                best = loc.z
+        return best
 
     def ground(self, p, zg):
         """Highest upward surface under p within [zg - 0.6, zg + 0.45] (None if no chunk below), and whether p is inside a
@@ -404,7 +431,8 @@ def weed_clump(mb, rng, p, h, z=0.0, away=None, flat=0.35, moss=False, tall_ok=T
 
 
 def ground_card(mb, rng, p, z, w, l, cell, along=None):
-    """Flat cutout card on the ground (moss in joints, rosettes), 12 mm up, one-sided (seen from above only)."""
+    """Flat cutout card on the ground (moss in joints, rosettes), 12 mm up (14 mm above the highest surface under it in the
+    world build), one-sided (seen from above only)."""
     mb, p, z = _placed(mb, p, z, 0.25 * max(w, l))
     if along is None:
         t = rng.uniform(0, 2 * math.pi)
@@ -413,6 +441,16 @@ def ground_card(mb, rng, p, z, w, l, cell, along=None):
     s = Vector((-d.y, d.x, 0))
     c = Vector((p[0], p[1], z + 0.012))
     pts = [c - d * l / 2 - s * w / 2, c + d * l / 2 - s * w / 2, c + d * l / 2 + s * w / 2, c - d * l / 2 + s * w / 2]
+    if _SITE is not None and _SITE.trees:
+        # U1 r3 (REVIEW_U1_2 Nature 3): each corner 14 mm above the highest surface under it (kerb top, apron slope, lid, grate,
+        # decal; the card follows a slope instead of floating over it), so the card never lies in the plane of a kerb, lid or
+        # grate face
+        zs = [_SITE.top((q.x, q.y), z) for q in pts]
+        zk = [(x if x is not None else z) + 0.014 for x in zs]
+        _SITE.count("flat_cards")
+        if max(zk) > z + 0.0155:
+            _SITE.count("flat_lifted")          # a corner over a lid, grate, decal or apron slope above the snapped ground
+        pts = [Vector((q.x, q.y, zz)) for q, zz in zip(pts, zk)]
     u0, v0, u1, v1 = NL.WEED[cell]
     NL.quad_pts(mb, pts, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "IW_Nature_WeedAtlas", (0.0, 0.0, 1.0), double=False)
 

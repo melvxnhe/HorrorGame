@@ -1003,23 +1003,23 @@
    "note": "cloud-pruned pine, W§3.6"
   },
   "Tree_WeepingWillow": {
-   "tris": 6236,
-   "model_height": 5.681,
-   "model_radius": 3.273,
+   "tris": 7670,
+   "model_height": 5.76,
+   "model_radius": 3.641,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
    "kind": "weeping_willow",
-   "note": "young weeping willow, W§3.6"
+   "note": "old weeping willow (shidare-yanagi), W§3.6"
   },
   "Tree_Ginkgo": {
    "tris": 7792,
-   "model_height": 18.955,
-   "model_radius": 7.873,
+   "model_height": 18.946,
+   "model_radius": 7.947,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
    "kind": "ginkgo",
    "note": "large old ginkgo by the bell tower, W§3.7"
   },
   "Tree_Cherry": {
-   "tris": 4056,
+   "tris": 4840,
    "model_height": 7.983,
    "model_radius": 5.08,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
@@ -1027,7 +1027,7 @@
    "note": "cherry, summer leaf, W§3.4"
   },
   "Tree_Broadleaf_0": {
-   "tris": 5148,
+   "tris": 6536,
    "model_height": 13.288,
    "model_radius": 7.582,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
@@ -1035,7 +1035,7 @@
    "note": "zelkova-like vase crown"
   },
   "Tree_Broadleaf_1": {
-   "tris": 5172,
+   "tris": 6184,
    "model_height": 13.629,
    "model_radius": 7.076,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
@@ -1120,7 +1120,7 @@
    "tris": 4195
   },
   "Nature_MoundTrees": {
-   "tris": 140386,
+   "tris": 158998,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -1136,7 +1136,7 @@
    "tris": 7636
   },
   "Nature_Weeds": {
-   "tris": 79402,
+   "tris": 80692,
    "groups": {
     "railway": 1193,
     "lots": 730,
@@ -1150,13 +1150,15 @@
     "poles": 46
    },
    "site": {
-    "moved_out": 114,
+    "flat_cards": 1763,
+    "flat_lifted": 807,
+    "moved_out": 104,
     "skip_car": 111,
-    "skip_inside": 214,
-    "skip_solid": 22,
-    "snapped": 5215
+    "skip_inside": 106,
+    "skip_solid": 11,
+    "snapped": 5372
    }
   }
  },
- "chunk_tris_total": 231619
+ "chunk_tris_total": 251521
 }

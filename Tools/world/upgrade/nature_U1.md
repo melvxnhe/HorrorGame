@@ -229,3 +229,91 @@ the integrated check of item 5: weeds stand on the apron, lids and ground base, 
   at dusk; the weeds there are correctly on it but barely visible (streets owner's surface, not changed).
 - Ginkgo crown spread: check against the review target in the integrated view; the kit is scaled by the layout height in Unity.
 - The juniper column has about 4 x the alpha cards of round 1 (5 instances): check overdraw on Windows at the origin lane.
+
+# Round 3 (2026-12-09, final polish): the plaza weeping willow, cherry limb kinks, flat weed cards
+
+Rebuild unchanged: `/home/user/bpyvenv/bin/python Tools/world/blender/nature_build.py` (about 28 s, exit 0, all budget asserts pass;
+`nature.json`, `nature_baked_ids.json`, PlantAtlas and LeafAtlas byte-identical on a second run, checked by md5). No downloads.
+
+## What changed
+
+**Weeping willow (REVIEW_U1_2 Nature 1 SHOULD; nature_lib.py: `tree_willow` rewritten, new `_willow_rect`, `_bez`, `_gnarl`,
+`_along`, `_flat`; nature_textures.py: `q_willow` redrawn).** Round 2 read as tents / curtains hung on thin straight rails. Now an
+old shidare-yanagi:
+- Bole: leaning about 12 degrees with an S-curve (Catmull-Rom through 6 points, a ring every 0.2 m), radius 0.245 m (0.49 m across)
+  at 1 m, flared foot (+32 %) with 4 root buttresses (one on the downhill side of the lean), twisted fissures (two fluting
+  harmonics that turn with height), 9 burls, and a knuckle (+28 %) at 2.2 m where the limbs leave; `tube_mod`, 14 sides.
+- 4 heavy scaffold limbs (radius 0.13-0.16 m at the knuckle, flared into it) arch up and out at 48-66 degrees on cubic bezier curves
+  with smooth lateral wander (`_gnarl`, two harmonics: no polyline kinks), ending nearly level at 5.2-5.6 m, plus one near-upright
+  leader that fills the top of the dome. Each scaffold throws 3 secondary limbs (the leader 2) that rise 22-50 degrees and arch over
+  into a droop, plus one continuing its tip; each secondary carries 2-3 short tertiary hangers (rise 5-30 degrees, then down).
+- Foliage: 120 streams. A stream hangs from a point on the outer part of a hanger, secondary or scaffold top (so strands start at
+  many heights), and is 2-4 bent strand cards fanned and twisted about the vertical (each card leaves its twig outwards, then
+  falls almost plumb). Each stream has its own length: 16 % are short tufts high up (0.5-1.1 m), outer streams end 0.3-2.0 m
+  above the ground (skewed long), inner ones 1.3-2.8 m (ragged hem, sky and trunk between the streams). Two thirds lean with one
+  breeze, a third swing their own way (0.15-0.4 m at the tip). 106 arching shoots stand over the limb tops (two on every scaffold
+  tip) for the rounded dome; 4 epicormic sprouts hang from the knuckle. No opaque core.
+- Texture: the willow cell of the PlantAtlas is now drawn to scale in 4 columns (one column = one card, 0.30 m wide, cell height =
+  3.2 m of strand): 4-5 thin hanging shoots per column with gaps, uneven lengths (columns hold strands up to 1.0 / 0.8 / 0.55 /
+  0.32 of the cell, so long, medium, short and dome cards each get leaves at their real shape; `_willow_rect` picks the column by
+  card length, stretch 0.8-1.25), some forking once; narrow lanceolate leaves 7.5-11.5 x 1-1.7 cm alternating every 2-3 cm, angled
+  15-35 degrees from the stem, smaller at the shoot base and tip; 10 % yellowing, 15 % pale (glaucous underside).
+- Size: model 5.76 m high (Unity scales to the layout's 6.0 m), radius 3.64 m (layout radius 3.0; the outermost streams sway out).
+
+**Cherry limb kinks (REVIEW_U1_1 N4 NIT; `branch`, `_attach`, `tree_broadleaf`).** `branch` keeps its random draws (every tree keeps
+its layout) but uses them as two smooth harmonics instead of a per-vertex jitter, and long branches get a ring about every 0.5 m
+(up to segs + 3; the ginkgo passes `extra=0` to stay under 8 k). New `t0` start tangent: twigs to the leaf clumps (`_attach`) and the
+scaffold forks leave their limb along its direction (quadratic bezier), not at a polyline corner. Cherry only: drooping outer
+clumps are moved before their twig is attached (round 2 moved them after, leaving the twig end in the air), forks rise into the
+crown, scaffold tips taper to 0.12 x the trunk radius, and every kit limb or fork end that no clump covers gets a small clump (no
+bare stubs). Zelkova / round / mound wood: smoothing only (plus the stub clumps in the kit pieces, which have no layout instances).
+
+**Flat weed cards (REVIEW_U1_2 Nature 3 NIT; nature_ground.py: `Site.top`, `ground_card`).** Each corner of a flat moss / rosette
+card is 14 mm above the highest upward surface under it, lids, grates and decals included (the card follows apron slopes instead
+of floating over them). Measured against the world meshes: cards with a corner < 5 mm above a surface 93 -> 14, cards with all
+corners > 40 mm up 17 -> 0 (1 763 flat cards, 807 lifted over a lid / grate / decal / slope).
+
+**Bug found and fixed: weed ground tests in world space.** `Site` built its ray-cast trees with `BVHTree.FromObject`, which is in
+object space; the buildings owner's `b_*` objects carry their building position in the object transform, so in round 2 the weed
+tests against building meshes (front-yard walls, building masses) ran at the wrong place. Now built from world-space vertices
+(`BVHTree.FromPolygons`). Effect: weeds dropped as "inside a solid" 214 -> 106, snapped 5 217 -> 5 363, moved out of a wall 115 -> 104;
+Nature_Weeds 79 402 -> 80 568 tris.
+
+Not done: bamboo foliage NIT (REVIEW_U1_2 Nature 2; mound bamboo hard to see), pine / hedge untouched.
+
+## Triangles (round 2 -> round 3)
+
+| Piece / chunk | round 2 | round 3 | instances (layout) |
+|---|---|---|---|
+| Tree_WeepingWillow | 6 236 | 7 670 (bark 2 706, strands 4 964) | 1 |
+| Tree_Cherry | 4 056 | 4 840 | 2 |
+| Tree_Broadleaf_0 / _1 | 5 148 / 5 172 | 6 536 / 6 184 | 0 |
+| Tree_Ginkgo | 7 792 | 7 792 (model height 18.955 -> 18.946) | 1 |
+| other kit pieces | | unchanged | |
+| Nature_MoundTrees | 140 386 | 158 998 (smoother branches) | chunk |
+| Nature_Weeds | 79 402 | 80 568 | chunk |
+| Nature_Mound / Nature_Ground | 4 195 / 7 636 | unchanged | chunk |
+| **chunks total** | **231 619** | **251 397** | budget 600 k |
+Every kit piece <= 8 k (largest: Ginkgo 7 792, Willow 7 670). Instanced kit in the world about +3 k.
+
+## Albedo (alpha > 0.5 texels, Rec.709 luma, `calibrate()` per quadrant)
+
+| Texture cell | round 2 | round 3 | coverage |
+|---|---|---|---|
+| PlantAtlas q3 willow (redrawn) | 0.376 | 0.375 (-0.3 %) | 0.273 -> 0.219 |
+| all other cells, WeedAtlas, ground textures | | byte-identical | |
+
+## Renders (Captures/world/upgrade/, Cycles 960 x 540, eye 1.6 m, FOV 60, dusk light of preview.py)
+
+Kit views (`nature_u1_preview.py kit <tag> willow,cherry`), `before_r3` = the round-2 FBX, `after_r3` = this round:
+`nature_willow_{before,after}_r3.png` (8 m, against the dusk sky), `nature_willowlit_{before,after}_r3.png` (same tree from the sun
+side), `nature_willowunder_{before,after}_r3.png` (3.5 m, looking up into the limbs), `nature_cherry_{before,after}_r3.png` (7 m).
+World views (all chunks, props and vegetation snapped): `nature_willowplaza_after_r3.png` (the willow 9 m away from the plaza side;
+compare `review2_willow.png`), `nature_plazaspawn_after_r3.png` (plaza spawn, willow at the left), `nature_wallbase_r3.png` /
+`nature_wallbase2_r3.png` (weeds at yard walls after the world-space fix).
+
+## Notes
+
+- Willow overdraw: about 470 strand cards (120 streams + 106 dome shoots + sprouts, all cutout): one instance, at the plaza spawn;
+  check frame time there on Windows.
+- `nature_build.py` still runs after the streets / buildings chunks and the layout car nudges (it reads them).

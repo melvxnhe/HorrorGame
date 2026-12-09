@@ -117,3 +117,37 @@ Renders: `Captures/world/upgrade/vehicles_{front34,side,rear34}_r2.png` (KeiCar,
 
 Known gaps after round 2: the hatch is still an upright, slightly 1990s silhouette (tall glasshouse at real 1.495 m height); lower
 grilles are rectangles, not trapezoids; no dirt band, fuel flap, ladder rack; glass single-sided (unchanged).
+
+## Round 3 (2026-12-09, final polish for REVIEW_U1_2 "Vehicles")
+
+Built by `streets_build.py --notex` (exit 0, budget check ok) after `streets_cars_textures.py`. Wheel-winding test unchanged and
+passing on every car (LOD0 / LOD1 front-face fraction 1.000, worst 0.975 on the steered Minivan_2 LOD1). Renders: same Cycles setup
+as round 2 (exported FBX, LOD0, registry materials, back faces culled), before = the round-2 FBX and textures.
+
+| Review item | Fix |
+|---|---|
+| SHOULD 1 minivan / hatch "inflated" lower body | New per-type options `r_low`, `split`, `char` (minivan, hatch only; kei cars unchanged). **Plan radii**: upper body r_front / r_rear 0.30 / 0.16 -> 0.22 / 0.12 (minivan), 0.36 / 0.22 -> 0.28 / 0.16 (hatch); the bumper rows get about half: `r_low` 0.13 / 0.10 and 0.15 / 0.11 m (R1.3 / reviewer's 0.10-0.15 m), blended to the upper radius over 0.25 m above the bumper top (`Car.hw(d, low)`, `low_t`). **Bumper**: a defined block 36 mm proud with a flat face, 6 mm chamfers top and bottom (edges > 38 deg, so split normals: a crisp top edge) and a flat top ledge into the body; an 8 mm dark **shut line** on the body along the whole bumper top to the arch; its own **lower lip**: a flat unpainted valance 75 mm tall, 18 mm behind the bumper face, textured plastic (new atlas swatch `plastic`); rear reflectors moved into the valance, exhaust under it; no second tailgate line on top of the shut line. **Sides**: flat lower panel (no 6 mm barrel at E) and a ledge **character line**: an 8-10 mm, 45 deg downward-facing step (two sharp edges -> a crisp line with a shadow under it) along a pchip line (minivan 0.765 -> 0.878 m rising to the rear, hatch 0.60 at the lamp rising to 0.76 over the front arch, then flat); it emerges from behind the headlamps, fades at the tail lamps and where an arch lip leaves no room. |
+| NIT V-N1 tall-wagon "big-eyed" face | Lamp shape follows the corner: tapered recess, 0.13 m tall inboard growing to 0.20 m where it wraps round the corner (`lamp h=(inner, outer)`); new atlas cell `head_swept` (and `head_tall` redrawn, now 256 x 128): **clear lens over a chrome / grey reflector**, chrome projector bowl, fluted reflector, LED line along the bottom edge, amber at the outer end, no dark disc; modelled projector smaller (lens radius 30 -> 22 mm, `proj=(position, radius)`), `proj` lens cell with a light chrome rim instead of the dark ring. |
+| NIT V-N2 fuel flap | `Car.fuel_flap()`: 170 x 115 mm rounded outline (4 mm dark line, r 22 mm) on the car's left (+x) rear quarter above the rear arch, on every car but the truck; under the slide-door rail on the minivan, above the crease on the hatch. |
+| NIT V-N2 truck ladder rack | `Car.ladder_rack()` (option `rack`, on Prop_KeiCar_Truck): two 30 mm rails over the cab roof from the guard frame to the windscreen header, 3 cross bars, roof stays, guard posts carried up; black. |
+| NIT V-N2 dirt band | Texture-based, swap kept: **every** `IW_Car_Body*` registry entry now has `albedo = Streets_CarGrime_Color.png` (new, 256 x 256, Standard albedo x colour), so the colour swap is still one material slot. Body faces get UVs v = z / 2 m, u = (y + abs(x)) / 4 m (`GRIME_H`, `GRIME_U`, set in `CarMB.to_object` for LOD0 and LOD1). White (x1.0) above ~0.45 m; a warm road-dust film below, down to x0.78 at the sills, mottled, faint spray streaks. Multiplier mean 0.969 over 0-2 m, 0.876 below 0.5 m (cars are small surfaces; not a big-surface albedo). |
+| NIT Minivan LOD0 15 160 | Now 14 294 (see below), paid for by 11 instead of 15 arch stations (18 deg, 5 mm chord sag), loft filler 0.21 m instead of 0.18 m, bumper / lip / bar sweeps with columns every 16 deg of turning (30 at LOD1) and at most 0.3 m apart on straights (`Car.turn_ts`), tail-lamp lenses with 0.12 m z rows (the rear face is vertical). |
+
+Triangles (LOD0 / LOD1), all within 6-15 k (LOD1 about 2-2.5 k; van and truck LOD1 just under 2 k as before):
+KeiCar 12 218 / 2 174, KeiCar_T2 12 442 / 2 174, KeiCar_B 11 800 / 2 064, KeiCar_B2 12 024 / 2 064, KeiCar_Van 12 066 / 1 980,
+KeiCar_Truck 8 812 / 1 638, Minivan 14 294 / 2 510, Minivan_2 14 070 / 2 510, Car_Hatch 13 108 / 2 346, Car_Hatch2 13 332 / 2 346.
+Materials unchanged: LOD0 6 (truck 5), LOD1 5; slot names unchanged.
+
+Textures (`streets_cars_textures.py`): CarLamps atlas (head_tall 256 x 128, new head_swept, proj), CarDetail (new `plastic`
+swatch), new `Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png` (its `.meta` comes from the Unity import;
+IwImportRules: sRGB, Repeat). All procedural, own work.
+
+Renders: `Captures/world/upgrade/vehicles_front34_r3.png`, `vehicles_rear34_r3.png` (Minivan, Car_Hatch, KeiCar; left round 2,
+right round 3; 960 x 900), `vehicles_details_r3.png` (minivan and hatch low rear before / after, tall-wagon face before / after,
+hatch side with crease, fuel flap and dust film, truck with the roof rack; 960 x 1200). LOD1 checked separately (block bumper and
+valance carried over).
+
+Known gaps after round 3: lower grilles still rectangles; the character line is only on minivan and hatch (kei bodies unchanged,
+the review found them fine); glass still single-sided; the dust film darkens (Standard albedo multiplies) so on black cars it is
+invisible rather than a lighter dust; the track deviation from round 2 (visual track narrower than R1.1) still needs its
+DECISIONS row by the lead.

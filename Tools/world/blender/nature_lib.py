@@ -414,81 +414,271 @@ def limbs(mb, rng, start, ends, r0, sides=4, segs=3):
         tube(mb, pts, radii, sides, "IW_Tree_Bark")
 
 
+# U1 round 3: willow strand cards use the to-scale columns of the PlantAtlas willow cell (nature_textures.q_willow): column k of the
+# q3 quadrant holds hanging branchlets up to WILLOW_COLS[k] x WILLOW_LC metres long, WILLOW_WC metres wide, hanging from the top.
+WILLOW_LC = 3.2
+WILLOW_WC = 0.30
+WILLOW_COLS = (1.0, 0.8, 0.55, 0.32)
+
+
+def _willow_rect(rng, L):
+    """UV rect of the willow column whose longest strand best fits a card of length L (stretch 0.8-1.25), randomly mirrored;
+    v covers only the drawn length of that column, so short cards keep the leaf shape."""
+    fr = max(L, 0.05) / WILLOW_LC
+    k = min(range(4), key=lambda i: abs(math.log(fr / WILLOW_COLS[i])))
+    u0 = 0.5 + 0.125 * k + 3.0 / 2048
+    u1 = 0.5 + 0.125 * (k + 1) - 3.0 / 2048
+    v1 = 0.5 - INSET
+    v0 = v1 - (0.5 - 2 * INSET) * WILLOW_COLS[k]
+    if rng.random() < 0.5:
+        u0, u1 = u1, u0
+    return (u0, v0, u1, v1)
+
+
+def _bez(p0, p1, p2, p3, n):
+    return [p0 * (1 - t) ** 3 + p1 * 3 * (1 - t) ** 2 * t + p2 * 3 * (1 - t) * t * t + p3 * t ** 3
+            for t in (i / n for i in range(n + 1))]
+
+
+def _gnarl(rng, pts, amp):
+    """Smooth lateral wander along a polyline (two harmonics, zero at the start): old wood is never straight, never kinked."""
+    n = len(pts) - 1
+    a1 = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.5, 0.5)))
+    a2 = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.5, 0.5)))
+    ph = rng.uniform(0, 6.28)
+    out = []
+    for i, p in enumerate(pts):
+        t = i / max(n, 1)
+        out.append(p + (a1 * math.sin(math.pi * t) + a2 * math.sin(2 * math.pi * t + ph) * t * 0.6) * amp)
+    return out
+
+
+def _along(pts, f):
+    """Point and unit tangent at fraction f (0-1) of a polyline's length."""
+    seg = [(pts[i + 1] - pts[i]).length for i in range(len(pts) - 1)]
+    x = f * sum(seg)
+    for i, sl in enumerate(seg):
+        if x <= sl or i == len(seg) - 1:
+            t = min(1.0, x / max(sl, 1e-6))
+            return pts[i].lerp(pts[i + 1], t), (pts[i + 1] - pts[i]).normalized()
+        x -= sl
+
+
+def _flat(v):
+    v = Vector((v.x, v.y, 0.0))
+    return v.normalized() if v.length > 1e-4 else Vector((1, 0, 0))
+
+
 def tree_willow(mb, rng, base, H, R, detail=1.0):
-    """Young weeping willow (museum forecourt, W§3.6 [V]; Salix babylonica).
-    U1 round 2 (brought up to the other trees; round 1 was a blob crown with two-segment strands): a short leaning trunk forks
-    into 4-5 ascending scaffolds that arch over; second-order branches arc outwards and down; long pendulous strands hang from
-    points all along the arcs as curtains - each strand a 3-segment card that leaves its twig outwards, then falls almost
-    plumb, swaying a little; inner strands shorter, outer ones reach to about 0.7 m above the ground; about half the strands are
-    crossed by a second card (volume from the side); a card carries a quarter of the strand cell (5-7 shoots). No opaque core: the crown is airy, with sky between the curtains."""
+    """Old weeping willow, shidare-yanagi (museum forecourt, W§3.6 [V]; Salix babylonica).
+    U1 round 3 (REVIEW_U1_2 Nature 1: round 2 read as tents / curtains hung on thin straight rails): a thick leaning gnarled bole
+    (about 0.5 m across at 1 m, flared foot with root buttresses, twisted fissures, burls) swells into a knuckle at about 2.2 m;
+    3-4 heavy scaffold limbs arch up and out on smooth bezier curves (wandering, no polyline kinks); each throws 3-4 secondary
+    limbs that rise and arch over, and those carry short tertiary hangers. The foliage is many thin pendulous branchlets: streams of
+    2-4 bent strand cards (a strand card = one to-scale column of the willow cell: 4-5 shoots with gaps, ragged ends) hang from
+    the outer parts of the hangers and secondaries, so strands start at many heights; each stream has its own length (ragged
+    hem, from 0.3 m above the ground to short tufts high up) and its own sway (most lean with one breeze, about a third swing
+    their own way); cards in a stream fan out and twist. Short arching shoots over the limb tops give the rounded dome, and a few
+    epicormic sprouts hang from the knuckle. No opaque core (sky and the trunk show through the gaps between streams)."""
     b = Vector(base)
     full = detail >= 1
     s_ = H / 6.0
-    rt = 0.12 * s_
-    lean = Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0)) * s_
-    fork = b + Vector((0, 0, 0.34 * H)) + lean
-    tube(mb, [b + Vector((0, 0, -0.1)), b + Vector((0.03, 0, 0.12 * H)) + lean * 0.3, fork], [rt * 1.35, rt, rt * 0.85], 8,
-         "IW_Tree_Bark")
-    arcs = []
-    az = rng.uniform(0, 6.28)
-    nsc = rng.randint(4, 5)
-    for i in range(nsc):
-        az += 2 * math.pi / nsc + rng.uniform(-0.3, 0.3)
-        d = Vector((math.cos(az), math.sin(az), 0))
-        up = fork + d * R * 0.25 + Vector((0, 0, rng.uniform(0.32, 0.45) * H))
-        top = fork + d * R * 0.5 + Vector((0, 0, rng.uniform(0.5, 0.6) * H))
-        p1 = branch(mb, rng, fork, up, rt * 0.55, rt * 0.35, sides=6, segs=4, bend=0.06)
-        p2 = branch(mb, rng, up, top, rt * 0.35, rt * 0.2, sides=5, segs=3, bend=0.08)
-        arcs.append(p2[1:])                         # strands from the arching upper part only (no column at the trunk)
-        for k in range(2 if full else 1):          # second-order arcs: out and over, ending lower
-            m = p2[1] if k == 0 else p1[-1]
-            az2 = az + (1 if k else -1) * rng.uniform(0.5, 1.0)
+    Z = Vector((0, 0, 1))
+    # ---- bole: leaning, S-curved, flared and fissured
+    la = rng.uniform(0, 2 * math.pi)
+    ld = Vector((math.cos(la), math.sin(la), 0))
+    sd = Vector((-ld.y, ld.x, 0))
+    fz = 0.36 * H
+    knuckle = b + ld * 0.5 * s_ + Z * fz
+    ctrl = [b - Z * 0.12, b + Z * 0.35 * s_ + ld * 0.03 * s_, b + ld * 0.15 * s_ + sd * 0.06 * s_ + Z * 0.95 * s_,
+            b + ld * 0.34 * s_ - sd * 0.05 * s_ + Z * 1.6 * s_, knuckle, knuckle + ld * 0.04 * s_ + Z * 0.32 * s_]
+    pts = []
+    for i in range(len(ctrl) - 1):      # Catmull-Rom through the control points, about 0.2 m rings
+        p0, p1, p2, p3 = ctrl[max(i - 1, 0)], ctrl[i], ctrl[i + 1], ctrl[min(i + 2, len(ctrl) - 1)]
+        n = max(2, int((p2 - p1).length / 0.2))
+        for k in range(n):
+            t = k / n
+            pts.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    pts.append(ctrl[-1])
+    rt = 0.245 * s_
+    rad = []
+    for p in pts:
+        z = p.z - b.z
+        r = rt * (1.0 + 0.32 * math.exp(-max(z, 0.0) / 0.4)) + rt * 0.28 * math.exp(-((z - fz + 0.1) / 0.32) ** 2)
+        if z > fz + 0.05:
+            r *= max(0.25, 1 - (z - fz - 0.05) / 0.3)       # the knuckle closes under the scaffold roots
+        rad.append(r)
+    bumps = [(rng.uniform(0, 6.28), rng.uniform(0.3, fz), rng.uniform(0.08, 0.2), rng.uniform(0.18, 0.4)) for _ in range(9)]
+    butt = [la + math.pi + rng.uniform(-0.4, 0.4)] + [rng.uniform(0, 6.28) for _ in range(3)]
+
+    def mod_z(z, th):
+        m = 1.0 + 0.055 * math.sin(11 * th + z * 2.4) + 0.03 * math.sin(5 * th - z * 1.4)      # twisted fissures
+        for t0, z0, a, w in bumps:
+            dth = math.atan2(math.sin(th - t0), math.cos(th - t0))
+            m += a * math.exp(-(dth / 0.5) ** 2 - ((z - z0) / w) ** 2)
+        if z < 0.8:
+            k = max(0.0, 1 - max(z, 0.0) / 0.8) ** 1.6
+            m += 0.34 * k * sum(max(0.0, math.cos(th - t0)) ** 6 for t0 in butt)
+        return m
+    tube_mod(mb, pts, rad, 14 if full else 10, "IW_Tree_Bark", lambda i, th: mod_z(pts[i].z - b.z, th))
+    axis = Vector((knuckle.x, knuckle.y, 0))
+
+    def radial(p):
+        return _flat(Vector((p.x, p.y, 0)) - axis)
+
+    def hdist(p):
+        return (Vector((p.x, p.y, 0)) - axis).length
+    # ---- scaffold limbs: heavy, arching up and out
+    hangers = []          # (polyline, f_lo, f_hi, weight): where strand streams hang from
+    tops = []             # (polyline, f_lo, f_hi): where the arching dome shoots stand
+    secs = []
+    nsc = 4 if full else 3
+    a0 = la + rng.uniform(-0.3, 0.3)
+    for i in range(nsc + 1):       # nsc spreading scaffolds and one near-upright leader that fills the top of the dome
+        lead = i == nsc
+        az = a0 + 2 * math.pi * i / nsc + rng.uniform(-0.35, 0.35)
+        dh = Vector((math.cos(az), math.sin(az), 0))
+        el = math.radians(rng.uniform(74, 82) if lead else rng.uniform(48, 66))
+        S0 = knuckle + dh * 0.06 * s_ - Z * rng.uniform(0.0, 0.2) * s_
+        E = Vector((axis.x, axis.y, b.z)) + dh * (rng.uniform(0.3, 0.6) if lead else rng.uniform(1.0, 1.6)) * s_ \
+            + Z * rng.uniform(0.86, 0.93) * H
+        Ls = (E - S0).length
+        t0 = dh * math.cos(el) + Z * math.sin(el)
+        tE = (dh * 0.85 + Z * 0.25).normalized()
+        sc = _gnarl(rng, _bez(S0, S0 + t0 * Ls * 0.42, E - tE * Ls * 0.38, E, 9 if full else 6), 0.09 * s_)
+        r0 = rng.uniform(0.13, 0.16) * s_ * (0.75 if lead else 1.0)
+        tube(mb, sc, [r0 * (1.25 - 0.25 * min(1, k / 2)) * (1 - 0.62 * k / (len(sc) - 1)) for k in range(len(sc))],
+             7 if full else 6, "IW_Tree_Bark")
+        tops.append((sc, 0.62, 1.0))
+        hangers.append((sc, 0.6, 1.0, 0.7))
+        # secondary limbs: rise, arch over and droop outwards; the last one continues the scaffold tip
+        ns = (2 if lead else 3) if full else 2
+        fs = sorted(rng.uniform(0.38, 0.92) for _ in range(ns)) + [1.0]
+        sgn = rng.choice((-1, 1))
+        for j, f in enumerate(fs):
+            q0, tg = _along(sc, f)
+            if f < 1.0:
+                sgn = -sgn
+                az2 = math.atan2(dh.y, dh.x) + sgn * rng.uniform(0.35, 1.1)
+                el2 = math.radians(rng.uniform(22, 50))
+                L2 = rng.uniform(1.2, 2.0) * s_
+            else:
+                az2 = math.atan2(dh.y, dh.x) + rng.uniform(-0.25, 0.25)
+                el2 = math.radians(rng.uniform(5, 25))
+                L2 = rng.uniform(1.4, 2.1) * s_
             d2 = Vector((math.cos(az2), math.sin(az2), 0))
-            apex = m + d2 * R * 0.35 + Vector((0, 0, 0.12 * H))
-            tip = m + d2 * R * 0.72 + Vector((0, 0, -0.02 * H))
-            q1 = branch(mb, rng, m, apex, rt * 0.2, rt * 0.12, sides=4, segs=3, bend=0.05)
-            q2 = branch(mb, rng, apex, tip, rt * 0.12, rt * 0.05, sides=3, segs=3, bend=0.05)
-            arcs.append(q1[1:] + q2[1:])
-    # strands along the arcs
-    u0, v0, u1, v1 = QUAD[PLANT_WILLOW]
-    c = fork + Vector((0, 0, 0.25 * H))
-    ns = int(360 * detail)
-    total = sum(sum((a[i + 1] - a[i]).length for i in range(len(a) - 1)) for a in arcs)
-    for k in range(ns):
-        # pick a point uniformly along all arcs
-        x = rng.uniform(0, total)
-        for a in arcs:
-            L = sum((a[i + 1] - a[i]).length for i in range(len(a) - 1))
-            if x <= L:
+            Q3 = q0 + d2 * L2 * 0.82 + Z * rng.uniform(-0.25, 0.12) * L2
+            reach = hdist(Q3)
+            if reach > 0.86 * R:                               # stay inside the crown radius
+                Q3 = Q3 - radial(Q3) * (reach - 0.86 * R)
+            t0 = (d2 * math.cos(el2) + Z * math.sin(el2)).normalized()
+            tE = (d2 * 0.55 - Z * 0.8).normalized()
+            L2 = (Q3 - q0).length
+            sp = _gnarl(rng, _bez(q0, q0 + t0 * L2 * 0.45, Q3 - tE * L2 * 0.3, Q3, 6 if full else 4), 0.05 * s_)
+            rr = r0 * (0.5 if f < 1 else 0.42) * (1 - 0.55 * f)
+            tube(mb, sp, [max(0.011, rr * (1 - 0.75 * k / (len(sp) - 1))) for k in range(len(sp))], 4,
+                 "IW_Tree_Bark")
+            secs.append(sp)
+            hangers.append((sp, 0.35, 1.0, 1.0))
+            tops.append((sp, 0.0, 0.55))
+    # tertiary hangers: short arcs off the secondaries, rising a little, then over and down
+    for sp in secs:
+        for k in range(rng.randint(2, 3) if full else 1):
+            q0, tg = _along(sp, rng.uniform(0.2, 0.85))
+            d3 = _flat(_rot(_flat(tg), Z, rng.choice((-1, 1)) * rng.uniform(0.4, 1.2)) + radial(q0) * 0.6)
+            el3 = math.radians(rng.uniform(5, 30))
+            L3 = rng.uniform(0.5, 1.1) * s_
+            Q3 = q0 + d3 * L3 * 0.85 - Z * rng.uniform(0.0, 0.3) * L3
+            if hdist(Q3) > 0.92 * R:
+                Q3 = Q3 - radial(Q3) * (hdist(Q3) - 0.92 * R)
+            t0 = (d3 * math.cos(el3) + Z * math.sin(el3)).normalized()
+            tw = _bez(q0, q0 + t0 * L3 * 0.45, Q3 + Z * L3 * 0.15, Q3, 3)
+            tube(mb, tw, [0.012 * s_, 0.009 * s_, 0.006 * s_, 0.004 * s_], 3, "IW_Tree_Bark")
+            hangers.append((tw, 0.25, 1.0, 0.8))
+    # ---- strand streams
+    gw = _flat(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)))       # the breeze most streams lean with
+    lens = [sum((h[0][i + 1] - h[0][i]).length for i in range(len(h[0]) - 1)) * (h[2] - h[1]) * h[3] for h in hangers]
+    tot = sum(lens)
+
+    def pick(rng):
+        x = rng.uniform(0, tot)
+        for h, l in zip(hangers, lens):
+            if x <= l:
+                return h
+            x -= l
+        return hangers[-1]
+
+    def strand_card(q, out, L, sway, side, w, ln, arch=0.1):
+        """One hanging strand card from twig point q: out of the twig, then nearly plumb, swaying more towards the end."""
+        fs = (1.0, 0.5, 0.1) if L > 1.3 else (1.0, 0.3)         # 12 / 8 triangles (double-sided)
+        rows = [q + out * (arch + 0.06 * f) + sway * f * f - Z * (L * f) for f in fs] + [q + Z * 0.02]
+        tw = rng.uniform(-0.45, 0.45)
+        sides = [_rot(side, Z, tw * f) for f in fs] + [side]
+        ws = [w * 0.8] + [w * 0.97] * (len(fs) - 1) + [w * 0.6]
+        bent_card(mb, rows, sides, ws, _willow_rect(rng, L), "IW_Tree_PlantAtlas", ln)
+
+    n_streams = int(120 * detail)
+    for k in range(n_streams):
+        pl, f0, f1, _ = pick(rng)
+        p0, tg = _along(pl, f0 + (f1 - f0) * math.sqrt(rng.random()))
+        rd = radial(p0)
+        outer = min(1.0, hdist(p0) / (0.62 * R))
+        drop = p0.z - b.z
+        u = rng.random()
+        if u < 0.16:                                   # short tuft high up (gaps in the curtain, ragged hem)
+            L = rng.uniform(0.5, 1.1) * s_
+        else:
+            hem = (0.3 + 1.7 * rng.random() ** 1.6) * s_ if outer > 0.8 else rng.uniform(1.3, 2.8) * s_
+            L = min(max(0.6 * s_, drop - hem), 3.7 * s_)
+        if rng.random() < 0.34:                        # streams that swing their own way
+            sw = _flat(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0))) * rng.uniform(0.15, 0.4) * s_
+        else:
+            sw = gw * rng.uniform(0.06, 0.18) * s_ + rd * rng.uniform(0.0, 0.08) * s_
+        base_side = _rot(Vector((-rd.y, rd.x, 0)), Z, rng.uniform(-0.8, 0.8))
+        ln = tuple((rd * 0.8 + Z * 0.45).normalized())
+        nc = rng.choice((2, 3, 3, 4)) if full else 2
+        for c in range(nc):
+            q = p0 + tg * rng.uniform(-0.18, 0.18) * s_ + Vector((rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), 0))
+            Lc = min(L * rng.uniform(0.7, 1.08), q.z - b.z - 0.25)
+            out = _flat(rd * 0.75 + _flat(tg) * 0.25 * rng.uniform(-1, 1))
+            side = _rot(base_side, Z, rng.uniform(-0.7, 0.7))
+            strand_card(q, out, Lc, sw * rng.uniform(0.8, 1.2), side, WILLOW_WC * rng.uniform(0.85, 1.1) * s_ ** 0.5, ln,
+                        arch=rng.uniform(0.05, 0.16))
+    # ---- dome: short shoots arching up and over the limb tops (rounded crown silhouette)
+    def dome_shoot(q, tg):
+        rd = radial(q)
+        out = _flat(rd * 0.7 + _flat(tg) * rng.uniform(-0.5, 0.5))
+        h = rng.uniform(0.95, 1.5) * s_
+        rows = [q + out * 0.58 * h - Z * 0.5 * h, q + out * 0.3 * h + Z * 0.1 * h, q - Z * 0.02]
+        side = _rot(Vector((-out.y, out.x, 0)), Z, rng.uniform(-1.1, 1.1))
+        w = WILLOW_WC * rng.uniform(0.8, 1.0) * s_ ** 0.5
+        bent_card(mb, rows, [side] * 3, [w * 0.8, w, w * 0.5], _willow_rect(rng, h), "IW_Tree_PlantAtlas",
+                  tuple((rd * 0.5 + Z * 0.8).normalized()))
+    for sc in [t[0] for t in tops if t[1] > 0.5]:          # every scaffold tip is covered (no bare spikes over the dome)
+        for f in (0.93, 1.0):
+            dome_shoot(*_along(sc, f))
+    tl = [sum((t[0][i + 1] - t[0][i]).length for i in range(len(t[0]) - 1)) * (t[2] - t[1]) for t in tops]
+    ttot = sum(tl)
+    for k in range(int(96 * detail)):
+        for tries in range(8):                       # anchors in the upper crown only (the dome over the limb tops)
+            x = rng.uniform(0, ttot)
+            for t, l in zip(tops, tl):
+                if x <= l:
+                    break
+                x -= l
+            q, tg = _along(t[0], t[1] + (t[2] - t[1]) * rng.random())
+            if q.z - b.z > 0.68 * H:
                 break
-            x -= L
-        for i in range(len(a) - 1):
-            sl = (a[i + 1] - a[i]).length
-            if x <= sl:
-                p0 = a[i].lerp(a[i + 1], x / max(sl, 1e-6))
-                break
-            x -= sl
-        radial = Vector((p0.x - b.x, p0.y - b.y, 0))
-        rdist = radial.length
-        radial = radial.normalized() if rdist > 1e-3 else Vector((1, 0, 0))
-        tang = Vector((-radial.y, radial.x, 0))
-        outer = min(1.0, rdist / (R * 0.75))
-        hang = (p0.z - b.z) - rng.uniform(0.55, 0.9) * s_ - (1 - outer) * rng.uniform(0.6, 1.6) * s_
-        hang = max(0.6, hang)
-        w = rng.uniform(0.13, 0.22) * s_ ** 0.5
-        su = rng.uniform(u0, u1 - (u1 - u0) * 0.24)
-        sub = (su, v0, su + (u1 - u0) * 0.24, v1)          # a quarter of the cell: 5-7 hanging shoots
-        sway = tang * rng.uniform(-0.12, 0.12) + radial * rng.uniform(0.0, 0.1)
-        r1 = p0 + radial * rng.uniform(0.08, 0.2) - Vector((0, 0, hang * 0.18))
-        r2 = r1 + radial * 0.05 + sway * 0.5 - Vector((0, 0, hang * 0.42))
-        r3 = r2 + sway - Vector((0, 0, hang * 0.40))
-        side = tang * math.cos(rng.uniform(-0.5, 0.5)) + radial * math.sin(rng.uniform(-0.5, 0.5))
-        ln = tuple((radial + Vector((0, 0, 0.35))).normalized())
-        rows = [r3, r2, r1, p0 + Vector((0, 0, 0.03))]
-        bent_card(mb, rows, [side] * 4, [w * 0.8, w, w, w * 0.7], sub, "IW_Tree_PlantAtlas", ln)
-        if rng.random() < 0.3:
-            side2 = side.cross(Vector((0, 0, 1))).normalized()
-            bent_card(mb, rows, [side2] * 4, [w * 0.7, w * 0.9, w * 0.9, w * 0.6], (sub[2], v0, sub[0], v1), "IW_Tree_PlantAtlas", ln)
+        dome_shoot(q, tg)
+    # ---- epicormic sprouts hanging from the knuckle and the upper bole
+    for k in range(4 if full else 2):
+        th = rng.uniform(0, 2 * math.pi)
+        z = rng.uniform(1.3, 0.97 * fz / s_) * s_
+        c = min(pts, key=lambda p: abs(p.z - b.z - z))
+        d = Vector((math.cos(th), math.sin(th), 0))
+        q = c + d * rt * 1.05
+        strand_card(q, d, rng.uniform(0.5, 0.9) * s_, d * 0.05, Vector((-d.y, d.x, 0)), WILLOW_WC * 0.8, tuple((d + Z * 0.3).normalized()),
+                    arch=0.08)
 
 
 def tree_bamboo(mb, rng, base, H, R, detail=1.0):
@@ -600,8 +790,11 @@ def weeds_patch(mb, rng, base, H, R, grass=False, clumps=14):
 # Cards inside a clump radiate out from the clump centre (twig base inwards, the spray of the atlas outwards). Custom normals blend
 # the crown's and the clump's outward direction (clumps shade as volumes inside a crown volume).
 
-def branch(mb, rng, a, b, r0, r1, sides=4, segs=3, bend=0.10, sag=0.0, mat="IW_Tree_Bark"):
-    """Bent tube from a to b (random lateral bends of `bend` x length, optional sag (+ up / - down) at the middle)."""
+def branch(mb, rng, a, b, r0, r1, sides=4, segs=3, bend=0.10, sag=0.0, mat="IW_Tree_Bark", t0=None, extra=3):
+    """Bent tube from a to b (one smooth random bow of `bend` x length, optional sag (+ up / - down) at the middle).
+    U1 round 3 (REVIEW_U1_1 N4, limb kinks): the per-vertex random jitter became two smooth harmonics (the same random draws, so
+    every tree keeps its layout), long branches get more rings (about one per 0.5 m, up to segs + extra), and t0 (unit start
+    tangent, e.g. the parent limb's direction) bends the start of the branch out of its parent instead of a hard corner."""
     a, b = Vector(a), Vector(b)
     L = (b - a).length
     if L < 1e-3:
@@ -609,16 +802,24 @@ def branch(mb, rng, a, b, r0, r1, sides=4, segs=3, bend=0.10, sag=0.0, mat="IW_T
     d = (b - a) / L
     p1 = Vector((-d.y, d.x, 0)).normalized() if abs(d.z) < 0.95 else Vector((1, 0, 0))
     p2 = d.cross(p1)
-    pts, radii = [], []
     phi = rng.uniform(0, 2 * math.pi)
-    bow = p1 * math.cos(phi) + p2 * math.sin(phi)          # one smooth bow per branch plus a small wiggle (no zigzag)
-    for i in range(segs + 1):
-        t = i / segs
-        off = Vector((0, 0, 0))
-        if 0 < i < segs:
-            off = (bow + (p1 * rng.uniform(-1, 1) + p2 * rng.uniform(-1, 1)) * 0.3) * bend * L * math.sin(math.pi * t) \
-                + Vector((0, 0, sag * L * math.sin(math.pi * t)))
-        pts.append(a.lerp(b, t) + off)
+    bow = p1 * math.cos(phi) + p2 * math.sin(phi)
+    w = [(rng.uniform(-1, 1), rng.uniform(-1, 1)) for _ in range(1, segs)]
+    zero = Vector((0, 0, 0))
+    wob = (p1 * w[0][0] + p2 * w[0][1]) * 0.3 if w else zero
+    wob2 = (p1 * w[-1][0] + p2 * w[-1][1]) * 0.12 if len(w) > 1 else zero
+    n = max(segs, min(segs + extra, int(math.ceil(L / 0.5))))
+    ctrl = a + (Vector(t0).normalized() * 0.55 + d * 0.45).normalized() * L * 0.4 if t0 is not None else None
+    pts, radii = [], []
+    for i in range(n + 1):
+        t = i / n
+        if ctrl is not None:                 # quadratic bezier a -> ctrl -> b (tangent-continuous with the parent)
+            base = a * (1 - t) ** 2 + ctrl * 2 * (1 - t) * t + b * t * t
+        else:
+            base = a.lerp(b, t)
+        s1 = math.sin(math.pi * t)
+        off = ((bow + wob) * s1 + wob2 * math.sin(2 * math.pi * t)) * bend * L + Vector((0, 0, sag * L * s1))
+        pts.append(base + off)
         radii.append(r0 + (r1 - r0) * t)
     tube(mb, pts, radii, sides, mat)
     return pts
@@ -687,18 +888,19 @@ def _attach(rng, mb, limbs_pts, p, rc, r_br, sides, segs=3):
     """Branch from the nearest limb point (any order) into clump p, ending inside the clump; thickness grows with length."""
     best = None
     for pts in limbs_pts:
-        for q in pts[1:]:
-            dd = (q - p).length - 0.15 * q.z * 0
+        for i, q in enumerate(pts[1:], 1):
+            dd = (q - p).length
             if best is None or dd < best[0]:
-                best = (dd, q)
+                best = (dd, q, (pts[i] - pts[i - 1]).normalized())
     if best is None:
         return
-    a = best[1]
+    a, tg = best[1], best[2]
     e = p - (p - a).normalized() * rc * 0.25
     L = (e - a).length
     if L > 0.15:
         r0 = max(0.012, min(r_br, 0.012 + 0.012 * L))
-        branch(mb, rng, a, e, r0, r0 * 0.4, sides=sides, segs=max(segs, 3), bend=0.16, sag=0.06)
+        # U1 round 3: leaves its limb along the limb's direction (no polyline corner where twig meets limb), bends less
+        branch(mb, rng, a, e, r0, r0 * 0.4, sides=sides, segs=max(segs, 3), bend=0.10, sag=0.04, t0=tg)
 
 
 def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False):
@@ -742,24 +944,32 @@ def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False):
         if style == "cherry":
             end.z = min(end.z, c.z + rz * 0.1)
         z0 = top - Vector((0, 0, rng.uniform(0, 0.12) * fork))
-        pts = branch(mb, rng, z0, end, r_trunk * 0.62, r_trunk * 0.22, sides=6 if full else 4, segs=5 if full else 3,
+        pts = branch(mb, rng, z0, end, r_trunk * 0.62, r_trunk * (0.12 if style == "cherry" else 0.22), sides=6 if full else 4, segs=5 if full else 3,
                      bend=0.13 if style == "cherry" else 0.07, sag=0.05 if style == "cherry" else 0.0)
         limbs_pts.append(pts)
         # a second-order fork half way: more visible structure under the crown
         if full or i % 2 == 0:
             m = pts[len(pts) // 2]
             az2 = az + rng.choice((-1, 1)) * rng.uniform(0.5, 0.9)
-            d2 = Vector((math.cos(az2), math.sin(az2), math.tan(el) * 0.8)).normalized()
-            pts2 = branch(mb, rng, m, m + d2 * reach * 0.55, r_trunk * 0.3, r_trunk * 0.12, sides=4, segs=3, bend=0.1)
+            # U1 r3: cherry forks rise into the crown (round 2 left them ending as bare stubs under it)
+            d2 = Vector((math.cos(az2), math.sin(az2), math.tan(min(el + 0.45, 1.15)) if style == "cherry" else math.tan(el) * 0.8)).normalized()
+            pts2 = branch(mb, rng, m, m + d2 * reach * 0.55, r_trunk * 0.3, r_trunk * 0.12, sides=4, segs=3, bend=0.1,
+                          t0=pts[len(pts) // 2 + 1] - m)
             limbs_pts.append(pts2)
     rc = R * rcf
     cl = _sample_clumps(rng, ncl, c, rx, ry, rz, rc, zmin=zmin, vase=vase, spacing=1.15)
     n_cards = 22 if full else 15
     for p, rk in cl:
-        _attach(rng, mb, limbs_pts, p, rk, r_trunk * 0.16, 4 if full else 3, segs=3 if full else 2)
         if style == "cherry" and (p - c).length > 0.7 * R:
-            p = p - Vector((0, 0, rk * 0.35))   # drooping outer clumps
+            p = p - Vector((0, 0, rk * 0.35))   # drooping outer clumps (U1 r3: before the attach, so no twig ends in the air)
+        _attach(rng, mb, limbs_pts, p, rk, r_trunk * 0.16, 4 if full else 3, segs=3 if full else 2)
         leaf_clump(mb, rng, p, rk, n_cards, rk * 1.25, QUAD[LEAF_BROAD], c, crown_r, flat=flat)
+    if full:     # U1 round 3 (REVIEW_U1_1 N4): a limb or fork end that no clump covers gets its own small clump (no bare stubs)
+        for pts in limbs_pts:
+            tip = pts[-1]
+            if all((tip - p).length > rk * 0.9 for p, rk in cl):
+                leaf_clump(mb, rng, tip + (tip - pts[-2]).normalized() * rc * 0.2, rc * 0.48, 10, rc * 0.7, QUAD[LEAF_BROAD], c,
+                           crown_r, flat=flat)
     # inner shade clumps along the scaffolds (no sky through the very centre at dusk)
     for k in range(4 if full else 2):
         pts = limbs_pts[k % len(limbs_pts)]
@@ -880,8 +1090,8 @@ def tree_ginkgo(mb, rng, base, H, R, detail=1.0):
         L = R * rng.uniform(0.75, 0.9)
         e1 = a + dh * L * 0.55 + Vector((0, 0, L * 0.12))
         e2 = a + dh * L + Vector((0, 0, L * 0.42))
-        p1 = branch(mb, rng, a, e1, ra * 0.42, ra * 0.30, sides=8 if full else 5, segs=4, bend=0.05, sag=-0.04)
-        p2 = branch(mb, rng, e1, e2, ra * 0.30, ra * 0.12, sides=6 if full else 4, segs=4, bend=0.08, sag=0.03)
+        p1 = branch(mb, rng, a, e1, ra * 0.42, ra * 0.30, sides=8 if full else 5, segs=4, bend=0.05, sag=-0.04, extra=0)
+        p2 = branch(mb, rng, e1, e2, ra * 0.30, ra * 0.12, sides=6 if full else 4, segs=4, bend=0.08, sag=0.03, extra=0)
         for f in (0.3, 0.55, 0.8):
             q = p1[0].lerp(p1[-1], f)
             chichi(mb, rng, q - Vector((0, 0, ra * 0.3)), rng.uniform(0.25, 0.8), ra * rng.uniform(0.07, 0.11))
@@ -890,7 +1100,7 @@ def tree_ginkgo(mb, rng, base, H, R, detail=1.0):
             m = p2[len(p2) // 2]
             az2 = az + (1 if s_ else -1) * rng.uniform(0.6, 1.0)
             d2 = Vector((math.cos(az2), math.sin(az2), rng.uniform(0.3, 0.7))).normalized()
-            q2 = branch(mb, rng, m, m + d2 * L * 0.38, ra * 0.12, ra * 0.05, sides=4, segs=3, bend=0.1)
+            q2 = branch(mb, rng, m, m + d2 * L * 0.38, ra * 0.12, ra * 0.05, sides=4, segs=3, bend=0.1, extra=0)
             spurs(q2, R * 0.19, f0=0.15, step=1.1)
     # chichi on the trunk itself (an old tree's mark)
     for k in range(4):
@@ -911,7 +1121,7 @@ def tree_ginkgo(mb, rng, base, H, R, detail=1.0):
         d = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
         e = a + d * (L / max(0.4, math.cos(el)))
         e = a + (e - a) * (L / max(1e-3, Vector((e.x - a.x, e.y - a.y, 0)).length))
-        pts = branch(mb, rng, a, e, max(0.05, ra * 0.32), 0.04, sides=5 if full else 4, segs=4, bend=0.06)
+        pts = branch(mb, rng, a, e, max(0.05, ra * 0.32), 0.04, sides=5 if full else 4, segs=4, bend=0.06, extra=0)
         rk = R * 0.19 * (1.1 - 0.35 * t)
         spurs(pts, rk, f0=0.18 if t < 0.66 else 0.35, step=1.15 if t < 0.66 else 1.5)
         z += rng.uniform(0.6, 0.95) * H / 28.0

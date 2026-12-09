@@ -40,6 +40,13 @@ VIEWS = {
     "r2_gate": (45.56, -37.73, 1.6, 204.0, -8.0, 60.0),   # b_lar_03: gate pier with intercom / mailbox / blank plate, pad
     "r2_mlse": (31.76, 70.27, 1.6, 50.0, -4.0, 60.0),     # mound-lane south-east houses b_mlse_04..08 along the lane
     "r2_pole": (-1.2, 2.6, 1.6, 12.0, 14.0, 60.0),        # origin spawn: garage shutter box / canopy beside pole_r122_L01
+    # U1 round 3 (review U1-2 Buildings 1, coplanar faces): close-ups at eye height 1.6 m of the spots the review named
+    "r3_eave_origin": (18.5, 9.5, 1.6, 312.0, 44.7, 55.0),     # origin spawn: J-tile eave corner of b_origin_juniper_house
+    "r3_eave_p1sl": (-36.5, -23.0, 1.6, 112.3, 43.5, 55.0),    # J-tile eave of b_p1sl_01 (-32.6, -24.6, 5.6)
+    "r3_gable": (26.02, -36.58, 1.6, 171.5, 46.7, 55.0),       # gable verge / barge board / fascia corner of b_lar_02 (west)
+    "r3_balcony": (381.7, 31.99, 1.6, 227.6, 16.8, 55.0),      # balcony slab, upstand, railing, sash sill of b_eastr_00
+    "r3_pier": (35.4, -35.35, 1.6, 350.2, -11.2, 50.0),        # gate pier of b_lal_01: wall footing / capping / fence ends
+    "r3_condo": (-185.33, -40.48, 1.6, 325.0, 31.5, 60.0),     # condo tower balcony bands and fins
 }
 CAR_VIEWS = {"r2_lane", "r2_gate", "r2_mlse"}    # these views also place the layout cars (Prop_Instances.json FBX)
 

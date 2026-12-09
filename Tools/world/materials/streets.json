@@ -133,7 +133,7 @@
   ]
  },
  "IW_Car_Body": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.86,
    0.86,
@@ -152,7 +152,7 @@
   ]
  },
  "IW_Car_Body_Black": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.04,
    0.04,
@@ -171,7 +171,7 @@
   ]
  },
  "IW_Car_Body_Cream": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.84,
    0.78,
@@ -190,7 +190,7 @@
   ]
  },
  "IW_Car_Body_DarkBlue": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.09,
    0.13,
@@ -209,7 +209,7 @@
   ]
  },
  "IW_Car_Body_Grey": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.38,
    0.39,
@@ -228,7 +228,7 @@
   ]
  },
  "IW_Car_Body_PaleBlue": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.62,
    0.73,
@@ -247,7 +247,7 @@
   ]
  },
  "IW_Car_Body_PaleGreen": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.66,
    0.78,
@@ -266,7 +266,7 @@
   ]
  },
  "IW_Car_Body_PinkBeige": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.84,
    0.71,
@@ -285,7 +285,7 @@
   ]
  },
  "IW_Car_Body_Red": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.55,
    0.08,
@@ -304,7 +304,7 @@
   ]
  },
  "IW_Car_Body_Silver": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.62,
    0.63,
@@ -323,7 +323,7 @@
   ]
  },
  "IW_Car_Body_White": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
    0.86,
    0.86,

@@ -74,6 +74,23 @@ Objects without collider by name: `Streets_Poles_detail`, `Streets_Roads_*_detai
 - Kit: post box, pay machine, garbage net, gas cylinders, water heater, planter, cone, bicycle rebuilt (bevels, thickness, details).
 - Preview: views `u_paint u_tomare u_lamp u_lantern u_wire u_wire2`, `kit:Prop_A,Prop_B` sheets, `--kitdir DIR` (before sheets).
 
+### U1 round 3 (review U1-2 Streets 1-4, NIT 6): see `streets_U1.md` "Round 3"
+
+- Road layers: every pair of overlapping road surfaces is >= 4 mm apart (`DECAL_STEP`; safe at 40 m with a 24-bit depth buffer and
+  near 0.05 m, at 60 m with near 0.1 m) or merged into one layer without overlap: layer 1 `Z_L1` +4 mm (patches + their seals, trench +
+  seals, crack seals as one mitred strip, seal seams, manhole patch rings, text side layer), layer 2 `Z_PAINT` +8 mm (paint, text,
+  manhole frames, collars). Footprint registries (`World.foot_*`, class `Foot`) keep layer-1 decals off each other, off aprons, gutters,
+  manholes and road text, and keep every decal out of the carriageway of a road that lies as high or higher (`World.upper`).
+- Manholes: patch is a ring round the frame, lid +4 to +14 mm, always visible (`streets_preview.py manholes`).
+- Gutters: `plan_gutters` gives every square metre one owner (priority, then length); `unfold` removes the samples next to bends so no
+  offset strip (gutter, kerb, paint, trench) folds over itself on the inner side; units never span a bend.
+- Paint lines are cut at stop lines, zebra stripes and manholes; text / bicycle arrows are placed in `plan_markings` (arrows 0.2 m inside
+  the edge line, off zebras); stop lines end at the apron; the crossing stop line slides upstream.
+- Junction pads lie under all roads of the junction; `lane_mound` and `p1_south` are 4 mm lower (`TIER_NUDGE`, same-priority overlaps).
+- Checks: `streets_preview.py coplanar [--world DIR] [--sites]` (coplanar-overlap finder: parallel faces < 1 mm and 1-4 mm apart, overlap
+  > 1 cm2; `CP_SITE=x,y,r` lists the pairs at a spot), `streets_preview.py manholes`. Views `u_manhole u_gutter u_arrow`; `--world DIR`
+  renders the Streets FBX of DIR (before renders).
+
 ## Review fixes 2026-12-09
 
 - `Assets/Iwatsuki/Art/Kit/Prop_Colliders.json` (new, written by `streets_kit.py`): per kit FBX the one BoxCollider of its Unity prefab,
@@ -130,8 +147,9 @@ Objects per chunk are split by footstep surface for the unity builder (one colli
 `IW_Lot_Dirt`, `IW_Rail_Ballast` Grass, `IW_Fence_Board` Wood; everything else falls to the keyword rule (Paving).
 
 Surface heights: roads in 1 cm tiers so overlapping junctions never z-fight (Pref Rd 2 0.00, Route 122 -0.01, west leg -0.02,
-railway road / P1 south -0.03, lanes -0.04, backdrop -0.05), junction pads 5 mm under the highest road, lots -0.06,
-base -0.08, paint +8 mm, decals +4-5 mm, pavements at `kerb_height`. UVs in metres; tiling per material in streets.json.
+railway road -0.03, P1 south -0.034, lanes -0.04, lane_mound -0.044, backdrop -0.05), junction pads 5 mm under the lowest road of the
+junction (4 mm steps where pads overlap), lots -0.06, base -0.08, paint +8 mm, decals +4 mm (round 3: one layer, no overlaps),
+L-gutter apron +7-14 mm, pavements at `kerb_height`. UVs in metres; tiling per material in streets.json.
 
 ## Invented names on streets props
 

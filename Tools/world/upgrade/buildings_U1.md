@@ -174,3 +174,70 @@ its pad with cut joint), `buildings_r2_mlse_r2.png` (mound-lane houses, pierced 
   integration 5).
 - Not done: 戸袋 pockets, apartment stairs still alpha rails, E apartment block fronts (`front.wall` "block" on 6 core E
   buildings is still not built by any builder), carport roofs are not lit at night.
+
+## Round 3 (review U1-2 Buildings 1-3, 2026-12-09)
+
+Same one command: `/home/user/bpyvenv/bin/python Tools/world/blender/buildings.py` (textures + 12 chunks + registry, ~40 s).
+The rng sequences are untouched: windows 1508, lit 238, evening-only 193, night-only 117, amado closed 115 (as rounds 1-2).
+No texture and no registry change (`git diff` on `Bldg_*` textures and `buildings.json`: empty), so no albedo change.
+
+### Coplanar faces (Buildings 1, SHOULD)
+
+New tool `Tools/world/blender/buildings_zfight.py` (builds in memory, or `--fbx` reads the exported chunks; `--module-dir=<dir>`
+builds with an older `buildings.py` for before / after). A pair = two polygons (same or different object) whose planes coincide
+(normals within 0.6 deg, same facing, corners of the smaller face < 1 mm from the larger face's plane) and whose overlap
+(exact convex clipping, summed per polygon pair) is > 1 cm². "Visible" = a camera on the normal sees a sample point of the overlap
+(Unity-like: faces turned away from the camera are culled; a face turned towards it within 0.5 m, or anywhere on the same
+building, hides the point; under the terrain = hidden). Visible pairs whose two faces have the same material and the same UV at the
+overlap are counted apart ("same-UV": same albedo, but different lightmap charts in Unity). Backdrop chunks left out.
+
+| 8 core + landmark chunks (251 objects, 564 k tris) | Round 2 | Round 3 |
+|---|---|---|
+| coplanar polygon pairs > 1 cm² (hidden or not) | 29,193 | 8,943 (all hidden but 12) |
+| **visible, different material or UV (flicker)** | **9,267** (96 m²) | **3** (0.005 m²) |
+| visible, same material and UV | 4,043 | 9 (each <= 9 cm²) |
+| same, reviewer tolerance 1.5 mm (flicker) | 9,997 | 7 |
+| exported FBX re-read (`--fbx`) | | 3 / 9 (same) |
+
+Fixed at the source in `buildings.py` (all marked `r3`):
+
+| Where (round-2 visible pairs) | Cause | Fix |
+|---|---|---|
+| J-tile eave lips, every tiled eave incl. `b_origin_juniper_house` at the origin spawn, `b_p1sl_01` (4,606) | lip roll's end cap in the plane of the first course riser | lips 4 mm proud of the riser (`eave_lips`) |
+| gutter brackets (2,042) | bracket top / bottom 1 mm from the bead's | brackets 3 mm lower |
+| hip-corner gutters (120) | crossing runs at one height | every second run 3 mm lower |
+| window sills / guide rails (760) | rail bottom = sill bottom | rails 6 mm below the sill |
+| shutter-box slot ends (240) | slot end caps in the box end caps | slot 3 mm shorter each end |
+| meters, water heater, vent hood (~700) | panels 1-2 mm off the box face | 3-4 mm |
+| balcony drip groove (107, 5.4 m²) | strip 1 mm under the slab | 3 mm |
+| balcony railings on upstands, corner rails (~330) | end posts in the upstand end faces; front and return rails crossing at one height | posts 5 mm inside; returns 3 mm lower |
+| gable barge boards / fascia on tile and slate verges (307, up to 0.25 m² each) | board face in the slab's verge face, board end in the eave face, gutter end caps in the board face | board 4 mm proud of the verge and 5 mm past the eave line |
+| fascia bottom strips at hip corners | overlapping squares | mitred |
+| gate piers: footing / capping ends, fence end posts and rails (~120) | runs ended in the pier face | runs stop 4 cm inside the pier; fence rails 3 mm inside the end posts |
+| block walls: side-return footing / front footing; pierced-row webs at run ends; pad cut joints | shared top planes / end planes | side-return footing +3 mm, front footing 5 mm past it, webs 2 mm inside the run ends, lengthwise joint 2 mm higher |
+| corner L-trims, foundation drip strip (~600) | leg end in the other leg's face | legs 10 / 12 mm proud; strips end 2 mm off the neighbour's face |
+| porch steps, sliding gate, carport, shopfront mullions, sash rails | stacked end caps / shared faces | 2-5 mm offsets |
+| `b_origin_white_office`, `b_builder_office` base (3-4 m² each) | base band in the wall plane | plinth 10 mm proud |
+| pilotis floors (`b_p2_clinic`, `b_r122n_12`) | floor edge in the column faces | 5 mm inset; clinic back column moved 5 cm |
+| apartment stair posts (`b_lbr_00`, `b_mlse_07`) | post faces in the slab / parapet ends | posts 5 mm fatter |
+| condo tower fins (182, 38 m²) | fin front = parapet front | fins 4 mm proud |
+| station deck / towers / columns, bell tower step / beams / posts, scaffold ledgers, overlapping box-house windows | shared planes, duplicated corner posts | offsets, one corner post, ledgers 4 mm thinner, narrower windows where slots are closer than 1.2 m |
+
+Left (3 + 9): gutter / soffit faces of two neighbouring houses that overlap (`b_lbl_00` / `b_lbl_01`, `b_southr_00` / `b_southr_01`:
+the layout puts their eaves into each other), and nine same-material sash / trim bits of 1-9 cm².
+
+Triangles: 578,770 -> 578,566 (largest chunk Bldg_BackLanes 138,440; budget 300 k). Check `check_clearance.py` (layout owner's,
+run on the new FBX): 0 car hits; its 130 prop / lamp hits are the layout MUST (bicycles etc.), not changed by this round.
+
+### Renders (Cycles CPU, 960 x 540, 24 samples, eye 1.6 m, `--no-others`)
+
+`Captures/world/upgrade/buildings_{eave_origin,eave_p1sl,gable,balcony,pier,condo}_r3.png`: top row round 2 | round 3, bottom row
+a 2x crop of the yellow box. Views `r3_*` in `buildings_preview.py`. The ray tracer shows a coplanar pair as a seam or a dropout, not
+as Unity's flicker; clearest in `buildings_pier_r3.png` (dark seam of the fence end post in the pier face, gone) and
+`buildings_condo_r3.png` (fins vanishing where they cross the parapets, now continuous).
+
+### NITs
+
+- `Assets/Iwatsuki/Materials/IW_Bldg_ACFront.mat` (+ .meta) is still on disk; it is not in the buildings registry since round 1.
+  Not the buildings owner's file (the material builder / lead deletes it or clears orphans).
+- Not done (stated): 戸袋 pockets, apartment stair alpha rails, E-block fronts, carport roofs unlit at night.

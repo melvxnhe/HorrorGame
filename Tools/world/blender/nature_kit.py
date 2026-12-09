@@ -17,7 +17,7 @@ O = (0.0, 0.0, 0.0)
 KIT = [
     ("Tree_JuniperColumn", "juniper_column", lambda mb, r: NL.tree_juniper(mb, r, O, 2.8, 0.64), "clipped columnar Kaizuka juniper, W§3.1"),
     ("Tree_PineNiwaki", "pine_niwaki", lambda mb, r: NL.tree_pine(mb, r, O, 3.2, 1.3), "cloud-pruned pine, W§3.6"),
-    ("Tree_WeepingWillow", "weeping_willow", lambda mb, r: NL.tree_willow(mb, r, O, 6.0, 3.0), "young weeping willow, W§3.6"),
+    ("Tree_WeepingWillow", "weeping_willow", lambda mb, r: NL.tree_willow(mb, r, O, 6.0, 3.0), "old weeping willow (shidare-yanagi), W§3.6"),
     ("Tree_Ginkgo", "ginkgo", lambda mb, r: NL.tree_ginkgo(mb, r, O, 18.0, 6.0), "large old ginkgo by the bell tower, W§3.7"),
     ("Tree_Cherry", "cherry", lambda mb, r: NL.tree_broadleaf(mb, r, O, 7.0, 3.5, "cherry"), "cherry, summer leaf, W§3.4"),
     ("Tree_Broadleaf_0", "broadleaf", lambda mb, r: NL.tree_broadleaf(mb, r, O, 12.0, 5.0, "zelkova"), "zelkova-like vase crown"),

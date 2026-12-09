@@ -5,7 +5,7 @@
    139.6956013
   ],
   "origin_heading": 49.0,
-  "version": 4,
+  "version": 5,
   "brief": "Tools/world/brief/iwatsuki-world-design-prompt.md",
   "generator": "Tools/world/layout/build_layout.py",
   "seed": 20261208,
@@ -16,7 +16,8 @@
    "Core bounds are the bbox of meta.core_polygon (L-shaped walkable area), larger than the brief's 280 x 200 m estimate because P8/P9 lie 95 m east of P7.",
    "Shop names are invented (Tools/world/layout/NAMES.md); no house numbers, no nameplates.",
    "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail.",
-   "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md)."
+   "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md).",
+   "v5 (U1 r3 prop clearance): bicycles, gas cylinders, water heaters, garbage nets, mirrors, signal arms and other kit props nudged clear of buildings (eaves, canopies), walls and poles (field u1r3_nudge; check_clearance.py checks every prop)."
   ],
   "core_polygon": [
    [
@@ -30299,66 +30300,91 @@
    "id": "pr_bicycle_001",
    "kit": "Prop_Bicycle",
    "pos": [
-    30.33,
+    30.3,
     0.0,
-    2.4
+    2.25
    ],
    "facing": 11.0,
    "variant": 0,
    "label": "V",
-   "in_rack": true
+   "in_rack": true,
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_002",
    "kit": "Prop_Bicycle",
    "pos": [
-    31.01,
+    30.98,
     0.0,
-    2.26
+    2.11
    ],
    "facing": 11.0,
    "variant": 1,
    "label": "V",
-   "in_rack": true
+   "in_rack": true,
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_003",
    "kit": "Prop_Bicycle",
    "pos": [
-    31.7,
+    31.67,
     0.0,
-    2.13
+    1.98
    ],
    "facing": 11.0,
    "variant": 2,
    "label": "V",
-   "in_rack": true
+   "in_rack": true,
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_004",
    "kit": "Prop_Bicycle",
    "pos": [
-    32.39,
+    32.36,
     0.0,
-    1.99
+    1.84
    ],
    "facing": 11.0,
    "variant": 3,
    "label": "V",
-   "in_rack": true
+   "in_rack": true,
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_005",
    "kit": "Prop_Bicycle",
    "pos": [
-    33.07,
+    33.34,
     0.0,
-    1.86
+    1.66
    ],
-   "facing": 11.0,
+   "facing": 346.0,
    "variant": 4,
    "label": "V",
-   "in_rack": true
+   "in_rack": true,
+   "u1r3_nudge": [
+    -0.15,
+    -0.3,
+    -25
+   ]
   },
   {
    "id": "pr_bicyclerack_001",
@@ -30392,15 +30418,20 @@
    "id": "pr_chainbarrier_001",
    "kit": "Prop_ChainBarrier",
    "pos": [
-    16.62,
+    16.65,
     0.0,
-    -10.17
+    -10.02
    ],
    "facing": 11.23,
    "variant": 0,
    "label": "V",
    "width": 6.0,
-   "color": "yellow_black"
+   "color": "yellow_black",
+   "u1r3_nudge": [
+    0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_storepolesign_001",
@@ -30519,11 +30550,16 @@
    "pos": [
     28.57,
     0.0,
-    -37.27
+    -37.57
    ],
    "facing": 0.0,
    "variant": 3,
-   "label": "V"
+   "label": "V",
+   "u1r3_nudge": [
+    -0.3,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_002",
@@ -30568,31 +30604,41 @@
    "id": "pr_vendingmachine_001",
    "kit": "Prop_VendingMachine",
    "pos": [
-    21.43,
+    21.47,
     0.0,
-    -52.72
+    -52.52
    ],
    "facing": 11.23,
    "variant": 1,
    "label": "I",
    "color": "blue_white",
    "lit": true,
-   "group": "vm_store"
+   "group": "vm_store",
+   "u1r3_nudge": [
+    0.2,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_vendingmachine_002",
    "kit": "Prop_VendingMachine",
    "pos": [
-    22.41,
+    22.4,
     0.0,
-    -52.92
+    -52.71
    ],
    "facing": 11.23,
    "variant": 2,
    "label": "I",
    "color": "red",
    "lit": true,
-   "group": "vm_store"
+   "group": "vm_store",
+   "u1r3_nudge": [
+    0.2,
+    0.05,
+    0
+   ]
   },
   {
    "id": "pr_vendingmachine_003",
@@ -30669,9 +30715,9 @@
    "id": "pr_vendingmachine_006",
    "kit": "Prop_VendingMachine",
    "pos": [
-    335.7,
+    335.45,
     0.0,
-    42.76
+    42.59
    ],
    "facing": 145.0,
    "variant": 0,
@@ -30679,15 +30725,20 @@
    "color": "red",
    "lit": true,
    "group": "vm_pref2_recess",
-   "recess": true
+   "recess": true,
+   "u1r3_nudge": [
+    0.0,
+    -0.3,
+    0
+   ]
   },
   {
    "id": "pr_vendingmachine_007",
    "kit": "Prop_VendingMachine",
    "pos": [
-    336.56,
+    336.31,
     0.0,
-    43.37
+    43.2
    ],
    "facing": 145.0,
    "variant": 1,
@@ -30695,7 +30746,12 @@
    "color": "blue_white",
    "lit": true,
    "group": "vm_pref2_recess",
-   "recess": true
+   "recess": true,
+   "u1r3_nudge": [
+    0.0,
+    -0.3,
+    0
+   ]
   },
   {
    "id": "pr_stonebollard_001",
@@ -30956,26 +31012,36 @@
    "id": "pr_acunit_001",
    "kit": "Prop_ACUnit",
    "pos": [
-    112.81,
+    112.77,
     0.0,
-    -9.47
+    -9.41
    ],
    "facing": 281.23,
    "variant": 3,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    0.05,
+    -0.05,
+    0
+   ]
   },
   {
    "id": "pr_gascylinder_001",
    "kit": "Prop_GasCylinder",
    "pos": [
-    201.64,
+    201.49,
     0.0,
-    -22.47
+    -22.44
    ],
-   "facing": 191.23,
+   "facing": 101.23,
    "variant": 0,
    "label": "I",
-   "count": 2
+   "count": 2,
+   "u1r3_nudge": [
+    0.0,
+    -0.15,
+    -90
+   ]
   },
   {
    "id": "pr_psign_002",
@@ -31215,13 +31281,18 @@
    "id": "pr_acunit_002",
    "kit": "Prop_ACUnit",
    "pos": [
-    267.27,
+    267.23,
     0.0,
-    -33.82
+    -33.85
    ],
    "facing": 55.0,
    "variant": 2,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    -0.05,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_gascylinder_002",
@@ -31252,27 +31323,37 @@
    "id": "pr_gascylinder_003",
    "kit": "Prop_GasCylinder",
    "pos": [
-    67.25,
+    67.39,
     0.0,
-    119.53
+    119.38
    ],
-   "facing": 227.0,
+   "facing": 137.0,
    "variant": 0,
    "label": "I",
-   "count": 2
+   "count": 2,
+   "u1r3_nudge": [
+    0.0,
+    0.2,
+    -90
+   ]
   },
   {
    "id": "pr_gascylinder_004",
    "kit": "Prop_GasCylinder",
    "pos": [
-    83.9,
+    84.0,
     0.0,
-    100.55
+    100.44
    ],
-   "facing": 227.0,
+   "facing": 317.0,
    "variant": 0,
    "label": "I",
-   "count": 2
+   "count": 2,
+   "u1r3_nudge": [
+    0.0,
+    0.15,
+    90
+   ]
   },
   {
    "id": "pr_acunit_004",
@@ -31290,73 +31371,103 @@
    "id": "pr_waterheater_001",
    "kit": "Prop_WaterHeater",
    "pos": [
-    53.0,
+    52.78,
     0.0,
-    -52.32
+    -53.45
    ],
    "facing": 101.23,
    "variant": 0,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    0.0,
+    -1.15,
+    0
+   ]
   },
   {
    "id": "pr_acunit_005",
    "kit": "Prop_ACUnit",
    "pos": [
-    61.57,
+    61.67,
     0.0,
-    -52.8
+    -52.82
    ],
    "facing": 101.23,
    "variant": 1,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    0.1,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_waterheater_002",
    "kit": "Prop_WaterHeater",
    "pos": [
-    375.53,
+    375.73,
     0.0,
-    21.35
+    21.24
    ],
    "facing": 145.0,
    "variant": 0,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    0.2,
+    0.1,
+    0
+   ]
   },
   {
    "id": "pr_acunit_006",
    "kit": "Prop_ACUnit",
    "pos": [
-    81.2,
+    80.86,
     0.0,
-    -75.79
+    -75.98
    ],
    "facing": 11.23,
    "variant": 3,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    -0.25,
+    0.3,
+    0
+   ]
   },
   {
    "id": "pr_waterheater_003",
    "kit": "Prop_WaterHeater",
    "pos": [
-    61.1,
+    60.78,
     0.0,
-    -64.32
+    -64.15
    ],
-   "facing": 191.23,
+   "facing": 101.23,
    "variant": 0,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    -0.1,
+    -0.35,
+    -90
+   ]
   },
   {
    "id": "pr_waterheater_004",
    "kit": "Prop_WaterHeater",
    "pos": [
-    61.4,
+    61.36,
     0.0,
-    -73.86
+    -74.06
    ],
    "facing": 191.23,
    "variant": 0,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    0.2,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_pedsignal_001",
@@ -31476,13 +31587,18 @@
    "id": "pr_pedsignal_007",
    "kit": "Prop_PedSignal",
    "pos": [
-    -34.2,
+    -33.95,
     0.0,
-    1.14
+    1.18
    ],
    "facing": 271.64,
    "variant": 0,
-   "label": "V"
+   "label": "V",
+   "u1r3_nudge": [
+    -0.25,
+    -0.05,
+    0
+   ]
   },
   {
    "id": "pr_pedsignal_008",
@@ -31500,15 +31616,20 @@
    "id": "pr_trafficsignalarm_004",
    "kit": "Prop_TrafficSignalArm",
    "pos": [
-    -42.44,
+    -42.09,
     0.0,
-    -0.13
+    -0.14
    ],
    "facing": 181.64,
    "variant": 0,
    "label": "V",
    "arm_length": 3.75,
-   "heads": "horizontal_3"
+   "heads": "horizontal_3",
+   "u1r3_nudge": [
+    0.0,
+    0.35,
+    0
+   ]
   },
   {
    "id": "pr_pedsignal_009",
@@ -31526,27 +31647,37 @@
    "id": "pr_pedsignal_010",
    "kit": "Prop_PedSignal",
    "pos": [
-    221.5,
+    221.53,
     0.0,
-    -35.85
+    -35.7
    ],
    "facing": 191.23,
    "variant": 0,
-   "label": "V"
+   "label": "V",
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_trafficsignalarm_005",
    "kit": "Prop_TrafficSignalArm",
    "pos": [
-    220.05,
+    219.92,
     0.0,
-    -35.46
+    -36.1
    ],
    "facing": 281.23,
    "variant": 0,
    "label": "V",
    "arm_length": 5.25,
-   "heads": "horizontal_3"
+   "heads": "horizontal_3",
+   "u1r3_nudge": [
+    0.0,
+    0.65,
+    0
+   ]
   },
   {
    "id": "pr_pedsignal_011",
@@ -31640,13 +31771,18 @@
    "id": "pr_pedsignal_016",
    "kit": "Prop_PedSignal",
    "pos": [
-    318.63,
+    318.5,
     0.0,
-    25.31
+    25.4
    ],
    "facing": 145.0,
    "variant": 0,
-   "label": "V"
+   "label": "V",
+   "u1r3_nudge": [
+    -0.15,
+    -0.05,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_001",
@@ -31722,15 +31858,20 @@
    "id": "pr_curvemirror_006",
    "kit": "Prop_CurveMirror",
    "pos": [
-    66.7,
+    66.6,
     0.0,
-    108.2
+    108.02
    ],
    "facing": 195.0,
    "variant": 1,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 2
+   "mirrors": 2,
+   "u1r3_nudge": [
+    0.2,
+    -0.05,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_007",
@@ -31778,29 +31919,39 @@
    "id": "pr_curvemirror_010",
    "kit": "Prop_CurveMirror",
    "pos": [
-    82.55,
+    82.23,
     0.0,
-    -35.27
+    -35.38
    ],
    "facing": 225.0,
    "variant": 1,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 2
+   "mirrors": 2,
+   "u1r3_nudge": [
+    0.3,
+    -0.15,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_011",
    "kit": "Prop_CurveMirror",
    "pos": [
-    -11.58,
+    -11.54,
     0.0,
-    30.31
+    30.45
    ],
    "facing": 195.0,
    "variant": 0,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 1
+   "mirrors": 1,
+   "u1r3_nudge": [
+    -0.15,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_012",
@@ -31904,29 +32055,39 @@
    "id": "pr_garbagenet_004",
    "kit": "Prop_GarbageNet",
    "pos": [
-    8.07,
+    8.31,
     0.0,
-    45.86
+    45.6
    ],
    "facing": 317.0,
    "variant": 0,
    "label": "I",
    "net_color": "blue",
-   "schedule_board": true
+   "schedule_board": true,
+   "u1r3_nudge": [
+    -0.35,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_garbagenet_005",
    "kit": "Prop_GarbageNet",
    "pos": [
-    55.06,
+    55.34,
     0.0,
-    89.67
+    89.45
    ],
    "facing": 317.0,
    "variant": 0,
    "label": "I",
    "net_color": "blue",
-   "schedule_board": true
+   "schedule_board": true,
+   "u1r3_nudge": [
+    -0.35,
+    -0.05,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_006",
@@ -31945,39 +32106,54 @@
    "id": "pr_bicycleshelter_001",
    "kit": "Prop_BicycleShelter",
    "pos": [
-    -17.8,
+    -19.76,
     0.0,
-    -1.2
+    -0.81
    ],
    "facing": 11.22,
    "variant": 0,
    "label": "I",
-   "bikes": 5
+   "bikes": 5,
+   "u1r3_nudge": [
+    0.0,
+    2.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycleshelter_002",
    "kit": "Prop_BicycleShelter",
    "pos": [
-    -32.1,
+    -33.6,
     0.0,
     46.0
    ],
    "facing": 270.0,
    "variant": 0,
    "label": "I",
-   "bikes": 5
+   "bikes": 5,
+   "u1r3_nudge": [
+    1.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_noticeboard_001",
    "kit": "Prop_NoticeBoard",
    "pos": [
-    -31.9,
+    -31.7,
     0.0,
     40.5
    ],
    "facing": 270.0,
    "variant": 0,
-   "label": "I"
+   "label": "I",
+   "u1r3_nudge": [
+    -0.2,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_minivan_006",
@@ -32108,14 +32284,19 @@
    "id": "pr_bicycle_009",
    "kit": "Prop_Bicycle",
    "pos": [
-    208.62,
+    207.99,
     0.0,
-    -29.91
+    -30.5
    ],
    "facing": 281.23,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_keicar_014",
@@ -32263,14 +32444,19 @@
    "id": "pr_bicycle_012",
    "kit": "Prop_Bicycle",
    "pos": [
-    341.04,
+    340.63,
     0.0,
-    49.83
+    49.54
    ],
    "facing": 235.0,
    "variant": 4,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_020",
@@ -32289,14 +32475,19 @@
    "id": "pr_bicycle_013",
    "kit": "Prop_Bicycle",
    "pos": [
-    353.7,
+    353.69,
     0.0,
-    58.61
+    57.75
    ],
    "facing": 235.0,
    "variant": 3,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_014",
@@ -32341,27 +32532,37 @@
    "id": "pr_bicycle_016",
    "kit": "Prop_Bicycle",
    "pos": [
-    266.42,
+    266.83,
     0.0,
-    -30.88
+    -30.59
    ],
    "facing": 55.0,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_017",
    "kit": "Prop_Bicycle",
    "pos": [
-    -32.44,
+    -32.4,
     0.0,
-    49.26
+    49.96
    ],
    "facing": 3.47,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.7,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_022",
@@ -32406,14 +32607,19 @@
    "id": "pr_bicycle_018",
    "kit": "Prop_Bicycle",
    "pos": [
-    49.44,
+    49.33,
     0.0,
-    126.47
+    127.39
    ],
    "facing": 47.0,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.55,
+    0.75,
+    0
+   ]
   },
   {
    "id": "pr_minivan_009",
@@ -32436,14 +32642,19 @@
    "id": "pr_bicycle_019",
    "kit": "Prop_Bicycle",
    "pos": [
-    5.35,
+    5.72,
     0.0,
-    42.32
+    42.66
    ],
    "facing": 47.0,
    "variant": 4,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_020",
@@ -32488,14 +32699,19 @@
    "id": "pr_bicycle_021",
    "kit": "Prop_Bicycle",
    "pos": [
-    26.25,
+    26.62,
     0.0,
-    58.53
+    58.87
    ],
    "facing": 47.0,
    "variant": 3,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_026",
@@ -32527,14 +32743,19 @@
    "id": "pr_bicycle_022",
    "kit": "Prop_Bicycle",
    "pos": [
-    38.77,
+    39.17,
     0.0,
-    70.05
+    70.43
    ],
    "facing": 47.0,
    "variant": 0,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.55,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycleshelter_007",
@@ -32609,14 +32830,19 @@
    "id": "pr_bicycle_023",
    "kit": "Prop_Bicycle",
    "pos": [
-    79.3,
+    78.41,
     0.0,
-    97.21
+    97.13
    ],
    "facing": 317.0,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.55,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_keicar_031",
@@ -32635,27 +32861,37 @@
    "id": "pr_bicycle_024",
    "kit": "Prop_Bicycle",
    "pos": [
-    89.45,
+    89.11,
     0.0,
-    84.18
+    84.55
    ],
    "facing": 317.0,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_025",
    "kit": "Prop_Bicycle",
    "pos": [
-    72.25,
+    73.1,
     0.0,
-    88.58
+    88.69
    ],
    "facing": 137.0,
    "variant": 2,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_keicar_032",
@@ -32674,14 +32910,19 @@
    "id": "pr_bicycle_026",
    "kit": "Prop_Bicycle",
    "pos": [
-    36.27,
+    35.64,
     0.0,
-    -31.24
+    -31.83
    ],
    "facing": 281.23,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_027",
@@ -32700,14 +32941,19 @@
    "id": "pr_bicycle_028",
    "kit": "Prop_Bicycle",
    "pos": [
-    118.6,
+    119.02,
     0.0,
-    -51.54
+    -51.26
    ],
    "facing": 56.2,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_033",
@@ -32752,14 +32998,19 @@
    "id": "pr_bicycle_029",
    "kit": "Prop_Bicycle",
    "pos": [
-    -64.57,
+    -64.52,
     0.0,
-    7.22
+    7.47
    ],
    "facing": 101.23,
    "variant": 4,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.0,
+    0.25,
+    0
+   ]
   },
   {
    "id": "pr_bicycleshelter_008",
@@ -32820,14 +33071,19 @@
    "id": "pr_bicycle_030",
    "kit": "Prop_Bicycle",
    "pos": [
-    -10.46,
+    -9.6,
     0.0,
-    -25.11
+    -25.18
    ],
    "facing": 148.92,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_keicar_037",
@@ -32872,14 +33128,19 @@
    "id": "pr_bicycle_031",
    "kit": "Prop_Bicycle",
    "pos": [
-    47.42,
+    47.91,
     0.0,
-    -44.32
+    -44.42
    ],
    "facing": 101.23,
    "variant": 3,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_minivan_012",
@@ -32902,40 +33163,55 @@
    "id": "pr_bicycle_032",
    "kit": "Prop_Bicycle",
    "pos": [
-    64.02,
+    64.65,
     0.0,
-    -46.04
+    -45.45
    ],
    "facing": 101.23,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_033",
    "kit": "Prop_Bicycle",
    "pos": [
-    82.21,
+    82.01,
     0.0,
-    -41.83
+    -41.28
    ],
    "facing": 11.24,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.3,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_034",
    "kit": "Prop_Bicycle",
    "pos": [
-    110.07,
+    110.32,
     0.0,
-    -46.53
+    -46.58
    ],
    "facing": 191.23,
    "variant": 5,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.0,
+    0.25,
+    0
+   ]
   },
   {
    "id": "pr_bicycleshelter_009",
@@ -32966,14 +33242,19 @@
    "id": "pr_bicycle_035",
    "kit": "Prop_Bicycle",
    "pos": [
-    107.11,
+    107.7,
     0.0,
-    -61.57
+    -62.2
    ],
    "facing": 191.23,
    "variant": 4,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.7,
+    0
+   ]
   },
   {
    "id": "pr_keicar_040",
@@ -33031,14 +33312,19 @@
    "id": "pr_bicycle_036",
    "kit": "Prop_Bicycle",
    "pos": [
-    81.38,
+    81.13,
     0.0,
-    -56.72
+    -56.16
    ],
    "facing": 11.23,
    "variant": 3,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.35,
+    0
+   ]
   },
   {
    "id": "pr_minivan_013",
@@ -33061,14 +33347,19 @@
    "id": "pr_bicycle_037",
    "kit": "Prop_Bicycle",
    "pos": [
-    78.28,
+    78.38,
     0.0,
-    -74.42
+    -73.93
    ],
    "facing": 11.23,
    "variant": 1,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_keicar_044",
@@ -33087,27 +33378,37 @@
    "id": "pr_bicycle_038",
    "kit": "Prop_Bicycle",
    "pos": [
-    68.39,
+    68.29,
     0.0,
-    -57.62
+    -58.11
    ],
    "facing": 191.23,
    "variant": 3,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    0.5,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_bicycle_039",
    "kit": "Prop_Bicycle",
    "pos": [
-    69.24,
+    68.8,
     0.0,
-    -66.84
+    -69.05
    ],
    "facing": 191.23,
    "variant": 2,
    "label": "I",
-   "basket": true
+   "basket": true,
+   "u1r3_nudge": [
+    2.25,
+    0.0,
+    0
+   ]
   },
   {
    "id": "pr_planter_001",
@@ -34091,14 +34392,19 @@
    "id": "pr_roadworksbarrier_017",
    "kit": "Prop_RoadworksBarrier",
    "pos": [
-    365.39,
+    365.75,
     0.0,
-    62.09
+    62.28
    ],
    "facing": 235.0,
    "variant": 0,
    "label": "I",
-   "site": "pref2ne"
+   "site": "pref2ne",
+   "u1r3_nudge": [
+    -0.4,
+    0.05,
+    0
+   ]
   },
   {
    "id": "pr_roadworksbarrier_018",
@@ -34341,7 +34647,7 @@
    "id": "pr_signstop_001",
    "kit": "Prop_SignStop",
    "pos": [
-    -10.75,
+    -11.1,
     0.0,
     12.95
    ],
@@ -34349,7 +34655,12 @@
    "variant": 0,
    "label": "I",
    "text": "止まれ",
-   "road": "lane_mound"
+   "road": "lane_mound",
+   "u1r3_nudge": [
+    0.0,
+    0.35,
+    0
+   ]
   },
   {
    "id": "pr_signstop_002",
@@ -38060,9 +38371,9 @@
    "id": "em_vending_vm_pref2_recess",
    "kind": "vending_hum",
    "pos": [
-    336.13,
+    335.88,
     1.0,
-    43.06
+    42.9
    ],
    "label": "I"
   },
@@ -38080,9 +38391,9 @@
    "id": "em_vending_vm_store",
    "kind": "vending_hum",
    "pos": [
-    21.92,
+    21.93,
     1.0,
-    -52.82
+    -52.62
    ],
    "label": "I"
   },
@@ -38167,9 +38478,9 @@
    "id": "em_ac_00",
    "kind": "ac_unit",
    "pos": [
-    112.81,
+    112.77,
     0.0,
-    -9.47
+    -9.41
    ],
    "label": "I"
   },
@@ -38177,9 +38488,9 @@
    "id": "em_ac_01",
    "kind": "ac_unit",
    "pos": [
-    61.57,
+    61.67,
     0.0,
-    -52.8
+    -52.82
    ],
    "label": "I"
   },

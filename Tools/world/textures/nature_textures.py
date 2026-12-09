@@ -656,26 +656,87 @@ def q_bamboo(rng):
     return im
 
 
+# U1 round 3 (REVIEW_U1_2 Nature 1): the willow cell is drawn to scale, 4 columns of hanging branchlets. One column = one strand
+# card of nature_lib.tree_willow: WILLOW_WC metres wide, the cell height = WILLOW_LC metres of strand; column k holds strands up to
+# WILLOW_COLS[k] x the cell height (long, medium, short, dome shoots), all hanging from the top edge (the card hangs from its twig).
+WILLOW_LC = 3.2
+WILLOW_WC = 0.30
+WILLOW_COLS = (1.0, 0.8, 0.55, 0.32)
+
+
 def q_willow(rng):
+    """Weeping willow branchlets (Salix babylonica, August): 4-5 thin pendulous shoots per column with gaps between them, uneven
+    lengths (ragged hem), a slight sway, some forking once; narrow lanceolate leaves (8-12 cm x 1-1.6 cm) alternate along each
+    shoot, angled 15-35 degrees down from the stem, smaller at the shoot base and at the tip; a few yellowing and pale (glaucous
+    underside) leaves. Drawn in metres and mapped anisotropically (WILLOW_WC across a column, WILLOW_LC down the cell), so the
+    leaves have their real shape on the bent strand cards."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    base = (0.34, 0.44, 0.18)
-    for s in range(26):
-        x0 = rng.uniform(0.04, 0.96) * Q
-        sway = rng.uniform(-0.05, 0.05) * Q
-        length = rng.uniform(0.7, 1.0) * Q
-        prev = (x0, 0)
-        for j in range(1, 21):
-            t = j / 20
-            p = (x0 + sway * t * t, t * length)
-            d.line([prev, p], fill=(110, 105, 60, 255), width=3)
-            prev = p
-        for k in range(34):
-            t = rng.random()
-            x, y = x0 + sway * t * t, t * length
-            a = math.pi / 2 + rng.uniform(-0.6, 0.6)
-            LL = rng.uniform(0.04, 0.07) * Q
-            d.polygon(leaf_poly(x, y, LL, LL * 0.22, a, tip=0.7), fill=jitter_col(rng, base, 0.05, rng.uniform(0.75, 1.1)) + (255,))
+    cw = Q / 4.0
+    sx, sy = cw / WILLOW_WC, Q / WILLOW_LC          # px per metre across / down
+    mx = 0.03                                         # metres of margin inside a column (mip bleed)
+    stem_col = (104, 100, 58, 255)
+
+    def strand(x0, y0, L, sway, ph, col_x, depth=0):
+        pts = []
+        n = max(6, int(L / 0.04))
+        for j in range(n + 1):
+            t = j / n
+            y = y0 + t * L
+            x = x0 + sway * t * t + 0.004 * math.sin(y * 3.1 + ph)
+            pts.append((x, y))
+        P = [(col_x + x * sx, y * sy) for x, y in pts]
+        _twig(d, P, stem_col, max(3, int(0.0032 * sx)), max(2, int(0.0022 * sx)))
+        y = y0 + rng.uniform(0.02, 0.05)
+        side = rng.choice((-1, 1))
+        while y < y0 + L:
+            t = (y - y0) / L
+            x = x0 + sway * t * t + 0.004 * math.sin(y * 3.1 + ph)
+            grow = min(1.0, (y - y0) / 0.22 + 0.35) * (0.55 + 0.45 * min(1.0, (y0 + L - y) / 0.25))
+            LL = rng.uniform(0.075, 0.115) * grow
+            W = LL * rng.uniform(0.13, 0.17)
+            a = math.pi / 2 - side * rng.uniform(0.26, 0.6)      # image coords: pi/2 points down the cell
+            poly = leaf_poly(x, y, LL, W, a, pts=8, tip=0.8)
+            lo, hi = min(q[0] for q in poly), max(q[0] for q in poly)
+            if lo < mx or hi > WILLOW_WC - mx:                    # keep inside the column: mirror the leaf to the other side
+                a = math.pi - a
+                poly = leaf_poly(x, y, LL, W, a, pts=8, tip=0.8)
+            r = rng.random()
+            if r < 0.10:
+                base, dark = (0.50, 0.50, 0.20), rng.uniform(0.85, 1.05)       # yellowing
+            elif r < 0.25:
+                base, dark = (0.40, 0.48, 0.34), rng.uniform(0.85, 1.0)        # glaucous underside turned out
+            else:
+                base, dark = (0.34, 0.44, 0.18), rng.uniform(0.72, 1.08)
+            d.polygon([(col_x + px * sx, py * sy) for px, py in poly], fill=jitter_col(rng, base, 0.04, dark) + (255,))
+            y += rng.uniform(0.020, 0.032)
+            side = -side
+        if depth == 0 and rng.random() < 0.45 and L > 0.5:           # one side shoot hanging beside the main one
+            yb = y0 + L * rng.uniform(0.12, 0.4)
+            t = (yb - y0) / L
+            xb = x0 + sway * t * t
+            dx = rng.choice((-1, 1)) * rng.uniform(0.03, 0.05)
+            if not (mx + 0.02 < xb + dx < WILLOW_WC - mx - 0.02):
+                dx = -dx
+            Lb = (y0 + L - yb) * rng.uniform(0.4, 0.8)
+            d.line([(col_x + xb * sx, yb * sy), (col_x + (xb + dx * 0.6) * sx, (yb + 0.05) * sy)], fill=stem_col,
+                   width=max(2, int(0.0022 * sx)))
+            strand(xb + dx * 0.6, yb + 0.05, Lb, sway * 0.5, ph + 1.3, col_x, depth=1)
+
+    for k, cm in enumerate(WILLOW_COLS):
+        col_x = k * cw
+        Lmax = cm * WILLOW_LC - 0.05
+        n = rng.randint(4, 5)
+        a0, a1 = mx + 0.03, WILLOW_WC - mx - 0.03
+        slot = (a1 - a0) / n                               # one strand per slot, jittered (gaps between the strands)
+        xs = [a0 + slot * (i + rng.uniform(0.2, 0.8)) for i in range(n)]
+        longest = rng.randrange(n)
+        for i, x in enumerate(sorted(xs)):
+            L = Lmax if i == longest else Lmax * rng.uniform(0.45, 0.97)
+            sw = rng.uniform(-0.025, 0.025)
+            if not (mx + 0.03 < x + sw < WILLOW_WC - mx - 0.03):
+                sw = -sw
+            strand(x, 0.004, L, sw, rng.uniform(0, 6.28), col_x)
     return im
 
 

@@ -28,7 +28,8 @@ from geom import (Frame, Poly, bdir, bearing_of, fillet, norm_b, point_in_poly, 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT_JSON = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
 SEED = 20261208
-VERSION = 4          # 4 = U1 r2 car clearance (parked cars clear of buildings, kerbs, plants; Tools/world/upgrade/layout_U1.md)
+VERSION = 5          # 4 = U1 r2 car clearance (parked cars clear of buildings, kerbs, plants); 5 = U1 r3 prop clearance
+                     # (bicycles, wall props, mirrors, signal arms clear of buildings / walls; Tools/world/upgrade/layout_U1.md)
 
 
 def rng(name):
@@ -1607,6 +1608,101 @@ def fix_car_clearance():
 
 
 # ----------------------------------------------------------------------------------------------------------------
+# U1 round 3: other kit props clear of buildings, walls, poles (REVIEW_U1_2 Layout 1-2; check_clearance.py, all props)
+# ----------------------------------------------------------------------------------------------------------------
+# Nudges in the prop's own frame: (towards its front, towards its left, metres; yaw change, degrees). Each is the smallest
+# move `check_clearance.py --suggest` found against the U1 round-2 FBX (buildings / streets / nature, 2026-12-09) that clears
+# the prop's LOD0 mesh by >= 2 cm (GAP_MIN; 2-5 cm with the 5 cm grid) and its Prop_Colliders box of every building mesh
+# (eaves, canopies, *_detail included), yard / street wall and pole, keeps it on the same ground (a yard bicycle stays in its
+# yard), out of other props, cars and plants, and a yard prop out of the carriageway. House bicycles (build_misc_props) had
+# their rear half in the yard-wall side return: they slide 0.5 m along their own axis, away from it, still leaning along
+# the house front; a few also step 0.3-0.4 m off a porch step or meter box, or turn 90 deg to lean along the side wall.
+# Gas cylinders / water heaters in the 0.5-1 m gaps between houses turn to stand along the side wall, 2-5 cm off it.
+PROP_NUDGE = {
+    "pr_acunit_001": (0.05, -0.05, 0),                  # in a wall / eave / pole (0.05-0.4 m)
+    "pr_acunit_002": (-0.05, 0.00, 0),                  # in a wall / eave / pole (0.05-0.4 m)
+    "pr_acunit_005": (0.10, 0.00, 0),                   # in a wall / eave / pole (0.05-0.4 m)
+    "pr_acunit_006": (-0.25, 0.30, 0),                  # in a wall / eave / pole (0.05-0.4 m)
+    "pr_bicycle_001": (-0.15, 0.00, 0),                 # rack at the station office: handlebars in its wall
+    "pr_bicycle_002": (-0.15, 0.00, 0),                 # rack at the station office: handlebars in its wall
+    "pr_bicycle_003": (-0.15, 0.00, 0),                 # rack at the station office: handlebars in its wall
+    "pr_bicycle_004": (-0.15, 0.00, 0),                 # rack at the station office: handlebars in its wall
+    "pr_bicycle_005": (-0.15, -0.30, -25),              # rack end bike: handlebar in the office wall and the pole; turned 25 deg
+    "pr_bicycle_009": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_012": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_013": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_016": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_017": (0.70, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_018": (0.55, 0.75, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_019": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_021": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_022": (0.55, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_023": (0.55, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_024": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_025": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_026": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_028": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_029": (0.00, 0.25, 0),                  # rear in the side return + porch step / meter box
+    "pr_bicycle_030": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_031": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_032": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_033": (0.50, 0.30, 0),                  # rear in the side return + porch step / meter box
+    "pr_bicycle_034": (0.00, 0.25, 0),                  # rear in the side return + porch step / meter box
+    "pr_bicycle_035": (0.50, 0.70, 0),                  # rear in the side return, on the porch step: along the house front + in front of the step
+    "pr_bicycle_036": (0.50, 0.35, 0),                  # rear in the side return + porch step / meter box
+    "pr_bicycle_037": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_038": (0.50, 0.00, 0),                  # rear half in the yard-wall side return
+    "pr_bicycle_039": (2.25, 0.00, 0),                  # rear in the side return; the door side of the yard is full
+    "pr_bicycleshelter_001": (0.00, 2.00, 0),           # 1.96 m shelter in a 0.8 m apartment yard: along the frontage to where the yard is open
+    "pr_bicycleshelter_002": (1.50, 0.00, 0),           # 1.96 m shelter in a 1.0 m apartment yard: out of the house front
+    "pr_chainbarrier_001": (0.15, 0.00, 0),             # in a wall / eave / pole (0.05-0.4 m)
+    "pr_curvemirror_006": (0.20, -0.05, 0),             # in a wall / eave / pole (0.05-0.4 m)
+    "pr_curvemirror_010": (0.30, -0.15, 0),             # right mirror head through the b_lar_07 door canopy
+    "pr_curvemirror_011": (-0.15, 0.00, 0),             # in a wall / eave / pole (0.05-0.4 m)
+    "pr_garbagenet_004": (-0.35, 0.00, 0),              # net folded against the house wall: off the wall
+    "pr_garbagenet_005": (-0.35, -0.05, 0),             # net folded against the house wall: off the wall
+    "pr_gascylinder_001": (0.00, -0.15, -90),           # pair across a 0.5-1 m house gap: turned to stand along the side wall
+    "pr_gascylinder_003": (0.00, 0.20, -90),            # pair across a 0.5-1 m house gap: turned to stand along the side wall
+    "pr_gascylinder_004": (0.00, 0.15, 90),             # pair across a 0.5-1 m house gap: turned to stand along the side wall
+    "pr_noticeboard_001": (-0.20, 0.00, 0),             # in a wall / eave / pole (0.05-0.4 m)
+    "pr_orangepost_004": (-0.30, 0.00, 0),              # in a wall / eave / pole (0.05-0.4 m)
+    "pr_pedsignal_007": (-0.25, -0.05, 0),              # pole in a utility pole
+    "pr_pedsignal_010": (-0.15, 0.00, 0),               # in a wall / eave / pole (0.05-0.4 m)
+    "pr_pedsignal_016": (-0.15, -0.05, 0),              # pole in a utility pole
+    "pr_roadworksbarrier_017": (-0.40, 0.05, 0),        # in a wall / eave / pole (0.05-0.4 m)
+    "pr_signstop_001": (0.00, 0.35, 0),                 # in a wall / eave / pole (0.05-0.4 m)
+    "pr_trafficsignalarm_004": (0.00, 0.35, 0),         # pole into the b_r122wl_00 eave corner
+    "pr_trafficsignalarm_005": (0.00, 0.65, 0),         # pole and arm into b_r122n_16
+    "pr_vendingmachine_001": (0.20, 0.00, 0),           # 0.2 m in the store front wall
+    "pr_vendingmachine_002": (0.20, 0.05, 0),           # 0.2 m in the store front wall
+    "pr_vendingmachine_006": (0.00, -0.30, 0),          # pair in the vending recess slides 0.3 m together
+    "pr_vendingmachine_007": (0.00, -0.30, 0),          # 0.29 m in b_p2nw_08: the pair slides 0.3 m along the recess
+    "pr_waterheater_001": (0.00, -1.15, 0),             # slides along the gap to where it fits (b_lar_04 / 05)
+    "pr_waterheater_002": (0.20, 0.10, 0),              # in a wall / eave / pole (0.05-0.4 m)
+    "pr_waterheater_003": (-0.10, -0.35, -90),          # turned to stand along the side wall
+    "pr_waterheater_004": (0.20, 0.00, 0),              # in a wall / eave / pole (0.05-0.4 m)
+}
+
+
+def fix_prop_clearance():
+    """U1 r3: apply PROP_NUDGE (ids, kits, variants unchanged; field u1r3_nudge = [front, left, yaw])."""
+    byid = {p["id"]: p for p in PROPS}
+    n = 0
+    for pid_, (df, dl, dyaw) in sorted(PROP_NUDGE.items()):
+        p = byid.get(pid_)
+        if p is None:
+            print("WARN fix_prop_clearance: no prop", pid_)
+            continue
+        c = np.array([p["pos"][0], p["pos"][2]])
+        q = c + bdir(p["facing"]) * df + bdir(p["facing"] - 90) * dl
+        p["pos"] = r3(q, p["pos"][1])
+        p["facing"] = norm_b(p["facing"] + dyaw)
+        p["u1r3_nudge"] = [df, dl, dyaw]
+        n += 1
+    print("prop clearance (U1 r3): %d props nudged" % n)
+
+
+# ----------------------------------------------------------------------------------------------------------------
 def main():
     global CORE_POLY, MOUND
     build_roads()
@@ -1627,6 +1723,7 @@ def main():
     build_roadworks()
     build_stop_signs()
     fix_car_clearance()
+    fix_prop_clearance()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
@@ -1652,7 +1749,10 @@ def main():
                            "Shop names are invented (Tools/world/layout/NAMES.md); no house numbers, no nameplates.",
                            "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail.",
                            "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other "
-                           "cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md)."],
+                           "cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md).",
+                           "v5 (U1 r3 prop clearance): bicycles, gas cylinders, water heaters, garbage nets, mirrors, signal "
+                           "arms and other kit props nudged clear of buildings (eaves, canopies), walls and poles (field "
+                           "u1r3_nudge; check_clearance.py checks every prop)."],
                  "core_polygon": [r2(p_) for p_ in CORE_POLY], "walk_route_length_m": round(route_len(walk), 1),
                  "walk_route_2_length_m": round(route_len(walk2), 1),
                  "frames": {"route122": {"origin": r2(F122.o), "bearing": round(F122.b, 3)},

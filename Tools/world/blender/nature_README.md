@@ -14,7 +14,7 @@ Serif CJK JP (SIL OFL 1.1, the lead's single CREDITS.md row for baked sign text)
 
 Deterministic (string seeds; textures and JSON are byte-identical on a re-run; FBX differ only in the exporter's time stamp).
 The build asserts every kit piece <= 8 k, every chunk < 300 k and all nature chunks < 600 k triangles (U1 budgets, PLAN.md).
-Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/nature_U1.md` (what changed, before/after tris, albedo means, renders; section "Round 2").
+Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/nature_U1.md` (what changed, before/after tris, albedo means, renders; sections "Round 2" and "Round 3").
 The weeds build reads the world chunks of the streets and buildings owners (ground snap, walls) and the layout props (parked cars): re-run
 nature_build.py after they change.
 
@@ -25,7 +25,7 @@ nature_build.py after they change.
 | `nature_kit.py` | `Assets/Iwatsuki/Art/Kit/Tree_*.fbx` |
 | `nature_mound.py` | `Nature_Mound.fbx`, `Nature_MoundTrees.fbx` |
 | `nature_ground.py` | `Nature_Ground.fbx`, `Nature_Weeds.fbx` |
-| `nature_u1_preview.py` | U1 before/after close-ups: `kit|world|ground <tag> [views]` -> `Captures/world/upgrade/nature_<view>_<tag>.png`; round 2 adds kit views `juniper` (+`juniperlit`), `ginkgo` (+`ginkgotrunk`), `bamboo` and world views `carweeds`, `carweeds2`, `kerb`; world views load the streets chunks and place props / vegetation snapped to them when the streets FBX are real |
+| `nature_u1_preview.py` | U1 before/after close-ups: `kit|world|ground <tag> [views]` -> `Captures/world/upgrade/nature_<view>_<tag>.png`; round 2 adds kit views `juniper` (+`juniperlit`), `ginkgo` (+`ginkgotrunk`), `bamboo` and world views `carweeds`, `carweeds2`, `kerb`; round 3 adds kit view `willow` (+`willowlit`, `willowunder`) and world view `willowplaza` (+`plazaspawn`); world views load the streets chunks and place props / vegetation snapped to them when the streets FBX are real |
 | `nature_preview.py` | Cycles previews: `mound [--night]`, `kit`, `top`, `shrine [--notrees]` (writes `/tmp/nature_preview/` unless a path is given) |
 | `nature_build.py` | runs all of the above in order |
 
@@ -34,10 +34,10 @@ nature_build.py after they change.
 | Chunk | Triangles | Content |
 |---|---|---|
 | Nature_Mound | 4 195 | earth mound on `layout.mound.outline` (CDT, 1 m grid, `top_height` 5.0), retaining wall on `retaining_wall.polyline` (3.8 m + 0.12 m coping, 0.35 m thick, foot at -0.3 m), bronze plaque at `retaining_wall.plaque` (0.45 x 0.34 m at 1.38 m), 25 stone steps (0.20 m rise) from `shrine.stairs_from` to the shrine platform, ground variety (U1: gravel forecourt r 3 m with edging stones, bare earth by the steps and memorial, moss on north slopes, leaf litter), torii, shrine (stone plinth, wooden body, gabled roof with long front slope, offertory box), two stone lanterns, two stepping stones, memorial stone at `memorial.pos` |
-| Nature_MoundTrees | 140 386 | the 70 `on_mound` vegetation items (35 broadleaf, 21 bamboo, 14 shrub) at the mound surface height, plus understorey (1.7 m jittered grid) and a band of shrubs along the wall edge |
+| Nature_MoundTrees | 158 998 | the 70 `on_mound` vegetation items (35 broadleaf, 21 bamboo, 14 shrub) at the mound surface height, plus understorey (1.7 m jittered grid) and a band of shrubs along the wall edge |
 | Nature_Ground | 7 636 | soft ground 2 cm above street level on lots `garden` (Grass004), `empty_lot` (DirtGrass), `vegetable_plot` (Soil with 0.9 m furrows, 0.2 m ridges, leafy crop rows on 3 of 4 ridges); `lot_hiraya_reserved` (W§9 player-house candidate) is flat DirtGrass, no furrows |
-| Nature_Weeds | 79 298 | August weed clumps (WeedAtlas species, crossed + splayed cards, rosette / moss ground cards): both sides of the railway board fences, railway lot edges and ballast shoulders, empty-lot margins and floors; U1: layout wall feet, front-yard block walls, lane edges, back of the pavement, kerb foot (tufts + moss strips), pole bases (1 group per 1-3 m); U1 round 2: every weed stands on the real ground of the street / building / nature chunks (ray cast at build time), none inside walls, poles or buildings, none in parked-car footprints + 0.2 m (+ 0.5 x clump height) or solid props (layout `props` positions read at build time, box from `Prop_Colliders.json` via `Prop_Instances.json`); kerb tufts on the L-gutter apron at the kerb face, kerb-less edges beyond the covered U-gutter |
-| **total** | **231 515** | budget 600 k |
+| Nature_Weeds | 80 568 | August weed clumps (WeedAtlas species, crossed + splayed cards, rosette / moss ground cards): both sides of the railway board fences, railway lot edges and ballast shoulders, empty-lot margins and floors; U1: layout wall feet, front-yard block walls, lane edges, back of the pavement, kerb foot (tufts + moss strips), pole bases (1 group per 1-3 m); U1 round 2: every weed stands on the real ground of the street / building / nature chunks (ray cast at build time), none inside walls, poles or buildings, none in parked-car footprints + 0.2 m (+ 0.5 x clump height) or solid props (layout `props` positions read at build time, box from `Prop_Colliders.json` via `Prop_Instances.json`); kerb tufts on the L-gutter apron at the kerb face, kerb-less edges beyond the covered U-gutter; U1 round 3: ground tests in world space (building meshes too), flat ground cards 14 mm above the highest surface under each corner (lids, grates, decals, apron slopes) |
+| **total** | **251 397** | budget 600 k |
 
 Soft-ground scope: the streets owner does asphalt, paving and kerbs; nobody else lays these lot surfaces. If a base ground plane
 exists at y = 0, our lots sit 2 cm above it. The mound mesh meets street level (0.0) on its outline, no skirt.
@@ -72,11 +72,11 @@ model_height**, clamped to `scale_clamp` where given (pots: 0.75-1.3, so pots ne
 |---|---|---|---|---|---|
 | Tree_JuniperColumn | juniper_column | 2.869 | 0.72 | 4 538 | Kaizuka column: dark 5-lobe twisting core + about 150 volumetric flame tufts on 9 spirals (3 bent, crossed cards + a dark inner card each; two flame tongues in the atlas) |
 | Tree_PineNiwaki | pine_niwaki | 3.171 | 1.51 | 1 968 | leaning S-trunk, 7 limbs forking under cloud pads (dark underside, needle brushes on top and rim) + head pad |
-| Tree_WeepingWillow | weeping_willow | 5.681 | 3.27 | 6 236 | young; leaning trunk, 4-5 arching scaffolds + second-order arcs, 360 pendulous 3-segment strand cards (30 % crossed), no core |
-| Tree_Ginkgo | ginkgo | 18.955 | 7.87 | 7 792 | 1896 giant: 1.7 m burled, fluted trunk with root buttresses, chichi under the limbs and on the trunk, 3 heavy low limbs at 3-5 m, about 25 golden-angle laterals with spur clumps along their whole length, inner shade clumps; green (August) |
-| Tree_Cherry | cherry | 7.983 | 5.08 | 4 056 | low fork, wide gnarled limbs, flat umbrella of leaf clumps, summer leaf |
-| Tree_Broadleaf_0 | broadleaf (even variant) | 13.288 | 7.58 | 5 148 | zelkova: 6-7 steep scaffolds, vase of leaf clumps |
-| Tree_Broadleaf_1 | broadleaf (odd variant) | 13.629 | 7.08 | 5 172 | camphor / oak: spreading dome of leaf clumps |
+| Tree_WeepingWillow | weeping_willow | 5.760 | 3.64 | 7 670 | old shidare-yanagi (U1 r3): leaning gnarled 0.5 m bole with buttresses and a knuckle, 4 arching scaffolds + leader on bezier curves, 3-4 secondaries each arching over, tertiary hangers; 120 streams of 2-4 bent strand cards (to-scale willow columns, own length and sway each), 100+ arching dome shoots, epicormic sprouts; no core |
+| Tree_Ginkgo | ginkgo | 18.946 | 7.87 | 7 792 | 1896 giant: 1.7 m burled, fluted trunk with root buttresses, chichi under the limbs and on the trunk, 3 heavy low limbs at 3-5 m, about 25 golden-angle laterals with spur clumps along their whole length, inner shade clumps; green (August) |
+| Tree_Cherry | cherry | 7.983 | 5.08 | 4 840 | low fork, wide gnarled limbs (smooth, tapered; U1 r3), forks rising into the crown, clumps on every limb end, flat umbrella of leaf clumps, summer leaf |
+| Tree_Broadleaf_0 | broadleaf (even variant) | 13.288 | 7.58 | 6 536 | zelkova: 6-7 steep scaffolds, vase of leaf clumps |
+| Tree_Broadleaf_1 | broadleaf (odd variant) | 13.629 | 7.08 | 6 184 | camphor / oak: spreading dome of leaf clumps |
 | Tree_Bamboo | bamboo | 7.342 | 3.55 | 5 616 | 14 culms arching out of a tight clump, branch pairs at the nodes from 45 % of the height with hanging leaf sprays, sprays on the whip tips, dead stubs at the foot |
 | Tree_Shrub | shrub | 1.680 | 1.48 | 740 | 7-11 leaf clumps on a dome, bare stems |
 | Tree_Hedge | hedge | 1.145 | 0.75 | 578 | 1 m segment along local X (0.6 m deep), leafy card faces over a set-back dark mass, uneven top, shoots; tiles; no hedge items in layout v3 |

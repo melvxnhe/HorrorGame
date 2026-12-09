@@ -44,9 +44,12 @@ PAINT = {"white": ((0.86, 0.86, 0.83), 0.75, 0.1), "silver": ((0.62, 0.63, 0.64)
          "cream": ((0.84, 0.78, 0.63), 0.7, 0.1), "pale_blue": ((0.62, 0.73, 0.83), 0.7, 0.15),
          "dark_blue": ((0.09, 0.13, 0.27), 0.75, 0.35), "pink_beige": ((0.84, 0.71, 0.66), 0.7, 0.1),
          "red": ((0.55, 0.08, 0.08), 0.75, 0.2), "grey": ((0.38, 0.39, 0.4), 0.7, 0.4)}
-S.reg("IW_Car_Body", PAINT["white"][0], smooth=PAINT["white"][1], metal=PAINT["white"][2])
+# round 3: every paint material carries the shared grime albedo (white above the sills, dust film low down; colour = tint), so
+# the colour swap stays one IW_Car_Body slot (review U1_2 NIT V-N2, R1.4 dirt)
+GRIME = S.tex("CarGrime")
+S.reg("IW_Car_Body", PAINT["white"][0], GRIME, smooth=PAINT["white"][1], metal=PAINT["white"][2], pv=PAINT["white"][0])
 for _k, (_c, _s, _m) in PAINT.items():
-    S.reg(S.car_body_mat(_k), _c, smooth=_s, metal=_m)
+    S.reg(S.car_body_mat(_k), _c, GRIME, smooth=_s, metal=_m, pv=_c)
 S.reg(GLASS, (0.16, 0.19, 0.2), smooth=0.95, metal=0.0)
 S.REG[GLASS]["transparent"] = 0.42                      # Standard Transparent: interior reads through (brief U1)
 S.reg(PRIV, (0.04, 0.045, 0.05), smooth=0.95, metal=0.0)
@@ -65,6 +68,7 @@ S.reg(GLASS_LOD, (0.05, 0.058, 0.064), smooth=0.9, metal=0.0, pv=(0.05, 0.058, 0
 MERGE = {TRIM: "black", INT: "interior"}
 
 SHARP = math.radians(38.0)
+GRIME_H, GRIME_U = 2.0, 4.0          # body UV: v = z / 2 m, u = (y + |x|) / 4 m (Streets_CarGrime, streets_cars_textures.grime)
 
 
 def uvr(key, atlas=None, f=0.02):
@@ -200,6 +204,13 @@ class CarMB(MB):
         used = []
         for f in bm.faces:
             n = names[f.material_index]
+            if n == BODY:
+                # round 3 (review U1_2 NIT V-N2, R1.4 dirt): body UVs for the shared grime texture of every IW_Car_Body* material
+                # (albedo = Streets_CarGrime, multiplied by the paint colour, so the colour swap stays one material slot):
+                # v = height / GRIME_H, u = (y + |x|) / GRIME_U along the car
+                for lp in f.loops:
+                    c = lp.vert.co
+                    lp[uvl].uv = ((c.y + abs(c.x)) / GRIME_U, c.z / GRIME_H)
             if n in MERGE:
                 u0, v0, u1, v1 = uvr(MERGE[n], f=0.3)
                 for lp in f.loops:
@@ -227,7 +238,8 @@ TYPES = {
         ws=(0.62, 1.42), rg=(3.335, 3.395),
         windows=[(0.72, 1.04, G_), (1.12, 1.88, G_), (2.00, 2.66, P_), (2.76, 3.10, P_)],
         black=[(1.04, 1.12), (1.86, 2.02), (2.64, 2.78)], doors=[(1.08, 1.95), (1.96, 2.70)], sliding=(2.70, 3.08),
-        front=dict(bumper=(0.22, 0.56, "body"), lamp=dict(key="head_tall", s_in=0.27, wrap=0.11, zt=(0.985, 0.95), h=0.20, r=0.06),
+        front=dict(bumper=(0.22, 0.56, "body"), lamp=dict(key="head_swept", s_in=0.27, wrap=0.12, zt=(0.985, 0.955), h=(0.13, 0.20),
+                                                          r=0.05, proj=(0.30, 0.022)),
                    grille=("grille_slat", 0.80, 0.95, 0.235, 0.026, 0), intake=("grille_honey", 0.27, 0.36, 0.42), plate_z=0.37),
         rear=dict(bumper=(0.22, 0.52, "body"), lamp=("tail_vert", 0.56, 1.05, -0.13, 0.05), plate_z=0.66, spoiler=True),
         dash=(0.70, 1.12), seat_f=1.72, seat_r=2.58, seat_z=0.64, wheel_pos=(1.20, 1.02, 0.42),
@@ -284,7 +296,9 @@ TYPES = {
     # Mid minivan, 2 sliding doors (R1.1 Voxy / Serena class: 4.695 x 1.73 x 1.895, wb 2.85, 205/60R16)
     "minivan": dict(
         L=4.695, W=1.73, wb=2.85, foh=0.95, track=1.50, tyre=(0.652, 0.205, 0.406), zfl=0.14, crown=0.022,
-        r_front=0.30, r_rear=0.16, rake=0.10, rake_z0=0.55, rake_D=0.45, zmid=0.56, kei=False, wheel="alloy",
+        r_front=0.22, r_rear=0.12, rake=0.10, rake_z0=0.55, rake_D=0.45, zmid=0.56, kei=False, wheel="alloy",
+        # round 3 (review U1_2 Vehicles SHOULD 1): bumper rows with half the corner radius, split bumper, ledge character line
+        r_low=(0.13, 0.10), split=True, char=[(0.0, 0.765), (0.95, 0.808), (4.695, 0.878)],
         top=[(0, 0.99), (0.05, 1.01), (0.15, 1.02), (0.45, 1.035), (0.90, 1.05), (1.0, 1.10), (1.20, 1.265), (1.50, 1.535),
              (1.65, 1.665), (1.85, 1.835), (2.2, 1.895), (4.3, 1.895), (4.50, 1.875), (4.60, 1.62), (4.695, 1.12)],
         belt=[(0, 0.92), (0.15, 0.95), (0.9, 1.03), (1.6, 1.05), (4.695, 1.06)],
@@ -301,7 +315,8 @@ TYPES = {
     # 5-door compact hatch (R1.1 Yaris class: 3.95 x 1.695 x 1.495, wb 2.55; 185/60R15)
     "hatch": dict(
         L=3.95, W=1.695, wb=2.55, foh=0.80, track=1.49, tyre=(0.603, 0.185, 0.381), zfl=0.14, crown=0.025,
-        r_front=0.36, r_rear=0.22, rake=0.06, rake_z0=0.52, rake_D=0.36, zmid=0.52, kei=False, wheel="hubcap",
+        r_front=0.28, r_rear=0.16, rake=0.06, rake_z0=0.52, rake_D=0.36, zmid=0.52, kei=False, wheel="hubcap",
+        r_low=(0.15, 0.11), split=True, char=[(0.0, 0.60), (0.8, 0.758), (3.95, 0.776)],
         top=[(0, 0.81), (0.04, 0.835), (0.12, 0.85), (0.5, 0.875), (0.95, 0.90), (1.25, 1.135), (1.55, 1.37), (1.75, 1.46),
              (2.0, 1.495), (2.9, 1.49), (3.30, 1.45), (3.42, 1.42), (3.62, 1.24), (3.84, 1.04), (3.95, 1.00)],
         belt=[(0, 0.735), (0.12, 0.77), (0.95, 0.85), (2.5, 0.92), (3.6, 0.965), (3.95, 0.96)],
@@ -334,6 +349,7 @@ class Car:
         self.belt = pchip(sp["belt"])
         self.bot = pchip(sp["bot"])
         self.tum = pchip(sp["tum"])
+        self.char = pchip(sp["char"]) if sp.get("char") else None
         dia, w, rim = sp["tyre"]
         self.tr, self.tw, self.rr = dia / 2, w, rim / 2
         self.zc = self.tr - 0.006                  # contact patch flattened 6 mm (R1.2)
@@ -356,14 +372,27 @@ class Car:
             d = r0 + (d - r0) * (L - b - r0) / (L - r0)
         return -L / 2 + d
 
-    def hw(self, d):
-        """Half width in plan with rounded corners (radius r_front / r_rear)."""
+    def hw(self, d, low=0.0):
+        """Half width in plan with rounded corners (radius r_front / r_rear). low = 0..1 blends to the bumper-zone radii r_low
+        (round 3, review U1_2 Vehicles SHOULD 1: the bumper rows get about half the corner radius, so the bumper corners are
+        squarer than the upper body and the lower body no longer reads as one large-radius roll)."""
         e_f, e_r = d, self.Lb - d
         h = self.hw0
-        for e, r in ((e_f, self.sp["r_front"]), (e_r, self.sp["r_rear"])):
+        rl = self.sp.get("r_low")
+        for i, (e, r) in enumerate(((e_f, self.sp["r_front"]), (e_r, self.sp["r_rear"]))):
+            if rl and low > 0:
+                r = r + (rl[i] - r) * low
             if e < r:
                 h = min(h, self.hw0 - r + math.sqrt(max(0.0, r * r - (r - e) ** 2)))
         return h
+
+    def low_t(self, z, end):
+        """Blend 1 (bumper-zone radius) at and below the bumper top, 0 (upper radius) 0.25 m above it."""
+        if not self.sp.get("r_low"):
+            return 0.0
+        rr = self.sp.get("rear") if end == "r" else self.sp["front"]
+        b1 = (rr or self.sp["front"])["bumper"][1] + 0.02
+        return 1.0 - smooth01((z - b1) / 0.25)
 
     def zsb(self, d):
         z = self.bot(d)
@@ -403,8 +432,31 @@ class Car:
         xi = hw - tum
         xk = xi - 0.16
         xl = min(hw - 0.24, self.track / 2 - self.tw / 2 - 0.085)   # arch liner wall clear of the (steered) tyre's inner side
-        pts = [("A", xl, zA), ("B", xl, zsb), ("C", hw - 0.035, zsb), ("C2", hw - 0.008, zsb + 0.022),
-               ("D", hw, zD), ("E", hw + 0.006, zE), ("F", hw + 0.002, zF), ("G", hw - 0.012, zG), ("H", hw - 0.026, zH),
+        if not sp.get("char"):
+            pts = [("A", xl, zA), ("B", xl, zsb), ("C", hw - 0.035, zsb), ("C2", hw - 0.008, zsb + 0.022),
+                   ("D", hw, zD), ("E", hw + 0.006, zE), ("F", hw + 0.002, zF), ("G", hw - 0.012, zG), ("H", hw - 0.026, zH),
+                   ("I", xi, Te - rail), ("J", xi - 0.035, Te - rail * 0.25), ("K", xk, Te), ("K2", xk * 0.5, T - cr * 0.25)]
+            return pts, (0.0, T)
+        # round 3 (review U1_2 Vehicles SHOULD 1, minivan / hatch): squarer bumper-zone corners in plan (r_low), a flat lower
+        # panel (no 6 mm barrel at E) and a ledge character line: a 45 deg, 8 mm downward-facing step (X1 -> X2) whose two
+        # edges are sharp (> 38 deg), so it reads as a crisp line with a shadow under it; it fades out at the lamps and where
+        # the arches leave no room (over the arch lips).
+        end = "f" if d < self.Lb / 2 else "r"
+        hz = lambda z: self.hw(d, self.low_t(z, end))  # noqa: E731
+        hL = hz(zsb)
+        lo, hi = zE + 0.012, zF - 0.012
+        want = self.char(d)
+        zc = min(max(want, lo + 0.009), hi)
+        e = min(d, self.Lb - d)
+        fade = (1.0 - min(1.0, abs(zc - want) / 0.04)) * smooth01((e - 0.12) / 0.35) * smooth01((hi - lo - 0.009) / 0.03)
+        if hi - lo < 0.009:
+            z1_, z2_ = lo + (hi - lo) * 0.4, lo + (hi - lo) * 0.6
+        else:
+            z1_, z2_ = zc - 0.009 * max(fade, 0.3), zc
+        k = 0.010 * fade
+        pts = [("A", xl, zA), ("B", xl, zsb), ("C", hL - 0.035, zsb), ("C2", hL - 0.008, zsb + 0.022),
+               ("D", hz(zD), zD), ("E", hz(zE) + 0.001, zE), ("X1", hz(z1_) + 0.002, z1_), ("X2", hz(z2_) + 0.002 + k, z2_),
+               ("F", hz(zF) + 0.001, zF), ("G", hw - 0.012, zG), ("H", hw - 0.026, zH),
                ("I", xi, Te - rail), ("J", xi - 0.035, Te - rail * 0.25), ("K", xk, Te), ("K2", xk * 0.5, T - cr * 0.25)]
         return pts, (0.0, T)
 
@@ -434,8 +486,9 @@ class Car:
             if e < sp["r_rear"] * 1.3:
                 keys.add(Lb - e)
         for dw in self.arch_ds:
-            for i in range(15):
-                keys.add(dw - self.R * math.cos(math.pi * i / 14))
+            # round 3: 11 arch stations (18 deg, 5 mm chord sag on a 0.37 m arch) instead of 15: pays for the character line
+            for i in range(11):
+                keys.add(dw - self.R * math.cos(math.pi * i / 10))
             keys.add(dw - self.R - 0.004)
             keys.add(dw + self.R + 0.004)
         for a, b in [sp["ws"], sp["rg"]] + [(w[0], w[1]) for w in sp["windows"]] + sp["black"] + sp["doors"]:
@@ -455,7 +508,7 @@ class Car:
         for k in out[1:]:
             prev = res[-1]
             gap = k - prev
-            n = int(math.ceil(gap / 0.18))
+            n = int(math.ceil(gap / 0.21))
             for i in range(1, n):
                 res.append(prev + gap * i / n)
             res.append(k)
@@ -522,6 +575,7 @@ class Car:
         N = len(names)
         upper = {("C0", "K2"): "roof", ("K2", "K"): "roof", ("K", "J"): "edge", ("J", "I"): "rail", ("I", "H"): "glass",
                  ("H", "G"): "shoulder", ("G", "F"): "side", ("F", "E"): "side", ("E", "D"): "side", ("D", "C2"): "sill",
+                 ("F", "X2"): "side", ("X2", "X1"): "side", ("X1", "E"): "side",
                  ("C2", "C"): "sill", ("C", "B"): "liner", ("B", "A"): "liner", ("A", "A"): "floor",
                  # LOD1 ring (fewer points)
                  ("K", "I"): "edge", ("I", "G"): "glass", ("F", "D"): "side", ("D", "C"): "sill"}
@@ -729,12 +783,16 @@ class Car:
         s1 = list(s1) if isinstance(s1, (list, tuple)) else [s1] * K
         if self.lod:
             step = max(step, 0.12)
-        n = max(2, int(math.ceil(max(b - a for a, b in zip(s0, s1)) / step)))
+        # round 3: columns where the outline turns (every 16 deg, 30 at LOD1) and at most `max(0.3, 4 * step)` apart on the straight
+        # middle, instead of every `step`: same corners, about 40 % fewer triangles on long bumpers (pays for the split bumper)
+        zq = prof[len(prof) // 2][1] if zmid is None else zmid
+        sa, sb = sum(s0) / K, sum(s1) / K
+        ts = self.turn_ts(end, zq, sa, sb, 30.0 if self.lod else 16.0, max(0.3, 4 * step))
         rows = []
-        for a in range(n + 1):
+        for t in ts:
             row = []
             for k, (o, z) in enumerate(prof):
-                row.append(self.at(end, z, s0[k] + (s1[k] - s0[k]) * a / n, o))
+                row.append(self.at(end, z, s0[k] + (s1[k] - s0[k]) * t, o))
             rows.append(row)
         uvs = [uv] * 4 if uv else None
         for a in range(len(rows) - 1):
@@ -752,6 +810,28 @@ class Car:
             b0, b1 = rows[min(a + 1, len(rows) - 1)], rows[max(a - 1, 0)]
             tang = sum(((p[0] - q[0]) for p, q in zip(b0, b1)), Vector()).normalized()
             m.poly(pts, mat, [uv] * len(pts) if uv else None, out=tang * sgn)
+
+    def turn_ts(self, end, z, sa, sb, deg, dmax):
+        """Fractions 0..1 of the arc sa..sb on the outline at height z: a break every `deg` of turning or `dmax` metres."""
+        L = abs(sb - sa)
+        M = max(2, int(math.ceil(L / 0.01)))
+        lim = math.radians(deg)
+        ts, acc, last, nprev = [0.0], 0.0, 0.0, None
+        for i in range(M + 1):
+            t = i / M
+            _, n = self.at(end, z, sa + (sb - sa) * t)
+            if nprev is not None:
+                acc += math.acos(max(-1.0, min(1.0, n.dot(nprev))))
+            nprev = n
+            if i == M:
+                break
+            if acc >= lim or (t - last) * L >= dmax:
+                ts.append(t)
+                acc, last = 0.0, t
+        if len(ts) > 1 and (1.0 - ts[-1]) * L < 0.015:
+            ts.pop()
+        ts.append(1.0)
+        return ts
 
     # ---------------------------------------------------------------- shaped parts on the outline (round 2: recessed lamps)
     def shape_cols(self, sh, step=0.02):
@@ -818,12 +898,12 @@ class Car:
         tv = (z - zlo) / max(1e-9, zhi - zlo)
         return (u0 + (u1 - u0) * tu, v0 + (v1 - v0) * tv)
 
-    def shaped_pad(self, end, sh, sg, off, mat, uv, sides=TRIM, base=None, mb=None, step=0.03):
+    def shaped_pad(self, end, sh, sg, off, mat, uv, sides=TRIM, base=None, mb=None, step=0.03, zstep=0.05):
         """Lens / floor surface of shape sh at `off` from the body (negative = inside), textured u along s (inner -> outer, so the
         two sides come out mirrored), v over the shape height; dark side walls down to `base`."""
         m = mb or self.m
         cols = self.shape_cols(sh, step)
-        grid, nz = self.shape_grid(end, cols, sg, off)
+        grid, nz = self.shape_grid(end, cols, sg, off, zstep)
         zlo = min(zb for _, zb, _ in cols)
         zhi = max(zt for _, _, zt in cols)
         na = len(cols) - 1
@@ -833,7 +913,7 @@ class Car:
                 uvs = [self.shape_uv(cols, uv, aa, bb, nz, zlo, zhi) for aa, bb in ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))]
                 m.poly(q, mat, uvs, out=grid[a][b][1])
         if sides and base is not None:
-            gb, _ = self.shape_grid(end, cols, sg, base)
+            gb, _ = self.shape_grid(end, cols, sg, base, zstep)
             for (a, b), (a2, b2), (ai, bi) in self.grid_border(na, nz):
                 p0, p1 = grid[a][b][0], grid[a2][b2][0]
                 outv = p0 - grid[ai][bi][0]
@@ -946,7 +1026,15 @@ class Car:
         intake = (key, i0, i1, half width): a 28 mm deep opening in the bumper face (R1.6 #12) with a grille floor."""
         mat = BODY if mat_key == "body" else TRIM
         zm = (z0 + z1) / 2
-        if self.lod:
+        split = self.sp.get("split")
+        if split:
+            # round 3 (review U1_2 Vehicles SHOULD 1): a defined bumper block, 36 mm proud, flat face, crisp 6 mm chamfers top
+            # and bottom (edges > 38 deg -> split normals) and a flat top ledge into the body; LOD1 keeps the block shape
+            prof = [(0.0, z0), (0.026, z0 + 0.005), (0.034, z0 + 0.028), (0.036, zm), (0.034, z1 - 0.026), (0.030, z1 - 0.006),
+                    (0.016, z1), (-0.004, z1)]
+            if self.lod:
+                prof = [(0.0, z0), (0.034, z0 + 0.01), (0.034, z1 - 0.01), (0.012, z1), (-0.004, z1)]
+        elif self.lod:
             prof = [(-0.006, z0), (0.024, z0 + 0.03), (0.032, zm), (0.022, z1 - 0.01), (-0.006, z1)]
         else:
             prof = [(-0.006, z0), (0.012, z0 + 0.004), (0.026, z0 + 0.03), (0.032, zm), (0.03, z1 - 0.04), (0.02, z1 - 0.008),
@@ -974,6 +1062,21 @@ class Car:
             self.shaped_pad(end, sh, 1, 0.0055, DET, uvr(ik), sides=None)
         else:
             self.sweep(end, [-x for x in S1], S1, prof, mat, zm, step=0.07)
+        if split:
+            # round 3: 6 mm dark shut line on the body along the bumper top (the bumper / body parting line), and its own lower
+            # lip: a flat unpainted valance 75 mm tall, set 18 mm behind the bumper face (rear: reflectors in it)
+            if not self.lod:
+                sl = [(0.0015, z1 - 0.002), (0.0015, z1 + 0.006)]
+                S3 = [x - 0.004 for x in ends(sl)]
+                sl = [(0.0015, z1 - 0.002), (0.0015, z1 + 0.008)]
+                self.sweep(end, [-x for x in S3], S3, sl, TRIM, zm, step=0.07, caps=(False, False))
+            val = [(-0.006, z0 - 0.075), (0.010, z0 - 0.072), (0.016, z0 - 0.06), (0.018, z0 - 0.004), (-0.002, z0 + 0.004)]
+            if self.lod:
+                val = [(-0.006, z0 - 0.075), (0.016, z0 - 0.06), (0.016, z0)]
+            S2 = [x - 0.035 for x in ends(val)]
+            pu = uvr("plastic", f=0.3)
+            self.sweep(end, [-x for x in S2], S2, val, DET, zm, step=0.08, uv=((pu[0] + pu[2]) / 2, (pu[1] + pu[3]) / 2))
+            return 0.036
         if not self.lod:
             # black lower lip under the bumper
             lip = [(-0.006, z0 - 0.012), (0.018, z0 - 0.008), (0.022, z0 + 0.012)]
@@ -982,9 +1085,12 @@ class Car:
         return 0.032
 
     def lamp_shape(self, end, lp):
-        chl = self.cap_half(end, lp["zt"][0] - lp["h"] / 2)
+        # h = height, or (inner, outer) heights (round 3, review U1_2 NIT V-N1: the tall wagon's lamp is slim inboard and grows
+        # as it wraps round the corner, so it follows the corner instead of reading as a round "eye")
+        h0, h1 = lp["h"] if isinstance(lp["h"], (tuple, list)) else (lp["h"], lp["h"])
+        chl = self.cap_half(end, lp["zt"][0] - h0 / 2)
         zt = lp["zt"]
-        return dict(s0=lp["s_in"], s1=chl + lp["wrap"], zt=zt, zb=(zt[0] - lp["h"], zt[1] - lp["h"]), r=lp["r"])
+        return dict(s0=lp["s_in"], s1=chl + lp["wrap"], zt=zt, zb=(zt[0] - h0, zt[1] - h1), r=lp["r"])
 
     def cut_specs(self):
         """Recesses of this car (LOD0): headlamps 16 mm deep, grille opening, tail lamps 12 mm, rear plate recess 22 mm."""
@@ -1027,11 +1133,13 @@ class Car:
             lens = self.shrink(sh, 0.007)
             cols, grid = self.shaped_pad("f", lens, sg, -0.012, HEAD, luv, sides=TRIM, base=-0.02)
             if lp["key"] != "head_round":
-                # projector at the painted cup (36 % from the inner end of the lens texture)
-                a = min(range(len(cols)), key=lambda i: abs(cols[i][0] - (cols[0][0] + 0.36 * (cols[-1][0] - cols[0][0]))))
+                # projector at the painted cup (36 % from the inner end of the lens texture; round 3: `proj` = (position, max
+                # radius) per lamp, the tall wagon's is smaller and sits in a chrome reflector, not on a dark disc)
+                pu, pr = lp.get("proj", (0.36, 0.03))
+                a = min(range(len(cols)), key=lambda i: abs(cols[i][0] - (cols[0][0] + pu * (cols[-1][0] - cols[0][0]))))
                 sv, zb, zt = cols[a]
                 p, n = self.at("f", (zb + zt) / 2, sg * sv, -0.012)
-                self.projector(p, n, min(0.03, (zt - zb) * 0.3), 0.006)
+                self.projector(p, n, min(pr, (zt - zb) * 0.3), 0.006)
         if fr.get("grille"):
             gk, g0, g1, gw, gd, bars = fr["grille"]
             if self.lod:
@@ -1092,7 +1200,7 @@ class Car:
                 self.shaped_pad("r", sh, sg, 0.003, TAIL, luv, sides=None)
             else:
                 # round 2: tail lamp lens 5 mm inside a 12 mm recess with a 6 mm dark gap (was a pad 10 mm proud)
-                self.shaped_pad("r", self.shrink(sh, 0.006), sg, -0.005, TAIL, luv, sides=TRIM, base=-0.014)
+                self.shaped_pad("r", self.shrink(sh, 0.006), sg, -0.005, TAIL, luv, sides=TRIM, base=-0.014, zstep=0.12)
         pz = rr["plate_z"]
         if self.lod:
             self.plate("r", pz, 0.0)
@@ -1107,22 +1215,29 @@ class Car:
         # the plate seal cap (封印, R1.5) on the rear plate's left bolt (seen from behind)
         p, n = self.at("r", pz + 0.15, 0.105, -0.004)
         self.m.cyl(p - n * 0.006, p + n * 0.006, 0.014, 8, DET, cap1=True)
-        # reflectors low in the bumper corners
+        # reflectors low in the bumper corners (round 3, split bumpers: in the valance under the bumper, review U1_2 SHOULD 1)
+        split = sp.get("split")
         ch = self.cap_half("r", (b0 + b1) / 2)
-        zr = b0 + (b1 - b0) * 0.45
+        zr, roff = b0 + (b1 - b0) * 0.45, boff + 0.004
+        if split:
+            zr, roff = b0 - 0.056, 0.021
         for sg in (1, -1):
-            a = ch - 0.16
-            self.pad("r", a if sg > 0 else -a - 0.1, a + 0.1 if sg > 0 else -a, zr, zr + 0.035, boff + 0.004, DET, uvr("reflector"), nz=1)
-        # tailgate shut lines (dark 8 mm strips) just inside the lamps, from the bumper to the glass
+            a = ch - (0.20 if split else 0.16)
+            self.pad("r", a if sg > 0 else -a - 0.1, a + 0.1 if sg > 0 else -a, zr, zr + 0.035, roff, DET, uvr("reflector"), nz=1)
+        # tailgate shut lines (dark 8 mm strips) just inside the lamps, from the bumper to the glass (split bumpers: the tailgate
+        # meets the bumper's own shut line, so no second horizontal line)
         zt = self.top(self.Lb) - 0.02
         for sg in (1, -1):
             s_ = sg * (a0 - 0.012)
-            self.pad("r", s_ - 0.004, s_ + 0.004, b1 + 0.005, zt, 0.0015, TRIM, uvr("black"), ns=1, nz=2, sides=None)
-        self.pad("r", -(a0 - 0.012), a0 - 0.012, b1 + 0.008, b1 + 0.016, 0.0015, TRIM, uvr("black"), ns=6, nz=1, sides=None)
+            self.pad("r", s_ - 0.004, s_ + 0.004, b1 + (0.002 if split else 0.005), zt, 0.0015, TRIM, uvr("black"), ns=1, nz=2,
+                     sides=None)
+        if not split:
+            self.pad("r", -(a0 - 0.012), a0 - 0.012, b1 + 0.008, b1 + 0.016, 0.0015, TRIM, uvr("black"), ns=6, nz=1, sides=None)
         # exhaust tip under the left (+x) of the rear bumper (R1.6 #16)
         y = self.Y(self.Lb) + 0.02
-        self.m.cyl((0.42, y - 0.22, b0 - 0.02), (0.42, y + 0.02, b0 - 0.03), 0.028, 8, DET, cap1=False, cap0=False)
-        self.m.disc((0.42, y + 0.021, b0 - 0.03), (0, 1, 0), 0.022, 8, TRIM)
+        ez = b0 - (0.105 if split else 0.03)          # split bumpers: under the valance
+        self.m.cyl((0.42, y - 0.22, ez + 0.01), (0.42, y + 0.02, ez), 0.028, 8, DET, cap1=False, cap0=False)
+        self.m.disc((0.42, y + 0.021, ez), (0, 1, 0), 0.022, 8, TRIM)
         if rr.get("spoiler"):
             self.spoiler()
 
@@ -1186,6 +1301,7 @@ class Car:
                 m.rbox((x + sg * 0.002, self.Y((a + b) / 2), zs + 0.02), (0.02, b - a, 0.05), 0.008, TRIM)
         if self.lod:
             return
+        self.fuel_flap()
         # wipers parked on the cowl (R1.6 #10)
         ws0, ws1 = sp["ws"]
         dz = 0.06
@@ -1203,6 +1319,55 @@ class Car:
             d = sp["rg"][0] - 0.12
             z = self.top(d)
             m.rbox((0, self.Y(d), z + 0.012), (0.045, 0.14, 0.04), 0.018, TRIM, R=Matrix.Rotation(math.radians(8), 3, "X"))
+
+    def fuel_flap(self):
+        """Round 3 (review U1_2 NIT V-N2): fuel flap outline on the car's left (+x) rear quarter above the rear arch: a 4 mm dark
+        rounded-rectangle line on the body surface (170 x 115 mm, corner radius 22 mm), above the character line if there is one."""
+        if self.k == "kei_truck":
+            return
+        sp = self.sp
+        w, h, r, lw = 0.17, 0.115, 0.022, 0.002
+        d0 = self.dws[1] + 0.05
+        d0 = min(d0, self.Lb - sp["r_rear"] - 0.05 - w)
+        d1 = d0 + w
+        sl = sp.get("sliding")
+        # under the sliding-door rail slot where the flap lies on the rail's run (minivan), as on the real cars
+        z1 = self.belt((d0 + d1) / 2) - (0.075 if sl and d0 < sl[1] else 0.045)
+        z0 = z1 - h
+        cdz = []
+        for (cd, cz, a0) in ((d1 - r, z0 + r, -90), (d1 - r, z1 - r, 0), (d0 + r, z1 - r, 90), (d0 + r, z0 + r, 180)):
+            for k in range(5):
+                a = math.radians(a0 + 90 * k / 4)
+                cdz.append((cd, cz, math.cos(a), math.sin(a)))
+        n = len(cdz)
+
+        def pt(i, rad):
+            cd, cz, ca, sa = cdz[i]
+            d, z = cd + ca * rad, cz + sa * rad
+            return self.P(d, self.surf_x(d, z) + 0.0012, z)
+        for i in range(n):
+            j = (i + 1) % n
+            q = [pt(i, r + lw), pt(j, r + lw), pt(j, r - lw), pt(i, r - lw)]
+            self.m.poly(q, TRIM, out=(1, 0, 0))
+
+    def ladder_rack(self):
+        """Round 3 (review U1_2 NIT V-N2): kei truck roof carrier / ladder rack (common on work trucks, R1.4): two 30 mm rails over
+        the cab roof from the guard frame forward to the windscreen header, three cross bars, front stays on the roof, the guard
+        frame posts carried up to the rails. Black (merged into the detail atlas)."""
+        hw = self.hw0
+        dA = self.Lb + 0.035
+        yg = self.Y(dA) + 0.015
+        zr = 1.845
+        yf = self.Y(0.34)
+        xr = hw - 0.05
+        for sg in (1, -1):
+            self.m.box((sg * xr, (yf + yg) / 2, zr), (0.03, yg - yf, 0.03), TRIM, bottom=True)
+            self.m.box((sg * (hw - 0.03), yg, (1.70 + zr) / 2), (0.035, 0.035, zr - 1.70), TRIM, top=False)
+            self.m.box((sg * (hw - 0.04), yg, zr), (0.05, 0.035, 0.03), TRIM, bottom=True)
+            for d in (0.42, 0.95):
+                self.m.box((sg * (xr - 0.01), self.Y(d), (1.72 + zr) / 2), (0.025, 0.03, zr - 1.72), TRIM, top=False)
+        for y in (yf + 0.015, self.Y(0.95), yg - 0.03):
+            self.m.box((0, y, zr + 0.002), (2 * xr - 0.02, 0.025, 0.025), TRIM, bottom=True)
 
     # ---------------------------------------------------------------- wheels (R1.2)
     def wheel(self, dw, sg, steer=0.0, style="hubcap"):
@@ -1449,6 +1614,8 @@ class Car:
         self.underbody()
         if self.k == "kei_truck":
             self.truck_bed()
+            if self.o.get("rack"):
+                self.ladder_rack()
         return self.m
 
 
@@ -1460,7 +1627,7 @@ VARIANTS = {
     "Prop_KeiCar_B": ("kei_height", {}),
     "Prop_KeiCar_B2": ("kei_height", {"wheel": "alloy", "folded": True, "steer": -10.0}),
     "Prop_KeiCar_Van": ("kei_van", {}),
-    "Prop_KeiCar_Truck": ("kei_truck", {"steer": 8.0}),
+    "Prop_KeiCar_Truck": ("kei_truck", {"steer": 8.0, "rack": True}),
     "Prop_Minivan": ("minivan", {"folded": True}),
     "Prop_Minivan_2": ("minivan", {"wheel": "hubcap", "steer": -12.0}),
     "Prop_Car_Hatch": ("hatch", {}),

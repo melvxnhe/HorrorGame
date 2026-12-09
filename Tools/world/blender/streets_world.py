@@ -7,8 +7,10 @@ Streets_Poles, Streets_Wires, Streets_Lamps, Streets_Backdrop (backdrop roads), 
 everything). UVs in metres (tiling in streets.json).
 
 Surface heights (world y): roads sit in 1 cm tiers so overlapping junctions never z-fight: Pref Rd 2 0.00, Route 122 -0.01,
-west leg -0.02, railway road / P1 south -0.03, lanes -0.04, backdrop roads -0.05, lots -0.06, ground base -0.08.
-Junction pads lie 5 mm under the highest road of the junction. Paint is 8 mm above its road. Pavements: kerb_height.
+west leg -0.02, railway road -0.03 (P1 south -0.034), lanes -0.04 (lane_mound -0.044), backdrop roads -0.05, lots -0.06, ground base
+-0.08. Junction pads lie 5 mm under the lowest road of the junction. Over a road: layer 1 (+4 mm: patches, trenches, seals, manhole
+rings, text side layer) and layer 2 (+8 mm: paint, text, manhole frames); overlapping layers are >= 4 mm apart (DECAL_STEP, round 3).
+Pavements: kerb_height.
 
 Run on its own:  /home/user/bpyvenv/bin/python Tools/world/blender/streets_world.py
 """
@@ -26,6 +28,9 @@ PRIO = {"pref2": 6, "route122": 5, "railway_road": 3, "lane": 2, "backdrop": 1}
 ROAD_PRIO = {"pref2": 6, "r122": 5, "r122_w": 4, "rail_road": 3, "p1_south": 3}
 RAIL_BED_HALF = 3.6         # half width of the ballast crest around the track pair (track spacing 3.8 + sleepers)
 RAIL_TOP = 0.30             # rail-head height; the road over the level crossing rises to it
+# U1 round 3: two roads of the same priority that meet lay their carriageways in one plane (lane_mound / p6_cross at j_p6_lane,
+# p1_south / rail_road at j_p1): the second one is DECAL_STEP lower
+TIER_NUDGE = {"lane_mound": -0.004, "p1_south": -0.004}
 
 
 class World:
@@ -48,6 +53,17 @@ class World:
                 R = max([(v2(zb["a"]) + v2(zb["b"])).__truediv__(2).__sub__(c).length + zb.get("width", 4.0) / 2 + 0.3
                          for zb in j.get("zebras", [])] or [max(self.roads[r]["width"] for r in j["roads"]) / 2 + 1.0])
                 self.jblock.append((c, R, set(j["roads"])))
+        # U1 round 3: footprints (streets_world.Foot) that keep road layers from overlapping (see DECAL_STEP)
+        self.foot_l1 = Foot()       # layer-1 decals, aprons, gutters, manholes: a new layer-1 decal must not touch any of them
+        self.foot_text = Foot()     # road text / bicycle arrows (their side layer is on layer 1)
+        self.foot_xpaint = Foot()   # stop lines and zebra stripes: lines are cut at them (one paint layer), no grating under them
+        self.foot_mh = Foot()       # manholes: lines are cut at them
+        self.foot_gutter = Foot()   # U-gutters: one owner per square metre at junctions (plan_gutters)
+        self.gutter_plan = {}
+        self.mk_plan = []
+        self.u1_roads = set()
+        self.foot_road = {}
+        self.upper = {}
         self.bbox = {}
         for rid, r in self.roads.items():
             xs = [p[0] for p in r["polyline"]]
@@ -61,7 +77,7 @@ class World:
         return ROAD_PRIO.get(rid, PRIO.get(r["kind"], 1) if r["kind"] != "backdrop" or r.get("zone") != "core_edge" else 3)
 
     def tier(self, rid):
-        return {6: 0.0, 5: -0.01, 4: -0.02, 3: -0.03, 2: -0.04, 1: -0.05}[self.prio(rid)]
+        return {6: 0.0, 5: -0.01, 4: -0.02, 3: -0.03, 2: -0.04, 1: -0.05}[self.prio(rid)] + TIER_NUDGE.get(rid, 0.0)
 
     @staticmethod
     def side_max(r):
@@ -204,9 +220,14 @@ def face_toward(m, pts, mat, want, uvs=None):
     return m.face(pts, mat, uvs)
 
 
-def units(s0, s1, L=UNIT):
-    n = max(1, int(round((s1 - s0) / L)))
-    return [(s0 + (s1 - s0) * k / n, s0 + (s1 - s0) * (k + 1) / n) for k in range(n)]
+def units(s0, s1, L=UNIT, breaks=()):
+    """Units of about L between s0 and s1; round 3: a unit never spans a bend in `breaks` (the run is split there)."""
+    cuts = [s0] + [b for b in sorted(breaks) if s0 + 0.15 < b < s1 - 0.15] + [s1]
+    out = []
+    for a0, a1 in zip(cuts[:-1], cuts[1:]):
+        n = max(1, int(round((a1 - a0) / L)))
+        out += [(a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n) for k in range(n)]
+    return out
 
 
 def P3(path, s, o, z):
@@ -214,15 +235,194 @@ def P3(path, s, o, z):
     return (q.x, q.y, z)
 
 
-def kerb_run(m, path, s0, s1, sgn, hw, zr, ztop):
-    """Kerb blocks 0.6 m with 8 mm joints (dark filler recessed 3-4 mm), battered road face, two-step rounded top edge."""
+# -------------------------------------------------------------------------------------------- U1 round 3: decal layers, footprints
+# Review U1-2 Streets 1-4 and NIT 6 (coplanar / 1.5 mm decal stacks). Unity camera (FtfLookCamera): 24-bit depth, near 0.1 m
+# (0.05 m taken as the worst case), far 1000 m. Depth step at view depth z: dz = z^2 (f - n) / (n f 2^24):
+#   40 m: 0.95 mm (n 0.1) / 1.91 mm (n 0.05);  60 m: 2.15 / 4.29 mm;  20 m: 0.24 / 0.48 mm.
+# That is the face-on case; a road layer seen from eye height H at distance D is h * D / H apart along the view ray (x25 at
+# 40 m), so the face-on step is the worst case. Every pair of overlapping road surfaces is therefore at least DECAL_STEP = 4 mm
+# apart (2x the worst step at 40 m, >= the n 0.1 step at 60 m); surfaces that would need a third step are merged into one layer
+# (same height, cut so that they do not overlap) or kept apart in plan (footprint registry below).
+DECAL_STEP = 0.004
+Z_L1 = 0.004      # layer 1 over the road: patches (rect and manhole ring), trench strips, their sealed edges, crack seals, seal seams,
+#                   the side layer of road text; never overlapping each other (footprints)
+Z_PAINT = 0.008   # layer 2: paint (lines, stop lines, zebras, text, bicycle arrows), manhole frames, catch-basin collars
+
+
+def _sat(P, Q, pad):
+    """Convex polygons P, Q (lists of Vector2) overlap by more than `pad` (pad < 0: touching counts as apart)."""
+    for poly in (P, Q):
+        n = len(poly)
+        for k in range(n):
+            e = poly[(k + 1) % n] - poly[k]
+            if e.length < 1e-9:
+                continue
+            ax = Vector((-e.y, e.x)) / e.length
+            pa = [ax.dot(p) for p in P]
+            qa = [ax.dot(q) for q in Q]
+            if max(pa) + pad <= min(qa) or max(qa) + pad <= min(pa):
+                return False
+    return True
+
+
+class Foot:
+    """2D convex footprints on a 4 m grid. hit(poly, pad) = overlaps any registered footprint by more than pad."""
+    CELL = 4.0
+
+    def __init__(self):
+        self.polys = []
+        self.grid = {}
+
+    @staticmethod
+    def _bb(poly, pad=0.0):
+        xs = [p.x for p in poly]
+        ys = [p.y for p in poly]
+        return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+
+    def _cells(self, bb):
+        for i in range(int(math.floor(bb[0] / self.CELL)), int(math.floor(bb[2] / self.CELL)) + 1):
+            for j in range(int(math.floor(bb[1] / self.CELL)), int(math.floor(bb[3] / self.CELL)) + 1):
+                yield (i, j)
+
+    def add(self, poly, tag=None):
+        poly = [Vector((p[0], p[1])) for p in poly]
+        bb = self._bb(poly)
+        k = len(self.polys)
+        self.polys.append((poly, bb, tag))
+        for c in self._cells(bb):
+            self.grid.setdefault(c, []).append(k)
+
+    def hit(self, poly, pad=0.0, skip=None, only=None):
+        poly = [Vector((p[0], p[1])) for p in poly]
+        bb = self._bb(poly, max(pad, 0.0))
+        seen = set()
+        for c in self._cells(bb):
+            for k in self.grid.get(c, ()):
+                if k in seen:
+                    continue
+                seen.add(k)
+                q, qb, tag = self.polys[k]
+                if (skip is not None and tag == skip) or (only is not None and tag != only):
+                    continue
+                if qb[0] > bb[2] or qb[2] < bb[0] or qb[1] > bb[3] or qb[3] < bb[1]:
+                    continue
+                if _sat(poly, q, pad):
+                    return True
+        return False
+
+
+def circle_poly(c, r, n=12):
+    """Polygon around a circle (circumscribed)."""
+    rr = r / math.cos(math.pi / n)
+    return [Vector((c.x + rr * math.cos(2 * math.pi * k / n), c.y + rr * math.sin(2 * math.pi * k / n))) for k in range(n)]
+
+
+def strip_quad(path, a, b, o1, o2):
+    """Quad of the strip o1..o2 (left normal) between arc lengths a and b of a PathS."""
+    return [path.at(a, o1), path.at(b, o1), path.at(b, o2), path.at(a, o2)]
+
+
+def unfold(smps, reach):
+    """Drop the plain samples that lie closer to a bend than reach * tan(half the turn) (the mitred normal there has length
+    1 / cos(half turn)). A strip at offset up to `reach` built through such a sample folds back over itself on the inner side of
+    the bend (review U1-2 Streets 2: lane-bend gutter lids over gratings, kerb strips and paint over paint). With them gone, every
+    offset line runs straight from the last plain sample to the mitre point."""
+    drop = set()
+    for k, smp in enumerate(smps):
+        L2 = smp[1].length_squared
+        if L2 <= 1.0 + 1e-5:
+            continue
+        r = reach * math.sqrt(L2 - 1.0) + 0.05
+        for step in (-1, 1):
+            j = k + step
+            while 0 < j < len(smps) - 1 and abs(smps[j][2] - smp[2]) < r:
+                if smps[j][1].length_squared <= 1.0 + 1e-5:
+                    drop.add(j)
+                j += step
+    return [smp for k, smp in enumerate(smps) if k not in drop]
+
+
+def bend_s(smps):
+    """Arc lengths of the mitred samples (polyline bends)."""
+    return [smp[2] for smp in smps[1:-1] if smp[1].length_squared > 1.0 + 1e-5]
+
+
+def free_intervals(path, s0, s1, o1, o2, foots, pad=0.0, step=0.05, coarse=2.0):
+    """Sub-intervals of [s0, s1] where the strip o1..o2 of `path` touches none of `foots` (Foot) by more than `pad`; transitions
+    refined by bisection to < 1 mm. Used to clip runs (gutters at junctions, paint lines at stop lines / zebras / manholes)."""
+    def hit(a, b):
+        q = strip_quad(path, a, b, o1, o2)
+        return any(f.hit(q, pad) for f in foots)
+    out, cur = [], None
+    s = s0
+    prev_blocked = None
+    while s < s1 - 1e-9:
+        e = min(s1, s + coarse)
+        if not hit(s, e):
+            if cur is None:
+                cur = s
+                if prev_blocked is not None:          # refine the start back into the last blocked piece
+                    lo, hi = prev_blocked, s
+                    for _ in range(8):
+                        mid = (lo + hi) / 2
+                        if hit(mid, e):
+                            lo = mid
+                        else:
+                            hi = mid
+                    cur = hi
+            s = e
+            continue
+        a = s
+        while a < e - 1e-9:
+            b = min(e, a + step)
+            if hit(a, b):
+                if cur is not None:
+                    lo, hi = a, b
+                    for _ in range(8):
+                        mid = (lo + hi) / 2
+                        if hit(a, mid):
+                            hi = mid
+                        else:
+                            lo = mid
+                    out.append((cur, lo))
+                    cur = None
+                prev_blocked = a
+            elif cur is None:
+                cur = a
+                if prev_blocked is not None:
+                    lo, hi = prev_blocked, a
+                    for _ in range(8):
+                        mid = (lo + hi) / 2
+                        if hit(mid, b):
+                            lo = mid
+                        else:
+                            hi = mid
+                    cur = hi
+            a = b
+        s = e
+    if cur is not None:
+        out.append((cur, s1))
+    return [(a, b) for a, b in out if b - a > 0.05]
+
+
+def sub_smps(smps, s0, s1, path=None):
+    """Samples of `smps` strictly between s0 and s1 plus interpolated end samples (for paint_run / ribbon on a clipped interval)."""
+    path = path or S.PathS(smps)
+    out = [(*path.frame(s0), s0)]
+    out += [q for q in smps if s0 + 1e-4 < q[2] < s1 - 1e-4]
+    out.append((*path.frame(s1), s1))
+    return out
+
+
+def kerb_run(m, path, s0, s1, sgn, hw, zr, ztop, breaks=()):
+    """Kerb blocks 0.6 m with 8 mm joints (dark filler recessed 3-5 mm), battered road face, two-step rounded top edge."""
     za = zr + 0.003
     d = [(0.0, zr - 0.05), (0.0, za), (0.012, ztop - 0.02), (0.019, ztop - 0.008), (0.029, ztop - 0.002), (0.04, ztop),
          (KERB_W, ztop), (KERB_W, zr - 0.05)]
     prof = [(sgn * (hw + dd), zz) for dd, zz in d]
     K = "IW_Kerb_Concrete"
     mats = [None, K, K, K, K, K, K, None]
-    for a, b in units(s0, s1):
+    for a, b in units(s0, s1, breaks=breaks):
         fa = (P3(path, a + GAP / 2, 0.0, 0.0), path.frame(a + GAP / 2)[1])
         fb = (P3(path, b - GAP / 2, 0.0, 0.0), path.frame(b - GAP / 2)[1])
         m.sweep(fa, fb, prof, mats, caps=(True, True), cap_mat=K)
@@ -232,60 +432,98 @@ def kerb_run(m, path, s0, s1, sgn, hw, zr, ztop):
             t = path.tangent(b)
             out = Vector((nl.x * sgn, nl.y * sgn, 0)).normalized()
             c0 = p0 + nl * (sgn * (hw + 0.014))
-            g0, g1 = c0 - t * (GAP / 2 + 0.002), c0 + t * (GAP / 2 + 0.002)
-            face_toward(m, [(g0.x, g0.y, za), (g1.x, g1.y, za), (g1.x, g1.y, ztop - 0.004), (g0.x, g0.y, ztop - 0.004)],
+            g0, g1 = c0 - t * (GAP / 2), c0 + t * (GAP / 2)
+            face_toward(m, [(g0.x, g0.y, za + Z_L1), (g1.x, g1.y, za + Z_L1), (g1.x, g1.y, ztop - 0.005), (g0.x, g0.y, ztop - 0.005)],
                         "IW_Kerb_Joint", (-out.x, -out.y, 0))
             c1 = p0 + nl * (sgn * (hw + 0.02))
             c2 = p0 + nl * (sgn * (hw + KERB_W))
-            q = [c1 - t * (GAP / 2 + 0.002), c1 + t * (GAP / 2 + 0.002), c2 + t * (GAP / 2 + 0.002), c2 - t * (GAP / 2 + 0.002)]
-            face_toward(m, [(v.x, v.y, ztop - 0.004) for v in q], "IW_Kerb_Joint", (0, 0, 1))
+            q = [c1 - t * (GAP / 2), c1 + t * (GAP / 2), c2 + t * (GAP / 2), c2 - t * (GAP / 2)]
+            face_toward(m, [(v.x, v.y, ztop - 0.005) for v in q], "IW_Kerb_Joint", (0, 0, 1))
 
 
-def apron_run(m, md, path, s0, s1, sgn, hw, zr, grate_every=None, grate_from=10.0):
-    """L-gutter apron (dished, 0.40 m, concrete lighter than asphalt) in 0.6 m units with dark joint lines, a 14 mm lip towards
-    the asphalt and a black sealant seam on the asphalt; every `grate_every` metres a catch-basin grating replaces one unit.
-    Returns the s of each grating."""
+def apron_run(m, md, path, s0, s1, sgn, hw, zr, grate_every=None, grate_from=10.0, W=None, breaks=()):
+    """L-gutter apron (dished, 0.40 m, concrete lighter than asphalt) in 0.6 m units with dark joints, a 14 mm lip towards the
+    asphalt and a black sealant seam on the asphalt; every `grate_every` metres a catch-basin grating replaces one unit.
+    Round 3: the lowest part of the dish is 7 mm over the road (was 3 mm: 1-4 mm stack over the asphalt); the joints are real 8 mm
+    gaps with the dark joint face 3 mm down in them (were dark strips 1.5 mm over the apron); no grating under a stop line, zebra or
+    road text; the apron + seam footprint goes into W.foot_l1 so that layer-1 decals keep off it. Returns the s of each grating."""
     A = "IW_Gutter_Apron"
-    top = [(-APRON_W, zr + 0.014), (-APRON_W + 0.035, zr + 0.013), (-0.2, zr + 0.007), (-0.06, zr + 0.003), (0.0, zr + 0.003)]
+    top = [(-APRON_W, zr + 0.014), (-APRON_W + 0.035, zr + 0.013), (-0.2, zr + 0.009), (-0.06, zr + 0.007), (0.0, zr + 0.007)]
     d = [(-APRON_W, zr - 0.02)] + top + [(0.0, zr - 0.02)]
     prof = [(sgn * (hw + dd), zz) for dd, zz in d]
     mats = [A, A, A, A, A, None, None]
-    us = units(s0, s1)
+    us = units(s0, s1, breaks=breaks)
     grates = []
+    is_g = [False] * len(us)
     next_g = s0 + grate_from
     for k, (a, b) in enumerate(us):
         if grate_every and a >= next_g and b < s1 - 2.0:
+            q = strip_quad(path, a, b, sgn * hw, sgn * (hw - APRON_W))
+            straight = path.frame(a)[1].length_squared < 1 + 1e-5 and path.frame(b)[1].length_squared < 1 + 1e-5
+            if straight and (W is None or not (W.foot_xpaint.hit(q, 0.05) or W.foot_text.hit(q, 0.05))):
+                is_g[k] = True
+                next_g = a + grate_every
+    for k, (a, b) in enumerate(us):
+        if is_g[k]:
             grates.append((a, b))
-            next_g = a + grate_every
             catch_basin(m, md, path, a, b, sgn, hw, zr)
             continue
-        fa = (P3(path, a, 0.0, 0.0), path.frame(a)[1])
-        fb = (P3(path, b, 0.0, 0.0), path.frame(b)[1])
+        j0 = k > 0 and not is_g[k - 1]              # a joint (gap) only between two apron units; collars butt on
+        j1 = k < len(us) - 1 and not is_g[k + 1]
+        ga = a + (GAP / 2 if j0 else 0.0)
+        gb = b - (GAP / 2 if j1 else 0.0)
+        fa = (P3(path, ga, 0.0, 0.0), path.frame(ga)[1])
+        fb = (P3(path, gb, 0.0, 0.0), path.frame(gb)[1])
         m.sweep(fa, fb, prof, mats, caps=(False, False))
-        if k > 0:
-            t = path.tangent(a)
-            for (o0, z0), (o1, z1) in zip(top[1:-1], top[2:]):
-                q0, q1 = path.at(a, sgn * (hw + o0)), path.at(a, sgn * (hw + o1))
-                face_toward(m, [(q0.x - t.x * 0.004, q0.y - t.y * 0.004, z0 + 0.0015), (q0.x + t.x * 0.004, q0.y + t.y * 0.004, z0 + 0.0015),
-                                (q1.x + t.x * 0.004, q1.y + t.y * 0.004, z1 + 0.0015), (q1.x - t.x * 0.004, q1.y - t.y * 0.004, z1 + 0.0015)],
+        if j0:
+            # joint face 3 mm under the dish, exactly in the gap
+            for (o0, z0), (o1, z1) in zip(top[:-1], top[1:]):
+                q0, q1 = path.at(a - GAP / 2, sgn * (hw + o0)), path.at(a - GAP / 2, sgn * (hw + o1))
+                r0, r1 = path.at(a + GAP / 2, sgn * (hw + o0)), path.at(a + GAP / 2, sgn * (hw + o1))
+                face_toward(m, [(q0.x, q0.y, z0 - 0.003), (r0.x, r0.y, z0 - 0.003), (r1.x, r1.y, z1 - 0.003), (q1.x, q1.y, z1 - 0.003)],
                             "IW_Kerb_Joint", (0, 0, 1))
+    if W is not None:
+        for a, b in units(s0, s1, 1.0, breaks):
+            W.foot_l1.add(strip_quad(path, a, b, sgn * (hw + 0.01), sgn * (hw - APRON_W - 0.04)), "apron")
     return grates
 
 
-def saw_cut_edges(mk, q, zr, zz):
-    """Saw-cut patch edges (RESEARCH 3.4): 4 mm side faces and a 40 mm black bitumen seal over each edge."""
-    for i in range(4):
-        a, b = q[i], q[(i + 1) % 4]
-        d = (b - a).normalized()
-        o = Vector((-d.y, d.x)) * 0.02
-        cen = (q[0] + q[2]) / 2
-        mid = (a + b) / 2
-        out = (mid - cen).normalized()
-        face_toward(mk, [(a.x, a.y, zr + 0.001), (b.x, b.y, zr + 0.001), (b.x, b.y, zz), (a.x, a.y, zz)], "IW_Road_CrackSeal",
-                    (out.x, out.y, 0))
-        face_toward(mk, [(a.x - o.x - d.x * 0.02, a.y - o.y - d.y * 0.02, zz + 0.0008), (b.x - o.x + d.x * 0.02, b.y - o.y + d.y * 0.02, zz + 0.0008),
-                         (b.x + o.x + d.x * 0.02, b.y + o.y + d.y * 0.02, zz + 0.0008), (a.x + o.x - d.x * 0.02, a.y + o.y - d.y * 0.02, zz + 0.0008)],
-                    "IW_Road_CrackSeal", (0, 0, 1))
+def offset_convex(poly, d):
+    """Convex polygon (Vector2) grown by d (shrunk for d < 0), corners mitred; returned counter-clockwise."""
+    P = [Vector((p[0], p[1])) for p in poly]
+    n = len(P)
+    if sum(P[k].x * P[(k + 1) % n].y - P[(k + 1) % n].x * P[k].y for k in range(n)) < 0:
+        P = P[::-1]
+    out = []
+    for k in range(n):
+        a, b, c = P[k - 1], P[k], P[(k + 1) % n]
+        e0, e1 = (b - a).normalized(), (c - b).normalized()
+        n0, n1 = Vector((e0.y, -e0.x)), Vector((e1.y, -e1.x))      # outward normals of a CCW polygon
+        m = n0 + n1
+        m = m / max(1e-6, (1 + n0.dot(n1)))
+        out.append(b + m * d)
+    return out
+
+
+def saw_cut_edges(mk, q, zr, zz, seal=0.02, foot=None):
+    """Saw-cut patch (RESEARCH 3.4) with a 40 mm black bitumen seal over each edge. Round 3 (review NIT 4 / 6): the patch and its
+    seal are one layer at zz (the seal frame replaces the outer 20 mm of the patch instead of lying 0.8 mm over it, mitred at the
+    corners instead of overlapping there); 4 mm side faces at the outer seal edge. Emits the patch (inset quad) too."""
+    inner = offset_convex(q, -seal)
+    outer = offset_convex(q, seal)
+    face_toward(mk, [(p.x, p.y, zz) for p in inner], "IW_Road_Patch", (0, 0, 1))
+    n = len(inner)
+    for i in range(n):
+        j = (i + 1) % n
+        face_toward(mk, [(inner[i].x, inner[i].y, zz), (inner[j].x, inner[j].y, zz), (outer[j].x, outer[j].y, zz),
+                         (outer[i].x, outer[i].y, zz)], "IW_Road_CrackSeal", (0, 0, 1))
+        mid = (outer[i] + outer[j]) / 2
+        cen = sum(outer, Vector((0, 0))) / n
+        o = (mid - cen).normalized()
+        face_toward(mk, [(outer[i].x, outer[i].y, zr + 0.001), (outer[j].x, outer[j].y, zr + 0.001), (outer[j].x, outer[j].y, zz),
+                         (outer[i].x, outer[i].y, zz)], "IW_Road_CrackSeal", (o.x, o.y, 0))
+    if foot is not None:
+        foot.add(outer, "patch")
 
 
 def seal_seam(m, smps, ids, o_in, o_out, z):
@@ -371,37 +609,40 @@ def catch_basin(m, md, path, a, b, sgn, hw, zr):
     grating(md, c, t, nrm, L, Wd, z, bars_across=True)
 
 
-def lid_run(m, md, path, s0, s1, sgn, hw, zf, gw=0.36, grate_every=12):
+def lid_run(m, md, path, s0, s1, sgn, hw, zf, gw=0.36, grate_every=12, W=None, breaks=()):
     """Covered U-gutter along a kerb-less edge (RESEARCH 3.1): U-wall tops 40 mm each side, concrete lids 0.6 m with two slots
-    (bevelled, 8 mm joints, dark below), every `grate_every`-th unit a steel grating over the open dark trough."""
+    (bevelled, 8 mm joints, dark below), every `grate_every`-th unit a steel grating over the open dark trough.
+    Round 3 (review U1-2 Streets 2): the lid corners follow the mitred strip (path.at), units never span a bend (`breaks`), so lids at
+    a lane bend no longer overlap each other or a grating; gratings only on straight units and never under paint / road text."""
     wall = 0.04
-    us = units(s0, s1)
+    lw = gw / 2 - wall
+    us = units(s0, s1, breaks=breaks)
     for k, (a, b) in enumerate(us):
         sm = (a + b) / 2
         p0, nl = path.frame(sm)
-        t = path.tangent(sm)
-        nrm = Vector((nl.x, nl.y)).normalized() * sgn
         zt = zf(p0) + 0.012
-        c = p0 + nl * (sgn * (hw + gw / 2))
-        L = b - a
-        if k % grate_every == grate_every // 2:
-            pit(m, c, t, nrm, L - 0.01, gw - 2 * wall, zt, 0.3)
-            grating(md, c, t, nrm, L - 0.01, gw - 2 * wall, zt, bars_across=True)
-            continue
-        hl = L / 2 - GAP / 2
-        lw = gw / 2 - wall
 
-        def Q(u, v, zz):
-            q = c + t * u + nrm * v
+        def Q(s, v, zz):
+            q = path.at(s, sgn * (hw + gw / 2 + v))
             return (q.x, q.y, zz)
+        straight = all(path.frame(x)[1].length_squared < 1 + 1e-5 for x in (a, sm, b))
+        if k % grate_every == grate_every // 2 and straight and \
+                (W is None or not (W.foot_xpaint.hit(strip_quad(path, a, b, sgn * hw, sgn * (hw + gw)), 0.05) or
+                                   W.foot_text.hit(strip_quad(path, a, b, sgn * hw, sgn * (hw + gw)), 0.05))):
+            t = path.tangent(sm)
+            nrm = Vector((nl.x, nl.y)).normalized() * sgn
+            c = p0 + nl * (sgn * (hw + gw / 2))
+            pit(m, c, t, nrm, (b - a) - 0.01, gw - 2 * wall, zt, 0.3)
+            grating(md, c, t, nrm, (b - a) - 0.01, gw - 2 * wall, zt, bars_across=True)
+            continue
+        sa, sb = a + (GAP / 2 if k > 0 else 0.0), b - (GAP / 2 if k < len(us) - 1 else 0.0)
         e = 0.005
-        face_toward(m, [Q(-hl + e, -lw + e, zt), Q(hl - e, -lw + e, zt), Q(hl - e, lw - e, zt), Q(-hl + e, lw - e, zt)], "IW_Gutter_Lid",
-                    (0, 0, 1), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        ring_t = [Q(sa + e, -lw + e, zt), Q(sb - e, -lw + e, zt), Q(sb - e, lw - e, zt), Q(sa + e, lw - e, zt)]
+        face_toward(m, ring_t, "IW_Gutter_Lid", (0, 0, 1), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         # bevels and sides of the lid
-        ring_t = [Q(-hl + e, -lw + e, zt), Q(hl - e, -lw + e, zt), Q(hl - e, lw - e, zt), Q(-hl + e, lw - e, zt)]
-        ring_b = [Q(-hl, -lw, zt - e), Q(hl, -lw, zt - e), Q(hl, lw, zt - e), Q(-hl, lw, zt - e)]
-        ring_d = [Q(-hl, -lw, zt - 0.06), Q(hl, -lw, zt - 0.06), Q(hl, lw, zt - 0.06), Q(-hl, lw, zt - 0.06)]
-        cen = Vector(Q(0, 0, zt))
+        ring_b = [Q(sa, -lw, zt - e), Q(sb, -lw, zt - e), Q(sb, lw, zt - e), Q(sa, lw, zt - e)]
+        ring_d = [Q(sa, -lw, zt - 0.06), Q(sb, -lw, zt - 0.06), Q(sb, lw, zt - 0.06), Q(sa, lw, zt - 0.06)]
+        cen = Vector(Q(sm, 0, zt))
         for i in range(4):
             j = (i + 1) % 4
             mid = (Vector(ring_b[i]) + Vector(ring_b[j])) / 2
@@ -409,48 +650,64 @@ def lid_run(m, md, path, s0, s1, sgn, hw, zf, gw=0.36, grate_every=12):
             face_toward(m, [ring_b[i], ring_b[j], ring_t[j], ring_t[i]], "IW_Kerb_Concrete", (want.x, want.y, 0.5))
             face_toward(m, [ring_d[i], ring_d[j], ring_b[j], ring_b[i]], "IW_Kerb_Concrete", (want.x, want.y, 0))
         # dark joint floor under the gap after this lid
-        g0, g1 = c + t * (L / 2 - GAP), c + t * (L / 2 + 0.0)
-        face_toward(m, [(g0.x - nrm.x * lw, g0.y - nrm.y * lw, zt - 0.03), (g1.x - nrm.x * lw, g1.y - nrm.y * lw, zt - 0.03),
-                        (g1.x + nrm.x * lw, g1.y + nrm.y * lw, zt - 0.03), (g0.x + nrm.x * lw, g0.y + nrm.y * lw, zt - 0.03)],
-                    "IW_Kerb_Joint", (0, 0, 1))
+        if k < len(us) - 1:
+            face_toward(m, [Q(sb, -lw, zt - 0.012), Q(b + GAP / 2, -lw, zt - 0.012), Q(b + GAP / 2, lw, zt - 0.012), Q(sb, lw, zt - 0.012)],
+                        "IW_Kerb_Joint", (0, 0, 1))
 
 
-def manhole(mk, c, t, z, rng):
-    """Manhole (RESEARCH 3.2): 600 mm lid in a steel frame ring, lid 4 mm sunk to 8 mm proud, inside a darker saw-cut repair
-    patch (square or round) with a sealed edge; decal layer (Streets_Markings, no collider)."""
-    nrm = Vector((-t.y, t.x))
+def manhole(mk, c, t, z, rng, foot=None):
+    """Manhole (RESEARCH 3.2): 600 mm lid in a steel frame ring, inside a darker saw-cut repair patch (square or round) with a sealed
+    edge; decal layer (Streets_Markings, no collider).
+    Round 3 (review U1-2 Streets 1: 32 of 91 lids lay under the patch disc): the patch is a ring around the frame (hole at the
+    frame's outer edge) and its seal is merged into the same layer (Z_L1); the frame top is at Z_PAINT; the lid sits 4 mm sunk to
+    6 mm proud of the frame (road + 4 / 6 / 11 / 14 mm), over nothing but the road, so it always shows. Returns the footprint."""
     sq = rng.random() < 0.5
     R = 0.62 if sq else 0.56
+    n = 20
+    ro, ri = 0.34, 0.305
+    zp = z + Z_L1
     if sq:
         rot = rng.uniform(-0.1, 0.1)
         tt = Vector((t.x * math.cos(rot) - t.y * math.sin(rot), t.x * math.sin(rot) + t.y * math.cos(rot)))
         nn = Vector((-tt.y, tt.x))
         corners = [c - tt * R - nn * R, c + tt * R - nn * R, c + tt * R + nn * R, c - tt * R + nn * R]
-        face_toward(mk, [(p.x, p.y, z + 0.002) for p in corners], "IW_Road_Patch", (0, 0, 1))
+        inner = offset_convex(corners, -0.02)
+        outer = offset_convex(corners, 0.02)
+        # patch ring: square (inset 20 mm) to the frame circle, as quads between rays through n points on each
+        ring_o = []
         for i in range(4):
-            a, b = corners[i], corners[(i + 1) % 4]
-            d = (b - a).normalized()
-            o = Vector((-d.y, d.x)) * 0.02
-            face_toward(mk, [(a.x - o.x - d.x * 0.02, a.y - o.y - d.y * 0.02, z + 0.003), (b.x - o.x + d.x * 0.02, b.y - o.y + d.y * 0.02, z + 0.003),
-                             (b.x + o.x + d.x * 0.02, b.y + o.y + d.y * 0.02, z + 0.003), (a.x + o.x - d.x * 0.02, a.y + o.y - d.y * 0.02, z + 0.003)],
-                        "IW_Road_CrackSeal", (0, 0, 1))
+            a_, b_ = inner[i], inner[(i + 1) % 4]
+            for k in range(5):
+                ring_o.append(a_.lerp(b_, k / 5))
+        ring_i = [c + (p - c).normalized() * ro for p in ring_o]
+        for i in range(len(ring_o)):
+            j = (i + 1) % len(ring_o)
+            face_toward(mk, [(ring_i[i].x, ring_i[i].y, zp), (ring_i[j].x, ring_i[j].y, zp), (ring_o[j].x, ring_o[j].y, zp),
+                             (ring_o[i].x, ring_o[i].y, zp)], "IW_Road_Patch", (0, 0, 1))
     else:
-        mk.disc((c.x, c.y, z + 0.002), (0, 0, 1), R, 24, "IW_Road_Patch", up=(t.x, t.y, 0))
-        ring = [(c.x + math.cos(2 * math.pi * i / 24) * R, c.y + math.sin(2 * math.pi * i / 24) * R) for i in range(24)]
+        inner = [Vector((c.x + math.cos(2 * math.pi * i / 24) * R * 0.97, c.y + math.sin(2 * math.pi * i / 24) * R * 0.97)) for i in range(24)]
+        outer = [Vector((c.x + math.cos(2 * math.pi * i / 24) * R * 1.04, c.y + math.sin(2 * math.pi * i / 24) * R * 1.04)) for i in range(24)]
+        ring_i = [c + (p - c).normalized() * ro for p in inner]
         for i in range(24):
-            a, b = ring[i], ring[(i + 1) % 24]
-            q = [(a[0] + (a[0] - c.x) * 0.04, a[1] + (a[1] - c.y) * 0.04), (b[0] + (b[0] - c.x) * 0.04, b[1] + (b[1] - c.y) * 0.04),
-                 (b[0] - (b[0] - c.x) * 0.03, b[1] - (b[1] - c.y) * 0.03), (a[0] - (a[0] - c.x) * 0.03, a[1] - (a[1] - c.y) * 0.03)]
-            face_toward(mk, [(x, y, z + 0.003) for x, y in q], "IW_Road_CrackSeal", (0, 0, 1))
-    zf_ = z + 0.007
-    zl = z + rng.choice([0.0, 0.003, 0.011, 0.014])
-    n = 20
-    ro, ri = 0.34, 0.305
+            j = (i + 1) % 24
+            face_toward(mk, [(ring_i[i].x, ring_i[i].y, zp), (ring_i[j].x, ring_i[j].y, zp), (inner[j].x, inner[j].y, zp),
+                             (inner[i].x, inner[i].y, zp)], "IW_Road_Patch", (0, 0, 1))
+    # sealed edge (same layer) and its side face at the outer edge
+    cen = c
+    for i in range(len(inner)):
+        j = (i + 1) % len(inner)
+        face_toward(mk, [(inner[i].x, inner[i].y, zp), (inner[j].x, inner[j].y, zp), (outer[j].x, outer[j].y, zp),
+                         (outer[i].x, outer[i].y, zp)], "IW_Road_CrackSeal", (0, 0, 1))
+        o = ((outer[i] + outer[j]) / 2 - cen).normalized()
+        face_toward(mk, [(outer[i].x, outer[i].y, z + 0.001), (outer[j].x, outer[j].y, z + 0.001), (outer[j].x, outer[j].y, zp),
+                         (outer[i].x, outer[i].y, zp)], "IW_Road_CrackSeal", (o.x, o.y, 0))
+    zf_ = z + Z_PAINT
+    zl = z + rng.choice([0.004, 0.006, 0.011, 0.014])
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         P = lambda a, rr, zz: (c.x + math.cos(a) * rr, c.y + math.sin(a) * rr, zz)  # noqa: E731
         face_toward(mk, [P(a0, ri, zf_), P(a1, ri, zf_), P(a1, ro, zf_), P(a0, ro, zf_)], "IW_Grate_Steel", (0, 0, 1))
-        face_toward(mk, [P(a0, ro, z + 0.002), P(a1, ro, z + 0.002), P(a1, ro, zf_), P(a0, ro, zf_)], "IW_Grate_Steel",
+        face_toward(mk, [P(a0, ro, zp), P(a1, ro, zp), P(a1, ro, zf_), P(a0, ro, zf_)], "IW_Grate_Steel",
                     (math.cos(a0 + math.pi / n), math.sin(a0 + math.pi / n), 0))
         za, zb = min(zl, zf_), max(zl, zf_)
         if zb - za > 0.001:
@@ -459,6 +716,80 @@ def manhole(mk, c, t, z, rng):
             face_toward(mk, [P(a0, ri - 0.002, za), P(a1, ri - 0.002, za), P(a1, ri - 0.002, zb), P(a0, ri - 0.002, zb)],
                         "IW_Grate_Steel" if zl > zf_ else "IW_Pit_Dark", want)
     mk.disc((c.x, c.y, zl), (0, 0, 1), ri - 0.002, n, "IW_Road_Manhole", up=(t.x, t.y, 0))
+    if foot is not None:
+        foot.add(outer, "manhole")
+    return outer
+
+
+def crack_seal(mk, pts, zf, avoid, foot, hw_=0.025):
+    """Crack seal line through pts (Vector2): one strip with mitred joints on Z_L1, split where a segment would touch a footprint
+    in `avoid`; the segments are registered in `foot` afterwards."""
+    pieces, cur = [], []
+    for a, b in zip(pts[:-1], pts[1:]):
+        d = (b - a)
+        if d.length < 1e-4:
+            continue
+        o = Vector((-d.y, d.x)).normalized() * (hw_ + 0.01)
+        q = [a - o, b - o, b + o, a + o]
+        if any(f.hit(q, 0.0) for f in avoid):
+            if len(cur) >= 2:
+                pieces.append(cur)
+            cur = []
+            continue
+        if not cur:
+            cur = [a]
+        cur.append(b)
+    if len(cur) >= 2:
+        pieces.append(cur)
+    for P in pieces:
+        nrm = []
+        for k in range(len(P)):
+            d0 = (P[k] - P[k - 1]).normalized() if k > 0 else None
+            d1 = (P[k + 1] - P[k]).normalized() if k < len(P) - 1 else None
+            n0 = Vector((-d0.y, d0.x)) if d0 is not None else None
+            n1 = Vector((-d1.y, d1.x)) if d1 is not None else None
+            if n0 is None:
+                nrm.append(n1)
+            elif n1 is None:
+                nrm.append(n0)
+            else:
+                nrm.append((n0 + n1) / max(0.5, 1 + n0.dot(n1)))
+        for k in range(len(P) - 1):
+            A0, A1 = P[k] - nrm[k] * hw_, P[k] + nrm[k] * hw_
+            B0, B1 = P[k + 1] - nrm[k + 1] * hw_, P[k + 1] + nrm[k + 1] * hw_
+            face_toward(mk, [(A0.x, A0.y, zf(A0) + Z_L1), (B0.x, B0.y, zf(B0) + Z_L1), (B1.x, B1.y, zf(B1) + Z_L1),
+                             (A1.x, A1.y, zf(A1) + Z_L1)], "IW_Road_CrackSeal", (0, 0, 1))
+        for a, b in zip(P[:-1], P[1:]):
+            o = Vector((-(b - a).y, (b - a).x)).normalized() * hw_
+            foot.add([a - o, b - o, b + o, a + o], "crack")
+
+
+GUTTER_W = 0.36        # covered U-gutter width (lid_run)
+
+
+def plan_roads(W):
+    """Round 3: carriageway footprint of every road (W.foot_road[rid]) and, per road, the carriageways of the other roads whose
+    surface is as high or higher (W.upper[rid]): no decal or paint of a road may lie there (it would sit 2 mm under / on that
+    surface, e.g. the r122 zebra inside Pref Rd 2 at j_p7)."""
+    W.foot_road = {}
+    for rid, r in W.roads.items():
+        f = Foot()
+        smps = road_smps(W, rid)
+        pth = S.PathS(smps)
+        hw = r["width"] / 2
+        for a, b in units(0.0, smps[-1][2], 1.0, bend_s(smps)):
+            f.add(strip_quad(pth, a, b, -hw, hw), rid)
+        W.foot_road[rid] = f
+    W.upper = {rid: tuple(W.foot_road[o] for o in W.roads if o != rid and W.tier(o) >= W.tier(rid) - 1e-6) for rid in W.roads}
+_SMPS = {}
+
+
+def road_smps(W, rid):
+    """Road samples (0.5 m) without the plain samples next to bends that would fold offset strips (unfold), cached per road."""
+    if rid not in _SMPS:
+        r = W.roads[rid]
+        _SMPS[rid] = unfold(S.sample_polyline(r["polyline"], 0.5), r["width"] / 2 + max(W.side_max(r), GUTTER_W) + 0.5)
+    return _SMPS[rid]
 
 
 ASPHALT2 = ("pref2", "r122_w", "p1_south")
@@ -469,8 +800,10 @@ def build_road(W, rid, m, mk, md=None):
     """Carriageway, pavements with kerbs, gutters, manholes, catch basins into m; paint into mk."""
     r = W.roads[rid]
     hw = r["width"] / 2
-    smps = S.sample_polyline(r["polyline"], 0.5)
+    smps = road_smps(W, rid)
     n = len(smps)
+    pth_r = S.PathS(smps)
+    bends = bend_s(smps)
     zf = lambda p: W.z(rid, p)  # noqa: E731
     core = r.get("zone") in ("core", "core_edge")
     asph = "IW_Road_AsphaltLane" if r["kind"] in ("lane", "backdrop") else "IW_Road_Asphalt"
@@ -524,10 +857,10 @@ def build_road(W, rid, m, mk, md=None):
             if u1:
                 pth = S.PathS(smps)
                 sa, sb = smps[i0][2], smps[i1][2]
-                kerb_run(m, pth, sa, sb, sgn, hw, zr, zr + kh)
-                apron_run(m, md, pth, sa, sb, sgn, hw - 0.0, zr, grate_every=25.0)
+                kerb_run(m, pth, sa, sb, sgn, hw, zr, zr + kh, breaks=bends)
+                apron_run(m, md, pth, sa, sb, sgn, hw - 0.0, zr, grate_every=25.0, W=W, breaks=bends)
                 ids = keep_decimated(smps, i0, i1, 10)
-                seal_seam(m, smps, ids, sgn * (hw - APRON_W - 0.035), sgn * (hw - APRON_W + 0.002), zr + 0.0015)
+                seal_seam(m, smps, ids, sgn * (hw - APRON_W - 0.035), sgn * (hw - APRON_W + 0.002), zr + Z_L1)
             elif core:
                 # catch basins (grates) in the road edge every 25 m (W§5 drains)
                 for i in range(i0 + 10, i1 - 5, 50):
@@ -535,51 +868,109 @@ def build_road(W, rid, m, mk, md=None):
                     t = Vector((smps[i][1].y, -smps[i][1].x))
                     nn = smps[i][1]
                     q = [c - t * 0.25 - nn * 0.2, c + t * 0.25 - nn * 0.2, c + t * 0.25 + nn * 0.2, c - t * 0.25 + nn * 0.2]
-                    zz = zf(c) + 0.004
+                    zz = zf(c) + Z_L1
                     mk.face([(p.x, p.y, zz) for p in q], "IW_Gutter_Cover", [(0.76, 0.05), (0.99, 0.05), (0.99, 0.95), (0.76, 0.95)])
+                    W.foot_l1.add(q, "cover")
 
     # gutters with cover slabs along kerb-less edges of core streets (W§5); U1: real lids, gratings and U-wall tops
     if core:
         for side, sgn in (("sidewalk_left", 1), ("sidewalk_right", -1)):
             if r.get(side):
                 continue
-            gw = 0.36
-            ok = [not W.blocked(pt(smp, sgn * (hw + 0.17)), rid, "edge") for smp in smps]
+            gw = GUTTER_W
             gz = lambda p: W.z(rid, p) + 0.012  # noqa: E731
+            if md is not None:
+                # U1 round 3: the intervals come from plan_gutters (clipped where a higher-priority / longer gutter owns the ground)
+                for a, b in W.gutter_plan.get((rid, sgn), []):
+                    sub = sub_smps(smps, a, b, pth_r)
+                    ids = keep_decimated(sub, 0, len(sub) - 1, 4)
+                    lid_run(m, md, pth_r, a, b, sgn, hw, lambda p: W.z(rid, p), gw, W=W, breaks=bends)
+                    ribbon(m, sub, ids, sgn * hw, sgn * (hw + 0.04), gz, "IW_Kerb_Concrete")
+                    ribbon(m, sub, ids, sgn * (hw + gw - 0.04), sgn * (hw + gw), gz, "IW_Kerb_Concrete")
+                    wall_strip(m, sub, ids, sgn * hw, zf, gz, "IW_Kerb_Concrete", face_left=(sgn < 0))
+                    if rid != W.rw["crossing"]["road"]:
+                        seal_seam(m, sub, ids, sgn * (hw - 0.035), sgn * (hw + 0.002), W.tier(rid) + Z_L1)
+                    wall_strip(m, sub, ids, sgn * (hw + gw), lambda p: -0.08, gz, "IW_Kerb_Concrete", face_left=(sgn > 0))
+                    for s_, fwd in ((a, False), (b, True)):         # end faces of the U-walls (run ends at junctions)
+                        for o1_, o2_ in ((hw, hw + 0.04), (hw + gw - 0.04, hw + gw)):
+                            end_cap(m, (*pth_r.frame(s_), s_), sgn * o1_, sgn * o2_, -0.08, gz(pth_r.at(s_, sgn * hw)),
+                                    "IW_Kerb_Concrete", fwd)
+                continue
+            ok = [not W.blocked(pt(smp, sgn * (hw + 0.17)), rid, "edge") for smp in smps]
             for i0, i1 in S.runs(ok):
                 ids = keep_decimated(smps, i0, i1, 4)
-                if md is not None:
-                    pth = S.PathS(smps)
-                    lid_run(m, md, pth, smps[i0][2], smps[i1][2], sgn, hw, lambda p: W.z(rid, p), gw)
-                    ribbon(m, smps, ids, sgn * hw, sgn * (hw + 0.04), gz, "IW_Kerb_Concrete")
-                    ribbon(m, smps, ids, sgn * (hw + gw - 0.04), sgn * (hw + gw), gz, "IW_Kerb_Concrete")
-                    wall_strip(m, smps, ids, sgn * hw, zf, gz, "IW_Kerb_Concrete", face_left=(sgn < 0))
-                    seal_seam(m, smps, ids, sgn * (hw - 0.035), sgn * (hw + 0.002), W.tier(rid) + 0.0015) if rid != W.rw["crossing"]["road"] else None
-                else:
-                    o1, o2 = sgn * hw, sgn * (hw + 0.35)
-                    lo, hi = min(o1, o2), max(o1, o2)
-                    for a, b in zip(ids[:-1], ids[1:]):
-                        A0, A1, B0, B1 = pt(smps[a], lo), pt(smps[b], lo), pt(smps[a], hi), pt(smps[b], hi)
-                        sa, sb = smps[a][2], smps[b][2]
-                        vlo, vhi = (0, 1) if sgn > 0 else (1, 0)
-                        m.face([(A0.x, A0.y, gz(A0)), (A1.x, A1.y, gz(A1)), (B1.x, B1.y, gz(B1)), (B0.x, B0.y, gz(B0))],
-                               "IW_Gutter_Cover", [(sa / 2, vlo), (sb / 2, vlo), (sb / 2, vhi), (sa / 2, vhi)])
+                o1, o2 = sgn * hw, sgn * (hw + 0.35)
+                lo, hi = min(o1, o2), max(o1, o2)
+                for a, b in zip(ids[:-1], ids[1:]):
+                    A0, A1, B0, B1 = pt(smps[a], lo), pt(smps[b], lo), pt(smps[a], hi), pt(smps[b], hi)
+                    sa, sb = smps[a][2], smps[b][2]
+                    vlo, vhi = (0, 1) if sgn > 0 else (1, 0)
+                    m.face([(A0.x, A0.y, gz(A0)), (A1.x, A1.y, gz(A1)), (B1.x, B1.y, gz(B1)), (B0.x, B0.y, gz(B0))],
+                           "IW_Gutter_Cover", [(sa / 2, vlo), (sb / 2, vlo), (sb / 2, vhi), (sa / 2, vhi)])
                 wall_strip(m, smps, ids, sgn * (hw + gw), lambda p: -0.08, gz, "IW_Kerb_Concrete", face_left=(sgn > 0))
 
-    # manholes (W§5 'round cast-iron manhole covers'), own pattern
+    # manholes (W§5 'round cast-iron manhole covers'), own pattern. Round 3: not under a stop line / zebra / road text, not on an
+    # apron, gutter or another layer-1 decal (footprints); registered for the paint lines (cut there) and the layer-1 decals
+    L1_AVOID = (W.foot_l1, W.foot_text, W.foot_xpaint) + W.upper.get(rid, ())
     if core:
         k = 0
         mh_rng = __import__("random").Random("streets:manhole:" + rid)
-        for i in range(24, n - 10, 80):
+        for i0 in range(24, n - 10, 80):
             off = (1.2 if k % 2 else -1.2) if hw > 3 else 0.0
             k += 1
-            c = pt(smps[i], off)
-            if W.blocked(c, rid, "edge") or abs(W.rail_d(c)) < 8:
-                continue
-            t = Vector((smps[i][1].y, -smps[i][1].x)).normalized()
-            manhole(mk, c, t, zf(c), mh_rng)
+            for di in (0, 6, -6, 12, -12):           # round 3: step 3-6 m along the road off road text / arrows
+                i = max(0, min(n - 1, i0 + di))
+                c = pt(smps[i], off)
+                if W.blocked(c, rid, "edge") or abs(W.rail_d(c)) < 8:
+                    break
+                if not any(f.hit(circle_poly(c, 0.92), 0.05) for f in L1_AVOID):
+                    t = Vector((smps[i][1].y, -smps[i][1].x)).normalized()
+                    fp = manhole(mk, c, t, zf(c), mh_rng, W.foot_l1)
+                    W.foot_mh.add(fp, "manhole")
+                    break
+            else:
+                wlib.log("manhole skipped (road text / arrows all around)", rid, "(%.1f, %.1f)" % (c.x, c.y))
 
-    # patched rectangles and crack-seal lines (W§5 'Road markings'), as decals so they do not repeat with the texture
+    # U1 (RESEARCH 3.4): utility-trench reinstatement strips (0.5-0.8 m, 12-45 m long) with sealed edges, 1-2 per core road.
+    # Round 3: trench, edge seals and end seals are one layer (Z_L1; the seals no longer lie 1.5 mm over the trench), the run is cut
+    # where it would touch a manhole, apron, gutter, road text or another trench (footprints), built before the patches
+    if core and md is not None:
+        rng2 = __import__("random").Random("streets:trench:" + rid)
+        for _ in range(1 + (r["width"] > 6)):
+            wdt = rng2.uniform(0.5, 0.8)
+            off = rng2.choice([-1, 1]) * rng2.uniform(hw * 0.35, hw - wdt / 2 - 0.9)
+            s0 = rng2.uniform(5, max(6, smps[-1][2] - 50))
+            s1 = min(smps[-1][2] - 3, s0 + rng2.uniform(12, 45))
+            best = None
+            for off_ in (off, -off):          # round 3: the other lane when the first trench (or a manhole, text) takes this one
+                okt = [s0 <= smp[2] <= s1 and not W.blocked(pt(smp, off_), rid, "edge") and abs(W.rail_d(pt(smp, off_))) > 6 for smp in smps]
+                lo_, hi_ = off_ - wdt / 2, off_ + wdt / 2
+                parts = []
+                for i0, i1 in S.runs(okt):
+                    parts += [(a, b) for a, b in free_intervals(pth_r, smps[i0][2], smps[i1][2], lo_ - 0.02, hi_ + 0.02, L1_AVOID,
+                                                                 pad=0.02, step=0.1) if b - a >= 1.0]
+                kept = sum(b - a for a, b in parts)
+                if best is None or kept > best[0] + 0.5:
+                    best = (kept, lo_, hi_, parts)
+                if kept >= 0.7 * (s1 - s0):
+                    break
+            _, lo_, hi_, parts = best
+            zt = lambda p: zf(p) + Z_L1  # noqa: E731
+            for a, b in parts:
+                sub = sub_smps(smps, a + 0.04, b - 0.04, pth_r)
+                ids = keep_decimated(sub, 0, len(sub) - 1, 6)
+                ribbon(mk, sub, ids, lo_ + 0.02, hi_ - 0.02, zt, "IW_Road_Trench")
+                for e in (lo_, hi_):
+                    ribbon(mk, sub, ids, e - 0.02, e + 0.02, zt, "IW_Road_CrackSeal")
+                for sa_, sb_ in ((a, a + 0.04), (b - 0.04, b)):
+                    q = strip_quad(pth_r, sa_, sb_, lo_ - 0.02, hi_ + 0.02)
+                    face_toward(mk, [(p.x, p.y, zt(p)) for p in q], "IW_Road_CrackSeal", (0, 0, 1))
+                for sa_, sb_ in units(a, b, 1.0):
+                    W.foot_l1.add(strip_quad(pth_r, sa_, sb_, lo_ - 0.02, hi_ + 0.02), "trench")
+
+    # patched rectangles and crack-seal lines (W§5 'Road markings'), as decals so they do not repeat with the texture.
+    # Round 3: patch + sealed edge in one layer (saw_cut_edges), crack seals one continuous mitred strip (its segments overlapped
+    # at every joint), both on Z_L1 and only where they touch no other layer-1 footprint (same random sequence as before)
     if core:
         rng = __import__("random").Random("streets:patch:" + rid)
         s_at = rng.uniform(3, 12)
@@ -591,11 +982,15 @@ def build_road(W, rid, m, mk, md=None):
                 w, l = rng.uniform(0.8, 2.6), rng.uniform(0.8, 3.5)
                 off = rng.uniform(-hw + w / 2 + 0.3, hw - w / 2 - 0.3) if hw - w / 2 - 0.3 > -hw + w / 2 + 0.3 else 0.0
                 c = smps[i][0] + nn * off
-                if not W.blocked(c, rid, "edge") and abs(W.rail_d(c)) > 6:
+                c0 = c
+                for dc in (Vector((0, 0)), -nn * (2 * off), t * 2.0, -t * 2.0, t * 4.0 - nn * (2 * off), -t * 4.0):
+                    c = c0 + dc                       # round 3: the other side of the lane, or 2-4 m along, when the first spot is taken
+                    if W.blocked(c, rid, "edge") or abs(W.rail_d(c)) <= 6:
+                        continue
                     q = [c - t * l / 2 - nn * w / 2, c + t * l / 2 - nn * w / 2, c + t * l / 2 + nn * w / 2, c - t * l / 2 + nn * w / 2]
-                    zz = zf(c) + 0.004
-                    mk.face([(p.x, p.y, zz) for p in q], "IW_Road_Patch", None)
-                    saw_cut_edges(mk, q, zf(c), zz)
+                    if not any(f.hit(offset_convex(q, 0.02), 0.03) for f in L1_AVOID):
+                        saw_cut_edges(mk, q, zf(c), zf(c) + Z_L1, foot=W.foot_l1)
+                        break
             else:
                 c = smps[i][0] + nn * rng.uniform(-hw + 0.5, hw - 0.5)
                 ang = math.atan2(t.y, t.x) + rng.uniform(-1.2, 1.2)
@@ -606,58 +1001,12 @@ def build_road(W, rid, m, mk, md=None):
                     pts3.append(c.copy())
                     ang += rng.uniform(-0.6, 0.6)
                     c = c + Vector((math.cos(ang), math.sin(ang))) * rng.uniform(0.3, 0.6)
-                for a2, b2 in zip(pts3[:-1], pts3[1:]):
-                    d = (b2 - a2).normalized()
-                    o = Vector((-d.y, d.x)) * 0.025
-                    zz = zf(a2) + 0.005
-                    mk.face([(a2.x - o.x, a2.y - o.y, zz), (b2.x - o.x, b2.y - o.y, zz), (b2.x + o.x, b2.y + o.y, zz),
-                             (a2.x + o.x, a2.y + o.y, zz)], "IW_Road_CrackSeal", None)
+                crack_seal(mk, pts3, zf, L1_AVOID, W.foot_l1)
             s_at += rng.uniform(6, 18)
 
-    # U1 (RESEARCH 3.4): utility-trench reinstatement strips (0.5-0.8 m, 12-45 m long) with sealed edges, 1-2 per core road
-    if core and md is not None:
-        rng2 = __import__("random").Random("streets:trench:" + rid)
-        for _ in range(1 + (r["width"] > 6)):
-            wdt = rng2.uniform(0.5, 0.8)
-            off = rng2.choice([-1, 1]) * rng2.uniform(hw * 0.35, hw - wdt / 2 - 0.9)
-            s0 = rng2.uniform(5, max(6, smps[-1][2] - 50))
-            s1 = min(smps[-1][2] - 3, s0 + rng2.uniform(12, 45))
-            okt = [s0 <= smp[2] <= s1 and not W.blocked(pt(smp, off), rid, "edge") and abs(W.rail_d(pt(smp, off))) > 6 for smp in smps]
-            for i0, i1 in S.runs(okt):
-                ids = keep_decimated(smps, i0, i1, 6)
-                zt = lambda p: zf(p) + 0.003  # noqa: E731
-                ribbon(mk, smps, ids, off - wdt / 2, off + wdt / 2, zt, "IW_Road_Trench")
-                for e in (off - wdt / 2, off + wdt / 2):
-                    ribbon(mk, smps, ids, e - 0.02, e + 0.02, lambda p: zf(p) + 0.0045, "IW_Road_CrackSeal")
-                for i in (i0, i1):
-                    a_, b_ = pt(smps[i], off - wdt / 2 - 0.02), pt(smps[i], off + wdt / 2 + 0.02)
-                    tt = Vector((smps[i][1].y, -smps[i][1].x)).normalized() * 0.02
-                    face_toward(mk, [(a_.x - tt.x, a_.y - tt.y, zf(a_) + 0.0045), (b_.x - tt.x, b_.y - tt.y, zf(b_) + 0.0045),
-                                     (b_.x + tt.x, b_.y + tt.y, zf(b_) + 0.0045), (a_.x + tt.x, a_.y + tt.y, zf(a_) + 0.0045)],
-                                "IW_Road_CrackSeal", (0, 0, 1))
-
     # paint (W§5): centre line, edge lines, coloured strip
-    pz = lambda p: W.z(rid, p) + 0.008  # noqa: E731
-    strip = r.get("strip")
-    lines = []   # (offset, width, mat, dashed, mode)
-    if r.get("centre_line") == "orange":
-        lines.append((0.0, 0.15, "IW_Mark_Orange", False, "line"))
-    elif r.get("centre_line") == "white":
-        lines.append((0.0, 0.15, "IW_Mark_White", True, "line"))
-    if r.get("edge_lines"):
-        for sgn in (1, -1):
-            o = sgn * (hw - 0.22)
-            sw_ = r.get("sidewalk_left" if sgn > 0 else "sidewalk_right")
-            if core and md is not None and sw_ and sw_.get("kerb_height", 0.15) > 0.05:
-                o = sgn * (hw - APRON_W - 0.2)      # U1: edge line outside the L-gutter apron
-            if strip and ((strip["side"] == "left") == (sgn > 0)):
-                o = sgn * (hw - strip["width"] - 0.1)
-            lines.append((o, 0.15, "IW_Mark_White", False, "edge"))
-    if strip:
-        sg = 1 if strip["side"] == "left" else -1
-        col = "IW_Mark_Green" if strip["color"] == "green" else "IW_Mark_Ochre"
-        lines.append((sg * (hw - strip["width"] / 2 - 0.02), strip["width"] - 0.04, col, False, "edge"))
-    for off, wdt, mat, dashed, mode in lines:
+    pz = lambda p: W.z(rid, p) + Z_PAINT  # noqa: E731
+    for off, wdt, mat, dashed, mode in paint_lines(W, rid, md is not None):
         ok = []
         for smp in smps:
             p = pt(smp, off)
@@ -668,9 +1017,81 @@ def build_road(W, rid, m, mk, md=None):
                 good = False
             ok.append(good)
         for i0, i1 in S.runs(ok):
-            # U1 round 2 (review Streets 3): raised paint with side faces and a worn, chipped outline (wide strips wear less)
-            paint_run(mk, smps[i0:i1 + 1], off - wdt / 2, off + wdt / 2, pz, mat, "%s:%s:%.2f:%d" % (rid, mat, off, i0),
-                      worn=1.0 if wdt < 0.3 else 0.5)
+            # U1 round 2 (review Streets 3): raised paint with side faces and a worn, chipped outline (wide strips wear less).
+            # Round 3 (review NIT 4): a line is cut exactly where it meets a stop line or zebra stripe (one paint layer, the
+            # crossing paint wins) and around manholes, instead of lying in the same plane under / over them.
+            seed = "%s:%s:%.2f:%d" % (rid, mat, off, i0)
+            parts = free_intervals(pth_r, smps[i0][2], smps[i1][2], off - wdt / 2 - 0.002, off + wdt / 2 + 0.002,
+                                   (W.foot_xpaint, W.foot_mh) + W.upper.get(rid, ()), pad=0.0, step=0.05)
+            for k, (a, b) in enumerate(parts):
+                paint_run(mk, sub_smps(smps, a, b, pth_r), off - wdt / 2, off + wdt / 2, pz, mat, seed + ("" if k == 0 else ":%d" % k),
+                          worn=1.0 if wdt < 0.3 else 0.5)
+
+
+def paint_lines(W, rid, u1=True):
+    """Centre line, edge lines and coloured strip of a road: [(offset, width, mat, dashed, block mode)]."""
+    r = W.roads[rid]
+    hw = r["width"] / 2
+    core = r.get("zone") in ("core", "core_edge")
+    strip = r.get("strip")
+    lines = []   # (offset, width, mat, dashed, mode)
+    if r.get("centre_line") == "orange":
+        lines.append((0.0, 0.15, "IW_Mark_Orange", False, "line"))
+    elif r.get("centre_line") == "white":
+        lines.append((0.0, 0.15, "IW_Mark_White", True, "line"))
+    if r.get("edge_lines"):
+        for sgn in (1, -1):
+            o = sgn * (hw - 0.22)
+            if core and u1 and kerbed(r, sgn):
+                o = sgn * (hw - APRON_W - 0.2)      # U1: edge line outside the L-gutter apron
+            if strip and ((strip["side"] == "left") == (sgn > 0)):
+                o = sgn * (hw - strip["width"] - 0.1)
+            lines.append((o, 0.15, "IW_Mark_White", False, "edge"))
+    if strip:
+        sg = 1 if strip["side"] == "left" else -1
+        col = "IW_Mark_Green" if strip["color"] == "green" else "IW_Mark_Ochre"
+        lines.append((sg * (hw - strip["width"] / 2 - 0.02), strip["width"] - 0.04, col, False, "edge"))
+    return lines
+
+
+def kerbed(r, sgn):
+    sw_ = r.get("sidewalk_left" if sgn > 0 else "sidewalk_right")
+    return bool(sw_ and sw_.get("kerb_height", 0.15) > 0.05)
+
+
+def clear_limit(W, rid, sgn, clear=0.15):
+    """Largest |offset| on side sgn that road text / arrows may reach: `clear` inside the edge line, the coloured strip, the
+    L-gutter apron or the carriageway edge (round 3: review U1-2 Streets 3)."""
+    r = W.roads[rid]
+    hw = r["width"] / 2
+    core = r.get("zone") in ("core", "core_edge")
+    u1 = rid in W.u1_roads
+    lim = hw - clear
+    if core and u1 and kerbed(r, sgn):
+        lim = min(lim, hw - APRON_W - clear)
+    for off, wdt, mat, dashed, mode in paint_lines(W, rid, u1):
+        if off * sgn > 0.1:
+            lim = min(lim, abs(off) - wdt / 2 - clear)
+    return lim
+
+
+def road_frame(W, rid, p):
+    """Nearest point of road rid's centre polyline to p: (foot Vector2, unit left normal, signed lateral offset)."""
+    P = [v2(q) for q in W.roads[rid]["polyline"]]
+    p = v2(p)
+    best = None
+    for a, b in zip(P[:-1], P[1:]):
+        ab = b - a
+        L2 = ab.length_squared
+        if L2 < 1e-12:
+            continue
+        t = max(0.0, min(1.0, (p - a).dot(ab) / L2))
+        f = a + ab * t
+        d = (p - f).length
+        if best is None or d < best[0]:
+            nl = Vector((-ab.y, ab.x)).normalized()
+            best = (d, f, nl, (p - f).dot(nl))
+    return best[1], best[2], best[3]
 
 
 # -------------------------------------------------------------------------------------------- U1 round 2: road paint with thickness
@@ -762,20 +1183,38 @@ def paint_rect(mk, c, along, w, l, z, mat, seed, worn=1.0):
 
 
 def junction_pads(W, m):
+    placed = []
     for j in W.L["junctions"]:
         rids = [r for r in j["roads"] if r in W.roads]
         if len(rids) < 2:
             continue
         R = max(W.roads[r]["width"] / 2 for r in rids) + 1.0
-        z = max(W.tier(r) for r in rids) - 0.005
         c = v2(j["pos"])
+        # round 3: under every road of the junction (it lay 5 mm under the highest one, i.e. 1-3 mm from the lower road's decal
+        # layers), and DECAL_STEP under any pad it overlaps
+        z = min(W.tier(r) for r in rids) - 0.005
+        for (c2, R2, z2) in placed:
+            if (c2 - c).length < R + R2 and abs(z2 - z) < DECAL_STEP:
+                z = z2 - DECAL_STEP
+        placed.append((c, R, z))
         ring = [(c.x + R * math.cos(2 * math.pi * k / 24), c.y + R * math.sin(2 * math.pi * k / 24), z) for k in range(24)]
         m.face(ring, "IW_Road_Asphalt", None)
 
 
-def road_text_quads(W, mk):
-    """止まれ, 122, 県道2号, blue bicycle arrows, stop lines, zebras (W§2.2, W§5)."""
+def plan_markings(W):
+    """Positions of 止まれ, 122, 県道2号, blue bicycle arrows, stop lines and zebra stripes (W§2.2, W§5), before any road is built,
+    so that the road layers can keep clear of them (footprints W.foot_text / W.foot_xpaint).
+    Round 3 (review U1-2 Streets 3, NIT 4): text and arrows are moved across the road (never along it) until they keep
+    `clear_limit` from the edge line, coloured strip, apron and centre line; bicycle arrows sit 0.2 m inside the edge line (they lay
+    on the edge line, the apron and a catch-basin grating) and step along the road off zebras / stop lines; stop lines end at the
+    apron / carriageway edge; on the level-crossing road the stop line slides upstream (against its facing) past the track bed and
+    its 止まれ moves with it (it slid downstream into the rail road junction); nothing is painted inside the carriageway of a road
+    that lies as high or higher (W.upper)."""
+    W.mk_plan = []
+    moved = {}
+    texts = []
     for rid, r in W.roads.items():
+        hw = r["width"] / 2
         for mkd in r.get("markings", []):
             kind = mkd["kind"]
             c = v2(mkd["at"])
@@ -795,22 +1234,35 @@ def road_text_quads(W, mk):
                 w, l, mat = mkd.get("length", r["width"] / 2), 0.45, "IW_Mark_White"
             else:
                 continue
-            # keep paint off the level crossing: slide along the facing until clear of the track bed
-            if rid == W.rw["crossing"]["road"]:
-                need = RAIL_BED_HALF + 3.2 + l / 2
-                step = f * 0.25 if abs(W.rail_d(c + f * 0.25)) > abs(W.rail_d(c)) else -f * 0.25
-                for _ in range(80):
-                    if abs(W.rail_d(c)) >= need:
-                        break
-                    c = c + step
-            z = W.z(rid, c) + 0.008
-            if mat == "IW_Mark_White":      # stop line: raised paint block, worn edges (U1 round 2)
-                paint_rect(mk, c, right, l, w, z, mat, "stop:%s:%.1f:%.1f" % (rid, c.x, c.y))
+            if mat != "IW_Mark_White":
+                texts.append((rid, mkd, c, f, right, w, l, mat))
                 continue
+            # keep paint off the level crossing: the stop line slides upstream until clear of the track bed
+            if rid == W.rw["crossing"]["road"] and abs(W.rail_d(c)) < RAIL_BED_HALF + 3.2 + l / 2:
+                c0 = c.copy()
+                need = RAIL_BED_HALF + 3.2 + l / 2
+                s_up = 1 if W.rail_d(c0 - f * 30.0) >= 0 else -1          # the side the traffic comes from
+                for _ in range(160):
+                    if W.rail_d(c) * s_up >= need:
+                        break
+                    c = c - f * 0.25
+                moved[(rid, round(c0.x, 2), round(c0.y, 2))] = c - c0
+                wlib.log("stop line moved upstream off the crossing", rid, "%.2f m" % (c - c0).length)
+            foot, nl, o = road_frame(W, rid, c)
+            ext = abs(right.dot(nl)) * w / 2 + abs(f.dot(nl)) * l / 2        # half extent across the road
+            lims = {s_: (hw - APRON_W - 0.02 if (r.get("zone") in ("core", "core_edge") and rid in W.u1_roads and kerbed(r, s_))
+                         else hw - 0.02) for s_ in (1, -1)}
+            lo, hi = max(o - ext, -lims[-1]), min(o + ext, lims[1])
+            if hi - lo < 0.5:
+                continue
+            w = (hi - lo) / (abs(right.dot(nl)) or 1.0)
+            c = foot + nl * ((lo + hi) / 2)
             q = [c - right * w / 2 - f * l / 2, c + right * w / 2 - f * l / 2, c + right * w / 2 + f * l / 2, c - right * w / 2 + f * l / 2]
-            mk.face([(p.x, p.y, z) for p in q], mat, [(0, 0), (1, 0), (1, 1), (0, 1)])
-            # U1 round 2: the same cut-out glyphs 2.5 mm lower in a darker tint, so the letters read as a raised layer with an edge
-            mk.face([(p.x, p.y, z - 0.0025) for p in q], mat + "_Side", [(0, 0), (1, 0), (1, 1), (0, 1)])
+            if any(u.hit(q, 0.0) for u in W.upper.get(rid, ())):
+                wlib.log("stop line dropped (inside a higher road)", rid)
+                continue
+            W.mk_plan.append(("stop", rid, c, f, right, w, l, mat, W.z(rid, c) + Z_PAINT))
+            W.foot_xpaint.add(q, "stop_line")
     # zebras: from junctions, plus road zebras no junction has
     zebras = []
     for j in W.L["junctions"]:
@@ -833,11 +1285,115 @@ def road_text_quads(W, mk):
         along = Vector((d.y, -d.x))
         nst = int(L / 0.9)
         st0 = (L - (nst * 0.9 - 0.45)) / 2
-        z = (W.tier(rid) if rid in W.roads else 0.0) + 0.008
+        z = (W.tier(rid) if rid in W.roads else 0.0) + Z_PAINT
         for k in range(nst):
             s0 = st0 + k * 0.9
             cc = a + d * (s0 + 0.225)
-            paint_rect(mk, cc, along, 0.45, wdt, z, "IW_Mark_White", "zebra:%.1f:%.1f:%d" % (a.x, a.y, k))
+            q = [cc - d * 0.225 - along * wdt / 2, cc + d * 0.225 - along * wdt / 2, cc + d * 0.225 + along * wdt / 2, cc - d * 0.225 + along * wdt / 2]
+            if any(u.hit(q, 0.0) for u in W.upper.get(rid, ())):
+                continue
+            W.mk_plan.append(("zebra", rid, cc, along, d, 0.45, wdt, "IW_Mark_White", z, "zebra:%.1f:%.1f:%d" % (a.x, a.y, k)))
+            W.foot_xpaint.add(q, "zebra")
+    # text and bicycle arrows
+    for rid, mkd, c, f, right, w, l, mat in texts:
+        r = W.roads[rid]
+        kind = mkd["kind"]
+        sl = mkd.get("stop_line_at")
+        if sl is not None and (rid, round(sl[0], 2), round(sl[1], 2)) in moved:
+            c = c + moved[(rid, round(sl[0], 2), round(sl[1], 2))]          # 止まれ keeps its place upstream of its stop line
+        elif rid == W.rw["crossing"]["road"]:
+            need = RAIL_BED_HALF + 3.2 + l / 2
+            for _ in range(120):
+                if abs(W.rail_d(c)) >= need:
+                    break
+                c = c - f * 0.25
+        foot, nl, o = road_frame(W, rid, c)
+        ext = abs(right.dot(nl)) * w / 2 + abs(f.dot(nl)) * l / 2
+        sg = 1 if o >= 0 else -1
+        if kind == "bike_arrow":
+            o_new = sg * (clear_limit(W, rid, sg, 0.2) - ext)
+        else:
+            hi = clear_limit(W, rid, 1) - ext
+            lo = -(clear_limit(W, rid, -1) - ext)
+            if r.get("centre_line") in ("orange", "white"):
+                if sg > 0:
+                    lo = 0.225 + ext
+                else:
+                    hi = -(0.225 + ext)
+            o_new = (lo + hi) / 2 if lo > hi else min(hi, max(lo, o))
+        if abs(o_new - o) > 1e-3:
+            wlib.log("marking moved", rid, kind, "lateral %.2f -> %.2f m" % (o, o_new))
+        c = foot + nl * o_new
+        ok = False
+        for step in [0.0] + [sgn_ * 0.25 * k for k in range(1, 13) for sgn_ in (-1, 1)]:      # off zebras / stop lines, <= 3 m
+            cc = c + f * step
+            q = [cc - right * w / 2 - f * l / 2, cc + right * w / 2 - f * l / 2, cc + right * w / 2 + f * l / 2, cc - right * w / 2 + f * l / 2]
+            if not (W.foot_xpaint.hit(q, 0.1) or W.foot_text.hit(q, 0.1) or any(u.hit(q, 0.0) for u in W.upper.get(rid, ()))):
+                ok = True
+                break
+        if not ok:
+            wlib.log("marking dropped (no clear place)", rid, kind)
+            continue
+        if step:
+            wlib.log("marking moved along", rid, kind, "%.2f m" % step)
+        c = cc
+        W.mk_plan.append(("text", rid, c, f, right, w, l, mat, W.z(rid, c) + Z_PAINT))
+        W.foot_text.add(q, kind)
+
+
+def road_text_quads(W, mk):
+    """止まれ, 122, 県道2号, blue bicycle arrows, stop lines, zebras (W§2.2, W§5) from plan_markings. Round 3: the darker side
+    layer of the cut-out text is DECAL_STEP (4 mm) under it, on layer 1 (was 2.5 mm); zebra stripes that would lie on an apron are
+    left out (the crossing ends at the gutter)."""
+    for it in W.mk_plan:
+        kind, rid, c, f, right, w, l, mat, z = it[:9]
+        if kind == "stop":            # stop line: raised paint block, worn edges (U1 round 2)
+            paint_rect(mk, c, right, l, w, z, mat, "stop:%s:%.1f:%.1f" % (rid, c.x, c.y))
+        elif kind == "zebra":
+            along, d = f, right
+            q = [c - d * 0.225 - along * l / 2, c + d * 0.225 - along * l / 2, c + d * 0.225 + along * l / 2, c - d * 0.225 + along * l / 2]
+            if W.foot_l1.hit(q, 0.0, only="apron"):
+                continue
+            paint_rect(mk, c, along, 0.45, l, z, "IW_Mark_White", it[9])
+        else:
+            q = [c - right * w / 2 - f * l / 2, c + right * w / 2 - f * l / 2, c + right * w / 2 + f * l / 2, c - right * w / 2 + f * l / 2]
+            mk.face([(p.x, p.y, z) for p in q], mat, [(0, 0), (1, 0), (1, 1), (0, 1)])
+            # U1 round 2: the same cut-out glyphs lower in a darker tint, so the letters read as a raised layer with an edge
+            mk.face([(p.x, p.y, z - DECAL_STEP) for p in q], mat + "_Side", [(0, 0), (1, 0), (1, 1), (0, 1)])
+
+
+def plan_gutters(W, groups):
+    """U1 round 3 (review U1-2 Streets 2): covered U-gutters of all core roads with md, planned before building: raw runs (kerb-less
+    sides, not on another carriageway) in order of road priority, then run length; each run is cut where its strip (seal seam to
+    outer wall) would touch a gutter planned before it, so every square metre has one owner and a side gutter ends at the through
+    gutter's wall. Result: W.gutter_plan[(rid, sgn)] = [(s0, s1)] on road_smps(rid)."""
+    raw = []
+    for rid in groups:
+        r = W.roads[rid]
+        if r.get("zone") not in ("core", "core_edge"):
+            continue
+        hw = r["width"] / 2
+        smps = road_smps(W, rid)
+        for side, sgn in (("sidewalk_left", 1), ("sidewalk_right", -1)):
+            if r.get(side):
+                continue
+            ok = [not W.blocked(pt(smp, sgn * (hw + 0.17)), rid, "edge") for smp in smps]
+            for i0, i1 in S.runs(ok):
+                raw.append((-W.prio(rid), -(smps[i1][2] - smps[i0][2]), rid, sgn, smps[i0][2], smps[i1][2]))
+    raw.sort(key=lambda x: x[:2])
+    for _, _, rid, sgn, s0, s1 in raw:
+        hw = W.roads[rid]["width"] / 2
+        pth = S.PathS(road_smps(W, rid))
+        o1, o2 = sgn * (hw - 0.04), sgn * (hw + GUTTER_W)
+        parts = [(a, b) for a, b in free_intervals(pth, s0, s1, o1, o2, (W.foot_gutter,), pad=0.0, step=0.05) if b - a > 0.6]
+        if parts != [(s0, s1)]:
+            wlib.log("gutter cut", rid, sgn, "%.1f-%.1f ->" % (s0, s1), ["%.2f-%.2f" % ab for ab in parts])
+        W.gutter_plan.setdefault((rid, sgn), []).extend(parts)
+        for a, b in parts:
+            for sa, sb in units(a, b, 0.5):
+                q = strip_quad(pth, sa, sb, o1, o2)
+                W.foot_gutter.add(q, (rid, sgn))
+                W.foot_l1.add(q, "gutter")
 
 
 # -------------------------------------------------------------------------------------------- lots (W§4 I, W§3.6)
@@ -991,7 +1547,7 @@ def block_wall(W, m, md, frames, bh, wall, pierced, w):
             sx = k0 * 0.4 - s0
             while sx <= L + 1e-6:
                 c = a + tt * sx
-                m.box((c.x, c.y, (zp0 + zp1) / 2), (0.02, t - 0.004, zp1 - zp0), wall, rot_z=rz)
+                m.box((c.x, c.y, (zp0 + zp1) / 2), (0.02, t - 0.012, zp1 - zp0), wall, rot_z=rz)   # round 3: 6 mm behind the faces
                 sx += 0.4
         # capping (笠木): 0.6 m pieces, 6 mm joints, 25 mm overhang each side, chamfered top
         hc = t / 2 + 0.025
@@ -1007,7 +1563,7 @@ def block_wall(W, m, md, frames, bh, wall, pierced, w):
             nb = int(L // 3.4)
             for k in range(1, nb + 1):
                 sb = L * k / (nb + 1) if L / (nb + 1) <= 3.4 else 3.4 * k
-                c = a + tt * sb + n * (side * (t / 2 + 0.2))
+                c = a + tt * sb + n * (side * (t / 2 + 0.2 - 0.006))      # round 3: 6 mm into the wall (face was in the pierced row's plane)
                 hbut = bh - 0.2
                 m.box((c.x, c.y, (zc + hbut) / 2), (0.19, 0.4, hbut - zc), wall, rot_z=rz,
                       mats={"top": "IW_Kerb_Concrete"})
@@ -1040,8 +1596,8 @@ def build_wall(W, m, w, md=None):
                 screen(m, a, b, z0, z0 + fh, "IW_Fence_SteelBars", 1.2, s0)
                 slab(m, a, b, n, 0.04, z0 + fh - 0.04, z0 + fh, "IW_Steel_Black", s0)
                 s0 += L
-            for p, t, n in posts_along(poly, 2.0):
-                m.box((p.x, p.y, z0 + fh / 2), (0.05, 0.05, fh), "IW_Steel_Black", rot_z=math.atan2(t.y, t.x))
+            for p, t, n in posts_along(poly, 2.0):      # round 3: post tops 10 mm over the top rail (were in its plane)
+                m.box((p.x, p.y, z0 + (fh + 0.01) / 2), (0.05, 0.05, fh + 0.01), "IW_Steel_Black", rot_z=math.atan2(t.y, t.x))
     elif kind == "chainlink":
         for a, b, t, n, L in frames:
             screen(m, a, b, 0.0, h, "IW_Fence_ChainLink", None, s0)
@@ -1058,7 +1614,7 @@ def build_wall(W, m, w, md=None):
                 slab(m, a + o, b + o, n, 0.03, z, z + 0.08, "IW_Fence_Board", s0, faces=("l", "r", "top"))
             s0 += L
         for p, t, n in posts_along(poly, 1.8):
-            m.box((p.x + n.x * 0.07, p.y + n.y * 0.07, (h + 0.1) / 2 - 0.05), (0.09, 0.09, h + 0.1), "IW_Fence_Board",
+            m.box((p.x + n.x * 0.075, p.y + n.y * 0.075, (h + 0.1) / 2 - 0.05), (0.09, 0.09, h + 0.1), "IW_Fence_Board",   # round 3: 5 mm behind the rail face
                   rot_z=math.atan2(t.y, t.x))
     elif kind == "guardrail":
         # black steel pedestrian guard fence along the mound wall foot (W§3.5)
@@ -1067,7 +1623,7 @@ def build_wall(W, m, w, md=None):
             for z in (0.45, h):
                 m.cyl((a.x, a.y, z), (b.x, b.y, z), 0.035, 6, mat, cap1=False)
         for p, t, n in posts_along(poly, 2.0):
-            m.cyl((p.x, p.y, -0.05), (p.x, p.y, h + 0.03), 0.04, 6, mat)
+            m.cyl((p.x, p.y, -0.05), (p.x, p.y, h + 0.045), 0.04, 6, mat)     # round 3: cap 15 mm over the rail top (was 0.3 mm)
     elif kind == "steel_fence":
         mat = "IW_Steel_Black"
         for a, b, t, n, L in frames:
@@ -1075,8 +1631,8 @@ def build_wall(W, m, w, md=None):
             for z in (0.05, h - 0.03):
                 slab(m, a, b, n, 0.04, z, z + 0.04, mat, s0)
             s0 += L
-        for p, t, n in posts_along(poly, 2.0):
-            m.box((p.x, p.y, h / 2), (0.05, 0.05, h + 0.02), mat, rot_z=math.atan2(t.y, t.x))
+        for p, t, n in posts_along(poly, 2.0):          # round 3: post tops 10 mm over the top rail (were in its plane)
+            m.box((p.x, p.y, h / 2 + 0.01), (0.05, 0.05, h + 0.04), mat, rot_z=math.atan2(t.y, t.x))
     elif kind == "low_stone":
         for a, b, t, n, L in frames:
             slab(m, a, b, n, 0.35, -0.05, h, "IW_Stone_DarkGrey", s0)
@@ -1086,7 +1642,7 @@ def build_wall(W, m, w, md=None):
         mid = (a + b) / 2
         side = 1 if nearest_road_side(W, mid, n) > 0 else -1
         nn = n * side
-        c = mid + nn * 0.178
+        c = mid + nn * 0.181          # round 3: 6 mm proud of the 0.35 m wall (was 3 mm)
         right = Vector((nn.y, -nn.x)) * -1
         for txt in w.get("plates", [])[:1]:
             m.panel((c.x, c.y, h * 0.55), (right.x, right.y, 0), (0, 0, 1), 1.6, 0.3, "IW_Sign_MuseumPlate", depth=0.0)
@@ -1382,7 +1938,8 @@ def build_poles(W, m, md):
             c = pos - r * side + f * ARM_SHIFT.get(p["id"], 0.0)
             md.box((c.x, c.y, za - 0.003), (1.9, 0.075, 0.006), "IW_Pole_Steel", rot_z=rz, bottom=True)
             cv = c - r * 0.0345
-            md.box((cv.x, cv.y, za - 0.0375), (1.9, 0.006, 0.075), "IW_Pole_Steel", rot_z=rz, bottom=True)
+            # round 3: the vertical leg stops under the horizontal one (their top and outer faces lay in one plane)
+            md.box((cv.x, cv.y, za - 0.0405), (1.9, 0.006, 0.069), "IW_Pole_Steel", rot_z=rz, bottom=True)
             md.lathe((pos.x, pos.y, za - 0.1), [(R(za) + 0.008, 0.0), (R(za) + 0.008, 0.07)], 10, "IW_Pole_Steel", cap_top=False)
             for o in (-0.55, 0.55):
                 q = c + f * o
@@ -1400,15 +1957,16 @@ def build_poles(W, m, md):
         rb = pos + f * (R(zl) + 0.12)
         md.box((rb.x, rb.y, zl - 0.2), (0.012, 0.05, 0.8), "IW_Pole_Steel", rot_z=rz)
         for zz in (zl + 0.12, zl - 0.52):
-            md.lathe((pos.x, pos.y, zz - 0.025), [(R(zz) + 0.006, 0.0), (R(zz) + 0.006, 0.05)], 10, "IW_Pole_Steel", cap_top=False)
+            # round 3: 15 mm off the shaft (was 6 mm: 2 mm inside a crossarm band at the same height)
+            md.lathe((pos.x, pos.y, zz - 0.025), [(R(zz) + 0.015, 0.0), (R(zz) + 0.015, 0.05)], 10, "IW_Pole_Steel", cap_top=False)
             q0 = pos + f * R(zz)
-            md.box(((q0.x + rb.x) / 2, (q0.y + rb.y) / 2, zz), (0.13, 0.04, 0.012), "IW_Pole_Steel", rot_z=rz)
+            md.box(((q0.x + rb.x) / 2, (q0.y + rb.y) / 2, zz), (0.12, 0.04, 0.012), "IW_Pole_Steel", rot_z=rz)   # round 3: ends inside the bar
         for j in range(3):
             zs = zl - 0.25 * j
             q = pos + f * (R(zs) + 0.2)
             md.lathe((q.x - r.x * 0.03, q.y - r.y * 0.03, zs), [(0.035, 0.0), (0.045, 0.012), (0.03, 0.03), (0.045, 0.048), (0.035, 0.06)],
                      8, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
-            md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.09, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)
+            md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.08, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)   # round 3: starts inside the bar
         # comms brackets for the telecom bundles (house side)
         tout = TEL_OUT.get(p["id"], -0.16)
         ts = 1 if tout > 0 else -1
@@ -1997,7 +2555,7 @@ def arm_lamp_head(m, hc, dn, tilt=math.radians(5)):
     loft(m, secs, "IW_Lamp_Housing", cap0=True, cap1=True, smooth=True)
     # underside: a dark bezel frame 12 mm deep under the flat housing bottom, the lens recessed inside it (0.44 x 0.17)
     x0, x1, w, e = -0.2, 0.22, 0.085, 0.02
-    zl, zf, zh = -0.0395, -0.0515, -0.037        # lens plane, bezel lip, housing bottom
+    zl, zf, zh = -0.042, -0.0515, -0.037         # lens plane (round 3: 4 mm under the housing bottom, was 1.5 mm), bezel lip, housing bottom
     lens = [P(x0, -w, zl), P(x1, -w, zl), P(x1, w, zl), P(x0, w, zl)]
     lip_i = [P(x0, -w, zf), P(x1, -w, zf), P(x1, w, zf), P(x0, w, zf)]
     lip_o = [P(x0 - e, -w - e, zf), P(x1 + e, -w - e, zf), P(x1 + e, w + e, zf), P(x0 - e, w + e, zf)]
@@ -2173,6 +2731,11 @@ def build(only=None):
     groups["Streets_Roads_Lanes"] = lanes
     backdrop = [rid for rid in W.roads if rid not in groups["Streets_Roads_R122"] + groups["Streets_Roads_Pref2"] + lanes]
     mk = MB()
+    _SMPS.clear()
+    W.u1_roads = set(groups["Streets_Roads_R122"] + groups["Streets_Roads_Pref2"] + lanes)
+    plan_roads(W)
+    plan_markings(W)                           # round 3: text / arrows / stop lines / zebras first (footprints)
+    plan_gutters(W, sorted(W.u1_roads))        # round 3: one gutter owner per square metre
     for name in ("Streets_Roads_R122", "Streets_Roads_Pref2", "Streets_Roads_Lanes"):
         m, md = MB(), MB()
         for rid in groups[name]:

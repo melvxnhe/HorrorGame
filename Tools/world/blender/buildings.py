@@ -651,9 +651,9 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             frect(mb, F, mid - 0.02, ia1, iz0, iz1, p_in, g, rect_uv((um - uo, q[1], q[2], q[3])))
             fbox(dm, F, mid - 0.004, mid + 0.03, iz0, iz1, p_out - 0.012, p_out + 0.012, frame, skip_back=False)
             fbox(dm, F, mid - 0.03, mid + 0.004, iz0, iz1, p_in - 0.012, p_in + 0.012, frame, skip_back=False)
-            for zz in (iz0, iz1 - 0.03):   # sash rails of the two panes
-                fbox(dm, F, ia0, mid + 0.03, zz, zz + 0.03, p_out - 0.012, p_out + 0.006, frame, skip_back=False)
-                fbox(dm, F, mid - 0.03, ia1, zz, zz + 0.03, p_in - 0.012, p_in + 0.006, frame, skip_back=False)
+            for zz in (iz0, iz1 - 0.03):   # sash rails of the two panes (r3: ends 4 mm inside the meeting stiles)
+                fbox(dm, F, ia0, mid + 0.026, zz, zz + 0.03, p_out - 0.012, p_out + 0.006, frame, skip_back=False)
+                fbox(dm, F, mid - 0.026, ia1, zz, zz + 0.03, p_in - 0.012, p_in + 0.006, frame, skip_back=False)
         # sill flashing (mizukiri) 25 mm beyond the frame face, bevelled front edge
         bevel_slab(dm, F, a0 - 0.02, a1 + 0.02, z0 - 0.018, z0 + 0.004, 0.0, pr + 0.025, frame, bev=0.006)
     if amado:
@@ -665,10 +665,11 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             # U1 round 2 (review U1-1 Buildings 3): box and rails are cut back around a layout pole standing in front of the wall
             for b0, b1, dd in pole_pieces(F, a0 - 0.03, a1 + 0.03, z1 + 0.12, 0.22):
                 bevel_slab(dm, F, b0, b1, z1 + 0.005, z1 + 0.235, 0.0, dd, boxmat, bev=min(0.02, dd / 3))
-                fbox(dm, F, b0, b1, z1 - 0.004, z1 + 0.006, 0.02, max(0.025, dd - 0.015), "IW_Bldg_SteelDark", skip_back=False)
+                fbox(dm, F, b0 + 0.003, b1 - 0.003, z1 - 0.004, z1 + 0.006, 0.02, max(0.025, dd - 0.015), "IW_Bldg_SteelDark",
+                     skip_back=False)   # r3: ends 3 mm inside the box caps
             for r0 in (a0 - 0.045, a1):
                 if pole_pieces(F, r0, r0 + 0.045, (z0 + z1) / 2, 0.075) == [(r0, r0 + 0.045, 0.075)]:
-                    fbox(dm, F, r0, r0 + 0.045, z0 - 0.018, z1 + 0.005, 0.0, 0.075, boxmat, extra_skip=[Z])
+                    fbox(dm, F, r0, r0 + 0.045, z0 - 0.024, z1 + 0.005, 0.0, 0.075, boxmat, extra_skip=[Z])   # r3: below the sill
     if grille:
         if cheap:
             frect(mb, F, a0, a1, z0, z1, 0.10, "IW_Bldg_Grille", [(0, 0), (1, 0), (1, 1), (0, 1)])
@@ -733,7 +734,9 @@ def door(mb, F, a, w, h, k, z=0.0, canopy=True, steps=0.0, frame="IW_Bldg_AluFra
         n = max(1, int(round(steps / 0.16)))
         rise = steps / n
         for i in range(n):
-            bevel_slab(mb, F, a - w / 2 - 0.3, a + w / 2 + 0.3, 0.0, (i + 1) * rise, 0.0, (n - i) * 0.30, "IW_Bldg_Stone", bev=0.01)
+            nw = 0.003 * i   # r3: each higher step 3 mm narrower each side, so the stacked end caps are not coplanar
+            bevel_slab(mb, F, a - w / 2 - 0.3 + nw, a + w / 2 + 0.3 - nw, 0.0, (i + 1) * rise, 0.0, (n - i) * 0.30, "IW_Bldg_Stone",
+                       bev=0.01)
 
 
 def shutter(mb, F, a0, a1, h):
@@ -761,8 +764,8 @@ def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame",
         else:
             uv = [(0, 0), (1, 0), (1, 1), (0, 1)] if store else rect_uv(quv(rng.randrange(4)))
             frect(mb, F, p0, p1, 0.25, h - 0.08, 0.03, gm, uv)
-        fbox(mb, F, p0 - 0.04, p0 + 0.04, 0.0, h, 0, 0.09, frame)
-    fbox(mb, F, a1 - 0.04, a1 + 0.04, 0.0, h, 0, 0.09, frame)
+        fbox(mb, F, p0 - 0.04, p0 + 0.04, 0.0, h - 0.08, 0, 0.09, frame)   # r3: mullions stop under the head (no shared top face)
+    fbox(mb, F, a1 - 0.04, a1 + 0.04, 0.0, h - 0.08, 0, 0.09, frame)
     fbox(mb, F, a0, a1, h - 0.08, h, 0, 0.09, frame)
     fbox(mb, F, a0, a1, 0.0, 0.25, 0, 0.06, "IW_Bldg_SteelDark" if not store else "IW_Bldg_AluFrame")
 
@@ -796,8 +799,9 @@ def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laund
     (posts every ~1.6 m, bars 18 mm at 0.11 m), laundry poles 32 mm on wall brackets at 1.55 m."""
     dm = dmb(mb)
     bevel_slab(mb, F, a0, a1, zf - 0.20, zf, 0.0, depth, "IW_Bldg_Concrete", bev=0.018)
-    mb.poly_n([F.P(a0 + 0.03, zf - 0.201, depth - 0.07), F.P(a1 - 0.03, zf - 0.201, depth - 0.07),
-               F.P(a1 - 0.03, zf - 0.201, depth - 0.055), F.P(a0 + 0.03, zf - 0.201, depth - 0.055)], (0, 0, -1), "IW_Bldg_SteelDark")
+    zg = zf - 0.203   # r3: drip groove strip 3 mm under the slab soffit (was 1 mm: z-fight)
+    mb.poly_n([F.P(a0 + 0.03, zg, depth - 0.07), F.P(a1 - 0.03, zg, depth - 0.07),
+               F.P(a1 - 0.03, zg, depth - 0.055), F.P(a0 + 0.03, zg, depth - 0.055)], (0, 0, -1), "IW_Bldg_SteelDark")
     rh = 1.1
     if solid:
         fbox(mb, F, a0, a1, zf, zf + rh - 0.06, depth - 0.12, depth, wall_mat, extra_skip=[(0, 0, -1)])
@@ -807,10 +811,10 @@ def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laund
     else:
         rm = "IW_Bldg_SteelBrown" if U().random() < 0.35 else "IW_Bldg_AluFrame"
         fbox(mb, F, a0, a1, zf, zf + 0.06, depth - 0.08, depth, "IW_Bldg_Concrete", extra_skip=[(0, 0, -1)])   # FRP upstand
-        railing(dm, F, a0 + 0.02, a1 - 0.02, zf + 0.06, zf + rh, depth - 0.03, rm)
-        for aa, sgn in ((a0 + 0.02, 1), (a1 - 0.02, -1)):   # side returns back to the wall
+        railing(dm, F, a0 + 0.025, a1 - 0.025, zf + 0.06, zf + rh, depth - 0.03, rm)   # r3: end posts 5 mm inside the upstand ends
+        for aa, sgn in ((a0 + 0.025, 1), (a1 - 0.025, -1)):   # side returns back to the wall
             Fs_ = Fa(F.P(aa, 0.0, depth - 0.03), mul(F.n, -1), mul(F.r, -sgn), depth)
-            railing(dm, Fs_, 0.0, depth - 0.05, zf + 0.06, zf + rh, 0.0, rm, posts=False)
+            railing(dm, Fs_, 0.0, depth - 0.05, zf + 0.057, zf + rh - 0.003, 0.0, rm, posts=False)   # r3: 3 mm lower than the front
     if laundry:
         zl = zf + 1.55
         for aa in (a0 + 0.3, a1 - 0.33):   # wall brackets (monohoshi kanagu)
@@ -904,14 +908,14 @@ def gas_meter(mb, F, a):
     dm = dmb(mb)
     hz0, hz1 = 0.62, 1.15
     bevel_slab(dm, F, a - 0.175, a + 0.175, hz0, hz1, 0.0, 0.17, "IW_Bldg_ACBody", bev=0.012)
-    frect(dm, F, a - 0.12, a + 0.12, hz1 - 0.08, hz1 - 0.04, 0.171, "IW_Bldg_SteelDark")          # exhaust grille
-    frect(dm, F, a - 0.05, a + 0.05, hz0 + 0.16, hz0 + 0.22, 0.171, "IW_Bldg_SteelGrey")           # badge-less panel
+    frect(dm, F, a - 0.12, a + 0.12, hz1 - 0.08, hz1 - 0.04, 0.174, "IW_Bldg_SteelDark")          # exhaust grille (r3: 4 mm proud)
+    frect(dm, F, a - 0.05, a + 0.05, hz0 + 0.16, hz0 + 0.22, 0.174, "IW_Bldg_SteelGrey")           # badge-less panel
     fbox(dm, F, a - 0.15, a + 0.15, 0.22, hz0, 0.0, 0.11, "IW_Bldg_ACBody")                        # pipe cover
     for k, dx in enumerate((-0.11, -0.04, 0.03, 0.1)):
         tube(dm, [F.P(a + dx, 0.22, 0.06), F.P(a + dx, 0.0, 0.06)], 0.012, "IW_Bldg_PipeGrey" if k % 2 else "IW_Bldg_SteelBrown", sides=5)
     am = a + 0.48
     fbox(dm, F, am - 0.11, am + 0.11, 0.62, 0.87, 0.0, 0.15, "IW_Bldg_SteelGrey")
-    frect(dm, F, am - 0.06, am + 0.06, 0.76, 0.81, 0.152, "IW_Bldg_SteelDark")
+    frect(dm, F, am - 0.06, am + 0.06, 0.76, 0.81, 0.154, "IW_Bldg_SteelDark")
     tube(dm, [F.P(am - 0.05, 0.62, 0.07), F.P(am - 0.05, 0.0, 0.07)], 0.014, "IW_Bldg_SteelDark", sides=5)
     tube(dm, [F.P(am + 0.05, 0.62, 0.07), F.P(am + 0.05, 0.45, 0.07), F.P(a + 0.1, 0.45, 0.07)], 0.012, "IW_Bldg_SteelDark", sides=5)
 
@@ -920,7 +924,7 @@ def elec_meter(mb, F, a, z=1.55):
     """Smart electricity meter in a grey box 0.22 x 0.30 x 0.12 at 1.55-1.85 m with a conduit up to the eave (R§2.6)."""
     dm = dmb(mb)
     bevel_slab(dm, F, a - 0.11, a + 0.11, z, z + 0.30, 0.0, 0.12, "IW_Bldg_SteelGrey", bev=0.01)
-    frect(dm, F, a - 0.07, a + 0.07, z + 0.14, z + 0.24, 0.121, "IW_Bldg_SteelDark")
+    frect(dm, F, a - 0.07, a + 0.07, z + 0.14, z + 0.24, 0.124, "IW_Bldg_SteelDark")   # r3: 4 mm proud of the box face
     tube(dm, [F.P(a, z + 0.30, 0.03), F.P(a, z + 0.75, 0.03)], 0.012, "IW_Bldg_PipeGrey", sides=5)
 
 
@@ -929,8 +933,8 @@ def vent_hood(mb, F, a, z):
     dm = dmb(mb)
     fbox(dm, F, a - 0.09, a + 0.09, z, z + 0.18, 0.0, 0.16, "IW_Bldg_ACBody")
     fbox(dm, F, a - 0.1, a + 0.1, z + 0.18, z + 0.2, 0.0, 0.19, "IW_Bldg_ACBody", skip_back=False)
-    dm.poly_n([F.P(a - 0.075, z - 0.001, 0.02), F.P(a + 0.075, z - 0.001, 0.02), F.P(a + 0.075, z - 0.001, 0.14),
-                F.P(a - 0.075, z - 0.001, 0.14)], (0, 0, -1), "IW_Bldg_SteelDark")
+    dm.poly_n([F.P(a - 0.075, z - 0.003, 0.02), F.P(a + 0.075, z - 0.003, 0.02), F.P(a + 0.075, z - 0.003, 0.14),
+                F.P(a - 0.075, z - 0.003, 0.14)], (0, 0, -1), "IW_Bldg_SteelDark")   # r3: 3 mm under the hood
 
 
 def rainpipe(mb, F, a, ztop):
@@ -1147,7 +1151,7 @@ def eave_lips(mb, poly, mat, r=0.072, L=0.30):
             break
         if x < 0.12:
             continue
-        base = add(add(P0, mul(e, x)), mul(n, h * 0.5))
+        base = add(add(add(P0, mul(e, x)), mul(n, h * 0.5)), mul(s, -0.004))   # U1 r3: lip face 4 mm proud of the riser (no z-fight)
         roll(mb, base, add(base, mul(s, L)), r, n, mat, segs=4, cap0=True)
 
 
@@ -1211,7 +1215,7 @@ def roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, overhang=0.6, v
     fh = max(0.19, t + 0.07)
     zs = ze - fh
     zt = ze - min(t, 0.1) * 0.5
-    for (ax, ay), (bx, by), (nx, ny) in runs:
+    for ri, ((ax, ay), (bx, by), (nx, ny)) in enumerate(runs):
         dx, dy = bx - ax, by - ay
         Lr = math.hypot(dx, dy)
         ex, ey = dx / Lr, dy / Lr
@@ -1224,7 +1228,9 @@ def roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, overhang=0.6, v
         fq = [RP(a_f0, fi, zs), RP(a_f1, fi, zs), RP(a_f1, fi, zt), RP(a_f0, fi, zt)]
         nrm = R((nx, ny, 0.0))
         out.poly_n(fq, nrm, fascia_mat)
-        out.poly_n([RP(a_f0, fi, zs), RP(a_f1, fi, zs), RP(a_f1, fi + 0.025, zs), RP(a_f0, fi + 0.025, zs)], (0, 0, -1), fascia_mat)
+        mi = 0.025 if hip_run else 0.0   # r3: bottom strips mitred at the hip corners (were overlapping squares)
+        out.poly_n([RP(a_f0, fi, zs), RP(a_f1, fi, zs), RP(a_f1 - mi, fi + 0.025, zs), RP(a_f0 + mi, fi + 0.025, zs)], (0, 0, -1),
+                   fascia_mat)
         # soffit: from behind the fascia to the wall line (inset o), trapezoid on hip runs
         wi = o if hip_run else o
         if hip_run:
@@ -1241,7 +1247,7 @@ def roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, overhang=0.6, v
         # ---- half-round gutter 120 mm, hung just under the drip edge, bead on the outer lip, brackets every 0.55 m
         gr = 0.06
         gd = fi - 0.075                     # centre line, measured inward from the eave line (negative: outside)
-        gz = ze - min(t, 0.1) - 0.035
+        gz = ze - min(t, 0.1) - 0.035 - 0.003 * (ri % 2)   # U1 r3: crossing hip-corner runs 3 mm apart (no coplanar faces)
         ext = (0.075 - fi + gr) if hip_run else 0.0
         g0, g1 = -ext, Lr + ext
         tube(det, [RP(g0, gd, gz), RP(g1, gd, gz)], gr, pipe_mat, sides=5, half=True)
@@ -1251,7 +1257,7 @@ def roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, overhang=0.6, v
                 det.poly_n([RP(uu, gd - gr * math.cos(math.pi * i / 4), gz - gr * math.sin(math.pi * i / 4)) for i in range(5)],
                            R((ex * sg, ey * sg, 0.0)), pipe_mat)
         for uu in slots(Lr, 0.25, 0.55):
-            p_in, p_out = RP(uu, fi, gz + 0.004), RP(uu, gd - gr - 0.02, gz + 0.004)
+            p_in, p_out = RP(uu, fi, gz + 0.001), RP(uu, gd - gr - 0.02, gz + 0.001)   # r3: 3 mm under the bead's faces
             pipe4(det, p_in, p_out, 0.012, "IW_Bldg_SteelGrey" if pipe_mat == "IW_Bldg_PipeGrey" else pipe_mat)
         # ---- downpipes with swan-necks (1 per run, near a wall corner; R§2.2 one per 8-10 m of gutter, at the corners)
         if not pipes:
@@ -1283,8 +1289,12 @@ def roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, overhang=0.6, v
         for sx in (-1, 1):
             xv = sx * (Lx + verge)
             for ye in (-Ly - o, Ly + o):
-                A0, A1 = (xv, ye, ze - t * 0.3), (xv, 0.0, zr - t * 0.3)
-                obox(out, R(A0), R(sub(A1, A0)), R((-sx * 0.03, 0, 0)), (0, 0, -0.2), fascia_mat)
+                # U1 r3: the barge board stands 4 mm proud of the verge (slab edge) and 5 mm past the eave line, so its faces
+                # never lie in the plane of the slab edge faces or the gutter end caps (review U1-2 Buildings 1)
+                xb = xv + sx * 0.004
+                A0, A1 = (xb, ye, ze - t * 0.3), (xb, 0.0, zr - t * 0.3)
+                A0 = add(A0, mul(norm(sub(A0, A1)), 0.005))
+                obox(out, R(A0), R(sub(A1, A0)), R((-sx * 0.034, 0, 0)), (0, 0, -0.2), fascia_mat)
                 if style == "jtile":
                     B0 = (xv - sx * 0.07, ye, ze + h)
                     B1 = (xv - sx * 0.07, 0.0, zr + h * 0.5)
@@ -1394,8 +1404,8 @@ def corner_finish(mb, W, D, z0, z1, wm, trim_only=False):
         return
     dm = dmb(mb)
     for F_ in rect_facades(-W / 2, W / 2, -D / 2, D / 2):
-        for a0, a1 in ((-0.01, 0.07), (F_.L - 0.07, F_.L + 0.01)):
-            fbox(dm, F_, a0, a1, z0 + 0.012, z1, 0.0, 0.01, wm, extra_skip=[(0, 0, -1)])
+        for a0, a1, t in ((-0.01, 0.07, 0.01), (F_.L - 0.07, F_.L + 0.012, 0.012)):   # r3: legs 10 / 12 mm proud (no coplanar
+            fbox(dm, F_, a0, a1, z0 + 0.012, z1, 0.0, t, wm, extra_skip=[(0, 0, -1)])   # leg end / leg face at the corner)
 
 
 def rect(W, D, x0=None, y0=None):
@@ -1425,8 +1435,9 @@ def seg_frame(a, b):
 
 
 def block_run(mb, dm, dec, F, s0, s1, bh, pierced=False, ends=(True, True), us=0.0, buttress=0, cap_from=0.0,
-              wall="IW_Bldg_BlockWall"):
-    """One straight block wall run along F from s0 to s1 (R§2.3). Returns the built height (footing + whole courses)."""
+              wall="IW_Bldg_BlockWall", foot_dz=0.0):
+    """One straight block wall run along F from s0 to s1 (R§2.3). Returns the built height (footing + whole courses).
+    foot_dz raises the footing top (r3: side returns +3 mm, so their footing does not share the front footing's top plane)."""
     t = 0.15 if bh > 1.0 + 1e-6 else 0.12
     zc = YARD_Z0
     nc = max(1, int(round((bh - zc) / 0.2)))
@@ -1435,9 +1446,9 @@ def block_run(mb, dm, dec, F, s0, s1, bh, pierced=False, ends=(True, True), us=0
     YARD["wall_m"] += L
     YARD["pierced_m"] += L if pierced and nc >= 3 else 0.0
     hb = t / 2 + 0.05
-    fprofile(mb, F, s0 - (0.05 if ends[0] else 0.0), s1 + (0.05 if ends[1] else 0.0),
-             [(-hb, -0.08), (hb, -0.08), (hb, zc - 0.012), (hb - 0.012, zc), (-hb + 0.012, zc), (-hb, zc - 0.012)],
-             "IW_Bldg_WallCap")
+    fprofile(mb, F, s0 - (0.055 if ends[0] else 0.0), s1 + (0.055 if ends[1] else 0.0),   # r3: 5 mm past a side-return footing
+             [(-hb, -0.08), (hb, -0.08), (hb, zc - 0.012 + foot_dz), (hb - 0.012, zc + foot_dz), (-hb + 0.012, zc + foot_dz),
+              (-hb, zc - 0.012 + foot_dz)], "IW_Bldg_WallCap")
     pk = nc - 2 if pierced and nc >= 3 else -9
     for sg in (1, -1):
         nrm = mul(F.n, sg)
@@ -1474,8 +1485,9 @@ def block_run(mb, dm, dec, F, s0, s1, bh, pierced=False, ends=(True, True), us=0
         mb.poly_n([F.P(s0, zp1, -t / 2), F.P(s1, zp1, -t / 2), F.P(s1, zp1, t / 2), F.P(s0, zp1, t / 2)], (0, 0, -1), wall)
         sx = s0 + (math.ceil(us / 0.4 - 1e-6) * 0.4 - us)
         while sx <= s1 + 1e-6:
-            fbox(mb, F, max(s0, sx - 0.01), min(s1, sx + 0.01), zp0, zp1, -t / 2 + 0.002, t / 2 - 0.002, wall, skip_back=False,
-                 extra_skip=[Z, (0, 0, -1)])
+            if min(s1 - 0.002, sx + 0.01) - max(s0 + 0.002, sx - 0.01) > 0.004:   # r3: 2 mm inside the run ends
+                fbox(mb, F, max(s0 + 0.002, sx - 0.01), min(s1 - 0.002, sx + 0.01), zp0, zp1, -t / 2 + 0.002, t / 2 - 0.002, wall,
+                     skip_back=False, extra_skip=[Z, (0, 0, -1)])
             sx += 0.4
     for e, want in ((0, -1), (1, 1)):
         if ends[e]:
@@ -1512,8 +1524,9 @@ def fence_top(dm, F, s0, s1, z0, fh, us=0.0):
     uv = [(us, 0), (us + L, 0), (us + L, 1), (us, 1)]
     dm.poly_n(q, F.n, "IW_Bldg_Fence", uv)
     dm.poly_n(q, mul(F.n, -1), "IW_Bldg_Fence", uv)
-    fbox(dm, F, s0, s1, z0 + fh - 0.035, z0 + fh, -0.02, 0.02, "IW_Bldg_SteelDark", skip_back=False)
-    fbox(dm, F, s0, s1, z0, z0 + 0.03, -0.015, 0.015, "IW_Bldg_SteelDark", skip_back=False, extra_skip=[(0, 0, -1)])
+    fbox(dm, F, s0 + 0.003, s1 - 0.003, z0 + fh - 0.035, z0 + fh, -0.02, 0.02, "IW_Bldg_SteelDark", skip_back=False)   # r3: rails
+    fbox(dm, F, s0 + 0.003, s1 - 0.003, z0, z0 + 0.03, -0.015, 0.015, "IW_Bldg_SteelDark", skip_back=False,       # end inside
+         extra_skip=[(0, 0, -1)])                                                                                 # the end posts
     npst = max(1, int(math.ceil(L / 2.0)))
     for i in range(npst + 1):
         x = min(s1 - 0.025, max(s0 + 0.025, s0 + L * i / npst))
@@ -1603,7 +1616,7 @@ def parking_pad(mb, dec, x0, x1, y0, y1, cars, u):
         mb.poly_n([(x0, yy - g / 2, 0.012), (x1, yy - g / 2, 0.012), (x1, yy + g / 2, 0.012), (x0, yy + g / 2, 0.012)], Z, "IW_Bldg_BlockMortar")
     if nx == 2:
         xx = (x0 + x1) / 2
-        mb.poly_n([(xx - g / 2, y0, 0.012), (xx + g / 2, y0, 0.012), (xx + g / 2, y1, 0.012), (xx - g / 2, y1, 0.012)], Z, "IW_Bldg_BlockMortar")
+        mb.poly_n([(xx - g / 2, y0, 0.014), (xx + g / 2, y0, 0.014), (xx + g / 2, y1, 0.014), (xx - g / 2, y1, 0.014)], Z, "IW_Bldg_BlockMortar")
     spots = [((c[0] + c[1]) / 2, (c[2] + c[3]) / 2 + (u.random() - 0.5) * 0.6) for c in cars] or [((x0 + x1) / 2, (y0 + y1) / 2)]
     for cx, cy in spots:
         sw, sl = 0.7 + 0.4 * u.random(), 0.9 + 0.6 * u.random()
@@ -1624,16 +1637,16 @@ def carport(mb, dm, x0, x1, y0, y1, side, u):
         return zf + (zb - zf) * (y - y0) / (y1 - y0)
     for yy in (ya, yb):
         box(mb, xp - 0.035, xp + 0.035, yy - 0.035, yy + 0.035, 0.0, zr(yy) - 0.12, mat)
-        box(dm, xp - 0.06, xp + 0.06, yy - 0.06, yy + 0.06, 0.0, 0.006, mat)    # base plate
+        box(dm, xp - 0.055, xp + 0.055, yy - 0.055, yy + 0.055, 0.03, 0.036, mat)    # base plate on the pad (r3: was in its edge)
     rx0, rx1 = x0 - 0.05, x1 + 0.05
     F = Fa((xp, y0, 0.0), (0, 1, 0), (1, 0, 0), y1 - y0)
     for xx, hh in ((xp, 0.15), (rx0 if side > 0 else rx1, 0.10)):     # main beam on the posts, front-edge beam opposite
         Fb = Fa((xx, y0, 0.0), (0, 1, 0), (1, 0, 0), y1 - y0)
         pts = [Fb.P(0, zf - hh, -0.035), Fb.P(Fb.L, zb - hh, -0.035), Fb.P(Fb.L, zb, -0.035), Fb.P(0, zf, -0.035)]
-        for dd, sg in ((-0.035, -1), (0.035, 1)):
+        for dd, sg in ((-0.037, -1), (0.037, 1)):   # r3: beam faces 2 mm proud of the 70 mm posts
             q = [Fb.P(0, zf - hh, dd), Fb.P(Fb.L, zb - hh, dd), Fb.P(Fb.L, zb, dd), Fb.P(0, zf, dd)]
             dm.poly_n(q, mul(Fb.n, sg), mat)
-        dm.poly_n([Fb.P(0, zf - hh, -0.035), Fb.P(Fb.L, zb - hh, -0.035), Fb.P(Fb.L, zb - hh, 0.035), Fb.P(0, zf - hh, 0.035)], (0, 0, -1), mat)
+        dm.poly_n([Fb.P(0, zf - hh, -0.037), Fb.P(Fb.L, zb - hh, -0.037), Fb.P(Fb.L, zb - hh, 0.037), Fb.P(0, zf - hh, 0.037)], (0, 0, -1), mat)
         del pts
     for yy in (y0 + 0.03, y1 - 0.03):                                     # end frames
         box(dm, rx0, rx1, yy - 0.03, yy + 0.03, zr(yy) - 0.10, zr(yy), mat, skip=())
@@ -1727,10 +1740,13 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         if s1 - s0 < 0.3:
             continue
         ends = tuple(not any(abs(px - e) < 0.2 for px in piers) for e in (s0, s1))   # a wall end inside a pier has no face
-        bh = block_run(mb, dm, dec, F, s0 + W / 2, s1 + W / 2, hb, pierced=pierced, ends=ends, us=s0 + W / 2,
+        # U1 r3 (review U1-2 Buildings 1): a run that ends at a pier stops 4 cm inside it, so its footing / capping end caps
+        # and the fence's end post do not lie in the pier face (z-fight)
+        r0, r1 = s0 - (0.0 if ends[0] else -0.04), s1 - (0.0 if ends[1] else 0.04)
+        bh = block_run(mb, dm, dec, F, r0 + W / 2, r1 + W / 2, hb, pierced=pierced, ends=ends, us=r0 + W / 2,
                        buttress=-1 if yd >= 1.8 else 0)
         if wk == "block_fence":
-            fence_top(dm, F, s0 + W / 2, s1 + W / 2, bh + 0.06, 0.6, us=s0 + W / 2)
+            fence_top(dm, F, r0 + W / 2, r1 + W / 2, bh + 0.06, 0.6, us=r0 + W / 2)
     ptop = max(1.6, bh + 0.3) if wk == "block" else 1.6
     pmat = ("IW_Bldg_BrickTile", "IW_Bldg_BlockWall", "IW_Bldg_PlasterWhite", "IW_Bldg_MortarBeige")[int(u.random() * 4)]
     kit_x = None
@@ -1749,7 +1765,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         y0r = yw + (0.075 if hb > 1.0 else 0.06)
         Fr = seg_frame((x, y0r), (x, -D / 2))
         if Fr.L > 0.3:
-            block_run(mb, dm, dec, Fr, 0.0, Fr.L, min(hb, 1.0), ends=(False, False), us=0.0, cap_from=0.03)
+            block_run(mb, dm, dec, Fr, 0.0, Fr.L, min(hb, 1.0), ends=(False, False), us=0.0, cap_from=0.03, foot_dz=0.003)
     if fr.get("gate") == "slide" and walk:   # closed sliding gate leaf (aluminium frame + bars) in the walkway opening
         g0, g1 = walk[0] + 0.03, walk[1] - 0.03
         Fg = Fa((-W / 2, yw, 0.0), (1, 0, 0), (0, -1, 0), W)
@@ -1759,8 +1775,8 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         mb.poly_n(q, mul(Fg.n, -1), "IW_Bldg_Fence", [(0, 0), (L, 0), (L, 1), (0, 1)])
         for z0, z1 in ((0.04, 0.08), (1.18, 1.23)):
             fbox(dm, Fg, g0 + W / 2, g1 + W / 2, z0, z1, -0.02, 0.02, "IW_Bldg_SteelDark", skip_back=False)
-        for aa in (g0, g1 - 0.04):
-            fbox(dm, Fg, aa + W / 2, aa + W / 2 + 0.04, 0.04, 1.23, -0.02, 0.02, "IW_Bldg_SteelDark", skip_back=False)
+        for aa in (g0, g1 - 0.04):   # r3: stiles 2 mm proud of the rails and 5 mm over the top rail (no shared faces)
+            fbox(dm, Fg, aa + W / 2, aa + W / 2 + 0.04, 0.035, 1.235, -0.022, 0.022, "IW_Bldg_SteelDark", skip_back=False)
         fbox(dm, Fg, g0 + W / 2, g1 + W / 2, 0.0, 0.012, -0.03, 0.03, "IW_Bldg_SteelGrey", skip_back=False)   # floor rail
     elif fr.get("gate") == "slide" and pad:   # folded accordion gate (伸縮門扉) at the inner edge of the pad
         xg = pad[0] + 0.12 if ps > 0 else pad[1] - 0.12
@@ -1904,7 +1920,8 @@ def build_house(mb, b, rng):
     amado = "IW_Bldg_AmadoBrown" if rng.random() < 0.35 else "IW_Bldg_Amado"
     Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
     for F_ in Fs:   # U1: steel drip strip (mizukiri) 22 mm proud on top of the foundation (R§2.3)
-        fprofile(dmb(mb), F_, -0.022, F_.L + 0.022, [(0.0, base - 0.012), (0.022, base - 0.006), (0.022, base + 0.004),
+        fprofile(dmb(mb), F_, -0.020, F_.L + 0.024, [(0.0, base - 0.012), (0.022, base - 0.006), (0.022, base + 0.004),   # r3: ends
+                                                                                                         # off the neighbour's face
                                                      (0.0, base + 0.012)], "IW_Bldg_SteelGrey")
     F = Fs[0]
     dl = rng.random() < 0.5
@@ -1985,8 +2002,8 @@ def build_box_house(mb, b, rng):
         n = 1 + (rng.random() < 0.6)
         for i in range(n):
             a = split + (W - split) * (i + 1) / (n + 1)
-            if rng.random() < 0.5:
-                window(mb, F, a, zf + 1.65, 1.2, 0.45, rng, frame="IW_Bldg_SteelDark")
+            if rng.random() < 0.5:   # r3: narrower when the slots are closer than the window (frames overlapped)
+                window(mb, F, a, zf + 1.65, min(1.2, (W - split) / (n + 1) - 0.25), 0.45, rng, frame="IW_Bldg_SteelDark")
             else:
                 window(mb, F, a, zf + 0.35, 0.4, 1.8, rng, frame="IW_Bldg_SteelDark")
     for F2 in Fs[1:]:
@@ -2196,8 +2213,8 @@ def build_apartment(mb, b, rng):
         L = yl - ya
         body.poly_n(pts, (-1, 0, 0), "IW_Bldg_Rail", [(0, 0), (L, 0), (L, 1), (0, 1)])
         box(body, xs0, xs1, -D / 2 + sd - 0.06, -D / 2 + sd, zm, zm + 1.0, "IW_Bldg_SteelDark", skip=((0, 0, -1),))
-    for (px, py) in ((xs0, -D / 2), (xs0, -D / 2 + sd - 0.12), (xs1 - 0.12, -D / 2 + sd - 0.12)):
-        box(body, px, px + 0.12, py, py + 0.12, 0, H - par + 0.3, "IW_Bldg_SteelDark")
+    for (px, py) in ((xs0, -D / 2), (xs0, -D / 2 + sd - 0.12), (xs1 - 0.12, -D / 2 + sd - 0.12)):   # r3: 5 mm proud of the slab edges
+        box(body, px - 0.005, px + 0.125, py - 0.005, py + 0.125, 0, H - par + 0.3, "IW_Bldg_SteelDark")
     side_windows(body, Fr, fl, sh, rng, density=0.4)
     rot = 0.0 if corridor_front else math.pi
     flush_walls()
@@ -2245,7 +2262,8 @@ def scaffolding(mb, W, D, H, rng):
                 pipe4(mb, (p[0], p[1], 0.0), (p[0], p[1], H + 1.2), 0.05, "IW_Bldg_SteelGrey")
             for j in range(1, nl + 1):
                 z = j * lift
-                pipe4(mb, (ox, oy, z), (ox + dx * L, oy + dy * L, z), 0.05, "IW_Bldg_SteelGrey")
+                pipe4(mb, (ox, oy, z), (ox + dx * L, oy + dy * L, z), 0.046, "IW_Bldg_SteelGrey")   # r3: ledgers 4 mm thinner
+                                                                                                      # than the standards
                 if ri == 1:
                     pipe4(mb, (ox, oy, z + 0.9), (ox + dx * L, oy + dy * L, z + 0.9), 0.04, "IW_Bldg_SteelGrey")
         # plank decks
@@ -2305,14 +2323,16 @@ def build_office(mb, b, rng):
             back = rect(W / 2 - 0.5, 4.0, 0.5, D / 2 - 4.0)
             for e in (encl, back):
                 walls(mb, e, 0, zg, gmat)
-            box(mb, 0.5, W / 2, -D / 2, D / 2 - 4.0, 0, 0.02, "IW_Bldg_PilotisFloor", skip=((0, 0, -1),))
+            box(mb, 0.5, W / 2 - 0.005, -D / 2 + 0.005, D / 2 - 4.0, 0, 0.02, "IW_Bldg_PilotisFloor", skip=((0, 0, -1),))   # r3: 5 mm
+                                                                                               # inside the column faces
             Fe = Fa((-W / 2, -D / 2, 0), (1, 0, 0), (0, -1, 0), W / 2 + 0.5)
             shopfront(mb, Fe, 1.0, W / 2 - 0.8, 2.6, lit=True, rng=rng, door_at=1)
-            cols = [(W / 2 - 0.25, -D / 2 + 0.25), (W / 2 - 0.25, 0.0), (W / 2 - 0.25, D / 2 - 4.2), (0.75, -D / 2 + 0.25)]
+            cols = [(W / 2 - 0.25, -D / 2 + 0.25), (W / 2 - 0.25, 0.0), (W / 2 - 0.25, D / 2 - 4.25), (0.75, -D / 2 + 0.25)]   # r3:
+            # the back column ends at the back block instead of standing 5 cm into its wall face
         else:
             encl = rect(W, D / 2, -W / 2, 0.0)
             walls(mb, encl, 0, zg, gmat)
-            box(mb, -W / 2, W / 2, -D / 2, 0.0, 0, 0.02, "IW_Bldg_ConcretePad", skip=((0, 0, -1),))
+            box(mb, -W / 2 + 0.005, W / 2 - 0.005, -D / 2 + 0.005, 0.0, 0, 0.02, "IW_Bldg_ConcretePad", skip=((0, 0, -1),))   # r3
             Fe = Fa((-W / 2, 0.0, 0), (1, 0, 0), (0, -1, 0), W)
             shopfront(mb, Fe, W * 0.55, W - 0.6, 2.6, lit=rng.random() < 0.6, rng=rng, door_at=0)
             cols = [(-W / 2 + 0.25, -D / 2 + 0.25), (W / 2 - 0.25, -D / 2 + 0.25)]
@@ -2322,7 +2342,7 @@ def build_office(mb, b, rng):
             box(mb, px - 0.25, px + 0.25, py - 0.25, py + 0.25, 0, zg, "IW_Bldg_Concrete" if not clinic else "IW_Bldg_BrickRed")
     else:
         walls(mb, up, 0, H, wm)
-        box(mb, -W / 2, W / 2, -D / 2, D / 2, 0, base, "IW_Bldg_Base")
+        box(mb, -W / 2 - 0.01, W / 2 + 0.01, -D / 2 - 0.01, D / 2 + 0.01, 0, base, "IW_Bldg_Base")   # r3: plinth 10 mm proud
     if clinic:
         # floor plate UVs: map the PilotisFloor face to 5 m per texture
         for fi in range(len(mb.F) - 1, -1, -1):
@@ -2463,7 +2483,8 @@ def build_bell_tower(mb, b, rng):
     for i in range(7):   # stone steps up the front slope
         zz = 0.3 * (i + 1)
         yy = -B0 + (B0 - T0) * (i / 7.0)
-        box(mb, -0.8, 0.8, yy - 0.05, yy + (B0 - T0) / 7.0 + 0.05, zz - 0.3, min(zz, ph), "IW_Bldg_Stone")
+        box(mb, -0.8, 0.8, yy - 0.05, yy + (B0 - T0) / 7.0 + 0.05, zz - 0.3, min(zz, ph) + (0.004 if zz >= ph - 1e-6 else 0.0),
+            "IW_Bldg_Stone")   # r3: the top step stands 4 mm over the platform top
     # four posts on stone footings
     hs = 1.25
     zt = H - 2.45         # eave line (bracket layer on top)
@@ -2476,13 +2497,14 @@ def build_bell_tower(mb, b, rng):
             pipe4(mb, (x * 1.12, y * 1.12, ph + 0.35), (x, y, zt), ps, tm)
     # tie beams (nuki) and the upper floor with a railing
     for z in (ph + 1.6, ph + 3.2, zt - 0.2):
-        for (p0, p1) in (((-hs, -hs), (hs, -hs)), ((hs, -hs), (hs, hs)), ((hs, hs), (-hs, hs)), ((-hs, hs), (-hs, -hs))):
-            pipe4(mb, (p0[0] * 1.2, p0[1] * 1.2, z), (p1[0] * 1.2, p1[1] * 1.2, z), 0.16, tm)
+        for k, (p0, p1) in enumerate((((-hs, -hs), (hs, -hs)), ((hs, -hs), (hs, hs)), ((hs, hs), (-hs, hs)), ((-hs, hs), (-hs, -hs)))):
+            zk = z + (0.003 if k % 2 else 0.0)   # r3: crossing beams 3 mm apart
+            pipe4(mb, (p0[0] * 1.2, p0[1] * 1.2, zk), (p1[0] * 1.2, p1[1] * 1.2, zk), 0.16, tm)
     box(mb, -hs - 0.55, hs + 0.55, -hs - 0.55, hs + 0.55, zf2 - 0.18, zf2, tm, skip=())
     for (p0, p1) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
         q0 = (p0[0] * (hs + 0.5), p0[1] * (hs + 0.5)); q1 = (p1[0] * (hs + 0.5), p1[1] * (hs + 0.5))
         pipe4(mb, (q0[0], q0[1], zf2 + 0.75), (q1[0], q1[1], zf2 + 0.75), 0.08, tm)
-        for t in range(5):
+        for t in range(4):   # r3: the corner post comes once (was built by both sides: duplicate faces)
             u = t / 4.0
             pq = (q0[0] + (q1[0] - q0[0]) * u, q0[1] + (q1[1] - q0[1]) * u)
             pipe4(mb, (pq[0], pq[1], zf2), (pq[0], pq[1], zf2 + 0.75), 0.07, tm)
@@ -2515,9 +2537,9 @@ def build_station(mb, b, rng):
     # columns between the tracks and at the ends
     for x in (-11.0, -3.5, 3.5, 11.0):
         for y in (-D / 2 + 1.0, D / 2 - 1.0):
-            box(mb, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 0, zp0, "IW_Bldg_SteelGrey")
+            box(mb, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 0, zp0 - 0.05, "IW_Bldg_SteelGrey")   # r3: top inside the deck
     # passage deck and glass walls
-    box(mb, -W / 2, W / 2, -D / 2, D / 2, zp0 - 0.9, zp0, "IW_Bldg_WhiteMetal", skip=())
+    box(mb, -W / 2 + 0.005, W / 2 - 0.005, -D / 2, D / 2, zp0 - 0.9, zp0, "IW_Bldg_WhiteMetal", skip=())   # r3: ends inside the towers
     Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
     for F in (Fs[0], Fs[2]):
         frect(mb, F, 0, F.L, zp0, zp1, 0.0, "IW_Bldg_CivicGlassLit")
@@ -2535,7 +2557,7 @@ def build_station(mb, b, rng):
     for sx in (-1, 1):
         xa = W / 2 - 8.0 if sx > 0 else -W / 2   # inside the layout footprint (45 m)
         tw = rect(8.0, D, xa, -D / 2)
-        walls(mb, tw, 0, zp1 + 0.6, "IW_Bldg_WhiteMetal")
+        walls(mb, rect(8.0, D - 0.01, xa, -D / 2 + 0.005), 0, zp1 + 0.6, "IW_Bldg_WhiteMetal")   # r3: 5 mm behind the deck faces
         roof_flat(mb, tw, zp1 + 0.6, 0.4)
         Ft = rect_facades(xa, xa + 8.0, -D / 2, D / 2)
         outer = Ft[1] if sx > 0 else Ft[3]
@@ -2576,7 +2598,7 @@ def build_tower(mb, b, rng):
             fbox(mb, F, -0.3, F.L + 0.3, zf - 0.2, zf, 0, dep, "IW_Bldg_ConcreteWhite")
             fbox(mb, F, -0.3, F.L + 0.3, zf, zf + 1.05, dep - 0.12, dep, "IW_Bldg_MortarBeige", extra_skip=[(0, 0, -1)])
         for a in slots(F.L, 0.0, 6.0):
-            fbox(mb, F, a - 0.1, a + 0.1, sh, H - 1.2, 0, dep, "IW_Bldg_ConcreteWhite")
+            fbox(mb, F, a - 0.1, a + 0.1, sh, H - 1.2, 0, dep + 0.004, "IW_Bldg_ConcreteWhite")   # r3: 4 mm proud of the parapets
     F = Fs[0]
     frect(mb, F, W / 2 - 4, W / 2 + 4, 0, 3.0, 0.03, "IW_Bldg_CivicGlassLit")
     fbox(mb, F, W / 2 - 5, W / 2 + 5, 3.0, 3.3, 0, 2.5, "IW_Bldg_ConcreteWhite")

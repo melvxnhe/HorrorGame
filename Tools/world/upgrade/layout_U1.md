@@ -91,3 +91,92 @@ pairs look alike from the lane; the pine and the kerb pairs show the fix directl
 - Suggest adding `check_clearance.py` to the world verification (it exits 1 on any hit, ~10 s); it is the "(b) clearance check"
   of REVIEW Integration 1, kept outside `streets_build.py` because it needs the buildings FBX too.
 - Not done here: no per-instance offset in `Prop_Instances.json` (not needed); the coin parks other than lot_r122s_11 stay empty.
+
+---------------------------------------------------------------------------------------------------------------------------
+
+# Round 3: every prop clear of buildings, eaves and walls (REVIEW_U1_2 Layout 1 MUST, 2 SHOULD)
+
+Layout `meta.version` 4 -> **5** ("U1 r3 prop clearance"). Every id, kit and variant is kept; 62 props moved (field
+`u1r3_nudge = [front, left, yaw]`), and the vending-machine / AC emitters follow their props. Cars, plants and every other list
+are unchanged from v4. Validator: `VALIDATION OK`.
+
+## The checker now covers every prop (`Tools/world/upgrade/check_clearance.py`)
+
+```
+/home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py                 # 60 cars + 244 props + 36 lamps, exit 1 on any hit (~25 s)
+/home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --props-only --suggest [--prop-reach 2.5 --prop-side 2.0]
+/home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --cars-only     # the round-2 car check alone
+/home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --ids pr_bicycle_030,pr_curvemirror_010
+```
+
+The car part is unchanged. New, for every non-car kit prop (all but `Prop_LockPlate` in the ground and `Prop_AddressPlate`, which
+sits on a wall on purpose), placed like `IwWorldBuilder.Kit` (Prop_Instances fbx, facing, ground snap), against the building meshes
+`b_*` (walls, **eaves, door canopies, porch steps, yard walls, gate piers and every `*_detail`**), `Streets_Walls`, `Streets_Poles`,
+from 0.06 m above the prop base up (standing on the ground or a yard pad is not a hit):
+
+| kind | test |
+|---|---|
+| mesh | the prop's **LOD0 mesh**, triangle-triangle overlap (BVH). Depth = the smallest move (0.02 / 0.05 / 0.1 / 0.2 / 0.35 / 0.5 m in 8 plan directions or up) after which it is clear. <= 0.02 m is a touch (a leaning bicycle's tyre on the wall, allowed), more is a pass-through, also for thin obstacles (gate leaf, fence) where a depth along the face normal would stay small; 9.99 = not clear within 0.5 m. Thin / overhead props (curve mirrors, signal arms, ped signals, signs) are tested with their full mesh, so a mirror head in a canopy or a pole in an eave counts. |
+| box | the prop's `Prop_Colliders.json` box (via Prop_Instances), clipped against the same triangles, depth as for cars (> 0.01 m). |
+| lamp | each street lamp's part of `Streets_Lamps` (grouped per layout lamp) against the buildings only (its pole is its mount). |
+
+`--suggest` searches per failing prop the cheapest nudge on a 5 cm grid (towards its front / left, cost |front| + |left|, x2
+sideways for bicycles so they slide along the wall they lean on) plus yaw steps (±8 / 15 / 25 deg; ±90 / 180 only for props whose
+orientation does not matter: bicycle, gas cylinder, water heater, AC unit, garbage net, cone, posts; none for shelters, vending
+machines, boards), with a 2.5 cm surface-voxel prefilter and then the exact BVH test. A candidate must clear the mesh **with 2 cm
+to spare** (the same move 2 cm shorter must be clear too, so a wall prop ends 2-5 cm off the face), clear the collider box, stay
+on the ground it belongs on (the lowest ground under its footprint ± 0.06 m: a bicycle standing on a porch step belongs on the
+yard), not cross a wall on the way (bicycles: a ray at 0.7 m from the old to the new place), stay out of other props' / cars'
+boxes and plants, and a yard prop must not reach further into a carriageway. It prints `PROP_NUDGE` lines for build_layout.py.
+
+## Findings before the fix (layout v4 against the round-2 FBX)
+
+**130 hits on 61 props** (58 mesh, 72 box; lamps 0): 30 bicycles (24 house bicycles: the reviewer's list, the rear half or the
+whole rear wheel inside the yard-wall side return, 9 of them also standing on the porch step; 5 rack bicycles at
+`b_origin_white_office` with the handlebars 0.1-0.5 m in its wall, `pr_bicycle_005` also through a pole; `pr_bicycle_017` box only),
+`pr_curvemirror_010` (right head through the `b_lar_07` door canopy, 0.5 m) and 006 / 011, `pr_trafficsignalarm_004` (pole in the
+`b_r122wl_00` eave corner) and 005 (into `b_r122n_16`), 3 ped signals (2 inside a utility pole), garbage nets 004 / 005 (0.35 m in
+the house walls), gas cylinders 001 / 003 / 004 (a 1.14 m pair across a 0.5-1 m house gap: through both walls), water heaters
+001-004, AC units 001 / 002 / 005 / 006, bicycle shelters 001 / 002 (a 1.96 m deep shelter in a 0.8-1.0 m apartment yard: about 1 m
+in the building), vending machines 001 / 002 (0.2 m in the store front) and 007 (0.29 m in the house beside the recess), notice
+board 001, orange post 004, chain barrier 001, roadworks barrier 017, stop sign 001.
+
+## What moved (`build_layout.py`: `PROP_NUDGE` table + `fix_prop_clearance()`, after `fix_car_clearance()`, no rng)
+
+| props | move (prop frame) | why |
+|---|---|---|
+| 11 house bicycles (012, 016, 017, 019, 021, 022, 024, 028, 031, 037, 038) | 0.50-0.70 m along their own axis, away from the side return | still leaning along the house front, rear wheel now clear of the yard wall |
+| 9 house bicycles (009, 013, 018, 023, 025, 026, 030, 032, 035) | 0.5 along + 0.70-0.75 towards the lane | they stood on the porch steps beside the side return: now on the yard in front of the steps |
+| 033, 036, 029, 034 | 0.25-0.35 towards the lane (033 / 036 also 0.5 along) | porch step / meter box |
+| 039 | 2.25 m along | the door side of that yard is full (steps, meter box) |
+| rack bicycles 001-004 / 005 | 0.15 m back from the office wall; 005 also 0.30 m and turned 25 deg | handlebars in the wall, 005 in a pole |
+| `pr_curvemirror_010` | 0.30 m forward, 0.15 m right | mirror head out of the `b_lar_07` door canopy (006 / 011: 0.15-0.2 m) |
+| `pr_trafficsignalarm_004` / 005 | 0.35 / 0.65 m sideways | pole out of the eave corner / house |
+| gas cylinders 001 / 003 / 004, water heater 003 | turned 90 deg, 0.15-0.35 m | they now stand along the side wall of the gap, 2-5 cm off it |
+| water heaters 002 / 004, AC units, garbage nets 004 / 005 | 0.05-0.35 m off the wall | 2-5 cm gap to the face |
+| water heater 001 | 1.15 m along its gap | the gap is too narrow for it where it stood |
+| bicycle shelters 001 / 002 | 2.0 m along the frontage / 1.5 m out of the house front | the apartment yards are 0.8-1.0 m deep, the shelter 1.96 m |
+| vending machines 001 / 002; 006 + 007 | 0.2 m out of the store wall; the recess pair 0.3 m along the recess together | |
+| ped signals 007 / 010 / 016, sign 001, notice board 001, orange post 004, chain / roadworks barrier | 0.15-0.4 m | out of a utility pole / wall |
+
+## Result (layout v5; rebuilt `buildings.py --no-tex` -> `streets_build.py --notex` -> `nature_build.py`, 2026-12-09 ~16:55)
+
+```
+check_clearance.py     60 cars checked, 0 hits on 0 cars; 244 props + 36 lamps checked, 0 hits on 0 props   PASS (25 s)
+```
+
+Before / after renders (same camera, eye height 1.6 m, day-like sun, Cycles 12 samples, `clearance_closeups.py --round r3
+--before <v4 layout>`): `Captures/world/upgrade/layout_bicycle031_yardwall_r3.png`, `layout_bicycle012_yardwall_r3.png` (the
+reviewer's two: rear wheel out of the side return), `layout_bicycle030_porch_r3.png` (off the porch step, behind the gate),
+`layout_curvemirror010_canopy_r3.png`, `layout_signalarm004_eave_r3.png`, `layout_waterheater002_wall_r3.png`.
+
+## Notes for the lead
+
+- The buildings depend only on the cars and poles of the layout (`buildings.py` CTX.cars / CTX.poles), so these prop moves do not
+  change the building geometry; the nudges were measured against the round-2 FBX and re-checked after the full rebuild above. If
+  the buildings owner changes yards, porch steps or eaves again, re-run `check_clearance.py`; a new hit is fixed by adding a
+  `PROP_NUDGE` line from `--suggest`.
+- Judgement calls worth a look: the two bicycle shelters now stand partly on the pavement in front of their apartments (there is
+  no 2 m yard for them); `pr_bicycle_005` (end of the station rack) is turned 25 deg; the 9 porch-step bicycles now stand in front
+  of the steps, between the steps and the yard wall.
+- Suggest adding `check_clearance.py` (no arguments, ~25 s, exit 1 on any hit) to the world verification.

@@ -1,4 +1,4 @@
-"""clearance_closeups.py - before / after eye-height close-ups of parked-car clearance spots (owner: layout, U1 round 2).
+"""clearance_closeups.py - before / after eye-height close-ups of layout clearance spots (owner: layout, U1 rounds 2 and 3).
 
 Not the look check: a day-like sun so forms read (as in REVIEW_U1_1), Cycles, small and few samples. Assembles only what the
 spots need with Tools/world/blender/preview.py's own functions (registry materials, kit placement, ground snap): the world
@@ -7,6 +7,9 @@ chunks except backdrop / wires / mound trees, and the kit props and plants withi
   /home/user/bpyvenv/bin/python Tools/world/layout/clearance_closeups.py --before /tmp/layout_v3.json \
       [--after Assets/Iwatsuki/Layout/iwatsuki_layout.json] [--res 960x540] [--samples 16]
 Writes Captures/world/upgrade/layout_<spot>_r2.png: before (left) | after (right), the same camera (from the after layout).
+Round 3 (props: bicycles, curve mirror, signal arm, wall props):
+  /home/user/bpyvenv/bin/python Tools/world/layout/clearance_closeups.py --round r3 --before /tmp/layout_v4.json
+writes Captures/world/upgrade/layout_<spot>_r3.png.
 """
 import argparse
 import math
@@ -32,6 +35,17 @@ SPOTS = [
     ("keicar019_pine", "pr_keicar_019", (-4.8, -2.6, 1.6), (0.9, 0.0, 1.0)),
     ("minivan015_kerb", "pr_minivan_015", (2.8, -4.6, 1.6), (0.0, -0.4, 0.3)),
 ]
+# round 3: (spot, prop id, camera (towards the prop's front, its left, height), look-at) in the prop's frame (after layout).
+# A house bicycle faces along the house front, its left points out of the yard to the lane.
+SPOTS_R3 = [
+    ("bicycle031_yardwall", "pr_bicycle_031", (-1.6, 3.4, 1.6), (-0.5, 0.0, 0.55)),
+    ("bicycle012_yardwall", "pr_bicycle_012", (-1.6, 3.4, 1.6), (-0.5, 0.0, 0.55)),
+    ("bicycle030_porch", "pr_bicycle_030", (-1.2, 3.6, 1.6), (-0.3, 0.0, 0.55)),
+    ("curvemirror010_canopy", "pr_curvemirror_010", (3.6, -2.6, 1.6), (0.0, 0.0, 2.3)),
+    ("signalarm004_eave", "pr_trafficsignalarm_004", (-4.5, -5.5, 1.6), (0.0, 1.0, 4.6)),
+    ("waterheater002_wall", "pr_waterheater_002", (2.6, -1.2, 1.6), (0.0, 0.0, 0.9)),
+]
+LABELS = {"r2": ("before (layout v3)", "after (layout v4, U1 r2)"), "r3": ("before (layout v4)", "after (layout v5, U1 r3)")}
 
 
 def car_frame(p):
@@ -87,7 +101,14 @@ def main():
     ap.add_argument("--res", default="960x540")
     ap.add_argument("--samples", type=int, default=16)
     ap.add_argument("--out", default=os.path.join(REPO, "Captures", "world", "upgrade"))
+    ap.add_argument("--round", default="r2", choices=("r2", "r3"))
+    ap.add_argument("--only", default="", help="comma list of spot names")
     args = ap.parse_args(argv)
+    global SPOTS
+    if args.round == "r3":
+        SPOTS = SPOTS_R3
+    if args.only:
+        SPOTS = [sp for sp in SPOTS if sp[0] in args.only.split(",")]
     res = tuple(int(v) for v in args.res.lower().split("x"))
     half = (res[0] // 2, res[1])
     layouts = {"before": json.load(open(args.before, encoding="utf-8")), "after": json.load(open(args.after, encoding="utf-8"))}
@@ -153,10 +174,10 @@ def main():
         im.paste(a, (0, 0))
         im.paste(b, (a.width + 4, 0))
         d = ImageDraw.Draw(im)
-        for x0, t in ((0, "before (layout v3)"), (a.width + 4, "after (layout v4, U1 r2)")):
-            d.rectangle([x0, 0, x0 + 230, 18], fill=(0, 0, 0))
+        for x0, t in ((0, LABELS[args.round][0]), (a.width + 4, LABELS[args.round][1])):
+            d.rectangle([x0, 0, x0 + 300, 18], fill=(0, 0, 0))
             d.text((x0 + 4, 3), "%s  %s" % (cid, t), fill=(255, 255, 255))
-        path = os.path.join(args.out, "layout_%s_r2.png" % name)
+        path = os.path.join(args.out, "layout_%s_%s.png" % (name, args.round))
         im.save(path)
         PV.log("wrote", os.path.relpath(path, REPO))
 

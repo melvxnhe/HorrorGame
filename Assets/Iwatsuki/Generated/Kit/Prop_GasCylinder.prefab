@@ -52,8 +52,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.9, y: 1.25, z: 0.45}
-  m_Center: {x: 0, y: 0.625, z: 0}
+  m_Size: {x: 0.904, y: 1.385, z: 0.455}
+  m_Center: {x: 0, y: 0.6925, z: 0.0025}
 --- !u!1 &6633686059083443396
 GameObject:
   m_ObjectHideFlags: 0
@@ -149,11 +149,19 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 8bd75356998223be4a3977fa54637ac7, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
-      objectReference: {fileID: 2100000, guid: c6f3e6b2f420fe9b7a83594c57103f30, type: 2}
+      objectReference: {fileID: 2100000, guid: 35f681ce6932fdef2b3660716ffabad4, type: 2}
     - target: {fileID: -7511558181221131132, guid: 8bd75356998223be4a3977fa54637ac7, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
       value: 
-      objectReference: {fileID: 2100000, guid: 35f681ce6932fdef2b3660716ffabad4, type: 2}
+      objectReference: {fileID: 2100000, guid: c6f3e6b2f420fe9b7a83594c57103f30, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 8bd75356998223be4a3977fa54637ac7, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 243f1843ac52433ad8160132e6028b87, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 8bd75356998223be4a3977fa54637ac7, type: 3}
+      propertyPath: 'm_Materials.Array.data[5]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 07c9a3fc67bc3039aa8542a9b32a1b75, type: 2}
     - target: {fileID: 919132149155446097, guid: 8bd75356998223be4a3977fa54637ac7, type: 3}
       propertyPath: m_Name
       value: Prop_GasCylinder

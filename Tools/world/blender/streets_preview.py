@@ -8,8 +8,11 @@ Prop_Instances.json swaps, and renders one view at a time at <= 960 x 540.
   /home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py origin west mound crossing plaza p1 rail
   options: --out DIR (default /tmp/streets_preview), --noothers (skip Bldg_/Nature_ chunks),
            --cycles (small Cycles render, sun + sky, 24 samples), --suffix S (file name streets_<view><S>.png)
-  U1 close-ups: u_pole u_pole2 u_kerb u_wall u_wall2 u_vend u_street; round 2: u_paint u_tomare u_lamp u_lantern u_wire u_wire2
+  U1 close-ups: u_pole u_pole2 u_kerb u_wall u_wall2 u_vend u_street; round 2: u_paint u_tomare u_lamp u_lantern u_wire u_wire2;
+  round 3: u_manhole u_gutter u_arrow (--world DIR renders the Streets_*.fbx of DIR, e.g. a copy of the previous round)
   wire check (review U1-1 Streets 1):  streets_preview.py wirecheck   -> wire / pole-detail faces inside building meshes
+  manhole lids (round 3):              streets_preview.py manholes [--world DIR]  -> lids whose top is the first surface hit from above
+  coplanar finder (round 3):           streets_preview.py coplanar [--world DIR]  -> parallel overlapping faces < 1 mm / 1-4 mm apart
 """
 import glob
 import json
@@ -76,7 +79,12 @@ VIEWS = {
     "u_lamp": (-28.6, 9.6, 316.0, 54.0, 24.0),        # pole_r122_L00 arm lamp head from below
     "u_lantern": (213.2, -53.4, 315.0, 28.0, 50.0),   # Pref Rd 2 lantern post lamp_pref2_lantern_L00
     "u_wire": (95.0, -17.5, 62.0, 22.0, 60.0),        # Route 122 north side: telecom on a road-side comms arm past b_r122n_06
-    "u_wire2": (-38.0, 26.0, 20.0, 22.0, 60.0),       # rail road start: pole_rail_road_R00 without the span along the apartment (fed from pole_r122_L00 behind the camera)
+    "u_wire2": (-38.0, 26.0, 20.0, 22.0, 60.0),
+    # round 3 (review U1-2 Streets 1-3): the manhole by the origin spawn (its lid lay under the patch), the lane_a bend gutter
+    # (lids over lids / grating), the Pref Rd 2 bicycle arrow at (177, -83) (on the edge line, apron and grating)
+    "u_manhole": (11.26, 0.43, 71.9, -41.1, 50.0),
+    "u_gutter": (71.2, -41.9, 57.0, -33.9, 55.0),
+    "u_arrow": (174.16, -82.98, 91.0, -30.5, 60.0),       # rail road start: pole_rail_road_R00 without the span along the apartment (fed from pole_r122_L00 behind the camera)
 }
 
 
@@ -421,14 +429,236 @@ def wire_check(zmin=5.75):
         print("[wirecheck] %s: objects hit above %.2f m: %d %s; lower: %d %s" % (s, zmin, len(high), high, len(low), low))
 
 
-def world_views(views, out, others=True, cycles=False, suffix=""):
+def coplanar_check(world_dir=None, pats=("Streets_*.fbx",), sep_max=0.004, min_area=1e-4, verbose=True):
+    """Round 3: coplanar-overlap finder over the exported streets chunks (round trip of the FBX). Two triangles (any objects, any
+    chunks, including the same mesh) count when they face the same way (normals within 1.8 deg), every vertex of each lies within
+    `sep_max` of the other's plane, and their projections overlap by more than `min_area` (1 cm2). Pairs are reported in two
+    bands: < 1 mm (coplanar, z-fight at any distance) and 1-4 mm (stacked decals closer than the 4 mm step that is safe at 40-60 m
+    with a 24-bit depth buffer, near 0.05-0.1 m; streets_U1.md round 3). Returns {band: (pairs, area m2, {material pair: n})}."""
+    import numpy as np
+    from collections import defaultdict
+    world_dir = world_dir or wlib.WORLD_DIR
+    wlib.reset_scene()
+    coll = bpy.data.collections.new("cp")
+    bpy.context.scene.collection.children.link(coll)
+    V, M, O = [], [], []
+    onames = []
+    for pat in pats:
+        for p in sorted(glob.glob(os.path.join(world_dir, pat))):
+            for o in import_fbx(p, coll):
+                if o.type != "MESH":
+                    continue
+                me = o.data
+                me.calc_loop_triangles()
+                mw = o.matrix_world
+                co = np.array([tuple(mw @ v.co) for v in me.vertices], dtype=np.float64)
+                if not len(me.loop_triangles):
+                    continue
+                tri = np.array([t.vertices[:] for t in me.loop_triangles], dtype=np.int64)
+                mi = np.array([t.material_index for t in me.loop_triangles], dtype=np.int64)
+                slots = [(s.material.name.split(".")[0] if s.material else "-") for s in o.material_slots] or ["-"]
+                V.append(co[tri])
+                M.extend(slots[min(k, len(slots) - 1)] for k in mi)
+                O.extend([len(onames)] * len(tri))
+                onames.append(o.name.split(".")[0])
+    T = np.concatenate(V)                                   # (n, 3, 3)
+    M = np.array(M)
+    O = np.array(O)
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    N = np.cross(e1, e2)
+    A2 = np.linalg.norm(N, axis=1)
+    keep = A2 > 2e-6
+    T, M, O, N, A2 = T[keep], M[keep], O[keep], N[keep], A2[keep]
+    N = N / A2[:, None]
+    D = np.einsum("ij,ij->i", N, T[:, 0])
+    ax = np.argmax(np.abs(N), axis=1)                        # dominant axis, dropped for the 2D projection
+    nkey = np.round(N * 40).astype(np.int64)
+    wlib.log("coplanar", len(T), "triangles from", len(onames), "objects in", world_dir)
+
+    def proj(i):
+        a = ax[i]
+        k = [c for c in range(3) if c != a]
+        return [(float(T[i, v, k[0]]), float(T[i, v, k[1]])) for v in range(3)]
+
+    def clip(poly, a, b):
+        out = []
+        n = len(poly)
+        for k in range(n):
+            p, q = poly[k], poly[(k + 1) % n]
+            cp = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+            cq = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+            if cp >= 0:
+                out.append(p)
+            if (cp >= 0) != (cq >= 0):
+                t = cp / (cp - cq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+        return out
+
+    def area(poly):
+        return 0.5 * sum(poly[k][0] * poly[(k + 1) % len(poly)][1] - poly[(k + 1) % len(poly)][0] * poly[k][1] for k in range(len(poly)))
+
+    def overlap(i, j):
+        P, Q = proj(i), proj(j)
+        if area(P) < 0:
+            P = P[::-1]
+        if area(Q) < 0:
+            Q = Q[::-1]
+        for k in range(3):
+            P = clip(P, Q[k], Q[(k + 1) % 3])
+            if len(P) < 3:
+                return 0.0
+        return abs(area(P)) / max(1e-9, abs(N[i, ax[i]]))        # projected area -> area in the plane
+
+    # candidate pairs: 2 m cells in the plane of the dominant axis; per cell, sort by the plane height at the cell centre along that
+    # axis and pair entries closer than sep_max (+1 cm slack for non-exact parallels); then exact filters, then polygon clipping
+    CS = 2.0
+    oth = np.array([[1, 2], [0, 2], [0, 1]])[ax]
+    tmin, tmax = T.min(axis=1), T.max(axis=1)
+    rows = np.arange(len(T))
+    u0 = np.floor(tmin[rows, oth[:, 0]] / CS).astype(np.int64)
+    u1 = np.floor(tmax[rows, oth[:, 0]] / CS).astype(np.int64)
+    v0 = np.floor(tmin[rows, oth[:, 1]] / CS).astype(np.int64)
+    v1 = np.floor(tmax[rows, oth[:, 1]] / CS).astype(np.int64)
+    nu, nv = u1 - u0 + 1, v1 - v0 + 1
+    cnt = nu * nv
+    tri = np.repeat(rows, cnt)
+    k = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+    cu = u0[tri] + k % nu[tri]
+    cv = v0[tri] + k // nu[tri]
+    na = N[tri, ax[tri]]
+    h = (D[tri] - N[tri, oth[tri, 0]] * (cu + 0.5) * CS - N[tri, oth[tri, 1]] * (cv + 0.5) * CS) / na
+    sign = np.sign(na).astype(np.int64)
+    cell = ((ax[tri] * 3 + sign + 1) * 1000003 + (cu + 500000)) * 1000003 + (cv + 500000)
+    order = np.lexsort((h, cell))
+    tri, h, cell = tri[order], h[order], cell[order]
+    win = sep_max / np.maximum(0.1, np.abs(N[tri, ax[tri]])) + 0.01
+    pairs = []
+    for off in range(1, 4000):
+        same = (cell[off:] == cell[:-off]) & (h[off:] - h[:-off] < win[:-off])
+        if not same.any():
+            break
+        ii, jj = tri[:-off][same], tri[off:][same]
+        pairs.append(np.stack([np.minimum(ii, jj), np.maximum(ii, jj)], axis=1))
+    P = np.unique(np.concatenate(pairs), axis=0) if pairs else np.zeros((0, 2), np.int64)
+    P = P[P[:, 0] != P[:, 1]]
+    i, j = P[:, 0], P[:, 1]
+    ok = np.einsum("ij,ij->i", N[i], N[j]) > 0.9995
+    ok &= np.all(tmin[i] <= tmax[j] + sep_max, axis=1) & np.all(tmin[j] <= tmax[i] + sep_max, axis=1)
+    i, j = i[ok], j[ok]
+    di = np.abs(np.einsum("nvk,nk->nv", T[j] - T[i][:, :1, :], N[i])).max(axis=1)
+    dj = np.abs(np.einsum("nvk,nk->nv", T[i] - T[j][:, :1, :], N[j])).max(axis=1)
+    sep = np.maximum(di, dj)
+    ok = sep < sep_max
+    i, j, sep = i[ok], j[ok], sep[ok]
+    wlib.log("coplanar", len(P), "candidate pairs,", len(i), "parallel within %.0f mm" % (sep_max * 1000))
+    res = {"<1mm": [0, 0.0, defaultdict(int), []], "1-4mm": [0, 0.0, defaultdict(int), []]}
+    for a_, b_, s_ in zip(i.tolist(), j.tolist(), sep.tolist()):
+        ar = overlap(a_, b_)
+        if ar <= min_area:
+            continue
+        if s_ >= sep_max - 5e-5:                 # 4 mm steps exactly (float32 FBX coordinates: 0.05 mm tolerance)
+            continue
+        band = "<1mm" if s_ < 0.001 else "1-4mm"
+        r = res[band]
+        r[0] += 1
+        r[1] += ar
+        r[2][" / ".join(sorted((M[a_], M[b_])))] += 1
+        c = (T[a_].mean(axis=0) + T[b_].mean(axis=0)) / 2
+        r[3].append((onames[O[a_]], onames[O[b_]], M[a_], M[b_], float(c[0]), float(c[1]), float(c[2]), s_ * 1000))
+        if os.environ.get("CP_SITE"):
+            sx, sy, sr = [float(v) for v in os.environ["CP_SITE"].split(",")]
+            if (c[0] - sx) ** 2 + (c[1] - sy) ** 2 < sr * sr:
+                print("  pair %s %s | %s %s | z %.4f %.4f | sep %.2f mm area %.1f cm2 | %s n %s" % (onames[O[a_]], M[a_], onames[O[b_]], M[b_],
+                      T[a_, :, 2].mean(), T[b_, :, 2].mean(), s_ * 1000, ar * 1e4, np.round(T[a_].mean(axis=0)[:2], 2), np.round(N[a_], 2)))
+    for band in ("<1mm", "1-4mm"):
+        n, a, bym, ex = res[band]
+        print("[coplanar] %s: %d triangle pairs, %.3f m2 overlap" % (band, n, a))
+        for k, v in sorted(bym.items(), key=lambda kv: -kv[1])[:25]:
+            print("    %6d  %s" % (v, k))
+        if verbose:
+            sites = defaultdict(int)
+            for e in ex:
+                sites[(e[2], e[3], round(e[4] / 4) * 4, round(e[5] / 4) * 4)] += 1
+            zz = {}
+            for e in ex:
+                zz.setdefault((e[2], e[3], round(e[4] / 4) * 4, round(e[5] / 4) * 4), e[6])
+            for k, v in sorted(sites.items(), key=lambda kv: -kv[1])[:20 if verbose is True else int(verbose)]:
+                print("      site %-44s (%6.0f, %6.0f) z %7.3f  %d" % (k[0] + " / " + k[1], k[2], k[3], zz[k], v))
+    by_obj = defaultdict(int)
+    for band in res:
+        for e in res[band][3]:
+            by_obj[(band, " / ".join(sorted((e[0], e[1]))))] += 1
+    print("[coplanar] by object pair:")
+    for k, v in sorted(by_obj.items(), key=lambda kv: (kv[0][0], -kv[1])):
+        print("    %-6s %6d  %s" % (k[0], v, k[1]))
+    return {b: (res[b][0], res[b][1], dict(res[b][2])) for b in res}
+
+
+def manhole_check(world_dir=None):
+    """Round 3 (review U1-2 Streets 1): for every manhole lid (IW_Road_Manhole disc in Streets_Markings) cast rays straight down at
+    its centre and 4 points 0.2 m out, against Streets_Markings + Streets_Roads_*; the lid shows when every ray's first hit is the
+    lid. Prints lids, visible lids, and the patch ring check (the frame ring IW_Grate_Steel hit just outside the lid)."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    world_dir = world_dir or wlib.WORLD_DIR
+    wlib.reset_scene()
+    coll = bpy.data.collections.new("mh")
+    bpy.context.scene.collection.children.link(coll)
+    V, P, MAT = [], [], []
+    for pat in ("Streets_Markings.fbx", "Streets_Roads_*.fbx"):
+        for p in sorted(glob.glob(os.path.join(world_dir, pat))):
+            for o in import_fbx(p, coll):
+                if o.type != "MESH":
+                    continue
+                mw = o.matrix_world
+                base = len(V)
+                V += [mw @ v.co for v in o.data.vertices]
+                names = [(s.material.name.split(".")[0] if s.material else "-") for s in o.material_slots]
+                for f in o.data.polygons:
+                    P.append([base + i for i in f.vertices])
+                    MAT.append(names[f.material_index])
+    bvh = BVHTree.FromPolygons(V, P)
+    lids = [k for k, m in enumerate(MAT) if m == "IW_Road_Manhole"]
+    # one lid = one disc polygon (n-gon) or its triangles: cluster triangle centres within 0.7 m (manholes are >= 20 m apart)
+    groups = []
+    for k in lids:
+        c = sum((V[i] for i in P[k]), Vector()) / len(P[k])
+        for g in groups:
+            if (c.xy - g[0].xy).length < 0.7:
+                g[1].extend(V[i] for i in P[k])
+                break
+        else:
+            groups.append([c, [V[i] for i in P[k]]])
+    cen = [sum(g[1], Vector()) / len(g[1]) for g in groups]
+    vis = ring = 0
+    hidden = []
+    for c in cen:
+        ok = True
+        first = None
+        for dx, dy in ((0, 0), (0.15, 0), (-0.15, 0), (0, 0.15), (0, -0.15)):
+            hit = bvh.ray_cast(Vector((c.x + dx, c.y + dy, c.z + 1.0)), Vector((0, 0, -1)))
+            if hit[2] is None or MAT[hit[2]] != "IW_Road_Manhole":
+                ok = False
+                first = MAT[hit[2]] if hit[2] is not None else None
+        hit = bvh.ray_cast(Vector((c.x + 0.322, c.y, c.z + 1.0)), Vector((0, 0, -1)))
+        ring += hit[2] is not None and MAT[hit[2]] == "IW_Grate_Steel"
+        vis += ok
+        if not ok:
+            hidden.append((round(c.x, 1), round(c.y, 1), first))
+    print("[manholes] %s: %d lids, %d visible, %d with the frame ring showing; hidden at %s" % (world_dir, len(cen), vis, ring, hidden[:40]))
+    return len(cen), vis
+
+
+def world_views(views, out, others=True, cycles=False, suffix="", streets_dir=None):
+    """streets_dir (round 3, --world DIR): take the Streets_*.fbx from DIR (e.g. a copy of the previous round, for before renders)."""
     wlib.reset_scene()
     L = wlib.load_layout()
     coll = bpy.data.collections.new("world")
     bpy.context.scene.collection.children.link(coll)
     pats = ["Streets_*.fbx"] + (["Bldg_*.fbx", "Nature_*.fbx"] if others else [])
     for pat in pats:
-        for p in sorted(glob.glob(os.path.join(wlib.WORLD_DIR, pat))):
+        d = streets_dir if (streets_dir and pat.startswith("Streets_")) else wlib.WORLD_DIR
+        for p in sorted(glob.glob(os.path.join(d, pat))):
             import_fbx(p, coll)
     lib, libc = kit_library()
     bpy.context.scene.collection.children.link(libc)
@@ -479,5 +709,15 @@ if __name__ == "__main__":
     if "wirecheck" in args:
         wire_check()
         args.remove("wirecheck")
+    wd = None
+    if "--world" in sys.argv:
+        wd = sys.argv[sys.argv.index("--world") + 1]
+        args = [a for a in args if a != wd]
+    if "manholes" in args:                    # round 3: manhole_check [--world DIR]
+        manhole_check(wd)
+        args.remove("manholes")
+    if "coplanar" in args:                    # round 3: coplanar_check [--world DIR] [--sites]; CP_SITE=x,y,r lists pairs there
+        coplanar_check(wd, verbose=400 if "--sites" in sys.argv else True)
+        args.remove("coplanar")
     if args:
-        world_views(args, out, others, cycles, suffix)
+        world_views(args, out, others, cycles, suffix, streets_dir=wd)
