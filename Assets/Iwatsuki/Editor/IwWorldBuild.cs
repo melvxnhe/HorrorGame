@@ -1,7 +1,7 @@
 // IwWorldBuild.cs  -  command-line player builds of the Iwatsuki street world (DECISIONS W32).
 //   Iwatsuki.EditorTools.IwWorldBuild.BuildWindows   StandaloneWindows64 -> Builds/Windows-Iwatsuki/Iwatsuki.exe
 //   Iwatsuki.EditorTools.IwWorldBuild.BuildLinux     StandaloneLinux64   -> Builds/Linux-Iwatsuki/Iwatsuki.x86_64 (to test a player here)
-// Scenes: Iwatsuki_Evening (start) and Iwatsuki_Night; key N switches (IwSceneKeys). Same order and report as LookLabBuild:
+// Scenes: Iwatsuki_Evening (start), Iwatsuki_Night, Iwatsuki_Day (W33); key N cycles them, the dev console (^ / F1) has `time` (IwDevConsole). Same order and report as LookLabBuild:
 // FtfProjectSetup.Validate() (§10.2) -> BuildPipeline.BuildPlayer -> "FTF-BUILD result=..." -> Builds/build_iwatsuki_<target>_report.txt.
 // The product name is "Iwatsuki" for this build only and is restored afterwards, so ProjectSettings keep the Look Lab identity.
 // -ftfDev: development build; -ftfSkipValidate: continue despite failed setting checks. Builds/ is git-ignored.
@@ -23,7 +23,7 @@ namespace Iwatsuki.EditorTools
         public const string WindowsPath = "Builds/Windows-Iwatsuki/Iwatsuki.exe";
         public const string LinuxPath = "Builds/Linux-Iwatsuki/Iwatsuki.x86_64";
         public const string ProductName = "Iwatsuki";
-        static readonly string[] Scenes = { "Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity", "Assets/Iwatsuki/Scenes/Iwatsuki_Night.unity" };
+        static readonly string[] Scenes = { "Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity", "Assets/Iwatsuki/Scenes/Iwatsuki_Night.unity", "Assets/Iwatsuki/Scenes/Iwatsuki_Day.unity" };
 
         [MenuItem("Tools/Iwatsuki/Build Windows")] static void MenuWindows() { Run(BuildTarget.StandaloneWindows64, WindowsPath, "windows", false); }
         [MenuItem("Tools/Iwatsuki/Build Linux")] static void MenuLinux() { Run(BuildTarget.StandaloneLinux64, LinuxPath, "linux", false); }

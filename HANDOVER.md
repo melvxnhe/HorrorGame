@@ -216,7 +216,8 @@ generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); d
 - **Unity run done 2026-12-09** (W24-W31): `Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity` / `_Night.unity` built and baked (~6.5 min each),
   validator 0 FAIL, walk means evening 22.9 / 23.2, night 12.8 / 12.3, look_check 10/10 on the spawns (LOOK_LOG). Rebuild: `Tools/world/unity/README.md` "Run order". Open: the human's look sign-off (H19).
 - **Player build** (W32): `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuild.BuildWindows` (or `BuildLinux`) -> `Builds/Windows-Iwatsuki/Iwatsuki.exe`,
-  evening first, key **N** switches evening / night (`IwSceneKeys`). Product name "Iwatsuki" only during the build. Look Lab builds (`Tools/unity/build.sh`) never pack the world scenes.
+  evening first, key **N** cycles evening / night / day keeping the player's place (`IwSceneKeys`); dev console on the key left of 1 or F1 (`IwDevConsole`: time, spawn, pos, speed, fly). Product name "Iwatsuki" only during the build. Look Lab builds (`Tools/unity/build.sh`) never pack the world scenes.
+- **Day scene** (W33): `Iwatsuki_Day` = `IwWorldConfig.Day`; build `BuildDayBatch`, bake `BakeDayBatch` (~7 min). Not judged against the report (it has no day).
 - **First-run risks** (`Tools/world/unity/README.md` "Not verified"): APIs shimmed in the offline compile, the axis wrapper (the probe check
   decides), lamp intensity (likely too dark, W10), bake time, edit-mode ground snap raycasts, the walk-route capsule sweep.
 - **Not built** (story-neutral world): traffic, trains, crossing barrier animation, the bell / train / cicada sounds (layout `emitters` only),

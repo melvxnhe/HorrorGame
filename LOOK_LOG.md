@@ -540,3 +540,4 @@ Phase W (Iwatsuki street world, first Unity run, 2026-12-09; DECISIONS W24-W31).
 | 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Evening/spawns` (1920x1080) | 5 | n/a (single views) | look_check 5/5 PASS (a, e; b-d skipped by sidecar) | origin, west, mound, plaza, crossing |
 | 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Night/spawns` (1920x1080) | 5 | n/a | look_check 5/5 PASS | same spawns |
 | 2026-12-09 | fc034ba+ | Look Lab regression | - | - | `look_check Captures/evening/` 32/32 PASS; `LookVerify.Run` 49/49 PASS | nothing of the Look Lab changed |
+| 2026-12-09 | 5c0b3ea+ | `Captures/world/unity/Iwatsuki_Day/spawns` + `walk` (960x540, partial walk set: 14 frames) | 5 + 14 + 3 | walk mean 82.87 (min 55.8, max 116.2); no report target for day (W33) | look_check 4/5 PASS (origin: a FAIL, no dark flat area by day) | first day scene; validator 0 FAIL 0 WARN over all three scenes |

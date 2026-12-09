@@ -48,7 +48,7 @@ namespace Iwatsuki.EditorTools
             fails = 0; warns = 0;
             CheckAssemblies();
             CheckBuildSettings();
-            foreach (var ts in new[] { IwWorldConfig.Evening, IwWorldConfig.Night })
+            foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
                 if (!File.Exists(path)) { Check(ts.name + " scene exists", false, path + " (run IwWorldBuilder.BuildAllBatch)"); continue; }
@@ -74,7 +74,7 @@ namespace Iwatsuki.EditorTools
                 if (list[i].path.StartsWith("Assets/LookLab/")) lastLookLab = i;
                 if (list[i].path.StartsWith("Assets/Iwatsuki/") && i < firstWorld) firstWorld = i;
             }
-            foreach (var p in new[] { IwWorldConfig.EveningScenePath, IwWorldConfig.NightScenePath })
+            foreach (var p in IwWorldConfig.All.Select(IwWorldConfig.ScenePath))
                 Check("build settings list " + p, list.Any(s => s.path == p && s.enabled), list.Count + " scenes");
             Check("build settings: Look Lab scenes first", lastLookLab < firstWorld, "last Look Lab index " + lastLookLab + ", first world index " + (firstWorld == int.MaxValue ? -1 : firstWorld));
         }
@@ -84,7 +84,7 @@ namespace Iwatsuki.EditorTools
             string n = ts.name + " ";
             // ---- render settings (§10.3 steps 4, 12, 13)
             Check(n + "fog off", !RenderSettings.fog, RenderSettings.fog);
-            Check(n + "ambient flat " + IwWorldConfig.Ambient, RenderSettings.ambientMode == AmbientMode.Flat && ((Vector4)(RenderSettings.ambientLight - IwWorldConfig.Ambient)).magnitude < 0.002f,
+            Check(n + "ambient flat " + ts.ambient, RenderSettings.ambientMode == AmbientMode.Flat && ((Vector4)(RenderSettings.ambientLight - ts.ambient)).magnitude < 0.002f,
                   RenderSettings.ambientMode + " " + RenderSettings.ambientLight);
 
             // ---- listener (audio rule 3)

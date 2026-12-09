@@ -58,7 +58,7 @@ namespace Iwatsuki.EditorTools
             string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
             string commit = IwEditorUtil.GitCommit();
             int n = 0, bad = 0;
-            foreach (var ts in new[] { IwWorldConfig.Evening, IwWorldConfig.Night })
+            foreach (var ts in IwWorldConfig.All)
             {
                 if (sceneArg != null && !string.Equals(sceneArg, ts.name, StringComparison.OrdinalIgnoreCase)) continue;
                 string path = IwWorldConfig.ScenePath(ts);
@@ -71,7 +71,7 @@ namespace Iwatsuki.EditorTools
                 if (lookCam.look == null) lookCam.look = look;
                 for (var t = lookCam.transform; t != null; t = t.parent) t.gameObject.SetActive(true);
                 var em = UnityEngine.Object.FindFirstObjectByType<IwNightEmissives>();
-                if (em != null) em.Apply(ts.night);
+                if (em != null && !ts.day) em.Apply(ts.night);          // day: the builder's day materials stay (W33)
                 var state = ts.night ? FtfRecipeLook.CameraState.WalkingDark : FtfRecipeLook.CameraState.WalkingLit;
                 var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(state));
                 if (preset == null) { Debug.LogError("FTF-CAPTURE preset missing for " + state); bad++; continue; }
