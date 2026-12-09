@@ -120,6 +120,9 @@ M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night
 M("IW_Bldg_ShopGlass", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85, note="closed shop, interior dim")
 M("IW_Bldg_ShopGlassLit", (1, 1, 1), T("ShopFront"), None, 0.8, emission=(0.85, 0.80, 0.68),
   emissionTex=T("ShopFront", "Emission"), note="open shop, lit interior")
+M("IW_Bldg_ShopGlassLit_Night", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85,
+  note="night state of IW_Bldg_ShopGlassLit: closed, unlit like IW_Bldg_ShopGlass (lighting tuner 2026-12-09: small shops close in the "
+       "evening; W§9 the convenience store is the only bright place at night; the lit shop fronts alone put 20-30 of 255 on Pref Rd 2 night frames)")
 M("IW_Bldg_StoreGlass", (1, 1, 1), T("StoreFront"), None, 0.85, emission=(1.0, 1.0, 0.97), emissionTex=T("StoreFront", "Emission"),
   note="convenience store, the brightest place at night (W§8)")
 M("IW_Bldg_CivicGlass", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, tiling=(1 / 3, 1 / 3))

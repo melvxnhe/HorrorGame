@@ -48,6 +48,9 @@ namespace Iwatsuki.EditorTools
             foreach (var h in Physics.RaycastAll(new Vector3(xz.x, fromY, xz.y), Vector3.down, fromY + 50f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (IsBoundaryWall(h.collider)) continue;
+                // first Unity run (2026-12-09): only world geometry counts as ground; the player's CharacterController (spawn 'origin') was hit
+                // and read as ground at 1.65 m, and anything outside the World root (kit prefab roots while they are built) is not ground either
+                if (h.collider is CharacterController || h.collider.transform.root.name != WorldRootName) continue;
                 if (best == null || h.point.y > best.Value) { best = h.point.y; real = h.collider.name != "SafetyGround"; }
             }
             return best;
@@ -69,7 +72,9 @@ namespace Iwatsuki.EditorTools
             var spawn = L.FindSpawn("origin");
             if (spawn == null) { Warn(res, "layout has no spawns: player at the origin facing 49"); spawn = new IwLayout.Spawn { id = "origin", pos = Vector3.zero, facing = 49f }; }
             var player = new GameObject("Player"); player.transform.SetParent(root.transform, false);
-            player.AddComponent<CharacterController>();
+            var cc = player.AddComponent<CharacterController>();
+            // the values IwWalker.Awake sets at run time, also in the saved scene (edit-mode physics: validator, captures; first Unity run 2026-12-09)
+            cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.3f; cc.slopeLimit = 45f;
             var walker = player.AddComponent<Iwatsuki.IwWalker>();
             walker.eyeHeight = spawn.eyeHeight;
             var head = new GameObject("Head").transform; head.SetParent(player.transform, false); head.localPosition = new Vector3(0f, walker.eyeHeight, 0f);

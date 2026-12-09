@@ -12,7 +12,7 @@
 # OBSOLETE APIs: CS0618 / CS0612 fail the Iwatsuki and Iwatsuki.Editor assemblies (listed as errors); other assemblies hide them.
 #   Detected: what 2021.1 already marks obsolete, plus the Unity 6 obsoletions RefPatch.cs adds by hand (Object.FindObjectOfType /
 #   FindObjectsOfType, Rigidbody.velocity / drag / angularDrag, QualitySettings.masterTextureLimit, Lightmapping.giWorkflowMode,
-#   LightmapEditorSettings). Anything else obsolete only in Unity 6 is NOT detected here.
+#   LightmapEditorSettings, LightingSettings.autoGenerate / compressLightmaps). Anything else obsolete only in Unity 6 is NOT detected here.
 # WHAT IT DOES NOT PROVE: that the code compiles in Unity 6000.3.29f1. It catches syntax, type and name errors against the 2021.1 API
 # plus the shims below. It does NOT catch: APIs removed or made [Obsolete(error)] between 2021.1 and 6000.3, wrong signatures in
 # the shims or stubs, asmdef reference mistakes beyond the order used here, Unity's own analyzers / source generators.
@@ -30,6 +30,7 @@
 #   UnityEditor.Build.NamedBuildTarget (Standalone, ..., TargetName, ToBuildTargetGroup, FromBuildTargetGroup)
 #   PlayerSettings.Get/SetScriptingBackend(NamedBuildTarget, ...), Get/SetScriptingDefineSymbols(NamedBuildTarget, ...)
 #   ShaderData.GetSerializedSubshader(int), AssetDatabase.SaveAssetIfDirty(Object), AudioImporterSampleSettings.preloadAudioData
+#   UnityEngine.LightmapCompression {None, LowQuality, NormalQuality, HighQuality} + LightingSettings.lightmapCompression (verified in Unity 6000.3)
 # STUBBED packages (signatures written from the package APIs the code calls, not from the packages): com.unity.postprocessing 3.5.4,
 #   com.unity.ugui, TextMesh Pro (incl. TMP_PackageResourceImporter), com.unity.inputsystem (Keyboard, Mouse, Key, controls, InputSystem).
 # EXCLUDED: Assets/LookLab/Editor/FtfShaderCheck.cs (ShaderData.Pass.CompileVariant / VariantCompileInfo: too large to shim; it is a

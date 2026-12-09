@@ -917,6 +917,26 @@
    1
   ]
  },
+ "IW_Bldg_ShopGlassLit_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_ShopFront/Bldg_ShopFront_Color.png",
+  "color": [
+   0.55,
+   0.55,
+   0.56
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Bldg_ShopGlassLit: closed, unlit like IW_Bldg_ShopGlass (lighting tuner 2026-12-09: small shops close in the evening; W§9 the convenience store is the only bright place at night; the lit shop fronts alone put 20-30 of 255 on Pref Rd 2 night frames)",
+  "smoothness": 0.85,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_Shutter": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Shutter/Bldg_Shutter_Color.png",
   "color": [

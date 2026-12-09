@@ -21,6 +21,11 @@ namespace Iwatsuki.EditorTools
         public float reflectionIntensity = 1f;
         public float indirectIntensity = 1f;
         public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
+        // x layout intensity (W10 tuning, 2026-12-09). Gamma project: the lightmapper converts light intensity to linear (I^2.2), bakes, and stores
+        // the lightmap gamma-encoded again, so the baked value scales LINEARLY with this factor but falls off only as ~1/d^0.9 (not 1/d^2): at x1
+        // a pole adds 0.15 (gamma) 7 m below it, at x5 0.75 plus overlap = ~1.0 on the whole road within range (measured; the "snow" at night).
+        public float poleLampScale = 1f;      // spot lamps (pole_arm, plain_pole, wall)
+        public float lanternLampScale = 1f;   // point lamps (lantern3, urakoji_lantern)
 
         public Vector3 SunForward
         {
@@ -57,7 +62,9 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrNight = "Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr";
         public const string SkyDuskMat = GeneratedDir + "/Sky_Dusk.mat", SkyNightMat = GeneratedDir + "/Sky_Night.mat";
         public static readonly Color SkyDuskTint = new Color(0.58f, 0.32f, 0.24f, 0.5f), SkyNightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);
-        public const float SkyDuskExposure = 0.22f, SkyNightExposure = 0.35f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
+        // Night exposure 0.35 -> 0.12 (first Unity run 2026-12-09, tuning round 1): G22's 0.35 was set for a sky seen through windows; outdoors the
+        // night sky fills a third of a walking frame and alone read ~70 of 255 after the x2.0 night gain (walk mean 47 vs 12.5). Proposed DECISIONS row.
+        public const float SkyDuskExposure = 0.17f, SkyNightExposure = 0.06f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
@@ -120,7 +127,8 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
-            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // Look Lab evening values (DECISIONS G32) as the start point
+            reflectionIntensity = 0.0f, indirectIntensity = 0.45f,                              // G32 start 0 / 0.5; indirect 0.45 after tuning round 1 (walk means, LOOK_LOG)
+            poleLampScale = 2.0f, lanternLampScale = 0.6f,                                      // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingLit",
         };
 
@@ -129,9 +137,12 @@ namespace Iwatsuki.EditorTools
             name = "Night", sceneName = "Iwatsuki_Night", night = true,
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,                  // §10.3 step 7
-            sunAzimuth = 160f, sunElevation = 40f,                                              // moon high in the SSE (W§8 "cold moon"; direction is ours)
+            sunAzimuth = 300f, sunElevation = 15f,                                              // lighting tuner round 2: low setting moon in the WNW (was SSE 40)
             skyMaterial = SkyNightMat,
-            reflectionIntensity = 1.0f, indirectIntensity = 1.0f,                               // Look Lab night values (Unity defaults)
+            // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
+            // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
+            reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
+            poleLampScale = 0.8f, lanternLampScale = 0.35f,                                     // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingDark",
         };
 
@@ -162,7 +173,7 @@ namespace Iwatsuki.EditorTools
             new[] { "Paving", "asphalt", "paving", "concrete", "kerb", "curb", "stone", "tile", "brick", "block", "road", "sidewalk", "manhole", "gutter", "metal", "steel" },
         };
         public const string DefaultSurface = "Paving";                                 // outdoors; the Look Lab default is Wood (proposed DECISIONS row)
-        public const float SafetyGroundTop = -0.02f;                                   // invisible catch floor just below street level (W§1: flat world)
+        public const float SafetyGroundTop = -0.10f;                                   // invisible catch floor under the lowest ground (Streets_GroundBase -0.08; lanes -0.03, lots -0.055 lay below the old -0.02 top: first Unity run 2026-12-09)
         /// <summary>Ground snap of kit props and vegetation (integration 2026-12-08): the layout puts them at y 0, but off-road ground lies a few cm
         /// below street level (Streets_GroundBase -0.08, lots -0.06, Nature_Ground +0.02) and pavements at the kerb height (0.12-0.15). The
         /// highest upward-facing chunk surface within [y - SnapDown, y + SnapUp] under the footprint centre wins; outside that window the

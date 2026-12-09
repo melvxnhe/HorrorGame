@@ -3,7 +3,7 @@
 // fixed clock (frame 1000, 3 warm-up renders), PNG + sidecar JSON for Tools/look_check.py, into Captures/world/unity/<Scene>/.
 //
 // Sets (per scene; evening = WalkingLit x1.3, night = WalkingDark x2.0, FOV 60, §8.1 / §10.4):
-//   spawn_<id>     every layout spawn at its eye height, facing and pitch (single views: no per-frame luma target, "luma" skipped)
+//   spawn_<id>     every layout spawn at its eye height, facing and pitch (single views: no per-frame luma target, "luma" and "bleed" skipped)
 //   walk_NN        the layout walk route, one frame every IW_WALK_STEP metres (default 6), eye 1.6 m over the ground, pitch -5 (as the Look Lab
 //                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
 //   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
@@ -157,7 +157,7 @@ namespace Iwatsuki.EditorTools
             return s / px.Length;
         }
 
-        // Tools/README.md sidecar schema; single street views have no §10.12 luma target and no marker ROIs: "luma" skipped, bleed searched automatically
+        // Tools/README.md sidecar schema; single street views have no §10.12 luma target and no marker ROIs: "luma" and "bleed" skipped
         static string Sidecar(IwTimeSet ts, FtfRecipeLook.CameraState state, int W, int H, string commit, double mean, Shot s)
         {
             var sb = new StringBuilder();
@@ -166,8 +166,10 @@ namespace Iwatsuki.EditorTools
             sb.Append("  \"resolution\": [" + W + ", " + H + "],\n");
             sb.Append("  \"gitCommit\": \"" + commit + "\", \"capturedUtc\": \"" + DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") + "\",\n");
             sb.Append("  \"camera\": {\"pos\": [" + F(s.pos.x) + ", " + F(s.pos.y) + ", " + F(s.pos.z) + "], \"euler\": [" + F(s.rot.eulerAngles.x) + ", " + F(s.rot.eulerAngles.y) + ", 0], \"fov\": " + F(Fov) + "},\n");
-            sb.Append("  \"skip\": [\"luma\"],\n");
-            sb.Append("  \"notes\": \"" + (s.notes + "; fixed clock frame " + FinalFrame + "; measured mean luma " + F(mean) + "; RT capture").Replace("\"", "'").Replace("\\", "/") + "\"\n}\n");
+            // (b) skipped as in the Look Lab interior / walk sets (HANDOVER trap): street frames have no sharp flat-surround edge; the auto edge
+            // search picks perspective lines (wires, kerbs) as "horizontal" edges and fails on their vertical width (first Unity run 2026-12-09)
+            sb.Append("  \"skip\": [\"bleed\", \"luma\"],\n");
+            sb.Append("  \"notes\": \"" + (s.notes + "; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame " + FinalFrame + "; measured mean luma " + F(mean) + "; RT capture").Replace("\"", "'").Replace("\\", "/") + "\"\n}\n");
             return sb.ToString();
         }
     }

@@ -72,6 +72,12 @@ static class RefPatch
         var ueb = eng.GetType("UnityEngine.Events", "UnityEventBase");
         AddMethod(ueb, "GetPersistentListenerState", eng.GetType("UnityEngine.Events", "UnityEventCallState"), false, eng.TypeSystem.Int32);
 
+        // ---- 4e. LightingSettings.lightmapCompression + UnityEngine.LightmapCompression (2021.2; the Unity 6 replacement of compressLightmaps,
+        //          found on the first Unity run 2026-12-09: values None, LowQuality, NormalQuality, HighQuality as in UnityEngine.CoreModule)
+        var lightingSettings = eng.GetType("UnityEngine", "LightingSettings");
+        var lmc = eng.GetType("UnityEngine", "LightmapCompression") ?? AddEnum("UnityEngine", "LightmapCompression", "None", "LowQuality", "NormalQuality", "HighQuality");
+        AddProperty(lightingSettings, "lightmapCompression", lmc);
+
         // ---- 5. Span overloads (Unity 2022.2+ / 6): AudioClip.GetData(Span<float>, int), AudioClip.SetData(ReadOnlySpan<float>, int)
         var ns21 = new AssemblyNameReference("netstandard", new Version(2, 1, 0, 0)) { PublicKeyToken = new byte[] { 0xcc, 0x7b, 0x13, 0xff, 0xcd, 0x2d, 0xdd, 0x51 } };
         eng.AssemblyReferences.Add(ns21);
@@ -92,6 +98,8 @@ static class RefPatch
         MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "drag", "Unity 6: use linearDamping");
         MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "angularDrag", "Unity 6: use angularDamping");
         MarkObsolete(eng.GetType("UnityEngine", "QualitySettings"), "masterTextureLimit", "Unity 2022.2+: use globalTextureMipmapLimit");
+        MarkObsolete(lightingSettings, "autoGenerate", "Unity 6: Auto Generate lighting is no longer supported (first Unity run 2026-12-09)");
+        MarkObsolete(lightingSettings, "compressLightmaps", "Unity 6: use LightingSettings.lightmapCompression (first Unity run 2026-12-09)");
 
         engAsm.Write(Path.Combine(a[2], "UnityEngine.dll"));
 
