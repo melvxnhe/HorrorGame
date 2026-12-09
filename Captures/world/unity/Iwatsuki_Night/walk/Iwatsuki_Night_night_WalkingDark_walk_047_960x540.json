@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
   "resolution": [960, 540],
-  "gitCommit": "48bd9fd-dirty", "capturedUtc": "2026-12-09T18:51:32Z",
+  "gitCommit": "d2c1590-dirty", "capturedUtc": "2026-12-09T20:25:32Z",
   "camera": {"pos": [21.66, 1.556, 61.395], "euler": [5, 226.975, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "walk_route frame 47 of 48 at 282 m, yaw -133.025; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 4.792; RT capture"
+  "notes": "walk_route frame 47 of 48 at 282 m, yaw -133.025; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 5.582; RT capture"
 }

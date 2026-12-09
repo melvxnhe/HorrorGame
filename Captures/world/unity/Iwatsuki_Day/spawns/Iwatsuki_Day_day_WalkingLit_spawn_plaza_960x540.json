@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Day", "timeOfDay": "day", "cameraState": "WalkingLit",
   "resolution": [960, 540],
-  "gitCommit": "bd21f29-dirty", "capturedUtc": "2026-12-09T10:53:23Z",
+  "gitCommit": "d2c1590-dirty", "capturedUtc": "2026-12-09T20:37:54Z",
   "camera": {"pos": [362.53, 1.545, 13.87], "euler": [2, 292, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "spawn 'plaza' facing 292 pitch -2; W§3.6 / W§10: museum forecourt P8 from inside the plaza, looking back NW: canopy left, willow, low dark walls along Pref Rd 2, the hall P9 beyond; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 114.432; RT capture"
+  "notes": "spawn 'plaza' facing 292 pitch -2; W§3.6 / W§10: museum forecourt P8 from inside the plaza, looking back NW: canopy left, willow, low dark walls along Pref Rd 2, the hall P9 beyond; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 113.801; RT capture"
 }
