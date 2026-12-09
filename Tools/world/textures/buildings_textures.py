@@ -835,10 +835,42 @@ def tex_signs():
     log(f"signs: {len(band_items)} band cells, {len(vert_items)} vertical cells")
 
 
+# ----------------------------------------------------------------------------------------------- U1 round 2: front yards
+def tex_yard():
+    """U1 round 2 (R§2.3, R§2.5): pierced decorative block row (化粧ブロック), contact-shadow decal, oil stain decal.
+    BlockPierced: 1024 x 128 px = 1.6 x 0.2 m (four 390 x 190 blocks on the 400 x 200 module, square pixels so the round
+    openings stay round; alpha 0 in the openings). ContactShadow: black, alpha 0.62 at v = 0 fading to 0 at v = 1 (same curve
+    as the streets owner's wall-foot decal, own noise). OilStain: black soft blob, alpha up to 0.42."""
+    rng = np.random.default_rng(131)
+    W_, H_ = 1024, 128
+    px = W_ / 1.6
+    yy, xx = np.mgrid[0:H_, 0:W_]
+    xm, ym = xx / px, yy / px                       # metres, y from the top of the row
+    bx = xm % 0.4
+    joint = (bx < 0.005) | (bx > 0.395) | (ym < 0.005) | (ym > 0.195)
+    a = np.ones((H_, W_))
+    for cx in (0.1, 0.3):                           # two round openings per block, 0.13 m across
+        r = np.hypot(bx - cx, ym - 0.1)
+        a[r < 0.065] = 0.0
+    lut = rng.random(64)
+    v = 0.58 + 0.05 * lut[(np.floor(xm / 0.4).astype(int) * 7) % 64] + 0.05 * (rng.random((H_, W_)) - 0.5)
+    v = np.where(joint, 0.40, v)
+    save("BlockPierced", grey3(v), alpha=a)
+    n = 256
+    vv = np.linspace(1, 0, n)[:, None] * np.ones((1, n))     # image row 0 = v 1
+    noise = tnoise(n, 24, 1, rng)[0][None, :]
+    save("ContactShadow", np.zeros((n, n, 3)), alpha=np.clip(0.62 * (1 - vv) ** 1.7 * (0.85 + 0.15 * noise), 0, 1))
+    yy, xx = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
+    r = np.hypot(xx * 1.0, yy * 1.35)
+    blob = np.clip(1.0 - r, 0, 1) ** 1.4
+    mott = 0.55 + 0.45 * fbm(n, 6, rng, 4)
+    save("OilStain", np.zeros((n, n, 3)), alpha=np.clip(0.42 * blob * mott * 1.6, 0, 0.42))
+
+
 ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
        tex_rooftile, tex_roofslate, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
        tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
-       tex_station_panel, tex_signs]
+       tex_station_panel, tex_signs, tex_yard]
 
 if __name__ == "__main__":
     only = sys.argv[1:]

@@ -57,6 +57,7 @@ namespace Iwatsuki.EditorTools
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
                 AssignMaterials(res, inst);
                 SetStatic(root, false, 1f);
+                SetKitLods(inst);
                 var b = LocalBounds(root);
                 if (kit.StartsWith("Prop_", StringComparison.Ordinal) && b.size.sqrMagnitude > 1e-6f)
                 {
@@ -84,6 +85,24 @@ namespace Iwatsuki.EditorTools
             if (noSpec.Count > 0) Warn(res, "kits without a Prop_Colliders.json entry (bounds clipped to " + F(IwWorldConfig.PropColliderMaxHeight) + " m used; overhead parts may still block): " + string.Join(", ", noSpec.ToArray()));
             Debug.Log("FTF-BUILD kit prefabs: " + info.Count + " in " + IwWorldConfig.KitPrefabDir + "; prop colliders from " + IwWorldConfig.PropCollidersPath + ": " + specs.Count + " specs");
             return info;
+        }
+
+        /// <summary>U1 asset upgrade: kit FBX with *_LOD0 / *_LOD1 meshes get an LODGroup from the importer; set its switch heights here
+        /// (LOD0 down to IwWorldConfig.KitLod0ScreenHeight of the screen, the last LOD down to KitLodCullScreenHeight).</summary>
+        static void SetKitLods(GameObject inst)
+        {
+            var g = inst.GetComponentInChildren<LODGroup>(true);
+            if (g == null) return;
+            var lods = g.GetLODs();
+            if (lods.Length < 2) return;
+            for (int i = 0; i < lods.Length; i++)
+            {
+                float t = (float)i / (lods.Length - 1);
+                lods[i].screenRelativeTransitionHeight = i == lods.Length - 1 ? IwWorldConfig.KitLodCullScreenHeight
+                    : Mathf.Lerp(IwWorldConfig.KitLod0ScreenHeight, IwWorldConfig.KitLodCullScreenHeight * 2f, t);
+            }
+            g.SetLODs(lods);
+            g.RecalculateBounds();
         }
 
         /// <summary>Bounds of every renderer under `root`, in root space (root at the origin, unrotated, while this runs).</summary>

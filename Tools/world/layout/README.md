@@ -89,3 +89,12 @@ exact shapes, poles, most props). Filler buildings are all `I`.
 - Props are point placements with a `kit` name; sizes live in the kit pieces. Cars use made-up makes, no badges.
 - Urakoji (P13) is only a point; nothing is built there (outside the backdrop ring).
 - Shop names: all invented (NAMES.md); checked against the denylist only, not against a business register.
+
+## U1 round 2: parked-car clearance (layout v4, 2026-12-09)
+
+`fix_car_clearance()` runs after every prop and plant exists (no rng, ids unchanged): `CAR_RELOCATE` (pr_minivan_006 off the
+pinned boxhouse kei car into a coin-parking bay), `CAR_NUDGE` (minivans 007-013 0.3-0.65 m along their own axis, clear of the
+house for the 4.7 m minivan and the 3.95 m hatch), then every plant (not weeds / grass) inside a car envelope + 0.3 m (pots
++0.1, trees +0.5 x crown radius) is moved out by the smallest free move. The Pref Rd 2 works vans stand 0.6 m off the kerb
+(`build_roadworks`). Check: `Tools/world/upgrade/check_clearance.py` (exit 1 on any car hitting buildings, walls, poles, props,
+cars, plants, a kerb or steps); close-ups: `clearance_closeups.py`. Details: `Tools/world/upgrade/layout_U1.md`.

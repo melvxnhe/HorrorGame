@@ -40,10 +40,14 @@ DETAIL = {
     "brake_disc": (0.625, 0.4375, 0.75, 0.5),
     "metal_dark": (0.75, 0.4375, 0.875, 0.5),
     "vent": (0.875, 0.4375, 1.0, 0.5),
+    # round 2: flat swatches for the merged IW_Car_Interior (seats, dash) faces; IW_Car_Trim faces use "black"
+    "interior": (0.0, 0.375, 0.125, 0.4375),
 }
 LAMPS = {
     "head_tall": (0.0, 0.5, 0.5, 1.0),
-    "head_round": (0.5, 0.5, 1.0, 1.0),
+    "head_round": (0.5, 0.75, 0.75, 1.0),     # round 2: 128 px is enough for the truck's round lamp
+    "proj": (0.75, 0.75, 1.0, 1.0),           # round 2: projector lens disc (modelled projector units)
+    "head_wide": (0.5, 0.5, 1.0, 0.75),       # round 2: horizontal wrapping lamp (height wagon, hatch), ~0.12 m tall
     "tail_vert": (0.0, 0.0, 0.25, 0.5),
     "tail_horiz": (0.25, 0.25, 0.75, 0.5),
     "tail_truck": (0.25, 0.0, 0.75, 0.25),
@@ -217,7 +221,8 @@ def detail_atlas():
 
     # --- small flat swatches
     for name, c in (("chrome", (190, 192, 196)), ("black", (14, 14, 15)), ("amber", (230, 120, 20)), ("clear", (210, 214, 216)),
-                    ("reflector", (150, 14, 14)), ("brake_disc", (70, 68, 66)), ("metal_dark", (52, 53, 55))):
+                    ("reflector", (150, 14, 14)), ("brake_disc", (70, 68, 66)), ("metal_dark", (52, 53, 55)),
+                    ("interior", (31, 31, 32))):
         x0, y0, x1, y1 = cell(name)
         dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=c)
     x0, y0, x1, y1 = cell("chrome")
@@ -286,6 +291,34 @@ def lamp_atlas():
     for k in range(-3, 4):                                    # fluted lens lines
         xx = x0 + w * 0.5 + k * h * 0.1
         dc.line((xx, y0 + h * 0.18, xx, y1 - h * 0.18), fill=(205, 210, 215), width=2)
+
+    # --- round 2: horizontal wrapping headlamp (u = inner -> outer): dark housing, chrome inner bezel, projector cup at the inner
+    # third, reflector cup, LED line along the bottom, amber at the outer end
+    x0, y0, x1, y1 = _px(LAMPS["head_wide"], N)
+    w, h = x1 - x0, y1 - y0
+    dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(14, 14, 16))
+    dc.rounded_rectangle((x0 + 4, y0 + 6, x1 - 5, y1 - 7), radius=26, fill=(120, 124, 130), outline=(52, 54, 58), width=4)
+    dh.rounded_rectangle((x0 + 4, y0 + 6, x1 - 5, y1 - 7), radius=26, fill=110)
+    cup(x0 + w * 0.30, y0 + h * 0.5, h * 0.30)
+    # long horizontal reflector with flutes (not a second round cup: that read as goggles)
+    dc.rounded_rectangle((x0 + w * 0.44, y0 + h * 0.30, x0 + w * 0.77, y0 + h * 0.68), radius=14, fill=(196, 200, 208),
+                         outline=(90, 92, 98), width=3)
+    dh.rounded_rectangle((x0 + w * 0.44, y0 + h * 0.30, x0 + w * 0.77, y0 + h * 0.68), radius=14, fill=80)
+    for k in range(8):
+        xx = x0 + w * (0.47 + 0.037 * k)
+        dc.line((xx, y0 + h * 0.34, xx, y0 + h * 0.64), fill=(160, 164, 172), width=2)
+    dc.rounded_rectangle((x0 + w * 0.80, y0 + h * 0.30, x0 + w * 0.95, y0 + h * 0.64), radius=8, fill=(215, 120, 25))
+    dc.line((x0 + 18, y0 + h * 0.82, x0 + w * 0.78, y0 + h * 0.82), fill=(200, 205, 212), width=4)    # LED line
+    # --- round 2: projector lens disc (bright centre, dark ring)
+    x0, y0, x1, y1 = _px(LAMPS["proj"], N)
+    cx, cy, R = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
+    dc.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(40, 42, 46))
+    for k in range(20, 0, -1):
+        rr = R * 0.95 * k / 20
+        g = int(250 - 90 * (k / 20) ** 2)
+        dc.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(g - 8, g - 4, g))
+    dc.ellipse((cx - R * 0.95, cy - R * 0.95, cx + R * 0.95, cy + R * 0.95), outline=(30, 32, 36), width=6)
+    dh.ellipse((cx - R * 0.9, cy - R * 0.9, cx + R * 0.9, cy + R * 0.9), fill=200)
 
     # --- vertical tail lamp (tall wagon D-pillar): red top, clear reverse, amber indicator, red bottom
     x0, y0, x1, y1 = _px(LAMPS["tail_vert"], N)

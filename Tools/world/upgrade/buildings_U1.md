@@ -110,3 +110,67 @@ looking up 36 deg).
 - Gutters are open half-rounds with inside faces (two-sided by geometry, no shader change needed).
 - `IW_Bldg_ACFront.mat` in `Assets/Iwatsuki/Materials/` is no longer referenced.
 - Before / after: the walk means should be re-measured (soffits and fascias are new light surfaces under the eaves).
+
+## Round 2 (review U1-1 Buildings 1-5, 2026-12-09)
+
+Same one command: `/home/user/bpyvenv/bin/python Tools/world/blender/buildings.py` (textures + 12 chunks + registry, ~40 s).
+Still deterministic, and the old `rng` sequence is untouched: windows 1508, lit 238, evening-only 193, night-only 117, amado
+closed 115 (same as round 1). Round-2 random choices use `CTX.urng` after all round-1 draws of the building. The pads now read
+the layout `props` (cars) and `poles`, so the front yards follow the layout owner's car nudges on every rebuild.
+
+| Review item | Round 2 | Ref |
+|---|---|---|
+| B1 front-yard block walls (469 m of runs on 52 core houses + their side returns) | `block_run()`: the streets owner's numbers and look (streets_world.block_wall): concrete footing 50 mm proud each side with chamfered top; 390 x 190 blocks on the 400 x 200 module, courses from 0.06 m, **recessed bed joints as geometry** (10 mm, 4 mm deep, dark mortar), vertical joints by the Block texture, whose rows are now aligned to the geometry (v = z - 0.065); **capping 25 mm wider each side**, 60 mm, 0.6 m pieces with 6 mm joints over a dark bed, chamfered top; **pierced decorative row** (60 % of the 1.26 m walls, 132 m) as a two-sided cutout card with real webs every 0.4 m and bed faces seen through the round openings (own texture, square pixels, so the circles stay round); **buttresses** 0.19 x 0.4 m every 3.4 m on the yard side of the walls over 1.2 m where the yard is >= 1.8 m deep (34); **contact shadow** at the foot on both sides (sloped decal, own `Bldg_ContactShadow`). Thickness 0.15 m over 1.0 m, 0.12 m below (R§2.3). block_fence walls get the steel fence on the capping with rails and posts every 2 m. Walls stop 5 cm short of a layout pole in the wall line | R§2.3 |
+| B2 pads that fit the car | The pad is on the side of the layout car standing in the yard (it was a coin toss before, so half of the cars stood on lawn and through gate piers), as wide as the car + 0.35 m each side (pushed to the lot side when within 0.6 m) and as deep as the yard (lot front to house front, 3.9-4.9 m; a kei 3.4 m fits everywhere). No pier and no wall across the drive side. 41 of the 52 pads carry a car. When the car stands in front of the porch (15 houses), the porch steps turn along the wall (0.25-0.35 m landing, risers stepping away from the car) | R§2.5 |
+| B3 garage shutter box vs pole at the origin spawn | `poles_on()` / `pole_pieces()`: every shutter box (window roll shutters and shop / garage shutters) is split around a layout pole standing in front of the wall and made shallow enough to clear it by 3 cm; guide rails next to a pole are left out; door canopies are cut back to 5 cm short of a pole. Check (vertices of every core mesh inside any pole cylinder): 0 hits (was: `b_origin_garage` box, rails and canopy into `pole_r122_L01`) | review |
+| B4 entrance items | Gate piers 0.36 m square with a chamfered 0.42 m cap (tile, block, white plaster or beige mortar per house; 82 piers), on both sides of the walkway opening, or one at the inner edge of the pad. The pier by the walkway carries intercom (0.10 x 0.15, centre 1.375 m, camera lens, call button, speaker slots), a **blank nameplate** (no 表札, no text) and a mailbox 0.30 x 0.35 x 0.12 with slot and flap; 40 % a small gate lamp on the cap (unlit). Box houses without a wall get an aluminium 機能門柱 (0.22 x 0.10 x 1.30) beside the pad with the same kit (19). Closed sliding gate leaf with frame and floor rail in the walkway opening, or a folded accordion gate at the pad edge. Pads: 30 mm slabs with 15 mm cut joints every ~2.2 m (and along the middle of a double pad) and an oil stain decal under each car. Aluminium carports on 4 pads whose door is not on the pad (2 posts, beams, rafters, bronze polycarbonate at 2.30-2.42 m, 0.3 m off the house wall so window shutter boxes stay clear) | R§2.5 |
+| B5 wall corners | Siding / galvalume / white-panel walls (A, B and C houses): 70 mm L-trims 10 mm proud on both legs of every corner, in the wall material (detail mesh). Mortar houses (A, C): every corner cut by a 12 mm chamfer in the wall ring (`walls(bevel=0.012)`), so the low sun draws the corner line; openings still cut correctly | R§2.3 |
+
+### Triangles (budget 300 k per chunk)
+
+| Chunk | Round 1 | Round 2 |
+|---|---|---|
+| Bldg_BackLanes | 120,606 | 138,516 |
+| Bldg_MoundLane | 60,092 | 67,136 |
+| Bldg_Pref2 | 98,558 | 102,688 |
+| Bldg_R122_North | 86,526 | 92,344 |
+| Bldg_R122_South | 84,822 | 91,314 |
+| Bldg_RailRoad | 60,388 | 67,098 |
+| Backdrop (4), Civic, Landmarks | 19,674 | 19,674 (unchanged) |
+| **Total** | **530,666** | **578,770** (+48 k) |
+
+Each core chunk has one new object `<chunk>_decal` (contact shadows and oil stains, transparent; no collider through the
+"decal" token, like `Streets_Walls_decal`). Gate items, fences, carport frames and corner trims are in `<id>_detail`; walls,
+capping, piers, pads and carport posts keep colliders.
+
+### Albedo (walls / roofs within ±8 %)
+
+No existing `Bldg_*_Color.png` changed (git status: only the three new folders). Block wall face: Bldg_Block mean 0.5825
+unchanged; with the 5 % of dark recessed joints (0.34) the visible face mean is 0.570 (-2.1 %). New: capping / footing
+`IW_Bldg_WallCap` 0.84 x Concrete 0.5971 = 0.502 (thin strips), `Bldg_BlockPierced` 0.579 on the opaque pixels (= Block).
+
+### New materials and textures (own procedural work, no downloads, no CREDITS change)
+
+`IW_Bldg_BlockMortar`, `IW_Bldg_WallCap`, `IW_Bldg_BlockPierced` (cutout), `IW_Bldg_ContactShadow` and `IW_Bldg_OilStain`
+(`"transparent": 1.0`, black with alpha), `IW_Bldg_Polycarbonate` (`"transparent": 0.45`), `IW_Bldg_Mailbox`,
+`IW_Bldg_Nameplate`, `IW_Bldg_LampFrost`. Textures `Bldg_BlockPierced` (1024 x 128), `Bldg_ContactShadow`, `Bldg_OilStain`
+(256), written by `tex_yard()` in `buildings_textures.py`. `buildings_preview.py` now shows the registry `transparent` field.
+
+### Renders (Cycles CPU, 960 x 540, 24 samples, eye 1.6 m)
+
+Round-1 cameras, `--no-others`: `Captures/world/upgrade/buildings_u1_{facade,eaves,apartment,shop,street,roofedge}_r2.png`
+(views within 45 m of the lane cameras also show the layout cars). New: `buildings_r2_lane_r2.png` (lane "lar" along the
+walls of b_lar_02..05, cars placed), `buildings_r2_gate_r2.png` (b_lar_03 pier with intercom / mailbox / blank plate, kei on
+its pad with cut joint), `buildings_r2_mlse_r2.png` (mound-lane houses, pierced row, side return, pad), `buildings_r2_pole_r2.png`
+(origin garage with the streets chunks: shutter box, window box and canopy clear of `pole_r122_L01`).
+
+### Checks and open points
+
+- Box test of every layout car (body 0.3-1.2 m) against all `b_*` meshes with the current layout: 0 clashes. With the
+  layout of earlier today, three 4.7 m minivans (`pr_minivan_011` on b_p1sl_03, `012` on b_lar_05, `013` on b_southl_03) ran
+  0.4-0.6 m into their house walls: a 4.7 m minivan does not fit a 3.9-4.0 m yard; the layout / vehicles owners nudged or
+  swapped them. `b_mound_boxhouse` has `pr_keicar_004` and `pr_minivan_006` 0.6 m apart in x (they overlap): layout owner.
+- The contact-shadow and oil-stain decals should not cast shadows and need no lightmap (same as `Streets_Walls_decal`, review
+  integration 5).
+- Not done: 戸袋 pockets, apartment stairs still alpha rails, E apartment block fronts (`front.wall` "block" on 6 core E
+  buildings is still not built by any builder), carport roofs are not lit at night.

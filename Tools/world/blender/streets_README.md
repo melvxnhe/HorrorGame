@@ -26,7 +26,7 @@ Output goes to `/tmp/streets_preview/`; the kept ones are `Captures/world/street
 |---|---|
 | `Tools/world/textures/streets_textures.py` | `Assets/Iwatsuki/Art/Textures/Streets_*/` (57 folders, 1024² `_Color`, some `_Normal` / `_Emission`; `Streets_PolePlates_cells.json` = plate atlas map) |
 | `Tools/world/blender/streets_kit.py` | `Assets/Iwatsuki/Art/Kit/Prop_*.fbx` (45 files) + `Prop_Instances.json` |
-| `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks) |
+| `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks; reads `Bldg_*.fbx` for the wire routing) |
 | `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 157 materials), mesh builder (box, cyl, tube, disc, panel, lathe, sweep), polyline maths (PathS arc-length frames) |
 | `Tools/world/blender/streets_build.py` | runs the three above and writes `Tools/world/materials/streets.json` |
 | `Tools/world/blender/streets_preview.py` | previews only |
@@ -59,6 +59,20 @@ patches, trench strips, sealed patches, a second asphalt (`IW_Road_Asphalt2`), c
 contact-shadow decals, vending machines with a recessed lit display and recycle-bin variants, bevel pass on signals, mirrors, pole signs.
 New preview options: `--cycles`, `--suffix`, views `u_pole u_kerb u_wall u_wall2 u_vend u_street`.
 Objects without collider by name: `Streets_Poles_detail`, `Streets_Roads_*_detail` (grating bars), `Streets_Walls_decal`.
+
+### U1 round 2 (review U1-1 Streets 1-3, lamps, kit): see `streets_U1.md` "Round 2"
+
+- Wire routing against the building meshes (`streets_world.Obstacles` / `route_plan`): reads `Assets/Iwatsuki/Art/World/Bldg_*.fbx`
+  read-only (layout footprints if absent), so **run `streets_build.py` after `buildings.py`**. Offset crossarms, road-side comms
+  brackets / 0.9 m comms arms, raised comms, tighter sag, dropped categories, a re-route span for an orphaned pole, service drops on a
+  wall hook (3.0-5.0 m, `Streets_Wires_detail`, no collider) or from a nearer pole. The log line `[world] routing ...` lists every change.
+  Check: `streets_preview.py wirecheck` (wire / pole faces inside building meshes).
+- Road paint: raised 3 mm side faces with a ragged, chipped outline (`paint_run` / `paint_rect`), greyscale wear texture
+  `Streets_PaintWear` under the line colours, worn cut-out road text with a `IW_Mark_<x>_Side` layer 2.5 mm below.
+- Lamps: LED arm-lamp heads (housing, recessed lens + bezel, ribs, slip fitter, pole clamps), hexagonal lanterns with frame, roof,
+  finial on a stepped post. Light positions and emissive names unchanged.
+- Kit: post box, pay machine, garbage net, gas cylinders, water heater, planter, cone, bicycle rebuilt (bevels, thickness, details).
+- Preview: views `u_paint u_tomare u_lamp u_lantern u_wire u_wire2`, `kit:Prop_A,Prop_B` sheets, `--kitdir DIR` (before sheets).
 
 ## Review fixes 2026-12-09
 

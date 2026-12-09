@@ -35,7 +35,13 @@ VIEWS = {
     "u1_shop": (39.9, -7.4, 1.6, 196.0, 7.0, 60.0),      # C shop fronts b_r122s_02 / b_r122s_01
     "u1_street": (60.0, -12.0, 1.6, 101.0, 3.0, 60.0),   # Route 122 looking east, mixed frontage
     "u1_roofedge": (-14.6, 0.8, 1.6, 188.0, 36.0, 60.0),  # eave corner of the hip-tile house b_r122s_00, looking up
+    # U1 round 2 (buildings_U1.md "Round 2"): front-yard walls, piers, pads, carports along a back lane, eye height 1.6 m
+    "r2_lane": (28.36, -35.59, 1.6, 106.0, -3.0, 60.0),   # lane "lar" looking east along the block walls of b_lar_02..05
+    "r2_gate": (45.56, -37.73, 1.6, 204.0, -8.0, 60.0),   # b_lar_03: gate pier with intercom / mailbox / blank plate, pad
+    "r2_mlse": (31.76, 70.27, 1.6, 50.0, -4.0, 60.0),     # mound-lane south-east houses b_mlse_04..08 along the lane
+    "r2_pole": (-1.2, 2.6, 1.6, 12.0, 14.0, 60.0),        # origin spawn: garage shutter box / canopy beside pole_r122_L01
 }
+CAR_VIEWS = {"r2_lane", "r2_gate", "r2_mlse"}    # these views also place the layout cars (Prop_Instances.json FBX)
 
 
 def _preview_ground(L):
@@ -103,6 +109,11 @@ def _texture_materials(materials):
         bsdf.inputs["Roughness"].default_value = 1.0 - 0.6 * m.get("smoothness", 0.1)
         if m.get("cutout"):
             nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        elif m.get("transparent") is not None:   # registry "transparent": alpha = texture alpha x transparent (round 2)
+            mul_ = nt.nodes.new("ShaderNodeMath"); mul_.operation = "MULTIPLY"
+            mul_.inputs[1].default_value = float(m["transparent"])
+            nt.links.new(tex.outputs["Alpha"], mul_.inputs[0])
+            nt.links.new(mul_.outputs[0], bsdf.inputs["Alpha"])
         if m.get("emissionTex"):
             et = nt.nodes.new("ShaderNodeTexImage")
             et.image = bpy.data.images.load(os.path.join(wlib.REPO, m["emissionTex"]), check_existing=True)
@@ -139,8 +150,52 @@ def _setup():
     return ob
 
 
+def _transparent_plain(materials):
+    """Registry materials with "transparent" and no texture (carport polycarbonate): constant alpha."""
+    for name, m in materials.items():
+        bm = bpy.data.materials.get(name)
+        if bm is None or m.get("albedo") or m.get("transparent") is None or bm.node_tree is None:
+            continue
+        bsdf = bm.node_tree.nodes.get("Principled BSDF")
+        if bsdf is not None:
+            bsdf.inputs["Alpha"].default_value = float(m["transparent"])
+
+
+def _place_cars(L, x, z, radius=45.0):
+    """Layout car props near (x, z) from their Prop_Instances.json FBX (preview only), so the pads can be judged with the cars."""
+    import json
+    import mathutils
+    inst = json.load(open(os.path.join(wlib.KIT_DIR, "Prop_Instances.json")))["instances"]
+    col = bpy.data.collections.get("PreviewCars") or bpy.data.collections.new("PreviewCars")
+    if col.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(col)
+    lib = {}
+    for p in L["props"]:
+        if p["kit"] not in ("Prop_KeiCar", "Prop_Minivan") or math.hypot(p["pos"][0] - x, p["pos"][2] - z) > radius:
+            continue
+        if bpy.data.objects.get("pvcar_" + p["id"]):
+            continue
+        fbx = (inst.get(p["id"]) or {}).get("fbx") or os.path.join("Assets/Iwatsuki/Art/Kit", p["kit"] + ".fbx")
+        if fbx not in lib:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.fbx(filepath=os.path.join(wlib.REPO, fbx))
+            new = [o for o in bpy.data.objects if o not in before]
+            lib[fbx] = [(o.data, o.matrix_world.copy()) for o in new if o.type == "MESH"]
+            for o in new:
+                bpy.data.objects.remove(o)
+        m = mathutils.Matrix.LocRotScale(mathutils.Vector((p["pos"][0], p["pos"][2], p["pos"][1])),
+                                         mathutils.Euler((0.0, 0.0, wlib.facing_to_rot_z(p["facing"]))), None)
+        for i, (me, mw) in enumerate(lib[fbx]):
+            o = bpy.data.objects.new("pvcar_%s_%d" % (p["id"], i), me)
+            col.objects.link(o)
+            o.matrix_world = m @ mw
+
+
 def render_all(L, only=None, materials=None):
     _preview_ground(L)
+    for name in VIEWS:
+        if name in CAR_VIEWS and (not only or name in only):
+            _place_cars(L, VIEWS[name][0], VIEWS[name][1])
     reg = wlib.load_material_registry()       # every owner's registry (colours / textures for imported chunks)
     reg.update(materials or {})
     for name, m in reg.items():
@@ -150,6 +205,7 @@ def render_all(L, only=None, materials=None):
             if bsdf is not None:
                 bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(m.get("color") or (0.5, 0.5, 0.5)), 1.0)
     _texture_materials(reg)
+    _transparent_plain(reg)
     cam = _setup()
     for name, (x, z, h, heading, pitch, fov) in VIEWS.items():
         if only and name not in only:

@@ -58,42 +58,113 @@ def wheel(m, hw, y, r, sgn, sides=10, hub="IW_Car_Wheel"):
 
 # ------------------------------------------------------------------------------------------------ bicycles (W§5)
 def bicycle(m=None, at=(0, 0), rot=0.0, lite=False):
-    """Mamachari with a front basket, standing on its rear stand. Front wheel at -Y."""
+    """Mamachari with a front basket, standing on its rear stand. Front wheel at -Y. U1 round 2 (full version): round tyres on chrome
+    rims with 16 spokes and hubs, mudguards, 8-sided frame tubes, shaped saddle on a post, chain case, crank and pedals, swept bar
+    with grips, wire basket with a rim, tubular rear carrier, dynamo lamp, double stand. `lite` (shelter rows) stays cheap."""
     m = m or MB()
     c, s = math.cos(rot), math.sin(rot)
 
     def P(x, y, z):
         return (at[0] + x * c - y * s, at[1] + x * s + y * c, z)
     F = "IW_Bike_Frame"
-    seg = 8 if lite else 12
-    sides = 3 if lite else 4
     R = 0.33
+    if lite:
+        for yw in (-0.56, 0.56):
+            ring = [P(0, yw + R * math.cos(2 * math.pi * k / 8), R + R * math.sin(2 * math.pi * k / 8)) for k in range(9)]
+            m.tube(ring, 0.022, 3, "IW_Prop_Rubber")
+        tubes = [[(0, -0.42, 0.98), (0, -0.2, 0.45), (0, 0.0, 0.3)], [(0, 0.0, 0.3), (0, 0.16, 0.86)], [(0, 0.0, 0.3), (0, 0.56, R)],
+                 [(0, 0.12, 0.72), (0, 0.56, R)], [(0, -0.42, 0.98), (0, -0.56, R)], [(-0.28, -0.30, 1.06), (0, -0.4, 1.08), (0.28, -0.30, 1.06)]]
+        for t in tubes:
+            m.tube([P(*q) for q in t], 0.018, 3, F)
+        m.box(P(0, 0.16, 0.9), (0.14, 0.26, 0.06), "IW_Prop_PlasticBlack", rot_z=rot)
+        m.box(P(0, -0.66, 0.98), (0.36, 0.28, 0.22), "IW_Prop_Chrome", rot_z=rot)
+        return m
+    seg = 20
     for yw in (-0.56, 0.56):
-        ring = [P(0, yw + R * math.cos(2 * math.pi * k / seg), R + R * math.sin(2 * math.pi * k / seg)) for k in range(seg + 1)]
-        m.tube(ring, 0.022, sides, "IW_Prop_Rubber")
-        if not lite:
-            m.cyl(P(-0.05, yw, R), P(0.05, yw, R), 0.03, 4, "IW_Prop_Chrome")
+        # tyre (torus), rim, spokes, hub
+        ring = [P(0, yw + (R - 0.022) * math.cos(2 * math.pi * k / seg), R + (R - 0.022) * math.sin(2 * math.pi * k / seg)) for k in range(seg + 1)]
+        m.tube(ring, 0.022, 6, "IW_Prop_Rubber", smooth=True)
+        rim = [P(0, yw + (R - 0.05) * math.cos(2 * math.pi * k / seg), R + (R - 0.05) * math.sin(2 * math.pi * k / seg)) for k in range(seg + 1)]
+        m.tube(rim, 0.009, 4, "IW_Prop_Chrome", smooth=True)
+        m.cyl(P(-0.05, yw, R), P(0.05, yw, R), 0.025, 8, "IW_Prop_Chrome", cap0=True)
+        for k in range(16):
+            a = 2 * math.pi * (k + 0.5 * (k % 2)) / 16
+            sx = -0.04 if k % 2 else 0.04
+            m.cyl(P(sx, yw, R), P(0, yw + (R - 0.055) * math.cos(a), R + (R - 0.055) * math.sin(a)), 0.0018, 3, "IW_Prop_Chrome",
+                  cap1=False, smooth=False)
+        # mudguard: U-section strip over the wheel, from behind the fork to the back
+        a0, a1 = (math.radians(-25), math.radians(200)) if yw < 0 else (math.radians(-20), math.radians(205))
+        rings = []
+        for k in range(13):
+            a = a0 + (a1 - a0) * k / 12
+            ca, sa = math.cos(a), math.sin(a)
+            rr0, rr1 = R + 0.03, R + 0.045
+            rings.append([P(-0.035, yw + rr0 * ca, R + rr0 * sa), P(-0.03, yw + rr1 * ca, R + rr1 * sa), P(0.03, yw + rr1 * ca, R + rr1 * sa),
+                          P(0.035, yw + rr0 * ca, R + rr0 * sa)])
+        for k in range(12):
+            for i in range(3):
+                q = [rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]]
+                m.face(q, "IW_Prop_Chrome", smooth=True)
+                m.face(q[::-1], "IW_Prop_Chrome", smooth=True)
     tubes = [
-        [(0, -0.42, 0.98), (0, -0.36, 0.72), (0, -0.2, 0.45), (0, 0.0, 0.3)],   # step-through down tube
-        [(0, 0.0, 0.3), (0, 0.16, 0.86)],                                        # seat tube
-        [(0, 0.0, 0.3), (0, 0.56, R)],                                           # chain stay
-        [(0, 0.12, 0.72), (0, 0.56, R)],                                         # seat stay
-        [(0, -0.42, 0.98), (0, -0.56, R)],                                       # fork
-        [(0, -0.42, 0.98), (0, -0.40, 1.08)],                                    # stem
-        [(-0.28, -0.30, 1.06), (-0.12, -0.38, 1.08), (0.12, -0.38, 1.08), (0.28, -0.30, 1.06)],  # swept-back bar
-        [(0, 0.56, R), (0.0, 0.62, 0.0)],                                        # stand
+        [(0, -0.42, 0.98), (0, -0.38, 0.8), (0, -0.3, 0.58), (0, -0.16, 0.4), (0, 0.0, 0.3)],   # step-through down tube
+        [(0, 0.0, 0.3), (0, 0.13, 0.76)],                                                         # seat tube
+        [(0, 0.0, 0.3), (0, 0.56, R)],                                                            # chain stay
+        [(0, 0.11, 0.72), (0, 0.56, R)],                                                          # seat stay
+        [(0, -0.42, 0.98), (0, -0.46, 0.8), (0, -0.56, R)],                                       # fork
+        [(0, -0.42, 0.98), (0, -0.41, 1.1)],                                                      # stem
     ]
     for t in tubes:
-        m.tube([P(*q) for q in t], 0.018, sides, F if t[0][0] == 0 else "IW_Prop_Chrome")
-    m.box(P(0, 0.16, 0.9), (0.14, 0.26, 0.06), "IW_Prop_PlasticBlack", rot_z=rot)       # saddle
-    m.box(P(0, 0.62, 0.76), (0.16, 0.34, 0.03), "IW_Prop_Chrome", rot_z=rot)           # rear carrier
-    m.box(P(0.04, 0.26, 0.36), (0.01, 0.5, 0.12), "IW_Prop_PlasticBlack", rot_z=rot)   # chain case
-    # front basket (wire mesh, cutout)
-    bc, bw, bd, bh = P(0, -0.66, 0.98), 0.36, 0.28, 0.22
-    if lite:
-        m.box(bc, (bw, bd, bh), "IW_Prop_Chrome", rot_z=rot)
-    else:
-        m.box(bc, (bw, bd, bh), "IW_Prop_Basket", rot_z=rot, bottom=True, top=False)
+        m.tube([P(*q) for q in t], 0.018, 8, F, smooth=True)
+    m.tube([P(0, 0.13, 0.76), P(0, 0.16, 0.88)], 0.013, 8, "IW_Prop_Chrome")                   # seat post
+    m.tube([P(-0.27, -0.28, 1.07), P(-0.2, -0.33, 1.09), P(-0.08, -0.4, 1.1), P(0.08, -0.4, 1.1), P(0.2, -0.33, 1.09), P(0.27, -0.28, 1.07)],
+           0.011, 6, "IW_Prop_Chrome")                                                           # swept-back bar
+    for sx in (-1, 1):
+        m.tube([P(sx * 0.21, -0.315, 1.083), P(sx * 0.29, -0.27, 1.066)], 0.016, 8, "IW_Prop_PlasticBlack")   # grips
+    # saddle: lofted, wide at the back
+    sp = []
+    for k, (y, w, h) in enumerate(((0.26, 0.1, 0.05), (0.2, 0.11, 0.06), (0.12, 0.07, 0.05), (0.04, 0.035, 0.04), (-0.02, 0.02, 0.03))):
+        ring = []
+        for j in range(8):
+            a = 2 * math.pi * j / 8
+            ring.append(P(w * math.cos(a), y, 0.9 + (h * 0.5 * math.sin(a) if math.sin(a) > 0 else h * 0.3 * math.sin(a))))
+        sp.append(ring)
+    S.loft_rings(m, sp, "IW_Prop_PlasticBlack", smooth=True)
+    # chain case: rounded plate from the crank to the rear hub
+    out = [(0.03 + 0.11 * math.cos(math.radians(a)), 0.3 + 0.11 * math.sin(math.radians(a))) for a in range(90, 271, 30)] + \
+          [(0.56 + 0.07 * math.cos(math.radians(a)), R + 0.07 * math.sin(math.radians(a))) for a in range(-90, 91, 30)]
+    pts = [P(0.045, y, z) for y, z in out]
+    pts_b = [P(0.07, y, z) for y, z in out]
+    m.face(pts[::-1], "IW_Prop_PlasticBlack")
+    m.face(pts_b, "IW_Prop_PlasticBlack")
+    for i in range(len(out)):
+        j = (i + 1) % len(out)
+        m.face([pts[i], pts[j], pts_b[j], pts_b[i]], "IW_Prop_PlasticBlack")
+    # crank and pedals
+    for sx, a in ((-1, 0.9), (1, 0.9 + math.pi)):
+        e = (0, 0.17 * math.cos(a), 0.3 + 0.17 * math.sin(a))
+        m.cyl(P(sx * 0.06, 0, 0.3), P(sx * 0.075, e[1], e[2]), 0.012, 4, "IW_Prop_Chrome", smooth=False)
+        m.box(P(sx * 0.13, e[1], e[2]), (0.1, 0.06, 0.02), "IW_Prop_PlasticBlack", rot_z=rot, bottom=True)
+    # rear carrier (tubes) and stays
+    for sx in (-0.07, 0.07):
+        m.tube([P(sx, 0.36, 0.78), P(sx, 0.8, 0.78)], 0.007, 4, "IW_Prop_Chrome")
+        m.tube([P(sx, 0.78, 0.78), P(sx * 1.1, 0.56, R + 0.02)], 0.007, 4, "IW_Prop_Chrome")
+    for y in (0.45, 0.6, 0.78):
+        m.tube([P(-0.08, y, 0.785), P(0.08, y, 0.785)], 0.006, 4, "IW_Prop_Chrome")
+    m.tube([P(0, 0.2, 0.86), P(0, 0.36, 0.78)], 0.007, 4, "IW_Prop_Chrome")
+    # double stand (folded down)
+    m.tube([P(-0.08, 0.6, R - 0.02), P(-0.1, 0.66, 0.01), P(0.1, 0.66, 0.01), P(0.08, 0.6, R - 0.02)], 0.009, 4, "IW_Prop_Chrome")
+    # front basket: wire mesh (cutout) with a chrome rim and two stays to the fork
+    bc, bw, bd, bh = (0, -0.66, 0.98), 0.36, 0.28, 0.22
+    m.box(P(*bc), (bw, bd, bh), "IW_Prop_Basket", rot_z=rot, bottom=True, top=False)
+    zt = bc[2] + bh / 2
+    rim = [(-bw / 2, bc[1] - bd / 2), (bw / 2, bc[1] - bd / 2), (bw / 2, bc[1] + bd / 2), (-bw / 2, bc[1] + bd / 2), (-bw / 2, bc[1] - bd / 2)]
+    m.tube([P(x, y, zt) for x, y in rim], 0.006, 4, "IW_Prop_Chrome")
+    for sx in (-0.1, 0.1):
+        m.tube([P(sx, -0.75, bc[2] - bh / 2), P(sx * 0.3, -0.555, R + 0.03)], 0.005, 3, "IW_Prop_Chrome")
+    # dynamo lamp on the fork
+    m.lathe(P(0.05, -0.5, 0.72), [(0.022, 0.0), (0.028, 0.05), (0.03, 0.08), (0.001, 0.081)], 8, "IW_Prop_Chrome", axis=(s, -c, 0),
+            cap_top=False)
     return m
 
 
@@ -419,11 +490,45 @@ def address_plate():
 
 
 def pay_machine():
+    """Coin-parking pay machine (精算機, W§4 I). U1 round 2: chamfered concrete base, bevelled cabinet, rain hood with a drip lip,
+    LCD hood, coin / note slot bosses, change cup pocket, side louvres and a status lamp; the front texture is unchanged
+    (IW_Sign_PayMachine, UV 0-1 over the 0.5 x 1.4 m front)."""
     m = MB()
-    m.box((0, 0, 0.05), (0.6, 0.5, 0.1), "IW_Kerb_Concrete")
-    m.box((0, 0, 0.1 + 0.7), (0.5, 0.4, 1.4), "IW_Prop_SteelGrey",
-          mats={"front": ("IW_Sign_PayMachine", [(0, 0), (1, 0), (1, 1), (0, 1)])})
-    m.box((0, -0.04, 1.55), (0.66, 0.56, 0.05), "IW_Prop_PlasticBlack", bottom=True)
+    S.bev_box(m, (0, 0, 0.05), (0.62, 0.52, 0.1), "IW_Kerb_Concrete", bev=0.02)
+    S.bev_box(m, (0, 0.01, 0.1 + 0.7), (0.5, 0.4, 1.4), "IW_Prop_SteelGrey", bev=0.012, top=True)
+    y = -0.201
+    m.face([(-0.238, y, 0.112), (0.238, y, 0.112), (0.238, y, 1.488), (-0.238, y, 1.488)], "IW_Sign_PayMachine",
+           [(0.024, 0.009), (0.976, 0.009), (0.976, 0.991), (0.024, 0.991)])
+    zt = lambda py: 1.5 - py / 1000.0 * 1.4   # noqa: E731  (texture row -> height)
+    xt = lambda px: (px - 250) / 1000.0       # noqa: E731
+    # LCD hood: a frame 18 mm proud around the display, deeper top
+    za, zb = zt(380), zt(220)
+    xa, xb = xt(60), xt(440)
+    for c, sz in (((0, y - 0.02, zb + 0.012), (xb - xa + 0.05, 0.04, 0.024)), ((0, y - 0.009, za - 0.008), (xb - xa + 0.05, 0.018, 0.016)),
+                  ((xa - 0.013, y - 0.009, (za + zb) / 2), (0.016, 0.018, zb - za)), ((xb + 0.013, y - 0.009, (za + zb) / 2), (0.016, 0.018, zb - za))):
+        m.box(c, sz, "IW_Prop_PlasticBlack", bottom=True)
+    # coin and note slot bosses, change cup pocket with a lip
+    for py in (650, 730):
+        m.box((0, y - 0.012, zt(py)), (0.3, 0.024, 0.05), "IW_Prop_SteelDark", bottom=True)
+        m.box((0, y - 0.0245, zt(py)), (0.24, 0.002, 0.012), "IW_Pit_Dark")
+    zc0, zc1 = zt(920), zt(820)
+    m.box((0, y - 0.0015, (zc0 + zc1) / 2), (0.2, 0.003, zc1 - zc0), "IW_Pit_Dark")
+    m.box((0, y - 0.015, zc1 + 0.01), (0.24, 0.03, 0.02), "IW_Prop_SteelDark", bottom=True)
+    m.box((0, y - 0.015, zc0 - 0.01), (0.24, 0.03, 0.02), "IW_Prop_SteelDark", bottom=True)
+    for sx in (-1, 1):
+        m.box((sx * 0.11, y - 0.015, (zc0 + zc1) / 2), (0.02, 0.03, zc1 - zc0 + 0.04), "IW_Prop_SteelDark", bottom=True)
+    # side louvres (5 slats on a dark backing, both sides, low)
+    for sx in (-1, 1):
+        x = sx * 0.251
+        m.box((x, 0.05, 0.42), (0.002, 0.24, 0.2), "IW_Prop_PlasticBlack")
+        for k in range(5):
+            m.box((x + sx * 0.006, 0.05, 0.34 + k * 0.04), (0.012, 0.22, 0.012), "IW_Prop_SteelGrey", bottom=True)
+    # rain hood: sloped bevelled slab, 0.12 over the front, drip lip
+    S.bev_box(m, (0, -0.04, 1.535), (0.64, 0.6, 0.05), "IW_Prop_SteelGrey", bev=0.012, bev_bottom=True, bottom=True)
+    m.box((0, -0.335, 1.508), (0.62, 0.012, 0.03), "IW_Prop_SteelGrey", bottom=True)
+    # status lamp
+    m.lathe((0.18, 0.12, 1.56), [(0.035, 0.0), (0.035, 0.02), (0.03, 0.045), (0.015, 0.06), (0.001, 0.063)], 10, "IW_Prop_Yellow", cap_top=False)
+    contact_shadow(m, -0.31, 0.31, -0.26, 0.26, reach=0.18)
     return m
 
 
@@ -441,33 +546,94 @@ def lock_plate():
 
 
 def post_box():
-    """Red Japanese post box, square top (W§3.6). 〒 / POST only, no operator logo."""
+    """Red Japanese post box, square top (W§3.6). 〒 / POST only, no operator logo. U1 round 2: base plate and bevelled pedestal with a
+    flange, bevelled body, the front texture on a door 4 mm proud with a dark seam, two letter slots with hoods, a lock, an overhanging
+    hipped cap with a lip."""
     m = MB()
-    m.box((0, 0, 0.22), (0.26, 0.26, 0.44), "IW_Prop_PostRed")
-    m.box((0, 0, 0.44 + 0.41), (0.46, 0.4, 0.82), "IW_Prop_PostRed",
-          mats={"front": ("IW_Sign_PostBox", [(0, 0), (1, 0), (1, 1), (0, 1)])})
-    m.box((0, 0, 1.28), (0.52, 0.46, 0.04), "IW_Prop_PostRed", bottom=True)
+    R = "IW_Prop_PostRed"
+    S.bev_box(m, (0, 0, 0.012), (0.36, 0.34, 0.024), "IW_Prop_SteelDark", bev=0.008)
+    S.bev_box(m, (0, 0, 0.024 + 0.2), (0.24, 0.22, 0.4), R, bev=0.02)
+    S.bev_box(m, (0, 0, 0.43), (0.32, 0.3, 0.03), R, bev=0.008, bev_bottom=True, bottom=True)
+    S.bev_box(m, (0, 0, 0.44 + 0.41), (0.46, 0.4, 0.82), R, bev=0.018)
+    # door: dark seam then the textured door 4 mm proud
+    y = -0.2
+    m.face([(-0.205, y - 0.001, 0.475), (0.205, y - 0.001, 0.475), (0.205, y - 0.001, 1.225), (-0.205, y - 0.001, 1.225)], "IW_Pit_Dark")
+    S.bev_box(m, (0, y - 0.003, 0.85), (0.4, 0.006, 0.74), R, bev=0.002, top=True)
+    m.face([(-0.2, y - 0.0065, 0.48), (0.2, y - 0.0065, 0.48), (0.2, y - 0.0065, 1.22), (-0.2, y - 0.0065, 1.22)], "IW_Sign_PostBox",
+           [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+    # letter slots (texture row 120-200 of 1000 = the slot) with a hood each: left letters, right large items
+    zs = 1.22 - 0.74 * 0.16
+    for x0, x1 in ((-0.15, -0.01), (0.03, 0.15)):
+        m.box(((x0 + x1) / 2, y - 0.008, zs), (x1 - x0, 0.004, 0.035), "IW_Pit_Dark")
+        S.bev_box(m, ((x0 + x1) / 2, y - 0.025, zs + 0.03), (x1 - x0 + 0.03, 0.04, 0.018), R, bev=0.005, bottom=True)
+    # lock and handle
+    m.cyl((0.16, y - 0.006, 0.62), (0.16, y - 0.018, 0.62), 0.014, 10, "IW_Prop_Chrome")
+    # cap: overhang 30 mm, lip, low hip
+    S.bev_box(m, (0, 0, 1.275), (0.52, 0.46, 0.03), R, bev=0.01, bev_bottom=True, bottom=True)
+    hx, hy, z0, z1 = 0.25, 0.22, 1.29, 1.32
+    ridge = [(-0.08, 0, z1), (0.08, 0, z1)]
+    m.face([(-hx, -hy, z0), (hx, -hy, z0), ridge[1], ridge[0]], R)
+    m.face([(hx, hy, z0), (-hx, hy, z0), ridge[0], ridge[1]], R)
+    m.face([(hx, -hy, z0), (hx, hy, z0), ridge[1]], R)
+    m.face([(-hx, hy, z0), (-hx, -hy, z0), ridge[0]], R)
+    contact_shadow(m, -0.18, 0.18, -0.17, 0.17, reach=0.15)
     return m
 
 
 def garbage_net(colour="Green"):
-    """Garbage collection point (W§5): folded net against the wall + printed schedule board on a post."""
+    """Garbage collection point (W§5): folded net against the wall + printed schedule board on a post. U1 round 2: the net is a lumpy
+    folded roll (12-sided, sagging) with a draped flap and a weighted hem rope, the board has an aluminium frame on a capped post."""
     m = MB()
     net = "IW_Prop_Net" + colour
-    m.box((0, 0.1, 0.1), (1.1, 0.35, 0.2), net)
-    m.box((0.2, 0.12, 0.24), (0.6, 0.25, 0.1), net)
-    m.cyl((-0.65, 0.2, 0), (-0.65, 0.2, 1.45), 0.025, 6, "IW_Prop_SteelGrey")
-    m.panel((-0.65, 0.17, 1.2), (1, 0, 0), (0, 0, 1), 0.5, 0.38, "IW_Sign_Garbage", depth=0.01)
+    # folded net: three rolls lying on each other, radius and height wobbling along x
+    for k, (y, z, r, x0, x1) in enumerate(((0.12, 0.09, 0.09, -0.56, 0.5), (0.0, 0.08, 0.08, -0.5, 0.56), (0.07, 0.22, 0.075, -0.38, 0.42))):
+        n = 10
+        rings = []
+        for i in range(n + 1):
+            u = i / n
+            x = x0 + (x1 - x0) * u
+            rr = r * (0.75 + 0.25 * math.sin(math.pi * u) + 0.08 * math.sin(7.3 * u + k))
+            zz = z * (0.9 + 0.1 * math.sin(5.1 * u + 2 * k))
+            rings.append([(x, y + rr * math.cos(2 * math.pi * j / 12), max(0.005, zz + rr * 0.9 * math.sin(2 * math.pi * j / 12)))
+                          for j in range(12)])
+        # rings around the x axis: orientation for loft (counter-clockwise seen from +x)
+        S.loft_rings(m, rings, net, cap0=True, cap1=True, smooth=True)
+    # draped flap over the front, sloping to the ground
+    flap = [(-0.45, -0.07, 0.15), (0.35, -0.07, 0.15), (0.38, -0.2, 0.01), (-0.47, -0.22, 0.01)]
+    m.quad2(*flap, net, two_sided=True)
+    m.tube([(-0.47, -0.22, 0.012), (-0.05, -0.23, 0.012), (0.38, -0.2, 0.012)], 0.012, 6, "IW_Prop_NetBlue")
+    # board on a post: round post with cap and base, aluminium frame around the printed sheet
+    px, py = -0.65, 0.2
+    m.cyl((px, py, 0), (px, py, 0.03), 0.05, 10, "IW_Prop_SteelGrey")
+    m.cyl((px, py, 0), (px, py, 1.45), 0.024, 10, "IW_Prop_SteelGrey", cap1=False)
+    m.lathe((px, py, 1.45), [(0.026, 0.0), (0.026, 0.01), (0.015, 0.025), (0.001, 0.03)], 10, "IW_Prop_PlasticBlack", cap_top=False)
+    bw, bh, zc = 0.5, 0.38, 1.2
+    m.panel((px, py - 0.03, zc), (1, 0, 0), (0, 0, 1), bw, bh, "IW_Sign_Garbage", depth=0.008, back_mat="IW_Prop_SteelGrey")
+    for (cx, cz, sx, sz) in ((0, bh / 2 + 0.01, bw + 0.04, 0.02), (0, -bh / 2 - 0.01, bw + 0.04, 0.02), (-bw / 2 - 0.01, 0, 0.02, bh),
+                             (bw / 2 + 0.01, 0, 0.02, bh)):
+        S.bev_box(m, (px + cx, py - 0.033, zc + cz), (sx, 0.016, sz), "IW_Prop_Chrome", bev=0.004, bottom=True)
+    for zz in (zc + 0.12, zc - 0.12):
+        m.box((px, py - 0.012, zz), (0.07, 0.02, 0.03), "IW_Prop_SteelGrey", bottom=True)
     return m
 
 
 # ------------------------------------------------------------------------------------------------ small furniture
 def cone():
+    """Traffic cone 0.7 m (U1 round 2): square base with chamfered corners and a raised collar, 16-sided smooth body with a rolled top
+    lip and an open top, two reflective white bands 2 mm proud."""
     m = MB()
-    m.box((0, 0, 0.02), (0.38, 0.38, 0.04), "IW_Prop_PlasticBlack")
-    rs = lambda z: 0.16 - (z - 0.04) * 0.19   # noqa: E731
-    for z0, z1, mt in ((0.04, 0.33, "IW_Prop_ConeRed"), (0.33, 0.5, "IW_Prop_PlasticWhite"), (0.5, 0.7, "IW_Prop_ConeRed")):
-        m.cyl((0, 0, z0), (0, 0, z1), rs(z0), 8, mt, r1=rs(z1), cap1=(z1 > 0.6))
+    pts = chamfer_rect(-0.19, 0.19, -0.19, 0.19, 0.05)
+    prism_z(m, pts, 0.0, 0.03, "IW_Prop_PlasticBlack", top=True, bottom=False)
+    m.lathe((0, 0, 0.03), [(0.17, 0.0), (0.165, 0.025), (0.155, 0.03)], 16, "IW_Prop_PlasticBlack", cap_top=False)
+    rs = lambda z: 0.155 - (z - 0.06) * 0.19   # noqa: E731
+    prof = [(rs(z), z - 0.06) for z in (0.06, 0.24, 0.33, 0.42, 0.5, 0.68)]
+    mats = ["IW_Prop_ConeRed", "IW_Prop_ConeRed", "IW_Prop_PlasticWhite", "IW_Prop_ConeRed", "IW_Prop_ConeRed"]
+    m.lathe((0, 0, 0.06), prof, 16, "IW_Prop_ConeRed", cap_top=False, mats=mats)
+    for z0, z1 in ((0.4, 0.5),):
+        m.lathe((0, 0, z0), [(rs(z0) + 0.002, 0.0), (rs(z1) + 0.002, z1 - z0)], 16, "IW_Prop_PlasticWhite", cap_top=False)
+    rt = rs(0.68)
+    m.lathe((0, 0, 0.68), [(rt, 0.0), (rt + 0.008, 0.008), (rt + 0.006, 0.02), (rt - 0.004, 0.022), (rt - 0.012, 0.012),
+                           (rt - 0.014, -0.06)], 16, "IW_Prop_ConeRed", cap_top=False)
     return m
 
 
@@ -493,12 +659,44 @@ def stone_bollard():
 
 
 def planter():
+    """Granite trough planter 1.2 x 0.45 x 0.45 (U1 round 2): 50 mm walls with a chamfered rim, the inside visible down to the soil,
+    a recessed plinth (shadow gap), three shrub clumps (lumpy smooth blobs) and flower heads."""
     m = MB()
-    m.box((0, 0, 0.225), (1.2, 0.45, 0.45), "IW_Prop_Granite", top=False)
-    m.box((0, 0, 0.4), (1.1, 0.35, 0.02), "IW_Lot_Soil", top=True)
-    for k, x in enumerate((-0.4, -0.13, 0.14, 0.41)):
-        m.cyl((x, 0, 0.4), (x, 0, 0.68), 0.18, 6, "IW_Prop_Foliage", r1=0.07)
-        m.box((x + 0.05, -0.08, 0.66), (0.08, 0.08, 0.06), "IW_Prop_Flowers")
+    Gm = "IW_Prop_Granite"
+    S.bev_box(m, (0, 0, 0.02), (1.14, 0.39, 0.04), "IW_Prop_SteelDark", bev=0.005, top=False)
+    hx, hy, t, b = 0.6, 0.225, 0.05, 0.012
+    out = chamfer_rect(-hx, hx, -hy, hy, b)
+    inn = chamfer_rect(-hx + t, hx - t, -hy + t, hy - t, b)
+    out_top = chamfer_rect(-hx + b, hx - b, -hy + b, hy - b, b)
+    inn_top = chamfer_rect(-hx + t - b, hx - t + b, -hy + t - b, hy - t + b, b)
+    z0, z1 = 0.04, 0.45
+    S.loft_rings(m, [[(x, y, z0) for x, y in out], [(x, y, z1 - b) for x, y in out], [(x, y, z1) for x, y in out_top]], Gm, cap0=False,
+                 cap1=False)
+    # rim top between the outer and inner chamfers, inner walls down to the soil
+    ot = [(x, y, z1) for x, y in out_top]
+    it = [(x, y, z1) for x, y in inn_top]
+    for i in range(8):
+        j = (i + 1) % 8
+        m.face([ot[i], ot[j], it[j], it[i]], Gm)
+    # inner walls face inwards (rings run clockwise)
+    S.loft_rings(m, [[(x, y, 0.36) for x, y in inn[::-1]], [(x, y, z1 - b) for x, y in inn[::-1]],
+                     [(x, y, z1) for x, y in inn_top[::-1]]], Gm, cap0=False, cap1=False)
+    m.face([(x, y, 0.37) for x, y in inn], "IW_Lot_Soil")
+    for k, (x, y, r, h) in enumerate(((-0.36, 0.0, 0.2, 0.3), (0.02, 0.02, 0.22, 0.36), (0.38, -0.01, 0.19, 0.28))):
+        rings = []
+        for i in range(6):
+            u = i / 5
+            zz = 0.37 + h * u
+            rr = max(0.01, r * math.sin(math.pi * (0.15 + 0.85 * u)) ** 0.7)
+            rings.append([(x + rr * (1 + 0.12 * math.sin(3 * j + k + i)) * math.cos(2 * math.pi * j / 10),
+                           y + rr * 0.8 * (1 + 0.12 * math.cos(2 * j + k)) * math.sin(2 * math.pi * j / 10), zz) for j in range(10)])
+        S.loft_rings(m, rings, "IW_Prop_Foliage", cap0=False, cap1=True, smooth=True)
+        for f_ in range(3):
+            a = 2.1 * f_ + k
+            fx, fy = x + r * 0.55 * math.cos(a), y + r * 0.45 * math.sin(a)
+            m.lathe((fx, fy, 0.37 + h * 0.62 + 0.03 * f_), [(0.001, 0.0), (0.035, 0.015), (0.03, 0.035), (0.001, 0.045)], 6, "IW_Prop_Flowers",
+                    cap_top=False)
+    contact_shadow(m, -0.6, 0.6, -0.225, 0.225, reach=0.15)
     return m
 
 
@@ -514,23 +712,82 @@ def ac_unit():
 
 
 def gas_cylinders(n=2):
+    """LPG cylinders (50 kg, 0.37 m x 1.3 m) on a concrete pad (U1 round 2): lathe body with a domed shoulder and a foot ring, a
+    protective collar around the valve with openings, valve and regulator, pigtail hoses to a wall manifold, a restraining chain."""
     m = MB()
-    m.box((0, 0, 0.025), (0.9, 0.45, 0.05), "IW_Kerb_Concrete")
-    for k in range(n):
-        x = -0.21 + 0.42 * k if n == 2 else 0
-        m.cyl((x, 0, 0.05), (x, 0, 1.0), 0.18, 10, "IW_Prop_SteelGrey", cap1=False)
-        m.cyl((x, 0, 1.0), (x, 0, 1.12), 0.18, 10, "IW_Prop_SteelGrey", r1=0.1)
-        m.cyl((x, 0, 1.12), (x, 0, 1.25), 0.1, 8, "IW_Prop_SteelDark")
-    m.tube([(-0.4, 0.15, 0.8), (0, 0.0, 0.78), (0.4, 0.15, 0.8)], 0.008, 3, "IW_Prop_Chrome")
+    S.bev_box(m, (0, 0, 0.025), (0.9, 0.45, 0.05), "IW_Kerb_Concrete", bev=0.015)
+    G, D = "IW_Prop_SteelGrey", "IW_Prop_SteelDark"
+    xs = [-0.21 + 0.42 * k for k in range(n)] if n == 2 else [0.0]
+    for x in xs:
+        m.lathe((x, 0, 0.05), [(0.15, 0.0), (0.16, 0.0), (0.16, 0.07), (0.17, 0.075), (0.18, 0.09), (0.185, 0.12), (0.185, 0.95),
+                               (0.175, 1.03), (0.15, 1.08), (0.11, 1.11), (0.07, 1.12)], 16, G, cap_top=True)
+        # collar (protector ring) with two openings: four arc plates between posts
+        zc0, zc1 = 1.12, 1.27
+        for q in range(4):
+            a0 = q * math.pi / 2 + 0.35
+            a1 = a0 + math.pi / 2 - 0.7
+            arc = [(x + 0.085 * math.cos(a0 + (a1 - a0) * i / 4), 0.085 * math.sin(a0 + (a1 - a0) * i / 4)) for i in range(5)]
+            if q % 2 == 0:
+                for (xa, ya), (xb, yb) in zip(arc[:-1], arc[1:]):
+                    m.face([(xa, ya, zc0), (xb, yb, zc0), (xb, yb, zc1), (xa, ya, zc1)], G)
+                    m.face([(xb, yb, zc0), (xa, ya, zc0), (xa, ya, zc1), (xb, yb, zc1)], G)
+        m.lathe((x, 0, zc1 - 0.015), [(0.088, 0.0), (0.092, 0.0), (0.092, 0.015), (0.088, 0.015)], 16, G, cap_top=False)
+        # valve, regulator, pigtail to the manifold
+        m.cyl((x, 0, 1.12), (x, 0, 1.2), 0.02, 8, "IW_Prop_Chrome")
+        m.cyl((x - 0.025, 0, 1.18), (x + 0.04, 0, 1.18), 0.012, 6, "IW_Prop_Chrome")
+        m.lathe((x + 0.05, 0, 1.15), [(0.03, 0.0), (0.035, 0.02), (0.035, 0.05), (0.02, 0.065)], 10, D, cap_top=True, cap_bottom=True)
+        m.tube([(x + 0.05, 0.01, 1.215), (x + 0.07, 0.12, 1.32), (x * 0.3, 0.2, 1.36)], 0.009, 6, "IW_Prop_PlasticBlack")
+    # wall manifold + main pipe down the wall
+    m.box((0, 0.2, 1.36), (0.3, 0.05, 0.05), D, bottom=True)
+    m.tube([(0.15, 0.2, 1.36), (0.38, 0.2, 1.36), (0.38, 0.2, 0.3)], 0.014, 6, "IW_Prop_SteelGrey")
+    # restraining chain across both cylinders (links as short tubes) + wall eyes
+    pts = [(-0.44, 0.2, 0.85), (-0.3, -0.12, 0.84), (0.0, -0.17, 0.83), (0.3, -0.12, 0.84), (0.44, 0.2, 0.85)] if n == 2 else \
+        [(-0.2, 0.2, 0.85), (-0.1, -0.17, 0.84), (0.1, -0.17, 0.84), (0.2, 0.2, 0.85)]
+    m.tube(pts, 0.006, 4, "IW_Prop_Chrome")
+    for x in (pts[0][0], pts[-1][0]):
+        m.cyl((x, 0.23, 0.85), (x, 0.19, 0.85), 0.012, 6, "IW_Prop_Chrome")
+    contact_shadow(m, -0.45, 0.45, -0.225, 0.225, reach=0.12)
     return m
 
 
 def water_heater():
+    """Heat-pump hot-water tank cabinet (貯湯タンク, 0.62 x 0.66 x 1.8 m; U1 round 2): rounded vertical corners (40 mm), a top cap with
+    a small overhang, a recessed lower service panel with a seam, a badge, four anchor feet on a plinth, insulated pipes leaving
+    low at the back side."""
     m = MB()
-    m.box((0, 0, 0.9), (0.62, 0.66, 1.8), "IW_Prop_Beige")
-    m.box((0, -0.334, 1.45), (0.35, 0.01, 0.2), "IW_Prop_SteelDark")
-    m.box((0, 0, 0.04), (0.66, 0.7, 0.08), "IW_Prop_SteelDark")
-    m.tube([(0.2, 0.33, 0.3), (0.2, 0.45, 0.3), (0.2, 0.45, 0.0)], 0.02, 4, "IW_Prop_PlasticWhite")
+    B = "IW_Prop_Beige"
+    hx, hy = 0.31, 0.33
+    r = 0.04
+
+    def rr(hx, hy, r, n=3):
+        pts = []
+        for cx, cy, a0 in ((hx - r, -hy + r, -90), (hx - r, hy - r, 0), (-hx + r, hy - r, 90), (-hx + r, -hy + r, 180)):
+            for i in range(n + 1):
+                a = math.radians(a0 + 90 * i / n)
+                pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        return pts
+    out = rr(hx, hy, r)
+    S.loft_rings(m, [[(x, y, 0.1) for x, y in out], [(x, y, 1.74) for x, y in out]], B, cap0=False, cap1=False, smooth=True)
+    cap = rr(hx + 0.01, hy + 0.01, r + 0.01)
+    S.loft_rings(m, [[(x, y, 1.74) for x, y in cap], [(x, y, 1.79) for x, y in cap], [(x * 0.97, y * 0.97, 1.8) for x, y in cap]], B,
+                 cap0=True, cap1=True, smooth=False)
+    # plinth and feet
+    S.bev_box(m, (0, 0, 0.09), (0.58, 0.62, 0.02), "IW_Prop_SteelDark", bev=0.005, bottom=True)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box((sx * 0.25, sy * 0.27, 0.04), (0.08, 0.08, 0.08), "IW_Prop_SteelDark")
+            m.box((sx * 0.25, sy * 0.27 + sy * 0.06, 0.005), (0.1, 0.06, 0.01), "IW_Prop_SteelDark", bottom=True)
+    # front: lower service panel (recess seam), badge, upper seam
+    y = -hy - 0.001
+    m.face([(-0.25, y, 0.2), (0.25, y, 0.2), (0.25, y, 0.78), (-0.25, y, 0.78)], "IW_Prop_SteelDark")
+    S.bev_box(m, (0, y - 0.004, 0.49), (0.49, 0.008, 0.57), B, bev=0.003)
+    m.box((0, y - 0.0015, 1.2), (0.56, 0.003, 0.006), "IW_Prop_SteelDark")
+    m.box((0, y - 0.003, 1.45), (0.18, 0.006, 0.06), "IW_Prop_SteelDark")
+    m.box((-0.2, y - 0.012, 0.25), (0.05, 0.02, 0.03), "IW_Prop_SteelDark", bottom=True)
+    # pipes: insulated (white) out of the back side, down and away
+    for k, x in enumerate((0.12, 0.2, -0.15)):
+        m.tube([(x, hy - 0.05, 0.3 + 0.07 * k), (x, hy + 0.12, 0.3 + 0.07 * k), (x, hy + 0.12, 0.02)], 0.022, 8, "IW_Prop_PlasticWhite")
+    contact_shadow(m, -0.31, 0.31, -0.33, 0.33, reach=0.15)
     return m
 
 
@@ -842,6 +1099,17 @@ def build(only=None):
             continue
         S.clear_objects()
         m = allb[name]()
+        if hasattr(m, "to_objects"):
+            # U1 (lead): LOD hook. to_objects(name) -> [<name>_LOD0, <name>_LOD1, ...] mesh objects; Unity's importer builds an
+            # LODGroup from the _LODn suffixes. Collider from LOD0; the tri count / budget is LOD0's.
+            obs = m.to_objects(name)
+            ob = obs[0]
+            mats_used.update(m.mats)
+            colliders[name] = getattr(m, "collider", None) or footprint_collider(ob)    # cars: body box without mirrors (review NIT 8)
+            S.export(obs, os.path.join(KIT, name + ".fbx"))
+            tris[name] = wlib.tri_count([ob])
+            wlib.log("kit", name, tris[name], "tris (LOD0),", [wlib.tri_count([o]) for o in obs[1:]], "lower LODs")
+            continue
         ob = m.to_object(name)
         mats_used.update(m.mats)
         colliders[name] = footprint_collider(ob)

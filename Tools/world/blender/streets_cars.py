@@ -1,8 +1,9 @@
 """streets_cars.py - parked cars (kit pieces Prop_KeiCar*, Prop_Minivan*, Prop_Car_*), owner: vehicles (asset upgrade U1, 2026-12-09).
 
 Hooks used by streets_kit.py (keep their signatures):
-  kit_defs()         -> {fbx_name: builder}; a builder returns an object with .to_object(name) -> one bpy mesh object and
-                        .mats (list of IW_ material names used), like streets_lib.MB.
+  kit_defs()         -> {fbx_name: builder}; a builder returns a CarKit with .to_objects(name) -> [<name>_LOD0, <name>_LOD1]
+                        (round 2, LOD hook of streets_kit.build), .to_object(name) (LOD0 only), .mats (IW_ material names used)
+                        and .collider (body box for Prop_Colliders.json, mirrors ignored).
   plan_instance(p)   -> (fbx_name, {slot_material: replacement}) for one layout prop p with kit Prop_KeiCar / Prop_Minivan.
 
 Every car is built from numbers in Tools/world/upgrade/RESEARCH.md section 1 (R1.1 dimensions, R1.2 tyres, R1.3 side
@@ -56,6 +57,12 @@ S.reg(DET, (1.0, 1.0, 1.0), S.tex("CarDetail"), S.tex("CarDetail", "Normal"), sm
 S.reg(HEAD, (1.0, 1.0, 1.0), S.tex("CarLamps"), S.tex("CarLamps", "Normal"), smooth=0.92, metal=0.0, pv=(0.75, 0.75, 0.78))
 S.reg(TAIL, (1.0, 1.0, 1.0), S.tex("CarLamps"), S.tex("CarLamps", "Normal"), smooth=0.9, metal=0.0, pv=(0.6, 0.1, 0.1))
 S.reg(INT, (0.12, 0.12, 0.125), smooth=0.12)
+# round 2 (review SHOULD 7): LOD1 glass is opaque dark (no transparent sorting at distance, R1.7)
+GLASS_LOD = "IW_Car_GlassLOD"
+S.reg(GLASS_LOD, (0.05, 0.058, 0.064), smooth=0.9, metal=0.0, pv=(0.05, 0.058, 0.064))
+# round 2: IW_Car_Trim and IW_Car_Interior are folded into the IW_Car_Detail atlas on the cars (flat swatches; fewer draw calls,
+# 6 materials per car instead of 8). IW_Car_Trim stays in the registry (other street kit pieces use it).
+MERGE = {TRIM: "black", INT: "interior"}
 
 SHARP = math.radians(38.0)
 
@@ -126,7 +133,7 @@ class CarMB(MB):
         tmp = bmesh.new()
         bmesh.ops.create_cube(tmp, size=1.0)
         bmesh.ops.scale(tmp, vec=Vector(size), verts=tmp.verts)
-        r = min(r, min(size) * 0.45)
+        r = min(r, min(size) * 0.45) if not getattr(self, "lod", 0) else 0.0
         if r > 1e-4:
             bmesh.ops.bevel(tmp, geom=list(tmp.verts) + list(tmp.edges), offset=r, segments=segs, profile=0.5,
                             affect="EDGES", clamp_overlap=True)
@@ -163,8 +170,9 @@ class CarMB(MB):
                 ax = frame(1.0, 0.0, 0.0) - frame(0.0, 0.0, 0.0)
                 dr = prof[k + 1][1] - prof[k][1]
                 dt = prof[k + 1][0] - prof[k][0]
-                # normal of the profile segment in (t, rad): (dr, -dt) rotated so it points to +rad for a tread, +t for a face
-                want = radial.normalized() * (-dt) + ax.normalized() * dr
+                # outward normal of the profile segment in (t, rad) = (-dr, dt): +rad for a tread run towards +t, +t (out of
+                # the car) for a face run from the rim to the axis (round 2 fix: the sign was flipped, every wheel was inside-out)
+                want = radial.normalized() * dt - ax.normalized() * dr
                 if want.length < 1e-9:
                     want = radial
                 if n.dot(want) < 0:
@@ -186,6 +194,21 @@ class CarMB(MB):
                 continue
             a, b = lf
             e.smooth = not (a.material_index != b.material_index or e.calc_face_angle(math.pi) > SHARP)
+        # round 2: fold the untextured trim / interior faces into the detail atlas (flat swatch UVs), drop unused slots
+        uvl = bm.loops.layers.uv.verify()
+        names = list(self.mats)
+        used = []
+        for f in bm.faces:
+            n = names[f.material_index]
+            if n in MERGE:
+                u0, v0, u1, v1 = uvr(MERGE[n], f=0.3)
+                for lp in f.loops:
+                    lp[uvl].uv = ((u0 + u1) / 2, (v0 + v1) / 2)
+                n = DET
+            if n not in used:
+                used.append(n)
+            f.material_index = used.index(n)
+        self.mats = used
         return MB.to_object(self, name, collection, triangulate)
 
 
@@ -196,16 +219,16 @@ TYPES = {
     "kei_tall": dict(
         L=3.395, W=1.475, wb=2.52, foh=0.53, track=1.305, tyre=(0.557, 0.155, 0.356), zfl=0.15, crown=0.018,
         r_front=0.22, r_rear=0.12, rake=0.10, rake_z0=0.56, rake_D=0.36, zmid=0.55, kei=True, wheel="hubcap",
-        top=[(0, 0.92), (0.03, 0.955), (0.10, 0.975), (0.35, 0.995), (0.62, 1.03), (1.0, 1.395), (1.30, 1.665),
+        top=[(0, 1.02), (0.03, 1.035), (0.10, 1.045), (0.35, 1.055), (0.62, 1.07), (1.0, 1.405), (1.30, 1.665),
              (1.40, 1.735), (1.55, 1.775), (2.5, 1.79), (3.30, 1.785), (3.335, 1.775), (3.395, 1.08)],
-        belt=[(0, 0.88), (0.1, 0.93), (0.62, 0.985), (1.2, 1.0), (3.395, 1.02)],
+        belt=[(0, 0.955), (0.1, 0.975), (0.62, 0.995), (1.2, 1.0), (3.395, 1.02)],
         bot=[(0, 0.27), (0.06, 0.23), (0.2, 0.215), (3.2, 0.215), (3.33, 0.235), (3.395, 0.28)],
         tum=[(0, 0.03), (0.62, 0.05), (1.4, 0.075), (3.395, 0.07)],
         ws=(0.62, 1.42), rg=(3.335, 3.395),
         windows=[(0.72, 1.04, G_), (1.12, 1.88, G_), (2.00, 2.66, P_), (2.76, 3.10, P_)],
         black=[(1.04, 1.12), (1.86, 2.02), (2.64, 2.78)], doors=[(1.08, 1.95), (1.96, 2.70)], sliding=(2.70, 3.08),
-        front=dict(bumper=(0.22, 0.56, "body"), lamp=("head_tall", 0.74, 0.905, 0.27, 0.13), grille=("grille_slat", 0.76, 0.88, 0.25),
-                   intake=("grille_honey", 0.27, 0.35, 0.42), plate_z=0.37),
+        front=dict(bumper=(0.22, 0.56, "body"), lamp=dict(key="head_tall", s_in=0.27, wrap=0.11, zt=(0.985, 0.95), h=0.20, r=0.06),
+                   grille=("grille_slat", 0.80, 0.95, 0.235, 0.026, 0), intake=("grille_honey", 0.27, 0.36, 0.42), plate_z=0.37),
         rear=dict(bumper=(0.22, 0.52, "body"), lamp=("tail_vert", 0.56, 1.05, -0.13, 0.05), plate_z=0.66, spoiler=True),
         dash=(0.70, 1.12), seat_f=1.72, seat_r=2.58, seat_z=0.64, wheel_pos=(1.20, 1.02, 0.42),
     ),
@@ -213,16 +236,16 @@ TYPES = {
     "kei_height": dict(
         L=3.395, W=1.475, wb=2.46, foh=0.55, track=1.295, tyre=(0.557, 0.155, 0.356), zfl=0.15, crown=0.02,
         r_front=0.25, r_rear=0.15, rake=0.08, rake_z0=0.55, rake_D=0.36, zmid=0.53, kei=True, wheel="hubcap",
-        top=[(0, 0.86), (0.04, 0.895), (0.15, 0.915), (0.68, 0.955), (1.0, 1.20), (1.35, 1.485), (1.50, 1.58),
+        top=[(0, 0.93), (0.04, 0.945), (0.15, 0.955), (0.68, 0.975), (1.0, 1.21), (1.35, 1.485), (1.50, 1.58),
              (1.70, 1.635), (2.6, 1.65), (3.05, 1.64), (3.17, 1.615), (3.30, 1.33), (3.36, 1.10), (3.395, 1.04)],
-        belt=[(0, 0.82), (0.1, 0.87), (0.68, 0.935), (1.3, 0.95), (3.395, 0.98)],
+        belt=[(0, 0.865), (0.1, 0.89), (0.68, 0.935), (1.3, 0.95), (3.395, 0.98)],
         bot=[(0, 0.28), (0.07, 0.23), (0.2, 0.215), (3.2, 0.215), (3.33, 0.235), (3.395, 0.28)],
         tum=[(0, 0.03), (0.68, 0.05), (1.5, 0.085), (3.395, 0.085)],
         ws=(0.68, 1.62), rg=(3.17, 3.355),
         windows=[(0.95, 1.93, G_), (2.06, 2.80, G_), (2.86, 3.08, P_)],
         black=[(1.93, 2.06), (2.80, 2.86)], doors=[(0.90, 2.00), (2.02, 2.86)], sliding=None,
-        front=dict(bumper=(0.22, 0.55, "body"), lamp=("head_tall", 0.70, 0.845, 0.28, 0.14), grille=("grille_slat", 0.70, 0.83, 0.26),
-                   intake=("grille_honey", 0.27, 0.36, 0.45), plate_z=0.375),
+        front=dict(bumper=(0.22, 0.55, "body"), lamp=dict(key="head_wide", s_in=0.24, wrap=0.13, zt=(0.895, 0.86), h=0.12, r=0.035),
+                   grille=("grille_slat", 0.785, 0.875, 0.205, 0.024, 0), intake=("grille_honey", 0.27, 0.37, 0.46), plate_z=0.375),
         rear=dict(bumper=(0.22, 0.52, "body"), lamp=("tail_vert", 0.62, 1.0, -0.12, 0.06), plate_z=0.70, spoiler=True),
         dash=(0.74, 1.15), seat_f=1.66, seat_r=2.52, seat_z=0.58, wheel_pos=(1.18, 0.97, 0.45),
     ),
@@ -232,14 +255,14 @@ TYPES = {
         r_front=0.16, r_rear=0.08, rake=0.05, rake_z0=0.50, rake_D=0.3, zmid=0.56, kei=True, wheel="steel_silver",
         top=[(0, 0.90), (0.04, 0.935), (0.15, 0.955), (0.32, 0.975), (0.40, 1.03), (0.70, 1.47), (0.86, 1.70),
              (0.98, 1.82), (1.15, 1.87), (2.4, 1.88), (3.375, 1.875), (3.395, 1.12)],
-        belt=[(0, 0.86), (0.38, 0.95), (1.0, 1.04), (3.395, 1.05)],
+        belt=[(0, 0.84), (0.38, 0.95), (1.0, 1.04), (3.395, 1.05)],
         bot=[(0, 0.30), (0.06, 0.25), (0.2, 0.235), (3.2, 0.235), (3.35, 0.25), (3.395, 0.30)],
         tum=[(0, 0.03), (0.4, 0.04), (1.0, 0.055), (3.395, 0.05)],
         ws=(0.38, 1.0), rg=(3.375, 3.395),
         windows=[(0.62, 1.48, G_), (1.60, 2.45, P_), (2.52, 3.12, P_)],
         black=[(1.48, 1.60), (2.45, 2.52)], doors=[(0.58, 1.53), (1.55, 2.50)], sliding=(2.50, 3.05),
-        front=dict(bumper=(0.24, 0.48, "trim"), lamp=("head_tall", 0.70, 0.86, 0.36, 0.10), grille=("vent", 0.62, 0.70, 0.34),
-                   intake=("grille_honey", 0.28, 0.34, 0.35), plate_z=0.42),
+        front=dict(bumper=(0.24, 0.48, "trim"), lamp=dict(key="head_tall", s_in=0.36, wrap=0.09, zt=(0.855, 0.84), h=0.16, r=0.04),
+                   grille=("vent", 0.60, 0.70, 0.33, 0.022, 0), intake=("grille_honey", 0.29, 0.36, 0.35), plate_z=0.42),
         rear=dict(bumper=(0.24, 0.44, "trim"), lamp=("tail_vert", 0.50, 0.95, -0.12, 0.04), plate_z=0.78, spoiler=False),
         dash=(0.42, 0.85), seat_f=1.28, seat_r=2.16, seat_z=0.68, wheel_pos=(0.86, 1.05, 0.6),
     ),
@@ -248,13 +271,13 @@ TYPES = {
         L=3.395, Lc=1.40, W=1.475, wb=1.905, foh=0.50, track=1.30, tyre=(0.537, 0.145, 0.305), zfl=0.28, crown=0.01,
         r_front=0.10, r_rear=0.05, rake=0.0, rake_z0=0.5, rake_D=0.3, zmid=0.6, kei=True, wheel="steel_silver",
         top=[(0, 0.97), (0.02, 1.02), (0.22, 1.62), (0.30, 1.72), (0.42, 1.755), (1.30, 1.765), (1.375, 1.755), (1.40, 1.12)],
-        belt=[(0, 0.93), (0.3, 0.985), (1.40, 1.0)],
+        belt=[(0, 0.91), (0.3, 0.985), (1.40, 1.0)],
         bot=[(0, 0.33), (0.05, 0.30), (0.15, 0.29), (1.40, 0.29)],
         tum=[(0, 0.02), (0.3, 0.05), (1.4, 0.05)],
         ws=(0.0, 0.33), rg=(1.375, 1.40),
         windows=[(0.30, 1.24, G_)], black=[], doors=[(0.27, 1.30)], sliding=None,
-        front=dict(bumper=(0.25, 0.42, "trim"), lamp=("head_round", 0.66, 0.84, 0.43, -0.02), grille=("vent", 0.70, 0.80, 0.30),
-                   intake=None, plate_z=0.27),
+        front=dict(bumper=(0.25, 0.42, "trim"), lamp=dict(key="head_round", s_in=0.43, wrap=-0.03, zt=(0.84, 0.84), h=0.18, r=0.03),
+                   grille=("vent", 0.70, 0.80, 0.30, 0.02, 0), intake=None, plate_z=0.27),
         rear=None,
         dash=(0.22, 0.52), seat_f=0.98, seat_r=None, seat_z=0.80, wheel_pos=(0.56, 1.10, 0.95),
     ),
@@ -262,33 +285,33 @@ TYPES = {
     "minivan": dict(
         L=4.695, W=1.73, wb=2.85, foh=0.95, track=1.50, tyre=(0.652, 0.205, 0.406), zfl=0.14, crown=0.022,
         r_front=0.30, r_rear=0.16, rake=0.10, rake_z0=0.55, rake_D=0.45, zmid=0.56, kei=False, wheel="alloy",
-        top=[(0, 0.93), (0.05, 0.965), (0.15, 0.99), (0.45, 1.025), (0.90, 1.08), (1.20, 1.35), (1.50, 1.62), (1.65, 1.74),
-             (1.85, 1.86), (2.2, 1.895), (4.3, 1.895), (4.50, 1.875), (4.60, 1.62), (4.695, 1.12)],
-        belt=[(0, 0.89), (0.15, 0.94), (0.9, 1.04), (1.6, 1.05), (4.695, 1.06)],
+        top=[(0, 0.99), (0.05, 1.01), (0.15, 1.02), (0.45, 1.035), (0.90, 1.05), (1.0, 1.10), (1.20, 1.265), (1.50, 1.535),
+             (1.65, 1.665), (1.85, 1.835), (2.2, 1.895), (4.3, 1.895), (4.50, 1.875), (4.60, 1.62), (4.695, 1.12)],
+        belt=[(0, 0.92), (0.15, 0.95), (0.9, 1.03), (1.6, 1.05), (4.695, 1.06)],
         bot=[(0, 0.28), (0.08, 0.23), (0.25, 0.215), (4.45, 0.215), (4.62, 0.24), (4.695, 0.30)],
         tum=[(0, 0.03), (0.9, 0.05), (1.8, 0.08), (4.695, 0.075)],
         ws=(0.90, 1.86), rg=(4.50, 4.675),
         windows=[(1.10, 1.40, G_), (1.48, 2.32, G_), (2.44, 3.32, P_), (3.42, 4.32, P_)],
         black=[(1.40, 1.48), (2.32, 2.44), (3.32, 3.42)], doors=[(1.44, 2.38), (2.40, 3.38)], sliding=(3.38, 4.10),
-        front=dict(bumper=(0.24, 0.56, "body"), lamp=("head_tall", 0.76, 0.92, 0.37, 0.16), grille=("grille_slat", 0.62, 0.90, 0.36),
-                   intake=("grille_honey", 0.27, 0.38, 0.55), plate_z=0.40),
+        front=dict(bumper=(0.24, 0.56, "body"), lamp=dict(key="head_tall", s_in=0.36, wrap=0.14, zt=(0.955, 0.92), h=0.16, r=0.05),
+                   grille=("grille_honey", 0.68, 0.925, 0.32, 0.028, 3), intake=("grille_honey", 0.27, 0.38, 0.55), plate_z=0.40),
         rear=dict(bumper=(0.24, 0.55, "body"), lamp=("tail_vert", 0.66, 1.10, -0.14, 0.07), plate_z=0.72, spoiler=True),
         dash=(1.00, 1.48), seat_f=2.12, seat_r=3.0, seat_r2=3.85, seat_z=0.66, wheel_pos=(1.52, 1.04, 0.45),
     ),
     # 5-door compact hatch (R1.1 Yaris class: 3.95 x 1.695 x 1.495, wb 2.55; 185/60R15)
     "hatch": dict(
         L=3.95, W=1.695, wb=2.55, foh=0.80, track=1.49, tyre=(0.603, 0.185, 0.381), zfl=0.14, crown=0.025,
-        r_front=0.38, r_rear=0.22, rake=0.10, rake_z0=0.52, rake_D=0.42, zmid=0.52, kei=False, wheel="hubcap",
-        top=[(0, 0.76), (0.05, 0.80), (0.2, 0.83), (0.6, 0.865), (0.95, 0.905), (1.25, 1.15), (1.55, 1.38), (1.75, 1.465),
+        r_front=0.36, r_rear=0.22, rake=0.06, rake_z0=0.52, rake_D=0.36, zmid=0.52, kei=False, wheel="hubcap",
+        top=[(0, 0.81), (0.04, 0.835), (0.12, 0.85), (0.5, 0.875), (0.95, 0.90), (1.25, 1.135), (1.55, 1.37), (1.75, 1.46),
              (2.0, 1.495), (2.9, 1.49), (3.30, 1.45), (3.42, 1.42), (3.62, 1.24), (3.84, 1.04), (3.95, 1.00)],
-        belt=[(0, 0.72), (0.2, 0.80), (0.95, 0.88), (2.5, 0.92), (3.6, 0.965), (3.95, 0.96)],
+        belt=[(0, 0.735), (0.12, 0.77), (0.95, 0.85), (2.5, 0.92), (3.6, 0.965), (3.95, 0.96)],
         bot=[(0, 0.30), (0.08, 0.24), (0.25, 0.22), (3.65, 0.22), (3.85, 0.26), (3.95, 0.32)],
         tum=[(0, 0.03), (0.95, 0.05), (1.8, 0.10), (3.95, 0.10)],
         ws=(0.95, 1.80), rg=(3.40, 3.84),
-        windows=[(1.22, 2.26, G_), (2.36, 3.06, P_)],
-        black=[(2.26, 2.36)], doors=[(1.18, 2.31), (2.33, 3.10)], sliding=None,
-        front=dict(bumper=(0.22, 0.52, "body"), lamp=("head_tall", 0.62, 0.745, 0.33, 0.20), grille=("grille_honey", 0.30, 0.46, 0.42),
-                   intake=None, plate_z=0.31),
+        windows=[(1.22, 2.26, G_), (2.36, 3.02, P_), (3.12, 3.34, P_)],
+        black=[(2.26, 2.36), (3.02, 3.12)], doors=[(1.18, 2.31), (2.33, 3.10)], sliding=None,
+        front=dict(bumper=(0.22, 0.52, "body"), lamp=dict(key="head_wide", s_in=0.30, wrap=0.20, zt=(0.775, 0.725), h=0.125, r=0.04),
+                   grille=("grille_slat", 0.70, 0.765, 0.27, 0.022, 0), intake=("grille_honey", 0.27, 0.45, 0.45), plate_z=0.34),
         rear=dict(bumper=(0.22, 0.54, "body"), lamp=("tail_horiz", 0.82, 0.95, -0.36, 0.16), plate_z=0.66, spoiler=True),
         dash=(1.02, 1.48), seat_f=2.05, seat_r=2.86, seat_z=0.52, wheel_pos=(1.50, 0.93, 0.42),
     ),
@@ -297,11 +320,13 @@ TYPES = {
 
 # ------------------------------------------------------------------------------------------------ the car generator
 class Car:
-    def __init__(self, kind, opts=None):
+    def __init__(self, kind, opts=None, lod=0):
         self.k = kind
         self.sp = sp = dict(TYPES[kind])
         self.o = dict(opts or {})
+        self.lod = lod                              # 0 = full detail; 1 = LOD1 (2-3 k tris, R1.7: no interior, opaque glass)
         self.m = CarMB()
+        self.m.lod = lod
         self.L = sp["L"]
         self.Lb = sp.get("Lc", sp["L"])           # loft length (cab only for the truck)
         self.hw0 = sp["W"] / 2 - 0.006
@@ -314,6 +339,9 @@ class Car:
         self.zc = self.tr - 0.006                  # contact patch flattened 6 mm (R1.2)
         self.R = self.tr + 0.045                   # arch radius = tyre radius + 45 mm (R1.2)
         self.dws = [sp["foh"], sp["foh"] + sp["wb"]]
+        # round 2 (review SHOULD 5, R1.2 "the face sits inside the arch lip"): the tyre's outer face 22 mm inside the body side.
+        # The visual track is a little narrower than the catalogue track (kei 1.268 vs 1.305); DECISIONS-worthy, noted in vehicles_U1.md.
+        self.track = min(sp["track"], sp["W"] - 2 * 0.022 - self.tw - 0.008)
         self.arch_ds = [d for d in self.dws if d < self.Lb]
         self._ol = {}
 
@@ -374,7 +402,8 @@ class Car:
         rail = min(0.07, (Te - zH) * 0.15)
         xi = hw - tum
         xk = xi - 0.16
-        pts = [("A", hw - 0.24, zA), ("B", hw - 0.24, zsb), ("C", hw - 0.035, zsb), ("C2", hw - 0.008, zsb + 0.022),
+        xl = min(hw - 0.24, self.track / 2 - self.tw / 2 - 0.085)   # arch liner wall clear of the (steered) tyre's inner side
+        pts = [("A", xl, zA), ("B", xl, zsb), ("C", hw - 0.035, zsb), ("C2", hw - 0.008, zsb + 0.022),
                ("D", hw, zD), ("E", hw + 0.006, zE), ("F", hw + 0.002, zF), ("G", hw - 0.012, zG), ("H", hw - 0.026, zH),
                ("I", xi, Te - rail), ("J", xi - 0.035, Te - rail * 0.25), ("K", xk, Te), ("K2", xk * 0.5, T - cr * 0.25)]
         return pts, (0.0, T)
@@ -396,6 +425,8 @@ class Car:
     def stations(self):
         sp = self.sp
         Lb = self.Lb
+        if self.lod:
+            return self.stations_lod1()
         keys = {0.0, Lb}
         for e in (0.004, 0.015, 0.035, 0.065, 0.10, 0.15, 0.21, 0.28, 0.36):
             if e < sp["r_front"] * 1.3 or e < sp["rake_D"]:
@@ -403,8 +434,8 @@ class Car:
             if e < sp["r_rear"] * 1.3:
                 keys.add(Lb - e)
         for dw in self.arch_ds:
-            for i in range(19):
-                keys.add(dw - self.R * math.cos(math.pi * i / 18))
+            for i in range(15):
+                keys.add(dw - self.R * math.cos(math.pi * i / 14))
             keys.add(dw - self.R - 0.004)
             keys.add(dw + self.R + 0.004)
         for a, b in [sp["ws"], sp["rg"]] + [(w[0], w[1]) for w in sp["windows"]] + sp["black"] + sp["doors"]:
@@ -424,11 +455,50 @@ class Car:
         for k in out[1:]:
             prev = res[-1]
             gap = k - prev
-            n = int(math.ceil(gap / 0.15))
+            n = int(math.ceil(gap / 0.18))
             for i in range(1, n):
                 res.append(prev + gap * i / n)
             res.append(k)
         return res
+
+    def stations_lod1(self):
+        """LOD1: only the stations that carry the silhouette and the glass borders (about 45 instead of 70+)."""
+        sp, Lb = self.sp, self.Lb
+        keys = {0.0, Lb}
+        for e in (0.03, 0.10, 0.22):
+            if e < sp["r_front"] * 1.3 or e < sp["rake_D"]:
+                keys.add(e)
+            if e < sp["r_rear"] * 1.3:
+                keys.add(Lb - e)
+        for dw in self.arch_ds:
+            for i in range(7):
+                keys.add(dw - self.R * math.cos(math.pi * i / 6))
+            keys.add(dw - self.R - 0.004)
+            keys.add(dw + self.R + 0.004)
+        for a, b in [sp["ws"], sp["rg"]] + [(w[0], w[1]) for w in sp["windows"]] + sp["black"]:
+            keys.add(a)
+            keys.add(b)
+        for p in sp["top"]:
+            keys.add(p[0])
+        out = []
+        for k in sorted(k for k in keys if 0 <= k <= Lb):
+            if out and k - out[-1] < 0.02 and k != Lb:
+                continue
+            out.append(k)
+        if out[-1] != Lb:
+            out[-1] = Lb
+        res = [out[0]]
+        for k in out[1:]:
+            prev = res[-1]
+            n = int(math.ceil((k - prev) / 0.5))
+            for i in range(1, n):
+                res.append(prev + (k - prev) * i / n)
+            res.append(k)
+        return res
+
+    def gl(self, mat):
+        """Glass material for this LOD (LOD1: one opaque dark glass)."""
+        return GLASS_LOD if self.lod and mat in (GLASS, PRIV) else mat
 
     # ---------------------------------------------------------------- body loft + regions
     def body(self):
@@ -440,6 +510,8 @@ class Car:
         rings = []
         for d in st:
             half, top = self.ring(d)
+            if self.lod:
+                half = [h for h in half if h[0] in ("A", "B", "C", "D", "F", "G", "I", "K", "K2")]
             if names is None:
                 names = ["C0"] + [n for n, _, _ in reversed(half)] + [n for n, _, _ in half]
                 sides = [0] + [1] * len(half) + [-1] * len(half)
@@ -450,7 +522,9 @@ class Car:
         N = len(names)
         upper = {("C0", "K2"): "roof", ("K2", "K"): "roof", ("K", "J"): "edge", ("J", "I"): "rail", ("I", "H"): "glass",
                  ("H", "G"): "shoulder", ("G", "F"): "side", ("F", "E"): "side", ("E", "D"): "side", ("D", "C2"): "sill",
-                 ("C2", "C"): "sill", ("C", "B"): "liner", ("B", "A"): "liner", ("A", "A"): "floor"}
+                 ("C2", "C"): "sill", ("C", "B"): "liner", ("B", "A"): "liner", ("A", "A"): "floor",
+                 # LOD1 ring (fewer points)
+                 ("K", "I"): "edge", ("I", "G"): "glass", ("F", "D"): "side", ("D", "C"): "sill"}
         seg = []
         for j in range(N):
             a, b = names[j], names[(j + 1) % N]
@@ -488,6 +562,9 @@ class Car:
         mi = m.mi
         for f in allf:
             f.material_index = mi(BODY)
+        # round 2: the end caps' lowest piece (side bottom down to the floor, under the bumpers) is under-body, not paint: it
+        # showed as a white apron under every bumper
+        caps0[-1].material_index = caps1[-1].material_index = mi(TRIM)
         # ---- classify faces (materials, regions)
         reg = {}
 
@@ -514,7 +591,7 @@ class Car:
                 else:
                     w = inr(dm, sp["windows"])
                     if w:
-                        mat = w[2]
+                        mat = self.gl(w[2])
                         add(("win", sp["windows"].index(w), side), f)
                     elif inr(dm, sp["black"]):
                         mat = TRIM
@@ -525,10 +602,10 @@ class Car:
                 if dm < ws0:
                     add("bonnet", f)
                 elif ws0 <= dm < ws1:
-                    mat = GLASS
+                    mat = self.gl(GLASS)
                     add("ws", f)
                 elif rg0 <= dm < rg1 and lab == "roof":
-                    mat = PRIV if sp["windows"] and sp["windows"][-1][2] == PRIV else GLASS
+                    mat = self.gl(PRIV if sp["windows"] and sp["windows"][-1][2] == PRIV else GLASS)
                     add("rg", f)
             if lab in door_rows:
                 dr = inr(dm, sp["doors"])
@@ -537,6 +614,9 @@ class Car:
             f.material_index = mi(mat)
         if ws0 <= 0.0:
             reg.pop("bonnet", None)
+        self.cap_rear = cap1
+        if self.lod:
+            return                                 # LOD1: flush glass, no panel gaps
         # ---- panel gaps (10 mm dark grooves), glass set in (rubber ring), windscreen frit (R1.6 #4, #6)
         def inset(fs, th, dp, ring_mat):
             if not fs:
@@ -605,8 +685,8 @@ class Car:
         """Raised panel wrapped on the outline: lens/plate face at `off` from the body, dark sides down into the body."""
         m = self.m
         if ns is None:
-            ns = max(1, int(math.ceil(abs(s1 - s0) / 0.04)))
-        nz = max(nz, int(math.ceil(abs(z1 - z0) / 0.05)))     # follow the curved (raked) nose; a flat chord would cut through
+            ns = max(1, int(math.ceil(abs(s1 - s0) / (0.12 if self.lod else 0.04))))
+        nz = max(nz, int(math.ceil(abs(z1 - z0) / (0.15 if self.lod else 0.05))))   # follow the curved (raked) nose
         u0, v0, u1, v1 = uv
         if flip_u:
             u0, u1 = u1, u0
@@ -640,82 +720,360 @@ class Car:
                 outv = (mid - ctr) - n * (mid - ctr).dot(n)
                 m.poly([q0, q1, p1, p0], sides, None, out=outv)
 
-    def sweep(self, end, s0, s1, prof, mat, zmid, step=0.04):
-        """Profile [(n, z)] swept along the outline at zmid from s0 to s1 (bumpers); open ends capped."""
+    def sweep(self, end, s0, s1, prof, mat, zmid=None, step=0.04, uv=None, caps=(True, True)):
+        """Profile [(n, z)] swept along the outline from s0 to s1 (bumpers, bars); s0 / s1 may be lists (one end per profile
+        point, round 2: the bumper end follows the wheel-arch circle). Open ends capped unless caps says no."""
         m = self.m
-        ss = []
-        n = max(2, int(math.ceil((s1 - s0) / step)))
-        for a in range(n + 1):
-            ss.append(s0 + (s1 - s0) * a / n)
+        K = len(prof)
+        s0 = list(s0) if isinstance(s0, (list, tuple)) else [s0] * K
+        s1 = list(s1) if isinstance(s1, (list, tuple)) else [s1] * K
+        if self.lod:
+            step = max(step, 0.12)
+        n = max(2, int(math.ceil(max(b - a for a, b in zip(s0, s1)) / step)))
         rows = []
-        for s in ss:
-            base, nrm = self.at(end, zmid, s, 0.0)
+        for a in range(n + 1):
             row = []
-            for (o, z) in prof:
-                p, nn = self.at(end, z, s, o)
-                row.append((p, nn))
+            for k, (o, z) in enumerate(prof):
+                row.append(self.at(end, z, s0[k] + (s1[k] - s0[k]) * a / n, o))
             rows.append(row)
+        uvs = [uv] * 4 if uv else None
         for a in range(len(rows) - 1):
-            for k in range(len(prof) - 1):
+            for k in range(K - 1):
                 q = [rows[a][k][0], rows[a + 1][k][0], rows[a + 1][k + 1][0], rows[a][k + 1][0]]
                 # outward = profile normal in (n, z): (dz, -dn) mapped onto (plan normal, up)
                 dn = prof[k + 1][0] - prof[k][0]
                 dz = prof[k + 1][1] - prof[k][1]
                 want = rows[a][k][1] * dz - Vector((0, 0, 1)) * dn
-                m.poly(q, mat, None, out=want)
-        for a, sgn in ((0, -1), (len(rows) - 1, 1)):
+                m.poly(q, mat, uvs, out=want)
+        for a, sgn, on in ((0, -1, caps[0]), (len(rows) - 1, 1, caps[1])):
+            if not on:
+                continue
             pts = [r[0] for r in rows[a]]
-            tang = (rows[min(a + 1, len(rows) - 1)][0][0] - rows[max(a - 1, 0)][0][0]).normalized()
-            m.poly(pts, mat, None, out=tang * sgn)
+            b0, b1 = rows[min(a + 1, len(rows) - 1)], rows[max(a - 1, 0)]
+            tang = sum(((p[0] - q[0]) for p, q in zip(b0, b1)), Vector()).normalized()
+            m.poly(pts, mat, [uv] * len(pts) if uv else None, out=tang * sgn)
+
+    # ---------------------------------------------------------------- shaped parts on the outline (round 2: recessed lamps)
+    def shape_cols(self, sh, step=0.02):
+        """Shape on the body outline: dict(s0, s1 (arc length from the centre line, s1 = outer end), zb=(inner, outer) bottom,
+        zt=(inner, outer) top, r = corner radius in the (s, z) plane) -> columns [(s, zb, zt)]."""
+        s0, s1, r = sh["s0"], sh["s1"], sh.get("r", 0.0)
+        if self.lod:
+            step = max(step, 0.06)
+        n = max(2, int(math.ceil((s1 - s0) / step)))
+        ss = [s0 + (s1 - s0) * i / n for i in range(n + 1)]
+        if r > 0 and not self.lod:
+            for t in (0.12, 0.35, 0.7):
+                ss += [s0 + r * t, s1 - r * t]
+            ss = sorted(set(round(x, 6) for x in ss if s0 <= x <= s1))
+        out = []
+        for sv in ss:
+            t = (sv - s0) / max(1e-9, s1 - s0)
+            zb = sh["zb"][0] + (sh["zb"][1] - sh["zb"][0]) * t
+            zt = sh["zt"][0] + (sh["zt"][1] - sh["zt"][0]) * t
+            de = min(sv - s0, s1 - sv)
+            if r > 0 and de < r:
+                k = r - math.sqrt(max(0.0, r * r - (r - de) ** 2))
+                k = min(k, (zt - zb) / 2 - 0.003)
+                zb, zt = zb + k, zt - k
+            out.append((sv, zb, zt))
+        return out
+
+    @staticmethod
+    def shrink(sh, g):
+        return dict(s0=sh["s0"] + g, s1=sh["s1"] - g, zb=(sh["zb"][0] + g, sh["zb"][1] + g), zt=(sh["zt"][0] - g, sh["zt"][1] - g),
+                    r=max(0.0, sh.get("r", 0.0) - g))
+
+    def shape_grid(self, end, cols, sg, off, zstep=0.05):
+        hmax = max(zt - zb for _, zb, zt in cols)
+        nz = max(1, int(math.ceil(hmax / (0.15 if self.lod else zstep))))
+        grid = []
+        for (sv, zb, zt) in cols:
+            col = []
+            for b in range(nz + 1):
+                z = zb + (zt - zb) * b / nz
+                col.append(self.at(end, z, sg * sv, off))
+            grid.append(col)
+        return grid, nz
+
+    @staticmethod
+    def grid_border(na, nz):
+        """Border of a (na+1) x (nz+1) grid as [((a, b), (a2, b2), (ai, bi))]: edge and an interior neighbour of its first point."""
+        out = []
+        for a in range(na):
+            out.append(((a, 0), (a + 1, 0), (a, 1)))
+        for b in range(nz):
+            out.append(((na, b), (na, b + 1), (na - 1, b)))
+        for a in range(na, 0, -1):
+            out.append(((a, nz), (a - 1, nz), (a, nz - 1)))
+        for b in range(nz, 0, -1):
+            out.append(((0, b), (0, b - 1), (1, b)))
+        return out
+
+    def shape_uv(self, cols, uv, a, b, nz, zlo, zhi):
+        u0, v0, u1, v1 = uv
+        sv, zb, zt = cols[a]
+        z = zb + (zt - zb) * b / nz
+        tu = (sv - cols[0][0]) / max(1e-9, cols[-1][0] - cols[0][0])
+        tv = (z - zlo) / max(1e-9, zhi - zlo)
+        return (u0 + (u1 - u0) * tu, v0 + (v1 - v0) * tv)
+
+    def shaped_pad(self, end, sh, sg, off, mat, uv, sides=TRIM, base=None, mb=None, step=0.03):
+        """Lens / floor surface of shape sh at `off` from the body (negative = inside), textured u along s (inner -> outer, so the
+        two sides come out mirrored), v over the shape height; dark side walls down to `base`."""
+        m = mb or self.m
+        cols = self.shape_cols(sh, step)
+        grid, nz = self.shape_grid(end, cols, sg, off)
+        zlo = min(zb for _, zb, _ in cols)
+        zhi = max(zt for _, _, zt in cols)
+        na = len(cols) - 1
+        for a in range(na):
+            for b in range(nz):
+                q = [grid[a][b][0], grid[a + 1][b][0], grid[a + 1][b + 1][0], grid[a][b + 1][0]]
+                uvs = [self.shape_uv(cols, uv, aa, bb, nz, zlo, zhi) for aa, bb in ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))]
+                m.poly(q, mat, uvs, out=grid[a][b][1])
+        if sides and base is not None:
+            gb, _ = self.shape_grid(end, cols, sg, base)
+            for (a, b), (a2, b2), (ai, bi) in self.grid_border(na, nz):
+                p0, p1 = grid[a][b][0], grid[a2][b2][0]
+                outv = p0 - grid[ai][bi][0]
+                m.poly([gb[a][b][0], gb[a2][b2][0], p1, p0], sides, None, out=outv)
+        return cols, grid
+
+    def cutter(self, cm, end, sh, sg, depth, floor_mat, floor_uv):
+        """Closed prism of shape sh from 60 mm outside the body down to `depth` inside it (bmesh cm); its back face becomes the
+        floor of the recess after the boolean (floor_mat / floor_uv), its walls the dark recess sides."""
+        cols = self.shape_cols(sh, 0.045)
+        F, nz = self.shape_grid(end, cols, sg, 0.06, 0.08)
+        B, _ = self.shape_grid(end, cols, sg, -depth, 0.08)
+        zlo = min(zb for _, zb, _ in cols)
+        zhi = max(zt for _, _, zt in cols)
+        na = len(cols) - 1
+        blk = uvr("black", f=0.3)
+        bu = [((blk[0] + blk[2]) / 2, (blk[1] + blk[3]) / 2)] * 4
+        for a in range(na):
+            for b in range(nz):
+                ids = ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))
+                cm.poly([F[i][j][0] for i, j in ids], TRIM, bu, out=F[a][b][1])
+                cm.poly([B[i][j][0] for i, j in ids], floor_mat,
+                        [self.shape_uv(cols, floor_uv, i, j, nz, zlo, zhi) for i, j in ids], out=-B[a][b][1])
+        for (a, b), (a2, b2), (ai, bi) in self.grid_border(na, nz):
+            outv = F[a][b][0] - F[ai][bi][0]
+            cm.poly([B[a][b][0], B[a2][b2][0], F[a2][b2][0], F[a][b][0]], TRIM, bu, out=outv)
+
+    def cut(self, specs):
+        """Boolean difference of the body (the only geometry in the builder at this point) with the cutters in specs
+        [(end, shape, sg, depth, floor_mat, floor_uv)]: real recesses for lamps, grille openings and the rear plate."""
+        if not specs:
+            return
+        m = self.m
+        cm = CarMB()
+        for name in m.mats:
+            cm.mi(name)
+        for sp_ in specs:
+            self.cutter(cm, *sp_)
+        for name in cm.mats:
+            m.mi(name)
+        bmesh.ops.remove_doubles(cm.bm, verts=cm.bm.verts[:], dist=1e-6)
+        mats = [bpy.data.materials.get("CUT_" + n) or bpy.data.materials.new("CUT_" + n) for n in m.mats]
+        # the cutter's material indices must follow the body's slot order (material_mode INDEX)
+        remap = [m.mats.index(n) for n in cm.mats]
+        for f in cm.bm.faces:
+            f.material_index = remap[f.material_index]
+        obs = []
+        for tag, bm_ in (("A", m.bm), ("B", cm.bm)):
+            me = bpy.data.meshes.new("cut_" + tag)
+            bm_.to_mesh(me)
+            for mt in mats:
+                me.materials.append(mt)
+            ob = bpy.data.objects.new("cut_" + tag, me)
+            bpy.context.scene.collection.objects.link(ob)
+            obs.append(ob)
+        mod = obs[0].modifiers.new("cut", "BOOLEAN")
+        mod.operation, mod.solver, mod.object, mod.material_mode = "DIFFERENCE", "EXACT", obs[1], "INDEX"
+        obs[1].hide_render = obs[1].hide_viewport = True
+        dg = bpy.context.evaluated_depsgraph_get()
+        res = bpy.data.meshes.new_from_object(obs[0].evaluated_get(dg))
+        nb = bmesh.new()
+        nb.from_mesh(res)
+        cm.bm.free()
+        m.bm.free()
+        m.bm = nb
+        m.uv = nb.loops.layers.uv.verify()
+        for ob in obs:
+            me = ob.data
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+        bpy.data.meshes.remove(res)
+        for mt in mats:
+            bpy.data.materials.remove(mt)
+
+    def projector(self, p, n, r, h):
+        """Projector lamp unit inside a recessed headlamp (R1.3, R1.6 #9): chrome barrel, bright lens disc (atlas cell `proj`)."""
+        m = self.m
+        n = n.normalized()
+        ref = Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))
+        u = n.cross(ref).normalized()
+        w = n.cross(u).normalized()
+        segs = 12
+        ring0 = [p + (u * math.cos(2 * math.pi * i / segs) + w * math.sin(2 * math.pi * i / segs)) * (r * 1.15) for i in range(segs)]
+        ring1 = [q + n * h - (q - p) * 0.13 for q in ring0]
+        chrome = uvr("chrome", f=0.3)
+        cu = [((chrome[0] + chrome[2]) / 2, (chrome[1] + chrome[3]) / 2)] * 4
+        for i in range(segs):
+            j = (i + 1) % segs
+            q = [ring0[i], ring0[j], ring1[j], ring1[i]]
+            m.poly(q, DET, cu, out=(q[0] + q[1]) / 2 - p)
+        u0, v0, u1, v1 = uvr("proj", CT.LAMPS)
+        uvs = [(u0 + (u1 - u0) * (0.5 + 0.5 * math.cos(2 * math.pi * i / segs)),
+                v0 + (v1 - v0) * (0.5 + 0.5 * math.sin(2 * math.pi * i / segs))) for i in range(segs)]
+        m.poly(ring1, HEAD, uvs, out=n)
 
     # ---------------------------------------------------------------- front / rear dressing
-    def bumper(self, end, z0, z1, mat_key):
+    def arch_e(self, end, z):
+        """Distance (station units) from the car end to the wheel-arch opening at height z (9 = no arch at that end)."""
+        if end == "f":
+            base = self.dws[0]
+        else:
+            if self.dws[1] >= self.Lb:
+                return 9.0
+            base = self.Lb - self.dws[1]
+        dz = z - self.zc
+        return base - (math.sqrt(self.R ** 2 - dz * dz) if abs(dz) < self.R else 0.0)
+
+    def bumper(self, end, z0, z1, mat_key, intake=None):
+        """Swept bumper, 32 mm proud; its side end follows the wheel-arch circle 30 mm clear of it (round 2, review SHOULD 5).
+        intake = (key, i0, i1, half width): a 28 mm deep opening in the bumper face (R1.6 #12) with a grille floor."""
         mat = BODY if mat_key == "body" else TRIM
-        e_end = (self.dws[0] if end == "f" else self.Lb - self.dws[1]) - self.R - 0.04 if (end == "f" or self.dws[1] < self.Lb) else 0.4
-        e_end = max(0.12, e_end)
         zm = (z0 + z1) / 2
-        S1 = self.s_of_e(end, zm, e_end)
-        prof = [(-0.006, z0), (0.012, z0 + 0.004), (0.026, z0 + 0.03), (0.032, zm), (0.03, z1 - 0.04), (0.02, z1 - 0.008),
-                (-0.006, z1)]
-        self.sweep(end, -S1, S1, prof, mat, zm, step=0.05)
-        # dark split line where the bumper meets the body (top) and a black lower lip
-        self.sweep(end, -S1 + 0.01, S1 - 0.01, [(-0.006, z0 - 0.012), (0.018, z0 - 0.008), (0.022, z0 + 0.012)], TRIM, zm, step=0.05)
+        if self.lod:
+            prof = [(-0.006, z0), (0.024, z0 + 0.03), (0.032, zm), (0.022, z1 - 0.01), (-0.006, z1)]
+        else:
+            prof = [(-0.006, z0), (0.012, z0 + 0.004), (0.026, z0 + 0.03), (0.032, zm), (0.03, z1 - 0.04), (0.02, z1 - 0.008),
+                    (-0.006, z1)]
+
+        def ends(pr):
+            return [self.s_of_e(end, z, max(0.005, min(1.2, self.arch_e(end, z) - 0.03))) for o, z in pr]
+        S1 = ends(prof)
+        if intake and not self.lod:
+            ik, i0, i1, iw = intake
+            i0, i1 = max(i0, z0 + 0.035), min(i1, z1 - 0.045)
+            iw = min(iw, min(S1) - 0.06)
+
+            def o_at(z):
+                for (oa, za), (ob, zb) in zip(prof, prof[1:]):
+                    if za <= z <= zb:
+                        return oa + (ob - oa) * (z - za) / max(1e-9, zb - za)
+                return prof[-1][0]
+            rec = [q for q in prof if q[1] < i0] + [(o_at(i0), i0), (0.004, i0), (0.004, i1), (o_at(i1), i1)] + \
+                  [q for q in prof if q[1] > i1]
+            self.sweep(end, [-x for x in S1], [-iw] * len(prof), prof, mat, zm, step=0.07)
+            self.sweep(end, [iw] * len(prof), S1, prof, mat, zm, step=0.07)
+            self.sweep(end, -iw, iw, rec, mat, zm, step=0.07, caps=(False, False))
+            sh = dict(s0=-iw + 0.004, s1=iw - 0.004, zb=(i0 + 0.004, i0 + 0.004), zt=(i1 - 0.004, i1 - 0.004), r=0.0)
+            self.shaped_pad(end, sh, 1, 0.0055, DET, uvr(ik), sides=None)
+        else:
+            self.sweep(end, [-x for x in S1], S1, prof, mat, zm, step=0.07)
+        if not self.lod:
+            # black lower lip under the bumper
+            lip = [(-0.006, z0 - 0.012), (0.018, z0 - 0.008), (0.022, z0 + 0.012)]
+            S2 = [x - 0.01 for x in ends(lip)]
+            self.sweep(end, [-x for x in S2], S2, lip, TRIM, zm, step=0.08)
         return 0.032
+
+    def lamp_shape(self, end, lp):
+        chl = self.cap_half(end, lp["zt"][0] - lp["h"] / 2)
+        zt = lp["zt"]
+        return dict(s0=lp["s_in"], s1=chl + lp["wrap"], zt=zt, zb=(zt[0] - lp["h"], zt[1] - lp["h"]), r=lp["r"])
+
+    def cut_specs(self):
+        """Recesses of this car (LOD0): headlamps 16 mm deep, grille opening, tail lamps 12 mm, rear plate recess 22 mm."""
+        sp = self.sp
+        out = []
+        fr = sp["front"]
+        lp = fr["lamp"]
+        for sg in (1, -1):
+            out.append(("f", self.lamp_shape("f", lp), sg, 0.016, TRIM, uvr("black")))
+        if fr.get("grille"):
+            gk, g0, g1, gw, gd, bars = fr["grille"]
+            out.append(("f", dict(s0=-gw, s1=gw, zb=(g0, g0), zt=(g1, g1), r=0.02), 1, gd, DET, uvr(gk)))
+        rr = sp.get("rear")
+        if rr:
+            key, z0, z1, s_in, wrap = rr["lamp"]
+            chl = self.cap_half("r", (z0 + z1) / 2)
+            sh = dict(s0=chl + s_in, s1=chl + wrap, zb=(z0, z0), zt=(z1, z1), r=0.03)
+            for sg in (1, -1):
+                out.append(("r", sh, sg, 0.012, TRIM, uvr("black")))
+            pz = rr["plate_z"]
+            out.append(("r", dict(s0=-0.205, s1=0.205, zb=(pz - 0.03, pz - 0.03), zt=(pz + 0.215, pz + 0.215), r=0.025), 1, 0.022,
+                        TRIM, uvr("black")))
+        return out
 
     def front(self):
         sp, fr = self.sp, self.sp["front"]
         b0, b1, bm = fr["bumper"]
-        boff = self.bumper("f", b0, b1, bm)
+        boff = self.bumper("f", b0, b1, bm, fr.get("intake"))
         ch = self.cap_half("f", (b0 + b1) / 2)
-        # headlamps: wrapped around the front corners (R1.3 glass and light units, R1.6 #9)
-        key, z0, z1, s_in, wrap = fr["lamp"]
-        chl = self.cap_half("f", (z0 + z1) / 2)
-        s1 = chl + wrap if wrap > 0 else chl + wrap
+        # headlamps (round 2, review MUST 3; R1.3 glass and light units, R1.6 #9): the lens sits 12 mm inside the body in a
+        # 16 mm deep recess whose top follows the bonnet edge and wraps round the corner; a 7 mm dark gap all round instead of a
+        # proud black frame; a projector unit inside. LOD1: a flush textured lens.
+        lp = fr["lamp"]
+        luv = uvr(lp["key"], CT.LAMPS)
         for sg in (1, -1):
-            a, b = (s_in, s1) if sg > 0 else (-s1, -s_in)
-            self.pad("f", a, b, z0, z1, 0.010, HEAD, uvr(key, CT.LAMPS), nz=2, flip_u=(sg < 0))
-            # bezel ring: a slightly larger dark pad behind the lens
-            self.pad("f", a - 0.012, b + 0.012, z0 - 0.012, z1 + 0.012, 0.004, TRIM, uvr("black"), nz=2)
+            sh = self.lamp_shape("f", lp)
+            if self.lod:
+                self.shaped_pad("f", sh, sg, 0.003, HEAD, luv, sides=None)
+                continue
+            lens = self.shrink(sh, 0.007)
+            cols, grid = self.shaped_pad("f", lens, sg, -0.012, HEAD, luv, sides=TRIM, base=-0.02)
+            if lp["key"] != "head_round":
+                # projector at the painted cup (36 % from the inner end of the lens texture)
+                a = min(range(len(cols)), key=lambda i: abs(cols[i][0] - (cols[0][0] + 0.36 * (cols[-1][0] - cols[0][0]))))
+                sv, zb, zt = cols[a]
+                p, n = self.at("f", (zb + zt) / 2, sg * sv, -0.012)
+                self.projector(p, n, min(0.03, (zt - zb) * 0.3), 0.006)
         if fr.get("grille"):
-            gk, g0, g1, gw = fr["grille"]
-            self.pad("f", -gw, gw, g0, g1, 0.006, DET, uvr(gk), ns=max(2, int(gw / 0.08)), nz=1)
-        if fr.get("intake"):
+            gk, g0, g1, gw, gd, bars = fr["grille"]
+            if self.lod:
+                self.shaped_pad("f", dict(s0=-gw, s1=gw, zb=(g0, g0), zt=(g1, g1), r=0.0), 1, 0.003, DET, uvr(gk), sides=None)
+            elif bars:
+                # minivan: chrome bars inside the recessed opening (review SHOULD 6), not a proud cage
+                ch_uv = uvr("chrome", f=0.3)
+                cu = ((ch_uv[0] + ch_uv[2]) / 2, (ch_uv[1] + ch_uv[3]) / 2)
+                for i in range(bars):
+                    zc = g0 + (g1 - g0) * (i + 0.6) / (bars + 0.2)
+                    prof = [(-gd + 0.006, zc - 0.012), (-0.008, zc - 0.009), (-0.006, zc + 0.009), (-gd + 0.006, zc + 0.012),
+                            (-gd + 0.006, zc - 0.012)]
+                    self.sweep("f", -gw + 0.002, gw - 0.002, prof, DET, zc, step=0.05, uv=cu, caps=(False, False))
+        if fr.get("intake") and self.lod:
             ik, i0, i1, iw = fr["intake"]
-            i0 = b0 + 0.02                        # the lower intake runs down to the bumper's black lip
-            self.pad("f", -iw, iw, i0, i1, boff - 0.004, DET, uvr(ik), ns=max(2, int(iw / 0.08)), nz=1)
-        # amber indicators / fog lamps at the bumper corners
+            self.shaped_pad("f", dict(s0=-iw, s1=iw, zb=(i0 + 0.02, i0 + 0.02), zt=(i1, i1), r=0.0), 1, boff + 0.002, DET, uvr(ik),
+                            sides=None)
+        # amber indicators / fog lamps at the bumper corners (outboard of the lower grille)
         zi = b0 + (b1 - b0) * 0.55
+        iw = fr["intake"][3] if fr.get("intake") else 0.0
+        ilo, ihi = (fr["intake"][1], fr["intake"][2]) if fr.get("intake") else (0, 0)
+        a = ch - 0.18
+        if ilo - 0.05 < zi < ihi + 0.01:
+            a = max(a, iw + 0.03)
         for sg in (1, -1):
-            a = ch - 0.18
             lo, hi = (a, a + 0.12) if sg > 0 else (-a - 0.12, -a)
-            self.pad("f", lo, hi, zi, zi + 0.045, boff + 0.004, DET, uvr("amber"), nz=1)
-        # front plate (R1.5: 330 x 165 mm, kei yellow / white), on the bumper
-        self.plate("f", fr["plate_z"], boff + 0.006)
+            self.pad("f", lo, hi, zi, zi + 0.045, boff + 0.004, DET, uvr("amber"), nz=1, sides=None if self.lod else TRIM)
+        # front plate (R1.5: 330 x 165 mm, kei yellow / white), on the bumper; over a lower grille it gets a black plinth
+        over = fr.get("intake") and fr["plate_z"] < fr["intake"][2]
+        self.plate("f", fr["plate_z"], boff + 0.006, base=0.0 if over else None)
 
-    def plate(self, end, z0, off):
+    def plate(self, end, z0, off, base=None):
         key = "plate_kei" if self.sp["kei"] else "plate_white"
-        self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.004, DET, uvr(key, f=0.01), ns=4, nz=1, base=off - 0.004)
-        self.pad(end, -0.175, 0.175, z0 - 0.01, z0 + 0.175, off, TRIM, uvr("black"), ns=4, nz=1, base=off - 0.01)
+        # seen from behind +s runs to the viewer's left: flip u at the rear or the plate reads mirrored (round 2 fix)
+        if self.lod:
+            self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.002, DET, uvr(key, f=0.01), ns=2, nz=1, sides=None,
+                     flip_u=(end == "r"))
+            return
+        self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.004, DET, uvr(key, f=0.01), ns=4, nz=1, base=off - 0.004,
+                 flip_u=(end == "r"))
+        self.pad(end, -0.175, 0.175, z0 - 0.01, z0 + 0.175, off, TRIM, uvr("black"), ns=4, nz=1,
+                 base=(off - 0.01) if base is None else base)
 
     def rear(self):
         sp, rr = self.sp, self.sp["rear"]
@@ -727,17 +1085,27 @@ class Car:
         chl = self.cap_half("r", (z0 + z1) / 2)
         a0 = chl + s_in
         a1 = chl + wrap
+        sh = dict(s0=a0, s1=a1, zb=(z0, z0), zt=(z1, z1), r=0.03)
+        luv = uvr(key, CT.LAMPS)
         for sg in (1, -1):
-            a, b = (a0, a1) if sg > 0 else (-a1, -a0)
-            self.pad("r", a, b, z0, z1, 0.01, TAIL, uvr(key, CT.LAMPS), nz=3, flip_u=(sg < 0))
-        # rear plate in a dark recess on the tailgate, plate lamp above it, garnish strip (R1.3, R1.5)
+            if self.lod:
+                self.shaped_pad("r", sh, sg, 0.003, TAIL, luv, sides=None)
+            else:
+                # round 2: tail lamp lens 5 mm inside a 12 mm recess with a 6 mm dark gap (was a pad 10 mm proud)
+                self.shaped_pad("r", self.shrink(sh, 0.006), sg, -0.005, TAIL, luv, sides=TRIM, base=-0.014)
         pz = rr["plate_z"]
-        self.pad("r", -0.21, 0.21, pz - 0.03, pz + 0.215, 0.002, TRIM, uvr("black"), ns=4, nz=1)
-        self.plate("r", pz, 0.004)
-        self.pad("r", -0.06, 0.06, pz + 0.185, pz + 0.2, 0.012, DET, uvr("clear"), ns=2, nz=1)
-        self.pad("r", -0.32, 0.32, pz + 0.235, pz + 0.27, 0.006, DET, uvr("chrome"), ns=6, nz=1)
-        # the plate seal cap (封印, R1.5) on the rear plate's left bolt
-        p, n = self.at("r", pz + 0.15, 0.105, 0.016)
+        if self.lod:
+            self.plate("r", pz, 0.0)
+            if rr.get("spoiler"):
+                self.spoiler()
+            return
+        # rear plate inside a 22 mm recess of the tailgate (cut in cut_specs), plate lamp in its top, garnish strip (R1.3, R1.5)
+        self.plate("r", pz, -0.016)
+        self.pad("r", -0.06, 0.06, pz + 0.19, pz + 0.205, -0.02, DET, uvr("clear"), ns=2, nz=1, sides=None)
+        gw = min(0.32, a0 - 0.035)
+        self.pad("r", -gw, gw, pz + 0.235, pz + 0.27, 0.006, DET, uvr("chrome"), ns=6, nz=1)
+        # the plate seal cap (封印, R1.5) on the rear plate's left bolt (seen from behind)
+        p, n = self.at("r", pz + 0.15, 0.105, -0.004)
         self.m.cyl(p - n * 0.006, p + n * 0.006, 0.014, 8, DET, cap1=True)
         # reflectors low in the bumper corners
         ch = self.cap_half("r", (b0 + b1) / 2)
@@ -748,8 +1116,8 @@ class Car:
         # tailgate shut lines (dark 8 mm strips) just inside the lamps, from the bumper to the glass
         zt = self.top(self.Lb) - 0.02
         for sg in (1, -1):
-            s = sg * (a0 - 0.012)
-            self.pad("r", s - 0.004, s + 0.004, b1 + 0.005, zt, 0.0015, TRIM, uvr("black"), ns=1, nz=2, sides=None)
+            s_ = sg * (a0 - 0.012)
+            self.pad("r", s_ - 0.004, s_ + 0.004, b1 + 0.005, zt, 0.0015, TRIM, uvr("black"), ns=1, nz=2, sides=None)
         self.pad("r", -(a0 - 0.012), a0 - 0.012, b1 + 0.008, b1 + 0.016, 0.0015, TRIM, uvr("black"), ns=6, nz=1, sides=None)
         # exhaust tip under the left (+x) of the rear bumper (R1.6 #16)
         y = self.Y(self.Lb) + 0.02
@@ -779,7 +1147,7 @@ class Car:
         belt = self.belt
         for sg in (1, -1):
             # door handles: proud pull with a dark cup behind (R1.6 #8)
-            for i, (d0, d1) in enumerate(doors):
+            for i, (d0, d1) in enumerate(doors if not self.lod else []):
                 sliding = sp.get("sliding") and i == 1
                 dh = (d0 + 0.10) if sliding else (d1 - 0.16)
                 zh = belt(dh) - 0.09
@@ -800,6 +1168,8 @@ class Car:
                 R = Matrix.Rotation(sg * math.radians(-8), 3, "Z")
                 c = Vector((x + sg * 0.15, self.Y(dm) + 0.03, zm + 0.03))
             m.rbox(c, (0.19, 0.10, 0.12), 0.035, BODY, R=R, segs=2)
+            if self.lod:
+                continue
             m.rbox(c + R @ Vector((0, 0.051, 0)), (0.16, 0.004, 0.09), 0.002, TRIM, R=R)
             # sliding-door rail slot on the rear quarter (R1.3 doors)
             if sp.get("sliding"):
@@ -814,6 +1184,8 @@ class Car:
                 zs = self.bot((a + b) / 2) + 0.02
                 x = sg * (self.surf_x((a + b) / 2, zs + 0.02))
                 m.rbox((x + sg * 0.002, self.Y((a + b) / 2), zs + 0.02), (0.02, b - a, 0.05), 0.008, TRIM)
+        if self.lod:
+            return
         # wipers parked on the cowl (R1.6 #10)
         ws0, ws1 = sp["ws"]
         dz = 0.06
@@ -836,7 +1208,7 @@ class Car:
     def wheel(self, dw, sg, steer=0.0, style="hubcap"):
         m = self.m
         tr, tw, rr = self.tr, self.tw, self.rr
-        cx = sg * (self.sp["track"] / 2)
+        cx = sg * (self.track / 2)
         cen = Vector((cx, self.Y(dw), self.zc))
         Rz = Matrix.Rotation(steer, 3, "Z")
 
@@ -848,6 +1220,23 @@ class Car:
             return p
         segs = 24
         hw_ = tw / 2
+        if self.lod:
+            # LOD1 wheel: 12-sided tyre (sidewall, tread, sidewall) and one dished face disc with the wheel texture
+            segs = 12
+            tp = uvr("tyre_side", f=0.3)
+            tuv = ((tp[0] + tp[2]) / 2, (tp[1] + tp[3]) / 2)
+            prof = [(-hw_, rr + 0.03), (-hw_ + 0.012, tr - 0.004), (hw_ - 0.012, tr - 0.004), (hw_, rr + 0.03)]
+            m.lathe(frame, prof, segs, DET, lambda k, i, n: tuv)
+            cell = uvr(style if style in CT.DETAIL else "hubcap")
+            face = [(hw_, rr + 0.03), (hw_ - 0.03, rr * 0.9), (hw_ - 0.02, 0.0)]
+
+            def fuv(k, i, n):
+                rn = min(1.0, face[k][1] / rr)
+                a = 2 * math.pi * i / n
+                u0, v0, u1, v1 = cell
+                return (u0 + (u1 - u0) * (0.5 + 0.5 * rn * math.sin(a) * sg), v0 + (v1 - v0) * (0.5 + 0.5 * rn * math.cos(a)))
+            m.lathe(frame, face, segs, DET, fuv)
+            return
         prof = [(-hw_ + 0.016, rr + 0.012), (-hw_ - 0.002, rr + 0.045), (-hw_ + 0.004, tr - 0.028), (-hw_ + 0.022, tr - 0.002),
                 (hw_ - 0.022, tr - 0.002), (hw_ - 0.004, tr - 0.028), (hw_ + 0.004, rr + 0.045), (hw_ - 0.006, rr + 0.010)]
         side_r, tread_r = uvr("tyre_side"), uvr("tyre_tread")
@@ -921,6 +1310,8 @@ class Car:
     # ---------------------------------------------------------------- interior (R1.6 #5)
     def interior(self):
         sp, m = self.sp, self.m
+        if self.lod:
+            return
         d_a, d_b = sp["dash"]
         rearmost = sp["rg"][0] - 0.05 if self.k != "kei_truck" else self.Lb - 0.05
         hwi = self.hw((d_a + rearmost) / 2) - 0.07
@@ -965,8 +1356,8 @@ class Car:
             self.seat(sg * 0.33, sp["seat_f"], sz, 0.48)
         for key in ("seat_r", "seat_r2"):
             if sp.get(key):
-                for sg in (1, -1):
-                    self.seat(sg * 0.32, sp[key], sz - 0.02, 0.56 if self.sp["W"] > 1.6 else 0.6, bench=True)
+                # one bench per rear row (cushion + back across, two headrests); round 2: fewer triangles than two seats
+                self.seat(0.0, sp[key], sz - 0.02, 1.2 if self.sp["W"] > 1.6 else 1.16, bench=True)
 
     def seat(self, x, d, zt, w, bench=False):
         m = self.m
@@ -974,16 +1365,19 @@ class Car:
         m.rbox((x, y, zt - 0.07), (w, 0.5, 0.14), 0.05, INT)
         R = Matrix.Rotation(math.radians(-14), 3, "X")
         m.rbox((x, y + 0.27, zt + 0.28), (w, 0.13, 0.62), 0.05, INT, R=R)
-        m.rbox((x, y + 0.33, zt + 0.70), (0.26 if not bench else 0.24, 0.11, 0.19), 0.04, INT)
-        m.box((x, y + 0.31, zt + 0.59), (0.012, 0.012, 0.06), INT)
+        for hx in ((x - 0.32, x + 0.32) if bench else (x,)):
+            m.rbox((hx, y + 0.33, zt + 0.70), (0.26 if not bench else 0.24, 0.11, 0.19), 0.04, INT)
+            m.box((hx, y + 0.31, zt + 0.59), (0.012, 0.012, 0.06), INT)
 
     # ---------------------------------------------------------------- under-body (R1.6 #3)
     def underbody(self):
         m = self.m
         sp = self.sp
+        if self.lod:
+            return
         # rear axle beam and exhaust pipe, dark
         dr = self.dws[1]
-        m.box((0, self.Y(dr), self.zc - 0.02), (sp["track"] - self.tw - 0.08, 0.08, 0.08), TRIM, bottom=True)
+        m.box((0, self.Y(dr), self.zc - 0.02), (self.track - self.tw - 0.08, 0.08, 0.08), TRIM, bottom=True)
         m.cyl((0.30, self.Y(self.dws[0] + 0.5), 0.16), (0.42, self.Y(min(self.L - 0.25, dr + 0.4)), 0.17), 0.03, 6, TRIM)
 
     # ---------------------------------------------------------------- kei truck: bed, guard frame, rear lights (R1.3 bed)
@@ -995,6 +1389,7 @@ class Car:
         zf = 0.65                                     # bed floor 0.65 m above ground (R1.3)
         # deck and its sub-frame
         m.box((0, (yA + yB) / 2, zf - 0.025), (2 * hw, yB - yA, 0.05), BODY, bottom=True)
+        lod = self.lod
         for x in (-0.40, 0.40):
             m.box((x, (yA + yB) / 2, zf - 0.08), (0.06, yB - yA - 0.04, 0.06), TRIM, bottom=True)
         for d in (dA + 0.2, (dA + dB) / 2, dB - 0.15):
@@ -1007,17 +1402,17 @@ class Car:
         for sg in (1, -1):
             x = sg * (hw - gt / 2)
             m.rbox((x, (yA + yB) / 2, zf + gh / 2), (gt, yB - yA - 0.01, gh), 0.006, BODY)
-            for zz in (zf + 0.09, zf + 0.19):
+            for zz in (zf + 0.09, zf + 0.19) if not lod else ():
                 m.rbox((x + sg * 0.012, (yA + yB) / 2, zz), (0.012, yB - yA - 0.1, 0.035), 0.005, BODY)
-            for d in (dA + 0.02, dB - 0.02):
+            for d in (dA + 0.02, dB - 0.02) if not lod else ():
                 m.rbox((x + sg * 0.018, self.Y(d), zf + gh / 2), (0.02, 0.04, gh + 0.02), 0.006, TRIM)    # stake pockets / latches
             # mudguard behind the rear wheel and the tyre-house cover over it
             dw = self.dws[1]
-            m.box((sg * (sp["track"] / 2), self.Y(dw + self.tr + 0.06), 0.36), (self.tw + 0.04, 0.008, 0.34), TRIM,
+            m.box((sg * (self.track / 2), self.Y(dw + self.tr + 0.06), 0.36), (self.tw + 0.04, 0.008, 0.34), TRIM,
                   mats={"front": TRIM, "back": TRIM, "top": TRIM})
-            m.box((sg * (sp["track"] / 2), self.Y(dw), zf - 0.065), (self.tw + 0.06, 2 * self.tr + 0.16, 0.012), TRIM, bottom=True)
+            m.box((sg * (self.track / 2), self.Y(dw), zf - 0.065), (self.tw + 0.06, 2 * self.tr + 0.16, 0.012), TRIM, bottom=True)
         m.rbox((0, yB - gt / 2, zf + gh / 2), (2 * hw, gt, gh), 0.006, BODY)
-        for zz in (zf + 0.09, zf + 0.19):
+        for zz in (zf + 0.09, zf + 0.19) if not lod else ():
             m.rbox((0, yB + 0.008, zz), (2 * hw - 0.1, 0.012, 0.035), 0.005, BODY)
         m.rbox((0, yA + gt / 2, zf + gh / 2), (2 * hw, gt, gh), 0.006, BODY)
         # guard frame (鳥居) behind the cab: posts, top bar, mid bars, vertical bars over the rear window
@@ -1028,7 +1423,7 @@ class Car:
         m.box((0, yg, ztop), (2 * hw - 0.02, 0.05, 0.04), BODY)
         for zz in (zf + gh + 0.02, 1.18):
             m.box((0, yg, zz), (2 * hw - 0.06, 0.03, 0.03), BODY)
-        for i in range(-5, 6):
+        for i in range(-5, 6) if not lod else ():
             m.box((i * 0.11, yg, (1.18 + ztop) / 2), (0.012, 0.012, ztop - 1.18), BODY)
         # rear lights on a bracket under the bed corners, rear bar, plate at the left (R1.5 kei truck plate at the left)
         yl = yB - 0.02
@@ -1044,6 +1439,8 @@ class Car:
     # ---------------------------------------------------------------- build
     def build(self):
         self.body()
+        if not self.lod:
+            self.cut(self.cut_specs())
         self.front()
         self.rear()
         self.sides()
@@ -1071,13 +1468,100 @@ VARIANTS = {
 }
 
 
+def wheel_winding(ob, car):
+    """Round 2 (review MUST 1): ray test of face winding on every wheel of a built car object. The faces inside each wheel's
+    cylinder are isolated; rays from outside (outer side: tyre sidewall, wheel face, spokes; inner sidewall band; radial on the
+    tread) must hit a FRONT face first (Unity's Standard shader culls back faces). Returns the worst front-face fraction."""
+    from mathutils.bvhtree import BVHTree
+    me, mw = ob.data, ob.matrix_world
+    verts = [mw @ v.co for v in me.vertices]
+    cents = [(sum((verts[k] for k in p.vertices), Vector()) / len(p.vertices), p) for p in me.polygons]
+    worst = 1.0
+    up = Vector((0, 0, 1))
+    for i, dw in enumerate(car.dws):
+        st = math.radians(car.o.get("steer", 0.0)) if i == 0 else 0.0
+        for sg in (1, -1):
+            ax = Vector((math.cos(st), math.sin(st), 0.0)) * sg
+            cen = Vector((sg * car.track / 2, car.Y(dw), car.zc))
+            vs, ps = [], []
+            for c, p in cents:
+                d = c - cen
+                a = d.dot(ax)
+                if abs(a) < car.tw / 2 + 0.03 and (d - ax * a).length < car.tr + 0.01:
+                    ps.append(list(range(len(vs), len(vs) + len(p.vertices))))
+                    vs += [verts[k] for k in p.vertices]
+            t = BVHTree.FromPolygons(vs, ps)
+            side = ax.cross(up).normalized()
+            tests = []
+            for k in range(10):
+                r = car.tr * k / 10
+                for ang in range(0, 360, 30):
+                    off = side * (r * math.cos(math.radians(ang))) + up * (r * math.sin(math.radians(ang)))
+                    tests.append((cen + off + ax * 0.5, -ax))
+                    if car.rr + 0.03 < r < car.tr - 0.02:
+                        tests.append((cen + off - ax * 0.5, ax))
+            for ang in range(0, 360, 20):
+                dv = side * math.cos(math.radians(ang)) + up * math.sin(math.radians(ang))
+                for a in (-0.4, 0.0, 0.4):
+                    tests.append((cen + dv * (car.tr + 0.3) + ax * (a * car.tw / 2), -dv))
+            fr = bk = 0
+            for o, d in tests:
+                hit = t.ray_cast(o, d, 2.0)
+                if hit[0] is None:
+                    continue
+                if hit[1].dot(d) < 0:
+                    fr += 1
+                else:
+                    bk += 1
+            worst = min(worst, fr / max(1, fr + bk))
+    return worst
+
+
+class CarKit:
+    """Kit builder for one car FBX (streets_kit hook): to_objects(name) -> [<name>_LOD0, <name>_LOD1] (round 2, review SHOULD 7;
+    R1.7 LOD1 2-3 k tris: no interior, opaque dark glass, coarse loft, simple wheels). Unity's importer makes the LODGroup from the
+    suffixes. .collider = the body box for Prop_Colliders.json (body width + 0.05 m, mirrors ignored, review NIT 8)."""
+
+    def __init__(self, name):
+        self.kind, self.opts = VARIANTS[name]
+        self.mats = []
+        self.collider = None
+
+    def to_objects(self, name):
+        m0 = Car(self.kind, self.opts).build()
+        o0 = m0.to_object(name + "_LOD0")
+        c1 = Car(self.kind, self.opts, lod=1)
+        m1 = c1.build()
+        o1 = m1.to_object(name + "_LOD1")
+        for ob, c in ((o0, Car(self.kind, self.opts)), (o1, c1)):
+            w = wheel_winding(ob, c)
+            if w < 0.95:
+                raise SystemExit("%s: wheel faces wound inwards (front-face fraction %.3f < 0.95)" % (ob.name, w))
+        self.wheel_check = w
+        self.mats = list(dict.fromkeys(m0.mats + m1.mats))
+        vs = [v.co for v in o0.data.vertices]
+        y0, y1 = min(v.y for v in vs), max(v.y for v in vs)
+        z1 = min(max(v.z for v in vs), 2.2)          # IwWorldConfig.PropColliderMaxHeight
+        w = TYPES[self.kind]["W"] + 0.05
+        r = lambda v: round(v, 4)  # noqa: E731
+        # Unity kit-root frame (Blender (x, y, z) -> Unity (x, z, y)), like streets_kit.footprint_collider
+        self.collider = {"center": [0.0, r(z1 / 2), r((y0 + y1) / 2)], "size": [r(w), r(z1), r(y1 - y0)]}
+        return [o0, o1]
+
+    def to_object(self, name):
+        m0 = Car(self.kind, self.opts).build()
+        ob = m0.to_object(name)
+        self.mats = list(m0.mats)
+        return ob
+
+
 def car(name):
     kind, opts = VARIANTS[name]
     return Car(kind, opts).build()
 
 
 def kit_defs():
-    return {n: (lambda n=n: car(n)) for n in VARIANTS}
+    return {n: (lambda n=n: CarKit(n)) for n in VARIANTS}
 
 
 def _h(s):
@@ -1103,6 +1587,53 @@ def _pick(mix, h):
     return mix[0][0]
 
 
+# ------------------------------------------------------------------------------------------------ fit rule (round 2, review integration 1a)
+# Minivan slots where the 4.72 m minivan hits a building, yard wall or gate post but the 3.95 m hatch clears (the reviewer's box test
+# against the built b_* meshes); plus a general rule on the layout: a minivan whose body rectangle overlaps a building footprint
+# rectangle while the hatch's does not becomes a hatch. Deterministic (layout only); positions may still be nudged by the layout owner.
+FIT_HATCH = {"pr_minivan_007", "pr_minivan_008", "pr_minivan_009", "pr_minivan_010"}
+_BLD = None
+
+
+def _buildings():
+    global _BLD
+    if _BLD is None:
+        import wlib
+        _BLD = [((b["center"][0], b["center"][1]), (b["size"][0] / 2, b["size"][1] / 2), math.radians(180.0 - b["facing"]))
+                for b in wlib.load_layout().get("buildings", []) if b.get("size")]
+    return _BLD
+
+
+def _rect_overlap(c1, h1, t1, c2, h2, t2):
+    """Separating-axis test of two oriented rectangles (centre, half sizes along local x / y, rotation)."""
+    ax = []
+    for t in (t1, t2):
+        ax += [(math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))]
+
+    def proj(c, h, t, a):
+        ux, uy = math.cos(t), math.sin(t)
+        vx, vy = -uy, ux
+        cc = c[0] * a[0] + c[1] * a[1]
+        r = h[0] * abs(ux * a[0] + uy * a[1]) + h[1] * abs(vx * a[0] + vy * a[1])
+        return cc - r, cc + r
+    for a in ax:
+        lo1, hi1 = proj(c1, h1, t1, a)
+        lo2, hi2 = proj(c2, h2, t2, a)
+        if hi1 <= lo2 or hi2 <= lo1:
+            return False
+    return True
+
+
+def car_clashes(p, kind):
+    """True when the body rectangle of TYPES[kind] at layout prop p overlaps a layout building footprint (5 cm margin)."""
+    sp = TYPES[kind]
+    c = (p["pos"][0], p["pos"][2])
+    h = (sp["W"] / 2 + 0.05, sp["L"] / 2 + 0.05)
+    t = math.radians(180.0 - p.get("facing", 0.0))
+    return any(_rect_overlap(c, h, t, bc, bh, bt) for bc, bh, bt in _buildings()
+               if (bc[0] - c[0]) ** 2 + (bc[1] - c[1]) ** 2 < (max(bh) * 1.5 + 4.0) ** 2)
+
+
 def plan_instance(p):
     """Deterministic body type per layout car (by id hash + variant), colour kept from the layout (R1.4 weights if none).
     Prop_KeiCar: white cars become kei trucks (or vans) about 2 in 3, silver ones a kei van 1 in 3 (work vehicles are
@@ -1123,7 +1654,8 @@ def plan_instance(p):
         if not col:
             col = _pick(WORK_MIX if "Truck" in fbx or "Van" in fbx else KEI_MIX, h >> 16)
     else:
-        if (h >> 4) % 4 == 0:
+        fit = p.get("id") in FIT_HATCH or (car_clashes(p, "minivan") and not car_clashes(p, "hatch"))
+        if fit or (h >> 4) % 4 == 0:
             fbx = "Prop_Car_Hatch2" if alt else "Prop_Car_Hatch"
         else:
             fbx = "Prop_Minivan_2" if alt else "Prop_Minivan"

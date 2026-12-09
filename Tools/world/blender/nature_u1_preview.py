@@ -2,7 +2,7 @@
 (Tools/world/upgrade/PLAN.md, nature_U1.md). Cycles CPU, 960 x 540, eye height 1.6 m, vertical FOV 60 (walking FOV).
 Not the look check (no FtfLook post stack); dusk light and materials as preview.py (lead) does it.
 
-  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py kit   <tag>   # cherry, broadleaf, garden, hedge, weeds
+  /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py kit   <tag>   # cherry, broadleaf, garden, hedge, weeds; r2: juniper, ginkgo(+trunk), bamboo (+willow)
   /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py world <tag>   # wallbase, kerb, mound (nature + buildings
                                                                                           #  chunks, grey road stand-ins)
   /home/user/bpyvenv/bin/python Tools/world/blender/nature_u1_preview.py ground <tag> [Nature_Mound.fbx]  # mound ground, no trees
@@ -103,6 +103,29 @@ def kit_views(tag, only):
             kit_obj(mats, coll, "Tree_Hedge", (i * 1.0, 3.0, 0), facing=180)
         cam = PV.camera(coll)
         shoot(cam, "hedge", tag, (0.6, 0, 1.6), 345.0, -14.0)
+    if want("juniper"):      # U1 round 2: Kaizuka tufts at 2.5-4 m (REVIEW_U1_1 Nature 1)
+        mats, coll = scene_base()
+        ground_plane(coll, (0.36, 0.35, 0.33))
+        kit_obj(mats, coll, "Tree_JuniperColumn", (-0.5, 2.6, 0), facing=200)
+        kit_obj(mats, coll, "Tree_JuniperColumn", (1.6, 4.2, 0), facing=40, scale=1.15)
+        cam = PV.camera(coll)
+        shoot(cam, "juniper", tag, (0, 0, 1.6), 5.0, 4.0)
+        # the same two from the sun side (dusk sun az 285 behind the camera): the lit face of the tufts
+        shoot(cam, "juniperlit", tag, (-3.0, 3.9, 1.6), 100.0, 4.0)
+    if want("ginkgo"):       # U1 round 2: the 1896 ginkgo (REVIEW_U1_1 Nature 2), 22 m away and the trunk from 6 m
+        mats, coll = scene_base()
+        ground_plane(coll)
+        kit_obj(mats, coll, "Tree_Ginkgo", (0, 22.0, 0), facing=180)
+        cam = PV.camera(coll)
+        shoot(cam, "ginkgo", tag, (0.5, 0, 1.6), 0.0, 22.0)
+        shoot(cam, "ginkgotrunk", tag, (1.0, 16.0, 1.6), 350.0, 12.0)
+    if want("bamboo"):       # U1 round 2: bamboo clump and weeping willow brought up to the other trees
+        mats, coll = scene_base()
+        ground_plane(coll)
+        kit_obj(mats, coll, "Tree_Bamboo", (-3.5, 9.0, 0), facing=180)
+        kit_obj(mats, coll, "Tree_WeepingWillow", (4.0, 9.5, 0), facing=160)
+        cam = PV.camera(coll)
+        shoot(cam, "bamboo", tag, (0, 0, 1.6), 0.0, 16.0)
     if want("weeds"):
         mats, coll = scene_base()
         ground_plane(coll, (0.34, 0.33, 0.31))
@@ -134,29 +157,71 @@ def wall_view(lay, bid, back=2.4, along=0.0, side=1.0, pitch=-24.0):
     return (eye.x, eye.y, 1.6), heading, pitch
 
 
+CAR_VIEWS = [("carweeds", "pr_minivan_012", 4.6, 1, -24.0), ("carweeds2", "pr_minivan_008", 4.6, 1, -24.0)]
+
+
+def car_view(lay, pid, back, side, pitch):
+    """Camera `back` m behind a parked car's end (side = +1 rear, -1 front), on its axis, looking down along it: both flanks and
+    the ground beside them (wall foot, lane edge) where weeds were before round 2."""
+    p = [x for x in lay["props"] if x["id"] == pid][0]
+    x, _, z = p["pos"]
+    f = math.radians(p["facing"])
+    along = Vector((math.sin(f), math.cos(f))) * (side or 1)
+    eye = Vector((x, z)) - along * back
+    v = Vector((x, z)) - eye
+    return (eye.x, eye.y, 1.6), math.degrees(math.atan2(v.x, v.y)) % 360, pitch
+
+
+def kerb_view(lay, rid, s_at, sg):
+    """Camera on the carriageway 1.6 m from a kerb, looking along it (sg: road side +1 left / -1 right)."""
+    r = [x for x in lay["roads"] if x["id"] == rid][0]
+    pl = [Vector(q) for q in r["polyline"]]
+    acc = 0.0
+    for i in range(len(pl) - 1):
+        L = (pl[i + 1] - pl[i]).length
+        if acc + L >= s_at:
+            d = (pl[i + 1] - pl[i]).normalized()
+            p = pl[i] + d * (s_at - acc)
+            break
+        acc += L
+    n = Vector((-d.y, d.x)) * sg
+    eye = p + n * (r["width"] / 2 - 1.6)
+    tgt = p + n * (r["width"] / 2) + d * 5.0
+    v = tgt - eye
+    return (eye.x, eye.y, 1.6), math.degrees(math.atan2(v.x, v.y)) % 360, -18.0
+
+
 def world_views(tag, only):
     def want(v):
         return not only or v in only
     lay = wlib.load_layout()
     mats, coll = scene_base()
     n = 0
+    streets = [fn for fn in os.listdir(wlib.WORLD_DIR) if fn.startswith("Streets_") and fn.endswith(".fbx")
+               and os.path.getsize(os.path.join(wlib.WORLD_DIR, fn)) > 1000]
     for fn in sorted(os.listdir(wlib.WORLD_DIR)):
-        if fn.endswith(".fbx") and (fn.startswith("Nature_") or fn.startswith("Bldg_")) and os.path.getsize(os.path.join(wlib.WORLD_DIR, fn)) > 1000:
+        if fn.endswith(".fbx") and fn.startswith(("Nature_", "Bldg_", "Streets_")) and os.path.getsize(os.path.join(wlib.WORLD_DIR, fn)) > 1000:
             for o in PV.import_fbx(os.path.join(wlib.WORLD_DIR, fn), coll):
                 if o.type == "MESH":
                     mats.assign(o)
             n += 1
-    wlib.log("u1 world: chunks", n)
-    # vegetation kit instances (not baked) and grey road / pavement stand-ins (streets owner's FBX may be LFS pointers here)
+    wlib.log("u1 world: chunks", n, "(streets chunks: %d)" % len(streets))
     import json
     lib = bpy.data.collections.new("kitlib")
     kits = PV.load_kits(lib)
-    PV.place_vegetation(lay, kits, mats, coll, lambda i, x, z, y: 0.0)
-    NP.context_standins(lay, (40, 40), 400)
-    for o in list(bpy.data.objects):
-        if o.name.startswith("Cube") or o.name.startswith("Plane"):
-            bpy.data.objects.remove(o)       # building boxes and the big plane of the stand-ins: chunks are real here
-    ground_plane(coll, (0.30, 0.29, 0.27), size=1200, z=-0.03)
+    if streets:
+        # U1 round 2: the streets world is in the tree - real kerbs, gutters, walls; props (cars) and vegetation snapped to it
+        snap = PV.Snapper()
+        PV.place_props(lay, kits, mats, coll, snap)
+        PV.place_vegetation(lay, kits, mats, coll, snap)
+    else:
+        # vegetation kit instances (not baked) and grey road / pavement stand-ins (streets owner's FBX are LFS pointers)
+        PV.place_vegetation(lay, kits, mats, coll, lambda i, x, z, y: 0.0)
+        NP.context_standins(lay, (40, 40), 400)
+        for o in list(bpy.data.objects):
+            if o.name.startswith("Cube") or o.name.startswith("Plane"):
+                bpy.data.objects.remove(o)       # building boxes and the big plane of the stand-ins: chunks are real here
+        ground_plane(coll, (0.30, 0.29, 0.27), size=1200, z=-0.03)
     cam = PV.camera(coll)
     if want("wallbase"):
         pos, hd, pt = wall_view(lay, "b_mlse_05", back=2.3, along=-1.0, side=1.0)
@@ -164,6 +229,13 @@ def world_views(tag, only):
     if want("wallbase2"):
         pos, hd, pt = wall_view(lay, "b_origin_juniper_house", back=2.6, along=1.5, side=-1.0, pitch=-18.0)
         shoot(cam, "wallbase2", tag, pos, hd, pt)
+    for name, pid, back, side, pitch in CAR_VIEWS:      # U1 round 2: weeds kept out of parked cars (REVIEW_U1_1 Nature 3)
+        if want(name):
+            pos, hd, pt = car_view(lay, pid, back, side, pitch)
+            shoot(cam, name, tag, pos, hd, pt)
+    if want("kerb"):        # U1 round 2: tufts and moss on the L-gutter apron at the kerb face, R122 south pavement
+        pos, hd, pt = kerb_view(lay, "r122", 60.0, -1)
+        shoot(cam, "kerb", tag, pos, hd, pt)
     if want("mound"):
         sp = [s for s in lay["spawns"] if s["id"] == "mound"][0]
         loc = wlib.lay2bl(sp["pos"])

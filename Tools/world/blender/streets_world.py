@@ -668,8 +668,97 @@ def build_road(W, rid, m, mk, md=None):
                 good = False
             ok.append(good)
         for i0, i1 in S.runs(ok):
-            ribbon(mk, smps, keep_decimated(smps, i0, i1, 10 if rid != W.rw["crossing"]["road"] else 2),
-                   off - wdt / 2, off + wdt / 2, pz, mat)
+            # U1 round 2 (review Streets 3): raised paint with side faces and a worn, chipped outline (wide strips wear less)
+            paint_run(mk, smps[i0:i1 + 1], off - wdt / 2, off + wdt / 2, pz, mat, "%s:%s:%.2f:%d" % (rid, mat, off, i0),
+                      worn=1.0 if wdt < 0.3 else 0.5)
+
+
+# -------------------------------------------------------------------------------------------- U1 round 2: road paint with thickness
+PAINT_T = 0.003            # thermoplastic paint 1.5-3 mm (RESEARCH 3.3): the side face; the top stays 8 mm over the road (decal order)
+PAINT_STEP = 0.25          # outline resolution along a paint run
+
+
+def _hn(seed, i):
+    """Deterministic hash noise in [0, 1)."""
+    return (wlib_hash("%s:%d" % (seed, i)) % 10007) / 10007.0
+
+
+def _vnoise(seed, x):
+    """Smooth 1D value noise in [0, 1) (cosine-interpolated lattice)."""
+    i = math.floor(x)
+    t = x - i
+    t = (1 - math.cos(math.pi * t)) / 2
+    return _hn(seed, i) * (1 - t) + _hn(seed, i + 1) * t
+
+
+def paint_run(mk, path, o1, o2, zf, mat, seed, worn=1.0, cap_ends=True):
+    """Paint strip between offsets o1 < o2 (left normal) along `path` = [(p2, left normal2, s)] (>= 2 samples): the top at zf(p)
+    with a ragged, slightly eroded outline (smooth 0-8 mm erosion + a few chips 15-45 mm deep and 0.1-0.4 m long, deterministic per
+    `seed`), and PAINT_T side faces on both long edges and the ends. UV of the top: u = offset (m), v = s (m)."""
+    o1, o2 = min(o1, o2), max(o1, o2)
+    wdt = o2 - o1
+    s0, s1 = path[0][2], path[-1][2]
+    n = max(1, int(math.ceil((s1 - s0) / PAINT_STEP)))
+    ss = [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+    pts, j = [], 0
+    for sv in ss:
+        while j < len(path) - 2 and path[j + 1][2] < sv:
+            j += 1
+        a, b = path[j], path[j + 1]
+        u = 0.0 if b[2] - a[2] < 1e-9 else (sv - a[2]) / (b[2] - a[2])
+        u = max(0.0, min(1.0, u))
+        pts.append((a[0].lerp(b[0], u), a[1].lerp(b[1], u), sv))
+    # erosion per side: smooth wear + chips; never more than 30 % of the width per side
+    cap = wdt * 0.3
+
+    def erosion(side):
+        e = [worn * 0.008 * _vnoise("%s%s" % (seed, side), sv / 0.7) for sv in ss]
+        k = 1
+        while k < len(ss) - 1:
+            if _hn("%schip%s" % (seed, side), k) < 0.06 * worn:
+                depth = 0.015 + 0.03 * _hn("%sdepth%s" % (seed, side), k)
+                ln = 1 + int(_hn("%slen%s" % (seed, side), k) * 2)
+                for q in range(k, min(len(ss) - 1, k + ln)):
+                    e[q] += depth
+                k += ln + 2
+            k += 1
+        return [min(cap, x) for x in e]
+    eL, eR = erosion("L"), erosion("R")
+    L_, R_ = [], []
+    for (p, nn, sv), a, b in zip(pts, eL, eR):
+        L_.append(p + nn * (o1 + a))
+        R_.append(p + nn * (o2 - b))
+    zs = [zf(p) for p, _, _ in pts]
+    for k in range(n):
+        mk.face([(L_[k].x, L_[k].y, zs[k]), (L_[k + 1].x, L_[k + 1].y, zs[k + 1]), (R_[k + 1].x, R_[k + 1].y, zs[k + 1]),
+                 (R_[k].x, R_[k].y, zs[k])], mat, [(o1 + eL[k], ss[k]), (o1 + eL[k + 1], ss[k + 1]), (o2 - eR[k + 1], ss[k + 1]),
+                                                   (o2 - eR[k], ss[k])])
+        # side faces (outward), PAINT_T tall, foot 1 mm further out (rounded thermoplastic edge)
+        for E, sgn, e_ in ((L_, -1, eL), (R_, 1, eR)):
+            nn0, nn1 = pts[k][1], pts[k + 1][1]
+            A, B = E[k], E[k + 1]
+            Af, Bf = A + nn0 * (0.001 * sgn), B + nn1 * (0.001 * sgn)
+            q = [(A.x, A.y, zs[k]), (Af.x, Af.y, zs[k] - PAINT_T), (Bf.x, Bf.y, zs[k + 1] - PAINT_T), (B.x, B.y, zs[k + 1])]
+            uv = [(ss[k], 0.0), (ss[k], -PAINT_T), (ss[k + 1], -PAINT_T), (ss[k + 1], 0.0)]
+            if sgn < 0:
+                face_toward(mk, q, mat, (-nn0.x, -nn0.y, 0), uv)
+            else:
+                face_toward(mk, q, mat, (nn0.x, nn0.y, 0), uv)
+    if cap_ends:
+        for k, sg in ((0, -1), (n, 1)):
+            t = Vector((pts[k][1].y, -pts[k][1].x)).normalized() * sg      # forward (left normal turned -90 deg), outward at each end
+            A, B = L_[k], R_[k]
+            q = [(A.x, A.y, zs[k]), (B.x, B.y, zs[k]), (B.x + t.x * 0.001, B.y + t.y * 0.001, zs[k] - PAINT_T),
+                 (A.x + t.x * 0.001, A.y + t.y * 0.001, zs[k] - PAINT_T)]
+            face_toward(mk, q, mat, (t.x, t.y, 0), [(o1, 0), (o2, 0), (o2, -PAINT_T), (o1, -PAINT_T)])
+
+
+def paint_rect(mk, c, along, w, l, z, mat, seed, worn=1.0):
+    """Rectangular paint block (zebra stripe, stop line, parking bay line) centred at c: length l along `along`, width w."""
+    d = Vector(along).normalized()
+    nl = Vector((-d.y, d.x))
+    a = c - d * (l / 2)
+    paint_run(mk, [(a, nl, 0.0), (a + d * l, nl, l)], -w / 2, w / 2, lambda p: z, mat, seed, worn)
 
 
 def junction_pads(W, m):
@@ -715,8 +804,13 @@ def road_text_quads(W, mk):
                         break
                     c = c + step
             z = W.z(rid, c) + 0.008
+            if mat == "IW_Mark_White":      # stop line: raised paint block, worn edges (U1 round 2)
+                paint_rect(mk, c, right, l, w, z, mat, "stop:%s:%.1f:%.1f" % (rid, c.x, c.y))
+                continue
             q = [c - right * w / 2 - f * l / 2, c + right * w / 2 - f * l / 2, c + right * w / 2 + f * l / 2, c - right * w / 2 + f * l / 2]
-            mk.face([(p.x, p.y, z) for p in q], mat, [(0, 0), (1, 0), (1, 1), (0, 1)] if mat != "IW_Mark_White" else None)
+            mk.face([(p.x, p.y, z) for p in q], mat, [(0, 0), (1, 0), (1, 1), (0, 1)])
+            # U1 round 2: the same cut-out glyphs 2.5 mm lower in a darker tint, so the letters read as a raised layer with an edge
+            mk.face([(p.x, p.y, z - 0.0025) for p in q], mat + "_Side", [(0, 0), (1, 0), (1, 1), (0, 1)])
     # zebras: from junctions, plus road zebras no junction has
     zebras = []
     for j in W.L["junctions"]:
@@ -742,10 +836,8 @@ def road_text_quads(W, mk):
         z = (W.tier(rid) if rid in W.roads else 0.0) + 0.008
         for k in range(nst):
             s0 = st0 + k * 0.9
-            p0 = a + d * s0
-            p1 = a + d * (s0 + 0.45)
-            q = [p0 - along * wdt / 2, p1 - along * wdt / 2, p1 + along * wdt / 2, p0 + along * wdt / 2]
-            mk.face([(p.x, p.y, z) for p in q], "IW_Mark_White", None)
+            cc = a + d * (s0 + 0.225)
+            paint_rect(mk, cc, along, 0.45, wdt, z, "IW_Mark_White", "zebra:%.1f:%.1f:%d" % (a.x, a.y, k))
 
 
 # -------------------------------------------------------------------------------------------- lots (W§4 I, W§3.6)
@@ -786,9 +878,8 @@ def build_lots(W, m, soft=None):
                     s = min(max(s, 0.08), L - 0.08)
                     q0 = p0 + t * s + inward * 0.4
                     q1 = q0 + inward * 4.6
-                    side = t * 0.06
-                    mk_q = [q0 - side, q0 + side, q1 + side, q1 - side]
-                    m.face([(p.x, p.y, zz + 0.008) for p in mk_q], "IW_Mark_White", None)
+                    paint_rect(m, (q0 + q1) / 2, inward, 0.12, 4.6, zz + 0.008, "IW_Mark_White",
+                               "bay:%s:%d:%d" % (lot["id"], rows.index((p0, p1, pin)), k), worn=0.6)
 
 
 # -------------------------------------------------------------------------------------------- walls and fences
@@ -1165,6 +1256,16 @@ ARM_TOP = 0.45
 ARM_STEP = 0.75
 INS_TOP = 0.165            # wire groove height above the arm top (pin insulator)
 TEL_Z = (6.7, 6.4)         # comms attachment heights (TEPCO: 6.4 / 6.7 m)
+# U1 round 2 (review Streets 1, wires through buildings): per-pole routing state, filled by route_plan() before the poles and wires
+# are built. ARM_SHIFT: offset crossarm (片出し) along f where a centred arm would reach into a building; TEL_UP: comms brackets
+# raised to 7.0 / 6.7 m (TEPCO protection-comms height) where a telecom bundle would clip an eave.
+ARM_SHIFT = {}
+TEL_UP = {}
+TEL_OUT = {}               # comms attachment projection along f (m): -0.16 house-side bracket (default), +0.16 road-side bracket,
+                           # +0.9 road-side comms arm (TEPCO comms crossarm projection 0.9 m) where the bundle would run along a facade
+OBST = None                # Obstacles of the current build (route_plan sets it)
+ROUTED = set()             # ids of the pole-to-pole spans that keep at least one cable after routing (guy_plan uses them)
+REROUTES = []              # extra pole-to-pole spans added by route_plan for poles whose only span was dropped
 
 
 def pole_r(p, z):
@@ -1200,15 +1301,16 @@ def pole_slot(p, cat, j):
     if cat == "hv":
         k, i = divmod(j, 3)
         k = min(k, p["crossarms"] - 1)
-        q = pos + f * ARM_OFFS[i] - r * arm_side(p)
+        q = pos + f * (ARM_OFFS[i] + ARM_SHIFT.get(p["id"], 0.0)) - r * arm_side(p)
         return (q.x, q.y, arm_z(p, k) + INS_TOP)
     if cat == "lv":
         z = lv_z(p) - 0.25 * min(j, 2)
         q = pos + f * (pole_r(p, z) + 0.2)
         return (q.x, q.y, z)
     g, i = divmod(j, 4)
-    z = TEL_Z[min(g, 1)] - 0.04 * (i % 2)
-    q = pos - f * (pole_r(p, z) + 0.16) + r * (-0.09 + 0.06 * i)
+    z = TEL_Z[min(g, 1)] + TEL_UP.get(p["id"], 0.0) - 0.04 * (i % 2)
+    out = TEL_OUT.get(p["id"], -0.16)
+    q = pos + f * math.copysign(pole_r(p, z) + abs(out), out) + r * (-0.09 + 0.06 * i)
     return (q.x, q.y, z)
 
 
@@ -1265,6 +1367,10 @@ def build_poles(W, m, md):
             d = r * sg
             a0 = pos + d * (R(z) - 0.01)
             a1 = pos + d * (R(z) + 0.19)
+            if OBST is not None and OBST.inside_any((a1.x + d.x * 0.02, a1.y + d.y * 0.02, z + 0.03), 0.06):
+                z += 0.45      # round 2: no step bolt into a wall next to the pole
+                k += 1
+                continue
             md.tube([(a0.x, a0.y, z), (a1.x, a1.y, z), (a1.x + d.x * 0.02, a1.y + d.y * 0.02, z + 0.05)], 0.009, 4, "IW_Steel_Galv")
             z += 0.45
             k += 1
@@ -1273,7 +1379,7 @@ def build_poles(W, m, md):
         rz = math.atan2(f.y, f.x)
         for k in range(p["crossarms"]):
             za = arm_z(p, k)
-            c = pos - r * side
+            c = pos - r * side + f * ARM_SHIFT.get(p["id"], 0.0)
             md.box((c.x, c.y, za - 0.003), (1.9, 0.075, 0.006), "IW_Pole_Steel", rot_z=rz, bottom=True)
             cv = c - r * 0.0345
             md.box((cv.x, cv.y, za - 0.0375), (1.9, 0.006, 0.075), "IW_Pole_Steel", rot_z=rz, bottom=True)
@@ -1304,16 +1410,29 @@ def build_poles(W, m, md):
                      8, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
             md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.09, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)
         # comms brackets for the telecom bundles (house side)
-        for zt in TEL_Z:
-            q = pos - f * (R(zt) + 0.08)
-            md.box((q.x, q.y, zt - 0.03), (0.16, 0.36, 0.05), "IW_Pole_Steel", rot_z=rz)
+        tout = TEL_OUT.get(p["id"], -0.16)
+        ts = 1 if tout > 0 else -1
+        for zt in (z_ + TEL_UP.get(p["id"], 0.0) for z_ in TEL_Z):
             md.lathe((pos.x, pos.y, zt - 0.06), [(R(zt) + 0.007, 0.0), (R(zt) + 0.007, 0.06)], 10, "IW_Pole_Steel", cap_top=False)
+            if abs(tout) < 0.5:
+                q = pos + f * ts * (R(zt) + 0.08)
+                md.box((q.x, q.y, zt - 0.03), (0.16, 0.36, 0.05), "IW_Pole_Steel", rot_z=rz)
+            else:   # comms arm: 50 x 50 angle out to the bundle, cross plate at the end, flat brace down to the pole
+                L_ = abs(tout) + 0.1
+                q = pos + f * ts * (R(zt) + L_ / 2)
+                md.box((q.x, q.y, zt - 0.055), (L_, 0.05, 0.05), "IW_Pole_Steel", rot_z=rz)
+                q = pos + f * ts * (R(zt) + abs(tout))
+                md.box((q.x, q.y, zt - 0.03), (0.06, 0.36, 0.03), "IW_Pole_Steel", rot_z=rz)
+                qb = pos + f * ts * (R(zt) + abs(tout) * 0.7)
+                q0 = pos + f * ts * (R(zt - 0.45) + 0.01)
+                md.tube([(qb.x, qb.y, zt - 0.08), (q0.x, q0.y, zt - 0.45)], 0.01, 4, "IW_Pole_Steel")
         # slack coil (余長) on some poles: a 1 m loop under the lower comms bracket
         if hs % 4 == 1:
-            cc = pos - f * (R(5.9) + 0.2)
+            cc = pos + f * ts * (R(5.9) + 0.2)
             ring = [(cc.x + r.x * 0.45 * math.cos(2 * math.pi * i / 12), cc.y + r.y * 0.45 * math.cos(2 * math.pi * i / 12),
                      5.85 + 0.45 * math.sin(2 * math.pi * i / 12)) for i in range(13)]
-            md.tube(ring, 0.014, 4, "IW_Wire_Telecom")
+            if OBST is None or not any(OBST.inside_any(q, 0.06) for q in ring):
+                md.tube(ring, 0.014, 4, "IW_Wire_Telecom")
         if p.get("transformer"):
             pole_transformer(p, md, two=(hs % 3 == 0), fins=(hs % 2 == 0))
         # plates on the road side: number plate (1.75 m) and blue address plate (2.45 m) from the atlas, with steel straps
@@ -1386,7 +1505,9 @@ def guy_plan(W):
     would land on a carriageway or inside a building footprint."""
     poles = {p["id"]: p for p in W.L["poles"]}
     nb = {}
-    for w in W.L["wires"]:
+    for w in W.L["wires"] + REROUTES:
+        if ROUTED and w["id"] not in ROUTED:
+            continue
         if isinstance(w["to"], str) and w["to"] in poles and w["from"] in poles and w.get("kind", "line") != "cross":
             nb.setdefault(w["from"], set()).add(w["to"])
             nb.setdefault(w["to"], set()).add(w["from"])
@@ -1426,46 +1547,386 @@ def catenary(p0, p1, sag, segs):
     return [p0.lerp(p1, i / segs) - Vector((0, 0, 4 * sag * (i / segs) * (1 - i / segs))) for i in range(segs + 1)]
 
 
-def build_wires(W, m):
-    """U1: cable i of a span goes HV insulator -> same insulator, then LV spool -> LV spool, then telecom slot -> telecom slot
-    (by category, so poles with different arm counts no longer pull cables diagonally); telecom cables are thicker and get grey
-    closures (0.14 x 0.55 m) near the pole on every other span."""
+# ---------------------------------------------------------------- U1 round 2: wire routing against the building meshes (review Streets 1)
+class Obstacles:
+    """Building volumes the cables must clear. Read-only import of the buildings owner's Assets/Iwatsuki/Art/World/Bldg_*.fbx (b_<id> and
+    b_<id>_detail merged per building, backdrop merged chunks as one each); the imported data is removed again at once. Without those
+    files (fresh checkout) the layout footprints + 0.6 m eave up to the layout height are used instead. Run streets_build.py after
+    buildings.py so the routing sees the current buildings."""
+
+    def __init__(self, W, use_fbx=True):
+        from mathutils.bvhtree import BVHTree
+        import bpy
+        import glob
+        self.full, self.main, self.box = {}, {}, {}
+        files = sorted(glob.glob(os.path.join(wlib.WORLD_DIR, "Bldg_*.fbx"))) if use_fbx else []
+        geo = {}
+        if files:
+            before = {k: set(getattr(bpy.data, k)) for k in ("objects", "meshes", "materials", "images", "collections")}
+            for fn in files:
+                prev = set(bpy.data.objects)
+                bpy.ops.import_scene.fbx(filepath=fn)
+                for o in bpy.data.objects:
+                    if o in prev or o.type != "MESH":
+                        continue
+                    name = o.name.split(".")[0]
+                    bid = name[:-7] if name.endswith("_detail") else name
+                    mw = o.matrix_world
+                    vs = [mw @ v.co for v in o.data.vertices]
+                    ps = [q.vertices[:] for q in o.data.polygons]
+                    g = geo.setdefault(bid, {"vs": [], "ps": [], "mvs": None, "mps": None})
+                    off = len(g["vs"])
+                    g["vs"] += vs
+                    g["ps"] += [tuple(i + off for i in q) for q in ps]
+                    if not name.endswith("_detail"):
+                        g["mvs"], g["mps"] = vs, ps
+            for k in ("objects", "meshes", "materials", "images", "collections"):
+                coll = getattr(bpy.data, k)
+                for d in [d for d in coll if d not in before[k]]:
+                    coll.remove(d)
+            self.source = "fbx (%d files)" % len(files)
+        else:
+            for b in W.L["buildings"]:
+                c = v2(b["center"])
+                f = S.heading_dir(b.get("facing", 0.0))
+                rg = Vector((f.y, -f.x))
+                hw, hd, H = b["size"][0] / 2 + 0.6, b["size"][1] / 2 + 0.6, float(b["height"])
+                cs = [c + rg * sx * hw + f * sy * hd for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                vs = [Vector((q.x, q.y, z)) for z in (0.0, H) for q in cs]
+                ps = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+                geo[b["id"]] = {"vs": vs, "ps": ps, "mvs": vs, "mps": ps}
+            self.source = "layout footprints"
+        for bid, g in geo.items():
+            if not g["ps"]:
+                continue
+            self.full[bid] = BVHTree.FromPolygons(g["vs"], g["ps"])
+            if g["mvs"]:
+                self.main[bid] = BVHTree.FromPolygons(g["mvs"], g["mps"])
+            xs, ys, zs = [v.x for v in g["vs"]], [v.y for v in g["vs"]], [v.z for v in g["vs"]]
+            self.box[bid] = (min(xs), min(ys), min(zs), max(xs), max(ys), max(zs))
+
+    def near(self, lo, hi, pad):
+        return [k for k, (x0, y0, z0, x1, y1, z1) in self.box.items()
+                if x0 - pad <= hi[0] and lo[0] <= x1 + pad and y0 - pad <= hi[1] and lo[1] <= y1 + pad and z0 - pad <= hi[2] and lo[2] <= z1 + pad]
+
+    def hit(self, pts, clr=0.15, own=None, end=None, end_skip=0.0):
+        """First building a cable polyline touches (closer than clr), as (id, z); None if clear. Points of building `own` within
+        end_skip of `end` (the service-drop hook on its own wall) are ignored."""
+        pts = [Vector(q) for q in pts]
+        lo = [min(q[i] for q in pts) for i in range(3)]
+        hi = [max(q[i] for q in pts) for i in range(3)]
+        cand = self.near(lo, hi, clr + 0.05)
+        if not cand:
+            return None
+        endv = Vector(end) if end is not None else None
+        for a, b in zip(pts[:-1], pts[1:]):
+            d = b - a
+            L = d.length
+            if L < 1e-6:
+                continue
+            n = max(1, int(math.ceil(L / 0.3)))
+            for k in cand:
+                t = self.full[k]
+                skip = (k == own and endv is not None)
+                for j in range(n + 1):
+                    q = a + d * (j / n)
+                    if skip and (q - endv).length < end_skip:
+                        continue
+                    if t.find_nearest(q, clr)[0] is not None:
+                        return (k, q.z, q)
+                if not skip:
+                    h = t.ray_cast(a, d / L, L)
+                    if h[0] is not None:
+                        return (k, h[0].z, h[0])
+        return None
+
+    def inside_any(self, q, clr=0.3):
+        """True if q is closer than clr to a building or inside a closed building shell (odd ray parity upwards)."""
+        q = Vector(q)
+        for k in self.near(q, q, clr + 0.05):
+            t = self.full[k]
+            if t.find_nearest(q, clr)[0] is not None:
+                return True
+            n, o = 0, q.copy()
+            for _ in range(40):
+                h = t.ray_cast(o, Vector((0, 0, 1)), 60.0)
+                if h[0] is None:
+                    break
+                n += 1
+                o = h[0] + Vector((0, 0, 1e-3))
+            if n % 2 == 1 and k in self.main:
+                return True
+        return False
+
+
+CLR = {"hv": 0.3, "lv": 0.3, "tel": 0.15}      # cable clearance to building meshes (m) used by the routing
+
+
+def span_cables(pa, pb, w, sag_k=1.0):
+    """The cables of a pole-to-pole span: [(i, cat, a, b, sag)], by category (U1): HV insulator -> same insulator, LV spool -> LV spool,
+    telecom slot -> telecom slot."""
+    cnt = w.get("count", 1)
+    sag = w.get("sag", 0.4)
+    nhv = 3 * min(pa["crossarms"], pb["crossarms"])
+    out = []
+    for i in range(cnt):
+        if w.get("kind") == "cross":
+            sa, sb = pole_slots(pa), pole_slots(pb)
+            a, b, cat = sa[i % len(sa)], sb[i % len(sb)], "hv"
+        elif i < nhv:
+            a, b, cat = pole_slot(pa, "hv", i), pole_slot(pb, "hv", i), "hv"
+        elif i < nhv + 3:
+            a, b, cat = pole_slot(pa, "lv", i - nhv), pole_slot(pb, "lv", i - nhv), "lv"
+        else:
+            j = i - nhv - 3
+            a, b, cat = pole_slot(pa, "tel", j), pole_slot(pb, "tel", j), "tel"
+        s_i = sag * sag_k * (0.85 + 0.12 * (i % 4)) * {"hv": 1.0, "lv": 1.15, "tel": 1.35}[cat]
+        out.append((i, cat, a, b, s_i))
+    return out
+
+
+def cable_pts(a, b, s):
+    L = (Vector(a) - Vector(b)).length
+    return catenary(a, b, s, max(4, min(14, int(L / 3.0))))
+
+
+def arm_ends(p, shift):
+    pos, f, r = pole_frame(p)
+    out = []
+    for k in range(p["crossarms"]):
+        c = pos - r * arm_side(p) + f * shift
+        za = arm_z(p, k)
+        for o in (-0.95, -0.8, 0.8, 0.95):
+            q = c + f * o
+            out += [(q.x, q.y, za), (q.x, q.y, za + 0.17)]
+    return out
+
+
+def carriageway_low(W, pts, need=5.0):
+    """True if a cable dips under `need` metres over a carriageway (TEPCO minimum line clearance above a road: 5 m)."""
+    for q in pts:
+        for r in W.roads.values():
+            if r["kind"] == "backdrop" or not W.near(r["id"], (q[0], q[1]), 0):
+                continue
+            if S.dist_to_polyline((q[0], q[1]), r["polyline"]) < r["width"] / 2 and q[2] < need:
+                return True
+    return False
+
+
+def drop_hooks(W, obst, pa, w):
+    """Service-drop end on the building's near wall (U1 round 2): the layout end point is replaced by a hook 0.12 m off the wall facing
+    the pole, at 3.0-5.0 m (preferred 4.5 m, RESEARCH 2.8 'service drops at 3.5-5 m'), and only where every cable of the drop clears
+    all buildings (its own included, except the last 0.45 m) and stays >= 5 m over carriageways. Returns (wall point, wall normal,
+    [cable ends]) or None (drop not built)."""
+    bid = w.get("building")
+    t = obst.main.get(bid) if bid else None
+    a = low_slot(pa)
+    cnt = w.get("count", 1)
+    sag = w.get("sag", 0.4)
+    if t is None:
+        return None
+    b = next((x for x in W.L["buildings"] if x["id"] == bid), None)
+    if b is None:
+        return None
+    pos = Vector((a[0], a[1]))
+    c = v2(b["center"])
+    to_c = c - pos
+    if to_c.length < 1e-3:
+        return None
+    dirn = to_c.normalized()
+    lat = Vector((-dirn.y, dirn.x))
+    best = None
+    for z in (4.5, 4.2, 4.8, 3.9, 5.0, 3.6, 3.3, 3.0):
+        for lo in (0.0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6):
+            tgt2 = c + lat * lo
+            o = Vector((pos.x, pos.y, z))
+            d = Vector((tgt2.x - pos.x, tgt2.y - pos.y, 0.0))
+            if d.length < 0.5:
+                continue
+            h = t.ray_cast(o, d.normalized(), d.length + 8.0)
+            if h[0] is None:
+                continue
+            hp, hn = h[0], h[1].normalized()
+            if abs(hn.z) > 0.3 or hn.dot(Vector((pos.x - hp.x, pos.y - hp.y, 0)).normalized()) < 0.35:
+                continue
+            nh = Vector((hn.x, hn.y, 0)).normalized()
+            hook = hp + nh * 0.12
+            ends, ok = [], True
+            for i in range(cnt):
+                aa = (a[0], a[1], a[2] - 0.25 * i)
+                bb = (hook.x, hook.y, hook.z - 0.15 * i)
+                pts = catenary(aa, bb, sag * (1 + 0.2 * i), max(3, min(8, int((Vector(aa) - Vector(bb)).length / 3))))
+                if obst.hit(pts[1:], clr=0.12, own=bid, end=bb, end_skip=0.45) or carriageway_low(W, pts[1:-1]):
+                    ok = False
+                    break
+                ends.append((aa, bb, pts))
+            if ok:
+                best = (hp, nh, ends)
+                break
+        if best:
+            break
+    return best
+
+
+def route_plan(W, obst):
+    """U1 round 2 (review Streets 1): fills ARM_SHIFT / TEL_UP and returns the cable plan used by build_wires:
+    {"spans": {wire id: [(i, cat, pts, sag)]}, "drops": {wire id: hook or None}, "log": {...}}. Rules, in order (real practice):
+    offset crossarm where a centred arm reaches into a building; telecom brackets raised 0.3 m (7.0 / 6.7 m) on both poles of a span
+    whose bundle clips an eave; a tighter sag (x0.7, x0.5); otherwise that category is left off the span (a line routed elsewhere);
+    service drops re-aimed at the near wall (drop_hooks)."""
+    global OBST
+    OBST = obst
+    ARM_SHIFT.clear()
+    TEL_UP.clear()
+    TEL_OUT.clear()
+    REROUTES.clear()
+    ROUTED.clear()
     poles = {p["id"]: p for p in W.L["poles"]}
-    n = 0
+    log = {"arm_shift": [], "tel_up": [], "tight": [], "dropped_cat": [], "drop_moved": 0, "drop_removed": []}
+    for p in W.L["poles"]:
+        if any(obst.inside_any(q, 0.2) for q in arm_ends(p, 0.0)):
+            for sh in (0.8, -0.8, 1.2, -1.2):
+                if not any(obst.inside_any(q, 0.2) for q in arm_ends(p, sh)):
+                    ARM_SHIFT[p["id"]] = sh
+                    log["arm_shift"].append((p["id"], sh))
+                    break
+    spans = [w for w in W.L["wires"] if isinstance(w["to"], str) and w["from"] in poles and w["to"] in poles]
+    # pass 1: telecom bundles that clip a building: move the comms attachment of a pole to the road side (bracket, then a 0.9 m comms
+    # arm), then raise it 0.3 m (7.0 / 6.7 m); a pole keeps the first state that clears the bundle
+    states = [(-0.16, 0.0), (0.16, 0.0), (0.9, 0.0), (-0.16, 0.3), (0.16, 0.3), (0.9, 0.3)]
+    for w in spans:
+        pa, pb = poles[w["from"]], poles[w["to"]]
+
+        def tel_hit():
+            return any(obst.hit(cable_pts(a, b, s), clr=CLR["tel"]) for _, c, a, b, s in span_cables(pa, pb, w) if c == "tel")
+        if not tel_hit():
+            continue
+        cur = {pid: (TEL_OUT.get(pid, -0.16), TEL_UP.get(pid, 0.0)) for pid in (pa["id"], pb["id"])}
+        done = False
+        combos = sorted(((i, j) for i in range(states.index(cur[pa["id"]]), len(states))
+                         for j in range(states.index(cur[pb["id"]]), len(states))), key=lambda ij: (ij[0] + ij[1], ij))
+        for i, j in combos:
+            TEL_OUT[pa["id"]], TEL_UP[pa["id"]] = states[i]
+            TEL_OUT[pb["id"]], TEL_UP[pb["id"]] = states[j]
+            if not tel_hit():
+                done = True
+                break
+        if not done:
+            for pid, st in cur.items():
+                TEL_OUT[pid], TEL_UP[pid] = st
+    for pid in sorted(set(TEL_OUT) | set(TEL_UP)):
+        if TEL_OUT.get(pid, -0.16) == -0.16:
+            TEL_OUT.pop(pid, None)
+        if not TEL_UP.get(pid):
+            TEL_UP.pop(pid, None)
+    log["tel_up"] = sorted(TEL_UP)
+    log["tel_out"] = sorted(TEL_OUT.items())
+    def route_span(w, record=True):
+        pa, pb = poles[w["from"]], poles[w["to"]]
+        res, lost = [], []
+        for cat in ("hv", "lv", "tel"):
+            chosen = None
+            for k in (1.0, 0.7, 0.5):
+                cs = [c for c in span_cables(pa, pb, w, k) if c[1] == cat]
+                if not cs:
+                    break
+                ps = [(i, ct, cable_pts(a, b, s), s) for i, ct, a, b, s in cs]
+                if not any(obst.hit(q, clr=CLR[cat]) for _, _, q, _ in ps):
+                    chosen = ps
+                    if k < 1.0 and record:
+                        log["tight"].append((w["id"], cat, k))
+                    break
+            if chosen is None and any(c[1] == cat for c in span_cables(pa, pb, w)):
+                lost.append(cat)
+            res += chosen or []
+        if record:
+            log["dropped_cat"] += [(w["id"], c) for c in lost]
+        return sorted(res), lost
+    out = {}
+    for w in spans:
+        out[w["id"]] = route_span(w)[0]
+    # connectivity: a pole whose every span was dropped gets a new span to the nearest pole within 35 m that clears completely
+    had, has = set(), set()
+    for w in spans:
+        had.update((w["from"], w["to"]))
+        if out[w["id"]]:
+            has.update((w["from"], w["to"]))
+    log["reroutes"] = []
+    for pid in sorted(had - has):
+        p = poles[pid]
+        for q in sorted(W.L["poles"], key=lambda q: ((v2(q["pos"]) - v2(p["pos"])).length, q["id"])):
+            d = (v2(q["pos"]) - v2(p["pos"])).length
+            if q["id"] == pid or d > 35.0 or q["id"] not in has:
+                continue
+            w = {"id": "wire_reroute_%s" % pid[5:], "from": q["id"], "to": pid, "count": 3 * min(p["crossarms"], q["crossarms"]) + 3,
+                 "sag": 0.4, "kind": "line"}
+            res, lost = route_span(w, record=False)
+            if not lost:
+                out[w["id"]] = res
+                REROUTES.append(w)
+                has.add(pid)
+                log["reroutes"].append((q["id"], pid, round(d, 1)))
+                break
+    drops = {}
     for w in W.L["wires"]:
+        if isinstance(w["to"], str) or w["from"] not in poles:
+            continue
+        hk = drop_hooks(W, obst, poles[w["from"]], w)
+        if hk is None and w.get("building"):
+            # the drop from the layout pole would cut an eave or another building: take it from the nearest other pole (<= 30 m) that
+            # reaches the wall cleanly (a house is fed from whichever pole gives a clear line)
+            bc = next((v2(b["center"]) for b in W.L["buildings"] if b["id"] == w["building"]), None)
+            if bc is not None:
+                for q in sorted(W.L["poles"], key=lambda q: ((v2(q["pos"]) - bc).length, q["id"])):
+                    if q["id"] == w["from"] or (v2(q["pos"]) - bc).length > 30.0:
+                        continue
+                    hk = drop_hooks(W, obst, q, w)
+                    if hk:
+                        log.setdefault("drop_repoled", []).append((w["id"], q["id"]))
+                        break
+        drops[w["id"]] = hk
+        if hk is None:
+            log["drop_removed"].append(w["id"])
+        else:
+            log["drop_moved"] += 1
+    had, has = set(), set()
+    for w in spans + REROUTES:
+        had.update((w["from"], w["to"]))
+        if out[w["id"]]:
+            has.update((w["from"], w["to"]))
+    log["orphans"] = sorted(had - has)
+    ROUTED.clear()
+    ROUTED.update(k for k, v in out.items() if v)
+    return {"spans": out, "drops": drops, "log": log}
+
+
+def build_wires(W, m, md=None, plan=None):
+    """U1: cable i of a span goes HV insulator -> same insulator, then LV spool -> LV spool, then telecom slot -> telecom slot
+    (by category); telecom cables are thicker and get grey closures (0.14 x 0.55 m) near the pole on every other span.
+    Round 2: cables follow route_plan (building clearance); service drops end on a wall hook (steel bracket + spool) in md."""
+    poles = {p["id"]: p for p in W.L["poles"]}
+    if plan is None:
+        plan = route_plan(W, Obstacles(W, use_fbx=False))
+    md = md if md is not None else m
+    n = 0
+    for w in W.L["wires"] + REROUTES:
         pa = poles.get(w["from"])
         if pa is None:
             continue
-        cnt = w.get("count", 1)
-        sag = w.get("sag", 0.4)
         if isinstance(w["to"], str):
-            pb = poles.get(w["to"])
-            if pb is None:
+            if poles.get(w["to"]) is None:
                 continue
-            nhv = 3 * min(pa["crossarms"], pb["crossarms"])
             first_tel = True
-            for i in range(cnt):
-                if w.get("kind") == "cross":
-                    sa, sb = pole_slots(pa), pole_slots(pb)
-                    a, b, cat = sa[i % len(sa)], sb[i % len(sb)], "hv"
-                elif i < nhv:
-                    a, b, cat = pole_slot(pa, "hv", i), pole_slot(pb, "hv", i), "hv"
-                elif i < nhv + 3:
-                    a, b, cat = pole_slot(pa, "lv", i - nhv), pole_slot(pb, "lv", i - nhv), "lv"
-                else:
-                    j = i - nhv - 3
-                    a, b, cat = pole_slot(pa, "tel", j), pole_slot(pb, "tel", j), "tel"
-                L = (Vector(a) - Vector(b)).length
-                segs = max(4, min(14, int(L / 3.0)))
-                s_i = sag * (0.85 + 0.12 * (i % 4)) * {"hv": 1.0, "lv": 1.15, "tel": 1.35}[cat]
-                pts = catenary(a, b, s_i, segs)
+            for i, cat, pts, s_i in plan["spans"].get(w["id"], []):
                 if cat == "tel":
                     m.tube(pts, 0.011 + 0.003 * (i % 3), 6, "IW_Wire_Telecom", smooth=True)
+                    a, b = Vector(pts[0]), Vector(pts[-1])
+                    L = (a - b).length
                     if first_tel and wlib_hash(w["from"] + w["to"]) % 2 == 0 and L > 8:
                         u0 = 1.8 / L
-                        p0 = Vector(a).lerp(Vector(b), u0) - Vector((0, 0, 4 * s_i * u0 * (1 - u0)))
+                        p0 = a.lerp(b, u0) - Vector((0, 0, 4 * s_i * u0 * (1 - u0)))
                         u1 = (1.8 + 0.55) / L
-                        p1 = Vector(a).lerp(Vector(b), u1) - Vector((0, 0, 4 * s_i * u1 * (1 - u1)))
+                        p1 = a.lerp(b, u1) - Vector((0, 0, 4 * s_i * u1 * (1 - u1)))
                         ax = (p1 - p0).normalized()
                         m.lathe(p0 - Vector((0, 0, 0.03)), [(0.03, -0.04), (0.07, 0.0), (0.07, 0.55), (0.03, 0.59)], 8, "IW_Pole_Closure",
                                 axis=ax, cap_top=True, cap_bottom=True)
@@ -1474,18 +1935,126 @@ def build_wires(W, m):
                     m.tube(pts, 0.011 if cat == "hv" else 0.014, 4, "IW_Wire", smooth=True)
                 n += 1
         else:
-            a = low_slot(pa)
-            b = wlib.lay2bl(w["to"])
-            for i in range(cnt):
-                aa = (a[0], a[1], a[2] - 0.25 * i)
-                bb = (b[0], b[1], b[2] - 0.2 * i)
-                L = (Vector(aa) - Vector(bb)).length
-                m.tube(catenary(aa, bb, sag * (1 + 0.2 * i), max(3, min(8, int(L / 3)))), 0.009, 3, "IW_Wire")
+            hook = plan["drops"].get(w["id"])
+            if not hook:
+                continue
+            hp, nh, ends = hook
+            for aa, bb, pts in ends:
+                m.tube(pts, 0.009, 3, "IW_Wire")
                 n += 1
+            # wall hook (引込線取付点): base plate, bar out to the stand-off, one spool per cable
+            rz = math.atan2(nh.y, nh.x)
+            ztop = ends[0][1][2]
+            zbot = ends[-1][1][2]
+            md.box((hp.x + nh.x * 0.006, hp.y + nh.y * 0.006, (ztop + zbot) / 2), (0.012, 0.07, ztop - zbot + 0.16), "IW_Pole_Steel", rot_z=rz)
+            for aa, bb, pts in ends:
+                md.box((hp.x + nh.x * 0.06, hp.y + nh.y * 0.06, bb[2] + 0.03), (0.11, 0.02, 0.02), "IW_Pole_Steel", rot_z=rz)
+                md.lathe((bb[0], bb[1], bb[2] - 0.02), [(0.022, 0.0), (0.03, 0.01), (0.02, 0.025), (0.03, 0.04), (0.022, 0.05)], 6,
+                         "IW_Pole_Porcelain", cap_top=True, cap_bottom=True)
     return n
 
 
+def loft(m, sections, mat, cap0=True, cap1=True, smooth=False, mats=None):
+    """Skin between closed rings of equal length (lists of 3D points), first -> last; optional end caps. mats[k] = material of band k."""
+    n = len(sections[0])
+    rings = [[m.v(Vector(q)) for q in sec] for sec in sections]
+    for k in range(len(rings) - 1):
+        mt = mats[k] if mats else mat
+        for i in range(n):
+            j = (i + 1) % n
+            m.face(None, mt, None, smooth=smooth, verts=[rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]])
+    if cap0:
+        m.face(None, mat, None, verts=list(reversed(rings[0])))
+    if cap1:
+        m.face(None, mat, None, verts=rings[-1])
+
+
+def arm_lamp_head(m, hc, dn, tilt=math.radians(5)):
+    """U1 round 2: LED road-light head (道路灯 on a pole arm): tapered die-cast housing 0.66 x 0.26 m, rounded nose, cooling ribs on top,
+    a lens recessed 12 mm into the flat underside behind a dark bezel (IW_Lamp_LED_Cool, the emissive the night script switches by
+    name), and a slip-fitter sleeve at the back that takes the arm. hc = head centre (the layout lamp pos + 0.15 m along the arm);
+    the bezel lip is at hc.z - 0.052 (2.5 cm under the lamp pos), so the Unity spot light 12 cm under the lamp pos is outside the head."""
+    t = Vector((dn.x, dn.y, 0)).normalized()
+    y = Vector((-t.y, t.x, 0))
+    up = Vector((0, 0, 1))
+    ct, st = math.cos(tilt), math.sin(tilt)
+    X = t * ct + up * st                  # along the head, nose slightly up
+    Z = up * ct - t * st
+    c = Vector(hc)
+
+    def P(x, yy, z):
+        return c + X * x + y * yy + Z * z
+    # sections along x: (x, half width, top z, bottom z); rounded-rectangle ring of 10 points
+    prof = [(-0.33, 0.085, 0.040, -0.030), (-0.28, 0.115, 0.052, -0.036), (-0.15, 0.13, 0.058, -0.038), (0.12, 0.13, 0.052, -0.038),
+            (0.27, 0.11, 0.040, -0.036), (0.33, 0.07, 0.025, -0.030), (0.345, 0.03, 0.012, -0.022)]
+
+    def ring(x, w, zt, zb):
+        r = min(0.02, w * 0.4)
+        pts = [(w - r, zb), (w, zb + r), (w, zt - r * 1.6), (w - r * 1.4, zt), (0.0, zt + 0.006), (-(w - r * 1.4), zt), (-w, zt - r * 1.6),
+               (-w, zb + r), (-(w - r), zb)]
+        return [P(x, yy, zz) for yy, zz in pts]
+    secs = [ring(*q) for q in prof]
+    loft(m, secs, "IW_Lamp_Housing", cap0=True, cap1=True, smooth=True)
+    # underside: a dark bezel frame 12 mm deep under the flat housing bottom, the lens recessed inside it (0.44 x 0.17)
+    x0, x1, w, e = -0.2, 0.22, 0.085, 0.02
+    zl, zf, zh = -0.0395, -0.0515, -0.037        # lens plane, bezel lip, housing bottom
+    lens = [P(x0, -w, zl), P(x1, -w, zl), P(x1, w, zl), P(x0, w, zl)]
+    lip_i = [P(x0, -w, zf), P(x1, -w, zf), P(x1, w, zf), P(x0, w, zf)]
+    lip_o = [P(x0 - e, -w - e, zf), P(x1 + e, -w - e, zf), P(x1 + e, w + e, zf), P(x0 - e, w + e, zf)]
+    top_o = [P(x0 - e, -w - e, zh), P(x1 + e, -w - e, zh), P(x1 + e, w + e, zh), P(x0 - e, w + e, zh)]
+    down = -Z
+    for i in range(4):
+        j = (i + 1) % 4
+        mid = (lens[i] + lens[j]) / 2
+        face_toward(m, [lens[i], lens[j], lip_i[j], lip_i[i]], "IW_Prop_PlasticBlack", tuple((c - mid) - Z * (c - mid).dot(Z)))
+        face_toward(m, [lip_i[i], lip_i[j], lip_o[j], lip_o[i]], "IW_Prop_PlasticBlack", tuple(down))
+        face_toward(m, [lip_o[i], lip_o[j], top_o[j], top_o[i]], "IW_Prop_PlasticBlack", tuple((mid - c) - Z * (mid - c).dot(Z)))
+    face_toward(m, lens, "IW_Lamp_LED_Cool", tuple(down), [(0, 0), (1, 0), (1, 1), (0, 1)])
+    # cooling ribs on the top (5 shallow fins across)
+    for k in range(5):
+        xr = -0.18 + 0.075 * k
+        m.box(tuple(P(xr, 0, 0.062)), (0.008, 0.16, 0.012), "IW_Lamp_Housing", rot_z=math.atan2(t.y, t.x))
+    # slip fitter at the back
+    m.cyl(tuple(P(-0.33, 0, 0.004)), tuple(P(-0.43, 0, 0.004)), 0.034, 10, "IW_Lamp_Housing", cap0=False, cap1=True)
+    return P(-0.43, 0, 0.004)
+
+
+def pole_clamp(m, base, R, z, h=0.05, mat="IW_Pole_Steel"):
+    m.lathe((base.x, base.y, z - h / 2), [(R + 0.008, 0.0), (R + 0.008, h)], 12, mat, cap_top=False)
+
+
+def lantern(m, c, zg, rot):
+    """U1 round 2: castle-town lantern (W§3.6), hexagonal: bottom cone with a ring, tapered emissive glass inset behind six corner
+    bars and two frame rings, an overhanging curved roof with a 15 mm eave lip, a finial ball and a hanger. Glass zg-0.2 .. zg+0.2;
+    nothing under zg - 0.28 (the Unity point light hangs 0.32 m under zg)."""
+    G = "IW_Lamp_Post_Green"
+    x, y = c.x, c.y
+    # bottom: frustum + ring
+    m.lathe((x, y, zg - 0.27), [(0.03, 0.0), (0.07, 0.03), (0.15, 0.065), (0.16, 0.07), (0.16, 0.085)], 6, G, cap_top=True, cap_bottom=True,
+            smooth=False, rot=rot)
+    # glass (inset 8 mm behind the frame corners), widening upwards
+    m.lathe((x, y, zg - 0.185), [(0.135, 0.0), (0.16, 0.37)], 6, "IW_Lamp_Lantern_Warm", cap_top=False, cap_bottom=False, smooth=False,
+            rot=rot)
+    # frame rings at the bottom and top of the glass
+    m.lathe((x, y, zg - 0.2), [(0.15, 0.0), (0.155, 0.0), (0.155, 0.03), (0.15, 0.03)], 6, G, cap_top=False, smooth=False, rot=rot)
+    m.lathe((x, y, zg + 0.17), [(0.175, 0.0), (0.18, 0.0), (0.18, 0.04), (0.175, 0.04)], 6, G, cap_top=False, smooth=False, rot=rot)
+    # six corner bars, proud of the glass
+    for k in range(6):
+        a = rot + 2 * math.pi * k / 6
+        b0 = (x + 0.148 * math.cos(a), y + 0.148 * math.sin(a), zg - 0.18)
+        b1 = (x + 0.172 * math.cos(a), y + 0.172 * math.sin(a), zg + 0.18)
+        m.cyl(b0, b1, 0.009, 4, G, cap1=False, smooth=False)
+    # roof: flat underside, 15 mm lip, concave hip up to the finial
+    m.lathe((x, y, zg + 0.21), [(0.13, 0.0), (0.235, 0.0), (0.24, 0.015), (0.2, 0.05), (0.13, 0.1), (0.07, 0.16), (0.035, 0.22),
+                                (0.02, 0.26)], 6, G, cap_top=True, cap_bottom=True, smooth=False, rot=rot)
+    m.lathe((x, y, zg + 0.47), [(0.001, 0.0), (0.03, 0.01), (0.035, 0.035), (0.03, 0.06), (0.001, 0.07)], 8, G, cap_top=False)
+    return (x, y, zg + 0.54)
+
+
 def build_lamps(W, m):
+    """Street lamps from layout.lamps (W§8). Round 2: real arm-lamp heads (housing, recessed lens, bezel, slip fitter, pole clamps) and
+    hexagonal lanterns with frame, roof and finial on a stepped post. Light positions are the layout's (the Unity builder places the
+    lights); the emissive material names IW_Lamp_LED_Cool / IW_Lamp_Lantern_Warm are unchanged."""
     poles = {p["id"]: p for p in W.L["poles"]}
     for lp in W.L["lamps"]:
         pos3 = Vector(wlib.lay2bl(lp["pos"]))
@@ -1500,45 +2069,62 @@ def build_lamps(W, m):
             d = Vector((pos3.x, pos3.y)) - base
             L = max(d.length, 0.3)
             dn = d / L
-            start = base + dn * 0.15
+            hc = Vector((pos3.x + dn.x * 0.15, pos3.y + dn.y * 0.15, pos3.z + 0.02))
+            end = arm_lamp_head(m, hc, dn)
+            # arm: 48.6 mm pipe from a bracket on the pole, rising then sweeping down into the slip fitter
+            rp = pole_r(pl, pos3.z + 0.9) if pl else 0.08
+            start = base + dn * (rp + 0.04)
+            e2 = Vector((end.x, end.y))
+            La = max(0.2, (e2 - start).length)
             pts = []
-            for k in range(7):
-                u = k / 6
-                q = start + dn * ((L - 0.15) * u)
-                z = pos3.z + 0.9 - 0.9 * (u ** 1.6) + 0.25 * math.sin(math.pi * u)
+            for k in range(13):
+                u = k / 12
+                q = start + (e2 - start) * u
+                z = (pos3.z + 0.9) + (end.z - (pos3.z + 0.9)) * (u ** 1.6) + 0.22 * math.sin(math.pi * u) * (1 - u * 0.3)
                 pts.append((q.x, q.y, z))
-            m.tube(pts, 0.03, 4, "IW_Lamp_Housing")
-            # LED head: flat box with an emissive underside (W§8 cool white)
-            rz = math.atan2(dn.y, dn.x)
-            m.box((pos3.x + dn.x * 0.15, pos3.y + dn.y * 0.15, pos3.z + 0.02), (0.6, 0.26, 0.09), "IW_Lamp_Housing", rot_z=rz,
-                  bottom=False)
-            c = Vector((pos3.x + dn.x * 0.15, pos3.y + dn.y * 0.15))
-            t = Vector((-dn.y, dn.x))
-            q = [c - dn * 0.26 - t * 0.1, c - dn * 0.26 + t * 0.1, c + dn * 0.26 + t * 0.1, c + dn * 0.26 - t * 0.1]
-            zz = pos3.z - 0.026
-            m.face([(p.x, p.y, zz) for p in q][::-1], "IW_Lamp_LED_Cool", [(0, 0), (1, 0), (1, 1), (0, 1)])
+            m.tube(pts, 0.024, 8, "IW_Lamp_Housing", smooth=True)
+            # pole bracket: two clamp bands, a vertical strap and the arm root
+            zt, zb = pos3.z + 0.95, pos3.z + 0.55
+            if pl:
+                pole_clamp(m, base, pole_r(pl, zt), zt)
+                pole_clamp(m, base, pole_r(pl, zb), zb)
+            q = base + dn * (rp + 0.02)
+            m.box((q.x, q.y, (zt + zb) / 2), (0.012, 0.07, zt - zb + 0.06), "IW_Pole_Steel", rot_z=math.atan2(dn.y, dn.x))
+            m.cyl((q.x, q.y, pos3.z + 0.9), (start.x + dn.x * 0.06, start.y + dn.y * 0.06, pts[1][2] * 0.0 + pos3.z + 0.9 + 0.01),
+                  0.032, 8, "IW_Pole_Steel", cap0=False, cap1=False)
+            q2 = base + dn * (rp + 0.03)
+            m.tube([(q2.x, q2.y, zb + 0.02), (start.x + dn.x * 0.25, start.y + dn.y * 0.25, pos3.z + 0.95)], 0.012, 6, "IW_Pole_Steel")
         elif lp["kind"] in ("lantern3", "urakoji_lantern", "plain_pole", "wall"):
-            # castle-town lantern posts (W§3.6): dark-green post, 2-3 lantern globes on curved arms, warm
+            # castle-town lantern posts (W§3.6): dark-green post, 2-3 lanterns on curved arms, warm
+            G = "IW_Lamp_Post_Green"
             ph = lp.get("post_height", 5.5)
             c = Vector((pos3.x, pos3.y))
-            m.cyl((c.x, c.y, 0), (c.x, c.y, 0.5), 0.16, 8, "IW_Lamp_Post_Green", r1=0.12)
-            m.cyl((c.x, c.y, 0.5), (c.x, c.y, ph), 0.08, 8, "IW_Lamp_Post_Green", r1=0.06)
-            m.cyl((c.x, c.y, ph), (c.x, c.y, ph + 0.35), 0.05, 6, "IW_Lamp_Post_Green", r1=0.0)
+            # stepped octagonal base, fluted lower shaft, collar rings, slim upper shaft, finial
+            m.lathe((c.x, c.y, 0.0), [(0.2, 0.0), (0.2, 0.08), (0.17, 0.11), (0.15, 0.11), (0.15, 0.36), (0.13, 0.42), (0.11, 0.5)], 8, G,
+                    cap_top=True, smooth=False)
+            m.cyl((c.x, c.y, 0.5), (c.x, c.y, ph), 0.08, 12, G, r1=0.06, cap1=False)
+            for zz, rr in ((0.52, 0.1), (ph * 0.55, 0.085), (ph - 0.02, 0.08)):
+                m.lathe((c.x, c.y, zz - 0.025), [(rr - 0.01, 0.0), (rr, 0.01), (rr, 0.04), (rr - 0.01, 0.05)], 12, G, cap_top=False)
+            m.lathe((c.x, c.y, ph + 0.03), [(0.065, 0.0), (0.05, 0.08), (0.06, 0.14), (0.03, 0.22), (0.001, 0.32)], 10, G, cap_top=False)
             ng = lp.get("globes", 3) if lp["kind"] == "lantern3" else 1
             zg = pos3.z
             for k in range(ng):
                 ang = math.atan2(f.y, f.x) + (2 * math.pi * k / ng if ng > 2 else (k - 0.5) * math.pi)
                 dv = Vector((math.cos(ang), math.sin(ang)))
                 tip = c + dv * 0.55
-                arc = [(c.x + dv.x * 0.55 * u, c.y + dv.y * 0.55 * u, zg + 0.55 + 0.25 * math.sin(math.pi * u * 0.9)) for u in
-                       (0, 0.25, 0.5, 0.75, 1.0)]
-                m.tube(arc, 0.025, 4, "IW_Lamp_Post_Green")
-                # lantern: hexagonal glass body + dark cap
-                m.cyl((tip.x, tip.y, zg - 0.22), (tip.x, tip.y, zg + 0.22), 0.15, 6, "IW_Lamp_Lantern_Warm", r1=0.17,
-                      cap0=True, smooth=False)
-                m.cyl((tip.x, tip.y, zg + 0.22), (tip.x, tip.y, zg + 0.4), 0.21, 6, "IW_Lamp_Post_Green", r1=0.02,
-                      cap0=True, smooth=False)
-                m.cyl((tip.x, tip.y, zg + 0.4), (tip.x, tip.y, zg + 0.7), 0.012, 3, "IW_Lamp_Post_Green")
+                hook = lantern(m, tip, zg, ang + math.pi / 6)
+                # scroll arm: from the post, rising, curving over and down to the hanger above the lantern finial
+                arc = []
+                for i in range(9):
+                    u = i / 8
+                    q = c + dv * (0.06 + 0.49 * u)
+                    arc.append((q.x, q.y, zg + 0.62 + 0.22 * math.sin(math.pi * u * 0.92) - 0.06 * u))
+                m.tube(arc, 0.022, 6, G)
+                m.cyl((tip.x, tip.y, arc[-1][2]), hook, 0.008, 4, G, cap1=False)
+                # brace under the arm
+                b0 = c + dv * 0.07
+                b1 = c + dv * 0.32
+                m.tube([(b0.x, b0.y, zg + 0.38), (b1.x, b1.y, zg + 0.74)], 0.012, 4, G)
 
 
 # -------------------------------------------------------------------------------------------- base ground
@@ -1615,13 +2201,18 @@ def build(only=None):
     rail, track, cat = MB(), MB(), MB()
     build_railway(W, rail, track, cat)
     emit("Streets_Railway", [rail, track, cat], names=["Streets_Railway", "Streets_Railway_Track", "Streets_Railway_Wires"])
+    obst = Obstacles(W)
+    plan = route_plan(W, obst)
+    lg = plan["log"]
+    wlib.log("routing", obst.source, "arm shift", lg["arm_shift"], "tel out", lg["tel_out"], "reroutes", lg["reroutes"], "tel up", lg["tel_up"], "tight", len(lg["tight"]),
+             "cat dropped", lg["dropped_cat"], "drops moved", lg["drop_moved"], "drops re-poled", lg.get("drop_repoled", []), "drops removed", lg["drop_removed"], "orphans", lg["orphans"])
     poles, poles_d = MB(), MB()
     build_poles(W, poles, poles_d)
     emit("Streets_Poles", [poles, poles_d], names=["Streets_Poles", "Streets_Poles_detail"])
-    wires = MB()
-    nw = build_wires(W, wires)
+    wires, wires_d = MB(), MB()
+    nw = build_wires(W, wires, wires_d, plan)
     wlib.log("cables", nw)
-    emit("Streets_Wires", [wires])
+    emit("Streets_Wires", [wires, wires_d], names=["Streets_Wires", "Streets_Wires_detail"])
     lamps = MB()
     build_lamps(W, lamps)
     emit("Streets_Lamps", [lamps])

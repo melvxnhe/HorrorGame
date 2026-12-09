@@ -380,6 +380,25 @@
   ],
   "transparent": 0.42
  },
+ "IW_Car_GlassLOD": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.058,
+   0.064
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.9,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Car_GlassPrivacy": {
   "albedo": null,
   "color": [
@@ -1009,6 +1028,25 @@
    1.0
   ]
  },
+ "IW_Mark_122_Side": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_122/Streets_Mark_122_Color.png",
+  "color": [
+   0.6,
+   0.6,
+   0.59
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Mark_BikeArrow": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_BikeArrow/Streets_Mark_BikeArrow_Color.png",
   "color": [
@@ -1028,14 +1066,14 @@
    1.0
   ]
  },
- "IW_Mark_Green": {
-  "albedo": null,
+ "IW_Mark_BikeArrow_Side": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_BikeArrow/Streets_Mark_BikeArrow_Color.png",
   "color": [
-   0.27,
-   0.48,
-   0.32
+   0.6,
+   0.6,
+   0.59
   ],
-  "cutout": false,
+  "cutout": true,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,
@@ -1045,14 +1083,33 @@
   "tiling": [
    1.0,
    1.0
+  ]
+ },
+ "IW_Mark_Green": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaintWear/Streets_PaintWear_Color.png",
+  "color": [
+   0.3013,
+   0.5357,
+   0.3571
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   0.5,
+   0.5
   ]
  },
  "IW_Mark_Ochre": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaintWear/Streets_PaintWear_Color.png",
   "color": [
-   0.62,
-   0.5,
-   0.26
+   0.692,
+   0.558,
+   0.2902
   ],
   "cutout": false,
   "emission": null,
@@ -1062,16 +1119,16 @@
   "normal": null,
   "smoothness": 0.2,
   "tiling": [
-   1.0,
-   1.0
+   0.5,
+   0.5
   ]
  },
  "IW_Mark_Orange": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaintWear/Streets_PaintWear_Color.png",
   "color": [
-   0.86,
-   0.5,
-   0.12
+   0.9598,
+   0.558,
+   0.1339
   ],
   "cutout": false,
   "emission": null,
@@ -1081,8 +1138,8 @@
   "normal": null,
   "smoothness": 0.25,
   "tiling": [
-   1.0,
-   1.0
+   0.5,
+   0.5
   ]
  },
  "IW_Mark_Pref2": {
@@ -1099,6 +1156,25 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.25,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_Pref2_Side": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_Pref2/Streets_Mark_Pref2_Color.png",
+  "color": [
+   0.6,
+   0.6,
+   0.59
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
   "tiling": [
    1.0,
    1.0
@@ -1123,12 +1199,31 @@
    1.0
   ]
  },
- "IW_Mark_White": {
-  "albedo": null,
+ "IW_Mark_Tomare_Side": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Mark_Tomare/Streets_Mark_Tomare_Color.png",
   "color": [
-   0.88,
-   0.88,
-   0.85
+   0.6,
+   0.6,
+   0.59
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Mark_White": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaintWear/Streets_PaintWear_Color.png",
+  "color": [
+   0.9821,
+   0.9821,
+   0.9487
   ],
   "cutout": false,
   "emission": null,
@@ -1138,8 +1233,8 @@
   "normal": null,
   "smoothness": 0.25,
   "tiling": [
-   1.0,
-   1.0
+   0.5,
+   0.5
   ]
  },
  "IW_Pave_Concrete": {

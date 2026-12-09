@@ -5,7 +5,7 @@
    139.6956013
   ],
   "origin_heading": 49.0,
-  "version": 3,
+  "version": 4,
   "brief": "Tools/world/brief/iwatsuki-world-design-prompt.md",
   "generator": "Tools/world/layout/build_layout.py",
   "seed": 20261208,
@@ -15,7 +15,8 @@
    "Railway bearing 47 (brief ~40) so the line fits P4, P5, P6 and P12 within +-10 m.",
    "Core bounds are the bbox of meta.core_polygon (L-shaped walkable area), larger than the brief's 280 x 200 m estimate because P8/P9 lie 95 m east of P7.",
    "Shop names are invented (Tools/world/layout/NAMES.md); no house numbers, no nameplates.",
-   "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail."
+   "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail.",
+   "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md)."
   ],
   "core_polygon": [
    [
@@ -31982,14 +31983,15 @@
    "id": "pr_minivan_006",
    "kit": "Prop_Minivan",
    "pos": [
-    21.52,
+    156.22,
     0.0,
-    68.44
+    -45.73
    ],
-   "facing": 137.0,
+   "facing": 11.23,
    "variant": 9,
    "label": "I",
-   "color": "silver"
+   "color": "silver",
+   "u1r2_relocated": "pr_lockplate_007"
   },
   {
    "id": "pr_bicycleshelter_003",
@@ -32033,14 +32035,18 @@
    "id": "pr_minivan_007",
    "kit": "Prop_Minivan",
    "pos": [
-    78.99,
+    78.93,
     0.0,
-    -5.78
+    -6.07
    ],
    "facing": 11.23,
    "variant": 9,
    "label": "I",
-   "color": "white"
+   "color": "white",
+   "u1r2_nudge": [
+    -0.3,
+    0.0
+   ]
   },
   {
    "id": "pr_bicycle_008",
@@ -32072,14 +32078,18 @@
    "id": "pr_minivan_008",
    "kit": "Prop_Minivan",
    "pos": [
-    193.06,
+    192.99,
     0.0,
-    -28.5
+    -28.84
    ],
    "facing": 11.23,
    "variant": 3,
    "label": "I",
-   "color": "white"
+   "color": "white",
+   "u1r2_nudge": [
+    -0.35,
+    0.0
+   ]
   },
   {
    "id": "pr_keicar_013",
@@ -32409,14 +32419,18 @@
    "id": "pr_minivan_009",
    "kit": "Prop_Minivan",
    "pos": [
-    59.26,
+    59.02,
     0.0,
-    137.6
+    137.86
    ],
    "facing": 137.0,
    "variant": 5,
    "label": "I",
-   "color": "pale_blue"
+   "color": "pale_blue",
+   "u1r2_nudge": [
+    -0.35,
+    0.0
+   ]
   },
   {
    "id": "pr_bicycle_019",
@@ -32539,14 +32553,18 @@
    "id": "pr_minivan_010",
    "kit": "Prop_Minivan",
    "pos": [
-    59.59,
+    59.35,
     0.0,
-    91.51
+    91.77
    ],
    "facing": 317.0,
    "variant": 5,
    "label": "I",
-   "color": "pale_blue"
+   "color": "pale_blue",
+   "u1r2_nudge": [
+    0.35,
+    0.0
+   ]
   },
   {
    "id": "pr_keicar_028",
@@ -32785,14 +32803,18 @@
    "id": "pr_minivan_011",
    "kit": "Prop_Minivan",
    "pos": [
-    -32.85,
+    -33.5,
     0.0,
-    -41.7
+    -41.68
    ],
    "facing": 271.64,
    "variant": 5,
    "label": "I",
-   "color": "pink_beige"
+   "color": "pink_beige",
+   "u1r2_nudge": [
+    0.65,
+    0.0
+   ]
   },
   {
    "id": "pr_bicycle_030",
@@ -32863,14 +32885,18 @@
    "id": "pr_minivan_012",
    "kit": "Prop_Minivan",
    "pos": [
-    60.86,
+    60.97,
     0.0,
-    -45.59
+    -45.05
    ],
    "facing": 11.23,
    "variant": 9,
    "label": "I",
-   "color": "pale_blue"
+   "color": "pale_blue",
+   "u1r2_nudge": [
+    0.55,
+    0.0
+   ]
   },
   {
    "id": "pr_bicycle_032",
@@ -33018,14 +33044,18 @@
    "id": "pr_minivan_013",
    "kit": "Prop_Minivan",
    "pos": [
-    77.97,
+    77.48,
     0.0,
-    -67.43
+    -67.33
    ],
    "facing": 101.23,
    "variant": 9,
    "label": "I",
-   "color": "white"
+   "color": "white",
+   "u1r2_nudge": [
+    -0.5,
+    0.0
+   ]
   },
   {
    "id": "pr_bicycle_037",
@@ -34046,9 +34076,9 @@
    "id": "pr_minivan_015",
    "kit": "Prop_Minivan",
    "pos": [
-    203.59,
+    204.37,
     0.0,
-    -56.4
+    -57.51
    ],
    "facing": 235.0,
    "variant": 1,
@@ -34296,9 +34326,9 @@
    "id": "pr_minivan_016",
    "kit": "Prop_Minivan",
    "pos": [
-    373.15,
+    373.93,
     0.0,
-    62.33
+    61.22
    ],
    "facing": 55.0,
    "variant": 1,
@@ -34657,14 +34687,18 @@
    "id": "v_potted_003",
    "kind": "potted",
    "pos": [
-    22.3,
-    71.76
+    22.14,
+    71.61
    ],
    "height": 0.61,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 2,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    22.3,
+    71.76
+   ]
   },
   {
    "id": "v_potted_004",
@@ -34904,14 +34938,18 @@
    "id": "v_potted_022",
    "kind": "potted",
    "pos": [
-    170.96,
-    -42.15
+    170.2,
+    -42.0
    ],
    "height": 1.08,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 1,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    170.96,
+    -42.15
+   ]
   },
   {
    "id": "v_potted_023",
@@ -34930,14 +34968,18 @@
    "id": "v_potted_024",
    "kind": "potted",
    "pos": [
-    349.85,
-    56.1
+    350.15,
+    56.31
    ],
    "height": 1.09,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 3,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    349.85,
+    56.1
+   ]
   },
   {
    "id": "v_potted_025",
@@ -35021,27 +35063,35 @@
    "id": "v_potted_031",
    "kind": "potted",
    "pos": [
-    36.72,
-    68.07
+    37.51,
+    68.8
    ],
    "height": 0.75,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 4,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    36.72,
+    68.07
+   ]
   },
   {
    "id": "v_potted_032",
    "kind": "potted",
    "pos": [
-    43.62,
-    74.37
+    44.47,
+    75.16
    ],
    "height": 0.73,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 1,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    43.62,
+    74.37
+   ]
   },
   {
    "id": "v_potted_033",
@@ -35073,14 +35123,18 @@
    "id": "v_potted_035",
    "kind": "potted",
    "pos": [
-    60.16,
-    89.73
+    59.77,
+    89.37
    ],
    "height": 0.64,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 4,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    60.16,
+    89.73
+   ]
   },
   {
    "id": "v_potted_036",
@@ -35164,14 +35218,18 @@
    "id": "v_potted_042",
    "kind": "potted",
    "pos": [
-    58.86,
-    119.77
+    59.44,
+    119.15
    ],
    "height": 0.52,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 4,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    58.86,
+    119.77
+   ]
   },
   {
    "id": "v_potted_043",
@@ -35190,27 +35248,35 @@
    "id": "v_potted_044",
    "kind": "potted",
    "pos": [
-    64.33,
-    114.02
+    64.55,
+    114.23
    ],
    "height": 0.93,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 3,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    64.33,
+    114.02
+   ]
   },
   {
    "id": "v_potted_045",
    "kind": "potted",
    "pos": [
-    64.97,
-    113.34
+    65.33,
+    112.95
    ],
    "height": 0.52,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 5,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    64.97,
+    113.34
+   ]
   },
   {
    "id": "v_potted_046",
@@ -35594,26 +35660,34 @@
    "kind": "potted",
    "pos": [
     -46.82,
-    -14.04
+    -13.89
    ],
    "height": 0.47,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 3,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    -46.82,
+    -14.04
+   ]
   },
   {
    "id": "v_potted_076",
    "kind": "potted",
    "pos": [
-    379.51,
-    27.01
+    379.09,
+    27.62
    ],
    "height": 0.82,
    "radius": 0.3,
    "facing": 0.0,
    "variant": 1,
-   "label": "I"
+   "label": "I",
+   "u1r2_moved_from": [
+    379.51,
+    27.01
+   ]
   },
   {
    "id": "v_potted_077",
@@ -35788,40 +35862,52 @@
    "id": "v_pine_niwaki_003",
    "kind": "pine_niwaki",
    "pos": [
-    336.4,
-    46.09
+    335.31,
+    45.33
    ],
    "height": 2.51,
    "radius": 1.3,
    "facing": 145.0,
    "variant": 0,
-   "label": "V"
+   "label": "V",
+   "u1r2_moved_from": [
+    336.4,
+    46.09
+   ]
   },
   {
    "id": "v_pine_niwaki_004",
    "kind": "pine_niwaki",
    "pos": [
-    349.18,
-    54.96
+    348.08,
+    54.19
    ],
    "height": 3.44,
    "radius": 1.3,
    "facing": 145.0,
    "variant": 2,
-   "label": "V"
+   "label": "V",
+   "u1r2_moved_from": [
+    349.18,
+    54.96
+   ]
   },
   {
    "id": "v_pine_niwaki_005",
    "kind": "pine_niwaki",
    "pos": [
-    226.0,
-    -59.21
+    227.1,
+    -58.44
    ],
    "height": 3.27,
    "radius": 1.3,
    "facing": 325.0,
    "variant": 0,
-   "label": "V"
+   "label": "V",
+   "u1r2_moved_from": [
+    226.0,
+    -59.21
+   ]
   },
   {
    "id": "v_pine_niwaki_006",

@@ -122,3 +122,110 @@ rebuild ran while that render was in progress); the crown geometry in it is the 
 - Kit pieces are still one mesh each; colliders stay as now (trunk capsules by kind, `baked_trunks` unchanged).
 - Tree crowns have many more alpha-tested cards per pixel than before: check overdraw / frame time on the mound view on Windows.
 - Suggest Nature_MoundTrees and Nature_Weeds on light probes (not lightmapped), Nature_Mound lightmap-static as before.
+
+# Round 2 (2026-12-09): review SHOULDs Nature 1-3, bamboo and willow, weeds against the real streets world
+
+Rebuild unchanged: `/home/user/bpyvenv/bin/python Tools/world/blender/nature_build.py` (about 25 s, no errors, all budget
+asserts pass; textures and both JSON byte-identical on a second run, checked by md5). No downloads; everything procedural.
+
+## What changed
+
+**Nature 3 - weeds kept out of parked cars (nature_ground.py: new `car_footprints`, `Site`, `_placed`).** At build time the weeds
+read the layout `props` (Prop_KeiCar / Prop_Minivan / Prop_Car*, position and facing as the layout creator leaves them, so nudges
+are followed; an optional per-instance `pos` / `facing` / `offset` in Prop_Instances.json is honoured too), the FBX per prop id
+from `Prop_Instances.json` and its box from `Prop_Colliders.json` (`size` x / z, `center` offset). A weed is refused inside the box
++ 0.2 m + 0.5 x clump height (so a 0.6 m foxtail keeps 0.5 m away). The same test, with 4 cm + 0.3 x height, keeps weeds out of
+vending / pay machines, gas cylinders, water heaters, AC units, planters, the post box and garbage nets. A refused weed is still
+built into a scratch mesh, so the random sequence (and every other weed) does not change when a car moves. Result: 120 weed
+pieces skipped for cars, 22 for solid props; check: 0 of 60 cars has any weed vertex above 0.1 m inside its body box.
+
+**Integration 5 - weeds against the streets world now in the tree.** Measured first (round-1 weeds against the real
+`Streets_*`, `Bldg_*`, `Nature_Ground`, `Nature_Mound` meshes): 3 553 pieces
+floated 5-8 cm (the streets ground base lies at -0.08, the lot ground at -0.06, the lanes at -0.03; round 1 assumed 0), about 700 were buried: kerb and pavement-edge weeds 0.08-0.15 m (kerb tufts and pavement-edge weeds at z 0 inside the 0.15 m kerb / pavement), 326 stood inside block walls
+(about 326, 0.6-1.5 m under the coping). Now every weed goes through `Site.fix`: ray cast down onto the highest upward surface of those
+chunks within -0.6 / +0.45 m of the layout guess (not wires, lamps, paint, decals, `detail` parts); an upward ray from just above
+that ground that meets the back of a face means "inside a solid" (wall, pole, building): wall-foot weeds step out along their
+`away` direction (up to 0.32 m) until clear, others are dropped; a ground more than 0.2 m below the guess is an open catch-basin
+pit (dropped). Totals: 5 208 snapped, 114 moved out of a wall face, 214 dropped inside solids. Kerb tufts and moss now sit on the
+L-gutter apron against the kerb face (road edge - 0.035 m; round 1 put them 5 cm inside the kerb block); kerb-less edges grow
+beyond the 0.36 m covered U-gutter (+0.42 m) plus a few small tufts in the asphalt / U-wall joint (`edge_joint`),
+instead of on the gutter lids. Kerb tufts a little denser (one group per 1.2-3.2 m, 35 % moss strips). The build imports the
+world FBX (about 2 s); without the streets FBX (LFS pointers) the site only does the footprint test.
+Note for the lead: `nature_build.py` must run after the streets / buildings chunks and after the layout creator's car nudges.
+
+**Nature 1 - Kaizuka juniper (nature_lib.py: `tree_juniper`, new `bent_card`, `_rot`; nature_textures.py: new `_flame`,
+`q_juniper`).** The juniper quadrant of the LeafAtlas now holds two flame tufts in half-width cells (`JUNIPER_TUFT` rects): a
+twisting tongue with a lobed, irregular outline and 2-3 side tongues, fine scale sprigs, a darker throat and centre. The column
+is a dark lobed twisting core (set back to 0.78 R) carrying about 150 tufts (estimated from the spiral step; round 1 had flat card pairs) on 9 spirals
+that follow the twist. A tuft (0.40-0.58 m high, 0.25-0.4 m wide at the foot, smaller towards the top) = 3 bent cards crossed
+30-50 degrees apart about the tuft axis, each in two segments whose upper half curls further round the twist (row sides rotated
+0.2-0.45 rad), from either tongue and either mirror (4 shapes), plus a dark inner card behind the tuft whose normal points down
+and inwards, so the gaps between tufts read dark, not as sky or cardboard. Four tufts form the twisting tip.
+`bent_card` writes explicit triangles with the same diagonal on the front and back sheet: a twisted quad is not planar, and two
+sheets split along different diagonals cross each other by centimetres (this showed as self-shadowed cards with bright bars in
+the Cycles preview, and would z-fight / shadow-acne in Unity).
+
+**Nature 2 - the 1896 ginkgo (`tree_ginkgo`, new `tube_mod`, `chichi`).** Trunk radius 0.045 H + 0.05 (about 0.9 m at 19 m; 1.75 x that at the foot), built by `tube_mod`: 18 sides, rings every 0.35 m up to 7 m, 14 burls (gaussian bumps 14-32 % of the
+radius), bark fluting, five root buttresses at the foot. Chichi (乳, the hanging woody growths of old ginkgos): 3 under each of the
+three heavy low limbs and 4 on the trunk at 2-5.5 m. Three heavy low limbs at 3-5 m run out almost level and then rise, each with
+two leafy sub-limbs. Ascending laterals in golden-angle order from 0.30 H with spur clumps along their whole
+length (from 18 % of the length on the lower two thirds, every 1.15 m; round 1 had two clumps per limb), clump radius about 1.2 m,
+8 inner shade clumps along the leader. 11 cards per clump. Model 18.96 m high, crown radius 7.87 m (the widest reach is the low limbs).
+
+**Bamboo (`tree_bamboo`; `q_bamboo` redrawn).** The PlantAtlas bamboo cell is now a hanging spray (twig from the top centre,
+twiglets ending in drooping palmate fans of narrow leaves, all inside the cell; round 1 clipped at the cell edge). Culms rise
+from a tight clump and arch out (mixed heights, more splay); from 45 % of the height branch pairs leave the nodes alternating
+sides, rise and droop, with sprays hanging at the bend and at the tip; sprays on the whip tips; dead stubs at the foot. The
+foliage sits in tiers along the culms instead of a cloud of random cards. Mound bamboo (21 baked, detail 0.5): 9 culms, about 1.3 k tris each.
+
+**Weeping willow (`tree_willow`).** Leaning trunk forking at 0.34 H into 4-5 ascending scaffolds that arch over, second-order arcs
+out and down; 360 pendulous strands hang from the arching upper parts as curtains, each a 3-segment bent card (out from the
+twig, then nearly plumb, slight sway) carrying a quarter-width sub-rect of the strand cell (0.13-0.22 m wide), 30 % crossed by a
+second card. The opaque blob crown and its core are
+gone (airy crown, sky between the curtains).
+
+Not done: the cherry / broadleaf limb kinks (NIT 4), hedge and pine untouched.
+
+## Triangles (round 1 -> round 2)
+
+| Piece / chunk | round 1 | round 2 | instances (layout) |
+|---|---|---|---|
+| Tree_JuniperColumn | 1 214 | 4 538 | 5 |
+| Tree_Ginkgo | 3 960 | 7 792 | 1 |
+| Tree_WeepingWillow | 1 564 | 6 236 | 1 |
+| Tree_Bamboo | 2 128 | 5 616 | 0 (all 21 baked on the mound) |
+| other kit pieces | unchanged | unchanged | |
+| Nature_Mound | 4 195 | 4 195 | chunk |
+| Nature_MoundTrees | 128 030 | 140 386 | chunk (bamboo) |
+| Nature_Ground | 7 636 | 7 636 | chunk |
+| Nature_Weeds | 77 194 | 79 298 | chunk |
+| **chunks total** | **217 055** | **231 515** | budget 600 k |
+Instanced kit in the world: about 78 k -> about 103 k (+16.6 k junipers, +3.8 k ginkgo, +4.7 k willow). Nature total about
+295 k -> about 335 k (world budget 4.5 M). Every kit piece <= 8 k (ginkgo 7 792 is the largest).
+
+## Albedo means (alpha > 0.5 texels, Rec.709 luma, `calibrate()` per quadrant)
+
+| Texture cell | round 1 | round 2 | coverage r1 -> r2 |
+|---|---|---|---|
+| LeafAtlas q1 juniper (two flame tufts) | 0.237 | 0.237 (0 %) | 0.26 -> 0.27 |
+| PlantAtlas q2 bamboo (hanging spray) | 0.319 | 0.320 (+0.3 %) | 0.24 |
+| all other atlas cells, WeedAtlas, ground textures | | byte-identical | |
+
+## Renders (Captures/world/upgrade/, Cycles 960 x 540, eye 1.6 m, FOV 60, dusk light of preview.py)
+
+Same cameras as round 1: `nature_garden_r2.png` (pine, juniper, shrub), `nature_wallbase_r2.png`, `nature_wallbase2_r2.png`
+(the origin junipers, now behind the streets owner's block wall), `nature_mound_r2.png`, `nature_kit_r2.png` (sheet).
+New: `nature_juniper_r2.png` (two junipers at 2.6 / 4.2 m against the light) and `nature_juniperlit_r2.png` (same from the sun
+side), `nature_ginkgo_r2.png` (22 m) and `nature_ginkgotrunk_r2.png` (trunk, low limbs and chichi from 6 m),
+`nature_bamboo_r2.png` (bamboo and willow), `nature_carweeds_r2.png` / `nature_carweeds2_r2.png` (behind `pr_minivan_012` /
+`008`, the cars with the most weeds in round 1), `nature_kerb_r2.png` (R122 kerb foot from the carriageway).
+World views now load every Streets_* chunk and place props and vegetation with the lead's Snapper (`preview.Snapper`), so they are
+the integrated check of item 5: weeds stand on the apron, lids and ground base, none floating or buried, none through a car.
+
+## Gaps / notes
+
+- `nature_build.py` now depends on other owners' outputs (streets and buildings chunks, layout props): run it last.
+- In the lane views the strip between the U-gutter and the yard walls is the streets ground base (-0.08) and renders almost black
+  at dusk; the weeds there are correctly on it but barely visible (streets owner's surface, not changed).
+- Ginkgo crown spread: check against the review target in the integrated view; the kit is scaled by the layout height in Unity.
+- The juniper column has about 4 x the alpha cards of round 1 (5 instances): check overdraw on Windows at the origin lane.

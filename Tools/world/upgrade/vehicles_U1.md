@@ -80,3 +80,40 @@ yellow for kei, white/green text for the others, top line blank, bottom line "�
 - Truck: no ladder rack, plain bed (no load); bed gates are body colour (typical), guard frame bars are boxes.
 - streets_cars_textures.py is not called by streets_build.py (streets owner's file); the lead's texture pass must run it, or the
   streets owner can add `import streets_cars_textures; streets_cars_textures.main()` next to `streets_textures.main()`.
+
+## Round 2 (2026-12-09, fixes for REVIEW_U1_1 "Vehicles" and "Integration" 1(a))
+
+Built by the full `streets_build.py` (textures + kit + world, exit 0, budget check ok). Renders from the exported FBX (LOD0 unless
+noted), Cycles 24-32 samples, back faces culled, registry transparency applied. The round-1 render script was not kept; the cameras
+were rebuilt to match the round-1 framing (same car, same side, kerb on the car's left).
+
+| Review item | Fix |
+|---|---|
+| MUST 1 wheels inside-out | `CarMB.lathe` normal sign fixed (`want = radial * dt - axis * dr`). New `wheel_winding()` ray test (axial outer side, inner sidewall band, radial tread; faces of each wheel cylinder isolated) runs on LOD0 and LOD1 of every car inside `CarKit.to_objects`, so every `streets_build` checks it and stops (`SystemExit`) below 0.95. Result on the exported FBX: 40/40 wheels LOD0 and LOD1, front-face fraction 1.000 on all straight wheels, worst 0.976 (steered front wheels: rays grazing the flattened contact patch). Sanity: the same test on a fully flipped mesh gives 0.000. |
+| MUST 2 rear plates mirrored | `plate()` flips u at the rear. `vehicles_rears_r2.png`: tall wagon, minivan, hatch read "お ・・・7", seal cap on the viewer's left bolt. |
+| MUST 3 headlamps | Real recesses: the body loft is cut with an exact boolean (`Car.cut`, cutters wrapped on the body outline, `cut_specs`). Headlamp: 16 mm deep recess whose top follows the bonnet edge and wraps 90-140 mm round the corner; lens 12 mm inside the body surface, 7 mm dark gap all round (floor and lens sides), no proud frame; a modelled projector unit (chrome barrel, lens disc, atlas cell `proj`) at the painted cup. Tall wagon: nose raised (bonnet 1.02-1.07, R1.3), lamp top 0.985 inner / 0.95 outer, 0.20 tall. Height wagon: new horizontal wrapping lamp 0.12 tall (`head_wide` atlas cell: projector cup + fluted horizontal reflector + amber), so its face differs from the tall wagon (NIT 9). Grille: an opening 22-28 mm deep with the grille texture on its floor (no pad). Tail lamps: 12 mm recess, lens 5 mm in, 6 mm gap (were 10 mm proud). Rear plate: 22 mm recess in the tailgate, plate lamp in its top. |
+| SHOULD 4 hatch nose | The ripple was the roof clamp `T = max(top, belt + 0.06)` at the nose: profiles now keep top >= belt + 0.062 everywhere. Bonnet 0.95 m long, 0.85-0.90 high, front face straight down to the bumper (rake 0.06); slim upper grille slot; lower grille 0.90 x 0.18 m, 28 mm deep, in the bumper (rectangular, not trapezoid); plate on a black plinth in front of it; rear quarter glass (privacy) behind the rear door. |
+| SHOULD 5 rear bumper / arch, tyre inset | Bumper sweep ends per profile row 30 mm before the wheel-arch circle at that height (front and rear), so the side end follows the arch; the end caps' lowest strip under the bumpers is under-body black (was a white apron). Tyre outer face 22 mm inside the body side: visual track `min(track, W - 0.052 - tyre width)` = kei 1.268 (catalogue 1.305), minivan 1.473 (1.50), hatch 1.458 (1.49): **deviation from R1.1 for the look, lead to log in DECISIONS**. Arch liner wall moved in to stay clear of the steered tyre. |
+| SHOULD 6 minivan front | Bonnet 0.99-1.05, flat to the cowl; grille is a 28 mm deep opening with a dark honeycomb floor and three chrome bars inside the opening. |
+| SHOULD 7 performance | LOD1 per car (`<name>_LOD1`, exported with `<name>_LOD0` in the same FBX through the lead's `to_objects` hook): coarse loft (~45 stations, 9-point half ring), flush opaque glass `IW_Car_GlassLOD` (new, registry), flush lamp/grille decals, 12-sided wheels with one face disc, no interior, handles, wipers, under-body parts. `IW_Car_Trim` and `IW_Car_Interior` faces are folded into the `IW_Car_Detail` atlas (flat swatches `black`, new `interior`): LOD0 6 materials (truck 5), LOD1 5 materials, LOD1 has no transparent material. Kept names: IW_Car_Body (swap slot), IW_Car_Glass, IW_Car_GlassPrivacy, IW_Car_Headlamp, IW_Car_TailLamp. |
+| NIT 8 collider width | `CarKit.collider` holds the body box (body width + 0.05, mirrors ignored, height clipped at 2.2, Unity kit frame) - e.g. kei 1.525 x 1.825 x 3.418. **Needs the lead/streets owner:** `streets_kit.build` still calls `footprint_collider(LOD0)` (mirror-wide, 1.89 m); one line there, `colliders[name] = getattr(m, "collider", None) or footprint_collider(ob)`, applies it. |
+| NIT dirt band, truck ladder rack | Not done (a dirt band needs a second body material or vertex colours; the colour swap slot stays one material). |
+| Integration 1(a) | `plan_instance`: `FIT_HATCH` = pr_minivan_007-010 (reviewer-tested) plus a general deterministic rule: a minivan whose 4.73 x 1.83 m body rectangle overlaps a layout building footprint while the hatch's does not becomes a hatch (`car_clashes`, SAT test on `layout.buildings`). On the layout as nudged by the layout owner at build time the rule itself fires only for 010 (on the earlier positions also for 006, 012, 013); the list covers 007-010 regardless. Kit mix now: KeiCar 16, T2 14, B 5, B2 2, Truck 4, Van 3; Minivan 5, Minivan_2 3, Hatch 2, Hatch2 6. No kei car overlaps a building rectangle. Yard walls / gate posts are not in the layout, so the lead's clearance check (review 1(b)) is still needed. |
+
+Triangles (LOD0 / LOD1), budget 20 k: KeiCar 13 402 / 2 294, KeiCar_T2 13 626 / 2 294, KeiCar_B 12 882 / 2 184, KeiCar_B2 13 106 / 2 184,
+KeiCar_Van 13 188 / 2 108, KeiCar_Truck 9 082 / 1 570, Minivan 15 160 / 2 642, Minivan_2 14 936 / 2 642, Car_Hatch 13 646 / 2 472,
+Car_Hatch2 13 870 / 2 472. (The boolean recesses cost ~1.5 k; paid back by 14 instead of 18 arch stations, 0.18 m loft spacing,
+coarser bumper sweeps and one bench per rear seat row.)
+
+Textures (`streets_cars_textures.py`, run by `streets_build`): CarLamps atlas re-packed (head_round 128 px, new `head_wide`, `proj`);
+CarDetail gets an `interior` swatch. Small-part atlases only, no big-surface albedo involved.
+
+Note for the lead (Unity): `IwWorldConfig.KitLod0ScreenHeight = 0.22` switches a 1.8 m kei car to LOD1 at about 7 m (FOV 60). LOD1
+has flush lamps and no interior; 0.10-0.12 (13-15 m) would hide the switch better.
+
+Renders: `Captures/world/upgrade/vehicles_{front34,side,rear34}_r2.png` (KeiCar, KeiCar_B, Minivan; 3 x 480 x 270),
+`vehicles_row_r2.png`, `vehicles_row_mixed_r2.png` (960 x 540), `vehicles_wheels_r2.png` (hubcap / steel / alloy close-ups),
+`vehicles_rears_r2.png` (straight rear close-ups, readable plates), `vehicles_fronts_r2.png` (all six faces), `vehicles_lod1_r2.png`.
+
+Known gaps after round 2: the hatch is still an upright, slightly 1990s silhouette (tall glasshouse at real 1.495 m height); lower
+grilles are rectangles, not trapezoids; no dirt band, fuel flap, ladder rack; glass single-sided (unchanged).

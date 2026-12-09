@@ -71,14 +71,20 @@ reg("IW_Lot_Soil", W, tex("Soil"), tex("Soil", "Normal"), 0.05, tile=3.0, pv=(0.
 reg("IW_Lot_Concrete", W, tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=3.0, pv=(0.58, 0.58, 0.56))
 reg("IW_Rail_Ballast", W, tex("Ballast"), tex("Ballast", "Normal"), 0.05, tile=2.0, pv=(0.36, 0.34, 0.31), surface="Grass")
 # road markings (W§5): paint a few mm above the road
-reg("IW_Mark_White", (0.88, 0.88, 0.85), smooth=0.25)
-reg("IW_Mark_Orange", (0.86, 0.5, 0.12), smooth=0.25)
-reg("IW_Mark_Green", (0.27, 0.48, 0.32), smooth=0.2)
-reg("IW_Mark_Ochre", (0.62, 0.5, 0.26), smooth=0.2)
+# U1 round 2 (review Streets 3): lines tint a greyscale wear texture (mean 0.896, 2 m tile; u across, v along), so the mean colour
+# stays the round-1 flat colour: tint = colour / 0.896
+PW = 0.896
+reg("IW_Mark_White", tuple(min(1.0, c / PW) for c in (0.88, 0.88, 0.85)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.88, 0.88, 0.85))
+reg("IW_Mark_Orange", tuple(min(1.0, c / PW) for c in (0.86, 0.5, 0.12)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.86, 0.5, 0.12))
+reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.27, 0.48, 0.32)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.27, 0.48, 0.32))
+reg("IW_Mark_Ochre", tuple(min(1.0, c / PW) for c in (0.62, 0.5, 0.26)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.62, 0.5, 0.26))
 reg("IW_Mark_Tomare", W, tex("Mark_Tomare"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Pref2", W, tex("Mark_Pref2"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_122", W, tex("Mark_122"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_BikeArrow", W, tex("Mark_BikeArrow"), smooth=0.25, cutout=True, pv=(0.16, 0.37, 0.75))
+# U1 round 2: the "_Side" layer 2.5 mm under each road text (same cut-out, darker): reads as the paint edge
+for _n, _pv in (("Tomare", (0.88, 0.88, 0.85)), ("Pref2", (0.88, 0.88, 0.85)), ("122", (0.88, 0.88, 0.85)), ("BikeArrow", (0.16, 0.37, 0.75))):
+    reg("IW_Mark_%s_Side" % _n, (0.6, 0.6, 0.59), tex("Mark_" + _n), smooth=0.2, cutout=True, pv=tuple(c * 0.6 for c in _pv))
 # walls and fences (W§3.1, W§3.2, W§3.5, W§3.6, W§5)
 reg("IW_Wall_Block", W, tex("BlockWall"), tex("BlockWall", "Normal"), 0.08, tile=1.6, pv=(0.56, 0.56, 0.53))
 reg("IW_Wall_BlockRusty", W, tex("BlockWallRusty"), tex("BlockWallRusty", "Normal"), 0.08, tile=1.6, pv=(0.5, 0.43, 0.38))
@@ -484,6 +490,51 @@ class MB:
         ob = wlib.new_object(name, self.bm, self.mats, collection)
         self.bm = None
         return ob
+
+
+# ------------------------------------------------------------------------------------------------ U1 round 2: bevelled solids for kit
+def loft_rings(m, rings, mat, cap0=True, cap1=True, smooth=False, mats=None, cap_mat=None):
+    """Skin consecutive closed rings (lists of 3D points of equal length, counter-clockwise seen from the cap1 side); end caps optional."""
+    vs = [[m.v(Vector(q)) for q in r] for r in rings]
+    n = len(rings[0])
+    for k in range(len(vs) - 1):
+        mt = mats[k] if mats else mat
+        if mt is None:
+            continue
+        for i in range(n):
+            j = (i + 1) % n
+            m.face(None, mt, None, smooth=smooth, verts=[vs[k][i], vs[k][j], vs[k + 1][j], vs[k + 1][i]])
+    if cap0:
+        m.face(None, cap_mat or mat, None, verts=list(reversed(vs[0])))
+    if cap1:
+        m.face(None, cap_mat or mat, None, verts=vs[-1])
+
+
+def bev_box(m, center, size, mat, bev=0.01, rot_z=0.0, top=True, bottom=False, bev_bottom=False, mats=None):
+    """Box with chamfered vertical edges and a chamfered top edge (and bottom edge if bev_bottom): 16 sides + caps. center = (x, y, z of
+    the middle). mats = per-band materials (bottom bevel, sides, top bevel)."""
+    cx, cy, cz = center
+    hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
+    c, s = math.cos(rot_z), math.sin(rot_z)
+
+    def ring(ins, z):
+        x0, x1, y0, y1 = -hx + ins, hx - ins, -hy + ins, hy - ins
+        b = bev
+        pts = [(x0 + b, y0), (x1 - b, y0), (x1, y0 + b), (x1, y1 - b), (x1 - b, y1), (x0 + b, y1), (x0, y1 - b), (x0, y0 + b)]
+        return [(cx + x * c - y * s, cy + x * s + y * c, cz + z) for x, y in pts]
+    rings, bands = [], []
+    if bev_bottom:
+        rings += [ring(bev, -hz), ring(0, -hz + bev)]
+        bands.append("bb")
+    else:
+        rings.append(ring(0, -hz))
+    rings += [ring(0, hz - bev), ring(bev, hz)]
+    bands += ["side", "tb"]
+    mm = None
+    if mats:
+        mm = [mats.get(b, mat) for b in bands]
+    loft_rings(m, rings, mat, cap0=bottom, cap1=top, mats=mm, cap_mat=None)
+    return rings
 
 
 # ------------------------------------------------------------------------------------------------ 2D polyline maths

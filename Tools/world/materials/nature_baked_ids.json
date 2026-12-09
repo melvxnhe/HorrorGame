@@ -987,9 +987,9 @@
  },
  "kit": {
   "Tree_JuniperColumn": {
-   "tris": 1214,
-   "model_height": 2.891,
-   "model_radius": 0.852,
+   "tris": 4538,
+   "model_height": 2.869,
+   "model_radius": 0.721,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn.fbx",
    "kind": "juniper_column",
    "note": "clipped columnar Kaizuka juniper, W§3.1"
@@ -1003,17 +1003,17 @@
    "note": "cloud-pruned pine, W§3.6"
   },
   "Tree_WeepingWillow": {
-   "tris": 1564,
-   "model_height": 6.431,
-   "model_radius": 2.441,
+   "tris": 6236,
+   "model_height": 5.681,
+   "model_radius": 3.273,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
    "kind": "weeping_willow",
    "note": "young weeping willow, W§3.6"
   },
   "Tree_Ginkgo": {
-   "tris": 3960,
-   "model_height": 18.916,
-   "model_radius": 8.24,
+   "tris": 7792,
+   "model_height": 18.955,
+   "model_radius": 7.873,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
    "kind": "ginkgo",
    "note": "large old ginkgo by the bell tower, W§3.7"
@@ -1043,9 +1043,9 @@
    "note": "camphor / oak-like round crown"
   },
   "Tree_Bamboo": {
-   "tris": 2128,
-   "model_height": 8.184,
-   "model_radius": 3.736,
+   "tris": 5616,
+   "model_height": 7.342,
+   "model_radius": 3.548,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo.fbx",
    "kind": "bamboo",
    "note": "bamboo clump"
@@ -1120,7 +1120,7 @@
    "tris": 4195
   },
   "Nature_MoundTrees": {
-   "tris": 128030,
+   "tris": 140386,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -1136,19 +1136,27 @@
    "tris": 7636
   },
   "Nature_Weeds": {
-   "tris": 77194,
+   "tris": 79402,
    "groups": {
     "railway": 1193,
     "lots": 730,
     "walls": 207,
     "yard_walls": 276,
-    "edge": 684,
-    "back": 462,
-    "kerb": 146,
-    "kerb_moss": 129,
-    "poles": 47
+    "edge": 686,
+    "edge_joint": 251,
+    "back": 458,
+    "kerb": 244,
+    "kerb_moss": 116,
+    "poles": 46
+   },
+   "site": {
+    "moved_out": 114,
+    "skip_car": 111,
+    "skip_inside": 214,
+    "skip_solid": 22,
+    "snapped": 5215
    }
   }
  },
- "chunk_tris_total": 217055
+ "chunk_tris_total": 231619
 }

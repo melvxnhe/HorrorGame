@@ -28,6 +28,8 @@ def main():
     if "--notex" not in sys.argv:
         import streets_textures
         streets_textures.main()
+        import streets_cars_textures          # U1: car textures (vehicles owner)
+        streets_cars_textures.main()
     wlib.reset_scene()
     kit_tris, kit_mats = streets_kit.build()
     wlib.reset_scene()

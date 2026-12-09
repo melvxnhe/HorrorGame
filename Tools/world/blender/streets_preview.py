@@ -8,7 +8,8 @@ Prop_Instances.json swaps, and renders one view at a time at <= 960 x 540.
   /home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py origin west mound crossing plaza p1 rail
   options: --out DIR (default /tmp/streets_preview), --noothers (skip Bldg_/Nature_ chunks),
            --cycles (small Cycles render, sun + sky, 24 samples), --suffix S (file name streets_<view><S>.png)
-  U1 close-ups: u_pole u_pole2 u_kerb u_wall u_wall2 u_vend u_street
+  U1 close-ups: u_pole u_pole2 u_kerb u_wall u_wall2 u_vend u_street; round 2: u_paint u_tomare u_lamp u_lantern u_wire u_wire2
+  wire check (review U1-1 Streets 1):  streets_preview.py wirecheck   -> wire / pole-detail faces inside building meshes
 """
 import glob
 import json
@@ -69,6 +70,13 @@ VIEWS = {
     "u_wall2": (-21.0, 22.6, 345.0, -6.0, 60.0),      # P1 rusty block wall (1.4 m, buttresses) from the empty lot
     "u_vend": (81.8, -10.9, 11.0, -6.0, 60.0),        # Route 122 vending machines at 3 m
     "u_street": (0.0, 0.0, 100.0, -3.0, 60.0),        # Route 122 east from the origin spawn: road surface, kerb line
+    # round 2 (Tools/world/upgrade/streets_U1.md "Round 2")
+    "u_paint": (-22.6, 8.6, 282.0, -24.0, 60.0),      # Route 122 stop line + P1 zebra: raised worn paint, side faces
+    "u_tomare": (22.6, 149.0, 137.0, -20.0, 60.0),    # 止まれ + stop line on the P6 cross road (worn cut-out text, side layer)
+    "u_lamp": (-28.6, 9.6, 316.0, 54.0, 24.0),        # pole_r122_L00 arm lamp head from below
+    "u_lantern": (213.2, -53.4, 315.0, 28.0, 50.0),   # Pref Rd 2 lantern post lamp_pref2_lantern_L00
+    "u_wire": (95.0, -17.5, 62.0, 22.0, 60.0),        # Route 122 north side: telecom on a road-side comms arm past b_r122n_06
+    "u_wire2": (-38.0, 26.0, 20.0, 22.0, 60.0),       # rail road start: pole_rail_road_R00 without the span along the apartment (fed from pole_r122_L00 behind the camera)
 }
 
 
@@ -244,9 +252,18 @@ def cycles_materials(reg):
             continue
         if not r.get("albedo"):
             bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(r.get("color") or [0.5] * 3), 1.0)
-        else:
-            bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(r.get("color") or [1, 1, 1]), 1.0) \
-                if not bsdf.inputs["Base Color"].is_linked else bsdf.inputs["Base Color"].default_value
+        elif not bsdf.inputs["Base Color"].is_linked:
+            bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(r.get("color") or [1, 1, 1]), 1.0)
+        elif any(abs(c - 1.0) > 1e-3 for c in (r.get("color") or [1, 1, 1])):
+            # round 2: albedo x tint (the registry colour multiplies the texture, as in Unity's Standard shader)
+            src = bsdf.inputs["Base Color"].links[0].from_socket
+            mx = nt.nodes.new("ShaderNodeMix")
+            mx.data_type = "RGBA"
+            mx.blend_type = "MULTIPLY"
+            mx.inputs["Factor"].default_value = 1.0
+            nt.links.new(src, mx.inputs[6])
+            mx.inputs[7].default_value = (*wlib.srgb_to_linear(r["color"]), 1.0)
+            nt.links.new(mx.outputs[2], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 1.0 - 0.8 * float(r.get("smoothness", 0.1))
         if r.get("transparent") is not None:
             tn = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
@@ -307,16 +324,30 @@ def render(path):
     wlib.log("preview", path)
 
 
-def kit_sheet(out, tw=240, th=180, cols=4, rows=3):
-    """Each Prop_ piece rendered alone (front-left, from above), composed into 960 x 540 contact sheets."""
+def kit_sheet(out, tw=240, th=180, cols=4, rows=3, only=None, cycles=False, suffix="", kit_dir=None):
+    """Each Prop_ piece rendered alone (front-left, from above), composed into 960 x 540 contact sheets. Round 2: `only` = list of kit
+    names (command line kit:Prop_A,Prop_B), --cycles, --suffix, --kitdir DIR (e.g. a copy of the old kit for a before sheet)."""
     from PIL import Image, ImageDraw
     from mathutils import Vector
     wlib.reset_scene()
+    kd = wlib.KIT_DIR
+    if kit_dir:
+        wlib.KIT_DIR = kit_dir
     lib, coll = kit_library("Prop_")
+    wlib.KIT_DIR = kd
+    if only:
+        for o in coll.objects:
+            o.hide_render = True
+        lib = {k: v for k, v in lib.items() if k in only}
     bpy.context.scene.collection.children.link(coll)
-    dress_materials(load_registry())
-    setup_render(tw, th)
-    bpy.context.scene.world.color = (0.55, 0.58, 0.62)
+    reg = load_registry()
+    dress_materials(reg)
+    if cycles:
+        cycles_materials(reg)
+        setup_cycles(tw, th, samples=32)
+    else:
+        setup_render(tw, th)
+        bpy.context.scene.world.color = (0.55, 0.58, 0.62)
     import bmesh
     me = bpy.data.meshes.new("g")
     bm = bmesh.new()
@@ -356,8 +387,38 @@ def kit_sheet(out, tw=240, th=180, cols=4, rows=3):
         sheet = Image.new("RGB", (cols * tw, rows * th), (40, 40, 40))
         for i, im in enumerate(tiles[k:k + per]):
             sheet.paste(im, ((i % cols) * tw, (i // cols) * th))
-        sheet.save(os.path.join(out, "streets_kit_%d.png" % (k // per)))
+        sheet.save(os.path.join(out, "streets_kit_%d%s.png" % (k // per, suffix)))
     os.remove(tmp)
+
+
+def wire_check(zmin=5.75):
+    """Round 2: overlap of Streets_Wires / Streets_Poles_detail triangles with every building mesh (b_<id>, b_<id>_detail) from the
+    exported FBX (the reviewer's U1-1 test): objects hit above `zmin` and at any height."""
+    from mathutils.bvhtree import BVHTree
+    wlib.reset_scene()
+    coll = bpy.data.collections.new("wc")
+    bpy.context.scene.collection.children.link(coll)
+    d = {}
+    for p in sorted(glob.glob(os.path.join(wlib.WORLD_DIR, "Bldg_*.fbx"))) + [os.path.join(wlib.WORLD_DIR, "Streets_Wires.fbx"),
+                                                                             os.path.join(wlib.WORLD_DIR, "Streets_Poles.fbx")]:
+        for o in import_fbx(p, coll):
+            if o.type == "MESH":
+                mw = o.matrix_world
+                vs = [mw @ v.co for v in o.data.vertices]
+                ps = [q.vertices[:] for q in o.data.polygons]
+                d[o.name.split(".")[0]] = (BVHTree.FromPolygons(vs, ps), vs, ps)
+    for s in ("Streets_Wires", "Streets_Poles_detail", "Streets_Poles"):
+        t, vs, ps = d[s]
+        high, low = [], []
+        for k, (bt, _, _) in sorted(d.items()):
+            if not k.startswith("b_"):
+                continue
+            ov = t.overlap(bt)
+            if not ov:
+                continue
+            zz = [min(vs[i].z for i in ps[a]) for a, _ in ov]
+            (high if max(zz) > zmin else low).append((k, round(max(zz), 2)))
+        print("[wirecheck] %s: objects hit above %.2f m: %d %s; lower: %d %s" % (s, zmin, len(high), high, len(low), low))
 
 
 def world_views(views, out, others=True, cycles=False, suffix=""):
@@ -405,8 +466,18 @@ if __name__ == "__main__":
         del args[i:i + 2]
     args = [a for a in args if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
+    kitdir = None
+    if "--kitdir" in sys.argv:
+        kitdir = sys.argv[sys.argv.index("--kitdir") + 1]
+        args = [a for a in args if a != kitdir]
     if "kit" in args:
-        kit_sheet(out)
+        kit_sheet(out, cycles=cycles, suffix=suffix, kit_dir=kitdir)
         args.remove("kit")
+    for a in [a for a in args if a.startswith("kit:")]:
+        kit_sheet(out, only=a[4:].split(","), cycles=cycles, suffix=suffix, kit_dir=kitdir)
+        args.remove(a)
+    if "wirecheck" in args:
+        wire_check()
+        args.remove("wirecheck")
     if args:
         world_views(args, out, others, cycles, suffix)

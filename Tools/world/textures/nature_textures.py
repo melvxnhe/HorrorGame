@@ -4,7 +4,7 @@ Run:  /home/user/bpyvenv/bin/python Tools/world/textures/nature_textures.py
 Writes Assets/Iwatsuki/Art/Textures/Nature_<Name>/Nature_<Name>_Color.png (RGBA for the cutout atlases).
 
 Atlases (2 x 2 quadrants of 512 px, UV rects in nature_lib.QUAD):
-  Nature_LeafAtlas   q0 broadleaf cluster (zelkova/oak/camphor/cherry), q1 juniper scale foliage, q2 pine needle tufts,
+  Nature_LeafAtlas   q0 broadleaf cluster (zelkova/oak/camphor/cherry), q1 two juniper flame tufts (half cells), q2 pine needle tufts,
                      q3 ginkgo fan leaves (green, mid-August, W§1)
   Nature_PlantAtlas  q0 grass blades, q1 weeds (foxtail, broad weeds, small flowers), q2 bamboo leaf spray, q3 willow strands
 Tileable: Nature_Bark, Nature_BambooCulm, Nature_FoliageDense, Nature_LeafLitter, Nature_Soil, Nature_DirtGrass, Nature_Stone,
@@ -199,25 +199,59 @@ def q_broadleaf(rng):
     return im
 
 
+def _flame(d, rng, base, cx, y0, h, w, twist, tone=1.0, sub=True, n=None):
+    """One Kaizuka flame tongue rising from (cx, y0) (image y grows down) with height h and base width w: an S-twisting centre
+    line, a lobed irregular outline (sprig lobes alternate left / right with the twist), scale sprigs drawn back to front,
+    dark in the throat and along the centre, lit at the lobe edges and the curling tip; optional side tongues curling up."""
+    ph = rng.uniform(0, 6.28)
+    lob = [(rng.uniform(5.0, 9.0), rng.uniform(0, 6.28), rng.uniform(0.10, 0.22)) for _ in range(3)]
+
+    def centre(t):
+        return cx + w * (0.32 * math.sin(t * 3.0 * twist + ph) * (1 - 0.4 * t) + 0.42 * twist * t * t)
+
+    def width(t):
+        env = (1 - t) ** 0.7 * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 2.6)))
+        lobes = 1 + sum(a * math.sin(t * f * 6.28 / 3 + p_) for f, p_, a in lob)
+        return w * 0.5 * env * max(0.35, lobes)
+    if sub:     # side tongues first (behind the main one)
+        for k in range(rng.randint(2, 3)):
+            t0 = rng.uniform(0.12, 0.5)
+            side = 1 if k % 2 == 0 else -1
+            sx = centre(t0) + side * width(t0) * 0.7
+            _flame(d, rng, base, sx, y0 - t0 * h, h * rng.uniform(0.35, 0.5), w * rng.uniform(0.45, 0.6),
+                   twist * rng.uniform(0.6, 1.2) + side * 0.5, tone * 0.9, sub=False, n=int((n or 3000) * 0.35))
+    n = n or 3000
+    for k in range(n):
+        t = rng.random() ** 0.8
+        u = rng.gauss(0, 0.5)
+        if abs(u) > 1.05:
+            continue
+        ww = width(t)
+        c = centre(t)
+        x = c + u * ww
+        y = y0 - t * h
+        edge = abs(u)                    # 0 centre .. 1 outline
+        lit = (0.78 + 0.18 * t + 0.22 * edge ** 1.5 + rng.uniform(-0.1, 0.1)) * tone
+        if (u > 0) == (math.sin(t * 9.0 * twist + ph) > 0):
+            lit *= 1.12                  # the side of each lobe that faces up / out
+        L = rng.uniform(0.012, 0.022) * Q * (1 - 0.3 * t)
+        slope = (centre(min(1, t + 0.02)) - c) / max(1e-3, 0.02 * h)
+        a = -math.pi / 2 + math.atan(slope) + u * 0.7 + rng.uniform(-0.3, 0.3)
+        d.polygon(leaf_poly(x, y, L, L * 0.6, a, pts=4, tip=0.6), fill=jitter_col(rng, base, 0.035, lit) + (255,))
+
+
 def q_juniper(rng):
-    """Kaizuka juniper flame tuft: a twisted flame of scale-leaf sprigs rising from the bottom, 2 smaller side flames."""
+    """Kaizuka juniper (U1 round 2, REVIEW_U1_1 Nature 1): two flame tufts side by side, each in a half-width cell
+    (nature_lib.JUNIPER_TUFT rects): a twisting tongue with irregular lobed outline and 2-3 side tongues, dark throat and
+    centre, lit lobe edges. The column is built of crossed, bent cards of these (nature_lib.tree_juniper)."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     base = (0.20, 0.31, 0.13)
-    flames = [(0.5, 0.97, 0.92, 0.17, 1.0), (0.28, 0.97, 0.55, 0.10, 0.8), (0.72, 0.97, 0.62, 0.11, 0.85)]
-    for fx, fy, fh, fw, tone in flames:
-        twist = rng.uniform(0.6, 1.2) * (1 if rng.random() < 0.5 else -1)
-        n = int(2600 * fh)
-        for k in range(n):
-            t = rng.random() ** 0.85
-            w = fw * Q * (1 - t) ** 0.65 * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 3)))
-            cx = fx * Q + math.sin(t * 4.0 * twist + 0.5) * Q * 0.05 * (1 - t) + twist * t * t * Q * 0.08
-            x = cx + rng.gauss(0, 0.45) * w
-            y = fy * Q - t * fh * Q
-            depth = 0.70 + 0.40 * t + 0.25 * (1 - abs(x - cx) / max(w, 1)) * 0 + rng.uniform(-0.1, 0.1)
-            L = rng.uniform(0.022, 0.040) * Q
-            a = -math.pi / 2 + (x - cx) / max(w, 1) * 0.55 + twist * 0.25 + rng.uniform(-0.35, 0.35)
-            d.polygon(leaf_poly(x, y, L, L * 0.55, a, pts=4, tip=0.6), fill=jitter_col(rng, base, 0.04, depth * tone) + (255,))
+    for k in range(2):        # each tuft drawn in its own half cell (no spill into the neighbour)
+        half = Image.new("RGBA", (Q // 2, Q), (0, 0, 0, 0))
+        tw = (0.8 + 0.3 * k) * (1 if k == 0 else -1)
+        _flame(ImageDraw.Draw(half), rng, base, Q * 0.25, Q * 0.985, Q * 0.93, Q * 0.29, tw, 1.0, sub=True, n=7000)
+        im.paste(half, (k * Q // 2, 0), half)
     return im
 
 
@@ -583,23 +617,42 @@ def atlas(name, makers, seed, targets=None, cols=2, rows=2, cell=Q, out_cell=102
 
 
 def q_bamboo(rng):
+    """Bamboo leaf spray (U1 round 2), hung from the top centre of the cell (the card hangs from its branch tip): a twig curving
+    down and out, 3-4 side twiglets, each ending in a drooping palmate fan of 4-7 narrow lanceolate leaves (Phyllostachys);
+    back leaves darker. Everything stays inside the cell (round 1 clipped at the cell edge)."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     base = (0.30, 0.40, 0.15)
-    # a few twigs from the upper-left edge, drooping lanceolate leaves
-    for tw in range(11):
-        x0, y0 = rng.uniform(0.1, 0.9) * Q, rng.uniform(0.05, 0.45) * Q
-        a0 = rng.uniform(0.2, 1.2) * (1 if rng.random() < 0.5 else -1) + math.pi / 2
-        L = rng.uniform(0.3, 0.5) * Q
-        x1, y1 = x0 + math.cos(a0) * L * 0.4, y0 + abs(math.sin(a0)) * L * 0.4
-        d.line([(x0, y0), (x1, y1)], fill=(100, 110, 60, 255), width=4)
-        for k in range(18):
-            t = rng.random()
-            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-            a = math.pi / 2 + rng.uniform(-1.0, 1.0)
-            LL = rng.uniform(0.13, 0.22) * Q
-            dark = rng.uniform(0.7, 1.1)
-            d.polygon(leaf_poly(x, y, LL, LL * 0.16, a, tip=0.7), fill=jitter_col(rng, base, 0.05, dark) + (255,))
+    m = 0.04 * Q
+
+    def inside(poly):
+        return all(m < x < Q - m and m < y < Q - m for x, y in poly)
+
+    def fan(x, y, a0, n, layer):
+        for k in range(n):
+            a = a0 + (k - (n - 1) / 2) * rng.uniform(0.22, 0.34) + rng.uniform(-0.08, 0.08)
+            for shrink in (1.0, 0.8, 0.62, 0.48):
+                LL = rng.uniform(0.24, 0.34) * Q * shrink
+                poly = leaf_poly(x, y, LL, LL * rng.uniform(0.13, 0.17), a, pts=8, tip=0.7)
+                if inside(poly):
+                    dark = rng.uniform(0.82, 1.1) * (0.66 if layer == 0 else 1.0)
+                    d.polygon(poly, fill=jitter_col(rng, base, 0.05, dark) + (255,))
+                    d.line([poly[0], poly[8]], fill=jitter_col(rng, base, 0.03, dark * 0.75) + (255,), width=3)
+                    break
+    for layer in (0, 1):
+        for tw in range(3 if layer == 0 else 4):
+            side = (-1) ** tw
+            a0 = math.pi / 2 + side * rng.uniform(0.12, 0.5)
+            pts = _branch_pts(rng, Q * 0.5 + rng.uniform(-0.03, 0.03) * Q, Q * 0.05, a0, Q * rng.uniform(0.38, 0.58), segs=6,
+                              wobble=0.12)
+            _twig(d, pts, (96, 104, 58, 255), 9, 4)
+            for i in (2, 4):            # twiglets with their own fans
+                x, y = pts[i]
+                a1 = a0 + side * rng.uniform(0.3, 0.6)
+                x1, y1 = x + math.cos(a1) * Q * 0.08, y + abs(math.sin(a1)) * Q * 0.08
+                d.line([(x, y), (x1, y1)], fill=(96, 104, 58, 255), width=4)
+                fan(x1, y1, math.pi / 2 + side * rng.uniform(0.05, 0.35), rng.randint(3, 5), layer)
+            fan(pts[-1][0], pts[-1][1], math.pi / 2 + side * rng.uniform(0.0, 0.25), rng.randint(4, 7), layer)
     return im
 
 

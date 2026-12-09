@@ -175,6 +175,9 @@ WEED = {i: ((i % 4) * 0.25 + 4.0 / 2048, (0.5 if i < 4 else 0.0) + 4.0 / 1024, (
         for i in range(8)}
 W_CRAB, W_FOXTAIL, W_FLEABANE, W_MUGWORT, W_DOKUDAMI, W_ROSETTE, W_MOSS, W_DRY = range(8)
 PLANT_GRASS, PLANT_WEEDS, PLANT_BAMBOO, PLANT_WILLOW = 0, 1, 2, 3
+# U1 round 2: the juniper quadrant holds two flame tufts in half-width cells (nature_textures.q_juniper)
+JUNIPER_TUFT = ((QUAD[LEAF_JUNIPER][0], QUAD[LEAF_JUNIPER][1], 0.75 - INSET, QUAD[LEAF_JUNIPER][3]),
+                (0.75 + INSET, QUAD[LEAF_JUNIPER][1], QUAD[LEAF_JUNIPER][2], QUAD[LEAF_JUNIPER][3]))
 
 
 def uv_box(p, n, scale=1.0):
@@ -412,71 +415,154 @@ def limbs(mb, rng, start, ends, r0, sides=4, segs=3):
 
 
 def tree_willow(mb, rng, base, H, R, detail=1.0):
-    """Young weeping willow (museum forecourt, W§3.6 [V]): short trunk, ascending limbs, hanging strands."""
+    """Young weeping willow (museum forecourt, W§3.6 [V]; Salix babylonica).
+    U1 round 2 (brought up to the other trees; round 1 was a blob crown with two-segment strands): a short leaning trunk forks
+    into 4-5 ascending scaffolds that arch over; second-order branches arc outwards and down; long pendulous strands hang from
+    points all along the arcs as curtains - each strand a 3-segment card that leaves its twig outwards, then falls almost
+    plumb, swaying a little; inner strands shorter, outer ones reach to about 0.7 m above the ground; about half the strands are
+    crossed by a second card (volume from the side); a card carries a quarter of the strand cell (5-7 shoots). No opaque core: the crown is airy, with sky between the curtains."""
     b = Vector(base)
-    rt = 0.13 * H / 6.0
-    top = b + Vector((0.1, 0.05, 0.38 * H))
-    tube(mb, [b + Vector((0, 0, -0.1)), b + Vector((0.05, 0, 0.2 * H)), top], [rt * 1.2, rt, rt * 0.8], 6, "IW_Tree_Bark")
-    c = b + Vector((0, 0, 0.72 * H))
-    ends = []
-    for i in range(5):
-        a = 2 * math.pi * i / 5 + rng.uniform(-0.3, 0.3)
-        ends.append(c + Vector((math.cos(a) * R * 0.45, math.sin(a) * R * 0.45, rng.uniform(0.0, 0.25) * H)))
-    limbs(mb, rng, top, ends, rt * 0.55, sides=4, segs=3)
-    crown(mb, rng, c + Vector((0, 0, 0.05 * H)), R * 0.55, R * 0.55, 0.2 * H, 50, R * 0.45, QUAD[PLANT_WILLOW],
-          mat="IW_Tree_PlantAtlas", zbias=-0.1, core_scale=0.7)
+    full = detail >= 1
+    s_ = H / 6.0
+    rt = 0.12 * s_
+    lean = Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0)) * s_
+    fork = b + Vector((0, 0, 0.34 * H)) + lean
+    tube(mb, [b + Vector((0, 0, -0.1)), b + Vector((0.03, 0, 0.12 * H)) + lean * 0.3, fork], [rt * 1.35, rt, rt * 0.85], 8,
+         "IW_Tree_Bark")
+    arcs = []
+    az = rng.uniform(0, 6.28)
+    nsc = rng.randint(4, 5)
+    for i in range(nsc):
+        az += 2 * math.pi / nsc + rng.uniform(-0.3, 0.3)
+        d = Vector((math.cos(az), math.sin(az), 0))
+        up = fork + d * R * 0.25 + Vector((0, 0, rng.uniform(0.32, 0.45) * H))
+        top = fork + d * R * 0.5 + Vector((0, 0, rng.uniform(0.5, 0.6) * H))
+        p1 = branch(mb, rng, fork, up, rt * 0.55, rt * 0.35, sides=6, segs=4, bend=0.06)
+        p2 = branch(mb, rng, up, top, rt * 0.35, rt * 0.2, sides=5, segs=3, bend=0.08)
+        arcs.append(p2[1:])                         # strands from the arching upper part only (no column at the trunk)
+        for k in range(2 if full else 1):          # second-order arcs: out and over, ending lower
+            m = p2[1] if k == 0 else p1[-1]
+            az2 = az + (1 if k else -1) * rng.uniform(0.5, 1.0)
+            d2 = Vector((math.cos(az2), math.sin(az2), 0))
+            apex = m + d2 * R * 0.35 + Vector((0, 0, 0.12 * H))
+            tip = m + d2 * R * 0.72 + Vector((0, 0, -0.02 * H))
+            q1 = branch(mb, rng, m, apex, rt * 0.2, rt * 0.12, sides=4, segs=3, bend=0.05)
+            q2 = branch(mb, rng, apex, tip, rt * 0.12, rt * 0.05, sides=3, segs=3, bend=0.05)
+            arcs.append(q1[1:] + q2[1:])
+    # strands along the arcs
     u0, v0, u1, v1 = QUAD[PLANT_WILLOW]
-    vm = (v0 + v1) / 2
-    for k in range(int(150 * detail)):
-        d = rand_dir(rng, 0.0, 0.9)
-        rr = rng.uniform(0.55, 1.0)
-        p0 = c + Vector((d.x * R * 0.62 * rr, d.y * R * 0.62 * rr, d.z * 0.22 * H + 0.05 * H))
-        radial = Vector((d.x, d.y, 0)).normalized() if Vector((d.x, d.y, 0)).length > 1e-3 else Vector((1, 0, 0))
+    c = fork + Vector((0, 0, 0.25 * H))
+    ns = int(360 * detail)
+    total = sum(sum((a[i + 1] - a[i]).length for i in range(len(a) - 1)) for a in arcs)
+    for k in range(ns):
+        # pick a point uniformly along all arcs
+        x = rng.uniform(0, total)
+        for a in arcs:
+            L = sum((a[i + 1] - a[i]).length for i in range(len(a) - 1))
+            if x <= L:
+                break
+            x -= L
+        for i in range(len(a) - 1):
+            sl = (a[i + 1] - a[i]).length
+            if x <= sl:
+                p0 = a[i].lerp(a[i + 1], x / max(sl, 1e-6))
+                break
+            x -= sl
+        radial = Vector((p0.x - b.x, p0.y - b.y, 0))
+        rdist = radial.length
+        radial = radial.normalized() if rdist > 1e-3 else Vector((1, 0, 0))
         tang = Vector((-radial.y, radial.x, 0))
-        w = rng.uniform(0.55, 0.85)
-        L = min(rng.uniform(0.35, 0.6) * H, p0.z - b.z - 0.7)
-        p1 = p0 + radial * (R * 0.32 * (1 - rr * 0.5)) + Vector((0, 0, -L * 0.4))
-        p2 = p1 + radial * 0.08 + Vector((0, 0, -L * 0.6))
-        ln = tuple((radial + Vector((0, 0, 0.3))).normalized())
-        h = tang * (w / 2)
-        quad_pts(mb, [p1 - h, p1 + h, p0 + h, p0 - h], [(u0, vm), (u1, vm), (u1, v1), (u0, v1)], "IW_Tree_PlantAtlas", ln)
-        quad_pts(mb, [p2 - h, p2 + h, p1 + h, p1 - h], [(u0, v0), (u1, v0), (u1, vm), (u0, vm)], "IW_Tree_PlantAtlas", ln)
+        outer = min(1.0, rdist / (R * 0.75))
+        hang = (p0.z - b.z) - rng.uniform(0.55, 0.9) * s_ - (1 - outer) * rng.uniform(0.6, 1.6) * s_
+        hang = max(0.6, hang)
+        w = rng.uniform(0.13, 0.22) * s_ ** 0.5
+        su = rng.uniform(u0, u1 - (u1 - u0) * 0.24)
+        sub = (su, v0, su + (u1 - u0) * 0.24, v1)          # a quarter of the cell: 5-7 hanging shoots
+        sway = tang * rng.uniform(-0.12, 0.12) + radial * rng.uniform(0.0, 0.1)
+        r1 = p0 + radial * rng.uniform(0.08, 0.2) - Vector((0, 0, hang * 0.18))
+        r2 = r1 + radial * 0.05 + sway * 0.5 - Vector((0, 0, hang * 0.42))
+        r3 = r2 + sway - Vector((0, 0, hang * 0.40))
+        side = tang * math.cos(rng.uniform(-0.5, 0.5)) + radial * math.sin(rng.uniform(-0.5, 0.5))
+        ln = tuple((radial + Vector((0, 0, 0.35))).normalized())
+        rows = [r3, r2, r1, p0 + Vector((0, 0, 0.03))]
+        bent_card(mb, rows, [side] * 4, [w * 0.8, w, w, w * 0.7], sub, "IW_Tree_PlantAtlas", ln)
+        if rng.random() < 0.3:
+            side2 = side.cross(Vector((0, 0, 1))).normalized()
+            bent_card(mb, rows, [side2] * 4, [w * 0.7, w * 0.9, w * 0.9, w * 0.6], (sub[2], v0, sub[0], v1), "IW_Tree_PlantAtlas", ln)
 
 
 def tree_bamboo(mb, rng, base, H, R, detail=1.0):
-    """Bamboo clump (W§3.5 [V] bamboo on the mound): culms leaning out and arching, leaf sprays on the upper half."""
+    """Bamboo clump (W§3.5 [V] bamboo on the mound; Phyllostachys).
+    U1 round 2 (brought up to the other trees): culms of mixed age and height rise almost straight from a tight clump and arch
+    out under the weight of the top; from 45 % of the height a pair of branches leaves every node, alternating side, rising
+    then drooping, each ending in hanging leaf sprays (atlas spray hangs from its twig at the card top) - the foliage sits in
+    tiers along the culms instead of a cloud of random cards; a whip-thin tip with sprays; a few short dead culms / stubs at
+    the foot, which is bare (shaded, leaf litter of the ground shows)."""
     b = Vector(base)
-    n = 14 if detail >= 1 else 9
-    sides = 4 if detail >= 1 else 3
-    segs = 6 if detail >= 1 else 4
-    per = 26 if detail >= 1 else 13
+    full = detail >= 1
+    n = 14 if full else 9
+    sides = 6 if full else 4
+    segs = 8 if full else 6
+    rect = QUAD[PLANT_BAMBOO]
+    s_ = H / 8.0
     for i in range(n):
         a = rng.uniform(0, 2 * math.pi)
-        rr = R * 0.25 * math.sqrt(rng.random())
+        rr = R * 0.22 * math.sqrt(rng.random())
         p0 = b + Vector((math.cos(a) * rr, math.sin(a) * rr, -0.1))
         out = Vector((math.cos(a), math.sin(a), 0))
         if rr < 0.05:
             out = Vector((math.cos(a + 1), math.sin(a + 1), 0))
-        h = H * rng.uniform(0.72, 1.0)
-        lean = rng.uniform(0.08, 0.25)
-        arch = R * rng.uniform(0.35, 0.7)
+        h = H * rng.uniform(0.7, 1.0)
+        lean = rng.uniform(0.06, 0.2)
+        arch = R * rng.uniform(0.45, 0.9) * h / H
         pts, radii = [], []
-        r0 = rng.uniform(0.03, 0.05) * H / 8.0
-        for s in range(segs + 1):
-            t = s / segs
-            pts.append(p0 + out * (lean * h * t + arch * t ** 3) + Vector((0, 0, h * t - arch * 0.35 * t ** 4)))
-            radii.append(r0 * (1 - 0.7 * t) + 0.004)
+        r0 = rng.uniform(0.035, 0.055) * s_
+        for k in range(segs + 1):
+            t = k / segs
+            pts.append(p0 + out * (lean * h * t + arch * t ** 3) + Vector((0, 0, h * t - arch * 0.45 * t ** 4)))
+            radii.append(r0 * (1 - 0.75 * t ** 1.5) + 0.004)
         tube(mb, pts, radii, sides, "IW_Tree_BambooCulm")
-        for k in range(per):
-            t = rng.uniform(0.3, 1.0) ** 0.7
-            si = min(int(t * segs), segs - 1)
-            f = t * segs - si
-            p = pts[si].lerp(pts[si + 1], f)
-            side = rand_dir(rng, -0.3, 0.4)
-            p = p + side * rng.uniform(0.1, 0.35) * R / 2.0
-            n_ = (side + out * 0.6).normalized()
-            s_ = rng.uniform(1.0, 1.5) * (R / 2.0) ** 0.5
-            card(mb, p, n_, s_, s_, QUAD[PLANT_BAMBOO], "IW_Tree_PlantAtlas", roll=rng.uniform(-0.5, 0.5), ln=(out + Vector((0, 0, 0.6))))
+
+        def at(t):
+            f = t * segs
+            k = min(int(f), segs - 1)
+            return pts[k].lerp(pts[k + 1], f - k), (pts[k + 1] - pts[k]).normalized()
+        # branch pairs at the nodes from 45 % of the height up (node spacing about 0.35 m on an 8 m culm, every 2nd-3rd here)
+        t = rng.uniform(0.42, 0.5)
+        side = rng.choice((-1, 1))
+        while t < 0.93:
+            q, tg = at(t)
+            side = -side
+            perp = Vector((-out.y, out.x, 0)) * side
+            for kk in range(2 if full else 1):
+                az = perp * math.cos(0.5 * kk) + out * (0.3 + 0.5 * kk)
+                L = rng.uniform(0.35, 0.8) * s_ * (1.15 - 0.5 * t)
+                d1 = (az.normalized() * 0.7 + Vector((0, 0, 0.55))).normalized()
+                e = q + d1 * L
+                e2 = e + (az.normalized() * 0.6 + Vector((0, 0, -0.35))).normalized() * L * 0.45
+                tube(mb, [q, e, e2], [0.011 * s_, 0.007 * s_, 0.003], 3, "IW_Tree_BambooCulm")
+                for c_, f in ((e, 0.8), (e2, 1.0)):            # hanging sprays at the bend and at the tip
+                    if not full and f < 1.0:
+                        continue
+                    sz = rng.uniform(0.55, 0.8) * s_ ** 0.6 * f
+                    nn = Vector((-(e2 - q).y, (e2 - q).x, 0))
+                    nn = (nn.normalized() if nn.length > 1e-4 else perp) + rand_dir(rng) * 0.35
+                    card(mb, c_ + Vector((0, 0, 0.04)), nn, sz * 0.95, sz, rect, "IW_Tree_PlantAtlas", anchor=1.0,
+                         roll=rng.uniform(-0.25, 0.25), ln=(out + Vector((0, 0, 0.7))))
+            t += rng.uniform(0.055, 0.085) * (1.0 if full else 1.4)
+        # whip tip with sprays hanging from it
+        q, tg = at(0.97)
+        for k in range(3 if full else 2):
+            sz = rng.uniform(0.55, 0.75) * s_ ** 0.6
+            card(mb, pts[-1] - tg * (0.15 * k), rand_dir(rng, -0.2, 0.2), sz * 0.9, sz, rect, "IW_Tree_PlantAtlas", anchor=1.0,
+                 roll=rng.uniform(-0.3, 0.3), ln=(out + Vector((0, 0, 0.8))))
+    # dead culms / stubs at the foot
+    for k in range(3 if full else 1):
+        a = rng.uniform(0, 6.28)
+        p0 = b + Vector((math.cos(a), math.sin(a), 0)) * R * rng.uniform(0.05, 0.25)
+        hh = rng.uniform(0.4, 1.6) * s_
+        tube(mb, [p0 - Vector((0, 0, 0.1)), p0 + Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), hh))],
+             [0.04 * s_, 0.035 * s_], 4, "IW_Tree_Bark")
 
 
 def tuft(mb, rng, pos, h, w, rect, n=2, mat="IW_Tree_PlantAtlas", lean=0.15):
@@ -681,48 +767,164 @@ def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False):
         leaf_clump(mb, rng, p, rc * 0.9, 10 if full else 6, rc * 1.1, QUAD[LEAF_BROAD], c, crown_r, flat=flat, shade=0.5)
 
 
+def tube_mod(mb, pts, radii, sides, mat, mod, uv_len=1.0):
+    """tube() with a radius multiplier mod(i, th) per ring i and angle th (burls, buttresses, fluting). Same parallel-transport
+    frame; normals are the unmodulated ring directions tilted by the local slope of the modulation (smooth, no facets)."""
+    pts = [Vector(p) for p in pts]
+    n = len(pts)
+    tang = [(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized() for i in range(n)]
+    ref = Vector((1, 0, 0)) if abs(tang[0].z) > 0.9 else Vector((0, 0, 1))
+    if abs(tang[0].z) > 0.9:
+        nrm = (ref - tang[0] * ref.dot(tang[0])).normalized()
+    else:
+        nrm = (ref - tang[0] * ref.dot(tang[0])).normalized()
+    rings, vacc = [], 0.0
+    rmean = sum(radii) / len(radii)
+    for i in range(n):
+        if i > 0:
+            nrm = (nrm - tang[i] * nrm.dot(tang[i])).normalized()
+            vacc += (pts[i] - pts[i - 1]).length
+        bin_ = tang[i].cross(nrm)
+        ring = []
+        for j in range(sides + 1):
+            th = 2 * math.pi * j / sides
+            d = nrm * math.cos(th) + bin_ * math.sin(th)
+            m = mod(i, th)
+            dm = (mod(i, th + 0.05) - mod(i, th - 0.05)) / 0.1          # tangential slope of the bumps
+            dd = (d - (bin_ * math.cos(th) - nrm * math.sin(th)) * dm * 0.8).normalized()
+            ring.append((mb.v(pts[i] + d * radii[i] * m), dd, (2 * math.pi * rmean * j / sides, vacc / uv_len)))
+        rings.append(ring)
+    for i in range(n - 1):
+        for j in range(sides):
+            a, b, c, d = rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]
+            mb.face([a[0], b[0], c[0], d[0]], [a[2], b[2], c[2], d[2]], mat, [tuple(a[1]), tuple(b[1]), tuple(c[1]), tuple(d[1])])
+    return rings
+
+
+def chichi(mb, rng, top, L, r0):
+    """Ginkgo 'chichi' (乳): a stalactite-like woody growth hanging from the underside of an old limb or the trunk."""
+    top = Vector(top)
+    sway = Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0)) * L
+    pts = [top + Vector((0, 0, 0.05)), top - Vector((0, 0, L * 0.3)) + sway * 0.3, top - Vector((0, 0, L * 0.7)) + sway * 0.8,
+           top - Vector((0, 0, L)) + sway]
+    tube(mb, pts, [r0, r0 * 1.15, r0 * 0.8, r0 * 0.35], 6, "IW_Tree_Bark")
+
+
 def tree_ginkgo(mb, rng, base, H, R, detail=1.0):
     """Large old ginkgo (W§3.7, planted 1896): thick straight trunk with a central leader, short ascending laterals in
-    golden-angle order, clustered spur foliage, broad-columnar crown narrowing to the top. Green in August."""
+    golden-angle order, clustered spur foliage, broad-columnar crown narrowing to the top. Green in August.
+    U1 round 2 (REVIEW_U1_1 Nature 2, 'reads as a young tree'): a 1.7 m trunk with root buttresses, burls and fluting, hanging
+    chichi under the old limbs and on the trunk, three heavy low limbs at 3-5 m, about twice as many laterals, dense spur clumps
+    all along every limb (not only at its ends) plus inner shade clumps, crown width about 0.58 x height."""
     b = Vector(base)
-    rt = 0.032 * H + 0.03
-    lead = [b + Vector((0, 0, -0.2)), b + Vector((0.05, 0, 0.6)), b + Vector((0.12, 0.05, 0.3 * H)), b + Vector((0.2, 0.1, 0.6 * H)),
-            b + Vector((0.25, 0.1, 0.94 * H))]
-    tube(mb, lead, [rt * 1.6, rt * 1.1, rt * 0.85, rt * 0.55, rt * 0.12], 10, "IW_Tree_Bark")
+    full = detail >= 1
+    rt = 0.045 * H + 0.05
+    lead = [b + Vector((0, 0, -0.25)), b + Vector((0.02, 0, 0.35)), b + Vector((0.05, 0.02, 1.2)), b + Vector((0.1, 0.04, 0.16 * H)),
+            b + Vector((0.16, 0.07, 0.32 * H)), b + Vector((0.22, 0.1, 0.5 * H)), b + Vector((0.26, 0.1, 0.7 * H)),
+            b + Vector((0.28, 0.12, 0.94 * H))]
+    lr = [rt * 1.75, rt * 1.28, rt * 1.08, rt * 0.98, rt * 0.80, rt * 0.6, rt * 0.4, rt * 0.08]
+    bumps = [(rng.uniform(0, 6.28), rng.uniform(0.8, 6.5), rng.uniform(0.14, 0.32), rng.uniform(0.3, 0.7)) for _ in range(14)]
+    buttress = [rng.uniform(0, 6.28) for _ in range(5)]
+
+    def mod_z(z, th):
+        m = 1.0 + 0.035 * math.sin(7 * th + z * 0.9)                      # bark fluting
+        for t0, z0, a, w in bumps:                                          # burls
+            dth = math.atan2(math.sin(th - t0), math.cos(th - t0))
+            m += a * math.exp(-(dth / 0.45) ** 2 - ((z - z0) / w) ** 2)
+        if z < 1.4:                                                         # root buttresses at the foot
+            k = max(0.0, 1 - max(z, 0.0) / 1.4) ** 1.5
+            m += 0.28 * k * sum(max(0.0, math.cos(th - t0)) ** 6 for t0 in buttress)
+        return m
+    # resample the leader: rings every 0.3 m up to 7 m (burl resolution), coarser above
+    pts, rad = [], []
+    zs = [lead[0].z + k * 0.35 for k in range(int((7.0 - lead[0].z) / 0.35) + 1)] + [p.z for p in lead if p.z > 7.0]
+    for z in zs:
+        for i in range(len(lead) - 1):
+            if lead[i].z <= z <= lead[i + 1].z:
+                t = (z - lead[i].z) / (lead[i + 1].z - lead[i].z)
+                pts.append(lead[i].lerp(lead[i + 1], t))
+                rad.append(lr[i] + (lr[i + 1] - lr[i]) * t)
+                break
+    lead_r = pts
+    tube_mod(mb, pts, rad, 18 if full else 10, "IW_Tree_Bark", lambda i, th: mod_z(lead_r[i].z - b.z, th))
 
     def lead_at(z):
         for i in range(len(lead) - 1):
             if lead[i].z <= z <= lead[i + 1].z:
                 t = (z - lead[i].z) / (lead[i + 1].z - lead[i].z)
-                return lead[i].lerp(lead[i + 1], t)
-        return lead[-1]
-    z0 = 0.16 * H
-    limbs_pts = []
-    z = z0
-    az = rng.uniform(0, 6.28)
+                return lead[i].lerp(lead[i + 1], t), lr[i] + (lr[i + 1] - lr[i]) * t
+        return lead[-1], lr[-1]
     crown_c = b + Vector((0.15, 0.08, 0.56 * H))
-    crown_r = Vector((R, R, 0.42 * H))
-    clumps = []
+    crown_r = Vector((R, R, 0.44 * H))
+    clumps = []                    # (centre, radius, shade)
+    nc = 11 if full else 8
+
+    def spurs(pts, rk, f0=0.35, step=1.0):
+        """Spur-shoot clumps all along a limb from f0 of its length to the tip (ginkgo foliage sits on short spurs along the
+        whole branch, not in end tufts)."""
+        L = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
+        n = max(2, int(L * (1 - f0) / step))
+        for k in range(n):
+            f = f0 + (1 - f0) * (k + rng.uniform(0.2, 0.8)) / n
+            idx = min(int(f * (len(pts) - 1)), len(pts) - 2)
+            q = pts[idx].lerp(pts[idx + 1], f * (len(pts) - 1) - idx)
+            off = rand_dir(rng, -0.2, 0.8) * rk * 0.45
+            clumps.append((q + off + Vector((0, 0, rk * 0.25)), rk * rng.uniform(0.85, 1.15), 0.0))
+    # heavy low limbs at 3-5 m: out nearly level, then rising; chichi hang under them
+    az = rng.uniform(0, 6.28)
+    for k in range(3):
+        z = rng.uniform(3.0, 5.0) * H / 18.0
+        a, ra = lead_at(z)
+        az += 2.1 + rng.uniform(-0.3, 0.3)
+        dh = Vector((math.cos(az), math.sin(az), 0))
+        L = R * rng.uniform(0.75, 0.9)
+        e1 = a + dh * L * 0.55 + Vector((0, 0, L * 0.12))
+        e2 = a + dh * L + Vector((0, 0, L * 0.42))
+        p1 = branch(mb, rng, a, e1, ra * 0.42, ra * 0.30, sides=8 if full else 5, segs=4, bend=0.05, sag=-0.04)
+        p2 = branch(mb, rng, e1, e2, ra * 0.30, ra * 0.12, sides=6 if full else 4, segs=4, bend=0.08, sag=0.03)
+        for f in (0.3, 0.55, 0.8):
+            q = p1[0].lerp(p1[-1], f)
+            chichi(mb, rng, q - Vector((0, 0, ra * 0.3)), rng.uniform(0.25, 0.8), ra * rng.uniform(0.07, 0.11))
+        spurs(p1 + p2[1:], R * 0.2, f0=0.25, step=1.1)
+        for s_ in range(2):        # a forking sub-limb from the middle, also leafy
+            m = p2[len(p2) // 2]
+            az2 = az + (1 if s_ else -1) * rng.uniform(0.6, 1.0)
+            d2 = Vector((math.cos(az2), math.sin(az2), rng.uniform(0.3, 0.7))).normalized()
+            q2 = branch(mb, rng, m, m + d2 * L * 0.38, ra * 0.12, ra * 0.05, sides=4, segs=3, bend=0.1)
+            spurs(q2, R * 0.19, f0=0.15, step=1.1)
+    # chichi on the trunk itself (an old tree's mark)
+    for k in range(4):
+        z = rng.uniform(2.2, 5.5) * H / 18.0
+        a, ra = lead_at(z)
+        th = rng.uniform(0, 6.28)
+        chichi(mb, rng, a + Vector((math.cos(th), math.sin(th), 0)) * ra * 0.92, rng.uniform(0.3, 0.9), ra * 0.1)
+    # ascending laterals in golden-angle order (about twice as many as round 1)
+    z0 = 0.30 * H
+    z = z0
     while z < 0.9 * H:
         t = (z - z0) / (H - z0)
-        envr = R * (0.45 + 0.55 * math.sin(math.pi * min(1.0, 0.25 + t * 0.9)) ** 0.8) * (1 - 0.55 * t * t)
+        envr = R * 0.92 * math.sin(math.pi * min(1.0, 0.22 + t * 0.85)) ** 0.55 * (1 - 0.35 * t * t)
         az += 2.39996
-        el = rng.uniform(0.55, 0.9)
-        a = lead_at(z)
-        L = envr * rng.uniform(0.75, 1.0)
+        el = rng.uniform(0.45, 0.85)
+        a, ra = lead_at(z)
+        L = envr * rng.uniform(0.8, 1.0)
         d = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
         e = a + d * (L / max(0.4, math.cos(el)))
         e = a + (e - a) * (L / max(1e-3, Vector((e.x - a.x, e.y - a.y, 0)).length))
-        pts = branch(mb, rng, a, e, rt * 0.30 * (1 - 0.5 * t), rt * 0.08, sides=5 if detail >= 1 else 4, segs=4, bend=0.06)
-        limbs_pts.append(pts)
-        for f in (0.55, 1.0):
-            p = pts[0].lerp(pts[-1], f) + Vector((0, 0, rng.uniform(0.1, 0.5)))
-            clumps.append((p, R * 0.17 * rng.uniform(0.85, 1.2) * (1.15 - 0.4 * t)))
-        z += rng.uniform(0.55, 0.9) * H / 18.0
-    clumps.append((lead[-1] + Vector((0, 0, 0.2)), R * 0.2))
-    nc = 18 if detail >= 1 else 11
-    for p, rk in clumps:
-        leaf_clump(mb, rng, p, rk, nc, rk * 1.3, QUAD[LEAF_GINKGO], crown_c, crown_r, flat=0.75, core=0.38)
+        pts = branch(mb, rng, a, e, max(0.05, ra * 0.32), 0.04, sides=5 if full else 4, segs=4, bend=0.06)
+        rk = R * 0.19 * (1.1 - 0.35 * t)
+        spurs(pts, rk, f0=0.18 if t < 0.66 else 0.35, step=1.15 if t < 0.66 else 1.5)
+        z += rng.uniform(0.6, 0.95) * H / 28.0
+    clumps.append((lead[-1] + Vector((0, 0, 0.2)), R * 0.17, 0.0))
+    # inner shade clumps along the leader (no sky through the crown centre)
+    for k in range(8):
+        zz = (0.32 + 0.065 * k) * H
+        a, ra = lead_at(zz)
+        th = rng.uniform(0, 6.28)
+        clumps.append((a + Vector((math.cos(th), math.sin(th), 0)) * R * 0.3, R * 0.26, 0.5))
+    for p, rk, sh in clumps:
+        leaf_clump(mb, rng, p, rk, nc if sh == 0 else 9, rk * 1.35, QUAD[LEAF_GINKGO], crown_c, crown_r, flat=0.75, core=0.36,
+                   shade=sh)
 
 
 def tree_shrub(mb, rng, base, H, R, detail=1.0, rect=None):
@@ -741,13 +943,58 @@ def tree_shrub(mb, rng, base, H, R, detail=1.0, rect=None):
         leaf_clump(mb, rng, p, rk, 14 if detail >= 1 else 9, rk * 1.15, rect or QUAD[LEAF_BROAD], c, crown_r, flat=0.8, core=0.55)
 
 
+def bent_card(mb, rows, sides, w, rect, mat, ln, double=True):
+    """Card bent along its height: row centres `rows` (bottom to top) with a side (width) direction per row, so it can curl and
+    twist. UV v runs with the arc length. Double-sided like card()."""
+    rows = [Vector(r) for r in rows]
+    L = [0.0]
+    for i in range(1, len(rows)):
+        L.append(L[-1] + (rows[i] - rows[i - 1]).length)
+    u0, v0, u1, v1 = rect
+    vs = [v0 + (v1 - v0) * l / max(L[-1], 1e-6) for l in L]
+    ws = w if isinstance(w, (list, tuple)) else [w] * len(rows)
+    n = len(rows)
+    L_ = [rows[i] - Vector(sides[i]) * (ws[i] / 2) for i in range(n)]
+    R_ = [rows[i] + Vector(sides[i]) * (ws[i] / 2) for i in range(n)]
+    ln = tuple(Vector(ln).normalized())
+    seg_n = [poly_normal([L_[i], R_[i], R_[i + 1], L_[i + 1]]) for i in range(n - 1)]
+    row_n = [(seg_n[max(i - 1, 0)] + seg_n[min(i, n - 2)]).normalized() for i in range(n)]
+    fl = [mb.v(q) for q in L_]
+    fr = [mb.v(q) for q in R_]
+    if double:   # one back sheet 1 mm behind along the row normals (shared rows: no wedge gaps at the bends)
+        bl = [mb.v(L_[i] - row_n[i] * 0.001) for i in range(n)]
+        br = [mb.v(R_[i] - row_n[i] * 0.001) for i in range(n)]
+    # explicit triangles with the same diagonal on both sheets: a twisted quad is not planar, and if the two sheets were split
+    # along different diagonals (Unity / Blender pick their own) they would cross each other by centimetres (z-fight, self-shadow)
+    for i in range(n - 1):
+        a, b_, c, d = (u0, vs[i]), (u1, vs[i]), (u1, vs[i + 1]), (u0, vs[i + 1])
+        mb.face([fl[i], fr[i], fr[i + 1]], [a, b_, c], mat, ln)
+        mb.face([fl[i], fr[i + 1], fl[i + 1]], [a, c, d], mat, ln)
+        if double:
+            mb.face([bl[i], br[i + 1], br[i]], [a, c, b_], mat, ln)
+            mb.face([bl[i], bl[i + 1], br[i + 1]], [a, d, c], mat, ln)
+
+
+def _rot(v, axis, ang):
+    """Rotate vector v about unit axis by ang (Rodrigues)."""
+    v, k = Vector(v), Vector(axis).normalized()
+    return v * math.cos(ang) + k.cross(v) * math.sin(ang) + k * k.dot(v) * (1 - math.cos(ang))
+
+
+JUNIPER_INNER = True
+
+
 def tree_juniper(mb, rng, base, H, R):
-    """Clipped columnar Kaizuka juniper (W§3.1 [V]): twisted flame column, clipped almost to the ground. Opaque lobed core
-    (5 twisting lobes) plus flame-tuft cards along 7 spirals, leaning up and out and following the twist."""
+    """Clipped columnar Kaizuka juniper (W§3.1 [V]): twisted flame column, clipped almost to the ground.
+    U1 round 2 (REVIEW_U1_1 Nature 1: the tufts read as flat cardboard triangles at 2-4 m): a dark lobed core (5 twisting lobes)
+    carries about 150 volumetric flame tufts on 9 spirals that follow the twist. A tuft = 3 bent cards crossed about the tuft axis
+    (30-50 degrees apart, the upper half of each card curls further round the twist), cut from two different flame tongues of the
+    atlas, plus a dark inner card behind it (shaded from below) so the gaps between tufts read dark, not sky."""
     b = Vector(base)
     sides, rings = 15, 16
     ph = rng.uniform(0, 6.28)
     tw = rng.uniform(6, 8)
+    Z = Vector((0, 0, 1))
 
     def rad(t, th):
         r = R * (0.70 + 0.30 * math.sin(math.pi / 2 * min(t / 0.25, 1.0))) * max(0.0, 1 - t ** 2.2) ** 0.7
@@ -758,7 +1005,7 @@ def tree_juniper(mb, rng, base, H, R):
         row = []
         for j in range(sides + 1):
             th = 2 * math.pi * j / sides
-            r = rad(t, th) * 0.86 if i < rings - 1 else 0.0
+            r = rad(t, th) * 0.78 if i < rings - 1 else 0.0
             p = b + Vector((math.cos(th) * r, math.sin(th) * r, t * H))
             row.append((mb.v(p), (math.cos(th), math.sin(th), 0.3), (R * th, t * H)))
         grid.append(row)
@@ -766,30 +1013,60 @@ def tree_juniper(mb, rng, base, H, R):
         for j in range(sides):
             a, bb, c, d = grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]
             mb.face([a[0], bb[0], c[0], d[0]], [a[2], bb[2], c[2], d[2]], "IW_Tree_FoliageCore", [a[1], bb[1], c[1], d[1]])
-    for s in range(7):
-        th0 = 2 * math.pi * s / 7 + ph
-        t = 0.03 + rng.uniform(0, 0.05)
-        while t < 0.95:
+    sz = (H / 2.8) ** 0.5
+
+    def tuft(p, out, tang, t, hscale=1.0):
+        """Volumetric flame tuft at p (on the core), leaning out and up and curling along the twist (tang)."""
+        ht = rng.uniform(0.40, 0.58) * (1 - 0.45 * t) * sz * hscale
+        wt = ht * rng.uniform(0.58, 0.72)
+        lean_out = 0.10 + 0.22 * (1 - t)
+        up1 = (out * lean_out + Z + tang * 0.30).normalized()
+        up2 = (out * lean_out * 0.3 + Z + tang * 0.55).normalized()       # the tip curls round the twist
+        # dark inner card behind the tuft (gaps read as dense dark foliage, W§8)
+        n_in = (out - up1 * out.dot(up1)).normalized()
+        side_in = up1.cross(n_in).normalized()
+        q = p - out * 0.05
+        rin = JUNIPER_TUFT[rng.randrange(2)]
+        if JUNIPER_INNER:
+            bent_card(mb, [q, q + up1 * ht * 0.8], [side_in, side_in], wt * 0.95, rin, "IW_Tree_LeafAtlas",
+                      (out * 0.3 + Vector((0, 0, -0.5))))
+        a0 = rng.uniform(-0.35, 0.35)
+        angs = (a0, a0 + rng.uniform(0.52, 0.87), a0 - rng.uniform(0.52, 0.87))     # 30-50 degrees apart
+        for k, ang in enumerate(angs):
+            n_ = _rot(n_in, up1, ang)
+            s1 = up1.cross(n_).normalized()
+            tilt = rand_dir(rng) * 0.12
+            u1 = (up1 + tilt).normalized()
+            u2 = (up2 + tilt * 0.5).normalized()
+            s1 = (s1 - u1 * s1.dot(u1)).normalized()
+            s2 = _rot(s1, u2, rng.uniform(0.2, 0.45) * (1 if tang.dot(s1) > 0 else -1))   # twist between the rows
+            s2 = (s2 - u2 * s2.dot(u2)).normalized()          # keep every row square to its axis (no slivers)
+            h1 = ht * rng.uniform(0.48, 0.56)
+            r1 = p + u1 * h1
+            r2 = r1 + u2 * (ht - h1)
+            ln = (out * 0.8 + n_ * 0.25 * (1 if n_.dot(out) > 0 else -1) + Vector((0, 0, 0.35 + 0.4 * t))).normalized()
+            rect = JUNIPER_TUFT[(k + rng.randrange(2)) % 2]
+            if rng.random() < 0.5:                                    # mirrored tongue: 4 different shapes
+                rect = (rect[2], rect[1], rect[0], rect[3])
+            bent_card(mb, [p - u1 * 0.03, r1, r2], [s1, s1.lerp(s2, 0.5).normalized(), s2], [wt, wt * 0.92, wt * 0.8], rect,
+                      "IW_Tree_LeafAtlas", ln)
+    nspi = 9
+    for s_ in range(nspi):
+        th0 = 2 * math.pi * s_ / nspi + ph
+        t = 0.02 + rng.uniform(0, 0.05)
+        while t < 0.9:
             th = th0 + tw * t * 0.9 + rng.uniform(-0.15, 0.15)
-            r = rad(t, th) * 0.92
+            r = rad(t, th) * 0.80
             p = b + Vector((math.cos(th) * r, math.sin(th) * r, t * H))
             out = Vector((math.cos(th), math.sin(th), 0))
             tang = Vector((-math.sin(th), math.cos(th), 0))
-            up = (out * (0.22 + 0.25 * (1 - t)) + Vector((0, 0, 1)) + tang * 0.45).normalized()
-            for k, nn in enumerate((out, tang)):
-                n_ = (nn + rand_dir(rng) * 0.25).normalized()
-                n_ = n_ - up * n_.dot(up)
-                if n_.length < 1e-3:
-                    continue
-                h = rng.uniform(0.36, 0.50) * (1 - 0.4 * t) * (H / 2.8) ** 0.5
-                card(mb, p, n_, h * 0.85, h, QUAD[LEAF_JUNIPER], "IW_Tree_LeafAtlas", anchor=0.32, up_hint=tuple(up),
-                     ln=tuple((out + Vector((0, 0, 0.35 + 0.4 * t))).normalized()))
-            t += rng.uniform(0.055, 0.085)
-    # tip flame
-    for k in range(3):
-        a = 2 * math.pi * k / 3 + ph
-        card(mb, b + Vector((0, 0, H * 0.9)), (math.cos(a), math.sin(a), 0), 0.25, 0.4, QUAD[LEAF_JUNIPER], "IW_Tree_LeafAtlas",
-             anchor=0.1, ln=(0, 0, 1))
+            tuft(p, out, tang, t)
+            t += rng.uniform(0.045, 0.065)
+    # tip: 4 tufts standing up and twisting round the top
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + ph
+        out = Vector((math.cos(a), math.sin(a), 0))
+        tuft(b + Vector((0, 0, H * 0.86)) + out * R * 0.06, out * 0.35, Vector((-math.sin(a), math.cos(a), 0)), 0.75, hscale=1.25)
 
 
 def tree_pine(mb, rng, base, H, R):

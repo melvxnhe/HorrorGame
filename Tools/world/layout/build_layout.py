@@ -28,7 +28,7 @@ from geom import (Frame, Poly, bdir, bearing_of, fillet, norm_b, point_in_poly, 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT_JSON = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
 SEED = 20261208
-VERSION = 3
+VERSION = 4          # 4 = U1 r2 car clearance (parked cars clear of buildings, kerbs, plants; Tools/world/upgrade/layout_U1.md)
 
 
 def rng(name):
@@ -1422,8 +1422,8 @@ def build_roadworks():
     works: a row of yellow-black barriers with flasher lamps on the line, a 通行止め stand in the middle, a taper of cones on the core
     side and a parked works van beyond the line. The boundary collider stays (Unity builder)."""
     fr_w = Frame(P["P1"], F122.b + 180)
-    sites = [("r122w", fr_w, 24.0, -1, 7.0), ("pref2sw", F2, -22.0, 1, 9.0), ("pref2ne", F2, 172.0, -1, 9.0)]
-    for tag, fr, u0, core, hw in sites:
+    sites = [("r122w", fr_w, 24.0, -1, 7.0, "r122_w"), ("pref2sw", F2, -22.0, 1, 9.0, "pref2"), ("pref2ne", F2, 172.0, -1, 9.0, "pref2")]
+    for tag, fr, u0, core, hw, rid in sites:
         fwd = bearing_of(fr(u0 + core, 0) - fr(u0, 0))           # towards the core: the barriers' front faces it
         nb = int((2 * hw - 0.4) // 1.9)
         for i in range(nb):
@@ -1434,7 +1434,10 @@ def build_roadworks():
             add_prop("Prop_Cone", fr(u0 + core * (1.6 + 1.3 * k), -hw + 1.2 + 1.0 * k), 0, k, label="I", site=tag)
             add_prop("Prop_Cone", fr(u0 + core * (1.6 + 1.3 * k), hw - 1.2 - 1.0 * k), 0, k + 4, label="I", site=tag)
         # works van parked on the closed side along the road (no text, no logo)
-        add_prop("Prop_Minivan", fr(u0 - core * 6.5, -hw * 0.4), bearing_of(fr(u0 - core * 7.5, 0) - fr(u0 - core * 6.5, 0)),
+        # U1 r2 car clearance (REVIEW_U1_1 Integration 3): the van stands wholly in the lane, its side WORKS_VAN_KERB_GAP off the
+        # kerb (Pref Rd 2 is 7.5 m wide: -hw * 0.4 = -3.6 put it astride the kerb at -3.75)
+        ov = -min(hw * 0.4, RD[rid]["width"] / 2 - WORKS_VAN_KERB_GAP - CAR_ENVELOPE["Prop_Minivan"][0] / 2)
+        add_prop("Prop_Minivan", fr(u0 - core * 6.5, ov), bearing_of(fr(u0 - core * 7.5, 0) - fr(u0 - core * 6.5, 0)),
                  1, label="I", color="white", site=tag, note="works van")
 
 
@@ -1496,6 +1499,114 @@ def route_len(route):
 
 
 # ----------------------------------------------------------------------------------------------------------------
+# U1 round 2: parked-car clearance (REVIEW_U1_1 Integration 1-3; checker Tools/world/upgrade/check_clearance.py)
+# ----------------------------------------------------------------------------------------------------------------
+# Body envelope (width, length) per layout kit, the largest piece the vehicles owner may swap in (Prop_Instances.json):
+# Prop_KeiCar* 1.52 x 3.42, Prop_Minivan / Minivan_2 1.82 x 4.72 (Prop_Car_Hatch 1.75 x 3.97 fits inside it).
+CAR_ENVELOPE = {"Prop_KeiCar": (1.52, 3.42), "Prop_Minivan": (1.82, 4.72)}
+WORKS_VAN_KERB_GAP = 0.6
+# Nudges in the car's own frame, metres: (towards its front, towards its left). Each is the smallest move found by
+# `check_clearance.py --suggest` against the U1 FBX (buildings round 2 pads, 2026-12-09) that clears the house body / yard
+# wall for the 4.7 m minivan envelope with no kerb, step or carriageway clash; the 3.95 m hatch fits in the same place.
+CAR_NUDGE = {
+    "pr_minivan_007": (-0.30, 0.0),     # rear in the r122n_03 front wall and downpipe -> 0.30 towards Route 122
+    "pr_minivan_008": (-0.35, 0.0),     # rear in b_r122n_13 front wall
+    "pr_minivan_009": (-0.35, 0.0),     # rear in b_rrd_04 front wall
+    "pr_minivan_010": (0.35, 0.0),      # nose in b_mlse_08 front wall
+    "pr_minivan_011": (0.65, 0.0),      # nose 0.63 into b_p1sl_03 (house + meter box)
+    "pr_minivan_012": (0.55, 0.0),      # nose in b_lar_05 (REVIEW: pier through the bonnet)
+    "pr_minivan_013": (-0.50, 0.0),     # rear in b_southl_03 (0.10 clears the hatch it is today, 0.50 the 4.7 m minivan)
+}
+# A filler car that landed on a pinned car: moved to a free coin-parking bay (car centre over the bay's lock plate,
+# reversed in, nose to the street as most Japanese drivers park). Ids stay.
+CAR_RELOCATE = {
+    "pr_minivan_006": "pr_lockplate_007",   # was on top of the pinned pr_keicar_004 at b_mound_boxhouse (W§3.5)
+}
+VEG_CAR_PAD = 0.3                       # no trunk / pot within the car envelope + 0.3 m (REVIEW_U1_1 Integration 2) ...
+VEG_POT_EXTRA = 0.1                     # ... + 0.1 m for a pot's own radius
+VEG_TREE_EXTRA = 0.5                    # ... + 0.5 x crown radius for trees (niwaki pads must not reach into the car)
+
+
+def car_frame(p):
+    """(centre, front unit, left unit, half width, half length) of a layout car with its kit envelope."""
+    w, l_ = CAR_ENVELOPE["Prop_Minivan" if p["kit"].startswith("Prop_Minivan") else "Prop_KeiCar"]
+    f = bdir(p["facing"])
+    return np.array([p["pos"][0], p["pos"][2]]), f, bdir(p["facing"] - 90), w / 2, l_ / 2
+
+
+def veg_clear_dist(v):
+    if v["kind"] == "potted":
+        return VEG_CAR_PAD + VEG_POT_EXTRA
+    return VEG_CAR_PAD + VEG_TREE_EXTRA * float(v.get("radius", 0.0))
+
+
+def on_carriageway(q, pad=0.2):
+    for r in ROADS:
+        pl = r["_poly"].p
+        if abs(dist_point_polyline(q, pl)) < r["width"] / 2 + pad:
+            return True
+    return False
+
+
+def fix_car_clearance():
+    """U1 r2: relocate / nudge the parked cars in CAR_RELOCATE / CAR_NUDGE, then move every plant (not weeds or grass) whose
+    trunk or pot lies within a car envelope + its clearance out of it, by the smallest move that is not in a building, on a
+    carriageway or in another car's zone. Runs after every other prop and plant exists; uses no rng, so ids and the
+    rest of the layout are unchanged."""
+    byid = {p["id"]: p for p in PROPS}
+    cars = [p for p in PROPS if p["kit"] in CAR_ENVELOPE]
+    for cid, plate in CAR_RELOCATE.items():
+        p, lp = byid[cid], byid[plate]
+        p["pos"] = [lp["pos"][0], 0.0, lp["pos"][2]]
+        p["facing"] = lp["facing"]
+        p["u1r2_relocated"] = plate
+    for cid, (df, dl) in CAR_NUDGE.items():
+        p = byid[cid]
+        c, f, lft, _, _ = car_frame(p)
+        q = c + f * df + lft * dl
+        p["pos"] = r3(q, p["pos"][1])
+        p["u1r2_nudge"] = [df, dl]
+    moved = 0
+    for v in VEG:
+        if v["kind"] in ("weeds", "grass_patch"):
+            continue
+        need = veg_clear_dist(v)
+        q0 = np.array(v["pos"], float)
+
+        def blockers(q):
+            out = []
+            for p in cars:
+                c, f, lft, hw, hl = car_frame(p)
+                if np.abs(q - c).max() > 8:
+                    continue
+                d = q - c
+                u, w = float(d @ lft), float(d @ f)
+                if abs(u) < hw + need and abs(w) < hl + need:
+                    out.append((p, c, f, lft, hw, hl, u, w))
+            return out
+
+        hits = blockers(q0)
+        if not hits:
+            continue
+        p, c, f, lft, hw, hl, u, w = hits[0]
+        cands = []
+        for side in (1, -1):        # sideways first (across the yard), then along the car (towards its ends)
+            cands.append((abs(side * (hw + need + 0.02) - u), q0 + lft * (side * (hw + need + 0.02) - u)))
+            cands.append((abs(side * (hl + need + 0.02) - w) + 0.5, q0 + f * (side * (hl + need + 0.02) - w)))
+        for cost, q in sorted(cands, key=lambda t: t[0]):
+            if blockers(q) or inside_building(q, 0.25) or on_carriageway(q):
+                continue
+            v["u1r2_moved_from"] = r2(q0)
+            v["pos"] = r2(q)
+            moved += 1
+            break
+        else:
+            print("WARN fix_car_clearance: no free place for", v["id"], "near", p["id"])
+    print("car clearance (U1 r2): %d cars relocated, %d nudged, %d plants moved out of car envelopes"
+          % (len(CAR_RELOCATE), len(CAR_NUDGE), moved))
+
+
+# ----------------------------------------------------------------------------------------------------------------
 def main():
     global CORE_POLY, MOUND
     build_roads()
@@ -1515,6 +1626,7 @@ def main():
     build_mound_veg()
     build_roadworks()
     build_stop_signs()
+    fix_car_clearance()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
@@ -1538,7 +1650,9 @@ def main():
                            "Core bounds are the bbox of meta.core_polygon (L-shaped walkable area), larger than the "
                            "brief's 280 x 200 m estimate because P8/P9 lie 95 m east of P7.",
                            "Shop names are invented (Tools/world/layout/NAMES.md); no house numbers, no nameplates.",
-                           "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail."],
+                           "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail.",
+                           "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other "
+                           "cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md)."],
                  "core_polygon": [r2(p_) for p_ in CORE_POLY], "walk_route_length_m": round(route_len(walk), 1),
                  "walk_route_2_length_m": round(route_len(walk2), 1),
                  "frames": {"route122": {"origin": r2(F122.o), "bearing": round(F122.b, 3)},

@@ -63,7 +63,7 @@ POLE_LIGHT_DROP, LANTERN_LIGHT_OUT, LANTERN_LIGHT_DROP = 0.12, 0.55, 0.32   # Iw
 LAMP_WATTS = 2500.0         # preview power per unit layout intensity: chosen so the pools read; NOT a match of Unity (see Captures/world/README.md)
 EMISSION_STRENGTH = 1.5
 WALK_FOV = 60.0             # CLAUDE.md camera: walking FOV 60 (vertical, as Unity)
-NO_COLLIDER_TOKENS = ("wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees")   # IwWorldConfig.NoColliderTokens
+NO_COLLIDER_TOKENS = ("wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail")   # IwWorldConfig.NoColliderTokens
 SNAP_UP, SNAP_DOWN, SNAP_MAX_LAYOUT_Y = 0.25, 0.15, 0.5                                                              # IwWorldConfig ground snap
 OVERVIEW = dict(id="overview", pos=(95.0, 150.0, -215.0), facing=28.0, pitch=-33.0, fov=55.0)   # pos = layout [x, y(height), z]
 
@@ -159,6 +159,17 @@ class Materials:
                 gt.inputs[1].default_value = float(cut)
                 nt.links.new(tex.outputs["Alpha"], gt.inputs[0])
                 alpha = gt.outputs[0]
+        tr_a = r.get("transparent")
+        if isinstance(tr_a, (int, float)) and not isinstance(tr_a, bool) and tr_a >= 0 and not r.get("cutout"):
+            # U1: registry "transparent" (Unity Standard Transparent): coverage = texture alpha x transparent
+            ta = nt.nodes.new("ShaderNodeMath")
+            ta.operation = "MULTIPLY"
+            ta.inputs[1].default_value = float(tr_a)
+            if img is not None:
+                nt.links.new(tex.outputs["Alpha"], ta.inputs[0])
+            else:
+                ta.inputs[0].default_value = 1.0
+            alpha = ta.outputs[0]
         nimg = self._img(r.get("normal"), non_color=True)
         if nimg is not None:
             nt_ = nt.nodes.new("ShaderNodeTexImage")

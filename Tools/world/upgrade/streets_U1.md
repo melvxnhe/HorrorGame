@@ -182,3 +182,126 @@ needed once the surface variety came from geometry: apron, trench strips, sealed
 - Railway (sleepers, rails, catenary) unchanged.
 - Backdrop roads keep the old continuous kerb strip and the old gutter-cover strip (cheap on purpose).
 - The pierced-block cutout texture is drawn square per block and stretched 2:1 on the 0.4 x 0.2 m block, so the circles read as ellipses.
+
+---------------------------------------------------------------------------------------------------------------------------------
+
+# Round 2 (2026-12-09): review U1-1 Streets 1-3 and Buildings 3, street lamps, crude kit pieces
+
+Renders (Cycles, 960 x 540, same settings as round 1) in `Captures/world/upgrade/streets_*_r2.png`; kit sheets
+`streets_kit_r2.png` (after) / `streets_kit_r2before.png` (round-1 FBX, `--kitdir`). Round-1 cameras re-rendered: u_pole2,
+u_kerb, u_street, origin. New cameras: u_paint, u_tomare, u_lamp, u_lantern, u_wire, u_wire2 (`streets_preview.py`).
+
+## 1. Wires through buildings (review Streets 1, SHOULD) - fixed
+
+`streets_world.py`: new `Obstacles` (read-only import of `Assets/Iwatsuki/Art/World/Bldg_*.fbx`, `b_<id>` + `b_<id>_detail` merged per
+building into a BVH, imported data removed at once; layout footprints + 0.6 m eave up to the layout height if the FBX are missing)
+and `route_plan()`, run before the poles and wires are built. Rules, in order, all within real practice (RESEARCH 2.8):
+
+| Rule | Where it fired |
+|---|---|
+| Offset crossarm (片出し, 0.8 m along the arm) where a centred arm reaches into a building | `pole_lane_b_L00` (its arm went 0.57 m into `b_r122s_09`, the 13.1 m pole-detail hit) |
+| Comms attachment to the road side (bracket), then a 0.9 m road-side comms arm (TEPCO comms crossarm projection 0.9 m; arm + end plate + brace), then +0.3 m (7.0 / 6.7 m) | road-side brackets `pole_r122_L01`, `L06`; comms arms `pole_r122_L03`, `L04` (bundles along the 3rd-floor balconies of `b_origin_cream3`, `b_r122n_06`, `b_r122n_08`, `b_r122n_11`); raise not needed |
+| Tighter sag (x0.7, x0.5), then the category left off the span | `wire_rail_road_R02` (diagonal across `b_rrd_00` and along `b_mound_apartment80s`): all categories dropped |
+| A pole whose every span was dropped gets a new span to the nearest pole within 35 m that clears completely | `pole_r122_L00` -> `pole_rail_road_R00` (19.0 m, HV + LV); no pole is left unconnected (`orphans []`) |
+| Service drops end on a wall hook on the building's near facade (ray from the pole), 0.12 m off the wall, 3.0-5.0 m (preferred 4.5 m), only where both cables clear every building (own eave included; last 0.45 m excepted) and stay >= 5 m over carriageways; otherwise from the nearest other pole within 30 m that reaches the wall cleanly | 112 of 115 drops re-aimed (4 of them from another pole: `r122n_07` <- `pole_r122_L05`, `rrd_03` <- `pole_rail_road_R04`, `p6l_04` <- `pole_lane_mound_R03`, `lal_03` <- `pole_lane_a_L04`); 3 drops have no clean line and are not built (`mlse_02`, `p6l_02`, `southr_00`: houses fed from the back) |
+
+Hook detail (`Streets_Wires_detail`, no collider): wall plate, a bar per cable, porcelain spool. Step bolts and the slack coil are skipped
+where they would touch a wall (none fired after the buildings rebuild). Guy wires follow the routed spans (`ROUTED`, `REROUTES`).
+
+Check (reviewer's U1-1 test, now `streets_preview.py wirecheck`: BVH overlap of the exported Streets_Wires / Streets_Poles_detail /
+Streets_Poles triangles with every `b_*` mesh):
+
+| | Before (round 1) | After (round 2, buildings FBX of 14:17) |
+|---|---|---|
+| Streets_Wires: building objects hit above 5.75 m | **17** (13 buildings: b_rrd_00 10.1, b_mound_apartment80s 12.0, b_r122s_09 13.1, b_r122n_06 7.9, ...) | **0** |
+| Streets_Wires: building objects touched at any height | 105 (mostly drops ending inside eaves) | 1 (`b_r122n_02` at 2.85 m: the lower drop cable at its own wall hook) |
+| Streets_Poles_detail: objects hit (any height) | 4 (b_r122s_09 13.1, b_origin_garage 2.6, garage detail 2.2, b_rrd_03 detail 5.5) | **0** |
+| Streets_Poles (shafts) | - | 0 above ground (3 touch a building slab at -0.1 m, the buried butt) |
+
+Note for the lead: the routing reads the buildings owner's FBX, so `streets_build.py` must run after `buildings.py` (README).
+
+## 2. Road paint (review Streets 3, SHOULD) - fixed
+
+- `paint_run` / `paint_rect` (streets_world.py): every centre line, edge line, coloured strip, stop line, zebra stripe and parking-bay
+  line is a raised strip: top at the old +8 mm (decal order unchanged, nothing new below +4.5 mm crack seal), **3 mm side faces** on both
+  edges and the ends (foot 1 mm further out: rounded thermoplastic edge, RESEARCH 3.3), outline at 0.25 m resolution with smooth 0-8 mm
+  erosion and seeded chips 15-45 mm deep, 0.25-0.75 m long (6 % of the outline points; wide strips half as worn). No coplanar faces:
+  the side faces are vertical, the tops stay on their own +8 mm plane.
+- `Streets_PaintWear` (new, 1024, 2 m tile, greyscale, mean 0.896): asphalt grains through the paint in worn zones, tyre-abrasion
+  streaks. `IW_Mark_White / Orange / Green / Ochre` tint it with colour / 0.896, so the mean colours are the round-1 flat colours.
+- Road text (止まれ, 122, 県道2号, bicycle arrows): ragged eroded alpha edge, specks and abraded patches in the cut-out textures, plus the same
+  glyphs 2.5 mm lower in a darker tint (`IW_Mark_<Tomare|Pref2|122|BikeArrow>_Side`), which reads as the paint edge.
+- Renders: `streets_u_paint_r2.png` (Route 122 stop line, P1 zebra, orange centre line, green strip), `streets_u_tomare_r2.png`.
+
+## 3. Garage pole vs shutter box at the origin spawn (review Buildings 3 / Streets 2) - resolved by the buildings rebuild
+
+The buildings owner cut the shutter box and rails back around layout poles (`buildings.py` `pole_pieces`). After their rebuild
+(Bldg FBX 14:17), the overlap test finds nothing between `pole_r122_L01` (shaft, plates, straps, bolts) and `b_origin_garage` /
+`_detail` (before: plate and strap 2.2-2.7 m in the shutter steel). The pole was not moved (layout).
+
+## 4. Street lamps (`build_lamps`, Streets_Lamps 5 422 -> 36 148 tris)
+
+- Pole arm lamps (22): LED road-light head 0.68 x 0.26 m lofted housing (tapered, rounded nose, 5 cooling ribs), flat underside with a
+  dark bezel frame 12 mm deep with the lens recessed in it (`IW_Lamp_LED_Cool`, name unchanged), slip-fitter sleeve; 48.6 mm arm (8 sides, 13 points)
+  from a pole bracket (two clamp bands, strap, root sleeve, brace). The bezel lip is 3 cm under the layout lamp pos; the Unity spot
+  12 cm under pos (`IwWorldConfig.PoleLightDrop`) stays outside the head.
+- Lantern posts (14 x 3): stepped octagonal base, collar rings, finial; scroll arms with a brace and a hanger; hexagonal lanterns: bottom
+  cone, tapered glass (`IW_Lamp_Lantern_Warm`, unchanged) inset behind six corner bars and two frame rings, overhanging curved roof with a
+  15 mm lip, finial ball. Glass zg-0.2..+0.2, nothing under zg-0.27, so the point light at 0.55 m out / 0.32 m down
+  (`LanternLightOut/Drop`) stays outside. Layout light positions untouched.
+- Renders: `streets_u_lamp_r2.png`, `streets_u_lantern_r2.png`.
+
+## 5. Kit pieces (bevels, real thickness, key details; all well under 8 k)
+
+| Piece (instances) | Before | After | What |
+|---|---|---|---|
+| Prop_Bicycle (39) | 348 | 1 966 | round tyres on rims, 16 spokes, hubs, U-section mudguards, 8-sided frame, lofted saddle on a post, chain case, cranks + pedals, grips, wire basket with rim and stays, tubular carrier, dynamo lamp, double stand (shelter bikes keep a cheap `lite` version) |
+| Prop_Cone (29) | 64 | 438 | chamfered square base with collar, 16-sided smooth body, rolled open top lip, reflective band 2 mm proud |
+| Prop_Planter (12) | 122 | 774 | 50 mm walls with chamfered rim, inner walls to the soil, recessed plinth, three lumpy shrub clumps, flower heads, contact shadow |
+| Prop_GarbageNet (5) | 48 | 1 128 | three sagging folded net rolls, draped flap with a weighted hem, capped post, board with an aluminium frame and brackets |
+| Prop_GasCylinder (4) | 162 | 1 346 | lathe bodies with foot ring and domed shoulder, open protector collars, valves, regulators, pigtails to a wall manifold, chain |
+| Prop_WaterHeater (4) | 46 | 432 | rounded vertical corners (40 mm), overhanging cap, recessed service panel, badge, plinth and anchor feet, insulated pipes |
+| Prop_PayMachine (4) | 32 | 528 | chamfered base, bevelled cabinet, rain hood with drip lip, LCD hood, slot bosses, change-cup frame, side louvres, status lamp |
+| Prop_PostBox (1) | 32 | 426 | base plate, bevelled pedestal and flange, door 4 mm proud with a dark seam, two hooded letter slots, lock, hipped cap with lip |
+
+Materials: existing names only (IW_Prop_*, IW_Pit_Dark, IW_Contact_Shadow, sign textures unchanged). The pay machine / post box front
+textures keep their UVs. Collider boxes (Prop_Colliders.json) are recomputed from the new bounds by `footprint_collider`.
+
+## Triangles (round 2)
+
+| Item | Round 1 | Round 2 |
+|---|---|---|
+| Streets_Markings | 10 238 | 91 146 |
+| Streets_Ground_Lots | 184 | 9 580 (parking-bay lines as raised paint) |
+| Streets_Poles | 102 888 | 102 916 |
+| Streets_Wires (+ `_detail` hooks) | 44 994 | 60 020 |
+| Streets_Lamps | 5 422 | 36 148 |
+| **Streets world chunks total** | 358 969 (+ unchanged others) | **527 903** (largest chunk Streets_Poles 102 916 < 300 k) |
+| Kit pieces above, x instances | ~18 k | ~114 k (shelter bikes: B7 1 584 -> 1 276) |
+
+Whole world: about +265 k on the reviewer's 2.0 M, well under 4.5 M. `streets_build.py` (full, with textures) runs without errors and
+within budget (largest non-car kit piece Prop_Bicycle 1 966; cars are the vehicles owner's).
+
+## Albedo means (`_Color.png`, all channels) - big surfaces unchanged
+
+Asphalt 0.3013, Asphalt2 0.3109, AsphaltLane 0.3312, AsphaltPatch 0.2360, Concrete 0.5902, PaveConcrete 0.5205, PaveRedGrey 0.4825,
+PaveRedBrown 0.2839, PlazaStone 0.4819, BlockWall 0.5459, BlockWallRusty 0.5280, GutterCover 0.4621, GutterLid 0.5468: identical to round 1
+(0 %). New: PaintWear 0.896 (paint tint compensates; lines keep their round-1 mean colour).
+
+## New materials (streets.json 167, was 157)
+
+IW_Mark_White / Orange / Green / Ochre now have albedo `Streets_PaintWear` (2 m tile) with compensated tint (names unchanged);
+new IW_Mark_Tomare_Side, IW_Mark_Pref2_Side, IW_Mark_122_Side, IW_Mark_BikeArrow_Side (cut-out). Lamp / signal / vending names untouched.
+
+## Downloads
+
+None (procedural).
+
+## Gaps / open
+
+- Reviewer NIT 4 (1.5 mm decal steps): not changed; the paint keeps +8 mm. Check the Unity capture at 40 m+; if seal seams flicker,
+  move to 4 mm steps.
+- 3 service drops are not built (no clean line from any pole within 30 m).
+- Bicycle rack / shelter frames, stone bollards and the orange post were not upgraded.
+- The routing depends on the buildings FBX: if `buildings.py` changes facades again, re-run `streets_build.py` and `streets_preview.py
+  wirecheck`.

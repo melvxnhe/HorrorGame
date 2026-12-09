@@ -191,6 +191,9 @@ namespace Iwatsuki.EditorTools
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
         // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
         // get MeshColliders, i.e. invisible knee-high walls along the gutters.
+        /// <summary>U1: kit LODGroup switch heights (fraction of screen height): LOD0 above this, LOD1 below; culled below KitLodCullScreenHeight.</summary>
+        public const float KitLod0ScreenHeight = 0.11f;     // kei car switches at about 14 m (vehicles r2)
+        public const float KitLodCullScreenHeight = 0.012f;
         public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail" };
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>

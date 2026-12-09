@@ -777,28 +777,28 @@
    }
   },
   "pr_minivan_007": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_minivan_008": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_minivan_009": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
    }
   },
   "pr_minivan_010": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
