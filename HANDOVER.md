@@ -220,6 +220,11 @@ generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); d
 - **Day scene** (W33): `Iwatsuki_Day` = `IwWorldConfig.Day`; build `BuildDayBatch`, bake `BakeDayBatch` (~7 min). Not judged against the report (it has no day).
 - **First-run risks** (`Tools/world/unity/README.md` "Not verified"): APIs shimmed in the offline compile, the axis wrapper (the probe check
   decides), lamp intensity (likely too dark, W10), bake time, edit-mode ground snap raycasts, the walk-route capsule sweep.
+- **Asset upgrade U1** (2026-12-09, DECISIONS U1-1..U1-6, branch `claude/project-thread-hlmvum`): realistic cars (6 body types,
+  LOD0/LOD1), building depth (eaves, gutters, sash windows, equipment, balconies, yard walls, gates, carports), poles/cables/kerbs/
+  gutters/manholes/lamps/vending machines, trees and weeds; three review rounds. Everything is in `Tools/world/upgrade/` (start with
+  PLAN.md). **Rebuild order matters**: `build_layout.py` -> `buildings.py` -> `streets_build.py` -> `nature_build.py`, then
+  `Tools/world/upgrade/check_clearance.py` must print PASS (0 car / prop hits). Bakes now take ~15 min (evening, night), ~9 min (day).
 - **Not built** (story-neutral world): traffic, trains, crossing barrier animation, the bell / train / cicada sounds (layout `emitters` only),
   interiors, Urakōji (P13 is a point), the player's house (lot `lot_hiraya_reserved` is kept free, W§9).
 
