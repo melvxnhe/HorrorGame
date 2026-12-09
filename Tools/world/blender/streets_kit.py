@@ -507,6 +507,58 @@ def chain_barrier(width=6.0):
     return m
 
 
+def stop_sign():
+    """止まれ regulatory sign (W§5, review 2026-12-09): red inverted equilateral triangle, side 0.8 m, centre 2.45 m, on a 2.95 m pole;
+    the triangle is real geometry (front IW_Sign_Stop with its texture UVs, back IW_Sign_Back)."""
+    m = MB()
+    r, H, zc, side = 0.035, 2.95, 2.45, 0.8      # lower apex at 1.99 m (walk under it on a pavement)
+    m.cyl((0, 0, 0), (0, 0, H), r, 6, "IW_Prop_SteelGrey")
+    h = side * math.sqrt(3) / 2
+    y = -r - 0.02
+    top = zc + h / 3                    # centroid at zc
+    pts = [(-side / 2, y, top), (side / 2, y, top), (0.0, y, top - h)]
+    # texture: triangle spans the full width, top edge at v = 0.5 + h_px / 2 (square canvas, triangle centred vertically)
+    hv = math.sqrt(3) / 2
+    v_top, v_bot = 0.5 + hv / 2, 0.5 - hv / 2
+    m.face([pts[2], pts[1], pts[0]], "IW_Sign_Stop", [(0.5, v_bot), (1.0, v_top), (0.0, v_top)])
+    back = [(p[0], y + 0.012, p[2]) for p in pts]
+    m.face(back, "IW_Sign_Back", None)
+    for i in range(3):
+        j = (i + 1) % 3
+        m.face([pts[i], pts[j], back[j], back[i]], "IW_Sign_Back", None)
+    m.box((0, -r / 2 - 0.01, zc + 0.12), (0.06, r + 0.02, 0.04), "IW_Prop_SteelGrey")
+    m.box((0, -r / 2 - 0.01, zc - 0.12), (0.06, r + 0.02, 0.04), "IW_Prop_SteelGrey")
+    return m
+
+
+def roadworks_barrier(width=1.8):
+    """Road-works barrier (W§2.3 'visibly closed' main-road ends, review 2026-12-09): two yellow-black striped boards on two posts
+    with black rubber feet, an amber flasher lamp on the left post. Front = -Y (towards the core)."""
+    m = MB()
+    for x in (-width / 2 + 0.1, width / 2 - 0.1):
+        m.box((x, 0.0, 0.04), (0.14, 0.55, 0.08), "IW_Prop_PlasticBlack")
+        m.box((x, 0.0, 0.52), (0.05, 0.05, 0.96), "IW_Prop_PlasticWhite")
+    for z in (0.86, 0.46):
+        m.box((0.0, -0.035, z), (width, 0.02, 0.2), "IW_Stripe_YB")
+    x = -width / 2 + 0.1
+    m.box((x, -0.02, 1.1), (0.16, 0.1, 0.18), "IW_Prop_PlasticBlack")
+    m.disc((x, -0.072, 1.1), (0, -1, 0), 0.065, 12, "IW_Roadworks_Lamp", depth=0.0)
+    return m
+
+
+def roadworks_sign():
+    """Road-closed stand (通行止め) for the road works: A-frame legs, the sign board, an amber flasher on top."""
+    m = MB()
+    for x in (-0.42, 0.42):
+        m.cyl((x, -0.3, 0.0), (x, 0.0, 1.35), 0.02, 4, "IW_Steel_Galv")
+        m.cyl((x, 0.3, 0.0), (x, 0.0, 1.35), 0.02, 4, "IW_Steel_Galv")
+    m.panel((0, -0.03, 1.05), (1, 0, 0), (0, 0, 1), 0.9, 0.45, "IW_Sign_RoadClosed", depth=0.01)
+    m.box((0, -0.0, 0.55), (0.9, 0.02, 0.15), "IW_Stripe_YB")
+    m.box((0, 0.0, 1.38), (0.16, 0.1, 0.12), "IW_Prop_PlasticBlack")
+    m.disc((0, -0.052, 1.38), (0, -1, 0), 0.055, 12, "IW_Roadworks_Lamp", depth=0.0)
+    return m
+
+
 # ------------------------------------------------------------------------------------------------ catalogue
 def kit_defs():
     """kit name -> builder. Every `kit` in layout.props must be here."""
@@ -548,7 +600,37 @@ def kit_defs():
         "Prop_ParkingSignWhite": parking_sign_white,
         "Prop_BicycleRack": lambda: bicycle_rack(6),
         "Prop_BicycleShelter": lambda: bicycle_shelter(0),
+        "Prop_SignStop": stop_sign,
+        "Prop_RoadworksBarrier": roadworks_barrier,
+        "Prop_RoadworksSign": roadworks_sign,
     }
+
+
+COLLIDER_MAX_H = 2.2      # IwWorldConfig.PropColliderMaxHeight
+
+
+def footprint_collider(ob):
+    """Ground-level collider box of a kit object (review 2026-12-09): the bounds of the mesh clipped to z <= COLLIDER_MAX_H (every
+    edge crossing that height adds its intersection point), so signal arms, mirror and sign heads and other overhead parts get no
+    collider. Returned in the Unity kit-root frame (Blender (x, y, z) -> Unity (x, z, y), WORLD.md) as {center, size}, or None."""
+    me = ob.data
+    vs = [ob.matrix_world @ v.co for v in me.vertices]
+    pts = [v for v in vs if v.z <= COLLIDER_MAX_H]
+    for e in me.edges:
+        a, b = vs[e.vertices[0]], vs[e.vertices[1]]
+        if (a.z - COLLIDER_MAX_H) * (b.z - COLLIDER_MAX_H) < 0:
+            t = (COLLIDER_MAX_H - a.z) / (b.z - a.z)
+            pts.append(a + (b - a) * t)
+    if not pts:
+        return None
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    if hi[2] - lo[2] < 0.01 and (hi[0] - lo[0]) * (hi[1] - lo[1]) < 1e-4:
+        return None
+    c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+    sz = [hi[i] - lo[i] for i in range(3)]
+    r = lambda v: round(v, 4)  # noqa: E731
+    return {"center": [r(c[0]), r(c[2]), r(c[1])], "size": [r(sz[0]), r(sz[2]), r(sz[1])]}
 
 
 def kit_rot_x(facing):
@@ -639,6 +721,10 @@ def build(only=None):
     allb.update(extra)
     tris = {}
     mats_used = set()
+    cpath = os.path.join(KIT, "Prop_Colliders.json")
+    colliders = {}
+    if only and os.path.exists(cpath):
+        colliders = json.load(open(cpath, encoding="utf-8")).get("colliders", {})
     for name in sorted(allb):
         if only and name not in only:
             continue
@@ -646,6 +732,7 @@ def build(only=None):
         m = allb[name]()
         ob = m.to_object(name)
         mats_used.update(m.mats)
+        colliders[name] = footprint_collider(ob)
         tris[name] = S.export([ob], os.path.join(KIT, name + ".fbx"))
         wlib.log("kit", name, tris[name], "tris")
     # material swaps must exist in the registry
@@ -655,6 +742,13 @@ def build(only=None):
         json.dump({"note": "streets owner (Tools/world/blender/streets_kit.py): per layout prop id, the FBX to use and "
                            "material swaps {slot: replacement}. Props not listed use Assets/Iwatsuki/Art/Kit/<kit>.fbx.",
                    "instances": inst}, f, indent=1, sort_keys=True, ensure_ascii=False)
+        f.write("\n")
+    with open(cpath, "w", encoding="utf-8") as f:
+        json.dump({"note": "streets owner (Tools/world/blender/streets_kit.py footprint_collider): per kit FBX the one BoxCollider of "
+                           "the Unity kit prefab, in the kit-root frame (Unity axes: x, y up, z; origin = footprint centre at ground): "
+                           "the mesh bounds clipped to y <= %.1f m, so overhead parts (signal arms, mirror / sign heads) never block. "
+                           "null = no collider." % COLLIDER_MAX_H,
+                   "max_height": COLLIDER_MAX_H, "colliders": colliders}, f, indent=1, sort_keys=True)
         f.write("\n")
     S.clear_objects()
     return tris, mats_used

@@ -558,7 +558,10 @@ def plaque():
     n = tile_noise(nrng, 512, 32)[:H, :W]
     verd = np.clip((n - 0.6) * 3, 0, 1)[..., None]  # green-grey patina patches
     a = a * (1 - 0.5 * verd) + np.array([0.27, 0.33, 0.27])[None, None, :] * 0.5 * verd
-    save_rgb(a, "Plaque")
+    # power of two (review 2026-12-09): drawn at the plate's 4:3 aspect, stored 512 x 512; the plate's 0-1 UVs (0.45 x 0.34 m)
+    # undo the vertical stretch, so the text keeps its true proportions on the wall
+    img = Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS)
+    save_rgb(np.asarray(img).astype(np.float32) / 255, "Plaque")
 
 
 def main():

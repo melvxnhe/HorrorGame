@@ -61,7 +61,7 @@ namespace Iwatsuki.EditorTools
                     go.transform.rotation = Quaternion.LookRotation(dir, f);
                 }
                 l.color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp;
-                l.intensity = lp.intensity; l.range = lp.range;
+                l.intensity = lp.intensity * (spot ? ts.poleLampScale : ts.lanternLampScale); l.range = lp.range;
                 l.shadows = LightShadows.Soft;
                 l.lightmapBakeType = lp.mixed ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
                 go.SetActive(ts.lampsOn);
@@ -158,7 +158,8 @@ namespace Iwatsuki.EditorTools
 
             // reflection probes along the walk route and at every spawn
             var refl = new List<Vector3>();
-            foreach (var s in IwLayout.Sample(L.walkRoute, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
+            foreach (var route in L.WalkRoutes())
+                foreach (var s in IwLayout.Sample(route.Value, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
             foreach (var s in L.spawns) if (!refl.Any(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.pos.x, s.pos.z)) < 15f)) refl.Add(new Vector3(s.pos.x, 2f, s.pos.z));
             int i = 0;
             foreach (var p in refl)
@@ -182,22 +183,21 @@ namespace Iwatsuki.EditorTools
             bool isNew = ls == null;
             if (isNew) ls = new LightingSettings();
             ls.name = ts.sceneName;
-            ls.bakedGI = true; ls.realtimeGI = false; ls.autoGenerate = false;
+            ls.bakedGI = true; ls.realtimeGI = false;                                   // Unity 6: no Auto Generate (autoGenerate is obsolete); bakes are on demand
             ls.mixedBakeMode = MixedLightingMode.Shadowmask;
             ls.directionalityMode = LightmapsMode.CombinedDirectional;
             ls.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;                  // no GPU in the build container
             ls.lightmapMaxSize = IwWorldConfig.LightmapMaxSize;
             ls.lightmapResolution = IwWorldConfig.LightmapResolution;
             ls.lightmapPadding = IwWorldConfig.LightmapPadding;
-            ls.compressLightmaps = IwWorldConfig.CompressLightmaps;
+            ls.lightmapCompression = IwWorldConfig.CompressLightmaps ? LightmapCompression.HighQuality : LightmapCompression.None;   // = the Look Lab .lighting (m_LightmapCompression 3); compressLightmaps is obsolete
             ls.directSampleCount = IwWorldConfig.DirectSamples; ls.indirectSampleCount = IwWorldConfig.IndirectSamples;
             ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = ts.indirectIntensity;
             ls.ao = false;
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
-            Lightmapping.lightingSettings = ls;
-            Lightmapping.giWorkflowMode = Lightmapping.GIWorkflowMode.OnDemand;
+            Lightmapping.lightingSettings = ls;                                                // on-demand bakes only (giWorkflowMode / autoGenerate are obsolete in Unity 6)
             return ls;
         }
 

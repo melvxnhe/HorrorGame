@@ -222,9 +222,10 @@ def build_weeds(lay, M):
                 q = p + n * side * rng.uniform(0.15, 0.6)
                 if on_road(tuple(q), all_roads):
                     continue
-                weed_tuft(mb, rng, q, 0.35, 1.0, 0.55)
+                # low near the fence (review 2026-12-09: tall tufts hid the fence foot and the rails in the mound view, W§3.5)
+                weed_tuft(mb, rng, q, 0.15, 0.45, 0.55)
     rw = lay["railway"]["polyline"]
-    for off, (hmin, hmax), step in ((4.6, (0.3, 0.9), (0.6, 1.1)), (-4.6, (0.3, 0.9), (0.6, 1.1)),
+    for off, (hmin, hmax), step in ((4.6, (0.15, 0.45), (0.6, 1.1)), (-4.6, (0.15, 0.45), (0.6, 1.1)),
                                     (3.4, (0.12, 0.35), (1.5, 3.5)), (-3.4, (0.12, 0.35), (1.5, 3.5))):
         for p, d, n in walk(rw, lambda: rng.uniform(*step), rng):
             if not (-75 < p.x < 85 and 30 < p.y < 175):

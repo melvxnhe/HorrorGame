@@ -587,6 +587,9 @@ def tex_backdrop_facade():
     rgb = grey3(wall) * (1 - 0.15 * streaks(n, rng, strength=0.6))[..., None]
     img = to_img(rgb); d = ImageDraw.Draw(img)
     em = Image.new("RGB", (n, n), (0, 0, 0)); de = ImageDraw.Draw(em)
+    # night emission (review 2026-12-09, W§8 "a few lit windows"): a subset of the evening's lit windows, own rng so the evening
+    # atlas is unchanged
+    en = Image.new("RGB", (n, n), (0, 0, 0)); dn = ImageDraw.Draw(en); rng_n = np.random.default_rng(1211)
     px_w = c / 4.0; px_h = c / 2.9
     for j in range(4):
         for i in range(4):
@@ -602,22 +605,28 @@ def tex_backdrop_facade():
             lit = rng.random() < 0.28
             if lit:
                 col = tuple(int(v) for v in rng.choice([(230, 170, 95), (240, 200, 130), (215, 150, 80), (225, 225, 210)]))
-                d.rectangle([wx0, wy0, wx1, wy1], fill=col)
+                # albedo: dim curtain (the light comes from the emission; unlit at night it must read as a dark window)
+                d.rectangle([wx0, wy0, wx1, wy1], fill=(78, 70, 62))
                 de.rectangle([wx0, wy0, wx1, wy1], fill=col)
+                if rng_n.random() < 0.4:
+                    dn.rectangle([wx0, wy0, wx1, wy1], fill=col)
             else:
                 shut = rng.random() < 0.3
                 d.rectangle([wx0, wy0, wx1, wy1], fill=(150, 150, 146) if shut else (34, 38, 44))
             d.rectangle([wx0, wy0, wx1, wy1], outline=(170, 170, 168), width=2)
             d.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(170, 170, 168), width=2)
             de.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(0, 0, 0), width=2)
+            dn.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(0, 0, 0), width=2)
             if kind in (0, 3):  # amado box
                 d.rectangle([wx0 - 3, wy0 - 12, wx1 + 3, wy0 - 2], fill=(120, 118, 112))
             if kind in (1, 4):  # balcony rail band
                 d.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(150, 150, 148))
                 de.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(0, 0, 0))
+                dn.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(0, 0, 0))
         # floor slab line
         d.line([0, j * c + c - 1, n, j * c + c - 1], fill=(130, 130, 128), width=3)
     save("Facade", img, emission=em)
+    en.save(os.path.join(TEX, "Bldg_Facade", "Bldg_Facade_EmissionNight.png"), optimize=True)
 
 
 def tex_station_panel():
@@ -637,7 +646,7 @@ def tex_station_panel():
 SIGN_STYLE = {   # colour names in the layout -> (background, text)
     "red": (178, 34, 40), "white": (240, 238, 230), "blue": (30, 70, 150), "green": (30, 110, 70), "yellow": (235, 200, 40),
     "black": (22, 20, 20), "gold": (205, 165, 70), "brown": (95, 60, 35), "cream": (235, 222, 190), "teal": (0, 140, 140),
-    "orange": (235, 120, 30), "dark_grey": (50, 52, 55),
+    "orange": (235, 120, 30), "dark_grey": (50, 52, 55), "purple": (92, 40, 130),
 }
 
 
@@ -684,6 +693,9 @@ def _draw_band(img, box, text, bg, fg, font=SANS_B, sub=None, border=None, cross
         d.text(((tx0 + x1) / 2, y1 - (y1 - y0) * 0.16), sub, font=fs, fill=fg, anchor="mm")
 
 
+VERT_ROTATE = set("ー－-—―〜～…‥")   # characters turned 90 deg in vertical writing
+
+
 def _draw_vertical(img, box, text, bg, fg, font=SANS_B):
     d = ImageDraw.Draw(img)
     x0, y0, x1, y1 = box
@@ -694,7 +706,14 @@ def _draw_vertical(img, box, text, bg, fg, font=SANS_B):
     size = int(min(step * 0.92, (x1 - x0) * 0.8))
     f = ImageFont.truetype(font, size, index=JP)
     for k, ch in enumerate(chars):
-        d.text(((x0 + x1) / 2, y0 + 10 + step * (k + 0.5)), ch, font=f, fill=fg, anchor="mm")
+        cx, cy = (x0 + x1) / 2, y0 + 10 + step * (k + 0.5)
+        if ch in VERT_ROTATE:   # long vowel / dashes stand vertical in tategaki (review 2026-12-09)
+            t = Image.new("RGBA", (int(size * 1.3), int(size * 1.3)), (0, 0, 0, 0))
+            ImageDraw.Draw(t).text((t.width / 2, t.height / 2), ch, font=f, fill=fg, anchor="mm")
+            t = t.rotate(-90, resample=Image.BICUBIC)
+            img.paste(t, (int(cx - t.width / 2), int(cy - t.height / 2)), t)
+        else:
+            d.text((cx, cy), ch, font=f, fill=fg, anchor="mm")
 
 
 def tex_signs():
@@ -735,8 +754,8 @@ def tex_signs():
                 addv("clinic_v", name, SIGN_STYLE["white"], SIGN_STYLE["red"])
                 rec["band"] = "clinic"; rec["vert"] = "clinic_v"
             elif b["id"] == "b_p3_store":
-                addb("store", name, SIGN_STYLE["white"], SIGN_STYLE["teal"], SANS_B, None, False,
-                     [SIGN_STYLE["orange"], SIGN_STYLE["teal"]])
+                addb("store", name, SIGN_STYLE["white"], SIGN_STYLE["purple"], SANS_B, None, False,
+                     [SIGN_STYLE["yellow"], SIGN_STYLE["purple"]])     # stripe rows: yellow over purple (review 2026-12-09)
                 rec["band"] = "store"
             elif kind == "roof" and b["type"] == "D":
                 key = f"r:{name}"

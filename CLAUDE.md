@@ -8,6 +8,8 @@ Instructions for every Claude agent working in this repo.
 
 **Phase B (audio) is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md). What exists, how to check it and what is open: HANDOVER.md "Phase B (audio)". Audio rules and numbers: the "Audio (phase B)" section below. PLAN.md "Audio (Phase B)", REVIEW_LOG.md, AUDIO_LOG.md and DECISIONS.md rows A1-A106 are its history; the human's listening sign-off (HUMAN_TODO H10) is still open.
 
+**Phase W (the Iwatsuki street world) is in progress** on branch `claude/project-thread-tpumox`: read [WORLD.md](WORLD.md) and HANDOVER.md "Phase W" before touching `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows W1-W23. Scenes built, baked and captured on 2026-12-09 (W24-W31); the human's look sign-off is H19.
+
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
 ## Mission of phase 1 (done)

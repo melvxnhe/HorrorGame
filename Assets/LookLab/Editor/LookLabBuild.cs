@@ -57,8 +57,9 @@ namespace LookLab.EditorTools
             if (fails.Count > 0 && !HasArg("-ftfSkipValidate")) { Debug.LogError("FTF-BUILD result=Failed, errors=" + fails.Count + " (FtfProjectSetup.Validate; fix with LookLabProjectIdentity.ApplyBatch or pass -ftfSkipValidate)"); return false; }
             Debug.Log("FTF-BUILD project setup checks " + (fails.Count == 0 ? "PASS" : "skipped (-ftfSkipValidate), " + fails.Count + " failing"));
 
-            // 2. scenes from the build settings
-            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled && File.Exists(s.path)).Select(s => s.path).ToArray();
+            // 2. scenes from the build settings: the Look Lab's own only (the build list also holds the Iwatsuki world scenes since phase W;
+            //    Look Lab and audio-render players must not pack them)
+            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled && File.Exists(s.path) && s.path.StartsWith("Assets/LookLab/", StringComparison.Ordinal)).Select(s => s.path).ToArray();
             if (scenes.Length == 0) { Debug.LogError("FTF-BUILD result=Failed, errors=1, no enabled scene in the build settings (run LookLabAssembler)"); return false; }
             Debug.Log("FTF-BUILD scenes: " + string.Join(", ", scenes));
 

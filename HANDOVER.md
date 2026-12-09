@@ -5,6 +5,7 @@ For whoever starts the next piece of work (interaction, story, anything else). W
 ## Where things stand
 
 - **Phase 1, the Look Lab, is finished**: the look (rendering, post-processing, lighting, camera feel, UI style) is built, measured against the report and merged to `main`. Milestones M0-M5 are approved in [PLAN.md](PLAN.md).
+- **Phase W, the Iwatsuki street world, is in progress** (section "Phase W" below; built and baked in Unity, waiting for the human's look sign-off H19).
 - **Phase B, audio, is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md): reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
 - **Nothing else exists yet**: no interaction, no story, no AI, no saving, no real menu. These were out of scope for phase 1 on purpose, and phase B built only the audio foundation.
 - **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H12 and H17 (H13 and H16 are done; list under "Phase B (audio)", open items).
@@ -202,6 +203,24 @@ If you change anything audible (a clip, a gain, the mixer, the head bob, `FtfAud
 | No door or switch sounds | A21 | No asset in the spec's list; another `FtfAudioCue` asset when a game needs one. |
 | No voice keys beyond Minus | A67, A99 | Dialogue logic is not built; `FtfVoicePlayer` plays the lines it is given. |
 
+
+## Phase W (the Iwatsuki street world)
+
+Started 2026-12-08 on branch `claude/project-thread-tpumox` (PR #1). The human decided the game is openly set in the real Iwatsuki,
+Saitama City (signs Japanese, spoken lines English, mid-August, made-up shop names, no house numbers). Contract: [WORLD.md](WORLD.md);
+generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); decisions: DECISIONS rows W1-W23.
+
+- **What exists**: a layout JSON from the brief's coordinates (`Assets/Iwatsuki/Layout/`), Blender-made FBX chunks and kit props with
+  procedural textures (`Assets/Iwatsuki/Art/`), a material registry, the world builder / validator / capture code (`Assets/Iwatsuki/Editor/`),
+  a first-person walker and small runtime parts (`Assets/Iwatsuki/Scripts/`), Blender composition previews (`Captures/world/`).
+- **Unity run done 2026-12-09** (W24-W31): `Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity` / `_Night.unity` built and baked (~6.5 min each),
+  validator 0 FAIL, walk means evening 22.9 / 23.2, night 12.8 / 12.3, look_check 10/10 on the spawns (LOOK_LOG). Rebuild: `Tools/world/unity/README.md` "Run order". Open: the human's look sign-off (H19).
+- **Player build** (W32): `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuild.BuildWindows` (or `BuildLinux`) -> `Builds/Windows-Iwatsuki/Iwatsuki.exe`,
+  evening first, key **N** switches evening / night (`IwSceneKeys`). Product name "Iwatsuki" only during the build. Look Lab builds (`Tools/unity/build.sh`) never pack the world scenes.
+- **First-run risks** (`Tools/world/unity/README.md` "Not verified"): APIs shimmed in the offline compile, the axis wrapper (the probe check
+  decides), lamp intensity (likely too dark, W10), bake time, edit-mode ground snap raycasts, the walk-route capsule sweep.
+- **Not built** (story-neutral world): traffic, trains, crossing barrier animation, the bell / train / cicada sounds (layout `emitters` only),
+  interiors, Urakōji (P13 is a point), the player's house (lot `lot_hiraya_reserved` is kept free, W§9).
 
 ## Traps that cost time in phase 1
 

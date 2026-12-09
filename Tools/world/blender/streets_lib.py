@@ -130,6 +130,11 @@ reg("IW_Sign_Back", (0.6, 0.61, 0.6), smooth=0.3, metal=0.4)
 for nm in ("P", "ParkingWhite", "PayMachine", "RoundPedBike", "Round40", "Round30", "Dir0", "Dir1", "Dir2", "Vertical",
            "Address2", "Address3", "Address6", "Info0", "Info1", "Info2", "Notice", "Garbage", "PostBox", "CrossingWarn"):
     reg("IW_Sign_" + nm, W, tex("Sign_" + nm), smooth=0.35, pv=(0.6, 0.6, 0.65))
+# 止まれ sign (review 2026-12-09): red inverted triangle on its own UVs, cut out of the square texture by alpha
+reg("IW_Sign_Stop", W, tex("Sign_Stop"), smooth=0.35, cutout=True, pv=(0.75, 0.15, 0.15))
+# road works (W§2.3 closed main-road ends): amber flasher lens, lit in both scenes (static; a script may blink it by swapping)
+reg("IW_Roadworks_Lamp", W, tex("Roadworks_Lamp"), smooth=0.7, emission=[1.0, 0.62, 0.12], emissionTex=tex("Roadworks_Lamp", "Emission"),
+    pv=(1.0, 0.6, 0.15))
 reg("IW_Sign_Store", W, tex("Sign_Store"), smooth=0.4, emission=[1.0, 1.0, 1.0], emissionTex=tex("Sign_Store", "Emission"),
     pv=(0.8, 0.85, 0.8))
 # kit: vending machines (W§5: lit inside)

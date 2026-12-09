@@ -24,6 +24,16 @@ namespace Iwatsuki.EditorTools
         public readonly List<Boundary> boundaries = new List<Boundary>();
         public readonly List<Road> roads = new List<Road>();
         public readonly List<Vector2> walkRoute = new List<Vector2>();
+        public readonly List<Vector2> walkRoute2 = new List<Vector2>();     // walk_route_2 (2026-12-09): P7, Pref Rd 2 and the plaza
+
+        /// <summary>The layout's walk routes by layout key (walk_route, walk_route_2), those with at least two points.</summary>
+        public List<KeyValuePair<string, List<Vector2>>> WalkRoutes()
+        {
+            var r = new List<KeyValuePair<string, List<Vector2>>>();
+            if (walkRoute.Count > 1) r.Add(new KeyValuePair<string, List<Vector2>>("walk_route", walkRoute));
+            if (walkRoute2.Count > 1) r.Add(new KeyValuePair<string, List<Vector2>>("walk_route_2", walkRoute2));
+            return r;
+        }
         public int version;
 
         static Rect R(List<object> b) { return b != null && b.Count >= 4 ? Rect.MinMaxRect(J.F(b[0]), J.F(b[1]), J.F(b[2]), J.F(b[3])) : new Rect(-300, -300, 600, 600); }
@@ -69,6 +79,7 @@ namespace Iwatsuki.EditorTools
                 L.roads.Add(new Road { id = J.S(d, "id", "road" + L.roads.Count), kind = J.S(d, "kind", "lane"), polyline = pl, width = J.F(d, "width", 6f) });
             }
             L.walkRoute.AddRange(J.Polyline(J.Get(root, "walk_route")));
+            L.walkRoute2.AddRange(J.Polyline(J.Get(root, "walk_route_2")));
             return L;
         }
 

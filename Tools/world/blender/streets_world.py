@@ -365,7 +365,8 @@ def road_text_quads(W, mk):
             f = S.heading_dir(mkd["facing"])
             right = Vector((f.y, -f.x))
             if kind == "stop_text":
-                w, l, mat = 1.5, 4.5, "IW_Mark_Tomare"
+                # 1.5 x 5.0 m (review 2026-12-09; elongated glyphs in the texture), upstream of the stop line (layout)
+                w, l, mat = float(mkd.get("width", 1.5)), float(mkd.get("length", 5.0)), "IW_Mark_Tomare"
             elif kind == "route_text":
                 if mkd.get("text") == "122":
                     w, l, mat = 1.8, 3.6, "IW_Mark_122"
@@ -997,8 +998,8 @@ def build(only=None):
     for bd in L["boundaries"]:
         if bd["kind"] == "hoarding":
             build_hoarding(walls, bd["polyline"], bd.get("height", 3.0))
-        elif bd["kind"] == "road_closed":
-            build_barrier(walls, bd["polyline"])
+        elif bd["kind"] == "road_closed" and not bd.get("works"):
+            build_barrier(walls, bd["polyline"])          # works: true = road works built from kit props (layout, W§2.3)
     emit("Streets_Walls", [walls, boards])
     rail, track, cat = MB(), MB(), MB()
     build_railway(W, rail, track, cat)

@@ -1794,6 +1794,29 @@
    0.125
   ]
  },
+ "IW_Roadworks_Lamp": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Roadworks_Lamp/Streets_Roadworks_Lamp_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.62,
+   0.12
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Roadworks_Lamp/Streets_Roadworks_Lamp_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Sign_Address2": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Address2/Streets_Sign_Address2_Color.png",
   "color": [
@@ -2201,6 +2224,25 @@
    1.0
   ],
   "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Sign_Stop": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Stop/Streets_Sign_Stop_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,

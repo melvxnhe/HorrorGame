@@ -100,7 +100,10 @@ M("IW_Bldg_ACFront", (1, 1, 1), T("ACUnit"), None, 0.3)
 M("IW_Bldg_Solar", (1, 1, 1), T("Solar"), None, 0.75, 0.2, tiling=(1.0, 1 / 1.65), note="museum roof solar panels (W§2.1 P10)")
 M("IW_Bldg_Bronze", (0.30, 0.24, 0.17), None, None, 0.45, 0.8, note="bell (W§3.7)")
 M("IW_Bldg_PilotisFloor", (1, 1, 1), T("PilotisFloor"), None, 0.1, note="clinic pilotis floor, bay numbers (W§3.3)")
-# windows (W§8: lit windows are lit in evening and night; a second warm set only at night)
+# windows (W§8 evening = many lit windows, night = "a few lit windows"; review 2026-12-09): of the core windows ~15 % are lit in
+# both scenes (LitWarm / LitCool), ~13 % only in the evening (LitWarmEve / LitCoolEve, whose registry entries <name>_Night are dark
+# glass: IwNightEmissives swaps <name> -> <name>_Night in the night scene) and ~6 % only at night (LitNight, night_only_emission):
+# evening ~28 %, night ~22 %.
 M("IW_Window_Dark", (1, 1, 1), T("WinDark"), None, 0.88, note="unlit aluminium sash glass, 2x2 variant atlas")
 M("IW_Window_LitWarm", (1, 1, 1), T("WinLit"), None, 0.7, emission=(0.95, 0.74, 0.48), emissionTex=T("WinLit", "Emission"),
   note="warm lit window, evening and night (W§8)")
@@ -108,9 +111,18 @@ M("IW_Window_LitCool", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72
   note="fluorescent-lit office / stair window, evening and night")
 M("IW_Window_LitNight", (1, 1, 1), T("WinLit"), None, 0.7, emission=(0.92, 0.68, 0.42), emissionTex=T("WinLit", "Emission"),
   night=True, note="windows that light only in the night scene")
+M("IW_Window_LitWarmEve", (1, 1, 1), T("WinLit"), None, 0.7, emission=(0.95, 0.74, 0.48), emissionTex=T("WinLit", "Emission"),
+  note="warm lit window in the evening only; its _Night entry is dark glass (people go to bed)")
+M("IW_Window_LitWarmEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitWarmEve: unlit (same UVs)")
+M("IW_Window_LitCoolEve", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72, 0.80, 0.88), emissionTex=T("WinLit", "Emission"),
+  note="fluorescent-lit window in the evening only (offices close)")
+M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitCoolEve: unlit")
 M("IW_Bldg_ShopGlass", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85, note="closed shop, interior dim")
 M("IW_Bldg_ShopGlassLit", (1, 1, 1), T("ShopFront"), None, 0.8, emission=(0.85, 0.80, 0.68),
   emissionTex=T("ShopFront", "Emission"), note="open shop, lit interior")
+M("IW_Bldg_ShopGlassLit_Night", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85,
+  note="night state of IW_Bldg_ShopGlassLit: closed, unlit like IW_Bldg_ShopGlass (lighting tuner 2026-12-09: small shops close in the "
+       "evening; W§9 the convenience store is the only bright place at night; the lit shop fronts alone put 20-30 of 255 on Pref Rd 2 night frames)")
 M("IW_Bldg_StoreGlass", (1, 1, 1), T("StoreFront"), None, 0.85, emission=(1.0, 1.0, 0.97), emissionTex=T("StoreFront", "Emission"),
   note="convenience store, the brightest place at night (W§8)")
 M("IW_Bldg_CivicGlass", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, tiling=(1 / 3, 1 / 3))
@@ -127,7 +139,9 @@ FACADE_TINTS = {"Beige": (0.92, 0.84, 0.70), "Grey": (0.76, 0.76, 0.74), "White"
                 "Siding": (0.80, 0.81, 0.82), "Dark": (0.36, 0.37, 0.39), "Timber": (0.40, 0.31, 0.24)}
 for _t, _c in FACADE_TINTS.items():
     M(f"IW_Bldg_Facade{_t}", _c, T("Facade"), None, 0.15, emission=(0.85, 0.72, 0.52), emissionTex=T("Facade", "Emission"),
-      tiling=(1 / 16, 1 / 11.6), note="backdrop facade with baked windows, lit ones in emission (evening and night)")
+      tiling=(1 / 16, 1 / 11.6), note="backdrop facade with baked windows, lit ones in emission (evening: ~28 % of the bays)")
+    M(f"IW_Bldg_Facade{_t}_Night", _c, T("Facade"), None, 0.15, emission=(0.85, 0.72, 0.52), emissionTex=T("Facade", "EmissionNight"),
+      tiling=(1 / 16, 1 / 11.6), note="night state (IwNightEmissives): ~10 % of the bays lit, W§8 'a few lit windows'")
 
 WALL_MAT = {"mortar_beige": "IW_Bldg_MortarBeige", "mortar_grey": "IW_Bldg_MortarGrey", "siding_metal": "IW_Bldg_SidingMetal",
             "galvalume_dark": "IW_Bldg_Galvalume", "white_panel": "IW_Bldg_WhitePanel", "brick_tile": "IW_Bldg_BrickTile",
@@ -328,16 +342,19 @@ def text_board_n(mb, center, n, W, h, key, mat, aspect=4.0):
 
 
 # =============================================================================================== global stats
-STATS = {"windows": 0, "lit": 0, "lit_night": 0, "amado_closed": 0}
+STATS = {"windows": 0, "lit": 0, "lit_evening_only": 0, "lit_night": 0, "amado_closed": 0}
 
 
 def glass_for(rng, small=False, office=False):
     STATS["windows"] += 1
     r = rng.random()
-    if r < 0.29:
+    if r < 0.15:              # lit evening and night
         STATS["lit"] += 1
         return ("IW_Window_LitCool" if office else "IW_Window_LitWarm"), quv(3 if small else rng.randrange(3))
-    if r < 0.39:
+    if r < 0.29:              # lit in the evening only (night: dark glass via <name>_Night)
+        STATS["lit_evening_only"] += 1
+        return ("IW_Window_LitCoolEve" if office else "IW_Window_LitWarmEve"), quv(3 if small else rng.randrange(3))
+    if r < 0.35:              # lit at night only
         STATS["lit_night"] += 1
         return "IW_Window_LitNight", quv(3 if small else rng.randrange(3))
     return "IW_Window_Dark", quv(3 if small else rng.randrange(3))
@@ -928,11 +945,11 @@ def build_shop_house(mb, b, rng):
         hh = (r[3] - r[1])
         z0f, z1f = zt + 0.12, top - 0.27
         frect(mb, F, -0.2, W + 0.2, z0f, z1f, 0.305, "IW_Bldg_SignBandLit", rect_uv(bg_uv(r)))
-        # brand stripes (orange over teal) along the whole fascia, sampled from the stripe rows of the cell
-        teal = (r[0] + 0.001, r[1] + hh * 0.03, r[0] + 0.003, r[1] + hh * 0.06)
-        orange = (r[0] + 0.001, r[1] + hh * 0.12, r[0] + 0.003, r[1] + hh * 0.15)
-        frect(mb, F, -0.2, W + 0.2, z0f, z0f + 0.14, 0.309, "IW_Bldg_SignBandLit", rect_uv(teal))
-        frect(mb, F, -0.2, W + 0.2, z0f + 0.14, z0f + 0.28, 0.309, "IW_Bldg_SignBandLit", rect_uv(orange))
+        # brand stripes (yellow over purple, review 2026-12-09) along the whole fascia, sampled from the stripe rows of the cell
+        purple = (r[0] + 0.001, r[1] + hh * 0.03, r[0] + 0.003, r[1] + hh * 0.06)
+        yellow = (r[0] + 0.001, r[1] + hh * 0.12, r[0] + 0.003, r[1] + hh * 0.15)
+        frect(mb, F, -0.2, W + 0.2, z0f, z0f + 0.14, 0.309, "IW_Bldg_SignBandLit", rect_uv(purple))
+        frect(mb, F, -0.2, W + 0.2, z0f + 0.14, z0f + 0.28, 0.309, "IW_Bldg_SignBandLit", rect_uv(yellow))
         th = z1f - z0f - 0.3
         frect(mb, F, W / 2 - 2 * th, W / 2 + 2 * th, z0f + 0.3, z1f, 0.311, "IW_Bldg_SignBandLit",
               rect_uv((r[0], r[1] + hh * 0.2, r[2], r[3])))
@@ -1679,7 +1696,9 @@ def main():
         wlib.log(f"{ch}: {len(chunks[ch])} buildings, {len(objs)} objects, {tris} tris")
     total = sum(r["tris"] for r in report.values())
     used = sorted({m.name for o in bpy.data.objects if o.type == "MESH" for m in o.data.materials})
-    out = {k: {kk: vv for kk, vv in v.items() if kk != "note" or vv} for k, v in MATERIALS.items() if k in used}
+    # a used material's <name>_Night state (IwNightEmissives swap, 2026-12-09) is listed too, though no mesh carries it
+    keep = set(used) | {k for k in MATERIALS if k.endswith("_Night") and k[:-len("_Night")] in used}
+    out = {k: {kk: vv for kk, vv in v.items() if kk != "note" or vv} for k, v in MATERIALS.items() if k in keep}
     os.makedirs(os.path.dirname(MAT_JSON), exist_ok=True)
     with open(MAT_JSON, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, sort_keys=True, ensure_ascii=False)

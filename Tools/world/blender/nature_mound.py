@@ -248,6 +248,7 @@ def build_mound_trees(lay, M):
     mb = NL.MB()
     baked = []
     moved = {}
+    trunks = []          # collider records for the Unity builder (fix 2026-12-09: baked mound trees had no colliders)
     for it in lay["vegetation"]:
         if not it.get("on_mound"):
             continue
@@ -267,6 +268,17 @@ def build_mound_trees(lay, M):
         else:
             raise ValueError(k)
         baked.append(it["id"])
+        H, R = float(it["height"]), float(it["radius"])
+        if k == "broadleaf":
+            tr = 1.25 * (0.022 * H + 0.08)          # tree_broadleaf r_trunk at the foot
+        elif k == "bamboo":
+            tr = max(0.2, 0.25 * R)                 # culm cluster radius (tree_bamboo rr <= R * 0.25)
+        else:
+            tr = min(0.6, 0.6 * R)                  # shrub: solid bush core
+        # pos = layout [x, z] (after clear_spot), ground_y = mound surface (Blender z = Unity y), trunk capsule radius / height
+        trunks.append({"id": it["id"], "kind": k, "pos": [round(x, 3), round(y, 3)], "ground_y": round(M.height((x, y)), 3),
+                       "height": round(H, 3), "trunk_radius": round(tr, 3),
+                       "collider_height": round(min(H, 2.4 if k != "shrub" else H * 0.8), 3)})
     # understorey: jittered grid inside the outline, away from the steps, shrine platform and memorial
     rng = random.Random("nature:mound:understorey")
     xs = [p[0] for p in M.outline]
@@ -313,7 +325,7 @@ def build_mound_trees(lay, M):
         s += rng.uniform(1.4, 2.4)
     ob = mb.to_object("Nature_MoundTrees")
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), [ob])
-    return {"tris": mb.tris(), "moved": moved}, baked
+    return {"tris": mb.tris(), "moved": moved, "trunks": trunks}, baked
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@
 //      light probes, reflection probes, ambient Source Color, fog off, sky, LightingSettings (Baked GI, Shadowmask, Directional)
 //   7  Night-only emissive materials (IwNightEmissives)
 //   8  IwatsukiRuntime: Player (IwWalker + walking rig + FtfFootsteps), FtfPostVolume, RigSwitcher, TimeOfDay, the ONE AudioListener
-//      (unparented from any camera, FtfListenerFollower), Audio (FtfAudioRoot, ambience, cars), Spawns (IwSpawnPoint per layout spawn)
+//      (unparented from any camera, FtfListenerFollower), Audio (FtfAudioRoot, ambience; car spawners off, IwWorldConfig), Spawns (IwSpawnPoint per layout spawn)
 //   9  build settings: both scenes added, every other scene kept (LookLabAssembler.SetBuildSettings keeps them too)
 // Robust to missing art: a missing FBX / kit / material is a WARN line, never an exception.
 // Batch (Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.<entry>): BuildEveningBatch, BuildNightBatch, BuildAllBatch,
@@ -103,6 +103,7 @@ namespace Iwatsuki.EditorTools
             RenderSettings.fog = IwWorldConfig.Fog;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = IwWorldConfig.Ambient;
+            EnsureSkies(res);
             var sky = AssetDatabase.LoadAssetAtPath<Material>(ts.skyMaterial);
             if (sky == null) Warn(res, "sky material missing: " + ts.skyMaterial + " (camera clears to the sky colour of an empty skybox)");
             RenderSettings.skybox = sky;
@@ -135,6 +136,45 @@ namespace Iwatsuki.EditorTools
             if (res.missingMaterials.Count > 0) Warn(res, "materials not in the registry (embedded FBX placeholder kept): " + string.Join(", ", res.missingMaterials.OrderBy(x => x).ToArray()));
             Debug.Log("FTF-BUILD Iwatsuki " + ts.name + " done: " + res.fails + " FAIL, " + res.warns + " WARN");
             return res.fails == 0;
+        }
+
+        // ------------------------------------------------------------------ skies (fix 2026-12-09: world-owned sky materials, §10.3 step 12)
+
+        /// <summary>Writes Assets/Iwatsuki/Generated/Sky_Dusk.mat and Sky_Night.mat (Skybox/Cubemap) from the two credited Poly Haven HDRs
+        /// (IwWorldConfig.SkyHdr*), with the Look Lab sky values (DECISIONS G1 / G22). The HDRs are imported as cubemaps by the Look Lab's
+        /// ArtImport.ImportSkies; when one is not a cubemap yet, the same importer settings are applied here (identical values).</summary>
+        static void EnsureSkies(Result res)
+        {
+            foreach (var row in new[] { new object[] { IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyDuskRotation, IwWorldConfig.SkyDuskTint },
+                                        new object[] { IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyNightRotation, IwWorldConfig.SkyNightTint } })
+            {
+                string hdr = (string)row[0], matPath = (string)row[1];
+                var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
+                if (cube == null)
+                {
+                    var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
+                    if (ti == null) { Warn(res, "sky HDR missing: " + hdr + " (credited in CREDITS.md; the world needs both Poly Haven skies)"); continue; }
+                    ti.textureShape = TextureImporterShape.TextureCube;
+                    ti.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
+                    ti.sRGBTexture = false; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Bilinear; ti.wrapMode = TextureWrapMode.Clamp;
+                    ti.maxTextureSize = 2048; ti.textureCompression = TextureImporterCompression.Compressed; ti.isReadable = false;
+                    ti.SaveAndReimport();
+                    cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
+                    if (cube == null) { Warn(res, "sky HDR " + hdr + " does not import as a cubemap"); continue; }
+                }
+                var sh = Shader.Find("Skybox/Cubemap");
+                if (sh == null) { Warn(res, "shader Skybox/Cubemap not found"); return; }
+                var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                bool isNew = m == null;
+                if (isNew) m = new Material(sh); else m.shader = sh;
+                m.SetTexture("_Tex", cube);
+                m.SetFloat("_Exposure", (float)row[2]);
+                m.SetFloat("_Rotation", (float)row[3]);
+                m.SetColor("_Tint", (Color)row[4]);
+                if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + " (from the Look Lab's credited Poly Haven HDRs)");
         }
 
         // ------------------------------------------------------------------ build settings (HANDOVER trap: never drop other scenes)

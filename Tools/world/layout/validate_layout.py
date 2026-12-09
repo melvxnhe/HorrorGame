@@ -26,12 +26,20 @@ DENY = ["ヨロ研", "yoroken", "にぎわい交流館", "nigiwai", "東武", "t
         "ローソン", "lawson", "ファミリーマート", "ファミマ", "familymart", "ミニストップ", "ministop", "デイリーヤマザキ",
         "toyota", "トヨタ", "honda", "ホンダ", "nissan", "日産", "suzuki", "スズキ", "daihatsu", "ダイハツ", "mazda",
         "マツダ", "subaru", "スバル", "yamaha", "ヤマハ", "kawasaki", "カワサキ", "久月", "東玉", "タイムズ", "times24",
-        "三井のリパーク", "マツモトキヨシ", "ウエルシア", "表札"]
+        "三井のリパーク", "リパーク", "マツモトキヨシ", "ウエルシア", "表札"]
 
 LISTS = ["roads", "junctions", "lots", "buildings", "walls", "poles", "wires", "lamps", "props", "vegetation",
          "emitters", "spawns", "boundaries"]
 
 SHARE_TARGET = {"A": 40, "B": 15, "C": 15, "D": 3, "E": 10, "F": 10, "I": 10}
+
+
+def _seg_x(a, b, c, d):
+    """True when segments a-b and c-d properly intersect (2D)."""
+    def cr(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    d1, d2, d3, d4 = cr(c, d, a), cr(c, d, b), cr(a, b, c), cr(a, b, d)
+    return (d1 > 0) != (d2 > 0) and (d3 > 0) != (d4 > 0) and d1 * d2 < 0 and d3 * d4 < 0
 
 
 def validate(L, gaps=None, verbose=True):
@@ -156,10 +164,21 @@ def validate(L, gaps=None, verbose=True):
                 err("spawn %s inside building %s" % (s["id"], k))
         if point_in_poly(p, mo):
             err("spawn %s on the mound" % s["id"])
-    for i, p in enumerate(L["walk_route"]):
-        for k in keys:
-            if point_in_poly(p, polys[k]):
-                err("walk_route point %d inside building %s" % (i, k))
+    for rk in ("walk_route", "walk_route_2"):
+        for i, p in enumerate(L.get(rk, [])):
+            for k in keys:
+                if point_in_poly(p, polys[k]):
+                    err("%s point %d inside building %s" % (rk, i, k))
+            if point_in_poly(p, mo):
+                err("%s point %d on the mound" % (rk, i))
+        # every route segment stays clear of boundary lines (the walker could not follow it)
+        rt = L.get(rk, [])
+        for i in range(len(rt) - 1):
+            for bd in L["boundaries"]:
+                pl = bd["polyline"]
+                for j in range(len(pl) - 1):
+                    if _seg_x(rt[i], rt[i + 1], pl[j], pl[j + 1]):
+                        err("%s segment %d crosses boundary %s" % (rk, i, bd["id"]))
     # ---- props, poles, trees, lamps inside buildings ----------------------------------------------------------
     things = [("prop " + p["id"], (p["pos"][0], p["pos"][2])) for p in L["props"]]
     things += [("pole " + p["id"], tuple(p["pos"])) for p in L["poles"]]
@@ -219,9 +238,10 @@ def validate(L, gaps=None, verbose=True):
         print("  W§4 frontage shares (core, by metres of frontage; target):")
         for t in "ABCDEFI":
             print("    %s %5.1f %%  (%s)   %6.0f m" % (t, 100 * fr[t] / tot, SHARE_TARGET[t], fr[t]))
-        print("  walk route length %.0f m = %.0f s at 1.5 m/s" % (
-            float(np.linalg.norm(np.diff(np.array(L["walk_route"]), axis=0), axis=1).sum()),
-            float(np.linalg.norm(np.diff(np.array(L["walk_route"]), axis=0), axis=1).sum()) / 1.5))
+        for rk in ("walk_route", "walk_route_2"):
+            if len(L.get(rk, [])) > 1:
+                ln = float(np.linalg.norm(np.diff(np.array(L[rk]), axis=0), axis=1).sum())
+                print("  %s length %.0f m = %.0f s at 1.5 m/s" % (rk.replace("_", " "), ln, ln / 1.5))
     if errors:
         print("VALIDATION FAILED: %d errors" % len(errors))
         for e in errors[:80]:

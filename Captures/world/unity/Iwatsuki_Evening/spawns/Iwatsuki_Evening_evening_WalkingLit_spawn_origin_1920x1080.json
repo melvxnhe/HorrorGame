@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "fc034ba-dirty", "capturedUtc": "2026-12-09T09:37:23Z",
+  "camera": {"pos": [0, 1.59, 0], "euler": [0, 49, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "spawn 'origin' facing 49 pitch 0; W§3.1 / W§10: Street View spot, heading 49 (garage, junipers, gate, white P house, wires); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 19.138; RT capture"
+}

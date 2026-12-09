@@ -4,7 +4,8 @@
 //   no light under the player (no flashlight, §10.3 step 13), one FtfLookCamera with FtfRecipeLook + PostProcessLayer, footsteps on the
 //   walking rig's FtfHeadBob (audio rule 4), Iwatsuki asmdefs free of LookLab (rule 8 analogue)
 //   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet)
-//   walkability: ground under every spawn and every 2 m of the walk route, no step over 0.35 m between samples, the route crosses no boundary
+//   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
+//   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
 //   build settings: both world scenes listed and enabled, after the Look Lab scenes
 // Entry: Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
 using System;
@@ -158,36 +159,70 @@ namespace Iwatsuki.EditorTools
             }
             IwLayout L = null;
             try { L = IwLayout.Load(); } catch (Exception e) { Warn("layout not readable: " + e.Message); }
-            if (L != null && L.walkRoute.Count > 1)
-            {
-                var samples = IwLayout.Sample(L.walkRoute, 2f);
-                int none = 0, safety = 0, steps = 0, crossings = 0; float? prev = null; Vector3 prevP = Vector3.zero; var stepAt = new List<string>();
-                for (int i = 0; i < samples.Count; i++)
-                {
-                    var p = samples[i].Key; bool real; var g = IwWorldBuilder.GroundAt(p, out real);
-                    if (g == null) { none++; prev = null; continue; }
-                    if (!real) safety++;
-                    var cur = new Vector3(p.x, g.Value, p.y);
-                    if (prev != null)
-                    {
-                        if (Mathf.Abs(g.Value - prev.Value) > 0.35f) { steps++; if (stepAt.Count < 5) stepAt.Add("(" + F(p.x) + ", " + F(p.y) + ")"); }
-                        var a = prevP + Vector3.up; var b = cur + Vector3.up;
-                        foreach (var h in Physics.RaycastAll(a, (b - a).normalized, (b - a).magnitude, ~0, QueryTriggerInteraction.Ignore))
-                            if (IwWorldBuilder.IsBoundaryWall(h.collider)) { crossings++; break; }
-                    }
-                    prev = g; prevP = cur;
-                }
-                Check(n + "ground under the walk route (" + samples.Count + " samples every 2 m)", none == 0, none + " without ground");
-                Check(n + "walk route crosses no boundary", crossings == 0, crossings);
-                if (safety > 0) Warn(n + safety + " of " + samples.Count + " walk-route samples stand on the safety floor only (chunks missing or with gaps)");
-                if (steps > 0) Warn(n + steps + " steps > 0.35 m along the walk route (CharacterController step 0.3): " + string.Join(" ", stepAt.ToArray()));
-            }
+            if (L != null)
+                foreach (var route in L.WalkRoutes()) CheckRoute(n, route.Key, route.Value);
 
             // ---- materials
             int defaultMats = 0, nullMats = 0;
             foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 foreach (var m in r.sharedMaterials) { if (m == null) nullMats++; else if (m.name.StartsWith("Default-")) defaultMats++; }
             if (nullMats + defaultMats > 0) Warn(n + nullMats + " empty and " + defaultMats + " default material slots");
+        }
+        /// <summary>Walkability of one layout walk route: ground every 2 m, steps, boundary crossings, and a CharacterController-sized capsule
+        /// sweep (radius 0.3, height 1.8, lifted 0.35 m over the ground for kerbs) whose every blocking hit is a FAIL (fix 2026-12-09: kit
+        /// bounding boxes made invisible walls under signal arms). Hits on near-horizontal surfaces (ground, steps, kerb tops) are ignored.</summary>
+        static void CheckRoute(string n, string key, List<Vector2> route)
+        {
+            var samples = IwLayout.Sample(route, 2f);
+            int none = 0, safety = 0, steps = 0, crossings = 0; float? prev = null; Vector3 prevP = Vector3.zero; var stepAt = new List<string>();
+            var blocked = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            float r = IwWorldConfig.SweepRadius, lift = IwWorldConfig.SweepLift, hh = IwWorldConfig.SweepHeight;
+            for (int i = 0; i < samples.Count; i++)
+            {
+                var p = samples[i].Key; bool real; var g = IwWorldBuilder.GroundAt(p, out real);
+                if (g == null) { none++; prev = null; continue; }
+                if (!real) safety++;
+                var cur = new Vector3(p.x, g.Value, p.y);
+                // capsule from lift to the full height over this sample's ground: overlap at the sample ...
+                Vector3 bot = cur + Vector3.up * (lift + r), top = cur + Vector3.up * Mathf.Max(lift + r, hh - r);
+                foreach (var c in Physics.OverlapCapsule(bot, top, r, ~0, QueryTriggerInteraction.Ignore))
+                    if (Blocks(c, null)) Note(blocked, c, cur);
+                if (prev != null)
+                {
+                    if (Mathf.Abs(g.Value - prev.Value) > 0.35f) { steps++; if (stepAt.Count < 5) stepAt.Add("(" + F(p.x) + ", " + F(p.y) + ")"); }
+                    var a = prevP + Vector3.up; var b = cur + Vector3.up;
+                    foreach (var h in Physics.RaycastAll(a, (b - a).normalized, (b - a).magnitude, ~0, QueryTriggerInteraction.Ignore))
+                        if (IwWorldBuilder.IsBoundaryWall(h.collider)) { crossings++; break; }
+                    // ... and swept from the previous sample (at the higher of the two grounds, so a kerb is not a wall)
+                    float gy = Mathf.Max(prev.Value, g.Value);
+                    Vector3 from = new Vector3(prevP.x, gy, prevP.z), to = new Vector3(cur.x, gy, cur.z), d = to - from;
+                    if (d.magnitude > 1e-3f)
+                        foreach (var h in Physics.CapsuleCastAll(from + Vector3.up * (lift + r), from + Vector3.up * Mathf.Max(lift + r, hh - r), r, d.normalized, d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                            if (Blocks(h.collider, h)) Note(blocked, h.collider, h.point == Vector3.zero ? from : h.point);
+                }
+                prev = g; prevP = cur;
+            }
+            string tag = n + key + " ";
+            Check(tag + "ground under the route (" + samples.Count + " samples every 2 m)", none == 0, none + " without ground");
+            Check(tag + "crosses no boundary", crossings == 0, crossings);
+            Check(tag + "capsule sweep r " + F(r) + " h " + F(hh) + " unblocked", blocked.Count == 0,
+                  blocked.Count == 0 ? "0 blocking colliders" : blocked.Count + " blocking colliders: " + string.Join("; ", blocked.Take(12).Select(k => k.Key + " at " + k.Value).ToArray()));
+            if (safety > 0) Warn(tag + safety + " of " + samples.Count + " samples stand on the safety floor only (chunks missing or with gaps)");
+            if (steps > 0) Warn(tag + steps + " steps > 0.35 m (CharacterController step 0.3): " + string.Join(" ", stepAt.ToArray()));
+        }
+
+        /// <summary>A hit that would stop the walker: not the safety floor, not a trigger, not a walkable near-horizontal face (sweep hits only).</summary>
+        static bool Blocks(Collider c, RaycastHit? h)
+        {
+            if (c == null || c.isTrigger || c.name == "SafetyGround" || c.GetComponentInParent<IwWalker>() != null) return false;
+            if (h.HasValue && h.Value.normal.y > 0.7f) return false;
+            return true;
+        }
+
+        static void Note(SortedDictionary<string, string> blocked, Collider c, Vector3 at)
+        {
+            string path = c.name; for (var t = c.transform.parent; t != null && path.Length < 80; t = t.parent) path = t.name + "/" + path;
+            if (!blocked.ContainsKey(path)) blocked[path] = "(" + F(at.x) + ", " + F(at.y) + ", " + F(at.z) + ")";
         }
     }
 }

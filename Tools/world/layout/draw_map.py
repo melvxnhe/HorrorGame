@@ -198,10 +198,11 @@ def render(L, ext, width, path, detail=True):
     c = L["bounds"]["core"]
     d.rectangle([V((c[0], c[3])), V((c[2], c[1]))], outline=(200, 0, 0), width=1)
     # walk route
-    wr = L["walk_route"]
-    for i in range(len(wr) - 1):
-        if i % 2 == 0:
-            d.line([V(wr[i]), V(wr[i + 1])], fill=(0, 90, 255), width=3)
+    for rk, colr in (("walk_route", (0, 90, 255)), ("walk_route_2", (0, 170, 220))):
+        wr = L.get(rk, [])
+        for i in range(len(wr) - 1):
+            if i % 2 == 0:
+                d.line([V(wr[i]), V(wr[i + 1])], fill=colr, width=3)
     # spawns with view cones (90 deg horizontal = 60 deg vertical at 16:9)
     for s in L["spawns"]:
         p = np.array([s["pos"][0], s["pos"][2]])
@@ -260,7 +261,7 @@ def render(L, ext, width, path, detail=True):
         d.text((56, ly - 2), "type " + t, fill=(0, 0, 0), font=f_med)
         ly += 20
     for txt, col in (("pole (purple = transformer)", (0, 0, 0)), ("lamp cool / warm, red ring = Mixed range", (255, 190, 60)),
-                     ("walk route", (0, 90, 255)), ("boundary: magenta invisible, red closed", (200, 0, 200)),
+                     ("walk route (2: cyan)", (0, 90, 255)), ("boundary: magenta invisible, red closed", (200, 0, 200)),
                      ("red edge = building front", (200, 30, 30))):
         d.rectangle([30, ly, 50, ly + 14], fill=col)
         d.text((56, ly - 2), txt, fill=(0, 0, 0), font=f_med)

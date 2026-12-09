@@ -16,7 +16,7 @@ them is the honest test of the export):
   - ground snap (props and vegetation): highest upward chunk surface (collider objects only) within [y - 0.15, y + 0.25] under the
     footprint centre (IwWorldBuilder.SnapY); layout y when there is none.
   - materials: every slot replaced by the registry material of the same name (Tools/world/materials/*.json except *_ids.json, IW_ keys
-    only; Blender's ".001" suffixes dropped, IwMaterialBuilder.CleanName). Albedo x colour, tiling, cutout alpha test 0.5, emission
+    only; Blender's ".001" suffixes dropped, IwMaterialBuilder.CleanName); in the night renders <name>_Night when the registry has it. Albedo x colour, tiling, cutout alpha test 0.5, emission
     (night_only_emission only in the night renders), backface culling like Unity's Standard shader. Names missing from the registry are
     MAGENTA and listed in the log.
   - lights: sun / moon from IwWorldConfig (evening (0.49, 0.18, 0.16) from azimuth 285 elevation 10; night (0.14, 0.25, 0.34) from 160 / 40),
@@ -94,6 +94,10 @@ class Materials:
 
     def get(self, name):
         name = clean(name)
+        # night scene: a registry entry <name>_Night replaces <name> (IwWorldBuilder.BuildNightEmissives / IwNightEmissives), e.g.
+        # evening-only lit windows and the backdrop facades' night emission (2026-12-09)
+        if self.night and not name.endswith("_Night") and (name + "_Night") in self.reg:
+            name = name + "_Night"
         m = self.cache.get(name)
         if m is None:
             m = self.cache[name] = self._make(name)

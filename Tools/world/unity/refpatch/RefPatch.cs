@@ -72,6 +72,12 @@ static class RefPatch
         var ueb = eng.GetType("UnityEngine.Events", "UnityEventBase");
         AddMethod(ueb, "GetPersistentListenerState", eng.GetType("UnityEngine.Events", "UnityEventCallState"), false, eng.TypeSystem.Int32);
 
+        // ---- 4e. LightingSettings.lightmapCompression + UnityEngine.LightmapCompression (2021.2; the Unity 6 replacement of compressLightmaps,
+        //          found on the first Unity run 2026-12-09: values None, LowQuality, NormalQuality, HighQuality as in UnityEngine.CoreModule)
+        var lightingSettings = eng.GetType("UnityEngine", "LightingSettings");
+        var lmc = eng.GetType("UnityEngine", "LightmapCompression") ?? AddEnum("UnityEngine", "LightmapCompression", "None", "LowQuality", "NormalQuality", "HighQuality");
+        AddProperty(lightingSettings, "lightmapCompression", lmc);
+
         // ---- 5. Span overloads (Unity 2022.2+ / 6): AudioClip.GetData(Span<float>, int), AudioClip.SetData(ReadOnlySpan<float>, int)
         var ns21 = new AssemblyNameReference("netstandard", new Version(2, 1, 0, 0)) { PublicKeyToken = new byte[] { 0xcc, 0x7b, 0x13, 0xff, 0xcd, 0x2d, 0xdd, 0x51 } };
         eng.AssemblyReferences.Add(ns21);
@@ -84,6 +90,16 @@ static class RefPatch
         var clip = eng.GetType("UnityEngine", "AudioClip");
         AddMethod(clip, "GetData", eng.TypeSystem.Boolean, false, spanF, eng.TypeSystem.Int32);
         AddMethod(clip, "SetData", eng.TypeSystem.Boolean, false, roSpanF, eng.TypeSystem.Int32);
+
+        // ---- 5b. members obsolete in Unity 6 but not yet in 2021.1: marked [Obsolete] so compile_check.sh reports CS0618 (fails Iwatsuki*)
+        MarkObsolete(obj, "FindObjectOfType", "Unity 2023.1+: use FindFirstObjectByType / FindAnyObjectByType");
+        MarkObsolete(obj, "FindObjectsOfType", "Unity 2023.1+: use FindObjectsByType");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "velocity", "Unity 6: use linearVelocity");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "drag", "Unity 6: use linearDamping");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "angularDrag", "Unity 6: use angularDamping");
+        MarkObsolete(eng.GetType("UnityEngine", "QualitySettings"), "masterTextureLimit", "Unity 2022.2+: use globalTextureMipmapLimit");
+        MarkObsolete(lightingSettings, "autoGenerate", "Unity 6: Auto Generate lighting is no longer supported (first Unity run 2026-12-09)");
+        MarkObsolete(lightingSettings, "compressLightmaps", "Unity 6: use LightingSettings.lightmapCompression (first Unity run 2026-12-09)");
 
         engAsm.Write(Path.Combine(a[2], "UnityEngine.dll"));
 
@@ -124,12 +140,34 @@ static class RefPatch
         AddMethod(ed.GetType("UnityEditor", "AssetDatabase"), "SaveAssetIfDirty", ed.TypeSystem.Void, true, uobj);
         var ais = ed.GetType("UnityEditor", "AudioImporterSampleSettings");
         if (ais != null && !ais.Fields.Any(f => f.Name == "preloadAudioData")) ais.Fields.Add(new FieldDefinition("preloadAudioData", FieldAttributes.Public, ed.TypeSystem.Boolean));
+        // ---- 8. UnityEditor members obsolete in Unity 6 (see 5b)
+        MarkObsolete(ed.GetType("UnityEditor", "Lightmapping"), "giWorkflowMode", "Unity 6: obsolete; LightingSettings.autoGenerate decides on-demand bakes");
+        MarkObsolete(ed.GetType("UnityEditor", "LightmapEditorSettings"), null, "Unity 2020+: use LightingSettings");
         edAsm.Write(Path.Combine(a[2], "UnityEditor.dll"));
         Console.WriteLine("RefPatch OK -> " + a[2]);
         return 0;
     }
 
     static TypeReference CoreType(string ns, string name) { return new TypeReference(ns, name, eng, eng.TypeSystem.CoreLibrary); }
+
+    /// <summary>Adds [Obsolete(message)] to every property and method named `member` of `owner` (member null = the type itself), unless the
+    /// reference already marks it. Unity 6 obsoletions the 2021.1 reference does not know (UNVERIFIED list, compile_check.sh header).</summary>
+    static void MarkObsolete(TypeDefinition owner, string member, string message)
+    {
+        if (owner == null) return;
+        var attrType = CoreType("System", "ObsoleteAttribute");
+        var ctor = new MethodReference(".ctor", eng.TypeSystem.Void, attrType) { HasThis = true };
+        ctor.Parameters.Add(new ParameterDefinition(eng.TypeSystem.String));
+        Func<Mono.Collections.Generic.Collection<CustomAttribute>, bool> has = c => c.Any(x => x.AttributeType.Name == "ObsoleteAttribute");
+        Action<Mono.Collections.Generic.Collection<CustomAttribute>> add = c =>
+        {
+            if (has(c)) return;
+            var ca = new CustomAttribute(ctor); ca.ConstructorArguments.Add(new CustomAttributeArgument(eng.TypeSystem.String, message)); c.Add(ca);
+        };
+        if (member == null) { add(owner.CustomAttributes); return; }
+        foreach (var p in owner.Properties.Where(x => x.Name == member)) add(p.CustomAttributes);
+        foreach (var m in owner.Methods.Where(x => x.Name == member)) add(m.CustomAttributes);
+    }
 
     static void Rename(ModuleDefinition m, string ns, string from, string to)
     {

@@ -528,3 +528,15 @@ Functional checks (no look measurement): key tour in the Linux player `Tools/uni
 
 
 Phase B (audio, 2026-12-05 to 2026-12-07, DECISIONS A95): no look parameter changed. The look suite was run before and after every audio milestone (AM0-AM4) and is logged in AUDIO_LOG.md (look_check 32/32, CameraFeelCheck 76/76, LookVerify 49/49, UiLookCheck 37 → 50 rows after the hidden level meter of S§8.5 was added in AM3e).
+
+Phase W (Iwatsuki street world, first Unity run, 2026-12-09; DECISIONS W24-W31). Look package unchanged; only world lighting was tuned. Captures from the working tree on top of fc034ba (tuning rounds 1-4 recorded in W25-W30; this table lists the final state, committed with the captures).
+
+| Date | Commit | Set | Frames | Walk mean (target) | Result | Notes |
+|---|---|---|---|---|---|---|
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Evening/walk` (WalkingLit, 960x540) | 48 | 22.86 (23.5 ± 0.5) | NEAR (0.64 under; accepted, W30) | p1 > 6 on 0 % of frames |
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Evening/walk2` (WalkingLit, 960x540) | 33 | 23.22 (23.5 ± 0.5) | PASS | p1 > 6 on 0 % |
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Night/walk` (WalkingDark, 960x540) | 48 | 12.76 (12.5 ± 0.5) | PASS | p1 > 6 on 0 %; blue-dominant 11.7 % |
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Night/walk2` (WalkingDark, 960x540) | 33 | 12.29 (12.5 ± 0.5) | PASS | p1 > 6 on 0 %; blue-dominant 9.9 % |
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Evening/spawns` (1920x1080) | 5 | n/a (single views) | look_check 5/5 PASS (a, e; b-d skipped by sidecar) | origin, west, mound, plaza, crossing |
+| 2026-12-09 | fc034ba+ | `Captures/world/unity/Iwatsuki_Night/spawns` (1920x1080) | 5 | n/a | look_check 5/5 PASS | same spawns |
+| 2026-12-09 | fc034ba+ | Look Lab regression | - | - | `look_check Captures/evening/` 32/32 PASS; `LookVerify.Run` 49/49 PASS | nothing of the Look Lab changed |

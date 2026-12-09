@@ -5,24 +5,24 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | Name | Note |
 |---|---|
 | たばこ小松 | invented; tobacco shop |
-| ともしびマート | invented convenience-store chain (teal/orange) |
+| ともしびマート | invented convenience-store chain (purple / yellow on white; no real chain uses it) |
 | ひいらぎ不動産 | invented; estate agent |
 | ひばり堂薬局 | invented; pharmacy, red sign on the roof edge |
+| ひばり駐車場 | invented coin-parking operator (no パーク / タイムズ / リパーク: real brands) |
+| ひばり駐車場 管理事務所 | invented; parking office in the white house |
 | カフェ ひなまち | invented café name in the community hall (not the real one) |
 | クリーニング白鷺 | invented; dry cleaner |
 | コーポ朝凪 | invented; apartment block name |
 | コーポ柊 | invented; apartment block name |
+| シエルコート槻野 | invented; condominium name (槻野 is not a real place name here) |
 | スナック夕霧 | invented; small bar, vertical sign |
 | ハイツ栗原 | invented; apartment name |
 | ハイツ椿 | invented; apartment block name |
 | ハイツ黒松 | invented; apartment block name |
-| ヒバリパーク | invented coin-parking operator |
-| ヒバリパーク 管理事務所 | invented; parking office in the white house |
 | メゾン若葉 | invented; apartment block name |
-| ルミエール岩槻本町 | invented; condominium name |
 | レジデンス小町 | invented; apartment block name |
 | 中島精肉店 | invented; butcher |
-| 人形の朧屋 | invented; doll shop |
+| 人形のひなた堂 | invented; doll shop (renamed 2026-12-09: the earlier name read as eerie) |
 | 人形の松葉屋 | invented doll shop (人形の○○ style) |
 | 人形の翠華 | invented; doll shop |
 | 人形工房 千萩 | invented; doll workshop |

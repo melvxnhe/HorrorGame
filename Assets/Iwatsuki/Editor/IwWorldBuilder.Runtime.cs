@@ -4,8 +4,8 @@
 //   FtfPostVolume prefab (AO 0.47 + bloom 3.26, unchanged package asset), assigned to the rig's FtfLookCamera.postVolume
 //   RigSwitcher (FtfRigSwitcher with the walking rig, FtfScreenFade)   TimeOfDay (IwTimeOfDay: night flag -> dark preset + night bob, emissives)
 //   AudioListener: the ONE listener of the scene, never on a camera or rig, with FtfListenerFollower following the switcher (audio rule 3, S§10.2)
-//   Audio    FtfAudioRoot (mixer), AudioPlayer, AmbienceController (Evening / Night profile, the five presets, cars along Route 122 in the
-//            evening as in the Look Lab), no quiet zones (outdoors is loud everywhere)
+//   Audio    FtfAudioRoot (mixer), AudioPlayer, AmbienceController (Evening / Night profile, the five presets; car spawners only when
+//            IwWorldConfig.VehicleSpawnersEnabled, OFF since 2026-12-09), no quiet zones (outdoors is loud everywhere)
 //   Spawns   one IwSpawnPoint per layout spawn
 using System.Collections.Generic;
 using System.Linq;
@@ -48,6 +48,9 @@ namespace Iwatsuki.EditorTools
             foreach (var h in Physics.RaycastAll(new Vector3(xz.x, fromY, xz.y), Vector3.down, fromY + 50f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (IsBoundaryWall(h.collider)) continue;
+                // first Unity run (2026-12-09): only world geometry counts as ground; the player's CharacterController (spawn 'origin') was hit
+                // and read as ground at 1.65 m, and anything outside the World root (kit prefab roots while they are built) is not ground either
+                if (h.collider is CharacterController || h.collider.transform.root.name != WorldRootName) continue;
                 if (best == null || h.point.y > best.Value) { best = h.point.y; real = h.collider.name != "SafetyGround"; }
             }
             return best;
@@ -69,7 +72,9 @@ namespace Iwatsuki.EditorTools
             var spawn = L.FindSpawn("origin");
             if (spawn == null) { Warn(res, "layout has no spawns: player at the origin facing 49"); spawn = new IwLayout.Spawn { id = "origin", pos = Vector3.zero, facing = 49f }; }
             var player = new GameObject("Player"); player.transform.SetParent(root.transform, false);
-            player.AddComponent<CharacterController>();
+            var cc = player.AddComponent<CharacterController>();
+            // the values IwWalker.Awake sets at run time, also in the saved scene (edit-mode physics: validator, captures; first Unity run 2026-12-09)
+            cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.3f; cc.slopeLimit = 45f;
             var walker = player.AddComponent<Iwatsuki.IwWalker>();
             walker.eyeHeight = spawn.eyeHeight;
             var head = new GameObject("Head").transform; head.SetParent(player.transform, false); head.localPosition = new Vector3(0f, walker.eyeHeight, 0f);
@@ -89,7 +94,17 @@ namespace Iwatsuki.EditorTools
                 rigGo.transform.localPosition = Vector3.zero; rigGo.transform.localRotation = Quaternion.identity;
                 rig = rigGo.GetComponent<FtfViewpointRig>();
                 walker.walkingRig = rig;
-                foreach (var al in rigGo.GetComponentsInChildren<AudioListener>(true)) al.enabled = false;       // audio rule 3 (the prefab has none today)
+                // audio rule 3: the scene's one listener is IwatsukiRuntime/AudioListener (built below); any listener in the rig prefab is removed
+                // (not disabled: the validator counts enabled and disabled listeners and expects exactly one). The prefab has none today.
+                foreach (var al in rigGo.GetComponentsInChildren<AudioListener>(true))
+                {
+                    try { UnityEngine.Object.DestroyImmediate(al); }
+                    catch (System.Exception)
+                    {   // a prefab instance may refuse the removal: unpack this instance (scene-only) and remove it then
+                        PrefabUtility.UnpackPrefabInstance(rigGo, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+                        if (al != null) UnityEngine.Object.DestroyImmediate(al);
+                    }
+                }
             }
 
             // ---- post volume (package prefab, unchanged), wired to the rig's FtfLookCamera for its AO / bloom toggles
@@ -139,7 +154,10 @@ namespace Iwatsuki.EditorTools
 
             var spawners = new List<FtfVehicleSpawner>();
             var r122 = L.roads.FirstOrDefault(r => r.kind == "route122");
-            if (!ts.night && r122 != null)
+            // Car pass-bys are OFF in the world scenes (fix 2026-12-09, IwWorldConfig.VehicleSpawnersEnabled): FtfVehicleSpawner drives an
+            // invisible sound source in a straight line between Route 122's end points, i.e. through a player standing on the road, and the
+            // world has no visible moving cars yet. Re-enable together with visible cars on lane paths.
+            if (IwWorldConfig.VehicleSpawnersEnabled && !ts.night && r122 != null)
             {
                 var cars = new GameObject("Cars").transform; cars.SetParent(audioGo.transform, false);
                 Vector2 a = r122.polyline[0], b = r122.polyline[r122.polyline.Count - 1];

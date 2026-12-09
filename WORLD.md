@@ -64,9 +64,9 @@ Every script is deterministic (fixed seeds) and idempotent: re-running it rewrit
 | layout | `Tools/world/layout/`, `Assets/Iwatsuki/Layout/`, `Captures/world/map_*` |
 | streets (roads, markings, kerbs, gutters, poles, wires, lamps, signals, signs, railway, crossing, fences, furniture, cars) | `Tools/world/blender/streets*.py`, `Tools/world/textures/streets*.py`, `Tools/world/materials/streets.json`, `Assets/Iwatsuki/Art/World/Streets_*`, `Assets/Iwatsuki/Art/Kit/Prop_*`, `Assets/Iwatsuki/Art/Textures/Streets_*` |
 | buildings (catalogue W§4, civic, bell tower, station and tower backdrop) | `Tools/world/blender/buildings*.py`, `Tools/world/textures/buildings*.py`, `Tools/world/materials/buildings.json`, `Assets/Iwatsuki/Art/World/Bldg_*`, `Assets/Iwatsuki/Art/Kit/Bldg_*`, `Assets/Iwatsuki/Art/Textures/Bldg_*` |
-| nature (mound, retaining wall, trees, hedges, weeds, ground cover) | `Tools/world/blender/nature*.py`, `Tools/world/textures/nature*.py`, `Tools/world/materials/nature.json`, `Assets/Iwatsuki/Art/World/Nature_*`, `Assets/Iwatsuki/Art/Kit/Tree_*`, `Assets/Iwatsuki/Art/Textures/Nature_*` |
-| unity (builder, import rules, player, lights, audio hookup, assembler fix, compile check) | `Assets/Iwatsuki/Editor/`, `Assets/Iwatsuki/Scripts/`, `Assets/Iwatsuki/Scenes/`, `Assets/LookLab/Editor/LookLabAssembler.cs` (build list only), `Tools/world/unity/` |
-| lead (this contract, shared helpers, docs, git) | `WORLD.md`, `Tools/world/blender/wlib.py`, `Tools/world/blender/preview.py`, `Tools/world/README.md`, DECISIONS/CREDITS/HUMAN_TODO/HANDOVER rows |
+| nature (mound, retaining wall, trees, hedges, weeds, ground cover) | `Tools/world/blender/nature*.py`, `Tools/world/textures/nature*.py`, `Tools/world/materials/nature.json`, `Tools/world/materials/nature_baked_ids.json`, `Assets/Iwatsuki/Art/World/Nature_*`, `Assets/Iwatsuki/Art/Kit/Tree_*`, `Assets/Iwatsuki/Art/Textures/Nature_*` |
+| unity (builder, import rules, player, lights, audio hookup, assembler fix, compile check) | `Assets/Iwatsuki/Editor/`, `Assets/Iwatsuki/Scripts/`, `Assets/Iwatsuki/Scenes/`, `Assets/Iwatsuki/Materials/`, `Assets/Iwatsuki/Generated/`, `Assets/LookLab/Editor/LookLabAssembler.cs` (build list only), `Tools/world/unity/` |
+| lead (this contract, shared helpers, docs, git) | `WORLD.md`, `Tools/world/brief/`, `Captures/world/preview_*`, `Tools/world/blender/wlib.py`, `Tools/world/blender/preview.py`, `Tools/world/README.md`, DECISIONS/CREDITS/HUMAN_TODO/HANDOVER rows |
 
 Nobody but the lead runs `git commit`, `git checkout`, `git stash` or `git reset`. Reading git is fine.
 
@@ -123,3 +123,5 @@ spawns      [{id, pos: [x,y,z], facing, pitch, note}]   include "origin" (P0, fa
 boundaries  [{id, polyline, kind: invisible|barrier|hoarding|crossing_closed|road_closed, height}]   keep the player in the core
 walk_route  [[x,z], ...]    a walking route through the core for capture sets (W§10 step 1)
 ```
+
+Owner previews live in `Captures/world/<owner>_*.png` (bldg_, streets_, nature_); the lead's in `Captures/world/preview_*`.
