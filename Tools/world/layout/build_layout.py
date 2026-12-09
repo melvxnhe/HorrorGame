@@ -280,7 +280,7 @@ SHOP_POOL = [
     ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("石田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
     ("麺処 かねこ", "noodle shop"),
 ]
-DOLL_POOL = [("人形の翠華", "doll shop"), ("人形の朧屋", "doll shop"), ("雛人形 久寿堂", "doll workshop"),
+DOLL_POOL = [("人形の翠華", "doll shop"), ("人形のひなた堂", "doll shop (renamed 2026-12-09: the earlier name read as eerie)"), ("雛人形 久寿堂", "doll workshop"),
              ("人形工房 千萩", "doll workshop")]
 APT_POOL = ["コーポ柊", "ハイツ椿", "メゾン若葉", "コーポ朝凪", "ハイツ黒松", "レジデンス小町"]
 
@@ -589,7 +589,7 @@ def coin_parking_props(lot, c, w, d, facing):
         p = c - f * (d / 2 - 2.6) + rr * x
         add_prop("Prop_LockPlate", p, facing, 0)
     lot["bays"] = nb
-    lot["operator_ja"] = name("ヒバリパーク", "invented coin-parking operator")
+    lot["operator_ja"] = name("ひばり駐車場", "invented coin-parking operator (no パーク / タイムズ / リパーク: real brands)")
 
 
 POLES = []
@@ -786,7 +786,7 @@ def build_pins():
              note="white lockable-parking sign")
     pin_on("r122", "L", (70.9 + SO), 8.2, 9.0, 1.6, "b_origin_white_office", "F", storeys=2, height=7.2, roof="flat",
            roof_color="grey", wall="plaster_white", ground="house", label="V",
-           shop={"name_ja": name("ヒバリパーク 管理事務所", "invented; parking office in the white house"),
+           shop={"name_ja": name("ひばり駐車場 管理事務所", "invented; parking office in the white house"),
                  "sign": "band", "colors": ["blue", "white"]},
            notes="W§3.1: white two-storey house used as coin car park office")
     for i in range(5):
@@ -834,8 +834,8 @@ def build_pins():
             "V", note="convenience store car park, cones and orange posts at the edge")
     add_building("b_p3_store", "C", store_c, (22.0, 13.0), F122.b - 90, storeys=1, height=5.0, roof="flat",
                  roof_color="grey", wall="white_panel", ground="shop_glass", label="V",
-                 shop={"name_ja": name("ともしびマート", "invented convenience-store chain (teal/orange)"),
-                       "sign": "band", "colors": ["teal", "orange", "white"], "lit": True},
+                 shop={"name_ja": name("ともしびマート", "invented convenience-store chain (purple / yellow on white; no real chain uses it)"),
+                       "sign": "band", "colors": ["purple", "yellow", "white"], "lit": True},
                  notes="W§3.3: flat white store set back behind its car park; the only bright place at night",
                  frontage="lane_a", side="R", yard_depth=17.0)
     add_prop("Prop_StorePoleSign", P["P3"], F122.b - 90, 0, "ともしびマート", label="V", height=8.0,
@@ -983,7 +983,7 @@ def build_pins():
     add_building("b_condo_tower", "H", (-200.0, -30.0), (36.0, 16.0), 145.0, storeys=14, height=43.0, roof="flat",
                  roof_color="grey", wall="mortar_beige", ground="lobby", label="V", zone="backdrop",
                  notes="W§3.5/§4 H: 14-storey beige condominium near the station, horizontal balcony bands",
-                 apartment_name=name("ルミエール岩槻本町", "invented; condominium name"))
+                 apartment_name=name("シエルコート槻野", "invented; condominium name (槻野 is not a real place name here)"))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -1136,8 +1136,10 @@ def build_junctions():
                 # 止まれ on the lane at the mouth, curve mirror at the corner
                 st = pos + u * (maxw / 2 + 6.0 if rid.startswith("lane") or rid == "p6_cross" else 0)
                 if r["width"] < 6.0:
-                    r["markings"].append({"kind": "stop_text", "at": r2(pos + u * 9.0), "facing": norm_b(bearing_of(-u)),
-                                          "text": "止まれ"})
+                    # text upstream of the stop line (7.5 m) with 1 m clear paint: centre = 7.5 + 0.225 + 1.0 + 5.0 / 2
+                    # (review 2026-12-09); 1.5 m wide x 5.0 m long, characters elongated along the lane (streets owner)
+                    r["markings"].append({"kind": "stop_text", "at": r2(pos + u * 11.25), "facing": norm_b(bearing_of(-u)),
+                                          "text": "止まれ", "width": 1.5, "length": 5.0, "stop_line_at": r2(pos + u * 7.5)})
                     r["markings"].append({"kind": "stop_line", "at": r2(pos + u * 7.5), "facing": norm_b(bearing_of(-u)),
                                           "length": round(r["width"], 2)})
         JUNCTIONS.append(j)
@@ -1362,8 +1364,9 @@ def build_spawns():
          "note": "W§3.2: crossroads P1 ahead, brown tile block left, empty lot right, white pharmacy across"},
         {"id": "mound", "pos": r3(FR(-14.0, 11.6)), "facing": 47.0, "pitch": 3.0, "eye_height": 1.6,
          "note": "W§3.5 / W§10: retaining wall with trees right, road, tracks behind the board fence left"},
-        {"id": "plaza", "pos": r3(F2(116.0, 11.0)), "facing": 145.0, "pitch": 0.0, "eye_height": 1.6,
-         "note": "W§3.6 / W§10: museum forecourt P8, willow, low dark walls, long canopy"},
+        {"id": "plaza", "pos": r3(F2(142.0, 30.0)), "facing": 292.0, "pitch": -2.0, "eye_height": 1.6,
+         "note": "W§3.6 / W§10: museum forecourt P8 from inside the plaza, looking back NW: canopy left, willow, "
+                 "low dark walls along Pref Rd 2, the hall P9 beyond"},
         {"id": "crossing", "pos": r3(FR(T_CROSS + 8.0, O_RROAD + 1.5)), "facing": 250.0, "pitch": 0.0,
          "eye_height": 1.6, "note": "W§3.5: the level crossing P6 seen from the railway road"},
     ]
@@ -1399,15 +1402,73 @@ def build_boundaries():
     B.append({"id": "bnd_p1_south", "polyline": [r2((-44.0, -40.0)), r2((-32.0, -40.0))], "kind": "hoarding",
               "height": 3.0, "note": "construction hoarding across the south leg of P1 (road works)"})
     B.append({"id": "bnd_r122_west", "polyline": [r2(Frame(P["P1"], F122.b + 180)(24, -7)),
-                                                  r2(Frame(P["P1"], F122.b + 180)(24, 7))], "kind": "invisible",
-              "height": 4.0})
+                                                  r2(Frame(P["P1"], F122.b + 180)(24, 7))], "kind": "road_closed",
+              "height": 4.0, "works": True,
+              "note": "W§2.3: road works across Route 122 west (barriers, cones, works van: props with site r122w); "
+                      "the streets owner builds no red-white bar where works is true"})
     B.append({"id": "bnd_rail_road_ne", "polyline": [r2(FR(80, 5.4)), r2(FR(80, 15))], "kind": "road_closed",
               "height": 1.2})
-    B.append({"id": "bnd_pref2_sw", "polyline": [r2(F2(-22, -9)), r2(F2(-22, 9))], "kind": "invisible", "height": 4.0})
-    B.append({"id": "bnd_pref2_ne", "polyline": [r2(F2(172, -9)), r2(F2(172, 9))], "kind": "invisible", "height": 4.0})
+    B.append({"id": "bnd_pref2_sw", "polyline": [r2(F2(-22, -9)), r2(F2(-22, 9))], "kind": "road_closed", "height": 4.0,
+              "works": True, "note": "W§2.3: road works across Pref Rd 2 south-west (props with site pref2sw)"})
+    B.append({"id": "bnd_pref2_ne", "polyline": [r2(F2(172, -9)), r2(F2(172, 9))], "kind": "road_closed", "height": 4.0,
+              "works": True, "note": "W§2.3: road works across Pref Rd 2 north-east (props with site pref2ne)"})
     B.append({"id": "bnd_carpark", "polyline": [r2(F2(58, 70.2)), r2(F2(106, 70.2))], "kind": "barrier",
               "height": 1.2, "note": "museum car-park fence"})
     return B
+
+
+def build_roadworks():
+    """W§2.3 'visibly closed' main-road ends (review 2026-12-09): the three invisible boundaries across open main roads become road
+    works: a row of yellow-black barriers with flasher lamps on the line, a 通行止め stand in the middle, a taper of cones on the core
+    side and a parked works van beyond the line. The boundary collider stays (Unity builder)."""
+    fr_w = Frame(P["P1"], F122.b + 180)
+    sites = [("r122w", fr_w, 24.0, -1, 7.0), ("pref2sw", F2, -22.0, 1, 9.0), ("pref2ne", F2, 172.0, -1, 9.0)]
+    for tag, fr, u0, core, hw in sites:
+        fwd = bearing_of(fr(u0 + core, 0) - fr(u0, 0))           # towards the core: the barriers' front faces it
+        nb = int((2 * hw - 0.4) // 1.9)
+        for i in range(nb):
+            o = -hw + 0.2 + 0.95 + i * 1.9
+            add_prop("Prop_RoadworksBarrier", fr(u0, o), fwd, i, label="I", site=tag)
+        add_prop("Prop_RoadworksSign", fr(u0 + core * 0.9, 0.0), fwd, 0, "通行止め", label="I", site=tag)
+        for k in range(4):                                       # cone taper in front of the line
+            add_prop("Prop_Cone", fr(u0 + core * (1.6 + 1.3 * k), -hw + 1.2 + 1.0 * k), 0, k, label="I", site=tag)
+            add_prop("Prop_Cone", fr(u0 + core * (1.6 + 1.3 * k), hw - 1.2 - 1.0 * k), 0, k + 4, label="I", site=tag)
+        # works van parked on the closed side along the road (no text, no logo)
+        add_prop("Prop_Minivan", fr(u0 - core * 6.5, -hw * 0.4), bearing_of(fr(u0 - core * 7.5, 0) - fr(u0 - core * 6.5, 0)),
+                 1, label="I", color="white", site=tag, note="works van")
+
+
+def build_stop_signs():
+    """W§5 / review 2026-12-09: a red inverted-triangle 止まれ sign (Prop_SignStop) at every painted 止まれ, on the approaching
+    driver's left (left-hand traffic) next to the stop line, its face towards the driver."""
+    for r in ROADS:
+        for mk in r.get("markings", []):
+            if mk["kind"] != "stop_text":
+                continue
+            f = bdir(mk["facing"])                       # the driver's direction of travel
+            left = bdir(mk["facing"] - 90.0)
+            sl = np.array(mk.get("stop_line_at", mk["at"]))
+            for off in (r["width"] / 2 + 0.45, r["width"] / 2 + 0.25, r["width"] / 2 - 0.2):
+                q = sl - f * 0.6 + left * off
+                if add_prop("Prop_SignStop", q, mk["facing"] + 180.0, 0, "止まれ", label="I", road=r["id"]) is not None:
+                    break
+
+
+def build_walk_route_2():
+    """Second capture route (W§10 step 1, review 2026-12-09), about 2-3 min at walking pace: P7 junction, north-east along the
+    south-east pavement of Pref Rd 2, into the museum forecourt P8, round the willow and along the canopy, back to the road and on
+    towards the north-east road works."""
+    side = RD["pref2"]["width"] / 2 + 2.0                        # middle of the 4 m pavement
+    pts = [F2(4.0, side)]
+    for u in np.arange(14.0, 104.0, 10.0):
+        pts.append(F2(u, side))
+    # into the forecourt west of the low wall, past the willow, under the canopy between two post pairs (posts every 4.21 m from
+    # lateral 8.35; 27.3 is mid-way), round and back out through the bollard row (bollards every 2 m from 125 m) at 134 m
+    pts += [F2(107.6, 6.0), F2(107.6, 11.0), F2(115.0, 24.5), F2(124.0, 27.3), F2(137.0, 27.3), F2(142.0, 21.0), F2(134.0, 14.0),
+            F2(134.0, side)]
+    for u in np.arange(142.0, 164.0, 8.0):
+        pts.append(F2(u, side))
+    return [r2(p_) for p_ in pts]
 
 
 def build_walk_route():
@@ -1452,7 +1513,10 @@ def main():
     service_drops()
     build_misc_props()
     build_mound_veg()
+    build_roadworks()
+    build_stop_signs()
     walk = build_walk_route()
+    walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
     allx = [b["center"][0] for b in BUILDINGS] + [p_[0] for p_ in POINTS.values()]
     allz = [b["center"][1] for b in BUILDINGS] + [p_[1] for p_ in POINTS.values()]
@@ -1476,6 +1540,7 @@ def main():
                            "Shop names are invented (Tools/world/layout/NAMES.md); no house numbers, no nameplates.",
                            "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail."],
                  "core_polygon": [r2(p_) for p_ in CORE_POLY], "walk_route_length_m": round(route_len(walk), 1),
+                 "walk_route_2_length_m": round(route_len(walk2), 1),
                  "frames": {"route122": {"origin": r2(F122.o), "bearing": round(F122.b, 3)},
                             "railway": {"origin": r2(FR.o), "bearing": FR.b},
                             "pref2": {"origin": r2(F2.o), "bearing": F2.b}}},
@@ -1497,6 +1562,7 @@ def main():
         "spawns": build_spawns(),
         "boundaries": build_boundaries(),
         "walk_route": walk,
+        "walk_route_2": walk2,
     }
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w", encoding="utf-8") as f:

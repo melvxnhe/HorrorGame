@@ -92,6 +92,7 @@
    ]
   ],
   "walk_route_length_m": 285.8,
+  "walk_route_2_length_m": 197.3,
   "frames": {
    "route122": {
     "origin": [
@@ -514,10 +515,16 @@
      "kind": "stop_text",
      "at": [
       -13.0,
-      13.85
+      16.1
      ],
      "facing": 180.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      -13.0,
+      12.35
+     ]
     },
     {
      "kind": "stop_line",
@@ -531,11 +538,17 @@
     {
      "kind": "stop_text",
      "at": [
-      58.7,
-      96.75
+      57.05,
+      95.22
      ],
      "facing": 47.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      59.79,
+      97.77
+     ]
     },
     {
      "kind": "stop_line",
@@ -585,11 +598,17 @@
     {
      "kind": "stop_text",
      "at": [
-      33.91,
-      136.53
+      32.37,
+      138.18
      ],
      "facing": 137.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      34.93,
+      135.43
+     ]
     },
     {
      "kind": "stop_line",
@@ -603,11 +622,17 @@
     {
      "kind": "stop_text",
      "at": [
-      46.18,
-      123.37
+      47.72,
+      121.72
      ],
      "facing": 317.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      45.16,
+      124.46
+     ]
     },
     {
      "kind": "stop_line",
@@ -621,11 +646,17 @@
     {
      "kind": "stop_text",
      "at": [
-      59.14,
-      109.47
+      57.61,
+      111.12
      ],
      "facing": 137.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      60.16,
+      108.37
+     ]
     },
     {
      "kind": "stop_line",
@@ -639,11 +670,17 @@
     {
      "kind": "stop_text",
      "at": [
-      71.42,
-      96.31
+      72.95,
+      94.66
      ],
      "facing": 317.0,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      70.39,
+      97.4
+     ]
     },
     {
      "kind": "stop_line",
@@ -700,11 +737,17 @@
     {
      "kind": "stop_text",
      "at": [
-      -4.44,
-      -5.84
+      -4.88,
+      -8.04
      ],
      "facing": 11.23,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      -4.15,
+      -4.37
+     ]
     },
     {
      "kind": "stop_line",
@@ -718,11 +761,17 @@
     {
      "kind": "stop_text",
      "at": [
-      81.88,
-      -22.97
+      81.44,
+      -25.17
      ],
      "facing": 11.24,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      82.17,
+      -21.5
+     ]
     },
     {
      "kind": "stop_line",
@@ -776,11 +825,17 @@
     {
      "kind": "stop_text",
      "at": [
-      123.07,
-      -31.15
+      122.63,
+      -33.35
      ],
      "facing": 11.22,
-     "text": "止まれ"
+     "text": "止まれ",
+     "width": 1.5,
+     "length": 5.0,
+     "stop_line_at": [
+      123.36,
+      -29.68
+     ]
     },
     {
      "kind": "stop_line",
@@ -1769,7 +1824,7 @@
    "frontage": "r122",
    "facing": 191.23,
    "bays": 4,
-   "operator_ja": "ヒバリパーク"
+   "operator_ja": "ひばり駐車場"
   },
   {
    "id": "lot_p1_ne_empty",
@@ -2066,7 +2121,7 @@
    "frontage": "r122",
    "facing": 11.23,
    "bays": 5,
-   "operator_ja": "ヒバリパーク"
+   "operator_ja": "ひばり駐車場"
   },
   {
    "id": "lot_r122s_13",
@@ -2093,7 +2148,7 @@
    "frontage": "r122",
    "facing": 11.23,
    "bays": 4,
-   "operator_ja": "ヒバリパーク"
+   "operator_ja": "ひばり駐車場"
   },
   {
    "id": "lot_p2nw_00",
@@ -2170,7 +2225,7 @@
    "frontage": "pref2",
    "facing": 145.0,
    "bays": 4,
-   "operator_ja": "ヒバリパーク"
+   "operator_ja": "ひばり駐車場"
   },
   {
    "id": "lot_p2nw_07",
@@ -2339,7 +2394,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "ヒバリパーク 管理事務所",
+    "name_ja": "ひばり駐車場 管理事務所",
     "sign": "band",
     "colors": [
      "blue",
@@ -2533,8 +2588,8 @@
     "name_ja": "ともしびマート",
     "sign": "band",
     "colors": [
-     "teal",
-     "orange",
+     "purple",
+     "yellow",
      "white"
     ],
     "lit": true
@@ -2793,7 +2848,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形の朧屋",
+    "name_ja": "人形のひなた堂",
     "sign": "roof",
     "colors": [
      "black",
@@ -3117,7 +3172,7 @@
    "variant": 0,
    "notes": "W§3.5/§4 H: 14-storey beige condominium near the station, horizontal balcony bands",
    "label": "V",
-   "apartment_name": "ルミエール岩槻本町"
+   "apartment_name": "シエルコート槻野"
   },
   {
    "id": "b_r122n_02",
@@ -4609,7 +4664,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形の朧屋",
+    "name_ja": "人形のひなた堂",
     "sign": "roof",
     "colors": [
      "black",
@@ -33527,6 +33582,856 @@
    "variant": 0,
    "label": "V",
    "lights": "red_flashing"
+  },
+  {
+   "id": "pr_roadworksbarrier_001",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -62.68,
+    0.0,
+    8.93
+   ],
+   "facing": 101.23,
+   "variant": 0,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_002",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -62.31,
+    0.0,
+    10.8
+   ],
+   "facing": 101.23,
+   "variant": 1,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_003",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -61.94,
+    0.0,
+    12.66
+   ],
+   "facing": 101.23,
+   "variant": 2,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_004",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -61.57,
+    0.0,
+    14.53
+   ],
+   "facing": 101.23,
+   "variant": 3,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_005",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -61.2,
+    0.0,
+    16.39
+   ],
+   "facing": 101.23,
+   "variant": 4,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_006",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -60.83,
+    0.0,
+    18.25
+   ],
+   "facing": 101.23,
+   "variant": 5,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworksbarrier_007",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    -60.46,
+    0.0,
+    20.12
+   ],
+   "facing": 101.23,
+   "variant": 6,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_roadworkssign_001",
+   "kit": "Prop_RoadworksSign",
+   "pos": [
+    -60.66,
+    0.0,
+    14.5
+   ],
+   "facing": 101.23,
+   "variant": 0,
+   "label": "I",
+   "text": "通行止め",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_006",
+   "kit": "Prop_Cone",
+   "pos": [
+    -61.1,
+    0.0,
+    8.67
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_007",
+   "kit": "Prop_Cone",
+   "pos": [
+    -58.84,
+    0.0,
+    20.05
+   ],
+   "facing": 0.0,
+   "variant": 4,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_008",
+   "kit": "Prop_Cone",
+   "pos": [
+    -59.63,
+    0.0,
+    9.4
+   ],
+   "facing": 0.0,
+   "variant": 1,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_009",
+   "kit": "Prop_Cone",
+   "pos": [
+    -57.76,
+    0.0,
+    18.82
+   ],
+   "facing": 0.0,
+   "variant": 5,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_010",
+   "kit": "Prop_Cone",
+   "pos": [
+    -58.16,
+    0.0,
+    10.13
+   ],
+   "facing": 0.0,
+   "variant": 2,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_011",
+   "kit": "Prop_Cone",
+   "pos": [
+    -56.68,
+    0.0,
+    17.58
+   ],
+   "facing": 0.0,
+   "variant": 6,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_012",
+   "kit": "Prop_Cone",
+   "pos": [
+    -56.69,
+    0.0,
+    10.86
+   ],
+   "facing": 0.0,
+   "variant": 3,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_cone_013",
+   "kit": "Prop_Cone",
+   "pos": [
+    -55.6,
+    0.0,
+    16.35
+   ],
+   "facing": 0.0,
+   "variant": 7,
+   "label": "I",
+   "site": "r122w"
+  },
+  {
+   "id": "pr_minivan_014",
+   "kit": "Prop_Minivan",
+   "pos": [
+    -68.46,
+    0.0,
+    13.19
+   ],
+   "facing": 281.23,
+   "variant": 1,
+   "label": "I",
+   "color": "white",
+   "site": "r122w",
+   "note": "works van"
+  },
+  {
+   "id": "pr_roadworksbarrier_008",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    206.48,
+    0.0,
+    -49.19
+   ],
+   "facing": 55.0,
+   "variant": 0,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_009",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    207.57,
+    0.0,
+    -50.74
+   ],
+   "facing": 55.0,
+   "variant": 1,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_010",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    208.66,
+    0.0,
+    -52.3
+   ],
+   "facing": 55.0,
+   "variant": 2,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_011",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    209.75,
+    0.0,
+    -53.86
+   ],
+   "facing": 55.0,
+   "variant": 3,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_012",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    210.84,
+    0.0,
+    -55.41
+   ],
+   "facing": 55.0,
+   "variant": 4,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_013",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    211.93,
+    0.0,
+    -56.97
+   ],
+   "facing": 55.0,
+   "variant": 5,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_014",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    213.01,
+    0.0,
+    -58.53
+   ],
+   "facing": 55.0,
+   "variant": 6,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_015",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    214.1,
+    0.0,
+    -60.08
+   ],
+   "facing": 55.0,
+   "variant": 7,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworksbarrier_016",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    215.19,
+    0.0,
+    -61.64
+   ],
+   "facing": 55.0,
+   "variant": 8,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_roadworkssign_002",
+   "kit": "Prop_RoadworksSign",
+   "pos": [
+    211.72,
+    0.0,
+    -55.1
+   ],
+   "facing": 55.0,
+   "variant": 0,
+   "label": "I",
+   "text": "通行止め",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_014",
+   "kit": "Prop_Cone",
+   "pos": [
+    207.82,
+    0.0,
+    -48.31
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_015",
+   "kit": "Prop_Cone",
+   "pos": [
+    216.76,
+    0.0,
+    -61.09
+   ],
+   "facing": 0.0,
+   "variant": 4,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_016",
+   "kit": "Prop_Cone",
+   "pos": [
+    209.45,
+    0.0,
+    -48.39
+   ],
+   "facing": 0.0,
+   "variant": 1,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_017",
+   "kit": "Prop_Cone",
+   "pos": [
+    217.25,
+    0.0,
+    -59.53
+   ],
+   "facing": 0.0,
+   "variant": 5,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_018",
+   "kit": "Prop_Cone",
+   "pos": [
+    211.09,
+    0.0,
+    -48.46
+   ],
+   "facing": 0.0,
+   "variant": 2,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_019",
+   "kit": "Prop_Cone",
+   "pos": [
+    217.75,
+    0.0,
+    -57.96
+   ],
+   "facing": 0.0,
+   "variant": 6,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_020",
+   "kit": "Prop_Cone",
+   "pos": [
+    212.73,
+    0.0,
+    -48.53
+   ],
+   "facing": 0.0,
+   "variant": 3,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_cone_021",
+   "kit": "Prop_Cone",
+   "pos": [
+    218.24,
+    0.0,
+    -56.4
+   ],
+   "facing": 0.0,
+   "variant": 7,
+   "label": "I",
+   "site": "pref2sw"
+  },
+  {
+   "id": "pr_minivan_015",
+   "kit": "Prop_Minivan",
+   "pos": [
+    203.59,
+    0.0,
+    -56.4
+   ],
+   "facing": 235.0,
+   "variant": 1,
+   "label": "I",
+   "color": "white",
+   "site": "pref2sw",
+   "note": "works van"
+  },
+  {
+   "id": "pr_roadworksbarrier_017",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    365.39,
+    0.0,
+    62.09
+   ],
+   "facing": 235.0,
+   "variant": 0,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_018",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    366.48,
+    0.0,
+    60.53
+   ],
+   "facing": 235.0,
+   "variant": 1,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_019",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    367.57,
+    0.0,
+    58.97
+   ],
+   "facing": 235.0,
+   "variant": 2,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_020",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    368.66,
+    0.0,
+    57.42
+   ],
+   "facing": 235.0,
+   "variant": 3,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_021",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    369.75,
+    0.0,
+    55.86
+   ],
+   "facing": 235.0,
+   "variant": 4,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_022",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    370.84,
+    0.0,
+    54.3
+   ],
+   "facing": 235.0,
+   "variant": 5,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_023",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    371.93,
+    0.0,
+    52.75
+   ],
+   "facing": 235.0,
+   "variant": 6,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_024",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    373.02,
+    0.0,
+    51.19
+   ],
+   "facing": 235.0,
+   "variant": 7,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworksbarrier_025",
+   "kit": "Prop_RoadworksBarrier",
+   "pos": [
+    374.11,
+    0.0,
+    49.63
+   ],
+   "facing": 235.0,
+   "variant": 8,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_roadworkssign_003",
+   "kit": "Prop_RoadworksSign",
+   "pos": [
+    369.16,
+    0.0,
+    55.14
+   ],
+   "facing": 235.0,
+   "variant": 0,
+   "label": "I",
+   "text": "通行止め",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_022",
+   "kit": "Prop_Cone",
+   "pos": [
+    364.11,
+    0.0,
+    61.13
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_023",
+   "kit": "Prop_Cone",
+   "pos": [
+    373.06,
+    0.0,
+    48.35
+   ],
+   "facing": 0.0,
+   "variant": 4,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_024",
+   "kit": "Prop_Cone",
+   "pos": [
+    363.62,
+    0.0,
+    59.56
+   ],
+   "facing": 0.0,
+   "variant": 1,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_025",
+   "kit": "Prop_Cone",
+   "pos": [
+    371.42,
+    0.0,
+    48.42
+   ],
+   "facing": 0.0,
+   "variant": 5,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_026",
+   "kit": "Prop_Cone",
+   "pos": [
+    363.13,
+    0.0,
+    58.0
+   ],
+   "facing": 0.0,
+   "variant": 2,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_027",
+   "kit": "Prop_Cone",
+   "pos": [
+    369.78,
+    0.0,
+    48.5
+   ],
+   "facing": 0.0,
+   "variant": 6,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_028",
+   "kit": "Prop_Cone",
+   "pos": [
+    362.64,
+    0.0,
+    56.43
+   ],
+   "facing": 0.0,
+   "variant": 3,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_cone_029",
+   "kit": "Prop_Cone",
+   "pos": [
+    368.14,
+    0.0,
+    48.57
+   ],
+   "facing": 0.0,
+   "variant": 7,
+   "label": "I",
+   "site": "pref2ne"
+  },
+  {
+   "id": "pr_minivan_016",
+   "kit": "Prop_Minivan",
+   "pos": [
+    373.15,
+    0.0,
+    62.33
+   ],
+   "facing": 55.0,
+   "variant": 1,
+   "label": "I",
+   "color": "white",
+   "site": "pref2ne",
+   "note": "works van"
+  },
+  {
+   "id": "pr_signstop_001",
+   "kit": "Prop_SignStop",
+   "pos": [
+    -10.75,
+    0.0,
+    12.95
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "lane_mound"
+  },
+  {
+   "id": "pr_signstop_002",
+   "kit": "Prop_SignStop",
+   "pos": [
+    57.68,
+    0.0,
+    99.15
+   ],
+   "facing": 227.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "lane_mound"
+  },
+  {
+   "id": "pr_signstop_003",
+   "kit": "Prop_SignStop",
+   "pos": [
+    36.68,
+    0.0,
+    137.88
+   ],
+   "facing": 317.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "p6_cross"
+  },
+  {
+   "id": "pr_signstop_004",
+   "kit": "Prop_SignStop",
+   "pos": [
+    43.41,
+    0.0,
+    122.01
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "p6_cross"
+  },
+  {
+   "id": "pr_signstop_005",
+   "kit": "Prop_SignStop",
+   "pos": [
+    61.91,
+    0.0,
+    110.82
+   ],
+   "facing": 317.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "p6_cross"
+  },
+  {
+   "id": "pr_signstop_006",
+   "kit": "Prop_SignStop",
+   "pos": [
+    68.64,
+    0.0,
+    94.95
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "p6_cross"
+  },
+  {
+   "id": "pr_signstop_007",
+   "kit": "Prop_SignStop",
+   "pos": [
+    -6.92,
+    0.0,
+    -4.43
+   ],
+   "facing": 191.23,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "lane_a"
+  },
+  {
+   "id": "pr_signstop_008",
+   "kit": "Prop_SignStop",
+   "pos": [
+    79.4,
+    0.0,
+    -21.56
+   ],
+   "facing": 191.24,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "lane_a"
+  },
+  {
+   "id": "pr_signstop_009",
+   "kit": "Prop_SignStop",
+   "pos": [
+    120.94,
+    0.0,
+    -29.81
+   ],
+   "facing": 191.22,
+   "variant": 0,
+   "label": "I",
+   "text": "止まれ",
+   "road": "lane_b"
   }
  ],
  "vegetation": [
@@ -37273,14 +38178,14 @@
   {
    "id": "plaza",
    "pos": [
-    330.33,
+    362.53,
     0.0,
-    14.52
+    13.87
    ],
-   "facing": 145.0,
-   "pitch": 0.0,
+   "facing": 292.0,
+   "pitch": -2.0,
    "eye_height": 1.6,
-   "note": "W§3.6 / W§10: museum forecourt P8, willow, low dark walls, long canopy"
+   "note": "W§3.6 / W§10: museum forecourt P8 from inside the plaza, looking back NW: canopy left, willow, low dark walls along Pref Rd 2, the hall P9 beyond"
   },
   {
    "id": "crossing",
@@ -37502,8 +38407,10 @@
      21.54
     ]
    ],
-   "kind": "invisible",
-   "height": 4.0
+   "kind": "road_closed",
+   "height": 4.0,
+   "works": true,
+   "note": "W§2.3: road works across Route 122 west (barriers, cones, works van: props with site r122w); the streets owner builds no red-white bar where works is true"
   },
   {
    "id": "bnd_rail_road_ne",
@@ -37532,8 +38439,10 @@
      -62.99
     ]
    ],
-   "kind": "invisible",
-   "height": 4.0
+   "kind": "road_closed",
+   "height": 4.0,
+   "works": true,
+   "note": "W§2.3: road works across Pref Rd 2 south-west (props with site pref2sw)"
   },
   {
    "id": "bnd_pref2_ne",
@@ -37547,8 +38456,10 @@
      48.28
     ]
    ],
-   "kind": "invisible",
-   "height": 4.0
+   "kind": "road_closed",
+   "height": 4.0,
+   "works": true,
+   "note": "W§2.3: road works across Pref Rd 2 north-east (props with site pref2ne)"
   },
   {
    "id": "bnd_carpark",
@@ -37723,6 +38634,92 @@
   [
    18.88,
    58.8
+  ]
+ ],
+ "walk_route_2": [
+  [
+   235.57,
+   -45.42
+  ],
+  [
+   243.77,
+   -39.68
+  ],
+  [
+   251.96,
+   -33.94
+  ],
+  [
+   260.15,
+   -28.21
+  ],
+  [
+   268.34,
+   -22.47
+  ],
+  [
+   276.53,
+   -16.74
+  ],
+  [
+   284.72,
+   -11.0
+  ],
+  [
+   292.92,
+   -5.27
+  ],
+  [
+   301.11,
+   0.47
+  ],
+  [
+   309.3,
+   6.21
+  ],
+  [
+   320.58,
+   13.8
+  ],
+  [
+   323.45,
+   9.71
+  ],
+  [
+   337.26,
+   2.89
+  ],
+  [
+   346.23,
+   5.76
+  ],
+  [
+   356.88,
+   13.22
+  ],
+  [
+   357.36,
+   21.25
+  ],
+  [
+   346.8,
+   22.39
+  ],
+  [
+   342.06,
+   29.15
+  ],
+  [
+   348.62,
+   33.74
+  ],
+  [
+   355.17,
+   38.33
+  ],
+  [
+   361.72,
+   42.91
   ]
  ]
 }

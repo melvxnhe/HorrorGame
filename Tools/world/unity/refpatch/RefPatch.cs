@@ -85,6 +85,14 @@ static class RefPatch
         AddMethod(clip, "GetData", eng.TypeSystem.Boolean, false, spanF, eng.TypeSystem.Int32);
         AddMethod(clip, "SetData", eng.TypeSystem.Boolean, false, roSpanF, eng.TypeSystem.Int32);
 
+        // ---- 5b. members obsolete in Unity 6 but not yet in 2021.1: marked [Obsolete] so compile_check.sh reports CS0618 (fails Iwatsuki*)
+        MarkObsolete(obj, "FindObjectOfType", "Unity 2023.1+: use FindFirstObjectByType / FindAnyObjectByType");
+        MarkObsolete(obj, "FindObjectsOfType", "Unity 2023.1+: use FindObjectsByType");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "velocity", "Unity 6: use linearVelocity");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "drag", "Unity 6: use linearDamping");
+        MarkObsolete(eng.GetType("UnityEngine", "Rigidbody"), "angularDrag", "Unity 6: use angularDamping");
+        MarkObsolete(eng.GetType("UnityEngine", "QualitySettings"), "masterTextureLimit", "Unity 2022.2+: use globalTextureMipmapLimit");
+
         engAsm.Write(Path.Combine(a[2], "UnityEngine.dll"));
 
         // ---- UnityEditor: follow the renames (its member signatures mention PhysicMaterial)
@@ -124,12 +132,34 @@ static class RefPatch
         AddMethod(ed.GetType("UnityEditor", "AssetDatabase"), "SaveAssetIfDirty", ed.TypeSystem.Void, true, uobj);
         var ais = ed.GetType("UnityEditor", "AudioImporterSampleSettings");
         if (ais != null && !ais.Fields.Any(f => f.Name == "preloadAudioData")) ais.Fields.Add(new FieldDefinition("preloadAudioData", FieldAttributes.Public, ed.TypeSystem.Boolean));
+        // ---- 8. UnityEditor members obsolete in Unity 6 (see 5b)
+        MarkObsolete(ed.GetType("UnityEditor", "Lightmapping"), "giWorkflowMode", "Unity 6: obsolete; LightingSettings.autoGenerate decides on-demand bakes");
+        MarkObsolete(ed.GetType("UnityEditor", "LightmapEditorSettings"), null, "Unity 2020+: use LightingSettings");
         edAsm.Write(Path.Combine(a[2], "UnityEditor.dll"));
         Console.WriteLine("RefPatch OK -> " + a[2]);
         return 0;
     }
 
     static TypeReference CoreType(string ns, string name) { return new TypeReference(ns, name, eng, eng.TypeSystem.CoreLibrary); }
+
+    /// <summary>Adds [Obsolete(message)] to every property and method named `member` of `owner` (member null = the type itself), unless the
+    /// reference already marks it. Unity 6 obsoletions the 2021.1 reference does not know (UNVERIFIED list, compile_check.sh header).</summary>
+    static void MarkObsolete(TypeDefinition owner, string member, string message)
+    {
+        if (owner == null) return;
+        var attrType = CoreType("System", "ObsoleteAttribute");
+        var ctor = new MethodReference(".ctor", eng.TypeSystem.Void, attrType) { HasThis = true };
+        ctor.Parameters.Add(new ParameterDefinition(eng.TypeSystem.String));
+        Func<Mono.Collections.Generic.Collection<CustomAttribute>, bool> has = c => c.Any(x => x.AttributeType.Name == "ObsoleteAttribute");
+        Action<Mono.Collections.Generic.Collection<CustomAttribute>> add = c =>
+        {
+            if (has(c)) return;
+            var ca = new CustomAttribute(ctor); ca.ConstructorArguments.Add(new CustomAttributeArgument(eng.TypeSystem.String, message)); c.Add(ca);
+        };
+        if (member == null) { add(owner.CustomAttributes); return; }
+        foreach (var p in owner.Properties.Where(x => x.Name == member)) add(p.CustomAttributes);
+        foreach (var m in owner.Methods.Where(x => x.Name == member)) add(m.CustomAttributes);
+    }
 
     static void Rename(ModuleDefinition m, string ns, string from, string to)
     {

@@ -158,7 +158,8 @@ namespace Iwatsuki.EditorTools
 
             // reflection probes along the walk route and at every spawn
             var refl = new List<Vector3>();
-            foreach (var s in IwLayout.Sample(L.walkRoute, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
+            foreach (var route in L.WalkRoutes())
+                foreach (var s in IwLayout.Sample(route.Value, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
             foreach (var s in L.spawns) if (!refl.Any(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.pos.x, s.pos.z)) < 15f)) refl.Add(new Vector3(s.pos.x, 2f, s.pos.z));
             int i = 0;
             foreach (var p in refl)
@@ -196,8 +197,7 @@ namespace Iwatsuki.EditorTools
             ls.indirectScale = ts.indirectIntensity;
             ls.ao = false;
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
-            Lightmapping.lightingSettings = ls;
-            Lightmapping.giWorkflowMode = Lightmapping.GIWorkflowMode.OnDemand;
+            Lightmapping.lightingSettings = ls;                                                // autoGenerate = false = on-demand bakes (giWorkflowMode is obsolete in Unity 6)
             return ls;
         }
 

@@ -825,6 +825,27 @@
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
+  "pr_minivan_014": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "kit": "Prop_Minivan",
+   "materials": {
+    "IW_Car_Body": "IW_Car_Body_White"
+   }
+  },
+  "pr_minivan_015": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "kit": "Prop_Minivan",
+   "materials": {
+    "IW_Car_Body": "IW_Car_Body_White"
+   }
+  },
+  "pr_minivan_016": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "kit": "Prop_Minivan",
+   "materials": {
+    "IW_Car_Body": "IW_Car_Body_White"
+   }
+  },
   "pr_signdirection_002": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_SignDirection.fbx",
    "kit": "Prop_SignDirection",

@@ -9,6 +9,10 @@
 # refpatch/RefPatch.cs (Mono.Cecil 0.11.6) with the Unity 6 APIs the code uses. Editor assemblies get -define:UNITY_EDITOR.
 # Exit 0 when every assembly compiles with 0 errors, 1 otherwise, 2 when the toolchain cannot be set up.
 #
+# OBSOLETE APIs: CS0618 / CS0612 fail the Iwatsuki and Iwatsuki.Editor assemblies (listed as errors); other assemblies hide them.
+#   Detected: what 2021.1 already marks obsolete, plus the Unity 6 obsoletions RefPatch.cs adds by hand (Object.FindObjectOfType /
+#   FindObjectsOfType, Rigidbody.velocity / drag / angularDrag, QualitySettings.masterTextureLimit, Lightmapping.giWorkflowMode,
+#   LightmapEditorSettings). Anything else obsolete only in Unity 6 is NOT detected here.
 # WHAT IT DOES NOT PROVE: that the code compiles in Unity 6000.3.29f1. It catches syntax, type and name errors against the 2021.1 API
 # plus the shims below. It does NOT catch: APIs removed or made [Obsolete(error)] between 2021.1 and 6000.3, wrong signatures in
 # the shims or stubs, asmdef reference mistakes beyond the order used here, Unity's own analyzers / source generators.
@@ -90,14 +94,18 @@ fi
 # ---- compile chain
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/iw_compile.XXXXXX")"; trap 'rm -rf "$OUT"' EXIT
 NS=""; for f in "$NETSTD"/*.dll; do NS="$NS -r:$f"; done
-BASE="dotnet $CSC -nologo -noconfig -nostdlib+ -target:library -langversion:9.0 -nowarn:1591,0414,0649,0169,0067,0618 $NS -r:$REF/UnityEngine.dll"
+BASE="dotnet $CSC -nologo -noconfig -nostdlib+ -target:library -langversion:9.0 -nowarn:1591,0414,0649,0169,0067 $NS -r:$REF/UnityEngine.dll"
+# Obsolete APIs (CS0618 / CS0612): an ERROR for the Iwatsuki assemblies (new code must not use them), hidden for the phase-1 / phase-B
+# assemblies (their warnings were reviewed in Unity). OBSOLETE = 2021.1 [Obsolete] marks + the Unity 6 ones RefPatch.cs adds (section 5b / 8).
+OBS_FAIL="-warnaserror+:CS0618,CS0612"; OBS_HIDE="-nowarn:0618,0612"
 ED="-r:$REF/UnityEditor.dll -define:UNITY_EDITOR"
 TOTAL=0; FAILED=""
 asm() {     # asm <name> <extra csc args...> -- <files...>
   local name="$1"; shift; local args=(); while [ "$1" != "--" ]; do args+=("$1"); shift; done; shift
   if [ $# -eq 0 ]; then echo "  $name: no sources, skipped"; return; fi
   local log="$OUT/$name.log"
-  $BASE "${args[@]}" -out:"$OUT/$name.dll" "$@" > "$log" 2>&1
+  local obs="$OBS_HIDE"; case "$name" in Iwatsuki*) obs="$OBS_FAIL";; esac
+  $BASE $obs "${args[@]}" -out:"$OUT/$name.dll" "$@" > "$log" 2>&1
   local rc=$? n; n=$(grep -c "error CS" "$log")
   if [ $rc -ne 0 ] || [ "$n" -gt 0 ]; then
     [ "$n" -eq 0 ] && n=1
@@ -105,6 +113,7 @@ asm() {     # asm <name> <extra csc args...> -- <files...>
     echo "  $name: FAIL $n error(s) ($# files)"; grep "error CS" "$log" | sed "s#$REPO/##" | head -40
   else
     echo "  $name: OK ($# files)"; [ $VERBOSE -eq 1 ] && grep "warning CS" "$log" | sed "s#$REPO/##" | head -20
+    grep "warning CS06\(18\|12\)" "$log" | sed "s#$REPO/##" | head -10
   fi
 }
 src() { find "$@" -name '*.cs' | sort; }

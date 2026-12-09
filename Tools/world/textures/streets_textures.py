@@ -4,7 +4,7 @@ Writes Assets/Iwatsuki/Art/Textures/Streets_<Name>/Streets_<Name>_Color.png (+ _
 Everything is own work: numpy noise + Pillow drawing, fixed seeds, deterministic. Japanese text uses Noto Sans CJK JP
 (SIL OFL 1.1, /usr/share/fonts/opentype/noto/). Text follows W§5a: real public names only (岩槻駅, 国道122号, 県道2号, 本町,
 さいたま市岩槻区本町 + chōme, 愛宕神社, 時の鐘, 岩槻人形博物館), generic regulatory text, invented shop names from
-Tools/world/layout/NAMES.md (ともしびマート, ヒバリパーク). No logos, no house numbers.
+Tools/world/layout/NAMES.md (ともしびマート, ひばり駐車場). No logos, no house numbers.
 
 Run:  /home/user/bpyvenv/bin/python Tools/world/textures/streets_textures.py   (about 30 s)
 """
@@ -119,11 +119,20 @@ def text_fit(draw, box, text, colour, fnt_size, bold=True, vertical=False, stret
     if vertical:
         y = cy - size * 1.05 * len(text) / 2 + size * 0.5
         for ch in text:
-            draw.text((cx, y), ch, fill=colour, font=f, anchor="mm")
+            if ch in VERT_ROTATE:      # long vowel / dashes stand vertical in tategaki (review 2026-12-09)
+                t = Image.new("RGBA", (int(size * 1.3), int(size * 1.3)), (0, 0, 0, 0))
+                ImageDraw.Draw(t).text((t.width / 2, t.height / 2), ch, fill=colour, font=f, anchor="mm")
+                t = t.rotate(-90, resample=Image.BICUBIC)
+                draw._image.paste(t, (int(cx - t.width / 2), int(y - t.height / 2)), t)
+            else:
+                draw.text((cx, y), ch, fill=colour, font=f, anchor="mm")
             y += size * 1.05
     else:
         draw.text((cx, cy), text, fill=colour, font=f, anchor=anchor)
     return size
+
+
+VERT_ROTATE = set("ー－-—―〜～…‥")   # characters turned 90 deg in vertical writing
 
 
 def canvas(w, h, colour):
@@ -443,17 +452,23 @@ def tex_drains():
 # ---------------------------------------------------------------- road markings (cutout, paint on transparent)
 def tex_markings():
     white = (235, 235, 228, 255)
-    # Road text (W§5): characters elongated ~2.5x along the driving direction and read like vertical writing from the
-    # driver's seat: the first character is the farthest (image top = v 1 = the marking's `facing` end), every character
-    # stands upright towards v = 1. 止まれ quad 1.5 x 4.5 m, 県道2号 1.5 x 6 m.
-    for name, text in (("Mark_Tomare", "止まれ"), ("Mark_Pref2", "県道2号")):
+    # Road text (W§5): read like vertical writing from the driver's seat: the first character is the farthest (image top =
+    # v 1 = the marking's `facing` end), every character stands upright towards v = 1. Each glyph is ELONGATED along the lane
+    # (review 2026-12-09: before, the glyphs came out square on the road): drawn square, then stretched to GLYPH_W x cell
+    # length in metres on a canvas with the quad's true aspect (200 px per m both ways) before the square 1024 resize, which
+    # the quad's UVs undo. 止まれ quad 1.5 x 5.0 m (3 cells of 1.67 m, glyph 1.0 m wide: 1.6x elongated), 県道2号 1.5 x 6 m.
+    PXM, GLYPH_W = 200, 1.0
+    for name, text, qw, ql in (("Mark_Tomare", "止まれ", 1.5, 5.0), ("Mark_Pref2", "県道2号", 1.5, 6.0)):
         n = len(text)
-        img = Image.new("RGBA", (600, 600 * n), (0, 0, 0, 0))
+        img = Image.new("RGBA", (int(qw * PXM), int(ql * PXM)), (0, 0, 0, 0))
+        cell = ql / n
         f = font(540)
         for k, ch in enumerate(text):
             tile = Image.new("RGBA", (600, 600), (0, 0, 0, 0))
             ImageDraw.Draw(tile).text((300, 300), ch, fill=white, font=f, anchor="mm")
-            img.alpha_composite(tile, (0, k * 600))
+            bb = tile.getbbox() or (0, 0, 600, 600)
+            g = tile.crop(bb).resize((int(GLYPH_W * PXM), int((cell - 0.12) * PXM)), Image.LANCZOS)
+            img.alpha_composite(g, (int((qw - GLYPH_W) / 2 * PXM), int((k * cell + 0.06) * PXM)))
         save(name, img.resize((N, N), Image.LANCZOS))
     # 122 route number: digits side by side across the lane, stretched along the driving direction; quad 1.8 x 3.6 m
     img = Image.new("RGBA", (900, 600), (0, 0, 0, 0))
@@ -476,12 +491,12 @@ def tex_markings():
 
 # ---------------------------------------------------------------- signs and props
 def tex_signs(layout):
-    # blue-white P sign (W§3.1), operator name invented (NAMES.md: ヒバリパーク)
+    # blue-white P sign (W§3.1), operator name invented (NAMES.md: ひばり駐車場; renamed 2026-12-09, no パーク)
     img = canvas(600, 760, (245, 245, 245))
     d = ImageDraw.Draw(img)
     d.rectangle((24, 24, 576, 576), fill=(30, 80, 170))
     d.text((300, 300), "P", fill=(250, 250, 250), font=font(520), anchor="mm")
-    text_fit(d, (30, 600, 570, 740), "ヒバリパーク", (30, 80, 170), 110)
+    text_fit(d, (30, 600, 570, 740), "ひばり駐車場", (30, 80, 170), 110)
     save("Sign_P", img)
     # white lockable parking sign (W§3.1)
     img = canvas(600, 800, (240, 240, 236))
@@ -490,7 +505,7 @@ def tex_signs(layout):
     text_fit(d, (40, 40, 560, 220), "月極・時間貸", (30, 60, 140), 110)
     text_fit(d, (40, 220, 560, 420), "駐車場", (200, 30, 30), 170)
     d.rectangle((40, 440, 560, 610), fill=(30, 80, 170))
-    text_fit(d, (60, 450, 540, 600), "ヒバリパーク", (255, 255, 255), 100)
+    text_fit(d, (60, 450, 540, 600), "ひばり駐車場", (255, 255, 255), 100)
     text_fit(d, (40, 630, 560, 770), "24時間 営業", (40, 40, 40), 80)
     save("Sign_ParkingWhite", img)
     # coin-park pay machine front: yellow-black sign band + LCD + slots (W§4 I)
@@ -508,16 +523,16 @@ def tex_signs(layout):
     d.rectangle((150, 820, 350, 920), fill=(50, 50, 50))
     save("Sign_PayMachine", img)
 
-    # store pole sign (W§3.3), invented chain ともしびマート, teal/orange (NAMES.md). Box face 2.4 x 2.0 m, lit.
+    # store pole sign (W§3.3), invented chain ともしびマート (NAMES.md). Box face 2.4 x 2.0 m, lit. Colours purple + yellow on
+    # white (review 2026-12-09: the earlier teal / orange stripes read as a real chain); no stripes, a lamp-flame mark.
+    PUR, YEL = (92, 40, 130), (246, 200, 40)
     img = canvas(1200, 1000, (250, 250, 245))
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, 1200, 300), fill=(0, 140, 140))
-    d.rectangle((0, 300, 1200, 380), fill=(240, 130, 30))
-    d.rectangle((0, 380, 1200, 1000), fill=(250, 250, 245))
-    d.ellipse((470, 30, 730, 270), fill=(240, 130, 30))
-    d.polygon([(600, 60), (650, 160), (600, 240), (550, 160)], fill=(255, 230, 120))
-    text_fit(d, (40, 420, 1160, 760), "ともしびマート", (0, 120, 120), 220)
-    text_fit(d, (40, 780, 1160, 960), "OPEN 24", (240, 120, 20), 160)
+    d.rectangle((0, 0, 1200, 340), fill=PUR)
+    d.ellipse((480, 40, 720, 300), fill=YEL)
+    d.polygon([(600, 70), (660, 170), (600, 270), (540, 170)], fill=(255, 250, 225))
+    text_fit(d, (40, 400, 1160, 760), "ともしびマート", PUR, 220)
+    text_fit(d, (40, 780, 1160, 960), "OPEN 24", (60, 60, 60), 160)
     save("Sign_Store", img)
     save("Sign_Store", img, "Emission")
 
@@ -651,6 +666,26 @@ def tex_signs(layout):
         text_fit(d, (30, y, 500, y + 110), a, (30, 30, 30), 80)
         text_fit(d, (520, y, 780, y + 110), b, (200, 30, 30), 80)
     save("Sign_Garbage", img)
+
+    # 止まれ regulatory sign (W§5, review 2026-12-09): red inverted equilateral triangle, white border, white 止まれ. The
+    # triangle (side 0.8 m) is cut out of a square panel by alpha (cutout material); the canvas is square.
+    img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    h = N * math.sqrt(3) / 2
+    y0 = (N - h) / 2
+    tri = [(0, y0), (N, y0), (N / 2, y0 + h)]
+    d.polygon(tri, fill=(245, 245, 245, 255))
+    inset = 46
+    d.polygon([(inset * 1.73, y0 + inset), (N - inset * 1.73, y0 + inset), (N / 2, y0 + h - inset * 2)], fill=(196, 28, 32, 255))
+    text_fit(d, (190, y0 + 110, N - 190, y0 + 330), "止まれ", (250, 250, 250), 200)
+    save("Sign_Stop", img)
+    # roadworks barrier lamp lens (amber flasher; static emissive, a script may blink it)
+    img = Image.new("RGB", (N, N), (250, 170, 40))
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        d.ellipse((N / 2 - 60 * k, N / 2 - 60 * k, N / 2 + 60 * k, N / 2 + 60 * k), outline=(255, 200, 90), width=10)
+    save("Roadworks_Lamp", img)
+    save("Roadworks_Lamp", img, "Emission")
 
     # hoarding panel (generic construction text) and road-closed sign
     img = canvas(1000, 1000, (236, 238, 236))

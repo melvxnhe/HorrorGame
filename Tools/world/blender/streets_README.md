@@ -50,6 +50,19 @@ Animated lights: lens materials are separate per colour and state, swap by name 
 `IW_Crossing_LampL|LampR_On|Off` (level-crossing lamps flash alternately L/R; default both off). The crossing barrier
 reflector uses `IW_Signal_Red_Off`.
 
+## Review fixes 2026-12-09
+
+- `Assets/Iwatsuki/Art/Kit/Prop_Colliders.json` (new, written by `streets_kit.py`): per kit FBX the one BoxCollider of its Unity prefab,
+  in the kit-root frame (Unity axes), = the mesh bounds clipped to 2.2 m (edges crossing 2.2 m add their intersection), `null` = none.
+  Overhead parts (signal arms, mirror heads, sign heads, a raised barrier arm) never block the lanes.
+- New kits: `Prop_SignStop` (red inverted triangle 止まれ, side 0.8 m, apex 1.99 m, real triangle geometry, `IW_Sign_Stop` cutout),
+  `Prop_RoadworksBarrier` (1.8 m, two yellow-black boards, amber flasher `IW_Roadworks_Lamp`, emissive in both scenes, static),
+  `Prop_RoadworksSign` (通行止め stand with flasher). The layout places a stop sign at every painted 止まれ and road works (barriers,
+  sign, cone tapers, a white works van) at the three main-road ends; boundaries with `works: true` get no red-white bar here.
+- 止まれ marking 1.5 x 5.0 m (layout `width` / `length`), upstream of its stop line with 1 m clear paint; glyphs elongated 1.6x along
+  the lane (1.0 m wide, 1.55 m long each; first character farthest from the driver, unchanged). 県道2号 likewise (1.5 x 6 m).
+- Vertical text (`text_fit(vertical=True)`): ー and dashes are turned 90 degrees.
+
 ## Kit (origin = footprint centre on the ground, front -Y, metres)
 
 | Piece | Tris | Piece | Tris | Piece | Tris |
@@ -98,7 +111,8 @@ base -0.08, paint +8 mm, decals +4-5 mm, pavements at `kerb_height`. UVs in metr
 
 ## Invented names on streets props
 
-ともしびマート (store pole sign, teal / orange chain) and ヒバリパーク (P sign, parking sign); both from NAMES.md. Other text
+ともしびマート (store pole sign, purple / yellow on white since 2026-12-09) and ひばり駐車場 (P sign, parking sign; renamed
+2026-12-09: no パーク / リパーク / タイムズ); both from NAMES.md. Other text
 is generic: 月極・時間貸 駐車場, 24時間 営業, 精算機, つめた～い (vending), OPEN 24, ごみ集積所 schedule, notice-board headings
 (回覧板, お知らせ, 夏祭り, 防災訓練, ごみの出し方, 町内会), 工事中 / ご迷惑をおかけします, 通行止め, 踏切注意, 〒 POST /
 取集時刻, 現在地. Real public names: 岩槻駅, 国道122号, 県道2号, 本町, 時の鐘, 愛宕神社, 岩槻人形博物館, さいたま市岩槻区本町

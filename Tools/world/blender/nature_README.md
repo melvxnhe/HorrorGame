@@ -38,6 +38,15 @@ The build asserts every chunk < 150 k and all nature chunks < 400 k triangles.
 Soft-ground scope: the streets owner does asphalt, paving and kerbs; nobody else lays these lot surfaces. If a base ground plane
 exists at y = 0, our lots sit 2 cm above it. The mound mesh meets street level (0.0) on its outline, no skirt.
 
+## Review fixes 2026-12-09
+
+- `nature_baked_ids.json` gains `baked_trunks`: one record per baked mound tree (`id`, `kind`, `pos` [x, z] after `clear_spot`,
+  `ground_y` = mound surface, `height`, `trunk_radius` (broadleaf 1.25 x (0.022 H + 0.08), bamboo clump 0.25 R, shrub 0.6 R), and
+  `collider_height`); the Unity builder adds a capsule for each under `World/Vegetation/MoundTrunks`.
+- Weeds along the railway board fences (both sides) and on the ballast shoulders are 0.15-0.45 m (were up to 1.0 m) so the fence and
+  the rails read in the mound view.
+- `Nature_Plaque_Color.png` is 512 x 512 (power of two): drawn at the plate's 4:3 and stretched; the plate's 0-1 UVs undo it.
+
 ## Baked vegetation ids (do not instance these)
 
 `Tools/world/materials/nature_baked_ids.json` -> `baked_ids`: the 70 layout ids with `on_mound: true` (all `broadleaf`, all

@@ -1,7 +1,7 @@
 // IwWorldBuilder.Kit.cs  -  kit prefabs (one per Assets/Iwatsuki/Art/Kit/<piece>.fbx), layout.props (+ Prop_Instances.json FBX variants and material
 // swaps per prop id), layout.vegetation (nature_baked_ids.json: baked ids skipped, kind_to_kit pieces, model heights), boundaries, night emissives.
 // Kit prefab = root (yaw of the instance) -> "Model" (axis wrapper, WORLD.md) -> the FBX model; materials replaced by the registry ones; static,
-// probe-lit (receive GI from light probes, contribute GI); Prop_* get a BoxCollider from their bounds. Prefabs live in Assets/Iwatsuki/Generated/Kit
+// probe-lit (receive GI from light probes, contribute GI); Prop_* get one BoxCollider around the ground-level footprint (Prop_Colliders.json). Prefabs live in Assets/Iwatsuki/Generated/Kit
 // and are rewritten on every build (GUIDs kept). Instance root yaw = facing - 180, so the model's total yaw = facing (kit front = Blender -Y).
 using System;
 using System.Collections.Generic;
@@ -19,9 +19,33 @@ namespace Iwatsuki.EditorTools
 
         static string KitPrefabPath(string kit) { return IwWorldConfig.KitPrefabDir + "/" + kit + ".prefab"; }
 
+        /// <summary>One entry of Prop_Colliders.json (streets owner): box in kit-root space (Unity axes after the axis wrapper: x, y up, z), or none.</summary>
+        public class ColliderSpec { public Vector3 center, size; public bool none; }
+
+        /// <summary>Prop_Colliders.json -> {"colliders": {"Prop_X": {"center": [x,y,z], "size": [x,y,z]} | null}}. Missing file = empty map.</summary>
+        static Dictionary<string, ColliderSpec> LoadColliderSpecs(Result res)
+        {
+            var map = new Dictionary<string, ColliderSpec>(StringComparer.Ordinal);
+            if (!File.Exists(IwWorldConfig.PropCollidersPath)) { Warn(res, IwWorldConfig.PropCollidersPath + " missing: prop colliders = bounds clipped to the lowest " + F(IwWorldConfig.PropColliderMaxHeight) + " m"); return map; }
+            Dictionary<string, object> cols;
+            try { cols = J.O(J.O(IwJson.Parse(File.ReadAllText(IwWorldConfig.PropCollidersPath))), "colliders"); }
+            catch (Exception e) { Warn(res, IwWorldConfig.PropCollidersPath + " unreadable: " + e.Message); return map; }
+            if (cols == null) return map;
+            foreach (var kv in cols)
+            {
+                var d = J.O(kv.Value);
+                if (d == null) { map[kv.Key] = new ColliderSpec { none = true }; continue; }
+                var c = J.V3(J.Get(d, "center")); var z = J.V3(J.Get(d, "size"));
+                if (c == null || z == null) continue;
+                map[kv.Key] = new ColliderSpec { center = c.Value, size = z.Value };
+            }
+            return map;
+        }
+
         static Dictionary<string, KitInfo> BuildKitPrefabs(Result res)
         {
             var info = new Dictionary<string, KitInfo>(StringComparer.Ordinal);
+            var specs = LoadColliderSpecs(res); var noSpec = new List<string>();
             foreach (var f in Fbxs(IwWorldConfig.KitArtDir))
             {
                 string kit = Path.GetFileNameWithoutExtension(f);
@@ -36,15 +60,29 @@ namespace Iwatsuki.EditorTools
                 var b = LocalBounds(root);
                 if (kit.StartsWith("Prop_", StringComparison.Ordinal) && b.size.sqrMagnitude > 1e-6f)
                 {
-                    var bc = root.AddComponent<BoxCollider>();
-                    bc.center = b.center; bc.size = Vector3.Max(b.size, new Vector3(0.05f, 0.05f, 0.05f));
+                    // ground-level footprint only (fix 2026-12-09): a box around the whole model put invisible walls under signal arms,
+                    // mirror heads, sign heads and raised barrier arms over the lanes
+                    ColliderSpec cs; Bounds cb;
+                    if (specs.TryGetValue(kit, out cs)) { if (cs.none) cb = new Bounds(); else cb = new Bounds(cs.center, cs.size); }
+                    else
+                    {
+                        noSpec.Add(kit);
+                        float top = Mathf.Min(b.max.y, b.min.y + IwWorldConfig.PropColliderMaxHeight);
+                        cb = new Bounds(new Vector3(b.center.x, (b.min.y + top) * 0.5f, b.center.z), new Vector3(b.size.x, top - b.min.y, b.size.z));
+                    }
+                    if (cb.size.sqrMagnitude > 1e-6f)
+                    {
+                        var bc = root.AddComponent<BoxCollider>();
+                        bc.center = cb.center; bc.size = Vector3.Max(cb.size, new Vector3(0.05f, 0.05f, 0.05f));
+                    }
                 }
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, KitPrefabPath(kit));
                 UnityEngine.Object.DestroyImmediate(root);
                 if (prefab == null) { Warn(res, "kit prefab not saved: " + KitPrefabPath(kit)); continue; }
                 info[kit] = new KitInfo { name = kit, prefab = prefab, bounds = b };
             }
-            Debug.Log("FTF-BUILD kit prefabs: " + info.Count + " in " + IwWorldConfig.KitPrefabDir);
+            if (noSpec.Count > 0) Warn(res, "kits without a Prop_Colliders.json entry (bounds clipped to " + F(IwWorldConfig.PropColliderMaxHeight) + " m used; overhead parts may still block): " + string.Join(", ", noSpec.ToArray()));
+            Debug.Log("FTF-BUILD kit prefabs: " + info.Count + " in " + IwWorldConfig.KitPrefabDir + "; prop colliders from " + IwWorldConfig.PropCollidersPath + ": " + specs.Count + " specs");
             return info;
         }
 
@@ -160,7 +198,7 @@ namespace Iwatsuki.EditorTools
             var root = new GameObject("Kit").transform; root.SetParent(world, false);
             var overrides = LoadPropInstances(res);
             Physics.SyncTransforms();
-            int fbxSwaps = 0, matSlots = 0, withOverride = 0, snapped = 0; var unsnapped = new List<string>();
+            int fbxSwaps = 0, matSlots = 0, withOverride = 0, snapped = 0, crossingSignals = 0; var unsnapped = new List<string>();
             var badFbx = new HashSet<string>(); var unmatched = new HashSet<string>();
             foreach (var p in L.props)
             {
@@ -182,6 +220,7 @@ namespace Iwatsuki.EditorTools
                     withOverride++;
                     if (ov.materials.Count > 0) matSlots += SwapMaterials(res, go, ov.materials, unmatched);
                 }
+                if (AddCrossingSignal(go)) crossingSignals++;
                 res.kitInstances++;
             }
             int distinct = L.props.Select(p => p.kit).Distinct().Count();
@@ -191,7 +230,35 @@ namespace Iwatsuki.EditorTools
             if (orphan > 0) Warn(res, "Prop_Instances.json lists " + orphan + " ids that are not layout props (ignored)");
             if (unsnapped.Count > 0) Warn(res, "props without a chunk surface within -" + F(IwWorldConfig.SnapDown) + "/+" + F(IwWorldConfig.SnapUp) + " m of layout y (kept at layout y; inside a building step or wall?): " + unsnapped.Count + ": " + string.Join(", ", unsnapped.Take(16).ToArray()));
             Debug.Log("FTF-BUILD props: " + res.kitInstances + " of " + L.props.Count + " placed; " + res.missingKits.Distinct().Count() + " of " + distinct + " kit names have no FBX yet; " +
-                      "Prop_Instances.json: " + withOverride + " props overridden (" + fbxSwaps + " FBX variants, " + matSlots + " material slots swapped); " + snapped + " snapped to the ground");
+                      "Prop_Instances.json: " + withOverride + " props overridden (" + fbxSwaps + " FBX variants, " + matSlots + " material slots swapped); " + snapped + " snapped to the ground; " +
+                      crossingSignals + " level-crossing lamp sets with IwCrossingSignal (off at start)");
+        }
+
+        /// <summary>Level-crossing lamps (fix 2026-12-09): every slot named IW_Crossing_Lamp{L|R}_{On|Off} is set to _Off and listed in an
+        /// IwCrossingSignal on the instance (alternate flashing when a script calls SetActive(true); off at start, story-neutral).</summary>
+        static bool AddCrossingSignal(GameObject go)
+        {
+            var slots = new List<Iwatsuki.IwCrossingSignal.Slot>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    string n = IwMaterialBuilder.CleanName(mats[i].name);
+                    if (!n.StartsWith("IW_Crossing_Lamp", StringComparison.Ordinal)) continue;
+                    string side = n.Substring("IW_Crossing_Lamp".Length, 1);
+                    var on = RegistryMaterial("IW_Crossing_Lamp" + side + "_On"); var off = RegistryMaterial("IW_Crossing_Lamp" + side + "_Off");
+                    if (on == null || off == null) continue;
+                    slots.Add(new Iwatsuki.IwCrossingSignal.Slot { renderer = r, index = i, left = side == "L", on = on, off = off });
+                    if (mats[i] != off) { mats[i] = off; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            if (slots.Count == 0) return false;
+            var sig = go.AddComponent<Iwatsuki.IwCrossingSignal>();
+            sig.slots = slots;
+            return true;
         }
 
         // ------------------------------------------------------------------ 4. vegetation
@@ -204,7 +271,10 @@ namespace Iwatsuki.EditorTools
             public readonly Dictionary<string, List<string>> pieces = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             public readonly Dictionary<string, Vector2> clamp = new Dictionary<string, Vector2>(StringComparer.Ordinal);
             public readonly Dictionary<string, float> modelHeight = new Dictionary<string, float>(StringComparer.Ordinal);
+            /// <summary>baked_trunks: one capsule per baked mound tree (pos [x, z], ground_y, trunk_radius, collider_height).</summary>
+            public readonly List<Trunk> trunks = new List<Trunk>();
         }
+        public class Trunk { public string id, kind; public Vector2 pos; public float groundY, radius, height; }
 
         static NatureKitMap LoadNatureKitMap(Result res)
         {
@@ -223,6 +293,12 @@ namespace Iwatsuki.EditorTools
                     if (list.Count > 0) nm.pieces[kv.Key] = list;
                     var c = J.V2(J.Get(d, "scale_clamp")); if (c.HasValue) nm.clamp[kv.Key] = c.Value;
                 }
+            foreach (var o in J.A(root, "baked_trunks") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V2(J.Get(d, "pos")); if (d == null || p == null) continue;
+                nm.trunks.Add(new Trunk { id = J.S(d, "id", "trunk" + nm.trunks.Count), kind = J.S(d, "kind", ""), pos = p.Value, groundY = J.F(d, "ground_y", 0f),
+                                          radius = J.F(d, "trunk_radius", 0.25f), height = J.F(d, "collider_height", 2.4f) });
+            }
             var kit = J.O(root, "kit");
             if (kit != null)
                 foreach (var kv in kit) { float h = J.F(J.O(kv.Value), "model_height", 0f); if (h > 0f) nm.modelHeight[kv.Key] = h; }
@@ -296,9 +372,20 @@ namespace Iwatsuki.EditorTools
                 }
                 res.vegInstances++;
             }
+            // baked mound trees (Nature_MoundTrees has no collider by name): one trunk capsule each at the mound surface (fix 2026-12-09)
+            var trunks = new GameObject("MoundTrunks").transform; trunks.SetParent(root, false);
+            foreach (var t in nm.trunks)
+            {
+                var g = new GameObject(t.id + "_trunk"); g.transform.SetParent(trunks, false);
+                float h = Mathf.Max(t.height, 2f * t.radius + 0.01f);
+                g.transform.position = new Vector3(t.pos.x, t.groundY - 0.1f, t.pos.y);
+                var cap = g.AddComponent<CapsuleCollider>(); cap.direction = 1; cap.radius = t.radius; cap.height = h + 0.1f; cap.center = new Vector3(0f, (h + 0.1f) * 0.5f, 0f);
+                GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic);
+            }
+            if (nm.trunks.Count == 0 && nm.baked.Count > 0) Warn(res, "nature_baked_ids.json has baked_ids but no baked_trunks: the mound trees have no colliders (re-run nature_build.py)");
             if (unsnapped.Count > 0) Warn(res, "vegetation without a chunk surface within -" + F(IwWorldConfig.SnapDown) + "/+" + F(IwWorldConfig.SnapUp) + " m of y 0 (kept at 0): " + unsnapped.Count + ": " + string.Join(", ", unsnapped.Take(16).ToArray()));
             if (missingKinds.Count > 0) Warn(res, "no Tree_* kit for vegetation kinds: " + string.Join(", ", missingKinds.OrderBy(x => x).ToArray()));
-            Debug.Log("FTF-BUILD vegetation: " + res.vegInstances + " placed (" + mapped + " via kind_to_kit), " + res.vegSkipped + " skipped (baked_ids of nature_baked_ids.json), " +
+            Debug.Log("FTF-BUILD vegetation: " + res.vegInstances + " placed (" + mapped + " via kind_to_kit), " + res.vegSkipped + " skipped (baked_ids of nature_baked_ids.json; " + nm.trunks.Count + " trunk capsules), " +
                       (L.vegetation.Count - res.vegInstances - res.vegSkipped) + " without a kit");
         }
 

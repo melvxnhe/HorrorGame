@@ -35,6 +35,7 @@ def main():
     r, M = nature_mound.build_mound(lay)
     chunks["Nature_Mound"] = r
     r, baked = nature_mound.build_mound_trees(lay, M)
+    trunks = r.pop("trunks")
     chunks["Nature_MoundTrees"] = r
     chunks["Nature_Ground"] = nature_ground.build_ground(lay)
     chunks["Nature_Weeds"] = nature_ground.build_weeds(lay, M)
@@ -46,8 +47,10 @@ def main():
         "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids "
                     "already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT "
                     "instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, "
-                    "clamped to scale_clamp when present. Rebuild: Tools/world/blender/nature_build.py",
+                    "clamped to scale_clamp when present. baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, "
+                    "trunk_radius, collider_height; the Unity builder adds them under World/Vegetation). Rebuild: Tools/world/blender/nature_build.py",
         "baked_ids": baked,
+        "baked_trunks": trunks,
         "kind_to_kit": NL.KIND_TO_KIT,
         "kit": kit,
         "chunks": chunks,

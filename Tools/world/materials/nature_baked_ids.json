@@ -1,5 +1,5 @@
 {
- "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, clamped to scale_clamp when present. Rebuild: Tools/world/blender/nature_build.py",
+ "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, clamped to scale_clamp when present. baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, trunk_radius, collider_height; the Unity builder adds them under World/Vegetation). Rebuild: Tools/world/blender/nature_build.py",
  "baked_ids": [
   "v_broadleaf_001",
   "v_broadleaf_002",
@@ -71,6 +71,848 @@
   "v_broadleaf_035",
   "v_bamboo_020",
   "v_bamboo_021"
+ ],
+ "baked_trunks": [
+  {
+   "id": "v_broadleaf_001",
+   "kind": "broadleaf",
+   "pos": [
+    36.15,
+    107.86
+   ],
+   "ground_y": 1.577,
+   "height": 11.1,
+   "trunk_radius": 0.405,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_002",
+   "kind": "broadleaf",
+   "pos": [
+    28.33,
+    91.12
+   ],
+   "ground_y": 0.151,
+   "height": 16.69,
+   "trunk_radius": 0.559,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_001",
+   "kind": "bamboo",
+   "pos": [
+    28.2,
+    106.16
+   ],
+   "ground_y": 5.075,
+   "height": 7.89,
+   "trunk_radius": 0.455,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_003",
+   "kind": "broadleaf",
+   "pos": [
+    -8.82,
+    69.88
+   ],
+   "ground_y": 4.772,
+   "height": 10.18,
+   "trunk_radius": 0.38,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_004",
+   "kind": "broadleaf",
+   "pos": [
+    6.16,
+    52.02
+   ],
+   "ground_y": 0.069,
+   "height": 11.24,
+   "trunk_radius": 0.409,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_001",
+   "kind": "shrub",
+   "pos": [
+    30.2,
+    97.84
+   ],
+   "ground_y": 3.691,
+   "height": 1.8,
+   "trunk_radius": 0.6,
+   "collider_height": 1.44
+  },
+  {
+   "id": "v_shrub_002",
+   "kind": "shrub",
+   "pos": [
+    9.13,
+    66.14
+   ],
+   "ground_y": 3.874,
+   "height": 1.55,
+   "trunk_radius": 0.6,
+   "collider_height": 1.24
+  },
+  {
+   "id": "v_bamboo_002",
+   "kind": "bamboo",
+   "pos": [
+    0.81,
+    53.07
+   ],
+   "ground_y": 1.311,
+   "height": 7.35,
+   "trunk_radius": 0.547,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_003",
+   "kind": "bamboo",
+   "pos": [
+    -2.26,
+    73.1
+   ],
+   "ground_y": 5.049,
+   "height": 10.99,
+   "trunk_radius": 0.535,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_005",
+   "kind": "broadleaf",
+   "pos": [
+    37.26,
+    99.12
+   ],
+   "ground_y": 0.051,
+   "height": 14.14,
+   "trunk_radius": 0.489,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_003",
+   "kind": "shrub",
+   "pos": [
+    24.2,
+    93.02
+   ],
+   "ground_y": 4.459,
+   "height": 1.73,
+   "trunk_radius": 0.6,
+   "collider_height": 1.384
+  },
+  {
+   "id": "v_broadleaf_006",
+   "kind": "broadleaf",
+   "pos": [
+    5.18,
+    67.07
+   ],
+   "ground_y": 5.038,
+   "height": 15.68,
+   "trunk_radius": 0.531,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_004",
+   "kind": "shrub",
+   "pos": [
+    30.82,
+    110.54
+   ],
+   "ground_y": 2.64,
+   "height": 2.39,
+   "trunk_radius": 0.6,
+   "collider_height": 1.912
+  },
+  {
+   "id": "v_broadleaf_007",
+   "kind": "broadleaf",
+   "pos": [
+    34.22,
+    101.19
+   ],
+   "ground_y": 3.555,
+   "height": 16.06,
+   "trunk_radius": 0.542,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_004",
+   "kind": "bamboo",
+   "pos": [
+    10.32,
+    85.93
+   ],
+   "ground_y": 4.899,
+   "height": 8.24,
+   "trunk_radius": 0.507,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_005",
+   "kind": "bamboo",
+   "pos": [
+    18.9,
+    103.32
+   ],
+   "ground_y": 3.802,
+   "height": 8.42,
+   "trunk_radius": 0.492,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_008",
+   "kind": "broadleaf",
+   "pos": [
+    13.61,
+    91.09
+   ],
+   "ground_y": 5.229,
+   "height": 12.47,
+   "trunk_radius": 0.443,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_009",
+   "kind": "broadleaf",
+   "pos": [
+    7.48,
+    76.18
+   ],
+   "ground_y": 3.685,
+   "height": 12.82,
+   "trunk_radius": 0.453,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_010",
+   "kind": "broadleaf",
+   "pos": [
+    0.29,
+    79.42
+   ],
+   "ground_y": 4.994,
+   "height": 12.98,
+   "trunk_radius": 0.457,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_006",
+   "kind": "bamboo",
+   "pos": [
+    -6.23,
+    65.77
+   ],
+   "ground_y": 4.911,
+   "height": 10.37,
+   "trunk_radius": 0.545,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_007",
+   "kind": "bamboo",
+   "pos": [
+    40.06,
+    102.61
+   ],
+   "ground_y": 0.406,
+   "height": 9.14,
+   "trunk_radius": 0.407,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_008",
+   "kind": "bamboo",
+   "pos": [
+    8.92,
+    56.94
+   ],
+   "ground_y": 1.365,
+   "height": 10.56,
+   "trunk_radius": 0.585,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_009",
+   "kind": "bamboo",
+   "pos": [
+    25.05,
+    96.81
+   ],
+   "ground_y": 5.282,
+   "height": 10.7,
+   "trunk_radius": 0.44,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_010",
+   "kind": "bamboo",
+   "pos": [
+    -0.37,
+    65.7
+   ],
+   "ground_y": 4.933,
+   "height": 8.72,
+   "trunk_radius": 0.435,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_005",
+   "kind": "shrub",
+   "pos": [
+    -4.06,
+    62.29
+   ],
+   "ground_y": 5.01,
+   "height": 1.9,
+   "trunk_radius": 0.6,
+   "collider_height": 1.52
+  },
+  {
+   "id": "v_broadleaf_011",
+   "kind": "broadleaf",
+   "pos": [
+    -14.61,
+    70.05
+   ],
+   "ground_y": 3.285,
+   "height": 10.87,
+   "trunk_radius": 0.399,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_006",
+   "kind": "shrub",
+   "pos": [
+    -5.89,
+    55.15
+   ],
+   "ground_y": 0.369,
+   "height": 1.44,
+   "trunk_radius": 0.6,
+   "collider_height": 1.152
+  },
+  {
+   "id": "v_broadleaf_012",
+   "kind": "broadleaf",
+   "pos": [
+    24.22,
+    88.37
+   ],
+   "ground_y": 0.617,
+   "height": 15.28,
+   "trunk_radius": 0.52,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_013",
+   "kind": "broadleaf",
+   "pos": [
+    13.28,
+    58.6
+   ],
+   "ground_y": 0.055,
+   "height": 13.97,
+   "trunk_radius": 0.484,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_007",
+   "kind": "shrub",
+   "pos": [
+    -4.96,
+    76.39
+   ],
+   "ground_y": 5.143,
+   "height": 1.71,
+   "trunk_radius": 0.6,
+   "collider_height": 1.368
+  },
+  {
+   "id": "v_bamboo_011",
+   "kind": "bamboo",
+   "pos": [
+    17.45,
+    96.74
+   ],
+   "ground_y": 4.969,
+   "height": 8.07,
+   "trunk_radius": 0.535,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_014",
+   "kind": "broadleaf",
+   "pos": [
+    20.23,
+    89.87
+   ],
+   "ground_y": 4.489,
+   "height": 12.55,
+   "trunk_radius": 0.445,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_015",
+   "kind": "broadleaf",
+   "pos": [
+    4.35,
+    70.84
+   ],
+   "ground_y": 5.027,
+   "height": 11.31,
+   "trunk_radius": 0.411,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_016",
+   "kind": "broadleaf",
+   "pos": [
+    8.78,
+    71.3
+   ],
+   "ground_y": 1.282,
+   "height": 12.32,
+   "trunk_radius": 0.439,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_017",
+   "kind": "broadleaf",
+   "pos": [
+    0.52,
+    84.69
+   ],
+   "ground_y": 4.358,
+   "height": 14.6,
+   "trunk_radius": 0.502,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_018",
+   "kind": "broadleaf",
+   "pos": [
+    15.26,
+    99.86
+   ],
+   "ground_y": 3.806,
+   "height": 10.71,
+   "trunk_radius": 0.395,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_019",
+   "kind": "broadleaf",
+   "pos": [
+    8.13,
+    92.64
+   ],
+   "ground_y": 3.942,
+   "height": 12.06,
+   "trunk_radius": 0.432,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_020",
+   "kind": "broadleaf",
+   "pos": [
+    24.26,
+    107.97
+   ],
+   "ground_y": 3.846,
+   "height": 15.57,
+   "trunk_radius": 0.528,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_008",
+   "kind": "shrub",
+   "pos": [
+    3.05,
+    76.73
+   ],
+   "ground_y": 4.864,
+   "height": 1.8,
+   "trunk_radius": 0.6,
+   "collider_height": 1.44
+  },
+  {
+   "id": "v_shrub_009",
+   "kind": "shrub",
+   "pos": [
+    3.86,
+    57.04
+   ],
+   "ground_y": 5.052,
+   "height": 1.36,
+   "trunk_radius": 0.6,
+   "collider_height": 1.088
+  },
+  {
+   "id": "v_broadleaf_021",
+   "kind": "broadleaf",
+   "pos": [
+    9.63,
+    61.03
+   ],
+   "ground_y": 4.365,
+   "height": 12.38,
+   "trunk_radius": 0.44,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_022",
+   "kind": "broadleaf",
+   "pos": [
+    -3.76,
+    81.42
+   ],
+   "ground_y": 3.981,
+   "height": 13.93,
+   "trunk_radius": 0.483,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_023",
+   "kind": "broadleaf",
+   "pos": [
+    -10.4,
+    73.96
+   ],
+   "ground_y": 4.624,
+   "height": 13.85,
+   "trunk_radius": 0.481,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_010",
+   "kind": "shrub",
+   "pos": [
+    20.93,
+    99.91
+   ],
+   "ground_y": 5.375,
+   "height": 1.68,
+   "trunk_radius": 0.6,
+   "collider_height": 1.344
+  },
+  {
+   "id": "v_broadleaf_024",
+   "kind": "broadleaf",
+   "pos": [
+    24.63,
+    102.2
+   ],
+   "ground_y": 4.886,
+   "height": 16.16,
+   "trunk_radius": 0.544,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_025",
+   "kind": "broadleaf",
+   "pos": [
+    0.77,
+    59.38
+   ],
+   "ground_y": 4.883,
+   "height": 10.44,
+   "trunk_radius": 0.387,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_026",
+   "kind": "broadleaf",
+   "pos": [
+    -10.35,
+    66.45
+   ],
+   "ground_y": 4.995,
+   "height": 13.01,
+   "trunk_radius": 0.458,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_012",
+   "kind": "bamboo",
+   "pos": [
+    34.71,
+    111.77
+   ],
+   "ground_y": 0.145,
+   "height": 10.63,
+   "trunk_radius": 0.395,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_027",
+   "kind": "broadleaf",
+   "pos": [
+    34.01,
+    96.29
+   ],
+   "ground_y": 0.087,
+   "height": 14.48,
+   "trunk_radius": 0.498,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_028",
+   "kind": "broadleaf",
+   "pos": [
+    6.25,
+    86.88
+   ],
+   "ground_y": 4.939,
+   "height": 15.73,
+   "trunk_radius": 0.533,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_029",
+   "kind": "broadleaf",
+   "pos": [
+    9.55,
+    80.36
+   ],
+   "ground_y": 4.872,
+   "height": 12.58,
+   "trunk_radius": 0.446,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_013",
+   "kind": "bamboo",
+   "pos": [
+    14.79,
+    78.26
+   ],
+   "ground_y": 0.069,
+   "height": 9.87,
+   "trunk_radius": 0.45,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_011",
+   "kind": "shrub",
+   "pos": [
+    5.54,
+    80.18
+   ],
+   "ground_y": 5.06,
+   "height": 2.17,
+   "trunk_radius": 0.6,
+   "collider_height": 1.736
+  },
+  {
+   "id": "v_bamboo_014",
+   "kind": "bamboo",
+   "pos": [
+    21.72,
+    85.25
+   ],
+   "ground_y": 0.267,
+   "height": 10.31,
+   "trunk_radius": 0.415,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_015",
+   "kind": "bamboo",
+   "pos": [
+    13.74,
+    95.48
+   ],
+   "ground_y": 4.839,
+   "height": 8.74,
+   "trunk_radius": 0.475,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_016",
+   "kind": "bamboo",
+   "pos": [
+    4.45,
+    62.9
+   ],
+   "ground_y": 4.878,
+   "height": 7.51,
+   "trunk_radius": 0.575,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_017",
+   "kind": "bamboo",
+   "pos": [
+    12.37,
+    64.16
+   ],
+   "ground_y": 1.644,
+   "height": 10.9,
+   "trunk_radius": 0.458,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_030",
+   "kind": "broadleaf",
+   "pos": [
+    -10.64,
+    60.74
+   ],
+   "ground_y": 1.199,
+   "height": 12.68,
+   "trunk_radius": 0.449,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_012",
+   "kind": "shrub",
+   "pos": [
+    -15.89,
+    65.7
+   ],
+   "ground_y": 0.215,
+   "height": 2.3,
+   "trunk_radius": 0.6,
+   "collider_height": 1.84
+  },
+  {
+   "id": "v_broadleaf_031",
+   "kind": "broadleaf",
+   "pos": [
+    -2.75,
+    69.1
+   ],
+   "ground_y": 5.026,
+   "height": 13.39,
+   "trunk_radius": 0.468,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_013",
+   "kind": "shrub",
+   "pos": [
+    -7.25,
+    58.53
+   ],
+   "ground_y": 2.343,
+   "height": 1.79,
+   "trunk_radius": 0.6,
+   "collider_height": 1.432
+  },
+  {
+   "id": "v_broadleaf_032",
+   "kind": "broadleaf",
+   "pos": [
+    27.28,
+    111.17
+   ],
+   "ground_y": 3.755,
+   "height": 16.98,
+   "trunk_radius": 0.567,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_018",
+   "kind": "bamboo",
+   "pos": [
+    32.43,
+    105.4
+   ],
+   "ground_y": 5.371,
+   "height": 7.66,
+   "trunk_radius": 0.618,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_033",
+   "kind": "broadleaf",
+   "pos": [
+    20.8,
+    83.87
+   ],
+   "ground_y": 0.438,
+   "height": 10.73,
+   "trunk_radius": 0.395,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_shrub_014",
+   "kind": "shrub",
+   "pos": [
+    10.85,
+    74.8
+   ],
+   "ground_y": 0.14,
+   "height": 2.12,
+   "trunk_radius": 0.6,
+   "collider_height": 1.696
+  },
+  {
+   "id": "v_bamboo_019",
+   "kind": "bamboo",
+   "pos": [
+    30.28,
+    102.44
+   ],
+   "ground_y": 4.822,
+   "height": 11.0,
+   "trunk_radius": 0.578,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_034",
+   "kind": "broadleaf",
+   "pos": [
+    -2.54,
+    56.98
+   ],
+   "ground_y": 3.96,
+   "height": 10.6,
+   "trunk_radius": 0.391,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_broadleaf_035",
+   "kind": "broadleaf",
+   "pos": [
+    -6.65,
+    73.0
+   ],
+   "ground_y": 5.061,
+   "height": 12.1,
+   "trunk_radius": 0.433,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_020",
+   "kind": "bamboo",
+   "pos": [
+    39.42,
+    106.19
+   ],
+   "ground_y": 0.04,
+   "height": 7.11,
+   "trunk_radius": 0.59,
+   "collider_height": 2.4
+  },
+  {
+   "id": "v_bamboo_021",
+   "kind": "bamboo",
+   "pos": [
+    31.1,
+    94.16
+   ],
+   "ground_y": 0.348,
+   "height": 8.28,
+   "trunk_radius": 0.375,
+   "collider_height": 2.4
+  }
  ],
  "kind_to_kit": {
   "juniper_column": {

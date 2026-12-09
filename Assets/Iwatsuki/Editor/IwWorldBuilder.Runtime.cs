@@ -4,8 +4,8 @@
 //   FtfPostVolume prefab (AO 0.47 + bloom 3.26, unchanged package asset), assigned to the rig's FtfLookCamera.postVolume
 //   RigSwitcher (FtfRigSwitcher with the walking rig, FtfScreenFade)   TimeOfDay (IwTimeOfDay: night flag -> dark preset + night bob, emissives)
 //   AudioListener: the ONE listener of the scene, never on a camera or rig, with FtfListenerFollower following the switcher (audio rule 3, S§10.2)
-//   Audio    FtfAudioRoot (mixer), AudioPlayer, AmbienceController (Evening / Night profile, the five presets, cars along Route 122 in the
-//            evening as in the Look Lab), no quiet zones (outdoors is loud everywhere)
+//   Audio    FtfAudioRoot (mixer), AudioPlayer, AmbienceController (Evening / Night profile, the five presets; car spawners only when
+//            IwWorldConfig.VehicleSpawnersEnabled, OFF since 2026-12-09), no quiet zones (outdoors is loud everywhere)
 //   Spawns   one IwSpawnPoint per layout spawn
 using System.Collections.Generic;
 using System.Linq;
@@ -89,7 +89,17 @@ namespace Iwatsuki.EditorTools
                 rigGo.transform.localPosition = Vector3.zero; rigGo.transform.localRotation = Quaternion.identity;
                 rig = rigGo.GetComponent<FtfViewpointRig>();
                 walker.walkingRig = rig;
-                foreach (var al in rigGo.GetComponentsInChildren<AudioListener>(true)) al.enabled = false;       // audio rule 3 (the prefab has none today)
+                // audio rule 3: the scene's one listener is IwatsukiRuntime/AudioListener (built below); any listener in the rig prefab is removed
+                // (not disabled: the validator counts enabled and disabled listeners and expects exactly one). The prefab has none today.
+                foreach (var al in rigGo.GetComponentsInChildren<AudioListener>(true))
+                {
+                    try { UnityEngine.Object.DestroyImmediate(al); }
+                    catch (System.Exception)
+                    {   // a prefab instance may refuse the removal: unpack this instance (scene-only) and remove it then
+                        PrefabUtility.UnpackPrefabInstance(rigGo, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+                        if (al != null) UnityEngine.Object.DestroyImmediate(al);
+                    }
+                }
             }
 
             // ---- post volume (package prefab, unchanged), wired to the rig's FtfLookCamera for its AO / bloom toggles
@@ -139,7 +149,10 @@ namespace Iwatsuki.EditorTools
 
             var spawners = new List<FtfVehicleSpawner>();
             var r122 = L.roads.FirstOrDefault(r => r.kind == "route122");
-            if (!ts.night && r122 != null)
+            // Car pass-bys are OFF in the world scenes (fix 2026-12-09, IwWorldConfig.VehicleSpawnersEnabled): FtfVehicleSpawner drives an
+            // invisible sound source in a straight line between Route 122's end points, i.e. through a player standing on the road, and the
+            // world has no visible moving cars yet. Re-enable together with visible cars on lane paths.
+            if (IwWorldConfig.VehicleSpawnersEnabled && !ts.night && r122 != null)
             {
                 var cars = new GameObject("Cars").transform; cars.SetParent(audioGo.transform, false);
                 Vector2 a = r122.polyline[0], b = r122.polyline[r122.polyline.Count - 1];

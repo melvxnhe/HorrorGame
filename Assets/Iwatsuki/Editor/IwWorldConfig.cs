@@ -49,6 +49,15 @@ namespace Iwatsuki.EditorTools
         public const string RegistryDir = "Tools/world/materials";                 // relative to the project root (Unity's working directory)
         public const string NatureBakedIdsPath = RegistryDir + "/nature_baked_ids.json";   // nature owner: baked_ids, kind_to_kit, kit model heights
         public const string PropInstancesPath = KitArtDir + "/Prop_Instances.json";        // streets owner: per prop id FBX variant + material swaps (optional)
+        public const string PropCollidersPath = KitArtDir + "/Prop_Colliders.json";        // streets owner: per Prop_ FBX the ground-level collider box (or none)
+        // Skies (fix 2026-12-09): the world owns its sky materials in Generated/, built from the two HDRs the Look Lab imported and credited
+        // (CREDITS.md: glasshouse_sunset_2k, rogland_clear_night_2k, Poly Haven CC0). Same shader and values as the Look Lab skies
+        // (LookLab ArtImport.ImportSkies, DECISIONS G1 / G22), so the world never references a Look Lab material (rule 8 analogue).
+        public const string SkyHdrDusk = "Assets/LookLab/Art/Skies/glasshouse_sunset_2k.hdr";
+        public const string SkyHdrNight = "Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr";
+        public const string SkyDuskMat = GeneratedDir + "/Sky_Dusk.mat", SkyNightMat = GeneratedDir + "/Sky_Night.mat";
+        public static readonly Color SkyDuskTint = new Color(0.58f, 0.32f, 0.24f, 0.5f), SkyNightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);
+        public const float SkyDuskExposure = 0.22f, SkyNightExposure = 0.35f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
@@ -110,7 +119,7 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
-            skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Dusk.mat",
+            skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // Look Lab evening values (DECISIONS G32) as the start point
             preset = "WalkingLit",
         };
@@ -121,12 +130,24 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 160f, sunElevation = 40f,                                              // moon high in the SSE (W§8 "cold moon"; direction is ours)
-            skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Night.mat",
+            skyMaterial = SkyNightMat,
             reflectionIntensity = 1.0f, indirectIntensity = 1.0f,                               // Look Lab night values (Unity defaults)
             preset = "WalkingDark",
         };
 
+        // ---------------------------------------------------------------- traffic (fix 2026-12-09)
+        /// <summary>FtfVehicleSpawner (car pass-bys along Route 122) in the world scenes. OFF: the spawner moves an invisible sound source along a
+        /// straight line between Route 122's end points, i.e. through the player standing on the road, and there are no visible moving cars yet.
+        /// Turn on again only together with visible cars on lane paths (proposed DECISIONS row).</summary>
+        public const bool VehicleSpawnersEnabled = false;
+
         // ---------------------------------------------------------------- colliders and surfaces (S§5.2)
+        /// <summary>Kit props: one BoxCollider around the ground-level footprint only (pole, base, body), from Prop_Colliders.json (streets owner,
+        /// mesh vertices below PropColliderMaxHeight). Overhead parts (signal arms, mirror heads, sign heads, raised barrier arms) get none, so
+        /// they never form invisible walls over the lanes. A kit missing from that file falls back to its bounds clipped to this height (WARN).</summary>
+        public const float PropColliderMaxHeight = 2.2f;
+        /// <summary>Validator walk sweep (IwWorldValidate): CharacterController-sized capsule along walk_route and walk_route_2.</summary>
+        public const float SweepRadius = 0.3f, SweepHeight = 1.8f, SweepLift = 0.35f;
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
         // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
         // get MeshColliders, i.e. invisible knee-high walls along the gutters.

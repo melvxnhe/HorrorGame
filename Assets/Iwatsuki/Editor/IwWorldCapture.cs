@@ -6,6 +6,7 @@
 //   spawn_<id>     every layout spawn at its eye height, facing and pitch (single views: no per-frame luma target, "luma" skipped)
 //   walk_NN        the layout walk route, one frame every IW_WALK_STEP metres (default 6), eye 1.6 m over the ground, pitch -5 (as the Look Lab
 //                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
+//   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
 // Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
 using System;
 using System.Collections.Generic;
@@ -112,15 +113,19 @@ namespace Iwatsuki.EditorTools
             if (noWalk) return l;
             IwLayout L;
             try { L = IwLayout.Load(); } catch (Exception e) { Debug.LogWarning("FTF-CAPTURE no layout, walk set skipped: " + e.Message); return l; }
-            var samples = IwLayout.Sample(L.walkRoute, step);
-            for (int i = 0; i < samples.Count; i++)
+            foreach (var route in L.WalkRoutes())
             {
-                var p = samples[i].Key; var t = samples[i].Value;
-                bool real; var g = IwWorldBuilder.GroundAt(p, out real);
-                float yaw = Mathf.Atan2(t.x, t.y) * Mathf.Rad2Deg;
-                l.Add(new Shot { set = "walk", name = "walk_" + i.ToString("000"), pos = new Vector3(p.x, (g ?? 0f) + 1.6f, p.y), rot = Quaternion.Euler(-WalkPitch, yaw, 0f),
-                                 notes = "walk frame " + i + " of " + samples.Count + " at " + F(i * step) + " m, yaw " + F(yaw) + (real ? "" : " (safety floor only)") +
-                                         "; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28)" });
+                string set = route.Key == "walk_route" ? "walk" : "walk2";          // walk_route_2 -> its own folder (own walk mean)
+                var samples = IwLayout.Sample(route.Value, step);
+                for (int i = 0; i < samples.Count; i++)
+                {
+                    var p = samples[i].Key; var t = samples[i].Value;
+                    bool real; var g = IwWorldBuilder.GroundAt(p, out real);
+                    float yaw = Mathf.Atan2(t.x, t.y) * Mathf.Rad2Deg;
+                    l.Add(new Shot { set = set, name = set + "_" + i.ToString("000"), pos = new Vector3(p.x, (g ?? 0f) + 1.6f, p.y), rot = Quaternion.Euler(-WalkPitch, yaw, 0f),
+                                     notes = route.Key + " frame " + i + " of " + samples.Count + " at " + F(i * step) + " m, yaw " + F(yaw) + (real ? "" : " (safety floor only)") +
+                                             "; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28)" });
+                }
             }
             return l;
         }

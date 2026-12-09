@@ -62,6 +62,21 @@ exact shapes, poles, most props). Filler buildings are all `I`.
   Pole lamps `cool`, Pref Rd 2 lantern posts `warm` (W§8 recommendation).
 - Spawns carry `pos` at street level plus `eye_height` 1.6; an extra spawn `crossing` looks at the level crossing.
 
+## Review fixes 2026-12-09
+
+- `walk_route_2` (new top-level list, cyan on the map): P7, the SE pavement of Pref Rd 2, into the forecourt P8 west of the low wall,
+  past the willow, under the canopy between two post pairs, out through the bollard row, on towards the NE road works (~197 m, ~130 s).
+  The validator checks both routes (inside buildings, on the mound, crossing a boundary).
+- `bnd_r122_west`, `bnd_pref2_sw`, `bnd_pref2_ne`: kind `road_closed` with `works: true` (W§2.3 visibly closed): props with
+  `site` r122w / pref2sw / pref2ne (Prop_RoadworksBarrier row on the line, Prop_RoadworksSign 通行止め, two cone tapers on the core side,
+  a white Prop_Minivan works van beyond). The collider stays.
+- 止まれ markings: centre 11.25 m from the junction (stop line at 7.5 m, 1 m clear), `width` 1.5, `length` 5.0, `stop_line_at`; one
+  `Prop_SignStop` per marking on the approaching driver's left, 0.6 m before the stop line.
+- Spawn `plaza`: F2(142, 30) facing 292, pitch -2 (canopy, willow, both low walls and the hall in frame, W§10).
+- Names: 人形の朧屋 -> 人形のひなた堂, ヒバリパーク -> ひばり駐車場, ルミエール岩槻本町 -> シエルコート槻野; ともしびマート colours
+  purple / yellow / white. Denylist gains リパーク.
+- New props are added after every other prop (ids of existing props unchanged).
+
 ## Simplifications
 
 - Flat world, straight frontages; houses are rectangles, one per lot, front edge parallel to the street. Corner houses

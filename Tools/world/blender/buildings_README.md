@@ -43,9 +43,12 @@ object translated); backdrop chunks are one merged mesh in world coordinates. Al
   no clash with streets/nature). Each entry also carries an optional `note` string (ignore it).
 - Textures: 33 folders `Assets/Iwatsuki/Art/Textures/Bldg_*` (53 PNGs, 1024² or smaller, SignBand 2048²), all own
   procedural work; normals for siding, panel, brick, mosaic, timber, louvre, block, roof tile, roof seam, shutter, amado.
-- Windows: 1 522 core windows; `IW_Window_LitWarm` / `LitCool` lit in evening and night (433 = 28.4 %),
-  `IW_Window_LitNight` (`night_only_emission: true`, 180 = 11.8 %), the rest `IW_Window_Dark` (2 x 2 variant atlas) or
-  closed amado (108). Shop glass, the convenience store, the hall café, the station concourse and lit sign bands glow
+- Windows (2026-12-09, W§8 night = "a few lit windows"): 1 508 core windows; `IW_Window_LitWarm` / `LitCool` lit in evening and
+  night (238 = 15.8 %), `IW_Window_LitWarmEve` / `LitCoolEve` lit in the evening only (193 = 12.8 %; their registry entries
+  `<name>_Night` are dark glass, swapped in by IwNightEmissives / preview.py), `IW_Window_LitNight` (`night_only_emission: true`,
+  117 = 7.8 %): evening 28.6 %, night 23.5 %. The rest `IW_Window_Dark` (2 x 2 variant atlas) or closed amado (115).
+  Backdrop facades: `IW_Bldg_Facade<Tint>_Night` use `Bldg_Facade_EmissionNight.png` (40 % of the evening's lit bays, ~11 % of all).
+  `buildings.json` lists a used material's `_Night` state too. Shop glass, the convenience store, the hall café, the station concourse and lit sign bands glow
   (`night_only_emission: false`). Backdrop facades carry their lit windows in an emission texture (~28 % of bays).
 - Signs (W§5a): `Bldg_SignBand` (41 cells) and `Bldg_SignVert` (8 cells) atlases, Noto Sans/Serif CJK JP, index in
   `Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_Signs_index.json`. Only the layout's invented names plus 岩槻駅 /
@@ -63,7 +66,7 @@ block + steel fence with gate posts, sliding gate and parking pad from the layou
 B: galvalume + white panel split facade, slit windows in black frames, flat (thin coping) or shed roof, deep door canopy.
 C: ground-floor roll-up shutters (garage or shop) or glass shop front, sign band / vertical blade / roof-edge sign,
 windows and an occasional balcony above. The P3 store: white box, lit glass front, flat canopy, lit fascia with the
-invented chain's orange/teal stripes.
+invented chain's yellow-over-purple stripes (purple text on white; changed 2026-12-09 from teal / orange).
 D: timber ground floor with glass shop front and timber posts, tiled lean-to hisashi (1.35 m), kanban board, lattice
 windows, heavy hip tile roof (0.95 m eaves, caps).
 E: external corridor with rows of identical doors, meter cabinets and barred kitchen windows, two-flight steel stair

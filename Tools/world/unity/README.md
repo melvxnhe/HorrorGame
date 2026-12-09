@@ -28,19 +28,30 @@ None of this has run in a Unity Editor yet. It compiles offline (`compile_check.
    Then a LOOK_LOG / AUDIO_LOG row as the phase rules say.
 
 Offline: `bash Tools/world/unity/compile_check.sh` (about 20 s; first run downloads Mono.Cecil, and unity3d.sdk if
-`/home/user/unityref/sdk/lib` is missing, into `~/.cache/iw_unityref`).
+`/home/user/unityref/sdk/lib` is missing, into `~/.cache/iw_unityref`). Obsolete APIs (CS0618 / CS0612) are errors for the Iwatsuki
+assemblies (2021.1 marks + the Unity 6 obsoletions RefPatch.cs adds, e.g. `Lightmapping.giWorkflowMode`, `FindObjectOfType`).
+
+Validator walkability (2026-12-09): for `walk_route` and `walk_route_2` ground every 2 m, steps, boundary crossings and a capsule sweep
+(r 0.3, h 1.8, lifted 0.35 m) whose every blocking collider is a FAIL. Captures: `walk/` (walk_route) and `walk2/` (walk_route_2).
 
 ## What the scenes contain
 
 - `World/Chunks`: every `Art/World/*.fbx` under a wrapper (yaw 180), static (GI, batching, reflection probe), lightmapped,
   MeshColliders (except names with the no-collider tokens), PhysicsMaterial per surface (Grass / Wood / Carpet / Paving by material name).
-- `World/Kit`, `World/Vegetation`: layout props and trees from `Art/Kit/*.fbx` via generated prefabs, probe-lit; box / capsule colliders.
+- `World/Kit`, `World/Vegetation`: layout props and trees from `Art/Kit/*.fbx` via generated prefabs, probe-lit. Props get ONE BoxCollider
+  around their ground-level footprint from `Art/Kit/Prop_Colliders.json` (streets owner: mesh bounds clipped to 2.2 m), so signal arms,
+  mirror and sign heads never form invisible walls over the lanes (missing entry = bounds clipped to 2.2 m, WARN). Trees: trunk capsules;
+  `World/Vegetation/MoundTrunks`: one capsule per baked mound tree (`baked_trunks` of `nature_baked_ids.json`, at the mound surface).
+  Every `Prop_CrossingLights` instance gets `IwCrossingSignal` (lamps `_Off` at start; `SetActive(true)` flashes L / R, 0.5 s per side).
 - `World/Boundaries`: box walls along the layout boundaries (>= 1.8 m) and an invisible safety floor at y -0.02 under the whole world.
 - `Lighting`: one Directional (Realtime, soft, 0.48, dusk / night colour from CLAUDE.md), lamps from the layout (Spot for poles and walls,
   Point for lanterns), `Probes`: light probes along roads, props and spawns, box reflection probes along the walk route.
 - `IwatsukiRuntime`: Player (CharacterController, IwWalker, FtfFootsteps) -> Head -> `FtfRig_Walking`; FtfPostVolume; RigSwitcher;
-  TimeOfDay; the one AudioListener with FtfListenerFollower; Audio (FtfAudioRoot, player, ambience with the Evening / Night profile,
-  two car spawners along Route 122 in the evening only); Spawn markers (IwSpawnPoint).
+  TimeOfDay; the one AudioListener with FtfListenerFollower (listeners inside the rig prefab are destroyed, not disabled); Audio
+  (FtfAudioRoot, player, ambience with the Evening / Night profile; NO car spawners: `IwWorldConfig.VehicleSpawnersEnabled = false`,
+  the spawner drove an invisible car in a straight line through the player and there are no visible moving cars yet); Spawn markers.
+- Skies: `Assets/Iwatsuki/Generated/Sky_Dusk.mat` / `Sky_Night.mat` (Skybox/Cubemap, the Look Lab values G1 / G22), built by the
+  world builder from the two credited Poly Haven HDRs in `Assets/LookLab/Art/Skies/` (the only Look Lab files the world reads).
 
 ## Integration rules (2026-12-08; mirrored by `Tools/world/blender/preview.py`)
 
@@ -87,3 +98,7 @@ practical lamps on too), Baked, except the layout's 6 `mixed: true` lamps (4 coo
 | Footstep default | unmapped surface = Paving outdoors (own `IwSurfaceMap`), Look Lab keeps Wood | streets are paved; FtfAudio's map is not changed |
 | Model import | materials imported via material description, in prefab; builder replaces them by name | `None` drops the names the registry matches on |
 | Folder | world code and scenes in `Assets/Iwatsuki/` (Scripts, Editor, Scenes, Generated, Materials) | keeps FtfLook / FtfAudio reusable and LookLab demo-only |
+| Car pass-bys off | `VehicleSpawnersEnabled = false` in the world scenes (S§4.4 cars not heard outdoors for now) | the spawner's straight line ran through the player along Route 122; no visible moving cars yet |
+| Sky ownership | world-owned `Generated/Sky_*.mat` from the Look Lab's two credited Poly Haven HDRs | the world must not reference Look Lab materials; the HDRs stay where CREDITS.md lists them |
+| Prop colliders | one box per kit = mesh bounds below 2.2 m (`Prop_Colliders.json`) | whole-model boxes made invisible walls under overhead parts |
+| Look Lab build | `LookLabBuild` packs only `Assets/LookLab/` scenes | the build list now also holds the world scenes |
