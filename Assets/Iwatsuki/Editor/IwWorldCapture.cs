@@ -1,0 +1,169 @@
+// IwWorldCapture.cs  -  batch captures of the two world scenes through the real look chain (same method as LookLab LookCapture, which this
+// assembly may not reference, rule 8 analogue): camera -> PPv2 (AO, bloom) -> FtfRecipeLook (OnRenderImage) into an exact-size ARGB32 RT,
+// fixed clock (frame 1000, 3 warm-up renders), PNG + sidecar JSON for Tools/look_check.py, into Captures/world/unity/<Scene>/.
+//
+// Sets (per scene; evening = WalkingLit x1.3, night = WalkingDark x2.0, FOV 60, §8.1 / §10.4):
+//   spawn_<id>     every layout spawn at its eye height, facing and pitch (single views: no per-frame luma target, "luma" skipped)
+//   walk_NN        the layout walk route, one frame every IW_WALK_STEP metres (default 6), eye 1.6 m over the ground, pitch -5 (as the Look Lab
+//                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
+// Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using FtfLook.EditorTools;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Iwatsuki.EditorTools
+{
+    public static class IwWorldCapture
+    {
+        const int FinalFrame = 1000, WarmupShots = 3;
+        const float FinalTime = 1000f / 60f, Fov = 60f, WalkPitch = -5f;
+
+        class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            return null;
+        }
+        static bool Flag(string name) { return Environment.GetCommandLineArgs().Contains(name); }
+        static string F(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+
+        [MenuItem("Tools/Iwatsuki/Capture World Scenes")] static void Menu() { Execute(); }
+
+        public static void CaptureBatch()
+        {
+            int code = 1;
+            try { code = Execute() ? 0 : 1; }
+            catch (Exception e) { Debug.LogError("FTF-CAPTURE exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        static bool Execute()
+        {
+            int W = 1920, H = 1080;
+            var res = Arg("-iwRes");
+            if (res != null) { var p = res.Split('x'); W = int.Parse(p[0]); H = int.Parse(p[1]); }
+            float step = 6f;
+            float.TryParse(Environment.GetEnvironmentVariable("IW_WALK_STEP") ?? "6", NumberStyles.Float, CultureInfo.InvariantCulture, out step);
+            if (step < 0.5f) step = 6f;
+            string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
+            string commit = IwEditorUtil.GitCommit();
+            int n = 0, bad = 0;
+            foreach (var ts in new[] { IwWorldConfig.Evening, IwWorldConfig.Night })
+            {
+                if (sceneArg != null && !string.Equals(sceneArg, ts.name, StringComparison.OrdinalIgnoreCase)) continue;
+                string path = IwWorldConfig.ScenePath(ts);
+                if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                IwEditorUtil.BindLightingNow();                                        // LL13: baked reflection probes bound as in the player
+                var lookCam = UnityEngine.Object.FindFirstObjectByType<FtfLookCamera>(FindObjectsInactive.Include);
+                if (lookCam == null) { Debug.LogError("FTF-CAPTURE " + ts.name + ": no FtfLookCamera (walking rig missing)"); bad++; continue; }
+                var look = lookCam.GetComponent<FtfRecipeLook>(); var cam = lookCam.GetComponent<Camera>();
+                if (lookCam.look == null) lookCam.look = look;
+                for (var t = lookCam.transform; t != null; t = t.parent) t.gameObject.SetActive(true);
+                var em = UnityEngine.Object.FindFirstObjectByType<IwNightEmissives>();
+                if (em != null) em.Apply(ts.night);
+                var state = ts.night ? FtfRecipeLook.CameraState.WalkingDark : FtfRecipeLook.CameraState.WalkingLit;
+                var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(state));
+                if (preset == null) { Debug.LogError("FTF-CAPTURE preset missing for " + state); bad++; continue; }
+                lookCam.Apply(preset);
+                cam.fieldOfView = Fov;
+
+                var shots = Shots(ts, step, Flag("-iwNoWalk"));
+                var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "IwCaptureRT", antiAliasing = 1 };
+                rt.Create();
+                string outRoot = Path.Combine(IwWorldConfig.CaptureDir, ts.sceneName);
+                foreach (var s in shots)
+                {
+                    string file = ts.sceneName + "_" + ts.name.ToLowerInvariant() + "_" + state + "_" + s.name + "_" + W + "x" + H;
+                    if (only != null && !file.Contains(only)) continue;
+                    string dir = Path.Combine(outRoot, s.set); Directory.CreateDirectory(dir);
+                    cam.transform.SetPositionAndRotation(s.pos, s.rot);
+                    var tex = Render(cam, look, rt, W, H);
+                    double mean = MeanLuma(tex);
+                    File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
+                    File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(ts, state, W, H, commit, mean, s));
+                    UnityEngine.Object.DestroyImmediate(tex);
+                    n++; bool ok = mean > 0.05; if (!ok) bad++;
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (ok ? "" : " (BLACK)"));
+                }
+                look.useFixedClock = false;
+                rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
+            }
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + IwWorldConfig.CaptureDir);
+            return bad == 0 && n > 0;
+        }
+
+        static List<Shot> Shots(IwTimeSet ts, float step, bool noWalk)
+        {
+            var l = new List<Shot>();
+            Physics.SyncTransforms();
+            foreach (var sp in UnityEngine.Object.FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None).OrderBy(s => s.id))
+                l.Add(new Shot { set = "spawns", name = "spawn_" + sp.id, pos = sp.Eye, rot = sp.ViewRotation,
+                                 notes = "spawn '" + sp.id + "' facing " + F(sp.facing) + " pitch " + F(sp.pitch) + "; " + sp.note });
+            if (noWalk) return l;
+            IwLayout L;
+            try { L = IwLayout.Load(); } catch (Exception e) { Debug.LogWarning("FTF-CAPTURE no layout, walk set skipped: " + e.Message); return l; }
+            var samples = IwLayout.Sample(L.walkRoute, step);
+            for (int i = 0; i < samples.Count; i++)
+            {
+                var p = samples[i].Key; var t = samples[i].Value;
+                bool real; var g = IwWorldBuilder.GroundAt(p, out real);
+                float yaw = Mathf.Atan2(t.x, t.y) * Mathf.Rad2Deg;
+                l.Add(new Shot { set = "walk", name = "walk_" + i.ToString("000"), pos = new Vector3(p.x, (g ?? 0f) + 1.6f, p.y), rot = Quaternion.Euler(-WalkPitch, yaw, 0f),
+                                 notes = "walk frame " + i + " of " + samples.Count + " at " + F(i * step) + " m, yaw " + F(yaw) + (real ? "" : " (safety floor only)") +
+                                         "; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28)" });
+            }
+            return l;
+        }
+
+        static Texture2D Render(Camera cam, FtfRecipeLook look, RenderTexture rt, int W, int H)
+        {
+            Texture2D tex = null;
+            int total = WarmupShots + 1;
+            for (int i = 0; i < total; i++)
+            {
+                bool last = i == total - 1;
+                look.SetFixedClock(last ? FinalFrame : FinalFrame - (total - i), last ? FinalTime : FinalTime - (total - i) / 60f);
+                cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+                if (last)
+                {
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+                    tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                    RenderTexture.active = prev;
+                }
+            }
+            return tex;
+        }
+
+        static double MeanLuma(Texture2D t)
+        {
+            var px = t.GetPixels32(); double s = 0;
+            for (int i = 0; i < px.Length; i++) s += 0.299 * px[i].r + 0.587 * px[i].g + 0.114 * px[i].b;
+            return s / px.Length;
+        }
+
+        // Tools/README.md sidecar schema; single street views have no §10.12 luma target and no marker ROIs: "luma" skipped, bleed searched automatically
+        static string Sidecar(IwTimeSet ts, FtfRecipeLook.CameraState state, int W, int H, string commit, double mean, Shot s)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.Append("  \"scene\": \"" + ts.sceneName + "\", \"timeOfDay\": \"" + ts.name.ToLowerInvariant() + "\", \"cameraState\": \"" + state + "\",\n");
+            sb.Append("  \"resolution\": [" + W + ", " + H + "],\n");
+            sb.Append("  \"gitCommit\": \"" + commit + "\", \"capturedUtc\": \"" + DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") + "\",\n");
+            sb.Append("  \"camera\": {\"pos\": [" + F(s.pos.x) + ", " + F(s.pos.y) + ", " + F(s.pos.z) + "], \"euler\": [" + F(s.rot.eulerAngles.x) + ", " + F(s.rot.eulerAngles.y) + ", 0], \"fov\": " + F(Fov) + "},\n");
+            sb.Append("  \"skip\": [\"luma\"],\n");
+            sb.Append("  \"notes\": \"" + (s.notes + "; fixed clock frame " + FinalFrame + "; measured mean luma " + F(mean) + "; RT capture").Replace("\"", "'").Replace("\\", "/") + "\"\n}\n");
+            return sb.ToString();
+        }
+    }
+}

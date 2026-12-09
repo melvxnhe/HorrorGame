@@ -1,0 +1,1265 @@
+{
+ "IW_Bldg_ACBody": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.84,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ACFront": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_ACUnit/Bldg_ACUnit_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_AluFrame": {
+  "albedo": null,
+  "color": [
+   0.74,
+   0.75,
+   0.74
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Amado": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Color.png",
+  "color": [
+   0.82,
+   0.82,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Normal.png",
+  "note": "closed rain shutters",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_AmadoBrown": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Color.png",
+  "color": [
+   0.6,
+   0.5,
+   0.42
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Normal.png",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Base": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
+  "color": [
+   0.62,
+   0.62,
+   0.61
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "foundation band",
+  "smoothness": 0.05,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_BlockWall": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Block/Bldg_Block_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Block/Bldg_Block_Normal.png",
+  "note": "concrete-block front walls 390 x 190 mm (W§5)",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_BrickRed": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Color.png",
+  "color": [
+   1.0,
+   0.86,
+   0.82
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Normal.png",
+  "note": "red-brick tile ground floor of the P2 clinic (W§3.3)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_BrickTile": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Color.png",
+  "color": [
+   0.82,
+   0.7,
+   0.64
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Normal.png",
+  "note": "brown brick tile (W§3.2, W§3.6)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_Bronze": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.24,
+   0.17
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.8,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "bell (W§3.7)",
+  "smoothness": 0.45,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_CivicGlass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_CurtainWall/Bldg_CurtainWall_Color.png",
+  "color": [
+   0.9,
+   0.9,
+   0.95
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.9,
+  "tiling": [
+   0.333333,
+   0.333333
+  ]
+ },
+ "IW_Bldg_CivicGlassLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_CurtainWall/Bldg_CurtainWall_Color.png",
+  "color": [
+   0.9,
+   0.9,
+   0.95
+  ],
+  "cutout": false,
+  "emission": [
+   0.95,
+   0.86,
+   0.7
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_CurtainWall/Bldg_CurtainWall_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "lit lobby / café / station concourse",
+  "smoothness": 0.9,
+  "tiling": [
+   0.333333,
+   0.333333
+  ]
+ },
+ "IW_Bldg_Concrete": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
+  "color": [
+   0.92,
+   0.92,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_ConcretePad": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
+  "color": [
+   0.8,
+   0.8,
+   0.78
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "parking pads",
+  "smoothness": 0.05,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_ConcreteWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   0.88,
+   0.88,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_Door": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Earth": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Earth/Bldg_Earth_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "bell tower earth platform (W§3.7)",
+  "smoothness": 0.02,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_FacadeBeige": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.92,
+   0.84,
+   0.7
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_FacadeBrick": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.64,
+   0.44,
+   0.35
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_FacadeDark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.36,
+   0.37,
+   0.39
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_FacadeGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.76,
+   0.76,
+   0.74
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_FacadeSiding": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.8,
+   0.81,
+   0.82
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_FacadeWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Color.png",
+  "color": [
+   0.96,
+   0.96,
+   0.94
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.72,
+   0.52
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Facade/Bldg_Facade_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "backdrop facade with baked windows, lit ones in emission (evening and night)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.0625,
+   0.086207
+  ]
+ },
+ "IW_Bldg_Fence": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Fence/Bldg_Fence_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Galvalume": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   0.3,
+   0.31,
+   0.33
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Normal.png",
+  "smoothness": 0.4,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_Grille": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Grille/Bldg_Grille_Color.png",
+  "color": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Lattice": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Lattice/Bldg_Lattice_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "machiya lattice (W§4 D)",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Louvre": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Louvre/Bldg_Louvre_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Louvre/Bldg_Louvre_Normal.png",
+  "note": "dark timber-look louvres of museum and hall (W§3.6)",
+  "smoothness": 0.15,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_MortarBeige": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   0.9,
+   0.82,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_MortarGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   0.74,
+   0.74,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Normal.png",
+  "smoothness": 0.08,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_MosaicWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mosaic/Bldg_Mosaic_Color.png",
+  "color": [
+   0.95,
+   0.94,
+   0.92
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mosaic/Bldg_Mosaic_Normal.png",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PilotisFloor": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_PilotisFloor/Bldg_PilotisFloor_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "clinic pilotis floor, bay numbers (W§3.3)",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PipeGrey": {
+  "albedo": null,
+  "color": [
+   0.7,
+   0.69,
+   0.65
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PlasterWhite": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   0.95,
+   0.94,
+   0.91
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_Rail": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Rail/Bldg_Rail_Color.png",
+  "color": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ScaffoldNet": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_ScaffoldNet/Bldg_ScaffoldNet_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_ShopGlass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_ShopFront/Bldg_ShopFront_Color.png",
+  "color": [
+   0.55,
+   0.55,
+   0.56
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "closed shop, interior dim",
+  "smoothness": 0.85,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ShopGlassLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_ShopFront/Bldg_ShopFront_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.8,
+   0.68
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_ShopFront/Bldg_ShopFront_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "open shop, lit interior",
+  "smoothness": 0.8,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Shutter": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Shutter/Bldg_Shutter_Color.png",
+  "color": [
+   0.8,
+   0.81,
+   0.82
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.35,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Shutter/Bldg_Shutter_Normal.png",
+  "note": "roll-up steel shutters (W§4 C)",
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SidingMetal": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   0.84,
+   0.85,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Normal.png",
+  "smoothness": 0.35,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_SignBand": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SignBandLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.8,
+   0.8,
+   0.78
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "internally lit sign bands",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SignVertLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.85,
+   0.82
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Solar": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Solar/Bldg_Solar_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "museum roof solar panels (W§2.1 P10)",
+  "smoothness": 0.75,
+  "tiling": [
+   1.0,
+   0.606061
+  ]
+ },
+ "IW_Bldg_SteelBrown": {
+  "albedo": null,
+  "color": [
+   0.36,
+   0.29,
+   0.23
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SteelDark": {
+  "albedo": null,
+  "color": [
+   0.07,
+   0.07,
+   0.075
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SteelGrey": {
+  "albedo": null,
+  "color": [
+   0.58,
+   0.59,
+   0.59
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Stone": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
+  "color": [
+   0.66,
+   0.64,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_StoreGlass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_StoreFront/Bldg_StoreFront_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   0.97
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_StoreFront/Bldg_StoreFront_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "convenience store, the brightest place at night (W§8)",
+  "smoothness": 0.85,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_TimberDark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Timber/Bldg_Timber_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Timber/Bldg_Timber_Normal.png",
+  "smoothness": 0.15,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_WhiteMetal": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WhiteMetal/Bldg_WhiteMetal_Color.png",
+  "color": [
+   0.97,
+   0.97,
+   0.97
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_WhiteMetal/Bldg_WhiteMetal_Normal.png",
+  "smoothness": 0.35,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Bldg_WhitePanel": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Panel/Bldg_Panel_Color.png",
+  "color": [
+   0.95,
+   0.95,
+   0.94
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Panel/Bldg_Panel_Normal.png",
+  "smoothness": 0.2,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Roof_Flat": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_FlatRoof/Bldg_FlatRoof_Color.png",
+  "color": [
+   0.85,
+   0.85,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.125,
+   0.125
+  ]
+ },
+ "IW_Roof_Galvalume": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_RoofSeam/Bldg_RoofSeam_Color.png",
+  "color": [
+   0.4,
+   0.41,
+   0.43
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_RoofSeam/Bldg_RoofSeam_Normal.png",
+  "smoothness": 0.45,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Roof_MetalDark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_RoofSeam/Bldg_RoofSeam_Color.png",
+  "color": [
+   0.26,
+   0.27,
+   0.28
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_RoofSeam/Bldg_RoofSeam_Normal.png",
+  "smoothness": 0.45,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Roof_TileBlue": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Color.png",
+  "color": [
+   0.32,
+   0.44,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Normal.png",
+  "note": "blue glazed tile (W§3.5)",
+  "smoothness": 0.6,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Roof_TileDark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Color.png",
+  "color": [
+   0.4,
+   0.41,
+   0.43
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Normal.png",
+  "smoothness": 0.25,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Roof_TileGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Color.png",
+  "color": [
+   0.66,
+   0.67,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_RoofTile/Bldg_RoofTile_Normal.png",
+  "smoothness": 0.25,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Window_Dark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WinDark/Bldg_WinDark_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "unlit aluminium sash glass, 2x2 variant atlas",
+  "smoothness": 0.88,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Window_LitCool": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Color.png",
+  "color": [
+   0.86,
+   0.92,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.72,
+   0.8,
+   0.88
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "fluorescent-lit office / stair window, evening and night",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Window_LitNight": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.92,
+   0.68,
+   0.42
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": true,
+  "normal": null,
+  "note": "windows that light only in the night scene",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Window_LitWarm": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.95,
+   0.74,
+   0.48
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "warm lit window, evening and night (W§8)",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ }
+}

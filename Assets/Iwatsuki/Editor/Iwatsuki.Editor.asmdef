@@ -1,0 +1,23 @@
+{
+    "name": "Iwatsuki.Editor",
+    "rootNamespace": "Iwatsuki.EditorTools",
+    "references": [
+        "Iwatsuki",
+        "FtfLook",
+        "FtfLook.Editor",
+        "FtfLook.UI",
+        "FtfAudio",
+        "FtfAudio.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

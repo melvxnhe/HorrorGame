@@ -1,0 +1,156 @@
+"""buildings_preview.py - self-check renders of the building chunks (owner: buildings). Not the look check.
+
+Called by `buildings.py --preview [--view=origin]`, after the chunks are built (the objects are still in the scene).
+Adds a flat preview ground and dark road ribbons from the layout (preview only, never exported) and, when present,
+imports the other owners' Streets_* / Nature_* chunks for context. Renders 960 x 540 PNGs to /tmp/bldg_preview_<view>.png.
+The container has no GPU/EGL, so Workbench cannot run: previews use Cycles on the CPU (few samples, denoised) with the
+real albedo / emission / cutout textures wired into the materials, which also checks the UVs and the sign atlas.
+"""
+import math
+import os
+
+import bpy
+
+import wlib
+
+VIEWS = {
+    # name: (layout x, z, eye height, heading, pitch, vertical fov)
+    "origin": (0.0, 0.0, 1.6, 49.0, 2.0, 60.0),        # W§3.1 / W§10 acceptance view from P0
+    "west": (0.0, 0.0, 1.6, 300.0, 1.0, 60.0),         # W§3.2
+    "south": (0.0, 2.0, 1.6, 170.0, 4.0, 60.0),        # W§3.3 clinic P2
+    "pref2": (222.0, -50.0, 1.6, 55.0, 2.0, 60.0),     # W§3.6 Prefectural Road 2 from P7
+    "plaza": (330.33, 14.52, 1.6, 145.0, 2.0, 60.0),   # W§3.6 museum forecourt P8
+    "mound": (-8.33, 81.97, 1.6, 225.0, 3.0, 60.0),    # W§3.5 towards the scaffolded block and the condo tower
+    "bell": (520.0, 22.0, 1.6, 45.0, 10.0, 55.0),      # W§3.7 bell tower
+    "station": (-200.0, -88.0, 1.6, 230.0, 8.0, 60.0),  # W§5 station
+    "scaffold": (-41.0, 27.0, 1.6, 38.0, 8.0, 60.0),  # W§3.5 the 1980s block in scaffolding, café below
+    "store": (16.0, -29.0, 1.6, 200.0, 4.0, 60.0),     # W§3.3 convenience store behind its car park (P3)
+    "r122e": (95.0, -17.0, 1.6, 105.0, 3.0, 60.0),     # W§3.4 Route 122 east: mixed frontage
+    "hall": (300.0, -3.0, 1.6, 150.0, 4.0, 60.0),      # W§3.6 community hall with café (P9)
+    "aerial": (120.0, -150.0, 120.0, 20.0, -32.0, 60.0),
+}
+
+
+def _preview_ground(L):
+    import bmesh
+    col = bpy.data.collections.new("PreviewOnly")
+    bpy.context.scene.collection.children.link(col)
+    g = wlib.mat("IW_PreviewGround", (0.42, 0.42, 0.40))
+    r = wlib.mat("IW_PreviewRoad", (0.20, 0.20, 0.21))
+    bm = bmesh.new()
+    wlib.add_box(bm, (150, 20, -0.05), (1100, 700, 0.1), 0)
+    me = bpy.data.meshes.new("pv_ground"); bm.to_mesh(me); bm.free(); me.materials.append(g)
+    ob = bpy.data.objects.new("pv_ground", me); col.objects.link(ob)
+    bm = bmesh.new()
+    k = 0
+    for rd in L["roads"]:
+        pl = rd["polyline"]; w = rd.get("width", 6.0)
+        for (x0, z0), (x1, z1) in zip(pl[:-1], pl[1:]):
+            dx, dz = x1 - x0, z1 - z0
+            ln = math.hypot(dx, dz)
+            if ln < 0.01:
+                continue
+            ux, uz = dx / ln, dz / ln
+            nx, nz = -uz * w / 2, ux * w / 2
+            ax, az = x0 - ux * w / 2, z0 - uz * w / 2
+            bx, bz = x1 + ux * w / 2, z1 + uz * w / 2
+            k += 1
+            h = 0.005 + 0.0004 * (k % 20)   # flat quads at slightly different heights (no coplanar overlaps)
+            vs = [bm.verts.new((ax - nx, az - nz, h)), bm.verts.new((bx - nx, bz - nz, h)),
+                  bm.verts.new((bx + nx, bz + nz, h)), bm.verts.new((ax + nx, az + nz, h))]
+            bm.faces.new(vs)
+    me = bpy.data.meshes.new("pv_roads"); bm.to_mesh(me); bm.free(); me.materials.append(r)
+    ob = bpy.data.objects.new("pv_roads", me); col.objects.link(ob)
+    # other owners' chunks, if any (skip with --no-others)
+    import sys
+    for fn in ([] if "--no-others" in sys.argv else sorted(os.listdir(wlib.WORLD_DIR))):
+        if fn.endswith(".fbx") and fn.startswith(("Streets_", "Nature_")):
+            try:
+                bpy.ops.import_scene.fbx(filepath=os.path.join(wlib.WORLD_DIR, fn))
+            except Exception as e:  # noqa: BLE001
+                wlib.log("preview import failed", fn, e)
+
+
+def _texture_materials(materials):
+    """Wire the registry textures into the Blender materials (preview only; Unity builds its own materials)."""
+    for name, m in materials.items():
+        bm = bpy.data.materials.get(name)
+        if bm is None or not m.get("albedo") or not os.path.exists(os.path.join(wlib.REPO, m["albedo"])):
+            continue
+        if bm.node_tree is None or bm.node_tree.nodes.get("Principled BSDF") is None:
+            continue
+        nt = bm.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (m["tiling"][0], m["tiling"][1], 1.0)
+        nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(os.path.join(wlib.REPO, m["albedo"]), check_existing=True)
+        nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1.0
+        mix.inputs[7].default_value = (*wlib.srgb_to_linear(m["color"]), 1.0)
+        nt.links.new(tex.outputs["Color"], mix.inputs[6])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 1.0 - 0.6 * m.get("smoothness", 0.1)
+        if m.get("cutout"):
+            nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        if m.get("emissionTex"):
+            et = nt.nodes.new("ShaderNodeTexImage")
+            et.image = bpy.data.images.load(os.path.join(wlib.REPO, m["emissionTex"]), check_existing=True)
+            nt.links.new(mp.outputs["Vector"], et.inputs["Vector"])
+            nt.links.new(et.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = 2.0
+
+
+def _setup():
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.device = "CPU"
+    s.cycles.samples = 24
+    s.cycles.use_denoising = True
+    s.cycles.max_bounces = 3
+    s.render.resolution_x, s.render.resolution_y = 960, 540
+    s.render.resolution_percentage = 100
+    if s.world is None:
+        s.world = bpy.data.worlds.new("pv_world")
+    s.world.use_nodes = True
+    bg = s.world.node_tree.nodes.get("Background")
+    bg.inputs["Color"].default_value = (0.45, 0.52, 0.65, 1.0)
+    bg.inputs["Strength"].default_value = 0.9
+    sun = bpy.data.lights.new("pv_sun", "SUN"); sun.energy = 3.2; sun.angle = math.radians(2.0)
+    so = bpy.data.objects.new("pv_sun", sun); s.collection.objects.link(so)
+    so.rotation_euler = (math.radians(50), 0.0, math.radians(-120))
+    s.view_settings.view_transform = "Standard"
+    cam = bpy.data.cameras.new("pv_cam")
+    cam.sensor_fit = "VERTICAL"
+    cam.clip_start = 0.1; cam.clip_end = 2000
+    ob = bpy.data.objects.new("pv_cam", cam)
+    s.collection.objects.link(ob)
+    s.camera = ob
+    return ob
+
+
+def render_all(L, only=None, materials=None):
+    _preview_ground(L)
+    reg = wlib.load_material_registry()       # every owner's registry (colours / textures for imported chunks)
+    reg.update(materials or {})
+    for name, m in reg.items():
+        bm = bpy.data.materials.get(name)
+        if bm is not None and bm.node_tree is not None and name not in (materials or {}):
+            bsdf = bm.node_tree.nodes.get("Principled BSDF")
+            if bsdf is not None:
+                bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(m.get("color") or (0.5, 0.5, 0.5)), 1.0)
+    _texture_materials(reg)
+    cam = _setup()
+    for name, (x, z, h, heading, pitch, fov) in VIEWS.items():
+        if only and name not in only:
+            continue
+        cam.location = (x, z, h)
+        cam.rotation_euler = (math.radians(90 + pitch), 0.0, math.radians(-heading))
+        cam.data.angle = math.radians(fov)
+        out = f"/tmp/bldg_preview_{name}.png"
+        bpy.context.scene.render.filepath = out
+        bpy.ops.render.render(write_still=True)
+        wlib.log("preview", out)

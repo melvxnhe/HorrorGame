@@ -1,0 +1,301 @@
+{
+ "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, clamped to scale_clamp when present. Rebuild: Tools/world/blender/nature_build.py",
+ "baked_ids": [
+  "v_broadleaf_001",
+  "v_broadleaf_002",
+  "v_bamboo_001",
+  "v_broadleaf_003",
+  "v_broadleaf_004",
+  "v_shrub_001",
+  "v_shrub_002",
+  "v_bamboo_002",
+  "v_bamboo_003",
+  "v_broadleaf_005",
+  "v_shrub_003",
+  "v_broadleaf_006",
+  "v_shrub_004",
+  "v_broadleaf_007",
+  "v_bamboo_004",
+  "v_bamboo_005",
+  "v_broadleaf_008",
+  "v_broadleaf_009",
+  "v_broadleaf_010",
+  "v_bamboo_006",
+  "v_bamboo_007",
+  "v_bamboo_008",
+  "v_bamboo_009",
+  "v_bamboo_010",
+  "v_shrub_005",
+  "v_broadleaf_011",
+  "v_shrub_006",
+  "v_broadleaf_012",
+  "v_broadleaf_013",
+  "v_shrub_007",
+  "v_bamboo_011",
+  "v_broadleaf_014",
+  "v_broadleaf_015",
+  "v_broadleaf_016",
+  "v_broadleaf_017",
+  "v_broadleaf_018",
+  "v_broadleaf_019",
+  "v_broadleaf_020",
+  "v_shrub_008",
+  "v_shrub_009",
+  "v_broadleaf_021",
+  "v_broadleaf_022",
+  "v_broadleaf_023",
+  "v_shrub_010",
+  "v_broadleaf_024",
+  "v_broadleaf_025",
+  "v_broadleaf_026",
+  "v_bamboo_012",
+  "v_broadleaf_027",
+  "v_broadleaf_028",
+  "v_broadleaf_029",
+  "v_bamboo_013",
+  "v_shrub_011",
+  "v_bamboo_014",
+  "v_bamboo_015",
+  "v_bamboo_016",
+  "v_bamboo_017",
+  "v_broadleaf_030",
+  "v_shrub_012",
+  "v_broadleaf_031",
+  "v_shrub_013",
+  "v_broadleaf_032",
+  "v_bamboo_018",
+  "v_broadleaf_033",
+  "v_shrub_014",
+  "v_bamboo_019",
+  "v_broadleaf_034",
+  "v_broadleaf_035",
+  "v_bamboo_020",
+  "v_bamboo_021"
+ ],
+ "kind_to_kit": {
+  "juniper_column": {
+   "pieces": [
+    "Tree_JuniperColumn"
+   ]
+  },
+  "pine_niwaki": {
+   "pieces": [
+    "Tree_PineNiwaki"
+   ]
+  },
+  "weeping_willow": {
+   "pieces": [
+    "Tree_WeepingWillow"
+   ]
+  },
+  "ginkgo": {
+   "pieces": [
+    "Tree_Ginkgo"
+   ]
+  },
+  "cherry": {
+   "pieces": [
+    "Tree_Cherry"
+   ]
+  },
+  "broadleaf": {
+   "pieces": [
+    "Tree_Broadleaf_0",
+    "Tree_Broadleaf_1"
+   ]
+  },
+  "bamboo": {
+   "pieces": [
+    "Tree_Bamboo"
+   ]
+  },
+  "shrub": {
+   "pieces": [
+    "Tree_Shrub"
+   ]
+  },
+  "hedge": {
+   "pieces": [
+    "Tree_Hedge"
+   ],
+   "note": "1 m segment along local X; tile along the hedge line, scale = height / model_height"
+  },
+  "weeds": {
+   "pieces": [
+    "Tree_Weeds"
+   ]
+  },
+  "grass_patch": {
+   "pieces": [
+    "Tree_GrassPatch"
+   ]
+  },
+  "potted": {
+   "pieces": [
+    "Tree_Potted_0",
+    "Tree_Potted_1",
+    "Tree_Potted_2",
+    "Tree_Potted_3"
+   ],
+   "scale_clamp": [
+    0.75,
+    1.3
+   ]
+  }
+ },
+ "kit": {
+  "Tree_JuniperColumn": {
+   "tris": 820,
+   "model_height": 2.8,
+   "model_radius": 0.9,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn.fbx",
+   "kind": "juniper_column",
+   "note": "clipped columnar Kaizuka juniper, W§3.1"
+  },
+  "Tree_PineNiwaki": {
+   "tris": 632,
+   "model_height": 3.238,
+   "model_radius": 1.371,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki.fbx",
+   "kind": "pine_niwaki",
+   "note": "cloud-pruned pine, W§3.6"
+  },
+  "Tree_WeepingWillow": {
+   "tris": 1564,
+   "model_height": 6.431,
+   "model_radius": 2.441,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
+   "kind": "weeping_willow",
+   "note": "young weeping willow, W§3.6"
+  },
+  "Tree_Ginkgo": {
+   "tris": 2536,
+   "model_height": 20.714,
+   "model_radius": 7.562,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
+   "kind": "ginkgo",
+   "note": "large old ginkgo by the bell tower, W§3.7"
+  },
+  "Tree_Cherry": {
+   "tris": 1992,
+   "model_height": 7.759,
+   "model_radius": 4.868,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
+   "kind": "cherry",
+   "note": "cherry, summer leaf, W§3.4"
+  },
+  "Tree_Broadleaf_0": {
+   "tris": 2304,
+   "model_height": 12.606,
+   "model_radius": 7.053,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
+   "kind": "broadleaf",
+   "note": "zelkova-like vase crown"
+  },
+  "Tree_Broadleaf_1": {
+   "tris": 2304,
+   "model_height": 12.309,
+   "model_radius": 6.534,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
+   "kind": "broadleaf",
+   "note": "camphor / oak-like round crown"
+  },
+  "Tree_Bamboo": {
+   "tris": 2128,
+   "model_height": 8.184,
+   "model_radius": 3.736,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo.fbx",
+   "kind": "bamboo",
+   "note": "bamboo clump"
+  },
+  "Tree_Shrub": {
+   "tris": 340,
+   "model_height": 1.804,
+   "model_radius": 1.33,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub.fbx",
+   "kind": "shrub",
+   "note": "rounded evergreen shrub"
+  },
+  "Tree_Hedge": {
+   "tris": 162,
+   "model_height": 1.101,
+   "model_radius": 0.826,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge.fbx",
+   "kind": "hedge",
+   "note": "1 m clipped hedge segment along X, tiles"
+  },
+  "Tree_Weeds": {
+   "tris": 112,
+   "model_height": 0.806,
+   "model_radius": 1.066,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds.fbx",
+   "kind": "weeds",
+   "note": "weed patch, radius 1 m"
+  },
+  "Tree_GrassPatch": {
+   "tris": 128,
+   "model_height": 0.476,
+   "model_radius": 0.99,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch.fbx",
+   "kind": "grass_patch",
+   "note": "grass patch, radius 1 m"
+  },
+  "Tree_Potted_0": {
+   "tris": 240,
+   "model_height": 0.556,
+   "model_radius": 0.476,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_0.fbx",
+   "kind": "potted",
+   "note": "three terracotta pots"
+  },
+  "Tree_Potted_1": {
+   "tris": 44,
+   "model_height": 0.443,
+   "model_radius": 0.396,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_1.fbx",
+   "kind": "potted",
+   "note": "plastic planter with annuals"
+  },
+  "Tree_Potted_2": {
+   "tris": 326,
+   "model_height": 0.905,
+   "model_radius": 0.218,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_2.fbx",
+   "kind": "potted",
+   "note": "morning glory on an andon trellis (sticks + rings)"
+  },
+  "Tree_Potted_3": {
+   "tris": 88,
+   "model_height": 1.0,
+   "model_radius": 0.332,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_3.fbx",
+   "kind": "potted",
+   "note": "planter, strings to a bar, morning glory climbing"
+  }
+ },
+ "chunks": {
+  "Nature_Mound": {
+   "tris": 3889
+  },
+  "Nature_MoundTrees": {
+   "tris": 71032,
+   "moved": {
+    "v_broadleaf_015": [
+     4.35,
+     70.84
+    ],
+    "v_broadleaf_033": [
+     20.8,
+     83.87
+    ]
+   }
+  },
+  "Nature_Ground": {
+   "tris": 7636
+  },
+  "Nature_Weeds": {
+   "tris": 23944
+  }
+ },
+ "chunk_tris_total": 106501
+}

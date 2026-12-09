@@ -1,0 +1,125 @@
+# WORLD: the Iwatsuki street world (phase W)
+
+Contract for everyone who builds the outdoor game world. Brief: `Tools/world/brief/iwatsuki-world-design-prompt.md` (a copy of the
+project's world design prompt; "W§" = its sections, e.g. "W§3.5"). Labels [V] verified / [M] measured / [I] inferred are the brief's.
+CLAUDE.md hard rules stay in force (Built-in, Gamma, Forward, FtfLook post stack unchanged, no fog, no flashlight, free assets only,
+CREDITS.md for every external asset, nothing taken from Fears to Fathom). Deviations from the brief get a DECISIONS.md row `W<n>`.
+
+## Decided by the human (2026-12-08)
+
+- Openly set in the real Iwatsuki, Saitama City. Real public names (岩槻駅, 国道122号, 県道2号, 本町, 時の鐘, 愛宕神社, 岩槻人形博物館, 裏小路).
+- No real business names or logos, no house nameplates (表札), no real house numbers. Private shops get made-up names (W§5a).
+- In-world signs Japanese, never translated. Spoken lines English (not part of this phase).
+- Mid-August, sunset about 18:30. Evening scene = dusk about 18:40; night scene = same world, lamps on, cold moon.
+- The story premise is NOT confirmed: the world stays story-neutral. No story props, no doll-horror dressing beyond what the real town has.
+
+## Pipeline (no Unity Editor in the build container)
+
+```
+Tools/world/layout/build_layout.py   -> Assets/Iwatsuki/Layout/iwatsuki_layout.json   (single source of truth for positions)
+                                     -> Captures/world/map_topdown.png                   (2D plan for review)
+Tools/world/textures/*.py            -> Assets/Iwatsuki/Art/Textures/<Name>/<Name>_Color.png (+ _Normal, _Emission)  (procedural, own)
+Tools/world/blender/*.py  (bpy 5.3)  -> Assets/Iwatsuki/Art/World/<Chunk>.fbx          (world chunks, built in world coordinates)
+                                     -> Assets/Iwatsuki/Art/Kit/<Piece>.fbx            (reusable props placed by the layout)
+Tools/world/materials/<owner>.json   -> material registry, merged by the Unity builder
+Assets/Iwatsuki/Editor/  (C#)        -> builds Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity / _Night.unity in a Unity session
+Tools/world/blender/preview.py       -> Captures/world/*.png   (Blender previews of the assembled world; not the look check)
+```
+
+Run Blender scripts with the bpy venv: `/home/user/bpyvenv/bin/python Tools/world/blender/<script>.py` (bpy 5.3.1 = Blender 5.3 as a module).
+Python texture/layout scripts: the same venv (numpy, Pillow). Japanese text: Noto Sans CJK JP / Noto Serif CJK JP from
+`/usr/share/fonts/opentype/noto/` (SIL OFL 1.1; text is baked into PNG sign textures, one CREDITS.md row).
+Every script is deterministic (fixed seeds) and idempotent: re-running it rewrites its own outputs only.
+
+## Coordinates (one rule for everything)
+
+- World grid of the brief: origin (0, 0) = the Street View spot P0, **+X east, +Z north, 1 unit = 1 m**, Y up. Bearings compass (0 = N, 90 = E).
+- Layout JSON uses `[x, y, z]` in that grid (Unity axes).
+- **Blender works in its natural frame with world X = east, Y = north, Z = up**, so layout `[x, y, z]` = Blender `(x, z, y)`.
+- World chunks are modelled at their true world position in Blender. Kit pieces are modelled at their own origin: origin = centre of the
+  footprint at ground level, **front (street side) facing Blender -Y**, metres, real-world size.
+- Layout instances carry `facing` = compass bearing the front points to. Blender preview placement: `rotation_euler.z = radians(180 - facing)`.
+- FBX export (only through `wlib.export_fbx`): Blender defaults `axis_forward='-Z', axis_up='Y'`, `apply_scale_options='FBX_SCALE_ALL'`,
+  `bake_space_transform=False`, mesh only, no cameras/lights, no embedded textures. Unity imports with `bakeAxisConversion = false`, which maps
+  Blender (x, y, z) to Unity (-x, z, -y). The Unity builder therefore parents every imported model under a wrapper with **local yaw 180**,
+  giving Blender (x, y, z) -> Unity (x, z, y). World chunks: wrapper at the origin, yaw 180. Kit pieces: total yaw = `facing`.
+  `Assets/Iwatsuki/Art/Kit/IW_AxisProbe.fbx` (an asymmetric marker, vertex tip at Blender (10, 20, 3)) is checked by the builder:
+  `FTF-CHECK world axis mapping` must find the tip at Unity (10, 3, 20). If the first Unity run fails it, change the one constant in the builder.
+
+## Materials
+
+- Standard shader, Built-in. Textures 1024² (2048² only for large surfaces), bilinear, mipmaps, aniso forced (§10.3 step 3).
+- Blender material names = Unity material names, prefix `IW_` (e.g. `IW_Asphalt`, `IW_RoofTile_Grey`). Each owner lists its materials in
+  `Tools/world/materials/<owner>.json`: `{"IW_Name": {"color": [r,g,b], "albedo": "Assets/.../X_Color.png" | null, "normal": ... | null,
+  "smoothness": 0.1, "metallic": 0, "emission": [r,g,b] | null, "emissionTex": ... | null, "tiling": [1,1], "cutout": false, "night_only_emission": false}}`.
+  Colours are sRGB 0-1 (Gamma project). A name is owned by exactly one file. Existing Look Lab textures (ambientCG, already in CREDITS.md,
+  `Assets/LookLab/Art/Textures/`) may be referenced by path, e.g. Asphalt033, Grass004, Metal009, PaintedPlaster017.
+- UVs in metres for tiling surfaces (1 UV unit = 1 m unless `tiling` says otherwise). Unity generates lightmap UVs (import rule).
+- Emission above about 0.5 blooms (vending machines, store sign, signal lenses, crossing lights, lit windows, W§8).
+
+## Folders and owners (do not write outside your own; read anything)
+
+| Owner | Writes |
+|---|---|
+| layout | `Tools/world/layout/`, `Assets/Iwatsuki/Layout/`, `Captures/world/map_*` |
+| streets (roads, markings, kerbs, gutters, poles, wires, lamps, signals, signs, railway, crossing, fences, furniture, cars) | `Tools/world/blender/streets*.py`, `Tools/world/textures/streets*.py`, `Tools/world/materials/streets.json`, `Assets/Iwatsuki/Art/World/Streets_*`, `Assets/Iwatsuki/Art/Kit/Prop_*`, `Assets/Iwatsuki/Art/Textures/Streets_*` |
+| buildings (catalogue W§4, civic, bell tower, station and tower backdrop) | `Tools/world/blender/buildings*.py`, `Tools/world/textures/buildings*.py`, `Tools/world/materials/buildings.json`, `Assets/Iwatsuki/Art/World/Bldg_*`, `Assets/Iwatsuki/Art/Kit/Bldg_*`, `Assets/Iwatsuki/Art/Textures/Bldg_*` |
+| nature (mound, retaining wall, trees, hedges, weeds, ground cover) | `Tools/world/blender/nature*.py`, `Tools/world/textures/nature*.py`, `Tools/world/materials/nature.json`, `Assets/Iwatsuki/Art/World/Nature_*`, `Assets/Iwatsuki/Art/Kit/Tree_*`, `Assets/Iwatsuki/Art/Textures/Nature_*` |
+| unity (builder, import rules, player, lights, audio hookup, assembler fix, compile check) | `Assets/Iwatsuki/Editor/`, `Assets/Iwatsuki/Scripts/`, `Assets/Iwatsuki/Scenes/`, `Assets/LookLab/Editor/LookLabAssembler.cs` (build list only), `Tools/world/unity/` |
+| lead (this contract, shared helpers, docs, git) | `WORLD.md`, `Tools/world/blender/wlib.py`, `Tools/world/blender/preview.py`, `Tools/world/README.md`, DECISIONS/CREDITS/HUMAN_TODO/HANDOVER rows |
+
+Nobody but the lead runs `git commit`, `git checkout`, `git stash` or `git reset`. Reading git is fine.
+
+## Budgets
+
+- Playable core about 280 x 200 m (W§2.3), backdrop ring low detail. Whole world under about 1.5 M triangles; one chunk FBX under 150 k.
+- Chunks are split by area so lightmaps and culling stay sane (e.g. `Streets_R122`, `Bldg_R122_North`).
+- Lightmap density for the world is lower than the Look Lab rooms (decided in the unity builder, DECISIONS row).
+- Mixed lights: at most 4 overlapping anywhere (§10.3 step 6); street lamps Baked except the few the layout marks `mixed: true`.
+
+## Naming in the world (W§5a), checked by the verifier
+
+Allowed real text: 岩槻, 岩槻駅, Iwatsuki, 国道122号 / 122, 県道2号 / 2, 本町, さいたま市岩槻区本町 (district and chōme only), 時の鐘,
+愛宕神社, 岩槻人形博物館, 裏小路, 止まれ, generic regulatory text. Forbidden: any real shop, chain, café, clinic, maker or rail-operator
+name or logo (e.g. the real café or community-hall names, convenience-store chains, Tōbu logo), house numbers on a specific house, 表札.
+Every made-up shop name is listed in `Tools/world/layout/NAMES.md` (written by the layout script) with a note that it is invented.
+
+## Layout JSON schema (`Assets/Iwatsuki/Layout/iwatsuki_layout.json`, owner: layout)
+
+All positions in the world grid (x east, z north, metres). 2D points are `[x, z]`; 3D are `[x, y, z]` (y up, 0 = street level; the
+world is flat, W§1). `label` is "V", "M" or "I" from the brief. Every list item has a unique `id`. Unknown extra fields are allowed;
+consumers ignore what they do not know. The layout owner may add fields, never rename or remove these.
+
+```
+meta        {origin_latlon, version, brief, notes}
+bounds      {core: [xmin, zmin, xmax, zmax], world: [...]}                    playable core and backdrop ring
+points      {"P0": [x, z], ... "P13": [...]}                                  the brief's key points W§2.1
+roads       [{id, name_ja, kind: route122|pref2|railway_road|lane|backdrop, polyline: [[x,z],...], width (kerb to kerb),
+              lanes, centre_line: orange|white|none, edge_lines: bool, strip: {side: left|right, color: green|ochre, width} | null,
+              sidewalk_left / sidewalk_right: {width, paving: redgrey|concrete|asphalt, kerb_height} | null,
+              markings: [{kind: stop_text|route_text|bike_arrow|zebra|stop_line, at: [x,z], facing, text?}], label}]
+              left/right = seen walking along the polyline from its first point.
+junctions   [{id, pos: [x,z], roads: [ids], signal: bool, zebras: [{a: [x,z], b: [x,z]}]}]
+railway     {polyline, tracks: 2, gauge: 1.067, track_spacing, fence: [{polyline, side}], crossing: {id, pos, road, facing}}
+mound       {id, outline: [[x,z],...], top_height, retaining_wall: {polyline, height}, shrine: {pos, facing}, memorial: {pos}}
+lots        [{id, outline: [[x,z],...], use: building|coin_parking|empty_lot|vegetable_plot|plaza|car_park|garden|railway_land}]
+buildings   [{id, type: A|B|C|D|E|F|G|H|I_station|bell_tower|..., zone: core|backdrop, center: [x,z], size: [width_along_front, depth],
+              facing, storeys, height, roof: hip|gable|flat|shed|hip_tile, roof_color, wall: mortar_beige|mortar_grey|siding_metal|
+              galvalume_dark|white_panel|brick_tile|mosaic_white|timber_dark|concrete_white|plaster_white, ground: house|garage_shutter|
+              shop_shutter|shop_glass|pilotis|lobby, front: {wall: block|block_fence|none, gate: slide|none, parking_pad: bool},
+              shop: {name_ja, sign: band|vertical|roof|pole, colors} | null, variant (int seed), notes, label}]
+walls       [{id, polyline, kind: block|block_fence|chainlink|board|guardrail|steel_fence|low_stone|hoarding, height, label}]
+poles       [{id, pos: [x,z], height, crossarms, transformer: bool, lamp: lamp id | null, guard_sleeve: bool, plates: [text]}]
+wires       [{id, from: pole id, to: pole id | [x,y,z] (service drop to a house), count, sag}]
+lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|urakoji_lantern|wall|plain_pole, facing, color: cool|warm, mixed: bool,
+              range, intensity, pole: pole id | null}]
+props       [{id, kit: Prop_<Name>, pos: [x,y,z], facing, variant, text?, label}]   vending machines, signals, signs, mirrors,
+              bicycles, cars, cones, bollards, post box, garbage point, AC units, gas cylinders, meters, planters, P sign, pay machine...
+vegetation  [{id, kind: juniper_column|pine_niwaki|weeping_willow|ginkgo|cherry|broadleaf|bamboo|shrub|weeds|grass_patch|hedge|
+              potted, pos: [x,z], height, radius, facing, variant}]
+emitters    [{id, kind: bell|crossing_bell|train_line|vending_hum|transformer_hum|ac_unit|traffic_line|cicadas|crows, pos: [x,y,z],
+              polyline?}]            sound sources of W§7, for a later audio pass; no sounds are added in this phase
+spawns      [{id, pos: [x,y,z], facing, pitch, note}]   include "origin" (P0, facing 49), "mound" (P4 view), "plaza" (P8), "west" (P0 facing 300)
+boundaries  [{id, polyline, kind: invisible|barrier|hoarding|crossing_closed|road_closed, height}]   keep the player in the core
+walk_route  [[x,z], ...]    a walking route through the core for capture sets (W§10 step 1)
+```
