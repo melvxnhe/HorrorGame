@@ -427,21 +427,21 @@
    }
   },
   "pr_keicar_001": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Van.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
    }
   },
   "pr_keicar_002": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_003": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
@@ -455,14 +455,14 @@
    }
   },
   "pr_keicar_005": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Cream"
    }
   },
   "pr_keicar_006": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
@@ -476,28 +476,28 @@
    }
   },
   "pr_keicar_008": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Cream"
    }
   },
   "pr_keicar_009": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_010": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
    }
   },
   "pr_keicar_011": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
@@ -511,28 +511,28 @@
    }
   },
   "pr_keicar_013": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Truck.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_014": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Van.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
    }
   },
   "pr_keicar_015": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
    }
   },
   "pr_keicar_016": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleGreen"
@@ -546,77 +546,77 @@
    }
   },
   "pr_keicar_018": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Truck.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_019": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
    }
   },
   "pr_keicar_020": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Truck.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_021": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_022": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_023": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Van.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_024": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_DarkBlue"
    }
   },
   "pr_keicar_025": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleGreen"
    }
   },
   "pr_keicar_026": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
   "pr_keicar_027": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Cream"
    }
   },
   "pr_keicar_028": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleGreen"
@@ -630,14 +630,14 @@
    }
   },
   "pr_keicar_030": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
   "pr_keicar_031": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
@@ -658,7 +658,7 @@
    }
   },
   "pr_keicar_034": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
@@ -679,56 +679,56 @@
    }
   },
   "pr_keicar_037": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
   "pr_keicar_038": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
    }
   },
   "pr_keicar_039": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Black"
    }
   },
   "pr_keicar_040": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
   "pr_keicar_041": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_Truck.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_keicar_042": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleGreen"
    }
   },
   "pr_keicar_043": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Cream"
    }
   },
   "pr_keicar_044": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_T2.fbx",
    "kit": "Prop_KeiCar",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_DarkBlue"
@@ -749,56 +749,56 @@
    }
   },
   "pr_minivan_003": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
    }
   },
   "pr_minivan_004": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
    }
   },
   "pr_minivan_005": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Cream"
    }
   },
   "pr_minivan_006": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_Silver"
    }
   },
   "pr_minivan_007": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_minivan_008": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
    }
   },
   "pr_minivan_009": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
    }
   },
   "pr_minivan_010": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
@@ -812,14 +812,14 @@
    }
   },
   "pr_minivan_012": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan_2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_PaleBlue"
    }
   },
   "pr_minivan_013": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
@@ -840,7 +840,7 @@
    }
   },
   "pr_minivan_016": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Minivan.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Car_Hatch2.fbx",
    "kit": "Prop_Minivan",
    "materials": {
     "IW_Car_Body": "IW_Car_Body_White"
@@ -909,7 +909,7 @@
    "materials": {}
   },
   "pr_vendingmachine_001": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_BinsR.fbx",
    "kit": "Prop_VendingMachine",
    "materials": {
     "IW_Vend_Body_Red": "IW_Vend_Body_BlueWhite",
@@ -925,7 +925,7 @@
    }
   },
   "pr_vendingmachine_005": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_BinsR.fbx",
    "kit": "Prop_VendingMachine",
    "materials": {
     "IW_Vend_Body_Red": "IW_Vend_Body_White",

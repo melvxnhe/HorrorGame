@@ -6,7 +6,9 @@ Prop_Instances.json swaps, and renders one view at a time at <= 960 x 540.
 
   /home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py kit            # kit sheet of all props
   /home/user/bpyvenv/bin/python Tools/world/blender/streets_preview.py origin west mound crossing plaza p1 rail
-  options: --out DIR (default /tmp/streets_preview), --noothers (skip Bldg_/Nature_ chunks)
+  options: --out DIR (default /tmp/streets_preview), --noothers (skip Bldg_/Nature_ chunks),
+           --cycles (small Cycles render, sun + sky, 24 samples), --suffix S (file name streets_<view><S>.png)
+  U1 close-ups: u_pole u_pole2 u_kerb u_wall u_wall2 u_vend u_street
 """
 import glob
 import json
@@ -59,6 +61,14 @@ VIEWS = {
     "top_p7": (229.0, -43.0, 0.0, -90.0, 60.0, 45.0),
     "top_p6": (40.0, 128.0, 0.0, -90.0, 60.0, 40.0),
     "top_origin": (10.0, 0.0, 0.0, -90.0, 60.0, 35.0),
+    # asset upgrade U1 (Tools/world/upgrade/streets_U1.md): close-ups at eye 1.6 m, same cameras before / after
+    "u_pole": (2.4, 3.0, 336.0, 45.0, 60.0),          # pole_r122_L01 (3 arms, transformer, sleeve) against the sky
+    "u_pole2": (4.0, 0.4, 333.2, 42.0, 32.0),         # same pole, 8 m away, 32 deg lens: crossarm / transformer silhouettes
+    "u_kerb": (6.2, -4.75, 88.0, -32.0, 60.0),        # Route 122 south pavement: kerb, gutter, catch basin, looking down
+    "u_wall": (8.0, 2.9, 25.0, -8.0, 60.0),           # origin block fence at about 3.5 m
+    "u_wall2": (-21.0, 22.6, 345.0, -6.0, 60.0),      # P1 rusty block wall (1.4 m, buttresses) from the empty lot
+    "u_vend": (81.8, -10.9, 11.0, -6.0, 60.0),        # Route 122 vending machines at 3 m
+    "u_street": (0.0, 0.0, 100.0, -3.0, 60.0),        # Route 122 east from the origin spawn: road surface, kerb line
 }
 
 
@@ -188,6 +198,95 @@ def setup_render(w=960, h=540):
         pass
 
 
+def setup_cycles(w=960, h=540, samples=24):
+    """Small Cycles render (sun + sky colour) for the U1 before / after views: shows contact shadows and bevel highlights that the
+    Workbench preview flattens. Registry colours / textures / normal maps / emission go onto each Principled BSDF."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.max_bounces = 4
+    try:
+        sc.cycles.use_denoising = True
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        pass
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.resolution_percentage = 100
+    sc.render.threads_mode = "FIXED"
+    sc.render.threads = 4
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.exposure = 0.0
+    if sc.world is None:
+        sc.world = bpy.data.worlds.new("w")
+    sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes.get("Background")
+    bg.inputs["Color"].default_value = (0.42, 0.55, 0.78, 1.0)
+    bg.inputs["Strength"].default_value = 0.9
+    sun = bpy.data.lights.new("sun", "SUN")
+    sun.energy = 3.5
+    sun.angle = math.radians(1.0)
+    so = bpy.data.objects.new("sun", sun)
+    so.rotation_euler = (math.radians(55), 0, math.radians(-35))   # elevation 35 deg, from the south-west
+    bpy.context.scene.collection.objects.link(so)
+
+
+def cycles_materials(reg):
+    cache = {}
+    for m in bpy.data.materials:
+        r = reg.get(m.name.split(".")[0])
+        if r is None or not m.use_nodes:
+            continue
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf is None:
+            continue
+        if not r.get("albedo"):
+            bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(r.get("color") or [0.5] * 3), 1.0)
+        else:
+            bsdf.inputs["Base Color"].default_value = (*wlib.srgb_to_linear(r.get("color") or [1, 1, 1]), 1.0) \
+                if not bsdf.inputs["Base Color"].is_linked else bsdf.inputs["Base Color"].default_value
+        bsdf.inputs["Roughness"].default_value = 1.0 - 0.8 * float(r.get("smoothness", 0.1))
+        if r.get("transparent") is not None:
+            tn = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+            if tn is not None:
+                nt.links.new(tn.outputs["Alpha"], bsdf.inputs["Alpha"])
+            else:
+                bsdf.inputs["Alpha"].default_value = float(r["transparent"])
+        bsdf.inputs["Metallic"].default_value = float(r.get("metallic", 0.0)) * 0.5
+        if r.get("emission"):
+            bsdf.inputs["Emission Color"].default_value = (*wlib.srgb_to_linear(r["emission"]), 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 2.0
+            if r.get("emissionTex"):
+                p = os.path.join(REPO, r["emissionTex"])
+                if os.path.exists(p):
+                    img = cache.get(p) or bpy.data.images.load(p)
+                    cache[p] = img
+                    tn = nt.nodes.new("ShaderNodeTexImage")
+                    tn.image = img
+                    nt.links.new(tn.outputs["Color"], bsdf.inputs["Emission Color"])
+                    # same UV transform as the albedo node, if any
+                    for n in nt.nodes:
+                        if n.type == "MAPPING":
+                            nt.links.new(n.outputs["Vector"], tn.inputs["Vector"])
+        if r.get("normal"):
+            p = os.path.join(REPO, r["normal"])
+            if os.path.exists(p):
+                img = cache.get(p) or bpy.data.images.load(p)
+                cache[p] = img
+                img.colorspace_settings.name = "Non-Color"
+                tn = nt.nodes.new("ShaderNodeTexImage")
+                tn.image = img
+                nm = nt.nodes.new("ShaderNodeNormalMap")
+                nm.inputs["Strength"].default_value = 1.0
+                for n in nt.nodes:
+                    if n.type == "MAPPING":
+                        nt.links.new(n.outputs["Vector"], tn.inputs["Vector"])
+                nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+                nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def camera(x, z, heading, pitch, fov, eye=1.6):
     cam = bpy.data.cameras.new("cam")
     cam.sensor_fit = "VERTICAL"
@@ -261,7 +360,7 @@ def kit_sheet(out, tw=240, th=180, cols=4, rows=3):
     os.remove(tmp)
 
 
-def world_views(views, out, others=True):
+def world_views(views, out, others=True, cycles=False, suffix=""):
     wlib.reset_scene()
     L = wlib.load_layout()
     coll = bpy.data.collections.new("world")
@@ -277,11 +376,16 @@ def world_views(views, out, others=True):
     bpy.context.scene.collection.children.link(props)
     n = place_props(L, lib, props)
     wlib.log("props placed", n)
-    dress_materials(load_registry())
-    setup_render(960, 540)
+    reg = load_registry()
+    dress_materials(reg)
+    if cycles:
+        cycles_materials(reg)
+        setup_cycles(960, 540)
+    else:
+        setup_render(960, 540)
     for v in views:
         cam = camera(*VIEWS[v])
-        render(os.path.join(out, "streets_%s.png" % v))
+        render(os.path.join(out, "streets_%s%s.png" % (v, suffix)))
         bpy.data.objects.remove(cam, do_unlink=True)
 
 
@@ -293,10 +397,16 @@ if __name__ == "__main__":
         out = args[i + 1]
         del args[i:i + 2]
     others = "--noothers" not in args
+    cycles = "--cycles" in args
+    suffix = ""
+    if "--suffix" in args:
+        i = args.index("--suffix")
+        suffix = args[i + 1]
+        del args[i:i + 2]
     args = [a for a in args if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
     if "kit" in args:
         kit_sheet(out)
         args.remove("kit")
     if args:
-        world_views(args, out, others)
+        world_views(args, out, others, cycles, suffix)

@@ -14,6 +14,7 @@ Single:   Nature_MorningGlory (vine strip 256 x 1024, cutout), Nature_Plaque (br
 import math
 import os
 import random
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -84,7 +85,7 @@ def lerp3(a, b, t):
 
 def finish_cutout(img_big, size):
     """Downsample a supersampled RGBA drawing, then bleed colour into transparent texels (no dark fringes in mips)."""
-    img = img_big.resize((size, size), Image.LANCZOS)
+    img = img_big.resize(size if isinstance(size, tuple) else (size, size), Image.LANCZOS)
     a = np.asarray(img).astype(np.float32) / 255.0
     rgb, al = a[..., :3], a[..., 3:4]
     pre = Image.fromarray(np.clip(rgb * al * 255, 0, 255).astype(np.uint8))
@@ -121,154 +122,464 @@ def leaf_poly(cx, cy, length, width, ang, pts=8, tip=1.0):
     return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in out]
 
 
-# ---------------------------------------------------------------- atlas quadrants (drawn at 2x, 1024 px each)
+# ---------------------------------------------------------------- atlas quadrants (U1 2026-12-09: drawn at Q px, stored at Q / 2 per quadrant)
+# Leaf-cluster sprays with twigs and sky gaps (not leaf discs): crowns are built from clumps of these cards (nature_lib).
 
-Q = 1024  # supersampled quadrant size
+Q = 2048  # supersampled quadrant size (LeafAtlas / PlantAtlas stored 2048 x 2048, 1024 per quadrant)
+
+
+def _shade(rng, base, y, x, dark_lo=0.55, depth=1.0):
+    """Leaf tone: lit from above (image top), random lit / shaded leaves, `depth` < 1 for back-layer leaves."""
+    lit = 0.70 + 0.45 * (1 - y / Q) + rng.uniform(-0.12, 0.12)
+    if rng.random() < 0.18:
+        lit *= 1.22            # leaves turned to the sky
+    return jitter_col(rng, base, 0.04, max(dark_lo, lit * depth))
+
+
+def _twig(d, pts, col, w0, w1):
+    n = len(pts) - 1
+    for i in range(n):
+        w = int(round(w0 + (w1 - w0) * i / max(1, n - 1)))
+        d.line([pts[i], pts[i + 1]], fill=col, width=max(1, w))
+
+
+def _branch_pts(rng, x0, y0, ang, L, segs=6, wobble=0.18):
+    pts = [(x0, y0)]
+    a = ang
+    for i in range(segs):
+        a += rng.uniform(-wobble, wobble)
+        x0 += math.cos(a) * L / segs
+        y0 += math.sin(a) * L / segs
+        pts.append((x0, y0))
+    return pts
+
+
+def _spray(d, rng, x0, y0, ang, L, depth, leaf, twig_col, w, layer):
+    """Recursive twig spray: leaves alternate along every twig, side twigs fork off at 35-60 degrees."""
+    pts = _branch_pts(rng, x0, y0, ang, L, segs=8)
+    _twig(d, pts, twig_col, w, max(1, w * 0.45))
+    n = len(pts)
+    for i in range(1, n):
+        x, y = pts[i]
+        if depth > 0 and i in (2, 4, 6) and rng.random() < 0.8:
+            side = 1 if (i // 2) % 2 else -1
+            _spray(d, rng, x, y, ang + side * rng.uniform(0.55, 1.0), L * rng.uniform(0.4, 0.6), depth - 1, leaf, twig_col, w * 0.6, layer)
+        if i >= 2 or depth == 0:
+            px, py = pts[i - 1]
+            for f in (0.5, 1.0):
+                for side in (-1, 1):
+                    if rng.random() < 0.85:
+                        leaf(px + (x - px) * f, py + (y - py) * f, ang + side * rng.uniform(0.45, 1.1), layer)
+    leaf(pts[-1][0], pts[-1][1], ang + rng.uniform(-0.2, 0.2), layer)
 
 
 def q_broadleaf(rng):
+    """Zelkova / cherry / camphor leaf spray: 5-7 twigs fanning up from the bottom centre, ovate leaves with midribs,
+    two layers (back layer darker), irregular lobed outline with sky gaps."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    cx, cy = Q * 0.5, Q * 0.52
-    # twigs
-    for k in range(7):
-        a = -math.pi / 2 + rng.uniform(-1.3, 1.3)
-        L = rng.uniform(0.25, 0.42) * Q
-        d.line([(cx, Q * 0.95), (cx + math.cos(a) * L, cy + math.sin(a) * L)], fill=(58, 46, 34, 255), width=7)
-    base = (0.22, 0.30, 0.12)
-    for k in range(430):
-        r = Q * 0.43 * math.sqrt(rng.random())
-        t = rng.random() * 2 * math.pi
-        x, y = cx + r * math.cos(t), cy + r * math.sin(t) * 0.92
-        dark = 0.62 + 0.5 * (1 - (y / Q)) * 0.6 + rng.uniform(-0.08, 0.08)  # lit from above
-        L = rng.uniform(0.07, 0.10) * Q
-        poly = leaf_poly(x, y, L, L * 0.48, rng.uniform(0, 2 * math.pi), tip=0.8)
-        d.polygon(poly, fill=jitter_col(rng, base, 0.05, dark) + (255,))
-        # midrib
-        d.line(poly[0:1] + poly[8:9], fill=jitter_col(rng, base, 0.03, dark * 0.75) + (255,), width=2)
+    base = (0.22, 0.31, 0.12)
+
+    def leaf(x, y, a, layer):
+        if not (40 < x < Q - 40 and 40 < y < Q - 40):
+            return
+        L = rng.uniform(0.040, 0.058) * Q
+        poly = leaf_poly(x, y, L, L * rng.uniform(0.42, 0.52), a, pts=7, tip=0.8)
+        col = _shade(rng, base, y, x, depth=(0.62 if layer == 0 else 1.0))
+        d.polygon(poly, fill=col + (255,))
+        if layer:
+            d.line([poly[0], poly[7]], fill=tuple(int(c * 0.78) for c in col) + (255,), width=3)
+    for layer in (0, 1):
+        k = rng.randint(4, 5) if layer else 4
+        for s in range(k):
+            a = -math.pi / 2 + (s - (k - 1) / 2) / max(1, k - 1) * 1.7 + rng.uniform(-0.2, 0.2)
+            x0 = Q * 0.5 + rng.uniform(-0.06, 0.06) * Q
+            L = rng.uniform(0.55, 0.72) * Q * (1 - 0.3 * abs(a + math.pi / 2))
+            _spray(d, rng, x0, Q * 0.96, a, L, 2, leaf, (62, 50, 36), 12, layer)
     return im
 
 
 def q_juniper(rng):
+    """Kaizuka juniper flame tuft: a twisted flame of scale-leaf sprigs rising from the bottom, 2 smaller side flames."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     base = (0.20, 0.31, 0.13)
-    # several flame-shaped twisted tufts rising from the bottom
-    for tuft in range(15):
-        bx = rng.uniform(0.15, 0.85) * Q
-        by = rng.uniform(0.8, 0.97) * Q
-        h = rng.uniform(0.55, 0.9) * Q
-        twist = rng.uniform(-0.25, 0.25)
-        for k in range(420):
-            t = rng.random()
-            w = (1 - t) ** 0.7 * Q * 0.13
-            x = bx + math.sin(t * 5 + twist * 9) * Q * 0.04 + rng.uniform(-w, w) + twist * t * Q * 0.3
-            y = by - t * h
-            dark = 0.65 + 0.45 * t + rng.uniform(-0.1, 0.1)
-            L = rng.uniform(0.03, 0.05) * Q
-            a = -math.pi / 2 + rng.uniform(-0.7, 0.7)
-            d.polygon(leaf_poly(x, y, L, L * 0.7, a, pts=5, tip=0.6), fill=jitter_col(rng, base, 0.04, dark) + (255,))
+    flames = [(0.5, 0.97, 0.92, 0.17, 1.0), (0.28, 0.97, 0.55, 0.10, 0.8), (0.72, 0.97, 0.62, 0.11, 0.85)]
+    for fx, fy, fh, fw, tone in flames:
+        twist = rng.uniform(0.6, 1.2) * (1 if rng.random() < 0.5 else -1)
+        n = int(2600 * fh)
+        for k in range(n):
+            t = rng.random() ** 0.85
+            w = fw * Q * (1 - t) ** 0.65 * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 3)))
+            cx = fx * Q + math.sin(t * 4.0 * twist + 0.5) * Q * 0.05 * (1 - t) + twist * t * t * Q * 0.08
+            x = cx + rng.gauss(0, 0.45) * w
+            y = fy * Q - t * fh * Q
+            depth = 0.70 + 0.40 * t + 0.25 * (1 - abs(x - cx) / max(w, 1)) * 0 + rng.uniform(-0.1, 0.1)
+            L = rng.uniform(0.022, 0.040) * Q
+            a = -math.pi / 2 + (x - cx) / max(w, 1) * 0.55 + twist * 0.25 + rng.uniform(-0.35, 0.35)
+            d.polygon(leaf_poly(x, y, L, L * 0.55, a, pts=4, tip=0.6), fill=jitter_col(rng, base, 0.04, depth * tone) + (255,))
     return im
 
 
 def q_pine(rng):
+    """Black-pine pad spray: needle brushes (fascicles radiating up and out) on 4 horizontal twigs, a wide flat cloud
+    outline with a brushy top edge; dark under the twigs."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     base = (0.15, 0.23, 0.11)
-    for tuft in range(48):
-        r = Q * 0.40 * math.sqrt(rng.random())
-        t = rng.random() * 2 * math.pi
-        x, y = Q * 0.5 + r * math.cos(t), Q * 0.55 + r * math.sin(t) * 0.7
-        n = 60
-        for k in range(n):
-            a = -math.pi / 2 + rng.uniform(-1.4, 1.4)
-            L = rng.uniform(0.06, 0.11) * Q
-            dark = 0.7 + 0.4 * (1 - y / Q) + rng.uniform(-0.1, 0.1)
-            d.line([(x, y), (x + math.cos(a) * L, y + math.sin(a) * L)], fill=jitter_col(rng, base, 0.04, dark) + (255,), width=4)
-        d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=(70, 55, 40, 255))
+    twigs = []
+    for t in range(6):
+        y = Q * (0.40 + 0.09 * t + rng.uniform(-0.03, 0.03))
+        x0 = Q * rng.uniform(0.06, 0.2)
+        x1 = Q * rng.uniform(0.8, 0.94)
+        pts = [(x0 + (x1 - x0) * i / 8, y + math.sin(i * 0.9 + t) * Q * 0.02) for i in range(9)]
+        twigs.append(pts)
+    for pts in twigs:
+        _twig(d, pts, (58, 44, 32, 255), 10, 6)
+    brushes = []
+    for pts in twigs:
+        for i in range(1, 9):
+            for k in range(2):
+                x, y = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * rng.random(), pts[i][1]
+                brushes.append((x, y + rng.uniform(-0.02, 0.01) * Q))
+    brushes.sort(key=lambda p: p[1])
+    for x, y in brushes[::-1]:  # lower brushes first (behind)
+        nb = 46
+        top = 1 - (y / Q - 0.5) * 1.4
+        for k in range(nb):
+            a = -math.pi / 2 + rng.uniform(-1.25, 1.25)
+            L = rng.uniform(0.07, 0.12) * Q * (1 - 0.35 * abs(a + math.pi / 2))
+            dark = 0.62 + 0.45 * max(0.0, -math.sin(a)) * top + rng.uniform(-0.1, 0.1)
+            d.line([(x, y), (x + math.cos(a) * L, y + math.sin(a) * L)], fill=jitter_col(rng, base, 0.035, dark) + (255,), width=5)
+        d.ellipse([x - 10, y - 10, x + 10, y + 10], fill=(64, 50, 36, 255))
     return im
 
 
 def q_ginkgo(rng):
+    """Ginkgo spur clusters: 3-6 fan leaves radiating from short spurs along two twigs (green, mid-August)."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     base = (0.33, 0.42, 0.14)
-    cx, cy = Q * 0.5, Q * 0.52
-    for k in range(260):
-        r = Q * 0.42 * math.sqrt(rng.random())
-        t = rng.random() * 2 * math.pi
-        x, y = cx + r * math.cos(t), cy + r * math.sin(t) * 0.9
-        a = rng.uniform(0, 2 * math.pi)
-        R = rng.uniform(0.05, 0.075) * Q
-        dark = 0.6 + 0.45 * (1 - y / Q) + rng.uniform(-0.1, 0.1)
-        col = jitter_col(rng, base, 0.05, dark) + (255,)
-        # fan: sector of a circle, notch in the middle
-        pts = [(x, y)]
-        for j in range(13):
-            s = a - 0.8 + 1.6 * j / 12
-            rr = R * (0.82 if j == 6 else 1.0)
-            pts.append((x + math.cos(s) * rr, y + math.sin(s) * rr))
-        d.polygon(pts, fill=col)
-        d.line([(x, y), (x - math.cos(a) * R * 0.6, y - math.sin(a) * R * 0.6)], fill=col, width=3)
+    for layer in (0, 1):
+        for tw in range(3 if layer else 2):
+            pts = _branch_pts(rng, Q * 0.5 + rng.uniform(-0.08, 0.08) * Q, Q * 0.97, -math.pi / 2 + rng.uniform(-0.55, 0.55), Q * rng.uniform(0.55, 0.72), segs=7, wobble=0.10)
+            pts = [(min(max(x, 0.2 * Q), 0.8 * Q), min(max(y, 0.18 * Q), 0.97 * Q)) for x, y in pts]
+            _twig(d, pts, (78, 66, 50, 255), 10, 5)
+            for i in range(1, len(pts)):
+                x, y = pts[i]
+                for k in range(rng.randint(3, 6)):
+                    a = rng.uniform(0, 2 * math.pi)
+                    st = rng.uniform(0.03, 0.05) * Q
+                    lx, ly = x + math.cos(a) * st, y + math.sin(a) * st
+                    d.line([(x, y), (lx, ly)], fill=(90, 100, 50, 255), width=3)
+                    R = rng.uniform(0.045, 0.065) * Q
+                    col = _shade(rng, base, ly, lx, depth=(0.64 if layer == 0 else 1.0))
+                    pts2 = [(lx, ly)]
+                    for j in range(15):
+                        s = a - 0.85 + 1.7 * j / 14
+                        rr = R * (0.78 if j == 7 else 1.0) * (0.96 + 0.04 * math.cos(j * 2.1))
+                        pts2.append((lx + math.cos(s) * rr, ly + math.sin(s) * rr))
+                    d.polygon(pts2, fill=col + (255,))
     return im
 
 
-def q_grass(rng, dry=0.0):
+def _blade(d, x0, y0, h, lean, w, col, curl=0.0):
+    pts_l, pts_r = [], []
+    for j in range(11):
+        t = j / 10
+        x = x0 + lean * t * t
+        y = y0 - h * t + curl * h * t ** 3
+        ww = w * (1 - t) ** 0.8 + 1
+        pts_l.append((x - ww / 2, y))
+        pts_r.append((x + ww / 2, y))
+    d.polygon(pts_l + pts_r[::-1], fill=col)
+
+
+def q_grass(rng, dry=0.0, clumps=3):
+    """Grass clumps: blades fan out from 2-4 narrow bases, darker at the base, some arching over, a few dry blades."""
     im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for k in range(230):
-        x0 = rng.uniform(0.05, 0.95) * Q
-        h = rng.uniform(0.35, 0.97) * Q
-        lean = rng.uniform(-0.22, 0.22) * h
-        w = rng.uniform(7, 15)
+    bases = [rng.uniform(0.25, 0.75) * Q for _ in range(clumps)]
+    blades = []
+    for k in range(300):
+        bx = rng.choice(bases) + rng.gauss(0, 0.05) * Q
+        h = rng.uniform(0.3, 0.96) * Q
+        lean = (bx - Q * 0.5) * rng.uniform(0.2, 0.9) + rng.uniform(-0.18, 0.18) * h
+        blades.append((h, bx, lean))
+    blades.sort(reverse=True)  # tall blades behind
+    for h, bx, lean in blades:
         g = rng.random()
-        if g < 0.15 + dry:
-            base = (0.42, 0.40, 0.22)
+        if g < 0.12 + dry:
+            base = (0.44, 0.41, 0.23)
         elif g < 0.5:
             base = (0.24, 0.34, 0.12)
         else:
             base = (0.30, 0.40, 0.15)
-        col = jitter_col(rng, base, 0.05, rng.uniform(0.75, 1.1)) + (255,)
-        pts_l, pts_r = [], []
-        for j in range(9):
-            t = j / 8
-            x = x0 + lean * t * t
-            y = Q - 1 - h * t
-            ww = w * (1 - t) + 1
-            pts_l.append((x - ww / 2, y))
-            pts_r.append((x + ww / 2, y))
-        d.polygon(pts_l + pts_r[::-1], fill=col)
+        col = jitter_col(rng, base, 0.05, rng.uniform(0.72, 1.1) * (0.8 + 0.25 * h / Q)) + (255,)
+        _blade(d, bx, Q - 1, h, lean, rng.uniform(12, 24), col, curl=rng.uniform(0, 0.35) if h > 0.6 * Q else 0.0)
     return im
 
 
 def q_weeds(rng):
-    im = q_grass(rng, dry=0.1)
+    """Mixed August road-edge weeds: grass, broad weed leaves at the base, foxtail heads, fleabane daisies."""
+    im = q_grass(rng, dry=0.08, clumps=2)
     d = ImageDraw.Draw(im)
-    # broad weed leaves at the bottom (plantain / mugwort-like)
-    for k in range(40):
-        x = rng.uniform(0.08, 0.92) * Q
-        y = Q - rng.uniform(0.0, 0.25) * Q
-        L = rng.uniform(0.08, 0.16) * Q
-        a = -math.pi / 2 + rng.uniform(-1.2, 1.2)
-        d.polygon(leaf_poly(x, y, L, L * 0.45, a), fill=jitter_col(rng, (0.22, 0.31, 0.12), 0.05, rng.uniform(0.7, 1.0)) + (255,))
-    # foxtail seed heads on stalks
-    for k in range(18):
-        x0 = rng.uniform(0.1, 0.9) * Q
-        h = rng.uniform(0.6, 0.95) * Q
-        lean = rng.uniform(-0.15, 0.15) * Q
-        tip = (x0 + lean, Q - h)
-        d.line([(x0, Q - 1), tip], fill=(96, 104, 52, 255), width=4)
-        ang = math.atan2(-h, lean)
-        d.polygon(leaf_poly(tip[0], tip[1], 0.09 * Q, 0.028 * Q, ang + math.pi, tip=0.5), fill=jitter_col(rng, (0.55, 0.52, 0.30), 0.05) + (255,))
-    # a few small flowers (white fleabane, yellow)
-    for k in range(22):
-        x = rng.uniform(0.1, 0.9) * Q
-        y = Q - rng.uniform(0.3, 0.75) * Q
-        c = (225, 222, 205, 255) if rng.random() < 0.6 else (210, 180, 60, 255)
-        d.line([(x, y), (x + rng.uniform(-20, 20), Q - 1)], fill=(80, 96, 44, 255), width=3)
-        d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=c)
-        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(200, 170, 40, 255))
+    for k in range(60):
+        x = rng.uniform(0.15, 0.85) * Q
+        y = Q - rng.uniform(0.0, 0.22) * Q
+        L = rng.uniform(0.08, 0.15) * Q
+        a = -math.pi / 2 + rng.uniform(-1.3, 1.3)
+        d.polygon(leaf_poly(x, y, L, L * 0.45, a), fill=jitter_col(rng, (0.22, 0.31, 0.12), 0.05, rng.uniform(0.65, 1.0)) + (255,))
+    _foxtails(d, rng, 14, (0.15, 0.85), (0.55, 0.95))
+    _daisies(d, rng, 16, (0.15, 0.85), (0.35, 0.75), (225, 222, 205))
     return im
+
+
+def _foxtails(d, rng, n, xr, hr, droop=0.6):
+    for k in range(n):
+        x0 = rng.uniform(*xr) * Q
+        h = rng.uniform(*hr) * Q
+        lean = rng.uniform(-0.2, 0.2) * Q
+        pts = [(x0 + lean * (j / 8) ** 2, Q - 1 - h * j / 8) for j in range(9)]
+        _twig(d, pts, (96, 104, 52, 255), 5, 4)
+        tip = pts[-1]
+        ang = math.atan2(pts[-1][1] - pts[-2][1], pts[-1][0] - pts[-2][0]) + droop * (1 if lean > 0 else -1)
+        L = rng.uniform(0.07, 0.11) * Q
+        for j in range(26):  # bristly head: short strokes around the axis
+            t = j / 25
+            cx, cy = tip[0] + math.cos(ang) * L * t, tip[1] + math.sin(ang) * L * t
+            for s in (-1, 1):
+                a2 = ang + s * rng.uniform(0.9, 1.5)
+                r = 0.016 * Q * math.sin(math.pi * (0.15 + 0.85 * t)) + 4
+                d.line([(cx, cy), (cx + math.cos(a2) * r, cy + math.sin(a2) * r)], fill=jitter_col(rng, (0.56, 0.54, 0.32), 0.05) + (255,), width=4)
+
+
+def _daisies(d, rng, n, xr, yr, col):
+    for k in range(n):
+        x = rng.uniform(*xr) * Q
+        y = Q - rng.uniform(*yr) * Q
+        d.line([(x, y), (x + rng.uniform(-30, 30), Q - 1)], fill=(80, 96, 44, 255), width=4)
+        R = rng.uniform(13, 19)
+        for p in range(10):
+            a = 2 * math.pi * p / 10
+            d.line([(x, y), (x + math.cos(a) * R, y + math.sin(a) * R * 0.6)], fill=col + (255,), width=6)
+        d.ellipse([x - 6, y - 5, x + 6, y + 5], fill=(205, 175, 45, 255))
+
+
+# ---------------------------------------------------------------- Nature_WeedAtlas (U1, RESEARCH 3.4 / 5 item 13): 4 x 2 cells
+# c0 crabgrass (メヒシバ) | c1 foxtail (エノコログサ) | c2 fleabane (ヒメジョオン) | c3 mugwort (ヨモギ)
+# c4 dokudami (ドクダミ) mat | c5 rosette, top view (plantain / clover; flat ground card) | c6 moss patch, top view | c7 dry grass clump
+
+QW = 1024  # drawn per cell, stored 512
+
+
+def w_crabgrass(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(120):  # low sprawling blades from one base, many lying sideways
+        bx = QW * 0.5 + rng.gauss(0, 0.08) * QW
+        h = rng.uniform(0.15, 0.55) * QW
+        lean = rng.choice((-1, 1)) * rng.uniform(0.2, 0.75) * h
+        col = jitter_col(rng, (0.27, 0.38, 0.14), 0.05, rng.uniform(0.7, 1.08)) + (255,)
+        _blade(d, bx, QW - 1, h, lean, rng.uniform(10, 18), col)
+    for k in range(9):  # digitate seed heads: 3-6 thin fingers at the stalk top
+        x0 = QW * 0.5 + rng.gauss(0, 0.12) * QW
+        h = rng.uniform(0.55, 0.92) * QW
+        lean = rng.uniform(-0.15, 0.15) * QW
+        tip = (x0 + lean, QW - h)
+        d.line([(x0, QW - 1), tip], fill=(92, 100, 54, 255), width=4)
+        for f in range(rng.randint(3, 6)):
+            a = -math.pi / 2 + rng.uniform(-0.9, 0.9)
+            L = rng.uniform(0.08, 0.14) * QW
+            pts = [(tip[0] + math.cos(a) * L * j / 5 + (j / 5) ** 2 * 10, tip[1] + math.sin(a) * L * j / 5 + (j / 5) ** 2 * 18) for j in range(6)]
+            _twig(d, pts, (120, 104, 70, 255), 4, 3)
+    return im
+
+
+def w_foxtail(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(90):
+        bx = QW * 0.5 + rng.gauss(0, 0.07) * QW
+        h = rng.uniform(0.2, 0.6) * QW
+        lean = (bx - QW * 0.5) * 1.5 + rng.uniform(-0.25, 0.25) * h
+        col = jitter_col(rng, (0.28, 0.38, 0.15), 0.05, rng.uniform(0.7, 1.08)) + (255,)
+        _blade(d, bx, QW - 1, h, lean, rng.uniform(14, 24), col, curl=rng.uniform(0, 0.3))
+    global Q
+    q0, Q = Q, QW
+    _foxtails(d, rng, 12, (0.3, 0.7), (0.6, 0.95), droop=0.9)
+    Q = q0
+    return im
+
+
+def w_fleabane(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(5):
+        x0 = QW * rng.uniform(0.3, 0.7)
+        h = rng.uniform(0.7, 0.97) * QW
+        lean = rng.uniform(-0.1, 0.1) * QW
+        pts = [(x0 + lean * (j / 10) ** 2, QW - 1 - h * j / 10) for j in range(11)]
+        _twig(d, pts, (78, 98, 46, 255), 7, 4)
+        for j in range(1, 9):  # lanceolate stem leaves
+            x, y = pts[j]
+            L = rng.uniform(0.06, 0.11) * QW * (1 - j / 14)
+            d.polygon(leaf_poly(x, y, L, L * 0.28, (-0.6 if j % 2 else -2.5) + rng.uniform(-0.2, 0.2), tip=0.7),
+                      fill=jitter_col(rng, (0.25, 0.35, 0.13), 0.04, rng.uniform(0.75, 1.05)) + (255,))
+        top = pts[-1]
+        for f in range(rng.randint(6, 11)):  # branched panicle of small daisies
+            a = -math.pi / 2 + rng.uniform(-1.1, 1.1)
+            L = rng.uniform(0.04, 0.13) * QW
+            fx, fy = top[0] + math.cos(a) * L, top[1] + math.sin(a) * L * 0.7 + 0.04 * QW
+            d.line([(top[0], top[1] + 0.05 * QW), (fx, fy)], fill=(84, 100, 50, 255), width=3)
+            R = rng.uniform(13, 18)
+            for p in range(14):
+                b = 2 * math.pi * p / 14
+                d.line([(fx, fy), (fx + math.cos(b) * R, fy + math.sin(b) * R * 0.55)], fill=(232, 230, 222, 255), width=4)
+            d.ellipse([fx - 6, fy - 4, fx + 6, fy + 4], fill=(212, 180, 50, 255))
+    for k in range(40):  # basal grass
+        bx = QW * 0.5 + rng.gauss(0, 0.1) * QW
+        h = rng.uniform(0.1, 0.32) * QW
+        _blade(d, bx, QW - 1, h, rng.uniform(-0.5, 0.5) * h, 12, jitter_col(rng, (0.27, 0.37, 0.14), 0.05, rng.uniform(0.7, 1.0)) + (255,))
+    return im
+
+
+def w_mugwort(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(7):
+        x0 = QW * rng.uniform(0.25, 0.75)
+        h = rng.uniform(0.45, 0.92) * QW
+        lean = rng.uniform(-0.12, 0.12) * QW
+        pts = [(x0 + lean * (j / 10) ** 2, QW - 1 - h * j / 10) for j in range(11)]
+        _twig(d, pts, (88, 86, 60, 255), 8, 4)
+        for j in range(1, 11):
+            x, y = pts[j]
+            for s in (-1, 1):  # deeply lobed leaf: 3-5 lobes on a short petiole
+                a = -math.pi / 2 + s * rng.uniform(0.7, 1.4)
+                L = rng.uniform(0.05, 0.09) * QW * (1 - j / 16)
+                silver = rng.random() < 0.3
+                col = jitter_col(rng, (0.40, 0.45, 0.33) if silver else (0.27, 0.36, 0.16), 0.04, rng.uniform(0.75, 1.05)) + (255,)
+                for lb in (-0.55, 0.0, 0.55):
+                    d.polygon(leaf_poly(x, y, L * (1 - abs(lb) * 0.3), L * 0.32, a + lb, tip=0.7), fill=col)
+    return im
+
+
+def w_dokudami(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    leaves = []
+    for k in range(70):
+        x = QW * (0.5 + rng.gauss(0, 0.17))
+        y = QW * (1 - rng.uniform(0.03, 0.55) ** 1.4)
+        leaves.append((y, x))
+    leaves.sort()
+    for y, x in leaves:
+        d.line([(x, y), (x + rng.uniform(-20, 20), QW - 1)], fill=(80, 60, 50, 255), width=4)   # reddish stems
+        R = rng.uniform(0.045, 0.075) * QW
+        a = -math.pi / 2 + rng.uniform(-0.8, 0.8)
+        ca, sa = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)
+        heart = []
+        for j in range(24):
+            s = 2 * math.pi * j / 24
+            hx = 16 * math.sin(s) ** 3
+            hy = 13 * math.cos(s) - 5 * math.cos(2 * s) - 2 * math.cos(3 * s) - math.cos(4 * s)
+            hx, hy = hx * R / 17, -hy * R / 17
+            heart.append((x + hx * ca - hy * sa, y + hx * sa + hy * ca))
+        d.polygon(heart, fill=jitter_col(rng, (0.17, 0.27, 0.11), 0.04, 0.75 + 0.45 * (1 - y / QW)) + (255,))
+    for k in range(4):  # a few late white bracts
+        x, y = QW * rng.uniform(0.3, 0.7), QW * rng.uniform(0.45, 0.6)
+        for p in range(4):
+            b = p * math.pi / 2 + 0.4
+            d.polygon(leaf_poly(x, y, 26, 18, b, tip=0.5), fill=(225, 226, 215, 255))
+        d.line([(x, y), (x, y - 22)], fill=(210, 190, 80, 255), width=6)
+    return im
+
+
+def w_rosette(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for c in range(3):  # plantain rosettes, top view
+        cx, cy = QW * rng.uniform(0.3, 0.7), QW * rng.uniform(0.3, 0.7)
+        for k in range(rng.randint(7, 11)):
+            a = rng.uniform(0, 2 * math.pi)
+            L = rng.uniform(0.15, 0.26) * QW
+            d.polygon(leaf_poly(cx, cy, L, L * 0.45, a, tip=0.9), fill=jitter_col(rng, (0.22, 0.32, 0.12), 0.05, rng.uniform(0.75, 1.1)) + (255,))
+    for k in range(60):  # clover-ish trefoils between
+        x, y = QW * rng.uniform(0.12, 0.88), QW * rng.uniform(0.12, 0.88)
+        col = jitter_col(rng, (0.26, 0.37, 0.15), 0.05, rng.uniform(0.75, 1.1)) + (255,)
+        for p in range(3):
+            b = 2 * math.pi * p / 3 + rng.uniform(0, 1)
+            R = rng.uniform(13, 19)
+            d.ellipse([x + math.cos(b) * R - R, y + math.sin(b) * R - R, x + math.cos(b) * R + R, y + math.sin(b) * R + R], fill=col)
+    return im
+
+
+def w_moss(rng):
+    """Moss / algae patch for gutter joints and wall feet, top view: irregular blob with stippled cushions."""
+    n = np.random.default_rng(rng.randrange(1 << 30))
+    S = QW
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    blob = np.zeros((S, S))
+    for c in range(6):
+        cx, cy = rng.uniform(0.3, 0.7), rng.uniform(0.3, 0.7)
+        r = rng.uniform(0.12, 0.25)
+        blob = np.maximum(blob, 1 - np.hypot((xx - cx) / 1.0, (yy - cy) / 0.8) / r)
+    nz = fbm(n, S, 8, 6)
+    a = np.clip((blob + (nz - 0.5) * 0.9) * 4, 0, 1)
+    fine = tile_noise(n, S, 256)
+    v = 0.55 + 0.45 * fine + 0.2 * (nz - 0.5)
+    col = lerp3((0.10, 0.15, 0.05), (0.30, 0.38, 0.12), np.clip(v, 0, 1))
+    rgba = np.concatenate([col, a[..., None]], 2)
+    return Image.fromarray(np.clip(rgba * 255, 0, 255).astype(np.uint8), "RGBA")
+
+
+def w_dry(rng):
+    im = Image.new("RGBA", (QW, QW), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(150):
+        bx = QW * 0.5 + rng.gauss(0, 0.09) * QW
+        h = rng.uniform(0.25, 0.95) * QW
+        lean = (bx - QW * 0.5) * 1.2 + rng.uniform(-0.2, 0.2) * h
+        g = rng.random()
+        base = (0.50, 0.45, 0.28) if g < 0.55 else ((0.40, 0.38, 0.22) if g < 0.8 else (0.28, 0.37, 0.15))
+        _blade(d, bx, QW - 1, h, lean, rng.uniform(8, 16), jitter_col(rng, base, 0.05, rng.uniform(0.7, 1.08)) + (255,),
+               curl=rng.uniform(0, 0.5) if h > 0.5 * QW else 0)
+    return im
+
+
+def calibrate(img, target_luma):
+    """Scale RGB of the opaque texels (alpha > 0.5) so their mean Rec.709 luma = target (brightness safety, PLAN.md U1)."""
+    a = np.asarray(img).astype(np.float32) / 255.0
+    m = a[..., 3] > 0.5
+    if not m.any():
+        return img
+    lum = float((a[..., :3][m] @ np.array([0.2126, 0.7152, 0.0722])).mean())
+    a[..., :3] = np.clip(a[..., :3] * (target_luma / max(lum, 1e-4)), 0, 1)
+    return Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8), "RGBA")
+
+
+# alpha-weighted mean luma of each quadrant before U1 (measured 2026-12-09 on the old atlases; kept within +-8 %)
+LEAF_TARGET = [0.201, 0.237, 0.180, 0.309]
+PLANT_TARGET = [0.325, 0.331, 0.319, 0.376]
+WEED_TARGET = [0.330, 0.335, 0.340, 0.320, 0.262, 0.300, 0.250, 0.380]
+
+
+def atlas(name, makers, seed, targets=None, cols=2, rows=2, cell=Q, out_cell=1024, keep=None):
+    big = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
+    for qi, mk in enumerate(makers):
+        rng = random.Random("%s:%d" % (seed, qi))
+        if keep is not None and keep[qi] is not None:
+            tile = keep[qi].resize((cell, cell), Image.LANCZOS)
+        else:
+            tile = mk(rng)
+        big.paste(tile, ((qi % cols) * cell, (qi // cols) * cell), tile)
+    out = finish_cutout(big, (cols * out_cell, rows * out_cell))
+    if targets:
+        for qi in range(len(makers)):
+            box = ((qi % cols) * out_cell, (qi // cols) * out_cell, (qi % cols + 1) * out_cell, (qi // cols + 1) * out_cell)
+            out.paste(calibrate(out.crop(box), targets[qi]), box[:2])
+    save_rgba(out, name)
 
 
 def q_bamboo(rng):
@@ -313,15 +624,6 @@ def q_willow(rng):
             LL = rng.uniform(0.04, 0.07) * Q
             d.polygon(leaf_poly(x, y, LL, LL * 0.22, a, tip=0.7), fill=jitter_col(rng, base, 0.05, rng.uniform(0.75, 1.1)) + (255,))
     return im
-
-
-def atlas(name, makers, seed):
-    big = Image.new("RGBA", (2 * Q, 2 * Q), (0, 0, 0, 0))
-    for qi, mk in enumerate(makers):
-        rng = random.Random("%s:%d" % (seed, qi))
-        tile = mk(rng)
-        big.paste(tile, ((qi % 2) * Q, (qi // 2) * Q), tile)
-    save_rgba(finish_cutout(big, 1024), name)
 
 
 # ---------------------------------------------------------------- morning glory strip (cutout, 256 x 1024: vine runs bottom -> top)
@@ -564,9 +866,49 @@ def plaque():
     save_rgb(np.asarray(img).astype(np.float32) / 255, "Plaque")
 
 
+def gravel():
+    """Shrine-ground gravel (玉砂利 / 砂利, U1 mound ground variety): rounded grey pebbles 1-3 cm on dark grit, tileable 1 m."""
+    rng = random.Random("nature:gravel")
+    nrng = np.random.default_rng(108)
+    S = 1024
+    base = lerp3((0.20, 0.19, 0.17), (0.33, 0.31, 0.28), fbm(nrng, S, 8, 5))
+    im = Image.fromarray(np.clip(base * 255, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for k in range(9000):
+        x, y = rng.random() * S, rng.random() * S
+        r = rng.uniform(5, 14)
+        g = rng.uniform(0.45, 0.72)
+        col = jitter_col(rng, (g, g * 0.98, g * 0.94), 0.03)
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                if -20 < x + ox < S + 20 and -20 < y + oy < S + 20:
+                    e = [x + ox - r, y + oy - r * rng.uniform(0.6, 0.9), x + ox + r, y + oy + r * 0.8]
+                    d.ellipse([e[0] + 2, e[1] + 3, e[2] + 2, e[3] + 3], fill=tuple(int(c * 0.45) for c in col))   # contact shadow
+                    d.ellipse(e, fill=col)
+    save_rgb(np.asarray(im).astype(np.float32) / 255, "Gravel")
+
+
+def moss_ground():
+    """Moss carpet with leaf litter showing through (shaded north slope of the mound), tileable 2 m."""
+    rng = np.random.default_rng(109)
+    S = 1024
+    n = fbm(rng, S, 8, 6)
+    fine = tile_noise(rng, S, 256)
+    finer = tile_noise(rng, S, 512)
+    moss = lerp3((0.10, 0.14, 0.05), (0.27, 0.33, 0.11), np.clip(0.5 * fine + 0.5 * finer, 0, 1))
+    litter = lerp3((0.13, 0.10, 0.07), (0.30, 0.24, 0.15), np.clip(0.6 * finer + 0.4 * n, 0, 1))
+    m = np.clip((n - 0.38) * 5, 0, 1)[..., None]
+    save_rgb(moss * m + litter * (1 - m), "MossGround")
+
+
 def main():
-    atlas("LeafAtlas", [q_broadleaf, q_juniper, q_pine, q_ginkgo], "nature:leafatlas")
-    atlas("PlantAtlas", [q_grass, q_weeds, q_bamboo, q_willow], "nature:plantatlas")
+    only = set(sys.argv[1:])
+    atlas("LeafAtlas", [q_broadleaf, q_juniper, q_pine, q_ginkgo], "nature:leafatlas", LEAF_TARGET)
+    atlas("PlantAtlas", [q_grass, q_weeds, q_bamboo, q_willow], "nature:plantatlas", PLANT_TARGET)
+    atlas("WeedAtlas", [w_crabgrass, w_foxtail, w_fleabane, w_mugwort, w_dokudami, w_rosette, w_moss, w_dry], "nature:weedatlas",
+          WEED_TARGET, cols=4, rows=2, cell=QW, out_cell=512)
+    if only:
+        return
     morning_glory()
     bark()
     bamboo_culm()
@@ -577,6 +919,8 @@ def main():
     stone()
     retaining_wall()
     plaque()
+    gravel()
+    moss_ground()
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ Output goes to `/tmp/streets_preview/`; the kept ones are `Captures/world/street
 | `Tools/world/textures/streets_textures.py` | `Assets/Iwatsuki/Art/Textures/Streets_*/` (57 folders, 1024² `_Color`, some `_Normal` / `_Emission`; `Streets_PolePlates_cells.json` = plate atlas map) |
 | `Tools/world/blender/streets_kit.py` | `Assets/Iwatsuki/Art/Kit/Prop_*.fbx` (45 files) + `Prop_Instances.json` |
 | `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks) |
-| `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 139 materials), mesh builder, polyline maths |
+| `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 157 materials), mesh builder (box, cyl, tube, disc, panel, lathe, sweep), polyline maths (PathS arc-length frames) |
 | `Tools/world/blender/streets_build.py` | runs the three above and writes `Tools/world/materials/streets.json` |
 | `Tools/world/blender/streets_preview.py` | previews only |
 
@@ -50,6 +50,16 @@ Animated lights: lens materials are separate per colour and state, swap by name 
 `IW_Crossing_LampL|LampR_On|Off` (level-crossing lamps flash alternately L/R; default both off). The crossing barrier
 reflector uses `IW_Signal_Red_Off`.
 
+## Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/streets_U1.md`
+
+Poles (taper 1/75, L-angle arms with pin insulators, LV rack, transformers with bushings / fins / cut-outs, telecom bundles with
+closures and slack coils, step bolts, guy wires with yellow guards; `Streets_Poles_detail` has no collider), kerb blocks with joints and
+rounded edges + dished L-gutter apron + catch-basin gratings, U-gutter lids with slots and gratings, manholes in frames with repair
+patches, trench strips, sealed patches, a second asphalt (`IW_Road_Asphalt2`), coursed block walls with capping / buttresses / footing /
+contact-shadow decals, vending machines with a recessed lit display and recycle-bin variants, bevel pass on signals, mirrors, pole signs.
+New preview options: `--cycles`, `--suffix`, views `u_pole u_kerb u_wall u_wall2 u_vend u_street`.
+Objects without collider by name: `Streets_Poles_detail`, `Streets_Roads_*_detail` (grating bars), `Streets_Walls_decal`.
+
 ## Review fixes 2026-12-09
 
 - `Assets/Iwatsuki/Art/Kit/Prop_Colliders.json` (new, written by `streets_kit.py`): per kit FBX the one BoxCollider of its Unity prefab,
@@ -69,12 +79,12 @@ reflector uses `IW_Signal_Red_Off`.
 |---|---|---|---|---|---|
 | Prop_KeiCar (3.4 x 1.475 x 1.72) | 442 | Prop_KeiCar_B | 442 | Prop_Minivan (4.7 x 1.7 x 1.85) | 442 |
 | Prop_Bicycle (mamachari, basket) | 348 | Prop_BicycleRack (6 slots) | 308 | Prop_BicycleShelter (empty) | 102 |
-| Prop_BicycleShelter_B4 / B5 / B6 / B7 | 934 / 1142 / 1350 / 1584 | Prop_VendingMachine | 30 | Prop_StorePoleSign (8 m, lit) | 50 |
-| Prop_TrafficSignalArm (5.25 m arm) + _375 / _400 / _425 / _425M | 154 each | Prop_PedSignal | 72 | Prop_CurveMirror / _2 | 96 / 186 |
+| Prop_BicycleShelter_B4 / B5 / B6 / B7 | 934 / 1142 / 1350 / 1584 | Prop_VendingMachine (+ _BinsR / _BinsL) | 298 (418) | Prop_StorePoleSign (8 m, lit) | 50 |
+| Prop_TrafficSignalArm (5.25 m arm) + _375 / _400 / _425 / _425M | 634 each | Prop_PedSignal | 258 | Prop_CurveMirror / _2 | 468 / 816 |
 | Prop_CrossingBarrier / _M (5 m arm, down) | 50 | Prop_CrossingLights (crossbuck, 2 x 2 lamps) | 190 | Prop_PostBox | 32 |
-| Prop_PSign | 48 | Prop_ParkingSignWhite | 44 | Prop_PayMachine | 32 |
-| Prop_LockPlate | 24 | Prop_SignRound | 112 | Prop_SignDirection | 48 |
-| Prop_SignVertical | 48 | Prop_AddressPlate (wall plate, origin = plate bottom) | 12 | Prop_InfoBoard | 44 |
+| Prop_PSign | 168 | Prop_ParkingSignWhite | 44 | Prop_PayMachine | 32 |
+| Prop_LockPlate | 24 | Prop_SignRound | 232 | Prop_SignDirection | 168 |
+| Prop_SignVertical | 168 | Prop_AddressPlate (wall plate, origin = plate bottom) | 12 | Prop_InfoBoard | 44 |
 | Prop_NoticeBoard | 44 | Prop_GarbageNet (folded net + schedule board) | 48 | Prop_SlidingGate (3 m) | 286 |
 | Prop_GatePost | 22 | Prop_ChainBarrier (6 m) | 184 | Prop_Cone | 64 |
 | Prop_OrangePost | 108 | Prop_StoneBollard | 12 | Prop_Planter | 122 |
@@ -86,19 +96,19 @@ All 34 kit names of `layout.props` exist; the build stops if the layout gains a 
 
 | Chunk | Tris | Content |
 |---|---|---|
-| Streets_Roads_R122 | 1 608 | Route 122, its west leg and the P1 south leg: carriageways, pavements with kerbs (red-brown span at P2), gutter covers, catch basins, manholes, circular junction pads |
-| Streets_Roads_Pref2 | 968 | Pref Rd 2 with 4 m red-grey block pavements |
-| Streets_Roads_Lanes | 2 942 | railway road (flush pavement), mound lane, P6 cross road (ramped over the crossing), back lanes A/B; covered U-gutters along kerb-less edges |
-| Streets_Markings | 3 080 | orange / white / dashed lines, green and ochre strips, zebras, stop lines, 止まれ, 122, 県道2号, blue bicycle arrows, patch and crack-seal decals, coin-park bay lines are in Lots |
+| Streets_Roads_R122 | 52 232 | Route 122, its west leg and the P1 south leg: carriageways, kerb blocks, L-gutter apron with catch basins (+ `_detail` grating bars), pavements, U-gutter lids, circular junction pads |
+| Streets_Roads_Pref2 | 42 188 | Pref Rd 2 (IW_Road_Asphalt2) with 4 m red-grey block pavements, kerbs and aprons both sides |
+| Streets_Roads_Lanes | 65 760 | railway road (flush pavement), mound lane, P6 cross road (ramped over the crossing), back lanes A/B; covered U-gutters with lids and gratings along kerb-less edges |
+| Streets_Markings | 10 238 | lines, strips, zebras, stop lines, road text, bicycle arrows, sealed patches, trench strips, crack seal, manholes with frames and repair patches; coin-park bay lines are in Lots |
 | Streets_Ground_Lots | 184 | coin parks and car parks (asphalt + bay lines), plaza stone, concrete drive / recess, railway land |
-| Streets_Walls | 3 559 | block wall with pierced row (rusty at P1), block + steel fence, chain-link, railway board fences, mound guardrail, plaza low stone walls with 岩槻人形博物館 plates, steel fences, hoarding (boundary), road-closed barriers (boundaries) |
+| Streets_Walls | 6 031 | coursed block walls (footing, recessed joints, capping, buttresses, pierced row; `Streets_Walls_decal` contact shadows), chain-link, railway board fences, mound guardrail, plaza low stone walls with 岩槻人形博物館 plates, steel fences, hoarding (boundary), road-closed barriers (boundaries) |
 | Streets_Railway | 26 498 | 680 m double track: ballast bed, concrete sleepers every 0.6 m, rust-brown rails with bright heads, level-crossing panels, catenary portals every 50 m, contact / messenger / feeder wires |
-| Streets_Poles | 11 864 | 53 concrete poles 12-14 m: crossarms, insulators, braces, pole-top transformers, telecom band, yellow-black guard sleeves, number + address plates (atlas) |
-| Streets_Wires | 34 822 | 646 cables (173 spans): sagging 4-sided tubes, power on the crossarms, telecom lower, 2-cable service drops to every core house |
+| Streets_Poles | 102 888 | 53 concrete poles 12-14 m (taper 1/75): `Streets_Poles` shafts + sleeves; `Streets_Poles_detail` arms, insulators, LV racks, transformers, cut-outs, comms brackets, slack coils, step bolts, plates, guy wires |
+| Streets_Wires | 44 994 | 646 cables (173 spans): HV on the insulators, LV from the racks, telecom bundles (6-sided) with closures, 2-cable service drops to every core house |
 | Streets_Lamps | 5 422 | 22 curved-arm LED heads (cool, emissive) on their poles, 14 dark-green lantern posts with 3 warm lanterns |
 | Streets_Backdrop | 1 962 | the five backdrop roads (asphalt, pavements, lines) |
 | Streets_GroundBase | 572 | flat base ground (y -0.08) over `bounds.world`, 40 m tiles |
-| **Total** | **93 481** | (kit pieces are instanced on top) |
+| **Total** | **358 969** | (kit pieces are instanced on top) |
 
 Objects per chunk are split by footstep surface for the unity builder (one collider = one surface): `Streets_Ground_Lots`
 (hard lots) + `_1` (railway land, dirt), `Streets_Walls` + `_1` (board fences, Wood), `Streets_Railway` (ballast) +
@@ -120,13 +130,13 @@ is generic: 月極・時間貸 駐車場, 24時間 営業, 精算機, つめた�
 
 ## Simplifications
 
-- Covered U-gutters only (cover slabs, every 4th a grate, by texture); no open trough sections.
+- Covered U-gutters only (lids, every 12th a steel grating over a dark trough); no open trough sections. Backdrop roads keep the old strip.
 - Junction corners are a circular asphalt pad, not kerb radii; pavements end square where another road enters.
 - Wires: 4-sided tubes (11 mm power, 18 mm telecom, 9 mm drops), parabolic sag; cable `i` of a span uses attachment slot
   `i` at both poles (crossarm insulators first, then telecom slots 4.8 m below the top).
 - Railway: no droppers, no platforms; flat 0.6 m sleeper spacing over the whole 680 m line.
 - Cars: two kei bodies + one minivan shape, side glass as flat panels, wheels as discs on the body side with dark arches.
-- Vending machines, pay machine, post box: detail in the texture on simple boxes.
+- Pay machine, post box: detail in the texture on simple boxes (vending machines are modelled since U1).
 
 ## Deviations / decisions (one line each, for DECISIONS W rows)
 

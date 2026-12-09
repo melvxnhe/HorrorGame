@@ -28,6 +28,13 @@ VIEWS = {
     "r122e": (95.0, -17.0, 1.6, 105.0, 3.0, 60.0),     # W§3.4 Route 122 east: mixed frontage
     "hall": (300.0, -3.0, 1.6, 150.0, 4.0, 60.0),      # W§3.6 community hall with café (P9)
     "aerial": (120.0, -150.0, 120.0, 20.0, -32.0, 60.0),
+    # U1 asset upgrade before/after views (Tools/world/upgrade/buildings_U1.md), eye height 1.6 m
+    "u1_facade": (-11.5, 1.1, 1.6, 191.2, 12.0, 60.0),   # A house b_r122s_00 (hip tile), 5 m from its front
+    "u1_eaves": (201.5, -34.4, 1.6, 292.0, 16.0, 60.0),  # Route 122 north houses, roof edges against the sky
+    "u1_apartment": (50.4, -3.2, 1.6, 191.2, 10.0, 60.0),  # E block b_r122s_03 from across the road
+    "u1_shop": (39.9, -7.4, 1.6, 196.0, 7.0, 60.0),      # C shop fronts b_r122s_02 / b_r122s_01
+    "u1_street": (60.0, -12.0, 1.6, 101.0, 3.0, 60.0),   # Route 122 looking east, mixed frontage
+    "u1_roofedge": (-14.6, 0.8, 1.6, 188.0, 36.0, 60.0),  # eave corner of the hip-tile house b_r122s_00, looking up
 }
 
 

@@ -120,9 +120,78 @@ def memorial(mb, xf):
     NL.add_poly(mb, [b[0], a[0], a[2], b[2]], "IW_Nature_Stone")
 
 
+GRAVEL_R = 3.0      # shrine forecourt gravel radius (U1 ground variety)
+
+
+def _terrain_mesh(M):
+    """CDT of the mound outline (1 m grid) with a constrained circle around the shrine, so the gravel forecourt gets a clean
+    round edge (no 1 m triangle stairs)."""
+    from mathutils.geometry import delaunay_2d_cdt
+    poly = [tuple(p) for p in M.outline]
+    if NL.signed_area(poly) < 0:
+        poly = poly[::-1]
+    bnd = NL.resample(poly, 1.0)
+    pts = [Vector(p) for p in bnd]
+    n_b = len(pts)
+    circ = []
+    for k in range(40):
+        a = 2 * math.pi * k / 40
+        q = (M.shrine.x + math.cos(a) * GRAVEL_R, M.shrine.y + math.sin(a) * GRAVEL_R)
+        if NL.inside(q, poly) and min(NL.seg_dist(q, poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly))) > 0.4:
+            circ.append(q)
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    x = min(xs) + 0.5
+    while x < max(xs):
+        y = min(ys) + 0.5
+        while y < max(ys):
+            if NL.inside((x, y), poly) and min(NL.seg_dist((x, y), poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly))) > 0.4 \
+                    and abs((Vector((x, y)) - M.shrine).length - GRAVEL_R) > 0.3:
+                pts.append(Vector((x, y)))
+            y += 1.0
+        x += 1.0
+    c0 = len(pts)
+    pts += [Vector(q) for q in circ]
+    edges = [(c0 + i, c0 + (i + 1) % len(circ)) for i in range(len(circ))] if len(circ) == 40 else []
+    res = delaunay_2d_cdt(pts, edges, [list(range(n_b))], 1, 1e-6)
+    verts, faces = res[0], res[2]
+    out = []
+    for f in faces:
+        a, b, c = verts[f[0]], verts[f[1]], verts[f[2]]
+        if (b - a).cross(c - a) < 0:
+            f = [f[0], f[2], f[1]]
+        out.append(f)
+    return [tuple(v) for v in verts], out
+
+
+def ground_material(M, c, noise):
+    """Mound ground variety (U1, task D): gravel forecourt in front of the shrine, worn bare earth along the steps and at the
+    memorial, moss on the shaded north / north-east slope and in hollows, leaf litter elsewhere."""
+    q = Vector(c)
+    if (q - M.shrine).length < GRAVEL_R - 0.05:
+        return "IW_Nature_Gravel"
+    rel = q - M.stairs_from
+    t = rel.dot(M.stair_dir)
+    lat = abs(rel.x * M.stair_dir.y - rel.y * M.stair_dir.x)
+    if (-1.0 < t < M.stair_run + 1.5 and lat < 1.5 + 0.5 * noise(c, 0.7)) or (q - M.memorial).length < 2.2 + 0.4 * noise(c, 0.9):
+        return "IW_Nature_Soil"
+    e = 0.4
+    dx = M.height((c[0] + e, c[1])) - M.height((c[0] - e, c[1]))
+    dy = M.height((c[0], c[1] + e)) - M.height((c[0], c[1] - e))
+    north = (-dy) / (2 * e)            # slope falling to the north (normal points north) -> shaded
+    if north * 0.8 + 0.6 * noise(c, 0.25) > 0.55:
+        return "IW_Nature_MossGround"
+    return "IW_Nature_LeafLitter"
+
+
 def build_terrain(mb, M):
-    pts, tris = NL.triangulate(M.outline, interior_step=1.0, boundary_step=1.0)
+    pts, tris = _terrain_mesh(M)
     hs = [M.height(p) + 0.02 for p in pts]
+    rng = random.Random("nature:mound:groundvariety")
+    terms = [(rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0.7, 1.3)) for _ in range(3)]
+
+    def noise(p, f):
+        return sum(math.sin(p[0] * f * k + a) * math.cos(p[1] * f * k * 1.1 + b) for a, b, k in terms) / 3.0
 
     def nrm(p):
         e = 0.35
@@ -131,8 +200,24 @@ def build_terrain(mb, M):
         return tuple(Vector((-dx / (2 * e), -dy / (2 * e), 1)).normalized())
     ns = [nrm(p) for p in pts]
     idx = [mb.v((p[0], p[1], h)) for p, h in zip(pts, hs)]
+    counts = {}
     for t in tris:
-        mb.face([idx[i] for i in t], [(pts[i][0], pts[i][1]) for i in t], "IW_Nature_LeafLitter", [ns[i] for i in t])
+        c = (sum(pts[i][0] for i in t) / 3, sum(pts[i][1] for i in t) / 3)
+        mat = ground_material(M, c, noise)
+        counts[mat] = counts.get(mat, 0) + 1
+        mb.face([idx[i] for i in t], [(pts[i][0], pts[i][1]) for i in t], mat, [ns[i] for i in t])
+    # edging stones around the gravel forecourt (hide the material seam, typical shrine detail)
+    for k in range(28):
+        a = 2 * math.pi * (k + 0.5) / 28
+        q = (M.shrine.x + math.cos(a) * GRAVEL_R, M.shrine.y + math.sin(a) * GRAVEL_R)
+        rel = Vector(q) - M.stairs_from
+        if abs(rel.x * M.stair_dir.y - rel.y * M.stair_dir.x) < 0.9 and rel.dot(M.stair_dir) < M.stair_run + 1.0:
+            continue          # leave the stair top open
+        if not NL.inside(q, M.outline):
+            continue
+        z = M.height(q) + 0.02
+        NL.add_box(mb, (q[0], q[1], z + 0.02), (0.62, 0.14, 0.12), "IW_Nature_Stone", rot=a + math.pi / 2, scale=0.5)
+    wlib.log("mound ground faces", counts)
 
 
 def build_wall(mb, M, lay):

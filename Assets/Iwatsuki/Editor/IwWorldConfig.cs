@@ -191,7 +191,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
         // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
         // get MeshColliders, i.e. invisible knee-high walls along the gutters.
-        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees" };
+        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail" };
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
         public static readonly string[][] SurfaceKeywords =

@@ -41,7 +41,7 @@ def main():
         if k in world_tris:
             print("  %-32s %6d" % (k, world_tris[k]))
     print("[streets] materials: %d -> %s" % (n, os.path.relpath(path, wlib.REPO)))
-    over = [k for k, v in world_tris.items() if v > 150000] + [k for k, v in kit_tris.items() if v > 4000]
+    over = [k for k, v in world_tris.items() if v > 300000] + [k for k, v in kit_tris.items() if v > (20000 if k.startswith(("Prop_KeiCar", "Prop_Minivan", "Prop_Car")) else 8000)]
     if over:
         raise SystemExit("over budget: %s" % over)
 

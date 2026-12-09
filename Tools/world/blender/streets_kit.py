@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
 from streets_lib import MB  # noqa: E402
 import wlib  # noqa: E402
+import streets_cars  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 KIT = wlib.KIT_DIR
@@ -53,92 +54,6 @@ def wheel(m, hw, y, r, sgn, sides=10, hub="IW_Car_Wheel"):
     m.disc((x + sgn * 0.002, y, r + 0.02), (sgn, 0, 0), r * 1.14, sides, "IW_Car_Trim", up=(0, 0, 1))
     m.disc((x + sgn * 0.005, y, r), (sgn, 0, 0), r, sides, "IW_Prop_Rubber", up=(0, 0, 1))
     m.disc((x + sgn * 0.007, y, r), (sgn, 0, 0), r * 0.6, sides, hub, up=(0, 0, 1))
-
-
-# ------------------------------------------------------------------------------------------------ cars (W§5 'Cars')
-def car(kind="kei_a"):
-    m = MB()
-    B, G, T, P = "IW_Car_Body", "IW_Car_Glass", "IW_Car_Trim", "IW_Car_Parts"
-    if kind == "minivan":
-        L, Wd, wr, wb = 4.7, 1.70, 0.32, 1.45
-        low = [(-2.25, 0.24), (2.25, 0.24), (2.35, 0.36), (2.35, 1.02), (2.3, 1.05), (-1.5, 1.05), (-2.1, 0.97),
-               (-2.33, 0.82), (-2.35, 0.36)]
-        gh = [(-1.5, 1.05), (2.32, 1.05), (2.32, 1.72), (2.2, 1.85), (-0.8, 1.85), (-0.95, 1.78)]
-        plate_uv = (0.5, 0.0, 1.0, 0.5)
-        ghm = None
-    elif kind == "kei_b":
-        L, Wd, wr, wb = 3.4, 1.475, 0.28, 1.2
-        low = [(-1.62, 0.22), (1.62, 0.22), (1.70, 0.32), (1.70, 0.96), (1.64, 0.98), (-1.0, 0.98), (-1.56, 0.91),
-               (-1.69, 0.8), (-1.70, 0.32)]
-        gh = [(-1.0, 0.98), (1.66, 0.98), (1.62, 1.22), (1.22, 1.55), (-0.38, 1.56), (-0.55, 1.52)]
-        plate_uv = (0.0, 0.0, 0.5, 0.5)
-        ghm = [None, B, G, B, B, G]
-    else:
-        L, Wd, wr, wb = 3.4, 1.475, 0.28, 1.2
-        low = [(-1.62, 0.22), (1.62, 0.22), (1.70, 0.32), (1.70, 0.98), (1.66, 1.0), (-1.02, 1.0), (-1.58, 0.93),
-               (-1.69, 0.82), (-1.70, 0.32)]
-        gh = [(-1.02, 1.0), (1.68, 1.0), (1.68, 1.62), (1.6, 1.72), (-0.6, 1.72), (-0.74, 1.67)]
-        plate_uv = (0.0, 0.0, 0.5, 0.5)
-        ghm = None
-    hw = Wd / 2
-    ghm = ghm if kind == "kei_b" else [None, G, B, B, B, G]
-    # lower body: bottom edge dark trim, the belt-line edge under the cabin skipped, the rest body colour
-    zbot, zbelt = low[0][1], gh[0][1]
-    lm = []
-    for i in range(len(low)):
-        (ya, za), (yb_, zb_) = low[i], low[(i + 1) % len(low)]
-        lm.append(T if za == zbot and zb_ == zbot else (None if za == zbelt and zb_ == zbelt and min(ya, yb_) <= gh[0][0] + 1e-6
-                                                         and max(ya, yb_) >= gh[1][0] - 0.1 else B))
-    prism_x(m, low, -hw, hw, B, lm)
-    # cabin (greenhouse), slightly narrower: windscreen and rear glass, roof in body colour, side glass on the caps
-    gw = hw - 0.05
-    prism_x(m, gh, -gw, gw, G, ghm)
-    yb = (gh[0][0] + gh[1][0]) * 0.5 - 0.15
-    zb = gh[0][1]
-
-    def top_z(y):
-        best = zb
-        for i in range(1, len(gh)):
-            (ya, za), (yb2, zb2) = gh[i], gh[(i + 1) % len(gh)]
-            lo, hi = min(ya, yb2), max(ya, yb2)
-            if lo <= y <= hi and hi - lo > 1e-6:
-                best = max(best, za + (zb2 - za) * (y - ya) / (yb2 - ya))
-        return best
-    # B and D pillars (body colour, just outside the side glass)
-    for x in (-gw - 0.004, gw + 0.004):
-        sgn = 1 if x > 0 else -1
-        for y0, y1 in ((yb - 0.07, yb + 0.07), (gh[1][0] - 0.26, gh[1][0] - 0.02)):
-            p = [(x, y0, zb), (x, y1, zb), (x, y1, top_z(y1) - 0.01), (x, y0, top_z(y0) - 0.01)]
-            m.face(p if sgn > 0 else list(reversed(p)), B)
-    # bumpers, lights, blank plates (no badges, no numbers)
-    yf, yr = -L / 2, L / 2
-    m.box((0, yf - 0.03, 0.34), (Wd - 0.04, 0.08, 0.22), T)
-    m.box((0, yr + 0.03, 0.34), (Wd - 0.04, 0.08, 0.22), T)
-    zl = low[-1][1] - 0.02
-    for sx in (-1, 1):
-        m.panel((sx * (hw - 0.17), yf - 0.004, zl), (1, 0, 0), (0, 0, 1), 0.24, 0.12, P, uv=(0.02, 0.52, 0.48, 0.98))
-        m.panel((sx * (hw - 0.1), yr + 0.004, 0.95 if kind != "kei_b" else 0.85), (-1, 0, 0), (0, 0, 1), 0.12, 0.3, P,
-                uv=(0.52, 0.52, 0.98, 0.98))
-    m.panel((0, yf - 0.075, 0.38), (1, 0, 0), (0, 0, 1), 0.33, 0.165, P, uv=plate_uv)
-    m.panel((0, yr + 0.075, 0.55), (-1, 0, 0), (0, 0, 1), 0.33, 0.165, P, uv=plate_uv)
-    # mirrors, sill trim, door seams and handles, grille
-    for sx in (-1, 1):
-        m.box((sx * (hw + 0.07), gh[0][0] + 0.12, zb + 0.08), (0.12, 0.05, 0.1), B)
-        m.box((sx * (hw + 0.07), gh[0][0] + 0.09, zb + 0.02), (0.03, 0.03, 0.05), T)
-        x = sx * (hw + 0.002)
-        q = [(x, -L / 2 + 0.12, 0.23), (x, L / 2 - 0.12, 0.23), (x, L / 2 - 0.12, 0.33), (x, -L / 2 + 0.12, 0.33)]
-        m.face(q if sx > 0 else q[::-1], T)
-        seams = [gh[0][0] + 0.12, yb, yb + (1.0 if kind != "minivan" else 1.45)]
-        for ys in seams:
-            q = [(x, ys - 0.006, 0.34), (x, ys + 0.006, 0.34), (x, ys + 0.006, zb - 0.01), (x, ys - 0.006, zb - 0.01)]
-            m.face(q if sx > 0 else q[::-1], T)
-        for ys in seams[1:]:
-            m.box((sx * (hw + 0.008), ys - 0.12, zb - 0.13), (0.016, 0.13, 0.03), T)
-    m.panel((0, yf - 0.003, zl - 0.17), (1, 0, 0), (0, 0, 1), Wd - 0.5, 0.12, T)
-    for y in (-wb, wb):
-        for sx in (-1, 1):
-            wheel(m, hw, y, wr, sx, sides=14)
-    return m
 
 
 # ------------------------------------------------------------------------------------------------ bicycles (W§5)
@@ -183,41 +98,64 @@ def bicycle(m=None, at=(0, 0), rot=0.0, lite=False):
 
 
 # ------------------------------------------------------------------------------------------------ signals (W§5)
+def visor(m, x, y, z, r, depth, mat="IW_Signal_Housing", axis_y=-1):
+    """U1: open-bottom hood over a lens (top + two sides, real 3 mm sheet thickness shown on the front edge)."""
+    yc = y + axis_y * depth / 2
+    m.box((x, yc, z + r + 0.02), (2 * r + 0.06, depth, 0.006), mat, bottom=True)
+    for sx in (-1, 1):
+        m.box((x + sx * (r + 0.03), yc, z + 0.02), (0.006, depth, 2 * r), mat, top=False)
+
+
 def traffic_signal_arm(arm=5.25, side=1):
     """Pole with a horizontal arm (+X, or -X when side=-1) and a horizontal 3-lamp head facing -Y.
-    Lenses left to right as seen by the driver: green, amber, red (Japan)."""
+    Lenses left to right as seen by the driver: green, amber, red (Japan). U1: tapered pole on a base flange, top cap,
+    tapered arm with an end cap, chamfered housing, open hood visors, lens rims, back plate on brackets."""
     m = MB()
     H = 6.0
-    m.cyl((0, 0, 0), (0, 0, H), 0.11, 10, "IW_Prop_SteelGrey", r1=0.09)
-    m.cyl((0, 0, 5.45), (side * arm, 0, 5.45), 0.06, 6, "IW_Prop_SteelGrey", r1=0.045)
-    m.cyl((0, 0, 4.6), (side * arm * 0.4, 0, 5.43), 0.03, 4, "IW_Prop_SteelGrey")  # brace
+    m.lathe((0, 0, 0), [(0.2, 0.0), (0.2, 0.025), (0.13, 0.03), (0.12, 0.25), (0.11, 0.3), (0.09, H), (0.095, H + 0.01),
+                        (0.06, H + 0.08), (0.001, H + 0.09)], 12, "IW_Prop_SteelGrey", cap_top=False)
+    m.cyl((0, 0, 5.45), (side * arm, 0, 5.45), 0.07, 8, "IW_Prop_SteelGrey", r1=0.045, cap1=True)
+    m.cyl((0, 0, 5.45), (side * 0.05, 0, 5.45), 0.1, 8, "IW_Prop_SteelGrey", cap1=False)
+    m.cyl((0, 0, 4.6), (side * arm * 0.4, 0, 5.43), 0.03, 6, "IW_Prop_SteelGrey")  # brace
     hx = side * (arm - 0.55)
     hz = 5.12
-    m.box((hx, 0.0, hz), (1.25, 0.26, 0.42), "IW_Signal_Housing", bottom=True)
-    m.box((hx, 0.0, hz + 0.25), (0.04, 0.04, 0.12), "IW_Prop_SteelGrey")
+    out = chamfer_rect(hx - 0.625, hx + 0.625, -0.13, 0.13, 0.04)
+    pts3 = [(x, y) for x, y in out]
+    prism_z(m, pts3, hz - 0.21, hz + 0.21, "IW_Signal_Housing", top=True, bottom=True)
+    m.box((hx, 0.0, hz + 0.27), (0.06, 0.06, 0.12), "IW_Prop_SteelGrey")
     for k, nm in enumerate(("IW_Signal_Green_On", "IW_Signal_Amber_Off", "IW_Signal_Red_Off")):
         x = hx + (-0.4 + 0.4 * k)
-        m.disc((x, -0.135, hz), (0, -1, 0), 0.15, 12, nm)
-        m.box((x, -0.27, hz + 0.17), (0.34, 0.27, 0.02), "IW_Signal_Housing", bottom=True)   # visor
-    m.box((hx, 0.16, hz), (1.4, 0.03, 0.56), "IW_Prop_PlasticBlack", bottom=True)          # back plate
+        m.disc((x, -0.142, hz), (0, -1, 0), 0.15, 16, nm)
+        m.lathe((x, -0.13, hz), [(0.17, 0.0), (0.17, 0.012), (0.152, 0.012)], 16, "IW_Prop_PlasticBlack", axis=(0, -1, 0), cap_top=False)
+        visor(m, x, -0.142, hz, 0.15, 0.24)
+    m.box((hx, 0.2, hz), (1.4, 0.02, 0.56), "IW_Prop_PlasticBlack", bottom=True)          # back plate
+    for bx in (-0.4, 0.4):
+        m.box((hx + bx, 0.16, hz), (0.05, 0.06, 0.05), "IW_Prop_SteelGrey")
     return m
 
 
 def ped_signal():
     m = MB()
-    m.cyl((0, 0, 0), (0, 0, 3.4), 0.08, 8, "IW_Prop_SteelGrey")
-    m.box((0, -0.2, 2.9), (0.44, 0.24, 0.92), "IW_Signal_Housing", bottom=True)
+    m.lathe((0, 0, 0), [(0.15, 0.0), (0.15, 0.02), (0.09, 0.025), (0.08, 3.4), (0.085, 3.41), (0.05, 3.46), (0.001, 3.47)], 10,
+            "IW_Prop_SteelGrey", cap_top=False)
+    prism_z(m, chamfer_rect(-0.22, 0.22, -0.32, -0.08, 0.03), 2.44, 3.36, "IW_Signal_Housing", top=True, bottom=True)
     m.box((0, -0.06, 2.9), (0.1, 0.1, 0.3), "IW_Prop_SteelGrey")
     for z, nm in ((3.12, "IW_PedSignal_Red_On"), (2.68, "IW_PedSignal_Green_Off")):
         m.panel((0, -0.322, z), (1, 0, 0), (0, 0, 1), 0.38, 0.38, nm)
-        m.box((0, -0.43, z + 0.2), (0.42, 0.22, 0.02), "IW_Signal_Housing", bottom=True)
+        m.box((0, -0.43, z + 0.2), (0.42, 0.22, 0.006), "IW_Signal_Housing", bottom=True)
+        for sx in (-1, 1):
+            m.box((sx * 0.21, -0.43, z + 0.03), (0.006, 0.22, 0.34), "IW_Signal_Housing", top=False)
+    for zb in (2.6, 3.2):
+        m.lathe((0, 0, zb), [(0.088, 0.0), (0.088, 0.05)], 10, "IW_Prop_SteelGrey", cap_top=False)
     return m
 
 
 def curve_mirror(n=1):
+    """カーブミラー (U1): orange pole with cap, clamp bands, convex mirror with a deep orange back shell and a short hood."""
     m = MB()
     H = 3.3
-    m.cyl((0, 0, 0), (0, 0, H), 0.038, 8, "IW_Prop_Orange")
+    m.lathe((0, 0, 0), [(0.038, 0.0), (0.038, H), (0.044, H + 0.005), (0.044, H + 0.04), (0.001, H + 0.05)], 10, "IW_Prop_Orange",
+            cap_top=False)
     z = 2.85
     yaws = [0.0] if n == 1 else [-0.45, 0.45]
     if n == 2:
@@ -225,9 +163,15 @@ def curve_mirror(n=1):
     for k, yaw in enumerate(yaws):
         ox = 0.0 if n == 1 else (-0.55 if k == 0 else 0.55)
         nrm = Vector((math.sin(yaw), -math.cos(yaw), -0.08)).normalized()
-        c = Vector((ox, 0, z)) + nrm * 0.12
-        m.disc(c, nrm, 0.4, 16, "IW_Prop_Mirror", depth=0.08, rim_mat="IW_Prop_Orange")
-        m.disc(c - nrm * 0.01, nrm, 0.45, 16, "IW_Prop_Orange")  # rim ring behind the glass edge
+        c = Vector((ox, 0, z)) + nrm * 0.14
+        m.disc(c + nrm * 0.012, nrm, 0.4, 20, "IW_Prop_Mirror")
+        m.lathe(c - nrm * 0.07, [(0.2, 0.0), (0.36, 0.03), (0.42, 0.06), (0.43, 0.08), (0.43, 0.095), (0.405, 0.088)], 20, "IW_Prop_Orange",
+                axis=tuple(nrm), cap_top=False, cap_bottom=True)
+        m.lathe(c + nrm * 0.08, [(0.43, 0.0), (0.43, 0.06)], 20, "IW_Prop_Orange", axis=tuple(nrm), cap_top=False, mats=["IW_Prop_Orange"])
+        m.lathe(c + nrm * 0.08, [(0.425, 0.06), (0.425, 0.0)], 20, "IW_Prop_Orange", axis=tuple(nrm), cap_top=False)
+        m.cyl((ox, 0, z), tuple(c - nrm * 0.07), 0.03, 6, "IW_Prop_Orange")
+    for zb in (z - 0.1, z + 0.12):
+        m.lathe((0, 0, zb), [(0.046, 0.0), (0.046, 0.05)], 10, "IW_Prop_Orange", cap_top=True)
     return m
 
 
@@ -266,14 +210,156 @@ def crossing_lights():
 
 
 # ------------------------------------------------------------------------------------------------ vending, store sign
-def vending(front="Red"):
+def prism_z(m, pts, z0, z1, mat, top=True, bottom=False, side_mats=None):
+    """Vertical prism from a counter-clockwise 2D outline (x, y) between z0 and z1 (U1: chamfered cabinets, posts)."""
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        mt = side_mats[i] if side_mats else mat
+        if mt is None:
+            continue
+        (xa, ya), (xb, yb) = pts[i], pts[j]
+        m.face([(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], mt, None)
+    if top:
+        m.face([(x, y, z1) for x, y in pts], mat, None)
+    if bottom:
+        m.face([(x, y, z0) for x, y in reversed(pts)], mat, None)
+
+
+def chamfer_rect(x0, x1, y0, y1, c):
+    """Counter-clockwise rectangle outline with 45-degree chamfers of size c on the four corners."""
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+
+
+def contact_shadow(m, x0, x1, y0, y1, reach=0.22, z=0.004):
+    """U1 (RESEARCH 5 item 15): four mitred transparent strips around a footprint, dark at the object (v 0) fading out (v 1)."""
+    o = reach
+    inner = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    outer = [(x0 - o, y0 - o), (x1 + o, y0 - o), (x1 + o, y1 + o), (x0 - o, y1 + o)]
+    for i in range(4):
+        j = (i + 1) % 4
+        L = math.hypot(inner[j][0] - inner[i][0], inner[j][1] - inner[i][1])
+        m.face([(outer[i][0], outer[i][1], z), (outer[j][0], outer[j][1], z), (inner[j][0], inner[j][1], z), (inner[i][0], inner[i][1], z)],
+               "IW_Contact_Shadow", [(0, 1), (L / 2, 1), (L / 2, 0), (0, 0)])
+
+
+def vending(front="Red", bins=0):
+    """Drink vending machine (RESEARCH 3.5, U1): 1.0 x 0.74 x 1.83 m cabinet with chamfered edges on a set-back plinth, a separate
+    100 mm door slab with the lit display recessed 70 mm behind a clear panel in three stepped rows (cans + sloped button strips),
+    raised coin / note panel, recessed dark product outlet with a smoked flap, side louvres, top cap, contact shadow.
+    UVs reuse the front atlas (1000 x 1830 px = 1.0 x 1.83 m: z = 1.83 - y / 1000). bins = +1 / -1 adds two recycle bins on +X / -X."""
     m = MB()
-    w, d, h = 1.0, 0.78, 1.83
-    m.box((0, 0, h / 2), (w, d, h), "IW_Vend_Body_" + front,
-          mats={"front": ("IW_Vend_Front_" + front, [(0, 0), (1, 0), (1, 1), (0, 1)])})
-    m.box((0, -0.05, h + 0.03), (w + 0.04, d + 0.02, 0.06), "IW_Vend_Body_" + front)
-    m.box((0, 0, 0.03), (w - 0.04, d - 0.04, 0.06), "IW_Prop_PlasticBlack")
+    FR, BD = "IW_Vend_Front_" + front, "IW_Vend_Body_" + front
+    W, D, H = 1.0, 0.74, 1.83
+    y0, yd = -D / 2, -D / 2 + 0.1          # door front, cabinet front
+
+    def UV(x, z):
+        return (x + 0.5, z / H)
+
+    def frontq(xa, xb, za, zb, mat, y=y0, uv=True):
+        m.face([(xa, y, za), (xb, y, za), (xb, y, zb), (xa, y, zb)], mat,
+               [UV(xa, za), UV(xb, za), UV(xb, zb), UV(xa, zb)] if uv else None)
+    # plinth (set back 20 mm) and the cabinet (chamfered vertical edges, dark front behind the door gap)
+    m.box((0, 0.01, 0.035), (W - 0.04, D - 0.06, 0.07), "IW_Prop_PlasticBlack")
+    out = chamfer_rect(-W / 2, W / 2, yd, D / 2, 0.015)
+    prism_z(m, out, 0.07, H, BD, top=True, side_mats=["IW_Vend_Dark"] + [BD] * 7)
+    m.box((0, 0.0, H + 0.02), (W + 0.02, D + 0.01, 0.04), BD, bottom=True)
+    # door slab: sides / top / bottom in body colour, inset 10 mm from the cabinet sides
+    xl, xr, zb, zt = -W / 2 + 0.01, W / 2 - 0.01, 0.08, H - 0.03
+    for (pa, pb) in (((xl, yd, zb), (xl, y0, zb)), ((xr, y0, zb), (xr, yd, zb))):
+        m.face([pa, pb, (pb[0], pb[1], zt), (pa[0], pa[1], zt)], BD, None)
+    m.face([(xl, y0, zt), (xr, y0, zt), (xr, yd, zt), (xl, yd, zt)], BD, None)
+    m.face([(xl, yd, zb), (xr, yd, zb), (xr, y0, zb), (xl, y0, zb)], BD, None)
+    # door front bands (display opening x -0.44..0.44, z 0.83..1.74; outlet x -0.3..0.3, z 0.16..0.36)
+    dx, dz0, dz1 = 0.44, 0.83, 1.74
+    frontq(xl, xr, dz1, zt, FR)                         # lit header band つめた～い (atlas y 20-85)
+    frontq(xl, -dx, dz0, dz1, BD, uv=False)
+    frontq(dx, xr, dz0, dz1, BD, uv=False)
+    frontq(xl, xr, 0.36, dz0, BD, uv=False)
+    frontq(xl, -0.3, 0.16, 0.36, BD, uv=False)
+    frontq(0.3, xr, 0.16, 0.36, BD, uv=False)
+    frontq(xl, xr, zb, 0.16, BD, uv=False)
+    # display box: white reveals, clear panel 10 mm behind the door face, three stepped rows
+    yg, yb = y0 + 0.012, y0 + 0.08
+    for (pa, pb) in (((-dx, y0, dz0), (-dx, yb, dz0)), ((dx, yb, dz0), (dx, y0, dz0))):
+        m.face([pa, pb, (pb[0], pb[1], dz1), (pa[0], pa[1], dz1)], "IW_Prop_PlasticWhite", None)
+    m.face([(-dx, yb, dz1), (dx, yb, dz1), (dx, y0, dz1), (-dx, y0, dz1)], "IW_Prop_PlasticWhite", None)
+    m.face([(-dx, y0, dz0), (dx, y0, dz0), (dx, yb, dz0), (-dx, yb, dz0)], "IW_Prop_PlasticWhite", None)
+    m.face([(-dx, yg, dz0), (dx, yg, dz0), (dx, yg, dz1), (-dx, yg, dz1)], "IW_Vend_Glass", None)
+    zpx = lambda ypx: H - ypx / 1000.0  # noqa: E731
+    top_z = dz1
+    for row in range(3):
+        r0 = 120 + row * 295
+        zc_top, zc_bot = zpx(r0), zpx(r0 + 210)          # cans
+        zs_back, zs_front = zc_bot, zpx(r0 + 280)         # button strip, sloped forward
+        frontq(-dx, dx, zc_bot, top_z, FR, y=yb)
+        ys = yg + 0.02
+        m.face([(-dx, ys, zs_front), (dx, ys, zs_front), (dx, yb, zs_back), (-dx, yb, zs_back)], FR,
+               [UV(-dx, zpx(r0 + 275)), UV(dx, zpx(r0 + 275)), UV(dx, zpx(r0 + 210)), UV(-dx, zpx(r0 + 210))])
+        nxt = zpx(r0 + 295) if row < 2 else dz0
+        m.face([(-dx, ys, nxt), (dx, ys, nxt), (dx, ys, zs_front), (-dx, ys, zs_front)], "IW_Prop_PlasticWhite", None)
+        m.face([(-dx, yb, nxt), (dx, yb, nxt), (dx, ys, nxt), (-dx, ys, nxt)], "IW_Prop_PlasticWhite", None)
+        top_z = nxt
+    # coin / note panel (atlas x 640-940, y 1060-1380), raised 25 mm, with a coin-return cup
+    cx0, cx1, cz0, cz1 = 0.14, 0.44, zpx(1380), zpx(1060)
+    yc = y0 - 0.025
+    m.face([(cx0, yc, cz0), (cx1, yc, cz0), (cx1, yc, cz1), (cx0, yc, cz1)], FR, [UV(cx0, cz0), UV(cx1, cz0), UV(cx1, cz1), UV(cx0, cz1)])
+    for (pa, pb) in (((cx0, y0, cz0), (cx0, yc, cz0)), ((cx1, yc, cz0), (cx1, y0, cz0))):
+        m.face([pa, pb, (pb[0], pb[1], cz1), (pa[0], pa[1], cz1)], "IW_Prop_SteelDark", None)
+    m.face([(cx0, yc, cz1), (cx1, yc, cz1), (cx1, y0, cz1), (cx0, y0, cz1)], "IW_Prop_SteelDark", None)
+    m.face([(cx0, y0, cz0), (cx1, y0, cz0), (cx1, yc, cz0), (cx0, yc, cz0)], "IW_Prop_SteelDark", None)
+    m.box((0.29, y0 - 0.02, 0.4), (0.12, 0.04, 0.06), "IW_Prop_SteelDark", bottom=True)
+    # selection placard (atlas x 60-600, y 1060-1380), 5 mm proud
+    px0, px1 = -0.44, 0.1
+    m.face([(px0, y0 - 0.005, cz0), (px1, y0 - 0.005, cz0), (px1, y0 - 0.005, cz1), (px0, y0 - 0.005, cz1)], FR,
+           [UV(px0, cz0), UV(px1, cz0), UV(px1, cz1), UV(px0, cz1)])
+    # product outlet: dark pocket 140 mm deep with a smoked flap hinged at the top
+    ox, oz0, oz1, od = 0.3, 0.16, 0.36, 0.14
+    for (pa, pb) in (((-ox, y0, oz0), (-ox, y0 + od, oz0)), ((ox, y0 + od, oz0), (ox, y0, oz0))):
+        m.face([pa, pb, (pb[0], pb[1], oz1), (pa[0], pa[1], oz1)], "IW_Vend_Dark", None)
+    m.face([(-ox, y0 + od, oz1), (ox, y0 + od, oz1), (ox, y0, oz1), (-ox, y0, oz1)], "IW_Vend_Dark", None)
+    m.face([(-ox, y0, oz0), (ox, y0, oz0), (ox, y0 + od, oz0), (-ox, y0 + od, oz0)], "IW_Vend_Dark", None)
+    m.face([(-ox, y0 + od, oz0), (ox, y0 + od, oz0), (ox, y0 + od, oz1), (-ox, y0 + od, oz1)], "IW_Vend_Dark", None)
+    m.face([(-ox + 0.01, y0 + 0.02, oz1 - 0.01), (ox - 0.01, y0 + 0.02, oz1 - 0.01), (ox - 0.01, y0 + 0.09, oz0 + 0.03),
+            (-ox + 0.01, y0 + 0.09, oz0 + 0.03)][::-1], "IW_Car_Glass", None)
+    # side louvres low at the back (both sides): dark backing + 7 slats
+    for sg in (-1, 1):
+        x = sg * (W / 2 + 0.002)
+        q = [(x, 0.12, 0.12), (x, 0.34, 0.12), (x, 0.34, 0.44), (x, 0.12, 0.44)]
+        m.face(q if sg > 0 else q[::-1], "IW_Vend_Dark", None)
+        for k in range(7):
+            z = 0.14 + k * 0.044
+            m.box((sg * (W / 2 + 0.008), 0.23, z), (0.012, 0.22, 0.012), BD)
+    # anti-tip bracket to the wall behind
+    m.box((0, D / 2 + 0.02, H - 0.1), (0.3, 0.04, 0.03), "IW_Prop_SteelGrey")
+    contact_shadow(m, -W / 2 + 0.02, W / 2 - 0.02, -D / 2 + 0.03, D / 2 - 0.01)
+    if bins:
+        for k in range(2):
+            recycle_bin(m, bins * (W / 2 + 0.24 + 0.4 * k), -D / 2 + 0.22)
     return m
+
+
+def recycle_bin(m, x, y):
+    """Recycle bin beside the machines (RESEARCH 3.5): 0.36 x 0.36 x 0.86, blue body, white sloped lid with two round holes."""
+    w = 0.36
+    prism_z(m, chamfer_rect(x - w / 2, x + w / 2, y - w / 2, y + w / 2, 0.02), 0.0, 0.72, "IW_Vend_BinBlue")
+    yf, yb = y - w / 2 - 0.01, y + w / 2 + 0.01
+    zf, zb = 0.78, 0.88
+    P = [(x - w / 2 - 0.01, yf, 0.72), (x + w / 2 + 0.01, yf, 0.72), (x + w / 2 + 0.01, yf, zf), (x - w / 2 - 0.01, yf, zf)]
+    m.face(P, "IW_Prop_PlasticWhite", None)
+    m.face([(x - w / 2 - 0.01, yf, zf), (x + w / 2 + 0.01, yf, zf), (x + w / 2 + 0.01, yb, zb), (x - w / 2 - 0.01, yb, zb)],
+           "IW_Prop_PlasticWhite", None)
+    m.face([(x + w / 2 + 0.01, yb, 0.72), (x - w / 2 - 0.01, yb, 0.72), (x - w / 2 - 0.01, yb, zb), (x + w / 2 + 0.01, yb, zb)],
+           "IW_Prop_PlasticWhite", None)
+    for sx in (-1, 1):
+        xs = x + sx * (w / 2 + 0.01)
+        q = [(xs, yf, 0.72), (xs, yb, 0.72), (xs, yb, zb), (xs, yf, zf)]
+        m.face(q if sx > 0 else q[::-1], "IW_Prop_PlasticWhite", None)
+    slope = Vector((0, -(zb - zf), (yb - yf))).normalized()
+    for k in (-1, 1):
+        c = Vector((x + k * 0.085, (yf + yb) / 2, (zf + zb) / 2 + 0.002))
+        m.disc(c, slope, 0.055, 12, "IW_Vend_Dark", up=(0, 1, 0))
+    contact_shadow(m, x - w / 2, x + w / 2, y - w / 2, y + w / 2, reach=0.15)
 
 
 def store_pole_sign(height=8.0):
@@ -293,7 +379,11 @@ def store_pole_sign(height=8.0):
 # ------------------------------------------------------------------------------------------------ signs (W§5, W§5a)
 def pole_sign(H, panel_c, w, h, mat, r=0.035, depth=0.012, disc=False):
     m = MB()
-    m.cyl((0, 0, 0), (0, 0, H), r, 6, "IW_Prop_SteelGrey")
+    m.lathe((0, 0, 0), [(r, 0.0), (r, H), (r + 0.004, H + 0.003), (r + 0.004, H + 0.03), (0.001, H + 0.04)], 10, "IW_Prop_SteelGrey",
+            cap_top=False)
+    for zb in (panel_c + h * 0.3, panel_c - h * 0.3):
+        m.lathe((0, 0, zb - 0.025), [(r + 0.006, 0.0), (r + 0.006, 0.05)], 10, "IW_Prop_SteelGrey", cap_top=True)
+    depth = max(depth, 0.02)
     if disc:
         m.disc((0, -r - 0.02, panel_c), (0, -1, 0), w / 2, 20, mat, depth=depth, rim_mat="IW_Sign_Back")
     else:
@@ -563,11 +653,11 @@ def roadworks_sign():
 def kit_defs():
     """kit name -> builder. Every `kit` in layout.props must be here."""
     return {
-        "Prop_KeiCar": lambda: car("kei_a"),
-        "Prop_KeiCar_B": lambda: car("kei_b"),
-        "Prop_Minivan": lambda: car("minivan"),
+        **streets_cars.kit_defs(),          # cars: Tools/world/blender/streets_cars.py (upgrade 2026-12-09, vehicles owner)
         "Prop_Bicycle": lambda: bicycle(),
         "Prop_VendingMachine": lambda: vending("Red"),
+        "Prop_VendingMachine_BinsR": lambda: vending("Red", bins=1),     # U1: group end with two recycle bins on kit +X
+        "Prop_VendingMachine_BinsL": lambda: vending("Red", bins=-1),
         "Prop_TrafficSignalArm": lambda: traffic_signal_arm(5.25, 1),
         "Prop_PedSignal": ped_signal,
         "Prop_CurveMirror": lambda: curve_mirror(1),
@@ -614,9 +704,16 @@ def footprint_collider(ob):
     edge crossing that height adds its intersection point), so signal arms, mirror and sign heads and other overhead parts get no
     collider. Returned in the Unity kit-root frame (Blender (x, y, z) -> Unity (x, z, y), WORLD.md) as {center, size}, or None."""
     me = ob.data
+    skip = {i for i, ms in enumerate(me.materials) if ms and ms.name.split(".")[0] == "IW_Contact_Shadow"}
+    keep = set()
+    for poly in me.polygons:
+        if poly.material_index not in skip:
+            keep.update(poly.vertices)
     vs = [ob.matrix_world @ v.co for v in me.vertices]
-    pts = [v for v in vs if v.z <= COLLIDER_MAX_H]
+    pts = [v for i, v in enumerate(vs) if v.z <= COLLIDER_MAX_H and i in keep]
     for e in me.edges:
+        if e.vertices[0] not in keep or e.vertices[1] not in keep:
+            continue
         a, b = vs[e.vertices[0]], vs[e.vertices[1]]
         if (a.z - COLLIDER_MAX_H) * (b.z - COLLIDER_MAX_H) < 0:
             t = (COLLIDER_MAX_H - a.z) / (b.z - a.z)
@@ -643,6 +740,21 @@ def nearest_road_dist(p, roads):
     return min(S.dist_to_polyline(p, r["polyline"]) - r["width"] / 2 for r in roads)
 
 
+def vend_bin_side(L, p):
+    """U1: recycle bins go beside the last machine of a layout vending group (not in wall recesses): +1 = kit +X, -1 = kit -X, 0 = none."""
+    g = p.get("group")
+    if not g or p.get("recess"):
+        return 0
+    grp = [q for q in L["props"] if q["kit"] == "Prop_VendingMachine" and q.get("group") == g]
+    x = kit_rot_x(p["facing"])
+    proj = {q["id"]: Vector((q["pos"][0], q["pos"][2])).dot(x) for q in grp}
+    if proj[p["id"]] >= max(proj.values()) - 1e-6:
+        return 1
+    if len(grp) == 1:
+        return 1
+    return 0
+
+
 def plan_instances(L, defs):
     """Per-prop FBX / material choice (colour, text, arm side and length, mirrors, bike count)."""
     roads = [r for r in L["roads"]]
@@ -653,16 +765,16 @@ def plan_instances(L, defs):
         fbx, mats = k, {}
         pos = Vector((p["pos"][0], p["pos"][2]))
         if k in ("Prop_KeiCar", "Prop_Minivan"):
-            if k == "Prop_KeiCar" and p.get("variant", 0) % 2 == 1:
-                fbx = "Prop_KeiCar_B"
-            if p.get("color"):
-                mats["IW_Car_Body"] = S.car_body_mat(p["color"])
+            fbx, mats = streets_cars.plan_instance(p)      # vehicles owner decides body type and colour swap per layout car
         elif k == "Prop_Bicycle":
             mats["IW_Bike_Frame"] = "IW_Bike_Frame_%d" % (p.get("variant", 0) % len(S.BIKE_COLOURS))
         elif k == "Prop_VendingMachine":
             c = {"red": "Red", "blue_white": "BlueWhite", "white": "White"}.get(p.get("color", "red"), "Red")
             if c != "Red":
                 mats = {"IW_Vend_Front_Red": "IW_Vend_Front_" + c, "IW_Vend_Body_Red": "IW_Vend_Body_" + c}
+            side = vend_bin_side(L, p)
+            if side:
+                fbx = "Prop_VendingMachine_BinsR" if side > 0 else "Prop_VendingMachine_BinsL"
         elif k == "Prop_GarbageNet" and p.get("net_color") == "blue":
             mats["IW_Prop_NetGreen"] = "IW_Prop_NetBlue"
         elif k == "Prop_CurveMirror" and p.get("mirrors", 1) == 2:

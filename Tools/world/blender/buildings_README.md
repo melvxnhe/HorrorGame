@@ -20,6 +20,15 @@ Deterministic: every choice comes from `random.Random(md5(id:variant))`; two run
 Files: `buildings.py` (generator, chunk split, FBX export via `wlib.export_fbx`, registry), `buildings_preview.py`,
 `Tools/world/textures/buildings_textures.py` (all textures and the sign atlases), `Tools/world/materials/buildings.json`.
 
+## U1 asset upgrade (2026-12-09)
+
+Eave boxes (fascia, soffit, half-round gutters on brackets, 60 mm downpipes with swan-necks), roofing by era (J-tile courses,
+eave lips, noshi ridges and oni tiles; slate courses; zero-eave galvalume with standing seams), windows and doors in real wall
+openings (two stepped panes, meeting stiles, sill flashing, shutter boxes with rails, bar grilles off the wall), bar railings,
+laundry poles, real-size AC units / water heaters / meters / vent hoods, parapet coping caps, backdrop fascias. Small parts of
+each core building are in a second object `<id>_detail` (no collider). Total 530 666 tris (was 75 616), largest chunk 121 k.
+Details, tri table, albedo means and gaps: `Tools/world/upgrade/buildings_U1.md`. The table below is the state before U1.
+
 ## Outputs
 
 | Chunk (`Assets/Iwatsuki/Art/World/`) | Buildings | Objects | Triangles |

@@ -290,6 +290,34 @@ def tex_roofseam():
     save("RoofSeam", grey3(np.clip(v, 0, 1)), normal_from_height(np.tile(seam[None, :], (n, 1)), 6.0))
 
 
+def tex_roofslate():
+    """U1 (R§2.2, R§5 item 14): slate / colonial (karabesuto) roof, pieces 0.91 m wide, exposure 0.182 m (2 m / 11 rows),
+    staggered joints, a dark overlap band at the top of each course (UV v = metres up the slope, as the course geometry
+    of buildings.py). Greyscale, tinted per material; normalised to the RoofTile mean so slate roofs keep the tile roofs'
+    brightness (PLAN.md: roofs within +-8 % of today's albedo)."""
+    rng = np.random.default_rng(118); n = 1024
+    m = 2.0 / n
+    xs = np.arange(n) * m; ys = np.arange(n) * m
+    rowh = 2.0 / 11
+    row = np.floor(ys / rowh).astype(int)
+    fy = (ys % rowh) / rowh
+    shift = (row % 2) * 0.455
+    xx = (xs[None, :] + shift[:, None]) % 0.91
+    piece = np.floor((xs[None, :] + shift[:, None]) / 0.91).astype(int)
+    lut = rng.random(512)
+    var = lut[(row[:, None] * 13 + piece * 7) % 512]
+    joint = (xx < 0.008) | (xx > 0.91 - 0.004)
+    v = 0.62 + 0.10 * (var - 0.5) + 0.05 * (fbm(n, 8, rng, 4, aniso=(3, 1)) - 0.5)
+    v = v * (0.68 + 0.32 * np.clip(fy * 7, 0, 1))[:, None]
+    v = np.where(joint, v * 0.45, v)
+    v *= 1 - 0.08 * fbm(n, 3, rng, 4)
+    tile = np.asarray(Image.open(os.path.join(TEX, "Bldg_RoofTile", "Bldg_RoofTile_Color.png")).convert("L"), dtype=float) / 255.0
+    v = np.clip(v * (tile.mean() / v.mean()), 0, 1)
+    h = np.clip(fy * 1.15, 0, 1)[:, None] * np.ones((1, n))
+    h = np.where(joint, h - 0.4, h)
+    save("RoofSlate", grey3(v), normal_from_height(h, 5.0))
+
+
 def tex_flatroof():
     """Flat roof membrane / concrete with ponding stains; covers 8 x 8 m (tiling 0.125)."""
     rng = np.random.default_rng(112); n = 1024
@@ -808,7 +836,7 @@ def tex_signs():
 
 
 ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
-       tex_rooftile, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
+       tex_rooftile, tex_roofslate, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
        tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
        tex_station_panel, tex_signs]
 

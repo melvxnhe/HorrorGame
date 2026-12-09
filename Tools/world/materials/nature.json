@@ -37,8 +37,46 @@
    0.5
   ]
  },
+ "IW_Nature_Gravel": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Gravel/Nature_Gravel_Color.png",
+  "color": [
+   0.8,
+   0.8,
+   0.78
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.12,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_LeafLitter": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_LeafLitter/Nature_LeafLitter_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Nature_MossGround": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_MossGround/Nature_MossGround_Color.png",
   "color": [
    1,
    1,
@@ -203,6 +241,25 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_WeedAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_WeedAtlas/Nature_WeedAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.08,
   "tiling": [
    1,
    1

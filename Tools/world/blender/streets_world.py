@@ -187,8 +187,285 @@ def end_cap(m, smp, o1, o2, z0, z1, mat, forward):
     m.face(P, mat, None)
 
 
+# -------------------------------------------------------------------------------------------- U1 kerbs, gutters, grates, covers
+KERB_W = 0.18          # kerb block top width (歩車道境界ブロック B, RESEARCH 3.1)
+APRON_W = 0.40         # L-gutter apron width
+UNIT = 0.6             # kerb / L-gutter / lid unit length
+GAP = 0.008            # joint gap (exaggerated about 2x, RESEARCH 0)
+
+
+def face_toward(m, pts, mat, want, uvs=None):
+    """Face whose normal points along `want` (3-vector): reverses the winding when needed."""
+    a, b, c = Vector(pts[0]), Vector(pts[1]), Vector(pts[2])
+    nrm = (b - a).cross(c - b)
+    if nrm.dot(Vector(want)) < 0:
+        pts = list(reversed(pts))
+        uvs = list(reversed(uvs)) if uvs else None
+    return m.face(pts, mat, uvs)
+
+
+def units(s0, s1, L=UNIT):
+    n = max(1, int(round((s1 - s0) / L)))
+    return [(s0 + (s1 - s0) * k / n, s0 + (s1 - s0) * (k + 1) / n) for k in range(n)]
+
+
+def P3(path, s, o, z):
+    q = path.at(s, o)
+    return (q.x, q.y, z)
+
+
+def kerb_run(m, path, s0, s1, sgn, hw, zr, ztop):
+    """Kerb blocks 0.6 m with 8 mm joints (dark filler recessed 3-4 mm), battered road face, two-step rounded top edge."""
+    za = zr + 0.003
+    d = [(0.0, zr - 0.05), (0.0, za), (0.012, ztop - 0.02), (0.019, ztop - 0.008), (0.029, ztop - 0.002), (0.04, ztop),
+         (KERB_W, ztop), (KERB_W, zr - 0.05)]
+    prof = [(sgn * (hw + dd), zz) for dd, zz in d]
+    K = "IW_Kerb_Concrete"
+    mats = [None, K, K, K, K, K, K, None]
+    for a, b in units(s0, s1):
+        fa = (P3(path, a + GAP / 2, 0.0, 0.0), path.frame(a + GAP / 2)[1])
+        fb = (P3(path, b - GAP / 2, 0.0, 0.0), path.frame(b - GAP / 2)[1])
+        m.sweep(fa, fb, prof, mats, caps=(True, True), cap_mat=K)
+        if b < s1 - 1e-3:
+            # joint filler: front face 4 mm back from the road face, top face 4 mm under the kerb top
+            p0, nl = path.frame(b)
+            t = path.tangent(b)
+            out = Vector((nl.x * sgn, nl.y * sgn, 0)).normalized()
+            c0 = p0 + nl * (sgn * (hw + 0.014))
+            g0, g1 = c0 - t * (GAP / 2 + 0.002), c0 + t * (GAP / 2 + 0.002)
+            face_toward(m, [(g0.x, g0.y, za), (g1.x, g1.y, za), (g1.x, g1.y, ztop - 0.004), (g0.x, g0.y, ztop - 0.004)],
+                        "IW_Kerb_Joint", (-out.x, -out.y, 0))
+            c1 = p0 + nl * (sgn * (hw + 0.02))
+            c2 = p0 + nl * (sgn * (hw + KERB_W))
+            q = [c1 - t * (GAP / 2 + 0.002), c1 + t * (GAP / 2 + 0.002), c2 + t * (GAP / 2 + 0.002), c2 - t * (GAP / 2 + 0.002)]
+            face_toward(m, [(v.x, v.y, ztop - 0.004) for v in q], "IW_Kerb_Joint", (0, 0, 1))
+
+
+def apron_run(m, md, path, s0, s1, sgn, hw, zr, grate_every=None, grate_from=10.0):
+    """L-gutter apron (dished, 0.40 m, concrete lighter than asphalt) in 0.6 m units with dark joint lines, a 14 mm lip towards
+    the asphalt and a black sealant seam on the asphalt; every `grate_every` metres a catch-basin grating replaces one unit.
+    Returns the s of each grating."""
+    A = "IW_Gutter_Apron"
+    top = [(-APRON_W, zr + 0.014), (-APRON_W + 0.035, zr + 0.013), (-0.2, zr + 0.007), (-0.06, zr + 0.003), (0.0, zr + 0.003)]
+    d = [(-APRON_W, zr - 0.02)] + top + [(0.0, zr - 0.02)]
+    prof = [(sgn * (hw + dd), zz) for dd, zz in d]
+    mats = [A, A, A, A, A, None, None]
+    us = units(s0, s1)
+    grates = []
+    next_g = s0 + grate_from
+    for k, (a, b) in enumerate(us):
+        if grate_every and a >= next_g and b < s1 - 2.0:
+            grates.append((a, b))
+            next_g = a + grate_every
+            catch_basin(m, md, path, a, b, sgn, hw, zr)
+            continue
+        fa = (P3(path, a, 0.0, 0.0), path.frame(a)[1])
+        fb = (P3(path, b, 0.0, 0.0), path.frame(b)[1])
+        m.sweep(fa, fb, prof, mats, caps=(False, False))
+        if k > 0:
+            t = path.tangent(a)
+            for (o0, z0), (o1, z1) in zip(top[1:-1], top[2:]):
+                q0, q1 = path.at(a, sgn * (hw + o0)), path.at(a, sgn * (hw + o1))
+                face_toward(m, [(q0.x - t.x * 0.004, q0.y - t.y * 0.004, z0 + 0.0015), (q0.x + t.x * 0.004, q0.y + t.y * 0.004, z0 + 0.0015),
+                                (q1.x + t.x * 0.004, q1.y + t.y * 0.004, z1 + 0.0015), (q1.x - t.x * 0.004, q1.y - t.y * 0.004, z1 + 0.0015)],
+                            "IW_Kerb_Joint", (0, 0, 1))
+    return grates
+
+
+def saw_cut_edges(mk, q, zr, zz):
+    """Saw-cut patch edges (RESEARCH 3.4): 4 mm side faces and a 40 mm black bitumen seal over each edge."""
+    for i in range(4):
+        a, b = q[i], q[(i + 1) % 4]
+        d = (b - a).normalized()
+        o = Vector((-d.y, d.x)) * 0.02
+        cen = (q[0] + q[2]) / 2
+        mid = (a + b) / 2
+        out = (mid - cen).normalized()
+        face_toward(mk, [(a.x, a.y, zr + 0.001), (b.x, b.y, zr + 0.001), (b.x, b.y, zz), (a.x, a.y, zz)], "IW_Road_CrackSeal",
+                    (out.x, out.y, 0))
+        face_toward(mk, [(a.x - o.x - d.x * 0.02, a.y - o.y - d.y * 0.02, zz + 0.0008), (b.x - o.x + d.x * 0.02, b.y - o.y + d.y * 0.02, zz + 0.0008),
+                         (b.x + o.x + d.x * 0.02, b.y + o.y + d.y * 0.02, zz + 0.0008), (a.x + o.x - d.x * 0.02, a.y + o.y - d.y * 0.02, zz + 0.0008)],
+                    "IW_Road_CrackSeal", (0, 0, 1))
+
+
+def seal_seam(m, smps, ids, o_in, o_out, z):
+    """Black bitumen seam strip on the asphalt (RESEARCH 3.1 / 3.4)."""
+    ribbon(m, smps, ids, o_in, o_out, lambda p: z, "IW_Road_CrackSeal")
+
+
+def grating(md, c, t, nrm, L, Wd, z, bars_across=True, pitch=0.03):
+    """Steel grating (グレーチング): frame (25 mm) flush at z, bearing bars 6 mm x 25 mm at `pitch` into md (detail, no collider)."""
+    G = "IW_Grate_Steel"
+    hl, hw_ = L / 2, Wd / 2
+
+    def Q(u, v, zz):
+        q = c + t * u + nrm * v
+        return (q.x, q.y, zz)
+    fw = 0.025
+    for (u0, u1, v0, v1) in ((-hl, hl, -hw_, -hw_ + fw), (-hl, hl, hw_ - fw, hw_), (-hl, -hl + fw, -hw_ + fw, hw_ - fw),
+                             (hl - fw, hl, -hw_ + fw, hw_ - fw)):
+        face_toward(md, [Q(u0, v0, z), Q(u1, v0, z), Q(u1, v1, z), Q(u0, v1, z)], G, (0, 0, 1))
+    # inner frame faces (dark, 25 mm deep)
+    for (ua, va, ub, vb) in ((-hl + fw, -hw_ + fw, hl - fw, -hw_ + fw), (hl - fw, -hw_ + fw, hl - fw, hw_ - fw),
+                             (hl - fw, hw_ - fw, -hl + fw, hw_ - fw), (-hl + fw, hw_ - fw, -hl + fw, -hw_ + fw)):
+        md.face([Q(ua, va, z - 0.025), Q(ub, vb, z - 0.025), Q(ub, vb, z), Q(ua, va, z)], G, None)
+    rz = math.atan2(t.y, t.x)
+    if bars_across:
+        n = int((L - 2 * fw) / pitch)
+        for i in range(n):
+            u = -hl + fw + (i + 0.5) * (L - 2 * fw) / n
+            q = c + t * u
+            md.box((q.x, q.y, z - 0.0125), (0.006, Wd - 2 * fw, 0.025), G, rot_z=rz)
+    else:
+        n = int((Wd - 2 * fw) / pitch)
+        for i in range(n):
+            v = -hw_ + fw + (i + 0.5) * (Wd - 2 * fw) / n
+            q = c + nrm * v
+            md.box((q.x, q.y, z - 0.0125), (L - 2 * fw, 0.006, 0.025), G, rot_z=rz)
+    # cross rods every 0.1 m along the other axis, slightly lower
+    for k in range(1, int(L / 0.2) + 1 if not bars_across else int(Wd / 0.2) + 1):
+        if bars_across:
+            v = -hw_ + Wd * k / (int(Wd / 0.2) + 1)
+            q = c + nrm * v
+            md.box((q.x, q.y, z - 0.008), (L - 2 * fw, 0.008, 0.008), G, rot_z=rz)
+        else:
+            u = -hl + L * k / (int(L / 0.2) + 1)
+            q = c + t * u
+            md.box((q.x, q.y, z - 0.008), (0.008, Wd - 2 * fw, 0.008), G, rot_z=rz)
+
+
+def pit(m, c, t, nrm, L, Wd, z, depth=0.3):
+    """Dark open pit under a grating (walls + floor), in the collider object (shallow enough to walk over)."""
+    hl, hw_ = L / 2, Wd / 2
+
+    def Q(u, v, zz):
+        q = c + t * u + nrm * v
+        return (q.x, q.y, zz)
+    face_toward(m, [Q(-hl, -hw_, z - depth), Q(hl, -hw_, z - depth), Q(hl, hw_, z - depth), Q(-hl, hw_, z - depth)], "IW_Pit_Dark", (0, 0, 1))
+    for (ua, va, ub, vb), want in (((-hl, -hw_, hl, -hw_), nrm), ((hl, -hw_, hl, hw_), -t), ((hl, hw_, -hl, hw_), -nrm),
+                                   ((-hl, hw_, -hl, -hw_), t)):
+        face_toward(m, [Q(ua, va, z - depth), Q(ub, vb, z - depth), Q(ub, vb, z - 0.025), Q(ua, va, z - 0.025)], "IW_Pit_Dark",
+                    (want.x, want.y, 0))
+
+
+def catch_basin(m, md, path, a, b, sgn, hw, zr):
+    """集水桝 in the L-gutter (RESEARCH 3.1): one apron unit becomes a concrete collar with a 0.30 x 0.52 grating over a dark pit."""
+    s = (a + b) / 2
+    t = path.tangent(s)
+    p0, nl = path.frame(s)
+    nrm = Vector((nl.x, nl.y)).normalized() * sgn
+    c = p0 + nl * (sgn * (hw - APRON_W / 2))
+    z = zr + 0.008
+    L, Wd = (b - a) - 0.08, APRON_W - 0.1
+    hl, hw_ = (b - a) / 2, APRON_W / 2
+
+    def Q(u, v, zz):
+        q = c + t * u + nrm * v
+        return (q.x, q.y, zz)
+    A = "IW_Gutter_Apron"
+    il, iw = L / 2, Wd / 2
+    for (u0, u1, v0, v1) in ((-hl, hl, -hw_, -iw), (-hl, hl, iw, hw_), (-hl, -il, -iw, iw), (il, hl, -iw, iw)):
+        face_toward(m, [Q(u0, v0, z), Q(u1, v0, z), Q(u1, v1, z), Q(u0, v1, z)], A, (0, 0, 1))
+    face_toward(m, [Q(-hl, -hw_, zr - 0.01), Q(hl, -hw_, zr - 0.01), Q(hl, -hw_, z), Q(-hl, -hw_, z)], A, (-nrm.x, -nrm.y, 0))
+    pit(m, c, t, nrm, L, Wd, z, 0.35)
+    grating(md, c, t, nrm, L, Wd, z, bars_across=True)
+
+
+def lid_run(m, md, path, s0, s1, sgn, hw, zf, gw=0.36, grate_every=12):
+    """Covered U-gutter along a kerb-less edge (RESEARCH 3.1): U-wall tops 40 mm each side, concrete lids 0.6 m with two slots
+    (bevelled, 8 mm joints, dark below), every `grate_every`-th unit a steel grating over the open dark trough."""
+    wall = 0.04
+    us = units(s0, s1)
+    for k, (a, b) in enumerate(us):
+        sm = (a + b) / 2
+        p0, nl = path.frame(sm)
+        t = path.tangent(sm)
+        nrm = Vector((nl.x, nl.y)).normalized() * sgn
+        zt = zf(p0) + 0.012
+        c = p0 + nl * (sgn * (hw + gw / 2))
+        L = b - a
+        if k % grate_every == grate_every // 2:
+            pit(m, c, t, nrm, L - 0.01, gw - 2 * wall, zt, 0.3)
+            grating(md, c, t, nrm, L - 0.01, gw - 2 * wall, zt, bars_across=True)
+            continue
+        hl = L / 2 - GAP / 2
+        lw = gw / 2 - wall
+
+        def Q(u, v, zz):
+            q = c + t * u + nrm * v
+            return (q.x, q.y, zz)
+        e = 0.005
+        face_toward(m, [Q(-hl + e, -lw + e, zt), Q(hl - e, -lw + e, zt), Q(hl - e, lw - e, zt), Q(-hl + e, lw - e, zt)], "IW_Gutter_Lid",
+                    (0, 0, 1), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        # bevels and sides of the lid
+        ring_t = [Q(-hl + e, -lw + e, zt), Q(hl - e, -lw + e, zt), Q(hl - e, lw - e, zt), Q(-hl + e, lw - e, zt)]
+        ring_b = [Q(-hl, -lw, zt - e), Q(hl, -lw, zt - e), Q(hl, lw, zt - e), Q(-hl, lw, zt - e)]
+        ring_d = [Q(-hl, -lw, zt - 0.06), Q(hl, -lw, zt - 0.06), Q(hl, lw, zt - 0.06), Q(-hl, lw, zt - 0.06)]
+        cen = Vector(Q(0, 0, zt))
+        for i in range(4):
+            j = (i + 1) % 4
+            mid = (Vector(ring_b[i]) + Vector(ring_b[j])) / 2
+            want = Vector((mid.x - cen.x, mid.y - cen.y, 0))
+            face_toward(m, [ring_b[i], ring_b[j], ring_t[j], ring_t[i]], "IW_Kerb_Concrete", (want.x, want.y, 0.5))
+            face_toward(m, [ring_d[i], ring_d[j], ring_b[j], ring_b[i]], "IW_Kerb_Concrete", (want.x, want.y, 0))
+        # dark joint floor under the gap after this lid
+        g0, g1 = c + t * (L / 2 - GAP), c + t * (L / 2 + 0.0)
+        face_toward(m, [(g0.x - nrm.x * lw, g0.y - nrm.y * lw, zt - 0.03), (g1.x - nrm.x * lw, g1.y - nrm.y * lw, zt - 0.03),
+                        (g1.x + nrm.x * lw, g1.y + nrm.y * lw, zt - 0.03), (g0.x + nrm.x * lw, g0.y + nrm.y * lw, zt - 0.03)],
+                    "IW_Kerb_Joint", (0, 0, 1))
+
+
+def manhole(mk, c, t, z, rng):
+    """Manhole (RESEARCH 3.2): 600 mm lid in a steel frame ring, lid 4 mm sunk to 8 mm proud, inside a darker saw-cut repair
+    patch (square or round) with a sealed edge; decal layer (Streets_Markings, no collider)."""
+    nrm = Vector((-t.y, t.x))
+    sq = rng.random() < 0.5
+    R = 0.62 if sq else 0.56
+    if sq:
+        rot = rng.uniform(-0.1, 0.1)
+        tt = Vector((t.x * math.cos(rot) - t.y * math.sin(rot), t.x * math.sin(rot) + t.y * math.cos(rot)))
+        nn = Vector((-tt.y, tt.x))
+        corners = [c - tt * R - nn * R, c + tt * R - nn * R, c + tt * R + nn * R, c - tt * R + nn * R]
+        face_toward(mk, [(p.x, p.y, z + 0.002) for p in corners], "IW_Road_Patch", (0, 0, 1))
+        for i in range(4):
+            a, b = corners[i], corners[(i + 1) % 4]
+            d = (b - a).normalized()
+            o = Vector((-d.y, d.x)) * 0.02
+            face_toward(mk, [(a.x - o.x - d.x * 0.02, a.y - o.y - d.y * 0.02, z + 0.003), (b.x - o.x + d.x * 0.02, b.y - o.y + d.y * 0.02, z + 0.003),
+                             (b.x + o.x + d.x * 0.02, b.y + o.y + d.y * 0.02, z + 0.003), (a.x + o.x - d.x * 0.02, a.y + o.y - d.y * 0.02, z + 0.003)],
+                        "IW_Road_CrackSeal", (0, 0, 1))
+    else:
+        mk.disc((c.x, c.y, z + 0.002), (0, 0, 1), R, 24, "IW_Road_Patch", up=(t.x, t.y, 0))
+        ring = [(c.x + math.cos(2 * math.pi * i / 24) * R, c.y + math.sin(2 * math.pi * i / 24) * R) for i in range(24)]
+        for i in range(24):
+            a, b = ring[i], ring[(i + 1) % 24]
+            q = [(a[0] + (a[0] - c.x) * 0.04, a[1] + (a[1] - c.y) * 0.04), (b[0] + (b[0] - c.x) * 0.04, b[1] + (b[1] - c.y) * 0.04),
+                 (b[0] - (b[0] - c.x) * 0.03, b[1] - (b[1] - c.y) * 0.03), (a[0] - (a[0] - c.x) * 0.03, a[1] - (a[1] - c.y) * 0.03)]
+            face_toward(mk, [(x, y, z + 0.003) for x, y in q], "IW_Road_CrackSeal", (0, 0, 1))
+    zf_ = z + 0.007
+    zl = z + rng.choice([0.0, 0.003, 0.011, 0.014])
+    n = 20
+    ro, ri = 0.34, 0.305
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        P = lambda a, rr, zz: (c.x + math.cos(a) * rr, c.y + math.sin(a) * rr, zz)  # noqa: E731
+        face_toward(mk, [P(a0, ri, zf_), P(a1, ri, zf_), P(a1, ro, zf_), P(a0, ro, zf_)], "IW_Grate_Steel", (0, 0, 1))
+        face_toward(mk, [P(a0, ro, z + 0.002), P(a1, ro, z + 0.002), P(a1, ro, zf_), P(a0, ro, zf_)], "IW_Grate_Steel",
+                    (math.cos(a0 + math.pi / n), math.sin(a0 + math.pi / n), 0))
+        za, zb = min(zl, zf_), max(zl, zf_)
+        if zb - za > 0.001:
+            want = (-math.cos(a0 + math.pi / n), -math.sin(a0 + math.pi / n), 0) if zl < zf_ else \
+                (math.cos(a0 + math.pi / n), math.sin(a0 + math.pi / n), 0)
+            face_toward(mk, [P(a0, ri - 0.002, za), P(a1, ri - 0.002, za), P(a1, ri - 0.002, zb), P(a0, ri - 0.002, zb)],
+                        "IW_Grate_Steel" if zl > zf_ else "IW_Pit_Dark", want)
+    mk.disc((c.x, c.y, zl), (0, 0, 1), ri - 0.002, n, "IW_Road_Manhole", up=(t.x, t.y, 0))
+
+
+ASPHALT2 = ("pref2", "r122_w", "p1_south")
+
+
 # -------------------------------------------------------------------------------------------- roads
-def build_road(W, rid, m, mk):
+def build_road(W, rid, m, mk, md=None):
     """Carriageway, pavements with kerbs, gutters, manholes, catch basins into m; paint into mk."""
     r = W.roads[rid]
     hw = r["width"] / 2
@@ -197,6 +474,8 @@ def build_road(W, rid, m, mk):
     zf = lambda p: W.z(rid, p)  # noqa: E731
     core = r.get("zone") in ("core", "core_edge")
     asph = "IW_Road_AsphaltLane" if r["kind"] in ("lane", "backdrop") else "IW_Road_Asphalt"
+    if rid in ASPHALT2:
+        asph = "IW_Road_Asphalt2"          # U1 (RESEARCH 3.4): a second, more worn main-road asphalt
     idx = keep_decimated(smps, 0, n - 1, 12 if rid != W.rw["crossing"]["road"] else 2)
     ribbon(m, smps, idx, -hw, hw, zf, asph)
 
@@ -225,20 +504,32 @@ def build_road(W, rid, m, mk):
                     cuts.append(i)
             cuts.append(i1)
             ztop = lambda p: W.tier(rid) + kh  # noqa: E731
+            kerbw = KERB_W if sw.get("kerb_height", 0.15) > 0.05 else 0.0
+            u1 = core and kerbw > 0 and md is not None      # U1: real kerb blocks + L-gutter apron + catch basins
+            zr = W.tier(rid)
             for a, b in zip(cuts[:-1], cuts[1:]):
                 if b <= a:
                     continue
                 ids = keep_decimated(smps, a, b, 10)
-                kerbw = 0.18 if sw.get("kerb_height", 0.15) > 0.05 else 0.0
-                if kerbw:
-                    ribbon(m, smps, ids, sgn * hw, sgn * (hw + kerbw), ztop, "IW_Kerb_Concrete")
-                ribbon(m, smps, ids, sgn * (hw + kerbw), sgn * (hw + w), ztop, pmat(smps[(a + b) // 2][2]))
-                wall_strip(m, smps, ids, sgn * hw, zf, ztop, "IW_Kerb_Concrete", face_left=(sgn < 0))
+                if u1:
+                    ribbon(m, smps, ids, sgn * (hw + kerbw), sgn * (hw + w), lambda p: zr + kh - 0.004, pmat(smps[(a + b) // 2][2]))
+                else:
+                    if kerbw:
+                        ribbon(m, smps, ids, sgn * hw, sgn * (hw + kerbw), ztop, "IW_Kerb_Concrete")
+                    ribbon(m, smps, ids, sgn * (hw + kerbw), sgn * (hw + w), ztop, pmat(smps[(a + b) // 2][2]))
+                    wall_strip(m, smps, ids, sgn * hw, zf, ztop, "IW_Kerb_Concrete", face_left=(sgn < 0))
                 wall_strip(m, smps, ids, sgn * (hw + w), lambda p: -0.08, ztop, "IW_Kerb_Concrete", face_left=(sgn > 0))
             for i, fwd in ((i0, False), (i1, True)):
-                end_cap(m, smps[i], sgn * hw, sgn * (hw + w), -0.08, W.tier(rid) + kh, "IW_Kerb_Concrete", fwd)
-            # catch basins (grates) in the road edge every 25 m (W§5 drains)
-            if core:
+                end_cap(m, smps[i], sgn * (hw + (kerbw if u1 else 0.0)), sgn * (hw + w), -0.08, W.tier(rid) + kh, "IW_Kerb_Concrete", fwd)
+            if u1:
+                pth = S.PathS(smps)
+                sa, sb = smps[i0][2], smps[i1][2]
+                kerb_run(m, pth, sa, sb, sgn, hw, zr, zr + kh)
+                apron_run(m, md, pth, sa, sb, sgn, hw - 0.0, zr, grate_every=25.0)
+                ids = keep_decimated(smps, i0, i1, 10)
+                seal_seam(m, smps, ids, sgn * (hw - APRON_W - 0.035), sgn * (hw - APRON_W + 0.002), zr + 0.0015)
+            elif core:
+                # catch basins (grates) in the road edge every 25 m (W§5 drains)
                 for i in range(i0 + 10, i1 - 5, 50):
                     c = pt(smps[i], sgn * (hw - 0.25))
                     t = Vector((smps[i][1].y, -smps[i][1].x))
@@ -247,35 +538,46 @@ def build_road(W, rid, m, mk):
                     zz = zf(c) + 0.004
                     mk.face([(p.x, p.y, zz) for p in q], "IW_Gutter_Cover", [(0.76, 0.05), (0.99, 0.05), (0.99, 0.95), (0.76, 0.95)])
 
-    # gutters with cover slabs along kerb-less edges of core streets (W§5)
+    # gutters with cover slabs along kerb-less edges of core streets (W§5); U1: real lids, gratings and U-wall tops
     if core:
         for side, sgn in (("sidewalk_left", 1), ("sidewalk_right", -1)):
             if r.get(side):
                 continue
-            o1, o2 = sgn * hw, sgn * (hw + 0.35)
+            gw = 0.36
             ok = [not W.blocked(pt(smp, sgn * (hw + 0.17)), rid, "edge") for smp in smps]
             gz = lambda p: W.z(rid, p) + 0.012  # noqa: E731
             for i0, i1 in S.runs(ok):
                 ids = keep_decimated(smps, i0, i1, 4)
-                lo, hi = min(o1, o2), max(o1, o2)
-                for a, b in zip(ids[:-1], ids[1:]):
-                    A0, A1, B0, B1 = pt(smps[a], lo), pt(smps[b], lo), pt(smps[a], hi), pt(smps[b], hi)
-                    sa, sb = smps[a][2], smps[b][2]
-                    vlo, vhi = (0, 1) if sgn > 0 else (1, 0)
-                    m.face([(A0.x, A0.y, gz(A0)), (A1.x, A1.y, gz(A1)), (B1.x, B1.y, gz(B1)), (B0.x, B0.y, gz(B0))],
-                           "IW_Gutter_Cover", [(sa / 2, vlo), (sb / 2, vlo), (sb / 2, vhi), (sa / 2, vhi)])
-                wall_strip(m, smps, ids, sgn * (hw + 0.35), lambda p: -0.08, gz, "IW_Kerb_Concrete", face_left=(sgn > 0))
+                if md is not None:
+                    pth = S.PathS(smps)
+                    lid_run(m, md, pth, smps[i0][2], smps[i1][2], sgn, hw, lambda p: W.z(rid, p), gw)
+                    ribbon(m, smps, ids, sgn * hw, sgn * (hw + 0.04), gz, "IW_Kerb_Concrete")
+                    ribbon(m, smps, ids, sgn * (hw + gw - 0.04), sgn * (hw + gw), gz, "IW_Kerb_Concrete")
+                    wall_strip(m, smps, ids, sgn * hw, zf, gz, "IW_Kerb_Concrete", face_left=(sgn < 0))
+                    seal_seam(m, smps, ids, sgn * (hw - 0.035), sgn * (hw + 0.002), W.tier(rid) + 0.0015) if rid != W.rw["crossing"]["road"] else None
+                else:
+                    o1, o2 = sgn * hw, sgn * (hw + 0.35)
+                    lo, hi = min(o1, o2), max(o1, o2)
+                    for a, b in zip(ids[:-1], ids[1:]):
+                        A0, A1, B0, B1 = pt(smps[a], lo), pt(smps[b], lo), pt(smps[a], hi), pt(smps[b], hi)
+                        sa, sb = smps[a][2], smps[b][2]
+                        vlo, vhi = (0, 1) if sgn > 0 else (1, 0)
+                        m.face([(A0.x, A0.y, gz(A0)), (A1.x, A1.y, gz(A1)), (B1.x, B1.y, gz(B1)), (B0.x, B0.y, gz(B0))],
+                               "IW_Gutter_Cover", [(sa / 2, vlo), (sb / 2, vlo), (sb / 2, vhi), (sa / 2, vhi)])
+                wall_strip(m, smps, ids, sgn * (hw + gw), lambda p: -0.08, gz, "IW_Kerb_Concrete", face_left=(sgn > 0))
 
     # manholes (W§5 'round cast-iron manhole covers'), own pattern
     if core:
         k = 0
+        mh_rng = __import__("random").Random("streets:manhole:" + rid)
         for i in range(24, n - 10, 80):
             off = (1.2 if k % 2 else -1.2) if hw > 3 else 0.0
             k += 1
             c = pt(smps[i], off)
             if W.blocked(c, rid, "edge") or abs(W.rail_d(c)) < 8:
                 continue
-            mk.disc((c.x, c.y, zf(c) + 0.005), (0, 0, 1), 0.31, 12, "IW_Road_Manhole", up=(0, 1, 0))
+            t = Vector((smps[i][1].y, -smps[i][1].x)).normalized()
+            manhole(mk, c, t, zf(c), mh_rng)
 
     # patched rectangles and crack-seal lines (W§5 'Road markings'), as decals so they do not repeat with the texture
     if core:
@@ -293,6 +595,7 @@ def build_road(W, rid, m, mk):
                     q = [c - t * l / 2 - nn * w / 2, c + t * l / 2 - nn * w / 2, c + t * l / 2 + nn * w / 2, c - t * l / 2 + nn * w / 2]
                     zz = zf(c) + 0.004
                     mk.face([(p.x, p.y, zz) for p in q], "IW_Road_Patch", None)
+                    saw_cut_edges(mk, q, zf(c), zz)
             else:
                 c = smps[i][0] + nn * rng.uniform(-hw + 0.5, hw - 0.5)
                 ang = math.atan2(t.y, t.x) + rng.uniform(-1.2, 1.2)
@@ -311,6 +614,28 @@ def build_road(W, rid, m, mk):
                              (a2.x + o.x, a2.y + o.y, zz)], "IW_Road_CrackSeal", None)
             s_at += rng.uniform(6, 18)
 
+    # U1 (RESEARCH 3.4): utility-trench reinstatement strips (0.5-0.8 m, 12-45 m long) with sealed edges, 1-2 per core road
+    if core and md is not None:
+        rng2 = __import__("random").Random("streets:trench:" + rid)
+        for _ in range(1 + (r["width"] > 6)):
+            wdt = rng2.uniform(0.5, 0.8)
+            off = rng2.choice([-1, 1]) * rng2.uniform(hw * 0.35, hw - wdt / 2 - 0.9)
+            s0 = rng2.uniform(5, max(6, smps[-1][2] - 50))
+            s1 = min(smps[-1][2] - 3, s0 + rng2.uniform(12, 45))
+            okt = [s0 <= smp[2] <= s1 and not W.blocked(pt(smp, off), rid, "edge") and abs(W.rail_d(pt(smp, off))) > 6 for smp in smps]
+            for i0, i1 in S.runs(okt):
+                ids = keep_decimated(smps, i0, i1, 6)
+                zt = lambda p: zf(p) + 0.003  # noqa: E731
+                ribbon(mk, smps, ids, off - wdt / 2, off + wdt / 2, zt, "IW_Road_Trench")
+                for e in (off - wdt / 2, off + wdt / 2):
+                    ribbon(mk, smps, ids, e - 0.02, e + 0.02, lambda p: zf(p) + 0.0045, "IW_Road_CrackSeal")
+                for i in (i0, i1):
+                    a_, b_ = pt(smps[i], off - wdt / 2 - 0.02), pt(smps[i], off + wdt / 2 + 0.02)
+                    tt = Vector((smps[i][1].y, -smps[i][1].x)).normalized() * 0.02
+                    face_toward(mk, [(a_.x - tt.x, a_.y - tt.y, zf(a_) + 0.0045), (b_.x - tt.x, b_.y - tt.y, zf(b_) + 0.0045),
+                                     (b_.x + tt.x, b_.y + tt.y, zf(b_) + 0.0045), (a_.x + tt.x, a_.y + tt.y, zf(a_) + 0.0045)],
+                                "IW_Road_CrackSeal", (0, 0, 1))
+
     # paint (W§5): centre line, edge lines, coloured strip
     pz = lambda p: W.z(rid, p) + 0.008  # noqa: E731
     strip = r.get("strip")
@@ -322,6 +647,9 @@ def build_road(W, rid, m, mk):
     if r.get("edge_lines"):
         for sgn in (1, -1):
             o = sgn * (hw - 0.22)
+            sw_ = r.get("sidewalk_left" if sgn > 0 else "sidewalk_right")
+            if core and md is not None and sw_ and sw_.get("kerb_height", 0.15) > 0.05:
+                o = sgn * (hw - APRON_W - 0.2)      # U1: edge line outside the L-gutter apron
             if strip and ((strip["side"] == "left") == (sgn > 0)):
                 o = sgn * (hw - strip["width"] - 0.1)
             lines.append((o, 0.15, "IW_Mark_White", False, "edge"))
@@ -519,7 +847,90 @@ def posts_along(poly, spacing):
     return out
 
 
-def build_wall(W, m, w):
+WALL_Z0 = 0.06          # top of the concrete footing / base course (U1); block courses of 0.2 m start here
+
+
+def block_wall(W, m, md, frames, bh, wall, pierced, w):
+    """U1 block wall (RESEARCH 2.3): concrete footing (base course) 50 mm proud each side with chamfered top, 390 x 190 blocks on the
+    400 x 200 module with recessed horizontal joints as geometry (4 mm, vertical joints by texture + normal map), an optional pierced
+    decorative row with real webs, capping 25 mm wider each side with chamfers and a shadowing underside, buttresses (控壁) every
+    3.4 m on the side away from the road when the wall is over 1.2 m, and contact-shadow decals at the foot (md, no collider)."""
+    t = 0.15 if bh > 1.0 else 0.12
+    zc = WALL_Z0
+    ncourse = max(1, int(round((bh - zc) / 0.2)))
+    bh = zc + 0.2 * ncourse
+    s0 = 0.0
+    for a, b, tt, n, L in frames:
+        rz = math.atan2(tt.y, tt.x)
+        F = lambda s_, o, z: (a.x + tt.x * s_ + n.x * o, a.y + tt.y * s_ + n.y * o, z)  # noqa: E731
+        fa, fb = (F(0, 0, 0), (n.x, n.y)), (F(L, 0, 0), (n.x, n.y))
+        hb = t / 2 + 0.05
+        m.sweep(fa, fb, [(-hb, -0.08), (hb, -0.08), (hb, zc - 0.012), (hb - 0.012, zc), (-hb + 0.012, zc), (-hb, zc - 0.012)],
+                ["IW_Kerb_Concrete"] * 6, caps=(True, True))
+        # courses: block face + recessed joint groove on both faces
+        for side in (1, -1):
+            o_f, o_g = side * t / 2, side * (t / 2 - 0.004)
+            for k in range(ncourse):
+                z0, z1 = zc + 0.2 * k, zc + 0.2 * (k + 1)
+                if pierced and k == ncourse - 2:
+                    continue
+                zf0 = z0 + (0.005 if k > 0 else 0.0)
+                zf1 = z1 - (0.005 if k < ncourse - 1 else 0.0)
+                q = [F(0, o_f, zf0), F(L, o_f, zf0), F(L, o_f, zf1), F(0, o_f, zf1)]
+                uv = [(s0 * side, zf0 - zc), ((s0 + L) * side, zf0 - zc), ((s0 + L) * side, zf1 - zc), (s0 * side, zf1 - zc)]
+                face_toward(m, q, wall, (n.x * side, n.y * side, 0), uvs=uv)
+                if k < ncourse - 1 and not (pierced and k + 1 == ncourse - 2):
+                    zj0, zj1 = z1 - 0.005, z1 + 0.005
+                    face_toward(m, [F(0, o_g, zj0), F(L, o_g, zj0), F(L, o_g, zj1), F(0, o_g, zj1)], "IW_Wall_Mortar", (n.x * side, n.y * side, 0))
+                    face_toward(m, [F(0, o_g, zj0), F(L, o_g, zj0), F(L, o_f, zj0), F(0, o_f, zj0)], wall, (0, 0, 1))
+                    face_toward(m, [F(0, o_g, zj1), F(L, o_g, zj1), F(L, o_f, zj1), F(0, o_f, zj1)], wall, (0, 0, -1))
+        for s_end, want in ((0.0, -1), (L, 1)):
+            face_toward(m, [F(s_end, -t / 2, zc), F(s_end, t / 2, zc), F(s_end, t / 2, bh), F(s_end, -t / 2, bh)], wall,
+                        (tt.x * want, tt.y * want, 0))
+        if pierced:
+            zp0, zp1 = zc + 0.2 * (ncourse - 2), zc + 0.2 * (ncourse - 1)
+            for sg in (1, -1):
+                o = n * (sg * t / 2)
+                m.quad2((a.x + o.x, a.y + o.y, zp0), (b.x + o.x, b.y + o.y, zp0), (b.x + o.x, b.y + o.y, zp1),
+                        (a.x + o.x, a.y + o.y, zp1), "IW_Wall_BlockPierced",
+                        [(s0 / 1.6, 0), ((s0 + L) / 1.6, 0), ((s0 + L) / 1.6, 1), (s0 / 1.6, 1)], two_sided=True)
+            face_toward(m, [F(0, -t / 2, zp0), F(L, -t / 2, zp0), F(L, t / 2, zp0), F(0, t / 2, zp0)], wall, (0, 0, 1))
+            face_toward(m, [F(0, -t / 2, zp1), F(L, -t / 2, zp1), F(L, t / 2, zp1), F(0, t / 2, zp1)], wall, (0, 0, -1))
+            k0 = int(math.ceil(s0 / 0.4 - 1e-6))
+            sx = k0 * 0.4 - s0
+            while sx <= L + 1e-6:
+                c = a + tt * sx
+                m.box((c.x, c.y, (zp0 + zp1) / 2), (0.02, t - 0.004, zp1 - zp0), wall, rot_z=rz)
+                sx += 0.4
+        # capping (笠木): 0.6 m pieces, 6 mm joints, 25 mm overhang each side, chamfered top
+        hc = t / 2 + 0.025
+        cap = [(-hc, bh), (hc, bh), (hc, bh + 0.042), (hc - 0.014, bh + 0.06), (-hc + 0.014, bh + 0.06), (-hc, bh + 0.042)]
+        face_toward(m, [F(0, -t / 2, bh), F(L, -t / 2, bh), F(L, t / 2, bh), F(0, t / 2, bh)], "IW_Wall_Mortar", (0, 0, 1))
+        for ua, ub in units(0.0, L):
+            ga = ua + (0.003 if ua > 0 else 0.0)
+            gb = ub - (0.003 if ub < L - 1e-6 else 0.0)
+            m.sweep((F(ga, 0, 0), (n.x, n.y)), (F(gb, 0, 0), (n.x, n.y)), cap, ["IW_Kerb_Concrete"] * 6, caps=(True, True))
+        # buttresses on the side away from the nearest road, every 3.4 m (wall over 1.2 m)
+        if bh > 1.2:
+            side = -nearest_road_side(W, (a + b) / 2, n)
+            nb = int(L // 3.4)
+            for k in range(1, nb + 1):
+                sb = L * k / (nb + 1) if L / (nb + 1) <= 3.4 else 3.4 * k
+                c = a + tt * sb + n * (side * (t / 2 + 0.2))
+                hbut = bh - 0.2
+                m.box((c.x, c.y, (zc + hbut) / 2), (0.19, 0.4, hbut - zc), wall, rot_z=rz,
+                      mats={"top": "IW_Kerb_Concrete"})
+                cf = a + tt * sb + n * (side * (t / 2 + 0.22))
+                m.box((cf.x, cf.y, (zc - 0.08) / 2), (0.29, 0.44, zc + 0.08), "IW_Kerb_Concrete", rot_z=rz)
+        # contact shadow at the foot: sloped decal from the footing edge (z 0.03) 0.35 m out to z -0.07, alpha fades outwards
+        for side in (1, -1):
+            o0, o1 = side * (hb + 0.002), side * (hb + 0.35)
+            q = [F(0, o0, 0.03), F(L, o0, 0.03), F(L, o1, -0.07), F(0, o1, -0.07)]
+            face_toward(md, q, "IW_Contact_Shadow", (0, 0, 1), uvs=[(s0 / 2, 0), ((s0 + L) / 2, 0), ((s0 + L) / 2, 1), (s0 / 2, 1)])
+        s0 += L
+
+
+def build_wall(W, m, w, md=None):
     kind, h = w["kind"], w["height"]
     poly = w["polyline"]
     frames = seg_frames(poly)
@@ -528,25 +939,11 @@ def build_wall(W, m, w):
         bh = w.get("block_height", h) if kind == "block_fence" else h
         wall = "IW_Wall_BlockRusty" if "rusty" in (w.get("note", "") + w["id"]) else "IW_Wall_Block"
         pierced = kind == "block" and bh >= 1.2
-        for a, b, t, n, L in frames:
-            slab(m, a, b, n, 0.32, -0.08, 0.1, "IW_Kerb_Concrete", s0, faces=("l", "r", "ends"))   # footing
-            if pierced:
-                zp0, zp1 = bh - 0.4, bh - 0.2
-                slab(m, a, b, n, 0.15, 0.1, zp0, wall, s0, faces=("l", "r", "top", "ends"))
-                for sg in (1, -1):
-                    o = n * (sg * 0.075)
-                    m.quad2((a.x + o.x, a.y + o.y, zp0), (b.x + o.x, b.y + o.y, zp0), (b.x + o.x, b.y + o.y, zp1),
-                            (a.x + o.x, a.y + o.y, zp1), "IW_Wall_BlockPierced",
-                            [(s0 / 1.6, 0), ((s0 + L) / 1.6, 0), ((s0 + L) / 1.6, 1), (s0 / 1.6, 1)], two_sided=True)
-                slab(m, a, b, n, 0.15, zp1, bh, wall, s0, faces=("l", "r", "ends"))
-                slab(m, a, b, n, 0.17, bh, bh + 0.03, "IW_Kerb_Concrete", s0)
-            else:
-                slab(m, a, b, n, 0.15, 0.1, bh, wall, s0, faces=("l", "r", "ends"))
-                slab(m, a, b, n, 0.17, bh, bh + 0.03, "IW_Kerb_Concrete", s0)
-            s0 += L
+        block_wall(W, m, md, frames, bh, wall, pierced, w)
         if kind == "block_fence":
             fh = w.get("fence_height", h - bh)
-            z0 = bh + 0.03
+            bh = WALL_Z0 + 0.2 * max(1, int(round((bh - WALL_Z0) / 0.2)))
+            z0 = bh + 0.06
             s0 = 0.0
             for a, b, t, n, L in frames:
                 screen(m, a, b, z0, z0 + fh, "IW_Fence_SteelBars", 1.2, s0)
@@ -761,31 +1158,83 @@ def pole_frame(p):
 
 
 ARM_OFFS = (-0.8, -0.3, 0.8)
+# U1 (RESEARCH 2.8): concrete distribution pole, taper 1/75 (top 0.19 m, ground 0.19 + h/75), HV crossarms (75 x 75 steel angle
+# 1.9 m) 0.45 m under the top and 0.75 m apart with three pin insulators, LV rack on the road side under the arms, pole
+# transformer(s) on the house side, telecom bundles on a short comms bracket at 6.7 / 6.4 m, step bolts from about 2 m.
+ARM_TOP = 0.45
+ARM_STEP = 0.75
+INS_TOP = 0.165            # wire groove height above the arm top (pin insulator)
+TEL_Z = (6.7, 6.4)         # comms attachment heights (TEPCO: 6.4 / 6.7 m)
+
+
+def pole_r(p, z):
+    """Pole radius at height z (U1: taper 1/75, top diameter 0.19 m)."""
+    h = p["height"]
+    rg, rt = (0.19 + h / 75.0) / 2, 0.095
+    return rg + (rt - rg) * max(0.0, min(h, z)) / h
+
+
+def pole_hash(p, tag=""):
+    return wlib_hash(p["id"] + tag)
+
+
+def wlib_hash(s):
+    h = 2166136261
+    for ch in s.encode("utf-8"):
+        h = ((h ^ ch) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def arm_z(p, k):
+    return p["height"] - ARM_TOP - ARM_STEP * k
+
+
+def arm_side(p):
+    """The crossarms sit on the pole face (not through it): their centre line is this far along -r."""
+    return pole_r(p, p["height"] - ARM_TOP) + 0.045
+
+
+def pole_slot(p, cat, j):
+    """Cable attachment point: cat 'hv' (j = 3 * arm + insulator), 'lv' (LV rack spool j), 'tel' (comms bundle slot j)."""
+    pos, f, r = pole_frame(p)
+    if cat == "hv":
+        k, i = divmod(j, 3)
+        k = min(k, p["crossarms"] - 1)
+        q = pos + f * ARM_OFFS[i] - r * arm_side(p)
+        return (q.x, q.y, arm_z(p, k) + INS_TOP)
+    if cat == "lv":
+        z = lv_z(p) - 0.25 * min(j, 2)
+        q = pos + f * (pole_r(p, z) + 0.2)
+        return (q.x, q.y, z)
+    g, i = divmod(j, 4)
+    z = TEL_Z[min(g, 1)] - 0.04 * (i % 2)
+    q = pos - f * (pole_r(p, z) + 0.16) + r * (-0.09 + 0.06 * i)
+    return (q.x, q.y, z)
+
+
+def lv_z(p):
+    return arm_z(p, p["crossarms"] - 1) - 1.25
 
 
 def pole_slots(p):
-    """Cable attachment points of a pole (power on the crossarms, then telecom and low voltage lower down)."""
-    pos, f, r = pole_frame(p)
-    h = p["height"]
-    out = []
-    for k in range(p["crossarms"]):
-        z = h - 0.35 - 0.8 * k + 0.08
-        for o in ARM_OFFS:
-            q = pos + f * o
-            out.append((q.x, q.y, z))
-    for k in range(8):
-        q = pos - f * 0.22
-        out.append((q.x, q.y, h - 4.8 - 0.28 * k))
-    return out
+    """Every attachment point of a pole (kept for callers: HV insulators, then LV spools, then telecom slots)."""
+    return ([pole_slot(p, "hv", j) for j in range(3 * p["crossarms"])] + [pole_slot(p, "lv", j) for j in range(3)] +
+            [pole_slot(p, "tel", j) for j in range(8)])
 
 
 def low_slot(p):
-    pos, f, r = pole_frame(p)
-    q = pos + f * 0.2
-    return (q.x, q.y, p["height"] - 4.2)
+    """Service drops leave from the lowest LV spool."""
+    return pole_slot(p, "lv", 2)
 
 
-def build_poles(W, m):
+def pin_insulator(m, x, y, z, mat="IW_Pole_Porcelain"):
+    """6.6 kV pin insulator on its steel pin (U1): two sheds, groove at INS_TOP."""
+    m.lathe((x, y, z), [(0.011, 0.0), (0.011, 0.035), (0.068, 0.06), (0.038, 0.085), (0.056, 0.118), (0.03, 0.14), (0.042, 0.158),
+                        (0.001, 0.18)], 7, mat, mats=["IW_Steel_Galv"] + [mat] * 6, cap_top=False)
+
+
+def build_poles(W, m, md):
+    """U1: shafts and guard sleeves into m (colliders); everything else into md (`..._detail`, no collider)."""
     plates = {}
     import json
     cp = os.path.join(wlib.REPO, "Assets", "Iwatsuki", "Art", "Textures", "Streets_PolePlates", "Streets_PolePlates_cells.json")
@@ -795,41 +1244,181 @@ def build_poles(W, m):
     def cell_uv(k):
         cx, cy = k % 16, k // 16
         return (cx / 16 + 0.002, 1 - (cy + 1) / 4 + 0.002, (cx + 1) / 16 - 0.002, 1 - cy / 4 - 0.002)
+    guys = guy_plan(W)
     for p in W.L["poles"]:
         pos, f, r = pole_frame(p)
         h = p["height"]
-        rz = math.atan2(f.y, f.x)
-        m.cyl((pos.x, pos.y, -0.1), (pos.x, pos.y, h), 0.19, 10, "IW_Pole_Concrete", r1=0.12)
+        hs = pole_hash(p)
+        R = lambda z: pole_r(p, z)  # noqa: E731
+        # shaft: 14-sided taper + a domed top plug
+        m.lathe((pos.x, pos.y, -0.1), [(R(0), 0.0), (R(h), h + 0.1), (R(h) * 0.85, h + 0.13), (0.045, h + 0.16)], 14,
+                "IW_Pole_Concrete", cap_top=True)
         if p.get("guard_sleeve"):
-            m.cyl((pos.x, pos.y, 0.0), (pos.x, pos.y, 2.0), 0.205, 10, "IW_Stripe_YB", r1=0.197)
+            z0, z1 = 0.3, 1.9
+            m.lathe((pos.x, pos.y, 0.0), [(R(z0), z0), (R(z0) + 0.007, z0), (R(z1) + 0.007, z1), (R(z1), z1)], 14, "IW_Stripe_YB",
+                    cap_top=False)
+        # step bolts (足場ボルト): alternating at 0.45 m on the two faces across the line, from 1.8-2.6 m to 1 m under the top
+        z = 1.8 + 0.8 * ((hs % 97) / 96.0)
+        k = 0
+        while z < h - 1.0:
+            sg = 1 if k % 2 == 0 else -1
+            d = r * sg
+            a0 = pos + d * (R(z) - 0.01)
+            a1 = pos + d * (R(z) + 0.19)
+            md.tube([(a0.x, a0.y, z), (a1.x, a1.y, z), (a1.x + d.x * 0.02, a1.y + d.y * 0.02, z + 0.05)], 0.009, 4, "IW_Steel_Galv")
+            z += 0.45
+            k += 1
+        # crossarms: L-angle steel 75 x 75 x 6, 1.9 m, on the pole face (-r), band, two braces, three pin insulators
+        side = arm_side(p)
+        rz = math.atan2(f.y, f.x)
         for k in range(p["crossarms"]):
-            z = h - 0.35 - 0.8 * k
-            m.box((pos.x, pos.y, z), (0.08, 1.9, 0.08), "IW_Pole_Steel", rot_z=rz - math.pi / 2)
-            for o in ARM_OFFS:
-                q = pos + f * o
-                m.cyl((q.x, q.y, z + 0.04), (q.x, q.y, z + 0.16), 0.045, 6, "IW_Pole_Insulator")
-            # diagonal braces
-            for o in (-0.6, 0.6):
-                q = pos + f * o
-                m.cyl((q.x, q.y, z - 0.03), (pos.x, pos.y, z - 0.5), 0.015, 3, "IW_Pole_Steel")
+            za = arm_z(p, k)
+            c = pos - r * side
+            md.box((c.x, c.y, za - 0.003), (1.9, 0.075, 0.006), "IW_Pole_Steel", rot_z=rz, bottom=True)
+            cv = c - r * 0.0345
+            md.box((cv.x, cv.y, za - 0.0375), (1.9, 0.006, 0.075), "IW_Pole_Steel", rot_z=rz, bottom=True)
+            md.lathe((pos.x, pos.y, za - 0.1), [(R(za) + 0.008, 0.0), (R(za) + 0.008, 0.07)], 10, "IW_Pole_Steel", cap_top=False)
+            for o in (-0.55, 0.55):
+                q = c + f * o
+                md.tube([(q.x, q.y, za - 0.07), (pos.x - r.x * (R(za - 0.6) + 0.01), pos.y - r.y * (R(za - 0.6) + 0.01), za - 0.6)],
+                        0.011, 4, "IW_Pole_Steel")
+            for i, o in enumerate(ARM_OFFS):
+                q = c + f * o
+                if k == 2:   # third arm: taller line-post insulators
+                    md.lathe((q.x, q.y, za), [(0.03, 0.0), (0.05, 0.05), (0.033, 0.07), (0.05, 0.095), (0.033, 0.115), (0.045, 0.14),
+                                              (0.03, 0.155), (0.001, 0.18)], 7, "IW_Pole_Porcelain", cap_top=False)
+                else:
+                    pin_insulator(md, q.x, q.y, za)
+        # LV rack (低圧ラック) on the road side: flat bar on two bands, three spool insulators
+        zl = lv_z(p)
+        rb = pos + f * (R(zl) + 0.12)
+        md.box((rb.x, rb.y, zl - 0.2), (0.012, 0.05, 0.8), "IW_Pole_Steel", rot_z=rz)
+        for zz in (zl + 0.12, zl - 0.52):
+            md.lathe((pos.x, pos.y, zz - 0.025), [(R(zz) + 0.006, 0.0), (R(zz) + 0.006, 0.05)], 10, "IW_Pole_Steel", cap_top=False)
+            q0 = pos + f * R(zz)
+            md.box(((q0.x + rb.x) / 2, (q0.y + rb.y) / 2, zz), (0.13, 0.04, 0.012), "IW_Pole_Steel", rot_z=rz)
+        for j in range(3):
+            zs = zl - 0.25 * j
+            q = pos + f * (R(zs) + 0.2)
+            md.lathe((q.x - r.x * 0.03, q.y - r.y * 0.03, zs), [(0.035, 0.0), (0.045, 0.012), (0.03, 0.03), (0.045, 0.048), (0.035, 0.06)],
+                     8, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
+            md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.09, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)
+        # comms brackets for the telecom bundles (house side)
+        for zt in TEL_Z:
+            q = pos - f * (R(zt) + 0.08)
+            md.box((q.x, q.y, zt - 0.03), (0.16, 0.36, 0.05), "IW_Pole_Steel", rot_z=rz)
+            md.lathe((pos.x, pos.y, zt - 0.06), [(R(zt) + 0.007, 0.0), (R(zt) + 0.007, 0.06)], 10, "IW_Pole_Steel", cap_top=False)
+        # slack coil (余長) on some poles: a 1 m loop under the lower comms bracket
+        if hs % 4 == 1:
+            cc = pos - f * (R(5.9) + 0.2)
+            ring = [(cc.x + r.x * 0.45 * math.cos(2 * math.pi * i / 12), cc.y + r.y * 0.45 * math.cos(2 * math.pi * i / 12),
+                     5.85 + 0.45 * math.sin(2 * math.pi * i / 12)) for i in range(13)]
+            md.tube(ring, 0.014, 4, "IW_Wire_Telecom")
         if p.get("transformer"):
-            q = pos - f * 0.45
-            zt = h - 0.35 - 0.8 * p["crossarms"] - 1.4
-            m.cyl((q.x, q.y, zt), (q.x, q.y, zt + 1.05), 0.24, 10, "IW_Pole_Transformer", cap0=True)
-            m.box(((pos.x + q.x) / 2, (pos.y + q.y) / 2, zt + 0.6), (0.06, 0.4, 0.06), "IW_Pole_Steel", rot_z=rz - math.pi / 2)
-            for k in range(2):
-                qq = q + r * (0.1 * (2 * k - 1))
-                m.cyl((qq.x, qq.y, zt + 1.05), (qq.x, qq.y, zt + 1.2), 0.03, 5, "IW_Pole_Insulator")
-        # telecom bracket band and step bolts (simplified as a band)
-        m.cyl((pos.x, pos.y, h - 5.0), (pos.x, pos.y, h - 4.7), 0.16, 8, "IW_Pole_Steel", cap1=False)
-        # plates on the street side: number plate (1.7 m) and blue address plate (2.3 m) from the atlas
-        q = pos + f * 0.2
-        for txt, zc in zip(sorted(p.get("plates", []), key=lambda s: "丁目" in s), (1.75, 2.45)):
+            pole_transformer(p, md, two=(hs % 3 == 0), fins=(hs % 2 == 0))
+        # plates on the road side: number plate (1.75 m) and blue address plate (2.45 m) from the atlas, with steel straps
+        for txt, zc, (pw, ph) in zip(sorted(p.get("plates", []), key=lambda s: "丁目" in s), (1.75, 2.45), ((0.11, 0.40), (0.14, 0.46))):
             key = txt if "丁目" in txt else p["id"]
             if key not in plates:
                 continue
-            uv = cell_uv(plates[key])
-            m.panel((q.x, q.y, zc), (-r.x, -r.y, 0), (0, 0, 1), 0.12, 0.48, "IW_Pole_Plates", uv=uv)
+            q = pos + f * (R(zc) + 0.012)
+            md.panel((q.x, q.y, zc), (-r.x, -r.y, 0), (0, 0, 1), pw, ph, "IW_Pole_Plates", depth=0.006, uv=cell_uv(plates[key]))
+            for zb in (zc + ph / 2 - 0.05, zc - ph / 2 + 0.05):
+                md.lathe((pos.x, pos.y, zb - 0.01), [(R(zb) + 0.004, 0.0), (R(zb) + 0.004, 0.02)], 10, "IW_Steel_Galv", cap_top=False)
+        # support wire (支線) with the yellow guard on end / corner poles
+        g = guys.get(p["id"])
+        if g:
+            top = (pos.x + g.x * R(h - 0.8), pos.y + g.y * R(h - 0.8), h - 0.8)
+            anc = pos + g * 3.4
+            md.tube([top, (anc.x, anc.y, 0.12)], 0.007, 4, "IW_Steel_Galv")
+            v = Vector((anc.x - top[0], anc.y - top[1], 0.12 - top[2])).normalized()
+            b0 = Vector((anc.x, anc.y, 0.12))
+            md.cyl(b0, b0 - v * 2.0, 0.035, 8, "IW_Pole_GuyGuard", cap0=True, cap1=True)
+            md.cyl((anc.x, anc.y, -0.05), (anc.x, anc.y, 0.14), 0.02, 6, "IW_Steel_Galv")
+
+
+def pole_transformer(p, md, two=False, fins=False):
+    """Pole transformer(s) (柱上変圧器, U1 RESEARCH 2.8): grey drum 0.5 x 0.9 m with lid lip, 2 bushings, hanger bands and arms,
+    cut-out switches on a short bracket above, leads to the bushings."""
+    pos, f, r = pole_frame(p)
+    R = lambda z: pole_r(p, z)  # noqa: E731
+    zt1 = arm_z(p, p["crossarms"] - 1) - 1.05
+    zt0 = zt1 - 0.9
+    rz = math.atan2(f.y, f.x)
+    for zz in (zt0 + 0.2, zt1 - 0.15):
+        md.lathe((pos.x, pos.y, zz - 0.03), [(R(zz) + 0.008, 0.0), (R(zz) + 0.008, 0.06)], 10, "IW_Pole_Steel", cap_top=False)
+    offs = (-0.3, 0.3) if two else (0.0,)
+    for o in offs:
+        c = pos - f * (R(zt1) + 0.33) + r * o
+        md.lathe((c.x, c.y, zt0), [(0.2, -0.03), (0.235, 0.0), (0.25, 0.02), (0.25, 0.86), (0.262, 0.88), (0.262, 0.91),
+                                   (0.2, 0.95), (0.06, 0.975), (0.001, 0.98)], 14, "IW_Pole_Transformer", cap_top=False, cap_bottom=True)
+        if fins:
+            for i in range(7):
+                a = math.atan2(-f.y, -f.x) + (i - 3) * 0.32
+                d = Vector((math.cos(a), math.sin(a)))
+                q = c + d * 0.28
+                md.box((q.x, q.y, zt0 + 0.42), (0.06, 0.008, 0.62), "IW_Pole_Transformer", rot_z=a)
+        for zz in (zt0 + 0.2, zt1 - 0.15):
+            q0 = pos - f * R(zz)
+            q1 = c + f * 0.25
+            mid = (q0 + q1) / 2
+            md.box((mid.x, mid.y, zz), ((q1 - q0).length, 0.05, 0.05), "IW_Pole_Steel", rot_z=rz)
+        for sg in (-1, 1):
+            q = c + r * (0.1 * sg)
+            md.lathe((q.x, q.y, zt1 - 0.03), [(0.03, 0.0), (0.03, 0.03), (0.045, 0.045), (0.025, 0.06), (0.04, 0.075), (0.022, 0.09),
+                                             (0.008, 0.12), (0.001, 0.125)], 6, "IW_Pole_Porcelain", cap_top=False)
+    # cut-out switches (COS) on a short bracket along r above the transformer, leads up to the lowest arm and down to the bushings
+    zc = zt1 + 0.5
+    cb = pos - f * (R(zc) + 0.1)
+    md.box((cb.x, cb.y, zc - 0.17), (0.05, 0.9, 0.05), "IW_Pole_Steel", rot_z=rz)
+    for i, o in enumerate((-0.3, 0.0, 0.3)):
+        q = cb + r * o - f * 0.04
+        md.box((q.x, q.y, zc), (0.08, 0.1, 0.28), "IW_Pole_Insulator", rot_z=rz)
+        top = pole_slot(p, "hv", 3 * (p["crossarms"] - 1) + i)
+        md.tube([(q.x, q.y, zc + 0.14), (q.x, q.y, zc + 0.35), top], 0.006, 3, "IW_Wire")
+        if i < 2:
+            c = pos - f * (R(zt1) + 0.33) + r * (offs[0] + (0.1 if i else -0.1))
+            md.tube([(q.x, q.y, zc - 0.14), (q.x, q.y, zc - 0.3), (c.x, c.y, zt1 + 0.1)], 0.006, 3, "IW_Wire")
+
+
+def guy_plan(W):
+    """U1: guy direction per end / corner pole (support wire 支線), from the pole-to-pole wire spans; skipped where the anchor 3.4 m out
+    would land on a carriageway or inside a building footprint."""
+    poles = {p["id"]: p for p in W.L["poles"]}
+    nb = {}
+    for w in W.L["wires"]:
+        if isinstance(w["to"], str) and w["to"] in poles and w["from"] in poles and w.get("kind", "line") != "cross":
+            nb.setdefault(w["from"], set()).add(w["to"])
+            nb.setdefault(w["to"], set()).add(w["from"])
+    out = {}
+    for pid, ns in nb.items():
+        pos = v2(poles[pid]["pos"])
+        ds = [(v2(poles[q]["pos"]) - pos).normalized() for q in sorted(ns)]
+        if len(ds) == 1:
+            g = -ds[0]
+        elif len(ds) == 2 and ds[0].dot(ds[1]) > -0.88:
+            g = -(ds[0] + ds[1])
+            if g.length < 1e-3:
+                continue
+            g.normalize()
+        else:
+            continue
+        anc = pos + g * 3.4
+        if any(S.dist_to_polyline(anc, r["polyline"]) < r["width"] / 2 + 0.3 for r in W.roads.values()):
+            continue
+        if any(in_building(anc, b, 0.3) for b in W.L["buildings"]):
+            continue
+        out[pid] = g
+    return out
+
+
+def in_building(p, b, pad=0.0):
+    c = v2(b["center"])
+    f = S.heading_dir(b.get("facing", 0.0))
+    rgt = Vector((f.y, -f.x))
+    d = v2(p) - c
+    w, dp = b["size"][0] / 2 + pad, b["size"][1] / 2 + pad
+    return abs(d.dot(rgt)) <= w and abs(d.dot(f)) <= dp
 
 
 def catenary(p0, p1, sag, segs):
@@ -838,6 +1427,9 @@ def catenary(p0, p1, sag, segs):
 
 
 def build_wires(W, m):
+    """U1: cable i of a span goes HV insulator -> same insulator, then LV spool -> LV spool, then telecom slot -> telecom slot
+    (by category, so poles with different arm counts no longer pull cables diagonally); telecom cables are thicker and get grey
+    closures (0.14 x 0.55 m) near the pole on every other span."""
     poles = {p["id"]: p for p in W.L["poles"]}
     n = 0
     for w in W.L["wires"]:
@@ -850,17 +1442,36 @@ def build_wires(W, m):
             pb = poles.get(w["to"])
             if pb is None:
                 continue
-            sa, sb = pole_slots(pa), pole_slots(pb)
+            nhv = 3 * min(pa["crossarms"], pb["crossarms"])
+            first_tel = True
             for i in range(cnt):
                 if w.get("kind") == "cross":
-                    a, b = sa[i % len(sa)], sb[i % len(sb)]
+                    sa, sb = pole_slots(pa), pole_slots(pb)
+                    a, b, cat = sa[i % len(sa)], sb[i % len(sb)], "hv"
+                elif i < nhv:
+                    a, b, cat = pole_slot(pa, "hv", i), pole_slot(pb, "hv", i), "hv"
+                elif i < nhv + 3:
+                    a, b, cat = pole_slot(pa, "lv", i - nhv), pole_slot(pb, "lv", i - nhv), "lv"
                 else:
-                    a, b = sa[min(i, len(sa) - 1)], sb[min(i, len(sb) - 1)]
+                    j = i - nhv - 3
+                    a, b, cat = pole_slot(pa, "tel", j), pole_slot(pb, "tel", j), "tel"
                 L = (Vector(a) - Vector(b)).length
-                segs = max(4, min(12, int(L / 3.5)))
-                power = i < 3 * min(pa["crossarms"], pb["crossarms"])
-                s_i = sag * (0.85 + 0.12 * (i % 4)) * (1.0 if power else 1.35)
-                m.tube(catenary(a, b, s_i, segs), 0.011 if power else 0.018, 4, "IW_Wire", smooth=True)
+                segs = max(4, min(14, int(L / 3.0)))
+                s_i = sag * (0.85 + 0.12 * (i % 4)) * {"hv": 1.0, "lv": 1.15, "tel": 1.35}[cat]
+                pts = catenary(a, b, s_i, segs)
+                if cat == "tel":
+                    m.tube(pts, 0.011 + 0.003 * (i % 3), 6, "IW_Wire_Telecom", smooth=True)
+                    if first_tel and wlib_hash(w["from"] + w["to"]) % 2 == 0 and L > 8:
+                        u0 = 1.8 / L
+                        p0 = Vector(a).lerp(Vector(b), u0) - Vector((0, 0, 4 * s_i * u0 * (1 - u0)))
+                        u1 = (1.8 + 0.55) / L
+                        p1 = Vector(a).lerp(Vector(b), u1) - Vector((0, 0, 4 * s_i * u1 * (1 - u1)))
+                        ax = (p1 - p0).normalized()
+                        m.lathe(p0 - Vector((0, 0, 0.03)), [(0.03, -0.04), (0.07, 0.0), (0.07, 0.55), (0.03, 0.59)], 8, "IW_Pole_Closure",
+                                axis=ax, cap_top=True, cap_bottom=True)
+                    first_tel = False
+                else:
+                    m.tube(pts, 0.011 if cat == "hv" else 0.014, 4, "IW_Wire", smooth=True)
                 n += 1
         else:
             a = low_slot(pa)
@@ -977,12 +1588,12 @@ def build(only=None):
     backdrop = [rid for rid in W.roads if rid not in groups["Streets_Roads_R122"] + groups["Streets_Roads_Pref2"] + lanes]
     mk = MB()
     for name in ("Streets_Roads_R122", "Streets_Roads_Pref2", "Streets_Roads_Lanes"):
-        m = MB()
+        m, md = MB(), MB()
         for rid in groups[name]:
-            build_road(W, rid, m, mk)
+            build_road(W, rid, m, mk, md)
         if name == "Streets_Roads_R122":
             junction_pads(W, m)
-        emit(name, [m])
+        emit(name, [m, md], names=[name, name + "_detail"])
     road_text_quads(W, mk)
     mb_back = MB()
     mk_back = MB()
@@ -992,21 +1603,21 @@ def build(only=None):
     lots, lots_soft = MB(), MB()
     build_lots(W, lots, lots_soft)
     emit("Streets_Ground_Lots", [lots, lots_soft])
-    walls, boards = MB(), MB()
+    walls, boards, walls_d = MB(), MB(), MB()
     for w in L["walls"]:
-        build_wall(W, boards if w["kind"] == "board" else walls, w)
+        build_wall(W, boards if w["kind"] == "board" else walls, w, walls_d)
     for bd in L["boundaries"]:
         if bd["kind"] == "hoarding":
             build_hoarding(walls, bd["polyline"], bd.get("height", 3.0))
         elif bd["kind"] == "road_closed" and not bd.get("works"):
             build_barrier(walls, bd["polyline"])          # works: true = road works built from kit props (layout, W§2.3)
-    emit("Streets_Walls", [walls, boards])
+    emit("Streets_Walls", [walls, boards, walls_d], names=["Streets_Walls", "Streets_Walls_1", "Streets_Walls_decal"])
     rail, track, cat = MB(), MB(), MB()
     build_railway(W, rail, track, cat)
     emit("Streets_Railway", [rail, track, cat], names=["Streets_Railway", "Streets_Railway_Track", "Streets_Railway_Wires"])
-    poles = MB()
-    build_poles(W, poles)
-    emit("Streets_Poles", [poles])
+    poles, poles_d = MB(), MB()
+    build_poles(W, poles, poles_d)
+    emit("Streets_Poles", [poles, poles_d], names=["Streets_Poles", "Streets_Poles_detail"])
     wires = MB()
     nw = build_wires(W, wires)
     wlib.log("cables", nw)
