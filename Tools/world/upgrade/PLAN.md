@@ -60,3 +60,15 @@ Round 1: every creator delivers, with before/after preview renders in `Captures/
 `Tools/world/upgrade/<owner>_U1.md` (what changed, tri counts, albedo means, known gaps). Reviewer round 1 -> issues list.
 Round 2: fixes. Reviewer again. The loop stops when the reviewer has no "must fix" left, or after round 3 (the rest goes to
 HUMAN_TODO / open items). Then Unity.
+
+## Status (2026-12-09, end of U1)
+
+- Rounds: 3 creation rounds, 2 full reviews. Review 1 MUSTs (inside-out wheels, mirrored rear plates, proud headlamps,
+  cars through walls/plants/kerbs) fixed in round 2; review 2 MUST (bicycles through walls) fixed in round 3. No MUST left.
+- Unity: rebuilt and baked (evening, night, day), validator 0 FAIL 0 WARN, `check_clearance.py` PASS.
+- Look: look_check evening and night 100 % PASS (walks + spawns), day spawns 5/5 at 1080p. Walk means: evening walk 22.51
+  (0.99 under), walk2 23.18; night walk 12.71, walk2 11.80 (0.70 under). Trims in DECISIONS U1-7; the rest is for the human's eye (H19).
+- Windows build: `/mnt/project-files/builds/Iwatsuki_Windows.zip` (old one kept as `Iwatsuki_Windows_preU1.zip`).
+- Before/after sheets: `/mnt/project-files/world-design/captures/upgrade/` (`models/` Blender close-ups, `unity/` in-game).
+- Open: preview.py shows car LOD0 and LOD1 together (L1, preview only); the plaza willow has about 470 alpha cards,
+  frame rate there is unmeasured (no GPU here).
