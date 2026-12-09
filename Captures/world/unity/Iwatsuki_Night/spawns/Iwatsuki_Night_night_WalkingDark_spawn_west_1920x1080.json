@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
   "resolution": [1920, 1080],
-  "gitCommit": "fc034ba-dirty", "capturedUtc": "2026-12-09T09:48:09Z",
+  "gitCommit": "d2c1590-dirty", "capturedUtc": "2026-12-09T20:53:38Z",
   "camera": {"pos": [0, 1.59, 0], "euler": [0, 300, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "spawn 'west' facing 300 pitch 0; W§3.2: crossroads P1 ahead, brown tile block left, empty lot right, white pharmacy across; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 12.277; RT capture"
+  "notes": "spawn 'west' facing 300 pitch 0; W§3.2: crossroads P1 ahead, brown tile block left, empty lot right, white pharmacy across; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 13.787; RT capture"
 }
