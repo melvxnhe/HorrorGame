@@ -26,6 +26,7 @@ namespace Iwatsuki.EditorTools
             public float smoothness = 0.1f, metallic = 0f, cutoff = 0.5f;
             public Vector2 tiling = Vector2.one;
             public bool cutout, nightOnly;
+            public float transparent = -1f;          // U1 (asset upgrade): "transparent": alpha 0-1 -> Standard Transparent mode (car glass)
             public bool Emissive { get { return emission.HasValue || !string.IsNullOrEmpty(emissionTex); } }
         }
 
@@ -68,6 +69,7 @@ namespace Iwatsuki.EditorTools
                     s.cutoff = J.F(d, "cutoff", co is double ? (float)(double)co : 0.5f);
                     s.nightOnly = J.B(d, "night_only_emission");
                     s.surface = J.S(d, "surface");
+                    s.transparent = J.F(d, "transparent", -1f);
                     reg[kv.Key] = s;
                 }
             }
@@ -140,7 +142,16 @@ namespace Iwatsuki.EditorTools
             if (normal != null) m.EnableKeyword("_NORMALMAP");
 
             // surface type: opaque or cutout (Standard shader's own property set, as ArtImport.SetCutout)
-            if (s.cutout)
+            m.DisableKeyword("_ALPHATEST_ON"); m.DisableKeyword("_ALPHABLEND_ON"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            if (s.transparent >= 0f && !s.cutout)
+            {
+                // U1: Standard "Transparent" mode (premultiplied: reflections stay at full strength, as real glass)
+                var c = m.GetColor("_Color"); c.a = Mathf.Clamp01(s.transparent); m.SetColor("_Color", c);
+                m.SetFloat("_Mode", 3f); m.SetOverrideTag("RenderType", "Transparent");
+                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
+                m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+            else if (s.cutout)
             {
                 m.SetFloat("_Mode", 1f); m.SetOverrideTag("RenderType", "TransparentCutout");
                 m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero); m.SetInt("_ZWrite", 1);

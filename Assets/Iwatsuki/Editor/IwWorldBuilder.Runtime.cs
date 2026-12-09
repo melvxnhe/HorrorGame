@@ -130,7 +130,7 @@ namespace Iwatsuki.EditorTools
             sw.startIndex = 0; sw.fade = fade;
             var todGo = new GameObject("TimeOfDay"); todGo.transform.SetParent(root.transform, false);
             var tod = todGo.AddComponent<Iwatsuki.IwTimeOfDay>();
-            tod.night = ts.night; tod.rigs = rig != null ? new[] { rig } : new FtfViewpointRig[0]; tod.emissives = em;
+            tod.night = ts.night; tod.day = ts.day; tod.rigs = rig != null ? new[] { rig } : new FtfViewpointRig[0]; tod.emissives = em;
             if (rig != null && ts.night)
             {
                 try { rig.SetDark(true); }                            // edit-mode preview; the run-time state comes from IwTimeOfDay.Awake

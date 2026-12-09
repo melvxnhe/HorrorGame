@@ -6,6 +6,8 @@
   Nature_Weeds   grass and weed cards that are not layout items: the railway edge and both sides of the board fence, the
                  empty-lot margins and floors, and tufts in the gutters / wall feet along the core roads (W§6 [V]).
                  The layout's own weeds / grass_patch items stay kit instances (Tree_Weeds, Tree_GrassPatch).
+                 U1 round 2: placed against the real world chunks (Site: ground snap, no weeds inside walls / poles /
+                 buildings or in parked-car and solid-prop footprints, read from the layout props at build time).
 
 Run alone:  /home/user/bpyvenv/bin/python Tools/world/blender/nature_ground.py   (normally via nature_build.py)
 """
@@ -22,6 +24,195 @@ from mathutils import Vector  # noqa: E402
 Z_GROUND = 0.02
 SOFT = {"garden": "IW_Nature_Grass", "empty_lot": "IW_Nature_DirtGrass", "vegetable_plot": "IW_Nature_Soil"}
 RESERVED = {"lot_hiraya_reserved"}
+
+
+# ---------------------------------------------------------------- U1 round 2: weeds placed against the real world chunks
+
+PROP_COLLIDERS = os.path.join(wlib.KIT_DIR, "Prop_Colliders.json")
+PROP_INSTANCES = os.path.join(wlib.KIT_DIR, "Prop_Instances.json")
+CAR_KITS = ("Prop_KeiCar", "Prop_Minivan", "Prop_Car")          # REVIEW_U1_1 Nature 3: no weeds through parked cars
+CAR_MARGIN = 0.20                                                # + clump reach 0.5 x height
+SOLID_PROPS = ("Prop_VendingMachine", "Prop_PayMachine", "Prop_GasCylinder", "Prop_WaterHeater", "Prop_ACUnit", "Prop_Planter",
+               "Prop_PostBox", "Prop_GarbageNet")                # box-like props: weeds may touch them, never grow through
+SOLID_MARGIN = 0.04
+# chunks the weeds stand on / must not grow through (ground snap + inside test); not wires, lamps, paint, detail parts
+GROUND_CHUNKS = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Walls", "Streets_Railway", "Streets_Poles",
+                 "Bldg_", "Nature_Ground", "Nature_Mound.")
+GROUND_SKIP = ("detail", "decal", "wire", "cable", "marking", "lamp", "backdrop")
+
+
+def car_footprints(lay):
+    """Parked-car and solid-prop footprints from the layout props (positions and facing as the layout creator leaves them, read at
+    build time), the FBX per prop id from Prop_Instances.json and its box from Prop_Colliders.json (kit-root frame, Unity axes:
+    x across, z along the facing). Returns [(centre 2D, along, across, half_len, half_wid, kind)]."""
+    import json
+    if not os.path.exists(PROP_COLLIDERS):
+        return []
+    cols = json.load(open(PROP_COLLIDERS, encoding="utf-8")).get("colliders", {})
+    inst = json.load(open(PROP_INSTANCES, encoding="utf-8")).get("instances", {}) if os.path.exists(PROP_INSTANCES) else {}
+    out = []
+    for p in lay["props"]:
+        kit = p["kit"]
+        car = kit.startswith(CAR_KITS)
+        if not car and kit not in SOLID_PROPS:
+            continue
+        ov = inst.get(p["id"]) or {}
+        piece = os.path.splitext(os.path.basename(ov["fbx"]))[0] if ov.get("fbx") else kit
+        c = cols.get(piece) or cols.get(kit)
+        if not c:
+            continue
+        x, _, z = ov.get("pos", p["pos"])
+        if ov.get("offset"):                       # optional per-instance offset (Unity axes), if the layout owner adds one
+            x, z = x + ov["offset"][0], z + ov["offset"][2]
+        f = math.radians(float(ov.get("facing", p.get("facing", 0.0))))
+        along = Vector((math.sin(f), math.cos(f)))   # compass bearing: kit +Z (Unity) points along the facing
+        across = Vector((along.y, -along.x))
+        cx, _, cz = c["center"]
+        ctr = Vector((x, z)) + along * cz + across * cx
+        out.append((ctr, along, across, c["size"][2] / 2, c["size"][0] / 2, "car" if car else "solid"))
+    return out
+
+
+class Site:
+    """Places a weed at the real ground of the world chunks (streets, buildings, nature) instead of the layout's flat 0 / kerb
+    guess, and refuses weeds inside parked-car footprints, solid props, walls, poles and building masses.
+    fix(p, z, h, away) -> (p, z) or None. Without the streets FBX (LFS pointers) it only does the footprint test."""
+
+    def __init__(self, lay):
+        from mathutils.bvhtree import BVHTree
+        import bpy
+        self.foot = car_footprints(lay)
+        self.trees = []
+        self.stats = {}
+        wlib.reset_scene()
+        objs = []
+        for fn in sorted(os.listdir(wlib.WORLD_DIR)):
+            path = os.path.join(wlib.WORLD_DIR, fn)
+            if not fn.endswith(".fbx") or not fn.startswith(GROUND_CHUNKS) or os.path.getsize(path) < 1000:
+                continue
+            if any(t in fn.lower() for t in ("wires", "lamps", "markings", "backdrop")):
+                continue
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.fbx(filepath=path)
+            objs += [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+        dg = bpy.context.evaluated_depsgraph_get()
+
+        def bvh(o):
+            # U1 r3: world space. BVHTree.FromObject builds in object space, and the buildings owner's b_* objects carry their
+            # building position in the object transform, so round 2 tested weeds against those meshes at the wrong place.
+            M = o.matrix_world
+            me = o.evaluated_get(dg).to_mesh()
+            T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+            o.evaluated_get(dg).to_mesh_clear()
+            return T
+        self.caps = []          # U1 r3: lids, grates, decals (not ground, but flat cards must lie above them, REVIEW_U1_2 N3)
+        for o in objs:
+            nm = o.name.lower()
+            if any(t in nm for t in GROUND_SKIP):
+                if ("detail" in nm or "decal" in nm) and not any(t in nm for t in ("wire", "cable", "lamp", "backdrop")):
+                    self.caps.append(bvh(o))
+                continue
+            self.trees.append(bvh(o))
+        wlib.log("weeds site: %d ground meshes from the world chunks, %d car / prop footprints" % (len(self.trees), len(self.foot)))
+        wlib.reset_scene()
+
+    def count(self, k):
+        self.stats[k] = self.stats.get(k, 0) + 1
+
+    def in_footprint(self, p, h):
+        q = Vector((p[0], p[1]))
+        for c, al, ac, hl, hw, kind in self.foot:
+            m = (CAR_MARGIN + 0.5 * h) if kind == "car" else (SOLID_MARGIN + 0.3 * h)
+            r = q - c
+            if abs(r.dot(al)) < hl + m and abs(r.dot(ac)) < hw + m:
+                return kind
+        return None
+
+    def top(self, p, z):
+        """Highest upward-facing surface of any chunk mesh (ground, kerb, lid, grate, decal) within z - 0.05 .. z + 0.12 under
+        p, or None: flat ground cards lie on top of it (no coplanar faces, REVIEW_U1_2 Nature 3)."""
+        down = Vector((0, 0, -1))
+        best = None
+        o = Vector((p[0], p[1], z + 0.12))
+        for T in self.trees + self.caps:
+            loc, nor, idx, d = T.ray_cast(o, down, 0.17)
+            while loc is not None and nor.z <= 0.3:
+                loc, nor, idx, d = T.ray_cast(loc + down * 1e-4, down, 0.17 - (o.z - loc.z))
+            if loc is not None and (best is None or loc.z > best):
+                best = loc.z
+        return best
+
+    def ground(self, p, zg):
+        """Highest upward surface under p within [zg - 0.6, zg + 0.45] (None if no chunk below), and whether p is inside a
+        solid there (an upward ray from just above that ground hits the back of a face: wall, pole, building)."""
+        down = Vector((0, 0, -1))
+        best = None
+        for T in self.trees:
+            o = Vector((p[0], p[1], zg + 0.45))
+            loc, nor, idx, d = T.ray_cast(o, down, 1.05)
+            while loc is not None and nor.z <= 0.3:
+                loc, nor, idx, d = T.ray_cast(loc + down * 1e-4, down, 1.05 - (o.z - loc.z))
+            if loc is not None and (best is None or loc.z > best):
+                best = loc.z
+        if best is None:
+            return None, False
+        o = Vector((p[0], p[1], best + 0.03))
+        up = Vector((0, 0, 1))
+        first = None
+        for T in self.trees:
+            loc, nor, idx, d = T.ray_cast(o, up, 12.0)
+            if loc is not None and (first is None or d < first[0]):
+                first = (d, nor.z)
+        return best, (first is not None and first[1] > 0.0)
+
+    def fix(self, p, z, h=0.3, away=None):
+        kind = self.in_footprint(p, h)
+        if kind:
+            self.count("skip_" + kind)
+            return None
+        if not self.trees:
+            return p, z
+        tries = [Vector((0, 0))]
+        if away is not None:      # wall-foot weeds: step out from the wall until clear
+            a = Vector((away[0], away[1])).normalized()
+            tries += [a * s for s in (0.05, 0.1, 0.16, 0.24, 0.32)]
+        for k, off in enumerate(tries):
+            q = (p[0] + off.x, p[1] + off.y)
+            gz, inside = self.ground(q, z)
+            if gz is None:
+                self.count("no_ground")
+                return q, z
+            if inside:
+                continue
+            if gz < z - 0.2:          # open pit under a grating (gratings are detail parts, not ground)
+                self.count("skip_pit")
+                return None
+            if k:
+                self.count("moved_out")
+                if self.in_footprint(q, h):
+                    break
+            if abs(gz - z) > 0.01:
+                self.count("snapped")
+            return q, gz
+        self.count("skip_inside")
+        return None
+
+
+_SITE = None     # set by build_weeds only (the kit patches build in local coordinates and never use it)
+_SINK = None
+
+
+def _placed(mb, p, z, h, away=None):
+    """Route a weed through the active Site: returns (target mesh builder, p, z). A refused weed is still built into a scratch
+    builder so the random sequence (and every other weed) stays the same when cars move."""
+    global _SINK
+    if _SITE is None:
+        return mb, p, z
+    r = _SITE.fix(p, z, h, away)
+    if r is None:
+        _SINK = _SINK or NL.MB()
+        return _SINK, p, z
+    return mb, r[0], r[1]
 
 
 def flat_poly(mb, outline, z, mat):
@@ -198,20 +389,131 @@ def walk(polyline, step_fn, rng):
         s -= L
 
 
+def weed_clump(mb, rng, p, h, z=0.0, away=None, flat=0.35, moss=False, tall_ok=True):
+    """August weed clump (RESEARCH 3.4 / 5 item 13): 2 crossed upright cards of one species, 1-2 cards splayed outwards
+    (fanning silhouette; `away` = 2D direction to lean to, e.g. away from a wall), sometimes a flat rosette or moss card on
+    the ground. Species by height: dokudami / crabgrass low, foxtail / mugwort mid, fleabane tall. Normals point up (lit like
+    the ground). Cards sink 3 cm so they never float on slopes."""
+    mb, p, z = _placed(mb, p, z, h, away)
+    if h < 0.22:
+        cell = rng.choice((NL.W_CRAB, NL.W_CRAB, NL.W_DOKUDAMI, NL.W_DRY))
+    elif h < 0.42 or not tall_ok:
+        cell = rng.choice((NL.W_CRAB, NL.W_FOXTAIL, NL.W_FOXTAIL, NL.W_MUGWORT, NL.W_DOKUDAMI, NL.W_DRY))
+    else:
+        cell = rng.choice((NL.W_FOXTAIL, NL.W_FLEABANE, NL.W_MUGWORT, NL.W_DRY, NL.W_FLEABANE))
+    mat = "IW_Nature_WeedAtlas"
+    base = Vector((p[0], p[1], z - 0.03))
+    a0 = rng.uniform(0, math.pi)
+    for i in range(2):
+        a = a0 + math.pi / 2 * i
+        w = h * rng.uniform(0.9, 1.3)
+        NL.card(mb, base, (math.cos(a), math.sin(a), rng.uniform(-0.12, 0.12)), w, h * rng.uniform(0.9, 1.1), NL.WEED[cell], mat,
+                roll=rng.uniform(-0.12, 0.12), anchor=0.0, ln=(0.25 * math.cos(a), 0.25 * math.sin(a), 1.0))
+    for k in range(rng.randint(1, 2)):
+        if away is not None and k == 0:
+            dirv = Vector((away[0], away[1], 0)).normalized()
+            dirv = Vector((dirv.x + rng.uniform(-0.5, 0.5), dirv.y + rng.uniform(-0.5, 0.5), 0)).normalized()
+        else:
+            t = rng.uniform(0, 2 * math.pi)
+            dirv = Vector((math.cos(t), math.sin(t), 0))
+        tilt = rng.uniform(0.6, 1.0)  # 35-55 deg from vertical
+        up = (Vector((0, 0, 1)) * math.cos(tilt) + dirv * math.sin(tilt)).normalized()
+        side = Vector((-dirv.y, dirv.x, 0))
+        n_ = up.cross(side).normalized()
+        c2 = cell if rng.random() < 0.6 else rng.choice((NL.W_CRAB, NL.W_DRY, NL.W_FOXTAIL))
+        hh = h * rng.uniform(0.6, 0.85)
+        NL.card(mb, base + dirv * 0.03, n_, hh * rng.uniform(0.9, 1.2), hh, NL.WEED[c2], mat, anchor=0.0, up_hint=tuple(up),
+                ln=(0.3 * dirv.x, 0.3 * dirv.y, 1.0))
+    if rng.random() < flat:
+        q = NL.W_MOSS if moss and rng.random() < 0.6 else NL.W_ROSETTE
+        s_ = h * rng.uniform(0.9, 1.5) if q == NL.W_ROSETTE else rng.uniform(0.18, 0.35)
+        ground_card(mb, rng, (p[0] + rng.uniform(-0.05, 0.05), p[1] + rng.uniform(-0.05, 0.05)), z, s_, s_ * rng.uniform(0.7, 1.0), q)
+
+
+def ground_card(mb, rng, p, z, w, l, cell, along=None):
+    """Flat cutout card on the ground (moss in joints, rosettes), 12 mm up (14 mm above the highest surface under it in the
+    world build), one-sided (seen from above only)."""
+    mb, p, z = _placed(mb, p, z, 0.25 * max(w, l))
+    if along is None:
+        t = rng.uniform(0, 2 * math.pi)
+        along = (math.cos(t), math.sin(t))
+    d = Vector((along[0], along[1], 0)).normalized()
+    s = Vector((-d.y, d.x, 0))
+    c = Vector((p[0], p[1], z + 0.012))
+    pts = [c - d * l / 2 - s * w / 2, c + d * l / 2 - s * w / 2, c + d * l / 2 + s * w / 2, c - d * l / 2 + s * w / 2]
+    if _SITE is not None and _SITE.trees:
+        # U1 r3 (REVIEW_U1_2 Nature 3): each corner 14 mm above the highest surface under it (kerb top, apron slope, lid, grate,
+        # decal; the card follows a slope instead of floating over it), so the card never lies in the plane of a kerb, lid or
+        # grate face
+        zs = [_SITE.top((q.x, q.y), z) for q in pts]
+        zk = [(x if x is not None else z) + 0.014 for x in zs]
+        _SITE.count("flat_cards")
+        if max(zk) > z + 0.0155:
+            _SITE.count("flat_lifted")          # a corner over a lid, grate, decal or apron slope above the snapped ground
+        pts = [Vector((q.x, q.y, zz)) for q, zz in zip(pts, zk)]
+    u0, v0, u1, v1 = NL.WEED[cell]
+    NL.quad_pts(mb, pts, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "IW_Nature_WeedAtlas", (0.0, 0.0, 1.0), double=False)
+
+
 def weed_tuft(mb, rng, p, hmin, hmax, grass_bias=0.5, n=2):
+    """Railway and empty-lot tufts: a grass card pair (PlantAtlas) or a species clump (WeedAtlas)."""
     h = rng.uniform(hmin, hmax)
-    q = NL.PLANT_GRASS if rng.random() < grass_bias else NL.PLANT_WEEDS
-    NL.tuft(mb, rng, (p[0], p[1], 0.0), h, h * rng.uniform(0.9, 1.3), NL.QUAD[q], n=n)
+    if rng.random() < grass_bias * 0.6:
+        q = NL.PLANT_GRASS if rng.random() < grass_bias else NL.PLANT_WEEDS
+        mb, p, z = _placed(mb, p, 0.0, h)
+        NL.tuft(mb, rng, (p[0], p[1], z), h, h * rng.uniform(0.9, 1.3), NL.QUAD[q], n=n)
+    else:
+        weed_clump(mb, rng, p, h, flat=0.2)
+
+
+def ground_z(p, roads):
+    """Street-level height at p: the pavement top (kerb_height) where p lies on a raised pavement, else 0 (W§ streets)."""
+    for r in roads:
+        pl = r["polyline"]
+        half = r["width"] / 2
+        best = None
+        for i in range(len(pl) - 1):
+            dd = NL.seg_dist(p, pl[i], pl[i + 1])
+            if best is None or dd < best[0]:
+                best = (dd, i)
+        dd, i = best
+        if dd < half:
+            return 0.0
+        a, b = pl[best[1]], pl[best[1] + 1]
+        side = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+        sw = r.get("sidewalk_left" if side > 0 else "sidewalk_right")
+        if sw and half < dd < half + sw["width"] - 0.02:
+            return float(sw.get("kerb_height", 0.15))
+    return 0.0
 
 
 def build_weeds(lay, M):
-    wlib.reset_scene()
+    """Nature_Weeds (U1): railway and empty lots as before (clumps richer), plus the RESEARCH 5 item 13 edges in the core:
+    block-wall feet (layout walls and the buildings owner's front-yard walls), road edges without pavement, kerb feet in the
+    gutter (small tufts + moss in the joints), the back of the pavement, and the bases of the utility poles. About one clump
+    group per 1-3 m along every edge; heights 0.1-0.6 m.
+    U1 round 2: every weed goes through a Site (ground height from the real street / building / nature chunks, nothing inside
+    walls or poles, nothing in parked-car or solid-prop footprints + margin); the kerb tufts stand on the L-gutter apron at the
+    kerb face, the kerb-less edges grow beyond the covered U-gutter."""
+    global _SITE, _SINK
+    _SITE, _SINK = Site(lay), None
+    try:
+        return _build_weeds(lay, M)
+    finally:
+        _SITE, _SINK = None, None
+
+
+def _build_weeds(lay, M):
     mb = NL.MB()
     rng = random.Random("nature:weeds")
     rects = building_rects(lay)
     core = lay["bounds"]["core"]
     roads = [r for r in lay["roads"] if r.get("zone", "core") == "core"]
     all_roads = lay["roads"]
+    stats = {}
+
+    def count(k):
+        stats[k] = stats.get(k, 0) + 1
 
     def in_core(p):
         return core[0] - 5 < p[0] < core[2] + 5 and core[1] - 5 < p[1] < core[3] + 5
@@ -224,6 +526,7 @@ def build_weeds(lay, M):
                     continue
                 # low near the fence (review 2026-12-09: tall tufts hid the fence foot and the rails in the mound view, W§3.5)
                 weed_tuft(mb, rng, q, 0.15, 0.45, 0.55)
+                count("railway")
     rw = lay["railway"]["polyline"]
     for off, (hmin, hmax), step in ((4.6, (0.15, 0.45), (0.6, 1.1)), (-4.6, (0.15, 0.45), (0.6, 1.1)),
                                     (3.4, (0.12, 0.35), (1.5, 3.5)), (-3.4, (0.12, 0.35), (1.5, 3.5))):
@@ -234,6 +537,7 @@ def build_weeds(lay, M):
             if on_road(tuple(q), all_roads):
                 continue
             weed_tuft(mb, rng, q, hmin, hmax, 0.6)
+            count("railway")
     # 2) empty lots: tall margin band + scattered floor tufts (the lot floor itself is Nature_Ground)
     for lot in lay["lots"]:
         if lot["use"] != "empty_lot":
@@ -245,6 +549,7 @@ def build_weeds(lay, M):
         for p, d, n in walk(closed, lambda: rng.uniform(0.3, 0.55), rng):
             q = p + n * rng.uniform(0.15, 0.9)
             weed_tuft(mb, rng, q, 0.4, 1.05, 0.5)
+            count("lots")
         xs = [p[0] for p in poly]
         ys = [p[1] for p in poly]
         area = abs(NL.signed_area(poly))
@@ -252,24 +557,94 @@ def build_weeds(lay, M):
             q = (rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys)))
             if NL.inside(q, poly):
                 weed_tuft(mb, rng, q, 0.15, 0.6, 0.55)
-    # 3) gutters and wall feet along the core roads (back of the pavement where there is one)
+                count("lots")
+
+    def group(q, away, hmin, hmax, z=0.0, spread=0.35, nmin=1, nmax=3, moss=False, tall_ok=True, tag="edge"):
+        tq = (q.x, q.y)
+        if not in_core(tq) or in_building(tq, rects):
+            return
+        along = Vector((-away[1], away[0]))
+        for k in range(rng.randint(nmin, nmax)):
+            qq = q + along * rng.uniform(-spread, spread) + Vector(away) * rng.uniform(-0.02, 0.06)
+            h = rng.uniform(hmin, hmax) * (1.0 if k == 0 else rng.uniform(0.55, 0.9))
+            weed_clump(mb, rng, (qq.x, qq.y), h, z=z, away=away, moss=moss, tall_ok=tall_ok)
+        count(tag)
+    # 3) walls: layout walls (both faces of solid walls; under chain-link / steel fences) and the front-yard block walls
+    for w in lay["walls"]:
+        k = w["kind"]
+        if k in ("board", "hoarding"):
+            continue
+        faces = (0.0,) if k in ("chainlink", "steel_fence", "guardrail") else (-0.13, 0.13)
+        for p, d, n in walk(w["polyline"], lambda: rng.uniform(1.0, 2.6), rng):
+            for off in faces:
+                if len(faces) == 2 and rng.random() < 0.35:
+                    continue
+                q = p + n * off
+                away = tuple(n * (1 if off >= 0 else -1)) if off else (n.x, n.y)
+                if on_road((q.x, q.y), all_roads):
+                    continue
+                group(q, away, 0.12, 0.6 if k in ("chainlink", "steel_fence") else 0.45, z=ground_z((q.x, q.y), roads), tag="walls")
+    for a, b, nrm, kind in NL.front_wall_lines(lay):
+        if kind == "return":
+            continue
+        for p, d, n in walk([a, b], lambda: rng.uniform(1.0, 2.8), rng):
+            q = p + Vector(nrm) * rng.uniform(0.03, 0.1)
+            if on_road((q.x, q.y), all_roads):
+                continue
+            group(q, nrm, 0.10, 0.45, z=ground_z((q.x, q.y), roads), moss=True, tag="yard_walls")
+    # 4) road edges: lanes without pavement (asphalt meets walls / lots), the kerb foot in the gutter (small tufts, moss in the
+    #    joints) and the back of the pavement
     for r in roads:
+        half = r["width"] / 2
         for side, sg in (("sidewalk_left", 1), ("sidewalk_right", -1)):
             sw = r.get(side)
-            off = r["width"] / 2 + (sw["width"] if sw else 0.0) + 0.08
-            for p, d, n in walk(r["polyline"], lambda: rng.uniform(2.0, 6.5), rng):
-                q = p + n * sg * off
-                tq = tuple(q)
-                if not in_core(tq) or on_road(tq, all_roads, skip=r) or in_building(tq, rects):
-                    continue
-                if NL.inside(tq, M.outline) and M.d_wall(tq) > 0.4:
-                    continue
-                for k in range(rng.randint(1, 3)):
-                    qq = q + d * rng.uniform(-0.4, 0.4) + n * sg * rng.uniform(-0.05, 0.12)
-                    weed_tuft(mb, rng, qq, 0.12, 0.42, 0.65)
+            raised = sw is not None and sw.get("kerb_height", 0.15) > 0.05
+            edges = []
+            if sw:
+                edges.append(("back", half + sw["width"] + 0.08, (1.2, 3.0), (0.12, 0.5), 0.0, False))
+                if raised:   # on the L-gutter apron against the kerb face (streets U1: kerb face at the road edge)
+                    edges.append(("kerb", half - 0.035, (1.2, 3.2), (0.08, 0.25), 0.0, True))
+            else:            # beyond the covered U-gutter (0.36 m) where it meets the wall / lot, a few in the asphalt joint
+                edges.append(("edge", half + 0.42, (1.0, 2.6), (0.10, 0.45), 0.0, True))
+                edges.append(("edge_joint", half - 0.03, (3.0, 7.0), (0.06, 0.16), 0.0, True))
+            for tag, off, step, hr, z, moss in edges:
+                for p, d, n in walk(r["polyline"], lambda: rng.uniform(*step), rng):
+                    q = p + n * sg * off
+                    tq = (q.x, q.y)
+                    if not in_core(tq) or on_road(tq, all_roads, skip=r) or in_building(tq, rects):
+                        continue
+                    if NL.inside(tq, M.outline) and M.d_wall(tq) > 0.4:
+                        continue
+                    away = (n.x * -sg, n.y * -sg) if tag == "kerb" else (n.x * sg, n.y * sg)
+                    if tag == "kerb":
+                        if rng.random() < 0.35:   # moss / algae strip along the kerb foot (joint), no tuft
+                            wv, lv = rng.uniform(0.10, 0.2), rng.uniform(0.35, 0.8)
+                            cq = q + n * sg * (0.035 + 0.004 - wv / 2)      # its outer edge at the kerb face
+                            ground_card(mb, rng, (cq.x, cq.y), 0.0, wv, lv, NL.W_MOSS, along=(d.x, d.y))
+                            count("kerb_moss")
+                            continue
+                        group(q, away, hr[0], hr[1], z=z, spread=0.2, nmin=1, nmax=2, moss=True, tall_ok=False, tag="kerb")
+                    elif tag == "edge_joint":
+                        group(q, (-away[0], -away[1]), hr[0], hr[1], z=z, spread=0.15, nmin=1, nmax=1, moss=True, tall_ok=False,
+                              tag=tag)
+                    else:
+                        group(q, away, hr[0], hr[1], z=z, moss=moss, tag=tag)
+    # 5) utility pole bases: a ring of small clumps where the pole meets the ground
+    for pole in lay["poles"]:
+        x, y = pole["pos"]
+        if not in_core((x, y)) or rng.random() < 0.15:
+            continue
+        z = ground_z((x, y), roads)
+        for k in range(rng.randint(2, 4)):
+            a = rng.uniform(0, 2 * math.pi)
+            rr = rng.uniform(0.2, 0.3)
+            q = (x + math.cos(a) * rr, y + math.sin(a) * rr)
+            weed_clump(mb, rng, q, rng.uniform(0.1, 0.4), z=z, away=(math.cos(a), math.sin(a)), moss=True)
+        count("poles")
     ob = mb.to_object("Nature_Weeds")
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Weeds.fbx"), [ob])
-    return {"tris": mb.tris()}
+    wlib.log("Nature_Weeds groups", stats, "| site", _SITE.stats)
+    return {"tris": mb.tris(), "groups": stats, "site": dict(sorted(_SITE.stats.items()))}
 
 
 if __name__ == "__main__":

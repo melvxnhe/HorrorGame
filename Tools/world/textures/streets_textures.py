@@ -304,6 +304,55 @@ def tex_ground():
     save("Rust", to_img(np.clip(rgb, 0, 1)))
 
 
+def tex_u1():
+    """U1 (asset upgrade, Tools/world/upgrade/streets_U1.md): second main-road asphalt, U-gutter lid, contact-shadow decal."""
+    # Asphalt2: worn main-road asphalt with exposed aggregate (lighter stones in a darker binder), mean held at Asphalt x 1.03
+    r = rng("asph4")
+    big = fbm("asph4b", (260, 70, 16), (1, 0.6, 0.4))
+    fine = pnoise("asph4f", 1.0)
+    lum = 0.29 + 0.016 * big + 0.028 * fine
+    stones = np.zeros((N, N))
+    for k in range(9000):
+        x, y = r.integers(0, N, 2)
+        rad = r.uniform(1.0, 3.2)
+        v = r.uniform(0.06, 0.16) * (1 if r.random() < 0.75 else -0.6)
+        x0, x1, y0, y1 = max(0, x - 4), min(N, x + 5), max(0, y - 4), min(N, y + 5)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        msk = (xx - x) ** 2 + (yy - y) ** 2 <= rad * rad
+        stones[y0:y1, x0:x1][msk] = v
+    wear = np.clip(fbm("asph4w", (180, 40), (1, 0.5)), -1, 1)
+    lum = lum + stones * (0.6 + 0.4 * np.clip(wear, 0, 1))
+    lum *= (0.3013 * 1.03) / lum.mean()
+    rgb = np.stack([lum * 0.99, lum, lum * 1.015], -1)
+    save("Asphalt2", to_img(np.clip(rgb, 0, 1)).filter(ImageFilter.GaussianBlur(0.5)))
+    save("Asphalt2", normal_from_height(0.4 * fine + 6.0 * np.abs(stones), 0.8), "Normal")
+
+    # U-gutter lid 0.6 x 0.3 m (UV 0-1 per lid, u along): cast concrete, two lifting slots, worn darker edges
+    W_, H_ = 1200, 600
+    n1 = fbm("lid", (60, 20, 4, 1.2), (1, 0.6, 0.4, 0.4), n=N)
+    n1 = np.asarray(Image.fromarray(((n1 * 0.15 + 0.5) * 255).clip(0, 255).astype(np.uint8)).resize((W_, H_))).astype(float) / 255 - 0.5
+    lum = 0.58 + 0.08 * n1
+    height = np.ones((H_, W_))
+    yy, xx = np.mgrid[0:H_, 0:W_]
+    edge = np.minimum(np.minimum(xx, W_ - 1 - xx), np.minimum(yy, H_ - 1 - yy))
+    lum *= 1 - 0.22 * np.clip(1 - edge / 40.0, 0, 1)
+    for cx in (110, W_ - 110):
+        m_ = (np.abs(xx - cx) < 30) & (np.abs(yy - H_ / 2) < 75)
+        lum[m_] = 0.07
+        height[m_] = 0.0
+        ring = (np.abs(xx - cx) < 40) & (np.abs(yy - H_ / 2) < 85) & ~m_
+        lum[ring] *= 0.8
+    img = Image.fromarray((np.clip(np.stack([lum, lum * 0.995, lum * 0.97], -1), 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+    save("GutterLid", img)
+    hmap = np.asarray(Image.fromarray((height * 255).astype(np.uint8)).resize((N, N))).astype(float) / 255
+    save("GutterLid", normal_from_height(hmap * 2.0 + 0.2 * pnoise("lidn", 3), 1.2), "Normal")
+
+    # contact shadow decal: black, alpha 0.62 at v = 0 (the object's foot) fading to 0 at v = 1, slight noise along u
+    v = np.linspace(1, 0, N)[:, None] * np.ones((1, N))     # image row 0 = v 1
+    a = 0.62 * (1 - v) ** 1.7 * (0.85 + 0.15 * pnoise("cs", 30))
+    save("ContactShadow", rgba(np.zeros((N, N, 3)), np.clip(a, 0, 1)))
+
+
 def tex_walls():
     # concrete block wall: 390 x 190 mm blocks on 400 x 200 mm modules (W§5); tile 1.6 m x 1.6 m
     for name, seed, rust in (("BlockWall", "bw", 0.0), ("BlockWallRusty", "bwr", 1.0)):
@@ -450,6 +499,36 @@ def tex_drains():
 
 
 # ---------------------------------------------------------------- road markings (cutout, paint on transparent)
+def wear_glyphs(img, seed):
+    """U1 round 2 (review Streets 3, RESEARCH 3.3): worn road text: ragged eroded alpha edge, asphalt specks through the paint, a few
+    abraded patches (cut-out alpha, so the road shows through)."""
+    a = np.asarray(img).astype(np.float64) / 255.0
+    al = a[..., 3]
+    bl = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3.0))).astype(np.float64) / 255.0
+    edge = 0.5 + 0.22 * pnoise(seed + ":e", 3.0) + 0.1 * pnoise(seed + ":e2", 10.0)
+    wear = pnoise(seed + ":w", 90.0)
+    speck = pnoise(seed + ":s", 1.6)
+    keep = (bl > edge) & ~((speck > 2.0 - 0.5 * np.clip(wear, 0, 2)) & (al > 0.5)) & ~(wear + 0.35 * pnoise(seed + ":p", 12.0) > 1.75)
+    al2 = np.where(keep, al, 0.0)
+    rgb = a[..., :3] * (0.97 + 0.03 * np.clip(pnoise(seed + ":c", 20.0), -1, 1))[..., None]
+    return rgba(rgb, al2)
+
+
+def tex_paint_wear():
+    """U1 round 2: greyscale wear for the paint lines (IW_Mark_White / Orange / Green / Ochre tint it), 2 m tile, u across, v along:
+    asphalt grains showing through in worn zones, tyre-abrasion streaks along the line, slight dirt. Mean about 0.90."""
+    wear = np.clip(0.5 + 0.5 * pnoise("pw:wear", 110.0), 0, 1)
+    streak = np.repeat(pnoise("pw:streak", 18.0)[:1, :], N, 0) * 0.5 + np.repeat(pnoise("pw:streak2", 4.0)[:1, :], N, 0) * 0.25
+    grains = pnoise("pw:grain", 1.4)
+    dots = (grains > 2.1 - 1.2 * wear).astype(np.float64)
+    dots = np.asarray(Image.fromarray((dots * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float64) / 255.0
+    v = 0.965 + 0.025 * fbm("pw:fbm", (40, 12, 4), (1.0, 0.5, 0.3)) - 0.04 * wear * np.clip(streak, 0, 2) - 0.03 * wear
+    v = v * (1 - dots) + 0.36 * dots
+    v = np.clip(v, 0, 1)
+    save("PaintWear", to_img(np.dstack([v, v, v])))
+    print("[streets] PaintWear mean %.4f" % v.mean())
+
+
 def tex_markings():
     white = (235, 235, 228, 255)
     # Road text (W§5): read like vertical writing from the driver's seat: the first character is the farthest (image top =
@@ -469,11 +548,11 @@ def tex_markings():
             bb = tile.getbbox() or (0, 0, 600, 600)
             g = tile.crop(bb).resize((int(GLYPH_W * PXM), int((cell - 0.12) * PXM)), Image.LANCZOS)
             img.alpha_composite(g, (int((qw - GLYPH_W) / 2 * PXM), int((k * cell + 0.06) * PXM)))
-        save(name, img.resize((N, N), Image.LANCZOS))
+        save(name, wear_glyphs(img.resize((N, N), Image.LANCZOS), name))
     # 122 route number: digits side by side across the lane, stretched along the driving direction; quad 1.8 x 3.6 m
     img = Image.new("RGBA", (900, 600), (0, 0, 0, 0))
     ImageDraw.Draw(img).text((450, 300), "122", fill=white, font=font(520), anchor="mm")
-    save("Mark_122", img.resize((N, N), Image.LANCZOS))
+    save("Mark_122", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_122"))
     # blue bicycle arrow (Pref Rd 2, W§2.2): arrow + bicycle pictogram, quad 0.9 m wide x 2.4 m long, arrow points to v = 1
     img = Image.new("RGBA", (400, 1066), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -486,7 +565,8 @@ def tex_markings():
     d.line([(180, 680), (260, 680), (290, 780)], fill=blue, width=20)
     d.line([(180, 680), (165, 640)], fill=blue, width=20)
     d.line([(260, 680), (270, 630)], fill=blue, width=20)
-    save("Mark_BikeArrow", img.resize((N, N), Image.LANCZOS))
+    save("Mark_BikeArrow", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_BikeArrow"))
+    tex_paint_wear()
 
 
 # ---------------------------------------------------------------- signs and props
@@ -829,6 +909,7 @@ def main():
     with open(LAYOUT, encoding="utf-8") as f:
         layout = json.load(f)
     tex_ground()
+    tex_u1()
     tex_walls()
     tex_drains()
     tex_markings()

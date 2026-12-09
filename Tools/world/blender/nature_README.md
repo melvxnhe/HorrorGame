@@ -13,7 +13,10 @@ Serif CJK JP (SIL OFL 1.1, the lead's single CREDITS.md row for baked sign text)
 ```
 
 Deterministic (string seeds; textures and JSON are byte-identical on a re-run; FBX differ only in the exporter's time stamp).
-The build asserts every chunk < 150 k and all nature chunks < 400 k triangles.
+The build asserts every kit piece <= 8 k, every chunk < 300 k and all nature chunks < 600 k triangles (U1 budgets, PLAN.md).
+Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/nature_U1.md` (what changed, before/after tris, albedo means, renders; sections "Round 2" and "Round 3").
+The weeds build reads the world chunks of the streets and buildings owners (ground snap, walls) and the layout props (parked cars): re-run
+nature_build.py after they change.
 
 | Script | Does |
 |---|---|
@@ -22,6 +25,7 @@ The build asserts every chunk < 150 k and all nature chunks < 400 k triangles.
 | `nature_kit.py` | `Assets/Iwatsuki/Art/Kit/Tree_*.fbx` |
 | `nature_mound.py` | `Nature_Mound.fbx`, `Nature_MoundTrees.fbx` |
 | `nature_ground.py` | `Nature_Ground.fbx`, `Nature_Weeds.fbx` |
+| `nature_u1_preview.py` | U1 before/after close-ups: `kit|world|ground <tag> [views]` -> `Captures/world/upgrade/nature_<view>_<tag>.png`; round 2 adds kit views `juniper` (+`juniperlit`), `ginkgo` (+`ginkgotrunk`), `bamboo` and world views `carweeds`, `carweeds2`, `kerb`; round 3 adds kit view `willow` (+`willowlit`, `willowunder`) and world view `willowplaza` (+`plazaspawn`); world views load the streets chunks and place props / vegetation snapped to them when the streets FBX are real |
 | `nature_preview.py` | Cycles previews: `mound [--night]`, `kit`, `top`, `shrine [--notrees]` (writes `/tmp/nature_preview/` unless a path is given) |
 | `nature_build.py` | runs all of the above in order |
 
@@ -29,11 +33,11 @@ The build asserts every chunk < 150 k and all nature chunks < 400 k triangles.
 
 | Chunk | Triangles | Content |
 |---|---|---|
-| Nature_Mound | 3 889 | earth mound on `layout.mound.outline` (CDT, 1 m grid, `top_height` 5.0), retaining wall on `retaining_wall.polyline` (3.8 m + 0.12 m coping, 0.35 m thick, foot at -0.3 m), bronze plaque at `retaining_wall.plaque` (0.45 x 0.34 m at 1.38 m), 25 stone steps (0.20 m rise) from `shrine.stairs_from` to the shrine platform, torii, shrine (stone plinth, wooden body, gabled roof with long front slope, offertory box), two stone lanterns, two stepping stones, memorial stone at `memorial.pos` |
-| Nature_MoundTrees | 71 032 | the 70 `on_mound` vegetation items (35 broadleaf, 21 bamboo, 14 shrub) at the mound surface height, plus understorey (1.7 m jittered grid) and a band of shrubs along the wall edge |
+| Nature_Mound | 4 195 | earth mound on `layout.mound.outline` (CDT, 1 m grid, `top_height` 5.0), retaining wall on `retaining_wall.polyline` (3.8 m + 0.12 m coping, 0.35 m thick, foot at -0.3 m), bronze plaque at `retaining_wall.plaque` (0.45 x 0.34 m at 1.38 m), 25 stone steps (0.20 m rise) from `shrine.stairs_from` to the shrine platform, ground variety (U1: gravel forecourt r 3 m with edging stones, bare earth by the steps and memorial, moss on north slopes, leaf litter), torii, shrine (stone plinth, wooden body, gabled roof with long front slope, offertory box), two stone lanterns, two stepping stones, memorial stone at `memorial.pos` |
+| Nature_MoundTrees | 158 998 | the 70 `on_mound` vegetation items (35 broadleaf, 21 bamboo, 14 shrub) at the mound surface height, plus understorey (1.7 m jittered grid) and a band of shrubs along the wall edge |
 | Nature_Ground | 7 636 | soft ground 2 cm above street level on lots `garden` (Grass004), `empty_lot` (DirtGrass), `vegetable_plot` (Soil with 0.9 m furrows, 0.2 m ridges, leafy crop rows on 3 of 4 ridges); `lot_hiraya_reserved` (W§9 player-house candidate) is flat DirtGrass, no furrows |
-| Nature_Weeds | 23 944 | grass/weed tufts (2 crossed cards each): both sides of the railway board fences, railway lot edges and ballast shoulders inside the core, empty-lot margins and floors, gutters / wall feet along every core road (back of the pavement where there is one) |
-| **total** | **106 501** | budget 400 k |
+| Nature_Weeds | 80 568 | August weed clumps (WeedAtlas species, crossed + splayed cards, rosette / moss ground cards): both sides of the railway board fences, railway lot edges and ballast shoulders, empty-lot margins and floors; U1: layout wall feet, front-yard block walls, lane edges, back of the pavement, kerb foot (tufts + moss strips), pole bases (1 group per 1-3 m); U1 round 2: every weed stands on the real ground of the street / building / nature chunks (ray cast at build time), none inside walls, poles or buildings, none in parked-car footprints + 0.2 m (+ 0.5 x clump height) or solid props (layout `props` positions read at build time, box from `Prop_Colliders.json` via `Prop_Instances.json`); kerb tufts on the L-gutter apron at the kerb face, kerb-less edges beyond the covered U-gutter; U1 round 3: ground tests in world space (building meshes too), flat ground cards 14 mm above the highest surface under each corner (lids, grates, decals, apron slopes) |
+| **total** | **251 397** | budget 600 k |
 
 Soft-ground scope: the streets owner does asphalt, paving and kerbs; nobody else lays these lot surfaces. If a base ground plane
 exists at y = 0, our lots sit 2 cm above it. The mound mesh meets street level (0.0) on its outline, no skirt.
@@ -66,18 +70,18 @@ model_height**, clamped to `scale_clamp` where given (pots: 0.75-1.3, so pots ne
 
 | Piece | layout kind | model height (m) | radius (m) | tris | notes |
 |---|---|---|---|---|---|
-| Tree_JuniperColumn | juniper_column | 2.800 | 0.90 | 820 | clipped flame-shaped Kaizuka column, twisted lobes, opaque core + 150 cards |
-| Tree_PineNiwaki | pine_niwaki | 3.238 | 1.37 | 632 | S-trunk, 5 horizontal limbs with flat foliage pads + top pad |
-| Tree_WeepingWillow | weeping_willow | 6.431 | 2.44 | 1 564 | young; 150 hanging two-segment strands |
-| Tree_Ginkgo | ginkgo | 20.714 | 7.56 | 2 536 | large old, thick trunk, 4 stacked crown masses, green (August); scale 18/20.714 for the layout tree |
-| Tree_Cherry | cherry | 7.759 | 4.87 | 1 992 | low umbrella crown, summer leaf |
-| Tree_Broadleaf_0 | broadleaf (even variant) | 12.606 | 7.05 | 2 304 | zelkova-like vase crown |
-| Tree_Broadleaf_1 | broadleaf (odd variant) | 12.309 | 6.53 | 2 304 | camphor / oak-like round crown |
-| Tree_Bamboo | bamboo | 8.184 | 3.74 | 2 128 | 14 arching culms, leaf sprays on the upper 70 % |
-| Tree_Shrub | shrub | 1.804 | 1.33 | 340 | rounded evergreen |
-| Tree_Hedge | hedge | 1.101 | 0.83 | 162 | 1 m segment along local X (0.6 m deep), tiles end to end; no hedge items in layout v3 |
-| Tree_Weeds | weeds | 0.806 | 1.07 | 112 | patch about 1 m radius |
-| Tree_GrassPatch | grass_patch | 0.476 | 0.99 | 128 | patch about 1 m radius |
+| Tree_JuniperColumn | juniper_column | 2.869 | 0.72 | 4 538 | Kaizuka column: dark 5-lobe twisting core + about 150 volumetric flame tufts on 9 spirals (3 bent, crossed cards + a dark inner card each; two flame tongues in the atlas) |
+| Tree_PineNiwaki | pine_niwaki | 3.171 | 1.51 | 1 968 | leaning S-trunk, 7 limbs forking under cloud pads (dark underside, needle brushes on top and rim) + head pad |
+| Tree_WeepingWillow | weeping_willow | 5.760 | 3.64 | 7 670 | old shidare-yanagi (U1 r3): leaning gnarled 0.5 m bole with buttresses and a knuckle, 4 arching scaffolds + leader on bezier curves, 3-4 secondaries each arching over, tertiary hangers; 120 streams of 2-4 bent strand cards (to-scale willow columns, own length and sway each), 100+ arching dome shoots, epicormic sprouts; no core |
+| Tree_Ginkgo | ginkgo | 18.946 | 7.87 | 7 792 | 1896 giant: 1.7 m burled, fluted trunk with root buttresses, chichi under the limbs and on the trunk, 3 heavy low limbs at 3-5 m, about 25 golden-angle laterals with spur clumps along their whole length, inner shade clumps; green (August) |
+| Tree_Cherry | cherry | 7.983 | 5.08 | 4 840 | low fork, wide gnarled limbs (smooth, tapered; U1 r3), forks rising into the crown, clumps on every limb end, flat umbrella of leaf clumps, summer leaf |
+| Tree_Broadleaf_0 | broadleaf (even variant) | 13.288 | 7.58 | 6 536 | zelkova: 6-7 steep scaffolds, vase of leaf clumps |
+| Tree_Broadleaf_1 | broadleaf (odd variant) | 13.629 | 7.08 | 6 184 | camphor / oak: spreading dome of leaf clumps |
+| Tree_Bamboo | bamboo | 7.342 | 3.55 | 5 616 | 14 culms arching out of a tight clump, branch pairs at the nodes from 45 % of the height with hanging leaf sprays, sprays on the whip tips, dead stubs at the foot |
+| Tree_Shrub | shrub | 1.680 | 1.48 | 740 | 7-11 leaf clumps on a dome, bare stems |
+| Tree_Hedge | hedge | 1.145 | 0.75 | 578 | 1 m segment along local X (0.6 m deep), leafy card faces over a set-back dark mass, uneven top, shoots; tiles; no hedge items in layout v3 |
+| Tree_Weeds | weeds | 0.651 | 1.18 | 340 | 24 species clumps, radius about 1 m |
+| Tree_GrassPatch | grass_patch | 0.437 | 1.06 | 328 | 26 grass tufts + rosettes, radius about 1 m |
 | Tree_Potted_0 | potted (variant % 4 = 0) | 0.556 | 0.48 | 240 | three terracotta pots with leafy plants |
 | Tree_Potted_1 | potted (1) | 0.443 | 0.40 | 44 | long plastic planter with flowering annuals |
 | Tree_Potted_2 | potted (2) | 0.905 | 0.22 | 326 | morning glory on an andon trellis (3 sticks, 3 rings) |
@@ -85,14 +89,17 @@ model_height**, clamped to `scale_clamp` where given (pots: 0.75-1.3, so pots ne
 
 Model heights are measured from the mesh (top of the highest card), radii are the largest horizontal extent.
 
-## Materials (`Tools/world/materials/nature.json`, 20 entries)
+## Materials (`Tools/world/materials/nature.json`, 23 entries)
 
-Cutout (`"cutout": true`, Standard Cutout, cutoff 0.5): `IW_Tree_LeafAtlas`, `IW_Tree_PlantAtlas`, `IW_Tree_MorningGlory`.
+Cutout (`"cutout": true`, Standard Cutout, cutoff 0.5): `IW_Tree_LeafAtlas`, `IW_Tree_PlantAtlas`, `IW_Tree_MorningGlory`, `IW_Nature_WeedAtlas` (U1).
+U1 opaque additions: `IW_Nature_Gravel`, `IW_Nature_MossGround`.
 Opaque: `IW_Tree_FoliageCore` (dark dense-leaf texture on the inner crown cores), `IW_Tree_Bark`, `IW_Tree_BambooCulm`,
 `IW_Tree_PotTerracotta`, `IW_Tree_PotPlastic`, `IW_Tree_String`, `IW_Tree_Stick`, `IW_Nature_LeafLitter`, `IW_Nature_Soil`,
 `IW_Nature_DirtGrass`, `IW_Nature_Grass`, `IW_Nature_RetainingWall`, `IW_Nature_Plaque` (metallic 0.6), `IW_Nature_Stone`,
 `IW_Nature_ShrineWood`, `IW_Nature_ShrineRoof`, `IW_Nature_ToriiRed`, `IW_Nature_ShrineDark`.
-Atlas layout (2 x 2 quadrants): LeafAtlas = broadleaf | juniper / pine | ginkgo; PlantAtlas = grass | weeds / bamboo | willow.
+Atlas layout (2 x 2 quadrants, 2048 px since U1): LeafAtlas = broadleaf | juniper / pine | ginkgo; PlantAtlas = grass | weeds / bamboo | willow.
+WeedAtlas (2048 x 1024, 4 x 2): crabgrass | foxtail | fleabane | mugwort / dokudami | rosette (top) | moss (top) | dry grass (`nature_lib.WEED`).
+Each atlas cell's mean albedo is calibrated to the pre-U1 value (`nature_textures.calibrate`, brightness safety).
 UVs are metric (1 UV = 1 m) on tiling surfaces; `tiling` in the registry sets the texture repeat (e.g. wall 0.25 = one texture per
 4 m; the wall's UV v = z + 0.2 so the streaked top of the texture sits at the 3.8 m wall top).
 
@@ -106,8 +113,9 @@ Suggest Nature_MoundTrees and Nature_Weeds as non-lightmapped (light probes) and
 - Mound height: 0 on the outline rising over 6 m (smoothstep) to 5.0; at the wall edge the earth starts at the wall height and rises
   to 5.0 within 2.5 m; small noise fading out at the edges; flat platforms around the shrine (3 m) and memorial (1.6 m); a ramp
   corridor under the steps. The wall top follows the earth behind it, so it drops below 3.8 m at its two ends where the mound slopes.
-- Trees are cards around a lumpy ellipsoid shell plus an opaque dark core (a dense mass at night, no sky through the crowns).
-  Baked mound trees use 300 cards (kit 520) and start their crowns lower (16 % of height).
+- Trees (U1): trunk, scaffold limbs with second-order forks, one bowed branch per leaf clump; crowns = spaced clumps of spray
+  cards with small dark cores (sky gaps, branch silhouettes). Baked mound trees use 80 % of the clumps with 15 cards (kit 22)
+  and start their crowns lower (16 % of height).
 - Shrine, torii, lanterns, memorial and plaque are simple boxes / slabs / tubes. No readable inscription on the memorial.
 - Layout `weeds` / `grass_patch` items stay kit instances; Nature_Weeds only adds tufts the layout does not list.
 - The railway weeds are limited to the core (x -75..85, z 30..175).

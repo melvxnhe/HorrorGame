@@ -84,8 +84,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.66, y: 1.575, z: 0.57}
-  m_Center: {x: 0, y: 0.7875, z: -0.035}
+  m_Size: {x: 0.64, y: 1.623, z: 0.601}
+  m_Center: {x: 0, y: 0.8115, z: -0.0405}
 --- !u!1001 &2543079071450808590
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -145,15 +145,31 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 365da2bcf539749599039d0e467d227e, type: 2}
+      objectReference: {fileID: 2100000, guid: 4efb9b6028ba7db42b0625db2f73794e, type: 2}
     - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
-      objectReference: {fileID: 2100000, guid: 4efb9b6028ba7db42b0625db2f73794e, type: 2}
+      objectReference: {fileID: 2100000, guid: 365da2bcf539749599039d0e467d227e, type: 2}
     - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
       value: 
       objectReference: {fileID: 2100000, guid: 243f1843ac52433ad8160132e6028b87, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c6f3e6b2f420fe9b7a83594c57103f30, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
+      propertyPath: 'm_Materials.Array.data[5]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d8237fb2516182dbea554463bf686bf6, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
+      propertyPath: 'm_Materials.Array.data[6]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e614447bacb2f73e685f14b7e0d6dcf9, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
+      propertyPath: 'm_Materials.Array.data[7]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 07c9a3fc67bc3039aa8542a9b32a1b75, type: 2}
     - target: {fileID: 919132149155446097, guid: 19b6c87110647a20e9ae0d3fcd1bc736, type: 3}
       propertyPath: m_Name
       value: Prop_PayMachine

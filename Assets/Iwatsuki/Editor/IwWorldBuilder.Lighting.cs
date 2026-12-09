@@ -207,6 +207,8 @@ namespace Iwatsuki.EditorTools
         [MenuItem("Tools/Iwatsuki/Bake Night Scene")] static void MenuBakeNight() { Bake(IwWorldConfig.Night); }
         public static void BakeEveningBatch() { RunBatch(() => Bake(IwWorldConfig.Evening)); }
         public static void BakeNightBatch() { RunBatch(() => Bake(IwWorldConfig.Night)); }
+        [MenuItem("Tools/Iwatsuki/Bake Day Scene")] static void MenuBakeDay() { Bake(IwWorldConfig.Day); }
+        public static void BakeDayBatch() { RunBatch(() => Bake(IwWorldConfig.Day)); }
 
         public static bool Bake(IwTimeSet ts)
         {
@@ -243,8 +245,8 @@ namespace Iwatsuki.EditorTools
             Check(res, ts.name + " light probes baked", lp != null && group != null && lp.count > 0, "baked " + (lp != null ? lp.count : 0) + " of " + (group != null ? group.probePositions.Length : 0) + " placed");
             var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
             Check(res, ts.name + " reflection probes baked", rps.Length > 0 && rps.All(r => r.bakedTexture != null), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
-            Check(res, ts.name + " ambient Source Color (0.158, 0.162, 0.165), fog off", RenderSettings.ambientMode == AmbientMode.Flat && !RenderSettings.fog &&
-                  Mathf.Abs(RenderSettings.ambientLight.r - 0.158f) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.g - 0.162f) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.b - 0.165f) < 1e-3f,
+            Check(res, ts.name + " ambient Source Color " + ts.ambient + ", fog off", RenderSettings.ambientMode == AmbientMode.Flat && !RenderSettings.fog &&
+                  Mathf.Abs(RenderSettings.ambientLight.r - ts.ambient.r) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.g - ts.ambient.g) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.b - ts.ambient.b) < 1e-3f,
                   RenderSettings.ambientLight + " fog=" + RenderSettings.fog);
             Debug.Log("FTF-BAKE " + ts.name + " done in " + sw.Elapsed.TotalMinutes.ToString("F1", CultureInfo.InvariantCulture) + " min: " + res.fails + " FAIL");
             return res.fails == 0;

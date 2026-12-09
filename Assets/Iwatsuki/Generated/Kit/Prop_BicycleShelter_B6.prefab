@@ -52,8 +52,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 4.2, y: 2.211, z: 1.96}
-  m_Center: {x: 0, y: 1.0945, z: -0.05}
+  m_Size: {x: 4.2, y: 2.2, z: 1.96}
+  m_Center: {x: 0, y: 1.1, z: -0.05}
 --- !u!1 &4262129805456454622
 GameObject:
   m_ObjectHideFlags: 0
@@ -153,11 +153,11 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 4ca13a71f469e925aa1f01978d5ceafa, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
       value: 
-      objectReference: {fileID: 2100000, guid: 99aa1309891f19c63a04e5a767550ef0, type: 2}
+      objectReference: {fileID: 2100000, guid: 35f681ce6932fdef2b3660716ffabad4, type: 2}
     - target: {fileID: -7511558181221131132, guid: 4ca13a71f469e925aa1f01978d5ceafa, type: 3}
       propertyPath: 'm_Materials.Array.data[4]'
       value: 
-      objectReference: {fileID: 2100000, guid: 35f681ce6932fdef2b3660716ffabad4, type: 2}
+      objectReference: {fileID: 2100000, guid: 99aa1309891f19c63a04e5a767550ef0, type: 2}
     - target: {fileID: -7511558181221131132, guid: 4ca13a71f469e925aa1f01978d5ceafa, type: 3}
       propertyPath: 'm_Materials.Array.data[5]'
       value: 

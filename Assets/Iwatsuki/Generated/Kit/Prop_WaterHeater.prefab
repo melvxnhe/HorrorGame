@@ -84,8 +84,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.66, y: 1.8, z: 0.82}
-  m_Center: {x: 0, y: 0.9, z: 0.06}
+  m_Size: {x: 0.64, y: 1.8, z: 0.832}
+  m_Center: {x: 0, y: 0.9, z: 0.056}
 --- !u!1001 &2989054517757499303
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -150,6 +150,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
       objectReference: {fileID: 2100000, guid: 8d0cd94779d34f0088d086940bc599a7, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 6327e2c25af29d23c8c0bda93457490d, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 07c9a3fc67bc3039aa8542a9b32a1b75, type: 2}
     - target: {fileID: 919132149155446097, guid: 6327e2c25af29d23c8c0bda93457490d, type: 3}
       propertyPath: m_Name
       value: Prop_WaterHeater

@@ -26,8 +26,8 @@ Output goes to `/tmp/streets_preview/`; the kept ones are `Captures/world/street
 |---|---|
 | `Tools/world/textures/streets_textures.py` | `Assets/Iwatsuki/Art/Textures/Streets_*/` (57 folders, 1024² `_Color`, some `_Normal` / `_Emission`; `Streets_PolePlates_cells.json` = plate atlas map) |
 | `Tools/world/blender/streets_kit.py` | `Assets/Iwatsuki/Art/Kit/Prop_*.fbx` (45 files) + `Prop_Instances.json` |
-| `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks) |
-| `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 139 materials), mesh builder, polyline maths |
+| `Tools/world/blender/streets_world.py` | `Assets/Iwatsuki/Art/World/Streets_*.fbx` (12 chunks; reads `Bldg_*.fbx` for the wire routing) |
+| `Tools/world/blender/streets_lib.py` | material registry (source of `Tools/world/materials/streets.json`, 157 materials), mesh builder (box, cyl, tube, disc, panel, lathe, sweep), polyline maths (PathS arc-length frames) |
 | `Tools/world/blender/streets_build.py` | runs the three above and writes `Tools/world/materials/streets.json` |
 | `Tools/world/blender/streets_preview.py` | previews only |
 
@@ -50,6 +50,47 @@ Animated lights: lens materials are separate per colour and state, swap by name 
 `IW_Crossing_LampL|LampR_On|Off` (level-crossing lamps flash alternately L/R; default both off). The crossing barrier
 reflector uses `IW_Signal_Red_Off`.
 
+## Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/streets_U1.md`
+
+Poles (taper 1/75, L-angle arms with pin insulators, LV rack, transformers with bushings / fins / cut-outs, telecom bundles with
+closures and slack coils, step bolts, guy wires with yellow guards; `Streets_Poles_detail` has no collider), kerb blocks with joints and
+rounded edges + dished L-gutter apron + catch-basin gratings, U-gutter lids with slots and gratings, manholes in frames with repair
+patches, trench strips, sealed patches, a second asphalt (`IW_Road_Asphalt2`), coursed block walls with capping / buttresses / footing /
+contact-shadow decals, vending machines with a recessed lit display and recycle-bin variants, bevel pass on signals, mirrors, pole signs.
+New preview options: `--cycles`, `--suffix`, views `u_pole u_kerb u_wall u_wall2 u_vend u_street`.
+Objects without collider by name: `Streets_Poles_detail`, `Streets_Roads_*_detail` (grating bars), `Streets_Walls_decal`.
+
+### U1 round 2 (review U1-1 Streets 1-3, lamps, kit): see `streets_U1.md` "Round 2"
+
+- Wire routing against the building meshes (`streets_world.Obstacles` / `route_plan`): reads `Assets/Iwatsuki/Art/World/Bldg_*.fbx`
+  read-only (layout footprints if absent), so **run `streets_build.py` after `buildings.py`**. Offset crossarms, road-side comms
+  brackets / 0.9 m comms arms, raised comms, tighter sag, dropped categories, a re-route span for an orphaned pole, service drops on a
+  wall hook (3.0-5.0 m, `Streets_Wires_detail`, no collider) or from a nearer pole. The log line `[world] routing ...` lists every change.
+  Check: `streets_preview.py wirecheck` (wire / pole faces inside building meshes).
+- Road paint: raised 3 mm side faces with a ragged, chipped outline (`paint_run` / `paint_rect`), greyscale wear texture
+  `Streets_PaintWear` under the line colours, worn cut-out road text with a `IW_Mark_<x>_Side` layer 2.5 mm below.
+- Lamps: LED arm-lamp heads (housing, recessed lens + bezel, ribs, slip fitter, pole clamps), hexagonal lanterns with frame, roof,
+  finial on a stepped post. Light positions and emissive names unchanged.
+- Kit: post box, pay machine, garbage net, gas cylinders, water heater, planter, cone, bicycle rebuilt (bevels, thickness, details).
+- Preview: views `u_paint u_tomare u_lamp u_lantern u_wire u_wire2`, `kit:Prop_A,Prop_B` sheets, `--kitdir DIR` (before sheets).
+
+### U1 round 3 (review U1-2 Streets 1-4, NIT 6): see `streets_U1.md` "Round 3"
+
+- Road layers: every pair of overlapping road surfaces is >= 4 mm apart (`DECAL_STEP`; safe at 40 m with a 24-bit depth buffer and
+  near 0.05 m, at 60 m with near 0.1 m) or merged into one layer without overlap: layer 1 `Z_L1` +4 mm (patches + their seals, trench +
+  seals, crack seals as one mitred strip, seal seams, manhole patch rings, text side layer), layer 2 `Z_PAINT` +8 mm (paint, text,
+  manhole frames, collars). Footprint registries (`World.foot_*`, class `Foot`) keep layer-1 decals off each other, off aprons, gutters,
+  manholes and road text, and keep every decal out of the carriageway of a road that lies as high or higher (`World.upper`).
+- Manholes: patch is a ring round the frame, lid +4 to +14 mm, always visible (`streets_preview.py manholes`).
+- Gutters: `plan_gutters` gives every square metre one owner (priority, then length); `unfold` removes the samples next to bends so no
+  offset strip (gutter, kerb, paint, trench) folds over itself on the inner side; units never span a bend.
+- Paint lines are cut at stop lines, zebra stripes and manholes; text / bicycle arrows are placed in `plan_markings` (arrows 0.2 m inside
+  the edge line, off zebras); stop lines end at the apron; the crossing stop line slides upstream.
+- Junction pads lie under all roads of the junction; `lane_mound` and `p1_south` are 4 mm lower (`TIER_NUDGE`, same-priority overlaps).
+- Checks: `streets_preview.py coplanar [--world DIR] [--sites]` (coplanar-overlap finder: parallel faces < 1 mm and 1-4 mm apart, overlap
+  > 1 cm2; `CP_SITE=x,y,r` lists the pairs at a spot), `streets_preview.py manholes`. Views `u_manhole u_gutter u_arrow`; `--world DIR`
+  renders the Streets FBX of DIR (before renders).
+
 ## Review fixes 2026-12-09
 
 - `Assets/Iwatsuki/Art/Kit/Prop_Colliders.json` (new, written by `streets_kit.py`): per kit FBX the one BoxCollider of its Unity prefab,
@@ -69,12 +110,12 @@ reflector uses `IW_Signal_Red_Off`.
 |---|---|---|---|---|---|
 | Prop_KeiCar (3.4 x 1.475 x 1.72) | 442 | Prop_KeiCar_B | 442 | Prop_Minivan (4.7 x 1.7 x 1.85) | 442 |
 | Prop_Bicycle (mamachari, basket) | 348 | Prop_BicycleRack (6 slots) | 308 | Prop_BicycleShelter (empty) | 102 |
-| Prop_BicycleShelter_B4 / B5 / B6 / B7 | 934 / 1142 / 1350 / 1584 | Prop_VendingMachine | 30 | Prop_StorePoleSign (8 m, lit) | 50 |
-| Prop_TrafficSignalArm (5.25 m arm) + _375 / _400 / _425 / _425M | 154 each | Prop_PedSignal | 72 | Prop_CurveMirror / _2 | 96 / 186 |
+| Prop_BicycleShelter_B4 / B5 / B6 / B7 | 934 / 1142 / 1350 / 1584 | Prop_VendingMachine (+ _BinsR / _BinsL) | 298 (418) | Prop_StorePoleSign (8 m, lit) | 50 |
+| Prop_TrafficSignalArm (5.25 m arm) + _375 / _400 / _425 / _425M | 634 each | Prop_PedSignal | 258 | Prop_CurveMirror / _2 | 468 / 816 |
 | Prop_CrossingBarrier / _M (5 m arm, down) | 50 | Prop_CrossingLights (crossbuck, 2 x 2 lamps) | 190 | Prop_PostBox | 32 |
-| Prop_PSign | 48 | Prop_ParkingSignWhite | 44 | Prop_PayMachine | 32 |
-| Prop_LockPlate | 24 | Prop_SignRound | 112 | Prop_SignDirection | 48 |
-| Prop_SignVertical | 48 | Prop_AddressPlate (wall plate, origin = plate bottom) | 12 | Prop_InfoBoard | 44 |
+| Prop_PSign | 168 | Prop_ParkingSignWhite | 44 | Prop_PayMachine | 32 |
+| Prop_LockPlate | 24 | Prop_SignRound | 232 | Prop_SignDirection | 168 |
+| Prop_SignVertical | 168 | Prop_AddressPlate (wall plate, origin = plate bottom) | 12 | Prop_InfoBoard | 44 |
 | Prop_NoticeBoard | 44 | Prop_GarbageNet (folded net + schedule board) | 48 | Prop_SlidingGate (3 m) | 286 |
 | Prop_GatePost | 22 | Prop_ChainBarrier (6 m) | 184 | Prop_Cone | 64 |
 | Prop_OrangePost | 108 | Prop_StoneBollard | 12 | Prop_Planter | 122 |
@@ -86,19 +127,19 @@ All 34 kit names of `layout.props` exist; the build stops if the layout gains a 
 
 | Chunk | Tris | Content |
 |---|---|---|
-| Streets_Roads_R122 | 1 608 | Route 122, its west leg and the P1 south leg: carriageways, pavements with kerbs (red-brown span at P2), gutter covers, catch basins, manholes, circular junction pads |
-| Streets_Roads_Pref2 | 968 | Pref Rd 2 with 4 m red-grey block pavements |
-| Streets_Roads_Lanes | 2 942 | railway road (flush pavement), mound lane, P6 cross road (ramped over the crossing), back lanes A/B; covered U-gutters along kerb-less edges |
-| Streets_Markings | 3 080 | orange / white / dashed lines, green and ochre strips, zebras, stop lines, 止まれ, 122, 県道2号, blue bicycle arrows, patch and crack-seal decals, coin-park bay lines are in Lots |
+| Streets_Roads_R122 | 52 232 | Route 122, its west leg and the P1 south leg: carriageways, kerb blocks, L-gutter apron with catch basins (+ `_detail` grating bars), pavements, U-gutter lids, circular junction pads |
+| Streets_Roads_Pref2 | 42 188 | Pref Rd 2 (IW_Road_Asphalt2) with 4 m red-grey block pavements, kerbs and aprons both sides |
+| Streets_Roads_Lanes | 65 760 | railway road (flush pavement), mound lane, P6 cross road (ramped over the crossing), back lanes A/B; covered U-gutters with lids and gratings along kerb-less edges |
+| Streets_Markings | 10 238 | lines, strips, zebras, stop lines, road text, bicycle arrows, sealed patches, trench strips, crack seal, manholes with frames and repair patches; coin-park bay lines are in Lots |
 | Streets_Ground_Lots | 184 | coin parks and car parks (asphalt + bay lines), plaza stone, concrete drive / recess, railway land |
-| Streets_Walls | 3 559 | block wall with pierced row (rusty at P1), block + steel fence, chain-link, railway board fences, mound guardrail, plaza low stone walls with 岩槻人形博物館 plates, steel fences, hoarding (boundary), road-closed barriers (boundaries) |
+| Streets_Walls | 6 031 | coursed block walls (footing, recessed joints, capping, buttresses, pierced row; `Streets_Walls_decal` contact shadows), chain-link, railway board fences, mound guardrail, plaza low stone walls with 岩槻人形博物館 plates, steel fences, hoarding (boundary), road-closed barriers (boundaries) |
 | Streets_Railway | 26 498 | 680 m double track: ballast bed, concrete sleepers every 0.6 m, rust-brown rails with bright heads, level-crossing panels, catenary portals every 50 m, contact / messenger / feeder wires |
-| Streets_Poles | 11 864 | 53 concrete poles 12-14 m: crossarms, insulators, braces, pole-top transformers, telecom band, yellow-black guard sleeves, number + address plates (atlas) |
-| Streets_Wires | 34 822 | 646 cables (173 spans): sagging 4-sided tubes, power on the crossarms, telecom lower, 2-cable service drops to every core house |
+| Streets_Poles | 102 888 | 53 concrete poles 12-14 m (taper 1/75): `Streets_Poles` shafts + sleeves; `Streets_Poles_detail` arms, insulators, LV racks, transformers, cut-outs, comms brackets, slack coils, step bolts, plates, guy wires |
+| Streets_Wires | 44 994 | 646 cables (173 spans): HV on the insulators, LV from the racks, telecom bundles (6-sided) with closures, 2-cable service drops to every core house |
 | Streets_Lamps | 5 422 | 22 curved-arm LED heads (cool, emissive) on their poles, 14 dark-green lantern posts with 3 warm lanterns |
 | Streets_Backdrop | 1 962 | the five backdrop roads (asphalt, pavements, lines) |
 | Streets_GroundBase | 572 | flat base ground (y -0.08) over `bounds.world`, 40 m tiles |
-| **Total** | **93 481** | (kit pieces are instanced on top) |
+| **Total** | **358 969** | (kit pieces are instanced on top) |
 
 Objects per chunk are split by footstep surface for the unity builder (one collider = one surface): `Streets_Ground_Lots`
 (hard lots) + `_1` (railway land, dirt), `Streets_Walls` + `_1` (board fences, Wood), `Streets_Railway` (ballast) +
@@ -106,8 +147,9 @@ Objects per chunk are split by footstep surface for the unity builder (one colli
 `IW_Lot_Dirt`, `IW_Rail_Ballast` Grass, `IW_Fence_Board` Wood; everything else falls to the keyword rule (Paving).
 
 Surface heights: roads in 1 cm tiers so overlapping junctions never z-fight (Pref Rd 2 0.00, Route 122 -0.01, west leg -0.02,
-railway road / P1 south -0.03, lanes -0.04, backdrop -0.05), junction pads 5 mm under the highest road, lots -0.06,
-base -0.08, paint +8 mm, decals +4-5 mm, pavements at `kerb_height`. UVs in metres; tiling per material in streets.json.
+railway road -0.03, P1 south -0.034, lanes -0.04, lane_mound -0.044, backdrop -0.05), junction pads 5 mm under the lowest road of the
+junction (4 mm steps where pads overlap), lots -0.06, base -0.08, paint +8 mm, decals +4 mm (round 3: one layer, no overlaps),
+L-gutter apron +7-14 mm, pavements at `kerb_height`. UVs in metres; tiling per material in streets.json.
 
 ## Invented names on streets props
 
@@ -120,13 +162,13 @@ is generic: 月極・時間貸 駐車場, 24時間 営業, 精算機, つめた�
 
 ## Simplifications
 
-- Covered U-gutters only (cover slabs, every 4th a grate, by texture); no open trough sections.
+- Covered U-gutters only (lids, every 12th a steel grating over a dark trough); no open trough sections. Backdrop roads keep the old strip.
 - Junction corners are a circular asphalt pad, not kerb radii; pavements end square where another road enters.
 - Wires: 4-sided tubes (11 mm power, 18 mm telecom, 9 mm drops), parabolic sag; cable `i` of a span uses attachment slot
   `i` at both poles (crossarm insulators first, then telecom slots 4.8 m below the top).
 - Railway: no droppers, no platforms; flat 0.6 m sleeper spacing over the whole 680 m line.
 - Cars: two kei bodies + one minivan shape, side glass as flat panels, wheels as discs on the body side with dark arches.
-- Vending machines, pay machine, post box: detail in the texture on simple boxes.
+- Pay machine, post box: detail in the texture on simple boxes (vending machines are modelled since U1).
 
 ## Deviations / decisions (one line each, for DECISIONS W rows)
 

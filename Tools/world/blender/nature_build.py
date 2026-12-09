@@ -21,8 +21,9 @@ import nature_kit  # noqa: E402
 import nature_mound  # noqa: E402
 import nature_ground  # noqa: E402
 
-CHUNK_BUDGET = 150000
-NATURE_BUDGET = 400000
+CHUNK_BUDGET = 300000          # U1 (PLAN.md budgets, DECISIONS U1-1): world chunk FBX <= 300 k
+KIT_BUDGET = 8000              # one kit piece (U1)
+NATURE_BUDGET = 600000         # all nature chunks together (U1)
 
 
 def main():
@@ -31,6 +32,8 @@ def main():
     NL.write_registry()
     lay = wlib.load_layout()
     kit = nature_kit.build_kit()
+    for k, v in kit.items():
+        assert v["tris"] <= KIT_BUDGET, (k, v["tris"])
     chunks = {}
     r, M = nature_mound.build_mound(lay)
     chunks["Nature_Mound"] = r

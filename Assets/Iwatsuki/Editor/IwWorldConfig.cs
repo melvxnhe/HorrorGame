@@ -9,9 +9,11 @@ namespace Iwatsuki.EditorTools
     /// <summary>Time-of-day values of one world scene (§10.3 steps 7, 11; W§8).</summary>
     public class IwTimeSet
     {
-        public string name;               // "Evening" / "Night"
-        public string sceneName;          // Iwatsuki_Evening / Iwatsuki_Night
+        public string name;               // "Evening" / "Night" / "Day"
+        public string sceneName;          // Iwatsuki_Evening / Iwatsuki_Night / Iwatsuki_Day
         public bool night;
+        public bool day;                  // W33: daytime variant (lamps off, day-off emissives swapped, no night emissives at run time)
+        public Color ambient = IwWorldConfig.Ambient;   // §10.3 step 4 value for evening / night; brighter for the day (W33)
         public bool lampsOn;              // street lamp and lantern lights (and their Mixed shadowmask channels)
         public Color sunColor;
         public float sunIntensity = 0.48f;
@@ -61,6 +63,11 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDusk = "Assets/LookLab/Art/Skies/glasshouse_sunset_2k.hdr";
         public const string SkyHdrNight = "Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr";
         public const string SkyDuskMat = GeneratedDir + "/Sky_Dusk.mat", SkyNightMat = GeneratedDir + "/Sky_Night.mat";
+        // Day sky (W33, 2026-12-09): Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0 (CREDITS.md), owned by the world.
+        public const string SkyHdrDay = Root + "/Art/Skies/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
+        public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
+        public static readonly Color SkyDayTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);     // neutral (0.5 = no tint in Skybox/Cubemap)
+        public const float SkyDayExposure = 0.55f, SkyDayRotation = 0f;
         public static readonly Color SkyDuskTint = new Color(0.58f, 0.32f, 0.24f, 0.5f), SkyNightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);
         // Night exposure 0.35 -> 0.12 (first Unity run 2026-12-09, tuning round 1): G22's 0.35 was set for a sky seen through windows; outdoors the
         // night sky fills a third of a walking frame and alone read ~70 of 255 after the x2.0 night gain (walk mean 47 vs 12.5). Proposed DECISIONS row.
@@ -70,6 +77,9 @@ namespace Iwatsuki.EditorTools
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
         public static string EveningScenePath { get { return ScenePath(Evening); } }
         public static string NightScenePath { get { return ScenePath(Night); } }
+        public static string DayScenePath { get { return ScenePath(Day); } }
+        /// <summary>Every world scene, in build order (evening first = the player's start scene).</summary>
+        public static IwTimeSet[] All { get { return new[] { Evening, Night, Day }; } }
 
         // ---------------------------------------------------------------- axis rule (WORLD.md "Coordinates") - THE one constant
         // Blender exports with -Z forward / Y up; Unity imports with bakeAxisConversion = false, i.e. Blender (x, y, z) -> Unity (-x, z, -y).
@@ -127,7 +137,7 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
-            reflectionIntensity = 0.0f, indirectIntensity = 0.45f,                              // G32 start 0 / 0.5; indirect 0.45 after tuning round 1 (walk means, LOOK_LOG)
+            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
             poleLampScale = 2.0f, lanternLampScale = 0.6f,                                      // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingLit",
         };
@@ -142,9 +152,28 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.55f, lanternLampScale = 0.3f,                                     // round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            poleLampScale = 0.62f, lanternLampScale = 0.3f,                                     // U1 (DECISIONS U1-7): 0.55 -> 0.62 (night walk2 11.78 after the asset upgrade); round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingDark",
         };
+
+        public static IwTimeSet Day = new IwTimeSet
+        {
+            // W33 (the human asked for a daytime version, 2026-12-09): mid-August ~15:30, sun from the WSW, lamps off. The report has no day
+            // (it covers evening and night): every number here is our own, tuned on the walk captures (LOOK_LOG). Look stack unchanged: WalkingLit x1.3.
+            name = "Day", sceneName = "Iwatsuki_Day", night = false, day = true,
+            lampsOn = false,
+            sunColor = new Color(1.00f, 0.95f, 0.86f), sunIntensity = 0.85f,
+            sunAzimuth = 245f, sunElevation = 42f,
+            skyMaterial = SkyDayMat,
+            ambient = new Color(0.36f, 0.39f, 0.43f),
+            reflectionIntensity = 0.5f, indirectIntensity = 1.0f,
+            preset = "WalkingLit",
+        };
+
+        /// <summary>Day scene (W33): materials whose emission is switched off by day (lamp heads, lit windows, window glow in the facade atlases),
+        /// matched on the material's clean name prefix. Shop fronts, signs, vending machines and signals keep glowing (they do by day too).</summary>
+        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Window_Lit", "IW_Bldg_Facade" };
+        public const string DayMaterialsDir = GeneratedDir + "/Day";
 
         // ---------------------------------------------------------------- traffic (fix 2026-12-09)
         /// <summary>FtfVehicleSpawner (car pass-bys along Route 122) in the world scenes. OFF: the spawner moves an invisible sound source along a
@@ -162,7 +191,10 @@ namespace Iwatsuki.EditorTools
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
         // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
         // get MeshColliders, i.e. invisible knee-high walls along the gutters.
-        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees" };
+        /// <summary>U1: kit LODGroup switch heights (fraction of screen height): LOD0 above this, LOD1 below; culled below KitLodCullScreenHeight.</summary>
+        public const float KitLod0ScreenHeight = 0.11f;     // kei car switches at about 14 m (vehicles r2)
+        public const float KitLodCullScreenHeight = 0.012f;
+        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail" };
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
         public static readonly string[][] SurfaceKeywords =

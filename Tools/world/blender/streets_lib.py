@@ -48,6 +48,9 @@ reg("IW_Road_Asphalt", W, tex("Asphalt"), tex("Asphalt", "Normal"), 0.12, tile=8
 reg("IW_Road_AsphaltLane", W, tex("AsphaltLane"), tex("AsphaltLane", "Normal"), 0.1, tile=8.0, pv=(0.33, 0.33, 0.335))
 reg("IW_Road_Patch", W, tex("AsphaltPatch"), tex("AsphaltPatch", "Normal"), 0.15, tile=8.0, pv=(0.22, 0.22, 0.23))
 reg("IW_Road_CrackSeal", (0.07, 0.07, 0.075), smooth=0.45)
+# U1 (asset upgrade, RESEARCH 3.4): a second main-road asphalt (worn, more aggregate) and the utility-trench reinstatement strips
+reg("IW_Road_Asphalt2", W, tex("Asphalt2"), tex("Asphalt2", "Normal"), 0.12, tile=8.0, pv=(0.31, 0.31, 0.31))
+reg("IW_Road_Trench", (0.9, 0.9, 0.9), tex("AsphaltPatch"), tex("AsphaltPatch", "Normal"), 0.14, tile=8.0, pv=(0.25, 0.25, 0.26))
 reg("IW_Pave_Concrete", W, tex("PaveConcrete"), tex("PaveConcrete", "Normal"), 0.1, tile=2.4, pv=(0.53, 0.52, 0.5))
 reg("IW_Pave_RedGrey", W, tex("PaveRedGrey"), tex("PaveRedGrey", "Normal"), 0.1, tile=2.0, pv=(0.6, 0.52, 0.47))
 reg("IW_Pave_RedBrown", W, tex("PaveRedBrown"), tex("PaveRedBrown", "Normal"), 0.1, tile=2.0, pv=(0.4, 0.23, 0.18))
@@ -55,6 +58,12 @@ reg("IW_Pave_PlazaStone", W, tex("PlazaStone"), tex("PlazaStone", "Normal"), 0.1
 reg("IW_Kerb_Concrete", W, tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=2.0, pv=(0.6, 0.6, 0.58))
 reg("IW_Gutter_Cover", W, tex("GutterCover"), None, 0.08, pv=(0.52, 0.52, 0.5))           # UV: u = s / 2 m, v = across / 0.4 m
 reg("IW_Gutter_Water", (0.05, 0.055, 0.05), None, None, 0.85)
+# U1 (RESEARCH 3.1, 3.2): L-gutter apron, kerb / lid joints, U-gutter lids with two slots, steel gratings and frames, dark pits
+reg("IW_Gutter_Apron", (0.9, 0.9, 0.88), tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=2.0, pv=(0.55, 0.55, 0.53))
+reg("IW_Kerb_Joint", (0.13, 0.13, 0.125), smooth=0.05)
+reg("IW_Gutter_Lid", W, tex("GutterLid"), tex("GutterLid", "Normal"), 0.08, pv=(0.52, 0.52, 0.5))   # UV 0-1 per 0.6 m lid
+reg("IW_Grate_Steel", (0.2, 0.2, 0.2), smooth=0.35, metal=0.5)
+reg("IW_Pit_Dark", (0.03, 0.03, 0.03), smooth=0.2)
 reg("IW_Road_Manhole", W, tex("Manhole"), None, 0.35, 0.3, pv=(0.24, 0.235, 0.23))        # UV 0-1 over the disc
 reg("IW_Ground_Base", (0.82, 0.82, 0.82), tex("Dirt"), tex("Dirt", "Normal"), 0.05, tile=4.0, pv=(0.33, 0.3, 0.25), surface="Grass")
 reg("IW_Lot_Dirt", W, tex("Dirt"), tex("Dirt", "Normal"), 0.05, tile=4.0, pv=(0.4, 0.35, 0.28), surface="Grass")
@@ -62,17 +71,24 @@ reg("IW_Lot_Soil", W, tex("Soil"), tex("Soil", "Normal"), 0.05, tile=3.0, pv=(0.
 reg("IW_Lot_Concrete", W, tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=3.0, pv=(0.58, 0.58, 0.56))
 reg("IW_Rail_Ballast", W, tex("Ballast"), tex("Ballast", "Normal"), 0.05, tile=2.0, pv=(0.36, 0.34, 0.31), surface="Grass")
 # road markings (W§5): paint a few mm above the road
-reg("IW_Mark_White", (0.88, 0.88, 0.85), smooth=0.25)
-reg("IW_Mark_Orange", (0.86, 0.5, 0.12), smooth=0.25)
-reg("IW_Mark_Green", (0.27, 0.48, 0.32), smooth=0.2)
-reg("IW_Mark_Ochre", (0.62, 0.5, 0.26), smooth=0.2)
+# U1 round 2 (review Streets 3): lines tint a greyscale wear texture (mean 0.896, 2 m tile; u across, v along), so the mean colour
+# stays the round-1 flat colour: tint = colour / 0.896
+PW = 0.896
+reg("IW_Mark_White", tuple(min(1.0, c / PW) for c in (0.88, 0.88, 0.85)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.88, 0.88, 0.85))
+reg("IW_Mark_Orange", tuple(min(1.0, c / PW) for c in (0.86, 0.5, 0.12)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.86, 0.5, 0.12))
+reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.27, 0.48, 0.32)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.27, 0.48, 0.32))
+reg("IW_Mark_Ochre", tuple(min(1.0, c / PW) for c in (0.62, 0.5, 0.26)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.62, 0.5, 0.26))
 reg("IW_Mark_Tomare", W, tex("Mark_Tomare"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Pref2", W, tex("Mark_Pref2"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_122", W, tex("Mark_122"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_BikeArrow", W, tex("Mark_BikeArrow"), smooth=0.25, cutout=True, pv=(0.16, 0.37, 0.75))
+# U1 round 2: the "_Side" layer 2.5 mm under each road text (same cut-out, darker): reads as the paint edge
+for _n, _pv in (("Tomare", (0.88, 0.88, 0.85)), ("Pref2", (0.88, 0.88, 0.85)), ("122", (0.88, 0.88, 0.85)), ("BikeArrow", (0.16, 0.37, 0.75))):
+    reg("IW_Mark_%s_Side" % _n, (0.6, 0.6, 0.59), tex("Mark_" + _n), smooth=0.2, cutout=True, pv=tuple(c * 0.6 for c in _pv))
 # walls and fences (W§3.1, W§3.2, W§3.5, W§3.6, W§5)
 reg("IW_Wall_Block", W, tex("BlockWall"), tex("BlockWall", "Normal"), 0.08, tile=1.6, pv=(0.56, 0.56, 0.53))
 reg("IW_Wall_BlockRusty", W, tex("BlockWallRusty"), tex("BlockWallRusty", "Normal"), 0.08, tile=1.6, pv=(0.5, 0.43, 0.38))
+reg("IW_Wall_Mortar", (0.34, 0.34, 0.32), smooth=0.05)            # U1: recessed joint backs, wall tops under the capping
 reg("IW_Wall_BlockPierced", W, tex("BlockPierced"), smooth=0.08, cutout=True, pv=(0.58, 0.58, 0.56))  # UV u = s/1.6, v = row
 reg("IW_Fence_Board", W, tex("BoardFence"), tex("BoardFence", "Normal"), 0.05, pv=(0.36, 0.32, 0.28), surface="Wood")  # u = s/1.2, v = z/h
 reg("IW_Fence_ChainLink", W, tex("ChainLink"), smooth=0.3, metal=0.3, tile=0.5, cutout=True, pv=(0.62, 0.63, 0.62))
@@ -99,6 +115,11 @@ reg("IW_Pole_Insulator", (0.82, 0.82, 0.8), smooth=0.6)
 reg("IW_Pole_Transformer", (0.55, 0.57, 0.57), smooth=0.3, metal=0.3)
 reg("IW_Pole_Plates", W, tex("PolePlates"), smooth=0.3, pv=(0.7, 0.7, 0.7))
 reg("IW_Wire", (0.03, 0.03, 0.03), smooth=0.3)
+# U1 (RESEARCH 2.8): telecom cables (grey-black, thicker), closures, guy wire with its yellow guard, porcelain insulators
+reg("IW_Wire_Telecom", (0.08, 0.08, 0.085), smooth=0.25)
+reg("IW_Pole_Closure", (0.3, 0.31, 0.31), smooth=0.3)
+reg("IW_Pole_GuyGuard", (0.93, 0.76, 0.08), smooth=0.45)
+reg("IW_Pole_Porcelain", (0.9, 0.9, 0.88), smooth=0.75)
 # street lamps (W§5, W§8: pole lamps cool white, lantern posts warm; emission above 0.5 blooms)
 reg("IW_Lamp_Housing", (0.45, 0.46, 0.46), smooth=0.4, metal=0.4)
 # lamp heads glow in evening and night: the unity builder has the street lamps on at dusk 18:40 (IwWorldConfig.Evening.lampsOn = true)
@@ -142,6 +163,13 @@ for nm, body in (("Red", (0.75, 0.12, 0.14)), ("BlueWhite", (0.16, 0.35, 0.7)), 
     reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[1.0, 1.0, 1.0],
         emissionTex=tex("Vend_" + nm, "Emission"), pv=(0.85, 0.85, 0.85))
     reg("IW_Vend_Body_" + nm, body, smooth=0.45)
+# U1 (RESEARCH 3.5): clear front panel over the recessed display, dark outlet flap, louvres, recycle bins
+reg("IW_Vend_Glass", (0.75, 0.8, 0.82), smooth=0.92, metal=0.1)
+REG["IW_Vend_Glass"]["transparent"] = 0.12
+reg("IW_Vend_Dark", (0.04, 0.04, 0.045), smooth=0.5)
+reg("IW_Vend_BinBlue", (0.16, 0.33, 0.62), smooth=0.4)
+reg("IW_Contact_Shadow", (0.0, 0.0, 0.0), tex("ContactShadow"), smooth=0.0, pv=(0.1, 0.1, 0.1))
+REG["IW_Contact_Shadow"]["transparent"] = 1.0
 # kit: traffic signals (W§5): one material per lens colour and state, so a script can swap _Off <-> _On
 for nm, on, off in (("Green", (0.2, 0.95, 0.75), (0.05, 0.16, 0.13)), ("Amber", (1.0, 0.65, 0.1), (0.18, 0.12, 0.04)),
                     ("Red", (1.0, 0.12, 0.08), (0.2, 0.04, 0.03))):
@@ -389,6 +417,59 @@ class MB:
         elif back_mat:
             self.face([p[1], p[0], p[3], p[2]], back_mat, None)
 
+    def lathe(self, base, prof, sides, mat, axis=(0, 0, 1), smooth=True, cap_top=True, cap_bottom=False, rot=0.0, mats=None):
+        """U1: surface of revolution around `axis` from `base`; prof = [(radius, height), ...] bottom to top (insulators,
+        transformer lids, bushings, closures). mats[i] = material of the band between prof[i] and prof[i+1]."""
+        a = Vector(base)
+        ax = Vector(axis).normalized()
+        ref = Vector((0, 0, 1)) if abs(ax.z) < 0.9 else Vector((1, 0, 0))
+        u = ax.cross(ref).normalized()
+        w = ax.cross(u).normalized()
+        rings = []
+        for r, h in prof:
+            c = a + ax * h
+            rings.append([self.v(c + (u * math.cos(2 * math.pi * i / sides + rot) + w * math.sin(2 * math.pi * i / sides + rot)) * max(r, 1e-4))
+                          for i in range(sides)])
+        circ = 2 * math.pi * max(r for r, h in prof)
+        for k in range(len(prof) - 1):
+            mt = mats[k] if mats else mat
+            if mt is None:
+                continue
+            h0, h1 = prof[k][1], prof[k + 1][1]
+            for i in range(sides):
+                j = (i + 1) % sides
+                u0, u1 = circ * i / sides, circ * (i + 1) / sides
+                self.face(None, mt, [(u0, h0), (u1, h0), (u1, h1), (u0, h1)], smooth=smooth,
+                          verts=[rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]])
+        if cap_top and prof[-1][0] > 1e-3:
+            self.face(None, mat, None, verts=rings[-1])
+        if cap_bottom and prof[0][0] > 1e-3:
+            self.face(None, mat, None, verts=list(reversed(rings[0])))
+
+    def sweep(self, fa, fb, prof, mats, caps=(True, True), cap_mat=None, smooth=False):
+        """U1: extrude a closed profile prof = [(o, z), ...] (o along the frame's left normal, z up, relative to the frame origin)
+        from frame fa to frame fb; frame = (origin (x, y, z), left normal (x, y)). Orientation is fixed automatically (outward faces).
+        mats[i] = material of the side between prof[i] and prof[i+1] (None = no face); caps = end faces (cap_mat or mats[0])."""
+        n = len(prof)
+        area = sum(prof[i][0] * prof[(i + 1) % n][1] - prof[(i + 1) % n][0] * prof[i][1] for i in range(n))
+        if area < 0:
+            prof = prof[::-1]
+            mats = [mats[(n - 2 - j) % n] for j in range(n)]
+
+        def ring(fr):
+            o, nl = Vector(fr[0]), fr[1]
+            return [self.v((o.x + nl[0] * q, o.y + nl[1] * q, o.z + z)) for q, z in prof]
+        A, B = ring(fa), ring(fb)
+        for i in range(n):
+            j = (i + 1) % n
+            if mats[i] is None:
+                continue
+            self.face(None, mats[i], None, smooth=smooth, verts=[A[i], A[j], B[j], B[i]])
+        if caps[0]:
+            self.face(None, cap_mat or mats[0], None, verts=list(reversed(A)))
+        if caps[1]:
+            self.face(None, cap_mat or mats[0], None, verts=B)
+
     def faces_up(self):
         """Flip every face whose normal points down (integration fix 2026-12-08): flat ground chunks (roads, markings, lots) are seen
         from above only; a polygon given clockwise (e.g. a clockwise lot outline, a polyline drawn backwards) faced down and was
@@ -409,6 +490,51 @@ class MB:
         ob = wlib.new_object(name, self.bm, self.mats, collection)
         self.bm = None
         return ob
+
+
+# ------------------------------------------------------------------------------------------------ U1 round 2: bevelled solids for kit
+def loft_rings(m, rings, mat, cap0=True, cap1=True, smooth=False, mats=None, cap_mat=None):
+    """Skin consecutive closed rings (lists of 3D points of equal length, counter-clockwise seen from the cap1 side); end caps optional."""
+    vs = [[m.v(Vector(q)) for q in r] for r in rings]
+    n = len(rings[0])
+    for k in range(len(vs) - 1):
+        mt = mats[k] if mats else mat
+        if mt is None:
+            continue
+        for i in range(n):
+            j = (i + 1) % n
+            m.face(None, mt, None, smooth=smooth, verts=[vs[k][i], vs[k][j], vs[k + 1][j], vs[k + 1][i]])
+    if cap0:
+        m.face(None, cap_mat or mat, None, verts=list(reversed(vs[0])))
+    if cap1:
+        m.face(None, cap_mat or mat, None, verts=vs[-1])
+
+
+def bev_box(m, center, size, mat, bev=0.01, rot_z=0.0, top=True, bottom=False, bev_bottom=False, mats=None):
+    """Box with chamfered vertical edges and a chamfered top edge (and bottom edge if bev_bottom): 16 sides + caps. center = (x, y, z of
+    the middle). mats = per-band materials (bottom bevel, sides, top bevel)."""
+    cx, cy, cz = center
+    hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
+    c, s = math.cos(rot_z), math.sin(rot_z)
+
+    def ring(ins, z):
+        x0, x1, y0, y1 = -hx + ins, hx - ins, -hy + ins, hy - ins
+        b = bev
+        pts = [(x0 + b, y0), (x1 - b, y0), (x1, y0 + b), (x1, y1 - b), (x1 - b, y1), (x0 + b, y1), (x0, y1 - b), (x0, y0 + b)]
+        return [(cx + x * c - y * s, cy + x * s + y * c, cz + z) for x, y in pts]
+    rings, bands = [], []
+    if bev_bottom:
+        rings += [ring(bev, -hz), ring(0, -hz + bev)]
+        bands.append("bb")
+    else:
+        rings.append(ring(0, -hz))
+    rings += [ring(0, hz - bev), ring(bev, hz)]
+    bands += ["side", "tb"]
+    mm = None
+    if mats:
+        mm = [mats.get(b, mat) for b in bands]
+    loft_rings(m, rings, mat, cap0=bottom, cap1=top, mats=mm, cap_mat=None)
+    return rings
 
 
 # ------------------------------------------------------------------------------------------------ 2D polyline maths
@@ -471,6 +597,34 @@ def sample_polyline(pts, step):
             continue
         res.append(smp)
     return [(p, n, s) for p, n, s, _ in res]
+
+
+class PathS:
+    """U1: arc-length lookup on sample_polyline() samples: frame(s, off) -> (point2, left normal2) by linear interpolation."""
+
+    def __init__(self, smps):
+        self.smps = smps
+        self.ss = [q[2] for q in smps]
+        self.L = self.ss[-1]
+
+    def frame(self, s):
+        import bisect
+        s = max(0.0, min(self.L, s))
+        i = max(1, min(len(self.ss) - 1, bisect.bisect_left(self.ss, s)))
+        a, b = self.smps[i - 1], self.smps[i]
+        t = 0.0 if b[2] - a[2] < 1e-9 else (s - a[2]) / (b[2] - a[2])
+        p = a[0].lerp(b[0], t)
+        nl = a[1].lerp(b[1], t)
+        return p, nl
+
+    def at(self, s, off):
+        p, nl = self.frame(s)
+        return p + nl * off
+
+    def tangent(self, s):
+        a, b = self.at(max(0.0, s - 0.05), 0.0), self.at(min(self.L, s + 0.05), 0.0)
+        d = b - a
+        return d.normalized() if d.length > 1e-9 else Vector((1, 0))
 
 
 def dist_to_polyline(p, pts):

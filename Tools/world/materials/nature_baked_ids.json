@@ -987,97 +987,97 @@
  },
  "kit": {
   "Tree_JuniperColumn": {
-   "tris": 820,
-   "model_height": 2.8,
-   "model_radius": 0.9,
+   "tris": 4538,
+   "model_height": 2.869,
+   "model_radius": 0.721,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn.fbx",
    "kind": "juniper_column",
    "note": "clipped columnar Kaizuka juniper, W§3.1"
   },
   "Tree_PineNiwaki": {
-   "tris": 632,
-   "model_height": 3.238,
-   "model_radius": 1.371,
+   "tris": 1968,
+   "model_height": 3.171,
+   "model_radius": 1.511,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki.fbx",
    "kind": "pine_niwaki",
    "note": "cloud-pruned pine, W§3.6"
   },
   "Tree_WeepingWillow": {
-   "tris": 1564,
-   "model_height": 6.431,
-   "model_radius": 2.441,
+   "tris": 7670,
+   "model_height": 5.76,
+   "model_radius": 3.641,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
    "kind": "weeping_willow",
-   "note": "young weeping willow, W§3.6"
+   "note": "old weeping willow (shidare-yanagi), W§3.6"
   },
   "Tree_Ginkgo": {
-   "tris": 2536,
-   "model_height": 20.714,
-   "model_radius": 7.562,
+   "tris": 7792,
+   "model_height": 18.946,
+   "model_radius": 7.947,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
    "kind": "ginkgo",
    "note": "large old ginkgo by the bell tower, W§3.7"
   },
   "Tree_Cherry": {
-   "tris": 1992,
-   "model_height": 7.759,
-   "model_radius": 4.868,
+   "tris": 4840,
+   "model_height": 7.983,
+   "model_radius": 5.08,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
    "kind": "cherry",
    "note": "cherry, summer leaf, W§3.4"
   },
   "Tree_Broadleaf_0": {
-   "tris": 2304,
-   "model_height": 12.606,
-   "model_radius": 7.053,
+   "tris": 6536,
+   "model_height": 13.288,
+   "model_radius": 7.582,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
    "kind": "broadleaf",
    "note": "zelkova-like vase crown"
   },
   "Tree_Broadleaf_1": {
-   "tris": 2304,
-   "model_height": 12.309,
-   "model_radius": 6.534,
+   "tris": 6184,
+   "model_height": 13.629,
+   "model_radius": 7.076,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
    "kind": "broadleaf",
    "note": "camphor / oak-like round crown"
   },
   "Tree_Bamboo": {
-   "tris": 2128,
-   "model_height": 8.184,
-   "model_radius": 3.736,
+   "tris": 5616,
+   "model_height": 7.342,
+   "model_radius": 3.548,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo.fbx",
    "kind": "bamboo",
    "note": "bamboo clump"
   },
   "Tree_Shrub": {
-   "tris": 340,
-   "model_height": 1.804,
-   "model_radius": 1.33,
+   "tris": 740,
+   "model_height": 1.68,
+   "model_radius": 1.482,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub.fbx",
    "kind": "shrub",
    "note": "rounded evergreen shrub"
   },
   "Tree_Hedge": {
-   "tris": 162,
-   "model_height": 1.101,
-   "model_radius": 0.826,
+   "tris": 578,
+   "model_height": 1.145,
+   "model_radius": 0.751,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge.fbx",
    "kind": "hedge",
    "note": "1 m clipped hedge segment along X, tiles"
   },
   "Tree_Weeds": {
-   "tris": 112,
-   "model_height": 0.806,
-   "model_radius": 1.066,
+   "tris": 340,
+   "model_height": 0.651,
+   "model_radius": 1.18,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds.fbx",
    "kind": "weeds",
    "note": "weed patch, radius 1 m"
   },
   "Tree_GrassPatch": {
-   "tris": 128,
-   "model_height": 0.476,
-   "model_radius": 0.99,
+   "tris": 328,
+   "model_height": 0.437,
+   "model_radius": 1.058,
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch.fbx",
    "kind": "grass_patch",
    "note": "grass patch, radius 1 m"
@@ -1117,10 +1117,10 @@
  },
  "chunks": {
   "Nature_Mound": {
-   "tris": 3889
+   "tris": 4195
   },
   "Nature_MoundTrees": {
-   "tris": 71032,
+   "tris": 158998,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -1136,8 +1136,29 @@
    "tris": 7636
   },
   "Nature_Weeds": {
-   "tris": 23944
+   "tris": 80692,
+   "groups": {
+    "railway": 1193,
+    "lots": 730,
+    "walls": 207,
+    "yard_walls": 276,
+    "edge": 686,
+    "edge_joint": 251,
+    "back": 458,
+    "kerb": 244,
+    "kerb_moss": 116,
+    "poles": 46
+   },
+   "site": {
+    "flat_cards": 1763,
+    "flat_lifted": 807,
+    "moved_out": 104,
+    "skip_car": 111,
+    "skip_inside": 106,
+    "skip_solid": 11,
+    "snapped": 5372
+   }
   }
  },
- "chunk_tris_total": 106501
+ "chunk_tris_total": 251521
 }

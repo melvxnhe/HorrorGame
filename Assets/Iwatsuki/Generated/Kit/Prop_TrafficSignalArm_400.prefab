@@ -84,7 +84,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.2092, y: 2.2, z: 0.22}
+  m_Size: {x: 0.4, y: 2.2, z: 0.4}
   m_Center: {x: 0, y: 1.1, z: 0}
 --- !u!1001 &2157713575518923450
 PrefabInstance:
@@ -153,15 +153,15 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: fa34dbcc3eda2559ebb8b0f342830b8a, type: 3}
       propertyPath: 'm_Materials.Array.data[3]'
       value: 
-      objectReference: {fileID: 2100000, guid: 498e416076cdd546ca6f220ba69193d4, type: 2}
+      objectReference: {fileID: 2100000, guid: 243f1843ac52433ad8160132e6028b87, type: 2}
     - target: {fileID: -7511558181221131132, guid: fa34dbcc3eda2559ebb8b0f342830b8a, type: 3}
       propertyPath: 'm_Materials.Array.data[4]'
       value: 
-      objectReference: {fileID: 2100000, guid: 47b847106c071cd6eb1f38c472dbedeb, type: 2}
+      objectReference: {fileID: 2100000, guid: 498e416076cdd546ca6f220ba69193d4, type: 2}
     - target: {fileID: -7511558181221131132, guid: fa34dbcc3eda2559ebb8b0f342830b8a, type: 3}
       propertyPath: 'm_Materials.Array.data[5]'
       value: 
-      objectReference: {fileID: 2100000, guid: 243f1843ac52433ad8160132e6028b87, type: 2}
+      objectReference: {fileID: 2100000, guid: 47b847106c071cd6eb1f38c472dbedeb, type: 2}
     - target: {fileID: 919132149155446097, guid: fa34dbcc3eda2559ebb8b0f342830b8a, type: 3}
       propertyPath: m_Name
       value: Prop_TrafficSignalArm_400

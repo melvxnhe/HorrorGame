@@ -12,17 +12,18 @@ namespace Iwatsuki
     public class IwTimeOfDay : MonoBehaviour
     {
         public bool night;
+        [Tooltip("Daytime scene (W33): the builder assigned day materials; IwNightEmissives is not applied.")] public bool day;
         public FtfViewpointRig[] rigs = new FtfViewpointRig[0];
         public IwNightEmissives emissives;
 
-        public string Name { get { return night ? "night" : "evening"; } }
+        public string Name { get { return night ? "night" : day ? "day" : "evening"; } }
 
         void Awake() { Apply(); }
 
         public void Apply()
         {
             if (rigs != null) foreach (var r in rigs) if (r != null) r.SetDark(night);
-            if (emissives != null) emissives.Apply(night);
+            if (emissives != null && !day) emissives.Apply(night);
         }
 
         public void SetNight(bool value) { night = value; Apply(); }

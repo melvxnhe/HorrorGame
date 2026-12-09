@@ -34,6 +34,12 @@ namespace Iwatsuki
         [Tooltip("False = no movement and no look (e.g. while a game shows a menu). The bob eases to rest.")]
         public bool inputEnabled = true;
 
+        [Header("Debug (dev console, W33)")]
+        [Tooltip("Multiplies walk and sprint speed (console `speed`). 1 = the §8.1 speeds.")] public float speedScale = 1f;
+        [Tooltip("Free flight without gravity or collision (console `fly`): WASD along the view, Space up, Ctrl down, Shift x3. No head bob.")]
+        public bool fly;
+        public const float FlySpeed = 6f;
+
         CharacterController cc;
         FtfHeadBob bob;
         FtfFovKick kick;
@@ -82,8 +88,8 @@ namespace Iwatsuki
             bool live = false;
             if (kb != null && mouse != null)
             {
-                if (Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
-                if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+                if (inputEnabled && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                if (inputEnabled && kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
                 live = inputEnabled && Cursor.lockState == CursorLockMode.Locked;
             }
 
@@ -101,6 +107,8 @@ namespace Iwatsuki
                 if (kb.sKey.isPressed) az -= 1f;
                 shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             }
+            if (fly) { Fly(ax, az, live && kb.spaceKey.isPressed, live && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed), shift, dt); return; }
+            if (!cc.enabled) cc.enabled = true;
             Walk(ax, az, shift, dt);
         }
 
@@ -109,7 +117,7 @@ namespace Iwatsuki
             Vector3 dir = transform.right * ax + transform.forward * az;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             bool wantsMove = dir.sqrMagnitude > 1e-4f;
-            float speed = shift && wantsMove ? sprintSpeed : walkSpeed;
+            float speed = (shift && wantsMove ? sprintSpeed : walkSpeed) * Mathf.Max(0.01f, speedScale);
             if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f; else verticalVelocity += gravity * dt;
             cc.Move((dir * speed + Vector3.up * verticalVelocity) * dt);
 
@@ -119,6 +127,18 @@ namespace Iwatsuki
             bool sprinting = shift && moving;
             if (bob != null) bob.SetMoveState(HorizontalSpeed, sprinting);
             if (kick != null) kick.SetSprinting(sprinting);
+        }
+
+        void Fly(float ax, float az, bool up, bool down, bool shift, float dt)
+        {
+            if (cc.enabled) cc.enabled = false;
+            verticalVelocity = 0f;
+            Vector3 dir = head.right * ax + head.forward * az + Vector3.up * ((up ? 1f : 0f) - (down ? 1f : 0f));
+            if (dir.sqrMagnitude > 1f) dir.Normalize();
+            transform.position += dir * FlySpeed * (shift ? 3f : 1f) * Mathf.Max(0.01f, speedScale) * dt;
+            HorizontalSpeed = 0f;
+            if (bob != null) bob.SetMoveState(0f, false);
+            if (kick != null) kick.SetSprinting(false);
         }
     }
 }

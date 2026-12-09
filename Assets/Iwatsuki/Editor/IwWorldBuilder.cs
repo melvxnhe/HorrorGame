@@ -57,10 +57,12 @@ namespace Iwatsuki.EditorTools
 
         [MenuItem("Tools/Iwatsuki/Build Evening Scene")] static void MenuEvening() { Build(IwWorldConfig.Evening); }
         [MenuItem("Tools/Iwatsuki/Build Night Scene")] static void MenuNight() { Build(IwWorldConfig.Night); }
+        [MenuItem("Tools/Iwatsuki/Build Day Scene")] static void MenuDay() { Build(IwWorldConfig.Day); }
 
         public static void BuildEveningBatch() { RunBatch(() => Build(IwWorldConfig.Evening)); }
         public static void BuildNightBatch() { RunBatch(() => Build(IwWorldConfig.Night)); }
-        public static void BuildAllBatch() { RunBatch(() => Build(IwWorldConfig.Evening) & Build(IwWorldConfig.Night)); }
+        public static void BuildDayBatch() { RunBatch(() => Build(IwWorldConfig.Day)); }
+        public static void BuildAllBatch() { RunBatch(() => Build(IwWorldConfig.Evening) & Build(IwWorldConfig.Night) & Build(IwWorldConfig.Day)); }
 
         static void RunBatch(Func<bool> a)
         {
@@ -102,7 +104,7 @@ namespace Iwatsuki.EditorTools
             // §10.2 step 7, §10.3 steps 4, 12, 13
             RenderSettings.fog = IwWorldConfig.Fog;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = IwWorldConfig.Ambient;
+            RenderSettings.ambientLight = ts.ambient;
             EnsureSkies(res);
             var sky = AssetDatabase.LoadAssetAtPath<Material>(ts.skyMaterial);
             if (sky == null) Warn(res, "sky material missing: " + ts.skyMaterial + " (camera clears to the sky colour of an empty skybox)");
@@ -116,6 +118,7 @@ namespace Iwatsuki.EditorTools
             BuildVegetation(res, world, L, kitInfo);
             BuildBoundaries(res, world, L);
             var em = BuildNightEmissives(res, world, ts);
+            if (ts.day) ApplyDayMaterials(world);
             BuildLighting(res, ts, L);
             BuildProbes(res, ts, L);
             BuildRuntime(res, scene, ts, L, em);
@@ -146,7 +149,8 @@ namespace Iwatsuki.EditorTools
         static void EnsureSkies(Result res)
         {
             foreach (var row in new[] { new object[] { IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyDuskRotation, IwWorldConfig.SkyDuskTint },
-                                        new object[] { IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyNightRotation, IwWorldConfig.SkyNightTint } })
+                                        new object[] { IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyNightRotation, IwWorldConfig.SkyNightTint },
+                                        new object[] { IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyDayRotation, IwWorldConfig.SkyDayTint } })
             {
                 string hdr = (string)row[0], matPath = (string)row[1];
                 var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
@@ -177,13 +181,50 @@ namespace Iwatsuki.EditorTools
             Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + " (from the Look Lab's credited Poly Haven HDRs)");
         }
 
+        // ------------------------------------------------------------------ day materials (W33)
+
+        /// <summary>Day scene: every material slot whose clean name starts with one of IwWorldConfig.DayNoEmissionPrefixes gets a generated
+        /// copy without emission (Generated/Day/&lt;name&gt;_Day.mat, rebuilt on every run), so lamp heads and lit windows do not glow by day.</summary>
+        static void ApplyDayMaterials(Transform world)
+        {
+            IwEditorUtil.EnsureFolder(IwWorldConfig.DayMaterialsDir);
+            var made = new Dictionary<Material, Material>();
+            int slots = 0;
+            foreach (var r in world.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i]; if (m == null) continue;
+                    string n = IwMaterialBuilder.CleanName(m.name);
+                    if (!IwWorldConfig.DayNoEmissionPrefixes.Any(p => n.StartsWith(p, StringComparison.Ordinal))) continue;
+                    Material d;
+                    if (!made.TryGetValue(m, out d))
+                    {
+                        string path = IwWorldConfig.DayMaterialsDir + "/" + n + "_Day.mat";
+                        d = new Material(m) { name = n + "_Day" };
+                        d.DisableKeyword("_EMISSION");
+                        d.SetColor("_EmissionColor", Color.black);
+                        d.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                        AssetDatabase.DeleteAsset(path);
+                        AssetDatabase.CreateAsset(d, path);
+                        made[m] = d;
+                    }
+                    mats[i] = d; changed = true; slots++;
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("FTF-BUILD day materials: " + made.Count + " materials without emission, " + slots + " slots swapped");
+        }
+
         // ------------------------------------------------------------------ build settings (HANDOVER trap: never drop other scenes)
 
         /// <summary>Adds (or re-enables) the two world scenes at the end of the build list; every other entry and its order is kept.</summary>
         public static void AddScenesToBuildSettings()
         {
             var list = EditorBuildSettings.scenes.ToList();
-            foreach (var p in new[] { IwWorldConfig.EveningScenePath, IwWorldConfig.NightScenePath })
+            foreach (var p in IwWorldConfig.All.Select(IwWorldConfig.ScenePath))
             {
                 if (!File.Exists(p)) continue;
                 int i = list.FindIndex(s => s.path == p);
