@@ -962,6 +962,10 @@ def build(only=None):
             if mb is None or len(mb.bm.faces) == 0:
                 continue
             used.update(mb.mats)
+            if name.startswith("Streets_Roads") or name in ("Streets_Markings", "Streets_Ground_Lots", "Streets_GroundBase", "Streets_Backdrop"):
+                flipped = mb.faces_up()
+                if flipped:
+                    wlib.log("chunk", name, "faces turned up:", flipped)
             objs.append(mb.to_object(names[k] if names else (name if k == 0 else "%s_%d" % (name, k))))
         res[name] = S.export(objs, os.path.join(wlib.WORLD_DIR, name + ".fbx"))
         wlib.log("chunk", name, res[name], "tris")

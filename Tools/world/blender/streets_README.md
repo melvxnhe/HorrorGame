@@ -116,18 +116,19 @@ is generic: 月極・時間貸 駐車場, 24時間 営業, 精算機, つめた�
 
 ## Deviations / decisions (one line each, for DECISIONS W rows)
 
-1. Pole lamps cool-white LED, lantern posts warm (W§8 recommendation; report §7 warm practicals). Lamp heads (`IW_Lamp_LED_Cool`, `IW_Lamp_Lantern_Warm`) are `night_only_emission: true` to match the unity builder's lamps-off evening; vending fronts, store sign and signals glow in both scenes.
+1. Pole lamps cool-white LED, lantern posts warm (W§8 recommendation; report §7 warm practicals). Lamp heads (`IW_Lamp_LED_Cool`, `IW_Lamp_Lantern_Warm`) glow in both scenes (`night_only_emission: false`, integration 2026-12-08: the unity builder has the lamps on at dusk 18:40); vending fronts, store sign and signals glow in both scenes too.
 2. Road text reads like vertical writing from the driver's seat: first character farthest (止まれ, 県道2号); route number 122 written across the lane. [I]
 3. Paint stops inside signalised / 3+-road junctions (radius to the outer zebra edge) and across every zebra; the main road's centre line runs on across unsignalised T-junctions. [I]
 4. Level crossing: the P6 cross road ramps up to rail-head height 0.30 m over the 7.2 m track bed with 3 m ramps; layout markings that fell on the track bed (the 止まれ / stop line at (33.9, 136.5) / (34.9, 135.4)) are slid along their facing until clear. Layout owner may want to move them.
 5. Soft lots (garden, empty_lot, vegetable_plot) are not built here: Nature_Ground already covers them (nature owner). Streets builds coin parks, car parks, plaza, building lots (concrete) and railway land.
 6. `Streets_GroundBase`: a flat ground plane under the whole world at y -0.08 (no owner was named for generic ground). Drop it if the unity or nature owner provides one.
 7. Asphalt patches and crack-seal lines are decals (seeded per road), not texture features, so they do not repeat every tile.
-8. Kit variants: geometry variants as separate FBX, colour / text variants as material swaps, both mapped per prop id in `Prop_Instances.json`. The unity builder (IwWorldBuilder.Kit.cs, 2026-12-08) does not read it yet: until it does every prop gets the default model (white kei car, red vending machine, ped/bike round sign, 2-chōme plate, 5.25 m +X signal arm).
+8. Kit variants: geometry variants as separate FBX, colour / text variants as material swaps, both mapped per prop id in `Prop_Instances.json`. The unity builder (IwWorldBuilder.Kit.cs `BuildKit`) and `preview.py` apply it; a missing entry or file falls back to `<kit>.fbx` with its own materials.
 9. Traffic-signal arm and crossing-barrier arm direction chosen from the layout geometry (head / arm over the nearest road), since the layout gives only `facing`.
 10. Default FBX lamp states: vehicle green on, pedestrian red on, crossing lamps off (barriers down per `bnd_crossing`).
 11. Plaza canopy not built here: it is a layout building (`b_plaza_canopy`, buildings owner). Mound retaining wall: nature owner.
 12. Railway: ballast crest at y 0.05, rail head 0.30 (low bed so the road crossing ramp stays short). [I]
+13. Integration fix 2026-12-08: flat chunks (`Streets_Roads_*`, `Streets_Markings`, `Streets_Ground_Lots`, base, backdrop) turn every downward face up before export (`MB.faces_up`): the clockwise plaza outline, one car park with its bay lines, a lane crank and 70+ markings faced down and were culled by Unity's Standard shader.
 
 ## Gaps
 

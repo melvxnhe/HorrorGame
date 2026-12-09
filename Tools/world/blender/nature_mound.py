@@ -146,6 +146,17 @@ def build_wall(mb, M, lay):
     T = 0.35
     n = int(math.ceil(L / 1.0))
     base = -0.3
+    out3 = Vector((out.x, out.y, 0.0))
+    d3 = Vector((d.x, d.y, 0.0))
+
+    def oriented(pts, want, uv=None):
+        """Add the polygon facing `want` (integration fix 2026-12-08: the faces were wound by the polyline direction, so for this
+        wall the shell was inside out and Unity's back-face culling showed the road side's inner face in its own shadow)."""
+        if NL.poly_normal([Vector(p) for p in pts]).dot(want) < 0:
+            pts = pts[::-1]
+            uv = uv[::-1] if uv else None
+        NL.add_poly(mb, pts, "IW_Nature_RetainingWall", uv=uv)
+
     prev = None
     for i in range(n + 1):
         s = L * i / n
@@ -157,12 +168,12 @@ def build_wall(mb, M, lay):
         if prev:
             po, pin, ptop, ps = prev
             # outer face (UV v = z + 0.2 so the 3.8 m wall top meets the top of the 4 m texture, tiling 0.25)
-            NL.add_poly(mb, [(po.x, po.y, base), (o.x, o.y, base), (o.x, o.y, top), (po.x, po.y, ptop)], "IW_Nature_RetainingWall",
-                        uv=[(ps, base + 0.2), (s, base + 0.2), (s, top + 0.2), (ps, ptop + 0.2)])
-            NL.add_poly(mb, [(po.x, po.y, ptop), (o.x, o.y, top), (inn.x, inn.y, top), (pin.x, pin.y, ptop)], "IW_Nature_RetainingWall",
-                        uv=[(ps, 0.05), (s, 0.05), (s, 0.05 + T), (ps, 0.05 + T)])
-            NL.add_poly(mb, [(inn.x, inn.y, base), (pin.x, pin.y, base), (pin.x, pin.y, ptop), (inn.x, inn.y, top)], "IW_Nature_RetainingWall",
-                        uv=[(-s, base), (-ps, base), (-ps, ptop), (-s, top)])
+            oriented([(po.x, po.y, base), (o.x, o.y, base), (o.x, o.y, top), (po.x, po.y, ptop)], out3,
+                     uv=[(ps, base + 0.2), (s, base + 0.2), (s, top + 0.2), (ps, ptop + 0.2)])
+            oriented([(po.x, po.y, ptop), (o.x, o.y, top), (inn.x, inn.y, top), (pin.x, pin.y, ptop)], Vector((0, 0, 1)),
+                     uv=[(ps, 0.05), (s, 0.05), (s, 0.05 + T), (ps, 0.05 + T)])
+            oriented([(inn.x, inn.y, base), (pin.x, pin.y, base), (pin.x, pin.y, ptop), (inn.x, inn.y, top)], -out3,
+                     uv=[(-s, base), (-ps, base), (-ps, ptop), (-s, top)])
         prev = cur
     # end faces
     for s, sgn in ((0.0, -1), (L, 1)):
@@ -171,7 +182,7 @@ def build_wall(mb, M, lay):
         inn = o - out * T
         top = M.wall_top(tuple(p - out * 0.6))
         q = [(o.x, o.y, base), (inn.x, inn.y, base), (inn.x, inn.y, top), (o.x, o.y, top)]
-        NL.add_poly(mb, q if sgn > 0 else q[::-1], "IW_Nature_RetainingWall")
+        oriented(q, d3 * sgn)
     # bronze plaque at layout.mound.retaining_wall.plaque, 1.5 m up, 0.45 x 0.34 m
     pq = Vector(lay["mound"]["retaining_wall"]["plaque"])
     s = (pq - a).dot(d)

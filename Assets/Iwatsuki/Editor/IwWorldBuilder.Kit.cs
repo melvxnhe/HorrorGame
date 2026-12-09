@@ -1,4 +1,5 @@
-// IwWorldBuilder.Kit.cs  -  kit prefabs (one per Assets/Iwatsuki/Art/Kit/<piece>.fbx), layout.props, layout.vegetation, boundaries, night emissives.
+// IwWorldBuilder.Kit.cs  -  kit prefabs (one per Assets/Iwatsuki/Art/Kit/<piece>.fbx), layout.props (+ Prop_Instances.json FBX variants and material
+// swaps per prop id), layout.vegetation (nature_baked_ids.json: baked ids skipped, kind_to_kit pieces, model heights), boundaries, night emissives.
 // Kit prefab = root (yaw of the instance) -> "Model" (axis wrapper, WORLD.md) -> the FBX model; materials replaced by the registry ones; static,
 // probe-lit (receive GI from light probes, contribute GI); Prop_* get a BoxCollider from their bounds. Prefabs live in Assets/Iwatsuki/Generated/Kit
 // and are rewritten on every build (GUIDs kept). Instance root yaw = facing - 180, so the model's total yaw = facing (kit front = Blender -Y).
@@ -84,43 +85,153 @@ namespace Iwatsuki.EditorTools
             return go;
         }
 
+        // ------------------------------------------------------------------ ground snap (IwWorldConfig.SnapUp / SnapDown)
+
+        static Transform chunksRoot;
+
+        /// <summary>Layout y snapped to the highest upward-facing chunk collider surface within [y - SnapDown, y + SnapUp] under (x, z).
+        /// `state`: 0 snapped (or nothing to do), 1 no chunk surface in the window (layout y kept).</summary>
+        static float SnapY(Vector3 pos, out int state)
+        {
+            state = 0;
+            if (chunksRoot == null || pos.y > IwWorldConfig.SnapMaxLayoutY) return pos.y;
+            float top = pos.y + IwWorldConfig.SnapUp, bottom = pos.y - IwWorldConfig.SnapDown;
+            float? best = null;
+            foreach (var h in Physics.RaycastAll(new Vector3(pos.x, top + 0.01f, pos.z), Vector3.down, top - bottom + 0.02f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.normal.y < 0.5f || !h.collider.transform.IsChildOf(chunksRoot)) continue;
+                if (best == null || h.point.y > best.Value) best = h.point.y;
+            }
+            if (best == null) { state = 1; return pos.y; }
+            return best.Value;
+        }
+
         // ------------------------------------------------------------------ 3. props
+
+        /// <summary>One entry of Prop_Instances.json (streets owner): the FBX to use instead of `kit` and material swaps {slot: replacement}.</summary>
+        public class PropOverride { public string kit, fbx; public readonly Dictionary<string, string> materials = new Dictionary<string, string>(StringComparer.Ordinal); }
+
+        /// <summary>Prop_Instances.json -> overrides by layout prop id. Missing / unreadable file = no overrides (every prop keeps its default model).</summary>
+        static Dictionary<string, PropOverride> LoadPropInstances(Result res)
+        {
+            var map = new Dictionary<string, PropOverride>(StringComparer.Ordinal);
+            if (!File.Exists(IwWorldConfig.PropInstancesPath)) { Warn(res, IwWorldConfig.PropInstancesPath + " missing: every prop uses <kit>.fbx with its own materials"); return map; }
+            Dictionary<string, object> inst;
+            try { inst = J.O(J.O(IwJson.Parse(File.ReadAllText(IwWorldConfig.PropInstancesPath))), "instances"); }
+            catch (Exception e) { Warn(res, IwWorldConfig.PropInstancesPath + " unreadable: " + e.Message); return map; }
+            if (inst == null) return map;
+            foreach (var kv in inst)
+            {
+                var d = J.O(kv.Value); if (d == null) continue;
+                var o = new PropOverride { kit = J.S(d, "kit"), fbx = J.S(d, "fbx") };
+                var m = J.O(d, "materials");
+                if (m != null) foreach (var mk in m) { var r = mk.Value as string; if (!string.IsNullOrEmpty(r)) o.materials[mk.Key] = r; }
+                map[kv.Key] = o;
+            }
+            return map;
+        }
+
+        /// <summary>Replaces every slot of `go` named `from` (registry name) by the registry material `to`. Returns the number of slots changed;
+        /// slots not on the model go to `unmatched`, replacements missing from the registry to res.missingMaterials.</summary>
+        static int SwapMaterials(Result res, GameObject go, Dictionary<string, string> swaps, HashSet<string> unmatched)
+        {
+            int n = 0; var hit = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    string cur = IwMaterialBuilder.CleanName(mats[i].name), to;
+                    if (!swaps.TryGetValue(cur, out to)) continue;
+                    hit.Add(cur);
+                    var m = RegistryMaterial(to);
+                    if (m == null) { res.missingMaterials.Add(to); continue; }
+                    if (mats[i] != m) { mats[i] = m; changed = true; n++; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            foreach (var k in swaps.Keys) if (!hit.Contains(k)) unmatched.Add(go.name + ":" + k);
+            return n;
+        }
 
         static void BuildKit(Result res, Transform world, IwLayout L, Dictionary<string, KitInfo> kits)
         {
             var root = new GameObject("Kit").transform; root.SetParent(world, false);
+            var overrides = LoadPropInstances(res);
+            Physics.SyncTransforms();
+            int fbxSwaps = 0, matSlots = 0, withOverride = 0, snapped = 0; var unsnapped = new List<string>();
+            var badFbx = new HashSet<string>(); var unmatched = new HashSet<string>();
             foreach (var p in L.props)
             {
-                var k = FindKit(kits, p.kit, p.variant);
+                PropOverride ov; overrides.TryGetValue(p.id, out ov);
+                KitInfo k = null;
+                if (ov != null && !string.IsNullOrEmpty(ov.fbx))
+                {
+                    string piece = Path.GetFileNameWithoutExtension(ov.fbx);
+                    if (!kits.TryGetValue(piece, out k)) badFbx.Add(p.id + " -> " + ov.fbx);       // fall back to the default kit below
+                    else if (piece != p.kit) fbxSwaps++;
+                }
+                if (k == null) k = FindKit(kits, p.kit, p.variant);
                 if (k == null) { res.missingKits.Add(p.kit); continue; }
-                Place(k, root, p.id, p.pos, p.facing, Vector3.one);
+                int st; float y = SnapY(p.pos, out st);
+                if (st == 1) unsnapped.Add(p.id); else if (Mathf.Abs(y - p.pos.y) > 1e-3f) snapped++;
+                var go = Place(k, root, p.id, new Vector3(p.pos.x, y, p.pos.z), p.facing, Vector3.one);
+                if (ov != null)
+                {
+                    withOverride++;
+                    if (ov.materials.Count > 0) matSlots += SwapMaterials(res, go, ov.materials, unmatched);
+                }
                 res.kitInstances++;
             }
             int distinct = L.props.Select(p => p.kit).Distinct().Count();
-            Debug.Log("FTF-BUILD props: " + res.kitInstances + " of " + L.props.Count + " placed; " + res.missingKits.Distinct().Count() + " of " + distinct + " kit names have no FBX yet");
+            if (badFbx.Count > 0) Warn(res, "Prop_Instances.json names an FBX without a kit prefab (default kit used) for " + badFbx.Count + " props: " + string.Join(", ", badFbx.OrderBy(x => x).Take(12).ToArray()));
+            if (unmatched.Count > 0) Warn(res, "Prop_Instances.json material swaps whose slot is not on the model: " + unmatched.Count + ": " + string.Join(", ", unmatched.OrderBy(x => x).Take(12).ToArray()));
+            int orphan = overrides.Keys.Count(id => !L.props.Any(p => p.id == id));
+            if (orphan > 0) Warn(res, "Prop_Instances.json lists " + orphan + " ids that are not layout props (ignored)");
+            if (unsnapped.Count > 0) Warn(res, "props without a chunk surface within -" + F(IwWorldConfig.SnapDown) + "/+" + F(IwWorldConfig.SnapUp) + " m of layout y (kept at layout y; inside a building step or wall?): " + unsnapped.Count + ": " + string.Join(", ", unsnapped.Take(16).ToArray()));
+            Debug.Log("FTF-BUILD props: " + res.kitInstances + " of " + L.props.Count + " placed; " + res.missingKits.Distinct().Count() + " of " + distinct + " kit names have no FBX yet; " +
+                      "Prop_Instances.json: " + withOverride + " props overridden (" + fbxSwaps + " FBX variants, " + matSlots + " material slots swapped); " + snapped + " snapped to the ground");
         }
 
         // ------------------------------------------------------------------ 4. vegetation
 
-        /// <summary>Every string anywhere in nature_baked_ids.json (keys and values): the format is the nature owner's; ids are unique (layout).</summary>
-        static HashSet<string> BakedVegetationIds()
+        /// <summary>nature_baked_ids.json (nature owner): `baked_ids` (modelled inside Nature_MoundTrees, never instanced), `kind_to_kit`
+        /// (piece = pieces[variant mod n], optional scale_clamp) and `kit` (model_height per piece). Missing file = empty map.</summary>
+        public class NatureKitMap
         {
-            var set = new HashSet<string>(StringComparer.Ordinal);
-            if (!File.Exists(IwWorldConfig.NatureBakedIdsPath)) return set;
-            Action<object> walk = null;
-            walk = o =>
-            {
-                if (o is string) set.Add((string)o);
-                else if (o is List<object>) foreach (var x in (List<object>)o) walk(x);
-                else if (o is Dictionary<string, object>) foreach (var kv in (Dictionary<string, object>)o) { set.Add(kv.Key); walk(kv.Value); }
-            };
-            try { walk(IwJson.Parse(File.ReadAllText(IwWorldConfig.NatureBakedIdsPath))); }
-            catch (Exception e) { Debug.LogWarning("FTF-CHECK WARN " + IwWorldConfig.NatureBakedIdsPath + " unreadable: " + e.Message); }
-            return set;
+            public readonly HashSet<string> baked = new HashSet<string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, List<string>> pieces = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            public readonly Dictionary<string, Vector2> clamp = new Dictionary<string, Vector2>(StringComparer.Ordinal);
+            public readonly Dictionary<string, float> modelHeight = new Dictionary<string, float>(StringComparer.Ordinal);
+        }
+
+        static NatureKitMap LoadNatureKitMap(Result res)
+        {
+            var nm = new NatureKitMap();
+            if (!File.Exists(IwWorldConfig.NatureBakedIdsPath)) { Warn(res, IwWorldConfig.NatureBakedIdsPath + " missing: no vegetation skipped, kits found by keyword"); return nm; }
+            Dictionary<string, object> root;
+            try { root = J.O(IwJson.Parse(File.ReadAllText(IwWorldConfig.NatureBakedIdsPath))); }
+            catch (Exception e) { Warn(res, IwWorldConfig.NatureBakedIdsPath + " unreadable: " + e.Message); return nm; }
+            foreach (var o in J.A(root, "baked_ids") ?? new List<object>()) { var id = o as string; if (!string.IsNullOrEmpty(id)) nm.baked.Add(id); }
+            var k2k = J.O(root, "kind_to_kit");
+            if (k2k != null)
+                foreach (var kv in k2k)
+                {
+                    var d = J.O(kv.Value); if (d == null) continue;
+                    var list = (J.A(d, "pieces") ?? new List<object>()).OfType<string>().ToList();
+                    if (list.Count > 0) nm.pieces[kv.Key] = list;
+                    var c = J.V2(J.Get(d, "scale_clamp")); if (c.HasValue) nm.clamp[kv.Key] = c.Value;
+                }
+            var kit = J.O(root, "kit");
+            if (kit != null)
+                foreach (var kv in kit) { float h = J.F(J.O(kv.Value), "model_height", 0f); if (h > 0f) nm.modelHeight[kv.Key] = h; }
+            return nm;
         }
 
         static string Norm(string s) { return (s ?? "").ToLowerInvariant().Replace("_", "").Replace("-", ""); }
 
+        /// <summary>Fallback for a kind missing from kind_to_kit: keyword match on the Tree_* kit names.</summary>
         static KitInfo FindTree(Dictionary<string, KitInfo> kits, IwLayout.Veg v)
         {
             if (!string.IsNullOrEmpty(v.kit)) { var k = FindKit(kits, v.kit, v.variant); if (k != null) return k; }
@@ -135,21 +246,41 @@ namespace Iwatsuki.EditorTools
             return null;
         }
 
+        static int Mod(int a, int n) { return ((a % n) + n) % n; }          // Python's variant % len (nature_README.md)
+
         static void BuildVegetation(Result res, Transform world, IwLayout L, Dictionary<string, KitInfo> kits)
         {
             var root = new GameObject("Vegetation").transform; root.SetParent(world, false);
-            var baked = BakedVegetationIds();
+            var nm = LoadNatureKitMap(res);
             var missingKinds = new HashSet<string>();
+            int mapped = 0; var unsnapped = new List<string>();
             foreach (var v in L.vegetation)
             {
-                if (baked.Contains(v.id)) { res.vegSkipped++; continue; }
-                var k = FindTree(kits, v);
-                if (k == null) { missingKinds.Add(v.kind); continue; }
-                // scale = layout height / model height (nature_README.md); spread kinds also match 2 x radius in x / z
-                float mh = Mathf.Max(k.bounds.size.y, 0.01f), mw = Mathf.Max(Mathf.Max(k.bounds.size.x, k.bounds.size.z), 0.01f);
-                float sy = v.height > 0f ? v.height / mh : 1f;
-                float sxz = IwWorldConfig.SpreadKinds.Contains(v.kind) && v.radius > 0f ? 2f * v.radius / mw : sy;
-                var go = Place(k, root, v.id, new Vector3(v.pos.x, 0f, v.pos.y), v.facing, new Vector3(sxz, sy, sxz));
+                if (nm.baked.Contains(v.id)) { res.vegSkipped++; continue; }
+                KitInfo k = null; float sy, sxz;
+                List<string> pieces;
+                if (string.IsNullOrEmpty(v.kit) && nm.pieces.TryGetValue(v.kind, out pieces))
+                {
+                    // nature contract: piece = pieces[variant % n], uniform scale = height / model_height, clamped to scale_clamp
+                    string piece = pieces[Mod(v.variant, pieces.Count)];
+                    if (!kits.TryGetValue(piece, out k)) { missingKinds.Add(v.kind + " (" + piece + ")"); continue; }
+                    float mh; if (!nm.modelHeight.TryGetValue(piece, out mh)) mh = Mathf.Max(k.bounds.size.y, 0.01f);
+                    float s = v.height > 0f ? v.height / mh : 1f;
+                    Vector2 c; if (nm.clamp.TryGetValue(v.kind, out c)) s = Mathf.Clamp(s, c.x, c.y);
+                    sy = sxz = s; mapped++;
+                }
+                else
+                {
+                    k = FindTree(kits, v);
+                    if (k == null) { missingKinds.Add(v.kind); continue; }
+                    // fallback: scale = layout height / model height; spread kinds also match 2 x radius in x / z
+                    float mh = Mathf.Max(k.bounds.size.y, 0.01f), mw = Mathf.Max(Mathf.Max(k.bounds.size.x, k.bounds.size.z), 0.01f);
+                    sy = v.height > 0f ? v.height / mh : 1f;
+                    sxz = IwWorldConfig.SpreadKinds.Contains(v.kind) && v.radius > 0f ? 2f * v.radius / mw : sy;
+                }
+                int st; float y = SnapY(new Vector3(v.pos.x, 0f, v.pos.y), out st);
+                if (st == 1) unsnapped.Add(v.id);
+                var go = Place(k, root, v.id, new Vector3(v.pos.x, y, v.pos.y), v.facing, new Vector3(sxz, sy, sxz));
                 if (!IwWorldConfig.NoColliderKinds.Contains(v.kind))
                 {
                     if (IwWorldConfig.TrunkKinds.Contains(v.kind))
@@ -165,8 +296,10 @@ namespace Iwatsuki.EditorTools
                 }
                 res.vegInstances++;
             }
+            if (unsnapped.Count > 0) Warn(res, "vegetation without a chunk surface within -" + F(IwWorldConfig.SnapDown) + "/+" + F(IwWorldConfig.SnapUp) + " m of y 0 (kept at 0): " + unsnapped.Count + ": " + string.Join(", ", unsnapped.Take(16).ToArray()));
             if (missingKinds.Count > 0) Warn(res, "no Tree_* kit for vegetation kinds: " + string.Join(", ", missingKinds.OrderBy(x => x).ToArray()));
-            Debug.Log("FTF-BUILD vegetation: " + res.vegInstances + " placed, " + res.vegSkipped + " skipped (nature_baked_ids.json), " + (L.vegetation.Count - res.vegInstances - res.vegSkipped) + " without a kit");
+            Debug.Log("FTF-BUILD vegetation: " + res.vegInstances + " placed (" + mapped + " via kind_to_kit), " + res.vegSkipped + " skipped (baked_ids of nature_baked_ids.json), " +
+                      (L.vegetation.Count - res.vegInstances - res.vegSkipped) + " without a kit");
         }
 
         // ------------------------------------------------------------------ 5. boundaries + safety floor

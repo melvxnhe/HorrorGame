@@ -6,7 +6,7 @@
 //     range and intensity from the layout; Baked, except `mixed: true` -> Mixed with soft shadows (W§8: "Baked except the few the player
 //     stands under"). At most 4 Mixed lights may overlap (§10.3 step 6): checked with Unity's bounding-box rule; a lamp that cannot get one
 //     of the 4 shadowmask channels is demoted to Baked (WARN).
-//   Lamps on / off per time set (IwWorldConfig): evening off (dusk, 10 min after sunset), night on. Off = the light objects are inactive, so a
+//   Lamps on / off per time set (IwWorldConfig): on in both (dusk 18:40 = photocells on; integration decision). Off = the light objects are inactive, so a
 //     bake writes no lamp light and no shadowmask channel for them (§10.3 step 11 mechanics). Night with lamps on and Mixed lamps writes a
 //     shadowmask: a deliberate deviation from "night = Mixed lamps off" of the Look Lab rooms (proposed DECISIONS row).
 //   Probes (§10.3 step 9): a light-probe group along every road and around kit / vegetation (they are probe-lit); baked reflection probes
@@ -48,9 +48,9 @@ namespace Iwatsuki.EditorTools
             foreach (var lp in L.lamps)
             {
                 var go = new GameObject(lp.id); go.transform.SetParent(lampsRoot, false);
-                go.transform.position = lp.pos;
                 var l = go.AddComponent<Light>();
                 bool spot = lp.kind == "pole_arm" || lp.kind == "plain_pole" || lp.kind == "wall";
+                go.transform.position = LampLightPosition(lp, spot);
                 l.type = spot ? LightType.Spot : LightType.Point;
                 if (spot)
                 {
@@ -72,6 +72,14 @@ namespace Iwatsuki.EditorTools
             res.lampsMixed = all.Count(x => x.lightmapBakeType == LightmapBakeType.Mixed);
             res.lampsBaked = all.Count(x => x.lightmapBakeType == LightmapBakeType.Baked);
             Debug.Log("FTF-BUILD lamps: " + all.Length + " (" + res.lampsBaked + " Baked, " + res.lampsMixed + " Mixed), " + (ts.lampsOn ? "ON" : "OFF (inactive: no light, no shadowmask)") + " in the " + ts.name.ToLowerInvariant());
+        }
+
+        /// <summary>Where the light sits: out of the lamp geometry (IwWorldConfig.PoleLightDrop / LanternLight*), so baked shadow rays reach it.</summary>
+        public static Vector3 LampLightPosition(IwLayout.Lamp lp, bool spot)
+        {
+            if (spot) return lp.pos + Vector3.down * IwWorldConfig.PoleLightDrop;
+            float fr = lp.facing * Mathf.Deg2Rad;
+            return lp.pos + new Vector3(Mathf.Sin(fr), 0f, Mathf.Cos(fr)) * IwWorldConfig.LanternLightOut + Vector3.down * IwWorldConfig.LanternLightDrop;
         }
 
         // ------------------------------------------------------------------ the 4-Mixed-overlap rule (§10.3 step 6), bounding boxes (DECISIONS G25)

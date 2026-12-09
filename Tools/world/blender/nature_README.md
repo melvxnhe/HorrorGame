@@ -116,6 +116,7 @@ Suggest Nature_MoundTrees and Nature_Weeds as non-lightmapped (light probes) and
 5. Plaque text: 愛宕神社 (allowed real name, W§5a) plus illegible raised bars instead of an inscription.
 6. Kit names: "Tree_Broadleaf (2 variants)" is `Tree_Broadleaf_0` / `_1`; "Tree_Potted" is `Tree_Potted_0`..`_3` (variant % n).
 7. Lot `lot_hiraya_reserved` (use vegetable_plot) gets no furrows, so a house can be placed later (W§9).
+8. Integration fix 2026-12-08: the retaining wall faces are oriented explicitly (outer face towards the road, top up, inner face to the mound); before, the shell was inside out for this polyline direction, so Unity's back-face culling hid the road side.
 
 ## Gaps
 

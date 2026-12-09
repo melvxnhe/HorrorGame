@@ -43,12 +43,14 @@ def facing_to_rot_z(facing_deg):
 
 
 def load_material_registry():
+    """Merged material registry: every Tools/world/materials/*.json except *_ids.json (data files such as nature_baked_ids.json),
+    and only keys starting with IW_ (other keys are comments or data, not materials). Same rule as IwMaterialBuilder.LoadRegistry."""
     reg = {}
     if os.path.isdir(MAT_DIR):
         for fn in sorted(os.listdir(MAT_DIR)):
-            if fn.endswith(".json"):
+            if fn.endswith(".json") and not fn.endswith("_ids.json"):
                 with open(os.path.join(MAT_DIR, fn), encoding="utf-8") as f:
-                    reg.update(json.load(f))
+                    reg.update({k: v for k, v in json.load(f).items() if k.startswith("IW_")})
     return reg
 
 

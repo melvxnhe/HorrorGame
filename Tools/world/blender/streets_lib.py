@@ -101,10 +101,10 @@ reg("IW_Pole_Plates", W, tex("PolePlates"), smooth=0.3, pv=(0.7, 0.7, 0.7))
 reg("IW_Wire", (0.03, 0.03, 0.03), smooth=0.3)
 # street lamps (W§5, W§8: pole lamps cool white, lantern posts warm; emission above 0.5 blooms)
 reg("IW_Lamp_Housing", (0.45, 0.46, 0.46), smooth=0.4, metal=0.4)
-# night_only_emission: the unity builder keeps street lamps off at dusk (IwWorldConfig.Evening.lampsOn = false)
-reg("IW_Lamp_LED_Cool", (0.85, 0.9, 1.0), smooth=0.6, emission=[0.88, 0.94, 1.0], night=True)
+# lamp heads glow in evening and night: the unity builder has the street lamps on at dusk 18:40 (IwWorldConfig.Evening.lampsOn = true)
+reg("IW_Lamp_LED_Cool", (0.85, 0.9, 1.0), smooth=0.6, emission=[0.88, 0.94, 1.0], night=False)
 reg("IW_Lamp_Post_Green", (0.1, 0.19, 0.15), smooth=0.35, metal=0.2)
-reg("IW_Lamp_Lantern_Warm", (1.0, 0.85, 0.6), smooth=0.5, emission=[1.0, 0.72, 0.42], night=True)
+reg("IW_Lamp_Lantern_Warm", (1.0, 0.85, 0.6), smooth=0.5, emission=[1.0, 0.72, 0.42], night=False)
 # kit: generic
 reg("IW_Prop_SteelGrey", (0.55, 0.56, 0.56), smooth=0.35, metal=0.4)
 reg("IW_Prop_SteelDark", (0.18, 0.18, 0.19), smooth=0.35, metal=0.3)
@@ -383,6 +383,18 @@ class MB:
                 self.face([b[i], b[j], p[j], p[i]], em, None)
         elif back_mat:
             self.face([p[1], p[0], p[3], p[2]], back_mat, None)
+
+    def faces_up(self):
+        """Flip every face whose normal points down (integration fix 2026-12-08): flat ground chunks (roads, markings, lots) are seen
+        from above only; a polygon given clockwise (e.g. a clockwise lot outline, a polyline drawn backwards) faced down and was
+        culled by Unity's Standard shader. Returns the number flipped."""
+        n = 0
+        for f in self.bm.faces:
+            f.normal_update()
+            if f.normal.z < -0.5:
+                f.normal_flip()
+                n += 1
+        return n
 
     def to_object(self, name, collection=None, triangulate=True):
         if triangulate:

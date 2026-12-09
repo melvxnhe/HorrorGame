@@ -230,6 +230,7 @@ namespace Iwatsuki.EditorTools
         static void BuildChunks(Result res, Transform world)
         {
             var root = Group("Chunks", world);
+            chunksRoot = root;                                       // ground snap of kit and vegetation (IwWorldBuilder.Kit.cs SnapY)
             var files = Fbxs(IwWorldConfig.WorldArtDir).ToList();
             if (files.Count == 0) Warn(res, "no world chunk FBX in " + IwWorldConfig.WorldArtDir + " yet (the scene has only kit, vegetation, lights and the safety floor)");
             var surfaceCounts = new Dictionary<string, int>();

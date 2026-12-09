@@ -33,11 +33,20 @@ namespace Iwatsuki.EditorTools
         public static string MaterialPath(string name) { return IwWorldConfig.MaterialsDir + "/" + name + ".mat"; }
 
         /// <summary>All registry entries by material name (files in name order; a name in two files: the first wins, FAIL line).</summary>
+        /// <summary>Registry files: Tools/world/materials/*.json except data files named *_ids.json (e.g. nature_baked_ids.json). Same rule as
+        /// wlib.load_material_registry (Blender side).</summary>
+        public static IEnumerable<string> RegistryFiles()
+        {
+            if (!Directory.Exists(IwWorldConfig.RegistryDir)) return new string[0];
+            return Directory.GetFiles(IwWorldConfig.RegistryDir, "*.json")
+                .Where(f => !Path.GetFileName(f).EndsWith("_ids.json", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.Ordinal);
+        }
+
         public static Dictionary<string, Spec> LoadRegistry(List<string> problems = null)
         {
             var reg = new Dictionary<string, Spec>();
-            if (!Directory.Exists(IwWorldConfig.RegistryDir)) return reg;
-            foreach (var file in Directory.GetFiles(IwWorldConfig.RegistryDir, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+            foreach (var file in RegistryFiles())
             {
                 Dictionary<string, object> root;
                 try { root = J.O(IwJson.Parse(File.ReadAllText(file))); }
@@ -94,7 +103,7 @@ namespace Iwatsuki.EditorTools
             }
             AssetDatabase.SaveAssets();
             foreach (var p in problems) Debug.LogError("FTF-CHECK IwMaterialBuilder registry: FAIL " + p);
-            Debug.Log("FTF-BUILD IwMaterialBuilder: " + made + " materials (+" + nights + " night variants) from " + (Directory.Exists(IwWorldConfig.RegistryDir) ? Directory.GetFiles(IwWorldConfig.RegistryDir, "*.json").Length : 0) +
+            Debug.Log("FTF-BUILD IwMaterialBuilder: " + made + " materials (+" + nights + " night variants) from " + RegistryFiles().Count() +
                       " registry files into " + IwWorldConfig.MaterialsDir + ", " + warns + " warnings");
             Debug.Log("FTF-CHECK IwMaterialBuilder registry: " + (problems.Count == 0 ? "PASS" : "FAIL") + " " + reg.Count + " names, " + problems.Count + " problems");
             return problems.Count == 0;

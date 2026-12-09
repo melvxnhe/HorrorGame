@@ -689,7 +689,7 @@
   ],
   "emissionTex": null,
   "metallic": 0.0,
-  "night_only_emission": true,
+  "night_only_emission": false,
   "normal": null,
   "smoothness": 0.6,
   "tiling": [
@@ -712,7 +712,7 @@
   ],
   "emissionTex": null,
   "metallic": 0.0,
-  "night_only_emission": true,
+  "night_only_emission": false,
   "normal": null,
   "smoothness": 0.5,
   "tiling": [

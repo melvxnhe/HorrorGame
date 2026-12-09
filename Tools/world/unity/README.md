@@ -42,10 +42,24 @@ Offline: `bash Tools/world/unity/compile_check.sh` (about 20 s; first run downlo
   TimeOfDay; the one AudioListener with FtfListenerFollower; Audio (FtfAudioRoot, player, ambience with the Evening / Night profile,
   two car spawners along Route 122 in the evening only); Spawn markers (IwSpawnPoint).
 
+## Integration rules (2026-12-08; mirrored by `Tools/world/blender/preview.py`)
+
+- Props: `Assets/Iwatsuki/Art/Kit/Prop_Instances.json` (streets owner) per layout prop id: `fbx` = the kit variant to use (falls back to
+  `<kit>.fbx` when that kit prefab does not exist), `materials` = `{slot: replacement}` registry swaps on the instance. Missing file or
+  entry = default model. FTF-BUILD props line counts the overrides; WARN lines list bad FBX names and swap slots not on the model.
+- Vegetation: `Tools/world/materials/nature_baked_ids.json` (nature owner): `baked_ids` are skipped, `kind_to_kit` gives the piece
+  (`pieces[variant mod n]`), scale = `height / kit[piece].model_height` (uniform), clamped to `scale_clamp`. Kinds missing there fall
+  back to the keyword match. Registry loaders (C# and `wlib.load_material_registry`) skip `*_ids.json` and non-`IW_` keys.
+- Ground snap: props (layout y <= 0.5) and vegetation sit on the highest upward chunk collider surface within [y - 0.15, y + 0.25]
+  (off-road ground is at -0.08 / -0.06, pavements at the kerb height); otherwise layout y (WARN).
+- Lights sit out of the lamp meshes: pole spots 0.12 m under `pos` (the LED head box encloses `pos`), lantern points 0.55 m along
+  `facing` and 0.32 m down (under a globe; the post shaft runs through `pos`). Otherwise every baked shadow ray is blocked.
+- No MeshCollider on names with `weed` / `trees` (Nature_Weeds tufts, Nature_MoundTrees cards) besides the earlier tokens.
+
 ## Night lamps
 
-Evening: every lamp object inactive (dusk, lamps not yet on): no light, no bake contribution, no shadowmask.
-Night: all 36 lamps active, Baked, except the layout's 6 `mixed: true` lamps (4 cool pole, 2 warm lantern), which are Mixed
+Evening and night: all 36 lamps active (dusk 18:40 is 10 min after sunset: photocell street lamps are on; the report's evening has its
+practical lamps on too), Baked, except the layout's 6 `mixed: true` lamps (4 cool pole, 2 warm lantern), which are Mixed
 (Shadowmask) unless the Mixed overlap rule (max 4 overlapping, §10.3 step 10) demotes them. Pole lamps are cool white
 (0.86, 0.93, 1.0), lanterns the report's warm (0.91, 0.55, 0.35). Shop and window emissives switch through `IwNightEmissives`
 (`<name>` / `<name>_Night` materials). This differs from the Look Lab night (lamps off, §10.3 step 11): see the proposed rows.
@@ -66,7 +80,7 @@ Night: all 36 lamps active, Baked, except the layout's 6 `mixed: true` lamps (4 
 | Topic | Proposal | Reason |
 |---|---|---|
 | Lightmap density | 1.5 texels/unit (backdrop chunks x0.35), pages 512 (§10.3: 512, ~10 t/u) | ~10 t/u over a 585 x 267 m world gives hundreds of pages and a CPU bake of days; streets read at 1.5 |
-| Lamps per time | evening off, night on (6 Mixed + Baked) | outdoors at night needs street light to be walkable; the Look Lab night (lamps off) is an interior |
+| Lamps per time | evening and night on (6 Mixed + Baked); lamp-head emission not night-only | dusk 18:40 = sun ~2-3 deg down, photocell lamps on; outdoors at night needs street light; the Look Lab night (lamps off) is an interior |
 | Lamp colour | pole lamps cool white (0.86, 0.93, 1.0), lanterns warm (0.91, 0.55, 0.35) | W§8: Japanese LED street lamps; the report's warm value stays for lanterns |
 | Kit and vegetation lighting | probe-lit (receive GI from light probes), not lightmapped | hundreds of instances would multiply lightmap pages; chunks carry the baked light |
 | Input | IwWalker polls `Keyboard.current` / `Mouse.current` (Input System, actions file unused), game code in `Assets/Iwatsuki` | same as the Look Lab viewer; no interaction system in scope |

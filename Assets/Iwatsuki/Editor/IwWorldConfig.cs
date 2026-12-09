@@ -47,7 +47,8 @@ namespace Iwatsuki.EditorTools
         public const string SurfaceMapPath = GeneratedDir + "/IwSurfaceMap.asset";
         public const string SceneDir = Root + "/Scenes";
         public const string RegistryDir = "Tools/world/materials";                 // relative to the project root (Unity's working directory)
-        public const string NatureBakedIdsPath = RegistryDir + "/nature_baked_ids.json";
+        public const string NatureBakedIdsPath = RegistryDir + "/nature_baked_ids.json";   // nature owner: baked_ids, kind_to_kit, kit model heights
+        public const string PropInstancesPath = KitArtDir + "/Prop_Instances.json";        // streets owner: per prop id FBX variant + material swaps (optional)
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
@@ -77,6 +78,10 @@ namespace Iwatsuki.EditorTools
         public const float PoleSpotAngle = 120f;                                       // pole_arm heads: downward spot (wide cobra-head LED)
         public const float PoleSpotTilt = 15f;                                         // tilted from straight down towards the lamp's facing
         public const float LampShadowRadius = 0.15f;                                   // baked soft shadow radius (m), informational
+        // Light position vs the lamp geometry (integration 2026-12-08): Streets_Lamps builds the LED head box around layout.lamps.pos (LED face
+        // 2.6 cm below it) and the lantern post's shaft through it, so a light AT pos is enclosed and every baked shadow ray is blocked.
+        public const float PoleLightDrop = 0.12f;                                      // spot kinds: light 12 cm below pos (under the LED face)
+        public const float LanternLightOut = 0.55f, LanternLightDrop = 0.32f;          // lantern3: under the globe that points along `facing`
 
         // ---------------------------------------------------------------- lightmapping (§10.3 step 8, scaled to a ~460 x 230 m core)
         public const int LightmapMaxSize = 512;                                        // §10.3 step 8 page size kept
@@ -99,9 +104,10 @@ namespace Iwatsuki.EditorTools
         public static IwTimeSet Evening = new IwTimeSet
         {
             name = "Evening", sceneName = "Iwatsuki_Evening", night = false,
-            // W§8: dusk 18:40 mid-August, sunset ~18:30: lamps not yet on (photocells lag sunset; the W§8 evening light list has no street
-            // lamps). One switch here if the human wants them on (captures decide; proposed DECISIONS row).
-            lampsOn = false,
+            // Dusk 18:40 mid-August, sunset ~18:30 (WORLD.md): the sun is ~2-3 deg below the horizon, street illuminance falls through the tens
+            // of lux where Japanese photocell switches (JIS C 8369 type) turn street lamps on, so lamps are on; same as the report's evening
+            // (practical lamps on, §10.3 step 6). Streets' lamp-head emission is evening + night to match (proposed DECISIONS row).
+            lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = "Assets/LookLab/Art/Generated/Materials/Sky_Dusk.mat",
@@ -122,7 +128,9 @@ namespace Iwatsuki.EditorTools
 
         // ---------------------------------------------------------------- colliders and surfaces (S§5.2)
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
-        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking" };
+        // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
+        // get MeshColliders, i.e. invisible knee-high walls along the gutters.
+        public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees" };
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
         public static readonly string[][] SurfaceKeywords =
@@ -134,6 +142,11 @@ namespace Iwatsuki.EditorTools
         };
         public const string DefaultSurface = "Paving";                                 // outdoors; the Look Lab default is Wood (proposed DECISIONS row)
         public const float SafetyGroundTop = -0.02f;                                   // invisible catch floor just below street level (W§1: flat world)
+        /// <summary>Ground snap of kit props and vegetation (integration 2026-12-08): the layout puts them at y 0, but off-road ground lies a few cm
+        /// below street level (Streets_GroundBase -0.08, lots -0.06, Nature_Ground +0.02) and pavements at the kerb height (0.12-0.15). The
+        /// highest upward-facing chunk surface within [y - SnapDown, y + SnapUp] under the footprint centre wins; outside that window the
+        /// layout y stays (a WARN lists those). Props above SnapMaxLayoutY (wall plates) are never snapped. Mirrored in preview.py.</summary>
+        public const float SnapUp = 0.25f, SnapDown = 0.15f, SnapMaxLayoutY = 0.5f;
 
         // ---------------------------------------------------------------- vegetation kind -> kit name keywords (nature owner names Tree_*)
         public static readonly string[][] VegetationKeywords =
@@ -151,7 +164,8 @@ namespace Iwatsuki.EditorTools
             new[] { "hedge", "hedge" },
             new[] { "potted", "potted", "pot", "planter" },
         };
-        /// <summary>Kinds scaled in x/z by 2 x radius (and in y by height); every other kind is scaled uniformly by height.</summary>
+        /// <summary>Fallback only (a kind missing from nature_baked_ids.json kind_to_kit): kinds scaled in x/z by 2 x radius (and in y by height);
+        /// every other kind is scaled uniformly by height. Kinds in kind_to_kit follow the nature contract: uniform height / model_height, clamped.</summary>
         public static readonly string[] SpreadKinds = { "shrub", "weeds", "grass_patch", "hedge", "bamboo" };
         /// <summary>Kinds without a collider (walk through).</summary>
         public static readonly string[] NoColliderKinds = { "weeds", "grass_patch" };
