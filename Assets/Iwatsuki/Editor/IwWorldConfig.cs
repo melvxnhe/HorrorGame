@@ -137,7 +137,7 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
-            reflectionIntensity = 0.0f, indirectIntensity = 0.45f,                              // G32 start 0 / 0.5; indirect 0.45 after tuning round 1 (walk means, LOOK_LOG)
+            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
             poleLampScale = 2.0f, lanternLampScale = 0.6f,                                      // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingLit",
         };
@@ -152,7 +152,7 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.55f, lanternLampScale = 0.3f,                                     // round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            poleLampScale = 0.62f, lanternLampScale = 0.3f,                                     // U1 (DECISIONS U1-7): 0.55 -> 0.62 (night walk2 11.78 after the asset upgrade); round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingDark",
         };
 

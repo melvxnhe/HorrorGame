@@ -70,8 +70,10 @@ def bicycle(m=None, at=(0, 0), rot=0.0, lite=False):
     R = 0.33
     if lite:
         for yw in (-0.56, 0.56):
-            ring = [P(0, yw + R * math.cos(2 * math.pi * k / 8), R + R * math.sin(2 * math.pi * k / 8)) for k in range(9)]
-            m.tube(ring, 0.022, 3, "IW_Prop_Rubber")
+            # U1 lead fix (Unity capture): 8-sided 3-sided-tube wheels read as black octagons at 1.5 m; 18 segments, slimmer tyre
+            ring = [P(0, yw + (R - 0.016) * math.cos(2 * math.pi * k / 18), R + (R - 0.016) * math.sin(2 * math.pi * k / 18)) for k in range(19)]
+            m.tube(ring, 0.016, 4, "IW_Prop_Rubber", smooth=True)
+            m.cyl(P(-0.04, yw, R), P(0.04, yw, R), 0.02, 6, "IW_Prop_Chrome", cap0=True)
         tubes = [[(0, -0.42, 0.98), (0, -0.2, 0.45), (0, 0.0, 0.3)], [(0, 0.0, 0.3), (0, 0.16, 0.86)], [(0, 0.0, 0.3), (0, 0.56, R)],
                  [(0, 0.12, 0.72), (0, 0.56, R)], [(0, -0.42, 0.98), (0, -0.56, R)], [(-0.28, -0.30, 1.06), (0, -0.4, 1.08), (0.28, -0.30, 1.06)]]
         for t in tubes:
