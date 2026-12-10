@@ -1,0 +1,155 @@
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+[clearance] world: 19 chunks, 365 obstacle objects, 944005 obstacle triangles (4 s)
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+[clearance] cars 85, other props with a collider 782, vegetation trunks/pots 835
+
+car              piece              kind  obstacle                                                    depth  nudge to clear (Front/Rear/Left/Right, m)
+--------------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------
+[clearance] 85 cars checked, 0 hits on 0 cars (10 s)
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+
+prop                     kit                        kind  obstacle                                                        depth  box: nudge to clear (F/R/L/Rt, m)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+pr_curvemirror_004       Prop_CurveMirror           mesh  b_u2_j_038 (29 pairs) +1 obj                                     0.20  
+pr_curvemirror_004       Prop_CurveMirror           box   wall Streets_Walls                                               0.04  L 0.07 R 0.07 F 0.08 R 0.08
+pr_laundrypole_001       Prop_LaundryPole           mesh  Streets_Walls (70 pairs)                                         0.35  
+pr_laundrypole_001       Prop_LaundryPole           box   wall Streets_Walls                                               0.20  R 0.31 F 0.40 R 0.44 L 2.33
+pr_shed_b_005            Prop_Shed_B                mesh  Streets_Walls (5 pairs)                                          0.20  
+pr_shed_b_005            Prop_Shed_B                box   wall Streets_Walls                                               0.01  R 0.01 R 1.39 F 1.40 L 2.26
+pr_shed_b_006            Prop_Shed_B                mesh  Streets_Walls (54 pairs)                                         0.10  
+pr_shed_b_006            Prop_Shed_B                box   wall Streets_Walls                                               0.10  F 0.10 R 0.14 R 1.40 L 2.26
+pr_carport_001           Prop_Carport               box   wall Streets_Walls                                               0.15  R 0.21 L 0.30 R 2.64 F 2.65
+pr_pallets_003           Prop_Pallets               mesh  Streets_Walls (6 pairs)                                          0.05  
+pr_shed_009              Prop_Shed                  mesh  Streets_Walls (6 pairs)                                          0.20  
+pr_pallets_005           Prop_Pallets               mesh  Streets_Walls (292 pairs)                                        0.10  
+pr_pallets_005           Prop_Pallets               box   wall Streets_Walls                                               0.05  F 0.05 R 0.08 L 1.10 R 1.14
+pr_tirestack_009         Prop_TireStack             box   wall Streets_Walls                                               0.07  R 0.08 R 0.10 L 0.64 F 0.64
+pr_tirestack_010         Prop_TireStack             mesh  Streets_Walls (9 pairs)                                          0.20  
+pr_waterbarrel_015       Prop_WaterBarrel           mesh  Streets_Walls (7 pairs)                                          0.10  
+pr_bluesheet_004         Prop_BlueSheet             mesh  Streets_Walls (61 pairs)                                         0.20  
+pr_bluesheet_004         Prop_BlueSheet             box   wall Streets_Walls                                               0.17  R 0.17 R 1.31 F 1.31 L 1.97
+pr_pallets_007           Prop_Pallets               mesh  Streets_Walls (451 pairs)                                        0.10  
+pr_pallets_007           Prop_Pallets               box   wall Streets_Walls                                               0.08  R 0.08 R 0.11 L 1.10 F 1.14
+pr_waterbarrel_023       Prop_WaterBarrel           mesh  Streets_Walls (7 pairs)                                          0.35  
+pr_waterbarrel_023       Prop_WaterBarrel           box   wall Streets_Walls                                               0.04  F 0.04 R 0.18 L 0.59 R 0.64
+pr_waterbarrel_025       Prop_WaterBarrel           mesh  Streets_Walls (187 pairs)                                        0.10  
+pr_waterbarrel_025       Prop_WaterBarrel           box   wall Streets_Walls                                               0.11  R 0.11 L 0.59 F 0.64 R 0.64
+pr_tirestack_011         Prop_TireStack             mesh  Streets_Walls (163 pairs)                                        0.35  
+pr_tirestack_011         Prop_TireStack             box   wall Streets_Walls                                               0.14  F 0.14 R 0.18 L 0.64 R 0.64
+pr_tirestack_012         Prop_TireStack             box   wall Streets_Walls                                               0.07  R 0.07 R 0.11 L 0.64 F 0.64
+pr_waterbarrel_032       Prop_WaterBarrel           mesh  Streets_Walls (7 pairs)                                          0.20  
+pr_waterbarrel_032       Prop_WaterBarrel           box   wall Streets_Walls                                               0.02  F 0.02 R 0.17 L 0.59 R 0.64
+pr_tirestack_014         Prop_TireStack             mesh  Streets_Walls (214 pairs)                                        0.35  
+pr_tirestack_014         Prop_TireStack             box   wall Streets_Walls                                               0.17  F 0.17 R 0.18 L 0.64 R 0.64
+pr_shed_017              Prop_Shed                  mesh  Streets_Walls (4 pairs)                                          0.20  
+pr_shed_b_014            Prop_Shed_B                mesh  Streets_Walls (50 pairs)                                         0.35  
+pr_shed_b_014            Prop_Shed_B                box   wall Streets_Walls                                               0.10  F 0.10 L 0.65 R 1.40 R 1.80
+pr_bluesheet_009         Prop_BlueSheet             mesh  Streets_Walls (5 pairs)                                          0.20  
+pr_shed_026              Prop_Shed                  mesh  Streets_Walls (5 pairs)                                          0.20  
+pr_shed_029              Prop_Shed                  mesh  Streets_Walls (5 pairs)                                          0.20  
+pr_shed_b_021            Prop_Shed_B                mesh  b_p1sl_01 (7 pairs)                                              0.20  
+pr_shed_b_023            Prop_Shed_B                mesh  Streets_Walls (37 pairs)                                         0.35  
+pr_shed_b_023            Prop_Shed_B                box   wall Streets_Walls                                               0.10  F 0.10 L 0.53 R 1.40 R 1.92
+------------------------------------------------------------------------------------------------------------------------------------------------------
+[clearance] 686 props + 36 lamps checked, 40 hits on 26 props (59 s)
+[clearance] total: 0 car hits, 40 prop / lamp hits (69 s)
+[clearance] FAIL

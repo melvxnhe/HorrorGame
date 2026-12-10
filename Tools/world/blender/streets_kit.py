@@ -23,6 +23,7 @@ import streets_lib as S  # noqa: E402
 from streets_lib import MB  # noqa: E402
 import wlib  # noqa: E402
 import streets_cars  # noqa: E402
+import streets_fill  # noqa: E402   fill pass U2 props (Tools/world/fill/PLAN.md 'streets')
 from mathutils import Vector  # noqa: E402
 
 KIT = wlib.KIT_DIR
@@ -913,6 +914,7 @@ def kit_defs():
     """kit name -> builder. Every `kit` in layout.props must be here."""
     return {
         **streets_cars.kit_defs(),          # cars: Tools/world/blender/streets_cars.py (upgrade 2026-12-09, vehicles owner)
+        **streets_fill.kit_defs(),          # U2 fill props: Tools/world/blender/streets_fill.py (sheds, bins, benches, signs, ...)
         "Prop_Bicycle": lambda: bicycle(),
         "Prop_VendingMachine": lambda: vending("Red"),
         "Prop_VendingMachine_BinsR": lambda: vending("Red", bins=1),     # U1: group end with two recycle bins on kit +X
@@ -1025,6 +1027,8 @@ def plan_instances(L, defs):
         pos = Vector((p["pos"][0], p["pos"][2]))
         if k in ("Prop_KeiCar", "Prop_Minivan"):
             fbx, mats = streets_cars.plan_instance(p)      # vehicles owner decides body type and colour swap per layout car
+        elif k in streets_fill.KITS:
+            fbx, mats = streets_fill.plan_instance(p)      # U2: colour / text swaps of the fill props
         elif k == "Prop_Bicycle":
             mats["IW_Bike_Frame"] = "IW_Bike_Frame_%d" % (p.get("variant", 0) % len(S.BIKE_COLOURS))
         elif k == "Prop_VendingMachine":

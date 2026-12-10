@@ -1,4 +1,42 @@
 {
+ "IW_Nature_Brick": {
+  "albedo": null,
+  "color": [
+   0.58,
+   0.38,
+   0.28
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_ConcretePad": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ConcretePad/Nature_ConcretePad_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.12,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
  "IW_Nature_DirtGrass": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_DirtGrass/Nature_DirtGrass_Color.png",
   "color": [
@@ -16,6 +54,44 @@
   "tiling": [
    0.25,
    0.25
+  ]
+ },
+ "IW_Nature_GardenAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_GardenAtlas/Nature_GardenAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_GardenPole": {
+  "albedo": null,
+  "color": [
+   0.32,
+   0.5,
+   0.32
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Nature_Grass": {
@@ -94,6 +170,25 @@
    0.5
   ]
  },
+ "IW_Nature_PlantGreen": {
+  "albedo": null,
+  "color": [
+   0.32,
+   0.44,
+   0.2
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_Plaque": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Plaque/Nature_Plaque_Color.png",
   "color": [
@@ -108,6 +203,82 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.45,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_PotCream": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.78,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_PotGreen": {
+  "albedo": null,
+  "color": [
+   0.38,
+   0.48,
+   0.34
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_PotGrey": {
+  "albedo": null,
+  "color": [
+   0.54,
+   0.54,
+   0.52
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_PotOrange": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.4,
+   0.24
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
   "tiling": [
    1,
    1
@@ -208,6 +379,25 @@
    0.5
   ]
  },
+ "IW_Nature_SoilDry": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_SoilDry/Nature_SoilDry_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
  "IW_Nature_Stone": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Stone/Nature_Stone_Color.png",
   "color": [
@@ -222,6 +412,25 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_Styrofoam": {
+  "albedo": null,
+  "color": [
+   0.76,
+   0.76,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
   "tiling": [
    1,
    1
@@ -246,6 +455,25 @@
    1
   ]
  },
+ "IW_Nature_TreeGrate": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_TreeGrate/Nature_TreeGrate_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_WeedAtlas": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_WeedAtlas/Nature_WeedAtlas_Color.png",
   "color": [
@@ -263,6 +491,25 @@
   "tiling": [
    1,
    1
+  ]
+ },
+ "IW_Nature_Yard": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Yard/Nature_Yard_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.08,
+  "tiling": [
+   0.5,
+   0.5
   ]
  },
  "IW_Tree_BambooCulm": {
@@ -431,6 +678,44 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_StreetFoliageCore": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_FoliageDense/Nature_FoliageDense_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Tree_StreetLeafAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_StreetLeafAtlas/Nature_StreetLeafAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
   "tiling": [
    1,
    1

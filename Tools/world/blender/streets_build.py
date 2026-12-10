@@ -30,6 +30,8 @@ def main():
         streets_textures.main()
         import streets_cars_textures          # U1: car textures (vehicles owner)
         streets_cars_textures.main()
+        import streets_fill_textures          # U2: fill-pass prop, fence and parking-pad textures (Streets_Fill_*)
+        streets_fill_textures.main()
     wlib.reset_scene()
     kit_tris, kit_mats = streets_kit.build()
     wlib.reset_scene()

@@ -361,58 +361,152 @@ def _sash_frame(d, n, x0, y0, x1, y1, col=(176, 178, 176)):
     d.line([x0 + w // 2 + n // 60, y0, x0 + w // 2 + n // 60, y1], fill=(130, 132, 130), width=2)
 
 
-def tex_windows():
-    """Window atlases, 2 x 2 variants per texture (UV quadrant chosen per window in buildings.py):
-    WinDark (unlit glass: sky reflection, curtain behind, blinds, frosted), WinLit (warm lit curtains, + Emission)."""
-    rng = np.random.default_rng(115); n = 1024; h = n // 2
-    # ---- dark
-    img = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img)
-    for k in range(4):
-        cx, cy = (k % 2) * h, (k // 2) * h
-        g = np.linspace(0, 1, h)[:, None]
-        if k == 0:     # plain glass, dusk sky reflection gradient, dark room
-            rgb = np.stack([0.10 + 0.10 * (1 - g), 0.11 + 0.10 * (1 - g), 0.13 + 0.12 * (1 - g)], -1) * np.ones((1, h, 1))
-        elif k == 1:   # lace curtain behind glass
-            lace = 0.30 + 0.06 * np.sin(np.arange(h) / h * 60)[None, :]
-            rgb = np.stack([lace, lace * 0.98, lace * 0.95], -1) * np.ones((h, 1, 1))
-        elif k == 2:   # venetian blinds
-            bl = 0.25 + 0.08 * ((np.arange(h) // 9) % 2)[:, None]
-            rgb = np.stack([bl, bl, bl * 1.02], -1) * np.ones((1, h, 1))
-        else:          # frosted (bathroom)
+def _win_cell(kind, k, h, rng):
+    """One window cell (h x h, RGB 0..1). kind "dark" (unlit glass) or "lit" (lit room). U2 fill: 16 cells per atlas, rows
+    0: plain glass / room, 1: lace and curtains, 2: blinds, screens, shoji, 3: small frosted (bath, toilet, stair)."""
+    yy, xx = np.mgrid[0:h, 0:h] / h
+    g = yy
+    def cur(col, folds=9, amp=0.22):
+        f = 1 - amp + amp * np.sin(xx * 2 * math.pi * folds + 0.4 * np.sin(yy * 7)) ** 2
+        return np.stack([f * col[0], f * col[1], f * col[2]], -1)
+    if kind == "dark":
+        room = np.stack([0.10 + 0.10 * (1 - g), 0.11 + 0.10 * (1 - g), 0.13 + 0.12 * (1 - g)], -1)
+        if k == 0:
+            a = room
+        elif k == 1:     # room with a shelf / boxes silhouette
+            a = room.copy()
+            a[(yy > 0.55) & (xx > 0.15) & (xx < 0.6)] *= 0.6
+            a[(yy > 0.62) & (yy < 0.66)] = [0.22, 0.2, 0.18]
+        elif k == 2:     # brighter sky reflection, diagonal sheen
+            sheen = 0.10 * np.clip(1 - np.abs((xx + yy) - 0.9) * 4, 0, 1)
+            a = room + (0.10 * (1 - g) + sheen)[..., None]
+        elif k == 3:     # beige curtains half drawn, dark gap
+            a = room.copy(); m = (xx < 0.35) | (xx > 0.75)
+            a[m] = cur((0.62, 0.55, 0.44))[m]
+        elif k == 4:     # lace
+            lace = 0.30 + 0.06 * np.sin(xx * 60 * math.pi)
+            a = np.stack([lace, lace * 0.98, lace * 0.95], -1)
+        elif k == 5:     # lace with side drapes
+            lace = 0.32 + 0.05 * np.sin(xx * 60 * math.pi)
+            a = np.stack([lace, lace * 0.98, lace * 0.95], -1); m = (xx < 0.16) | (xx > 0.84)
+            a[m] = cur((0.55, 0.42, 0.32), 14)[m]
+        elif k == 6:     # drawn curtain, pale green
+            a = cur((0.42, 0.50, 0.40))
+        elif k == 7:     # drawn curtain, pale blue with a band pattern
+            a = cur((0.40, 0.46, 0.56)); a[((yy * 10) % 1) < 0.12] *= 1.25
+        elif k == 8:     # venetian blinds
+            bl = 0.25 + 0.08 * ((np.arange(h) // max(2, h // 56)) % 2)[:, None] * np.ones((1, h))
+            a = np.stack([bl, bl, bl * 1.02], -1)
+        elif k == 9:     # roll screen half down
+            a = room.copy(); m = yy < 0.55
+            a[m] = [0.46, 0.45, 0.42]; a[(yy > 0.54) & (yy < 0.57)] = [0.3, 0.3, 0.3]
+        elif k == 10:    # shoji paper behind the glass (unlit)
+            a = np.stack([0.50 + 0 * xx, 0.48 + 0 * xx, 0.42 + 0 * xx], -1)
+            a[((xx * 6) % 1 < 0.04) | ((yy * 8) % 1 < 0.03)] = [0.24, 0.20, 0.16]
+        elif k == 11:    # vertical blinds
+            vb = 0.34 + 0.06 * (((xx * 14) % 1) < 0.5)
+            a = np.stack([vb, vb * 0.99, vb * 0.96], -1)
+        else:            # small: frosted variants
             fr = 0.42 + 0.05 * tnoise(h, 32, 32, rng)
-            rgb = np.stack([fr, fr * 1.01, fr * 1.03], -1)
-        rgb = rgb + 0.02 * (tnoise(h, 8, 8, rng)[..., None] - 0.5)
-        img.paste(to_img(rgb), (cx, cy))
-        _sash_frame(d, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5)
-    save("WinDark", img)
-    # ---- lit (warm)
-    img = Image.new("RGB", (n, n)); em = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img); de = ImageDraw.Draw(em)
-    for k in range(4):
-        cx, cy = (k % 2) * h, (k // 2) * h
-        xs = np.arange(h) / h
-        if k == 0:     # drawn curtains, warm folds
-            fold = 0.75 + 0.25 * np.sin(xs * 2 * math.pi * 9) ** 2
-            a = np.stack([fold * 0.95, fold * 0.70, fold * 0.42], -1)[None, :, :] * np.ones((h, 1, 1))
-        elif k == 1:   # lace curtain, lamp glow in one corner
-            yy, xx = np.mgrid[0:h, 0:h] / h
-            glow = np.exp(-((xx - 0.7) ** 2 + (yy - 0.35) ** 2) * 6)
+            a = np.stack([fr, fr * 1.01, fr * 1.03], -1)
+            if k == 13:  # bottles on the bath sill
+                for cx, w_, ht in ((0.2, 0.06, 0.3), (0.32, 0.05, 0.22), (0.7, 0.07, 0.26)):
+                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.7
+            elif k == 14:  # wired glass
+                a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.75
+            elif k == 15:  # patterned glass, darker
+                a = a * (0.82 + 0.1 * np.sin(xx * 90)[..., None] * np.sin(yy * 90)[..., None])
+    else:
+        if k == 0:       # drawn warm curtains
+            a = cur((0.95, 0.70, 0.42), 9, 0.25)
+        elif k in (1, 2, 3):   # room seen through: ceiling light, wall, furniture; curtains at the sides
+            room = 0.70 - 0.35 * yy
+            a = np.stack([room, room * 0.82, room * 0.6], -1)
+            if k == 2:   # TV glow (cool) low in the room
+                a[(yy > 0.55) & (yy < 0.75) & (xx > 0.55) & (xx < 0.8)] = [0.55, 0.62, 0.70]
+            if k == 3:   # shelf silhouette
+                a[(yy > 0.45) & (xx < 0.4)] *= 0.55
+            m = (xx < (0.22 if k != 3 else 0.4)) | (xx > 0.8)
+            a[m] = a[m] * np.array([0.85, 0.55, 0.35])
+        elif k in (4, 5):   # lace, lamp glow
+            glow = np.exp(-((xx - (0.7 if k == 4 else 0.3)) ** 2 + (yy - 0.35) ** 2) * 6)
             lace = 0.55 + 0.1 * np.sin(xx * 70)
             a = np.stack([lace * (0.6 + 0.4 * glow), lace * (0.48 + 0.3 * glow), lace * (0.30 + 0.2 * glow)], -1)
-        elif k == 2:   # half-open curtains, room visible (ceiling light, wall)
-            yy, xx = np.mgrid[0:h, 0:h] / h
-            room = 0.65 - 0.35 * yy
-            a = np.stack([room, room * 0.82, room * 0.6], -1)
-            cur = (xx < 0.22) | (xx > 0.8)
-            a[cur] = a[cur] * np.array([0.85, 0.55, 0.35])
-        else:          # shoji-like paper screen, very warm
-            yy, xx = np.mgrid[0:h, 0:h] / h
+            if k == 5:
+                m = (xx < 0.16) | (xx > 0.84)
+                a[m] = cur((0.55, 0.35, 0.22), 14)[m]
+        elif k == 6:     # green curtain lit from behind
+            a = cur((0.70, 0.78, 0.42))
+        elif k == 7:     # patterned curtain lit
+            a = cur((0.92, 0.62, 0.55)); a[((yy * 10) % 1) < 0.12] *= 0.8
+        elif k == 8:     # blinds with light between the slats
+            bl = 0.45 + 0.4 * ((np.arange(h) // max(2, h // 56)) % 2)[:, None] * np.ones((1, h))
+            a = np.stack([bl * 0.95, bl * 0.78, bl * 0.55], -1)
+        elif k == 9:     # roll screen glowing
+            a = np.stack([0.90 + 0 * xx, 0.80 + 0 * xx, 0.62 + 0 * xx], -1) * (0.9 + 0.1 * yy)[..., None]
+        elif k == 10:    # shoji, very warm
             a = np.stack([0.95 + 0 * xx, 0.78 + 0 * xx, 0.52 + 0 * xx], -1)
-            grid = ((xx * 6) % 1 < 0.04) | ((yy * 8) % 1 < 0.03)
-            a[grid] = [0.35, 0.25, 0.15]
-        img.paste(to_img(a), (cx, cy)); em.paste(to_img(a * 0.95), (cx, cy))
-        _sash_frame(d, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5)
-        _sash_frame(de, n, cx + 4, cy + 4, cx + h - 5, cy + h - 5, col=(0, 0, 0))
-    save("WinLit", img, emission=em)
+            a[((xx * 6) % 1 < 0.04) | ((yy * 8) % 1 < 0.03)] = [0.35, 0.25, 0.15]
+        elif k == 11:    # vertical blinds lit
+            vb = 0.55 + 0.25 * (((xx * 14) % 1) < 0.5)
+            a = np.stack([vb, vb * 0.85, vb * 0.62], -1)
+        else:            # small frosted, lit (bath / toilet / stair)
+            fr = 0.80 + 0.06 * tnoise(h, 32, 32, rng)
+            a = np.stack([fr, fr * 0.92, fr * 0.78], -1)
+            if k == 13:
+                for cx, w_, ht in ((0.2, 0.06, 0.3), (0.32, 0.05, 0.22), (0.7, 0.07, 0.26)):
+                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.7
+            elif k == 14:
+                a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.75
+            elif k == 15:
+                a = a * (0.85 + 0.1 * np.sin(xx * 90)[..., None] * np.sin(yy * 90)[..., None])
+    return np.clip(a + 0.02 * (tnoise(h, 8, 8, rng)[..., None] - 0.5), 0, 1)
+
+
+# mean of each row family = mean of the U1 2 x 2 cell it replaces (dark 0.252 / 0.359 / 0.356 / 0.489; lit colour 0.616 / 0.381 /
+# 0.385 / 0.710, emission 0.479 / 0.256 / 0.260 / 0.569), so the walk means do not move
+WIN_ROW_MEANS = {"dark": (0.252, 0.359, 0.356, 0.489), "lit": (0.616, 0.381, 0.385, 0.710), "em": (0.479, 0.256, 0.260, 0.569)}
+
+
+def tex_windows():
+    """Window atlases, U2 fill: 4 x 4 variants per texture, 2048 px (512 px cells as before). Rows: 0 plain glass / room seen
+    through, 1 lace and curtains, 2 blinds / roll screen / shoji / vertical blinds, 3 small frosted (bath, toilet, wired, patterned).
+    buildings.py picks the row as before (rng) and the column with the U2 generator. WinDark (unlit), WinLit (+ Emission), same
+    layout (the evening-only windows' _Night state shows WinDark with the same UVs). Each row, sash frames included, has the mean
+    of the U1 cell it replaces (WIN_ROW_MEANS)."""
+    rng = np.random.default_rng(115); n = 2048; h = n // 4
+    fr_im = Image.new("RGB", (n, n)); fe_im = Image.new("RGB", (n, n))
+    for dd, col in ((ImageDraw.Draw(fr_im), (176, 178, 176)), (ImageDraw.Draw(fe_im), (0, 0, 0))):
+        for row in range(4):
+            for c in range(4):
+                _sash_frame(dd, n // 2, c * h + 4, row * h + 4, c * h + h - 5, row * h + h - 5, col=col)
+    fr_rgb = np.asarray(fr_im) / 255.0
+    frame = fr_rgb.max(-1) > 0
+    fe_rgb = np.asarray(fe_im) / 255.0
+
+    def fit(img, fr_src, tgt_key):
+        for row in range(4):
+            blk = img[row * h:(row + 1) * h]
+            fm = frame[row * h:(row + 1) * h]
+            blk[fm] = fr_src[row * h:(row + 1) * h][fm]
+            tgt = WIN_ROW_MEANS[tgt_key][row] * blk.size
+            free = ~fm
+            s_ = (tgt - blk[fm].sum()) / max(1e-6, blk[free].sum())
+            blk[free] = np.clip(blk[free] * s_, 0, 1)
+        return img
+    outs = {}
+    for kind in ("dark", "lit"):
+        img = np.zeros((n, n, 3))
+        for row in range(4):
+            for c in range(4):
+                img[row * h:(row + 1) * h, c * h:(c + 1) * h] = _win_cell(kind, row * 4 + c if row < 3 else 12 + c, h, rng)
+        em = img.copy() if kind == "lit" else None
+        img = fit(img, fr_rgb, kind)
+        if em is not None:
+            em = fit(em, fe_rgb, "em")
+        outs[kind] = (img, em)
+    save("WinDark", outs["dark"][0])
+    save("WinLit", outs["lit"][0], emission=outs["lit"][1])
 
 
 def tex_shopfront():
@@ -867,10 +961,27 @@ def tex_yard():
     save("OilStain", np.zeros((n, n, 3)), alpha=np.clip(0.42 * blob * mott * 1.6, 0, 0.42))
 
 
+def tex_sudare():
+    """U2 fill: sudare bamboo blind, 256 x 256 px = 1 x 1 m: horizontal split-bamboo slats ~4 mm with thin darker gaps,
+    per-slat tone variation, four vertical binding threads (dark brown) every 0.25 m. Light-to-mid albedo (sRGB mean ~0.6)."""
+    rng = np.random.default_rng(141)
+    n = 256
+    yy, xx = np.mgrid[0:n, 0:n]
+    slat = yy // 1                                   # 1 px = 3.9 mm per slat row
+    tone = 0.70 + 0.10 * rng.random(n)[slat] + 0.04 * (tnoise(n, 6, 64, rng) - 0.5)
+    gap = (yy % 3) == 2
+    v = np.where(gap, tone * 0.62, tone)
+    rgb = np.stack([v * 1.0, v * 0.90, v * 0.66], -1)
+    for c in (0.125, 0.375, 0.625, 0.875):           # binding threads
+        thr = np.abs(xx / n - c) < 1.6 / n
+        rgb[thr] = [0.30, 0.22, 0.15]
+    save("Sudare", rgb)
+
+
 ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
        tex_rooftile, tex_roofslate, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
        tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
-       tex_station_panel, tex_signs, tex_yard]
+       tex_station_panel, tex_signs, tex_yard, tex_sudare]
 
 if __name__ == "__main__":
     only = sys.argv[1:]

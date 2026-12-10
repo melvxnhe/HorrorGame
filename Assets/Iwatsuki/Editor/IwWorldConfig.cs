@@ -232,8 +232,8 @@ namespace Iwatsuki.EditorTools
         /// every other kind is scaled uniformly by height. Kinds in kind_to_kit follow the nature contract: uniform height / model_height, clamped.</summary>
         public static readonly string[] SpreadKinds = { "shrub", "weeds", "grass_patch", "hedge", "bamboo" };
         /// <summary>Kinds without a collider (walk through).</summary>
-        public static readonly string[] NoColliderKinds = { "weeds", "grass_patch" };
+        public static readonly string[] NoColliderKinds = { "weeds", "grass_patch", "tall_weeds", "vine_wall", "sunflower" };   // U2: walk-through summer weeds, wall vines, sunflowers
         /// <summary>Kinds with a trunk capsule instead of a bounds box.</summary>
-        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf" };
+        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf", "street_tree", "crape_myrtle" };   // U2: plaza street trees
     }
 }

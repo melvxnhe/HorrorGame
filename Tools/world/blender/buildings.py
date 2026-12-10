@@ -57,7 +57,14 @@ M("IW_Bldg_PlasterWhite", (0.95, 0.94, 0.91), T("Mortar"), T("Mortar", "Normal")
 M("IW_Bldg_ConcreteWhite", (0.88, 0.88, 0.86), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25))
 M("IW_Bldg_WhitePanel", (0.95, 0.95, 0.94), T("Panel"), T("Panel", "Normal"), 0.2, tiling=(0.25, 0.25))
 M("IW_Bldg_SidingMetal", (0.84, 0.85, 0.86), T("Siding"), T("Siding", "Normal"), 0.35, 0.2, tiling=(0.5, 0.5))
-M("IW_Bldg_Galvalume", (0.30, 0.31, 0.33), T("Siding"), T("Siding", "Normal"), 0.4, 0.4, tiling=(0.5, 0.5))
+# U2 round 2 (review buildings S2): dark coated galvalume less near-black: tint 0.30-0.33 -> 0.33-0.36 (albedo 0.267 -> 0.294,
+# +10 %; small share of the walls: back-land B / J only) and metallic 0.4 -> 0.15 (the Standard shader took 40 % off its diffuse)
+M("IW_Bldg_Galvalume", (0.33, 0.34, 0.36), T("Siding"), T("Siding", "Normal"), 0.4, 0.15, tiling=(0.5, 0.5))
+# U2 round 2 (review buildings S1, J variety): tinted corrugated siding of back-land workshops / stores (light to mid)
+M("IW_Bldg_SidingCream", (0.86, 0.80, 0.66), T("Siding"), T("Siding", "Normal"), 0.35, 0.15, tiling=(0.5, 0.5))
+M("IW_Bldg_SidingBlue", (0.62, 0.69, 0.75), T("Siding"), T("Siding", "Normal"), 0.35, 0.15, tiling=(0.5, 0.5))
+M("IW_Bldg_SidingGreen", (0.64, 0.71, 0.63), T("Siding"), T("Siding", "Normal"), 0.35, 0.15, tiling=(0.5, 0.5))
+M("IW_Bldg_Plywood", (0.66, 0.55, 0.40), None, None, 0.15, 0.0, note="U2 r2: open-front workshop inside walls")
 M("IW_Bldg_BrickTile", (0.82, 0.70, 0.64), T("BrickTile"), T("BrickTile", "Normal"), 0.15, tiling=(0.5, 0.5),
   note="brown brick tile (W§3.2, W§3.6)")
 M("IW_Bldg_BrickRed", (1.0, 0.86, 0.82), T("BrickTile"), T("BrickTile", "Normal"), 0.15, tiling=(0.5, 0.5),
@@ -85,6 +92,24 @@ M("IW_Bldg_Mailbox", (0.24, 0.22, 0.20), None, None, 0.45, 0.5, note="post / pie
 M("IW_Bldg_Nameplate", (0.80, 0.78, 0.72), None, None, 0.35, note="BLANK nameplate (no 表札 text, W§5a)")
 M("IW_Bldg_Polycarbonate", (0.50, 0.42, 0.30), None, None, 0.8, transparent=0.45, note="carport roof, bronze polycarbonate")
 M("IW_Bldg_LampFrost", (0.90, 0.89, 0.84), None, None, 0.5, note="gate lamp globe (unlit)")
+# U2 fill pass (Tools/world/fill/PLAN.md "buildings"): backs, balconies, summer facade fill, porch lamps, type J; mid-to-light albedo
+M("IW_Bldg_PorchLamp", (0.92, 0.90, 0.84), None, None, 0.5, emission=(0.95, 0.72, 0.42), night=True,
+  note="entrance / porch / gate / back-door lamp (門灯), lit only in the night scene (night_only_emission)")
+M("IW_Bldg_Sudare", (1, 1, 1), T("Sudare"), None, 0.1, tiling=(1, 1), note="sudare bamboo blind, UV in metres (1 m per tile)")
+M("IW_Bldg_PotTerracotta", (0.66, 0.43, 0.30), None, None, 0.2, note="plant pot, terracotta")
+M("IW_Bldg_PotWhite", (0.80, 0.79, 0.76), None, None, 0.3, note="plant pot / planter, white plastic")
+M("IW_Bldg_PlantLeaf", (0.40, 0.55, 0.28), None, None, 0.15, note="potted plant foliage (low-poly blob)")
+M("IW_Bldg_PlantLeafDark", (0.30, 0.44, 0.24), None, None, 0.15)
+M("IW_Bldg_ClothWhite", (0.82, 0.82, 0.80), None, None, 0.05, note="laundry: towels, shirts (light colours)")
+M("IW_Bldg_ClothBlue", (0.62, 0.72, 0.84), None, None, 0.05)
+M("IW_Bldg_ClothPink", (0.86, 0.70, 0.72), None, None, 0.05)
+M("IW_Bldg_ClothYellow", (0.92, 0.86, 0.60), None, None, 0.05)
+M("IW_Bldg_ClothGrey", (0.66, 0.67, 0.68), None, None, 0.05)
+M("IW_Bldg_DishWhite", (0.80, 0.80, 0.78), None, None, 0.4, note="BS satellite dish")
+M("IW_Bldg_SolarCollector", (0.30, 0.34, 0.40), None, None, 0.75, 0.2, note="solar water heater collector glazing (太陽熱温水器)")
+M("IW_Bldg_DrumBlue", (0.36, 0.48, 0.62), None, None, 0.35, 0.3, note="steel drum / clutter of the back-land workshops")
+M("IW_Bldg_Crate", (0.80, 0.62, 0.30), None, None, 0.2, note="plastic crates (yellow-orange)")
+M("IW_Bldg_Pallet", (0.66, 0.56, 0.42), None, None, 0.05, note="wooden pallets, ladders")
 M("IW_Bldg_WhiteMetal", (0.97, 0.97, 0.97), T("WhiteMetal"), T("WhiteMetal", "Normal"), 0.35, 0.1, tiling=(0.25, 0.25))
 M("IW_Bldg_Earth", (1, 1, 1), T("Earth"), None, 0.02, tiling=(0.25, 0.25), note="bell tower earth platform (W§3.7)")
 # roofs (W§4 A/B, W§3.6 G, W§3.7)
@@ -94,6 +119,8 @@ M("IW_Roof_TileBlue", (0.32, 0.44, 0.66), T("RoofTile"), T("RoofTile", "Normal")
   note="blue glazed tile (W§3.5)")
 M("IW_Roof_MetalDark", (0.26, 0.27, 0.28), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(0.5, 0.5))
 M("IW_Roof_Galvalume", (0.40, 0.41, 0.43), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(0.5, 0.5))
+M("IW_Roof_MetalRed", (0.52, 0.30, 0.24), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(0.5, 0.5))   # U2 r2: J roofs
+M("IW_Roof_MetalBlue", (0.34, 0.44, 0.54), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(0.5, 0.5))
 M("IW_Roof_Flat", (0.85, 0.85, 0.84), T("FlatRoof"), None, 0.05, tiling=(0.125, 0.125))
 # U1 (R§2.2): slate / colonial roofs (same tint and texture mean as the tile roofs they replace), eave box and rainwater parts
 M("IW_Roof_SlateGrey", (0.66, 0.67, 0.68), T("RoofSlate"), T("RoofSlate", "Normal"), 0.3, tiling=(0.5, 0.5),
@@ -371,19 +398,37 @@ YARD = {"wall_m": 0.0, "pierced_m": 0.0, "piers": 0, "kits": 0, "post_kits": 0, 
         "side_steps": 0, "buttresses": 0}   # U1 round 2 counts (report only)
 
 
+def wuv(row, col):
+    """U2: UV rect of cell (row, col) of the 4 x 4 window atlases (WinDark / WinLit, 512 px cells): row 0 plain glass / room,
+    1 lace and curtains, 2 blinds / screens / shoji, 3 small frosted. The row is the U1 2 x 2 variant (same rng draw)."""
+    u0, v1 = col * 0.25, 1.0 - row * 0.25
+    return (u0 + 0.002, v1 - 0.25 + 0.002, u0 + 0.248, v1 - 0.002)
+
+
 def glass_for(rng, small=False, office=False):
     STATS["windows"] += 1
     r = rng.random()
+    k = 3 if small else None
+
+    def cell():   # row from rng as before U2 (keeps the sequence), column from the U2 generator
+        row = k if k is not None else rng.randrange(3)
+        return wuv(row, V().randrange(4) if CTX.fill is not None else 0)
     if r < 0.15:              # lit evening and night
         STATS["lit"] += 1
-        return ("IW_Window_LitCool" if office else "IW_Window_LitWarm"), quv(3 if small else rng.randrange(3))
+        return ("IW_Window_LitCool" if office else "IW_Window_LitWarm"), cell()
     if r < 0.29:              # lit in the evening only (night: dark glass via <name>_Night)
         STATS["lit_evening_only"] += 1
-        return ("IW_Window_LitCoolEve" if office else "IW_Window_LitWarmEve"), quv(3 if small else rng.randrange(3))
+        return ("IW_Window_LitCoolEve" if office else "IW_Window_LitWarmEve"), cell()
     if r < 0.35:              # lit at night only
         STATS["lit_night"] += 1
-        return "IW_Window_LitNight", quv(3 if small else rng.randrange(3))
-    return "IW_Window_Dark", quv(3 if small else rng.randrange(3))
+        return "IW_Window_LitNight", cell()
+    # U2 round 2 (review buildings S2): back-land houses keep more rooms lit at night (the back yards were pitch black); drawn
+    # from the U2 generator, so the rng sequence and every non-back-land building stay as they were
+    if CTX.fill is not None and CTX.fill.get("night_extra", 0.0) > 0.0 and V().random() < CTX.fill["night_extra"]:
+        STATS["lit_night"] += 1
+        STATS["lit_night_backland"] = STATS.get("lit_night_backland", 0) + 1
+        return "IW_Window_LitNight", cell()
+    return "IW_Window_Dark", cell()
 
 
 # =============================================================================================== U1 helpers (asset upgrade U1, 2026-12-09)
@@ -398,6 +443,11 @@ class _Ctx:
     xf = None       # U1 round 2: (rot, x, y) of the current building, local -> world
     poles = []      # U1 round 2: layout poles as (x, y, height) in Blender world coordinates
     cars = []       # U1 round 2: layout car props as (id, kit, x, y, facing)
+    vrng = None     # U2 fill: third random generator per building (U1 / old sequences stay identical)
+    fill = None     # U2 fill: per-building fill settings while a core building is built (None: no fill)
+    roof_style = None   # U2: roofing style the last add_roof chose ("jtile", "slate", "metal")
+    antenna = None      # U2: (x, y) of the TV antenna mast of the current building
+    roof_overhang = None
 
 
 CTX = _Ctx()
@@ -675,6 +725,8 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             frect(mb, F, a0, a1, z0, z1, 0.10, "IW_Bldg_Grille", [(0, 0), (1, 0), (1, 1), (0, 1)])
         else:
             grille_bars(dm, F, a0 - 0.02, a1 + 0.02, z0 - 0.01, z1 + 0.02, 0.085)
+    if fill_on() and not cheap and not small and not office and not g.startswith("IW_Bldg_Amado"):   # U2: summer sudare
+        window_sudare(dm, F, a0, a1, z0, z1, bool(amado), h)
     return g
 
 
@@ -794,7 +846,7 @@ def sign_blade(mb, F, a, z0, z1, key, lit, out=0.95, t=0.22):
         sign_quad(mb, c, mul(F.r, s), out - 0.06, z1 - z0 - 0.06, mat, r)
 
 
-def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laundry=True, ac=False):
+def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laundry=True, ac=False, units=1, unit_ac=False):
     """Balcony (R§2.4). U1: 0.20 slab with bevelled edges and a drip groove, FRP upstand, real bar railing at 1.1 m
     (posts every ~1.6 m, bars 18 mm at 0.11 m), laundry poles 32 mm on wall brackets at 1.55 m."""
     dm = dmb(mb)
@@ -825,6 +877,8 @@ def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laund
     if ac:
         aa = a0 + 0.6 if rng.random() < 0.5 else a1 - 0.6
         acunit(mb, F, aa, zf + 0.02, d0=0.12)
+    if laundry:
+        balcony_fill(mb, F, a0, a1, zf, depth, "both" if ac else ("right" if unit_ac else False), units=units)   # U2 fill
 
 
 def railing(mb, F, a0, a1, z0, z1, d, mat, posts=True, pitch=0.11):
@@ -1404,8 +1458,8 @@ def corner_finish(mb, W, D, z0, z1, wm, trim_only=False):
         return
     dm = dmb(mb)
     for F_ in rect_facades(-W / 2, W / 2, -D / 2, D / 2):
-        for a0, a1, t in ((-0.01, 0.07, 0.01), (F_.L - 0.07, F_.L + 0.012, 0.012)):   # r3: legs 10 / 12 mm proud (no coplanar
-            fbox(dm, F_, a0, a1, z0 + 0.012, z1, 0.0, t, wm, extra_skip=[(0, 0, -1)])   # leg end / leg face at the corner)
+        for a0, a1, t, zt in ((-0.01, 0.07, 0.01, z1), (F_.L - 0.07, F_.L + 0.012, 0.012, z1 - 0.003)):   # r3: legs 10 / 12 mm
+            fbox(dm, F_, a0, a1, z0 + 0.012, zt, 0.0, t, wm, extra_skip=[(0, 0, -1)])   # proud; U2: tops 3 mm apart (corner cap)
 
 
 def rect(W, D, x0=None, y0=None):
@@ -1543,7 +1597,9 @@ def gate_pier(mb, dm, x, y, top, mat, lamp=False):
                                  (-0.21, top - 0.03)], "IW_Bldg_WallCap")
     if lamp:   # small gate lamp on the cap (unlit globe)
         box(dm, x - 0.08, x + 0.08, y - 0.08, y + 0.08, top, top + 0.03, "IW_Bldg_SteelDark")
-        box(dm, x - 0.065, x + 0.065, y - 0.065, y + 0.065, top + 0.03, top + 0.21, "IW_Bldg_LampFrost")
+        lit = fill_on() and V().random() < 0.7   # U2: most gate lamps are lit at night (night_only_emission)
+        FILL["gate_lamps_lit"] += int(lit)
+        box(dm, x - 0.065, x + 0.065, y - 0.065, y + 0.065, top + 0.03, top + 0.21, "IW_Bldg_PorchLamp" if lit else "IW_Bldg_LampFrost")
         box(dm, x - 0.075, x + 0.075, y - 0.075, y + 0.075, top + 0.21, top + 0.235, "IW_Bldg_SteelDark", skip=())
 
 
@@ -1786,6 +1842,748 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         carport(mb, dm, pad[0], pad[1], yl + 0.1, -D / 2 - 0.3, ps, u)
 
 
+# =============================================================================================== U2 fill (fill pass U2, 2026-12-10)
+# Tools/world/fill/PLAN.md "buildings": backs and sides look finished (back door with canopy, bath / toilet / kitchen windows, vent
+# hoods, AC units, water heaters, drain pipes), summer facade fill (sudare blinds, balcony pots / laundry / AC / BS dishes, solar
+# water heaters on old tile roofs), porch lamps lit only at night, and the back-land workshop type J. Every U2 choice uses CTX.vrng
+# (Random(md5(id:variant:u2))), so the old rng and the U1 urng sequences, and with them every U1 / U0 choice, stay identical.
+FILL = {"back_doors": 0, "back_windows": 0, "side_windows": 0, "vent_hoods": 0, "ac_units": 0, "water_heaters": 0, "drain_pipes": 0,
+        "porch_lamps": 0, "porch_lamps_lit": 0, "gate_lamps_lit": 0, "sudare": 0, "pots": 0, "laundry_items": 0, "dishes": 0,
+        "solar_heaters": 0, "workshops": 0, "clutter": 0, "rainpipes": 0}
+CHUNK_SPLIT = 270000   # U2: core chunks over this many tris are split (budget 300 k per chunk FBX)
+BS_AZIMUTH = 225.0      # BS / CS dishes all point south-west (110 deg E satellites seen from Saitama), elevation ~38 deg
+SUDARE_P = {"A": 0.16, "B": 0.04, "C": 0.12, "D": 0.30, "E": 0.10, "F": 0.0, "J": 0.0}
+
+
+def V():
+    return CTX.vrng if CTX.vrng is not None else random.Random(2)
+
+
+def begin_fill(b):
+    """Start the U2 fill of one core building (called by main() and buildings_gallery.py)."""
+    CTX.vrng = random.Random(seed_of(b["id"], b["variant"], "u2"))
+    CTX.fill = {"sudare_p": SUDARE_P.get(b["type"], 0.1), "extra_rot": 0.0}
+    # U2 round 2 (review buildings S2): back land = core buildings with no street frontage or tagged by the layout as back land:
+    # 60 % of back-door / workshop lamps lit at night (else 30 % / 40 %), +30 % of the dark windows lit at night only
+    if is_backland(b):
+        CTX.fill.update({"back_lit": 0.6, "shop_lit": 0.65, "night_extra": 0.3})
+    CTX.roof_style = CTX.roof_overhang = CTX.antenna = None
+
+
+def is_backland(b):
+    return b.get("zone") == "core" and (not b.get("frontage") or b.get("u2") == "backland" or b.get("type") == "J")
+
+
+def end_fill():
+    CTX.vrng = CTX.fill = CTX.roof_style = CTX.roof_overhang = CTX.antenna = None
+
+
+def fill_on():
+    return CTX.fill is not None
+
+
+def world_to_local_dir(dx, dy):
+    """A horizontal world direction (Blender x east, y north) in the current building's local frame."""
+    rot = CTX.xf[0] if CTX.xf is not None else 0.0
+    rot += (CTX.fill or {}).get("extra_rot", 0.0)
+    c, s_ = math.cos(rot), math.sin(rot)
+    return (dx * c + dy * s_, -dx * s_ + dy * c, 0.0)
+
+
+def faces_sw(F, min_dot=0.25):
+    az = math.radians(BS_AZIMUTH)
+    d = world_to_local_dir(math.sin(az), math.cos(az))
+    return dot(F.n, d) > min_dot
+
+
+def wall_covers(mb, F, a0, a1, z):
+    """True when a pending wall of mb along facade F covers [a0, a1] at height z (no opening or part on thin air, e.g. at the
+    open pilotis or where two wall pieces meet)."""
+    for w in (CTX.walls or []):
+        if w.mb is not mb or dot(w.d, F.r) < 0.999:
+            continue
+        off = sub(F.o, (w.a[0], w.a[1], 0.0))
+        if abs(off[0] * w.d[1] - off[1] * w.d[0]) > 1e-3:
+            continue
+        u0 = dot(off, w.d) + a0
+        u1 = dot(off, w.d) + a1
+        if u0 >= 0.02 and u1 <= w.L - 0.02 and w.z0 - 1e-6 <= z <= w.z1 + 1e-6:
+            return True
+    return False
+
+
+def spot(mb, F, occ, cands, w, z0, z1, margin=0.5, gap=0.08):
+    """free_spot() that also keeps clear of the parts already hung on this facade (occ: [(a0, a1, z0, z1)]) and of the corners,
+    on a stretch of real wall."""
+    hs = holes_on(mb, F) + list(occ)
+    for a in cands:
+        if a is None or a - w / 2 < margin or a + w / 2 > F.L - margin:
+            continue
+        if not wall_covers(mb, F, a - w / 2, a + w / 2, max(z0, 1.0) if z1 > 1.0 else z1):
+            continue
+        if not any(h[0] < a + w / 2 + gap and h[1] > a - w / 2 - gap and h[2] < z1 and h[3] > z0 for h in hs):
+            return a
+    return None
+
+
+def lamp_box(dm, F, a, z, lit_p=0.7, down=False):
+    """Small wall lamp (門灯 / porch bracket lamp): steel back plate, frosted box 0.12 x 0.18 x 0.10; lit at night only
+    (IW_Bldg_PorchLamp, night_only_emission) with probability lit_p, else the unlit frosted globe. down: ceiling downlight."""
+    lit = V().random() < lit_p
+    gm = "IW_Bldg_PorchLamp" if lit else "IW_Bldg_LampFrost"
+    FILL["porch_lamps"] += 1
+    FILL["porch_lamps_lit"] += int(lit)
+    if down:   # downlight under a canopy: z is the canopy underside
+        fbox(dm, F, a - 0.07, a + 0.07, z - 0.05, z - 0.004, 0.25, 0.39, gm, skip_back=False)
+        return
+    fbox(dm, F, a - 0.05, a + 0.05, z - 0.02, z + 0.22, 0.0, 0.025, "IW_Bldg_SteelDark")
+    bevel_slab(dm, F, a - 0.06, a + 0.06, z, z + 0.18, 0.025, 0.125, gm, bev=0.01)
+    fbox(dm, F, a - 0.065, a + 0.065, z + 0.18, z + 0.205, 0.02, 0.135, "IW_Bldg_SteelDark", skip_back=False)
+
+
+def porch_lamp(mb, F, a_door, w, z_floor, z_canopy=None):
+    """Entrance lamp beside the front door (left or right of the frame, clear of windows), else a downlight under the canopy."""
+    if not fill_on():
+        return
+    dm = dmb(mb)
+    v = V()
+    sides = (1, -1) if v.random() < 0.5 else (-1, 1)
+    zl = z_floor + 1.55
+    for sg in sides:
+        a = a_door + sg * (w / 2 + 0.24)
+        if 0.15 < a < F.L - 0.15 and free_spot(mb, F, [a], 0.12, zl - 0.05, zl + 0.3) is not None:
+            lamp_box(dm, F, a, zl)
+            return
+    if z_canopy is not None:
+        lamp_box(dm, F, a_door, z_canopy, down=True)
+
+
+def sudare(dm, F, a0, a1, ztop, zbot, d):
+    """Sudare bamboo blind hung outside a window: blind 8 mm thick (both faces), top and bottom battens, two hanging cords, hooks."""
+    FILL["sudare"] += 1
+    uv = [(a0, zbot), (a1, zbot), (a1, ztop), (a0, ztop)]
+    q = [F.P(a0, zbot, d), F.P(a1, zbot, d), F.P(a1, ztop, d), F.P(a0, ztop, d)]
+    dm.poly_n(q, F.n, "IW_Bldg_Sudare", uv)
+    dm.poly_n([F.P(a0, zbot, d - 0.008), F.P(a1, zbot, d - 0.008), F.P(a1, ztop, d - 0.008), F.P(a0, ztop, d - 0.008)],
+              mul(F.n, -1), "IW_Bldg_Sudare", [(1 - u, vv) for u, vv in uv])
+    fbox(dm, F, a0 - 0.015, a1 + 0.015, ztop - 0.03, ztop + 0.004, d - 0.022, d + 0.012, "IW_Bldg_Pallet", skip_back=False)
+    fbox(dm, F, a0 - 0.01, a1 + 0.01, zbot - 0.012, zbot + 0.012, d - 0.02, d + 0.01, "IW_Bldg_Pallet", skip_back=False)
+    for aa in (a0 + 0.12, a1 - 0.12):
+        fbox(dm, F, aa - 0.006, aa + 0.006, ztop + 0.004, ztop + 0.10, d - 0.009, d + 0.003, "IW_Bldg_SteelDark", skip_back=False)
+        fbox(dm, F, aa - 0.01, aa + 0.01, ztop + 0.10, ztop + 0.12, 0.0, d + 0.003, "IW_Bldg_SteelDark")   # hook in the wall
+
+
+def window_sudare(dm, F, a0, a1, z0, z1, has_box, h):
+    """Maybe hang a sudare over a just-built window (frame a0..a1, z0..z1), per the builder's SUDARE_P (mid-August)."""
+    p = (CTX.fill or {}).get("sudare_p", 0.0)
+    if p <= 0 or a1 - a0 < 0.8:
+        return
+    v = V()
+    if v.random() >= p:
+        return
+    d = 0.27 if has_box else 0.13
+    ztop = z1 + (0.30 if has_box else 0.10)
+    drop = (z1 - z0) * (0.55 + 0.4 * v.random()) + (0.30 if has_box else 0.10)
+    sudare(dm, F, a0 - 0.06, a1 + 0.06, ztop, max(z0 + 0.15, ztop - drop), d)
+
+
+def pot_plant(dm, F, a, z, d, v):
+    """Plant pot (8-gon frustum, r 0.10-0.16) with a low-poly foliage blob or a tall plant."""
+    FILL["pots"] += 1
+    r = 0.10 + 0.06 * v.random()
+    h = 0.16 + 0.14 * v.random()
+    c = F.P(a, z, d)
+    pm = "IW_Bldg_PotTerracotta" if v.random() < 0.55 else "IW_Bldg_PotWhite"
+    n = 8
+    ring = lambda rr, zz: [(c[0] + rr * math.cos(2 * math.pi * i / n), c[1] + rr * math.sin(2 * math.pi * i / n), zz) for i in range(n)]
+    lo, hi = ring(r * 0.78, z), ring(r, z + h)
+    for i in range(n):
+        j = (i + 1) % n
+        dm.poly_n([lo[i], lo[j], hi[j], hi[i]], norm((math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n), 0.0)), pm)
+    soil = ring(r * 0.94, z + h - 0.025)
+    dm.poly_n(soil, Z, "IW_Bldg_SteelBrown")
+    lm = "IW_Bldg_PlantLeaf" if v.random() < 0.6 else "IW_Bldg_PlantLeafDark"
+    if v.random() < 0.7:   # bushy blob (octahedron-like, 6 x 2 faces)
+        br = min(0.22, r * (1.2 + 0.8 * v.random()))
+        zc = z + h + br * 0.6
+        top, bot = (c[0], c[1], zc + br * 0.9), (c[0], c[1], z + h - 0.02)
+        eq = [(c[0] + br * math.cos(2 * math.pi * i / 6 + 0.3), c[1] + br * math.sin(2 * math.pi * i / 6 + 0.3), zc) for i in range(6)]
+        for i in range(6):
+            j = (i + 1) % 6
+            dm.poly_n([eq[i], eq[j], top], norm((eq[i][0] + eq[j][0] - 2 * c[0], eq[i][1] + eq[j][1] - 2 * c[1], 0.6)), lm)
+            dm.poly_n([eq[j], eq[i], bot], norm((eq[i][0] + eq[j][0] - 2 * c[0], eq[i][1] + eq[j][1] - 2 * c[1], -0.6)), lm)
+    else:                  # tall plant: three crossed leaf cards (both faces)
+        th = 0.45 + 0.45 * v.random()
+        for k in range(3):
+            ang = math.pi * k / 3 + v.random() * 0.3
+            ex, ey = math.cos(ang) * r * 1.3, math.sin(ang) * r * 1.3
+            q = [(c[0] - ex * 0.3, c[1] - ey * 0.3, z + h - 0.02), (c[0] + ex * 0.3, c[1] + ey * 0.3, z + h - 0.02),
+                 (c[0] + ex, c[1] + ey, z + h + th), (c[0] - ex, c[1] - ey, z + h + th)]
+            nn = norm((-ey, ex, 0.0))
+            dm.poly_n(q, nn, lm)
+            dm.poly_n(q, mul(nn, -1), lm)
+
+
+CLOTH = ("IW_Bldg_ClothWhite", "IW_Bldg_ClothWhite", "IW_Bldg_ClothBlue", "IW_Bldg_ClothPink", "IW_Bldg_ClothYellow", "IW_Bldg_ClothGrey")
+
+
+def hang_laundry(dm, F, a0, a1, zl, d, v):
+    """Laundry on a pole at height zl, distance d: towels folded over the pole, shirts on hangers, a square pinch hanger."""
+    a = a0 + 0.1
+    while a < a1 - 0.3:
+        k = v.random()
+        cm = CLOTH[int(v.random() * len(CLOTH))]
+        if k < 0.4:     # towel over the pole: thin slab both sides of the pole
+            w = 0.30 + 0.15 * v.random(); L = 0.30 + 0.25 * v.random()
+            for sg in (-1, 1):
+                fbox(dm, F, a, a + w, zl - L, zl + 0.012, d + sg * 0.018 - 0.004, d + sg * 0.018 + 0.004, cm, skip_back=False)
+            fbox(dm, F, a, a + w, zl + 0.012, zl + 0.02, d - 0.022, d + 0.022, cm, skip_back=False)
+            a += w + 0.08 + 0.1 * v.random()
+        elif k < 0.8:   # shirt on a hanger: hook, shoulders, body (both faces)
+            w = 0.46
+            ac = a + w / 2
+            fbox(dm, F, ac - 0.004, ac + 0.004, zl - 0.06, zl + 0.03, d - 0.004, d + 0.004, "IW_Bldg_SteelGrey", skip_back=False)
+            zt = zl - 0.06
+            pts = [(ac - 0.07, zt), (ac + 0.07, zt), (ac + w / 2, zt - 0.06), (ac + w / 2, zt - 0.22), (ac + 0.17, zt - 0.22),
+                   (ac + 0.17, zt - 0.66), (ac - 0.17, zt - 0.66), (ac - 0.17, zt - 0.22), (ac - w / 2, zt - 0.22), (ac - w / 2, zt - 0.06)]
+            for dd, nn in ((d + 0.004, F.n), (d - 0.004, mul(F.n, -1))):   # shoulders 0-1-2-3-8-9, body 7-4-5-6 (no overlap)
+                for tri in ((0, 1, 2), (0, 2, 9), (9, 2, 3), (9, 3, 8), (7, 4, 5), (7, 5, 6)):
+                    dm.poly_n([F.P(pts[i][0], pts[i][1], dd) for i in tri], nn, cm)
+            a += w + 0.06 + 0.1 * v.random()
+        else:           # square pinch hanger with small items
+            w = 0.42
+            fbox(dm, F, a, a + w, zl - 0.14, zl - 0.12, d - 0.2, d + 0.2, "IW_Bldg_PotWhite", skip_back=False)
+            fbox(dm, F, a + w / 2 - 0.005, a + w / 2 + 0.005, zl - 0.12, zl + 0.02, d - 0.005, d + 0.005, "IW_Bldg_PotWhite", skip_back=False)
+            for i in range(4):
+                aa = a + 0.04 + i * 0.1
+                for dd in (d - 0.12, d + 0.1):
+                    if v.random() < 0.75:
+                        fbox(dm, F, aa, aa + 0.08, zl - 0.36, zl - 0.14, dd - 0.003, dd + 0.003, CLOTH[int(v.random() * len(CLOTH))],
+                             skip_back=False)
+            a += w + 0.1
+        FILL["laundry_items"] += 1
+
+
+def bs_dish(dm, F, a, z, d, v):
+    """BS satellite dish 0.45 m (offset reflector as a shallow 8-gon cone), LNB arm, clamp post; reflector aimed SW / up."""
+    FILL["dishes"] += 1
+    az = math.radians(BS_AZIMUTH)
+    dl = world_to_local_dir(math.sin(az), math.cos(az))
+    el = math.radians(38.0)
+    ax = norm((dl[0] * math.cos(el), dl[1] * math.cos(el), math.sin(el)))     # dish axis (towards the satellite)
+    base = F.P(a, z, d)
+    fbox(dm, F, a - 0.02, a + 0.02, z, z + 0.32, d - 0.02, d + 0.02, "IW_Bldg_SteelGrey", skip_back=False)   # clamp post
+    c = add(base, (0, 0, 0.42))
+    e1 = norm(cross(ax, Z)); e2 = norm(cross(e1, ax))
+    rim = [add(c, add(mul(e1, 0.225 * math.cos(2 * math.pi * i / 10)), mul(e2, 0.25 * math.sin(2 * math.pi * i / 10)))) for i in range(10)]
+    apex = sub(c, mul(ax, 0.06))
+    for i in range(10):
+        j = (i + 1) % 10
+        mid = norm(add(sub(rim[i], c), sub(rim[j], c)))
+        dm.poly_n([rim[i], rim[j], apex], norm(add(mul(mid, -0.3), ax)), "IW_Bldg_DishWhite")         # face
+        dm.poly_n([rim[j], rim[i], apex], norm(add(mul(mid, 0.3), mul(ax, -1))), "IW_Bldg_DishWhite")  # back
+    pipe4(dm, sub(c, mul(e2, 0.24)), add(add(c, mul(ax, 0.36)), mul(e2, -0.08)), 0.018, "IW_Bldg_SteelGrey")   # LNB arm
+    lnb = add(add(c, mul(ax, 0.36)), mul(e2, -0.08))
+    pipe4(dm, lnb, add(lnb, mul(ax, -0.09)), 0.05, "IW_Bldg_DishWhite")
+    pipe4(dm, add(base, (0, 0, 0.30)), sub(c, mul(ax, 0.03)), 0.03, "IW_Bldg_SteelGrey")
+
+
+def balcony_fill(mb, F, a0, a1, zf, depth, has_ac, units=1, rail=True):
+    """Mid-August balcony: potted plants along the railing, laundry on the poles (some units), an AC unit where none stands yet,
+    a sudare hung in front of a unit now and then, a BS dish clamped on the railing of a few south-west facing balconies."""
+    if not fill_on():
+        return
+    dm, v = dmb(mb), V()
+    uw = (a1 - a0) / units
+    zl = zf + 1.55
+    poles = (depth * 0.62,) if depth < 0.95 else (depth * 0.45, depth * 0.7)
+    for i in range(units):
+        s0, s1 = a0 + i * uw + 0.15, a0 + (i + 1) * uw - 0.15
+        used = []
+        if has_ac == "both":
+            used += [(s0, s0 + 1.0), (s1 - 1.0, s1)]
+        elif has_ac == "right":   # apartment units: the builder's AC stands at 0.8 of the unit (some units)
+            used.append((s1 - 1.0, s1))
+        elif v.random() < 0.45 and s1 - s0 > 1.6:
+            aa = s0 + 0.55 if v.random() < 0.5 else s1 - 0.6
+            acunit(mb, F, aa, zf + 0.02, d0=min(0.12, max(0.0, depth - 0.5)))
+            FILL["ac_units"] += 1
+            used.append((aa - 0.45, aa + 0.5))
+        for _ in range(v.randrange(0, 4)):
+            ap = s0 + 0.2 + v.random() * max(0.0, s1 - s0 - 0.4)
+            if any(u0 - 0.2 < ap < u1 + 0.2 for u0, u1 in used):
+                continue
+            used.append((ap - 0.17, ap + 0.17))
+            pot_plant(dm, F, ap, zf + 0.003, max(0.2, depth - 0.3), v)
+        if v.random() < 0.4:
+            hang_laundry(dm, F, s0 + 0.25, s1 - 0.3, zl, poles[int(v.random() * len(poles))], v)
+        if rail and depth >= 0.8 and faces_sw(F) and v.random() < 0.22 and (CTX.fill or {}).get("dishes", True):
+            bs_dish(dm, F, s1 - 0.35, zf + 1.10, depth - 0.03, v)
+
+
+def solar_heater(mb, W, D, z_eave, H, overhang):
+    """太陽熱温水器 on an old tile roof: flat collector 2.0 x 1.4 m on a low frame and a horizontal tank (d 0.40) along its top, on the
+    long slope that faces most to the south; kept on the other half of the roof from the TV antenna."""
+    dm = dmb(mb)
+    swap = D > W
+    Lx, Ly = (D / 2, W / 2) if swap else (W / 2, D / 2)
+
+    def R(p):
+        return (-p[1], p[0], p[2]) if swap else p
+    s = (H - z_eave) / Ly
+    best = None
+    for sg in (-1, 1):
+        n = R((0.0, sg, 0.0))
+        wd = world_to_local_dir(0.0, -1.0)       # south in local coordinates
+        k = n[0] * wd[0] + n[1] * wd[1]
+        if best is None or k > best[0]:
+            best = (k, sg)
+    if best[0] < -0.2:
+        return
+    sg = best[1]
+    y_lo, y_hi = 0.30 * Ly, min(0.30 * Ly + 1.4, 0.92 * Ly)
+    if y_hi - y_lo < 1.0:
+        return
+    rl = max(0.0, Lx - Ly)
+    half = min(1.0, rl + (Lx + overhang - rl) * y_lo / (Ly + overhang) - 0.35)   # hip roofs narrow towards the ridge
+    if half < 0.7:
+        return
+    xc = 0.0
+    if CTX.antenna is not None:
+        ax, ay = CTX.antenna
+        fx = ay if swap else ax                   # antenna x in the roof frame
+        xc = -math.copysign(min(Lx - half - 0.3, 0.9), fx) if abs(fx) > 0.05 else min(Lx - half - 0.3, 0.9)
+        xc = max(-(Lx - half - 0.2), min(Lx - half - 0.2, xc))
+    FILL["solar_heaters"] += 1
+
+    def zs(y):
+        return H - s * abs(y)
+    lift = 0.17
+    corners = [(xc - half, sg * y_lo), (xc + half, sg * y_lo), (xc + half, sg * y_hi), (xc - half, sg * y_hi)]
+    top = [R((x, y, zs(y) + lift + 0.06)) for x, y in corners]
+    bot = [R((x, y, zs(y) + lift)) for x, y in corners]
+    out = norm(cross(sub(top[1], top[0]), sub(top[3], top[0])))
+    if out[2] < 0:
+        out = mul(out, -1)
+    dm.poly_n(top, out, "IW_Bldg_SolarCollector")
+    dm.poly_n(bot, mul(out, -1), "IW_Bldg_AluFrame")
+    for i in range(4):
+        j = (i + 1) % 4
+        q = [bot[i], bot[j], top[j], top[i]]
+        nn = norm(sub(mul(add(bot[i], bot[j]), 0.5), mul(add(add(bot[0], bot[2]), (0, 0, 0)), 0.5)))
+        dm.poly_n(q, nn, "IW_Bldg_AluFrame")
+    for k in range(1, 4):   # glazing bars
+        x = xc - half + 2 * half * k / 4
+        p0, p1 = R((x, sg * y_lo, zs(y_lo) + lift + 0.063)), R((x, sg * y_hi, zs(y_hi) + lift + 0.063))
+        pipe4(dm, p0, p1, 0.02, "IW_Bldg_AluFrame")
+    for x in (xc - half + 0.15, xc + half - 0.15):   # frame legs
+        for y in (y_lo + 0.1, y_hi - 0.1):
+            pipe4(dm, R((x, sg * y, zs(y) - 0.02)), R((x, sg * y, zs(y) + lift)), 0.04, "IW_Bldg_SteelGrey")
+    yt = y_lo - 0.22
+    zt = zs(yt) + 0.30
+    tube(dm, [R((xc - half - 0.05, sg * yt, zt)), R((xc + half + 0.05, sg * yt, zt))], 0.20, "IW_Bldg_ACBody", sides=8, caps=True)
+    for x in (xc - half + 0.3, xc + half - 0.3):   # saddles
+        pipe4(dm, R((x, sg * yt, zs(yt) - 0.02)), R((x, sg * yt, zt - 0.17)), 0.06, "IW_Bldg_SteelGrey")
+
+
+def drain_pipe(dm, F, a, z_top):
+    """Grey 50 mm drain from a kitchen / bath outlet down into the ground (R§2.6 back-wall plumbing)."""
+    FILL["drain_pipes"] += 1
+    tube(dm, [F.P(a, z_top, 0.0), F.P(a, z_top, 0.07), F.P(a, -0.05, 0.07)], 0.025, "IW_Bldg_PipeGrey", sides=6)
+    for zz in (0.5, z_top - 0.3):
+        if zz > 0.3:
+            fbox(dm, F, a - 0.03, a + 0.03, zz, zz + 0.025, 0.0, 0.045, "IW_Bldg_PipeGrey")
+
+
+def water_heater_tank(mb, F, a):
+    """Slim heat-pump water heater (エコキュート 薄型): tank 0.65 x 0.45 x 1.85 on feet, heat-pump unit beside it, pipes."""
+    dm = dmb(mb)
+    FILL["water_heaters"] += 1
+    fbox(dm, F, a - 0.30, a + 0.30, 0.0, 0.08, 0.04, 0.42, "IW_Bldg_SteelGrey", skip_back=False)
+    bevel_slab(dm, F, a - 0.325, a + 0.325, 0.08, 1.93, 0.02, 0.47, "IW_Bldg_ACBody", bev=0.02)
+    frect(dm, F, a - 0.12, a + 0.12, 1.35, 1.55, 0.474, "IW_Bldg_SteelGrey")
+    for dx in (-0.18, -0.06):
+        tube(dm, [F.P(a + dx, 0.30, 0.47), F.P(a + dx, 0.30, 0.52), F.P(a + dx, 0.0, 0.52)], 0.014, "IW_Bldg_PipeGrey", sides=5)
+
+
+def back_door(mb, F, a, base, occ):
+    """勝手口: back door 0.78 x 1.85 in an opening, small steel canopy (霧除け) 0.45 deep, one or two block steps, a lamp."""
+    dm, v = dmb(mb), V()
+    FILL["back_doors"] += 1
+    door(mb, F, a, 0.78, 1.85, int(v.random() * 4), z=base, canopy=False,
+         frame="IW_Bldg_AluFrame" if v.random() < 0.7 else "IW_Bldg_SteelDark")
+    zc = base + 1.85 + 0.16
+    cm = ("IW_Bldg_SteelGrey", "IW_Bldg_Fascia", "IW_Bldg_FasciaBrown")[int(v.random() * 3)]
+    bevel_slab(dm, F, a - 0.62, a + 0.62, zc, zc + 0.05, 0.0, 0.45, cm, bev=0.01)
+    fbox(dm, F, a - 0.62, a + 0.62, zc - 0.035, zc, 0.43, 0.45, cm, skip_back=False)
+    if base > 0.1:
+        n = 1 if base < 0.3 else 2
+        for i in range(n):
+            bevel_slab(mb, F, a - 0.45 + 0.003 * i, a + 0.45 - 0.003 * i, 0.0, base * (i + 1) / n - 0.01, 0.0, 0.32 * (n - i),
+                       "IW_Bldg_Concrete", bev=0.01)
+    lamp_box(dm, F, a + (0.62 if v.random() < 0.5 else -0.62), zc - 0.30, lit_p=CTX.fill.get("back_lit", 0.3) if CTX.fill else 0.3)
+    occ.append((a - 0.75, a + 0.75, 0.0, zc + 0.1))
+
+
+def back_fill(mb, b, F, base, fl, kind, door_p=0.85, services=True):
+    """Back wall of a catalogue building (U2): what real houses / shops / offices have there, placed clear of the openings and
+    of each other: back door, bath (frosted, grille) and toilet windows, kitchen window with range-hood vent and drain, vent
+    hoods, AC units or a heat-pump water heater on the ground, one window per upper floor where the floor is still blank,
+    a downpipe for flat roofs."""
+    if not fill_on() or F.L < 3.0:
+        return
+    v = V()
+    occ = []
+    L = F.L
+    cands = [L * f for f in (0.72, 0.28, 0.5, 0.85, 0.15)]
+    v.shuffle(cands)
+    if v.random() < door_p:
+        a = spot(mb, F, occ, cands, 1.5, 0.0, base + 2.4)
+        if a is not None:
+            back_door(mb, F, a, base, occ)
+    if kind in ("house", "box", "shop", "machiya"):
+        a = spot(mb, F, occ, cands, 0.9, base + 1.2, base + 2.2)        # bath: frosted, high, often a grille
+        if a is not None:
+            window(mb, F, a, base + 1.35, 0.6, 0.55, v, small=True, grille=v.random() < 0.5)
+            FILL["back_windows"] += 1
+            occ.append((a - 0.4, a + 0.4, base + 1.2, base + 2.0))
+            av = spot(mb, F, occ, [a + 0.65, a - 0.65], 0.24, base + 1.85, base + 2.15, gap=0.04)
+            if av is not None:
+                vent_hood(mb, F, av, base + 1.9); FILL["vent_hoods"] += 1
+                occ.append((av - 0.12, av + 0.12, base + 1.85, base + 2.15))
+        a = spot(mb, F, occ, cands, 1.5, base + 0.95, base + 2.2)        # kitchen window over the sink, range-hood vent, drain
+        if a is not None:
+            window(mb, F, a, base + 1.1, 1.2, 0.7, v, grille=v.random() < 0.3)
+            FILL["back_windows"] += 1
+            occ.append((a - 0.7, a + 0.7, base + 0.95, base + 1.9))
+            av = spot(mb, F, occ, [a + 0.95, a - 0.95], 0.24, base + 1.95, base + 2.25, gap=0.04)
+            if av is not None:
+                vent_hood(mb, F, av, base + 2.0); FILL["vent_hoods"] += 1
+                occ.append((av - 0.12, av + 0.12, base + 1.95, base + 2.25))
+            ad = spot(mb, F, occ, [a - 0.45, a + 0.45], 0.08, 0.0, base + 0.9, gap=0.03)
+            if ad is not None:
+                drain_pipe(dmb(mb), F, ad, base + 0.55)
+                occ.append((ad - 0.05, ad + 0.05, 0.0, base + 0.6))
+        if kind != "machiya":
+            a = spot(mb, F, occ, cands, 0.55, base + 1.3, base + 2.1)    # toilet: narrow frosted
+            if a is not None and v.random() < 0.6:
+                window(mb, F, a, base + 1.45, 0.35, 0.5, v, small=True)
+                FILL["back_windows"] += 1
+                occ.append((a - 0.25, a + 0.25, base + 1.3, base + 2.05))
+    else:   # office: two small windows (toilet / tea kitchen)
+        for _ in range(2):
+            a = spot(mb, F, occ, cands, 0.9, base + 1.2, base + 2.2)
+            if a is not None:
+                window(mb, F, a, base + 1.35, 0.6, 0.6, v, small=True, grille=v.random() < 0.4)
+                FILL["back_windows"] += 1
+                occ.append((a - 0.4, a + 0.4, base + 1.2, base + 2.05))
+    # upper floors: one window where a floor band is still blank (not on machiya: their cheap side windows cut no openings)
+    for zf in (fl[1:] if kind != "machiya" else []):
+        if not any(h[2] < zf + 2.2 and h[3] > zf + 0.6 for h in holes_on(mb, F)):
+            a = spot(mb, F, occ, [L * 0.5, L * 0.3, L * 0.7], 1.9, zf + 0.6, zf + 2.2)
+            if a is not None:
+                if kind == "office":
+                    window(mb, F, a, zf + 0.9, 1.6, 1.2, v, office=True)
+                elif v.random() < 0.5:
+                    window(mb, F, a, zf + 0.9, 1.65, 1.1, v)
+                else:
+                    window(mb, F, a, zf + 1.3, 0.6, 0.6, v, small=True)
+                FILL["back_windows"] += 1
+    if not services:
+        return
+    # ground services: AC bank for offices; AC unit and / or heat-pump water heater for homes and shops
+    nac = 2 + int(v.random() * 2) if kind == "office" else (1 if v.random() < 0.65 else 0)
+    for _ in range(nac):
+        a = spot(mb, F, occ, cands + [L * 0.4, L * 0.6], 1.0, 0.0, 2.3)
+        if a is None:
+            break
+        acunit(mb, F, a, 0.1)
+        FILL["ac_units"] += 1
+        occ.append((a - 0.5, a + 0.55, 0.0, 2.3))
+    if kind in ("house", "box") and v.random() < 0.35:
+        a = spot(mb, F, occ, cands, 0.75, 0.0, 2.0)
+        if a is not None:
+            water_heater_tank(mb, F, a)
+            occ.append((a - 0.38, a + 0.38, 0.0, 2.0))
+
+
+def side_fill(mb, F, base, kind):
+    """A side wall whose ground floor is blank gets a small window (and a vent hood on houses)."""
+    if not fill_on() or F.L < 3.5:
+        return
+    v = V()
+    if any(h[2] < base + 2.2 and h[3] > base + 0.4 for h in holes_on(mb, F)) or v.random() > 0.75:
+        return
+    a = spot(mb, F, [], [F.L * 0.5, F.L * 0.3, F.L * 0.7], 1.3, base + 0.8, base + 2.3)
+    if a is None:
+        return
+    if kind == "office" or v.random() < 0.5:
+        window(mb, F, a, base + 1.3, 0.6, 0.6, v, small=True, grille=v.random() < 0.5, office=kind == "office")
+    else:
+        window(mb, F, a, base + 0.9, 1.2, 1.0, v)
+    FILL["side_windows"] += 1
+
+
+def flat_rainpipe(mb, F, top):
+    """Back downpipe of a flat roof (scupper + 60 mm pipe), at the corner farther from the existing parts."""
+    if not fill_on():
+        return
+    a = free_spot(mb, F, [0.15, F.L - 0.15], 0.2, 0.0, top) or (0.15 if V().random() < 0.5 else F.L - 0.15)
+    rainpipe(mb, F, a, top)
+    FILL["rainpipes"] += 1
+
+
+def clutter(dm, F, a, v):
+    """Back-land workshop clutter along a wall: steel drum, crate stack, pallets leaning on the wall, a ladder, gas bottle."""
+    k = v.random()
+    FILL["clutter"] += 1
+    if k < 0.25:     # 200 l steel drum (d 0.58, h 0.88)
+        c = F.P(a, 0.0, 0.34)
+        ring = [(c[0] + 0.29 * math.cos(2 * math.pi * i / 10), c[1] + 0.29 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+        for i in range(10):
+            j = (i + 1) % 10
+            dm.poly_n([(ring[i][0], ring[i][1], 0.0), (ring[j][0], ring[j][1], 0.0), (ring[j][0], ring[j][1], 0.88), (ring[i][0], ring[i][1], 0.88)],
+                      norm((math.cos(2 * math.pi * (i + 0.5) / 10), math.sin(2 * math.pi * (i + 0.5) / 10), 0.0)), "IW_Bldg_DrumBlue")
+        dm.poly_n([(p[0], p[1], 0.88) for p in ring], Z, "IW_Bldg_DrumBlue")
+        return 0.7
+    if k < 0.5:      # crate stack 0.45 x 0.35 x 0.3 each
+        n = 2 + int(v.random() * 3)
+        for i in range(n):
+            o = 0.02 * (i % 2)
+            fbox(dm, F, a - 0.225 + o, a + 0.225 + o, i * 0.3 + 0.002 * i, (i + 1) * 0.3, 0.03, 0.38, "IW_Bldg_Crate")
+        return 0.6
+    if k < 0.7:      # pallets leaning on the wall (1.1 x 1.1, 0.14 thick), slightly tilted
+        for i in range(2 + int(v.random() * 2)):
+            d0 = 0.05 + i * 0.15
+            obox(dm, F.P(a - 0.55, 0.0, d0 + 0.28), mul(F.r, 1.1), sub(F.P(0, 1.08, d0), F.P(0, 0.0, d0 + 0.28)), mul(F.n, 0.12), "IW_Bldg_Pallet")
+        return 1.3
+    if k < 0.85:     # aluminium ladder leaning on the wall
+        h = 2.6
+        for x in (a - 0.21, a + 0.21):
+            pipe4(dm, F.P(x, 0.0, 0.55), F.P(x, h, 0.05), 0.04, "IW_Bldg_AluFrame")
+        for i in range(1, 8):
+            t = i / 8.5
+            pipe4(dm, F.P(a - 0.2, h * t, 0.55 - 0.5 * t), F.P(a + 0.2, h * t, 0.55 - 0.5 * t), 0.025, "IW_Bldg_AluFrame")
+        return 0.6
+    # gas bottles (LPG 50 kg: d 0.37, h 1.3) chained to the wall
+    for dx in (-0.22, 0.22):
+        c = F.P(a + dx, 0.0, 0.24)
+        tube(dm, [c, add(c, (0, 0, 1.2))], 0.185, "IW_Bldg_PotWhite", sides=8, caps=True)
+        tube(dm, [add(c, (0, 0, 1.2)), add(c, (0, 0, 1.32))], 0.06, "IW_Bldg_SteelGrey", sides=6, caps=True)
+    fbox(dm, F, a - 0.45, a + 0.45, 0.9, 0.92, 0.0, 0.44, "IW_Bldg_SteelDark", skip_back=False)
+    return 0.9
+
+
+def slide_door(mb, F, a0, a1, h, mat):
+    """Steel sliding door (引き戸) of a storage shed: two leaves on a top rail box, closed, slightly staggered, handles, floor rail."""
+    dm = dmb(mb)
+    cut(mb, F, a0, a1, 0.0, h)
+    am = (a0 + a1) / 2
+    frect(mb, F, a0, a1, 0.0, h, -0.06, "IW_Bldg_SteelDark")                       # dark gap seen past the leaves' edges
+    fbox(mb, F, a0 - 0.02, am + 0.03, 0.01, h - 0.02, 0.02, 0.06, mat, skip_back=False)
+    fbox(mb, F, am - 0.03, a1 + 0.02, 0.01, h - 0.02, 0.075, 0.115, mat, skip_back=False)
+    fbox(dm, F, a0 - 0.1, a1 + 0.1, h - 0.02, h + 0.16, 0.0, 0.14, "IW_Bldg_SteelGrey")   # rail box
+    fbox(dm, F, a0 - 0.1, a1 + 0.1, 0.0, 0.015, 0.0, 0.13, "IW_Bldg_SteelGrey", skip_back=False)
+    for aa, dd in ((am - 0.12, 0.06), (am + 0.12, 0.115)):
+        fbox(dm, F, aa - 0.015, aa + 0.015, 0.9, 1.2, dd, dd + 0.03, "IW_Bldg_SteelGrey", skip_back=False)
+
+
+J_WALLS = [("IW_Bldg_SidingMetal", 0.26), ("IW_Bldg_SidingCream", 0.16), ("IW_Bldg_SidingBlue", 0.11), ("IW_Bldg_SidingGreen", 0.09),
+           ("IW_Bldg_MortarBeige", 0.10), ("IW_Bldg_MortarGrey", 0.10), ("IW_Bldg_WhitePanel", 0.10), (None, 0.08)]   # None: layout wall
+J_ROOFS = [("IW_Roof_Galvalume", 0.5), ("IW_Roof_MetalRed", 0.2), ("IW_Roof_MetalBlue", 0.15), ("IW_Roof_MetalDark", 0.15)]
+# U2 round 2 (review buildings S1): four J forms, picked by the U2 generator (id:variant), so the layout does not change:
+# store = shed roof + shutter / sliding door; open = open-front 作業場 (gable or shed) with a lean-to canopy, timber rack, bench and
+# stuff inside; prefab = プレハブ store, flat roof, aluminium door and sash windows on the front; garage = low gable, wide shutter.
+J_FORMS = [("store", 0.30), ("open", 0.28), ("prefab", 0.20), ("garage", 0.22)]
+
+
+def _pick(v, table):
+    r = v.random() * sum(w for _, w in table)
+    for k, w in table:
+        r -= w
+        if r <= 0:
+            return k
+    return table[-1][0]
+
+
+def front_canopy(mb, F, a0, a1, z, depth, mat):
+    """Lean-to canopy (庇 / 下屋) over a J front opening: galvalume slab sloping out 6 %, fascia, two steel brackets back to the wall."""
+    dm = dmb(mb)
+    fbox(mb, F, a0, a1, z, z + 0.07, 0.0, depth, mat)
+    fbox(dm, F, a0, a1, z - 0.12, z - 0.002, depth - 0.04, depth, "IW_Bldg_SteelGrey", skip_back=False)
+    for a in (a0 + 0.15, a1 - 0.15):
+        pipe4(dm, F.P(a, z - 0.75, 0.02), F.P(a, z - 0.03, depth - 0.1), 0.045, "IW_Bldg_SteelGrey")
+        fbox(dm, F, a - 0.03, a + 0.03, z - 0.04, z - 0.002, 0.0, depth - 0.06, "IW_Bldg_SteelGrey")
+
+
+def open_bay(mb, F, a0, a1, base, h, dd, v):
+    """Open front of a 作業場: the wall cut from base to h; inside a closed alcove dd deep (plywood back and sides, ceiling, the
+    concrete floor of the base), a timber rack on the back wall, a workbench, a drum or crates; a ceiling tube lamp (night)."""
+    if not cut(mb, F, a0, a1, base, h):
+        return False
+    dm = dmb(mb)
+    frect(mb, F, a0, a1, base, h, -dd, "IW_Bldg_Plywood")                                       # back wall (faces out)
+    for a, sg in ((a0, 1), (a1, -1)):
+        mb.poly_n([F.P(a, base, 0.0), F.P(a, base, -dd), F.P(a, h, -dd), F.P(a, h, 0.0)], mul(F.r, sg), "IW_Bldg_Plywood")
+    mb.poly_n([F.P(a0, h, 0.0), F.P(a1, h, 0.0), F.P(a1, h, -dd), F.P(a0, h, -dd)], (0, 0, -1), "IW_Bldg_Soffit")
+    fbox(dm, F, a0, a1, h - 0.12, h, -0.05, 0.0, "IW_Bldg_SteelGrey", skip_back=False)             # header beam
+    Fi = Fa(F.P(a0, 0.0, -dd), F.r, F.n, a1 - a0)                                              # the back wall as a facade
+    L = a1 - a0
+    # timber rack: 3 uprights, 3 arms, planks on the arms
+    xr0, xr1 = 0.25, min(L - 0.3, 0.25 + 2.4)
+    for x in (xr0, (xr0 + xr1) / 2, xr1):
+        fbox(dm, Fi, x - 0.04, x + 0.04, base, base + 2.0, 0.0, 0.08, "IW_Bldg_SteelGrey", skip_back=False)
+        for z in (0.55, 1.05, 1.55):
+            fbox(dm, Fi, x - 0.03, x + 0.03, base + z, base + z + 0.05, 0.08, 0.5, "IW_Bldg_SteelGrey", skip_back=False)
+    for z in (0.6, 1.1, 1.6):
+        for k in range(1 + int(v.random() * 3)):
+            d0 = 0.1 + k * 0.12
+            fbox(dm, Fi, xr0 - 0.2 + 0.1 * v.random(), xr1 + 0.2 - 0.1 * v.random(), base + z + k * 0.03, base + z + 0.03 + k * 0.03,
+                 d0, d0 + 0.1, "IW_Bldg_Pallet", skip_back=False)
+    # workbench at the side, with a vice block
+    wb = 1.6
+    if L > 2.6 and dd > 1.4:
+        Fs = Fa(F.P(a1, 0.0, -dd + 0.2), mul(F.n, 1.0), mul(F.r, -1.0), dd - 0.3)                   # inner side wall at a1
+        fbox(dm, Fs, 0.05, min(wb, Fs.L - 0.1), base + 0.82, base + 0.87, 0.0, 0.6, "IW_Bldg_Plywood", skip_back=False)
+        for x in (0.1, min(wb, Fs.L - 0.1) - 0.1):
+            fbox(dm, Fs, x - 0.03, x + 0.03, base, base + 0.82, 0.05, 0.55, "IW_Bldg_SteelGrey", skip_back=False)
+        fbox(dm, Fs, 0.3, 0.5, base + 0.87, base + 1.0, 0.4, 0.55, "IW_Bldg_SteelGrey", skip_back=False)
+    a = min(L - 0.5, xr1 + 0.6)
+    if a < L - 0.45:
+        clutter(dm, Fi, a, v)
+    # ceiling tube lamp: lit at night on half of the open workshops (night_only_emission)
+    gm = "IW_Bldg_PorchLamp" if v.random() < (CTX.fill or {}).get("shop_lit", 0.4) else "IW_Bldg_LampFrost"
+    fbox(dm, Fi, L / 2 - 0.6, L / 2 + 0.6, h - 0.06, h - 0.02, dd * 0.45, dd * 0.45 + 0.05, gm, skip_back=False)
+    return True
+
+
+def build_workshop(mb, b, rng):
+    """U2 type J: one-storey back-land workshop / storage building / garage (作業所・倉庫・車庫), 4-8 m x 5-10 m, 3.2-4.8 m.
+    U2 round 2 (review buildings S1): one of four forms (J_FORMS), wall from J_WALLS (light / mid siding and mortar; the layout's
+    wall only 8 %), roof colour from J_ROOFS, door / window / lamp / canopy / clutter positions by the U2 generator; so two J
+    facing each other differ. Every choice comes from V() (seed id:variant:u2): deterministic, layout unchanged."""
+    FILL["workshops"] += 1
+    W, D = b["size"]
+    H = float(b["height"])
+    v = V()
+    form = _pick(v, J_FORMS)
+    FILL["j_" + form] = FILL.get("j_" + form, 0) + 1
+    wm = _pick(v, J_WALLS) or wall_mat_of(b)
+    if wm == "IW_Bldg_Galvalume" and v.random() < 0.5:
+        wm = "IW_Bldg_SidingMetal"
+    if form == "prefab":
+        wm = "IW_Bldg_WhitePanel" if v.random() < 0.55 else "IW_Bldg_SidingCream"
+    rmat = _pick(v, J_ROOFS)
+    base = 0.08
+    roof = {"store": "shed", "garage": "gable", "prefab": "flat"}.get(form) or ("gable" if v.random() < 0.5 else "shed")
+    if form == "store" and v.random() < 0.25:
+        roof = b.get("roof", "shed") if b.get("roof") in ("shed", "gable") else "shed"
+    box(mb, -W / 2, W / 2, -D / 2, D / 2, 0, base, "IW_Bldg_Base")
+    if roof == "gable":
+        rise = max(0.45, min(0.95, 0.12 * min(W, D)))
+        z_eave = H - rise
+        top = z_eave
+        walls(mb, rect(W, D), base, top, wm)
+        roof_pitched(mb, W, D, z_eave, H, "gable", rmat, wm, overhang=0.30, verge=0.22, t=0.08, gutter=v.random() < 0.5,
+                     style="metal")
+    elif roof == "flat":
+        top = H - (0.15 if form == "prefab" else 0.0)
+        walls(mb, rect(W, D), base, top, wm)
+        roof_flat(mb, rect(W, D), H, 0.15 if form == "prefab" else 0.3)
+    else:
+        top = H - 0.9
+        walls(mb, rect(W, D), base, top, wm)
+        add_roof(mb, dict(b, roof="shed"), W, D, top, wm, v, shed_mat=rmat)
+    corner_finish(mb, W, D, base, top, wm, trim_only=True)
+    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
+    F = Fs[0]
+    zt = top - 0.45
+    left = v.random() < 0.5
+    lamp_p = CTX.fill.get("shop_lit", 0.4) if CTX.fill else 0.4
+    s0 = sw = canopy_z = None
+    if form == "open":
+        sw = min(W - 0.9, max(2.4, W * (0.55 + 0.3 * v.random())))
+        s0 = 0.45 if left else W - 0.45 - sw
+        hb = min(2.6, zt)
+        if open_bay(mb, F, s0, s0 + sw, base, hb, min(D - 0.6, 2.2 + 1.2 * v.random()), v):
+            if hb + 0.35 < top:
+                front_canopy(mb, F, s0 - 0.2, s0 + sw + 0.2, hb + 0.18, 0.9 + 0.4 * v.random(),
+                             "IW_Roof_Galvalume" if rmat == "IW_Roof_MetalDark" else rmat)
+        else:
+            form = "store"
+    if form == "prefab":
+        dw = 0.8
+        ad = 0.75 if left else W - 0.75
+        door(mb, F, ad, dw, 1.95, int(v.random() * 4), z=base, canopy=False, frame="IW_Bldg_AluFrame")
+        lamp_box(dmb(mb), F, ad + (0.62 if left else -0.62), min(top - 0.3, base + 2.1), lit_p=lamp_p)
+        nwin = 1 if W < 4.6 else 2
+        for k in range(nwin):
+            aw = (ad + dw / 2 + 0.6 + 0.85 + k * 1.9) if left else (ad - dw / 2 - 0.6 - 0.85 - k * 1.9)
+            if 0.9 < aw < W - 0.9:
+                window(mb, F, aw, base + 0.95, 1.6, 1.0, v)
+        s0, sw = (ad - 0.5, 1.0)
+    elif form in ("store", "garage"):
+        if form == "garage" or (b.get("ground", "garage_shutter") == "garage_shutter" and v.random() < 0.6):
+            sw = (min(W - 1.0, 2.8 + 0.8 * v.random()) if form == "garage" else min(W - 1.4, 2.6 + 1.0 * v.random())) if W >= 4.2 else W - 1.0
+            s0 = 0.5 if left else W - 0.5 - sw
+            shutter(mb, F, s0, s0 + sw, min(2.5, zt))
+        else:
+            sw = min(W - 1.4, 1.8 + 0.8 * v.random())
+            s0 = 0.5 if left else W - 0.5 - sw
+            slide_door(mb, F, s0, s0 + sw, min(2.2, zt), wm if v.random() < 0.5 else "IW_Bldg_SteelGrey")
+        if v.random() < 0.4 and min(2.5, zt) + 0.5 < top:      # lean-to canopy over the door
+            canopy_z = min(2.5, zt) + 0.42
+            front_canopy(mb, F, s0 - 0.35, s0 + sw + 0.35, min(2.5, zt) + 0.42, 0.7 + 0.3 * v.random(),
+                         "IW_Roof_Galvalume" if rmat == "IW_Roof_MetalDark" else rmat)
+    if form != "prefab":
+        rest = (s0 + sw + 0.25, W - 0.2) if s0 < 1.0 else (0.2, s0 - 0.25)
+        if rest[1] - rest[0] > 1.15:   # side door (or a front window) beside the opening
+            ad = (rest[0] + rest[1]) / 2
+            if form == "open" or v.random() < 0.7:
+                door(mb, F, ad, 0.78, 1.9, int(v.random() * 4), z=base, canopy=False, frame="IW_Bldg_SteelDark")
+                lamp_box(dmb(mb), F, ad, min(top - 0.35, base + 2.05), lit_p=lamp_p)
+            else:
+                window(mb, F, ad, base + 1.1, min(1.2, rest[1] - rest[0] - 0.3), 0.8, v, small=True, grille=v.random() < 0.5)
+                lamp_box(dmb(mb), F, ad, min(top - 0.3, base + 2.15), lit_p=lamp_p)
+        elif form != "open" and canopy_z is not None:          # no side door: a downlight under the canopy
+            lamp_box(dmb(mb), F, s0 + sw / 2, canopy_z, lit_p=lamp_p, down=True)
+        elif form != "open" and min(2.5, zt) + 0.75 < top:   # or a lamp over the opening (clear of the shutter box)
+            lamp_box(dmb(mb), F, s0 + sw / 2, min(2.5, zt) + 0.47, lit_p=lamp_p)
+    # windows on the sides / back: 0-2, at varied positions
+    sides = [Fs[1], Fs[3], Fs[2]]
+    v.shuffle(sides)
+    nw = 1 + int(v.random() * 2) if form != "open" else int(v.random() * 2)
+    for Fw in sides[:nw]:
+        aw = free_spot(mb, Fw, [Fw.L * f for f in (0.25 + 0.5 * v.random(), 0.5, 0.3, 0.7)], 1.1, 1.0, 2.1)
+        if aw is not None:
+            big = form == "prefab" or v.random() < 0.3
+            window(mb, Fw, aw, 1.25 if not big else base + 0.95, (1.6 if big else (0.9 if v.random() < 0.6 else 1.2)),
+                   1.0 if big else 0.6, v, small=not big, grille=(not big) and v.random() < 0.5)
+    Fv = sides[1]
+    av = free_spot(mb, Fv, [Fv.L * 0.7, Fv.L * 0.3], 0.3, top - 0.9, top - 0.4)
+    if av is not None and form != "prefab":
+        vent_hood(mb, Fv, av, top - 0.85)
+    # exterior clutter along a side / the back (0.3-0.6 m deep), and on 40 % beside the front opening
+    dm = dmb(mb)
+    for Fc, n_max in ((sides[2], 3), (sides[0], 1 if v.random() < 0.5 else 0)):
+        a = 0.6 + 0.6 * v.random()
+        for _ in range(1 + int(v.random() * n_max) if n_max else 0):
+            if a > Fc.L - 0.8:
+                break
+            hs = holes_on(mb, Fc)
+            if any(h[0] < a + 0.7 and h[1] > a - 0.7 and h[2] < 2.6 for h in hs):
+                a += 0.8
+                continue
+            a += clutter(dm, Fc, a, v) + 0.25 + 0.4 * v.random()
+    if form != "prefab" and v.random() < 0.4:
+        a = (s0 + sw + 0.55) if s0 + sw + 1.2 < W else (s0 - 0.55)
+        if 0.45 < a < W - 0.45 and not any(h[0] < a + 0.6 and h[1] > a - 0.6 and h[2] < 2.2 for h in holes_on(mb, F)):
+            clutter(dm, F, a, v)
+    if roof != "shed" and v.random() < 0.5:   # (the shed roof brings its own front downpipe)
+        rainpipe(mb, Fs[2] if roof == "flat" else Fs[1], 0.15, top)
+
+
+
 # =============================================================================================== catalogue builders
 def wall_mat_of(b):
     return WALL_MAT.get(b.get("wall", "mortar_grey"), "IW_Bldg_MortarGrey")
@@ -1835,6 +2633,7 @@ def add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang=0.6, caps=None, t=0.14
         elif b["type"] == "C" and abs(overhang - 0.6) < 1e-9:
             overhang = 0.45 + 0.15 * u.random()
         st = ROOF_STYLE.get(rm, "metal")
+        CTX.roof_style, CTX.roof_overhang = st, overhang   # U2: solar water heaters go on J-tile roofs only
         if abs(t - 0.14) < 1e-9:
             t = 0.08 if st == "jtile" else (0.05 if st == "slate" else t)
         roof_pitched(mb, W, D, z_eave, H, kind, rm, wall_mat, overhang=overhang, caps=(roof == "hip_tile") if caps is None else caps,
@@ -1894,6 +2693,7 @@ def side_windows(mb, F, fl, sh, rng, density=0.6, amado=None, office=False, z_li
 def tv_antenna(mb, x, y, z0, rng):
     """Old-style rooftop UHF (Yagi) antenna on a mast: a typical skyline detail of 1970s-90s houses."""
     h = 2.2 + rng.random() * 1.0
+    CTX.antenna = (x, y)
     pipe4(mb, (x, y, z0), (x, y, z0 + h), 0.04, "IW_Bldg_AluFrame")
     ang = rng.random() * math.pi
     dx, dy = math.cos(ang), math.sin(ang)
@@ -1928,7 +2728,11 @@ def build_house(mb, b, rng):
     a_door = 1.1 if dl else W - 1.1
     cars = yard_cars(b, W, D) if (b.get("front") or {}).get("parking_pad") else []
     sside, land = porch_steps_side(b, W, D, a_door, 0.9, 0.3 * max(1, int(round(base / 0.16))), cars)
+    yd = float(b.get("yard_depth", 1.0) or 0.0)
+    if fill_on() and not sside and yd < 0.95:   # U2: front on a narrow passage: the porch steps run along the wall
+        sside, land = (1 if a_door < W / 2 else -1), max(0.25, min(0.35, yd - 0.05))
     door(mb, F, a_door, 0.9, 2.05, 0, z=base, steps=base, side_steps=sside, landing=land)
+    porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.05 + 0.22)
     # ground floor front windows
     for a in slots(W, 1.3, 2.6):
         if abs(a - a_door) < 1.5:
@@ -1969,6 +2773,11 @@ def build_house(mb, b, rng):
     av = free_spot(mb, Fv, [Fv.L - 0.7, Fv.L * 0.5, 1.2], 0.3, base + 1.6, base + 2.0)
     if av is not None:
         vent_hood(mb, Fv, av, base + 1.65)
+    back_fill(mb, b, Fs[2], base, fl, "house")   # U2: back door, wet-room / kitchen windows, vents, AC / water heater
+    if b["roof"] == "flat":
+        flat_rainpipe(mb, Fs[2], top)
+    if fill_on() and CTX.roof_style == "jtile" and V().random() < (0.4 if b["roof"] == "hip_tile" else 0.15):
+        solar_heater(mb, W, D, z_eave, float(b["height"]), CTX.roof_overhang)
     corner_finish(mb, W, D, base, top, wm)
     front_yard(mb, b, rng, W, D, a_door, cars)
 
@@ -1998,6 +2807,7 @@ def build_box_house(mb, b, rng):
     a_door = split * 0.5
     door(mb, F, a_door, 0.9, 2.1, 0, z=base, canopy=False, frame="IW_Bldg_SteelDark")
     fbox(mb, F, a_door - 0.9, a_door + 0.9, base + 2.3, base + 2.42, 0, 1.0, "IW_Bldg_SteelDark")
+    porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.3)
     for k, zf in enumerate(fl):
         n = 1 + (rng.random() < 0.6)
         for i in range(n):
@@ -2013,6 +2823,13 @@ def build_box_house(mb, b, rng):
                     window(mb, F2, a, zf + 1.5, 1.2 if rng.random() < 0.6 else 0.6, 0.6, rng, frame="IW_Bldg_SteelDark")
     Fside = Fs[1] if rng.random() < 0.5 else Fs[3]
     acunit(mb, Fside, 1.2, 0.1); gas_meter(mb, Fside, 2.2)
+    back_fill(mb, b, Fs[2], base, fl, "box", door_p=0.6)   # U2
+    if b["roof"] == "flat":
+        flat_rainpipe(mb, Fs[2], H)
+    if fill_on() and b["roof"] == "flat" and V().random() < 0.15:   # BS dish on a short mast at the back parapet
+        Fb_ = Fs[2] if faces_sw(Fs[2]) else (Fs[1] if faces_sw(Fs[1]) else (Fs[3] if faces_sw(Fs[3]) else None))
+        if Fb_ is not None:
+            bs_dish(dmb(mb), Fb_, Fb_.L * 0.3, H - 0.35, 0.12, V())
     corner_finish(mb, W, D, base, top, wm, trim_only=True)
     front_yard(mb, b, rng, W, D, a_door, yard_cars(b, W, D) if (b.get("front") or {}).get("parking_pad") else [])
 
@@ -2044,6 +2861,7 @@ def build_shop_house(mb, b, rng):
         shutter(mb, F, s0, s0 + sw, 2.5)
         ad = s0 + sw + 0.9 if left else s0 - 0.9
         door(mb, F, ad, 0.85, 2.0, 0, z=base, canopy=True)
+        porch_lamp(mb, F, ad, 0.85, base, z_canopy=base + 2.0 + 0.22)
         if W - sw > 3.6:
             window(mb, F, (ad + (W - 0.3 if left else 0.3)) / 2, 1.0, 0.6, 0.75, rng, small=True, grille=True)
     elif ground == "shop_glass":
@@ -2105,6 +2923,11 @@ def build_shop_house(mb, b, rng):
     gas_meter(mb, Fside, 1.0)
     if b["roof"] == "flat":
         rainpipe(mb, F, 0.1, top)
+    back_fill(mb, b, Fs[2], base, fl, "shop")   # U2
+    for F2 in (Fs[1], Fs[3]):
+        side_fill(mb, F2, base, "shop")
+    if b["roof"] == "flat":
+        flat_rainpipe(mb, Fs[2], top)
 
 
 def build_machiya(mb, b, rng):
@@ -2144,6 +2967,7 @@ def build_machiya(mb, b, rng):
     for F2 in Fs[1:]:
         side_windows(mb, F2, fl[1:], sh, rng, density=0.4, cheap=True)
     gas_meter(mb, Fs[1], 1.2)
+    back_fill(mb, b, Fs[2], base, fl, "machiya")   # U2
 
 
 def build_apartment(mb, b, rng):
@@ -2169,6 +2993,8 @@ def build_apartment(mb, b, rng):
     Fb = Fa((W / 2, yb, 0), (-1, 0, 0), (0, 1, 0), W / 2 - xs1)
     Fr = Fa((W / 2, yc, 0), (0, 1, 0), (1, 0, 0), yb - yc)
     det_saved = CTX.det
+    if CTX.fill is not None:   # U2: the body is turned by 180 deg when the balconies face the street (BS dish direction)
+        CTX.fill["extra_rot"] = 0.0 if corridor_front else math.pi
     if det_saved is not None:
         CTX.det = MB()     # body-frame detail mesh, turned with the body below
     nu = max(2, int(round((W - 2.6) / 4.3)))
@@ -2186,7 +3012,8 @@ def build_apartment(mb, b, rng):
                 window(body, Fb, a + uw * 0.78, zf + 0.9, 0.9, 1.1, rng)
         if k >= 1 or not cafe:
             if k >= 1:
-                balcony(body, Fb, 0.0, Fb.L, zf, rng, depth=1.0, solid=solid, wall_mat=wm, laundry=True, ac=False)
+                balcony(body, Fb, 0.0, Fb.L, zf, rng, depth=1.0, solid=solid, wall_mat=wm, laundry=True, ac=False, units=nu,
+                        unit_ac=True)
                 for i in range(1, nu):   # partitions
                     fbox(body, Fb, uw * i - 0.03, uw * i + 0.03, zf, zf + sh - 0.2, 0, 0.95, "IW_Bldg_WhitePanel")
                 for i in range(nu):
@@ -2222,6 +3049,8 @@ def build_apartment(mb, b, rng):
         det_saved.append(CTX.det, rot=rot)
         CTX.det = det_saved
     mb.append(body, rot=rot)
+    if CTX.fill is not None:
+        CTX.fill["extra_rot"] = 0.0
     # street-side extras in the final frame
     Ffront = Fa((-W / 2, -D / 2 + (0 if corridor_front else 1.0), 0), (1, 0, 0), (0, -1, 0), W)
     sb = SIGNS["by_building"].get(b["id"], {})
@@ -2387,6 +3216,10 @@ def build_office(mb, b, rng):
         for F2 in Fs[1:]:
             side_windows(mb, F2, fl[1:], sh, rng, density=0.5, office=True)
     rainpipe(mb, F, 0.1, H)
+    back_fill(mb, b, Fs[2], base, fl, "office", door_p=0.9)   # U2: back door, small windows, AC bank
+    for F2 in (Fs[1], Fs[3]):
+        side_fill(mb, F2, base, "office")
+    flat_rainpipe(mb, Fs[2], H)
 
 
 def build_civic(mb, b, rng):
@@ -2689,7 +3522,7 @@ def build_backdrop(mb, b, rng):
 
 BUILDERS = {"A": build_house, "B": build_box_house, "C": build_shop_house, "D": build_machiya, "E": build_apartment,
             "F": build_office, "G": build_civic, "canopy": build_canopy, "bell_tower": build_bell_tower,
-            "I_station": build_station, "H": build_tower}
+            "I_station": build_station, "H": build_tower, "J": build_workshop}
 LANDMARKS = {"H", "I_station", "bell_tower"}
 
 
@@ -2803,15 +3636,40 @@ def main():
         CTX.det, CTX.walls, CTX.dec = det, ([] if core else None), dec
         CTX.xf = (math.radians(180 - b["facing"]), b["center"][0], b["center"][1])
         if core:
+            begin_fill(b)
             fn = BUILDERS.get(b["type"], build_house)
             fn(mb, b, rng)
             flush_walls()
+            end_fill()
         else:
             build_backdrop(mb, b, rng)
         CTX.det, CTX.walls, CTX.dec, CTX.xf = None, None, None, None
         ch = chunk_of(b)
         chunks.setdefault(ch, []).append((b, mb, core, det, dec))
     os.makedirs(wlib.WORLD_DIR, exist_ok=True)
+    # U2: the back-land infill makes core chunks grow; a chunk over CHUNK_SPLIT tris is split west -> east into <chunk>,
+    # <chunk>_2, ... (Unity loads every FBX of Art/World; split parts no longer written are deleted below)
+    for ch in sorted(list(chunks)):
+        est = sum(m.tris() + (d.tris() if d else 0) + (e.tris() if e else 0) for _, m, _, d, e in chunks[ch])
+        if est > CHUNK_SPLIT:
+            k = int(math.ceil(est / (CHUNK_SPLIT * 0.9)))
+            items = sorted(chunks.pop(ch), key=lambda it: it[0]["center"][0])
+            acc, part, groups = 0, [], []
+            for it in items:
+                t_ = it[1].tris() + (it[3].tris() if it[3] else 0) + (it[4].tris() if it[4] else 0)
+                if part and acc + t_ > est / k * 1.02 and len(groups) < k - 1:
+                    groups.append(part); part, acc = [], 0
+                part.append(it); acc += t_
+            groups.append(part)
+            for i, g in enumerate(groups):
+                chunks[ch if i == 0 else f"{ch}_{i + 1}"] = g
+            wlib.log(f"{ch}: ~{est} tris, split into {len(groups)} chunks")
+    import re
+    for fn_ in os.listdir(wlib.WORLD_DIR):   # stale split parts of an earlier run
+        m_ = re.match(r"(Bldg_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*)_(\d+)\.fbx(\.meta)?$", fn_)
+        if m_ and "--no-export" not in args and f"{m_.group(1)}_{m_.group(2)}" not in chunks:
+            os.remove(os.path.join(wlib.WORLD_DIR, fn_))
+            wlib.log("removed stale split chunk", fn_)
     col = bpy.context.scene.collection
     report = {}
     all_objs = {}
@@ -2855,10 +3713,11 @@ def main():
         json.dump(out, f, indent=1, sort_keys=True, ensure_ascii=False)
         f.write("\n")
     with open("/tmp/buildings_report.json", "w") as f:
-        json.dump({"chunks": report, "total_tris": total, "materials": len(out), "windows": STATS, "yard": YARD}, f, indent=1,
+        json.dump({"chunks": report, "total_tris": total, "materials": len(out), "windows": STATS, "yard": YARD, "fill": FILL}, f, indent=1,
                   sort_keys=True)
     wlib.log(f"total {total} tris in {len(report)} chunks, {len(out)} materials, windows {STATS}, {time.time() - t0:.1f} s")
     wlib.log("front yards (U1 round 2): " + ", ".join(f"{k} {round(v, 1)}" for k, v in YARD.items()))
+    wlib.log("fill (U2): " + ", ".join(f"{k} {v}" for k, v in FILL.items()))
     if "--preview" in args:
         import buildings_preview
         buildings_preview.render_all(L, only=[a.split("=", 1)[1] for a in args if a.startswith("--view=")], materials=MATERIALS)

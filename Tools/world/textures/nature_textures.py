@@ -1035,6 +1035,8 @@ def main():
     plaque()
     gravel()
     moss_ground()
+    import nature_fill_textures      # fill pass U2: Nature_GardenAtlas, Yard, ConcretePad, SoilDry, TreeGrate
+    nature_fill_textures.main()
 
 
 if __name__ == "__main__":
