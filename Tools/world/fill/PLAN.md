@@ -154,3 +154,12 @@ and after, and judges against the targets and RESEARCH_U2. Lists MUST / SHOULD /
 Round 1: research + all four creators in parallel. Then review 1. Round 2: fixes (and research gaps). Review 2. Round 3 if MUSTs remain.
 Then the lead: rebuild order (layout -> buildings -> streets -> nature -> check_clearance + check_walkable + audit), Unity material
 build, scene build, bakes, validator, look checks and walk means, captures, Windows build. DECISIONS rows U2-*.
+
+## Status (2026-12-10, end of U2)
+
+Done in three creation rounds and two reviews (round 1 FAIL, round 2 PASS WITH NOTES, round 3 fixed every SHOULD).
+Audit (`audit_empty.py`, layout v6 against v5): empty ground 27.5 % -> 1.2 %, p90 distance to dressing 7.43 -> 2.12 m,
+bare house fronts 20 % -> 1 of 161, ground in no lot 39.1 % -> 4.9 %, largest empty patch 57.5 m².
+Checks: clearance PASS, walkable PASS, z-fight 3 pairs, Unity validator 0 FAIL 0 WARN on all three scenes.
+Walk means after the U2-5 trims: evening 23.29 / 23.77, night 12.61 / 12.46 (all PASS); look_check 100 % on every set.
+Open: the human's look sign-off (H19); the U1 preview.py LOD0+LOD1 overlap bug (preview only, not in the game).
