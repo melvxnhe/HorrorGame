@@ -23,6 +23,7 @@ import streets_lib as S  # noqa: E402
 from streets_lib import MB, v2  # noqa: E402
 import wlib  # noqa: E402
 from mathutils import Vector  # noqa: E402
+import streets_fill  # noqa: E402,F401  U2: registers IW_Fence_AluBars / IW_Fence_Bamboo* / IW_Lot_PadConcrete in streets_lib.REG
 
 PRIO = {"pref2": 6, "route122": 5, "railway_road": 3, "lane": 2, "backdrop": 1}
 ROAD_PRIO = {"pref2": 6, "r122": 5, "r122_w": 4, "rail_road": 3, "p1_south": 3}
@@ -1403,7 +1404,8 @@ SOFT_LOTS = ("garden", "empty_lot", "vegetable_plot")
 def build_lots(W, m, soft=None):
     LOT_MAT = {"coin_parking": "IW_Road_AsphaltLane", "car_park": "IW_Road_AsphaltLane", "plaza": "IW_Pave_PlazaStone",
                "empty_lot": "IW_Lot_Dirt", "vegetable_plot": "IW_Lot_Soil", "garden": "IW_Lot_Dirt",
-               "building": "IW_Lot_Concrete", "railway_land": "IW_Lot_Dirt"}
+               "building": "IW_Lot_Concrete", "railway_land": "IW_Lot_Dirt",
+               "parking_pad": "IW_Lot_PadConcrete"}     # U2: plain broom-finished concrete pad, joints every 3.6 m (texture)
     z = -0.06
     for lot in W.L["lots"]:
         if lot["use"] in SOFT_LOTS:
@@ -1413,10 +1415,27 @@ def build_lots(W, m, soft=None):
         if mat == "IW_Lot_Dirt" and soft is not None:
             soft.face([(p[0], p[1], z) for p in o], mat, None)
             continue
-        zz = z + (0.005 if lot["use"] in ("plaza", "building") else 0.0)
+        zz = z + (0.005 if lot["use"] in ("plaza", "building", "parking_pad") else 0.0)
+        if lot["use"] == "parking_pad":
+            # U2: UVs in metres along the first outline edge, so the 3.6 m joint grid of IW_Lot_PadConcrete runs with the pad
+            a0, a1 = v2(o[0]), v2(o[1])
+            tt = (a1 - a0).normalized()
+            nn = Vector((-tt.y, tt.x))
+            m.face([(p[0], p[1], zz) for p in o], mat, [((v2(p) - a0).dot(tt), (v2(p) - a0).dot(nn)) for p in o])
+            continue
         m.face([(p[0], p[1], zz) for p in o], mat, None)
         # bay lines (W§3.3 painted bays; coin parks with lock plates W§4 I)
         if lot["use"] in ("coin_parking", "car_park"):
+            rows = bay_rows_from_layout(W, lot)
+            if rows is not None:
+                # U2 round 2 (review S1): paint from the layout's own wheel stops / lock plates / cars
+                for ri, (lines, d) in enumerate(rows):
+                    for k, (q0, q1) in enumerate(lines):
+                        L = (q1 - q0).length
+                        paint_rect(m, (q0 + q1) / 2, d, 0.12, L, zz + 0.008, "IW_Mark_White",
+                                   "bay:%s:%d:%d" % (lot["id"], ri, k), worn=0.6)
+                continue
+            # fallback (a lot with no stops, plates or cars): rows along the first outline edge, as before U2 round 2
             a, b, c, d = [v2(p) for p in o[:4]]
             rows = [(a, b, d)]
             if lot.get("bays", 0) > 20 or (lot["use"] == "car_park" and (d - a).length > 14):
@@ -1436,6 +1455,111 @@ def build_lots(W, m, soft=None):
                     q1 = q0 + inward * 4.6
                     paint_rect(m, (q0 + q1) / 2, inward, 0.12, 4.6, zz + 0.008, "IW_Mark_White",
                                "bay:%s:%d:%d" % (lot["id"], rows.index((p0, p1, pin)), k), worn=0.6)
+
+
+BAY_CAR_LEN = {"Prop_KeiCar": 3.4, "Prop_Minivan": 4.72}
+BAY_BACK = 0.7       # bay line starts 0.7 m behind the wheel stop (review U2-1 streets S1)
+BAY_LEN = 5.0        # 5.0 m bay (W§3.3)
+
+
+def _pip(p, poly):
+    x, y = p[0], p[1]
+    c = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i][0], poly[i][1]
+        x2, y2 = poly[(i + 1) % n][0], poly[(i + 1) % n][1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def _bdir(b):
+    r = math.radians(b)
+    return Vector((math.sin(r), math.cos(r)))
+
+
+def bay_rows_from_layout(W, lot):
+    """U2 round 2: bay rows from the layout's own data. Every wheel stop inside the lot is the back of one bay (fill_u2 puts the
+    stop 1.85 m behind the lock plate and the car 0.25 m in front of the stop). Without stops, plates (stop = plate - 1.85 m along
+    the facing) or cars (stop = car - 0.25 m - half the car) stand in. Stops are grouped into rows by facing and depth; the bay runs
+    from 0.7 m behind the stop to 4.3 m in front of it, on the side where the row's cars stand (else toward the lot centre). Side
+    lines sit half a bay either side of every stop (merged between neighbours), clipped to the outline. Returns [(lines, d)] or None
+    when the lot holds none of these."""
+    o = lot["outline"]
+    props = W.L.get("props", [])
+    inside = [p for p in props if _pip((p["pos"][0], p["pos"][2]), o)]
+    stops = [(Vector((p["pos"][0], p["pos"][2])), float(p.get("facing", 0.0)))
+             for p in inside if p["kit"] == "Prop_WheelStop"]
+    cars = [(Vector((p["pos"][0], p["pos"][2])), float(p.get("facing", 0.0)), p["kit"])
+            for p in inside if p["kit"] in BAY_CAR_LEN]
+    if not stops:
+        stops = [(Vector((p["pos"][0], p["pos"][2])) - _bdir(p.get("facing", 0.0)) * 1.85, float(p.get("facing", 0.0)))
+                 for p in inside if p["kit"] == "Prop_LockPlate"]
+    if not stops:
+        stops = [(c - _bdir(fc) * (0.25 + BAY_CAR_LEN[k] / 2), fc) for (c, fc, k) in cars]
+    if not stops:
+        return None
+    cen = Vector((sum(p[0] for p in o) / len(o), sum(p[1] for p in o) / len(o)))
+    # group: same axis (facing mod 180 within 10 deg) and same depth along that axis (within 1.2 m)
+    groups = []
+    for (q, fc) in sorted(stops, key=lambda s: (round(s[1] % 180.0), s[0].x, s[0].y)):
+        ax = fc % 180.0
+        for g in groups:
+            da = abs(((ax - g["ax"]) + 90.0) % 180.0 - 90.0)
+            if da < 10.0 and abs((q - g["q0"]).dot(g["f"])) < 1.2:
+                g["q"].append(q)
+                break
+        else:
+            groups.append({"ax": ax, "f": _bdir(ax), "q0": q, "q": [q]})
+    rows = []
+    for g in groups:
+        f = g["f"]
+        t = Vector((f.y, -f.x))
+        # which side of the stops the bays are on: the cars of this row, else the lot centre
+        vote = 0.0
+        for (c, fc, k) in cars:
+            near = min(g["q"], key=lambda q: abs((c - q).dot(t)))
+            dl, dd = (c - near).dot(t), (c - near).dot(f)
+            if abs(dl) < 1.4 and 0.5 < abs(dd) < 5.5:
+                vote += 1.0 if dd > 0 else -1.0
+        if vote == 0.0:
+            mq = sum(g["q"], Vector((0.0, 0.0))) / len(g["q"])
+            vote = 1.0 if (cen - mq).dot(f) >= 0 else -1.0
+        d = f if vote > 0 else -f
+        depth = sum(q.dot(d) for q in g["q"]) / len(g["q"])
+        lats = sorted(q.dot(t) for q in g["q"])
+        gaps = [b - a for a, b in zip(lats, lats[1:]) if 2.0 < b - a < 3.4]
+        wb = sorted(gaps)[len(gaps) // 2] if gaps else 2.5
+        cuts = []
+        for x in lats:
+            for e in (x - wb / 2, x + wb / 2):
+                if all(abs(e - c) > 0.3 for c in cuts):
+                    cuts.append(e)
+        lines = []
+        mid = (lats[0] + lats[-1]) / 2
+        for e in sorted(cuts):
+            # an end line that falls on / outside the outline is pulled in toward the row by up to 0.5 m
+            for pull in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
+                ee = e + (pull if e < mid else -pull)
+                # point on the line at depth `depth` along d: t*ee + d*depth (t and d are orthonormal)
+                base = t * ee + d * depth
+                q0, q1 = base - d * BAY_BACK, base + d * (BAY_LEN - BAY_BACK)
+                # clip to the outline (pull in each end until inside, 0.1 m steps)
+                for _ in range(40):
+                    if _pip(q0, o):
+                        break
+                    q0 = q0 + d * 0.1
+                for _ in range(40):
+                    if _pip(q1, o):
+                        break
+                    q1 = q1 - d * 0.1
+                if (q1 - q0).dot(d) > 2.0 and _pip(q0, o) and _pip(q1, o) and _pip((q0 + q1) / 2, o):
+                    lines.append((q0, q1))
+                    break
+        if lines:
+            rows.append((lines, d))
+    return rows or None
 
 
 # -------------------------------------------------------------------------------------------- walls and fences
@@ -1648,6 +1772,35 @@ def build_wall(W, m, w, md=None):
             m.panel((c.x, c.y, h * 0.55), (right.x, right.y, 0), (0, 0, 1), 1.6, 0.3, "IW_Sign_MuseumPlate", depth=0.0)
     elif kind == "hoarding":
         build_hoarding(m, poly, h)
+    elif kind == "aluminium_fence":
+        # U2 (Tools/world/fill/PLAN.md walls): aluminium vertical-lattice plot divider (縦格子フェンス), default 1.2 m: low concrete
+        # footing, top and bottom rails, cut-out bar infill (IW_Fence_AluBars, 25 mm bars at 100 mm), posts every 2 m over the rail ends
+        bronze = w.get("color") == "bronze"           # RESEARCH_U2 section 4: bronze, silver (default) or black
+        al = "IW_Fill_AluBronze" if bronze else "IW_Fill_Alu"
+        z0, zt = 0.05, h - 0.04
+        for a, b, t, n, L in frames:
+            slab(m, a, b, n, 0.12, -0.05, z0, "IW_Kerb_Concrete", s0)
+            screen(m, a, b, z0 + 0.04, zt, "IW_Fence_AluBarsBronze" if bronze else "IW_Fence_AluBars", 1.2, s0)
+            for z in (z0, zt):
+                slab(m, a, b, n, 0.035, z, z + 0.04, al, s0)
+            s0 += L
+        for p, t, n in posts_along(poly, 2.0):
+            m.box((p.x, p.y, (h + 0.01) / 2), (0.06, 0.06, h + 0.03), al, rot_z=math.atan2(t.y, t.x))
+    elif kind == "bamboo_fence":
+        # U2: takegaki (竹垣), default 1.5 m: a 30 mm screen of split culms (IW_Fence_Bamboo, culms 29 mm, nodes), three rows of
+        # bamboo battens (押縁) on both faces, a split-bamboo top rail (玉縁), round posts every 1.8 m with caps
+        z0, zt = 0.04, h - 0.05
+        for a, b, t, n, L in frames:
+            slab(m, a, b, n, 0.03, z0, zt, "IW_Fence_Bamboo", s0, faces=("l", "r", "ends"))
+            slab(m, a, b, n, 0.03, zt - 0.002, zt, "IW_Fence_BambooPole", s0, faces=("top",))
+            for z in (0.3, 0.5 * (z0 + zt) + 0.1, zt - 0.22):
+                for sg in (1, -1):
+                    o = n * (sg * 0.033)
+                    m.cyl((a.x + o.x, a.y + o.y, z), (b.x + o.x, b.y + o.y, z), 0.017, 6, "IW_Fence_BambooPole", cap1=False)
+            m.cyl((a.x, a.y, zt + 0.012), (b.x, b.y, zt + 0.012), 0.036, 8, "IW_Fence_BambooPole", cap1=False)
+            s0 += L
+        for p, t, n in posts_along(poly, 1.8):
+            m.cyl((p.x, p.y, -0.05), (p.x, p.y, h + 0.04), 0.045, 8, "IW_Fence_BambooPole")
 
 
 def nearest_road_side(W, p, n):

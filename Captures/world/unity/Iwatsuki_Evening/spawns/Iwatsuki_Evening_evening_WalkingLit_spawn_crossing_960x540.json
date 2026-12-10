@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [960, 540],
-  "gitCommit": "d2c1590", "capturedUtc": "2026-12-09T19:19:46Z",
+  "gitCommit": "95fc30b-dirty", "capturedUtc": "2026-12-10T06:40:19Z",
   "camera": {"pos": [46.92, 1.57, 134.31], "euler": [0, 250, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "spawn 'crossing' facing 250 pitch 0; W§3.5: the level crossing P6 seen from the railway road; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 28.894; RT capture"
+  "notes": "spawn 'crossing' facing 250 pitch 0; W§3.5: the level crossing P6 seen from the railway road; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 30.544; RT capture"
 }

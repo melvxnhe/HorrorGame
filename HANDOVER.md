@@ -225,6 +225,13 @@ generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); d
   gutters/manholes/lamps/vending machines, trees and weeds; three review rounds. Everything is in `Tools/world/upgrade/` (start with
   PLAN.md). **Rebuild order matters**: `build_layout.py` -> `buildings.py` -> `streets_build.py` -> `nature_build.py`, then
   `Tools/world/upgrade/check_clearance.py` must print PASS (0 car / prop hits). Bakes now take ~15 min (evening, night), ~9 min (day).
+- **Fill pass U2** (2026-12-10, DECISIONS U2-1..U2-5, branch `claude/fill-empty-spaces-*`): "fill every empty space". Back land as
+  real plots (infill houses, workshop type J, ~1,060 small lots with dividers), front dressing of every house / shop / apartment, plaza
+  edges, coin parkings, empty lots, roadside items; 34 new prop kits (`streets_fill.py`), new plant kinds (`nature_fill.py`), building
+  backs and facade fill. Everything is in `Tools/world/fill/` (start with PLAN.md). Layout v6 = `build_layout.py` + `fill_u2.py`.
+  After the rebuild order above also run `Tools/world/layout/check_walkable.py` (PASS) and `Tools/world/fill/audit_empty.py` (targets
+  in PLAN.md). Captures: pass `-iwRes 960x540` for the walk sets (the default is 1920x1080 and takes 4x as long); the cloud container
+  is stopped a few minutes after a turn ends, so long Unity jobs must be watched in the foreground.
 - **Not built** (story-neutral world): traffic, trains, crossing barrier animation, the bell / train / cicada sounds (layout `emitters` only),
   interiors, Urakōji (P13 is a point), the player's house (lot `lot_hiraya_reserved` is kept free, W§9).
 

@@ -137,8 +137,8 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
-            reflectionIntensity = 0.0f, indirectIntensity = 0.5f,                               // G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
-            poleLampScale = 2.0f, lanternLampScale = 0.6f,                                      // lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            reflectionIntensity = 0.0f, indirectIntensity = 0.7f,                               // U2 (DECISIONS U2-5): 0.5 -> 0.7 (walk 22.03 -> ~23.6); G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
+            poleLampScale = 2.0f, lanternLampScale = 1.25f,                                     // U2 (DECISIONS U2-5): lanterns 0.6 -> 1.25 (plaza route walk2 20.1 after the fill; trial 1.0 gave ~22.9); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingLit",
         };
 
@@ -152,7 +152,7 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.62f, lanternLampScale = 0.3f,                                     // U1 (DECISIONS U1-7): 0.55 -> 0.62 (night walk2 11.78 after the asset upgrade); round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            poleLampScale = 0.62f, lanternLampScale = 0.65f,                                    // U2 (DECISIONS U2-5): lanterns 0.3 -> 0.65 (night walk2 10.66 after the fill; trial 0.45 gave ~11.4); U1 (DECISIONS U1-7): 0.55 -> 0.62 (night walk2 11.78 after the asset upgrade); round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
             preset = "WalkingDark",
         };
 
@@ -232,8 +232,8 @@ namespace Iwatsuki.EditorTools
         /// every other kind is scaled uniformly by height. Kinds in kind_to_kit follow the nature contract: uniform height / model_height, clamped.</summary>
         public static readonly string[] SpreadKinds = { "shrub", "weeds", "grass_patch", "hedge", "bamboo" };
         /// <summary>Kinds without a collider (walk through).</summary>
-        public static readonly string[] NoColliderKinds = { "weeds", "grass_patch" };
+        public static readonly string[] NoColliderKinds = { "weeds", "grass_patch", "tall_weeds", "vine_wall", "sunflower" };   // U2: walk-through summer weeds, wall vines, sunflowers
         /// <summary>Kinds with a trunk capsule instead of a bounds box.</summary>
-        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf" };
+        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf", "street_tree", "crape_myrtle" };   // U2: plaza street trees
     }
 }

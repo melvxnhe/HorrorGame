@@ -259,6 +259,102 @@
    0.333333
   ]
  },
+ "IW_Bldg_ClothBlue": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.72,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothGrey": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.67,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothPink": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.7,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothWhite": {
+  "albedo": null,
+  "color": [
+   0.82,
+   0.82,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "laundry: towels, shirts (light colours)",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothYellow": {
+  "albedo": null,
+  "color": [
+   0.92,
+   0.86,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_Concrete": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
   "color": [
@@ -338,6 +434,46 @@
   ],
   "transparent": 1.0
  },
+ "IW_Bldg_Crate": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.62,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "plastic crates (yellow-orange)",
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_DishWhite": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.8,
+   0.78
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "BS satellite dish",
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_Door": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
   "color": [
@@ -352,6 +488,26 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_DrumBlue": {
+  "albedo": null,
+  "color": [
+   0.36,
+   0.48,
+   0.62
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "steel drum / clutter of the back-land workshops",
+  "smoothness": 0.35,
   "tiling": [
    1,
    1
@@ -726,14 +882,14 @@
  "IW_Bldg_Galvalume": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
   "color": [
-   0.3,
-   0.31,
-   0.33
+   0.33,
+   0.34,
+   0.36
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
-  "metallic": 0.4,
+  "metallic": 0.15,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Normal.png",
   "smoothness": 0.4,
@@ -939,6 +1095,26 @@
   ],
   "transparent": 1.0
  },
+ "IW_Bldg_Pallet": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.56,
+   0.42
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "wooden pallets, ladders",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_PilotisFloor": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_PilotisFloor/Bldg_PilotisFloor_Color.png",
   "color": [
@@ -1018,6 +1194,45 @@
    1
   ]
  },
+ "IW_Bldg_PlantLeaf": {
+  "albedo": null,
+  "color": [
+   0.4,
+   0.55,
+   0.28
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "potted plant foliage (low-poly blob)",
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PlantLeafDark": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.44,
+   0.24
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_PlasterWhite": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
   "color": [
@@ -1035,6 +1250,26 @@
   "tiling": [
    0.25,
    0.25
+  ]
+ },
+ "IW_Bldg_Plywood": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.55,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "U2 r2: open-front workshop inside walls",
+  "smoothness": 0.15,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Bldg_Polycarbonate": {
@@ -1057,6 +1292,70 @@
    1
   ],
   "transparent": 0.45
+ },
+ "IW_Bldg_PorchLamp": {
+  "albedo": null,
+  "color": [
+   0.92,
+   0.9,
+   0.84
+  ],
+  "cutout": false,
+  "emission": [
+   0.95,
+   0.72,
+   0.42
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": true,
+  "normal": null,
+  "note": "entrance / porch / gate / back-door lamp (門灯), lit only in the night scene (night_only_emission)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PotTerracotta": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.43,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "plant pot, terracotta",
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PotWhite": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.79,
+   0.76
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "plant pot / planter, white plastic",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
  },
  "IW_Bldg_Rail": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Rail/Bldg_Rail_Color.png",
@@ -1178,6 +1477,44 @@
   "tiling": [
    1,
    1
+  ]
+ },
+ "IW_Bldg_SidingBlue": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   0.62,
+   0.69,
+   0.75
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.15,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Normal.png",
+  "smoothness": 0.35,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Bldg_SidingCream": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   0.86,
+   0.8,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.15,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Normal.png",
+  "smoothness": 0.35,
+  "tiling": [
+   0.5,
+   0.5
   ]
  },
  "IW_Bldg_SidingMetal": {
@@ -1305,6 +1642,26 @@
    0.606061
   ]
  },
+ "IW_Bldg_SolarCollector": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.34,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "solar water heater collector glazing (太陽熱温水器)",
+  "smoothness": 0.75,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_SteelBrown": {
   "albedo": null,
   "color": [
@@ -1400,6 +1757,26 @@
   "normal": null,
   "note": "convenience store, the brightest place at night (W§8)",
   "smoothness": 0.85,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_Sudare": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Sudare/Bldg_Sudare_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "sudare bamboo blind, UV in metres (1 m per tile)",
+  "smoothness": 0.1,
   "tiling": [
    1,
    1

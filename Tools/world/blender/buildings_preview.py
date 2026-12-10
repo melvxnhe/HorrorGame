@@ -47,6 +47,12 @@ VIEWS = {
     "r3_balcony": (381.7, 31.99, 1.6, 227.6, 16.8, 55.0),      # balcony slab, upstand, railing, sash sill of b_eastr_00
     "r3_pier": (35.4, -35.35, 1.6, 350.2, -11.2, 50.0),        # gate pier of b_lal_01: wall footing / capping / fence ends
     "r3_condo": (-185.33, -40.48, 1.6, 325.0, 31.5, 60.0),     # condo tower balcony bands and fins
+    # U2 fill pass (Tools/world/fill/buildings_U2.md): backs, balconies, back land with type J, eye height 1.6 m
+    "u2_backland": (51.71, -58.86, 1.6, 191.2, 4.0, 60.0),     # back land behind lane "lar": J workshop b_u2_j_009 and its neighbours
+    "u2_back_lar": (37.46, -58.14, 1.6, 11.2, 8.0, 60.0),      # back wall of the hip-tile house b_lar_03
+    "u2_back_shop": (156.99, -5.49, 1.6, 198.3, 8.0, 60.0),    # back of the Route 122 shop house b_r122n_08
+    "u2_apt_back": (45.82, -34.14, 1.6, 11.2, 8.0, 60.0),      # apartment b_r122s_03 from behind
+    "u2_balcony": (29.95, 72.21, 1.6, 137.0, 14.0, 60.0),      # front / balcony of b_mlse_05 from the mound lane
 }
 CAR_VIEWS = {"r2_lane", "r2_gate", "r2_mlse"}    # these views also place the layout cars (Prop_Instances.json FBX)
 

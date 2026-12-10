@@ -67,6 +67,23 @@ MATERIALS = {
     "IW_Nature_ShrineRoof": _m((0.22, 0.25, 0.24), smooth=0.25, metal=0.3),
     "IW_Nature_ToriiRed": _m((0.58, 0.20, 0.13), smooth=0.2),
     "IW_Nature_ShrineDark": _m((0.06, 0.05, 0.04), smooth=0.05),
+    # fill pass U2 (Tools/world/fill/PLAN.md nature): garden plants, crops, curtains, ivy (GARDEN cells), yard ground, pots
+    "IW_Nature_GardenAtlas": _m((1, 1, 1), tex("GardenAtlas"), cutout=True, smooth=0.1),
+    "IW_Nature_Yard": _m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08),
+    "IW_Nature_ConcretePad": _m((1, 1, 1), tex("ConcretePad"), tiling=(0.5, 0.5), smooth=0.12),
+    "IW_Nature_SoilDry": _m((1, 1, 1), tex("SoilDry"), tiling=(0.5, 0.5), smooth=0.05),
+    "IW_Nature_TreeGrate": _m((1, 1, 1), tex("TreeGrate"), smooth=0.25, metal=0.3),
+    "IW_Nature_Styrofoam": _m((0.76, 0.76, 0.72), smooth=0.1),
+    "IW_Nature_PotOrange": _m((0.66, 0.40, 0.24), smooth=0.35),
+    "IW_Nature_PotGreen": _m((0.38, 0.48, 0.34), smooth=0.35),
+    "IW_Nature_PotCream": _m((0.80, 0.78, 0.72), smooth=0.35),     # RESEARCH_U2 1: white / cream plastic #DCD8CC, dirtied
+    "IW_Nature_PotGrey": _m((0.54, 0.54, 0.52), smooth=0.3),       # grey #8A8A84
+    "IW_Nature_PlantGreen": _m((0.32, 0.44, 0.20), smooth=0.1),
+    "IW_Nature_GardenPole": _m((0.32, 0.50, 0.32), smooth=0.4),
+    "IW_Nature_Brick": _m((0.58, 0.38, 0.28), smooth=0.1),
+    # U2 round 2 (review nature S1): street / plaza trees get their own lighter leaves (U1 trees keep IW_Tree_LeafAtlas, 0.20)
+    "IW_Tree_StreetLeafAtlas": _m((1, 1, 1), tex("StreetLeafAtlas"), cutout=True, smooth=0.15),
+    "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
 }
 
 # Preview-only colour when a texture is absent / for wlib.mat viewport colour
@@ -76,6 +93,9 @@ PREVIEW_COLOR = {
     "IW_Nature_LeafLitter": (0.22, 0.17, 0.11), "IW_Nature_Soil": (0.24, 0.19, 0.13), "IW_Nature_DirtGrass": (0.28, 0.27, 0.19),
     "IW_Nature_Grass": (0.25, 0.32, 0.14), "IW_Nature_RetainingWall": (0.62, 0.62, 0.60), "IW_Nature_Plaque": (0.30, 0.24, 0.15),
     "IW_Nature_Stone": (0.50, 0.50, 0.48), "IW_Nature_ShrineWood": (0.30, 0.22, 0.16),
+    "IW_Nature_GardenAtlas": (0.30, 0.40, 0.18), "IW_Nature_Yard": (0.47, 0.44, 0.39), "IW_Nature_ConcretePad": (0.59, 0.59, 0.57),
+    "IW_Nature_SoilDry": (0.27, 0.21, 0.15), "IW_Nature_TreeGrate": (0.37, 0.34, 0.30),
+    "IW_Tree_StreetLeafAtlas": (0.30, 0.37, 0.12), "IW_Tree_StreetFoliageCore": (0.15, 0.20, 0.10),
 }
 
 
@@ -175,6 +195,11 @@ WEED = {i: ((i % 4) * 0.25 + 4.0 / 2048, (0.5 if i < 4 else 0.0) + 4.0 / 1024, (
         for i in range(8)}
 W_CRAB, W_FOXTAIL, W_FLEABANE, W_MUGWORT, W_DOKUDAMI, W_ROSETTE, W_MOSS, W_DRY = range(8)
 PLANT_GRASS, PLANT_WEEDS, PLANT_BAMBOO, PLANT_WILLOW = 0, 1, 2, 3
+# U2 Nature_GardenAtlas (2048 x 2048, 4 x 4 cells of 512; nature_fill_textures.py): cell i column i % 4, row i // 4 (row 0 = top)
+GARDEN = {i: ((i % 4) * 0.25 + 4.0 / 2048, 0.75 - (i // 4) * 0.25 + 4.0 / 2048, (i % 4) * 0.25 + 0.25 - 4.0 / 2048, 1.0 - (i // 4) * 0.25 - 4.0 / 2048)
+          for i in range(16)}
+(G_MARIGOLD, G_SALVIA, G_PETUNIA, G_BEDTOP, G_SUNHEAD, G_SUNLEAF, G_EGGPLANT, G_TOMATO, G_CUCUMBER, G_TARO, G_TALLWEED, G_TALLGRASS,
+ G_IVY, G_MGCURTAIN, G_GOYACURTAIN, G_NET) = range(16)
 # U1 round 2: the juniper quadrant holds two flame tufts in half-width cells (nature_textures.q_juniper)
 JUNIPER_TUFT = ((QUAD[LEAF_JUNIPER][0], QUAD[LEAF_JUNIPER][1], 0.75 - INSET, QUAD[LEAF_JUNIPER][3]),
                 (0.75 + INSET, QUAD[LEAF_JUNIPER][1], QUAD[LEAF_JUNIPER][2], QUAD[LEAF_JUNIPER][3]))
@@ -903,7 +928,7 @@ def _attach(rng, mb, limbs_pts, p, rc, r_br, sides, segs=3):
         branch(mb, rng, a, e, r0, r0 * 0.4, sides=sides, segs=max(segs, 3), bend=0.10, sag=0.04, t0=tg)
 
 
-def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False):
+def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False, trunk_r=None):
     """Zelkova (vase: many steep scaffolds fanning into a broom), round (camphor / oak: spreading dome) or cherry (low fork,
     few thick gnarled limbs spreading wide, flat umbrella crown, drooping outer clumps). W§3.4 / W§3.5 [V] species, form [I].
     low=True: crown starts lower (dense wood edge on the mound, reads as one dark mass, W§8)."""
@@ -923,6 +948,8 @@ def tree_broadleaf(mb, rng, base, H, R, style="zelkova", detail=1.0, low=False):
         ncl, rcf, flat = 36, 0.23, 0.8
     if low and style != "cherry":
         fork, cz, rz = 0.16 * H, 0.56 * H, 0.44 * H
+    if trunk_r is not None:          # U2 street tree: young planted trunk (fits the tree-grate opening); same random sequence
+        r_trunk = float(trunk_r)
     if not full:
         ncl = int(ncl * 0.8)        # mound wood (detail 0.5): still a dense dark mass over the pale wall at night (W§8)
     lean = Vector((rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), 0)) * H
@@ -1643,6 +1670,31 @@ KIND_TO_KIT = {
     "weeds": {"pieces": ["Tree_Weeds"]},
     "grass_patch": {"pieces": ["Tree_GrassPatch"]},
     "potted": {"pieces": ["Tree_Potted_0", "Tree_Potted_1", "Tree_Potted_2", "Tree_Potted_3"], "scale_clamp": [0.75, 1.3]},
+    # fill pass U2 (nature_fill.py, nature_U2.md "How to place"). Extra keys are notes for the layout owner (the Unity builder
+    # reads pieces + scale_clamp only): segment = tile length along local X at scale 1 (tile pitch = segment x scale),
+    # model heights per piece in `kit`; collider = what the lead should give the kind (IwWorldConfig NoColliderKinds / TrunkKinds).
+    "flower_bed": {"pieces": ["Tree_FlowerBed", "Tree_FlowerBed_B"], "scale_clamp": [0.85, 1.2], "segment": 1.0,
+                   "collider": "box", "note": "1 m bed along local X, 0.6 m deep, front -Y; tile like hedge; height 0.5-0.65"},
+    "green_curtain": {"pieces": ["Tree_GreenCurtain", "Tree_GreenCurtain_B"], "scale_clamp": [0.9, 1.12], "collider": "box",
+                      "note": "1.8 m wide net plane at local y = 0, front -Y; back (+Y) 0.15-0.3 m from the house wall, facing = wall's outward bearing; height 2.2-2.5"},
+    "crop_row": {"pieces": ["Tree_CropRow", "Tree_CropRow_B", "Tree_CropRow_C", "Tree_CropRow_Taro"], "scale_clamp": [0.85, 1.15],
+                 "segment": 3.0, "collider": "box",
+                 "note": "3 m row along local X on a ridge line (nature_baked_ids.json vegetable_ridges, planted: false); facing = ridge direction + 90"},
+    "sunflower": {"pieces": ["Tree_Sunflower"], "scale_clamp": [0.8, 1.15], "collider": "none",
+                  "note": "clump radius 0.4 m; heads nod to the front (-Y): facing about 90 (east, as real August heads) or towards the walk route; height 1.6-2.2"},
+    "tall_weeds": {"pieces": ["Tree_TallWeeds", "Tree_TallWeeds_B"], "scale_clamp": [0.6, 1.3], "collider": "none",
+                   "note": "A: patch radius 1 m, B (U2 round 2): dense foxtail / mugwort mat radius 1.5 m, taller rim; radius = scale x (1.0 | 1.5); 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25"},
+    "street_tree": {"pieces": ["Tree_StreetTree", "Tree_StreetTree_B"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
+                    "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova 7.5 m / dogwood 4.6 m"},
+    # U2 round 2 (review nature S1): crape myrtle in pink August bloom, its own kind so the street_tree variants keep their pieces
+    "crape_myrtle": {"pieces": ["Tree_StreetTree_C"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
+                     "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"},
+    "vine_wall": {"pieces": ["Tree_VineWall"], "scale_clamp": [0.7, 1.3], "collider": "none",
+                  "note": "origin on the wall foot line (wall face = local y 0), facing = the wall face's outward bearing; 2 m wide at scale 1; height 1.6-2.6"},
+    "garden_mix": {"pieces": ["Tree_GardenMix", "Tree_GardenMix_B"], "scale_clamp": [0.8, 1.25], "collider": "box",
+                   "note": "front-garden corner, radius 0.75 m; height 0.9-1.4"},
+    "potted_cluster": {"pieces": ["Tree_PottedCluster", "Tree_PottedCluster_B", "Tree_PottedCluster_C"], "scale_clamp": [0.85, 1.15],
+                       "collider": "box", "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; height = model height"},
 }
 
 

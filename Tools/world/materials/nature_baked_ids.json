@@ -1,5 +1,5 @@
 {
- "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, clamped to scale_clamp when present. baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, trunk_radius, collider_height; the Unity builder adds them under World/Vegetation). Rebuild: Tools/world/blender/nature_build.py",
+ "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, clamped to scale_clamp when present (U2 kinds also carry segment / collider / note for the layout owner and the lead). vegetable_ridges (U2) = per vegetable_plot lot the tilled ridge lines of Nature_Ground (a, b = [x, z] ends, top = ridge top height, planted = low greens already on it; put crop_row items on the free ones). baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, trunk_radius, collider_height; the Unity builder adds them under World/Vegetation). Rebuild: Tools/world/blender/nature_build.py",
  "baked_ids": [
   "v_broadleaf_001",
   "v_broadleaf_002",
@@ -983,7 +983,2055 @@
     0.75,
     1.3
    ]
+  },
+  "flower_bed": {
+   "pieces": [
+    "Tree_FlowerBed",
+    "Tree_FlowerBed_B"
+   ],
+   "scale_clamp": [
+    0.85,
+    1.2
+   ],
+   "segment": 1.0,
+   "collider": "box",
+   "note": "1 m bed along local X, 0.6 m deep, front -Y; tile like hedge; height 0.5-0.65"
+  },
+  "green_curtain": {
+   "pieces": [
+    "Tree_GreenCurtain",
+    "Tree_GreenCurtain_B"
+   ],
+   "scale_clamp": [
+    0.9,
+    1.12
+   ],
+   "collider": "box",
+   "note": "1.8 m wide net plane at local y = 0, front -Y; back (+Y) 0.15-0.3 m from the house wall, facing = wall's outward bearing; height 2.2-2.5"
+  },
+  "crop_row": {
+   "pieces": [
+    "Tree_CropRow",
+    "Tree_CropRow_B",
+    "Tree_CropRow_C",
+    "Tree_CropRow_Taro"
+   ],
+   "scale_clamp": [
+    0.85,
+    1.15
+   ],
+   "segment": 3.0,
+   "collider": "box",
+   "note": "3 m row along local X on a ridge line (nature_baked_ids.json vegetable_ridges, planted: false); facing = ridge direction + 90"
+  },
+  "sunflower": {
+   "pieces": [
+    "Tree_Sunflower"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.15
+   ],
+   "collider": "none",
+   "note": "clump radius 0.4 m; heads nod to the front (-Y): facing about 90 (east, as real August heads) or towards the walk route; height 1.6-2.2"
+  },
+  "tall_weeds": {
+   "pieces": [
+    "Tree_TallWeeds",
+    "Tree_TallWeeds_B"
+   ],
+   "scale_clamp": [
+    0.6,
+    1.3
+   ],
+   "collider": "none",
+   "note": "A: patch radius 1 m, B (U2 round 2): dense foxtail / mugwort mat radius 1.5 m, taller rim; radius = scale x (1.0 | 1.5); 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25"
+  },
+  "street_tree": {
+   "pieces": [
+    "Tree_StreetTree",
+    "Tree_StreetTree_B"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.2
+   ],
+   "collider": "trunk",
+   "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova 7.5 m / dogwood 4.6 m"
+  },
+  "crape_myrtle": {
+   "pieces": [
+    "Tree_StreetTree_C"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.2
+   ],
+   "collider": "trunk",
+   "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"
+  },
+  "vine_wall": {
+   "pieces": [
+    "Tree_VineWall"
+   ],
+   "scale_clamp": [
+    0.7,
+    1.3
+   ],
+   "collider": "none",
+   "note": "origin on the wall foot line (wall face = local y 0), facing = the wall face's outward bearing; 2 m wide at scale 1; height 1.6-2.6"
+  },
+  "garden_mix": {
+   "pieces": [
+    "Tree_GardenMix",
+    "Tree_GardenMix_B"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.25
+   ],
+   "collider": "box",
+   "note": "front-garden corner, radius 0.75 m; height 0.9-1.4"
+  },
+  "potted_cluster": {
+   "pieces": [
+    "Tree_PottedCluster",
+    "Tree_PottedCluster_B",
+    "Tree_PottedCluster_C"
+   ],
+   "scale_clamp": [
+    0.85,
+    1.15
+   ],
+   "collider": "box",
+   "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; height = model height"
   }
+ },
+ "vegetable_ridges": {
+  "lot_r122n_00": [
+   {
+    "a": [
+     57.487,
+     -3.297
+    ],
+    "b": [
+     59.664,
+     7.686
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     56.604,
+     -3.121
+    ],
+    "b": [
+     58.781,
+     7.862
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     55.721,
+     -2.946
+    ],
+    "b": [
+     57.898,
+     8.037
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     54.839,
+     -2.77
+    ],
+    "b": [
+     57.015,
+     8.213
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     53.956,
+     -2.595
+    ],
+    "b": [
+     56.133,
+     8.388
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     53.073,
+     -2.419
+    ],
+    "b": [
+     55.25,
+     8.564
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     52.19,
+     -2.244
+    ],
+    "b": [
+     54.367,
+     8.739
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     51.308,
+     -2.068
+    ],
+    "b": [
+     53.484,
+     8.915
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     50.425,
+     -1.893
+    ],
+    "b": [
+     52.602,
+     9.09
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     49.542,
+     -1.717
+    ],
+    "b": [
+     51.719,
+     9.265
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     48.66,
+     -1.542
+    ],
+    "b": [
+     50.836,
+     9.441
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_r122s_07": [
+   {
+    "a": [
+     94.973,
+     -23.583
+    ],
+    "b": [
+     92.677,
+     -35.156
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     95.856,
+     -23.758
+    ],
+    "b": [
+     93.559,
+     -35.331
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     96.739,
+     -23.933
+    ],
+    "b": [
+     94.442,
+     -35.506
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     97.621,
+     -24.108
+    ],
+    "b": [
+     95.325,
+     -35.681
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     98.504,
+     -24.284
+    ],
+    "b": [
+     96.208,
+     -35.857
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     99.387,
+     -24.459
+    ],
+    "b": [
+     97.091,
+     -36.032
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     100.27,
+     -24.634
+    ],
+    "b": [
+     97.973,
+     -36.207
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     101.153,
+     -24.809
+    ],
+    "b": [
+     98.856,
+     -36.382
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     102.035,
+     -24.984
+    ],
+    "b": [
+     99.739,
+     -36.557
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     102.918,
+     -25.16
+    ],
+    "b": [
+     100.622,
+     -36.733
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     103.801,
+     -25.335
+    ],
+    "b": [
+     101.505,
+     -36.908
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_p2nw_00": [
+   {
+    "a": [
+     160.274,
+     -65.059
+    ],
+    "b": [
+     167.616,
+     -75.546
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     161.011,
+     -64.542
+    ],
+    "b": [
+     168.353,
+     -75.029
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     161.748,
+     -64.026
+    ],
+    "b": [
+     169.09,
+     -74.513
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     162.485,
+     -63.509
+    ],
+    "b": [
+     169.827,
+     -73.996
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     163.222,
+     -62.992
+    ],
+    "b": [
+     170.564,
+     -73.479
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     163.959,
+     -62.476
+    ],
+    "b": [
+     171.301,
+     -72.963
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     164.696,
+     -61.959
+    ],
+    "b": [
+     172.037,
+     -72.446
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     165.433,
+     -61.443
+    ],
+    "b": [
+     172.774,
+     -71.929
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_p2nw_04": [
+   {
+    "a": [
+     270.016,
+     -3.841
+    ],
+    "b": [
+     262.674,
+     6.646
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     269.278,
+     -4.357
+    ],
+    "b": [
+     261.938,
+     6.129
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     268.541,
+     -4.873
+    ],
+    "b": [
+     261.201,
+     5.612
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     267.804,
+     -5.389
+    ],
+    "b": [
+     260.464,
+     5.095
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     267.066,
+     -5.905
+    ],
+    "b": [
+     259.727,
+     4.578
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     266.329,
+     -6.421
+    ],
+    "b": [
+     258.99,
+     4.062
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     265.592,
+     -6.937
+    ],
+    "b": [
+     258.254,
+     3.545
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     264.855,
+     -7.453
+    ],
+    "b": [
+     257.517,
+     3.028
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_p1sl_00": [
+   {
+    "a": [
+     -33.81,
+     -20.228
+    ],
+    "b": [
+     -24.02,
+     -20.513
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -33.785,
+     -19.328
+    ],
+    "b": [
+     -23.994,
+     -19.613
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.759,
+     -18.429
+    ],
+    "b": [
+     -23.968,
+     -18.714
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.733,
+     -17.529
+    ],
+    "b": [
+     -23.943,
+     -17.814
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -33.707,
+     -16.629
+    ],
+    "b": [
+     -23.917,
+     -16.914
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.682,
+     -15.73
+    ],
+    "b": [
+     -23.891,
+     -16.015
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.656,
+     -14.83
+    ],
+    "b": [
+     -23.866,
+     -15.115
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -33.63,
+     -13.93
+    ],
+    "b": [
+     -23.84,
+     -14.216
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.604,
+     -13.031
+    ],
+    "b": [
+     -23.814,
+     -13.316
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -33.579,
+     -12.131
+    ],
+    "b": [
+     -23.788,
+     -12.416
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_002": [
+   {
+    "a": [
+     141.405,
+     -69.964
+    ],
+    "b": [
+     150.797,
+     -63.681
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     140.904,
+     -69.216
+    ],
+    "b": [
+     150.296,
+     -62.933
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     140.403,
+     -68.468
+    ],
+    "b": [
+     149.796,
+     -62.185
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     139.902,
+     -67.72
+    ],
+    "b": [
+     149.295,
+     -61.438
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     139.402,
+     -66.973
+    ],
+    "b": [
+     148.794,
+     -60.69
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     138.901,
+     -66.225
+    ],
+    "b": [
+     148.293,
+     -59.942
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     138.4,
+     -65.477
+    ],
+    "b": [
+     147.793,
+     -59.194
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     137.899,
+     -64.729
+    ],
+    "b": [
+     147.292,
+     -58.446
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     137.399,
+     -63.981
+    ],
+    "b": [
+     146.791,
+     -57.698
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     136.898,
+     -63.233
+    ],
+    "b": [
+     146.29,
+     -56.951
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     136.397,
+     -62.486
+    ],
+    "b": [
+     145.79,
+     -56.203
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_028": [
+   {
+    "a": [
+     58.922,
+     60.717
+    ],
+    "b": [
+     65.355,
+     66.718
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     58.308,
+     61.375
+    ],
+    "b": [
+     64.741,
+     67.376
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     57.694,
+     62.033
+    ],
+    "b": [
+     64.127,
+     68.034
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     57.08,
+     62.691
+    ],
+    "b": [
+     63.513,
+     68.692
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     56.466,
+     63.349
+    ],
+    "b": [
+     62.899,
+     69.35
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     55.852,
+     64.007
+    ],
+    "b": [
+     62.284,
+     70.008
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     55.238,
+     64.665
+    ],
+    "b": [
+     61.67,
+     70.666
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_035": [
+   {
+    "a": [
+     -4.651,
+     -74.408
+    ],
+    "b": [
+     6.65,
+     -74.733
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -4.625,
+     -73.508
+    ],
+    "b": [
+     6.675,
+     -73.834
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.6,
+     -72.608
+    ],
+    "b": [
+     6.701,
+     -72.934
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.575,
+     -71.709
+    ],
+    "b": [
+     6.726,
+     -72.034
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -4.549,
+     -70.809
+    ],
+    "b": [
+     6.751,
+     -71.135
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.524,
+     -69.909
+    ],
+    "b": [
+     6.777,
+     -70.235
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.498,
+     -69.01
+    ],
+    "b": [
+     6.802,
+     -69.335
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -4.473,
+     -68.11
+    ],
+    "b": [
+     6.827,
+     -68.436
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.448,
+     -67.211
+    ],
+    "b": [
+     6.853,
+     -67.536
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -4.422,
+     -66.311
+    ],
+    "b": [
+     6.878,
+     -66.636
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -4.397,
+     -65.411
+    ],
+    "b": [
+     6.904,
+     -65.737
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_068": [
+   {
+    "a": [
+     58.638,
+     -57.633
+    ],
+    "b": [
+     51.965,
+     -56.307
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     58.463,
+     -58.516
+    ],
+    "b": [
+     51.79,
+     -57.19
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     58.288,
+     -59.399
+    ],
+    "b": [
+     51.615,
+     -58.073
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     58.114,
+     -60.282
+    ],
+    "b": [
+     51.441,
+     -58.956
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     57.939,
+     -61.165
+    ],
+    "b": [
+     51.266,
+     -59.839
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     57.765,
+     -62.048
+    ],
+    "b": [
+     51.092,
+     -60.721
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_072": [
+   {
+    "a": [
+     91.137,
+     -80.946
+    ],
+    "b": [
+     92.463,
+     -74.273
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     90.255,
+     -80.77
+    ],
+    "b": [
+     91.581,
+     -74.097
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     89.372,
+     -80.594
+    ],
+    "b": [
+     90.698,
+     -73.921
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     88.489,
+     -80.418
+    ],
+    "b": [
+     89.815,
+     -73.745
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     87.607,
+     -80.242
+    ],
+    "b": [
+     88.933,
+     -73.569
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     86.724,
+     -80.066
+    ],
+    "b": [
+     88.05,
+     -73.393
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_080": [
+   {
+    "a": [
+     15.163,
+     20.307
+    ],
+    "b": [
+     19.044,
+     23.918
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     14.549,
+     20.965
+    ],
+    "b": [
+     18.429,
+     24.575
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     13.935,
+     21.623
+    ],
+    "b": [
+     17.814,
+     25.233
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     13.321,
+     22.281
+    ],
+    "b": [
+     17.199,
+     25.89
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_081": [
+   {
+    "a": [
+     -22.198,
+     -51.16
+    ],
+    "b": [
+     -22.393,
+     -57.961
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -21.298,
+     -51.187
+    ],
+    "b": [
+     -21.494,
+     -57.987
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -20.398,
+     -51.213
+    ],
+    "b": [
+     -20.594,
+     -58.014
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -19.499,
+     -51.239
+    ],
+    "b": [
+     -19.694,
+     -58.04
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     -18.599,
+     -51.266
+    ],
+    "b": [
+     -18.795,
+     -58.066
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     -17.7,
+     -51.292
+    ],
+    "b": [
+     -17.895,
+     -58.092
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_084": [
+   {
+    "a": [
+     1.974,
+     24.807
+    ],
+    "b": [
+     0.946,
+     19.604
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     2.856,
+     24.632
+    ],
+    "b": [
+     1.829,
+     19.429
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     3.739,
+     24.456
+    ],
+    "b": [
+     2.712,
+     19.254
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     4.622,
+     24.281
+    ],
+    "b": [
+     3.594,
+     19.078
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_085": [
+   {
+    "a": [
+     31.557,
+     28.587
+    ],
+    "b": [
+     35.168,
+     24.706
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     32.215,
+     29.201
+    ],
+    "b": [
+     35.825,
+     25.321
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     32.873,
+     29.815
+    ],
+    "b": [
+     36.483,
+     25.936
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     33.531,
+     30.429
+    ],
+    "b": [
+     37.14,
+     26.551
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_089": [
+   {
+    "a": [
+     128.557,
+     -11.223
+    ],
+    "b": [
+     123.354,
+     -10.187
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     128.383,
+     -12.106
+    ],
+    "b": [
+     123.179,
+     -11.07
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     128.208,
+     -12.989
+    ],
+    "b": [
+     123.005,
+     -11.953
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     128.033,
+     -13.871
+    ],
+    "b": [
+     122.83,
+     -12.836
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_090": [
+   {
+    "a": [
+     89.193,
+     -68.527
+    ],
+    "b": [
+     94.396,
+     -69.563
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     89.367,
+     -67.644
+    ],
+    "b": [
+     94.571,
+     -68.68
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     89.542,
+     -66.761
+    ],
+    "b": [
+     94.745,
+     -67.797
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     89.717,
+     -65.879
+    ],
+    "b": [
+     94.92,
+     -66.914
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_091": [
+   {
+    "a": [
+     95.117,
+     -63.388
+    ],
+    "b": [
+     96.443,
+     -56.715
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     94.234,
+     -63.213
+    ],
+    "b": [
+     95.56,
+     -56.54
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     93.351,
+     -63.038
+    ],
+    "b": [
+     94.677,
+     -56.365
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     92.468,
+     -62.864
+    ],
+    "b": [
+     93.794,
+     -56.191
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     91.585,
+     -62.689
+    ],
+    "b": [
+     92.911,
+     -56.016
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     90.702,
+     -62.515
+    ],
+    "b": [
+     92.029,
+     -55.842
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_098": [
+   {
+    "a": [
+     46.913,
+     42.057
+    ],
+    "b": [
+     50.794,
+     45.668
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     46.299,
+     42.715
+    ],
+    "b": [
+     50.179,
+     46.325
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     45.685,
+     43.373
+    ],
+    "b": [
+     49.564,
+     46.983
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     45.071,
+     44.031
+    ],
+    "b": [
+     48.949,
+     47.64
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_099": [
+   {
+    "a": [
+     38.913,
+     53.307
+    ],
+    "b": [
+     42.794,
+     56.918
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     38.299,
+     53.965
+    ],
+    "b": [
+     42.179,
+     57.575
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     37.685,
+     54.623
+    ],
+    "b": [
+     41.564,
+     58.233
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     37.071,
+     55.281
+    ],
+    "b": [
+     40.949,
+     58.89
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_114": [
+   {
+    "a": [
+     374.071,
+     38.535
+    ],
+    "b": [
+     369.733,
+     35.494
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     374.587,
+     37.798
+    ],
+    "b": [
+     370.25,
+     34.757
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     375.103,
+     37.061
+    ],
+    "b": [
+     370.766,
+     34.02
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     375.619,
+     36.323
+    ],
+    "b": [
+     371.282,
+     33.282
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_115": [
+   {
+    "a": [
+     352.64,
+     73.115
+    ],
+    "b": [
+     348.294,
+     70.074
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     353.155,
+     72.377
+    ],
+    "b": [
+     348.811,
+     69.337
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     353.67,
+     71.639
+    ],
+    "b": [
+     349.327,
+     68.6
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     354.186,
+     70.902
+    ],
+    "b": [
+     349.843,
+     67.863
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_124": [
+   {
+    "a": [
+     370.571,
+     43.535
+    ],
+    "b": [
+     366.233,
+     40.494
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     371.087,
+     42.798
+    ],
+    "b": [
+     366.75,
+     39.757
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     371.603,
+     42.061
+    ],
+    "b": [
+     367.266,
+     39.02
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     372.119,
+     41.323
+    ],
+    "b": [
+     367.782,
+     38.282
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_128": [
+   {
+    "a": [
+     75.467,
+     -30.827
+    ],
+    "b": [
+     76.503,
+     -25.624
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     74.584,
+     -30.652
+    ],
+    "b": [
+     75.62,
+     -25.449
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     73.702,
+     -30.477
+    ],
+    "b": [
+     74.737,
+     -25.274
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     72.819,
+     -30.301
+    ],
+    "b": [
+     73.855,
+     -25.098
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_131": [
+   {
+    "a": [
+     228.429,
+     -17.535
+    ],
+    "b": [
+     232.767,
+     -14.494
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     227.913,
+     -16.798
+    ],
+    "b": [
+     232.25,
+     -13.757
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     227.397,
+     -16.061
+    ],
+    "b": [
+     231.734,
+     -13.02
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     226.881,
+     -15.323
+    ],
+    "b": [
+     231.218,
+     -12.282
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ],
+  "lot_u2_396": [
+   {
+    "a": [
+     31.744,
+     34.137
+    ],
+    "b": [
+     36.724,
+     38.769
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     31.131,
+     34.796
+    ],
+    "b": [
+     36.11,
+     39.427
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     30.518,
+     35.455
+    ],
+    "b": [
+     35.496,
+     40.085
+    ],
+    "top": 0.2,
+    "planted": false
+   }
+  ],
+  "lot_u2_404": [
+   {
+    "a": [
+     47.332,
+     49.453
+    ],
+    "b": [
+     42.691,
+     54.426
+    ],
+    "top": 0.2,
+    "planted": true
+   },
+   {
+    "a": [
+     46.674,
+     48.839
+    ],
+    "b": [
+     42.033,
+     53.812
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     46.015,
+     48.226
+    ],
+    "b": [
+     41.374,
+     53.199
+    ],
+    "top": 0.2,
+    "planted": false
+   },
+   {
+    "a": [
+     45.357,
+     47.612
+    ],
+    "b": [
+     40.716,
+     52.585
+    ],
+    "top": 0.2,
+    "planted": true
+   }
+  ]
  },
  "kit": {
   "Tree_JuniperColumn": {
@@ -1113,6 +3161,174 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_3.fbx",
    "kind": "potted",
    "note": "planter, strings to a bar, morning glory climbing"
+  },
+  "Tree_FlowerBed": {
+   "tris": 134,
+   "model_height": 0.636,
+   "model_radius": 0.73,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed.fbx",
+   "kind": "flower_bed",
+   "note": "1 m bed segment in a brick edging, marigold / petunia / salvia; tiles along X"
+  },
+  "Tree_FlowerBed_B": {
+   "tris": 118,
+   "model_height": 0.536,
+   "model_radius": 0.816,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_B.fbx",
+   "kind": "flower_bed",
+   "note": "1 m informal flower strip (fence / wall foot), no edging; tiles along X"
+  },
+  "Tree_GreenCurtain": {
+   "tris": 368,
+   "model_height": 2.432,
+   "model_radius": 1.256,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain.fbx",
+   "kind": "green_curtain",
+   "note": "morning-glory green curtain on a net, 1.8 x 2.2 m, planters at the foot"
+  },
+  "Tree_GreenCurtain_B": {
+   "tris": 396,
+   "model_height": 2.408,
+   "model_radius": 1.233,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain_B.fbx",
+   "kind": "green_curtain",
+   "note": "goya green curtain on a net, 1.8 x 2.2 m, styrofoam planters"
+  },
+  "Tree_CropRow": {
+   "tris": 296,
+   "model_height": 1.851,
+   "model_radius": 1.794,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow.fbx",
+   "kind": "crop_row",
+   "note": "3 m row of tomatoes on an A-frame of garden poles"
+  },
+  "Tree_CropRow_B": {
+   "tris": 140,
+   "model_height": 1.0,
+   "model_radius": 1.671,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_B.fbx",
+   "kind": "crop_row",
+   "note": "3 m row of eggplants on stakes"
+  },
+  "Tree_CropRow_C": {
+   "tris": 304,
+   "model_height": 2.182,
+   "model_radius": 1.686,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_C.fbx",
+   "kind": "crop_row",
+   "note": "3 m row of cucumbers on a net between poles"
+  },
+  "Tree_CropRow_Taro": {
+   "tris": 80,
+   "model_height": 1.285,
+   "model_radius": 1.744,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Taro.fbx",
+   "kind": "crop_row",
+   "note": "3 m row of taro clumps"
+  },
+  "Tree_Sunflower": {
+   "tris": 522,
+   "model_height": 2.041,
+   "model_radius": 0.588,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower.fbx",
+   "kind": "sunflower",
+   "note": "clump of 3-5 sunflowers 1.6-2.0 m, heads nod to -Y"
+  },
+  "Tree_TallWeeds": {
+   "tris": 494,
+   "model_height": 0.972,
+   "model_radius": 1.246,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds.fbx",
+   "kind": "tall_weeds",
+   "note": "empty-lot summer weeds 0.6-1.1 m, patch radius 1 m"
+  },
+  "Tree_TallWeeds_B": {
+   "tris": 1068,
+   "model_height": 1.063,
+   "model_radius": 1.76,
+   "lod1_tris": 320,
+   "lod1_q": 0.3,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds_B.fbx",
+   "kind": "tall_weeds",
+   "note": "U2 r2: dense empty-lot weed mat, radius 1.5 m, foxtail / mugwort layer under tall stalks"
+  },
+  "Tree_StreetTree": {
+   "tris": 5854,
+   "model_height": 8.222,
+   "model_radius": 4.597,
+   "lod1_tris": 858,
+   "lod1_q": 0.3,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree.fbx",
+   "kind": "street_tree",
+   "note": "young zelkova 7.5 m in a 1.2 m cast-iron tree grate"
+  },
+  "Tree_StreetTree_B": {
+   "tris": 5262,
+   "model_height": 5.058,
+   "model_radius": 3.037,
+   "lod1_tris": 778,
+   "lod1_q": 0.3,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_B.fbx",
+   "kind": "street_tree",
+   "note": "dogwood 4.6 m in a 1.2 m cast-iron tree grate"
+  },
+  "Tree_StreetTree_C": {
+   "tris": 5550,
+   "model_height": 4.687,
+   "model_radius": 2.839,
+   "lod1_tris": 778,
+   "lod1_q": 0.3,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_C.fbx",
+   "kind": "crape_myrtle",
+   "note": "U2 r2: crape myrtle 4.2 m in pink bloom, 1.2 m tree grate"
+  },
+  "Tree_VineWall": {
+   "tris": 350,
+   "model_height": 2.195,
+   "model_radius": 1.304,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall.fbx",
+   "kind": "vine_wall",
+   "note": "ivy patch 2 m wide on a wall face (local y = 0), grows to -Y"
+  },
+  "Tree_GardenMix": {
+   "tris": 878,
+   "model_height": 1.178,
+   "model_radius": 0.994,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix.fbx",
+   "kind": "garden_mix",
+   "note": "front-garden mix 1.5 m: shrub, rocks, flowers, moss"
+  },
+  "Tree_GardenMix_B": {
+   "tris": 878,
+   "model_height": 0.953,
+   "model_radius": 0.907,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_B.fbx",
+   "kind": "garden_mix",
+   "note": "front-garden mix 1.5 m, lower shrub"
+  },
+  "Tree_PottedCluster": {
+   "tris": 436,
+   "model_height": 0.694,
+   "model_radius": 0.749,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster.fbx",
+   "kind": "potted_cluster",
+   "note": "6 pots + styrofoam box of green onions, 1.3 x 0.5 m"
+  },
+  "Tree_PottedCluster_B": {
+   "tris": 268,
+   "model_height": 1.26,
+   "model_radius": 0.77,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_B.fbx",
+   "kind": "potted_cluster",
+   "note": "3 pots + styrofoam box with a staked tomato"
+  },
+  "Tree_PottedCluster_C": {
+   "tris": 622,
+   "model_height": 0.727,
+   "model_radius": 0.822,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_C.fbx",
+   "kind": "potted_cluster",
+   "note": "8 items, back row on a low plank stand"
   }
  },
  "chunks": {
@@ -1133,32 +3349,34 @@
    }
   },
   "Nature_Ground": {
-   "tris": 7636
+   "tris": 66186,
+   "decal_tris": 49173
   },
   "Nature_Weeds": {
-   "tris": 80692,
+   "tris": 127560,
    "groups": {
     "railway": 1193,
     "lots": 730,
-    "walls": 207,
-    "yard_walls": 276,
-    "edge": 686,
-    "edge_joint": 251,
-    "back": 458,
-    "kerb": 244,
-    "kerb_moss": 116,
-    "poles": 46
+    "walls": 1730,
+    "yard_walls": 354,
+    "edge": 699,
+    "edge_joint": 254,
+    "back": 463,
+    "kerb_moss": 133,
+    "kerb": 219,
+    "poles": 47
    },
    "site": {
-    "flat_cards": 1763,
-    "flat_lifted": 807,
-    "moved_out": 104,
-    "skip_car": 111,
-    "skip_inside": 106,
-    "skip_solid": 11,
-    "snapped": 5372
+    "flat_cards": 2972,
+    "flat_lifted": 1530,
+    "moved_out": 122,
+    "skip_car": 106,
+    "skip_inside": 133,
+    "skip_pit": 2,
+    "skip_solid": 8,
+    "snapped": 8800
    }
   }
  },
- "chunk_tris_total": 251521
+ "chunk_tris_total": 356939
 }

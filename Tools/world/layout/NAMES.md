@@ -26,11 +26,15 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | 人形の松葉屋 | invented doll shop (人形の○○ style) |
 | 人形の翠華 | invented; doll shop |
 | 人形工房 千萩 | invented; doll workshop |
+| 佐野設備 | invented; small back-land business office (U2) |
+| 北村板金 | invented; small back-land business office (U2) |
 | 和菓子 松乃井 | invented; sweets shop |
 | 喫茶 松風 | invented; coffee shop |
 | 喫茶ひぐらし | invented; small café on the ground floor |
 | 大和屋豆腐店 | invented; tofu shop |
+| 大島自動車整備 | invented; small back-land business office (U2) |
 | 岡野塗装 | invented; painter |
+| 岩崎造園 | invented; small back-land business office (U2) |
 | 手芸の小鳩 | invented; craft shop |
 | 楠田工務店 | invented builder; old raised characters on the facade |
 | 理容カワセ | invented; barber |

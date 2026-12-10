@@ -28,7 +28,8 @@ from geom import (Frame, Poly, bdir, bearing_of, fillet, norm_b, point_in_poly, 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT_JSON = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
 SEED = 20261208
-VERSION = 5          # 4 = U1 r2 car clearance (parked cars clear of buildings, kerbs, plants); 5 = U1 r3 prop clearance
+VERSION = 6          # 6 = U2 fill pass (fill_u2.py: back land, fronts, plaza, roadside, lots; Tools/world/fill/layout_U2.md)
+                     # 4 = U1 r2 car clearance (parked cars clear of buildings, kerbs, plants); 5 = U1 r3 prop clearance
                      # (bicycles, wall props, mirrors, signal arms clear of buildings / walls; Tools/world/upgrade/layout_U1.md)
 
 
@@ -1724,6 +1725,8 @@ def main():
     build_stop_signs()
     fix_car_clearance()
     fix_prop_clearance()
+    import fill_u2                      # U2 fill pass: appends only (and moves three v5 props off a pavement / spawn)
+    u2stats = fill_u2.run(sys.modules[__name__])
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
@@ -1752,7 +1755,11 @@ def main():
                            "cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md).",
                            "v5 (U1 r3 prop clearance): bicycles, gas cylinders, water heaters, garbage nets, mirrors, signal "
                            "arms and other kit props nudged clear of buildings (eaves, canopies), walls and poles (field "
-                           "u1r3_nudge; check_clearance.py checks every prop)."],
+                           "u1r3_nudge; check_clearance.py checks every prop).",
+                           "v6 (U2 fill pass, fill_u2.py): back-land plots (infill houses, type J workshops, monthly car "
+                           "parks, vegetable plots, gardens, yards, plot-divider walls), dressing on every core front, the "
+                           "plaza / hall forecourt furniture, roadside furniture, lot contents; every v5 id kept; items "
+                           "carry u2: true (Tools/world/fill/layout_U2.md)."],
                  "core_polygon": [r2(p_) for p_ in CORE_POLY], "walk_route_length_m": round(route_len(walk), 1),
                  "walk_route_2_length_m": round(route_len(walk2), 1),
                  "frames": {"route122": {"origin": r2(F122.o), "bearing": round(F122.b, 3)},

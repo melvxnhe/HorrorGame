@@ -48,6 +48,9 @@ The per-car line `fix` is the smallest single nudge that clears ALL its mesh / p
   /home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --json /tmp/clearance.json
   /home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --as-piece pr_minivan_007=Prop_Car_Hatch    # what-if
   /home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py --suggest      # + smallest clearing nudge per failing car
+U2 (fill pass): a kit with no exported collider yet (the new U2 kits while the streets owner builds them) gets its box from
+Tools/world/layout/kit_sizes.KIT_SIZE (PLAN.md sizes), so its box test runs before the FBX exists; the mesh test needs the FBX.
+Wheel stops are skipped like lock plates; tall weeds and wall vines like weeds.
 Runs in about 25 s for every car, prop and lamp (imports the Bldg_*, Streets_* and Nature_Ground chunks; no render); exit 1 on
 any car, prop or lamp hit.
 """
@@ -64,16 +67,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "Tools", "world", "blender"))
 import wlib  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "Tools", "world", "layout"))
+import kit_sizes as KS  # noqa: E402  (U2: footprint table shared with check_walkable.py; boxes for kits without an exported collider)
 import bpy  # noqa: E402
 import mathutils  # noqa: E402
 
 KIT_DIR = wlib.KIT_DIR
 WORLD_DIR = wlib.WORLD_DIR
-CAR_KITS = ("Prop_KeiCar", "Prop_Minivan", "Prop_Car")
+CAR_KITS = ("Prop_KeiCar", "Prop_Minivan", "Prop_Car_")   # U2: "Prop_Car_" so Prop_Carport is not a car
 BODY_Z = (0.3, 1.2)                 # body band above the car base (REVIEW_U1_1 Integration 1)
 WIDTH_BAND = (0.3, 0.9)             # vertices used for the body width: below the door mirrors
 VEG_PAD = 0.3                       # vegetation trunk / pot within the car rectangle + 0.3 m (REVIEW_U1_1 Integration 2)
-VEG_SKIP = ("weeds", "grass_patch")
+VEG_SKIP = ("weeds", "grass_patch", "tall_weeds", "vine_wall")   # walk-through plants (kit_sizes.VEG_BLOCK None)
 KERB_TOL = 0.05                     # m: tyre contact patches (and the base) more than this apart in height = straddling a kerb / pad edge
 STEP_TOL = 0.22                     # m: ground (steps, plinths, kerbs) under the body higher than base + this hits the underbody / bumpers
 ROAD_TOL = 0.5                      # --suggest: m a nudged house-yard / car-park car may reach into a carriageway; street cars exempt
@@ -557,7 +562,7 @@ def fmt_push(push):
 
 # ---------------------------------------------------------------- other kit props and lamps (U1 round 3, REVIEW_U1_2 Layout 1-2)
 
-PROP_SKIP = ("Prop_LockPlate", "Prop_AddressPlate")   # flat in the ground / a plate fixed to a wall on purpose
+PROP_SKIP = ("Prop_LockPlate", "Prop_AddressPlate", "Prop_WheelStop")   # flat in the ground / a plate fixed to a wall on purpose
 PEN_TOL = 0.02          # m: a prop mesh may touch an obstacle (a leaning bicycle's tyre) by up to this, never pass through it
 PROP_FLOOR = 0.06       # m above the prop base where the tests start: standing on the ground / a yard pad is not a hit
 GAP_MIN = 0.02          # --suggest: a nudged prop stays at least this far off the face it was in (2-5 cm with the 5 cm grid)
@@ -924,7 +929,7 @@ def run_props(args, W, L, instances, colliders, cars, others, segs, only):
             continue
         fbx = resolve_fbx(p, instances)
         name = os.path.splitext(os.path.basename(fbx))[0] if fbx else p["kit"]
-        coll = colliders.get(name) or colliders.get(p["kit"])
+        coll = colliders.get(name) or colliders.get(p["kit"]) or KS.table_collider(p["kit"])
         km = kit_mesh(fbx) if fbx else None
         x, y, z = p["pos"]
         items.append(PropItem(p, fbx, coll, km, W.snap(x, z, y)))
@@ -978,7 +983,7 @@ def run(args):
     def coll_for(p):
         fbx = resolve_fbx(p, instances)
         name = os.path.splitext(os.path.basename(fbx))[0] if fbx else p["kit"]
-        return colliders.get(name) or colliders.get(p["kit"])
+        return colliders.get(name) or colliders.get(p["kit"]) or KS.table_collider(p["kit"])
 
     cars, others = [], []
     for p in L["props"]:

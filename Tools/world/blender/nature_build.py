@@ -1,6 +1,7 @@
 """nature_build.py - rebuild everything the nature owner makes (WORLD.md, W§3.5, W§6). Deterministic, idempotent.
 
   /home/user/bpyvenv/bin/python Tools/world/blender/nature_build.py            # textures + registry + kit + chunks
+  /home/user/bpyvenv/bin/python Tools/world/blender/nature_build.py --u2       # U2 partial: fill textures, registry, U2 kit, Nature_Ground
   /home/user/bpyvenv/bin/python Tools/world/blender/nature_build.py --preview  # ... and Captures/world/nature_mound_night.png,
                                                                                #     Captures/world/nature_kit.png (Cycles, ~20 s)
 
@@ -26,7 +27,33 @@ KIT_BUDGET = 8000              # one kit piece (U1)
 NATURE_BUDGET = 600000         # all nature chunks together (U1)
 
 
+def main_u2():
+    """--u2 (fill pass U2, partial rebuild while other owners edit their chunks): U2 textures, the registry, the U2 kit pieces and
+    Nature_Ground only; merges kind_to_kit, kit, vegetable_ridges and the Nature_Ground count into the existing
+    nature_baked_ids.json (mound, mound trees and weeds are left as they are)."""
+    py = sys.executable
+    subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_fill_textures.py")])
+    NL.write_registry()
+    lay = wlib.load_layout()
+    kit = nature_kit.build_kit({k[0] for k in nature_kit.KIT_U2})
+    with open(NL.BAKED_PATH, encoding="utf-8") as f:
+        data = json.load(f)
+    data["kind_to_kit"] = NL.KIND_TO_KIT
+    data["kit"].update(kit)
+    data["chunks"]["Nature_Ground"] = nature_ground.build_ground(lay)
+    assert data["chunks"]["Nature_Ground"]["tris"] < CHUNK_BUDGET
+    data["vegetable_ridges"] = nature_ground.VEG_RIDGES
+    data["chunk_tris_total"] = sum(v["tris"] for v in data["chunks"].values())
+    with open(NL.BAKED_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    wlib.log("nature U2: kit", len(kit), "pieces; Nature_Ground", data["chunks"]["Nature_Ground"], "; ridges",
+             {k: len(v) for k, v in nature_ground.VEG_RIDGES.items()})
+
+
 def main():
+    if "--u2" in sys.argv:
+        return main_u2()
     py = sys.executable
     subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_textures.py")])
     NL.write_registry()
@@ -50,11 +77,12 @@ def main():
         "_comment": "Nature owner (WORLD.md). Not a material: keys here do not start with IW_. baked_ids = layout.vegetation ids "
                     "already modelled inside Nature_MoundTrees.fbx (at the mound surface height); the Unity builder must NOT "
                     "instance them. kind_to_kit: piece = pieces[variant % len]; uniform scale = height / kit[piece].model_height, "
-                    "clamped to scale_clamp when present. baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, "
+                    "clamped to scale_clamp when present (U2 kinds also carry segment / collider / note for the layout owner and the lead). vegetable_ridges (U2) = per vegetable_plot lot the tilled ridge lines of Nature_Ground (a, b = [x, z] ends, top = ridge top height, planted = low greens already on it; put crop_row items on the free ones). baked_trunks = one collider capsule per baked id (pos [x, z], ground_y = mound surface, "
                     "trunk_radius, collider_height; the Unity builder adds them under World/Vegetation). Rebuild: Tools/world/blender/nature_build.py",
         "baked_ids": baked,
         "baked_trunks": trunks,
         "kind_to_kit": NL.KIND_TO_KIT,
+        "vegetable_ridges": nature_ground.VEG_RIDGES,
         "kit": kit,
         "chunks": chunks,
         "chunk_tris_total": total,

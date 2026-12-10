@@ -14,6 +14,7 @@ Serif CJK JP (SIL OFL 1.1, the lead's single CREDITS.md row for baked sign text)
 
 Deterministic (string seeds; textures and JSON are byte-identical on a re-run; FBX differ only in the exporter's time stamp).
 The build asserts every kit piece <= 8 k, every chunk < 300 k and all nature chunks < 600 k triangles (U1 budgets, PLAN.md).
+Fill pass U2 (2026-12-09): `Tools/world/fill/nature_U2.md` (new kinds flower_bed .. potted_cluster in `nature_fill.py`, yard / garden decals and tilled ridges in `nature_ground.py`, partial rebuild `nature_build.py --u2`).
 Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/nature_U1.md` (what changed, before/after tris, albedo means, renders; sections "Round 2" and "Round 3").
 The weeds build reads the world chunks of the streets and buildings owners (ground snap, walls) and the layout props (parked cars): re-run
 nature_build.py after they change.

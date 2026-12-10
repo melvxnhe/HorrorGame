@@ -1,0 +1,7734 @@
+{
+ "params": {
+  "empty_m": 4.0,
+  "reach_m": 30.0,
+  "res_m": 0.5,
+  "layout_version": 6
+ },
+ "open_ground_m2": 25019.5,
+ "empty_m2": 371.2,
+ "empty_pct": 1.48,
+ "mean_dist_to_dressing_m": 0.89,
+ "p90_dist_to_dressing_m": 2.24,
+ "unlotted_m2": 1228.0,
+ "unlotted_pct": 4.91,
+ "front_segments": 161,
+ "bare_front_segments": 1,
+ "bare_front_pct": 0.6,
+ "lots": [
+  {
+   "id": "lot_origin_drive",
+   "use": "building",
+   "area_m2": 32.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_origin_coinpark",
+   "use": "coin_parking",
+   "area_m2": 143.5,
+   "empty_m2": 2.5,
+   "empty_pct": 1.7
+  },
+  {
+   "id": "lot_p1_ne_empty",
+   "use": "empty_lot",
+   "area_m2": 239.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_p3_carpark",
+   "use": "car_park",
+   "area_m2": 395.8,
+   "empty_m2": 4.8,
+   "empty_pct": 1.2
+  },
+  {
+   "id": "lot_builder_garden",
+   "use": "garden",
+   "area_m2": 54.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_hiraya_reserved",
+   "use": "vegetable_plot",
+   "area_m2": 135.2,
+   "empty_m2": 0.2,
+   "empty_pct": 0.2
+  },
+  {
+   "id": "lot_pref2_vm_recess",
+   "use": "building",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_plaza_p8",
+   "use": "plaza",
+   "area_m2": 1494.2,
+   "empty_m2": 156.5,
+   "empty_pct": 10.5
+  },
+  {
+   "id": "lot_hall_forecourt",
+   "use": "plaza",
+   "area_m2": 526.5,
+   "empty_m2": 26.5,
+   "empty_pct": 5.0
+  },
+  {
+   "id": "lot_civic_carpark",
+   "use": "car_park",
+   "area_m2": 120.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_r122n_00",
+   "use": "vegetable_plot",
+   "area_m2": 147.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_r122n_01",
+   "use": "empty_lot",
+   "area_m2": 116.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_r122s_07",
+   "use": "vegetable_plot",
+   "area_m2": 153.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_r122s_11",
+   "use": "coin_parking",
+   "area_m2": 186.8,
+   "empty_m2": 15.5,
+   "empty_pct": 8.3
+  },
+  {
+   "id": "lot_r122s_13",
+   "use": "coin_parking",
+   "area_m2": 152.2,
+   "empty_m2": 3.2,
+   "empty_pct": 2.1
+  },
+  {
+   "id": "lot_p2nw_00",
+   "use": "vegetable_plot",
+   "area_m2": 119.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_p2nw_04",
+   "use": "vegetable_plot",
+   "area_m2": 122.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_p2nw_05",
+   "use": "coin_parking",
+   "area_m2": 153.2,
+   "empty_m2": 3.2,
+   "empty_pct": 2.1
+  },
+  {
+   "id": "lot_p2nw_07",
+   "use": "empty_lot",
+   "area_m2": 138.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_p2se_05",
+   "use": "empty_lot",
+   "area_m2": 124.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_p1sl_00",
+   "use": "vegetable_plot",
+   "area_m2": 112.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_001",
+   "use": "yard",
+   "area_m2": 20.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_002",
+   "use": "car_park",
+   "area_m2": 136.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_003",
+   "use": "yard",
+   "area_m2": 39.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_004",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_005",
+   "use": "yard",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_006",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_007",
+   "use": "garden",
+   "area_m2": 33.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_008",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_009",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_010",
+   "use": "yard",
+   "area_m2": 31.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_011",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 1.2,
+   "empty_pct": 22.7
+  },
+  {
+   "id": "lot_u2_012",
+   "use": "yard",
+   "area_m2": 20.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_013",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_014",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_015",
+   "use": "yard",
+   "area_m2": 34.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_016",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_017",
+   "use": "garden",
+   "area_m2": 36.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_018",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_019",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_020",
+   "use": "garden",
+   "area_m2": 34.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_021",
+   "use": "garden",
+   "area_m2": 39.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_022",
+   "use": "yard",
+   "area_m2": 14.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_023",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_024",
+   "use": "yard",
+   "area_m2": 24.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_025",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_026",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_027",
+   "use": "garden",
+   "area_m2": 32.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_028",
+   "use": "vegetable_plot",
+   "area_m2": 80.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_029",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_030",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_031",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_032",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_033",
+   "use": "yard",
+   "area_m2": 21.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_034",
+   "use": "yard",
+   "area_m2": 21.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_035",
+   "use": "car_park",
+   "area_m2": 137.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_036",
+   "use": "garden",
+   "area_m2": 33.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_037",
+   "use": "yard",
+   "area_m2": 42.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_038",
+   "use": "yard",
+   "area_m2": 42.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_039",
+   "use": "garden",
+   "area_m2": 18.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_040",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_041",
+   "use": "yard",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_042",
+   "use": "yard",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_043",
+   "use": "yard",
+   "area_m2": 15.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_044",
+   "use": "yard",
+   "area_m2": 15.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_045",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_046",
+   "use": "garden",
+   "area_m2": 32.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_047",
+   "use": "yard",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_048",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_049",
+   "use": "yard",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_050",
+   "use": "garden",
+   "area_m2": 28.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_051",
+   "use": "yard",
+   "area_m2": 32.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_052",
+   "use": "garden",
+   "area_m2": 48.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_053",
+   "use": "yard",
+   "area_m2": 15.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_054",
+   "use": "parking_pad",
+   "area_m2": 35.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_055",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_056",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_057",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_058",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_059",
+   "use": "garden",
+   "area_m2": 47.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_060",
+   "use": "garden",
+   "area_m2": 48.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_061",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_062",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_063",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_064",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_065",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_066",
+   "use": "yard",
+   "area_m2": 29.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_067",
+   "use": "parking_pad",
+   "area_m2": 36.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_068",
+   "use": "vegetable_plot",
+   "area_m2": 51.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_069",
+   "use": "yard",
+   "area_m2": 8.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_070",
+   "use": "garden",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_071",
+   "use": "garden",
+   "area_m2": 15.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_072",
+   "use": "vegetable_plot",
+   "area_m2": 52.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_073",
+   "use": "garden",
+   "area_m2": 47.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_074",
+   "use": "parking_pad",
+   "area_m2": 36.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_075",
+   "use": "garden",
+   "area_m2": 29.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_076",
+   "use": "yard",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_077",
+   "use": "garden",
+   "area_m2": 30.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_078",
+   "use": "yard",
+   "area_m2": 9.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_079",
+   "use": "yard",
+   "area_m2": 42.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_080",
+   "use": "vegetable_plot",
+   "area_m2": 34.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_081",
+   "use": "vegetable_plot",
+   "area_m2": 52.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_082",
+   "use": "yard",
+   "area_m2": 9.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_083",
+   "use": "garden",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_084",
+   "use": "vegetable_plot",
+   "area_m2": 36.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_085",
+   "use": "vegetable_plot",
+   "area_m2": 35.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_086",
+   "use": "yard",
+   "area_m2": 28.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_087",
+   "use": "yard",
+   "area_m2": 17.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_088",
+   "use": "yard",
+   "area_m2": 9.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_089",
+   "use": "vegetable_plot",
+   "area_m2": 36.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_090",
+   "use": "vegetable_plot",
+   "area_m2": 36.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_091",
+   "use": "vegetable_plot",
+   "area_m2": 51.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_092",
+   "use": "parking_pad",
+   "area_m2": 36.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_093",
+   "use": "parking_pad",
+   "area_m2": 21.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_094",
+   "use": "yard",
+   "area_m2": 26.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_095",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_096",
+   "use": "yard",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_097",
+   "use": "yard",
+   "area_m2": 10.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_098",
+   "use": "vegetable_plot",
+   "area_m2": 35.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_099",
+   "use": "vegetable_plot",
+   "area_m2": 36.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_100",
+   "use": "yard",
+   "area_m2": 42.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_101",
+   "use": "yard",
+   "area_m2": 8.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_102",
+   "use": "yard",
+   "area_m2": 41.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_103",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_104",
+   "use": "parking_pad",
+   "area_m2": 21.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_105",
+   "use": "yard",
+   "area_m2": 28.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_106",
+   "use": "yard",
+   "area_m2": 27.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_107",
+   "use": "yard",
+   "area_m2": 42.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_108",
+   "use": "garden",
+   "area_m2": 29.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_109",
+   "use": "yard",
+   "area_m2": 15.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_110",
+   "use": "garden",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_111",
+   "use": "yard",
+   "area_m2": 15.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_112",
+   "use": "parking_pad",
+   "area_m2": 20.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_113",
+   "use": "parking_pad",
+   "area_m2": 36.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_114",
+   "use": "vegetable_plot",
+   "area_m2": 35.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_115",
+   "use": "vegetable_plot",
+   "area_m2": 35.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_116",
+   "use": "parking_pad",
+   "area_m2": 21.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_117",
+   "use": "garden",
+   "area_m2": 19.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_118",
+   "use": "yard",
+   "area_m2": 10.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_119",
+   "use": "yard",
+   "area_m2": 10.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_120",
+   "use": "garden",
+   "area_m2": 17.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_121",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_122",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_123",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_124",
+   "use": "vegetable_plot",
+   "area_m2": 35.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_125",
+   "use": "garden",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_126",
+   "use": "garden",
+   "area_m2": 29.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_127",
+   "use": "yard",
+   "area_m2": 15.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_128",
+   "use": "vegetable_plot",
+   "area_m2": 36.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_129",
+   "use": "yard",
+   "area_m2": 27.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_130",
+   "use": "yard",
+   "area_m2": 27.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_131",
+   "use": "vegetable_plot",
+   "area_m2": 35.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_132",
+   "use": "garden",
+   "area_m2": 17.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_133",
+   "use": "garden",
+   "area_m2": 17.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_134",
+   "use": "yard",
+   "area_m2": 28.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_135",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_136",
+   "use": "parking_pad",
+   "area_m2": 20.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_137",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_138",
+   "use": "garden",
+   "area_m2": 19.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_139",
+   "use": "garden",
+   "area_m2": 19.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_140",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_141",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_142",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_143",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_144",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_145",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_146",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_147",
+   "use": "yard",
+   "area_m2": 27.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_148",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_149",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_150",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_151",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_152",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_153",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_154",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_155",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_156",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_157",
+   "use": "parking_pad",
+   "area_m2": 20.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_158",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_159",
+   "use": "parking_pad",
+   "area_m2": 21.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_160",
+   "use": "garden",
+   "area_m2": 19.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_161",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_162",
+   "use": "garden",
+   "area_m2": 17.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_163",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_164",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_165",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_166",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_167",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_168",
+   "use": "garden",
+   "area_m2": 18.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_169",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_170",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_171",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_172",
+   "use": "garden",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_173",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_174",
+   "use": "yard",
+   "area_m2": 16.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_175",
+   "use": "garden",
+   "area_m2": 17.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_176",
+   "use": "yard",
+   "area_m2": 46.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_177",
+   "use": "garden",
+   "area_m2": 28.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_178",
+   "use": "garden",
+   "area_m2": 14.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_179",
+   "use": "garden",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_180",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_181",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_182",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_183",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.5,
+   "empty_pct": 9.1
+  },
+  {
+   "id": "lot_u2_184",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_185",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_186",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_187",
+   "use": "garden",
+   "area_m2": 15.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_188",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_189",
+   "use": "garden",
+   "area_m2": 35.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_190",
+   "use": "yard",
+   "area_m2": 17.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_191",
+   "use": "yard",
+   "area_m2": 24.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_192",
+   "use": "yard",
+   "area_m2": 10.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_193",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_194",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_195",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_196",
+   "use": "garden",
+   "area_m2": 7.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_197",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_198",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_199",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_200",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_201",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_202",
+   "use": "yard",
+   "area_m2": 39.0,
+   "empty_m2": 0.2,
+   "empty_pct": 0.6
+  },
+  {
+   "id": "lot_u2_203",
+   "use": "garden",
+   "area_m2": 18.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_204",
+   "use": "garden",
+   "area_m2": 15.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_205",
+   "use": "yard",
+   "area_m2": 45.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_206",
+   "use": "garden",
+   "area_m2": 11.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_207",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_208",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_209",
+   "use": "garden",
+   "area_m2": 10.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_210",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_211",
+   "use": "yard",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_212",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.2,
+   "empty_pct": 6.7
+  },
+  {
+   "id": "lot_u2_213",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_214",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_215",
+   "use": "yard",
+   "area_m2": 72.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_216",
+   "use": "yard",
+   "area_m2": 16.0,
+   "empty_m2": 1.2,
+   "empty_pct": 7.8
+  },
+  {
+   "id": "lot_u2_217",
+   "use": "yard",
+   "area_m2": 10.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_218",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_219",
+   "use": "garden",
+   "area_m2": 17.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_220",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_221",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_222",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_223",
+   "use": "garden",
+   "area_m2": 17.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_224",
+   "use": "garden",
+   "area_m2": 24.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_225",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_226",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_227",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_228",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_229",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_230",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_231",
+   "use": "yard",
+   "area_m2": 6.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_232",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_233",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_234",
+   "use": "yard",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_235",
+   "use": "yard",
+   "area_m2": 6.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_236",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_237",
+   "use": "yard",
+   "area_m2": 11.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_238",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_239",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_240",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_241",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_242",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_243",
+   "use": "yard",
+   "area_m2": 6.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_244",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_245",
+   "use": "yard",
+   "area_m2": 21.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_246",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_247",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_248",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_249",
+   "use": "yard",
+   "area_m2": 13.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_250",
+   "use": "garden",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_251",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_252",
+   "use": "yard",
+   "area_m2": 31.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_253",
+   "use": "yard",
+   "area_m2": 12.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_254",
+   "use": "yard",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_255",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_256",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_257",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_258",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_259",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_260",
+   "use": "garden",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_261",
+   "use": "yard",
+   "area_m2": 7.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_262",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_263",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_264",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_265",
+   "use": "yard",
+   "area_m2": 27.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_266",
+   "use": "garden",
+   "area_m2": 13.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_267",
+   "use": "yard",
+   "area_m2": 9.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_268",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_269",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_270",
+   "use": "yard",
+   "area_m2": 13.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_271",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_272",
+   "use": "yard",
+   "area_m2": 18.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_273",
+   "use": "yard",
+   "area_m2": 37.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_274",
+   "use": "yard",
+   "area_m2": 17.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_275",
+   "use": "garden",
+   "area_m2": 13.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_276",
+   "use": "yard",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_277",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_278",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_279",
+   "use": "garden",
+   "area_m2": 14.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_280",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_281",
+   "use": "garden",
+   "area_m2": 9.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_282",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_283",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_284",
+   "use": "garden",
+   "area_m2": 9.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_285",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_286",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_287",
+   "use": "yard",
+   "area_m2": 47.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_288",
+   "use": "yard",
+   "area_m2": 8.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_289",
+   "use": "yard",
+   "area_m2": 28.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_290",
+   "use": "garden",
+   "area_m2": 18.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_291",
+   "use": "yard",
+   "area_m2": 13.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_292",
+   "use": "yard",
+   "area_m2": 9.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_293",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_294",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_295",
+   "use": "yard",
+   "area_m2": 24.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_296",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_297",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_298",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_299",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_300",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_301",
+   "use": "yard",
+   "area_m2": 17.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_302",
+   "use": "yard",
+   "area_m2": 31.0,
+   "empty_m2": 2.2,
+   "empty_pct": 7.3
+  },
+  {
+   "id": "lot_u2_303",
+   "use": "yard",
+   "area_m2": 25.0,
+   "empty_m2": 0.2,
+   "empty_pct": 1.0
+  },
+  {
+   "id": "lot_u2_304",
+   "use": "garden",
+   "area_m2": 10.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_305",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_306",
+   "use": "yard",
+   "area_m2": 10.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_307",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_308",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_309",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_310",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_311",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_312",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_313",
+   "use": "garden",
+   "area_m2": 17.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_314",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_315",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_316",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_317",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_318",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_319",
+   "use": "garden",
+   "area_m2": 43.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_320",
+   "use": "garden",
+   "area_m2": 47.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_321",
+   "use": "garden",
+   "area_m2": 22.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_322",
+   "use": "yard",
+   "area_m2": 20.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_323",
+   "use": "garden",
+   "area_m2": 15.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_324",
+   "use": "garden",
+   "area_m2": 6.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_325",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_326",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_327",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_328",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_329",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_330",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_331",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_332",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_333",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_334",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_335",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_336",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_337",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_338",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_339",
+   "use": "yard",
+   "area_m2": 6.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_340",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_341",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_342",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_343",
+   "use": "yard",
+   "area_m2": 20.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_344",
+   "use": "garden",
+   "area_m2": 16.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_345",
+   "use": "garden",
+   "area_m2": 16.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_346",
+   "use": "garden",
+   "area_m2": 13.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_347",
+   "use": "yard",
+   "area_m2": 12.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_348",
+   "use": "yard",
+   "area_m2": 9.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_349",
+   "use": "garden",
+   "area_m2": 10.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_350",
+   "use": "garden",
+   "area_m2": 7.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_351",
+   "use": "garden",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_352",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_353",
+   "use": "yard",
+   "area_m2": 19.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_354",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_355",
+   "use": "garden",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_356",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_357",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_358",
+   "use": "yard",
+   "area_m2": 11.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_359",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_360",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_361",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_362",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_363",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_364",
+   "use": "garden",
+   "area_m2": 42.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_365",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_366",
+   "use": "yard",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_367",
+   "use": "yard",
+   "area_m2": 45.0,
+   "empty_m2": 5.0,
+   "empty_pct": 11.1
+  },
+  {
+   "id": "lot_u2_368",
+   "use": "garden",
+   "area_m2": 19.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_369",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_370",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_371",
+   "use": "yard",
+   "area_m2": 21.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_372",
+   "use": "yard",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_373",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_374",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_375",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_376",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_377",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_378",
+   "use": "yard",
+   "area_m2": 50.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_379",
+   "use": "garden",
+   "area_m2": 47.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_380",
+   "use": "yard",
+   "area_m2": 27.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_381",
+   "use": "yard",
+   "area_m2": 13.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_382",
+   "use": "yard",
+   "area_m2": 14.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_383",
+   "use": "garden",
+   "area_m2": 35.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_384",
+   "use": "yard",
+   "area_m2": 30.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_385",
+   "use": "garden",
+   "area_m2": 26.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_386",
+   "use": "yard",
+   "area_m2": 19.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_387",
+   "use": "yard",
+   "area_m2": 15.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_388",
+   "use": "garden",
+   "area_m2": 14.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_389",
+   "use": "yard",
+   "area_m2": 7.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_390",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_391",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_392",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_393",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_394",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_395",
+   "use": "garden",
+   "area_m2": 40.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_396",
+   "use": "vegetable_plot",
+   "area_m2": 35.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_397",
+   "use": "garden",
+   "area_m2": 18.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_398",
+   "use": "yard",
+   "area_m2": 14.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_399",
+   "use": "yard",
+   "area_m2": 6.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_400",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_401",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_402",
+   "use": "yard",
+   "area_m2": 12.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_403",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_404",
+   "use": "vegetable_plot",
+   "area_m2": 41.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_405",
+   "use": "yard",
+   "area_m2": 21.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_406",
+   "use": "garden",
+   "area_m2": 19.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_407",
+   "use": "yard",
+   "area_m2": 11.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_408",
+   "use": "yard",
+   "area_m2": 10.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_409",
+   "use": "garden",
+   "area_m2": 10.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_410",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_411",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_412",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_413",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_414",
+   "use": "yard",
+   "area_m2": 64.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_415",
+   "use": "yard",
+   "area_m2": 23.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_416",
+   "use": "yard",
+   "area_m2": 10.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_417",
+   "use": "yard",
+   "area_m2": 9.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_418",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_419",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_420",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_421",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_422",
+   "use": "yard",
+   "area_m2": 12.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_423",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_424",
+   "use": "yard",
+   "area_m2": 9.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_425",
+   "use": "garden",
+   "area_m2": 33.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_426",
+   "use": "yard",
+   "area_m2": 26.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_427",
+   "use": "yard",
+   "area_m2": 16.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_428",
+   "use": "garden",
+   "area_m2": 9.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_429",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_430",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_431",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_432",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_433",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_434",
+   "use": "yard",
+   "area_m2": 10.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_435",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_436",
+   "use": "yard",
+   "area_m2": 30.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_437",
+   "use": "yard",
+   "area_m2": 10.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_438",
+   "use": "yard",
+   "area_m2": 6.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_439",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_440",
+   "use": "yard",
+   "area_m2": 38.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_441",
+   "use": "garden",
+   "area_m2": 26.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_442",
+   "use": "yard",
+   "area_m2": 15.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_443",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_444",
+   "use": "yard",
+   "area_m2": 7.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_445",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_446",
+   "use": "yard",
+   "area_m2": 40.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_447",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_448",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_449",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_450",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_451",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_452",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_453",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_454",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_455",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_456",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_457",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_458",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_459",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_460",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_461",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_462",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_463",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_464",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_465",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_466",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_467",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_468",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_469",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_470",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_471",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_472",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_473",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_474",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_475",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_476",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_477",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_478",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_479",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_480",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_481",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_482",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_483",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_484",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_485",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_486",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_487",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_488",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_489",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_490",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_491",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_492",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_493",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_494",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_495",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_496",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_497",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_498",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_499",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_500",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_501",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_502",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_503",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_504",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_505",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_506",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_507",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_508",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_509",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_510",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_511",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_512",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_513",
+   "use": "yard",
+   "area_m2": 13.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_514",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_515",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_516",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_517",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 1.0,
+   "empty_pct": 50.0
+  },
+  {
+   "id": "lot_u2_518",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_519",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_520",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_521",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_522",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_523",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_524",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_525",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_526",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_527",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_528",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_529",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_530",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_531",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_532",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_533",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_534",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_535",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_536",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_537",
+   "use": "yard",
+   "area_m2": 5.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_538",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_539",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_540",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_541",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_542",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_543",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_544",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_545",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_546",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_547",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_548",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_549",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_550",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_551",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_552",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_553",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_554",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_555",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_556",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_557",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_558",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_559",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_560",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_561",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_562",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_563",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_564",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_565",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_566",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_567",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_568",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_569",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_570",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_571",
+   "use": "yard",
+   "area_m2": 7.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_572",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_573",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_574",
+   "use": "yard",
+   "area_m2": 15.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_575",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_576",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_577",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_578",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_579",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_580",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_581",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_582",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_583",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_584",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_585",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_586",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_587",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_588",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_589",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_590",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_591",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_592",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_593",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_594",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_595",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_596",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_597",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_598",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_599",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_600",
+   "use": "yard",
+   "area_m2": 10.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_601",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_602",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_603",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_604",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_605",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_606",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_607",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_608",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_609",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_610",
+   "use": "yard",
+   "area_m2": 15.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_611",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_612",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_613",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_614",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_615",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_616",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_617",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_618",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_619",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_620",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_621",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_622",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_623",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_624",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_625",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_626",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_627",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_628",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_629",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_630",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_631",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_632",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_633",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_634",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_635",
+   "use": "yard",
+   "area_m2": 13.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_636",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_637",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_638",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_639",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_640",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_641",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_642",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_643",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_644",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_645",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_646",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_647",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.2,
+   "empty_pct": 100.0
+  },
+  {
+   "id": "lot_u2_648",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_649",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_650",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_651",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_652",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_653",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_654",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_655",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_656",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_657",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_658",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_659",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_660",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_661",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_662",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_663",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_664",
+   "use": "yard",
+   "area_m2": 8.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_665",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_666",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_667",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_668",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_669",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_670",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_671",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_672",
+   "use": "yard",
+   "area_m2": 8.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_673",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_674",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_675",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_676",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_677",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_678",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_679",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_680",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_681",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_682",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_683",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_684",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_685",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_686",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_687",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_688",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_689",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_690",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_691",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_692",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_693",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_694",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_695",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_696",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_697",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_698",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_699",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_700",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_701",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_702",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_703",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_704",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_705",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_706",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_707",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_708",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_709",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_710",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_711",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_712",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_713",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_714",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_715",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_716",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_717",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_718",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_719",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_720",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_721",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_722",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_723",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_724",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_725",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_726",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_727",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_728",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_729",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_730",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_731",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_732",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_733",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_734",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_735",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_736",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_737",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_738",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_739",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_740",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_741",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_742",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_743",
+   "use": "yard",
+   "area_m2": 4.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_744",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_745",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_746",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_747",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_748",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_749",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_750",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_751",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_752",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_753",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_754",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_755",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_756",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_757",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_758",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_759",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_760",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_761",
+   "use": "yard",
+   "area_m2": 6.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_762",
+   "use": "yard",
+   "area_m2": 4.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_763",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_764",
+   "use": "yard",
+   "area_m2": 6.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_765",
+   "use": "yard",
+   "area_m2": 3.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_766",
+   "use": "yard",
+   "area_m2": 3.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_767",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_768",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_769",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_770",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_771",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_772",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_773",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_774",
+   "use": "yard",
+   "area_m2": 10.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_775",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_776",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_777",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_778",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_779",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_780",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_781",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_782",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_783",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_784",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_785",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_786",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_787",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_788",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_789",
+   "use": "yard",
+   "area_m2": 4.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_790",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_791",
+   "use": "yard",
+   "area_m2": 5.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_792",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_793",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_794",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_795",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_796",
+   "use": "yard",
+   "area_m2": 3.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_797",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_798",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_799",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_800",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_801",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_802",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_803",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_804",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_805",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_806",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_807",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_808",
+   "use": "yard",
+   "area_m2": 4.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_809",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_810",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_811",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_812",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_813",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_814",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_815",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_816",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_817",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_818",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_819",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_820",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_821",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_822",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_823",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_824",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_825",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_826",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_827",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_828",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_829",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_830",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_831",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_832",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_833",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_834",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_835",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_836",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_837",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_838",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_839",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_840",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.5,
+   "empty_pct": 50.0
+  },
+  {
+   "id": "lot_u2_841",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_842",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_843",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_844",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_845",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_846",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_847",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_848",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_849",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_850",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_851",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_852",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_853",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_854",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_855",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_856",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_857",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_858",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_859",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_860",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_861",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_862",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_863",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_864",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_865",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_866",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_867",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_868",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_869",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_870",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_871",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_872",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_873",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_874",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_875",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_876",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_877",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_878",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_879",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_880",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_881",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_882",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_883",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_884",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_885",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_886",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_887",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_888",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_889",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_890",
+   "use": "yard",
+   "area_m2": 5.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_891",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_892",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_893",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_894",
+   "use": "yard",
+   "area_m2": 6.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_895",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_896",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_897",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_898",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_899",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_900",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_901",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_902",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_903",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_904",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_905",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_906",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_907",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_908",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_909",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_910",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_911",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_912",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_913",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_914",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_915",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_916",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_917",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_918",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_919",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_920",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_921",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_922",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_923",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_924",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_925",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_926",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_927",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_928",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_929",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_930",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_931",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_932",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_933",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_934",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_935",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_936",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_937",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_938",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_939",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_940",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_941",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_942",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_943",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_944",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_945",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_946",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_947",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_948",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_949",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_950",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_951",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_952",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_953",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_954",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_955",
+   "use": "yard",
+   "area_m2": 3.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_956",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_957",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_958",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_959",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_960",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_961",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_962",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_963",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_964",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_965",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_966",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_967",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_968",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_969",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_970",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_971",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_972",
+   "use": "yard",
+   "area_m2": 2.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_973",
+   "use": "yard",
+   "area_m2": 1.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_974",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_975",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_976",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_977",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_978",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_979",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_980",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_981",
+   "use": "yard",
+   "area_m2": 2.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_982",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_983",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_984",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_985",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_986",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_987",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_988",
+   "use": "yard",
+   "area_m2": 2.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_989",
+   "use": "yard",
+   "area_m2": 1.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_990",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_991",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_992",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_993",
+   "use": "yard",
+   "area_m2": 5.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_994",
+   "use": "yard",
+   "area_m2": 1.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_995",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_996",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_997",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_998",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_999",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1000",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1001",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1002",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1003",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1004",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1005",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1006",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1007",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1008",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1009",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1010",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1011",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1012",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1013",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1014",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1015",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1016",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1017",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1018",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1019",
+   "use": "yard",
+   "area_m2": 1.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1020",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1021",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1022",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1023",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1024",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1025",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1026",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1027",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1028",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1029",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1030",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1031",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1032",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1033",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1034",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1035",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1036",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1037",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1038",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1039",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1040",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1041",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1042",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1043",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1044",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1045",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1046",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1047",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1048",
+   "use": "yard",
+   "area_m2": 0.8,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1049",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1050",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1051",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1052",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1053",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1054",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1055",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1056",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1057",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1058",
+   "use": "yard",
+   "area_m2": 0.2,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1059",
+   "use": "yard",
+   "area_m2": 2.0,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  },
+  {
+   "id": "lot_u2_1060",
+   "use": "yard",
+   "area_m2": 0.5,
+   "empty_m2": 0.0,
+   "empty_pct": 0.0
+  }
+ ],
+ "largest_empty_patches": [
+  {
+   "centre": [
+    354.3,
+    21.2
+   ],
+   "area_m2": 93.0,
+   "max_dist_m": 7.6
+  },
+  {
+   "centre": [
+    345.0,
+    1.3
+   ],
+   "area_m2": 57.5,
+   "max_dist_m": 7.5
+  },
+  {
+   "centre": [
+    304.1,
+    -6.6
+   ],
+   "area_m2": 26.8,
+   "max_dist_m": 5.4
+  },
+  {
+   "centre": [
+    260.5,
+    -27.1
+   ],
+   "area_m2": 21.5,
+   "max_dist_m": 6.4
+  },
+  {
+   "centre": [
+    158.0,
+    -39.1
+   ],
+   "area_m2": 15.5,
+   "max_dist_m": 5.1
+  },
+  {
+   "centre": [
+    181.7,
+    -81.6
+   ],
+   "area_m2": 15.0,
+   "max_dist_m": 6.8
+  },
+  {
+   "centre": [
+    -41.5,
+    -64.0
+   ],
+   "area_m2": 11.2,
+   "max_dist_m": 5.4
+  },
+  {
+   "centre": [
+    271.9,
+    -7.6
+   ],
+   "area_m2": 9.8,
+   "max_dist_m": 5.3
+  },
+  {
+   "centre": [
+    -35.8,
+    -50.3
+   ],
+   "area_m2": 9.2,
+   "max_dist_m": 5.5
+  },
+  {
+   "centre": [
+    361.4,
+    44.4
+   ],
+   "area_m2": 8.8,
+   "max_dist_m": 5.3
+  },
+  {
+   "centre": [
+    387.5,
+    21.6
+   ],
+   "area_m2": 8.0,
+   "max_dist_m": 5.3
+  },
+  {
+   "centre": [
+    -43.1,
+    -38.0
+   ],
+   "area_m2": 6.5,
+   "max_dist_m": 5.5
+  },
+  {
+   "centre": [
+    -42.7,
+    -22.5
+   ],
+   "area_m2": 6.5,
+   "max_dist_m": 5.5
+  },
+  {
+   "centre": [
+    164.8,
+    -82.7
+   ],
+   "area_m2": 5.5,
+   "max_dist_m": 5.3
+  },
+  {
+   "centre": [
+    -58.6,
+    -59.9
+   ],
+   "area_m2": 4.8,
+   "max_dist_m": 5.9
+  },
+  {
+   "centre": [
+    14.8,
+    -47.0
+   ],
+   "area_m2": 4.5,
+   "max_dist_m": 4.6
+  },
+  {
+   "centre": [
+    327.8,
+    5.8
+   ],
+   "area_m2": 4.2,
+   "max_dist_m": 4.6
+  }
+ ],
+ "bare_fronts": [
+  {
+   "building": "b_origin_garage",
+   "at": [
+    0.5,
+    7.9
+   ]
+  }
+ ]
+}
