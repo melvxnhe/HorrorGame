@@ -9,6 +9,18 @@ namespace Game
 {
     public static class GameUi
     {
+        /// <summary>Reference of the game's own HUD / menu canvases: 800 x 450 with Expand (DECISIONS C-46). At 16:9 this is exactly
+        /// the FtfLook 800 x 600 match-width scale (800 x 450 units); at 4:3 and 5:4 the canvas is 800 wide (600 / 640 high) as before,
+        /// and on ultra-wide screens it is 450 high instead of 335, so nothing runs off the bottom (UI stress test, 3440 x 1440).</summary>
+        public static readonly Vector2 ScreenReference = new Vector2(800f, 450f);
+
+        public static void ConfigureScaler(CanvasScaler s)
+        {
+            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            s.referenceResolution = ScreenReference;
+            s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        }
+
         public static RectTransform Rect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));

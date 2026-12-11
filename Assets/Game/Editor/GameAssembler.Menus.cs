@@ -141,8 +141,20 @@ namespace Game.EditorTools
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(cardPrefab, c.root.transform);
                 go.name = "LoadingCard";
                 a.loadingCard = go.GetComponent<FtfTitleCard>();
+                LoadingCardFit(a.loadingCard);
             }
             return a;
+        }
+
+        /// <summary>Loading card instance (prefab override, FtfLook untouched): a date + place that does not fit at the §8.2 size
+        /// (69.5) shrinks down to half of it instead of running off the screen; normal titles keep 69.5 (UI stress test, C-50).</summary>
+        public static void LoadingCardFit(FtfTitleCard card)
+        {
+            var t = card != null && card.title != null ? card.title.text : null;
+            if (t == null) return;
+            float size = FtfUiStyle.TitleCardSize;
+            t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size * 0.5f; t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Overflow;
         }
 
         // ------------------------------------------------------------------ checks

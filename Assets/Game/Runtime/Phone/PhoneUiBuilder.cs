@@ -14,7 +14,9 @@ namespace Game
     /// <summary>Colours and sizes of the phone (our own palette; the messenger avoids the FTF bubble pair #0980FF / #F3F3F3).</summary>
     public static class PhoneStyle
     {
-        public const float Width = 440f, Height = 880f, Bezel = 12f, StatusH = 34f, DockH = 66f;
+        public const float Width = 440f, Height = 880f, Bezel = 12f, StatusH = 34f, DockH = 74f;   // dock 74: key digits under the icons (UI stress test)
+        /// <summary>Smallest text on the phone (canvas units; 1 unit = 0.99 px at 1080p when the phone is up, C-49).</summary>
+        public const float MinText = 15f;
         public static readonly Color BodyColor = GameUi.Hex("#141518"), ScreenBg = GameUi.Hex("#0E0F11"), StatusText = Color.white;
         public static readonly Color DockBg = GameUi.Hex("#1B1D21");
         // ことづて
@@ -101,7 +103,7 @@ namespace Game
             fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(0.82f, 1f);
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
             pc.batteryFill = fill;
-            var batText = GameUi.Text("BatteryText", sb, skin.fontMedium, 14f, PhoneStyle.StatusText, TextAlignmentOptions.MidlineRight, "82%");
+            var batText = GameUi.Text("BatteryText", sb, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.StatusText, TextAlignmentOptions.MidlineRight, "82%");
             GameUi.Place(batText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-50f, 0f), new Vector2(50f, 24f));
             pc.batteryText = batText;
             var bars = new Image[4];
@@ -112,7 +114,7 @@ namespace Game
                 bars[i] = b;
             }
             pc.signal = bars;
-            var carrier = GameUi.Text("Carrier", sb, skin.fontMedium, 13f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.MidlineRight, pc.carrierName);
+            var carrier = GameUi.Text("Carrier", sb, skin.fontMedium, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.MidlineRight, pc.carrierName);
             GameUi.Place(carrier.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-144f, 0f), new Vector2(90f, 24f));
             pc.carrierText = carrier;
 
@@ -127,17 +129,17 @@ namespace Game
             for (int i = 0; i < 3; i++)
             {
                 var btn = GameUi.Button("App" + (i + 1), dock, skin.round12, bg[i]);
-                GameUi.Place((RectTransform)btn.transform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sw * (i + 1) / 4f, 2f), new Vector2(44f, 44f));
+                GameUi.Place((RectTransform)btn.transform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sw * (i + 1) / 4f, 6f), new Vector2(44f, 44f));
                 if (i == 1) { var ring = GameUi.Image("Ring", btn.transform, skin.round12, new Color(1f, 0.69f, 0f, 0.6f)); GameUi.Stretch(ring.rectTransform, -2f, -2f, -2f, -2f); ring.transform.SetAsFirstSibling(); }
                 var lt = GameUi.Text("Letter", btn.transform, skin.fontBold, 24f, fg[i], TextAlignmentOptions.Center, letters[i]);
                 GameUi.Stretch(lt.rectTransform);
-                var key = GameUi.Text("Key", dock, skin.font, 11f, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Center, (i + 1).ToString());
-                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(sw * (i + 1) / 4f, 1f), new Vector2(30f, 14f));
+                var key = GameUi.Text("Key", dock, skin.font, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Bottom, (i + 1).ToString());
+                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(sw * (i + 1) / 4f, 1f), new Vector2(30f, 18f));
                 buttons[i] = btn; icons[i] = btn.GetComponent<Image>();
             }
             var badge = GameUi.Image("Badge", buttons[0].transform, skin.circle, PhoneStyle.MsgBadge);
-            GameUi.Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-4f, -4f), new Vector2(22f, 22f));
-            var bt = GameUi.Text("Count", badge.transform, skin.fontBold, 13f, Color.white, TextAlignmentOptions.Center, "1");
+            GameUi.Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-4f, -4f), new Vector2(24f, 24f));
+            var bt = GameUi.Text("Count", badge.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "1");
             GameUi.Stretch(bt.rectTransform);
             badge.gameObject.SetActive(false);
             pc.dockButtons = buttons; pc.dockIcons = icons; pc.messageBadge = badge; pc.messageBadgeText = bt;

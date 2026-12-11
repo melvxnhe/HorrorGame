@@ -34,6 +34,13 @@ namespace Game
         public Vector2 nudge;
         [Tooltip("Row height in canvas units (MenuPage stacks the visible rows).")]
         public float height = 17f;
+        [Header("Fit (UI stress test, DECISIONS C-47)")]
+        [Tooltip("Label and value share the row width and wrap; the row grows to fit (option rows, text rows). Off: fixed height.")]
+        public bool fitText;
+        [Tooltip("Smallest height of a fitted row (canvas units).")]
+        public float minHeight;
+        [Tooltip("Fitted row without a value column: room kept right of the label (slider bar + number 132, button 8).")]
+        public float labelRightInset = 8f;
         [Header("Value range (Choice / Slider)")]
         public float min, max = 1f, step = 0.05f;
         public string[] choices = new string[0];
@@ -72,7 +79,8 @@ namespace Game
             if (label != null)
             {
                 label.color = f ? focusColor : normalColor;
-                label.rectTransform.anchoredPosition = labelRest + (f ? nudge : Vector2.zero);
+                // only rows that move when focused touch the position: a fitted row's label rect is sized by Fit
+                if (nudge != Vector2.zero) label.rectTransform.anchoredPosition = labelRest + (f ? nudge : Vector2.zero);
             }
             if (value != null) value.color = f ? focusColor : normalColor;
             if (focusMark != null) focusMark.enabled = f;
@@ -97,6 +105,46 @@ namespace Game
                     var a = barFill.anchorMax; a.x = t; barFill.anchorMax = a;
                 }
             }
+            if (fitText)
+            {
+                float old = height;
+                Fit();
+                if (Mathf.Abs(old - height) > 0.01f && page != null) page.Restack();     // a longer value wrapped: move the rows below
+            }
+        }
+
+        /// <summary>Fitted rows (fitText): the value column takes its text's width (at most half the row), the label the rest; both
+        /// wrap and the row grows to the taller of the two (never below minHeight). Long labels, long key names and long device names
+        /// then stay inside their row instead of running into each other (UI stress test; DECISIONS C-47).</summary>
+        public void Fit()
+        {
+            if (!fitText || label == null) return;
+            // a TMP that has never been active has not run Awake and measures 10x too small: fit on Open (MenuPage.Relayout) instead
+            if (!label.gameObject.activeInHierarchy) return;
+            var rt = (RectTransform)transform;
+            float w = rt.rect.width; if (w <= 1f) return;
+            if (minHeight <= 0f) minHeight = height;
+            const float Left = 8f, Gap = 10f, ValueInset = 4f, MinValue = 40f, Pad = 6f;
+            float labelRight = labelRightInset, textH = 0f;
+            if (value != null && kind != MenuRowKind.Slider)
+            {
+                value.textWrappingMode = TextWrappingModes.Normal;
+                float half = (w - Left - ValueInset) * 0.5f;
+                float pref = string.IsNullOrEmpty(value.text) ? 0f : value.GetPreferredValues(value.text, float.PositiveInfinity, float.PositiveInfinity).x;
+                float vw = Mathf.Clamp(Mathf.Ceil(pref) + 2f, MinValue, Mathf.Max(MinValue, half));
+                var vr = value.rectTransform; vr.sizeDelta = new Vector2(vw, vr.sizeDelta.y);
+                if (!string.IsNullOrEmpty(value.text)) textH = value.GetPreferredValues(value.text, vw, float.PositiveInfinity).y;
+                labelRight = ValueInset + vw + Gap;
+            }
+            label.textWrappingMode = TextWrappingModes.Normal;
+            var lr = label.rectTransform;
+            lr.offsetMin = new Vector2(Left, lr.offsetMin.y); lr.offsetMax = new Vector2(-labelRight, lr.offsetMax.y);
+            float lw = w - Left - labelRight;
+            if (lw > 1f && !string.IsNullOrEmpty(label.text)) textH = Mathf.Max(textH, label.GetPreferredValues(label.text, lw, float.PositiveInfinity).y);
+            float h = Mathf.Max(minHeight, Mathf.Ceil(textH + Pad));
+            height = h;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, h);
+            if (focusMark != null) { var m = focusMark.rectTransform; m.sizeDelta = new Vector2(m.sizeDelta.x, h - 6f); }
         }
 
         /// <summary>Enter / Space / A / click. True when something happened (click sound).</summary>

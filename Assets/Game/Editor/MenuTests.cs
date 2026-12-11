@@ -207,8 +207,18 @@ namespace Game.EditorTools
             Check("ui.flat 70 % black panel on the right 45 %", panel != null && Near(panel.anchorMin.x, 0.55f) && panel.anchorMax == Vector2.one && pimg != null && pimg.color == new Color(0f, 0f, 0f, 0.7f) && pimg.sprite == null,
                   panel != null ? panel.anchorMin + " " + (pimg != null ? pimg.color.ToString() : "") : "null");
             bool scalers = true;
-            foreach (var cv in root.GetComponentsInChildren<CanvasScaler>(true)) scalers &= cv.referenceResolution == FtfUiStyle.HudReference && cv.matchWidthOrHeight == FtfUiStyle.HudMatch;
-            Check("ui.every canvas 800 x 600 match width (FtfLook HUD units)", scalers, "");
+            var badScalers = new List<string>();
+            foreach (var cv in root.GetComponentsInChildren<CanvasScaler>(true))
+            {
+                // the subtitle preview sits where the FtfLook HUD subtitle sits, and the loading card is the FtfLook title-card prefab:
+                // both keep the FtfLook HUD scaler; every canvas the menus build themselves is 800 x 450 Expand
+                bool hud = (mc.previewCanvas != null && cv.gameObject == mc.previewCanvas.gameObject) || cv.GetComponentInParent<FtfTitleCard>(true) != null;
+                bool ok = hud ? cv.referenceResolution == FtfUiStyle.HudReference && cv.screenMatchMode == CanvasScaler.ScreenMatchMode.MatchWidthOrHeight && cv.matchWidthOrHeight == FtfUiStyle.HudMatch
+                              : cv.referenceResolution == GameUi.ScreenReference && cv.screenMatchMode == CanvasScaler.ScreenMatchMode.Expand;
+                if (!ok) badScalers.Add(cv.name);
+            }
+            scalers = badScalers.Count == 0;
+            Check("ui.canvases 800 x 450 Expand (C-46; = FtfLook HUD units at 16:9); subtitle preview and loading card on the HUD's 800 x 600 match width", scalers, string.Join(", ", badScalers));
             int noFont = 0; foreach (var t in root.GetComponentsInChildren<TMP_Text>(true)) if (t.font == null) noFont++;
             Check("ui.every text has a font asset", noFont == 0, noFont + " without");
             int es = UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;

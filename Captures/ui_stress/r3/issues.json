@@ -1,0 +1,10 @@
+[
+  {"res":"1920x1080","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 14 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[1105,497,1802,587]},
+  {"res":"1280x720","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 9 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[737,331,1201,391]},
+  {"res":"1366x768","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 10 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[786,354,1281,417]},
+  {"res":"2560x1440","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 19 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[1473,663,2402,783]},
+  {"res":"1280x1024","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 9 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[737,635,1201,695]},
+  {"res":"1024x768","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 8 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[589,457,961,505]},
+  {"res":"3840x2160","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 28 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[2210,994,3603,1174]},
+  {"res":"800x600","page":"pause_long","kind":"overflow","a":"MenuOverlay/Panel/Page_pause/Viewport/Content/Row_lastsaved/Label","b":"","detail":"text leaves its rect by 6 px: 'Not saved yet Chapter 2: The closing shift Ch...'","rect":[460,357,751,395]}
+]

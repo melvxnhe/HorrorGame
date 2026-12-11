@@ -10,7 +10,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase W (the Iwatsuki street world) is in progress** on branch `claude/project-thread-tpumox`: read [WORLD.md](WORLD.md) and HANDOVER.md "Phase W" before touching `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows W1-W23. Scenes built, baked and captured on 2026-12-09 (W24-W31); the human's look sign-off is H19.
 
-**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-45.
+**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-51.
 
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
