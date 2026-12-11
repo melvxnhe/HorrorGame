@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7915690331058365725}
-  - component: {fileID: 1015673936330878124}
+  - component: {fileID: 4654615709321512135}
   m_Layer: 0
   m_Name: Prop_BlueSheet
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 5337026908859368144}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1015673936330878124
+--- !u!65 &4654615709321512135
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

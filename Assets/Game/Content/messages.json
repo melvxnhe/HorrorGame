@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "placeholder": true,
+ "note": "PLACEHOLDER content (chapter 'Shift 0', Design/PhaseC/PLAN.md 1 #14): our own words, no premise beyond 'the player works at the café'. Read by Game.MessengerModel. Delivery: after = 'start' (new game), a message id (when that message is delivered; when it has choices, when it is answered), 'beat:<id>' (PhoneController.FireBeat) or 'flag:<key>' (GameState.SetFlag); choice = only after that answer; cancelOn = drop it if that message was answered before it arrives (one follow-up at most, RP R2); history = already in the thread at the start (no typing, no notification).",
+ "chapter": "shift0",
+ "threads": [
+  {
+   "id": "tencho",
+   "placeholder": true,
+   "contact": "Sugiura (店長)",
+   "avatarColor": "#7A5C3E",
+   "avatarLetter": "杉",
+   "readsReplies": true,
+   "readDelay": 3.0,
+   "messages": [
+    { "id": "tencho_01", "from": "them", "history": true, "text": "Are you free to take the closing shift tonight? Mori-san called in sick." },
+    { "id": "tencho_02", "from": "me", "history": true, "text": "Sure, I can do it." },
+    { "id": "tencho_03", "from": "them", "text": "Thank you, really. The early crew leaves at 21:00, you lock up at 22:00.", "delivery": { "after": "start", "delaySeconds": 20 } },
+    { "id": "tencho_04", "from": "them", "text": "Back door code is 2-0-8-6. The shutter key is in the staff room locker, top shelf.", "deliverFlag": "knows_backdoor_code", "delivery": { "after": "tencho_03", "delaySeconds": 5 } },
+    { "id": "tencho_05", "from": "them", "text": "Can you confirm you got this?", "delivery": { "after": "tencho_04", "delaySeconds": 4 },
+      "choices": [
+       { "id": "got_it", "text": "Got it, 2-0-8-6.", "replyText": "Got it. 2-0-8-6, key on the top shelf.", "setFlag": "tencho_confirmed" },
+       { "id": "ok", "text": "OK", "replyText": "OK!", "setFlag": "tencho_confirmed" },
+       { "id": "late", "text": "What if I'm late?", "replyText": "What happens if I'm a bit late?", "setFlag": "asked_about_late" }
+      ] },
+    { "id": "tencho_06", "from": "them", "text": "Then the closing list takes you past midnight. Don't be late :)", "delivery": { "after": "tencho_05", "choice": "late", "delaySeconds": 6 } },
+    { "id": "tencho_07", "from": "them", "text": "Leave the booth lights for last. The switch by the staff door sticks, press it twice.", "delivery": { "after": "tencho_05", "delaySeconds": 14 } },
+    { "id": "tencho_08", "from": "them", "text": "?", "delivery": { "after": "tencho_04", "delaySeconds": 80, "cancelOn": "tencho_05" } }
+   ]
+  },
+  {
+   "id": "haru",
+   "placeholder": true,
+   "contact": "Haru",
+   "avatarColor": "#4E7D6B",
+   "avatarLetter": "H",
+   "readsReplies": true,
+   "readDelay": 6.0,
+   "messages": [
+    { "id": "haru_01", "from": "them", "history": true, "text": "karaoke saturday? you owe me a rematch" },
+    { "id": "haru_02", "from": "them", "text": "are you working tonight??", "delivery": { "after": "start", "delaySeconds": 70 } },
+    { "id": "haru_03", "from": "them", "text": "look at this, it's literally your corner", "attachClip": "sk_corner", "delivery": { "after": "haru_02", "delaySeconds": 6 } },
+    { "id": "haru_04", "from": "them", "text": "who even films that", "delivery": { "after": "haru_03", "delaySeconds": 3 },
+      "choices": [
+       { "id": "who", "text": "Who posted it?", "replyText": "Yeah that's our corner. Who posted it?", "setFlag": "asked_who_filmed" },
+       { "id": "busy", "text": "Busy, later.", "replyText": "on my way to work, talk later" }
+      ] },
+    { "id": "haru_05", "from": "them", "text": "no idea. the account has like 3 followers and no face", "delivery": { "after": "haru_04", "choice": "who", "delaySeconds": 9 } },
+    { "id": "haru_06", "from": "them", "text": "ok ok. don't fall asleep behind the counter", "delivery": { "after": "haru_04", "choice": "busy", "delaySeconds": 7 } }
+   ]
+  },
+  {
+   "id": "unknown",
+   "placeholder": true,
+   "contact": "(no name)",
+   "avatarColor": "#5B5F66",
+   "avatarLetter": "?",
+   "readsReplies": true,
+   "readDelay": 0.0,
+   "messages": [
+    { "id": "unknown_01", "from": "them", "text": "the side gate of your shop is open again", "delivery": { "after": "start", "delaySeconds": 240 },
+      "choices": [
+       { "id": "who", "text": "Who is this?", "replyText": "Sorry, who is this?", "setFlag": "asked_unknown" },
+       { "id": "wrong", "text": "Wrong number.", "replyText": "I think you have the wrong number." }
+      ] }
+   ]
+  }
+ ]
+}

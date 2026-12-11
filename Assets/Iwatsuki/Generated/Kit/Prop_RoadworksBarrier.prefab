@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5673078409370728522}
-  - component: {fileID: 3026806605928916905}
+  - component: {fileID: 442374935117293247}
   m_Layer: 0
   m_Name: Prop_RoadworksBarrier
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 2684417680795910918}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &3026806605928916905
+--- !u!65 &442374935117293247
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -1,0 +1,122 @@
+// GameAssembler.Phone.cs  -  step "Phone" of the game assembly (Phase C, PLAN C3 / C7; owner phone): GameRuntime/Phone with the
+// PhoneController, its canvas and the three apps (ことづて, スキマ, みちしるべ) built by PhoneUiBuilder, the content JSON
+// (Assets/Game/Content), the feed media, the day or night map picture, the FtfNotification banner (FtfLook prefab instance) and the
+// T1 notification cue. Registers GameRoot.Phone. The EventSystem is made by the menus step (it checks there is exactly one).
+using System.Collections.Generic;
+using System.IO;
+using FtfAudio.EditorTools;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Video;
+
+namespace Game.EditorTools
+{
+    public static partial class GameAssembler
+    {
+        public const string PhoneContentDir = "Assets/Game/Content";
+        public const string PhoneIconsDir = "Assets/Game/Art/Phone/Icons";
+        public const string PhoneMapDir = "Assets/Game/Art/Map";
+        public const string PhoneBannerPrefab = "Assets/FtfLook/UI/Prefabs/FtfNotification.prefab";
+        const string InterDir = "Assets/FtfLook/UI/FontAssets/";
+
+        static partial void StepPhone(Ctx c)
+        {
+            var t = c.Child("Phone");
+            for (int i = t.childCount - 1; i >= 0; i--) Object.DestroyImmediate(t.GetChild(i).gameObject);
+            var pc = t.GetComponent<PhoneController>();
+            if (pc == null) pc = t.gameObject.AddComponent<PhoneController>();
+
+            // ---- skin
+            pc.skin = LoadPhoneSkin();
+            c.Check("phone: fonts loaded (Inter regular / medium / bold)", pc.skin.font != null && pc.skin.fontMedium != null && pc.skin.fontBold != null,
+                (pc.skin.font != null) + "/" + (pc.skin.fontMedium != null) + "/" + (pc.skin.fontBold != null));
+            int missing = 0; foreach (var f in typeof(PhoneSkin).GetFields()) if (f.FieldType == typeof(Sprite) && f.GetValue(pc.skin) == null) missing++;
+            c.Check("phone: icon sprites loaded", missing == 0, missing + " missing (Tools/game/clips/make_icons.py)");
+
+            // ---- content
+            pc.messagesJson = AssetDatabase.LoadAssetAtPath<TextAsset>(PhoneContentDir + "/messages.json");
+            pc.feedJson = AssetDatabase.LoadAssetAtPath<TextAsset>(PhoneContentDir + "/feed.json");
+            pc.placesJson = AssetDatabase.LoadAssetAtPath<TextAsset>(PhoneContentDir + "/places.json");
+            pc.walkGraphJson = AssetDatabase.LoadAssetAtPath<TextAsset>(PhoneContentDir + "/walkgraph.json");
+            c.Check("phone: content JSON present", pc.messagesJson != null && pc.feedJson != null && pc.placesJson != null && pc.walkGraphJson != null,
+                (pc.messagesJson != null) + "/" + (pc.feedJson != null) + "/" + (pc.placesJson != null) + "/" + (pc.walkGraphJson != null));
+
+            // ---- UI
+            PhoneUiBuilder.Build(pc);
+            c.Check("phone: canvas and three apps built", pc.canvas != null && pc.apps != null && pc.apps.Length == 3, pc.apps != null ? pc.apps.Length : 0);
+
+            // ---- feed media (stills now, WebM clips later: same path field)
+            var feedApp = pc.GetComponentInChildren<FeedApp>(true);
+            if (feedApp != null)
+            {
+                var feed = PhoneContent.Parse<FeedFile>(pc.feedJson);
+                var paths = new List<string>(); var stills = new List<Texture2D>(); var videos = new List<VideoClip>();
+                int absent = 0;
+                foreach (var clip in feed.clips)
+                {
+                    if (clip == null || clip.media == null || string.IsNullOrEmpty(clip.media.path)) continue;
+                    string ap = "Assets/Game/" + clip.media.path;
+                    var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
+                    var vid = AssetDatabase.LoadAssetAtPath<VideoClip>(ap);
+                    if (tex == null && vid == null) { absent++; c.Warn("phone: feed media missing " + ap); }
+                    paths.Add(clip.media.path); stills.Add(tex); videos.Add(vid);
+                }
+                feedApp.mediaPaths = paths.ToArray(); feedApp.stills = stills.ToArray(); feedApp.videos = videos.ToArray();
+                c.Check("phone: feed media resolved", absent == 0, (paths.Count - absent) + "/" + paths.Count);
+            }
+
+            // ---- map
+            var mapApp = pc.GetComponentInChildren<MapApp>(true);
+            if (mapApp != null)
+            {
+                mapApp.mapDay = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_day.png");
+                mapApp.mapNight = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_night.png");
+                mapApp.night = c.night;
+                c.Check("phone: map pictures present", mapApp.mapDay != null && mapApp.mapNight != null, (mapApp.mapDay != null) + "/" + (mapApp.mapNight != null));
+            }
+
+            // ---- banner + T1 cue
+            var bannerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PhoneBannerPrefab);
+            if (bannerPrefab != null)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(bannerPrefab, t);
+                go.name = "PhoneNotification";
+                pc.banner = go.GetComponentInChildren<FtfNotificationBanner>(true);
+            }
+            c.Check("phone: notification banner wired", pc.banner != null, PhoneBannerPrefab);
+            pc.notificationCue = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(FtfAudioPresetBuilder.CuePath("FtfCue_Notification"));
+            if (pc.notificationCue == null) c.Warn("phone: FtfCue_Notification not found (message sound plays only through FtfUiAudio)");
+
+            c.game.Phone = pc;
+            c.Check("phone: registered as GameRoot.Phone", c.game.Phone == pc, t.name);
+            c.Log("phone: " + c.root.name + "/Phone (canvas order 30, " + (c.night ? "night" : "day") + " map, carrier " + pc.carrierName + ")");
+        }
+
+        /// <summary>Inter TMP assets from FtfLook (Japanese comes in through GameFonts' run-time fallback) and the icon sprites.</summary>
+        public static PhoneSkin LoadPhoneSkin()
+        {
+            var s = new PhoneSkin
+            {
+                font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(InterDir + "Inter-Regular SDF.asset"),
+                fontMedium = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(InterDir + "Inter-Medium SDF.asset"),
+                fontBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(InterDir + "Inter-Bold SDF.asset"),
+            };
+            foreach (var f in typeof(PhoneSkin).GetFields())
+            {
+                if (f.FieldType != typeof(Sprite)) continue;
+                f.SetValue(s, AssetDatabase.LoadAssetAtPath<Sprite>(PhoneIconsDir + "/" + PhoneIconFile(f.Name) + ".png"));
+            }
+            return s;
+        }
+
+        /// <summary>PhoneSkin field name -> icon file (make_icons.py): round22 -> ph_round22, heartOutline -> ph_heart_outline.</summary>
+        public static string PhoneIconFile(string field)
+        {
+            var sb = new System.Text.StringBuilder("ph_");
+            foreach (char ch in field) { if (char.IsUpper(ch)) { sb.Append('_'); sb.Append(char.ToLowerInvariant(ch)); } else sb.Append(ch); }
+            return sb.ToString();
+        }
+    }
+}

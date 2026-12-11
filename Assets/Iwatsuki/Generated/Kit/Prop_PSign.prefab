@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5669665510859289920}
-  - component: {fileID: 5668615602139032325}
+  - component: {fileID: 5197504467154390197}
   m_Layer: 0
   m_Name: Prop_PSign
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 4380375916785897455}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &5668615602139032325
+--- !u!65 &5197504467154390197
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

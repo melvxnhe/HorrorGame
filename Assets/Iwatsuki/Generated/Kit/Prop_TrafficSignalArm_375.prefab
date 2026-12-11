@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2367706617985392111}
-  - component: {fileID: 3581648652383872007}
+  - component: {fileID: 4902989632763466}
   m_Layer: 0
   m_Name: Prop_TrafficSignalArm_375
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 4846899331551189488}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &3581648652383872007
+--- !u!65 &4902989632763466
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

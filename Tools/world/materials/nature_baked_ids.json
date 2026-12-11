@@ -2894,56 +2894,6 @@
     "planted": true
    }
   ],
-  "lot_u2_131": [
-   {
-    "a": [
-     228.429,
-     -17.535
-    ],
-    "b": [
-     232.767,
-     -14.494
-    ],
-    "top": 0.2,
-    "planted": true
-   },
-   {
-    "a": [
-     227.913,
-     -16.798
-    ],
-    "b": [
-     232.25,
-     -13.757
-    ],
-    "top": 0.2,
-    "planted": false
-   },
-   {
-    "a": [
-     227.397,
-     -16.061
-    ],
-    "b": [
-     231.734,
-     -13.02
-    ],
-    "top": 0.2,
-    "planted": false
-   },
-   {
-    "a": [
-     226.881,
-     -15.323
-    ],
-    "b": [
-     231.218,
-     -12.282
-    ],
-    "top": 0.2,
-    "planted": true
-   }
-  ],
   "lot_u2_396": [
    {
     "a": [
@@ -3349,15 +3299,15 @@
    }
   },
   "Nature_Ground": {
-   "tris": 66186,
-   "decal_tris": 49173
+   "tris": 65312,
+   "decal_tris": 48587
   },
   "Nature_Weeds": {
-   "tris": 127560,
+   "tris": 127436,
    "groups": {
     "railway": 1193,
     "lots": 730,
-    "walls": 1730,
+    "walls": 1727,
     "yard_walls": 354,
     "edge": 699,
     "edge_joint": 254,
@@ -3367,16 +3317,16 @@
     "poles": 47
    },
    "site": {
-    "flat_cards": 2972,
-    "flat_lifted": 1530,
-    "moved_out": 122,
+    "flat_cards": 2945,
+    "flat_lifted": 1506,
+    "moved_out": 123,
     "skip_car": 106,
-    "skip_inside": 133,
+    "skip_inside": 134,
     "skip_pit": 2,
     "skip_solid": 8,
-    "snapped": 8800
+    "snapped": 8790
    }
   }
  },
- "chunk_tris_total": 356939
+ "chunk_tris_total": 355941
 }

@@ -1,0 +1,1812 @@
+{
+ "IW_Cafe_AluFrame": {
+  "albedo": null,
+  "color": [
+   0.72,
+   0.73,
+   0.74
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_AntiSlip": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_AntiSlip/Cafe_AntiSlip_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_AntiSlip/Cafe_AntiSlip_Normal.png",
+  "note": "bar, kitchen, toilets",
+  "smoothness": 0.15,
+  "surface": "Paving",
+  "tiling": [
+   0.833333,
+   0.833333
+  ]
+ },
+ "IW_Cafe_Awning": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.19,
+   0.12
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "deep-brown canvas",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_BeanJar": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.17,
+   0.08
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Blind": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.85,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_BlockWall": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.7,
+   0.69,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "block wall of the side passage",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_Brass": {
+  "albedo": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_Color.jpg",
+  "color": [
+   0.8,
+   0.62,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.9,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_NormalGL.jpg",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_BrickTile": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_BrickTile/Cafe_BrickTile_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_BrickTile/Cafe_BrickTile_Normal.png",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Cardboard": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.48,
+   0.32
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Carpet": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Carpet/Cafe_Carpet_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Carpet/Cafe_Carpet_Normal.png",
+  "note": "deep red worn carpet under the booths",
+  "smoothness": 0.02,
+  "surface": "Carpet",
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_CeilingCharcoal": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.17,
+   0.17,
+   0.18
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "open ceiling painted charcoal",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_CeilingWhite": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.92,
+   0.92,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_Ceramic": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.94,
+   0.91
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.75,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Checker": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Checker/Cafe_Checker_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Checker/Cafe_Checker_Normal.png",
+  "note": "風除室 checker",
+  "smoothness": 0.3,
+  "surface": "Paving",
+  "tiling": [
+   0.833333,
+   0.833333
+  ]
+ },
+ "IW_Cafe_Coir": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Coir/Cafe_Coir_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Coir/Cafe_Coir_Normal.png",
+  "smoothness": 0.02,
+  "surface": "Carpet",
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Cork": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.5,
+   0.33
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "notice board",
+  "smoothness": 0.03,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_CupPaper": {
+  "albedo": null,
+  "color": [
+   0.93,
+   0.9,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Duct": {
+  "albedo": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_Color.jpg",
+  "color": [
+   0.22,
+   0.22,
+   0.23
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_NormalGL.jpg",
+  "note": "ducts and cable trays painted charcoal",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_ExitGreen": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.55,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_ExtMosaic": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_AntiSlip/Cafe_AntiSlip_Color.png",
+  "color": [
+   0.92,
+   0.92,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "upper floor white mosaic tile (grid of the anti-slip texture, desaturated by the colour)",
+  "smoothness": 0.3,
+  "tiling": [
+   2.0,
+   2.0
+  ]
+ },
+ "IW_Cafe_ExtPlaster": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.88,
+   0.83,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "exterior cream plaster",
+  "smoothness": 0.05,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_FabricBrown": {
+  "albedo": null,
+  "color": [
+   0.22,
+   0.14,
+   0.09
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "staff aprons (items.json: dark brown)",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FabricGreen": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.25,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cushions, towels",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FasciaCharcoal": {
+  "albedo": null,
+  "color": [
+   0.16,
+   0.16,
+   0.17
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodBrown": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.32,
+   0.14
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodCream": {
+  "albedo": null,
+  "color": [
+   0.97,
+   0.93,
+   0.82
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodGreen": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.75,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "melon cream soda",
+  "smoothness": 0.8,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodRed": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.22,
+   0.12
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "food samples (Napolitan, ketchup)",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodYellow": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.75,
+   0.3
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FridgeInside": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.6,
+   0.62,
+   0.66
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "fridge interiors (lit LED), seen when a door opens",
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Glass": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.62,
+   0.64
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "clear glass; opaque dark-reflective placeholder, lead decides transparent or reflective",
+  "smoothness": 0.92,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_GlassRibbed": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Normal.png",
+  "smoothness": 0.85,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_HeaterGlow": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.3,
+   0.1
+  ],
+  "cutout": false,
+  "emission": [
+   1.4,
+   0.45,
+   0.12
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "halogen siphon heaters",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_HeaterGlow_Night": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.3,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_HeaterGlow (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_KitchenPanel": {
+  "albedo": null,
+  "color": [
+   0.94,
+   0.95,
+   0.95
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "white panel walls, kitchen",
+  "smoothness": 0.45,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LEDGreen": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.8,
+   0.3
+  ],
+  "cutout": false,
+  "emission": [
+   0.2,
+   1.5,
+   0.4
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LEDRed": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.1,
+   0.1
+  ],
+  "cutout": false,
+  "emission": [
+   1.5,
+   0.15,
+   0.1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "standby / fridge LEDs, always on",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Leaf": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.36,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Leather": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Leather/Cafe_Leather_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Leather/Cafe_Leather_Normal.png",
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightAmber": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1.2,
+   0.85,
+   0.55
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "stained-glass pendant shades 2400 K",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightAmber_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightAmber (dark)",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightCool": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.1,
+   1.06,
+   1.0
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "5000 K ceiling panels (switch fixtures, kit)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightLinear": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.95,
+   0.88
+  ],
+  "cutout": false,
+  "emission": [
+   1.1,
+   0.86,
+   0.6
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "window counter linear pendants",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightLinear_Night": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.95,
+   0.88
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightLinear (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightStrip": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.95,
+   0.88
+  ],
+  "cutout": false,
+  "emission": [
+   1.2,
+   1.04,
+   0.88
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "3500 K bar LED strip (switch fixture, kit)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightWarm": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   1.25,
+   0.98,
+   0.69
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "2700 K downlight discs, pendant globes",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightWarm_Night": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightWarm (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Marble": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Marble/Cafe_Marble_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Menu": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "lit menu boards",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_MenuFlat": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Menu_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_Menu (dark)",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Mirror": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.82,
+   0.83
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 1.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.97,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_OakLight": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_OakLight/Cafe_OakLight_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "light oak tops",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PaintWhite": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.93,
+   0.91,
+   0.87
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "warm white paint, front half",
+  "smoothness": 0.08,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_Paper": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Paper/Cafe_Paper_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PastryLight": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.94,
+   0.85
+  ],
+  "cutout": false,
+  "emission": [
+   0.9,
+   0.78,
+   0.6
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PastryLight_Night": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.94,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_PastryLight (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PlankDark": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_PlankDark/Cafe_PlankDark_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_PlankDark/Cafe_PlankDark_Normal.png",
+  "note": "dark oak-look plank, back half",
+  "smoothness": 0.3,
+  "surface": "Wood",
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_PlasterCream": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.9,
+   0.82,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "cream plaster, back half",
+  "smoothness": 0.06,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_PlasticBlack": {
+  "albedo": null,
+  "color": [
+   0.06,
+   0.06,
+   0.06
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PlasticWhite": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.9,
+   0.88
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_RoofConcrete": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.55,
+   0.55,
+   0.53
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "smoothness": 0.05,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Cafe_Rubber": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.05,
+   0.05
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SafetyYellow": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.78,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Showcase": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.05
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "sample showcase cool tube",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Showcase_Night": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_Showcase (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Shutter": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Shutter/Cafe_Shutter_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Shutter/Cafe_Shutter_Normal.png",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SignsAlways": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "exit signs, always on",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SignsFlat": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "unlit signs (atlas)",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SignsLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "fascia, projecting sign, stand sign, pick-up lamp, 使用中: lit evening / day",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SignsLit_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_SignsLit (dark)",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SlabConcrete": {
+  "albedo": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_Color.jpg",
+  "color": [
+   0.62,
+   0.62,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg",
+  "note": "side passage / yard slab",
+  "smoothness": 0.05,
+  "surface": "Paving",
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Cafe_Slats": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Slats/Cafe_Slats_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Slats/Cafe_Slats_Normal.png",
+  "note": "light-oak slat feature wall / bar front",
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Soil": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.14,
+   0.09
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_StainedGlass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "stained-glass transom (unlit)",
+  "smoothness": 0.8,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Stainless": {
+  "albedo": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_Color.jpg",
+  "color": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.85,
+  "night_only_emission": false,
+  "normal": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_NormalGL.jpg",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SteelBlack": {
+  "albedo": null,
+  "color": [
+   0.07,
+   0.07,
+   0.075
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SteelGrey": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.64,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.2,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "lockers, shutter boxes",
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_StoneBlack": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StoneBlack/Cafe_StoneBlack_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_StoneGreen": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StoneGreen/Cafe_StoneGreen_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_TileGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Normal.png",
+  "note": "600 mm porcelain tile, front half (CD§5)",
+  "smoothness": 0.35,
+  "surface": "Paving",
+  "tiling": [
+   0.416667,
+   0.416667
+  ]
+ },
+ "IW_Cafe_ToiletTile": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Normal.png",
+  "smoothness": 0.5,
+  "tiling": [
+   0.833333,
+   0.833333
+  ]
+ },
+ "IW_Cafe_Velvet": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Velvet/Cafe_Velvet_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Velvet/Cafe_Velvet_Normal.png",
+  "smoothness": 0.15,
+  "tiling": [
+   1.666667,
+   1.666667
+  ]
+ },
+ "IW_Cafe_Vinyl": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Vinyl/Cafe_Vinyl_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "white vinyl letters on the glass",
+  "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Walnut": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Walnut/Cafe_Walnut_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Walnut/Cafe_Walnut_Normal.png",
+  "note": "walnut wainscot panels",
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   0.909091
+  ]
+ },
+ "IW_Cafe_WalnutPlain": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_WalnutPlain/Cafe_WalnutPlain_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "dark-stained beams, frames, booth frames",
+  "smoothness": 0.35,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_WetFloor": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Color.png",
+  "color": [
+   0.78,
+   0.78,
+   0.77
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night: freshly mopped strips (gloss)",
+  "smoothness": 0.95,
+  "tiling": [
+   0.416667,
+   0.416667
+  ]
+ },
+ "IW_Cafe_WindowLit": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.8,
+   0.68
+  ],
+  "cutout": false,
+  "emission": [
+   0.75,
+   0.62,
+   0.42
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "upper office window, lit in the evening",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_WindowLit_Night": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.8,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_WindowLit (dark)",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ }
+}

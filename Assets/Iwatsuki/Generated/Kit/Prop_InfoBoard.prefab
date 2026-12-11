@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5865733965409318683}
-  - component: {fileID: 2422639749560283836}
+  - component: {fileID: 1552164062114754418}
   m_Layer: 0
   m_Name: Prop_InfoBoard
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 9140467455741556236}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2422639749560283836
+--- !u!65 &1552164062114754418
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

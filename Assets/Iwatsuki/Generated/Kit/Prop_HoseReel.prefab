@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1883804413601542383}
-  - component: {fileID: 8318585920688146942}
+  - component: {fileID: 8903782595410012565}
   m_Layer: 0
   m_Name: Prop_HoseReel
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 1534071481039406988}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8318585920688146942
+--- !u!65 &8903782595410012565
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

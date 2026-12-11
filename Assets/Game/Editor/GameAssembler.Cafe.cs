@@ -1,0 +1,515 @@
+// GameAssembler.Cafe.cs  -  step "Cafe" of the game assembly (Phase C; owner café modeller): よたか珈琲店 b_cafe_yotaka (CAFE_DESIGN.md
+// "CD§"). Reads Assets/Game/Content/cafe.json (written by Tools/world/cafe/cafe_build.py) and builds under GameRuntime/Cafe:
+//   Interactables  kit pieces (Assets/Iwatsuki/Art/Kit/Cafe_*.fbx) with DoorHinged / DoorSliding / AutoDoor / Drawer / LightSwitch /
+//                  PickupItem / Inspectable / SavePoint + GamePersistentId (id = the cafe.json id) and colliders (CD§7)
+//   Props          movable chairs (day / evening on the floor, night upside down on the tables), A-board, plaques, shutters,
+//                  wet strips, caution sign, the switch fixtures: each only in the scenes its entry lists (CD§6 night dressing)
+//   Lights         Baked guest lights (evening / day), the 3 Mixed switch lights (every scene), exit signs (CD§6)
+//   Probes         2 baked reflection probes, one light-probe group
+// It also touches the café world chunks that IwWorldBuilder placed under IwatsukiRuntime/World/Chunks/Cafe_*: interior lightmap
+// scale (~10 texels per metre as the Look Lab rooms, CLAUDE.md lighting), no colliders on Small_* objects (cups, jars, paper), and the
+// clear-glass material (see CafeTransparentGlass). Everything else stays in GameRuntime, so a world rebuild + this step reproduce it.
+// Kit instance = root (yaw facing - 180, roll) -> "Model" (IwWorldConfig.AxisWrapperEuler) -> FBX, as IwWorldBuilder.Kit (WORLD.md).
+// Lines: FTF-BUILD, FTF-CHECK. Run before the bake (the café lights must exist when the scene is baked).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Iwatsuki.EditorTools;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using J = Iwatsuki.EditorTools.IwJson;
+
+namespace Game.EditorTools
+{
+    public static partial class GameAssembler
+    {
+        public const string CafeContentPath = "Assets/Game/Content/cafe.json";
+        public const string CafeRootName = "Cafe";
+        const string CafeKitDir = "Assets/Iwatsuki/Art/Kit";
+        const string CafeGlassDir = "Assets/Iwatsuki/Art/Textures/Cafe_Glass";
+        const string CafeGlassMatPath = CafeGlassDir + "/Cafe_GlassClear.mat";
+        const string CafeGlassName = "IW_Cafe_Glass";
+        /// <summary>true: the café's clear glass (registry IW_Cafe_Glass, opaque in IwMaterialBuilder) is swapped for a Standard
+        /// Transparent material generated here, so the shop front can be seen through (proposed DECISIONS row; the lead decides).</summary>
+        const bool CafeTransparentGlass = true;
+        const float CafeMinTrigger = 0.08f;
+        const int CafeMaxMixedInside = 3;
+
+        sealed class CafeState
+        {
+            public Ctx c;
+            public Transform root, inter, props, lights, probes;
+            public readonly Dictionary<string, Light> lightById = new Dictionary<string, Light>(StringComparer.Ordinal);
+            public readonly Dictionary<string, GameObject> propById = new Dictionary<string, GameObject>(StringComparer.Ordinal);
+            public readonly HashSet<string> missingKits = new HashSet<string>(StringComparer.Ordinal);
+            public readonly HashSet<string> missingMats = new HashSet<string>(StringComparer.Ordinal);
+            public readonly List<string> fieldWarnings = new List<string>();
+            public int interactables, propsPlaced, lightsPlaced, mixed, nightSwaps;
+            public Material glass;
+        }
+
+        static partial void StepCafe(Ctx c)
+        {
+            if (!File.Exists(CafeContentPath)) { c.Check("cafe: content file present", false, CafeContentPath + " missing (run Tools/world/cafe/cafe_build.py)"); return; }
+            Dictionary<string, object> doc;
+            try { doc = J.O(J.Parse(File.ReadAllText(CafeContentPath))); }
+            catch (Exception e) { c.Check("cafe: content file parses", false, e.Message); return; }
+            c.Check("cafe: content file parses", doc != null, CafeContentPath);
+            if (doc == null) return;
+
+            var s = new CafeState { c = c };
+            s.root = c.Child(CafeRootName);
+            s.inter = CafeGroup(s.root, "Interactables");
+            s.props = CafeGroup(s.root, "Props");
+            s.lights = CafeGroup(s.root, "Lights");
+            s.probes = CafeGroup(s.root, "Probes");
+            if (CafeTransparentGlass) s.glass = CafeGlassMaterial(c);
+
+            CafeChunks(s, doc);
+            foreach (var o in J.A(doc, "lights") ?? new List<object>()) CafeLight(s, J.O(o));
+            foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
+            foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
+            CafeProbes(s, doc);
+            CafeChecks(s, doc);
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        static Transform CafeGroup(Transform parent, string name)
+        {
+            var t = new GameObject(name).transform; t.SetParent(parent, false); return t;
+        }
+
+        static bool CafeInScene(Ctx c, Dictionary<string, object> d)
+        {
+            var sc = J.A(d, "scenes");
+            if (sc == null) return true;
+            foreach (var o in sc) if (o as string == c.sceneKey) return true;
+            return false;
+        }
+
+        static Vector3 CafeV3(Dictionary<string, object> d, string key) { var v = J.V3(J.Get(d, key)); return v ?? Vector3.zero; }
+
+        static Material CafeRegistryMaterial(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>(IwMaterialBuilder.MaterialPath(name));
+        }
+
+        /// <summary>Registry materials by name; in the night scene the "_Night" state where the registry has one (CD§6).</summary>
+        static void CafeAssignMaterials(CafeState s, GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    string n = IwMaterialBuilder.CleanName(mats[i].name);
+                    if (n.EndsWith(IwMaterialBuilder.NightSuffix, StringComparison.Ordinal)) n = n.Substring(0, n.Length - IwMaterialBuilder.NightSuffix.Length);
+                    Material m = null;
+                    if (s.c.night) { m = CafeRegistryMaterial(n + IwMaterialBuilder.NightSuffix); if (m != null) s.nightSwaps++; }
+                    if (m == null) m = CafeRegistryMaterial(n);
+                    if (m == null) { s.missingMats.Add(n + " on " + go.name + "/" + r.name); continue; }
+                    if (s.glass != null && n == CafeGlassName) m = s.glass;
+                    if (mats[i] != m) { mats[i] = m; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
+        /// <summary>Kit instance: root at pos, yaw facing - 180 and roll about its forward axis; "Model" axis wrapper; the FBX inside.</summary>
+        static GameObject CafeKit(CafeState s, Transform parent, string name, string kit, Vector3 pos, float facing, float roll)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+            root.transform.rotation = Quaternion.Euler(0f, IwWorldConfig.KitRootYaw(facing), roll);
+            var model = string.IsNullOrEmpty(kit) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(CafeKitDir + "/" + kit + ".fbx");
+            if (model == null) { s.missingKits.Add(kit ?? "(none)"); return root; }
+            var wrap = new GameObject("Model").transform;
+            wrap.SetParent(root.transform, false);
+            wrap.localRotation = Quaternion.Euler(IwWorldConfig.AxisWrapperEuler);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
+            CafeAssignMaterials(s, inst);
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                r.receiveGI = ReceiveGI.LightProbes;
+                r.lightProbeUsage = LightProbeUsage.BlendProbes;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            return root;
+        }
+
+        /// <summary>Bounds of the meshes below `root`, in root space.</summary>
+        static Bounds CafeLocalBounds(GameObject root)
+        {
+            bool any = false; var b = new Bounds();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var p = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var q = root.transform.InverseTransformPoint(mf.transform.TransformPoint(p));
+                    if (!any) { b = new Bounds(q, Vector3.zero); any = true; } else b.Encapsulate(q);
+                }
+            }
+            return b;
+        }
+
+        static BoxCollider CafeBox(GameObject root, bool trigger, float min = 0.02f)
+        {
+            var b = CafeLocalBounds(root);
+            var bc = root.AddComponent<BoxCollider>();
+            bc.center = b.center;
+            bc.size = Vector3.Max(b.size, new Vector3(min, min, min));
+            bc.isTrigger = trigger;
+            return bc;
+        }
+
+        /// <summary>Sets a serialized field by name (bool / float / int / string); false when the component has no such field.</summary>
+        static bool CafeSetField(Component comp, string field, object value)
+        {
+            var so = new SerializedObject(comp);
+            var p = so.FindProperty(field);
+            if (p == null) return false;
+            switch (p.propertyType)
+            {
+                case SerializedPropertyType.Boolean: p.boolValue = value is bool ? (bool)value : J.F(value) > 0.5f; break;
+                case SerializedPropertyType.Float: p.floatValue = J.F(value); break;
+                case SerializedPropertyType.Integer: p.intValue = Mathf.RoundToInt(J.F(value)); break;
+                case SerializedPropertyType.String: p.stringValue = value as string ?? ""; break;
+                default: return false;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
+
+        /// <summary>Scene overrides: d["night"] / d["day"] / d["evening"] = {field: value} applied to the main component.</summary>
+        static void CafeOverrides(CafeState s, Dictionary<string, object> d, Component comp)
+        {
+            var ov = J.O(d, s.c.sceneKey);
+            if (ov == null || comp == null) return;
+            foreach (var kv in ov)
+                if (!CafeSetField(comp, kv.Key, kv.Value))
+                    s.fieldWarnings.Add(J.S(d, "id") + ": " + comp.GetType().Name + " has no field '" + kv.Key + "' (" + s.c.sceneKey + " override skipped)");
+        }
+
+        static void CafeId(GameObject go, string id)
+        {
+            var pid = go.GetComponent<GamePersistentId>();
+            if (pid == null) pid = go.AddComponent<GamePersistentId>();     // no "??": Unity fake-null
+            pid.id = id;
+        }
+
+        // ------------------------------------------------------------------ world chunks
+
+        static void CafeChunks(CafeState s, Dictionary<string, object> doc)
+        {
+            var c = s.c;
+            float scale = J.F(doc, "interiorScaleInLightmap", 6.67f);
+            var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
+            // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
+            var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
+            int found = 0, scaled = 0, stripped = 0, glassSlots = 0;
+            foreach (var n in names)
+            {
+                var t = all.FirstOrDefault(x => x.name == n && x.parent != null && x.parent.name == "Chunks");
+                if (t == null) { c.Check("cafe: world chunk " + n + " in the scene", false, "missing (IwWorldBuilder.Build after cafe_build.py)"); continue; }
+                found++;
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    string on = r.gameObject.name;
+                    if (on.StartsWith("Small_", StringComparison.Ordinal))
+                    {
+                        var mc = r.GetComponent<MeshCollider>();
+                        if (mc != null) { UnityEngine.Object.DestroyImmediate(mc); stripped++; }
+                    }
+                    if (on.StartsWith("Int_", StringComparison.Ordinal) || on.StartsWith("Floor_", StringComparison.Ordinal) || on.StartsWith("Small_", StringComparison.Ordinal))
+                    {
+                        var so = new SerializedObject(r);
+                        var p = so.FindProperty("m_ScaleInLightmap");
+                        if (p != null) { p.floatValue = scale; so.ApplyModifiedPropertiesWithoutUndo(); scaled++; }
+                    }
+                    if (s.glass != null)
+                    {
+                        var mats = r.sharedMaterials; bool ch = false;
+                        for (int i = 0; i < mats.Length; i++)
+                            if (mats[i] != null && IwMaterialBuilder.CleanName(mats[i].name) == CafeGlassName) { mats[i] = s.glass; ch = true; glassSlots++; }
+                        if (ch) r.sharedMaterials = mats;
+                    }
+                }
+            }
+            c.Check("cafe: world chunks in the scene", found == names.Count && names.Count > 0, found + "/" + names.Count);
+            c.Log("cafe: chunks " + found + ", lightmap scale x" + scale.ToString("0.##") + " on " + scaled + " interior renderers, " + stripped +
+                  " Small_* colliders removed, " + glassSlots + " glass slots " + (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+        }
+
+        /// <summary>The café's clear glass: Standard, Transparent mode (premultiplied), so the lightmapper and the camera see through it.</summary>
+        static Material CafeGlassMaterial(Ctx c)
+        {
+            var reg = CafeRegistryMaterial(CafeGlassName);
+            IwEditorUtil.EnsureFolder(CafeGlassDir);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(CafeGlassMatPath);
+            bool create = m == null;
+            if (create) m = new Material(Shader.Find("Standard"));
+            m.name = "Cafe_GlassClear";
+            Color col = reg != null && reg.HasProperty("_Color") ? reg.GetColor("_Color") : new Color(0.55f, 0.62f, 0.64f);
+            col.a = 0.18f;
+            m.SetColor("_Color", col);
+            m.SetFloat("_Glossiness", 0.92f);
+            m.SetFloat("_Metallic", 0.1f);
+            m.SetFloat("_Mode", 3f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)BlendMode.One);
+            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.DisableKeyword("_ALPHATEST_ON"); m.DisableKeyword("_ALPHABLEND_ON"); m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(m, CafeGlassMatPath); else EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            c.Check("cafe: clear glass material", m != null, CafeGlassMatPath + (reg == null ? " (registry " + CafeGlassName + " missing: default colour)" : ""));
+            return m;
+        }
+
+        // ------------------------------------------------------------------ lights
+
+        static void CafeLight(CafeState s, Dictionary<string, object> d)
+        {
+            if (d == null || !CafeInScene(s.c, d)) return;
+            string id = J.S(d, "id");
+            var go = new GameObject("Light_" + id);
+            go.transform.SetParent(s.lights, false);
+            go.transform.position = CafeV3(d, "pos");
+            var l = go.AddComponent<Light>();
+            bool spot = J.S(d, "type") == "Spot";
+            l.type = spot ? LightType.Spot : LightType.Point;
+            if (spot)
+            {
+                var dir = CafeV3(d, "direction");
+                if (dir.sqrMagnitude > 1e-6f) go.transform.rotation = Quaternion.LookRotation(dir.normalized, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up);
+                l.spotAngle = J.F(d, "spotAngle", 50f);
+            }
+            var col = J.Col(J.Get(d, "color"));
+            l.color = col ?? Color.white;
+            l.range = J.F(d, "range", 3f);
+            l.intensity = J.F(d, "intensity", 1f);
+            l.shadows = LightShadows.Soft;
+            bool mixed = J.S(d, "mode") == "Mixed";
+            l.lightmapBakeType = mixed ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
+            if (mixed) s.mixed++;
+            s.lightById[id] = l;
+            s.lightsPlaced++;
+        }
+
+        // ------------------------------------------------------------------ static kit placements (props)
+
+        static void CafeProp(CafeState s, Dictionary<string, object> d)
+        {
+            if (d == null || !CafeInScene(s.c, d)) return;
+            string id = J.S(d, "id"), kit = J.S(d, "kit");
+            var go = CafeKit(s, s.props, id, kit, CafeV3(d, "pos"), J.F(d, "facing"), J.F(d, "roll"));
+            s.propById[id] = go;
+            s.propsPlaced++;
+            if (kit == null) return;
+            if (kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
+            {
+                // night shutters are part of the building for that scene: static and lightmapped like the chunks
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
+                CafeBox(go, false);
+            }
+            else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal) || kit == "Cafe_ABoard" || kit == "Cafe_CautionSign")
+                CafeBox(go, false);
+            // plaques, wet strips, switch fixtures: no collider
+        }
+
+        // ------------------------------------------------------------------ interactables (CD§7)
+
+        static void CafeInteractable(CafeState s, Dictionary<string, object> d)
+        {
+            if (d == null || !CafeInScene(s.c, d)) return;
+            string id = J.S(d, "id"), type = J.S(d, "type"), kit = J.S(d, "kit");
+            Component main = null;
+            GameObject go;
+            if (type == "AutoDoor")
+            {
+                go = new GameObject(id);
+                go.transform.SetParent(s.inter, false);
+                go.transform.position = CafeV3(d, "sensor");
+                var ad = go.AddComponent<AutoDoor>();
+                var leaves = new List<Transform>(); var offs = new List<Vector3>();
+                int k = 0;
+                foreach (var o in J.A(d, "leaves") ?? new List<object>())
+                {
+                    var lf = J.O(o);
+                    var leaf = CafeKit(s, s.inter, id + "_leaf" + (++k), J.S(lf, "kit"), CafeV3(lf, "pos"), J.F(lf, "facing"), 0f);
+                    CafeBox(leaf, false);
+                    leaves.Add(leaf.transform); offs.Add(CafeV3(lf, "openOffset"));
+                }
+                ad.leaves = leaves.ToArray(); ad.openOffsets = offs.ToArray();
+                ad.radius = J.F(d, "radius", 1.6f); ad.duration = J.F(d, "duration", 0.8f); ad.locked = J.B(d, "locked");
+                main = ad;
+            }
+            else
+            {
+                go = CafeKit(s, s.inter, id, kit, CafeV3(d, "pos"), J.F(d, "facing"), J.F(d, "roll"));
+                Interactable it = null;
+                switch (type)
+                {
+                    case "DoorHinged":
+                    {
+                        var dh = go.AddComponent<DoorHinged>();
+                        dh.openAngle = J.F(d, "openAngle", 90f); dh.locked = J.B(d, "locked"); dh.keyItemId = J.S(d, "keyItemId", "");
+                        CafeBox(go, false);
+                        it = dh; break;
+                    }
+                    case "DoorSliding":
+                    {
+                        var ds = go.AddComponent<DoorSliding>();
+                        ds.openOffset = CafeV3(d, "openOffset"); ds.locked = J.B(d, "locked"); ds.keyItemId = J.S(d, "keyItemId", "");
+                        CafeBox(go, false);
+                        it = ds; break;
+                    }
+                    case "Drawer":
+                    {
+                        var dr = go.AddComponent<Drawer>();
+                        dr.openOffset = CafeV3(d, "openOffset");
+                        CafeBox(go, false);
+                        it = dr; break;
+                    }
+                    case "LightSwitch":
+                    {
+                        var ls = go.AddComponent<LightSwitch>();
+                        var ll = new List<Light>(); var rr = new List<Renderer>();
+                        foreach (var o in J.A(d, "lights") ?? new List<object>())
+                        {
+                            Light l; if (s.lightById.TryGetValue(o as string ?? "", out l)) ll.Add(l);
+                            else s.c.Check("cafe: " + id + " light " + o + " exists in " + s.c.sceneKey, false, "missing");
+                        }
+                        foreach (var o in J.A(d, "fixtures") ?? new List<object>())
+                        {
+                            GameObject f; if (s.propById.TryGetValue(o as string ?? "", out f)) rr.AddRange(f.GetComponentsInChildren<Renderer>(true));
+                            else s.c.Check("cafe: " + id + " fixture " + o + " exists in " + s.c.sceneKey, false, "missing");
+                        }
+                        ls.lights = ll.ToArray(); ls.emissiveRenderers = rr.ToArray(); ls.on = J.B(d, "on", true);
+                        var tg = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Toggle");
+                        if (tg != null) ls.toggle = tg;
+                        CafeBox(go, true, CafeMinTrigger);
+                        it = ls; break;
+                    }
+                    case "PickupItem":
+                    {
+                        var pi = go.AddComponent<PickupItem>();
+                        pi.itemId = J.S(d, "itemId", ""); pi.inspectFirst = J.B(d, "inspectFirst", true);
+                        CafeBox(go, true, CafeMinTrigger);
+                        it = pi; break;
+                    }
+                    case "Inspectable":
+                    {
+                        var ins = go.AddComponent<Inspectable>();
+                        ins.title = J.S(d, "title", ""); ins.transcript = J.S(d, "transcript", "");
+                        ins.canKeep = J.B(d, "canKeep"); ins.itemId = J.S(d, "itemId", "");
+                        CafeBox(go, true, CafeMinTrigger);
+                        it = ins; break;
+                    }
+                    case "SavePoint":
+                    {
+                        var sp = go.AddComponent<SavePoint>();
+                        sp.placeName = J.S(d, "placeName", "Café staff room");
+                        CafeBox(go, false);
+                        it = sp; break;
+                    }
+                    default:
+                        s.c.Check("cafe: " + id + " type known", false, type);
+                        break;
+                }
+                if (it != null)
+                {
+                    it.verb = J.S(d, "verb", "Use");
+                    if (J.Has(d, "lockedPrompt")) it.lockedPrompt = J.S(d, "lockedPrompt");
+                    if (J.Has(d, "holdToUse")) it.holdToUse = J.B(d, "holdToUse");
+                }
+                main = it;
+            }
+            CafeId(go, id);
+            CafeOverrides(s, d, main);
+            s.interactables++;
+        }
+
+        // ------------------------------------------------------------------ probes
+
+        static void CafeProbes(CafeState s, Dictionary<string, object> doc)
+        {
+            int rp = 0;
+            foreach (var o in J.A(doc, "reflectionProbes") ?? new List<object>())
+            {
+                var d = J.O(o);
+                var go = new GameObject("ReflectionProbe_" + J.S(d, "id"));
+                go.transform.SetParent(s.probes, false);
+                go.transform.position = CafeV3(d, "pos");
+                var p = go.AddComponent<ReflectionProbe>();
+                p.mode = ReflectionProbeMode.Baked;
+                p.size = CafeV3(d, "boxSize");
+                p.center = CafeV3(d, "boxCenter") - go.transform.position;
+                p.boxProjection = J.B(d, "boxProjection");
+                p.resolution = J.I(d, "resolution", 128);
+                p.importance = 2;                 // above the world's large probe
+                p.blendDistance = 0.5f;
+                rp++;
+            }
+            var pts = new List<Vector3>();
+            foreach (var o in J.A(doc, "lightProbes") ?? new List<object>()) { var v = J.V3(o); if (v.HasValue) pts.Add(v.Value); }
+            var lg = new GameObject("LightProbes_Cafe");
+            lg.transform.SetParent(s.probes, false);
+            lg.AddComponent<LightProbeGroup>().probePositions = pts.ToArray();
+            s.c.Log("cafe: " + rp + " reflection probes, " + pts.Count + " light probes");
+        }
+
+        // ------------------------------------------------------------------ checks
+
+        static void CafeChecks(CafeState s, Dictionary<string, object> doc)
+        {
+            var c = s.c;
+            c.Check("cafe: kit models found", s.missingKits.Count == 0, s.missingKits.Count == 0 ? "all" : string.Join(", ", s.missingKits.ToArray()));
+            c.Check("cafe: registry materials found", s.missingMats.Count == 0, s.missingMats.Count == 0 ? "all" : string.Join(", ", s.missingMats.ToArray()) + " (IwMaterialBuilder.Build after cafe_build.py)");
+            foreach (var w in s.fieldWarnings) c.Warn("cafe: " + w);
+
+            // persistent ids unique in the scene
+            var ids = UnityEngine.Object.FindObjectsByType<GamePersistentId>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(p => p.id).ToList();
+            var dup = ids.GroupBy(x => x).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            c.Check("cafe: persistent ids unique", dup.Count == 0, dup.Count == 0 ? ids.Count + " ids" : string.Join(", ", dup.ToArray()));
+
+            // Mixed lights: at most 3 in the café, at most 4 overlapping anywhere (CLAUDE.md lighting)
+            c.Check("cafe: Mixed lights in the café <= " + CafeMaxMixedInside, s.mixed <= CafeMaxMixedInside, s.mixed);
+            var mixedAll = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Where(l => l.enabled && l.lightmapBakeType == LightmapBakeType.Mixed && l.type != LightType.Directional).ToList();
+            Vector3 at;
+            int overlap = IwWorldBuilder.MaxBoxOverlap(mixedAll, out at);
+            c.Check("cafe: Mixed lights overlapping (scene, incl. the café) <= 4", overlap <= 4, overlap + " at " + at.ToString("F1") + " (" + mixedAll.Count + " Mixed)");
+
+            int saves = s.root.GetComponentsInChildren<SavePoint>(true).Length;
+            c.Check("cafe: one save point (cafe_save_bench)", saves == 1, saves);
+            var noCol = s.inter.GetComponentsInChildren<Interactable>(true).Where(i => i.GetComponent<Collider>() == null).Select(i => i.name).ToList();
+            c.Check("cafe: every interactable has a collider", noCol.Count == 0, noCol.Count == 0 ? "all" : string.Join(", ", noCol.ToArray()));
+            int expectedInter = (J.A(doc, "interactables") ?? new List<object>()).Count(o => CafeInScene(c, J.O(o)));
+            c.Check("cafe: interactables built (" + c.sceneKey + ")", s.interactables == expectedInter && expectedInter > 0, s.interactables + "/" + expectedInter);
+            var switches = s.inter.GetComponentsInChildren<LightSwitch>(true);
+            c.Check("cafe: light switches wired", switches.Length == 3 && switches.All(w => w.lights.Length > 0 && w.emissiveRenderers.Length > 0),
+                    switches.Length + " switches, lights " + string.Join("/", switches.Select(w => w.lights.Length.ToString()).ToArray()));
+            if (c.night)
+            {
+                var chairsUp = s.props.Cast<Transform>().Count(t => t.name.StartsWith("chair_", StringComparison.Ordinal) && t.name.EndsWith("_night", StringComparison.Ordinal));
+                c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && s.propById.ContainsKey("shutter_front") && s.propById.ContainsKey("caution"),
+                        chairsUp + " chairs up");
+            }
+            c.Log("cafe: " + s.interactables + " interactables, " + s.propsPlaced + " props, " + s.lightsPlaced + " lights (" + s.mixed + " Mixed), " +
+                  s.nightSwaps + " night material slots, scene " + c.sceneKey + " under " + c.root.name + "/" + CafeRootName +
+                  " (light intensities are first values: tune in the bake)");
+        }
+    }
+}

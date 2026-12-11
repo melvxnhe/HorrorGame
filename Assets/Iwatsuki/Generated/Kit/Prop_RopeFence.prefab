@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4913863165493267420}
-  - component: {fileID: 1095716614252464030}
+  - component: {fileID: 2394456202044782108}
   m_Layer: 0
   m_Name: Prop_RopeFence
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 1878077495261568675}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1095716614252464030
+--- !u!65 &2394456202044782108
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

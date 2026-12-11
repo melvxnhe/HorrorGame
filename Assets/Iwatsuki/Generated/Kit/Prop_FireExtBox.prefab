@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8402466687002333430}
-  - component: {fileID: 1795247318578046233}
+  - component: {fileID: 1336719818946009759}
   m_Layer: 0
   m_Name: Prop_FireExtBox
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 5881005287495604705}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1795247318578046233
+--- !u!65 &1336719818946009759
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

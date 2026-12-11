@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4344778920660428878}
-  - component: {fileID: 8884340973647516571}
+  - component: {fileID: 7844024291111028702}
   m_Layer: 0
   m_Name: Prop_ChainBarrier
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 4480633147707936206}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8884340973647516571
+--- !u!65 &7844024291111028702
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2454293144767788504}
-  - component: {fileID: 1333468999860554311}
+  - component: {fileID: 5500992745834480936}
   m_Layer: 0
   m_Name: Prop_Car_Hatch2
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 2370124061912503343}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1333468999860554311
+--- !u!65 &5500992745834480936
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

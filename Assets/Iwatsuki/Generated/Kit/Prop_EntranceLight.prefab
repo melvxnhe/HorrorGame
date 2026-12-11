@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3147329420051174493}
-  - component: {fileID: 6548862604646635508}
+  - component: {fileID: 6068090820323810080}
   m_Layer: 0
   m_Name: Prop_EntranceLight
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 2243782898686300751}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &6548862604646635508
+--- !u!65 &6068090820323810080
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

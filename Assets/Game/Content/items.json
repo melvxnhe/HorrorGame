@@ -1,0 +1,50 @@
+{
+    "note": "Pocket item definitions (Phase C, gameplay C2; RESEARCH_PHONE_INTERACTION R6: at most 6 key items). Owned by gameplay; other workers add items through their report. All texts are our own PLACEHOLDER wording (story not confirmed). Fields: id (stable, used by PickupItem.itemId / Inspectable.itemId / DoorHinged.keyItemId), name (English UI), nameJa (shown in the inspect title when set), description (one line in the pockets list), transcript (English text shown on R in the inspect view; empty = nothing to read), inspectModel (optional Resources path of a prefab for the inspect view when the scene object is not at hand; empty = the scene object itself or a plain box), placeholder (true until the story writer replaces the text).",
+    "items": [
+        {
+            "id": "apron",
+            "name": "Work apron",
+            "nameJa": "エプロン",
+            "description": "Dark brown, the shop name stitched on the chest. Still smells of coffee.",
+            "transcript": "",
+            "inspectModel": "",
+            "placeholder": true
+        },
+        {
+            "id": "back_door_key",
+            "name": "Back-door key",
+            "nameJa": "裏口の鍵",
+            "description": "A small steel key on a plastic tag. Opens the back door to the side passage.",
+            "transcript": "Tag, handwritten: \"BACK DOOR - return to locker 3 after closing\" (placeholder)",
+            "inspectModel": "",
+            "placeholder": true
+        },
+        {
+            "id": "order_slip",
+            "name": "Order slip",
+            "nameJa": "伝票",
+            "description": "A table order slip, torn off the pad. Table 5.",
+            "transcript": "Table 5, two people. Blend coffee (hot) x1, iced cafe latte x1, cheese toast x1. Written at 20:12. (placeholder)",
+            "inspectModel": "",
+            "placeholder": true
+        },
+        {
+            "id": "staff_notice",
+            "name": "Staff notice",
+            "nameJa": "スタッフへのお知らせ",
+            "description": "A folded notice from the manager, pinned to the board until today.",
+            "transcript": "To all staff: during the Obon week (13-16 August) we close at 19:00. Closing staff, please check every light and lock the back door yourself. Do not let anyone in after closing, whoever they say they are. - Manager (placeholder)",
+            "inspectModel": "",
+            "placeholder": true
+        },
+        {
+            "id": "receipt",
+            "name": "Receipt",
+            "nameJa": "レシート",
+            "description": "A crumpled receipt from the register. The total looks wrong.",
+            "transcript": "Yotaka Coffee. 15 Aug 20:47. Blend coffee 480 yen x13. Total 6,240 yen. Paid in cash. (placeholder: who orders thirteen coffees at closing time?)",
+            "inspectModel": "",
+            "placeholder": true
+        }
+    ]
+}

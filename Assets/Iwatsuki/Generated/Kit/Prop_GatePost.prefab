@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9069170556087261952}
-  - component: {fileID: 8234303060058480512}
+  - component: {fileID: 1451547426138224082}
   m_Layer: 0
   m_Name: Prop_GatePost
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 4386665119086102060}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8234303060058480512
+--- !u!65 &1451547426138224082
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

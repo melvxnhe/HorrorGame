@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3066345175114087134}
-  - component: {fileID: 7908571037744653880}
+  - component: {fileID: 2541917386425372716}
   m_Layer: 0
   m_Name: Prop_PedSignal
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 4413458134049421043}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7908571037744653880
+--- !u!65 &2541917386425372716
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

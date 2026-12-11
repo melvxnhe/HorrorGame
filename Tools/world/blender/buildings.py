@@ -3624,6 +3624,8 @@ def main():
     chunks = {}
     core_tris = 0
     for b in L["buildings"]:
+        if b["type"] == "cafe":
+            continue                      # Phase C café (b_cafe_yotaka): built by Tools/world/cafe/cafe_build.py (Cafe_* chunks)
         rng = random.Random(seed_of(b["id"], b["variant"]))
         W, D = b["size"]
         if b.get("front") and b["front"].get("wall") in ("block", "block_fence") and layout_front_has_wall(b, W, D):

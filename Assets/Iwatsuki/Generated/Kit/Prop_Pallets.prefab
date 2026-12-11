@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7683573537915375926}
-  - component: {fileID: 166628104328676080}
+  - component: {fileID: 8812382469843190018}
   m_Layer: 0
   m_Name: Prop_Pallets
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 8815606945975063159}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &166628104328676080
+--- !u!65 &8812382469843190018
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

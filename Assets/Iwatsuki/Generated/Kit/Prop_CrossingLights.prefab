@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4415753560484330960}
-  - component: {fileID: 1167773101861574295}
+  - component: {fileID: 428913228289940635}
   m_Layer: 0
   m_Name: Prop_CrossingLights
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 6884496529021928406}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1167773101861574295
+--- !u!65 &428913228289940635
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

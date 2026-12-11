@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4523046013177593841}
-  - component: {fileID: 3922175254366691803}
+  - component: {fileID: 6349878366015608319}
   m_Layer: 0
   m_Name: Prop_CurveMirror
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 4045580228571624302}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &3922175254366691803
+--- !u!65 &6349878366015608319
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

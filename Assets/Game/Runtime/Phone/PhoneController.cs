@@ -1,0 +1,392 @@
+// PhoneController.cs  -  the player's phone (Design/PhaseC/PLAN.md 1 #7, C3; RESEARCH_PHONE_INTERACTION.md R2). Our own plain
+// design (no real brand or model, no notch), portrait, on a Screen Space - Overlay canvas (crisp, CLAUDE.md UI table).
+//   Tab tap (< 0.25 s)  = Use: centred, about 80 % of the screen height, cursor free, movement and look stop (GameRoot gates),
+//                          the game image behind dimmed by a flat 50 % black panel (no blur: the look rules forbid it).
+//   Tab hold (> 0.25 s) = Peek: lower right, about 38 % of the height, read-only, the player walks at x0.7 (GamePlayer reads
+//                          GameRoot.PhoneMode == Peek). Releasing Tab lowers it.  settings.phoneTabAlwaysUse: Tab always = Use.
+//   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 switch apps; Esc, right mouse, Q or Tab lower it (Use).
+//   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
+// State lives in GameState.Data.phone (PhoneSave), so a save holds the phone as it is; SaveSystem's Capturing / Restored events
+// (hooked by reflection, the class is built in parallel) and GameState.Reset rebind the apps after a load or a new game.
+// Built by PhoneUiBuilder (edit mode, Game.EditorTools.GameAssembler.StepPhone) and registered on GameRoot.Phone.
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game
+{
+    /// <summary>Fonts and sprites of the phone (assigned by the assembler; sprites from Assets/Game/Art/Phone/Icons).</summary>
+    [Serializable]
+    public class PhoneSkin
+    {
+        public TMP_FontAsset font, fontMedium, fontBold;
+        public Sprite round22, round12, body, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
+    }
+
+    [DefaultExecutionOrder(-100)]
+    [DisallowMultipleComponent]
+    public sealed class PhoneController : MonoBehaviour
+    {
+        public static PhoneController Current { get; private set; }
+        /// <summary>Frame in which Esc lowered the phone: the pause menu ignores Esc in that frame (RP R1 "Esc first closes the phone").</summary>
+        public static int BackConsumedFrame = -1;
+
+        [Header("Content (Assets/Game/Content, PLAN C7 placeholders)")]
+        public TextAsset messagesJson;
+        public TextAsset feedJson, placesJson, walkGraphJson;
+
+        [Header("Look")]
+        public PhoneSkin skin = new PhoneSkin();
+        [Tooltip("Invented carrier name in the status bar (no real carrier).")] public string carrierName = "AONAMI";
+        [Range(0, 4)] public int signalBars = 3;
+        public float useHeightFraction = 0.8f, peekHeightFraction = 0.38f, screenMargin = 36f;
+        public float raiseSeconds = 0.25f, lowerSeconds = 0.2f, holdSeconds = 0.25f;
+        [Range(0f, 1f)] public float dimAlpha = 0.5f;
+
+        [Header("Notification (FtfLook banner + T1 message sound)")]
+        public FtfNotificationBanner banner;
+        [Tooltip("Played through FtfAudioPlayer when the scene has no FtfUiAudio (normally FtfUiAudio.Current.OnNotificationShown plays it).")]
+        public FtfAudioCue notificationCue;
+
+        [Header("Built objects (PhoneUiBuilder)")]
+        public Canvas canvas;
+        public GraphicRaycaster raycaster;
+        GraphicRaycaster[] raycasters = new GraphicRaycaster[0];
+        bool raycastOn = true;
+        public RectTransform canvasRect, phoneRoot, screen;
+        public Image dim;
+        public TextMeshProUGUI clockText, carrierText, batteryText;
+        public Image batteryFill;
+        public Image[] signal = new Image[0];
+        public PhoneApp[] apps = new PhoneApp[0];
+        public Button[] dockButtons = new Button[0];
+        public Image[] dockIcons = new Image[0];
+        public Image messageBadge;
+        public TextMeshProUGUI messageBadgeText;
+
+        // ---- run time
+        public MessengerModel Messages { get; private set; }
+        public WalkGraph Graph { get; private set; }
+        public PlacesFile Places { get; private set; }
+        public FeedFile Feed { get; private set; }
+        public PhoneApp CurrentApp { get; private set; }
+        public PhoneState State { get { return GameRoot.I != null ? GameRoot.I.PhoneMode : PhoneState.Down; } }
+        public bool IsUp { get { return up > 0f; } }
+
+        /// <summary>(threadId, messageId, choiceId) when the player answered a message (PLAN C3); the choice's flag is already set.</summary>
+        public event Action<string, string, string> MessageAnswered;
+
+        float up, use, lastUse;
+        bool pressPending; float pressTime;
+        int shownMinute = -1, shownBattery = -1, shownUnread = -1, shownBars = -1;
+        PhoneState lastState = PhoneState.Down;
+        bool inited;
+        SaveSystem hooked;
+
+        public SaveData Data { get { return GameState.Data; } }
+        public PhoneSave Save { get { return GameState.Data.phone; } }
+
+        // ------------------------------------------------------------------ lifecycle
+        void Awake()
+        {
+            Current = this;
+            if (GameRoot.I != null) GameRoot.I.Phone = this;
+            Init();
+        }
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+            GameState.Reset -= OnStateReset;
+            GameState.FlagChanged -= OnFlag;
+            UnhookSaves();
+        }
+
+        void Start() { HookSaves(); }
+
+        void Init()
+        {
+            if (inited) return;
+            inited = true;
+            if (phoneRoot == null) PhoneUiBuilder.Build(this);
+            raycasters = canvas != null ? canvas.GetComponentsInChildren<GraphicRaycaster>(true) : new GraphicRaycaster[0];
+            Feed = PhoneContent.Parse<FeedFile>(feedJson);
+            Places = PhoneContent.Parse<PlacesFile>(placesJson);
+            Graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(walkGraphJson));
+            Messages = new MessengerModel(PhoneContent.Parse<MessagesFile>(messagesJson), Save);
+            Messages.Delivered += OnDelivered;
+            Messages.Answered += OnAnswered;
+            GameState.Reset += OnStateReset;
+            GameState.FlagChanged += OnFlag;
+            for (int i = 0; i < apps.Length; i++)
+            {
+                if (apps[i] == null) continue;
+                apps[i].Init(this);
+                apps[i].Hide();
+                int k = i;
+                if (i < dockButtons.Length && dockButtons[i] != null) dockButtons[i].onClick.AddListener(() => OpenApp(apps[k].appId));
+            }
+            CurrentApp = FindApp(Save.lastApp) ?? (apps.Length > 0 ? apps[0] : null);
+            Messages.StartIfFresh();
+            ApplyPose(0f, 0f);
+            if (canvas != null) canvas.enabled = false;
+            RefreshDock();
+        }
+
+        void OnStateReset()
+        {
+            Messages.Bind(Save);
+            Messages.StartIfFresh();
+            foreach (var a in apps) if (a != null) a.Rebind();
+            var want = FindApp(Save.lastApp);
+            if (want != null && want != CurrentApp) SwitchTo(want);
+            RefreshDock();
+        }
+
+        void OnFlag(string key, int value) { if (Messages != null) Messages.OnFlag(key, value); }
+
+        // ------------------------------------------------------------------ public API (story, other systems)
+        /// <summary>Delivers a message now (notification included).</summary>
+        public bool Deliver(string threadId, string messageId) { return Messages.Deliver(threadId, messageId); }
+        /// <summary>Schedules a message after delaySeconds (+ typing time).</summary>
+        public bool Schedule(string threadId, string messageId, float delaySeconds) { return Messages.Schedule(threadId, messageId, delaySeconds); }
+        /// <summary>Story beat: messages with delivery.after = "beat:id" are scheduled.</summary>
+        public void FireBeat(string beatId) { Messages.FireBeat(beatId); }
+
+        public PhoneApp FindApp(string id)
+        {
+            foreach (var a in apps) if (a != null && a.appId == id) return a;
+            return null;
+        }
+
+        /// <summary>Switches the visible app (and remembers it for the next raise).</summary>
+        public void OpenApp(string id)
+        {
+            var a = FindApp(id); if (a == null) return;
+            SwitchTo(a);
+        }
+
+        /// <summary>Opens the feed at a clip (link cards in the messenger).</summary>
+        public void OpenClip(string clipId)
+        {
+            var f = FindApp("feed") as FeedApp; if (f == null) return;
+            SwitchTo(f);
+            f.ShowClip(clipId);
+        }
+
+        /// <summary>Lowers the phone (story beats may force it down; RP R2).</summary>
+        public void Lower() { if (GameRoot.I != null) GameRoot.I.SetPhone(PhoneState.Down); }
+
+        void SwitchTo(PhoneApp a)
+        {
+            if (a == CurrentApp) return;
+            if (CurrentApp != null) CurrentApp.Hide();
+            CurrentApp = a;
+            Save.lastApp = a.appId;
+            if (up > 0f) a.Show();
+            RefreshDock();
+        }
+
+        // ------------------------------------------------------------------ frame
+        void Update()
+        {
+            var root = GameRoot.I;
+            float udt = Time.unscaledDeltaTime;
+            if (root != null && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) Messages.Tick(Time.deltaTime);
+            if (root != null && root.Mode == GameMode.Playing) HandleInput(root);
+            var st = State;
+            if (st != lastState) { foreach (var a in apps) if (a != null && a.Visible) a.OnPhoneState(st); lastState = st; }
+            Animate(st, udt);
+            if (up > 0f)
+            {
+                if (CurrentApp != null && CurrentApp.Visible) CurrentApp.Tick(udt, st == PhoneState.Use);
+                RefreshStatus();
+            }
+            RefreshDock();
+        }
+
+        void HandleInput(GameRoot root)
+        {
+            GameInput.Ensure();
+            var st = root.PhoneMode;
+            bool allowed = root.PhoneAllowed;
+            if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); pressPending = false; return; }
+            float now = Time.unscaledTime;
+            switch (st)
+            {
+                case PhoneState.Down:
+                    if (allowed && GameInput.Phone.WasPressedThisFrame())
+                    {
+                        if (GameSettings.Current.phoneTabAlwaysUse) root.SetPhone(PhoneState.Use);
+                        else { pressPending = true; pressTime = now; }
+                    }
+                    if (pressPending)
+                    {
+                        if (!GameInput.Phone.IsPressed()) { pressPending = false; if (allowed) root.SetPhone(PhoneState.Use); }
+                        else if (now - pressTime >= holdSeconds) { pressPending = false; if (allowed) root.SetPhone(PhoneState.Peek); }
+                    }
+                    break;
+                case PhoneState.Peek:
+                    if (!GameInput.Phone.IsPressed()) root.SetPhone(PhoneState.Down);
+                    AppKeys();
+                    break;
+                case PhoneState.Use:
+                    if (GameInput.Pause.WasPressedThisFrame()) { BackConsumedFrame = Time.frameCount; root.SetPhone(PhoneState.Down); break; }
+                    if (GameInput.Back.WasPressedThisFrame() || GameInput.Phone.WasPressedThisFrame()) { root.SetPhone(PhoneState.Down); break; }
+                    AppKeys();
+                    break;
+            }
+        }
+
+        void AppKeys()
+        {
+            if (GameInput.App1.WasPressedThisFrame() && apps.Length > 0) SwitchTo(apps[0]);
+            else if (GameInput.App2.WasPressedThisFrame() && apps.Length > 1) SwitchTo(apps[1]);
+            else if (GameInput.App3.WasPressedThisFrame() && apps.Length > 2) SwitchTo(apps[2]);
+        }
+
+        // ------------------------------------------------------------------ raise / lower
+        void Animate(PhoneState st, float dt)
+        {
+            bool wantUp = st != PhoneState.Down;
+            if (wantUp && up <= 0f)
+            {
+                use = lastUse = st == PhoneState.Use ? 1f : 0f;              // a new raise starts in its own pose
+                if (canvas != null) canvas.enabled = true;
+                if (CurrentApp != null) CurrentApp.Show();
+            }
+            float upTarget = wantUp ? 1f : 0f;
+            float rate = 1f / Mathf.Max(0.01f, wantUp ? raiseSeconds : lowerSeconds);
+            up = Mathf.MoveTowards(up, upTarget, rate * dt);
+            if (wantUp) use = Mathf.MoveTowards(use, st == PhoneState.Use ? 1f : 0f, dt / Mathf.Max(0.01f, raiseSeconds));
+            bool rc = st == PhoneState.Use;                                   // Peek is read-only: no app canvas takes clicks
+            if (rc != raycastOn) { raycastOn = rc; for (int i = 0; i < raycasters.Length; i++) if (raycasters[i] != null) raycasters[i].enabled = rc; }
+            if (dim != null) dim.raycastTarget = st == PhoneState.Use;
+            ApplyPose(up, use);
+            if (!wantUp && up <= 0f && canvas != null && canvas.enabled)
+            {
+                canvas.enabled = false;
+                if (CurrentApp != null) CurrentApp.Hide();
+            }
+        }
+
+        void ApplyPose(float upT, float useT)
+        {
+            if (phoneRoot == null || canvasRect == null) return;
+            var r = canvasRect.rect;
+            float W = r.width > 1f ? r.width : 1920f, H = r.height > 1f ? r.height : 1080f;
+            var size = phoneRoot.sizeDelta;
+            float sUse = useHeightFraction * H / size.y, sPeek = peekHeightFraction * H / size.y;
+            float e = GameUi.EaseInOut(useT);
+            float s = Mathf.Lerp(sPeek, sUse, e);
+            var peekPos = new Vector2(W * 0.5f - screenMargin - size.x * sPeek * 0.5f, -H * 0.5f + screenMargin + size.y * sPeek * 0.5f);
+            var pos = Vector2.Lerp(peekPos, Vector2.zero, e);
+            float drop = Mathf.Lerp(size.y * sPeek + screenMargin + 40f, H * 0.5f + size.y * sUse * 0.5f + 40f, e);
+            float eu = GameUi.EaseOutCubic(upT);
+            phoneRoot.localScale = new Vector3(s, s, 1f);
+            phoneRoot.anchoredPosition = pos + new Vector2(0f, -(1f - eu) * drop);
+            if (dim != null) { var c = dim.color; c.a = dimAlpha * e * eu; dim.color = c; dim.enabled = c.a > 0.001f; }
+        }
+
+        // ------------------------------------------------------------------ status bar and dock (text only when a value changes)
+        void RefreshStatus()
+        {
+            int minute = Mathf.FloorToInt(Data.clockMinutes);
+            if (minute != shownMinute && clockText != null) { shownMinute = minute; clockText.text = GameState.ClockText(); }
+            int bat = Mathf.Clamp(Save.battery, 0, 100);
+            if (bat != shownBattery)
+            {
+                shownBattery = bat;
+                if (batteryText != null) batteryText.text = bat + "%";
+                if (batteryFill != null) { var rt = batteryFill.rectTransform; rt.anchorMax = new Vector2(Mathf.Max(0.05f, bat / 100f), 1f); batteryFill.color = bat <= 15 ? GameUi.Hex("#E4572E") : Color.white; }
+            }
+            if (signalBars != shownBars)
+            {
+                shownBars = signalBars;
+                for (int i = 0; i < signal.Length; i++) if (signal[i] != null) signal[i].color = new Color(1f, 1f, 1f, i < signalBars ? 1f : 0.28f);
+            }
+        }
+
+        void RefreshDock()
+        {
+            int unread = Messages != null ? Messages.TotalUnread() : 0;
+            if (unread != shownUnread)
+            {
+                shownUnread = unread;
+                if (messageBadge != null) messageBadge.gameObject.SetActive(unread > 0);
+                if (messageBadgeText != null) messageBadgeText.text = unread > 9 ? "9+" : unread.ToString();
+            }
+            for (int i = 0; i < dockIcons.Length && i < apps.Length; i++)
+            {
+                if (dockIcons[i] == null) continue;
+                var c = dockIcons[i].color; float a = apps[i] == CurrentApp ? 1f : 0.55f;
+                if (!Mathf.Approximately(c.a, a)) { c.a = a; dockIcons[i].color = c; }
+            }
+        }
+
+        // ------------------------------------------------------------------ messages: notification + T1 sound
+        void OnDelivered(string threadId, Msg m, bool silent)
+        {
+            if (silent || m == null || !m.Incoming) return;
+            var msgApp = FindApp("messages") as MessengerApp;
+            bool lookingAtIt = up >= 1f && State == PhoneState.Use && msgApp != null && msgApp.Visible && msgApp.OpenThreadId == threadId;
+            if (lookingAtIt) return;
+            if (State == PhoneState.Down && banner != null)
+            {
+                var t = Messages.Thread(threadId);
+                string body = !string.IsNullOrEmpty(m.text) ? m.text : "Sent a video";
+                banner.Show(t != null ? t.contact : "", body);
+            }
+            PlayMessageSound();
+        }
+
+        void OnAnswered(string threadId, string messageId, string choiceId)
+        {
+            var h = MessageAnswered; if (h != null) h(threadId, messageId, choiceId);
+        }
+
+        /// <summary>The T1 message sound (DECISIONS A106: on by default; GameSettings.messageSound) through the existing UI audio.</summary>
+        public void PlayMessageSound()
+        {
+            if (!GameSettings.Current.messageSound) return;
+            var ui = FtfUiAudio.Current;
+            if (ui != null) { ui.OnNotificationShown(); return; }
+            var pl = FtfAudioPlayer.Current;
+            if (pl != null && notificationCue != null) pl.PlayCue(notificationCue, null, "phone message");
+        }
+
+        // ------------------------------------------------------------------ saving (SaveSystem.Capturing / Restored, PLAN C4)
+        void HookSaves()
+        {
+            UnhookSaves();
+            hooked = GameRoot.I != null && GameRoot.I.Saves is SaveSystem rs ? rs : SaveSystem.Instance;
+            if (hooked == null) return;
+            hooked.Capturing += OnCapturing;
+            hooked.Restored += OnRestored;
+        }
+
+        void UnhookSaves()
+        {
+            if (hooked == null) return;
+            hooked.Capturing -= OnCapturing;
+            hooked.Restored -= OnRestored;
+            hooked = null;
+        }
+
+        /// <summary>SaveSystem.Capturing: the phone section is the live state; a save made from another SaveData gets it too.</summary>
+        public void OnCapturing(SaveData d)
+        {
+            if (d == null) return;
+            foreach (var a in apps) if (a != null) a.CaptureState();
+            if (d.phone != Save) d.phone = JsonUtility.FromJson<PhoneSave>(JsonUtility.ToJson(Save));
+        }
+
+        /// <summary>SaveSystem.Restored: rebind to the loaded phone section.</summary>
+        public void OnRestored(SaveData d)
+        {
+            if (d != null && d != GameState.Data && d.phone != null) GameState.Data.phone = d.phone;
+            OnStateReset();
+        }
+    }
+}

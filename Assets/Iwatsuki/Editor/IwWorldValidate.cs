@@ -99,12 +99,32 @@ namespace Iwatsuki.EditorTools
 
             // ---- player, rig, look chain
             var walkers = UnityEngine.Object.FindObjectsByType<IwWalker>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            // Phase C (DECISIONS C-1): after Game.EditorTools.GameAssembler the player carries Game.GamePlayer instead of IwWalker;
+            // Iwatsuki cannot reference Game, so the game player is matched by type name.
+            var gamePlayers = UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(b => b != null && b.GetType().FullName == "Game.GamePlayer").ToArray();
+            if (walkers.Length == 0 && gamePlayers.Length > 0)
+                Check(n + "one player (Game.GamePlayer) with CharacterController and walking rig", gamePlayers.Length == 1 && gamePlayers[0].GetComponent<CharacterController>() != null && gamePlayers[0].GetComponentInChildren<FtfViewpointRig>(true) != null, gamePlayers.Length);
+            else
             Check(n + "one IwWalker with CharacterController, head and rig", walkers.Length == 1 && walkers[0].GetComponent<CharacterController>() != null && walkers[0].head != null && walkers[0].walkingRig != null, walkers.Length);
-            var looks = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            // Phase C: the evening scene also hosts the main menu rig (FtfRig_Menu, its own FtfLookCamera without a post volume, §10.5).
+            System.Func<Component, bool> isMenuRig = cmp =>
+            {
+                var vr = cmp.GetComponentInParent<FtfViewpointRig>(true);
+                return vr != null && (vr.name == "MenuRig" || vr.name.StartsWith("FtfRig_Menu", StringComparison.Ordinal));     // GameAssembler.Menus names it MenuRig
+            };
+            var allLooks = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var looks = allLooks.Where(l => !isMenuRig(l)).ToArray();
+            if (allLooks.Length != looks.Length) Check(n + "at most one menu rig camera", allLooks.Length - looks.Length == 1, allLooks.Length - looks.Length);
             Check(n + "one FtfLookCamera with FtfRecipeLook and PostProcessLayer", looks.Length == 1 && looks[0].GetComponent<FtfRecipeLook>() != null && looks[0].GetComponent("PostProcessLayer") != null, looks.Length);
             // PPv2 types stay out of this assembly (no Unity.Postprocessing.Runtime reference): read the field through serialization
             var pv = looks.Length == 1 ? new SerializedObject(looks[0]).FindProperty("postVolume") : null;
             Check(n + "FtfLookCamera.postVolume set", pv != null && pv.objectReferenceValue != null, pv != null && pv.objectReferenceValue != null ? pv.objectReferenceValue.name : "null");
+            if (walkers.Length == 0 && gamePlayers.Length == 1)
+            {
+                int gpLights = gamePlayers[0].GetComponentsInChildren<Light>(true).Length;
+                Check(n + "no light on the player (no flashlight, §10.3 step 13)", gpLights == 0, gpLights);
+            }
             if (walkers.Length == 1)
             {
                 int playerLights = walkers[0].GetComponentsInChildren<Light>(true).Length;
@@ -118,7 +138,7 @@ namespace Iwatsuki.EditorTools
             if (em == null || em.Count == 0) Warn(n + "no night-emissive slots (no *_Night materials in the registry, or no FBX uses them yet)");
             var amb = UnityEngine.Object.FindFirstObjectByType<FtfAmbienceController>();
             Check(n + "ambience controller with profile", amb != null && amb.profile != null, amb == null ? "missing" : amb.profile == null ? "profile null" : amb.profile.name);
-            var cams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var cams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(cm => !isMenuRig(cm)).ToArray();
             if (cams.Length != 1) Warn(n + cams.Length + " cameras in the scene (expected the walking rig's only)");
 
             // ---- lamps (§10.3 steps 9-11, IwWorldConfig time sets)
@@ -214,7 +234,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>A hit that would stop the walker: not the safety floor, not a trigger, not a walkable near-horizontal face (sweep hits only).</summary>
         static bool Blocks(Collider c, RaycastHit? h)
         {
-            if (c == null || c.isTrigger || c.name == "SafetyGround" || c.GetComponentInParent<IwWalker>() != null) return false;
+            if (c == null || c.isTrigger || c.name == "SafetyGround" || c.GetComponentInParent<IwWalker>() != null || c.GetComponentInParent<CharacterController>() != null) return false;
             if (h.HasValue && h.Value.normal.y > 0.7f) return false;
             return true;
         }

@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9143783831462236140}
-  - component: {fileID: 1829918275528786361}
+  - component: {fileID: 3036310892019783558}
   m_Layer: 0
   m_Name: Prop_BicycleShelter_B6
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 4676086446807479349}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1829918275528786361
+--- !u!65 &3036310892019783558
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

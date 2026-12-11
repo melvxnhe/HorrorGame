@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3071244316844101710}
-  - component: {fileID: 3965837695985431556}
+  - component: {fileID: 1731913600024371431}
   m_Layer: 0
   m_Name: Prop_Minivan
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 2723677787031028397}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &3965837695985431556
+--- !u!65 &1731913600024371431
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

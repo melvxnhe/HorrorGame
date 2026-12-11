@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5222277743700279203}
-  - component: {fileID: 4489308323679800123}
+  - component: {fileID: 7950075916417770638}
   m_Layer: 0
   m_Name: Prop_Planter
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 6151686515025579401}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4489308323679800123
+--- !u!65 &7950075916417770638
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

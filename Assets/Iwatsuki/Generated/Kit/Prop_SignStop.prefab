@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6629289963071991159}
-  - component: {fileID: 7070122071963941414}
+  - component: {fileID: 7324998519921220243}
   m_Layer: 0
   m_Name: Prop_SignStop
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 2512598082886261459}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7070122071963941414
+--- !u!65 &7324998519921220243
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

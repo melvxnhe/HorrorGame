@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "placeholder": true,
+ "generator": "Tools/game/map/build_map.py",
+ "note": "placeholder content (chapter Shift 0): map places; positions from the layout, names per WORLD.md W5a",
+ "places": [
+  {
+   "id": "cafe",
+   "name_ja": "よたか珈琲店",
+   "gloss": "Work",
+   "symbol": "cafe",
+   "x": 234.71,
+   "z": -19.78,
+   "routeX": 235.69,
+   "routeZ": -30.08,
+   "routable": true,
+   "note": "the café on the NE corner of P7 (CAFE_DESIGN.md §2), entrance on Pref. Road 2"
+  },
+  {
+   "id": "home",
+   "name_ja": "",
+   "gloss": "Home",
+   "symbol": "home",
+   "x": 30.04,
+   "z": 80.42,
+   "routeX": 30.04,
+   "routeZ": 80.42,
+   "routable": true,
+   "note": "reserved lot lot_hiraya_reserved (W§9 player house candidate); no building yet"
+  },
+  {
+   "id": "station",
+   "name_ja": "岩槻駅",
+   "gloss": "Station",
+   "symbol": "station",
+   "x": -235.65,
+   "z": -114.15,
+   "routeX": -38.0,
+   "routeZ": -37.0,
+   "routable": false,
+   "note": "P12, outside the playable core; the south leg of P1 is closed by road works (bnd_p1_south)"
+  },
+  {
+   "id": "shrine",
+   "name_ja": "愛宕神社",
+   "gloss": "",
+   "symbol": "shrine",
+   "x": 15.44,
+   "z": 85.81,
+   "routeX": 21.24,
+   "routeZ": 79.59,
+   "routable": true,
+   "note": "on the Atago mound, stairs from the lane side"
+  },
+  {
+   "id": "museum",
+   "name_ja": "岩槻人形博物館",
+   "gloss": "",
+   "symbol": "museum",
+   "x": 395.08,
+   "z": -47.08,
+   "routeX": 362.53,
+   "routeZ": 13.87,
+   "routable": true,
+   "note": "P10; the route ends on its forecourt P8"
+  },
+  {
+   "id": "bell",
+   "name_ja": "時の鐘",
+   "gloss": "",
+   "symbol": "bell",
+   "x": 539.0,
+   "z": 42.0,
+   "routeX": 366.89,
+   "routeZ": 53.66,
+   "routable": false,
+   "note": "P11, outside the playable core; Pref. Road 2 north-east is closed by road works (bnd_pref2_ne)"
+  },
+  {
+   "id": "konbini",
+   "name_ja": "ともしびマート",
+   "gloss": "",
+   "symbol": "store",
+   "x": 10.78,
+   "z": -57.54,
+   "routeX": 12.44,
+   "routeZ": -49.2,
+   "routable": true,
+   "note": "invented convenience store of the layout (P3)"
+  }
+ ]
+}
