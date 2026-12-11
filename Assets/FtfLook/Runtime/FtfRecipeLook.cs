@@ -21,6 +21,13 @@ using UnityEngine;
 public class FtfRecipeLook : MonoBehaviour
 {
     // Episode 1 camera states. "Custom" leaves every field as set in the inspector.
+    /// <summary>Player brightness option (Phase C, DECISIONS C-2): multiplies the gain of every camera, 0.8-1.5 in the game's
+    /// Options, default 1 = the §4.1 gains unchanged. A multiplier keeps true blacks and the bleed / grain maths (§10.12).</summary>
+    public static float UserBrightness = 1f;
+    /// <summary>Player option "Reduce screen effects" (Phase C, DECISIONS C-4, photosensitivity): when true, stretch tears and the
+    /// menu tape / line / signal / floating-line noise are off on every camera. Bleed, grain, jitter and gain stay (§4.1).</summary>
+    public static bool ReduceScreenEffects;
+
     public enum CameraState { WalkingLit, WalkingDark, SeatedLit, SeatedDarkNoGain, DrowsyBedLit, DrowsyBedDark, AwakeBed, Menu, Custom }
 
     [Tooltip("Assign Hidden/FtfRecipe/Look. Reset() fills it in the editor.")]
@@ -239,7 +246,7 @@ public class FtfRecipeLook : MonoBehaviour
 
     void SetTears(int frame, int h)
     {
-        bool on = tears && IsLayerOn(FtfLayers.Tears);
+        bool on = tears && IsLayerOn(FtfLayers.Tears) && !ReduceScreenEffects;
         for (int j = 0; j < 3; j++)
         {
             Vector4 t = Vector4.zero;
@@ -315,10 +322,11 @@ public class FtfRecipeLook : MonoBehaviour
 
         // Extras (own shader): menu noise and death stack. Skipped silently if the shader is missing.
         bool extrasOk = extrasShader != null && extrasShader.isSupported;
-        float tape = NoiseAmount(tapeNoise, FtfLayers.TapeNoise, tapeNoiseAmount);
-        float line = NoiseAmount(lineNoise, FtfLayers.LineNoise, lineNoiseAmount);
-        float signal = NoiseAmount(signalNoise, FtfLayers.SignalNoise, signalNoiseAmount);
-        float floatL = NoiseAmount(floatingLines, FtfLayers.FloatingLines, floatingLinesAmount);
+        bool rse = ReduceScreenEffects;
+        float tape = NoiseAmount(tapeNoise && !rse, FtfLayers.TapeNoise, tapeNoiseAmount);
+        float line = NoiseAmount(lineNoise && !rse, FtfLayers.LineNoise, lineNoiseAmount);
+        float signal = NoiseAmount(signalNoise && !rse, FtfLayers.SignalNoise, signalNoiseAmount);
+        float floatL = NoiseAmount(floatingLines && !rse, FtfLayers.FloatingLines, floatingLinesAmount);
         bool extrasWanted = tape > 0f || line > 0f || signal > 0f || floatL > 0f || (deathActive && death != null);
         if (extrasWanted && !extrasOk && !warnedExtrasShader)
         {
@@ -331,7 +339,7 @@ public class FtfRecipeLook : MonoBehaviour
         if ((noiseOn || deathOn) && !xmat) xmat = new Material(extrasShader) { hideFlags = HideFlags.HideAndDontSave };
 
         float bleed = scaleBleedWithResolution ? bleedPx * h / 1080f : bleedPx;
-        float gain = deathOn ? death.gain : brightness;
+        float gain = (deathOn ? death.gain : brightness) * Mathf.Clamp(UserBrightness, 0.5f, 2f);
         mat.SetFloat(idFrame, frame);
         // per-frame value with the same arcsine distribution as the original's sin(13000*t)
         mat.SetFloat(idJit, IsLayerOn(FtfLayers.Jitter) ? jitterPx * Mathf.Sin(6.2831853f * H01(frame, 1)) : 0f);

@@ -57,8 +57,12 @@ namespace Iwatsuki
             carry.has = false;
         }
 
+        /// <summary>True = key N does nothing. Set by the game (Phase C, Game.GameRoot) so the debug key is off in game builds.</summary>
+        public static bool Suppressed;
+
         void Update()
         {
+            if (Suppressed) return;
             var kb = Keyboard.current;
             if (kb == null || IwDevConsole.IsOpen || !kb.nKey.wasPressedThisFrame) return;
             string cur = CurrentTime();

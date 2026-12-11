@@ -1,0 +1,110 @@
+// GameRoot.cs  -  the one game root of a world scene (Phase C, Design/PhaseC/PLAN.md C0). Built by Game.EditorTools.GameAssembler under
+// the scene object "GameRuntime"; never hand-placed. Owns the game mode (Boot, Menu, Playing, Paused, Loading, Scripted) and the
+// overlay flags (phone, inspect, pockets) that decide who may read input. Systems register themselves here (service locator) so
+// they find each other without scene searches:  GameRoot.I.Player, .Phone, .Saves, .Menus, ...
+// Input ownership in one place (PLAN 1 #5): GameRoot.I.LookAllowed / MoveAllowed / InteractAllowed are the only gates systems read.
+using System;
+using UnityEngine;
+
+namespace Game
+{
+    public enum GameMode { Boot, Menu, Playing, Paused, Loading, Scripted }
+    public enum PhoneState { Down, Peek, Use }
+
+    [DefaultExecutionOrder(-1000)]
+    [DisallowMultipleComponent]
+    public sealed class GameRoot : MonoBehaviour
+    {
+        public static GameRoot I { get; private set; }
+
+        [Header("Wiring (filled by GameAssembler)")]
+        [Tooltip("The scene's rig switcher (walking rig + menu rig).")] public FtfRigSwitcher switcher;
+        [Tooltip("The walking rig of the player.")] public FtfViewpointRig walkingRig;
+        [Tooltip("The main-menu rig (FOV 47.3, Menu preset); only in the scene that hosts the menu.")] public FtfViewpointRig menuRig;
+        [Tooltip("True in the scene that shows the main menu at boot (the evening scene, PLAN 1 #3).")] public bool hostsMainMenu;
+        [Tooltip("Scene key written into saves: evening | night | day.")] public string sceneKey = "evening";
+
+        [Header("State (read only)")]
+        [SerializeField] GameMode mode = GameMode.Boot;
+        [SerializeField] PhoneState phone = PhoneState.Down;
+        [SerializeField] bool inspecting, pocketsOpen, uiModal;
+
+        // ---- services (each system registers itself in Awake / OnEnable)
+        public MonoBehaviour Player;        // Game.GamePlayer
+        public MonoBehaviour Interactor;    // Game.Interactor
+        public MonoBehaviour Phone;         // Game.PhoneController
+        public MonoBehaviour Saves;         // Game.SaveSystem
+        public MonoBehaviour Menus;         // Game.MenuController
+        public T Get<T>() where T : class
+        {
+            foreach (var s in new MonoBehaviour[] { Player, Interactor, Phone, Saves, Menus }) { var t = s as T; if (t != null) return t; }
+            return FindFirstObjectByType(typeof(T)) as T;
+        }
+
+        public GameMode Mode { get { return mode; } }
+        public PhoneState PhoneMode { get { return phone; } }
+        public bool Inspecting { get { return inspecting; } }
+        public bool PocketsOpen { get { return pocketsOpen; } }
+        /// <summary>A modal UI (confirm box, save-slot picker, readable transcript) owns the mouse.</summary>
+        public bool UiModal { get { return uiModal; } }
+
+        public event Action<GameMode, GameMode> ModeChanged;      // (previous, next)
+        public event Action<PhoneState> PhoneChanged;
+
+        // ---- input gates (the only place that decides who may read player input)
+        public bool Live { get { return mode == GameMode.Playing; } }
+        public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal; } }
+        public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal; } }
+        public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal; } }
+        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked; } }
+        /// <summary>Set by the story while a beat must not be interrupted by the phone (RP R2).</summary>
+        public bool PhoneLocked { get; set; }
+        /// <summary>Cursor visible and free (menus, phone in use, inspect, modal UI).</summary>
+        public bool WantsCursor { get { return mode == GameMode.Menu || mode == GameMode.Paused || phone == PhoneState.Use || inspecting || pocketsOpen || uiModal; } }
+
+        void Awake()
+        {
+            if (I != null && I != this) { Debug.LogWarning("GameRoot: a second root in " + gameObject.scene.name + " is disabled"); enabled = false; return; }
+            I = this;
+            Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N is off in the game (PLAN 1 #4)
+        }
+
+        void OnDestroy() { if (I == this) I = null; }
+
+        public void SetMode(GameMode next)
+        {
+            if (next == mode) return;
+            var prev = mode; mode = next;
+            if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
+            ApplyCursor();
+            var h = ModeChanged; if (h != null) h(prev, next);
+        }
+
+        public void SetPhone(PhoneState s)
+        {
+            if (s == phone) return;
+            phone = s; ApplyCursor();
+            var h = PhoneChanged; if (h != null) h(s);
+        }
+
+        public void SetInspecting(bool v) { inspecting = v; ApplyCursor(); }
+        public void SetPocketsOpen(bool v) { pocketsOpen = v; ApplyCursor(); }
+        public void SetUiModal(bool v) { uiModal = v; ApplyCursor(); }
+
+        public void ApplyCursor()
+        {
+            bool free = WantsCursor;
+            Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = free;
+        }
+
+        void OnApplicationFocus(bool focus)
+        {
+            if (focus) ApplyCursor();
+            else if (mode == GameMode.Playing && GameSettings.Current.pauseOnFocusLoss) { var h = FocusLost; if (h != null) h(); }
+        }
+
+        /// <summary>Raised when the window loses focus during play; the menu system opens the pause menu (RM C.6).</summary>
+        public event Action FocusLost;
+    }
+}

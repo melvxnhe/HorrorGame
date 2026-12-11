@@ -1,0 +1,30 @@
+{
+    "name": "Game.Editor",
+    "rootNamespace": "Game.EditorTools",
+    "references": [
+        "Game",
+        "FtfLook",
+        "FtfLook.Editor",
+        "FtfLook.UI",
+        "FtfLook.UI.Editor",
+        "FtfAudio",
+        "FtfAudio.Editor",
+        "Iwatsuki",
+        "Iwatsuki.Editor",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.Postprocessing.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
