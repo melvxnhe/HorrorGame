@@ -86,7 +86,7 @@ namespace Game
             app.destName.enableWordWrapping = false;
             app.remaining = GameUi.Text("Remaining", card.transform, skin.fontMedium, 16f, PhoneStyle.MapSoft, TextAlignmentOptions.TopLeft, "");
             GameUi.TopStrip(app.remaining.rectTransform, 38f, 24f); app.remaining.rectTransform.offsetMin += new Vector2(16f, 0f);
-            app.nextTurn = GameUi.Text("NextTurn", card.transform, skin.fontMedium, 15f, PhoneStyle.MapAccent, TextAlignmentOptions.TopLeft, "");
+            app.nextTurn = GameUi.Text("NextTurn", card.transform, skin.fontMedium, 16f, PhoneStyle.MapAccent, TextAlignmentOptions.TopLeft, "");
             GameUi.TopStrip(app.nextTurn.rectTransform, 64f, 24f); app.nextTurn.rectTransform.offsetMin += new Vector2(16f, 0f);
             app.nextTurn.enableWordWrapping = false;
             // buttons

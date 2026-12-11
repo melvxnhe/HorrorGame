@@ -263,7 +263,13 @@ namespace Game
             if (mainCanvas != null) mainCanvas.enabled = menuMode && !firstLaunchActive;
             if (mainGroup != null) { mainGroup.alpha = layer == 0 ? 1f : 0f; mainGroup.blocksRaycasts = layer == 0 && !dialog; }
             if (overlayCanvas != null) overlayCanvas.enabled = layer == 1;
-            if (panel != null) panel.SetActive(layer == 1);
+            if (panel != null)
+            {
+                bool was = panel.activeSelf;
+                panel.SetActive(layer == 1);
+                // the page was filled while the panel was hidden (TMP cannot measure then): fit its rows now (MenuPage.Refit)
+                if (!was && layer == 1 && basePage != null) basePage.Refit();
+            }
             // C1-A #8: with a confirm box up, the page under it takes no clicks (the box's own full-screen blocker does the same in a
             // newly assembled scene; this covers scenes built before it)
             if (overlayRaycasters == null) overlayRaycasters = overlayCanvas != null ? overlayCanvas.GetComponentsInChildren<GraphicRaycaster>(true) : new GraphicRaycaster[0];
@@ -403,7 +409,7 @@ namespace Game
             float left = revertAt - Time.unscaledTime;
             if (left <= 0f) { var a = confirmNo; confirmYes = confirmNo = null; Pop(); if (a != null) a(); return; }
             int sec = Mathf.CeilToInt(left);
-            if (sec != revertShown && confirmText != null) { revertShown = sec; confirmText.text = MenuTexts.DisplayKeep(sec); }
+            if (sec != revertShown && confirmText != null) { revertShown = sec; confirmText.text = MenuTexts.DisplayKeep(sec); conf.Restack(); }
         }
 
         void KeepDisplay() { revertAt = -1f; CaptureDisplay(); SaveSettingsNow(); }
@@ -610,6 +616,7 @@ namespace Game
             string l = MenuSaveBridge.LastSavedLabel();
             string chapter = GameState.Data != null ? GameState.Data.chapterId : "";
             lastSavedText.text = (string.IsNullOrEmpty(l) ? "Not saved yet" : "Last saved: " + l) + (string.IsNullOrEmpty(chapter) ? "" : "\n" + chapter);
+            var row = lastSavedText.GetComponentInParent<MenuRow>(true); if (row != null) row.Refresh();   // fitted text row: grows with a long chapter name
         }
 
         // ================================================================================================================ dialogs

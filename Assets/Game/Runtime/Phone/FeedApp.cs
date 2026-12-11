@@ -75,7 +75,7 @@ namespace Game
             GameUi.TopStrip(app.caption.rectTransform, 38f, 44f); app.caption.rectTransform.offsetMin += new Vector2(14f, 0f); app.caption.rectTransform.offsetMax -= new Vector2(80f, 0f);
             var pin = GameUi.Image("Pin", bottom, skin.pin, PhoneStyle.SkAccent);
             GameUi.Place(pin.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(14f, 16f), new Vector2(16f, 16f));
-            app.place = GameUi.Text("Place", bottom, skin.fontMedium, 14f, PhoneStyle.SkSoft, TextAlignmentOptions.BottomLeft, "");
+            app.place = GameUi.Text("Place", bottom, skin.fontMedium, 16f, PhoneStyle.SkSoft, TextAlignmentOptions.BottomLeft, "");
             GameUi.Place(app.place.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(34f, 14f), new Vector2(280f, 22f));
             app.progress = GameUi.Image("Progress", root, null, new Color(1f, 0.69f, 0f, 0.9f));
             var prt = app.progress.rectTransform; prt.anchorMin = new Vector2(0f, 0f); prt.anchorMax = new Vector2(0f, 0f); prt.pivot = Vector2.zero;
@@ -108,9 +108,12 @@ namespace Game
             var cbg = GameUi.Image("Bg", app.commentSheet, skin.round22, GameUi.Hex("#18191B"), true); GameUi.Stretch(cbg.rectTransform, 0f, -30f, 0f, 0f);
             app.commentTitle = GameUi.Text("Title", app.commentSheet, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "Comments");
             GameUi.TopStrip(app.commentTitle.rectTransform, 6f, 30f);
-            app.commentClose = GameUi.Button("Close", app.commentSheet, skin.back, Color.white);
-            GameUi.Place((RectTransform)app.commentClose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -8f), new Vector2(24f, 24f));
-            app.commentClose.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            // 40 x 40 hit area (transparent) around the 24-unit icon: the icon alone was too small a target (UI stress test, C-49)
+            app.commentClose = GameUi.Button("Close", app.commentSheet, null, new Color(1f, 1f, 1f, 0f));
+            GameUi.Place((RectTransform)app.commentClose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, 0f), new Vector2(40f, 40f));
+            var closeIcon = GameUi.Image("Icon", app.commentClose.transform, skin.back, Color.white);
+            GameUi.Place(closeIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+            closeIcon.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
             var area = GameUi.Stretch(GameUi.Rect("List", app.commentSheet), 0f, 0f, 0f, 42f);
             var sr = area.gameObject.AddComponent<ScrollRect>();
             var vp = GameUi.Stretch(GameUi.Rect("Viewport", area)); vp.gameObject.AddComponent<RectMask2D>();
@@ -128,7 +131,7 @@ namespace Game
             GameUi.Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(56f, 66f));
             iconImage = GameUi.Image("Icon", b.transform, icon, Color.white);
             GameUi.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(36f, 36f));
-            count = GameUi.Text("Count", b.transform, skin.fontBold, 13f, Color.white, TextAlignmentOptions.Center, "0");
+            count = GameUi.Text("Count", b.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "0");
             GameUi.Place(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(60f, 18f));
             count.enableWordWrapping = false;
             return b;
@@ -423,6 +426,9 @@ namespace Game
             if (current == null) return;
             int n = current.comments != null ? current.comments.Length : 0;
             commentTitle.text = n == 1 ? "1 comment" : n + " comments";
+            // active BEFORE the rows are made and measured: a TMP made under an inactive parent has not run Awake and measures its
+            // text 10x too small, so the first opening showed the comments squashed to nothing (UI stress test)
+            commentSheet.gameObject.SetActive(true);
             float y = 6f;
             for (int i = 0; i < n; i++)
             {

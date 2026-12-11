@@ -80,7 +80,7 @@ namespace Game
             // reply sheet with up to 3 choices
             app.replySheet = GameUi.BottomStrip(GameUi.Rect("ReplySheet", app.threadView), 58f, 3 * 46f + 34f);
             var rs = GameUi.Image("Bg", app.replySheet, null, GameUi.Hex("#E9E4DB"), true); GameUi.Stretch(rs.rectTransform);
-            var hint = GameUi.Text("Hint", app.replySheet, skin.fontMedium, 13f, PhoneStyle.MsgMeta, TextAlignmentOptions.MidlineLeft, "Reply");
+            var hint = GameUi.Text("Hint", app.replySheet, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.MidlineLeft, "Reply");
             GameUi.TopStrip(hint.rectTransform, 4f, 24f); hint.rectTransform.offsetMin += new Vector2(16f, 0f);
             app.choiceButtons = new Button[3]; app.choiceTexts = new TextMeshProUGUI[3];
             for (int i = 0; i < 3; i++)
@@ -301,7 +301,7 @@ namespace Game
                 GameUi.Stretch(r.letter.rectTransform);
                 r.name = GameUi.Text("Name", r.rt, skin.fontBold, 18f, PhoneStyle.MsgInText, TextAlignmentOptions.BottomLeft, "");
                 r.name.rectTransform.anchorMin = new Vector2(0f, 0.5f); r.name.rectTransform.anchorMax = new Vector2(1f, 1f);
-                r.name.rectTransform.offsetMin = new Vector2(78f, 2f); r.name.rectTransform.offsetMax = new Vector2(-50f, -12f);
+                r.name.rectTransform.offsetMin = new Vector2(78f, 2f); r.name.rectTransform.offsetMax = new Vector2(-50f, -6f);   // 30 high: the Japanese fallback line fits (UI stress test)
                 r.name.enableWordWrapping = false;
                 r.preview = GameUi.Text("Preview", r.rt, skin.font, 15f, PhoneStyle.MsgMeta, TextAlignmentOptions.TopLeft, "");
                 r.preview.rectTransform.anchorMin = new Vector2(0f, 0f); r.preview.rectTransform.anchorMax = new Vector2(1f, 0.5f);
@@ -309,7 +309,7 @@ namespace Game
                 r.preview.enableWordWrapping = false;
                 r.badge = GameUi.Image("Badge", r.rt, skin.circle, PhoneStyle.MsgBadge);
                 GameUi.Place(r.badge.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(24f, 24f));
-                r.badgeText = GameUi.Text("Count", r.badge.transform, skin.fontBold, 13f, Color.white, TextAlignmentOptions.Center, "");
+                r.badgeText = GameUi.Text("Count", r.badge.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "");
                 GameUi.Stretch(r.badgeText.rectTransform);
                 var rr = r;
                 b.onClick.AddListener(() => { if (useMode) OpenThread(rr.threadId); });
@@ -398,7 +398,7 @@ namespace Game
                 tsz.x = Mathf.Min(tsz.x, BubbleMax - 24f);
             }
             bool card = !typing && clipId != null;
-            float cardH = card ? 66f : 0f;
+            float cardH = card ? 72f : 0f;
             float bw = Mathf.Max(tsz.x + 24f, card ? 236f : 0f), bh = tsz.y + 18f + (card ? cardH + 6f : 0f);
             if (string.IsNullOrEmpty(text) && card) bh = cardH + 12f;
             r.bubble.color = incoming ? PhoneStyle.MsgIn : PhoneStyle.MsgOut;
@@ -424,7 +424,7 @@ namespace Game
             {
                 var mrt = r.meta.rectTransform;
                 mrt.anchorMin = mrt.anchorMax = new Vector2(1f, 1f); mrt.pivot = new Vector2(1f, 0f);
-                mrt.anchoredPosition = new Vector2(-12f - bw - 6f, -bh); mrt.sizeDelta = new Vector2(40f, 16f);
+                mrt.anchoredPosition = new Vector2(-12f - bw - 6f, -bh); mrt.sizeDelta = new Vector2(44f, 20f);
             }
             r.rt.sizeDelta = new Vector2(0f, bh);
             return bh + (firstOfRun ? 10f : 6f);
@@ -465,13 +465,13 @@ namespace Game
                 GameUi.Place(mark.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(60f, 20f));
                 var playIcon = GameUi.Image("Play", r.card, skin.play, PhoneStyle.SkAccent);
                 GameUi.Place(playIcon.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(22f, 22f));
-                r.cardText = GameUi.Text("Text", r.card, skin.font, 13f, Color.white, TextAlignmentOptions.TopLeft, "");
+                r.cardText = GameUi.Text("Text", r.card, skin.font, PhoneStyle.MinText, Color.white, TextAlignmentOptions.TopLeft, "");
                 r.cardText.rectTransform.anchorMin = Vector2.zero; r.cardText.rectTransform.anchorMax = Vector2.one;
                 r.cardText.rectTransform.offsetMin = new Vector2(10f, 4f); r.cardText.rectTransform.offsetMax = new Vector2(-40f, -26f);
                 r.cardText.enableWordWrapping = false;
                 var rr = r;
                 cb.onClick.AddListener(() => { if (useMode && rr.clipId != null) phone.OpenClip(rr.clipId); });
-                r.meta = GameUi.Text("Read", r.rt, skin.font, 11f, PhoneStyle.MsgMeta, TextAlignmentOptions.BottomRight, "既読");
+                r.meta = GameUi.Text("Read", r.rt, skin.font, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.BottomRight, "既読");
                 rows.Add(r);
             }
             return rows[i];

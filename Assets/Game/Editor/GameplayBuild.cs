@@ -1,7 +1,7 @@
 // GameplayBuild.cs  -  generator code of the gameplay packages (Phase C, PLAN C1 / C2 / C4), shared by the GameAssembler steps
 // (GameAssembler.Player / .Interaction / .Save) and the scene-free tests (GameplayTests). Everything it makes ends up in the scene
-// under GameRuntime/Gameplay; no hand edits (TEAM_BRIEF rules). UI: Screen Space - Overlay canvases (crisp, §10.6), the 800 x 600
-// reference canvas matched to width (FtfUiStyle.HudReference, the units of the FtfLook HUD), Inter font assets of FtfLook.
+// under GameRuntime/Gameplay; no hand edits (TEAM_BRIEF rules). UI: Screen Space - Overlay canvases (crisp, §10.6), 800 x 450
+// Expand (GameUi.ScreenReference, C-46: the FtfLook HUD units at 16:9, height-limited on ultra-wide), Inter font assets of FtfLook.
 // Canvas sorting orders (ours): HUD 12, inspect 35, pockets 36, save picker 50 (menus and phone pick theirs around these).
 using System;
 using System.Collections.Generic;
@@ -102,11 +102,7 @@ namespace Game.EditorTools
             if (!nested)
             {
                 c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = order; c.pixelPerfect = false;
-                var s = go.AddComponent<CanvasScaler>();
-                s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                s.referenceResolution = FtfUiStyle.HudReference;
-                s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-                s.matchWidthOrHeight = FtfUiStyle.HudMatch;
+                GameUi.ConfigureScaler(go.AddComponent<CanvasScaler>());    // 800 x 450 Expand (C-46): FtfLook units at 16:9
             }
             return c;
         }
@@ -209,7 +205,7 @@ namespace Game.EditorTools
             var root = CanvasRoot("PocketsCanvas", go.transform, PocketsOrder);
             var g = root.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; g.blocksRaycasts = false;
             pv.group = g;
-            const float rowH = 40f, w = 300f; int n = GameState.PocketLimit;
+            const float rowH = 54f, w = 300f; int n = GameState.PocketLimit;      // two description lines per row (UI stress test)
             float h = 34f + n * rowH + 30f;
             var panel = Rect("Panel", root);
             Anchor(panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(w, h));
@@ -224,11 +220,12 @@ namespace Game.EditorTools
                 Anchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -34f - i * rowH), new Vector2(w - 16f, rowH - 4f));
                 pv.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f));
                 var nm = Rect("Name", row);
-                Anchor(nm, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -5f), new Vector2(w - 40f, 16f));
+                Anchor(nm, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -4f), new Vector2(w - 40f, 18f));
                 pv.names[i] = Txt(nm, "", Medium, 11.5f, Color.white, TextAlignmentOptions.TopLeft);
                 var ln = Rect("Line", row);
-                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -21f), new Vector2(w - 40f, 14f));
-                pv.lines[i] = Txt(ln, "", Regular, 8.5f, Grey, TextAlignmentOptions.TopLeft);
+                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -22f), new Vector2(w - 40f, 26f));
+                pv.lines[i] = Txt(ln, "", Regular, 8.5f, Grey, TextAlignmentOptions.TopLeft, true);
+                pv.lines[i].overflowMode = TextOverflowModes.Ellipsis;                // wraps to two lines, longer text ends in "..."
                 pv.rows[i] = row;
                 row.gameObject.SetActive(false);
             }
@@ -279,10 +276,10 @@ namespace Game.EditorTools
                 Anchor(row, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f - i * rowH), new Vector2(w - 24f, rowH - 6f));
                 sp.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f));
                 var l = Rect("Label", row);
-                Anchor(l, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -6f), new Vector2(w - 60f, 16f));
+                Anchor(l, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -5f), new Vector2(w - 60f, 18f));
                 sp.labels[i] = Txt(l, "Slot " + (i + 1), Bold, 11.5f, Color.white, TextAlignmentOptions.TopLeft);
                 var d = Rect("Detail", row);
-                Anchor(d, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -24f), new Vector2(w - 60f, 14f));
+                Anchor(d, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -24f), new Vector2(w - 60f, 16f));
                 sp.details[i] = Txt(d, "Empty", Regular, 9.5f, Grey, TextAlignmentOptions.TopLeft);
                 sp.rows[i] = row;
             }

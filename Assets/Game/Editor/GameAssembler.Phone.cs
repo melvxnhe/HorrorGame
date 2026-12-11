@@ -84,6 +84,7 @@ namespace Game.EditorTools
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(bannerPrefab, t);
                 go.name = "PhoneNotification";
                 pc.banner = go.GetComponentInChildren<FtfNotificationBanner>(true);
+                BannerFit(pc.banner);
             }
             c.Check("phone: notification banner wired", pc.banner != null, PhoneBannerPrefab);
             pc.notificationCue = AssetDatabase.LoadAssetAtPath<FtfAudioCue>(FtfAudioPresetBuilder.CuePath("FtfCue_Notification"));
@@ -117,6 +118,24 @@ namespace Game.EditorTools
             var sb = new System.Text.StringBuilder("ph_");
             foreach (char ch in field) { if (char.IsUpper(ch)) { sb.Append('_'); sb.Append(char.ToLowerInvariant(ch)); } else sb.Append(ch); }
             return sb.ToString();
+        }
+
+        /// <summary>Banner instance (prefab overrides, FtfLook untouched): title and message preview are one line ending in "..." (the
+        /// whole text is in the messenger) instead of running off the right edge; the header names our messenger instead of the
+        /// Look Lab placeholder (UI stress test, C-50).</summary>
+        public static void BannerFit(FtfNotificationBanner b)
+        {
+            if (b == null) return;
+            foreach (var t in new[] { b.titleText, b.bodyText })
+            {
+                if (t == null) continue;
+                t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            // title 24 high around the same centre (was 20): a contact name with Japanese (fallback line 1.45 em) is not cut to "..."
+            if (b.titleText != null) { var r = b.titleText.rectTransform; r.anchoredPosition = new Vector2(r.anchoredPosition.x, -46f); r.sizeDelta = new Vector2(r.sizeDelta.x, 24f); }
+            var label = b.banner != null ? b.banner.Find("Label") : null;
+            var lt = label != null ? label.GetComponent<TMP_Text>() : null;
+            if (lt != null) lt.text = "MESSAGES";
         }
     }
 }

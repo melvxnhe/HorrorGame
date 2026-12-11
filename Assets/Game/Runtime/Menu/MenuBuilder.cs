@@ -1,7 +1,9 @@
 // MenuBuilder.cs  -  builds every menu object from code (Phase C menus, PLAN C5; TEAM_BRIEF: UI built from code, no hand edits).
 // Called by the generator step GameAssembler.Menus (edit mode, saved in the scene) and by the batch test MenuTests (temp scene).
 // Uses only runtime APIs, so it lives in the Game assembly; editor-only parts (prefab instances, asset loading) are passed in.
-// Canvases (all 800 x 600 reference, match width = the FtfLook HUD units, §8.2 "Canvas setup"):
+// Canvases: 800 x 450 Expand (GameUi.ScreenReference, DECISIONS C-46) = the FtfLook HUD units (§8.2 "Canvas setup") at 16:9, the same
+// 800-wide canvas at 4:3 / 5:4, and height-limited on ultra-wide screens; the subtitle preview keeps the FtfLook HUD scaler (800 x 600
+// match width) so it sits exactly where the HUD subtitle will be:
 //   MainMenuCanvas     Screen Space - Camera on the Menu rig, plane near + 0.04 (FtfMenuCanvasBinder): smeared with the picture
 //                      (§10.6 step 2, U9). Wordmark top right in the U9 red, entries right-aligned Inter Bold 26 off-white 0.86.
 //   MenuOverlay        Screen Space - Overlay, sort 200: flat black panel at 70 % on the right 45 % with the option pages, load,
@@ -90,17 +92,21 @@ namespace Game
             return t;
         }
 
-        static Canvas MakeCanvas(Transform parent, string name, RenderMode mode, int sortingOrder, out GameObject go)
+        static Canvas MakeCanvas(Transform parent, string name, RenderMode mode, int sortingOrder, out GameObject go, bool hudUnits = false)
         {
             go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var c = go.AddComponent<Canvas>();
             c.renderMode = mode; c.sortingOrder = sortingOrder; c.pixelPerfect = false;
             var s = go.AddComponent<CanvasScaler>();
-            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            s.referenceResolution = FtfUiStyle.HudReference;                       // 800 x 600, match width (§8.2)
-            s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            s.matchWidthOrHeight = FtfUiStyle.HudMatch;
+            if (hudUnits)
+            {
+                s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                s.referenceResolution = FtfUiStyle.HudReference;                   // 800 x 600, match width (§8.2): the FtfLook HUD's own scaler
+                s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                s.matchWidthOrHeight = FtfUiStyle.HudMatch;
+            }
+            else GameUi.ConfigureScaler(s);                                        // 800 x 450 Expand (C-46)
             go.AddComponent<GraphicRaycaster>();
             return c;
         }
@@ -157,6 +163,8 @@ namespace Game
             FocusMark(it);
             var lr = Rect("Label", it.transform); Stretch(lr, 8f, 0f, 132f, 0f);
             it.label = Txt(lr, label, A.interRegular, RowSize, OffWhite, TextAlignmentOptions.Left);
+            it.fitText = true; it.minHeight = RowHeight;                               // wraps and grows instead of overlapping (C-47)
+            it.labelRightInset = kind == MenuRowKind.Slider ? 132f : 8f;
             if (kind == MenuRowKind.Button) return it;
             var vr = Rect("Value", it.transform);
             if (kind == MenuRowKind.Slider)
@@ -188,12 +196,14 @@ namespace Game
 
         static MenuRow ButtonRow(MenuPage page, string id, string label) { return OptionRow(page, id, label, MenuRowKind.Button); }
 
-        static MenuRow TextRow(MenuPage page, string id, string text, float height, float size, Color color, TMP_FontAsset font = null)
+        static MenuRow TextRow(MenuPage page, string id, string text, float height, float size, Color color, TMP_FontAsset font = null, float minHeight = -1f,
+                               TextAlignmentOptions align = TextAlignmentOptions.TopLeft)
         {
             var it = NewItem(page, id, MenuRowKind.Text, height);
             var lr = Rect("Label", it.transform); Stretch(lr, 8f, 0f, 8f, 0f);
-            it.label = Txt(lr, text, font ?? A.interRegular, size, color, TextAlignmentOptions.TopLeft, true);
+            it.label = Txt(lr, text, font ?? A.interRegular, size, color, align, true);
             it.normalColor = it.focusColor = color;
+            it.fitText = true; it.minHeight = minHeight >= 0f ? minHeight : height;          // grows with its text (C-47)
             return it;
         }
 
@@ -272,7 +282,7 @@ namespace Game
             {
                 string id = entries[i, 0];
                 bool sub = id == "continue";
-                var it = NewItem(p, id, MenuRowKind.Button, sub ? 50f : 34f);
+                var it = NewItem(p, id, MenuRowKind.Button, sub ? 58f : 34f);
                 it.nudge = new Vector2(-4f, 0f);                                   // focused: white and 4 units left (RM C.2)
                 var lr = Rect("Label", it.transform);
                 lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f); lr.pivot = new Vector2(1f, 1f);
@@ -282,8 +292,9 @@ namespace Game
                 {
                     var sr = Rect("SubLine", it.transform);
                     sr.anchorMin = new Vector2(0f, 1f); sr.anchorMax = new Vector2(1f, 1f); sr.pivot = new Vector2(1f, 1f);
-                    sr.anchoredPosition = new Vector2(0f, -32f); sr.sizeDelta = new Vector2(0f, 16f);
+                    sr.anchoredPosition = new Vector2(0f, -35f); sr.sizeDelta = new Vector2(0f, 22f);   // fits the Japanese fallback line ("·", place names)
                     it.subLine = Txt(sr, "", A.interMedium, MainSubSize, Grey, TextAlignmentOptions.Right);
+                    it.subLine.overflowMode = TextOverflowModes.Ellipsis;                  // a long place name ends in "..." (UI stress test)
                 }
             }
         }
@@ -317,7 +328,8 @@ namespace Game
                 if (pid == MenuSettingsTable.Display) ButtonRow(p, "calibrate", "Calibrate brightness...");
                 if (pid == MenuSettingsTable.Controls)
                 {
-                    TextRow(p, "keys_heading", "Keys", RowHeight, RowSize, Grey, A.interBold);
+                    // section heading: 8 units of air above, sitting on the rows it heads (it read as part of the group above)
+                    TextRow(p, "keys_heading", "Keys", RowHeight + 8f, RowSize, Grey, A.interBold, -1f, TextAlignmentOptions.BottomLeft);
                     foreach (var rd in MenuSettingsTable.Rebinds) OptionRow(p, rd.id, rd.label, MenuRowKind.Rebind);
                     ButtonRow(p, "reset_bindings", "Reset all keys");
                 }
@@ -329,17 +341,19 @@ namespace Game
             var load = PanelPage(panel, "load", "Load", pages);
             for (int i = 0; i < 5; i++)
             {
-                var it = NewItem(load, "save_" + i, MenuRowKind.Choice, 32f);
+                var it = NewItem(load, "save_" + i, MenuRowKind.Choice, 38f);
                 it.choices = new[] { "Load", "Delete" };
                 FocusMark(it);
                 var lr = Rect("Label", it.transform);
                 lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f); lr.pivot = new Vector2(0f, 1f);
-                lr.anchoredPosition = new Vector2(8f, -2f); lr.sizeDelta = new Vector2(-80f, 16f);
+                lr.anchoredPosition = new Vector2(8f, -2f); lr.sizeDelta = new Vector2(-80f, 18f);
                 it.label = Txt(lr, "", A.interMedium, 11f, OffWhite, TextAlignmentOptions.Left);
+                it.label.overflowMode = TextOverflowModes.Ellipsis;
                 var sr = Rect("SubLine", it.transform);
                 sr.anchorMin = new Vector2(0f, 1f); sr.anchorMax = new Vector2(1f, 1f); sr.pivot = new Vector2(0f, 1f);
-                sr.anchoredPosition = new Vector2(8f, -18f); sr.sizeDelta = new Vector2(-80f, 12f);
+                sr.anchoredPosition = new Vector2(8f, -20f); sr.sizeDelta = new Vector2(-80f, 16f);   // Japanese fallback line height (1.45 em) fits
                 it.subLine = Txt(sr, "", A.interRegular, 8.5f, Grey, TextAlignmentOptions.Left);
+                it.subLine.overflowMode = TextOverflowModes.Ellipsis;
                 var vr = Rect("Value", it.transform);
                 vr.anchorMin = new Vector2(1f, 0f); vr.anchorMax = new Vector2(1f, 1f); vr.pivot = new Vector2(1f, 0.5f);
                 vr.anchoredPosition = new Vector2(-4f, 0f); vr.sizeDelta = new Vector2(70f, 0f);
@@ -353,11 +367,11 @@ namespace Game
             ButtonRow(extras, "back", "Back");
 
             var credits = PanelPage(panel, "credits", MenuTexts.CreditsHeading, pages);
-            TextRow(credits, "body", MenuTexts.CreditsBody, 300f, 9.5f, OffWhite);
+            TextRow(credits, "body", MenuTexts.CreditsBody, 300f, 9.5f, OffWhite, null, RowHeight);
             ButtonRow(credits, "back", "Back");
 
             var notices = PanelPage(panel, "notices", MenuTexts.NoticesHeading, pages);
-            TextRow(notices, "body", MenuTexts.NoticeBody, 300f, 9.5f, OffWhite);
+            TextRow(notices, "body", MenuTexts.NoticeBody, 300f, 9.5f, OffWhite, null, RowHeight);
             ButtonRow(notices, "back", "Back");
 
             // pause (RM C.6): Inter Bold 20, left-aligned in the panel; "Last saved" line under the items
@@ -391,11 +405,13 @@ namespace Game
             var b = Rect("Body", pr);
             b.anchorMin = new Vector2(0f, 1f); b.anchorMax = new Vector2(1f, 1f); b.pivot = new Vector2(0.5f, 1f);
             b.anchoredPosition = new Vector2(0f, -46f); b.sizeDelta = new Vector2(0f, bodyHeight);
-            Txt(b, body, A.interRegular, 11.5f, OffWhite, TextAlignmentOptions.Top, true);
+            var bt = Txt(b, body, A.interRegular, 11.5f, OffWhite, TextAlignmentOptions.Top, true);
             var c = Rect("Rows", pr);
             c.anchorMin = new Vector2(0.5f, 1f); c.anchorMax = new Vector2(0.5f, 1f); c.pivot = new Vector2(0.5f, 1f);
             c.anchoredPosition = new Vector2(0f, -(46f + bodyHeight + 10f)); c.sizeDelta = new Vector2(360f, 110f);
             p.content = c; p.firstRowY = 0f; p.spacing = 2f;
+            // body at its real height, rows below it, card around both (C-48): the built heights are only the first guess
+            p.fitBody = bt; p.fitFrame = pr; p.fitBodyTop = 46f; p.fitGap = 10f; p.fitBottom = 0f;
             return p;
         }
 
@@ -433,7 +449,7 @@ namespace Game
         static void BuildPreview(Transform root, MenuController mc)
         {
             GameObject go;
-            var canvas = MakeCanvas(root, "MenuSubtitlePreview", RenderMode.ScreenSpaceOverlay, 215, out go);
+            var canvas = MakeCanvas(root, "MenuSubtitlePreview", RenderMode.ScreenSpaceOverlay, 215, out go, true);
             Object.DestroyImmediate(go.GetComponent<GraphicRaycaster>());
             mc.previewCanvas = canvas;
             var boxR = Rect("MenuSubtitleBox", go.transform);
@@ -442,7 +458,9 @@ namespace Game
             var box = boxR.gameObject.AddComponent<MenuSubtitleBox>();
             var sub = Rect("Preview", go.transform);
             sub.anchorMin = new Vector2(0f, 0f); sub.anchorMax = new Vector2(1f, 0f); sub.pivot = new Vector2(0.5f, 0f);
-            sub.anchoredPosition = new Vector2(0f, 26f); sub.sizeDelta = new Vector2(-80f, 56f);     // FtfOverlayHud's subtitle rect (FtfUiBuilder)
+            // FtfOverlayHud's subtitle rect (FtfUiBuilder: bottom 26, 56 high), 40 units taller: bottom-aligned text sits at the same
+            // place, and two Extra large lines stay inside the rect (UI stress test)
+            sub.anchoredPosition = new Vector2(0f, 26f); sub.sizeDelta = new Vector2(-80f, 96f);
             var t = Txt(sub, MenuTexts.SubtitlePreview, A.serif, FtfUiStyle.SubtitleSize, FtfUiStyle.SubtitleColor, TextAlignmentOptions.Bottom, true);
             box.target = t;
             mc.subtitlePreview = t; mc.previewBox = box;
@@ -464,11 +482,13 @@ namespace Game
             msg.anchorMin = new Vector2(0f, 1f); msg.anchorMax = new Vector2(1f, 1f); msg.pivot = new Vector2(0.5f, 1f);
             msg.anchoredPosition = new Vector2(0f, -14f); msg.sizeDelta = new Vector2(-36f, 70f);
             mc.confirmText = Txt(msg, "", A.interRegular, 11f, OffWhite, TextAlignmentOptions.Top, true);
-            var p = MakePage(box, "confirm", 3, pages);
-            var pr = (RectTransform)p.transform;
-            pr.anchorMin = new Vector2(0.5f, 0f); pr.anchorMax = new Vector2(0.5f, 0f); pr.pivot = new Vector2(0.5f, 0f);
-            pr.anchoredPosition = new Vector2(0f, 12f); pr.sizeDelta = new Vector2(240f, 52f);
-            p.content = pr; p.leftRightMoves = true; p.spacing = 2f;
+            var p = MakePage(box, "confirm", 3, pages);                             // stretched over the box (MakePage)
+            var rows = Rect("Rows", p.transform);
+            rows.anchorMin = new Vector2(0.5f, 1f); rows.anchorMax = new Vector2(0.5f, 1f); rows.pivot = new Vector2(0.5f, 1f);
+            rows.anchoredPosition = new Vector2(0f, -96f); rows.sizeDelta = new Vector2(240f, 52f);
+            p.content = rows; p.leftRightMoves = true; p.spacing = 2f;
+            // the box grows with its message (C-48): a long question no longer runs under Yes / No
+            p.fitBody = mc.confirmText; p.fitFrame = box; p.fitBodyTop = 14f; p.fitGap = 12f; p.fitBottom = 12f;
             CentreButton(p, "yes", "Yes", 13f);
             CentreButton(p, "no", "No", 13f);
             canvas.enabled = false;
@@ -518,14 +538,14 @@ namespace Game
             if (micPage == null) return;
             var area = Rect("MicTest", micPage.transform);
             area.anchorMin = new Vector2(0f, 0f); area.anchorMax = new Vector2(1f, 0f); area.pivot = new Vector2(0.5f, 0f);
-            area.anchoredPosition = new Vector2(0f, 28f); area.sizeDelta = new Vector2(-36f, 64f);
+            area.anchoredPosition = new Vector2(0f, 28f); area.sizeDelta = new Vector2(-36f, 78f);
             var hint = Rect("Hint", area);
             hint.anchorMin = new Vector2(0f, 1f); hint.anchorMax = new Vector2(1f, 1f); hint.pivot = new Vector2(0f, 1f);
             hint.anchoredPosition = Vector2.zero; hint.sizeDelta = new Vector2(0f, 26f);
             Txt(hint, MenuTexts.MicPageHint, A.interRegular, 9.5f, OffWhite, TextAlignmentOptions.TopLeft, true);
             var track = Rect("Track", area);
             track.anchorMin = new Vector2(0f, 0f); track.anchorMax = new Vector2(1f, 0f); track.pivot = new Vector2(0f, 0f);
-            track.anchoredPosition = new Vector2(0f, 20f); track.sizeDelta = new Vector2(-60f, 6f);
+            track.anchoredPosition = new Vector2(0f, 32f); track.sizeDelta = new Vector2(-60f, 6f);
             Img(track, new Color(1f, 1f, 1f, 0.2f));
             var fill = Rect("Fill", track);
             fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f); fill.pivot = new Vector2(0f, 0.5f); fill.offsetMin = fill.offsetMax = Vector2.zero;
@@ -536,18 +556,19 @@ namespace Game
             Img(mark, Color.white);
             var flash = Rect("Hit", area);
             flash.anchorMin = flash.anchorMax = new Vector2(1f, 0f); flash.pivot = new Vector2(1f, 0f);
-            flash.anchoredPosition = new Vector2(0f, 18f); flash.sizeDelta = new Vector2(10f, 10f);
+            flash.anchoredPosition = new Vector2(0f, 30f); flash.sizeDelta = new Vector2(10f, 10f);
             var fi = Img(flash, WordmarkRed); fi.enabled = false;
             var st = Rect("Status", area);
             st.anchorMin = new Vector2(0f, 0f); st.anchorMax = new Vector2(1f, 0f); st.pivot = new Vector2(0f, 0f);
-            st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(0f, 14f);
-            var status = Txt(st, "", A.interRegular, 9f, Grey, TextAlignmentOptions.Left);
+            st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(0f, 24f);
+            var status = Txt(st, "", A.interRegular, 9f, Grey, TextAlignmentOptions.TopLeft, true);   // two lines (long device errors)
+            status.overflowMode = TextOverflowModes.Ellipsis;
             var mt = area.gameObject.AddComponent<MenuMicTest>();
             mt.testMic = test; mt.gameMic = game; mt.meterFill = fill; mt.thresholdMark = mark; mt.hitFlash = fi; mt.status = status;
             mc.micTest = mt;
             area.gameObject.SetActive(false);
             // the mic rows must not run under the test area
-            var vp = micPage.viewport; if (vp != null) vp.offsetMin = new Vector2(vp.offsetMin.x, 100f);
+            var vp = micPage.viewport; if (vp != null) vp.offsetMin = new Vector2(vp.offsetMin.x, 114f);
         }
     }
 }
