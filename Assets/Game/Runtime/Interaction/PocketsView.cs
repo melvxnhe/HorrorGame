@@ -131,7 +131,7 @@ namespace Game
             var r = GameRoot.I;
             GameInput.Ensure();
             if (r != null && r.Mode == GameMode.Paused) return;                       // C1-A #6: nothing moves under the pause menu
-            if (GameRoot.DevConsoleOpen || MenuController.PauseInputConsumed) return;  // C1-A #2 / #5
+            if (GameRoot.DevConsoleOpen || GameRoot.InputConsumedThisFrame) return;  // C1-A #2 / #5
             if (pendingReopen && (r == null || !r.Inspecting)) { pendingReopen = false; if (r == null || r.Mode == GameMode.Playing) Open(); return; }
             if (!open)
             {

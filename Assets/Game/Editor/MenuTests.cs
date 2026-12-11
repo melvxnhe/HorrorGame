@@ -278,8 +278,24 @@ namespace Game.EditorTools
                     UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(sprint, si, "<Mouse>/rightButton");
                     string n2 = MenuRebinder.ResolveConflicts(sprint, si, sold, "Sprint");
                     Check("C1-A #11 rebind: a key held by a binding without a row is refused", sprint.bindings[si].effectivePath == sold && n2.Contains("unchanged"), sprint.bindings[si].effectivePath + " / " + n2);
+                    // C2-A #8: "Put back" rebound to a mouse side button keeps its row binding (not the right mouse button at index 0)
+                    UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(back, bi, "<Mouse>/backButton");
+                    int bi2 = MenuRebinder.PrimaryIndex(back, null);
+                    Check("C2-A #8 rebind: a row rebound to a mouse button keeps the same binding", bi2 == bi && back.bindings[bi2].effectivePath == "<Mouse>/backButton", bi + " -> " + bi2);
                 }
                 finally { UnityEngine.Object.DestroyImmediate(asset); }
+            }
+
+            // C2-A #3: a rebind that never gets a key cancels itself (pad-only players: B / Start cancel too, not testable without a pad)
+            {
+                var rb = new MenuRebinder(); bool doneCalled = false;
+                var def = MenuSettingsTable.Rebinds.Length > 0 ? MenuSettingsTable.Rebinds[0] : null;
+                bool begun = def != null && rb.Begin(def, () => doneCalled = true);
+                typeof(MenuRebinder).GetField("startedAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(rb, Time.unscaledTime - MenuRebinder.TimeoutSeconds - 1f);
+                rb.Tick();
+                Check("C2-A #3 rebind: times out after " + MenuRebinder.TimeoutSeconds + " s without a key", begun && !rb.Active && doneCalled && rb.ActiveId == null, begun + "/" + rb.Active + "/" + doneCalled);
+                if (rb.Active) rb.Cancel();
             }
 
             // #3: gamepad bindings of the phone and inspect

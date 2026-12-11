@@ -123,7 +123,21 @@ def get_mat(name):
             m.blend_method = "BLEND"
         except Exception:
             pass
+    # previews cull back faces like Unity (review C2-B X1: Cycles rendered the back of the outer walls, so the missing interior
+    # wall faces never showed in a preview): back-facing samples are a Transparent BSDF
+    out = next((nd for nd in nt.nodes if nd.type == "OUTPUT_MATERIAL"), None)
+    if out is not None:
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mx = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(geo.outputs["Backfacing"], mx.inputs["Fac"])
+        nt.links.new(bsdf.outputs["BSDF"], mx.inputs[1])
+        nt.links.new(tr.outputs["BSDF"], mx.inputs[2])
+        nt.links.new(mx.outputs["Shader"], out.inputs["Surface"])
     return m
+
+
+TRACK = None           # cafe_build sets a list here: every MB created is logged with its source line (review C2-B X1 export check)
 
 
 class MB:
@@ -131,6 +145,11 @@ class MB:
 
     def __init__(self):
         self.V, self.F, self.UV, self.MI, self.mats, self._mi = [], [], [], [], [], {}
+        self.consumed = False          # True once merged into another MB with extend() (then it need not be exported itself)
+        if TRACK is not None:
+            import sys
+            f = sys._getframe(1)
+            TRACK.append((self, "%s:%d" % (f.f_code.co_filename.rsplit("/", 1)[-1], f.f_lineno)))
 
     def _m(self, name):
         assert name.startswith("IW_Cafe_"), name
@@ -172,6 +191,7 @@ class MB:
         return sum(len(f) - 2 for f in self.F)
 
     def extend(self, other, fn=None):
+        other.consumed = True
         b = len(self.V)
         for v in other.V:
             self.V.append(fn(v) if fn else v)

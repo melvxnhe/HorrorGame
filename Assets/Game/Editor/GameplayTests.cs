@@ -209,6 +209,7 @@ namespace Game.EditorTools
                 TestSave(r);
                 TestPicker(r);
                 TestReviewFixes(r);
+                TestReviewFixesC2(r);
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -574,6 +575,74 @@ namespace Game.EditorTools
             }
         }
 
+        // ================================================================== review C2-A fixes (Design/PhaseC/reports/fixes_C2_A.md)
+
+        static void CallHook(object target, string method)
+        {
+            var m = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            if (m != null) m.Invoke(target, null);
+        }
+
+        static bool Shown(PickupItem p) { return !p.Taken && p.CanInteract && p.GetComponent<Renderer>().enabled && p.GetComponent<Collider>().enabled; }
+
+        static void TestReviewFixesC2(Rig r)
+        {
+            var s = r.save; var g = r.game; var set = GameSettings.Current;
+            float fov0 = set.fov;
+            // edit mode runs no OnEnable: hook the pickups' GameState.Reset subscription by hand (unhooked in finally, the event is static)
+            CallHook(r.apron, "OnEnable"); CallHook(r.receipt, "OnEnable");
+            try
+            {
+                // #1: take -> New Game -> the pickup is visible and usable again (the back-door key could not be taken twice before)
+                if (g.Mode != GameMode.Playing) g.SetMode(GameMode.Playing);
+                Face(r, 9f);
+                if (r.apron.Taken && !GameState.HasItem("apron")) s.NewGame();          // an earlier test left it taken without the pockets
+                if (!r.apron.Taken) r.it.Use(r.apron);
+                bool took = r.apron.Taken && GameState.HasItem("apron") && !r.apron.GetComponent<Renderer>().enabled;
+                string why = "taken " + r.apron.Taken + ", inPockets " + GameState.HasItem("apron") + ", rendererOn " + r.apron.GetComponent<Renderer>().enabled + ", pockets " + GameState.Data.pockets.Count + ", mode " + g.Mode;
+                s.NewGame();
+                Check("C2-A #1: take -> New Game -> the pickup shows again and can be taken", took && Shown(r.apron) && !GameState.HasItem("apron"), "took=" + took + " (" + why + ") taken=" + r.apron.Taken);
+                r.it.Use(r.apron);
+                bool took2 = r.apron.Taken;
+                GameState.Adopt(new SaveData());                                       // what MenuController.Awake does on the way to the title
+                Check("C2-A #1: take -> state cleared for the title -> the pickup shows again", took2 && Shown(r.apron), "took=" + took2 + " taken=" + r.apron.Taken);
+                // a load after a reset still restores a taken item as taken (RestoreState runs after the reset); #7 rides along
+                r.it.Use(r.apron);
+                s.WriteManual(2, "C2A", true);
+                Check("C2-A #7: after a slot save (with its autosave mirror) the pause line names the slot", s.LastSavedLabel().Contains("Slot 2"), s.LastSavedLabel());
+                s.NewGame();
+                bool shownAfterReset = Shown(r.apron);
+                s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 2));
+                Check("C2-A #1: reset, then a load: the saved 'taken' item is hidden again", shownAfterReset && r.apron.Taken && GameState.HasItem("apron") && !r.apron.GetComponent<Renderer>().enabled, "shown=" + shownAfterReset + " taken=" + r.apron.Taken);
+                s.NewGame();
+
+                // #9: the motion light tests its box in local space (a turned box's world AABB is larger)
+                var mgo = new GameObject("SensorTest");
+                try
+                {
+                    mgo.transform.SetPositionAndRotation(new Vector3(40f, 0.18f, 0f), Quaternion.Euler(0f, 145f, 0f));
+                    var box = mgo.AddComponent<BoxCollider>(); box.size = new Vector3(1.1f, 1.8f, 3.14f); box.center = new Vector3(0f, 0.9f, 0f);
+                    bool inCorr = MotionLight.Contains(box, mgo.transform.TransformPoint(new Vector3(0.4f, 0.1f, 1.3f)));
+                    bool beside = MotionLight.Contains(box, mgo.transform.TransformPoint(new Vector3(1.0f, 0.1f, 0f)));
+                    bool aabb = box.bounds.Contains(mgo.transform.TransformPoint(new Vector3(1.0f, 0.1f, 0f)));
+                    Check("C2-A #9: motion light: inside the turned box yes, 0.45 m beside it no", inCorr && !beside, inCorr + "/" + beside + " (world AABB said " + aabb + ")");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(mgo); }
+
+                // #10: the FOV slider in the pause menu shows at once (the rig's Lerp does not run at timeScale 0)
+                g.SetMode(GameMode.Paused);
+                set.fov = 75f; r.player.ApplySettings();
+                Check("C2-A #10: FOV change under the pause snaps the walking rig", Mathf.Abs(r.cam.CurrentFov - 75f) < 0.01f, r.cam.CurrentFov);
+                g.SetMode(GameMode.Playing);
+            }
+            finally
+            {
+                set.fov = fov0; r.player.ApplySettings();
+                CallHook(r.apron, "OnDisable"); CallHook(r.receipt, "OnDisable");
+                if (g.Mode != GameMode.Playing) g.SetMode(GameMode.Playing);
+            }
+        }
+
         // ================================================================== play mode in batch
 
         const string PlayKey = "Game.GameplayTests.Play";
@@ -635,7 +704,9 @@ namespace Game.EditorTools
             switch (phase)
             {
                 case 0:   // start a 3 s scripted walk with the head bob Off
+                    bool wasPlaying = root.Mode == GameMode.Playing;
                     root.SetMode(GameMode.Playing);
+                    PlayCheck("C2-A #2: entering Playing marks the frame (Interact / phone submit ignored in it)", wasPlaying || (GameRoot.ResumedFrame == Time.frameCount && GameRoot.InputConsumedThisFrame), "frame " + GameRoot.ResumedFrame + " / " + Time.frameCount);
                     GameSettings.Current.headBob = HeadBobSetting.Off; p.ApplySettings();
                     p.Teleport(new Vector3(-6f, 0.05f, -6f), 0f, 0f);
                     walkFrom = p.transform.position; steps = 0;

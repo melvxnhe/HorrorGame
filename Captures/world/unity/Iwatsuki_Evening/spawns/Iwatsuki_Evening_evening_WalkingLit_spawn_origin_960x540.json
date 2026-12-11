@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
   "resolution": [960, 540],
-  "gitCommit": "95fc30b-dirty", "capturedUtc": "2026-12-10T06:41:57Z",
+  "gitCommit": "ab29c36-dirty", "capturedUtc": "2026-12-11T07:20:51Z",
   "camera": {"pos": [0, 1.59, 0], "euler": [0, 49, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "spawn 'origin' facing 49 pitch 0; W§3.1 / W§10: Street View spot, heading 49 (garage, junipers, gate, white P house, wires); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 23.492; RT capture"
+  "notes": "spawn 'origin' facing 49 pitch 0; W§3.1 / W§10: Street View spot, heading 49 (garage, junipers, gate, white P house, wires); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 26.036; RT capture"
 }

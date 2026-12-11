@@ -304,16 +304,41 @@ def brick_tile():
 
 
 def stones():
-    """Stone-look tops: black (chain bar ledge), green (kissaten counter), white marble-look (kissaten tables). 1024 = 1 m."""
+    """Stone-look tops: black (chain bar ledge), green (kissaten counter), white marble-look (kissaten tables). 1024 = 1 m.
+    Review C2-B m3: the green stone's veins were many evenly spaced iso-contours of one noise (|sin(9 f + ramp)|) and read as a
+    topographic map. Green is now a verde look: ONE meandering main vein (a single iso-line of a slow noise with a slight diagonal
+    drift, its width 1.5-7 px set by another noise, constant along the line because the distance is value / gradient), a fine
+    crackle of two other noises that fades in and out under a mask, a light / dark mottle, and the darker vein colour the review
+    asked for. Black and marble are unchanged (their rng draws are untouched)."""
     for name, base, vein, seed in (("StoneBlack", (0.06, 0.06, 0.065), (0.32, 0.32, 0.33), 110),
-                                   ("StoneGreen", (0.07, 0.20, 0.15), (0.55, 0.65, 0.58), 111),
+                                   ("StoneGreen", (0.07, 0.20, 0.15), (0.30, 0.42, 0.34), 111),
                                    ("Marble", (0.86, 0.85, 0.82), (0.42, 0.42, 0.42), 112)):
         n = 1024; rng = np.random.default_rng(seed)
         f = fbm(n, 3, rng, 6)
-        v = np.abs(np.sin((f * 9 + np.linspace(0, 6, n)[None, :]) * math.pi))
-        veins = np.clip(1 - v * 7, 0, 1) ** 2
+        if name == "StoneGreen":
+            r2 = np.random.default_rng(seed + 100)
+            diag = (np.linspace(0, 1.0, n)[None, :] + np.linspace(0, 0.6, n)[:, None]) * 0.35    # a slight diagonal drift
+            f1 = fbm(n, 2, r2, 6) + diag
+            f2 = fbm(n, 5, r2, 5)
+            def line(fv, level, px):          # distance to the iso-line in pixels (value / gradient): even width, no blobs
+                g = np.hypot(*np.gradient(fv)) + 1e-5
+                return np.clip(1 - np.abs(fv - level) / g / px, 0, 1) ** 1.5
+            wv = fbm(n, 3, r2, 3)                                                               # vein width varies 1.5-7 px
+            major = line(f1, np.median(f1), 1.5 + 5.5 * wv) * (0.55 + 0.45 * wv)                # one meandering main vein
+            f3 = fbm(n, 9, r2, 4)
+            minor = np.maximum(line(f2, 0.5, 1.6), line(f3, 0.5, 1.2) * 0.7) * 0.5             # a fine crackle of two families
+            mask = np.clip((fbm(n, 2, r2, 4) - 0.38) * 3.5, 0, 1)                              # the crackle fades in and out
+            veins = np.maximum(major, minor * mask)
+            mott = fbm(n, 4, r2, 4)                                                             # verde mottle: light / dark patches
+            veins = veins * 0.9
+            col_mott = (0.7 + 0.6 * mott)[..., None]
+        else:
+            v = np.abs(np.sin((f * 9 + np.linspace(0, 6, n)[None, :]) * math.pi))
+            veins = np.clip(1 - v * 7, 0, 1) ** 2
         sp = fbm(n, 40, rng, 3)
         col = np.array(base)[None, None, :] * (0.9 + 0.2 * sp[..., None]) * (1 - veins[..., None]) + np.array(vein)[None, None, :] * veins[..., None]
+        if name == "StoneGreen":
+            col = col * col_mott
         save(name, to_img(col))
 
 
@@ -1039,7 +1064,83 @@ def extra_atlas():
     d.rectangle((x0, y0, x0 + 256, y0 + 128), fill=(230, 240, 250))
     text_center(d, (x0 + 10, y0 + 10, x0 + 246, y0 + 118), "傘袋をご利用ください", SANS_B, (30, 60, 120), 30)
     cell("extra", "umbrella_bags", (x0, y0, 256, 128), (W, H))
+    register_screens(im, d, em, rng, W, H)
     save("Extra", im, emission=em)
+
+
+def register_screens(im, d, em, rng, W, H):
+    """Review C2-B M2 / M4 / m5 (extra atlas, row y 1408): the staff POS screen (an order grid), the card-terminal screen, the two VFD
+    displays (blue-green digits on black) and the queue-lane floor sticker. Screens and displays are drawn into colour AND emission
+    (the materials IW_Cafe_ScreenPOS / IW_Cafe_DisplayVFD darken the colour and light the emission); the sticker is colour only.
+    Generic invented UI, no real POS brand."""
+    # --- POS order screen, 384 x 256 (the screen is 0.28 x 0.20 m)
+    x0, y0 = 0, 1408
+    sc = Image.new("RGB", (384, 256), (18, 24, 34)); ds = ImageDraw.Draw(sc)
+    ds.rectangle((0, 0, 384, 26), fill=(40, 70, 110))
+    ds.text((8, 4), "オーダー　テーブル 5", font=font(SANS_B, 16), fill=(235, 240, 245))
+    ds.text((376, 4), "20:47", font=font(SANS_R, 16), fill=(235, 240, 245), anchor="ra")
+    items = ["ブレンド", "アメリカン", "カフェラテ", "カプチーノ", "アイスコーヒー", "アイスラテ", "紅茶", "ソーダ",
+             "トースト", "サンド", "ナポリタン", "ケーキ"]
+    cols = [(150, 95, 60), (150, 95, 60), (120, 110, 70), (120, 110, 70), (60, 100, 150), (60, 100, 150), (150, 70, 90),
+            (60, 140, 110), (170, 130, 60), (170, 130, 60), (170, 80, 60), (140, 90, 130)]
+    for k, (t, c) in enumerate(zip(items, cols)):
+        cx, cy = 6 + (k % 4) * 58, 34 + (k // 4) * 56
+        ds.rectangle((cx, cy, cx + 54, cy + 50), fill=c)
+        text_center(ds, (cx + 3, cy + 14, cx + 51, cy + 36), t, SANS_B, (250, 250, 250), 14)
+    ds.rectangle((240, 32, 380, 220), fill=(235, 238, 240))                            # order list
+    for j, (t, pr) in enumerate((("ブレンド", "480"), ("ナポリタン", "980"), ("ソーダ", "650"))):
+        ds.text((246, 40 + j * 24), t, font=font(SANS_R, 14), fill=(30, 30, 30))
+        ds.text((374, 40 + j * 24), pr, font=font(SANS_R, 14), fill=(30, 30, 30), anchor="ra")
+    ds.line((246, 180, 374, 180), fill=(120, 120, 120), width=1)
+    ds.text((246, 188), "合計", font=font(SANS_B, 16), fill=(30, 30, 30))
+    ds.text((374, 188), "¥2,110", font=font(SANS_B, 16), fill=(30, 30, 30), anchor="ra")
+    ds.rectangle((240, 226, 380, 252), fill=(60, 150, 90))
+    text_center(ds, (244, 228, 376, 250), "会計", SANS_B, (250, 250, 250), 18)
+    ds.rectangle((6, 204, 234, 252), fill=(55, 60, 70))
+    text_center(ds, (10, 206, 230, 250), "取消　　保留　　小計", SANS_B, (220, 225, 230), 18)
+    im.paste(sc, (x0, y0)); em.paste(sc, (x0, y0))
+    cell("extra", "pos", (x0, y0, 384, 256), (W, H))
+    # --- card-terminal screen, 128 x 96
+    x0, y0 = 640, 1408
+    ct = Image.new("RGB", (128, 96), (20, 30, 40)); dt = ImageDraw.Draw(ct)
+    dt.rounded_rectangle((44, 10, 84, 40), radius=5, outline=(200, 220, 240), width=3)
+    for r in (8, 14, 20):
+        dt.arc((64 - r, 25 - r, 64 + r, 25 + r), 300, 60, fill=(200, 220, 240), width=2)
+    text_center(dt, (4, 50, 124, 70), "タッチしてください", SANS_B, (230, 235, 240), 14)
+    text_center(dt, (4, 72, 124, 92), "¥2,110", SANS_B, (230, 235, 240), 18)
+    im.paste(ct, (x0, y0)); em.paste(ct, (x0, y0))
+    cell("extra", "card_screen", (x0, y0, 128, 96), (W, H))
+    # --- VFD displays: blue-green dot-matrix look, 256 x 96 (customer pole) and 256 x 128 (change machine)
+    def vfd(w, h, lines):
+        v = Image.new("RGB", (w, h), (4, 8, 7)); dv = ImageDraw.Draw(v)
+        for yy in range(2, h, 4):                                                      # faint dot raster of an unlit grid
+            for xx in range(2, w, 4):
+                dv.point((xx, yy), fill=(10, 24, 20))
+        lh = h / len(lines)
+        for j, (left, right) in enumerate(lines):
+            f = font(SANS_B, int(lh * 0.5))
+            if left:
+                dv.text((10, (j + 0.5) * lh), left, font=f, fill=(120, 255, 220), anchor="lm")
+            if right:
+                dv.text((w - 10, (j + 0.5) * lh), right, font=f, fill=(120, 255, 220), anchor="rm")
+        return v
+    x0, y0 = 384, 1408
+    v = vfd(256, 96, [("ご注文", ""), ("合計", "¥2,110")])
+    im.paste(v, (x0, y0)); em.paste(v, (x0, y0))
+    cell("extra", "vfd_customer", (x0, y0, 256, 96), (W, H))
+    x0, y0 = 384, 1504
+    v = vfd(256, 128, [("お預り", "¥3,000"), ("お釣り", "¥890")])
+    im.paste(v, (x0, y0)); em.paste(v, (x0, y0))
+    cell("extra", "vfd_change", (x0, y0, 256, 128), (W, H))
+    # --- queue-lane floor sticker (m5), 256 x 256: a cream disc with a brown arrow pointing up (= towards the pick-up), on the
+    # floor's grey so the square cell edge disappears on the tile
+    x0, y0 = 768, 1408
+    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(188, 188, 186))
+    d.ellipse((x0 + 8, y0 + 8, x0 + 248, y0 + 248), fill=(236, 226, 200), outline=(120, 80, 50), width=6)
+    d.polygon([(x0 + 128, y0 + 28), (x0 + 190, y0 + 100), (x0 + 150, y0 + 100), (x0 + 150, y0 + 160), (x0 + 106, y0 + 160),
+               (x0 + 106, y0 + 100), (x0 + 66, y0 + 100)], fill=(120, 70, 40))
+    text_center(d, (x0 + 40, y0 + 170, x0 + 216, y0 + 214), "お並びください", SANS_B, (120, 70, 40), 30)
+    cell("extra", "queue_arrow", (x0, y0, 256, 256), (W, H))
 
 
 def main():

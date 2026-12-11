@@ -108,6 +108,10 @@ namespace Game
             Init();
             var s = GameSettings.Current;
             if (walkingRig != null) walkingRig.fieldOfView = s.fov;            // the rig lerps its current FOV to it (§8.1 zoom formula)
+            // C2-A #10: under the pause (timeScale 0) the rig's Lerp does not move, so the FOV slider in the pause menu showed nothing.
+            // One Tick with dt 1 s snaps it (Lerp factor 5 * dt clamps to 1); the walking rig has no look cone, so Tick only sets the FOV.
+            var r = GameRoot.I;
+            if (walkingRig != null && r != null && r.Mode == GameMode.Paused && walkingRig.enabled && walkingRig.gameObject.activeInHierarchy) walkingRig.Tick(1f);
             if (kick != null) kick.baseFov = s.fov;
             if (bob != null) bob.amplitudeScale = s.HeadBobScale;             // DECISIONS C-3
             if (!s.sprintToggle) sprintLatched = false;

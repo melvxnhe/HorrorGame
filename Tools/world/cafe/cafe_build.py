@@ -11,6 +11,8 @@ Writes:
   Tools/world/materials/cafe.json                  the IW_Cafe_* registry entries a mesh uses, plus their _Night states
   Assets/Game/Content/cafe.json                    interactables, props, lights, probes (cafe_place.py) for GameAssembler.Cafe
   Captures/world/cafe_clearance.png                the walk-path clearance map (cafe_clearance.py, run after the content; review D1)
+Checks (review C2-B X1): every chunk exports exactly cafe_geo.EXPECTED_OBJECTS and every filled MB (hard stop before the export;
+each FBX is read back for its Model names), then cafe_faces.py (one-sided faces: the build exits 1 when it fails).
   --preview: Captures/world/cafe_*.png             Blender renders (cafe_preview.py)
 The layout patch (Tools/world/cafe/cafe_layout.py) and Tools/world/blender/buildings.py run before this script.
 """
@@ -56,14 +58,56 @@ def setup_materials():
 def build_chunks(coll):
     """Café-local MBs -> Blender objects in world position, grouped by chunk."""
     groups = {}
-    shell = G.shell()
-    groups["Cafe_Shell"] = shell
-    groups.update(G.props())
-    groups.update(G.outside())
+    L.TRACK = []                        # review C2-B X1: log every MB the geometry functions create
+    try:
+        shell = G.shell()
+        groups["Cafe_Shell"] = shell
+        groups.update(G.props())
+        groups.update(G.outside())
+        made = list(L.TRACK)
+    finally:
+        L.TRACK = None
+    check_groups(groups, made)
     out = {}
     for chunk, objs in groups.items():
         out[chunk] = [mb.to_object(name, world=True, collection=coll) for name, mb in objs.items() if mb.F]
     return out
+
+
+def check_groups(groups, made):
+    """Review C2-B X1 (the interior wall faces were modelled into an MB that no chunk exported): every chunk exports exactly the
+    objects of cafe_geo.EXPECTED_OBJECTS, none of them empty, and every MB with faces made while building the chunks is exported
+    (or merged into one that is). Any miss stops the build."""
+    errs = []
+    if set(groups) != set(G.EXPECTED_OBJECTS):
+        errs.append("chunks %s, expected %s" % (sorted(groups), sorted(G.EXPECTED_OBJECTS)))
+    for chunk, names in G.EXPECTED_OBJECTS.items():
+        objs = groups.get(chunk, {})
+        for n in names:
+            if n not in objs:
+                errs.append("%s: object %s not exported" % (chunk, n))
+            elif not objs[n].F:
+                errs.append("%s: object %s is empty" % (chunk, n))
+        for n in objs:
+            if n not in names:
+                errs.append("%s: object %s is not in cafe_geo.EXPECTED_OBJECTS (add it there)" % (chunk, n))
+    exported = {id(mb) for objs in groups.values() for mb in objs.values()}
+    for mb, site in made:
+        if mb.F and not mb.consumed and id(mb) not in exported:
+            errs.append("an MB with %d faces made at %s reaches no chunk (never exported)" % (len(mb.F), site))
+    if errs:
+        raise SystemExit("chunk export check FAILED (review C2-B X1):\n  " + "\n  ".join(errs))
+    log("export check: %d chunks, %d objects, %d MBs made, all exported" % (
+        len(groups), sum(len(v) for v in groups.values()), len(made)))
+
+
+def check_fbx(path, names):
+    """After the export: every expected object is a Model node in the written FBX (the check the review did with `strings`)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    missing = [n for n in names if (n.encode("utf-8") + b"\x00\x01Model") not in data]
+    if missing:
+        raise SystemExit("%s lacks the objects %s (review C2-B X1)" % (os.path.relpath(path, REPO), ", ".join(missing)))
 
 
 def build_kits(coll):
@@ -103,6 +147,8 @@ def write_registry(names):
 
 def write_content(items_ids):
     c = P.content()
+    # review C2-B X1: GameAssembler.CafeChunks checks that every one of these objects has a renderer in the scene
+    c["chunkObjects"] = {k: list(v) for k, v in G.EXPECTED_OBJECTS.items()}
     # "@items" transcripts come from items.json (one source for the pocket text)
     for d in c["interactables"]:
         if d.get("transcript") == "@items":
@@ -146,6 +192,7 @@ def main():
         if n > TRI_LIMIT:
             raise SystemExit("%s has %d triangles (limit %d)" % (chunk, n, TRI_LIMIT))
         wlib.export_fbx(os.path.join(wlib.WORLD_DIR, chunk + ".fbx"), objs)
+        check_fbx(os.path.join(wlib.WORLD_DIR, chunk + ".fbx"), G.EXPECTED_OBJECTS[chunk])
         report["chunks"][chunk] = {"tris": n, "objects": {o.name: wlib.tri_count([o]) for o in objs}}
         allobjs += objs
         log("chunk %-18s %7d tris  %s" % (chunk, n, ", ".join("%s %d" % (o.name, wlib.tri_count([o])) for o in objs)))
@@ -171,6 +218,14 @@ def main():
     report["clearance_ok"] = cr.returncode == 0
     if cr.returncode != 0:
         log("WARNING: clearance check FAILED (exit %d) %s" % (cr.returncode, cr.stderr.strip()[-400:]))
+    # review C2-B X1: one-sided geometry check (cafe_faces.py): from every room the first face a ray hits must face it
+    fr = subprocess.run([sys.executable, os.path.join(HERE, "cafe_faces.py")], capture_output=True, text=True)
+    for ln in fr.stdout.splitlines():
+        if ln.startswith(("[faces]", "  FAIL")) or ln.startswith("       "):
+            log(ln)
+    report["faces_ok"] = fr.returncode == 0
+    if fr.returncode != 0:
+        log("WARNING: one-sided face check FAILED (exit %d) %s" % (fr.returncode, fr.stderr.strip()[-400:]))
     total = sum(v["tris"] for v in report["chunks"].values())
     log("total chunk tris %d, kit tris %d, %.1f s" % (total, sum(report["kits"].values()), time.time() - t0))
     with open("/tmp/cafe_build_report.json", "w", encoding="utf-8") as f:
@@ -179,6 +234,8 @@ def main():
         import cafe_preview
         cafe_preview.render_all(chunks, kits, c, only=[s for s in a.only_preview.split(",") if s],
                                 scene_key="night" if a.preview_night else "evening")
+    if not report["faces_ok"]:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

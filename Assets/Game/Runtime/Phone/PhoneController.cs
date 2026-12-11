@@ -8,6 +8,7 @@
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
 //   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
 //   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
+//   Keyboard only (review C2-A #6): the arrow keys select the phone's buttons the same way (focus frame), Enter / Space press them.
 //   Paused (C1-A #6): apps do not tick, the phone takes no clicks, the feed video stops. The Esc that resumed the game is ignored (#5).
 // State lives in GameState.Data.phone (PhoneSave), so a save holds the phone as it is; SaveSystem's Capturing / Restored events
 // (hooked by reflection, the class is built in parallel) and GameState.Reset rebind the apps after a load or a new game.
@@ -87,7 +88,9 @@ namespace Game
         PhoneState lastState = PhoneState.Down;
         bool inited, unreadDirty = true, wasPaused;
         SaveSystem hooked;
-        GameObject lastPadPref;
+        GameObject lastPadPref, freshSel;
+        int freshFrame = -1;
+        bool holdForSubmitRelease;
         RectTransform padRing;
         public static readonly Color PadFocusColor = new Color(1f, 0.69f, 0f, 0.95f);
 
@@ -204,6 +207,7 @@ namespace Game
         // ------------------------------------------------------------------ frame
         void Update()
         {
+            GameInput.PollDevices();                                                   // C2-A #5: every frame, so a short pad tap is seen
             var root = GameRoot.I;
             float udt = Time.unscaledDeltaTime;
             bool paused = root != null && root.Mode == GameMode.Paused;
@@ -227,7 +231,7 @@ namespace Game
             GameInput.Ensure();
             var st = root.PhoneMode;
             bool allowed = root.PhoneAllowed;
-            if (MenuController.PauseInputConsumed) return;                             // C1-A #5: that Esc / Back resumed the game
+            if (GameRoot.InputConsumedThisFrame) return;                               // C1-A #5 / C2-A #2: that press resumed the game
             if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); pressPending = false; return; }
             float now = Time.unscaledTime;
             switch (st)
@@ -280,17 +284,21 @@ namespace Game
             }
         }
 
-        // ------------------------------------------------------------------ gamepad navigation (C1-A #3)
-        /// <summary>In Use with a gamepad: keeps the EventSystem selection on a phone button (the app's PadDefault when it changes, else the
-        /// dock button of the current app), draws the focus frame and feeds the right stick to the app. With the mouse, or when the phone is
-        /// down or paused, a phone selection is cleared so a clicked button never stays tinted.</summary>
+        // ------------------------------------------------------------------ gamepad / keyboard navigation (C1-A #3, C2-A #2 / #5 / #6)
+        /// <summary>In Use with a gamepad, or a keyboard player who navigates with the arrow keys (C2-A #6): keeps the EventSystem
+        /// selection on a phone button (the app's PadDefault when it changes, else the dock button of the current app), draws the focus
+        /// frame and feeds the right stick to the app. With the mouse, or when the phone is down or paused, a phone selection is cleared
+        /// so a clicked button never stays tinted. A new selection is never made while Submit (pad A, Enter, Space) is held, nor in the
+        /// frame the game resumed (C2-A #2): the press that chose "Resume" would otherwise be submitted on it by the EventSystem.</summary>
         void PadNavigation(PhoneState st, bool paused, float udt)
         {
             var es = EventSystem.current;
             if (es == null || phoneRoot == null) { ShowPadRing(null); return; }
             var sel = es.currentSelectedGameObject;
             bool inPhone = sel != null && sel.transform.IsChildOf(phoneRoot);
-            bool pad = st == PhoneState.Use && up >= 1f && !paused && GameInput.PadActive;
+            if (GameRoot.InputConsumedThisFrame) holdForSubmitRelease = true;
+            else if (holdForSubmitRelease && !SubmitHeld()) holdForSubmitRelease = false;
+            bool pad = st == PhoneState.Use && up >= 1f && !paused && !holdForSubmitRelease && GameInput.NavFocus;
             if (!pad)
             {
                 if (inPhone) es.SetSelectedGameObject(null);
@@ -300,7 +308,8 @@ namespace Game
             var app = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
             var pref = app != null ? app.PadDefault() : null;
             if (!Usable(pref)) pref = null;
-            bool ok = inPhone && Usable(sel);
+            bool had = inPhone && Usable(sel), ok = had;
+            if (!had && SubmitHeld()) { ShowPadRing(null); return; }                   // C2-A #2 / #5: wait for the release
             if (pref != lastPadPref) { lastPadPref = pref; if (pref != null) { es.SetSelectedGameObject(pref); sel = pref; ok = true; } }
             if (!ok)
             {
@@ -308,8 +317,30 @@ namespace Game
                 var f = pref != null ? pref : (di >= 0 && di < dockButtons.Length && dockButtons[di] != null ? dockButtons[di].gameObject : null);
                 if (Usable(f)) { es.SetSelectedGameObject(f); sel = f; ok = true; }
             }
+            if (ok && !had) { freshSel = sel; freshFrame = Time.frameCount; }          // LateUpdate keeps it if this frame's move would skip it
             ShowPadRing(ok ? sel.transform as RectTransform : null);
             if (app != null) app.PadScroll(GameInput.FromPad(GameInput.Look) ? GameInput.Look.ReadValue<Vector2>().y : 0f, udt);
+        }
+
+        /// <summary>The first d-pad / arrow press that turns the focus on selects the default button here (order -100) and the EventSystem
+        /// (order 0) then moves the same press on past it (C2-A #5). A selection made this frame is put back after the EventSystem ran.</summary>
+        void LateUpdate()
+        {
+            if (freshFrame != Time.frameCount || freshSel == null) return;
+            var es = EventSystem.current;
+            if (es != null && es.currentSelectedGameObject != freshSel && Usable(freshSel))
+            {
+                var now = es.currentSelectedGameObject;
+                if (now == null || (phoneRoot != null && now.transform.IsChildOf(phoneRoot))) { es.SetSelectedGameObject(freshSel); ShowPadRing(freshSel.transform as RectTransform); }
+            }
+            freshSel = null;
+        }
+
+        /// <summary>Submit (pad A, Enter, Space) is held down. Raw devices: Submit is not rebindable.</summary>
+        static bool SubmitHeld()
+        {
+            var gp = UnityEngine.InputSystem.Gamepad.current; var k = UnityEngine.InputSystem.Keyboard.current;
+            return (gp != null && gp.buttonSouth.isPressed) || (k != null && (k.enterKey.isPressed || k.numpadEnterKey.isPressed || k.spaceKey.isPressed));
         }
 
         static bool Usable(GameObject go)

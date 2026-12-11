@@ -78,10 +78,19 @@ namespace Game
 
         void OnDestroy() { if (I == this) I = null; }
 
+        /// <summary>Frame in which the game last entered Playing from another mode (resume from the pause menu, end of a load, a
+        /// scripted beat or the save ritual). Review C2-A #2: the press that resumed (pad A on "Resume", Enter, Esc) must not also reach
+        /// the interactor, the phone's selection or a view in that frame. Play mode only (edit-mode tests run in one frame).</summary>
+        public static int ResumedFrame = -1;
+        /// <summary>True in the frame the game resumed (ResumedFrame) or the pause menu was closed (MenuController.PauseConsumedFrame):
+        /// gameplay input (Interact, Back, Submit on the phone) is ignored in that frame.</summary>
+        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame; } }
+
         public void SetMode(GameMode next)
         {
             if (next == mode) return;
             var prev = mode; mode = next; Frozen = false;
+            if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
             ApplyCursor();
             var h = ModeChanged; if (h != null) h(prev, next);

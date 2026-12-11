@@ -25,6 +25,7 @@
   "Cafe_Outside"
  ],
  "interiorScaleInLightmap": 6.67,
+ "floorScaleInLightmap": 6.67,
  "interactables": [
   {
    "id": "cafe_door_staff",
@@ -1998,14 +1999,14 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.2,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2032,14 +2033,14 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.2,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2066,14 +2067,14 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.2,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2107,7 +2108,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2141,7 +2142,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2175,7 +2176,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2209,7 +2210,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2243,7 +2244,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2277,7 +2278,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2311,7 +2312,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2345,7 +2346,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2379,7 +2380,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 80.0,
    "direction": [
     0.0,
@@ -2413,7 +2414,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 50.0,
    "direction": [
     0.3361,
@@ -2447,7 +2448,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 50.0,
    "direction": [
     0.3361,
@@ -2481,7 +2482,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 50.0,
    "direction": [
     0.3361,
@@ -2515,7 +2516,7 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft",
+   "shadows": "None",
    "spotAngle": 50.0,
    "direction": [
     0.3361,
@@ -2541,8 +2542,8 @@
     0.78,
     0.55
    ],
-   "range": 2.5,
-   "intensity": 0.5,
+   "range": 3.0,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2569,8 +2570,8 @@
     0.78,
     0.55
    ],
-   "range": 2.5,
-   "intensity": 0.5,
+   "range": 3.0,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2597,8 +2598,8 @@
     0.78,
     0.55
    ],
-   "range": 2.5,
-   "intensity": 0.5,
+   "range": 3.0,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2794,7 +2795,7 @@
     0.55
    ],
    "range": 3.2,
-   "intensity": 0.5,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2828,7 +2829,7 @@
     0.55
    ],
    "range": 3.2,
-   "intensity": 0.5,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2862,7 +2863,7 @@
     0.55
    ],
    "range": 3.2,
-   "intensity": 0.5,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -3008,7 +3009,7 @@
     1.0
    ],
    "range": 1.5,
-   "intensity": 0.3,
+   "intensity": 0.6,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -3016,6 +3017,62 @@
    ],
    "switch": 0,
    "shadows": "Soft"
+  },
+  {
+   "id": "fascia_wash_1",
+   "type": "Point",
+   "local": [
+    3.5,
+    -0.45,
+    3.85
+   ],
+   "pos": [
+    241.0311,
+    4.03,
+    -24.4468
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 3.0,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "fascia_wash_2",
+   "type": "Point",
+   "local": [
+    8.5,
+    -0.45,
+    3.85
+   ],
+   "pos": [
+    236.9353,
+    4.03,
+    -27.3147
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 3.0,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "vestibule",
@@ -3069,8 +3126,8 @@
     1.0,
     0.55
    ],
-   "range": 1.5,
-   "intensity": 0.15,
+   "range": 3.5,
+   "intensity": 0.3,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -3098,8 +3155,8 @@
     1.0,
     0.55
    ],
-   "range": 1.5,
-   "intensity": 0.15,
+   "range": 3.5,
+   "intensity": 0.3,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -3160,7 +3217,7 @@
     0.92
    ],
    "range": 4.5,
-   "intensity": 1.0,
+   "intensity": 0.8,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -3192,7 +3249,7 @@
     0.92
    ],
    "range": 3.8,
-   "intensity": 0.9,
+   "intensity": 0.7,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -3303,6 +3360,27 @@
     11.452,
     2.5,
     9.439
+   ],
+   "boxProjection": false,
+   "resolution": 128,
+   "note": "world-aligned AABB of the rotated room (the café is at 145 degrees), so box projection stays off"
+  },
+  {
+   "id": "cafe_probe_service",
+   "pos": [
+    235.1679,
+    1.48,
+    -13.1094
+   ],
+   "boxCenter": [
+    231.727,
+    1.43,
+    -15.518
+   ],
+   "boxSize": [
+    11.338,
+    2.5,
+    9.275
    ],
    "boxProjection": false,
    "resolution": 128,
@@ -4406,5 +4484,35 @@
    -28.8715
   ]
  ],
- "savePoint": "cafe_save_bench"
+ "savePoint": "cafe_save_bench",
+ "chunkObjects": {
+  "Cafe_Shell": [
+   "Floor_Tile",
+   "Floor_Checker",
+   "Floor_Service",
+   "Floor_Wood",
+   "Floor_Carpet",
+   "Ext_Shell",
+   "Int_Walls",
+   "Int_Partitions",
+   "Int_Cladding",
+   "Int_Ceiling",
+   "Int_Joinery"
+  ],
+  "Cafe_Props_Bar": [
+   "Int_BarProps",
+   "Small_Bar"
+  ],
+  "Cafe_Props_Floor": [
+   "Int_FloorProps",
+   "Small_Floor"
+  ],
+  "Cafe_Props_Back": [
+   "Int_BackProps",
+   "Small_Back"
+  ],
+  "Cafe_Outside": [
+   "Ext_Outside"
+  ]
+ }
 }

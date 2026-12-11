@@ -432,6 +432,50 @@
    1
   ]
  },
+ "IW_Cafe_DisplayVFD": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.03,
+   0.06,
+   0.05
+  ],
+  "cutout": false,
+  "emission": [
+   0.1,
+   0.42,
+   0.36
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "customer pole display and change-machine display: blue-green VFD digits (review C2-B M4; was LEDGreen 1.5, also at night)",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_DisplayVFD_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.03,
+   0.06,
+   0.05
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_DisplayVFD (dark)",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_Duct": {
   "albedo": "Assets/LookLab/Art/Textures/Metal009/Metal009_1K-JPG_Color.jpg",
   "color": [
@@ -827,8 +871,8 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "white panel walls, kitchen",
-  "smoothness": 0.45,
+  "note": "white panel walls, kitchen (smoothness 0.45 -> 0.3, review C2-B m1)",
+  "smoothness": 0.3,
   "tiling": [
    1,
    1
@@ -843,14 +887,15 @@
   ],
   "cutout": false,
   "emission": [
-   0.2,
-   1.5,
-   0.4
+   0.1,
+   0.9,
+   0.25
   ],
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
+  "note": "LEDs of 2 cm or less, always on (review C2-B M4: 1.5 -> 0.9)",
   "smoothness": 0.5,
   "tiling": [
    1,
@@ -972,15 +1017,59 @@
   ],
   "cutout": false,
   "emission": [
-   1.1,
-   1.06,
-   1.0
+   0.9,
+   0.87,
+   0.82
   ],
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "5000 K ceiling panels (switch fixtures, kit)",
+  "note": "5000 K ceiling panels (switch fixtures, kit; 1.1 -> 0.9, review C2-B m8)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightGlobe": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.88,
+   0.75
+  ],
+  "cutout": false,
+  "emission": [
+   0.8,
+   0.58,
+   0.36
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "2700 K opal globes and shades: siphon pendants, floor lamp, banquette pendants. Brightest channel x 1.3 gain = 1.04, so the centre just blooms and the hue stays warm (review C2-B M3)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightGlobe_Night": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.88,
+   0.75
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightGlobe (dark)",
   "smoothness": 0.5,
   "tiling": [
    1,
@@ -1108,15 +1197,15 @@
   ],
   "cutout": false,
   "emission": [
-   1.25,
-   0.98,
-   0.69
+   1.0,
+   0.78,
+   0.52
   ],
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "2700 K downlight discs, pendant globes",
+  "note": "2700 K downlight discs, track-spot lenses, pick-up and toilet lamps (review C2-B M3: 1.25 -> 1.0, every channel clipped)",
   "smoothness": 0.5,
   "tiling": [
    1,
@@ -1521,6 +1610,50 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.4,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_ScreenPOS": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "cutout": false,
+  "emission": [
+   0.3,
+   0.34,
+   0.38
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "staff POS touch screen and card-terminal screen: an order grid (review C2-B M2; was the showcase tube)",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_ScreenPOS_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_ScreenPOS (dark)",
+  "smoothness": 0.7,
   "tiling": [
    1,
    1

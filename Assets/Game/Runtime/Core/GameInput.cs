@@ -56,29 +56,43 @@ namespace Game
             return string.IsNullOrEmpty(s) ? a.name : s;
         }
 
-        // ---- last used device (review C1-A #3): the phone shows a selection frame and selects buttons only for a pad player
+        // ---- last used device (review C1-A #3, C2-A #5 / #6): the phone shows a selection frame and selects buttons only for a pad
+        // player or a keyboard player who navigates with the arrow keys
         static int trackedFrame = -1;
-        static bool padActive;
+        static bool padActive, keyNav;
+
+        /// <summary>Samples the devices once per frame (no allocation). PhoneController calls it every frame, unconditionally, so a
+        /// short pad press (the North tap that raises the phone) is seen even while the phone is still rising (review C2-A #5).</summary>
+        public static void PollDevices()
+        {
+            if (trackedFrame == Time.frameCount) return;
+            trackedFrame = Time.frameCount;
+            var gp = Gamepad.current;
+            if (gp != null && (gp.leftStick.ReadValue().sqrMagnitude > 0.16f || gp.rightStick.ReadValue().sqrMagnitude > 0.16f || gp.dpad.ReadValue().sqrMagnitude > 0.25f
+                || gp.buttonSouth.isPressed || gp.buttonEast.isPressed || gp.buttonWest.isPressed || gp.buttonNorth.isPressed
+                || gp.leftShoulder.isPressed || gp.rightShoulder.isPressed || gp.leftTrigger.ReadValue() > 0.3f || gp.rightTrigger.ReadValue() > 0.3f
+                || gp.startButton.isPressed || gp.selectButton.isPressed)) { padActive = true; keyNav = false; return; }
+            var m = Mouse.current; var k = Keyboard.current;
+            if (m != null && (m.delta.ReadValue().sqrMagnitude > 9f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > 0.01f))
+            { padActive = false; keyNav = false; return; }
+            if (k != null && k.anyKey.wasPressedThisFrame)
+            {
+                padActive = false;
+                // C2-A #6: the arrow keys (UI Navigate) turn on keyboard focus; other keys (Enter / Space submit, 1-3, Tab) leave it as it is
+                if (k.upArrowKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame) keyNav = true;
+            }
+        }
 
         /// <summary>True when the gamepad was the last device used (a stick, the d-pad or a button); a mouse move or click, or any
         /// key, sets it back to false. Polled once per frame, no allocation.</summary>
-        public static bool PadActive
-        {
-            get
-            {
-                if (trackedFrame == Time.frameCount) return padActive;
-                trackedFrame = Time.frameCount;
-                var gp = Gamepad.current;
-                if (gp != null && (gp.leftStick.ReadValue().sqrMagnitude > 0.16f || gp.rightStick.ReadValue().sqrMagnitude > 0.16f || gp.dpad.ReadValue().sqrMagnitude > 0.25f
-                    || gp.buttonSouth.isPressed || gp.buttonEast.isPressed || gp.buttonWest.isPressed || gp.buttonNorth.isPressed
-                    || gp.leftShoulder.isPressed || gp.rightShoulder.isPressed || gp.leftTrigger.ReadValue() > 0.3f || gp.rightTrigger.ReadValue() > 0.3f
-                    || gp.startButton.isPressed || gp.selectButton.isPressed)) { padActive = true; return true; }
-                var m = Mouse.current; var k = Keyboard.current;
-                if ((m != null && (m.delta.ReadValue().sqrMagnitude > 9f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > 0.01f))
-                    || (k != null && k.anyKey.wasPressedThisFrame)) padActive = false;
-                return padActive;
-            }
-        }
+        public static bool PadActive { get { PollDevices(); return padActive; } }
+
+        /// <summary>True when the last navigation input was an arrow key (keyboard-only play, review C2-A #6) and no mouse or pad input
+        /// came after it.</summary>
+        public static bool KeyNavActive { get { PollDevices(); return keyNav; } }
+
+        /// <summary>A pad or the arrow keys drive the UI selection: the phone keeps a selected button with a focus frame.</summary>
+        public static bool NavFocus { get { PollDevices(); return padActive || keyNav; } }
 
         /// <summary>True when `a` is driven by a gamepad control right now.</summary>
         public static bool FromPad(InputAction a) { return a != null && a.activeControl != null && a.activeControl.device is Gamepad; }

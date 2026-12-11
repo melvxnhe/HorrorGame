@@ -97,6 +97,7 @@ namespace Game
             UpdatePrompt();
             if (hud != null) hud.SetHold(holding ? Mathf.Clamp01(holdT / holdSeconds) : 0f);
             if (t == null || !allowed || GameInput.Interact == null) return;
+            if (GameRoot.InputConsumedThisFrame) { holding = false; holdT = 0f; return; }   // C2-A #2: pad A on "Resume" is not also a use
 
             bool needHold = t.holdToUse && !GameSettings.Current.holdToPress && !t.Locked;
             if (!needHold)

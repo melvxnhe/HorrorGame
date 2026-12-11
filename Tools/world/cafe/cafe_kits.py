@@ -570,7 +570,9 @@ def all_kits():
     k["Cafe_Locker_Door"] = locker_door(False)
     k["Cafe_Locker_Door_Blank"] = locker_door(True)
     k["Cafe_Fridge_Door_Milk"] = fridge_door(1.14, 0.68, "Cafe_Fridge_Door_Milk")
-    k["Cafe_Fridge_Door_Tall"] = fridge_door(0.57, 1.76, "Cafe_Fridge_Door_Tall")
+    # review C2-B m2: 0.57 -> 0.58, so the two kitchen fridge doors (hinges at y 10.82 and 11.98) meet at y 11.40 and the lit
+    # interior no longer shows as a full-height seam
+    k["Cafe_Fridge_Door_Tall"] = fridge_door(0.58, 1.76, "Cafe_Fridge_Door_Tall")
     k["Cafe_AutoDoor_Leaf"] = auto_leaf()
     k["Cafe_Door_Inner"] = inner_leaf()
     k["Cafe_Door_WCSlide"] = wc_slide()

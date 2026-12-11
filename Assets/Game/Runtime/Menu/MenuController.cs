@@ -137,6 +137,9 @@ namespace Game
             }
             // which rig the switcher starts on (its Start runs after every Awake): the menu only when this scene boots into it
             bool toMenu = WillBootToMenu();
+            // C2-A #1: the title never carries the previous run's state (GameState is static and survives the scene load). Cleared here,
+            // before any Start: the scene's pickups then show (PickupItem.Start syncs with the empty pockets), the phone starts fresh.
+            if (toMenu) GameState.Adopt(new SaveData());
             if (switcher != null)
             {
                 int wi = walkingRig != null ? switcher.IndexOf(walkingRig) : -1, mi = menuRig != null ? switcher.IndexOf(menuRig) : -1;
@@ -311,6 +314,7 @@ namespace Game
                 }
                 return;
             }
+            if (game.Mode != GameMode.Paused) pausePending = false;                      // C2-A #4: a deferred pause never outlives Playing
             if (revertAt > 0f) TickDisplayRevert();
             if (GameRoot.DevConsoleOpen) return;                                         // C1-A #2: the console is typing
             if (busy || Top == null || Time.frameCount <= ignoreInputUntilFrame) return;
@@ -763,6 +767,7 @@ namespace Game
             bool fromMenu = game != null && game.Mode == GameMode.Menu;
             if (fromMenu && Top != null && Top.layer == 0) yield return FadeEntries(entriesFade);
             if (game != null) { game.SetUiModal(false); game.SetMode(GameMode.Loading); }
+            pausePending = false;                                                       // C2-A #4
             if (fromMenu) StartCoroutine(RampMusic(0f, -80f, fadeSeconds));
             yield return FadeTo(1f, fadeSeconds);
             ClearStack();
@@ -792,6 +797,7 @@ namespace Game
             yield return FadeTo(1f, 0.5f);
             if (loadingCard != null) loadingCard.Hide();
             if (applier != null) applier.musicOffsetDb = 0f;
+            pausePending = false;                                                       // C2-A #4: no pause queued before the load opens now
             if (game != null) game.SetMode(GameMode.Playing);
             busy = false;
             UpdateLayers();
@@ -934,6 +940,7 @@ namespace Game
             if (busy || game == null) return;
             RefreshSaves();
             game.SetMode(GameMode.Scripted);                                           // closes inspect / pockets / picker (C1-A #7)
+            pausePending = false;                                                       // C2-A #4: an Esc during the scare's dip is dropped
             game.Frozen = true;                                                         // C1-A #13: no clock, no message timers on the card
             ClearStack();
             Push(Page("death"), saves.Count > 0 ? "continue_last" : "title");

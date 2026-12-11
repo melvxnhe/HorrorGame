@@ -346,8 +346,10 @@ namespace Game
             if (slot < 1 || slot > ManualSlots) { Debug.LogWarning("SaveSystem: no manual slot " + slot); return false; }
             var d = Capture(SaveKind.Manual, slot, placeName);
             bool ok = WriteFile(d, PathOf(SaveKind.Manual, slot), thumbnail);
+            bool manualOk = ok;
             if (ok) Done(d);
             if (mirrorAutosave) ok &= WriteAutosaveNow(placeName, thumbnail);
+            if (manualOk) RunSave = d;                                                 // C2-A #7: "Last saved" names the slot, not its mirror
             return ok;
         }
 

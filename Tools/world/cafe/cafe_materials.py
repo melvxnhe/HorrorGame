@@ -60,7 +60,7 @@ M("IW_Cafe_PaintWhite", (0.93, 0.91, 0.87), PLASTER, PLASTER_N, 0.08, tiling=(0.
 M("IW_Cafe_PlasterCream", (0.90, 0.82, 0.66), PLASTER, PLASTER_N, 0.06, tiling=(0.5, 0.5), note="cream plaster, back half")
 M("IW_Cafe_CeilingCharcoal", (0.17, 0.17, 0.18), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), note="open ceiling painted charcoal")
 M("IW_Cafe_CeilingWhite", (0.92, 0.92, 0.90), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5))
-M("IW_Cafe_KitchenPanel", (0.94, 0.95, 0.95), None, None, 0.45, note="white panel walls, kitchen")
+M("IW_Cafe_KitchenPanel", (0.94, 0.95, 0.95), None, None, 0.3, note="white panel walls, kitchen (smoothness 0.45 -> 0.3, review C2-B m1)")
 M("IW_Cafe_ToiletTile", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.5, tiling=(1 / 1.2, 1 / 1.2))
 M("IW_Cafe_Walnut", (1, 1, 1), T("Walnut"), T("Walnut", "Normal"), 0.35, tiling=(1.0, 1 / 1.1), note="walnut wainscot panels")
 M("IW_Cafe_WalnutPlain", (1, 1, 1), T("WalnutPlain"), None, 0.35, note="dark-stained beams, frames, booth frames")
@@ -109,17 +109,21 @@ M("IW_Cafe_Paper", (1, 1, 1), T("Paper"), None, 0.1)
 M("IW_Cafe_Vinyl", (1, 1, 1), "%s/Cafe_Vinyl/Cafe_Vinyl_Color.png" % TX, None, 0.4, cutout=True, note="white vinyl letters on the glass")
 M("IW_Cafe_Chalk", (1, 1, 1), T("Chalk"), None, 0.05)
 # lights and emissive fixtures
-M("IW_Cafe_LightWarm", (1.0, 0.92, 0.80), None, None, 0.5, emission=(1.25, 0.98, 0.69), night_off=True, note="2700 K downlight discs, pendant globes")
+M("IW_Cafe_LightWarm", (1.0, 0.92, 0.80), None, None, 0.5, emission=(1.0, 0.78, 0.52), night_off=True,
+  note="2700 K downlight discs, track-spot lenses, pick-up and toilet lamps (review C2-B M3: 1.25 -> 1.0, every channel clipped)")
+M("IW_Cafe_LightGlobe", (0.95, 0.88, 0.75), None, None, 0.5, emission=(0.80, 0.58, 0.36), night_off=True,
+  note="2700 K opal globes and shades: siphon pendants, floor lamp, banquette pendants. Brightest channel x 1.3 gain = 1.04, so the centre "
+       "just blooms and the hue stays warm (review C2-B M3)")
 M("IW_Cafe_LightAmber", (1, 1, 1), T("StainedGlass"), None, 0.7, emission=(1.2, 0.85, 0.55), emissionTex=T("StainedGlass", "Emission"), night_off=True,
   note="stained-glass pendant shades 2400 K")
 M("IW_Cafe_LightLinear", (1.0, 0.95, 0.88), None, None, 0.5, emission=(1.1, 0.86, 0.60), night_off=True, note="window counter linear pendants")
-M("IW_Cafe_LightCool", (0.95, 0.97, 1.0), None, None, 0.5, emission=(1.1, 1.06, 1.0), note="5000 K ceiling panels (switch fixtures, kit)")
+M("IW_Cafe_LightCool", (0.95, 0.97, 1.0), None, None, 0.5, emission=(0.9, 0.87, 0.82), note="5000 K ceiling panels (switch fixtures, kit; 1.1 -> 0.9, review C2-B m8)")
 M("IW_Cafe_LightStrip", (1.0, 0.95, 0.88), None, None, 0.5, emission=(1.2, 1.04, 0.88), note="3500 K bar LED strip (switch fixture, kit)")
 M("IW_Cafe_Showcase", (0.95, 0.97, 1.0), None, None, 0.5, emission=(1.0, 1.0, 1.05), night_off=True, note="sample showcase cool tube")
 M("IW_Cafe_PastryLight", (1.0, 0.94, 0.85), None, None, 0.5, emission=(0.9, 0.78, 0.60), night_off=True)
 M("IW_Cafe_WindowLit", (0.85, 0.80, 0.68), None, None, 0.3, emission=(0.75, 0.62, 0.42), night_off=True, note="upper office window, lit in the evening")
 M("IW_Cafe_LEDRed", (0.8, 0.1, 0.1), None, None, 0.5, emission=(1.5, 0.15, 0.1), note="standby / fridge LEDs, always on")
-M("IW_Cafe_LEDGreen", (0.1, 0.8, 0.3), None, None, 0.5, emission=(0.2, 1.5, 0.4))
+M("IW_Cafe_LEDGreen", (0.1, 0.8, 0.3), None, None, 0.5, emission=(0.1, 0.9, 0.25), note="LEDs of 2 cm or less, always on (review C2-B M4: 1.5 -> 0.9)")
 M("IW_Cafe_HeaterGlow", (0.9, 0.3, 0.1), None, None, 0.5, emission=(1.4, 0.45, 0.12), night_off=True, note="halogen siphon heaters")
 M("IW_Cafe_FridgeInside", (0.95, 0.97, 1.0), None, None, 0.4, emission=(0.6, 0.62, 0.66), note="fridge interiors (lit LED), seen when a door opens")
 # appliances, small things
@@ -156,4 +160,10 @@ M("IW_Cafe_CeramicCobalt", (0.20, 0.30, 0.62), None, None, 0.8, note="cup wall: 
 M("IW_Cafe_CeramicGreen", (0.38, 0.52, 0.40), None, None, 0.75, note="cup wall: celadon green")
 M("IW_Cafe_CeramicBrown", (0.42, 0.26, 0.15), None, None, 0.75, note="cup wall: tenmoku brown")
 M("IW_Cafe_FoodBlue", (0.25, 0.55, 0.90), None, None, 0.8, note="blue cream soda sample")
+# review C2-B M2 / M4: screens and displays at the register (extra atlas cells 'pos', 'card_screen', 'vfd_customer', 'vfd_change'),
+# dim and dark at night (the closed till shows nothing)
+M("IW_Cafe_ScreenPOS", (0.05, 0.05, 0.06), T("Extra"), None, 0.7, emission=(0.30, 0.34, 0.38), emissionTex=T("Extra", "Emission"), night_off=True,
+  note="staff POS touch screen and card-terminal screen: an order grid (review C2-B M2; was the showcase tube)")
+M("IW_Cafe_DisplayVFD", (0.03, 0.06, 0.05), T("Extra"), None, 0.7, emission=(0.10, 0.42, 0.36), emissionTex=T("Extra", "Emission"), night_off=True,
+  note="customer pole display and change-machine display: blue-green VFD digits (review C2-B M4; was LEDGreen 1.5, also at night)")
 M("IW_Cafe_PhonePink", (0.88, 0.52, 0.60), None, None, 0.55, note="generic pink rotary phone (no logo, review B7)")

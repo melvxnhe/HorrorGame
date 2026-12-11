@@ -191,6 +191,9 @@ VIEWS = {
     "staffroom": ((5.0, 10.95, 1.6), (7.4, 13.6, 0.9), 78, False),
     "corridor": ((4.15, 9.4, 1.6), (4.15, 13.9, 1.1), 70, False),          # review D1: staff door -> back door
     "yard": ((11.6, 15.1, 1.6), (3.6, 14.3, 2.2), 72, True),               # review D1 / A4: yard, back door, external stair
+    "lobby": ((8.2, 4.6, 1.6), (11.0, 1.0, 1.3), 70, False),               # review C2-B M6: the 風除室 frames and glass
+    "behind_bar": ((1.15, 1.9, 1.6), (2.0, 4.2, 1.35), 70, False),         # review C2-B M2: the POS screen, staff side
+    "kitchen": ((3.25, 10.95, 1.6), (0.9, 13.6, 1.5), 78, False),          # review C2-B X1: back and NE walls from inside
 }
 
 

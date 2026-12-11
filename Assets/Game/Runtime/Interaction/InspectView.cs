@@ -303,7 +303,7 @@ namespace Game
             if (phase == Phase.Opening || phase == Phase.Open)
             {
                 if (phase == Phase.Opening) { t = Mathf.Min(1f, t + dt / moveSeconds); if (t >= 1f) phase = Phase.Open; }
-                if (!fresh && GameInput.Asset != null && !GameRoot.DevConsoleOpen && !MenuController.PauseInputConsumed) ReadInput(dt);
+                if (!fresh && GameInput.Asset != null && !GameRoot.DevConsoleOpen && !GameRoot.InputConsumedThisFrame) ReadInput(dt);
             }
             else if (phase == Phase.Closing)
             {

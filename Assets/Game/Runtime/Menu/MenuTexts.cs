@@ -60,7 +60,7 @@ namespace Game
             "[placeholder: team names]";
 
         public const string MicPageHint = "Say something: the bar shows your level, the mark is the trigger level.";
-        public const string RebindHint = "Press a key  (Esc cancels)";
+        public const string RebindHint = "Press a key  (Esc or pad B cancels)";
         public const string NavHint = "Enter  Select      Esc  Back      Left / Right  Change";
 
         // ---- dates (in-game) -------------------------------------------------------------------------------------------------------

@@ -16,6 +16,18 @@ Y0, Y1 = 0.12, C.DEPTH - WT          # interior y 0.12 .. 13.8 (front glazing 0 
 YS = C.Y_SERVICE                     # 10.6
 ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_index.json
 
+# Every object each world chunk must export (review C2-B X1: Int_Walls was built but never exported). cafe_build.check_exported()
+# fails the build when one is missing or empty, when a chunk exports an object not listed here, or when a filled MB made by
+# shell() / props() / outside() reaches no chunk. The list also goes into cafe.json "chunkObjects" for GameAssembler.CafeChunks.
+EXPECTED_OBJECTS = {
+    "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Int_Walls",
+                   "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
+    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar"],
+    "Cafe_Props_Floor": ["Int_FloorProps", "Small_Floor"],
+    "Cafe_Props_Back": ["Int_BackProps", "Small_Back"],
+    "Cafe_Outside": ["Ext_Outside"],
+}
+
 
 def cellr(atlas, name):
     return ATLAS[atlas][name]
@@ -49,6 +61,13 @@ def sign_quad(mb, center, normal_axis, w, h, mat, rect, flip=False):
     if dot(newell(pts), n) < 0:
         pts = pts[::-1]; uv = uv[::-1]
     mb.poly(pts, mat, uv)
+
+
+def paper_back(mb, center, w, h):
+    """The blank back (+y side) of a sheet taped to the inside of the front glass facing the street (one-sided quads, cafe_faces)."""
+    cx, cy, cz = center
+    mb.poly_n([(cx - w / 2, cy, cz - h / 2), (cx + w / 2, cy, cz - h / 2), (cx + w / 2, cy, cz + h / 2), (cx - w / 2, cy, cz + h / 2)],
+              (0, 1, 0), "IW_Cafe_CupPaper")
 
 
 def floor_rect(mb, x0, x1, y0, y1, mat, z=0.0):
@@ -117,6 +136,14 @@ def shell():
     box(ext, -0.03, C.WIDTH + 0.03, C.DEPTH, C.DEPTH + 0.03, zb0, zb1, "IW_Cafe_AluFrame", skip="y")
     box(ext, -0.03, C.WIDTH + 0.03, -0.03, 0.0, zb0, zb1, "IW_Cafe_AluFrame", skip="Y")
     wall_with_holes(iw, "x", C.DEPTH - WT / 2, X0, X1, 0, C.CEIL_LOW, [(C.BACK_DOOR_X0, C.BACK_DOOR_X1, 0, 2.05), (1.8, 2.6, 1.5, 2.1)], WT, "IW_Cafe_KitchenPanel", "IW_Cafe_KitchenPanel", sides="-", reveals=False, ends=False, top=False)
+    # back-door threshold (the 0.2 m wall depth had no floor: a slot into the slab, cafe_faces) and the kitchen window's frame
+    # with frosted ribbed glass (the hole was open to the yard)
+    box(iw, C.BACK_DOOR_X0, C.BACK_DOOR_X1, Y1, C.DEPTH, -0.02, 0.0, "IW_Cafe_Stainless", skip="z")
+    kx0, kx1, kz0, kz1 = 1.8, 2.6, 1.5, 2.1
+    for (a, b, c0, c1) in ((kx0, kx1, kz0, kz0 + 0.04), (kx0, kx1, kz1 - 0.04, kz1), (kx0, kx0 + 0.04, kz0, kz1), (kx1 - 0.04, kx1, kz0, kz1),
+                           ((kx0 + kx1) / 2 - 0.015, (kx0 + kx1) / 2 + 0.015, kz0, kz1)):
+        box(iw, a, b, Y1 + 0.04, C.DEPTH - 0.04, c0, c1, "IW_Cafe_AluFrame")
+    box(iw, kx0 + 0.04, kx1 - 0.04, Y1 + 0.09, Y1 + 0.11, kz0 + 0.04, kz1 - 0.04, "IW_Cafe_GlassRibbed", skip="")
     # front wall above the shop front (z 3.05 .. parapet), upper windows; the fascia covers its lower band outside
     fr_holes = [(1.6, 3.4, 4.9, 6.2), (7.6, 9.4, 4.9, 6.2)]
     wall_with_holes(ext, "x", WT / 2, 0, C.WIDTH, C.FASCIA0, C.PARAPET, fr_holes, WT, "IW_Cafe_ExtMosaic", "IW_Cafe_PaintWhite", "IW_Cafe_ExtMosaic", sides="-")
@@ -180,6 +207,10 @@ def shell():
     box(ext, 2.75, 3.05, 12.65, 12.95, C.ROOF + 0.6, C.ROOF + 0.75, "IW_Cafe_Duct", skip="z")
     box(ext, 5.0, 5.8, 9.0, 9.8, C.ROOF, C.ROOF + 0.35, "IW_Cafe_SteelGrey", skip="z")
     o["Ext_Shell"] = ext
+    # review C2-B X1: the interior faces of the outer walls (NE, SW, back), the front bulkhead and the front exit sign. They were
+    # built into `iw` but never exported, so Unity (back-face culling) showed the yard and the sky through the back rooms' walls.
+    # cafe_build.check_exported() now fails the build if an expected object (EXPECTED_OBJECTS) or a filled MB is not exported.
+    o["Int_Walls"] = iw
 
     # ---------------------------------------------------------------- interior partitions
     ip = MB()
@@ -202,8 +233,12 @@ def shell():
                     "IW_Cafe_ToiletTile", "IW_Cafe_ToiletTile", top=False)
     wall_with_holes(ip, "y", C.X_WC_SPLIT, C.Y_TOILET_LOBBY + PT / 2, Y1, 0, C.CEIL_LOW, [], PT, "IW_Cafe_ToiletTile", "IW_Cafe_ToiletTile", top=False)
     # 風除室 (x 10.2-11.8, y 0.12-1.8): glass partitions in black frames, inner door opening x 10.35-11.35, stained-glass transom
-    box(ip, 10.17, 10.23, Y0, 1.83, 0, 2.6, "IW_Cafe_SteelBlack", skip="")
-    box(ip, 10.19, 10.21, Y0, 1.77, 0.05, 2.55, "IW_Cafe_Glass", skip="")
+    # review C2-B M6: the side screen is a black steel FRAME around the glass (two posts, head, sill), not a solid 6 cm slab
+    box(ip, 10.17, 10.23, Y0, Y0 + 0.05, 0, 2.6, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 10.17, 10.23, 1.78, 1.83, 0, 2.6, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 10.17, 10.23, Y0 + 0.05, 1.78, 2.55, 2.6, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 10.17, 10.23, Y0 + 0.05, 1.78, 0, 0.05, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 10.19, 10.21, Y0 + 0.05, 1.78, 0.05, 2.55, "IW_Cafe_Glass", skip="")
     box(ip, 10.2, X1, 1.77, 1.83, 2.2, 2.25, "IW_Cafe_SteelBlack")
     box(ip, 10.2, X1, 1.79, 1.81, 2.25, 2.6, "IW_Cafe_StainedGlass", skip="")
     box(ip, 11.35, 11.41, 1.77, 1.83, 0, 2.2, "IW_Cafe_SteelBlack")
@@ -211,8 +246,13 @@ def shell():
     box(ip, 10.2, 10.35, 1.77, 1.83, 0, 2.2, "IW_Cafe_SteelBlack")
     box(ip, 10.2, X1, 1.77, 1.83, 2.6, C.CEIL_FRONT, "IW_Cafe_PaintWhite")       # header up to the soffit
     box(ip, 10.2, 10.23, Y0, 1.77, 2.6, C.CEIL_FRONT, "IW_Cafe_PaintWhite", skip="X")
-    # door pocket guide for the inner sliding leaf (fixed glass screen x 9.3-10.2 at y 1.92)
-    box(ip, 9.28, 10.17, 1.98, 2.02, 0, 2.6, "IW_Cafe_SteelBlack", skip="")
+    # door pocket screen for the inner sliding leaf: fixed glass x 9.33-10.12 at y 1.99-2.01 in a black frame (review C2-B M6: it was
+    # a solid 0.9 x 2.6 m black panel)
+    for (a, b) in ((9.28, 9.33), (10.12, 10.17)):
+        box(ip, a, b, 1.98, 2.02, 0, 2.6, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 9.33, 10.12, 1.98, 2.02, 2.55, 2.6, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 9.33, 10.12, 1.98, 2.02, 0, 0.05, "IW_Cafe_SteelBlack", skip="")
+    box(ip, 9.33, 10.12, 1.99, 2.01, 0.05, 2.55, "IW_Cafe_Glass", skip="")
     o["Int_Partitions"] = ip
 
     # ---------------------------------------------------------------- wall claddings (front half white, back half wainscot + plaster)
@@ -246,7 +286,7 @@ def shell():
     box(ce, X0, X1, 7.2, 7.32, C.CEIL_LOW - 0.22, C.CEIL_LOW - 0.001, "IW_Cafe_WalnutPlain", skip="Z")
     # front half: exposed ducts, a round duct, cable tray (CD§5)
     box(ce, 5.75, 6.25, 0.5, 7.15, 2.95, 3.25, "IW_Cafe_Duct")
-    for y in (1.6, 3.4, 5.2):
+    for y in (2.1, 4.3, 6.3):            # review C2-B M5: clear of the downlight cans at y 3.2 / 5.4 (was 1.6, 3.4, 5.2)
         box(ce, 5.4, 6.6, y - 0.2, y + 0.2, 2.9, 2.95, "IW_Cafe_Duct")
         box(ce, 5.5, 6.5, y - 0.15, y + 0.15, 2.895, 2.9, "IW_Cafe_Duct")
     cyl(ce, 4.0, 3.15, X0, X1, 0.14, "IW_Cafe_Duct", n=10, axis="x", caps=(False, False))
@@ -325,6 +365,7 @@ def shop_front(ext, iw):
     sign_quad(ext, (11.65, -0.001, 1.30), "-y", 0.24, 0.06, "IW_Cafe_SignsFlat", cellr("signs", "cashless"))
     # お盆 notice taped inside the fixed glass, facing out
     sign_quad(ext, (9.7, 0.068, 1.0), "-y", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "obon_notice"))
+    paper_back(ext, (9.7, 0.0685, 1.0), 0.21, 0.30)                                  # its blank back, seen from inside
     # the exit sign above the inner door, facing into the café (CD§6, always lit)
     box(iw, 10.6, 11.2, 1.83, 1.9, 2.70, 2.92, "IW_Cafe_ExitGreen")
     sign_quad(iw, (10.9, 1.901, 2.81), "+y", 0.58, 0.2, "IW_Cafe_SignsAlways", cellr("signs", "exit"))
@@ -491,6 +532,10 @@ def joinery():
     box(j, 1.45, 2.05, Y1 - 0.6, Y1, 0, 1.4, "IW_Cafe_Stainless")                    # door-type dishwasher
     box(j, X0, 1.0, 10.8, 12.0, 0, 1.9, "IW_Cafe_Stainless", skip="X")               # 2-door fridge carcass (front = kit doors)
     box(j, 0.98, 1.0, 10.8, 12.0, 0.0, 0.05, "IW_Cafe_Stainless")
+    # face frame round the two kit doors (z 0.06-1.82, y 10.82-11.98): the open front showed the carcass from inside (cafe_faces)
+    box(j, 0.98, 1.0, 10.8, 12.0, 1.82, 1.9, "IW_Cafe_Stainless", skip="x")
+    box(j, 0.98, 1.0, 10.8, 10.82, 0.05, 1.82, "IW_Cafe_Stainless", skip="x")
+    box(j, 0.98, 1.0, 11.98, 12.0, 0.05, 1.82, "IW_Cafe_Stainless", skip="x")
     box(j, 0.6, 0.98, 10.85, 11.95, 0.08, 1.82, "IW_Cafe_FridgeInside", skip="x")
     box(j, 3.16, 3.48, 11.29, 11.52, 0.8, 0.95, "IW_Cafe_Ceramic")                   # hand-wash basin (beside the door, D1)
     box(j, 3.40, 3.48, 11.31, 11.5, 1.22, 1.47, "IW_Cafe_PlasticWhite")              # paper towel
@@ -612,17 +657,21 @@ def props():
     # register + card terminal (y 2.4-2.8), facing the guest (+x); order-here sign hangs above
     box(bar, 2.12, 2.42, 2.35, 2.85, 1.07, 1.12, "IW_Cafe_PlasticBlack")
     box(bar, 2.15, 2.4, 2.4, 2.8, 1.12, 1.36, "IW_Cafe_PlasticBlack")
-    box(bar, 2.39, 2.41, 2.52, 2.68, 1.28, 1.34, "IW_Cafe_LEDGreen")                   # customer display (small)
+    # customer display (review C2-B M4): a dim VFD with digits, dark at night (was a bright LEDGreen slab)
+    box(bar, 2.39, 2.41, 2.52, 2.68, 1.28, 1.34, "IW_Cafe_PlasticBlack")
+    sign_quad(bar, (2.411, 2.6, 1.31), "+x", 0.15, 0.055, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_customer"))
     box(bar, 2.0, 2.15, 2.44, 2.76, 1.36, 1.39, "IW_Cafe_PlasticBlack")                  # staff touch screen on a stem
     box(bar, 1.97, 2.0, 2.44, 2.76, 1.34, 1.58, "IW_Cafe_PlasticBlack")
-    box(bar, 1.969, 1.97, 2.46, 2.74, 1.36, 1.56, "IW_Cafe_Showcase", skip="X")
+    # staff touch screen (review C2-B M2): a dim order-grid screen material, dark at night (was the showcase tube, a 255 slab)
+    sign_quad(bar, (1.969, 2.6, 1.46), "-x", 0.28, 0.2, "IW_Cafe_ScreenPOS", cellr("extra", "pos"))
     # auto change machine (自動釣銭機, review B3): coin tray and note slot facing the guest; card terminal; receipt printer (staff side)
     box(bar, 2.1, 2.44, 2.92, 3.22, 1.07, 1.40, "IW_Cafe_SteelGrey")
     box(bar, 2.44, 2.445, 2.98, 3.16, 1.30, 1.34, "IW_Cafe_PlasticBlack")            # note slot
     box(bar, 2.38, 2.445, 2.99, 3.15, 1.10, 1.16, "IW_Cafe_Stainless")              # coin tray
-    box(bar, 2.44, 2.442, 3.0, 3.14, 1.19, 1.26, "IW_Cafe_LEDGreen")                # small display
+    box(bar, 2.44, 2.442, 3.0, 3.14, 1.19, 1.26, "IW_Cafe_PlasticBlack")            # small display (review C2-B M4: VFD)
+    sign_quad(bar, (2.443, 3.07, 1.225), "+x", 0.13, 0.065, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_change"))
     box(bar, 2.26, 2.42, 2.2, 2.32, 1.07, 1.10, "IW_Cafe_PlasticBlack")              # card terminal
-    box(bar, 2.30, 2.40, 2.22, 2.30, 1.10, 1.101, "IW_Cafe_Showcase", skip="z")
+    sign_quad(bar, (2.35, 2.26, 1.1005), "+z", 0.1, 0.08, "IW_Cafe_ScreenPOS", cellr("extra", "card_screen"))   # (review C2-B M2)
     box(bar, 1.65, 1.85, 2.55, 2.75, zt, zt + 0.13, "IW_Cafe_PlasticWhite")         # receipt printer
     # allergen chart on a small acrylic stand on the ledge (review B8, extra atlas)
     box(bar, 2.3, 2.4, 3.3, 3.46, 1.07, 1.075, "IW_Cafe_Glass", skip="")
@@ -654,6 +703,7 @@ def props():
     cyl(bar, 2.25, 6.1, 2.0, 2.2, 0.12, "IW_Cafe_SteelBlack", n=12, r1=0.03)
     cyl(bar, 2.25, 6.1, 1.998, 2.0, 0.115, "IW_Cafe_LightWarm", n=12)
     sign_quad(bar, (2.44, 6.1, 1.15), "+x", 0.4, 0.1, "IW_Cafe_SignsLit", cellr("signs", "pickup"))
+    box(bar, 2.426, 2.439, 5.9, 6.3, 1.075, 1.2, "IW_Cafe_SteelBlack")                # the sign's stand (it had no back, cafe_faces)
     for k, y in enumerate((5.9, 6.02, 6.14)):                                           # number stands
         box(bar_s, 2.2, 2.26, y, y + 0.06, 1.07, 1.19, "IW_Cafe_SteelBlack")
     # return station signs (review A5)
@@ -707,15 +757,17 @@ def props():
     # menu stand + tray stack at the queue start
     box(bar, 2.6, 2.64, 1.55, 1.59, 0, 1.1, "IW_Cafe_SteelBlack")
     box(bar, 2.5, 2.75, 1.45, 1.7, 0, 0.02, "IW_Cafe_SteelBlack")
-    sign_quad(bar, (2.62, 1.57, 1.22), "-x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_1"))
-    sign_quad(bar, (2.66, 1.57, 1.22), "+x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_2"))
+    box(bar, 2.62, 2.66, 1.47, 1.67, 1.07, 1.37, "IW_Cafe_SteelBlack")              # board between the two menus (open edges, cafe_faces)
+    sign_quad(bar, (2.619, 1.57, 1.22), "-x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_1"))
+    sign_quad(bar, (2.661, 1.57, 1.22), "+x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_2"))
     # siphon corner: 3 siphons on halogen heaters, nel-drip stand, kettles, bean jars, old brass scale
     for y in (7.8, 8.4, 9.0):
         box(bar, 1.75, 1.9, y - 0.12, y + 0.12, 1.0, 1.1, "IW_Cafe_SteelBlack")
         cyl(bar, 1.82, y, 1.1, 1.105, 0.05, "IW_Cafe_HeaterGlow", n=10)
         sphere(bar_s, 1.82, y, 1.17, 0.06, "IW_Cafe_Glass", n=8, m=5)
+        sphere(bar_s, 1.82, y, 1.165, 0.05, "IW_Cafe_Coffee", n=8, m=5)                # coffee in the lower bulb (review C2-B m4)
         cyl(bar_s, 1.82, y, 1.22, 1.42, 0.035, "IW_Cafe_Glass", n=8)
-        box(bar_s, 1.86, 1.88, y - 0.04, y + 0.04, 1.1, 1.45, "IW_Cafe_Brass")
+        box(bar_s, 1.875, 1.885, y - 0.015, y + 0.015, 1.1, 1.45, "IW_Cafe_Brass")    # upright 1 x 3 cm (was 2 x 8, read as a post)
     box(bar, 0.3, 0.6, 9.3, 9.9, 0.86, 1.3, "IW_Cafe_WalnutPlain")                  # nel-drip stand
     for y in (9.45, 9.75):
         cyl(bar_s, 0.45, y, 1.3, 1.36, 0.06, "IW_Cafe_Ceramic", n=8, r1=0.03)
@@ -747,7 +799,7 @@ def props():
     # siphon-counter pendants (3 small glass, 2700 K)
     for y in (7.8, 8.6, 9.4):
         cyl(bar, 2.2, y, 2.05, C.CEIL_LOW, 0.004, "IW_Cafe_SteelBlack", n=4)
-        sphere(bar, 2.2, y, 1.97, 0.09, "IW_Cafe_LightWarm", n=10, m=6)
+        sphere(bar, 2.2, y, 1.97, 0.09, "IW_Cafe_LightGlobe", n=10, m=6)          # opal globe (review C2-B M3)
     o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s}}
 
     # ---------------- floor: tables, stools, sofa corner, condiments, lamps, plants, prints, clock
@@ -804,7 +856,7 @@ def props():
     bud_vase(fl_s, 10.75, 8.62, 0.42)
     cyl(fl, 11.55, 10.3, 0, 0.03, 0.16, "IW_Cafe_Brass", n=10)
     cyl(fl, 11.55, 10.3, 0.03, 1.4, 0.012, "IW_Cafe_Brass", n=6)
-    cyl(fl, 11.55, 10.3, 1.4, 1.65, 0.2, "IW_Cafe_LightWarm", n=12, r1=0.12)
+    cyl(fl, 11.55, 10.3, 1.4, 1.65, 0.2, "IW_Cafe_LightGlobe", n=12, r1=0.12)        # shade (review C2-B M3)
     # TV in the sofa corner (review B7): high-school baseball, a static emissive frame (extra atlas 'tv'), no channel logo
     box(fl, 10.88, 11.67, YS - 0.13, YS - 0.06, 1.70, 2.17, "IW_Cafe_PlasticBlack")
     sign_quad(fl, (11.275, YS - 0.131, 1.935), "-y", 0.75, 0.42, "IW_Cafe_TV", cellr("extra", "tv"))
@@ -816,6 +868,11 @@ def props():
     for x in (6.35, 7.95):
         box(fl, x - 0.05, x + 0.05, YS - 0.1, YS - 0.06, 1.55, 1.75, "IW_Cafe_Brass")
         cyl(fl, x, YS - 0.18, 1.72, 1.86, 0.05, "IW_Cafe_LightAmber", n=8, r1=0.07)
+    # banquette pendants (review C2-B M7): three small opal cones over the window tables, the lamps a passer-by sees through the glass
+    for (x, y) in C.BANQ_TABLES:
+        cyl(fl, x, y, 1.78, C.CEIL_FRONT, 0.004, "IW_Cafe_SteelBlack", n=4)
+        cyl(fl, x, y, 1.62, 1.78, 0.13, "IW_Cafe_LightGlobe", n=12, r1=0.05)
+        cyl(fl, x, y, 1.78, 1.80, 0.05, "IW_Cafe_Brass", n=8)
     # window-counter linear pendants (3), main-floor downlights (12 cans)
     for y in (2.8, 4.5, 6.2):
         box(fl, 11.4, 11.5, y - 0.6, y + 0.6, 2.2, 2.26, "IW_Cafe_SteelBlack")
@@ -882,6 +939,7 @@ def props():
         framed(fl, c, ax, w, h, mat, cellr(atlas, nm))
     # the summer festival poster taped inside the banquette glass, facing the street (review G2)
     sign_quad(fl, (7.3, 0.067, 1.35), "-y", 0.3, 0.4, "IW_Cafe_Extra", cellr("extra", "festival"))
+    paper_back(fl, (7.3, 0.0675, 1.35), 0.3, 0.4)
     for (c, ax) in (((X0 + 0.02, 4.2, 2.6), "+x"), ((9.0, YS - 0.07, 2.2), "-y")):     # wall clocks (front one lowered to 2.6, A3)
         cx, cy, cz = c
         if ax == "+x":
@@ -897,10 +955,11 @@ def props():
     sign_quad(fl, (X1 - 0.008, 1.2, 1.5), "-x", 0.36, 0.42, "IW_Cafe_SignsFlat", cellr("signs", "fire_manager"))
     # guest-side extinguisher by the 風除室 screen (review B6)
     extinguisher(fl, 10.0, 1.3)
-    sign_quad(fl, (10.166, 1.3, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))
-    # floor arrows in the queue lane (thin dark quads)
+    sign_quad(fl, (10.188, 1.3, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))   # a sticker on the glass (M6)
+    # queue-lane floor stickers (review C2-B m5: the bare dark triangles read as stray shapes): cream round stickers with a brown
+    # arrow towards the pick-up and 「お並びください」, extra atlas 'queue_arrow'
     for y in (2.2, 3.4, 4.6, 5.8):
-        fl.poly_n([(3.1, y + 0.25, 0.002), (3.3, y - 0.05, 0.002), (2.9, y - 0.05, 0.002)], (0, 0, 1), "IW_Cafe_FasciaCharcoal")
+        sign_quad(fl, (3.1, y, 0.002), "+z", 0.3, 0.3, "IW_Cafe_Extra", cellr("extra", "queue_arrow"))
     # toilet lobby: in-use indicators, toilet signs
     sign_quad(fl, (8.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "toilet_wc"))
     sign_quad(fl, (10.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.5, 0.125, "IW_Cafe_SignsFlat", cellr("signs", "toilet_acc"))

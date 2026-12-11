@@ -133,7 +133,7 @@ namespace Game
             if (!open || Time.frameCount == openedFrame) return;
             var r = GameRoot.I;
             if (r != null && r.Mode == GameMode.Paused) return;                         // C1-A #6
-            if (GameRoot.DevConsoleOpen || MenuController.PauseInputConsumed) return;    // C1-A #2 / #5
+            if (GameRoot.DevConsoleOpen || GameRoot.InputConsumedThisFrame) return;    // C1-A #2 / #5
             if (confirming)
             {
                 if (CancelPressed()) { Confirm(false); return; }

@@ -288,32 +288,41 @@ def lights():
         return (angle, [0.0, -1.0, 0.0])
 
     # 12 downlight cans (review D4): Spot straight down from just under the can, so the floor gets the light, not the ceiling
+    # review C2-B M5: no shadows on the down and track spots (about 20 overlapping soft-shadowed baked lights on the front half were
+    # undersampled into dark blotches on the white tile; real downlight shadows are faint and the SAO post effect gives the contact
+    # darkness). M7: the front row (y 1.0, behind the banquette glass) 0.8 -> 1.2, so the open café glows from the street.
     for k, (x, y) in enumerate(DOWNLIGHTS):
-        add("down_%02d" % (k + 1), x, y, 2.93, K2700, 4.5, 0.8, kind="Spot", spot=down(80.0))
+        add("down_%02d" % (k + 1), x, y, 2.93, K2700, 4.5, 1.2 if y < 2.0 else 0.8, kind="Spot", spot=down(80.0), shadows="None")
     for k, y in enumerate((1.6, 2.95, 4.3, 5.65)):
         dv = wvec(-0.45, 0, -1.0)
         ln = math.sqrt(sum(c * c for c in dv))
-        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 0.9, kind="Spot", spot=(50.0, [round(c / ln, 4) for c in dv]))
-    for k, y in enumerate((7.8, 8.6, 9.4)):
-        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 2.5, 0.5)
+        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 0.9, kind="Spot", spot=(50.0, [round(c / ln, 4) for c in dv]), shadows="None")
+    for k, y in enumerate((7.8, 8.6, 9.4)):                # review C2-B M3: 0.5 / 2.5 -> 0.8 / 3.0, so the cup wall (x 0.2-0.4) is lit
+        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 3.0, 0.8)
     for k, x in enumerate(C.BOOTH_X):
         add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.5, K2400, 2.8, 0.8)
     for k, x in enumerate((6.35, 7.95)):
         add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.35)
     add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.0, 0.6)
     for k, y in enumerate((2.8, 4.5, 6.2)):
-        add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 3.2, 0.5, kind="Spot", spot=down(110.0))
+        add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 3.2, 0.8, kind="Spot", spot=down(110.0))   # 0.5 -> 0.8 (M7)
     for k, (x, y) in enumerate(TOILET_LIGHTS):
         add("toilet_%d" % (k + 1), x, y, 2.4, K3000, 2.5, 0.5)
-    add("showcase", 8.65, 0.35, 1.6, COOL, 1.5, 0.3)
+    add("showcase", 8.65, 0.35, 1.6, COOL, 1.5, 0.6)                                            # 0.3 -> 0.6 (M7)
+    # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
+    # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
+    for k, x in enumerate((3.5, 8.5)):
+        add("fascia_wash_%d" % (k + 1), x, -0.45, 3.85, K3000, 3.0, 0.3, shadows="None")
     add("vestibule", 11.0, 1.0, 2.55, K2700, 3.0, 0.4, kind="Spot", spot=down(90.0))            # 風除室 (review D5)
-    add("exit_front", 10.9, 2.0, 2.78, GREEN, 1.5, 0.15, scenes=ALL)
-    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 1.5, 0.15, scenes=ALL)
+    # review C2-B M8: range 1.5 -> 3.5, 0.15 -> 0.3: a faint green pool under each 誘導灯, so the night route reads without a torch
+    add("exit_front", 10.9, 2.0, 2.78, GREEN, 3.5, 0.3, scenes=ALL)
+    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.3, scenes=ALL)
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 1.0, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.9, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.7, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.
@@ -334,8 +343,11 @@ def _aabb(x0, x1, y0, y1, z0, z1):
 
 def reflection_probes():
     out = []
+    # review C2-B m1: a third probe for the back of house (kitchen, corridor, staff room, toilets), captured in the kitchen: without it
+    # the kitchen panels and the stainless reflected the street probe's sky (red at dusk, blue at night)
     for id_, (x0, x1, y0, y1, z1), at in (("front", (0.2, 11.8, 0.12, 7.2, 3.3), (6.0, 3.6, 1.5)),
-                                          ("back", (0.2, 11.8, 7.2, 10.6, 2.5), (6.0, 8.9, 1.3))):
+                                          ("back", (0.2, 11.8, 7.2, 10.6, 2.5), (6.0, 8.9, 1.3)),
+                                          ("service", (0.2, 11.8, 10.6, 13.8, 2.5), (1.8, 12.2, 1.3))):
         c, s = _aabb(x0, x1, y0, y1, 0.0, z1)
         out.append({"id": "cafe_probe_" + id_, "pos": U(*at), "boxCenter": c, "boxSize": s, "boxProjection": False, "resolution": 128,
                     "note": "world-aligned AABB of the rotated room (the café is at 145 degrees), so box projection stays off"})
@@ -377,6 +389,7 @@ def content():
         "cafe": {"center": U(C.WIDTH / 2, C.DEPTH / 2, 0.0), "facing": C.FACING, "ffl": C.FFL, "width": C.WIDTH, "depth": C.DEPTH},
         "chunks": ["Cafe_Shell", "Cafe_Props_Bar", "Cafe_Props_Floor", "Cafe_Props_Back", "Cafe_Outside"],
         "interiorScaleInLightmap": 6.67,
+        "floorScaleInLightmap": 6.67,    # review C2-B M5 step 4: raise to 13.3 (20 texels/m) only if the front floor is still blotchy
         "interactables": interactables(),
         "props": props(),
         "lights": lights(),

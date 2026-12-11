@@ -5,7 +5,9 @@
 // The rebind starts only after the Submit key / mouse button that chose the row has been released, so that press is not captured.
 // Review C1-A #11: the mouse wheel never binds; a key that another Controls row already uses is swapped (that row gets the old key);
 // a key held by a binding that has no row (right mouse = Put back, middle mouse = Phone, left mouse = Interact / Drag) is refused and
-// the old key kept. The outcome is a one-line Notice the menu shows in its hint line. PrimaryIndex prefers <Keyboard> over <Mouse>.
+// the old key kept. The outcome is a one-line Notice the menu shows in its hint line. PrimaryIndex prefers <Keyboard> over <Mouse>,
+// judged by the asset's default paths, so a row keeps the same binding after any rebind (C2-A #8). Review C2-A #3: the pad's B or
+// Start cancels a rebind, and so does a 10 s timeout.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,6 +23,10 @@ namespace Game
         bool waitingRelease;
         Action done;
         string oldPath, activeLabel;
+        float startedAt;
+
+        /// <summary>Seconds a rebind waits for a key before it cancels itself (review C2-A #3: a cheap guard against a dead menu).</summary>
+        public const float TimeoutSeconds = 10f;
 
         public bool Active { get { return op != null || waitingRelease; } }
         public string ActiveId { get; private set; }
@@ -41,7 +47,9 @@ namespace Game
                     if (!string.IsNullOrEmpty(part)) { if (!b[i].isPartOfComposite || !string.Equals(b[i].name, part, StringComparison.OrdinalIgnoreCase)) continue; }
                     else if (b[i].isPartOfComposite) continue;
                     if (!IsKeyboardMouse(b[i])) continue;
-                    bool kb = (b[i].effectivePath ?? "").StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase);
+                    // C2-A #8: decided by the asset's default path, not the override, so a row keeps its binding when it is rebound to
+                    // a mouse button ("Put back" -> a side button stays index 1 and is not taken for the right mouse button at index 0)
+                    bool kb = (b[i].path ?? "").StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase);
                     if (pass == 0 ? kb : !kb) return i;
                 }
             return -1;
@@ -49,7 +57,7 @@ namespace Game
 
         static bool IsKeyboardMouse(InputBinding b)
         {
-            string g = b.groups ?? "", path = b.effectivePath ?? "";
+            string g = b.groups ?? "", path = b.path ?? "";                            // the default path (C2-A #8)
             if (g.Contains("Keyboard") || g.Contains("Mouse")) return true;
             return string.IsNullOrEmpty(g) && (path.StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase) || path.StartsWith("<Mouse>", StringComparison.OrdinalIgnoreCase));
         }
@@ -115,7 +123,7 @@ namespace Game
             action = GameInput.PlayerMap != null ? GameInput.PlayerMap.FindAction(d.action) : null;
             bindingIndex = PrimaryIndex(action, d.part);
             if (action == null || bindingIndex < 0) { Debug.LogWarning("MenuRebinder: no keyboard binding for " + d.action + " " + d.part); return false; }
-            ActiveId = d.id; done = onDone; waitingRelease = true; activeLabel = d.label; Notice = "";
+            ActiveId = d.id; done = onDone; waitingRelease = true; activeLabel = d.label; Notice = ""; startedAt = Time.unscaledTime;
             oldPath = action.bindings[bindingIndex].effectivePath;
             return true;
         }
@@ -132,9 +140,15 @@ namespace Game
         /// <summary>Call every frame while Active (MenuController.Update).</summary>
         public void Tick()
         {
+            if (!Active) return;
+            // C2-A #3: the operation excludes the pad and cancels through Escape only, so a pad-only player who pressed A on a key row
+            // had no way out. The pad's B or Start cancels; so does a timeout.
+            var gp = Gamepad.current;
+            if (gp != null && (gp.buttonEast.wasPressedThisFrame || gp.startButton.wasPressedThisFrame)) { Cancel(); return; }
+            if (Time.unscaledTime - startedAt > TimeoutSeconds) { Cancel(); return; }
             if (!waitingRelease || op != null) return;
             if (AnyHeld()) return;
-            waitingRelease = false;
+            waitingRelease = false; startedAt = Time.unscaledTime;
             bool wasEnabled = action.enabled;
             action.Disable();
             op = action.PerformInteractiveRebinding(bindingIndex)

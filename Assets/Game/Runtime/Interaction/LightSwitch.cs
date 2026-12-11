@@ -42,6 +42,9 @@ namespace Game
 
         public override void Interact(Interactor who) { Set(!on); }
 
+        /// <summary>Applies the current state without raising an event (edit-mode captures, review C2-B M1).</summary>
+        public void ApplyNow() { Init(); Apply(); }
+
         public void Set(bool value)
         {
             Init();

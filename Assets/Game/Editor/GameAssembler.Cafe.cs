@@ -211,15 +211,27 @@ namespace Game.EditorTools
         {
             var c = s.c;
             float scale = J.F(doc, "interiorScaleInLightmap", 6.67f);
+            // review C2-B M5 step 4 (last resort for a blotchy floor bake): Floor_* may get their own, finer scale; defaults to the interior one
+            float floorScale = J.F(doc, "floorScaleInLightmap", scale);
             var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
             // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
             var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
-            int found = 0, scaled = 0, stripped = 0, glassSlots = 0;
+            int found = 0, scaled = 0, stripped = 0, glassSlots = 0, glassAlready = 0;
+            var expected = J.O(doc, "chunkObjects");
+            var missingObjs = new List<string>();
+            bool intWalls = false;
             foreach (var n in names)
             {
                 var t = all.FirstOrDefault(x => x.name == n && x.parent != null && x.parent.name == "Chunks");
                 if (t == null) { c.Check("cafe: world chunk " + n + " in the scene", false, "missing (IwWorldBuilder.Build after cafe_build.py)"); continue; }
                 found++;
+                // review C2-B X1: every object cafe_build exported for this chunk has a renderer (a single-object FBX may collapse
+                // into the chunk root, so then any renderer counts)
+                var rnames = new HashSet<string>(t.GetComponentsInChildren<MeshRenderer>(true).Select(r => r.gameObject.name), StringComparer.Ordinal);
+                var want = (J.A(expected, n) ?? new List<object>()).Select(o => o as string).Where(x => x != null).ToList();
+                foreach (var w in want)
+                    if (!rnames.Contains(w) && !(want.Count == 1 && rnames.Count > 0)) missingObjs.Add(n + "/" + w);
+                if (n == "Cafe_Shell" && rnames.Contains("Int_Walls")) intWalls = true;
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     string on = r.gameObject.name;
@@ -232,20 +244,27 @@ namespace Game.EditorTools
                     {
                         var so = new SerializedObject(r);
                         var p = so.FindProperty("m_ScaleInLightmap");
-                        if (p != null) { p.floatValue = scale; so.ApplyModifiedPropertiesWithoutUndo(); scaled++; }
+                        if (p != null) { p.floatValue = on.StartsWith("Floor_", StringComparison.Ordinal) ? floorScale : scale; so.ApplyModifiedPropertiesWithoutUndo(); scaled++; }
                     }
                     if (s.glass != null)
                     {
                         var mats = r.sharedMaterials; bool ch = false;
                         for (int i = 0; i < mats.Length; i++)
+                        {
+                            if (mats[i] == s.glass) { glassAlready++; continue; }       // review C2-B m10: a re-run finds them swapped
                             if (mats[i] != null && IwMaterialBuilder.CleanName(mats[i].name) == CafeGlassName) { mats[i] = s.glass; ch = true; glassSlots++; }
+                        }
                         if (ch) r.sharedMaterials = mats;
                     }
                 }
             }
             c.Check("cafe: world chunks in the scene", found == names.Count && names.Count > 0, found + "/" + names.Count);
-            c.Log("cafe: chunks " + found + ", lightmap scale x" + scale.ToString("0.##") + " on " + scaled + " interior renderers, " + stripped +
-                  " Small_* colliders removed, " + glassSlots + " glass slots " + (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+            c.Check("cafe: Int_Walls renderer present (interior faces of the outer walls, review C2-B X1)", intWalls, intWalls ? "Cafe_Shell/Int_Walls" : "missing: rerun cafe_build.py + IwWorldBuilder.BuildAllBatch");
+            if (expected != null)
+                c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
+            c.Log("cafe: chunks " + found + ", lightmap scale x" + scale.ToString("0.##") + " (floors x" + floorScale.ToString("0.##") + ") on " + scaled + " interior renderers, " + stripped +
+                  " Small_* colliders removed, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
+                  (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
         }
 
         /// <summary>The café's clear glass: Standard, Transparent mode (premultiplied), so the lightmapper and the camera see through it.</summary>
@@ -331,6 +350,8 @@ namespace Game.EditorTools
                 bc.isTrigger = true;
                 bc.size = CafeV3(tr, "size");
                 CafeId(z, "SensorZone_" + id);
+                var ml = z.AddComponent<MotionLight>();               // request R1: on 1.2 s after the player enters, off 20 s after leaving
+                ml.target = l;
                 s.zones++;
             }
             s.lightById[id] = l;
@@ -355,8 +376,16 @@ namespace Game.EditorTools
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
                 CafeBox(go, false);
             }
-            else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal) || kit == "Cafe_ABoard" || kit == "Cafe_CautionSign"
-                     || kit.StartsWith("Cafe_Nobori", StringComparison.Ordinal))
+            else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal))
+            {
+                // review C2-B m7: the chairs never move in a scene (night ones stand upside down on the tables), so they cast into
+                // the bake (ContributeGI) and stay probe-lit (CafeKit set receiveGI = LightProbes): no more floating chairs
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.LightProbes;
+                CafeBox(go, false);
+            }
+            else if (kit == "Cafe_ABoard" || kit == "Cafe_CautionSign" || kit.StartsWith("Cafe_Nobori", StringComparison.Ordinal))
                 CafeBox(go, false);
             // plaques, wet strips, switch fixtures, wind chime, ice flag: no collider
         }

@@ -27,8 +27,10 @@ namespace Game
         void OnDisable() { PickupItem p; if (itemId != null && registry.TryGetValue(itemId, out p) && p == this) registry.Remove(itemId); GameState.Reset -= SyncWithPockets; }
         void Start() { SyncWithPockets(); }
 
-        /// <summary>An item already in the pockets (taken in another scene of the same day, or restored) is not shown again.</summary>
-        void SyncWithPockets() { if (!taken && GameState.HasItem(itemId)) SetTaken(true, false); }
+        /// <summary>Two-way sync with the pockets (review C2-A #1): an item already in the pockets (taken in another scene of the same
+        /// day, or restored) is not shown again, and an item that is not in the pockets any more after a state reset (New Game, a load)
+        /// shows again. On a load SaveSystem calls RestoreState after the reset, so the saved state of this object still wins.</summary>
+        void SyncWithPockets() { bool has = GameState.HasItem(itemId); if (has != taken) SetTaken(has, false); }
 
         public override void Interact(Interactor who)
         {
