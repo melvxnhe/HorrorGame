@@ -3,6 +3,8 @@
 // item in the inspect view; putting it back returns to the list. I / RMB / Q / Esc close. Crisp overlay canvas, Inter.
 // Rows are built once by GameplayBuild.BuildPockets (6 rows); texts change only when the list opens or the pockets change.
 // The gate (GameRoot.SetPocketsOpen(false)) is released in LateUpdate so the closing Esc does not also open the pause menu.
+// Review C1-A: frozen while paused (#6), ignores the Esc / Back that resumed the game (#5) and the dev console's typing (#2), and closes
+// itself when the game leaves Playing / Paused (death card, loading; #7).
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,8 +38,29 @@ namespace Game
             I = this;
             if (group != null) { group.alpha = 0f; group.gameObject.SetActive(false); }
         }
-        void OnEnable() { GameState.PocketsChanged += MarkDirty; GameState.Reset += MarkDirty; }
-        void OnDisable() { GameState.PocketsChanged -= MarkDirty; GameState.Reset -= MarkDirty; }
+        void OnEnable() { GameState.PocketsChanged += MarkDirty; GameState.Reset += MarkDirty; Hook(); }
+        void OnDisable()
+        {
+            GameState.PocketsChanged -= MarkDirty; GameState.Reset -= MarkDirty;
+            if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; }
+        }
+
+        GameRoot hookedRoot;
+        void Hook()
+        {
+            var r = GameRoot.I; if (r == hookedRoot) return;
+            if (hookedRoot != null) hookedRoot.ModeChanged -= OnModeChanged;
+            hookedRoot = r; if (r != null) r.ModeChanged += OnModeChanged;
+        }
+        void OnModeChanged(GameMode prev, GameMode next) { if (next != GameMode.Playing && next != GameMode.Paused) ForceClose(); }
+
+        /// <summary>Closes now and frees the gate at once, and forgets a pending reopen (a load, a death card, a scene change; C1-A #7).</summary>
+        public void ForceClose()
+        {
+            reopenAfterInspect = false; pendingReopen = false;
+            if (!open) return;
+            Close(); ReleaseNow();
+        }
         void OnDestroy() { if (I == this) I = null; }
         void MarkDirty() { dirty = true; }
 
@@ -104,9 +127,12 @@ namespace Game
 
         void Update()
         {
+            Hook();
             var r = GameRoot.I;
             GameInput.Ensure();
-            if (pendingReopen && (r == null || !r.Inspecting)) { pendingReopen = false; Open(); return; }
+            if (r != null && r.Mode == GameMode.Paused) return;                       // C1-A #6: nothing moves under the pause menu
+            if (GameRoot.DevConsoleOpen || MenuController.PauseInputConsumed) return;  // C1-A #2 / #5
+            if (pendingReopen && (r == null || !r.Inspecting)) { pendingReopen = false; if (r == null || r.Mode == GameMode.Playing) Open(); return; }
             if (!open)
             {
                 if (GameInput.Pockets != null && GameInput.Pockets.WasPressedThisFrame() && (r == null || r.InteractAllowed)) Open();

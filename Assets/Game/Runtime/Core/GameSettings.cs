@@ -51,6 +51,7 @@ namespace Game
         public bool monoAudio;
         public bool muteWhenUnfocused = true;
         public bool pauseOnFocusLoss = true;
+        public int autosaveMinutes = 10;                               // timed autosave while playing (review C1-A #9); 0 = off
 
         // Subtitles and text
         public bool subtitles = true;
@@ -78,18 +79,34 @@ namespace Game
             get { if (current == null) current = Load(); return current; }
         }
 
-        public static GameSettings Load()
+        /// <summary>settings.json; when it is missing or does not parse, its .bak (AtomicFile keeps the previous file), so one bad write
+        /// does not bring back the first-launch cards or lose the key bindings (review C1-A #14); defaults only when neither reads.</summary>
+        public static GameSettings Load() { return LoadFrom(FilePath); }
+
+        public static GameSettings LoadFrom(string path)
+        {
+            var s = TryRead(path);
+            if (s == null)
+            {
+                s = TryRead(path + ".bak");
+                if (s != null) Debug.LogWarning("GameSettings: settings file unreadable, using its .bak");
+            }
+            if (s != null) { s.Clamp(); return s; }
+            if (File.Exists(path)) Debug.LogWarning("GameSettings: unreadable settings file, defaults used");
+            return new GameSettings();
+        }
+
+        static GameSettings TryRead(string path)
         {
             try
             {
-                if (File.Exists(FilePath))
-                {
-                    var s = JsonUtility.FromJson<GameSettings>(File.ReadAllText(FilePath));
-                    if (s != null) { s.Clamp(); return s; }
-                }
+                if (!File.Exists(path)) return null;
+                string text = File.ReadAllText(path);
+                if (string.IsNullOrWhiteSpace(text)) return null;
+                var s = JsonUtility.FromJson<GameSettings>(text);
+                return s != null && s.version > 0 ? s : null;
             }
-            catch (Exception e) { Debug.LogWarning("GameSettings: unreadable settings file, defaults used: " + e.Message); }
-            return new GameSettings();
+            catch (Exception) { return null; }
         }
 
         /// <summary>Writes the current settings (temp file, then replace) and raises Changed.</summary>
@@ -119,6 +136,7 @@ namespace Game
             micThresholdDb = Mathf.Clamp(micThresholdDb, -30f, -3f);
             subtitleBoxOpacity = Mathf.Clamp(subtitleBoxOpacity, 0.25f, 1f);
             volMaster = Mathf.Clamp01(volMaster); volAmbience = Mathf.Clamp01(volAmbience); volFoley = Mathf.Clamp01(volFoley);
+            autosaveMinutes = Mathf.Clamp(autosaveMinutes, 0, 120);
             volVoice = Mathf.Clamp01(volVoice); volStingers = Mathf.Clamp01(volStingers); volMusic = Mathf.Clamp01(volMusic); volUI = Mathf.Clamp01(volUI);
         }
 

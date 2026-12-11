@@ -6,12 +6,16 @@
 //                          GameRoot.PhoneMode == Peek). Releasing Tab lowers it.  settings.phoneTabAlwaysUse: Tab always = Use.
 //   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 switch apps; Esc, right mouse, Q or Tab lower it (Use).
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
+//   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
+//   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
+//   Paused (C1-A #6): apps do not tick, the phone takes no clicks, the feed video stops. The Esc that resumed the game is ignored (#5).
 // State lives in GameState.Data.phone (PhoneSave), so a save holds the phone as it is; SaveSystem's Capturing / Restored events
 // (hooked by reflection, the class is built in parallel) and GameState.Reset rebind the apps after a load or a new game.
 // Built by PhoneUiBuilder (edit mode, Game.EditorTools.GameAssembler.StepPhone) and registered on GameRoot.Phone.
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Game
@@ -79,10 +83,13 @@ namespace Game
 
         float up, use, lastUse;
         bool pressPending; float pressTime;
-        int shownMinute = -1, shownBattery = -1, shownUnread = -1, shownBars = -1;
+        int shownMinute = -1, shownBattery = -1, shownUnread = -1, shownBars = -1, cachedUnread;
         PhoneState lastState = PhoneState.Down;
-        bool inited;
+        bool inited, unreadDirty = true, wasPaused;
         SaveSystem hooked;
+        GameObject lastPadPref;
+        RectTransform padRing;
+        public static readonly Color PadFocusColor = new Color(1f, 0.69f, 0f, 0.95f);
 
         public SaveData Data { get { return GameState.Data; } }
         public PhoneSave Save { get { return GameState.Data.phone; } }
@@ -117,6 +124,9 @@ namespace Game
             Messages = new MessengerModel(PhoneContent.Parse<MessagesFile>(messagesJson), Save);
             Messages.Delivered += OnDelivered;
             Messages.Answered += OnAnswered;
+            Messages.Changed += MarkUnreadDirty;
+            if (canvas != null)        // scenes built before C1-A #3 saved Navigation.None on the phone's buttons
+                foreach (var b in canvas.GetComponentsInChildren<Button>(true)) { var nav = b.navigation; if (nav.mode == Navigation.Mode.None) { nav.mode = Navigation.Mode.Automatic; b.navigation = nav; } }
             GameState.Reset += OnStateReset;
             GameState.FlagChanged += OnFlag;
             for (int i = 0; i < apps.Length; i++)
@@ -134,8 +144,11 @@ namespace Game
             RefreshDock();
         }
 
+        void MarkUnreadDirty() { unreadDirty = true; }
+
         void OnStateReset()
         {
+            unreadDirty = true;
             Messages.Bind(Save);
             Messages.StartIfFresh();
             foreach (var a in apps) if (a != null) a.Rebind();
@@ -193,16 +206,19 @@ namespace Game
         {
             var root = GameRoot.I;
             float udt = Time.unscaledDeltaTime;
-            if (root != null && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) Messages.Tick(Time.deltaTime);
+            bool paused = root != null && root.Mode == GameMode.Paused;
+            if (paused != wasPaused) { wasPaused = paused; foreach (var a in apps) if (a != null && a.Visible) a.OnPause(paused); }
+            if (root != null && !root.Frozen && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) Messages.Tick(Time.deltaTime);   // not on the death card (C1-A #13)
             if (root != null && root.Mode == GameMode.Playing) HandleInput(root);
             var st = State;
             if (st != lastState) { foreach (var a in apps) if (a != null && a.Visible) a.OnPhoneState(st); lastState = st; }
-            Animate(st, udt);
+            Animate(st, udt, paused);
             if (up > 0f)
             {
-                if (CurrentApp != null && CurrentApp.Visible) CurrentApp.Tick(udt, st == PhoneState.Use);
+                if (!paused && CurrentApp != null && CurrentApp.Visible) CurrentApp.Tick(udt, st == PhoneState.Use);   // C1-A #6
                 RefreshStatus();
             }
+            PadNavigation(st, paused, udt);
             RefreshDock();
         }
 
@@ -211,6 +227,7 @@ namespace Game
             GameInput.Ensure();
             var st = root.PhoneMode;
             bool allowed = root.PhoneAllowed;
+            if (MenuController.PauseInputConsumed) return;                             // C1-A #5: that Esc / Back resumed the game
             if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); pressPending = false; return; }
             float now = Time.unscaledTime;
             switch (st)
@@ -244,10 +261,93 @@ namespace Game
             if (GameInput.App1.WasPressedThisFrame() && apps.Length > 0) SwitchTo(apps[0]);
             else if (GameInput.App2.WasPressedThisFrame() && apps.Length > 1) SwitchTo(apps[1]);
             else if (GameInput.App3.WasPressedThisFrame() && apps.Length > 2) SwitchTo(apps[2]);
+            else
+            {
+                int cycle = GameInput.AppNext != null && GameInput.AppNext.WasPressedThisFrame() ? 1 : GameInput.AppPrev != null && GameInput.AppPrev.WasPressedThisFrame() ? -1 : 0;
+                if (cycle != 0) CycleApp(cycle);
+            }
+        }
+
+        /// <summary>Next (+1) / previous (-1) app in dock order (gamepad shoulders, C1-A #3).</summary>
+        public void CycleApp(int dir)
+        {
+            if (apps.Length == 0) return;
+            int i = Array.IndexOf(apps, CurrentApp);
+            for (int k = 1; k <= apps.Length; k++)
+            {
+                var a = apps[((i + dir * k) % apps.Length + apps.Length) % apps.Length];
+                if (a != null) { SwitchTo(a); return; }
+            }
+        }
+
+        // ------------------------------------------------------------------ gamepad navigation (C1-A #3)
+        /// <summary>In Use with a gamepad: keeps the EventSystem selection on a phone button (the app's PadDefault when it changes, else the
+        /// dock button of the current app), draws the focus frame and feeds the right stick to the app. With the mouse, or when the phone is
+        /// down or paused, a phone selection is cleared so a clicked button never stays tinted.</summary>
+        void PadNavigation(PhoneState st, bool paused, float udt)
+        {
+            var es = EventSystem.current;
+            if (es == null || phoneRoot == null) { ShowPadRing(null); return; }
+            var sel = es.currentSelectedGameObject;
+            bool inPhone = sel != null && sel.transform.IsChildOf(phoneRoot);
+            bool pad = st == PhoneState.Use && up >= 1f && !paused && GameInput.PadActive;
+            if (!pad)
+            {
+                if (inPhone) es.SetSelectedGameObject(null);
+                lastPadPref = null; ShowPadRing(null);
+                return;
+            }
+            var app = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
+            var pref = app != null ? app.PadDefault() : null;
+            if (!Usable(pref)) pref = null;
+            bool ok = inPhone && Usable(sel);
+            if (pref != lastPadPref) { lastPadPref = pref; if (pref != null) { es.SetSelectedGameObject(pref); sel = pref; ok = true; } }
+            if (!ok)
+            {
+                int di = Array.IndexOf(apps, CurrentApp);
+                var f = pref != null ? pref : (di >= 0 && di < dockButtons.Length && dockButtons[di] != null ? dockButtons[di].gameObject : null);
+                if (Usable(f)) { es.SetSelectedGameObject(f); sel = f; ok = true; }
+            }
+            ShowPadRing(ok ? sel.transform as RectTransform : null);
+            if (app != null) app.PadScroll(GameInput.FromPad(GameInput.Look) ? GameInput.Look.ReadValue<Vector2>().y : 0f, udt);
+        }
+
+        static bool Usable(GameObject go)
+        {
+            if (go == null || !go.activeInHierarchy) return false;
+            var s = go.GetComponent<Selectable>();
+            return s != null && s.IsInteractable();
+        }
+
+        void ShowPadRing(RectTransform target)
+        {
+            if (target == null) { if (padRing != null && padRing.gameObject.activeSelf) padRing.gameObject.SetActive(false); return; }
+            if (padRing == null) padRing = BuildPadRing(phoneRoot);
+            if (padRing.parent != target) { padRing.SetParent(target, false); GameUi.Stretch(padRing, -4f, -4f, -4f, -4f); }
+            if (padRing.GetSiblingIndex() != target.childCount - 1) padRing.SetAsLastSibling();
+            if (!padRing.gameObject.activeSelf) padRing.gameObject.SetActive(true);
+        }
+
+        /// <summary>A 3-unit amber frame (four flat bars; no outline effect, no glow), moved onto the selected button.</summary>
+        static RectTransform BuildPadRing(Transform parent)
+        {
+            var r = GameUi.Rect("PadFocus", parent);
+            for (int i = 0; i < 4; i++)
+            {
+                var im = GameUi.Image("Edge" + i, r, null, PadFocusColor);
+                var rt = im.rectTransform;
+                rt.anchorMin = i == 0 ? new Vector2(0f, 1f) : i == 3 ? new Vector2(1f, 0f) : Vector2.zero;
+                rt.anchorMax = i == 1 ? new Vector2(1f, 0f) : i == 2 ? new Vector2(0f, 1f) : Vector2.one;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                bool horiz = i < 2;
+                rt.offsetMin = horiz ? new Vector2(0f, -1.5f) : new Vector2(-1.5f, 0f);
+                rt.offsetMax = horiz ? new Vector2(0f, 1.5f) : new Vector2(1.5f, 0f);
+            }
+            return r;
         }
 
         // ------------------------------------------------------------------ raise / lower
-        void Animate(PhoneState st, float dt)
+        void Animate(PhoneState st, float dt, bool paused)
         {
             bool wantUp = st != PhoneState.Down;
             if (wantUp && up <= 0f)
@@ -260,9 +360,9 @@ namespace Game
             float rate = 1f / Mathf.Max(0.01f, wantUp ? raiseSeconds : lowerSeconds);
             up = Mathf.MoveTowards(up, upTarget, rate * dt);
             if (wantUp) use = Mathf.MoveTowards(use, st == PhoneState.Use ? 1f : 0f, dt / Mathf.Max(0.01f, raiseSeconds));
-            bool rc = st == PhoneState.Use;                                   // Peek is read-only: no app canvas takes clicks
+            bool rc = st == PhoneState.Use && !paused;                        // Peek is read-only, paused takes nothing (C1-A #6)
             if (rc != raycastOn) { raycastOn = rc; for (int i = 0; i < raycasters.Length; i++) if (raycasters[i] != null) raycasters[i].enabled = rc; }
-            if (dim != null) dim.raycastTarget = st == PhoneState.Use;
+            if (dim != null) dim.raycastTarget = rc;
             ApplyPose(up, use);
             if (!wantUp && up <= 0f && canvas != null && canvas.enabled)
             {
@@ -310,7 +410,8 @@ namespace Game
 
         void RefreshDock()
         {
-            int unread = Messages != null ? Messages.TotalUnread() : 0;
+            if (unreadDirty && Messages != null) { unreadDirty = false; cachedUnread = Messages.TotalUnread(); }   // only on Messages.Changed (C1-A #15)
+            int unread = Messages != null ? cachedUnread : 0;
             if (unread != shownUnread)
             {
                 shownUnread = unread;

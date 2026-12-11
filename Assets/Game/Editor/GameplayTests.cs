@@ -208,6 +208,7 @@ namespace Game.EditorTools
                 TestInspectAndPockets(r);
                 TestSave(r);
                 TestPicker(r);
+                TestReviewFixes(r);
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -493,6 +494,84 @@ namespace Game.EditorTools
             r.game.SetMode(GameMode.Scripted);
             Check("save point: not usable during a scripted sequence", !r.bench.CanInteract, "scripted");
             r.game.SetMode(GameMode.Playing);
+        }
+
+        // ================================================================== review C1-A fixes (Design/PhaseC/reports/fixes_C1_A.md)
+
+        static void SetConsoleOpen(bool open)
+        {
+            var p = typeof(Iwatsuki.IwDevConsole).GetProperty("IsOpen", BindingFlags.Public | BindingFlags.Static);
+            var s = p != null ? p.GetSetMethod(true) : null;
+            if (s != null) s.Invoke(null, new object[] { open });
+        }
+
+        static void TestReviewFixes(Rig r)
+        {
+            var s = r.save; var g = r.game; var set = GameSettings.Current;
+            int autoMin0 = set.autosaveMinutes;
+            try
+            {
+                // #1: a load run by the menu (mode Loading, loading card up) does not hand over control; a direct load still does
+                s.WriteManual(1, "C1A", false);
+                g.SetMode(GameMode.Loading);
+                s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 1));
+                Check("C1-A #1: load under the loading card stays Loading (no input behind the card)", g.Mode == GameMode.Loading && !g.MoveAllowed && !g.InteractAllowed, g.Mode);
+                g.SetMode(GameMode.Playing);
+
+                // #2: the dev console is a UI modal for the game; the world's scene switch is off in the game
+                SetConsoleOpen(true);
+                bool closed = !g.MoveAllowed && !g.LookAllowed && !g.InteractAllowed && !g.PhoneAllowed && g.WantsCursor;
+                SetConsoleOpen(false);
+                Check("C1-A #2: dev console open closes every gameplay gate and frees the cursor", closed && g.MoveAllowed && g.InteractAllowed, "closed=" + closed);
+                bool sup0 = Iwatsuki.IwSceneKeys.Suppressed; Iwatsuki.IwSceneKeys.Suppressed = true;
+                bool loaded = Iwatsuki.IwSceneKeys.Load("night");
+                Iwatsuki.IwSceneKeys.Suppressed = sup0;
+                Check("C1-A #2: IwSceneKeys.Load refused while the game owns the scenes", !loaded, "loaded=" + loaded);
+
+                // #7: a picker open before a pause + load is closed by the load and frees the modal gate
+                r.save.picker.Open("Test bench", s);
+                s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 1));
+                Check("C1-A #7: ApplyInPlace closes the save picker and frees the modal gate", !r.save.picker.IsOpen && !g.UiModal, "open=" + r.save.picker.IsOpen + " modal=" + g.UiModal);
+                // #7: pockets / inspect force-close
+                r.it.pockets.Open(); r.it.pockets.ForceClose();
+                Check("C1-A #7: pockets ForceClose frees the gate at once", !r.it.pockets.IsOpen && !g.PocketsOpen, "pocketsOpen=" + g.PocketsOpen);
+
+                // #12: a story lock does not survive a load or a new game
+                g.PhoneLocked = true; s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 1));
+                bool afterLoad = g.PhoneLocked;
+                g.PhoneLocked = true; s.NewGame();
+                Check("C1-A #12: PhoneLocked reset by a load and by New Game", !afterLoad && !g.PhoneLocked, afterLoad + "/" + g.PhoneLocked);
+
+                // #9: New Game -> "not saved yet"; the timed autosave writes after N minutes of free play only
+                Check("C1-A #9: after New Game the pause line says not saved yet", s.LastSavedLabel() == "", "'" + s.LastSavedLabel() + "'");
+                set.autosaveMinutes = 5;
+                SaveSystem.Delete(SaveKind.Auto, 0); SaveSystem.Delete(SaveKind.Auto, 1);
+                g.SetPhone(PhoneState.Use); s.TickAutosaveTimer(400f); g.SetPhone(PhoneState.Down);
+                bool noneWhileBusy = !SaveSystem.Info(SaveKind.Auto, 0).exists && s.AutosaveTimer == 0f;
+                s.TickAutosaveTimer(299f);
+                bool notYet = !SaveSystem.Info(SaveKind.Auto, 0).exists;
+                s.TickAutosaveTimer(2f);
+                bool written = SaveSystem.Info(SaveKind.Auto, 0).exists;
+                Check("C1-A #9: timed autosave (5 min) counts free play only and writes on time", noneWhileBusy && notYet && written, noneWhileBusy + "/" + notYet + "/" + written);
+                Check("C1-A #9: pause line follows this run's save", s.LastSavedLabel().Contains("Autosave"), s.LastSavedLabel());
+                var newest = SaveSystem.Newest();
+                Check("C1-A #9: Continue = newest save of any kind (the autosave just written)", newest != null && newest.kind == SaveKind.Auto && newest.slot == 0, newest != null ? newest.Title : "none");
+                set.autosaveMinutes = 0; s.TickAutosaveTimer(10000f);
+                Check("C1-A #9: autosave timer off at 0", s.AutosaveTimer == 0f, s.AutosaveTimer);
+
+                // #15: header cache: unchanged files are not parsed again; a write is seen at once
+                var i1 = SaveSystem.Info(SaveKind.Manual, 1); var i2 = SaveSystem.Info(SaveKind.Manual, 1);
+                s.WriteManual(1, "C1A-2", false);
+                var i3 = SaveSystem.Info(SaveKind.Manual, 1);
+                Check("C1-A #15: save header cache (same object until the file changes)", ReferenceEquals(i1, i2) && !ReferenceEquals(i2, i3) && i3.header.placeName == "C1A-2", i3.header.placeName);
+            }
+            finally
+            {
+                set.autosaveMinutes = autoMin0;
+                SetConsoleOpen(false);
+                if (g.Mode != GameMode.Playing) g.SetMode(GameMode.Playing);
+                g.SetPhone(PhoneState.Down); g.SetUiModal(false);
+            }
         }
 
         // ================================================================== play mode in batch

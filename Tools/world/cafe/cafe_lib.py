@@ -207,11 +207,15 @@ class MB:
 
 
 # ------------------------------------------------------------------------------------------------ primitives
+RECORD = None          # cafe_clearance.py sets a list here to log every box / sign quad (wall-hung overlap test, review D2)
+
 def box(mb, x0, x1, y0, y1, z0, z1, mat, skip=(), uvscale=1.0, mats=None):
     """Axis box. skip: subset of 'xXyYzZ' (x = -x face, X = +x face ...). mats: optional dict face-letter -> material."""
     if x1 < x0: x0, x1 = x1, x0
     if y1 < y0: y0, y1 = y1, y0
     if z1 < z0: z0, z1 = z1, z0
+    if RECORD is not None:
+        RECORD.append(("box", id(mb), (x0, x1, y0, y1, z0, z1), mat))
     faces = {
         "x": ([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], (-1, 0, 0)),
         "X": ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 0, 0)),
@@ -325,3 +329,34 @@ def wall_with_holes(mb, axis, c, a0, a1, z0, z1, holes, t, mat, mat_b=None, cap_
         mb.poly_n([P(a, z0, h0), P(a, z0, h1), P(a, z1, h1), P(a, z1, h0)], n, cap_mat)
     if top:
         mb.poly_n([P(a0, z1, h0), P(a1, z1, h0), P(a1, z1, h1), P(a0, z1, h1)], (0, 0, 1), cap_mat)
+
+
+def rod(mb, p0, p1, r, mat, n=6):
+    """Prism of radius r between two arbitrary points (a leaning umbrella, a stair stringer, a strut)."""
+    d = sub(p1, p0)
+    L = math.sqrt(dot(d, d))
+    if L < 1e-6:
+        return
+    w = mul(d, 1.0 / L)
+    a = (0, 0, 1) if abs(w[2]) < 0.9 else (1, 0, 0)
+    u = norm(cross(w, a))
+    v = cross(w, u)
+    ring = lambda p, i: add(p, add(mul(u, r * math.cos(2 * math.pi * i / n)), mul(v, r * math.sin(2 * math.pi * i / n))))
+    for i in range(n):
+        q = [ring(p0, i), ring(p0, i + 1), ring(p1, i + 1), ring(p1, i)]
+        c = mul(add(ring(p0, i), ring(p0, i + 1)), 0.5)
+        mb.poly_n(q, sub(c, p0), mat)
+    mb.poly_n([ring(p0, i) for i in range(n)], mul(w, -1), mat)
+    mb.poly_n([ring(p1, i) for i in range(n)], w, mat)
+
+
+def slab(mb, pts2, z0, z1, mat):
+    """Vertical prism over a convex 2D polygon (x, y) from z0 to z1 (stair stringers seen side-on, wedges)."""
+    n = len(pts2)
+    mb.poly_n([(x, y, z1) for (x, y) in pts2], (0, 0, 1), mat)
+    mb.poly_n([(x, y, z0) for (x, y) in pts2], (0, 0, -1), mat)
+    cx = sum(p[0] for p in pts2) / n
+    cy = sum(p[1] for p in pts2) / n
+    for i in range(n):
+        (ax, ay), (bx, by) = pts2[i], pts2[(i + 1) % n]
+        mb.poly_n([(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], ((ax + bx) / 2 - cx, (ay + by) / 2 - cy, 0), mat)

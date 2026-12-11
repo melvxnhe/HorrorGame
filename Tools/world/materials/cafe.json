@@ -253,6 +253,86 @@
    1
   ]
  },
+ "IW_Cafe_CeramicBrown": {
+  "albedo": null,
+  "color": [
+   0.42,
+   0.26,
+   0.15
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cup wall: tenmoku brown",
+  "smoothness": 0.75,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_CeramicCobalt": {
+  "albedo": null,
+  "color": [
+   0.2,
+   0.3,
+   0.62
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cup wall: cobalt",
+  "smoothness": 0.8,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_CeramicCream": {
+  "albedo": null,
+  "color": [
+   0.93,
+   0.86,
+   0.7
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cup wall: cream glaze",
+  "smoothness": 0.75,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_CeramicGreen": {
+  "albedo": null,
+  "color": [
+   0.38,
+   0.52,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cup wall: celadon green",
+  "smoothness": 0.75,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_Checker": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Checker/Cafe_Checker_Color.png",
   "color": [
@@ -272,6 +352,25 @@
   "tiling": [
    0.833333,
    0.833333
+  ]
+ },
+ "IW_Cafe_Coffee": {
+  "albedo": null,
+  "color": [
+   0.16,
+   0.08,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Cafe_Coir": {
@@ -373,23 +472,23 @@
   ]
  },
  "IW_Cafe_ExtMosaic": {
-  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_AntiSlip/Cafe_AntiSlip_Color.png",
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Mosaic/Cafe_Mosaic_Color.png",
   "color": [
-   0.92,
-   0.92,
-   0.9
+   1,
+   1,
+   1
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
-  "normal": null,
-  "note": "upper floor white mosaic tile (grid of the anti-slip texture, desaturated by the colour)",
-  "smoothness": 0.3,
+  "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Mosaic/Cafe_Mosaic_Normal.png",
+  "note": "upper floors: 1979 ivory 45 x 95 mm 二丁掛 tile, own texture Cafe_Mosaic (albedo mean 0.83), 0.6 m repeat (review F2)",
+  "smoothness": 0.45,
   "tiling": [
-   2.0,
-   2.0
+   1.666667,
+   1.666667
   ]
  },
  "IW_Cafe_ExtPlaster": {
@@ -410,6 +509,26 @@
   "tiling": [
    0.5,
    0.5
+  ]
+ },
+ "IW_Cafe_Extra": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "extra atlas, unlit: valance, prints, posters, calendar, allergen chart, QR, umbrella bags",
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Cafe_FabricBrown": {
@@ -466,6 +585,26 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_FoodBlue": {
+  "albedo": null,
+  "color": [
+   0.25,
+   0.55,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "blue cream soda sample",
+  "smoothness": 0.8,
   "tiling": [
    1,
    1
@@ -892,6 +1031,50 @@
    1
   ]
  },
+ "IW_Cafe_LightSensor": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.1,
+   1.06,
+   1.0
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "corridor motion-sensor bulkhead (Realtime light cafe_corr_sensor): lit in the open scenes, dark at night until the game switches it",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightSensor_Night": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightSensor (dark)",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightStrip": {
   "albedo": null,
   "color": [
@@ -1061,6 +1244,30 @@
    1
   ]
  },
+ "IW_Cafe_Monitor": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.6,
+   0.62,
+   0.66
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "staff-room CCTV monitor, 4-split, always on (review D6)",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_OakLight": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_OakLight/Cafe_OakLight_Color.png",
   "color": [
@@ -1158,6 +1365,26 @@
   "normal": null,
   "note": "night state of IW_Cafe_PastryLight (dark)",
   "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PhonePink": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.52,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "generic pink rotary phone (no logo, review B7)",
+  "smoothness": 0.55,
   "tiling": [
    1,
    1
@@ -1621,6 +1848,50 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_TV": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.75,
+   0.75,
+   0.75
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "sofa-corner TV, a static baseball frame (review B7); dark at night (a hook for a later 'TV left on' beat)",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_TV_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_TV (dark)",
+  "smoothness": 0.6,
   "tiling": [
    1,
    1

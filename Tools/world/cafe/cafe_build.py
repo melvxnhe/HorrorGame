@@ -10,6 +10,7 @@ Writes:
   Assets/Iwatsuki/Art/Kit/Cafe_*.fbx               kit pieces (own origin, front -Y; cafe_kits.py)
   Tools/world/materials/cafe.json                  the IW_Cafe_* registry entries a mesh uses, plus their _Night states
   Assets/Game/Content/cafe.json                    interactables, props, lights, probes (cafe_place.py) for GameAssembler.Cafe
+  Captures/world/cafe_clearance.png                the walk-path clearance map (cafe_clearance.py, run after the content; review D1)
   --preview: Captures/world/cafe_*.png             Blender renders (cafe_preview.py)
 The layout patch (Tools/world/cafe/cafe_layout.py) and Tools/world/blender/buildings.py run before this script.
 """
@@ -162,6 +163,14 @@ def main():
     c = write_content(items)
     log("content: %s (%d interactables, %d props, %d lights, %d light probes)" % (
         os.path.relpath(CONTENT_OUT, REPO), len(c["interactables"]), len(c["props"]), len(c["lights"]), len(c["lightProbes"])))
+    # review D1: the walk-path clearance check (cafe_clearance.py, its own process: it rebuilds the meshes with the box recorder on)
+    cr = subprocess.run([sys.executable, os.path.join(HERE, "cafe_clearance.py"), "--png"], capture_output=True, text=True)
+    for ln in cr.stdout.splitlines():
+        if ln.startswith(("[clearance]", "  FAIL", "  INFO")) or "PASS" in ln:
+            log(ln)
+    report["clearance_ok"] = cr.returncode == 0
+    if cr.returncode != 0:
+        log("WARNING: clearance check FAILED (exit %d) %s" % (cr.returncode, cr.stderr.strip()[-400:]))
     total = sum(v["tris"] for v in report["chunks"].values())
     log("total chunk tris %d, kit tris %d, %.1f s" % (total, sum(report["kits"].values()), time.time() - t0))
     with open("/tmp/cafe_build_report.json", "w", encoding="utf-8") as f:

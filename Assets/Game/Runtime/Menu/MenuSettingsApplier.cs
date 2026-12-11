@@ -1,6 +1,6 @@
 // MenuSettingsApplier.cs  -  turns GameSettings into engine state (Phase C menus, PLAN C5; RESEARCH_MENUS C.5). Listens to
 // GameSettings.Changed (every option row raises it live) and applies only what changed:
-//   * Display: Screen.SetResolution + FullScreenMode (not in the Editor), V-Sync, frame cap, quality (shadow resolution / distance and
+//   * Display: Screen.SetResolution + FullScreenMode (not in the Editor; at the first boot and on a change only, C1-A #10), V-Sync, frame cap, quality (shadow resolution / distance and
 //     texture size only; AO, bloom and every look setting stay, §4.1, §10.5), brightness = FtfRecipeLook.UserBrightness (DECISIONS C-2),
 //     reduce screen effects = FtfRecipeLook.ReduceScreenEffects (C-4).
 //   * Audio: the seven exposed mixer parents (S§2.1) at dB = 20 log10(v), 0 % = -80 dB (GameSettings.SliderToDb); snapshots never touch
@@ -42,7 +42,11 @@ namespace Game
         readonly List<FtfSubtitle> subtitles = new List<FtfSubtitle>();
         readonly Dictionary<FtfSubtitle, MenuSubtitleBox> boxes = new Dictionary<FtfSubtitle, MenuSubtitleBox>();
         bool focused = true;
-        string lastDisplay, lastSubs, lastMic;
+        string lastSubs, lastMic;
+        // display mode once per process (C1-A #10): set at the first boot and when the player changes it, never again on a scene load
+        // (each Return to title / cross-scene load re-enables this component; on exclusive fullscreen a set is a mode switch)
+        static string lastDisplay;
+        static bool displayBooted;
         int lastCardSpeed = -1;
         MenuMonoDownmix mono;
 
@@ -123,7 +127,8 @@ namespace Game
         void ApplyDisplay(GameSettings s, bool force)
         {
             string key = s.resolutionWidth + "x" + s.resolutionHeight + "/" + s.windowMode;
-            if ((force || key != lastDisplay) && !Application.isEditor)
+            bool first = !displayBooted; displayBooted = true;
+            if ((first || key != lastDisplay) && !Application.isEditor)
             {
                 int w = s.resolutionWidth, h = s.resolutionHeight;
                 if (w <= 0 || h <= 0) { w = Display.main.systemWidth; h = Display.main.systemHeight; }

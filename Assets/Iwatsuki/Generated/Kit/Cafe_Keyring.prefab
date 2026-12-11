@@ -116,6 +116,18 @@ PrefabInstance:
       propertyPath: m_ReceiveGI
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b4773ef544eccb4ce979feb971fad3d5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b3a6f354d483be3b98eccea7497acbce, type: 2}
+    - target: {fileID: -7511558181221131132, guid: b4773ef544eccb4ce979feb971fad3d5, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b30e1ffeddce7018caafe56bef0a48c2, type: 2}
+    - target: {fileID: -7511558181221131132, guid: b4773ef544eccb4ce979feb971fad3d5, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 61b8ebdc26dce5375a23a120a87297b9, type: 2}
     - target: {fileID: 919132149155446097, guid: b4773ef544eccb4ce979feb971fad3d5, type: 3}
       propertyPath: m_Name
       value: Cafe_Keyring

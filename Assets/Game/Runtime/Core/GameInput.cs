@@ -13,6 +13,8 @@ namespace Game
         public static InputActionAsset Asset { get { Ensure(); return asset; } }
 
         public static InputAction Move, Look, Sprint, Crouch, Interact, Phone, App1, App2, App3, Pockets, Read, Back, Pause, Zoom, Drag;
+        /// <summary>Gamepad shoulders: previous / next phone app (review C1-A #3). May be null with an older asset.</summary>
+        public static InputAction AppPrev, AppNext;
         public static InputActionMap PlayerMap, UiMap;
 
         public static void Ensure()
@@ -28,6 +30,7 @@ namespace Game
             Interact = PlayerMap["Interact"]; Phone = PlayerMap["Phone"]; App1 = PlayerMap["App1"]; App2 = PlayerMap["App2"]; App3 = PlayerMap["App3"];
             Pockets = PlayerMap["Pockets"]; Read = PlayerMap["Read"]; Back = PlayerMap["Back"]; Pause = PlayerMap["Pause"];
             Zoom = PlayerMap["Zoom"]; Drag = PlayerMap["Drag"];
+            AppPrev = PlayerMap.FindAction("AppPrev"); AppNext = PlayerMap.FindAction("AppNext");
             asset.Enable();
         }
 
@@ -52,6 +55,33 @@ namespace Game
             string s = a.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
             return string.IsNullOrEmpty(s) ? a.name : s;
         }
+
+        // ---- last used device (review C1-A #3): the phone shows a selection frame and selects buttons only for a pad player
+        static int trackedFrame = -1;
+        static bool padActive;
+
+        /// <summary>True when the gamepad was the last device used (a stick, the d-pad or a button); a mouse move or click, or any
+        /// key, sets it back to false. Polled once per frame, no allocation.</summary>
+        public static bool PadActive
+        {
+            get
+            {
+                if (trackedFrame == Time.frameCount) return padActive;
+                trackedFrame = Time.frameCount;
+                var gp = Gamepad.current;
+                if (gp != null && (gp.leftStick.ReadValue().sqrMagnitude > 0.16f || gp.rightStick.ReadValue().sqrMagnitude > 0.16f || gp.dpad.ReadValue().sqrMagnitude > 0.25f
+                    || gp.buttonSouth.isPressed || gp.buttonEast.isPressed || gp.buttonWest.isPressed || gp.buttonNorth.isPressed
+                    || gp.leftShoulder.isPressed || gp.rightShoulder.isPressed || gp.leftTrigger.ReadValue() > 0.3f || gp.rightTrigger.ReadValue() > 0.3f
+                    || gp.startButton.isPressed || gp.selectButton.isPressed)) { padActive = true; return true; }
+                var m = Mouse.current; var k = Keyboard.current;
+                if ((m != null && (m.delta.ReadValue().sqrMagnitude > 9f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > 0.01f))
+                    || (k != null && k.anyKey.wasPressedThisFrame)) padActive = false;
+                return padActive;
+            }
+        }
+
+        /// <summary>True when `a` is driven by a gamepad control right now.</summary>
+        public static bool FromPad(InputAction a) { return a != null && a.activeControl != null && a.activeControl.device is Gamepad; }
 
         /// <summary>Mouse-look delta in degrees this frame (sensitivity, invert from settings; §8.1 unsmoothed by default).</summary>
         public static Vector2 LookDegrees()

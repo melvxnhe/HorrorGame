@@ -117,6 +117,14 @@ namespace Game
             GameState.NewGame(sceneKey, 18 * 60 + 40);
         }
 
+        /// <summary>Asks the scene's SaveSystem for an autosave (written now, or at the next allowed frame). Direct call: the class is final.</summary>
+        public static void RequestAutosave(string place)
+        {
+            var s = GameRoot.I != null ? GameRoot.I.Saves as SaveSystem : null;
+            if (s == null) s = SaveSystem.Instance;
+            if (s != null) s.RequestAutosave(place ?? "");
+        }
+
         /// <summary>"4 min ago (Autosave)"; empty when nothing was saved.</summary>
         public static string LastSavedLabel()
         {

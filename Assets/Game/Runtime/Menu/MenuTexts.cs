@@ -41,6 +41,12 @@ namespace Game
                 : "Unsaved progress since the last save (" + lastSavedLabel + ") will be lost.";
         }
 
+        /// <summary>Keep / Revert box after a resolution or window-mode change (review C1-A #10).</summary>
+        public static string DisplayKeep(int seconds)
+        {
+            return "Keep these display settings?\nThey go back in " + seconds + " s if you do not answer.";
+        }
+
         public const string NoticesHeading = "NOTICES";
         public const string CreditsHeading = "CREDITS";
         public const string CreditsBody =

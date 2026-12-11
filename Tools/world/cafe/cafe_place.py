@@ -75,14 +75,18 @@ def interactables():
         return d
 
     # ---- hinged doors (CD§7)
-    door("cafe_door_staff", "Cafe_Door_Staff", 3.72, YS, (1, 0), (0, 1), note="floor -> staff corridor, swings into the corridor")
-    door("cafe_door_kitchen", "Cafe_Door_Plain", C.X_KITCHEN_E, 11.02, (0, 1), (1, 0), note="corridor -> kitchen, swings into the corridor")
-    door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, 11.83, (0, -1), (1, 0), note="corridor -> staff room, swings into the staff room")
-    door("cafe_door_back", "Cafe_Door_Back", 4.58, Y1 + C.WALL_T / 2, (-1, 0), (0, 1), locked=True, keyItemId="back_door_key",
-         lockedPrompt="Locked", note="back door to the side passage; key in locker 3 (items.json back_door_key)")
+    # review D1: the corridor stays clear. The staff door swings both ways (away from the player), the kitchen door slides along
+    # the corridor wall, the staff-room door opens into the staff room, the back door opens into the yard on its NE jamb so its
+    # open leaf does not stand in the way to the side passage.
+    door("cafe_door_staff", "Cafe_Door_Staff", C.STAFF_DOOR_X0 + 0.01, YS, (1, 0), (0, 1), fields={"swingBothWays": True},
+         note="floor <-> staff corridor; a swing door (swingBothWays): opens away from the player")
+    door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0),
+         note="corridor -> staff room (y 11.55-12.40), swings into the staff room")
+    door("cafe_door_back", "Cafe_Door_Back", C.BACK_DOOR_X0 + 0.01, Y1 + C.WALL_T / 2, (1, 0), (0, 1), locked=True, keyItemId="back_door_key",
+         lockedPrompt="Locked", note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)")
     door("cafe_door_wc", "Cafe_Door_WC", 8.32, C.Y_TOILET_LOBBY, (1, 0), (0, 1), note="standard WC, swings into the WC")
-    door("cafe_door_upstairs", "Cafe_Door_Plain", C.X_CORR_E - PT / 2 - 0.022, 12.72, (0, 1), (-1, 0), locked=True, keyItemId="",
-         lockedPrompt="Locked", note="stair door to the upper office (not modelled): always locked, no key in this phase")
+    door("cafe_door_upstairs", "Cafe_Door_Upper", C.UPPER_DOOR_X1, C.DEPTH + 0.03, (-1, 0), (0, 1), hz=C.FLOOR2, locked=True, keyItemId="",
+         lockedPrompt="Locked", note="upper-floor office door on the external stair's landing (review A4; office not modelled): always locked")
     door("cafe_gate_side", "Cafe_Gate_Side", 13.40, 0.25, (-1, 0), (0, 1), hz=0.0, hz_street=True,
          note="side-passage gate (CD§2); unlocked, closed at start in every scene")
     # ---- lockers 1-6 (CD§3.3, §7): hinge on the +x side, the door swings out towards the room (-y)
@@ -101,6 +105,11 @@ def interactables():
     door("cafe_fridge_kitchen", "Cafe_Fridge_Door_Tall", 1.02, 11.98, (0, -1), (1, 0), hz=0.06, note="kitchen 2-door fridge, right door")
 
     # ---- sliding
+    ymid = (C.Y_SIDE_DOOR0 + C.Y_SIDE_DOOR1) / 2
+    it.append({"id": "cafe_door_kitchen", "type": "DoorSliding", "kit": "Cafe_Door_Slide", "local": [C.X_CORR0 + 0.025, ymid, 0.01],
+               "pos": U(C.X_CORR0 + 0.025, ymid, 0.01), "facing": B(1, 0), "openOffset": wvec(0, 1, scale=0.88),
+               "locked": False, "keyItemId": "", "verb": "Use",
+               "note": "corridor -> kitchen (review D1): sliding leaf on the corridor face, parks towards the back door (y 12.4-13.3)"})
     it.append({"id": "cafe_door_wc_acc", "type": "DoorSliding", "kit": "Cafe_Door_WCSlide", "local": [10.65, C.Y_TOILET_LOBBY - PT / 2 - 0.022, 0.01],
                "pos": U(10.65, C.Y_TOILET_LOBBY - PT / 2 - 0.022, 0.01), "facing": C.F_STREET, "openOffset": wvec(-1, 0, scale=0.95),
                "locked": False, "keyItemId": "", "verb": "Use", "note": "accessible WC, slides NE along the lobby wall"})
@@ -123,13 +132,14 @@ def interactables():
                    "pos": U(0.675, y, 0.56), "facing": B(1, 0), "openOffset": wvec(1, 0, scale=0.32), "verb": "Open",
                    "note": ("cutlery", "napkins", "paper filters")[k]})
 
-    # ---- switches (CD§7: 3 switches by the staff door, Mixed lights 1-3)
+    # ---- switches (CD§7: 3 switches, Mixed lights 1-3; review A6: on the corridor side just past the staff door, x 4.70 face).
+    # Night: closed and dark, every switch starts off (CD§6 night route: back door -> corridor -> switches).
     for k in range(3):
-        x = 3.15 + k * 0.1
-        it.append({"id": "cafe_switch_%d" % (k + 1), "type": "LightSwitch", "kit": "Cafe_Switch", "local": [x, YS - PT / 2 - 0.012, 1.19],
-                   "pos": U(x, YS - PT / 2 - 0.012, 1.19), "facing": C.F_STREET, "on": True, "lights": ["mixed_%d" % (k + 1)],
+        y = 10.85 + k * 0.1
+        it.append({"id": "cafe_switch_%d" % (k + 1), "type": "LightSwitch", "kit": "Cafe_Switch", "local": [C.X_CORR1 - 0.012, y, 1.19],
+                   "pos": U(C.X_CORR1 - 0.012, y, 1.19), "facing": B(-1, 0), "on": True, "lights": ["mixed_%d" % (k + 1)],
                    "fixtures": [["fix_strip"], ["fix_kitchen_1", "fix_kitchen_2"], ["fix_staff"]][k], "verb": "Use",
-                   "note": ("bar strip", "kitchen", "staff room")[k]})
+                   "night": {"on": False}, "note": ("bar strip", "kitchen", "staff room")[k]})
 
     # ---- save point
     it.append({"id": "cafe_save_bench", "type": "SavePoint", "kit": "Cafe_Bench_Staff", "local": [7.56, 12.15, 0.0], "pos": U(7.56, 12.15, 0.0),
@@ -137,38 +147,40 @@ def interactables():
                "note": "bench along the toilet wall (its length along local y)"})
 
     # ---- readables (Inspectable, English transcript on R; texts are our own placeholders)
-    it.append({"id": "cafe_shift_board", "type": "Inspectable", "kit": "Cafe_Board_Shift", "local": [C.X_CORR_E + PT / 2, 12.25, 1.25],
-               "pos": U(C.X_CORR_E + PT / 2, 12.25, 1.25), "facing": B(1, 0), "verb": "Read",
+    # review D2: shift board on the west wall past the door (y 12.55-13.17); notice board on the toilet-side wall above the bench
+    xs = C.X_STAFF_E - PT / 2
+    it.append({"id": "cafe_shift_board", "type": "Inspectable", "kit": "Cafe_Board_Shift", "local": [C.X_CORR_E + PT / 2, 12.86, 1.25],
+               "pos": U(C.X_CORR_E + PT / 2, 12.86, 1.25), "facing": B(1, 0), "verb": "Read",
                "title": "シフト表  Shift rota",
-               "transcript": "Shift rota for the week. Manager Saeki; staff Miyashita, Higashi, Onodera, Hori, and a last line \"(new)\" - you. "
-                             "Early 6:30-15:00, middle 10:00-19:00, late 14:00-21:45. Obon (13-16 August): open 10:00-19:00 only. "
-                             "Changes: ask the manager. (placeholder)"})
-    it.append({"id": "cafe_notice_board", "type": "Inspectable", "kit": "Cafe_Board_Notice", "local": [C.X_CORR_E + PT / 2, 12.95, 1.25],
-               "pos": U(C.X_CORR_E + PT / 2, 12.95, 1.25), "facing": B(1, 0), "verb": "Read",
+               "transcript": "Shift rota, August, week 3 (10-16 Aug). Manager Saeki; staff Miyashita, Higashi, Onodera, Hori, and a last line "
+                             "\"(new)\" - you: late, late, off, B, B, off, B. Early 6:30-15:00, middle 10:00-19:00, late 14:00-21:45. "
+                             "Obon (13-16 August): short hours 10:00-19:00, shifts A 9:30-15:00 and B 13:00-19:45. (placeholder)"})
+    it.append({"id": "cafe_notice_board", "type": "Inspectable", "kit": "Cafe_Board_Notice", "local": [xs, 12.15, 1.25],
+               "pos": U(xs, 12.15, 1.25), "facing": B(-1, 0), "verb": "Read",
                "title": "連絡ボード  Notice board",
                "transcript": "Four pinned notes. Sales target this month: 6.2 million yen, +4% on last month, 30 cream sodas a day. "
                              "Hygiene: wash hands every hour, log the fridge temperatures morning and evening, call in sick before your shift. "
                              "Lost property: a long black umbrella (8/9), a blue handkerchief (8/11), a paperback (8/12), kept in the box in "
-                             "the staff room. Rubbish days: burnable Mon/Thu, recycling Wed, bottles and cans Fri, cardboard tied up out back. (placeholder)"})
-    it.append({"id": "cafe_staff_notice", "type": "Inspectable", "kit": "Cafe_Paper_Notice", "local": [C.X_CORR_E + PT / 2 + 0.02, 12.78, 1.42],
-               "pos": U(C.X_CORR_E + PT / 2 + 0.02, 12.78, 1.42), "facing": B(1, 0), "verb": "Read", "canKeep": True, "itemId": "staff_notice",
+                             "the staff room. Rubbish: the contractor collects Mon/Wed/Fri, out in the stocker behind the shop by 8 a.m.; cardboard on Thursdays, tied; used oil in a can, separately. (placeholder)"})
+    it.append({"id": "cafe_staff_notice", "type": "Inspectable", "kit": "Cafe_Paper_Notice", "local": [xs - 0.02, 12.36, 1.42],
+               "pos": U(xs - 0.02, 12.36, 1.42), "facing": B(-1, 0), "verb": "Read", "canKeep": True, "itemId": "staff_notice",
                "title": "スタッフへのお知らせ  Staff notice", "transcript": "@items", "note": "pinned over the board; keepable (items.json staff_notice)"})
-    it.append({"id": "cafe_closing_list", "type": "Inspectable", "kit": "Cafe_Clipboard", "local": [2.8, YS - PT / 2, 1.3],
-               "pos": U(2.8, YS - PT / 2, 1.3), "facing": C.F_STREET, "verb": "Read",
+    it.append({"id": "cafe_closing_list", "type": "Inspectable", "kit": "Cafe_Clipboard", "local": [C.X_CORR1, 11.33, 1.15],
+               "pos": U(C.X_CORR1, 11.33, 1.15), "facing": B(-1, 0), "verb": "Read",
                "title": "閉店作業チェックリスト  Closing checklist",
                "transcript": "Closing checklist. 1 A-board inside, plaque to CLOSED. 2 Showcase food into the fridge. 3 Backflush the "
                              "espresso machine, soak the portafilters. 4 Clean the grinders. 5 Siphon cloth filters into water, in the fridge. "
                              "6 Drain the dishwasher, clean its filter. 7 Wipe tables, chairs up, clean the floor. 8 Check the toilets, refill paper. "
-                             "9 Sort the rubbish, take it out back. 10 Close the till, daily report, cash to the safe. 11 Gas valve, fridges, "
-                             "lock the back door. 12 Lights off, set the alarm, shutters down. (placeholder)"})
+                             "9 Sort the rubbish, out to the stocker. 10 Close the till, daily report, cash to the safe. 11 Gas valve, "
+                             "fridge temperatures. 12 Shutters down, lights off. 13 Set the alarm, lock the back door. (placeholder)"})
     it.append({"id": "cafe_newspaper", "type": "Inspectable", "kit": "Cafe_Newspaper", "local": [10.75, 8.95, 0.42], "pos": U(10.75, 8.95, 0.42),
-               "facing": B(-1, 0), "verb": "Read", "title": "埼玉地域新報（見本・架空）  Local newspaper",
-               "transcript": "A local paper (made-up masthead, marked as a sample). Obon traffic on Route 122, a heat warning, the "
+               "facing": B(-1, 0), "verb": "Read", "title": "埼玉地域新報  Local newspaper",
+               "transcript": "A local paper, Tuesday 11 August. Obon traffic on Route 122, a heat warning, the "
                              "Iwatsuki doll festival dates. (placeholder)"})
     it.append({"id": "cafe_menu", "type": "Inspectable", "kit": "Cafe_MenuBooklet", "local": [11.55, 3.25, 1.0], "pos": U(11.55, 3.25, 1.0),
                "facing": B(1, 0), "verb": "Read", "title": "メニュー  Menu",
-               "transcript": "Blend coffee 480 yen, siphon coffee 580, café latte 520, cream soda 600, Napolitan 850, pizza toast 700. "
-                             "Morning set until 11:00. (placeholder)"})
+               "transcript": "Blend coffee 380 / 430 / 480 yen, siphon coffee 580, café latte 450, cream soda 650, Napolitan 980, "
+                             "pizza toast 680. Morning set 7:00-11:00: toast and a boiled egg for the price of the drink. (placeholder)"})
     # ---- pickables (PickupItem, items.json)
     it.append({"id": "cafe_apron", "type": "PickupItem", "kit": "Cafe_Apron", "local": [6.65, Y1 - 0.25, 0.78], "pos": U(6.65, Y1 - 0.25, 0.78),
                "facing": C.F_STREET, "itemId": "apron", "inspectFirst": True, "verb": "Use", "note": "hangs in locker 3, below the shelf"})
@@ -203,14 +215,14 @@ def props():
 
     # ---- chairs: day / evening on the floor, night upside down on the tables (CD§6)
     chairs = []      # (kit, table centre, table half-depth along d, d (unit local dir table -> chair), lateral sign)
-    for (tx, ty) in ((4.9, 3.0), (6.9, 3.0), (4.9, 5.2), (6.9, 5.2)):
+    for (tx, ty) in C.TWO_TOPS:
         chairs.append(("Cafe_Chair_Bentwood", (tx, ty), 0.3, (0, -1), -1))
         chairs.append(("Cafe_Chair_Bentwood", (tx, ty), 0.3, (0, 1), 1))
     for (dx, dy, lat) in ((-1, 0, -1), (1, 0, 1)):
         for oy in (-0.3, 0.3):
-            chairs.append(("Cafe_Chair_Plywood", (8.9, 5.0 + oy), 0.375, (dx, dy), lat if oy < 0 else -lat))
-    for k, tx in enumerate((3.7, 5.2, 6.7)):
-        chairs.append(("Cafe_Chair_Bentwood" if k == 1 else "Cafe_Chair_Plywood", (tx, 1.1), 0.3, (0, 1), 1))
+            chairs.append(("Cafe_Chair_Plywood", (C.FOUR_TOP[0], C.FOUR_TOP[1] + oy), 0.375, (dx, dy), lat if oy < 0 else -lat))
+    for k, (tx, ty) in enumerate(C.BANQ_TABLES):
+        chairs.append(("Cafe_Chair_Bentwood" if k == 1 else "Cafe_Chair_Plywood", (tx, ty), 0.3, (0, 1), 1))
     for n, (kit, (tx, ty), hd, (dx, dy), lat) in enumerate(chairs):
         f = B(-dx, -dy)                                             # the sitter looks at the table
         cx, cy = tx + dx * (hd + 0.22), ty + dy * (hd + 0.22)
@@ -224,8 +236,14 @@ def props():
 
     # ---- street side
     P("aboard", "Cafe_ABoard", 6.2, -0.6, -C.FFL + 0.15, C.F_STREET, scenes=OPEN)          # on the pavement (top 0.15)
-    P("plaque_open", "Cafe_Plaque_Open", 9.95, 0.15, 1.98, C.F_STREET, scenes=OPEN)
-    P("plaque_closed", "Cafe_Plaque_Closed", 9.95, 0.15, 1.98, C.F_STREET, scenes=["night"])
+    # review A7: the plaque hangs on a cord from the door head, inside the outer leaf's track (y 0.24), seen through the door glass
+    P("plaque_open", "Cafe_Plaque_Open", 11.0, 0.24, 2.29, C.F_STREET, scenes=OPEN)
+    P("plaque_closed", "Cafe_Plaque_Closed", 11.0, 0.24, 2.29, C.F_STREET, scenes=["night"])
+    # summer street dressing (review B7): two のぼり on the pavement, a 氷 flag under the awning, a 風鈴 at the door (open scenes)
+    P("nobori_morning", "Cafe_Nobori_Morning", 2.4, -0.75, -C.FFL + 0.15, C.F_STREET, scenes=OPEN)
+    P("nobori_soda", "Cafe_Nobori_Soda", 7.55, -0.75, -C.FFL + 0.15, C.F_STREET, scenes=OPEN)
+    P("kori_flag", "Cafe_KoriFlag", 1.6, -0.97, 2.4, C.F_STREET, scenes=OPEN)
+    P("furin", "Cafe_Furin", 11.75, -0.22, C.FASCIA0, C.F_STREET, scenes=OPEN)
     P("shutter_front", "Cafe_Shutter_Front", 6.0, -0.035, 0.0, C.F_STREET, scenes=["night"])
     P("shutter_side", "Cafe_Shutter_Side", C.WIDTH + 0.12, 4.5, 0.12, C.F_SW, scenes=["night"])
     # ---- night floor: wet strips and the caution sign (CD§6)
@@ -237,6 +255,8 @@ def props():
     P("fix_kitchen_1", "Cafe_Fixture_Panel", 1.25, 11.55, C.CEIL_LOW, C.F_STREET)
     P("fix_kitchen_2", "Cafe_Fixture_Panel", 2.45, 12.9, C.CEIL_LOW, C.F_STREET)
     P("fix_staff", "Cafe_Fixture_Panel", 6.3, 12.2, C.CEIL_LOW, C.F_STREET)
+    # corridor motion-sensor bulkhead (review D5): its Realtime light is cafe_corr_sensor
+    P("fix_corr_sensor", "Cafe_Fixture_Sensor", 4.15, 12.2, C.CEIL_LOW, C.F_STREET)
     # ---- the kitchen fridge's left door (static; the right one is cafe_fridge_kitchen)
     f, _ = hinge((0, 1), (1, 0))
     P("fridge_kitchen_left", "Cafe_Fridge_Door_Tall", 1.02, 10.82, 0.06, f)
@@ -249,40 +269,58 @@ TOILET_LIGHTS = [(9.0, 11.2), (10.7, 11.2), (8.78, 12.8), (10.7, 12.8)]
 
 
 def lights():
+    """Café lights (CD§6; review D4, D5). Gamma, Built-in, baked: guest lights are Baked (evening / day scenes only); the 3 switch
+    lights are the café's only Mixed lights (every scene; at night they start switched off and bake no bounce, so the closed café
+    is dark but for the exit signs); the corridor motion-sensor light is Realtime (not Mixed: the café keeps 3 Mixed lights, and a
+    small Realtime spot with hard shadows costs one per-pixel light only where the player is). Values are first values for the
+    lead's bake (target: evening walk mean low-to-mid 20s of 255 after the x1.3 gain)."""
     L = []
 
-    def add(id_, x, y, z, color, rng, inten, mode="Baked", scenes=OPEN, kind="Point", switch=0, spot=None, **kw):
+    def add(id_, x, y, z, color, rng, inten, mode="Baked", scenes=OPEN, kind="Point", switch=0, spot=None, shadows="Soft", **kw):
         d = {"id": id_, "type": kind, "local": [x, y, z], "pos": U(x, y, z), "color": color, "range": rng, "intensity": inten,
-             "mode": mode, "scenes": scenes, "switch": switch, "shadows": "Soft"}
+             "mode": mode, "scenes": scenes, "switch": switch, "shadows": shadows}
         if spot:
             d["spotAngle"], d["direction"] = spot
         d.update(kw)
         L.append(d)
 
+    def down(angle):
+        return (angle, [0.0, -1.0, 0.0])
+
+    # 12 downlight cans (review D4): Spot straight down from just under the can, so the floor gets the light, not the ceiling
     for k, (x, y) in enumerate(DOWNLIGHTS):
-        add("down_%02d" % (k + 1), x, y, 2.88, K2700, 3.0, 0.8)
+        add("down_%02d" % (k + 1), x, y, 2.93, K2700, 4.5, 0.8, kind="Spot", spot=down(80.0))
     for k, y in enumerate((1.6, 2.95, 4.3, 5.65)):
         dv = wvec(-0.45, 0, -1.0)
         ln = math.sqrt(sum(c * c for c in dv))
-        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 1.0, kind="Spot", spot=(50.0, [round(c / ln, 4) for c in dv]))
+        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 0.9, kind="Spot", spot=(50.0, [round(c / ln, 4) for c in dv]))
     for k, y in enumerate((7.8, 8.6, 9.4)):
-        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 2.5, 0.6)
-    for k in range(3):
-        add("booth_%d" % (k + 1), 4.75 + k * 1.6 + 0.8, 9.7, 1.5, K2400, 2.8, 0.9)
+        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 2.5, 0.5)
+    for k, x in enumerate(C.BOOTH_X):
+        add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.5, K2400, 2.8, 0.8)
     for k, x in enumerate((6.35, 7.95)):
-        add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.4)
-    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.0, 0.7)
+        add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.35)
+    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.0, 0.6)
     for k, y in enumerate((2.8, 4.5, 6.2)):
-        add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 2.8, 0.6)
+        add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 3.2, 0.5, kind="Spot", spot=down(110.0))
     for k, (x, y) in enumerate(TOILET_LIGHTS):
-        add("toilet_%d" % (k + 1), x, y, 2.4, K3000, 2.5, 0.6)
+        add("toilet_%d" % (k + 1), x, y, 2.4, K3000, 2.5, 0.5)
     add("showcase", 8.65, 0.35, 1.6, COOL, 1.5, 0.3)
+    add("vestibule", 11.0, 1.0, 2.55, K2700, 3.0, 0.4, kind="Spot", spot=down(90.0))            # 風除室 (review D5)
     add("exit_front", 10.9, 2.0, 2.78, GREEN, 1.5, 0.15, scenes=ALL)
     add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 1.5, 0.15, scenes=ALL)
-    # the three Mixed lights = the switches (CD§6: Mixed in the night scene; here Mixed in every scene so one light rig serves all)
-    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1)
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 1.0, mode="Mixed", scenes=ALL, switch=2)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.9, mode="Mixed", scenes=ALL, switch=3)
+    # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
+    night_mixed = {"bounceIntensity": 0.0}
+    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 1.0, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.9, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
+    # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
+    # e.g. 1-2 s after the player enters the trigger box below.
+    add("cafe_corr_sensor", 4.15, 12.2, 2.42, K3500, 3.2, 0.7, mode="Realtime", scenes=ALL, kind="Spot", spot=down(110.0),
+        shadows="Hard", night={"enabled": False}, fixture="fix_corr_sensor",
+        trigger={"center": U(4.15, 12.23, 0.9), "localCenter": [4.15, 12.23, 0.9], "size": [1.1, 1.8, 3.14], "yaw": C.FACING, "delay": 1.2,
+                 "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"})
     return L
 
 

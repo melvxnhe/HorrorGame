@@ -19,7 +19,7 @@ maps = []
 m = 'Player'
 acts = [act(m,'Move','Value','Vector2',True), act(m,'Look','Value','Vector2'), act(m,'Sprint'), act(m,'Crouch'), act(m,'Interact'),
         act(m,'Phone'), act(m,'App1'), act(m,'App2'), act(m,'App3'), act(m,'Pockets'), act(m,'Read'), act(m,'Back'), act(m,'Pause'),
-        act(m,'Zoom','Value','Axis'), act(m,'Drag')]
+        act(m,'Zoom','Value','Axis'), act(m,'Drag'), act(m,'AppPrev'), act(m,'AppNext')]
 b = wasd(m,'Move') + [
     bind(m,'Look','<Mouse>/delta'), bind(m,'Look','<Gamepad>/rightStick',groups='Gamepad'),
     bind(m,'Sprint','<Keyboard>/leftShift'), bind(m,'Sprint','<Gamepad>/leftStickPress',groups='Gamepad'),
@@ -32,6 +32,13 @@ b = wasd(m,'Move') + [
     bind(m,'Back','<Mouse>/rightButton'), bind(m,'Back','<Keyboard>/q'), bind(m,'Back','<Gamepad>/buttonEast',groups='Gamepad'),
     bind(m,'Pause','<Keyboard>/escape'), bind(m,'Pause','<Gamepad>/start',groups='Gamepad'),
     bind(m,'Zoom','<Mouse>/scroll/y'), bind(m,'Drag','<Mouse>/leftButton'),
+    # gamepad phone / inspect (review C1-A finding 3): shoulders switch apps while the phone is up, the triggers zoom
+    # (RT in, LT out; the map steps a level per pull, inspect zooms continuously). Inspect rotation on the pad reads the right
+    # stick through Look (InspectView), not Drag: a stick on Drag would also "click" GameUiList rows under the mouse pointer.
+    bind(m,'AppPrev','<Gamepad>/leftShoulder',groups='Gamepad'), bind(m,'AppNext','<Gamepad>/rightShoulder',groups='Gamepad'),
+    bind(m,'Zoom','1DAxis',name='Triggers',comp=True,groups=''),
+    bind(m,'Zoom','<Gamepad>/leftTrigger',name='negative',part=True,groups='Gamepad'),
+    bind(m,'Zoom','<Gamepad>/rightTrigger',name='positive',part=True,groups='Gamepad'),
 ]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 m = 'UI'

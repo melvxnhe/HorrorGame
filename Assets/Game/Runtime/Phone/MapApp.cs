@@ -203,6 +203,25 @@ namespace Game
             return true;
         }
 
+        // ---- gamepad (C1-A #3): RT / LT step the zoom (one level per pull), A on Destination / a place row
+        int padZoom;
+        public override GameObject PadDefault()
+        {
+            if (picker != null && picker.gameObject.activeSelf && pickerRows.Count > 0 && pickerRows[0] != null) return pickerRows[0].gameObject;
+            return destButton != null ? destButton.gameObject : null;
+        }
+
+        void PadZoom()
+        {
+            float z = GameInput.FromPad(GameInput.Zoom) ? GameInput.Zoom.ReadValue<float>() : 0f;
+            int s = z > 0.5f ? 1 : z < -0.5f ? -1 : 0;
+            if (s != padZoom)
+            {
+                padZoom = s;
+                if (s != 0 && (picker == null || !picker.gameObject.activeSelf)) ZoomLevel = Mathf.Clamp(ZoomLevel + s, 0, Zooms.Length - 1);
+            }
+        }
+
         public void OnScroll(PointerEventData e)
         {
             if (!useMode || picker.gameObject.activeSelf) return;
@@ -213,6 +232,7 @@ namespace Game
         public override void Tick(float dt, bool use)
         {
             useMode = use;
+            if (use) PadZoom();
             Vector2 me; float yaw;
             if (!PlayerPose(out me, out yaw) || !mt.Valid) return;
             float z = Zooms[Mathf.Clamp(ZoomLevel, 0, Zooms.Length - 1)];

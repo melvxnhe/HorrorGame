@@ -8,6 +8,8 @@
 //    on the right 45 %, fonts on every text, main entries (Inter Bold 26, right-aligned, off-white 0.86, nudge 4 left), EventSystem with
 //    the Input System module, calibration marks, mic test.
 // 4. Menu pose: the evening scene (not saved): the assembled MenuRig's glide poses if GameRuntime exists, else MenuPoseFinder on the world.
+// 5. Review C1-A fixes: settings .bak fallback (#14), rebind conflicts and "Put back" = Q (#11), pause deferred over a pending sting /
+//    death stack (#4), dialog blocker (#8), gamepad bindings of the phone and inspect (#3).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,6 +52,7 @@ namespace Game.EditorTools
             Maths();
             UiBuild();
             Pose();
+            ReviewFixes();
             Debug.Log("FTF-RESULT menus " + (fails == 0 ? "PASS" : "FAIL") + " (" + passes + " pass, " + fails + " fail)");
             return fails == 0;
         }
@@ -226,6 +229,99 @@ namespace Game.EditorTools
             int pagesOff = 0; foreach (var p in mc.pages) if (p.gameObject.activeSelf) pagesOff++;
             Check("ui.all pages start hidden", pagesOff == 0, pagesOff + " visible");
             Check("ui.no extra AudioListener", UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0, "");
+            var blocker = mc.dialogCanvas != null ? mc.dialogCanvas.transform.Find("Blocker") : null;
+            var hit = blocker != null ? blocker.GetComponent<MenuHitArea>() : null;
+            var brt = blocker as RectTransform;
+            Check("ui.C1-A #8 confirm dialog has a full-screen click blocker under the box", hit != null && hit.raycastTarget && brt.anchorMin == Vector2.zero && brt.anchorMax == Vector2.one && blocker.GetSiblingIndex() == 0, blocker != null ? blocker.name : "none");
+        }
+
+        // ------------------------------------------------------------------ 5. review C1-A fixes
+        static void ReviewFixes()
+        {
+            // #14: a corrupt settings.json falls back to its .bak (first launch flag and bindings survive)
+            string dir = Path.Combine(Path.GetTempPath(), "ftf_menu_tests_bak_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string path = Path.Combine(dir, "settings.json");
+                var a = new GameSettings { firstLaunchDone = true, bindingOverrides = "{\"bindings\":[]}", fov = 70f };
+                AtomicFile.WriteAllText(path, JsonUtility.ToJson(a, true));
+                AtomicFile.WriteAllText(path, JsonUtility.ToJson(a, true));              // .bak = a
+                File.WriteAllText(path, "{ not json");
+                var r = GameSettings.LoadFrom(path);
+                Check("C1-A #14 settings: corrupt file falls back to .bak", r.firstLaunchDone && r.fov == 70f && r.bindingOverrides == a.bindingOverrides, r.firstLaunchDone + " fov " + r.fov);
+                File.Delete(path + ".bak");
+                var d = GameSettings.LoadFrom(path);
+                Check("C1-A #14 settings: defaults when neither reads", !d.firstLaunchDone && d.fov == 60f, d.fov);
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+
+            // #11: rebinding on a separate copy of the actions (never the player's run-time asset)
+            var src = Resources.Load<UnityEngine.InputSystem.InputActionAsset>("GameControls");
+            var asset = src != null ? UnityEngine.Object.Instantiate(src) : null;
+            if (asset == null) { Check("C1-A #11 rebind: GameControls loads", false, "missing"); }
+            else
+            {
+                try
+                {
+                    var player = asset.FindActionMap("Player", true);
+                    var back = player.FindAction("Back"); var interact = player.FindAction("Interact"); var sprint = player.FindAction("Sprint");
+                    int bi = MenuRebinder.PrimaryIndex(back, null);
+                    Check("C1-A #11 rebind: Put back row = the keyboard key Q (not the right mouse button)", bi >= 0 && back.bindings[bi].effectivePath == "<Keyboard>/q", bi >= 0 ? back.bindings[bi].effectivePath : "none");
+                    int ii = MenuRebinder.PrimaryIndex(interact, null);
+                    string old = interact.bindings[ii].effectivePath;
+                    UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(interact, ii, "<Keyboard>/q");
+                    string n1 = MenuRebinder.ResolveConflicts(interact, ii, old, "Interact");
+                    Check("C1-A #11 rebind: a key used by another row is swapped", interact.bindings[ii].effectivePath == "<Keyboard>/q" && back.bindings[bi].effectivePath == old && n1.Contains("swapped"), back.bindings[bi].effectivePath + " / " + n1);
+                    int si = MenuRebinder.PrimaryIndex(sprint, null);
+                    string sold = sprint.bindings[si].effectivePath;
+                    UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(sprint, si, "<Mouse>/rightButton");
+                    string n2 = MenuRebinder.ResolveConflicts(sprint, si, sold, "Sprint");
+                    Check("C1-A #11 rebind: a key held by a binding without a row is refused", sprint.bindings[si].effectivePath == sold && n2.Contains("unchanged"), sprint.bindings[si].effectivePath + " / " + n2);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(asset); }
+            }
+
+            // #3: gamepad bindings of the phone and inspect
+            if (src != null)
+            {
+                var pm = src.FindActionMap("Player", true);
+                bool shoulders = Has(pm.FindAction("AppPrev"), "<Gamepad>/leftShoulder") && Has(pm.FindAction("AppNext"), "<Gamepad>/rightShoulder");
+                bool triggers = Has(pm.FindAction("Zoom"), "<Gamepad>/leftTrigger") && Has(pm.FindAction("Zoom"), "<Gamepad>/rightTrigger");
+                Check("C1-A #3 pad: LB / RB switch apps, LT / RT zoom", shoulders && triggers, shoulders + "/" + triggers);
+            }
+            var bgo = new GameObject("NavTest"); var btn = GameUi.Button("B", bgo.transform, null, Color.white);
+            Check("C1-A #3 pad: phone buttons navigate automatically", btn.navigation.mode == Navigation.Mode.Automatic, btn.navigation.mode);
+            UnityEngine.Object.DestroyImmediate(bgo);
+
+            // #4: the pause waits for a pending sting (KPhase.Dip) and for the start of a death stack's layers
+            var sgo = new GameObject("StingTest"); var dir2 = sgo.AddComponent<FtfStingDirector>();
+            var mgo = new GameObject("MenuTest"); var mc = mgo.AddComponent<MenuController>();
+            try
+            {
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(MenuController).GetField("stings", F).SetValue(mc, dir2);
+                var track = typeof(MenuController).GetMethod("TrackStings", F);
+                var kf = typeof(FtfStingDirector).GetField("kPhase", F);
+                bool idle = (bool)track.Invoke(mc, null);
+                kf.SetValue(dir2, FtfStingDirector.KPhase.Dip);
+                bool dip = (bool)track.Invoke(mc, null);
+                kf.SetValue(dir2, FtfStingDirector.KPhase.Sting);
+                bool sting = (bool)track.Invoke(mc, null);
+                kf.SetValue(dir2, FtfStingDirector.KPhase.Idle);
+                typeof(FtfStingDirector).GetField("death", F).SetValue(dir2, true);
+                bool death = (bool)track.Invoke(mc, null);
+                Check("C1-A #4 pause deferred while a sting is pending (Dip) or the death stack starts; not when idle / playing", !idle && dip && !sting && death, idle + "/" + dip + "/" + sting + "/" + death);
+            }
+            catch (Exception e) { Check("C1-A #4 pause deferral reachable", false, e.Message); }
+            finally { UnityEngine.Object.DestroyImmediate(mgo); UnityEngine.Object.DestroyImmediate(sgo); }
+        }
+
+        static bool Has(UnityEngine.InputSystem.InputAction a, string path)
+        {
+            if (a == null) return false;
+            foreach (var b in a.bindings) if (b.path == path) return true;
+            return false;
         }
 
         static bool Same(Color32 a, Color32 b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; }

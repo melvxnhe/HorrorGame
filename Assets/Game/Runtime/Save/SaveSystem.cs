@@ -9,7 +9,9 @@
 // the Capturing event (other systems add their sections). Restore: same scene = in place; other scene = GameSession loads the
 // scene async and the new scene's SaveSystem applies the save in Start; the Restored event follows.
 // Autosave: RequestAutosave(place) writes at once when allowed (playing, phone not in Use, no inspect, no modal UI, not scripted),
-// else it waits for the next allowed frame. Save point ritual (RM C.4): slot picker -> 1 s fade to black -> write (the autosave
+// else it waits for the next allowed frame. Callers (review C1-A #9): MenuController after New Game has handed over control, and the
+// play timer here (GameSettings.autosaveMinutes, default 10; counts only while Playing with no phone / inspect / pockets / modal open).
+// Save point ritual (RM C.4): slot picker -> 1 s fade to black -> write (the autosave
 // mirrors it) -> fade in, "Saving" / "Saved" in the corner (GameHud).
 using System;
 using System.Collections;
@@ -76,8 +78,14 @@ namespace Game
 
         /// <summary>UTC time and kind of the last save written in this session (pause menu "Last saved ..."), or null.</summary>
         public static SaveData LastWritten { get; private set; }
+        /// <summary>The save this playthrough was last written to or loaded from (the pause / quit warnings, review C1-A #9); null after
+        /// New Game until the game saves. Survives scene loads (static).</summary>
+        public static SaveData RunSave { get; private set; }
+        /// <summary>Seconds of play counted towards the next timed autosave (review C1-A #9).</summary>
+        public float AutosaveTimer { get { return playTimer; } }
 
         string pendingAutosave;
+        float playTimer;
         bool ritual;
         float ritualAlpha;
 
@@ -167,9 +175,34 @@ namespace Game
 
         public static SaveData Read(SaveKind kind, int slot) { return ReadFile(PathOf(kind, slot)); }
 
+        // ---- header cache (review C1-A #15): the pause menu, the confirm boxes and the picker list the 5 saves often; a file is parsed
+        // again only when it (or its .bak) changed on disk (size / write time) or this process wrote or deleted a save.
+        sealed class CachedInfo { public long len, bakLen; public DateTime time, bakTime; public SaveSlotInfo info; }
+        static readonly Dictionary<string, CachedInfo> infoCache = new Dictionary<string, CachedInfo>();
+
+        public static void InvalidateInfoCache() { infoCache.Clear(); }
+
+        static void Stamp(string p, out long len, out DateTime time)
+        {
+            len = -1; time = default(DateTime);
+            try { var f = new FileInfo(p); if (f.Exists) { len = f.Length; time = f.LastWriteTimeUtc; } } catch (Exception) { }
+        }
+
         public static SaveSlotInfo Info(SaveKind kind, int slot)
         {
-            var i = new SaveSlotInfo { kind = kind, slot = slot, path = PathOf(kind, slot) };
+            string path = PathOf(kind, slot);
+            long len, bakLen; DateTime time, bakTime;
+            Stamp(path, out len, out time); Stamp(path + ".bak", out bakLen, out bakTime);
+            CachedInfo c;
+            if (infoCache.TryGetValue(path, out c) && c.len == len && c.time == time && c.bakLen == bakLen && c.bakTime == bakTime) return c.info;
+            var info = ReadInfo(kind, slot, path);
+            infoCache[path] = new CachedInfo { len = len, time = time, bakLen = bakLen, bakTime = bakTime, info = info };
+            return info;
+        }
+
+        static SaveSlotInfo ReadInfo(SaveKind kind, int slot, string path)
+        {
+            var i = new SaveSlotInfo { kind = kind, slot = slot, path = path };
             i.header = ReadFile(i.path);
             i.exists = i.header != null;
             if (i.exists)
@@ -195,7 +228,7 @@ namespace Game
         /// <summary>Existing saves, newest first (RM C.4 load page order).</summary>
         public static List<SaveSlotInfo> ListNewestFirst()
         {
-            var l = List(); l.RemoveAll(i => !i.exists);
+            var l = List(); l.RemoveAll(i => !i.exists);              // List() builds a new list every call; the infos are shared
             l.Sort((a, b) => b.savedUtc.CompareTo(a.savedUtc));
             return l;
         }
@@ -210,6 +243,7 @@ namespace Game
             string p = PathOf(kind, slot); bool any = false;
             foreach (var f in new[] { p, p + ".bak", p + ".tmp", Path.ChangeExtension(p, ".png") })
                 try { if (File.Exists(f)) { File.Delete(f); any = true; } } catch (Exception e) { Debug.LogWarning("SaveSystem: delete failed " + f + ": " + e.Message); }
+            InvalidateInfoCache();
             return any;
         }
 
@@ -236,16 +270,24 @@ namespace Game
         {
             string k = SceneKey;
             GameState.NewGame(k, k == "night" ? 23 * 60 + 30 : k == "day" ? 10 * 60 : 18 * 60 + 40);
-            pendingAutosave = null;
+            pendingAutosave = null; playTimer = 0f;
+            RunSave = null;                                                        // "Not saved yet" until this game saves (C1-A #9)
+            if (GameRoot.I != null) { GameRoot.I.PhoneLocked = false; GameRoot.I.Frozen = false; }   // C1-A #12
         }
-        /// <summary>"4 min ago (Autosave)" for the pause menu (RM C.4); "" when there is no save.</summary>
-        public string LastSavedLabel()
+        /// <summary>"4 min ago (Autosave)" for the pause menu (RM C.4): the save THIS playthrough last wrote or loaded (RunSave), not
+        /// the newest file on disk, which may belong to another game (review C1-A #9). "" = not saved yet.</summary>
+        public string LastSavedLabel() { return LabelFor(RunSave, DateTime.UtcNow); }
+
+        public static string LabelFor(SaveData d, DateTime nowUtc)
         {
-            var n = Newest();
-            if (n == null) return "";
-            double min = (DateTime.UtcNow - n.savedUtc).TotalMinutes;
-            string ago = min < 1 ? "just now" : min < 60 ? (int)min + " min ago" : min < 48 * 60 ? (int)(min / 60) + " h ago" : n.savedUtc.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture);
-            return ago + " (" + n.Title + ")";
+            if (d == null || string.IsNullOrEmpty(d.savedUtc)) return "";
+            DateTime t;
+            if (!DateTime.TryParse(d.savedUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t)) return "";
+            t = t.ToUniversalTime();
+            double min = (nowUtc - t).TotalMinutes;
+            string ago = min < 1 ? "just now" : min < 60 ? (int)min + " min ago" : min < 48 * 60 ? (int)(min / 60) + " h ago" : t.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture);
+            string title = d.kind == SaveKind.Auto ? "Autosave" : d.kind == SaveKind.Chapter ? "Chapter start" : "Slot " + d.slot;
+            return ago + " (" + title + ")";
         }
 
         // ================================================================== capture and write
@@ -292,6 +334,7 @@ namespace Game
                     d.thumbnailFile = Path.GetFileName(pp);
                 }
                 AtomicFile.WriteAllText(path, JsonUtility.ToJson(d, true));
+                InvalidateInfoCache();
                 return true;
             }
             catch (Exception e) { Debug.LogWarning("SaveSystem: could not write " + path + ": " + e.Message); return false; }
@@ -332,7 +375,7 @@ namespace Game
 
         static void TryDelete(string f) { try { if (File.Exists(f)) File.Delete(f); } catch (Exception) { } }
 
-        void Done(SaveData d) { LastWritten = d; var h = Saved; if (h != null) h(d); }
+        void Done(SaveData d) { LastWritten = d; RunSave = d; playTimer = 0f; InvalidateInfoCache(); var h = Saved; if (h != null) h(d); }
 
         /// <summary>True when an autosave may be written now: playing, phone not in Use, no inspect, no modal UI, not scripted (RP R7).</summary>
         public bool CanAutosaveNow
@@ -362,7 +405,23 @@ namespace Game
             if (hud != null) hud.SaveFinished(ok);
         }
 
-        void Update() { FlushPendingAutosave(); }
+        void Update()
+        {
+            FlushPendingAutosave();
+            TickAutosaveTimer(Time.deltaTime);
+        }
+
+        /// <summary>The timed autosave (review C1-A #9): every GameSettings.autosaveMinutes of play (0 = off), counted only while the game
+        /// is Playing and no phone / inspect / pockets / modal UI / dev console is open; any save written resets it. Tests call it directly.</summary>
+        public void TickAutosaveTimer(float dt)
+        {
+            int minutes = GameSettings.Current.autosaveMinutes;
+            if (minutes <= 0 || ritual) return;
+            var r = GameRoot.I;
+            if (r == null || r.Mode != GameMode.Playing || r.PhoneMode != PhoneState.Down || r.Inspecting || r.PocketsOpen || r.UiModal || GameRoot.DevConsoleOpen) return;
+            playTimer += dt;
+            if (playTimer >= minutes * 60f) { playTimer = 0f; RequestAutosave(""); }
+        }
 
         /// <summary>Writes a waiting autosave if it is allowed now (Update calls it every frame; tests call it directly).</summary>
         public void FlushPendingAutosave()
@@ -468,7 +527,10 @@ namespace Game
         {
             var d = Clone(save);
             if (InspectView.I != null) InspectView.I.ForceClose();
-            if (PocketsView.I != null) PocketsView.I.Close();
+            if (PocketsView.I != null) PocketsView.I.ForceClose();
+            if (picker != null) picker.ForceClose();                                   // C1-A #7: a picker open before a pause + load
+            pendingAutosave = null; playTimer = 0f;
+            RunSave = save;                                                            // the pause line counts from the loaded save (C1-A #9)
             GameState.Adopt(d);
             if (Player != null) Player.RestoreFrom(d);
             foreach (var pid in FindObjectsByType<GamePersistentId>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -486,7 +548,10 @@ namespace Game
             if (r != null)
             {
                 if (r.switcher != null && r.walkingRig != null && r.switcher.Active != r.walkingRig) r.switcher.SwitchImmediate(r.walkingRig);
-                r.SetMode(GameMode.Playing);
+                r.PhoneLocked = false;                                                 // C1-A #12: a story lock never survives a load
+                // C1-A #1: when the menu runs the transition (Loading: loading card on screen) it hands over control itself after the card
+                // (MenuController.FinishIntoPlay); only a direct load (tests, a boot without the menu) goes to Playing here
+                if (r.Mode != GameMode.Loading) r.SetMode(GameMode.Playing);
             }
         }
     }

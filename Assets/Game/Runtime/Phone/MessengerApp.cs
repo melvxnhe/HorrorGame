@@ -37,6 +37,8 @@ namespace Game
         Msg choiceMsg; MsgChoice typingChoice; string typingThread; float typed, sendWait; bool useMode;
         float dotsT;
         Row typingRow;
+        char[] typingBuf = new char[64];                 // reply text + caret, filled once per choice (no string per frame, C1-A #15)
+        int typingShown = -1;
 
         sealed class Row { public RectTransform rt; public Image avatar, bubble; public TextMeshProUGUI avatarLetter, text, meta; public RectTransform card; public Button cardButton; public TextMeshProUGUI cardText; public string clipId; public Image[] dots; }
         sealed class ListRow { public RectTransform rt; public Button button; public Image avatar, badge; public TextMeshProUGUI letter, name, preview, badgeText; public string threadId; }
@@ -184,7 +186,13 @@ namespace Game
                 if (typed < full.Length)
                 {
                     typed = Mathf.Min(full.Length, typed + ReplyCharsPerSecond * dt);
-                    inputText.text = full.Substring(0, Mathf.FloorToInt(typed)) + "|";
+                    int n = Mathf.FloorToInt(typed);
+                    if (n != typingShown)
+                    {   // the buffer holds the reply; the caret overwrites position n (the previous caret position gets its letter back)
+                        if (typingShown >= 0 && typingShown < full.Length) typingBuf[typingShown] = full[typingShown];
+                        typingBuf[n] = '|'; typingShown = n;
+                        inputText.SetCharArray(typingBuf, 0, n + 1);
+                    }
                 }
                 else if ((sendWait += dt) > 0.3f)
                 {
@@ -211,14 +219,38 @@ namespace Game
         {
             if (!useMode || choiceMsg == null || typingChoice != null || i >= choiceMsg.choices.Length) return;
             typingChoice = choiceMsg.choices[i]; typingThread = OpenThreadId; typed = 0f; sendWait = 0f;
+            string full = typingChoice.replyText ?? "";
+            if (typingBuf.Length < full.Length + 1) typingBuf = new char[full.Length + 1];
+            full.CopyTo(0, typingBuf, 0, full.Length); typingBuf[full.Length] = '|'; typingShown = -1;
             inputText.color = PhoneStyle.MsgInText;
             replySheet.gameObject.SetActive(false);
         }
 
         void CancelTyping()
         {
-            typingChoice = null; typed = 0f; sendWait = 0f;
+            typingChoice = null; typed = 0f; sendWait = 0f; typingShown = -1;
             if (inputText != null) { inputText.text = "Message"; inputText.color = PhoneStyle.MsgMeta; }
+        }
+
+        // ------------------------------------------------------------------ gamepad (C1-A #3)
+        public override GameObject PadDefault()
+        {
+            if (listView == null) return null;
+            if (OpenThreadId == null)
+            {
+                for (int i = 0; i < listRows.Count; i++) if (listRows[i].rt.gameObject.activeSelf) return listRows[i].button.gameObject;
+                return null;
+            }
+            if (replySheet != null && replySheet.gameObject.activeSelf && choiceButtons.Length > 0 && choiceButtons[0] != null && choiceButtons[0].gameObject.activeSelf)
+                return choiceButtons[0].gameObject;
+            return backButton != null ? backButton.gameObject : null;
+        }
+
+        public override void PadScroll(float y, float unscaledDt)
+        {
+            if (Mathf.Abs(y) < 0.2f) return;
+            var sr = OpenThreadId != null ? threadScroll : listScroll;
+            if (sr != null) sr.velocity = new Vector2(0f, -y * 900f);           // stick up = earlier messages
         }
 
         // ------------------------------------------------------------------ layout

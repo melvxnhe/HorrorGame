@@ -73,3 +73,35 @@ X_CORR_E = 4.76
 X_STAFF_E = 7.90
 Y_TOILET_LOBBY = 11.76       # toilet lobby y 10.66-11.70, WCs behind it
 X_WC_SPLIT = 9.63            # standard WC x 7.96-9.57 | accessible WC x 9.69-11.8
+
+# ---- review C1-B fixes (Design/PhaseC/reports/cafe_fixes_C1.md)
+# D1: the staff corridor (x 3.60-4.70) stays clear from the staff door to the back door. The kitchen door (now sliding, on the
+# corridor face of the kitchen wall, parks towards +y) and the staff-room door sit side by side at y 11.55-12.40, past the swing
+# of the staff door (its open leaf lies along the kitchen wall up to y 11.46).
+Y_SIDE_DOOR0, Y_SIDE_DOOR1 = 11.55, 12.40
+X_CORR0, X_CORR1 = X_KITCHEN_E + PART_T / 2, X_CORR_E - PART_T / 2      # corridor clear faces 3.60 / 4.70
+BACK_DOOR_X0, BACK_DOOR_X1 = 3.62, 4.62      # review D1: 1.0 m opening, 0.96 leaf (was 3.70-4.60)
+# A4: external steel stair (外階段) in the yard along the back wall: bottom at the NE end, landing above the back door, the
+# upper-floor door on the landing. 18 risers from the yard slab to FLOOR2.
+YARD_Z = -FFL + 0.05                     # yard / side-passage slab top (world y 0.05) in café z
+STAIR_Y0, STAIR_Y1 = 14.04, 14.84        # stair and landing footprint (the back wall's outer face is y 14.0)
+STAIR_X0 = 0.32                          # first riser
+STAIR_N, STAIR_GO = 18, 0.24             # risers, going
+STAIR_RISE = (FLOOR2 - YARD_Z) / STAIR_N
+LANDING_X0, LANDING_X1 = STAIR_X0 + (STAIR_N - 1) * STAIR_GO, 5.70
+UPPER_DOOR_X0, UPPER_DOOR_X1 = 4.66, 5.52
+# side-passage mouth: the second potted olive of cafe_layout.py moved NE so the passage keeps >= 0.9 m (was 12.35, -0.55)
+OLIVE_2 = (11.76, -0.58)
+OLIVE_1 = (9.85, -0.55)
+# guest tables (review D8: the two-tops 0.4 m further back, the banquette tables 0.12 m closer to the bench; A2: long booth tables)
+TWO_TOPS = [(4.9, 3.4), (6.9, 3.4), (4.9, 5.6), (6.9, 5.6)]
+FOUR_TOP = (8.9, 5.0)
+BANQ_TABLES = [(3.7, 0.98), (5.2, 0.98), (6.7, 0.98)]
+BOOTH_Y, BOOTH_D = 9.62, 1.3
+BOOTH_X = [4.75 + k * 1.6 + 0.8 for k in range(3)]
+# the staff door (floor <-> corridor) widened to 0.98 m and hinged against the kitchen wall: its open leaf (with the lever, the
+# collider is 0.2 m thick) leaves >= 0.9 m in the corridor and >= 0.8 m in the opening (review D1)
+STAFF_DOOR_X0, STAFF_DOOR_X1 = 3.62, 4.60
+STAFF_DOOR_W = 0.96
+PANTRY_Y = 13.05             # review D1: the pantry wall moved back from 12.8 so 0.9 m stays clear between it and the fridge side (y 12.0)
+LANDING_Y1 = 15.12           # review D1: the stair landing is 1.08 m deep (was 0.80, the stair width), so the upper door has 0.9 m in front

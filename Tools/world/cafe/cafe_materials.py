@@ -68,7 +68,8 @@ M("IW_Cafe_OakLight", (1, 1, 1), T("OakLight"), None, 0.3, note="light oak tops"
 M("IW_Cafe_Slats", (1, 1, 1), T("Slats"), T("Slats", "Normal"), 0.25, note="light-oak slat feature wall / bar front")
 M("IW_Cafe_BrickTile", (1, 1, 1), T("BrickTile"), T("BrickTile", "Normal"), 0.1)
 M("IW_Cafe_ExtPlaster", (0.88, 0.83, 0.72), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), note="exterior cream plaster")
-M("IW_Cafe_ExtMosaic", (0.92, 0.92, 0.90), T("AntiSlip"), None, 0.3, tiling=(2.0, 2.0), note="upper floor white mosaic tile (grid of the anti-slip texture, desaturated by the colour)")
+M("IW_Cafe_ExtMosaic", (1, 1, 1), T("Mosaic"), T("Mosaic", "Normal"), 0.45, tiling=(1 / 0.6, 1 / 0.6),
+  note="upper floors: 1979 ivory 45 x 95 mm 二丁掛 tile, own texture Cafe_Mosaic (albedo mean 0.83), 0.6 m repeat (review F2)")
 M("IW_Cafe_FasciaCharcoal", (0.16, 0.16, 0.17), None, None, 0.3)
 M("IW_Cafe_Awning", (0.30, 0.19, 0.12), None, None, 0.05, note="deep-brown canvas")
 M("IW_Cafe_RoofConcrete", (0.55, 0.55, 0.53), PLASTER, PLASTER_N, 0.05, tiling=(0.25, 0.25))
@@ -140,3 +141,19 @@ M("IW_Cafe_FoodBrown", (0.55, 0.32, 0.14), None, None, 0.5)
 M("IW_Cafe_SafetyYellow", (0.95, 0.78, 0.10), None, None, 0.4)
 M("IW_Cafe_WetFloor", (0.78, 0.78, 0.77), T("TileGrey"), None, 0.95, tiling=(1 / 2.4, 1 / 2.4), note="night: freshly mopped strips (gloss)")
 M("IW_Cafe_ExitGreen", (0.10, 0.55, 0.30), None, None, 0.4)
+# review C1-B additions
+M("IW_Cafe_Extra", (1, 1, 1), T("Extra"), None, 0.25, note="extra atlas, unlit: valance, prints, posters, calendar, allergen chart, QR, umbrella bags")
+M("IW_Cafe_ExtraLit", (1, 1, 1), T("Extra"), None, 0.3, emission=(0.9, 0.9, 0.9), emissionTex=T("Extra", "Emission"), night_off=True,
+  note="extra atlas, lit in the open scenes (nobori and 氷 flag are unlit cloth: IW_Cafe_Extra)")
+M("IW_Cafe_TV", (1, 1, 1), T("Extra"), None, 0.6, emission=(0.75, 0.75, 0.75), emissionTex=T("Extra", "Emission"), night_off=True,
+  note="sofa-corner TV, a static baseball frame (review B7); dark at night (a hook for a later 'TV left on' beat)")
+M("IW_Cafe_Monitor", (1, 1, 1), T("Extra"), None, 0.6, emission=(0.6, 0.62, 0.66), emissionTex=T("Extra", "Emission"),
+  note="staff-room CCTV monitor, 4-split, always on (review D6)")
+M("IW_Cafe_LightSensor", (0.95, 0.97, 1.0), None, None, 0.5, emission=(1.1, 1.06, 1.0), night_off=True,
+  note="corridor motion-sensor bulkhead (Realtime light cafe_corr_sensor): lit in the open scenes, dark at night until the game switches it")
+M("IW_Cafe_CeramicCream", (0.93, 0.86, 0.70), None, None, 0.75, note="cup wall: cream glaze")
+M("IW_Cafe_CeramicCobalt", (0.20, 0.30, 0.62), None, None, 0.8, note="cup wall: cobalt")
+M("IW_Cafe_CeramicGreen", (0.38, 0.52, 0.40), None, None, 0.75, note="cup wall: celadon green")
+M("IW_Cafe_CeramicBrown", (0.42, 0.26, 0.15), None, None, 0.75, note="cup wall: tenmoku brown")
+M("IW_Cafe_FoodBlue", (0.25, 0.55, 0.90), None, None, 0.8, note="blue cream soda sample")
+M("IW_Cafe_PhonePink", (0.88, 0.52, 0.60), None, None, 0.55, note="generic pink rotary phone (no logo, review B7)")

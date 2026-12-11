@@ -88,7 +88,9 @@ namespace Game
             b.targetGraphic = im;
             var cb = b.colors; cb.highlightedColor = new Color(0.92f, 0.92f, 0.92f, 1f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             cb.fadeDuration = 0.05f; b.colors = cb;
-            var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
+            // automatic navigation: a gamepad player moves between the phone's buttons with the d-pad / left stick (review C1-A #3);
+            // the mouse never keeps a selection (PhoneController clears it when the pad is not in use)
+            var nav = b.navigation; nav.mode = Navigation.Mode.Automatic; b.navigation = nav;
             return b;
         }
 

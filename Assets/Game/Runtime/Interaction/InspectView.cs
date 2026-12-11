@@ -7,6 +7,9 @@
 // The original's renderers are hidden while the copy is out. Copies are scaled to a common size (bounding radius 9 cm) so a key and
 // a notice board both fill the view. The gate (GameRoot.SetInspecting(false)) is released in LateUpdate of the closing frame so the
 // Esc that closes the view does not also open the pause menu in the same frame.
+// Gamepad (review C1-A #3): the right stick rotates (no button needed, the camera look is gated off), RT / LT zoom in / out continuously.
+// Review C1-A: frozen while paused (#6), ignores the Esc that resumed the game (#5) and the dev console (#2), closes at once when the game
+// leaves Playing / Paused (#7).
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -58,6 +61,19 @@ namespace Game
 
         void Awake() { I = this; if (group != null) { group.alpha = 0f; group.gameObject.SetActive(false); } }
         void OnDestroy() { if (I == this) I = null; Cleanup(); }
+
+        [Tooltip("Gamepad trigger zoom speed (m/s at a full pull).")] public float padZoomSpeed = 0.35f;
+
+        GameRoot hookedRoot;
+        void OnEnable() { Hook(); }
+        void OnDisable() { if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
+        void Hook()
+        {
+            var r = GameRoot.I; if (r == hookedRoot) return;
+            if (hookedRoot != null) hookedRoot.ModeChanged -= OnModeChanged;
+            hookedRoot = r; if (r != null) r.ModeChanged += OnModeChanged;
+        }
+        void OnModeChanged(GameMode prev, GameMode next) { if (next != GameMode.Playing && next != GameMode.Paused) ForceClose(); }
 
         /// <summary>Opens the view for `model`. keep (may be null) runs when the player keeps it and returns false when the item could
         /// not be kept (pockets full: the view stays open); putBack runs when it was put back.</summary>
@@ -210,7 +226,7 @@ namespace Game
             if (hintText != null)
             {
                 GameInput.Ensure();
-                string h = "Drag  Rotate     Wheel  Zoom";
+                string h = GameInput.PadActive ? "Right stick  Rotate     LT / RT  Zoom" : "Drag  Rotate     Wheel  Zoom";
                 if (!string.IsNullOrEmpty(transcript)) h += "     " + GameInput.KeyLabel(GameInput.Read) + "  Read";
                 if (canKeep) h += "     " + KeyboardLabel(GameInput.Interact) + "  Keep";
                 h += "     " + GameInput.KeyLabel(GameInput.Back) + "  Put back";
@@ -275,17 +291,19 @@ namespace Game
 
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
-        void Update() { Tick(Time.deltaTime); }
+        void Update() { Hook(); Tick(Time.deltaTime); }
 
         /// <summary>One frame (Update calls it; tests call it directly).</summary>
         public void Tick(float dt)
         {
             if (phase == Phase.Closed || pivot == null) { if (phase != Phase.Closed) Close(true); return; }
+            var root = GameRoot.I;
+            if (root != null && root.Mode == GameMode.Paused) return;                  // C1-A #6: no rotate / zoom / read under the pause menu
             bool fresh = Time.frameCount == openedFrame && Application.isPlaying;
             if (phase == Phase.Opening || phase == Phase.Open)
             {
                 if (phase == Phase.Opening) { t = Mathf.Min(1f, t + dt / moveSeconds); if (t >= 1f) phase = Phase.Open; }
-                if (!fresh && GameInput.Asset != null) ReadInput();
+                if (!fresh && GameInput.Asset != null && !GameRoot.DevConsoleOpen && !MenuController.PauseInputConsumed) ReadInput(dt);
             }
             else if (phase == Phase.Closing)
             {
@@ -295,19 +313,20 @@ namespace Game
             Pose();
         }
 
-        void ReadInput()
+        void ReadInput(float dt)
         {
             if (GameInput.Back.WasPressedThisFrame() || GameInput.Pause.WasPressedThisFrame()) { PutBack(); return; }
             if (canKeep && GameInput.Interact.WasPressedThisFrame() && !(GameInput.Interact.activeControl != null && GameInput.Interact.activeControl.device is Mouse)) { Keep(); return; }
             if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) transcriptPanel.SetActive(!transcriptPanel.activeSelf);
-            if (GameInput.Drag.IsPressed())
+            if (GameInput.Drag.IsPressed() || GameInput.FromPad(GameInput.Look))       // mouse: hold and drag; pad: the right stick alone
             {
                 Vector2 d = GameInput.LookDegrees() * rotateDegreesPerDegree;
                 yaw -= d.x;
                 pitch = Mathf.Clamp(pitch + d.y, -pitchLimit, pitchLimit);
             }
             float z = GameInput.Zoom.ReadValue<float>();
-            if (Mathf.Abs(z) > 0.01f) dist = Mathf.Clamp(dist - Mathf.Sign(z) * zoomStep, minDistance, maxDistance);
+            if (GameInput.FromPad(GameInput.Zoom)) dist = Mathf.Clamp(dist - z * padZoomSpeed * dt, minDistance, maxDistance);   // triggers: continuous
+            else if (Mathf.Abs(z) > 0.01f) dist = Mathf.Clamp(dist - Mathf.Sign(z) * zoomStep, minDistance, maxDistance);
         }
 
         void Pose()

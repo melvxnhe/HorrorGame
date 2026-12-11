@@ -258,6 +258,28 @@ namespace Game
 
         public override void OnPhoneState(PhoneState s) { if (s == PhoneState.Down && commentSheet != null) commentSheet.gameObject.SetActive(false); }
 
+        /// <summary>The pause menu stops the clip (C1-A #6); Tick starts it again after the pause.</summary>
+        public override void OnPause(bool p) { if (p && player != null && player.isPlaying) player.Pause(); }
+
+        // ---- gamepad (C1-A #3): A on the like / comment / share column, the right stick steps clips (down = next, like the wheel)
+        float padY;
+        public override GameObject PadDefault()
+        {
+            if (commentSheet != null && commentSheet.gameObject.activeSelf) return commentClose != null ? commentClose.gameObject : null;
+            return likeButton != null ? likeButton.gameObject : null;
+        }
+
+        public override void PadScroll(float y, float unscaledDt)
+        {
+            bool sheet = commentSheet != null && commentSheet.gameObject.activeSelf;
+            if (!sheet && snapT < 0f)
+            {
+                if (y < -0.6f && padY >= -0.6f) Step(1);
+                else if (y > 0.6f && padY <= 0.6f) Step(-1);
+            }
+            padY = y;
+        }
+
         public override void Tick(float dt, bool use)
         {
             useMode = use;

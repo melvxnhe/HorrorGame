@@ -184,7 +184,7 @@ def main():
     prop("pr_cafe_bike_1", "Prop_Bicycle", 4.10, -3.35, C.F_STREET, variant=1, note="parked bicycle (CD§8 outside)")
     prop("pr_cafe_bike_2", "Prop_Bicycle", 5.75, -3.35, C.F_STREET, variant=4, note="parked bicycle (CD§8 outside)")
     prop("pr_cafe_gatepost", "Prop_GatePost", 13.42, 0.25, C.F_STREET, note="side passage gate post; the gate leaf is the café kit Cafe_SideGate (cafe.json)")
-    for i, (x, y) in enumerate([(9.85, -0.55), (12.35, -0.55)]):
+    for i, (x, y) in enumerate([C.OLIVE_1, C.OLIVE_2]):          # review C1-B D1: olive 2 moved NE (was 12.35), passage mouth >= 0.9 m
         wx, wz = C.to_world(x, y)
         L["vegetation"].append({"id": "v_cafe_olive_%d" % (i + 1), "kind": "potted", "pos": [r2(wx), r2(wz)], "height": 1.35, "radius": 0.35,
                                 "facing": C.F_STREET, "variant": 2 + i, "label": "I", "note": "potted olive by the café door (CD§4)"})

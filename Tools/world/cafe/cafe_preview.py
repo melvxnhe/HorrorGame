@@ -189,6 +189,8 @@ VIEWS = {
     "interior_back": ((3.0, 6.2, 1.6), (10.5, 9.8, 0.9), 72, False),
     "bar": ((3.2, 1.6, 1.55), (0.6, 5.2, 1.1), 64, False),
     "staffroom": ((5.0, 10.95, 1.6), (7.4, 13.6, 0.9), 78, False),
+    "corridor": ((4.15, 9.4, 1.6), (4.15, 13.9, 1.1), 70, False),          # review D1: staff door -> back door
+    "yard": ((11.6, 15.1, 1.6), (3.6, 14.3, 2.2), 72, True),               # review D1 / A4: yard, back door, external stair
 }
 
 

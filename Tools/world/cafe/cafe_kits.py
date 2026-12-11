@@ -36,8 +36,8 @@ def _lever(mb, x, z, t, both=True, mat="IW_Cafe_Stainless"):
 def door_staff():
     """Staff door (CD§7: ribbed glass panel): walnut leaf 0.86 x 2.03, ribbed glass vision panel, kick plate, STAFF ONLY plate
     on the guest side (+Y here: the door faces the corridor, its back faces the floor)."""
-    m = MB(); w, h, t = 0.86, 2.03, 0.042
-    gx0, gx1, gz0, gz1 = 0.2, 0.62, 1.05, 1.85
+    m = MB(); w, h, t = 0.96, 2.03, 0.042                   # review D1: 0.96 wide (opening 0.98)
+    gx0, gx1, gz0, gz1 = 0.24, 0.70, 1.05, 1.85
     # leaf with a glazed hole: four rails around the glass
     box(m, 0, w, -t / 2, t / 2, 0, gz0, "IW_Cafe_Walnut")
     box(m, 0, w, -t / 2, t / 2, gz1, h, "IW_Cafe_Walnut")
@@ -72,19 +72,50 @@ def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite",
     return {name: (m, (0, 0, 0))}
 
 
-def door_back():
-    """Back door: grey steel leaf, keyhole outside (front -Y = inside here, see placement), thumb-turn and lever inside, push plate."""
-    m = MB(); w, h, t = 0.86, 2.03, 0.05
+def door_back(inside=-1, name="Cafe_Door_Back", sign="back_door", w=0.86):
+    """Steel door: grey leaf, keyhole outside, thumb-turn, closer arm and sign inside. inside = -1: the inside is the kit front (-Y);
+    +1: the inside is +Y (the back door since review D1 hangs on its NE jamb, so its front faces the yard)."""
+    m = MB(); h, t = 2.03, 0.05
+    s_in = inside
     box(m, 0, w, -t / 2, t / 2, 0, h, "IW_Cafe_SteelGrey")
     for s in (-1, 1):
         box(m, 0.04, w - 0.04, min(s * t / 2, s * (t / 2 + 0.003)), max(s * t / 2, s * (t / 2 + 0.003)), 0.06, 0.08, "IW_Cafe_SteelGrey")
     _lever(m, w - 0.07, 1.0, t, mat="IW_Cafe_SteelBlack")
-    cyl(m, w - 0.07, 1.15, -t / 2 - 0.012, -t / 2, 0.018, "IW_Cafe_Brass", n=8, axis="y")       # thumb-turn rose (inside)
-    box(m, w - 0.075, w - 0.065, -t / 2 - 0.028, -t / 2 - 0.012, 1.13, 1.17, "IW_Cafe_Brass")
-    cyl(m, w - 0.07, 1.15, t / 2, t / 2 + 0.006, 0.016, "IW_Cafe_Brass", n=8, axis="y")          # cylinder (outside)
-    box(m, 0.02, 0.2, -t / 2 - 0.04, -t / 2, 1.8, 1.86, "IW_Cafe_SteelBlack")                   # door closer arm (inside)
-    _sign(m, (w / 2, -t / 2 - 0.002, 1.5), "-y", 0.3, 0.075, "IW_Cafe_SignsFlat", "signs", "back_door")
-    return {"Cafe_Door_Back": (m, (0, 0, 0))}
+    def Y(a, b):                                       # a y-range on the inside (a, b measured outwards from the leaf face)
+        return (min(s_in * a, s_in * b), max(s_in * a, s_in * b))
+    y0, y1 = Y(t / 2, t / 2 + 0.012)
+    cyl(m, w - 0.07, 1.15, y0, y1, 0.018, "IW_Cafe_Brass", n=8, axis="y")                       # thumb-turn rose (inside)
+    y0, y1 = Y(t / 2 + 0.012, t / 2 + 0.028)
+    box(m, w - 0.075, w - 0.065, y0, y1, 1.13, 1.17, "IW_Cafe_Brass")
+    y0, y1 = Y(-t / 2, -t / 2 - 0.006)
+    cyl(m, w - 0.07, 1.15, y0, y1, 0.016, "IW_Cafe_Brass", n=8, axis="y")                       # cylinder (outside)
+    y0, y1 = Y(t / 2, t / 2 + 0.04)
+    box(m, 0.02, 0.2, y0, y1, 1.8, 1.86, "IW_Cafe_SteelBlack")                                   # door closer arm (inside)
+    if sign:
+        _sign(m, (w / 2, s_in * (t / 2 + 0.002), 1.5), "-y" if s_in < 0 else "+y", 0.3, 0.075, "IW_Cafe_SignsFlat", "signs", sign)
+    return {name: (m, (0, 0, 0))}
+
+
+def door_slide_kitchen():
+    """Kitchen door (review D1): a white sliding leaf 0.9 x 2.03 on a top track on the corridor side; recessed pulls, a small
+    window, 厨房 plate. Origin bottom centre, thickness centred on Y = 0."""
+    m = MB(); w, h, t = 0.9, 2.03, 0.04
+    gx0, gx1, gz0, gz1 = -0.15, 0.15, 1.35, 1.75
+    box(m, -w / 2, w / 2, -t / 2, t / 2, 0, gz0, "IW_Cafe_PaintWhite")
+    box(m, -w / 2, w / 2, -t / 2, t / 2, gz1, h, "IW_Cafe_PaintWhite")
+    box(m, -w / 2, gx0, -t / 2, t / 2, gz0, gz1, "IW_Cafe_PaintWhite", skip="zZ")
+    box(m, gx1, w / 2, -t / 2, t / 2, gz0, gz1, "IW_Cafe_PaintWhite", skip="zZ")
+    box(m, gx0, gx1, -0.003, 0.003, gz0, gz1, "IW_Cafe_Glass", skip="xXzZ")
+    for s in (-1, 1):
+        y0, y1 = sorted((s * t / 2, s * (t / 2 + 0.004)))
+        for x in (-w / 2 + 0.06, w / 2 - 0.06):
+            box(m, x - 0.02, x + 0.02, y0, y1, 0.85, 1.15, "IW_Cafe_Stainless")
+        box(m, -w / 2 + 0.03, w / 2 - 0.03, y0, y1, 0.02, 0.22, "IW_Cafe_Stainless")
+    _sign(m, (0, -t / 2 - 0.005, 1.9), "-y", 0.2, 0.05, "IW_Cafe_SignsFlat", "signs", "kitchen")
+    for x in (-w / 2 + 0.1, w / 2 - 0.1):                                                       # hanger wheels on the track
+        cyl(m, 0.0, h + 0.04, x - 0.01, x + 0.01, 0.025, "IW_Cafe_SteelBlack", n=8, axis="x")
+        box(m, x - 0.01, x + 0.01, -0.005, 0.005, h, h + 0.04, "IW_Cafe_SteelBlack")
+    return {"Cafe_Door_Slide": (m, (0, 0, 0))}
 
 
 def gate_side():
@@ -153,6 +184,8 @@ def inner_leaf():
     box(m, x0, x0 + f, -t / 2, t / 2, 0.12, h - f, "IW_Cafe_SteelBlack")
     box(m, x1 - f, x1, -t / 2, t / 2, 0.12, h - f, "IW_Cafe_SteelBlack")
     box(m, x0 + f, x1 - f, -0.003, 0.003, 0.12, h - f, "IW_Cafe_Glass", skip="xXzZ")
+    sign_quad_qr = G.cellr("extra", "qr")                      # shop QR / payment sticker on the street face (review A3)
+    G.sign_quad(m, (x0 + 0.2, -0.0035, 1.3), "-y", 0.14, 0.07, "IW_Cafe_Extra", sign_quad_qr, flip=True)
     for s in (-1, 1):
         cyl(m, x1 - 0.1, (s * (t / 2 + 0.035)), 0.75, 1.35, 0.012, "IW_Cafe_Brass", n=8)
         for z in (0.8, 1.3):
@@ -221,6 +254,49 @@ def fixture_strip(length=5.4):
     box(m, -length / 2, length / 2, -0.015, 0.015, 0.0, 0.012, "IW_Cafe_AluFrame", skip="z")
     box(m, -length / 2 + 0.01, length / 2 - 0.01, -0.012, 0.012, -0.001, 0.0, "IW_Cafe_LightStrip", skip="Z")
     return {"Cafe_Fixture_Strip": (m, (0, 0, 0))}
+
+
+def fixture_sensor():
+    """Corridor bulkhead with a motion sensor (人感センサー, review D5): round opal diffuser 0.24 and a small PIR dome; origin at the
+    ceiling plane, light face down. Its light is the Realtime cafe_corr_sensor (id for the game)."""
+    m = MB()
+    cyl(m, 0, 0, -0.06, 0.0, 0.14, "IW_Cafe_PlasticWhite", n=16)
+    cyl(m, 0, 0, -0.075, -0.06, 0.12, "IW_Cafe_LightSensor", n=16, r1=0.1)
+    box(m, 0.15, 0.21, -0.03, 0.03, -0.02, 0.0, "IW_Cafe_PlasticWhite")
+    sphere(m, 0.18, 0, -0.02, 0.022, "IW_Cafe_PlasticWhite", n=8, m=4, zcut=(-1.0, 0.0))
+    box(m, 0.19, 0.198, -0.004, 0.004, -0.032, -0.03, "IW_Cafe_LEDRed")
+    return {"Cafe_Fixture_Sensor": (m, (0, 0, 0))}
+
+
+def nobori(cell, name):
+    """のぼり (review B7): cloth 0.45 x 1.8 beside a 2.45 m pole on a water-filled base, both faces printed (extra atlas)."""
+    m = MB()
+    cyl(m, 0, 0, 0, 0.22, 0.17, "IW_Cafe_PlasticBlack", n=12, r1=0.12)
+    cyl(m, 0, 0, 0.22, 2.45, 0.014, "IW_Cafe_AluFrame", n=6)
+    cyl(m, 0.0, 2.36, 0.0, 0.5, 0.006, "IW_Cafe_AluFrame", n=4, axis="x")
+    for s, ax in ((-1, "-y"), (1, "+y")):
+        _sign(m, (0.255, s * 0.001, 1.45), ax, 0.45, 1.8, "IW_Cafe_Extra", "extra", cell)
+    return {name: (m, (0, 0, 0))}
+
+
+def kori_flag():
+    """氷 flag (review B7) hanging from a short rod: cloth 0.5 x 0.5, both faces; origin at the rod's hook (top centre)."""
+    m = MB()
+    cyl(m, 0, -0.03, -0.3, 0.3, 0.006, "IW_Cafe_SteelBlack", n=4, axis="x")
+    for s, ax in ((-1, "-y"), (1, "+y")):
+        _sign(m, (0, s * 0.001, -0.28), ax, 0.5, 0.5, "IW_Cafe_Extra", "extra", "kori_flag")
+    return {"Cafe_KoriFlag": (m, (0, 0, 0))}
+
+
+def furin():
+    """風鈴 (review B7): glass bell, clapper, paper strip (extra atlas); origin at the hook (top)."""
+    m = MB()
+    cyl(m, 0, 0, -0.12, 0.0, 0.002, "IW_Cafe_PlasticWhite", n=4)
+    sphere(m, 0, 0, -0.15, 0.04, "IW_Cafe_Glass", n=10, m=6, zcut=(0.0, 1.0))
+    cyl(m, 0, 0, -0.32, -0.15, 0.0015, "IW_Cafe_PlasticWhite", n=4)
+    for s, ax in ((-1, "-y"), (1, "+y")):
+        _sign(m, (0, s * 0.001, -0.42), ax, 0.05, 0.2, "IW_Cafe_Extra", "extra", "furin_strip")
+    return {"Cafe_Furin": (m, (0, 0, 0))}
 
 
 def fixture_panel():
@@ -482,7 +558,14 @@ def all_kits():
     k["Cafe_Door_Staff"] = door_staff()
     k["Cafe_Door_Plain"] = door_plain()
     k["Cafe_Door_WC"] = door_plain(w=0.68, name="Cafe_Door_WC", mat="IW_Cafe_PaintWhite", sign="toilet_wc", indicator=True)
-    k["Cafe_Door_Back"] = door_back()
+    k["Cafe_Door_Back"] = door_back(inside=1, w=0.96)                  # review D1: 1.0 m opening
+    k["Cafe_Door_Upper"] = door_back(inside=-1, name="Cafe_Door_Upper", sign=None)
+    k["Cafe_Door_Slide"] = door_slide_kitchen()
+    k["Cafe_Fixture_Sensor"] = fixture_sensor()
+    k["Cafe_Nobori_Morning"] = nobori("nobori_1", "Cafe_Nobori_Morning")
+    k["Cafe_Nobori_Soda"] = nobori("nobori_2", "Cafe_Nobori_Soda")
+    k["Cafe_KoriFlag"] = kori_flag()
+    k["Cafe_Furin"] = furin()
     k["Cafe_Gate_Side"] = gate_side()
     k["Cafe_Locker_Door"] = locker_door(False)
     k["Cafe_Locker_Door_Blank"] = locker_door(True)

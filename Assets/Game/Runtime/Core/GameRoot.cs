@@ -53,20 +53,27 @@ namespace Game
 
         // ---- input gates (the only place that decides who may read player input)
         public bool Live { get { return mode == GameMode.Playing; } }
-        public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal; } }
-        public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal; } }
-        public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal; } }
-        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked; } }
-        /// <summary>Set by the story while a beat must not be interrupted by the phone (RP R2).</summary>
+        public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
+        public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
+        public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
+        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen; } }
+        /// <summary>Set by the story while a beat must not be interrupted by the phone (RP R2). Reset by a load and by New Game.</summary>
         public bool PhoneLocked { get; set; }
-        /// <summary>Cursor visible and free (menus, phone in use, inspect, modal UI).</summary>
-        public bool WantsCursor { get { return mode == GameMode.Menu || mode == GameMode.Paused || phone == PhoneState.Use || inspecting || pocketsOpen || uiModal; } }
+        /// <summary>The world's dev console is open (development builds / GAME_DEV only, review C1-A #2): it is a UI modal for the game,
+        /// so no gameplay key reaches the player, the interactor, the phone, the pockets or the pause menu while the player types. Stays
+        /// true for the rest of the frame in which the console closed, so its closing Esc reaches nothing else.</summary>
+        public static bool DevConsoleOpen { get { return Iwatsuki.IwDevConsole.IsOpen || consoleWasOpen; } }
+        /// <summary>The world stands still on a card (death card, review C1-A #13): the clock and the message timers do not tick.
+        /// Cleared by every mode change.</summary>
+        public bool Frozen { get; set; }
+        /// <summary>Cursor visible and free (menus, phone in use, inspect, modal UI, the dev console).</summary>
+        public bool WantsCursor { get { return mode == GameMode.Menu || mode == GameMode.Paused || phone == PhoneState.Use || inspecting || pocketsOpen || uiModal || DevConsoleOpen; } }
 
         void Awake()
         {
             if (I != null && I != this) { Debug.LogWarning("GameRoot: a second root in " + gameObject.scene.name + " is disabled"); enabled = false; return; }
             I = this;
-            Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N is off in the game (PLAN 1 #4)
+            Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N and the console's `time` are off in the game (PLAN 1 #4, review C1-A #2)
         }
 
         void OnDestroy() { if (I == this) I = null; }
@@ -74,7 +81,7 @@ namespace Game
         public void SetMode(GameMode next)
         {
             if (next == mode) return;
-            var prev = mode; mode = next;
+            var prev = mode; mode = next; Frozen = false;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
             ApplyCursor();
             var h = ModeChanged; if (h != null) h(prev, next);
@@ -96,6 +103,16 @@ namespace Game
             bool free = WantsCursor;
             Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = free;
+        }
+
+        static bool consoleWasOpen;
+
+        void LateUpdate()
+        {
+            // the dev console locks / frees the cursor itself when it closes / opens (it runs in Update, before this): the game's
+            // rule wins in the same frame (paused, phone in use ... keep a free cursor; review C1-A #2)
+            bool c = Iwatsuki.IwDevConsole.IsOpen;
+            if (c != consoleWasOpen) { consoleWasOpen = c; ApplyCursor(); }
         }
 
         void OnApplicationFocus(bool focus)

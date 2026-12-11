@@ -34,6 +34,8 @@ namespace Game
         static readonly string[] OffOn = { "Off", "On" };
         static readonly CultureInfo IC = CultureInfo.InvariantCulture;
         public static readonly int[] FrameCaps = { 30, 60, 120, 144, 0 };
+        /// <summary>Timed autosave choices in minutes (0 = off; review C1-A #9, default 10).</summary>
+        public static readonly int[] AutosaveMinutes = { 0, 5, 10, 15, 30 };
 
         /// <summary>Subtitle sizes in canvas units of the 800-wide HUD canvas: 33 / 46 / 60 px at 1080p (RM C.5, U3).</summary>
         public static readonly float[] SubtitleSizes = { FtfUiStyle.SubtitleSize, 46f / FtfUiStyle.ReferenceScaleAt1920, 60f / FtfUiStyle.ReferenceScaleAt1920 };
@@ -101,6 +103,8 @@ namespace Game
             l.Add(Toggle(Camera, "sprintFov", "Sprint widens the view", x => x.sprintFov, (x, v) => x.sprintFov = v));
             l.Add(Toggle(Camera, "reduceScreenEffects", "Reduce screen effects", x => x.reduceScreenEffects, (x, v) => x.reduceScreenEffects = v));
             l.Add(Toggle(Camera, "pauseOnFocusLoss", "Pause when the window loses focus", x => x.pauseOnFocusLoss, (x, v) => x.pauseOnFocusLoss = v));
+            l.Add(Choice(Camera, "autosaveMinutes", "Autosave while playing", new[] { "Off", "Every 5 min", "Every 10 min", "Every 15 min", "Every 30 min" },
+                x => { int i = Array.IndexOf(AutosaveMinutes, x.autosaveMinutes); return i < 0 ? 2 : i; }, (x, v) => x.autosaveMinutes = AutosaveMinutes[v]));
 
             // ---- Controls (key bindings are separate rows, see Rebinds) --------------------------------------------------------------
             l.Add(Slider(Controls, "mouseSensitivity", "Mouse sensitivity", 0.1f, 3f, 0.05f, v => v.ToString("0.00", IC), x => x.mouseSensitivity, (x, v) => x.mouseSensitivity = v, 1.85f));

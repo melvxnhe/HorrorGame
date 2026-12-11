@@ -454,6 +454,9 @@ namespace Game
             GameObject go;
             var canvas = MakeCanvas(root, "MenuDialog", RenderMode.ScreenSpaceOverlay, 220, out go);
             mc.dialogCanvas = canvas;
+            // full-screen, invisible click catcher under the box: a click beside the box never reaches the page below (review C1-A #8)
+            var blocker = Rect("Blocker", go.transform); Stretch(blocker);
+            blocker.gameObject.AddComponent<MenuHitArea>().raycastTarget = true;
             var box = Rect("Box", go.transform);
             Anchor(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380f, 150f));
             var bi = Img(box, new Color(0f, 0f, 0f, 0.9f)); bi.raycastTarget = true;

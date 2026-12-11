@@ -1,7 +1,8 @@
 // IwSceneKeys.cs  -  debug scene switching of the world player (DECISIONS W32, W33). Visual debug tooling only (CLAUDE.md: triggers are
 // debug keys, not game systems); story-neutral.
-//   Key N cycles Evening -> Night -> Day -> Evening. IwDevConsole's `time` command calls Load(). The player keeps its place: position,
+//   Key N cycles Evening -> Night -> Day -> Evening (not in the game: Suppressed). IwDevConsole's `time` command calls Load(). The player keeps its place: position,
 //   facing, fly mode and speed carry over to the new scene, so the same view can be compared at another time of day.
+// The dev console is added only in the Editor, development builds and builds with the define GAME_DEV (Phase C review C1-A #2).
 // Created at start-up by RuntimeInitializeOnLoadMethod, so the generated scenes need no hand edit (scenes are builder output). Does nothing
 // unless the world scenes are in the build list (Look Lab players do not pack them, so it never appears there).
 using UnityEngine;
@@ -25,7 +26,9 @@ namespace Iwatsuki
             var go = new GameObject("IwDebugTools");
             DontDestroyOnLoad(go);
             go.AddComponent<IwSceneKeys>();
-            go.AddComponent<IwDevConsole>();
+#if GAME_DEV || DEVELOPMENT_BUILD || UNITY_EDITOR
+            go.AddComponent<IwDevConsole>();          // the console only in development builds / GAME_DEV (Phase C review C1-A #2, PLAN 1 #4)
+#endif
             SceneManager.sceneLoaded += OnLoaded;
         }
 
@@ -42,7 +45,7 @@ namespace Iwatsuki
         /// <summary>Loads the world scene of that time of day, keeping the player's place. False when it is not in this build.</summary>
         public static bool Load(string time)
         {
-            if (!Available(time)) return false;
+            if (Suppressed || !Available(time)) return false;        // the game owns scene loads (saves, loading card): no debug switch there
             var w = FindFirstObjectByType<IwWalker>();
             carry = w == null ? default(Carry) : new Carry { has = true, pos = w.transform.position, yaw = w.Yaw, pitch = w.Pitch, speed = w.speedScale, fly = w.fly };
             SceneManager.LoadScene(SceneUtility.GetBuildIndexByScenePath(ScenePath(time)), LoadSceneMode.Single);
@@ -57,7 +60,8 @@ namespace Iwatsuki
             carry.has = false;
         }
 
-        /// <summary>True = key N does nothing. Set by the game (Phase C, Game.GameRoot) so the debug key is off in game builds.</summary>
+        /// <summary>True = key N and Load() do nothing. Set by the game (Phase C, Game.GameRoot): a scene switch outside the game's save and
+        /// menu flow would boot the evening scene into the main menu or move the player behind the save system (review C1-A #2).</summary>
         public static bool Suppressed;
 
         void Update()

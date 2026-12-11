@@ -10,7 +10,7 @@ namespace Game
         void Update()
         {
             var r = GameRoot.I;
-            if (r != null && (r.Mode == GameMode.Playing || r.Mode == GameMode.Scripted)) GameState.Tick(Time.deltaTime, gameMinutesPerSecond);
+            if (r != null && !r.Frozen && (r.Mode == GameMode.Playing || r.Mode == GameMode.Scripted)) GameState.Tick(Time.deltaTime, gameMinutesPerSecond);   // not on the death card (C1-A #13)
         }
     }
 }

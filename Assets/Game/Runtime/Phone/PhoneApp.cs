@@ -27,6 +27,16 @@ namespace Game
         /// <summary>The phone was lowered or raised while this app stays the current one (e.g. pause the video, recentre the map).</summary>
         public virtual void OnPhoneState(PhoneState s) { }
 
+        /// <summary>The game was paused (true) or resumed (false) while this app is shown: stop / restart media (review C1-A #6).</summary>
+        public virtual void OnPause(bool paused) { }
+
+        /// <summary>Gamepad (review C1-A #3): the button the selection should be on now (a reply choice, the first thread, the picker row
+        /// ...), or null for "any". The controller selects it when it changes and draws the focus frame around the selection.</summary>
+        public virtual GameObject PadDefault() { return null; }
+
+        /// <summary>Gamepad right stick, vertical (-1..1), every frame in Use: scroll a list or step clips.</summary>
+        public virtual void PadScroll(float y, float unscaledDt) { }
+
         /// <summary>A save is being written: copy any transient state into GameState.Data.phone.</summary>
         public virtual void CaptureState() { }
 

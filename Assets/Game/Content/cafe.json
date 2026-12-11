@@ -31,47 +31,24 @@
    "type": "DoorHinged",
    "kit": "Cafe_Door_Staff",
    "local": [
-    3.72,
+    3.63,
     10.6,
     0.01
    ],
    "pos": [
-    234.5129,
+    234.5866,
     0.19,
-    -15.5214
+    -15.4697
    ],
    "facing": 325.0,
    "openAngle": 90.0,
    "locked": false,
    "keyItemId": "",
    "verb": "Use",
-   "note": "floor -> staff corridor, swings into the corridor",
-   "scenes": [
-    "evening",
-    "night",
-    "day"
-   ]
-  },
-  {
-   "id": "cafe_door_kitchen",
-   "type": "DoorHinged",
-   "kit": "Cafe_Door_Plain",
-   "local": [
-    3.54,
-    11.02,
-    0.01
-   ],
-   "pos": [
-    234.4194,
-    0.19,
-    -15.0741
-   ],
-   "facing": 55.0,
-   "openAngle": -90.0,
-   "locked": false,
-   "keyItemId": "",
-   "verb": "Use",
-   "note": "corridor -> kitchen, swings into the corridor",
+   "fields": {
+    "swingBothWays": true
+   },
+   "note": "floor <-> staff corridor; a swing door (swingBothWays): opens away from the player",
    "scenes": [
     "evening",
     "night",
@@ -84,20 +61,20 @@
    "kit": "Cafe_Door_Plain",
    "local": [
     4.76,
-    11.83,
+    11.57,
     0.01
    ],
    "pos": [
-    232.9554,
+    233.1046,
     0.19,
-    -15.1103
+    -15.3233
    ],
-   "facing": 235.0,
-   "openAngle": 90.0,
+   "facing": 55.0,
+   "openAngle": -90.0,
    "locked": false,
    "keyItemId": "",
    "verb": "Use",
-   "note": "corridor -> staff room, swings into the staff room",
+   "note": "corridor -> staff room (y 11.55-12.40), swings into the staff room",
    "scenes": [
     "evening",
     "night",
@@ -109,22 +86,22 @@
    "type": "DoorHinged",
    "kit": "Cafe_Door_Back",
    "local": [
-    4.58,
+    3.63,
     13.9,
     0.01
    ],
    "pos": [
-    231.9156,
+    232.6938,
     0.19,
-    -13.3114
+    -12.7665
    ],
-   "facing": 145.0,
-   "openAngle": -90.0,
+   "facing": 325.0,
+   "openAngle": 90.0,
    "locked": true,
    "keyItemId": "back_door_key",
    "verb": "Use",
    "lockedPrompt": "Locked",
-   "note": "back door to the side passage; key in locker 3 (items.json back_door_key)",
+   "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)",
    "scenes": [
     "evening",
     "night",
@@ -160,24 +137,24 @@
   {
    "id": "cafe_door_upstairs",
    "type": "DoorHinged",
-   "kit": "Cafe_Door_Plain",
+   "kit": "Cafe_Door_Upper",
    "local": [
-    4.678,
-    12.72,
-    0.01
+    5.52,
+    14.03,
+    3.9
    ],
    "pos": [
-    232.5121,
-    0.19,
-    -14.3342
+    231.071,
+    4.08,
+    -13.7441
    ],
-   "facing": 55.0,
-   "openAngle": 90.0,
+   "facing": 145.0,
+   "openAngle": -90.0,
    "locked": true,
    "keyItemId": "",
    "verb": "Use",
    "lockedPrompt": "Locked",
-   "note": "stair door to the upper office (not modelled): always locked, no key in this phase",
+   "note": "upper-floor office door on the external stair's landing (review A4; office not modelled): always locked",
    "scenes": [
     "evening",
     "night",
@@ -424,6 +401,36 @@
    ]
   },
   {
+   "id": "cafe_door_kitchen",
+   "type": "DoorSliding",
+   "kit": "Cafe_Door_Slide",
+   "local": [
+    3.625,
+    11.975000000000001,
+    0.01
+   ],
+   "pos": [
+    233.802,
+    0.19,
+    -14.3405
+   ],
+   "facing": 234.99999999999994,
+   "openOffset": [
+    -0.5047,
+    0.0,
+    0.7209
+   ],
+   "locked": false,
+   "keyItemId": "",
+   "verb": "Use",
+   "note": "corridor -> kitchen (review D1): sliding leaf on the corridor face, parks towards the back door (y 12.4-13.3)",
+   "scenes": [
+    "evening",
+    "night",
+    "day"
+   ]
+  },
+  {
    "id": "cafe_door_wc_acc",
    "type": "DoorSliding",
    "kit": "Cafe_Door_WCSlide",
@@ -657,16 +664,16 @@
    "type": "LightSwitch",
    "kit": "Cafe_Switch",
    "local": [
-    3.15,
-    10.527999999999999,
+    4.688000000000001,
+    10.85,
     1.19
    ],
    "pos": [
-    235.0211,
+    233.5765,
     1.37,
-    -15.2534
+    -15.8718
    ],
-   "facing": 145.0,
+   "facing": 55.0,
    "on": true,
    "lights": [
     "mixed_1"
@@ -675,6 +682,9 @@
     "fix_strip"
    ],
    "verb": "Use",
+   "night": {
+    "on": false
+   },
    "note": "bar strip",
    "scenes": [
     "evening",
@@ -687,16 +697,16 @@
    "type": "LightSwitch",
    "kit": "Cafe_Switch",
    "local": [
-    3.25,
-    10.527999999999999,
+    4.688000000000001,
+    10.95,
     1.19
    ],
    "pos": [
-    234.9391,
+    233.5192,
     1.37,
-    -15.3108
+    -15.7899
    ],
-   "facing": 145.0,
+   "facing": 55.0,
    "on": true,
    "lights": [
     "mixed_2"
@@ -706,6 +716,9 @@
     "fix_kitchen_2"
    ],
    "verb": "Use",
+   "night": {
+    "on": false
+   },
    "note": "kitchen",
    "scenes": [
     "evening",
@@ -718,16 +731,16 @@
    "type": "LightSwitch",
    "kit": "Cafe_Switch",
    "local": [
-    3.35,
-    10.527999999999999,
+    4.688000000000001,
+    11.049999999999999,
     1.19
    ],
    "pos": [
-    234.8572,
+    233.4618,
     1.37,
-    -15.3681
+    -15.708
    ],
-   "facing": 145.0,
+   "facing": 55.0,
    "on": true,
    "lights": [
     "mixed_3"
@@ -736,6 +749,9 @@
     "fix_staff"
    ],
    "verb": "Use",
+   "night": {
+    "on": false
+   },
    "note": "staff room",
    "scenes": [
     "evening",
@@ -773,18 +789,18 @@
    "kit": "Cafe_Board_Shift",
    "local": [
     4.819999999999999,
-    12.25,
+    12.86,
     1.25
    ],
    "pos": [
-    232.6654,
+    232.3155,
     1.43,
-    -14.8007
+    -14.301
    ],
    "facing": 234.99999999999994,
    "verb": "Read",
    "title": "シフト表  Shift rota",
-   "transcript": "Shift rota for the week. Manager Saeki; staff Miyashita, Higashi, Onodera, Hori, and a last line \"(new)\" - you. Early 6:30-15:00, middle 10:00-19:00, late 14:00-21:45. Obon (13-16 August): open 10:00-19:00 only. Changes: ask the manager. (placeholder)",
+   "transcript": "Shift rota, August, week 3 (10-16 Aug). Manager Saeki; staff Miyashita, Higashi, Onodera, Hori, and a last line \"(new)\" - you: late, late, off, B, B, off, B. Early 6:30-15:00, middle 10:00-19:00, late 14:00-21:45. Obon (13-16 August): short hours 10:00-19:00, shifts A 9:30-15:00 and B 13:00-19:45. (placeholder)",
    "scenes": [
     "evening",
     "night",
@@ -796,19 +812,19 @@
    "type": "Inspectable",
    "kit": "Cafe_Board_Notice",
    "local": [
-    4.819999999999999,
-    12.95,
+    7.840000000000001,
+    12.15,
     1.25
    ],
    "pos": [
-    232.2639,
+    230.2489,
     1.43,
-    -14.2273
+    -16.6148
    ],
-   "facing": 234.99999999999994,
+   "facing": 55.0,
    "verb": "Read",
    "title": "連絡ボード  Notice board",
-   "transcript": "Four pinned notes. Sales target this month: 6.2 million yen, +4% on last month, 30 cream sodas a day. Hygiene: wash hands every hour, log the fridge temperatures morning and evening, call in sick before your shift. Lost property: a long black umbrella (8/9), a blue handkerchief (8/11), a paperback (8/12), kept in the box in the staff room. Rubbish days: burnable Mon/Thu, recycling Wed, bottles and cans Fri, cardboard tied up out back. (placeholder)",
+   "transcript": "Four pinned notes. Sales target this month: 6.2 million yen, +4% on last month, 30 cream sodas a day. Hygiene: wash hands every hour, log the fridge temperatures morning and evening, call in sick before your shift. Lost property: a long black umbrella (8/9), a blue handkerchief (8/11), a paperback (8/12), kept in the box in the staff room. Rubbish: the contractor collects Mon/Wed/Fri, out in the stocker behind the shop by 8 a.m.; cardboard on Thursdays, tied; used oil in a can, separately. (placeholder)",
    "scenes": [
     "evening",
     "night",
@@ -820,16 +836,16 @@
    "type": "Inspectable",
    "kit": "Cafe_Paper_Notice",
    "local": [
-    4.839999999999999,
-    12.78,
+    7.820000000000001,
+    12.36,
     1.42
    ],
    "pos": [
-    232.345,
+    230.1448,
     1.6,
-    -14.378
+    -16.4313
    ],
-   "facing": 234.99999999999994,
+   "facing": 55.0,
    "verb": "Read",
    "canKeep": true,
    "itemId": "staff_notice",
@@ -847,19 +863,19 @@
    "type": "Inspectable",
    "kit": "Cafe_Clipboard",
    "local": [
-    2.8,
-    10.54,
-    1.3
+    4.7,
+    11.33,
+    1.15
    ],
    "pos": [
-    235.3009,
-    1.48,
-    -15.0428
+    233.2914,
+    1.33,
+    -15.4855
    ],
-   "facing": 145.0,
+   "facing": 55.0,
    "verb": "Read",
    "title": "閉店作業チェックリスト  Closing checklist",
-   "transcript": "Closing checklist. 1 A-board inside, plaque to CLOSED. 2 Showcase food into the fridge. 3 Backflush the espresso machine, soak the portafilters. 4 Clean the grinders. 5 Siphon cloth filters into water, in the fridge. 6 Drain the dishwasher, clean its filter. 7 Wipe tables, chairs up, clean the floor. 8 Check the toilets, refill paper. 9 Sort the rubbish, take it out back. 10 Close the till, daily report, cash to the safe. 11 Gas valve, fridges, lock the back door. 12 Lights off, set the alarm, shutters down. (placeholder)",
+   "transcript": "Closing checklist. 1 A-board inside, plaque to CLOSED. 2 Showcase food into the fridge. 3 Backflush the espresso machine, soak the portafilters. 4 Clean the grinders. 5 Siphon cloth filters into water, in the fridge. 6 Drain the dishwasher, clean its filter. 7 Wipe tables, chairs up, clean the floor. 8 Check the toilets, refill paper. 9 Sort the rubbish, out to the stocker. 10 Close the till, daily report, cash to the safe. 11 Gas valve, fridge temperatures. 12 Shutters down, lights off. 13 Set the alarm, lock the back door. (placeholder)",
    "scenes": [
     "evening",
     "night",
@@ -882,8 +898,8 @@
    ],
    "facing": 55.0,
    "verb": "Read",
-   "title": "埼玉地域新報（見本・架空）  Local newspaper",
-   "transcript": "A local paper (made-up masthead, marked as a sample). Obon traffic on Route 122, a heat warning, the Iwatsuki doll festival dates. (placeholder)",
+   "title": "埼玉地域新報  Local newspaper",
+   "transcript": "A local paper, Tuesday 11 August. Obon traffic on Route 122, a heat warning, the Iwatsuki doll festival dates. (placeholder)",
    "scenes": [
     "evening",
     "night",
@@ -907,7 +923,7 @@
    "facing": 234.99999999999994,
    "verb": "Read",
    "title": "メニュー  Menu",
-   "transcript": "Blend coffee 480 yen, siphon coffee 580, café latte 520, cream soda 600, Napolitan 850, pizza toast 700. Morning set until 11:00. (placeholder)",
+   "transcript": "Blend coffee 380 / 430 / 480 yen, siphon coffee 580, café latte 450, cream soda 650, Napolitan 980, pizza toast 680. Morning set 7:00-11:00: toast and a boiled egg for the price of the drink. (placeholder)",
    "scenes": [
     "evening",
     "night",
@@ -1018,13 +1034,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.9,
-    2.48,
+    2.88,
     0.0
    ],
    "pos": [
-    238.2037,
+    237.9743,
     0.18,
-    -22.8497
+    -22.522
    ],
    "facing": 325.0,
    "scenes": [
@@ -1037,13 +1053,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.7,
-    2.89,
+    3.29,
     1.182
    ],
    "pos": [
-    238.1324,
+    237.9029,
     1.362,
-    -22.3991
+    -22.0715
    ],
    "facing": 325.0,
    "scenes": [
@@ -1056,13 +1072,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.9,
-    3.52,
+    3.92,
     0.0
    ],
    "pos": [
-    237.6072,
+    237.3777,
     0.18,
-    -21.9978
+    -21.6701
    ],
    "facing": 145.0,
    "scenes": [
@@ -1075,13 +1091,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.7,
-    3.11,
+    3.51,
     1.182
    ],
    "pos": [
-    238.0062,
+    237.7767,
     1.362,
-    -22.2189
+    -21.8913
    ],
    "facing": 145.0,
    "scenes": [
@@ -1094,13 +1110,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.9,
-    2.48,
+    2.88,
     0.0
    ],
    "pos": [
-    236.5654,
+    236.336,
     0.18,
-    -23.9968
+    -23.6692
    ],
    "facing": 325.0,
    "scenes": [
@@ -1113,13 +1129,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.7,
-    2.89,
+    3.29,
     1.182
    ],
    "pos": [
-    236.4941,
+    236.2646,
     1.362,
-    -23.5463
+    -23.2186
    ],
    "facing": 325.0,
    "scenes": [
@@ -1132,13 +1148,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.9,
-    3.52,
+    3.92,
     0.0
    ],
    "pos": [
-    235.9689,
+    235.7394,
     0.18,
-    -23.1449
+    -22.8173
    ],
    "facing": 145.0,
    "scenes": [
@@ -1151,13 +1167,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.7,
-    3.11,
+    3.51,
     1.182
    ],
    "pos": [
-    236.3679,
+    236.1384,
     1.362,
-    -23.3661
+    -23.0384
    ],
    "facing": 145.0,
    "scenes": [
@@ -1170,13 +1186,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.9,
-    4.68,
+    5.08,
     0.0
    ],
    "pos": [
-    236.9418,
+    236.7124,
     0.18,
-    -21.0476
+    -20.7199
    ],
    "facing": 325.0,
    "scenes": [
@@ -1189,13 +1205,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.7,
-    5.09,
+    5.49,
     1.182
    ],
    "pos": [
-    236.8705,
+    236.6411,
     1.362,
-    -20.597
+    -20.2693
    ],
    "facing": 325.0,
    "scenes": [
@@ -1208,13 +1224,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.9,
-    5.72,
+    6.12,
     0.0
    ],
    "pos": [
-    236.3453,
+    236.1159,
     0.18,
-    -20.1956
+    -19.868
    ],
    "facing": 145.0,
    "scenes": [
@@ -1227,13 +1243,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     4.7,
-    5.31,
+    5.71,
     1.182
    ],
    "pos": [
-    236.7443,
+    236.5149,
     1.362,
-    -20.4168
+    -20.0891
    ],
    "facing": 145.0,
    "scenes": [
@@ -1246,13 +1262,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.9,
-    4.68,
+    5.08,
     0.0
    ],
    "pos": [
-    235.3035,
+    235.0741,
     0.18,
-    -22.1947
+    -21.8671
    ],
    "facing": 325.0,
    "scenes": [
@@ -1265,13 +1281,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.7,
-    5.09,
+    5.49,
     1.182
    ],
    "pos": [
-    235.2322,
+    235.0028,
     1.362,
-    -21.7441
+    -21.4165
    ],
    "facing": 325.0,
    "scenes": [
@@ -1284,13 +1300,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.9,
-    5.72,
+    6.12,
     0.0
    ],
    "pos": [
-    234.707,
+    234.4776,
     0.18,
-    -21.3428
+    -21.0151
    ],
    "facing": 145.0,
    "scenes": [
@@ -1303,13 +1319,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     6.7,
-    5.31,
+    5.71,
     1.182
    ],
    "pos": [
-    235.106,
+    234.8766,
     1.362,
-    -21.5639
+    -21.2363
    ],
    "facing": 145.0,
    "scenes": [
@@ -1474,13 +1490,13 @@
    "kit": "Cafe_Chair_Plywood",
    "local": [
     3.7,
-    1.62,
+    1.5,
     0.0
    ],
    "pos": [
-    239.68,
+    239.7488,
     0.18,
-    -22.8659
+    -22.9642
    ],
    "facing": 145.0,
    "scenes": [
@@ -1493,13 +1509,13 @@
    "kit": "Cafe_Chair_Plywood",
    "local": [
     3.5,
-    1.21,
+    1.09,
     1.182
    ],
    "pos": [
-    240.0789,
+    240.1478,
     1.362,
-    -23.087
+    -23.1853
    ],
    "facing": 145.0,
    "scenes": [
@@ -1512,13 +1528,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     5.2,
-    1.62,
+    1.5,
     0.0
    ],
    "pos": [
-    238.4512,
+    238.5201,
     0.18,
-    -23.7262
+    -23.8245
    ],
    "facing": 145.0,
    "scenes": [
@@ -1531,13 +1547,13 @@
    "kit": "Cafe_Chair_Bentwood",
    "local": [
     5.0,
-    1.21,
+    1.09,
     1.182
    ],
    "pos": [
-    238.8502,
+    238.919,
     1.362,
-    -23.9474
+    -24.0457
    ],
    "facing": 145.0,
    "scenes": [
@@ -1550,13 +1566,13 @@
    "kit": "Cafe_Chair_Plywood",
    "local": [
     6.7,
-    1.62,
+    1.5,
     0.0
    ],
    "pos": [
-    237.2225,
+    237.2913,
     0.18,
-    -24.5866
+    -24.6849
    ],
    "facing": 145.0,
    "scenes": [
@@ -1569,13 +1585,13 @@
    "kit": "Cafe_Chair_Plywood",
    "local": [
     6.5,
-    1.21,
+    1.09,
     1.182
    ],
    "pos": [
-    237.6215,
+    237.6903,
     1.362,
-    -24.8077
+    -24.906
    ],
    "facing": 145.0,
    "scenes": [
@@ -1606,14 +1622,14 @@
    "id": "plaque_open",
    "kit": "Cafe_Plaque_Open",
    "local": [
-    9.95,
-    0.15,
-    1.98
+    11.0,
+    0.24,
+    2.29
    ],
    "pos": [
-    235.4034,
-    2.16,
-    -27.6549
+    234.4917,
+    2.47,
+    -28.1834
    ],
    "facing": 145.0,
    "scenes": [
@@ -1625,18 +1641,94 @@
    "id": "plaque_closed",
    "kit": "Cafe_Plaque_Closed",
    "local": [
-    9.95,
-    0.15,
-    1.98
+    11.0,
+    0.24,
+    2.29
    ],
    "pos": [
-    235.4034,
-    2.16,
-    -27.6549
+    234.4917,
+    2.47,
+    -28.1834
    ],
    "facing": 145.0,
    "scenes": [
     "night"
+   ]
+  },
+  {
+   "id": "nobori_morning",
+   "kit": "Cafe_Nobori_Morning",
+   "local": [
+    2.4,
+    -0.75,
+    -0.03
+   ],
+   "pos": [
+    242.1042,
+    0.15,
+    -24.0616
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "evening",
+    "day"
+   ]
+  },
+  {
+   "id": "nobori_soda",
+   "kit": "Cafe_Nobori_Soda",
+   "local": [
+    7.55,
+    -0.75,
+    -0.03
+   ],
+   "pos": [
+    237.8856,
+    0.15,
+    -27.0155
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "evening",
+    "day"
+   ]
+  },
+  {
+   "id": "kori_flag",
+   "kit": "Cafe_KoriFlag",
+   "local": [
+    1.6,
+    -0.97,
+    2.4
+   ],
+   "pos": [
+    242.8857,
+    2.58,
+    -23.783
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "evening",
+    "day"
+   ]
+  },
+  {
+   "id": "furin",
+   "kit": "Cafe_Furin",
+   "local": [
+    11.75,
+    -0.22,
+    3.05
+   ],
+   "pos": [
+    234.1412,
+    3.23,
+    -28.9904
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "evening",
+    "day"
    ]
   },
   {
@@ -1846,6 +1938,26 @@
    ]
   },
   {
+   "id": "fix_corr_sensor",
+   "kit": "Cafe_Fixture_Sensor",
+   "local": [
+    4.15,
+    12.2,
+    2.5
+   ],
+   "pos": [
+    233.2429,
+    2.68,
+    -14.4574
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "evening",
+    "night",
+    "day"
+   ]
+  },
+  {
    "id": "fridge_kitchen_left",
    "kit": "Cafe_Fridge_Door_Tall",
    "local": [
@@ -1869,15 +1981,15 @@
  "lights": [
   {
    "id": "down_01",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     3.6,
     1.0,
-    2.88
+    2.93
    ],
    "pos": [
     240.1175,
-    3.06,
+    3.11,
     -23.3164
    ],
    "color": [
@@ -1885,7 +1997,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -1893,19 +2005,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_02",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     5.8,
     1.0,
-    2.88
+    2.93
    ],
    "pos": [
     238.3153,
-    3.06,
+    3.11,
     -24.5783
    ],
    "color": [
@@ -1913,7 +2031,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -1921,19 +2039,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_03",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     8.0,
     1.0,
-    2.88
+    2.93
    ],
    "pos": [
     236.5132,
-    3.06,
+    3.11,
     -25.8401
    ],
    "color": [
@@ -1941,7 +2065,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -1949,19 +2073,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_04",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     3.6,
     3.2,
-    2.88
+    2.93
    ],
    "pos": [
     238.8556,
-    3.06,
+    3.11,
     -21.5143
    ],
    "color": [
@@ -1969,7 +2099,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -1977,19 +2107,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_05",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     5.8,
     3.2,
-    2.88
+    2.93
    ],
    "pos": [
     237.0535,
-    3.06,
+    3.11,
     -22.7761
    ],
    "color": [
@@ -1997,7 +2133,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2005,19 +2141,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_06",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     8.0,
     3.2,
-    2.88
+    2.93
    ],
    "pos": [
     235.2513,
-    3.06,
+    3.11,
     -24.038
    ],
    "color": [
@@ -2025,7 +2167,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2033,19 +2175,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_07",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     3.6,
     5.4,
-    2.88
+    2.93
    ],
    "pos": [
     237.5937,
-    3.06,
+    3.11,
     -19.7121
    ],
    "color": [
@@ -2053,7 +2201,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2061,19 +2209,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_08",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     5.8,
     5.4,
-    2.88
+    2.93
    ],
    "pos": [
     235.7916,
-    3.06,
+    3.11,
     -20.974
    ],
    "color": [
@@ -2081,7 +2235,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2089,19 +2243,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_09",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     8.0,
     5.4,
-    2.88
+    2.93
    ],
    "pos": [
     233.9895,
-    3.06,
+    3.11,
     -22.2359
    ],
    "color": [
@@ -2109,7 +2269,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2117,19 +2277,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_10",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     10.1,
     3.2,
-    2.88
+    2.93
    ],
    "pos": [
     233.5311,
-    3.06,
+    3.11,
     -25.2425
    ],
    "color": [
@@ -2137,7 +2303,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2145,19 +2311,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_11",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     10.1,
     5.4,
-    2.88
+    2.93
    ],
    "pos": [
     232.2693,
-    3.06,
+    3.11,
     -23.4404
    ],
    "color": [
@@ -2165,7 +2337,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2173,19 +2345,25 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "down_12",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     6.9,
     6.8,
-    2.88
+    2.93
    ],
    "pos": [
     234.0875,
-    3.06,
+    3.11,
     -20.4581
    ],
    "color": [
@@ -2193,7 +2371,7 @@
     0.78,
     0.55
    ],
-   "range": 3.0,
+   "range": 4.5,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2201,7 +2379,13 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 80.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "track_1",
@@ -2222,7 +2406,7 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 1.0,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2256,7 +2440,7 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 1.0,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2290,7 +2474,7 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 1.0,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2324,7 +2508,7 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 1.0,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2358,7 +2542,7 @@
     0.55
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2386,7 +2570,7 @@
     0.55
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2414,7 +2598,7 @@
     0.55
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2428,13 +2612,13 @@
    "type": "Point",
    "local": [
     5.55,
-    9.7,
+    9.62,
     1.5
    ],
    "pos": [
-    233.53,
+    233.5759,
     1.68,
-    -17.3082
+    -17.3738
    ],
    "color": [
     1.0,
@@ -2442,7 +2626,7 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.9,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2456,13 +2640,13 @@
    "type": "Point",
    "local": [
     7.1499999999999995,
-    9.7,
+    9.62,
     1.5
    ],
    "pos": [
-    232.2194,
+    232.2653,
     1.68,
-    -18.226
+    -18.2915
    ],
    "color": [
     1.0,
@@ -2470,7 +2654,7 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.9,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2484,13 +2668,13 @@
    "type": "Point",
    "local": [
     8.75,
-    9.7,
+    9.62,
     1.5
    ],
    "pos": [
-    230.9087,
+    230.9546,
     1.68,
-    -19.1437
+    -19.2092
    ],
    "color": [
     1.0,
@@ -2498,7 +2682,7 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.9,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2526,7 +2710,7 @@
     0.4
    ],
    "range": 1.8,
-   "intensity": 0.4,
+   "intensity": 0.35,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2554,7 +2738,7 @@
     0.4
    ],
    "range": 1.8,
-   "intensity": 0.4,
+   "intensity": 0.35,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2582,7 +2766,7 @@
     0.4
    ],
    "range": 3.0,
-   "intensity": 0.7,
+   "intensity": 0.6,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2593,7 +2777,7 @@
   },
   {
    "id": "window_1",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     11.45,
     2.8,
@@ -2609,19 +2793,25 @@
     0.78,
     0.55
    ],
-   "range": 2.8,
-   "intensity": 0.6,
+   "range": 3.2,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 110.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "window_2",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     11.45,
     4.5,
@@ -2637,19 +2827,25 @@
     0.78,
     0.55
    ],
-   "range": 2.8,
-   "intensity": 0.6,
+   "range": 3.2,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 110.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "window_3",
-   "type": "Point",
+   "type": "Spot",
    "local": [
     11.45,
     6.2,
@@ -2665,15 +2861,21 @@
     0.78,
     0.55
    ],
-   "range": 2.8,
-   "intensity": 0.6,
+   "range": 3.2,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "spotAngle": 110.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "toilet_1",
@@ -2694,7 +2896,7 @@
     0.63
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2722,7 +2924,7 @@
     0.63
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2750,7 +2952,7 @@
     0.63
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2778,7 +2980,7 @@
     0.63
    ],
    "range": 2.5,
-   "intensity": 0.6,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2814,6 +3016,40 @@
    ],
    "switch": 0,
    "shadows": "Soft"
+  },
+  {
+   "id": "vestibule",
+   "type": "Spot",
+   "local": [
+    11.0,
+    1.0,
+    2.55
+   ],
+   "pos": [
+    234.0558,
+    2.73,
+    -27.5609
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 3.0,
+   "intensity": 0.4,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 90.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   },
   {
    "id": "exit_front",
@@ -2900,7 +3136,10 @@
     "day"
    ],
    "switch": 1,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 0.0
+   }
   },
   {
    "id": "mixed_2",
@@ -2929,7 +3168,10 @@
     "day"
    ],
    "switch": 2,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 0.0
+   }
   },
   {
    "id": "mixed_3",
@@ -2958,7 +3200,69 @@
     "day"
    ],
    "switch": 3,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 0.0
+   }
+  },
+  {
+   "id": "cafe_corr_sensor",
+   "type": "Spot",
+   "local": [
+    4.15,
+    12.2,
+    2.42
+   ],
+   "pos": [
+    233.2429,
+    2.6,
+    -14.4574
+   ],
+   "color": [
+    1.0,
+    0.87,
+    0.74
+   ],
+   "range": 3.2,
+   "intensity": 0.7,
+   "mode": "Realtime",
+   "scenes": [
+    "evening",
+    "night",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Hard",
+   "spotAngle": 110.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "night": {
+    "enabled": false
+   },
+   "fixture": "fix_corr_sensor",
+   "trigger": {
+    "center": [
+     233.2257,
+     1.08,
+     -14.4328
+    ],
+    "localCenter": [
+     4.15,
+     12.23,
+     0.9
+    ],
+    "size": [
+     1.1,
+     1.8,
+     3.14
+    ],
+    "yaw": 145.0,
+    "delay": 1.2,
+    "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"
+   }
   }
  ],
  "reflectionProbes": [

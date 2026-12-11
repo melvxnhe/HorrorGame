@@ -46,7 +46,7 @@ namespace Game.EditorTools
             public readonly HashSet<string> missingKits = new HashSet<string>(StringComparer.Ordinal);
             public readonly HashSet<string> missingMats = new HashSet<string>(StringComparer.Ordinal);
             public readonly List<string> fieldWarnings = new List<string>();
-            public int interactables, propsPlaced, lightsPlaced, mixed, nightSwaps;
+            public int interactables, propsPlaced, lightsPlaced, mixed, realtime, zones, nightSwaps;
             public Material glass;
         }
 
@@ -297,10 +297,42 @@ namespace Game.EditorTools
             l.color = col ?? Color.white;
             l.range = J.F(d, "range", 3f);
             l.intensity = J.F(d, "intensity", 1f);
-            l.shadows = LightShadows.Soft;
-            bool mixed = J.S(d, "mode") == "Mixed";
-            l.lightmapBakeType = mixed ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
+            string sh = J.S(d, "shadows", "Soft");
+            l.shadows = sh == "Hard" ? LightShadows.Hard : sh == "None" ? LightShadows.None : LightShadows.Soft;
+            string mode = J.S(d, "mode", "Baked");
+            bool mixed = mode == "Mixed";
+            l.lightmapBakeType = mixed ? LightmapBakeType.Mixed : mode == "Realtime" ? LightmapBakeType.Realtime : LightmapBakeType.Baked;
             if (mixed) s.mixed++;
+            if (mode == "Realtime") s.realtime++;
+            // per-scene light overrides (review C1-B): d["night"] = {bounceIntensity, enabled, intensity, range}
+            var ov = J.O(d, s.c.sceneKey);
+            if (ov != null)
+                foreach (var kv in ov)
+                {
+                    switch (kv.Key)
+                    {
+                        case "bounceIntensity": l.bounceIntensity = J.F(kv.Value); break;
+                        case "enabled": l.enabled = J.F(kv.Value) > 0.5f || (kv.Value is bool && (bool)kv.Value); break;
+                        case "intensity": l.intensity = J.F(kv.Value); break;
+                        case "range": l.range = J.F(kv.Value); break;
+                        default: s.fieldWarnings.Add(id + ": light override '" + kv.Key + "' unknown (" + s.c.sceneKey + ")"); break;
+                    }
+                }
+            // trigger box for a sensor light (the corridor motion light): an empty trigger the game's sensor logic can use
+            var tr = J.O(d, "trigger");
+            if (tr != null)
+            {
+                var z = new GameObject("SensorZone_" + id);
+                z.transform.SetParent(s.lights, false);
+                z.transform.position = CafeV3(tr, "center");
+                z.transform.rotation = Quaternion.Euler(0f, J.F(tr, "yaw"), 0f);
+                z.layer = 2;                                     // Ignore Raycast: never in the way of the interaction ray
+                var bc = z.AddComponent<BoxCollider>();
+                bc.isTrigger = true;
+                bc.size = CafeV3(tr, "size");
+                CafeId(z, "SensorZone_" + id);
+                s.zones++;
+            }
             s.lightById[id] = l;
             s.lightsPlaced++;
         }
@@ -323,9 +355,10 @@ namespace Game.EditorTools
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
                 CafeBox(go, false);
             }
-            else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal) || kit == "Cafe_ABoard" || kit == "Cafe_CautionSign")
+            else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal) || kit == "Cafe_ABoard" || kit == "Cafe_CautionSign"
+                     || kit.StartsWith("Cafe_Nobori", StringComparison.Ordinal))
                 CafeBox(go, false);
-            // plaques, wet strips, switch fixtures: no collider
+            // plaques, wet strips, switch fixtures, wind chime, ice flag: no collider
         }
 
         // ------------------------------------------------------------------ interactables (CD§7)
@@ -437,6 +470,12 @@ namespace Game.EditorTools
                 main = it;
             }
             CafeId(go, id);
+            // generic component fields for every scene (e.g. the staff door's swingBothWays, review C1-B), then the scene overrides
+            var fields = J.O(d, "fields");
+            if (fields != null && main != null)
+                foreach (var kv in fields)
+                    if (!CafeSetField(main, kv.Key, kv.Value))
+                        s.fieldWarnings.Add(id + ": " + main.GetType().Name + " has no field '" + kv.Key + "' (fields skipped)");
             CafeOverrides(s, d, main);
             s.interactables++;
         }
@@ -507,7 +546,15 @@ namespace Game.EditorTools
                 c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && s.propById.ContainsKey("shutter_front") && s.propById.ContainsKey("caution"),
                         chairsUp + " chairs up");
             }
-            c.Log("cafe: " + s.interactables + " interactables, " + s.propsPlaced + " props, " + s.lightsPlaced + " lights (" + s.mixed + " Mixed), " +
+            Light sensor;
+            c.Check("cafe: corridor sensor light (Realtime, id cafe_corr_sensor)", s.lightById.TryGetValue("cafe_corr_sensor", out sensor) &&
+                    sensor.lightmapBakeType == LightmapBakeType.Realtime, s.realtime + " Realtime, " + s.zones + " sensor zone(s)");
+            if (c.night)
+            {
+                var litSwitches = switches.Count(w => w.on);
+                c.Check("cafe: night starts dark (switches off)", litSwitches == 0, litSwitches + " switches on");
+            }
+            c.Log("cafe: " + s.interactables + " interactables, " + s.propsPlaced + " props, " + s.lightsPlaced + " lights (" + s.mixed + " Mixed, " + s.realtime + " Realtime), " +
                   s.nightSwaps + " night material slots, scene " + c.sceneKey + " under " + c.root.name + "/" + CafeRootName +
                   " (light intensities are first values: tune in the bake)");
         }

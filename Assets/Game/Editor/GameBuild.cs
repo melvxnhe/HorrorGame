@@ -4,7 +4,7 @@
 //   Game.EditorTools.GameBuild.BuildWindows   -> Builds/Windows-Game/Iwatsuki.exe
 //   Game.EditorTools.GameBuild.BuildLinux     -> Builds/Linux-Game/Iwatsuki.x86_64
 //   Game.EditorTools.GameBuild.SetBuildSettingsBatch   (puts the three world scenes first in EditorBuildSettings, keeps the others)
-// -ftfDev: development build. Run GameAssembler.AssembleAllBatch (and the bakes) first.
+// -ftfDev: development build with the scripting define GAME_DEV (the world's dev console exists only then; a release build has none). Run GameAssembler.AssembleAllBatch (and the bakes) first.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -67,6 +67,7 @@ namespace Game.EditorTools
             {
                 scenes = scenes, locationPathName = outPath, target = target, targetGroup = group,
                 options = dev ? BuildOptions.Development : BuildOptions.None,
+                extraScriptingDefines = dev ? new[] { "GAME_DEV" } : null,      // dev console only in -ftfDev builds (PLAN 1 #4, review C1-A #2)
             });
             var sum = report.summary;
             var errors = new List<string>();

@@ -2,6 +2,8 @@
 // header (in-game date and time, place, play time) and Cancel; a filled slot asks "Overwrite this save?" with No focused. Crisp
 // overlay canvas over a flat black panel, Inter (Japanese date through GameplayFonts). Keyboard (arrows / W S, Enter / E) and mouse.
 // Holds GameRoot.SetUiModal(true) while open; released in LateUpdate so the closing Esc does not open the pause menu.
+// Review C1-A: frozen while paused (#6), ignores the Esc that resumed the game (#5) and the dev console (#2), closes itself (gate freed at
+// once) when the game leaves Playing / Paused (#7), and SaveSystem.ApplyInPlace closes it too.
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,6 +37,27 @@ namespace Game
         public bool Confirming { get { return confirming; } }
 
         void Awake() { if (group != null) { group.alpha = 0f; group.gameObject.SetActive(false); } if (confirmPanel != null) confirmPanel.SetActive(false); }
+
+        GameRoot hookedRoot;
+        void OnEnable() { Hook(); }
+        void OnDisable() { if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
+        void Hook()
+        {
+            var r = GameRoot.I; if (r == hookedRoot) return;
+            if (hookedRoot != null) hookedRoot.ModeChanged -= OnModeChanged;
+            hookedRoot = r; if (r != null) r.ModeChanged += OnModeChanged;
+        }
+        void OnModeChanged(GameMode prev, GameMode next) { if (next != GameMode.Playing && next != GameMode.Paused) ForceClose(); }
+
+        /// <summary>Closes now and frees the modal gate at once (not in LateUpdate: a death card sets its own modal right after). Does
+        /// nothing when the picker is closed, so it never frees another modal (C1-A #7).</summary>
+        public void ForceClose()
+        {
+            if (!open) return;
+            Close();
+            releaseGate = false;
+            if (GameRoot.I != null) GameRoot.I.SetUiModal(false);
+        }
 
         public void Open(string placeName, SaveSystem s)
         {
@@ -106,7 +129,11 @@ namespace Game
 
         void Update()
         {
+            Hook();
             if (!open || Time.frameCount == openedFrame) return;
+            var r = GameRoot.I;
+            if (r != null && r.Mode == GameMode.Paused) return;                         // C1-A #6
+            if (GameRoot.DevConsoleOpen || MenuController.PauseInputConsumed) return;    // C1-A #2 / #5
             if (confirming)
             {
                 if (CancelPressed()) { Confirm(false); return; }
