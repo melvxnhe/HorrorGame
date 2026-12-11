@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4246164793832169399}
-  - component: {fileID: 7774751373140900297}
+  - component: {fileID: 1409650861406746206}
   m_Layer: 0
   m_Name: Prop_GarbageNet
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 8116331034457057982}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7774751373140900297
+--- !u!65 &1409650861406746206
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

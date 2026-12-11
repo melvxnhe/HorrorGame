@@ -10,6 +10,7 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | ひばり堂薬局 | invented; pharmacy, red sign on the roof edge |
 | ひばり駐車場 | invented coin-parking operator (no パーク / タイムズ / リパーク: real brands) |
 | ひばり駐車場 管理事務所 | invented; parking office in the white house |
+| よたか珈琲店 | invented; café of the player's workplace (small Saitama chain, fiction), replaces 人形の松葉屋 (CD§1) |
 | カフェ ひなまち | invented café name in the community hall (not the real one) |
 | クリーニング白鷺 | invented; dry cleaner |
 | コーポ朝凪 | invented; apartment block name |
@@ -23,12 +24,12 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | レジデンス小町 | invented; apartment block name |
 | 中島精肉店 | invented; butcher |
 | 人形のひなた堂 | invented; doll shop (renamed 2026-12-09: the earlier name read as eerie) |
-| 人形の松葉屋 | invented doll shop (人形の○○ style) |
 | 人形の翠華 | invented; doll shop |
 | 人形工房 千萩 | invented; doll workshop |
 | 佐野設備 | invented; small back-land business office (U2) |
 | 北村板金 | invented; small back-land business office (U2) |
 | 和菓子 松乃井 | invented; sweets shop |
+| 喫茶 よたか | invented; old kissaten name kept on the café's lit stand sign (CD§1) |
 | 喫茶 松風 | invented; coffee shop |
 | 喫茶ひぐらし | invented; small café on the ground floor |
 | 大和屋豆腐店 | invented; tofu shop |

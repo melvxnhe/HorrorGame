@@ -1,0 +1,114 @@
+// GameHud.cs  -  the crisp overlay HUD of the game (Phase C, PLAN C2/C4; §10.6 "Overlay UI: Screen Space - Overlay (crisp)"):
+// crosshair (FtfCrosshair: white ring + grey dot over interactables, §8.2), one prompt line under it ("E  Open", Inter, RP R5.2),
+// the 0.6 s hold fill ring (RP R5.3), a small toast ("Took: Back-door key", RP R5.7) and the "Saving" / "Saved" corner indicator
+// (RP R7, RM C.4: bottom right, at least 1.5 s, our wording, no camcorder REC dot §10.11). Built by GameAssembler.Interaction
+// (GameplayBuild.BuildHud); each changing element sits on its own nested canvas so a text change never rebuilds the others.
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game
+{
+    [DisallowMultipleComponent]
+    public sealed class GameHud : MonoBehaviour
+    {
+        public static GameHud I { get; private set; }
+
+        [Header("Wiring (GameplayBuild.BuildHud)")]
+        public Canvas canvas;
+        public FtfCrosshair crosshair;
+        public RectTransform crosshairRoot;
+        public Image ring;
+        public TextMeshProUGUI prompt;
+        public Image holdFill;
+        public TextMeshProUGUI toast;
+        public CanvasGroup toastGroup;
+        public TextMeshProUGUI saveLabel;
+        public CanvasGroup saveGroup;
+
+        [Header("Timing")]
+        public float toastSeconds = 2.2f;
+        public float savedSeconds = 2f;            // RM C.4: "Saved" for 2 s
+        public float minSavingSeconds = 1.5f;      // RP R7: shown for at least 1.5 s
+
+        float toastT, saveT, savingSince = -1f;
+        bool savingNow, lastOver, lastVisible = true;
+        string lastPrompt;
+        CrosshairSetting lastSetting = (CrosshairSetting)(-1);
+
+        void Awake()
+        {
+            I = this;
+            if (toastGroup != null) toastGroup.alpha = 0f;
+            if (saveGroup != null) saveGroup.alpha = 0f;
+            if (holdFill != null) holdFill.fillAmount = 0f;
+            if (prompt != null) prompt.text = "";
+            lastPrompt = "";
+        }
+        void OnDestroy() { if (I == this) I = null; }
+
+        /// <summary>Crosshair dot and prompt line. promptText null or empty = no prompt line. Changes the text only when it changes.</summary>
+        public void SetTarget(bool over, string promptText)
+        {
+            if (crosshair != null && over != lastOver) { crosshair.overInteractable = over; lastOver = over; }
+            if (!GameSettings.Current.interactionPrompts) promptText = null;
+            if (promptText == null) promptText = "";
+            if (prompt != null && !ReferenceEquals(promptText, lastPrompt) && promptText != lastPrompt) { prompt.text = promptText; lastPrompt = promptText; }
+        }
+
+        /// <summary>Hold fill 0..1 (0 hides it).</summary>
+        public void SetHold(float k) { if (holdFill != null && !Mathf.Approximately(holdFill.fillAmount, k)) holdFill.fillAmount = k; }
+
+        public void Toast(string text)
+        {
+            if (toast == null) return;
+            toast.text = text; toastT = toastSeconds;
+            if (toastGroup != null) toastGroup.alpha = 1f;
+        }
+
+        public void SaveStarted()
+        {
+            savingNow = true; savingSince = Time.unscaledTime;
+            if (saveLabel != null) saveLabel.text = "Saving";
+            if (saveGroup != null) saveGroup.alpha = 1f;
+        }
+
+        public void SaveFinished(bool ok)
+        {
+            savingNow = false;
+            float shown = savingSince < 0f ? 0f : Time.unscaledTime - savingSince;
+            saveT = Mathf.Max(savedSeconds, minSavingSeconds - shown);
+            if (saveLabel != null) saveLabel.text = ok ? "Saved" : "Save failed";
+            if (saveGroup != null) saveGroup.alpha = 1f;
+        }
+
+        public bool SaveIndicatorVisible { get { return savingNow || saveT > 0f; } }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (toastT > 0f)
+            {
+                toastT -= dt;
+                if (toastGroup != null) toastGroup.alpha = Mathf.Clamp01(toastT / 0.4f);
+            }
+            if (!savingNow && saveT > 0f)
+            {
+                saveT -= dt;
+                if (saveGroup != null) saveGroup.alpha = Mathf.Clamp01(saveT / 0.4f);
+            }
+            // crosshair visibility: only while walking around (not in menus, phone use, inspect, pockets, modal UI)
+            var r = GameRoot.I;
+            bool visible = r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.PocketsOpen && !r.UiModal);
+            var setting = GameSettings.Current.crosshair;
+            if (visible != lastVisible || setting != lastSetting)
+            {
+                lastVisible = visible; lastSetting = setting;
+                if (crosshairRoot != null) crosshairRoot.gameObject.SetActive(visible && setting != CrosshairSetting.Off);
+                if (ring != null) ring.color = new Color(ring.color.r, ring.color.g, ring.color.b, setting == CrosshairSetting.DotOnly ? 0f : 1f);
+                if (prompt != null) prompt.gameObject.SetActive(visible);
+                if (holdFill != null) holdFill.gameObject.SetActive(visible);
+            }
+        }
+    }
+}

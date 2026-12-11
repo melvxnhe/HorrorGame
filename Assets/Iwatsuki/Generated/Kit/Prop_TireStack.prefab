@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4484491719491749311}
-  - component: {fileID: 7015471518675608212}
+  - component: {fileID: 7466603076108708812}
   m_Layer: 0
   m_Name: Prop_TireStack
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 4354298814899230120}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7015471518675608212
+--- !u!65 &7466603076108708812
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

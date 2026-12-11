@@ -1,0 +1,285 @@
+// GamePlayer.cs  -  the game's first-person controller (Phase C, PLAN C1; RESEARCH_PHONE_INTERACTION R1). Replaces IwWalker in the
+// game scenes (GameAssembler.Player); same hierarchy and numbers as IwWalker: this object (yaw, CharacterController 1.8 m, feet)
+// -> Head (pitch, eye 1.6 m) -> walking rig (FtfViewpointRig + FtfHeadBob + FtfFovKick); walk 1.5 / sprint 2.0 m/s (the speeds
+// the §8.1 bob values are given for), gravity. FtfHeadBob.SetMoveState and FtfFovKick.SetSprinting every frame (§8.1, §10.4);
+// FtfFootsteps (on this object, built by the world builder) keeps playing one step per FtfHeadBob.Stepped (audio rule 4).
+// Additions over IwWalker:
+//   input through GameInput actions (rebindable), only when the GameRoot gates allow (LookAllowed / MoveAllowed);
+//   mouse sensitivity / invert from GameInput.LookDegrees, optional smoothing (settings 0 off, 1 low 30 ms, 2 high 70 ms);
+//   sprint hold or toggle (settings); crouch (C, toggle or hold): eye 1.6 -> 1.05 m over 0.25 s, controller height 1.8 -> 1.2,
+//   speed x0.6, no sprint, cannot stand up under a ceiling (RP R1); phone in Peek: speed x0.7, no sprint (RP R2);
+//   FOV setting = the walking rig's base FOV (55-80, §8.1 default 60), sprint kick (+5, §8.1) only if the sprintFov option is on;
+//   head-bob scale (FtfHeadBob.amplitudeScale: Full 1 / Reduced 0.5 / Off 0; steps keep firing, DECISIONS C-3);
+//   Teleport, and save capture / restore (position, yaw, pitch, crouched) for the SaveSystem.
+// No zoom while walking (§8.1). No per-frame allocation.
+using UnityEngine;
+
+namespace Game
+{
+    [RequireComponent(typeof(CharacterController))]
+    [DisallowMultipleComponent]
+    public sealed class GamePlayer : MonoBehaviour
+    {
+        [Header("Wiring (filled by GameAssembler.Player; found in children when empty)")]
+        [Tooltip("Pitch node at eye height.")] public Transform head;
+        [Tooltip("The walking rig (FtfViewpointRig + FtfHeadBob + FtfFovKick).")] public FtfViewpointRig walkingRig;
+
+        [Header("Walk (§8.1, RP R1)")]
+        public float walkSpeed = 1.5f;
+        public float sprintSpeed = 2.0f;
+        public float gravity = -9.81f;
+        public float eyeHeight = 1.6f;
+        public float standHeight = 1.8f;
+        public float radius = 0.3f;
+
+        [Header("Crouch (RP R1)")]
+        public float crouchEyeHeight = 1.05f;
+        public float crouchHeight = 1.2f;
+        [Tooltip("Seconds for the eye to move between standing and crouched.")] public float crouchSeconds = 0.25f;
+        public float crouchSpeedFactor = 0.6f;
+        [Tooltip("Speed factor while the phone is held up in Peek (RP R2).")] public float peekSpeedFactor = 0.7f;
+
+        [Header("Look")]
+        public float pitchLimit = 85f;
+
+        [Header("Tests / scripted moves")]
+        [Tooltip("When set, used instead of the Move action (x strafe, y forward), still gated by MoveAllowed.")]
+        public bool useScriptedMove;
+        public Vector2 scriptedMove;
+        public bool scriptedSprint;
+
+        CharacterController cc;
+        FtfHeadBob bob;
+        FtfFovKick kick;
+        float yaw, pitch, verticalVelocity, eye;
+        bool crouched, sprintLatched, inited;
+        Vector2 lookPending;
+        static readonly Collider[] overlap = new Collider[16];
+
+        public float Yaw { get { return yaw; } }
+        public float Pitch { get { return pitch; } }
+        public bool Crouched { get { return crouched; } }
+        public bool Sprinting { get; private set; }
+        /// <summary>Horizontal speed of the last frame in m/s (0 when standing or airborne).</summary>
+        public float HorizontalSpeed { get; private set; }
+        public float EyeHeightNow { get { return eye; } }
+        public CharacterController Controller { get { Init(); return cc; } }
+        public Transform Eye { get { return walkingRig != null ? walkingRig.transform : head; } }
+
+        void Awake()
+        {
+            Init();
+            var r = GameRoot.I; if (r != null && r.Player == null) r.Player = this;
+        }
+
+        void OnEnable() { GameSettings.Changed += ApplySettings; ApplySettings(); }
+        void OnDisable() { GameSettings.Changed -= ApplySettings; }
+
+        public void Init()
+        {
+            if (inited) return;
+            inited = true;
+            cc = GetComponent<CharacterController>();
+            SetControllerHeight(standHeight);
+            cc.radius = radius; cc.stepOffset = 0.3f; cc.slopeLimit = 45f;
+            cc.minMoveDistance = 0f;                        // the default 1 mm drops every step at very high frame rates (batch mode, uncapped menus)
+            if (head == null)
+            {
+                var t = transform.Find("Head");
+                if (t == null) { t = new GameObject("Head").transform; t.SetParent(transform, false); }
+                head = t;
+            }
+            eye = eyeHeight;
+            head.localPosition = new Vector3(0f, eye, 0f);
+            if (walkingRig == null) walkingRig = GetComponentInChildren<FtfViewpointRig>(true);
+            if (walkingRig != null)
+            {
+                bob = walkingRig.GetComponent<FtfHeadBob>();
+                kick = walkingRig.GetComponent<FtfFovKick>();
+                if (bob != null) bob.CaptureRest();
+            }
+            yaw = transform.eulerAngles.y;
+            float p0 = head.localEulerAngles.x; pitch = p0 > 180f ? p0 - 360f : p0;     // keep the built start pitch
+        }
+
+        /// <summary>FOV, sprint kick and head-bob scale from GameSettings (also on GameSettings.Changed).</summary>
+        public void ApplySettings()
+        {
+            Init();
+            var s = GameSettings.Current;
+            if (walkingRig != null) walkingRig.fieldOfView = s.fov;            // the rig lerps its current FOV to it (§8.1 zoom formula)
+            // C2-A #10: under the pause (timeScale 0) the rig's Lerp does not move, so the FOV slider in the pause menu showed nothing.
+            // One Tick with dt 1 s snaps it (Lerp factor 5 * dt clamps to 1); the walking rig has no look cone, so Tick only sets the FOV.
+            var r = GameRoot.I;
+            if (walkingRig != null && r != null && r.Mode == GameMode.Paused && walkingRig.enabled && walkingRig.gameObject.activeInHierarchy) walkingRig.Tick(1f);
+            if (kick != null) kick.baseFov = s.fov;
+            if (bob != null) bob.amplitudeScale = s.HeadBobScale;             // DECISIONS C-3
+            if (!s.sprintToggle) sprintLatched = false;
+        }
+
+        void SetControllerHeight(float h)
+        {
+            cc.height = h; cc.center = new Vector3(0f, h * 0.5f, 0f);
+        }
+
+        /// <summary>World capsule of the controller (bottom and top sphere centres, radius) for door / drawer blocking tests.</summary>
+        public void GetCapsule(out Vector3 bottom, out Vector3 top, out float r)
+        {
+            Init();
+            r = cc.radius;
+            float h = Mathf.Max(cc.height, 2f * r);
+            Vector3 c = transform.TransformPoint(cc.center);
+            bottom = c - Vector3.up * (h * 0.5f - r);
+            top = c + Vector3.up * (h * 0.5f - r);
+        }
+
+        /// <summary>True when there is room to stand up (no solid collider in the standing capsule above the crouched one).</summary>
+        public bool CanStand()
+        {
+            Init();
+            float r = cc.radius * 0.9f;
+            Vector3 feet = transform.position;
+            Vector3 a = feet + Vector3.up * (crouchHeight - r);              // top of the crouched capsule
+            Vector3 b = feet + Vector3.up * (standHeight - r + 0.02f);       // top of the standing capsule
+            int n = Physics.OverlapCapsuleNonAlloc(a, b, r, overlap, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = overlap[i];
+                if (c == cc || c.transform.IsChildOf(transform)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Crouch on/off. Standing up fails (returns false) under a ceiling.</summary>
+        public bool SetCrouched(bool value, bool instant = false)
+        {
+            Init();
+            if (!value && crouched && !CanStand()) return false;
+            crouched = value;
+            if (crouched) SetControllerHeight(crouchHeight);
+            else SetControllerHeight(standHeight);
+            if (instant) { eye = crouched ? crouchEyeHeight : eyeHeight; head.localPosition = new Vector3(0f, eye, 0f); }
+            return true;
+        }
+
+        /// <summary>Moves the player (feet position) and sets yaw and pitch (degrees, positive pitch = look down as in Unity).</summary>
+        public void Teleport(Vector3 feet, float yawDegrees, float pitchDegrees = 0f)
+        {
+            Init();
+            bool was = cc.enabled; cc.enabled = false;
+            transform.position = feet; yaw = yawDegrees; pitch = Mathf.Clamp(pitchDegrees, -pitchLimit, pitchLimit); verticalVelocity = 0f;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f); head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            lookPending = Vector2.zero;
+            cc.enabled = was;
+            Physics.SyncTransforms();
+            if (bob != null) bob.ResetBob();
+        }
+
+        // ---- save (called by SaveSystem)
+        public void CaptureInto(SaveData d)
+        {
+            Init();
+            d.playerPos = transform.position; d.playerYaw = yaw; d.playerPitch = pitch; d.crouched = crouched;
+        }
+
+        public void RestoreFrom(SaveData d)
+        {
+            Init();
+            Teleport(d.playerPos, d.playerYaw, d.playerPitch);
+            crouched = false; SetControllerHeight(standHeight);
+            if (d.crouched) SetCrouched(true, true); else { eye = eyeHeight; head.localPosition = new Vector3(0f, eye, 0f); }
+            sprintLatched = false;
+        }
+
+        void Update() { Tick(Time.deltaTime); }
+
+        /// <summary>One frame (Update calls it; tests can call it with a fixed dt).</summary>
+        public void Tick(float dt)
+        {
+            Init();
+            var root = GameRoot.I;
+            var s = GameSettings.Current;
+            bool lookOk = root == null || root.LookAllowed;
+            bool moveOk = root == null || root.MoveAllowed;
+            bool peek = root != null && root.PhoneMode == PhoneState.Peek;
+            GameInput.Ensure();
+
+            // ---- look (GameInput.LookDegrees: sensitivity + invert; optional smoothing keeps the total rotation)
+            if (lookOk && GameInput.Look != null)
+            {
+                Vector2 d = GameInput.LookDegrees();
+                if (s.mouseSmoothing <= 0) lookPending = d;
+                else
+                {
+                    lookPending += d;
+                    float tau = s.mouseSmoothing == 1 ? 0.03f : 0.07f;
+                    float k = 1f - Mathf.Exp(-dt / tau);
+                    Vector2 step = lookPending * k; lookPending -= step; d = step;
+                }
+                if (s.mouseSmoothing <= 0) lookPending = Vector2.zero;
+                yaw += d.x;
+                pitch = Mathf.Clamp(pitch - d.y, -pitchLimit, pitchLimit);
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+            else lookPending = Vector2.zero;
+
+            // ---- crouch (toggle or hold)
+            if (moveOk && GameInput.Crouch != null)
+            {
+                if (s.crouchHold)
+                {
+                    bool want = GameInput.Crouch.IsPressed();
+                    if (want != crouched) SetCrouched(want);                // stays down under a ceiling until there is room
+                }
+                else if (GameInput.Crouch.WasPressedThisFrame()) SetCrouched(!crouched);
+            }
+            else if (s.crouchHold && crouched && !moveOk) { /* keep the pose while a menu or the phone owns the input */ }
+            float target = crouched ? crouchEyeHeight : eyeHeight;
+            if (!Mathf.Approximately(eye, target))
+            {
+                float rate = Mathf.Abs(eyeHeight - crouchEyeHeight) / Mathf.Max(1e-3f, crouchSeconds);
+                eye = Mathf.MoveTowards(eye, target, rate * dt);
+                head.localPosition = new Vector3(0f, eye, 0f);
+            }
+
+            // ---- move
+            Vector2 mv = Vector2.zero; bool sprintKey = false;
+            if (moveOk)
+            {
+                if (useScriptedMove) { mv = scriptedMove; sprintKey = scriptedSprint; }
+                else if (GameInput.Move != null)
+                {
+                    mv = GameInput.Move.ReadValue<Vector2>();
+                    if (s.sprintToggle) { if (GameInput.Sprint.WasPressedThisFrame()) sprintLatched = !sprintLatched; sprintKey = sprintLatched; }
+                    else sprintKey = GameInput.Sprint.IsPressed();
+                }
+            }
+            Walk(mv.x, mv.y, sprintKey, peek, dt);
+        }
+
+        void Walk(float ax, float az, bool sprintKey, bool peek, float dt)
+        {
+            Vector3 dir = transform.right * ax + transform.forward * az;
+            if (dir.sqrMagnitude > 1f) dir.Normalize();
+            bool wantsMove = dir.sqrMagnitude > 1e-4f;
+            if (!wantsMove) sprintLatched = false;                          // toggle sprint ends when the player stops
+            bool sprintAllowed = sprintKey && wantsMove && !crouched && !peek;
+            float speed = sprintAllowed ? sprintSpeed : walkSpeed;
+            if (crouched) speed *= crouchSpeedFactor;
+            if (peek) speed *= peekSpeedFactor;
+            if (cc.enabled)
+            {
+                if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f; else verticalVelocity += gravity * dt;
+                cc.Move((dir * speed + Vector3.up * verticalVelocity) * dt);
+            }
+            var v = cc.velocity; float horizontal = new Vector2(v.x, v.z).magnitude;      // real speed: stops at walls
+            bool moving = horizontal > 0.05f && cc.isGrounded;
+            HorizontalSpeed = moving ? horizontal : 0f;
+            Sprinting = sprintAllowed && moving;
+            if (bob != null) bob.SetMoveState(HorizontalSpeed, Sprinting);
+            if (kick != null) kick.SetSprinting(Sprinting && GameSettings.Current.sprintFov);
+        }
+    }
+}

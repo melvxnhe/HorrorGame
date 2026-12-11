@@ -26,7 +26,12 @@ namespace Iwatsuki.EditorTools
         const int FinalFrame = 1000, WarmupShots = 3;
         const float FinalTime = 1000f / 60f, Fov = 60f, WalkPitch = -5f;
 
+        /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
+        public static event Action<IwTimeSet> BeforeCapture;
+
         class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
+        [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch; }
+        [Serializable] class ExtraShots { public ExtraShot[] items; }
 
         static string Arg(string name)
         {
@@ -65,7 +70,10 @@ namespace Iwatsuki.EditorTools
                 if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 IwEditorUtil.BindLightingNow();                                        // LL13: baked reflection probes bound as in the player
-                var lookCam = UnityEngine.Object.FindFirstObjectByType<FtfLookCamera>(FindObjectsInactive.Include);
+                // Phase C: the evening scene also has the main-menu rig ("MenuRig"); capture through the walking rig.
+                var lookCam = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .OrderBy(lc => lc.GetComponentInParent<FtfViewpointRig>(true) != null && lc.GetComponentInParent<FtfViewpointRig>(true).name == "MenuRig" ? 1 : 0)
+                    .FirstOrDefault();
                 if (lookCam == null) { Debug.LogError("FTF-CAPTURE " + ts.name + ": no FtfLookCamera (walking rig missing)"); bad++; continue; }
                 var look = lookCam.GetComponent<FtfRecipeLook>(); var cam = lookCam.GetComponent<Camera>();
                 if (lookCam.look == null) lookCam.look = look;
@@ -76,6 +84,8 @@ namespace Iwatsuki.EditorTools
                 var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(state));
                 if (preset == null) { Debug.LogError("FTF-CAPTURE preset missing for " + state); bad++; continue; }
                 lookCam.Apply(preset);
+                // Phase C (review C2-B M1): the game puts its start state on the scene here (light switches), which edit mode never runs.
+                var hook = BeforeCapture; if (hook != null) hook(ts);
                 cam.fieldOfView = Fov;
 
                 var shots = Shots(ts, step, Flag("-iwNoWalk"));
@@ -110,6 +120,18 @@ namespace Iwatsuki.EditorTools
             foreach (var sp in UnityEngine.Object.FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None).OrderBy(s => s.id))
                 l.Add(new Shot { set = "spawns", name = "spawn_" + sp.id, pos = sp.Eye, rot = sp.ViewRotation,
                                  notes = "spawn '" + sp.id + "' facing " + F(sp.facing) + " pitch " + F(sp.pitch) + "; " + sp.note });
+            // Extra fixed views (e.g. Tools/game/cafe_shots.json, phase C): env IW_EXTRA_SHOTS = path of a JSON array of
+            // {set, name, pos [x, y, z], yaw, pitch}; each lands in its own set folder.
+            string extra = Environment.GetEnvironmentVariable("IW_EXTRA_SHOTS");
+            if (!string.IsNullOrEmpty(extra) && File.Exists(extra))
+            {
+                var list = JsonUtility.FromJson<ExtraShots>("{\"items\":" + File.ReadAllText(extra) + "}");
+                if (list != null && list.items != null)
+                    foreach (var e in list.items)
+                        if (e.pos != null && e.pos.Length == 3)
+                            l.Add(new Shot { set = string.IsNullOrEmpty(e.set) ? "extra" : e.set, name = e.name, pos = new Vector3(e.pos[0], e.pos[1], e.pos[2]),
+                                             rot = Quaternion.Euler(e.pitch, e.yaw, 0f), notes = "extra view from " + Path.GetFileName(extra) + "; no luma target" });
+            }
             if (noWalk) return l;
             IwLayout L;
             try { L = IwLayout.Load(); } catch (Exception e) { Debug.LogWarning("FTF-CAPTURE no layout, walk set skipped: " + e.Message); return l; }

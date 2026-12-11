@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7501163808324332197}
-  - component: {fileID: 9014049685325862945}
+  - component: {fileID: 2734183281472147374}
   m_Layer: 0
   m_Name: Prop_PayMachine
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 1268708178085599647}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &9014049685325862945
+--- !u!65 &2734183281472147374
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

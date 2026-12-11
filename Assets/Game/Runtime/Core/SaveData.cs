@@ -1,0 +1,121 @@
+// SaveData.cs  -  the save-file schema (Design/PhaseC/RESEARCH_PHONE_INTERACTION.md R7, RESEARCH_MENUS.md C.4, PLAN 1 #10).
+// JsonUtility-friendly: public fields, lists instead of dictionaries. One file per save under <persistentDataPath>/saves/.
+// Every system that keeps state between sessions writes into one section here; world objects use their persistent id
+// (GamePersistentId) and an opaque per-component state string (IGameStateful) so the schema does not grow with every new prop.
+// saveVersion rises with every incompatible change; SaveSystem migrates older files.
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Game
+{
+    public enum SaveKind { Auto = 0, Manual = 1, Chapter = 2 }
+
+    [Serializable]
+    public class SaveData
+    {
+        public const int CurrentVersion = 1;
+
+        // ---- header (shown on the load page)
+        public int saveVersion = CurrentVersion;
+        public string buildId = "";
+        public string savedUtc = "";              // ISO 8601
+        public double playSeconds;
+        public SaveKind kind;
+        public int slot;                          // manual 1-3, auto 0 (current) / 1 (previous)
+        public string chapterId = "";
+        public string placeName = "";             // "Café staff room"
+        public string thumbnailFile = "";         // PNG next to the save, optional
+
+        // ---- scene, clock and player
+        public string scene = "evening";          // evening | night | day (GameRoot.sceneKey)
+        public int dayIndex;                      // in-game day (0 = 15 August, the story's first day; placeholder)
+        public float clockMinutes = 18 * 60 + 40; // in-game clock, minutes after midnight (evening scene = 18:40)
+        public Vector3 playerPos;
+        public float playerYaw, playerPitch;
+        public bool crouched;
+
+        // ---- story
+        public List<FlagEntry> flags = new List<FlagEntry>();
+        public string objectiveId = "";
+        public List<string> firedBeats = new List<string>();
+
+        // ---- world objects (doors, drawers, switches, items, one-shot triggers)
+        public List<ObjectState> objects = new List<ObjectState>();
+
+        // ---- pockets
+        public List<string> pockets = new List<string>();
+        public List<string> inspectedItems = new List<string>();
+
+        // ---- phone
+        public PhoneSave phone = new PhoneSave();
+
+        // ---- helpers
+        public int GetFlag(string key, int fallback = 0)
+        {
+            foreach (var f in flags) if (f.key == key) return f.value;
+            return fallback;
+        }
+        public void SetFlag(string key, int value)
+        {
+            foreach (var f in flags) if (f.key == key) { f.value = value; return; }
+            flags.Add(new FlagEntry { key = key, value = value });
+        }
+        public string GetObject(string id)
+        {
+            foreach (var o in objects) if (o.id == id) return o.state;
+            return null;
+        }
+        public void SetObject(string id, string state)
+        {
+            foreach (var o in objects) if (o.id == id) { o.state = state; return; }
+            objects.Add(new ObjectState { id = id, state = state });
+        }
+        /// <summary>"8月15日 (金) 21:40" style in-game date and time for the load page and the Continue line.</summary>
+        public string ClockLabel()
+        {
+            int m = Mathf.FloorToInt(clockMinutes) % (24 * 60); if (m < 0) m += 24 * 60;
+            int day = 15 + dayIndex;
+            string[] wd = { "金", "土", "日", "月", "火", "水", "木" };      // 15 Aug of the story is a Friday (placeholder)
+            return "8月" + day + "日 (" + wd[((dayIndex % 7) + 7) % 7] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
+        }
+    }
+
+    [Serializable] public class FlagEntry { public string key; public int value; }
+    [Serializable] public class ObjectState { public string id; public string state; }
+
+    [Serializable]
+    public class PhoneSave
+    {
+        public int battery = 82;
+        public List<ThreadSave> threads = new List<ThreadSave>();
+        public List<PendingMessage> pending = new List<PendingMessage>();
+        public List<string> unlockedClips = new List<string>();
+        public List<string> watchedClips = new List<string>();
+        public List<string> likedClips = new List<string>();
+        public int feedIndex;
+        public List<string> discoveredPlaces = new List<string>();
+        public string destinationId = "";
+        public string lastApp = "messages";
+    }
+
+    [Serializable]
+    public class ThreadSave
+    {
+        public string threadId;
+        public List<string> delivered = new List<string>();   // message ids in order
+        public List<string> read = new List<string>();
+        public List<ChoiceSave> answers = new List<ChoiceSave>();
+    }
+
+    [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }
+    [Serializable] public class PendingMessage { public string threadId; public string messageId; public float delaySeconds; }
+
+    /// <summary>A component whose state survives saving. Its GameObject carries a GamePersistentId.</summary>
+    public interface IGameStateful
+    {
+        /// <summary>Opaque state (short string or JSON); null = nothing to save.</summary>
+        string CaptureState();
+        void RestoreState(string state);
+    }
+}

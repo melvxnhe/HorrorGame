@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5554875565366358090}
-  - component: {fileID: 2144820029671217711}
+  - component: {fileID: 4243285248100742229}
   m_Layer: 0
   m_Name: Prop_RecycleCage
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 8629318488088211652}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2144820029671217711
+--- !u!65 &4243285248100742229
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

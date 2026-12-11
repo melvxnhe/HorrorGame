@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8349362362996590918}
-  - component: {fileID: 8412981179272346036}
+  - component: {fileID: 8101849929877718512}
   m_Layer: 0
   m_Name: Prop_CrossingBarrier
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 885524627827840337}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8412981179272346036
+--- !u!65 &8101849929877718512
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

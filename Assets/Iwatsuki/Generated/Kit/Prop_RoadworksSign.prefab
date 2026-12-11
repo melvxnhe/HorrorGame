@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4960342836687392098}
-  - component: {fileID: 1345176400316997863}
+  - component: {fileID: 1098240417620982719}
   m_Layer: 0
   m_Name: Prop_RoadworksSign
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 8134825308060485479}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1345176400316997863
+--- !u!65 &1098240417620982719
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

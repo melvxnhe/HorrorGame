@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 371967871462170480}
-  - component: {fileID: 8481471934961683647}
+  - component: {fileID: 3052450483395290224}
   m_Layer: 0
   m_Name: Prop_BicycleRack
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 2982117440623664740}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8481471934961683647
+--- !u!65 &3052450483395290224
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

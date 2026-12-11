@@ -1,0 +1,164 @@
+"""cafe_faces.py - one-sided geometry check for よたか珈琲店 (review C2-B X1). Owner: café modeller. Runs inside cafe_build.py
+after the clearance check, or alone with the bpy venv from the repository root:
+
+    /home/user/bpyvenv/bin/python Tools/world/cafe/cafe_faces.py [-v]
+
+Why: the chunks are one-sided polygon soups and Unity culls back faces. Blender's Cycles previews render back faces, so a missing
+inner wall face (X1: the interior faces of the outer walls were built but never exported) looked fine in every preview while the
+engine showed the yard and the sky through the kitchen, corridor and staff-room walls.
+
+What it does (café-local frame, cafe_common.py): it rebuilds the chunk meshes (cafe_geo, no bpy objects), puts every exported
+polygon into one BVH tree, and casts 4000 rays (a Fibonacci sphere) from a few points in every room. For each ray the first face hit
+must face the ray's origin (its normal against the ray). A back-face hit is a hole the player sees through in Unity. Rays that hit
+nothing left through an opening (doors are kit pieces, not in the chunks; windows) and are only counted.
+
+Kit pieces are not chunk geometry; the closed door leaves and fridge doors are added as two-sided proxy rectangles (DOOR_PROXIES:
+any hit on them counts as a front face), so with the doors shut every ray must stay inside the building. The layout's buildings are
+not in the tree.
+
+Exit 1 when a room has back-face hits on more than BACK_TOL of its rays (0.2 %: a few rays grazing thin open-ended pieces such as
+the stool foot rings are allowed), a back-face cluster of 3 or more rays on a wall, ceiling or floor object (Int_Walls,
+Int_Partitions, Int_Ceiling, Ext_Shell, Floor_*), or (inside) more than ESC_TOL of its rays escaping (a hole to the outside).
+A coplanar pair of opposite faces (the awning) is a two-sided surface: a hit on it is never a back face.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "blender"))
+
+import bpy  # noqa: E402,F401  (bpy makes mathutils importable)
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
+import cafe_common as C  # noqa: E402
+import cafe_geo as G  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+ATLAS_INDEX = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Textures", "Cafe_Signs", "Cafe_Atlas_index.json")
+N_RAYS = 4000
+BACK_TOL = 0.002
+ESC_TOL = 0.002
+# closed kit leaves as (axis, plane, a0, a1, z0, z1): axis "x" = a rectangle in the plane y = plane spanning x a0..a1
+DOOR_PROXIES = [
+    ("x", C.Y_SERVICE, C.STAFF_DOOR_X0, C.STAFF_DOOR_X1, 0.0, 2.05),              # staff door
+    ("x", C.DEPTH - C.WALL_T / 2, C.BACK_DOOR_X0, C.BACK_DOOR_X1, 0.0, 2.05),     # back door
+    ("y", C.X_CORR_E, C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR1, 0.0, 2.05),                  # staff-room door
+    ("y", C.X_CORR0 + 0.025, C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR1, 0.0, 2.05),           # kitchen sliding door (corridor face)
+    ("x", C.Y_TOILET_LOBBY, 8.3, 9.0, 0.0, 2.05),                                  # WC
+    ("x", C.Y_TOILET_LOBBY - 0.08, 10.2, 11.1, 0.0, 2.05),                         # accessible WC (sliding)
+    ("x", 0.10, 10.5, 11.5, 0.0, 2.38),                                            # outer automatic door
+    ("x", 1.86, 10.35, 11.35, 0.0, 2.2),                                           # inner 風除室 door
+    ("y", 1.02, 10.82, 11.98, 0.06, 1.82),                                         # kitchen fridge doors
+    ("y", 1.56, 3.62, 4.76, 0.09, 0.77),                                           # milk fridge door
+]
+STRUCTURE = ("Int_Walls", "Int_Partitions", "Int_Ceiling", "Ext_Shell", "Floor_")
+
+# rooms: name -> sample points (x, y, z above FFL), inside the room, clear of furniture
+ROOMS = {
+    "front floor": [(6.0, 4.4, 1.5), (9.0, 3.0, 1.6), (4.0, 2.0, 1.2)],
+    "queue / bar front": [(3.1, 3.8, 1.6)],
+    "bar aisle": [(1.1, 3.0, 1.5), (1.1, 8.5, 1.5)],
+    "風除室": [(11.0, 1.0, 1.5)],
+    "back half / booths": [(6.0, 7.8, 1.5), (10.0, 9.5, 1.4), (3.4, 9.6, 1.4)],
+    "kitchen": [(1.8, 11.4, 1.5), (2.0, 12.9, 1.4)],
+    "pantry": [(0.8, 13.45, 1.2)],
+    "corridor": [(4.15, 11.0, 1.5), (4.15, 13.2, 1.5)],
+    "staff room": [(6.3, 11.6, 1.5), (6.3, 12.8, 1.4)],
+    "toilet lobby": [(9.0, 11.2, 1.5)],
+    "WC": [(8.8, 12.6, 1.5)],
+    "accessible WC": [(10.7, 12.4, 1.5)],
+    # outside (escaping rays are the sky: allowed); a back face here is a hole in the café's outer skin
+    "pavement (outside)": [(6.0, -2.0, 1.4), (11.0, -1.5, 1.4)],
+    "yard (outside)": [(3.0, 15.4, 1.3), (6.5, 15.3, 1.3)],
+    "side passage (outside)": [(12.6, 8.0, 1.3)],
+}
+
+
+def fib_dirs(n):
+    out = []
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(n):
+        z = 1 - 2 * (i + 0.5) / n
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = ga * i
+        out.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    return out
+
+
+def build_tree():
+    with open(ATLAS_INDEX, encoding="utf-8") as f:
+        G.ATLAS.update(json.load(f))
+    groups = {"Cafe_Shell": G.shell()}
+    groups.update(G.props())
+    groups.update(G.outside())
+    V, F, meta = [], [], []
+    twins = defaultdict(list)            # centroid -> normals: a coplanar opposite pair (the awning) is a two-sided surface
+    for chunk, objs in groups.items():
+        for name, mb in objs.items():
+            b = len(V)
+            V.extend(mb.V)
+            for f, mi in zip(mb.F, mb.MI):
+                F.append([i + b for i in f])
+                pts = [Vector(mb.V[i]) for i in f]
+                cen = sum(pts, Vector((0, 0, 0))) / len(pts)
+                nrm = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()
+                key = (round(cen.x, 3), round(cen.y, 3), round(cen.z, 3))
+                twins[key].append(nrm)
+                meta.append((name, mb.mats[mi], key))
+    for (ax, c, a0, a1, z0, z1) in DOOR_PROXIES:              # two-sided: both windings
+        P = (lambda a, z: (a, c, z)) if ax == "x" else (lambda a, z: (c, a, z))
+        quad = [P(a0, z0), P(a1, z0), P(a1, z1), P(a0, z1)]
+        for q in (quad, quad[::-1]):
+            b = len(V)
+            V.extend(q)
+            F.append([b, b + 1, b + 2, b + 3])
+            meta.append(("(door proxy)", "-", None))
+    two_sided = {k for k, ns in twins.items() if any(a.dot(b) < -0.99 for a in ns for b in ns)}
+    meta = [(m[0], m[1], m[2] in two_sided) for m in meta]
+    return BVHTree.FromPolygons([Vector(v) for v in V], F, all_triangles=False, epsilon=0.0), meta
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-v", action="store_true", help="list every back-face cluster")
+    a = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
+    tree, meta = build_tree()
+    dirs = fib_dirs(N_RAYS)
+    fails = 0
+    print("[faces] one-sided check: %d polygons, %d rays per point (review C2-B X1)" % (len(meta), N_RAYS))
+    for room, pts in ROOMS.items():
+        n = back = esc = 0
+        clusters = defaultdict(int)
+        for p in pts:
+            o = Vector(p)
+            for d in dirs:
+                n += 1
+                loc, nrm, idx, dist = tree.ray_cast(o, d, 60.0)
+                if loc is None:
+                    esc += 1
+                    continue
+                if nrm.dot(d) > 1e-6 and meta[idx][0] != "(door proxy)" and not meta[idx][2]:
+                    back += 1
+                    name, mat, _ = meta[idx]
+                    key = (name, mat, round(loc.x * 2) / 2, round(loc.y * 2) / 2, round(loc.z * 2) / 2)
+                    clusters[key] += 1
+        struct = {k: v for k, v in clusters.items() if k[0].startswith(STRUCTURE) and v >= 3}   # 1-2 grazing rays on an edge: noise
+        bad = back > BACK_TOL * n or bool(struct) or (esc > ESC_TOL * n and "(outside)" not in room)
+        fails += bad
+        print("  %s %-20s rays %5d  back-face %4d (%.2f %%)  escaped %4d (%.1f %%)" % (
+            "FAIL" if bad else "ok  ", room, n, back, 100.0 * back / n, esc, 100.0 * esc / n))
+        if bad or a.v:
+            for k, v in sorted(clusters.items(), key=lambda kv: -kv[1])[:12]:
+                print("       %4d rays  %-16s %-24s near (%.1f, %.1f, %.1f)" % (v, k[0], k[1], k[2], k[3], k[4]))
+    print("[faces] %s (%d failing rooms)" % ("OK" if fails == 0 else "FAILED", fails))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

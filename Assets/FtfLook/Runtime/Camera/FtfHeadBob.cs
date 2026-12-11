@@ -34,6 +34,9 @@ public class FtfHeadBob : MonoBehaviour
     public bool night;
     [Tooltip("Off = bob forced to zero (the Look Lab fly mode).")]
     public bool bobEnabled = true;
+    [Tooltip("Comfort option (Phase C, DECISIONS C-3): scales only the applied offset and roll, 0-1. The phase, the step events " +
+             "(footsteps, audio rule 4) and Sample are unchanged, so bob Off still plays footsteps. Default 1 = §8.1 values.")]
+    public float amplitudeScale = 1f;
 
     float speed;
     bool sprinting;                // S§5.1: stored for FtfStepEvent; the bob itself does not use it
@@ -132,8 +135,9 @@ public class FtfHeadBob : MonoBehaviour
     void Apply()
     {
         var t = T;
-        t.localPosition = restPos + restRot * new Vector3(sample.x, sample.y, 0f);
-        t.localRotation = restRot * Quaternion.Euler(0f, 0f, -sample.rollDeg);
+        float k = amplitudeScale < 0f ? 0f : amplitudeScale > 1f ? 1f : amplitudeScale;
+        t.localPosition = restPos + restRot * new Vector3(sample.x * k, sample.y * k, 0f);
+        t.localRotation = restRot * Quaternion.Euler(0f, 0f, -sample.rollDeg * k);
     }
 
     void LateUpdate() { Advance(Time.deltaTime); }

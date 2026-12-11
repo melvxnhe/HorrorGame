@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1779786391799807719}
-  - component: {fileID: 2296152533244650192}
+  - component: {fileID: 8485564992448730138}
   m_Layer: 0
   m_Name: Prop_KeiCar_B2
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 1137899051057036707}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2296152533244650192
+--- !u!65 &8485564992448730138
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

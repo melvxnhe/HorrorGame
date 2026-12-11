@@ -18,7 +18,8 @@
    "zone core = within 30 m of a core street inside the core polygon; backdrop = low detail.",
    "v4 (U1 r2 car clearance): parked cars nudged / relocated clear of buildings, kerbs and other cars, plants moved out of car envelopes (fields u1r2_*; Tools/world/upgrade/layout_U1.md).",
    "v5 (U1 r3 prop clearance): bicycles, gas cylinders, water heaters, garbage nets, mirrors, signal arms and other kit props nudged clear of buildings (eaves, canopies), walls and poles (field u1r3_nudge; check_clearance.py checks every prop).",
-   "v6 (U2 fill pass, fill_u2.py): back-land plots (infill houses, type J workshops, monthly car parks, vegetable plots, gardens, yards, plot-divider walls), dressing on every core front, the plaza / hall forecourt furniture, roadside furniture, lot contents; every v5 id kept; items carry u2: true (Tools/world/fill/layout_U2.md)."
+   "v6 (U2 fill pass, fill_u2.py): back-land plots (infill houses, type J workshops, monthly car parks, vegetable plots, gardens, yards, plot-divider walls), dressing on every core front, the plaza / hall forecourt furniture, roadside furniture, lot contents; every v5 id kept; items carry u2: true (Tools/world/fill/layout_U2.md).",
+   "Café patch: Tools/world/cafe/cafe_layout.py replaced b_pref2_dollshop by b_cafe_yotaka (Design/PhaseC/CAFE_DESIGN.md)."
   ],
   "core_polygon": [
    [
@@ -4127,33 +4128,6 @@
    "plot_of": "b_u2_b_024"
   },
   {
-   "id": "lot_u2_067",
-   "outline": [
-    [
-     220.1,
-     -23.23
-    ],
-    [
-     225.98,
-     -24.4
-    ],
-    [
-     227.15,
-     -18.52
-    ],
-    [
-     221.27,
-     -17.35
-    ]
-   ],
-   "use": "garden",
-   "label": "I",
-   "u2": true,
-   "note": "back garden; r3: was a parking pad with no drive",
-   "facing": 191.23,
-   "r3_was": "parking_pad"
-  },
-  {
    "id": "lot_u2_068",
    "outline": [
     [
@@ -5256,33 +5230,6 @@
    "facing": 101.23
   },
   {
-   "id": "lot_u2_109",
-   "outline": [
-    [
-     230.95,
-     -29.73
-    ],
-    [
-     231.73,
-     -25.8
-    ],
-    [
-     227.8,
-     -25.02
-    ],
-    [
-     227.02,
-     -28.95
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "gravel yard",
-   "facing": 101.23,
-   "paving": "gravel"
-  },
-  {
    "id": "lot_u2_110",
    "outline": [
     [
@@ -5840,32 +5787,6 @@
    "note": "gravel yard",
    "facing": 191.23,
    "paving": "gravel"
-  },
-  {
-   "id": "lot_u2_131",
-   "outline": [
-    [
-     228.54,
-     -18.74
-    ],
-    [
-     233.86,
-     -15.01
-    ],
-    [
-     230.71,
-     -10.51
-    ],
-    [
-     225.39,
-     -14.24
-    ]
-   ],
-   "use": "vegetable_plot",
-   "label": "I",
-   "u2": true,
-   "note": "back-land vegetable plot (家庭菜園)",
-   "facing": 145.0
   },
   {
    "id": "lot_u2_132",
@@ -10151,35 +10072,6 @@
    "tile": true
   },
   {
-   "id": "lot_u2_285",
-   "outline": [
-    [
-     232.59,
-     -30.47
-    ],
-    [
-     232.98,
-     -28.51
-    ],
-    [
-     231.26,
-     -28.17
-    ],
-    [
-     230.87,
-     -30.13
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 101.23,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
    "id": "lot_u2_286",
    "outline": [
     [
@@ -10497,92 +10389,6 @@
    "side_gap": true
   },
   {
-   "id": "lot_u2_297",
-   "outline": [
-    [
-     227.54,
-     -25.08
-    ],
-    [
-     229.38,
-     -23.79
-    ],
-    [
-     227.95,
-     -21.74
-    ],
-    [
-     226.1,
-     -23.03
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "gravel yard",
-   "facing": 145.0,
-   "tile": true,
-   "paving": "gravel"
-  },
-  {
-   "id": "lot_u2_298",
-   "outline": [
-    [
-     227.13,
-     -22.32
-    ],
-    [
-     227.95,
-     -21.74
-    ],
-    [
-     227.23,
-     -20.72
-    ],
-    [
-     226.41,
-     -21.29
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 145.0,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
-   "id": "lot_u2_299",
-   "outline": [
-    [
-     229.63,
-     -25.45
-    ],
-    [
-     230.24,
-     -25.02
-    ],
-    [
-     229.38,
-     -23.79
-    ],
-    [
-     228.77,
-     -24.22
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 145.0,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
    "id": "lot_u2_300",
    "outline": [
     [
@@ -10813,35 +10619,6 @@
    "side_gap": true
   },
   {
-   "id": "lot_u2_308",
-   "outline": [
-    [
-     217.38,
-     -16.05
-    ],
-    [
-     227.68,
-     -18.1
-    ],
-    [
-     227.78,
-     -17.61
-    ],
-    [
-     217.48,
-     -15.56
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 191.23,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
    "id": "lot_u2_309",
    "outline": [
     [
@@ -10866,35 +10643,6 @@
    "u2": true,
    "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
    "facing": 191.23,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
-   "id": "lot_u2_310",
-   "outline": [
-    [
-     225.87,
-     -16.97
-    ],
-    [
-     226.16,
-     -15.5
-    ],
-    [
-     223.71,
-     -15.02
-    ],
-    [
-     223.41,
-     -16.49
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 101.23,
    "tile": true,
    "paving": "gravel",
    "side_gap": true
@@ -11237,33 +10985,6 @@
    "tile": true,
    "paving": "gravel",
    "side_gap": true
-  },
-  {
-   "id": "lot_u2_323",
-   "outline": [
-    [
-     233.22,
-     -13.82
-    ],
-    [
-     236.9,
-     -11.24
-    ],
-    [
-     234.89,
-     -8.37
-    ],
-    [
-     231.21,
-     -10.95
-    ]
-   ],
-   "use": "garden",
-   "label": "I",
-   "u2": true,
-   "note": "back garden",
-   "facing": 145.0,
-   "tile": true
   },
   {
    "id": "lot_u2_324",
@@ -28061,35 +27782,6 @@
    "side_gap": true
   },
   {
-   "id": "lot_u2_905",
-   "outline": [
-    [
-     226.77,
-     -17.34
-    ],
-    [
-     227.0,
-     -16.16
-    ],
-    [
-     226.07,
-     -15.98
-    ],
-    [
-     225.84,
-     -17.15
-    ]
-   ],
-   "use": "yard",
-   "label": "I",
-   "u2": true,
-   "note": "side gap: gravel strip between plots (RESEARCH_U2 4)",
-   "facing": 101.23,
-   "tile": true,
-   "paving": "gravel",
-   "side_gap": true
-  },
-  {
    "id": "lot_u2_906",
    "outline": [
     [
@@ -33028,23 +32720,23 @@
    "yard_depth": 1.6
   },
   {
-   "id": "b_pref2_dollshop",
-   "type": "D",
+   "id": "b_cafe_yotaka",
+   "type": "cafe",
    "zone": "core",
    "center": [
-    235.98,
-    -20.72
+    234.71,
+    -19.78
    ],
    "size": [
-    11.0,
-    11.0
+    12.0,
+    14.0
    ],
    "facing": 145.0,
    "storeys": 2,
-   "height": 8.6,
-   "roof": "hip_tile",
-   "roof_color": "dark_grey",
-   "wall": "timber_dark",
+   "height": 7.779999999999999,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "plaster_white",
    "ground": "shop_glass",
    "front": {
     "wall": "none",
@@ -33052,19 +32744,22 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形の松葉屋",
-    "sign": "roof",
+    "name_ja": "よたか珈琲店",
+    "sign": "band",
     "colors": [
-     "black",
-     "gold"
-    ]
+     "charcoal",
+     "white"
+    ],
+    "old_name_ja": "喫茶 よたか"
    },
    "variant": 0,
-   "notes": "W§3.6: traditional two-storey wooden shop house, heavy clay-tile roof, deep eave, wide glass windows",
-   "label": "V",
+   "notes": "Phase C café (Design/PhaseC/CAFE_DESIGN.md): 1979 kissaten taken over by a small chain in 2019; built by Tools/world/cafe/cafe_build.py (Cafe_* chunks and kit), skipped by buildings.py (type cafe)",
+   "label": "I",
    "frontage": "pref2",
    "side": "L",
-   "yard_depth": 0.6
+   "yard_depth": 0.6,
+   "built_by": "Tools/world/cafe/cafe_build.py",
+   "replaces": "b_pref2_dollshop"
   },
   {
    "id": "b_pref2_dollshop2",
@@ -59349,24 +59044,6 @@
    "plot_divider": true
   },
   {
-   "id": "w_u2_079",
-   "polyline": [
-    [
-     227.1,
-     -18.25
-    ],
-    [
-     221.41,
-     -17.12
-    ]
-   ],
-   "kind": "aluminium_fence",
-   "height": 1.2,
-   "label": "I",
-   "u2": true,
-   "plot_divider": true
-  },
-  {
    "id": "w_u2_080",
    "polyline": [
     [
@@ -61545,24 +61222,6 @@
    "plot_divider": true
   },
   {
-   "id": "w_u2_201",
-   "polyline": [
-    [
-     230.97,
-     -10.45
-    ],
-    [
-     234.01,
-     -14.79
-    ]
-   ],
-   "kind": "aluminium_fence",
-   "height": 1.2,
-   "label": "I",
-   "u2": true,
-   "plot_divider": true
-  },
-  {
    "id": "w_u2_202",
    "polyline": [
     [
@@ -63615,24 +63274,6 @@
    "plot_divider": true
   },
   {
-   "id": "w_u2_316",
-   "polyline": [
-    [
-     227.83,
-     -22.01
-    ],
-    [
-     226.56,
-     -22.9
-    ]
-   ],
-   "kind": "chainlink",
-   "height": 1.2,
-   "label": "I",
-   "u2": true,
-   "plot_divider": true
-  },
-  {
    "id": "w_u2_317",
    "polyline": [
     [
@@ -63822,24 +63463,6 @@
     [
      231.66,
      -10.81
-    ]
-   ],
-   "kind": "chainlink",
-   "height": 1.2,
-   "label": "I",
-   "u2": true,
-   "plot_divider": true
-  },
-  {
-   "id": "w_u2_328",
-   "polyline": [
-    [
-     235.06,
-     -8.86
-    ],
-    [
-     235.8,
-     -9.93
     ]
    ],
    "kind": "chainlink",
@@ -66497,7 +66120,7 @@
    "count": 2,
    "sag": 0.25,
    "kind": "service_drop",
-   "building": "b_pref2_dollshop"
+   "building": "b_cafe_yotaka"
   },
   {
    "id": "wire_drop_pref2_dollshop2",
@@ -71742,9 +71365,9 @@
    "id": "pr_planter_003",
    "kit": "Prop_Planter",
    "pos": [
-    235.54,
+    243.65,
     0.0,
-    -29.69
+    -23.83
    ],
    "facing": 145.0,
    "variant": 1,
@@ -77545,34 +77168,6 @@
    "front_of": "b_pref2_dollshop"
   },
   {
-   "id": "pr_crates_004",
-   "kit": "Prop_Crates",
-   "pos": [
-    235.53,
-    0.0,
-    -28.36
-   ],
-   "facing": 145.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_pref2_dollshop"
-  },
-  {
-   "id": "pr_bicycle_059",
-   "kit": "Prop_Bicycle",
-   "pos": [
-    236.35,
-    0.0,
-    -28.68
-   ],
-   "facing": 235.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_pref2_dollshop"
-  },
-  {
    "id": "pr_nobori_b_002",
    "kit": "Prop_Nobori_B",
    "pos": [
@@ -80413,6 +80008,62 @@
    "u2_roadside": true,
    "road": "p6_cross",
    "r3": true
+  },
+  {
+   "id": "pr_cafe_bikerack",
+   "kit": "Prop_BicycleRack",
+   "pos": [
+    242.01,
+    0.0,
+    -28.46
+   ],
+   "facing": 145.0,
+   "variant": 0,
+   "label": "I",
+   "site": "cafe",
+   "note": "café bicycle rack (CD§4), generic stands"
+  },
+  {
+   "id": "pr_cafe_bike_1",
+   "kit": "Prop_Bicycle",
+   "pos": [
+    242.2,
+    0.0,
+    -27.17
+   ],
+   "facing": 145.0,
+   "variant": 1,
+   "label": "I",
+   "site": "cafe",
+   "note": "parked bicycle (CD§8 outside)"
+  },
+  {
+   "id": "pr_cafe_bike_2",
+   "kit": "Prop_Bicycle",
+   "pos": [
+    240.85,
+    0.0,
+    -28.11
+   ],
+   "facing": 145.0,
+   "variant": 4,
+   "label": "I",
+   "site": "cafe",
+   "note": "parked bicycle (CD§8 outside)"
+  },
+  {
+   "id": "pr_cafe_gatepost",
+   "kit": "Prop_GatePost",
+   "pos": [
+    232.5,
+    0.0,
+    -29.56
+   ],
+   "facing": 145.0,
+   "variant": 0,
+   "label": "I",
+   "site": "cafe",
+   "note": "side passage gate post; the gate leaf is the café kit Cafe_SideGate (cafe.json)"
   }
  ],
  "vegetation": [
@@ -90074,55 +89725,6 @@
    "u2": true
   },
   {
-   "id": "v_crop_row_119",
-   "kind": "crop_row",
-   "pos": [
-    229.84,
-    -13.8
-   ],
-   "height": 1.39,
-   "radius": 1.5,
-   "facing": 145.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true,
-   "length": 3.0,
-   "lot": "lot_u2_131",
-   "crop": "tomato"
-  },
-  {
-   "id": "v_crop_row_120",
-   "kind": "crop_row",
-   "pos": [
-    230.76,
-    -15.11
-   ],
-   "height": 1.1,
-   "radius": 1.5,
-   "facing": 145.0,
-   "variant": 2,
-   "label": "I",
-   "u2": true,
-   "length": 3.0,
-   "lot": "lot_u2_131",
-   "crop": "taro"
-  },
-  {
-   "id": "v_sunflower_034",
-   "kind": "sunflower",
-   "pos": [
-    228.74,
-    -17.63
-   ],
-   "height": 1.82,
-   "radius": 0.6,
-   "facing": 0.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_131"
-  },
-  {
    "id": "v_garden_mix_019",
    "kind": "garden_mix",
    "pos": [
@@ -93101,51 +92703,6 @@
    "label": "I",
    "u2": true,
    "lot": "lot_u2_321"
-  },
-  {
-   "id": "v_broadleaf_042",
-   "kind": "broadleaf",
-   "pos": [
-    232.94,
-    -11.33
-   ],
-   "height": 3.03,
-   "radius": 1.0,
-   "facing": 145.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_323"
-  },
-  {
-   "id": "v_flower_bed_193",
-   "kind": "flower_bed",
-   "pos": [
-    235.64,
-    -11.39
-   ],
-   "height": 0.5,
-   "radius": 0.5,
-   "facing": 145.0,
-   "variant": 2,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_323"
-  },
-  {
-   "id": "v_flower_bed_194",
-   "kind": "flower_bed",
-   "pos": [
-    233.79,
-    -12.68
-   ],
-   "height": 0.5,
-   "radius": 0.5,
-   "facing": 145.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_323"
   },
   {
    "id": "v_potted_cluster_050",
@@ -100650,21 +100207,6 @@
    "at_wall": "w_u2_078"
   },
   {
-   "id": "v_weeds_313",
-   "kind": "weeds",
-   "pos": [
-    225.86,
-    -17.65
-   ],
-   "height": 0.44,
-   "radius": 0.48,
-   "facing": 0.0,
-   "variant": 5,
-   "label": "I",
-   "u2": true,
-   "at_wall": "w_u2_079"
-  },
-  {
    "id": "v_weeds_314",
    "kind": "weeds",
    "pos": [
@@ -105928,21 +105470,6 @@
    "at_wall": "w_u2_326"
   },
   {
-   "id": "v_weeds_619",
-   "kind": "weeds",
-   "pos": [
-    234.41,
-    -9.32
-   ],
-   "height": 0.59,
-   "radius": 0.69,
-   "facing": 0.0,
-   "variant": 5,
-   "label": "I",
-   "u2": true,
-   "at_wall": "w_u2_327"
-  },
-  {
    "id": "v_weeds_620",
    "kind": "weeds",
    "pos": [
@@ -108142,6 +107669,34 @@
    "u2": true,
    "front_of": "b_u2_a_002",
    "r3": true
+  },
+  {
+   "id": "v_cafe_olive_1",
+   "kind": "potted",
+   "pos": [
+    235.89,
+    -28.17
+   ],
+   "height": 1.35,
+   "radius": 0.35,
+   "facing": 145.0,
+   "variant": 2,
+   "label": "I",
+   "note": "potted olive by the café door (CD§4)"
+  },
+  {
+   "id": "v_cafe_olive_2",
+   "kind": "potted",
+   "pos": [
+    234.34,
+    -29.29
+   ],
+   "height": 1.35,
+   "radius": 0.35,
+   "facing": 145.0,
+   "variant": 3,
+   "label": "I",
+   "note": "potted olive by the café door (CD§4)"
   }
  ],
  "emitters": [
@@ -108414,6 +107969,28 @@
     -19.21
    ],
    "label": "I"
+  },
+  {
+   "id": "em_cafe_ac_side",
+   "kind": "ac_unit",
+   "pos": [
+    228.4432,
+    2.78,
+    -21.7246
+   ],
+   "label": "I",
+   "note": "café AC outdoor units (CD§4)"
+  },
+  {
+   "id": "em_cafe_ac_roof",
+   "kind": "ac_unit",
+   "pos": [
+    229.9171,
+    7.78,
+    -16.4199
+   ],
+   "label": "I",
+   "note": "café AC outdoor units (CD§4)"
   }
  ],
  "spawns": [

@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5945199989227855506}
-  - component: {fileID: 1812383593545703057}
+  - component: {fileID: 8290526719228911328}
   m_Layer: 0
   m_Name: Prop_Mailbox
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 6775103330182361298}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1812383593545703057
+--- !u!65 &8290526719228911328
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

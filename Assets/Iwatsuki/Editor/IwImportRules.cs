@@ -29,6 +29,11 @@ namespace Iwatsuki.EditorTools
             var mi = assetImporter as ModelImporter;
             if (mi == null) return;
             ApplyModel(mi, Path.GetFileNameWithoutExtension(assetPath) == Path.GetFileNameWithoutExtension(IwWorldConfig.AxisProbePath));
+            // Café kit pieces are probe-lit and move (phase C, café report §6 #8), so they need no lightmap UVs; the unwrap
+            // also fails on the smallest ones ("Could not pack uvs") and leaves an empty mesh. The night shutters stay lightmapped.
+            string file = Path.GetFileNameWithoutExtension(assetPath);
+            if (assetPath.Replace('\\', '/').Contains("/Kit/Cafe_") && !file.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
+                mi.generateSecondaryUV = false;
         }
 
         public static void ApplyModel(ModelImporter mi, bool readable)

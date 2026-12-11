@@ -1,0 +1,7 @@
+NotoSansCJKjp-Regular-JIS.otf: a subset (JIS X 0208 + kana + Latin + symbols) of Noto Sans CJK JP Regular,
+face 0 of NotoSansCJK-Regular.ttc (Ubuntu package fonts-noto-cjk, upstream https://github.com/notofonts/noto-cjk),
+made by Tools/game/map/extract_jp_font.py. Modified Version under the SIL Open Font License 1.1.
+
+© 2014-2021 Adobe (http://www.adobe.com/).
+
+

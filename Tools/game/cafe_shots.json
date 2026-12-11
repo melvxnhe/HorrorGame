@@ -1,0 +1,167 @@
+[
+ {
+  "set": "cafe",
+  "name": "cafe_ext_front",
+  "pos": [
+   243.0681,
+   1.78,
+   -33.4581
+  ],
+  "yaw": 325.0,
+  "pitch": 0
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_lobby_in",
+  "pos": [
+   234.2033,
+   1.78,
+   -27.9459
+  ],
+  "yaw": 341.7,
+  "pitch": 0
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_front_floor",
+  "pos": [
+   234.1866,
+   1.78,
+   -26.0043
+  ],
+  "yaw": 24.04,
+  "pitch": 0
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_queue_bar",
+  "pos": [
+   239.8716,
+   1.78,
+   -22.2678
+  ],
+  "yaw": 351.57,
+  "pitch": 5
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_behind_bar",
+  "pos": [
+   241.5099,
+   1.78,
+   -21.1207
+  ],
+  "yaw": 313.69,
+  "pitch": 5
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_booths",
+  "pos": [
+   231.0893,
+   1.78,
+   -21.5809
+  ],
+  "yaw": 38.3,
+  "pitch": 5
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_siphon",
+  "pos": [
+   236.4301,
+   1.78,
+   -17.3529
+  ],
+  "yaw": 33.2,
+  "pitch": 5
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_corridor",
+  "pos": [
+   233.6609,
+   1.78,
+   -15.7517
+  ],
+  "yaw": 325.0,
+  "pitch": 3
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_staff_room",
+  "pos": [
+   232.5959,
+   1.78,
+   -15.887
+  ],
+  "yaw": 261.57,
+  "pitch": 5
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_kitchen",
+  "pos": [
+   234.4308,
+   1.78,
+   -14.8463
+  ],
+  "yaw": 28.43,
+  "pitch": 8
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_showcase_street",
+  "pos": [
+   237.7015,
+   1.75,
+   -28.6704
+  ],
+  "yaw": 325.0,
+  "pitch": 8
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_staff_west_wall",
+  "pos": [
+   230.638,
+   1.78,
+   -16.4034
+  ],
+  "yaw": 52.14,
+  "pitch": 3
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_exit_front",
+  "pos": [
+   233.0393,
+   1.78,
+   -23.1453
+  ],
+  "yaw": 170.87,
+  "pitch": -15
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_yard_backdoor",
+  "pos": [
+   230.0519,
+   1.65,
+   -13.8229
+  ],
+  "yaw": 71.7,
+  "pitch": 3
+ },
+ {
+  "set": "cafe",
+  "name": "cafe_corridor_switches",
+  "pos": [
+   232.612,
+   1.78,
+   -13.5563
+  ],
+  "yaw": 159.04,
+  "pitch": 5
+ }
+]

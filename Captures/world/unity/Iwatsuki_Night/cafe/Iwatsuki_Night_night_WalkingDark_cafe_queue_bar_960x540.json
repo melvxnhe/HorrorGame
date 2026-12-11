@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [960, 540],
+  "gitCommit": "8c8feca-dirty", "capturedUtc": "2026-12-11T09:16:35Z",
+  "camera": {"pos": [239.872, 1.78, -22.268], "euler": [5, 351.57, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "extra view from cafe_shots.json; no luma target; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 2.762; RT capture"
+}

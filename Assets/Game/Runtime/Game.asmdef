@@ -1,0 +1,23 @@
+{
+    "name": "Game",
+    "rootNamespace": "Game",
+    "references": [
+        "FtfLook",
+        "FtfLook.UI",
+        "FtfAudio",
+        "Iwatsuki",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.Postprocessing.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

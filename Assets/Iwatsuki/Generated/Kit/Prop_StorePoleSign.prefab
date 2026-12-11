@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6949714946366784866}
-  - component: {fileID: 4069158968956586485}
+  - component: {fileID: 6412210264114514071}
   m_Layer: 0
   m_Name: Prop_StorePoleSign
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 3443193343765157175}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4069158968956586485
+--- !u!65 &6412210264114514071
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

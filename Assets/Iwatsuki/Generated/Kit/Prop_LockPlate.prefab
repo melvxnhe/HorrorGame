@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6975695602235658512}
-  - component: {fileID: 4162097902671504859}
+  - component: {fileID: 8029807949211591770}
   m_Layer: 0
   m_Name: Prop_LockPlate
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 1032944766081904934}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4162097902671504859
+--- !u!65 &8029807949211591770
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

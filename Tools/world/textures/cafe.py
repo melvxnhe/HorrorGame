@@ -1,0 +1,1158 @@
+"""cafe.py - procedural textures, sign and paper atlases of よたか珈琲店 (owner: café modeller; Design/PhaseC/CAFE_DESIGN.md §5, §9;
+RESEARCH_CAFE.md §6.2-6.3, §7.3; WORLD.md "Materials").
+
+Run:  /home/user/bpyvenv/bin/python Tools/world/textures/cafe.py        (cafe_build.py runs it first)
+
+Own work only: numpy noise and Pillow drawing with fixed seeds, no external images. Japanese text is rendered with Noto Sans /
+Serif CJK JP (SIL OFL 1.1, /usr/share/fonts/opentype/noto/, already in CREDITS.md). Every name is invented (NAMES.md), every
+text is our own wording; staff names on the shift board are invented placeholders. The nightjar mark is our own drawing.
+Look Lab ambientCG textures (CC0, already credited) are reused by reference in the materials registry, not copied.
+
+Outputs: Assets/Iwatsuki/Art/Textures/Cafe_<Name>/Cafe_<Name>_Color.png (+ _Normal, _Emission), 1024² (2048² for floors, walls
+and the atlases), and Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Atlas_index.json (cell rectangles in UV space, v up).
+Deterministic: two runs write byte-identical files.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+TEX = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Textures")
+FONT_DIR = "/usr/share/fonts/opentype/noto"
+SANS_B = os.path.join(FONT_DIR, "NotoSansCJK-Bold.ttc")
+SANS_R = os.path.join(FONT_DIR, "NotoSansCJK-Regular.ttc")
+SERIF_B = os.path.join(FONT_DIR, "NotoSerifCJK-Bold.ttc")
+SERIF_R = os.path.join(FONT_DIR, "NotoSerifCJK-Regular.ttc")
+HAND = os.path.join(REPO, "Tools", "world", "textures", "fonts", "KleeOne-Regular.ttf")   # Klee One, SIL OFL 1.1 (review C1)
+JP = 0
+INDEX = {}          # atlas name -> cell -> [u0, v0, u1, v1]
+
+
+def log(*a):
+    print("[cafe-tex]", *a)
+    sys.stdout.flush()
+
+
+# ----------------------------------------------------------------------------------------------- helpers
+def tnoise(n, cx, cy, rng):
+    g = rng.random((cy, cx))
+    ys = np.arange(n) * cy / n; xs = np.arange(n) * cx / n
+    y0 = np.floor(ys).astype(int); x0 = np.floor(xs).astype(int)
+    fy = ys - y0; fx = xs - x0
+    fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+    y1 = (y0 + 1) % cy; x1 = (x0 + 1) % cx
+    a = g[np.ix_(y0, x0)]; b = g[np.ix_(y0, x1)]; c = g[np.ix_(y1, x0)]; d = g[np.ix_(y1, x1)]
+    fx = fx[None, :]; fy = fy[:, None]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(n, base, rng, octaves=5, aniso=(1, 1)):
+    out = np.zeros((n, n)); amp = 1.0; tot = 0
+    for o in range(octaves):
+        c = base * (2 ** o)
+        out += amp * tnoise(n, max(1, int(c * aniso[0])), max(1, int(c * aniso[1])), rng)
+        tot += amp; amp *= 0.5
+    return out / tot
+
+
+def normal_from_height(h, strength=4.0):
+    gy, gx = np.gradient(h.astype(np.float64))
+    nx, ny, nz = -gx * strength, gy * strength, np.ones_like(h)       # OpenGL convention (green up), Unity normal map
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    rgb = np.stack([nx / ln, ny / ln, nz / ln], -1) * 0.5 + 0.5
+    return Image.fromarray((rgb * 255 + 0.5).clip(0, 255).astype(np.uint8), "RGB")
+
+
+def to_img(a):
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+
+
+def tint(gray, c0, c1):
+    g = gray[..., None]
+    return np.array(c0)[None, None, :] * (1 - g) + np.array(c1)[None, None, :] * g
+
+
+def save(name, color, normal=None, emission=None):
+    d = os.path.join(TEX, "Cafe_" + name)
+    os.makedirs(d, exist_ok=True)
+    color.save(os.path.join(d, "Cafe_%s_Color.png" % name), optimize=False)
+    if normal is not None:
+        normal.save(os.path.join(d, "Cafe_%s_Normal.png" % name), optimize=False)
+    if emission is not None:
+        emission.save(os.path.join(d, "Cafe_%s_Emission.png" % name), optimize=False)
+    log("Cafe_%s %dx%d%s%s" % (name, color.size[0], color.size[1], " +normal" if normal is not None else "", " +emission" if emission is not None else ""))
+
+
+def font(path, size):
+    return ImageFont.truetype(path, size, index=JP)
+
+
+def fit_font(draw, text, path, box_w, box_h, start=400, vertical=False, spacing=1.0):
+    s = start
+    while s > 8:
+        f = font(path, s)
+        if vertical:
+            w = max(draw.textlength(ch, font=f) for ch in text if ch.strip()) if text.strip() else 0
+            h = s * spacing * len(text)
+        else:
+            l, t, r, b = draw.textbbox((0, 0), text, font=f)
+            w, h = r - l, b - t
+        if w <= box_w and h <= box_h:
+            return f
+        s = int(s * 0.93)
+    return font(path, 8)
+
+
+def text_center(draw, box, text, path, fill, start=400, vertical=False, spacing=1.05, anchor_y=0.5):
+    x0, y0, x1, y1 = box
+    f = fit_font(draw, text, path, x1 - x0, y1 - y0, start, vertical, spacing)
+    if vertical:
+        n = len(text); s = f.size * spacing
+        top = y0 + (y1 - y0 - s * n) * anchor_y
+        for i, ch in enumerate(text):
+            if ch == " ":
+                continue
+            draw.text(((x0 + x1) / 2, top + s * (i + 0.5)), ch, font=f, fill=fill, anchor="mm")
+    else:
+        draw.text(((x0 + x1) / 2, y0 + (y1 - y0) * anchor_y), text, font=f, fill=fill, anchor="mm")
+    return f
+
+
+def text_lines(draw, x, y, lines, path, size, fill, lead=1.45, w=None):
+    f = font(path, size)
+    for ln in lines:
+        if isinstance(ln, tuple):
+            left, right = ln
+            draw.text((x, y), left, font=f, fill=fill)
+            if right and w:
+                draw.text((x + w, y), right, font=f, fill=fill, anchor="ra")
+        else:
+            draw.text((x, y), ln, font=f, fill=fill)
+        y += size * lead
+    return y
+
+
+def cell(atlas, name, rect, size):
+    """Register an atlas cell (px rect x, y, w, h from the top-left) in UV space (v up)."""
+    x, y, w, h = rect
+    W, H = size
+    INDEX.setdefault(atlas, {})[name] = [round(x / W, 6), round(1 - (y + h) / H, 6), round((x + w) / W, 6), round(1 - y / H, 6)]
+
+
+# ----------------------------------------------------------------------------------------------- the mark (our own nightjar)
+# Review C1-B F1: the first mark (ring + two thin wing strokes meeting near the centre + a small crescent at 1 o'clock) read as a
+# clock face (時計店). This one is a FILLED nightjar silhouette (flat head, short body, long narrow crooked wings, long fanned tail)
+# flying left, its mass below-left of the centre, the upper wingtip breaking out of the ring at about 2 o'clock, a large crescent
+# moon behind it, and nothing at 12, 3, 6 or 9. Our own drawing; it resembles no café brand (no siren, letter, figure or star).
+NIGHTJAR = [(-0.76, 0.27), (-0.70, 0.20), (-0.58, 0.16), (-0.46, 0.17), (-0.32, 0.13), (-0.12, -0.08), (0.14, -0.31), (0.44, -0.50),
+            (0.74, -0.63), (1.05, -0.74), (0.78, -0.49), (0.55, -0.31), (0.36, -0.12), (0.22, 0.05), (0.38, 0.12), (0.62, 0.17),
+            (0.80, 0.20), (0.74, 0.28), (0.82, 0.36), (0.72, 0.42), (0.74, 0.50), (0.50, 0.40), (0.24, 0.36), (0.22, 0.46),
+            (0.34, 0.66), (0.40, 0.86), (0.18, 0.70), (-0.04, 0.52), (-0.20, 0.38), (-0.40, 0.34), (-0.62, 0.32)]
+
+
+def nightjar(draw, cx, cy, r, fg, bg, moon=None, ring=True, ring_w=None):
+    """The chain's mark (own design): ring, large crescent behind, filled nightjar across it. `bg` knocks the bird out of the
+    moon and the ring (pass a transparent colour on RGBA cut-vinyl). moon: crescent colour (default fg)."""
+    P = lambda x, y: (cx + x * r, cy + y * r)
+    if ring:
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=fg, width=ring_w or max(2, int(r * 0.075)))
+    mx, my, mr = -0.10, -0.20, 0.60
+    draw.ellipse((*P(mx - mr, my - mr), *P(mx + mr, my + mr)), fill=moon or fg)
+    bx, by, br = 0.17, -0.37, 0.56
+    draw.ellipse((*P(bx - br, by - br), *P(bx + br, by + br)), fill=bg)
+    pts = [P(x, y) for x, y in NIGHTJAR]
+    draw.line(pts + [pts[0]], fill=bg, width=max(2, int(r * 0.09)), joint="curve")
+    draw.polygon(pts, fill=fg)
+
+
+# ----------------------------------------------------------------------------------------------- surfaces
+def tile_grey():
+    """Light-grey 600 x 600 porcelain tile, 2048 px = 2.4 m (4 x 4 tiles), 3 mm grout (CD§5 front floor)."""
+    n = 2048; rng = np.random.default_rng(101)
+    base = 0.80 + 0.05 * (fbm(n, 6, rng) - 0.5) + 0.03 * (fbm(n, 48, rng) - 0.5)
+    speck = (rng.random((n, n)) > 0.997) * -0.15
+    img = base + speck
+    h = np.ones((n, n))
+    px = n / 4
+    for k in range(5):
+        for a in (int(k * px) - 3, int(k * px) + 2):
+            a = a % n
+            img[:, a:a + 2] = 0.55; img[a:a + 2, :] = 0.55; h[:, a:a + 2] = 0; h[a:a + 2, :] = 0
+    # per-tile tone
+    for i in range(4):
+        for j in range(4):
+            img[int(i * px) + 3:int((i + 1) * px) - 3, int(j * px) + 3:int((j + 1) * px) - 3] += rng.uniform(-0.02, 0.02)
+    col = tint(img, (0.0, 0.0, 0.0), (0.93, 0.93, 0.92))
+    save("TileGrey", to_img(col), normal_from_height(h, 2.0))
+
+
+def anti_slip():
+    """Grey anti-slip tile, 1024 = 1.2 m (4 x 4 tiles of 300 mm), raised dots (CD§5 bar / kitchen floor)."""
+    n = 1024; rng = np.random.default_rng(102)
+    img = 0.55 + 0.06 * (fbm(n, 8, rng) - 0.5)
+    h = np.zeros((n, n))
+    yy, xx = np.mgrid[0:n, 0:n]
+    dots = (((xx % 32) - 16) ** 2 + ((yy % 32) - 16) ** 2) < 25
+    h[dots] = 1; img = img + dots * 0.05
+    px = n // 4
+    for k in range(5):
+        a = (k * px) % n
+        img[:, max(0, a - 2):a + 2] = 0.35; img[max(0, a - 2):a + 2, :] = 0.35; h[:, max(0, a - 2):a + 2] = -1; h[max(0, a - 2):a + 2, :] = -1
+    save("AntiSlip", to_img(tint(img, (0, 0, 0), (0.85, 0.85, 0.83))), normal_from_height(h, 1.5))
+
+
+def checker():
+    """Black-and-cream 300 mm checker, 1024 = 1.2 m (CD§5 風除室 strip)."""
+    n = 1024; rng = np.random.default_rng(103)
+    yy, xx = np.mgrid[0:n, 0:n]
+    c = ((xx // 256 + yy // 256) % 2).astype(float)
+    noise = 0.04 * (fbm(n, 10, rng) - 0.5)
+    col = np.where(c[..., None] > 0.5, np.array([0.90, 0.86, 0.76]), np.array([0.09, 0.09, 0.10])) + noise[..., None]
+    h = np.ones((n, n))
+    for k in range(5):
+        a = (k * 256) % n
+        col[:, max(0, a - 2):a + 2] = 0.45; col[max(0, a - 2):a + 2, :] = 0.45; h[:, max(0, a - 2):a + 2] = 0; h[max(0, a - 2):a + 2, :] = 0
+    save("Checker", to_img(col), normal_from_height(h, 1.5))
+
+
+def wood_grain(n, rng, boards, along_x=True, c0=(0.3, 0.2, 0.1), c1=(0.6, 0.45, 0.3), gaps=True, stagger=True):
+    """Planks running along x (u); `boards` boards across the texture. Streaky grain from anisotropic noise plus soft growth
+    rings warped by low-frequency noise. Returns colour array and height."""
+    img = np.zeros((n, n)); h = np.ones((n, n))
+    bw = n / boards
+    yy = np.mgrid[0:n, 0:n][0].astype(float)
+    for b in range(boards):
+        y0, y1 = int(b * bw), int((b + 1) * bw)
+        r2 = np.random.default_rng(int(rng.integers(1 << 30)))
+        streak = tnoise(n, 3, 90, r2) * 0.6 + tnoise(n, 6, 220, r2) * 0.4
+        warp = tnoise(n, 2, 3, r2)
+        rings = 0.5 + 0.5 * np.sin((yy + warp * 160) * r2.uniform(0.10, 0.16) + r2.uniform(0, 6))
+        tone = r2.uniform(-0.10, 0.10)
+        img[y0:y1] = (0.50 + 0.28 * (streak[y0:y1] - 0.5) + 0.14 * rings[y0:y1] ** 4 + tone)
+        if gaps:
+            h[y0:y0 + 2] = 0; img[y0:y0 + 2] *= 0.4
+            if stagger:
+                for cx in (int(r2.uniform(0.1, 0.5) * n), int(r2.uniform(0.55, 0.95) * n)):
+                    h[y0:y1, cx:cx + 2] = 0; img[y0:y1, cx:cx + 2] *= 0.45
+    col = tint(np.clip(img, 0, 1), c0, c1)
+    if not along_x:
+        col = np.transpose(col, (1, 0, 2)); h = h.T
+    return col, h
+
+
+def woods():
+    n = 2048; rng = np.random.default_rng(104)
+    col, h = wood_grain(n, rng, 14, c0=(0.13, 0.08, 0.05), c1=(0.42, 0.28, 0.17))          # 2048 = 2.0 m, 140 mm boards
+    save("PlankDark", to_img(col), normal_from_height(h, 2.0))
+    n = 1024; rng = np.random.default_rng(105)
+    col, h = wood_grain(n, rng, 6, c0=(0.55, 0.42, 0.28), c1=(0.86, 0.74, 0.56), gaps=False)  # light oak, 1024 = 1 m
+    save("OakLight", to_img(col))
+    # light-oak slats: 1024 = 1 m, 16 slats 45 mm with 17 mm black gaps, vertical (CD§5 feature wall, bar front)
+    rng = np.random.default_rng(106)
+    col, _ = wood_grain(n, rng, 16, c0=(0.55, 0.42, 0.28), c1=(0.88, 0.76, 0.58), gaps=False, along_x=False)
+    h = np.ones((n, n))
+    for k in range(16):
+        a = int(k * n / 16)
+        col[:, a:a + 17] = (0.05, 0.05, 0.05); h[:, a:a + 17] = 0
+    save("Slats", to_img(col), normal_from_height(h, 3.0))
+    # walnut wainscot: 1024 = 1.1 m tall panel band, raised panels 0.5 m wide (u 1024 = 1 m)
+    rng = np.random.default_rng(107)
+    col, _ = wood_grain(n, rng, 8, c0=(0.10, 0.06, 0.035), c1=(0.33, 0.20, 0.12), gaps=False, along_x=False)
+    h = np.full((n, n), 0.6)
+    yy, xx = np.mgrid[0:n, 0:n]
+    for px0 in (0, 512):
+        inner = (xx >= px0 + 60) & (xx < px0 + 452) & (yy >= 140) & (yy < 900)
+        bevel = (xx >= px0 + 50) & (xx < px0 + 462) & (yy >= 130) & (yy < 910)
+        h[bevel] = 0.3; h[inner] = 1.0
+    h[:70] = 1.2; col[:70] *= 1.15                                                     # top rail
+    col[(h == 0.3)] *= 0.7
+    save("Walnut", to_img(col), normal_from_height(h * 3, 3.0))
+    # dark-stained beam / plain walnut (no panels), 1024 = 1 m
+    rng = np.random.default_rng(108)
+    col, _ = wood_grain(n, rng, 5, c0=(0.07, 0.045, 0.03), c1=(0.26, 0.16, 0.10), gaps=False)
+    save("WalnutPlain", to_img(col))
+
+
+def brick_tile():
+    """Old shop's brick tiles: 227 x 60 mm, 10 mm joints, 1024 = 1.0 m (CD§5 siphon wall, SW base)."""
+    n = 1024; rng = np.random.default_rng(109)
+    col = np.zeros((n, n, 3)); h = np.zeros((n, n))
+    bh, bw, j = 70 / 1000 * n, 237 / 1000 * n, 10 / 1000 * n
+    mortar = np.array([0.62, 0.58, 0.52])
+    col[:] = mortar
+    noise = fbm(n, 16, rng)
+    rows = int(math.ceil(n / bh))
+    for r in range(rows):
+        off = (bw / 2) * (r % 2)
+        y0 = int(r * bh); y1 = min(n, int((r + 1) * bh - j))
+        k = -1
+        while True:
+            x0 = int(off + k * bw); x1 = int(off + (k + 1) * bw - j)
+            if x0 >= n:
+                break
+            c = np.array([rng.uniform(0.45, 0.60), rng.uniform(0.24, 0.32), rng.uniform(0.17, 0.22)])
+            xa, xb = max(0, x0), min(n, x1)
+            if xb > xa and y1 > y0:
+                col[y0:y1, xa:xb] = c * (0.85 + 0.3 * noise[y0:y1, xa:xb, None])
+                h[y0:y1, xa:xb] = 1
+            k += 1
+    save("BrickTile", to_img(col), normal_from_height(h, 2.5))
+
+
+def stones():
+    """Stone-look tops: black (chain bar ledge), green (kissaten counter), white marble-look (kissaten tables). 1024 = 1 m.
+    Review C2-B m3: the green stone's veins were many evenly spaced iso-contours of one noise (|sin(9 f + ramp)|) and read as a
+    topographic map. Green is now a verde look: ONE meandering main vein (a single iso-line of a slow noise with a slight diagonal
+    drift, its width 1.5-7 px set by another noise, constant along the line because the distance is value / gradient), a fine
+    crackle of two other noises that fades in and out under a mask, a light / dark mottle, and the darker vein colour the review
+    asked for. Black and marble are unchanged (their rng draws are untouched)."""
+    for name, base, vein, seed in (("StoneBlack", (0.06, 0.06, 0.065), (0.32, 0.32, 0.33), 110),
+                                   ("StoneGreen", (0.07, 0.20, 0.15), (0.30, 0.42, 0.34), 111),
+                                   ("Marble", (0.86, 0.85, 0.82), (0.42, 0.42, 0.42), 112)):
+        n = 1024; rng = np.random.default_rng(seed)
+        f = fbm(n, 3, rng, 6)
+        if name == "StoneGreen":
+            r2 = np.random.default_rng(seed + 100)
+            diag = (np.linspace(0, 1.0, n)[None, :] + np.linspace(0, 0.6, n)[:, None]) * 0.35    # a slight diagonal drift
+            f1 = fbm(n, 2, r2, 6) + diag
+            f2 = fbm(n, 5, r2, 5)
+            def line(fv, level, px):          # distance to the iso-line in pixels (value / gradient): even width, no blobs
+                g = np.hypot(*np.gradient(fv)) + 1e-5
+                return np.clip(1 - np.abs(fv - level) / g / px, 0, 1) ** 1.5
+            wv = fbm(n, 3, r2, 3)                                                               # vein width varies 1.5-7 px
+            major = line(f1, np.median(f1), 1.5 + 5.5 * wv) * (0.55 + 0.45 * wv)                # one meandering main vein
+            f3 = fbm(n, 9, r2, 4)
+            minor = np.maximum(line(f2, 0.5, 1.6), line(f3, 0.5, 1.2) * 0.7) * 0.5             # a fine crackle of two families
+            mask = np.clip((fbm(n, 2, r2, 4) - 0.38) * 3.5, 0, 1)                              # the crackle fades in and out
+            veins = np.maximum(major, minor * mask)
+            mott = fbm(n, 4, r2, 4)                                                             # verde mottle: light / dark patches
+            veins = veins * 0.9
+            col_mott = (0.7 + 0.6 * mott)[..., None]
+        else:
+            v = np.abs(np.sin((f * 9 + np.linspace(0, 6, n)[None, :]) * math.pi))
+            veins = np.clip(1 - v * 7, 0, 1) ** 2
+        sp = fbm(n, 40, rng, 3)
+        col = np.array(base)[None, None, :] * (0.9 + 0.2 * sp[..., None]) * (1 - veins[..., None]) + np.array(vein)[None, None, :] * veins[..., None]
+        if name == "StoneGreen":
+            col = col * col_mott
+        save(name, to_img(col))
+
+
+def fabrics():
+    """Bottle-green velvet with button tufting (normal), brown leather-look, deep red carpet. 1024 px."""
+    n = 1024; rng = np.random.default_rng(113)
+    f = fbm(n, 30, rng, 4)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    # diamond tufting: 4 x 4 diamonds per texture (1024 = 0.6 m -> 150 mm diamonds), buttons at the vertices
+    p = n / 4
+    u = (xx % p) / p; v = (yy % p) / p
+    d = np.abs(u - 0.5) + np.abs(v - 0.5)                      # 0 centre .. 1 corners
+    pillow = np.cos(np.clip(d, 0, 1) * math.pi / 2) ** 0.7
+    cu = np.minimum(u, 1 - u); cv = np.minimum(v, 1 - v)
+    button = (np.minimum(np.hypot(cu, cv), np.hypot(np.abs(u - 0.5), np.abs(v - 0.5))) < 0.045)
+    h = pillow - button * 0.6
+    shade = 0.7 + 0.3 * pillow
+    col = np.array([0.06, 0.22, 0.13])[None, None, :] * (shade * (0.85 + 0.3 * f))[..., None]
+    col[button] = (0.04, 0.10, 0.06)
+    save("Velvet", to_img(col), normal_from_height(h * 30, 1.0))
+    rng = np.random.default_rng(114)
+    f = fbm(n, 60, rng, 4); cr = fbm(n, 8, rng, 3)
+    col = np.array([0.30, 0.17, 0.10])[None, None, :] * (0.8 + 0.35 * f + 0.2 * cr)[..., None]
+    save("Leather", to_img(col), normal_from_height(f * 6, 1.5))
+    rng = np.random.default_rng(115)
+    f = fbm(n, 90, rng, 3); worn = fbm(n, 3, rng, 3)
+    yy, xx = np.mgrid[0:n, 0:n]
+    pattern = (((xx // 64) + (yy // 64)) % 2) * 0.05 + (((xx % 64) < 3) | ((yy % 64) < 3)) * -0.06    # faint woven grid
+    val = 0.75 + 0.35 * f + pattern + 0.25 * (worn - 0.5)
+    col = np.array([0.36, 0.05, 0.06])[None, None, :] * val[..., None]
+    save("Carpet", to_img(col), normal_from_height(f * 8, 1.0))
+
+
+def stained_glass():
+    """Our own geometric pattern: amber squares, green diamonds, cream field, dark lead lines. 1024 px = 0.5 m. + emission."""
+    n = 1024
+    im = Image.new("RGB", (n, n), (225, 205, 150)); d = ImageDraw.Draw(im)
+    s = n // 4
+    for i in range(4):
+        for j in range(4):
+            x0, y0 = i * s, j * s
+            d.rectangle((x0, y0, x0 + s, y0 + s), fill=(214, 140, 40) if (i + j) % 2 == 0 else (232, 212, 160))
+            d.polygon([(x0 + s / 2, y0 + 14), (x0 + s - 14, y0 + s / 2), (x0 + s / 2, y0 + s - 14), (x0 + 14, y0 + s / 2)],
+                      fill=(40, 120, 70) if (i + j) % 2 == 0 else (190, 110, 30))
+            d.ellipse((x0 + s / 2 - 22, y0 + s / 2 - 22, x0 + s / 2 + 22, y0 + s / 2 + 22), fill=(170, 40, 30) if (i * 3 + j) % 4 == 0 else (60, 140, 90))
+    lead = (25, 22, 18)
+    for k in range(5):
+        d.line((k * s, 0, k * s, n), fill=lead, width=10); d.line((0, k * s, n, k * s), fill=lead, width=10)
+    for i in range(4):
+        for j in range(4):
+            x0, y0 = i * s, j * s
+            d.polygon([(x0 + s / 2, y0 + 14), (x0 + s - 14, y0 + s / 2), (x0 + s / 2, y0 + s - 14), (x0 + 14, y0 + s / 2)], outline=lead, width=7)
+            d.ellipse((x0 + s / 2 - 22, y0 + s / 2 - 22, x0 + s / 2 + 22, y0 + s / 2 + 22), outline=lead, width=6)
+    rng = np.random.default_rng(116)
+    a = np.asarray(im).astype(float) / 255 * (0.9 + 0.2 * fbm(n, 20, rng, 3))[..., None]
+    col = to_img(a)
+    em = to_img(np.clip(a * 1.0, 0, 1) * (a.sum(-1, keepdims=True) > 0.3))
+    save("StainedGlass", col, emission=em)
+
+
+def misc_surfaces():
+    """Ribbed glass (staff door), shutter slats, coir mat, chalkboard, kitchen white panel."""
+    n = 1024; rng = np.random.default_rng(117)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    rib = 0.5 + 0.5 * np.sin(xx / n * 2 * math.pi * 64)
+    save("RibbedGlass", to_img(tint(rib, (0.70, 0.74, 0.74), (0.90, 0.93, 0.93))), normal_from_height(rib * 4, 2.0))
+    sl = (yy % 64) / 64                                                                              # roll shutter: 1024 = 1.0 m, 64 slats
+    h = np.sin(sl * math.pi)
+    col = tint(0.6 + 0.4 * h, (0.25, 0.26, 0.27), (0.72, 0.73, 0.74))
+    save("Shutter", to_img(col), normal_from_height(h * 8, 2.0))
+    f = fbm(n, 120, rng, 3)
+    col = np.array([0.42, 0.30, 0.17])[None, None, :] * (0.7 + 0.6 * f)[..., None]
+    save("Coir", to_img(col), normal_from_height(f * 5, 1.0))
+    f = fbm(n, 6, rng, 4)
+    col = np.array([0.10, 0.12, 0.11])[None, None, :] * (0.85 + 0.35 * f)[..., None]
+    save("Chalk", to_img(col))
+
+
+# ----------------------------------------------------------------------------------------------- atlases
+CHARCOAL = (38, 38, 40)
+CREAM = (238, 228, 205)
+BROWN = (72, 44, 26)
+WHITE = (246, 246, 242)
+
+
+def signs_atlas():
+    """Cafe_Signs (2048², emission = the same image for lit cells; unlit cells are black in the emission map)."""
+    W = H = 2048
+    im = Image.new("RGB", (W, H), (30, 30, 30)); d = ImageDraw.Draw(im)
+    em = Image.new("RGB", (W, H), (0, 0, 0)); de = ImageDraw.Draw(em)
+    # fascia: charcoal band, cut white letters, the mark at the left (lit from behind); amber moon
+    MOON = (226, 190, 120)
+    d.rectangle((0, 0, 2048, 384), fill=CHARCOAL)
+    nightjar(d, 230, 192, 150, WHITE, CHARCOAL, moon=MOON)
+    text_center(d, (420, 40, 2000, 344), "よたか珈琲店", SERIF_B, WHITE, 300)
+    de.rectangle((0, 0, 2048, 384), fill=(0, 0, 0))
+    nightjar(de, 230, 192, 150, WHITE, (0, 0, 0), moon=MOON)
+    text_center(de, (420, 40, 2000, 344), "よたか珈琲店", SERIF_B, WHITE, 300)
+    cell("signs", "fascia", (0, 0, 2048, 384), (W, H))
+    # projecting sign (review F1): a VERTICAL 突き出し看板 0.45 x 1.35 m, name set top to bottom, the mark small at the top
+    for dd, lit in ((d, False), (de, True)):
+        bgc = CHARCOAL if not lit else (18, 18, 18)
+        dd.rectangle((0, 384, 256, 1152), fill=bgc)
+        dd.rectangle((10, 394, 246, 1142), outline=CREAM, width=6)
+        nightjar(dd, 128, 384 + 104, 72, CREAM, bgc, moon=MOON)
+        text_center(dd, (24, 384 + 200, 232, 384 + 752), "よたか珈琲店", SERIF_B, WHITE, 120, vertical=True, spacing=1.0)
+    cell("signs", "blade", (0, 384, 256, 768), (W, H))
+    # plaques (wood): 営業中 / 準備中, 256 x 128
+    for i, (txt, sub) in enumerate((("営業中", "OPEN"), ("準備中", "CLOSED"))):
+        x0, y0 = 256, 384 + i * 128
+        d.rectangle((x0, y0, x0 + 256, y0 + 128), fill=(110, 72, 40)); d.rectangle((x0 + 6, y0 + 6, x0 + 250, y0 + 122), outline=(60, 36, 18), width=4)
+        text_center(d, (x0 + 14, y0 + 10, x0 + 242, y0 + 92), txt, SERIF_B, CREAM, 80)
+        text_center(d, (x0 + 14, y0 + 90, x0 + 242, y0 + 120), sub, SANS_B, CREAM, 26)
+        cell("signs", "plaque_open" if i == 0 else "plaque_closed", (x0, y0, 256, 128), (W, H))
+    # new small cells in the freed column x 256-512, y 640-1152 (review B6, B8, A5)
+    x0 = 256
+    d.rectangle((x0, 640, x0 + 256, 768), fill=(200, 25, 25))                          # 消火器 (red plate, white letters)
+    text_center(d, (x0 + 12, 650, x0 + 244, 758), "消火器", SANS_B, WHITE, 90)
+    cell("signs", "fire_ext", (x0, 640, 256, 128), (W, H))
+    d.rectangle((x0, 768, x0 + 256, 896), fill=(250, 250, 246)); d.rectangle((x0 + 5, 773, x0 + 251, 891), outline=(30, 30, 30), width=3)
+    text_center(d, (x0 + 12, 778, x0 + 244, 828), "食品衛生責任者", SANS_B, (20, 20, 20), 34)
+    text_center(d, (x0 + 12, 836, x0 + 244, 884), "佐伯 恭子", SANS_R, (20, 20, 20), 34)
+    cell("signs", "hygiene_mgr", (x0, 768, 256, 128), (W, H))
+    d.rectangle((x0, 896, x0 + 256, 1024), fill=(40, 40, 42))                          # 3 slot labels of the return station
+    for k, (t, c) in enumerate((("燃える\nゴミ", (200, 60, 40)), ("プラ", (40, 110, 170)), ("紙\nコップ", (60, 130, 60)))):
+        bx = x0 + 6 + k * 83
+        d.rectangle((bx, 902, bx + 78, 1018), fill=c)
+        for j, ln in enumerate(t.split("\n")):
+            n = len(t.split("\n"))
+            text_center(d, (bx + 4, 908 + j * (104 // n), bx + 74, 908 + (j + 1) * (104 // n)), ln, SANS_B, WHITE, 40)
+    cell("signs", "trash_sort", (x0, 896, 256, 128), (W, H))
+    d.rectangle((x0, 1024, x0 + 256, 1152), fill=(250, 250, 248))                      # 救急箱 label
+    d.rectangle((x0 + 20, 1048, x0 + 100, 1128), fill=(30, 150, 80))
+    d.rectangle((x0 + 50, 1056, x0 + 70, 1120), fill=WHITE); d.rectangle((x0 + 28, 1078, x0 + 92, 1098), fill=WHITE)
+    text_center(d, (x0 + 104, 1040, x0 + 250, 1136), "救急箱", SANS_B, (20, 20, 20), 50)
+    cell("signs", "first_aid", (x0, 1024, 256, 128), (W, H))
+    # stand sign 「喫茶 よたか」: lit cream box, brown vertical letters (384 x 768 = 1:2)
+    for dd, bgc in ((d, CREAM), (de, (225, 205, 160))):
+        dd.rectangle((512, 384, 896, 1152), fill=bgc)
+        dd.rectangle((530, 402, 878, 1134), outline=BROWN, width=8)
+        text_center(dd, (600, 430, 808, 640), "喫茶", SERIF_B, BROWN, 110, vertical=True)
+        text_center(dd, (580, 650, 828, 1010), "よたか", SERIF_B, BROWN, 140, vertical=True)
+        nightjar(dd, 704, 1068, 48, BROWN, bgc, ring_w=5)
+    cell("signs", "stand", (512, 384, 384, 768), (W, H))
+    # A-board (review C1): hand-chalked in white, yellow and pink (Klee One), with a small drawn cream-soda glass; 512 x 768
+    ab = Image.new("RGB", (512, 768), (28, 34, 31)); da = ImageDraw.Draw(ab)
+    rng = np.random.default_rng(140)
+    for _ in range(900):                                                               # chalk dust smudges
+        px, py = int(rng.integers(0, 512)), int(rng.integers(0, 768))
+        da.ellipse((px - 6, py - 3, px + 6, py + 3), fill=(40, 47, 43))
+    CW, CY, CP = (232, 232, 222), (240, 214, 96), (236, 150, 168)
+    def chalk(xy, t, size, fill, anchor="la"):
+        da.text(xy, t, font=font(HAND, size), fill=fill, anchor=anchor, stroke_width=1, stroke_fill=fill)
+    chalk((256, 58), "本日のおすすめ", 56, CY, "mm")
+    da.line((70, 98, 442, 96), fill=CY, width=3)
+    chalk((40, 130), "夏のクリームソーダ", 40, CW)
+    chalk((60, 186), "メロン・いちご・ブルー", 25, CP)
+    chalk((472, 182), "650円", 34, CW, "ra")
+    # the glass: tapered tumbler, green soda, a scoop of ice cream, a cherry, a straw
+    gx, gy = 420, 368
+    da.polygon([(gx - 38, gy - 60), (gx + 38, gy - 60), (gx + 26, gy + 70), (gx - 26, gy + 70)], outline=CW, width=3)
+    da.polygon([(gx - 34, gy - 40), (gx + 34, gy - 40), (gx + 25, gy + 66), (gx - 25, gy + 66)], fill=(110, 190, 110))
+    da.ellipse((gx - 40, gy - 92, gx + 40, gy - 34), fill=(240, 236, 220))
+    da.ellipse((gx + 6, gy - 112, gx + 26, gy - 92), fill=(220, 50, 60)); da.line((gx + 16, gy - 110, gx + 26, gy - 128), fill=CW, width=2)
+    da.line((gx - 18, gy - 70, gx - 34, gy - 118), fill=CP, width=6)
+    chalk((40, 250), "サイフォン珈琲", 40, CW)
+    chalk((60, 302), "〜昔ながらの一杯〜", 30, CY)
+    chalk((300, 352), "580円", 34, CW, "ra")
+    chalk((40, 430), "自家製プリン", 40, CW)
+    chalk((60, 482), "（固め・昔ながら）", 30, CP)
+    chalk((472, 482), "450円", 34, CW, "ra")
+    da.line((70, 560, 442, 562), fill=CW, width=2)
+    chalk((256, 610), "モーニング 7:00〜11:00", 34, CY, "mm")
+    chalk((256, 660), "ドリンク代だけでトースト・ゆで卵つき", 24, CW, "mm")
+    chalk((256, 716), "よたか珈琲店", 40, CW, "mm")
+    im.paste(ab, (896, 384))
+    cell("signs", "aboard", (896, 384, 512, 768), (W, H))
+    # exit sign (review B6): the public JIS pictogram arrangement - green field, white doorway, white running figure that is green
+    # where it overlaps the doorway - plus 非常口; drawn by us, lit
+    def runner(dd, fx, fy, col, w=1.0):
+        dd.ellipse((fx - 2, fy - 82, fx + 38, fy - 42), fill=col)
+        for (a, b, wd) in (((fx + 10, fy - 40), (fx - 22, fy + 22), 28), ((fx - 22, fy + 22), (fx + 28, fy + 52), 22), ((fx + 28, fy + 52), (fx + 16, fy + 98), 22),
+                           ((fx - 22, fy + 22), (fx - 64, fy + 60), 22), ((fx - 64, fy + 60), (fx - 92, fy + 48), 20), ((fx + 6, fy - 26), (fx + 58, fy - 6), 20),
+                           ((fx + 6, fy - 26), (fx - 46, fy - 12), 20)):
+            dd.line((a, b), fill=col, width=int(wd * w))
+    G = (20, 150, 80)
+    for dd in (d, de):
+        dd.rectangle((1408, 384, 2048, 624), fill=G)
+        dd.rectangle((1430, 402, 1530, 606), fill=WHITE)                                # doorway
+        runner(dd, 1580, 500, WHITE)
+        mask = Image.new("L", (W, H), 0); runner(ImageDraw.Draw(mask), 1580, 500, 255)
+        door = Image.new("L", (W, H), 0); ImageDraw.Draw(door).rectangle((1430, 402, 1530, 606), fill=255)
+        both = Image.fromarray((np.asarray(mask) & np.asarray(door)))
+        (im if dd is d else em).paste(G, mask=both)
+        text_center(dd, (1690, 400, 2040, 610), "非常口", SANS_B, WHITE, 140)
+    cell("signs", "exit", (1408, 384, 640, 240), (W, H))
+    # menu-board light strip / pick-up lamp label
+    d.rectangle((1408, 624, 2048, 784), fill=(245, 236, 210)); de.rectangle((1408, 624, 2048, 784), fill=(245, 236, 210))
+    text_center(d, (1420, 630, 2036, 778), "受け取り口", SANS_B, BROWN, 110); text_center(de, (1420, 630, 2036, 778), "受け取り口", SANS_B, BROWN, 110)
+    cell("signs", "pickup_lamp", (1408, 624, 640, 160), (W, H))
+    # 防火管理者 notice, permit plate (small framed print), 2 cells
+    d.rectangle((1408, 784, 1728, 1152), fill=(250, 250, 246)); d.rectangle((1418, 794, 1718, 1142), outline=(30, 30, 30), width=4)
+    text_center(d, (1430, 810, 1706, 880), "防火管理者", SANS_B, (20, 20, 20), 54)
+    text_lines(d, 1440, 900, ["氏名　佐伯 恭子", "（店長）", "", "消防計画に基づき", "防火管理を行います"], SANS_R, 28, (20, 20, 20), 1.4)
+    cell("signs", "fire_manager", (1408, 784, 320, 368), (W, H))
+    # 営業許可証 (review C2.2): real certificate fields, invented values, no 見本 stamp; address district + chōme only (WORLD.md)
+    d.rectangle((1728, 784, 2048, 1152), fill=(246, 244, 236)); d.rectangle((1738, 794, 2038, 1142), outline=(150, 120, 60), width=8)
+    text_center(d, (1750, 806, 2026, 858), "営業許可証", SERIF_B, (20, 20, 20), 46)
+    text_lines(d, 1756, 872, ["営業所所在地", "　さいたま市岩槻区本町二丁目", "営業所名称　よたか珈琲店", "営業者　株式会社よたか", "営業の種類　飲食店営業",
+                              "許可番号　第 06-2284 号", "許可の期間", "　令和6年11月20日から", "　令和12年11月30日まで"], SANS_R, 17, (20, 20, 20), 1.42)
+    text_center(d, (1750, 1100, 2026, 1132), "さいたま市保健所長", SERIF_B, (20, 20, 20), 22)
+    cell("signs", "permit", (1728, 784, 320, 368), (W, H))
+    # small signs 512 x 128, 4 columns from y 1152
+    small = [
+        ("order_here", "ご注文はこちら", WHITE, CHARCOAL, True), ("pickup", "お受け取り口", WHITE, CHARCOAL, True),
+        ("return", "返却口　ありがとうございました", WHITE, CHARCOAL, False), ("toilet", "お手洗い　→", WHITE, CHARCOAL, False),
+        ("staff_only", "関係者以外立入禁止", WHITE, (150, 30, 30), False), ("staff_only_en", "STAFF ONLY　従業員専用", WHITE, (60, 60, 64), False),
+        ("caution_floor", "足元注意", (20, 20, 20), (250, 210, 30), False), ("fridge_temp", "冷蔵庫 10℃以下", (20, 20, 20), (240, 240, 236), False),
+        ("handwash", "手洗い励行", (255, 255, 255), (30, 110, 170), False), ("no_smoking", "店内全席禁煙", WHITE, (60, 60, 64), False),
+        ("in_use", "使用中", WHITE, (180, 30, 30), True), ("vacant", "空き", WHITE, (30, 120, 60), True),
+        ("toilet_acc", "多目的トイレ", WHITE, (30, 80, 150), False), ("toilet_wc", "トイレ", WHITE, (30, 80, 150), False),
+        ("self_water", "お水・おしぼりはセルフサービスです", (30, 30, 30), CREAM, False), ("newspaper", "新聞・雑誌はご自由にどうぞ", (30, 30, 30), CREAM, False),
+        ("kitchen", "厨房", WHITE, (60, 60, 64), False), ("staff_room", "休憩室", WHITE, (60, 60, 64), False),
+        ("upstairs", "事務所（2階）関係者以外立入禁止", WHITE, (60, 60, 64), False), ("back_door", "裏口　施錠確認", WHITE, (150, 30, 30), False),
+        ("garbage", "燃えるゴミ／プラ／缶・びん", WHITE, (40, 90, 50), False), ("ice", "氷・飲み残しはこちら", WHITE, (40, 70, 120), False),
+        ("office_sign", "よたか珈琲店 事務所", (30, 30, 30), (230, 230, 226), False), ("wet_floor", "清掃中　足元注意", (20, 20, 20), (250, 210, 30), False),
+        ("gas_check", "火の元確認", WHITE, (180, 60, 30), False), ("cashless", "各種キャッシュレス決済 ご利用いただけます", (30, 30, 30), WHITE, False),
+        ("wifi", "Wi-Fi・電源 ご自由にどうぞ", (30, 30, 30), WHITE, False), ("hours_short", "営業時間 7:00〜21:00（L.O. 20:30）", WHITE, CHARCOAL, False),
+    ]
+    for k, (name, txt, fg, bg, lit) in enumerate(small):
+        cx, cy = (k % 4) * 512, 1152 + (k // 4) * 128
+        d.rectangle((cx, cy, cx + 512, cy + 128), fill=bg); d.rectangle((cx + 4, cy + 4, cx + 508, cy + 124), outline=fg, width=3)
+        text_center(d, (cx + 18, cy + 14, cx + 494, cy + 114), txt, SANS_B, fg, 80)
+        if lit:
+            de.rectangle((cx, cy, cx + 512, cy + 128), fill=bg)
+            text_center(de, (cx + 18, cy + 14, cx + 494, cy + 114), txt, SANS_B, fg, 80)
+        cell("signs", name, (cx, cy, 512, 128), (W, H))
+    save("Signs", im, emission=em)
+
+
+def vinyl_atlas():
+    """Cafe_Vinyl (1024², RGBA): white vinyl letters on the glass, cutout. One 1024 x 256 cell per row."""
+    W = H = 1024
+    im = Image.new("RGBA", (W, H), (255, 255, 255, 0)); d = ImageDraw.Draw(im)
+    rows = [("glass_name", None), ("door_hours", ["営業時間　7:00〜21:00", "（L.O. 20:30）　モーニング 7:00〜11:00"]),
+            ("door_rules", ["店内全席禁煙", "Wi-Fi・電源 ご自由にどうぞ"]), ("door_auto", ["自動ドア", "AUTOMATIC DOOR"])]
+    for i, (name, lines) in enumerate(rows):
+        y0 = i * 256
+        if lines is None:
+            nightjar(d, 128, y0 + 128, 100, (250, 250, 250, 255), (255, 255, 255, 0))
+            text_center(d, (260, y0 + 30, 1000, y0 + 160), "よたか珈琲店", SERIF_B, (250, 250, 250, 255), 140)
+            text_center(d, (260, y0 + 165, 1000, y0 + 235), "COFFEE HOUSE  since 1979", SANS_R, (250, 250, 250, 255), 50)
+        else:
+            text_center(d, (30, y0 + 20, 994, y0 + 128), lines[0], SANS_B, (250, 250, 250, 255), 90)
+            text_center(d, (30, y0 + 135, 994, y0 + 236), lines[1], SANS_R, (250, 250, 250, 255), 60)
+        cell("vinyl", name, (0, y0, 1024, 256), (W, H))
+    d2 = os.path.join(TEX, "Cafe_Vinyl"); os.makedirs(d2, exist_ok=True)
+    im.save(os.path.join(d2, "Cafe_Vinyl_Color.png"), optimize=False)
+    log("Cafe_Vinyl 1024x1024 RGBA (cutout)")
+
+
+MENU_COFFEE = [("ブレンドコーヒー（S/M/L）", "380 / 430 / 480"), ("サイフォン珈琲　〜昔ながらの一杯〜", "580"), ("ネルドリップ　深煎り", "620"),
+               ("アイスコーヒー（S/M/L）", "400 / 450 / 500"), ("カフェ・ラテ（ホット/アイス）", "450"), ("カフェ・モカ", "500"),
+               ("ウインナーコーヒー", "550"), ("カフェ・オ・レ", "450")]
+MENU_OTHER = [("紅茶（レモン/ミルク）", "420"), ("ロイヤルミルクティー", "520"), ("ミックスジュース", "550"), ("コーヒーフロート", "620"),
+              ("クリームソーダ（メロン/いちご/ブルー）", "650"), ("レモンスカッシュ", "500")]
+MENU_FOOD = [("ナポリタン（サラダ付き）", "980"), ("ピザトースト", "680"), ("ミックスサンド", "650"), ("たまごサンド", "620"),
+             ("厚切りバタートースト", "380"), ("小倉トースト", "450")]
+MENU_SWEET = [("自家製プリン（固め）", "450"), ("プリン・ア・ラ・モード", "850"), ("ベイクドチーズケーキ", "480"), ("ホットケーキ（2枚）", "600"),
+              ("チョコレートパフェ", "780")]
+MENU_MORNING = [("Aセット　トースト・ゆで卵", "ドリンク代のみ"), ("Bセット　＋サラダ", "＋150"), ("Cセット　たまごサンド・サラダ", "＋250")]
+
+
+SAMPLE_CARDS = [("ナポリタン", "980円"), ("プリン・ア・ラ・モード", "850円"), ("クリームソーダ", "650円"), ("ピザトースト", "680円"),
+                ("モーニングBセット", "+150円"), ("ホットケーキ", "600円"), ("ミックスサンド", "650円"), ("コーヒーフロート", "620円"),
+                ("チョコレートパフェ", "780円"), ("自家製プリン", "450円"), ("チーズケーキ", "480円"), ("小倉トースト", "450円"),
+                ("たまごサンド", "620円"), ("ケーキセット", "+350円"), ("モーニングAセット", "ドリンク代のみ"), ("レモンスカッシュ", "500円")]
+
+
+def food_icon(d, cx, cy, name, s=1.0):
+    """Top-down / side food drawing (own, simple shapes) for the photo menu and the POP."""
+    def E(x0, y0, x1, y1, **kw):
+        d.ellipse((cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s), **kw)
+    def R(x0, y0, x1, y1, **kw):
+        d.rectangle((cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s), **kw)
+    if "ソーダ" in name or "フロート" in name or "スカッシュ" in name:
+        col = (110, 190, 110) if "ソーダ" in name else ((90, 55, 30) if "フロート" in name else (240, 220, 110))
+        d.polygon([(cx - 34 * s, cy - 40 * s), (cx + 34 * s, cy - 40 * s), (cx + 24 * s, cy + 60 * s), (cx - 24 * s, cy + 60 * s)], fill=col, outline=(250, 250, 250))
+        E(-36, -70, 36, -24, fill=(248, 244, 230))
+        E(4, -88, 22, -70, fill=(210, 40, 50))
+        d.line((cx - 16 * s, cy - 50 * s, cx - 40 * s, cy - 110 * s), fill=(230, 70, 90), width=max(2, int(5 * s)))
+    elif "プリン" in name or "パフェ" in name:
+        E(-62, 20, 62, 60, fill=(250, 250, 246))
+        d.polygon([(cx - 30 * s, cy + 36 * s), (cx + 30 * s, cy + 36 * s), (cx + 20 * s, cy - 20 * s), (cx - 20 * s, cy - 20 * s)], fill=(245, 200, 90))
+        E(-20, -30, 20, -10, fill=(120, 60, 20))
+        E(32, 8, 56, 32, fill=(210, 40, 50)); E(-58, 10, -34, 34, fill=(250, 240, 220))
+    elif "ナポリタン" in name:
+        E(-70, -50, 70, 50, fill=(250, 250, 246))
+        for k in range(6):
+            r = 12 + k * 7
+            d.arc((cx - r * s, cy - r * 0.7 * s, cx + r * s, cy + r * 0.7 * s), 20 * k, 20 * k + 250, fill=(210, 80, 40), width=max(2, int(5 * s)))
+        E(-12, -10, 4, 6, fill=(60, 140, 60))
+    elif "トースト" in name:
+        E(-70, -50, 70, 50, fill=(250, 250, 246))
+        d.rounded_rectangle((cx - 42 * s, cy - 36 * s, cx + 42 * s, cy + 36 * s), int(10 * s), fill=(220, 170, 90))
+        R(-34, -28, 34, 28, fill=(230, 90, 50) if "ピザ" in name else (120, 60, 40))
+        for (a, b) in ((-18, -12), (10, 6), (-6, 16)):
+            E(a - 6, b - 6, a + 6, b + 6, fill=(250, 220, 120))
+    elif "サンド" in name:
+        E(-70, -50, 70, 50, fill=(250, 250, 246))
+        for k in range(3):
+            x = -40 + k * 30
+            d.polygon([(cx + x * s, cy + 30 * s), (cx + (x + 28) * s, cy + 30 * s), (cx + (x + 14) * s, cy - 30 * s)], fill=(245, 230, 190), outline=(200, 160, 90))
+            R(x + 6, 18, x + 22, 26, fill=(250, 220, 90))
+    else:                                                                              # hot cake / cheesecake / generic plate
+        E(-70, -50, 70, 50, fill=(250, 250, 246))
+        E(-44, -30, 44, 30, fill=(205, 140, 70)); E(-36, -36, 36, 18, fill=(225, 165, 85))
+        R(-8, -18, 8, -4, fill=(250, 235, 150))
+
+
+def menu_board(d, x0, y0, w, h, title, items, extra=None, dark=True):
+    bg, fg, acc = ((34, 32, 30), (240, 234, 220), (226, 160, 60)) if dark else ((240, 232, 214), (40, 30, 22), (150, 70, 30))
+    d.rectangle((x0, y0, x0 + w, y0 + h), fill=bg)
+    d.rectangle((x0 + 10, y0 + 10, x0 + w - 10, y0 + h - 10), outline=acc, width=4)
+    text_center(d, (x0 + 30, y0 + 20, x0 + w - 30, y0 + 100), title, SERIF_B, acc, 70)
+    size = min(40, int((h - 150) / (len(items) + (len(extra) + 1 if extra else 0)) / 1.45))
+    y = y0 + 120
+    f = font(SANS_R, size)
+    for name, price in items:
+        d.text((x0 + 50, y), name, font=f, fill=fg)
+        d.text((x0 + w - 50, y), price + ("円" if price[-1].isdigit() else ""), font=f, fill=fg, anchor="ra")
+        y += size * 1.45
+    if extra:
+        y += size * 0.5
+        for ln in extra:
+            d.text((x0 + 50, y), ln, font=font(SANS_R, int(size * 0.8)), fill=acc); y += size * 1.2
+
+
+def menu_atlas():
+    """Cafe_Menu (2048²): 4 lit boards 1024 x 512 (above the bar), the photo-menu stand pages, sample price cards, booklet."""
+    W = H = 2048
+    im = Image.new("RGB", (W, H), (20, 20, 20)); d = ImageDraw.Draw(im)
+    menu_board(d, 0, 0, 1024, 512, "珈琲", MENU_COFFEE, ["表示価格は税込です（店内10%・お持ち帰り8%）"])
+    menu_board(d, 1024, 0, 1024, 512, "紅茶・その他", MENU_OTHER, ["期間限定　夏のクリームソーダ"])
+    menu_board(d, 0, 512, 1024, 512, "軽食", MENU_FOOD + [("ケーキセット（ケーキ＋ドリンク）", "＋350")])
+    menu_board(d, 1024, 512, 1024, 512, "モーニング 7:00〜11:00", MENU_MORNING, ["デザート：プリン 450円・チーズケーキ 480円・パフェ 780円",
+                                                                         "テイクアウトは税率が異なります（8%）"])
+    for k, nm in enumerate(("board_coffee", "board_other", "board_food", "board_morning")):
+        cell("menu", nm, ((k % 2) * 1024, (k // 2) * 512, 1024, 512), (W, H))
+    # photo menu (the stand on the counter and the booklet): 2 pages 512 x 768, simple food drawings of our own (review B2)
+    for p, (title, items) in enumerate((("デザート", MENU_SWEET), ("喫茶の定番", MENU_OTHER[3:5] + MENU_FOOD[:2]))):
+        x0, y0 = p * 512, 1024
+        d.rectangle((x0, y0, x0 + 512, y0 + 768), fill=(246, 240, 226))
+        text_center(d, (x0 + 20, y0 + 10, x0 + 492, y0 + 80), title, SERIF_B, (90, 40, 20), 56)
+        for i, (nm, pr) in enumerate(items[:4]):
+            yy = y0 + 95 + i * 165
+            d.rounded_rectangle((x0 + 20, yy, x0 + 200, yy + 150), 12, fill=(214, 200, 176))
+            food_icon(d, x0 + 110, yy + 75, nm)
+            fit = fit_font(d, nm, SANS_B, 280, 40, start=28)
+            d.text((x0 + 215, yy + 30), nm, font=fit, fill=(40, 30, 22))
+            d.text((x0 + 490, yy + 100), pr + "円", font=font(SANS_B, 34), fill=(150, 40, 20), anchor="ra")
+        cell("menu", "photo_%d" % (p + 1), (x0, y0, 512, 768), (W, H))
+    # booklet cover
+    d.rectangle((1024, 1024, 1536, 1792), fill=(28, 56, 40)); d.rectangle((1044, 1044, 1516, 1772), outline=(200, 170, 90), width=6)
+    nightjar(d, 1280, 1300, 140, (200, 170, 90), (28, 56, 40))
+    text_center(d, (1060, 1480, 1500, 1580), "よたか珈琲店", SERIF_B, (220, 200, 140), 70)
+    text_center(d, (1060, 1590, 1500, 1660), "MENU", SERIF_B, (220, 200, 140), 50)
+    cell("menu", "booklet", (1024, 1024, 512, 768), (W, H))
+    # sample price cards 256 x 128 (white cards, red price): 6 at x 1536-2048 y 1024-1408, 10 more below to y 2048 (review B2)
+    for k, (nm, pr) in enumerate(SAMPLE_CARDS):
+        x0, y0 = 1536 + (k % 2) * 256, 1024 + (k // 2) * 128
+        d.rectangle((x0, y0, x0 + 256, y0 + 128), fill=(252, 252, 248)); d.rectangle((x0 + 3, y0 + 3, x0 + 253, y0 + 125), outline=(180, 40, 30), width=3)
+        text_center(d, (x0 + 10, y0 + 8, x0 + 246, y0 + 64), nm, SANS_B, (30, 30, 30), 40)
+        text_center(d, (x0 + 10, y0 + 66, x0 + 246, y0 + 120), pr, SANS_B, (190, 30, 20), 46)
+        cell("menu", "card_%d" % (k + 1), (x0, y0, 256, 128), (W, H))
+    # 卓上POP (review B3), hand-written in Klee One, 256 x 320 at (0, 1792)
+    x0, y0 = 0, 1792
+    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(255, 250, 225))
+    d.rectangle((x0 + 6, y0 + 6, x0 + 250, y0 + 250), outline=(90, 170, 90), width=5)
+    d.text((x0 + 128, y0 + 40), "夏の", font=font(HAND, 34), fill=(60, 140, 60), anchor="mm")
+    d.text((x0 + 128, y0 + 88), "クリームソーダ", font=font(HAND, 29), fill=(200, 60, 80), anchor="mm")
+    food_icon(d, x0 + 128, y0 + 172, "クリームソーダ", s=0.55)
+    d.text((x0 + 128, y0 + 226), "650円（税込）", font=font(HAND, 28), fill=(40, 40, 40), anchor="mm")
+    cell("menu", "pop_soda", (x0, y0, 256, 256), (W, H))
+    em = im.copy()
+    ImageDraw.Draw(em).rectangle((0, 1024, 2048, 2048), fill=(0, 0, 0))            # only the boards glow
+    save("Menu", im, emission=em)
+
+
+PAPER = (248, 246, 238)
+CLOSING_STEPS = ["A看板を店内へ・札を「準備中」に", "ショーケースの商品を冷蔵庫へ", "エスプレッソ逆洗・ポルタ浸け置き", "グラインダー清掃",
+                 "サイフォンのろ布を水に浸け冷蔵", "食洗機の排水・フィルター清掃", "テーブル拭き・椅子上げ・床清掃", "トイレ確認・紙補充",
+                 "ゴミ分別して裏のストッカーへ", "レジ締め・日報・売上金を金庫へ", "ガス元栓・冷蔵庫温度の確認", "シャッター → 消灯",
+                 "警備セット → 裏口施錠"]
+INK = (30, 30, 36)
+
+
+def paper_atlas():
+    """Cafe_Paper (2048²): staff readables and posters. Every text is our own placeholder wording (story not confirmed)."""
+    W = H = 2048
+    im = Image.new("RGB", (W, H), (200, 190, 170)); d = ImageDraw.Draw(im)
+    # shift board (1024 x 768): シフト表 8月 (one week), printed grid, names and shifts hand-filled (Klee One; review C1).
+    # Review C2.4: お盆 13-16 the shop opens 10:00-19:00, so those days use the short shifts A / B instead of 早 / 遅.
+    HW = (28, 36, 120)                                                     # blue ballpoint
+    x0, y0 = 0, 0
+    d.rectangle((x0, y0, x0 + 1024, y0 + 768), fill=PAPER)
+    text_center(d, (x0 + 20, y0 + 10, x0 + 1004, y0 + 80), "シフト表　8月（第3週）", SANS_B, INK, 54)
+    days = ["10(月)", "11(火)", "12(水)", "13(木)", "14(金)", "15(土)", "16(日)"]
+    names = ["佐伯（店長）", "宮下", "東", "小野寺", "堀", "（新人）"]
+    shifts = [["早", "早", "休", "A", "A", "B", "休"], ["中", "休", "中", "B", "休", "A", "A"], ["遅", "遅", "遅", "休", "B", "休", "B"],
+              ["休", "中", "早", "A", "B", "休", "A"], ["早", "早", "中", "休", "A", "A", "休"], ["遅", "遅", "休", "B", "B", "休", "B"]]
+    cw, rh = 100, 76; tx0 = x0 + 290; ty0 = y0 + 110
+    fh = font(SANS_B, 26); fb = font(HAND, 38)
+    for j, dd in enumerate(days):
+        d.text((tx0 + j * cw + cw / 2, ty0 + 20), dd, font=fh, fill=INK, anchor="mm")
+    d.rectangle((tx0 + 3 * cw, ty0 + 45, tx0 + 7 * cw, ty0 + 45 + rh * len(names)), fill=(236, 240, 250))   # お盆 columns
+    for i, nm in enumerate(names):
+        yy = ty0 + 45 + i * rh
+        if i == len(names) - 1:
+            d.rectangle((x0 + 20, yy, tx0 + 3 * cw, yy + rh), fill=(255, 238, 150))
+            d.rectangle((tx0 + 3 * cw, yy, tx0 + 7 * cw, yy + rh), fill=(240, 230, 160))
+        d.text((x0 + 40, yy + rh / 2), nm, font=font(HAND, 36), fill=HW, anchor="lm")
+        for j, s_ in enumerate(shifts[i]):
+            d.text((tx0 + j * cw + cw / 2, yy + rh / 2), s_, font=fb, fill=(170, 30, 30) if s_ in ("遅", "B") else HW, anchor="mm")
+        d.line((x0 + 20, yy, tx0 + 7 * cw, yy), fill=(120, 120, 120), width=2)
+    for j in range(8):
+        d.line((tx0 + j * cw, ty0 + 45, tx0 + j * cw, ty0 + 45 + rh * len(names)), fill=(120, 120, 120), width=2)
+    text_lines(d, x0 + 40, y0 + 622, ["早 6:30-15:00　中 10:00-19:00　遅 14:00-21:45　休",
+                                      "お盆（13〜16日）10:00〜19:00 短縮営業：A 9:30-15:00　B 13:00-19:45"], SANS_R, 26, INK, 1.4)
+    d.text((x0 + 40, y0 + 702), "※変更は店長まで　新人さんは遅番の閉店作業をおぼえてね", font=font(HAND, 26), fill=(170, 30, 30))
+    cell("paper", "shift_board", (0, 0, 1024, 768), (W, H))
+    # notice board (1024 x 768): cork with pinned notes; lost-property list hand-written (C1); rubbish = contracted collector (C2.3)
+    x0, y0 = 1024, 0
+    d.rectangle((x0, y0, x0 + 1024, y0 + 768), fill=(170, 125, 80))
+    rng = np.random.default_rng(118)
+    for _ in range(1400):
+        px, py = int(rng.integers(x0, x0 + 1024)), int(rng.integers(y0, y0 + 768))
+        d.point((px, py), fill=(140, 100, 60))
+    notes = [((x0 + 30, y0 + 30, x0 + 500, y0 + 360), "今月の売上目標", ["目標　620万円", "前月比 +4%", "夏のクリームソーダ 1日30杯！"], SANS_R),
+             ((x0 + 530, y0 + 30, x0 + 994, y0 + 360), "衛生チェック", ["・手洗い 1時間ごと", "・冷蔵庫温度は朝夕に記録", "・体調不良は出勤前に連絡"], SANS_R),
+             ((x0 + 30, y0 + 390, x0 + 500, y0 + 740), "忘れ物リスト", ["8/9　黒い傘（長）", "8/11　ハンカチ（青）", "8/12　文庫本", "→ 休憩室の箱に保管"], HAND),
+             ((x0 + 530, y0 + 390, x0 + 994, y0 + 740), "ゴミ回収", ["回収業者　月・水・金", "朝8時までに裏のストッカーへ", "段ボールは木曜（束ねて）", "油は缶に入れて別に"], SANS_R)]
+    for (bx0, by0, bx1, by1), title, lines, fnt in notes:
+        d.rectangle((bx0, by0, bx1, by1), fill=PAPER)
+        d.ellipse(((bx0 + bx1) / 2 - 10, by0 + 6, (bx0 + bx1) / 2 + 10, by0 + 26), fill=(200, 40, 40))
+        text_center(d, (bx0 + 10, by0 + 30, bx1 - 10, by0 + 90), title, SANS_B if fnt != HAND else HAND, INK, 44)
+        text_lines(d, bx0 + 24, by0 + 110, lines, fnt, 32 if fnt != HAND else 36, INK if fnt != HAND else HW, 1.5)
+    cell("paper", "notice_board", (1024, 0, 1024, 768), (W, H))
+    # closing checklist (512 x 768, A4 portrait), RESEARCH_CAFE §7.3 steps in our own wording. Review C2.5: shutters, lights, alarm,
+    # and locking the back door LAST, as staff leave through it.
+    x0, y0 = 0, 768
+    d.rectangle((x0, y0, x0 + 512, y0 + 768), fill=PAPER)
+    text_center(d, (x0 + 10, y0 + 10, x0 + 502, y0 + 70), "閉店作業チェックリスト", SANS_B, INK, 40)
+    steps = CLOSING_STEPS
+    f = font(SANS_R, 22)
+    for i, s_ in enumerate(steps):
+        yy = y0 + 88 + i * 51
+        d.rectangle((x0 + 22, yy + 4, x0 + 46, yy + 28), outline=INK, width=3)
+        d.text((x0 + 58, yy + 4), "%d. %s" % (i + 1, s_), font=f, fill=INK)
+    cell("paper", "closing_list", (0, 768, 512, 768), (W, H))
+    # hand-wash poster (512 x 768): 6 steps as simple pictograms of our own
+    x0, y0 = 512, 768
+    d.rectangle((x0, y0, x0 + 512, y0 + 768), fill=(232, 244, 252))
+    text_center(d, (x0 + 10, y0 + 10, x0 + 502, y0 + 80), "正しい手洗い", SANS_B, (20, 70, 140), 52)
+    labels = ["手のひら", "手の甲", "指の間", "親指", "指先", "手首"]
+    for i, lb in enumerate(labels):
+        cx, cy = x0 + 128 + (i % 2) * 256, y0 + 190 + (i // 2) * 200
+        d.ellipse((cx - 60, cy - 60, cx + 60, cy + 60), fill=(255, 255, 255), outline=(20, 70, 140), width=5)
+        d.rounded_rectangle((cx - 30, cy - 40, cx + 30, cy + 30), 18, fill=(250, 210, 180))
+        d.text((cx, cy + 82), "%d %s" % (i + 1, lb), font=font(SANS_B, 28), fill=(20, 70, 140), anchor="mm")
+    text_center(d, (x0 + 10, y0 + 700, x0 + 502, y0 + 760), "30秒以上・流水で", SANS_R, (20, 70, 140), 36)
+    cell("paper", "handwash_poster", (512, 768, 512, 768), (W, H))
+    # お盆 notice (512 x 768), taped on the door glass
+    x0, y0 = 1024, 768
+    d.rectangle((x0, y0, x0 + 512, y0 + 768), fill=PAPER)
+    text_center(d, (x0 + 20, y0 + 40, x0 + 492, y0 + 140), "お盆期間中の", SANS_B, INK, 60)
+    text_center(d, (x0 + 20, y0 + 140, x0 + 492, y0 + 240), "営業時間のお知らせ", SANS_B, INK, 60)
+    text_lines(d, x0 + 40, y0 + 300, ["8月13日〜16日は", "10:00〜19:00 の", "短縮営業となります。", "", "ご不便をおかけしますが", "よろしくお願いいたします。",
+                                      "", "よたか珈琲店"], SANS_R, 34, INK, 1.4)
+    cell("paper", "obon_notice", (1024, 768, 512, 768), (W, H))
+    # fridge temperature log (512 x 768)
+    x0, y0 = 1536, 768
+    d.rectangle((x0, y0, x0 + 512, y0 + 768), fill=PAPER)
+    text_center(d, (x0 + 10, y0 + 10, x0 + 502, y0 + 70), "冷蔵庫温度記録表　8月", SANS_B, INK, 36)
+    f = font(SANS_R, 24)
+    for i in range(16):
+        yy = y0 + 90 + i * 40
+        d.line((x0 + 20, yy, x0 + 492, yy), fill=(130, 130, 130), width=1)
+        if i < 12:
+            d.text((x0 + 30, yy + 6), "%d日" % (i + 1), font=f, fill=INK)
+            d.text((x0 + 160, yy + 2), "朝 %.0f℃" % (3 + (i * 7) % 4), font=font(HAND, 28), fill=(20, 40, 140))      # hand-filled (C1)
+            d.text((x0 + 320, yy + 2), "夕 %.0f℃" % (4 + (i * 5) % 3), font=font(HAND, 28), fill=(20, 40, 140))
+    cell("paper", "fridge_log", (1536, 768, 512, 768), (W, H))
+    # framed prints (our own generic images): 3 x 512 x 512 from y 1536
+    for k in range(3):
+        x0, y0 = k * 512, 1536
+        r2 = np.random.default_rng(130 + k)
+        sky = [(214, 196, 160), (150, 170, 160), (190, 150, 120)][k]
+        d.rectangle((x0, y0, x0 + 512, y0 + 512), fill=sky)
+        for j in range(5):
+            hh = int(r2.uniform(120, 320)); col = tuple(int(c * r2.uniform(0.5, 0.8)) for c in sky)
+            d.polygon([(x0 + int(r2.uniform(-100, 400)), y0 + 512), (x0 + int(r2.uniform(100, 400)), y0 + 512 - hh), (x0 + int(r2.uniform(250, 600)), y0 + 512)], fill=col)
+        d.ellipse((x0 + 330, y0 + 70, x0 + 420, y0 + 160), fill=(245, 232, 200))
+        cell("paper", "print_%d" % (k + 1), (x0, y0, 512, 512), (W, H))
+    # clock face (256), newspaper (256 x 512), order slip (256 x 256) in the last column
+    x0, y0 = 1536, 1536
+    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(240, 236, 226))
+    d.ellipse((x0 + 8, y0 + 8, x0 + 248, y0 + 248), outline=(30, 30, 30), width=8)
+    for i in range(12):
+        a = i / 12 * 2 * math.pi
+        d.line((x0 + 128 + 100 * math.sin(a), y0 + 128 - 100 * math.cos(a), x0 + 128 + 112 * math.sin(a), y0 + 128 - 112 * math.cos(a)), fill=(30, 30, 30), width=6)
+    d.line((x0 + 128, y0 + 128, x0 + 128 + 55, y0 + 128 + 30), fill=(30, 30, 30), width=8)
+    d.line((x0 + 128, y0 + 128, x0 + 128 - 20, y0 + 128 - 90), fill=(30, 30, 30), width=5)
+    cell("paper", "clock", (x0, y0, 256, 256), (W, H))
+    x0, y0 = 1792, 1536
+    d.rectangle((x0, y0, x0 + 256, y0 + 512), fill=(226, 222, 210))
+    text_center(d, (x0 + 10, y0 + 10, x0 + 246, y0 + 60), "埼玉地域新報", SERIF_B, INK, 34)
+    for c in range(4):
+        for r in range(22):
+            yy = y0 + 80 + r * 19
+            d.line((x0 + 16 + c * 60, yy, x0 + 16 + c * 60 + 50 - (r * 7 % 13), yy), fill=(90, 90, 90), width=5)
+    text_center(d, (x0 + 10, y0 + 470, x0 + 246, y0 + 506), "8月11日（火）　地域版", SANS_R, INK, 18)
+    cell("paper", "newspaper", (x0, y0, 256, 512), (W, H))
+    x0, y0 = 1536, 1792
+    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(250, 250, 246))
+    text_lines(d, x0 + 16, y0 + 14, ["お呼び出し番号　5", "店内", "ブレンド（H）M ×1", "アイスラテ M ×1", "ピザトースト ×1", "20:12"], SANS_R, 24, (40, 40, 140), 1.45)
+    cell("paper", "order_slip", (x0, y0, 256, 256), (W, H))
+    save("Paper", im)
+
+
+def mosaic():
+    """Review F2: the upper floor's 1979 exterior tile, 45 x 95 mm (45二丁) glazed ivory tiles in running bond, 5 mm grey joints,
+    +-4 % value jitter per tile. 1024 px = 0.6 m (6 x 12 tiles). Albedo mean about 0.84 sRGB. Own procedural."""
+    n = 1024; rng = np.random.default_rng(141)
+    tw, th = n / 6, n / 12
+    g = 5 / 100 * tw                                                      # joint in px (5 mm of 100 mm pitch)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    row = np.floor(yy / th).astype(int)
+    xo = (xx + (row % 2) * tw / 2) % n
+    col_i = np.floor(xo / tw).astype(int)
+    u = xo - col_i * tw; v = yy - row * th
+    joint = (u < g) | (v < g)
+    jit = rng.uniform(-0.04, 0.04, (12, 7))
+    tone = jit[row % 12, col_i % 7]
+    f = fbm(n, 40, rng, 3)
+    base = np.array([0.90, 0.88, 0.82])[None, None, :] * (1 + tone[..., None] + 0.03 * (f[..., None] - 0.5))
+    col = np.where(joint[..., None], np.array([0.62, 0.61, 0.58])[None, None, :] * (0.95 + 0.1 * f[..., None]), base)
+    h = np.where(joint, 0.0, 1.0)
+    edge = np.minimum(np.minimum(u - g, tw - u), np.minimum(v - g, th - v))
+    h = np.where(joint, 0.0, np.clip(edge / 4.0, 0, 1))                    # rounded tile edges
+    save("Mosaic", to_img(col), normal_from_height(h, 3.0))
+
+
+def extra_atlas():
+    """Cafe_Extra (2048², + emission for the CCTV monitor and the TV): review B7, B8, D6, G1, G2 cells. All own drawings; every
+    name and date is invented (no channel logos, no real event)."""
+    W = H = 2048
+    im = Image.new("RGB", (W, H), (60, 60, 60)); d = ImageDraw.Draw(im)
+    em = Image.new("RGB", (W, H), (0, 0, 0))
+    rng = np.random.default_rng(150)
+    # --- CCTV 4-split (512 x 384): grey, grainy views of the register, entrance, back half, back door; labels and a fixed clock
+    cc = Image.new("RGB", (512, 384), (10, 10, 10)); dc = ImageDraw.Draw(cc)
+    views = [("CAM1 レジ", 0), ("CAM2 入口", 1), ("CAM3 奥", 2), ("CAM4 裏口", 3)]
+    for k, (lab, v) in enumerate(views):
+        x0, y0 = (k % 2) * 256, (k // 2) * 192
+        a = np.linspace(0.15, 0.45, 192)[:, None] * np.ones((1, 254))
+        a = a + 0.06 * rng.standard_normal((192, 254))
+        tile = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "L").convert("RGB")
+        dt = ImageDraw.Draw(tile)
+        # simple perspective: floor lines to a vanishing point, a box or two (counter, door, booths)
+        vx, vy = 127 + (v - 1.5) * 30, 70
+        for t in range(-4, 5):
+            dt.line((vx, vy, vx + t * 60, 192), fill=(95, 95, 95), width=1)
+        if v == 0:
+            dt.rectangle((20, 90, 120, 150), fill=(60, 60, 60)); dt.rectangle((40, 70, 70, 90), fill=(40, 40, 40))
+        elif v == 1:
+            dt.rectangle((150, 40, 220, 170), outline=(170, 170, 170), width=3)
+        elif v == 2:
+            for b in range(3):
+                dt.rectangle((30 + b * 70, 100, 80 + b * 70, 160), fill=(55, 60, 55))
+        else:
+            dt.rectangle((96, 30, 160, 170), fill=(80, 80, 82)); dt.ellipse((146, 96, 154, 104), fill=(150, 150, 150))
+        cc.paste(tile, (x0 + 1, y0))
+        dc.text((x0 + 8, y0 + 6), lab, font=font(SANS_B, 18), fill=(235, 235, 235))
+    dc.line((256, 0, 256, 384), fill=(0, 0, 0), width=2); dc.line((0, 192, 512, 192), fill=(0, 0, 0), width=2)
+    dc.text((506, 378), "08/11 20:47:12", font=font(SANS_R, 18), fill=(235, 235, 235), anchor="rd")
+    im.paste(cc, (0, 0)); em.paste(cc, (0, 0))
+    cell("extra", "cctv", (0, 0, 512, 384), (W, H))
+    # --- TV (512 x 288): high-school baseball in mid-August, a static frame, no channel logo
+    tv = Image.new("RGB", (512, 288), (60, 130, 60)); dv = ImageDraw.Draw(tv)
+    dv.rectangle((0, 0, 512, 70), fill=(40, 70, 40))                                   # outfield wall / stands
+    for k in range(60):
+        x = int(rng.integers(0, 512)); y = int(rng.integers(4, 64))
+        dv.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(200, 200, 210) if k % 3 else (220, 60, 60))
+    dv.polygon([(256, 110), (380, 200), (256, 288), (132, 200)], fill=(170, 120, 70))   # infield dirt
+    dv.polygon([(256, 140), (330, 200), (256, 258), (182, 200)], fill=(80, 150, 70))
+    dv.ellipse((246, 190, 266, 206), fill=(180, 130, 80))
+    for (x, y) in ((256, 200), (330, 200), (256, 140), (182, 200)):
+        dv.rectangle((x - 4, y - 4, x + 4, y + 4), fill=(250, 250, 250))
+    dv.rectangle((10, 236, 200, 280), fill=(20, 20, 30))
+    dv.text((18, 244), "7回裏　2 - 3", font=font(SANS_B, 24), fill=(250, 250, 250))
+    im.paste(tv, (512, 0)); em.paste(tv, (512, 0))
+    cell("extra", "tv", (512, 0, 512, 288), (W, H))
+    # --- awning valance print (G1), 1024 x 64: cream letters on the awning brown
+    d.rectangle((1024, 0, 2048, 64), fill=(77, 49, 31))
+    text_center(d, (1034, 4, 2038, 60), "珈琲・軽食・モーニング　　喫茶 よたか", SERIF_B, (236, 222, 190), 50)
+    cell("extra", "valance", (1024, 0, 1024, 64), (W, H))
+    # --- 風鈴 tanzaku strip (64 x 256)
+    d.rectangle((1024, 64, 1088, 320), fill=(120, 170, 220))
+    text_center(d, (1028, 80, 1084, 300), "涼", SERIF_B, (250, 250, 250), 50, vertical=True)
+    cell("extra", "furin_strip", (1024, 64, 64, 256), (W, H))
+    # --- のぼり (B7): 256 x 1024 each, vertical text, a coloured head band; generic designs
+    for k, (txt, bgc, fg, band) in enumerate((("モーニング", (250, 246, 230), (150, 60, 20), (200, 120, 40)),
+                                               ("クリームソーダ", (110, 190, 120), (255, 255, 255), (210, 50, 70)))):
+        x0, y0 = k * 256, 384
+        d.rectangle((x0, y0, x0 + 256, y0 + 1024), fill=bgc)
+        d.rectangle((x0, y0, x0 + 256, y0 + 70), fill=band)
+        for j in range(0, 1024, 64):
+            d.rectangle((x0, y0 + j, x0 + 14, y0 + j + 32), fill=band)                   # chichi loops along the pole side
+        text_center(d, (x0 + 30, y0 + 100, x0 + 236, y0 + 900), txt, SANS_B, fg, 150, vertical=True, spacing=1.02)
+        text_center(d, (x0 + 30, y0 + 920, x0 + 236, y0 + 1000), "よたか珈琲店", SANS_B, fg, 34)
+        cell("extra", "nobori_%d" % (k + 1), (x0, y0, 256, 1024), (W, H))
+    # --- 氷 flag (B7), 512 x 512: white cloth, red 氷, blue waves, a red-white top edge (generic)
+    x0, y0 = 512, 384
+    d.rectangle((x0, y0, x0 + 512, y0 + 512), fill=(250, 250, 248))
+    d.rectangle((x0, y0, x0 + 512, y0 + 30), fill=(200, 30, 30))
+    for k in range(4):
+        yy = y0 + 380 + k * 30
+        pts = [(x0 + t, yy + 14 * math.sin(t / 512 * 4 * math.pi + k)) for t in range(0, 513, 16)]
+        d.line(pts, fill=(30, 90, 190), width=12)
+    text_center(d, (x0 + 60, y0 + 50, x0 + 452, y0 + 360), "氷", SERIF_B, (200, 25, 25), 330)
+    cell("extra", "kori_flag", (x0, y0, 512, 512), (W, H))
+    # --- sepia photo of the shop in 1979 (G2), 512 x 384
+    ph = Image.new("RGB", (512, 384), (200, 180, 150)); dp = ImageDraw.Draw(ph)
+    dp.rectangle((0, 260, 512, 384), fill=(150, 130, 105))                             # street
+    dp.rectangle((60, 60, 452, 280), fill=(185, 165, 135)); dp.rectangle((60, 60, 452, 110), fill=(110, 90, 70))
+    dp.text((256, 86), "喫茶 よたか", font=font(SERIF_B, 34), fill=(230, 215, 190), anchor="mm")
+    for k in range(5):
+        dp.rectangle((80 + k * 72, 130, 140 + k * 72, 260), fill=(90, 75, 60))
+    dp.polygon([(60, 110), (452, 110), (470, 140), (42, 140)], fill=(130, 100, 75))     # awning
+    dp.rectangle((330, 190, 370, 270), fill=(225, 210, 180))                           # the stand sign, already then
+    dp.text((256, 360), "昭和54年　開店の日", font=font(HAND, 26), fill=(80, 60, 40), anchor="mm")
+    a = np.asarray(ph).astype(float) / 255
+    yy, xx = np.mgrid[0:384, 0:512]
+    fade = 1 - 0.35 * (((xx - 256) / 256) ** 2 + ((yy - 192) / 192) ** 2)               # old-print fade (inside the photo only)
+    a = a * fade[..., None] + 0.04 * rng.standard_normal((384, 512, 1))
+    im.paste(to_img(a), (1024, 384))
+    cell("extra", "sepia_photo", (1024, 384, 512, 384), (W, H))
+    # --- coffee-origin chart (G2), 512 x 384: abstract continents, dots, a list
+    x0, y0 = 1536, 384
+    d.rectangle((x0, y0, x0 + 512, y0 + 384), fill=(232, 222, 196))
+    text_center(d, (x0 + 10, y0 + 6, x0 + 502, y0 + 56), "珈琲豆の産地", SERIF_B, (70, 40, 20), 40)
+    for (cx, cy, rx, ry) in ((110, 190, 60, 40), (150, 290, 40, 60), (270, 190, 50, 70), (390, 170, 90, 50), (430, 300, 40, 25)):
+        d.ellipse((x0 + cx - rx, y0 + cy - ry, x0 + cx + rx, y0 + cy + ry), fill=(170, 150, 110))
+    d.line((x0 + 20, y0 + 245, x0 + 492, y0 + 245), fill=(150, 60, 40), width=2)
+    d.line((x0 + 20, y0 + 215, x0 + 492, y0 + 215), fill=(150, 60, 40), width=1)
+    d.line((x0 + 20, y0 + 275, x0 + 492, y0 + 275), fill=(150, 60, 40), width=1)
+    for (cx, cy) in ((120, 225), (150, 265), (290, 240), (400, 250), (440, 230)):
+        d.ellipse((x0 + cx - 7, y0 + cy - 7, x0 + cx + 7, y0 + cy + 7), fill=(120, 40, 20))
+    d.text((x0 + 20, y0 + 340), "ブラジル・コロンビア・エチオピア・グアテマラ・インドネシア", font=font(SANS_R, 15), fill=(70, 40, 20))
+    cell("extra", "origin_map", (x0, y0, 512, 384), (W, H))
+    # --- local summer-evening poster (G2), 384 x 512, invented event
+    x0, y0 = 1024, 768
+    d.rectangle((x0, y0, x0 + 384, y0 + 512), fill=(30, 40, 90))
+    for k in range(40):
+        x = int(rng.integers(0, 384)); y = int(rng.integers(0, 260))
+        d.ellipse((x0 + x - 2, y0 + y - 2, x0 + x + 2, y0 + y + 2), fill=(250, 240, 200))
+    for k in range(5):
+        cx = x0 + 50 + k * 70
+        d.line((cx, y0 + 150, cx, y0 + 170), fill=(60, 50, 40), width=2)
+        d.ellipse((cx - 22, y0 + 170, cx + 22, y0 + 220), fill=(230, 80, 50))
+    text_center(d, (x0 + 20, y0 + 240, x0 + 364, y0 + 330), "夕涼み盆踊り", SERIF_B, (250, 240, 210), 60)
+    text_lines(d, x0 + 40, y0 + 350, ["8月22日（土）18:00〜", "会場　町内会館前", "雨天中止", "主催　本町二丁目 町内会"], SANS_R, 26, (250, 240, 210), 1.35)
+    cell("extra", "festival", (x0, y0, 384, 512), (W, H))
+    # --- paper calendar on the 8月 page (G2), 384 x 512
+    x0, y0 = 1408, 768
+    d.rectangle((x0, y0, x0 + 384, y0 + 512), fill=(250, 250, 246))
+    d.rectangle((x0, y0, x0 + 384, y0 + 170), fill=(120, 170, 200))
+    d.ellipse((x0 + 230, y0 + 40, x0 + 330, y0 + 140), fill=(250, 230, 120))
+    text_center(d, (x0 + 10, y0 + 176, x0 + 374, y0 + 236), "8月", SERIF_B, (40, 40, 40), 52)
+    wd = ["日", "月", "火", "水", "木", "金", "土"]
+    for j, w in enumerate(wd):
+        d.text((x0 + 30 + j * 50, y0 + 252), w, font=font(SANS_B, 20), fill=(200, 40, 40) if j == 0 else (40, 40, 40), anchor="mm")
+    for day in range(1, 32):                                          # August 2026 starts on a Saturday (shift board: 10 = Monday)
+        k = day + 5
+        r, c = divmod(k, 7)
+        d.text((x0 + 30 + c * 50, y0 + 290 + r * 38), str(day), font=font(SANS_R, 22), fill=(200, 40, 40) if c == 0 else (40, 40, 40), anchor="mm")
+    cell("extra", "calendar", (x0, y0, 384, 512), (W, H))
+    # --- allergen chart (B8) 256 x 362 by the register; uniform check poster (B8) 256 x 362 in the staff room
+    x0, y0 = 512, 896
+    d.rectangle((x0, y0, x0 + 256, y0 + 362), fill=(250, 250, 246))
+    text_center(d, (x0 + 8, y0 + 6, x0 + 248, y0 + 40), "アレルギー表示", SANS_B, (30, 30, 30), 24)
+    al = ["卵", "乳", "小麦", "そば", "落花生", "えび", "かに", "くるみ"]
+    for j, a_ in enumerate(al):
+        d.text((x0 + 70 + j * 23, y0 + 52), a_[0], font=font(SANS_B, 15), fill=(30, 30, 30), anchor="mm")
+    for i, nm in enumerate(["ナポリタン", "ピザトースト", "ミックスサンド", "プリン", "チーズケーキ", "ホットケーキ", "パフェ", "クリームソーダ"]):
+        yy = y0 + 70 + i * 34
+        d.text((x0 + 6, yy + 6), nm[:5], font=font(SANS_R, 13), fill=(30, 30, 30))
+        for j in range(8):
+            on = (i * 7 + j * 3) % 5 < 2 if j < 3 else (i + j) % 7 == 0
+            d.text((x0 + 70 + j * 23, yy + 12), "●" if on else "－", font=font(SANS_R, 13), fill=(30, 30, 30), anchor="mm")
+        d.line((x0 + 4, yy + 28, x0 + 252, yy + 28), fill=(160, 160, 160), width=1)
+    cell("extra", "allergen", (x0, y0, 256, 362), (W, H))
+    x0, y0 = 768, 896
+    d.rectangle((x0, y0, x0 + 256, y0 + 362), fill=(240, 248, 240))
+    text_center(d, (x0 + 8, y0 + 6, x0 + 248, y0 + 46), "身だしなみチェック", SANS_B, (30, 90, 40), 26)
+    text_lines(d, x0 + 16, y0 + 64, ["□ 髪はまとめる", "□ 爪は短く", "□ 名札・エプロン", "□ アクセサリーなし", "□ 香水は控える", "□ 笑顔で！"], SANS_R, 22, (30, 30, 30), 1.7)
+    cell("extra", "uniform", (x0, y0, 256, 362), (W, H))
+    # --- payment stickers for the inner door (A3), 256 x 128: a QR-like block pattern (not a real code) + text
+    x0, y0 = 1792, 768
+    d.rectangle((x0, y0, x0 + 256, y0 + 128), fill=(250, 250, 250))
+    q = rng.random((21, 21)) > 0.5
+    for (a_, b_) in ((0, 0), (0, 14), (14, 0)):
+        q[a_:a_ + 7, b_:b_ + 7] = False; q[a_:a_ + 7, b_] = q[a_:a_ + 7, b_ + 6] = True; q[a_, b_:b_ + 7] = q[a_ + 6, b_:b_ + 7] = True
+        q[a_ + 2:a_ + 5, b_ + 2:b_ + 5] = True
+    for i in range(21):
+        for j in range(21):
+            if q[i, j]:
+                d.rectangle((x0 + 10 + j * 5, y0 + 12 + i * 5, x0 + 14 + j * 5, y0 + 16 + i * 5), fill=(20, 20, 20))
+    text_lines(d, x0 + 124, y0 + 18, ["キャッシュレス", "決済できます", "QR・カード", "電子マネー"], SANS_B, 18, (30, 30, 30), 1.35)
+    cell("extra", "qr", (x0, y0, 256, 128), (W, H))
+    x0, y0 = 1792, 896
+    d.rectangle((x0, y0, x0 + 256, y0 + 128), fill=(230, 240, 250))
+    text_center(d, (x0 + 10, y0 + 10, x0 + 246, y0 + 118), "傘袋をご利用ください", SANS_B, (30, 60, 120), 30)
+    cell("extra", "umbrella_bags", (x0, y0, 256, 128), (W, H))
+    register_screens(im, d, em, rng, W, H)
+    save("Extra", im, emission=em)
+
+
+def register_screens(im, d, em, rng, W, H):
+    """Review C2-B M2 / M4 / m5 (extra atlas, row y 1408): the staff POS screen (an order grid), the card-terminal screen, the two VFD
+    displays (blue-green digits on black) and the queue-lane floor sticker. Screens and displays are drawn into colour AND emission
+    (the materials IW_Cafe_ScreenPOS / IW_Cafe_DisplayVFD darken the colour and light the emission); the sticker is colour only.
+    Generic invented UI, no real POS brand."""
+    # --- POS order screen, 384 x 256 (the screen is 0.28 x 0.20 m)
+    x0, y0 = 0, 1408
+    sc = Image.new("RGB", (384, 256), (18, 24, 34)); ds = ImageDraw.Draw(sc)
+    ds.rectangle((0, 0, 384, 26), fill=(40, 70, 110))
+    ds.text((8, 4), "オーダー　テーブル 5", font=font(SANS_B, 16), fill=(235, 240, 245))
+    ds.text((376, 4), "20:47", font=font(SANS_R, 16), fill=(235, 240, 245), anchor="ra")
+    items = ["ブレンド", "アメリカン", "カフェラテ", "カプチーノ", "アイスコーヒー", "アイスラテ", "紅茶", "ソーダ",
+             "トースト", "サンド", "ナポリタン", "ケーキ"]
+    cols = [(150, 95, 60), (150, 95, 60), (120, 110, 70), (120, 110, 70), (60, 100, 150), (60, 100, 150), (150, 70, 90),
+            (60, 140, 110), (170, 130, 60), (170, 130, 60), (170, 80, 60), (140, 90, 130)]
+    for k, (t, c) in enumerate(zip(items, cols)):
+        cx, cy = 6 + (k % 4) * 58, 34 + (k // 4) * 56
+        ds.rectangle((cx, cy, cx + 54, cy + 50), fill=c)
+        text_center(ds, (cx + 3, cy + 14, cx + 51, cy + 36), t, SANS_B, (250, 250, 250), 14)
+    ds.rectangle((240, 32, 380, 220), fill=(235, 238, 240))                            # order list
+    for j, (t, pr) in enumerate((("ブレンド", "480"), ("ナポリタン", "980"), ("ソーダ", "650"))):
+        ds.text((246, 40 + j * 24), t, font=font(SANS_R, 14), fill=(30, 30, 30))
+        ds.text((374, 40 + j * 24), pr, font=font(SANS_R, 14), fill=(30, 30, 30), anchor="ra")
+    ds.line((246, 180, 374, 180), fill=(120, 120, 120), width=1)
+    ds.text((246, 188), "合計", font=font(SANS_B, 16), fill=(30, 30, 30))
+    ds.text((374, 188), "¥2,110", font=font(SANS_B, 16), fill=(30, 30, 30), anchor="ra")
+    ds.rectangle((240, 226, 380, 252), fill=(60, 150, 90))
+    text_center(ds, (244, 228, 376, 250), "会計", SANS_B, (250, 250, 250), 18)
+    ds.rectangle((6, 204, 234, 252), fill=(55, 60, 70))
+    text_center(ds, (10, 206, 230, 250), "取消　　保留　　小計", SANS_B, (220, 225, 230), 18)
+    im.paste(sc, (x0, y0)); em.paste(sc, (x0, y0))
+    cell("extra", "pos", (x0, y0, 384, 256), (W, H))
+    # --- card-terminal screen, 128 x 96
+    x0, y0 = 640, 1408
+    ct = Image.new("RGB", (128, 96), (20, 30, 40)); dt = ImageDraw.Draw(ct)
+    dt.rounded_rectangle((44, 10, 84, 40), radius=5, outline=(200, 220, 240), width=3)
+    for r in (8, 14, 20):
+        dt.arc((64 - r, 25 - r, 64 + r, 25 + r), 300, 60, fill=(200, 220, 240), width=2)
+    text_center(dt, (4, 50, 124, 70), "タッチしてください", SANS_B, (230, 235, 240), 14)
+    text_center(dt, (4, 72, 124, 92), "¥2,110", SANS_B, (230, 235, 240), 18)
+    im.paste(ct, (x0, y0)); em.paste(ct, (x0, y0))
+    cell("extra", "card_screen", (x0, y0, 128, 96), (W, H))
+    # --- VFD displays: blue-green dot-matrix look, 256 x 96 (customer pole) and 256 x 128 (change machine)
+    def vfd(w, h, lines):
+        v = Image.new("RGB", (w, h), (4, 8, 7)); dv = ImageDraw.Draw(v)
+        for yy in range(2, h, 4):                                                      # faint dot raster of an unlit grid
+            for xx in range(2, w, 4):
+                dv.point((xx, yy), fill=(10, 24, 20))
+        lh = h / len(lines)
+        for j, (left, right) in enumerate(lines):
+            f = font(SANS_B, int(lh * 0.5))
+            if left:
+                dv.text((10, (j + 0.5) * lh), left, font=f, fill=(120, 255, 220), anchor="lm")
+            if right:
+                dv.text((w - 10, (j + 0.5) * lh), right, font=f, fill=(120, 255, 220), anchor="rm")
+        return v
+    x0, y0 = 384, 1408
+    v = vfd(256, 96, [("ご注文", ""), ("合計", "¥2,110")])
+    im.paste(v, (x0, y0)); em.paste(v, (x0, y0))
+    cell("extra", "vfd_customer", (x0, y0, 256, 96), (W, H))
+    x0, y0 = 384, 1504
+    v = vfd(256, 128, [("お預り", "¥3,000"), ("お釣り", "¥890")])
+    im.paste(v, (x0, y0)); em.paste(v, (x0, y0))
+    cell("extra", "vfd_change", (x0, y0, 256, 128), (W, H))
+    # --- queue-lane floor sticker (m5), 256 x 256: a cream disc with a brown arrow pointing up (= towards the pick-up), on the
+    # floor's grey so the square cell edge disappears on the tile
+    x0, y0 = 768, 1408
+    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(188, 188, 186))
+    d.ellipse((x0 + 8, y0 + 8, x0 + 248, y0 + 248), fill=(236, 226, 200), outline=(120, 80, 50), width=6)
+    d.polygon([(x0 + 128, y0 + 28), (x0 + 190, y0 + 100), (x0 + 150, y0 + 100), (x0 + 150, y0 + 160), (x0 + 106, y0 + 160),
+               (x0 + 106, y0 + 100), (x0 + 66, y0 + 100)], fill=(120, 70, 40))
+    text_center(d, (x0 + 40, y0 + 170, x0 + 216, y0 + 214), "お並びください", SANS_B, (120, 70, 40), 30)
+    cell("extra", "queue_arrow", (x0, y0, 256, 256), (W, H))
+
+
+def main():
+    mosaic(); extra_atlas()
+    tile_grey(); anti_slip(); checker(); woods(); brick_tile(); stones(); fabrics(); stained_glass(); misc_surfaces()
+    signs_atlas(); vinyl_atlas(); menu_atlas(); paper_atlas()
+    p = os.path.join(TEX, "Cafe_Signs", "Cafe_Atlas_index.json")
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(INDEX, f, indent=1, sort_keys=True, ensure_ascii=False)
+        f.write("\n")
+    log("index", os.path.relpath(p, REPO), sum(len(v) for v in INDEX.values()), "cells")
+
+
+if __name__ == "__main__":
+    main()

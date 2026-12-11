@@ -2,7 +2,8 @@
 //   Open / close: the key left of 1 (` on US, ^ on German keyboards; the Input System reads the key position) or F1. Esc closes.
 //   Commands: help, time <day|evening|night>, spawn [id], pos, speed <x>, fly, clear, quit. Up / Down recall earlier lines.
 // Drawn with IMGUI as an overlay: crisp, not part of the FtfLook picture (§10.6 overlay rule; it is not game UI). While it is open the
-// walker gets no input and the cursor is free; closing locks the cursor again.
+// walker gets no input and the cursor is free; closing locks the cursor again. Exists only in the Editor, development builds and
+// GAME_DEV builds (IwSceneKeys.Boot). In the game, Game.GameRoot treats IsOpen as a UI modal (gates closed, its own cursor rule).
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -109,7 +110,7 @@ namespace Iwatsuki
                     if (arg == null || !IwSceneKeys.Times.Contains(arg)) { Print("now: " + (IwSceneKeys.CurrentTime() ?? "?") + ". Use: time day | evening | night"); break; }
                     if (arg == IwSceneKeys.CurrentTime()) { Print("already " + arg); break; }
                     if (IwSceneKeys.Load(arg)) { Print("loading " + arg + " ..."); SetOpen(false); }
-                    else Print(arg + " is not in this build");
+                    else Print(IwSceneKeys.Suppressed ? "time switching is off in the game (load a save instead)" : arg + " is not in this build");
                     break;
                 case "spawn": case "tp":
                     var sps = FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None).OrderBy(s => s.id).ToArray();

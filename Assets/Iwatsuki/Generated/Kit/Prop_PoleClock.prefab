@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5243228238326541432}
-  - component: {fileID: 8704235940087242225}
+  - component: {fileID: 8683749744167520474}
   m_Layer: 0
   m_Name: Prop_PoleClock
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 1045033194367174931}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &8704235940087242225
+--- !u!65 &8683749744167520474
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

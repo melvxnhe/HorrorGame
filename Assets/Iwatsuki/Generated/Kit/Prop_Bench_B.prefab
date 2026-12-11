@@ -41,7 +41,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6762107370141242378}
-  - component: {fileID: 2668604830624052134}
+  - component: {fileID: 4635949028516822282}
   m_Layer: 0
   m_Name: Prop_Bench_B
   m_TagString: Untagged
@@ -65,7 +65,7 @@ Transform:
   - {fileID: 2524128280036964169}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2668604830624052134
+--- !u!65 &4635949028516822282
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
