@@ -240,7 +240,7 @@ generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); d
 Started 2026-12-11 on branch `claude/project-thread-9idzfr`. The human asked for the playable core (first-person controller,
 picking up and using objects, phone UI, saving, a real main menu) and a very in-depth café where the main character works.
 Plan, research and design: `Design/PhaseC/` (start with PLAN.md, then CAFE_DESIGN.md); worker reports in `Design/PhaseC/reports/`,
-reviews in `Design/PhaseC/reviews/`; decisions DECISIONS C-1..C-34.
+reviews in `Design/PhaseC/reviews/`; decisions DECISIONS C-1..C-45.
 
 - **Code**: `Assets/Game/` (assemblies `Game`, `Game.Editor`; nothing references `Game`). `GameRoot` (mode state machine, input
   gates, services), `GameSettings` (settings.json), `SaveSystem` (3 manual slots + 2 rolling autosaves), `GamePlayer`, interaction
@@ -267,6 +267,12 @@ reviews in `Design/PhaseC/reviews/`; decisions DECISIONS C-1..C-34.
   the scenes are regenerated, never edited by hand.
 - **Open**: drink-making (later phase, in PLAN.md), real スキマ video clips, the story content (all messages are placeholders),
   an FtfStingDirector pause hook (the game defers the pause instead), the performance pass (separate thread), human items H20-H23.
+- **Build** (2026-12-11): `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`, 1.24 GB, 0 errors, 16 warnings (obsolete TMP `enableWordWrapping`); zipped with `zip -9` to stay under the 500 MB file limit of the project folder (`/mnt/project-files/builds/Iwatsuki_Windows_PhaseC.zip`). Revert `ProjectSettings/EditorBuildSettings.asset` after a build.
+- **Known residuals (2026-12-11)**: the café front floor shows dark blotches in the bake (lightmap noise; try `IwWorldConfig.DirectSamples`
+  64 -> 256 or a higher floor lightmap scale, both cost bake time); evening walk means after the café went in are 24.5 / 25.0
+  (step-12 sets, target 23.5; the same frames of the U2 set gave 23.45 / 24.53), night 12.8 / 13.3, not re-tuned; the closed café at
+  night is lit only by exit signs and the switches (dark on purpose); the night kitchen keeps a lit ceiling panel; arrow-key look for
+  keyboard-only players is not built.
 
 ## Traps that cost time in phase 1
 

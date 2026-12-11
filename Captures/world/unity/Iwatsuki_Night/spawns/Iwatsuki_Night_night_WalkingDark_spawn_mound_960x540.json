@@ -1,8 +1,8 @@
 {
   "scene": "Iwatsuki_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
   "resolution": [960, 540],
-  "gitCommit": "ab29c36-dirty", "capturedUtc": "2026-12-11T07:39:19Z",
+  "gitCommit": "8c8feca-dirty", "capturedUtc": "2026-12-11T09:13:27Z",
   "camera": {"pos": [-8.33, 1.57, 81.97], "euler": [357, 47, 0], "fov": 60},
   "skip": ["bleed", "luma"],
-  "notes": "spawn 'mound' facing 47 pitch 3; W§3.5 / W§10: retaining wall with trees right, road, tracks behind the board fence left; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 19.567; RT capture"
+  "notes": "spawn 'mound' facing 47 pitch 3; W§3.5 / W§10: retaining wall with trees right, road, tracks behind the board fence left; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 20.369; RT capture"
 }
