@@ -78,6 +78,11 @@ static class RefPatch
         var lmc = eng.GetType("UnityEngine", "LightmapCompression") ?? AddEnum("UnityEngine", "LightmapCompression", "None", "LowQuality", "NormalQuality", "HighQuality");
         AddProperty(lightingSettings, "lightmapCompression", lmc);
 
+        // ---- 4f. Component / GameObject.GetComponentInParent<T>(bool includeInactive) (2021.2+; used by IwWorldValidate / IwWorldCapture,
+        //          found when the town-audio offline check 2026-12-13 got past IwDevConsole for the first time)
+        AddGenericInstance(eng.GetType("UnityEngine", "Component"), "GetComponentInParent", eng.TypeSystem.Boolean);
+        AddGenericInstance(eng.GetType("UnityEngine", "GameObject"), "GetComponentInParent", eng.TypeSystem.Boolean);
+
         // ---- 5. Span overloads (Unity 2022.2+ / 6): AudioClip.GetData(Span<float>, int), AudioClip.SetData(ReadOnlySpan<float>, int)
         var ns21 = new AssemblyNameReference("netstandard", new Version(2, 1, 0, 0)) { PublicKeyToken = new byte[] { 0xcc, 0x7b, 0x13, 0xff, 0xcd, 0x2d, 0xdd, 0x51 } };
         eng.AssemblyReferences.Add(ns21);
@@ -206,6 +211,16 @@ static class RefPatch
         m.ReturnType = array ? (TypeReference)new ArrayType(gp) : gp;
         int i = 0; foreach (var p in ps) m.Parameters.Add(new ParameterDefinition("p" + (i++), ParameterAttributes.None, p));
         ThrowBody(m); obj.Methods.Add(m);
+    }
+
+    /// <summary>Instance method `T name<T>(ps)` without a constraint (GetComponentInParent<T>(bool) style).</summary>
+    static void AddGenericInstance(TypeDefinition owner, string name, params TypeReference[] ps)
+    {
+        if (owner == null || Exists(owner, name, 1, ps)) return;
+        var m = new MethodDefinition(name, MethodAttributes.Public | MethodAttributes.HideBySig, eng.TypeSystem.Void);
+        var gp = new GenericParameter("T", m); m.GenericParameters.Add(gp); m.ReturnType = gp;
+        int i = 0; foreach (var p in ps) m.Parameters.Add(new ParameterDefinition("p" + (i++), ParameterAttributes.None, p));
+        ThrowBody(m); owner.Methods.Add(m);
     }
 
     static void AddMethod(TypeDefinition owner, string name, TypeReference ret, bool isStatic, params TypeReference[] ps)

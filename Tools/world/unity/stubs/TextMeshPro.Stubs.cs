@@ -10,7 +10,7 @@ namespace TMPro
     public enum TextAlignmentOptions
     {
         TopLeft = 257, Top = 258, TopRight = 260, TopJustified = 264, Left = 513, Center = 514, Right = 516, Justified = 520,
-        BottomLeft = 1025, Bottom = 1026, BottomRight = 1028, BaselineLeft = 2049, Baseline = 2050, MidlineLeft = 4097, Midline = 4098,
+        BottomLeft = 1025, Bottom = 1026, BottomRight = 1028, BaselineLeft = 2049, Baseline = 2050, MidlineLeft = 4097, Midline = 4098, MidlineRight = 4100,
         CaplineLeft = 8193, Capline = 8194, Converted = 65535,
     }
     public enum HorizontalAlignmentOptions { Left = 1, Center = 2, Right = 4, Justified = 8, Flush = 16, Geometry = 32 }
@@ -54,7 +54,7 @@ namespace TMPro
         public static int ID_OutlineWidth, ID_OutlineColor, ID_FaceColor, ID_FaceDilate, ID_UnderlayColor, ID_GlowColor, ID_MainTex, ID_GradientScale, ID_WeightNormal, ID_WeightBold;
     }
     public class TMP_SpriteAsset : TMP_Asset { }
-    public class TMP_Settings : ScriptableObject { public static TMP_Settings instance { get { return null; } } public static TMP_FontAsset defaultFontAsset { get; set; } }
+    public class TMP_Settings : ScriptableObject { public static TMP_Settings instance { get { return null; } } public static TMP_FontAsset defaultFontAsset { get; set; } public static System.Collections.Generic.List<TMP_FontAsset> fallbackFontAssets { get; set; } }
 
     public struct TMP_CharacterInfo { public char character; public int index; public bool isVisible; public Vector3 bottomLeft, topLeft, topRight, bottomRight; public float origin, xAdvance, ascender, descender, baseLine; }
     public struct TMP_LineInfo { public int characterCount, firstCharacterIndex, lastCharacterIndex; }
@@ -106,6 +106,8 @@ namespace TMPro
         public bool isTextOverflowing { get { return false; } }
         public bool autoSizeTextContainer { get; set; }
         public void SetText(string sourceText) { }
+        public void SetCharArray(char[] sourceText) { }
+        public void SetCharArray(char[] sourceText, int start, int length) { }
         public void SetText(string sourceText, bool syncTextInputBox) { }
         public void SetText(string sourceText, float arg0) { }
         public virtual void ForceMeshUpdate(bool ignoreActiveState = false, bool forceTextReparsing = false) { }

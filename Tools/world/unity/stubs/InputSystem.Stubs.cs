@@ -36,6 +36,7 @@ namespace UnityEngine.InputSystem.Controls
     public class Vector2Control : InputControl<Vector2> { public AxisControl x { get { return null; } } public AxisControl y { get { return null; } } }
     public class DeltaControl : Vector2Control { }
     public class StickControl : Vector2Control { }
+    public class DpadControl : Vector2Control { public ButtonControl up, down, left, right; }
 }
 
 namespace UnityEngine.InputSystem
@@ -82,15 +83,24 @@ namespace UnityEngine.InputSystem
         public static Keyboard current { get { return null; } }
         public KeyControl this[Key key] { get { return null; } }
         public AnyKeyControl anyKey { get { return null; } }
-        public KeyControl spaceKey, enterKey, tabKey, escapeKey, backspaceKey, deleteKey;
+        public KeyControl spaceKey, enterKey, tabKey, escapeKey, backspaceKey, deleteKey, backquoteKey;
         public KeyControl aKey, bKey, cKey, dKey, eKey, fKey, gKey, hKey, iKey, jKey, kKey, lKey, mKey, nKey, oKey, pKey, qKey, rKey, sKey, tKey, uKey, vKey, wKey, xKey, yKey, zKey;
         public KeyControl leftShiftKey, rightShiftKey, leftAltKey, rightAltKey, leftCtrlKey, rightCtrlKey;
         public ButtonControl shiftKey, altKey, ctrlKey;
         public KeyControl upArrowKey, downArrowKey, leftArrowKey, rightArrowKey;
+        public KeyControl numpadEnterKey, pageUpKey, pageDownKey, homeKey, endKey;
         public KeyControl f1Key, f2Key, f3Key, f4Key, f5Key, f6Key, f7Key, f8Key, f9Key, f10Key, f11Key, f12Key;
         public KeyControl digit0Key, digit1Key, digit2Key, digit3Key, digit4Key, digit5Key, digit6Key, digit7Key, digit8Key, digit9Key;
     }
-    public class Gamepad : InputDevice { public static Gamepad current { get { return null; } } public StickControl leftStick { get { return null; } } public StickControl rightStick { get { return null; } } }
+    public class Gamepad : InputDevice
+    {
+        public static Gamepad current { get { return null; } }
+        public StickControl leftStick { get { return null; } }
+        public StickControl rightStick { get { return null; } }
+        public DpadControl dpad { get { return null; } }
+        public ButtonControl buttonSouth, buttonEast, buttonWest, buttonNorth, leftShoulder, rightShoulder, leftTrigger, rightTrigger;
+        public ButtonControl startButton, selectButton, leftStickButton, rightStickButton;
+    }
 
     public class InputSettings : ScriptableObject
     {

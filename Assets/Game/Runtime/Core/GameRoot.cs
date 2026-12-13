@@ -74,9 +74,31 @@ namespace Game
             if (I != null && I != this) { Debug.LogWarning("GameRoot: a second root in " + gameObject.scene.name + " is disabled"); enabled = false; return; }
             I = this;
             Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N and the console's `time` are off in the game (PLAN 1 #4, review C1-A #2)
+            InstallTownClock();
+            GameState.Reset += TownClockJumped;
+            Iwatsuki.IwTownClock.Hold(HoldsTownClock(mode));         // Boot: the save / New Game is not applied yet (review S1)
         }
 
-        void OnDestroy() { if (I == this) I = null; }
+        void OnDestroy()
+        {
+            if (I != this) return;                                   // a disabled second root owns nothing
+            I = null;
+            GameState.Reset -= TownClockJumped;
+            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
+        }
+
+        // ---- town clock (phase T, Design/TownAudio/PLAN.md "Clock"): the world's IwTownClock reads the game clock, so the bell, the
+        // evening chime and the cicadas follow GameState.Data.clockMinutes (New Game, loads, GameClock ticks). Installed here, in the
+        // root's Awake (execution order -1000), because the game state exists from boot and this runs before every world component
+        // (IwTownSoundscape reads the clock from its first Update); GameState.Data is read on every call, so NewGame / Adopt (which
+        // replace Data) need no re-install. Iwatsuki never references Game: the game pushes the delegates in.
+        static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
+        static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
+        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
+        // NewGame / Adopt replace GameState.Data: the town layer re-reads its schedule at the new time (a jump, review S1 / S4)
+        static void TownClockJumped() { Iwatsuki.IwTownClock.MarkJump(); }
+        // the clock is held while the game boots or loads (a menu load applies the save ~0.35 s after the new scene starts, review S1)
+        static bool HoldsTownClock(GameMode m) { return m == GameMode.Boot || m == GameMode.Loading; }
 
         /// <summary>Frame in which the game last entered Playing from another mode (resume from the pause menu, end of a load, a
         /// scripted beat or the save ritual). Review C2-A #2: the press that resumed (pad A on "Resume", Enter, Esc) must not also reach
@@ -90,6 +112,7 @@ namespace Game
         {
             if (next == mode) return;
             var prev = mode; mode = next; Frozen = false;
+            if (I == this) Iwatsuki.IwTownClock.Hold(HoldsTownClock(next));
             if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
             ApplyCursor();

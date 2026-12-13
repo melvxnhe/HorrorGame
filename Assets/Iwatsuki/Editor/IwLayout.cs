@@ -15,6 +15,9 @@ namespace Iwatsuki.EditorTools
         public class Veg { public string id, kind, kit; public Vector2 pos; public float height, radius, facing; public int variant; }
         public class Boundary { public string id, kind; public List<Vector2> polyline; public float height; }
         public class Road { public string id, kind; public List<Vector2> polyline; public float width; }
+        /// <summary>Sound source of W§7 (layout `emitters`, WORLD.md schema): kind bell | crossing_bell | train_line | ... | cicadas | crows.
+        /// `times` ("HH:MM", bell only) and `polyline` are optional. Read by the town audio (phase T, IwWorldBuilder.Town.cs).</summary>
+        public class Emitter { public string id, kind; public Vector3 pos; public List<string> times = new List<string>(); public List<Vector2> polyline = new List<Vector2>(); }
 
         public Rect core, world;
         public readonly List<Spawn> spawns = new List<Spawn>();
@@ -23,6 +26,7 @@ namespace Iwatsuki.EditorTools
         public readonly List<Veg> vegetation = new List<Veg>();
         public readonly List<Boundary> boundaries = new List<Boundary>();
         public readonly List<Road> roads = new List<Road>();
+        public readonly List<Emitter> emitters = new List<Emitter>();
         public readonly List<Vector2> walkRoute = new List<Vector2>();
         public readonly List<Vector2> walkRoute2 = new List<Vector2>();     // walk_route_2 (2026-12-09): P7, Pref Rd 2 and the plaza
 
@@ -78,10 +82,20 @@ namespace Iwatsuki.EditorTools
                 var d = J.O(o); var pl = J.Polyline(J.Get(d, "polyline")); if (pl.Count < 2) continue;
                 L.roads.Add(new Road { id = J.S(d, "id", "road" + L.roads.Count), kind = J.S(d, "kind", "lane"), polyline = pl, width = J.F(d, "width", 6f) });
             }
+            foreach (var o in J.A(root, "emitters") ?? new List<object>())
+            {
+                var d = J.O(o); var p = J.V3(J.Get(d, "pos")); var kind = J.S(d, "kind"); if (p == null || string.IsNullOrEmpty(kind)) continue;
+                var e = new Emitter { id = J.S(d, "id", "em" + L.emitters.Count), kind = kind, pos = p.Value, polyline = J.Polyline(J.Get(d, "polyline")) };
+                foreach (var t in J.A(d, "times") ?? new List<object>()) if (t is string) e.times.Add((string)t);
+                L.emitters.Add(e);
+            }
             L.walkRoute.AddRange(J.Polyline(J.Get(root, "walk_route")));
             L.walkRoute2.AddRange(J.Polyline(J.Get(root, "walk_route_2")));
             return L;
         }
+
+        /// <summary>Emitters of one kind, in layout order.</summary>
+        public List<Emitter> EmittersOf(string kind) { var r = new List<Emitter>(); foreach (var e in emitters) if (e.kind == kind) r.Add(e); return r; }
 
         public Spawn FindSpawn(string id) { foreach (var s in spawns) if (s.id == id) return s; return spawns.Count > 0 ? spawns[0] : null; }
 

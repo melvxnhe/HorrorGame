@@ -1,6 +1,7 @@
 // IwDevConsole.cs  -  a small developer console for the world player (DECISIONS W33). Debug tooling, story-neutral, no game logic.
 //   Open / close: the key left of 1 (` on US, ^ on German keyboards; the Input System reads the key position) or F1. Esc closes.
-//   Commands: help, time <day|evening|night>, spawn [id], pos, speed <x>, fly, clear, quit. Up / Down recall earlier lines.
+//   Commands: help, time <day|evening|night>, spawn [id], pos, speed <x>, fly, clock [HH:MM], bell, chime, cicadas on|off, town,
+//   clear, quit. Up / Down recall earlier lines. The town commands (phase T) drive IwTownClock / IwTownSoundscape (debug only, no story).
 // Drawn with IMGUI as an overlay: crisp, not part of the FtfLook picture (§10.6 overlay rule; it is not game UI). While it is open the
 // walker gets no input and the cursor is free; closing locks the cursor again. Exists only in the Editor, development builds and
 // GAME_DEV builds (IwSceneKeys.Boot). In the game, Game.GameRoot treats IsOpen as a UI modal (gates closed, its own cursor rule).
@@ -101,6 +102,10 @@ namespace Iwatsuki
                     Print("pos                        show position and facing");
                     Print("speed <x>                  walk speed multiplier (1 = normal)");
                     Print("fly                        free flight on/off (Space up, Ctrl down, Shift faster)");
+                    Print("clock [HH:MM]              show the town clock, or set the time of day (bell / chime / cicadas follow)");
+                    Print("bell | chime               ring the bell / play the evening chime now");
+                    Print("cicadas on|off             cicadas back / faded out (2 s)");
+                    Print("town                       town sound state: clock, voices, gains");
                     Print("clear                      clear this log");
                     Print("quit                       close the game");
                     break;
@@ -134,6 +139,29 @@ namespace Iwatsuki
                 case "fly": case "noclip":
                     if (w == null) { Print("no player"); break; }
                     w.fly = arg == "on" ? true : arg == "off" ? false : !w.fly; Print("fly " + (w.fly ? "on (Space up, Ctrl down)" : "off"));
+                    break;
+                case "clock":
+                    float cm;
+                    if (arg == null) { Print("clock " + IwTownClock.Format(IwTownClock.Minutes) + " (" + IwTownClock.SourceName + ", day " + Mathf.FloorToInt(IwTownClock.Minutes / IwTownClock.DayMinutes) + "). Use: clock 17:59"); break; }
+                    if (!IwTownClock.TryParse(arg, out cm)) { Print("bad time '" + arg + "'. Use: clock HH:MM"); break; }
+                    IwTownClock.SetTimeOfDay(cm); Print("clock " + IwTownClock.Format(IwTownClock.Minutes));
+                    break;
+                case "bell": case "chime":
+                    var tsc = IwTownSoundscape.Current;
+                    if (tsc == null) { Print("no town soundscape in this scene"); break; }
+                    bool played = verb == "bell" ? tsc.PlayBell() : tsc.PlayChime();
+                    Print(played ? verb + " playing" : "no " + verb + " clip (or no bell anchor)");
+                    break;
+                case "cicadas":
+                    var csc = IwTownSoundscape.Current;
+                    if (csc == null) { Print("no town soundscape in this scene"); break; }
+                    if (arg != "on" && arg != "off") { Print("cicadas are " + (csc.CicadasSuppressed ? "off" : "on") + ". Use: cicadas on | off"); break; }
+                    csc.SetCicadasSuppressed(arg == "off", 2f); Print("cicadas " + arg);
+                    break;
+                case "town":
+                    var town = IwTownSoundscape.Current;
+                    if (town == null) { Print("no town soundscape in this scene (clock " + IwTownClock.Format(IwTownClock.Minutes) + ")"); break; }
+                    foreach (var tl in town.Describe().Split('\n')) Print(tl);
                     break;
                 case "clear": log.Clear(); break;
                 case "quit": case "exit": Application.Quit(); break;

@@ -5,7 +5,8 @@
 //   RigSwitcher (FtfRigSwitcher with the walking rig, FtfScreenFade)   TimeOfDay (IwTimeOfDay: night flag -> dark preset + night bob, emissives)
 //   AudioListener: the ONE listener of the scene, never on a camera or rig, with FtfListenerFollower following the switcher (audio rule 3, S§10.2)
 //   Audio    FtfAudioRoot (mixer), AudioPlayer, AmbienceController (Evening / Night profile, the five presets; car spawners only when
-//            IwWorldConfig.VehicleSpawnersEnabled, OFF since 2026-12-09), no quiet zones (outdoors is loud everywhere)
+//            IwWorldConfig.VehicleSpawnersEnabled, OFF since 2026-12-09), no quiet zones (outdoors is loud everywhere);
+//            Town: IwTownSoundscape (bell, evening chime, cicadas; phase T, built by IwWorldBuilder.Town.cs)
 //   Spawns   one IwSpawnPoint per layout spawn
 using System.Collections.Generic;
 using System.Linq;
@@ -178,6 +179,9 @@ namespace Iwatsuki.EditorTools
             ctl.propPreset = SrcPreset(res, "Prop3D"); ctl.vehiclePreset = SrcPreset(res, "Vehicle3D");
             ctl.humAnchor = null; ctl.alarmAnchor = null;                 // no room hum, no alarm clock outdoors
             ctl.droneAnchor = droneAnchor; ctl.spawners = spawners.ToArray(); ctl.player = ap;
+
+            // ---- town sound layer: bell, evening chime, cicadas (phase T, IwWorldBuilder.Town.cs); no listener, voice cap 7
+            BuildTown(res, audioGo.transform, ts, L, audioRoot, tod, alGo.transform);
 
             // ---- footsteps on the player, driven by the walking rig's bob
             var map = BuildSurfaceMap(res);
