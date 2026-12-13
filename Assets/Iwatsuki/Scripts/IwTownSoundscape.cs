@@ -249,13 +249,13 @@ namespace Iwatsuki
             }
             for (int i = 0; i < beds.Length; i++) if (beds[i] != null) beds[i].target = bedAllowed[i] ? FtfAudioMath.DbToLin(speciesDb[i]) : 0f;
 
-            // hotspots: the loudest hotspot species now (any species with a clip, beds or not)
+            // hotspots: the species loudest AT the hotspot now (bed level + its own hotspot offset; any species with a clip, beds or not)
             bestSpot = -1;
             for (int i = 0; i < ns; i++)
             {
                 var s = sp[i];
                 if (s == null || !s.atHotspots || s.HotspotClip == null || speciesDb[i] <= IwTownSoundProfile.SilentDb) continue;
-                if (bestSpot < 0 || speciesDb[i] > speciesDb[bestSpot]) bestSpot = i;
+                if (bestSpot < 0 || SpotDb(i) > SpotDb(bestSpot)) bestSpot = i;
             }
             for (int h = 0; h < spots.Length; h++) TickSpot(spots[h]);
 
@@ -267,7 +267,7 @@ namespace Iwatsuki
         {
             int want = bestSpot;
             // hysteresis 1 dB: keep the loaded species while it is within 1 dB of the loudest (no flapping at a crossover)
-            if (v.species >= 0 && want >= 0 && v.species != want && speciesDb[v.species] > IwTownSoundProfile.SilentDb && speciesDb[v.species] >= speciesDb[want] - 1f) want = v.species;
+            if (v.species >= 0 && want >= 0 && v.species != want && speciesDb[v.species] > IwTownSoundProfile.SilentDb && SpotDb(v.species) >= SpotDb(want) - 1f) want = v.species;
             v.want = want;
             float dist = 1f;
             if (listener != null && v.anchor != null)
@@ -278,8 +278,11 @@ namespace Iwatsuki
             }
             if (want < 0 || dist <= 0f) { v.target = 0f; return; }
             if (v.species != want && v.src.isPlaying) { v.target = 0f; return; }      // fade the old species out first (SlewSpot swaps at 0)
-            v.target = FtfAudioMath.DbToLin(speciesDb[want] + profile.hotspotDb) * dist;
+            v.target = FtfAudioMath.DbToLin(SpotDb(want) + profile.hotspotDb) * dist;
         }
+
+        /// <summary>Level of species i at a hotspot before the global hotspot level and distance: bed dB + the species' own hotspot offset.</summary>
+        float SpotDb(int i) { var s = profile.species[i]; return speciesDb[i] + (s != null ? s.hotspotDb : 0f); }
 
         void Schedule(float now, bool jump)
         {

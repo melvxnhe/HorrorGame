@@ -14,7 +14,7 @@
 //   global           {gain_slew_per_second, event_fade_out_seconds, jump_threshold_minutes, update_hz, silence_below_db, max_bed_voices}
 //   hotspots         {db (relative to the species bed level), min_distance, max_distance (m), cull_fade_start (0..1 of max)}
 //   species          [{id, name, clips: [path, ...], hotspot_clip: path | null, base_db, scene_db: {evening, night, day},
-//                      at_hotspots: bool, activity: [[time, dB offset], ...]}]   activity: linear in dB, wraps at 24:00, <= -80 = silent
+//                      at_hotspots: bool, hotspot_db (optional, extra dB at hotspots, default 0), activity: [[time, dB offset], ...]}]   activity: linear in dB, wraps at 24:00, <= -80 = silent
 //   bell             {clip, times: [time, ...], db, min_distance, max_distance}
 //   chime            {clip, times: [time, ...], db}   (one list: the game date is always 15 August)
 // Missing keys keep the IwTownSoundProfile defaults. Profile only: Iwatsuki.EditorTools.IwWorldBuilder.BuildTownProfileBatch.
@@ -156,6 +156,7 @@ namespace Iwatsuki.EditorTools
                 var sd = J.O(d, "scene_db");
                 if (sd != null) { s.eveningDb = J.F(sd, "evening"); s.nightDb = J.F(sd, "night"); s.dayDb = J.F(sd, "day"); }
                 s.atHotspots = J.B(d, "at_hotspots", true);
+                s.hotspotDb = J.F(d, "hotspot_db", 0f);
                 var keys = new List<Vector2>();
                 foreach (var k in J.A(d, "activity") ?? new List<object>())
                 {

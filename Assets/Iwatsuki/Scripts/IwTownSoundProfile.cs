@@ -25,6 +25,8 @@ namespace Iwatsuki
             [Tooltip("Bed level at activity 0 dB (dBFS gain of the source).")] public float baseDb = -30f;
             [Tooltip("Per-scene offsets (dB) added to the level: evening, night, day scene.")] public float eveningDb, nightDb, dayDb;
             [Tooltip("May play at the layout's cicada hotspots (trees).")] public bool atHotspots = true;
+            [Tooltip("Extra hotspot level of this species (dB), on top of the global hotspot level: a species that sings mostly in trees (higurashi) has a low bed and a loud hotspot (DECISIONS T-6).")]
+            public float hotspotDb = 0f;
 
             public AudioClip HotspotClip { get { return hotspotClip != null ? hotspotClip : (clips != null && clips.Length > 0 ? clips[0] : null); } }
             public bool HasClip { get { return clips != null && clips.Length > 0 && clips[0] != null; } }

@@ -158,6 +158,14 @@ static class Program
         Check("bed cap 4 with 5 species active", w.maxBeds <= 4 && w.PlayingBeds() == 4, "max " + w.maxBeds + ", now " + w.PlayingBeds());
         Check("near hotspot (10 m) plays, far one (500 m > 120 m) stopped", w.spots[0].isPlaying && !w.spots[1].isPlaying, w.spots[0].isPlaying + "/" + w.spots[1].isPlaying);
         Check("near hotspot plays a hotspot species (higurashi, loudest)", w.spots[0].clip != null && w.spots[0].clip.name == "hot_higurashi", w.spots[0].clip != null ? w.spots[0].clip.name : "null");
+        // per-species hotspot offset (DECISIONS T-6): a quiet bed species with a hotspot_db wins the hotspot over a louder bed species
+        var pq = Profile(); pq.species[1].baseDb = -44f;                  // higurashi bed -44 dB at 18:20, aburazemi about -39.6 dB
+        var wq = Make(pq); IwTownClock.Set(M(18, 20)); wq.Run(5f);
+        Check("hotspot without offset: the louder bed species (aburazemi)", wq.spots[0].clip != null && wq.spots[0].clip.name == "hot_aburazemi", wq.spots[0].clip != null ? wq.spots[0].clip.name : "null");
+        pq = Profile(); pq.species[1].baseDb = -44f; pq.species[1].hotspotDb = 10f;
+        wq = Make(pq); IwTownClock.Set(M(18, 20)); wq.Run(5f);
+        Check("hotspot with higurashi hotspotDb +10: higurashi", wq.spots[0].clip != null && wq.spots[0].clip.name == "hot_higurashi", wq.spots[0].clip != null ? wq.spots[0].clip.name : "null");
+        w = Make(Profile(fiveAtDusk: true)); IwTownClock.Set(M(18, 30)); w.Run(5f);
         w.sc.PlayBell(); w.Run(1f);
         Check("voice cap 7 (4 beds + hotspots + event)", w.maxVoices <= IwTownSoundscape.MaxVoices, "max " + w.maxVoices);
         Check("PlannedMaxVoices = 4 + 2 + 1", IwTownSoundscape.PlannedMaxVoices(w.p, 2) == 7, IwTownSoundscape.PlannedMaxVoices(w.p, 2).ToString());
