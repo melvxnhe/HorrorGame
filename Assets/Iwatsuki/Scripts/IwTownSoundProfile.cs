@@ -60,7 +60,11 @@ namespace Iwatsuki
         public float chimeDb = -20f;
 
         [Header("Global")]
-        [Tooltip("Max change of a source's linear gain per second (smooths the 4 Hz steps and clock jumps).")] public float gainSlewPerSecond = 0.5f;
+        [Tooltip("Max change of a cicada source's level in dB per second (smooths the 4 Hz steps and clock jumps; review S2: a linear-gain slew was a step at -30 dBFS).")] public float gainSlewDbPerSecond = 20f;
+        [Tooltip("Cicada fade-in at scene start / after a hold (s), from fadeInFromDb (review S2, as the ambience bed's 3 s from -40 dB, S§4.2).")] public float sceneFadeInSeconds = 3f;
+        public float fadeInFromDb = -40f;
+        [Tooltip("Whole town layer while the listener is inside an IwIndoorZone (dB; DECISIONS T-9), ramped over indoorRampSeconds.")] public float indoorDb = -14f;
+        public float indoorRampSeconds = 0.75f;
         [Tooltip("Fade-out of a bell / chime cut by a clock jump, and of a hotspot clip swap (s).")] public float eventFadeOutSeconds = 0.3f;
         [Tooltip("A clock change larger than this between two updates (game minutes) is a jump (load, console, New Game).")] public float jumpThresholdMinutes = 2f;
         [Tooltip("Gain update rate (Hz); the slew runs every frame.")] public float updateHz = 4f;

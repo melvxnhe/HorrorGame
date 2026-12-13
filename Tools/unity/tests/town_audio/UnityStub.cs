@@ -27,16 +27,28 @@ namespace UnityEngine
         public readonly List<Component> components = new List<Component>();
         public static readonly List<GameObject> All = new List<GameObject>();     // test: every object made (sources to advance)
         public GameObject(string n) { name = n; transform = new Transform(); transform.go = this; components.Add(transform); All.Add(this); }
-        public T AddComponent<T>() where T : Component, new() { var c = new T(); c.go = this; components.Add(c); return c; }
+        public T AddComponent<T>() where T : Component, new()
+        {
+            var c = new T(); c.go = this; components.Add(c);
+            var m = typeof(T).GetMethod("OnEnable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (m != null) m.Invoke(c, null);                                          // Unity calls OnEnable on AddComponent
+            return c;
+        }
         public T GetComponent<T>() where T : Component { foreach (var c in components) if (c is T) return (T)c; return null; }
     }
     public class Transform : Component
     {
         public Vector3 position;
+        public float yaw;                                                              // test: rotation about y only (degrees)
         public Transform parent;
+        public Vector3 InverseTransformPoint(Vector3 w)
+        {
+            float dx = w.x - position.x, dz = w.z - position.z, r = -yaw * (float)Math.PI / 180f, c = (float)Math.Cos(r), sn = (float)Math.Sin(r);
+            return new Vector3(dx * c + dz * sn, w.y - position.y, -dx * sn + dz * c);
+        }
         public void SetParent(Transform p, bool worldPositionStays) { parent = p; }
     }
-    public class AudioListener : Behaviour { }
+    public class AudioListener : Behaviour { public static bool pause; }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
 
     public class AudioClip : Object
@@ -78,6 +90,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
+        public static float Abs(float v) { return Math.Abs(v); }
         public static float Max(float a, float b) { return a > b ? a : b; }
         public static int Max(int a, int b) { return a > b ? a : b; }
         public static float Min(float a, float b) { return a < b ? a : b; }

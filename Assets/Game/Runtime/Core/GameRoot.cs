@@ -75,13 +75,16 @@ namespace Game
             I = this;
             Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N and the console's `time` are off in the game (PLAN 1 #4, review C1-A #2)
             InstallTownClock();
+            GameState.Reset += TownClockJumped;
+            Iwatsuki.IwTownClock.Hold(HoldsTownClock(mode));         // Boot: the save / New Game is not applied yet (review S1)
         }
 
         void OnDestroy()
         {
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
-            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate)
+            GameState.Reset -= TownClockJumped;
+            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
         }
 
         // ---- town clock (phase T, Design/TownAudio/PLAN.md "Clock"): the world's IwTownClock reads the game clock, so the bell, the
@@ -92,6 +95,10 @@ namespace Game
         static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
         static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
         static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
+        // NewGame / Adopt replace GameState.Data: the town layer re-reads its schedule at the new time (a jump, review S1 / S4)
+        static void TownClockJumped() { Iwatsuki.IwTownClock.MarkJump(); }
+        // the clock is held while the game boots or loads (a menu load applies the save ~0.35 s after the new scene starts, review S1)
+        static bool HoldsTownClock(GameMode m) { return m == GameMode.Boot || m == GameMode.Loading; }
 
         /// <summary>Frame in which the game last entered Playing from another mode (resume from the pause menu, end of a load, a
         /// scripted beat or the save ritual). Review C2-A #2: the press that resumed (pad A on "Resume", Enter, Esc) must not also reach
@@ -105,6 +112,7 @@ namespace Game
         {
             if (next == mode) return;
             var prev = mode; mode = next; Frozen = false;
+            if (I == this) Iwatsuki.IwTownClock.Hold(HoldsTownClock(next));
             if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
             ApplyCursor();

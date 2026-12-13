@@ -3,12 +3,16 @@
   "placeholder": false,
   "note": "Phase T levels by the sound designer 2026-12-13, calibrated with Tools/town_audio/simulate.py against the lead's T-row targets (R_E = -31.1 LUFS); activity curves and times from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets the mix. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.",
   "global": {
-    "gain_slew_per_second": 0.5,
     "event_fade_out_seconds": 0.3,
     "jump_threshold_minutes": 2.0,
     "update_hz": 4,
     "silence_below_db": -60,
-    "max_bed_voices": 4
+    "max_bed_voices": 4,
+    "gain_slew_db_per_second": 20,
+    "scene_fade_in_seconds": 3,
+    "fade_in_from_db": -40,
+    "indoor_db": -14,
+    "indoor_ramp_seconds": 0.75
   },
   "hotspots": {
     "db": 4.8,

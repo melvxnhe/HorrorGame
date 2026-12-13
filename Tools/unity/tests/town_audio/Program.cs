@@ -177,6 +177,38 @@ static class Program
         IwTownClock.Set(M(3, 0)); w.Run(5f);
         Check("03:00: every cicada source stopped (gain 0 = Stop)", w.PlayingCicadas() == 0, w.PlayingCicadas().ToString());
 
+        // ---- review fixes: fade-in (S2), pause (S3), hold (S1), re-arm on an explicit set (S4), indoors (T-9)
+        w = Make(Profile(fiveAtDusk: true)); IwTownClock.Set(M(18, 30)); w.Run(0.5f);
+        float early = w.Bed("higurashi").volume; w.Run(4f); float later = w.Bed("higurashi").volume;
+        Check("scene start: beds fade in (0.5 s volume < 20 % of 4.5 s)", later > 0f && early < later * 0.2f, F(early) + " / " + F(later));
+        AudioListener.pause = true; IwTownClock.Set(M(3, 0)); w.Run(2f);
+        Check("pause: nothing is ticked (beds still playing at their level)", w.Bed("higurashi").isPlaying && Near(w.Bed("higurashi").volume, later, 1e-4), F(w.Bed("higurashi").volume));
+        AudioListener.pause = false; w.Run(5f);
+        Check("after the pause: 03:00 is read, cicadas stopped", w.PlayingCicadas() == 0, w.PlayingCicadas().ToString());
+        IwTownClock.Set(M(18, 30)); w.Run(6f);
+        IwTownClock.Hold(true); w.Run(1.5f);
+        Check("hold: every cicada source fades out and stops", w.PlayingCicadas() == 0, w.PlayingCicadas().ToString());
+        int bellBefore = w.bell.plays; IwTownClock.Set(M(18, 0)); w.Run(1f);
+        Check("hold: a set into the bell window starts nothing", w.bell.plays == bellBefore && !w.bell.isPlaying, "plays " + w.bell.plays);
+        IwTownClock.Hold(false); w.Run(1f);
+        Check("hold release: the schedule is re-read (bell starts at its offset)", w.bell.isPlaying && w.bell.plays == bellBefore + 1 && w.bell.time > 0.5f, "plays " + w.bell.plays + " t " + F(w.bell.time));
+
+        w = Make(Profile()); IwTownClock.Set(M(18, 0) - 0.02f); w.Run(3f);
+        Check("bell rang at 18:00", w.bell.plays == 1, "plays " + w.bell.plays);
+        w.Run(70f); IwTownClock.Set(M(18, 0)); w.Run(0.5f);
+        Check("console `clock 18:00` after it rang: the bell plays again (re-arm on set)", w.bell.plays == 2 && w.bell.isPlaying, "plays " + w.bell.plays);
+
+        w = Make(Profile(fiveAtDusk: true)); w.listener.position = new Vector3(100f, 0f, 0f); IwTownClock.Set(M(18, 30)); w.Run(6f);
+        float outside = w.Bed("higurashi").volume;
+        var zGo = new GameObject("Indoor"); zGo.transform.position = new Vector3(100f, 0f, 0f); zGo.transform.yaw = 45f;
+        var zone = zGo.AddComponent<IwIndoorZone>(); zone.size = new Vector3(12f, 3.5f, 14f);
+        Check("indoor zone: rotated box (inside centre, outside a corner of its axis-aligned bounds)", zone.Contains(new Vector3(100f, 1f, 0f)) && !zone.Contains(new Vector3(108.5f, 1f, 0f)), "");
+        w.Run(2f); float inside = w.Bed("higurashi").volume;
+        Check("indoors: the beds drop by profile.indoorDb (-14 dB)", Near(FtfAudioMath.LinToDb(inside) - FtfAudioMath.LinToDb(outside), w.p.indoorDb, 0.3), F(FtfAudioMath.LinToDb(inside) - FtfAudioMath.LinToDb(outside)) + " dB");
+        w.listener.position = new Vector3(300f, 0f, 0f); w.Run(2f);
+        Check("outdoors again: back to the outside level", Near(w.Bed("higurashi").volume, outside, 1e-3), F(w.Bed("higurashi").volume));
+        typeof(IwIndoorZone).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(zone, null);
+
         // ---- installed (game) clock
         w = Make(Profile());
         gameMinutes = 1440f + 1100f; IwTownClock.Source = gameSource; IwTownClock.Setter = gameSetter;

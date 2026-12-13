@@ -77,10 +77,20 @@ namespace Iwatsuki
             Set(day * DayMinutes + Wrap(minuteOfDay));
         }
 
+        /// <summary>True while a game holds the clock (booting, loading a save: GameState is not the new one yet). IwTownSoundscape fades
+        /// out and freezes its schedule while held (review S1).</summary>
+        public static bool Held { get; private set; }
+
+        /// <summary>Holds or releases the clock. The release counts as a clock jump (Revision++): the schedule is re-read at the new time.</summary>
+        public static void Hold(bool held) { if (Held == held) return; Held = held; if (!held) Revision++; }
+
+        /// <summary>Tells listeners the clock value was replaced (a save adopted, a New Game): the next reading is a jump.</summary>
+        public static void MarkJump() { Revision++; }
+
         /// <summary>Removes an installed clock (a game's teardown). Pass the delegate that was installed: another owner's clock is kept.</summary>
         public static void Uninstall(Func<float> source)
         {
-            if (Source == source) { Source = null; Setter = null; Revision++; }
+            if (Source == source) { Source = null; Setter = null; Held = false; Revision++; }
         }
 
         /// <summary>"HH:MM" of a minute count (wrapped to the day).</summary>

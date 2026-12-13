@@ -12,6 +12,8 @@ Instructions for every Claude agent working in this repo.
 
 **Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-51.
 
+**Phase T (town audio: the 時の鐘 bell, the 17:00 chime, cicadas by time of day) is in progress** on branch `claude/project-thread-4c4d0q`: read HANDOVER.md "Phase T" and `Design/TownAudio/PLAN.md` before touching `Assets/Iwatsuki/Audio/Town/`, `IwTown*` or `Tools/town_audio/`; decisions are DECISIONS rows T-1..T-10.
+
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
 ## Mission of phase 1 (done)

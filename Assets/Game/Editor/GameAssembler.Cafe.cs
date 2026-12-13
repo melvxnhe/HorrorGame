@@ -72,6 +72,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
             CafeProbes(s, doc);
+            CafeIndoorZone(s, doc);
             CafeChecks(s, doc);
         }
 
@@ -91,6 +92,29 @@ namespace Game.EditorTools
         }
 
         static Vector3 CafeV3(Dictionary<string, object> d, string key) { var v = J.V3(J.Get(d, key)); return v ?? Vector3.zero; }
+
+        /// <summary>Phase T (DECISIONS T-9): an oriented IwIndoorZone over the café room, so the town sound layer (cicadas, bell, chime)
+        /// drops by its indoor dB while the listener is inside. Box from cafe.json "cafe": centre, facing (yaw), width (local x), depth
+        /// (local z; the content's local y axis maps to -z at this yaw), from the finished floor up 3.6 m. Checked: the café's
+        /// interactables lie inside it.</summary>
+        static void CafeIndoorZone(CafeState s, Dictionary<string, object> doc)
+        {
+            var cafe = J.O(J.Get(doc, "cafe"));
+            if (cafe == null) { s.c.Check("cafe: indoor zone (phase T)", false, "cafe.json has no \"cafe\" block"); return; }
+            var go = new GameObject("IndoorZone");
+            go.transform.SetParent(s.root, false);
+            go.transform.SetPositionAndRotation(CafeV3(cafe, "center"), Quaternion.Euler(0f, J.F(cafe, "facing", 0f), 0f));
+            go.transform.localScale = Vector3.one;
+            var z = go.AddComponent<Iwatsuki.IwIndoorZone>();
+            z.size = new Vector3(J.F(cafe, "width", 12f), 3.6f, J.F(cafe, "depth", 14f));
+            int n = 0, inside = 0;
+            foreach (var o in J.A(doc, "interactables") ?? new List<object>())
+            {
+                var d = J.O(o); if (d == null || J.Get(d, "pos") == null) continue;
+                n++; if (z.Contains(CafeV3(d, "pos") + new Vector3(0f, 0.5f, 0f))) inside++;
+            }
+            s.c.Check("cafe: indoor zone covers the café interactables (phase T, T-9)", n > 0 && inside >= n * 0.9f, inside + " / " + n + " inside, size " + z.size);
+        }
 
         static Material CafeRegistryMaterial(string name)
         {

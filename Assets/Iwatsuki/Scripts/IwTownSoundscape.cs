@@ -11,8 +11,14 @@
 //                 inside an event's clip length, the clip starts at the matching offset (1 game minute = 60 s, the game clock's rate);
 //                 a jump far past it does not replay it; a jump back re-arms it. Only ONE event voice: an event due while another plays
 //                 waits and then seeks into its own window, so the town layer never exceeds 4 beds + 2 hotspots + 1 event = 7 voices.
-//   Gains         targets recomputed at profile.updateHz (4 Hz); every frame each source slews toward its target (no allocation, no
-//                 Find after Awake); a source whose gain reaches 0 is Stop()ped (frees its voice), started again when its target rises.
+//   Gains         targets recomputed at profile.updateHz (4 Hz); every frame each cicada source slews toward its target in dB
+//                 (gainSlewDbPerSecond; review S2), no allocation, no Find after Awake; a source whose gain reaches 0 is Stop()ped (frees
+//                 its voice), started again when its target rises.
+//   Fade-in       cicadas fade in over sceneFadeInSeconds from fadeInFromDb (3 s from -40 dB, as the ambience bed, S§4.2) at scene start
+//                 and after a hold; events fade in over 0.5 s. IwTownClock.Held (the game holds it while booting / loading, review S1)
+//                 fades everything out and freezes the schedule; the release counts as a clock jump.
+//   Pause         nothing is ticked while AudioListener.pause is set (the pause menu; review S3), so no source is restarted or freed.
+//   Indoors       inside an IwIndoorZone (the café) the whole layer is lowered by profile.indoorDb, ramped (DECISIONS T-9).
 // Not added (audio rule 8): reverb, spatializer, occlusion, ducking, run-time EQ. Event-log strings are built only inside
 // `if (FtfAudioEventLog.Active)`.
 using System.Globalization;
@@ -66,6 +72,11 @@ namespace Iwatsuki
         float eventOccurrence = float.NaN;         // unwrapped start minute of the playing event; NaN = manual (PlayBell / PlayChime)
 
         float suppress = 1f, suppressTarget = 1f, suppressRate = 1f;
+        const float FloorDb = -60f;                // dB slew floor: below it a source with target 0 is silent
+        float fade, eventFade;                     // 0..1 scene / hold fade-in of the cicadas and of the events
+        float indoor, indoorTarget;                // 0..1 inside an IwIndoorZone
+        float cicadaMul = 0f, eventMul = 0f;       // per-frame product of suppress, fade and indoor (cicadas) / eventFade and indoor (events)
+        bool held;
         float tickTimer, lastNow;
         int lastRevision;
         bool first = true;
@@ -173,7 +184,7 @@ namespace Iwatsuki
                 var go = new GameObject("Bed_" + s.id); go.transform.SetParent(transform, false);
                 var src = go.AddComponent<AudioSource>();
                 Setup2D(src, gBeds, 32); src.clip = clip; src.loop = true;
-                beds[i] = new Voice { src = src, cicada = true, salt = i, rate = Mathf.Max(0.01f, profile.gainSlewPerSecond) };
+                beds[i] = new Voice { src = src, cicada = true, salt = i, rate = Mathf.Max(0.1f, profile.gainSlewDbPerSecond) };
             }
             int nSpots = 0; for (int i = 0; i < hotspotCount; i++) if (hotspotAnchors[i] != null) nSpots++;
             spots = new Voice[nSpots]; nSpots = 0;
@@ -182,7 +193,7 @@ namespace Iwatsuki
                 var a = hotspotAnchors[i]; if (a == null) continue;
                 var src = a.gameObject.AddComponent<AudioSource>();
                 Setup3D(src, gPos, profile.hotspotMinDistance, profile.hotspotMaxDistance, 64); src.loop = true;
-                spots[nSpots] = new Voice { src = src, cicada = true, anchor = a, salt = 100 + nSpots, rate = Mathf.Max(0.01f, profile.gainSlewPerSecond) };
+                spots[nSpots] = new Voice { src = src, cicada = true, anchor = a, salt = 100 + nSpots, rate = Mathf.Max(0.1f, profile.gainSlewDbPerSecond) };
                 nSpots++;
             }
             if (bellAnchor != null)
@@ -211,14 +222,32 @@ namespace Iwatsuki
         void Update()
         {
             if (profile == null) return;
+            if (AudioListener.pause) return;                   // pause menu: sources are paused; tick nothing, restart nothing (review S3)
             float dt = Time.unscaledDeltaTime;                 // fades finish while the game is paused with timeScale 0
-            tickTimer -= dt;
-            if (first || tickTimer <= 0f)
+            bool h = IwTownClock.Held;
+            if (h && !held)
             {
-                tickTimer = 1f / Mathf.Max(0.5f, profile.updateHz);
-                Tick();
+                if (eventPlaying != EventKind.None) FadeOutEvent(eventPlaying == EventKind.Bell ? bell : chime);
+                if (FtfAudioEventLog.Active) FtfAudioEventLog.Mark("town", "clock held: fade out");
             }
+            held = h;
+            if (!held)
+            {
+                tickTimer -= dt;
+                if (first || tickTimer <= 0f)
+                {
+                    tickTimer = 1f / Mathf.Max(0.5f, profile.updateHz);
+                    Tick();
+                }
+                fade = Mathf.MoveTowards(fade, 1f, dt / Mathf.Max(0.05f, profile.sceneFadeInSeconds));
+                eventFade = Mathf.MoveTowards(eventFade, 1f, dt / 0.5f);
+            }
+            else { fade = Mathf.MoveTowards(fade, 0f, dt / 0.5f); eventFade = Mathf.MoveTowards(eventFade, 0f, dt / 0.5f); }
             suppress = Mathf.MoveTowards(suppress, suppressTarget, suppressRate * dt);
+            indoor = Mathf.MoveTowards(indoor, indoorTarget, dt / Mathf.Max(0.05f, profile.indoorRampSeconds));
+            float indoorLin = FtfAudioMath.DbToLin(indoor * profile.indoorDb);
+            cicadaMul = suppress * indoorLin * (fade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, fade)));
+            eventMul = indoorLin * (eventFade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, eventFade)));
             for (int i = 0; i < beds.Length; i++) if (beds[i] != null) Slew(beds[i], dt);
             for (int i = 0; i < spots.Length; i++) SlewSpot(spots[i], dt);
             if (bell != null) SlewEvent(bell, dt, EventKind.Bell);
@@ -231,7 +260,9 @@ namespace Iwatsuki
         {
             float now = IwTownClock.Minutes;
             int rev = IwTownClock.Revision;
-            bool jump = first || rev != lastRevision || now < lastNow - 1e-3f || now - lastNow > profile.jumpThresholdMinutes;
+            bool rearm = first || rev != lastRevision;                                  // an explicit Set / load / hold release (review S4)
+            bool jump = rearm || now < lastNow - 1e-3f || now - lastNow > profile.jumpThresholdMinutes;
+            indoorTarget = listener != null && IwIndoorZone.Inside(listener.position) ? 1f : 0f;
             float mod = IwTownClock.Wrap(now);
             var sp = profile.species;
             int ns = sp != null ? Mathf.Min(sp.Length, beds.Length) : 0;       // the asset may be edited during play mode
@@ -259,7 +290,7 @@ namespace Iwatsuki
             }
             for (int h = 0; h < spots.Length; h++) TickSpot(spots[h]);
 
-            Schedule(now, jump);
+            Schedule(now, jump, rearm);
             lastNow = now; lastRevision = rev; first = false;
         }
 
@@ -284,11 +315,13 @@ namespace Iwatsuki
         /// <summary>Level of species i at a hotspot before the global hotspot level and distance: bed dB + the species' own hotspot offset.</summary>
         float SpotDb(int i) { var s = profile.species[i]; return speciesDb[i] + (s != null ? s.hotspotDb : 0f); }
 
-        void Schedule(float now, bool jump)
+        void Schedule(float now, bool jump, bool rearm)
         {
             if (jump)
             {
-                for (int e = 0; e < evHandled.Length; e++) if (evHandled[e] > now) evHandled[e] = float.NegativeInfinity;   // a jump back re-arms
+                // a jump back re-arms; an explicit set (console `clock`, a load, a hold release) re-arms every event, so landing inside an
+                // event's window that already rang plays it again from the matching offset (review S4); far past its clip it stays silent
+                for (int e = 0; e < evHandled.Length; e++) if (rearm || evHandled[e] > now) evHandled[e] = float.NegativeInfinity;
                 if (eventPlaying != EventKind.None && !float.IsNaN(eventOccurrence))
                 {
                     var v = eventPlaying == EventKind.Bell ? bell : chime;
@@ -316,7 +349,7 @@ namespace Iwatsuki
 
         void Slew(Voice v, float dt)
         {
-            float target = v.cicada ? v.target * suppressTarget : v.target;
+            float target = v.cicada ? v.target * suppressTarget * (held ? 0f : 1f) : v.target;
             if (!v.src.isPlaying)
             {
                 if (target <= 0f || v.src.clip == null) { v.gain = 0f; return; }
@@ -325,8 +358,12 @@ namespace Iwatsuki
                 v.src.Play();
                 if (FtfAudioEventLog.Active) FtfAudioEventLog.Log("town", v.src.clip.name, FtfAudioMath.LinToDb(target), 1f, v.src.spatialBlend > 0f ? (Vector3?)v.src.transform.position : null, Group(v.src), "", "start " + v.src.gameObject.name);
             }
-            v.gain = Mathf.MoveTowards(v.gain, v.target, v.rate * dt);
-            float eff = v.cicada ? v.gain * suppress : v.gain;
+            // slew in dB (review S2): v.rate is dB per second; below FloorDb a source whose target is 0 is silent
+            float curDb = v.gain > 0f ? Mathf.Max(FloorDb, FtfAudioMath.LinToDb(v.gain)) : FloorDb;
+            float tgtDb = v.target > 0f ? Mathf.Max(FloorDb, FtfAudioMath.LinToDb(v.target)) : FloorDb;
+            curDb = Mathf.MoveTowards(curDb, tgtDb, v.rate * dt);
+            v.gain = (v.target <= 0f && curDb <= FloorDb + 1e-3f) ? 0f : FtfAudioMath.DbToLin(curDb);
+            float eff = v.cicada ? v.gain * cicadaMul : v.gain;
             if (eff != v.applied) { v.src.volume = eff; v.applied = eff; }
             if (eff <= 0f && target <= 0f)
             {
@@ -345,8 +382,8 @@ namespace Iwatsuki
                 v.src.clip = v.want >= 0 && sp != null && v.want < sp.Length && sp[v.want] != null ? sp[v.want].HotspotClip : null;
                 v.gain = 0f;
             }
-            float baseRate = Mathf.Max(0.01f, profile.gainSlewPerSecond);
-            v.rate = v.species != v.want ? Mathf.Max(baseRate, 1f / Mathf.Max(0.02f, profile.eventFadeOutSeconds)) : baseRate;
+            float baseRate = Mathf.Max(0.1f, profile.gainSlewDbPerSecond);           // dB per second
+            v.rate = v.species != v.want ? Mathf.Max(baseRate, -FloorDb / Mathf.Max(0.02f, profile.eventFadeOutSeconds)) : baseRate;
             Slew(v, dt);
         }
 
@@ -358,7 +395,8 @@ namespace Iwatsuki
                 return;
             }
             v.gain = Mathf.MoveTowards(v.gain, v.target, v.rate * dt);
-            if (v.gain != v.applied) { v.src.volume = v.gain; v.applied = v.gain; }
+            float eff = v.gain * eventMul;
+            if (eff != v.applied) { v.src.volume = eff; v.applied = eff; }
             if (v.gain <= 0f && v.target <= 0f)
             {
                 v.src.Stop();
@@ -379,7 +417,7 @@ namespace Iwatsuki
             float db = kind == EventKind.Bell ? profile.bellDb : profile.chimeDb;
             v.src.clip = clip;
             v.target = FtfAudioMath.DbToLin(db); v.gain = v.target; v.rate = 1f / Mathf.Max(0.02f, profile.eventFadeOutSeconds);
-            v.src.volume = v.gain; v.applied = v.gain;
+            v.src.volume = v.gain * eventMul; v.applied = v.src.volume;
             v.src.Play();
             if (offset > 0f) v.src.time = Mathf.Min(offset, Mathf.Max(0f, clip.length - 0.05f));
             eventPlaying = kind; eventOccurrence = occurrence;

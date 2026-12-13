@@ -27,6 +27,8 @@ Things only the human can do. Agents continue with everything else and tick item
 | H21 | Look at the café よたか珈琲店 by eye (evening open, night closed, day) | Taste, light levels, door swings, glass | Walk in from Route 122, go behind the counter, through the staff corridor to the back door |
 | H22 | Native Japanese check of the café and phone text, plus a nationwide search that no real café is called よたか珈琲(店) / 喫茶よたか | Wording must read naturally; no real business names (setting rule) | Signs, menus, notices in `Assets/Iwatsuki/Art/Textures/Cafe_*`, `Assets/Game/Content/*.json`; Tabelog / Google Maps search |
 | H23 | Answer the Phase C open questions: app names (ことづて / スキマ / みちしるべ), café name, filter-off switch (none now), subtitle size default, menu backdrop | Defaults are in use until then | Design/PhaseC/PLAN.md "Open questions" |
+| H24 | Choose the 17:00 chime melody (DECISIONS T-2): 夕やけこやけ (free, now in the game), the real 「うみ」 (protected until 2044: licence it, e.g. via JASRAC, then swap one file with `Tools/town_audio/synth.py`), or a plain chime (`--melody westminster`) | The real August song is under copyright | Answer in the thread, or keep the default |
+| H25 | Listen to the town sounds (phase T) in the Windows build: dev console `clock 10:00`, `clock 16:59` (wait for the chime), `clock 17:59` (wait for the bell), `clock 18:35` near the mound, walk into the café, `cicadas off/on`, `town` | Cicadas must sound like many insects, not a loop or one cloned bug; bell and chime must sound far away; nothing should click at the loop points | Say what sounds wrong in the thread; levels are in `Assets/Iwatsuki/Audio/Town/town_sound.json` |
 
 
 ## H10 listening list (S§12, final set)

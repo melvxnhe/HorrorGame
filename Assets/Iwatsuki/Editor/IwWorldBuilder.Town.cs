@@ -11,7 +11,7 @@
 //   version          int (1)
 //   placeholder      bool: true while the numbers are placeholders (research R1 pending); the console `town` shows it
 //   note             string
-//   global           {gain_slew_per_second, event_fade_out_seconds, jump_threshold_minutes, update_hz, silence_below_db, max_bed_voices}
+//   global           {gain_slew_db_per_second, scene_fade_in_seconds, fade_in_from_db, indoor_db, indoor_ramp_seconds, event_fade_out_seconds, jump_threshold_minutes, update_hz, silence_below_db, max_bed_voices}
 //   hotspots         {db (relative to the species bed level), min_distance, max_distance (m), cull_fade_start (0..1 of max)}
 //   species          [{id, name, clips: [path, ...], hotspot_clip: path | null, base_db, scene_db: {evening, night, day},
 //                      at_hotspots: bool, hotspot_db (optional, extra dB at hotspots, default 0), activity: [[time, dB offset], ...]}]   activity: linear in dB, wraps at 24:00, <= -80 = silent
@@ -125,7 +125,11 @@ namespace Iwatsuki.EditorTools
             var g = J.O(root, "global");
             if (g != null)
             {
-                p.gainSlewPerSecond = J.F(g, "gain_slew_per_second", p.gainSlewPerSecond);
+                p.gainSlewDbPerSecond = J.F(g, "gain_slew_db_per_second", 20f);
+                p.sceneFadeInSeconds = J.F(g, "scene_fade_in_seconds", 3f);
+                p.fadeInFromDb = J.F(g, "fade_in_from_db", -40f);
+                p.indoorDb = J.F(g, "indoor_db", -14f);
+                p.indoorRampSeconds = J.F(g, "indoor_ramp_seconds", 0.75f);
                 p.eventFadeOutSeconds = J.F(g, "event_fade_out_seconds", p.eventFadeOutSeconds);
                 p.jumpThresholdMinutes = J.F(g, "jump_threshold_minutes", p.jumpThresholdMinutes);
                 p.updateHz = J.F(g, "update_hz", p.updateHz);
