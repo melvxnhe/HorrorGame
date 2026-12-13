@@ -50,6 +50,37 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
+        /// <summary>Batch (DECISIONS T-11): replaces only IwatsukiRuntime/Audio/Town in the three baked world scenes, with the same BuildTown
+        /// the full build uses, so the town layer can be updated without a rebuild and the 10-15 min bakes. Generator code, idempotent.
+        /// Exit 0 when no FAIL line was written.</summary>
+        public static void PatchTownBatch() { RunBatch(() => IwWorldConfig.All.Select(PatchTown).ToList().All(ok => ok)); }
+
+        static bool PatchTown(IwTimeSet ts)
+        {
+            string path = IwWorldConfig.ScenePath(ts);
+            if (!File.Exists(path)) { Debug.LogWarning("FTF-CHECK WARN town patch: scene missing, skipped: " + path); return true; }
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var res = new Result();
+            var L = IwLayout.Load();
+            GameObject rt = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "IwatsukiRuntime");
+            Check(res, "town patch " + ts.name + ": IwatsukiRuntime present", rt != null, scene.name);
+            if (rt == null) return false;
+            var audio = rt.transform.Find("Audio");
+            var al = rt.transform.Find("AudioListener");
+            var tod = rt.GetComponentInChildren<IwTimeOfDay>(true);
+            var audioRoot = audio != null ? audio.GetComponent<FtfAudioRoot>() : null;
+            Check(res, "town patch " + ts.name + ": Audio, AudioListener, IwTimeOfDay present", audio != null && al != null && tod != null && audioRoot != null,
+                  (audio != null) + "/" + (al != null) + "/" + (tod != null) + "/" + (audioRoot != null));
+            if (audio == null || al == null || audioRoot == null) return false;
+            for (int i = audio.childCount - 1; i >= 0; i--) if (audio.GetChild(i).name == TownObjectName) UnityEngine.Object.DestroyImmediate(audio.GetChild(i).gameObject);
+            BuildTown(res, audio, ts, L, audioRoot, tod, al);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("FTF-BUILD town patch " + ts.name + ": done, " + res.fails + " FAIL, " + res.warns + " WARN");
+            return res.fails == 0;
+        }
+
         static void BuildTown(Result res, Transform audioParent, IwTimeSet ts, IwLayout L, FtfAudioRoot audioRoot, IwTimeOfDay tod, Transform listener)
         {
             var profile = BuildTownProfile(res);

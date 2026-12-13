@@ -21390,6 +21390,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5945199989227855506, guid: f6ebd23dedbf2306e908ba9e778e89e7, type: 3}
   m_PrefabInstance: {fileID: 130546918}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &130811422
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 130811423}
+  m_Layer: 0
+  m_Name: Hotspot_em_cicadas_plaza
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &130811423
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 130811422}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 338.77, y: 5, z: 9.45}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1311169006}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &131268715
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -85540,6 +85571,51 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1983237463229166072, guid: d229a90b3f38238dd9eb14275de68be8, type: 3}
   m_PrefabInstance: {fileID: 454600369}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &455006758
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 455006759}
+  - component: {fileID: 455006760}
+  m_Layer: 0
+  m_Name: IndoorZone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &455006759
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 455006758}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.95371693, z: -0, w: 0.30070582}
+  m_LocalPosition: {x: 234.7101, y: 0.18, z: -19.7781}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 970040025}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &455006760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 455006758}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d1b3fe65e0e43d19d31e49a7dccc47f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Iwatsuki::Iwatsuki.IwIndoorZone
+  size: {x: 12, y: 3.6, z: 14}
 --- !u!1001 &455605893
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -162201,6 +162277,7 @@ Transform:
   - {fileID: 1177647985}
   - {fileID: 401041991}
   - {fileID: 1918040838}
+  - {fileID: 455006759}
   m_Father: {fileID: 452828994}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &970518524
@@ -220227,6 +220304,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1309020765}
   m_CullTransparentMesh: 1
+--- !u!1 &1311169005
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1311169006}
+  - component: {fileID: 1311169007}
+  m_Layer: 0
+  m_Name: Town
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1311169006
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311169005}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2010025536}
+  - {fileID: 1871006495}
+  - {fileID: 130811423}
+  m_Father: {fileID: 1392255008}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1311169007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311169005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f02576023cf84cb78a9e96f85a45c95a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Iwatsuki::Iwatsuki.IwTownSoundscape
+  profile: {fileID: 11400000, guid: 3f838d91e277b9bf28b276b0570a3b50, type: 2}
+  audioRoot: {fileID: 1392255009}
+  timeOfDay: {fileID: 1717696891}
+  bedPreset: {fileID: 11400000, guid: dc21c533a730bb896b8a075f5b81e9d7, type: 2}
+  listener: {fileID: 1596912476}
+  bellAnchor: {fileID: 2010025536}
+  hotspotAnchors:
+  - {fileID: 1871006495}
+  - {fileID: 130811423}
+  bedsGroup: Beds
+  positionalGroup: Positional
+  seed: 1
 --- !u!1001 &1311220476
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -235722,6 +235858,7 @@ Transform:
   - {fileID: 1666357548}
   - {fileID: 530334136}
   - {fileID: 1924132382}
+  - {fileID: 1311169006}
   m_Father: {fileID: 1580928437}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1392255009
@@ -305151,6 +305288,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1983237463229166072, guid: d229a90b3f38238dd9eb14275de68be8, type: 3}
   m_PrefabInstance: {fileID: 1870484217}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1871006494
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1871006495}
+  m_Layer: 0
+  m_Name: Hotspot_em_cicadas_mound
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1871006495
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1871006494}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 12.51, y: 8, z: 83.08}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1311169006}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1871264671
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -327819,6 +327987,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.4687523, y: 0.55141056, z: 0.8642104}
   m_Center: {x: -0.0038333535, y: 0.2599051, z: 0.076536566}
+--- !u!1 &2010025535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2010025536}
+  m_Layer: 0
+  m_Name: Bell_em_bell
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2010025536
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2010025535}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 539, y: 9, z: 42}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1311169006}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2010057221
 GameObject:
   m_ObjectHideFlags: 0

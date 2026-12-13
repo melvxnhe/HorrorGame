@@ -13,7 +13,7 @@ namespace Iwatsuki.EditorTools
 {
     public class IwTownAudioImportRules : AssetPostprocessor
     {
-        public const int Version = 1;
+        public const int Version = 2;   // 2: forceToMono off (normalize trap)
         public override uint GetVersion() { return (uint)Version; }
 
         static bool Ours(string path) { return path.Replace('\\', '/').StartsWith(IwWorldBuilder.TownAudioDir + "/", StringComparison.Ordinal); }
@@ -33,14 +33,17 @@ namespace Iwatsuki.EditorTools
             if (bell || chime)
             {
                 s.loadType = seconds > 10.0 ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
-                imp.forceToMono = bell; imp.loadInBackground = false;
+                imp.forceToMono = false; imp.loadInBackground = false;   // see below: the clips are authored mono / stereo as needed
             }
             else
             {
                 s.loadType = AudioClipLoadType.CompressedInMemory;
-                imp.forceToMono = f.IndexOf("_Hotspot", StringComparison.OrdinalIgnoreCase) >= 0; imp.loadInBackground = true;
+                imp.forceToMono = false; imp.loadInBackground = true;
             }
             imp.defaultSampleSettings = s;
+            // forceToMono stays OFF: the bell and the hotspots are already mono WAVs, the beds and the chime stereo on purpose; with
+            // forceToMono on, Unity's (non-public) "normalize" flag peak-normalizes the mono mix, which would raise the hotspots by
+            // about +7.5 dB and the bell by +1.5 dB against the levels calibrated in simulate.py (DECISIONS T-5)
         }
 
         public static void ReimportBatch()

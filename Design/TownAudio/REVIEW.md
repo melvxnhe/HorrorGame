@@ -236,7 +236,7 @@ confusion. *Fix:* reword the CREDITS rows. Optionally replace Musi.ogg with a Σ
 
 | # | Answer |
 |---|---|
-| B1 | Open until Unity runs: Unity 6000.3.29f1 is installed in the container, the licence sign-in waits for Melvin. The `.wav.meta` files, the profile asset and the rebuilt scenes are committed in that run. |
+| B1 | Done 2026-12-13: Unity run after Melvin signed in. `.wav.meta` files (import rules v2, forceToMono off, T-11), the profile asset and the three patched scenes are committed; world validator 0 FAIL, Game tests 0 FAIL, Windows build 0 errors. No player audio render: the render tooling has scenarios for the Look Lab only; the levels rest on simulate.py and the listening check H25. |
 | S1 | Fixed: `IwTownClock.Hold` / `MarkJump`; `GameRoot` holds the clock in Boot and Loading and marks a jump on `GameState.Reset`; the soundscape fades out and freezes its schedule while held (T-10). |
 | S2 | Fixed: dB slew (20 dB/s) and a 3 s fade-in from -40 dB for the cicadas, 0.5 s for events (T-10). |
 | S3 | Fixed: `Update` returns while `AudioListener.pause` is set. |

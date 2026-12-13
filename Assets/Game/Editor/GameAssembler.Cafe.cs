@@ -97,6 +97,36 @@ namespace Game.EditorTools
         /// drops by its indoor dB while the listener is inside. Box from cafe.json "cafe": centre, facing (yaw), width (local x), depth
         /// (local z; the content's local y axis maps to -z at this yaw), from the finished floor up 3.6 m. Checked: the café's
         /// interactables lie inside it.</summary>
+        /// <summary>Batch (DECISIONS T-11): adds or replaces only GameRuntime/Cafe/IndoorZone in the three assembled, baked scenes, with the
+        /// same CafeIndoorZone the full assembler runs, so the café lights and their bake are not rebuilt. Exit 0 when no FAIL line.</summary>
+        public static void PatchCafeIndoorZoneBatch()
+        {
+            int code = 1;
+            try
+            {
+                bool ok = true;
+                var doc = J.O(J.Parse(File.ReadAllText(CafeContentPath)));
+                foreach (var path in ScenePaths)
+                {
+                    if (!File.Exists(path)) continue;
+                    var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                    var c = new Ctx { scene = scene, sceneKey = KeyOf(path) };
+                    c.root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+                    var cafe = c.root != null ? c.root.transform.Find(CafeRootName) : null;
+                    c.Check("cafe zone patch " + c.sceneKey + ": GameRuntime/" + CafeRootName + " present", cafe != null, scene.name);
+                    if (cafe == null) { ok = false; continue; }
+                    for (int i = cafe.childCount - 1; i >= 0; i--) if (cafe.GetChild(i).name == "IndoorZone") UnityEngine.Object.DestroyImmediate(cafe.GetChild(i).gameObject);
+                    CafeIndoorZone(new CafeState { c = c, root = cafe }, doc);
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                    ok &= c.fails == 0;
+                }
+                code = ok ? 0 : 1;
+            }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
         static void CafeIndoorZone(CafeState s, Dictionary<string, object> doc)
         {
             var cafe = J.O(J.Get(doc, "cafe"));

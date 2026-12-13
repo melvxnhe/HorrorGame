@@ -281,7 +281,7 @@ reviews in `Design/PhaseC/reviews/`; decisions DECISIONS C-1..C-51.
 ## Phase T (town audio: the sound clock and the cicadas)
 
 Started 2026-12-13 on branch `claude/project-thread-4c4d0q` (Melvin: ideas 22 and 25 of the "What to add next" doc). Plan, research, sourcing
-and review: `Design/TownAudio/` (PLAN.md first); decisions DECISIONS T-1..T-10; human items H24 (chime melody), H25 (listening).
+and review: `Design/TownAudio/` (PLAN.md first); decisions DECISIONS T-1..T-11; human items H24 (chime melody), H25 (listening).
 
 - **What exists**: `IwTownClock` (static clock; the Game installs `GameState.Data.clockMinutes`, holds it while booting / loading and marks
   a jump on New Game / load), `IwTownSoundscape` (cicada beds per species, two 3D hotspots at the layout's cicada emitters, the bell at
@@ -292,9 +292,11 @@ and review: `Design/TownAudio/` (PLAN.md first); decisions DECISIONS T-1..T-10; 
   licences in `SOURCES.json` and CREDITS.md) and `synth.py` (the chime). Rebuild: `Tools/town_audio/README.md`.
 - **Checks without Unity**: `bash Tools/world/unity/compile_check.sh` (PASS), `bash Tools/unity/tests/town_audio/run.sh` (54/54),
   `/home/user/ftf_audio_work/venv/bin/python -I Tools/town_audio/simulate.py` (every T-5 target met), `.../python -I Tools/town_audio/check.py` (0 FAIL).
-- **Checks with Unity**: after the clips import, `IwWorldBuilder.BuildAllBatch` (or `BuildTownProfileBatch` for the profile only), then
-  `GameAssembler.AssembleAllBatch`, `IwWorldValidate.ValidateBatch` (town lines), the Game tests; commit the `.wav.meta` files and the
-  profile asset so the GUIDs are stable.
+- **Unity run (2026-12-13)**: `IwWorldBuilder.BuildTownProfileBatch` (profile), `IwWorldBuilder.PatchTownBatch` and
+  `GameAssembler.PatchCafeIndoorZoneBatch` (only the town objects and the café zone, the bakes stay, T-11), then `IwWorldValidate.ValidateBatch`
+  0 FAIL (12 town lines per scene), `GameplayTests` 98/98 and play 0 FAIL, `MenuTests` 64/64, `PhoneTests` 33/33, `GameBuild.BuildWindows`
+  0 errors. After changing only `town_sound.json` or a clip: `BuildTownProfileBatch` is enough (scenes keep the reference). A full
+  `BuildAllBatch` + `AssembleAllBatch` also builds the town layer and the zone (then re-bake as in Phase C).
 - **Known limits**: with the clock at real time (`GameClock`, 1 game minute per real minute) the evening cicadas stop about 40 real minutes
   after 18:40, and the bell and chime only ring on their own if a scene's clock reaches 06:00 / 12:00 / 17:00 / 18:00 (use the console).
   The existing FtfAmbience bed still plays at full level inside the café (no FtfAudioZone there; only the town layer has the indoor zone).
