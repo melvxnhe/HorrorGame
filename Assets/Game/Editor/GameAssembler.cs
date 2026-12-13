@@ -126,11 +126,25 @@ namespace Game.EditorTools
             StepPhone(c);
             StepMenus(c);
             StepCafe(c);
+            CheckTown(c);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             c.Log("Game assemble " + scene.name + ": done, " + c.fails + " FAIL, " + c.warns + " WARN");
             return c.fails == 0;
+        }
+
+        /// <summary>Town sound layer (phase T): IwWorldBuilder built exactly one IwTownSoundscape under IwatsukiRuntime/Audio; the game adds
+        /// no listener of its own (audio rule 3: the scene keeps exactly one). The clock hook is code (GameRoot.Awake installs
+        /// IwTownClock.Source), nothing to wire here.</summary>
+        static void CheckTown(Ctx c)
+        {
+            var towns = c.iwRuntime.GetComponentsInChildren<Iwatsuki.IwTownSoundscape>(true);
+            c.Check("town soundscape present (IwatsukiRuntime/Audio/Town)", towns.Length == 1, towns.Length + (towns.Length == 0 ? " (rebuild the world: IwWorldBuilder.BuildAllBatch)" : ""));
+            int listeners = 0;
+            foreach (var go in c.scene.GetRootGameObjects()) listeners += go.GetComponentsInChildren<AudioListener>(true).Length;
+            c.Check("exactly one AudioListener after assembly (audio rule 3)", listeners == 1, listeners);
+            c.Check("GameRuntime adds no town soundscape", c.root.GetComponentsInChildren<Iwatsuki.IwTownSoundscape>(true).Length == 0, "ok");
         }
 
         static partial void StepPlayer(Ctx c);

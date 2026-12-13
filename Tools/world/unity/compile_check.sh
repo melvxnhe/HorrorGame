@@ -4,7 +4,8 @@
 # What it does: compiles, in dependency order, with Roslyn (dotnet 8 SDK, C# 9, netstandard 2.1 references):
 #   PPv2 / uGUI / TMP / TMP.Editor / InputSystem stubs  (Tools/world/unity/stubs/: signatures only, bodies throw)
 #   FtfLook (-define:FTF_HAS_PPV2), FtfLook.Editor, FtfLook.UI, FtfLook.UI.Editor, FtfAudio, FtfAudio.Editor,
-#   Iwatsuki, Iwatsuki.Editor, LookLab, LookLab.Editor (without FtfShaderCheck.cs, see below)
+#   Iwatsuki, Iwatsuki.Editor, LookLab, LookLab.Editor (without FtfShaderCheck.cs, see below), Game, Game.Editor (Phase C; added
+#   2026-12-13 for the town-audio work: the Input System action API, uGUI selectables / scroll rects / event interfaces were stubbed)
 # against UnityEngine.dll / UnityEditor.dll of the NuGet package unity3d.sdk 2021.1.14.1 (reference assemblies only), patched by
 # refpatch/RefPatch.cs (Mono.Cecil 0.11.6) with the Unity 6 APIs the code uses. Editor assemblies get -define:UNITY_EDITOR.
 # Exit 0 when every assembly compiles with 0 errors, 1 otherwise, 2 when the toolchain cannot be set up.
@@ -26,13 +27,15 @@
 #   QualitySettings.globalTextureMipmapLimit (static int)
 #   UnityEngine.DisplayInfo (struct) + Screen.mainWindowDisplayInfo
 #   UnityEventBase.GetPersistentListenerState(int)
+#   Component.GetComponentInParent<T>(bool), GameObject.GetComponentInParent<T>(bool)
 #   AudioClip.GetData(Span<float>, int), AudioClip.SetData(ReadOnlySpan<float>, int)
 #   UnityEditor.Build.NamedBuildTarget (Standalone, ..., TargetName, ToBuildTargetGroup, FromBuildTargetGroup)
 #   PlayerSettings.Get/SetScriptingBackend(NamedBuildTarget, ...), Get/SetScriptingDefineSymbols(NamedBuildTarget, ...)
 #   ShaderData.GetSerializedSubshader(int), AssetDatabase.SaveAssetIfDirty(Object), AudioImporterSampleSettings.preloadAudioData
 #   UnityEngine.LightmapCompression {None, LowQuality, NormalQuality, HighQuality} + LightingSettings.lightmapCompression (verified in Unity 6000.3)
 # STUBBED packages (signatures written from the package APIs the code calls, not from the packages): com.unity.postprocessing 3.5.4,
-#   com.unity.ugui, TextMesh Pro (incl. TMP_PackageResourceImporter), com.unity.inputsystem (Keyboard, Mouse, Key, controls, InputSystem).
+#   com.unity.ugui, TextMesh Pro (incl. TMP_PackageResourceImporter), com.unity.inputsystem (Keyboard, Mouse, Gamepad, Key, controls,
+#   InputSystem; actions, maps, bindings, rebinding and InputSystemUIInputModule in stubs/InputSystem.Actions.Stubs.cs).
 # EXCLUDED: Assets/LookLab/Editor/FtfShaderCheck.cs (ShaderData.Pass.CompileVariant / VariantCompileInfo: too large to shim; it is a
 #   phase-1 tool, untouched by the Iwatsuki work).
 #
@@ -124,7 +127,7 @@ asm PPv2        -- "$S/PostProcessingV2.Stubs.cs"
 asm UGui        -- "$S/UGui.Stubs.cs"
 asm TMP         -r:$O/UGui.dll -- "$S/TextMeshPro.Stubs.cs"
 asm TMP.Editor  $ED -- "$S/TextMeshPro.Editor.Stubs.cs"
-asm InputSystem -- "$S/InputSystem.Stubs.cs"
+asm InputSystem -r:$O/UGui.dll -- "$S/InputSystem.Stubs.cs" "$S/InputSystem.Actions.Stubs.cs"
 asm FtfLook           -define:FTF_HAS_PPV2 -r:$O/PPv2.dll -- $(find "$A/FtfLook/Runtime" -name '*.cs' -not -path '*/UI/*' | sort)
 asm FtfLook.Editor    $ED -r:$O/FtfLook.dll -r:$O/PPv2.dll -- $(find "$A/FtfLook/Editor" -maxdepth 1 -name '*.cs' | sort)
 asm FtfLook.UI        -r:$O/UGui.dll -r:$O/TMP.dll -- $(src "$A/FtfLook/Runtime/UI")
@@ -136,10 +139,18 @@ asm Iwatsuki.Editor   $ED -r:$O/Iwatsuki.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Edi
 asm LookLab           -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/LookLab/Scripts")
 asm LookLab.Editor    $ED -r:$O/LookLab.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll \
                       -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/TMP.Editor.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(find "$A/LookLab/Editor" -name '*.cs' -not -name FtfShaderCheck.cs | sort)
+# Game runtime (Phase C; added 2026-12-13 with the town-audio clock hook in GameRoot): Assets/Game/Runtime against the same stubs
+asm Game              -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/Iwatsuki.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/Game/Runtime")
+asm Game.Editor       $ED -r:$O/Game.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfLook.UI.Editor.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll \
+                      -r:$O/Iwatsuki.dll -r:$O/Iwatsuki.Editor.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/TMP.Editor.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/Game/Editor")
 
 # ---- asmdef boundary (rule 8 analogue): Iwatsuki never references LookLab
 if grep -q "LookLab" "$A/Iwatsuki/Scripts/Iwatsuki.asmdef" "$A/Iwatsuki/Editor/Iwatsuki.Editor.asmdef" 2>/dev/null; then
   echo "  asmdef: FAIL an Iwatsuki asmdef references LookLab"; TOTAL=$((TOTAL + 1)); FAILED="$FAILED asmdef"
+fi
+# Game -> Iwatsuki only (the town clock is pushed in by Game.GameRoot through IwTownClock.Source, never pulled by Iwatsuki)
+if grep -q '"Game' "$A/Iwatsuki/Scripts/Iwatsuki.asmdef" "$A/Iwatsuki/Editor/Iwatsuki.Editor.asmdef" 2>/dev/null; then
+  echo "  asmdef: FAIL an Iwatsuki asmdef references Game"; TOTAL=$((TOTAL + 1)); FAILED="$FAILED asmdef-game"
 fi
 if [ $TOTAL -eq 0 ]; then echo "compile_check: PASS (all assemblies compile; shimmed APIs listed in this script's header are unverified)"; exit 0; fi
 echo "compile_check: FAIL $TOTAL error(s) in:$FAILED"; exit 1

@@ -74,9 +74,24 @@ namespace Game
             if (I != null && I != this) { Debug.LogWarning("GameRoot: a second root in " + gameObject.scene.name + " is disabled"); enabled = false; return; }
             I = this;
             Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N and the console's `time` are off in the game (PLAN 1 #4, review C1-A #2)
+            InstallTownClock();
         }
 
-        void OnDestroy() { if (I == this) I = null; }
+        void OnDestroy()
+        {
+            if (I != this) return;                                   // a disabled second root owns nothing
+            I = null;
+            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate)
+        }
+
+        // ---- town clock (phase T, Design/TownAudio/PLAN.md "Clock"): the world's IwTownClock reads the game clock, so the bell, the
+        // evening chime and the cicadas follow GameState.Data.clockMinutes (New Game, loads, GameClock ticks). Installed here, in the
+        // root's Awake (execution order -1000), because the game state exists from boot and this runs before every world component
+        // (IwTownSoundscape reads the clock from its first Update); GameState.Data is read on every call, so NewGame / Adopt (which
+        // replace Data) need no re-install. Iwatsuki never references Game: the game pushes the delegates in.
+        static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
+        static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
+        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
 
         /// <summary>Frame in which the game last entered Playing from another mode (resume from the pause menu, end of a load, a
         /// scripted beat or the save ritual). Review C2-A #2: the press that resumed (pad A on "Resume", Enter, Esc) must not also reach

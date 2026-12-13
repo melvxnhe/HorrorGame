@@ -27,7 +27,7 @@ None of this has run in a Unity Editor yet. It compiles offline (`compile_check.
    `python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5`, night `--target 12.5`.
    Then a LOOK_LOG / AUDIO_LOG row as the phase rules say.
 
-Offline: `bash Tools/world/unity/compile_check.sh` (about 20 s; first run downloads Mono.Cecil, and unity3d.sdk if
+Offline: `bash Tools/world/unity/compile_check.sh` (about 20 s; since 2026-12-13 it also compiles `Game` and `Game.Editor`; first run downloads Mono.Cecil, and unity3d.sdk if
 `/home/user/unityref/sdk/lib` is missing, into `~/.cache/iw_unityref`). Obsolete APIs (CS0618 / CS0612) are errors for the Iwatsuki
 assemblies (2021.1 marks + the Unity 6 obsoletions RefPatch.cs adds, e.g. `Lightmapping.giWorkflowMode`, `FindObjectOfType`).
 
@@ -50,6 +50,17 @@ Validator walkability (2026-12-09): for `walk_route` and `walk_route_2` ground e
   TimeOfDay; the one AudioListener with FtfListenerFollower (listeners inside the rig prefab are destroyed, not disabled); Audio
   (FtfAudioRoot, player, ambience with the Evening / Night profile; NO car spawners: `IwWorldConfig.VehicleSpawnersEnabled = false`,
   the spawner drove an invisible car in a straight line through the player and there are no visible moving cars yet); Spawn markers.
+- `IwatsukiRuntime/Audio/Town` (phase T, `Design/TownAudio/PLAN.md`, built by `IwWorldBuilder.Town.cs`): one `IwTownSoundscape` with
+  `Bell_em_bell` (anchor at the layout `bell` emitter) and `Hotspot_em_cicadas_*` (one per layout `cicadas` emitter, at most 2). At run time
+  it adds its own AudioSources: one looping 2D bed per cicada species (Bed2D preset, leaf `Beds`; at most 4 play, loudest win), a 3D
+  hotspot loop per anchor (leaf `Positional`, logarithmic roll-off, faded out and stopped beyond max distance), the bell (3D one-shot,
+  `Positional`, min distance 60 m) and the evening chime (2D one-shot, `Beds`); at most 7 voices, a source at gain 0 is stopped. Times and
+  levels come from `Assets/Iwatsuki/Audio/Town/town_sound.json` (schema in the header of `IwWorldBuilder.Town.cs`) through the generated
+  `IwTownSoundProfile.asset` (profile only: `IwWorldBuilder.BuildTownProfileBatch`; a missing clip is a FTF-CHECK FAIL line, the build still
+  finishes). The clock is `IwTownClock`: the scene start time (evening 18:40, night 23:30, day 10:00) + real time, or the game clock
+  `GameState.Data.clockMinutes`, which `Game.GameRoot.Awake` installs as `IwTownClock.Source` / `Setter` (Iwatsuki never references Game).
+  Dev console: `clock [HH:MM]`, `bell`, `chime`, `cicadas on|off`, `town`. Clip import rules: `IwTownAudioImportRules`. Logic tests
+  without Unity: `bash Tools/unity/tests/town_audio/run.sh` (clock, curves, scheduler, voice cap, no per-frame allocation).
 - Skies: `Assets/Iwatsuki/Generated/Sky_Dusk.mat` / `Sky_Night.mat` (Skybox/Cubemap, the Look Lab values G1 / G22), built by the
   world builder from the two credited Poly Haven HDRs in `Assets/LookLab/Art/Skies/` (the only Look Lab files the world reads).
 

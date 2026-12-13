@@ -1,0 +1,204 @@
+// Standalone tests of the town sound layer (phase T, Design/TownAudio/PLAN.md "Design" and "Performance rules"), no Unity needed:
+// compiles the REAL Assets/Iwatsuki/Scripts/IwTownClock.cs, IwTownSoundProfile.cs, IwTownSoundscape.cs and FtfAudioMath.cs against
+// UnityStub.cs and runs the soundscape frame by frame with a simulated playhead. Each Check prints "CHECK name: PASS|FAIL actual".
+// Exit code 0 = all pass. Covers: clock parse / wrap / install, activity curves, crossing, seek after a jump, no replay far past,
+// re-arm after a jump back, one event voice, voice cap 7 and bed cap 4, hotspot distance cull, stop at zero gain, suppression, and
+// zero managed allocation per frame (GC.GetAllocatedBytesForCurrentThread over 2000 frames incl. the 4 Hz ticks).
+using System;
+using System.Globalization;
+using System.Reflection;
+using Iwatsuki;
+using UnityEngine;
+
+static class Program
+{
+    static int fails, checks;
+    static void Check(string name, bool pass, string actual)
+    {
+        checks++; if (!pass) fails++;
+        Console.WriteLine("CHECK " + name + ": " + (pass ? "PASS " : "FAIL ") + actual);
+    }
+    static string F(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+    static bool Near(double a, double b, double tol) { return Math.Abs(a - b) <= tol; }
+
+    // ------------------------------------------------------------------ test world
+    sealed class World
+    {
+        public IwTownSoundscape sc; public IwTownSoundProfile p; public Action update; public Transform listener;
+        public AudioSource bell, chime; public AudioSource[] spots; public int maxVoices, maxBeds;
+        public AudioSource Bed(string id) { foreach (var g in GameObject.All) if (g.name == "Bed_" + id) return g.GetComponent<AudioSource>(); return null; }
+        public int PlayingBeds() { int n = 0; foreach (var g in GameObject.All) if (g.name.StartsWith("Bed_")) { var s = g.GetComponent<AudioSource>(); if (s != null && s.isPlaying) n++; } return n; }
+        public int PlayingCicadas() { int n = PlayingBeds(); foreach (var s in spots) if (s.isPlaying) n++; return n; }
+        public void Run(float seconds, float dt = 0.02f)
+        {
+            for (float t = 0f; t < seconds - 1e-6f; t += dt)
+            {
+                Time.time += dt; Time.unscaledDeltaTime = dt;
+                foreach (var g in GameObject.All) { var s = g.GetComponent<AudioSource>(); if (s != null) s.Advance(dt); }
+                update();
+                maxVoices = Math.Max(maxVoices, sc.PlayingVoices); maxBeds = Math.Max(maxBeds, PlayingBeds());
+            }
+        }
+    }
+
+    static Vector2[] K(params float[] mdb) { var r = new Vector2[mdb.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new Vector2(mdb[2 * i], mdb[2 * i + 1]); return r; }
+    static float M(int h, int m) { return h * 60 + m; }
+
+    static IwTownSoundProfile Profile(bool chimeAt1800 = false, bool fiveAtDusk = false)
+    {
+        var p = ScriptableObject.CreateInstance<IwTownSoundProfile>();
+        Func<string, Vector2[], bool, IwTownSoundProfile.Species> sp = (id, act, hot) => new IwTownSoundProfile.Species
+        { id = id, clips = new[] { AudioClip.Make("bed_" + id, 30f) }, hotspotClip = hot ? AudioClip.Make("hot_" + id, 20f) : null, activity = act, baseDb = -24f, atHotspots = hot };
+        var dusk = K(0, -80, M(17, 0), -80, M(18, 0), 0, M(19, 0), 0, M(19, 30), -80);
+        p.species = new[]
+        {
+            sp("aburazemi", K(0, -80, M(6, 0), -80, M(8, 0), 0, M(16, 0), 0, M(18, 30), -18, M(19, 0), -80), true),
+            sp("higurashi", K(0, -80, M(4, 20), -80, M(5, 0), 0, M(6, 0), -80, M(17, 0), -80, M(18, 10), 0, M(18, 50), 0, M(19, 30), -80), true),
+            sp("minmin", fiveAtDusk ? dusk : K(0, -80, M(7, 0), -80, M(10, 0), 0, M(15, 0), -80), false),
+            sp("tsuku", fiveAtDusk ? dusk : K(0, -80, M(12, 0), -80, M(15, 0), 0, M(17, 30), -80), false),
+            sp("extra", fiveAtDusk ? dusk : K(0, -80), false),
+        };
+        p.maxBedVoices = 4;
+        p.bellClip = AudioClip.Make("bell", 60f); p.bellTimes = new[] { M(6, 0), M(12, 0), M(18, 0) };
+        p.chimeClip = AudioClip.Make("chime", 90f); p.chimeTimes = chimeAt1800 ? new[] { M(18, 0) } : new[] { M(17, 0) };
+        return p;
+    }
+
+    static World Make(IwTownSoundProfile p, string timeName = "evening")
+    {
+        GameObject.All.Clear(); IwTownClock.Source = null; IwTownClock.Setter = null; Time.time = 100f;
+        var w = new World { p = p };
+        var rootGo = new GameObject("Audio"); var root = rootGo.AddComponent<FtfAudioRoot>();
+        root.groups["Beds"] = new UnityEngine.Audio.AudioMixerGroup { name = "Beds" }; root.groups["Positional"] = new UnityEngine.Audio.AudioMixerGroup { name = "Positional" };
+        var todGo = new GameObject("TimeOfDay"); var tod = todGo.AddComponent<IwTimeOfDay>(); tod.timeName = timeName;
+        var lis = new GameObject("AudioListener"); lis.AddComponent<AudioListener>(); w.listener = lis.transform;
+        var townGo = new GameObject("Town"); var sc = townGo.AddComponent<IwTownSoundscape>();
+        var bellGo = new GameObject("Bell_em_bell"); bellGo.transform.position = new Vector3(539f, 9f, 42f);
+        var near = new GameObject("Hotspot_near"); near.transform.position = new Vector3(10f, 0f, 0f);
+        var far = new GameObject("Hotspot_far"); far.transform.position = new Vector3(500f, 0f, 0f);
+        sc.profile = p; sc.audioRoot = root; sc.timeOfDay = tod; sc.listener = lis.transform; sc.bellAnchor = bellGo.transform;
+        sc.hotspotAnchors = new[] { near.transform, far.transform }; sc.bedPreset = ScriptableObject.CreateInstance<FtfAudioSourcePreset>();
+        var awake = typeof(IwTownSoundscape).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+        awake.Invoke(sc, null);
+        w.update = (Action)Delegate.CreateDelegate(typeof(Action), sc, typeof(IwTownSoundscape).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic));
+        w.sc = sc; w.bell = bellGo.GetComponent<AudioSource>(); w.spots = new[] { near.GetComponent<AudioSource>(), far.GetComponent<AudioSource>() };
+        foreach (var g in GameObject.All) if (g.name == "Chime") w.chime = g.GetComponent<AudioSource>();
+        return w;
+    }
+
+    static float gameMinutes;
+    static readonly Func<float> gameSource = () => gameMinutes;
+    static readonly Action<float> gameSetter = m => gameMinutes = m;
+
+    static int Main()
+    {
+        // ---- clock text
+        float m;
+        Check("TryParse 18:40", IwTownClock.TryParse("18:40", out m) && m == 1120f, F(m));
+        Check("TryParse 0600 / 6 / 24:00", IwTownClock.TryParse("0600", out m) && m == 360f && IwTownClock.TryParse("6", out m) && m == 360f && IwTownClock.TryParse("24:00", out m) && m == 1440f, F(m));
+        Check("TryParse rejects 25:00, 12:60, abc", !IwTownClock.TryParse("25:00", out m) && !IwTownClock.TryParse("12:60", out m) && !IwTownClock.TryParse("abc", out m), "");
+        Check("Format wraps (1440+65 -> 01:05, -10 -> 23:50)", IwTownClock.Format(1505f) == "01:05" && IwTownClock.Format(-10f) == "23:50", IwTownClock.Format(1505f) + " " + IwTownClock.Format(-10f));
+        Check("start times evening / night / day", IwTownClock.StartMinutesFor("evening") == 1120f && IwTownClock.StartMinutesFor("night") == 1410f && IwTownClock.StartMinutesFor("day") == 600f, "");
+
+        // ---- activity curve (linear in dB, wraps at 24:00)
+        var keys = K(M(4, 0), -80, M(5, 0), 0, M(19, 0), 0, M(20, 0), -80);
+        Check("activity midpoint 04:30 = -40 dB", Near(IwTownSoundProfile.ActivityDb(keys, M(4, 30)), -40, 1e-3), F(IwTownSoundProfile.ActivityDb(keys, M(4, 30))));
+        Check("activity plateau 12:00 = 0 dB", Near(IwTownSoundProfile.ActivityDb(keys, M(12, 0)), 0, 1e-3), F(IwTownSoundProfile.ActivityDb(keys, M(12, 0))));
+        Check("activity across midnight 02:00 = -80 (wrap segment 20:00 -> 04:00)", Near(IwTownSoundProfile.ActivityDb(keys, M(2, 0)), -80, 1e-3), F(IwTownSoundProfile.ActivityDb(keys, M(2, 0))));
+        var wrapKeys = K(M(1, 0), -20, M(23, 0), 0);
+        Check("activity wrap interpolation 00:00 = -10", Near(IwTownSoundProfile.ActivityDb(wrapKeys, 0f), -10, 1e-3), F(IwTownSoundProfile.ActivityDb(wrapKeys, 0f)));
+        var pr = Profile();
+        Check("higurashi leads at 18:30", pr.SpeciesDb(pr.species[1], M(18, 30), "evening") > pr.SpeciesDb(pr.species[0], M(18, 30), "evening"),
+              F(pr.SpeciesDb(pr.species[1], M(18, 30), "evening")) + " vs " + F(pr.SpeciesDb(pr.species[0], M(18, 30), "evening")));
+        Check("all silent at 03:00", Array.TrueForAll(pr.species, s => pr.SpeciesDb(s, M(3, 0), "evening") <= IwTownSoundProfile.SilentDb), "");
+
+        // ---- default clock: scene start + real time
+        var w = Make(Profile());
+        Check("default clock starts at the scene time (evening 18:40)", Near(IwTownClock.Minutes, 1120, 1e-3), F(IwTownClock.Minutes));
+        w.Run(60f);
+        Check("default clock runs at real time (60 s = 1 min)", Near(IwTownClock.Minutes, 1121, 0.01), F(IwTownClock.Minutes));
+        Check("18:40 load: the 18:00 bell (60 s clip) is not replayed", w.bell.plays == 0, "plays " + w.bell.plays);
+
+        // ---- crossing while playing: bell from 0
+        w = Make(Profile());
+        IwTownClock.Set(M(18, 0) - 10f / 60f); w.Run(15f);
+        Check("bell crossing 18:00: plays once", w.bell.plays == 1 && w.bell.isPlaying, "plays " + w.bell.plays);
+        Check("bell crossing starts at offset 0 (time ~5 s after 5 s)", Near(w.bell.time, 5.0, 0.35), F(w.bell.time));
+        Check("chime silent at 18:00", !w.chime.isPlaying, "");
+        w.Run(60f);
+        Check("bell ended, voice freed", !w.bell.isPlaying, "");
+        IwTownClock.Set(M(18, 0) - 2f / 60f); w.Run(5f);
+        Check("jump back re-arms: bell plays again", w.bell.plays == 2 && w.bell.isPlaying, "plays " + w.bell.plays);
+
+        // ---- jump into the window: seek
+        w = Make(Profile());
+        IwTownClock.Set(M(18, 0) + 0.5f); w.Run(0.5f);
+        Check("jump to 18:00:30 seeks the bell to ~30 s", w.bell.isPlaying && Near(w.bell.time, 30.5, 0.4), F(w.bell.time));
+        IwTownClock.Set(M(18, 0) + 0.75f); w.Run(0.3f);
+        Check("jump within the window re-seeks the playing bell (~45 s)", w.bell.isPlaying && Near(w.bell.time, 45.3, 0.4) && w.bell.plays == 1, F(w.bell.time) + " plays " + w.bell.plays);
+        IwTownClock.Set(M(18, 10)); w.Run(1f);
+        Check("jump past the window fades the bell out", !w.bell.isPlaying, F(w.bell.volume));
+
+        // ---- jump far past: no replay
+        w = Make(Profile());
+        IwTownClock.Set(M(18, 10)); w.Run(2f);
+        Check("jump to 18:10 does not replay the bell", w.bell.plays == 0, "plays " + w.bell.plays);
+
+        // ---- one event voice: bell and chime both at 18:00
+        w = Make(Profile(chimeAt1800: true));
+        IwTownClock.Set(M(18, 0) - 5f / 60f); w.Run(10f);
+        Check("one event voice: only one of bell / chime plays", (w.bell.isPlaying ? 1 : 0) + (w.chime.isPlaying ? 1 : 0) == 1, "bell " + w.bell.isPlaying + " chime " + w.chime.isPlaying);
+        w.Run(56f);
+        Check("the waiting event seeks into its own window after the first ends (chime ~61 s)", w.chime.isPlaying && Near(w.chime.time, 61, 1.0), F(w.chime.time));
+
+        // ---- cicadas, caps, hotspots, stop at zero
+        w = Make(Profile(fiveAtDusk: true));
+        IwTownClock.Set(M(18, 30)); w.Run(5f);
+        Check("18:30: higurashi bed playing", w.Bed("higurashi").isPlaying, F(w.Bed("higurashi").volume));
+        Check("bed cap 4 with 5 species active", w.maxBeds <= 4 && w.PlayingBeds() == 4, "max " + w.maxBeds + ", now " + w.PlayingBeds());
+        Check("near hotspot (10 m) plays, far one (500 m > 120 m) stopped", w.spots[0].isPlaying && !w.spots[1].isPlaying, w.spots[0].isPlaying + "/" + w.spots[1].isPlaying);
+        Check("near hotspot plays a hotspot species (higurashi, loudest)", w.spots[0].clip != null && w.spots[0].clip.name == "hot_higurashi", w.spots[0].clip != null ? w.spots[0].clip.name : "null");
+        w.sc.PlayBell(); w.Run(1f);
+        Check("voice cap 7 (4 beds + hotspots + event)", w.maxVoices <= IwTownSoundscape.MaxVoices, "max " + w.maxVoices);
+        Check("PlannedMaxVoices = 4 + 2 + 1", IwTownSoundscape.PlannedMaxVoices(w.p, 2) == 7, IwTownSoundscape.PlannedMaxVoices(w.p, 2).ToString());
+        w.sc.SetCicadasSuppressed(true, 1f); w.Run(3f);
+        Check("suppressed: every cicada source stopped (voice freed)", w.PlayingCicadas() == 0, w.PlayingCicadas().ToString());
+        Check("suppressed: the bell still plays", w.bell.isPlaying, "");
+        w.sc.SetCicadasSuppressed(false, 1f); w.Run(3f);
+        Check("released: beds back", w.PlayingBeds() == 4, w.PlayingBeds().ToString());
+        IwTownClock.Set(M(3, 0)); w.Run(5f);
+        Check("03:00: every cicada source stopped (gain 0 = Stop)", w.PlayingCicadas() == 0, w.PlayingCicadas().ToString());
+
+        // ---- installed (game) clock
+        w = Make(Profile());
+        gameMinutes = 1440f + 1100f; IwTownClock.Source = gameSource; IwTownClock.Setter = gameSetter;
+        IwTownClock.SetTimeOfDay(M(6, 0));
+        Check("installed setter: SetTimeOfDay keeps the day", gameMinutes == 1440f + 360f, F(gameMinutes));
+        gameMinutes = 1440f + M(18, 0) - 0.05f; w.Run(0.5f);
+        for (int i = 0; i < 300; i++) { gameMinutes += 0.02f / 60f; w.Run(0.02f); }     // 6 s: crosses 18:00 3 s in
+        Check("installed clock past midnight (day 2) crosses 18:00: bell", w.bell.plays == 1 && w.bell.isPlaying, "plays " + w.bell.plays);
+        IwTownClock.Uninstall(() => 0f);
+        Check("Uninstall with another delegate keeps the installed clock", IwTownClock.Installed, "");
+        IwTownClock.Uninstall(gameSource);
+        Check("Uninstall with the installed delegate removes it", !IwTownClock.Installed && IwTownClock.Setter == null, "");
+
+        // ---- no allocation per frame (PLAN performance rules), incl. 4 Hz ticks, beds, hotspots and an event playing
+        w = Make(Profile(fiveAtDusk: true));
+        gameMinutes = M(18, 0) - 0.1f; IwTownClock.Source = gameSource; IwTownClock.Setter = gameSetter;
+        w.Run(2f);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 2000; i++)
+        {
+            gameMinutes += 0.02f / 60f; Time.time += 0.02f; Time.unscaledDeltaTime = 0.02f;
+            foreach (var g in GameObject.All) { var s = g.GetComponent<AudioSource>(); if (s != null) s.Advance(0.02f); }
+            w.update();
+        }
+        long allocBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        // the loop's own foreach over List<GameObject> / List<Component> uses struct enumerators: no allocation from the harness
+        Check("zero managed allocation over 2000 frames (beds, hotspots, bell crossing)", allocBytes == 0 && w.bell.plays == 1, allocBytes + " bytes, bell plays " + w.bell.plays);
+        Check("event log off: no rows", FtfAudioEventLog.rows == 0, FtfAudioEventLog.rows.ToString());
+
+        Console.WriteLine("town_audio tests: " + (checks - fails) + " / " + checks + " PASS");
+        return fails == 0 ? 0 : 1;
+    }
+}

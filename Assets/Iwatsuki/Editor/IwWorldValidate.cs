@@ -7,6 +7,8 @@
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
 //   build settings: both world scenes listed and enabled, after the Look Lab scenes
+//   town audio (phase T): one IwTownSoundscape, mixer groups Beds / Positional, profile clips present, hotspots = layout cicadas
+//   emitters, bell anchor at em_bell, no listener or spatializer under it, voice cap 7 (CheckTown)
 // Entry: Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
 using System;
 using System.Collections.Generic;
@@ -182,12 +184,64 @@ namespace Iwatsuki.EditorTools
             if (L != null)
                 foreach (var route in L.WalkRoutes()) CheckRoute(n, route.Key, route.Value);
 
+            CheckTown(n, L);
+
             // ---- materials
             int defaultMats = 0, nullMats = 0;
             foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 foreach (var m in r.sharedMaterials) { if (m == null) nullMats++; else if (m.name.StartsWith("Default-")) defaultMats++; }
             if (nullMats + defaultMats > 0) Warn(n + nullMats + " empty and " + defaultMats + " default material slots");
         }
+        /// <summary>Town sound layer (phase T, Design/TownAudio/PLAN.md): exactly one IwTownSoundscape under IwatsukiRuntime/Audio, a profile
+        /// with every clip present, routed to the Beds / Positional groups of the scene's mixer, a bell anchor at em_bell, one hotspot per
+        /// layout `cicadas` emitter (max 2), no AudioListener under it (audio rule 3), no AudioSource with a spatializer, voice cap 7.</summary>
+        static void CheckTown(string n, IwLayout L)
+        {
+            var all = UnityEngine.Object.FindObjectsByType<IwTownSoundscape>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Check(n + "exactly one IwTownSoundscape", all.Length == 1, all.Length);
+            if (all.Length != 1) return;
+            var sc = all[0];
+            var parent = sc.transform.parent;
+            Check(n + "town under IwatsukiRuntime/Audio", parent != null && parent.name == "Audio" && parent.parent != null && parent.parent.name == IwWorldBuilder.RuntimeRootName,
+                  parent == null ? "root" : parent.name);
+            Check(n + "town no AudioListener under it (audio rule 3)", sc.GetComponentsInChildren<AudioListener>(true).Length == 0, sc.GetComponentsInChildren<AudioListener>(true).Length);
+            int spat = 0; foreach (var a in sc.GetComponentsInChildren<AudioSource>(true)) if (a.spatialize) spat++;
+            Check(n + "town no spatializer (audio rule 8)", spat == 0, spat);
+            var root = sc.audioRoot;
+            Check(n + "town mixer groups " + sc.bedsGroup + " / " + sc.positionalGroup,
+                  root != null && root.mixer != null && root.Group(sc.bedsGroup) != null && root.Group(sc.positionalGroup) != null && root.Group(sc.bedsGroup).name == sc.bedsGroup && root.Group(sc.positionalGroup).name == sc.positionalGroup,
+                  root == null ? "no FtfAudioRoot" : root.mixer == null ? "no mixer" : "checked");
+            Check(n + "town Bed2D preset", sc.bedPreset != null, sc.bedPreset != null ? sc.bedPreset.name : "null");
+            Check(n + "town listener wired", sc.listener != null && sc.listener.GetComponent<AudioListener>() != null, sc.listener != null ? sc.listener.name : "null");
+            var p = sc.profile;
+            Check(n + "town profile", p != null, p != null ? p.name + (p.placeholder ? " [placeholder data]" : "") : "null");
+            int hs = sc.hotspotAnchors != null ? sc.hotspotAnchors.Count(t => t != null) : 0;
+            int voices = IwTownSoundscape.PlannedMaxVoices(p, hs);
+            Check(n + "town voices <= " + IwTownSoundscape.MaxVoices, voices <= IwTownSoundscape.MaxVoices, voices);
+            if (L != null)
+            {
+                int cic = L.EmittersOf("cicadas").Count, bells = L.EmittersOf("bell").Count;
+                Check(n + "town hotspots = layout cicadas emitters (max " + IwWorldBuilder.MaxTownHotspots + ")", hs == Mathf.Min(cic, IwWorldBuilder.MaxTownHotspots), hs + " of " + cic);
+                Check(n + "town bell anchor at the layout bell emitter", bells == 0 ? sc.bellAnchor == null : sc.bellAnchor != null && (sc.bellAnchor.position - L.EmittersOf("bell")[0].pos).magnitude < 0.01f,
+                      sc.bellAnchor != null ? sc.bellAnchor.name : "none");
+            }
+            if (p == null) return;
+            int missing = 0, total = 0;
+            var names = new List<string>();
+            foreach (var sp in p.species ?? new IwTownSoundProfile.Species[0])
+            {
+                if (sp == null) continue;
+                total++; if (!sp.HasClip) { missing++; names.Add(sp.id); }
+                if (sp.atHotspots && sp.HotspotClip == null) Warn(n + "town species " + sp.id + " may play at hotspots but has no clip");
+            }
+            total += 2;
+            if (p.bellClip == null) { missing++; names.Add("bell"); }
+            if (p.chimeClip == null) { missing++; names.Add("chime"); }
+            Check(n + "town clips present", missing == 0, (total - missing) + " of " + total + (missing > 0 ? ", missing: " + string.Join(", ", names.ToArray()) : ""));
+            if (p.bellTimes == null || p.bellTimes.Length == 0) Warn(n + "town: no bell times");
+            if (p.chimeTimes == null || p.chimeTimes.Length == 0) Warn(n + "town: no chime times");
+        }
+
         /// <summary>Walkability of one layout walk route: ground every 2 m, steps, boundary crossings, and a CharacterController-sized capsule
         /// sweep (radius 0.3, height 1.8, lifted 0.35 m over the ground for kerbs) whose every blocking hit is a FAIL (fix 2026-12-09: kit
         /// bounding boxes made invisible walls under signal arms). Hits on near-horizontal surfaces (ground, steps, kerb tops) are ignored.</summary>
