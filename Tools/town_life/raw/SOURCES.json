@@ -258,5 +258,31 @@
   "bytes": 17418,
   "sha256": "6b02d7a823dba5904629ba7eb6f1b3393e0551ec43188ca39ae4f4c253edef8d",
   "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "crossingbell_freesound_650317.ogg",
+  "source": "freesound",
+  "id": 650317,
+  "page": "https://freesound.org/s/650317/",
+  "title": "Japanese Railway Level Crossing Electronic Beeping Loop.",
+  "author": "JotrainG",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/650/650317_14219512-hq.ogg",
+  "bytes": 47819,
+  "sha256": "09182cb3b0c6e157b9ca0653f96563b9a38d6987cfc23948d7698811d1f70f2a",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M4 trains)"
+ },
+ {
+  "file": "trainpass_freesound_798831.ogg",
+  "source": "freesound",
+  "id": 798831,
+  "page": "https://freesound.org/s/798831/",
+  "title": "passing train",
+  "author": "rthijs",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/798/798831_6803900-hq.ogg",
+  "bytes": 734724,
+  "sha256": "a0c5a3528fc2ef592710a002accbaf230f494ca427dcf05bd6e099a9ea471344",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M4 trains)"
  }
 ]

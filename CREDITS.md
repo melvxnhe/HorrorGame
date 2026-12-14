@@ -190,6 +190,18 @@ Clips processed by `Tools/town_life/traffic_audio.py` into `Assets/Iwatsuki/Audi
 | JM_TRANSPORT_EXT_Horn 01a - Car_Short_Mini Countryman.wav, Freesound sound 436589 (`Tools/town_life/raw/horn_freesound_436589.ogg`) | https://freesound.org/s/436589/ | Julien_Matthey (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Horn |
 | Bicycle ring bell, Freesound sound 405572 (see the M2 table above) | https://freesound.org/s/405572/ | lechufly (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Bell |
 
+## Audio and models (Living Iwatsuki M4, trains and level crossing)
+
+Clips processed by `Tools/town_life/train_audio.py` into `Assets/Iwatsuki/Audio/Trains/` (outdoor filter, looped, levelled). Raw files and sha256 in `Tools/town_life/raw/SOURCES.json`. Downloaded 2026-12-14 as Freesound HQ previews; licence read on each sound page.
+
+| Asset | Source | Author | Licence | Used for |
+|---|---|---|---|---|
+| Japanese Railway Level Crossing Electronic Beeping Loop., Freesound sound 650317 (`Tools/town_life/raw/crossingbell_freesound_650317.ogg`) | https://freesound.org/s/650317/ | JotrainG (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Crossing_Bell (the bell of the P6 level crossing) |
+| passing train, Freesound sound 798831 (`Tools/town_life/raw/trainpass_freesound_798831.ogg`) | https://freesound.org/s/798831/ | rthijs (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Train_Roll (wheel-rail roll, 15.0-21.5 s, looped) |
+| Train_Motor, Train_Clack, Train_Squeal, Train_Horn | own synthesis, `Tools/town_life/train_audio.py` (seeded, deterministic) | this project | own work | inverter whine, flangeway clatter, brake squeal, air horn |
+| Train cars (two front types, middle car, pantograph car), crossing barrier with separate arm, train-direction arrows | own geometry, `Tools/world/trains/trains_build.py` (bpy) | this project | own work | `Assets/Iwatsuki/Art/Trains/` (no operator name, logo or number, W§5a) |
+| Weekday timetable of Iwatsuki station (times only, facts) | NAVITIME, Tobu Urban Park Line Iwatsuki, weekday timetable read 2026-12-14 | - | facts (departure / arrival minutes), not copied text | `Assets/Iwatsuki/Layout/iwatsuki_trains.json` via `Tools/world/trains/timetable.py` |
+
 ## Not used / forbidden
 
 - Anything from the Fears to Fathom games: game assets, code, logo, texts, extracted fonts (CLAUDE.md rule 5).

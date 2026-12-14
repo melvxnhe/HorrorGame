@@ -54,16 +54,31 @@ namespace Iwatsuki
         void Show(int phase)
         {
             shownPhase = phase;
-            var byRenderer = new Dictionary<Renderer, Material[]>();
-            foreach (var s in slots)
+            if (cache == null) BuildCache();
+            for (int i = 0; i < slots.Count; i++)
             {
+                var s = slots[i];
                 if (s.renderer == null) continue;
-                Material[] mats;
-                if (!byRenderer.TryGetValue(s.renderer, out mats)) { mats = s.renderer.sharedMaterials; byRenderer[s.renderer] = mats; }
+                var mats = cache[slotRenderer[i]];
                 bool lit = phase >= 0 && (s.left == (phase == 0));
                 if (s.index >= 0 && s.index < mats.Length) mats[s.index] = lit ? s.on : s.off;
             }
-            foreach (var kv in byRenderer) kv.Key.sharedMaterials = kv.Value;
+            for (int r = 0; r < cache.Length; r++) renderers[r].sharedMaterials = cache[r];   // Living Iwatsuki M4: no allocation per flash
+        }
+
+        Material[][] cache; Renderer[] renderers; int[] slotRenderer;
+        void BuildCache()
+        {
+            var rs = new List<Renderer>(); slotRenderer = new int[slots.Count];
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var r = slots[i].renderer;
+                if (r == null) { slotRenderer[i] = -1; continue; }
+                int k = rs.IndexOf(r); if (k < 0) { k = rs.Count; rs.Add(r); }
+                slotRenderer[i] = k;
+            }
+            renderers = rs.ToArray(); cache = new Material[renderers.Length][];
+            for (int r = 0; r < renderers.Length; r++) cache[r] = renderers[r].sharedMaterials;
         }
     }
 }

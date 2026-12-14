@@ -421,7 +421,7 @@ namespace Iwatsuki.EditorTools
             m.SetColor("_EmissionColor", emission);
             var tex = src.GetTexture("_MainTex");
             if (tex != null) m.SetTexture("_EmissionMap", tex);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;          // not EmissiveIsBlack: the Standard shader GUI reads that as "emission off" (TL M4 fix)
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
@@ -449,7 +449,7 @@ namespace Iwatsuki.EditorTools
             var brake = LampMat("IW_Car_TailLamp", "Brake", new Color(2.2f, 0.1f, 0.06f));
             var headOff = TlMat("IW_Car_Headlamp"); var tailOff = TlMat("IW_Car_TailLamp");
             var ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
-            ind.EnableKeyword("_EMISSION"); ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            ind.EnableKeyword("_EMISSION"); ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             var beamMat = FxMat("TL_HeadBeam", new Color(0.5f, 0.48f, 0.42f, 0.06f));
             var glowMat = FxMat("TL_RoadGlow", new Color(0.5f, 0.47f, 0.4f, 0.16f));
             var beamMesh = BeamMesh(); var glowMesh = GlowMesh(); var indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");

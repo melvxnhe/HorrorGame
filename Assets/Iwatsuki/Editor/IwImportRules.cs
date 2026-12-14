@@ -34,8 +34,8 @@ namespace Iwatsuki.EditorTools
             string file = Path.GetFileNameWithoutExtension(assetPath);
             if (assetPath.Replace('\\', '/').Contains("/Kit/Cafe_") && !file.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
                 mi.generateSecondaryUV = false;
-            // Living Iwatsuki traffic (TL M3): moving vehicles are probe-lit, never lightmapped
-            if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/")) mi.generateSecondaryUV = false;
+            // Living Iwatsuki traffic (TL M3) and trains (TL M4): moving vehicles are probe-lit, never lightmapped
+            if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/") || assetPath.Replace('\\', '/').Contains("/Art/Trains/")) mi.generateSecondaryUV = false;
         }
 
         public static void ApplyModel(ModelImporter mi, bool readable)

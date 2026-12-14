@@ -108,6 +108,8 @@ namespace Iwatsuki
                     Print("town                       town sound state: clock, voices, gains");
                     Print("beats [off|on]             place beats: list with cooldowns, or turn them off / on");
                     Print("beat <id>                  play a place beat now (no zone, window or cooldown test)");
+                    Print("trains                     trains in the world, crossing state, the next bells");
+                    Print("train east|west [5]        send a train through now (5 = a 5-car set)");
                     Print("clear                      clear this log");
                     Print("quit                       close the game");
                     break;
@@ -183,6 +185,19 @@ namespace Iwatsuki
                         Print(string.Format(CultureInfo.InvariantCulture, "{0,-16} {1,-8} {2}-{3}  cooldown {4:F0} s{5}", bdef.id, bdef.category,
                             bdef.window.Length > 0 ? bdef.window[0] : "", bdef.window.Length > 1 ? bdef.window[1] : "", bd.CooldownLeft(bi), bd.Playing(bi) ? "  playing" : ""));
                     }
+                    break;
+                case "trains": case "train":
+                    var tsys = IwTrainSystem.Current;
+                    if (tsys == null) { Print("no trains in this scene"); break; }
+                    if (verb == "train")
+                    {
+                        if (arg != "east" && arg != "west") { Print("Use: train east | west [5]"); break; }
+                        bool five = parts.Length > 2 && parts[2] == "5";
+                        tsys.ForceTrain(arg == "east" ? 0 : 1, five ? 1 : 0, false);
+                        Print((five ? "5-car " : "6-car ") + arg + "bound train coming (enters the line in 2 s)");
+                        break;
+                    }
+                    foreach (var tl in tsys.Describe().Split('\n')) Print(tl);
                     break;
                 case "clear": log.Clear(); break;
                 case "quit": case "exit": Application.Quit(); break;

@@ -138,6 +138,7 @@ namespace Iwatsuki
         {
             if (!active || Suppressed) return true;
             var ts = IwTownSoundscape.Current; if (ts != null && ts.EventPlaying) return true;
+            var lc = IwLevelCrossing.Current; if (lc != null && lc.BellOn) return true;   // M4: no beat over the crossing bell (voice budget)
             var ar = FtfAudioRoot.Current; if (ar != null && !string.IsNullOrEmpty(ar.ActiveSnapshot) && ar.ActiveSnapshot != "Play") return true;
             return false;
         }

@@ -360,9 +360,11 @@ namespace Iwatsuki
             if (voiceTimer <= 0f)
             {
                 voiceTimer = 0.25f;
-                // the LoopVoices nearest vehicles within VoiceRange keep or get a voice
+                // the LoopVoices nearest vehicles within VoiceRange keep or get a voice (only 2 while a train is near: voice budget, TL-20)
+                int active = IwTrainSystem.TrainNear ? 2 : LoopVoices;
                 for (int k = 0; k < LoopVoices; k++)
                 {
+                    if (k >= active) { want[k] = -1; continue; }
                     int best = -1; float bd = VoiceRange * VoiceRange;
                     for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
                     {
