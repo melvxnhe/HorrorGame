@@ -239,7 +239,55 @@ namespace Iwatsuki.EditorTools
             src.rolloffMode = AudioRolloffMode.Logarithmic; src.minDistance = 6f; src.maxDistance = 300f; src.volume = 0.9f;
             lc.bell = src;
             Check(res, "trains: crossing bell clip", src.clip != null, src.clip != null ? src.clip.name : "missing");
+            BuildCrossingWorks(res, go.transform, sys);
             return lc;
+        }
+
+        /// <summary>Review M5 / TL-23: the crossing is closed to road users (TL-14, bnd_crossing is the edge of the world), but its arms now
+        /// rise between trains, so the closure has to be visible: a row of three works barriers (flasher lamps) on each side of the tracks,
+        /// just outside the arms and in front of the boundary line, and a 通行止め stand on the near side. Kit prefabs, not static (they were
+        /// not in the bake; light probes light them), rebuilt with the Trains object.</summary>
+        static void BuildCrossingWorks(Result res, Transform parent, IwTrainSystem sys)
+        {
+            var w = new GameObject("WorksClosure").transform; w.SetParent(parent, false);
+            Func<string, GameObject> kit = n => AssetDatabase.LoadAssetAtPath<GameObject>(IwWorldConfig.KitPrefabDir + "/" + n + ".prefab");
+            var barrier = kit("Prop_RoadworksBarrier"); var sign = kit("Prop_RoadworksSign");
+            Check(res, "trains: works closure kit prefabs (Prop_RoadworksBarrier, Prop_RoadworksSign)", barrier != null && sign != null, (barrier != null) + "/" + (sign != null));
+            if (barrier == null || sign == null) return;
+            var n = new Vector2(-sys.lineU.y, sys.lineU.x);              // +n: the far (north-west) side, -n: the core side
+            int placed = 0;
+            Action<GameObject, string, float, float, int> put = (pf, id, ds, lat, side) =>
+            {
+                var p2 = sys.lineA + sys.lineU * (sys.sCrossing + ds) + n * lat;
+                float y = GroundHit(p2);
+                var face = side < 0 ? -n : n;                              // the front looks away from the tracks
+                float facing = Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg;
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(pf, w);
+                PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                g.name = id;
+                g.transform.SetPositionAndRotation(new Vector3(p2.x, float.IsInfinity(y) ? 0f : y, p2.y), Quaternion.Euler(0f, IwWorldConfig.KitRootYaw(facing), 0f));
+                foreach (var t in g.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+                foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes; }
+                placed++;
+            };
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = -1; i <= 1; i++) put(barrier, "TL_WorksBarrier_" + (side < 0 ? "near" : "far") + "_" + (i + 1), i * 2.35f, side * 5.2f, side);
+            put(sign, "TL_WorksSign_near", 0f, -3.9f, -1);
+            Check(res, "trains: works closure at the crossing (6 barriers, 1 sign)", placed == 7, placed + " placed");
+        }
+
+        /// <summary>Highest upward chunk surface under (x, z) below 2 m (road, pavement, crossing deck), or -infinity.</summary>
+        static float GroundHit(Vector2 p)
+        {
+            float best = float.NegativeInfinity;
+            foreach (var h in Physics.RaycastAll(new Vector3(p.x, 2f, p.y), Vector3.down, 5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.normal.y < 0.5f || h.collider is CharacterController) continue;
+                var t = h.collider.transform; bool chunk = false;
+                while (t != null) { if (t.name == "Chunks") { chunk = true; break; } t = t.parent; }
+                if (chunk && h.point.y > best) best = h.point.y;
+            }
+            return best;
         }
 
         /// <summary>Replaces child `name` of a kit instance by a fresh, unpacked copy of `model` in the frame of the instance's "Model"
@@ -360,6 +408,9 @@ namespace Iwatsuki.EditorTools
                     var ci = J.O(cars, name);
                     if (model == null || ci == null) { Check(res, "trains: model " + name, false, "missing FBX or Trains.json entry"); continue; }
                     var root = new GameObject(name);
+                    try
+                    {
+                    root.layer = VehicleLayer();      // review M5: vehicles on their own layer (BUILD_PROMPT 7.2)
                     var rig = root.AddComponent<IwTrainCar>();
                     rig.cab = J.B(ci, "cab"); rig.wheelRadius = J.F(ci, "wheelRadius", 0.43f);
                     var wrap = new GameObject("Model").transform; wrap.SetParent(root.transform, false);
@@ -456,8 +507,9 @@ namespace Iwatsuki.EditorTools
                     var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
                     foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                     var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrainGenDir + "/" + name + ".prefab");
-                    UnityEngine.Object.DestroyImmediate(root);
                     Check(res, "trains: prefab " + name, prefab != null && (!rig.cab || sets.Count > 0), pivots.Count + " wheelsets, " + sets.Count + " lamp renderers");
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(root); }      // never leave the temporary object in the open scene
                 }
             AssetDatabase.SaveAssets();
         }

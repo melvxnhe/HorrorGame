@@ -4,7 +4,7 @@
 //     trip end, connectors join two lanes;
 //   * a queue forms at a red light (nobody past the stop line, no overlaps) and clears on green;
 //   * at a 止まれ line every car comes to a full stop first;
-//   * a car brakes for the player standing in its lane, never overlaps the capsule, and taps the horn after 3 s;
+//   * a car brakes for the player standing in its lane, never overlaps the capsule, and taps the horn after 6 s (TL-23: Japanese drivers wait);
 //   * 20 minutes of busy town (signals cycling, vehicles respawned): no two vehicles overlap, no two vehicles on crossing connectors at
 //     once, nobody stuck for good, trips keep finishing;
 //   * no allocation per step after warm-up.
@@ -253,7 +253,7 @@ namespace Iwatsuki.EditorTools
                 }
                 Check("player: " + type + " stops before the player and never touches", f.v < 0.05f && minClear > 0.15f,
                       "speed " + f.v.ToString("0.00") + ", min clearance " + minClear.ToString("0.00") + " m, stopped after " + stoppedAt.ToString("0.0") + " s");
-                Check("player: " + type + " sounds its horn (bicycle: bell) once after 3 s, then waits 10 s", horns >= 1 && horns <= 3, horns + " taps in 25 s");
+                Check("player: " + type + " sounds its horn (bicycle: bell) once after 6 s, then waits 10 s", horns >= 1 && horns <= 3, horns + " taps in 25 s");
                 // the player steps aside: the vehicle drives on
                 sim.player = p + IwTrafficSim.Left(d) * 6f;
                 float s0 = f.s;

@@ -11,6 +11,9 @@
 // Crossing (national standard numbers, PLAN "Real-world facts"): the bell and lamps start BellLead s before the front reaches the
 // crossing; the arms start down LowerStart s after the bell and are down LowerEnd s after it (eased); when the rear has cleared, the
 // bell stops and the arms rise over RiseTime s. If the next train's bell would start before the arms are up again, they stay down.
+// Cancelled trains (HoldNext) are left out of the closures, the arrows and Existing, so no bell rings for a train that never comes
+// (review M5). Forced trains (ForceTrain) are placed so that their bell still leads by BellLead and they queue behind the trains of
+// their direction.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,7 +22,9 @@ namespace Iwatsuki
 {
     public class IwTrainPlan
     {
-        public const float VMax = 16.7f, Accel = 0.611f, Brake = 0.97f, Emergency = 1.4f;
+        // 80 km/h line speed, 2.2 km/h/s from the platform, 2.7 km/h/s service braking (review M5: a departure is still accelerating at the
+        // crossing, an arrival starts braking about 330 m out; TL-23)
+        public const float VMax = 22.2f, Accel = 0.611f, Brake = 0.75f, Emergency = 1.4f;
         public const float BellLead = 35f, LowerStart = 6f, LowerEnd = 15f, RiseTime = 6f, IslandHalf = 4.2f, ExistMargin = 150f;
         public const float CarLength = 20f;
         public const int MaxForced = 4;
@@ -34,6 +39,7 @@ namespace Iwatsuki
             public float tBell, tHit, tClear;
             public int source;            // index into the day's list (copies share it); -1 forced
             public bool empty;            // forced trains: the story asked for an empty one
+            public bool cancelled;        // HoldNext: this train does not run (no bell, no closure, never shown)
         }
 
         public struct Closure { public float start, end; }
@@ -41,8 +47,9 @@ namespace Iwatsuki
         public float sPlatform, sCrossing, lineLength, dwell = 30f;
         public Train[] trains = new Train[0];          // sorted by tEnter
         public Closure[] closures = new Closure[0];    // merged bell windows, sorted
-        int[] byBell = new int[0];                     // train indices sorted by tBell
+        int[] byBell = new int[0];                     // indices of the trains that run, sorted by tBell
         readonly List<Train> forced = new List<Train>();
+        readonly List<Vector3> cancelKeys = new List<Vector3>();   // (dir, source, tA) of cancelled trains
 
         // ------------------------------------------------------------------------------------------------ profile
         static float AccelDist(float tau) { float ta = VMax / Accel; return tau <= ta ? 0.5f * Accel * tau * tau : 0.5f * VMax * ta + VMax * (tau - ta); }
@@ -112,10 +119,18 @@ namespace Iwatsuki
                     list.Add(tr);
                 }
             list.AddRange(forced);
+            for (int i = 0; i < list.Count; i++)
+            {
+                var tr = list[i];
+                tr.cancelled = false;
+                foreach (var c in cancelKeys) if ((int)c.x == tr.dir && (int)c.y == tr.source && Mathf.Abs(c.z - tr.tA) < 0.5f) tr.cancelled = true;
+                list[i] = tr;
+            }
             list.Sort((p, q) => p.tEnter.CompareTo(q.tEnter));
             trains = list.ToArray();
-            byBell = new int[trains.Length];
-            for (int i = 0; i < byBell.Length; i++) byBell[i] = i;
+            var run = new List<int>(trains.Length);
+            for (int i = 0; i < trains.Length; i++) if (!trains[i].cancelled) run.Add(i);
+            byBell = run.ToArray();
             Array.Sort(byBell, (p, q) => trains[p].tBell.CompareTo(trains[q].tBell));
             var cl = new List<Closure>();
             foreach (int i in byBell)
@@ -133,18 +148,72 @@ namespace Iwatsuki
 
         IList<Vector3> lastDay;
 
-        /// <summary>Adds a train that reaches the crossing area soon (story API). Rebuilds the plan (allocates once).</summary>
-        public void Force(int dir, int consist, bool empty, float now)
+        /// <summary>Adds a train of direction dir (story API) and rebuilds the plan (allocates once). It enters the world line about 2 s from
+        /// now, later when needed so that its bell still starts BellLead s before it reaches the crossing (a westbound bell starts about
+        /// 14 s before the train enters), and later again so it follows every train of its direction that is in the world then (5 s apart;
+        /// busyUntil = when the train now running in that direction leaves, delay included). Returns its tEnter.</summary>
+        public float Force(int dir, int consist, bool empty, float now, float busyUntil = float.MinValue)
         {
             if (forced.Count >= MaxForced) forced.RemoveAt(0);
             var tr = new Train { dir = dir, consist = consist, source = -1, empty = empty, length = CarLength * (consist == 1 ? 5 : 6) };
-            // place it so that it enters the world 2 s from now
             if (dir == 0) { tr.tD = 0f; tr.tA = -dwell; } else { tr.tA = 0f; tr.tD = dwell; }
             Fill(ref tr);
-            float shift = now + 2f - tr.tEnter;
-            tr.tA += shift; tr.tD += shift; Fill(ref tr);
+            float shift = Mathf.Max(now + 2f - tr.tEnter, now + 0.5f - tr.tBell);
+            Move(ref tr, shift);
+            const float gap = 5f;
+            for (int iter = 0; iter < 64; iter++)
+            {
+                float need = tr.tEnter;
+                if (busyUntil + gap > need) need = busyUntil + gap;
+                for (int i = 0; i < trains.Length; i++)
+                {
+                    var o = trains[i];
+                    if (o.dir != dir || o.cancelled) continue;
+                    if (o.tEnter < tr.tExit + gap && tr.tEnter < o.tExit + gap) need = Mathf.Max(need, o.tExit + gap);
+                }
+                if (need <= tr.tEnter + 1e-3f) break;
+                Move(ref tr, need - tr.tEnter);
+            }
             forced.Add(tr);
             if (lastDay != null) Build(lastDay);
+            return tr.tEnter;
+        }
+
+        void Move(ref Train tr, float shift) { tr.tA += shift; tr.tD += shift; Fill(ref tr); }
+
+        /// <summary>HoldNext (story API): the next train of direction dir that has not entered the world and whose bell has not started
+        /// does not run. Rebuilds the plan (allocates once). Returns the cancelled train's tA, or NaN when there is none.</summary>
+        public float Cancel(int dir, float now)
+        {
+            int best = -1;
+            for (int i = 0; i < trains.Length; i++)
+            {
+                var o = trains[i];
+                if (o.dir != dir || o.cancelled || o.tEnter <= now || o.tBell <= now) continue;
+                if (best < 0 || o.tEnter < trains[best].tEnter) best = i;
+            }
+            if (best < 0) return float.NaN;
+            var b = trains[best];
+            cancelKeys.Add(new Vector3(b.dir, b.source, b.tA));
+            if (cancelKeys.Count > 64) cancelKeys.RemoveAt(0);
+            if (lastDay != null) Build(lastDay);
+            return b.tA;
+        }
+
+        /// <summary>The clock wrapped past midnight (shift -86400) or back: forced trains and cancellations move with it (the day's own
+        /// trains have copies of the day before and after). Rebuilds the plan.</summary>
+        public void ShiftDay(float shift)
+        {
+            for (int i = 0; i < forced.Count; i++) { var f = forced[i]; Move(ref f, shift); forced[i] = f; }
+            for (int i = 0; i < cancelKeys.Count; i++) { var c = cancelKeys[i]; c.z += shift; cancelKeys[i] = c; }
+            if (lastDay != null) Build(lastDay);
+        }
+
+        /// <summary>Index of the train with this direction, source and arrival (after a rebuild re-sorted the plan), or -1.</summary>
+        public int Find(int dir, int source, float tA)
+        {
+            for (int i = 0; i < trains.Length; i++) if (trains[i].dir == dir && trains[i].source == source && Mathf.Abs(trains[i].tA - tA) < 0.01f) return i;
+            return -1;
         }
 
         // ------------------------------------------------------------------------------------------------ queries
@@ -172,25 +241,42 @@ namespace Iwatsuki
 
         public static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
 
-        /// <summary>Direction arrows: a train of that direction is between its bell and its clearing.</summary>
+        /// <summary>Direction arrows: a train of that direction is between its bell and its clearing. In the few seconds between two
+        /// trains of one merged closure (the first has cleared, the second's bell has not started) the next train's arrow is lit, as the
+        /// crossing still rings for it.</summary>
         public void Arrows(float t, out bool east, out bool west)
         {
             east = west = false;
-            int lo = 0, hi = byBell.Length - 1, r = -1;
-            while (lo <= hi) { int m = (lo + hi) >> 1; if (trains[byBell[m]].tBell <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+            int r = LastBellAtOrBefore(t);
             for (int k = r; k >= 0 && k > r - 8; k--)
             {
                 var tr = trains[byBell[k]];
                 if (t < tr.tClear) { if (tr.dir == 0) east = true; else west = true; }
             }
+            if (east || west || r + 1 >= byBell.Length) return;
+            int c = LastClosureAtOrBefore(t);
+            if (c < 0 || t >= closures[c].end) return;
+            var nx = trains[byBell[r + 1]];
+            if (nx.tBell <= closures[c].end) { if (nx.dir == 0) east = true; else west = true; }
         }
+
+        int LastBellAtOrBefore(float t)
+        {
+            int lo = 0, hi = byBell.Length - 1, r = -1;
+            while (lo <= hi) { int m = (lo + hi) >> 1; if (trains[byBell[m]].tBell <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+            return r;
+        }
+
+        /// <summary>Bells (running trains, by tBell) in (from, to]: index range [first, end) into BellTrain. No allocation.</summary>
+        public void BellsBetween(float from, float to, out int first, out int end) { first = LastBellAtOrBefore(from) + 1; end = LastBellAtOrBefore(to) + 1; }
+        public Train BellTrain(int i) { return trains[byBell[i]]; }
 
         /// <summary>Index of the train of direction dir that exists at t (the latest to enter), or -1.</summary>
         public int Existing(int dir, float t)
         {
             int lo = 0, hi = trains.Length - 1, r = -1;
             while (lo <= hi) { int m = (lo + hi) >> 1; if (trains[m].tEnter <= t) { r = m; lo = m + 1; } else hi = m - 1; }
-            for (int k = r; k >= 0 && k > r - 16; k--) if (trains[k].dir == dir && t < trains[k].tExit) return k;
+            for (int k = r; k >= 0 && k > r - 16; k--) if (trains[k].dir == dir && !trains[k].cancelled && t < trains[k].tExit) return k;
             return -1;
         }
     }

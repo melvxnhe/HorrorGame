@@ -5,11 +5,15 @@
 //     clock: high 17:00-19:30, medium to 21:00, low to 23:30, sparse to 01:00, near zero to 05:00, then the day curve;
 //   * spawning in a bubble round the player: only out of the camera frustum and farther than 60 m (35 m in a parking lot, 25 m in the
 //     first seconds), never farther than 200 m; despawning out of view beyond 230 m, at trip ends (lots, TL-7) and dead ends;
-//   * pools per vehicle type, pre-warmed in Awake (no Instantiate during play), random paint per car at pool time;
-//   * drawing: transform, wheel spin, brake pitch, lamps (headlights from 18:50 to 05:00), indicators at 1.5 Hz, bicycle legs,
-//     beams + road glow at night within 90 m, riders hidden beyond 60 m on Low;
-//   * sound: 4 looping voices (the nearest vehicles within 70 m win; pitch and level from speed) + 1 one-shot voice (horn, bell),
-//     preset Vehicle3D (Doppler 1, min 7 m) on the Positional group;
+//   * pools per vehicle type, pre-warmed in Awake (no Instantiate during play), a random paint each time a pooled car is spawned;
+//   * drawing: transform, wheel spin, brake pitch, lamps (each driver switches on between 18:20 and 18:38, sunset is 18:31 on 15 Aug in
+//     Saitama, and off between 05:00 and 05:15; review M5), indicators at 1.5 Hz, bicycle legs, beams + road glow at night within 90 m,
+//     riders hidden beyond 60 m on Low; beyond 260 m a vehicle is simulated only and its GameObject is off (back on within 250 m);
+//   * sound: 3 engine loop voices (the nearest vehicles within 70 m win; pitch and level from speed; a third of the ordinary cars are
+//     hybrids, nearly silent below 20 km/h) + 1 road voice (tyre roll of the nearest vehicle that is moving faster than 3 m/s) + 1
+//     one-shot voice (horn, bell; one per frame, no Doppler), preset Vehicle3D (Doppler 1, min 7 m) on the Positional group; a voice
+//     that moves to another vehicle, and every voice after a listener jump, plays at Doppler 0 for 2 frames (S§10.2); while a train
+//     is near only 1 engine loop + the one-shot voice (TL-20);
 //   * the CPU time sits in IwPerf slot Traffic (budget 0.6 ms), no allocation per frame.
 // Iwatsuki never references Game: the game pushes the player (Player), the quality (Quality) and Suppressed in through statics.
 using System;
@@ -23,8 +27,10 @@ namespace Iwatsuki
     {
         public static readonly int[] CapByQuality = { 8, 16, 24 };
         public const float ObonFactor = 0.8f, SpawnMin = 60f, SpawnMinLot = 35f, SpawnMinStart = 25f, SpawnMax = 200f, DespawnFar = 230f;
-        public const float HeadlightsOn = 18 * 60 + 50, HeadlightsOff = 5 * 60, FxRange = 90f, RiderRangeLow = 60f, VoiceRange = 70f;
-        public const int LoopVoices = 4;
+        public const float HeadlightsFrom = 18 * 60 + 20, HeadlightsSpread = 18f, HeadlightsOffFrom = 5 * 60, HeadlightsOffSpread = 15f;
+        public const float FxRange = 90f, RiderRangeLow = 60f, VoiceRange = 70f, DrawRange = 260f, DrawBack = 250f;
+        public const float HybridShare = 0.35f, HybridQuietBelow = 5.5f, RoadFrom = 3f, RoadFull = 11f, RoadRange = 45f;
+        public const int LoopVoices = 3;
 
         /// <summary>Town life quality from the game's options (0 Low, 1 Medium, 2 High; default Medium).</summary>
         public static int Quality = 1;
@@ -55,6 +61,8 @@ namespace Iwatsuki
         public AudioMixerGroup group;
         public FtfAudioSourcePreset vehiclePreset;
         public AudioClip horn, bell;
+        [Tooltip("Tyre roll on asphalt (own synthesis), played by the road voice at the nearest moving vehicle.")] public AudioClip road;
+        public float roadGain = 1f;
         public uint seed = 20260815;
         [Tooltip("Tests: no spawning by the system (they spawn by hand).")] public bool manualSpawn;
 
@@ -71,9 +79,14 @@ namespace Iwatsuki
         AudioSource[] voices;
         int[] voiceVeh;
         float[] voiceGain;
-        AudioSource oneShot;
+        AudioSource oneShot, roadVoice;
+        int roadVeh = -1;
+        float roadGainNow;
+        IwDopplerGuard guard;                 // loop voices 0..LoopVoices-1, then the road voice
         float[] lastS;
         int[] lastSeg;
+        float[] lampOn, lampOff;              // per sim vehicle: when this driver switches the lamps on / off (minute of day)
+        bool[] hybrid;
 
         void Awake()
         {
@@ -84,6 +97,7 @@ namespace Iwatsuki
             if (signals != null) Sim.Light = signals.Light;
             objOf = new IwVehicleRig[IwTrafficSim.MaxVehicles];
             lastS = new float[IwTrafficSim.MaxVehicles]; lastSeg = new int[IwTrafficSim.MaxVehicles];
+            lampOn = new float[IwTrafficSim.MaxVehicles]; lampOff = new float[IwTrafficSim.MaxVehicles]; hybrid = new bool[IwTrafficSim.MaxVehicles];
             var rnd = new System.Random((int)seed);
             pool = new IwVehicleRig[IwTrafficSim.TypeCount][];
             poolFree = new int[IwTrafficSim.TypeCount];
@@ -114,6 +128,9 @@ namespace Iwatsuki
         }
 
         void OnDestroy() { if (Current == this) Current = null; }
+        void OnEnable() { FtfListenerFollower.ListenerTeleported += OnTeleport; }
+        void OnDisable() { FtfListenerFollower.ListenerTeleported -= OnTeleport; }
+        void OnTeleport() { if (guard != null) guard.JumpAll(); }
 
         static int Pick(System.Random r, float[] w, int n)
         {
@@ -139,6 +156,15 @@ namespace Iwatsuki
             oneShot = o.AddComponent<AudioSource>();
             if (vehiclePreset != null) vehiclePreset.Apply(oneShot); else { oneShot.spatialBlend = 1f; oneShot.minDistance = 7f; }
             oneShot.outputAudioMixerGroup = group; oneShot.playOnAwake = false; oneShot.loop = false;
+            oneShot.dopplerLevel = 0f;          // it hops to whichever vehicle sounds its horn; horn taps come from vehicles that stand
+            var rg = new GameObject("TrafficRoad"); rg.transform.SetParent(transform, false);
+            roadVoice = rg.AddComponent<AudioSource>();
+            if (vehiclePreset != null) vehiclePreset.Apply(roadVoice); else { roadVoice.spatialBlend = 1f; roadVoice.minDistance = 7f; roadVoice.maxDistance = 500f; roadVoice.dopplerLevel = 1f; }
+            roadVoice.outputAudioMixerGroup = group; roadVoice.playOnAwake = false; roadVoice.loop = true; roadVoice.volume = 0f; roadVoice.clip = road;
+            var all = new AudioSource[LoopVoices + 1];
+            for (int i = 0; i < LoopVoices; i++) all[i] = voices[i];
+            all[LoopVoices] = roadVoice;
+            guard = new IwDopplerGuard(all);
         }
 
         // ------------------------------------------------------------------------------------------------ density
@@ -276,10 +302,11 @@ namespace Iwatsuki
             else if (r < bikes + scooters) t = (int)IwTrafficSim.VType.Scooter;
             else
             {
-                // cars: kei about half (Saitama mix), minivans and hatchbacks, a few kei vans / trucks (fewer in the evening)
+                // cars: on the wide roads about 4 in 10 are kei class (Saitama has fewer kei cars than the national mix, review M5),
+                // the rest minivans and hatchbacks; the narrow kei-only lanes (TL-5) only take kei bodies
                 float c = Sim.Rand01();
                 if (box == TlBox.Kei) t = c < 0.4f ? 0 : c < 0.75f ? 1 : c < 0.9f ? 2 : 3;
-                else t = c < 0.25f ? 0 : c < 0.45f ? 1 : c < 0.52f ? 2 : c < 0.57f ? 3 : c < 0.8f ? 4 : 5;
+                else t = c < 0.18f ? 0 : c < 0.30f ? 1 : c < 0.35f ? 2 : c < 0.39f ? 3 : c < 0.72f ? 4 : 5;
             }
             if (poolFree[t] > 0) return t;
             for (int i = 0; i < 6; i++) if (poolFree[i] > 0 && IwTrafficSim.Fits((IwTrafficSim.VType)i, box)) return i;
@@ -295,6 +322,12 @@ namespace Iwatsuki
             pool[t][poolFree[t]] = null;
             objOf[f.index] = rig;
             rig.lampState = -1; rig.indState = -2;
+            // a fresh paint each time the pooled body is used (no allocation: the rig keeps its material arrays), the driver's habits
+            var e = types[t];
+            if (e != null && e.paints.Length > 0) rig.ApplyPaint(e.paints[PickW(e.paintWeights, e.paints.Length)]);
+            lampOn[f.index] = HeadlightsFrom + Sim.Rand01() * HeadlightsSpread;
+            lampOff[f.index] = HeadlightsOffFrom + Sim.Rand01() * HeadlightsOffSpread;
+            hybrid[f.index] = (f.type == IwTrafficSim.VType.Minivan || f.type == IwTrafficSim.VType.Hatch) && Sim.Rand01() < HybridShare;
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
             lastS[f.index] = f.s; lastSeg[f.index] = f.seg;
@@ -312,16 +345,28 @@ namespace Iwatsuki
                 pool[t][poolFree[t]++] = rig;
             }
             for (int i = 0; i < LoopVoices; i++) if (voiceVeh[i] == f.index) { voiceVeh[i] = -1; voices[i].Stop(); voiceGain[i] = 0f; }
+            if (roadVeh == f.index) { roadVeh = -1; roadGainNow = 0f; roadVoice.volume = 0f; }
             Sim.Despawn(f);
         }
 
         public IwVehicleRig RigOf(IwTrafficSim.Veh f) { return objOf[f.index]; }
 
+        int PickW(float[] w, int n)
+        {
+            if (w == null || w.Length != n) return (int)(Sim.NextRand() % (uint)n);
+            float sum = 0f; for (int i = 0; i < n; i++) sum += w[i];
+            float x = Sim.Rand01() * sum;
+            for (int i = 0; i < n; i++) { if (x < w[i]) return i; x -= w[i]; }
+            return n - 1;
+        }
+
+        /// <summary>The vehicle's lamps are on at this minute of the day (its own switch-on time at dusk, off after dawn).</summary>
+        public bool LampsOn(IwTrafficSim.Veh f, float minuteOfDay) { return minuteOfDay >= lampOn[f.index] || minuteOfDay < lampOff[f.index]; }
+
         // ------------------------------------------------------------------------------------------------ drawing
         void Draw(float dt)
         {
             float m = IwTownClock.MinuteOfDay;
-            bool lightsOn = m >= HeadlightsOn || m < HeadlightsOff;
             bool blink = (Time.time * 1.5f) % 1f < 0.5f;
             for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
             {
@@ -332,7 +377,11 @@ namespace Iwatsuki
                 // travelled distance (segment changes: the new s plus what was left of the old)
                 float ds = f.seg == lastSeg[i] ? f.s - lastS[i] : Mathf.Max(0f, f.v * dt);
                 lastS[i] = f.s; lastSeg[i] = f.seg;
-                if (d > 260f) continue;                       // far: simulated only
+                // far: simulated only, the GameObject off (a car that drove away in view must not freeze there); back on within 250 m
+                bool shown = rig.gameObject.activeSelf;
+                if (shown && d > DrawRange) { rig.gameObject.SetActive(false); continue; }
+                if (!shown) { if (d > DrawBack) continue; rig.gameObject.SetActive(true); rig.lampState = -1; rig.indState = -2; }
+                bool lightsOn = LampsOn(f, m);
                 var rot = Quaternion.LookRotation(f.fwd, Vector3.up);
                 if (rig.body != null)
                 {
@@ -360,8 +409,8 @@ namespace Iwatsuki
             if (voiceTimer <= 0f)
             {
                 voiceTimer = 0.25f;
-                // the LoopVoices nearest vehicles within VoiceRange keep or get a voice (only 2 while a train is near: voice budget, TL-20)
-                int active = IwTrainSystem.TrainNear ? 2 : LoopVoices;
+                // the LoopVoices nearest vehicles within VoiceRange keep or get a voice (only 1 while a train is near: voice budget, TL-20)
+                int active = IwTrainSystem.TrainNear ? 1 : LoopVoices;
                 for (int k = 0; k < LoopVoices; k++)
                 {
                     if (k >= active) { want[k] = -1; continue; }
@@ -394,15 +443,40 @@ namespace Iwatsuki
                         bool has = false;
                         for (int q = 0; q < LoopVoices; q++) if (voiceVeh[q] == cand) has = true;
                         if (has) continue;
-                        var e = types[(int)Sim.V[cand].type];
+                        var cf = Sim.V[cand];
+                        var e = types[(int)cf.type];
                         voiceVeh[k] = cand; voiceGain[k] = 0f;
+                        guard.Jump(k);                                          // the voice hops to another vehicle: no Doppler sweep
+                        voices[k].transform.position = cf.pos + Vector3.up * 0.6f;
                         voices[k].clip = e.loop; voices[k].volume = 0f;
                         voices[k].time = (cand * 1.37f) % Mathf.Max(0.1f, e.loop.length);
                         voices[k].Play();
                         break;
                     }
                 }
+                // the road voice: tyre roll of the nearest vehicle moving faster than RoadFrom within RoadRange (off while a train is near)
+                int rbest = -1; float rbd = RoadRange * RoadRange;
+                if (road != null && !IwTrainSystem.TrainNear)
+                    for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+                    {
+                        var f = Sim.V[i];
+                        if (!f.active || f.spec.twoWheeler || f.v < RoadFrom) continue;
+                        var dd = f.pos - viewPos; dd.y = 0f;
+                        float q = dd.sqrMagnitude;
+                        if (q < rbd) { rbd = q; rbest = i; }
+                    }
+                if (rbest != roadVeh && (roadVeh < 0 || roadGainNow < 0.02f || rbest < 0))
+                {
+                    if (rbest >= 0 && roadVeh != rbest)
+                    {
+                        guard.Jump(LoopVoices);
+                        roadVoice.transform.position = Sim.V[rbest].pos + Vector3.up * 0.3f;
+                        if (!roadVoice.isPlaying) { roadVoice.time = (rbest * 2.11f) % Mathf.Max(0.1f, road.length); roadVoice.Play(); }
+                    }
+                    roadVeh = rbest;
+                }
             }
+            guard.Tick();
             for (int k = 0; k < LoopVoices; k++)
             {
                 int vi = voiceVeh[k];
@@ -416,12 +490,29 @@ namespace Iwatsuki
                 var e = types[(int)f.type];
                 float sp = Mathf.Clamp01(f.v / 12f);
                 float level = f.type == IwTrafficSim.VType.Bicycle ? (f.a <= 0.05f && f.v > 1f ? 1f : 0f) : 0.35f + 0.65f * sp;
+                if (hybrid[vi]) level *= f.v < HybridQuietBelow ? 0.2f : 0.6f;     // hybrids: electric at town speed, the engine cuts in above
                 src.volume = e.loopGain * level * voiceGain[k];
                 src.pitch = Mathf.Lerp(e.pitchIdle, e.pitchFast, sp);
                 src.transform.position = f.pos + Vector3.up * 0.6f;
                 if (voiceGain[k] <= 0f && !wanted) { voiceVeh[k] = -1; src.Stop(); }
             }
-            // horn taps and bells
+            // road voice level: tyre roll grows with speed (none below RoadFrom, full from RoadFull), fades in / out over 0.5 s
+            float rTarget = 0f;
+            if (roadVeh >= 0)
+            {
+                var f = Sim.V[roadVeh];
+                if (!f.active) roadVeh = -1;
+                else
+                {
+                    rTarget = Mathf.Clamp01((f.v - RoadFrom) / (RoadFull - RoadFrom));
+                    roadVoice.transform.position = f.pos + Vector3.up * 0.3f;
+                    roadVoice.pitch = 0.85f + 0.3f * Mathf.Clamp01(f.v / 14f);
+                }
+            }
+            roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
+            roadVoice.volume = roadGain * roadGainNow;
+            if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
+            // horn taps and bells: at most one per frame on the one-shot voice
             for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
             {
                 var f = Sim.V[i];
@@ -431,6 +522,7 @@ namespace Iwatsuki
                 oneShot.transform.position = f.pos + Vector3.up * 0.8f;
                 oneShot.PlayOneShot(clip, 1f);
                 HornCount++;
+                break;
             }
         }
 

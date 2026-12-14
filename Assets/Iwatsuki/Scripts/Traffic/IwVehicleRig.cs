@@ -44,9 +44,17 @@ namespace Iwatsuki
         [NonSerialized] public bool fxOn, ridersOn = true;
         [NonSerialized] public int poolType = -1;
         [NonSerialized] public Vector3[] hipLocal;
+        [NonSerialized] Material[][] paintArr;     // per paint slot: its renderer's material array (shared by slots of one renderer)
 
         public void Init()
         {
+            paintArr = new Material[paint.Length][];
+            for (int i = 0; i < paint.Length; i++)
+            {
+                var r = paint[i].renderer; if (r == null) continue;
+                for (int j = 0; j < i; j++) if (paint[j].renderer == r && paintArr[j] != null) { paintArr[i] = paintArr[j]; break; }
+                if (paintArr[i] == null) paintArr[i] = r.sharedMaterials;
+            }
             if (thigh != null && thigh.Length > 0)
             {
                 hipLocal = new Vector3[thigh.Length];
@@ -54,18 +62,21 @@ namespace Iwatsuki
             }
         }
 
-        /// <summary>Paints the body (cars, scooters): every paint slot, including the copies inside the lamp state arrays.</summary>
+        /// <summary>Paints the body (cars, scooters): every paint slot, including the copies inside the lamp state arrays. No allocation after
+        /// Init (the system repaints a pooled car each time it is spawned, review M5).</summary>
         public void ApplyPaint(Material m)
         {
             if (m == null) return;
-            foreach (var p in paint)
+            if (paintArr == null || paintArr.Length != paint.Length) Init();
+            for (int i = 0; i < paint.Length; i++)
             {
-                if (p.renderer == null) continue;
+                var p = paint[i];
+                if (p.renderer == null || paintArr[i] == null) continue;
                 bool inLamps = false;
                 foreach (var l in lamps) if (l.renderer == p.renderer) inLamps = true;
                 if (inLamps) continue;
-                var arr = p.renderer.sharedMaterials;
-                if (p.index < arr.Length) { arr[p.index] = m; p.renderer.sharedMaterials = arr; }
+                var arr = paintArr[i];
+                if (p.index < arr.Length && arr[p.index] != m) { arr[p.index] = m; p.renderer.sharedMaterials = arr; }
             }
             foreach (var l in lamps)
                 foreach (int i in l.paintSlots)

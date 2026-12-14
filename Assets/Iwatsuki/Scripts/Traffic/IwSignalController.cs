@@ -1,7 +1,8 @@
 // IwSignalController.cs  -  the traffic signals at P1 and P7 (Living Iwatsuki M3, BUILD_PROMPT.md 7.2). Cycles every signal's phases from
 // the lane graph (main road green 35 s, amber 3 s, all red 2 s, side road green 20-25 s, amber 3 s, all red 2 s; P7 offset 17 s) and swaps
 // the lens materials of the signal heads (IW_Signal_Green|Amber|Red_On|Off, IW_PedSignal_Red|Green_On|Off, the IwCrossingSignal
-// pattern: material swap, no light). Pedestrian heads of a group show green with that group's vehicles and flash for the last 6 s.
+// pattern: material swap, no light). Pedestrian heads of a group show green with that group's vehicles, flash for 6 s and turn red
+// PedEarlySeconds before the vehicles' amber (Japanese timing: the walkers' red comes first; review M5, TL-23).
 // Vehicles read Light(signal, group). Clock: Time.time (game time; a pause stops the cycle). No allocation per frame: the material
 // arrays per renderer and state are made once in Awake.
 using System;
@@ -13,7 +14,7 @@ namespace Iwatsuki
     [DisallowMultipleComponent]
     public class IwSignalController : MonoBehaviour
     {
-        public const float PedFlashSeconds = 6f, PedFlashHalf = 0.5f;
+        public const float PedFlashSeconds = 6f, PedFlashHalf = 0.5f, PedEarlySeconds = 4f;
 
         [Serializable]
         public struct Lens
@@ -108,11 +109,18 @@ namespace Iwatsuki
             if (p < 0) return 0;
             var ph = graph.signals[sig].phases[p];
             if (ph.group != group || ph.light != 0) return 0;
-            if (left > PedFlashSeconds) return 1;
-            return Mathf.FloorToInt(left / PedFlashHalf) % 2 == 1 ? 1 : 2;
+            float walk = left - PedEarlySeconds;                       // the walkers' phase ends before the vehicles' green does
+            if (walk <= 0f) return 0;
+            if (walk > PedFlashSeconds) return 1;
+            return Mathf.FloorToInt(walk / PedFlashHalf) % 2 == 1 ? 1 : 2;
         }
 
         void Update()
+        {
+            using (IwPerf.Scope(IwPerf.Slot.Traffic)) Tick();       // counted with the traffic (review M5)
+        }
+
+        void Tick()
         {
             if (graph == null || rends == null) return;
             float t = Clock;

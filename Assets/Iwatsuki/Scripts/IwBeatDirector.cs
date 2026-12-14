@@ -5,7 +5,11 @@
 // keeps per-beat cooldowns, at most one new beat per minGap..maxGap seconds, never the same category twice in a row, the least
 // recently used variation, and a small pool of 3D sources on the Positional mixer group (no occlusion: the clips are already filtered).
 // Quiet rules: nothing starts while the town bell / chime plays, while the mixer is not in its Play snapshot (PreScare, Death, Menu), or
-// while Suppressed is set (the game pushes it during story scenes). A looping beat (TV, voices) plays minSeconds..maxSeconds and fades.
+// while Suppressed is set (the game pushes it during story scenes); running loops fade out then. The level-crossing bell only keeps new
+// beats from starting while the listener is within bellQuietRange of the crossing, and stops nothing (review M5). Voice budget (TL-20):
+// 3 beat voices, 2 while the crossing bell rings, 1 while a train is near; a voice over the cap fades out (the farthest first).
+// A looping beat (TV, voices) starts loopLeadMeters before its zone with a loopFadeIn s fade-in (so it is already on when the player
+// comes into earshot), plays minSeconds..maxSeconds, keeps going while the listener stays near (up to loopMaxSeconds), then fades.
 // TV beats with visual "tv_flicker" drive a flicker quad (IwBeatFlicker) at dusk and night. Zero allocations after Awake.
 // Dev console: beats, beat <id>, beats off|on (IwDevConsole).
 using System;
@@ -16,7 +20,12 @@ using UnityEngine.Audio;
 namespace Iwatsuki
 {
     [Serializable] public class BeatFile { public int version; public bool placeholder; public string note; public BeatGlobal global = new BeatGlobal(); public BeatDef[] beats = new BeatDef[0]; }
-    [Serializable] public class BeatGlobal { public float minGapSeconds = 20f, maxGapSeconds = 40f, checkHz = 5f; public int voices = 3; public float minDistance = 2f, maxDistance = 30f; }
+    [Serializable]
+    public class BeatGlobal
+    {
+        public float minGapSeconds = 20f, maxGapSeconds = 40f, checkHz = 5f; public int voices = 3; public float minDistance = 2f, maxDistance = 30f;
+        public float loopLeadMeters = 10f, loopFadeIn = 2.5f, loopMaxSeconds = 180f, bellQuietRange = 80f;
+    }
     [Serializable] public class BeatZone { public float x, z, radius = 15f; }
     [Serializable] public class BeatVar { public string clip; public float db; }
     [Serializable]
@@ -59,7 +68,8 @@ namespace Iwatsuki
         BeatDef[] defs = new BeatDef[0];
         float[] lastFired, winStart, winEnd, gainOf;
         int[] lastVar;
-        AudioClip[][] varClips; float[][] varGain;
+        AudioClip[][] varClips; float[][] varGain, varUsed;
+        Vector3 lastPos; bool hasPos;
         bool[] inScene, wasInside;
         Vector3[] emitterPos;
         IwBeatFlicker[] flickerOf;
@@ -68,7 +78,7 @@ namespace Iwatsuki
         string lastCategory = "";
         System.Random rng;
 
-        sealed class Voice { public AudioSource src; public int beat = -1; public float endAt, fade = 1f; public bool stopping; }
+        sealed class Voice { public AudioSource src; public int beat = -1, variation; public float endAt, startedAt, fade = 1f; public bool stopping; }
 
         void Awake()
         {
@@ -100,7 +110,7 @@ namespace Iwatsuki
             defs = File.beats ?? new BeatDef[0];
             int n = defs.Length;
             lastFired = new float[n]; winStart = new float[n]; winEnd = new float[n]; gainOf = new float[n]; lastVar = new int[n];
-            varClips = new AudioClip[n][]; varGain = new float[n][]; inScene = new bool[n]; wasInside = new bool[n]; emitterPos = new Vector3[n];
+            varClips = new AudioClip[n][]; varGain = new float[n][]; varUsed = new float[n][]; inScene = new bool[n]; wasInside = new bool[n]; emitterPos = new Vector3[n];
             flickerOf = new IwBeatFlicker[n];
             var byName = new Dictionary<string, AudioClip>();
             foreach (var c in clips) if (c != null) byName[c.name] = c;
@@ -114,7 +124,8 @@ namespace Iwatsuki
                 inScene[i] = d.scenes == null || d.scenes.Length == 0 || Array.IndexOf(d.scenes, sceneKey) >= 0;
                 var e = d.emitter; emitterPos[i] = e != null && e.Length >= 3 ? new Vector3(e[0], e[1], e[2]) : Vector3.zero;
                 int vn = d.variations != null ? d.variations.Length : 0;
-                varClips[i] = new AudioClip[vn]; varGain[i] = new float[vn];
+                varClips[i] = new AudioClip[vn]; varGain[i] = new float[vn]; varUsed[i] = new float[vn];
+                for (int k = 0; k < vn; k++) varUsed[i][k] = -1e9f;
                 for (int k = 0; k < vn; k++) { AudioClip c; byName.TryGetValue(d.variations[k].clip ?? "", out c); varClips[i][k] = c; varGain[i][k] = Mathf.Pow(10f, d.variations[k].db / 20f); }
                 foreach (var f in flickers) if (f != null && f.beatId == d.id) flickerOf[i] = f;
             }
@@ -134,13 +145,31 @@ namespace Iwatsuki
         /// <summary>True when the beat's clock window contains the minute of day (windows may cross midnight).</summary>
         public static bool InWindow(float m, float a, float b) { return a <= b ? m >= a && m < b : m >= a || m < b; }
 
+        /// <summary>Hard quiet: nothing starts and running loops fade out (story scenes, the town bell / chime, a non-Play snapshot).</summary>
         bool Quiet()
         {
             if (!active || Suppressed) return true;
             var ts = IwTownSoundscape.Current; if (ts != null && ts.EventPlaying) return true;
-            var lc = IwLevelCrossing.Current; if (lc != null && lc.BellOn) return true;   // M4: no beat over the crossing bell (voice budget)
             var ar = FtfAudioRoot.Current; if (ar != null && !string.IsNullOrEmpty(ar.ActiveSnapshot) && ar.ActiveSnapshot != "Play") return true;
             return false;
+        }
+
+        /// <summary>Soft quiet: the level-crossing bell rings near the listener; nothing new starts, nothing is stopped.</summary>
+        bool BellNear(Vector3 pos)
+        {
+            var lc = IwLevelCrossing.Current;
+            if (lc == null || !lc.BellOn) return false;
+            var bp = lc.bell != null ? lc.bell.transform.position : lc.transform.position;
+            float dx = pos.x - bp.x, dz = pos.z - bp.z, r = File.global.bellQuietRange;
+            return dx * dx + dz * dz < r * r;
+        }
+
+        /// <summary>Beat voices allowed now (TL-20 voice budget: 3, 2 while the crossing bell rings, 1 while a train is near).</summary>
+        public int VoiceCap()
+        {
+            if (IwTrainSystem.TrainNear) return 1;
+            var lc = IwLevelCrossing.Current;
+            return lc != null && lc.BellOn ? 2 : voices.Length;
         }
 
         void Update()
@@ -154,7 +183,8 @@ namespace Iwatsuki
                 if (checkT < 1f / hz) return;
                 checkT = 0f;
                 if (listener == null) return;
-                Check(listener.position, IwTownClock.MinuteOfDay, Quiet());
+                var lp = listener.position;
+                Check(lp, IwTownClock.MinuteOfDay, Quiet() || BellNear(lp));
             }
         }
 
@@ -162,14 +192,16 @@ namespace Iwatsuki
         public int Check(Vector3 pos, float minuteOfDay, bool quiet)
         {
             int fired = -1;
+            lastPos = pos; hasPos = true;
+            bool full = Playing() >= VoiceCap();
             for (int i = 0; i < defs.Length; i++)
             {
                 var z = defs[i].zone; if (z == null) continue;
-                float dx = pos.x - z.x, dz = pos.z - z.z;
-                bool inside = dx * dx + dz * dz <= z.radius * z.radius;
+                float dx = pos.x - z.x, dz = pos.z - z.z, r = ZoneRadius(i);
+                bool inside = dx * dx + dz * dz <= r * r;
                 bool entered = inside && !wasInside[i];
                 wasInside[i] = inside;
-                if (!entered || fired >= 0 || quiet || now < nextAllowed) continue;
+                if (!entered || fired >= 0 || quiet || full || now < nextAllowed) continue;
                 if (!Eligible(i, minuteOfDay)) continue;
                 if (rng.NextDouble() > defs[i].chance) { lastFired[i] = now - defs[i].cooldownSeconds * 0.5f; continue; }   // a miss rests half a cooldown
                 if (Fire(i)) fired = i;
@@ -188,16 +220,25 @@ namespace Iwatsuki
         {
             if (i < 0 || i >= defs.Length) return false;
             int vn = varClips[i].Length; if (vn == 0) return false;
-            int k = vn == 1 ? 0 : (lastVar[i] + 1 + rng.Next(vn - 1)) % vn;       // never the last one again (LRU for 2-3 variations)
+            // the least recently used variation (ties, e.g. never used yet: random among them)
+            int k = 0; float oldest = float.MaxValue; int ties = 0;
+            for (int q = 0; q < vn; q++)
+            {
+                float u = varUsed[i][q];
+                if (u < oldest - 1e-3f) { oldest = u; k = q; ties = 1; }
+                else if (Mathf.Abs(u - oldest) <= 1e-3f && rng.Next(++ties) == 0) k = q;
+            }
             var clip = varClips[i][k]; if (clip == null) return false;
             var v = FreeVoice(); if (v == null) return false;
             v.src.transform.position = emitterPos[i];
-            v.src.clip = clip; v.src.loop = defs[i].loop; v.src.volume = varGain[i][k]; v.fade = 1f; v.stopping = false; v.beat = i;
+            bool loop = defs[i].loop;
+            v.fade = loop ? 0f : 1f;                                                   // loops fade in (review M5)
+            v.src.clip = clip; v.src.loop = loop; v.src.volume = varGain[i][k] * v.fade; v.stopping = false; v.beat = i; v.variation = k; v.startedAt = now;
             float len = defs[i].loop ? Mathf.Lerp(defs[i].minSeconds, Mathf.Max(defs[i].minSeconds, defs[i].maxSeconds), (float)rng.NextDouble()) : clip.length;
             v.endAt = now + Mathf.Max(1f, len);
             if (defs[i].loop) v.src.time = (float)rng.NextDouble() * Mathf.Max(0f, clip.length - 1f);
             v.src.Play();
-            lastVar[i] = k; lastFired[i] = now; lastCategory = defs[i].category ?? "";
+            lastVar[i] = k; varUsed[i][k] = now; lastFired[i] = now; lastCategory = defs[i].category ?? "";
             nextAllowed = now + Mathf.Lerp(File.global.minGapSeconds, File.global.maxGapSeconds, (float)rng.NextDouble());
             if (flickerOf[i] != null) flickerOf[i].SetOn(true);
             var h = BeatFired; if (h != null) h(defs[i].id, defs[i].flag ?? "");
@@ -206,14 +247,20 @@ namespace Iwatsuki
 
         public int IndexOf(string id) { for (int i = 0; i < defs.Length; i++) if (defs[i].id == id) return i; return -1; }
         public BeatDef Def(int i) { return defs[i]; }
+        public int LastVariation(int i) { return lastVar[i]; }
         public float CooldownLeft(int i) { return Mathf.Max(0f, defs[i].cooldownSeconds - (now - lastFired[i])); }
         public bool Playing(int i) { foreach (var v in voices) if (v.beat == i && v.src.isPlaying) return true; return false; }
         /// <summary>Test hook: advance the director's own clock (seconds) without playing audio frames.</summary>
         public void Advance(float seconds) { now += seconds; TickVoices(0f); }
 
+        /// <summary>The zone radius that starts beat i: loops start loopLeadMeters early (they fade in), one-shots at the zone.</summary>
+        float ZoneRadius(int i) { var z = defs[i].zone; return z.radius + (defs[i].loop ? File.global.loopLeadMeters : 0f); }
+
+        int Playing() { int n = 0; foreach (var v in voices) if (v.beat >= 0 && !v.stopping) n++; return n; }
+
         Voice FreeVoice()
         {
-            foreach (var v in voices) if (!v.src.isPlaying) return v;
+            foreach (var v in voices) if (!v.src.isPlaying) { if (v.beat >= 0) End(v); return v; }   // End: a TV flicker never stays on
             return null;
         }
 
@@ -221,19 +268,48 @@ namespace Iwatsuki
         {
             bool quiet = Quiet();
             for (int f = 0; f < flickers.Length; f++) if (flickers[f] != null && flickers[f].On) flickers[f].Tick(dt);
+            // over the voice cap (a train came near, the crossing bell started): the farthest running beats fade out
+            int over = Playing() - VoiceCap();
+            while (over > 0)
+            {
+                Voice far = null; float fd = -1f;
+                foreach (var v in voices)
+                {
+                    if (v.beat < 0 || v.stopping) continue;
+                    float d = hasPos ? (v.src.transform.position - lastPos).sqrMagnitude : 0f;
+                    if (d > fd) { fd = d; far = v; }
+                }
+                if (far == null) break;
+                far.stopping = true; over--;
+            }
             foreach (var v in voices)
             {
                 if (v.beat < 0) continue;
-                if (!v.src.isPlaying && !v.stopping && !defs[v.beat].loop) { End(v); continue; }
-                if (!v.stopping && (now >= v.endAt || (quiet && defs[v.beat].loop))) v.stopping = true;
+                int i = v.beat;
+                if (!v.src.isPlaying && !v.stopping && !defs[i].loop) { End(v); continue; }
+                if (!v.stopping && defs[i].loop && now >= v.endAt && Near(i) && now - v.startedAt < File.global.loopMaxSeconds)
+                    v.endAt = now + 5f;                                               // the TV stays on while the listener is near
+                if (!v.stopping && (now >= v.endAt || (quiet && defs[i].loop))) v.stopping = true;
+                float g = varGain[i][Mathf.Clamp(v.variation, 0, varGain[i].Length - 1)];
                 if (v.stopping)
                 {
                     v.fade -= dt / 1.5f;                                              // 1.5 s fade-out
                     if (v.fade <= 0f || !v.src.isPlaying) { v.src.Stop(); End(v); continue; }
-                    int i = v.beat; int k = Mathf.Max(0, lastVar[i]);
-                    v.src.volume = varGain[i][Mathf.Min(k, varGain[i].Length - 1)] * v.fade;
+                    v.src.volume = g * v.fade;
+                }
+                else if (v.fade < 1f)
+                {
+                    v.fade = Mathf.Min(1f, v.fade + dt / Mathf.Max(0.05f, File.global.loopFadeIn));
+                    v.src.volume = g * v.fade;
                 }
             }
+        }
+
+        bool Near(int i)
+        {
+            if (!hasPos) return false;
+            var z = defs[i].zone; float r = ZoneRadius(i), dx = lastPos.x - z.x, dz = lastPos.z - z.z;
+            return dx * dx + dz * dz <= r * r;
         }
 
         void End(Voice v)

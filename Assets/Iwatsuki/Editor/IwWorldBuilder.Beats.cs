@@ -40,6 +40,12 @@ namespace Iwatsuki.EditorTools
             return res.fails == 0;
         }
 
+        /// <summary>FNV-1a of the id: the same seed on every runtime (string.GetHashCode is not, review M5).</summary>
+        static int StableHash(string id)
+        {
+            unchecked { uint h = 2166136261; foreach (char c in id ?? "") { h ^= c; h *= 16777619; } return (int)(h & 0x7fffffff); }
+        }
+
         static void BuildBeats(Result res, Transform audioParent, IwTimeSet ts, FtfAudioRoot audioRoot, Transform listener)
         {
             for (int i = audioParent.childCount - 1; i >= 0; i--) if (audioParent.GetChild(i).name == BeatsObjectName) Object.DestroyImmediate(audioParent.GetChild(i).gameObject);
@@ -75,7 +81,7 @@ namespace Iwatsuki.EditorTools
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
                 mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 GameObjectUtility.SetStaticEditorFlags(f, 0);
-                var fl = f.AddComponent<IwBeatFlicker>(); fl.beatId = b.id; fl.target = mr; fl.sceneKey = dir.sceneKey; fl.seed = b.id.GetHashCode() & 0xffff;
+                var fl = f.AddComponent<IwBeatFlicker>(); fl.beatId = b.id; fl.target = mr; fl.sceneKey = dir.sceneKey; fl.seed = StableHash(b.id) & 0xffff;
                 flick.Add(fl);
             }
             dir.flickers = flick.ToArray();

@@ -8,7 +8,11 @@
 //   * the system in the Evening scene stepped at 50 Hz: a train runs the whole line and its cars stay on the rails; with the player
 //     standing on the track ahead the train stops short of them (never closer than 4 m), sounds the horn, keeps the crossing closed
 //     while it waits, and goes on when the player has left; no allocation per step after warm-up;
-//   * cars on the crossing: N/A while the crossing is closed to road traffic (TL-14), logged.
+//   * cars on the crossing: N/A while the crossing is closed to road traffic (TL-14), logged;
+//   * review M5: the free run steps a float game clock (7 ms steps, as in the game) and the front still reaches the crossing at the
+//     planned time; westbound trains raise all three events too; HoldNext leaves no bell or closure for the held train; ForceTrain
+//     keeps the 35 s bell lead (westbound too) and queues behind a running train; two 5-car trains at once both get 5 cars; no
+//     allocation over the whole held run (horn included).
 // Run: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwTrainTests.RunBatch    (exit 0 = no FAIL)
 using System;
 using System.Collections.Generic;
@@ -181,6 +185,86 @@ namespace Iwatsuki.EditorTools
             Check("direction arrows show each train's direction while its bell rings, and nothing outside a closure", bad == 0 && quiet, n + " trains, " + bad + " missing");
         }
 
+        // ------------------------------------------------------------------------------------------------ review M5: story API
+        static void Forced(IwTrainSystem sys, float tq)
+        {
+            // a forced westbound train keeps the 35 s bell lead; a second forced westbound queues behind it; two 5-car trains at once
+            IwTrafficSystem.Player = null;
+            sys.Init();
+            var bells = new List<float>(); var passT = new List<float>();
+            Action<int> onBell = d => { if (d == 1) bells.Add(lastT); };
+            Action<int> onPass = d => { if (d == 1) passT.Add(lastT); };
+            sys.TrainApproaching += onBell; sys.TrainPassing += onPass;
+            lastT = tq; sys.Step(tq, Dt);
+            float in1 = sys.ForceTrain(1, 1, false);
+            float in2 = sys.ForceTrain(1, 0, false);
+            var p = sys.Plan;
+            int f1 = -1, f2 = -1;
+            for (int i = 0; i < p.trains.Length; i++) if (p.trains[i].source == -1 && p.trains[i].dir == 1) { if (Mathf.Abs(p.trains[i].tEnter - in1) < 0.01f) f1 = i; if (Mathf.Abs(p.trains[i].tEnter - in2) < 0.01f) f2 = i; }
+            if (f1 < 0 || f2 < 0) { Check("story: forced trains in the plan", false, f1 + "/" + f2); return; }
+            var t1 = p.trains[f1]; var t2 = p.trains[f2];
+            bool queued = t2.tEnter >= t1.tExit + 4.9f;
+            int maxCars = 0;
+            for (float t = tq; t < t2.tExit + 10f; t += Dt)
+            {
+                lastT = t; sys.Step(t, Dt);
+                maxCars = Mathf.Max(maxCars, sys.GetComponentsInChildren<IwTrainCar>(false).Length);
+            }
+            sys.TrainApproaching -= onBell; sys.TrainPassing -= onPass;
+            bool bellOk = t1.tBell >= tq && bells.Any(x => Mathf.Abs(x - t1.tBell) < 0.1f) && passT.Any(x => Mathf.Abs(x - t1.tHit) < 0.3f);
+            Check("story: ForceTrain(west) rings after the call and its bell leads the train by 35 s", bellOk && Mathf.Abs(t1.tHit - t1.tBell - IwTrainPlan.BellLead) < 0.5f,
+                  "bell " + F(t1.tBell - tq) + " s after the call, train at the crossing " + F(t1.tHit - t1.tBell) + " s after the bell; events " + bells.Count + " bells, " + passT.Count + " passings");
+            Check("story: a second ForceTrain(west) queues behind the first (enters after it has left) and runs", queued && passT.Any(x => Mathf.Abs(x - t2.tHit) < 0.3f),
+                  "enters " + F(in1 - tq) + " / " + F(in2 - tq) + " s after the call");
+            Check("story: one train at a time per direction (never more than 2 consists shown)", maxCars <= 12, maxCars + " cars at most");
+            // two 5-car trains at once (east and west): both get five cars
+            sys.Init();
+            float t0 = tq + 1000f; lastT = t0; sys.Step(t0, Dt);
+            sys.ForceTrain(0, 1, false); sys.ForceTrain(1, 1, false);
+            int both = 0;
+            for (float t = t0; t < t0 + 200f; t += Dt)
+            {
+                sys.Step(t, Dt);
+                if (sys.Info(0, out _, out _, out _) && sys.Info(1, out _, out _, out _)) { both = sys.GetComponentsInChildren<IwTrainCar>(false).Length; break; }
+            }
+            Check("story: two 5-car trains at once both get 5 cars (two 5-car sets in the pool)", both == 10, both + " cars shown");
+        }
+
+        static float lastT;
+
+        static void HoldNextLive(IwTrainSystem sys)
+        {
+            IwTrafficSystem.Player = null;
+            sys.Init();
+            var p = sys.Plan;
+            // an isolated eastbound evening train
+            int k = -1;
+            for (int i = 0; i < p.trains.Length; i++)
+            {
+                var c = p.trains[i];
+                if (c.dir != 0 || c.tA < 19 * 3600f) continue;
+                if (p.trains.Any(o => !o.Equals(c) && Mathf.Abs(o.tEnter - c.tEnter) < 360f)) continue;
+                k = i; break;
+            }
+            if (k < 0) { Check("story: an isolated eastbound train for HoldNext", false, "none"); return; }
+            var tr = p.trains[k];
+            float t0 = tr.tEnter - 60f;
+            sys.Step(t0, Dt);
+            bool ok = sys.HoldNext(0);
+            int bells = 0; bool rang = false, shown = false;
+            Action<int> onBell = d => bells++;
+            sys.TrainApproaching += onBell;
+            for (float t = t0; t < tr.tExit + 10f; t += Dt)
+            {
+                sys.Step(t, Dt);
+                if (sys.crossing != null && sys.crossing.BellOn) rang = true;
+                if (sys.Info(0, out _, out _, out _)) shown = true;
+            }
+            sys.TrainApproaching -= onBell;
+            Check("story: HoldNext(east) - the held train never shows, no bell rings and the crossing stays open for it", ok && !shown && !rang && bells == 0,
+                  "held " + ok + ", shown " + shown + ", rang " + rang + ", " + bells + " bell events");
+        }
+
         // ------------------------------------------------------------------------------------------------ the live system
         static void Live(IwTrainSystem sys)
         {
@@ -208,11 +292,16 @@ namespace Iwatsuki.EditorTools
                 var ev = new List<string>();
                 Action<int> a1 = d => ev.Add("approach" + d), a2 = d => ev.Add("pass" + d), a3 = d => ev.Add("clear" + d);
                 sys.TrainApproaching += a1; sys.TrainPassing += a2; sys.TrainCleared += a3;
-                float t = tr.tEnter - 2f, maxOff = 0f; bool seen = false, exited = false;
+                float t = tr.tEnter - 2f, maxOff = 0f, passAt = float.NaN; bool seen = false, exited = false;
+                Action<int> ap = d => { if (float.IsNaN(passAt)) passAt = t; };
+                sys.TrainPassing += ap;
                 var rigs = new List<Transform>();
+                double clockMin = (tr.tEnter - 2f) / 60.0;
                 while (t < tr.tExit + 5f)
                 {
-                    sys.Step(t, Dt); t += Dt;
+                    // the game's clock: minutes in a float (about 7 ms steps at this hour), advanced at 60 fps
+                    clockMin += (1.0 / 60.0) / 60.0; t = (float)clockMin * 60f;
+                    sys.Step(t, 1f / 60f);
                     if (sys.Info(0, out float s, out _, out _))
                     {
                         seen = true;
@@ -229,8 +318,28 @@ namespace Iwatsuki.EditorTools
                 }
                 Check("live: free run enters, runs the line and leaves", seen && exited, "seen " + seen + ", left " + exited + " at " + F((t - tr.tA) ) + " s after arrival");
                 Check("live: cars on the eastbound rails (lateral and height)", maxOff < 0.05f, F(maxOff) + " m");
-                sys.TrainApproaching -= a1; sys.TrainPassing -= a2; sys.TrainCleared -= a3;
+                sys.TrainApproaching -= a1; sys.TrainPassing -= a2; sys.TrainCleared -= a3; sys.TrainPassing -= ap;
                 Check("live: events TrainApproaching, TrainPassing, TrainCleared once each, in order", string.Join(",", ev) == "approach0,pass0,clear0", string.Join(",", ev));
+                Check("live: on a float game clock the front reaches the crossing at the planned time (within 0.3 s)", Mathf.Abs(passAt - tr.tHit) < 0.3f, "passing " + F(passAt - tr.tHit) + " s from the plan");
+                // westbound: the bell starts before the train enters the world; all three events still come, in order
+                int kw = -1;
+                for (int i = 0; i < plan.trains.Length; i++)
+                {
+                    var c = plan.trains[i];
+                    if (c.dir != 1 || c.tA < 19 * 3600f) continue;
+                    if (plan.trains.Any(o => !o.Equals(c) && Mathf.Abs(o.tEnter - c.tEnter) < 360f)) continue;
+                    kw = i; break;
+                }
+                if (kw >= 0)
+                {
+                    var tw = plan.trains[kw];
+                    sys.Init(); ev.Clear();
+                    sys.TrainApproaching += a1; sys.TrainPassing += a2; sys.TrainCleared += a3;
+                    for (float tt = tw.tBell - 5f; tt < tw.tExit + 5f; tt += Dt) sys.Step(tt, Dt);
+                    sys.TrainApproaching -= a1; sys.TrainPassing -= a2; sys.TrainCleared -= a3;
+                    Check("live: westbound events (bell " + F(tw.tEnter - tw.tBell) + " s before it enters) once each, in order", string.Join(",", ev) == "approach1,pass1,clear1", string.Join(",", ev));
+                }
+                else Check("live: an isolated westbound evening train", false, "none");
                 // 2) the player on the eastbound track 40 m beyond the crossing: the train must stop short of them
                 var n = new Vector2(-sys.lineU.y, sys.lineU.x);
                 float sP = sys.sCrossing + 40f;
@@ -245,7 +354,7 @@ namespace Iwatsuki.EditorTools
                 float tEnd = tr.tExit + 120f;
                 while (t < tEnd)
                 {
-                    bool measure = t > tr.tEnter + 10f && t < tr.tEnter + 20f;
+                    bool measure = t > tr.tEnter + 5f;           // the whole run: the hold, the horn and the pull-away
                     long before = measure ? GC.GetAllocatedBytesForCurrentThread() : 0;
                     sys.Step(t, Dt); t += Dt;
                     if (measure) { alloc += GC.GetAllocatedBytesForCurrentThread() - before; allocSteps++; }
@@ -279,6 +388,8 @@ namespace Iwatsuki.EditorTools
                     if (sys.Info(1, out _, out _, out _) && !seenW) { seenW = true; cars = sys.GetComponentsInChildren<IwTrainCar>(false).Length; }
                 }
                 Check("live: ForceTrain(west, 5-car) runs and rings the crossing", seenW && rang && cars == 5, "seen " + seenW + ", rang " + rang + ", " + cars + " cars");
+                Forced(sys, tr.tExit + 400f);
+                HoldNextLive(sys);
             }
             finally
             {

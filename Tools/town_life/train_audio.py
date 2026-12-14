@@ -9,8 +9,9 @@ Assets/Iwatsuki/Audio/Trains/. Same pipeline as process.py (townlib, 48 kHz / 24
                      band of noise), looped; IwTrainSystem raises its pitch with speed and its level with acceleration / braking.
   Train_Clack.wav    own synthesis: one bogie over the crossing's flangeways (two axle hits 0.13 s apart, "ga-tan"), one-shot.
   Train_Squeal.wav   own synthesis: a short brake squeal (a narrow 3.1 kHz tone with vibrato) for arrivals, one-shot.
-  Train_Horn.wav     own synthesis: the air horn (typhon) a driver sounds at a person on the track: two reedy tones a minor third apart
-                     (about 370 and 440 Hz, band-limited saw), a short pitch scoop on the attack, 1.3 s, one-shot.
+  Train_Horn.wav     own synthesis: the air horn a driver sounds at a person on the track: one reedy tone (about 370 Hz, band-limited
+                     saw; Japanese EMUs sound a single tone, not the two-tone chord of a European / American horn, review M5), a
+                     short pitch scoop on the attack, 2.4 s long; IwTrainSystem repeats it about 1 s apart while the train waits.
 Levels: loops -20 LUFS-I (bell -18), one-shots -16, true peak <= -1.5 dBTP.
 Run:  /home/user/ftf_audio_work/venv/bin/python -I Tools/town_life/train_audio.py
 """
@@ -72,13 +73,13 @@ def squeal(seconds=2.2, seed=41):
     return P.fade(y, 0.01, 0.3)
 
 
-def horn(seconds=1.3, seed=51):
+def horn(seconds=2.4, seed=51):
     rng = np.random.default_rng(seed)
     n = int(seconds * FS)
     t = np.arange(n) / FS
     scoop = 1.0 - 0.035 * np.exp(-t / 0.06)                     # the air valve opening: a quick rise into pitch
     y = np.zeros(n)
-    for f0, a in ((370.0, 1.0), (440.0, 0.85)):
+    for f0, a in ((370.0, 1.0),):
         f = f0 * scoop * (1 + 0.002 * np.sin(2 * np.pi * 4.0 * t + rng.uniform(0, 6.28)))
         ph = 2 * np.pi * np.cumsum(f) / FS
         for k in range(1, 12):                                    # band-limited saw: reedy, bright

@@ -42,5 +42,16 @@
   ],
   "yaw": -160,
   "pitch": -12
+ },
+ {
+  "set": "trains",
+  "name": "train_works",
+  "pos": [
+   43.5,
+   1.6,
+   126.3
+  ],
+  "yaw": -43,
+  "pitch": -4
  }
 ]

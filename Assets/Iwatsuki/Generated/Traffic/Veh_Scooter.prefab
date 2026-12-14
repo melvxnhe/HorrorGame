@@ -970,7 +970,7 @@ GameObject:
   - component: {fileID: 7673113689909882104}
   - component: {fileID: 6804138159979489861}
   - component: {fileID: 5022928014335153672}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Veh_Scooter
   m_TagString: Untagged
   m_Icon: {fileID: 0}

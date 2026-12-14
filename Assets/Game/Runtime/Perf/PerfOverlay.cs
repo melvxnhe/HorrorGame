@@ -70,7 +70,14 @@ namespace Game
                 sb.Append("\n  ").Append(Iwatsuki.IwPerf.Names[i].Substring(3)).Append(' ').Append(showSlot[i].ToString("0.00"))
                   .Append(" / ").Append(Iwatsuki.IwPerf.BudgetMs[i].ToString("0.00"));
             text = sb.ToString();
+            content.text = text;
+            sized = false;
         }
+
+        // review M5: one GUIContent, sized once per new text (it was a new GUIContent per OnGUI call). IMGUI itself still allocates a
+        // little while the overlay is shown; the perf walk measures with it hidden.
+        readonly GUIContent content = new GUIContent("measuring...");
+        Vector2 size; bool sized;
 
         void OnGUI()
         {
@@ -81,10 +88,10 @@ namespace Game
                 style.normal.textColor = new Color(0.9f, 0.95f, 0.8f);
                 bg = new Texture2D(1, 1); bg.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.6f)); bg.Apply();
             }
-            var size = style.CalcSize(new GUIContent(text.Length > 0 ? text : "measuring..."));
+            if (!sized) { size = style.CalcSize(content); sized = true; }
             var r = new Rect(Screen.width - size.x - 18f, 10f, size.x + 12f, size.y + 8f);
             GUI.DrawTexture(r, bg);
-            GUI.Label(new Rect(r.x + 6f, r.y + 4f, size.x, size.y), text.Length > 0 ? text : "measuring...", style);
+            GUI.Label(new Rect(r.x + 6f, r.y + 4f, size.x, size.y), content, style);
         }
     }
 }
