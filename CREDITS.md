@@ -198,7 +198,8 @@ Clips processed by `Tools/town_life/train_audio.py` into `Assets/Iwatsuki/Audio/
 |---|---|---|---|---|
 | Japanese Railway Level Crossing Electronic Beeping Loop., Freesound sound 650317 (`Tools/town_life/raw/crossingbell_freesound_650317.ogg`) | https://freesound.org/s/650317/ | JotrainG (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Crossing_Bell (the bell of the P6 level crossing) |
 | passing train, Freesound sound 798831 (`Tools/town_life/raw/trainpass_freesound_798831.ogg`) | https://freesound.org/s/798831/ | rthijs (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Train_Roll (wheel-rail roll, 15.0-21.5 s, looped) |
-| Train_Motor, Train_Clack, Train_Squeal, Train_Horn | own synthesis, `Tools/town_life/train_audio.py` (seeded, deterministic) | this project | own work | inverter whine, flangeway clatter, brake squeal, air horn |
+| Train_Motor, Train_Clack, Train_Squeal, Train_Horn | own synthesis, `Tools/town_life/train_audio.py` (seeded, deterministic) | this project | own work | inverter whine, flangeway clatter, brake squeal, air horn (single tone, 2.4 s since review M5) |
+| Traffic_Road | own synthesis, `Tools/town_life/traffic_audio.py` (seeded, deterministic; review M5) | this project | own work | tyre roll on asphalt for the nearest fast car (11.2 s loop) |
 | Train cars (two front types, middle car, pantograph car), crossing barrier with separate arm, train-direction arrows | own geometry, `Tools/world/trains/trains_build.py` (bpy) | this project | own work | `Assets/Iwatsuki/Art/Trains/` (no operator name, logo or number, W§5a) |
 | Weekday timetable of Iwatsuki station (times only, facts) | NAVITIME, Tobu Urban Park Line Iwatsuki, weekday timetable read 2026-12-14 | - | facts (departure / arrival minutes), not copied text | `Assets/Iwatsuki/Layout/iwatsuki_trains.json` via `Tools/world/trains/timetable.py` |
 
