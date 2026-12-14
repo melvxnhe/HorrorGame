@@ -176,6 +176,14 @@ namespace Game
             if (bob != null) bob.ResetBob();
         }
 
+        /// <summary>Sets yaw and pitch without moving (tools that steer the player, e.g. the perf walk).</summary>
+        public void SetLook(float yawDegrees, float pitchDegrees)
+        {
+            Init();
+            yaw = yawDegrees; pitch = Mathf.Clamp(pitchDegrees, -pitchLimit, pitchLimit);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f); head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         // ---- save (called by SaveSystem)
         public void CaptureInto(SaveData d)
         {

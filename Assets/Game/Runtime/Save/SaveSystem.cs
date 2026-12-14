@@ -323,6 +323,9 @@ namespace Game
             return d;
         }
 
+        /// <summary>Tools that drive the game (the perf walk, Town life M0) set this so they never touch the player's saves.</summary>
+        public static bool SuppressWrites;
+
         static bool WriteFile(SaveData d, string path, byte[] png)
         {
             try
@@ -343,6 +346,7 @@ namespace Game
         /// <summary>Writes a manual slot (1-3). With mirrorAutosave the autosave gets the same state (RM C.4 (b)).</summary>
         public bool WriteManual(int slot, string placeName, bool mirrorAutosave = true, byte[] thumbnail = null)
         {
+            if (SuppressWrites) return false;
             if (slot < 1 || slot > ManualSlots) { Debug.LogWarning("SaveSystem: no manual slot " + slot); return false; }
             var d = Capture(SaveKind.Manual, slot, placeName);
             bool ok = WriteFile(d, PathOf(SaveKind.Manual, slot), thumbnail);
@@ -356,6 +360,7 @@ namespace Game
         /// <summary>Rotates auto_0 -> auto_1 and writes a new auto_0 (2 rolling entries, RM C.4 / RP R7).</summary>
         public bool WriteAutosaveNow(string placeName, byte[] thumbnail = null)
         {
+            if (SuppressWrites) return false;
             string a0 = PathOf(SaveKind.Auto, 0), a1 = PathOf(SaveKind.Auto, 1);
             var prev = ReadFile(a0);
             if (prev != null)
