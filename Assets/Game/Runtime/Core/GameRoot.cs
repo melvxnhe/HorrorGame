@@ -77,6 +77,9 @@ namespace Game
             if (I != null && I != this) { Debug.LogWarning("GameRoot: a second root in " + gameObject.scene.name + " is disabled"); enabled = false; return; }
             I = this;
             Iwatsuki.IwSceneKeys.Suppressed = true;                 // debug key N and the console's `time` are off in the game (PLAN 1 #4, review C1-A #2)
+#if GAME_DEV || DEVELOPMENT_BUILD || UNITY_EDITOR
+            Iwatsuki.IwSceneKeys.GameSwitch = DevSwitchTime;        // dev console `time day|evening|night`, through the save/load flow (dev builds only)
+#endif
             InstallTownClock();
             GameState.Reset += TownClockJumped;
             Iwatsuki.IwTownClock.Hold(HoldsTownClock(mode));         // Boot: the save / New Game is not applied yet (review S1)
@@ -96,7 +99,24 @@ namespace Game
             GameState.Reset -= TownClockJumped;
             Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
+            Iwatsuki.IwSceneKeys.GameSwitch = null;
         }
+
+#if GAME_DEV || DEVELOPMENT_BUILD || UNITY_EDITOR
+        // Dev console `time <key>`: capture the running game (not written to disk), point it at the other time-of-day scene with a clock
+        // that fits its lighting, and load it the way a save loads. Only while playing; the menu, loads and scripted scenes refuse.
+        static bool DevSwitchTime(string key)
+        {
+            var r = I; var s = SaveSystem.Instance;
+            if (r == null || s == null || (r.mode != GameMode.Playing && r.mode != GameMode.Paused)) return false;
+            var d = s.Capture(SaveKind.Auto, 0, "dev time " + key);
+            d.scene = key;
+            float day = Mathf.Floor(d.clockMinutes / (24f * 60f)) * 24f * 60f;
+            d.clockMinutes = day + (key == "day" ? 14 * 60 : key == "night" ? 23 * 60 : 18 * 60 + 40);
+            if (r.mode == GameMode.Paused) Time.timeScale = 1f;
+            return s.Load(d);
+        }
+#endif
 
         // ---- town clock (phase T, Design/TownAudio/PLAN.md "Clock"): the world's IwTownClock reads the game clock, so the bell, the
         // evening chime and the cicadas follow GameState.Data.clockMinutes (New Game, loads, GameClock ticks). Installed here, in the

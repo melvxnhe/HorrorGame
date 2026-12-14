@@ -117,7 +117,7 @@ namespace Iwatsuki
                     if (arg == null || !IwSceneKeys.Times.Contains(arg)) { Print("now: " + (IwSceneKeys.CurrentTime() ?? "?") + ". Use: time day | evening | night"); break; }
                     if (arg == IwSceneKeys.CurrentTime()) { Print("already " + arg); break; }
                     if (IwSceneKeys.Load(arg)) { Print("loading " + arg + " ..."); SetOpen(false); }
-                    else Print(IwSceneKeys.Suppressed ? "time switching is off in the game (load a save instead)" : arg + " is not in this build");
+                    else Print(IwSceneKeys.Suppressed ? "time switching works only while playing (not in the menu, a load or a scripted scene)" : arg + " is not in this build");
                     break;
                 case "spawn": case "tp":
                     var sps = FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None).OrderBy(s => s.id).ToArray();

@@ -45,7 +45,8 @@ namespace Iwatsuki
         /// <summary>Loads the world scene of that time of day, keeping the player's place. False when it is not in this build.</summary>
         public static bool Load(string time)
         {
-            if (Suppressed || !Available(time)) return false;        // the game owns scene loads (saves, loading card): no debug switch there
+            if (!Available(time)) return false;
+            if (Suppressed) return GameSwitch != null && GameSwitch(time);   // the game owns scene loads: only through its own save/load path (dev builds)
             var w = FindFirstObjectByType<IwWalker>();
             carry = w == null ? default(Carry) : new Carry { has = true, pos = w.transform.position, yaw = w.Yaw, pitch = w.Pitch, speed = w.speedScale, fly = w.fly };
             SceneManager.LoadScene(SceneUtility.GetBuildIndexByScenePath(ScenePath(time)), LoadSceneMode.Single);
@@ -63,6 +64,10 @@ namespace Iwatsuki
         /// <summary>True = key N and Load() do nothing. Set by the game (Phase C, Game.GameRoot): a scene switch outside the game's save and
         /// menu flow would boot the evening scene into the main menu or move the player behind the save system (review C1-A #2).</summary>
         public static bool Suppressed;
+
+        /// <summary>Set by the game in development builds only: switches the time of day through the game's own save/load flow (the
+        /// player keeps place, state and phone). Load() calls it while Suppressed; null = no switch. Key N stays off in the game.</summary>
+        public static System.Func<string, bool> GameSwitch;
 
         void Update()
         {

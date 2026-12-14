@@ -525,8 +525,9 @@ namespace Game.EditorTools
                 SetConsoleOpen(false);
                 Check("C1-A #2: dev console open closes every gameplay gate and frees the cursor", closed && g.MoveAllowed && g.InteractAllowed, "closed=" + closed);
                 bool sup0 = Iwatsuki.IwSceneKeys.Suppressed; Iwatsuki.IwSceneKeys.Suppressed = true;
+                var sw0 = Iwatsuki.IwSceneKeys.GameSwitch; Iwatsuki.IwSceneKeys.GameSwitch = null;
                 bool loaded = Iwatsuki.IwSceneKeys.Load("night");
-                Iwatsuki.IwSceneKeys.Suppressed = sup0;
+                Iwatsuki.IwSceneKeys.GameSwitch = sw0; Iwatsuki.IwSceneKeys.Suppressed = sup0;
                 Check("C1-A #2: IwSceneKeys.Load refused while the game owns the scenes", !loaded, "loaded=" + loaded);
 
                 // #7: a picker open before a pause + load is closed by the load and frees the modal gate
@@ -718,6 +719,7 @@ namespace Game.EditorTools
                     p.useScriptedMove = false;
                     if (bob != null) bob.Stepped -= OnStep;
                     float moved = (p.transform.position - walkFrom).magnitude;
+                    PlayCheck("Dev `time`: the game installs its save/load switch (Editor / dev builds)", Iwatsuki.IwSceneKeys.GameSwitch != null, "GameSwitch=" + (Iwatsuki.IwSceneKeys.GameSwitch != null));
                     PlayCheck("controller walks (3 s at 1.5 m/s)", moved > 3.5f && moved < 5f, moved.ToString("0.00") + " m (mode " + root.Mode + ", move " + root.MoveAllowed + ", cc " + p.GetComponent<CharacterController>().enabled + ", dt " + Time.deltaTime.ToString("0.0000") + ", phone " + root.PhoneMode + ")");
                     PlayCheck("steps fire at head bob Off", steps >= 3, steps + " steps");
                     GameSettings.Current.headBob = HeadBobSetting.Full; p.ApplySettings();
