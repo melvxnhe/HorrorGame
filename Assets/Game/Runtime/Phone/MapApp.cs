@@ -2,7 +2,7 @@
 //   * the map picture made offline by Tools/game/map/build_map.py (4 px/m, day palette in the evening and day scenes, night palette
 //     at night), north-up by default (compass button: heading-up), three zoom levels on the mouse wheel;
 //   * blue dot with a white ring and a 60-degree heading cone from the camera yaw; the map always follows the player
-//     (Peek: walk with it, RP R2);
+//     (phone in hand: walk with it, heading-up, Town life M1);
 //   * a destination from places.json: A* on walkgraph.json (WalkGraph), drawn as a thick blue line with a white casing
 //     (PhoneRouteLine, rebuilt only when the route or the zoom changes), "残り 240 m · 徒歩 3分" at 80 m/min, the next turn in
 //     English; recomputed when the player is more than 8 m off the route for 2 s (game time).
@@ -222,6 +222,9 @@ namespace Game
             }
         }
 
+        /// <summary>Phone in hand (Town life M1): the wheel steps the zoom; destination search and panning stay in Focus.</summary>
+        public override void WalkScroll(int steps) { if (steps != 0) ZoomLevel = Mathf.Clamp(ZoomLevel + (steps > 0 ? 1 : -1), 0, Zooms.Length - 1); }
+
         public void OnScroll(PointerEventData e)
         {
             if (!useMode || picker.gameObject.activeSelf) return;
@@ -245,10 +248,11 @@ namespace Game
             }
             var lp = mt.ToLocal(me);
             content.anchoredPosition = -lp * z;
-            rotator.localRotation = Quaternion.Euler(0f, 0f, HeadingUp ? yaw : 0f);
-            cone.localRotation = Quaternion.Euler(0f, 0f, HeadingUp ? 0f : -yaw);
-            destPin.localRotation = Quaternion.Euler(0f, 0f, HeadingUp ? -yaw : 0f);
-            compassIcon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, HeadingUp ? yaw : 0f);
+            bool hu = HeadingUp || !use;                                     // phone in hand: always heading-up (Town life M1, BUILD_PROMPT 5.3)
+            rotator.localRotation = Quaternion.Euler(0f, 0f, hu ? yaw : 0f);
+            cone.localRotation = Quaternion.Euler(0f, 0f, hu ? 0f : -yaw);
+            destPin.localRotation = Quaternion.Euler(0f, 0f, hu ? -yaw : 0f);
+            compassIcon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, hu ? yaw : 0f);
 
             discoverTimer += dt;
             if (discoverTimer >= 1f) { discoverTimer = 0f; Discover(me); }

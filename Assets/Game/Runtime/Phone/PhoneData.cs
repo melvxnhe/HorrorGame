@@ -27,6 +27,9 @@ namespace Game
         [Tooltip("A スキマ clip id shown as a link card under the text; tapping it opens the clip.")] public string attachClip = "";
         [Tooltip("Story flag set (to 1) when this message arrives.")] public string deliverFlag = "";
         public MsgChoice[] choices = new MsgChoice[0];
+        [Tooltip("Town life M1: seconds after delivery when unanswered choices lapse (0 = never). The answer is then recorded as " +
+                 "\"expired\", so a follow-up with delivery.choice = \"expired\" can react to the silence.")]
+        public float expiresAfter;
         public MsgDelivery delivery = new MsgDelivery();
         public bool Incoming { get { return from != "me"; } }
         public bool HasChoices { get { return choices != null && choices.Length > 0; } }
@@ -41,6 +44,10 @@ namespace Game
         [Tooltip("Only after this answer to the 'after' message.")] public string choice = "";
         public float delaySeconds;
         [Tooltip("Dropped if this message id was answered before the delivery (one follow-up at most, RP R2).")] public string cancelOn = "";
+        [Tooltip("Town life M1: \"walking\" = when its delay is over it waits (before the typing time) until the player has walked " +
+                 "outdoors for 5 s, at most maxWaitSeconds. Empty = arrives on time.")] public string prefer = "";
+        public float maxWaitSeconds = 180f;
+        public bool PrefersWalking { get { return prefer == "walking"; } }
     }
 
     // ------------------------------------------------------------------ feed.json (スキマ)
@@ -53,6 +60,9 @@ namespace Game
         public int likes, shares;
         public float duration = 8f;
         public string lockedUntilFlag = "";
+        [Tooltip("Town life M1: a place id of place_triggers.json; while the player is within nearRadius metres of it, an unwatched " +
+                 "clip moves up to the next position of the feed.")] public string nearPlace = "";
+        public float nearRadius = 40f;
         public ClipMedia media = new ClipMedia();
         public ClipComment[] comments = new ClipComment[0];
     }

@@ -9,7 +9,10 @@ using UnityEngine;
 namespace Game
 {
     public enum GameMode { Boot, Menu, Playing, Paused, Loading, Scripted }
-    public enum PhoneState { Down, Peek, Use }
+    /// <summary>Down: in the pocket. InHand (Town life M1, DECISIONS TL-8): lower right, readable while walking at full speed, look and
+    /// move free, no cursor. Use ("Focus"): close up, cursor free, the player stands (hold right mouse while in hand, or Tab with the
+    /// setting phoneTabAlwaysUse). The old Peek state is gone; it was never saved.</summary>
+    public enum PhoneState { Down, InHand, Use }
 
     [DefaultExecutionOrder(-1000)]
     [DisallowMultipleComponent]

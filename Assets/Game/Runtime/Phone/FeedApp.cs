@@ -5,7 +5,7 @@
 //   * right column: avatar, likes, comments, shares; bottom: @handle, caption, place tag (pin icon + a real public place name);
 //   * media: "video" = VideoPlayer into a RenderTexture, only while the app is visible (paused and released otherwise; ONE
 //     player); "still" = a texture with a slow pan / zoom (cheap Ken Burns, ping-pong) and a small auto-exposure settle at
-//     each loop start, so it reads as phone footage. Peek mode keeps the clip playing, read-only.
+//     each loop start, so it reads as phone footage. With the phone in hand the clip keeps playing; the wheel steps clips and PhoneSelect likes (Town life M1).
 // Needs the built-in module com.unity.modules.video in Packages/manifest.json (lead change, see Design/PhaseC/reports/phone.md).
 using System.Collections.Generic;
 using TMPro;
@@ -165,6 +165,27 @@ namespace Game
                     visibleClips.Add(c);
         }
 
+        /// <summary>Town life M1: an unwatched clip with nearPlace moves to the next position while the player is within its
+        /// nearRadius of that place (place_triggers.json). Only on raise, so the feed never reorders under the player's thumb.</summary>
+        void PromoteNear()
+        {
+            Vector2 me;
+            if (phone == null || phone.PlaceHooks == null || !phone.PlayerXZ(out me)) return;
+            for (int i = 0; i < visibleClips.Count; i++)
+            {
+                var c = visibleClips[i];
+                if (string.IsNullOrEmpty(c.nearPlace) || Save.watchedClips.Contains(c.id)) continue;
+                var p = phone.PlaceHooks.Find(c.nearPlace);
+                if (p == null || (me - new Vector2(p.x, p.z)).sqrMagnitude > c.nearRadius * c.nearRadius) continue;
+                int target = Mathf.Min(index + 1, visibleClips.Count - 1);
+                if (i == index || i == target) return;
+                visibleClips.RemoveAt(i);
+                if (i < index) { index--; target = index + 1; }
+                visibleClips.Insert(Mathf.Min(target, visibleClips.Count), c);
+                return;                                                              // one clip per raise
+            }
+        }
+
         public override void Rebind()
         {
             RefreshVisible();
@@ -177,6 +198,7 @@ namespace Game
         protected override void OnShow()
         {
             RefreshVisible();
+            PromoteNear();
             index = Mathf.Clamp(index, 0, Mathf.Max(0, visibleClips.Count - 1));
             paused = false; snapT = -1f; clipB.gameObject.SetActive(false);
             clipA.rectTransform.anchoredPosition = Vector2.zero;
@@ -259,7 +281,12 @@ namespace Game
 
         void OnDestroy() { ReleaseVideo(); }
 
-        public override void OnPhoneState(PhoneState s) { if (s == PhoneState.Down && commentSheet != null) commentSheet.gameObject.SetActive(false); }
+        public override void OnPhoneState(PhoneState s) { if (s != PhoneState.Use && commentSheet != null) commentSheet.gameObject.SetActive(false); }   // comments only in Focus (TL M1)
+
+        // ---- phone in hand (Town life M1): the wheel steps clips (down = next, as in Use), PhoneSelect likes; the heart carries the highlight
+        public override void WalkScroll(int steps) { if (snapT < 0f && steps != 0) Step(steps < 0 ? 1 : -1); }
+        public override void WalkSelect() { if (current != null) ToggleLike(); }
+        public override GameObject WalkFocus() { return likeButton != null ? likeButton.gameObject : null; }
 
         /// <summary>The pause menu stops the clip (C1-A #6); Tick starts it again after the pause.</summary>
         public override void OnPause(bool p) { if (p && player != null && player.isPlaying) player.Pause(); }

@@ -116,7 +116,7 @@ namespace Game
             l.Add(Choice(Controls, "holdToPress", "Long actions", new[] { "Hold the key", "Single press" }, x => x.holdToPress ? 1 : 0, (x, v) => x.holdToPress = v == 1));
             l.Add(Toggle(Controls, "interactionPrompts", "Interaction prompts", x => x.interactionPrompts, (x, v) => x.interactionPrompts = v));
             l.Add(Choice(Controls, "crosshair", "Crosshair", new[] { "Ring and dot", "Dot only", "Off" }, x => (int)x.crosshair, (x, v) => x.crosshair = (CrosshairSetting)v));
-            l.Add(Choice(Controls, "phoneTabAlwaysUse", "Phone key", new[] { "Tap to use, hold to peek", "Always use" }, x => x.phoneTabAlwaysUse ? 1 : 0, (x, v) => x.phoneTabAlwaysUse = v == 1));
+            l.Add(Choice(Controls, "phoneTabAlwaysUse", "Phone key", new[] { "Phone in hand first", "Always focus" }, x => x.phoneTabAlwaysUse ? 1 : 0, (x, v) => x.phoneTabAlwaysUse = v == 1));
 
             // ---- Audio: 0-100 % on the exposed mixer parents (S§2.1), dB = 20 log10(v), 0 % = -80 dB ---------------------------------
             l.Add(Slider(Audio, "volMaster", "Master", 0f, 1f, 0.05f, Pct, x => x.volMaster, (x, v) => x.volMaster = v, 0.5f));
@@ -178,6 +178,8 @@ namespace Game
             new RebindDef { id = "rebind_Crouch", label = "Crouch", action = "Crouch" },
             new RebindDef { id = "rebind_Interact", label = "Interact", action = "Interact" },
             new RebindDef { id = "rebind_Phone", label = "Phone", action = "Phone" },
+            new RebindDef { id = "rebind_PhoneSelect", label = "Phone select", action = "PhoneSelect" },
+            new RebindDef { id = "rebind_PhoneFocus", label = "Phone focus (hold)", action = "PhoneFocus" },
             new RebindDef { id = "rebind_App1", label = "Phone app 1", action = "App1" },
             new RebindDef { id = "rebind_App2", label = "Phone app 2", action = "App2" },
             new RebindDef { id = "rebind_App3", label = "Phone app 3", action = "App3" },

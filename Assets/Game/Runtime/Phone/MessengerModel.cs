@@ -15,7 +15,10 @@ namespace Game
 {
     public sealed class MessengerModel
     {
-        public const string ReplyPrefix = "re:", SeenPrefix = "seen:";
+        public const string ReplyPrefix = "re:", SeenPrefix = "seen:", ExpirePrefix = "exp:", ExpiredChoice = "expired";
+        /// <summary>Town life M1: the player has walked outdoors for 5 s at more than 0.5 m/s (set every frame by PhoneController).
+        /// A delivery.prefer = "walking" message waits for it before its typing time starts.</summary>
+        public bool WalkingOutdoors { get; set; }
 
         public MessagesFile File { get; private set; }
         public PhoneSave Save { get; private set; }
@@ -253,7 +256,15 @@ namespace Game
             {
                 var e = p[i];
                 var m = Message(e.messageId);
-                bool wasTyping = m != null && m.Incoming && e.delaySeconds <= TypingSeconds(m.text);
+                float typing = m != null && m.Incoming ? TypingSeconds(m.text) : 0f;
+                bool wasTyping = m != null && m.Incoming && e.delaySeconds <= typing;
+                if (!wasTyping && m != null && m.delivery != null && m.delivery.PrefersWalking && !WalkingOutdoors
+                    && e.heldSeconds < m.delivery.maxWaitSeconds && e.delaySeconds - dt <= typing)
+                {   // Town life M1: hold just before the typing time until the player walks (or maxWaitSeconds passed)
+                    e.heldSeconds += dt;
+                    if (e.delaySeconds > typing + 0.001f) e.delaySeconds = typing + 0.001f;
+                    continue;
+                }
                 e.delaySeconds -= dt;
                 if (e.delaySeconds <= 0f) { due.Add(e); p.RemoveAt(i); continue; }
                 if (!wasTyping && m != null && m.Incoming && e.delaySeconds <= TypingSeconds(m.text)) typingEdge = true;
@@ -273,6 +284,7 @@ namespace Game
                 Raise();
                 return;
             }
+            if (e.messageId.StartsWith(ExpirePrefix, StringComparison.Ordinal)) { Expire(e.threadId, e.messageId.Substring(ExpirePrefix.Length)); return; }
             var t = Thread(e.threadId); var m = Message(e.messageId);
             if (t == null || m == null || IsDelivered(m.id)) return;
             if (m.delivery != null && !string.IsNullOrEmpty(m.delivery.cancelOn) && IsAnswered(m.delivery.cancelOn)) { Raise(); return; }
@@ -289,7 +301,22 @@ namespace Game
             if (!string.IsNullOrEmpty(m.deliverFlag)) GameState.SetFlag(m.deliverFlag, 1);
             var h = Delivered; if (h != null) h(t.id, m, silent);
             if (!m.HasChoices) Trigger(m.id);
+            else if (!silent && m.expiresAfter > 0f) Save.pending.Add(new PendingMessage { threadId = t.id, messageId = ExpirePrefix + m.id, delaySeconds = m.expiresAfter });
         }
+
+        /// <summary>Town life M1: the choices of msgId lapsed unanswered. Recorded as the answer "expired" (no reply row, no flag);
+        /// follow-ups with delivery.after = msgId and delivery.choice = "expired" are scheduled.</summary>
+        void Expire(string threadId, string msgId)
+        {
+            var t = Thread(threadId); var m = Message(msgId);
+            if (t == null || m == null || !IsDelivered(msgId) || IsAnswered(msgId)) return;
+            State(t.id, true).answers.Add(new ChoiceSave { messageId = msgId, choiceId = ExpiredChoice });
+            foreach (var f in t.messages) if (f != null && f.delivery != null && f.delivery.after == msgId && f.delivery.choice == ExpiredChoice) Schedule(t.id, f.id, f.delivery.delaySeconds);
+            Raise();
+        }
+
+        /// <summary>True when msgId's choices lapsed (Town life M1).</summary>
+        public bool IsExpired(string msgId) { return AnswerOf(msgId) == ExpiredChoice; }
 
         void Trigger(string key)
         {

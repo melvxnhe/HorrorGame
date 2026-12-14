@@ -167,9 +167,21 @@ namespace Game
             if (d.inspectedItems == null) d.inspectedItems = new List<string>();
             if (d.firedBeats == null) d.firedBeats = new List<string>();
             if (d.phone == null) d.phone = new PhoneSave();
+            LiftPhone(d.phone);
             d.saveVersion = SaveData.CurrentVersion;
             return d;
         }
+        /// <summary>PhoneSave section versions (Town life M1): 0/1 -> 2 adds PendingMessage.heldSeconds (reads 0, nothing to convert)
+        /// and the visited.* place flags (none yet). Missing lists are created.</summary>
+        public static void LiftPhone(PhoneSave p)
+        {
+            if (p == null) return;
+            if (p.threads == null) p.threads = new List<ThreadSave>();
+            if (p.pending == null) p.pending = new List<PendingMessage>();
+            if (p.version < 2) { /* 1 -> 2: no data change */ }
+            p.version = PhoneSave.CurrentVersion;
+        }
+
         /// <summary>Raised for a save older than CurrentVersion before it is marked current (systems lift their own sections).</summary>
         public static event Action<SaveData> Migrating;
 
@@ -303,6 +315,7 @@ namespace Game
             var d = Clone(GameState.Data);
             d.saveVersion = SaveData.CurrentVersion;
             d.buildId = Application.version;
+            if (d.phone != null) d.phone.version = PhoneSave.CurrentVersion;
             d.savedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             d.kind = kind; d.slot = slot;
             d.placeName = placeName ?? "";

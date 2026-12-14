@@ -19,7 +19,7 @@
 //   hittarget  a button smaller than 24 x 24 px at 1080p equivalent.
 //   focus      the page's first selected element is missing or not visible.
 // Pages marked "stress" carry made-up long strings; there single-line labels may end in an ellipsis (truncation is the designed way to
-// degrade), but nothing may overflow or overlap. Peek is a 38 % miniature by design (DECISIONS C-28): no font / hit-target minimum there.
+// degrade), but nothing may overflow or overlap. The phone in hand is 60 % high with no cursor (DECISIONS TL-9): no hit-target minimum, text at least MinFontPx1080InHand.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -45,7 +45,7 @@ namespace Game.EditorTools
             new Res(1280, 1024), new Res(1024, 768), new Res(3840, 2160), new Res(800, 600),
         };
         public const string OutRoot = "Captures/ui_stress";
-        public const float OverlapTolPx = 2f, OffscreenTolPx = 1f, MinFontPx1080 = 14f, MinHitPx1080 = 24f;
+        public const float OverlapTolPx = 2f, OffscreenTolPx = 1f, MinFontPx1080 = 14f, MinHitPx1080 = 24f, MinFontPx1080InHand = 11f;
 
         /// <summary>Allowed on purpose (page regex, element A regex, element B regex, kind, reason). Paths are "Canvas/.../Object".</summary>
         static readonly string[,] Allow =
@@ -82,7 +82,7 @@ namespace Game.EditorTools
             public Action<Env> setup;
             public Func<Env, Transform> focus;
             public bool stress;           // made-up long strings: ellipsis allowed
-            public bool miniature;        // peek: no font / hit minimum
+            public bool miniature;        // phone in hand (TL-9): no hit minimum, smaller font minimum
         }
 
         sealed class El
@@ -748,8 +748,8 @@ namespace Game.EditorTools
             Ph("phone_feed_comments", e => { PhoneUp(e, PhoneState.Use, "feed"); var f = (FeedApp)e.phone.FindApp("feed"); if (!f.commentSheet.gameObject.activeSelf) Call(f, "OpenComments"); });
             Ph("phone_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Use, "map"); });
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
-            Ph("phone_peek", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.Peek, "messages"); }, false, true);
-            Ph("phone_peek_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Peek, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Peek, "map"); }, false, true);
+            Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
+            Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>
             {
                 e.game.SetMode(GameMode.Playing);
@@ -993,10 +993,9 @@ namespace Game.EditorTools
                     if (p.stress) notes++;
                     else Add(r, p, "truncated", x.path, "", "real text cut: '" + Short(t.text) + "'", vis);
                 }
-                if (!p.miniature)
                 {
-                    float px = t.fontSize * ppu * k1080;
-                    if (px < MinFontPx1080 - 0.05f) Add(r, p, "smallfont", x.path, "", px.ToString("0.0") + " px at 1080p (" + t.fontSize.ToString("0.#") + " units): '" + Short(t.text) + "'", vis);
+                    float px = t.fontSize * ppu * k1080, min = p.miniature ? MinFontPx1080InHand : MinFontPx1080;
+                    if (px < min - 0.05f) Add(r, p, "smallfont", x.path, "", px.ToString("0.0") + " px at 1080p (" + t.fontSize.ToString("0.#") + " units): '" + Short(t.text) + "'", vis);
                 }
             }
 
@@ -1078,7 +1077,7 @@ namespace Game.EditorTools
                 sb.Append("| ").Append(x.res).Append(" | ").Append(x.page).Append(" | ").Append(x.kind).Append(" | `").Append(x.a).Append("` | ")
                   .Append(string.IsNullOrEmpty(x.b) ? "" : "`" + x.b + "`").Append(" | ").Append((x.detail ?? "").Replace("|", "/")).Append(" |\n");
             sb.Append("\n## Pages\n\n");
-            foreach (var p in pages) sb.Append("- `").Append(p.id).Append("`").Append(p.stress ? " (stress strings)" : "").Append(p.miniature ? " (miniature: no font / hit minimum)" : "").Append('\n');
+            foreach (var p in pages) sb.Append("- `").Append(p.id).Append("`").Append(p.stress ? " (stress strings)" : "").Append(p.miniature ? " (phone in hand: no hit minimum, text >= " + MinFontPx1080InHand + " px)" : "").Append('\n');
             sb.Append("\n## Allow-list\n\n");
             for (int i = 0; i < Allow.GetLength(0); i++) sb.Append("- ").Append(Allow[i, 3]).Append(" `").Append(Allow[i, 1]).Append("` x `").Append(Allow[i, 2]).Append("` on `").Append(Allow[i, 0]).Append("`: ").Append(Allow[i, 4]).Append('\n');
             File.WriteAllText(Path.Combine(outDir, "REPORT.md"), sb.ToString());

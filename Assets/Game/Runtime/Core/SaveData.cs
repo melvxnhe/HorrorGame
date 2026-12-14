@@ -87,6 +87,10 @@ namespace Game
     [Serializable]
     public class PhoneSave
     {
+        /// <summary>Section version (Town life M1). Files without it read 0; SaveSystem.Migrate lifts them (nothing to convert:
+        /// PendingMessage.heldSeconds reads 0). New fields here keep SaveData.CurrentVersion, which is for incompatible changes.</summary>
+        public const int CurrentVersion = 2;
+        public int version;                       // 0 in files written before Town life; GameState.NewGame and Migrate set it
         public int battery = 82;
         public List<ThreadSave> threads = new List<ThreadSave>();
         public List<PendingMessage> pending = new List<PendingMessage>();
@@ -109,7 +113,8 @@ namespace Game
     }
 
     [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }
-    [Serializable] public class PendingMessage { public string threadId; public string messageId; public float delaySeconds; }
+    /// <summary>heldSeconds: how long a delivery.prefer = "walking" message has waited for the player to walk (Town life M1).</summary>
+    [Serializable] public class PendingMessage { public string threadId; public string messageId; public float delaySeconds; public float heldSeconds; }
 
     /// <summary>A component whose state survives saving. Its GameObject carries a GamePersistentId.</summary>
     public interface IGameStateful

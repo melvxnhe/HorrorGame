@@ -3,6 +3,8 @@
 //     feed: unique ids, media files exist; places: unique ids, positions inside the map, snapped within 25 m of the walk graph);
 //   * A* from P0 to the café (よたか珈琲店) is within 10 % of the walk along Route 122 (P0 -> r122 vertex 1 -> P7 -> café door);
 //   * the world <-> map transform round-trips and gives the documented pixel for P7 (same formula as Tools/game/map/build_map.py);
+//   * Town life M1: walking delivery (prefer walking, maxWaitSeconds), expiring choices, place triggers (file, ids, entry flag
+//     and event), feed nearPlace ids, PhoneSave section migration;
 //   * the messenger: a scripted Deliver updates the thread state (delivered, unread, notification event), Schedule + Tick
 //     delivers after the typing time, Answer records the choice, sets its flag, schedules the follow-up and the 既読 timer.
 // Prints FTF-CHECK lines; exit code 0 = no FAIL.  Run: Tools/unity/run_method.sh Game.EditorTools.PhoneTests.RunBatch
@@ -59,6 +61,7 @@ namespace Game.EditorTools
             CheckTransform(graph.map);
             CheckRoute(places, graph);
             CheckMessenger(msgs);
+            CheckTownLife(feed);
             return Finish();
         }
 
@@ -241,6 +244,73 @@ namespace Game.EditorTools
                 var json = JsonUtility.ToJson(save);
                 var back = JsonUtility.FromJson<PhoneSave>(json);
                 Check("messenger: phone save JSON round trip", JsonUtility.ToJson(back) == json, json.Length + " chars");
+            }
+            finally { GameState.Adopt(oldData); }
+        }
+
+        // ------------------------------------------------------------------ Town life M1 (Design/TownLife/BUILD_PROMPT.md 5.4)
+        static void CheckTownLife(FeedFile feed)
+        {
+            var oldData = GameState.Data;
+            try
+            {
+                GameState.Adopt(new SaveData());
+                // a synthetic thread: w (prefer walking, max 10 s), q (choices, expires after 5 s), e (follow-up to the silence)
+                var f = new MessagesFile { threads = new[] { new MsgThread { id = "t", contact = "T", messages = new[] {
+                    new Msg { id = "w", text = "hi", delivery = new MsgDelivery { after = "start", delaySeconds = 1f, prefer = "walking", maxWaitSeconds = 10f } },
+                    new Msg { id = "q", text = "ok?", expiresAfter = 5f, choices = new[] { new MsgChoice { id = "y", text = "Yes", replyText = "Yes" } } },
+                    new Msg { id = "e", text = "never mind", delivery = new MsgDelivery { after = "q", choice = MessengerModel.ExpiredChoice, delaySeconds = 0.5f } } } } } };
+                var save = new PhoneSave();
+                var m = new MessengerModel(f, save);
+                m.StartIfFresh();
+                float typing = MessengerModel.TypingSeconds("hi");
+                m.WalkingOutdoors = false;
+                for (int i = 0; i < 40; i++) m.Tick(0.1f);                                   // 4 s standing still
+                Check("TL walking delivery: held while the player stands (4 s)", !m.IsDelivered("w") && !m.TypingIn("t"), "pending " + save.pending.Count + ", held " + (save.pending.Count > 0 ? save.pending[0].heldSeconds.ToString("0.0") : "-"));
+                m.WalkingOutdoors = true;
+                for (int i = 0; i < Mathf.CeilToInt((typing + 0.2f) / 0.1f); i++) m.Tick(0.1f);
+                Check("TL walking delivery: arrives after the typing time once walking", m.IsDelivered("w"), "typing " + typing.ToString("0.00") + " s");
+                var save2 = new PhoneSave(); var m2 = new MessengerModel(f, save2); m2.StartIfFresh(); m2.WalkingOutdoors = false;
+                for (int i = 0; i < 130; i++) m2.Tick(0.1f);                                  // 13 s > 1 + maxWait 10 + typing
+                Check("TL walking delivery: maxWaitSeconds ends the hold", m2.IsDelivered("w"), "13 s standing");
+
+                m.Deliver("t", "q");
+                Check("TL expiry: choice open after delivery", m.OpenChoice("t") != null, "q");
+                m.Tick(5.1f);
+                Check("TL expiry: choices lapse after expiresAfter", m.OpenChoice("t") == null && m.IsExpired("q") && !m.Answer("t", "q", "y"), "answer " + m.AnswerOf("q"));
+                m.Tick(0.5f + MessengerModel.TypingSeconds("never mind") + 0.1f);
+                Check("TL expiry: the 'expired' follow-up arrives", m.IsDelivered("e"), "e");
+
+                // place triggers
+                var ta = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Resources/place_triggers.json");
+                var pf = PhoneContent.Parse<PlaceTriggerFile>(ta);
+                var want = new[] { "crossing_p6", "cafe", "mound", "konbini", "plaza_p8" };
+                var have = new HashSet<string>(); foreach (var p in pf.places) if (p != null) have.Add(p.id);
+                var missing = new List<string>(); foreach (var w in want) if (!have.Contains(w)) missing.Add(w);
+                Check("TL place triggers: file has the seeded real places", ta != null && missing.Count == 0, ta == null ? "no file" : missing.Count == 0 ? pf.places.Length + " places" : "missing " + string.Join(",", missing));
+                var pt = new PlaceTriggers(pf); string entered = null; int enters = 0;
+                pt.Entered += id => { entered = id; enters++; };
+                var cafe = pt.Find("cafe");
+                if (cafe != null)
+                {
+                    pt.Check(new Vector2(cafe.x + 200f, cafe.z), 0f, null);
+                    pt.Check(new Vector2(cafe.x, cafe.z), 0f, null);
+                    Check("TL place triggers: entry sets visited.cafe and raises Entered", GameState.Flag("visited.cafe") == 1 && entered == "cafe", "flag " + GameState.Flag("visited.cafe") + ", " + entered);
+                    pt.Check(new Vector2(cafe.x + 1f, cafe.z), 0f, null);
+                    Check("TL place triggers: staying inside is one entry", enters == 1, enters + " entries");
+                }
+                var badNear = new List<string>();
+                foreach (var c in feed.clips) if (c != null && !string.IsNullOrEmpty(c.nearPlace) && !have.Contains(c.nearPlace)) badNear.Add(c.id + "->" + c.nearPlace);
+                Check("TL feed: nearPlace ids are place triggers", badNear.Count == 0, badNear.Count == 0 ? "ok" : string.Join(", ", badNear));
+
+                // PhoneSave section migration: an old file (no version, no heldSeconds) lifts to the current version
+                var old = JsonUtility.FromJson<SaveData>("{\"saveVersion\":1,\"phone\":{\"battery\":50,\"pending\":[{\"threadId\":\"t\",\"messageId\":\"w\",\"delaySeconds\":2.0}]}}");
+                var lifted = SaveSystem.Migrate(old);
+                Check("TL save: old phone section migrates (version " + PhoneSave.CurrentVersion + ", heldSeconds 0)", lifted != null && lifted.phone.version == PhoneSave.CurrentVersion && lifted.phone.pending.Count == 1 && lifted.phone.pending[0].heldSeconds == 0f && lifted.phone.battery == 50,
+                    lifted != null ? "v" + lifted.phone.version : "null");
+                save.pending.Add(new PendingMessage { threadId = "t", messageId = "x", delaySeconds = 1f, heldSeconds = 3.5f });
+                var back = JsonUtility.FromJson<PhoneSave>(JsonUtility.ToJson(save));
+                Check("TL save: held time round-trips", back.pending.Count > 0 && Mathf.Approximately(back.pending[back.pending.Count - 1].heldSeconds, 3.5f), back.pending.Count);
             }
             finally { GameState.Adopt(oldData); }
         }

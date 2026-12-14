@@ -15,6 +15,9 @@ namespace Game
         public static InputAction Move, Look, Sprint, Crouch, Interact, Phone, App1, App2, App3, Pockets, Read, Back, Pause, Zoom, Drag;
         /// <summary>Gamepad shoulders: previous / next phone app (review C1-A #3). May be null with an older asset.</summary>
         public static InputAction AppPrev, AppNext;
+        /// <summary>Town life M1: the phone in hand. Wheel / pad d-pad scroll, left mouse / Enter / pad A select, hold right mouse / pad
+        /// LT for Focus. May be null with an older asset.</summary>
+        public static InputAction PhoneScroll, PhoneSelect, PhoneFocus;
         public static InputActionMap PlayerMap, UiMap;
 
         public static void Ensure()
@@ -31,6 +34,7 @@ namespace Game
             Pockets = PlayerMap["Pockets"]; Read = PlayerMap["Read"]; Back = PlayerMap["Back"]; Pause = PlayerMap["Pause"];
             Zoom = PlayerMap["Zoom"]; Drag = PlayerMap["Drag"];
             AppPrev = PlayerMap.FindAction("AppPrev"); AppNext = PlayerMap.FindAction("AppNext");
+            PhoneScroll = PlayerMap.FindAction("PhoneScroll"); PhoneSelect = PlayerMap.FindAction("PhoneSelect"); PhoneFocus = PlayerMap.FindAction("PhoneFocus");
             asset.Enable();
         }
 

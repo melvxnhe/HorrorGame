@@ -3,7 +3,8 @@
 //   * thread list with unread badges; conversation view with bubbles, a typing indicator ("..." for clamp(0.8 + 0.035 * chars,
 //     1, 4) s, MessengerModel), 既読 under the player's sent messages once the contact has read them, link cards to スキマ clips;
 //   * a reply sheet with the 2-3 authored choices; the chosen reply is typed into the input bar at 30 characters per second,
-//     then sent (no free typing, RP R2); Peek mode is read-only and shows the newest thread.
+//     then sent (no free typing, RP R2). Phone in hand (Town life M1): the wheel moves an amber highlight over the thread rows or the
+//     reply choices (else it scrolls the thread), PhoneSelect opens / sends; PhoneSelect in a thread without choices goes back to the list.
 // Rows are pooled and laid out by hand (no layout groups); the view rebuilds only when the model changes.
 using System.Collections.Generic;
 using TMPro;
@@ -130,14 +131,46 @@ namespace Game
 
         public override void Rebind() { CancelTyping(); OpenThreadId = null; ShowList(); dirty = true; }
 
-        public override void OnPhoneState(PhoneState s)
+        public override void OnPhoneState(PhoneState s) { dirty = true; }
+
+        // ------------------------------------------------------------------ phone in hand (Town life M1)
+        int walkIndex;
+        bool ChoicesShown { get { return OpenThreadId != null && choiceMsg != null && typingChoice == null; } }
+
+        public override GameObject WalkFocus()
         {
-            if (s == PhoneState.Peek && string.IsNullOrEmpty(OpenThreadId) && M != null)
+            if (listView == null || M == null) return null;
+            if (OpenThreadId == null)
             {
-                M.VisibleThreads(visible);
-                if (visible.Count > 0) OpenThread(visible[0]);
+                int n = 0;
+                for (int i = 0; i < listRows.Count; i++) if (listRows[i].rt.gameObject.activeSelf) n++;
+                if (n == 0) return null;
+                walkIndex = Mathf.Clamp(walkIndex, 0, n - 1);
+                return listRows[walkIndex].button.gameObject;
             }
-            dirty = true;
+            if (!ChoicesShown || replySheet == null || !replySheet.gameObject.activeSelf) return null;
+            walkIndex = Mathf.Clamp(walkIndex, 0, Mathf.Min(choiceMsg.choices.Length, choiceButtons.Length) - 1);
+            return choiceButtons[walkIndex] != null ? choiceButtons[walkIndex].gameObject : null;
+        }
+
+        public override void WalkScroll(int steps)
+        {
+            if (steps == 0 || listView == null) return;
+            if (OpenThreadId == null || ChoicesShown) { walkIndex -= steps; WalkFocus(); return; }       // wheel down = next row
+            if (threadScroll != null) threadScroll.velocity = new Vector2(0f, -steps * 1200f);           // wheel up = earlier messages
+        }
+
+        public override void WalkSelect()
+        {
+            if (listView == null || M == null) return;
+            if (OpenThreadId == null)
+            {
+                var f = WalkFocus(); if (f == null) return;
+                var tid = listRows[walkIndex].threadId; walkIndex = 0; OpenThread(tid);
+                return;
+            }
+            if (ChoicesShown) { Choose(walkIndex, true); walkIndex = 0; return; }
+            if (typingChoice == null) { walkIndex = 0; CloseThread(); }
         }
 
         public void OpenThread(string id)
@@ -212,12 +245,14 @@ namespace Game
                     var c = typingRow.dots[i].color; c.a = a; typingRow.dots[i].color = c;
                 }
             }
-            if (replySheet != null) replySheet.gameObject.SetActive(use && choiceMsg != null && typingChoice == null && OpenThreadId != null);
+            if (replySheet != null) replySheet.gameObject.SetActive(phone.State != PhoneState.Down && choiceMsg != null && typingChoice == null && OpenThreadId != null);
         }
 
-        void Choose(int i)
+        void Choose(int i) { Choose(i, false); }
+
+        void Choose(int i, bool walking)
         {
-            if (!useMode || choiceMsg == null || typingChoice != null || i >= choiceMsg.choices.Length) return;
+            if ((!useMode && !walking) || choiceMsg == null || typingChoice != null || i >= choiceMsg.choices.Length) return;
             typingChoice = choiceMsg.choices[i]; typingThread = OpenThreadId; typed = 0f; sendWait = 0f;
             string full = typingChoice.replyText ?? "";
             if (typingBuf.Length < full.Length + 1) typingBuf = new char[full.Length + 1];
