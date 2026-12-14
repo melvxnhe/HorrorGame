@@ -295,7 +295,7 @@ namespace Game.EditorTools
             hit = r.it.Probe();
             Check("interactor: a wall in front blocks", hit == null, hit != null ? hit.name : "none");
             UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
-            r.game.SetPhone(PhoneState.Peek);
+            r.game.SetPhone(PhoneState.InHand);
             Check("interactor: gate closed while the phone is up", !r.game.InteractAllowed, "InteractAllowed=" + r.game.InteractAllowed);
             r.game.SetPhone(PhoneState.Down);
             // prompt line
@@ -721,6 +721,19 @@ namespace Game.EditorTools
                     PlayCheck("controller walks (3 s at 1.5 m/s)", moved > 3.5f && moved < 5f, moved.ToString("0.00") + " m (mode " + root.Mode + ", move " + root.MoveAllowed + ", cc " + p.GetComponent<CharacterController>().enabled + ", dt " + Time.deltaTime.ToString("0.0000") + ", phone " + root.PhoneMode + ")");
                     PlayCheck("steps fire at head bob Off", steps >= 3, steps + " steps");
                     GameSettings.Current.headBob = HeadBobSetting.Full; p.ApplySettings();
+                    // Town life M1 (TL-8): phone in hand, sprint held: the player still walks at 1.5 m/s
+                    p.Teleport(new Vector3(-6f, 0.05f, -6f), 0f, 0f);
+                    root.SetPhone(PhoneState.InHand);
+                    walkFrom = p.transform.position;
+                    p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f); p.scriptedSprint = true;
+                    phase = 10; phaseT = 0f; break;
+                case 10:
+                    if (phaseT < 3f) break;
+                    p.useScriptedMove = false; p.scriptedSprint = false;
+                    float movedHand = (p.transform.position - walkFrom).magnitude;
+                    PlayCheck("TL-8: phone in hand walks at 1.5 m/s, sprint ignored (3 s)", movedHand > 3.8f && movedHand < 5.2f, movedHand.ToString("0.00") + " m (phone " + root.PhoneMode + ", move " + root.MoveAllowed + ")");
+                    PlayCheck("TL-8: look and move allowed, interact not, no cursor (phone in hand)", root.LookAllowed && root.MoveAllowed && !root.InteractAllowed && !root.WantsCursor, root.LookAllowed + "/" + root.MoveAllowed + "/" + root.InteractAllowed + "/" + root.WantsCursor);
+                    root.SetPhone(PhoneState.Down);
                     p.Teleport(new Vector3(0f, 0.05f, 0f), 0f, 0f);
                     phase = 2; phaseT = 0f; break;
                 case 2:   // the interactor sees the door, use opens it

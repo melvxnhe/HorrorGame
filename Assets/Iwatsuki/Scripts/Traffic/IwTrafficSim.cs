@@ -1,0 +1,701 @@
+// IwTrafficSim.cs  -  the traffic simulation of Living Iwatsuki (Design/TownLife/BUILD_PROMPT.md 7.2), plain C#, no Unity objects:
+// IwTrafficSystem (the MonoBehaviour) owns one, feeds it the player and the signal lights, and draws the vehicles. Tests drive it alone.
+//
+// Model (per vehicle, every step):
+//   * Car following: Intelligent Driver Model, a = a_max [1 - (v/v0)^4 - (s*/s)^2], s* = s0 + vT + v dv / (2 sqrt(a b)),
+//     T 1.5 s, s0 2 m, a 1.4 m/s^2, b 2.0 m/s^2 (scooters a 1.8, bicycles v0 4-5 m/s). The leader is the nearest of: the vehicle
+//     ahead on this segment and the next two, a stop line the vehicle may not pass, the end of a lane it may not leave yet, a dead end,
+//     and the player (a stopped leader).
+//   * Curves: the speed limit ahead tapers, v <= sqrt(v_next^2 + 2 * 1.5 * distance to the slower segment).
+//   * Junctions: a vehicle commits to its next connector within the commit distance of the lane end when (1) its stop allows it
+//     (signal green, or amber it cannot stop for; 止まれ: stopped 1.5 s first), (2) no conflicting connector is occupied or committed,
+//     (3) for a lower-priority turn (or a stop / yield line) no higher-priority vehicle reaches a conflicting connector within 4 s,
+//     (4) the target lane has room for it (junction-box rule) and (5) a shared single carriageway has no oncoming vehicle in it.
+//   * The player is never hit: within 45 m every vehicle checks the player's capsule against its swept path for the next 1.8 s (pure
+//     maths, no physics query); the player becomes a stopped leader, and a hard limit keeps the bumper 0.4 m clear of the capsule.
+//     Blocked by the player for more than 3 s: one short horn tap (cooldown 10 s).
+//   * Two-wheelers ride the kerb side of the lane (left, 1.0 m off the lane centre, 0.55 m on narrow lanes); on wide lanes cars pass
+//     them with a 0.5 m swing to the right instead of following.
+// No allocation after construction: fixed arrays, vehicles reused (IwTrafficSystem pools their GameObjects).
+using System;
+using UnityEngine;
+
+namespace Iwatsuki
+{
+    public sealed class IwTrafficSim
+    {
+        public const int MaxVehicles = 40;
+        const int MaxPerSeg = 24;
+        public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
+        public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 3f, HornCooldown = 10f;
+        public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
+
+        public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
+        public const int TypeCount = 8;
+
+        public struct Spec
+        {
+            public float length, halfWidth, accel, decel, v0Max, wheelbase;
+            public bool kei, twoWheeler;
+        }
+
+        /// <summary>Default sizes (U1 numbers, Tools/world/traffic/vehicles_build.py Vehicles.json overrides length / width).</summary>
+        public static Spec DefaultSpec(VType t)
+        {
+            switch (t)
+            {
+                case VType.KeiTall: return new Spec { length = 3.4f, halfWidth = 0.74f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.52f, kei = true };
+                case VType.KeiHeight: return new Spec { length = 3.4f, halfWidth = 0.74f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.46f, kei = true };
+                case VType.KeiVan: return new Spec { length = 3.4f, halfWidth = 0.74f, accel = 1.2f, decel = CarB, v0Max = 99f, wheelbase = 2.35f, kei = true };
+                case VType.KeiTruck: return new Spec { length = 3.4f, halfWidth = 0.74f, accel = 1.2f, decel = CarB, v0Max = 99f, wheelbase = 1.9f, kei = true };
+                case VType.Minivan: return new Spec { length = 4.7f, halfWidth = 0.9f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.85f };
+                case VType.Hatch: return new Spec { length = 4.0f, halfWidth = 0.85f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.55f };
+                case VType.Bicycle: return new Spec { length = 1.85f, halfWidth = 0.32f, accel = 0.8f, decel = 1.8f, v0Max = 4.5f, wheelbase = 1.08f, kei = true, twoWheeler = true };
+                default: return new Spec { length = 1.75f, halfWidth = 0.35f, accel = 1.8f, decel = CarB, v0Max = 8.3f, wheelbase = 1.18f, kei = true, twoWheeler = true };
+            }
+        }
+
+        public sealed class Veh
+        {
+            public int index;
+            public bool active;
+            public VType type;
+            public Spec spec;
+            public int seg, next = -1;      // current segment, chosen next segment (-1: none, a dead end)
+            public float s, v, a;
+            public float v0f = 1f;          // driver's speed factor (0.9-1.05)
+            public bool committed;          // may enter `next` (a connector) at the lane end
+            public float stopTimer;         // time stopped at a 止まれ line
+            public bool stopSignDone;
+            public float waitTime;          // time spent waiting at a lane end (tie-break at equal priority)
+            public bool holding;            // last step: held by a stop line / lane end (others do not yield to it)
+            public int blockCode, blockArg;  // debug: why the last commit failed (1 light/stop sign, 2 conflict, 3 box; arg conflict id, 1000+vehicle, -1 oncoming, -2 room)
+            public float blockedByPlayer, hornCooldown;
+            public bool hornNow;            // set for one step when the horn should sound
+            public float parkS = -1f;       // lot to end the trip at (s on the current lane), -1 none
+            public bool atDeadEnd, wantsDespawn;
+            public float lateral;           // current sideways offset from the lane centre (m, + = left)
+            public float swingTarget;       // extra sideways swing when passing a two-wheeler (m, + = left)
+            public float hardGap;           // this step's travel limit (never closer to a leader / the player)
+            public float commitStall;       // time a committed vehicle has stood still before its line
+            public int hint;
+            public Vector3 pos, fwd;        // world position on the ground and heading (set by Pose)
+            public float age;
+            public uint rng;
+
+            public float Half { get { return spec.length * 0.5f; } }
+        }
+
+        public readonly IwLaneGraph G;
+        public readonly Veh[] V = new Veh[MaxVehicles];
+        public Func<int, int, int> Light;            // (signal, group) -> 0 green, 1 amber, 2 red; null = always green
+        public Vector3 player;
+        public bool hasPlayer;
+        public float playerRadius = 0.35f;
+        public int ActiveCount { get; private set; }
+        public float time;
+
+        readonly int[] segCount, segList, reserve, sharedCount0, sharedCount1;
+        readonly float[] sharedWait0, sharedWait1;   // longest wait of a vehicle held at a lane end for each direction of a single-lane corridor
+        readonly int[] connInto;                     // per lane: number of vehicles on / committed to connectors that end in it
+        readonly float[] segSpeedNext;               // scratch
+        uint seed = 12345;
+
+        public IwTrafficSim(IwLaneGraph g)
+        {
+            G = g;
+            int n = g.SegCount;
+            segCount = new int[n]; segList = new int[n * MaxPerSeg]; reserve = new int[n]; connInto = new int[n];
+            segSpeedNext = new float[n];
+            int sh = Mathf.Max(1, g.sharedIds.Length);
+            sharedCount0 = new int[sh]; sharedCount1 = new int[sh];
+            sharedWait0 = new float[sh]; sharedWait1 = new float[sh];
+            for (int i = 0; i < MaxVehicles; i++) V[i] = new Veh { index = i };
+            // dead-end lanes: no way on and no exit portal (the closed crossing at P6), and lanes whose every way on is dead
+            deadEnd = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                var sg = g.segs[i];
+                if (sg.connector || sg.next.Length > 0) continue;
+                bool exit = false;
+                for (int p = 0; p < g.portals.Length; p++) if (g.portals[p].seg == i && g.portals[p].kind == TlPortalKind.Sink) exit = true;
+                deadEnd[i] = !exit;
+            }
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int i = 0; i < n; i++)
+                {
+                    var sg = g.segs[i];
+                    if (deadEnd[i] || sg.connector || sg.next.Length == 0) continue;
+                    bool all = true;
+                    for (int j = 0; j < sg.next.Length; j++) { var c = g.segs[sg.next[j]]; if (c.next.Length == 0 || !deadEnd[c.next[0]]) all = false; }
+                    if (all) { deadEnd[i] = true; changed = true; }
+                }
+            }
+        }
+
+        /// <summary>Lanes that only lead to a closed road (trips there end in a lot or wait at the closure).</summary>
+        public readonly bool[] deadEnd;
+        public const float DeadEndWeight = 0.15f;
+
+        // ------------------------------------------------------------------------------------------------ random (no allocation)
+        public uint NextRand() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; }
+        public float Rand01() { return (NextRand() & 0xFFFFFF) / 16777216f; }
+        public void Seed(uint s) { seed = s == 0 ? 1u : s; }
+
+        // ------------------------------------------------------------------------------------------------ spawn / despawn
+        public static bool Fits(VType t, TlBox box) { return box != TlBox.Kei || DefaultSpec(t).kei; }
+
+        /// <summary>Activates a vehicle of type t at s on segment k (a lane). Returns null when the vehicles are used up or the place is
+        /// taken (within `gap` m of another vehicle on the same lane, or a shared carriageway with oncoming traffic).</summary>
+        public Veh Spawn(VType t, int k, float s, float v, float gap = 10f)
+        {
+            if (k < 0 || k >= G.SegCount) return null;
+            var g = G.segs[k];
+            if (g.connector || !Fits(t, g.box)) return null;
+            if (!PlaceFree(k, s, gap)) return null;
+            if (g.shared >= 0 && (OncomingOnShared(g.shared, g.dir) || OtherEndsTurn(g.shared, g.dir, 0f))) return null;
+            Veh f = null;
+            for (int i = 0; i < MaxVehicles; i++) if (!V[i].active) { f = V[i]; break; }
+            if (f == null) return null;
+            f.active = true; f.type = t; f.spec = SpecOf(t); f.seg = k; f.s = Mathf.Clamp(s, 0f, g.length); f.v = Mathf.Max(0f, v); f.a = 0f;
+            f.v0f = 0.9f + 0.15f * Rand01();
+            f.committed = false; f.commitStall = 0f; f.stopTimer = 0f; f.stopSignDone = false; f.waitTime = 0f; f.holding = false;
+            f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false;
+            f.swingTarget = 0f; f.hint = 0; f.age = 0f; f.rng = NextRand();
+            f.lateral = TargetLateral(f);
+            f.next = ChooseNext(f, k);
+            PickPark(f);
+            Pose(f);
+            ActiveCount++;
+            Rebuild();
+            return f;
+        }
+
+        public void Despawn(Veh f)
+        {
+            if (f == null || !f.active) return;
+            f.active = false; ActiveCount--;
+        }
+
+        public void Clear() { for (int i = 0; i < MaxVehicles; i++) V[i].active = false; ActiveCount = 0; Rebuild(); }
+
+        /// <summary>Per-type sizes; IwTrafficSystem replaces them with the model's measured length / width.</summary>
+        public readonly Spec[] specs = new Spec[TypeCount];
+        bool specsSet;
+        Spec SpecOf(VType t)
+        {
+            if (!specsSet) { for (int i = 0; i < TypeCount; i++) specs[i] = DefaultSpec((VType)i); specsSet = true; }
+            return specs[(int)t];
+        }
+        public void SetSpec(VType t, float length, float halfWidth, float wheelbase)
+        {
+            SpecOf(t);
+            var s = specs[(int)t]; s.length = length; s.halfWidth = halfWidth; s.wheelbase = wheelbase; specs[(int)t] = s;
+        }
+
+        public bool PlaceFree(int k, float s, float gap)
+        {
+            int c = segCount[k];
+            for (int i = 0; i < c; i++) { var w = V[segList[k * MaxPerSeg + i]]; if (w.active && Mathf.Abs(w.s - s) < gap) return false; }
+            return true;
+        }
+
+        bool OncomingOnShared(int shared, int dir) { return dir == 0 ? sharedCount1[shared] > 0 : sharedCount0[shared] > 0; }
+        /// <summary>Single-lane corridors take turns: once someone has waited ShareTurn s to enter from the other end (and longer
+        /// than `myWait`), nobody new enters from this end until they are through.</summary>
+        bool OtherEndsTurn(int shared, int dir, float myWait)
+        {
+            float other = dir == 0 ? sharedWait1[shared] : sharedWait0[shared];
+            return other > ShareTurn && other > myWait;
+        }
+        public const float ShareTurn = 6f;
+
+        int ChooseNext(Veh f, int k)
+        {
+            var g = G.segs[k];
+            if (g.next.Length == 0) return -1;
+            if (g.connector) return g.next[0];
+            float sum = 0f;
+            for (int i = 0; i < g.next.Length; i++) if (NextFits(f.type, g.next[i])) sum += RouteWeight(g, g.next[i]);
+            if (sum <= 0f) return -1;
+            float x = Rand01() * sum;
+            int last = -1;
+            for (int i = 0; i < g.next.Length; i++)
+            {
+                if (!NextFits(f.type, g.next[i])) continue;
+                last = g.next[i];
+                x -= RouteWeight(g, g.next[i]);
+                if (x < 0f) return g.next[i];
+            }
+            return last;
+        }
+
+        /// <summary>Route choice weight of a connector: dead ends and single-lane back lanes are taken less often (through
+        /// traffic stays on the main roads, as it does in a real town).</summary>
+        float RouteWeight(TlSeg from, int conn)
+        {
+            int t = G.segs[conn].next[0];
+            if (deadEnd[t]) return DeadEndWeight;
+            var tg = G.segs[t];
+            if (tg.shared >= 0 && tg.shared != from.shared) return SharedLaneWeight;
+            return 1f;
+        }
+        public const float SharedLaneWeight = 0.3f;
+        public const float NoPassBeforeEnd = 12f;
+
+        bool NextFits(VType t, int conn)
+        {
+            var c = G.segs[conn];
+            if (!Fits(t, c.box)) return false;
+            return c.next.Length > 0 && Fits(t, G.segs[c.next[0]].box);
+        }
+
+        // ------------------------------------------------------------------------------------------------ occupancy
+        void Rebuild()
+        {
+            Array.Clear(segCount, 0, segCount.Length);
+            Array.Clear(reserve, 0, reserve.Length);
+            Array.Clear(connInto, 0, connInto.Length);
+            Array.Clear(sharedCount0, 0, sharedCount0.Length);
+            Array.Clear(sharedCount1, 0, sharedCount1.Length);
+            Array.Clear(sharedWait0, 0, sharedWait0.Length);
+            Array.Clear(sharedWait1, 0, sharedWait1.Length);
+            for (int i = 0; i < MaxVehicles; i++)
+            {
+                var f = V[i];
+                if (!f.active) continue;
+                if (f.holding && !f.committed && f.next >= 0)
+                {
+                    var cn = G.segs[f.next];
+                    if (cn.next.Length > 0)
+                    {
+                        var tg = G.segs[cn.next[0]];
+                        if (tg.shared >= 0 && G.segs[f.seg].shared != tg.shared)
+                        {
+                            if (tg.dir == 0) { if (f.waitTime > sharedWait0[tg.shared]) sharedWait0[tg.shared] = f.waitTime; }
+                            else if (f.waitTime > sharedWait1[tg.shared]) sharedWait1[tg.shared] = f.waitTime;
+                        }
+                    }
+                }
+                int k = f.seg;
+                if (segCount[k] < MaxPerSeg) segList[k * MaxPerSeg + segCount[k]++] = i;
+                var g = G.segs[k];
+                if (g.connector)
+                {
+                    reserve[k]++;
+                    if (g.next.Length > 0) connInto[g.next[0]]++;
+                    // a vehicle on a connector into a shared lane already counts for that lane's direction
+                    if (g.next.Length > 0) CountShared(G.segs[g.next[0]], 1);
+                }
+                else CountShared(g, 1);
+                if (f.committed && f.next >= 0)
+                {
+                    reserve[f.next]++;
+                    var c = G.segs[f.next];
+                    if (c.next.Length > 0) { connInto[c.next[0]]++; CountShared(G.segs[c.next[0]], 1); }
+                }
+            }
+        }
+
+        void CountShared(TlSeg g, int d)
+        {
+            if (g.shared < 0) return;
+            if (g.dir == 0) sharedCount0[g.shared] += d; else sharedCount1[g.shared] += d;
+        }
+
+        // ------------------------------------------------------------------------------------------------ step
+        public void Step(float dt)
+        {
+            if (dt <= 0f) return;
+            time += dt;
+            Rebuild();
+            for (int i = 0; i < MaxVehicles; i++) if (V[i].active) Accel(V[i], dt);
+            for (int i = 0; i < MaxVehicles; i++) if (V[i].active) Move(V[i], dt);
+            for (int i = 0; i < MaxVehicles; i++) if (V[i].active) Pose(V[i]);
+        }
+
+        void Accel(Veh f, float dt)
+        {
+            var g = G.segs[f.seg];
+            f.age += dt;
+            f.hornNow = false;
+            f.swingTarget = 0f;
+            if (f.hornCooldown > 0f) f.hornCooldown -= dt;
+            float v0 = Mathf.Min(g.speed, f.spec.v0Max) * f.v0f;
+            // curve / slower segment ahead
+            float toEnd = g.length - f.s;
+            if (f.next >= 0)
+            {
+                var c = G.segs[f.next];
+                float vn = Mathf.Min(c.speed, f.spec.v0Max);
+                if (vn < v0) v0 = Mathf.Min(v0, Mathf.Sqrt(vn * vn + 2f * CurveDecel * Mathf.Max(0f, toEnd)));
+            }
+            float gap = float.MaxValue, vl = 0f, hard = float.MaxValue;
+            bool stopObstacle = false;
+            // 0. a car alongside a two-wheeler on a wide lane swings out (passing)
+            if (!f.spec.twoWheeler && g.box == TlBox.Car && !g.connector)
+            {
+                int c0 = segCount[f.seg];
+                for (int i = 0; i < c0; i++)
+                {
+                    var w = V[segList[f.seg * MaxPerSeg + i]];
+                    if (w.active && w.spec.twoWheeler && Mathf.Abs(w.s - f.s) < f.Half + w.Half + 5f) { f.swingTarget = -0.5f; break; }
+                }
+            }
+            // 1. vehicles ahead (this segment and the next two)
+            FindLeader(f, ref gap, ref vl, ref hard);
+            // 2. stop lines / lane end
+            f.holding = false;
+            if (!g.connector)
+            {
+                float lineGap = StopLine(f, g, dt);
+                if (lineGap < float.MaxValue)
+                {
+                    f.holding = true;
+                    float lg = lineGap - f.Half;                                  // front bumper to the line
+                    if (lg < gap) { gap = lg; vl = 0f; stopObstacle = true; }
+                    hard = Mathf.Min(hard, lg);
+                    if (lg < 1.5f && f.v < 0.4f) { f.v = 0f; }                     // come to rest at the line (no crawling)
+                }
+            }
+            // 3. the player
+            if (hasPlayer)
+            {
+                float pg = PlayerGap(f);
+                if (pg < float.MaxValue)
+                {
+                    if (pg < gap) { gap = pg; vl = 0f; stopObstacle = false; }
+                    hard = Mathf.Min(hard, pg);
+                    if (f.v < 0.5f) f.blockedByPlayer += dt;
+                    if (f.blockedByPlayer > HornAfter && f.hornCooldown <= 0f) { f.hornNow = true; f.hornCooldown = HornCooldown; f.blockedByPlayer = 0f; }
+                }
+                else f.blockedByPlayer = 0f;
+            }
+            // IDM
+            float a = f.spec.accel, b = f.spec.decel;
+            float free = 1f - Pow4(f.v / Mathf.Max(0.1f, v0));
+            float acc;
+            if (gap < float.MaxValue)
+            {
+                float s0 = stopObstacle ? 1.0f : (f.spec.twoWheeler ? 1.0f : CarS0);
+                float sStar = s0 + Mathf.Max(0f, f.v * CarT + f.v * (f.v - vl) / (2f * Mathf.Sqrt(a * b)));
+                float sg = Mathf.Max(0.05f, gap);
+                acc = a * (free - (sStar / sg) * (sStar / sg));
+            }
+            else acc = a * free;
+            if (f.v > v0 + 0.5f) acc = Mathf.Min(acc, -CurveDecel);
+            f.a = Mathf.Clamp(acc, -MaxDecel, a);
+            f.hardGap = hard;
+        }
+
+        static float Pow4(float x) { float y = x * x; return y * y; }
+
+        void Move(Veh f, float dt)
+        {
+            float v = Mathf.Max(0f, f.v + f.a * dt);
+            float ds = Mathf.Max(0f, (f.v + v) * 0.5f * dt);
+            if (ds > f.hardGap) { ds = Mathf.Max(0f, f.hardGap); v = Mathf.Min(v, ds / dt); }
+            f.v = v;
+            if (v < 0.05f && f.hardGap < 0.05f) f.v = 0f;
+            float s = f.s + ds;
+            // lateral easing toward its target
+            float tl = TargetLateral(f) + f.swingTarget;
+            f.lateral = Mathf.MoveTowards(f.lateral, tl, 0.8f * dt);
+            var g = G.segs[f.seg];
+            if (f.parkS >= 0f && s >= f.parkS && f.s < f.parkS) f.wantsDespawn = true;
+            while (s > g.length)
+            {
+                if (f.next < 0)
+                {
+                    s = g.length; f.v = 0f; f.atDeadEnd = true; f.wantsDespawn = true;
+                    break;
+                }
+                s -= g.length;
+                f.seg = f.next; f.hint = 0;
+                f.committed = false; f.commitStall = 0f; f.stopSignDone = false; f.stopTimer = 0f; f.waitTime = 0f; f.parkS = -1f;
+                g = G.segs[f.seg];
+                f.next = ChooseNext(f, f.seg);
+                if (!g.connector) PickPark(f);
+            }
+            f.s = s;
+        }
+
+        void PickPark(Veh f)
+        {
+            // trip end: a lot further along this lane, chosen now and then (TL-7); always on a lane that leads nowhere
+            bool dead = deadEnd[f.seg];
+            if (f.age < 40f && !dead) return;
+            for (int i = 0; i < G.portals.Length; i++)
+            {
+                var p = G.portals[i];
+                if (p.kind != TlPortalKind.Lot || p.seg != f.seg || p.s < f.s + 5f) continue;
+                if (dead || Rand01() < 0.35f) { f.parkS = p.s; return; }
+            }
+        }
+
+        float TargetLateral(Veh f)
+        {
+            if (!f.spec.twoWheeler) return 0f;
+            var g = G.segs[f.seg];
+            return g.box == TlBox.Car ? 1.0f : 0.55f;
+        }
+
+        // ------------------------------------------------------------------------------------------------ leaders
+        void FindLeader(Veh f, ref float gap, ref float vl, ref float hard)
+        {
+            float dist = 0f;
+            int k = f.seg; float from = f.s;
+            for (int depth = 0; depth < 3 && k >= 0; depth++)
+            {
+                var g = G.segs[k];
+                int c = segCount[k];
+                float best = float.MaxValue; Veh lead = null;
+                for (int i = 0; i < c; i++)
+                {
+                    var w = V[segList[k * MaxPerSeg + i]];
+                    if (w == f || !w.active) continue;
+                    if (w.s < from || (w.s == from && depth == 0 && w.index < f.index)) continue;
+                    if (IgnoreTwoWheeler(f, w, g)) continue;
+                    if (w.s < best) { best = w.s; lead = w; }
+                }
+                if (lead != null)
+                {
+                    float gg = dist + (best - from) - f.Half - lead.Half;
+                    if (gg < gap) { gap = gg; vl = lead.v; }
+                    hard = Mathf.Min(hard, gg - 0.3f);
+                    return;
+                }
+                dist += g.length - from;
+                if (dist > 90f) return;
+                // next segment on the path
+                k = depth == 0 ? f.next : (g.next.Length == 1 ? g.next[0] : -1);
+                from = 0f;
+            }
+        }
+
+        bool IgnoreTwoWheeler(Veh f, Veh w, TlSeg g)
+        {
+            if (f.spec.twoWheeler || !w.spec.twoWheeler || g.connector || g.box != TlBox.Car) return false;
+            // no passing at the junction: a two-wheeler near the lane end (or already through) is queued behind like any vehicle
+            if (w.committed || g.length - w.s < NoPassBeforeEnd) return false;
+            // pass it: swing out while close
+            float d = w.s - f.s;
+            if (w.seg == f.seg && d < f.spec.length + 6f) f.swingTarget = -0.5f;
+            return true;
+        }
+
+        // ------------------------------------------------------------------------------------------------ stop lines and junctions
+        /// <summary>Distance from the vehicle's centre to the line its front must not pass this step (float.MaxValue: none).</summary>
+        float StopLine(Veh f, TlSeg g, float dt)
+        {
+            float toEnd = g.length - f.s;
+            // mid-lane stops (rail crossings, M4) and the stop at the lane end
+            for (int i = 0; i < g.stops.Length; i++)
+            {
+                var st = g.stops[i];
+                if (st.s < f.s - 0.5f) continue;
+                bool atEnd = st.s >= g.length - 0.5f;
+                if (atEnd) break;
+                if (st.kind == TlStopKind.Rail && RailClosed != null && RailClosed(st.signal)) return st.s - f.s - 0.2f;
+            }
+            if (f.next < 0)
+            {
+                if (toEnd - f.Half < 1.6f && f.v < 0.4f) { f.atDeadEnd = true; f.wantsDespawn = true; }
+                return toEnd - 0.3f;                                          // dead end: stop at the end, leave when nobody sees it
+            }
+            if (f.committed)
+            {
+                // a committed vehicle that cannot move for long while still before its line gives the junction back
+                if (f.v < 0.05f) f.commitStall += dt; else f.commitStall = 0f;
+                if (f.commitStall < CommitStall || toEnd - f.Half < -0.1f) return float.MaxValue;
+                f.committed = false; f.commitStall = 0f; f.waitTime = ImpatientAfter * 0.5f;
+            }
+            if (AnyAhead(f)) return float.MaxValue;                            // not first in line: follow the leader
+            float front = toEnd - f.Half;                                     // front bumper to the lane end (= the stop line)
+            float commitDist = Mathf.Max(10f, f.v * f.v / (2f * CarB) + 6f);
+            if (front > commitDist) return float.MaxValue;
+            bool hasStop = false; TlStop stop = default(TlStop);
+            for (int i = g.stops.Length - 1; i >= 0; i--) if (g.stops[i].s >= g.length - 0.5f) { stop = g.stops[i]; hasStop = true; break; }
+            bool ok = true;
+            if (hasStop)
+            {
+                switch (stop.kind)
+                {
+                    case TlStopKind.Signal:
+                        int light = Light != null ? Light(stop.signal, stop.group) : 0;
+                        if (light == 2) ok = false;
+                        else if (light == 1) ok = front < f.v * f.v / (2f * 4f) + 0.5f;   // amber: go only if it cannot stop
+                        break;
+                    case TlStopKind.Stop:
+                        if (!f.stopSignDone)
+                        {
+                            if (front < 3f && f.v < 0.05f) { f.stopTimer += dt; if (f.stopTimer >= StopSignWait) f.stopSignDone = true; }
+                            ok = f.stopSignDone;
+                        }
+                        break;
+                }
+            }
+            bool impatient = f.waitTime > ImpatientAfter;                    // long wait: only what is physically in the way counts
+            f.blockCode = ok ? 0 : 1;
+            if (ok) { ok = JunctionClear(f, f.next, hasStop && stop.kind != TlStopKind.Signal, impatient); if (!ok) f.blockCode = 2; }
+            if (ok) { ok = BoxClear(f, f.next, impatient); if (!ok) f.blockCode = 3; }
+            if (ok) { Commit(f); return float.MaxValue; }
+            if (f.v < 0.5f) f.waitTime += dt;
+            return toEnd - 0.2f;
+        }
+
+        bool AnyAhead(Veh f)
+        {
+            int k = f.seg, c = segCount[k];
+            for (int i = 0; i < c; i++) { var w = V[segList[k * MaxPerSeg + i]]; if (w != f && w.active && w.s > f.s) return true; }
+            return false;
+        }
+
+        /// <summary>Takes the next connector now: counted at once, so a vehicle decided later in the same step sees it.</summary>
+        void Commit(Veh f)
+        {
+            f.committed = true; f.waitTime = 0f;
+            reserve[f.next]++;
+            var c = G.segs[f.next];
+            if (c.next.Length > 0) { connInto[c.next[0]]++; CountShared(G.segs[c.next[0]], 1); }
+        }
+
+        public Func<int, bool> RailClosed;   // M4: crossing index -> barrier down (null: always open)
+
+        bool JunctionClear(Veh f, int c, bool minor, bool impatient)
+        {
+            var cg = G.segs[c];
+            for (int i = 0; i < cg.conflicts.Length; i++)
+            {
+                int c2 = cg.conflicts[i];
+                if (reserve[c2] > 0) { f.blockArg = c2; return false; }
+                if (impatient) continue;
+                var g2 = G.segs[c2];
+                bool theyGoFirst = minor || g2.priority > cg.priority;
+                if (!theyGoFirst && g2.priority < cg.priority) continue;
+                // anyone about to take c2 within YieldHorizon seconds?
+                for (int j = 0; j < MaxVehicles; j++)
+                {
+                    var w = V[j];
+                    if (!w.active || w == f || w.next != c2 || w.holding) continue;
+                    var wl = G.segs[w.seg];
+                    float wt = (wl.length - w.s) / Mathf.Max(1f, w.v);
+                    if (wt > YieldHorizon) continue;
+                    if (!theyGoFirst)
+                    {
+                        // equal priority: the one waiting longer (then the nearer one, then the lower index) goes first
+                        if (w.waitTime < f.waitTime - 0.1f) continue;
+                        if (Mathf.Abs(w.waitTime - f.waitTime) <= 0.1f && wt > (G.segs[f.seg].length - f.s) / Mathf.Max(1f, f.v)) continue;
+                    }
+                    f.blockArg = 1000 + j;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool BoxClear(Veh f, int c, bool impatient)
+        {
+            var cg = G.segs[c];
+            if (cg.next.Length == 0) return true;
+            int t = cg.next[0];
+            var tg = G.segs[t];
+            if (tg.shared >= 0 && OncomingOnShared(tg.shared, tg.dir)) { f.blockArg = -1; return false; }
+            if (tg.shared >= 0 && G.segs[f.seg].shared != tg.shared && OtherEndsTurn(tg.shared, tg.dir, f.waitTime)) { f.blockArg = -3; return false; }
+            f.blockArg = -2;
+            // room at the start of the target lane for this vehicle plus everyone already heading into it
+            float need = impatient ? f.spec.length * 0.6f : f.spec.length + 1.5f;
+            float firstS = float.MaxValue;
+            int n = segCount[t];
+            for (int i = 0; i < n; i++) { var w = V[segList[t * MaxPerSeg + i]]; if (w.s - w.Half < firstS) firstS = w.s - w.Half; }
+            float queued = impatient ? 0f : connInto[t] * 5f;
+            if (firstS == float.MaxValue) firstS = tg.length;
+            return firstS - queued >= need;
+        }
+
+        // ------------------------------------------------------------------------------------------------ the player
+        float PlayerGap(Veh f)
+        {
+            var d = player - f.pos; d.y = 0f;
+            if (d.sqrMagnitude > PlayerCheckRange * PlayerCheckRange) return float.MaxValue;
+            float look = f.Half + Mathf.Max(6f, f.v * 1.8f + 4f);
+            float reach = f.spec.halfWidth + playerRadius + 0.35f;
+            float r2 = reach * reach;
+            // walk the path ahead in 0.75 m steps
+            int k = f.seg; float s = f.s; int hint = f.hint; float walked = 0f;
+            int depth = 0;
+            while (walked <= look && k >= 0)
+            {
+                var g = G.segs[k];
+                Vector3 p, dir;
+                G.Eval(k, s, ref hint, out p, out dir);
+                p += Left(dir) * f.lateral;
+                float dx = player.x - p.x, dz = player.z - p.z;
+                if (walked >= f.Half * 0.5f && dx * dx + dz * dz < r2)
+                    return Mathf.Max(0f, walked - f.Half - PlayerClear);
+                if (walked < f.Half * 0.5f && dx * dx + dz * dz < r2 * 0.5f) return 0f;   // already alongside: hold still
+                s += 0.75f; walked += 0.75f;
+                if (s > g.length)
+                {
+                    s -= g.length; hint = 0;
+                    k = depth == 0 ? f.next : (g.next.Length == 1 ? g.next[0] : -1);
+                    depth++;
+                }
+            }
+            return float.MaxValue;
+        }
+
+        public static Vector3 Left(Vector3 dir) { return new Vector3(-dir.z, 0f, dir.x); }
+
+        // ------------------------------------------------------------------------------------------------ pose
+        /// <summary>Centre position on the ground and heading (from the axles: the rear follows the front along the path).</summary>
+        public void Pose(Veh f)
+        {
+            Vector3 pf, pr, df, dr;
+            float hw = f.spec.wheelbase * 0.5f;
+            int h = f.hint;
+            PathPoint(f, f.s - hw, ref h, out pr, out dr);
+            f.hint = h;
+            int h2 = h;
+            PathPoint(f, f.s + hw, ref h2, out pf, out df);
+            var fwd = pf - pr; fwd.y = 0f;
+            float m = fwd.magnitude;
+            f.fwd = m > 1e-4f ? fwd / m : df;
+            f.pos = (pf + pr) * 0.5f + Left(f.fwd) * f.lateral;
+        }
+
+        /// <summary>Point at arc length s measured on the vehicle's current segment (s may run past either end: the next segment ahead,
+        /// the straight extension behind).</summary>
+        void PathPoint(Veh f, float s, ref int hint, out Vector3 p, out Vector3 dir)
+        {
+            var g = G.segs[f.seg];
+            if (s < 0f)
+            {
+                G.Eval(f.seg, 0f, ref hint, out p, out dir);
+                p -= dir * (-s);
+                hint = 0;
+                return;
+            }
+            if (s > g.length && f.next >= 0)
+            {
+                int hh = 0;
+                G.Eval(f.next, s - g.length, ref hh, out p, out dir);
+                return;
+            }
+            G.Eval(f.seg, Mathf.Min(s, g.length), ref hint, out p, out dir);
+            if (s > g.length) p += dir * (s - g.length);
+        }
+
+        /// <summary>Indicator for the turn ahead: -1 left, +1 right, 0 none (blinks from 30 m before the turn and through it).</summary>
+        public int Indicator(Veh f)
+        {
+            var g = G.segs[f.seg];
+            if (g.connector) return g.turn == TlTurn.Left ? -1 : g.turn == TlTurn.Right ? 1 : 0;
+            if (f.next < 0 || g.length - f.s > 30f) return 0;
+            var c = G.segs[f.next];
+            return c.turn == TlTurn.Left ? -1 : c.turn == TlTurn.Right ? 1 : 0;
+        }
+    }
+}

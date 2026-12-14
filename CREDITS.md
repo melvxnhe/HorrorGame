@@ -155,6 +155,41 @@ Recordings used for the town clips (Design/TownAudio/PLAN.md, phase T). Licence 
 | Montbell (Bonshō) von Japan, Freesound sound 397352 (`Tools/town_audio/raw/bell_freesound_397352.ogg`, Freesound HQ preview of the 48 kHz WAV) | https://freesound.org/people/Vurca/sounds/397352/ | Vurca (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | 2026-12-13 | `Assets/Iwatsuki/Audio/Town/Town_Bell.wav`: its one strike, decay continued by a fitted partial model, struck 3 + 6 times (sute-gane + hour), low-passed 7 kHz; processed by `Tools/town_audio/process.py --all` (deterministic; sections and settings in `Tools/town_audio/README.md`) |
 | Town_Chime.wav (own synthesis; melody 「夕やけこやけ」) | `Tools/town_audio/synth.py` in this repo (`python -I Tools/town_audio/synth.py`, deterministic, no randomness); melody note list transcribed from the melody track of https://www.mu-tech.org/Traditional/colors_of_the_sunset.html (basic-arrangement MIDI), cross-checked with https://www.asahi-net.or.jp/~hb9t-ktd/music/Japan/Studio/Score/more_notes.html | Melody: 草川信 (Kusakawa Shin, 1893-1948), 1923; arrangement, tone and loudspeaker model: own work. Lyrics (中村雨紅, d. 1972, protected) not used | Melody public domain (Japan: term ended 1998; also free in the US and EU, RESEARCH R1b); arrangement own (repo owner). Only bare pitches and durations taken from the score page, no arrangement or sound | 2026-12-13 | `Assets/Iwatsuki/Audio/Town/Town_Chime.wav`: the 17:00 loudspeaker chime, 30 s stereo (`--melody westminster` makes the plain Westminster Quarters, public domain, instead) |
 
+## Audio (Living Iwatsuki M2, place beats)
+
+Processed by `Tools/town_life/process.py` into `Assets/Iwatsuki/Audio/Beats/` (filtered through a wall / window, looped, levelled). Raw files and sha256 in `Tools/town_life/raw/SOURCES.json`. Downloaded 2026-12-14 as Freesound HQ previews; licence read on each sound page.
+
+| Asset | Source | Author | Licence | Used for |
+|---|---|---|---|---|
+| Furin japanese wind chime.wav, Freesound sound 501168 (`Tools/town_life/raw/furin_freesound_501168.ogg`) | https://freesound.org/s/501168/ | ayustat2001 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Furin |
+| Bicycle_Bell.wav, Freesound sound 330956 (`Tools/town_life/raw/bikebell_freesound_330956.ogg`) | https://freesound.org/s/330956/ | nikiforov5000 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_BikeBell_1..3 |
+| Bicycle ring bell, Freesound sound 405572 (`Tools/town_life/raw/bikebell_freesound_405572.ogg`) | https://freesound.org/s/405572/ | lechufly (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Bell (M3) |
+| moped-start-go-return-stop.WAV, Freesound sound 127592 (`Tools/town_life/raw/scooter_freesound_127592.ogg`) | https://freesound.org/s/127592/ | ahnoj (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Scooter_Start |
+| Dog barks behind the fence 01.wav, Freesound sound 499483 (`Tools/town_life/raw/dog_freesound_499483.ogg`) | https://freesound.org/s/499483/ | JohanCapek (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Dog_Gate |
+| Rolling shutters down, Freesound sound 394951 (`Tools/town_life/raw/shutter_freesound_394951.ogg`) | https://freesound.org/s/394951/ | Areti18 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Shutter_Down |
+| roller shutter, Freesound sound 335364 (`Tools/town_life/raw/shutter_freesound_335364.ogg`) | https://freesound.org/s/335364/ | nicola_ariutti (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | downloaded, not used |
+| neighbours neighbors noisy heard through wall talking moving bumps  quebecois voices +door slam hallway Montreal, Canada.flac, Freesound sound 453486 (`Tools/town_life/raw/neighbours_freesound_453486.ogg`) | https://freesound.org/s/453486/ | kyles (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Neighbours_Wall |
+| Hallway_2(people chatting in another room, voices).wav, Freesound sound 475650 (`Tools/town_life/raw/neighbours_freesound_475650.ogg`) | https://freesound.org/s/475650/ | o_ciz (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | downloaded, not used |
+| Family Meal Babbling 2.wav, Freesound sound 32368 (`Tools/town_life/raw/family_freesound_32368.ogg`) | https://freesound.org/s/32368/ | Walter_Odington (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Family_Window |
+| Washing Dishes2.wav, Freesound sound 82444 (`Tools/town_life/raw/dishes_freesound_82444.ogg`) | https://freesound.org/s/82444/ | Vampirella17 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_Kitchen_Window |
+| smallcrowd.wav, Freesound sound 32260 (`Tools/town_life/raw/tv_applause_freesound_32260.ogg`) | https://freesound.org/s/32260/ | moxobna (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_TV_Talk |
+| Brass Band Warm up.wav, Freesound sound 65142 (`Tools/town_life/raw/tv_brass_freesound_65142.ogg`) | https://freesound.org/s/65142/ | Ohrwurm (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_TV_Brass |
+| Japanese conversation, Freesound sound 382581 (`Tools/town_life/raw/tv_voice_freesound_382581.ogg`) | https://freesound.org/s/382581/ | macdaddyno1 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Beat_TV_Talk |
+
+## Audio and models (Living Iwatsuki M3, traffic)
+
+Clips processed by `Tools/town_life/traffic_audio.py` into `Assets/Iwatsuki/Audio/Traffic/` (outdoor filter, quiet own tyre-roll noise layer on the engine loops, looped, levelled). Raw files and sha256 in `Tools/town_life/raw/SOURCES.json`. Downloaded 2026-12-14 as Freesound HQ previews; licence read on each sound page. The moving vehicles (`Assets/Iwatsuki/Art/Traffic/Veh_*.fbx`), their drivers and the bicycle and scooter riders are own work, generated by `Tools/world/traffic/vehicles_build.py` (no external model; DECISIONS TL-13).
+
+| Asset | Source | Author | Licence | Used for |
+|---|---|---|---|---|
+| car_idle_ext_loop.wav, Freesound sound 369054 (`Tools/town_life/raw/kei_freesound_369054.ogg`) | https://freesound.org/s/369054/ | AndrewAlexander (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Kei (kei cars) |
+| Idling HandiVan.wav, Freesound sound 444261 (`Tools/town_life/raw/van_freesound_444261.ogg`) | https://freesound.org/s/444261/ | deleted_user_8803593 (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_KeiVan (kei vans and trucks) |
+| Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_02.wav, Freesound sound 522225 (`Tools/town_life/raw/car_freesound_522225.ogg`) | https://freesound.org/s/522225/ | Nox_Sound (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Car (minivan, hatchback) |
+| Gilera Runner 2007 revs backfire cold idle, Freesound sound 140384 (`Tools/town_life/raw/scooteridle_freesound_140384.ogg`) | https://freesound.org/s/140384/ | lovretta (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Scooter (idle stretch 3.4-9.6 s) |
+| bike-wheel-free-looped.flac, Freesound sound 274481 (`Tools/town_life/raw/freewheel_freesound_274481.ogg`) | https://freesound.org/s/274481/ | yurkobb (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Freewheel |
+| JM_TRANSPORT_EXT_Horn 01a - Car_Short_Mini Countryman.wav, Freesound sound 436589 (`Tools/town_life/raw/horn_freesound_436589.ogg`) | https://freesound.org/s/436589/ | Julien_Matthey (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Horn |
+| Bicycle ring bell, Freesound sound 405572 (see the M2 table above) | https://freesound.org/s/405572/ | lechufly (Freesound user) | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | Traffic_Bell |
+
 ## Not used / forbidden
 
 - Anything from the Fears to Fathom games: game assets, code, logo, texts, extracted fonts (CLAUDE.md rule 5).

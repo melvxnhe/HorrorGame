@@ -812,6 +812,22 @@ namespace Game
             if (autosavePlace != null) MenuSaveBridge.RequestAutosave(autosavePlace);   // waits for an allowed frame if the player is busy
         }
 
+        /// <summary>Tools only (the perf walk, Town life M0): straight into play in this scene, no card, no fade, no autosave. The
+        /// caller has set up GameState (GameState.NewGame) first.</summary>
+        public void ToolEnterPlay()
+        {
+            StopAllCoroutines();
+            ClearStack();
+            if (Time.timeScale == 0f) Unpause();
+            SwapToWalking();
+            if (loadingCard != null) loadingCard.Hide();
+            pausePending = false;
+            busy = false;
+            if (game != null) game.SetMode(GameMode.Playing);
+            UpdateLayers();
+            StartCoroutine(FadeTo(0f, 0.01f));
+        }
+
         void SwapToWalking()
         {
             if (switcher == null || walkingRig == null) return;

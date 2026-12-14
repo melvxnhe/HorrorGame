@@ -7,7 +7,7 @@
 //   input through GameInput actions (rebindable), only when the GameRoot gates allow (LookAllowed / MoveAllowed);
 //   mouse sensitivity / invert from GameInput.LookDegrees, optional smoothing (settings 0 off, 1 low 30 ms, 2 high 70 ms);
 //   sprint hold or toggle (settings); crouch (C, toggle or hold): eye 1.6 -> 1.05 m over 0.25 s, controller height 1.8 -> 1.2,
-//   speed x0.6, no sprint, cannot stand up under a ceiling (RP R1); phone in Peek: speed x0.7, no sprint (RP R2);
+//   speed x0.6, no sprint, cannot stand up under a ceiling (RP R1); phone in hand: normal speed, no sprint (Town life TL-8);
 //   FOV setting = the walking rig's base FOV (55-80, §8.1 default 60), sprint kick (+5, §8.1) only if the sprintFov option is on;
 //   head-bob scale (FtfHeadBob.amplitudeScale: Full 1 / Reduced 0.5 / Off 0; steps keep firing, DECISIONS C-3);
 //   Teleport, and save capture / restore (position, yaw, pitch, crouched) for the SaveSystem.
@@ -37,7 +37,8 @@ namespace Game
         public float crouchHeight = 1.2f;
         [Tooltip("Seconds for the eye to move between standing and crouched.")] public float crouchSeconds = 0.25f;
         public float crouchSpeedFactor = 0.6f;
-        [Tooltip("Speed factor while the phone is held up in Peek (RP R2).")] public float peekSpeedFactor = 0.7f;
+        [Tooltip("Speed factor while the phone is in hand (Town life M1, DECISIONS TL-8: Melvin chose the normal walking speed). Sprint is off while the phone is in hand.")]
+        public float inHandSpeedFactor = 1f;
 
         [Header("Look")]
         public float pitchLimit = 85f;
@@ -57,6 +58,8 @@ namespace Game
         static readonly Collider[] overlap = new Collider[16];
 
         public float Yaw { get { return yaw; } }
+        /// <summary>The walking rig's head bob (phone step sway, Town life M1); null before the rig is found.</summary>
+        public FtfHeadBob Bob { get { return bob; } }
         public float Pitch { get { return pitch; } }
         public bool Crouched { get { return crouched; } }
         public bool Sprinting { get; private set; }
@@ -70,7 +73,11 @@ namespace Game
         {
             Init();
             var r = GameRoot.I; if (r != null && r.Player == null) r.Player = this;
+            Iwatsuki.IwTrafficSystem.Player = transform;                    // Living Iwatsuki M3: vehicles brake for the player's feet
+            Iwatsuki.IwTrafficSystem.PlayerRadius = radius;
         }
+
+        void OnDestroy() { if (Iwatsuki.IwTrafficSystem.Player == transform) Iwatsuki.IwTrafficSystem.Player = null; }
 
         void OnEnable() { GameSettings.Changed += ApplySettings; ApplySettings(); }
         void OnDisable() { GameSettings.Changed -= ApplySettings; }
@@ -176,6 +183,14 @@ namespace Game
             if (bob != null) bob.ResetBob();
         }
 
+        /// <summary>Sets yaw and pitch without moving (tools that steer the player, e.g. the perf walk).</summary>
+        public void SetLook(float yawDegrees, float pitchDegrees)
+        {
+            Init();
+            yaw = yawDegrees; pitch = Mathf.Clamp(pitchDegrees, -pitchLimit, pitchLimit);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f); head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         // ---- save (called by SaveSystem)
         public void CaptureInto(SaveData d)
         {
@@ -202,7 +217,7 @@ namespace Game
             var s = GameSettings.Current;
             bool lookOk = root == null || root.LookAllowed;
             bool moveOk = root == null || root.MoveAllowed;
-            bool peek = root != null && root.PhoneMode == PhoneState.Peek;
+            bool inHand = root != null && root.PhoneMode == PhoneState.InHand;
             GameInput.Ensure();
 
             // ---- look (GameInput.LookDegrees: sensitivity + invert; optional smoothing keeps the total rotation)
@@ -256,19 +271,19 @@ namespace Game
                     else sprintKey = GameInput.Sprint.IsPressed();
                 }
             }
-            Walk(mv.x, mv.y, sprintKey, peek, dt);
+            Walk(mv.x, mv.y, sprintKey, inHand, dt);
         }
 
-        void Walk(float ax, float az, bool sprintKey, bool peek, float dt)
+        void Walk(float ax, float az, bool sprintKey, bool inHand, float dt)
         {
             Vector3 dir = transform.right * ax + transform.forward * az;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             bool wantsMove = dir.sqrMagnitude > 1e-4f;
             if (!wantsMove) sprintLatched = false;                          // toggle sprint ends when the player stops
-            bool sprintAllowed = sprintKey && wantsMove && !crouched && !peek;
+            bool sprintAllowed = sprintKey && wantsMove && !crouched && !inHand;
             float speed = sprintAllowed ? sprintSpeed : walkSpeed;
             if (crouched) speed *= crouchSpeedFactor;
-            if (peek) speed *= peekSpeedFactor;
+            if (inHand) speed *= inHandSpeedFactor;
             if (cc.enabled)
             {
                 if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f; else verticalVelocity += gravity * dt;

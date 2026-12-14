@@ -167,9 +167,21 @@ namespace Game
             if (d.inspectedItems == null) d.inspectedItems = new List<string>();
             if (d.firedBeats == null) d.firedBeats = new List<string>();
             if (d.phone == null) d.phone = new PhoneSave();
+            LiftPhone(d.phone);
             d.saveVersion = SaveData.CurrentVersion;
             return d;
         }
+        /// <summary>PhoneSave section versions (Town life M1): 0/1 -> 2 adds PendingMessage.heldSeconds (reads 0, nothing to convert)
+        /// and the visited.* place flags (none yet). Missing lists are created.</summary>
+        public static void LiftPhone(PhoneSave p)
+        {
+            if (p == null) return;
+            if (p.threads == null) p.threads = new List<ThreadSave>();
+            if (p.pending == null) p.pending = new List<PendingMessage>();
+            if (p.version < 2) { /* 1 -> 2: no data change */ }
+            p.version = PhoneSave.CurrentVersion;
+        }
+
         /// <summary>Raised for a save older than CurrentVersion before it is marked current (systems lift their own sections).</summary>
         public static event Action<SaveData> Migrating;
 
@@ -303,6 +315,7 @@ namespace Game
             var d = Clone(GameState.Data);
             d.saveVersion = SaveData.CurrentVersion;
             d.buildId = Application.version;
+            if (d.phone != null) d.phone.version = PhoneSave.CurrentVersion;
             d.savedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             d.kind = kind; d.slot = slot;
             d.placeName = placeName ?? "";
@@ -322,6 +335,9 @@ namespace Game
             var h = Capturing; if (h != null) h(d);
             return d;
         }
+
+        /// <summary>Tools that drive the game (the perf walk, Town life M0) set this so they never touch the player's saves.</summary>
+        public static bool SuppressWrites;
 
         static bool WriteFile(SaveData d, string path, byte[] png)
         {
@@ -343,6 +359,7 @@ namespace Game
         /// <summary>Writes a manual slot (1-3). With mirrorAutosave the autosave gets the same state (RM C.4 (b)).</summary>
         public bool WriteManual(int slot, string placeName, bool mirrorAutosave = true, byte[] thumbnail = null)
         {
+            if (SuppressWrites) return false;
             if (slot < 1 || slot > ManualSlots) { Debug.LogWarning("SaveSystem: no manual slot " + slot); return false; }
             var d = Capture(SaveKind.Manual, slot, placeName);
             bool ok = WriteFile(d, PathOf(SaveKind.Manual, slot), thumbnail);
@@ -356,6 +373,7 @@ namespace Game
         /// <summary>Rotates auto_0 -> auto_1 and writes a new auto_0 (2 rolling entries, RM C.4 / RP R7).</summary>
         public bool WriteAutosaveNow(string placeName, byte[] thumbnail = null)
         {
+            if (SuppressWrites) return false;
             string a0 = PathOf(SaveKind.Auto, 0), a1 = PathOf(SaveKind.Auto, 1);
             var prev = ReadFile(a0);
             if (prev != null)

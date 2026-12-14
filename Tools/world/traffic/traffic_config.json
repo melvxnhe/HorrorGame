@@ -1,0 +1,182 @@
+{
+  "note": "Living Iwatsuki traffic settings read by build_lanes.py (plan Pillar 3). Speeds in m/s (11.1 = 40 km/h). priority: higher = major road at an unsignalled node. closure_mode applies to closures marked 'default' (alternating = one lane open, traffic guard lets each direction through in turns; full = the road ends at the works).",
+  "closure_mode": "full",
+  "junction_margin": 1.5,
+  "rail_stop_before": 6.0,
+  "turn_speed": {
+    "straight": 11.0,
+    "left": 5.0,
+    "right": 6.0
+  },
+  "road_kinds": {
+    "route122": {
+      "speed": 11.1,
+      "bike_speed": 4.5,
+      "priority": 3,
+      "fillet": 25.0
+    },
+    "pref2": {
+      "speed": 11.1,
+      "bike_speed": 4.5,
+      "priority": 3,
+      "fillet": 25.0
+    },
+    "railway_road": {
+      "speed": 8.3,
+      "bike_speed": 4.5,
+      "priority": 2,
+      "fillet": 12.0
+    },
+    "backdrop": {
+      "speed": 8.3,
+      "bike_speed": 4.5,
+      "priority": 1,
+      "fillet": 10.0
+    },
+    "lane": {
+      "speed": 5.0,
+      "bike_speed": 4.0,
+      "priority": 0,
+      "fillet": 6.0,
+      "smooth_slack": 1.1
+    }
+  },
+  "roads": {
+    "p6_cross": {
+      "speed": 6.9,
+      "priority": 1
+    },
+    "p1_south": {
+      "priority": 2
+    },
+    "bd_bell": {
+      "speed": 11.1,
+      "priority": 3
+    },
+    "lane_mound": {
+      "vehicles": [],
+      "note": "walkers only: the empty lot's rusty block wall (w_p1_rustyblock) stands inside the 4 m road from z 10 to 25 and leaves 0.6 m at the pole pole_lane_mound_R00 (TL-6)"
+    }
+  },
+  "closures": {
+    "bnd_r122_west": {
+      "mode": "full"
+    },
+    "bnd_pref2_sw": {
+      "mode": "full"
+    },
+    "bnd_pref2_ne": {
+      "mode": "full"
+    },
+    "bnd_p1_south": {
+      "mode": "full"
+    },
+    "bnd_lane_b": {
+      "mode": "full"
+    },
+    "bnd_lane_a_south": {
+      "mode": "full"
+    },
+    "bnd_p6_cross_se": {
+      "mode": "full"
+    },
+    "bnd_rail_road_ne": {
+      "mode": "full"
+    },
+    "bnd_crossing": {
+      "mode": "full"
+    }
+  },
+  "signals": {
+    "j_p1": {
+      "groups": {
+        "A": [
+          "r122",
+          "r122_w"
+        ],
+        "B": [
+          "rail_road",
+          "p1_south"
+        ]
+      },
+      "phases": [
+        {
+          "green": "A",
+          "seconds": 35
+        },
+        {
+          "amber": "A",
+          "seconds": 3
+        },
+        {
+          "allred": true,
+          "seconds": 2
+        },
+        {
+          "green": "B",
+          "seconds": 20
+        },
+        {
+          "amber": "B",
+          "seconds": 3
+        },
+        {
+          "allred": true,
+          "seconds": 2
+        }
+      ],
+      "pedFlashSeconds": 5,
+      "offset": 0
+    },
+    "j_p7": {
+      "groups": {
+        "A": [
+          "pref2"
+        ],
+        "B": [
+          "r122"
+        ]
+      },
+      "phases": [
+        {
+          "green": "A",
+          "seconds": 35
+        },
+        {
+          "amber": "A",
+          "seconds": 3
+        },
+        {
+          "allred": true,
+          "seconds": 2
+        },
+        {
+          "green": "B",
+          "seconds": 25
+        },
+        {
+          "amber": "B",
+          "seconds": 3
+        },
+        {
+          "allred": true,
+          "seconds": 2
+        }
+      ],
+      "pedFlashSeconds": 5,
+      "offset": 17
+    }
+  },
+  "rail_crossing_road_open": false,
+  "note_rail": "rail_crossing_road_open false: the road over the P6 level crossing is closed beyond the tracks for works (plan Pillar 3, keeps the railway the edge of the world); the crossing still rings, flashes and lowers its barriers for every train.",
+  "min_setback": 5.0,
+  "turn_radius_min": 5.0,
+  "cluster_len": 14.0,
+  "kei_turn_radius_min": 3.7,
+  "min_lane_len": 8.0,
+  "lot_uses": [
+    "coin_parking",
+    "car_park",
+    "parking_pad"
+  ]
+}

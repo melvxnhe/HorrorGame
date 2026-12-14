@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "placeholder": false,
+ "_comment": "Town life M1: real places only, no story attached (story rule). Beat 'place:<id>' on entry, flag 'visited.<id>' on first entry. Centres from Assets/Iwatsuki/Layout/iwatsuki_layout.json and Assets/Game/Content/places.json.",
+ "places": [
+  {
+   "id": "crossing_p6",
+   "note": "level crossing where rail_road meets p6_cross (junction j_p6, layout P6)",
+   "x": 40.05,
+   "z": 129.95,
+   "radius": 14.0,
+   "halfX": 0.0,
+   "halfZ": 0.0,
+   "facing": -1.0,
+   "facingTolerance": 60.0
+  },
+  {
+   "id": "cafe",
+   "note": "よたか珈琲店 front, NE corner of junction P7 (places.json cafe)",
+   "x": 234.7,
+   "z": -19.8,
+   "radius": 12.0,
+   "halfX": 0.0,
+   "halfZ": 0.0,
+   "facing": -1.0,
+   "facingTolerance": 60.0
+  },
+  {
+   "id": "mound",
+   "note": "愛宕神社 mound (mound_atago), shrine on top (places.json shrine)",
+   "x": 12.0,
+   "z": 84.0,
+   "radius": 22.0,
+   "halfX": 0.0,
+   "halfZ": 0.0,
+   "facing": -1.0,
+   "facingTolerance": 60.0
+  },
+  {
+   "id": "konbini",
+   "note": "ともしびマート front (places.json konbini)",
+   "x": 10.8,
+   "z": -57.5,
+   "radius": 12.0,
+   "halfX": 0.0,
+   "halfZ": 0.0,
+   "facing": -1.0,
+   "facingTolerance": 60.0
+  },
+  {
+   "id": "plaza_p8",
+   "note": "junction P8 on pref2 (layout j_p8)",
+   "x": 321.24,
+   "z": 21.58,
+   "radius": 16.0,
+   "halfX": 0.0,
+   "halfZ": 0.0,
+   "facing": -1.0,
+   "facingTolerance": 60.0
+  }
+ ]
+}

@@ -1,10 +1,15 @@
 // PhoneController.cs  -  the player's phone (Design/PhaseC/PLAN.md 1 #7, C3; RESEARCH_PHONE_INTERACTION.md R2). Our own plain
 // design (no real brand or model, no notch), portrait, on a Screen Space - Overlay canvas (crisp, CLAUDE.md UI table).
-//   Tab tap (< 0.25 s)  = Use: centred, about 80 % of the screen height, cursor free, movement and look stop (GameRoot gates),
-//                          the game image behind dimmed by a flat 50 % black panel (no blur: the look rules forbid it).
-//   Tab hold (> 0.25 s) = Peek: lower right, about 38 % of the height, read-only, the player walks at x0.7 (GamePlayer reads
-//                          GameRoot.PhoneMode == Peek). Releasing Tab lowers it.  settings.phoneTabAlwaysUse: Tab always = Use.
-//   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 switch apps; Esc, right mouse, Q or Tab lower it (Use).
+//   Town life M1 (Design/TownLife/BUILD_PROMPT.md 5, DECISIONS TL-8):
+//   Tab tap             = InHand: lower right, about 63 % of the screen height (TL-9), the full app, no dimming, no cursor; the player walks
+//                          at the normal 1.5 m/s and looks around. The wheel / pad d-pad moves the app's amber highlight (or scrolls,
+//                          steps clips, zooms the map), PhoneSelect (left mouse, Enter, pad A) presses it. The phone sways a little with
+//                          every step (FtfHeadBob.Stepped) and leans with the turn rate, scaled by the head-bob setting.
+//                          Tab, Q, Esc or sprint lower it. Tab within 4 s of a message banner opens that thread.
+//   Hold PhoneFocus (right mouse, pad LT) while in hand = Use ("Focus"): centred, about 80 % of the height, cursor free, movement and
+//                          look stop (GameRoot gates), the image behind dimmed by a flat 50 % black panel (no blur: the look rules
+//                          forbid it). Releasing it goes back to InHand. settings.phoneTabAlwaysUse: Tab goes straight to Use (as before).
+//   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 switch apps; in Use Esc, Q or Tab lower it.
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
 //   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
 //   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
@@ -45,8 +50,12 @@ namespace Game
         public PhoneSkin skin = new PhoneSkin();
         [Tooltip("Invented carrier name in the status bar (no real carrier).")] public string carrierName = "AONAMI";
         [Range(0, 4)] public int signalBars = 3;
-        public float useHeightFraction = 0.8f, peekHeightFraction = 0.38f, screenMargin = 36f;
-        public float raiseSeconds = 0.25f, lowerSeconds = 0.2f, holdSeconds = 0.25f;
+        public float useHeightFraction = 0.8f, inHandHeightFraction = 0.63f, screenMargin = 36f;
+        public float raiseSeconds = 0.25f, lowerSeconds = 0.2f;
+        [Header("Phone in hand (Town life M1)")]
+        [Tooltip("Step sway at 1080p, UI units: down per step and sideways (alternating feet).")] public float swayDown = 6f, swaySide = 2f;
+        [Tooltip("Lean (degrees) at full turn rate, and the turn rate (deg/s) that gives it.")] public float leanMaxDegrees = 1.5f, leanFullRate = 180f;
+        [Tooltip("Tab within this many seconds of a message banner opens that thread.")] public float bannerShortcutSeconds = 4f;
         [Range(0f, 1f)] public float dimAlpha = 0.5f;
 
         [Header("Notification (FtfLook banner + T1 message sound)")]
@@ -75,6 +84,8 @@ namespace Game
         public WalkGraph Graph { get; private set; }
         public PlacesFile Places { get; private set; }
         public FeedFile Feed { get; private set; }
+        /// <summary>Place triggers (Town life M1): beat "place:<id>" on entry, flag "visited.<id>" (Resources/place_triggers.json).</summary>
+        public PlaceTriggers PlaceHooks { get; private set; }
         public PhoneApp CurrentApp { get; private set; }
         public PhoneState State { get { return GameRoot.I != null ? GameRoot.I.PhoneMode : PhoneState.Down; } }
         public bool IsUp { get { return up > 0f; } }
@@ -83,7 +94,16 @@ namespace Game
         public event Action<string, string, string> MessageAnswered;
 
         float up, use, lastUse;
-        bool pressPending; float pressTime;
+        bool focusFromHold;
+        int padScrollDir;
+        string bannerThread; float bannerTime = -100f;
+        // step sway (TL M1): an eased kick per step, decays; lean from the yaw rate
+        GamePlayer swayPlayer; FtfHeadBob swayBob;
+        float swayT = 1f, swaySideSign = 1f, lean, lastYaw; bool haveYaw;
+        Action<FtfStepEvent> onStep;
+        // walking delivery (TL M1, BUILD_PROMPT 5.4): outdoors, faster than 0.5 m/s, for 5 s
+        public const float WalkingSpeed = 0.5f, WalkingSeconds = 5f;
+        Vector3 lastFeet; bool haveFeet; float walkTimer;
         int shownMinute = -1, shownBattery = -1, shownUnread = -1, shownBars = -1, cachedUnread;
         PhoneState lastState = PhoneState.Down;
         bool inited, unreadDirty = true, wasPaused;
@@ -111,6 +131,7 @@ namespace Game
             GameState.Reset -= OnStateReset;
             GameState.FlagChanged -= OnFlag;
             UnhookSaves();
+            if (swayBob != null && onStep != null) swayBob.Stepped -= onStep;
         }
 
         void Start() { HookSaves(); }
@@ -124,6 +145,7 @@ namespace Game
             Feed = PhoneContent.Parse<FeedFile>(feedJson);
             Places = PhoneContent.Parse<PlacesFile>(placesJson);
             Graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(walkGraphJson));
+            PlaceHooks = PlaceTriggers.Load();
             Messages = new MessengerModel(PhoneContent.Parse<MessagesFile>(messagesJson), Save);
             Messages.Delivered += OnDelivered;
             Messages.Answered += OnAnswered;
@@ -152,6 +174,8 @@ namespace Game
         void OnStateReset()
         {
             unreadDirty = true;
+            if (PlaceHooks != null) PlaceHooks.Reset();
+            haveFeet = false; walkTimer = 0f;
             Messages.Bind(Save);
             Messages.StartIfFresh();
             foreach (var a in apps) if (a != null) a.Rebind();
@@ -207,12 +231,17 @@ namespace Game
         // ------------------------------------------------------------------ frame
         void Update()
         {
+            using (Iwatsuki.IwPerf.Scope(Iwatsuki.IwPerf.Slot.Phone)) UpdateInner();                 // TL budget 0.2 ms (BUILD_PROMPT 4)
+        }
+
+        void UpdateInner()
+        {
             GameInput.PollDevices();                                                   // C2-A #5: every frame, so a short pad tap is seen
             var root = GameRoot.I;
             float udt = Time.unscaledDeltaTime;
             bool paused = root != null && root.Mode == GameMode.Paused;
             if (paused != wasPaused) { wasPaused = paused; foreach (var a in apps) if (a != null && a.Visible) a.OnPause(paused); }
-            if (root != null && !root.Frozen && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) Messages.Tick(Time.deltaTime);   // not on the death card (C1-A #13)
+            if (root != null && !root.Frozen && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) { TrackWalking(Time.deltaTime); Messages.Tick(Time.deltaTime); }   // not on the death card (C1-A #13)
             if (root != null && root.Mode == GameMode.Playing) HandleInput(root);
             var st = State;
             if (st != lastState) { foreach (var a in apps) if (a != null && a.Visible) a.OnPhoneState(st); lastState = st; }
@@ -232,32 +261,60 @@ namespace Game
             var st = root.PhoneMode;
             bool allowed = root.PhoneAllowed;
             if (GameRoot.InputConsumedThisFrame) return;                               // C1-A #5 / C2-A #2: that press resumed the game
-            if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); pressPending = false; return; }
-            float now = Time.unscaledTime;
+            if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); focusFromHold = false; return; }
+            bool focusDown = GameInput.PhoneFocus != null && GameInput.PhoneFocus.WasPressedThisFrame();
             switch (st)
             {
                 case PhoneState.Down:
                     if (allowed && GameInput.Phone.WasPressedThisFrame())
                     {
-                        if (GameSettings.Current.phoneTabAlwaysUse) root.SetPhone(PhoneState.Use);
-                        else { pressPending = true; pressTime = now; }
-                    }
-                    if (pressPending)
-                    {
-                        if (!GameInput.Phone.IsPressed()) { pressPending = false; if (allowed) root.SetPhone(PhoneState.Use); }
-                        else if (now - pressTime >= holdSeconds) { pressPending = false; if (allowed) root.SetPhone(PhoneState.Peek); }
+                        focusFromHold = false;
+                        root.SetPhone(GameSettings.Current.phoneTabAlwaysUse ? PhoneState.Use : PhoneState.InHand);
+                        BannerShortcut();
                     }
                     break;
-                case PhoneState.Peek:
-                    if (!GameInput.Phone.IsPressed()) root.SetPhone(PhoneState.Down);
+                case PhoneState.InHand:
+                    if (GameInput.Pause.WasPressedThisFrame()) { BackConsumedFrame = Time.frameCount; root.SetPhone(PhoneState.Down); break; }
+                    if (focusDown) { focusFromHold = true; root.SetPhone(PhoneState.Use); break; }       // right mouse is also Back: Focus wins
+                    if (GameInput.Phone.WasPressedThisFrame() || GameInput.Back.WasPressedThisFrame()
+                        || GameInput.Sprint.WasPressedThisFrame()) { root.SetPhone(PhoneState.Down); break; }   // sprint lowers it (TL-8)
                     AppKeys();
+                    WalkInput();
                     break;
                 case PhoneState.Use:
-                    if (GameInput.Pause.WasPressedThisFrame()) { BackConsumedFrame = Time.frameCount; root.SetPhone(PhoneState.Down); break; }
-                    if (GameInput.Back.WasPressedThisFrame() || GameInput.Phone.WasPressedThisFrame()) { root.SetPhone(PhoneState.Down); break; }
+                    if (GameInput.Pause.WasPressedThisFrame()) { BackConsumedFrame = Time.frameCount; root.SetPhone(PhoneState.Down); focusFromHold = false; break; }
+                    if (focusFromHold && (GameInput.PhoneFocus == null || !GameInput.PhoneFocus.IsPressed())) { focusFromHold = false; root.SetPhone(PhoneState.InHand); break; }
+                    bool backByFocusButton = focusFromHold && GameInput.Back.WasPressedThisFrame() && focusDown;
+                    if (!backByFocusButton && (GameInput.Back.WasPressedThisFrame() || GameInput.Phone.WasPressedThisFrame())) { root.SetPhone(PhoneState.Down); focusFromHold = false; break; }
                     AppKeys();
                     break;
             }
+        }
+
+        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press) and
+        /// PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
+        void WalkInput()
+        {
+            var app = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
+            if (app == null) return;
+            var sc = GameInput.PhoneScroll;
+            if (sc != null)
+            {
+                float v = sc.ReadValue<float>();
+                int dir = v > 0.01f ? 1 : v < -0.01f ? -1 : 0;
+                if (GameInput.FromPad(sc)) { if (dir != 0 && dir != padScrollDir) app.WalkScroll(dir); padScrollDir = dir; }
+                else { padScrollDir = 0; if (dir != 0) app.WalkScroll(dir); }
+            }
+            if (GameInput.PhoneSelect != null && GameInput.PhoneSelect.WasPressedThisFrame()) app.WalkSelect();
+        }
+
+        /// <summary>Tab within bannerShortcutSeconds of a message banner opens that thread (BUILD_PROMPT 5.3).</summary>
+        void BannerShortcut()
+        {
+            if (bannerThread == null || Time.unscaledTime - bannerTime > bannerShortcutSeconds) return;
+            var msgApp = FindApp("messages") as MessengerApp;
+            if (msgApp != null) { SwitchTo(msgApp); msgApp.OpenThread(bannerThread); }
+            bannerThread = null;
         }
 
         void AppKeys()
@@ -298,6 +355,15 @@ namespace Game
             bool inPhone = sel != null && sel.transform.IsChildOf(phoneRoot);
             if (GameRoot.InputConsumedThisFrame) holdForSubmitRelease = true;
             else if (holdForSubmitRelease && !SubmitHeld()) holdForSubmitRelease = false;
+            if (st == PhoneState.InHand && !paused)
+            {   // phone in hand: no EventSystem selection, the app's walking highlight gets the amber frame (TL M1)
+                if (inPhone) es.SetSelectedGameObject(null);
+                lastPadPref = null;
+                var wa = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
+                var wf = wa != null && up > 0f ? wa.WalkFocus() : null;
+                ShowPadRing(wf != null && wf.activeInHierarchy ? wf.transform as RectTransform : null);
+                return;
+            }
             bool pad = st == PhoneState.Use && up >= 1f && !paused && !holdForSubmitRelease && GameInput.NavFocus;
             if (!pad)
             {
@@ -391,9 +457,10 @@ namespace Game
             float rate = 1f / Mathf.Max(0.01f, wantUp ? raiseSeconds : lowerSeconds);
             up = Mathf.MoveTowards(up, upTarget, rate * dt);
             if (wantUp) use = Mathf.MoveTowards(use, st == PhoneState.Use ? 1f : 0f, dt / Mathf.Max(0.01f, raiseSeconds));
-            bool rc = st == PhoneState.Use && !paused;                        // Peek is read-only, paused takes nothing (C1-A #6)
+            bool rc = st == PhoneState.Use && !paused;                        // in hand: no cursor, no raycasts; paused takes nothing (C1-A #6)
             if (rc != raycastOn) { raycastOn = rc; for (int i = 0; i < raycasters.Length; i++) if (raycasters[i] != null) raycasters[i].enabled = rc; }
             if (dim != null) dim.raycastTarget = rc;
+            UpdateSway(st, dt, paused);
             ApplyPose(up, use);
             if (!wantUp && up <= 0f && canvas != null && canvas.enabled)
             {
@@ -408,16 +475,77 @@ namespace Game
             var r = canvasRect.rect;
             float W = r.width > 1f ? r.width : 1920f, H = r.height > 1f ? r.height : 1080f;
             var size = phoneRoot.sizeDelta;
-            float sUse = useHeightFraction * H / size.y, sPeek = peekHeightFraction * H / size.y;
+            float sUse = useHeightFraction * H / size.y, sHand = inHandHeightFraction * H / size.y;
             float e = GameUi.EaseInOut(useT);
-            float s = Mathf.Lerp(sPeek, sUse, e);
-            var peekPos = new Vector2(W * 0.5f - screenMargin - size.x * sPeek * 0.5f, -H * 0.5f + screenMargin + size.y * sPeek * 0.5f);
-            var pos = Vector2.Lerp(peekPos, Vector2.zero, e);
-            float drop = Mathf.Lerp(size.y * sPeek + screenMargin + 40f, H * 0.5f + size.y * sUse * 0.5f + 40f, e);
+            float s = Mathf.Lerp(sHand, sUse, e);
+            var handPos = new Vector2(W * 0.5f - screenMargin - size.x * sHand * 0.5f, -H * 0.5f + screenMargin + size.y * sHand * 0.5f);
+            var pos = Vector2.Lerp(handPos, Vector2.zero, e);
+            float drop = Mathf.Lerp(size.y * sHand + screenMargin + 40f, H * 0.5f + size.y * sUse * 0.5f + 40f, e);
             float eu = GameUi.EaseOutCubic(upT);
+            // step sway and lean only in hand (fade out towards Focus); 1080p units scaled to the canvas height
+            float k = (1f - e) * (H / 1080f) * (GameSettings.Current != null ? GameSettings.Current.HeadBobScale : 1f);
+            float kick = swayT < 1f ? Mathf.Sin(swayT * Mathf.PI) : 0f;
+            var sway = new Vector2(swaySide * swaySideSign * kick, -swayDown * kick) * k;
             phoneRoot.localScale = new Vector3(s, s, 1f);
-            phoneRoot.anchoredPosition = pos + new Vector2(0f, -(1f - eu) * drop);
+            phoneRoot.anchoredPosition = pos + sway + new Vector2(0f, -(1f - eu) * drop);
+            phoneRoot.localRotation = Quaternion.Euler(0f, 0f, lean * k * (1080f / H));
             if (dim != null) { var c = dim.color; c.a = dimAlpha * e * eu; dim.color = c; dim.enabled = c.a > 0.001f; }
+        }
+
+        /// <summary>Messages.WalkingOutdoors: the player moved faster than 0.5 m/s, outside every IwIndoorZone, for 5 s (game time).</summary>
+        void TrackWalking(float dt)
+        {
+            var pl = GameRoot.I != null ? GameRoot.I.Player : null;
+            if (pl == null || dt <= 0f) { haveFeet = false; walkTimer = 0f; Messages.WalkingOutdoors = false; return; }
+            var p = pl.transform.position;
+            if (haveFeet)
+            {
+                float dx = p.x - lastFeet.x, dz = p.z - lastFeet.z;
+                bool moving = dx * dx + dz * dz > WalkingSpeed * WalkingSpeed * dt * dt && dx * dx + dz * dz < 25f;   // > 5 m in a frame = teleport
+                walkTimer = moving && !Iwatsuki.IwIndoorZone.Inside(p) ? walkTimer + dt : 0f;
+            }
+            lastFeet = p; haveFeet = true;
+            Messages.WalkingOutdoors = walkTimer >= WalkingSeconds;
+            if (PlaceHooks != null) { var gp = pl as GamePlayer; PlaceHooks.Tick(dt, new Vector2(p.x, p.z), gp != null ? gp.Yaw : 0f, this); }
+        }
+
+        /// <summary>The player's ground position (x, z), for place-based content (feed nearPlace, TL M1).</summary>
+        public bool PlayerXZ(out Vector2 xz)
+        {
+            var pl = GameRoot.I != null ? GameRoot.I.Player : null;
+            if (pl == null) { xz = Vector2.zero; return false; }
+            var p = pl.transform.position; xz = new Vector2(p.x, p.z); return true;
+        }
+
+        // ------------------------------------------------------------------ step sway (TL M1, BUILD_PROMPT 5.2)
+        void UpdateSway(PhoneState st, float dt, bool paused)
+        {
+            if (swayBob == null && GameRoot.I != null)
+            {
+                swayPlayer = GameRoot.I.Player as GamePlayer;
+                if (swayPlayer != null && swayPlayer.Bob != null)
+                {
+                    swayBob = swayPlayer.Bob;
+                    if (onStep == null) onStep = OnStep;
+                    swayBob.Stepped += onStep;
+                }
+            }
+            if (swayT < 1f) swayT = Mathf.Min(1f, swayT + dt / 0.36f);         // half a step (0.725 s) per kick
+            float target = 0f;
+            if (swayPlayer != null && st == PhoneState.InHand && !paused && dt > 0f)
+            {
+                float y = swayPlayer.Yaw;
+                if (haveYaw) target = -Mathf.Clamp(Mathf.DeltaAngle(lastYaw, y) / dt / Mathf.Max(1f, leanFullRate), -1f, 1f) * leanMaxDegrees;
+                lastYaw = y; haveYaw = true;
+            }
+            else haveYaw = false;
+            lean = Mathf.Lerp(lean, target, 1f - Mathf.Exp(-8f * dt));
+        }
+
+        void OnStep(FtfStepEvent e)
+        {
+            if (State != PhoneState.InHand) return;
+            swayT = 0f; swaySideSign = e.foot == 0 ? -1f : 1f;
         }
 
         // ------------------------------------------------------------------ status bar and dock (text only when a value changes)
@@ -462,13 +590,14 @@ namespace Game
         {
             if (silent || m == null || !m.Incoming) return;
             var msgApp = FindApp("messages") as MessengerApp;
-            bool lookingAtIt = up >= 1f && State == PhoneState.Use && msgApp != null && msgApp.Visible && msgApp.OpenThreadId == threadId;
+            bool lookingAtIt = up >= 1f && State != PhoneState.Down && msgApp != null && msgApp.Visible && msgApp.OpenThreadId == threadId;
             if (lookingAtIt) return;
             if (State == PhoneState.Down && banner != null)
             {
                 var t = Messages.Thread(threadId);
                 string body = !string.IsNullOrEmpty(m.text) ? m.text : "Sent a video";
                 banner.Show(t != null ? t.contact : "", body);
+                bannerThread = threadId; bannerTime = Time.unscaledTime;
             }
             PlayMessageSound();
         }

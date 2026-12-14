@@ -19,7 +19,8 @@ maps = []
 m = 'Player'
 acts = [act(m,'Move','Value','Vector2',True), act(m,'Look','Value','Vector2'), act(m,'Sprint'), act(m,'Crouch'), act(m,'Interact'),
         act(m,'Phone'), act(m,'App1'), act(m,'App2'), act(m,'App3'), act(m,'Pockets'), act(m,'Read'), act(m,'Back'), act(m,'Pause'),
-        act(m,'Zoom','Value','Axis'), act(m,'Drag'), act(m,'AppPrev'), act(m,'AppNext')]
+        act(m,'Zoom','Value','Axis'), act(m,'Drag'), act(m,'AppPrev'), act(m,'AppNext'),
+        act(m,'PhoneScroll','Value','Axis'), act(m,'PhoneSelect'), act(m,'PhoneFocus')]
 b = wasd(m,'Move') + [
     bind(m,'Look','<Mouse>/delta'), bind(m,'Look','<Gamepad>/rightStick',groups='Gamepad'),
     bind(m,'Sprint','<Keyboard>/leftShift'), bind(m,'Sprint','<Gamepad>/leftStickPress',groups='Gamepad'),
@@ -39,6 +40,12 @@ b = wasd(m,'Move') + [
     bind(m,'Zoom','1DAxis',name='Triggers',comp=True,groups=''),
     bind(m,'Zoom','<Gamepad>/leftTrigger',name='negative',part=True,groups='Gamepad'),
     bind(m,'Zoom','<Gamepad>/rightTrigger',name='positive',part=True,groups='Gamepad'),
+    # Town life M1 (Design/TownLife/BUILD_PROMPT.md 5.1, DECISIONS TL-8): the phone in hand while walking. The wheel scrolls the
+    # phone (the pad's right stick looks around, so the pad scrolls with the d-pad); left mouse / Enter / pad A select; holding
+    # right mouse / the pad's left trigger brings the phone up close (Focus = the old Use state).
+    bind(m,'PhoneScroll','<Mouse>/scroll/y'), bind(m,'PhoneScroll','<Gamepad>/dpad/y',groups='Gamepad'),
+    bind(m,'PhoneSelect','<Mouse>/leftButton'), bind(m,'PhoneSelect','<Keyboard>/enter'), bind(m,'PhoneSelect','<Gamepad>/buttonSouth',groups='Gamepad'),
+    bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
 ]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 m = 'UI'

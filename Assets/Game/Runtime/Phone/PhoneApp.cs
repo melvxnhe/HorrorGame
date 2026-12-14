@@ -21,7 +21,7 @@ namespace Game
         protected virtual void OnShow() { }
         protected virtual void OnHide() { }
 
-        /// <summary>Every frame while the app is visible and the phone is up. `use` = Use mode (cursor on the phone), else Peek.</summary>
+        /// <summary>Every frame while the app is visible and the phone is up. `use` = Use / Focus (cursor on the phone), else InHand.</summary>
         public virtual void Tick(float unscaledDt, bool use) { }
 
         /// <summary>The phone was lowered or raised while this app stays the current one (e.g. pause the video, recentre the map).</summary>
@@ -36,6 +36,16 @@ namespace Game
 
         /// <summary>Gamepad right stick, vertical (-1..1), every frame in Use: scroll a list or step clips.</summary>
         public virtual void PadScroll(float y, float unscaledDt) { }
+
+        /// <summary>Phone in hand while walking (Town life M1, BUILD_PROMPT 5.3): the wheel / pad d-pad moved by `steps` notches
+        /// (+1 = wheel up / d-pad up). No cursor: the app moves its own highlight, scrolls or steps.</summary>
+        public virtual void WalkScroll(int steps) { }
+
+        /// <summary>Phone in hand: PhoneSelect (left mouse, Enter, pad A) on the highlighted thing.</summary>
+        public virtual void WalkSelect() { }
+
+        /// <summary>Phone in hand: the button that carries the amber highlight now, or null (the controller draws the frame).</summary>
+        public virtual GameObject WalkFocus() { return null; }
 
         /// <summary>A save is being written: copy any transient state into GameState.Data.phone.</summary>
         public virtual void CaptureState() { }
