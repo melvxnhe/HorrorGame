@@ -164,6 +164,7 @@ namespace Game
                     if (Vector3.Distance(p, stuckFrom) < 0.3f)
                     {   // blocked (a door, a prop): hop to the next point so the walk goes on; counted in the summary
                         stuck++;
+                        Log("stuck hop at (" + p.x.ToString("0.0") + ", " + p.z.ToString("0.0") + ") before point " + wp);
                         player.Teleport(Ground(r.x[wp], r.z[wp]), yaw, 0f);
                         wp++;
                     }

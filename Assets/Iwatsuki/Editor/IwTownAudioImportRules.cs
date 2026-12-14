@@ -16,7 +16,7 @@ namespace Iwatsuki.EditorTools
         public const int Version = 2;   // 2: forceToMono off (normalize trap)
         public override uint GetVersion() { return (uint)Version; }
 
-        static bool Ours(string path) { var p = path.Replace('\\', '/'); return p.StartsWith(IwWorldBuilder.TownAudioDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.BeatsDir + "/", StringComparison.Ordinal); }   // + Living Iwatsuki beats
+        static bool Ours(string path) { var p = path.Replace('\\', '/'); return p.StartsWith(IwWorldBuilder.TownAudioDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.BeatsDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.TrafficAudioDir + "/", StringComparison.Ordinal); }   // + Living Iwatsuki beats and traffic
 
         void OnPreprocessAudio()
         {

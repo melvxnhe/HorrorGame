@@ -180,5 +180,83 @@
   "bytes": 2309637,
   "sha256": "ebc024e44d5e8c07371bb2be0cacb7251fa591c6b993de39e21cc955e0ac64d9",
   "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14"
+ },
+ {
+  "file": "car_freesound_522225.ogg",
+  "source": "freesound",
+  "id": 522225,
+  "page": "https://freesound.org/s/522225/",
+  "title": "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_02.wav",
+  "author": "Nox_Sound",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/522/522225_9250976-hq.ogg",
+  "bytes": 314688,
+  "sha256": "49edc1d9f3bb26c109a71834b64d07024d561ea682cbfdb986dc0b9a0d5dfd75",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "kei_freesound_369054.ogg",
+  "source": "freesound",
+  "id": 369054,
+  "page": "https://freesound.org/s/369054/",
+  "title": "car_idle_ext_loop.wav",
+  "author": "AndrewAlexander",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/369/369054_1535801-hq.ogg",
+  "bytes": 94293,
+  "sha256": "1f355fa124aedfcc32e7a5f84452146b43a3492206b4be45e6503392887d2895",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "van_freesound_444261.ogg",
+  "source": "freesound",
+  "id": 444261,
+  "page": "https://freesound.org/s/444261/",
+  "title": "Idling HandiVan.wav",
+  "author": "deleted_user_8803593",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/444/444261_8803593-hq.ogg",
+  "bytes": 486542,
+  "sha256": "f76b8fddbe8bfc2a0cc7dfbef0d0a1ea9d2d7dbdea0345e931705c9593e97ef3",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "scooteridle_freesound_140384.ogg",
+  "source": "freesound",
+  "id": 140384,
+  "page": "https://freesound.org/s/140384/",
+  "title": "Gilera Runner 2007 revs backfire cold idle",
+  "author": "lovretta",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/140/140384_581937-hq.ogg",
+  "bytes": 1443892,
+  "sha256": "695962dc835b91199dfcc58dd1b81edf1d44efa0e91dc91cb793c330f37ae076",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "freewheel_freesound_274481.ogg",
+  "source": "freesound",
+  "id": 274481,
+  "page": "https://freesound.org/s/274481/",
+  "title": "bike-wheel-free-looped.flac",
+  "author": "yurkobb",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/274/274481_2023784-hq.ogg",
+  "bytes": 98137,
+  "sha256": "e06a4134f6d2110c6fc6dfc118b8fe51023fa068bb8273c99dc226db3eeb534c",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
+ },
+ {
+  "file": "horn_freesound_436589.ogg",
+  "source": "freesound",
+  "id": 436589,
+  "page": "https://freesound.org/s/436589/",
+  "title": "JM_TRANSPORT_EXT_Horn 01a - Car_Short_Mini Countryman.wav",
+  "author": "Julien_Matthey",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "download": "https://cdn.freesound.org/previews/436/436589_1535323-hq.ogg",
+  "bytes": 17418,
+  "sha256": "6b02d7a823dba5904629ba7eb6f1b3393e0551ec43188ca39ae4f4c253edef8d",
+  "note": "HQ preview (Ogg Vorbis); licence read on the sound page 2026-12-14 (Living Iwatsuki M3 traffic)"
  }
 ]
