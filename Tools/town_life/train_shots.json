@@ -1,0 +1,57 @@
+[
+ {
+  "set": "trains",
+  "name": "train_cross_south",
+  "pos": [
+   35.5,
+   1.6,
+   124.0
+  ],
+  "yaw": -12,
+  "pitch": 0
+ },
+ {
+  "set": "trains",
+  "name": "train_cross_north",
+  "pos": [
+   32.0,
+   1.6,
+   150.0
+  ],
+  "yaw": 172,
+  "pitch": 0
+ },
+ {
+  "set": "trains",
+  "name": "train_side",
+  "pos": [
+   8.15,
+   1.6,
+   99.5
+  ],
+  "yaw": -43,
+  "pitch": -3
+ },
+ {
+  "set": "trains",
+  "name": "train_arms",
+  "pos": [
+   33.0,
+   1.7,
+   148.5
+  ],
+  "yaw": -160,
+  "pitch": -12
+ },
+ {
+  "set": "trains",
+  "name": "train_works",
+  "pos": [
+   43.5,
+   1.6,
+   126.3
+  ],
+  "yaw": -43,
+  "pitch": -4
+ }
+]

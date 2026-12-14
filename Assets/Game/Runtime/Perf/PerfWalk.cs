@@ -179,10 +179,13 @@ namespace Game
 
         int stuckCount; float walkedM;
 
+        // the ground under (x, z), never a passing car's roof (vehicles and trains are on the Vehicle layer, review M5)
         static Vector3 Ground(float x, float z)
         {
             RaycastHit hit;
-            if (Physics.Raycast(new Vector3(x, 60f, z), Vector3.down, out hit, 120f, ~0, QueryTriggerInteraction.Ignore)) return hit.point + Vector3.up * 0.05f;
+            int veh = LayerMask.NameToLayer("Vehicle");
+            int mask = veh >= 0 ? ~(1 << veh) : ~0;
+            if (Physics.Raycast(new Vector3(x, 60f, z), Vector3.down, out hit, 120f, mask, QueryTriggerInteraction.Ignore)) return hit.point + Vector3.up * 0.05f;
             return new Vector3(x, 0.05f, z);
         }
 

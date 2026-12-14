@@ -210,6 +210,7 @@ namespace Game.EditorTools
                 TestPicker(r);
                 TestReviewFixes(r);
                 TestReviewFixesC2(r);
+                TestClockRate();
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -221,6 +222,20 @@ namespace Game.EditorTools
             }
             Debug.Log("FTF-CHECK gameplay total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
+        }
+
+        // review M5 (Living Iwatsuki): the game clock keeps real time at any frame rate (it used to run 12 % slow at 60 fps: float steps)
+        static void TestClockRate()
+        {
+            foreach (float fps in new[] { 30f, 60f, 144f })
+            {
+                GameState.NewGame("evening", 18 * 60 + 40);
+                int frames = Mathf.RoundToInt(fps * 600f);              // 10 real minutes
+                for (int i = 0; i < frames; i++) GameState.Tick(1f / fps, 1f / 60f);
+                float got = GameState.Data.clockMinutes - (18 * 60 + 40);
+                Check("game clock: 10 real minutes at " + fps + " fps are 10 game minutes (within 0.01)", Mathf.Abs(got - 10f) < 0.01f, got.ToString("0.0000") + " min");
+            }
+            GameState.NewGame("evening", 18 * 60 + 40);
         }
 
         static void TestContent()

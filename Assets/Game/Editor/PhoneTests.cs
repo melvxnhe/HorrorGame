@@ -277,6 +277,9 @@ namespace Game.EditorTools
                 m.Deliver("t", "q");
                 Check("TL expiry: choice open after delivery", m.OpenChoice("t") != null, "q");
                 m.Tick(5.1f);
+                Check("TL expiry: the reply clock waits until the question was seen (review M5)", m.OpenChoice("t") != null && !m.IsExpired("q"), "answer " + m.AnswerOf("q"));
+                m.MarkThreadRead("t");
+                m.Tick(5.1f);
                 Check("TL expiry: choices lapse after expiresAfter", m.OpenChoice("t") == null && m.IsExpired("q") && !m.Answer("t", "q", "y"), "answer " + m.AnswerOf("q"));
                 m.Tick(0.5f + MessengerModel.TypingSeconds("never mind") + 0.1f);
                 Check("TL expiry: the 'expired' follow-up arrives", m.IsDelivered("e"), "e");

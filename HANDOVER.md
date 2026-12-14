@@ -302,6 +302,83 @@ and review: `Design/TownAudio/` (PLAN.md first); decisions DECISIONS T-1..T-11; 
   The existing FtfAmbience bed still plays at full level inside the café (no FtfAudioZone there; only the town layer has the indoor zone).
   The cicada beds are collages of one or two takes per species; judged by spectrogram, not by ear (H25).
 
+## Phase TL (town life: "Living Iwatsuki")
+
+Started 2026-12-14 on branch `claude/project-thread-fwn3o4` (PR #9). Melvin asked for walking to feel less slow without changing the walk speed or the map.
+
+Where to read more:
+
+- Plan and build prompt: `Design/TownLife/PLAN.md`, `BUILD_PROMPT.md`.
+- Stage notes: `M0.md`, `M3.md`, `M4.md`, `M5.md`.
+- Review answers: `reviews/M5.md`. Story hooks: `STORY_HOOKS.md`. Playtest: `PLAYTEST.md`.
+- Decisions: DECISIONS TL-1 to TL-30. Human items: H26 to H31.
+
+### What exists
+
+- **Phone in hand while walking (M1).**
+  - Tab tap brings the phone up in hand (63 % of the screen height, walk speed 1.5 m/s). Hold RMB / LT for Focus. Sprint lowers the phone.
+  - `delivery.prefer: walking`, `expiresAfter` (counts from seen), place triggers (`Assets/Game/Resources/place_triggers.json`), feed `nearPlace`.
+- **Place beats (M2).**
+  - `IwBeatDirector` reads `Assets/Iwatsuki/Audio/Beats/beats.json` (written by `Tools/town_life/place_beats.py`).
+  - 10 beats at real houses, up to 3 voices, TV curtain flicker.
+- **Traffic (M3).**
+  - Generated lane graph: `Tools/world/traffic/` (`build_lanes.py`, `check_lanes.py`).
+  - Sim and system: `Assets/Iwatsuki/Scripts/Traffic/` (`IwTrafficSim` pure C#, `IwTrafficSystem`, `IwSignalController`, `IwVehicleRig`).
+  - Own vehicle models: `Tools/world/traffic/vehicles_build.py` (bpy). Sounds: `Tools/town_life/traffic_audio.py`.
+  - Left-hand traffic, signals at P1 and P7, cars never hit the player, full road-works closures (TL-14). Town traffic setting Low / Medium / High.
+- **Trains (M4).**
+  - The real weekday timetable (`Assets/Iwatsuki/Layout/iwatsuki_trains.json`, from NAVITIME).
+  - `IwTrainPlan` (pure C# speed profile, crossing timing), `IwTrainSystem` (pools, sound, story API), `IwLevelCrossing`.
+  - The P6 crossing with a works closure (TL-23).
+- **Shared.**
+  - `IwDopplerGuard`: Doppler 0 for 2 frames on a listener jump or a voice hop.
+  - Layer 8 "Vehicle".
+  - Voice budget of 8 (TL-25).
+
+### Rebuild order
+
+1. Lanes: `python3 Tools/world/traffic/build_lanes.py`, then `check_lanes.py` (PASS).
+2. Vehicle models, if changed: `vehicles_build.py` (needs `pip install bpy`).
+3. Clips, if changed: `traffic_audio.py`, `train_audio.py`, `process.py`.
+4. Unity patch batches. They leave the bakes alone, so no re-bake is needed: `IwWorldBuilder.PatchBeatsBatch`, `PatchTrafficBatch`, `PatchTrainsBatch`.
+5. Then `IwWorldValidate.ValidateBatch`.
+
+### Checks
+
+Tests:
+
+- `Iwatsuki.EditorTools.IwTrainTests.RunBatch` (35)
+- `IwTrafficTests.RunBatch` (31)
+- `IwTrafficTests.SoakBatch` (`IW_TRAFFIC_SEEDS`)
+- `IwBeatTests.RunBatch` (16)
+- `Game.EditorTools` GameplayTests (101 + play), PhoneTests (46), MenuTests
+- `Tools/game/ui_stress.sh`
+
+Performance:
+
+- Cloud perf walk: `bash Tools/game/perf_walk.sh <out> evening|night` (Linux player, `-batchmode -nographics`, about 5 minutes; TL-12).
+- Baseline: `Captures/perf/m0_baseline`. M5: `Captures/perf/m5`.
+
+Captures:
+
+- Posed train shots: `IW_TRAIN_AT=dir:sec` and `IW_EXTRA_SHOTS=Tools/town_life/train_shots.json` with `IwWorldCapture.CaptureBatch`.
+
+### Traps
+
+- **TagManager.** `ProjectSettings/TagManager.asset` holds layer 8 "Vehicle": keep it when you revert Unity run artifacts. Revert only `Packages/`, `TimeManager.asset` and `EditorBuildSettings.asset`.
+- **Emission.** The Standard shader drops `_EMISSION` if the GI flag is EmissiveIsBlack; use None (TL-22). Setting `Material.shader` clears keywords.
+- **Barrier mesh.** The split barrier FBX is mirrored against the kit wrapper; it is turned 180 degrees.
+- **Rails.** The rails sit at a flat 0.30 m.
+- **Float clock.** The float town clock steps about 7 ms; anything that moves on it must smooth or accumulate in double (TL-29).
+- **Development build size.** A development Windows build zips to about 540 MB, over the project folder's 500 MB limit. Split it into two zips (M5.md).
+
+### Open items
+
+- H26: Windows perf walk on Melvin's PC.
+- H28, H29, H30: listening (beats, traffic, trains).
+- H31: playtest (PLAYTEST.md).
+- Deferred follow-ups: see M5.md "Open".
+
 ## Traps that cost time in phase 1
 
 - **One Editor per project folder.** A killed Editor leaves `Temp/UnityLockfile`; remove it before the next run.

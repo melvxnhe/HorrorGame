@@ -45,12 +45,22 @@ namespace Game
             var h = PocketsChanged; if (h != null) h(); return true;
         }
 
-        /// <summary>Advances the in-game clock (minutes) and play time. Called by GameClock while playing.</summary>
+        /// <summary>Advances the in-game clock (minutes) and play time. Called by GameClock while playing.
+        /// The clock adds up in a double and the saved float is rounded from it: a float of about 1100 minutes moves in steps of 1.2e-4
+        /// min, so adding one frame (2.8e-4 min at 60 fps) to it ran the clock 12 % slow at 60 fps and fast at 144 fps (review M5; the
+        /// trains and the crossing read this clock). A clock set from outside (load, dev console) is picked up again.</summary>
         public static void Tick(float realSeconds, float gameMinutesPerSecond)
         {
             Data.playSeconds += realSeconds;
-            Data.clockMinutes += realSeconds * gameMinutesPerSecond;
+            if (fineData != Data || Data.clockMinutes != fineSeen) { fineClock = Data.clockMinutes; fineData = Data; }
+            fineClock += (double)realSeconds * gameMinutesPerSecond;
+            Data.clockMinutes = (float)fineClock;
+            fineSeen = Data.clockMinutes;
         }
+
+        static double fineClock;
+        static float fineSeen = float.NaN;
+        static SaveData fineData;
 
         public static string ClockText()
         {

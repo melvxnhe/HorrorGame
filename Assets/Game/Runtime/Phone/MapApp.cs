@@ -214,6 +214,11 @@ namespace Game
         void PadZoom()
         {
             float z = GameInput.FromPad(GameInput.Zoom) ? GameInput.Zoom.ReadValue<float>() : 0f;
+            // review M5: the left trigger is also Focus (held). While it holds the phone up it must not zoom the map out as well: then the
+            // d-pad left / right step the zoom instead (the d-pad's up / down scroll).
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null && pad.leftTrigger.isPressed && GameInput.PhoneFocus != null && GameInput.PhoneFocus.IsPressed())
+                z = pad.rightTrigger.isPressed ? 1f : pad.dpad.right.isPressed ? 1f : pad.dpad.left.isPressed ? -1f : 0f;
             int s = z > 0.5f ? 1 : z < -0.5f ? -1 : 0;
             if (s != padZoom)
             {

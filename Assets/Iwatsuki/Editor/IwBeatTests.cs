@@ -3,6 +3,7 @@
 // fires it once, re-entering during the cooldown does not, entering outside the window does not, and the quiet rule holds.
 // Run: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwBeatTests.RunBatch    (exit 0 = no FAIL)
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -71,6 +72,24 @@ namespace Iwatsuki.EditorTools
                     if (ok1) { fired++; firedIds += b.id + " "; }
                 }
                 Check("evening beats fire", fired > 0, fired + ": " + firedIds);
+                // review M5: the least recently used variation (no immediate repeat, every take used)
+                int multi = -1;
+                for (int i = 0; i < d.Count; i++) if (d.Def(i).variations != null && d.Def(i).variations.Length >= 2) { multi = i; break; }
+                if (multi >= 0)
+                {
+                    int vn = d.Def(multi).variations.Length, prev = -1; bool repeat = false; var used = new HashSet<int>();
+                    for (int n = 0; n < vn * 3; n++)
+                    {
+                        d.StopAll(); d.Advance(1f);
+                        if (!d.Fire(multi)) break;
+                        int v = d.LastVariation(multi);
+                        if (v == prev) repeat = true;
+                        prev = v; used.Add(v);
+                    }
+                    d.StopAll();
+                    Check("variations: least recently used (" + d.Def(multi).id + ", " + vn + " takes)", !repeat && used.Count == vn, (repeat ? "repeated" : "no repeat") + ", " + used.Count + " of " + vn + " used");
+                }
+                else Check("variations: a beat with two or more takes", false, "none");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
             return Finish();

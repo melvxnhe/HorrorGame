@@ -27,7 +27,7 @@ namespace Iwatsuki
         public const int MaxVehicles = 40;
         const int MaxPerSeg = 24;
         public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
-        public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 3f, HornCooldown = 10f;
+        public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 6f, HornCooldown = 10f;
         public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
 
         public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }

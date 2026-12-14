@@ -419,7 +419,7 @@ GameObject:
   - component: {fileID: 6297665155219715767}
   - component: {fileID: 1995392562829915042}
   - component: {fileID: 5159607973944903191}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Veh_Bicycle
   m_TagString: Untagged
   m_Icon: {fileID: 0}

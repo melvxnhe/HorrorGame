@@ -255,6 +255,8 @@ namespace Game
             for (int i = p.Count - 1; i >= 0; i--)
             {
                 var e = p[i];
+                if (e.messageId.StartsWith(ExpirePrefix, StringComparison.Ordinal) && !ChoiceSeen(e)) continue;   // review M5: the reply clock
+                                                                                                                     // starts when the player has seen the question
                 var m = Message(e.messageId);
                 float typing = m != null && m.Incoming ? TypingSeconds(m.text) : 0f;
                 bool wasTyping = m != null && m.Incoming && e.delaySeconds <= typing;
@@ -313,6 +315,20 @@ namespace Game
             State(t.id, true).answers.Add(new ChoiceSave { messageId = msgId, choiceId = ExpiredChoice });
             foreach (var f in t.messages) if (f != null && f.delivery != null && f.delivery.after == msgId && f.delivery.choice == ExpiredChoice) Schedule(t.id, f.id, f.delivery.delaySeconds);
             Raise();
+        }
+
+        /// <summary>Town life (review M5): an expiry timer "exp:&lt;id&gt;" only runs once the player has seen message id (the thread was open
+        /// in hand or in Focus, MarkThreadRead). No allocation.</summary>
+        bool ChoiceSeen(PendingMessage e)
+        {
+            var ts = State(e.threadId, false); if (ts == null) return false;
+            int off = ExpirePrefix.Length, len = e.messageId.Length - off;
+            for (int i = 0; i < ts.read.Count; i++)
+            {
+                var r = ts.read[i];
+                if (r.Length == len && string.CompareOrdinal(r, 0, e.messageId, off, len) == 0) return true;
+            }
+            return false;
         }
 
         /// <summary>True when msgId's choices lapsed (Town life M1).</summary>

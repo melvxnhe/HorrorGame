@@ -184,6 +184,7 @@ namespace Iwatsuki.EditorTools
             BuildTown(res, audioGo.transform, ts, L, audioRoot, tod, alGo.transform);
             BuildBeats(res, audioGo.transform, ts, audioRoot, alGo.transform);       // Living Iwatsuki M2 place beats
             BuildTraffic(res, root.transform, ts, audioRoot, alGo.transform);        // Living Iwatsuki M3 traffic (needs the chunks: built before)
+            BuildTrains(res, root.transform, ts, audioRoot, alGo.transform);         // Living Iwatsuki M4 trains + level crossing (needs chunks and kit)
 
             // ---- footsteps on the player, driven by the walking rig's bob
             var map = BuildSurfaceMap(res);

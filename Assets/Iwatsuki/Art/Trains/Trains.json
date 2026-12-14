@@ -1,0 +1,408 @@
+{
+ "cars": {
+  "Train_A_Cab": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": true,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {
+    "headL": [
+     -1.05,
+     1.42,
+     9.77
+    ],
+    "headR": [
+     1.05,
+     1.42,
+     9.77
+    ],
+    "tailL": [
+     -0.72,
+     1.42,
+     9.77
+    ],
+    "tailR": [
+     0.72,
+     1.42,
+     9.77
+    ]
+   },
+   "length": 20.0,
+   "pantograph": false,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  },
+  "Train_A_Mid": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": false,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {},
+   "length": 20.0,
+   "pantograph": false,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  },
+  "Train_A_MidP": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": false,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {},
+   "length": 20.0,
+   "pantograph": true,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  },
+  "Train_B_Cab": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": true,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {
+    "headL": [
+     -0.959,
+     1.58,
+     9.9407
+    ],
+    "headR": [
+     0.959,
+     1.58,
+     9.9407
+    ],
+    "tailL": [
+     -1.17,
+     1.58,
+     9.8603
+    ],
+    "tailR": [
+     1.17,
+     1.58,
+     9.8603
+    ]
+   },
+   "length": 20.0,
+   "pantograph": false,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  },
+  "Train_B_Mid": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": false,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {},
+   "length": 20.0,
+   "pantograph": false,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  },
+  "Train_B_MidP": {
+   "axleOffset": 1.05,
+   "bodyLength": 19.5,
+   "bogies": [
+    6.9,
+    -6.9
+   ],
+   "cab": false,
+   "doors": [
+    7.23,
+    2.41,
+    -2.41,
+    -7.23
+   ],
+   "height": 3.72,
+   "lamps": {},
+   "length": 20.0,
+   "pantograph": true,
+   "wheelRadius": 0.43,
+   "width": 2.8
+  }
+ },
+ "consists": {
+  "A": [
+   "Cab",
+   "MidP",
+   "Mid",
+   "MidP",
+   "Mid",
+   "Cab"
+  ],
+  "B": [
+   "Cab",
+   "MidP",
+   "Mid",
+   "MidP",
+   "Cab"
+  ]
+ },
+ "materials": {
+  "IW_Crossing_Arrow_Off": {
+   "color": [
+    0.12,
+    0.06,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6
+  },
+  "IW_Train_Blue": {
+   "color": [
+    0.0,
+    0.36,
+    0.7
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5
+  },
+  "IW_Train_Body": {
+   "color": [
+    0.62,
+    0.63,
+    0.64
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.55
+  },
+  "IW_Train_Bogie": {
+   "color": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.25
+  },
+  "IW_Train_Ceiling": {
+   "color": [
+    0.88,
+    0.88,
+    0.86
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.2
+  },
+  "IW_Train_Dest": {
+   "color": [
+    0.1,
+    0.08,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8
+  },
+  "IW_Train_Door": {
+   "color": [
+    0.58,
+    0.59,
+    0.6
+   ],
+   "metallic": 0.6,
+   "smoothness": 0.55
+  },
+  "IW_Train_Floor": {
+   "color": [
+    0.42,
+    0.4,
+    0.37
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  },
+  "IW_Train_Gangway": {
+   "color": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.2
+  },
+  "IW_Train_Glass": {
+   "color": [
+    0.1,
+    0.12,
+    0.12
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.95
+  },
+  "IW_Train_Green": {
+   "color": [
+    0.42,
+    0.74,
+    0.22
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5
+  },
+  "IW_Train_HeadLamp": {
+   "color": [
+    0.85,
+    0.85,
+    0.8
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9
+  },
+  "IW_Train_LED": {
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5
+  },
+  "IW_Train_Mask": {
+   "color": [
+    0.015,
+    0.015,
+    0.02
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.85
+  },
+  "IW_Train_Panto": {
+   "color": [
+    0.3,
+    0.3,
+    0.32
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.4
+  },
+  "IW_Train_Pole": {
+   "color": [
+    0.72,
+    0.72,
+    0.72
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.7
+  },
+  "IW_Train_Roof": {
+   "color": [
+    0.4,
+    0.4,
+    0.41
+   ],
+   "metallic": 0.2,
+   "smoothness": 0.25
+  },
+  "IW_Train_Seat": {
+   "color": [
+    0.16,
+    0.38,
+    0.58
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.1
+  },
+  "IW_Train_Strap": {
+   "color": [
+    0.85,
+    0.85,
+    0.8
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4
+  },
+  "IW_Train_TailLamp": {
+   "color": [
+    0.35,
+    0.03,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9
+  },
+  "IW_Train_Under": {
+   "color": [
+    0.07,
+    0.07,
+    0.075
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.2
+  },
+  "IW_Train_Wall": {
+   "color": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  },
+  "IW_Train_Wheel": {
+   "color": [
+    0.33,
+    0.31,
+    0.29
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.5
+  },
+  "IW_Train_WindowBand": {
+   "color": [
+    0.05,
+    0.06,
+    0.06
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9
+  }
+ },
+ "note": "Tools/world/trains/trains_build.py: train cars of Living Iwatsuki M4. Vehicle space (x right, y up, z forward, origin = car centre on the rail head); the cab of a Cab car is at +z. Generated: do not edit."
+}

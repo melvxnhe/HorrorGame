@@ -54,6 +54,11 @@ namespace Iwatsuki.EditorTools
 
         static bool trafficAssetsDone;
 
+        /// <summary>Moving vehicles and trains sit on this layer (ProjectSettings/TagManager, layer 8; BUILD_PROMPT 7.2): ground probes that
+        /// must not land on a car roof (PerfWalk) leave it out; the player, interaction and footsteps still collide with it.</summary>
+        public const string VehicleLayerName = "Vehicle";
+        static int VehicleLayer() { int l = LayerMask.NameToLayer(VehicleLayerName); return l >= 0 ? l : 0; }
+
         static bool PatchTraffic(IwTimeSet ts)
         {
             string path = IwWorldConfig.ScenePath(ts);
@@ -117,6 +122,9 @@ namespace Iwatsuki.EditorTools
             sys.riderTops = RiderTops.Select((c, i) => ColourMat("TL_RiderTop_" + i, c, 0.15f, 0f)).ToArray();
             sys.horn = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Horn.wav");
             sys.bell = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Bell.wav");
+            sys.road = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Road.wav");
+            Check(res, "traffic: clips horn, bell, road", sys.horn != null && sys.bell != null && sys.road != null, (sys.horn != null) + "/" + (sys.bell != null) + "/" + (sys.road != null));
+            Check(res, "traffic: layer " + VehicleLayerName + " exists (TagManager)", LayerMask.NameToLayer(VehicleLayerName) >= 0, LayerMask.NameToLayer(VehicleLayerName));
             Check(res, "traffic: vehicle prefabs", prefabs == IwTrafficSim.TypeCount, prefabs + " of " + IwTrafficSim.TypeCount);
             Debug.Log("FTF-BUILD traffic: " + ts.name + ", " + graph.SegCount + " segments, " + graph.portals.Length + " portals, " + graph.signals.Length +
                       " signals, " + sig.lenses.Count + " lenses, pools " + string.Join("/", PoolSize.Select(p => p.ToString(CultureInfo.InvariantCulture)).ToArray()));
@@ -421,7 +429,7 @@ namespace Iwatsuki.EditorTools
             m.SetColor("_EmissionColor", emission);
             var tex = src.GetTexture("_MainTex");
             if (tex != null) m.SetTexture("_EmissionMap", tex);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;          // not EmissiveIsBlack: the Standard shader GUI reads that as "emission off" (TL M4 fix)
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
@@ -449,7 +457,7 @@ namespace Iwatsuki.EditorTools
             var brake = LampMat("IW_Car_TailLamp", "Brake", new Color(2.2f, 0.1f, 0.06f));
             var headOff = TlMat("IW_Car_Headlamp"); var tailOff = TlMat("IW_Car_TailLamp");
             var ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
-            ind.EnableKeyword("_EMISSION"); ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            ind.EnableKeyword("_EMISSION"); ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             var beamMat = FxMat("TL_HeadBeam", new Color(0.5f, 0.48f, 0.42f, 0.06f));
             var glowMat = FxMat("TL_RoadGlow", new Color(0.5f, 0.47f, 0.4f, 0.16f));
             var beamMesh = BeamMesh(); var glowMesh = GlowMesh(); var indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -461,6 +469,9 @@ namespace Iwatsuki.EditorTools
                 if (model == null || vi == null) { Check(res, "traffic: model " + name, false, "missing FBX or Vehicles.json entry"); continue; }
                 bool two = t >= 6;
                 var root = new GameObject(name);
+                try
+                {
+                root.layer = VehicleLayer();      // review M5: vehicles on their own layer (BUILD_PROMPT 7.2)
                 var rig = root.AddComponent<IwVehicleRig>();
                 rig.type = t;
                 rig.length = J.F(vi, "length"); rig.width = J.F(vi, "width"); rig.wheelbase = J.F(vi, "wheelbase"); rig.wheelRadius = J.F(vi, "wheelRadius");
@@ -636,8 +647,9 @@ namespace Iwatsuki.EditorTools
                 var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
                 foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrafficGenDir + "/" + name + ".prefab");
-                UnityEngine.Object.DestroyImmediate(root);
                 Check(res, "traffic: prefab " + name, prefab != null, rig.wheels.Length + " wheels, " + lampSets.Count + " lamp renderers, " + (il.Count + ir.Count) + " indicators");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(root); }      // never leave the temporary object in the open scene
             }
             AssetDatabase.SaveAssets();
         }

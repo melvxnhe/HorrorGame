@@ -9,6 +9,9 @@ Loops (engine + rolling tyres, pitched by speed in IwTrafficSystem: pitchIdle..p
   Traffic_Scooter   50 cc scooter                           140384 Gilera Runner cold idle (lovretta), the steady idle stretch
   Traffic_Freewheel bicycle freewheel ticking               274481 bike-wheel-free-looped (yurkobb)
 One-shots: Traffic_Horn (a short tap, 436589 Mini Countryman, Julien_Matthey), Traffic_Bell (405572 bicycle ring bell, lechufly).
+Road voice (review M5): Traffic_Road, own synthesis, tyres rolling on asphalt (two seeded noise bands, the lower one rumbling, the
+upper one hissing, slowly breathing), looped 12 s; IwTrafficSystem plays it at the nearest vehicle that moves faster than 3 m/s and
+raises it with speed, so a car passing at 40 km/h is mostly tyre noise and not an idling engine.
 Car loops get a quiet seeded tyre-roll layer (band-passed noise, -14 dB under the engine): at town speed the tyres are half of what
 you hear from a passing car, and an idle recording alone sounds parked.
 Levels: loops -22 LUFS-I (the phase B passing-car clip FtfCar_Drive is -24 LUFS-I at cue -0.1 dB; the town loops play at
@@ -84,6 +87,10 @@ def build():
     on = P.onsets(b)
     t0 = max(0.0, (on[0] if on else 0.0) - 0.02)
     P.write("Traffic_Bell.wav", P.level(P.fade(P.outdoors(P.seg(b, t0, t0 + 1.4)), 0.004, 0.5), SHOT))
+    # ---- road voice: tyre roll on asphalt (own synthesis): a rumble band and a hiss band, slowly breathing, loop 12 s
+    n = int(12.0 * FS)
+    road = tyres(n, 21, 60.0, 420.0) * 0.8 + tyres(n, 22, 500.0, 3200.0) * 0.6
+    P.write("Traffic_Road.wav", P.level(P.loop(P.outdoors(road), 0.8), LOOP))
 
 
 if __name__ == "__main__":

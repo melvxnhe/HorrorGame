@@ -55,9 +55,13 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ entries
 
-        [MenuItem("Tools/Iwatsuki/Build Evening Scene")] static void MenuEvening() { Build(IwWorldConfig.Evening); }
-        [MenuItem("Tools/Iwatsuki/Build Night Scene")] static void MenuNight() { Build(IwWorldConfig.Night); }
-        [MenuItem("Tools/Iwatsuki/Build Day Scene")] static void MenuDay() { Build(IwWorldConfig.Day); }
+        [MenuItem("Tools/Iwatsuki/Build Evening Scene")] static void MenuEvening() { ResetGeneratedAssetFlags(); Build(IwWorldConfig.Evening); }
+        [MenuItem("Tools/Iwatsuki/Build Night Scene")] static void MenuNight() { ResetGeneratedAssetFlags(); Build(IwWorldConfig.Night); }
+        [MenuItem("Tools/Iwatsuki/Build Day Scene")] static void MenuDay() { ResetGeneratedAssetFlags(); Build(IwWorldConfig.Day); }
+
+        /// <summary>The town-life lane graph, vehicle and train prefabs are built once per run (shared by the three scenes); a new run in
+        /// the same Editor session builds them again (review M5: the flags used to stay set for the whole session).</summary>
+        static void ResetGeneratedAssetFlags() { trafficAssetsDone = false; trainAssetsDone = false; }
 
         public static void BuildEveningBatch() { RunBatch(() => Build(IwWorldConfig.Evening)); }
         public static void BuildNightBatch() { RunBatch(() => Build(IwWorldConfig.Night)); }
@@ -66,6 +70,7 @@ namespace Iwatsuki.EditorTools
 
         static void RunBatch(Func<bool> a)
         {
+            ResetGeneratedAssetFlags();
             int code = 1;
             try { code = a() ? 0 : 1; }
             catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }

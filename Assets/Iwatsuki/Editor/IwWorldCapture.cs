@@ -86,6 +86,7 @@ namespace Iwatsuki.EditorTools
                 lookCam.Apply(preset);
                 // Phase C (review C2-B M1): the game puts its start state on the scene here (light switches), which edit mode never runs.
                 var hook = BeforeCapture; if (hook != null) hook(ts);
+                PoseTrain(ts, Environment.GetEnvironmentVariable("IW_TRAIN_AT"));     // Living Iwatsuki M4: a train in the picture
                 cam.fieldOfView = Fov;
 
                 var shots = Shots(ts, step, Flag("-iwNoWalk"));
@@ -111,6 +112,37 @@ namespace Iwatsuki.EditorTools
             }
             Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + IwWorldConfig.CaptureDir);
             return bad == 0 && n > 0;
+        }
+
+        /// <summary>IW_TRAIN_AT = "<dir>:<seconds>" (dir 0 east / 1 west): steps the scene's IwTrainSystem through the first isolated train of
+        /// that direction after 19:00 until <seconds> relative to the moment its front reaches the crossing (negative = still approaching),
+        /// so the train, the barrier arms, the lamps and the arrows are where they would be in play.</summary>
+        static void PoseTrain(IwTimeSet ts, string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return;
+            var parts = spec.Split(':');
+            int dir = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            float rel = float.Parse(parts[1], CultureInfo.InvariantCulture);
+            var sys = UnityEngine.Object.FindFirstObjectByType<IwTrainSystem>(FindObjectsInactive.Include);
+            if (sys == null) { Debug.LogWarning("FTF-CAPTURE " + ts.name + ": IW_TRAIN_AT set but no IwTrainSystem"); return; }
+            if (sys.crossing != null) sys.crossing.Init();
+            sys.Init();
+            var p = sys.Plan; int k = -1;
+            for (int i = 0; i < p.trains.Length && k < 0; i++)
+            {
+                var c = p.trains[i];
+                if (c.dir != dir || c.tA < 19f * 3600f) continue;
+                bool alone = true;
+                for (int j = 0; j < p.trains.Length; j++) if (j != i && Mathf.Abs(p.trains[j].tBell - c.tBell) < 240f) alone = false;
+                if (alone) k = i;
+            }
+            if (k < 0) { Debug.LogWarning("FTF-CAPTURE no isolated train for IW_TRAIN_AT " + spec); return; }
+            var tr = p.trains[k];
+            float tEnd = tr.tHit + rel;
+            for (float t = tr.tEnter - 1f; t < tEnd; t += 0.05f) sys.Step(t, 0.05f);
+            Physics.SyncTransforms();
+            Debug.Log("FTF-CAPTURE " + ts.name + ": train dir " + dir + " (arrival " + F(tr.tA / 3600.0) + " h) posed at " + F(rel) + " s from the crossing; bell " +
+                      (sys.crossing != null && sys.crossing.BellOn) + ", arms down " + F(sys.crossing != null ? sys.crossing.Down : 0f));
         }
 
         static List<Shot> Shots(IwTimeSet ts, float step, bool noWalk)
