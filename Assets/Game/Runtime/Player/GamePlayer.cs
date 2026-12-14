@@ -73,7 +73,11 @@ namespace Game
         {
             Init();
             var r = GameRoot.I; if (r != null && r.Player == null) r.Player = this;
+            Iwatsuki.IwTrafficSystem.Player = transform;                    // Living Iwatsuki M3: vehicles brake for the player's feet
+            Iwatsuki.IwTrafficSystem.PlayerRadius = radius;
         }
+
+        void OnDestroy() { if (Iwatsuki.IwTrafficSystem.Player == transform) Iwatsuki.IwTrafficSystem.Player = null; }
 
         void OnEnable() { GameSettings.Changed += ApplySettings; ApplySettings(); }
         void OnDisable() { GameSettings.Changed -= ApplySettings; }

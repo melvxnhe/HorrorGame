@@ -23,6 +23,7 @@ namespace Game
         public bool vSync = true;
         public int frameCap = 60;                                      // used when vSync is off; 0 = unlimited
         public int quality = 2;                                        // 0 low, 1 medium, 2 high (AO and bloom stay on, §4.1)
+        public int townLife = 1;                                       // Living Iwatsuki traffic: 0 low (8 vehicles), 1 medium (16), 2 high (24)
         [Tooltip("Multiplies the preset gain (x1.3 / x2.0 / x1.36), 0.8-1.5 (DECISIONS C-row, RM C.1).")]
         public float brightness = 1f;
 

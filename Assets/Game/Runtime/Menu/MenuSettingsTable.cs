@@ -95,6 +95,7 @@ namespace Game
             l.Add(Choice(Display, "frameCap", "Frame-rate limit", new[] { "30", "60", "120", "144", "Unlimited" },
                 x => Mathf.Max(0, Array.IndexOf(FrameCaps, x.frameCap)), (x, v) => x.frameCap = FrameCaps[v]));
             l.Add(Choice(Display, "quality", "Quality", new[] { "Low", "Medium", "High" }, x => x.quality, (x, v) => x.quality = v));
+            l.Add(Choice(Display, "townLife", "Town traffic", new[] { "Low", "Medium", "High" }, x => x.townLife, (x, v) => x.townLife = v));
             l.Add(Slider(Display, "brightness", "Brightness", 0.8f, 1.5f, 0.05f, v => v.ToString("0.00", IC), x => x.brightness, (x, v) => x.brightness = v, 1.25f));
 
             // ---- Camera and comfort --------------------------------------------------------------------------------------------------

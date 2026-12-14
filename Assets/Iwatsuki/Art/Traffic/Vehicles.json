@@ -1,0 +1,793 @@
+{
+ "note": "Tools/world/traffic/vehicles_build.py: moving vehicles of Living Iwatsuki M3. Positions in vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
+ "vehicles": {
+  "Veh_Bicycle": {
+   "crank": {
+    "length": 0.17,
+    "pos": [
+     -0.0,
+     0.29,
+     -0.06
+    ]
+   },
+   "height": 1.65,
+   "kind": "bicycle",
+   "lamps": {
+    "head": [
+     0,
+     0.62,
+     0.71
+    ],
+    "tail": [
+     0,
+     0.7,
+     -0.81
+    ]
+   },
+   "legs": {
+    "L": {
+     "hip": [
+      -0.1,
+      0.96,
+      -0.28
+     ],
+     "pedalX": -0.14
+    },
+    "R": {
+     "hip": [
+      0.1,
+      0.96,
+      -0.28
+     ],
+     "pedalX": 0.14
+    }
+   },
+   "length": 1.82,
+   "shin": 0.45999999999999996,
+   "thigh": 0.44,
+   "wheelRadius": 0.33,
+   "wheelbase": 1.08,
+   "wheels": [
+    {
+     "front": true,
+     "name": "WheelF_LOD0",
+     "pos": [
+      0,
+      0.33,
+      0.54
+     ]
+    },
+    {
+     "front": false,
+     "name": "WheelR_LOD0",
+     "pos": [
+      0,
+      0.33,
+      -0.54
+     ]
+    }
+   ],
+   "width": 0.6
+  },
+  "Veh_Hatch": {
+   "height": 1.495,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.7535,
+      0.6878,
+      1.8938
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.7535,
+      0.6878,
+      1.8938
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.8085,
+      0.9064,
+      -1.9164
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.8085,
+      0.9066,
+      -1.9164
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": false,
+   "kind": "hatch",
+   "lamps": {
+    "headL": [
+     -0.5335,
+     0.6878,
+     1.8938
+    ],
+    "headR": [
+     0.5335,
+     0.6878,
+     1.8938
+    ],
+    "tailL": [
+     -0.5565,
+     0.9064,
+     -1.9164
+    ],
+    "tailR": [
+     0.5565,
+     0.9066,
+     -1.9164
+    ]
+   },
+   "length": 3.95,
+   "wheelRadius": 0.3015,
+   "wheelbase": 2.55,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.729,
+      0.2955,
+      1.175
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.729,
+      0.2955,
+      1.175
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.729,
+      0.2955,
+      -1.375
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.729,
+      0.2955,
+      -1.375
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.695
+  },
+  "Veh_KeiHeight": {
+   "height": 1.65,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.5906,
+      0.8179,
+      1.5947
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.5906,
+      0.8179,
+      1.5947
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.6351,
+      0.841,
+      -1.6572
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.6351,
+      0.8412,
+      -1.6572
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": true,
+   "kind": "kei_height",
+   "lamps": {
+    "headL": [
+     -0.4169,
+     0.8179,
+     1.5947
+    ],
+    "headR": [
+     0.4169,
+     0.8179,
+     1.5947
+    ],
+    "tailL": [
+     -0.5339,
+     0.841,
+     -1.6572
+    ],
+    "tailR": [
+     0.5339,
+     0.8412,
+     -1.6572
+    ]
+   },
+   "length": 3.395,
+   "wheelRadius": 0.2785,
+   "wheelbase": 2.46,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.634,
+      0.2725,
+      1.1475
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.634,
+      0.2725,
+      1.1475
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.634,
+      0.2725,
+      -1.3125
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.634,
+      0.2725,
+      -1.3125
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.475
+  },
+  "Veh_KeiTall": {
+   "height": 1.79,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.6111,
+      0.8853,
+      1.5799
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.6111,
+      0.8853,
+      1.5799
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.6554,
+      0.8343,
+      -1.6619
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.6554,
+      0.8344,
+      -1.6619
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": true,
+   "kind": "kei_tall",
+   "lamps": {
+    "headL": [
+     -0.4578,
+     0.8853,
+     1.5799
+    ],
+    "headR": [
+     0.4578,
+     0.8853,
+     1.5799
+    ],
+    "tailL": [
+     -0.558,
+     0.8343,
+     -1.6619
+    ],
+    "tailR": [
+     0.558,
+     0.8344,
+     -1.6619
+    ]
+   },
+   "length": 3.395,
+   "wheelRadius": 0.2785,
+   "wheelbase": 2.52,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.634,
+      0.2725,
+      1.1675
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.634,
+      0.2725,
+      1.1675
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.634,
+      0.2725,
+      -1.3525
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.634,
+      0.2725,
+      -1.3525
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.475
+  },
+  "Veh_KeiTruck": {
+   "height": 1.765,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.5973,
+      0.75,
+      1.6555
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.5973,
+      0.75,
+      1.6555
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.6,
+      0.52,
+      -1.6495
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.6,
+      0.52,
+      -1.6495
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": true,
+   "kind": "kei_truck",
+   "lamps": {
+    "headL": [
+     -0.5176,
+     0.75,
+     1.6555
+    ],
+    "headR": [
+     0.5176,
+     0.75,
+     1.6555
+    ],
+    "tailL": [
+     -0.56,
+     0.52,
+     -1.6495
+    ],
+    "tailR": [
+     0.56,
+     0.52,
+     -1.6495
+    ]
+   },
+   "length": 3.395,
+   "wheelRadius": 0.2685,
+   "wheelbase": 1.905,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.639,
+      0.2625,
+      1.1975
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.639,
+      0.2625,
+      1.1975
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.639,
+      0.2625,
+      -0.7075
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.639,
+      0.2625,
+      -0.7075
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.475
+  },
+  "Veh_KeiVan": {
+   "height": 1.88,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.6462,
+      0.7676,
+      1.6198
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.6462,
+      0.7676,
+      1.6198
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.686,
+      0.725,
+      -1.6619
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.686,
+      0.725,
+      -1.6619
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": true,
+   "kind": "kei_van",
+   "lamps": {
+    "headL": [
+     -0.5066,
+     0.7676,
+     1.6198
+    ],
+    "headR": [
+     0.5066,
+     0.7676,
+     1.6198
+    ],
+    "tailL": [
+     -0.6148,
+     0.725,
+     -1.6619
+    ],
+    "tailR": [
+     0.6148,
+     0.725,
+     -1.6619
+    ]
+   },
+   "length": 3.395,
+   "wheelRadius": 0.2685,
+   "wheelbase": 2.43,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.639,
+      0.2625,
+      1.1475
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.639,
+      0.2625,
+      1.1475
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.639,
+      0.2625,
+      -1.2825
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.639,
+      0.2625,
+      -1.2825
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.475
+  },
+  "Veh_Minivan": {
+   "height": 1.895,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.7571,
+      0.8575,
+      2.2286
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.7571,
+      0.8575,
+      2.2286
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.7992,
+      0.9085,
+      -2.3078
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.7992,
+      0.9086,
+      -2.3078
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": false,
+   "kind": "minivan",
+   "lamps": {
+    "headL": [
+     -0.5627,
+     0.8575,
+     2.2286
+    ],
+    "headR": [
+     0.5627,
+     0.8575,
+     2.2286
+    ],
+    "tailL": [
+     -0.6852,
+     0.9085,
+     -2.3078
+    ],
+    "tailR": [
+     0.6852,
+     0.9086,
+     -2.3078
+    ]
+   },
+   "length": 4.695,
+   "wheelRadius": 0.326,
+   "wheelbase": 2.85,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.7365,
+      0.32,
+      1.3975
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.7365,
+      0.32,
+      1.3975
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.7365,
+      0.32,
+      -1.4525
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.7365,
+      0.32,
+      -1.4525
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.73
+  },
+  "Veh_Scooter": {
+   "height": 1.7,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.17,
+      0.96,
+      0.57
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.17,
+      0.96,
+      0.57
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.13,
+      0.62,
+      -0.8
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.13,
+      0.62,
+      -0.8
+     ],
+     "side": "R"
+    }
+   ],
+   "kind": "scooter",
+   "lamps": {
+    "head": [
+     0,
+     1.02,
+     0.55
+    ],
+    "tail": [
+     0,
+     0.56,
+     -0.81
+    ]
+   },
+   "length": 1.7,
+   "wheelRadius": 0.235,
+   "wheelbase": 1.18,
+   "wheels": [
+    {
+     "front": true,
+     "name": "WheelF_LOD0",
+     "pos": [
+      0,
+      0.235,
+      0.6
+     ]
+    },
+    {
+     "front": false,
+     "name": "WheelR_LOD0",
+     "pos": [
+      0,
+      0.235,
+      -0.58
+     ]
+    }
+   ],
+   "width": 0.66
+  }
+ }
+}

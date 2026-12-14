@@ -137,6 +137,7 @@ namespace Game
             lastDisplay = key;
             QualitySettings.vSyncCount = s.vSync ? 1 : 0;
             Application.targetFrameRate = s.vSync ? -1 : (s.frameCap > 0 ? s.frameCap : -1);
+            Iwatsuki.IwTrafficSystem.Quality = Mathf.Clamp(s.townLife, 0, 2);   // Living Iwatsuki M3 (TL-15)
             switch (Mathf.Clamp(s.quality, 0, 2))
             {
                 case 0: QualitySettings.shadowResolution = ShadowResolution.Low; QualitySettings.shadowDistance = Mathf.Min(baseShadowDistance, 40f); QualitySettings.globalTextureMipmapLimit = Mathf.Max(baseMipLimit, 1); break;

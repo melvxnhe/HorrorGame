@@ -1,6 +1,6 @@
 {
   "note": "Living Iwatsuki traffic settings read by build_lanes.py (plan Pillar 3). Speeds in m/s (11.1 = 40 km/h). priority: higher = major road at an unsignalled node. closure_mode applies to closures marked 'default' (alternating = one lane open, traffic guard lets each direction through in turns; full = the road ends at the works).",
-  "closure_mode": "alternating",
+  "closure_mode": "full",
   "junction_margin": 1.5,
   "rail_stop_before": 6.0,
   "turn_speed": {
@@ -60,13 +60,13 @@
   },
   "closures": {
     "bnd_r122_west": {
-      "mode": "default"
+      "mode": "full"
     },
     "bnd_pref2_sw": {
-      "mode": "default"
+      "mode": "full"
     },
     "bnd_pref2_ne": {
-      "mode": "default"
+      "mode": "full"
     },
     "bnd_p1_south": {
       "mode": "full"
