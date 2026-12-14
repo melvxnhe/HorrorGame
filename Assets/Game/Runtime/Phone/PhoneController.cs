@@ -1,7 +1,7 @@
 // PhoneController.cs  -  the player's phone (Design/PhaseC/PLAN.md 1 #7, C3; RESEARCH_PHONE_INTERACTION.md R2). Our own plain
 // design (no real brand or model, no notch), portrait, on a Screen Space - Overlay canvas (crisp, CLAUDE.md UI table).
 //   Town life M1 (Design/TownLife/BUILD_PROMPT.md 5, DECISIONS TL-8):
-//   Tab tap             = InHand: lower right, about 60 % of the screen height (TL-9), the full app, no dimming, no cursor; the player walks
+//   Tab tap             = InHand: lower right, about 63 % of the screen height (TL-9), the full app, no dimming, no cursor; the player walks
 //                          at the normal 1.5 m/s and looks around. The wheel / pad d-pad moves the app's amber highlight (or scrolls,
 //                          steps clips, zooms the map), PhoneSelect (left mouse, Enter, pad A) presses it. The phone sways a little with
 //                          every step (FtfHeadBob.Stepped) and leans with the turn rate, scaled by the head-bob setting.
@@ -50,7 +50,7 @@ namespace Game
         public PhoneSkin skin = new PhoneSkin();
         [Tooltip("Invented carrier name in the status bar (no real carrier).")] public string carrierName = "AONAMI";
         [Range(0, 4)] public int signalBars = 3;
-        public float useHeightFraction = 0.8f, inHandHeightFraction = 0.6f, screenMargin = 36f;
+        public float useHeightFraction = 0.8f, inHandHeightFraction = 0.63f, screenMargin = 36f;
         public float raiseSeconds = 0.25f, lowerSeconds = 0.2f;
         [Header("Phone in hand (Town life M1)")]
         [Tooltip("Step sway at 1080p, UI units: down per step and sideways (alternating feet).")] public float swayDown = 6f, swaySide = 2f;

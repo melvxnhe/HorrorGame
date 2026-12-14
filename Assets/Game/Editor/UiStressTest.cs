@@ -55,6 +55,7 @@ namespace Game.EditorTools
             { "banner", "PhoneNotification/Banner/(Label|Time)$", "", "smallfont", "FtfLook banner header at its §8.2 size (9 units, a small-caps app line); FtfLook is not ours to change (rule 8 / brief)" },
             { "banner", "PhoneNotification/Banner/Shadow$", "", "offscreen", "the banner's soft shadow is 40 units wider than the banner by design (§8.2) and fades out past the screen corner" },
             { "banner", "PhoneNotification/Banner/Body$", "", "truncated", "a notification previews one line; the whole message is in the messenger (C-50)" },
+            { "phone_.*", "Messenger/List/.*/Row\\d+/Preview$", "", "truncated", "a thread row previews the last message on one line, ending in an ellipsis like any messenger; the whole text is in the thread (TL-9)" },
         };
 
         // ================================================================================================================ strings
