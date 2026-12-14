@@ -86,6 +86,8 @@ namespace Iwatsuki
         // ------------------------------------------------------------------ public API (neutral, for later phases and the console)
 
         public bool CicadasSuppressed { get { return suppressTarget <= 0f; } }
+        /// <summary>The bell or the chime is playing now (Living Iwatsuki M2: place beats keep quiet meanwhile).</summary>
+        public bool EventPlaying { get { return eventPlaying != EventKind.None; } }
         public IwTownSoundProfile Profile { get { return profile; } }
 
         /// <summary>Fades all cicadas (beds and hotspots) out (true) or back in (false) over `fadeSeconds`. Bell and chime are not affected.</summary>

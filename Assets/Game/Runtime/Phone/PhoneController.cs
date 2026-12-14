@@ -231,6 +231,11 @@ namespace Game
         // ------------------------------------------------------------------ frame
         void Update()
         {
+            using (Iwatsuki.IwPerf.Scope(Iwatsuki.IwPerf.Slot.Phone)) UpdateInner();                 // TL budget 0.2 ms (BUILD_PROMPT 4)
+        }
+
+        void UpdateInner()
+        {
             GameInput.PollDevices();                                                   // C2-A #5: every frame, so a short pad tap is seen
             var root = GameRoot.I;
             float udt = Time.unscaledDeltaTime;

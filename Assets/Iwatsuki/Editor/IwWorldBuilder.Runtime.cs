@@ -182,6 +182,7 @@ namespace Iwatsuki.EditorTools
 
             // ---- town sound layer: bell, evening chime, cicadas (phase T, IwWorldBuilder.Town.cs); no listener, voice cap 7
             BuildTown(res, audioGo.transform, ts, L, audioRoot, tod, alGo.transform);
+            BuildBeats(res, audioGo.transform, ts, audioRoot, alGo.transform);       // Living Iwatsuki M2 place beats
 
             // ---- footsteps on the player, driven by the walking rig's bob
             var map = BuildSurfaceMap(res);

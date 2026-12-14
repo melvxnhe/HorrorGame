@@ -80,7 +80,13 @@ namespace Game
             InstallTownClock();
             GameState.Reset += TownClockJumped;
             Iwatsuki.IwTownClock.Hold(HoldsTownClock(mode));         // Boot: the save / New Game is not applied yet (review S1)
+            Iwatsuki.IwBeatDirector.BeatFired += beatFlag;           // Living Iwatsuki M2: a place beat's flag becomes a story flag
+            Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(mode);
         }
+
+        // place beats (Living Iwatsuki M2): quiet outside free play (boot, loading, scripted scenes, the death card)
+        static readonly Action<string, string> beatFlag = (id, flag) => { if (!string.IsNullOrEmpty(flag)) GameState.SetFlag(flag, 1); };
+        static bool BeatsQuiet(GameMode m) { return m != GameMode.Playing && m != GameMode.Paused; }
 
         void OnDestroy()
         {
@@ -88,6 +94,7 @@ namespace Game
             I = null;
             GameState.Reset -= TownClockJumped;
             Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
+            Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false;
         }
 
         // ---- town clock (phase T, Design/TownAudio/PLAN.md "Clock"): the world's IwTownClock reads the game clock, so the bell, the
@@ -115,7 +122,7 @@ namespace Game
         {
             if (next == mode) return;
             var prev = mode; mode = next; Frozen = false;
-            if (I == this) Iwatsuki.IwTownClock.Hold(HoldsTownClock(next));
+            if (I == this) { Iwatsuki.IwTownClock.Hold(HoldsTownClock(next)); Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(next); }
             if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
             ApplyCursor();

@@ -61685,6 +61685,74 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.4866943, y: 1.9142938, z: 1.3468227}
   m_Center: {x: 0.043877125, y: 0.8941217, z: -0.024592102}
+--- !u!1 &392213319
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 392213320}
+  - component: {fileID: 392213321}
+  m_Layer: 0
+  m_Name: Beats
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &392213320
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 392213319}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1694687601}
+  - {fileID: 1573007069}
+  m_Father: {fileID: 796407678}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &392213321
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 392213319}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b089d305ae46ed1eda8f4225608cfbe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Iwatsuki::Iwatsuki.IwBeatDirector
+  beatsJson: {fileID: 4900000, guid: d97e704377d18ec8b838e63899fa6f0d, type: 3}
+  clips:
+  - {fileID: 8300000, guid: 77ae8cce04f4bd251823b5d4cb879ad5, type: 3}
+  - {fileID: 8300000, guid: c2ab996f0fa40be7d96bdeae42f579cf, type: 3}
+  - {fileID: 8300000, guid: 042d4e7c687effb3ab1e72cb527ef0af, type: 3}
+  - {fileID: 8300000, guid: 6fc589b14db4f9fdca9443c508bb789d, type: 3}
+  - {fileID: 8300000, guid: aa33120019915c52caf404bdfb4bfff3, type: 3}
+  - {fileID: 8300000, guid: 98c6a463042fe4b3aa5e8a2ec4fe0302, type: 3}
+  - {fileID: 8300000, guid: 7e1eb754af7cbe90894f9cca2c4242b0, type: 3}
+  - {fileID: 8300000, guid: 8988ac19c495946c9a817c5276a2fef0, type: 3}
+  - {fileID: 8300000, guid: a4de4aacb6e4ba6478010bb54c5ba7d2, type: 3}
+  - {fileID: 8300000, guid: c93c950cae51d9cd690107709215c5ff, type: 3}
+  - {fileID: 8300000, guid: d782711f0f14115c4ad02624819caaf5, type: 3}
+  - {fileID: 8300000, guid: 05656b7179b87e85284acba048e47530, type: 3}
+  listener: {fileID: 2137534118}
+  group: {fileID: -5222235169071970631, guid: 545c35d6287cacdd28f1e25c61597736, type: 2}
+  sceneKey: night
+  flickers:
+  - {fileID: 1694687602}
+  - {fileID: 1573007070}
+  seed: 7
+  active: 1
 --- !u!1001 &393212785
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -106665,11 +106733,15 @@ MonoBehaviour:
   carrierName: AONAMI
   signalBars: 3
   useHeightFraction: 0.8
-  peekHeightFraction: 0.38
+  inHandHeightFraction: 0.63
   screenMargin: 36
   raiseSeconds: 0.25
   lowerSeconds: 0.2
-  holdSeconds: 0.25
+  swayDown: 6
+  swaySide: 2
+  leanMaxDegrees: 1.5
+  leanFullRate: 180
+  bannerShortcutSeconds: 4
   dimAlpha: 0.5
   banner: {fileID: 153077135}
   notificationCue: {fileID: 11400000, guid: 7129a7a225c660472a0b3ba0e16cef3b, type: 2}
@@ -122181,6 +122253,7 @@ Transform:
   - {fileID: 1507744787}
   - {fileID: 1289983100}
   - {fileID: 2109881578}
+  - {fileID: 392213320}
   m_Father: {fileID: 1614074095}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &796407679
@@ -256463,7 +256536,7 @@ MonoBehaviour:
   crouchHeight: 1.2
   crouchSeconds: 0.25
   crouchSpeedFactor: 0.6
-  peekSpeedFactor: 0.7
+  inHandSpeedFactor: 1
   pitchLimit: 85
   useScriptedMove: 0
   scriptedMove: {x: 0, y: 0}
@@ -257526,6 +257599,115 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4913863165493267420, guid: 6d38999bb7efff8cba0df2c47ed51c6c, type: 3}
   m_PrefabInstance: {fileID: 1572805653}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1573007068
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1573007069}
+  - component: {fileID: 1573007072}
+  - component: {fileID: 1573007071}
+  - component: {fileID: 1573007070}
+  m_Layer: 0
+  m_Name: Flicker_tv_brass
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1573007069
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573007068}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -31.050001, y: 1.6, z: 40}
+  m_LocalScale: {x: 1.3, y: 0.9, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 392213320}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1573007070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573007068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10fef29b9f251084aa4585fa635aa52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Iwatsuki::Iwatsuki.IwBeatFlicker
+  beatId: tv_brass
+  target: {fileID: 1573007071}
+  peak: 1.4
+  nightOnly: 1
+  sceneKey: night
+  seed: 7422
+--- !u!23 &1573007071
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573007068}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a96225047d93f901b8b8ab7a93db618a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1573007072
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573007068}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1001 &1573164037
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -277510,6 +277692,115 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1694645755}
   m_CullTransparentMesh: 1
+--- !u!1 &1694687600
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1694687601}
+  - component: {fileID: 1694687604}
+  - component: {fileID: 1694687603}
+  - component: {fileID: 1694687602}
+  m_Layer: 0
+  m_Name: Flicker_tv_talk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1694687601
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694687600}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.99521035, z: -0, w: -0.09775661}
+  m_LocalPosition: {x: -23.379187, y: 4.5, z: -1.0571331}
+  m_LocalScale: {x: 1.3, y: 0.9, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 392213320}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1694687602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694687600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10fef29b9f251084aa4585fa635aa52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Iwatsuki::Iwatsuki.IwBeatFlicker
+  beatId: tv_talk
+  target: {fileID: 1694687603}
+  peak: 1.4
+  nightOnly: 1
+  sceneKey: night
+  seed: 39451
+--- !u!23 &1694687603
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694687600}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a96225047d93f901b8b8ab7a93db618a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1694687604
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694687600}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1695110476
 GameObject:
   m_ObjectHideFlags: 0

@@ -13,6 +13,9 @@
 //   -perfClock HH:MM          game clock at the start (default 18:40 evening, 22:30 night, 10:00 day)
 //   -perfVsync                keep vSync (default off during the walk, so the numbers show the headroom)
 //   -perfStay                 do not quit at the end
+//   -perfRes WxH              windowed resolution for the walk (default: the player's settings; the cloud script passes 1280x720)
+// The walk turns off "pause on focus loss" for this run only (not saved): an unfocused Xvfb window would otherwise open the pause
+// menu and stop the clock. If anything still pauses the game, the walk resumes it (counted as "resumes" in the log).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -57,7 +60,11 @@ namespace Game
             }
             keepVsync = Array.IndexOf(a, "-perfVsync") >= 0;
             stay = Array.IndexOf(a, "-perfStay") >= 0;
+            var res = Arg(a, "-perfRes");
+            if (!string.IsNullOrEmpty(res)) { var q = res.ToLowerInvariant().Split('x'); int w, h; if (q.Length == 2 && int.TryParse(q[0], out w) && int.TryParse(q[1], out h)) { resW = w; resH = h; } }
         }
+
+        int resW, resH, resumes;
 
         static string Arg(string[] a, string key)
         {
@@ -82,11 +89,15 @@ namespace Game
             yield return null; yield return null;                       // every Start of the scene has run
 
             SaveSystem.SuppressWrites = true;
+            GameSettings.Current.pauseOnFocusLoss = false;                  // this run only: never saved (SuppressWrites; settings are not written here)
+            Application.runInBackground = true;
+            if (resW > 0 && resH > 0) { Screen.SetResolution(resW, resH, FullScreenMode.Windowed); yield return null; yield return null; }
             if (clockMinutes < 0f) clockMinutes = sceneKey == "night" ? 22 * 60 + 30 : sceneKey == "day" ? 10 * 60 : 18 * 60 + 40;
             GameState.NewGame(sceneKey, clockMinutes);
             var menus = GameRoot.I.Get<MenuController>();
             if (menus != null) menus.ToolEnterPlay(); else GameRoot.I.SetMode(GameMode.Playing);
             if (!keepVsync) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) Application.targetFrameRate = 60;   // -nographics: game time at a real cadence
             Directory.CreateDirectory(outDir);
             probe = new PerfProbe();
 
@@ -135,14 +146,19 @@ namespace Game
                 var p = player.transform.position;
                 walked += Vector3.Distance(new Vector3(p.x, 0f, p.z), new Vector3(last.x, 0f, last.z)); last = p;
                 var to = new Vector2(r.x[wp] - p.x, r.z[wp] - p.z);
-                if (to.magnitude < ReachRadius) { wp++; continue; }
+                if (to.magnitude < ReachRadius) { wp++; if (wp % 10 == 0) Log("point " + wp + " of " + r.x.Length + ", frames " + samples.Count); continue; }
                 float want = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
                 float err = Mathf.DeltaAngle(yaw, want);
                 yaw += Mathf.Clamp(err, -TurnRate * Time.deltaTime, TurnRate * Time.deltaTime);
                 player.SetLook(yaw, 0f);
                 player.scriptedMove = Mathf.Abs(err) < 60f ? new Vector2(0f, 1f) : new Vector2(0f, 0.3f);
+                if (GameRoot.I.Mode == GameMode.Paused)
+                {   // the pause menu opened anyway (focus): resume, so the clock runs again
+                    var menus = GameRoot.I.Get<MenuController>(); if (menus != null) menus.ToolEnterPlay(); else GameRoot.I.SetMode(GameMode.Playing);
+                    resumes++; Log("resumed from pause (" + resumes + ")");
+                }
                 if (GameRoot.I.Mode != GameMode.Playing) player.scriptedMove = Vector2.zero;     // a card or the menu took over: hold still
-                stuckT += Time.deltaTime;
+                stuckT += Time.unscaledDeltaTime;
                 if (stuckT >= StuckSeconds)
                 {
                     if (Vector3.Distance(p, stuckFrom) < 0.3f)

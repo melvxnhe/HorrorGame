@@ -106,6 +106,8 @@ namespace Iwatsuki
                     Print("bell | chime               ring the bell / play the evening chime now");
                     Print("cicadas on|off             cicadas back / faded out (2 s)");
                     Print("town                       town sound state: clock, voices, gains");
+                    Print("beats [off|on]             place beats: list with cooldowns, or turn them off / on");
+                    Print("beat <id>                  play a place beat now (no zone, window or cooldown test)");
                     Print("clear                      clear this log");
                     Print("quit                       close the game");
                     break;
@@ -162,6 +164,25 @@ namespace Iwatsuki
                     var town = IwTownSoundscape.Current;
                     if (town == null) { Print("no town soundscape in this scene (clock " + IwTownClock.Format(IwTownClock.Minutes) + ")"); break; }
                     foreach (var tl in town.Describe().Split('\n')) Print(tl);
+                    break;
+                case "beats": case "beat":
+                    var bd = IwBeatDirector.Current;
+                    if (bd == null) { Print("no place beats in this scene"); break; }
+                    if (verb == "beats" && (arg == "off" || arg == "on")) { bd.active = arg == "on"; Print("place beats " + arg); break; }
+                    if (verb == "beat")
+                    {
+                        int bi = arg != null ? bd.IndexOf(parts[1]) : -1;
+                        if (bi < 0) { Print("no beat '" + (arg ?? "") + "'. Type 'beats' for the list."); break; }
+                        Print(bd.Fire(bi) ? "playing " + parts[1] : "no free voice or clip for " + parts[1]);
+                        break;
+                    }
+                    Print("place beats " + (bd.active ? "on" : "off") + (IwBeatDirector.Suppressed ? " (quiet: story / menu)" : "") + ", clock " + IwTownClock.Format(IwTownClock.Minutes));
+                    for (int bi = 0; bi < bd.Count; bi++)
+                    {
+                        var bdef = bd.Def(bi);
+                        Print(string.Format(CultureInfo.InvariantCulture, "{0,-16} {1,-8} {2}-{3}  cooldown {4:F0} s{5}", bdef.id, bdef.category,
+                            bdef.window.Length > 0 ? bdef.window[0] : "", bdef.window.Length > 1 ? bdef.window[1] : "", bd.CooldownLeft(bi), bd.Playing(bi) ? "  playing" : ""));
+                    }
                     break;
                 case "clear": log.Clear(); break;
                 case "quit": case "exit": Application.Quit(); break;
