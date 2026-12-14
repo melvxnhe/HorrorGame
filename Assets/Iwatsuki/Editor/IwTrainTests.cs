@@ -232,6 +232,44 @@ namespace Iwatsuki.EditorTools
 
         static float lastT;
 
+        // review M5 R2-C3: the day count drives the midnight wrap; a console jump inside one day is no wrap
+        static void Midnight(IwTrainSystem sys)
+        {
+            IwTrafficSystem.Player = null;
+            sys.Init();
+            const float Day = 86400f;
+            float t0 = Day - 15f;
+            sys.Step(t0, Dt, 0);
+            float fin = sys.ForceTrain(0, 0, false);
+            var ft = sys.Plan.trains.First(x => x.source == -1 && Mathf.Abs(x.tEnter - fin) < 0.01f);
+            var bellT = new List<float>(); var passT = new List<float>();
+            float cur = t0; int missing = 0;
+            Action<int> a1 = d => { if (d == 0) bellT.Add(cur); }, a2 = d => { if (d == 0) passT.Add(cur); };
+            sys.TrainApproaching += a1; sys.TrainPassing += a2;
+            for (float t = t0; t < ft.tExit + 60f; t += Dt)
+            {
+                int day = t >= Day ? 1 : 0;
+                cur = t;
+                sys.Step(t - day * Day, Dt, day);
+                if (t > ft.tEnter + 1f && t < ft.tExit - 1f && !sys.Info(0, out _, out _, out _)) missing++;
+            }
+            sys.TrainApproaching -= a1; sys.TrainPassing -= a2;
+            int bells = bellT.Count(x => Mathf.Abs(x - ft.tBell) < 1f), passes = passT.Count(x => Mathf.Abs(x - ft.tHit) < 1f);
+            bool dup = false;
+            for (int i = 1; i < bellT.Count; i++) if (bellT[i] - bellT[i - 1] < 1f) dup = true;
+            Check("midnight: a forced train running across 00:00 (enters " + F(ft.tEnter - Day) + " s from it) stays in the world, one bell and one passing",
+                  ft.tEnter < Day && ft.tExit > Day && missing == 0 && bells == 1 && passes == 1 && !dup,
+                  "missing frames " + missing + ", bell " + bells + ", passing " + passes + (dup ? ", a bell fired twice" : ""));
+            // a console jump from 00:01 to 23:59 of the same day: the forced train keeps its time (no day shift)
+            sys.Init();
+            sys.Step(60f, Dt, 5);
+            float tin = sys.ForceTrain(1, 1, false);
+            sys.Step(Day - 60f, Dt, 5);
+            bool kept = false;
+            foreach (var tr in sys.Plan.trains) if (tr.source == -1 && Mathf.Abs(tr.tEnter - tin) < 0.01f) kept = true;
+            Check("midnight: a clock jump within one day does not shift forced trains by a day", kept, kept ? "kept at " + F(tin) + " s" : "shifted");
+        }
+
         static void HoldNextLive(IwTrainSystem sys)
         {
             IwTrafficSystem.Player = null;
@@ -349,7 +387,7 @@ namespace Iwatsuki.EditorTools
                 sys.Init();       // fresh slots
                 int horn0 = sys.HornCount;
                 t = tr.tEnter - 2f;
-                float minGap = float.MaxValue, waitStart = -1f; bool held = false, closedWhileHeld = true;
+                float minGap = float.MaxValue, waitStart = -1f, leftAt = -1f, movedAt = -1f, creepMax = 0f; bool held = false, closedWhileHeld = true;
                 long alloc = 0; int allocSteps = 0;
                 float tEnd = tr.tExit + 120f;
                 while (t < tEnd)
@@ -365,12 +403,17 @@ namespace Iwatsuki.EditorTools
                     {
                         if (!held) { held = true; waitStart = t; }
                         if (sys.crossing != null && (!sys.crossing.BellOn || sys.crossing.Down < 0.99f) && front > sys.sCrossing - 140f) closedWhileHeld = false;
-                        if (t - waitStart > 20f && IwTrafficSystem.Player != null) IwTrafficSystem.Player = null;    // the player steps off after 20 s
+                        if (t - waitStart > 45f && IwTrafficSystem.Player != null) { IwTrafficSystem.Player = null; leftAt = t; }    // the player steps off after 45 s
                     }
+                    if (leftAt > 0f && movedAt < 0f && v > 0.05f) movedAt = t;
+                    if (leftAt > 0f && s - tr.length * 0.5f < sP) creepMax = Mathf.Max(creepMax, v);
                     if (held && IwTrafficSystem.Player == null && front > sP + 10f) break;
                 }
                 Check("live: with the player on the track the train stops short (never closer than 4 m)", held && minGap >= 4f, "held " + held + ", closest " + F(minGap) + " m");
-                Check("live: the driver sounds the horn", sys.HornCount > horn0, (sys.HornCount - horn0) + " times");
+                int horns = sys.HornCount - horn0;
+                Check("live: the driver blasts once, then taps at most " + IwTrainSystem.HornTaps + " times in 45 s (no car alarm)", horns >= 2 && horns <= 1 + IwTrainSystem.HornTaps, horns + " soundings");
+                Check("live: after the player has left the train waits about " + IwTrainSystem.RestartWait + " s", movedAt > 0f && movedAt - leftAt >= IwTrainSystem.RestartWait - 0.5f, movedAt > 0f ? F(movedAt - leftAt) + " s" : "never moved");
+                Check("live: it creeps (<= " + F(IwTrainSystem.Creep) + " m/s) until its rear has passed the spot", creepMax <= IwTrainSystem.Creep + 0.05f, F(creepMax) + " m/s");
                 Check("live: the crossing stays closed while the train waits near it", closedWhileHeld, closedWhileHeld ? "closed" : "opened");
                 Check("live: the train goes on when the player has left", sys.Info(0, out float s2, out _, out _) && s2 + tr.length * 0.5f > sP + 10f || !sys.Info(0, out _, out _, out _), "front past the player's spot");
                 Check("live: no allocation per step after warm-up", allocSteps > 0 && alloc == 0, alloc + " B over " + allocSteps + " steps");
@@ -389,6 +432,7 @@ namespace Iwatsuki.EditorTools
                 }
                 Check("live: ForceTrain(west, 5-car) runs and rings the crossing", seenW && rang && cars == 5, "seen " + seenW + ", rang " + rang + ", " + cars + " cars");
                 Forced(sys, tr.tExit + 400f);
+                Midnight(sys);
                 HoldNextLive(sys);
             }
             finally

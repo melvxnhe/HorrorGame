@@ -244,8 +244,8 @@ namespace Iwatsuki.EditorTools
         }
 
         /// <summary>Review M5 / TL-23: the crossing is closed to road users (TL-14, bnd_crossing is the edge of the world), but its arms now
-        /// rise between trains, so the closure has to be visible: a row of three works barriers (flasher lamps) on each side of the tracks,
-        /// just outside the arms and in front of the boundary line, and a 通行止め stand on the near side. Kit prefabs, not static (they were
+        /// rise between trains, so the closure has to be visible: a row of three works barriers (steady warning lamps) on each side of the tracks,
+        /// just outside the arms and in front of the boundary line, and a 通行止め stand on the road side of the near row. Kit prefabs, not static (they were
         /// not in the bake; light probes light them), rebuilt with the Trains object.</summary>
         static void BuildCrossingWorks(Result res, Transform parent, IwTrainSystem sys)
         {
@@ -272,7 +272,7 @@ namespace Iwatsuki.EditorTools
             };
             for (int side = -1; side <= 1; side += 2)
                 for (int i = -1; i <= 1; i++) put(barrier, "TL_WorksBarrier_" + (side < 0 ? "near" : "far") + "_" + (i + 1), i * 2.35f, side * 5.2f, side);
-            put(sign, "TL_WorksSign_near", 0f, -3.9f, -1);
+            put(sign, "TL_WorksSign_near", 0f, -7.2f, -1);            // in front of the near row, facing the road (review M5 R2-F3)
             Check(res, "trains: works closure at the crossing (6 barriers, 1 sign)", placed == 7, placed + " placed");
         }
 

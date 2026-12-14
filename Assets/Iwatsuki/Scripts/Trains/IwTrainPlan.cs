@@ -24,7 +24,7 @@ namespace Iwatsuki
     {
         // 80 km/h line speed, 2.2 km/h/s from the platform, 2.7 km/h/s service braking (review M5: a departure is still accelerating at the
         // crossing, an arrival starts braking about 330 m out; TL-23)
-        public const float VMax = 22.2f, Accel = 0.611f, Brake = 0.75f, Emergency = 1.4f;
+        public const float VMax = 22.2f, Accel = 0.611f, Brake = 0.75f, Emergency = 1.25f;   // 60000 series: 2.2 / 4.5 km/h/s (TL-23)
         public const float BellLead = 35f, LowerStart = 6f, LowerEnd = 15f, RiseTime = 6f, IslandHalf = 4.2f, ExistMargin = 150f;
         public const float CarLength = 20f;
         public const int MaxForced = 4;
@@ -148,13 +148,27 @@ namespace Iwatsuki
 
         IList<Vector3> lastDay;
 
+        // the forced train to drop when MaxForced are queued: one that has left first, then the oldest whose bell has not started
+        // (nothing seen or heard yet), and only then the oldest (review M5 R2-C4: never a train that is in the world if avoidable)
+        int Evict(float now)
+        {
+            int pending = -1;
+            for (int i = 0; i < forced.Count; i++)
+            {
+                var f = forced[i];
+                if (f.tExit < now) return i;
+                if (pending < 0 && f.tBell > now && f.tEnter > now) pending = i;
+            }
+            return pending >= 0 ? pending : 0;
+        }
+
         /// <summary>Adds a train of direction dir (story API) and rebuilds the plan (allocates once). It enters the world line about 2 s from
         /// now, later when needed so that its bell still starts BellLead s before it reaches the crossing (a westbound bell starts about
         /// 14 s before the train enters), and later again so it follows every train of its direction that is in the world then (5 s apart;
         /// busyUntil = when the train now running in that direction leaves, delay included). Returns its tEnter.</summary>
         public float Force(int dir, int consist, bool empty, float now, float busyUntil = float.MinValue)
         {
-            if (forced.Count >= MaxForced) forced.RemoveAt(0);
+            if (forced.Count >= MaxForced) forced.RemoveAt(Evict(now));
             var tr = new Train { dir = dir, consist = consist, source = -1, empty = empty, length = CarLength * (consist == 1 ? 5 : 6) };
             if (dir == 0) { tr.tD = 0f; tr.tA = -dwell; } else { tr.tA = 0f; tr.tD = dwell; }
             Fill(ref tr);

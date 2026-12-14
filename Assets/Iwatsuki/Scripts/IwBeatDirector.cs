@@ -78,7 +78,7 @@ namespace Iwatsuki
         string lastCategory = "";
         System.Random rng;
 
-        sealed class Voice { public AudioSource src; public int beat = -1, variation; public float endAt, startedAt, fade = 1f; public bool stopping; }
+        sealed class Voice { public AudioSource src; public int beat = -1, variation; public float endAt, startedAt, fade = 1f; public bool stopping, fast; }
 
         void Awake()
         {
@@ -193,7 +193,7 @@ namespace Iwatsuki
         {
             int fired = -1;
             lastPos = pos; hasPos = true;
-            bool full = Playing() >= VoiceCap();
+            bool full = Sounding() >= VoiceCap();        // fading voices still sound (review M5 R2-C5)
             for (int i = 0; i < defs.Length; i++)
             {
                 var z = defs[i].zone; if (z == null) continue;
@@ -257,6 +257,7 @@ namespace Iwatsuki
         float ZoneRadius(int i) { var z = defs[i].zone; return z.radius + (defs[i].loop ? File.global.loopLeadMeters : 0f); }
 
         int Playing() { int n = 0; foreach (var v in voices) if (v.beat >= 0 && !v.stopping) n++; return n; }
+        int Sounding() { int n = 0; foreach (var v in voices) if (v.beat >= 0) n++; return n; }
 
         Voice FreeVoice()
         {
@@ -280,7 +281,7 @@ namespace Iwatsuki
                     if (d > fd) { fd = d; far = v; }
                 }
                 if (far == null) break;
-                far.stopping = true; over--;
+                far.stopping = true; far.fast = true; over--;                    // 0.3 s: the cap holds within a few frames
             }
             foreach (var v in voices)
             {
@@ -293,7 +294,7 @@ namespace Iwatsuki
                 float g = varGain[i][Mathf.Clamp(v.variation, 0, varGain[i].Length - 1)];
                 if (v.stopping)
                 {
-                    v.fade -= dt / 1.5f;                                              // 1.5 s fade-out
+                    v.fade -= dt / (v.fast ? 0.3f : 1.5f);                            // 1.5 s fade-out (0.3 s over the voice cap)
                     if (v.fade <= 0f || !v.src.isPlaying) { v.src.Stop(); End(v); continue; }
                     v.src.volume = g * v.fade;
                 }
@@ -315,7 +316,7 @@ namespace Iwatsuki
         void End(Voice v)
         {
             if (v.beat >= 0 && flickerOf[v.beat] != null) flickerOf[v.beat].SetOn(false);
-            v.beat = -1; v.stopping = false;
+            v.beat = -1; v.stopping = false; v.fast = false;
         }
     }
 }

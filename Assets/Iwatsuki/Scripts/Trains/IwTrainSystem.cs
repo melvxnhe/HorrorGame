@@ -11,12 +11,15 @@
 // Time: the schedule runs on the town clock (the crossing reads the same clock); the trains move on a smoothed copy of it (frame dt,
 // pulled towards the clock with a 0.5 s time constant), so the float clock's 7 ms steps do not shake them (review M5).
 // Left-hand running: eastbound (dir 0, towards Kasukabe, +s) on the track left of the line's direction, westbound on the other.
-// The player is never hit: a train that finds the player on its track ahead (within SightRange) brakes (emergency 1.4 m/s^2, harder only
-// if it has to), sounds its horn and waits; the crossing stays closed while a held train is near it. One per world scene, under
-// IwatsukiRuntime/Trains (IwWorldBuilder.Trains). Pools: two 6-car and two 5-car consists, pre-built in Awake (two slots, so a train always
-// gets its own type). Voices: roll + motor at the nearest train, one squeal / horn voice and at most two overlapping clatters, the
-// crossing bell; while a train is within NearRange (2D) traffic keeps 2 voices and place beats 1 (TrainNear, TL-20). Moving sources
-// play at Doppler 0 for 2 frames after a listener jump or when they hop to another train (S§10.2); the one-shot voice has no Doppler.
+// The player is never hit: a train that finds the player on its track ahead (within SightRange) brakes (emergency 1.25 m/s^2, harder
+// only if it has to), gives one long blast, taps the horn at most HornTaps times while it waits; when the player has left it waits
+// RestartWait s and creeps until its rear has passed the spot (review M5 R2-F2); the crossing stays closed while a held train is near it.
+// One per world scene, under IwatsukiRuntime/Trains (IwWorldBuilder.Trains). Pools: two 6-car and two 5-car consists, pre-built in Awake
+// (two slots, so a train always gets its own type). Voices (TL-20): roll + motor at the nearest near train, one squeal / horn voice and one
+// clatter voice, the crossing bell. A train is near while it is within NearRange (2D) and audible (moving, held or braking in); then
+// traffic keeps 1 engine loop + its one-shot and place beats 1 (TrainNear): 4 + 1 + 2 + 1 = 8 voices. A train standing at the
+// platform is silent. Moving sources play at Doppler 0 for 2 frames after a listener jump or when they hop to another train (S§10.2);
+// the one-shot voices have no Doppler.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -46,7 +49,11 @@ namespace Iwatsuki
         public AudioClip roll, motor, clack, squeal, horn;
         public float rollGain = 1f, motorGain = 0.6f;
 
-        public const float SightRange = 260f, NearRange = 250f, HornEvery = 3.4f;
+        public const float SightRange = 260f, NearRange = 250f;
+        // the driver and the player on the track (review M5 R2-F2): one long blast on sighting, after the stop a tap every HornEvery s,
+        // at most HornTaps; once the player has left it waits RestartWait s and creeps at Creep m/s until the rear has passed the spot
+        public const float HornEvery = 9f, RestartWait = 12f, Creep = 6.9f;
+        public const int HornTaps = 3;
         public static readonly int[] ConsistA = { 0, 2, 1, 2, 1, 0 }, ConsistB = { 0, 2, 1, 2, 0 };   // car kinds: 0 Cab, 1 Mid, 2 MidP
 
         public event Action<int> TrainApproaching, TrainPassing, TrainCleared;
@@ -60,8 +67,9 @@ namespace Iwatsuki
         class Slot
         {
             public int train = -1, consist = -1;
-            public float tEff, delay, v, d, dPrev, hornTimer;
-            public bool holding, passRaised, clearRaised, squealed;
+            public float tEff, delay, v, d, dPrev, hornTimer, wait, clearD;
+            public int taps;
+            public bool holding, passRaised, clearRaised, squealed, blasted, stopped, near;
         }
 
         Consist[] consists;
@@ -70,8 +78,6 @@ namespace Iwatsuki
         AudioSource rollSrc, motorSrc, shotSrc, clackSrc;
         IwDopplerGuard guard;
         int soundTrain = -1;                                       // the train the roll / motor voices sit on (Doppler guard on a hop)
-        float clackA = -9f, clackB = -9f;                          // start times of the last two clatters (at most two overlap)
-        float soundClock;
 
         // ------------------------------------------------------------------------------------------------ setup
         void Awake() { Init(); }
@@ -82,7 +88,7 @@ namespace Iwatsuki
             Current = this;
             if (consists != null) foreach (var c in consists) if (c != null && c.cars.Length > 0 && c.cars[0] != null) DestroyImmediate(c.cars[0].parent.gameObject);
             for (int i = 0; i < slots.Length; i++) slots[i] = new Slot();
-            lastStep = -1e9f;
+            lastStep = -1e9f; lastDayIndex = int.MinValue;
             day.Clear();
             Plan = new IwTrainPlan { sPlatform = sPlatform, sCrossing = sCrossing, lineLength = lineLength };
             if (timetable != null)
@@ -186,13 +192,21 @@ namespace Iwatsuki
         // ------------------------------------------------------------------------------------------------ frame
         void Update()
         {
-            using (IwPerf.Scope(IwPerf.Slot.Trains)) Step(Now(), Time.deltaTime);
+            using (IwPerf.Scope(IwPerf.Slot.Trains)) Step(Now(), Time.deltaTime, Mathf.FloorToInt(IwTownClock.Minutes / IwTownClock.DayMinutes));
         }
 
-        /// <summary>One frame at town time t (s of day). Public for the edit-mode tests (IwTrainTests), which call Init and step it.</summary>
-        public void Step(float t, float dt)
+        /// <summary>One frame at town time t (s of day). Public for the edit-mode tests (IwTrainTests), which call Init and step it.
+        /// dayIndex: the town clock's day count (Update passes it): a change of day shifts the forced trains and cancels by whole days
+        /// (review M5 R2-C3: a console jump from 00:01 to 23:59 of the same day is no wrap). Without it (tests) a jump of more than
+        /// 86000 s between frames counts as midnight.</summary>
+        public void Step(float t, float dt, int dayIndex = int.MinValue)
         {
-            if (lastStep > -1e8f && t - lastStep < -86000f) { DayWrap(-86400f); }             // midnight: the same trains, one day on
+            if (dayIndex != int.MinValue)
+            {
+                if (lastDayIndex != int.MinValue && dayIndex != lastDayIndex && lastStep > -1e8f) DayWrap(-86400f * (dayIndex - lastDayIndex));
+                lastDayIndex = dayIndex;
+            }
+            else if (lastStep > -1e8f && t - lastStep < -86000f) { DayWrap(-86400f); }             // midnight: the same trains, one day on
             else if (lastStep > -1e8f && t - lastStep > 86000f) { DayWrap(86400f); }
             if (Mathf.Abs(t - lastStep) > 5f) { Release(slots[0]); Release(slots[1]); }     // a clock jump (sleep, dev console)
             else if (t > lastStep)
@@ -203,12 +217,14 @@ namespace Iwatsuki
             lastStep = t;
             bool near = false;
             for (int dir = 0; dir < 2; dir++) near |= Tick(slots[dir], dir, t, dt);
-            TrainNear = near;
             CrossingState(t, dt);
             Sound(dt);
+            // the voice budget (TL-20): TrainNear stays set while any train voice still sounds (fade-outs, the last shot)
+            TrainNear = near || (rollSrc != null && (rollSrc.isPlaying || motorSrc.isPlaying || shotSrc.isPlaying || clackSrc.isPlaying));
         }
 
         float lastStep = -1e9f;
+        int lastDayIndex = int.MinValue;
 
         void DayWrap(float shift)
         {
@@ -247,6 +263,17 @@ namespace Iwatsuki
             tNext = Mathf.Abs(err) > 1f ? tSched : tNext + err * Mathf.Min(1f, 2f * dt);
             bool obstacle = PlayerAhead(sl, tr, dir, out float ahead);
             float vCap = obstacle ? Mathf.Sqrt(2f * IwTrainPlan.Emergency * Mathf.Max(0f, ahead - 5f)) : float.MaxValue;
+            if (obstacle)
+            {
+                sl.clearD = sl.d + ahead + tr.length;          // the centre d at which the rear has passed the player's spot
+                if (sl.holding && sl.v < 0.1f) { sl.stopped = true; sl.wait = RestartWait; }
+            }
+            else if (sl.stopped)
+            {   // the player has left a stopped train: wait, then creep until the rear has passed the spot
+                if (sl.wait > 0f) { sl.wait -= dt; vCap = 0f; }
+                else if (sl.d < sl.clearD) vCap = Creep;
+                else sl.stopped = false;
+            }
             if (!sl.holding)
             {
                 float dS = IwTrainPlan.D(ref tr, tNext, out float vS, out _);
@@ -267,27 +294,36 @@ namespace Iwatsuki
             }
             if (obstacle && sl.holding)
             {
-                sl.hornTimer -= dt;
-                if (sl.hornTimer <= 0f) { HornCount++; PlayShot(horn, Front(sl, tr, dir), 1f); sl.hornTimer = HornEvery; }
+                if (!sl.blasted) { sl.blasted = true; sl.taps = 0; sl.hornTimer = HornEvery; HornCount++; PlayShot(horn, Front(sl, tr, dir), 1f, sl); }
+                else if (sl.v < 0.1f && sl.taps < HornTaps)
+                {
+                    sl.hornTimer -= dt;
+                    if (sl.hornTimer <= 0f) { sl.taps++; sl.hornTimer = HornEvery; HornCount++; PlayShot(horn, Front(sl, tr, dir), 0.7f, sl); }
+                }
             }
-            else sl.hornTimer = 0f;
+            else if (!obstacle && sl.v > 1f) sl.blasted = false;     // moving again with the track clear: a new sighting blasts again
             Place(sl, tr, dir, dt);
             Events(sl, tr, dir);
             if (!sl.squealed && squeal != null && sl.d < 0f && sl.v > 0.5f && sl.v < 3.5f)
             {
                 sl.squealed = true;
-                PlayShot(squeal, Mid(sl, dir), 0.8f);
+                PlayShot(squeal, Mid(sl, dir), 0.8f, sl);
             }
             sl.dPrev = sl.d;
             if (sl.tEff >= tr.tExit || sl.d > Plan.ExitD(ref tr)) { Release(sl); return false; }
+            sl.near = false;
             if (listener == null) return true;
-            // near: the listener within NearRange of the train (2D distance to the nearest point of the consist)
+            // near (review M5 R2-F1 / R2-C1): the listener within NearRange of the train (2D distance to the nearest point of the consist)
+            // and the train audible: moving, held for the player or braking into the platform. A train standing at the platform is
+            // silent and leaves the town its voices; only near trains get the roll / motor voices (Sound)
+            if (sl.v < 2f && !sl.holding && !(sl.d < 0f && sl.v > 0.3f)) return false;
             var lp = listener.position;
             float s = Plan.S(dir, sl.d), half = tr.length * 0.5f;
             var rel = new Vector2(lp.x, lp.z) - lineA;
             float ls = Vector2.Dot(rel, lineU), lat = Vector2.Dot(rel, new Vector2(-lineU.y, lineU.x)) - (dir == 0 ? trackOffset : -trackOffset);
             float along = ls - Mathf.Clamp(ls, s - half, s + half);
-            return along * along + lat * lat < NearRange * NearRange;
+            sl.near = along * along + lat * lat < NearRange * NearRange;
+            return sl.near;
         }
 
         void Bind(Slot sl, int k, int dir, float t)
@@ -425,35 +461,32 @@ namespace Iwatsuki
 
         // ------------------------------------------------------------------------------------------------ sound
         // horn and squeal: one voice, a new shot replaces the old (no stacking); Doppler 0 on this voice
-        void PlayShot(AudioClip c, Vector3 at, float vol)
+        void PlayShot(AudioClip c, Vector3 at, float vol, Slot from)
         {
-            if (shotSrc == null || c == null) return;
+            if (shotSrc == null || c == null || !from.near) return;     // a far train's shots are not heard (voice budget)
             shotSrc.transform.position = at;
             shotSrc.clip = c; shotSrc.volume = vol; shotSrc.Play();
         }
 
-        // the flangeway clatter: the bogies come 0.3-1 s apart, the clip is 0.5 s: at most two overlap (voice budget)
+        // the flangeway clatter: the bogies come 0.3-1 s apart, the clip is 0.5 s: one voice, a new bogie restarts it (its hit masks the
+        // cut tail; review M5 R2-C1: the voice budget counts one clatter voice)
         void Clack(Vector3 at, float vol)
         {
-            if (clackSrc == null || clack == null) return;
-            float now = soundClock;
-            if (now - clackA < clack.length && now - clackB < clack.length) return;
-            clackB = clackA; clackA = now;
+            if (clackSrc == null || clack == null || !TrainNear) return;
             clackSrc.transform.position = at;
-            clackSrc.PlayOneShot(clack, vol);
+            clackSrc.clip = clack; clackSrc.volume = vol; clackSrc.Play();
         }
 
         void Sound(float dt)
         {
             if (rollSrc == null) return;
-            soundClock += dt;
             guard.Tick();
             int best = -1; float bd = float.MaxValue; Vector3 bp = Vector3.zero;
             var lp = listener != null ? listener.position : Vector3.zero;
             for (int dir = 0; dir < 2; dir++)
             {
                 var sl = slots[dir];
-                if (sl.train < 0) continue;
+                if (sl.train < 0 || !sl.near) continue;
                 var tr = Plan.trains[sl.train];
                 float s = Plan.S(dir, sl.d), half = tr.length * 0.5f;
                 float ls = Vector2.Dot(new Vector2(lp.x, lp.z) - lineA, lineU);
@@ -462,7 +495,7 @@ namespace Iwatsuki
                 float dd = (p - lp).sqrMagnitude;
                 if (dd < bd) { bd = dd; best = dir; bp = p; }
             }
-            if (best < 0) { Fade(rollSrc, 0f, dt); Fade(motorSrc, 0f, dt); soundTrain = -1; return; }
+            if (best < 0) { Fade(rollSrc, 0f, 2f * dt); Fade(motorSrc, 0f, 2f * dt); soundTrain = -1; return; }
             var b = slots[best];
             int key = best * 100000 + b.train;
             if (key != soundTrain) { if (soundTrain >= 0) guard.JumpAll(); soundTrain = key; }     // the voices hop to another train

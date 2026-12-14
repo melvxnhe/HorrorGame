@@ -512,15 +512,15 @@ namespace Iwatsuki
             roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
             roadVoice.volume = roadGain * roadGainNow;
             if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
-            // horn taps and bells: at most one per frame on the one-shot voice
-            for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+            // horn taps and bells: one at a time on the one-shot voice (a tap while another still sounds is dropped: review M5 R2-C2)
+            for (int i = 0; i < IwTrafficSim.MaxVehicles && !oneShot.isPlaying; i++)
             {
                 var f = Sim.V[i];
                 if (!f.active || !f.hornNow) continue;
                 var clip = f.spec.twoWheeler && f.type == IwTrafficSim.VType.Bicycle ? bell : horn;
                 if (clip == null) continue;
                 oneShot.transform.position = f.pos + Vector3.up * 0.8f;
-                oneShot.PlayOneShot(clip, 1f);
+                oneShot.clip = clip; oneShot.volume = 1f; oneShot.Play();
                 HornCount++;
                 break;
             }
