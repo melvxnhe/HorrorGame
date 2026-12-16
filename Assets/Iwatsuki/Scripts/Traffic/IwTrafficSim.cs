@@ -81,6 +81,7 @@ namespace Iwatsuki
             public int hint;
             public Vector3 pos, fwd;        // world position on the ground and heading (set by Pose)
             public float age;
+            public float deadQueue;         // time stood still on a dead-end lane with no way on (TL-31)
             public uint rng;
 
             public float Half { get { return spec.length * 0.5f; } }
@@ -133,7 +134,57 @@ namespace Iwatsuki
                     if (all) { deadEnd[i] = true; changed = true; }
                 }
             }
+            carTrap = new bool[n];
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int i = 0; i < n; i++)
+                {
+                    var sg = g.segs[i];
+                    if (carTrap[i] || sg.connector || sg.box == TlBox.Kei || deadEnd[i]) continue;
+                    bool sink = false;
+                    for (int p = 0; p < g.portals.Length; p++) if (g.portals[p].seg == i && g.portals[p].kind == TlPortalKind.Sink) sink = true;
+                    if (sink) continue;
+                    bool way = false;
+                    for (int j = 0; j < sg.next.Length; j++)
+                    {
+                        var c = g.segs[sg.next[j]];
+                        if (c.box == TlBox.Kei || c.next.Length == 0) continue;
+                        var t = g.segs[c.next[0]];
+                        if (t.box != TlBox.Kei && !carTrap[c.next[0]]) { way = true; break; }
+                    }
+                    if (!way) { carTrap[i] = true; changed = true; }
+                }
+            }
+            // dead-end lanes with a lot somewhere along them (a trip can end there); the others only lead to the closure (TL-31)
+            deadLot = new bool[n];
+            for (int p = 0; p < g.portals.Length; p++) if (g.portals[p].kind == TlPortalKind.Lot && g.portals[p].seg >= 0 && g.portals[p].seg < n) deadLot[g.portals[p].seg] = true;
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int i = 0; i < n; i++)
+                {
+                    var sg = g.segs[i];
+                    if (!deadEnd[i] || deadLot[i] || sg.connector) continue;
+                    for (int j = 0; j < sg.next.Length; j++) { var c = g.segs[sg.next[j]]; if (c.next.Length > 0 && deadLot[c.next[0]]) { deadLot[i] = true; changed = true; break; } }
+                }
+            }
         }
+
+        /// <summary>Lanes a full-size car (minivan, hatchback) cannot leave: every way on is a narrow kei lane, or leads only to such
+        /// lanes, and there is no exit there (TL-31: cars queued at their end for good).</summary>
+        readonly bool[] carTrap;
+        /// <summary>No vehicle starts on a lane that only leads to the closure; no full-size car on a lane it could not leave (TL-31).</summary>
+        public bool BadStart(int seg, VType t) { return (deadEnd[seg] && !deadLot[seg]) || (!DefaultSpec(t).kei && carTrap[seg]); }
+
+        /// <summary>Dead-end lanes that have a lot along them or beyond (TL-31).</summary>
+        readonly bool[] deadLot;
+        /// <summary>Route weight of a lane that only leads to the closure, with no lot to end the trip in (TL-31: nearly never; a queue
+        /// built up there and held half the town's cars).</summary>
+        public const float ClosureOnlyWeight = 0.002f;
+        /// <summary>A vehicle queued on a dead-end lane with no way on gives up after this many seconds standing (turns into a driveway:
+        /// it ends its trip and is removed when out of sight, TL-31).</summary>
+        public const float DeadQueueGiveUp = 8f;
 
         /// <summary>Lanes that only lead to a closed road (trips there end in a lot or wait at the closure).</summary>
         public readonly bool[] deadEnd;
@@ -162,7 +213,7 @@ namespace Iwatsuki
             f.active = true; f.type = t; f.spec = SpecOf(t); f.seg = k; f.s = Mathf.Clamp(s, 0f, g.length); f.v = Mathf.Max(0f, v); f.a = 0f;
             f.v0f = 0.9f + 0.15f * Rand01();
             f.committed = false; f.commitStall = 0f; f.stopTimer = 0f; f.stopSignDone = false; f.waitTime = 0f; f.holding = false;
-            f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false;
+            f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false; f.deadQueue = 0f;
             f.swingTarget = 0f; f.hint = 0; f.age = 0f; f.rng = NextRand();
             f.lateral = TargetLateral(f);
             f.next = ChooseNext(f, k);
@@ -218,7 +269,8 @@ namespace Iwatsuki
             if (g.next.Length == 0) return -1;
             if (g.connector) return g.next[0];
             float sum = 0f;
-            for (int i = 0; i < g.next.Length; i++) if (NextFits(f.type, g.next[i])) sum += RouteWeight(g, g.next[i]);
+            bool full = !DefaultSpec(f.type).kei;
+            for (int i = 0; i < g.next.Length; i++) if (NextFits(f.type, g.next[i])) sum += Weight(g, g.next[i], full);
             if (sum <= 0f) return -1;
             float x = Rand01() * sum;
             int last = -1;
@@ -226,10 +278,17 @@ namespace Iwatsuki
             {
                 if (!NextFits(f.type, g.next[i])) continue;
                 last = g.next[i];
-                x -= RouteWeight(g, g.next[i]);
+                x -= Weight(g, g.next[i], full);
                 if (x < 0f) return g.next[i];
             }
             return last;
+        }
+
+        // a full-size car avoids lanes it could not leave again (TL-31)
+        float Weight(TlSeg from, int conn, bool full)
+        {
+            float w = RouteWeight(from, conn);
+            return full && carTrap[G.segs[conn].next[0]] ? w * ClosureOnlyWeight : w;
         }
 
         /// <summary>Route choice weight of a connector: dead ends and single-lane back lanes are taken less often (through
@@ -237,7 +296,7 @@ namespace Iwatsuki
         float RouteWeight(TlSeg from, int conn)
         {
             int t = G.segs[conn].next[0];
-            if (deadEnd[t]) return DeadEndWeight;
+            if (deadEnd[t]) return deadLot[t] ? DeadEndWeight : ClosureOnlyWeight;
             var tg = G.segs[t];
             if (tg.shared >= 0 && tg.shared != from.shared) return SharedLaneWeight;
             return 1f;
@@ -399,6 +458,12 @@ namespace Iwatsuki
             if (ds > f.hardGap) { ds = Mathf.Max(0f, f.hardGap); v = Mathf.Min(v, ds / dt); }
             f.v = v;
             if (v < 0.05f && f.hardGap < 0.05f) f.v = 0f;
+            if (f.next < 0 && !f.wantsDespawn && f.v < 0.1f && f.blockedByPlayer <= 0f)
+            {
+                f.deadQueue += dt;
+                if (f.deadQueue > DeadQueueGiveUp) { f.atDeadEnd = true; f.wantsDespawn = true; }
+            }
+            else f.deadQueue = 0f;
             float s = f.s + ds;
             // lateral easing toward its target
             float tl = TargetLateral(f) + f.swingTarget;
