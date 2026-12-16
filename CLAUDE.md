@@ -14,7 +14,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase T (town audio: the 時の鐘 bell, the 17:00 chime, cicadas by time of day) is in progress** on branch `claude/project-thread-4c4d0q`: read HANDOVER.md "Phase T" and `Design/TownAudio/PLAN.md` before touching `Assets/Iwatsuki/Audio/Town/`, `IwTown*` or `Tools/town_audio/`; decisions are DECISIONS rows T-1..T-11.
 
-**Phase TL (town life: phone in hand while walking, place beats, traffic, Tobu trains and the level crossing) is in progress** on branch `claude/project-thread-fwn3o4` (PR #9): read HANDOVER.md "Phase TL" and `Design/TownLife/PLAN.md` before touching `Assets/Iwatsuki/Scripts/Traffic/`, `Trains/`, `IwBeat*`, `Tools/town_life/` or `Tools/world/traffic/`; decisions are DECISIONS rows TL-1..TL-30. Story hooks: `Design/TownLife/STORY_HOOKS.md`.
+**Phase TL (town life: phone in hand while walking, place beats, traffic, Tobu trains and the level crossing) is in progress** on branch `claude/project-thread-fwn3o4` (PR #9): read HANDOVER.md "Phase TL" and `Design/TownLife/PLAN.md` before touching `Assets/Iwatsuki/Scripts/Traffic/`, `Trains/`, `IwBeat*`, `Tools/town_life/` or `Tools/world/traffic/`; decisions are DECISIONS rows TL-1..TL-31. Story hooks: `Design/TownLife/STORY_HOOKS.md`.
 
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 

@@ -30,7 +30,7 @@ namespace Iwatsuki.EditorTools
         public const string TrafficAudioDir = "Assets/Iwatsuki/Audio/Traffic";
 
         public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter" };
-        static readonly int[] PoolSize = { 6, 5, 3, 3, 5, 5, 6, 3 };
+        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
 
         // car paint: the Japanese mix (white / pearl most, then black, silver, grey, a few blue, red, beige and pastel kei colours, R1.4)
         static readonly string[] CarPaints = { "White", "Black", "Silver", "Grey", "Cream", "PaleGreen", "PaleBlue", "PinkBeige", "DarkBlue", "Red" };

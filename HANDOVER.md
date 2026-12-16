@@ -311,7 +311,7 @@ Where to read more:
 - Plan and build prompt: `Design/TownLife/PLAN.md`, `BUILD_PROMPT.md`.
 - Stage notes: `M0.md`, `M3.md`, `M4.md`, `M5.md`.
 - Review answers: `reviews/M5.md`. Story hooks: `STORY_HOOKS.md`. Playtest: `PLAYTEST.md`.
-- Decisions: DECISIONS TL-1 to TL-30. Human items: H26 to H31.
+- Decisions: DECISIONS TL-1 to TL-31 (TL-31: traffic queues fixed and density raised after the first playtest). Human items: H26 to H31.
 
 ### What exists
 
