@@ -1,7 +1,8 @@
 // RideMath.cs  -  the bike's numbers as pure functions (Design/Bike/PLAN.md "Riding model", BUILD_PROMPT 6.1). No state, no Unity
 // objects, no allocation: BikeRider calls them every frame, GameplayTests (RideTests) call them with a fixed dt.
 // Model: kinematic bicycle on the player's CharacterController (no wheel physics). Speed v along the bike's heading:
-//   pedal   a = a0 * p * max(0, 1 - (v / vTarget)^2)          (a0 1.2 m/s^2, e-assist 2.0 up to 3 m/s then the plain curve)
+//   pedal   a = a0 * p * max(0, 1 - (v / vTarget)^2) + p * drag(v) below vTarget  (a0 1.2 m/s^2, e-assist 2.0 up to 3 m/s; full
+//           pedal settles at vTarget: cruise 4.5, pedal hard 5.8)
 //   drag    0.15 + 0.004 v^2 (rolling + air, m/s^2)            coasting from 4.5 m/s takes about 25 s to stop on the flat
 //   brake   3.5 m/s^2 * b                                       (good rim / band brakes on dry asphalt, NILIM cyclist data)
 //   hill    -k * g * sin(slope): k 0.6 uphill (the rider pushes harder, the rest is felt), 0.3 downhill (rider brakes a little)
@@ -31,6 +32,7 @@ namespace Game
                     if (p.assistAccel > 0f && v < p.assistUntil) a0 = Mathf.Max(a0, p.assistAccel);
                     float f = 1f - (v / Mathf.Max(0.1f, vt)) * (v / Mathf.Max(0.1f, vt));
                     a += a0 * pedal * Mathf.Max(0f, f);
+                    if (v < vt) a += pedal * Drag(v);              // the legs also carry the drag, so full pedal settles at vTarget
                 }
                 if (v > 0f) a -= Drag(v) + p.brakeDecel * brake;
             }

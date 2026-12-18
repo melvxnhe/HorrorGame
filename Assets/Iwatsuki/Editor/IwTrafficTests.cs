@@ -77,6 +77,7 @@ namespace Iwatsuki.EditorTools
                 RedLightQueue(g);
                 StopSign(g);
                 PlayerBrake(g);
+                RiderLeader(g);
                 BusyTown(g, sc);
                 NoAlloc(g, sc);
                 Debug.Log("FTF-CHECK traffic level crossing: N/A no lane crosses the railway while the crossing stays closed (TL-14)");
@@ -260,6 +261,52 @@ namespace Iwatsuki.EditorTools
                 for (int step = 0; step < 5 / Dt; step++) sim.Step(Dt);
                 Check("player: " + type + " drives on when the player steps aside", f.s > s0 + 2f || f.seg != k, "moved " + (f.s - s0).ToString("0.0") + " m");
             }
+        }
+
+        /// <summary>Design/Bike BK-6: a player on the bike riding along a lane is a moving leader: the car behind follows at the rider's
+        /// speed (never closer than 0.3 m to the rear wheel, no stop, no horn); a rider standing still in the lane is a stopped leader again
+        /// (the car stops, and the horn may sound after 6 s).</summary>
+        static void RiderLeader(IwLaneGraph g)
+        {
+            int k = -1;
+            for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.length > 90f && sg.stops.Length == 0) { k = i; break; } }
+            Check("rider: a lane of 90 m without stops", k >= 0, k >= 0 ? g.segs[k].id : "none");
+            if (k < 0) return;
+            var sim = new IwTrafficSim(g) { Light = (sx, gr) => 0 };
+            float side = g.segs[k].box == TlBox.Car ? 0.2f : 0f;          // riding near the lane centre: the car cannot squeeze past
+            float rs = 30f, rv = 4.0f; int h = 0; Vector3 p = Vector3.zero, d = Vector3.forward;
+            sim.hasPlayer = true; sim.playerRadius = 0.32f; sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
+            var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, 2f, Mathf.Min(g.segs[k].speed, 8f), 5f);
+            float minGap = float.MaxValue, minV = float.MaxValue; int horns = 0;
+            for (int step = 0; step < 12f / Dt && rs < g.segs[k].length - 5f; step++)
+            {
+                g.Eval(k, rs, ref h, out p, out d);
+                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv;
+                sim.Step(Dt);
+                rs += rv * Dt;
+                if (f.seg == k && Mathf.Abs(f.lateral) < 0.6f) minGap = Mathf.Min(minGap, (rs - 0.9f) - (f.s + f.Half));
+                if (step * Dt > 6f) minV = Mathf.Min(minV, f.v);
+                if (f.hornNow) horns++;
+            }
+            Check("rider: the car follows a rider at 4 m/s without stopping (speed after 6 s >= 2.5 m/s)", minV >= 2.5f && minV < 20f, "min speed " + minV.ToString("0.00"));
+            Check("rider: never closer than 0.3 m to the bike's rear wheel", minGap > 0.3f, "min gap " + minGap.ToString("0.00") + " m");
+            Check("rider: no horn at a moving rider", horns == 0, horns + " taps");
+            // the rider stops in the lane: a stopped leader, the car stops behind the rear wheel
+            sim.playerVel = Vector3.zero;
+            float stopGap = float.MaxValue;
+            for (int step = 0; step < 10f / Dt; step++)
+            {
+                sim.Step(Dt);
+                if (f.seg == k) stopGap = Mathf.Min(stopGap, (rs - 0.9f) - (f.s + f.Half));
+                if (f.hornNow) horns++;
+            }
+            Check("rider: stops behind a standing rider (speed < 0.05, gap > 0.15 m)", f.v < 0.05f && stopGap > 0.15f, "speed " + f.v.ToString("0.00") + ", gap " + stopGap.ToString("0.00"));
+            Check("rider: horn at most once for a standing rider (after 6 s)", horns <= 1, horns + " taps");
+            // walking mode is unchanged: the same rider position with Walking and a velocity is still a stopped leader
+            sim.playerMode = TlPlayerMode.Walking; sim.playerVel = d * rv;
+            float s1 = f.s;
+            for (int step = 0; step < 2f / Dt; step++) sim.Step(Dt);
+            Check("rider: Walking mode ignores the velocity (stopped leader)", f.s - s1 < 0.3f, "moved " + (f.s - s1).ToString("0.00") + " m");
         }
 
         /// <summary>Distance from the player's capsule (circle) to the vehicle's footprint rectangle (m, negative = inside).</summary>

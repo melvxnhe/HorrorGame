@@ -282,6 +282,7 @@ namespace Game
 
             // ---- phone request (Tab while moving: brake to a stop, then the phone comes up)
             if (root != null && !phoneUp && GameInput.Phone != null && GameInput.Phone.WasPressedThisFrame() && Mathf.Abs(v) > 0.05f && root.Live) phoneWanted = true;
+            if (phoneRequested) { phoneRequested = false; if (Mathf.Abs(v) > 0.05f) phoneWanted = true; }
             if (phoneWanted) { pedal = 0f; brake = 1f; }
 
             // ---- zones: brake to 0 over 0.3 s, then off
@@ -361,6 +362,10 @@ namespace Game
                 else interactor.SetRidePrompt(null, false);
             }
         }
+
+        bool phoneRequested;
+        /// <summary>The phone key while riding (tests and scripts): brakes to a stop first when moving, then the phone comes up.</summary>
+        public void RequestPhone() { if (Riding) phoneRequested = true; }
 
         void ShowPrompt(string text, bool withKey, float seconds)
         {
