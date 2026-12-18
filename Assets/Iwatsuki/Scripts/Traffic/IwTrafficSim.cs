@@ -19,6 +19,9 @@
 //     bike's rear wheel (half length 0.9 m behind the point the game passes in); a car on a wide lane swings out to pass a slow bike
 //     like an AI two-wheeler; the horn sounds only when the rider also stands (< 0.5 m/s). Head-on or crossing riders, and walkers,
 //     stay stopped leaders.
+//   * Passing that rider (BK-14) only on car lanes, with the rider at least 0.6 m left of the lane centre, 10 m or more before the
+//     lane end and nothing oncoming within 35 m; the car then swings 0.5 m right and passes at no more than rider + 3 m/s until it is
+//     clear; the swept-path check (PlayerGap with the car's lateral) still stops it if the swing is not enough.
 //   * Two-wheelers ride the kerb side of the lane (left, 1.0 m off the lane centre, 0.55 m on narrow lanes); on wide lanes cars pass
 //     them with a 0.5 m swing to the right instead of following.
 // No allocation after construction: fixed arrays, vehicles reused (IwTrafficSystem pools their GameObjects).
@@ -37,6 +40,9 @@ namespace Iwatsuki
         public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
         public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 6f, HornCooldown = 10f;
         public const float MovingLeaderMin = 0.5f, MovingLeaderCos = 0.819f;     // 0.5 m/s, cos 35 deg (BK-6)
+        // passing a rider (Design/Bike BUILD_PROMPT 8.4, BK-14): only on car lanes (>= 5.5 m roads, TL-5), rider at least 0.6 m left of
+        // the lane centre, 10 m or more before the lane end, nothing coming the other way within 35 m; swing 0.5 m, at most rider + 3 m/s
+        public const float PassRiderLat = 0.6f, PassEndClear = 10f, PassOncoming = 35f, PassSpeedMargin = 3f, PassSwing = -0.5f;
         public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
 
         public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
@@ -85,6 +91,7 @@ namespace Iwatsuki
             public bool atDeadEnd, wantsDespawn;
             public float lateral;           // current sideways offset from the lane centre (m, + = left)
             public float swingTarget;       // extra sideways swing when passing a two-wheeler (m, + = left)
+            public bool passingPlayer;      // overtaking the riding player: keep the swing and the speed cap until clear (BK-14)
             public float hardGap;           // this step's travel limit (never closer to a leader / the player)
             public float commitStall;       // time a committed vehicle has stood still before its line
             public int hint;
@@ -106,6 +113,7 @@ namespace Iwatsuki
         public Vector3 playerVel;
         public TlPlayerMode playerMode;
         public float playerHalfLength;
+        float gapRiderLat;              // last PlayerGap hit: the player's sideways offset from the lane centre (m, + = left)
         public int ActiveCount { get; private set; }
         public float time;
 
@@ -227,7 +235,7 @@ namespace Iwatsuki
             f.v0f = 0.9f + 0.15f * Rand01();
             f.committed = false; f.commitStall = 0f; f.stopTimer = 0f; f.stopSignDone = false; f.waitTime = 0f; f.holding = false;
             f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false; f.deadQueue = 0f;
-            f.swingTarget = 0f; f.hint = 0; f.age = 0f; f.rng = NextRand();
+            f.swingTarget = 0f; f.passingPlayer = false; f.hint = 0; f.age = 0f; f.rng = NextRand();
             f.lateral = TargetLateral(f);
             f.next = ChooseNext(f, k);
             PickPark(f);
@@ -441,14 +449,31 @@ namespace Iwatsuki
                 {
                     if (pg < gap) { gap = pg; vl = pvl; stopObstacle = false; }
                     hard = Mathf.Min(hard, pg + pvl * dt);
-                    // a slow rider ahead on a wide lane: pass like an AI two-wheeler (BK-6)
-                    if (pvl > 0f && !f.spec.twoWheeler && g.box == TlBox.Car && !g.connector && pvl < v0 - 1f) f.swingTarget = -0.5f;
+                    // a slow rider ahead on a wide lane: pass like an AI two-wheeler, only where it is safe (BK-6, BK-14)
+                    if (pvl > 0f && !f.spec.twoWheeler && g.box == TlBox.Car && !g.connector && pvl < v0 - 1f
+                        && gapRiderLat >= PassRiderLat && toEnd > f.Half + PassEndClear && !Oncoming(f, PassOncoming))
+                        f.passingPlayer = true;
                     bool riderStands = playerMode == TlPlayerMode.Walking || new Vector2(playerVel.x, playerVel.z).sqrMagnitude < MovingLeaderMin * MovingLeaderMin;
                     if (f.v < 0.5f && riderStands) f.blockedByPlayer += dt; else if (!riderStands) f.blockedByPlayer = 0f;
                     if (f.blockedByPlayer > HornAfter && f.hornCooldown <= 0f) { f.hornNow = true; f.hornCooldown = HornCooldown; f.blockedByPlayer = 0f; }
                 }
                 else f.blockedByPlayer = 0f;
+                // overtaking the rider: swing out and pass no faster than rider + 3 m/s until the car is clear ahead
+                if (f.passingPlayer)
+                {
+                    float along, side;
+                    bool near = playerMode != TlPlayerMode.Walking && RiderRelative(f, out along, out side)
+                                && along > -(f.Half + 2.5f) && along < f.Half + 12f && Mathf.Abs(side) < 3f;
+                    if (near && !g.connector)
+                    {
+                        f.swingTarget = PassSwing;
+                        float rs = Mathf.Sqrt(playerVel.x * playerVel.x + playerVel.z * playerVel.z);
+                        v0 = Mathf.Min(v0, rs + PassSpeedMargin);
+                    }
+                    else f.passingPlayer = false;
+                }
             }
+            else f.passingPlayer = false;
             // IDM
             float a = f.spec.accel, b = f.spec.decel;
             float free = 1f - Pow4(f.v / Mathf.Max(0.1f, v0));
@@ -722,6 +747,8 @@ namespace Iwatsuki
                 float dx = player.x - p.x, dz = player.z - p.z;
                 if (walked >= f.Half * 0.5f && dx * dx + dz * dz < r2)
                 {
+                    var lf = Left(dir);
+                    gapRiderLat = dx * lf.x + dz * lf.z + f.lateral;          // + = left of the lane centre
                     float back = 0f;
                     if (playerMode != TlPlayerMode.Walking)
                     {
@@ -747,6 +774,32 @@ namespace Iwatsuki
         }
 
         public static Vector3 Left(Vector3 dir) { return new Vector3(-dir.z, 0f, dir.x); }
+
+        /// <summary>The player's position relative to the vehicle: along its heading from its centre, and sideways (+ = left).</summary>
+        bool RiderRelative(Veh f, out float along, out float side)
+        {
+            float dx = player.x - f.pos.x, dz = player.z - f.pos.z;
+            along = dx * f.fwd.x + dz * f.fwd.z;
+            side = -dx * f.fwd.z + dz * f.fwd.x;
+            return true;
+        }
+
+        /// <summary>Is any other vehicle coming the other way within `range` ahead, close to this one's line (within 6 m sideways)?</summary>
+        public bool Oncoming(Veh f, float range)
+        {
+            for (int i = 0; i < MaxVehicles; i++)
+            {
+                var o = V[i];
+                if (o == f || !o.active) continue;
+                if (o.fwd.x * f.fwd.x + o.fwd.z * f.fwd.z > -0.5f) continue;            // not heading toward us
+                float dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z;
+                float along = dx * f.fwd.x + dz * f.fwd.z;
+                if (along < 0f || along > range) continue;
+                float side = -dx * f.fwd.z + dz * f.fwd.x;
+                if (Mathf.Abs(side) < 6f) return true;
+            }
+            return false;
+        }
 
         // ------------------------------------------------------------------------------------------------ pose
         /// <summary>Centre position on the ground and heading (from the axles: the rear follows the front along the path).</summary>
