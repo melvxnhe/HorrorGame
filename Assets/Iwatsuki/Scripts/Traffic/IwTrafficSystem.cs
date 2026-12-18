@@ -37,6 +37,17 @@ namespace Iwatsuki
         /// <summary>The player's feet (set by the game); null = the listener / camera position.</summary>
         public static Transform Player;
         public static float PlayerRadius = 0.35f;
+        /// <summary>Set by the game every frame while the player rides (Design/Bike BK-6): the bike's centre, velocity and mode; Walking
+        /// (the default) uses Player's position and PlayerRadius as before.</summary>
+        public static Vector3 PlayerMotionPos, PlayerMotionVel;
+        public static TlPlayerMode PlayerMode;
+        public const float RideHalfWidth = 0.32f, RideHalfLength = 0.9f;
+
+        /// <summary>The game's player motion (Walking resets to the feet / stopped-leader behaviour).</summary>
+        public static void SetPlayerMotion(Vector3 position, Vector3 velocity, TlPlayerMode mode)
+        {
+            PlayerMotionPos = position; PlayerMotionVel = velocity; PlayerMode = mode;
+        }
         /// <summary>True stops spawning and hides nothing (the game sets it outside play); vehicles keep driving.</summary>
         public static bool Suppressed;
         public static IwTrafficSystem Current { get; private set; }
@@ -220,7 +231,12 @@ namespace Iwatsuki
             if (cam != null) { GeometryUtility.CalculateFrustumPlanes(cam, planes); viewPos = cam.transform.position; }
             else if (listener != null) viewPos = listener.position;
             var p = Player != null ? Player.position : (listener != null ? listener.position : viewPos);
-            Sim.player = p; Sim.hasPlayer = Player != null || listener != null || cam != null; Sim.playerRadius = PlayerRadius;
+            bool moving = Player != null && PlayerMode != TlPlayerMode.Walking;
+            if (moving) p = PlayerMotionPos;
+            Sim.player = p; Sim.hasPlayer = Player != null || listener != null || cam != null;
+            Sim.playerRadius = moving ? RideHalfWidth : PlayerRadius;
+            Sim.playerVel = moving ? PlayerMotionVel : Vector3.zero; Sim.playerMode = moving ? PlayerMode : TlPlayerMode.Walking;
+            Sim.playerHalfLength = moving ? RideHalfLength : 0f;
         }
 
         /// <summary>A building or wall stands between the camera and p (one ray; vehicles and triggers ignored). Only asked for

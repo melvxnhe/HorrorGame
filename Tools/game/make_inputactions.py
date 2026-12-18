@@ -48,6 +48,23 @@ b = wasd(m,'Move') + [
     bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
 ]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
+# Bike (Design/Bike/BUILD_PROMPT.md 6.8, DECISIONS BK-10): the Ride map is read only while the player is on the bike (BikeRider);
+# Look, Phone and Pause stay in the Player map (one binding each, shared). Pedal / Brake are axes so the pad triggers pedal and brake
+# by how far they are pulled; the keys give 1. Bell is not middle mouse (that is Phone).
+m = 'Ride'
+acts = [act(m,'Pedal','Value','Axis'), act(m,'Brake','Value','Axis'), act(m,'Steer','Value','Axis'), act(m,'PedalHard'), act(m,'Bell'),
+        act(m,'Dismount')]
+b = [bind(m,'Pedal','<Keyboard>/w'), bind(m,'Pedal','<Keyboard>/upArrow'), bind(m,'Pedal','<Gamepad>/rightTrigger',groups='Gamepad'),
+     bind(m,'Brake','<Keyboard>/s'), bind(m,'Brake','<Keyboard>/downArrow'), bind(m,'Brake','<Gamepad>/leftTrigger',groups='Gamepad'),
+     bind(m,'Steer','1DAxis',name='Keys',comp=True,groups=''),
+     bind(m,'Steer','<Keyboard>/a',name='negative',part=True), bind(m,'Steer','<Keyboard>/d',name='positive',part=True),
+     bind(m,'Steer','1DAxis',name='Arrows',comp=True,groups=''),
+     bind(m,'Steer','<Keyboard>/leftArrow',name='negative',part=True), bind(m,'Steer','<Keyboard>/rightArrow',name='positive',part=True),
+     bind(m,'Steer','<Gamepad>/leftStick/x',groups='Gamepad'),
+     bind(m,'PedalHard','<Keyboard>/leftShift'), bind(m,'PedalHard','<Gamepad>/leftStickPress',groups='Gamepad'),
+     bind(m,'Bell','<Keyboard>/f'), bind(m,'Bell','<Mouse>/backButton'), bind(m,'Bell','<Gamepad>/rightShoulder',groups='Gamepad'),
+     bind(m,'Dismount','<Keyboard>/e'), bind(m,'Dismount','<Gamepad>/buttonSouth',groups='Gamepad')]
+maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 m = 'UI'
 acts = [act(m,'Navigate','PassThrough','Vector2'), act(m,'Submit'), act(m,'Cancel'), act(m,'Point','PassThrough','Vector2'),
         act(m,'Click','PassThrough','Button'), act(m,'ScrollWheel','PassThrough','Vector2'), act(m,'RightClick','PassThrough','Button'), act(m,'MiddleClick','PassThrough','Button')]

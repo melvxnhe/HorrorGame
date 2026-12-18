@@ -1,0 +1,41 @@
+{
+    "defaultProfile": "mamachari",
+    "profiles": [
+        {
+            "id": "mamachari", "label": "City bike", "stance": "seated", "drive": "pedal", "eyeHeight": 1.52,
+            "cruiseSpeed": 4.5, "hardSpeed": 5.8, "topSpeed": 0.0, "pavementSpeed": 0.0,
+            "accel": 1.2, "assistAccel": 0.0, "assistUntil": 3.0, "brakeDecel": 3.5, "walkBackSpeed": 1.0, "hillUp": 0.6, "hillDown": 0.3,
+            "wheelbase": 1.08, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 5.8,
+            "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
+            "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
+            "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
+        },
+        {
+            "id": "mamachari_assist", "label": "City bike (e-assist)", "stance": "seated", "drive": "pedal", "eyeHeight": 1.52,
+            "cruiseSpeed": 4.9, "hardSpeed": 6.4, "topSpeed": 0.0, "pavementSpeed": 0.0,
+            "accel": 1.2, "assistAccel": 2.0, "assistUntil": 3.0, "brakeDecel": 3.5, "walkBackSpeed": 1.0, "hillUp": 0.25, "hillDown": 0.3,
+            "wheelbase": 1.08, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 6.4,
+            "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
+            "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
+            "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
+        }
+    ],
+    "spots": [
+        { "id": "home", "x": 32.70, "z": 77.56, "yaw": 47.0, "label": "Home" },
+        { "id": "cafe_rack", "x": 243.55, "z": -26.23, "yaw": 145.0, "label": "Café staff rack" }
+    ],
+    "zones": [
+        { "id": "shrine_stairs", "kind": "noride", "x": 18.34, "z": 82.70, "yaw": 317.0, "sizeX": 3.5, "sizeZ": 9.5, "height": 8.0, "reason": "" },
+        { "id": "mound_atago", "kind": "noride", "height": 8.0, "reason": "",
+          "outline": [-18.05, 68.94, 30.22, 113.95, 36.16, 111.97, 41.86, 102.93, 10.05, 73.26, 14.7, 64.61, 13.63, 58.42, 4.12, 49.55, -7.58, 54.77, -15.76, 63.55] },
+        { "id": "cafe", "kind": "noride", "x": 234.71, "z": -19.78, "yaw": 145.0, "sizeX": 15.0, "sizeZ": 17.0, "height": 8.0, "reason": "" },
+        { "id": "crossing_p6", "kind": "nopark", "x": 33.57, "z": 136.9, "yaw": 137.0, "sizeX": 8.0, "sizeZ": 12.0, "height": 6.0, "reason": "" }
+    ],
+    "promptRide": "Ride", "promptGetOff": "Get off", "promptSlowDown": "Slow down to get off", "promptNoRoom": "No room to get off",
+    "promptLock": "Lock", "promptUnlock": "Unlock", "promptLocked": "Locked", "promptFlat": "Flat tyre: push",
+    "promptChainOff": "Chain is off", "promptCantPark": "Can't park here", "promptNoRide": "No riding here"
+}

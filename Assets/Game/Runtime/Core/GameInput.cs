@@ -18,7 +18,9 @@ namespace Game
         /// <summary>Town life M1: the phone in hand. Wheel / pad d-pad scroll, left mouse / Enter / pad A select, hold right mouse / pad
         /// LT for Focus. May be null with an older asset.</summary>
         public static InputAction PhoneScroll, PhoneSelect, PhoneFocus;
-        public static InputActionMap PlayerMap, UiMap;
+        /// <summary>The Ride map (Design/Bike, BK-10): read by BikeRider only while the player is on the bike.</summary>
+        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount;
+        public static InputActionMap PlayerMap, UiMap, RideMap;
 
         public static void Ensure()
         {
@@ -35,7 +37,22 @@ namespace Game
             Zoom = PlayerMap["Zoom"]; Drag = PlayerMap["Drag"];
             AppPrev = PlayerMap.FindAction("AppPrev"); AppNext = PlayerMap.FindAction("AppNext");
             PhoneScroll = PlayerMap.FindAction("PhoneScroll"); PhoneSelect = PlayerMap.FindAction("PhoneSelect"); PhoneFocus = PlayerMap.FindAction("PhoneFocus");
+            RideMap = asset.FindActionMap("Ride", false);
+            if (RideMap != null)
+            {
+                RidePedal = RideMap.FindAction("Pedal"); RideBrake = RideMap.FindAction("Brake"); RideSteer = RideMap.FindAction("Steer");
+                RidePedalHard = RideMap.FindAction("PedalHard"); RideBell = RideMap.FindAction("Bell"); RideDismount = RideMap.FindAction("Dismount");
+            }
             asset.Enable();
+        }
+
+        /// <summary>An action of the Player map, else of the Ride map (the Controls page lists both), or null.</summary>
+        public static InputAction FindAction(string name)
+        {
+            Ensure();
+            var a = PlayerMap != null ? PlayerMap.FindAction(name) : null;
+            if (a == null && RideMap != null) a = RideMap.FindAction(name);
+            return a;
         }
 
         public static void SaveOverrides()

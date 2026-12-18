@@ -13,7 +13,12 @@
 //     (4) the target lane has room for it (junction-box rule) and (5) a shared single carriageway has no oncoming vehicle in it.
 //   * The player is never hit: within 45 m every vehicle checks the player's capsule against its swept path for the next 1.8 s (pure
 //     maths, no physics query); the player becomes a stopped leader, and a hard limit keeps the bumper 0.4 m clear of the capsule.
-//     Blocked by the player for more than 3 s: one short horn tap (cooldown 10 s).
+//     Blocked by the player for more than HornAfter (6 s): one short horn tap (cooldown 10 s).
+//   * A player on the bike (Design/Bike, DECISIONS BK-6) is a MOVING leader: when they ride faster than 0.5 m/s within 35 deg of the
+//     vehicle's direction at the hit point, the leader speed vl is their speed along that direction and the gap is measured to the
+//     bike's rear wheel (half length 0.9 m behind the point the game passes in); a car on a wide lane swings out to pass a slow bike
+//     like an AI two-wheeler; the horn sounds only when the rider also stands (< 0.5 m/s). Head-on or crossing riders, and walkers,
+//     stay stopped leaders.
 //   * Two-wheelers ride the kerb side of the lane (left, 1.0 m off the lane centre, 0.55 m on narrow lanes); on wide lanes cars pass
 //     them with a 0.5 m swing to the right instead of following.
 // No allocation after construction: fixed arrays, vehicles reused (IwTrafficSystem pools their GameObjects).
@@ -22,12 +27,16 @@ using UnityEngine;
 
 namespace Iwatsuki
 {
+    /// <summary>How the player moves (Design/Bike BK-6): Walking = a stopped leader; Riding / Driving = a moving leader when going along.</summary>
+    public enum TlPlayerMode { Walking = 0, Riding = 1, Driving = 2 }
+
     public sealed class IwTrafficSim
     {
         public const int MaxVehicles = 40;
         const int MaxPerSeg = 24;
         public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
         public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 6f, HornCooldown = 10f;
+        public const float MovingLeaderMin = 0.5f, MovingLeaderCos = 0.819f;     // 0.5 m/s, cos 35 deg (BK-6)
         public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
 
         public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
@@ -93,6 +102,10 @@ namespace Iwatsuki
         public Vector3 player;
         public bool hasPlayer;
         public float playerRadius = 0.35f;
+        /// <summary>The player's velocity (m/s, world) and mode; with playerHalfLength the bike's rear sits that far behind `player`.</summary>
+        public Vector3 playerVel;
+        public TlPlayerMode playerMode;
+        public float playerHalfLength;
         public int ActiveCount { get; private set; }
         public float time;
 
@@ -422,12 +435,16 @@ namespace Iwatsuki
             // 3. the player
             if (hasPlayer)
             {
-                float pg = PlayerGap(f);
+                float pvl;
+                float pg = PlayerGap(f, out pvl);
                 if (pg < float.MaxValue)
                 {
-                    if (pg < gap) { gap = pg; vl = 0f; stopObstacle = false; }
-                    hard = Mathf.Min(hard, pg);
-                    if (f.v < 0.5f) f.blockedByPlayer += dt;
+                    if (pg < gap) { gap = pg; vl = pvl; stopObstacle = false; }
+                    hard = Mathf.Min(hard, pg + pvl * dt);
+                    // a slow rider ahead on a wide lane: pass like an AI two-wheeler (BK-6)
+                    if (pvl > 0f && !f.spec.twoWheeler && g.box == TlBox.Car && !g.connector && pvl < v0 - 1f) f.swingTarget = -0.5f;
+                    bool riderStands = playerMode == TlPlayerMode.Walking || new Vector2(playerVel.x, playerVel.z).sqrMagnitude < MovingLeaderMin * MovingLeaderMin;
+                    if (f.v < 0.5f && riderStands) f.blockedByPlayer += dt; else if (!riderStands) f.blockedByPlayer = 0f;
                     if (f.blockedByPlayer > HornAfter && f.hornCooldown <= 0f) { f.hornNow = true; f.hornCooldown = HornCooldown; f.blockedByPlayer = 0f; }
                 }
                 else f.blockedByPlayer = 0f;
@@ -681,8 +698,13 @@ namespace Iwatsuki
         }
 
         // ------------------------------------------------------------------------------------------------ the player
-        float PlayerGap(Veh f)
+        float PlayerGap(Veh f) { float vl; return PlayerGap(f, out vl); }
+
+        /// <summary>Gap (m) from the front bumper to the player along the path ahead (float.MaxValue: not in the way) and the leader
+        /// speed vl: 0 for a walker or a rider not going along; the rider's speed along the path for a rider going along (BK-6).</summary>
+        float PlayerGap(Veh f, out float vl)
         {
+            vl = 0f;
             var d = player - f.pos; d.y = 0f;
             if (d.sqrMagnitude > PlayerCheckRange * PlayerCheckRange) return float.MaxValue;
             float look = f.Half + Mathf.Max(6f, f.v * 1.8f + 4f);
@@ -699,7 +721,19 @@ namespace Iwatsuki
                 p += Left(dir) * f.lateral;
                 float dx = player.x - p.x, dz = player.z - p.z;
                 if (walked >= f.Half * 0.5f && dx * dx + dz * dz < r2)
-                    return Mathf.Max(0f, walked - f.Half - PlayerClear);
+                {
+                    float back = 0f;
+                    if (playerMode != TlPlayerMode.Walking)
+                    {
+                        float sp = Mathf.Sqrt(playerVel.x * playerVel.x + playerVel.z * playerVel.z);
+                        if (sp > MovingLeaderMin && (playerVel.x * dir.x + playerVel.z * dir.z) / sp > MovingLeaderCos)
+                        {
+                            vl = playerVel.x * dir.x + playerVel.z * dir.z;
+                            back = playerHalfLength;                       // the rear wheel is what the car follows
+                        }
+                    }
+                    return Mathf.Max(0f, walked - f.Half - PlayerClear - back);
+                }
                 if (walked < f.Half * 0.5f && dx * dx + dz * dz < r2 * 0.5f) return 0f;   // already alongside: hold still
                 s += 0.75f; walked += 0.75f;
                 if (s > g.length)

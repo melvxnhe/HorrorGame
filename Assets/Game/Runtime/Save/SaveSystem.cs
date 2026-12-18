@@ -167,6 +167,7 @@ namespace Game
             if (d.inspectedItems == null) d.inspectedItems = new List<string>();
             if (d.firedBeats == null) d.firedBeats = new List<string>();
             if (d.phone == null) d.phone = new PhoneSave();
+            if (d.bike == null) d.bike = new BikeSave();                       // saves from before the bike: parked at home (Design/Bike)
             LiftPhone(d.phone);
             d.saveVersion = SaveData.CurrentVersion;
             return d;
