@@ -62,7 +62,7 @@ namespace Game
             get
             {
                 var c = Content;
-                if (locked) return HasKey ? c.promptUnlock + " and " + c.promptRide.ToLowerInvariant() : c.promptLocked;
+                if (locked) return HasKey ? (NeedsPush ? unlockPushPrompt : unlockRidePrompt) : c.promptLocked;
                 if (condition == BikeCondition.Flat) return c.promptFlat;
                 if (condition == BikeCondition.ChainOff) return c.promptChainOff;
                 return Verb;
@@ -73,8 +73,13 @@ namespace Game
 
         void Awake() { Init(); Main = this; }
         void OnDestroy() { if (Main == this) Main = null; }
-        void OnEnable() { GameState.Reset += OnGameReset; HookSaves(); }
-        void OnDisable() { GameState.Reset -= OnGameReset; UnhookSaves(); }
+        void OnEnable() { HookReset(); HookSaves(); }
+        void OnDisable() { UnhookReset(); UnhookSaves(); }
+
+        bool resetHooked;
+        /// <summary>GameState.Reset (New Game: the bike goes home). Public for edit-mode tests, where OnEnable does not run.</summary>
+        public void HookReset() { if (resetHooked) return; resetHooked = true; GameState.Reset += OnGameReset; }
+        public void UnhookReset() { if (!resetHooked) return; resetHooked = false; GameState.Reset -= OnGameReset; }
         void Start() { HookSaves(); }
 
         /// <summary>SaveSystem.Capturing / Restored (like the phone's section). Public for edit-mode tests.</summary>
@@ -102,13 +107,15 @@ namespace Game
         void OnRestored(SaveData d)
         {
             if (d == null) return;
+            bool wasOn = Ridden;
             RestoreFrom(d.bike);
+            var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null;
             if (d.bike != null && d.bike.placed && d.bike.riding)
             {
-                var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null;
                 var r = p != null ? p.GetComponent<BikeRider>() : null;
                 if (r != null && !Hidden) { locked = false; holdToUse = false; r.Mount(this, true); }
             }
+            else if (wasOn && p != null) p.Teleport(d.playerPos, d.playerYaw, d.playerPitch);   // the forced dismount moved the player: back to the saved spot (R1 #3)
         }
 
         public void Init()
@@ -117,6 +124,9 @@ namespace Game
             inited = true;
             if (contentJson != null) BikeContent.Load(contentJson.text);
             lockedPrompt = BikeContent.Current.promptLocked;
+            var cc = BikeContent.Current;
+            unlockRidePrompt = cc.promptUnlock + " and " + cc.promptRide.ToLowerInvariant();     // built once: Prompt is read every frame (R1 #6)
+            unlockPushPrompt = cc.promptUnlock + " and " + cc.promptPush.ToLowerInvariant();
             if (rig != null) { rig.Init(); rig.SetFx(false); rig.SetLamps(0); }
             SetRiderVisible(false);
             holdToUse = locked;
@@ -158,6 +168,7 @@ namespace Game
         }
 
         BikeRider pusher;
+        string unlockRidePrompt = "Unlock and ride", unlockPushPrompt = "Unlock and push";
         /// <summary>Called by BikeRider when the player starts (by) or stops (null) pushing: colliders off while pushed, lock on park.</summary>
         public void SetPushed(BikeRider by)
         {
@@ -196,7 +207,7 @@ namespace Game
             bool hide = Hidden;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) if (!IsRider(r)) r.enabled = !hide;
             for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = !hide && !Ridden;
-            if (c == BikeCondition.Moved) { if (pusher != null) pusher.StopPush(); Park(new Vector3(movedTo.x, movedTo.y, movedTo.z), movedTo.w); }
+            if (c == BikeCondition.Moved) { if (pusher != null) pusher.StopPush(); if (Ridden) rider.ForceDismount(null, true); Park(new Vector3(movedTo.x, movedTo.y, movedTo.z), movedTo.w); }
             if (hide && Ridden) rider.ForceDismount(null, true);
             if (hide && pusher != null) pusher.StopPush();
             if (c == BikeCondition.Ok && pusher != null) pusher.StopPush();
@@ -250,9 +261,10 @@ namespace Game
         {
             Init();
             b.placed = true;
-            b.riding = Ridden;
-            b.pos = Ridden ? rider.ParkedOrigin : transform.position;
-            b.yaw = Ridden ? rider.Heading : Yaw;
+            bool riding = Ridden && rider.Riding;                       // getting on / off: saved as parked where it stands (R1 #10)
+            b.riding = riding;
+            b.pos = riding ? rider.ParkedOrigin : transform.position;
+            b.yaw = riding ? rider.Heading : Yaw;
             b.locked = locked; b.condition = (int)condition; b.profile = profileId;
             b.spotId = "";
         }
@@ -260,6 +272,7 @@ namespace Game
         public void RestoreFrom(BikeSave b)
         {
             Init();
+            if (pusher != null) pusher.StopPush();                      // loading while pushing: the bike goes to its saved spot (R1 #3)
             if (b == null || !b.placed) { if (Ridden) rider.ForceDismount(null, true); PlaceAtSpot(homeSpot); locked = true; SetCondition(BikeCondition.Ok); holdToUse = locked; return; }
             if (!string.IsNullOrEmpty(b.profile)) profileId = b.profile;
             if (Ridden && !b.riding) rider.ForceDismount(null, true);

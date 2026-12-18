@@ -123,7 +123,7 @@ namespace Game
         public void Mount(PlayerBike b, bool instant)
         {
             Init();
-            if (b == null || Active) return;
+            if (b == null || Active || Pushing) return;
             bike = b; prof = b.Profile;
             bike.SetRidden(this);
             heading = b.Yaw; v = 0f; steer = 0f; lean = 0f; still = 0f; slopeSin = 0f; joltT = 99f; zoneStop = false; phoneWanted = false; forced = false;
@@ -171,12 +171,17 @@ namespace Game
             if (!force && Mathf.Abs(v) > prof.dismountMaxSpeed) return c.promptSlowDown;
             Transform ignoreB = bike != null ? bike.transform : null;
             Vector3 origin = ParkedOrigin;
+            Vector3 hfwd = HeadingDir;
             if (zoneStop || NoRideZone.NoRideAt(origin + Vector3.up * 0.5f))
             {
                 var z = NoRideZone.At(origin, RideZoneKind.NoRide);
-                if (z != null) origin = z.NearestOutside(origin, 1.2f);
+                if (z == null) z = NoRideZone.At(origin + hfwd * 0.9f, RideZoneKind.NoRide);
+                if (z != null && z.Contains(origin + Vector3.up * 0.5f)) origin = z.NearestOutside(origin, 1.2f);
             }
+            // park with the front-wheel probe outside every no-ride zone, so the next ride does not stop at once (review R1 #2)
+            for (int k = 0; k < 12 && NoRideZone.NoRideAt(origin + hfwd * (0.9f + prof.probeRadius) + Vector3.up * 0.5f); k++) origin -= hfwd * 0.25f;
             bool parked = RideParking.Find(ref origin, heading, transform, ignoreB);
+            for (int k = 0; k < 12 && NoRideZone.NoRideAt(origin + hfwd * (0.9f + prof.probeRadius) + Vector3.up * 0.5f); k++) origin -= hfwd * 0.25f;
             if (!parked && !force) return c.promptCantPark;
             Vector3 fwd = Quaternion.Euler(0f, heading, 0f) * Vector3.forward, right = Quaternion.Euler(0f, heading, 0f) * Vector3.right;
             Vector3 seat = origin - fwd * prof.seatBack;
@@ -186,7 +191,7 @@ namespace Game
             {
                 Vector3 cand = k == 0 ? seat - right * 0.65f : k == 1 ? seat + right * 0.65f : origin - fwd * 1.3f;
                 float gy; if (RideParking.Ground(cand, transform, ignoreB, out gy)) cand.y = gy;
-                if (StandFree(cand, player.radius, ignoreB)) { foot = cand; found = true; }
+                if (StandFree(cand, player.radius, ignoreB) && RideParking.Clear(transform.position, cand, transform, ignoreB)) { foot = cand; found = true; }
             }
             if (!found)
             {
@@ -228,6 +233,7 @@ namespace Game
         {
             if (state == RideState.Mounting || state == RideState.Dismounting) { if (state == RideState.Mounting) { state = RideState.Riding; } else { toFeet = transform.position; FinishDismount(); return; } }
             heading = yawDegrees; v = 0f; steer = 0f; lean = 0f; lookYaw = 0f; zoneStop = false;
+            if (prof != null) pitch = Mathf.Clamp(player.Pitch, -prof.pitchUp, prof.pitchDown);
             ApplyPose(0f);
         }
 
@@ -239,7 +245,7 @@ namespace Game
 
         PlayerBike pushed;
         float pushYaw;
-        public bool Pushing { get { return pushed != null; } }
+        public bool Pushing { get { return !ReferenceEquals(pushed, null); } }
         public PlayerBike Pushed { get { return pushed; } }
 
         /// <summary>Null when the player can start pushing the bike now, else the reason.</summary>
@@ -268,9 +274,9 @@ namespace Game
         public void StopPush()
         {
             var b = pushed;
-            if (b == null) return;
             pushed = null;
-            player.moveCap = 0f;
+            if (player != null) player.moveCap = 0f;
+            if (b == null) return;
             Vector3 at = b.transform.position; float yaw = b.Yaw;
             if (!b.Hidden)
             {
@@ -356,6 +362,7 @@ namespace Game
                 if (trans >= 1f) FinishDismount();
             }
             player.RideMove(Vector3.zero, 0f);
+            Iwatsuki.IwTrafficSystem.SetPlayerMotion(mounting ? ParkedOrigin : parkOrigin, Vector3.zero, Iwatsuki.TlPlayerMode.Riding, HeadingDir);   // standing while getting on / off (R1 #9)
         }
 
         void Ride(float dt, bool lookOk, bool moveOk)
@@ -399,7 +406,7 @@ namespace Game
 
             // ---- zones: brake to 0 over 0.3 s, then off
             Vector3 fwd = HeadingDir;
-            if (!zoneStop && NoRideZone.NoRideAt(transform.position + fwd * (prof.seatBack + 0.9f) + Vector3.up * 0.5f))
+            if (!zoneStop && v > 0.05f && NoRideZone.NoRideAt(transform.position + fwd * (prof.seatBack + 0.9f) + Vector3.up * 0.5f))
             {
                 zoneStop = true;
                 var z = NoRideZone.At(transform.position + fwd * (prof.seatBack + 0.9f), RideZoneKind.NoRide);
@@ -413,6 +420,7 @@ namespace Game
             if (zoneStop) v = Mathf.MoveTowards(v, 0f, Mathf.Max(Mathf.Abs(v0) / 0.3f, 2f) * dt);
             else v = RideMath.StepSpeed(prof, v, pedal, hard, brake, slopeSin, dt, chainOn);
             if (cond == BikeCondition.Flat && v > prof.flatMaxSpeed) v = prof.flatMaxSpeed;
+            if ((phoneUp || phoneWanted) && v < 0f) v = 0f;                     // braking for the phone never walks the bike back (review R1 #1)
             steer = RideMath.StepSteer(prof, steer, steerIn, v, dt);
             float yawRate = RideMath.YawRate(prof, v, steer);
             heading = Mathf.Repeat(heading + yawRate * dt, 360f);
@@ -454,7 +462,7 @@ namespace Game
             still = Mathf.Abs(v) < 0.3f ? still + dt : 0f;
 
             // ---- traffic (BK-6): a moving leader
-            Iwatsuki.IwTrafficSystem.SetPlayerMotion(ParkedOrigin, fwd * v, Iwatsuki.TlPlayerMode.Riding);
+            Iwatsuki.IwTrafficSystem.SetPlayerMotion(ParkedOrigin, fwd * v, Iwatsuki.TlPlayerMode.Riding, fwd);
 
             // ---- phone gate
             bool moving = Mathf.Abs(v) > 0.05f || zoneStop;
@@ -466,7 +474,7 @@ namespace Game
             }
 
             // ---- zone stop finished: off, bike parked outside
-            if (zoneStop && Mathf.Abs(v) < 0.01f) { zoneStop = false; ForceDismount(zoneReason, false); return; }
+            if (zoneStop && Mathf.Abs(v) < 0.01f) { ForceDismount(zoneReason, false); zoneStop = false; return; }
 
             // ---- getting off and the prompt line
             bool offPressed = moveOk && !phoneUp && !GameRoot.InputConsumedThisFrame && GameInput.RideDismount != null && GameInput.RideDismount.WasPressedThisFrame();

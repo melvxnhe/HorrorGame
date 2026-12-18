@@ -119,7 +119,7 @@ namespace Game
             Run(sFlap, rolling && cond == BikeCondition.Flat && v > 0.2f ? Db(flapDb) : 0f, Mathf.Clamp(v / 1.0f, 0.3f, 2f));
             Run(sRattle, rolling && cond == BikeCondition.ChainOff && v > 0.3f ? Db(rattleDb) * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u);
             if (bike.locked != wasLocked) { wasLocked = bike.locked; Shot(lockClick, lockDb); }
-            wasRidden = ridden;
+            wasRidden = r != null && r.Active;                          // still true while getting off, so the stand-down plays (R1 #7)
         }
     }
 }

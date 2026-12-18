@@ -283,7 +283,7 @@ namespace Iwatsuki.EditorTools
             for (int step = 0; step < 12f / Dt && rs < g.segs[k].length - 5f; step++)
             {
                 g.Eval(k, rs, ref h, out p, out d);
-                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv;
+                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv; sim.playerFwd = d;
                 sim.Step(Dt);
                 rs += rv * Dt;
                 if (f.seg == k && Mathf.Abs(f.lateral) < 0.6f) minGap = Mathf.Min(minGap, (rs - 0.9f) - (f.s + f.Half));
@@ -329,13 +329,13 @@ namespace Iwatsuki.EditorTools
             for (int step = 0; step < 25f / Dt && rs < end; step++)
             {
                 g.Eval(k, rs, ref h, out p, out d);
-                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv;
+                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv; sim.playerFwd = d;
                 sim.Step(Dt);
                 rs += rv * Dt;
                 if (f.seg != k) break;
                 float front = f.s + f.Half, rear = f.s - f.Half;
                 if (front > rs - 1.0f && rear < rs + 1.0f) maxAlong = Mathf.Max(maxAlong, f.v);    // alongside the bike
-                minClear = Mathf.Min(minClear, Clearance(f, sim.player, 0.32f));
+                for (int w = -1; w <= 1; w++) minClear = Mathf.Min(minClear, Clearance(f, sim.player + d * (0.9f * w), 0.32f));
                 if (f.hornNow) horns++;
                 if (rear > rs + 1.0f) { passed = true; break; }
             }
@@ -365,9 +365,10 @@ namespace Iwatsuki.EditorTools
             int k = -1;
             for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.length > 90f && sg.stops.Length == 0) { k = i; break; } }
             if (k < 0) return;
-            foreach (bool crossing in new[] { false, true })
+            for (int mode = 0; mode < 3; mode++)
             {
-                string n = crossing ? "crossing" : "oncoming";
+                bool crossing = mode >= 1, angled = mode == 2;   // angled: crossing bike whose centre is 1.6 m left (outside the old circle), front wheel in the path
+                string n = mode == 0 ? "oncoming" : mode == 1 ? "crossing" : "crossing off-centre (bike footprint)";
                 var sim = new IwTrafficSim(g) { Light = (sx, gr) => 0 };
                 sim.hasPlayer = true; sim.playerRadius = 0.32f; sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
                 var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, 2f, Mathf.Min(g.segs[k].speed, 8f), 5f);
@@ -376,12 +377,14 @@ namespace Iwatsuki.EditorTools
                 for (int step = 0; step < 20f / Dt; step++)
                 {
                     g.Eval(k, rs, ref h, out p, out d);
-                    sim.player = p;
-                    sim.playerVel = crossing ? IwTrafficSim.Left(d) * 4f : -d * 3f;   // crossing: stays in the lane (a slow crossing)
+                    var fw = crossing ? -IwTrafficSim.Left(d) : -d;                     // the crossing bike rides from left to right
+                    sim.player = p + (angled ? IwTrafficSim.Left(d) * 1.6f : Vector3.zero);
+                    sim.playerFwd = fw;
+                    sim.playerVel = fw * (crossing ? 4f : 3f);                           // crossing: stays put (a slow crossing)
                     sim.Step(Dt);
                     if (!crossing && rs - (f.s + f.Half) > 4.5f) rs -= 3f * Dt;      // head-on rider closes in, stops 4.5 m short
                     if (f.seg != k) break;
-                    minClear = Mathf.Min(minClear, Clearance(f, sim.player, 0.32f));
+                    for (int w = -1; w <= 1; w++) minClear = Mathf.Min(minClear, Clearance(f, sim.player + fw * (0.9f * w), 0.32f));   // centre and both wheels
                     if (rs - (f.s + f.Half) < 5f && vNear < 0f) vNear = f.v;
                 }
                 Check("rider " + n + ": the green car stops before the rider (speed < 0.05)", f.v < 0.05f, "speed " + f.v.ToString("0.00") + ", near-speed " + vNear.ToString("0.00"));
@@ -495,9 +498,9 @@ namespace Iwatsuki.EditorTools
             // the same with a riding player moving through the town (moving leader, passing, oncoming checks)
             sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
             int lk = lanes[0]; int hh = 0; float ls = 0f; Vector3 lp, ld;
-            for (int i = 0; i < 300; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.Step(Dt); }
+            for (int i = 0; i < 300; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.playerFwd = ld; sim.Step(Dt); }
             before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 3000; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.Step(Dt); }
+            for (int i = 0; i < 3000; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.playerFwd = ld; sim.Step(Dt); }
             bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Check("no allocation per step with a riding player", bytes == 0, bytes + " B in 3000 steps, " + sim.ActiveCount + " vehicles");
         }

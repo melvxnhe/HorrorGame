@@ -48,6 +48,7 @@ namespace Game
                 {
                     float a = (yaw + 90f + k * (360f / Bearings)) * Mathf.Deg2Rad;     // start on the right (the kerb side in left-hand traffic)
                     Vector3 p = origin + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r;
+                    if (!Clear(origin, p, ignoreA, ignoreB)) continue;                  // never through a wall or a fence (review R1 #5)
                     if (Check(p, yaw, ignoreA, ignoreB) == null) { origin = Grounded(p, ignoreA, ignoreB); return true; }
                 }
             return false;
@@ -90,6 +91,17 @@ namespace Game
         }
 
         static Vector3 Grounded(Vector3 p, Transform a, Transform b) { float y; if (Ground(p, a, b, out y)) p.y = y; return p; }
+
+        /// <summary>True when nothing solid stands between a and b at 0.5 m above the ground (the player and the bike ignored).</summary>
+        public static bool Clear(Vector3 a, Vector3 b, Transform ignoreA, Transform ignoreB)
+        {
+            Vector3 from = a + Vector3.up * 0.5f, d = (b + Vector3.up * 0.5f) - from;
+            float len = d.magnitude;
+            if (len < 1e-3f) return true;
+            int n = Physics.RaycastNonAlloc(from, d / len, hits, len, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (!Ignored(hits[i].transform, ignoreA, ignoreB)) return false;
+            return true;
+        }
 
         static bool Ignored(Transform t, Transform a, Transform b)
         {

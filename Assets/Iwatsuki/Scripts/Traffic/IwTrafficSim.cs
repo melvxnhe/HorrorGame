@@ -113,6 +113,9 @@ namespace Iwatsuki
         public Vector3 playerVel;
         public TlPlayerMode playerMode;
         public float playerHalfLength;
+        /// <summary>The ridden vehicle's heading (flat unit vector) or zero: with it the player is a segment of +-playerHalfLength along it
+        /// (so a crossing or angled bike's wheels count, not only its centre); zero = a circle at `player` (review R1 #8).</summary>
+        public Vector3 playerFwd;
         float gapRiderLat;              // last PlayerGap hit: the player's sideways offset from the lane centre (m, + = left)
         public int ActiveCount { get; private set; }
         public float time;
@@ -745,6 +748,13 @@ namespace Iwatsuki
                 G.Eval(k, s, ref hint, out p, out dir);
                 p += Left(dir) * f.lateral;
                 float dx = player.x - p.x, dz = player.z - p.z;
+                bool seg = playerMode != TlPlayerMode.Walking && playerHalfLength > 0f && playerFwd.x * playerFwd.x + playerFwd.z * playerFwd.z > 0.5f;
+                if (seg)
+                {
+                    // nearest point of the bike's centre line to the path sample
+                    float t = Mathf.Clamp(-(dx * playerFwd.x + dz * playerFwd.z), -playerHalfLength, playerHalfLength);
+                    dx += playerFwd.x * t; dz += playerFwd.z * t;
+                }
                 if (walked >= f.Half * 0.5f && dx * dx + dz * dz < r2)
                 {
                     var lf = Left(dir);
@@ -756,7 +766,7 @@ namespace Iwatsuki
                         if (sp > MovingLeaderMin && (playerVel.x * dir.x + playerVel.z * dir.z) / sp > MovingLeaderCos)
                         {
                             vl = playerVel.x * dir.x + playerVel.z * dir.z;
-                            back = playerHalfLength;                       // the rear wheel is what the car follows
+                            back = seg ? 0f : playerHalfLength;            // the rear wheel is what the car follows (the segment hit is already at it)
                         }
                     }
                     return Mathf.Max(0f, walked - f.Half - PlayerClear - back);

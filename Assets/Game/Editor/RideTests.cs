@@ -58,7 +58,7 @@ namespace Game.EditorTools
             // a pen at x = -10, z = -30: walls left, right and behind a bike facing +z
             Box("PenL", new Vector3(-10.75f, 1f, -30f), new Vector3(0.2f, 2f, 4f));
             Box("PenR", new Vector3(-9.25f, 1f, -30f), new Vector3(0.2f, 2f, 4f));
-            Box("PenB", new Vector3(-10f, 1f, -31.6f), new Vector3(1.6f, 2f, 0.2f));
+            Box("PenB", new Vector3(-10f, 1f, -30.75f), new Vector3(1.6f, 2f, 0.2f));   // blocks the "behind" spot (origin - 1.3 m) too
             b.bike.Park(new Vector3(-35f, 0f, -20f), 90f);
             Physics.SyncTransforms();
             return b;
@@ -261,6 +261,7 @@ namespace Game.EditorTools
         {
             var r = b.rider; var bike = b.bike; var p = b.rig.player; var c = BikeContent.Current;
             if (r.Active) r.ForceDismount(null, true);
+            bool lockOnPark0 = bike.lockOnPark; bike.lockOnPark = true;
             bike.SetCondition(BikeCondition.Ok);
             bike.Park(new Vector3(0f, 0f, -20f), 90f); Physics.SyncTransforms();
             p.Teleport(new Vector3(0f, 0f, -21f), 0f, 0f);
@@ -315,6 +316,7 @@ namespace Game.EditorTools
             var prof = BikeDevCommands.Run("bike", "profile mamachari_assist");
             bool assist = bike.profileId == "mamachari_assist";
             BikeDevCommands.Run("bike", "profile mamachari");
+            bike.lockOnPark = lockOnPark0;
             Check("console: bike state, condition and profile commands work; other verbs are not taken",
                 st != null && st.Length == 2 && st[0].StartsWith("bike: on foot") && chain && assist && bike.condition == BikeCondition.Ok
                 && BikeDevCommands.Run("beats", "") == null, st != null ? st[0] : "null");
@@ -323,7 +325,7 @@ namespace Game.EditorTools
         static void TestMountDismount(Bench b)
         {
             var r = b.rider; var bike = b.bike; var p = b.rig.player; var root = b.rig.game;
-            bike.HookSaves();
+            bike.HookSaves(); bike.HookReset();
             // mount needs room, a lowered phone, no crouch
             bike.Park(new Vector3(0f, 0f, -20f), 90f); Physics.SyncTransforms();
             p.Teleport(new Vector3(0f, 0f, -21f), 0f, 0f);
@@ -356,6 +358,7 @@ namespace Game.EditorTools
             // too fast to get off
             SetSpeed(r, 3f);
             Check("dismount: refused above 1.5 m/s", r.TryDismount() == BikeContent.Current.promptSlowDown, "3 m/s");
+            p.Tick(0.02f);                                                       // one ride frame sets the pocket gate
             Check("phone: pocketed while the bike moves", !root.PhoneAllowed || Mathf.Abs(r.Speed) < 0.05f, root.PhoneAllowed);
             SetSpeed(r, 0f);
             // free side: left first
@@ -530,6 +533,7 @@ namespace Game.EditorTools
                 case 6:   // phone: Tab while moving brakes, then the phone comes up
                     if (phaseT < 3f) break;
                     PlayCheck("phone: pocketed while moving", !root.PhoneAllowed, root.PhoneAllowed);
+                    Ride(r, 0f, 0f, 0f, false);                                   // let go of the pedal (pedalling would put the phone away)
                     r.RequestPhone();
                     phase = 7; phaseT = 0f; break;
                 case 7:
