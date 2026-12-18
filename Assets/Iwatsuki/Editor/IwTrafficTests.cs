@@ -305,7 +305,10 @@ namespace Iwatsuki.EditorTools
             Check("rider: stops behind a standing rider (speed < 0.05, gap > 0.15 m)", f.v < 0.05f && stopGap > 0.15f, "speed " + f.v.ToString("0.00") + ", gap " + stopGap.ToString("0.00"));
             Check("rider: horn at most once for a standing rider (after 6 s)", horns <= 1, horns + " taps");
             // walking mode is unchanged: the same rider position with Walking and a velocity is still a stopped leader
-            sim.playerMode = TlPlayerMode.Walking; sim.playerVel = d * rv;
+            // (settle as a walker first: a walker is a circle, a rider a 1.8 m segment, so the stop point differs by about 0.9 m; R2 #2)
+            sim.playerMode = TlPlayerMode.Walking; sim.playerVel = Vector3.zero;
+            for (int step = 0; step < 4f / Dt; step++) sim.Step(Dt);
+            sim.playerVel = d * rv;
             float s1 = f.s;
             for (int step = 0; step < 2f / Dt; step++) sim.Step(Dt);
             Check("rider: Walking mode ignores the velocity (stopped leader)", f.s - s1 < 0.3f, "moved " + (f.s - s1).ToString("0.00") + " m");

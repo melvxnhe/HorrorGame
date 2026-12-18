@@ -40,8 +40,8 @@ namespace Iwatsuki
         public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
         public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 6f, HornCooldown = 10f;
         public const float MovingLeaderMin = 0.5f, MovingLeaderCos = 0.819f;     // 0.5 m/s, cos 35 deg (BK-6)
-        // passing a rider (Design/Bike BUILD_PROMPT 8.4, BK-14): only on car lanes (>= 5.5 m roads, TL-5), rider at least 0.6 m left of
-        // the lane centre, 10 m or more before the lane end, nothing coming the other way within 35 m; swing 0.5 m, at most rider + 3 m/s
+        // passing a rider (Design/Bike BUILD_PROMPT 8.4, BK-14): only on car lanes (>= 5.5 m roads, TL-5), rider far enough left that
+        // the 0.5 m swing clears them (at least 0.6 m, about 0.96 m for a kei car), 10 m or more before the lane end, nothing coming the other way within 35 m; swing 0.5 m, at most rider + 3 m/s
         public const float PassRiderLat = 0.6f, PassEndClear = 10f, PassOncoming = 35f, PassSpeedMargin = 3f, PassSwing = -0.5f;
         public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
 
@@ -454,7 +454,8 @@ namespace Iwatsuki
                     hard = Mathf.Min(hard, pg + pvl * dt);
                     // a slow rider ahead on a wide lane: pass like an AI two-wheeler, only where it is safe (BK-6, BK-14)
                     if (pvl > 0f && !f.spec.twoWheeler && g.box == TlBox.Car && !g.connector && pvl < v0 - 1f
-                        && gapRiderLat >= PassRiderLat && toEnd > f.Half + PassEndClear && !Oncoming(f, PassOncoming))
+                        && gapRiderLat >= Mathf.Max(PassRiderLat, f.spec.halfWidth + playerRadius + 0.35f + PassSwing + 0.05f)   // the swing must clear them (R2 #4)
+                        && toEnd > f.Half + PassEndClear && !Oncoming(f, PassOncoming))
                         f.passingPlayer = true;
                     bool riderStands = playerMode == TlPlayerMode.Walking || new Vector2(playerVel.x, playerVel.z).sqrMagnitude < MovingLeaderMin * MovingLeaderMin;
                     if (f.v < 0.5f && riderStands) f.blockedByPlayer += dt; else if (!riderStands) f.blockedByPlayer = 0f;
@@ -464,9 +465,10 @@ namespace Iwatsuki
                 // overtaking the rider: swing out and pass no faster than rider + 3 m/s until the car is clear ahead
                 if (f.passingPlayer)
                 {
-                    float along, side;
+                    float along = 0f, side = 0f;
                     bool near = playerMode != TlPlayerMode.Walking && RiderRelative(f, out along, out side)
                                 && along > -(f.Half + 2.5f) && along < f.Half + 12f && Mathf.Abs(side) < 3f;
+                    if (near && along > f.Half && Oncoming(f, PassOncoming)) near = false;   // still behind and something comes: give up the pass (R2 #4)
                     if (near && !g.connector)
                     {
                         f.swingTarget = PassSwing;

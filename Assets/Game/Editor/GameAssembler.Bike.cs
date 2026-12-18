@@ -50,6 +50,9 @@ namespace Game.EditorTools
                     && bike.rig.thigh.Length == 2 && bike.riderLegs.Length == 6, bike.riderLegs.Length + " rider renderers");
                 c.Check("bike: model orientation (front wheel ahead of the origin)", bike.rig != null && bike.rig.wheels.Length == 2
                     && bike.transform.InverseTransformPoint(bike.rig.wheels[0].position).z > 0.4f, bike.rig != null && bike.rig.wheels.Length > 0 ? bike.transform.InverseTransformPoint(bike.rig.wheels[0].position).ToString("0.00") : "-");
+                c.Check("bike: left leg on the left (thigh L pivot x < 0)", bike.rig != null && bike.rig.thigh.Length == 2
+                    && bike.transform.InverseTransformPoint(bike.rig.thigh[0].position).x < 0f,
+                    bike.rig != null && bike.rig.thigh.Length > 0 ? bike.transform.InverseTransformPoint(bike.rig.thigh[0].position).x.ToString("0.00") : "-");   // review R2 #12
             }
             Physics.SyncTransforms();
             int zones = BuildZones(bike.transform.parent, content);

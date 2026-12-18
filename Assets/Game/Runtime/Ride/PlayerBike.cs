@@ -115,7 +115,7 @@ namespace Game
                 var r = p != null ? p.GetComponent<BikeRider>() : null;
                 if (r != null && !Hidden) { locked = false; holdToUse = false; r.Mount(this, true); }
             }
-            else if (wasOn && p != null) p.Teleport(d.playerPos, d.playerYaw, d.playerPitch);   // the forced dismount moved the player: back to the saved spot (R1 #3)
+            else if (wasOn && p != null) { p.Teleport(d.playerPos, d.playerYaw, d.playerPitch); if (d.crouched) p.SetCrouched(true, true); }   // the forced dismount moved the player: back to the saved spot (R1 #3)
         }
 
         public void Init()
@@ -179,6 +179,9 @@ namespace Game
             if (!p) { RollSpeed = 0f; if (lockOnPark) locked = true; holdToUse = locked; }
         }
 
+        /// <summary>Legs and forearms on / off (hidden at the start of getting off, so they never pass through the camera).</summary>
+        public void SetRiderPartsVisible(bool on) { SetRiderVisible(on); }
+
         void SetRiderVisible(bool riding)
         {
             for (int i = 0; i < riderBody.Length; i++) if (riderBody[i] != null) riderBody[i].enabled = false;
@@ -207,7 +210,7 @@ namespace Game
             bool hide = Hidden;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) if (!IsRider(r)) r.enabled = !hide;
             for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = !hide && !Ridden;
-            if (c == BikeCondition.Moved) { if (pusher != null) pusher.StopPush(); if (Ridden) rider.ForceDismount(null, true); Park(new Vector3(movedTo.x, movedTo.y, movedTo.z), movedTo.w); }
+            if (c == BikeCondition.Moved) { if (pusher != null) pusher.StopPush(); if (Ridden) rider.ForceDismount(null, true); Park(GroundAt(new Vector3(movedTo.x, movedTo.y, movedTo.z)), movedTo.w); }
             if (hide && Ridden) rider.ForceDismount(null, true);
             if (hide && pusher != null) pusher.StopPush();
             if (c == BikeCondition.Ok && pusher != null) pusher.StopPush();
@@ -276,9 +279,9 @@ namespace Game
             if (b == null || !b.placed) { if (Ridden) rider.ForceDismount(null, true); PlaceAtSpot(homeSpot); locked = true; SetCondition(BikeCondition.Ok); holdToUse = locked; return; }
             if (!string.IsNullOrEmpty(b.profile)) profileId = b.profile;
             if (Ridden && !b.riding) rider.ForceDismount(null, true);
-            Park(b.pos, b.yaw);
             locked = b.locked; holdToUse = locked;
             SetCondition((BikeCondition)Mathf.Clamp(b.condition, 0, 5));
+            Park(b.pos, b.yaw);                                          // after SetCondition: Moved would park at movedTo (R2 #1)
         }
     }
 }

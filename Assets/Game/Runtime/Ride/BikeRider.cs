@@ -43,7 +43,7 @@ namespace Game
         float v, steer, heading, lean, lookYaw, pitch, lookIdle, joltT = 99f, slopeSin, still, trans, promptT;
         bool zoneStop, phoneWanted, pedalling, forced;
         string promptText, zoneReason;
-        Vector3 fromFeet, toFeet, parkOrigin;
+        Vector3 fromFeet, toFeet, parkOrigin, dismountFrom;
         float fromEye, toEye, fromYaw, toYaw, fromLook, fromPitch;
         static readonly Collider[] overlap = new Collider[16];
 
@@ -179,9 +179,9 @@ namespace Game
                 if (z != null && z.Contains(origin + Vector3.up * 0.5f)) origin = z.NearestOutside(origin, 1.2f);
             }
             // park with the front-wheel probe outside every no-ride zone, so the next ride does not stop at once (review R1 #2)
-            for (int k = 0; k < 12 && NoRideZone.NoRideAt(origin + hfwd * (0.9f + prof.probeRadius) + Vector3.up * 0.5f); k++) origin -= hfwd * 0.25f;
+            origin = PushBack(origin, hfwd, ignoreB);
             bool parked = RideParking.Find(ref origin, heading, transform, ignoreB);
-            for (int k = 0; k < 12 && NoRideZone.NoRideAt(origin + hfwd * (0.9f + prof.probeRadius) + Vector3.up * 0.5f); k++) origin -= hfwd * 0.25f;
+            origin = PushBack(origin, hfwd, ignoreB);
             if (!parked && !force) return c.promptCantPark;
             Vector3 fwd = Quaternion.Euler(0f, heading, 0f) * Vector3.forward, right = Quaternion.Euler(0f, heading, 0f) * Vector3.right;
             Vector3 seat = origin - fwd * prof.seatBack;
@@ -199,7 +199,8 @@ namespace Game
                 foot = seat - right * 0.65f;                                     // forced: stand beside it anyway
             }
             parkOrigin = origin;
-            if (bike != null) bike.Park(origin, heading);
+            dismountFrom = bike != null ? bike.transform.position : origin;
+            if (bike != null) bike.SetRiderPartsVisible(false);                // legs and forearms off before the bike slides to its spot (R2 #3)
             v = 0f; steer = 0f; lean = 0f;
             fromFeet = transform.position; toFeet = foot;
             fromEye = player.EyeHeightNow; toEye = player.eyeHeight;
@@ -231,7 +232,7 @@ namespace Game
         /// <summary>GamePlayer.Teleport while on the bike: the bike comes along, standing still, facing the new yaw.</summary>
         public void OnTeleported(float yawDegrees)
         {
-            if (state == RideState.Mounting || state == RideState.Dismounting) { if (state == RideState.Mounting) { state = RideState.Riding; } else { toFeet = transform.position; FinishDismount(); return; } }
+            if (state == RideState.Mounting || state == RideState.Dismounting) { if (state == RideState.Mounting) { state = RideState.Riding; } else { toFeet = transform.position; heading = yawDegrees; lookYaw = 0f; FinishDismount(); return; } }
             heading = yawDegrees; v = 0f; steer = 0f; lean = 0f; lookYaw = 0f; zoneStop = false;
             if (prof != null) pitch = Mathf.Clamp(player.Pitch, -prof.pitchUp, prof.pitchDown);
             ApplyPose(0f);
@@ -276,7 +277,12 @@ namespace Game
             var b = pushed;
             pushed = null;
             if (player != null) player.moveCap = 0f;
-            if (b == null) return;
+            if (b == null)
+            {
+                if (interactor != null) interactor.SetRidePrompt(null, false);
+                var h0 = PushChanged; if (h0 != null) h0(false);
+                return;
+            }
             Vector3 at = b.transform.position; float yaw = b.Yaw;
             if (!b.Hidden)
             {
@@ -296,7 +302,7 @@ namespace Game
                 promptT -= dt;
                 if (promptT <= 0f) { promptText = null; if (interactor != null && !Pushing) interactor.SetRidePrompt(null, false); }
             }
-            if (pushed == null) return;
+            if (pushed == null) { if (!ReferenceEquals(pushed, null)) StopPush(); return; }   // the bike was destroyed (R2 #9)
             if (GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame() && !GameRoot.InputConsumedThisFrame
                 && (interactor == null || interactor.Current == null) && (GameRoot.I == null || GameRoot.I.InteractAllowed))
             { StopPush(); return; }
@@ -359,10 +365,11 @@ namespace Game
             else
             {
                 player.RidePose(heading, fromLook, fromPitch, 0f);
+                if (bike != null) bike.Park(Vector3.Lerp(dismountFrom, parkOrigin, u), heading);   // the bike rolls to its spot with the rider (R2 #3)
                 if (trans >= 1f) FinishDismount();
             }
             player.RideMove(Vector3.zero, 0f);
-            Iwatsuki.IwTrafficSystem.SetPlayerMotion(mounting ? ParkedOrigin : parkOrigin, Vector3.zero, Iwatsuki.TlPlayerMode.Riding, HeadingDir);   // standing while getting on / off (R1 #9)
+            Iwatsuki.IwTrafficSystem.SetPlayerMotion(mounting && bike != null ? bike.transform.position : parkOrigin, Vector3.zero, Iwatsuki.TlPlayerMode.Riding, HeadingDir);   // standing while getting on / off (R1 #9)
         }
 
         void Ride(float dt, bool lookOk, bool moveOk)
@@ -387,6 +394,7 @@ namespace Game
                     if (GameInput.RideBell != null && GameInput.RideBell.WasPressedThisFrame()) { var hb = BellRung; if (hb != null) hb(transform.position); }
                 }
             }
+            if (!moveOk) { pedal = 0f; brake = 1f; }                             // movement blocked (console, a modal): brake to a stop (R2 #8)
             if (prof.Throttle) hard = false;
             if (phoneUp && pedal > 0.1f && root != null) { root.SetPhone(PhoneState.Down); phoneUp = false; }     // pedalling puts the phone away
             if (phoneUp) { pedal = 0f; brake = Mathf.Max(brake, 1f); }                                           // phone in hand: standing still
@@ -420,7 +428,7 @@ namespace Game
             if (zoneStop) v = Mathf.MoveTowards(v, 0f, Mathf.Max(Mathf.Abs(v0) / 0.3f, 2f) * dt);
             else v = RideMath.StepSpeed(prof, v, pedal, hard, brake, slopeSin, dt, chainOn);
             if (cond == BikeCondition.Flat && v > prof.flatMaxSpeed) v = prof.flatMaxSpeed;
-            if ((phoneUp || phoneWanted) && v < 0f) v = 0f;                     // braking for the phone never walks the bike back (review R1 #1)
+            if ((phoneUp || phoneWanted || !moveOk) && v < 0f) v = 0f;                     // braking for the phone never walks the bike back (review R1 #1)
             steer = RideMath.StepSteer(prof, steer, steerIn, v, dt);
             float yawRate = RideMath.YawRate(prof, v, steer);
             heading = Mathf.Repeat(heading + yawRate * dt, 360f);
@@ -544,6 +552,19 @@ namespace Game
         }
 
         /// <summary>True when a standing capsule (1.8 m, radius r) at feet touches no solid collider other than the player and `ignore`.</summary>
+        // steps the parking spot back until the front-wheel probe is outside every no-ride zone; each 0.25 m step must be free of
+        // walls and cars, else it stops where it is (review R2 #6)
+        Vector3 PushBack(Vector3 origin, Vector3 hfwd, Transform ignoreB)
+        {
+            for (int k = 0; k < 12 && NoRideZone.NoRideAt(origin + hfwd * (0.9f + prof.probeRadius) + Vector3.up * 0.5f); k++)
+            {
+                Vector3 next = origin - hfwd * 0.25f;
+                if (!RideParking.Clear(origin, next, transform, ignoreB)) break;
+                origin = next;
+            }
+            return origin;
+        }
+
         bool StandFree(Vector3 feet, float r, Transform ignore)
         {
             Vector3 a = feet + Vector3.up * (r + 0.05f), b = feet + Vector3.up * (1.8f - r);
