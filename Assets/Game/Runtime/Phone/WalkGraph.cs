@@ -172,7 +172,7 @@ namespace Game
     }
 
     /// <summary>Turn-by-turn reading of a route polyline (RP R4): remaining metres from the player's projection onto the route,
-    /// walking minutes at 80 m per minute (徒歩1分 = 80 m), the next turn in English, the distance off the route.</summary>
+    /// walking minutes at 80 m per minute (the Japanese 1-minute walk = 80 m), the next turn in English, the distance off the route.</summary>
     public static class RouteGuide
     {
         public const float MetresPerMinute = 80f;
@@ -201,11 +201,11 @@ namespace Game
 
         public static int WalkMinutes(float metres) { return Mathf.Max(1, Mathf.CeilToInt(metres / MetresPerMinute)); }
 
-        /// <summary>"残り 240 m · 徒歩 3分" (RP R4).</summary>
+        /// <summary>"240 m · 3 min walk" (RP R4; English per C-52).</summary>
         public static string RemainingText(float metres)
         {
             int m = Mathf.Max(0, Mathf.RoundToInt(metres / 10f) * 10);
-            return "残り " + m + " m · 徒歩 " + WalkMinutes(metres) + "分";
+            return m + " m · " + WalkMinutes(metres) + " min walk";
         }
 
         /// <summary>Next instruction after the player's position: a turn sharper than 35 degrees, a crossing, or the arrival.</summary>

@@ -80,9 +80,9 @@ namespace Game
             // ---- apps area (between status bar and dock)
             var appsRt = GameUi.Rect("Apps", scr);
             GameUi.Stretch(appsRt, 0f, PhoneStyle.DockH, 0f, PhoneStyle.StatusH);
-            var msg = BuildApp<MessengerApp>(appsRt, "Messenger", "messages", "ことづて");
-            var feed = BuildApp<FeedApp>(appsRt, "Feed", "feed", "スキマ");
-            var map = BuildApp<MapApp>(appsRt, "Map", "map", "みちしるべ");
+            var msg = BuildApp<MessengerApp>(appsRt, "Messenger", "messages", MessengerApp.AppTitle);
+            var feed = BuildApp<FeedApp>(appsRt, "Feed", "feed", FeedApp.AppTitle);
+            var map = BuildApp<MapApp>(appsRt, "Map", "map", "Michishirube");
             MessengerApp.BuildUi(msg, skin);
             FeedApp.BuildUi(feed, skin);
             MapApp.BuildUi(map, skin);
@@ -118,10 +118,10 @@ namespace Game
             GameUi.Place(carrier.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-144f, 0f), new Vector2(90f, 24f));
             pc.carrierText = carrier;
 
-            // ---- dock with lettermark icons (our own marks: こ / ス / み)
+            // ---- dock with lettermark icons (our own marks: K / S / M; phone text is English, C-52)
             var dock = GameUi.BottomStrip(GameUi.Rect("Dock", scr), 0f, PhoneStyle.DockH);
             var dockBg = GameUi.Image("Bg", dock, null, PhoneStyle.DockBg); GameUi.Stretch(dockBg.rectTransform);
-            string[] letters = { "こ", "ス", "み" };
+            string[] letters = { "K", "S", "M" };
             Color[] bg = { PhoneStyle.MsgAccent, Color.black, PhoneStyle.MapAccent };
             Color[] fg = { Color.white, PhoneStyle.SkAccent, Color.white };
             var buttons = new Button[3]; var icons = new Image[3];
