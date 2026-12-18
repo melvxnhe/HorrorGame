@@ -13,6 +13,8 @@ namespace Game.EditorTools
     {
         public const string BikeJsonPath = "Assets/Game/Content/bike.json";
         public const string BikePrefabPath = "Assets/Iwatsuki/Generated/Traffic/Veh_Bicycle.prefab";
+        public const string BikeAudioDir = "Assets/Game/Audio/Bike";
+        public const string BikePresetPath = "Assets/FtfAudio/Presets/Sources/FtfSource_Prop3D.asset";
 
         static partial void StepBike(Ctx c)
         {
@@ -45,6 +47,8 @@ namespace Game.EditorTools
             }
             var rack = content.Spot("cafe_rack");
             if (rack != null) c.Check("bike: café rack spot outside every no-ride zone", !NoRideZone.NoRideAt(new Vector3(rack.x, 0.5f, rack.z)), rack.x + ", " + rack.z);
+            var au = WireBikeAudio(bike);
+            c.Check("bike: BikeAudio wired (12 own clips + traffic freewheel and bell, Prop3D preset)", au.Missing() == 0, au.Missing() + " clips missing");
             c.Log("bike: Veh_Bicycle stand-in at " + bike.transform.position.ToString("0.00") + ", " + zones + " zones, profile " + bike.profileId);
         }
 
@@ -91,6 +95,23 @@ namespace Game.EditorTools
             foreach (var r in bike.riderBody) r.enabled = false;
             foreach (var r in bike.riderLegs) r.enabled = false;
             return bike;
+        }
+
+        /// <summary>BikeAudio on the bike with its clips (own synthesis from Tools/bike_audio/bike_audio.py; freewheel and bell reuse the
+        /// traffic clips, CC0, already in CREDITS) and the Prop3D source preset. Public for the tests.</summary>
+        public static BikeAudio WireBikeAudio(PlayerBike bike)
+        {
+            var a = bike.GetComponent<BikeAudio>();
+            if (a == null) a = bike.gameObject.AddComponent<BikeAudio>();
+            a.bike = bike;
+            a.preset = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(BikePresetPath);
+            System.Func<string, AudioClip> L = n => AssetDatabase.LoadAssetAtPath<AudioClip>(BikeAudioDir + "/" + n + ".wav");
+            a.tyreAsphalt = L("Bike_Tyre_Asphalt"); a.tyreGrass = L("Bike_Tyre_Grass"); a.chain = L("Bike_Chain"); a.wind = L("Bike_Wind");
+            a.brakeSqueal = L("Bike_Brake_Squeal"); a.brakeRub = L("Bike_Brake_Rub"); a.flatFlap = L("Bike_Flat_Flap"); a.chainRattle = L("Bike_Chain_Rattle");
+            a.standUp = L("Bike_Stand_Up"); a.standDown = L("Bike_Stand_Down"); a.lockClick = L("Bike_Lock"); a.basketRattle = L("Bike_Basket_Rattle");
+            a.freewheel = AssetDatabase.LoadAssetAtPath<AudioClip>(Iwatsuki.EditorTools.IwWorldBuilder.TrafficAudioDir + "/Traffic_Freewheel.wav");
+            a.bell = AssetDatabase.LoadAssetAtPath<AudioClip>(Iwatsuki.EditorTools.IwWorldBuilder.TrafficAudioDir + "/Traffic_Bell.wav");
+            return a;
         }
 
         /// <summary>One NoRideZone per bike.json zone under parent/Zones. Returns the count.</summary>

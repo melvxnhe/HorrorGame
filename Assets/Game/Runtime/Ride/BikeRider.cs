@@ -56,6 +56,10 @@ namespace Game
         public float Steer { get { return steer; } }
         public float LookYaw { get { return lookYaw; } }
         public bool FootDown { get { return state == RideState.Riding && still >= 3f; } }
+        /// <summary>The rider pedals this frame (chain sound, crank).</summary>
+        public bool Pedalling { get { return state == RideState.Riding && pedalling; } }
+        /// <summary>Brake input of this frame, 0..1 (brake sounds).</summary>
+        public float BrakeInput { get; private set; }
         public RideProfile Profile { get { return prof; } }
         /// <summary>The bike's origin (between the wheels) for the current rider position.</summary>
         public Vector3 ParkedOrigin { get { return transform.position + HeadingDir * (prof != null ? prof.seatBack : 0.15f); } }
@@ -65,6 +69,10 @@ namespace Game
         public static event Action<Vector3> BellRung;
         /// <summary>The player got on (true) or off (false).</summary>
         public static event Action<bool> RideChanged;
+        /// <summary>A kerb climb or a knock (the camera jolt started): basket rattle, story.</summary>
+        public static event Action Jolted;
+        /// <summary>A hard stop against something at speed (> 2.5 m/s): a near miss or a crash for audio and the story (B4).</summary>
+        public static event Action<Vector3, float> HardStop;
 
         void Awake() { Init(); }
         void Init()
@@ -307,7 +315,7 @@ namespace Game
             fwd = HeadingDir;
 
             // ---- front wheel: a wall or a car ahead stops the bike
-            if (v > 0.05f && FrontBlocked(fwd)) { if (v > 1.5f) joltT = 0f; v = 0f; }
+            if (v > 0.05f && FrontBlocked(fwd)) { if (v > 1.5f) Jolt(); if (v > 2.5f) RaiseHardStop(v); v = 0f; }
 
             // ---- move
             Vector3 before = transform.position;
@@ -317,13 +325,15 @@ namespace Game
             float along = Vector3.Dot(flat, fwd);
             if (dt > 0f && Mathf.Abs(v) > 0.3f && Mathf.Abs(along) < Mathf.Abs(v) * dt * 0.35f)
             {
-                if (Mathf.Abs(v) > 1.5f) joltT = 0f;                          // ran into something: stop with a jolt
+                if (Mathf.Abs(v) > 1.5f) Jolt();                              // ran into something: stop with a jolt
+                if (Mathf.Abs(v) > 2.5f) RaiseHardStop(Mathf.Abs(v));
                 v = along / dt;
             }
             float ds = flat.magnitude;
-            if (moved.y > 0.05f && ds < 0.6f) joltT = 0f;                    // climbed a kerb
+            if (moved.y > 0.05f && ds < 0.6f) Jolt();                        // climbed a kerb
             else if (ds > 0.005f) slopeSin = RideMath.Smooth(slopeSin, Mathf.Clamp(moved.y / ds, -0.4f, 0.4f), 0.3f, dt);
             pedalling = pedal > 0.05f && chainOn && v > 0.05f;
+            BrakeInput = zoneStop ? 1f : brake;
 
             // ---- lean, camera, bike
             lean = RideMath.Smooth(lean, RideMath.LeanTarget(prof, v, yawRate), prof.leanTau, dt);
@@ -362,6 +372,9 @@ namespace Game
                 else interactor.SetRidePrompt(null, false);
             }
         }
+
+        void Jolt() { if (joltT > 0.1f) { joltT = 0f; var h = Jolted; if (h != null) h(); } }
+        void RaiseHardStop(float speed) { var h = HardStop; if (h != null) h(transform.position, speed); }
 
         bool phoneRequested;
         /// <summary>The phone key while riding (tests and scripts): brakes to a stop first when moving, then the phone comes up.</summary>
