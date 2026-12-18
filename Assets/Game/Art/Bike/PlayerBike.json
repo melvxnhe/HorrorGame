@@ -1,0 +1,244 @@
+{
+ "bellLever": [
+  -0.225,
+  1.06,
+  0.3
+ ],
+ "crank": {
+  "length": 0.17,
+  "pos": [
+   -0.0,
+   0.29,
+   -0.06
+  ]
+ },
+ "eye": [
+  -0.0,
+  1.52,
+  -0.15
+ ],
+ "forearms": {
+  "L": [
+   -0.25,
+   1.14,
+   -0.02
+  ],
+  "R": [
+   0.25,
+   1.14,
+   -0.02
+  ]
+ },
+ "height": 1.12,
+ "legs": {
+  "L": {
+   "hip": [
+    -0.1,
+    0.97,
+    -0.28
+   ],
+   "pedalX": -0.14
+  },
+  "R": {
+   "hip": [
+    0.1,
+    0.97,
+    -0.28
+   ],
+   "pedalX": 0.14
+  }
+ },
+ "length": 1.86,
+ "lens": {
+  "name": "LampLens_LOD0",
+  "onEmission": [
+   1.8,
+   1.7,
+   1.45
+  ],
+  "pos": [
+   -0.0,
+   0.62,
+   0.644
+  ]
+ },
+ "levers": {
+  "L": [
+   -0.285,
+   1.03,
+   0.205
+  ],
+  "R": [
+   0.285,
+   1.03,
+   0.205
+  ],
+  "axis": [
+   0,
+   1,
+   0
+  ],
+  "note": "pull = rotate about vehicle up: left lever by -pullDeg, right by +pullDeg (toward the grip)",
+  "pullDeg": 14.0
+ },
+ "materials": {
+  "IW_BK_Bell": {
+   "color": [
+    0.62,
+    0.6,
+    0.52
+   ],
+   "metallic": 0.9,
+   "smoothness": 0.8
+  },
+  "IW_BK_Dark": {
+   "color": [
+    0.035,
+    0.035,
+    0.04
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  },
+  "IW_BK_Frame": {
+   "color": [
+    0.7,
+    0.69,
+    0.62
+   ],
+   "metallic": 0.25,
+   "smoothness": 0.55
+  },
+  "IW_BK_LampBody": {
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metallic": 0.1,
+   "smoothness": 0.5
+  },
+  "IW_BK_LampLens": {
+   "color": [
+    0.55,
+    0.55,
+    0.5
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.85
+  },
+  "IW_BK_Lock": {
+   "color": [
+    0.08,
+    0.08,
+    0.09
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.6
+  },
+  "IW_BK_Metal": {
+   "color": [
+    0.58,
+    0.59,
+    0.6
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.7
+  },
+  "IW_BK_Pants": {
+   "color": [
+    0.12,
+    0.13,
+    0.16
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15
+  },
+  "IW_BK_Reflector": {
+   "color": [
+    0.45,
+    0.03,
+    0.02
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8
+  },
+  "IW_BK_Seat": {
+   "color": [
+    0.06,
+    0.055,
+    0.05
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4
+  },
+  "IW_BK_Shoe": {
+   "color": [
+    0.09,
+    0.09,
+    0.09
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  },
+  "IW_BK_Skin": {
+   "color": [
+    0.72,
+    0.56,
+    0.45
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  }
+ },
+ "nearestFirstPerson": 0.379,
+ "note": "Tools/world/bike/bike_build.py: the player's mamachari. Vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
+ "shin": 0.45999999999999996,
+ "stand": {
+  "name": "Stand_LOD0",
+  "pos": [
+   -0.0,
+   0.303,
+   -0.51
+  ],
+  "upDeg": -105.0
+ },
+ "steer": {
+  "axis": [
+   -0.0,
+   0.9701,
+   -0.2425
+  ],
+  "name": "Steer_LOD0",
+  "pos": [
+   -0.0,
+   0.75,
+   0.47
+  ]
+ },
+ "thigh": 0.44,
+ "tris": 4177,
+ "wheelRadius": 0.343,
+ "wheelbase": 1.08,
+ "wheels": [
+  {
+   "front": true,
+   "name": "WheelF_LOD0",
+   "pos": [
+    0,
+    0.343,
+    0.54
+   ]
+  },
+  {
+   "front": false,
+   "name": "WheelR_LOD0",
+   "pos": [
+    0,
+    0.343,
+    -0.54
+   ]
+  }
+ ],
+ "width": 0.6
+}
