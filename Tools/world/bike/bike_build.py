@@ -1,4 +1,4 @@
-"""bike_build.py - the player's mamachari (Design/Bike/BUILD_PROMPT.md 8.1, DECISIONS BK-12).
+"""bike_build.py - the player's mamachari (Design/Bike/BUILD_PROMPT.md 8.1, DECISIONS BK-8).
 
 Run:  /home/user/bpyvenv/bin/python Tools/world/bike/bike_build.py          (a few seconds)
 
@@ -7,7 +7,7 @@ Writes Assets/Game/Art/Bike/:
                      Frame_LOD0      frame, saddle, carrier, chain guard, rear mudguard, ring lock, rear reflector
                      Steer_LOD0      fork, front mudguard, stem, swept-back bar, grips, bell body, basket, lamp housing
                                      (origin on the steering axis at the bottom of the head tube; turns about "steerAxis")
-                     LampLens_LOD0   the lamp lens alone (its own material, the run-time swaps Off / On; no Light, BK-13)
+                     LampLens_LOD0   the lamp lens alone (its own material, the run-time swaps Off / On; no Light, BK-4)
                      LeverL_LOD0 / LeverR_LOD0   brake levers (origin on the lever pivot; the run-time pulls them about "leverAxis")
                      BellLever_LOD0  the bell's thumb lever (left grip)
                      WheelF_LOD0 / WheelR_LOD0   27 in wheels (origin on the axle)

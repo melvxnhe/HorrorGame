@@ -1,5 +1,5 @@
 // BikeViewmodel.cs  -  the moving parts of the player's mamachari that the rider sees (Design/Bike/BUILD_PROMPT.md 8.2 and 8.3;
-// DECISIONS BK-12, BK-13). Everything here is the world bike itself, not a separate first-person copy: from the eye (1.52 m, 0.15 m
+// DECISIONS BK-8, BK-4). Everything here is the world bike itself, not a separate first-person copy: from the eye (1.52 m, 0.15 m
 // behind the bike origin) the nearest first-person vertex is 0.379 m away with the bar turned 35 deg (Tools/world/bike/bike_build.py
 // checks it on every build), so the camera's 0.3 m near plane never cuts the bar, the hands or the basket.
 //   steer     the bar, fork, front wheel, basket, lamp and the forearms turn about the head-tube axis by the rider's steer angle
@@ -8,7 +8,7 @@
 //   stand     the centre stand folds up while ridden, down when parked (0.25 s)
 //   lamp      hub-dynamo auto light: lit only while the wheel turns (> 0.5 m/s) and it is dark (town clock 18:20 - 05:00, the traffic
 //             headlight window); lit = the lens material swaps to the emissive one and an additive road-glow patch shows ahead.
-//             No Light component (report §10.3 step 13: no flashlight; BK-13).
+//             No Light component (report §10.3 step 13: no flashlight; BK-4).
 // No allocation per frame; wired by GameAssembler.Bike (generator code only).
 using Iwatsuki;
 using UnityEngine;
