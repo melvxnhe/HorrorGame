@@ -89,13 +89,15 @@ namespace Game
             if (bike == null) return;
             var r = bike.Rider;
             bool ridden = r != null && r.Riding;
-            float v = ridden ? Mathf.Abs(r.Speed) : 0f;
+            bool rolling = ridden || bike.Pushed;                       // pushing (BK-16): tyre, freewheel ticks, flap, rattle
+            float v = ridden ? Mathf.Abs(r.Speed) : bike.Pushed ? bike.RollSpeed : 0f;
             var cond = bike.condition;
             // surface under the bike, 4 times a second
             surfaceT -= Time.deltaTime;
-            if (ridden && surfaceT <= 0f)
+            if (rolling && surfaceT <= 0f)
             {
                 surfaceT = 0.25f;
+                if (steps == null && GameRoot.I != null && GameRoot.I.Player != null) steps = GameRoot.I.Player.GetComponent<FtfFootsteps>();
                 if (steps == null && r != null) steps = r.GetComponent<FtfFootsteps>();
                 var set = steps != null ? steps.FindSurface() : null;
                 bool grass = set != null && set.surface == "Grass";
@@ -108,14 +110,14 @@ namespace Game
             float u = Mathf.Clamp01(v / 4.5f);
             bool pedal = ridden && r.Pedalling;
             float brake = ridden ? r.BrakeInput : 0f;
-            Run(sTyre, ridden && v > 0.2f ? Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.8f + 0.35f * v / 5.8f);
+            Run(sTyre, rolling && v > 0.2f ? Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.8f + 0.35f * v / 5.8f);
             Run(sChain, pedal ? Db(chainDb) * Mathf.Clamp01(v / 2f) : 0f, 0.6f + 0.45f * v / 4.5f);
-            Run(sFree, ridden && !pedal && v > 0.5f && cond != BikeCondition.ChainOff ? Db(freewheelDb) * Mathf.Clamp01(v / 3f) : 0f, 0.7f + 0.5f * v / 5.8f);
+            Run(sFree, rolling && !pedal && v > 0.5f && cond != BikeCondition.ChainOff ? Db(freewheelDb) * Mathf.Clamp01(v / 3f) : 0f, 0.7f + 0.5f * v / 5.8f);
             Run(sWind, ridden && v > 3f ? Db(windDb) * Mathf.Clamp01((v - 3f) / 2.8f) : 0f, 0.9f + 0.2f * u);
             Run(sRub, ridden && brake > 0.05f && v > 0.3f ? Db(rubDb) * brake * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u);
             Run(sSqueal, ridden && brake > 0.6f && v > 1.5f ? Db(squealDb) * Mathf.Clamp01((v - 1.5f) / 2f) : 0f, 0.97f + 0.06f * u);
-            Run(sFlap, ridden && cond == BikeCondition.Flat && v > 0.2f ? Db(flapDb) : 0f, Mathf.Clamp(v / 1.0f, 0.3f, 2f));
-            Run(sRattle, ridden && cond == BikeCondition.ChainOff && v > 0.3f ? Db(rattleDb) * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u);
+            Run(sFlap, rolling && cond == BikeCondition.Flat && v > 0.2f ? Db(flapDb) : 0f, Mathf.Clamp(v / 1.0f, 0.3f, 2f));
+            Run(sRattle, rolling && cond == BikeCondition.ChainOff && v > 0.3f ? Db(rattleDb) * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u);
             if (bike.locked != wasLocked) { wasLocked = bike.locked; Shot(lockClick, lockDb); }
             wasRidden = ridden;
         }

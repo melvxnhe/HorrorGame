@@ -43,7 +43,7 @@ namespace Game
         public void SetRidePrompt(string text, bool withKey)
         {
             if (ReferenceEquals(text, ridePrompt) && withKey == rideWithKey) return;
-            ridePrompt = text; rideWithKey = withKey; rideLine = null;
+            ridePrompt = text; rideWithKey = withKey; rideLine = null; rideKey = null;
         }
         string ridePrompt, rideLine, rideKey; bool rideWithKey;
 
@@ -128,7 +128,7 @@ namespace Game
             {
                 if (rideLine == null)
                 {
-                    if (rideWithKey && rideKey == null) { GameInput.Ensure(); rideKey = GameInput.KeyLabel(GameInput.RideDismount != null ? GameInput.RideDismount : GameInput.Interact); }
+                    if (rideWithKey && rideKey == null) { GameInput.Ensure(); rideKey = GameInput.KeyLabel(GameRoot.I != null && GameRoot.I.Riding && GameInput.RideDismount != null ? GameInput.RideDismount : GameInput.Interact); }   // riding: Dismount; pushing: Use
                     rideLine = rideWithKey ? rideKey + "  " + ridePrompt : ridePrompt;
                 }
                 promptLine = rideLine;

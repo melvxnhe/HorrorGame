@@ -40,6 +40,9 @@ namespace Iwatsuki
         /// <summary>Set by the game every frame while the player rides (Design/Bike BK-6): the bike's centre, velocity and mode; Walking
         /// (the default) uses Player's position and PlayerRadius as before.</summary>
         public static Vector3 PlayerMotionPos, PlayerMotionVel;
+        /// <summary>A car sounded its horn at the player (it stood blocked by them for HornAfter): the car's position. The game's bike
+        /// turns it into a near-miss event (BK-17).</summary>
+        public static event Action<Vector3> PlayerHonked;
         public static TlPlayerMode PlayerMode;
         public const float RideHalfWidth = 0.32f, RideHalfLength = 0.9f;
 
@@ -538,6 +541,10 @@ namespace Iwatsuki
             roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
             roadVoice.volume = roadGain * roadGainNow;
             if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
+            // a car honks at the player (blocked by them): tell the game (near-miss event of the bike, BK-17); no allocation
+            var honk = PlayerHonked;
+            if (honk != null)
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) { var f = Sim.V[i]; if (f.active && f.hornNow && !f.spec.twoWheeler) honk(f.pos); }
             // horn taps and bells: one at a time on the one-shot voice (a tap while another still sounds is dropped: review M5 R2-C2)
             for (int i = 0; i < IwTrafficSim.MaxVehicles && !oneShot.isPlaying; i++)
             {

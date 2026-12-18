@@ -34,6 +34,10 @@ namespace Iwatsuki.EditorTools
             Check("every variation has a clip", missing == 0 && file.beats.Length > 0, file.beats.Length + " beats, " + clips.Length + " clips, " + missing + " missing");
             var far = file.beats.Where(b => Vector2.Distance(new Vector2(b.emitter[0], b.emitter[2]), new Vector2(b.zone.x, b.zone.z)) > b.zone.radius).Select(b => b.id).ToArray();
             Check("emitters inside their zone radius", far.Length == 0, far.Length == 0 ? "all" : string.Join(",", far));
+            Check("loop lead scales with speed (10 m walking, 20 m at 3 m/s, 30 m at 4.5 m/s and above; BK-15)",
+                Mathf.Approximately(IwBeatDirector.LeadFor(10f, 1.0f), 10f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 3f), 20f)
+                && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 4.5f), 30f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 9f), 30f),
+                IwBeatDirector.LeadFor(10f, 1f) + " / " + IwBeatDirector.LeadFor(10f, 3f) + " / " + IwBeatDirector.LeadFor(10f, 4.5f));
             Check("ids unique", file.beats.Select(b => b.id).Distinct().Count() == file.beats.Length, file.beats.Length);
 
             var go = new GameObject("BeatTest");

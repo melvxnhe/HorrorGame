@@ -9,7 +9,7 @@
 // beats from starting while the listener is within bellQuietRange of the crossing, and stops nothing (review M5). Voice budget (TL-20):
 // 3 beat voices, 2 while the crossing bell rings, 1 while a train is near; a voice over the cap fades out (the farthest first).
 // A looping beat (TV, voices) starts loopLeadMeters before its zone with a loopFadeIn s fade-in (so it is already on when the player
-// comes into earshot), plays minSeconds..maxSeconds, keeps going while the listener stays near (up to loopMaxSeconds), then fades.
+// comes into earshot; the lead scales with the listener's speed up to 3x at 4.5 m/s on the bike, BK-15), plays minSeconds..maxSeconds, keeps going while the listener stays near (up to loopMaxSeconds), then fades.
 // TV beats with visual "tv_flicker" drive a flicker quad (IwBeatFlicker) at dusk and night. Zero allocations after Awake.
 // Dev console: beats, beat <id>, beats off|on (IwDevConsole).
 using System;
@@ -254,7 +254,19 @@ namespace Iwatsuki
         public void Advance(float seconds) { now += seconds; TickVoices(0f); }
 
         /// <summary>The zone radius that starts beat i: loops start loopLeadMeters early (they fade in), one-shots at the zone.</summary>
-        float ZoneRadius(int i) { var z = defs[i].zone; return z.radius + (defs[i].loop ? File.global.loopLeadMeters : 0f); }
+        float ZoneRadius(int i) { var z = defs[i].zone; return z.radius + (defs[i].loop ? LeadFor(File.global.loopLeadMeters, ListenerSpeed()) : 0f); }
+
+        /// <summary>Loop lead grows with the listener's speed so a loop is still on when a rider reaches earshot (Design/Bike BUILD_PROMPT
+        /// 9.1, BK-15): the base lead at walking pace (1.5 m/s and slower), three times it at 4.5 m/s (bike cruise), linear between.</summary>
+        public static float LeadFor(float baseLead, float speed) { return baseLead * Mathf.Clamp(speed / 1.5f, 1f, 3f); }
+
+        /// <summary>The listener's speed: the rider's speed while riding (IwTrafficSystem.SetPlayerMotion, fed by the game), walking pace
+        /// otherwise. A static read: the director never references the game assembly.</summary>
+        static float ListenerSpeed()
+        {
+            if (IwTrafficSystem.PlayerMode == TlPlayerMode.Walking) return 1.5f;
+            var v = IwTrafficSystem.PlayerMotionVel; return Mathf.Sqrt(v.x * v.x + v.z * v.z);
+        }
 
         int Playing() { int n = 0; foreach (var v in voices) if (v.beat >= 0 && !v.stopping) n++; return n; }
         int Sounding() { int n = 0; foreach (var v in voices) if (v.beat >= 0) n++; return n; }

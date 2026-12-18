@@ -30,6 +30,8 @@ namespace Game
 
         [Header("Walk (§8.1, RP R1)")]
         public float walkSpeed = 1.5f;
+        /// <summary>Speed cap on foot (m/s; 0 = none) and no sprint: set by BikeRider while the player pushes the bike (BK-16).</summary>
+        [System.NonSerialized] public float moveCap;
         public float sprintSpeed = 2.0f;
         public float gravity = -9.81f;
         public float eyeHeight = 1.6f;
@@ -342,8 +344,9 @@ namespace Game
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             bool wantsMove = dir.sqrMagnitude > 1e-4f;
             if (!wantsMove) sprintLatched = false;                          // toggle sprint ends when the player stops
-            bool sprintAllowed = sprintKey && wantsMove && !crouched && !inHand;
+            bool sprintAllowed = sprintKey && wantsMove && !crouched && !inHand && moveCap <= 0f;
             float speed = sprintAllowed ? sprintSpeed : walkSpeed;
+            if (moveCap > 0f) speed = Mathf.Min(speed, moveCap);
             if (crouched) speed *= crouchSpeedFactor;
             if (inHand) speed *= inHandSpeedFactor;
             if (cc.enabled)

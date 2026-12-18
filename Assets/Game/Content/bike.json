@@ -37,5 +37,6 @@
     ],
     "promptRide": "Ride", "promptGetOff": "Get off", "promptSlowDown": "Slow down to get off", "promptNoRoom": "No room to get off",
     "promptLock": "Lock", "promptUnlock": "Unlock", "promptLocked": "Locked", "promptFlat": "Flat tyre: push",
-    "promptChainOff": "Chain is off", "promptCantPark": "Can't park here", "promptNoRide": "No riding here"
+    "promptChainOff": "Chain is off: push", "promptCantPark": "Can't park here", "promptNoRide": "No riding here",
+    "promptPush": "Push", "promptLetGo": "Let go"
 }

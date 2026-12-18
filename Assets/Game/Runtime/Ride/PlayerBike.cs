@@ -37,6 +37,10 @@ namespace Game
 
         public static PlayerBike Main { get; private set; }
         public bool Ridden { get { return rider != null; } }
+        /// <summary>The player walks it (flat tyre / chain off, BK-16).</summary>
+        public bool Pushed { get { return pusher != null; } }
+        /// <summary>Ground speed of the bike from its last moves (m/s; riding or pushing), smoothed.</summary>
+        public float RollSpeed { get; private set; }
         public BikeRider Rider { get { return rider; } }
         public RideProfile Profile { get { return Content.Profile(profileId); } }
         public BikeContent Content { get { Init(); return BikeContent.Current; } }
@@ -49,7 +53,9 @@ namespace Game
 
         protected override string DefaultVerb { get { return Content.promptRide; } }
 
-        public override bool CanInteract { get { return base.CanInteract && !Ridden && !Hidden; } }
+        public override bool CanInteract { get { return base.CanInteract && !Ridden && !Pushed && !Hidden; } }
+        /// <summary>Flat tyre or chain off: getting on means pushing it instead (BK-16).</summary>
+        public bool NeedsPush { get { return condition == BikeCondition.Flat || condition == BikeCondition.ChainOff; } }
         public override bool Locked { get { return locked && !HasKey; } }
         public override string Prompt
         {
@@ -58,6 +64,7 @@ namespace Game
                 var c = Content;
                 if (locked) return HasKey ? c.promptUnlock + " and " + c.promptRide.ToLowerInvariant() : c.promptLocked;
                 if (condition == BikeCondition.Flat) return c.promptFlat;
+                if (condition == BikeCondition.ChainOff) return c.promptChainOff;
                 return Verb;
             }
         }
@@ -123,6 +130,14 @@ namespace Game
             var p = InteractionUtil.Player(who);
             var r = p != null ? p.GetComponent<BikeRider>() : null;
             if (r == null) { Raise("no rider"); return; }
+            if (NeedsPush)
+            {
+                string whyP = r.CanPush(this);
+                if (whyP != null) { Raise(whyP); return; }
+                locked = false; holdToUse = false;
+                r.StartPush(this);
+                return;
+            }
             string why = r.CanMount(this);
             if (why != null) { Raise(why); return; }
             locked = false; holdToUse = false;
@@ -140,6 +155,17 @@ namespace Game
             SetRiderVisible(riding);
             if (!riding && lockOnPark) locked = true;
             holdToUse = locked;
+        }
+
+        BikeRider pusher;
+        /// <summary>Called by BikeRider when the player starts (by) or stops (null) pushing: colliders off while pushed, lock on park.</summary>
+        public void SetPushed(BikeRider by)
+        {
+            Init();
+            pusher = by;
+            bool p = by != null;
+            for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = !p && !Hidden && !Ridden;
+            if (!p) { RollSpeed = 0f; if (lockOnPark) locked = true; holdToUse = locked; }
         }
 
         void SetRiderVisible(bool riding)
@@ -160,6 +186,7 @@ namespace Game
         {
             transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, yaw, -lean));
             if (rig != null) rig.Spin(ds, pedalling, dt);
+            if (dt > 0f) RollSpeed = Mathf.Lerp(RollSpeed, Mathf.Abs(ds) / dt, Mathf.Clamp01(dt / 0.15f));
         }
 
         public void SetCondition(BikeCondition c)
@@ -169,8 +196,10 @@ namespace Game
             bool hide = Hidden;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) if (!IsRider(r)) r.enabled = !hide;
             for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = !hide && !Ridden;
-            if (c == BikeCondition.Moved) Park(new Vector3(movedTo.x, movedTo.y, movedTo.z), movedTo.w);
+            if (c == BikeCondition.Moved) { if (pusher != null) pusher.StopPush(); Park(new Vector3(movedTo.x, movedTo.y, movedTo.z), movedTo.w); }
             if (hide && Ridden) rider.ForceDismount(null, true);
+            if (hide && pusher != null) pusher.StopPush();
+            if (c == BikeCondition.Ok && pusher != null) pusher.StopPush();
         }
 
         bool IsRider(Renderer r)

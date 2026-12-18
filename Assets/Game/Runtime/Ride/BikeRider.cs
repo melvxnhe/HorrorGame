@@ -19,6 +19,8 @@ using UnityEngine;
 namespace Game
 {
     public enum RideState { OnFoot = 0, Mounting = 1, Riding = 2, Dismounting = 3 }
+    /// <summary>What made a near miss (BK-17): the front wheel stopped against a car, or a car honked at the rider.</summary>
+    public enum NearMissKind { CarAhead = 0, Horn = 1 }
 
     [DisallowMultipleComponent]
     [RequireComponent(typeof(GamePlayer))]
@@ -73,6 +75,10 @@ namespace Game
         public static event Action Jolted;
         /// <summary>A hard stop against something at speed (> 2.5 m/s): a near miss or a crash for audio and the story (B4).</summary>
         public static event Action<Vector3, float> HardStop;
+        /// <summary>A near miss with traffic while riding (BK-17): position, speed, kind. Story and audio hook; nothing listens by default.</summary>
+        public static event Action<Vector3, float, NearMissKind> NearMiss;
+        /// <summary>The player started (true) or stopped (false) pushing the bike (BK-16).</summary>
+        public static event Action<bool> PushChanged;
 
         void Awake() { Init(); }
         void Init()
@@ -81,9 +87,18 @@ namespace Game
             if (interactor == null) interactor = GetComponent<Interactor>();
         }
 
+        void OnEnable() { Iwatsuki.IwTrafficSystem.PlayerHonked += OnHonked; }
         void OnDisable()
         {
+            Iwatsuki.IwTrafficSystem.PlayerHonked -= OnHonked;
             if (Active) ForceDismount(null, true);
+            if (Pushing) StopPush();
+        }
+
+        void OnHonked(Vector3 car)
+        {
+            if (state != RideState.Riding) return;
+            var h = NearMiss; if (h != null) h(car, Mathf.Abs(v), NearMissKind.Horn);
         }
 
         // ================================================================== getting on
@@ -93,7 +108,7 @@ namespace Game
         {
             Init();
             if (b == null || b.Hidden) return "no bike";
-            if (Active) return "busy";
+            if (Active || Pushing) return "busy";
             if (b.Ridden) return "ridden";
             if (player.Crouched) return "crouched";
             var r = GameRoot.I;
@@ -216,6 +231,95 @@ namespace Game
             ApplyPose(0f);
         }
 
+        // ================================================================== pushing (BK-16)
+        // Flat tyre or chain off: Use on the bike walks it instead of riding. The player walks normally (footsteps, head bob, phone) at
+        // no more than pushSpeed (1.2 m/s, no sprint); the bike rolls at their right side, a little ahead, turning with them; its
+        // colliders are off (it is not a wall for the player). Use with nothing targeted lets go: the bike parks at the nearest valid
+        // spot within 3 m, or where it stands. Getting on the bike, the save and the story see a parked bike between pushes.
+
+        PlayerBike pushed;
+        float pushYaw;
+        public bool Pushing { get { return pushed != null; } }
+        public PlayerBike Pushed { get { return pushed; } }
+
+        /// <summary>Null when the player can start pushing the bike now, else the reason.</summary>
+        public string CanPush(PlayerBike b)
+        {
+            Init();
+            if (b == null || b.Hidden) return "no bike";
+            if (Active || Pushing) return "busy";
+            if (b.Ridden) return "ridden";
+            return null;
+        }
+
+        public void StartPush(PlayerBike b)
+        {
+            Init();
+            if (b == null || Active || Pushing) return;
+            pushed = b; prof = b.Profile;
+            pushYaw = player.Yaw;
+            b.SetPushed(this);
+            player.moveCap = prof.pushSpeed;
+            if (interactor != null) interactor.SetRidePrompt(BikeContent.Current.promptLetGo, true);
+            var h = PushChanged; if (h != null) h(true);
+        }
+
+        /// <summary>Lets go: the bike parks at the nearest valid spot within 3 m (or where it stands).</summary>
+        public void StopPush()
+        {
+            var b = pushed;
+            if (b == null) return;
+            pushed = null;
+            player.moveCap = 0f;
+            Vector3 at = b.transform.position; float yaw = b.Yaw;
+            if (!b.Hidden)
+            {
+                RideParking.Find(ref at, yaw, transform, b.transform);
+                b.Park(at, yaw);
+            }
+            b.SetPushed(null);
+            if (interactor != null) interactor.SetRidePrompt(null, false);
+            var h = PushChanged; if (h != null) h(false);
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            if (!Active && promptT > 0f)
+            {
+                promptT -= dt;
+                if (promptT <= 0f) { promptText = null; if (interactor != null && !Pushing) interactor.SetRidePrompt(null, false); }
+            }
+            if (pushed == null) return;
+            if (GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame() && !GameRoot.InputConsumedThisFrame
+                && (interactor == null || interactor.Current == null) && (GameRoot.I == null || GameRoot.I.InteractAllowed))
+            { StopPush(); return; }
+            TickPush(dt);
+        }
+
+        /// <summary>One frame of pushing: the bike to the player's right side (public for the tests).</summary>
+        public void TickPush(float dt)
+        {
+            if (pushed == null) return;
+            pushYaw = Mathf.MoveTowardsAngle(pushYaw, player.Yaw, 240f * dt);
+            var q = Quaternion.Euler(0f, pushYaw, 0f);
+            Vector3 target = transform.position + q * new Vector3(prof.pushSide, 0f, prof.pushAhead);
+            target = PlayerBike.GroundAt(target);
+            Vector3 was = pushed.transform.position;
+            if ((target - was).sqrMagnitude > 9f) was = target;                  // teleported: no spin across the jump
+            if (NoRideZone.NoRideAt(target + Vector3.up * 0.5f))
+            {
+                // stairs, the café, indoors: the bike stays outside (parked where it stood), the player walks on
+                var z = NoRideZone.At(target, RideZoneKind.NoRide);
+                StopPush();
+                ShowPrompt(z != null && !string.IsNullOrEmpty(z.reason) ? z.reason : BikeContent.Current.promptCantPark, false, 2f);
+                return;
+            }
+            float ds = Vector3.Dot(target - was, q * Vector3.forward);
+            pushed.Follow(target, pushYaw, 0f, ds, false, dt);
+            if (interactor != null && promptT <= 0f) interactor.SetRidePrompt(BikeContent.Current.promptLetGo, true);
+        }
+
         // ================================================================== frame
 
         /// <summary>One frame on the bike (GamePlayer.Tick calls it while Active).</summary>
@@ -308,14 +412,21 @@ namespace Game
             float v0 = v;
             if (zoneStop) v = Mathf.MoveTowards(v, 0f, Mathf.Max(Mathf.Abs(v0) / 0.3f, 2f) * dt);
             else v = RideMath.StepSpeed(prof, v, pedal, hard, brake, slopeSin, dt, chainOn);
-            if (cond == BikeCondition.Flat && v > prof.pushSpeed) v = prof.pushSpeed;
+            if (cond == BikeCondition.Flat && v > prof.flatMaxSpeed) v = prof.flatMaxSpeed;
             steer = RideMath.StepSteer(prof, steer, steerIn, v, dt);
             float yawRate = RideMath.YawRate(prof, v, steer);
             heading = Mathf.Repeat(heading + yawRate * dt, 360f);
             fwd = HeadingDir;
 
             // ---- front wheel: a wall or a car ahead stops the bike
-            if (v > 0.05f && FrontBlocked(fwd)) { if (v > 1.5f) Jolt(); if (v > 2.5f) RaiseHardStop(v); v = 0f; }
+            Collider hitBy;
+            if (v > 0.05f && FrontBlocked(fwd, out hitBy))
+            {
+                if (v > 1.5f) Jolt();
+                if (v > 2.5f) RaiseHardStop(v);
+                if (v > 1.0f && hitBy != null && hitBy.gameObject.layer == VehicleLayer) { var nm = NearMiss; if (nm != null) nm(transform.position, v, NearMissKind.CarAhead); }
+                v = 0f;
+            }
 
             // ---- move
             Vector3 before = transform.position;
@@ -404,8 +515,12 @@ namespace Game
             Physics.SyncTransforms();
         }
 
-        bool FrontBlocked(Vector3 fwd)
+        /// <summary>Layer of the traffic vehicles (TL review M5: layer 8 "Vehicle").</summary>
+        public const int VehicleLayer = 8;
+
+        bool FrontBlocked(Vector3 fwd, out Collider hit)
         {
+            hit = null;
             Vector3 c = transform.position + fwd * prof.probeAhead + Vector3.up * prof.probeUp;
             int n = Physics.OverlapSphereNonAlloc(c, prof.probeRadius, overlap, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
@@ -414,6 +529,7 @@ namespace Game
                 if (col == null || col is CharacterController) continue;
                 var t = col.transform;
                 if (t == transform || t.IsChildOf(transform) || (bike != null && t.IsChildOf(bike.transform))) continue;
+                hit = col;
                 return true;
             }
             return false;

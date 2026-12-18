@@ -39,6 +39,8 @@ namespace Game
         public float joltDepth = 0.02f, joltSeconds = 0.15f;
         public float mountSeconds = 0.5f, dismountMaxSpeed = 1.5f;
         public float pushSpeed = 1.2f;          // walking the bike (flat tyre, push mode)
+        public float flatMaxSpeed = 1.5f;       // riding on a flat tyre (BUILD_PROMPT 9.2)
+        public float pushSide = 0.55f, pushAhead = 0.35f;   // push mode: the bike rolls at the player's right, a little ahead
         public float seatBack = 0.15f;          // m: the rider's feet sit this far behind the bike's origin (between the wheels)
 
         public bool Throttle { get { return drive == "throttle"; } }
@@ -57,7 +59,8 @@ namespace Game
         public List<RideZone> zones = new List<RideZone>();
         public string promptRide = "Ride", promptGetOff = "Get off", promptSlowDown = "Slow down to get off", promptNoRoom = "No room to get off";
         public string promptLock = "Lock", promptUnlock = "Unlock", promptLocked = "Locked", promptFlat = "Flat tyre: push",
-            promptChainOff = "Chain is off", promptCantPark = "Can't park here", promptNoRide = "No riding here";
+            promptChainOff = "Chain is off: push", promptCantPark = "Can't park here", promptNoRide = "No riding here",
+            promptPush = "Push", promptLetGo = "Let go";
 
         static BikeContent loaded;
         public static BikeContent Current { get { if (loaded == null) loaded = Default(); return loaded; } }

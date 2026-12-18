@@ -7,6 +7,7 @@
 //                                            load while riding. Exits itself.
 // Run: Tools/unity/run_method.sh Game.EditorTools.RideTests.RunBatch   (and ...RunPlayBatch)
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -99,6 +100,8 @@ namespace Game.EditorTools
                 GameState.NewGame("evening", 18 * 60 + 40);
                 b.rig.game.SetMode(GameMode.Playing);
                 TestMountDismount(b);
+                TestPlaceOnFoot(b);
+                TestPushAndConditions(b);
             }
             finally
             {
@@ -231,6 +234,90 @@ namespace Game.EditorTools
             old.bike = null;
             var m = SaveSystem.Migrate(old);
             Check("save: Migrate gives an old save a bike at home", m != null && m.bike != null && !m.bike.placed, m != null && m.bike != null ? "ok" : "null");
+        }
+
+        /// <summary>BK-15: a place with requireOnFoot does not fire while riding through, and fires when the player gets off inside it.</summary>
+        static void TestPlaceOnFoot(Bench b)
+        {
+            var file = new PlaceTriggerFile { version = 1, places = new[] {
+                new PlaceTrigger { id = "bk_test_onfoot", x = 0f, z = 0f, radius = 5f, requireOnFoot = true },
+                new PlaceTrigger { id = "bk_test_any", x = 0f, z = 0f, radius = 5f } } };
+            var pt = new PlaceTriggers(file);
+            var hits = new List<string>();
+            pt.Entered += id => hits.Add(id);
+            b.rig.game.Riding = true;
+            pt.Check(new Vector2(20f, 0f), 0f, null);
+            pt.Check(new Vector2(1f, 0f), 0f, null);
+            Check("place: riding through fires only the any-mode place", hits.Count == 1 && hits[0] == "bk_test_any", string.Join(",", hits.ToArray()));
+            b.rig.game.Riding = false;
+            pt.Check(new Vector2(1f, 0f), 0f, null);
+            Check("place: getting off inside fires the on-foot place", hits.Count == 2 && hits[1] == "bk_test_onfoot", string.Join(",", hits.ToArray()));
+            GameState.SetFlag(PlaceTriggers.VisitedPrefix + "bk_test_onfoot", 0); GameState.SetFlag(PlaceTriggers.VisitedPrefix + "bk_test_any", 0);
+        }
+
+        /// <summary>BK-16..18: push mode for a flat tyre / chain off, the flat-tyre speed cap, hiding conditions, the near-miss horn hook,
+        /// the dev console "bike" commands.</summary>
+        static void TestPushAndConditions(Bench b)
+        {
+            var r = b.rider; var bike = b.bike; var p = b.rig.player; var c = BikeContent.Current;
+            if (r.Active) r.ForceDismount(null, true);
+            bike.SetCondition(BikeCondition.Ok);
+            bike.Park(new Vector3(0f, 0f, -20f), 90f); Physics.SyncTransforms();
+            p.Teleport(new Vector3(0f, 0f, -21f), 0f, 0f);
+            bike.locked = false; bike.holdToUse = false;
+            bike.SetCondition(BikeCondition.Flat);
+            Check("push: a flat bike offers pushing", bike.NeedsPush && bike.Prompt == c.promptFlat, bike.Prompt);
+            bike.Interact(b.rig.it);
+            Check("push: Use starts pushing, not riding; walking capped at 1.2 m/s; bike not solid",
+                r.Pushing && !r.Active && Near(p.moveCap, 1.2f, 1e-4f) && !bike.solid[0].enabled && !bike.CanInteract, r.Pushing + " " + r.State + " cap " + p.moveCap);
+            p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f); p.scriptedSprint = true;
+            float maxV = 0f; bool sprinted = false;
+            for (int i = 0; i < 100; i++) { p.Tick(0.02f); r.TickPush(0.02f); maxV = Mathf.Max(maxV, p.HorizontalSpeed); sprinted |= p.Sprinting; }
+            p.useScriptedMove = false; p.scriptedSprint = false; p.Tick(0.02f);
+            Check("push: walking speed <= 1.2 m/s and no sprint while pushing", maxV <= 1.21f && maxV > 0.8f && !sprinted, "max " + maxV.ToString("0.00") + ", sprint " + sprinted);
+            var q = Quaternion.Euler(0f, p.Yaw, 0f);
+            Vector3 want = p.transform.position + q * new Vector3(0.55f, 0f, 0.35f);
+            Vector3 got = bike.transform.position;
+            Check("push: the bike rolls at the player's right side, a little ahead", new Vector2(got.x - want.x, got.z - want.z).magnitude < 0.1f && bike.RollSpeed > 0.5f,
+                "off by " + new Vector2(got.x - want.x, got.z - want.z).magnitude.ToString("0.00") + " m, roll " + bike.RollSpeed.ToString("0.00"));
+            r.StopPush();
+            Check("push: letting go parks it, solid and locked again; walking speed back", !r.Pushing && bike.solid[0].enabled && bike.locked && Near(p.moveCap, 0f, 1e-6f), r.Pushing + " " + bike.locked);
+            // a flat tyre can still be ridden (story / console), at no more than 1.5 m/s
+            bike.locked = false; bike.holdToUse = false;
+            bike.Park(new Vector3(0f, 0f, -20f), 90f); Physics.SyncTransforms();
+            p.Teleport(new Vector3(0f, 0f, -21f), 0f, 0f);
+            r.Mount(bike, true);
+            r.useScripted = true; r.scriptedPedal = 1f; r.scriptedHard = true;
+            float maxRide = 0f;
+            for (int i = 0; i < 150; i++) { p.Tick(0.02f); maxRide = Mathf.Max(maxRide, r.Speed); }
+            r.useScripted = false; r.scriptedPedal = 0f; r.scriptedHard = false;
+            Check("flat: riding capped at 1.5 m/s", maxRide <= 1.5f + 1e-3f && maxRide > 1.2f, "max " + maxRide.ToString("0.00"));
+            // near miss: a car honking at the rider
+            int misses = 0; NearMissKind kind = NearMissKind.CarAhead;
+            Action<Vector3, float, NearMissKind> nm = (pos, v, k) => { misses++; kind = k; };
+            BikeRider.NearMiss += nm;
+            typeof(BikeRider).GetMethod("OnHonked", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(r, new object[] { Vector3.zero });
+            BikeRider.NearMiss -= nm;
+            Check("near miss: a horn at the rider raises NearMiss(Horn)", misses == 1 && kind == NearMissKind.Horn, misses + " " + kind);
+            r.ForceDismount(null, true);
+            bike.SetCondition(BikeCondition.Ok);
+            // hidden conditions
+            bike.SetCondition(BikeCondition.Missing);
+            Check("missing: hidden, not usable, not solid", bike.Hidden && !bike.CanInteract && !bike.solid[0].enabled, bike.condition);
+            bike.SetCondition(BikeCondition.Ok);
+            Check("ok again: usable and solid", !bike.Hidden && bike.solid[0].enabled, bike.condition);
+            // dev console
+            SetStatic(typeof(PlayerBike), "Main", bike);
+            var st = BikeDevCommands.Run("bike", "");
+            var cond = BikeDevCommands.Run("bike", "condition chainoff");
+            bool chain = bike.condition == BikeCondition.ChainOff;
+            BikeDevCommands.Run("bike", "condition ok");
+            var prof = BikeDevCommands.Run("bike", "profile mamachari_assist");
+            bool assist = bike.profileId == "mamachari_assist";
+            BikeDevCommands.Run("bike", "profile mamachari");
+            Check("console: bike state, condition and profile commands work; other verbs are not taken",
+                st != null && st.Length == 2 && st[0].StartsWith("bike: on foot") && chain && assist && bike.condition == BikeCondition.Ok
+                && BikeDevCommands.Run("beats", "") == null, st != null ? st[0] : "null");
         }
 
         static void TestMountDismount(Bench b)
