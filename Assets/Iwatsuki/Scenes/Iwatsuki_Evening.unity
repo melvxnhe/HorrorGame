@@ -11424,7 +11424,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Game.MessengerApp
   appId: messages
-  displayName: "\u3053\u3068\u3065\u3066"
+  displayName: Kotozute
   phone: {fileID: 0}
   title: {fileID: 880719690}
   backButton: {fileID: 1474448195}
@@ -102044,7 +102044,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u3053"
+  m_text: K
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
   m_sharedMaterial: {fileID: 197797067117724125, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
@@ -150911,7 +150911,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u3053\u3068\u3065\u3066"
+  m_text: Kotozute
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
   m_sharedMaterial: {fileID: 197797067117724125, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
@@ -306917,7 +306917,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u30B9\u30AD\u30DE"
+  m_text: Sukima
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
   m_sharedMaterial: {fileID: 197797067117724125, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
@@ -311980,7 +311980,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Game.FeedApp
   appId: feed
-  displayName: "\u30B9\u30AD\u30DE"
+  displayName: Sukima
   phone: {fileID: 0}
   mediaPaths:
   - Art/Phone/Feed/feed_01_origin_evening.jpg
@@ -317569,7 +317569,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u307F"
+  m_text: M
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
   m_sharedMaterial: {fileID: 197797067117724125, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
@@ -324482,7 +324482,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u30B9"
+  m_text: S
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
   m_sharedMaterial: {fileID: 197797067117724125, guid: 8da7682c66c859d9f8f11d6b47d1be43, type: 2}
@@ -338100,7 +338100,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Game.MapApp
   appId: map
-  displayName: "\u307F\u3061\u3057\u308B\u3079"
+  displayName: Michishirube
   phone: {fileID: 0}
   mapDay: {fileID: 2800000, guid: a55261f50dbed5d688a1864994544fe7, type: 3}
   mapNight: {fileID: 2800000, guid: 83386209789f7a2118b19c6cc50dbca1, type: 3}
