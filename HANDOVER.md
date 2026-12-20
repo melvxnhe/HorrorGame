@@ -474,7 +474,7 @@ Started 2026-12-18 (plan) and built 2026-12-20 on branch `claude/project-thread-
 Where to read more:
 
 - Plan: Claude Doc https://claude.ai/artifact/V4osXbzbCAUw4cTwq141h7. Build prompt `Design/Transit/BUILD_PROMPT.md`; interface between the Iwatsuki and game sides `Design/Transit/RUNTIME_CONTRACT.md`; team `Design/Transit/TEAM.md`; reviews `Design/Transit/reviews/R1.md`, `R2.md` (with the fix answers).
-- Decisions: DECISIONS TX-1 to TX-22. Human items: H38 (playtest), H39 (listening), H40 (look of the stops, taxi and bus).
+- Decisions: DECISIONS TX-1 to TX-22. Human items: H41 (playtest), H42 (listening), H43 (look of the stops, taxi and bus; H38-H40 are the scooter thread's).
 
 ### What exists
 
@@ -509,7 +509,7 @@ Where to read more:
 
 ### Open items
 
-- H38 playtest, H39 listening, H40 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
+- H41 playtest, H42 listening, H43 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
 - The Station destination appears once the train thread's station scene exists; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
 
 ## Traps that cost time in phase 1
