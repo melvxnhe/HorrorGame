@@ -548,6 +548,7 @@ Where to read more:
 
 - `Game.EditorTools.ShareTests.RunBatch` (model, content, input, zones, bench riding with the real model, slot return off-axis, charging, stranded end, refused mount).
 - `RideTests.RunBatch` / `RunPlayBatch` (now 8 profile rows incl. the scooter mode row), `PhoneTests.RunBatch` (`CheckShareApp`), `MenuTests.RunBatch`, `GameplayTests.RunBatch`, the `step_event` golden test.
+- `Game.EditorTools.EdgeRideTests.RunPlayBatch`: the bike ridden into the station edge in the real town scene (R-24).
 - `AssembleAllBatch` runs the share step's own checks (3 ports, slots grounded, outside no-ride zones, free of world colliders, stock docked).
 
 ### Traps

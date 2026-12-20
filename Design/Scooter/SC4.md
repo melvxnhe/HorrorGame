@@ -13,6 +13,14 @@ Dec 20, 2026 · BUILD_PROMPT section 9.
 
 The bike branch moved on (its Unity run fixes, main with PR #11 and #12 incl. the English phone, C-52). Merged into this branch; the bike thread's versions of the step probe (`FrontBlocked` box sweep, probeUp 0.5) and the home-spot ground probe are kept, mine dropped. The phone app is now labelled "Noriba" with dock letter N (SC-13); human items moved to H38-H40 because the car-rides branch uses H35-H37. Scenes taken from the bike branch and reassembled with `AssembleAllBatch`. Every gate below was run again on the merged tree.
 
+## Merge of the train ride (bike branch b04cf8a, PR #17)
+
+The bike branch took main with the train ride. Merged again: `StepShare` runs only in the town scenes (`!c.rail`), `SaveData` keeps both `share` and `rail`, docs kept both sides. Town scenes reassembled (0 FAIL x3). `AssembleAllBatch` also visits the four station scenes and reports "rail: station wired, no missing anchors: FAIL 17 missing" there; the rail thread rebuilds those with `RailScenes.Build*Batch` / `PatchRailStationsBatch`, not with this batch, so the station scenes and their assets were left as the bike branch has them. Rerun: ShareTests 69/0, RideTests 82/0 + play 0 FAIL, PhoneTests 66/0, MenuTests 64/0, GameplayTests 101/0, ui_stress sc3 0 issues.
+
+## On main after the combined PR #18 (2026-12-20)
+
+PR #15 was closed as contained in #18, but main's town scenes had no share ports (the share step never ran on the combined scenes). Main merged into this branch (main's versions kept), `AssembleAllBatch` run once: 0 FAIL in all 9 scenes (the 4 station and 2 carriage scenes report 0 missing once `git lfs pull` has filled the station files; station scenes and assets left as main has them), R-24 check PASS, 13 share objects in each town scene. Suites on the result: ShareTests 69/0, RideTests 82/0 + play 0 FAIL, PhoneTests 66/0, MenuTests 57/0, GameplayTests 101/0, CarRideTests 45/0, TransitGameTests 122/0, RailTests 55/0, IwTrafficTests 122/0, IwTransitTests 123/0, ui_stress sc4 0 issues. New `EdgeRideTests.RunPlayBatch` (real Iwatsuki_Evening in play mode): riding the bike west into the station edge stops the rider 5 m short of the portal, the bike parks outside the zone, the scene does not change, and the fromstation arrival is 2.5 m clear and does not send the player back (7 checks, 0 FAIL).
+
 ## Status of every gate
 
 | Check | Result |
