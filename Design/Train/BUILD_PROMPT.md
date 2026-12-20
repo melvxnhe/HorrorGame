@@ -77,7 +77,7 @@ Rules: Built-in RP, Gamma, Forward, PPv2 unchanged (hard rule 1); free assets on
 
 **R6 destination.** 東岩槻 built by the same `StationBuilder` with its own config (2 platforms, a bridge building, one gate line, a small plaza; signs ひがしいわつき / 東岩槻 / Higashi-Iwatsuki / TD-07); westbound trains back to Iwatsuki; the fare charged at its gate. Its East/West exit leads nowhere further in this version (a fade back is not offered; the plaza is the end).
 
-**R7 wrap-up.** Reviews (one correctness pass, one realism pass) answered in `Design/Train/reviews/`; DECISIONS R rows; HANDOVER section "Phase R (rail)"; HUMAN_TODO playtest and listening rows; CREDITS; LOOK_LOG / AUDIO_LOG rows; captures through `look_check.py`; perf walk in the Linux player; Windows build zip to `/mnt/project-files/builds/Iwatsuki_Windows_Train.zip`; `Design/Train/STORY_HOOKS.md`.
+**R7 wrap-up.** Reviews (one correctness pass, one realism pass) answered in `Design/Train/reviews/`; DECISIONS R rows; HANDOVER section "Phase R (rail)"; HUMAN_TODO playtest and listening rows; CREDITS; LOOK_LOG / AUDIO_LOG rows; captures through `look_check.py`; perf walk in the Linux player; Windows build zips; `Design/Train/STORY_HOOKS.md`.
 
 ## 7. Checks (definition of done)
 
