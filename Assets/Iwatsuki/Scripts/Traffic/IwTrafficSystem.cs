@@ -745,7 +745,7 @@ namespace Iwatsuki
             int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
             Vector3 near = req.hasSpawnNear ? req.spawnNear : viewPos;
             float dMin = Mathf.Max(RideSpawnMin, req.spawnMin);
-            for (int pass = 0; pass < 2 && bestSeg < 0; pass++)
+            for (int pass = 0; pass < (req.strictSpawn ? 1 : 2) && bestSeg < 0; pass++)
                 for (int k = 0; k < graph.SegCount; k++)
                 {
                     var g = graph.segs[k];
@@ -782,18 +782,35 @@ namespace Iwatsuki
             if (Sim == null || f == null || !f.active || f.pinned || req == null || req.stops == null || req.stops.Length == 0) return null;
             int slot = FreeRideSlot(); if (slot < 0) return null;
             req.type = f.type;
-            if (!SnapStops(req)) return null;
-            var g = graph.segs[f.seg];
-            int plen = 0; int seg = f.seg; float s = f.s;
-            if (g.connector) { legPrefix[plen++] = f.seg; seg = g.next[0]; s = 0f; }
-            else if (f.committed && f.next >= 0) { legPrefix[plen++] = f.seg; legPrefix[plen++] = f.next; seg = graph.segs[f.next].next[0]; s = 0f; }
-            float metres;
-            int len = BuildRoute(req, legPrefix, plen, seg, s, out metres);
+            int len = PinRoute(f, req, false);
             if (len == 0) return null;
             if (!Sim.Pin(f, routeBuf, len, simStops, Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops))) return null;
             return MakeRide(slot, f, req);
         }
         readonly int[] legPrefix = new int[2];
+
+        /// <summary>The route PinVehicle would give vehicle f for req, into routeBuf / simStops; its length, 0 when there is none.</summary>
+        int PinRoute(IwTrafficSim.Veh f, IwRideRequest req, bool asUnpinned)
+        {
+            if (!SnapStops(req)) return 0;
+            var g = graph.segs[f.seg];
+            int plen = 0; int seg = f.seg; float s = f.s;
+            if (g.connector) { legPrefix[plen++] = f.seg; seg = g.next[0]; s = 0f; }
+            else if (!asUnpinned && f.committed && f.next >= 0) { legPrefix[plen++] = f.seg; legPrefix[plen++] = f.next; seg = graph.segs[f.next].next[0]; s = 0f; }
+            float metres;
+            return BuildRoute(req, legPrefix, plen, seg, s, out metres);
+        }
+
+        /// <summary>Would PinVehicle(f, req) find a route, were f free? A dry run that changes nothing (f may be pinned now: a taxi checks its
+        /// new destination before it ends the ride it is on; transit review R1 #6). No allocation.</summary>
+        public bool CanPin(IwTrafficSim.Veh f, IwRideRequest req)
+        {
+            if (Sim == null || f == null || !f.active || req == null || req.stops == null || req.stops.Length == 0 || req.stops.Length > IwTrafficSim.MaxStops) return false;
+            var t = req.type; req.type = f.type;
+            bool ok = PinRoute(f, req, f.pinned) > 0;        // a pinned vehicle is checked as it will be after Unpin (on a lane: not committed)
+            req.type = t;
+            return ok;
+        }
 
         bool BindRideBody(IwTrafficSim.Veh f, IwRideRequest req)
         {

@@ -121,12 +121,14 @@ namespace Game
         }
 
         /// <summary>May a taxi of half length `half` stand at lane `seg`, s? A lane (not a connector) the type fits, s inside LaneRange, the
-        /// footprint clear of every zone.</summary>
-        public static bool SpotValid(IwLaneGraph g, int seg, float s, float half, Vector4[] zones, float[] radius, int zoneCount)
+        /// footprint clear of every zone; with the traffic sim given, never on a lane the taxi could not leave (IwTrafficSim.Unleavable: the
+        /// eastbound car-trap corridor of TL-31, a dead end to the closure; review R1 #2).</summary>
+        public static bool SpotValid(IwLaneGraph g, int seg, float s, float half, Vector4[] zones, float[] radius, int zoneCount, IwTrafficSim sim = null)
         {
             if (g == null || seg < 0 || seg >= g.SegCount) return false;
             var sg = g.segs[seg];
             if (sg.connector || !IwTrafficSim.Fits(IwTrafficSim.VType.Taxi, sg.box) || sg.ptCount < 2) return false;
+            if (sim != null && sim.Unleavable(seg, IwTrafficSim.VType.Taxi)) return false;
             float lo, hi;
             if (!LaneRange(sg.length, half, out lo, out hi) || s < lo || s > hi) return false;
             int h = 0; Vector3 pb, pf, d;
@@ -147,7 +149,7 @@ namespace Game
         /// <summary>The best kerb spot ahead along a chain of segments (the taxi's lane and the ones it will drive next): between minAhead
         /// and maxAhead metres from (chain[0], s0), on a valid spot (SpotValid), nearest to `prefer` (the player). False when none.</summary>
         public static bool SpotAhead(IwLaneGraph g, int[] chain, int chainLen, float s0, float minAhead, float maxAhead, Vector3 prefer, float half,
-                                     Vector4[] zones, float[] radius, int zoneCount, out int seg, out float s)
+                                     Vector4[] zones, float[] radius, int zoneCount, out int seg, out float s, IwTrafficSim sim = null)
         {
             seg = -1; s = 0f;
             if (g == null || chain == null || chainLen <= 0) return false;
@@ -163,7 +165,7 @@ namespace Game
                     if (i == 0) from = Mathf.Max(from, s0 + minAhead);
                     for (float t = Mathf.Ceil(from / SpotStep) * SpotStep; t <= to; t += SpotStep)
                     {
-                        if (!SpotValid(g, k, t, half, zones, radius, zoneCount)) continue;
+                        if (!SpotValid(g, k, t, half, zones, radius, zoneCount, sim)) continue;
                         int h = 0; Vector3 p, d;
                         g.Eval(k, t, ref h, out p, out d);
                         float sc = Flat(p - prefer);
@@ -178,7 +180,7 @@ namespace Game
 
         /// <summary>The best kerb spot within `radius` metres of `target` on any lane: valid (SpotValid), the target preferably on the
         /// lane's left (the pavement the taxi drives along, +6 m penalty otherwise, like the planner's kerb snap), nearest. False when none.</summary>
-        public static bool SpotNear(IwLaneGraph g, Vector3 target, float searchRadius, float half, Vector4[] zones, float[] radius, int zoneCount, out int seg, out float s)
+        public static bool SpotNear(IwLaneGraph g, Vector3 target, float searchRadius, float half, Vector4[] zones, float[] radius, int zoneCount, out int seg, out float s, IwTrafficSim sim = null)
         {
             seg = -1; s = 0f;
             if (g == null) return false;
@@ -187,6 +189,7 @@ namespace Game
             {
                 var sg = g.segs[k];
                 if (sg.connector || sg.ptCount < 2 || !IwTrafficSim.Fits(IwTrafficSim.VType.Taxi, sg.box)) continue;
+                if (sim != null && sim.Unleavable(k, IwTrafficSim.VType.Taxi)) continue;      // the car-trap corridor: the nearest legal spot elsewhere (R1 #2)
                 float lo, hi;
                 if (!LaneRange(sg.length, half, out lo, out hi)) continue;
                 int h = 0;
@@ -199,11 +202,72 @@ namespace Game
                     if (dd > r2) continue;
                     float sc = Mathf.Sqrt(dd) + ((-d.z * ex + d.x * ez) < 0f ? 6f : 0f);
                     if (sc >= best) continue;
-                    if (!SpotValid(g, k, t, half, zones, radius, zoneCount)) continue;
+                    if (!SpotValid(g, k, t, half, zones, radius, zoneCount, sim)) continue;
                     best = sc; seg = k; s = t;
                 }
             }
             return seg >= 0;
+        }
+
+        /// <summary>SpotNear's candidates, the best spot of each lane (score as SpotNear), best first, at most segs.Length of them; the caller
+        /// takes the first one its vehicle can reach (a taxi destination, review R1 #2). Returns the count. No allocation.</summary>
+        public static int SpotsNear(IwLaneGraph g, Vector3 target, float searchRadius, float half, Vector4[] zones, float[] radius, int zoneCount,
+                                    int[] segs, float[] ss, float[] scores, IwTrafficSim sim = null)
+        {
+            if (g == null || segs == null || ss == null || scores == null) return 0;
+            int max = Mathf.Min(segs.Length, Mathf.Min(ss.Length, scores.Length)), n = 0;
+            float r2 = searchRadius * searchRadius;
+            for (int k = 0; k < g.SegCount; k++)
+            {
+                var sg = g.segs[k];
+                if (sg.connector || sg.ptCount < 2 || !IwTrafficSim.Fits(IwTrafficSim.VType.Taxi, sg.box)) continue;
+                if (sim != null && sim.Unleavable(k, IwTrafficSim.VType.Taxi)) continue;
+                float lo, hi;
+                if (!LaneRange(sg.length, half, out lo, out hi)) continue;
+                int h = 0; float best = float.MaxValue, bestS = 0f;
+                for (float t = Mathf.Ceil(lo / SpotStep) * SpotStep; t <= hi; t += SpotStep)
+                {
+                    Vector3 p, d;
+                    g.Eval(k, t, ref h, out p, out d);
+                    float ex = target.x - p.x, ez = target.z - p.z;
+                    float dd = ex * ex + ez * ez;
+                    if (dd > r2) continue;
+                    float sc = Mathf.Sqrt(dd) + ((-d.z * ex + d.x * ez) < 0f ? 6f : 0f);
+                    if (sc >= best || !SpotValid(g, k, t, half, zones, radius, zoneCount, sim)) continue;
+                    best = sc; bestS = t;
+                }
+                if (best == float.MaxValue) continue;
+                int at = n < max ? n : max - 1;                                  // insertion into the sorted list (the worst falls off)
+                if (n >= max && best >= scores[max - 1]) continue;
+                while (at > 0 && scores[at - 1] > best) { segs[at] = segs[at - 1]; ss[at] = ss[at - 1]; scores[at] = scores[at - 1]; at--; }
+                segs[at] = k; ss[at] = bestS; scores[at] = best;
+                if (n < max) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Marks every segment a vehicle of type t can drive onto from lane fromSeg (breadth first over next[], the planner's Fits
+        /// rule; fromSeg itself counts). Fills reached (cleared first) using queue (both at least g.SegCount long). Returns the count. A taxi
+        /// pick-up is chosen where the places can be reached from (review R1 #2: the lane graph is through routes from map sources to sinks
+        /// with no U-turns, so a lane beside the corridor may only lead off the map). No allocation.</summary>
+        public static int Reach(IwLaneGraph g, IwTrafficSim.VType t, int fromSeg, bool[] reached, int[] queue)
+        {
+            if (g == null || reached == null || queue == null || fromSeg < 0 || fromSeg >= g.SegCount) return 0;
+            int n = Mathf.Min(g.SegCount, Mathf.Min(reached.Length, queue.Length));
+            for (int i = 0; i < reached.Length; i++) reached[i] = false;
+            int head = 0, tail = 0;
+            reached[fromSeg] = true; queue[tail++] = fromSeg;
+            while (head < tail)
+            {
+                var nx = g.segs[queue[head++]].next;
+                for (int j = 0; j < nx.Length; j++)
+                {
+                    int w = nx[j];
+                    if (w < 0 || w >= n || reached[w] || !IwTrafficSim.Fits(t, g.segs[w].box)) continue;
+                    reached[w] = true; queue[tail++] = w;
+                }
+            }
+            return tail;
         }
 
         static float Flat(Vector3 v) { return Mathf.Sqrt(v.x * v.x + v.z * v.z); }

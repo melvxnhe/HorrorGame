@@ -324,12 +324,16 @@ namespace Game
         int busShownMinute = -2, busShownDay = int.MinValue;
         string busShownStop;
         Iwatsuki.IwBusTimetable IwBusTimetableRef() { return busTimetable != null ? Iwatsuki.IwBusTimetable.FromAsset(busTimetable) : Iwatsuki.IwBusTimetable.Current; }
-        static string BusStopId(PlaceDef p) { return p != null && p.symbol == "bus" && p.id.StartsWith("bus_", System.StringComparison.Ordinal) ? p.id.Substring(4) : null; }
+        static string BusStopId(PlaceDef p) { return IsBusStop(p) ? p.id.Substring(4) : null; }
+        static bool IsBusStop(PlaceDef p) { return p != null && p.symbol == "bus" && p.id.StartsWith("bus_", System.StringComparison.Ordinal); }
+        // the stop id of the destination, worked out once per destination (review R1 #11: no Substring per frame)
+        PlaceDef sidFor; string sidCached; bool sidValid;
+        string DestStopId() { if (!sidValid || !ReferenceEquals(sidFor, dest)) { sidFor = dest; sidCached = BusStopId(dest); sidValid = true; } return sidCached; }
 
         void TickBus()
         {
             if (busStrip == null) return;
-            string sid = BusStopId(dest);
+            string sid = DestStopId();
             bool show = sid != null && bus != null;
             if (busStrip.gameObject.activeSelf != show) busStrip.gameObject.SetActive(show);
             if (!show) { busShownStop = null; return; }
@@ -359,9 +363,9 @@ namespace Game
         /// <summary>0 hidden, 1 "Call a taxi", 2 on its way, 3 here.</summary>
         int TaxiState()
         {
-            if (!useMode || dest == null || BusStopId(dest) != null || (picker != null && picker.gameObject.activeSelf)) return 0;
+            if (!useMode || dest == null || IsBusStop(dest) || (picker != null && picker.gameObject.activeSelf)) return 0;
             var t = TaxiDirector.Current;
-            if (t == null) return 1;
+            if (t == null) return 0;                                                       // no taxis in this scene: no dead button (R1 #7)
             switch (t.Phase)
             {
                 case TaxiPhase.Idle: return 1;

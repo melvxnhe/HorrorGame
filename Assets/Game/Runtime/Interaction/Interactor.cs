@@ -48,6 +48,8 @@ namespace Game
             ridePrompt = text; rideWithKey = withKey; rideLine = null; rideKey = null;
         }
         string ridePrompt, rideLine, rideKey; bool rideWithKey;
+        /// <summary>The ride prompt set now (null: none). A director clears the slot only while it still holds its own prompt.</summary>
+        public string RidePrompt { get { return ridePrompt; } }
 
         void Awake()
         {

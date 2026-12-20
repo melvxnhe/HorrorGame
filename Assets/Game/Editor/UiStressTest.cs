@@ -70,6 +70,7 @@ namespace Game.EditorTools
             public Scene scene; public GameObject root; public GameRoot game; public MenuController menus; public PhoneController phone;
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
+            public TransitMenu transit;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -219,6 +220,8 @@ namespace Game.EditorTools
             e.inspect = GameplayBuild.BuildInspect(ui);
             e.pockets = GameplayBuild.BuildPockets(ui, null);
             e.saves = GameplayBuild.AddSave(ui, null, e.game);
+            var tgo = new GameObject("Transit"); tgo.transform.SetParent(e.root.transform, false);
+            e.transit = GameAssembler.BuildTransitMenu(tgo.transform);                       // the taxi's destination list (GameAssembler.StepTransit)
             var assets = (MenuBuildAssets)Call(typeof(GameAssembler), "MenuAssets", ctx, null);
             e.menus = MenuBuilder.Build(e.root.transform, assets);
             e.game.Menus = e.menus;
@@ -238,6 +241,7 @@ namespace Game.EditorTools
             e.inspect = e.root.GetComponentInChildren<InspectView>(true);
             e.pockets = e.root.GetComponentInChildren<PocketsView>(true);
             e.saves = e.root.GetComponentInChildren<SaveSystem>(true);
+            e.transit = e.root.GetComponentInChildren<TransitMenu>(true);
             Debug.Log("FTF-UI opened the assembled scene " + s.path + " (not saved)");
             return Finish(e);
         }
@@ -281,6 +285,7 @@ namespace Game.EditorTools
             Awake(e.hud); Awake(e.inspect); Awake(e.pockets); Awake(e.picker);
             if (e.card != null) Awake(e.card);
             if (e.banner != null) Awake(e.banner);
+            if (e.transit != null) Awake(e.transit);
             Awake(e.menus);
             MenuSettingsTable.MicNames.Clear(); MenuSettingsTable.MicDevices.Clear();
             MenuSettingsTable.MicNames.Add("System default"); MenuSettingsTable.MicDevices.Add("");
@@ -448,6 +453,7 @@ namespace Game.EditorTools
             if (e.inspect != null && e.inspect.IsOpen) { Call(e.inspect, "Cleanup"); Set(e.inspect, "phase", Enum.ToObject(typeof(InspectView).GetNestedType("Phase", Any), 0)); }
             if (e.inspect != null && e.inspect.group != null) e.inspect.group.gameObject.SetActive(false);
             if (e.picker != null) { e.picker.ForceClose(); if (e.picker.group != null) e.picker.group.gameObject.SetActive(false); }
+            if (e.transit != null) { e.transit.Close(); if (e.transit.group != null) e.transit.group.gameObject.SetActive(false); }
             e.game.SetInspecting(false); e.game.SetPocketsOpen(false); e.game.SetUiModal(false);
             if (e.menus != null)
             {
@@ -627,6 +633,48 @@ namespace Game.EditorTools
             Call(e.hud, "Update");
         }
 
+        /// <summary>The taxi's destination list as TaxiDirector.BuildOptions fills it at its longest: the map pin on the place with the longest
+        /// name a pin row can show (or `pin`), the five places, Station, "Get out here" (8 rows). x3: every row three times as long.</summary>
+        static void TransitList(Env e, bool x3, string pin)
+        {
+            if (e.transit == null) return;
+            e.game.SetMode(GameMode.Playing);
+            var go = new GameObject("UiStressTaxi"); go.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var dir = go.AddComponent<TaxiDirector>();
+                dir.placesJson = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PlacesJsonPath);
+                dir.EnsureInit();
+                dir.stationEnabled = true;
+                var places = dir.placesJson != null ? JsonUtility.FromJson<PlacesFile>(dir.placesJson.text) : null;
+                if (pin == null && places != null && places.places != null)
+                {
+                    string best = null; int bestLen = -1;
+                    string[] fixedIds = { "home", "cafe", "shrine", "museum", "konbini", "station" };
+                    foreach (var pl in places.places)
+                    {
+                        if (pl == null || Array.IndexOf(fixedIds, pl.id) >= 0 || !(pl.routable || pl.symbol == "bus")) continue;
+                        int len = TaxiDirector.NameOf(pl).Length;
+                        if (len > bestLen) { bestLen = len; best = pl.id; }
+                    }
+                    pin = best;
+                }
+                GameState.Data.phone.destinationId = pin ?? "";
+                var ids = new string[TransitMenu.MaxRows]; var texts = new string[TransitMenu.MaxRows];
+                int n = dir.BuildOptions(ids, texts);
+                if (x3) for (int i = 0; i < n; i++) texts[i] = X3(texts[i]);
+                e.transit.Open(x3 ? X3("Where to?") : "Where to?", texts, n, null);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(); }
+        }
+
+        static void SetStaticCurrent()
+        {
+            var p = typeof(TaxiDirector).GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
+            var set = p != null ? p.GetSetMethod(true) : null;
+            if (set != null) set.Invoke(null, new object[] { null });
+        }
+
         static void Pockets(Env e, bool longText, int n)
         {
             e.game.SetMode(GameMode.Playing);
@@ -777,6 +825,25 @@ namespace Game.EditorTools
             G("savepicker", e => Picker(e, false, false), PickerFocus);
             G("savepicker_confirm", e => Picker(e, false, true), PickerFocus);
             G("savepicker_long", e => Picker(e, true, false), PickerFocus, true);
+
+            // ---- transit (Design/Transit, review R1 #14): the taxi's destination list and the map's taxi button
+            Func<Env, Transform> tf = e => e.transit != null && e.transit.IsOpen && e.transit.rows.Length > 0 ? e.transit.rows[0] : null;
+            G("transit_menu", e => TransitList(e, false, null), tf);
+            G("transit_menu_fixedpin", e => TransitList(e, false, "museum"), tf);
+            G("transit_menu_longkey", e => { TransitList(e, false, null); if (e.transit != null) SetText(e.transit.footer, LongKey + "  Close"); }, tf);
+            G("transit_menu_x3", e => TransitList(e, true, null), tf, true);
+            foreach (var lab in new[] { MapApp.TaxiCall, MapApp.TaxiComing, MapApp.TaxiHere })
+            {
+                string label = lab;
+                Ph("phone_map_taxi_" + (label == MapApp.TaxiCall ? "call" : label == MapApp.TaxiComing ? "coming" : "here"), e =>
+                {
+                    var m = (MapApp)e.phone.FindApp("map");
+                    if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); }
+                    PhoneUp(e, PhoneState.Use, "map");
+                    if (m.taxiButton != null) { m.taxiButton.gameObject.SetActive(true); m.taxiButton.interactable = label == MapApp.TaxiCall; }
+                    SetText(m.taxiText, label);
+                });
+            }
             return l;
         }
 
@@ -916,6 +983,7 @@ namespace Game.EditorTools
             var rows = new HashSet<Transform>();
             if (e.pockets != null) foreach (var x in e.pockets.rows) if (x != null) rows.Add(x);
             if (e.picker != null) { foreach (var x in e.picker.rows) if (x != null) rows.Add(x); foreach (var x in e.picker.confirmButtons) if (x != null) rows.Add(x); }
+            if (e.transit != null) foreach (var x in e.transit.rows) if (x != null) rows.Add(x);
             long idx = 0;
             var canvases = new List<Canvas>(e.canvases);
             canvases.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));

@@ -46,20 +46,32 @@ namespace Game
             if (ip == null || ip.Current != null || GameInput.Interact == null) return false;
             if (r != null && !r.InteractAllowed) return false;
             if (GameRoot.InputConsumedThisFrame) return false;
+            if (SimulatedPressFrame == Time.frameCount) return true;
             return GameInput.Interact.WasPressedThisFrame();
         }
+
+        /// <summary>Tests only: PromptPressed reports a press in this frame (after every guard of the real press). -1 = none.</summary>
+        public static int SimulatedPressFrame = -1;
 
         static readonly Collider[] overlap = new Collider[16];
         static readonly RaycastHit[] downHits = new RaycastHit[8];
 
-        /// <summary>The ground under w (world), ignoring vehicles and Ignore Raycast; w itself when nothing is hit within 4 m.</summary>
+        /// <summary>A hit more than this far above the candidate's own height is a prop (a bench, a bin), not the ground (review R1 #12).</summary>
+        public const float MaxStepUp = 0.4f;
+
+        /// <summary>The ground under w (world), ignoring vehicles, Ignore Raycast and anything more than MaxStepUp above w (props: the player
+        /// is never stood on a bench); w itself when nothing is hit within 4 m.</summary>
         public static Vector3 Ground(Vector3 w)
         {
             int veh = LayerMask.NameToLayer("Vehicle");
             int mask = ~((1 << 2) | (veh >= 0 ? 1 << veh : 0));
             int n = Physics.RaycastNonAlloc(w + Vector3.up * 1.5f, Vector3.down, downHits, 4f, mask, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue; Vector3 at = w;
-            for (int i = 0; i < n; i++) if (downHits[i].distance < best) { best = downHits[i].distance; at = downHits[i].point; }
+            for (int i = 0; i < n; i++)
+            {
+                if (downHits[i].point.y > w.y + MaxStepUp) continue;
+                if (downHits[i].distance < best) { best = downHits[i].distance; at = downHits[i].point; }
+            }
             return at;
         }
 
@@ -78,16 +90,35 @@ namespace Game
             return true;
         }
 
-        /// <summary>Stands the seated player at the first free of `n` world candidates (else the first), facing yaw. False when not seated.</summary>
-        public static bool PutDown(CarPassenger p, Vector3[] candidates, int n, Transform vehicle, float yaw)
+        /// <summary>The first free place among `n` world candidates (the vehicle's own colliders do not count); when none is free, a ring
+        /// around each candidate in turn (8 directions at 0.7 m and 1.4 m, the vehicle counting; review R1 #12); else candidate 0. Ground height by Ground. No allocation.</summary>
+        public static Vector3 FreeSpot(Vector3[] candidates, int n, Transform vehicle, Transform self, out bool free)
         {
-            if (p == null || !p.Active) return false;
-            Vector3 feet = n > 0 ? Ground(candidates[0]) : p.player.transform.position;
+            free = false;
+            if (candidates == null || n <= 0) return self != null ? self.position : Vector3.zero;
             for (int i = 0; i < n; i++)
             {
                 var g = Ground(candidates[i]);
-                if (Free(g, vehicle, p.transform)) { feet = g; break; }
+                if (Free(g, vehicle, self)) { free = true; return g; }
             }
+            for (int i = 0; i < n; i++)
+                for (int ring = 1; ring <= 2; ring++)
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * (Mathf.PI / 4f), r = 0.7f * ring;
+                        var g = Ground(candidates[i] + new Vector3(Mathf.Sin(a) * r, 0f, Mathf.Cos(a) * r));
+                        if (Free(g, null, self)) { free = true; return g; }          // here the vehicle's own body counts: never inside it
+                    }
+            return Ground(candidates[0]);
+        }
+
+        /// <summary>Stands the seated player at the first free of `n` world candidates (FreeSpot: then a ring around them, else the first),
+        /// facing yaw. False when not seated.</summary>
+        public static bool PutDown(CarPassenger p, Vector3[] candidates, int n, Transform vehicle, float yaw)
+        {
+            if (p == null || !p.Active) return false;
+            bool free;
+            Vector3 feet = n > 0 ? FreeSpot(candidates, n, vehicle, p.transform, out free) : p.player.transform.position;
             p.Alight(feet, yaw);
             return true;
         }

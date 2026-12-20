@@ -66,11 +66,59 @@ namespace Game
         PlacesFile places;
         TaxiMeterRun meter = TaxiMeterRun.Create();
         bool called, busy, repinning, ownPrompt, hooked;
+        IwTrafficSim.Veh stranded; IwVehicleRig strandedRig;                    // a taxi left on the car-trap corridor: removed out of view (R1 #2)
         float callWait, callElapsed, lastClock, retryT, pickupT, door, doorTarget;
         int retries;
         Vector3 pickupPoint;
         string mapPin = "", destId = "", destName = "", fromName = "";
         readonly int[] chain = new int[8];
+        readonly int[] spotSeg = new int[8];
+        // pick-up choice (R1 #2): per destination the lanes of its kerb spots (once per lane graph), the reach of a candidate lane
+        int[][] destLanes; IwLaneGraph destFor;
+        bool[] reached; int[] reachQueue;
+        readonly int[] auxSeg = new int[8];
+        readonly float[] auxS = new float[8], auxScore = new float[8];
+        /// <summary>Metres added to a pick-up candidate per destination that cannot be reached from its lane.</summary>
+        public const float UnreachablePenalty = 40f;
+
+        void EnsureDestLanes(IwLaneGraph g)
+        {
+            if (destLanes != null && destFor == g) return;
+            destFor = g;
+            destLanes = new int[Fixed.Length][];
+            float half = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f;
+            for (int i = 0; i < Fixed.Length; i++)
+            {
+                var p = FindPlace(Fixed[i]);
+                int n = p == null ? 0 : TransitMath.SpotsNear(g, new Vector3(p.routeX, 0f, p.routeZ), destSearch * 2f, half, noStopZones, noStopRadius, noStopZones.Length, auxSeg, auxS, auxScore);
+                destLanes[i] = new int[n];
+                Array.Copy(auxSeg, destLanes[i], n);
+            }
+            reached = new bool[g.SegCount]; reachQueue = new int[g.SegCount];
+        }
+
+        /// <summary>How many of the five places (and the map pin) a taxi standing on lane seg can drive to (any kerb lane of theirs reached).</summary>
+        public int PlacesReachable(IwLaneGraph g, int seg, out int of)
+        {
+            EnsureDestLanes(g);
+            TransitMath.Reach(g, IwTrafficSim.VType.Taxi, seg, reached, reachQueue);
+            int got = 0; of = 0;
+            for (int i = 0; i < destLanes.Length; i++)
+            {
+                if (destLanes[i].Length == 0) continue;
+                of++;
+                for (int j = 0; j < destLanes[i].Length; j++) if (reached[destLanes[i][j]]) { got++; break; }
+            }
+            var pin = FindPlace(mapPin);
+            if (pin != null && Array.IndexOf(Fixed, pin.id) < 0)
+            {
+                float half = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f;
+                int n = TransitMath.SpotsNear(g, new Vector3(pin.routeX, 0f, pin.routeZ), destSearch * 2f, half, noStopZones, noStopRadius, noStopZones.Length, auxSeg, auxS, auxScore);
+                if (n > 0) { of++; for (int j = 0; j < n; j++) if (reached[auxSeg[j]]) { got++; break; } }
+            }
+            return got;
+        }
+        readonly float[] spotS = new float[8], spotScore = new float[8];
         readonly IwVehicleRig[] seenRig = new IwVehicleRig[IwTrafficSim.MaxVehicles];
         readonly IwTaxiRig[] seenTaxi = new IwTaxiRig[IwTrafficSim.MaxVehicles];
         readonly string[] optText = new string[TransitMenu.MaxRows];
@@ -100,6 +148,11 @@ namespace Game
 
         public const string PHail = "Hail", PGetIn = "Get in", PWhere = "Where to?", PStop = "Stop here", PPay = "Pay", PGetOut = "Get out";
         const string MenuTitle = "Where to?", OptGetOut = "Get out here";
+        /// <summary>Short UI lines (GameHud toast) when something cannot be done (review R1 #7).</summary>
+        public const string TNoRoute = "No route there", TNoTaxi = "No taxi available", TCantCall = "Can't call a taxi now", TNoTaxis = "No taxis here",
+                            TNoStop = "No place to stop here";
+
+        static void Tell(string line) { var h = GameHud.I; if (h != null) h.Toast(line); }
 
         void Awake() { EnsureInit(); }
 
@@ -184,7 +237,29 @@ namespace Game
                 if (!Vacant(t)) continue;
                 best = f; bestPerp = perp; taxi = t;
             }
+            if (best != null && !InSight(eye, best.pos + Vector3.up * 0.9f, taxi != null ? taxi.transform : null)) { taxi = null; return null; }   // R1 #10: not through walls
             return best;
+        }
+
+        static readonly RaycastHit[] sightHits = new RaycastHit[8];
+
+        /// <summary>Nothing solid but the taxi itself (and vehicles, triggers, Ignore Raycast) between the eye and the taxi. No allocation.</summary>
+        static bool InSight(Vector3 eye, Vector3 target, Transform taxi)
+        {
+            Vector3 d = target - eye; float len = d.magnitude;
+            if (len < 0.01f) return true;
+            int veh = LayerMask.NameToLayer("Vehicle");
+            int mask = ~((1 << 2) | (veh >= 0 ? 1 << veh : 0));
+            int n = Physics.RaycastNonAlloc(eye, d / len, sightHits, len, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = sightHits[i].collider;
+                if (c == null || (taxi != null && c.transform.IsChildOf(taxi))) continue;
+                var pl = GameRoot.I != null ? GameRoot.I.Player : null;
+                if (pl != null && c.transform.IsChildOf(pl.transform)) continue;
+                return false;
+            }
+            return true;
         }
 
         /// <summary>Hails free taxi f: pins it with one held kerb stop ahead, nearest the player. Null when it worked, else why not.</summary>
@@ -200,10 +275,10 @@ namespace Game
             int n = TransitMath.ChainAhead(g, f.seg, f.committed ? f.next : -1, chain);
             int seg; float s;
             float half = Half(f);
-            if (!TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s)
-                && !TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead + 40f, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s))
+            if (!TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s, sys.Sim)
+                && !TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead + 40f, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s, sys.Sim))
                 return "no place to stop ahead";
-            var req = MakeRequest("taxi_hail", TransitMath.StopPoint(g, seg, s), "pickup", false);
+            var req = MakeRequest("taxi_hail", TransitMath.StopPoint(g, seg, s), "pickup", false, false);
             var r = sys.PinVehicle(f, req);
             if (r == null) return "the traffic system could not take the taxi";
             Begin(r, t, false);
@@ -212,14 +287,14 @@ namespace Game
             return null;
         }
 
-        static IwRideRequest MakeRequest(string id, Vector3 point, string stopId, bool cabin)
+        /// <summary>A taxi ride with one held kerb stop. No ownerRemoves (review R1 #2): the taxi stays ordinary traffic when the ride ends,
+        /// and its kerb spots are never on a lane it could not leave (TransitMath.SpotValid with the sim). strict: spawn only out of view
+        /// (the called taxi, R1 #9).</summary>
+        static IwRideRequest MakeRequest(string id, Vector3 point, string stopId, bool cabin, bool strict)
         {
             return new IwRideRequest
             {
-                type = IwTrafficSim.VType.Taxi, id = id, cabinListener = cabin,
-                // the director ends every taxi ride itself; without this a full-size taxi could never be sent to a pick-up on the eastbound
-                // car-trap corridor (TL-31: every lane there only leads to the kei-only bd_east exit), and the call failed after 20 retries
-                ownerRemoves = true,
+                type = IwTrafficSim.VType.Taxi, id = id, cabinListener = cabin, strictSpawn = strict,
                 stops = new[] { new IwRideStopDef { point = point, kerb = true, dwell = 0f, hold = true, id = stopId } },
             };
         }
@@ -230,10 +305,10 @@ namespace Game
         /// null. It is requested after 3-8 game minutes. Null when called, else why not.</summary>
         public string Call(string placeId)
         {
-            if (IwTrafficSystem.Current == null) return "no taxis here";
+            if (IwTrafficSystem.Current == null) { Tell(TNoTaxis); return "no taxis here"; }
             if (phase != TaxiPhase.Idle || busy) return "a taxi is already coming";
             var p = Passenger();
-            if (p != null && (p.Active || (p.player != null && p.player.OnBike))) return "not now";
+            if (p != null && (p.Active || (p.player != null && p.player.OnBike))) { Tell(TCantCall); return "not now"; }
             mapPin = placeId ?? "";
             phase = TaxiPhase.Called; called = true;
             callWait = UnityEngine.Random.Range(callMinMinutes, callMaxMinutes); callElapsed = 0f;
@@ -241,6 +316,9 @@ namespace Game
             Say("called");
             return null;
         }
+
+        /// <summary>The lane of the last called taxi's kerb pick-up (tests; -1 before one).</summary>
+        public int PickupSeg { get; private set; } = -1;
 
         /// <summary>Game minutes left until a called taxi is sent (0 when not waiting).</summary>
         public float CallMinutesLeft { get { return phase == TaxiPhase.Called ? Mathf.Max(0f, callWait - callElapsed) : 0f; } }
@@ -254,12 +332,22 @@ namespace Game
             var sys = IwTrafficSystem.Current;
             if (sys == null || sys.graph == null) return false;
             float half = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f;
-            int seg; float s;
-            if (!TransitMath.SpotNear(sys.graph, playerPos, pickupSearch, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s)
-                && !TransitMath.SpotNear(sys.graph, playerPos, pickupSearch * 2f, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s))
-                return false;
+            // R1 #2: never on a lane the taxi could not leave (the eastbound car-trap corridor, TL-31: SpotsNear with the sim), and among the
+            // kerb spots near the player (best per lane, up to 4 x pickupSearch) the one whose lane reaches the places: its distance score
+            // plus UnreachablePenalty per place it cannot reach (a lane beside the corridor may only lead off the map)
+            int n = TransitMath.SpotsNear(sys.graph, playerPos, pickupSearch * 4f, half, noStopZones, noStopRadius, noStopZones.Length, spotSeg, spotS, spotScore, sys.Sim);
+            int seg = -1; float s = 0f, best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (spotScore[i] >= best) break;                                // sorted: no later one can win
+                int of, got = PlacesReachable(sys.graph, spotSeg[i], out of);
+                float sc = spotScore[i] + UnreachablePenalty * (of - got);
+                if (sc < best) { best = sc; seg = spotSeg[i]; s = spotS[i]; }
+            }
+            if (seg < 0) return false;
             var pt = TransitMath.StopPoint(sys.graph, seg, s);
-            var r = sys.RequestRide(MakeRequest("taxi_call", pt, "pickup", false));
+            PickupSeg = seg;
+            var r = sys.RequestRide(MakeRequest("taxi_call", pt, "pickup", false, true));
             if (r == null) return false;
             var t = r.Rig == null ? null : (r.Rig.taxi != null ? r.Rig.taxi : r.Rig.GetComponent<IwTaxiRig>());
             Begin(r, t, true);
@@ -322,6 +410,7 @@ namespace Game
             var p = Passenger();
             if (p != null && p.Active && p.Ride == r) PutDownNow();
             ResetTaxiLook();
+            StrandIfTrapped(r);
             Clear();
             Say("ended");
         }
@@ -358,6 +447,7 @@ namespace Game
                 if (p != null && p.Active && p.Ride == r) PutDownNow();
                 ResetTaxiLook();
                 r.Release(); r.End();
+                StrandIfTrapped(r);
             }
             Clear();
             Say("cancelled");
@@ -368,6 +458,28 @@ namespace Game
             if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); rig.SetBodySolid(true); }
             if (sound != null) sound.StopTaxi();
             if (door > 0f) SetDoorTarget(0f);
+        }
+
+        /// <summary>The taxi will be taken away out of view (it was left on the car-trap corridor; tests).</summary>
+        public bool RemovesTaxiLater { get { return stranded != null; } }
+
+        /// <summary>When the ride ends: a taxi standing on the corridor (dropped off there, or given up there) cannot drive on, so the
+        /// director takes it away once it is out of view (IwBusSystem.CanRemove rule) instead of letting it queue at the kei-only exit.</summary>
+        void StrandIfTrapped(IwRide r)
+        {
+            var sys = IwTrafficSystem.Current;
+            var f = r != null ? r.Veh : null;
+            if (sys == null || sys.Sim == null || f == null || !f.active) return;
+            if (!sys.Sim.Unleavable(f.seg, IwTrafficSim.VType.Taxi)) return;
+            stranded = f; strandedRig = sys.RigOf(f);
+        }
+
+        void TickStranded(IwTrafficSystem sys)
+        {
+            var f = stranded;
+            if (sys == null || f == null || !f.active || f.pinned || sys.RigOf(f) != strandedRig) { stranded = null; strandedRig = null; return; }
+            var d = f.pos - sys.ViewPos; d.y = 0f;
+            if (d.sqrMagnitude > 60f * 60f && (!sys.Visible(f.pos, 4f) || sys.Hidden(f.pos))) { sys.Release(f); stranded = null; strandedRig = null; }
         }
 
         void Clear()
@@ -497,8 +609,27 @@ namespace Game
         void OnPick(int i)
         {
             if (i < 0 || i >= optId.Length) return;                            // closed: "Where to?" opens it again
-            if (string.IsNullOrEmpty(optId[i])) { if (!meter.Running) StartCoroutine(AlightRoutine(false)); return; }
-            SetDestination(optId[i]);
+            if (string.IsNullOrEmpty(optId[i]))
+            {
+                if (meter.Running) return;
+                if (called) PayPickupFee();                                    // R1 #16: a called taxi costs its pick-up fee even when left at once
+                StartCoroutine(AlightRoutine(false));
+                return;
+            }
+            if (SetDestination(optId[i]) != null) Tell(TNoRoute);              // R1 #7: say why the list comes back
+        }
+
+        /// <summary>Getting out of a called taxi before choosing a destination: the 500 yen pick-up fee is paid (receipt, save, Taxi_Pay_Beep),
+        /// as a booked taxi that came is paid for (BUILD_PROMPT 10.3). Returns the fee.</summary>
+        public int PayPickupFee()
+        {
+            if (!Seated || meter.Running || !called) return 0;
+            int fee = meter.meter.table.pickupYen;
+            if (fee <= 0) return 0;
+            TransitMath.RecordTaxiPayment(fee, fromName, fromName, GameState.Data.dayIndex, IwTownClock.MinuteOfDay);
+            if (sound != null) sound.Shot(TransitSound.TaxiPayBeep, rig != null && rig.payHotspot != null ? rig.payHotspot.transform.position : MeterAt());
+            Say("paid");
+            return fee;
         }
 
         /// <summary>Drives to place `placeId` (its walking target, snapped to a kerb spot). Null when on the way, else why not.</summary>
@@ -516,11 +647,23 @@ namespace Game
             var sys = IwTrafficSystem.Current;
             if (sys == null || sys.graph == null) return "no traffic system";
             float half = Half(ride.Veh);
-            int seg; float s;
-            if (!TransitMath.SpotNear(sys.graph, target, destSearch, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s)
-                && !TransitMath.SpotNear(sys.graph, target, destSearch * 2f, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s))
-                return "no kerb near the destination";
-            if (!Repin(TransitMath.StopPoint(sys.graph, seg, s), "destination")) return "no route";
+            // the best kerb spot the taxi can reach (one per lane, best first, each checked by IwTrafficSystem.CanPin): on a lane it can
+            // leave first (R1 #2), else on any lane. East of the corridor entrance only the eastbound car-trap lanes reach a place (the
+            // museum): the westbound kerb there cannot be reached by a full-size car. A taxi left on the corridor is taken away out of
+            // view after the ride (StrandIfTrapped). Once per choice, not per frame.
+            int found = 0;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                float rad = (pass % 2 == 0) ? destSearch : destSearch * 2f;
+                int n = TransitMath.SpotsNear(sys.graph, target, rad, half, noStopZones, noStopRadius, noStopZones.Length, spotSeg, spotS, spotScore, pass < 2 ? sys.Sim : null);
+                found += n;
+                for (int i = 0; i < n; i++)
+                {
+                    if (Repin(TransitMath.StopPoint(sys.graph, spotSeg[i], spotS[i]), "destination")) { pass = 4; found = -1; break; }
+                    if (busy || !Seated) return "no route";                        // the ride was lost (LostRoutine): stop trying
+                }
+            }
+            if (found >= 0) return found == 0 ? "no kerb near the destination" : "no route";
             destId = id ?? ""; destName = name ?? "";
             Depart();
             Say("destination");
@@ -553,21 +696,23 @@ namespace Game
                 rig.SetSign(IwTaxiMeter.IsNight(meter.meter.table, IwTownClock.MinuteOfDay) ? IwTaxiSign.Night : IwTaxiSign.Hired);
         }
 
-        /// <summary>Re-pins the seated player's taxi to one held kerb stop (contract: ride.End() + PinVehicle on the same vehicle).</summary>
+        /// <summary>Re-pins the seated player's taxi to one held kerb stop (contract: ride.End() + PinVehicle on the same vehicle). The new
+        /// route is checked first (IwTrafficSystem.CanPin): with no way there the ride it is on stays as it is (review R1 #6).</summary>
         bool Repin(Vector3 point, string stopId)
         {
             var sys = IwTrafficSystem.Current;
             var old = ride;
             var f = old != null ? old.Veh : null;
             if (sys == null || f == null || !f.active) return false;
-            var req = MakeRequest("taxi", point, stopId, true);
+            var req = MakeRequest("taxi", point, stopId, true, false);
+            if (!sys.CanPin(f, req)) return false;
             repinning = true;
             Unhook(old);
             old.End();
             var r = f.pinned ? null : sys.PinVehicle(f, req);
-            if (r == null && !f.pinned) r = sys.PinVehicle(f, old.Request);       // no way there: back to the stop it had
+            if (r == null && !f.pinned) r = sys.PinVehicle(f, old.Request);       // should not happen after CanPin: back to the stop it had
             repinning = false;
-            if (r == null) { ride = old; OnEnded(old); return false; }
+            if (r == null) { ride = old; StartCoroutine(LostRoutine()); return false; }
             ride = r;
             Hook(r);
             var p = Passenger(); if (p != null) p.Rebind(r);
@@ -588,8 +733,12 @@ namespace Game
             float toDest = ride.RouteLength - ride.RouteMetres;
             if (toDest < minA + 10f) return "almost there";
             int seg; float s;
-            if (!TransitMath.SpotAhead(sys.graph, chain, n, f.s, minA, Mathf.Min(stopHereMax, toDest - 5f), f.pos, Half(f), noStopZones, noStopRadius, noStopZones.Length, out seg, out s))
-                return "no place to stop ahead";
+            float maxA = Mathf.Min(stopHereMax, toDest - 5f);
+            bool ok = TransitMath.SpotAhead(sys.graph, chain, n, f.s, minA, maxA, f.pos, Half(f), noStopZones, noStopRadius, noStopZones.Length, out seg, out s, sys.Sim);
+            // already on the car-trap corridor (a museum ride): a stop ahead on it is no worse than the destination it replaces
+            if (!ok && sys.Sim != null && sys.Sim.Unleavable(f.seg, IwTrafficSim.VType.Taxi))
+                ok = TransitMath.SpotAhead(sys.graph, chain, n, f.s, minA, maxA, f.pos, Half(f), noStopZones, noStopRadius, noStopZones.Length, out seg, out s);
+            if (!ok) return "no place to stop ahead";
             if (!Repin(TransitMath.StopPoint(sys.graph, seg, s), "stop_here")) return "no route";
             destId = ""; destName = "";
             Say("stop_here");
@@ -638,6 +787,7 @@ namespace Game
             bool keepBusy = busy;                                                  // the fade-in still runs (AlightRoutine)
             Unhook(r);
             if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); rig.SetBodySolid(true); }
+            StrandIfTrapped(r);
             Clear();
             busy = keepBusy;
             if (r != null) { r.Release(); r.End(); }
@@ -652,6 +802,25 @@ namespace Game
             int n = CarMath.ExitCandidates(seat.exitLocal, ride.Rig.length, exitsLocal);
             for (int i = 0; i < n; i++) exitsWorld[i] = car.TransformPoint(exitsLocal[i]);
             TransitCommon.PutDown(p, exitsWorld, n, car, car.eulerAngles.y);
+        }
+
+        /// <summary>The ride was lost and could not be pinned again (should not happen after CanPin): the meter stops, nothing is charged,
+        /// the player gets out behind a fade (never put down from a moving car without one; review R1 #6).</summary>
+        IEnumerator LostRoutine()
+        {
+            busy = true; phase = TaxiPhase.Alighting;
+            meter.Stop();
+            TransitCommon.BeginScripted(true);
+            yield return TransitCommon.FadeTo(fade, 1f, TransitCommon.FadeOut);
+            PutDownNow();
+            ResetTaxiLook();
+            yield return TransitCommon.WaitUnscaled(TransitCommon.Hold);
+            Clear();
+            busy = true;
+            TransitCommon.BeginScripted(false);
+            yield return TransitCommon.FadeTo(fade, 0f, TransitCommon.FadeIn);
+            busy = false;
+            Say("failed");
         }
 
         IEnumerator SkipRoutine(int stop)
@@ -688,12 +857,15 @@ namespace Game
 
         // ================================================================== frame
 
+        /// <summary>Takes this director's ride prompt down, only when the Interactor still shows it (the bus or the bike may own the slot now;
+        /// review R1 #5).</summary>
         void ClearPrompt()
         {
             if (!ownPrompt) return;
+            var mine = PromptNow;
             ownPrompt = false; PromptNow = null;
             var p = Passenger(); var ip = p != null ? p.interactor : null;
-            if (ip != null) ip.SetRidePrompt(null, false);
+            if (ip != null && ReferenceEquals(ip.RidePrompt, mine)) ip.SetRidePrompt(null, false);
         }
 
         void Update() { Tick(Time.deltaTime); }
@@ -702,6 +874,7 @@ namespace Game
         public void Tick(float dt)
         {
             var sys = IwTrafficSystem.Current;
+            if (stranded != null) TickStranded(sys);
             // the door slides over doorSeconds (also after the ride, until shut)
             if (doorRig != null && door != doorTarget) { door = Mathf.MoveTowards(door, doorTarget, dt / Mathf.Max(0.1f, doorSeconds)); doorRig.SetDoor(door); }
             var p = Passenger();
@@ -722,7 +895,7 @@ namespace Game
                         if (hailVeh != null)
                         {
                             prompt = PHail;
-                            if (TransitCommon.PromptPressed(ip)) Hail(hailVeh, pt != null ? pt.position : e.position);
+                            if (TransitCommon.PromptPressed(ip) && Hail(hailVeh, pt != null ? pt.position : e.position) != null) Tell(TNoStop);   // R1 #7
                         }
                     }
                     break;
@@ -739,7 +912,7 @@ namespace Game
                         if (retryT <= 0f)
                         {
                             retryT = 3f;
-                            if (!RequestCalled(pt != null ? pt.position : Vector3.zero) && ++retries > 20) { Clear(); Say("failed"); }
+                            if (!RequestCalled(pt != null ? pt.position : Vector3.zero) && ++retries > 20) { Clear(); Tell(TNoTaxi); Say("failed"); }
                         }
                     }
                     break;
@@ -756,7 +929,7 @@ namespace Game
                         if (pickupT > pickupPatience) { Cancel(); break; }
                         // fallback when the door hotspot is not under the view ray: standing by the door
                         if (!busy && ip != null && ip.Current == null && door >= 0.9f && seat != null && pt != null && rig != null
-                            && Flat(pt.position - DoorAt()) < 2.2f && !PlayerOnBike())
+                            && Flat(pt.position - DoorAt()) < 2.2f && !PlayerOnBike() && p != null && !p.Active)            // R1 #5: not from the bus seat
                         {
                             prompt = PGetIn;
                             if (TransitCommon.PromptPressed(ip)) StartCoroutine(BoardRoutine());
@@ -807,9 +980,14 @@ namespace Game
                     break;
             }
 
+            // a ride that got stuck while a fade was running (StuckChanged fired then) is skipped now (CR-9)
+            if (ride != null && ride.Stuck && !busy && phase >= TaxiPhase.Approaching && phase != TaxiPhase.Alighting && ride.Request != null && ride.Request.stops.Length > 0)
+                StartCoroutine(SkipRoutine(Mathf.Clamp(ride.CurrentStop, 0, ride.Request.stops.Length - 1)));
+
+            // re-sent every frame (SetRidePrompt does nothing when unchanged): another owner may have taken the slot meanwhile (R1 #5)
             if (prompt != null)
             {
-                if (ip != null && (!ownPrompt || !ReferenceEquals(prompt, PromptNow))) ip.SetRidePrompt(prompt, true);
+                if (ip != null) ip.SetRidePrompt(prompt, true);
                 ownPrompt = true; PromptNow = prompt;
             }
             else ClearPrompt();

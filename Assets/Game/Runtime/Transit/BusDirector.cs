@@ -10,6 +10,8 @@
 //              on the pole's pavement -> autosave "Bus" (12.2). Getting off where one got on before the bus left costs nothing.
 //   last pole  at the last core pole of the run the player must get off (the bus leaves the town area, answer 7): the doors are held until
 //              they do.
+//   stuck      a bus that makes no progress while the player sits in it (IwRide.Stuck, CR-9; the Iwatsuki side only skips unseen buses) is
+//              moved to its next pole behind a fade (review R1 #3): the player is never kept in a bus that cannot go on.
 // Each hotspot also has a prompt fallback (E with nothing targeted) because a seated player cannot walk to the front of the bus.
 // Story hooks: Changed(what). No story text, no announcements, no voices. No per-frame allocation.
 using System;
@@ -42,6 +44,7 @@ namespace Game
         CarPassenger passenger;
         FtfScreenFade fade;
         bool tapped, departed, mustGetOff, busy, ownPrompt;
+        IwBusSystem.Bus boarding;                                              // the bus a boarding fade holds the doors of (a load mid-fade, R1 question 1)
         int lastFare;
         bool lastIc;
         readonly Vector3[] candidates = new Vector3[5];
@@ -58,6 +61,8 @@ namespace Game
         public int LastFare { get { return lastFare; } }
         public bool LastPaidIc { get { return lastIc; } }
         public IwBusStop BoardPole { get { return boardPole; } }
+        public bool Departed { get { return departed; } }
+        public bool Busy { get { return busy; } }
         public bool Seated { get { var p = Passenger(); return bus != null && p != null && p.Active && p.Ride == bus.Ride; } }
         public string PromptNow { get; private set; }
 
@@ -187,9 +192,14 @@ namespace Game
 
         void OnReset()
         {
+            bool wasBusy = busy;
             StopAllCoroutines(); busy = false;
             if (fade != null) fade.Alpha = 0f;
-            if (bus != null) { var sys = IwBusSystem.Current; if (sys != null) sys.HoldDoors(bus, false); Clear(); }
+            var sys = IwBusSystem.Current;
+            if (boarding != null && sys != null) sys.HoldDoors(boarding, false);
+            boarding = null;
+            if (bus != null) { if (sys != null) sys.HoldDoors(bus, false); Clear(); }
+            else if (wasBusy) { var root = GameRoot.I; if (root != null) root.CarTransition = false; }   // a load during the boarding fade (R1 question 1)
             phase = BusPhase.Idle;
         }
 
@@ -241,7 +251,7 @@ namespace Game
         {
             var sys = IwBusSystem.Current;
             if (b == null || sys == null) yield break;
-            busy = true; phase = BusPhase.Boarding;
+            busy = true; phase = BusPhase.Boarding; boarding = b;
             sys.HoldDoors(b, true);
             TransitCommon.BeginScripted(true);
             yield return TransitCommon.FadeTo(fade, 1f, TransitCommon.FadeOut);
@@ -250,6 +260,7 @@ namespace Game
             TransitCommon.BeginScripted(false);
             yield return TransitCommon.FadeTo(fade, 0f, TransitCommon.FadeIn);
             sys.HoldDoors(b, false);
+            boarding = null;
             busy = false;
             if (!ok) { phase = BusPhase.Idle; Say("failed"); }
         }
@@ -340,6 +351,38 @@ namespace Game
             if (saves != null) saves.RequestAutosave("Bus");
         }
 
+        /// <summary>The bus the player sits in made no progress (IwRide.Stuck): fade, the bus jumps to its next pole (IwRide.SkipToStop; it
+        /// kneels and opens there as usual), fade in. After the last core pole, or when the jump is refused, the player gets off where the bus
+        /// stands, at no charge (review R1 #3).</summary>
+        IEnumerator StuckRoutine()
+        {
+            var b = bus;
+            if (b == null || b.Ride == null) yield break;
+            busy = true;
+            TransitCommon.BeginScripted(true);
+            yield return TransitCommon.FadeTo(fade, 1f, TransitCommon.FadeOut);
+            bool forcedOut = !SkipNow();
+            Say(forcedOut ? "stuck_out" : "unstuck");
+            yield return TransitCommon.WaitUnscaled(TransitCommon.Hold);
+            if (forcedOut) { var sys = IwBusSystem.Current; if (sys != null && b != null) sys.HoldDoors(b, false); Clear(); }
+            busy = true;
+            TransitCommon.BeginScripted(false);
+            yield return TransitCommon.FadeTo(fade, 0f, TransitCommon.FadeIn);
+            busy = false;
+            if (forcedOut) { var saves = SaveSystem.Instance; if (saves != null) saves.RequestAutosave("Bus"); }
+        }
+
+        /// <summary>The stuck bus's jump (inside the fade; tests call it directly): to the next core pole, else the player is put down at the
+        /// bus's exit. True when the bus jumped.</summary>
+        public bool SkipNow()
+        {
+            if (!Seated) return false;
+            var b = bus;
+            if (b.PoleIndex < b.PoleCount && b.Ride.SkipToStop(b.PoleIndex)) return true;
+            PutDownAt(null);
+            return false;
+        }
+
         /// <summary>Tests: pay and get off now without the fade.</summary>
         public int AlightNowForTests()
         {
@@ -373,6 +416,7 @@ namespace Game
                 yaw = TransitCommon.YawOf(h);
             }
             if (bus != null && bus.Rig != null && bus.Rig.exitPoint != null) candidates[n++] = bus.Rig.exitPoint.position;
+            else if (bus != null && bus.Rig != null && pole == null) candidates[n++] = veh.TransformPoint(new Vector3(-2.2f, 0f, 1.5f));   // beside the front door, kerb side
             if (n == 0 && veh != null && seat != null) candidates[n++] = veh.TransformPoint(seat.exitLocal);
             if (n == 0) { p.Alight(p.player.transform.position, yaw); return; }
             TransitCommon.PutDown(p, candidates, n, veh, yaw);
@@ -380,12 +424,14 @@ namespace Game
 
         // ================================================================== frame
 
+        /// <summary>Takes this director's ride prompt down, only when the Interactor still shows it (review R1 #5).</summary>
         void ClearPrompt()
         {
             if (!ownPrompt) return;
+            var mine = PromptNow;
             ownPrompt = false; PromptNow = null;
             var p = Passenger(); var ip = p != null ? p.interactor : null;
-            if (ip != null) ip.SetRidePrompt(null, false);
+            if (ip != null && ReferenceEquals(ip.RidePrompt, mine)) ip.SetRidePrompt(null, false);
         }
 
         void Update() { Tick(Time.deltaTime); }
@@ -412,15 +458,20 @@ namespace Game
                 }
                 else if (phase == BusPhase.Seated && Seated)
                 {
-                    if (bus.AtPole != null && bus.DoorsOpen) { prompt = PGetOff; if (TransitCommon.PromptPressed(ip)) GetOff(); }
+                    // R1 #13: just on, at the boarding pole, the card comes first (board in the middle, tap on boarding); "Get off" after it
+                    if (!tapped && !departed && bus.AtPole == boardPole) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
+                    else if (bus.AtPole != null && bus.DoorsOpen) { prompt = PGetOff; if (TransitCommon.PromptPressed(ip)) GetOff(); }
                     else if (!tapped) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
                     else if (!bus.StopRequested && bus.AtPole == null) { prompt = PPress; if (TransitCommon.PromptPressed(ip)) PressStop(); }
                 }
             }
             if (mustGetOff && Seated && sys != null) sys.HoldDoors(bus, true);          // the last core pole: the doors stay open until they get off
+            // R1 #3: a stuck bus with the player on board goes on to its next pole behind a fade
+            if (!busy && phase == BusPhase.Seated && Seated && bus.Ride.Stuck) StartCoroutine(StuckRoutine());
+            // re-sent every frame (SetRidePrompt does nothing when unchanged): the taxi or the bike may have taken the slot (R1 #5)
             if (prompt != null)
             {
-                if (ip != null && (!ownPrompt || !ReferenceEquals(prompt, PromptNow))) ip.SetRidePrompt(prompt, true);
+                if (ip != null) ip.SetRidePrompt(prompt, true);
                 ownPrompt = true; PromptNow = prompt;
             }
             else ClearPrompt();

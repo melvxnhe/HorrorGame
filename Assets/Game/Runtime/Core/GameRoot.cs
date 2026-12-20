@@ -130,7 +130,10 @@ namespace Game
         public static int ResumedFrame = -1;
         /// <summary>True in the frame the game resumed (ResumedFrame) or the pause menu was closed (MenuController.PauseConsumedFrame):
         /// gameplay input (Interact, Back, Submit on the phone) is ignored in that frame.</summary>
-        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame; } }
+        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame || f == UiConsumedFrame; } }
+        /// <summary>Frame in which a small game list (the taxi's destination menu) took the press that chose a row or closed it: that
+        /// press is not also a gameplay press ("Stop here", a hotspot) in the same frame, whatever the script order (transit review R1 #1).</summary>
+        public static int UiConsumedFrame = -1;
 
         public void SetMode(GameMode next)
         {

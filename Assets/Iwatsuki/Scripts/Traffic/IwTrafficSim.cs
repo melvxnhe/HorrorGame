@@ -236,6 +236,12 @@ namespace Iwatsuki
         readonly bool[] carTrap;
         /// <summary>No vehicle starts on a lane that only leads to the closure; no full-size car on a lane it could not leave (TL-31).</summary>
         public bool BadStart(int seg, VType t) { return (deadEnd[seg] && !deadLot[seg]) || (!DefaultSpec(t).kei && carTrap[seg]); }
+        /// <summary>Is lane `seg` a car trap (a full-size car cannot leave it, TL-31)? False for a bad index. Transit review R1 #2: the taxi
+        /// never stops for a fare on such a lane.</summary>
+        public bool CarTrap(int seg) { return seg >= 0 && seg < carTrap.Length && carTrap[seg]; }
+        /// <summary>Could a vehicle of type t standing on lane `seg` never drive on to the rest of the town (a car trap for a full-size car,
+        /// or a dead end that only leads to the closure)? The taxi's kerb spots skip such lanes (transit review R1 #2).</summary>
+        public bool Unleavable(int seg, VType t) { return seg < 0 || seg >= carTrap.Length || BadStart(seg, t); }
         /// <summary>BadStart for a ride (IwTrafficSystem.RequestRide): a ride whose owner removes the vehicle itself after its last stop
         /// (IwRideRequest.ownerRemoves, the community bus) may start on a car-trap lane; never on a lane that only leads to the closure.</summary>
         public bool BadRideStart(int seg, VType t, bool ownerRemoves) { return ownerRemoves ? deadEnd[seg] && !deadLot[seg] : BadStart(seg, t); }

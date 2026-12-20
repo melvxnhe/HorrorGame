@@ -4,7 +4,7 @@
 //
 //   Schedule   IwBusTimetable (iwatsuki_buses.json) on the town clock (IwTownClock), only on days IwCalendar.BusRuns. The core poles of a
 //              direction are the IwBusStop poles of that dir, in timetable order (dir 0: 岩槻人形博物館 then 本町三丁目, dir 1 the reverse).
-//              A run starts leadSeconds before its first pole minute; a run that cannot reach its first pole by then is skipped (the bus has
+//              A run starts leadSeconds before its first pole minute (a refused start is tried again once a second, review R1 #8); a run that cannot reach its first pole by then is skipped (the bus has
 //              gone by: a save loaded at 9:56:50 sees no 9:57 bus), and no run starts after the last bus. At most one bus per direction.
 //   Ride       IwTrafficSystem.RequestRide (type Bus, the pooled Veh_Bus body, spawned out of view at least spawnMin m from the camera about
 //              RideApproach route metres before the first pole): a kerb stop that holds at every core pole (stop point = IwBusStop.stopPoint
@@ -102,6 +102,9 @@ namespace Iwatsuki
         readonly Vector3[] leavePoint = new Vector3[2];
         readonly bool[] leaveOk = new bool[2];
         readonly float[] leaveM = { -1f, -1f };
+        /// <summary>Seconds until a direction may try to start its run again after RequestRide refused it (review R1 #8: not every frame).</summary>
+        readonly float[] startRetry = new float[2];
+        public const float StartRetrySeconds = 1f;
         AudioSource[] fx, idle;
         float[] idleLevel;
         bool setup, testMode;
@@ -148,7 +151,7 @@ namespace Iwatsuki
             for (int i = 0; i < MaxBuses; i++)
             {
                 var b = new Bus { slot = i };
-                b.req = new IwRideRequest { type = IwTrafficSim.VType.Bus, bodyPrefab = null, spawnMin = spawnMin, ownerRemoves = true, id = "bus_" + i, stops = new IwRideStopDef[MaxCorePoles + 1] };
+                b.req = new IwRideRequest { type = IwTrafficSim.VType.Bus, bodyPrefab = null, spawnMin = spawnMin, ownerRemoves = true, strictSpawn = true, id = "bus_" + i, stops = new IwRideStopDef[MaxCorePoles + 1] };
                 buses[i] = b;
             }
             fx = new AudioSource[MaxBuses]; idle = new AudioSource[MaxBuses]; idleLevel = new float[MaxBuses];
@@ -313,6 +316,7 @@ namespace Iwatsuki
         {
             if (traffic == null) { traffic = IwTrafficSystem.Current; if (traffic == null) return; }
             if (traffic.Sim == null) return;
+            for (int d = 0; d < 2; d++) if (startRetry[d] > 0f) startRetry[d] -= dt;
             if (autoSchedule && !IwTownClock.Held) Schedule();
             for (int i = 0; i < MaxBuses; i++) if (buses[i].active) Run(buses[i], dt);
         }
@@ -325,7 +329,7 @@ namespace Iwatsuki
             if (day != schedDay || IwTownClock.Revision != schedRev || mod < schedMinute - 0.5f || mod > schedMinute + 5f)
             {
                 schedDay = day; schedRev = IwTownClock.Revision;
-                for (int d = 0; d < 2; d++) nextRun[d] = FirstOpenRun(d, mod);
+                for (int d = 0; d < 2; d++) { nextRun[d] = FirstOpenRun(d, mod); startRetry[d] = 0f; }
             }
             schedMinute = mod;
             if (Timetable == null || !IwCalendar.BusRuns(Timetable, day)) return;
@@ -335,7 +339,9 @@ namespace Iwatsuki
                 var m = coreRows[d][0].departures[d].minutes;
                 while (nextRun[d] < runCount[d] && mod > m[nextRun[d]] - lateSeconds / 60f) nextRun[d]++;   // too late for its first pole
                 if (nextRun[d] >= runCount[d]) continue;                                                     // after the last bus
-                if (mod >= m[nextRun[d]] - leadSeconds / 60f && StartRun(d, nextRun[d])) nextRun[d]++;
+                if (mod < m[nextRun[d]] - leadSeconds / 60f || startRetry[d] > 0f) continue;
+                if (StartRun(d, nextRun[d])) nextRun[d]++;
+                else startRetry[d] = StartRetrySeconds;                                                      // a full graph scan: once a second at most
             }
         }
 
@@ -359,6 +365,7 @@ namespace Iwatsuki
             if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], kerb = false, hold = false, dwell = 0f, id = "leave" };   // a real end stop, not an exit mark: since the car core's CR-R1 #4 an exit mark after the last pole made the bus wait there for good
             req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = spawnMin; req.cabinListener = false;
             req.ownerRemoves = true;   // removed by Remove after the last pole: may start on the eastbound car-trap corridor (TL-31)
+            req.strictSpawn = true;    // answer 7: it appears out of view, more than spawnMin away; no place now = tried again (review R1 #9)
             var ride = traffic.RequestRide(req);
             if (ride == null) return false;
             b.Ride = ride; b.vrig = ride.Rig; b.Rig = ride.Rig != null ? ride.Rig.bus : null;

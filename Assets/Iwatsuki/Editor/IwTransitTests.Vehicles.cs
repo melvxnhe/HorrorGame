@@ -239,6 +239,7 @@ namespace Iwatsuki.EditorTools
                 var bsys = busGo.AddComponent<IwBusSystem>();
                 bsys.timetable = tta; bsys.poles = poles.ToArray(); bsys.traffic = sys; bsys.autoSchedule = false;
                 bsys.Setup();
+                sys.StepForTests(0f);              // the view (listener) as every frame has it: the bus spawns strictly out of view (review R1 #9)
                 Buses(sys, bsys, g);
             }
             finally

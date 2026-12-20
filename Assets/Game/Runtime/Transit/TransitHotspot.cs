@@ -40,7 +40,7 @@ namespace Game
                     case TransitHotspotKind.TaxiPay: return "Pay";
                     case TransitHotspotKind.BusBoard: return "Get on";
                     case TransitHotspotKind.BusIc: return "Tap card";
-                    case TransitHotspotKind.BusButton: return "Press";
+                    case TransitHotspotKind.BusButton: return BusDirector.PPress;                       // one string with the prompt fallback (R1 #15)
                     default: return "Get off";
                 }
             }

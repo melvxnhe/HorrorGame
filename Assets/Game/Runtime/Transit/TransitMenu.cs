@@ -79,9 +79,19 @@ namespace Game
             if (r != null && r.Mode != GameMode.Playing && r.Mode != GameMode.Scripted) { Choose(-1); return; }
             if (GameRoot.DevConsoleOpen || GameRoot.InputConsumedThisFrame || Time.frameCount == openedFrame) return;
             GameInput.Ensure();
-            if ((GameInput.Back != null && GameInput.Back.WasPressedThisFrame()) || (GameInput.Pause != null && GameInput.Pause.WasPressedThisFrame())) { Choose(-1); return; }
+            if ((GameInput.Back != null && GameInput.Back.WasPressedThisFrame()) || (GameInput.Pause != null && GameInput.Pause.WasPressedThisFrame())) { PickFromInput(-1); return; }
             int pick = list != null ? list.Tick() : -1;
-            if (pick >= 0 && pick < count) Choose(pick);
+            if (pick >= 0 && pick < count) PickFromInput(pick);
+        }
+
+        /// <summary>A row (or -1, Back) chosen by a press of this frame: the press is consumed (GameRoot.UiConsumedFrame) before the choice
+        /// is reported, so the same E / pad A / click is not also "Stop here" whatever the script order (review R1 #1). Tests call it as
+        /// the input path does.</summary>
+        public void PickFromInput(int i)
+        {
+            if (!open) return;
+            GameRoot.UiConsumedFrame = Time.frameCount;
+            Choose(i);
         }
 
         void OnDisable() { if (open) Close(); }
