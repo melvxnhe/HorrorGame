@@ -98,7 +98,7 @@ namespace Game
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
             GameState.Reset -= TownClockJumped;
-            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
+            Iwatsuki.IwTownClock.Uninstall(townClock); if (Iwatsuki.IwCalendar.DayIndexSource == townDay) Iwatsuki.IwCalendar.DayIndexSource = null;              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
         }
 
@@ -109,7 +109,9 @@ namespace Game
         // replace Data) need no re-install. Iwatsuki never references Game: the game pushes the delegates in.
         static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
         static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
-        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
+        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; Iwatsuki.IwCalendar.DayIndexSource = townDay; }
+        // transit (Design/Transit/BUILD_PROMPT.md answer 1): the bus timetable's day type follows the saved day counter
+        static readonly Func<int> townDay = () => GameState.Data.dayIndex;
         // NewGame / Adopt replace GameState.Data: the town layer re-reads its schedule at the new time (a jump, review S1 / S4)
         static void TownClockJumped() { Iwatsuki.IwTownClock.MarkJump(); }
         // the clock is held while the game boots or loads (a menu load applies the save ~0.35 s after the new scene starts, review S1)

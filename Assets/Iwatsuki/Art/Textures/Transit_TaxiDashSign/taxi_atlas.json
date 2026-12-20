@@ -1,0 +1,35 @@
+{
+ "note": "Tools/world/transit/taxi_textures.py: UV cells (u0, v0, u1, v1; v up) of the dashboard sign rows and the meter digits atlas",
+ "cells": {
+  "dash_空車": [
+   0.0,
+   0.75,
+   1.0,
+   1.0
+  ],
+  "dash_賃走": [
+   0.0,
+   0.5,
+   1.0,
+   0.75
+  ],
+  "dash_割増": [
+   0.0,
+   0.25,
+   1.0,
+   0.5
+  ],
+  "dash_迎車": [
+   0.0,
+   0.0,
+   1.0,
+   0.25
+  ],
+  "digits": {
+   "count": 13,
+   "chars": "0123456789,¥ ",
+   "v0": 0.3333,
+   "v1": 0.6667
+  }
+ }
+}

@@ -75,6 +75,8 @@ namespace Game.EditorTools
                 mapApp.mapNight = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_night.png");
                 mapApp.night = c.night;
                 c.Check("phone: map pictures present", mapApp.mapDay != null && mapApp.mapNight != null, (mapApp.mapDay != null) + "/" + (mapApp.mapNight != null));
+                mapApp.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Iwatsuki/Layout/iwatsuki_buses.json");     // transit B1
+                c.Check("phone: bus timetable wired (transit B1)", mapApp.busTimetable != null && mapApp.busStrip != null, (mapApp.busTimetable != null) + "/" + (mapApp.busStrip != null));
             }
 
             // ---- banner + T1 cue

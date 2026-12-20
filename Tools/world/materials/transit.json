@@ -1,0 +1,135 @@
+{
+ "IW_Transit_BusSign_honcho3": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusSign_honcho3/Transit_BusSign_honcho3_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_BusSign_museum": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusSign_museum/Transit_BusSign_museum_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_BusTimetable_honcho3_0": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusTimetable_honcho3_0/Transit_BusTimetable_honcho3_0_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_BusTimetable_honcho3_1": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusTimetable_honcho3_1/Transit_BusTimetable_honcho3_1_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_BusTimetable_museum_0": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusTimetable_museum_0/Transit_BusTimetable_museum_0_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_BusTimetable_museum_1": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusTimetable_museum_1/Transit_BusTimetable_museum_1_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Transit_PoleTeal": {
+  "albedo": null,
+  "color": [
+   0.0,
+   0.4549,
+   0.4235
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ }
+}

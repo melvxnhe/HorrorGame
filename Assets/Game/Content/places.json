@@ -87,6 +87,30 @@
    "routeZ": -49.2,
    "routable": true,
    "note": "invented convenience store of the layout (P3)"
+  },
+  {
+   "id": "bus_honcho3",
+   "name_ja": "本町三丁目",
+   "gloss": "Bus stop",
+   "symbol": "bus",
+   "x": 145.11,
+   "z": -26.34,
+   "routeX": 146.5,
+   "routeZ": -32.03,
+   "routable": true,
+   "note": "community bus stop No.32 (weekdays only); poles in iwatsuki_transit.json"
+  },
+  {
+   "id": "bus_museum",
+   "name_ja": "岩槻人形博物館",
+   "gloss": "Bus stop",
+   "symbol": "bus",
+   "x": 298.6,
+   "z": 5.8,
+   "routeX": 300.3,
+   "routeZ": 1.62,
+   "routable": true,
+   "note": "community bus stop No.31 (weekdays only); poles in iwatsuki_transit.json"
   }
  ]
 }

@@ -254,7 +254,25 @@ def places_of(L):
              note="P11, outside the playable core; Pref. Road 2 north-east is closed by road works (bnd_pref2_ne)"),
         dict(id="konbini", name_ja="ともしびマート", gloss="", symbol="store", pos=r2(store["center"]), routeTo=r2(store_front),
              routable=True, note="invented convenience store of the layout (P3)"),
-    ]
+    ] + bus_places()
+
+
+def bus_places():
+    """Community-bus stops (transit owner, Design/Transit/BUILD_PROMPT.md B1): one place per stop between its two poles, routed to
+    the pole on the near side of the player's usual approach (the dir 0 pole); data from iwatsuki_transit.json."""
+    p = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_transit.json")
+    if not os.path.exists(p):
+        return []
+    T = json.load(open(p, encoding="utf-8"))
+    out = []
+    for s in T["stops"]:
+        poles = [q for q in T["poles"] if q["stop"] == s["id"]]
+        c = np.mean(np.array([[q["pos"][0], q["pos"][2]] for q in poles]), axis=0)
+        r = next((q for q in poles if q["dir"] == 0), poles[0])
+        out.append(dict(id="bus_" + s["id"], name_ja=s["name_ja"], gloss="Bus stop", symbol="bus", pos=r2(c),
+                        routeTo=r2([r["pos"][0], r["pos"][2]]), routable=True,
+                        note="community bus stop No.%d (weekdays only); poles in iwatsuki_transit.json" % s["no"]))
+    return out
 
 
 def extent_of(L, places):
@@ -784,6 +802,16 @@ def draw_labels(L, M, img, pal, places):
             d.rectangle([box[0] - 8, box[1] - 6, box[2] + 8, box[3] + 6], fill=pal["halo"], outline=pal["place"], width=2)
             lab.text((q[0], q[1]), p["name_ja"], f_place, pal["place"], halo=0, force=True)
             lab.text((q[0], q[1] + 28), p["gloss"], f_gloss, pal["gloss"], force=True)
+        elif p["symbol"] == "bus":
+            # bus stop: small teal rounded square with a white bus front (own glyph); the stop name is placed like a shop label
+            rr = 8
+            d.rounded_rectangle([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], radius=3, fill=(0, 116, 108), outline=pal["halo"], width=2)
+            d.rectangle([q[0] - 4, q[1] - 5, q[0] + 4, q[1] + 2], fill=(255, 255, 255))
+            d.rectangle([q[0] - 3, q[1] - 4, q[0] + 3, q[1] - 1], fill=(0, 116, 108))
+            d.rectangle([q[0] - 4, q[1] + 3, q[0] - 2, q[1] + 5], fill=(255, 255, 255))
+            d.rectangle([q[0] + 2, q[1] + 3, q[0] + 4, q[1] + 5], fill=(255, 255, 255))
+            lab.boxes.append((q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr))
+            lab.text((q[0], q[1] + 20), p["name_ja"], f_shop, pal["place"])
         elif p["symbol"] == "home":
             rr = 7
             d.ellipse([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], fill=pal["gloss"], outline=pal["halo"], width=2)
