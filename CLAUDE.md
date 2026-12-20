@@ -18,6 +18,8 @@ Instructions for every Claude agent working in this repo.
 
 **Phase BK (the rideable city bike: riding, parking, traffic around a rider, own bike model and sounds) is in progress** on branch `claude/project-thread-68kj19`: read HANDOVER.md "Phase BK" and `Design/Bike/PLAN.md` + `BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Ride/`, `Assets/Game/Content/bike.json`, `Assets/Game/Art/Bike/`, `Assets/Game/Audio/Bike/`, `Tools/world/bike/` or `Tools/bike_audio/`; decisions are DECISIONS rows BK-1..BK-18. The traffic sim's player modes (`SetPlayerMotion`) are shared with the later car / scooter work.
 
+**Phase SC (rental share scooters: のりば ports, the phone app, the seated e-scooter on the bike's riding seam) is in progress** on branch `claude/project-thread-opnbcm` (on top of the bike branch): read HANDOVER.md "Phase SC" and `Design/Scooter/PLAN.md` + `BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Share/`, `RideVehicle.cs`, `Assets/Game/Content/share.json`, `Assets/Game/Art/Share/`, `Assets/Game/Audio/Share/`, `Tools/world/share/` or `Tools/share_audio/`; decisions are DECISIONS rows SC-1..SC-12.
+
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
 ## Mission of phase 1 (done)

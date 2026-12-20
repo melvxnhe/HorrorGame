@@ -172,9 +172,9 @@ namespace Game
                 GameUi.Stretch(app.portRowLetter[i].rectTransform);
                 app.portRowName[i] = Row(Txt("Name", rt, skin.fontBold, 16f, PhoneStyle.ShareText, TextAlignmentOptions.MidlineLeft, ""), 8f, 24f, 50f);
                 app.portRowName[i].textWrappingMode = TextWrappingModes.NoWrap;
-                app.portRowInfo[i] = Row(Txt("Info", rt, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareSoft, TextAlignmentOptions.MidlineLeft, ""), 33f, 20f, 50f);
+                app.portRowInfo[i] = Row(Txt("Info", rt, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.MidlineLeft, ""), 32f, 24f, 50f);   // 24 high: the fallback glyph (·) line must fit (ui_stress sc1)
                 app.portRowInfo[i].textWrappingMode = TextWrappingModes.NoWrap;
-                app.portRowBars[i] = Row(Txt("Bars", rt, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.MidlineLeft, ""), 55f, 20f, 50f);
+                app.portRowBars[i] = Row(Txt("Bars", rt, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.MidlineLeft, ""), 56f, 24f, 50f);
                 app.portRowBars[i].textWrappingMode = TextWrappingModes.NoWrap;
                 app.portRows[i] = b;
                 rt.gameObject.SetActive(false);
@@ -233,7 +233,7 @@ namespace Game
                 var rt = card.rectTransform;
                 rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
                 rt.offsetMin = new Vector2(12f, -38f - i * 100f - 92f); rt.offsetMax = new Vector2(-12f, -38f - i * 100f);
-                app.receiptRows[i] = Txt("Text", rt, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "");
+                app.receiptRows[i] = Txt("Text", rt, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "");
                 GameUi.Stretch(app.receiptRows[i].rectTransform, 14f, 8f, 14f, 10f);
                 app.receiptCards[i] = rt;
                 rt.gameObject.SetActive(false);
@@ -757,11 +757,11 @@ namespace Game
                         {
                             shownDist[i] = dist; shownFree[i] = free; shownSlots[i] = slots;
                             sb.Length = 0;
-                            if (dist >= 0) { AppendMetres(sb, dist); sb.Append("  ·  "); }
-                            if (d.listOnly) sb.Append("Full  ·  0 scooters");
+                            if (dist >= 0) { AppendMetres(sb, dist); sb.Append(" · "); }       // single spaces: the row is one line (ui_stress sc1)
+                            if (d.listOnly) sb.Append("Full · 0 scooters");
                             else
                             {
-                                sb.Append(free).Append(" free  ·  ");
+                                sb.Append(free).Append(" free · ");
                                 if (slots == 0) sb.Append("no free slot"); else sb.Append(slots).Append(slots == 1 ? " free slot" : " free slots");
                             }
                             SetText(portRowInfo[i], sb.ToString());
@@ -823,7 +823,7 @@ namespace Game
                         shownNearPort = nearIdx; shownNearDist = nd;
                         sb.Length = 0;
                         if (nearIdx < 0) sb.Append("No port has a free slot");
-                        else { var d = c.ports[nearIdx]; sb.Append("Nearest free slot: ").Append(d.@short).Append("  ").Append(d.label).Append("  ·  "); AppendMetres(sb, nd); }
+                        else { var d = c.ports[nearIdx]; sb.Append("Nearest free slot: ").Append(d.@short).Append(" · "); AppendMetres(sb, nd); sb.Append('\n').Append(d.label); }   // distance on the first line, the name below (ui_stress sc1)
                         SetText(rideNearest, sb.ToString());
                     }
                     int can = system != null && system.CanReturnNow ? 1 : 0, ridden = system != null && system.RentalRidden ? 1 : 0, stop = model.Data.temporaryStop ? 1 : 0;

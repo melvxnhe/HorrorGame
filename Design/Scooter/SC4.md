@@ -1,0 +1,35 @@
+# Stage SC4: hooks, docs, hand-over
+
+Dec 20, 2026 · BUILD_PROMPT section 9.
+
+## What was done
+
+- Dev console `share` (`ShareDevCommands.cs`): state, `ports`, `tp <port>`, `signup`, `rent <id>`, `return`, `stock` / `block <port> <n>`, `battery <id|rental> <0..1>`, `fail <id> [on|off]`. Console only in the Editor, development and GAME_DEV builds.
+- UI stress pages for the app (`UiStressTest`: phone_share_unavailable, _signup, _quiz, _quiz_result, _ports, _port, _ride, _receipts, _inhand_ride).
+- Docs: DECISIONS SC-1..SC-12, HANDOVER "Phase SC", HUMAN_TODO H35-H37, CLAUDE.md status line, STORY_HOOKS "Share scooters", `PLAYTEST.md`, stage notes SC1-SC4.
+- Review round R1 (`reviews/R1.md`, 16 findings, answered there) was done before the Unity run.
+
+## Status of every gate
+
+| Check | Result |
+|---|---|
+| Offline compile | 0 errors |
+| ShareTests | 69 / 0 |
+| RideTests edit / play | 82 / 0, 12 / 0 |
+| PhoneTests | 66 / 0 |
+| MenuTests | 57 / 0 |
+| GameplayTests.RunBatch | 101 / 0 |
+| step_event | 30 / 30 |
+| ui_stress sc1 | 0 issues, 74 pages |
+| AssembleAllBatch, 3 scenes | 0 FAIL |
+| look_check on the port captures | 4 / 4 PASS evening and night |
+| `check_secrets.py` | OK before each commit |
+| Windows build | see the PR / the final reply (`/mnt/project-files/builds/Iwatsuki_Windows_Scooter.zip`) |
+
+Not run: an audio render (no player path, H36 by ear), GameplayTests play batch, IwTrafficTests (traffic code is unchanged in this phase).
+
+## Open from review R1
+
+- Return with E at the port (the app ends rides; SC-5).
+- The mode letter on the scooter display (the speed lamp shows the mode).
+- A 0-GC frame test while riding a scooter (the rider tick test covers the shared code).

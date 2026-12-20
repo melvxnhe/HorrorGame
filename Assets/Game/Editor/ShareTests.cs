@@ -50,15 +50,35 @@ namespace Game.EditorTools
                 b.rig.game.SetMode(GameMode.Playing);
                 var sys = BuildTestShare(b);
                 TestRiding(b, sys);
+                TestDevCommands(sys);
             }
             finally
             {
                 GameSettings.Current.shareQuiz = quiz0; ShareModel.QuizRequired = quiz0; NoRideZone.Motor = false;
                 SetStatic(typeof(GameRoot), "I", null); SetStatic(typeof(SaveSystem), "Instance", null);
+                SetStatic(typeof(ShareSystem), "I", null);
                 GameState.NewGame("evening", 18 * 60 + 40);
             }
             Debug.Log("FTF-CHECK share total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
+        }
+
+        // ================================================================== dev console (BUILD_PROMPT 9.1)
+        static void TestDevCommands(ShareSystem sys)
+        {
+            SetStatic(typeof(ShareSystem), "I", sys);
+            Check("dev: other verbs are not taken", ShareDevCommands.Run("bike", "") == null, "ok");
+            var st = ShareDevCommands.Run("share", "");
+            Check("dev: 'share' prints the state", st != null && st.Length == 2 && st[0].StartsWith("share: "), st != null ? st[0] : "null");
+            var ports = ShareDevCommands.Run("share", "ports");
+            Check("dev: 'share ports' lists every port", ports != null && ports.Length == sys.Content.ports.Count, ports != null ? ports.Length : -1);
+            string id = sys.Content.fleet[0].id;
+            float b0 = sys.Model.Vehicle(id).battery;
+            ShareDevCommands.Run("share", "battery " + id + " 0.5");
+            Check("dev: 'share battery' sets the battery", Near(sys.Model.Vehicle(id).battery, 0.5f, 1e-4f), sys.Model.Vehicle(id).battery);
+            sys.Model.SetBattery(id, b0);
+            var bad = ShareDevCommands.Run("share", "stock z 2");
+            Check("dev: unknown port gives the usage line", bad != null && bad[0].StartsWith("share stock"), bad != null ? bad[0] : "null");
         }
 
         static void SetStatic(Type t, string prop, object v)
