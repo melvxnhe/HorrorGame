@@ -15,6 +15,9 @@
 //   arrival   the meter stops; "Pay" (Hotspot_TaxiPay or the prompt) stores fare / time / from / to in the save and adds the receipt item
 //             taxi_receipt (Taxi_Pay_Beep), the door opens; "Get out" -> fade -> put down kerb side (CarMath.ExitCandidates order, capsule
 //             check) -> ride.End() (the taxi drives on as traffic, sign 空車) -> autosave "Taxi" (10.5).
+//   stuck     a ride that makes no progress (IwRide.Stuck, CR-9): with the player seated in it, a fade and a jump to its stop (in free play
+//             only, never under a menu or another fade); a called / hailed taxi still on its way jumps to the pick-up silently, only
+//             while neither it nor the pick-up is in view, never with a fade (review R2 #2).
 // Story hooks: Changed(what). No story text, no voices (chimes and beeps only). No per-frame allocation (prompts are constant strings,
 // the menu texts are built once per opening, the hail scan reads the sim's arrays).
 using System;
@@ -66,7 +69,7 @@ namespace Game
         PlacesFile places;
         TaxiMeterRun meter = TaxiMeterRun.Create();
         bool called, busy, repinning, ownPrompt, hooked;
-        IwTrafficSim.Veh stranded; IwVehicleRig strandedRig;                    // a taxi left on the car-trap corridor: removed out of view (R1 #2)
+        IwTrafficSim.Veh stranded; IwVehicleRig strandedRig; float strandedAge; // a taxi left on the car-trap corridor: removed out of view (R1 #2)
         float callWait, callElapsed, lastClock, retryT, pickupT, door, doorTarget;
         int retries;
         Vector3 pickupPoint;
@@ -152,6 +155,9 @@ namespace Game
         public const string TNoRoute = "No route there", TNoTaxi = "No taxi available", TCantCall = "Can't call a taxi now", TNoTaxis = "No taxis here",
                             TNoStop = "No place to stop here";
 
+        /// <summary>Hail's failure reasons that get a toast (review R2 #5: only these, each with its own line).</summary>
+        public const string RNoStopAhead = "no place to stop ahead", RNoPin = "the traffic system could not take the taxi";
+
         static void Tell(string line) { var h = GameHud.I; if (h != null) h.Toast(line); }
 
         void Awake() { EnsureInit(); }
@@ -235,11 +241,17 @@ namespace Game
                 if (perp > hailAim || perp >= bestPerp) continue;
                 var t = TaxiRigOf(sys, f);
                 if (!Vacant(t)) continue;
+                // R1 #10: not through walls; R2 #6: every candidate better aimed than the best so far is tested (a hidden one does not
+                // hide a visible one behind it), by two rays (body centre and roof), so a lamp post or sign pole does not make it flicker
+                var tt = t != null ? t.transform : null;
+                if (!InSight(eye, f.pos + Vector3.up * 0.9f, tt) && !InSight(eye, f.pos + Vector3.up * RoofRay, tt)) continue;
                 best = f; bestPerp = perp; taxi = t;
             }
-            if (best != null && !InSight(eye, best.pos + Vector3.up * 0.9f, taxi != null ? taxi.transform : null)) { taxi = null; return null; }   // R1 #10: not through walls
             return best;
         }
+
+        /// <summary>Height of the second line-of-sight ray (the taxi's roof, m above the road).</summary>
+        public const float RoofRay = 1.45f;
 
         static readonly RaycastHit[] sightHits = new RaycastHit[8];
 
@@ -277,10 +289,10 @@ namespace Game
             float half = Half(f);
             if (!TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s, sys.Sim)
                 && !TransitMath.SpotAhead(g, chain, n, f.s, hailMinAhead, hailMaxAhead + 40f, playerPos, half, noStopZones, noStopRadius, noStopZones.Length, out seg, out s, sys.Sim))
-                return "no place to stop ahead";
+                return RNoStopAhead;
             var req = MakeRequest("taxi_hail", TransitMath.StopPoint(g, seg, s), "pickup", false, false);
             var r = sys.PinVehicle(f, req);
-            if (r == null) return "the traffic system could not take the taxi";
+            if (r == null) return RNoPin;
             Begin(r, t, false);
             pickupPoint = TransitMath.StopPoint(g, seg, s);
             Say("hailed");
@@ -415,10 +427,30 @@ namespace Game
             Say("ended");
         }
 
-        void OnStuck(IwRide r)
+        void OnStuck(IwRide r) { if (r == ride) TryUnstick(IwTrafficSystem.Current); }
+
+        /// <summary>The ride is stuck (IwRide.Stuck, CR-9). Seated in it (choosing, riding, arrived, paid): fade and jump to its stop, only in
+        /// free play with no fade running (TransitCommon.EscapeAllowed). On its way to the pick-up with the player not in it: a silent jump,
+        /// only while the taxi and the pick-up are both out of view (the IwBusSystem CR-9 rule), never a fade (review R2 #2). Otherwise
+        /// nothing: the next frame asks again. True when something was done.</summary>
+        public bool TryUnstick(IwTrafficSystem sys)
         {
-            if (r != ride || !r.Stuck || busy) return;
-            StartCoroutine(SkipRoutine(Mathf.Clamp(r.CurrentStop, 0, r.Request.stops.Length - 1)));
+            var r = ride;
+            if (r == null || !r.Stuck || busy || r.Request == null || r.Request.stops.Length == 0) return false;
+            if (!TransitCommon.EscapeAllowed(fade)) return false;
+            int stop = Mathf.Clamp(r.CurrentStop, 0, r.Request.stops.Length - 1);
+            if (Seated)
+            {
+                if (phase < TaxiPhase.Choosing || phase == TaxiPhase.Alighting) return false;
+                StartCoroutine(SkipRoutine(stop));
+                return true;
+            }
+            if (phase != TaxiPhase.Approaching || sys == null) return false;
+            var f = r.Veh;
+            if (f == null || sys.Visible(f.pos, 5f) || sys.Visible(pickupPoint, 5f)) return false;
+            if (!r.SkipToStop(stop)) return false;
+            Say("unstuck");
+            return true;
         }
 
         void OnForcedOut(CarPassenger p)
@@ -471,13 +503,15 @@ namespace Game
             var f = r != null ? r.Veh : null;
             if (sys == null || sys.Sim == null || f == null || !f.active) return;
             if (!sys.Sim.Unleavable(f.seg, IwTrafficSim.VType.Taxi)) return;
-            stranded = f; strandedRig = sys.RigOf(f);
+            stranded = f; strandedRig = sys.RigOf(f); strandedAge = f.age;
         }
 
         void TickStranded(IwTrafficSystem sys)
         {
             var f = stranded;
-            if (sys == null || f == null || !f.active || f.pinned || sys.RigOf(f) != strandedRig) { stranded = null; strandedRig = null; return; }
+            // R2 #7: the pools are LIFO, so a new taxi in the same slot usually has the same body: its age (reset at every spawn) tells
+            if (sys == null || f == null || !f.active || f.pinned || sys.RigOf(f) != strandedRig || f.age + 1e-3f < strandedAge) { stranded = null; strandedRig = null; return; }
+            strandedAge = f.age;
             var d = f.pos - sys.ViewPos; d.y = 0f;
             if (d.sqrMagnitude > 60f * 60f && (!sys.Visible(f.pos, 4f) || sys.Hidden(f.pos))) { sys.Release(f); stranded = null; strandedRig = null; }
         }
@@ -616,7 +650,8 @@ namespace Game
                 StartCoroutine(AlightRoutine(false));
                 return;
             }
-            if (SetDestination(optId[i]) != null) Tell(TNoRoute);              // R1 #7: say why the list comes back
+            // R1 #7: say why the list comes back; not when the ride was lost meanwhile (LostRoutine fades out on its own, R2 #5)
+            if (SetDestination(optId[i]) != null && !busy && Seated) Tell(TNoRoute);
         }
 
         /// <summary>Getting out of a called taxi before choosing a destination: the 500 yen pick-up fee is paid (receipt, save, Taxi_Pay_Beep),
@@ -787,10 +822,10 @@ namespace Game
             bool keepBusy = busy;                                                  // the fade-in still runs (AlightRoutine)
             Unhook(r);
             if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); rig.SetBodySolid(true); }
-            StrandIfTrapped(r);
             Clear();
             busy = keepBusy;
             if (r != null) { r.Release(); r.End(); }
+            StrandIfTrapped(r);                                                    // after End: Unpin resets the vehicle's age (R2 #7)
         }
 
         void PutDownNow()
@@ -895,7 +930,12 @@ namespace Game
                         if (hailVeh != null)
                         {
                             prompt = PHail;
-                            if (TransitCommon.PromptPressed(ip) && Hail(hailVeh, pt != null ? pt.position : e.position) != null) Tell(TNoStop);   // R1 #7
+                            if (TransitCommon.PromptPressed(ip))
+                            {
+                                string why = Hail(hailVeh, pt != null ? pt.position : e.position);      // R1 #7, R2 #5: a toast only for these two
+                                if (ReferenceEquals(why, RNoStopAhead)) Tell(TNoStop);
+                                else if (ReferenceEquals(why, RNoPin)) Tell(TNoTaxi);
+                            }
                         }
                     }
                     break;
@@ -980,9 +1020,8 @@ namespace Game
                     break;
             }
 
-            // a ride that got stuck while a fade was running (StuckChanged fired then) is skipped now (CR-9)
-            if (ride != null && ride.Stuck && !busy && phase >= TaxiPhase.Approaching && phase != TaxiPhase.Alighting && ride.Request != null && ride.Request.stops.Length > 0)
-                StartCoroutine(SkipRoutine(Mathf.Clamp(ride.CurrentStop, 0, ride.Request.stops.Length - 1)));
+            // a ride that got stuck while it could not be helped (a fade, a menu, in view) is helped once it can (CR-9, review R2 #2)
+            if (ride != null && ride.Stuck && !busy) TryUnstick(sys);
 
             // re-sent every frame (SetRidePrompt does nothing when unchanged): another owner may have taken the slot meanwhile (R1 #5)
             if (prompt != null)

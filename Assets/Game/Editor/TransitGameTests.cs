@@ -22,11 +22,18 @@
 //                path in the same frame as a simulated E, the taxi ticking before and after the menu: never also \"Stop here\" (review R1
 //                #1); the ride prompt re-sent when another owner took the slot (R1 #5); a call from the eastbound car-trap corridor (R1 #2);
 //     carTrap    no kerb spot on a lane a full-size taxi cannot leave (TL-31), a player on the corridor gets a legal one within 80 m;
-//     put-down   the ground under a bench is the pavement, a ring search when every candidate is blocked (R1 #12);
+//     put-down   the ground under a bench is the pavement, a ring search when every candidate is blocked (R1 #12); the real taxi and
+//                bus bodies (collider off, as while seated) between walls on a narrow lane: the ring never stands the player inside the
+//                body (R2 #1);
 //     bus ride   IwBusSystem + IwTrafficSystem on the real lane graph with the real pole prefabs (R1 #4): get on (prompt, doors held past
 //                the minute), "Tap card" first, tap / stop button by the prompt path, departed, 0 B per BusDirector.Tick while seated, the
 //                last core pole holds the doors until the player gets off, IC 178 / cash 180 in the save, free off at the boarding pole, a
-//                load while seated, a stuck bus moved to its next pole (R1 #3), put down on the pavement clear of the pole and the bench.
+//                load while seated, a stuck bus moved to its next pole (R1 #3), put down on the pavement clear of the pole and the bench;
+//                the stuck escape waits under the pause menu and a running fade; a stuck bus that cannot jump puts the player down by the
+//                bus, off its body, at no charge (R2 #2, #3).
+//     stuck taxi seated: no escape under the pause menu, mid-fade or in a get-in / get-out transition, then the fade starts; on its
+//                way to a player not in it: nothing while in view, a silent jump to the pick-up out of view (R2 #2); hail line of sight:
+//                a wall hides the taxi, a post below the roof ray does not (R2 #6).
 //   Exit 0 = no FAIL.
 // Not covered here (needs the frame loop): the fades themselves (coroutines; the stuck fade's start and its middle are checked), real
 // device presses (TransitCommon.SimulatedPressFrame stands in after every guard), the map button (UiStressTest).
@@ -732,6 +739,29 @@ namespace Game.EditorTools
                 clock = 18 * 60 + 41; dir.Tick(Dt);
                 Check("ride: the sign shows 割増 from 22:00 and 賃走 again by day", nightSign && taxi.Sign == IwTaxiSign.Hired, nightSign + " / " + taxi.Sign);
 
+                // review R2 #2: the stuck escape of the seated player only in free play, never under the pause menu or a running fade
+                {
+                    var tfd = dirGo.GetComponent<FtfScreenFade>();
+                    SetStuck(ride1, true);
+                    rig.game.SetMode(GameMode.Paused); dir.Tick(Dt);
+                    bool pausedNo = !dir.Busy && !rig.game.CarTransition;
+                    rig.game.SetMode(GameMode.Playing);
+                    if (tfd != null) tfd.Alpha = 0.5f;
+                    dir.Tick(Dt);
+                    bool midFadeNo = !dir.Busy;
+                    if (tfd != null) tfd.Alpha = 0f;
+                    rig.game.CarTransition = true; dir.Tick(Dt);
+                    bool transNo = !dir.Busy;
+                    rig.game.CarTransition = false;
+                    dir.Tick(Dt);
+                    bool started = dir.Busy && rig.game.CarTransition && rig.game.Mode == GameMode.Scripted;
+                    EndFadeByHand(dir);
+                    SetStuck(ride1, false);
+                    Check("ride: a stuck taxi with the player seated: no escape under the pause menu, mid-fade or in a get-in / get-out transition; in free play the fade starts (R2 #2)",
+                          pausedNo && midFadeNo && transNo && started && dir.Phase == TaxiPhase.Riding && pas.Active,
+                          "paused " + pausedNo + ", mid-fade " + midFadeNo + ", transition " + transNo + ", started " + started);
+                }
+
                 // ride on (no Release: the re-pin cleared the pick-up hold, IwTrafficSim.Pin -> ClearRide); count beeps, measure allocation
                 int beeps0 = CountBeeps(au), startFare = dir.Fare;
                 long alloc = 0; int measured = 0;
@@ -796,6 +826,26 @@ namespace Game.EditorTools
                 var away = dir.FindHailTarget(eye, -fwd, out IwTaxiRig r3);
                 Check("ride: hail: the free 空車 taxi in view within 25 m is found; not at 30 m, not behind", target == veh && hailRig == taxi && far == null && away == null,
                       (target != null) + " / " + (far != null) + " / " + (away != null));
+                // review R2 #6: a wall between hides the taxi; a post that cuts only the centre ray (top below the roof ray) does not
+                {
+                    Vector3 c0 = veh.pos + Vector3.up * 0.9f, mid = Vector3.Lerp(eye, c0, 0.5f);
+                    Vector3 flat = new Vector3(fwd.x, 0f, fwd.z).normalized;
+                    var wallGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    wallGo.transform.SetPositionAndRotation(new Vector3(mid.x, veh.pos.y + 2f, mid.z), Quaternion.LookRotation(flat)); wallGo.transform.localScale = new Vector3(4f, 4f, 0.3f);
+                    Physics.SyncTransforms();
+                    var hidden = dir.FindHailTarget(eye, fwd, out IwTaxiRig r4);
+                    UnityEngine.Object.DestroyImmediate(wallGo);
+                    float centreAtMid = (eye.y + c0.y) * 0.5f - veh.pos.y, roofAtMid = (eye.y + veh.pos.y + TaxiDirector.RoofRay) * 0.5f - veh.pos.y;
+                    float postH = (centreAtMid + roofAtMid) * 0.5f;
+                    var postGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    postGo.transform.SetPositionAndRotation(new Vector3(mid.x, veh.pos.y + postH * 0.5f, mid.z), Quaternion.LookRotation(flat)); postGo.transform.localScale = new Vector3(0.15f, postH, 0.15f);
+                    Physics.SyncTransforms();
+                    var past = dir.FindHailTarget(eye, fwd, out IwTaxiRig r5);
+                    UnityEngine.Object.DestroyImmediate(postGo);
+                    Physics.SyncTransforms();
+                    Check("ride: hail line of sight: a wall between hides the taxi; a post cutting only the centre ray does not (two rays, R2 #6)", hidden == null && past == veh,
+                          (hidden != null) + " / " + (past != null) + ", post " + postH.ToString("0.00") + " m");
+                }
                 said.Clear();
                 gp.transform.position = eye - Vector3.up * 1.6f; Physics.SyncTransforms();
                 why = dir.Hail(veh, gp.transform.position);
@@ -806,6 +856,27 @@ namespace Game.EditorTools
                           hr != null && hr.Veh == veh && veh.pinned && hr.Request.stops.Length == 1 && hr.Request.stops[0].kerb && hr.Request.stops[0].hold && taxi.Sign == IwTaxiSign.Vacant && dir.Phase == TaxiPhase.Approaching && said.Contains("hailed"),
                           dir.Phase);
                     float m0 = hr.RouteMetres;
+                    // review R2 #2: stuck on its way to a player who is not in it: nothing while the taxi is in view (no fade, no
+                    // scripted state); with the taxi and the pick-up out of view a silent jump to the pick-up
+                    {
+                        Vector3 look = veh.pos - gp.transform.position; look.y = 0f; look.Normalize();
+                        SetStuck(hr, true);
+                        gp.transform.rotation = Quaternion.LookRotation(look); Physics.SyncTransforms(); sys.StepForTests(0f);
+                        bool seen = sys.Visible(veh.pos, 5f);
+                        dir.Tick(Dt);
+                        bool inViewNo = !dir.Busy && !rig.game.CarTransition && rig.game.Mode == GameMode.Playing && dir.Phase == TaxiPhase.Approaching && !said.Contains("unstuck") && hr.Stuck;
+                        gp.transform.rotation = Quaternion.LookRotation(-look); Physics.SyncTransforms(); sys.StepForTests(0f);
+                        Vector3 pick = hr.Request.stops[0].point;
+                        bool unseen = !sys.Visible(veh.pos, 5f) && !sys.Visible(pick, 5f);
+                        dir.Tick(Dt);
+                        var tfd = dirGo.GetComponent<FtfScreenFade>();
+                        bool silent = !dir.Busy && !rig.game.CarTransition && rig.game.Mode == GameMode.Playing && said.Contains("unstuck") && !hr.Stuck && (tfd == null || tfd.Alpha == 0f);
+                        sys.StepForTests(Dt); dir.Tick(Dt);
+                        Check("ride: a stuck hailed taxi on its way (the player not in it): nothing while it is in view; out of view it jumps to the pick-up silently, no fade (R2 #2)",
+                              seen && inViewNo && unseen && silent && (dir.Phase == TaxiPhase.AtPickup || dir.Phase == TaxiPhase.Approaching),
+                              "seen " + seen + ", in view: nothing " + inViewNo + ", unseen " + unseen + ", silent " + silent + ", " + dir.Phase);
+                        gp.transform.rotation = Quaternion.LookRotation(look); Physics.SyncTransforms();
+                    }
                     for (t = 0f; t < 120f && dir.Phase != TaxiPhase.AtPickup; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
                     float driven = hr.RouteLength - m0;
                     Check("ride: the hailed taxi stops at the kerb 25-100 m on (phase AtPickup)", dir.Phase == TaxiPhase.AtPickup && driven >= 20f && driven <= 110f, dir.Phase + ", " + driven.ToString("0.0") + " m");
@@ -938,6 +1009,78 @@ namespace Game.EditorTools
                       free && TransitCommon.Free(at, null, null) && Mathf.Abs(at.y) < 0.01f && (at - o).magnitude <= 1.5f, at - o);
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
+            PutDownByBody(IwTrafficSim.VType.Taxi);
+            PutDownByBody(IwTrafficSim.VType.Bus);
+        }
+
+        /// <summary>Review R2 #1: the real taxi / bus body (IwWorldBuilder's prefab) with its collider off, as while the player sits in it,
+        /// on a narrow lane between two walls, with something on every candidate: the taxi's four CarMath.ExitCandidates (a car behind,
+        /// a post at the front one) and the bus's single stuck forced-out candidate (its exit point). The ring must not stand the player
+        /// inside the body (the old ring started at +z and took the first point the off collider let through, about 3 of 8 inside it).</summary>
+        static void PutDownByBody(IwTrafficSim.VType type)
+        {
+            string label = type == IwTrafficSim.VType.Taxi ? "taxi" : "bus";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IwWorldBuilder.TrafficGenDir + "/" + IwWorldBuilder.VehicleFbx[(int)type] + ".prefab");
+            if (prefab == null) { Check("put-down: the real " + label + " prefab", false, IwWorldBuilder.VehicleFbx[(int)type]); return; }
+            var root = new GameObject("PutDownBodyTest_" + label);
+            GameObject veh = null;
+            try
+            {
+                Vector3 o = new Vector3(6000f, 0f, type == IwTrafficSim.VType.Taxi ? 6000f : 6100f);
+                var pose = Quaternion.Euler(0f, 30f, 0f);                            // not axis-aligned: the box is tested in vehicle axes
+                root.transform.SetPositionAndRotation(o, pose);
+                veh = (GameObject)UnityEngine.Object.Instantiate(prefab, o, pose);
+                var vr = veh.GetComponent<IwVehicleRig>();
+                Collider body = vr != null && vr.taxi != null ? vr.taxi.bodyCollider : vr != null && vr.bus != null ? vr.bus.bodyCollider : null;
+                if (vr == null || body == null) { Check("put-down: " + label + " prefab has IwVehicleRig and its body collider", false, (vr != null) + " / " + (body != null)); return; }
+                body.enabled = false;                                                 // SetBodySolid(false): the player sits inside
+                float hw = vr.width * 0.5f, hl = vr.length * 0.5f;
+                Action<Vector3, Vector3> box = (c, size) =>
+                {
+                    var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.transform.SetParent(root.transform, false);
+                    b.transform.localPosition = c; b.transform.localRotation = Quaternion.identity; b.transform.localScale = size;
+                };
+                box(new Vector3(0f, -0.5f, 0f), new Vector3(30f, 1f, 30f));          // the road
+                Vector3[] local; int n;
+                if (type == IwTrafficSim.VType.Taxi)
+                {
+                    // walls 0.4 m from the body on both sides (along the body and 0.4 m past its front), a car behind, a post at the front exit
+                    float face = hw + 0.4f, z0 = -hl - 1.4f, z1 = hl + 0.4f;
+                    box(new Vector3(-face - 0.5f, 1.5f, (z0 + z1) * 0.5f), new Vector3(1f, 3f, z1 - z0));
+                    box(new Vector3(face + 0.5f, 1.5f, (z0 + z1) * 0.5f), new Vector3(1f, 3f, z1 - z0));
+                    box(new Vector3(0f, 0.75f, -hl - 2.1f), new Vector3(face * 2f, 1.5f, 2f));
+                    var seat = vr.taxi.RearSeat;
+                    Vector3 exitL = seat != null ? seat.exitLocal : new Vector3(-1.35f, 0f, -1.1f);
+                    local = new Vector3[4]; n = CarMath.ExitCandidates(exitL, vr.length, local);
+                    box(local[3] + new Vector3(0f, 1f, 0f), new Vector3(0.3f, 2f, 0.3f));
+                }
+                else
+                {
+                    // the kerb-side wall 0.46 m from the body (the exit point inside it), along the body and 0.1 m past the exit point
+                    Vector3 exitP = vr.bus.exitPoint != null ? veh.transform.InverseTransformPoint(vr.bus.exitPoint.position) : new Vector3(-1.79f, 0f, 2.885f);
+                    float face = hw + 0.46f, z0 = -hl - 0.5f, z1 = exitP.z + 0.7f;
+                    box(new Vector3(-face - 0.5f, 1.5f, (z0 + z1) * 0.5f), new Vector3(1f, 3f, z1 - z0));
+                    local = new[] { exitP }; n = 1;
+                }
+                Physics.SyncTransforms();
+                var cand = new Vector3[n];
+                for (int i = 0; i < n; i++) cand[i] = veh.transform.TransformPoint(local[i]);
+                int blocked = 0;
+                for (int i = 0; i < n; i++) if (!TransitCommon.Free(TransitCommon.Ground(cand[i]), veh.transform, null)) blocked++;
+                bool free;
+                Vector3 at = TransitCommon.FreeSpot(cand, n, veh.transform, null, out free);
+                bool inside = TransitCommon.InsideBody(at, veh.transform);
+                Vector3 lr = veh.transform.InverseTransformPoint(at);
+                // on the lane side of the walls, not through one (the taxi's lane lies between them, the bus's kerb wall is on its left)
+                bool laneSide = type == IwTrafficSim.VType.Taxi ? Mathf.Abs(lr.x) < hw + 0.4f : (lr.x > -hw - 0.46f || lr.z > hl + 0.2f);
+                body.enabled = true; Physics.SyncTransforms();                        // SetBodySolid(true) after the put-down
+                bool clear = TransitCommon.Free(at, null, null);
+                Vector3 l = veh.transform.InverseTransformPoint(at);
+                Check("put-down: " + label + " on a narrow lane, every candidate blocked, body collider off: the ring finds a spot outside the body (clear of it once it is solid again), not through a wall, on the ground (R2 #1)",
+                      blocked == n && free && !inside && clear && laneSide && Mathf.Abs(at.y - o.y) < 0.01f,
+                      blocked + "/" + n + " blocked, free " + free + ", local " + l.ToString("0.00") + ", inside " + inside + ", clear " + clear + ", lane side " + laneSide);
+            }
+            finally { if (veh != null) UnityEngine.Object.DestroyImmediate(veh); UnityEngine.Object.DestroyImmediate(root); }
         }
 
         // ================================================================== a whole bus ride (review R1 #4)
@@ -954,6 +1097,16 @@ namespace Game.EditorTools
         {
             var mi = o.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
             if (mi != null) mi.Invoke(o, null);
+        }
+
+        /// <summary>Edit mode runs no coroutine past its first yield: stops a director's fade and clears its busy flag and the scripted state.</summary>
+        static void EndFadeByHand(MonoBehaviour dir)
+        {
+            dir.StopAllCoroutines();
+            var bf = dir.GetType().GetField("busy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (bf != null) bf.SetValue(dir, false);
+            TransitCommon.BeginScripted(false);
+            var fd = dir.GetComponent<FtfScreenFade>(); if (fd != null) fd.Alpha = 0f;
         }
 
         static void SetStuck(IwRide r, bool v)
@@ -1146,13 +1299,19 @@ namespace Game.EditorTools
                 StepBus(bsys, dir, () => false, 2f, ref clock);
                 bool driving = on3 && dir.Seated && b.AtPole == null && b.PoleIndex == 1;
                 SetStuck(b.Ride, true);                                           // no progress (IwRide.Stuck, CR-9): the Iwatsuki side skips only unseen buses
+                var fd = dirGo.GetComponent<FtfScreenFade>();
+                rig.game.SetMode(GameMode.Paused); dir.Tick(Dt);                  // R2 #2: never under the pause menu
+                bool pausedNo = !dir.Busy && !rig.game.CarTransition;
+                rig.game.SetMode(GameMode.Playing);
+                if (fd != null) fd.Alpha = 0.5f;                                  // nor while a fade is still on the screen
+                dir.Tick(Dt);
+                bool midFadeNo = !dir.Busy;
+                if (fd != null) fd.Alpha = 0f;
+                Check("bus ride: a stuck bus with the player on board: no escape under the pause menu or while a fade is on the screen (R2 #2)", pausedNo && midFadeNo && dir.Seated,
+                      "paused " + pausedNo + ", mid-fade " + midFadeNo);
                 dir.Tick(Dt);
                 bool fadeStarted = dir.Busy && rig.game.CarTransition;
-                dir.StopAllCoroutines();                                          // edit mode: do the fade's middle by hand
-                var busyField = typeof(BusDirector).GetField("busy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                if (busyField != null) busyField.SetValue(dir, false);
-                TransitCommon.BeginScripted(false);
-                var fd = dirGo.GetComponent<FtfScreenFade>(); if (fd != null) fd.Alpha = 0f;
+                EndFadeByHand(dir);                                               // edit mode: do the fade's middle by hand
                 bool jumped = dir.SkipNow();
                 tw = StepBus(bsys, dir, () => b.AtPole == pBEnd && b.DoorsOpen, 60f, ref clock);
                 Check("bus ride: a stuck bus with the player on board: the fade starts, the bus jumps to its next pole and opens there; the player is not trapped (R1 #3)",
@@ -1163,6 +1322,35 @@ namespace Game.EditorTools
                 Check("bus ride: no card: 180 yen cash (Bus_Coins); the save keeps it", fareB == 180 && !dir.LastPaidIc && GameState.Data.transit.busFare == 180 && !GameState.Data.transit.busIc && au.LastShot == TransitSound.BusCoins, fareB + " yen, last shot " + au.LastShot);
                 CheckPutDown("bus ride B", pBEnd, gp);
                 Check("bus ride: state changes in order (boarded, tapped, stop_requested, must_get_off, paid), no failure", InOrder(said, "boarded", "tapped", "stop_requested", "must_get_off", "paid") && !said.Contains("failed"), string.Join(",", said.ToArray()));
+
+                // review R2 #3: a stuck bus that cannot jump on (past its last core pole): the player is put down by the bus, off its body,
+                // at no charge, the director idle (StuckRoutine's middle by hand: SkipNow, then the doors released and Clear as it does)
+                if (b.AtPole == pBEnd)
+                {
+                    bool on4 = dir.BoardNow(b);
+                    var poleIdxF = typeof(IwBusSystem.Bus).GetField("poleIdx", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    int savedIdx = b.PoleIndex;
+                    if (poleIdxF != null) poleIdxF.SetValue(b, b.PoleCount);
+                    int paid0 = said.Count(w => w == "paid"), fare0 = GameState.Data.transit.busFare;
+                    SetStuck(b.Ride, true);
+                    dir.Tick(Dt);
+                    bool started4 = dir.Busy && rig.game.CarTransition;
+                    EndFadeByHand(dir);
+                    bool jumped4 = dir.SkipNow();
+                    bsys.HoldDoors(b, false); CallHidden(dir, "Clear");
+                    Physics.SyncTransforms();
+                    Vector3 feet = gp.transform.position;
+                    bool offBody = !TransitCommon.InsideBody(feet, b.Rig.transform);
+                    bool clear = TransitCommon.Free(feet, null, gp.transform);          // the body is solid again (Clear)
+                    Vector3 lf = b.Rig.transform.InverseTransformPoint(feet);
+                    Check("bus ride: a stuck bus that cannot jump on: the fade starts, the player is put down by the bus (off its body, clear once it is solid), nothing charged, director idle (R2 #3)",
+                          on4 && started4 && !jumped4 && !pas.Active && !rig.game.InCar && dir.Phase == BusPhase.Idle && !dir.Seated && offBody && clear
+                          && said.Count(w => w == "paid") == paid0 && GameState.Data.transit.busFare == fare0 && lf.magnitude < 6f,
+                          "on " + on4 + ", fade " + started4 + ", jumped " + jumped4 + ", local " + lf.ToString("0.00") + ", off body " + offBody + ", clear " + clear + ", " + dir.Phase);
+                    SetStuck(b.Ride, false);
+                    if (poleIdxF != null) poleIdxF.SetValue(b, savedIdx);
+                }
+                else Check("bus ride: forced-out case: the bus still at " + pBEnd.name, false, b.AtPole != null ? b.AtPole.name : "left");
                 bsys.ClearForTests();
             }
             catch (Exception e) { Check("bus ride: no exception", false, e.ToString()); }

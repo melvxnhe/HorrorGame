@@ -11,7 +11,8 @@
 //   last pole  at the last core pole of the run the player must get off (the bus leaves the town area, answer 7): the doors are held until
 //              they do.
 //   stuck      a bus that makes no progress while the player sits in it (IwRide.Stuck, CR-9; the Iwatsuki side only skips unseen buses) is
-//              moved to its next pole behind a fade (review R1 #3): the player is never kept in a bus that cannot go on.
+//              moved to its next pole behind a fade (review R1 #3): the player is never kept in a bus that cannot go on. Only in free play,
+//              never under the pause menu, a modal UI or another fade (review R2 #2).
 // Each hotspot also has a prompt fallback (E with nothing targeted) because a seated player cannot walk to the front of the bus.
 // Story hooks: Changed(what). No story text, no announcements, no voices. No per-frame allocation.
 using System;
@@ -466,8 +467,9 @@ namespace Game
                 }
             }
             if (mustGetOff && Seated && sys != null) sys.HoldDoors(bus, true);          // the last core pole: the doors stay open until they get off
-            // R1 #3: a stuck bus with the player on board goes on to its next pole behind a fade
-            if (!busy && phase == BusPhase.Seated && Seated && bus.Ride.Stuck) StartCoroutine(StuckRoutine());
+            // R1 #3: a stuck bus with the player on board goes on to its next pole behind a fade; only in free play with no other fade,
+            // menu or modal UI (review R2 #2: TransitCommon.EscapeAllowed); otherwise the next frame asks again
+            if (!busy && phase == BusPhase.Seated && Seated && bus.Ride.Stuck && TransitCommon.EscapeAllowed(fade)) StartCoroutine(StuckRoutine());
             // re-sent every frame (SetRidePrompt does nothing when unchanged): the taxi or the bike may have taken the slot (R1 #5)
             if (prompt != null)
             {
