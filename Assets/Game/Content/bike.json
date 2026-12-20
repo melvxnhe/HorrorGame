@@ -9,7 +9,7 @@
             "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
             "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
             "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.45,
             "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
         },
         {
@@ -20,7 +20,7 @@
             "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
             "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
             "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.45,
             "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
         }
     ],

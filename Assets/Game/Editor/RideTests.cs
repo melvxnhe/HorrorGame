@@ -525,7 +525,7 @@ namespace Game.EditorTools
                     phase = 4; phaseT = 0f; break;
                 case 4:   // 0.30 m step
                     if (phaseT < 5f) break;
-                    PlayCheck("a 0.30 m step stops the bike (front wheel before z -12, speed 0)", r.transform.position.z + 0.15f + 1.0f < -11.9f && Mathf.Abs(r.Speed) < 0.5f, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
+                    PlayCheck("a 0.30 m step stops the bike (front tyre before z -12, speed 0)", r.transform.position.z + r.Profile.seatBack + r.Profile.wheelbase * 0.5f + 0.343f < -11.95f && Mathf.Abs(r.Speed) < 0.5f, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
                     StartAt(r, bike, new Vector3(-20f, 0.02f, -19f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
                     phase = 5; phaseT = 0f; break;
