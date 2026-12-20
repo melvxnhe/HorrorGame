@@ -418,6 +418,7 @@ Where to read more:
 - **Offline compile.** Without a Unity licence the C# can still be compiled against the editor's own DLLs with `dotnet` (see `Design/Bike/B1.md` "Offline compile"); it catches compile errors only, not behaviour.
 - **Material names.** The world's Blender helpers assert the `IW_` prefix; the bike's materials are `IW_BK_*`.
 - **Near plane.** Anything added to the bar or the forearms must stay 0.35 m from the eye (0.3 m near plane); the generator checks it.
+- **Station scenes.** Since the train merge, `AssembleAllBatch` also visits the station and carriage scenes and saves them. Commit only the 3 town scenes from a bike run; the station scenes belong to the rail thread (`RailScenes.Build*Batch` / `PatchRailStationsBatch`).
 - **Push mode** turns the bike's colliders off; it can clip a wall on the player's right (accepted, BK-16).
 
 ### Open items
