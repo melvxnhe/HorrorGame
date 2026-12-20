@@ -1,0 +1,656 @@
+// CarriageBuilder.Mesh.cs  -  the mesh kit and every car mesh (body, glass, interior, door leaf, straps, LCD quad, cab lamps).
+// All meshes are built in car-local metres (RailLayout axes) and saved as .asset under Meshes/Car; one mesh per variant (cab ends,
+// pantograph) is built once per editor domain and shared by every car that uses it. Colours come from atlas cells (UV = the cell centre),
+// the end walls map onto the atlas's wood-grain region. Faces are oriented by an explicit outward normal (MeshKit.Quad flips the winding
+// to match), so there is no hand-kept winding order.
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.EditorTools
+{
+    public static partial class CarriageBuilder
+    {
+        // leaf / strap / partition sizes (detail, not in RailLayout)
+        const float LeafW = RailLayout.DoorWidth * 0.5f + 0.03f;     // 3 cm into the pocket, so a closed pair shows no gap
+        const float LeafH = RailLayout.DoorHeight + 0.02f;
+        const float LeafT = 0.04f;
+        const float LeafWinLo = 0.98f, LeafWinHi = 1.72f, LeafWinHalfW = 0.22f;   // door window above the floor / half width
+        const float StrapBarR = 0.014f, PoleR = 0.016f;
+        const float PartitionDepth = 0.56f, PartitionH = 1.76f;
+        const float BodyLightmapScale = 0.2f;
+
+        // ------------------------------------------------------------------ mesh kit
+        internal sealed class MeshKit
+        {
+            public readonly List<Vector3> V = new List<Vector3>();
+            public readonly List<Vector3> N = new List<Vector3>();
+            public readonly List<Vector2> U = new List<Vector2>();
+            readonly List<int>[] T;
+            public int Sub;
+
+            public MeshKit(int subs = 1)
+            {
+                T = new List<int>[subs];
+                for (int i = 0; i < subs; i++) T[i] = new List<int>();
+            }
+
+            /// <summary>Quad a-b-c-d (around the face), visible from the side `want` points to.</summary>
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Vector3 want)
+            {
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-14f) n = Vector3.Cross(c - a, d - a);
+                if (n.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(n, want) < 0f)
+                {
+                    var t = b; b = d; d = t;
+                    var tu = ub; ub = ud; ud = tu;
+                    n = -n;
+                }
+                n.Normalize();
+                int i = V.Count;
+                V.Add(a); V.Add(b); V.Add(c); V.Add(d);
+                N.Add(n); N.Add(n); N.Add(n); N.Add(n);
+                U.Add(ua); U.Add(ub); U.Add(uc); U.Add(ud);
+                var t3 = T[Sub];
+                t3.Add(i); t3.Add(i + 1); t3.Add(i + 2); t3.Add(i); t3.Add(i + 2); t3.Add(i + 3);
+            }
+
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 uv, Vector3 want) { Quad(a, b, c, d, uv, uv, uv, uv, want); }
+
+            public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector2 uv, Vector3 want)
+            {
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(n, want) < 0f) { var t = b; b = c; c = t; n = -n; }
+                n.Normalize();
+                int i = V.Count;
+                V.Add(a); V.Add(b); V.Add(c);
+                N.Add(n); N.Add(n); N.Add(n);
+                U.Add(uv); U.Add(uv); U.Add(uv);
+                T[Sub].Add(i); T[Sub].Add(i + 1); T[Sub].Add(i + 2);
+            }
+
+            /// <summary>Axis-aligned box. Face uvs: +x, -x, +y, -y, +z, -z. mask bit order the same (1 = +x ... 32 = -z). inward = faces point in.</summary>
+            public void Box(Vector3 mn, Vector3 mx, Vector2 px, Vector2 nx, Vector2 py, Vector2 ny, Vector2 pz, Vector2 nz, int mask = 63, bool inward = false)
+            {
+                float s = inward ? -1f : 1f;
+                if ((mask & 1) != 0) Quad(new Vector3(mx.x, mn.y, mn.z), new Vector3(mx.x, mx.y, mn.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mx.x, mn.y, mx.z), px, Vector3.right * s);
+                if ((mask & 2) != 0) Quad(new Vector3(mn.x, mn.y, mn.z), new Vector3(mn.x, mx.y, mn.z), new Vector3(mn.x, mx.y, mx.z), new Vector3(mn.x, mn.y, mx.z), nx, Vector3.left * s);
+                if ((mask & 4) != 0) Quad(new Vector3(mn.x, mx.y, mn.z), new Vector3(mx.x, mx.y, mn.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mn.x, mx.y, mx.z), py, Vector3.up * s);
+                if ((mask & 8) != 0) Quad(new Vector3(mn.x, mn.y, mn.z), new Vector3(mx.x, mn.y, mn.z), new Vector3(mx.x, mn.y, mx.z), new Vector3(mn.x, mn.y, mx.z), ny, Vector3.down * s);
+                if ((mask & 16) != 0) Quad(new Vector3(mn.x, mn.y, mx.z), new Vector3(mx.x, mn.y, mx.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mn.x, mx.y, mx.z), pz, Vector3.forward * s);
+                if ((mask & 32) != 0) Quad(new Vector3(mn.x, mn.y, mn.z), new Vector3(mx.x, mn.y, mn.z), new Vector3(mx.x, mx.y, mn.z), new Vector3(mn.x, mx.y, mn.z), nz, Vector3.back * s);
+            }
+
+            public void Box(Vector3 a, Vector3 b, Vector2 uv, int mask = 63)
+            {
+                Box(Vector3.Min(a, b), Vector3.Max(a, b), uv, uv, uv, uv, uv, uv, mask);
+            }
+
+            /// <summary>Cylinder (prism) from p0 to p1, smooth side normals.</summary>
+            public void Cyl(Vector3 p0, Vector3 p1, float r, int sides, Vector2 uv, bool caps = false)
+            {
+                Vector3 ax = (p1 - p0).normalized;
+                Vector3 rf = Mathf.Abs(ax.y) < 0.9f ? Vector3.up : Vector3.right;
+                Vector3 e1 = Vector3.Cross(ax, rf).normalized, e2 = Vector3.Cross(ax, e1);
+                for (int k = 0; k < sides; k++)
+                {
+                    float a0 = k * Mathf.PI * 2f / sides, a1 = (k + 1) * Mathf.PI * 2f / sides;
+                    Vector3 d0 = e1 * Mathf.Cos(a0) + e2 * Mathf.Sin(a0), d1 = e1 * Mathf.Cos(a1) + e2 * Mathf.Sin(a1);
+                    int i = V.Count;
+                    Quad(p0 + d0 * r, p1 + d0 * r, p1 + d1 * r, p0 + d1 * r, uv, d0 + d1);
+                    // smooth: replace the flat normals by the radial ones (Quad may have reordered b / d: match by position)
+                    for (int j = i; j < i + 4; j++)
+                    {
+                        Vector3 rel = V[j] - p0; rel -= ax * Vector3.Dot(rel, ax);
+                        N[j] = rel.normalized;
+                    }
+                }
+                if (caps)
+                    for (int k = 0; k < sides; k++)
+                    {
+                        float a0 = k * Mathf.PI * 2f / sides, a1 = (k + 1) * Mathf.PI * 2f / sides;
+                        Vector3 d0 = e1 * Mathf.Cos(a0) + e2 * Mathf.Sin(a0), d1 = e1 * Mathf.Cos(a1) + e2 * Mathf.Sin(a1);
+                        Tri(p0, p0 + d0 * r, p0 + d1 * r, uv, -ax);
+                        Tri(p1, p1 + d0 * r, p1 + d1 * r, uv, ax);
+                    }
+            }
+
+            public void Append(MeshKit o, Matrix4x4 m)
+            {
+                int b = V.Count;
+                for (int i = 0; i < o.V.Count; i++)
+                {
+                    V.Add(m.MultiplyPoint3x4(o.V[i]));
+                    N.Add(m.MultiplyVector(o.N[i]).normalized);
+                    U.Add(o.U[i]);
+                }
+                for (int s = 0; s < Math.Min(T.Length, o.T.Length); s++)
+                    foreach (int t in o.T[s]) T[s].Add(t + b);
+            }
+
+            public Mesh Build(string name)
+            {
+                var m = new Mesh { name = name };
+                m.indexFormat = V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+                m.SetVertices(V);
+                m.SetNormals(N);
+                m.SetUVs(0, U);
+                m.subMeshCount = T.Length;
+                for (int i = 0; i < T.Length; i++) m.SetTriangles(T[i], i, false);
+                m.RecalculateBounds();
+                return m;
+            }
+        }
+
+        /// <summary>Solid cells of the rectangle [a0,a1] x [b0,b1] minus holes (x = a range, y = b range), split at the extra b lines.
+        /// pos maps (a, b) to 3D; uv gets (a, b, cell mid a, cell mid b).</summary>
+        static void Grid(MeshKit k, float a0, float a1, float b0, float b1, IList<Rect> holes, IList<float> extraB,
+                         Func<float, float, Vector3> pos, Func<float, float, float, float, Vector2> uv, Vector3 want)
+        {
+            var As = new List<float> { a0, a1 };
+            var Bs = new List<float> { b0, b1 };
+            foreach (var h in holes)
+            {
+                As.Add(Mathf.Clamp(h.xMin, a0, a1)); As.Add(Mathf.Clamp(h.xMax, a0, a1));
+                Bs.Add(Mathf.Clamp(h.yMin, b0, b1)); Bs.Add(Mathf.Clamp(h.yMax, b0, b1));
+            }
+            if (extraB != null) foreach (float e in extraB) if (e > b0 && e < b1) Bs.Add(e);
+            As = Uniq(As); Bs = Uniq(Bs);
+            for (int i = 0; i + 1 < As.Count; i++)
+                for (int j = 0; j + 1 < Bs.Count; j++)
+                {
+                    float am = (As[i] + As[i + 1]) * 0.5f, bm = (Bs[j] + Bs[j + 1]) * 0.5f;
+                    bool hole = false;
+                    foreach (var h in holes) if (am > h.xMin && am < h.xMax && bm > h.yMin && bm < h.yMax) { hole = true; break; }
+                    if (hole) continue;
+                    float x0 = As[i], x1 = As[i + 1], y0 = Bs[j], y1 = Bs[j + 1];
+                    k.Quad(pos(x0, y0), pos(x1, y0), pos(x1, y1), pos(x0, y1), uv(x0, y0, am, bm), uv(x1, y0, am, bm), uv(x1, y1, am, bm), uv(x0, y1, am, bm), want);
+                }
+        }
+
+        static List<float> Uniq(List<float> l)
+        {
+            l.Sort();
+            var o = new List<float>();
+            foreach (float f in l) if (o.Count == 0 || f - o[o.Count - 1] > 1e-4f) o.Add(f);
+            return o;
+        }
+
+        // ------------------------------------------------------------------ mesh assets (one per variant per domain)
+        struct CarMeshSet
+        {
+            public Mesh body, glass, interior, leaf, lcd, strap, strapPriority, strapsAll, headP, headN, tailP, tailN;
+        }
+
+        static readonly Dictionary<string, Mesh> s_meshes = new Dictionary<string, Mesh>();
+
+        /// <summary>Drops the per-domain mesh / material caches (the next build rewrites every asset).</summary>
+        public static void ResetCache() { s_meshes.Clear(); s_mats.Clear(); s_texturesDone = false; }
+
+        static Mesh CachedMesh(string name, Func<MeshKit> make, bool lightmapUV, List<string> log)
+        {
+            Mesh m;
+            if (s_meshes.TryGetValue(name, out m) && m != null) return m;
+            var k = make();
+            var built = k.Build(name);
+            if (lightmapUV)
+            {
+                var p = new UnwrapParam();
+                UnwrapParam.SetDefaults(out p);
+                Unwrapping.GenerateSecondaryUVSet(built, p);
+            }
+            m = SaveMesh(built, name);
+            s_meshes[name] = m;
+            Log(log, "mesh " + name + ": " + m.vertexCount + " vertices, " + m.subMeshCount + " submesh(es)" + (lightmapUV ? ", lightmap UVs" : ""));
+            return m;
+        }
+
+        static Mesh SaveMesh(Mesh m, string name)
+        {
+            string path = MeshDir + "/" + name + ".asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(m, path);
+                return m;
+            }
+            existing.Clear();
+            EditorUtility.CopySerialized(m, existing);
+            existing.name = name;
+            UnityEngine.Object.DestroyImmediate(m);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
+
+        static CarMeshSet CarMeshes(CarOptions o, List<string> log)
+        {
+            string v = "C" + o.cabEnds + (o.pantograph ? "P" : "");
+            var set = new CarMeshSet();
+            set.body = CachedMesh("Car_Body_" + v, () => BodyMesh(o), true, log);
+            set.glass = CachedMesh("Car_Glass_C" + o.cabEnds, () => GlassMesh(o), false, log);
+            set.interior = CachedMesh("Car_Interior_C" + o.cabEnds, () => InteriorMesh(o), true, log);
+            set.leaf = CachedMesh("Car_DoorLeaf", LeafMesh, false, log);
+            set.lcd = CachedMesh("Car_LcdQuad", LcdMesh, false, log);
+            set.strap = CachedMesh("Car_Strap", () => StrapMesh(false), false, log);
+            set.strapPriority = CachedMesh("Car_StrapPriority", () => StrapMesh(true), false, log);
+            set.strapsAll = CachedMesh("Car_StrapsAll_C" + o.cabEnds, () => StrapsAllMesh(o), false, log);
+            set.headP = CachedMesh("Car_HeadLamps_P", () => LampMesh(+1, true), false, log);
+            set.headN = CachedMesh("Car_HeadLamps_N", () => LampMesh(-1, true), false, log);
+            set.tailP = CachedMesh("Car_TailLamps_P", () => LampMesh(+1, false), false, log);
+            set.tailN = CachedMesh("Car_TailLamps_N", () => LampMesh(-1, false), false, log);
+            return set;
+        }
+
+        // ------------------------------------------------------------------ body (outside)
+        static Cell BandCell(float y)
+        {
+            if (y > GreenLo && y < BlueLo) return Cell.BandGreen;
+            if (y > BlueLo && y < BlueHi) return Cell.BandBlue;
+            if (y > TopGreenLo && y < TopBlueLo) return Cell.BandGreen;
+            if (y > TopBlueLo && y < TopBlueHi) return Cell.BandBlue;
+            return Cell.Stainless;
+        }
+
+        static readonly float[] BandLines = { GreenLo, BlueLo, BlueHi, TopGreenLo, TopBlueLo, TopBlueHi };
+
+        static List<Rect> SideHoles(CarOptions o)
+        {
+            var holes = new List<Rect>();
+            foreach (var w in Windows(o)) holes.Add(Rect.MinMaxRect(w.x, WinSill, w.y, WinTop));
+            float hw = RailLayout.DoorWidth * 0.5f;
+            foreach (float dx in RailLayout.DoorX) holes.Add(Rect.MinMaxRect(dx - hw, F, dx + hw, DoorTop));
+            return holes;
+        }
+
+        static readonly Vector2[] RoofProfile = { new Vector2(HalfW, SideTop), new Vector2(1.33f, 3.71f), new Vector2(1.10f, 3.79f), new Vector2(0.70f, 3.835f), new Vector2(0f, RoofCrown) };
+
+        static MeshKit BodyMesh(CarOptions o)
+        {
+            var k = new MeshKit(1);
+            var holes = SideHoles(o);
+            // side skins (outer), stripes by height; cab side window as a dark patch
+            for (int s = 1; s >= -1; s -= 2)
+            {
+                float z = s * HalfW;
+                var sideHoles = new List<Rect>(holes);
+                for (int e = -1; e <= 1; e += 2)
+                    if (o.Cab(e)) sideHoles.Add(e > 0 ? Rect.MinMaxRect(CabWallX + 0.25f, WinSill + 0.1f, HalfBody - 0.2f, WinTop + 0.1f) : Rect.MinMaxRect(-HalfBody + 0.2f, WinSill + 0.1f, -CabWallX - 0.25f, WinTop + 0.1f));
+                Grid(k, -HalfBody, HalfBody, SkinBottom, SideTop, sideHoles, BandLines, (a, b) => new Vector3(a, b, z),
+                     (a, b, am, bm) => UV(BandCell(bm)), new Vector3(0, 0, s));
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    if (!o.Cab(e)) continue;
+                    var r = e > 0 ? Rect.MinMaxRect(CabWallX + 0.25f, WinSill + 0.1f, HalfBody - 0.2f, WinTop + 0.1f) : Rect.MinMaxRect(-HalfBody + 0.2f, WinSill + 0.1f, -CabWallX - 0.25f, WinTop + 0.1f);
+                    float zi = s * (HalfW - 0.02f);
+                    k.Quad(new Vector3(r.xMin, r.yMin, zi), new Vector3(r.xMax, r.yMin, zi), new Vector3(r.xMax, r.yMax, zi), new Vector3(r.xMin, r.yMax, zi), UV(Cell.CabBlack), new Vector3(0, 0, s));
+                    // the 2 cm reveal around the patch
+                    Vector2 rub = UV(Cell.Rubber);
+                    k.Box(new Vector3(r.xMin, r.yMin, Mathf.Min(zi, z)), new Vector3(r.xMax, r.yMax, Mathf.Max(zi, z)), rub, rub, rub, rub, rub, rub, 1 | 2 | 4 | 8, true);
+                }
+            }
+            // underside
+            k.Quad(new Vector3(-HalfBody, SkinBottom, -HalfW), new Vector3(HalfBody, SkinBottom, -HalfW), new Vector3(HalfBody, SkinBottom, HalfW), new Vector3(-HalfBody, SkinBottom, HalfW), UV(Cell.Underfloor), Vector3.down);
+            // roof: profile extruded along x
+            for (int s = 1; s >= -1; s -= 2)
+                for (int i = 0; i + 1 < RoofProfile.Length; i++)
+                {
+                    Vector2 p0 = RoofProfile[i], p1 = RoofProfile[i + 1];
+                    Vector3 mid = new Vector3(0, (p0.y + p1.y) * 0.5f - 2.5f, s * (p0.x + p1.x) * 0.5f);
+                    k.Quad(new Vector3(-HalfBody, p0.y, s * p0.x), new Vector3(HalfBody, p0.y, s * p0.x), new Vector3(HalfBody, p1.y, s * p1.x), new Vector3(-HalfBody, p1.y, s * p1.x),
+                           UV(i == 0 ? Cell.Stainless : Cell.RoofGrey), mid);
+                }
+            // ends
+            for (int e = -1; e <= 1; e += 2)
+            {
+                float x = e * HalfBody;
+                Vector3 want = new Vector3(e, 0, 0);
+                // roof arch cap
+                for (int s = 1; s >= -1; s -= 2)
+                    for (int i = 0; i + 1 < RoofProfile.Length; i++)
+                        k.Quad(new Vector3(x, SideTop, s * RoofProfile[i].x), new Vector3(x, RoofProfile[i].y, s * RoofProfile[i].x),
+                               new Vector3(x, RoofProfile[i + 1].y, s * RoofProfile[i + 1].x), new Vector3(x, SideTop, s * RoofProfile[i + 1].x), UV(Cell.Stainless), want);
+                if (o.Cab(e)) CabFront(k, e);
+                else
+                {
+                    var gw = new List<Rect> { Rect.MinMaxRect(-GangwayHalfW, F, GangwayHalfW, F + GangwayH) };
+                    Grid(k, -HalfW, HalfW, SkinBottom, SideTop, gw, null, (a, b) => new Vector3(x, b, a), (a, b, am, bm) => UV(Cell.Stainless), want);
+                    // bellows half (x = HalfBody .. CarLength / 2): rubber outside, dark inside, floor plate
+                    float x1 = e * RailLayout.CarLength * 0.5f;
+                    Vector3 omn = new Vector3(Mathf.Min(x, x1), F - 0.10f, -0.62f), omx = new Vector3(Mathf.Max(x, x1), F + 2.12f, 0.62f);
+                    k.Box(omn, omx, UV(Cell.Rubber), UV(Cell.Rubber), UV(Cell.Rubber), UV(Cell.Rubber), UV(Cell.Rubber), UV(Cell.Rubber), 4 | 8 | 16 | 32);
+                    Vector3 imn = new Vector3(Mathf.Min(x, x1), F, -GangwayHalfW - 0.03f), imx = new Vector3(Mathf.Max(x, x1), F + GangwayH + 0.04f, GangwayHalfW + 0.03f);
+                    k.Box(imn, imx, UV(Cell.Gangway), UV(Cell.Gangway), UV(Cell.Gangway), UV(Cell.StainlessDark), UV(Cell.Gangway), UV(Cell.Gangway), 4 | 8 | 16 | 32, true);
+                    // couplers
+                    k.Box(new Vector3(x, 0.78f, -0.1f), new Vector3(x1, 0.92f, 0.1f), UV(Cell.Bogie));
+                }
+            }
+            // under-floor equipment, bogies with wheels
+            float[,] eq = { { -5.2f, -3.4f, -1.15f, 1.15f, 0.45f }, { -3.1f, -1.2f, -1.10f, 1.10f, 0.55f }, { -0.9f, 1.0f, -1.15f, 0.90f, 0.50f },
+                            { 1.3f, 2.9f, -1.00f, 1.15f, 0.60f }, { 3.2f, 5.0f, -1.15f, 1.15f, 0.45f } };
+            for (int i = 0; i < eq.GetLength(0); i++)
+                k.Box(new Vector3(eq[i, 0], eq[i, 4], eq[i, 2]), new Vector3(eq[i, 1], SkinBottom, eq[i, 3]), UV(Cell.Underfloor));
+            for (int b = -1; b <= 1; b += 2)
+            {
+                float bx = b * BogieX;
+                k.Box(new Vector3(bx - 1.25f, 0.42f, -1.05f), new Vector3(bx + 1.25f, 0.78f, 1.05f), UV(Cell.Bogie));
+                k.Box(new Vector3(bx - 0.4f, 0.78f, -1.2f), new Vector3(bx + 0.4f, SkinBottom, 1.2f), UV(Cell.Underfloor));
+                for (int a = -1; a <= 1; a += 2)
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        float ax = bx + a * 1.05f;
+                        k.Cyl(new Vector3(ax, 0.43f, s * 0.56f), new Vector3(ax, 0.43f, s * 0.70f), 0.43f, 12, UV(Cell.Bogie), true);
+                        k.Box(new Vector3(ax - 0.16f, 0.32f, s * 0.86f), new Vector3(ax + 0.16f, 0.56f, s * 1.02f), UV(Cell.Underfloor));
+                    }
+            }
+            // roof gear: air-conditioning unit, vents, pantograph
+            k.Box(new Vector3(-1.7f, RoofCrown - 0.05f, -1.05f), new Vector3(1.7f, RailLayout.CarHeight, 1.05f), UV(Cell.StainlessDark), UV(Cell.StainlessDark), UV(Cell.RoofGrey), UV(Cell.RoofGrey), UV(Cell.StainlessDark), UV(Cell.StainlessDark));
+            for (int i = -1; i <= 1; i += 2)
+                k.Box(new Vector3(i * 4.6f - 0.6f, RoofCrown - 0.02f, -0.35f), new Vector3(i * 4.6f + 0.6f, RoofCrown + 0.10f, 0.35f), UV(Cell.RoofGrey));
+            if (o.pantograph)
+            {
+                float px = BogieX;
+                for (int s = -1; s <= 1; s += 2)
+                    k.Box(new Vector3(px - 0.45f, RoofCrown, s * 0.55f - 0.06f), new Vector3(px + 0.45f, RoofCrown + 0.12f, s * 0.55f + 0.06f), UV(Cell.Bogie));
+                k.Box(new Vector3(px - 0.5f, RoofCrown + 0.12f, -0.6f), new Vector3(px + 0.5f, RoofCrown + 0.16f, 0.6f), UV(Cell.StainlessDark));
+                k.Cyl(new Vector3(px - 0.4f, RoofCrown + 0.18f, 0f), new Vector3(px + 0.9f, RoofCrown + 0.34f, 0f), 0.03f, 6, UV(Cell.StainlessDark));
+                k.Cyl(new Vector3(px + 0.9f, RoofCrown + 0.34f, 0f), new Vector3(px - 0.2f, RoofCrown + 0.42f, 0f), 0.025f, 6, UV(Cell.StainlessDark));
+                k.Box(new Vector3(px - 0.28f, RoofCrown + 0.40f, -0.85f), new Vector3(px - 0.14f, RoofCrown + 0.46f, 0.85f), UV(Cell.Bogie));
+            }
+            return k;
+        }
+
+        /// <summary>Cab front at end e: flat face with the black windscreen band, three dark panes, destination box, lamp lenses, skirt, coupler.</summary>
+        static void CabFront(MeshKit k, int e)
+        {
+            float x = e * HalfBody;
+            Vector3 want = new Vector3(e, 0, 0);
+            float wsLo = WinSill + 0.05f, wsHi = SideTop - 0.28f;
+            Func<float, float, float, float, Vector2> uv = (a, b, am, bm) => UV(bm > wsLo && bm < wsHi ? Cell.CabBlack : BandCell(bm));
+            Grid(k, -HalfW, HalfW, SkinBottom, SideTop, new List<Rect>(), new List<float>(BandLines) { wsLo, wsHi }, (a, b) => new Vector3(x, b, a), uv, want);
+            float xf = x + e * 0.004f;
+            // pane frames (thin dark-steel lines) on the black band: centre door pane and two side panes
+            foreach (float zc in new[] { -0.95f, -0.38f, 0.38f, 0.95f })
+                k.Quad(new Vector3(xf, wsLo + 0.08f, zc - 0.025f), new Vector3(xf, wsLo + 0.08f, zc + 0.025f), new Vector3(xf, wsHi - 0.08f, zc + 0.025f), new Vector3(xf, wsHi - 0.08f, zc - 0.025f), UV(Cell.StainlessDark), want);
+            // destination display above the centre pane
+            k.Box(new Vector3(Mathf.Min(x, xf + e * 0.02f), wsHi - 0.32f, -0.32f), new Vector3(Mathf.Max(x, xf + e * 0.02f), wsHi - 0.10f, 0.32f), UV(Cell.DestLed));
+            // lamp lenses (the Lamps quads glow on top of these)
+            foreach (float s in new[] { -1f, 1f })
+            {
+                k.Quad(new Vector3(xf, LampY0, s * HeadZ0), new Vector3(xf, LampY0, s * HeadZ1), new Vector3(xf, LampY1, s * HeadZ1), new Vector3(xf, LampY1, s * HeadZ0), UV(Cell.HeadLens), want);
+                k.Quad(new Vector3(xf, LampY0, s * TailZ0), new Vector3(xf, LampY0, s * TailZ1), new Vector3(xf, LampY1, s * TailZ1), new Vector3(xf, LampY1, s * TailZ0), UV(Cell.TailLens), want);
+            }
+            // skirt (obstacle deflector) and coupler
+            k.Box(new Vector3(Mathf.Min(x - e * 0.05f, x + e * 0.12f), 0.32f, -1.05f), new Vector3(Mathf.Max(x - e * 0.05f, x + e * 0.12f), 0.78f, 1.05f), UV(Cell.Underfloor));
+            float xc = e * RailLayout.CarLength * 0.5f;
+            k.Box(new Vector3(Mathf.Min(x, xc), 0.74f, -0.12f), new Vector3(Mathf.Max(x, xc), 0.90f, 0.12f), UV(Cell.Bogie));
+        }
+
+        const float LampY0 = 1.55f, LampY1 = 1.70f, HeadZ0 = 0.78f, HeadZ1 = 1.02f, TailZ0 = 1.08f, TailZ1 = 1.24f;
+
+        static MeshKit LampMesh(int e, bool head)
+        {
+            var k = new MeshKit(1);
+            float x = e * (HalfBody + 0.008f);
+            float z0 = head ? HeadZ0 : TailZ0, z1 = head ? HeadZ1 : TailZ1;
+            foreach (float s in new[] { -1f, 1f })
+                k.Quad(new Vector3(x, LampY0 + 0.01f, s * (z0 + 0.01f)), new Vector3(x, LampY0 + 0.01f, s * (z1 - 0.01f)), new Vector3(x, LampY1 - 0.01f, s * (z1 - 0.01f)),
+                       new Vector3(x, LampY1 - 0.01f, s * (z0 + 0.01f)), new Vector2(0.5f, 0.5f), new Vector3(e, 0, 0));
+            return k;
+        }
+
+        // ------------------------------------------------------------------ glass (one mesh for all panes, both faces)
+        static void Pane(MeshKit k, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, float off)
+        {
+            Vector3 o = n * off;
+            k.Quad(a + o, b + o, c + o, d + o, Vector2.zero, n);
+            k.Quad(a - o, b - o, c - o, d - o, Vector2.zero, -n);
+        }
+
+        static MeshKit GlassMesh(CarOptions o)
+        {
+            var k = new MeshKit(1);
+            foreach (var w in Windows(o))
+                for (int s = 1; s >= -1; s -= 2)
+                {
+                    float z = s * (HalfW - 0.04f);
+                    Pane(k, new Vector3(w.x, WinSill, z), new Vector3(w.y, WinSill, z), new Vector3(w.y, WinTop, z), new Vector3(w.x, WinTop, z), new Vector3(0, 0, s), 0.002f);
+                }
+            for (int e = -1; e <= 1; e += 2)
+            {
+                if (o.Cab(e)) continue;
+                float x = e * GangwayDoorX;
+                Pane(k, new Vector3(x, F + GwGlassLo, -GwGlassHalfW), new Vector3(x, F + GwGlassLo, GwGlassHalfW), new Vector3(x, F + GwGlassHi, GwGlassHalfW), new Vector3(x, F + GwGlassHi, -GwGlassHalfW),
+                     new Vector3(e, 0, 0), 0.002f);
+            }
+            return k;
+        }
+
+        const float GangwayDoorX = EndInner + 0.07f, GwGlassLo = 0.30f, GwGlassHi = 1.84f, GwGlassHalfW = 0.33f;
+
+        // ------------------------------------------------------------------ interior
+        struct Partition { public float x; public int z; }     // z = side sign
+
+        static List<Partition> Partitions(CarOptions o)
+        {
+            var list = new List<Partition>();
+            float hw = RailLayout.DoorWidth * 0.5f;
+            var bays = Bays(o);
+            for (int i = 0; i < RailLayout.DoorX.Length; i++)
+            {
+                float dx = RailLayout.DoorX[i];
+                // bay i is on the -x side of door i, bay i + 1 on the +x side
+                for (int s = 1; s >= -1; s -= 2)
+                {
+                    if (bays[i].seats > 0) list.Add(new Partition { x = dx - hw - 0.04f, z = s });
+                    if (bays[i + 1].seats > 0) list.Add(new Partition { x = dx + hw + 0.04f, z = s });
+                }
+            }
+            return list;
+        }
+
+        static MeshKit InteriorMesh(CarOptions o)
+        {
+            var k = new MeshKit(1);
+            float xa = XA(o), xb = XB(o);
+            float hw = RailLayout.DoorWidth * 0.5f;
+            // floor + yellow door strips
+            k.Quad(new Vector3(xa, F, -InW), new Vector3(xb, F, -InW), new Vector3(xb, F, InW), new Vector3(xa, F, InW), UV(Cell.Floor), Vector3.up);
+            foreach (float dx in RailLayout.DoorX)
+                for (int s = 1; s >= -1; s -= 2)
+                    k.Quad(new Vector3(dx - hw, F + 0.002f, s * (InW - 0.14f)), new Vector3(dx + hw, F + 0.002f, s * (InW - 0.14f)), new Vector3(dx + hw, F + 0.002f, s * InW),
+                           new Vector3(dx - hw, F + 0.002f, s * InW), UV(Cell.DoorWarn), Vector3.up);
+            // inner side walls with window and door openings, jambs between the skins
+            var holes = SideHoles(o);
+            for (int s = 1; s >= -1; s -= 2)
+            {
+                float zi = s * InW, zo = s * HalfW;
+                Grid(k, xa, xb, F, WallTopY, holes, new[] { RackY }, (a, b) => new Vector3(a, b, zi), (a, b, am, bm) => UV(Cell.WallWhite), new Vector3(0, 0, -s));
+                foreach (var w in Windows(o))
+                {
+                    k.Quad(new Vector3(w.x, WinSill, zi), new Vector3(w.y, WinSill, zi), new Vector3(w.y, WinSill, zo), new Vector3(w.x, WinSill, zo), UV(Cell.WallWhite), Vector3.up);
+                    k.Quad(new Vector3(w.x, WinTop, zi), new Vector3(w.y, WinTop, zi), new Vector3(w.y, WinTop, zo), new Vector3(w.x, WinTop, zo), UV(Cell.WallWhite), Vector3.down);
+                    k.Quad(new Vector3(w.x, WinSill, zi), new Vector3(w.x, WinTop, zi), new Vector3(w.x, WinTop, zo), new Vector3(w.x, WinSill, zo), UV(Cell.WallWhite), Vector3.right);
+                    k.Quad(new Vector3(w.y, WinSill, zi), new Vector3(w.y, WinTop, zi), new Vector3(w.y, WinTop, zo), new Vector3(w.y, WinSill, zo), UV(Cell.WallWhite), Vector3.left);
+                }
+                foreach (float dx in RailLayout.DoorX)
+                {
+                    // threshold and lintel only: the leaves slide into the pockets beside the opening
+                    k.Quad(new Vector3(dx - hw - 0.05f, F, zi), new Vector3(dx + hw + 0.05f, F, zi), new Vector3(dx + hw + 0.05f, F, zo), new Vector3(dx - hw - 0.05f, F, zo), UV(Cell.StainlessDark), Vector3.up);
+                    k.Quad(new Vector3(dx - hw, DoorTop, zi), new Vector3(dx + hw, DoorTop, zi), new Vector3(dx + hw, DoorTop, zo), new Vector3(dx - hw, DoorTop, zo), UV(Cell.StainlessDark), Vector3.down);
+                    // inner trims beside the opening, header box with the LCD on its face
+                    foreach (float side in new[] { -1f, 1f })
+                        k.Box(new Vector3(dx + side * hw - 0.03f, F, zi - s * 0.015f), new Vector3(dx + side * hw + 0.03f, DoorTop, zi), UV(Cell.StainlessDark), s > 0 ? 63 & ~16 : 63 & ~32);
+                    k.Box(new Vector3(dx - hw - 0.12f, DoorTop, zi - s * DoorHeaderD), new Vector3(dx + hw + 0.12f, DoorTop + DoorHeaderH, zi), UV(Cell.Partition), s > 0 ? 63 & ~16 : 63 & ~32);
+                }
+                // advertising frames above the windows (blank paper; no ads, W5a)
+                foreach (var w in Windows(o))
+                {
+                    float len = w.y - w.x;
+                    float c = (w.x + w.y) * 0.5f, aw = Mathf.Min(len - 0.1f, 1.05f);
+                    {
+                        float z1 = zi - s * 0.004f, z2 = zi - s * 0.006f;
+                        k.Quad(new Vector3(c - aw * 0.5f, RackY + 0.08f, z1), new Vector3(c + aw * 0.5f, RackY + 0.08f, z1), new Vector3(c + aw * 0.5f, WallTopY - 0.06f, z1), new Vector3(c - aw * 0.5f, WallTopY - 0.06f, z1), UV(Cell.StainlessDark), new Vector3(0, 0, -s));
+                        k.Quad(new Vector3(c - aw * 0.5f + 0.02f, RackY + 0.10f, z2), new Vector3(c + aw * 0.5f - 0.02f, RackY + 0.10f, z2), new Vector3(c + aw * 0.5f - 0.02f, WallTopY - 0.08f, z2), new Vector3(c - aw * 0.5f + 0.02f, WallTopY - 0.08f, z2), UV(Cell.AdPaper), new Vector3(0, 0, -s));
+                    }
+                }
+            }
+            // ceiling: coves, flat panel, central duct, two LED strips
+            for (int s = 1; s >= -1; s -= 2)
+                k.Quad(new Vector3(xa, WallTopY, s * InW), new Vector3(xb, WallTopY, s * InW), new Vector3(xb, CeilY, s * CoveZ), new Vector3(xa, CeilY, s * CoveZ), UV(Cell.CeilingWhite), new Vector3(0, -1, -s));
+            k.Quad(new Vector3(xa, CeilY, -CoveZ), new Vector3(xb, CeilY, -CoveZ), new Vector3(xb, CeilY, CoveZ), new Vector3(xa, CeilY, CoveZ), UV(Cell.CeilingWhite), Vector3.down);
+            k.Box(new Vector3(xa, CeilY - 0.05f, -0.28f), new Vector3(xb, CeilY, 0.28f), UV(Cell.Partition), 2 | 1 | 8 | 16 | 32);
+            for (float x = xa + 1.2f; x < xb - 1.0f; x += 2.4f)       // line-flow fan grilles in the duct
+                k.Quad(new Vector3(x - 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, 0.16f), new Vector3(x - 0.45f, CeilY - 0.052f, 0.16f), UV(Cell.LuggageRack), Vector3.down);
+            for (int s = 1; s >= -1; s -= 2)
+                k.Box(new Vector3(xa + 0.15f, CeilY - 0.025f, s * 0.62f - 0.06f), new Vector3(xb - 0.15f, CeilY, s * 0.62f + 0.06f), UV(Cell.Led), 1 | 2 | 8 | 16 | 32);
+            // end walls (wood grain) with the gangway opening and its glass door, or the cab partition
+            for (int e = -1; e <= 1; e += 2)
+            {
+                if (o.Cab(e)) { CabPartition(k, e); continue; }
+                float x = e * EndInner;
+                var gw = new List<Rect> { Rect.MinMaxRect(-GangwayHalfW, F, GangwayHalfW, F + GangwayH) };
+                Grid(k, -InW, InW, F, CeilY, gw, null, (a, b) => new Vector3(x, b, a), (a, b, am, bm) => WoodUV((a + InW) / (2f * InW), (b - F) / (CeilY - F)), new Vector3(-e, 0, 0));
+                float xo = e * HalfBody;
+                k.Quad(new Vector3(x, F, -GangwayHalfW), new Vector3(xo, F, -GangwayHalfW), new Vector3(xo, F, GangwayHalfW), new Vector3(x, F, GangwayHalfW), UV(Cell.StainlessDark), Vector3.up);
+                k.Quad(new Vector3(x, F + GangwayH, -GangwayHalfW), new Vector3(xo, F + GangwayH, -GangwayHalfW), new Vector3(xo, F + GangwayH, GangwayHalfW), new Vector3(x, F + GangwayH, GangwayHalfW), UV(Cell.Partition), Vector3.down);
+                foreach (float s in new[] { -1f, 1f })
+                    k.Quad(new Vector3(x, F, s * GangwayHalfW), new Vector3(xo, F, s * GangwayHalfW), new Vector3(xo, F + GangwayH, s * GangwayHalfW), new Vector3(x, F + GangwayH, s * GangwayHalfW), UV(Cell.Partition), new Vector3(0, 0, -s));
+                // glass gangway door: frame around the pane (the pane is in the Glass mesh)
+                float gx = e * GangwayDoorX;
+                Vector3 t = new Vector3(0.02f, 0, 0);
+                k.Box(new Vector3(gx, F, -GangwayHalfW) - t, new Vector3(gx, F + GwGlassLo, GangwayHalfW) + t, UV(Cell.DoorInner));
+                k.Box(new Vector3(gx, F + GwGlassHi, -GangwayHalfW) - t, new Vector3(gx, F + GangwayH, GangwayHalfW) + t, UV(Cell.DoorInner));
+                k.Box(new Vector3(gx, F + GwGlassLo, -GangwayHalfW) - t, new Vector3(gx, F + GwGlassHi, -GwGlassHalfW) + t, UV(Cell.DoorInner));
+                k.Box(new Vector3(gx, F + GwGlassLo, GwGlassHalfW) - t, new Vector3(gx, F + GwGlassHi, GangwayHalfW) + t, UV(Cell.DoorInner));
+                k.Box(new Vector3(gx - e * 0.05f, F + 0.95f, 0.22f), new Vector3(gx - e * 0.02f, F + 1.10f, 0.26f), UV(Cell.SteelRail));     // handle
+            }
+            // seats, partitions, poles, racks, bars
+            foreach (var b in Bays(o))
+            {
+                if (b.seats == 0) continue;
+                float s0, s1; SeatRun(b, out s0, out s1);
+                Cell seat = b.priority ? Cell.SeatBrown : Cell.SeatBlue;
+                for (int s = 1; s >= -1; s -= 2)
+                {
+                    float zw = s * InW;
+                    float zf = s * (InW - RailLayout.SeatDepth);
+                    float seatTop = F + RailLayout.SeatHeight;
+                    k.Box(new Vector3(s0, seatTop - 0.12f, Mathf.Min(zf, s * (InW - 0.06f))), new Vector3(s1, seatTop, Mathf.Max(zf, s * (InW - 0.06f))), UV(seat));
+                    k.Box(new Vector3(s0 + 0.04f, F + 0.06f, Mathf.Min(s * (InW - 0.36f), zw)), new Vector3(s1 - 0.04f, seatTop - 0.12f, Mathf.Max(s * (InW - 0.36f), zw)), UV(Cell.SeatDark), 63 & ~4);
+                    // backrest: slanted panel + top edge
+                    Vector3 bl0 = new Vector3(s0, seatTop, s * (InW - 0.10f)), bl1 = new Vector3(s1, seatTop, s * (InW - 0.10f));
+                    Vector3 bt0 = new Vector3(s0, F + 0.88f, s * (InW - 0.04f)), bt1 = new Vector3(s1, F + 0.88f, s * (InW - 0.04f));
+                    k.Quad(bl0, bl1, bt1, bt0, UV(seat), new Vector3(0, 0.15f, -s));
+                    k.Quad(bt0, bt1, new Vector3(s1, F + 0.88f, zw), new Vector3(s0, F + 0.88f, zw), UV(seat), Vector3.up);
+                    foreach (float xe in new[] { s0, s1 })
+                        k.Quad(new Vector3(xe, seatTop, s * (InW - 0.10f)), new Vector3(xe, F + 0.88f, s * (InW - 0.04f)), new Vector3(xe, F + 0.88f, zw), new Vector3(xe, seatTop, zw), UV(seat), new Vector3(xe < (s0 + s1) * 0.5f ? -1 : 1, 0, 0));
+                    // seat division lines on the cushion
+                    for (int n = 1; n < b.seats; n++)
+                    {
+                        float x = s0 + n * SeatPitch;
+                        k.Quad(new Vector3(x - 0.008f, seatTop + 0.001f, zf), new Vector3(x + 0.008f, seatTop + 0.001f, zf), new Vector3(x + 0.008f, seatTop + 0.001f, s * (InW - 0.08f)),
+                               new Vector3(x - 0.008f, seatTop + 0.001f, s * (InW - 0.08f)), UV(Cell.SeatDark), Vector3.up);
+                    }
+                    // luggage rack with its front rail
+                    float zr = s * (InW - 0.34f);
+                    k.Box(new Vector3(s0, RackY, Mathf.Min(zr, s * (InW - 0.01f))), new Vector3(s1, RackY + 0.02f, Mathf.Max(zr, s * (InW - 0.01f))), UV(Cell.LuggageRack));
+                    k.Cyl(new Vector3(s0, RackY + 0.02f, zr), new Vector3(s1, RackY + 0.02f, zr), 0.01f, 6, UV(Cell.SteelRail));
+                    foreach (float xe in new[] { s0 + 0.05f, s1 - 0.05f })
+                        k.Box(new Vector3(xe - 0.01f, RackY - 0.12f, Mathf.Min(zr, zw)), new Vector3(xe + 0.01f, RackY, Mathf.Max(zr, zw)), UV(Cell.SteelRail));
+                    // middle pole of a 7-seat run (between seats 3 and 4), stainless
+                    if (b.seats >= 7)
+                    {
+                        float xp = s0 + 3 * SeatPitch;
+                        k.Cyl(new Vector3(xp, F, s * StrapBarZ), new Vector3(xp, StrapBarY, s * StrapBarZ), PoleR, 8, UV(Cell.SteelRail));
+                    }
+                }
+            }
+            foreach (var p in Partitions(o))
+            {
+                float z0 = Mathf.Min(p.z * (InW - PartitionDepth), p.z * InW), z1 = Mathf.Max(p.z * (InW - PartitionDepth), p.z * InW);
+                k.Box(new Vector3(p.x - 0.02f, F + 0.02f, z0), new Vector3(p.x + 0.02f, F + PartitionH, z1), UV(Cell.Partition));
+                float zp = p.z * (InW - PartitionDepth - 0.02f);
+                k.Cyl(new Vector3(p.x, F, zp), new Vector3(p.x, StrapBarY, zp), PoleR, 8, UV(Cell.PoleYellow));
+                k.Cyl(new Vector3(p.x, StrapBarY, zp), new Vector3(p.x, StrapBarY, p.z * StrapBarZ), StrapBarR, 6, UV(Cell.SteelRail));
+            }
+            for (int s = 1; s >= -1; s -= 2)
+            {
+                k.Cyl(new Vector3(xa + 0.1f, StrapBarY, s * StrapBarZ), new Vector3(xb - 0.1f, StrapBarY, s * StrapBarZ), StrapBarR, 8, UV(Cell.SteelRail));
+                for (float x = xa + 0.6f; x < xb - 0.3f; x += 2.41f)         // bar brackets to the wall
+                    k.Box(new Vector3(x - 0.012f, StrapBarY - 0.012f, Mathf.Min(s * StrapBarZ, s * InW)), new Vector3(x + 0.012f, StrapBarY + 0.012f, Mathf.Max(s * StrapBarZ, s * InW)), UV(Cell.SteelRail));
+            }
+            return k;
+        }
+
+        /// <summary>Cab partition (wood grain) at x = e * CabWallX with a door and dark windows (blinds down).</summary>
+        static void CabPartition(MeshKit k, int e)
+        {
+            float x = e * CabWallX;
+            Vector3 want = new Vector3(-e, 0, 0);
+            Grid(k, -InW, InW, F, CeilY, new List<Rect>(), null, (a, b) => new Vector3(x, b, a), (a, b, am, bm) => WoodUV((a + InW) / (2f * InW), (b - F) / (CeilY - F)), want);
+            float xf = x - e * 0.004f, xf2 = x - e * 0.006f;
+            k.Quad(new Vector3(xf, F, -0.36f), new Vector3(xf, F, 0.36f), new Vector3(xf, F + 1.86f, 0.36f), new Vector3(xf, F + 1.86f, -0.36f), UV(Cell.DoorInner), want);
+            k.Quad(new Vector3(xf2, F + 1.0f, -0.22f), new Vector3(xf2, F + 1.0f, 0.22f), new Vector3(xf2, F + 1.72f, 0.22f), new Vector3(xf2, F + 1.72f, -0.22f), UV(Cell.CabBlind), want);
+            foreach (float s in new[] { -1f, 1f })
+                k.Quad(new Vector3(xf, F + 0.95f, s * 0.55f), new Vector3(xf, F + 0.95f, s * 1.15f), new Vector3(xf, F + 1.76f, s * 1.15f), new Vector3(xf, F + 1.76f, s * 0.55f), UV(Cell.CabBlind), want);
+        }
+
+        // ------------------------------------------------------------------ door leaf (outer face +z, centred, separate renderer per leaf)
+        static MeshKit LeafMesh()
+        {
+            var k = new MeshKit(2);
+            float hw = LeafW * 0.5f, hh = LeafH * 0.5f, ht = LeafT * 0.5f;
+            float w0 = LeafWinLo - hh, w1 = LeafWinHi - hh;          // window in leaf-local y (leaf centre = floor + LeafH / 2)
+            Vector2 inner = UV(Cell.DoorInner), edge = UV(Cell.Rubber), frame = UV(Cell.StainlessDark);
+            // lower part split at the stripe heights (outer face only carries the stripes)
+            float[] ys = { -hh, GreenLo - F - hh, BlueLo - F - hh, BlueHi - F - hh, w0 };
+            Cell[] cs = { Cell.Stainless, Cell.BandGreen, Cell.BandBlue, Cell.Stainless };
+            for (int i = 0; i < cs.Length; i++)
+                k.Box(new Vector3(-hw, ys[i], -ht), new Vector3(hw, ys[i + 1], ht), edge, edge, frame, frame, UV(cs[i]), inner, 1 | 2 | 16 | 32 | (i == 0 ? 8 : 0) | (i == cs.Length - 1 ? 4 : 0));
+            k.Box(new Vector3(-hw, w1, -ht), new Vector3(hw, hh, ht), edge, edge, frame, frame, UV(Cell.Stainless), inner);
+            k.Box(new Vector3(-hw, w0, -ht), new Vector3(-LeafWinHalfW, w1, ht), edge, frame, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16 | 32);
+            k.Box(new Vector3(LeafWinHalfW, w0, -ht), new Vector3(hw, w1, ht), frame, edge, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16 | 32);
+            k.Sub = 1;
+            Pane(k, new Vector3(-LeafWinHalfW, w0, 0f), new Vector3(LeafWinHalfW, w0, 0f), new Vector3(LeafWinHalfW, w1, 0f), new Vector3(-LeafWinHalfW, w1, 0f), Vector3.forward, 0.004f);
+            return k;
+        }
+
+        // ------------------------------------------------------------------ LCD quad (normal -z like Unity's Quad, uv 0..1, u along +x)
+        static MeshKit LcdMesh()
+        {
+            var k = new MeshKit(1);
+            float w = LcdW * 0.5f, h = LcdH * 0.5f;
+            k.Quad(new Vector3(-w, -h, 0), new Vector3(w, -h, 0), new Vector3(w, h, 0), new Vector3(-w, h, 0),
+                   new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), Vector3.back);
+            return k;
+        }
+
+        // ------------------------------------------------------------------ straps (pivot at the bar, hanging -y)
+        static MeshKit StrapMesh(bool priority)
+        {
+            var k = new MeshKit(1);
+            k.Box(new Vector3(-0.013f, -0.25f, -0.004f), new Vector3(0.013f, 0.012f, 0.004f), UV(Cell.StrapBelt));
+            Vector2 ring = UV(priority ? Cell.PoleYellow : Cell.StrapRing);
+            const int seg = 10;
+            float cy = -0.315f, r = 0.065f;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / seg, a1 = (i + 1) * Mathf.PI * 2f / seg;
+                k.Cyl(new Vector3(Mathf.Sin(a0) * r, cy + Mathf.Cos(a0) * r, 0), new Vector3(Mathf.Sin(a1) * r, cy + Mathf.Cos(a1) * r, 0), 0.009f, 4, ring);
+            }
+            return k;
+        }
+
+        static MeshKit StrapsAllMesh(CarOptions o)
+        {
+            var k = new MeshKit(1);
+            var plain = StrapMesh(false); var pri = StrapMesh(true);
+            foreach (var st in StrapSpots(o)) k.Append(st.priority ? pri : plain, Matrix4x4.Translate(st.pos));
+            return k;
+        }
+    }
+}

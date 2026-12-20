@@ -22,7 +22,8 @@ namespace Game.EditorTools
     {
         public const string WindowsPath = "Builds/Windows-Game/Iwatsuki.exe";
         public const string LinuxPath = "Builds/Linux-Game/Iwatsuki.x86_64";
-        public static readonly string[] Scenes = GameAssembler.ScenePaths;   // evening (menu), night, day
+        /// <summary>Evening (menu) first, night, day, then the rail scenes (train ride).</summary>
+        public static readonly string[] Scenes = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(GameAssembler.ScenePaths, GameAssembler.RailScenePaths));
 
         [MenuItem("Tools/Game/Build Windows")] static void MenuWindows() { Run(BuildTarget.StandaloneWindows64, WindowsPath, false); }
         public static void BuildWindows() { Run(BuildTarget.StandaloneWindows64, WindowsPath, true); }

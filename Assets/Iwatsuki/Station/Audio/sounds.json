@@ -1,0 +1,189 @@
+[
+ {
+  "id": "gate_ok",
+  "file": "gate_ok.wav",
+  "seconds": 0.446,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.99,
+  "rmsDbfs": -14.56,
+  "note": "IC gate 'pi-pi' (ピピッ): stored-value card read, gate stays open. Two 65 ms piezo beeps, 2.4 kHz"
+ },
+ {
+  "id": "gate_low",
+  "file": "gate_low.wav",
+  "seconds": 1.127,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.94,
+  "rmsDbfs": -8.8,
+  "note": "IC gate long 'pii' (ピー): low balance / cannot pass; check the display. One 0.85 s beep, 2.4 kHz"
+ },
+ {
+  "id": "gate_error",
+  "file": "gate_error.wav",
+  "seconds": 0.69,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.99,
+  "rmsDbfs": -12.88,
+  "note": "IC gate five fast beeps (ピピピピピ): card not read, red lamp, touch again. 5 x 55 ms every 90 ms"
+ },
+ {
+  "id": "machine_beep",
+  "file": "machine_beep.wav",
+  "seconds": 0.304,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -9.0,
+  "truePeakDbtp": -8.99,
+  "rmsDbfs": -18.56,
+  "note": "ticket / fare-adjustment machine touch-screen confirm tone, 90 ms at 1.76 kHz"
+ },
+ {
+  "id": "coin",
+  "file": "coin.wav",
+  "seconds": 0.97,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.73,
+  "rmsDbfs": -21.56,
+  "note": "coins / change dropping into the ticket-machine tray: chute rattle + 7 metallic clinks + tray knock"
+ },
+ {
+  "id": "approach_chime",
+  "file": "approach_chime.wav",
+  "seconds": 3.283,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.95,
+  "rmsDbfs": -19.6,
+  "note": "platform PA chime played before the 'train approaching' announcement (own 4-note rising figure, vibraphone-like, through a band-limited loudspeaker + synthetic platform space)"
+ },
+ {
+  "id": "announce_chime",
+  "file": "announce_chime.wav",
+  "seconds": 2.795,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.99,
+  "rmsDbfs": -19.11,
+  "note": "short PA attention 'ding-dong' before a station or on-board announcement (A5 -> F5), loudspeaker + space"
+ },
+ {
+  "id": "depart_melody",
+  "file": "depart_melody.wav",
+  "seconds": 7.963,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -4.0,
+  "truePeakDbtp": -3.97,
+  "rmsDbfs": -17.1,
+  "note": "departure melody while the doors are open: own 4-bar tune (D major, 150 bpm, music-box lead + glockenspiel broken chords), not a copy of any real melody; one-shot with its own ending (the code may fade it early)"
+ },
+ {
+  "id": "door_chime",
+  "file": "door_chime.wav",
+  "seconds": 1.984,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.99,
+  "rmsDbfs": -18.15,
+  "note": "in-car two-tone door chime before the doors close (high-low pair, played twice), small car-interior space"
+ },
+ {
+  "id": "door_open",
+  "file": "door_open.wav",
+  "seconds": 1.325,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -5.0,
+  "truePeakDbtp": -4.72,
+  "rmsDbfs": -19.95,
+  "note": "pneumatic sliding door opening: valve click, air release, leaves sliding, soft stop"
+ },
+ {
+  "id": "door_close",
+  "file": "door_close.wav",
+  "seconds": 1.218,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -4.0,
+  "truePeakDbtp": -3.57,
+  "rmsDbfs": -17.68,
+  "note": "pneumatic sliding door closing: valve click, short air, leaves sliding, rubber-edge thump + small rebound"
+ },
+ {
+  "id": "cabin_roll",
+  "file": "cabin_roll.wav",
+  "seconds": 8.0,
+  "loop": true,
+  "channels": 2,
+  "peakDbfs": -6.97,
+  "truePeakDbtp": -6.95,
+  "rmsDbfs": -20.0,
+  "note": "inside the car at cruising speed: wheel/rail roll and body rumble (pink noise under 650 Hz + 40-110 Hz rumble + faint rail hiss), 6.5 Hz wheel-turn and slow sway modulation; stereo; the code sets volume/pitch by speed"
+ },
+ {
+  "id": "cabin_motor",
+  "file": "cabin_motor.wav",
+  "seconds": 4.0,
+  "loop": true,
+  "channels": 1,
+  "peakDbfs": -11.18,
+  "truePeakDbtp": -11.15,
+  "rmsDbfs": -22.0,
+  "note": "traction motor / inverter whine under the floor at pitch 1.0 (220 Hz harmonic stack + 1.65 kHz whine with sidebands + gear noise); the code pitches it with speed (about 0.3 at start to 1.6 at top speed) and fades it out when coasting"
+ },
+ {
+  "id": "joint_clack",
+  "file": "joint_clack.wav",
+  "seconds": 0.35,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -4.0,
+  "truePeakDbtp": -3.99,
+  "rmsDbfs": -21.24,
+  "note": "one wheel over a rail joint, heard inside the car (low thump + metallic tick); the code plays it once per axle (two per bogie) at the speed-dependent spacing"
+ },
+ {
+  "id": "brake_squeal",
+  "file": "brake_squeal.wav",
+  "seconds": 3.559,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -6.0,
+  "truePeakDbtp": -5.93,
+  "rmsDbfs": -18.26,
+  "note": "brake squeal in the last metres before the stop (3.35 kHz tone with slow wobble + low grind), ending with the brake-release air"
+ },
+ {
+  "id": "platform_hum",
+  "file": "platform_hum.wav",
+  "seconds": 10.0,
+  "loop": true,
+  "channels": 1,
+  "peakDbfs": -8.37,
+  "truePeakDbtp": -8.36,
+  "rmsDbfs": -22.0,
+  "note": "covered platform at rest: soft open air, distant low rumble, faint 100 Hz light/transformer hum (50 Hz mains in eastern Japan); mono, for positional sources under the canopies"
+ },
+ {
+  "id": "concourse_room",
+  "file": "concourse_room.wav",
+  "seconds": 12.0,
+  "loop": true,
+  "channels": 2,
+  "peakDbfs": -8.24,
+  "truePeakDbtp": -8.23,
+  "rmsDbfs": -22.0,
+  "note": "indoor concourse room tone: air handling (pink noise under 1.1 kHz, slow drift), faint 100 Hz light hum; stereo, decorrelated (2D bed for the 2F deck)"
+ }
+]

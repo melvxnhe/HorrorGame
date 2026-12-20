@@ -14421,6 +14421,51 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.7767141, y: 0.44298148, z: 0.3005815}
   m_Center: {x: -0.007985383, y: 0.22149073, z: -0.0056010336}
+--- !u!1 &98552280
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 98552281}
+  - component: {fileID: 98552282}
+  m_Layer: 0
+  m_Name: RailSpawn_fromstation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &98552281
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98552280}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.6340559, z: -0, w: 0.77328724}
+  m_LocalPosition: {x: -54.5, y: -0.050014496, z: -63}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1576486894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &98552282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98552280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19bc3688c12f6f1bd83cc929f3dd9d64, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Game.RailSpawn
+  id: fromstation
 --- !u!1001 &98884060
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -260288,6 +260333,39 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.3213735, y: 1.0690258, z: 1.0405262}
   m_Center: {x: 0.006841898, y: 0.4654873, z: -0.028894365}
+--- !u!1 &1576486893
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1576486894}
+  m_Layer: 0
+  m_Name: Rail
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1576486894
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1576486893}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1626297109}
+  - {fileID: 98552281}
+  m_Father: {fileID: 1692397536}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1576487140
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -267712,6 +267790,74 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.3528862, y: 2.2323987, z: 0.42722192}
   m_Center: {x: -0.009986997, y: 1.0661994, z: 0.011539549}
+--- !u!1 &1626297108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1626297109}
+  - component: {fileID: 1626297111}
+  - component: {fileID: 1626297110}
+  m_Layer: 0
+  m_Name: StationEdge_Iwatsuki
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1626297109
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626297108}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.6340559, z: -0, w: 0.77328724}
+  m_LocalPosition: {x: -58.4, y: 1.4499893, z: -64}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1576486894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1626297110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626297108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8104d8abcc2f13eeb7ae818f91dc949, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Game.StationEdge
+  target: iwatsuki
+  spawnId: fromtown
+--- !u!65 &1626297111
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626297108}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 9, y: 3, z: 2.4}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1626508736
 GameObject:
   m_ObjectHideFlags: 0
@@ -279486,6 +279632,7 @@ Transform:
   - {fileID: 1472031809}
   - {fileID: 1339826233}
   - {fileID: 728081925}
+  - {fileID: 1576486894}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1692425996
