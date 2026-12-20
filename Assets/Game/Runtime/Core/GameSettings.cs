@@ -37,6 +37,8 @@ namespace Game
         public bool bikeCameraRoll = true;
         public bool bikeLookRecentre = true;
         public bool bikeMouseSteer;
+        // rental e-scooter (Design/Scooter, answer 6): the のりば rules quiz before the first rental; off = sign-up without the quiz
+        public bool shareQuiz = true;
 
         // Controls
         public float mouseSensitivity = 1f;                            // 0.1-3.0 x FtfLookMath.DegreesPerCount

@@ -6,7 +6,11 @@
 //   * Town life M1: walking delivery (prefer walking, maxWaitSeconds), expiring choices, place triggers (file, ids, entry flag
 //     and event), feed nearPlace ids, PhoneSave section migration;
 //   * the messenger: a scripted Deliver updates the thread state (delivered, unread, notification event), Schedule + Tick
-//     delivers after the typing time, Answer records the choice, sets its flag, schedules the follow-up and the 既読 timer.
+//     delivers after the typing time, Answer records the choice, sets its flag, schedules the follow-up and the 既読 timer;
+//   * のりば (scooter rental app, Design/Scooter/BUILD_PROMPT.md 7, SC2): built by PhoneUiBuilder as the 4th app (index 3, dock of four),
+//     key 4 opens it, "Service not available here" without a ShareSystem, sign-up with a wrong then a right quiz (and without the quiz
+//     when the option is off), the ports list (3 core ports + the list-only station), Route sends a point destination to the map,
+//     Rent only at the port, Reserve, and End ride disabled while the rental is not in a free slot.
 // Prints FTF-CHECK lines; exit code 0 = no FAIL.  Run: Tools/unity/run_method.sh Game.EditorTools.PhoneTests.RunBatch
 using System;
 using System.Collections.Generic;
@@ -62,6 +66,7 @@ namespace Game.EditorTools
             CheckRoute(places, graph);
             CheckMessenger(msgs);
             CheckTownLife(feed);
+            CheckShareApp();
             return Finish();
         }
 
@@ -316,6 +321,122 @@ namespace Game.EditorTools
                 Check("TL save: held time round-trips", back.pending.Count > 0 && Mathf.Approximately(back.pending[back.pending.Count - 1].heldSeconds, 3.5f), back.pending.Count);
             }
             finally { GameState.Adopt(oldData); }
+        }
+
+        // ------------------------------------------------------------------ のりば app (Design/Scooter/BUILD_PROMPT.md 7, SC2)
+        static bool HasBinding(UnityEngine.InputSystem.InputAction a, string path)
+        {
+            if (a == null) return false;
+            foreach (var b in a.bindings) if (string.Equals(b.path, path, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        static void CheckShareApp()
+        {
+            var oldData = GameState.Data;
+            bool quiz0 = GameSettings.Current.shareQuiz, req0 = ShareModel.QuizRequired;
+            GameObject phoneGo = null, shareGo = null;
+            try
+            {
+                GameState.Adopt(new SaveData());
+                GameSettings.Current.shareQuiz = true;
+                var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.ShareJsonPath);
+                var content = ShareContent.Load(ta != null ? ta.text : null);
+                phoneGo = new GameObject("ShareAppTestPhone");
+                var pc = phoneGo.AddComponent<PhoneController>();
+                PhoneUiBuilder.Build(pc);
+                var app = pc.apps != null && pc.apps.Length > 3 ? pc.apps[3] as ShareApp : null;
+                Check("share app: built as the 4th app (index 3, id share, label " + content.appLabel + ")",
+                    pc.apps.Length == 4 && app != null && app.appId == ShareApp.AppId && app.displayName == content.appLabel, pc.apps.Length + " apps");
+                bool dock = pc.dockButtons.Length == 4 && pc.dockIcons.Length == 4;
+                float gap = 0f; bool even = dock;
+                for (int i = 0; dock && i < 4; i++)
+                {
+                    float x = ((RectTransform)pc.dockButtons[i].transform).anchoredPosition.x;
+                    if (i == 1) gap = x - ((RectTransform)pc.dockButtons[0].transform).anchoredPosition.x;
+                    if (i > 0 && Mathf.Abs(x - ((RectTransform)pc.dockButtons[i - 1].transform).anchoredPosition.x - gap) > 0.01f) even = false;
+                }
+                var letter = dock ? pc.dockButtons[3].GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
+                Check("share app: dock of four icons, evenly spaced, N lettermark", dock && even && gap > 60f && letter != null && letter.text == content.appLetter,
+                    "gap " + gap.ToString("0.0") + ", letter " + (letter != null ? letter.text : "-"));
+                if (app == null) return;
+                var map = pc.FindApp("map") as MapApp;
+                if (map != null) map.Init(pc);
+                app.Init(pc);
+
+                GameInput.Ensure();
+                bool key4 = HasBinding(GameInput.App4, "<Keyboard>/4");
+                bool opened = pc.OpenAppAt(3) && pc.CurrentApp == app && GameState.Data.phone.lastApp == ShareApp.AppId;
+                Check("share app: key 4 (App4 on <Keyboard>/4) switches to it (OpenAppAt(3))", key4 && opened, key4 + "/" + opened);
+
+                app.Bind(null);
+                Check("share app: no ShareSystem -> 'Service not available here'", app.Page == ShareAppPage.Unavailable && app.pageUnavailable.gameObject.activeSelf
+                    && app.unavailableText.text == "Service not available here", app.Page);
+
+                shareGo = new GameObject("ShareAppTestService");
+                var sys = shareGo.AddComponent<ShareSystem>();
+                sys.Init(content);
+                var m = sys.Model;
+                app.Bind(sys);
+                Check("share app: sign-up first (age confirmation)", app.Page == ShareAppPage.SignUp && app.SignUpStep == ShareSignUpStep.Age && app.ageGroup.gameObject.activeSelf, app.Page + "/" + app.SignUpStep);
+                app.ConfirmAge();
+                int n = content.quiz.Count;
+                Check("share app: the age tap starts the " + n + "-question quiz, one question per screen", app.SignUpStep == ShareSignUpStep.Quiz && n == 6
+                    && app.quizProgress.text == "Question 1 of " + n && app.quizQuestion.text == content.quiz[0].q && app.answerTexts[2].text == content.quiz[0].a[2], app.quizProgress.text);
+                for (int i = 0; i < n; i++) { var q = content.quiz[i]; app.Answer(i == 1 || i == 4 ? (q.correct + 1) % q.a.Length : q.correct); }
+                Check("share app: a wrong set shows which were wrong and does not sign up", app.SignUpStep == ShareSignUpStep.Result && app.WrongCount == 2 && !m.SignedUp
+                    && app.resultBody.text.Contains("2, 5") && app.retryButton.gameObject.activeInHierarchy, app.resultBody.text);
+                app.RetryQuiz();
+                Check("share app: retry starts again at question 1", app.SignUpStep == ShareSignUpStep.Quiz && app.QuizIndex == 0, app.QuizIndex);
+                for (int i = 0; i < n; i++) app.Answer(content.quiz[i].correct);
+                Check("share app: all answers right -> signed up (quiz passed), ports page", m.SignedUp && m.Data.quizPassed && app.Page == ShareAppPage.Ports, app.Page);
+
+                int rows = 0, core = 0; for (int i = 0; i < app.portRows.Length; i++) if (app.portRows[i].gameObject.activeSelf) rows++;
+                foreach (var d in content.ports) if (!d.listOnly) core++;
+                int si = content.PortIndex("port_station");
+                Check("share app: ports list shows the 3 core ports + the station", rows == 4 && core == 3 && si >= 0 && app.portRowName[si].text == content.Port("port_station").label, rows + " rows, " + core + " core");
+                Check("share app: the station row is full with 0 scooters", si >= 0 && app.portRowInfo[si].text.Contains("Full") && app.portRowInfo[si].text.Contains("0 scooters"), si >= 0 ? app.portRowInfo[si].text : "-");
+                int ai = content.PortIndex("port_a");
+                Check("share app: a core row has free scooters, free slots and battery bars", ai >= 0 && app.portRowInfo[ai].text.Contains("3 free") && app.portRowInfo[ai].text.Contains("1 free slot")
+                    && app.portRowBars[ai].text.Contains("■"), ai >= 0 ? app.portRowInfo[ai].text + " | " + app.portRowBars[ai].text : "-");
+
+                var pb = content.Port("port_b");
+                app.SelectPort("port_b");
+                Check("share app: selecting a port opens its page", app.Page == ShareAppPage.Port && app.SelectedPort == "port_b" && app.portName.text.Contains(pb.label), app.portName.text);
+                app.RouteTo("port_b");
+                Check("share app: Route sends a point destination to the map and switches to it", map != null && map.HasPointDestination && (map.DestinationXZ - new Vector2(pb.x, pb.z)).sqrMagnitude < 1e-4f
+                    && map.DestinationLabel.Contains(pb.label) && pc.CurrentApp == map && GameState.Data.phone.destinationId == "", map != null ? map.DestinationLabel : "no map");
+                if (map != null) { map.SetDestination(null); Check("map: SetDestination(null) still clears a point destination", !map.HasDestination, map.DestinationLabel); }
+                pc.OpenAppAt(3);
+                Check("share app: Rent only within portRadius ('Go to the port' away from it)", !app.AtPort("port_b") && !app.RentEnabled && app.rentLabel.text == "Go to the port", app.rentLabel.text);
+                var best = app.BestVehicle("port_b");
+                bool reserved = app.ReserveAt("port_b");
+                Check("share app: Reserve holds the best-battery free scooter and shows the minutes left", reserved && best != null && m.Data.reservedVehicle == best.id
+                    && app.portStatus.text.Contains("min left"), (best != null ? best.id : "-") + ": " + app.portStatus.text);
+
+                var r = sys.RentFromApp(best != null ? best.id : "");
+                app.Refresh();
+                Check("share app: a rental shows the ride page (minutes, fare, battery)", r == ShareRentResult.Ok && app.Page == ShareAppPage.Ride && app.rideMinutes.text == "0 min"
+                    && app.rideFare.text.StartsWith("¥" + content.fareYen) && app.rideBattery.text.StartsWith("Battery "), r + " " + app.rideFare.text);
+                app.EndRide();
+                Check("share app: End ride disabled without a free slot (hint shown)", !sys.CanReturnNow && !app.EndRideEnabled && app.Page == ShareAppPage.Ride
+                    && app.rideHint.gameObject.activeSelf && app.rideHint.text == "Park in a free slot at a port", app.rideHint.text);
+
+                m.NewGame();
+                GameSettings.Current.shareQuiz = false; ShareModel.QuizRequired = false;
+                app.Rebind(); app.Refresh();
+                bool atAge = app.Page == ShareAppPage.SignUp && app.SignUpStep == ShareSignUpStep.Age;
+                app.ConfirmAge();
+                Check("share app: quiz option off -> the age tap signs up without the quiz", atAge && m.SignedUp && !m.Data.quizPassed && app.Page == ShareAppPage.Ports, app.Page);
+            }
+            catch (Exception e) { Check("share app: no exception", false, e.ToString()); }
+            finally
+            {
+                if (shareGo != null) UnityEngine.Object.DestroyImmediate(shareGo);
+                if (phoneGo != null) UnityEngine.Object.DestroyImmediate(phoneGo);
+                GameSettings.Current.shareQuiz = quiz0; ShareModel.QuizRequired = req0;
+                GameState.Adopt(oldData);
+            }
         }
     }
 }

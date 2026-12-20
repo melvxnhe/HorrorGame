@@ -9,7 +9,7 @@
 //   Hold PhoneFocus (right mouse, pad LT) while in hand = Use ("Focus"): centred, about 80 % of the height, cursor free, movement and
 //                          look stop (GameRoot gates), the image behind dimmed by a flat 50 % black panel (no blur: the look rules
 //                          forbid it). Releasing it goes back to InHand. settings.phoneTabAlwaysUse: Tab goes straight to Use (as before).
-//   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 switch apps; in Use Esc, Q or Tab lower it.
+//   Raise 0.25 s / lower 0.2 s, eased, on unscaled time. 1 / 2 / 3 / 4 switch apps (4 = のりば, SC2); in Use Esc, Q or Tab lower it.
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
 //   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
 //   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
@@ -207,6 +207,14 @@ namespace Game
             SwitchTo(a);
         }
 
+        /// <summary>Switches to the app at a dock index (0-based; the number keys 1-4 call it). False when there is none.</summary>
+        public bool OpenAppAt(int index)
+        {
+            if (index < 0 || index >= apps.Length || apps[index] == null) return false;
+            SwitchTo(apps[index]);
+            return true;
+        }
+
         /// <summary>Opens the feed at a clip (link cards in the messenger).</summary>
         public void OpenClip(string clipId)
         {
@@ -319,9 +327,10 @@ namespace Game
 
         void AppKeys()
         {
-            if (GameInput.App1.WasPressedThisFrame() && apps.Length > 0) SwitchTo(apps[0]);
-            else if (GameInput.App2.WasPressedThisFrame() && apps.Length > 1) SwitchTo(apps[1]);
-            else if (GameInput.App3.WasPressedThisFrame() && apps.Length > 2) SwitchTo(apps[2]);
+            if (GameInput.App1.WasPressedThisFrame()) OpenAppAt(0);
+            else if (GameInput.App2.WasPressedThisFrame()) OpenAppAt(1);
+            else if (GameInput.App3.WasPressedThisFrame()) OpenAppAt(2);
+            else if (GameInput.App4 != null && GameInput.App4.WasPressedThisFrame()) OpenAppAt(3);
             else
             {
                 int cycle = GameInput.AppNext != null && GameInput.AppNext.WasPressedThisFrame() ? 1 : GameInput.AppPrev != null && GameInput.AppPrev.WasPressedThisFrame() ? -1 : 0;

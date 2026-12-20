@@ -88,6 +88,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "App4",
+                    "type": "Button",
+                    "id": "75926468-db79-5dd8-b69e-19b4ceb45407",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Pockets",
                     "type": "Button",
                     "id": "7faad959-fa87-541a-a4e0-4ec079d12d78",
@@ -421,6 +430,17 @@
                 },
                 {
                     "name": "",
+                    "id": "629ed7ea-3afb-5e16-bc07-dc046986786b",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "App4",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "af8afbe9-0da2-54d4-b77c-b94be442fdca",
                     "path": "<Keyboard>/i",
                     "interactions": "",
@@ -731,6 +751,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Mode",
+                    "type": "Button",
+                    "id": "3d14cde3-e117-530b-9763-e4bab967b27a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -951,6 +980,28 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Dismount",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "028b755b-ca3a-5f3a-8a96-d545965b88c7",
+                    "path": "<Keyboard>/m",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Mode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "aea8d149-6cc6-50d0-8351-087a09c2fc10",
+                    "path": "<Gamepad>/dpad/down",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Mode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

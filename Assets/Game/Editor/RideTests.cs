@@ -193,7 +193,7 @@ namespace Game.EditorTools
                 && Has(GameInput.RideSteer, "<Keyboard>/d") && Has(GameInput.RidePedalHard, "<Keyboard>/leftShift") && Has(GameInput.RideBell, "<Keyboard>/f") && Has(GameInput.RideDismount, "<Keyboard>/e"), "ok");
             Check("input: the bell is not on middle mouse (that is Phone)", !Has(GameInput.RideBell, "<Mouse>/middleButton") && Has(GameInput.RideBell, "<Mouse>/backButton"), "back button");
             int rows = 0; foreach (var r in MenuSettingsTable.Rebinds) if (r.id.StartsWith("rebind_Ride") && MenuRebinder.PrimaryIndex(GameInput.FindAction(r.action), r.part) >= 0) rows++;
-            Check("input: 7 bike rows on the Controls page, each with a key", rows == 7, rows + " rows");
+            Check("input: 8 ride rows on the Controls page (7 bike + scooter mode), each with a key", rows == 8, rows + " rows");
         }
 
         static bool Has(UnityEngine.InputSystem.InputAction a, string path)

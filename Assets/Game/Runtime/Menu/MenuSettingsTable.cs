@@ -120,6 +120,7 @@ namespace Game
             l.Add(Toggle(Controls, "interactionPrompts", "Interaction prompts", x => x.interactionPrompts, (x, v) => x.interactionPrompts = v));
             l.Add(Choice(Controls, "crosshair", "Crosshair", new[] { "Ring and dot", "Dot only", "Off" }, x => (int)x.crosshair, (x, v) => x.crosshair = (CrosshairSetting)v));
             l.Add(Choice(Controls, "bikeMouseSteer", "Bike steering", new[] { "Keys steer, mouse looks", "Mouse steers" }, x => x.bikeMouseSteer ? 1 : 0, (x, v) => x.bikeMouseSteer = v == 1));
+            l.Add(Choice(Controls, "shareQuiz", "Scooter rental rules quiz", new[] { "Ask before the first ride", "Skip" }, x => x.shareQuiz ? 0 : 1, (x, v) => x.shareQuiz = v == 0));
             l.Add(Choice(Controls, "phoneTabAlwaysUse", "Phone key", new[] { "Phone in hand first", "Always focus" }, x => x.phoneTabAlwaysUse ? 1 : 0, (x, v) => x.phoneTabAlwaysUse = v == 1));
 
             // ---- Audio: 0-100 % on the exposed mixer parents (S§2.1), dB = 20 log10(v), 0 % = -80 dB ---------------------------------
@@ -187,6 +188,7 @@ namespace Game
             new RebindDef { id = "rebind_App1", label = "Phone app 1", action = "App1" },
             new RebindDef { id = "rebind_App2", label = "Phone app 2", action = "App2" },
             new RebindDef { id = "rebind_App3", label = "Phone app 3", action = "App3" },
+            new RebindDef { id = "rebind_App4", label = "Phone app 4", action = "App4" },
             new RebindDef { id = "rebind_Pockets", label = "Pockets", action = "Pockets" },
             new RebindDef { id = "rebind_Read", label = "Read", action = "Read" },
             new RebindDef { id = "rebind_Back", label = "Put back", action = "Back" },
@@ -198,6 +200,7 @@ namespace Game
             new RebindDef { id = "rebind_RidePedalHard", label = "Bike: pedal hard", action = "PedalHard" },
             new RebindDef { id = "rebind_RideBell", label = "Bike: bell", action = "Bell" },
             new RebindDef { id = "rebind_RideDismount", label = "Bike: get off", action = "Dismount" },
+            new RebindDef { id = "rebind_RideMode", label = "Scooter: pavement mode", action = "Mode" },
         };
     }
 }

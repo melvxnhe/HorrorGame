@@ -5,7 +5,9 @@
 //     (phone in hand: walk with it, heading-up, Town life M1);
 //   * a destination from places.json: A* on walkgraph.json (WalkGraph), drawn as a thick blue line with a white casing
 //     (PhoneRouteLine, rebuilt only when the route or the zoom changes), "残り 240 m · 徒歩 3分" at 80 m/min, the next turn in
-//     English; recomputed when the player is more than 8 m off the route for 2 s (game time).
+//     English; recomputed when the player is more than 8 m off the route for 2 s (game time);
+//   * or a point destination that is not in places.json (SetDestinationPoint: a のりば share port, SC2), routed the same way; it is
+//     not written to the save (PhoneSave.destinationId stays empty), so a load clears it.
 // World -> map: Game.MapTransform (the formula of build_map.py), map content pivot = top-left corner, 1 unit = 1 map pixel.
 using System.Collections.Generic;
 using TMPro;
@@ -38,6 +40,14 @@ namespace Game
         public bool HeadingUp { get; private set; }
         public float RouteLength { get; private set; } = -1f;
         public List<Vector2> RoutePath { get { return path; } }
+        /// <summary>A destination is set (a place or a point).</summary>
+        public bool HasDestination { get { return dest != null; } }
+        /// <summary>The destination is a point from SetDestinationPoint, not a places.json place.</summary>
+        public bool HasPointDestination { get { return dest != null && ReferenceEquals(dest, pointDest); } }
+        /// <summary>The card's name of the destination, or empty.</summary>
+        public string DestinationLabel { get { return dest != null ? dest.Label : ""; } }
+        /// <summary>The destination's world position (x, z), or zero.</summary>
+        public Vector2 DestinationXZ { get { return dest != null ? dest.Pos : Vector2.zero; } }
 
         readonly List<Vector2> path = new List<Vector2>(64);
         readonly List<string> kinds = new List<string>(64);
@@ -45,6 +55,7 @@ namespace Game
         readonly List<Button> pickerRows = new List<Button>(8);
         MapTransform mt;
         PlaceDef dest;
+        [System.NonSerialized] readonly PlaceDef pointDest = new PlaceDef { id = "", routable = true };   // SetDestinationPoint reuses it
         float offTimer, textTimer, discoverTimer, shownZoom = -1f;
         int shownMetres = -1;
         bool useMode;
@@ -158,6 +169,19 @@ namespace Game
             RefreshCard(true);
         }
 
+        /// <summary>Sets a destination at a world point (x, z) that is not in places.json, with the label shown on the card, and routes
+        /// to it like a place (walk graph A*, pin, remaining distance, next turn). SetDestination(placeId) or null replaces / clears it.</summary>
+        public void SetDestinationPoint(Vector2 xz, string label)
+        {
+            pointDest.id = ""; pointDest.name_ja = ""; pointDest.gloss = string.IsNullOrEmpty(label) ? "Pin" : label;
+            pointDest.x = xz.x; pointDest.z = xz.y; pointDest.routeX = xz.x; pointDest.routeZ = xz.y; pointDest.routable = true;
+            dest = pointDest;
+            if (GameState.Data != null) GameState.Data.phone.destinationId = "";
+            path.Clear(); kinds.Clear(); RouteLength = -1f; route.SetRoute(null);
+            Recompute();
+            RefreshCard(true);
+        }
+
         void Recompute()
         {
             Vector2 me; float yaw;
@@ -165,7 +189,7 @@ namespace Game
             destPin.anchoredPosition = lp;
             destPin.gameObject.SetActive(true);
             path.Clear(); kinds.Clear(); RouteLength = -1f; route.SetRoute(null);
-            if (!dest.routable || !PlayerPose(out me, out yaw) || phone.Graph == null) return;
+            if (!dest.routable || !PlayerPose(out me, out yaw) || phone == null || phone.Graph == null) return;
             RouteLength = phone.Graph.FindRoute(me, dest.RouteTarget, path, kinds);
             local.Clear();
             for (int i = 0; i < path.Count; i++) local.Add(mt.ToLocal(path[i]));

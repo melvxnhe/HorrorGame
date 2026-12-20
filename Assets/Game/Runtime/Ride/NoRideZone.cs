@@ -22,6 +22,11 @@ namespace Game
         public Vector2[] outline = new Vector2[0];
         [Tooltip("Prompt shown when the player is put on foot here (empty = the bike.json default).")]
         public string reason = "";
+        [Tooltip("Only for motor vehicles (the rental e-scooter, Design/Scooter SC-6): the bike and walking ignore it.")]
+        public bool motorOnly;
+
+        /// <summary>True while the ridden vehicle has a motor (BikeRider sets it on getting on / off): motorOnly zones count.</summary>
+        public static bool Motor;
 
         static readonly List<NoRideZone> all = new List<NoRideZone>();
         public static int Count { get { return all.Count; } }
@@ -76,6 +81,7 @@ namespace Game
                 var z = all[i];
                 if (z == null || !z.isActiveAndEnabled) continue;
                 if (kind == RideZoneKind.NoRide && z.kind != RideZoneKind.NoRide) continue;
+                if (z.motorOnly && !Motor) continue;
                 if (z.Contains(world, margin)) return z;
             }
             return null;

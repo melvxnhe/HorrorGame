@@ -282,16 +282,20 @@ namespace Game.EditorTools
         }
 
         /// <summary>One NoRideZone per bike.json zone under parent/Zones. Returns the count.</summary>
-        public static int BuildZones(Transform parent, BikeContent content)
+        public static int BuildZones(Transform parent, BikeContent content) { return BuildZoneList(parent, "Zones", content.zones); }
+
+        /// <summary>One NoRideZone per zone row under parent/holderName (bike.json, share.json). Returns the count.</summary>
+        public static int BuildZoneList(Transform parent, string holderName, List<RideZone> zones)
         {
-            var zt = new GameObject("Zones").transform; zt.SetParent(parent, false);
+            var zt = new GameObject(holderName).transform; zt.SetParent(parent, false);
             int n = 0;
-            foreach (var z in content.zones)
+            foreach (var z in zones)
             {
                 var go = new GameObject("Zone_" + z.id); go.transform.SetParent(zt, false);
                 var nz = go.AddComponent<NoRideZone>();
                 nz.kind = z.kind == "nopark" ? RideZoneKind.NoPark : RideZoneKind.NoRide;
                 nz.reason = z.reason ?? "";
+                nz.motorOnly = z.motorOnly;
                 if (z.outline != null && z.outline.Length >= 6)
                 {
                     var pts = new Vector2[z.outline.Length / 2];

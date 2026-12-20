@@ -513,6 +513,51 @@ Where to read more:
 
 - H35 playtest, H36 listening, H37 the plan's open choices.
 - Not done in this pass: ride captures through `look_check.py`, a ride audio render + AUDIO_LOG row (needs a render scenario in the game player), a Linux player perf run (only the editor 0-alloc test ran).
+## Phase SC (rental share scooters)
+
+Started 2026-12-20 on branch `claude/project-thread-opnbcm` (on top of the bike branch `claude/project-thread-68kj19`, which holds PR #11). Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation for everything"; open plan choices use the plan's recommended options (HUMAN_TODO H40 lists them).
+
+Where to read more:
+
+- Plan and build prompt: `Design/Scooter/PLAN.md` (Claude Doc https://claude.ai/artifact/Pk7BnkVhd4H1FWzMS4zKwx), `BUILD_PROMPT.md`, team set-up `TEAM.md`.
+- Stage notes: `Design/Scooter/SC1.md` .. `SC4.md`. Review: `Design/Scooter/reviews/R1.md`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Share scooters".
+- Decisions: DECISIONS SC-1 to SC-13. Human items: H38 (ride playtest), H39 (listening), H40 (the picks in force).
+
+### What exists
+
+- **Shared riding seam** (`Assets/Game/Runtime/Ride/RideVehicle.cs`): `PlayerBike` and `ShareScooter` both derive from `RideVehicle`; `BikeRider` rides any of them (`SpeedCap`, `CanDrive`, `ToggleMode`, `SnapParking`, `RideCondition`, `HasBell`, `Hidden`). Ride profile field `kerbSpeed`; zone flag `motorOnly` (`NoRideZone.Motor` is set while a throttle profile is mounted).
+- **Rental** (`Assets/Game/Runtime/Share/`): `ShareModel` (plain C#: rent, reserve, fare, battery, docked charging, stranded end, receipts), `ShareSystem` (owns model, ports, scooters, save hooks), `ShareScooter` (Interactable: rent on hold-E, lamps, battery bars, lock LED, speed lamp in pavement mode), `SharePort` (slots and LEDs), `ShareAudio`, `ShareContent` + `Assets/Game/Content/share.json` (operator のりば, profile escooter, ports A/B/C + station pin, fleet of 8, fares, quiz, prompts).
+- **Phone app** Noriba (`ShareApp`, fourth dock icon N, key 4; the operator's in-world signs read のりば, the phone text is English per C-52): sign-up, rules quiz (setting "Scooter rental rules quiz": Ask / Skip), map of ports, reserve, unlock, ride screen, end-ride photo, receipts. `PhoneController.OpenAppAt`, `MapApp.SetDestinationPoint`.
+- **Input**: `Player/App4` (4) and `Ride/Mode` (M, d-pad down) in `GameControls.inputactions`; two rebind rows.
+- **Save**: `SaveData.share` (`ShareSave`, no version bump).
+- **Model**: `Tools/world/share/share_build.py` (bpy) -> `Assets/Game/Art/Share/ShareScooter.fbx` + `.json` (5442 tris), import rules `ShareImportRules.cs`.
+- **Sounds**: `Tools/share_audio/share_audio.py` -> `Assets/Game/Audio/Share/` (9 clips: motor loop, unlock, lock, beeps, kickstand, ...).
+- **Wiring**: `GameAssembler.Share.cs` (step "Share" after "Bike": ports, scooters at stock, zones, audio, road-glow material `Assets/Game/Art/Share/Materials/SH_RoadGlow.mat`). Like the bike, `AssembleAllBatch` only replaces GameRuntime.
+
+### Rebuild order
+
+1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/share/share_build.py`.
+2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/share_audio/share_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Share/`.
+3. Input asset, if a map changed: `python3 Tools/game/make_inputactions.py`.
+4. Unity: `Game.EditorTools.GameAssembler.AssembleAllBatch`.
+5. Port captures: `IW_EXTRA_SHOTS=Tools/world/share/port_shots.json` with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwOnly sc_ -iwNoWalk`.
+
+### Checks
+
+- `Game.EditorTools.ShareTests.RunBatch` (model, content, input, zones, bench riding with the real model, slot return off-axis, charging, stranded end, refused mount).
+- `RideTests.RunBatch` / `RunPlayBatch` (now 8 profile rows incl. the scooter mode row), `PhoneTests.RunBatch` (`CheckShareApp`), `MenuTests.RunBatch`, `GameplayTests.RunBatch`, the `step_event` golden test.
+- `AssembleAllBatch` runs the share step's own checks (3 ports, slots grounded, outside no-ride zones, free of world colliders, stock docked).
+
+### Traps
+
+- **Front probe.** The bike branch's `BikeRider.FrontBlocked` (a thin box swept forward from `stepOffset` up to `probeUp + probeRadius`, walls only steeper than `slopeLimit + 3`) serves the scooter too; the scooter keeps `probeUp` 0.5 like the bike (an early 0.45 workaround was dropped in the merge).
+- **Edit-mode speed.** `CharacterController.velocity` is 0 in edit-mode tests; measure displacement.
+- **`NoRideZone.Motor`** is static: tests must reset it in `finally`.
+- **Materials folders** must exist before `AssetDatabase.CreateAsset`; the share step makes its own.
+
+### Open items
+
+- H38 ride playtest, H39 listening, H40 the picks in force. Not done from review R1: Return with E at the port (SC-5, the app ends rides), a mode letter on the display, a 0-GC test beyond the rider tick. No audio render path exists for Iwatsuki (same as BK-19).
 
 ## Traps that cost time in phase 1
 

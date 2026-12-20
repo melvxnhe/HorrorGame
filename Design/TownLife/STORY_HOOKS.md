@@ -103,6 +103,21 @@ Systems only. Every ride in rides.json is a disabled placeholder (story rule). D
 | `IwTrafficSystem.RequestRide(IwRideRequest)` / `PinVehicle` | The shared seated-ride core (the taxi and bus use it too): a pinned traffic car on a planned route with stops (kerb, dwell, hold, exit). |
 | `IwRide` events | StopReached, StopLeft, ExitPassed, StuckChanged, Ended; `Release`, `Hold`, `SkipToStop`, `End`. |
 | `GameRoot.CarPhoneAllowed` | The phone while seated (on by default). |
+## Share scooters (phase SC: `ShareSystem`, `ShareModel`, `Assets/Game/Content/share.json`)
+
+Systems only, every hook off by default (Design/Scooter/BUILD_PROMPT, "Story rule"). DECISIONS SC-1..SC-13.
+
+| Hook | What it does |
+|---|---|
+| `ShareSystem.I`, `.Model` | The のりば service in the scene and its state (saved in `SaveData.share`). |
+| `ShareModel.RideStarted(vehicleId)`, `RideEnded(receipt)`, `PortEntered(portId)` | A rental began, ended (receipt: number, ports, minutes, metres, yen, photo), the player came within 6 m of a port. |
+| `ShareModel.SetStock(port, n)` | n scooters docked at a port (the rest go offline). |
+| `ShareModel.SetBlockedSlots(port, n)` | n slots taken by others: a full port. |
+| `ShareModel.SetBattery(id, 0..1)` | A scooter's battery (under 10 % slows it, 0 % no drive). |
+| `ShareModel.SetUnlockFails(id, on)` | The scooter refuses to unlock ("Couldn't unlock"). |
+| `ShareScooter.ModeChanged`, `RentTried(scooter, result)` | Pavement mode toggled; a rent attempt and why it failed. |
+| `ShareSystem.SlotChanged(port, slot)` | The rented scooter was parked in a free slot, or left it. |
+| `BikeRider.RideChanged`, `NearMiss`, `HardStop`, `ForceDismount` | The bike's hooks work for the scooter too (shared riding state). |
 
 ## Open questions for Melvin
 

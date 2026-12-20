@@ -1,5 +1,5 @@
 // GameAssembler.Phone.cs  -  step "Phone" of the game assembly (Phase C, PLAN C3 / C7; owner phone): GameRuntime/Phone with the
-// PhoneController, its canvas and the three apps (ことづて, スキマ, みちしるべ) built by PhoneUiBuilder, the content JSON
+// PhoneController, its canvas and the four apps (ことづて, スキマ, みちしるべ, のりば; the 4th is the scooter rental, SC2) built by PhoneUiBuilder, the content JSON
 // (Assets/Game/Content), the feed media, the day or night map picture, the FtfNotification banner (FtfLook prefab instance) and the
 // T1 notification cue. Registers GameRoot.Phone. The EventSystem is made by the menus step (it checks there is exactly one).
 using System.Collections.Generic;
@@ -43,9 +43,12 @@ namespace Game.EditorTools
             c.Check("phone: content JSON present", pc.messagesJson != null && pc.feedJson != null && pc.placesJson != null && pc.walkGraphJson != null,
                 (pc.messagesJson != null) + "/" + (pc.feedJson != null) + "/" + (pc.placesJson != null) + "/" + (pc.walkGraphJson != null));
 
-            // ---- UI
+            // ---- UI (share.json first: the のりば label, letter and accent come from ShareContent.Current)
+            var shareJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ShareJsonPath);
+            ShareContent.Load(shareJson != null ? shareJson.text : null);
             PhoneUiBuilder.Build(pc);
-            c.Check("phone: canvas and three apps built", pc.canvas != null && pc.apps != null && pc.apps.Length == 3, pc.apps != null ? pc.apps.Length : 0);
+            c.Check("phone: canvas and four apps built (Noriba at index 3, key 4)", pc.canvas != null && pc.apps != null && pc.apps.Length == 4 && pc.apps[3] is ShareApp,
+                pc.apps != null ? pc.apps.Length : 0);
 
             // ---- feed media (stills now, WebM clips later: same path field)
             var feedApp = pc.GetComponentInChildren<FeedApp>(true);

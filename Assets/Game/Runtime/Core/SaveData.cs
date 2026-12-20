@@ -55,6 +55,7 @@ namespace Game
 
         // ---- bike
         public BikeSave bike = new BikeSave();     // the player's bike (Design/Bike, BK-7); older saves read the default: parked at home
+        public ShareSave share = new ShareSave();  // rental e-scooters (Design/Scooter, SC-8); older saves read the default: start stock
 
         // ---- helpers
         public int GetFlag(string key, int fallback = 0)
@@ -156,6 +157,57 @@ namespace Game
         public bool riding;
         public string spotId = "";
         public string profile = "";
+    }
+
+    /// <summary>Rental e-scooters (Design/Scooter/BUILD_PROMPT.md 6.8). placed = false: the start stock (New Game, older saves).
+    /// Times are GameState play seconds (the meter runs in real play time).</summary>
+    [Serializable]
+    public class ShareSave
+    {
+        public bool placed;
+        public bool signedUp, quizPassed;
+        public List<ShareVehicleSave> vehicles = new List<ShareVehicleSave>();
+        public List<SharePortSave> ports = new List<SharePortSave>();
+        public string rentalVehicle = "";        // empty = no rental
+        public double rentalStart;
+        public bool temporaryStop;
+        public float rentalMeters;
+        public string rentalFromPort = "";
+        public string rentalStartClock = "";
+        public bool riding;                      // saved while on the rented scooter: loads standing still on it
+        public string reservedVehicle = "";
+        public double reservedUntil;
+        public int receiptCounter;
+        public List<ShareReceipt> receipts = new List<ShareReceipt>();
+    }
+
+    /// <summary>A fleet scooter: docked (port + slot), free-standing (port empty, slot -1, pos / yaw: a temporary stop) or offline
+    /// (not in the world; a story took it out of the stock).</summary>
+    [Serializable]
+    public class ShareVehicleSave
+    {
+        public string id = "";
+        public string port = "";
+        public int slot = -1;
+        public Vector3 pos;
+        public float yaw;
+        public float battery = 1f;
+        public bool offline;
+        public bool unlockFails;
+    }
+
+    /// <summary>Story state of a port: slots blocked by others (full port without scooters to rent).</summary>
+    [Serializable] public class SharePortSave { public string id = ""; public int blocked; }
+
+    [Serializable]
+    public class ShareReceipt
+    {
+        public int number;
+        public string vehicle = "", fromPort = "", toPort = "";
+        public string startClock = "", endClock = "";
+        public float minutes, meters;
+        public int yen;
+        public bool photo;
     }
 
     [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }

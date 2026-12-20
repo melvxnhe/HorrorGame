@@ -584,6 +584,42 @@ namespace Game.EditorTools
             if (id == "fl_mic") e.menus.Top.FocusId("keepoff");
         }
 
+        // ------------------------------------------------------------------ のりば helpers: a fresh rental service per page (the model keeps its own save)
+        static GameObject shareGo;
+        static ShareSystem shareSys;
+
+        static ShareApp ShareFresh(Env e, bool signedUp)
+        {
+            if (shareGo != null) UnityEngine.Object.DestroyImmediate(shareGo);
+            var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.ShareJsonPath);
+            shareGo = new GameObject("UiStressShare");
+            shareSys = shareGo.AddComponent<ShareSystem>();
+            shareSys.Init(ShareContent.Load(ta != null ? ta.text : null));
+            var app = (ShareApp)e.phone.FindApp(ShareApp.AppId);
+            app.Bind(shareSys);
+            if (signedUp) { shareSys.Model.SignUp(true); app.Refresh(); if (app.Page != ShareAppPage.Ports) app.Back(); }
+            else { app.Refresh(); if (app.SignUpStep != ShareSignUpStep.Age) app.Back(); }
+            return app;
+        }
+
+        static void ShareRent(ShareApp app)
+        {
+            var v = app.BestVehicle("port_a") ?? app.BestVehicle("port_b") ?? app.BestVehicle("port_c");
+            if (v != null) shareSys.RentFromApp(v.id);
+            shareSys.Model.Drive(1840f);
+            app.Refresh();
+        }
+
+        static void ShareReturn()
+        {
+            var m = shareSys.Model;
+            if (!m.HasRental) return;
+            foreach (var d in shareSys.Content.ports)
+                if (!d.listOnly)
+                    for (int s = 0; s < d.slots; s++)
+                        if (m.SlotFree(d.id, s)) { m.Return(d.id, s, (GameState.Data != null ? GameState.Data.playSeconds : 0.0) + 2700.0, "19:25", true); return; }
+        }
+
         static void PhoneUp(Env e, PhoneState st, string app)
         {
             var ph = e.phone;
@@ -740,7 +776,7 @@ namespace Game.EditorTools
 
             // ---- phone (C-28)
             Func<Env, Transform> pf = PhoneFocus;
-            void Ph(string id, Action<Env> s, bool stress = false, bool mini = false) { l.Add(new Page { id = id, setup = s, focus = mini ? null : pf, stress = stress, miniature = mini }); }
+            void Ph(string id, Action<Env> s, bool stress = false, bool mini = false, bool noFocus = false) { l.Add(new Page { id = id, setup = s, focus = mini || noFocus ? null : pf, stress = stress, miniature = mini }); }
             Ph("phone_list", e => { DeliverAll(e, "tencho"); DeliverAll(e, "haru"); PhoneUp(e, PhoneState.Use, "messages"); });
             Ph("phone_thread", e => { DeliverAll(e, "tencho"); var m = (MessengerApp)e.phone.FindApp("messages"); PhoneUp(e, PhoneState.Use, "messages"); if (m.OpenThreadId != "tencho") m.OpenThread("tencho"); PhoneUp(e, PhoneState.Use, "messages"); });
             Ph("phone_list_long", e => { if (e.phone.messagesJson == e.realMessages) UseStressMessages(e); PhoneUp(e, PhoneState.Use, "messages"); }, true);
@@ -751,6 +787,16 @@ namespace Game.EditorTools
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
+            // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
+            Ph("phone_share_unavailable", e => { var a = ShareFresh(e, false); a.Bind(null); PhoneUp(e, PhoneState.Use, ShareApp.AppId); a.Refresh(); }, false, false, true);   // a text-only page: nothing to select
+            Ph("phone_share_signup", e => { ShareFresh(e, false); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_quiz", e => { var a = ShareFresh(e, false); a.ConfirmAge(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_quiz_result", e => { var a = ShareFresh(e, false); a.ConfirmAge(); var c = shareSys.Content; for (int i = 0; i < c.quiz.Count; i++) a.Answer((c.quiz[i].correct + 1) % c.quiz[i].a.Length); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_ports", e => { ShareFresh(e, true); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_port", e => { var a = ShareFresh(e, true); a.SelectPort("port_a"); a.ReserveAt("port_a"); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_receipts", e => { var a = ShareFresh(e, true); for (int k = 0; k < 6; k++) { ShareRent(a); ShareReturn(); } a.OpenReceipts(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_inhand_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.InHand, ShareApp.AppId); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>
             {
                 e.game.SetMode(GameMode.Playing);
