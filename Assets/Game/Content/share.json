@@ -1,0 +1,55 @@
+{
+    "operatorName": "のりば",
+    "appLabel": "のりば",
+    "appLetter": "の",
+    "accent": [0.49, 0.36, 0.86],
+    "profile": {
+        "id": "escooter", "label": "Rental e-scooter", "stance": "seated", "drive": "throttle", "eyeHeight": 1.45,
+        "cruiseSpeed": 6.5, "hardSpeed": 6.5, "topSpeed": 5.56, "pavementSpeed": 1.67,
+        "accel": 1.4, "assistAccel": 0.0, "assistUntil": 3.0, "brakeDecel": 3.0, "walkBackSpeed": 0.6, "hillUp": 0.35, "hillDown": 0.3,
+        "wheelbase": 0.95, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 5.56,
+        "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 20.0, "leanTau": 0.25,
+        "cameraRollShare": 0.3, "cameraRollCap": 4.0, "fovGain": 3.0,
+        "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
+        "radius": 0.3, "stepOffset": 0.16, "slopeLimit": 20.0, "probeRadius": 0.22, "probeAhead": 0.85, "probeUp": 0.45,
+        "joltDepth": 0.006, "joltSeconds": 0.12, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "flatMaxSpeed": 1.5,
+        "pushSide": 0.55, "pushAhead": 0.35, "seatBack": 0.2, "kerbSpeed": 1.0
+    },
+    "ports": [
+        { "id": "port_a", "label": "Coin park by Route 122 (west)", "short": "A", "lot": "lot_origin_coinpark",
+          "x": 28.79, "z": 11.06, "yaw": 11.23, "slots": 4, "pitch": 0.75, "stock": 3, "listOnly": false },
+        { "id": "port_b", "label": "Route 122 coin park (east)", "short": "B", "lot": "lot_r122s_13",
+          "x": 182.39, "z": -49.60, "yaw": 191.23, "slots": 3, "pitch": 0.8, "stock": 2, "listOnly": false },
+        { "id": "port_c", "label": "Civic car park by the hall", "short": "C", "lot": "lot_civic_carpark",
+          "x": 338.51, "z": -21.38, "yaw": 325.0, "slots": 3, "pitch": 0.8, "stock": 1, "listOnly": false },
+        { "id": "port_station", "label": "Iwatsuki Station east exit", "short": "S", "lot": "",
+          "x": -235.65, "z": -114.15, "yaw": 0.0, "slots": 6, "pitch": 0.8, "stock": 0, "listOnly": true }
+    ],
+    "fleet": [
+        { "id": "0412", "battery": 0.92 }, { "id": "0587", "battery": 0.64 }, { "id": "0233", "battery": 0.38 },
+        { "id": "0761", "battery": 0.81 }, { "id": "0149", "battery": 0.17 },
+        { "id": "0905", "battery": 0.55 },
+        { "id": "0318", "battery": 0.88 }, { "id": "0644", "battery": 0.71 }
+    ],
+    "zones": [
+        { "id": "plaza_p8", "kind": "noride", "height": 8.0, "reason": "", "motorOnly": true,
+          "outline": [322.09, 12.35, 358.13, 37.59, 377.6, 9.78, 341.56, -15.46] },
+        { "id": "hall_forecourt", "kind": "noride", "height": 8.0, "reason": "", "motorOnly": true,
+          "outline": [281.13, -16.33, 320.45, 11.2, 326.73, 2.24, 287.41, -25.3] }
+    ],
+    "drainPerKm": 0.025, "lowBattery": 0.10, "lowCapSpeed": 1.0, "minRentBattery": 0.05,
+    "fareYen": 200, "fareBlockMinutes": 15, "capYen": 4000, "capHours": 12, "reserveMinutes": 30, "receiptsKept": 5,
+    "portRadius": 6.0, "slotRadius": 0.45, "slotYawTolerance": 40.0,
+    "quiz": [
+        { "q": "How fast may this scooter go on the road?", "a": ["20 km/h", "30 km/h", "As fast as traffic"], "correct": 0 },
+        { "q": "Where may you ride in pavement mode (6 km/h, green lamp blinking)?", "a": ["Anywhere on the pavement", "Only on pavements signed for bicycles", "In pedestrian zones"], "correct": 1 },
+        { "q": "From what age may you ride it?", "a": ["13", "16", "20"], "correct": 1 },
+        { "q": "Can a friend ride on the back?", "a": ["Yes, if they hold on", "Only on short trips", "No, one rider only"], "correct": 2 },
+        { "q": "May you use your phone while riding?", "a": ["No, stop first", "Yes, for maps", "Yes, below 6 km/h"], "correct": 0 },
+        { "q": "You had a drink. Can you ride home?", "a": ["Yes, in pavement mode", "No, never", "Yes, if it was one"], "correct": 1 }
+    ],
+    "promptRent": "Rent", "promptRide": "Ride", "promptInUse": "In use", "promptEmpty": "Battery empty",
+    "promptSignUp": "Sign up in のりば first", "promptUnlockFailed": "Couldn't unlock", "promptBusy": "You already have a ride",
+    "promptInSlot": "In a free slot: end the ride in のりば", "promptStopped": "Temporary stop", "promptLowBattery": "Battery low",
+    "promptPavementOn": "Pavement mode", "promptPavementOff": "Road mode", "promptStopFirst": "Stop to switch modes"
+}

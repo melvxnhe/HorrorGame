@@ -127,6 +127,7 @@ namespace Game.EditorTools
             StepMenus(c);
             StepCafe(c);
             StepBike(c);
+            StepShare(c);
             CheckTown(c);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -155,5 +156,6 @@ namespace Game.EditorTools
         static partial void StepMenus(Ctx c);
         static partial void StepCafe(Ctx c);
         static partial void StepBike(Ctx c);
+        static partial void StepShare(Ctx c);
     }
 }

@@ -322,6 +322,7 @@ namespace Game
             if (GameInput.App1.WasPressedThisFrame() && apps.Length > 0) SwitchTo(apps[0]);
             else if (GameInput.App2.WasPressedThisFrame() && apps.Length > 1) SwitchTo(apps[1]);
             else if (GameInput.App3.WasPressedThisFrame() && apps.Length > 2) SwitchTo(apps[2]);
+            else if (GameInput.App4 != null && GameInput.App4.WasPressedThisFrame() && apps.Length > 3) SwitchTo(apps[3]);
             else
             {
                 int cycle = GameInput.AppNext != null && GameInput.AppNext.WasPressedThisFrame() ? 1 : GameInput.AppPrev != null && GameInput.AppPrev.WasPressedThisFrame() ? -1 : 0;
