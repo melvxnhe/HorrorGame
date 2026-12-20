@@ -10,7 +10,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase W (the Iwatsuki street world) is in progress** on branch `claude/project-thread-tpumox`: read [WORLD.md](WORLD.md) and HANDOVER.md "Phase W" before touching `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows W1-W23. Scenes built, baked and captured on 2026-12-09 (W24-W31); the human's look sign-off is H19.
 
-**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-51.
+**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-52.
 
 **Phase T (town audio: the 時の鐘 bell, the 17:00 chime, cicadas by time of day) is in progress** on branch `claude/project-thread-4c4d0q`: read HANDOVER.md "Phase T" and `Design/TownAudio/PLAN.md` before touching `Assets/Iwatsuki/Audio/Town/`, `IwTown*` or `Tools/town_audio/`; decisions are DECISIONS rows T-1..T-11.
 

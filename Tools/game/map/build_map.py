@@ -10,7 +10,8 @@ Reads Assets/Iwatsuki/Layout/iwatsuki_layout.json (the one source of truth of th
                                                    labels in Japanese (Noto Sans CJK JP, the same font the world signs use), a small
                                                    English gloss on the player's own places (Work, Home, Station; PLAN 1 #8).
   Assets/Game/Content/walkgraph.json               the walking graph for A* at run time (map transform, nodes, edges, road names)
-  Assets/Game/Content/places.json                  the map places (id, Japanese name, gloss, marker position, route target)
+  Assets/Game/Content/places.json                  the map places (id, Japanese name, English name for the phone UI (C-52),
+                                                   gloss, marker position, route target)
 
 World-to-map transform (documented here, mirrored by Game.MapTransform in C#, tested by test_build_map.py and
 Game.EditorTools.PhoneTests):
@@ -223,7 +224,8 @@ def cafe_entrance(L):
 
 def places_of(L):
     """The map places (PLAN C7, Shift 0 placeholder). Japanese names are real public names (WORLD.md W§5a) or the invented ones
-    of the layout / café design; `gloss` = small English label on the player's own places (PLAN 1 #8)."""
+    of the layout / café design; `name_en` = the name the phone shows in its destination list and card (DECISIONS C-52; the
+    picture keeps the Japanese labels); `gloss` = small English label on the player's own places (PLAN 1 #8)."""
     pts = L["points"]
     B = {b["id"]: b for b in L["buildings"]}
     lots = {l["id"]: l for l in L["lots"]}
@@ -238,21 +240,21 @@ def places_of(L):
     works_ne = next(b for b in L["boundaries"] if b["id"] == "bnd_pref2_ne")
     st = B["b_station_p12"]
     return [
-        dict(id="cafe", name_ja="よたか珈琲店", gloss="Work", symbol="cafe", pos=r2(cafe_c), routeTo=r2(door), routable=True,
+        dict(id="cafe", name_ja="よたか珈琲店", name_en="Yotaka Coffee", gloss="Work", symbol="cafe", pos=r2(cafe_c), routeTo=r2(door), routable=True,
              note="the café on the NE corner of P7 (CAFE_DESIGN.md §2), entrance on Pref. Road 2"),
-        dict(id="home", name_ja="", gloss="Home", symbol="home", pos=r2(home_c), routeTo=r2(home_c), routable=True,
+        dict(id="home", name_ja="", name_en="", gloss="Home", symbol="home", pos=r2(home_c), routeTo=r2(home_c), routable=True,
              note="reserved lot lot_hiraya_reserved (W§9 player house candidate); no building yet"),
-        dict(id="station", name_ja="岩槻駅", gloss="Station", symbol="station", pos=r2(st["center"]),
+        dict(id="station", name_ja="岩槻駅", name_en="Iwatsuki Station", gloss="Station", symbol="station", pos=r2(st["center"]),
              routeTo=r2(np.mean(np.array(hoarding["polyline"]), axis=0) + np.array([0.0, 3.0])), routable=False,
              note="P12, outside the playable core; the south leg of P1 is closed by road works (bnd_p1_south)"),
-        dict(id="shrine", name_ja="愛宕神社", gloss="", symbol="shrine", pos=r2(shrine["pos"]), routeTo=r2(shrine["stairs_from"]),
+        dict(id="shrine", name_ja="愛宕神社", name_en="Atago Shrine", gloss="", symbol="shrine", pos=r2(shrine["pos"]), routeTo=r2(shrine["stairs_from"]),
              routable=True, note="on the Atago mound, stairs from the lane side"),
-        dict(id="museum", name_ja="岩槻人形博物館", gloss="", symbol="museum", pos=r2(museum["center"]),
+        dict(id="museum", name_ja="岩槻人形博物館", name_en="Iwatsuki Ningyo Museum", gloss="", symbol="museum", pos=r2(museum["center"]),
              routeTo=r2([plaza["pos"][0], plaza["pos"][2]]), routable=True, note="P10; the route ends on its forecourt P8"),
-        dict(id="bell", name_ja="時の鐘", gloss="", symbol="bell", pos=r2(B["b_bell_tower"]["center"]),
+        dict(id="bell", name_ja="時の鐘", name_en="Toki no Kane Bell Tower", gloss="", symbol="bell", pos=r2(B["b_bell_tower"]["center"]),
              routeTo=r2(np.mean(np.array(works_ne["polyline"]), axis=0) + np.array([-3.0, -2.0])), routable=False,
              note="P11, outside the playable core; Pref. Road 2 north-east is closed by road works (bnd_pref2_ne)"),
-        dict(id="konbini", name_ja="ともしびマート", gloss="", symbol="store", pos=r2(store["center"]), routeTo=r2(store_front),
+        dict(id="konbini", name_ja="ともしびマート", name_en="Tomoshibi Mart", gloss="", symbol="store", pos=r2(store["center"]), routeTo=r2(store_front),
              routable=True, note="invented convenience store of the layout (P3)"),
     ]
 
@@ -863,7 +865,7 @@ def build(debug=None):
         f.write("\n")
     pl = {"version": 1, "placeholder": True, "generator": "Tools/game/map/build_map.py",
           "note": "placeholder content (chapter Shift 0): map places; positions from the layout, names per WORLD.md W5a",
-          "places": [dict(id=p["id"], name_ja=p["name_ja"], gloss=p["gloss"], symbol=p["symbol"], x=p["pos"][0], z=p["pos"][1],
+          "places": [dict(id=p["id"], name_ja=p["name_ja"], name_en=p["name_en"], gloss=p["gloss"], symbol=p["symbol"], x=p["pos"][0], z=p["pos"][1],
                           routeX=p["routeTo"][0], routeZ=p["routeTo"][1], routable=p["routable"], note=p["note"]) for p in places]}
     with open(os.path.join(CONTENT, "places.json"), "w", encoding="utf-8") as f:
         json.dump(pl, f, ensure_ascii=False, indent=1)
