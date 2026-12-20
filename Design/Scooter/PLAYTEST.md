@@ -1,6 +1,6 @@
 # Scooter playtest (H38, H39)
 
-Use the Scooter build. The Dev build has the console (` or F1): `share` shows the state, `share tp a` takes you to port A, `share signup` skips the sign-up, `share battery rental 0.08` empties the battery, `share stock b 0` empties a port.
+Use the Scooter build (`Iwatsuki_Windows_Scooter.zip`). The Dev build (`Iwatsuki_Windows_Scooter_Dev_part1.zip` + `_part2.zip`, extract both into one folder) has the console (` or F1): `share` shows the state, `share tp a` takes you to port A, `share signup` skips the sign-up, `share battery rental 0.08` empties the battery, `share stock b 0` empties a port.
 
 Keys while riding: W throttle, S brake, A / D steer, M pavement mode (only standing still), F horn, E get off, Tab phone. Pad: RT throttle, LT brake, left stick, d-pad down mode, RB horn, A get off. Key 4 opens Noriba (the scooter app) on the phone.
 

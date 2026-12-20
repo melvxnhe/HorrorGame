@@ -28,7 +28,8 @@ The bike branch moved on (its Unity run fixes, main with PR #11 and #12 incl. th
 | AssembleAllBatch, 3 scenes | 0 FAIL |
 | look_check on the port captures | 4 / 4 PASS evening and night |
 | `check_secrets.py` | OK before each commit |
-| Windows build | see the PR / the final reply (`/mnt/project-files/builds/Iwatsuki_Windows_Scooter.zip`) |
+| Windows release build (`GameBuild.BuildWindows`) | Succeeded, 0 errors, 18 warnings, 1258.9 MB; `/mnt/project-files/builds/Iwatsuki_Windows_Scooter.zip` (514 MB) |
+| Windows development build (`-ftfDev`, dev console) | Succeeded, 0 errors, 17 warnings; `Iwatsuki_Windows_Scooter_Dev_part1.zip` + `_part2.zip` (extract both into one folder) |
 
 Not run: an audio render (no player path, H39 by ear), GameplayTests play batch, IwTrafficTests (traffic code is unchanged in this phase).
 
