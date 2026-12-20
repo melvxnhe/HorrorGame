@@ -405,7 +405,7 @@ namespace Game
             {
                 if (ritual) return false;
                 var r = GameRoot.I;
-                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal);
+                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal && !r.InCar && !r.CarTransition);   // no save in a car (Design/CarRides 6.5)
             }
         }
 

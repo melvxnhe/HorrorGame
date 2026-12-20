@@ -15,6 +15,11 @@
 //     that moves to another vehicle, and every voice after a listener jump, plays at Doppler 0 for 2 frames (S§10.2); while a train
 //     is near only 1 engine loop + the one-shot voice (TL-20);
 //   * the CPU time sits in IwPerf slot Traffic (budget 0.6 ms), no allocation per frame.
+//   * rides (Design/CarRides 6.3, IwRide): RequestRide spawns a vehicle out of view and pins it to a planned route through the ride's
+//     stops; PinVehicle takes over a vehicle already driving (a hailed taxi); at most MaxRides at a time. Ride bodies (IwVehicleRig +
+//     IwCabin, rideBodyPrefabs) are pre-warmed like the pools. A pinned vehicle is never removed; after End it is ordinary traffic.
+//     PlayerInSim false (a seated passenger) takes the player out of the simulation, so the ride car does not brake for its own
+//     passenger; CabinListener mutes the ride car's outside voices.
 // Iwatsuki never references Game: the game pushes the player (Player), the quality (Quality) and Suppressed in through statics.
 using System;
 using UnityEngine;
@@ -55,6 +60,9 @@ namespace Iwatsuki
         {
             PlayerMotionPos = position; PlayerMotionVel = velocity; PlayerMode = mode; PlayerMotionFwd = forward;
         }
+        /// <summary>False takes the player out of the simulation (a seated passenger, Design/CarRides 6.1): no vehicle brakes or honks
+        /// for them and the bike's player mode is left as it is. Default true.</summary>
+        public static bool PlayerInSim = true;
         /// <summary>True stops spawning and hides nothing (the game sets it outside play); vehicles keep driving.</summary>
         public static bool Suppressed;
         public static IwTrafficSystem Current { get; private set; }
@@ -83,6 +91,8 @@ namespace Iwatsuki
         public float roadGain = 1f;
         public uint seed = 20260815;
         [Tooltip("Tests: no spawning by the system (they spawn by hand).")] public bool manualSpawn;
+        [Tooltip("Ride bodies (IwVehicleRig + IwCabin, Design/CarRides 6.6), pre-warmed MaxRides each.")] public GameObject[] rideBodyPrefabs = new GameObject[0];
+        [Tooltip("Body paints for ride bodies (the kei paints).")] public Material[] ridePaints = new Material[0];
 
         public IwTrafficSim Sim { get; private set; }
         public int Target { get; private set; }
@@ -106,9 +116,13 @@ namespace Iwatsuki
         float[] lampOn, lampOff;              // per sim vehicle: when this driver switches the lamps on / off (minute of day)
         bool[] hybrid;
 
-        void Awake()
+        void Awake() { Setup(); }
+
+        /// <summary>Awake's work (edit-mode tests call it: Awake does not run there). Idempotent.</summary>
+        public void Setup()
         {
             Current = this;
+            if (Sim != null) return;
             if (graph == null) { enabled = false; return; }
             Sim = new IwTrafficSim(graph);
             Sim.Seed(seed);
@@ -142,10 +156,11 @@ namespace Iwatsuki
                 if (r0 != null) Sim.SetSpec((IwTrafficSim.VType)t, r0.length, r0.width * 0.5f, r0.wheelbase);
             }
             BuildVoices();
+            BuildRides();
             startTime = Time.time;
         }
 
-        void OnDestroy() { if (Current == this) Current = null; }
+        void OnDestroy() { if (Current == this) { Current = null; PlayerInSim = true; } }
         void OnEnable() { FtfListenerFollower.ListenerTeleported += OnTeleport; }
         void OnDisable() { FtfListenerFollower.ListenerTeleported -= OnTeleport; }
         void OnTeleport() { if (guard != null) guard.JumpAll(); }
@@ -226,9 +241,19 @@ namespace Iwatsuki
                 UpdateView();
                 if (!manualSpawn) Manage(dt);
                 if (dt > 0f) Sim.Step(dt);
+                RideTick(dt);
                 Draw(dt);
                 Sound(dt);
             }
+        }
+
+        /// <summary>One frame without spawning or drawing (edit-mode tests of rides).</summary>
+        public void StepForTests(float dt)
+        {
+            if (Sim == null) return;
+            UpdateView();
+            if (dt > 0f) Sim.Step(dt);
+            RideTick(dt);
         }
 
         void UpdateView()
@@ -237,6 +262,7 @@ namespace Iwatsuki
             if (cam == null || camTimer <= 0f) { cam = Camera.main; camTimer = 1f; }
             if (cam != null) { GeometryUtility.CalculateFrustumPlanes(cam, planes); viewPos = cam.transform.position; }
             else if (listener != null) viewPos = listener.position;
+            if (!PlayerInSim) { Sim.hasPlayer = false; return; }      // a seated passenger: no player code; the bike's mode stays as it is
             var p = Player != null ? Player.position : (listener != null ? listener.position : viewPos);
             bool moving = Player != null && PlayerMode != TlPlayerMode.Walking;
             if (moving) p = PlayerMotionPos;
@@ -272,7 +298,7 @@ namespace Iwatsuki
             for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
             {
                 var f = Sim.V[i];
-                if (!f.active) continue;
+                if (!f.active || f.pinned) continue;               // rides are never removed (Design/CarRides 6.1)
                 float d = Flat(f.pos - viewPos);
                 bool vis = Visible(f.pos, 3f);
                 bool gone = false;
@@ -376,8 +402,11 @@ namespace Iwatsuki
             {
                 rig.gameObject.SetActive(false);
                 int t = rig.poolType;
-                pool[t][poolFree[t]++] = rig;
+                if (t >= 0) pool[t][poolFree[t]++] = rig;
+                else ReleaseRideBody(rig);
             }
+            muted[f.index] = false;
+            for (int r = 0; r < MaxRides; r++) if (rides[r] != null && rides[r].Veh == f) EndRide(rides[r]);
             for (int i = 0; i < LoopVoices; i++) if (voiceVeh[i] == f.index) { voiceVeh[i] = -1; voices[i].Stop(); voiceGain[i] = 0f; }
             if (roadVeh == f.index) { roadVeh = -1; roadGainNow = 0f; roadVoice.volume = 0f; }
             Sim.Despawn(f);
@@ -429,7 +458,7 @@ namespace Iwatsuki
                 bool isBike = f.type == IwTrafficSim.VType.Bicycle;
                 int lamp = isBike ? (lightsOn ? 1 : 0) : (lightsOn ? (braking ? 3 : 1) : (braking ? 2 : 0));
                 rig.SetLamps(lamp);
-                rig.SetIndicator(isBike ? 0 : Sim.Indicator(f), blink);
+                rig.SetIndicator(isBike ? 0 : f.hazards ? 2 : Sim.Indicator(f), blink);
                 rig.SetFx(lightsOn && d < FxRange && !isBike);
                 rig.SetRiders(Quality > 0 || d < RiderRangeLow);
             }
@@ -452,7 +481,7 @@ namespace Iwatsuki
                     for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
                     {
                         var f = Sim.V[i];
-                        if (!f.active || types[(int)f.type] == null || types[(int)f.type].loop == null) continue;
+                        if (!f.active || muted[i] || types[(int)f.type] == null || types[(int)f.type].loop == null) continue;
                         bool taken = false;
                         for (int j = 0; j < k; j++) if (want[j] == i) taken = true;
                         if (taken) continue;
@@ -494,7 +523,7 @@ namespace Iwatsuki
                     for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
                     {
                         var f = Sim.V[i];
-                        if (!f.active || f.spec.twoWheeler || f.v < RoadFrom) continue;
+                        if (!f.active || muted[i] || f.spec.twoWheeler || f.v < RoadFrom) continue;
                         var dd = f.pos - viewPos; dd.y = 0f;
                         float q = dd.sqrMagnitude;
                         if (q < rbd) { rbd = q; rbest = i; }
@@ -554,13 +583,301 @@ namespace Iwatsuki
             for (int i = 0; i < IwTrafficSim.MaxVehicles && !oneShot.isPlaying; i++)
             {
                 var f = Sim.V[i];
-                if (!f.active || !f.hornNow) continue;
+                if (!f.active || !f.hornNow || muted[i]) continue;
                 var clip = f.spec.twoWheeler && f.type == IwTrafficSim.VType.Bicycle ? bell : horn;
                 if (clip == null) continue;
                 oneShot.transform.position = f.pos + Vector3.up * 0.8f;
                 oneShot.clip = clip; oneShot.volume = 1f; oneShot.Play();
                 HornCount++;
                 break;
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------------ rides (Design/CarRides 6.3)
+        public const int MaxRides = 2;
+        public const float StuckAfter = 20f, StuckQueued = 60f, RideSpawnMin = 50f, RideSpawnMax = 260f, RideApproach = 150f;
+        readonly IwRide[] rides = new IwRide[MaxRides];
+        bool[] muted;
+        IwRoutePlanner planner;
+        IwVehicleRig[] rideInst;          // pre-warmed ride bodies: MaxRides per prefab
+        GameObject[] rideInstPrefab;
+        bool[] rideInstUsed;
+        int[] routeBuf, legBuf;
+        IwTrafficSim.RideStop[] simStops;
+        int[] stopSeg; float[] stopS;
+
+        public IwRoutePlanner Planner { get { return planner; } }
+        /// <summary>Rides now (slots may be null).</summary>
+        public IwRide RideAt(int slot) { return slot >= 0 && slot < MaxRides ? rides[slot] : null; }
+        public int RideCount { get { int n = 0; for (int i = 0; i < MaxRides; i++) if (rides[i] != null) n++; return n; } }
+
+        void BuildRides()
+        {
+            muted = new bool[IwTrafficSim.MaxVehicles];
+            planner = new IwRoutePlanner(graph);
+            routeBuf = new int[IwTrafficSim.MaxRoute]; legBuf = new int[IwTrafficSim.MaxRoute];
+            simStops = new IwTrafficSim.RideStop[IwTrafficSim.MaxStops];
+            stopSeg = new int[IwTrafficSim.MaxStops]; stopS = new float[IwTrafficSim.MaxStops];
+            int n = 0;
+            for (int i = 0; i < rideBodyPrefabs.Length; i++) if (rideBodyPrefabs[i] != null) n += MaxRides;
+            rideInst = new IwVehicleRig[n]; rideInstPrefab = new GameObject[n]; rideInstUsed = new bool[n];
+            int k = 0;
+            for (int i = 0; i < rideBodyPrefabs.Length; i++)
+            {
+                var pf = rideBodyPrefabs[i];
+                if (pf == null) continue;
+                for (int j = 0; j < MaxRides; j++, k++)
+                {
+                    var go = Instantiate(pf, transform);
+                    go.name = pf.name + "_" + j;
+                    var rig = go.GetComponent<IwVehicleRig>();
+                    if (rig == null) { Destroy(go); continue; }
+                    rig.Init();
+                    rig.poolType = -1 - k;
+                    rig.SetLamps(0); rig.SetIndicator(0, false); rig.SetFx(false);
+                    var cab = go.GetComponent<IwCabin>(); if (cab != null) cab.SetOccupied(false);
+                    go.SetActive(false);
+                    rideInst[k] = rig; rideInstPrefab[k] = pf;
+                }
+            }
+        }
+
+        void ReleaseRideBody(IwVehicleRig rig)
+        {
+            int k = -1 - rig.poolType;
+            if (k >= 0 && k < rideInstUsed.Length) rideInstUsed[k] = false;
+            var cab = rig.GetComponent<IwCabin>(); if (cab != null) cab.SetOccupied(false);
+        }
+
+        /// <summary>A free pre-warmed ride body for `prefab`; when both are still out as ordinary traffic after their rides, the one not
+        /// pinned is taken back (its vehicle removed). Null when the prefab is unknown.</summary>
+        IwVehicleRig TakeRideBody(GameObject prefab)
+        {
+            for (int k = 0; k < rideInst.Length; k++) if (rideInstPrefab[k] == prefab && !rideInstUsed[k] && rideInst[k] != null) { rideInstUsed[k] = true; return rideInst[k]; }
+            for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+            {
+                var f = Sim.V[i]; var r = objOf[i];
+                if (!f.active || f.pinned || r == null || r.poolType >= 0) continue;
+                int k = -1 - r.poolType;
+                if (k < 0 || k >= rideInst.Length || rideInstPrefab[k] != prefab) continue;
+                Release(f);
+                rideInstUsed[k] = true; return rideInst[k];
+            }
+            return null;
+        }
+
+        int FreeRideSlot() { for (int i = 0; i < MaxRides; i++) if (rides[i] == null) return i; return -1; }
+
+        float StopSOnLane(int seg, float s, IwTrafficSim.VType t)
+        {
+            float L = graph.segs[seg].length, half = IwTrafficSim.DefaultSpec(t).length * 0.5f;
+            float lo = Mathf.Min(L * 0.5f, half + 0.5f), hi = Mathf.Max(L * 0.5f, L - half - 2f);
+            return Mathf.Clamp(s, lo, hi);
+        }
+
+        bool SnapStops(IwRideRequest req)
+        {
+            int n = Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops);
+            for (int i = 0; i < n; i++)
+            {
+                var d = req.stops[i];
+                if (!planner.NearestLanePoint(d.point, req.type, d.kerb && !d.exit, out stopSeg[i], out stopS[i])) return false;
+                if (!d.exit) stopS[i] = StopSOnLane(stopSeg[i], stopS[i], req.type);
+            }
+            return true;
+        }
+
+        /// <summary>Route from (seg, s) through the snapped stops into routeBuf / simStops (prefix: segments already driven onto).</summary>
+        int BuildRoute(IwRideRequest req, int[] prefix, int prefixLen, int seg, float s, out float metres)
+        {
+            metres = 0f;
+            int len = 0;
+            for (int i = 0; i < prefixLen; i++) routeBuf[len++] = prefix[i];
+            if (len == 0 || routeBuf[len - 1] != seg) routeBuf[len++] = seg;
+            int n = Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops);
+            int cs = seg; float css = s;
+            for (int i = 0; i < n; i++)
+            {
+                float m;
+                int ln = planner.Plan(req.type, cs, css, stopSeg[i], stopS[i], legBuf, out m);
+                if (ln == 0 || len + ln - 1 > routeBuf.Length) return 0;
+                for (int j = 1; j < ln; j++) routeBuf[len++] = legBuf[j];
+                var d = req.stops[i];
+                simStops[i] = new IwTrafficSim.RideStop { routeIdx = len - 1, s = stopS[i], dwell = d.dwell, kerb = d.kerb, hold = d.hold, exit = d.exit };
+                metres += m; cs = stopSeg[i]; css = stopS[i];
+            }
+            return len;
+        }
+
+        /// <summary>Spawns a vehicle out of view (RideSpawnMin..RideSpawnMax m from the camera, about RideApproach route metres before
+        /// the first stop) and pins it to a route through the request's stops. Null: no free ride slot, a stop off the graph, no way to
+        /// the stops, or no free place to spawn.</summary>
+        public IwRide RequestRide(IwRideRequest req)
+        {
+            if (Sim == null || req == null || req.stops == null || req.stops.Length == 0) return null;
+            int slot = FreeRideSlot(); if (slot < 0) return null;
+            if (!SnapStops(req)) return null;
+            int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
+            Vector3 near = req.hasSpawnNear ? req.spawnNear : viewPos;
+            for (int pass = 0; pass < 2 && bestSeg < 0; pass++)
+                for (int k = 0; k < graph.SegCount; k++)
+                {
+                    var g = graph.segs[k];
+                    if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadStart(k, req.type)) continue;
+                    for (float s = 4f; s < g.length - 4f; s += 20f)
+                    {
+                        int h = 0; Vector3 pos, dir;
+                        graph.Eval(k, s, ref h, out pos, out dir);
+                        float d = Flat(pos - viewPos);
+                        if (pass == 0 && (d < RideSpawnMin || d > RideSpawnMax || Visible(pos, 4f))) continue;
+                        if (!Sim.PlaceFree(k, s, 12f)) continue;
+                        float m;
+                        int ln = planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out m);
+                        if (ln == 0 || m < 30f) continue;
+                        float score = Mathf.Abs(m - RideApproach) + (req.hasSpawnNear ? Flat(pos - near) * 0.5f : 0f) + (pass == 1 ? -d : 0f);
+                        if (score < bestScore) { bestScore = score; bestSeg = k; bestS = s; }
+                    }
+                }
+            if (bestSeg < 0) return null;
+            float metres;
+            int len = BuildRoute(req, null, 0, bestSeg, bestS, out metres);
+            if (len == 0) return null;
+            var f = Sim.Spawn(req.type, bestSeg, bestS, 0f, 8f);
+            if (f == null) return null;
+            if (!Sim.Pin(f, routeBuf, len, simStops, Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops))) { Sim.Despawn(f); return null; }
+            if (!BindRideBody(f, req)) { Sim.Despawn(f); return null; }
+            return MakeRide(slot, f, req);
+        }
+
+        /// <summary>Takes over a vehicle that is already driving (a hailed taxi): pins it to a route from where it is through the stops.
+        /// Its body stays (the taxi thread's taxis carry their cabin). Null when it cannot.</summary>
+        public IwRide PinVehicle(IwTrafficSim.Veh f, IwRideRequest req)
+        {
+            if (Sim == null || f == null || !f.active || f.pinned || req == null || req.stops == null || req.stops.Length == 0) return null;
+            int slot = FreeRideSlot(); if (slot < 0) return null;
+            req.type = f.type;
+            if (!SnapStops(req)) return null;
+            var g = graph.segs[f.seg];
+            int plen = 0; int seg = f.seg; float s = f.s;
+            if (g.connector) { legPrefix[plen++] = f.seg; seg = g.next[0]; s = 0f; }
+            else if (f.committed && f.next >= 0) { legPrefix[plen++] = f.seg; legPrefix[plen++] = f.next; seg = graph.segs[f.next].next[0]; s = 0f; }
+            float metres;
+            int len = BuildRoute(req, legPrefix, plen, seg, s, out metres);
+            if (len == 0) return null;
+            if (!Sim.Pin(f, routeBuf, len, simStops, Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops))) return null;
+            return MakeRide(slot, f, req);
+        }
+        readonly int[] legPrefix = new int[2];
+
+        bool BindRideBody(IwTrafficSim.Veh f, IwRideRequest req)
+        {
+            if (req.bodyPrefab == null) return Bind(f);
+            var rig = TakeRideBody(req.bodyPrefab);
+            if (rig == null) return Bind(f);
+            objOf[f.index] = rig;
+            rig.lampState = -1; rig.indState = -2;
+            if (ridePaints != null && ridePaints.Length > 0) rig.ApplyPaint(ridePaints[(int)(Sim.NextRand() % (uint)ridePaints.Length)]);
+            lampOn[f.index] = HeadlightsFrom + Sim.Rand01() * HeadlightsSpread;
+            lampOff[f.index] = HeadlightsOffFrom + Sim.Rand01() * HeadlightsOffSpread;
+            hybrid[f.index] = false;
+            Sim.SetSpec(f.type, f.spec.length, f.spec.halfWidth, f.spec.wheelbase);
+            rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
+            rig.gameObject.SetActive(true);
+            lastS[f.index] = f.s; lastSeg[f.index] = f.seg;
+            return true;
+        }
+
+        IwRide MakeRide(int slot, IwTrafficSim.Veh f, IwRideRequest req)
+        {
+            var r = new IwRide();
+            r.sys = this; r.slot = slot; r.Veh = f; r.Request = req; r.Rig = objOf[f.index];
+            r.Cabin = r.Rig != null ? r.Rig.GetComponent<IwCabin>() : null;
+            r.State = IwRideState.Driving; r.CurrentStop = 0; r.RouteLength = Sim.RouteLength(f);
+            r.lastStopIdx = 0; r.lastAtStop = false; r.stuckRef = 0f; r.stuckT = 0f;
+            rides[slot] = r;
+            r.CabinListener = req.cabinListener;
+            return r;
+        }
+
+        internal void SetMuted(IwRide r, bool on)
+        {
+            if (r.Veh == null || !r.Veh.active) return;
+            int i = r.Veh.index;
+            muted[i] = on;
+            if (!on) return;
+            for (int k = 0; k < LoopVoices; k++) if (voiceVeh[k] == i) { voiceVeh[k] = -1; voices[k].Stop(); voiceGain[k] = 0f; }
+            if (roadVeh == i) { roadVeh = -1; roadGainNow = 0f; roadVoice.volume = 0f; }
+        }
+
+        internal bool SkipRide(IwRide r, int i)
+        {
+            var f = r.Veh;
+            if (f == null || !f.active || !f.pinned || i < 0 || i >= f.stopCount) return false;
+            // make room at the stop: ordinary vehicles standing there are taken away (a fade covers the jump)
+            var st = f.stops[i];
+            int seg = f.route[st.routeIdx];
+            for (int j = 0; j < IwTrafficSim.MaxVehicles; j++)
+            {
+                var w = Sim.V[j];
+                if (w == f || !w.active || w.pinned || w.seg != seg) continue;
+                if (Mathf.Abs(w.s - st.s) < f.Half + w.Half + 4f) Release(w);
+            }
+            if (!Sim.JumpToStop(f, i)) return false;
+            r.lastStopIdx = f.stopIdx; r.lastAtStop = false; r.CurrentStop = f.stopIdx; r.State = IwRideState.Driving;
+            r.stuckRef = f.RouteMetres; r.stuckT = 0f;
+            if (r.Stuck) { r.Stuck = false; r.RaiseStuck(); }
+            var rig = objOf[f.index];
+            if (rig != null) { rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up)); lastS[f.index] = f.s; lastSeg[f.index] = f.seg; }
+            if (guard != null) guard.JumpAll();
+            return true;
+        }
+
+        internal void EndRide(IwRide r)
+        {
+            if (r == null || r.State == IwRideState.Ended) return;
+            var f = r.Veh;
+            r.lastMetres = f != null && f.pinned ? f.RouteMetres : r.lastMetres;
+            if (f != null && f.active) { muted[f.index] = false; Sim.Unpin(f); }
+            r.State = IwRideState.Ended;
+            if (r.slot >= 0 && r.slot < MaxRides && rides[r.slot] == r) rides[r.slot] = null;
+            r.RaiseEnded();
+        }
+
+        /// <summary>After each sim step: turns the pinned vehicles' state into ride events (no allocation).</summary>
+        void RideTick(float dt)
+        {
+            for (int ri = 0; ri < MaxRides; ri++)
+            {
+                var r = rides[ri];
+                if (r == null) continue;
+                var f = r.Veh;
+                if (f == null || !f.active || !f.pinned) { EndRide(r); continue; }
+                // stops passed or left since the last frame
+                while (r.lastStopIdx < f.stopIdx)
+                {
+                    int j = r.lastStopIdx++;
+                    if (f.stops[j].exit) r.RaiseExit(j); else r.RaiseStopLeft(j);
+                    if (rides[ri] != r) break;                                  // a handler ended the ride
+                }
+                if (rides[ri] != r) continue;
+                f.exitPassed = false;
+                r.CurrentStop = f.stopIdx;
+                if (f.atStop && !r.lastAtStop) { r.lastAtStop = true; r.State = IwRideState.AtStop; r.RaiseStopReached(f.stopIdx); if (rides[ri] != r) continue; }
+                else if (!f.atStop && r.lastAtStop) { r.lastAtStop = false; r.State = IwRideState.Driving; }
+                // stuck guard (CR-9): no progress while driving; a red light or a closed crossing does not count; a queue counts after StuckQueued
+                if (f.atStop || f.stopIdx >= f.stopCount) { r.stuckT = 0f; r.stuckRef = f.RouteMetres; continue; }
+                float m = f.RouteMetres;
+                if (m - r.stuckRef > 0.5f)
+                {
+                    r.stuckRef = m; r.stuckT = 0f;
+                    if (r.Stuck) { r.Stuck = false; r.RaiseStuck(); }
+                    continue;
+                }
+                bool legit = f.holding && (f.blockCode == 1 || f.blockCode == 4);
+                if (legit) { r.stuckT = 0f; continue; }
+                r.stuckT += dt;
+                float limit = f.holding ? StuckAfter : StuckQueued;
+                if (r.stuckT > limit && !r.Stuck) { r.Stuck = true; r.RaiseStuck(); }
             }
         }
 
