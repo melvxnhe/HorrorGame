@@ -1,0 +1,249 @@
+// StationBuilder.Lights.cs  -  spawns, edge triggers and speaker anchors; the station's lights for the bake; light probes and reflection
+// probes. Lighting rules: CLAUDE.md "Lighting" (baked area lights, Mixed point lamps 3.2-4.6 m with at most 4 overlapping, soft shadows)
+// and CONTRACT (station fixtures cool white = IwWorldConfig.CoolLamp). No directional light here: the lead adds the sun and the
+// LightingSettings. `night` does not change any light (the station is lit the same in both bakes).
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.EditorTools
+{
+    public static partial class StationBuilder
+    {
+        // ================================================================== anchors: spawns, edges, speakers
+
+        static void BuildAnchors(Transform cols)
+        {
+            var spawns = Node(s_station, StationNames.Spawns).transform;
+            Anchor(spawns, "FromTown", RailLayout.SpawnFromTown, Yaw(RailLayout.SpawnFromTownYaw));
+            Anchor(spawns, "P1", V3(0f, PTop, P1Mid), Yaw(0f));                                  // faces track 1 (+z)
+            Anchor(spawns, "Island", V3(0f, PTop, IslandMid + 1.5f), Yaw(0f));                   // faces track 3 (+z)
+
+            var te = RailLayout.TownEdgeZ;
+            Col(s_station, StationNames.TownEdge, V3((RailLayout.PlazaX.x + RailLayout.PlazaX.y) * 0.5f, RailLayout.PlazaY + 1.5f, (te.x + te.y) * 0.5f),
+                V3(RailLayout.PlazaX.y - RailLayout.PlazaX.x, 3f, Mathf.Abs(te.y - te.x)), Quaternion.identity, true);
+            var sx = StreetStairX;
+            Col(s_station, StationNames.WestEdge, RailLayout.WestExitEdge + V3(0f, 1.5f, 0.75f), V3(sx.y - sx.x + 0.4f, 3f, 1.5f), Quaternion.identity, true);
+
+            var sp = Node(s_station, StationNames.Speakers).transform;
+            var xs = new List<float>();
+            for (float x = -50f; x <= 50f + 1e-3f; x += 25f) xs.Add(InStairZoneX(x, 1f) ? StairBottomX + 2f : x);
+            for (int k = 0; k < xs.Count; k++)
+            {
+                Anchor(sp, "P1_" + k, V3(xs[k], CanopyY - 0.45f, P1Mid + 0.6f), Quaternion.identity);
+                Anchor(sp, "Island_" + k, V3(xs[k], CanopyY - 0.45f, IslandMid + 0.6f), Quaternion.identity);
+            }
+            var cp = new[] { V3(0f, CeilY - 0.1f, RailLayout.PassageZ.x + 6f), V3(0f, CeilY - 0.1f, -4f), V3(0f, CeilY - 0.1f, RailLayout.PassageZ.y - 6f),
+                             V3((RailLayout.GateX1 + RailLayout.PaidX.y) * 0.5f, CeilY - 0.1f, (RailLayout.PaidZ.x + RailLayout.PaidZ.y) * 0.5f) };
+            for (int k = 0; k < cp.Length; k++) Anchor(sp, "Concourse_" + k, cp[k], Quaternion.identity);
+            Log("anchors: Spawns/FromTown " + Vs(RailLayout.SpawnFromTown) + ", P1, Island; TownEdge (trigger z " + F2(te.x) + ".." + F2(te.y) + "), WestEdge (trigger at " +
+                Vs(RailLayout.WestExitEdge) + "); " + (xs.Count * 2 + cp.Length) + " speakers");
+        }
+
+        // ================================================================== lights
+
+        /// <summary>Centres of the concourse ceiling panels / area lights (passage centre line every 4 m, paid concourse grid of 4.5 m).</summary>
+        static List<Vector3> ConcourseLightPositions()
+        {
+            var l = new List<Vector3>();
+            for (float z = RailLayout.PassageZ.x + 2f; z < RailLayout.PassageZ.y - 1f; z += 4f) l.Add(V3(0f, CeilY, z));
+            for (float x = RailLayout.GateX1 + 2.5f; x < RailLayout.PaidX.y - 0.5f; x += 4.5f)
+                for (float z = RailLayout.PaidZ.x + 2.5f; z < RailLayout.PaidZ.y - 0.5f; z += 4.5f) l.Add(V3(x, CeilY, z));
+            return l;
+        }
+
+        static Light MakeLight(Transform parent, string name, LightType type, Vector3 pos, Quaternion rot, Color color, float intensity, float range, LightmapBakeType bake)
+        {
+            var t = Anchor(parent, name, pos, rot);
+            var l = t.gameObject.AddComponent<Light>();
+            l.type = type; l.color = color; l.intensity = intensity;
+            if (type != LightType.Rectangle) l.range = range;
+            l.shadows = LightShadows.Soft;
+            l.lightmapBakeType = bake;
+            s_lights++;
+            if (bake == LightmapBakeType.Mixed) s_mixed++;
+            return l;
+        }
+
+        static void BuildLights()
+        {
+            var root = Node(s_station, StationNames.Lights).transform;
+            var cool = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp;
+            var mixed = new List<Light>();
+            float mixedStairX = StairBottomX + 2f;
+
+            // ---- platform canopies: Baked points under the centre beam, clear of hanging boards / signs; Mixed at the stair feet
+            var avoid = new List<float>(RailLayout.PlatformBoardX) { StairBottomX + 3f, -30f };
+            int canopy = 0;
+            foreach (bool p1 in new[] { true, false })
+            {
+                float mid = p1 ? P1Mid : IslandMid; string pn = p1 ? "P1" : "Island";
+                for (float x = Cfg.CanopyX0 + 2.5f; x <= Cfg.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
+                {
+                    if (InStairZoneX(x, 0.5f)) continue;
+                    if (Mathf.Abs(x - mixedStairX) < 0.5f) continue;
+                    if (avoid.Any(a => Mathf.Abs(a - x) < 1.2f) && (p1 || RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f))) continue;
+                    MakeLight(root, "Canopy_" + pn + "_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                    canopy++;
+                }
+                mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            }
+
+            // ---- concourse: Baked area lights facing down under every ceiling panel; Mixed points over the gate line (both sides)
+            int area = 0;
+            foreach (var p in ConcourseLightPositions())
+            {
+                var l = MakeLight(root, "Area_" + F2(p.x) + "_" + F2(p.z), LightType.Rectangle, p + V3(0f, -0.035f, 0f), Quaternion.Euler(90f, 0f, 0f), cool, Cfg.ConcourseAreaIntensity, 0f, LightmapBakeType.Baked);
+                l.areaSize = Cfg.ConcourseAreaSize;
+                area++;
+            }
+            mixed.Add(MakeLight(root, "Mixed_Gate_Free", LightType.Point, V3(RailLayout.GateLineX - 1.8f, CeilY - 0.4f, RailLayout.DepartureBoardFree.z), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            mixed.Add(MakeLight(root, "Mixed_Gate_Paid", LightType.Point, V3(RailLayout.GateX1 + 1.8f, CeilY - 0.4f, RailLayout.DepartureBoardPaid.z), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            MakeLight(root, "Booth", LightType.Point, V3((RailLayout.GateLineX + RailLayout.GateX1) * 0.5f, DeckY + 2.3f, (BoothZ0 + BoothZ1) * 0.5f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 3f, LightmapBakeType.Baked);
+            MakeLight(root, "Shop", LightType.Point, V3(RailLayout.PassageX.x - Cfg.WallT - 1.8f, DeckY + 2.3f, (ShopZ.x + ShopZ.y) * 0.5f), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
+
+            // ---- stairs: three Baked points along every stairway, under its roof line
+            int stair = 0;
+            float run = RailLayout.StairRun;
+            foreach (bool p1 in new[] { true, false })
+            {
+                var sz = StairZFor(p1); float zc = (sz.x + sz.y) * 0.5f;
+                foreach (float a in new[] { 2f, run * 0.5f, run - 2f })
+                {
+                    float surf = DeckY - (DeckY - PTop) * a / run, roof = CeilY + (CanopyY - CeilY) * a / run;
+                    MakeLight(root, "Stair_" + (p1 ? "P1" : "Island") + "_" + F2(a), LightType.Point, V3(RailLayout.StairTopX + a, Mathf.Min(surf + 2.4f, roof - 0.3f), zc), Quaternion.identity, cool, Cfg.StairLightIntensity, Cfg.StairLightRange, LightmapBakeType.Baked);
+                    stair++;
+                }
+            }
+            var sx = StreetStairX; float xc = (sx.x + sx.y) * 0.5f;
+            foreach (var st in new[] { new { n = "East", zt = RailLayout.EastStairTopZ, dir = -1f, run = RailLayout.EastStairRun },
+                                       new { n = "West", zt = RailLayout.WestStairTopZ, dir = 1f, run = RailLayout.WestStairRun } })
+                foreach (float a in new[] { 2f, st.run * 0.5f, st.run - 2f })
+                {
+                    float surf = DeckY - (DeckY - RailLayout.PlazaY) * a / st.run, roof = CeilY + (RailLayout.PlazaY + 3.4f - CeilY) * a / st.run;
+                    MakeLight(root, "Stair_" + st.n + "_" + F2(a), LightType.Point, V3(xc, Mathf.Min(surf + 2.4f, roof - 0.3f), st.zt + st.dir * a), Quaternion.identity, cool, Cfg.StairLightIntensity, Cfg.StairLightRange, LightmapBakeType.Baked);
+                    stair++;
+                }
+
+            // ---- plaza: spot lights under the green poles (two Mixed near the town-side spawn), shelters, vending machines, police box, bike park
+            var poles = PlazaPoles;
+            for (int i = 0; i < poles.Length; i++)
+            {
+                var bake = i < 2 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
+                var l = MakeLight(root, (i < 2 ? "Mixed_Plaza_" : "Plaza_") + i, LightType.Spot, V3(poles[i].x, 5.82f, poles[i].y), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                                  cool, Cfg.PlazaLampIntensity, Cfg.PlazaLampRange, bake);
+                l.spotAngle = Cfg.PlazaLampAngle;
+                if (i < 2) mixed.Add(l);
+            }
+            foreach (float bx in BusShelterX)
+                MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
+            MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
+            MakeLight(root, "Vending", LightType.Point, V3((VendingX[0] + VendingX[1]) * 0.5f, RailLayout.PlazaY + 1.2f, RailLayout.PlazaZ.y - 1.6f), Quaternion.identity, cool, 0.5f, 3f, LightmapBakeType.Baked);
+            MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
+            foreach (float bx in new[] { BikeParkX.x + 4f, BikeParkX.y - 4f })
+                MakeLight(root, "BikePark_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, RailLayout.PlazaZ.y + 4f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 5f, LightmapBakeType.Baked);
+
+            // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap)
+            Vector3 at; int max = MaxOverlap(mixed, out at);
+            if (max > Cfg.MaxMixedOverlap) Warn("Mixed lights: " + max + " overlap at " + Vs(at) + " (rule: at most " + Cfg.MaxMixedOverlap + ")");
+            Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " concourse area, " + stair + " stair, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
+                "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp; no sun (the lead adds it)");
+        }
+
+        static int MaxOverlap(IList<Light> lights, out Vector3 at)
+        {
+            at = Vector3.zero; int best = 0;
+            var mins = lights.Select(l => l.transform.position - Vector3.one * l.range).ToArray();
+            var maxs = lights.Select(l => l.transform.position + Vector3.one * l.range).ToArray();
+            for (int i = 0; i < mins.Length; i++) for (int j = 0; j < mins.Length; j++) for (int k = 0; k < mins.Length; k++)
+                    {
+                        var p = new Vector3(mins[i].x, mins[j].y, mins[k].z); int c = 0;
+                        for (int n = 0; n < mins.Length; n++)
+                            if (p.x >= mins[n].x && p.x <= maxs[n].x && p.y >= mins[n].y && p.y <= maxs[n].y && p.z >= mins[n].z && p.z <= maxs[n].z) c++;
+                        if (c > best) { best = c; at = p; }
+                    }
+            return best;
+        }
+
+        // ================================================================== probes
+
+        static void BuildProbes()
+        {
+            var root = Node(s_station, StationNames.Probes).transform;
+            var cells = new HashSet<Vector3Int>(); var pts = new List<Vector3>();
+            System.Action<Vector3> add = p =>
+            {
+                var c = new Vector3Int(Mathf.RoundToInt(p.x / 0.4f), Mathf.RoundToInt(p.y / 0.4f), Mathf.RoundToInt(p.z / 0.4f));
+                if (cells.Add(c)) pts.Add(p);
+            };
+            var hs = new[] { 0.5f, 1.6f, 2.8f };                                  // CONTRACT: 0.5, 1.6, 2.8 m above floors
+
+            // platforms
+            foreach (var zs in new[] { new[] { RailLayout.P1Z.x + 0.5f, P1Mid, RailLayout.P1Z.y - 0.5f },
+                                       new[] { RailLayout.IslandZ.x + 0.5f, IslandMid - 2.2f, IslandMid, IslandMid + 2.2f, RailLayout.IslandZ.y - 0.5f } })
+                for (float x = RailLayout.PlatformX0 + 0.5f; x <= RailLayout.PlatformX1 - 0.5f + 1e-3f; x += 5f)
+                    foreach (float z in zs) foreach (float h in hs) add(V3(x, PTop + h, z));
+            // concourse
+            float PX0 = RailLayout.PassageX.x, PX1 = RailLayout.PassageX.y;
+            for (float z = RailLayout.PassageZ.x + 0.6f; z <= RailLayout.PassageZ.y - 0.6f + 1e-3f; z += 3f)
+                foreach (float x in new[] { PX0 + 0.6f, 0f, PX1 - 0.6f }) foreach (float h in hs) add(V3(x, DeckY + h, z));
+            for (float x = RailLayout.GateX1 + 0.6f; x <= RailLayout.PaidX.y - 0.6f + 1e-3f; x += 3f)
+                for (float z = RailLayout.PaidZ.x + 0.6f; z <= RailLayout.PaidZ.y - 0.6f + 1e-3f; z += 3f)
+                    foreach (float h in hs) add(V3(x, DeckY + h, z));
+            foreach (float lz in RailLayout.GateLaneZ) foreach (float h in hs) add(V3((RailLayout.GateLineX + RailLayout.GateX1) * 0.5f, DeckY + h, lz));
+            // stairs (sampled along the slope)
+            float run = RailLayout.StairRun;
+            foreach (bool p1 in new[] { true, false })
+            {
+                var sz = StairZFor(p1);
+                for (float a = 0f; a <= run + 1e-3f; a += 1.5f)
+                    foreach (float z in new[] { sz.x + 0.5f, sz.y - 0.5f })
+                        foreach (float h in hs) add(V3(RailLayout.StairTopX + a, DeckY - (DeckY - PTop) * a / run + h, z));
+            }
+            var sx = StreetStairX;
+            foreach (var st in new[] { new { zt = RailLayout.EastStairTopZ, dir = -1f, run = RailLayout.EastStairRun }, new { zt = RailLayout.WestStairTopZ, dir = 1f, run = RailLayout.WestStairRun } })
+                for (float a = 0f; a <= st.run + 1e-3f; a += 1.5f)
+                    foreach (float x in new[] { sx.x + 0.6f, sx.y - 0.6f })
+                        foreach (float h in hs) add(V3(x, DeckY - (DeckY - RailLayout.PlazaY) * a / st.run + h, st.zt + st.dir * a));
+            for (float x = sx.x; x <= sx.y + 1e-3f; x += 3f) foreach (float h in hs) add(V3(x, RailLayout.WestExitEdge.y + h, WestStairBottomZ + 1.5f));
+            // plaza (+ a high layer for the poles)
+            for (float x = RailLayout.PlazaX.x + 1f; x <= RailLayout.PlazaX.y - 1f + 1e-3f; x += 4.5f)
+                for (float z = RailLayout.PlazaZ.x + 1f; z <= RailLayout.PlazaZ.y - 1f + 1e-3f; z += 4.5f)
+                {
+                    foreach (float h in hs) add(V3(x, RailLayout.PlazaY + h, z));
+                    add(V3(x, RailLayout.PlazaY + 5.0f, z));
+                }
+            // along the tracks: trains are probe-lit while they move (dense over the platforms, sparse beyond)
+            for (int t = 1; t <= 3; t++)
+            {
+                float z = RailLayout.TrackZ(t);
+                for (float x = RailLayout.LineX0; x <= RailLayout.LineX1 + 1e-3f; x += Mathf.Abs(x) < 100f ? 8f : 25f)
+                    foreach (float h in new[] { 0.8f, 2.2f, 3.8f }) add(V3(x, h, z));
+            }
+            var lpg = Node(root, "LightProbes").AddComponent<LightProbeGroup>();
+            lpg.probePositions = pts.ToArray();          // local to the probe object (identity under the Station root)
+
+            // one baked reflection probe per area
+            var areas = new[]
+            {
+                new { n = "Concourse", c = V3((PX0 + RailLayout.PaidX.y) * 0.5f, (DeckY + CeilY) * 0.5f, (RailLayout.PassageZ.x + RailLayout.PassageZ.y) * 0.5f),
+                      s = V3(RailLayout.PaidX.y - PX0, RailLayout.ConcourseCeiling, RailLayout.PassageZ.y - RailLayout.PassageZ.x), box = true },
+                new { n = "P1", c = V3(0f, PTop + 1.8f, P1Mid), s = V3(RailLayout.PlatformX1 - RailLayout.PlatformX0, 4f, RailLayout.P1Z.y - RailLayout.P1Z.x + 3f), box = true },
+                new { n = "Island", c = V3(0f, PTop + 1.8f, IslandMid), s = V3(RailLayout.PlatformX1 - RailLayout.PlatformX0, 4f, RailLayout.IslandZ.y - RailLayout.IslandZ.x + 3f), box = true },
+                new { n = "Plaza", c = V3(0f, RailLayout.PlazaY + 2.5f, (RailLayout.PlazaZ.x + RailLayout.PlazaZ.y) * 0.5f),
+                      s = V3(RailLayout.PlazaX.y - RailLayout.PlazaX.x + 4f, 12f, RailLayout.PlazaZ.y - RailLayout.PlazaZ.x + 4f), box = false },
+                new { n = "Line", c = V3(0f, 3f, (Cfg.CorridorZ0 + RailLayout.NorthFenceZ) * 0.5f), s = V3(RailLayout.LineX1 - RailLayout.LineX0, 30f, 140f), box = false },
+            };
+            foreach (var a in areas)
+            {
+                var go = Anchor(root, "Reflection_" + a.n, a.c, Quaternion.identity).gameObject;
+                var rp = go.AddComponent<ReflectionProbe>();
+                rp.mode = ReflectionProbeMode.Baked; rp.resolution = Cfg.ReflectionResolution;
+                rp.size = a.s; rp.center = Vector3.zero; rp.boxProjection = a.box;
+                rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
+            }
+            Log("probes: " + pts.Count + " light probes (platforms, concourse, stairs, plaza, along the tracks), " + areas.Length + " baked reflection probes");
+        }
+    }
+}

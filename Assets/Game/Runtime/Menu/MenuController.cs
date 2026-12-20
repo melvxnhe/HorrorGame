@@ -49,11 +49,7 @@ namespace Game
         public const float DisplayRevertSeconds = 15f;
 
         public static readonly string[] SceneKeys = { "evening", "night", "day" };
-        public static string ScenePath(string key)
-        {
-            string k = string.IsNullOrEmpty(key) ? "evening" : key;
-            return "Assets/Iwatsuki/Scenes/Iwatsuki_" + char.ToUpperInvariant(k[0]) + k.Substring(1) + ".unity";
-        }
+        public static string ScenePath(string key) { return GameScenes.PathOf(key); }
 
         [Header("Wiring (GameAssembler.Menus)")]
         public GameRoot game;

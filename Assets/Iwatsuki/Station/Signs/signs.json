@@ -1,0 +1,308 @@
+[
+ {
+  "id": "name_iwatsuki",
+  "file": "name_iwatsuki.png",
+  "widthM": 1.92,
+  "heightM": 0.64,
+  "emissive": true,
+  "note": "Omiya-side neighbour on the left; use the _r variant when the Omiya direction is to the viewer's right"
+ },
+ {
+  "id": "name_iwatsuki_r",
+  "file": "name_iwatsuki_r.png",
+  "widthM": 1.92,
+  "heightM": 0.64,
+  "emissive": true,
+  "note": "Omiya-side neighbour on the right; use the plain variant when the Omiya direction is to the viewer's left"
+ },
+ {
+  "id": "name_higashi",
+  "file": "name_higashi.png",
+  "widthM": 1.92,
+  "heightM": 0.64,
+  "emissive": true,
+  "note": "Omiya-side neighbour on the left; use the _r variant when the Omiya direction is to the viewer's right"
+ },
+ {
+  "id": "name_higashi_r",
+  "file": "name_higashi_r.png",
+  "widthM": 1.92,
+  "heightM": 0.64,
+  "emissive": true,
+  "note": "Omiya-side neighbour on the right; use the plain variant when the Omiya direction is to the viewer's left"
+ },
+ {
+  "id": "exit_east",
+  "file": "exit_east.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true
+ },
+ {
+  "id": "exit_west",
+  "file": "exit_west.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true
+ },
+ {
+  "id": "exit_north",
+  "file": "exit_north.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "Higashi-Iwatsuki North exit (research higashi_iwatsuki.md §2)"
+ },
+ {
+  "id": "exit_south",
+  "file": "exit_south.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "Higashi-Iwatsuki South exit (research higashi_iwatsuki.md §2)"
+ },
+ {
+  "id": "platform_exit",
+  "file": "platform_exit.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "platform hanging sign towards the stairs up to the concourse"
+ },
+ {
+  "id": "gates",
+  "file": "gates.png",
+  "widthM": 1.28,
+  "heightM": 0.32,
+  "emissive": true
+ },
+ {
+  "id": "ticket_machine",
+  "file": "ticket_machine.png",
+  "widthM": 1.28,
+  "heightM": 0.32,
+  "emissive": true,
+  "note": "label above the ticket machines"
+ },
+ {
+  "id": "fare_adjust",
+  "file": "fare_adjust.png",
+  "widthM": 1.28,
+  "heightM": 0.32,
+  "emissive": true,
+  "note": "label above the fare adjustment machine"
+ },
+ {
+  "id": "staff",
+  "file": "staff.png",
+  "widthM": 0.96,
+  "heightM": 0.32,
+  "emissive": true,
+  "note": "over the staff window lane"
+ },
+ {
+  "id": "track_1",
+  "file": "track_1.png",
+  "widthM": 1.28,
+  "heightM": 0.4,
+  "emissive": true
+ },
+ {
+  "id": "track_2",
+  "file": "track_2.png",
+  "widthM": 1.28,
+  "heightM": 0.4,
+  "emissive": true
+ },
+ {
+  "id": "track_3",
+  "file": "track_3.png",
+  "widthM": 1.28,
+  "heightM": 0.4,
+  "emissive": true
+ },
+ {
+  "id": "h_track_1",
+  "file": "h_track_1.png",
+  "widthM": 1.28,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "Higashi-Iwatsuki (research higashi_iwatsuki.md §1): track 1 = Omiya, track 2 = Kasukabe / Kashiwa"
+ },
+ {
+  "id": "h_track_2",
+  "file": "h_track_2.png",
+  "widthM": 1.28,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "Higashi-Iwatsuki (research higashi_iwatsuki.md §1): track 1 = Omiya, track 2 = Kasukabe / Kashiwa"
+ },
+ {
+  "id": "stairs_to_tracks",
+  "file": "stairs_to_tracks.png",
+  "widthM": 2.56,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "track 1 (Omiya) on the left, tracks 2-3 on the right; mirror the quad (or use the per-stair signs) if the built layout has them the other way round"
+ },
+ {
+  "id": "stairs_track_1",
+  "file": "stairs_track_1.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "over the stairs down to platform 1"
+ },
+ {
+  "id": "stairs_track_23",
+  "file": "stairs_track_23.png",
+  "widthM": 1.6,
+  "heightM": 0.4,
+  "emissive": true,
+  "note": "over the stairs down to the island platform"
+ },
+ {
+  "id": "fare_chart",
+  "file": "fare_chart.png",
+  "widthM": 2.398,
+  "heightM": 1.199,
+  "emissive": true,
+  "note": "fares from Iwatsuki, RailNames.IcFare / TicketFare (R-3); child = Tobu half-fare rule"
+ },
+ {
+  "id": "h_fare_chart",
+  "file": "h_fare_chart.png",
+  "widthM": 2.398,
+  "heightM": 1.199,
+  "emissive": true,
+  "note": "fares from Higashi-Iwatsuki, RailNames.IcFare / TicketFare (R-3); child = Tobu half-fare rule"
+ },
+ {
+  "id": "car_stop_1",
+  "file": "car_stop_1.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "car_stop_2",
+  "file": "car_stop_2.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "car_stop_3",
+  "file": "car_stop_3.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "car_stop_4",
+  "file": "car_stop_4.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "car_stop_5",
+  "file": "car_stop_5.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "car_stop_6",
+  "file": "car_stop_6.png",
+  "widthM": 0.4,
+  "heightM": 0.4,
+  "emissive": false,
+  "note": "floor decal (RGBA); 乗車位置 car number, car 1 at the Omiya end"
+ },
+ {
+  "id": "tactile",
+  "file": "tactile.png",
+  "widthM": 0.3,
+  "heightM": 0.3,
+  "emissive": false,
+  "note": "tileable 300 mm tile; warning dots (platform edge)"
+ },
+ {
+  "id": "tactile_line",
+  "file": "tactile_line.png",
+  "widthM": 0.3,
+  "heightM": 0.3,
+  "emissive": false,
+  "note": "tileable 300 mm tile; guiding lines (walking direction along v)"
+ },
+ {
+  "id": "priority_seat",
+  "file": "priority_seat.png",
+  "widthM": 0.48,
+  "heightM": 0.24,
+  "emissive": false,
+  "note": "window / wall sticker by the priority seats"
+ },
+ {
+  "id": "no_rush",
+  "file": "no_rush.png",
+  "widthM": 1.28,
+  "heightM": 0.48,
+  "emissive": false,
+  "note": "platform / door poster"
+ },
+ {
+  "id": "bus_stop_1",
+  "file": "bus_stop_1.png",
+  "widthM": 0.48,
+  "heightM": 0.48,
+  "emissive": false,
+  "note": "round pole flag (RGBA, transparent corners); stand number only"
+ },
+ {
+  "id": "bus_stop_2",
+  "file": "bus_stop_2.png",
+  "widthM": 0.48,
+  "heightM": 0.48,
+  "emissive": false,
+  "note": "round pole flag (RGBA, transparent corners); stand number only"
+ },
+ {
+  "id": "bus_stop_3",
+  "file": "bus_stop_3.png",
+  "widthM": 0.48,
+  "heightM": 0.48,
+  "emissive": false,
+  "note": "round pole flag (RGBA, transparent corners); stand number only"
+ },
+ {
+  "id": "taxi",
+  "file": "taxi.png",
+  "widthM": 0.96,
+  "heightM": 0.32,
+  "emissive": false,
+  "note": "taxi rank sign on the shelter / pole"
+ },
+ {
+  "id": "koban_lamp",
+  "file": "koban_lamp.png",
+  "widthM": 0.3,
+  "heightM": 0.3,
+  "emissive": true,
+  "note": "emissive red lamp face (RGBA disc), no text"
+ },
+ {
+  "id": "intercom",
+  "file": "intercom.png",
+  "widthM": 0.64,
+  "heightM": 0.24,
+  "emissive": false,
+  "note": "small plate by the staff window bell button / machines"
+ }
+]
