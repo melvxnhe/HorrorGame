@@ -19,6 +19,8 @@ namespace Game
     public sealed class FeedApp : PhoneApp, IScrollHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
     {
         public const float SnapSeconds = 0.2f;
+        /// <summary>App name on the feed and on link cards, in Latin letters (スキマ; phone text is English, C-52).</summary>
+        public const string AppTitle = "Sukima";
 
         [Header("Media (wired by the assembler from feed.json; path = relative to Assets/Game/)")]
         public string[] mediaPaths = new string[0];
@@ -61,7 +63,7 @@ namespace Game
             // top gradient strip, lettermark and tabs (our own words)
             var top = GameUi.TopStrip(GameUi.Rect("Top", root), 0f, 52f);
             var shade = GameUi.Image("Shade", top, null, new Color(0f, 0f, 0f, 0.35f)); GameUi.Stretch(shade.rectTransform);
-            var logo = GameUi.Text("Logo", top, skin.fontBold, 20f, PhoneStyle.SkAccent, TextAlignmentOptions.MidlineLeft, "スキマ");
+            var logo = GameUi.Text("Logo", top, skin.fontBold, 20f, PhoneStyle.SkAccent, TextAlignmentOptions.MidlineLeft, AppTitle);
             GameUi.Stretch(logo.rectTransform, 14f, 0f, 200f, 0f);
             var tabs = GameUi.Text("Tabs", top, skin.fontBold, 15f, Color.white, TextAlignmentOptions.MidlineRight, "Picks   ·   Following");
             tabs.color = new Color(1f, 1f, 1f, 0.9f);
@@ -484,8 +486,10 @@ namespace Game
 
         public static string Count(int n)
         {
-            if (n >= 10000) return (n / 10000f).ToString("0.#") + "万";
-            return n.ToString("#,0");
+            // English short counts (C-52): 1,243 / 12.4K / 1.2M
+            if (n >= 1000000) return (n / 1000000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "M";
+            if (n >= 10000) return (n / 1000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "K";
+            return n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

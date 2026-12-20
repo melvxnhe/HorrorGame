@@ -1,7 +1,7 @@
 // IwTrafficSystem.cs  -  Living Iwatsuki traffic (Design/TownLife/BUILD_PROMPT.md 7): spawns, simulates and draws the cars, kei vans,
 // scooters and bicycles of the town on the lane graph, and gives them sound. Story-neutral. One per world scene, under
 // IwatsukiRuntime/Traffic (IwWorldBuilder.Traffic). The simulation itself is IwTrafficSim; this shell does:
-//   * density: target count = cap(quality) x density(clock) x 0.8 (Obon), cap Low 8 / Medium 16 / High 24 (TL-15); density over the game
+//   * density: target count = cap(quality) x density(clock) x 0.85 (Obon), cap Low 12 / Medium 26 / High 36 (TL-15, TL-31); density over the game
 //     clock: high 17:00-19:30, medium to 21:00, low to 23:30, sparse to 01:00, near zero to 05:00, then the day curve;
 //   * spawning in a bubble round the player: only out of the camera frustum and farther than 60 m (35 m in a parking lot, 25 m in the
 //     first seconds), never farther than 200 m; despawning out of view beyond 230 m, at trip ends (lots, TL-7) and dead ends;
@@ -25,8 +25,8 @@ namespace Iwatsuki
     [DisallowMultipleComponent]
     public class IwTrafficSystem : MonoBehaviour
     {
-        public static readonly int[] CapByQuality = { 8, 16, 24 };
-        public const float ObonFactor = 0.8f, SpawnMin = 60f, SpawnMinLot = 35f, SpawnMinStart = 25f, SpawnMax = 200f, DespawnFar = 230f;
+        public static readonly int[] CapByQuality = { 12, 26, 36 };   // TL-31: was 8 / 16 / 24, too few to see
+        public const float ObonFactor = 0.85f, SpawnMin = 60f, SpawnMinLot = 35f, SpawnMinStart = 25f, SpawnMax = 140f, DespawnFar = 170f;   // TL-31: kept near the player (was 200 / 230)
         public const float HeadlightsFrom = 18 * 60 + 20, HeadlightsSpread = 18f, HeadlightsOffFrom = 5 * 60, HeadlightsOffSpread = 15f;
         public const float FxRange = 90f, RiderRangeLow = 60f, VoiceRange = 70f, DrawRange = 260f, DrawBack = 250f;
         public const float HybridShare = 0.35f, HybridQuietBelow = 5.5f, RoadFrom = 3f, RoadFull = 11f, RoadRange = 45f;
@@ -223,6 +223,16 @@ namespace Iwatsuki
             Sim.player = p; Sim.hasPlayer = Player != null || listener != null || cam != null; Sim.playerRadius = PlayerRadius;
         }
 
+        /// <summary>A building or wall stands between the camera and p (one ray; vehicles and triggers ignored). Only asked for
+        /// vehicles that want to leave, a few per frame at most.</summary>
+        public bool Hidden(Vector3 p)
+        {
+            if (cam == null) return false;
+            if (losMask == 0) losMask = ~((1 << Mathf.Max(0, LayerMask.NameToLayer("Vehicle"))) | (1 << 2));   // not vehicles, not Ignore Raycast
+            return Physics.Linecast(viewPos, p + Vector3.up * 1.2f, losMask, QueryTriggerInteraction.Ignore);
+        }
+        int losMask;
+
         public bool Visible(Vector3 p, float radius)
         {
             if (cam == null) return false;
@@ -245,7 +255,7 @@ namespace Iwatsuki
                 if (!vis && d > DespawnFar) gone = true;
                 else if (f.wantsDespawn)
                 {
-                    if (!vis && d > 25f) gone = true;
+                    if ((!vis || Hidden(f.pos)) && d > 25f) gone = true;     // behind a building counts as out of sight (TL-31)
                     else if (!f.atDeadEnd) { f.wantsDespawn = false; f.parkS = -1f; }   // seen: keep driving
                 }
                 else if (!vis && d > 80f && Sim.ActiveCount > Target + 1) gone = true;
@@ -285,7 +295,7 @@ namespace Iwatsuki
             float min = start ? SpawnMinStart : lot ? SpawnMinLot : SpawnMin;
             if (d < min || d > SpawnMax || Visible(pos, 4f)) return false;
             var t = PickType(g.box);
-            if (t < 0) return false;
+            if (t < 0 || Sim.BadStart(seg, (IwTrafficSim.VType)t)) return false;
             var f = Sim.Spawn((IwTrafficSim.VType)t, seg, s, lot ? 0f : Mathf.Min(g.speed, IwTrafficSim.DefaultSpec((IwTrafficSim.VType)t).v0Max) * 0.8f, 14f);
             if (f == null) return false;
             Bind(f);

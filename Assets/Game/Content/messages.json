@@ -7,9 +7,9 @@
   {
    "id": "tencho",
    "placeholder": true,
-   "contact": "Sugiura (店長)",
+   "contact": "Sugiura (manager)",
    "avatarColor": "#7A5C3E",
-   "avatarLetter": "杉",
+   "avatarLetter": "S",
    "readsReplies": true,
    "readDelay": 3.0,
    "messages": [

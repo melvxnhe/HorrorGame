@@ -16,6 +16,8 @@ namespace Game
     public sealed class MessengerApp : PhoneApp
     {
         public const float ReplyCharsPerSecond = 30f;
+        /// <summary>App name in the header, in Latin letters (ことづて; phone text is English, C-52).</summary>
+        public const string AppTitle = "Kotozute";
         const float Pad = 14f, BubbleMax = 278f, TextSize = 18f;
 
         [Header("Built objects (PhoneUiBuilder / BuildUi)")]
@@ -55,7 +57,7 @@ namespace Game
             var back = GameUi.Button("Back", header, skin.back, Color.white);
             GameUi.Place((RectTransform)back.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(28f, 28f));
             app.backButton = back;
-            var title = GameUi.Text("Title", header, skin.fontBold, 20f, Color.white, TextAlignmentOptions.MidlineLeft, "ことづて");
+            var title = GameUi.Text("Title", header, skin.fontBold, 20f, Color.white, TextAlignmentOptions.MidlineLeft, AppTitle);
             GameUi.Stretch(title.rectTransform, 48f, 0f, 16f, 0f);
             app.title = title;
 
@@ -200,7 +202,7 @@ namespace Game
             listView.gameObject.SetActive(true);
             threadView.gameObject.SetActive(false);
             backButton.gameObject.SetActive(false);
-            title.text = "ことづて";
+            title.text = AppTitle;
             dirty = true;
         }
 
@@ -452,7 +454,7 @@ namespace Game
                 r.card.anchoredPosition = new Vector2(6f, -(bh - cardH - 6f));
                 r.card.sizeDelta = new Vector2(bw - 12f, cardH);
                 var clip = FindClip(clipId);
-                r.cardText.text = clip != null ? clip.handle + "\n" + clip.caption : "スキマ";
+                r.cardText.text = clip != null ? clip.handle + "\n" + clip.caption : FeedApp.AppTitle;
             }
             r.meta.gameObject.SetActive(!incoming && seen);
             if (!incoming && seen)
@@ -496,7 +498,7 @@ namespace Game
                 var cb = GameUi.Button("Card", r.bubble.transform, skin.round12, GameUi.Hex("#111111"));
                 r.cardButton = cb; r.card = (RectTransform)cb.transform;
                 r.card.anchorMin = r.card.anchorMax = new Vector2(0f, 1f); r.card.pivot = new Vector2(0f, 1f);
-                var mark = GameUi.Text("Mark", r.card, skin.fontBold, 15f, PhoneStyle.SkAccent, TextAlignmentOptions.TopLeft, "スキマ");
+                var mark = GameUi.Text("Mark", r.card, skin.fontBold, 15f, PhoneStyle.SkAccent, TextAlignmentOptions.TopLeft, FeedApp.AppTitle);
                 GameUi.Place(mark.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(60f, 20f));
                 var playIcon = GameUi.Image("Play", r.card, skin.play, PhoneStyle.SkAccent);
                 GameUi.Place(playIcon.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(22f, 22f));
@@ -506,7 +508,7 @@ namespace Game
                 r.cardText.enableWordWrapping = false;
                 var rr = r;
                 cb.onClick.AddListener(() => { if (useMode && rr.clipId != null) phone.OpenClip(rr.clipId); });
-                r.meta = GameUi.Text("Read", r.rt, skin.font, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.BottomRight, "既読");
+                r.meta = GameUi.Text("Read", r.rt, skin.font, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.BottomRight, "Read");
                 rows.Add(r);
             }
             return rows[i];
