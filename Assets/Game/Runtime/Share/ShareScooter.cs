@@ -89,15 +89,25 @@ namespace Game
             get
             {
                 var m = Model; if (m == null) return true;
+                if (Flashing) return true;
                 if (RentedByPlayer) return false;
                 return m.CanRent(vehicleId) != ShareRentResult.Ok;
             }
         }
 
+        string flashText; float flashUntil;
+        /// <summary>Shows a refusal on the scooter's own prompt line for 2 s (the Interactor shows the target's prompt while the player
+        /// looks at it, so a ride-prompt line would stay hidden; review R1 #4). Constant strings only.</summary>
+        public void Flash(string text) { flashText = text; flashUntil = Time.unscaledTime + 2f; }
+        bool Flashing { get { return flashText != null && Time.unscaledTime < flashUntil; } }
+
+        public override bool SnapParking(ref Vector3 origin, ref float heading) { return system != null && system.SnapToSlot(this, ref origin, ref heading); }
+
         public override string Prompt
         {
             get
             {
+                if (Flashing) return flashText;
                 var c = Content; var m = Model;
                 if (m == null) return c.promptInUse;
                 if (RentedByPlayer) return c.promptRide;
@@ -133,7 +143,7 @@ namespace Game
             Refresh(true);
         }
 
-        void OnEnable() { if (system != null && system.Model != null) system.Model.Changed += OnModelChanged; }
+        void OnEnable() { if (system != null && system.Model != null) { system.Model.Changed -= OnModelChanged; system.Model.Changed += OnModelChanged; } }   // review R1 #7
         void OnDisable() { if (system != null && system.Model != null) system.Model.Changed -= OnModelChanged; }
         /// <summary>ShareSystem calls this after it made the model (OnEnable may run before).</summary>
         public void Hook() { if (system != null && system.Model != null) { system.Model.Changed -= OnModelChanged; system.Model.Changed += OnModelChanged; } }
@@ -188,6 +198,7 @@ namespace Game
         void Update()
         {
             bool rented = RentedByPlayer;
+            holdToUse = !rented;                                                             // the hold is for renting; riding the own rental is a press
             bool lamp = rented && ShareSystem.LampHours(GameState.Data.clockMinutes);
             if (lamp != lampState) SetLamp(lamp);
             bool speed = rented && (!pavement || Mathf.Repeat(Time.time, 1f) < 0.5f);       // road: solid; pavement: 1 Hz blink
@@ -217,18 +228,27 @@ namespace Game
                 shownLed = led;
                 if (lockLed != null) lockLed.sharedMaterial = led == 0 ? ledOff : led == 1 ? ledGreen : ledRed;
             }
-            if (!RentedByPlayer && pavement) SetPavement(false);                            // a new rental starts in road mode
+            if (!RentedByPlayer && pavement) pavement = false;                              // a new rental starts in road mode (silently: no beep on loads, R1 #15)
         }
 
         /// <summary>Shows or hides the whole scooter (offline fleet).</summary>
+        Renderer[] bodyRenderers;
+        bool shownState = true, shownKnown;
+
+        /// <summary>Shows or hides the whole scooter (offline fleet). Renderers are collected once, so Sync allocates nothing.</summary>
         public void SetShown(bool shown)
         {
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            if (shownKnown && shown == shownState) return;
+            shownKnown = true; shownState = shown;
+            if (bodyRenderers == null)
             {
-                if (IsRiderPart(r)) continue;
-                if (roadGlow != null && r.gameObject == roadGlow) continue;
-                r.enabled = shown;
+                var all = GetComponentsInChildren<Renderer>(true);
+                int n = 0;
+                for (int i = 0; i < all.Length; i++) if (!IsRiderPart(all[i]) && (roadGlow == null || all[i].gameObject != roadGlow)) n++;
+                bodyRenderers = new Renderer[n]; n = 0;
+                for (int i = 0; i < all.Length; i++) if (!IsRiderPart(all[i]) && (roadGlow == null || all[i].gameObject != roadGlow)) bodyRenderers[n++] = all[i];
             }
+            for (int i = 0; i < bodyRenderers.Length; i++) if (bodyRenderers[i] != null) bodyRenderers[i].enabled = shown;
             for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = shown && !Ridden;
         }
 

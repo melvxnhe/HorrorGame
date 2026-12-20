@@ -185,9 +185,15 @@ namespace Game
                 if (z != null && z.Contains(origin + Vector3.up * 0.5f)) origin = z.NearestOutside(origin, 1.2f);
             }
             // park with the front-wheel probe outside every no-ride zone, so the next ride does not stop at once (review R1 #2)
-            origin = PushBack(origin, hfwd, ignoreB);
-            bool parked = RideParking.Find(ref origin, heading, transform, ignoreB);
-            origin = PushBack(origin, hfwd, ignoreB);
+            float parkHeading = heading;
+            bool parked = bike != null && bike.SnapParking(ref origin, ref parkHeading);   // a free port slot (rental scooter, SC-5)
+            if (parked) heading = parkHeading;
+            else
+            {
+                origin = PushBack(origin, hfwd, ignoreB);
+                parked = RideParking.Find(ref origin, heading, transform, ignoreB);
+                origin = PushBack(origin, hfwd, ignoreB);
+            }
             if (!parked && !force) return c.promptCantPark;
             Vector3 fwd = Quaternion.Euler(0f, heading, 0f) * Vector3.forward, right = Quaternion.Euler(0f, heading, 0f) * Vector3.right;
             Vector3 seat = origin - fwd * prof.seatBack;
@@ -403,7 +409,7 @@ namespace Game
             }
             if (!moveOk) { pedal = 0f; brake = 1f; }                             // movement blocked (console, a modal): brake to a stop (R2 #8)
             if (bike != null && !bike.CanDrive) pedal = 0f;                      // empty battery: no drive, rolling and brakes still work (SC-4)
-            if (moveOk && !useScripted && bike != null && GameInput.RideMode != null && GameInput.RideMode.WasPressedThisFrame())
+            if (moveOk && !useScripted && !phoneUp && bike != null && GameInput.RideMode != null && GameInput.RideMode.WasPressedThisFrame())
                 bike.ToggleMode(Mathf.Abs(v) < 0.05f);                           // scooter pavement mode, only while stopped (SC-3)
             if (prof.Throttle) hard = false;
             if (phoneUp && pedal > 0.1f && root != null) { root.SetPhone(PhoneState.Down); phoneUp = false; }     // pedalling puts the phone away
@@ -604,7 +610,7 @@ namespace Game
         {
             var p = BikeContent.Current.Profile(id);
             var ob = OwnBike; if (ob != null) ob.profileId = p.id;
-            if (Active) { prof = p; player.SetRideController(prof); }
+            if (Active) { prof = p; player.SetRideController(prof); NoRideZone.Motor = prof.Throttle; }
         }
     }
 }

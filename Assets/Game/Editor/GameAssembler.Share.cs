@@ -39,12 +39,17 @@ namespace Game.EditorTools
                 {
                     var s = port.slots[i];
                     if (s.position.y < -5f || s.position.y > 15f) grounded = false;
-                    var w = RideParking.Check(s.position, s.eulerAngles.y, c.player != null ? c.player.transform : null, null);
-                    if (w != null && why == null) why = "slot " + i + ": " + w;
+                    // the slot itself is claimed by SnapParking (no general parking search there); what matters is that the scooter's
+                    // box fits: nothing solid but the port's own rail inside 0.5 x 1.3 m around the slot
+                    var hits = Physics.OverlapBox(s.position + Vector3.up * 0.6f, new Vector3(0.25f, 0.45f, 0.6f), s.rotation, ~0, QueryTriggerInteraction.Ignore);
+                    foreach (var h in hits) if (!h.transform.IsChildOf(port.transform) && h.GetComponentInParent<RideVehicle>() == null && !(h is CharacterController)) { if (why == null) why = "slot " + i + ": " + h.name; }
                 }
                 c.Check("share: port " + port.portId + " slots on the ground (" + port.SlotCount + ")", grounded && port.SlotCount == def.slots, port.slots.Length > 0 ? port.slots[0].position.ToString("0.00") : "-");
-                c.Check("share: port " + port.portId + " outside every no-ride zone", !NoRideZone.NoRideAt(port.transform.position + Vector3.up * 0.5f), port.transform.position.ToString("0.00"));
-                if (why != null) c.Warn("share: port " + port.portId + " parking check: " + why);
+                bool mw = NoRideZone.Motor; NoRideZone.Motor = true;                     // scooter-only zones count here (review R1 #11)
+                bool inZone = NoRideZone.NoRideAt(port.transform.position + Vector3.up * 0.5f);
+                NoRideZone.Motor = mw;
+                c.Check("share: port " + port.portId + " outside every no-ride zone", !inZone, port.transform.position.ToString("0.00"));
+                c.Check("share: port " + port.portId + " slots free of world colliders", why == null, why ?? "ok");
             }
             int docked = 0; foreach (var s in sys.scooters) { var v = sys.Model.Vehicle(s.vehicleId); if (v != null && v.slot >= 0) docked++; }
             int stock = 0; foreach (var p in content.ports) if (!p.listOnly) stock += Mathf.Min(p.stock, p.slots);
@@ -279,13 +284,24 @@ namespace Game.EditorTools
             if (gm != null) gl.transform.localScale = new Vector3(0.5f, 1f, 0.55f);
             else { gm = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); gl.transform.rotation = root.transform.rotation * Quaternion.Euler(90f, 0f, 0f); gl.transform.localScale = new Vector3(1.4f, 2.2f, 1f); }
             gl.AddComponent<MeshFilter>().sharedMesh = gm;
-            var gr = gl.AddComponent<MeshRenderer>(); gr.sharedMaterial = GlowMat();
+            var gr = gl.AddComponent<MeshRenderer>(); gr.sharedMaterial = ShareGlowMat();
             gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; gr.receiveShadows = false;
             gr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; gr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             gl.SetActive(false);
             s.roadGlow = gl;
             foreach (var r in riderParts) if (r != null) r.enabled = false;
             return s;
+        }
+
+        static Material ShareGlowMat()
+        {
+            string path = ShareMatDir + "/SH_RoadGlow.mat";
+            var sh = Shader.Find("Legacy Shaders/Particles/Additive");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh; m.SetColor("_TintColor", new Color(0.5f, 0.47f, 0.4f, 0.11f)); m.enableInstancing = true;   // the bike's glow (BK-4)
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material LensOnShare(Material off)

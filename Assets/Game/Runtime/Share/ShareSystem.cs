@@ -31,7 +31,8 @@ namespace Game
         /// <summary>The port the rented scooter stands in a free slot of (parked, not ridden), or empty.</summary>
         public string ReturnPort { get { return slotPort; } }
         public int ReturnSlot { get { return slotIndex; } }
-        public bool CanReturnNow { get { return Model != null && Model.HasRental && !string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex) && !RentalRidden; } }
+        /// <summary>The rental can end now: parked in a free slot, or stranded with an empty battery (ends where it stands, review R1 #2).</summary>
+        public bool CanReturnNow { get { return Model != null && Model.HasRental && !RentalRidden && ((!string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex)) || Model.Stranded); } }
         public bool RentalRidden { get { var s = RentalScooter; return s != null && s.Ridden; } }
         public ShareScooter RentalScooter { get { return Model != null ? Scooter(Model.Data.rentalVehicle) : null; } }
 
@@ -111,7 +112,10 @@ namespace Game
 
         /// <summary>Puts every scooter where the model says (docked at its slot pose, free-standing at its pose, offline hidden);
         /// the ridden one stays with the rider. Refreshes the port LEDs.</summary>
-        public void Sync()
+        public void Sync() { Sync(true); }
+
+        /// <summary>placeRental = false keeps the rented scooter where it stands (model changes during play); loads place it.</summary>
+        public void Sync(bool placeRental)
         {
             if (Model == null) return;
             for (int i = 0; i < scooters.Length; i++)
@@ -121,6 +125,7 @@ namespace Game
                 if (v == null || v.offline) { if (s.Ridden && s.Rider != null) s.Rider.ForceDismount(null, true); s.SetShown(false); continue; }
                 s.SetShown(true);
                 if (s.Ridden) continue;
+                if (!placeRental && v.id == Model.Data.rentalVehicle) { s.Refresh(false); continue; }
                 if (v.slot >= 0)
                 {
                     var port = Port(v.port);
@@ -133,10 +138,9 @@ namespace Game
             UpdateSlot();
         }
 
-        void OnModelChanged()
-        {
-            for (int i = 0; i < ports.Length; i++) if (ports[i] != null) ports[i].Refresh(Model);
-        }
+        /// <summary>Story setters (stock, blocked slots) and returns move scooters: the world follows the model (review R1 #3).
+        /// Sync has no allocation (renderers are cached per scooter).</summary>
+        void OnModelChanged() { Sync(false); }
 
         void Update()
         {
@@ -169,25 +173,26 @@ namespace Game
         {
             if (Model == null || s == null) return;
             var rider = who != null && who.player != null ? who.player.GetComponent<BikeRider>() : PlayerRider();
-            if (s.RentedByPlayer) { Mount(s, rider); return; }
+            // getting on must be possible before the meter starts (review R1 #4)
+            string why = rider != null ? rider.CanMount(s) : "no rider";
+            if (why != null) { s.Flash(MountLine(why)); return; }
+            if (s.RentedByPlayer) { rider.Mount(s, false); return; }
             var r = Model.CanRent(s.vehicleId);
             if (r == ShareRentResult.Ok) r = Model.Rent(s.vehicleId, Now, GameState.ClockText());
             s.NoteRent(r);
-            if (r != ShareRentResult.Ok)
-            {
-                if (rider != null) rider.ShowLine(LineFor(r), 2f);
-                return;
-            }
+            if (r != ShareRentResult.Ok) { s.Flash(LineFor(r)); return; }
             s.Refresh(true);
-            Mount(s, rider);
+            rider.Mount(s, false);
         }
 
-        void Mount(ShareScooter s, BikeRider rider)
+        string MountLine(string why)
         {
-            if (rider == null) return;
-            string why = rider.CanMount(s);
-            if (why != null) { if (why == "phone" || why == "no room" || why == "zone") rider.ShowLine(why == "zone" ? Content.promptStopped : BikeContent.Current.promptNoRoom, 2f); return; }
-            rider.Mount(s, false);
+            switch (why)
+            {
+                case "zone": return BikeContent.Current.promptNoRide;
+                case "busy": return Content.promptBusy;
+                default: return BikeContent.Current.promptNoRoom;      // no room, crouched, phone up: the plain refusal
+            }
         }
 
         public string LineFor(ShareRentResult r)
@@ -223,12 +228,31 @@ namespace Game
             UpdateSlot();
             if (!string.IsNullOrEmpty(slotPort))
             {
-                var port = Port(slotPort);
-                if (port != null && port.slots[slotIndex] != null) s.Park(port.slots[slotIndex].position, port.slots[slotIndex].eulerAngles.y);   // snap into the slot
-                Model.ParkRental(s.transform.position, s.Yaw);
                 var rider = PlayerRider(); if (rider != null) rider.ShowLine(Content.promptInSlot, 3f);
             }
             Model.SetTemporaryStop(true);
+        }
+
+        /// <summary>Getting off the rental (BikeRider.Dismount through ShareScooter.SnapParking): a free slot within snapRadius whose yaw
+        /// is within slotYawTolerance of the heading takes the scooter exactly (review R1 #1). False = park as usual.</summary>
+        public bool SnapToSlot(ShareScooter s, ref Vector3 origin, ref float heading)
+        {
+            if (Model == null || s == null || !s.RentedByPlayer) return false;
+            float best = Content.snapRadius * Content.snapRadius; SharePort bp = null; int bk = -1;
+            for (int i = 0; i < ports.Length; i++)
+            {
+                var p = ports[i]; if (p == null) continue;
+                for (int k = 0; k < p.SlotCount; k++)
+                {
+                    var t = p.slots[k]; if (t == null || !Model.SlotFree(p.portId, k)) continue;
+                    if (Mathf.Abs(Mathf.DeltaAngle(t.eulerAngles.y, heading)) > Content.slotYawTolerance) continue;
+                    Vector3 d = t.position - origin; d.y = 0f;
+                    if (d.sqrMagnitude < best) { best = d.sqrMagnitude; bp = p; bk = k; }
+                }
+            }
+            if (bp == null) return false;
+            origin = bp.slots[bk].position; heading = bp.slots[bk].eulerAngles.y;
+            return true;
         }
 
         /// <summary>Which free slot the parked rental stands in (or none).</summary>
@@ -258,7 +282,9 @@ namespace Game
         {
             if (!CanReturnNow) return null;
             var s = RentalScooter;
-            var rc = Model.Return(slotPort, slotIndex, Now, GameState.ClockText(), photo);
+            var rc = !string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex)
+                ? Model.Return(slotPort, slotIndex, Now, GameState.ClockText(), photo)
+                : Model.EndStranded(Now, GameState.ClockText(), photo);
             SetSlot("", -1);
             if (s != null) s.SetPavement(false);
             Sync();

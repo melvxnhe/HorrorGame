@@ -98,7 +98,7 @@ namespace Game
             return null;
         }
 
-        /// <summary>Scooters free to rent at a port (docked, not the rental, not reserved by the player for later, battery >= minRentBattery when minBattery).</summary>
+        /// <summary>Scooters docked at a port (not the rental); with needBattery only those with battery >= minRentBattery.</summary>
         public int FreeVehicles(string portId, bool needBattery = true)
         {
             int n = 0; var vs = Data.vehicles;
@@ -194,7 +194,7 @@ namespace Game
             Data.rentalFromPort = v.port;
             Data.rentalStartClock = clock ?? "";
             v.port = ""; v.slot = -1;
-            if (Data.reservedVehicle == vehicleId) { Data.reservedVehicle = ""; Data.reservedUntil = 0; }
+            Data.reservedVehicle = ""; Data.reservedUntil = 0;                              // renting ends any reservation (review R1 #8)
             var h = RideStarted; if (h != null) h(vehicleId);
             RaiseChanged();
             return ShareRentResult.Ok;
@@ -239,10 +239,48 @@ namespace Game
         /// <summary>Battery bars on the display (0..4).</summary>
         public static int Bars(float battery) { return battery <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(battery * 4f - 1e-4f), 1, 4); }
 
-        /// <summary>Per frame: reservation expiry.</summary>
+        /// <summary>Per frame: reservation expiry, and docked scooters charge (chargePerMinute of play time; SC-11).</summary>
         public void Tick(double now)
         {
             if (!string.IsNullOrEmpty(Data.reservedVehicle) && now >= Data.reservedUntil) CancelReservation();
+            double dt = lastTick < 0 || now < lastTick ? 0 : now - lastTick;
+            lastTick = now;
+            if (dt <= 0 || content.chargePerMinute <= 0f) return;
+            float add = (float)(dt / 60.0) * content.chargePerMinute;
+            bool changed = false; var vs = Data.vehicles;
+            for (int i = 0; i < vs.Count; i++)
+            {
+                var v = vs[i];
+                if (v.offline || v.slot < 0 || v.battery >= 1f) continue;
+                int before = Bars(v.battery);
+                v.battery = Mathf.Min(1f, v.battery + add);
+                if (Bars(v.battery) != before) changed = true;
+            }
+            if (changed) RaiseChanged();
+        }
+        double lastTick = -1;
+
+        /// <summary>The rental's battery is empty: it cannot be ridden to a port (review R1 #2).</summary>
+        public bool Stranded { get { var v = Rental; return v != null && v.battery <= 0f; } }
+
+        /// <summary>Ends a stranded rental where it stands: the operator collects the scooter (offline), receipt to "pickup".</summary>
+        public ShareReceipt EndStranded(double now, string clock, bool photo)
+        {
+            if (!Stranded) return null;
+            var v = Rental;
+            float min = Minutes(now);
+            var rc = new ShareReceipt
+            {
+                number = ++Data.receiptCounter, vehicle = v.id, fromPort = Data.rentalFromPort, toPort = "pickup",
+                startClock = Data.rentalStartClock, endClock = clock ?? "", minutes = min, meters = Data.rentalMeters, yen = Fare(min), photo = photo
+            };
+            v.port = ""; v.slot = -1; v.offline = true;
+            Data.rentalVehicle = ""; Data.temporaryStop = false; Data.rentalMeters = 0f; Data.riding = false;
+            Data.receipts.Insert(0, rc);
+            while (Data.receipts.Count > Mathf.Max(1, content.receiptsKept)) Data.receipts.RemoveAt(Data.receipts.Count - 1);
+            var h = RideEnded; if (h != null) h(rc);
+            RaiseChanged();
+            return rc;
         }
 
         /// <summary>Minutes on the meter now.</summary>

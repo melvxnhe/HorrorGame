@@ -1,7 +1,8 @@
 // PhoneUiBuilder.cs  -  builds the phone's uGUI hierarchy from code (PLAN C3). Called in edit mode by
 // Game.EditorTools.GameAssembler.StepPhone (the result is saved in the scene) and, as a fallback, at run time when a scene
 // has a PhoneController without its objects. Our own plain design (RP R2): a dark rounded body, no notch, no brand, a status
-// bar (in-game time, invented carrier, signal bars, battery %), the app area and a dock with three lettermark icons.
+// bar (in-game time, invented carrier, signal bars, battery %), the app area and a dock with four lettermark icons (the 4th, の,
+// is the のりば scooter-rental app, Design/Scooter/BUILD_PROMPT.md 7).
 // Canvas: Screen Space - Overlay (crisp, CLAUDE.md UI table), CanvasScaler 1920 x 1080 matched on height, sorting order 30, above
 // the HUD and the notification banner (order 20); the banner is only shown while the phone is down, so they never overlap.
 // Nested canvases on the status bar and on each app, so a changing clock or a new bubble does not rebuild the whole phone.
@@ -27,6 +28,12 @@ namespace Game
         public static readonly Color SkAccent = GameUi.Hex("#FFB000"), SkBg = Color.black, SkText = Color.white, SkSoft = GameUi.Hex("#C9C9C9");
         // みちしるべ
         public static readonly Color MapAccent = GameUi.Hex("#2D7FF9"), MapCard = Color.white, MapCardText = GameUi.Hex("#2B2B2B"), MapSoft = GameUi.Hex("#6B6B6B");
+        // のりば (accent = share.json "accent", violet; ShareContent.Current.Accent at build time)
+        public static readonly Color ShareBg = GameUi.Hex("#F4F2F8"), ShareCard = Color.white, ShareText = GameUi.Hex("#26232E"),
+            ShareSoft = GameUi.Hex("#6E6A78"), ShareWarn = GameUi.Hex("#B4441C");
+        /// <summary>Dock icons: how many and the x of icon i (centre, UI units from the left of the screen area).</summary>
+        public const int DockApps = 4;
+        public static float DockX(int i) { return (Width - 2f * Bezel) * (2f * i + 1f) / (2f * DockApps); }
     }
 
     public static class PhoneUiBuilder
@@ -83,10 +90,12 @@ namespace Game
             var msg = BuildApp<MessengerApp>(appsRt, "Messenger", "messages", "ことづて");
             var feed = BuildApp<FeedApp>(appsRt, "Feed", "feed", "スキマ");
             var map = BuildApp<MapApp>(appsRt, "Map", "map", "みちしるべ");
+            var share = BuildApp<ShareApp>(appsRt, "Share", ShareApp.AppId, ShareContent.Current.appLabel);
             MessengerApp.BuildUi(msg, skin);
             FeedApp.BuildUi(feed, skin);
             MapApp.BuildUi(map, skin);
-            pc.apps = new PhoneApp[] { msg, feed, map };
+            ShareApp.BuildUi(share, skin);
+            pc.apps = new PhoneApp[] { msg, feed, map, share };              // index 3 = key 4 (GameInput.App4)
 
             // ---- status bar (own canvas: the clock changes every minute)
             var sb = GameUi.TopStrip(GameUi.Rect("StatusBar", scr), 0f, PhoneStyle.StatusH);
@@ -118,23 +127,24 @@ namespace Game
             GameUi.Place(carrier.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-144f, 0f), new Vector2(90f, 24f));
             pc.carrierText = carrier;
 
-            // ---- dock with lettermark icons (our own marks: こ / ス / み)
+            // ---- dock with lettermark icons (our own marks: こ / ス / み / の), four evenly spaced
             var dock = GameUi.BottomStrip(GameUi.Rect("Dock", scr), 0f, PhoneStyle.DockH);
             var dockBg = GameUi.Image("Bg", dock, null, PhoneStyle.DockBg); GameUi.Stretch(dockBg.rectTransform);
-            string[] letters = { "こ", "ス", "み" };
-            Color[] bg = { PhoneStyle.MsgAccent, Color.black, PhoneStyle.MapAccent };
-            Color[] fg = { Color.white, PhoneStyle.SkAccent, Color.white };
-            var buttons = new Button[3]; var icons = new Image[3];
-            float sw = PhoneStyle.Width - 2 * PhoneStyle.Bezel;
-            for (int i = 0; i < 3; i++)
+            var sc = ShareContent.Current;
+            string[] letters = { "こ", "ス", "み", string.IsNullOrEmpty(sc.appLetter) ? "の" : sc.appLetter };
+            Color[] bg = { PhoneStyle.MsgAccent, Color.black, PhoneStyle.MapAccent, sc.Accent };
+            Color[] fg = { Color.white, PhoneStyle.SkAccent, Color.white, Color.white };
+            int n = PhoneStyle.DockApps;
+            var buttons = new Button[n]; var icons = new Image[n];
+            for (int i = 0; i < n; i++)
             {
                 var btn = GameUi.Button("App" + (i + 1), dock, skin.round12, bg[i]);
-                GameUi.Place((RectTransform)btn.transform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sw * (i + 1) / 4f, 6f), new Vector2(44f, 44f));
+                GameUi.Place((RectTransform)btn.transform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(PhoneStyle.DockX(i), 6f), new Vector2(44f, 44f));
                 if (i == 1) { var ring = GameUi.Image("Ring", btn.transform, skin.round12, new Color(1f, 0.69f, 0f, 0.6f)); GameUi.Stretch(ring.rectTransform, -2f, -2f, -2f, -2f); ring.transform.SetAsFirstSibling(); }
                 var lt = GameUi.Text("Letter", btn.transform, skin.fontBold, 24f, fg[i], TextAlignmentOptions.Center, letters[i]);
                 GameUi.Stretch(lt.rectTransform);
                 var key = GameUi.Text("Key", dock, skin.font, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Bottom, (i + 1).ToString());
-                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(sw * (i + 1) / 4f, 1f), new Vector2(30f, 18f));
+                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 1f), new Vector2(30f, 18f));
                 buttons[i] = btn; icons[i] = btn.GetComponent<Image>();
             }
             var badge = GameUi.Image("Badge", buttons[0].transform, skin.circle, PhoneStyle.MsgBadge);

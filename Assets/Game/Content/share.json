@@ -37,9 +37,9 @@
         { "id": "hall_forecourt", "kind": "noride", "height": 8.0, "reason": "", "motorOnly": true,
           "outline": [281.13, -16.33, 320.45, 11.2, 326.73, 2.24, 287.41, -25.3] }
     ],
-    "drainPerKm": 0.025, "lowBattery": 0.10, "lowCapSpeed": 1.0, "minRentBattery": 0.05,
+    "drainPerKm": 0.025, "lowBattery": 0.10, "lowCapSpeed": 1.0, "minRentBattery": 0.05, "chargePerMinute": 0.01,
     "fareYen": 200, "fareBlockMinutes": 15, "capYen": 4000, "capHours": 12, "reserveMinutes": 30, "receiptsKept": 5,
-    "portRadius": 6.0, "slotRadius": 0.45, "slotYawTolerance": 40.0,
+    "portRadius": 6.0, "slotRadius": 0.45, "snapRadius": 0.9, "slotYawTolerance": 40.0,
     "quiz": [
         { "q": "How fast may this scooter go on the road?", "a": ["20 km/h", "30 km/h", "As fast as traffic"], "correct": 0 },
         { "q": "Where may you ride in pavement mode (6 km/h, green lamp blinking)?", "a": ["Anywhere on the pavement", "Only on pavements signed for bicycles", "In pedestrian zones"], "correct": 1 },

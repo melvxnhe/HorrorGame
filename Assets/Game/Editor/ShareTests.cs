@@ -53,7 +53,7 @@ namespace Game.EditorTools
             }
             finally
             {
-                GameSettings.Current.shareQuiz = quiz0; ShareModel.QuizRequired = quiz0;
+                GameSettings.Current.shareQuiz = quiz0; ShareModel.QuizRequired = quiz0; NoRideZone.Motor = false;
                 SetStatic(typeof(GameRoot), "I", null); SetStatic(typeof(SaveSystem), "Instance", null);
                 GameState.NewGame("evening", 18 * 60 + 40);
             }
@@ -169,6 +169,14 @@ namespace Game.EditorTools
             var m2 = new ShareModel(c, JsonUtility.FromJson<ShareSave>(json));
             Check("model: save round trip keeps rental, receipts, sign-up, dock", m2.HasRental && m2.Data.rentalVehicle == a1 && m2.Data.receipts.Count == 5 && m2.SignedUp
                 && m2.Docked("port_c", 1) != null && m2.FreeVehicles("port_b", false) == 0, m2.Data.rentalVehicle);
+            // charging and the stranded end (review R1 #2)
+            var m4 = new ShareModel(c); m4.SignUp(true);
+            string c0 = m4.Docked("port_c", 0).id; float cb = m4.Vehicle(c0).battery;
+            m4.Tick(0.0); m4.Tick(600.0);
+            Check("model: docked scooters charge 1 %/min (10 min = +10 %)", Near(m4.Vehicle(c0).battery - cb, 0.10f, 0.002f), (m4.Vehicle(c0).battery - cb).ToString("0.000"));
+            m4.Rent(c0, 700.0, "19:00"); m4.SetBattery(c0, 0f);
+            var st = m4.EndStranded(700.0 + 5 * 60, "19:05", false);
+            Check("model: an empty battery ends the ride where it stands (operator pickup, scooter offline)", st != null && st.toPort == "pickup" && !m4.HasRental && m4.Vehicle(c0).offline && st.yen == 200, st != null ? st.toPort : "null");
             var m3 = new ShareModel(c); m3.Adopt(new ShareSave());
             Check("model: an unplaced save (older file) gives the start stock", m3.FreeVehicles("port_a", false) == 3 && !m3.HasRental, m3.FreeVehicles("port_a", false));
         }
@@ -210,7 +218,8 @@ namespace Game.EditorTools
             var pc = c.Port("port_c"); pc.x = -20f; pc.z = 30f; pc.yaw = 0f;
             c.zones.Clear();
             var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.ShareJsonPath);
-            var sys = GameAssembler.BuildShare(b.rig.game.transform, ta, c, null);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(GameAssembler.ShareModelPath);   // the scenes' materials, not the stand-in's (R1 #13)
+            var sys = GameAssembler.BuildShare(b.rig.game.transform, ta, c, model);
             sys.HookSaves(); sys.HookReset();
             Physics.SyncTransforms();
             return sys;
@@ -298,11 +307,11 @@ namespace Game.EditorTools
             int free = m.FirstFreeSlot("port_a");
             r.ForceDismount(null, true);
             var slot = port.slots[free];
-            s.Park(slot.position + slot.forward * 0.2f, slot.eulerAngles.y); Physics.SyncTransforms();
+            s.Park(slot.position - slot.forward * 0.5f + slot.right * 0.3f, slot.eulerAngles.y + 12f); Physics.SyncTransforms();   // off the axis (R1 #1)
             r.Mount(s, true);
             why = r.TryDismount();
             for (int i = 0; i < 40; i++) p.Tick(0.02f);
-            Check("return: getting off in a free slot snaps it in and allows the return", sys.CanReturnNow && sys.ReturnPort == "port_a" && sys.ReturnSlot == free
+            Check("return: getting off near a free slot (0.58 m off, 12 deg) snaps it in and allows the return", sys.CanReturnNow && sys.ReturnPort == "port_a" && sys.ReturnSlot == free
                 && (s.transform.position - slot.position).magnitude < 0.01f, (why ?? "ok") + " " + sys.ReturnPort + " " + sys.ReturnSlot + " " + (s.transform.position - slot.position).magnitude.ToString("0.00"));
             int rcBefore = m.Data.receipts.Count;
             GameState.Data.playSeconds += 20 * 60;
@@ -322,6 +331,19 @@ namespace Game.EditorTools
             r.ForceDismount(null, true);
             GameState.NewGame("evening", 18 * 60 + 40);
             Check("new game: start stock again, no rental, not signed up", !m.HasRental && !m.Data.signedUp && m.FreeVehicles("port_a", false) == 3, m.FreeVehicles("port_a", false));
+            // story setter: the world follows the model (review R1 #3)
+            var hiddenBefore = 0; foreach (var x in sys.scooters) if (x.Hidden) hiddenBefore++;
+            m.SetStock("port_c", 3);
+            int shown = 0; foreach (var x in sys.scooters) { var v = m.Vehicle(x.vehicleId); if (v.port == "port_c" && v.slot >= 0 && x.solid[0].enabled && (x.transform.position - sys.Port("port_c").slots[v.slot].position).magnitude < 0.01f) shown++; }
+            Check("story: SetStock puts visible scooters into the slots", shown == 3, shown + " of 3 (hidden before " + hiddenBefore + ")");
+            // a refused mount does not start the meter (review R1 #4)
+            var s3 = sys.Scooter(m.Docked("port_c", 0).id);
+            m.SignUp(true);
+            p.Teleport(s3.transform.position - s3.transform.right * 0.9f, 0f, 0f);
+            b.rig.game.SetPhone(PhoneState.InHand);
+            s3.Interact(b.rig.it);
+            b.rig.game.SetPhone(PhoneState.Down);
+            Check("rent: refused to get on (phone up) = no rental, the reason on the scooter's prompt", !m.HasRental && !r.Active && s3.Locked, s3.Prompt);
             r.useScripted = false;
         }
     }

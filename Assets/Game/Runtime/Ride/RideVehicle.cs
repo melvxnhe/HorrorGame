@@ -27,6 +27,9 @@ namespace Game
         /// <summary>The Ride map's Mode key: switch a mode (scooter pavement mode). stopped = the rider stands still. Returns true when
         /// something changed.</summary>
         public virtual bool ToggleMode(bool stopped) { return false; }
+        /// <summary>Getting off: a vehicle may claim its own parking pose (the rental scooter snaps into a free port slot). True = use
+        /// origin / heading as they are now and skip the general parking search.</summary>
+        public virtual bool SnapParking(ref Vector3 origin, ref float heading) { return false; }
         /// <summary>The horn / bell key while this vehicle is ridden (sound is the vehicle's own audio).</summary>
         public virtual bool HasBell { get { return true; } }
 

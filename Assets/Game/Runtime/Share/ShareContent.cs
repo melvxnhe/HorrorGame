@@ -41,9 +41,9 @@ namespace Game
         public List<SharePortDef> ports = new List<SharePortDef>();
         public List<ShareFleetDef> fleet = new List<ShareFleetDef>();
         public List<RideZone> zones = new List<RideZone>();
-        public float drainPerKm = 0.025f, lowBattery = 0.10f, lowCapSpeed = 1.0f, minRentBattery = 0.05f;
+        public float drainPerKm = 0.025f, lowBattery = 0.10f, lowCapSpeed = 1.0f, minRentBattery = 0.05f, chargePerMinute = 0.01f;
         public int fareYen = 200, fareBlockMinutes = 15, capYen = 4000, capHours = 12, reserveMinutes = 30, receiptsKept = 5;
-        public float portRadius = 6f, slotRadius = 0.45f, slotYawTolerance = 40f;
+        public float portRadius = 6f, slotRadius = 0.45f, snapRadius = 0.9f, slotYawTolerance = 40f;
         public List<ShareQuizQuestion> quiz = new List<ShareQuizQuestion>();
         public string promptRent = "Rent", promptRide = "Ride", promptInUse = "In use", promptEmpty = "Battery empty",
             promptSignUp = "Sign up in のりば first", promptUnlockFailed = "Couldn't unlock", promptBusy = "You already have a ride",
