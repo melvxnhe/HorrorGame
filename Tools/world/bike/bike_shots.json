@@ -1,0 +1,57 @@
+[
+ {
+  "set": "bike",
+  "name": "bike_side",
+  "pos": [
+   34.49,
+   1.45,
+   76.22
+  ],
+  "yaw": -53.3,
+  "pitch": 22
+ },
+ {
+  "set": "bike",
+  "name": "bike_front",
+  "pos": [
+   35.01,
+   1.45,
+   78.89
+  ],
+  "yaw": -120.0,
+  "pitch": 22
+ },
+ {
+  "set": "bike",
+  "name": "bike_left",
+  "pos": [
+   31.05,
+   1.45,
+   79.03
+  ],
+  "yaw": 131.8,
+  "pitch": 22
+ },
+ {
+  "set": "bike",
+  "name": "bike_saddle_view",
+  "pos": [
+   32.59,
+   1.54,
+   77.46
+  ],
+  "yaw": 47.0,
+  "pitch": 30
+ },
+ {
+  "set": "bike",
+  "name": "bike_saddle_ahead",
+  "pos": [
+   32.59,
+   1.54,
+   77.46
+  ],
+  "yaw": 47.0,
+  "pitch": 8
+ }
+]
