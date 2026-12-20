@@ -26,6 +26,8 @@ namespace Game
         public LayerMask mask = ~(1 << 2);           // everything but Ignore Raycast
         [Header("Hold (RP R5.3)")]
         public float holdSeconds = 0.6f;
+        /// <summary>When set, only interactables under this transform count (the car cabin while seated, Design/CarRides 6.5).</summary>
+        [System.NonSerialized] public Transform restrictTo;
 
         static readonly RaycastHit[] hits = new RaycastHit[24];
         readonly Dictionary<Collider, Interactable> lookup = new Dictionary<Collider, Interactable>();
@@ -46,6 +48,8 @@ namespace Game
             ridePrompt = text; rideWithKey = withKey; rideLine = null; rideKey = null;
         }
         string ridePrompt, rideLine, rideKey; bool rideWithKey;
+        /// <summary>The ride prompt set now (null: none). A director clears the slot only while it still holds its own prompt.</summary>
+        public string RidePrompt { get { return ridePrompt; } }
 
         void Awake()
         {
@@ -76,15 +80,23 @@ namespace Game
                 var c = hits[i].collider;
                 if (c == null || c.transform == self || c.transform.IsChildOf(self)) continue;
                 var it = Lookup(c);
+                if (it != null && restrictTo != null && !it.transform.IsChildOf(restrictTo)) it = null;
                 if (it != null && it.CanInteract) return it;
                 if (!c.isTrigger) return null;                          // something solid in front
             }
             return null;
         }
 
+        /// <summary>Interactables were added at run time to colliders that may already be cached as "nothing" (the taxi and bus
+        /// hotspots on pooled traffic bodies, Design/Transit RUNTIME_CONTRACT "Game side"): every Interactor drops its cache once.</summary>
+        public static void InvalidateLookups() { lookupRevision++; }
+        static int lookupRevision;
+        int seenRevision;
+
         Interactable Lookup(Collider c)
         {
             Interactable it;
+            if (seenRevision != lookupRevision) { seenRevision = lookupRevision; lookup.Clear(); }
             if (!lookup.TryGetValue(c, out it)) { it = c.GetComponentInParent<Interactable>(); lookup[c] = it; }
             return it;
         }

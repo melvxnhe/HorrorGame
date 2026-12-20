@@ -413,7 +413,7 @@ namespace Game
                 if (ritual) return false;
                 var r = GameRoot.I;
                 if (RideInProgress) return false;                                      // train ride: no saving on a train (R review R1 #4)
-                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal);
+                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal && !r.InCar && !r.CarTransition);   // no save in a car (Design/CarRides 6.5)
             }
         }
 

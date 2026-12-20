@@ -380,6 +380,54 @@ Captures:
 - H31: playtest (PLAYTEST.md).
 - Deferred follow-ups: see M5.md "Open".
 
+## Phase R (rail: riding the Tobu train)
+
+Started 2026-12-20 on branch `claude/project-thread-3lpd7r`. Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation". The player walks from the town into 岩槻 station, pays with an IC card, rides the Tobu Urban Park Line one stop to 東岩槻 and back.
+
+Where to read more:
+
+- Build prompt (defaults picked for Melvin's open choices in section 2): `Design/Train/BUILD_PROMPT.md`. Team plan: `TEAM.md`. Shared coordinates: `CONTRACT.md` and `RailLayout.cs`. Signs and sounds: `SOUNDS.md`.
+- Reviews: `Design/Train/reviews/` (R1 code, R1 flow, R1 answers, R2). Story hooks: `Design/Train/STORY_HOOKS.md`.
+- Decisions: DECISIONS R-1 to R-24 (R-24: no riding into the station, added when the travel PRs were combined). Human items: H41 to H43.
+- Research notes and the plan doc: `/mnt/project-files/travel/train/`.
+
+### What exists
+
+- **Scenes** (all generated, `Assets/Iwatsuki/Scenes/Station/`): `Iwatsuki_Station_Evening/Night`, `Higashi_Station_Evening/Night`, `Train_Interior_Evening/Night`. Keys `st_<station>_<time>` and `train_<time>` (`GameScenes`); the day town maps to the evening rail scenes (R-6).
+- **Data and money** (`Assets/Game/Runtime/Rail/`): `RailNames` (line, km, fares, which types stop where), `RailTimetable` (reads the shared `iwatsuki_trains.json`; service day from 04:00), `IcCard` (balance, entry, exit, charge, adjust; save section `rail`), placeholder money 1,240 yen card / 3,000 yen cash (R-2).
+- **Station devices**: `TicketGate` + `GateReader`, `FareMachine` (charge / adjust), `StaffWindow`, `DepartureBoard`, `BenchWait`, `PlatformTrain` (timetabled trains with doors, melody, announcements), `RailStation` (per-scene station facts, track-bed rescue), `TaxiStand` (東岩槻).
+- **The ride** (`RideController`, R-11): pull-out in the station (14 s, locked to the car), cruise in the carriage scene (scenery strips, LCD, cabin sound, free walking), pull-in at the destination. Passed stops (七里, 豊春, 春日部 for expresses) show a card and bring the player back (R-10). No autosave during a ride (R-18).
+- **Scene travel**: `RailTravel` (one fade, one load, save captured in memory), `RailSpawn` (named arrival points), `StationEdge` (walk-in portals: town ↔ 岩槻).
+- **Assets**: signs `Assets/Iwatsuki/Station/Signs/` (`Tools/world/station/signs.py`), 17 own-synthesis sounds `Assets/Iwatsuki/Station/Audio/` (`rail_audio.py`), scenery strips (`scenery.py`), BIZ UDPGothic font (OFL).
+
+### Rebuild order
+
+1. Signs / sounds / scenery, if changed: `/home/user/h3venv/bin/python -I Tools/world/station/{signs,rail_audio,scenery}.py` (venv: pillow, numpy, scipy, soundfile).
+2. Scenes: `Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildIwatsukiBatch` (then `BuildHigashiBatch`, `BuildTrainBatch`); about 6 min per station scene with the bake, 20 s for the carriage. `-railOnly=evening|night`, `-railNoBake`.
+3. Town portal (town lightmaps untouched): `Game.EditorTools.GameAssembler.PatchTownRailBatch`. Runtime-only station additions after a bake: `PatchRailStationsBatch`.
+4. Build settings come from `GameBuild.Scenes` (town + rail scenes).
+
+### Checks
+
+- `Game.EditorTools.RailTests.RunBatch` (55): fares, card, timetable, bench, scene keys, platform tracks, expresses.
+- Scripted ride in the Linux player: `Tools/game/rail_smoke.sh [HH:MM] [speed]` (needs `GameBuild.BuildLinux -ftfDev`); 岩槻 → carriage → 東岩槻 → back → town → station, the track-bed rescue and the taxi after the last train. Expect `RAIL-SMOKE total ... 0 FAIL`.
+- Captures: `Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540` (views in `Tools/world/station/shots.json`, output `Captures/rail/`), then `python3 Tools/look_check.py Captures/rail/<scene>/views`.
+- Offline compile without a dotnet SDK: Unity's bundled Roslyn (`<Editor>/Data/DotNetSdkRoslyn/csc.dll` run by `<Editor>/Data/NetCoreRuntime/dotnet`) against `Library/ScriptAssemblies`; the build thread's script was `/home/user/cc.sh` (not in the repo).
+
+### Traps
+
+- **`GetComponent<T>() ?? AddComponent<T>()` fails in the Editor** (Unity's fake null): use `RailEditorUtil.Ensure<T>`.
+- **`SaveSystem.Restored` is an instance event**: subscribe through `SaveSystem.Instance`.
+- **`TextAsset.text` allocates a new string on every read**: cache parsed data per asset instance.
+- **Fades**: `FtfRigSwitcher` writes its fade alpha every frame; hold black in `LateUpdate` on `GameRoot.I.switcher.fade`.
+- **Bakes die when the container stops**: rerun one time of day with `-railOnly=night`.
+- **Rail scenes have their own `.lighting` asset** (5 texels/unit, R-15); the town's are not touched.
+
+### Open items
+
+- H41 playtest, H42 listening, H43 choices (seated passengers, rail subtitles when subtitles are off).
+- Deferred: a sign at the 岩槻 plaza (needs a rebuild + re-bake), voices for the announcements (after Melvin approves the lines), other stations, Saturday timetable, mobile card.
+
 ## Phase BK (the rideable city bike)
 
 Started 2026-12-18 on branch `claude/project-thread-68kj19` (on top of PR #11). Melvin asked for a plan per transport method, then for the bike to be built ("Great can u do this? Create a prompt for yourself first").
@@ -388,7 +436,7 @@ Where to read more:
 
 - Plan and build prompt: `Design/Bike/PLAN.md` (Claude Doc https://claude.ai/artifact/NdTZo1NybfYNYaoTDHo1ph), `BUILD_PROMPT.md`.
 - Stage notes: `Design/Bike/B1.md` .. `B4.md`. Reviews: `Design/Bike/reviews/`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Bike".
-- Decisions: DECISIONS BK-1 to BK-18 (no BK-13). Human items: H32 (ride playtest), H33 (listening), H34 (open plan choices).
+- Decisions: DECISIONS BK-1 to BK-19 (no BK-13). Human items: H32 (ride playtest), H33 (listening), H34 (open plan choices).
 
 ### What exists
 
@@ -424,6 +472,48 @@ Where to read more:
 
 - H32 ride playtest, H33 listening, H34 the plan's open choices.
 - Unity-only steps not yet run in the build session are listed in `Design/Bike/B4.md` "Status".
+
+## Phase CR (car rides as a passenger)
+
+Started 2026-12-20 on branch `claude/project-thread-lnrzgx` (on top of the bike branch `claude/project-thread-68kj19`, which is on top of PR #11). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything" (open choices: the plan's recommendations).
+
+Where to read more:
+
+- Plan: Claude Doc https://claude.ai/artifact/GugjmYKUfoLMAVxouAmFKh. Build prompt: `Design/CarRides/BUILD_PROMPT.md` (section 2 = choices in force). Ride body contract: `Design/CarRides/RIDE_BODY_CONTRACT.md`. Playtest: `Design/CarRides/PLAYTEST.md`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Car rides".
+- Decisions: DECISIONS CR-1 to CR-15. Human items: H35 (ride playtest), H36 (listening), H37 (open plan choices).
+
+### What exists
+
+- **Traffic core** (Iwatsuki, shared with the taxi and bus thread): `IwTrafficSim` pinned vehicles (route, stops with kerb / dwell / hold / exit marks, hazards, kerb pull, no despawn), rail full stop (CR-1), `JumpToStop`, `BackOff`; `IwTrafficSystem` rides (`RequestRide`, `PinVehicle`, ride body pool, `PlayerInSim`, cabin mute, stuck guard, `RideTick` events); `IwRoutePlanner`; `Rides/IwRide`, `IwCabin`, `IwSeatAnchor`; `IwVehicleRig.SetIndicator(2)` = hazards.
+- **Game** (`Assets/Game/Runtime/Car/`): `CarPassenger` (the seated player, takes over `GamePlayer.Tick` like `BikeRider`), `CarRideDirector` (one per scene: rides.json, phases, fades, belt, stops, skip, chime, beats, events), `CarCabinControl` (door, belt, window, radio, glove box, visor hotspots), `CarCabinAudio`, `CarMath`, `CarDevCommands` (`ride list|<id>|here|skip|end|info`). `GameRoot.InCar / CarPhoneAllowed / CarTransition`; `SaveSystem` waits for the ride; `Interactor.restrictTo`.
+- **Data**: `Assets/Game/Content/rides.json`, two disabled placeholder rides.
+- **Model**: `Tools/world/car/ride_body_build.py` (bpy, `/home/user/bpyvenv`) -> `Assets/Iwatsuki/Art/Traffic/Veh_KeiTall_Ride.fbx` + `.json`; the prefab `Assets/Iwatsuki/Generated/Traffic/Veh_KeiTall_Ride.prefab` is built by `IwWorldBuilder.Traffic` (`PatchTrafficBatch`).
+- **Sounds**: `Tools/car_audio/car_audio.py` -> `Assets/Game/Audio/Car/` (16 clips, deterministic).
+- **Wiring**: `GameAssembler.Car.cs` (step "Car" after "Bike").
+
+### Rebuild order
+
+1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/car/ride_body_build.py`.
+2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/car_audio/car_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Car/`.
+3. Unity: `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch` (prefabs + the Traffic object, no re-bake), then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
+
+### Checks (2026-12-20)
+
+- `Game.EditorTools.CarRideTests.RunBatch` 45/0; `Iwatsuki.EditorTools.IwTrafficTests.RunBatch` 122/0 (rail stop, planner, pinned ride, player at the pick-up, system rides, 0 alloc); soak seeds 1-4 PASS; assembler 0 FAIL in all three scenes.
+- Still green: `step_event` golden (30), PhoneTests, IwBeatTests, GameplayTests (edit + play), MenuTests, IwTrainTests, RideTests edit 82/0 (bike branch head 1beab72 merged in).
+- Windows development build: 0 errors, `Iwatsuki_Windows_CarRides_Dev_part1.zip` + `_part2.zip` in the project's builds folder.
+
+### Traps
+
+- **New scene in an edit-mode test unloads assets.** `GameplayTests.BuildScene()` unloads what nothing references: load the lane graph again after it (it becomes fake-null, "no sim").
+- **Shared GUIDs.** The car-core `.meta` files come from the taxi thread (59fac1c); never let Unity make new ones for those paths.
+- **No lane crosses the railway** with the closures on, so ride routes never meet the crossing (CR-1 is tested on a synthetic graph).
+- **LFS pointers.** A fresh clone may have LFS pointers for the bike files: `git lfs pull` before assembling, or the bike step throws.
+
+### Open items
+
+- H35 playtest, H36 listening, H37 the plan's open choices.
+- Not done in this pass: ride captures through `look_check.py`, a ride audio render + AUDIO_LOG row (needs a render scenario in the game player), a Linux player perf run (only the editor 0-alloc test ran).
 
 ## Phase SC (rental share scooters)
 
@@ -470,53 +560,51 @@ Where to read more:
 ### Open items
 
 - H38 ride playtest, H39 listening, H40 the picks in force. Not done from review R1: Return with E at the port (SC-5, the app ends rides), a mode letter on the display, a 0-GC test beyond the rider tick. No audio render path exists for Iwatsuki (same as BK-19).
-## Phase R (rail: riding the Tobu train)
 
-Started 2026-12-20 on branch `claude/project-thread-3lpd7r`. Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation". The player walks from the town into 岩槻 station, pays with an IC card, rides the Tobu Urban Park Line one stop to 東岩槻 and back.
+## Phase TX (taxis and the community bus)
+
+Started 2026-12-18 (plan) and built 2026-12-20 on branch `claude/project-thread-2n8nxs`, on top of the car branch `claude/project-thread-lnrzgx` (merged at ff5cdcf, which carries the bike branch and main with PR #11 / #12). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything"; open choices went with the plan's recommendations (`Design/Transit/BUILD_PROMPT.md` section 3).
 
 Where to read more:
 
-- Build prompt (defaults picked for Melvin's open choices in section 2): `Design/Train/BUILD_PROMPT.md`. Team plan: `TEAM.md`. Shared coordinates: `CONTRACT.md` and `RailLayout.cs`. Signs and sounds: `SOUNDS.md`.
-- Reviews: `Design/Train/reviews/` (R1 code, R1 flow, R1 answers, R2). Story hooks: `Design/Train/STORY_HOOKS.md`.
-- Decisions: DECISIONS R-1 to R-23. Human items: H41 to H43.
-- Research notes and the plan doc: `/mnt/project-files/travel/train/`.
+- Plan: Claude Doc https://claude.ai/artifact/V4osXbzbCAUw4cTwq141h7. Build prompt `Design/Transit/BUILD_PROMPT.md`; interface between the Iwatsuki and game sides `Design/Transit/RUNTIME_CONTRACT.md`; team `Design/Transit/TEAM.md`; reviews `Design/Transit/reviews/R1.md`, `R2.md` (with the fix answers).
+- Decisions: DECISIONS TX-1 to TX-22. Human items: H44 (playtest), H45 (listening), H46 (look of the stops, taxi and bus). They were H41-H43 on the taxi branch and were renumbered when the travel PRs were combined, because the train (H41-H43) reached main first.
 
 ### What exists
 
-- **Scenes** (all generated, `Assets/Iwatsuki/Scenes/Station/`): `Iwatsuki_Station_Evening/Night`, `Higashi_Station_Evening/Night`, `Train_Interior_Evening/Night`. Keys `st_<station>_<time>` and `train_<time>` (`GameScenes`); the day town maps to the evening rail scenes (R-6).
-- **Data and money** (`Assets/Game/Runtime/Rail/`): `RailNames` (line, km, fares, which types stop where), `RailTimetable` (reads the shared `iwatsuki_trains.json`; service day from 04:00), `IcCard` (balance, entry, exit, charge, adjust; save section `rail`), placeholder money 1,240 yen card / 3,000 yen cash (R-2).
-- **Station devices**: `TicketGate` + `GateReader`, `FareMachine` (charge / adjust), `StaffWindow`, `DepartureBoard`, `BenchWait`, `PlatformTrain` (timetabled trains with doors, melody, announcements), `RailStation` (per-scene station facts, track-bed rescue), `TaxiStand` (東岩槻).
-- **The ride** (`RideController`, R-11): pull-out in the station (14 s, locked to the car), cruise in the carriage scene (scenery strips, LCD, cabin sound, free walking), pull-in at the destination. Passed stops (七里, 豊春, 春日部 for expresses) show a card and bring the player back (R-10). No autosave during a ride (R-18).
-- **Scene travel**: `RailTravel` (one fade, one load, save captured in memory), `RailSpawn` (named arrival points), `StationEdge` (walk-in portals: town ↔ 岩槻).
-- **Assets**: signs `Assets/Iwatsuki/Station/Signs/` (`Tools/world/station/signs.py`), 17 own-synthesis sounds `Assets/Iwatsuki/Station/Audio/` (`rail_audio.py`), scenery strips (`scenery.py`), BIZ UDPGothic font (OFL).
+- **Data and pure code** (Iwatsuki, `Assets/Iwatsuki/Scripts/Transit/`): `IwBusTimetable` (`Assets/Iwatsuki/Layout/iwatsuki_buses.json`, from `Tools/town_life/bus_timetable.py`), `IwCalendar` (game date, holidays, bus service days), `IwTaxiTariff` (tariff table + allocation-free `IwTaxiMeter`), `IwBusStop`.
+- **Stops**: four poles (本町三丁目 and 岩槻人形博物館, both directions) with own timetable and stop-name signs, bench at 本町三丁目 towards 府内 (`Tools/world/transit/transit_textures.py`, `transit_build.py` -> `Assets/Iwatsuki/Art/Transit/`, `iwatsuki_transit.json`), placed under `IwatsukiRuntime/Transit/Stops` by `IwWorldBuilder.Transit`.
+- **Vehicles**: `Veh_Taxi` (`Tools/world/transit/taxi_build.py`, `taxi_textures.py`) and `Veh_Bus` (`bus_build.py`, `bus_textures.py`, `Bus.json`), prefabs in `Assets/Iwatsuki/Generated/Traffic/` built by `IwWorldBuilder.Traffic` / `.TransitVehicles` with `IwCabin` seats, hotspots and the rigs `IwTaxiRig` (dash sign, meter digits, sliding door) and `IwBusRig` (doors, destination / next-stop signs, stop lamps, figures, kneel).
+- **Traffic**: taxis in the free spawner (6 % day / 4 % night), `IwBusSystem` runs one bus per timetable run through the two town poles on service days (TX-10..TX-12).
+- **Game** (`Assets/Game/Runtime/Transit/`): `TaxiDirector` (hail, call from Michishirube's "Call a taxi", destination list `TransitMenu`, meter, Stop here, Pay with the receipt item, get out), `BusDirector` (get on, tap card, stop buttons, get off and pay, forced get-off at the last town pole), `TransitAudio`, `TransitHotspot`, `TransitMath` (kerb spots, no-stop zones, fares, receipt), `TransitDevCommands` (`taxi call|cancel|info`, `bus next|info`). Map: bus stops as places with a "next bus" strip. Wiring `GameAssembler.Transit.cs`.
+- **Sounds**: `Tools/transit_audio/transit_audio.py` -> `Assets/Iwatsuki/Audio/Transit/` (23 clips, deterministic), `Tools/transit_audio/check.py`.
 
 ### Rebuild order
 
-1. Signs / sounds / scenery, if changed: `/home/user/h3venv/bin/python -I Tools/world/station/{signs,rail_audio,scenery}.py` (venv: pillow, numpy, scipy, soundfile).
-2. Scenes: `Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildIwatsukiBatch` (then `BuildHigashiBatch`, `BuildTrainBatch`); about 6 min per station scene with the bake, 20 s for the carriage. `-railOnly=evening|night`, `-railNoBake`.
-3. Town portal (town lightmaps untouched): `Game.EditorTools.GameAssembler.PatchTownRailBatch`. Runtime-only station additions after a bake: `PatchRailStationsBatch`.
-4. Build settings come from `GameBuild.Scenes` (town + rail scenes).
+1. Timetable / stops data, if changed: `python3 Tools/town_life/bus_timetable.py`, `python3 Tools/world/transit/transit_textures.py`, then `/home/user/bpyvenv/bin/python Tools/world/transit/transit_build.py`; map data `python3 Tools/game/map/build_map.py`.
+2. Models, if changed: `taxi_build.py` / `bus_build.py` with `/home/user/bpyvenv/bin/python` (textures first).
+3. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/transit_audio/transit_audio.py`, then `Tools/transit_audio/check.py` and `Tools/audio_check.py assets Assets/Iwatsuki/Audio/Transit/`.
+4. Unity (no re-bake): `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch`, `Iwatsuki.EditorTools.IwWorldBuilder.PatchTransitBatch`, then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
 
-### Checks
+### Checks (2026-12-20)
 
-- `Game.EditorTools.RailTests.RunBatch` (55): fares, card, timetable, bench, scene keys, platform tracks, expresses.
-- Scripted ride in the Linux player: `Tools/game/rail_smoke.sh [HH:MM] [speed]` (needs `GameBuild.BuildLinux -ftfDev`); 岩槻 → carriage → 東岩槻 → back → town → station, the track-bed rescue and the taxi after the last train. Expect `RAIL-SMOKE total ... 0 FAIL`.
-- Captures: `Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540` (views in `Tools/world/station/shots.json`, output `Captures/rail/`), then `python3 Tools/look_check.py Captures/rail/<scene>/views`.
-- Offline compile without a dotnet SDK: Unity's bundled Roslyn (`<Editor>/Data/DotNetSdkRoslyn/csc.dll` run by `<Editor>/Data/NetCoreRuntime/dotnet`) against `Library/ScriptAssemblies`; the build thread's script was `/home/user/cc.sh` (not in the repo).
+- `Iwatsuki.EditorTools.IwTransitTests.RunBatch` 123/0 (`RunDataBatch` 34/0 without scenes); `Game.EditorTools.TransitGameTests.RunBatch` 122/0 (meter, receipt, fares, kerb spots on the real lane graph, a whole called-taxi ride, a whole bus ride both directions, put-down, stuck escape, 0 alloc while riding).
+- Still green after the merge: IwTrafficTests 122/0, CarRideTests 45/0, RideTests 82/0, GameplayTests 101/0, PhoneTests 46/0, MenuTests 57/0, IwTrainTests 35/0, IwBeatTests 17/0; patch batches and assembler 0 FAIL (the old menu-pose WARN only); UI stress rounds tx1 / tx2 0 issues (tx2 has the destination menu pages).
+- Bus-stop captures `Captures/world/unity/Iwatsuki_{Evening,Night}/transit` look_check 8/8 PASS (LOOK_LOG); clip checks 71 + 89 PASS (AUDIO_LOG).
+- Perf walk (Linux dev player, evening, `Captures/perf/tx_evening`): main thread 1.342 / 1.205 ms (M5 1.362), traffic 0.126 ms (M5 0.089, within the +0.1 ms budget), GC 15.2 / 2.5 B per frame (M5 27.3: the same periodic phone allocations, none from transit). The walk runs at 18:40, after the last bus.
 
 ### Traps
 
-- **`GetComponent<T>() ?? AddComponent<T>()` fails in the Editor** (Unity's fake null): use `RailEditorUtil.Ensure<T>`.
-- **`SaveSystem.Restored` is an instance event**: subscribe through `SaveSystem.Instance`.
-- **`TextAsset.text` allocates a new string on every read**: cache parsed data per asset instance.
-- **Fades**: `FtfRigSwitcher` writes its fade alpha every frame; hold black in `LateUpdate` on `GameRoot.I.switcher.fade`.
-- **Bakes die when the container stops**: rerun one time of day with `-railOnly=night`.
-- **Rail scenes have their own `.lighting` asset** (5 texels/unit, R-15); the town's are not touched.
+- **Exit marks after the last stop hold a ride for good** (car core CR-R1 #4): give a ride a plain end stop if it should drive on (the bus does).
+- **The eastbound corridor is a car trap** (TL-31): a full-size ride cannot start there unless `ownerRemoves`, and a taxi stop there could reach nothing (TX-11, TX-13).
+- **Hotspots added at run time** need `Interactor.InvalidateLookups()` (the Interactor caches "nothing here" per collider).
+- **Shared GUIDs** with the car thread (see Phase CR traps); the ride body prefab and cabin materials came from that branch.
+- **Edit-mode tests that open a new scene** unload assets loaded before (reload the lane graph after `GameplayTests.BuildScene()`).
 
 ### Open items
 
-- H41 playtest, H42 listening, H43 choices (seated passengers, rail subtitles when subtitles are off).
-- Deferred: a sign at the 岩槻 plaza (needs a rebuild + re-bake), voices for the announcements (after Melvin approves the lines), other stations, Saturday timetable, mobile card.
+- H44 playtest, H45 listening, H46 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
+- The taxi's Station destination is still off although the station scenes now exist (phase R): `GameAssembler.Transit` checks the old path `Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity` (TX-19), and the `station` place in places.json lies outside the core, not at the town's station edge. Turning it on needs a drop-off at the `fromstation` spawn and is left open; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
 
 ## Traps that cost time in phase 1
 

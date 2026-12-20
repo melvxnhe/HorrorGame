@@ -54,6 +54,15 @@
             "transcript": "",
             "inspectModel": "",
             "placeholder": false
+        },
+        {
+            "id": "taxi_receipt",
+            "name": "Taxi receipt",
+            "nameJa": "領収書",
+            "description": "Printed by the taxi meter. Paid by card.",
+            "transcript": "TAXI RECEIPT\nDate: {date}  {time}\nFrom: {from}\nTo: {to}\nFare: {fare} yen\nPaid by card",
+            "inspectModel": "",
+            "placeholder": false
         }
     ]
 }

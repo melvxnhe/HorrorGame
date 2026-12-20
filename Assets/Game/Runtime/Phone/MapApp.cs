@@ -8,6 +8,12 @@
 //     English; recomputed when the player is more than 8 m off the route for 2 s (game time);
 //   * or a point destination that is not in places.json (SetDestinationPoint: a のりば share port, SC2), routed the same way; it is
 //     not written to the save (PhoneSave.destinationId stays empty), so a load clears it.
+//   * community-bus stops (transit, Design/Transit/BUILD_PROMPT.md B1): a place with symbol "bus" shows a teal strip under the card
+//     with the next departure each way from iwatsuki_buses.json ("No buses today" on weekends and holidays, "No more buses today"
+//     after the last one); the text is rebuilt only when the minute or the day changes.
+//   * "Call a taxi" (transit, Design/Transit/BUILD_PROMPT.md 10.3, answer 5): a button under the card while a destination is set that is
+//     not a bus stop (it takes the bus strip's place, the two never show together), phone in Use only, hidden while the picker is open or
+//     the player sits in the taxi; TaxiDirector.Call(destination). Its label follows the call: "Taxi on its way", "Your taxi is here".
 // World -> map: Game.MapTransform (the formula of build_map.py), map content pivot = top-left corner, 1 unit = 1 map pixel.
 using System.Collections.Generic;
 using TMPro;
@@ -35,6 +41,13 @@ namespace Game
         public Button destButton, compassButton, clearButton;
         public Image compassIcon;
         public PhoneSkin skin;
+        [Header("Transit (B1)")]
+        [Tooltip("Assets/Iwatsuki/Layout/iwatsuki_buses.json (wired by the assembler).")] public TextAsset busTimetable;
+        public RectTransform busStrip;
+        public TextMeshProUGUI busText;
+        [Header("Transit (X2): Call a taxi")]
+        public Button taxiButton;
+        public TextMeshProUGUI taxiText;
 
         public int ZoomLevel { get; private set; } = 1;
         public bool HeadingUp { get; private set; }
@@ -121,7 +134,25 @@ namespace Game
             var cl = GameUi.Text("Label", app.clearButton.transform, skin.fontMedium, 15f, PhoneStyle.MapCardText, TextAlignmentOptions.Center, "Clear route");
             GameUi.Stretch(cl.rectTransform);
             app.picker.gameObject.SetActive(false);
+            // bus strip under the card (transit B1): hidden unless the destination is a bus stop
+            var bs = GameUi.Image("BusStrip", root, skin.round12, new Color(0f, 116f / 255f, 108f / 255f, 0.94f));
+            app.busStrip = bs.rectTransform; app.busStrip.anchorMin = new Vector2(0f, 1f); app.busStrip.anchorMax = new Vector2(1f, 1f); app.busStrip.pivot = new Vector2(0.5f, 1f);
+            app.busStrip.offsetMin = new Vector2(10f, -158f); app.busStrip.offsetMax = new Vector2(-10f, -118f);
+            app.busText = GameUi.Text("BusText", bs.transform, skin.fontMedium, 14f, Color.white, TextAlignmentOptions.MidlineLeft, "");
+            GameUi.Stretch(app.busText.rectTransform, 12f, 2f, 12f, 2f);
+            app.busText.enableWordWrapping = false; app.busText.overflowMode = TextOverflowModes.Ellipsis;
+            bs.raycastTarget = false; app.busText.raycastTarget = false;
+            app.busStrip.gameObject.SetActive(false);
+            // "Call a taxi" (transit X2): the same slot under the card, right-aligned; never shown with the bus strip (bus stops have no taxi button)
+            app.taxiButton = GameUi.Button("CallTaxi", root, skin.round22, PhoneStyle.MapAccent);
+            GameUi.Place((RectTransform)app.taxiButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -118f), new Vector2(176f, 40f));
+            app.taxiText = GameUi.Text("Label", app.taxiButton.transform, skin.fontBold, 15f, Color.white, TextAlignmentOptions.Center, TaxiCall);
+            GameUi.Stretch(app.taxiText.rectTransform, 8f, 0f, 8f, 0f);
+            app.taxiText.enableWordWrapping = false; app.taxiText.overflowMode = TextOverflowModes.Ellipsis;
+            app.taxiButton.gameObject.SetActive(false);
         }
+
+        public const string TaxiCall = "Call a taxi", TaxiComing = "Taxi on its way", TaxiHere = "Your taxi is here";
 
         // ------------------------------------------------------------------ run time
         public override void Init(PhoneController pc)
@@ -135,7 +166,9 @@ namespace Game
             destButton.onClick.AddListener(() => { if (useMode) TogglePicker(); });
             compassButton.onClick.AddListener(() => { if (useMode) HeadingUp = !HeadingUp; });
             clearButton.onClick.AddListener(() => { if (useMode) { SetDestination(null); picker.gameObject.SetActive(false); } });
+            if (taxiButton != null) taxiButton.onClick.AddListener(() => { if (useMode) CallTaxi(); });
             BuildPicker();
+            bus = IwBusTimetableRef();
             Rebind();
         }
 
@@ -285,6 +318,8 @@ namespace Game
 
             discoverTimer += dt;
             if (discoverTimer >= 1f) { discoverTimer = 0f; Discover(me); }
+            TickBus();
+            TickTaxi();
             if (dest == null || path.Count < 2) return;
             // off route: recompute after 2 s more than 8 m away (game time, RP R4)
             float along; int seg;
@@ -308,9 +343,90 @@ namespace Game
             }
         }
 
+        // ------------------------------------------------------------------ bus strip (transit B1)
+        Iwatsuki.IwBusTimetable bus;
+        int busShownMinute = -2, busShownDay = int.MinValue;
+        string busShownStop;
+        Iwatsuki.IwBusTimetable IwBusTimetableRef() { return busTimetable != null ? Iwatsuki.IwBusTimetable.FromAsset(busTimetable) : Iwatsuki.IwBusTimetable.Current; }
+        static string BusStopId(PlaceDef p) { return IsBusStop(p) ? p.id.Substring(4) : null; }
+        static bool IsBusStop(PlaceDef p) { return p != null && p.symbol == "bus" && p.id.StartsWith("bus_", System.StringComparison.Ordinal); }
+        // the stop id of the destination, worked out once per destination (review R1 #11: no Substring per frame)
+        PlaceDef sidFor; string sidCached; bool sidValid;
+        string DestStopId() { if (!sidValid || !ReferenceEquals(sidFor, dest)) { sidFor = dest; sidCached = BusStopId(dest); sidValid = true; } return sidCached; }
+
+        void TickBus()
+        {
+            if (busStrip == null) return;
+            string sid = DestStopId();
+            bool show = sid != null && bus != null;
+            if (busStrip.gameObject.activeSelf != show) busStrip.gameObject.SetActive(show);
+            if (!show) { busShownStop = null; return; }
+            int minute = Mathf.FloorToInt(Iwatsuki.IwTownClock.MinuteOfDay), day = Iwatsuki.IwCalendar.DayIndex;
+            if (minute == busShownMinute && day == busShownDay && sid == busShownStop) return;
+            busShownMinute = minute; busShownDay = day; busShownStop = sid;
+            busText.text = BusLine(bus, sid, minute, Iwatsuki.IwCalendar.BusRuns(bus, day));
+        }
+
+        /// <summary>"Next bus 16:32 to 府内一丁目 · 16:16 to 慈恩寺観音" / "No more buses today" / "No buses today (weekdays only)".</summary>
+        public static string BusLine(Iwatsuki.IwBusTimetable tt, string stopId, float minuteOfDay, bool runs)
+        {
+            if (!runs) return "No buses today (weekdays only)";
+            int a = tt.Next(stopId, 0, minuteOfDay, true), b = tt.Next(stopId, 1, minuteOfDay, true);
+            if (a < 0 && b < 0) return "No more buses today";
+            var sb = new System.Text.StringBuilder(64);
+            sb.Append("Next bus ");
+            if (a >= 0) sb.Append(Hm(a)).Append(" to ").Append(tt.Terminus(0));
+            if (a >= 0 && b >= 0) sb.Append("  ·  ");
+            if (b >= 0) sb.Append(Hm(b)).Append(" to ").Append(tt.Terminus(1));
+            return sb.ToString();
+        }
+
+        // ------------------------------------------------------------------ call a taxi (transit X2)
+        int taxiShown = -1;
+
+        /// <summary>0 hidden, 1 "Call a taxi", 2 on its way, 3 here.</summary>
+        int TaxiState()
+        {
+            if (!useMode || dest == null || IsBusStop(dest) || (picker != null && picker.gameObject.activeSelf)) return 0;
+            var t = TaxiDirector.Current;
+            if (t == null) return 0;                                                       // no taxis in this scene: no dead button (R1 #7)
+            switch (t.Phase)
+            {
+                case TaxiPhase.Idle: return 1;
+                case TaxiPhase.Called: case TaxiPhase.Approaching: return 2;
+                case TaxiPhase.AtPickup: return 3;
+                default: return 0;                                                         // in the taxi
+            }
+        }
+
+        void TickTaxi()
+        {
+            if (taxiButton == null) return;
+            int st = TaxiState();
+            if (st == taxiShown) return;
+            taxiShown = st;
+            taxiButton.gameObject.SetActive(st != 0);
+            taxiButton.interactable = st == 1;
+            if (taxiText != null && st != 0) taxiText.text = st == 1 ? TaxiCall : st == 2 ? TaxiComing : TaxiHere;
+        }
+
+        /// <summary>The "Call a taxi" press: TaxiDirector.Call with the destination (null when the button is not offered or no director).</summary>
+        public string CallTaxi()
+        {
+            if (TaxiState() != 1) return "not offered";
+            var t = TaxiDirector.Current;
+            if (t == null) return "no taxis here";
+            var why = t.Call(dest != null ? dest.id : null);
+            taxiShown = -1;
+            return why;
+        }
+
+        static string Hm(int m) { return (m / 60).ToString("00") + ":" + (m % 60).ToString("00"); }
+
         void RefreshCard(bool force)
         {
             shownMetres = -1;
+            busShownMinute = -2;
             if (dest == null) { destName.text = "Choose a destination"; remaining.text = ""; nextTurn.text = ""; destPin.gameObject.SetActive(false); return; }
             destName.text = dest.Label;
             if (!dest.routable) { remaining.text = "No walking route"; nextTurn.text = "No walking route: road works"; }
@@ -340,6 +456,8 @@ namespace Game
                 pickerRows.Add(b);
                 y += 42f;
             }
+            // the picker grows with its rows (the bus stops of transit B1 made 9): 50 title + rows + 50 for the Clear button
+            picker.offsetMax = new Vector2(picker.offsetMax.x, picker.offsetMin.y + Mathf.Max(380f, 100f + y));
         }
     }
 }
