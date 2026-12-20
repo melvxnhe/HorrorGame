@@ -27,6 +27,13 @@ namespace Iwatsuki
         [Tooltip("A body with IwVehicleRig + IwCabin; null = the type's pooled body (no interior).")] public GameObject bodyPrefab;
         [Tooltip("Spawn out of view near here (RequestRide); zero = near the first stop.")] public Vector3 spawnNear;
         public bool hasSpawnNear;
+        [Tooltip("RequestRide: spawn at least this far from the camera (m); 0 = IwTrafficSystem.RideSpawnMin. The bus uses 60 (Design/Transit).")] public float spawnMin;
+        [Tooltip("The owner removes the vehicle itself after the last stop (the community bus, Design/Transit): RequestRide may spawn it on " +
+                 "a lane a free full-size car could not leave (IwTrafficSim car trap, TL-31), e.g. the eastbound corridor that ends at the kei-only bd_east.")]
+        public bool ownerRemoves;
+        [Tooltip("RequestRide: only spawn out of view and at least spawnMin from the camera; no fallback pass that drops those rules (the bus " +
+                 "and the called taxi: a request that finds no such place fails and is tried again later; transit review R1 #9).")]
+        public bool strictSpawn;
         public IwRideStopDef[] stops = new IwRideStopDef[0];
         public bool cabinListener;
         public string id;

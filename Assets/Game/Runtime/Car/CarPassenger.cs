@@ -66,6 +66,18 @@ namespace Game
             return true;
         }
 
+        /// <summary>The seated player's ride was re-pinned (Design/Transit RUNTIME_CONTRACT: a taxi's destination and "Stop here" go through
+        /// ride.End() + PinVehicle on the same vehicle): the seat, look and body stay, the ride handle becomes the new one (cabin listener on).
+        /// False when not seated or the new ride has another body.</summary>
+        public bool Rebind(IwRide r)
+        {
+            if (!Active || r == null || r.Rig != ride.Rig) return false;
+            ride = r;
+            r.CabinListener = true;
+            if (r.Cabin != null) r.Cabin.SetOccupied(true);
+            return true;
+        }
+
         /// <summary>Stands the player at feet (world) facing yaw and ends the seated state (inside the fade).</summary>
         public void Alight(Vector3 feet, float yaw)
         {

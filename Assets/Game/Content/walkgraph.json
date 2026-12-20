@@ -2,7 +2,7 @@
  "version": 1,
  "generator": "Tools/game/map/build_map.py",
  "source": "Assets/Iwatsuki/Layout/iwatsuki_layout.json",
- "layoutVersion": 3,
+ "layoutVersion": 6,
  "map": {
   "x0": -261.0,
   "z0": -140.0,

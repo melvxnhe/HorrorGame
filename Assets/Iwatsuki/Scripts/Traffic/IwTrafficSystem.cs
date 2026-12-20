@@ -93,6 +93,9 @@ namespace Iwatsuki
         [Tooltip("Tests: no spawning by the system (they spawn by hand).")] public bool manualSpawn;
         [Tooltip("Ride bodies (IwVehicleRig + IwCabin, Design/CarRides 6.6), pre-warmed MaxRides each.")] public GameObject[] rideBodyPrefabs = new GameObject[0];
         [Tooltip("Body paints for ride bodies (the kei paints).")] public Material[] ridePaints = new Material[0];
+        [Header("Transit (Design/Transit/RUNTIME_CONTRACT.md)")]
+        [Tooltip("Share of free car spawns that become a taxi by day (05:00-22:00).")] public float taxiShareDay = 0.06f;
+        [Tooltip("Share of free car spawns that become a taxi at night (22:00-05:00).")] public float taxiShareNight = 0.04f;
 
         public IwTrafficSim Sim { get; private set; }
         public int Target { get; private set; }
@@ -220,6 +223,14 @@ namespace Iwatsuki
         {
             int cap = CapByQuality[Mathf.Clamp(quality, 0, 2)];
             return Mathf.RoundToInt(cap * Density(minuteOfDay) * ObonFactor);
+        }
+
+        /// <summary>Share of free car spawns that become a taxi at this minute (taxiShareNight from 22:00 to 05:00, else taxiShareDay; the
+        /// estimates of Design/Transit/BUILD_PROMPT.md 10.1). The bus is never a free spawn.</summary>
+        public float TaxiShare(float minuteOfDay)
+        {
+            float m = IwTownClock.Wrap(minuteOfDay);
+            return m >= 22f * 60f || m < 5f * 60f ? taxiShareNight : taxiShareDay;
         }
 
         /// <summary>Share of two-wheelers among new vehicles (bicycles, scooters) by hour.</summary>
@@ -367,6 +378,9 @@ namespace Iwatsuki
                 float c = Sim.Rand01();
                 if (box == TlBox.Kei) t = c < 0.4f ? 0 : c < 0.75f ? 1 : c < 0.9f ? 2 : 3;
                 else t = c < 0.18f ? 0 : c < 0.30f ? 1 : c < 0.35f ? 2 : c < 0.39f ? 3 : c < 0.72f ? 4 : 5;
+                // a share of the cars on car lanes are taxis (Design/Transit 10.1); the taxi never fits a kei-only lane
+                const int taxi = (int)IwTrafficSim.VType.Taxi;
+                if (box != TlBox.Kei && poolFree[taxi] > 0 && Sim.Rand01() < TaxiShare(IwTownClock.MinuteOfDay)) return taxi;
             }
             if (poolFree[t] > 0) return t;
             for (int i = 0; i < 6; i++) if (poolFree[i] > 0 && IwTrafficSim.Fits((IwTrafficSim.VType)i, box)) return i;
@@ -388,6 +402,9 @@ namespace Iwatsuki
             lampOn[f.index] = HeadlightsFrom + Sim.Rand01() * HeadlightsSpread;
             lampOff[f.index] = HeadlightsOffFrom + Sim.Rand01() * HeadlightsOffSpread;
             hybrid[f.index] = (f.type == IwTrafficSim.VType.Minivan || f.type == IwTrafficSim.VType.Hatch) && Sim.Rand01() < HybridShare;
+            // transit bodies start clean: a free taxi shows 空車 (never off duty), meter blank, door shut; the bus stands up, doors shut
+            if (rig.taxi != null) { rig.taxi.SetSign(IwTaxiSign.Vacant); rig.taxi.SetFare(-1); rig.taxi.SetDoor(0f); }
+            if (rig.bus != null) rig.bus.ResetPose();
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
             lastS[f.index] = f.s; lastSeg[f.index] = f.seg;
@@ -413,6 +430,8 @@ namespace Iwatsuki
         }
 
         public IwVehicleRig RigOf(IwTrafficSim.Veh f) { return objOf[f.index]; }
+        /// <summary>The camera (or listener) position of the last frame: spawn and removal distances are measured from it.</summary>
+        public Vector3 ViewPos { get { return viewPos; } }
 
         int PickW(float[] w, int n)
         {
@@ -594,7 +613,11 @@ namespace Iwatsuki
         }
 
         // ------------------------------------------------------------------------------------------------ rides (Design/CarRides 6.3)
-        public const int MaxRides = 2;
+        /// <summary>Rides at a time: 2 for the game's own rides (car lift, taxi) plus 2 for the community bus (one per direction; the
+        /// runs at 9:55 and 9:57 overlap), so a bus never takes the slot a player's taxi needs (Design/Transit, TX row).</summary>
+        public const int MaxRides = 4;
+        /// <summary>Pre-warmed copies of each ride body prefab (the kei ride body: at most two lifts at once).</summary>
+        public const int RideBodyCopies = 2;
         public const float StuckAfter = 20f, StuckQueued = 60f, RideSpawnMin = 50f, RideSpawnMax = 260f, RideApproach = 150f;
         readonly IwRide[] rides = new IwRide[MaxRides];
         bool[] muted;
@@ -619,14 +642,14 @@ namespace Iwatsuki
             simStops = new IwTrafficSim.RideStop[IwTrafficSim.MaxStops];
             stopSeg = new int[IwTrafficSim.MaxStops]; stopS = new float[IwTrafficSim.MaxStops];
             int n = 0;
-            for (int i = 0; i < rideBodyPrefabs.Length; i++) if (rideBodyPrefabs[i] != null) n += MaxRides;
+            for (int i = 0; i < rideBodyPrefabs.Length; i++) if (rideBodyPrefabs[i] != null) n += RideBodyCopies;
             rideInst = new IwVehicleRig[n]; rideInstPrefab = new GameObject[n]; rideInstUsed = new bool[n];
             int k = 0;
             for (int i = 0; i < rideBodyPrefabs.Length; i++)
             {
                 var pf = rideBodyPrefabs[i];
                 if (pf == null) continue;
-                for (int j = 0; j < MaxRides; j++, k++)
+                for (int j = 0; j < RideBodyCopies; j++, k++)
                 {
                     var go = Instantiate(pf, transform);
                     go.name = pf.name + "_" + j;
@@ -721,17 +744,18 @@ namespace Iwatsuki
             if (!SnapStops(req)) return null;
             int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
             Vector3 near = req.hasSpawnNear ? req.spawnNear : viewPos;
-            for (int pass = 0; pass < 2 && bestSeg < 0; pass++)
+            float dMin = Mathf.Max(RideSpawnMin, req.spawnMin);
+            for (int pass = 0; pass < (req.strictSpawn ? 1 : 2) && bestSeg < 0; pass++)
                 for (int k = 0; k < graph.SegCount; k++)
                 {
                     var g = graph.segs[k];
-                    if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadStart(k, req.type)) continue;
+                    if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadRideStart(k, req.type, req.ownerRemoves)) continue;
                     for (float s = 4f; s < g.length - 4f; s += 20f)
                     {
                         int h = 0; Vector3 pos, dir;
                         graph.Eval(k, s, ref h, out pos, out dir);
                         float d = Flat(pos - viewPos);
-                        if (pass == 0 && (d < RideSpawnMin || d > RideSpawnMax || Visible(pos, 4f))) continue;
+                        if (pass == 0 && (d < dMin || d > RideSpawnMax || Visible(pos, 4f))) continue;
                         if (!Sim.PlaceFree(k, s, 12f)) continue;
                         float m;
                         int ln = planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out m);
@@ -758,18 +782,35 @@ namespace Iwatsuki
             if (Sim == null || f == null || !f.active || f.pinned || req == null || req.stops == null || req.stops.Length == 0) return null;
             int slot = FreeRideSlot(); if (slot < 0) return null;
             req.type = f.type;
-            if (!SnapStops(req)) return null;
-            var g = graph.segs[f.seg];
-            int plen = 0; int seg = f.seg; float s = f.s;
-            if (g.connector) { legPrefix[plen++] = f.seg; seg = g.next[0]; s = 0f; }
-            else if (f.committed && f.next >= 0) { legPrefix[plen++] = f.seg; legPrefix[plen++] = f.next; seg = graph.segs[f.next].next[0]; s = 0f; }
-            float metres;
-            int len = BuildRoute(req, legPrefix, plen, seg, s, out metres);
+            int len = PinRoute(f, req, false);
             if (len == 0) return null;
             if (!Sim.Pin(f, routeBuf, len, simStops, Mathf.Min(req.stops.Length, IwTrafficSim.MaxStops))) return null;
             return MakeRide(slot, f, req);
         }
         readonly int[] legPrefix = new int[2];
+
+        /// <summary>The route PinVehicle would give vehicle f for req, into routeBuf / simStops; its length, 0 when there is none.</summary>
+        int PinRoute(IwTrafficSim.Veh f, IwRideRequest req, bool asUnpinned)
+        {
+            if (!SnapStops(req)) return 0;
+            var g = graph.segs[f.seg];
+            int plen = 0; int seg = f.seg; float s = f.s;
+            if (g.connector) { legPrefix[plen++] = f.seg; seg = g.next[0]; s = 0f; }
+            else if (!asUnpinned && f.committed && f.next >= 0) { legPrefix[plen++] = f.seg; legPrefix[plen++] = f.next; seg = graph.segs[f.next].next[0]; s = 0f; }
+            float metres;
+            return BuildRoute(req, legPrefix, plen, seg, s, out metres);
+        }
+
+        /// <summary>Would PinVehicle(f, req) find a route, were f free? A dry run that changes nothing (f may be pinned now: a taxi checks its
+        /// new destination before it ends the ride it is on; transit review R1 #6). No allocation.</summary>
+        public bool CanPin(IwTrafficSim.Veh f, IwRideRequest req)
+        {
+            if (Sim == null || f == null || !f.active || req == null || req.stops == null || req.stops.Length == 0 || req.stops.Length > IwTrafficSim.MaxStops) return false;
+            var t = req.type; req.type = f.type;
+            bool ok = PinRoute(f, req, f.pinned) > 0;        // a pinned vehicle is checked as it will be after Unpin (on a lane: not committed)
+            req.type = t;
+            return ok;
+        }
 
         bool BindRideBody(IwTrafficSim.Veh f, IwRideRequest req)
         {

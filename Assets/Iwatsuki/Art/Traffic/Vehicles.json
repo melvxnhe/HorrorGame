@@ -788,6 +788,254 @@
     }
    ],
    "width": 0.66
+  },
+  "Veh_Taxi": {
+   "dashSign": {
+    "note": "the quad shows row 0 (\u7a7a\u8eca, v 0.75-1.0); shift the UV by -0.25 per row",
+    "pos": [
+     -0.5,
+     1.0888,
+     1.14
+    ],
+    "rowUV": {
+     "\u5272\u5897": [
+      0.0,
+      0.25,
+      1.0,
+      0.5
+     ],
+     "\u7a7a\u8eca": [
+      0.0,
+      0.75,
+      1.0,
+      1.0
+     ],
+     "\u8cc3\u8d70": [
+      0.0,
+      0.5,
+      1.0,
+      0.75
+     ],
+     "\u8fce\u8eca": [
+      0.0,
+      0.0,
+      1.0,
+      0.25
+     ]
+    },
+    "rows": 4,
+    "size": [
+     0.26,
+     0.07
+    ]
+   },
+   "doorRL": {
+    "axisBack": [
+     0,
+     0,
+     -1
+    ],
+    "axisOut": [
+     -1,
+     0,
+     0
+    ],
+    "closed": [
+     -0.8415,
+     0.265,
+     0.0
+    ],
+    "note": "origin = front-bottom corner; open = slide out along axisOut by openOut, then back along axisBack by openBack (vehicle space); the body has a painted jamb behind it",
+    "object": "DoorRL_LOD0",
+    "openBack": 0.75,
+    "openOut": 0.05
+   },
+   "height": 1.75,
+   "indicators": [
+    {
+     "front": true,
+     "pos": [
+      -0.7423,
+      0.8298,
+      2.0836
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.7423,
+      0.8298,
+      2.0836
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.7818,
+      0.85,
+      -2.1628
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.7818,
+      0.85,
+      -2.1628
+     ],
+     "side": "R"
+    }
+   ],
+   "kei": false,
+   "kind": "taxi_ud",
+   "lamps": {
+    "headL": [
+     -0.5453,
+     0.8298,
+     2.0836
+    ],
+    "headR": [
+     0.5453,
+     0.8298,
+     2.0836
+    ],
+    "tailL": [
+     -0.6868,
+     0.85,
+     -2.1628
+    ],
+    "tailR": [
+     0.6868,
+     0.85,
+     -2.1628
+    ]
+   },
+   "length": 4.4,
+   "meter": [
+    0.0,
+    1.2149,
+    0.8735
+   ],
+   "meterDigits": {
+    "cellU": 0.076923,
+    "cells": "0123456789,\u00a5 ",
+    "count": 6,
+    "order": "Meter_Digit0 = ones (rightmost seen from the rear seat) .. Meter_Digit5 = leftmost",
+    "pitch": 0.0125
+   },
+   "objects": [
+    "Body_LOD0",
+    "Body_LOD1",
+    "Body_LOD2",
+    "Cabin_LOD0",
+    "DashSign_LOD0",
+    "DoorRL_LOD0",
+    "Driver_LOD0",
+    "Meter_Digit0",
+    "Meter_Digit1",
+    "Meter_Digit2",
+    "Meter_Digit3",
+    "Meter_Digit4",
+    "Meter_Digit5",
+    "RoofSign_LOD0",
+    "WheelL_LOD0",
+    "WheelL_LOD1",
+    "WheelR_LOD0",
+    "WheelR_LOD1"
+   ],
+   "partition": [
+    0.0,
+    1.43,
+    -0.3
+   ],
+   "payScreen": [
+    -0.38,
+    1.0852,
+    -0.2102
+   ],
+   "roofSign": [
+    0.0,
+    1.848,
+    0.1
+   ],
+   "seatCard": [
+    -0.38,
+    0.8411,
+    -0.1354
+   ],
+   "seats": {
+    "front_left": {
+     "eye": [
+      -0.38,
+      1.36,
+      0.08
+     ],
+     "restYaw": 0,
+     "yawLimit": 120
+    },
+    "rear_left": {
+     "eye": [
+      -0.37,
+      1.34,
+      -1.12
+     ],
+     "restYaw": 0,
+     "yawLimit": 120
+    },
+    "rear_right": {
+     "eye": [
+      0.37,
+      1.34,
+      -1.12
+     ],
+     "restYaw": 0,
+     "yawLimit": 120
+    }
+   },
+   "wheelRadius": 0.3108,
+   "wheelbase": 2.75,
+   "wheels": [
+    {
+     "front": true,
+     "pos": [
+      -0.729,
+      0.3048,
+      1.34
+     ],
+     "side": "L"
+    },
+    {
+     "front": true,
+     "pos": [
+      0.729,
+      0.3048,
+      1.34
+     ],
+     "side": "R"
+    },
+    {
+     "front": false,
+     "pos": [
+      -0.729,
+      0.3048,
+      -1.41
+     ],
+     "side": "L"
+    },
+    {
+     "front": false,
+     "pos": [
+      0.729,
+      0.3048,
+      -1.41
+     ],
+     "side": "R"
+    }
+   ],
+   "width": 1.695
   }
  }
 }

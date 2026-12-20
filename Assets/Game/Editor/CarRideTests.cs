@@ -120,7 +120,7 @@ namespace Game.EditorTools
             var r2 = c.Ride("lift_placeholder_cafe_museum");
             Check("content: the second ride has a stop on the way with a 4 s dwell, then the drop-off", r2 != null && r2.stops.Length == 2 && r2.stops[0].dwell == 4f && r2.stops[0].kerb && !r2.stops[1].exit,
                   r2 != null ? r2.stops.Length + " stops" : "missing");
-            Check("content: unknown id gives null; an unknown type falls back to KeiTall", c.Ride("nope") == null && new CarRideDef { type = "Bus" }.VType == IwTrafficSim.VType.KeiTall && new CarRideDef { type = "Hatch" }.VType == IwTrafficSim.VType.Hatch, "ok");
+            Check("content: unknown id gives null; an unknown type falls back to KeiTall", c.Ride("nope") == null && new CarRideDef { type = "Tram" }.VType == IwTrafficSim.VType.KeiTall && new CarRideDef { type = "Hatch" }.VType == IwTrafficSim.VType.Hatch, "ok");
             var empty = CarRideContent.Load(null);
             var junk = CarRideContent.Load("{\"rides\":[{\"id\":\"x\"}]}");
             Check("content: no file gives an empty list; missing arrays are filled", empty.rides != null && empty.rides.Count == 0 && junk.rides.Count == 1 && junk.rides[0].stops != null && junk.rides[0].beats != null && junk.rides[0].pickup != null,

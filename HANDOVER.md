@@ -559,6 +559,51 @@ Where to read more:
 
 - H38 ride playtest, H39 listening, H40 the picks in force. Not done from review R1: Return with E at the port (SC-5, the app ends rides), a mode letter on the display, a 0-GC test beyond the rider tick. No audio render path exists for Iwatsuki (same as BK-19).
 
+## Phase TX (taxis and the community bus)
+
+Started 2026-12-18 (plan) and built 2026-12-20 on branch `claude/project-thread-2n8nxs`, on top of the car branch `claude/project-thread-lnrzgx` (merged at ff5cdcf, which carries the bike branch and main with PR #11 / #12). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything"; open choices went with the plan's recommendations (`Design/Transit/BUILD_PROMPT.md` section 3).
+
+Where to read more:
+
+- Plan: Claude Doc https://claude.ai/artifact/V4osXbzbCAUw4cTwq141h7. Build prompt `Design/Transit/BUILD_PROMPT.md`; interface between the Iwatsuki and game sides `Design/Transit/RUNTIME_CONTRACT.md`; team `Design/Transit/TEAM.md`; reviews `Design/Transit/reviews/R1.md`, `R2.md` (with the fix answers).
+- Decisions: DECISIONS TX-1 to TX-22. Human items: H41 (playtest), H42 (listening), H43 (look of the stops, taxi and bus; H38-H40 are the scooter thread's).
+
+### What exists
+
+- **Data and pure code** (Iwatsuki, `Assets/Iwatsuki/Scripts/Transit/`): `IwBusTimetable` (`Assets/Iwatsuki/Layout/iwatsuki_buses.json`, from `Tools/town_life/bus_timetable.py`), `IwCalendar` (game date, holidays, bus service days), `IwTaxiTariff` (tariff table + allocation-free `IwTaxiMeter`), `IwBusStop`.
+- **Stops**: four poles (本町三丁目 and 岩槻人形博物館, both directions) with own timetable and stop-name signs, bench at 本町三丁目 towards 府内 (`Tools/world/transit/transit_textures.py`, `transit_build.py` -> `Assets/Iwatsuki/Art/Transit/`, `iwatsuki_transit.json`), placed under `IwatsukiRuntime/Transit/Stops` by `IwWorldBuilder.Transit`.
+- **Vehicles**: `Veh_Taxi` (`Tools/world/transit/taxi_build.py`, `taxi_textures.py`) and `Veh_Bus` (`bus_build.py`, `bus_textures.py`, `Bus.json`), prefabs in `Assets/Iwatsuki/Generated/Traffic/` built by `IwWorldBuilder.Traffic` / `.TransitVehicles` with `IwCabin` seats, hotspots and the rigs `IwTaxiRig` (dash sign, meter digits, sliding door) and `IwBusRig` (doors, destination / next-stop signs, stop lamps, figures, kneel).
+- **Traffic**: taxis in the free spawner (6 % day / 4 % night), `IwBusSystem` runs one bus per timetable run through the two town poles on service days (TX-10..TX-12).
+- **Game** (`Assets/Game/Runtime/Transit/`): `TaxiDirector` (hail, call from Michishirube's "Call a taxi", destination list `TransitMenu`, meter, Stop here, Pay with the receipt item, get out), `BusDirector` (get on, tap card, stop buttons, get off and pay, forced get-off at the last town pole), `TransitAudio`, `TransitHotspot`, `TransitMath` (kerb spots, no-stop zones, fares, receipt), `TransitDevCommands` (`taxi call|cancel|info`, `bus next|info`). Map: bus stops as places with a "next bus" strip. Wiring `GameAssembler.Transit.cs`.
+- **Sounds**: `Tools/transit_audio/transit_audio.py` -> `Assets/Iwatsuki/Audio/Transit/` (23 clips, deterministic), `Tools/transit_audio/check.py`.
+
+### Rebuild order
+
+1. Timetable / stops data, if changed: `python3 Tools/town_life/bus_timetable.py`, `python3 Tools/world/transit/transit_textures.py`, then `/home/user/bpyvenv/bin/python Tools/world/transit/transit_build.py`; map data `python3 Tools/game/map/build_map.py`.
+2. Models, if changed: `taxi_build.py` / `bus_build.py` with `/home/user/bpyvenv/bin/python` (textures first).
+3. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/transit_audio/transit_audio.py`, then `Tools/transit_audio/check.py` and `Tools/audio_check.py assets Assets/Iwatsuki/Audio/Transit/`.
+4. Unity (no re-bake): `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch`, `Iwatsuki.EditorTools.IwWorldBuilder.PatchTransitBatch`, then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
+
+### Checks (2026-12-20)
+
+- `Iwatsuki.EditorTools.IwTransitTests.RunBatch` 123/0 (`RunDataBatch` 34/0 without scenes); `Game.EditorTools.TransitGameTests.RunBatch` 122/0 (meter, receipt, fares, kerb spots on the real lane graph, a whole called-taxi ride, a whole bus ride both directions, put-down, stuck escape, 0 alloc while riding).
+- Still green after the merge: IwTrafficTests 122/0, CarRideTests 45/0, RideTests 82/0, GameplayTests 101/0, PhoneTests 46/0, MenuTests 57/0, IwTrainTests 35/0, IwBeatTests 17/0; patch batches and assembler 0 FAIL (the old menu-pose WARN only); UI stress rounds tx1 / tx2 0 issues (tx2 has the destination menu pages).
+- Bus-stop captures `Captures/world/unity/Iwatsuki_{Evening,Night}/transit` look_check 8/8 PASS (LOOK_LOG); clip checks 71 + 89 PASS (AUDIO_LOG).
+- Perf walk (Linux dev player, evening, `Captures/perf/tx_evening`): main thread 1.342 / 1.205 ms (M5 1.362), traffic 0.126 ms (M5 0.089, within the +0.1 ms budget), GC 15.2 / 2.5 B per frame (M5 27.3: the same periodic phone allocations, none from transit). The walk runs at 18:40, after the last bus.
+
+### Traps
+
+- **Exit marks after the last stop hold a ride for good** (car core CR-R1 #4): give a ride a plain end stop if it should drive on (the bus does).
+- **The eastbound corridor is a car trap** (TL-31): a full-size ride cannot start there unless `ownerRemoves`, and a taxi stop there could reach nothing (TX-11, TX-13).
+- **Hotspots added at run time** need `Interactor.InvalidateLookups()` (the Interactor caches "nothing here" per collider).
+- **Shared GUIDs** with the car thread (see Phase CR traps); the ride body prefab and cabin materials came from that branch.
+- **Edit-mode tests that open a new scene** unload assets loaded before (reload the lane graph after `GameplayTests.BuildScene()`).
+
+### Open items
+
+- H41 playtest, H42 listening, H43 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
+- The Station destination appears once the train thread's station scene exists; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
+
 ## Traps that cost time in phase 1
 
 - **One Editor per project folder.** A killed Editor leaves `Temp/UnityLockfile`; remove it before the next run.

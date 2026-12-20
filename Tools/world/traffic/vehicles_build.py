@@ -416,6 +416,10 @@ def main():
         info[name] = build_car(name, kind, opts)
     info["Veh_Bicycle"] = bicycle()
     info["Veh_Scooter"] = scooter()
+    # the taxi belongs to the transit owner (Design/Transit/BUILD_PROMPT.md X1): a rerun of this script keeps it
+    sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "transit")))
+    import taxi_build  # noqa: E402
+    info["Veh_Taxi"] = taxi_build.build()
     S.clear_objects()
     with open(os.path.join(OUT, "Vehicles.json"), "w", encoding="utf-8") as f:
         json.dump({"note": "Tools/world/traffic/vehicles_build.py: moving vehicles of Living Iwatsuki M3. Positions in vehicle space "

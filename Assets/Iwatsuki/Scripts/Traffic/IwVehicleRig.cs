@@ -32,6 +32,9 @@ namespace Iwatsuki
         public Transform body;                     // pitches a little on braking
         public Renderer[] riderRenderers = new Renderer[0];
         public PaintSlot[] riderTop = new PaintSlot[0];
+        [Header("Transit (Design/Transit/RUNTIME_CONTRACT.md): set by the prefab builder on Veh_Taxi / Veh_Bus, null elsewhere")]
+        public IwTaxiRig taxi;
+        public IwBusRig bus;
 
         [Header("Bicycle")]
         public Transform crank;

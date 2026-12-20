@@ -9,6 +9,7 @@
 //   Phone     phone canvas, apps, content                                         (GameAssembler.Phone.cs, phone)
 //   Menus     menu rig (evening), main / pause / options / first launch / loading (GameAssembler.Menus.cs, menus)
 //   Cafe      café interactables, lights, probes, night dressing                  (GameAssembler.Cafe.cs, café)
+//   Transit   taxi and bus directors, transit sounds, destination menu            (GameAssembler.Transit.cs, taxi and bus thread)
 // Batch: Tools/unity/run_method.sh Game.EditorTools.GameAssembler.AssembleAllBatch   (evening, night, day; saves the scenes)
 // Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
 using System;
@@ -142,7 +143,7 @@ namespace Game.EditorTools
             StepSave(c);
             StepPhone(c);
             StepMenus(c);
-            if (!c.rail) { StepCafe(c); StepBike(c); StepCar(c); StepShare(c); }   // town-only steps: the rail scenes have no café, bike, car rides or share scooters
+            if (!c.rail) { StepCafe(c); StepBike(c); StepCar(c); StepShare(c); StepTransit(c); }   // town-only steps: the rail scenes have no café, bike, car rides, share scooters or town taxi / bus
             StepRail(c);
             CheckTown(c);
 
@@ -175,5 +176,6 @@ namespace Game.EditorTools
         static partial void StepBike(Ctx c);
         static partial void StepCar(Ctx c);
         static partial void StepShare(Ctx c);
+        static partial void StepTransit(Ctx c);
     }
 }

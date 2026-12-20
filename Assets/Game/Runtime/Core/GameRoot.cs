@@ -105,7 +105,7 @@ namespace Game
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
             GameState.Reset -= TownClockJumped;
-            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
+            Iwatsuki.IwTownClock.Uninstall(townClock); if (Iwatsuki.IwCalendar.DayIndexSource == townDay) Iwatsuki.IwCalendar.DayIndexSource = null;              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
         }
 
@@ -116,7 +116,9 @@ namespace Game
         // replace Data) need no re-install. Iwatsuki never references Game: the game pushes the delegates in.
         static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
         static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
-        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
+        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; Iwatsuki.IwCalendar.DayIndexSource = townDay; }
+        // transit (Design/Transit/BUILD_PROMPT.md answer 1): the bus timetable's day type follows the saved day counter
+        static readonly Func<int> townDay = () => GameState.Data.dayIndex;
         // NewGame / Adopt replace GameState.Data: the town layer re-reads its schedule at the new time (a jump, review S1 / S4)
         static void TownClockJumped() { Iwatsuki.IwTownClock.MarkJump(); }
         // the clock is held while the game boots or loads (a menu load applies the save ~0.35 s after the new scene starts, review S1)
@@ -128,7 +130,10 @@ namespace Game
         public static int ResumedFrame = -1;
         /// <summary>True in the frame the game resumed (ResumedFrame) or the pause menu was closed (MenuController.PauseConsumedFrame):
         /// gameplay input (Interact, Back, Submit on the phone) is ignored in that frame.</summary>
-        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame; } }
+        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame || f == UiConsumedFrame; } }
+        /// <summary>Frame in which a small game list (the taxi's destination menu) took the press that chose a row or closed it: that
+        /// press is not also a gameplay press ("Stop here", a hotspot) in the same frame, whatever the script order (transit review R1 #1).</summary>
+        public static int UiConsumedFrame = -1;
 
         public void SetMode(GameMode next)
         {

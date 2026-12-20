@@ -28,9 +28,11 @@ namespace Iwatsuki.EditorTools
         public const string LanesJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_lanes.json";
         public const string TrafficObjectName = "Traffic";
         public const string TrafficAudioDir = "Assets/Iwatsuki/Audio/Traffic";
+        public const string TransitAudioDir = "Assets/Iwatsuki/Audio/Transit";
+        public const string BusJsonPath = TrafficArtDir + "/Bus.json";
 
-        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter" };
-        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
+        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter", "Veh_Taxi", "Veh_Bus" };   // 8, 9: transit (RUNTIME_CONTRACT.md)
+        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3, 4, 2 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
 
         // car paint: the Japanese mix (white / pearl most, then black, silver, grey, a few blue, red, beige and pastel kei colours, R1.4)
         static readonly string[] CarPaints = { "White", "Black", "Silver", "Grey", "Cream", "PaleGreen", "PaleBlue", "PinkBeige", "DarkBlue", "Red" };
@@ -115,6 +117,7 @@ namespace Iwatsuki.EditorTools
                     e.paints = CarPaints.Select(c => TlMat("IW_Car_Body_" + c)).ToArray();
                     e.paintWeights = (t == 2 || t == 3 ? WorkPaintW : t <= 1 ? KeiPaintW : CarPaintW).ToArray();
                 }
+                else if (t >= 8) e.paints = new Material[0];   // taxi / bus: livery painted in the model (transit_taxi.json, transit_bus.json)
                 else if (t == 7) e.paints = ScooterPaints.Select((c, i) => ColourMat("TL_ScooterBody_" + i, c, 0.75f, 0.1f)).ToArray();
                 else e.paints = BikeFrames.Select((c, i) => ColourMat("TL_BikeFrame_" + i, c, 0.6f, 0.3f)).ToArray();
                 TrafficSound(e, t);
@@ -140,8 +143,10 @@ namespace Iwatsuki.EditorTools
 
         static void TrafficSound(IwTrafficSystem.TypeEntry e, int t)
         {
+            // the taxi drives on the car loop; the bus on its own diesel loop (Assets/Iwatsuki/Audio/Transit/Bus_Drive_Loop.wav) when it exists
             string clip = t == 6 ? "Traffic_Freewheel" : t == 7 ? "Traffic_Scooter" : t == 2 || t == 3 ? "Traffic_KeiVan" : t <= 1 ? "Traffic_Kei" : "Traffic_Car";
             e.loop = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/" + clip + ".wav");
+            if (t == (int)IwTrafficSim.VType.Bus) { var bus = AssetDatabase.LoadAssetAtPath<AudioClip>(TransitAudioDir + "/Bus_Drive_Loop.wav"); if (bus != null) e.loop = bus; }
             e.loopGain = t == 6 ? 0.5f : 1f;
             e.pitchIdle = t == 6 ? 0.9f : t == 7 ? 0.85f : 0.8f;
             e.pitchFast = t == 6 ? 1.2f : t == 7 ? 1.45f : 1.3f;
@@ -465,9 +470,11 @@ namespace Iwatsuki.EditorTools
             {
                 string name = VehicleFbx[t];
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(TrafficArtDir + "/" + name + ".fbx");
-                var vi = J.O(info, name);
-                if (model == null || vi == null) { Check(res, "traffic: model " + name, false, "missing FBX or Vehicles.json entry"); continue; }
-                BuildVehicle(res, kit, t, name, model, vi, null);
+                var vi = t == (int)IwTrafficSim.VType.Bus && File.Exists(BusJsonPath) ? J.O(J.Parse(File.ReadAllText(BusJsonPath))) : J.O(info, name);   // the bus: Bus.json
+                if (model == null || vi == null) { Check(res, "traffic: model " + name, false, "missing FBX or Vehicles.json / Bus.json entry"); continue; }
+                if (t == (int)IwTrafficSim.VType.Taxi) BuildTaxi(res, kit, t, name, model, vi);
+                else if (t == (int)IwTrafficSim.VType.Bus) BuildBus(res, kit, t, name, model, vi);
+                else BuildVehicle(res, kit, t, name, model, vi, null);
             }
             BuildRideBody(res, kit);
             AssetDatabase.SaveAssets();
@@ -494,12 +501,12 @@ namespace Iwatsuki.EditorTools
         /// <summary>One vehicle prefab (type t, model, its Vehicles.json entry) saved to TrafficGenDir/name.prefab. `extra` runs just before
         /// the LOD group is made (the ride body adds its cabin there: renderers it appends to lod0 are LOD0 only). Returns the prefab.</summary>
         static GameObject BuildVehicle(Result res, VehKit kit, int t, string name, GameObject model, Dictionary<string, object> vi,
-            Action<GameObject, IwVehicleRig, Transform, Func<string, Transform>, List<Renderer>> extra)
+            Action<GameObject, IwVehicleRig, Transform, Func<string, Transform>, List<Renderer>, List<Renderer>> extra)
         {
             var headOn = kit.headOn; var tailOn = kit.tailOn; var brake = kit.brake; var headOff = kit.headOff; var tailOff = kit.tailOff;
             var ind = kit.ind; var beamMat = kit.beamMat; var glowMat = kit.glowMat; var beamMesh = kit.beamMesh; var glowMesh = kit.glowMesh; var indMesh = kit.indMesh;
             {
-                bool two = t >= 6;
+                bool two = t == 6 || t == 7;   // 8 taxi, 9 bus are four-wheelers
                 var root = new GameObject(name);
                 try
                 {
@@ -599,7 +606,7 @@ namespace Iwatsuki.EditorTools
                     rig.riderRenderers = root.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Rider_", StringComparison.Ordinal)).ToArray();
                 }
                 rig.wheels = wheelPivots.ToArray(); rig.wheelFront = front.ToArray();
-                extra?.Invoke(root, rig, body, find, lod0);
+                extra?.Invoke(root, rig, body, find, lod0, lod1);
                 // LOD group on the root
                 var lodg = root.AddComponent<LODGroup>();
                 var lods = new List<LOD>();
@@ -675,9 +682,11 @@ namespace Iwatsuki.EditorTools
                 }
                 // collider: the player cannot walk through a vehicle (kinematic, moved by the system)
                 var bc = root.AddComponent<BoxCollider>();
-                float hgt = Mathf.Min(J.F(vi, "height", 1.6f), 1.9f);
+                float hgt = t == (int)IwTrafficSim.VType.Bus ? J.F(vi, "height", 3.05f) : Mathf.Min(J.F(vi, "height", 1.6f), 1.9f);   // the bus: its full height (seated eyes up to 2.1 m stay inside)
                 bc.center = new Vector3(0f, hgt * 0.5f + 0.1f, 0f); bc.size = new Vector3(rig.width, hgt - 0.2f, rig.length);
                 var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
+                if (rig.taxi != null) rig.taxi.bodyCollider = bc;
+                if (rig.bus != null) rig.bus.bodyCollider = bc;
                 foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrafficGenDir + "/" + name + ".prefab");
                 Check(res, "traffic: prefab " + name, prefab != null, rig.wheels.Length + " wheels, " + lampSets.Count + " lamp renderers, " + (il.Count + ir.Count) + " indicators");
@@ -710,7 +719,7 @@ namespace Iwatsuki.EditorTools
             var dashOff = TlMat("IW_Car_DashLight"); var dashOn = LampMat("IW_Car_DashLight", "On", new Color(0.9f, 0.55f, 0.2f));
             var roofOff = TlMat("IW_Car_RoofLamp"); var roofOn = LampMat("IW_Car_RoofLamp", "On", new Color(1.4f, 1.25f, 0.95f));
             int seats = 0, hotspots = 0, parts = 0; bool frontLeft = false;
-            var prefab = BuildVehicle(res, kit, (int)IwTrafficSim.VType.KeiTall, RideBodyName, model, vi, (root, rig, body, find, lod0) =>
+            var prefab = BuildVehicle(res, kit, (int)IwTrafficSim.VType.KeiTall, RideBodyName, model, vi, (root, rig, body, find, lod0, lod1) =>
             {
                 var cabin = root.AddComponent<IwCabin>();
                 // parts: LOD0 only; the moving ones on pivots with the vehicle's axes (the FBX import may rotate the meshes)
