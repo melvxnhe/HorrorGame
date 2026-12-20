@@ -958,6 +958,22 @@ namespace Iwatsuki.EditorTools
             Check("pinned ride: JumpToStop puts the car at a stop (segment, s, standing), the next step it is at the stop", at2 && stand2, "at " + at2 + ", standing " + stand2);
             Check("pinned ride: JumpToStop to an exit mark counts the mark as passed; to a kerb stop puts it at the kerb; bad indices and unpinned cars are refused",
                   skipExit && kerb0 && refuse, skipExit + " / " + kerb0 + " / " + refuse);
+
+            // review CR-R1 #2: the player standing on the lane at the pick-up: the car rolls up behind them and counts as arrived
+            Vector3 stop0 = f2.pos;
+            sim.Despawn(f2);
+            var f3 = sim.Spawn(IwTrafficSim.VType.KeiTall, k0, 3f, 0f, 5f);
+            var holdStops = new IwTrafficSim.RideStop[2];
+            holdStops[0] = new IwTrafficSim.RideStop { routeIdx = ridx[0], s = ss[0], hold = true };
+            holdStops[1] = stops[3];
+            if (f3 == null || !sim.Pin(f3, route, len, holdStops, 2)) { Check("pinned ride: player at the stop, vehicle placed", false, "spawn or pin refused"); return; }
+            sim.hasPlayer = true; sim.player = stop0; sim.playerVel = Vector3.zero; sim.playerMode = TlPlayerMode.Walking;
+            bool arrived = false; float tp = 0f; int horns = 0;
+            for (int step = 0; step < 60f / Dt && !arrived; step++) { sim.Step(Dt); tp += Dt; if (f3.hornNow) horns++; arrived = f3.atStop && f3.stopIdx == 0; }
+            Vector3 dp = sim.player - f3.pos; dp.y = 0f;
+            Check("pinned ride: the player standing at the pick-up: the car stops behind them, counts as arrived, does not honk",
+                  arrived && dp.magnitude > f3.Half + sim.playerRadius && horns == 0, "arrived " + arrived + " after " + tp.ToString("0.0") + " s, " + dp.magnitude.ToString("0.00") + " m from the player, horns " + horns);
+            sim.hasPlayer = false;
         }
 
         // ------------------------------------------------------------------------------------------------ rides through the system (6.3)

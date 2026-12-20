@@ -55,6 +55,8 @@ namespace Iwatsuki
         public const float RailStopWait = 2.0f;
         // rides (Design/CarRides 6.1)
         public const int MaxRoute = 128, MaxStops = 8;
+        /// <summary>A ride car stopped by the player this close to its stop point counts as arrived (review CR-R1 #2).</summary>
+        public const float PlayerStopAccept = 8f;
         public const float KerbOffsetCar = 0.75f, KerbOffsetKei = 0.3f, KerbApproach = 15f, StopLook = 150f;
 
         public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
@@ -361,6 +363,15 @@ namespace Iwatsuki
             return true;
         }
 
+        /// <summary>Moves a pinned vehicle back along its current segment by `metres` (no further than the segment start), e.g. off
+        /// the player after a jump (review CR-R1 #2).</summary>
+        public void BackOff(Veh f, float metres)
+        {
+            if (f == null || !f.active) return;
+            f.s = Mathf.Max(0f, f.s - metres); f.v = 0f; f.atStop = false;
+            Pose(f); Rebuild();
+        }
+
         public float KerbOffset(Veh f) { return G.segs[f.seg].box == TlBox.Car ? KerbOffsetCar : KerbOffsetKei; }
 
         /// <summary>Route metres from the vehicle's centre to stop i (negative: passed); MaxValue when farther than `limit`.</summary>
@@ -372,7 +383,6 @@ namespace Iwatsuki
             return d > limit ? float.MaxValue : d;
         }
 
-        /// <summary>Stop logic of a pinned vehicle for this step: the gap to its next stop (as a stopped leader) and the stop's state.</summary>
         /// <summary>The next stop that is not an exit mark (index), or -1 when none is left.</summary>
         public int NextRealStop(Veh f)
         {
@@ -388,6 +398,10 @@ namespace Iwatsuki
             return j >= 0 && f.stops[j].routeIdx == f.routeIdx;
         }
 
+        /// <summary>True when no real stop (not an exit mark) comes after stop j: the car waits there for the player.</summary>
+        bool LastRealStop(Veh f, int j) { for (int k = j + 1; k < f.stopCount; k++) if (!f.stops[k].exit) return false; return true; }
+
+        /// <summary>Stop logic of a pinned vehicle for this step: the gap to its next stop (as a stopped leader) and the stop's state.</summary>
         void RideStopStep(Veh f, float dt, ref float gap, ref float vl, ref float hard, ref bool stopObstacle)
         {
             f.hazards = false;
@@ -406,7 +420,7 @@ namespace Iwatsuki
             float d = DistToStop(f, j, StopLook);
             f.stopDist = d;
             if (d == float.MaxValue) return;
-            bool last = j == f.stopCount - 1;
+            bool last = LastRealStop(f, j);      // review CR-R1 #4: exit marks after it do not make it a passing stop
             if (f.atStop)
             {
                 f.v = 0f; f.hazards = true;
@@ -424,7 +438,10 @@ namespace Iwatsuki
             float g = Mathf.Max(0f, d) + 1.0f;
             if (g < gap) { gap = g; vl = 0f; stopObstacle = true; }
             hard = Mathf.Min(hard, Mathf.Max(0f, d));
-            if (d < 0.35f && f.v < 0.5f)
+            // review CR-R1 #2: the player standing on the lane at the stop (e.g. waiting at the pick-up) keeps the car short of the
+            // point; it counts as arrived once it has come to rest behind them, within PlayerStopAccept m of the point
+            bool playerAtStop = hasPlayer && f.v < 0.5f && d < PlayerStopAccept && PlayerGap(f) <= Mathf.Max(0f, d - f.Half) + 2.5f;
+            if ((d < 0.35f || playerAtStop) && f.v < 0.5f)
             {
                 // exit marks at (or just before) the stop point count as passed now
                 while (f.stopIdx < j) { if (f.stops[f.stopIdx].exit) f.exitPassed = true; f.stopIdx++; }
@@ -646,6 +663,7 @@ namespace Iwatsuki
                         f.passingPlayer = true;
                     bool riderStands = playerMode == TlPlayerMode.Walking || new Vector2(playerVel.x, playerVel.z).sqrMagnitude < MovingLeaderMin * MovingLeaderMin;
                     if (f.v < 0.5f && riderStands) f.blockedByPlayer += dt; else if (!riderStands) f.blockedByPlayer = 0f;
+                    if (f.pinned && (f.atStop || f.stopDist < PlayerStopAccept)) f.blockedByPlayer = 0f;   // no horn at its own passenger
                     if (f.blockedByPlayer > HornAfter && f.hornCooldown <= 0f) { f.hornNow = true; f.hornCooldown = HornCooldown; f.blockedByPlayer = 0f; }
                 }
                 else f.blockedByPlayer = 0f;

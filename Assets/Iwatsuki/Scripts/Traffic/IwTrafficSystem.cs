@@ -660,6 +660,7 @@ namespace Iwatsuki
                 if (!f.active || f.pinned || r == null || r.poolType >= 0) continue;
                 int k = -1 - r.poolType;
                 if (k < 0 || k >= rideInst.Length || rideInstPrefab[k] != prefab) continue;
+                if (Visible(f.pos, 4f) && !Hidden(f.pos)) continue;            // never make a car vanish in view (review CR-R1 #8)
                 Release(f);
                 rideInstUsed[k] = true; return rideInst[k];
             }
@@ -715,6 +716,7 @@ namespace Iwatsuki
         public IwRide RequestRide(IwRideRequest req)
         {
             if (Sim == null || req == null || req.stops == null || req.stops.Length == 0) return null;
+            if (req.stops.Length > IwTrafficSim.MaxStops) { Debug.LogWarning("[IwTraffic] ride " + req.id + ": more than " + IwTrafficSim.MaxStops + " stops"); return null; }   // review CR-R1 #5
             int slot = FreeRideSlot(); if (slot < 0) return null;
             if (!SnapStops(req)) return null;
             int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
@@ -823,6 +825,14 @@ namespace Iwatsuki
                 if (Mathf.Abs(w.s - st.s) < f.Half + w.Half + 4f) Release(w);
             }
             if (!Sim.JumpToStop(f, i)) return false;
+            // review CR-R1 #2: never put the car on the player standing at the stop; it rolls up behind them instead
+            if (Sim.hasPlayer && PlayerInSim)
+            {
+                Vector3 dp = Sim.player - f.pos; dp.y = 0f;
+                float along = Vector3.Dot(dp, f.fwd), side = Mathf.Abs(Vector3.Dot(dp, Vector3.Cross(Vector3.up, f.fwd)));
+                if (side < f.spec.halfWidth + Sim.playerRadius + 0.3f && along > -(f.Half + Sim.playerRadius + 0.5f) && along < f.Half + Sim.playerRadius + 0.5f)
+                    Sim.BackOff(f, along + f.Half + Sim.playerRadius + 2f);
+            }
             r.lastStopIdx = f.stopIdx; r.lastAtStop = false; r.CurrentStop = f.stopIdx; r.State = IwRideState.Driving;
             r.stuckRef = f.RouteMetres; r.stuckT = 0f;
             if (r.Stuck) { r.Stuck = false; r.RaiseStuck(); }
@@ -873,12 +883,26 @@ namespace Iwatsuki
                     if (r.Stuck) { r.Stuck = false; r.RaiseStuck(); }
                     continue;
                 }
-                bool legit = f.holding && (f.blockCode == 1 || f.blockCode == 4);
+                bool legit = f.holding && (f.blockCode == 1 || f.blockCode == 4) || CrossingClosedAhead(f);
                 if (legit) { r.stuckT = 0f; continue; }
                 r.stuckT += dt;
                 float limit = f.holding ? StuckAfter : StuckQueued;
                 if (r.stuckT > limit && !r.Stuck) { r.Stuck = true; r.RaiseStuck(); }
             }
+        }
+
+        /// <summary>A vehicle held at a closed level crossing on this ride's route, at most two segments ahead: the ride car queued
+        /// behind it is not stuck (review CR-R1 #7; a long Tobu closure can pass several trains). No allocation.</summary>
+        bool CrossingClosedAhead(IwTrafficSim.Veh f)
+        {
+            int last = Mathf.Min(f.routeIdx + 2, f.routeLen - 1);
+            for (int j = 0; j < IwTrafficSim.MaxVehicles; j++)
+            {
+                var w = Sim.V[j];
+                if (!w.active || !w.holding || w.blockCode != 4 || w == f) continue;
+                for (int k = f.routeIdx; k <= last; k++) if (f.route[k] == w.seg) return true;
+            }
+            return false;
         }
 
         readonly int[] want = new int[LoopVoices];
