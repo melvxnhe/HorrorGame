@@ -120,7 +120,7 @@ namespace Game.EditorTools
             var r2 = c.Ride("lift_placeholder_cafe_museum");
             Check("content: the second ride has a stop on the way with a 4 s dwell, then the drop-off", r2 != null && r2.stops.Length == 2 && r2.stops[0].dwell == 4f && r2.stops[0].kerb && !r2.stops[1].exit,
                   r2 != null ? r2.stops.Length + " stops" : "missing");
-            Check("content: unknown id gives null; an unknown type falls back to KeiTall", c.Ride("nope") == null && new CarRideDef { type = "Bus" }.VType == IwTrafficSim.VType.KeiTall && new CarRideDef { type = "Hatch" }.VType == IwTrafficSim.VType.Hatch, "ok");
+            Check("content: unknown id gives null; an unknown type falls back to KeiTall", c.Ride("nope") == null && new CarRideDef { type = "Tram" }.VType == IwTrafficSim.VType.KeiTall && new CarRideDef { type = "Hatch" }.VType == IwTrafficSim.VType.Hatch, "ok");
             var empty = CarRideContent.Load(null);
             var junk = CarRideContent.Load("{\"rides\":[{\"id\":\"x\"}]}");
             Check("content: no file gives an empty list; missing arrays are filled", empty.rides != null && empty.rides.Count == 0 && junk.rides.Count == 1 && junk.rides[0].stops != null && junk.rides[0].beats != null && junk.rides[0].pickup != null,
@@ -194,6 +194,8 @@ namespace Game.EditorTools
             if (!IwTrafficTests.FindChain(g, out k0, out k1, out k2)) { Check("lift: three lanes in a row for a route", false, "none found"); return; }
 
             var rig = GameplayTests.BuildScene();
+            // the new scene unloads assets nothing references: load the lane graph again (it was "no sim": graph fake-null)
+            g = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);
             SetStatic(typeof(GameRoot), "I", rig.game);
             SetStatic(typeof(SaveSystem), "Instance", rig.save);
             GameState.NewGame("evening", 18 * 60 + 40);
@@ -229,6 +231,15 @@ namespace Game.EditorTools
                     pickup = new CarRidePoint { x = pp.x, z = pp.z, id = "pickup" },
                     stops = new[] { new CarRidePoint { x = p1.x, z = p1.z, kerb = true, dwell = 2f, id = "mid" }, new CarRidePoint { x = p2.x, z = p2.z, kerb = true, id = "drop" } },
                 };
+                // review CR-R1 #4-#6: rides the runtime cannot serve are refused up front, nothing is requested
+                var badBody = new CarRideDef { id = "bad_body", type = "KeiTall", body = "NoSuchBody", pickup = def.pickup, stops = def.stops };
+                var exitLast = new CarRideDef { id = "exit_last", type = "KeiTall", body = body.name, pickup = def.pickup,
+                    stops = new[] { def.stops[0], new CarRidePoint { x = p2.x, z = p2.z, exit = true, id = "x" } } };
+                var many = new CarRidePoint[IwTrafficSim.MaxStops]; for (int i = 0; i < many.Length; i++) many[i] = def.stops[1];
+                var tooMany = new CarRideDef { id = "too_many", type = "KeiTall", body = body.name, pickup = def.pickup, stops = many };
+                string rb1 = dir.StartRide(badBody), rb2 = dir.StartRide(exitLast), rb3 = dir.StartRide(tooMany);
+                Check("lift: StartRide refuses an unknown ride body, a last stop that is an exit mark and more than MaxStops - 1 stops",
+                      rb1 != null && rb2 != null && rb3 != null && dir.Ride == null && sys.RideCount == 0, rb1 + " | " + rb2 + " | " + rb3);
                 string why = dir.StartRide(def);
                 var ride = dir.Ride;
                 Check("lift: StartRide requests a ride with the ride body (cabin, front_left seat), phase Approaching",
@@ -314,7 +325,7 @@ namespace Game.EditorTools
                 Check("lift: the car stops at the stop on the way (stop:mid, phase AtStop) and \"Get out\" can be used", said.Contains("stop:mid") && dir.Phase == CarRidePhase.AtStop && dir.Allows(inside),
                       "after " + t.ToString("0.0") + " s: " + dir.Phase);
                 for (t = 0f; t < 10f && dir.Phase == CarRidePhase.AtStop; t += Dt) sys.StepForTests(Dt);
-                Check("lift: after its 2 s dwell the car drives on (phase Riding, no Get out)", dir.Phase == CarRidePhase.Riding && !dir.Allows(inside) && t >= 2f - 0.1f, "after " + t.ToString("0.00") + " s: " + dir.Phase);
+                Check("lift: a 2 s dwell is raised to minStopDwell (4 s), then the car drives on (phase Riding, no Get out)", dir.Phase == CarRidePhase.Riding && !dir.Allows(inside) && t >= dir.minStopDwell - 0.1f && t <= dir.minStopDwell + 0.2f, "after " + t.ToString("0.00") + " s: " + dir.Phase);
                 for (t = 0f; t < 300f && !said.Contains("stop:drop"); t += Dt) sys.StepForTests(Dt);
                 Check("lift: the car stops at the drop-off (stop:drop) and \"Get out\" can be used", said.Contains("stop:drop") && dir.Phase == CarRidePhase.AtStop && dir.Allows(inside) && ride.AtStop,
                       "after " + t.ToString("0.0") + " s: " + dir.Phase);

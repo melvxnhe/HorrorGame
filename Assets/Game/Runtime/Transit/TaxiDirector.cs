@@ -217,6 +217,9 @@ namespace Game
             return new IwRideRequest
             {
                 type = IwTrafficSim.VType.Taxi, id = id, cabinListener = cabin,
+                // the director ends every taxi ride itself; without this a full-size taxi could never be sent to a pick-up on the eastbound
+                // car-trap corridor (TL-31: every lane there only leads to the kei-only bd_east exit), and the call failed after 20 retries
+                ownerRemoves = true,
                 stops = new[] { new IwRideStopDef { point = point, kerb = true, dwell = 0f, hold = true, id = stopId } },
             };
         }

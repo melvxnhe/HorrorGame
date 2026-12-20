@@ -511,6 +511,7 @@ namespace Game.EditorTools
             if (!IwTrafficTests.FindChain(g, out k0, out k1, out k2)) { Check("ride: three lanes in a row", false, "none found"); return; }
 
             var rig = GameplayTests.BuildScene();
+            g = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);   // the new scene unloads assets loaded before it
             SetStatic(typeof(GameRoot), "I", rig.game);
             SetStatic(typeof(SaveSystem), "Instance", rig.save);
             GameState.NewGame("evening", 18 * 60 + 40);
@@ -650,13 +651,13 @@ namespace Game.EditorTools
 
                 var payHs = taxi.payHotspot.GetComponent<TransitHotspot>();
                 Check("ride: at the kerb \"Pay\" can be used (seat-back screen), \"Get in\" cannot", payHs != null && dir.Allows(payHs) && !dir.Allows(doorHs), payHs != null);
-                int fare = dir.Fare;
+                int fare = dir.Fare, payBeeps0 = au.PayBeeps;
                 bool paid = dir.Pay();
                 var ts = GameState.Data.transit;
                 Check("ride: Pay saves the fare, time, from and to, adds taxi_receipt, Taxi_Pay_Beep, opens the door, phase Paid",
                       paid && GameState.HasItem(TransitMath.ReceiptItem) && ts.taxiFare == fare && ts.taxiFrom == dir.FromName && !string.IsNullOrEmpty(ts.taxiTo) && Mathf.FloorToInt(ts.taxiMinute) == Mathf.FloorToInt(clock)
-                      && au.LastShot == TransitSound.TaxiPayBeep && dir.Phase == TaxiPhase.Paid && said.Contains("paid"),
-                      ts.taxiFare + " yen, " + ts.taxiFrom + " -> " + ts.taxiTo + ", " + dir.Phase);
+                      && au.PayBeeps == payBeeps0 + 1 && dir.Phase == TaxiPhase.Paid && said.Contains("paid"),
+                      ts.taxiFare + " yen (meter " + fare + "), " + ts.taxiFrom + " -> " + ts.taxiTo + ", " + dir.Phase + ", paid " + paid + ", item " + GameState.HasItem(TransitMath.ReceiptItem) + ", minute " + ts.taxiMinute.ToString("0.0") + " / " + clock.ToString("0.0") + ", shot " + au.LastShot);
                 Check("ride: paying twice is refused", !dir.Pay(), "refused");
                 string rt = ItemDatabase.TranscriptOf(TransitMath.ReceiptItem);
                 Check("ride: the receipt shows this fare", rt.Contains("Fare: " + fare.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " yen"), rt.Replace("\n", " | "));

@@ -89,6 +89,21 @@ Systems only, every hook off by default (Design/Bike/BUILD_PROMPT section 4, "St
 | `PlaceTrigger.requireOnFoot` | A place that only fires on foot (riding through does not count, getting off inside does). |
 | bike.json `zones` | No-ride (stairs, mound, café) and no-park (the P6 crossing) areas with an optional reason line. |
 
+## Car rides (phase CR: `CarRideDirector`, `IwRide`, `Assets/Game/Content/rides.json`)
+
+Systems only. Every ride in rides.json is a disabled placeholder (story rule). DECISIONS CR-1..CR-15.
+
+| Hook | What it does |
+|---|---|
+| `CarRideDirector.Current.StartRide(id, force)` / `StartRide(CarRideDef)` | Starts a ride. Returns null when it started, else the reason (unknown body, too many stops, a ride already running, on the bike...). |
+| `CarRideDirector.Beat(rideId, beatId)` | Fires when the car passes a rides.json `beats` entry (route metres). No content. |
+| `CarRideDirector.Changed(rideId, what)` | requested, at_pickup, boarded, buckled, departed, stop:<id>, exit:<id>, stuck, unstuck, skipped, alighted, gave_up (180 s at the pick-up without the player), failed, ended. |
+| rides.json `stops[].exit` | An exit mark: the car never stops there, `exit:<id>` fires as it drives past (the hook for an off-map ride: fade and load elsewhere). |
+| rides.json `radio`, `seat`, `body`, `pickup`, `stops[].dwell / kerb` | Radio on at the start, seat id (front_left), ride body prefab, pick-up and stops. |
+| `IwTrafficSystem.RequestRide(IwRideRequest)` / `PinVehicle` | The shared seated-ride core (the taxi and bus use it too): a pinned traffic car on a planned route with stops (kerb, dwell, hold, exit). |
+| `IwRide` events | StopReached, StopLeft, ExitPassed, StuckChanged, Ended; `Release`, `Hold`, `SkipToStop`, `End`. |
+| `GameRoot.CarPhoneAllowed` | The phone while seated (on by default). |
+
 ## Open questions for Melvin
 
 These come from the plan's "Story content needed" list. Each is shown with the hook that would carry the answer.

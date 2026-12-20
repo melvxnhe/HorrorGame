@@ -31,7 +31,10 @@ namespace Game
 
         [Header("Timing (§8.1 fade grammar, CR-3 / CR-4 / CR-7)")]
         public float fadeOutSeconds = 1f, holdSeconds = 0.5f, fadeInSeconds = 1f;
+        [Tooltip("Shortest wait at a real stop before the last one, so the player can get out (review CR-R1 #4).")] public float minStopDwell = 4f;
         public float departAfterBelt = 1f, skipHoldSeconds = 1.5f;
+        [Tooltip("A car waiting at the pick-up drives off after this many seconds without the player (it blocks its lane meanwhile).")] public float pickupTimeout = 180f;
+        float pickupT;
         [Tooltip("Navi chime this many route metres before a level crossing and before the last stop (CR-6).")]
         public float chimeCrossing = 40f, chimeArrival = 80f;
         [Tooltip("Seconds the window motor takes for a full travel.")] public float windowSeconds = 2.5f;
@@ -137,21 +140,28 @@ namespace Game
             var p = Passenger(); var gp = p != null ? p.player : null;
             if (gp != null && gp.OnBike) return "on the bike";
             if (d.stops == null || d.stops.Length == 0) return "ride has no stops";
+            if (d.stops.Length + 1 > IwTrafficSim.MaxStops) return "ride has more than " + (IwTrafficSim.MaxStops - 1) + " stops";
+            if (d.stops[d.stops.Length - 1].exit) return "the last stop of a ride must be a real stop, not an exit mark";
+            var body = FindBody(sys, d.body);
+            if (body == null) return "no ride body named '" + d.body + "' in the traffic system";
             AddControls();
             var req = new IwRideRequest { type = d.VType, id = d.id, cabinListener = false };
-            req.bodyPrefab = FindBody(sys, d.body);
+            req.bodyPrefab = body;
             var stops = new IwRideStopDef[1 + d.stops.Length];
             stops[0] = new IwRideStopDef { point = new Vector3(d.pickup.x, 0f, d.pickup.z), kerb = true, dwell = 0f, hold = true, id = string.IsNullOrEmpty(d.pickup.id) ? "pickup" : d.pickup.id };
             for (int i = 0; i < d.stops.Length; i++)
             {
                 var s = d.stops[i];
-                stops[i + 1] = new IwRideStopDef { point = new Vector3(s.x, 0f, s.z), kerb = s.kerb, dwell = s.dwell, hold = false, exit = s.exit, id = s.id };
+                // a real stop before the last one stays long enough to get out (review CR-R1 #4); the last one waits for the player anyway
+                float dwell = !s.exit && i < d.stops.Length - 1 ? Mathf.Max(s.dwell, minStopDwell) : s.dwell;
+                stops[i + 1] = new IwRideStopDef { point = new Vector3(s.x, 0f, s.z), kerb = s.kerb, dwell = dwell, hold = false, exit = s.exit, id = s.id };
             }
             req.stops = stops;
             var r = sys.RequestRide(req);
             if (r == null) { Say("failed"); return "the traffic system could not start the ride (no route or no free place)"; }
-            def = d; ride = r;
-            seat = r.Cabin != null ? r.Cabin.Seat(string.IsNullOrEmpty(d.seat) ? "front_left" : d.seat) : null;
+            var st = r.Cabin != null ? r.Cabin.Seat(string.IsNullOrEmpty(d.seat) ? "front_left" : d.seat) : null;
+            if (st == null) { r.End(); Say("failed"); return "the ride body has no seat '" + (string.IsNullOrEmpty(d.seat) ? "front_left" : d.seat) + "'"; }
+            def = d; ride = r; seat = st;
             r.StopReached += OnStopReached; r.StopLeft += OnStopLeft; r.ExitPassed += OnExit; r.Ended += OnEnded; r.StuckChanged += OnStuck;
             phase = CarRidePhase.Approaching;
             finishedBefore = GameState.Flag(DoneFlag(d.id)) > 0;
@@ -236,6 +246,8 @@ namespace Game
             if (r != ride || !r.Stuck || busy) return;
             Say("stuck");
             int next = Mathf.Clamp(r.CurrentStop, 0, r.Request.stops.Length - 1);
+            // not seated yet (the car is still on its way to the pick-up): move it without a fade or a mode change (review CR-R1 #1)
+            if (!Seated) { r.SkipToStop(next); Say("unstuck"); return; }
             StartCoroutine(SkipRoutine(next, false));
         }
 
@@ -285,7 +297,7 @@ namespace Game
             if (fade != null) fade.Alpha = 0f;
             var r = ride;
             if (Seated) PutDown();
-            var root = GameRoot.I; if (root != null && root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
+            BeginScripted(false);
             Unhook(); Clear();
             r.End();
             Say("ended");
@@ -342,14 +354,25 @@ namespace Game
             fade.Alpha = target;
         }
 
+        /// <summary>Scripted mode for a fade; gives back only what it took (review CR-R1 #1: never ends someone else's Scripted mode,
+        /// e.g. the death card or the save ritual).</summary>
         void BeginScripted(bool on)
         {
             var root = GameRoot.I;
             if (root == null) return;
             root.CarTransition = on;
-            if (on) { if (root.PhoneMode != PhoneState.Down) root.SetPhone(PhoneState.Down); if (root.Mode == GameMode.Playing) root.SetMode(GameMode.Scripted); }
-            else if (root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
+            if (on)
+            {
+                if (root.PhoneMode != PhoneState.Down) root.SetPhone(PhoneState.Down);
+                if (root.Mode == GameMode.Playing) { root.SetMode(GameMode.Scripted); tookScripted = true; }
+            }
+            else
+            {
+                if (tookScripted && root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
+                tookScripted = false;
+            }
         }
+        bool tookScripted;
 
         IEnumerator BoardRoutine()
         {
@@ -470,6 +493,13 @@ namespace Game
         {
             if (ride == null) return;
             float dt = Time.deltaTime;
+            // a car held at the pick-up blocks its lane: after pickupTimeout s without the player it drives off (review CR-R1 #3)
+            if (phase == CarRidePhase.WaitingAtPickup && !busy)
+            {
+                pickupT += dt;
+                if (pickupT >= pickupTimeout) { var r = ride; Unhook(); Clear(); r.Release(); r.End(); Say("gave_up"); return; }
+            }
+            else pickupT = 0f;
             // belt: the car leaves departAfterBelt s after the click (CR-4)
             if (phase == CarRidePhase.Departing && beltT >= 0f)
             {

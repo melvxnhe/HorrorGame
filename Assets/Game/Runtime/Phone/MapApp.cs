@@ -309,7 +309,7 @@ namespace Game
                 float rem = Mathf.Max(0f, RouteLength - along);
                 if (rem < ArriveMetres && Vector2.Distance(me, dest.RouteTarget) < ArriveMetres * 2f)
                 {
-                    if (shownMetres != 0) { shownMetres = 0; remaining.text = "到着"; nextTurn.text = "You have arrived"; }
+                    if (shownMetres != 0) { shownMetres = 0; remaining.text = "Arrived"; nextTurn.text = "You have arrived"; }
                     return;
                 }
                 int m10 = Mathf.RoundToInt(rem / 10f);
@@ -401,7 +401,7 @@ namespace Game
             busShownMinute = -2;
             if (dest == null) { destName.text = "Choose a destination"; remaining.text = ""; nextTurn.text = ""; destPin.gameObject.SetActive(false); return; }
             destName.text = dest.Label;
-            if (!dest.routable) { remaining.text = "徒歩ルートなし"; nextTurn.text = "No walking route: road works"; }
+            if (!dest.routable) { remaining.text = "No walking route"; nextTurn.text = "No walking route: road works"; }
             else if (RouteLength < 0f) { remaining.text = ""; nextTurn.text = "No route"; }
             else { remaining.text = RouteGuide.RemainingText(RouteLength); nextTurn.text = ""; }
         }

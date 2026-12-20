@@ -76,15 +76,24 @@ namespace Game
     [Serializable]
     public class PlaceDef
     {
-        public string id, name_ja = "", gloss = "", symbol = "", note = "";
-        /// <summary>English name (taxi destination list and receipt, Design/Transit 10.4 / 10.5); optional: older files read "".</summary>
-        public string name_en = "";
+        public string id, name_ja = "", name_en = "", gloss = "", symbol = "", note = "";
         public float x, z, routeX, routeZ;
         public bool routable = true;
         public Vector2 Pos { get { return new Vector2(x, z); } }
         public Vector2 RouteTarget { get { return new Vector2(routeX, routeZ); } }
-        /// <summary>Display name: Japanese name, with the English gloss of the player's own places (PLAN 1 #8).</summary>
-        public string Label { get { return string.IsNullOrEmpty(name_ja) ? gloss : (string.IsNullOrEmpty(gloss) ? name_ja : name_ja + "  " + gloss); } }
+        /// <summary>Display name on the phone, in English (C-52): the English name, with the gloss of the player's own places in
+        /// brackets (PLAN 1 #8) unless the name already says it ("Yotaka Coffee (Work)", "Iwatsuki Station", "Home"). Falls back to
+        /// the Japanese name only when a place has no English name.</summary>
+        public string Label
+        {
+            get
+            {
+                string n = !string.IsNullOrEmpty(name_en) ? name_en : name_ja;
+                if (string.IsNullOrEmpty(n)) return gloss;
+                if (string.IsNullOrEmpty(gloss) || n.IndexOf(gloss, System.StringComparison.OrdinalIgnoreCase) >= 0) return n;
+                return n + " (" + gloss + ")";
+            }
+        }
     }
 
     // ------------------------------------------------------------------ walkgraph.json

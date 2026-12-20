@@ -8,7 +8,7 @@
 //              gone by: a save loaded at 9:56:50 sees no 9:57 bus), and no run starts after the last bus. At most one bus per direction.
 //   Ride       IwTrafficSystem.RequestRide (type Bus, the pooled Veh_Bus body, spawned out of view at least spawnMin m from the camera about
 //              RideApproach route metres before the first pole): a kerb stop that holds at every core pole (stop point = IwBusStop.stopPoint
-//              minus half a bus, the front at the plate), then an exit mark at the far end of the longest bus route past the last pole
+//              minus half a bus, the front at the plate), then a plain end stop at the far end of the longest bus route past the last pole
 //              (computed once on the lane graph: the only open edge, bd_east, is a kei-only lane, so the bus leaves into the road works).
 //   At a pole  air brake, kneel (kneelSeconds), doors open (front 1.4 s, middle 2.0 s, door chime) -> Arrived; it stays until it has stood
 //              minDwell s, the pole's minute has come and HoldDoors is off -> Departing, doors close (chime), it stands up, Release, pull-away.
@@ -356,7 +356,7 @@ namespace Iwatsuki
                 b.runPoles[i] = p; b.minutes[i] = coreRows[dir][i].departures[dir].minutes[run];
                 req.stops[i] = new IwRideStopDef { point = Centre(p), kerb = true, hold = true, dwell = 0f, id = p.stopId };
             }
-            if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], exit = true, id = "leave" };
+            if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], kerb = false, hold = false, dwell = 0f, id = "leave" };   // a real end stop, not an exit mark: since the car core's CR-R1 #4 an exit mark after the last pole made the bus wait there for good
             req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = spawnMin; req.cabinListener = false;
             req.ownerRemoves = true;   // removed by Remove after the last pole: may start on the eastbound car-trap corridor (TL-31)
             var ride = traffic.RequestRide(req);
