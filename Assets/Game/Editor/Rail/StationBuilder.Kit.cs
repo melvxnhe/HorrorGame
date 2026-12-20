@@ -1,0 +1,607 @@
+// StationBuilder.Kit.cs  -  the station builder's toolbox: a small mesh batcher (boxes, quads, prisms, cylinders with world-projected
+// UVs in metres), Standard-shader materials, deterministic procedural textures, and the emit step (lightmap UVs, asset save, static
+// flags, lightmap scale). Design/Train/CONTRACT.md "Helper 1"; engine rules CLAUDE.md hard rule 1 (Built-in RP, Standard shader).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.EditorTools
+{
+    public static partial class StationBuilder
+    {
+        // ================================================================== mesh batch
+
+        /// <summary>Box face mask bits (axes of the box's own frame).</summary>
+        const int FXN = 1, FXP = 2, FYN = 4, FYP = 8, FZN = 16, FZP = 32, FAll = 63, FNoBottom = FAll & ~FYN;
+
+        /// <summary>Geometry of one renderer: vertices in station space, one submesh per material key (in first-use order).</summary>
+        sealed class MB
+        {
+            public readonly string name;
+            public readonly List<Vector3> v = new List<Vector3>();
+            public readonly List<Vector3> n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>();
+            public readonly List<string> order = new List<string>();
+            readonly Dictionary<string, List<int>> sub = new Dictionary<string, List<int>>();
+            public MB(string name) { this.name = name; }
+            public bool Empty { get { return v.Count == 0; } }
+            public IEnumerable<string> Keys { get { return order; } }
+            public List<int> Tris(string mat)
+            {
+                List<int> t;
+                if (!sub.TryGetValue(mat, out t)) { t = new List<int>(); sub[mat] = t; order.Add(mat); }
+                return t;
+            }
+
+            static Vector2 Proj(Vector3 p, Vector3 nrm)
+            {
+                if (Mathf.Abs(nrm.y) > 0.7f) return new Vector2(p.x, p.z);
+                var h = Vector3.Cross(Vector3.up, nrm); h.y = 0f;
+                if (h.sqrMagnitude < 1e-8f) h = Vector3.right; else h.Normalize();
+                return new Vector2(Vector3.Dot(p, h), p.y);
+            }
+
+            /// <summary>Quad with explicit UVs; p0..p3 run clockwise seen from the front (p0 bottom-left, p1 top-left, p2 top-right).</summary>
+            public void QuadUV(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3, string mat)
+            {
+                var cr = Vector3.Cross(p1 - p0, p2 - p0);
+                if (cr.sqrMagnitude < 1e-12f) return;
+                var nrm = cr.normalized;
+                int b = v.Count;
+                v.Add(p0); v.Add(p1); v.Add(p2); v.Add(p3);
+                n.Add(nrm); n.Add(nrm); n.Add(nrm); n.Add(nrm);
+                uv.Add(u0); uv.Add(u1); uv.Add(u2); uv.Add(u3);
+                var t = Tris(mat);
+                t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+            }
+
+            /// <summary>Quad facing `want` (winding fixed to match), world-projected UVs in metres.</summary>
+            public void QuadN(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 want, string mat)
+            {
+                var cr = Vector3.Cross(p1 - p0, p2 - p0);
+                if (cr.sqrMagnitude < 1e-12f) return;
+                if (Vector3.Dot(cr, want) < 0f) { var tmp = p1; p1 = p3; p3 = tmp; cr = -cr; }
+                var nrm = cr.normalized;
+                QuadUV(p0, p1, p2, p3, Proj(p0, nrm), Proj(p1, nrm), Proj(p2, nrm), Proj(p3, nrm), mat);
+            }
+
+            public void TriN(Vector3 a, Vector3 b, Vector3 c, Vector3 want, string mat)
+            {
+                var cr = Vector3.Cross(b - a, c - a);
+                if (cr.sqrMagnitude < 1e-12f) return;
+                if (Vector3.Dot(cr, want) < 0f) { var tmp = b; b = c; c = tmp; cr = -cr; }
+                var nrm = cr.normalized;
+                int i = v.Count;
+                v.Add(a); v.Add(b); v.Add(c); n.Add(nrm); n.Add(nrm); n.Add(nrm);
+                uv.Add(Proj(a, nrm)); uv.Add(Proj(b, nrm)); uv.Add(Proj(c, nrm));
+                var t = Tris(mat); t.Add(i); t.Add(i + 1); t.Add(i + 2);
+            }
+
+            /// <summary>Box with centre, size and rotation; faces = mask of the box's own axes.</summary>
+            public void Box(Vector3 c, Vector3 size, Quaternion r, string mat, int faces = FAll)
+            {
+                Vector3 ax = r * Vector3.right, ay = r * Vector3.up, az = r * Vector3.forward;
+                Vector3 X = ax * (size.x * 0.5f), Y = ay * (size.y * 0.5f), Z = az * (size.z * 0.5f);
+                if ((faces & FXN) != 0) Face(c - X, -ax, Y, Z, mat);
+                if ((faces & FXP) != 0) Face(c + X, ax, Y, Z, mat);
+                if ((faces & FYN) != 0) Face(c - Y, -ay, X, Z, mat);
+                if ((faces & FYP) != 0) Face(c + Y, ay, X, Z, mat);
+                if ((faces & FZN) != 0) Face(c - Z, -az, X, Y, mat);
+                if ((faces & FZP) != 0) Face(c + Z, az, X, Y, mat);
+            }
+            void Face(Vector3 fc, Vector3 nrm, Vector3 a, Vector3 b, string mat)
+            {
+                QuadN(fc - a - b, fc - a + b, fc + a + b, fc + a - b, nrm, mat);
+            }
+            /// <summary>Axis-aligned box from min / max corners.</summary>
+            public void BoxMM(Vector3 min, Vector3 max, string mat, int faces = FAll)
+            {
+                if (max.x - min.x < 1e-4f || max.y - min.y < 1e-4f || max.z - min.z < 1e-4f) return;
+                Box((min + max) * 0.5f, max - min, Quaternion.identity, mat, faces);
+            }
+            /// <summary>Box between two points (a beam / rail / handrail) with a square-ish cross-section w x h; up = hint.</summary>
+            public void Beam(Vector3 a, Vector3 b, float w, float h, string mat, Vector3? upHint = null)
+            {
+                var d = b - a; float len = d.magnitude; if (len < 1e-4f) return;
+                var up = upHint ?? Vector3.up;
+                if (Mathf.Abs(Vector3.Dot(d / len, up.normalized)) > 0.98f) up = Vector3.forward;
+                Box((a + b) * 0.5f, new Vector3(w, h, len), Quaternion.LookRotation(d / len, up), mat);
+            }
+
+            /// <summary>Convex polygon (points in the U/V plane around `o`) extruded along W from w0 to w1, sides and caps.</summary>
+            public void Prism(IList<Vector2> poly, Vector3 o, Vector3 U, Vector3 V, Vector3 W, float w0, float w1, string mat, bool caps = true)
+            {
+                int cnt = poly.Count; if (cnt < 3) return;
+                Vector2 cen = Vector2.zero; foreach (var p in poly) cen += p; cen /= cnt;
+                Func<Vector2, float, Vector3> P = (p, w) => o + U * p.x + V * p.y + W * w;
+                for (int i = 0; i < cnt; i++)
+                {
+                    Vector2 a = poly[i], b = poly[(i + 1) % cnt];
+                    var e = b - a; var nn = new Vector2(e.y, -e.x);
+                    if (Vector2.Dot(nn, (a + b) * 0.5f - cen) < 0f) nn = -nn;
+                    var want = (U * nn.x + V * nn.y).normalized;
+                    QuadN(P(a, w0), P(a, w1), P(b, w1), P(b, w0), want, mat);
+                }
+                if (!caps) return;
+                for (int i = 1; i < cnt - 1; i++)
+                {
+                    TriN(P(poly[0], w0), P(poly[i], w0), P(poly[i + 1], w0), -W * Mathf.Sign(w1 - w0), mat);
+                    TriN(P(poly[0], w1), P(poly[i], w1), P(poly[i + 1], w1), W * Mathf.Sign(w1 - w0), mat);
+                }
+            }
+
+            /// <summary>Vertical cylinder (flat-shaded sides), optional top cap.</summary>
+            public void Cyl(Vector3 b, float r, float h, int sides, string mat, bool top = true)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
+                    var d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * r; var d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * r;
+                    var mid = ((d0 + d1) * 0.5f).normalized;
+                    QuadN(b + d0, b + d0 + Vector3.up * h, b + d1 + Vector3.up * h, b + d1, mid, mat);
+                    if (top) TriN(b + Vector3.up * h, b + d0 + Vector3.up * h, b + d1 + Vector3.up * h, Vector3.up, mat);
+                }
+            }
+
+            /// <summary>Thin flat disc (axis = `axis`), both faces; used for round sign plates.</summary>
+            public void Disc(Vector3 c, Vector3 axis, float r, float thick, int sides, string mat)
+            {
+                axis.Normalize();
+                var u = Vector3.Cross(axis, Vector3.up); if (u.sqrMagnitude < 1e-6f) u = Vector3.right; u.Normalize();
+                var w = Vector3.Cross(axis, u);
+                var poly = new List<Vector2>();
+                for (int i = 0; i < sides; i++) { float a = i * Mathf.PI * 2f / sides; poly.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r)); }
+                Prism(poly, c, u, w, axis, -thick * 0.5f, thick * 0.5f, mat);
+            }
+
+            public double Area()
+            {
+                double a = 0;
+                foreach (var k in order) { var t = sub[k]; for (int i = 0; i < t.Count; i += 3) a += Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).magnitude * 0.5; }
+                return a;
+            }
+
+            public Mesh ToMesh(string meshName, bool lightmapUV)
+            {
+                var m = new Mesh { name = meshName };
+                if (v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
+                m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
+                m.subMeshCount = order.Count;
+                for (int i = 0; i < order.Count; i++) m.SetTriangles(sub[order[i]], i, true);
+                m.RecalculateBounds();
+                m.RecalculateTangents();
+                if (lightmapUV)
+                {
+                    UnwrapParam p; UnwrapParam.SetDefaults(out p);                 // lightmap UVs (CONTRACT "Static geometry")
+                    Unwrapping.GenerateSecondaryUVSet(m, p);
+                }
+                return m;
+            }
+        }
+
+        // ================================================================== emit (save mesh, renderer, flags)
+
+        /// <summary>Static, lightmapped (default) / static probe-lit / dynamic.</summary>
+        enum Lit { Lightmap, Probe, Dynamic }
+
+        const StaticEditorFlags StaticFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic |
+                                             StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;   // CONTRACT "Static geometry" (+ reflection probes)
+
+        /// <summary>Turns a batch into a saved mesh asset + MeshRenderer under `parent` (geometry in station space). Empty batch: null.</summary>
+        static GameObject Emit(MB mb, Transform parent, Lit lit = Lit.Lightmap, float lmScale = 1f, string goName = null)
+        {
+            if (mb == null || mb.Empty) return null;
+            string nm = goName ?? mb.name;
+            var mesh = SaveMesh(mb.ToMesh("Station_" + mb.name, lit == Lit.Lightmap), "Station_" + mb.name);
+            var go = new GameObject(nm);
+            go.transform.SetParent(parent, false);
+            StationSpace(go.transform);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            var mats = new List<Material>(); foreach (var k in mb.Keys) mats.Add(M(k));
+            r.sharedMaterials = mats.ToArray();
+            r.shadowCastingMode = ShadowCastingMode.On;
+            double area = mb.Area();
+            float scale = lmScale;
+            if (lit != Lit.Dynamic)
+            {
+                // see-through batches (glass, chain-link, cut-out signs) must not occlude what is behind them
+                bool seeThrough = false;
+                foreach (var k in mb.Keys) { MatSpec sp; if (s_matTable.TryGetValue(k, out sp) && (sp.cutout || sp.alpha < 0.999f)) seeThrough = true; }
+                GameObjectUtility.SetStaticEditorFlags(go, seeThrough ? StaticFlags & ~StaticEditorFlags.OccluderStatic : StaticFlags);
+                r.receiveGI = lit == Lit.Lightmap ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;
+                if (lit == Lit.Lightmap)
+                {
+                    // keep every renderer inside one lightmap page at the assumed bake resolution (Cfg.AssumedTexelsPerUnit)
+                    float limit = Cfg.LightmapTexelBudget / (Mathf.Sqrt((float)Math.Max(area, 1.0)) * Cfg.AssumedTexelsPerUnit);
+                    if (scale > limit) scale = limit;
+                    if (Mathf.Abs(scale - 1f) > 1e-4f)
+                    {
+                        var so = new SerializedObject(r); var p = so.FindProperty("m_ScaleInLightmap");
+                        if (p != null) { p.floatValue = scale; so.ApplyModifiedPropertiesWithoutUndo(); }
+                    }
+                }
+            }
+            else
+            {
+                GameObjectUtility.SetStaticEditorFlags(go, 0);
+                r.receiveGI = ReceiveGI.LightProbes;
+            }
+            s_renderers++;
+            s_vertices += mb.v.Count;
+            Log("  mesh " + nm + ": " + mb.v.Count + " verts, " + mb.order.Count + " materials, " + area.ToString("F0", CultureInfo.InvariantCulture) + " m2, " +
+                (lit == Lit.Lightmap ? "lightmapped x" + scale.ToString("F2", CultureInfo.InvariantCulture) : lit == Lit.Probe ? "static, probe-lit" : "dynamic"));
+            return go;
+        }
+
+        /// <summary>Puts a transform at the Station root's frame, so geometry built in station coordinates lands where it was built.</summary>
+        static void StationSpace(Transform t)
+        {
+            t.SetPositionAndRotation(s_station.position, s_station.rotation);
+            t.localScale = Vector3.one;                                             // the Station tree is never scaled
+        }
+
+        static Mesh SaveMesh(Mesh m, string name)
+        {
+            string path = MeshDir + "/" + name + ".asset";
+            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        // ================================================================== plain helpers
+
+        static GameObject Node(Transform parent, string name) { var go = new GameObject(name); go.transform.SetParent(parent, false); return go; }
+
+        /// <summary>Empty at a station-space position / rotation under `parent` (any parent in the Station tree).</summary>
+        static Transform Anchor(Transform parent, string name, Vector3 pos, Quaternion rot)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(s_station.TransformPoint(pos), s_station.rotation * rot);
+            return go.transform;
+        }
+
+        /// <summary>BoxCollider object (station-space centre, size, rotation). Trigger optional. Not static, no renderer.</summary>
+        static BoxCollider Col(Transform parent, string name, Vector3 center, Vector3 size, Quaternion rot, bool trigger = false)
+        {
+            var t = Anchor(parent, name, center, rot);
+            var bc = t.gameObject.AddComponent<BoxCollider>();
+            bc.size = size; bc.center = Vector3.zero; bc.isTrigger = trigger;
+            s_colliders++;
+            return bc;
+        }
+        static BoxCollider ColMM(Transform parent, string name, Vector3 min, Vector3 max, bool trigger = false)
+        {
+            return Col(parent, name, (min + max) * 0.5f, max - min, Quaternion.identity, trigger);
+        }
+        /// <summary>Box visual + matching collider.</summary>
+        static void SolidMM(MB mb, Transform cols, string name, Vector3 min, Vector3 max, string mat, int faces = FAll)
+        {
+            mb.BoxMM(min, max, mat, faces);
+            ColMM(cols, name, min, max);
+        }
+
+        static Quaternion Yaw(float deg) { return Quaternion.Euler(0f, deg, 0f); }
+        static Vector3 V3(float x, float y, float z) { return new Vector3(x, y, z); }
+        static string F2(float f) { return f.ToString("F2", CultureInfo.InvariantCulture); }
+        static string Vs(Vector3 p) { return "(" + F2(p.x) + ", " + F2(p.y) + ", " + F2(p.z) + ")"; }
+
+        /// <summary>Deterministic hash noise in [0, 1) (no System.Random: output must not depend on the runtime's RNG).</summary>
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+                return (h & 0xFFFFFF) / 16777216f;
+            }
+        }
+        sealed class Rng
+        {
+            uint s;
+            public Rng(uint seed) { s = seed == 0 ? 0x9E3779B9u : seed; }
+            public float Next() { unchecked { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xFFFFFF) / 16777216f; } }
+            public float Range(float a, float b) { return a + (b - a) * Next(); }
+        }
+
+        static void EnsureFolder(string path) { Iwatsuki.EditorTools.IwEditorUtil.EnsureFolder(path); }
+
+        // ================================================================== materials
+
+        sealed class MatSpec
+        {
+            public Color color = Color.white; public float smooth = 0.2f, metal = 0f;
+            public string tex; public float tile = 1f;                              // procedural texture key, metres per texture repeat
+            public Texture2D texAsset;                                              // explicit texture (signs); UVs 0..1 then
+            public bool emissive; public Color emission = Color.black; public bool bakedEmissive;
+            public float alpha = 1f; public bool cutout;
+        }
+
+        static MatSpec S(float r, float g, float b, float smooth = 0.2f, float metal = 0f, string tex = null, float tile = 1f)
+        {
+            return new MatSpec { color = new Color(r, g, b), smooth = smooth, metal = metal, tex = tex, tile = tile };
+        }
+        static MatSpec E(float r, float g, float b, Color emission, bool baked)
+        {
+            return new MatSpec { color = new Color(r, g, b), smooth = 0.3f, emissive = true, emission = emission, bakedEmissive = baked };
+        }
+
+        /// <summary>The station's material table (Standard shader). Colours: a Kanto station of the 2010s (research station_and_line.md §1).</summary>
+        static Dictionary<string, MatSpec> MatTable()
+        {
+            var cool = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp; var warm = Iwatsuki.EditorTools.IwWorldConfig.WarmLamp;
+            var t = new Dictionary<string, MatSpec>();
+            // track bed
+            t["Ballast"] = S(0.40f, 0.38f, 0.35f, 0.05f, 0f, "Ballast", 1.2f);
+            t["Formation"] = S(0.30f, 0.28f, 0.26f, 0.05f, 0f, "Ballast", 2.5f);
+            t["Sleeper"] = S(0.58f, 0.57f, 0.54f, 0.1f, 0f, "Concrete", 1.5f);
+            t["Rail"] = S(0.30f, 0.26f, 0.23f, 0.3f, 0.5f);
+            t["RailHead"] = S(0.62f, 0.62f, 0.62f, 0.7f, 0.9f);
+            t["Steel"] = S(0.30f, 0.31f, 0.32f, 0.35f, 0.5f);
+            t["Wire"] = S(0.20f, 0.17f, 0.14f, 0.3f, 0.6f);
+            // platforms
+            t["PlatformTop"] = S(0.56f, 0.56f, 0.54f, 0.12f, 0f, "Concrete", 2.5f);
+            t["PlatformFace"] = S(0.36f, 0.36f, 0.35f, 0.08f, 0f, "Concrete", 2.5f);
+            t["EdgeWhite"] = S(0.86f, 0.86f, 0.83f, 0.25f);
+            t["Tactile"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);
+            t["TactileLine"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);        // guide strips (explicit UVs: v along the walking direction)
+            t["SteelWhite"] = S(0.84f, 0.85f, 0.84f, 0.3f, 0.2f);
+            t["CanopyUnder"] = S(0.78f, 0.79f, 0.79f, 0.2f, 0.1f);
+            t["ColumnBlue"] = S(0.10f, 0.22f, 0.52f, 0.35f, 0.1f);
+            t["ColumnGreen"] = S(0.12f, 0.46f, 0.24f, 0.35f, 0.1f);
+            t["Stainless"] = S(0.72f, 0.73f, 0.74f, 0.65f, 0.85f);
+            t["FenceGrey"] = S(0.40f, 0.42f, 0.41f, 0.3f, 0.4f);
+            t["FenceMesh"] = new MatSpec { color = new Color(0.45f, 0.47f, 0.46f), smooth = 0.3f, metal = 0.4f, tex = "Mesh", tile = 0.5f, cutout = true };
+            t["BenchSeat"] = S(0.18f, 0.36f, 0.62f, 0.45f);
+            t["BoardBox"] = S(0.06f, 0.06f, 0.07f, 0.35f, 0.2f);
+            t["SignPlate"] = S(0.16f, 0.16f, 0.17f, 0.3f, 0.2f);
+            t["SignMissing"] = S(0.50f, 0.50f, 0.50f, 0.2f);
+            // deck
+            t["WallWhite"] = S(0.88f, 0.87f, 0.84f, 0.15f, 0f, "Concrete", 4f);
+            t["WallInner"] = S(0.90f, 0.89f, 0.86f, 0.2f);
+            t["WallBand"] = S(0.10f, 0.10f, 0.11f, 0.2f);
+            t["Skirting"] = S(0.42f, 0.42f, 0.43f, 0.3f);
+            t["FloorTile"] = S(0.70f, 0.70f, 0.68f, 0.4f, 0f, "Tile", 1.2f);
+            t["Ceiling"] = S(0.86f, 0.86f, 0.85f, 0.1f, 0f, "Ceiling", 1.2f);
+            t["RoofTile"] = S(0.18f, 0.19f, 0.21f, 0.25f, 0.1f, "RoofTile", 2f);
+            t["DeckUnder"] = S(0.62f, 0.62f, 0.60f, 0.1f, 0f, "Concrete", 4f);
+            t["Glass"] = new MatSpec { color = new Color(0.55f, 0.62f, 0.66f), smooth = 0.92f, alpha = 0.28f };
+            t["GlassDark"] = S(0.07f, 0.09f, 0.11f, 0.9f, 0.1f);
+            t["DoorPanel"] = S(0.55f, 0.57f, 0.60f, 0.5f, 0.6f);
+            t["Shutter"] = S(0.56f, 0.57f, 0.58f, 0.3f, 0.4f, "Ribs", 0.6f);
+            t["Locker"] = S(0.62f, 0.68f, 0.72f, 0.35f, 0.3f);
+            t["GateBody"] = S(0.76f, 0.77f, 0.79f, 0.55f, 0.6f);
+            t["GateTop"] = S(0.17f, 0.17f, 0.19f, 0.45f, 0.1f);
+            t["GatePink"] = S(0.84f, 0.42f, 0.58f, 0.4f);
+            t["GateReader"] = new MatSpec { color = new Color(0.20f, 0.42f, 0.85f), smooth = 0.6f, emissive = true, emission = new Color(0.04f, 0.10f, 0.28f) };
+            t["GateFlap"] = S(0.86f, 0.52f, 0.64f, 0.55f);
+            t["MachineBody"] = S(0.80f, 0.80f, 0.78f, 0.4f, 0.2f);
+            t["MachineDark"] = S(0.12f, 0.12f, 0.13f, 0.4f, 0.1f);
+            t["Desk"] = S(0.45f, 0.36f, 0.26f, 0.3f);
+            t["BellRed"] = S(0.75f, 0.08f, 0.06f, 0.5f);
+            t["EscalatorSteel"] = S(0.42f, 0.42f, 0.44f, 0.4f, 0.7f);
+            t["HandrailBlack"] = S(0.05f, 0.05f, 0.05f, 0.5f);
+            // emissive (lights exist next to them: EmissiveIsBlack, no double light in the bake)
+            t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
+            t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.6f, false);
+            t["ShopLit"] = E(0.92f, 0.92f, 0.88f, new Color(0.85f, 0.86f, 0.82f), true);
+            t["VendFront"] = new MatSpec { color = Color.white, smooth = 0.6f, tex = "Vend", tile = 1f, emissive = true, emission = new Color(0.9f, 0.9f, 0.88f), bakedEmissive = true };
+            t["KobanRed"] = E(1.0f, 0.15f, 0.08f, new Color(1.6f, 0.12f, 0.05f), true);
+            t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
+            t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.6f, false);
+            // plaza
+            t["Paving"] = S(0.60f, 0.58f, 0.54f, 0.15f, 0f, "Paving", 1.6f);
+            t["Kerb"] = S(0.66f, 0.66f, 0.64f, 0.15f, 0f, "Concrete", 1.5f);
+            t["Asphalt"] = S(0.22f, 0.22f, 0.23f, 0.2f, 0f, "Asphalt", 4f);
+            t["RoadLine"] = S(0.85f, 0.85f, 0.82f, 0.2f);
+            t["Ground"] = S(0.24f, 0.24f, 0.19f, 0.05f, 0f, "Ground", 6f);
+            t["Soil"] = S(0.22f, 0.17f, 0.12f, 0.05f, 0f, "Ground", 2f);
+            t["Shrub"] = S(0.11f, 0.24f, 0.09f, 0.1f, 0f, "Ground", 1.2f);
+            t["PoleGreen"] = S(0.12f, 0.30f, 0.20f, 0.4f, 0.4f);
+            t["PoleGrey"] = S(0.55f, 0.56f, 0.57f, 0.4f, 0.5f);
+            t["ShelterRoof"] = S(0.74f, 0.77f, 0.80f, 0.4f, 0.3f);
+            t["VendRed"] = S(0.62f, 0.09f, 0.09f, 0.5f, 0.2f);
+            t["VendBlue"] = S(0.10f, 0.26f, 0.60f, 0.5f, 0.2f);
+            t["KobanWall"] = S(0.50f, 0.42f, 0.34f, 0.15f, 0f, "Concrete", 2f);
+            t["Silhouette"] = S(0.15f, 0.15f, 0.16f, 0.1f, 0f, "Concrete", 6f);
+            t["Silhouette2"] = S(0.20f, 0.19f, 0.18f, 0.1f, 0f, "Concrete", 6f);
+            t["SilRoof"] = S(0.10f, 0.10f, 0.11f, 0.15f, 0f, "RoofTile", 3f);
+            return t;
+        }
+
+        static Dictionary<string, MatSpec> s_matTable;
+
+        /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightEmission).</summary>
+        static Material M(string key)
+        {
+            Material m;
+            if (s_mats.TryGetValue(key, out m)) return m;
+            MatSpec spec;
+            if (!s_matTable.TryGetValue(key, out spec)) { Warn("unknown material key " + key + ": grey"); spec = S(0.5f, 0.5f, 0.5f); }
+            string name = "Station_" + key + (spec.emissive && s_night ? "_Night" : "");
+            m = WriteMaterial(MatDir + "/" + name + ".mat", name, spec, spec.emissive && s_night ? Cfg.NightEmission : 1f);
+            s_mats[key] = m;
+            return m;
+        }
+
+        static Material WriteMaterial(string path, string name, MatSpec s, float emissionScale)
+        {
+            var shader = Shader.Find("Standard");
+            var m = new Material(shader) { name = name };
+            m.SetColor("_Color", new Color(s.color.r, s.color.g, s.color.b, s.alpha));
+            m.SetFloat("_Glossiness", s.smooth);
+            m.SetFloat("_Metallic", s.metal);
+            Texture2D tex = s.texAsset != null ? s.texAsset : (s.tex != null ? ProcTex(s.tex) : null);
+            m.SetTexture("_MainTex", tex);
+            float tiling = 1f / Mathf.Max(0.01f, s.tile);                          // world UVs are metres; sign quads use 0..1 with tile 1
+            m.SetTextureScale("_MainTex", new Vector2(tiling, tiling));
+            if (s.cutout)
+            {
+                m.SetFloat("_Mode", 1f); m.SetOverrideTag("RenderType", "TransparentCutout");
+                m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.Zero); m.SetInt("_ZWrite", 1);
+                m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cutoff", 0.5f); m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            else if (s.alpha < 0.999f)
+            {
+                m.SetFloat("_Mode", 3f); m.SetOverrideTag("RenderType", "Transparent");            // Standard "Transparent" (premultiplied), as IwMaterialBuilder
+                m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
+                m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else
+            {
+                m.SetFloat("_Mode", 0f);
+                m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.Zero); m.SetInt("_ZWrite", 1);
+                m.renderQueue = -1;
+            }
+            if (s.emissive)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", s.emission * emissionScale);
+                if (s.texAsset != null || s.tex == "Vend") m.SetTexture("_EmissionMap", tex);
+                m.globalIlluminationFlags = s.bakedEmissive ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+            else
+            {
+                m.SetColor("_EmissionColor", Color.black);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+            m.enableInstancing = false;
+            var old = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
+            AssetDatabase.CreateAsset(m, path);
+            s_materialsWritten++;
+            return m;
+        }
+
+        /// <summary>A material of its own for a runtime-driven quad (display, lamp, screen): Instances/&lt;name&gt;.mat.</summary>
+        static Material InstanceMaterial(string name, Color albedo, Color emission)
+        {
+            var spec = new MatSpec { color = albedo, smooth = 0.6f, emissive = true, emission = emission, bakedEmissive = false };
+            return WriteMaterial(InstMatDir + "/" + name + ".mat", name, spec, 1f);
+        }
+
+        // ================================================================== procedural textures (deterministic, saved once per version)
+
+        const int TexSize = 256;
+        const string TexVersion = "v1";
+
+        static Texture2D ProcTex(string key)
+        {
+            Texture2D t;
+            if (s_tex.TryGetValue(key, out t)) return t;
+            string path = TexDir + "/T_" + key + "_" + TexVersion + ".asset";
+            t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (t == null)
+            {
+                t = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, true, false) { name = "T_" + key + "_" + TexVersion };
+                var px = new Color32[TexSize * TexSize];
+                for (int y = 0; y < TexSize; y++)
+                    for (int x = 0; x < TexSize; x++)
+                        px[y * TexSize + x] = TexPixel(key, x, y);
+                t.SetPixels32(px);
+                t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 4;
+                t.Apply(true, false);
+                AssetDatabase.CreateAsset(t, path);
+            }
+            s_tex[key] = t;
+            return t;
+        }
+
+        /// <summary>Tileable value noise (period TexSize / cell).</summary>
+        static float VNoise(int x, int y, int cell, int seed)
+        {
+            int per = TexSize / cell;
+            float fx = (float)x / cell, fy = (float)y / cell;
+            int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+            float tx = fx - x0, ty = fy - y0; tx = tx * tx * (3f - 2f * tx); ty = ty * ty * (3f - 2f * ty);
+            Func<int, int, float> h = (a, b) => Hash(((a % per) + per) % per, ((b % per) + per) % per, seed);
+            float a0 = Mathf.Lerp(h(x0, y0), h(x0 + 1, y0), tx), a1 = Mathf.Lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), tx);
+            return Mathf.Lerp(a0, a1, ty);
+        }
+        static float Fbm(int x, int y, int seed) { return VNoise(x, y, 64, seed) * 0.45f + VNoise(x, y, 16, seed + 1) * 0.3f + VNoise(x, y, 4, seed + 2) * 0.25f; }
+        static Color32 G(float v, float a = 1f) { byte b = (byte)Mathf.Clamp(Mathf.RoundToInt(v * 255f), 0, 255); return new Color32(b, b, b, (byte)Mathf.RoundToInt(a * 255f)); }
+        static Color32 C(float r, float g, float b, float a = 1f)
+        {
+            return new Color32((byte)Mathf.Clamp(Mathf.RoundToInt(r * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(g * 255f), 0, 255),
+                               (byte)Mathf.Clamp(Mathf.RoundToInt(b * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f), 0, 255));
+        }
+
+        /// <summary>Greyscale detail textures (tinted by the material colour) and two coloured ones (Vend, Tactile).</summary>
+        static Color32 TexPixel(string key, int x, int y)
+        {
+            switch (key)
+            {
+                case "Concrete": return G(0.82f + 0.18f * Fbm(x, y, 11) - 0.08f * (Hash(x, y, 12) > 0.985f ? 1f : 0f));
+                case "Ballast":
+                {
+                    float stones = VNoise(x, y, 4, 21), fine = Hash(x, y, 22);
+                    return G(0.55f + 0.5f * stones * stones + 0.12f * (fine - 0.5f));
+                }
+                case "Asphalt": return G(0.80f + 0.12f * Fbm(x, y, 31) + 0.10f * (Hash(x, y, 32) - 0.5f));
+                case "Ground": return G(0.70f + 0.30f * Fbm(x, y, 41) + 0.06f * (Hash(x, y, 42) - 0.5f));
+                case "Tile":
+                {
+                    // 1.2 m texture: 4 x 4 tiles of 0.3 m, 2 px grout, per-tile tint
+                    int cs = TexSize / 4; int tx = x / cs, ty = y / cs;
+                    bool grout = x % cs < 2 || y % cs < 2;
+                    return grout ? G(0.70f) : G(0.92f + 0.06f * Hash(tx, ty, 51) + 0.03f * (Fbm(x, y, 52) - 0.5f));
+                }
+                case "Ceiling":
+                {
+                    // 1.2 m: 2 x 2 panels of 0.6 m, frame lines, fine perforation
+                    int cs = TexSize / 2;
+                    bool line = x % cs < 2 || y % cs < 2;
+                    bool dot = (x % 6 == 3) && (y % 6 == 3);
+                    return line ? G(0.72f) : G(dot ? 0.86f : 0.97f);
+                }
+                case "Paving":
+                {
+                    // 1.6 m: running-bond blocks 0.2 x 0.1 m, joints, per-block tone
+                    int bw = TexSize / 8, bh = TexSize / 16; int row = y / bh; int xo = (row % 2) * (bw / 2);
+                    int bx = ((x + xo) % TexSize) / bw;
+                    bool joint = (x + xo) % bw < 2 || y % bh < 2;
+                    return joint ? G(0.62f) : G(0.84f + 0.12f * Hash(bx, row, 61) + 0.05f * (Fbm(x, y, 62) - 0.5f));
+                }
+                case "RoofTile":
+                {
+                    int rh = TexSize / 8; float rowShade = (y % rh) / (float)rh;
+                    return G(0.78f + 0.22f * rowShade + 0.06f * (Hash(x / 32, y / rh, 71) - 0.5f));
+                }
+                case "Ribs": { float s = Mathf.Sin(y * Mathf.PI * 2f / (TexSize / 8f)); return G(0.85f + 0.15f * s); }
+                case "Mesh":
+                {
+                    // chain-link diamonds, 0.5 m texture, cutout alpha
+                    int p = TexSize / 8; int a = ((x + y) % p + p) % p, b = ((x - y) % p + p) % p;
+                    bool wire = a < 3 || b < 3;
+                    return wire ? G(1f, 1f) : G(1f, 0f);
+                }
+                case "Tactile":
+                {
+                    // fallback tactile tile (0.3 m): yellow with 5 x 5 raised dots (used only when signs.json has no "tactile")
+                    int cs = TexSize / 5; float dx = (x % cs) - cs * 0.5f, dy = (y % cs) - cs * 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) / (cs * 0.5f);
+                    float shade = r < 0.55f ? 1.0f - 0.25f * (dx + dy) / cs : 0.88f;
+                    return C(shade, shade, shade);
+                }
+                case "Vend":
+                {
+                    // vending machine front: 4 rows of small coloured bottles over a white backlit panel, dark lower third (pick-up slot)
+                    float v = y / (float)TexSize, u = x / (float)TexSize;
+                    if (v < 0.30f) return C(0.10f, 0.10f, 0.12f);
+                    int row = (int)((v - 0.30f) / 0.70f * 5f); int col = (int)(u * 8f);
+                    float lv = ((v - 0.30f) / 0.70f * 5f) % 1f, lu = (u * 8f) % 1f;
+                    if (row >= 4) return C(0.95f, 0.95f, 0.95f);
+                    bool bottle = lu > 0.25f && lu < 0.75f && lv > 0.2f && lv < 0.85f;
+                    if (!bottle) return C(0.92f, 0.93f, 0.95f);
+                    float hue = Hash(col, row, 81);
+                    var c = Color.HSVToRGB(hue, 0.65f, 0.85f);
+                    return C(c.r, c.g, c.b);
+                }
+            }
+            return G(1f);
+        }
+    }
+}

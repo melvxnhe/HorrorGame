@@ -1,0 +1,58 @@
+// TrainSeat.cs  -  sit on a long seat in the carriage (Design/Train/BUILD_PROMPT.md R5: "seat interaction"). E: sit at the nearest
+// seat anchor (eye at the crouched height ~ seated, walking off, looking free); move = stand up. No skip on the train (real time).
+using UnityEngine;
+
+namespace Game
+{
+    public sealed class TrainSeat : Interactable
+    {
+        public Transform seat;                       // Seats/S{n}: at eye height, facing across the car
+        static TrainSeat seated;
+        bool cooldown;
+        Interactor interactor;
+
+        public static bool AnySeated { get { return seated != null; } }
+        protected override string DefaultVerb { get { return "Sit"; } }
+        public override bool CanInteract { get { return base.CanInteract && seated == null && !RideController.Riding; } }
+
+        public override void Interact(Interactor who)
+        {
+            var p = InteractionUtil.Player(who); if (p == null || seat == null) return;
+            interactor = who;
+            seated = this;
+            Vector3 feet = seat.position; feet.y = seat.parent != null ? seat.parent.parent.position.y + RailLayout.CarFloorY : RailLayout.CarFloorY;
+            feet += seat.forward * 0.2f;
+            p.Teleport(feet, seat.eulerAngles.y, 5f);
+            p.Controller.enabled = false;
+            p.SetCrouched(true, true);
+            if (interactor != null) interactor.enabled = false;
+            cooldown = true;
+            Raise("sit");
+        }
+
+        void Stand()
+        {
+            var p = InteractionUtil.Player();
+            if (p != null) { p.Controller.enabled = true; p.SetCrouched(false, false); }
+            if (interactor != null) interactor.enabled = true;
+            if (GameHud.I != null) GameHud.I.SetTarget(false, null);
+            seated = null;
+        }
+
+        void Update()
+        {
+            if (seated != this) return;
+            var r = GameRoot.I;
+            if (r != null && !r.Live) return;
+            var p = InteractionUtil.Player();
+            if (p == null) { seated = null; return; }
+            if (!p.Crouched) p.SetCrouched(true, true);
+            if (GameHud.I != null) GameHud.I.SetTarget(false, "Move  Stand up");
+            GameInput.Ensure();
+            if (cooldown) { cooldown = false; return; }
+            if (GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) Stand();
+        }
+
+        void OnDisable() { if (seated == this) Stand(); }
+    }
+}

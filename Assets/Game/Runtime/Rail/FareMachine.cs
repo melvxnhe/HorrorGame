@@ -1,0 +1,60 @@
+// FareMachine.cs  -  ticket machine (charge) and fare adjustment machine (Design/Train/BUILD_PROMPT.md R3; research tickets_and_boarding.md
+// §1-2): Charge moves 1,000 yen of cash onto the card per use (real machines also offer 2,000-10,000 and 10-yen amounts; DECISIONS R-4);
+// Adjust charges exactly the shortfall for leaving at this station, rounded up to 10 yen (IcCard.Adjust). Screen text in Japanese,
+// HUD hints in English (the game's UI language). Selling paper tickets is not offered (R-13: the player has a PASMO).
+using TMPro;
+using UnityEngine;
+
+namespace Game
+{
+    public sealed class FareMachine : Interactable
+    {
+        public enum Mode { Charge, Adjust }
+        public Mode mode = Mode.Charge;
+        public TMP_Text screen;
+        public Transform soundAt;
+
+        float idleAt = -1f;
+
+        protected override string DefaultVerb { get { return mode == Mode.Charge ? "Charge 1,000 yen" : "Pay the fare difference"; } }
+        string StationId { get { return RailStation.Current != null ? RailStation.Current.stationId : RailNames.Iwatsuki; } }
+
+        void Start() { Idle(); }
+        void Update() { if (idleAt > 0f && Time.time > idleAt) { idleAt = -1f; Idle(); } }
+
+        void Idle()
+        {
+            if (screen == null) return;
+            string s = mode == Mode.Charge ? "きっぷ・チャージ\n<size=70%>ICカードを入れてください</size>" : "のりこし精算機\n<size=70%>ICカードを入れてください</size>";
+            if (screen.text != s) screen.text = s;
+        }
+        void Say(string ja) { if (screen != null) screen.text = ja; idleAt = Time.time + 5f; }
+        void Beep(string id) { var s = RailSounds.I; if (s != null) s.PlayAt(id, soundAt != null ? soundAt.position : transform.position, RailGroup.Props, 0.7f, 1f); }
+        static void Hud(string t) { if (GameHud.I != null) GameHud.I.Toast(t); }
+
+        public override void Interact(Interactor who)
+        {
+            Beep("machine_beep");
+            if (!IcCard.HasCard) { Say("ICカードがありません"); Hud("You have no IC card."); return; }
+            if (mode == Mode.Charge)
+            {
+                if (IcCard.Cash < IcCard.ChargeStep) { Say("現金が不足しています"); Hud("Not enough cash (" + IcCard.Cash + " yen)."); return; }
+                if (IcCard.Balance + IcCard.ChargeStep > IcCard.MaxBalance) { Say("チャージできません\n<size=70%>上限 20,000円</size>"); Hud("The card is full (20,000 yen limit)."); return; }
+                IcCard.Charge(IcCard.ChargeStep);
+                Beep("coin");
+                Say("チャージ  1,000円\n残額  " + IcCard.Yen(IcCard.Balance));
+                Hud("Charged 1,000 yen. Card " + IcCard.Balance + " yen, cash " + IcCard.Cash + " yen.");
+                Raise("use");
+                return;
+            }
+            int short_ = IcCard.Shortfall(StationId);
+            if (!IcCard.Inside || short_ <= 0) { Say("精算の必要はありません\n残額  " + IcCard.Yen(IcCard.Balance)); Hud("Nothing to pay."); return; }
+            int paid;
+            if (!IcCard.Adjust(StationId, out paid)) { Say("現金が不足しています"); Hud("Not enough cash for the fare difference."); return; }
+            Beep("coin");
+            Say("精算  " + IcCard.Yen(paid) + "\n残額  " + IcCard.Yen(IcCard.Balance));
+            Hud("Paid " + paid + " yen onto the card. You can go through the gate now.");
+            Raise("use");
+        }
+    }
+}
