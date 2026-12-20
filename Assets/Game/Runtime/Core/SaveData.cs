@@ -51,6 +51,7 @@ namespace Game
         public PhoneSave phone = new PhoneSave();
 
         public BikeSave bike = new BikeSave();     // the player's bike (Design/Bike, BK-7); older saves read the default: parked at home
+        public TransitSave transit = new TransitSave();   // last taxi / bus fare (Design/Transit 10.5, 12.2); older saves read the default
 
         // ---- helpers
         public int GetFlag(string key, int fallback = 0)
@@ -128,6 +129,20 @@ namespace Game
         public bool riding;
         public string spotId = "";
         public string profile = "";
+    }
+
+    /// <summary>The last paid taxi ride (the receipt item's text is filled from it, TransitMath.ReceiptText) and the last bus ride
+    /// (Design/Transit/BUILD_PROMPT.md 10.5, 12.2; no wallet, answer 3). Minutes are minutes after midnight, days the save's dayIndex.</summary>
+    [Serializable]
+    public class TransitSave
+    {
+        public int taxiFare, taxiDay, taxiRides;
+        public float taxiMinute;
+        public string taxiFrom = "", taxiTo = "";
+        public int busFare, busDay, busRides;
+        public bool busIc;
+        public float busMinute;
+        public string busFrom = "", busTo = "";
     }
 
     [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }

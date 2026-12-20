@@ -27,6 +27,7 @@ namespace Iwatsuki
         [Tooltip("A body with IwVehicleRig + IwCabin; null = the type's pooled body (no interior).")] public GameObject bodyPrefab;
         [Tooltip("Spawn out of view near here (RequestRide); zero = near the first stop.")] public Vector3 spawnNear;
         public bool hasSpawnNear;
+        [Tooltip("RequestRide: spawn at least this far from the camera (m); 0 = IwTrafficSystem.RideSpawnMin. The bus uses 60 (Design/Transit).")] public float spawnMin;
         public IwRideStopDef[] stops = new IwRideStopDef[0];
         public bool cabinListener;
         public string id;

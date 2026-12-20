@@ -1095,8 +1095,14 @@ namespace Iwatsuki.EditorTools
                 Check("rides: a second ride with a ride body gets the body's IwCabin (front_left seat)",
                       r2 != null && r2.Rig != null && r2.Rig.poolType < 0 && r2.Cabin != null && r2.Cabin.Seat("front_left") != null && sys.RideCount == 2,
                       r2 == null ? "null" : "cabin " + (r2.Cabin != null) + ", rides " + sys.RideCount);
+                // fill the remaining slots (MaxRides 4 since the transit build: 2 for the game, 2 for the bus), then one more is refused
+                var extra = new System.Collections.Generic.List<IwRide>();
+                for (int i = sys.RideCount; i < IwTrafficSystem.MaxRides; i++) { var rx = sys.RequestRide(ChainRequest(g, k0, k1, k2, null, "test_ride_x" + i)); if (rx != null) extra.Add(rx); }
+                int full = sys.RideCount;
                 var r3 = sys.RequestRide(ChainRequest(g, k0, k1, k2, null, "test_ride_3"));
-                Check("rides: at most " + IwTrafficSystem.MaxRides + " rides at a time (a third request gives null)", r3 == null && sys.RideCount == 2, r3 == null ? "null" : "a third ride");
+                Check("rides: at most " + IwTrafficSystem.MaxRides + " rides at a time (one more request gives null)", r3 == null && full == IwTrafficSystem.MaxRides && sys.RideCount == IwTrafficSystem.MaxRides,
+                      (r3 == null ? "null" : "one ride too many") + ", " + full + " rides");
+                foreach (var rx in extra) rx.End();
                 if (r2 != null) { r2.CabinListener = true; Check("rides: CabinListener can be switched on", r2.CabinListener, r2.CabinListener); r2.CabinListener = false; }
 
                 // End: Ended once, the car is ordinary traffic again

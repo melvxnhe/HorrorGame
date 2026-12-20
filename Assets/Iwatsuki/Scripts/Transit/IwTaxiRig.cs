@@ -24,6 +24,9 @@ namespace Iwatsuki
         public IwSeatAnchor rearSeat;
         public Collider doorHotspot, payHotspot;
         public Renderer roofSign;
+        public IwCabin cabin;
+        [Tooltip("The body's solid box collider (the game may switch it off while the player sits inside, so the view ray reaches the pay screen).")]
+        public Collider bodyCollider;
 
         public IwTaxiSign Sign { get; private set; } = (IwTaxiSign)(-1);
         public float Door01 { get; private set; }
@@ -79,6 +82,9 @@ namespace Iwatsuki
             float a = Mathf.Clamp01(Door01 / 0.15f), b = Mathf.Clamp01((Door01 - 0.15f) / 0.85f);
             door.localPosition = door0 + axisOut * (openOut * a) + axisBack * (openBack * b);
         }
+
+        /// <summary>Switches the body's solid box collider (see bodyCollider).</summary>
+        public void SetBodySolid(bool solid) { if (bodyCollider != null && bodyCollider.enabled != solid) bodyCollider.enabled = solid; }
 
         public static char Cell(int i) { return Cells[Mathf.Clamp(i, 0, Cells.Length - 1)]; }
     }

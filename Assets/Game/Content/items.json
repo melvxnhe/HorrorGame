@@ -45,6 +45,15 @@
             "transcript": "Yotaka Coffee. 15 Aug 20:47. Blend coffee 480 yen x13. Total 6,240 yen. Paid in cash. (placeholder: who orders thirteen coffees at closing time?)",
             "inspectModel": "",
             "placeholder": true
+        },
+        {
+            "id": "taxi_receipt",
+            "name": "Taxi receipt",
+            "nameJa": "領収書",
+            "description": "Printed by the taxi meter. Paid by card.",
+            "transcript": "TAXI RECEIPT\nDate: {date}  {time}\nFrom: {from}\nTo: {to}\nFare: {fare} yen\nPaid by card",
+            "inspectModel": "",
+            "placeholder": false
         }
     ]
 }

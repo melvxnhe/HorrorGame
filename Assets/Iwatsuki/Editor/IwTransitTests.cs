@@ -5,7 +5,11 @@
 //   * bus timetable: loads, both stops of the core with both directions, 7 runs each way, the westbound bus reaches 本町三丁目 one minute
 //     after the museum and the eastbound bus the museum one minute after 本町三丁目, next / last departures, no allocation per query;
 //   * transit layout: 4 poles (2 per stop, one per direction), stop points on the road side of the pole;
-//   * every world scene: 4 IwBusStop poles under IwatsukiRuntime/Transit with renderers, colliders and the registry materials.
+//   * every world scene: 4 IwBusStop poles under IwatsukiRuntime/Transit with renderers, colliders and the registry materials; the
+//     IwBusSystem wired (timetable, poles, traffic, clips) and the traffic system's taxi / bus types;
+//   * X2 / B2 (IwTransitTests.Vehicles.cs): the Veh_Taxi / Veh_Bus prefabs (rigs, cabin seats, hotspots, LODs, no Light) and their rigs
+//     posing; no operator names in the transit data; the taxi share in the free spawner; the bus on the timetable (each core pole within
+//     30 s of its minute, dwell, doors, HoldDoors, RequestStop, LeftCore, no bus on a Saturday or after the last bus, 0 B per frame).
 // Run: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwTransitTests.RunBatch    (exit 0 = no FAIL)
 using System;
 using System.Globalization;
@@ -18,7 +22,7 @@ using J = Iwatsuki.EditorTools.IwJson;
 
 namespace Iwatsuki.EditorTools
 {
-    public static class IwTransitTests
+    public static partial class IwTransitTests
     {
         static int fails, passes;
         static void Check(string n, bool ok, object d) { if (ok) passes++; else fails++; Debug.Log("FTF-CHECK transit " + n + ": " + (ok ? "PASS" : "FAIL") + " " + d); }
@@ -46,7 +50,13 @@ namespace Iwatsuki.EditorTools
             Calendar();
             var tt = Timetable();
             Layout();
-            if (scenes) foreach (var ts in IwWorldConfig.All) SceneCheck(ts);
+            OperatorNames();
+            if (scenes)
+            {
+                Prefabs();
+                TrafficAndBus();
+                foreach (var ts in IwWorldConfig.All) SceneCheck(ts);
+            }
             Debug.Log("FTF-CHECK transit total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
         }
@@ -186,6 +196,18 @@ namespace Iwatsuki.EditorTools
             Check(ts.name + ": poles have renderers, colliders, probe lighting, sit on the pavement, under Transit/Stops", good == stops.Length && stops.Length > 0, good + " of " + stops.Length);
             Check(ts.name + ": every pole material is a registry material", missingMat == 0, missingMat + " slot(s) without an IW_ material");
             var plates = stops.Select(s => s.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).FirstOrDefault(m => m != null && m.name.StartsWith("IW_Transit_BusSign_", StringComparison.Ordinal))).ToList();
+            var bsys = UnityEngine.Object.FindObjectsByType<IwBusSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var b0 = bsys.Length == 1 ? bsys[0] : null;
+            Check(ts.name + ": one IwBusSystem wired (timetable, 4 poles, traffic, Positional group, 9 clips)", b0 != null && b0.timetable != null && b0.poles.Length == 4 && b0.poles.All(p => p != null)
+                && b0.traffic != null && b0.group != null && new[] { b0.airBrake, b0.kneelClip, b0.doorOpen, b0.doorClose, b0.doorChime, b0.stopChime, b0.pullAway, b0.idleLoop, b0.indicator }.All(c => c != null),
+                bsys.Length + " system(s)" + (b0 != null ? ", traffic " + (b0.traffic != null) + ", group " + (b0.group != null) : ""));
+            var trs = UnityEngine.Object.FindObjectsByType<IwTrafficSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var tr0 = trs.Length == 1 ? trs[0] : null;
+            bool types = tr0 != null && tr0.types.Length == IwTrafficSim.TypeCount && tr0.types[8] != null && tr0.types[9] != null
+                && tr0.types[8].prefab != null && tr0.types[8].prefab.GetComponent<IwTaxiRig>() != null && tr0.types[8].pool == 4
+                && tr0.types[9].prefab != null && tr0.types[9].prefab.GetComponent<IwBusRig>() != null && tr0.types[9].pool == 2 && tr0.types[9].loop != null && tr0.types[9].loop.name == "Bus_Drive_Loop";
+            Check(ts.name + ": traffic types: taxi (pool 4, IwTaxiRig) and bus (pool 2, IwBusRig, Bus_Drive_Loop)", types, tr0 != null ? "taxi " + (tr0.types.Length > 8 && tr0.types[8] != null && tr0.types[8].prefab != null) + ", bus loop " + (tr0.types.Length > 9 && tr0.types[9] != null && tr0.types[9].loop != null ? tr0.types[9].loop.name : "none") : trs.Length + " traffic systems");
+            Check(ts.name + ": the bus system's traffic is the scene's traffic system", b0 != null && tr0 != null && b0.traffic == tr0, "ok");
             Check(ts.name + ": each pole shows its own stop plate", plates.All(m => m != null) && stops.All(s => s.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Any(m => m != null && m.name == "IW_Transit_BusSign_" + s.stopId)), "ok");
         }
     }

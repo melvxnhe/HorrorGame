@@ -4,6 +4,9 @@
 //                                                                           registry materials (Tools/world/materials/transit.json),
 //                                                                           LODs, box colliders from iwatsuki_transit.json
 //   IwatsukiRuntime/Transit/Stops/busstop_<stop>_<dir>                      the poles, snapped to the pavement, each with IwBusStop
+//   IwatsukiRuntime/Transit (IwBusSystem)                                   the community bus on the timetable (B2): timetable, the poles,
+//                                                                           the scene's IwTrafficSystem (IwatsukiRuntime/Traffic), the bus
+//                                                                           clips of Assets/Iwatsuki/Audio/Transit on the Positional group
 // Generator code only, idempotent. PatchTransitBatch replaces only the Transit object in the three baked scenes, no re-bake (like T-11 and
 // the trains patch): the poles are not lightmap static, they are lit by the light probes (DECISIONS TX-4); the full world build calls
 // BuildTransit too.
@@ -93,7 +96,33 @@ namespace Iwatsuki.EditorTools
             // clearance: no pole within 1.2 m of a layout prop or lamp (the transit_build.py scan, repeated on the built scene)
             int close = TransitClearance(go.transform);
             Check(res, "transit: poles clear of other props (1.2 m)", close == 0, close + " pole(s) too close");
+            BuildBusSystem(res, runtimeRoot, go);
             Debug.Log("FTF-BUILD transit: " + ts.name + ", " + placed + " bus-stop poles");
+        }
+
+        /// <summary>The community bus (Design/Transit/BUILD_PROMPT.md 11, RUNTIME_CONTRACT.md IwBusSystem) on the Transit object. The traffic
+        /// system is the scene's IwatsukiRuntime/Traffic (patch traffic before transit); at run time a missing one falls back to
+        /// IwTrafficSystem.Current.</summary>
+        static void BuildBusSystem(Result res, Transform runtimeRoot, GameObject transit)
+        {
+            var bs = transit.AddComponent<IwBusSystem>();
+            bs.timetable = AssetDatabase.LoadAssetAtPath<TextAsset>(BusTimetablePath);
+            bs.poles = transit.GetComponentsInChildren<IwBusStop>(true);
+            var tr = runtimeRoot.Find(TrafficObjectName);
+            bs.traffic = tr != null ? tr.GetComponent<IwTrafficSystem>() : null;
+            var audio = runtimeRoot.Find("Audio");
+            var audioRoot = audio != null ? audio.GetComponent<FtfAudioRoot>() : null;
+            bs.group = audioRoot != null ? audioRoot.Group("Positional") : null;
+            bs.preset = SrcPreset(res, "Vehicle3D");
+            Func<string, AudioClip> clip = n => AssetDatabase.LoadAssetAtPath<AudioClip>(TransitAudioDir + "/" + n + ".wav");
+            bs.airBrake = clip("Bus_AirBrake"); bs.kneelClip = clip("Bus_Kneel"); bs.doorOpen = clip("Bus_Door_Open"); bs.doorClose = clip("Bus_Door_Close");
+            bs.doorChime = clip("Bus_Door_Chime"); bs.stopChime = clip("Bus_Stop_Chime"); bs.pullAway = clip("Bus_PullAway"); bs.idleLoop = clip("Bus_Idle_Loop");
+            bs.indicator = clip("Bus_Indicator");
+            Check(res, "transit: bus system timetable + 4 poles", bs.timetable != null && bs.poles.Length == 4, (bs.timetable != null ? "timetable" : "no timetable") + ", " + bs.poles.Length + " poles");
+            Check(res, "transit: bus system traffic (IwatsukiRuntime/Traffic)", bs.traffic != null, bs.traffic != null ? "found" : "missing");
+            Check(res, "transit: bus system mixer group Positional", bs.group != null, bs.group != null ? "found" : "missing");
+            var clips = new[] { bs.airBrake, bs.kneelClip, bs.doorOpen, bs.doorClose, bs.doorChime, bs.stopChime, bs.pullAway, bs.idleLoop, bs.indicator };
+            Check(res, "transit: bus clips (Assets/Iwatsuki/Audio/Transit)", clips.All(c => c != null), clips.Count(c => c != null) + " of " + clips.Length);
         }
 
         static void BuildTransitPrefabs(Result res, List<Dictionary<string, object>> poles)
