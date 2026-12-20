@@ -52,6 +52,8 @@ namespace Game
 
         public BikeSave bike = new BikeSave();     // the player's bike (Design/Bike, BK-7); older saves read the default: parked at home
         public TransitSave transit = new TransitSave();   // last taxi / bus fare (Design/Transit 10.5, 12.2); older saves read the default
+        // ---- rail (train ride, Design/Train/BUILD_PROMPT.md R1): IC card balance, cash, the gate a card entered by
+        public RailSave rail = new RailSave();
 
         // ---- helpers
         public int GetFlag(string key, int fallback = 0)
@@ -82,6 +84,30 @@ namespace Game
             string[] wd = { "金", "土", "日", "月", "火", "水", "木" };      // 15 Aug of the story is a Friday (placeholder)
             return "8月" + day + "日 (" + wd[((dayIndex % 7) + 7) % 7] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
         }
+    }
+
+    /// <summary>Train ride state (DECISIONS R-2). Section version like PhoneSave: files without it read 0 and SaveSystem.Migrate lifts them.
+    /// Money is a placeholder amount until the story sets it (no wallet system exists yet).</summary>
+    [Serializable]
+    public class RailSave
+    {
+        public const int CurrentVersion = 1;
+        public const int StartBalance = 1240, StartCash = 3000;     // placeholder amounts (R-2)
+        public int version;                       // 0 in files written before the train ride
+        public int icBalance = StartBalance;      // yen on the PASMO card (max 20 000)
+        public int cash = StartCash;              // yen in the wallet
+        public string inStation = "";             // station the card entered by; "" = outside the paid area
+        public float inAtMinutes;                 // clock when it entered
+        public string rideFrom = "", rideTo = ""; // set while a ride scene runs (RideController), "" otherwise
+        public int rideRun = -1, rideDir;         // timetable run and direction of the ride
+        public string rideStage = "";             // "" | "cruise" (carriage scene) | "pullin" (destination station scene)
+        public int rideCar;                       // car index the player rides in (0 = car 1, Omiya end)
+        public Vector3 rideLocal;                 // player feet in car-local coordinates (RailLayout car axes)
+        public float rideYaw;                     // player yaw relative to the car
+        public float rideKm;                      // km ridden since the card entered (riding past and back, R-5)
+        public string townTime = "";              // town time (evening | night | day) the player left for the station; "" = same as the station
+        public string arriveAt = "";              // RailSpawn id the next scene places the player at ("" = the saved position)
+        public string arriveNote = "";            // a line to show after arriving ("taxi"; RailSpawn shows it once and clears it)
     }
 
     [Serializable] public class FlagEntry { public string key; public int value; }

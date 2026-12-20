@@ -474,7 +474,7 @@ Started 2026-12-18 (plan) and built 2026-12-20 on branch `claude/project-thread-
 Where to read more:
 
 - Plan: Claude Doc https://claude.ai/artifact/V4osXbzbCAUw4cTwq141h7. Build prompt `Design/Transit/BUILD_PROMPT.md`; interface between the Iwatsuki and game sides `Design/Transit/RUNTIME_CONTRACT.md`; team `Design/Transit/TEAM.md`; reviews `Design/Transit/reviews/R1.md`, `R2.md` (with the fix answers).
-- Decisions: DECISIONS TX-1 to TX-22. Human items: H41 (playtest), H42 (listening), H43 (look of the stops, taxi and bus; H38-H40 are the scooter thread's).
+- Decisions: DECISIONS TX-1 to TX-22. Human items: H44 (playtest), H45 (listening), H46 (look of the stops, taxi and bus; H38-H40 are the scooter thread's, H41-H43 the train's).
 
 ### What exists
 
@@ -509,8 +509,56 @@ Where to read more:
 
 ### Open items
 
-- H41 playtest, H42 listening, H43 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
+- H44 playtest, H45 listening, H46 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
 - The Station destination appears once the train thread's station scene exists; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
+
+## Phase R (rail: riding the Tobu train)
+
+Started 2026-12-20 on branch `claude/project-thread-3lpd7r`. Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation". The player walks from the town into 岩槻 station, pays with an IC card, rides the Tobu Urban Park Line one stop to 東岩槻 and back.
+
+Where to read more:
+
+- Build prompt (defaults picked for Melvin's open choices in section 2): `Design/Train/BUILD_PROMPT.md`. Team plan: `TEAM.md`. Shared coordinates: `CONTRACT.md` and `RailLayout.cs`. Signs and sounds: `SOUNDS.md`.
+- Reviews: `Design/Train/reviews/` (R1 code, R1 flow, R1 answers, R2). Story hooks: `Design/Train/STORY_HOOKS.md`.
+- Decisions: DECISIONS R-1 to R-23. Human items: H41 to H43.
+- Research notes and the plan doc: `/mnt/project-files/travel/train/`.
+
+### What exists
+
+- **Scenes** (all generated, `Assets/Iwatsuki/Scenes/Station/`): `Iwatsuki_Station_Evening/Night`, `Higashi_Station_Evening/Night`, `Train_Interior_Evening/Night`. Keys `st_<station>_<time>` and `train_<time>` (`GameScenes`); the day town maps to the evening rail scenes (R-6).
+- **Data and money** (`Assets/Game/Runtime/Rail/`): `RailNames` (line, km, fares, which types stop where), `RailTimetable` (reads the shared `iwatsuki_trains.json`; service day from 04:00), `IcCard` (balance, entry, exit, charge, adjust; save section `rail`), placeholder money 1,240 yen card / 3,000 yen cash (R-2).
+- **Station devices**: `TicketGate` + `GateReader`, `FareMachine` (charge / adjust), `StaffWindow`, `DepartureBoard`, `BenchWait`, `PlatformTrain` (timetabled trains with doors, melody, announcements), `RailStation` (per-scene station facts, track-bed rescue), `TaxiStand` (東岩槻).
+- **The ride** (`RideController`, R-11): pull-out in the station (14 s, locked to the car), cruise in the carriage scene (scenery strips, LCD, cabin sound, free walking), pull-in at the destination. Passed stops (七里, 豊春, 春日部 for expresses) show a card and bring the player back (R-10). No autosave during a ride (R-18).
+- **Scene travel**: `RailTravel` (one fade, one load, save captured in memory), `RailSpawn` (named arrival points), `StationEdge` (walk-in portals: town ↔ 岩槻).
+- **Assets**: signs `Assets/Iwatsuki/Station/Signs/` (`Tools/world/station/signs.py`), 17 own-synthesis sounds `Assets/Iwatsuki/Station/Audio/` (`rail_audio.py`), scenery strips (`scenery.py`), BIZ UDPGothic font (OFL).
+
+### Rebuild order
+
+1. Signs / sounds / scenery, if changed: `/home/user/h3venv/bin/python -I Tools/world/station/{signs,rail_audio,scenery}.py` (venv: pillow, numpy, scipy, soundfile).
+2. Scenes: `Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildIwatsukiBatch` (then `BuildHigashiBatch`, `BuildTrainBatch`); about 6 min per station scene with the bake, 20 s for the carriage. `-railOnly=evening|night`, `-railNoBake`.
+3. Town portal (town lightmaps untouched): `Game.EditorTools.GameAssembler.PatchTownRailBatch`. Runtime-only station additions after a bake: `PatchRailStationsBatch`.
+4. Build settings come from `GameBuild.Scenes` (town + rail scenes).
+
+### Checks
+
+- `Game.EditorTools.RailTests.RunBatch` (55): fares, card, timetable, bench, scene keys, platform tracks, expresses.
+- Scripted ride in the Linux player: `Tools/game/rail_smoke.sh [HH:MM] [speed]` (needs `GameBuild.BuildLinux -ftfDev`); 岩槻 → carriage → 東岩槻 → back → town → station, the track-bed rescue and the taxi after the last train. Expect `RAIL-SMOKE total ... 0 FAIL`.
+- Captures: `Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540` (views in `Tools/world/station/shots.json`, output `Captures/rail/`), then `python3 Tools/look_check.py Captures/rail/<scene>/views`.
+- Offline compile without a dotnet SDK: Unity's bundled Roslyn (`<Editor>/Data/DotNetSdkRoslyn/csc.dll` run by `<Editor>/Data/NetCoreRuntime/dotnet`) against `Library/ScriptAssemblies`; the build thread's script was `/home/user/cc.sh` (not in the repo).
+
+### Traps
+
+- **`GetComponent<T>() ?? AddComponent<T>()` fails in the Editor** (Unity's fake null): use `RailEditorUtil.Ensure<T>`.
+- **`SaveSystem.Restored` is an instance event**: subscribe through `SaveSystem.Instance`.
+- **`TextAsset.text` allocates a new string on every read**: cache parsed data per asset instance.
+- **Fades**: `FtfRigSwitcher` writes its fade alpha every frame; hold black in `LateUpdate` on `GameRoot.I.switcher.fade`.
+- **Bakes die when the container stops**: rerun one time of day with `-railOnly=night`.
+- **Rail scenes have their own `.lighting` asset** (5 texels/unit, R-15); the town's are not touched.
+
+### Open items
+
+- H41 playtest, H42 listening, H43 choices (seated passengers, rail subtitles when subtitles are off).
+- Deferred: a sign at the 岩槻 plaza (needs a rebuild + re-bake), voices for the announcements (after Melvin approves the lines), other stations, Saturday timetable, mobile card.
 
 ## Traps that cost time in phase 1
 

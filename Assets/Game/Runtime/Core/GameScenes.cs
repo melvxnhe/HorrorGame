@@ -1,0 +1,76 @@
+// GameScenes.cs  -  scene keys -> scene files, for saves, the menu and the rail scene changes (Design/Train/BUILD_PROMPT.md R1).
+// Keys:
+//   evening | night | day                     the town (Assets/Iwatsuki/Scenes/Iwatsuki_<Time>.unity), unchanged from Phase C
+//   st_<station>_<time>                       a rail station scene: Assets/Iwatsuki/Scenes/Station/<Station>_Station_<Time>.unity
+//                                             station = iwatsuki | higashi_iwatsuki (RailNames)
+//   train_<time>                              the carriage interior used for the cruise: .../Station/Train_Interior_<Time>.unity
+// <time> is the town time the player came from (evening | night | day); the station scenes are built for evening and night only, so
+// day maps to evening there (DECISIONS R-6).
+using System;
+
+namespace Game
+{
+    public static class GameScenes
+    {
+        public const string TownPrefix = "Assets/Iwatsuki/Scenes/Iwatsuki_";
+        public const string RailDir = "Assets/Iwatsuki/Scenes/Station/";
+
+        public static string PathOf(string key)
+        {
+            string k = string.IsNullOrEmpty(key) ? "evening" : key;
+            if (k.StartsWith("st_", StringComparison.Ordinal))
+            {
+                string time = TimeOf(k), station = StationOf(k);
+                return RailDir + StationFile(station) + "_Station_" + Cap(RailTime(time)) + ".unity";
+            }
+            if (k.StartsWith("train_", StringComparison.Ordinal)) return RailDir + "Train_Interior_" + Cap(RailTime(TimeOf(k))) + ".unity";
+            string n = k == "night" ? "Night" : k == "day" ? "Day" : "Evening";
+            return TownPrefix + n + ".unity";
+        }
+
+        /// <summary>Time of day part of a key: evening | night | day.</summary>
+        public static string TimeOf(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "evening";
+            if (key == "night" || key.EndsWith("_night", StringComparison.Ordinal)) return "night";
+            if (key == "day" || key.EndsWith("_day", StringComparison.Ordinal)) return "day";
+            return "evening";
+        }
+        /// <summary>Station of a st_ key ("" otherwise).</summary>
+        public static string StationOf(string key)
+        {
+            if (string.IsNullOrEmpty(key) || !key.StartsWith("st_", StringComparison.Ordinal)) return "";
+            string rest = key.Substring(3);
+            int u = rest.LastIndexOf('_');
+            return u > 0 ? rest.Substring(0, u) : rest;
+        }
+        public static bool IsTown(string key) { return key == "evening" || key == "night" || key == "day" || string.IsNullOrEmpty(key); }
+        public static bool IsStation(string key) { return key != null && key.StartsWith("st_", StringComparison.Ordinal); }
+        public static bool IsTrain(string key) { return key != null && key.StartsWith("train_", StringComparison.Ordinal); }
+
+        /// <summary>Station scenes exist for evening and night (R-6).</summary>
+        public static string RailTime(string time) { return time == "night" ? "night" : "evening"; }
+        public static string Station(string station, string time) { return "st_" + station + "_" + RailTime(time); }
+        public static string Train(string time) { return "train_" + RailTime(time); }
+        public static string Town(string time) { return time == "night" ? "night" : time == "day" ? "day" : "evening"; }
+
+        /// <summary>Scene key of a scene file (GameAssembler, tests). Null for a path that is not a game scene.</summary>
+        public static string KeyOf(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string f = System.IO.Path.GetFileNameWithoutExtension(path);
+            string time = f.EndsWith("_Night", StringComparison.Ordinal) ? "night" : f.EndsWith("_Day", StringComparison.Ordinal) ? "day" : "evening";
+            if (path.StartsWith(TownPrefix, StringComparison.Ordinal)) return Town(time);
+            if (path.StartsWith(RailDir, StringComparison.Ordinal))
+            {
+                if (f.StartsWith("Train_Interior", StringComparison.Ordinal)) return Train(time);
+                if (f.StartsWith("Iwatsuki_Station", StringComparison.Ordinal)) return Station(RailNames.Iwatsuki, time);
+                if (f.StartsWith("Higashi_Station", StringComparison.Ordinal)) return Station(RailNames.Higashi, time);
+            }
+            return null;
+        }
+
+        static string StationFile(string station) { return station == RailNames.Higashi ? "Higashi" : "Iwatsuki"; }
+        static string Cap(string s) { return char.ToUpperInvariant(s[0]) + s.Substring(1); }
+    }
+}

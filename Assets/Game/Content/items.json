@@ -54,6 +54,15 @@
             "transcript": "TAXI RECEIPT\nDate: {date}  {time}\nFrom: {from}\nTo: {to}\nFare: {fare} yen\nPaid by card",
             "inspectModel": "",
             "placeholder": false
+        },
+        {
+            "id": "pasmo",
+            "name": "IC card",
+            "nameJa": "ICカード",
+            "description": "Rechargeable train card. Touch it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
+            "transcript": "",
+            "inspectModel": "",
+            "placeholder": false
         }
     ]
 }

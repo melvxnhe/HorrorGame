@@ -22,6 +22,8 @@ Instructions for every Claude agent working in this repo.
 
 **Phase TX (taxis and the community bus: hailing and calling a taxi, meter, receipt; the timetable bus through the two town stops, boarding, stop buttons, fares) is in progress** on branch `claude/project-thread-2n8nxs` (on top of the car branch): read HANDOVER.md "Phase TX", `Design/Transit/BUILD_PROMPT.md` and `RUNTIME_CONTRACT.md` before touching `Assets/Iwatsuki/Scripts/Transit/`, `Assets/Game/Runtime/Transit/`, `IwWorldBuilder.Transit*`, `Tools/world/transit/`, `Tools/transit_audio/` or the taxi / bus parts of the traffic code; decisions are DECISIONS rows TX-1..TX-22.
 
+**Phase R (rail: riding the Tobu train from 岩槻 to 東岩槻 and back) is in progress** on branch `claude/project-thread-3lpd7r`: read HANDOVER.md "Phase R" and `Design/Train/BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Rail/`, `Assets/Game/Editor/Rail/`, `Assets/Iwatsuki/Station/` or `Tools/world/station/`; decisions are DECISIONS rows R-1..R-23.
+
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 
 ## Mission of phase 1 (done)

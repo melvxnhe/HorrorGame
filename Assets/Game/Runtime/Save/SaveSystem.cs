@@ -86,6 +86,14 @@ namespace Game
 
         string pendingAutosave;
         float playTimer;
+        // carried across a RailTravel scene load (one SaveSystem per scene): a waiting autosave and the 10-minute timer survive the ride
+        // and are written after it (DECISIONS R-18; review R2 #1)
+        static string carriedPending; static float carriedTimer; static bool carried;
+        public static void CarryForTravel()
+        {
+            var s = Instance; if (s == null) return;
+            carriedPending = s.pendingAutosave; carriedTimer = s.playTimer; carried = true;
+        }
         bool ritual;
         float ritualAlpha;
 
@@ -122,11 +130,8 @@ namespace Game
 
         public static string FileBase(SaveKind kind, int slot) { return kind == SaveKind.Auto ? "auto_" + slot : "slot_" + slot; }
         public static string PathOf(SaveKind kind, int slot) { return Path.Combine(Dir, FileBase(kind, slot) + ".json"); }
-        public static string ScenePathOf(string sceneKey)
-        {
-            string n = sceneKey == "night" ? "Night" : sceneKey == "day" ? "Day" : "Evening";
-            return ScenePathPrefix + n + ".unity";
-        }
+        /// <summary>Scene file of a save's scene key (town or rail scene: GameScenes).</summary>
+        public static string ScenePathOf(string sceneKey) { return GameScenes.PathOf(sceneKey); }
 
         /// <summary>Reads a save; a missing or unreadable file falls back to its .bak; older versions are migrated. Null = nothing usable.</summary>
         public static SaveData ReadFile(string path)
@@ -169,6 +174,7 @@ namespace Game
             if (d.phone == null) d.phone = new PhoneSave();
             if (d.bike == null) d.bike = new BikeSave();                       // saves from before the bike: parked at home (Design/Bike)
             LiftPhone(d.phone);
+            IcCard.Lift(d);                    // rail section (train ride R1): old saves get the PASMO card and the placeholder money
             d.saveVersion = SaveData.CurrentVersion;
             return d;
         }
@@ -317,6 +323,7 @@ namespace Game
             d.saveVersion = SaveData.CurrentVersion;
             d.buildId = Application.version;
             if (d.phone != null) d.phone.version = PhoneSave.CurrentVersion;
+            IcCard.Lift(d);
             d.savedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             d.kind = kind; d.slot = slot;
             d.placeName = placeName ?? "";
@@ -405,7 +412,22 @@ namespace Game
             {
                 if (ritual) return false;
                 var r = GameRoot.I;
+                if (RideInProgress) return false;                                      // train ride: no saving on a train (R review R1 #4)
                 return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal && !r.InCar && !r.CarTransition);   // no save in a car (Design/CarRides 6.5)
+            }
+        }
+
+        /// <summary>True while the player rides a train (locked to a moving car, in the carriage scene, or with a ride stage saved):
+        /// autosaves wait until the ride is over (Design/Train/BUILD_PROMPT.md "no saving on a train"; DECISIONS R-18).</summary>
+        public static bool RideInProgress
+        {
+            get
+            {
+                if (RideController.Riding) return true;
+                var r = GameRoot.I;
+                if (r != null && GameScenes.IsTrain(r.sceneKey)) return true;
+                var rail = GameState.Data != null ? GameState.Data.rail : null;
+                return rail != null && !string.IsNullOrEmpty(rail.rideStage);
             }
         }
 
@@ -550,8 +572,12 @@ namespace Game
             if (InspectView.I != null) InspectView.I.ForceClose();
             if (PocketsView.I != null) PocketsView.I.ForceClose();
             if (picker != null) picker.ForceClose();                                   // C1-A #7: a picker open before a pause + load
+            bool travel = save != null && save.placeName == RailTravel.TravelPlace;
             pendingAutosave = null; playTimer = 0f;
-            RunSave = save;                                                            // the pause line counts from the loaded save (C1-A #9)
+            if (travel && carried) { pendingAutosave = carriedPending; playTimer = carriedTimer; }
+            carried = false; carriedPending = null;
+            if (!travel) RunSave = save;   // the pause line counts from the loaded save (C1-A #9); a scene change by train is no save (R1 #14)
+            if (!travel && d.rail != null) { d.rail.rideStage = ""; d.rail.arriveAt = ""; }   // a real save never carries a ride (R-18; review R2 #3)
             GameState.Adopt(d);
             if (Player != null) Player.RestoreFrom(d);
             foreach (var pid in FindObjectsByType<GamePersistentId>(FindObjectsInactive.Include, FindObjectsSortMode.None))
