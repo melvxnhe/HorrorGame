@@ -60,7 +60,10 @@ namespace Game.EditorTools
             var home = content.Spot("home");
             if (home != null)
             {
-                var p = PlayerBike.GroundAt(new Vector3(home.x, 20f, home.z));
+                // GroundAt casts 8 m down from 3 m above the point: step the probe down until it finds the ground (car rides thread:
+                // from y 20 alone it never reached the street and the bike was parked in the air)
+                var p = new Vector3(home.x, 20f, home.z);
+                for (int k = 0; k < 6; k++) { var q = PlayerBike.GroundAt(p); if (q.y != p.y) { p = q; break; } p.y -= 6f; }
                 bike.Park(p, home.yaw);
                 c.Check("bike: parked at home on the ground", Mathf.Abs(p.x - home.x) < 0.01f && p.y > -5f && p.y < 10f, p.ToString("0.00"));
                 string why = RideParking.Check(p, home.yaw, c.player.transform, bike.transform);
