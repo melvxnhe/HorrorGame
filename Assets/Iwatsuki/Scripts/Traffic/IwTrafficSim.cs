@@ -57,8 +57,8 @@ namespace Iwatsuki
         public const int MaxRoute = 128, MaxStops = 8;
         public const float KerbOffsetCar = 0.75f, KerbOffsetKei = 0.3f, KerbApproach = 15f, StopLook = 150f;
 
-        public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
-        public const int TypeCount = 8;
+        public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7, Taxi = 8, Bus = 9 }   // 8, 9: transit (Design/Transit/RUNTIME_CONTRACT.md)
+        public const int TypeCount = 10;
 
         public struct Spec
         {
@@ -78,6 +78,8 @@ namespace Iwatsuki
                 case VType.Minivan: return new Spec { length = 4.7f, halfWidth = 0.9f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.85f };
                 case VType.Hatch: return new Spec { length = 4.0f, halfWidth = 0.85f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.55f };
                 case VType.Bicycle: return new Spec { length = 1.85f, halfWidth = 0.32f, accel = 0.8f, decel = 1.8f, v0Max = 4.5f, wheelbase = 1.08f, kei = true, twoWheeler = true };
+                case VType.Taxi: return new Spec { length = 4.4f, halfWidth = 0.85f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.75f };
+                case VType.Bus: return new Spec { length = 7.0f, halfWidth = 1.04f, accel = 0.9f, decel = 2.5f, v0Max = 13.9f, wheelbase = 4.1f };
                 default: return new Spec { length = 1.75f, halfWidth = 0.35f, accel = 1.8f, decel = CarB, v0Max = 8.3f, wheelbase = 1.18f, kei = true, twoWheeler = true };
             }
         }

@@ -29,8 +29,8 @@ namespace Iwatsuki.EditorTools
         public const string TrafficObjectName = "Traffic";
         public const string TrafficAudioDir = "Assets/Iwatsuki/Audio/Traffic";
 
-        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter" };
-        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
+        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter", "Veh_Taxi", "Veh_Bus" };   // 8, 9: transit (RUNTIME_CONTRACT.md)
+        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3, 4, 2 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
 
         // car paint: the Japanese mix (white / pearl most, then black, silver, grey, a few blue, red, beige and pastel kei colours, R1.4)
         static readonly string[] CarPaints = { "White", "Black", "Silver", "Grey", "Cream", "PaleGreen", "PaleBlue", "PinkBeige", "DarkBlue", "Red" };
@@ -115,6 +115,7 @@ namespace Iwatsuki.EditorTools
                     e.paints = CarPaints.Select(c => TlMat("IW_Car_Body_" + c)).ToArray();
                     e.paintWeights = (t == 2 || t == 3 ? WorkPaintW : t <= 1 ? KeiPaintW : CarPaintW).ToArray();
                 }
+                else if (t >= 8) e.paints = new Material[0];   // taxi / bus: livery painted in the model (transit_taxi.json, transit_bus.json)
                 else if (t == 7) e.paints = ScooterPaints.Select((c, i) => ColourMat("TL_ScooterBody_" + i, c, 0.75f, 0.1f)).ToArray();
                 else e.paints = BikeFrames.Select((c, i) => ColourMat("TL_BikeFrame_" + i, c, 0.6f, 0.3f)).ToArray();
                 TrafficSound(e, t);
@@ -499,7 +500,7 @@ namespace Iwatsuki.EditorTools
             var headOn = kit.headOn; var tailOn = kit.tailOn; var brake = kit.brake; var headOff = kit.headOff; var tailOff = kit.tailOff;
             var ind = kit.ind; var beamMat = kit.beamMat; var glowMat = kit.glowMat; var beamMesh = kit.beamMesh; var glowMesh = kit.glowMesh; var indMesh = kit.indMesh;
             {
-                bool two = t >= 6;
+                bool two = t == 6 || t == 7;   // 8 taxi, 9 bus are four-wheelers
                 var root = new GameObject(name);
                 try
                 {
