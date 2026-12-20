@@ -194,6 +194,8 @@ namespace Game.EditorTools
             if (!IwTrafficTests.FindChain(g, out k0, out k1, out k2)) { Check("lift: three lanes in a row for a route", false, "none found"); return; }
 
             var rig = GameplayTests.BuildScene();
+            // the new scene unloads assets nothing references: load the lane graph again (it was "no sim": graph fake-null)
+            g = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);
             SetStatic(typeof(GameRoot), "I", rig.game);
             SetStatic(typeof(SaveSystem), "Instance", rig.save);
             GameState.NewGame("evening", 18 * 60 + 40);
