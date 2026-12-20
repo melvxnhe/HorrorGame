@@ -16,4 +16,4 @@ Dec 20, 2026 · BUILD_PROMPT section 8. Commits 32e0ba69 (Model and Sound helper
 | `Tools/audio_check.py assets Assets/Game/Audio/Share/` | 27 PASS, 0 FAIL |
 | Port captures, evening / night / day (`Captures/world/unity/Iwatsuki_*/scooter/`: sc_port_a, sc_port_b, sc_port_c, sc_seat_view; shot list `Tools/world/share/port_shots.json`) | 12 shots |
 | `python3 Tools/look_check.py` on the evening and night sets | 4 / 4 PASS each (LOOK_LOG row "SC") |
-| Audio render | not run: no Iwatsuki player render path exists (same as BK-19); listening is H36 |
+| Audio render | not run: no Iwatsuki player render path exists (same as BK-19); listening is H39 |

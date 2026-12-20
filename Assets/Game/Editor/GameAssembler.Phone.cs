@@ -47,7 +47,7 @@ namespace Game.EditorTools
             var shareJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ShareJsonPath);
             ShareContent.Load(shareJson != null ? shareJson.text : null);
             PhoneUiBuilder.Build(pc);
-            c.Check("phone: canvas and four apps built (のりば at index 3, key 4)", pc.canvas != null && pc.apps != null && pc.apps.Length == 4 && pc.apps[3] is ShareApp,
+            c.Check("phone: canvas and four apps built (Noriba at index 3, key 4)", pc.canvas != null && pc.apps != null && pc.apps.Length == 4 && pc.apps[3] is ShareApp,
                 pc.apps != null ? pc.apps.Length : 0);
 
             // ---- feed media (stills now, WebM clips later: same path field)

@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [1920, 1080],
+  "gitCommit": "e3bdbfe-dirty", "capturedUtc": "2026-12-20T04:05:46Z",
+  "camera": {"pos": [31.05, 1.45, 79.03], "euler": [22, 131.8, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "extra view from bike_shots.json; no luma target; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 5.147; RT capture"
+}

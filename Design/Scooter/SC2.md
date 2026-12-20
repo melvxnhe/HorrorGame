@@ -4,7 +4,7 @@ Dec 20, 2026 · BUILD_PROMPT section 7. Commit 32e0ba69 (App helper), fixes in t
 
 ## What was built
 
-- `ShareApp` (のりば, fourth dock icon, lettermark の, key 4 through `PhoneController.OpenAppAt(3)`): Unavailable (no service in the scene), Sign-up (age tap, 6-question rules quiz one per screen, result with the wrong numbers and Retry; option "Scooter rental rules quiz": Ask / Skip), Ports (distance, free scooters, free slots, battery bars), Port (scooters with battery, Reserve / Cancel, Route, Rent within 6 m), Ride (minutes, fare, battery, mode, nearest free slot, Temporary stop / Resume, End ride when parked in a free slot), Return (photo, then the receipt), Receipts (last 5).
+- `ShareApp` (Noriba, fourth dock icon, lettermark N since the merge of the English phone, SC-13; first built as のりば / の, key 4 through `PhoneController.OpenAppAt(3)`): Unavailable (no service in the scene), Sign-up (age tap, 6-question rules quiz one per screen, result with the wrong numbers and Retry; option "Scooter rental rules quiz": Ask / Skip), Ports (distance, free scooters, free slots, battery bars), Port (scooters with battery, Reserve / Cancel, Route, Rent within 6 m), Ride (minutes, fare, battery, mode, nearest free slot, Temporary stop / Resume, End ride when parked in a free slot), Return (photo, then the receipt), Receipts (last 5).
 - `MapApp.SetDestinationPoint(Vector2, label)`; `PhoneUiBuilder` dock of four; `GameAssembler.Phone.cs` builds four apps.
 - `PhoneTests.CheckShareApp` (17 checks).
 

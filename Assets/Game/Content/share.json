@@ -1,7 +1,7 @@
 {
     "operatorName": "のりば",
-    "appLabel": "のりば",
-    "appLetter": "の",
+    "appLabel": "Noriba",
+    "appLetter": "N",
     "accent": [0.49, 0.36, 0.86],
     "profile": {
         "id": "escooter", "label": "Rental e-scooter", "stance": "seated", "drive": "throttle", "eyeHeight": 1.45,
@@ -11,7 +11,7 @@
         "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 20.0, "leanTau": 0.25,
         "cameraRollShare": 0.3, "cameraRollCap": 4.0, "fovGain": 3.0,
         "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-        "radius": 0.3, "stepOffset": 0.16, "slopeLimit": 20.0, "probeRadius": 0.22, "probeAhead": 0.85, "probeUp": 0.45,
+        "radius": 0.3, "stepOffset": 0.16, "slopeLimit": 20.0, "probeRadius": 0.22, "probeAhead": 0.85, "probeUp": 0.5,
         "joltDepth": 0.006, "joltSeconds": 0.12, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "flatMaxSpeed": 1.5,
         "pushSide": 0.55, "pushAhead": 0.35, "seatBack": 0.2, "kerbSpeed": 1.0
     },
@@ -49,7 +49,7 @@
         { "q": "You had a drink. Can you ride home?", "a": ["Yes, in pavement mode", "No, never", "Yes, if it was one"], "correct": 1 }
     ],
     "promptRent": "Rent", "promptRide": "Ride", "promptInUse": "In use", "promptEmpty": "Battery empty",
-    "promptSignUp": "Sign up in のりば first", "promptUnlockFailed": "Couldn't unlock", "promptBusy": "You already have a ride",
-    "promptInSlot": "In a free slot: end the ride in のりば", "promptStopped": "Temporary stop", "promptLowBattery": "Battery low",
+    "promptSignUp": "Sign up in Noriba first", "promptUnlockFailed": "Couldn't unlock", "promptBusy": "You already have a ride",
+    "promptInSlot": "In a free slot: end the ride in Noriba", "promptStopped": "Temporary stop", "promptLowBattery": "Battery low",
     "promptPavementOn": "Pavement mode", "promptPavementOff": "Road mode", "promptStopFirst": "Stop to switch modes"
 }

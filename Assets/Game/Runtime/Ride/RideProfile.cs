@@ -35,7 +35,7 @@ namespace Game
         public float recentreAfter = 1.5f, recentreSpeed = 2f, recentreRate = 60f;
         public float lookYawLimit = 110f, pitchUp = 60f, pitchDown = 70f;
         public float radius = 0.32f, stepOffset = 0.17f, slopeLimit = 22f;
-        public float probeRadius = 0.25f, probeAhead = 0.95f, probeUp = 0.45f;   // sphere bottom 0.20 m: clears a 0.15 kerb, catches a 0.30 step
+        public float probeRadius = 0.25f, probeAhead = 0.95f, probeUp = 0.5f;
         public float joltDepth = 0.02f, joltSeconds = 0.15f;
         public float mountSeconds = 0.5f, dismountMaxSpeed = 1.5f;
         public float pushSpeed = 1.2f;          // walking the bike (flat tyre, push mode)

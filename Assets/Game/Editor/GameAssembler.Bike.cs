@@ -60,7 +60,7 @@ namespace Game.EditorTools
             var home = content.Spot("home");
             if (home != null)
             {
-                var p = new Vector3(home.x, GroundY(home.x, home.z, 20f), home.z);   // GroundAt only looks 3 m up and 5 m down from the point
+                var p = PlayerBike.GroundAt(new Vector3(home.x, 2f, home.z));   // GroundAt casts from y + 3 m down 8 m
                 bike.Park(p, home.yaw);
                 c.Check("bike: parked at home on the ground", Mathf.Abs(p.x - home.x) < 0.01f && p.y > -5f && p.y < 10f, p.ToString("0.00"));
                 string why = RideParking.Check(p, home.yaw, c.player.transform, bike.transform);
@@ -71,7 +71,7 @@ namespace Game.EditorTools
             if (rack != null) c.Check("bike: café rack spot outside every no-ride zone", !NoRideZone.NoRideAt(new Vector3(rack.x, 0.5f, rack.z)), rack.x + ", " + rack.z);
             var au = WireBikeAudio(bike);
             c.Check("bike: BikeAudio wired (12 own clips + traffic freewheel and bell, Prop3D preset)", au.Missing() == 0, au.Missing() + " clips missing");
-            c.Log("bike: Veh_Bicycle stand-in at " + bike.transform.position.ToString("0.00") + ", " + zones + " zones, profile " + bike.profileId);
+            c.Log("bike: " + (bike.GetComponent<BikeViewmodel>() != null ? "player bike model" : "Veh_Bicycle stand-in") + " at " + bike.transform.position.ToString("0.00") + ", " + zones + " zones, profile " + bike.profileId);
         }
 
         /// <summary>BikeRider on the player (idempotent), wired to GamePlayer and the Interactor. Public for the tests.</summary>

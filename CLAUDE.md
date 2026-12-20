@@ -10,7 +10,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase W (the Iwatsuki street world) is in progress** on branch `claude/project-thread-tpumox`: read [WORLD.md](WORLD.md) and HANDOVER.md "Phase W" before touching `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows W1-W23. Scenes built, baked and captured on 2026-12-09 (W24-W31); the human's look sign-off is H19.
 
-**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-51.
+**Phase C (playable core and café) is in progress** on branch `claude/project-thread-9idzfr`: read HANDOVER.md "Phase C" and `Design/PhaseC/PLAN.md` before touching `Assets/Game/` or `Tools/world/cafe/`; decisions are DECISIONS rows C-1..C-52.
 
 **Phase T (town audio: the 時の鐘 bell, the 17:00 chime, cicadas by time of day) is in progress** on branch `claude/project-thread-4c4d0q`: read HANDOVER.md "Phase T" and `Design/TownAudio/PLAN.md` before touching `Assets/Iwatsuki/Audio/Town/`, `IwTown*` or `Tools/town_audio/`; decisions are DECISIONS rows T-1..T-11.
 
@@ -18,7 +18,7 @@ Instructions for every Claude agent working in this repo.
 
 **Phase BK (the rideable city bike: riding, parking, traffic around a rider, own bike model and sounds) is in progress** on branch `claude/project-thread-68kj19`: read HANDOVER.md "Phase BK" and `Design/Bike/PLAN.md` + `BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Ride/`, `Assets/Game/Content/bike.json`, `Assets/Game/Art/Bike/`, `Assets/Game/Audio/Bike/`, `Tools/world/bike/` or `Tools/bike_audio/`; decisions are DECISIONS rows BK-1..BK-18. The traffic sim's player modes (`SetPlayerMotion`) are shared with the later car / scooter work.
 
-**Phase SC (rental share scooters: のりば ports, the phone app, the seated e-scooter on the bike's riding seam) is in progress** on branch `claude/project-thread-opnbcm` (on top of the bike branch): read HANDOVER.md "Phase SC" and `Design/Scooter/PLAN.md` + `BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Share/`, `RideVehicle.cs`, `Assets/Game/Content/share.json`, `Assets/Game/Art/Share/`, `Assets/Game/Audio/Share/`, `Tools/world/share/` or `Tools/share_audio/`; decisions are DECISIONS rows SC-1..SC-12.
+**Phase SC (rental share scooters: のりば ports, the phone app, the seated e-scooter on the bike's riding seam) is in progress** on branch `claude/project-thread-opnbcm` (on top of the bike branch): read HANDOVER.md "Phase SC" and `Design/Scooter/PLAN.md` + `BUILD_PROMPT.md` before touching `Assets/Game/Runtime/Share/`, `RideVehicle.cs`, `Assets/Game/Content/share.json`, `Assets/Game/Art/Share/`, `Assets/Game/Audio/Share/`, `Tools/world/share/` or `Tools/share_audio/`; decisions are DECISIONS rows SC-1..SC-13.
 
 Later phases (interaction, story, ...) build on top of the look and the audio. The hard rules below stay in force. The phase-1 "out of scope" list below no longer limits new work: build what the human asks for in the new session, and only that.
 

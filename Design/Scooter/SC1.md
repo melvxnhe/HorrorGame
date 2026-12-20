@@ -26,4 +26,4 @@ Deviation from the prompt: no separate `PatchShareBatch`; `AssembleAllBatch` alr
 
 Allocation: the play batch measures 0 B per rider tick; a scooter-specific 0-GC frame test was not added (open item from R1).
 
-Fixes the Unity run needed: own road-glow material folder (`Assets/Game/Art/Share/Materials`), push speed measured by displacement (CharacterController.velocity is 0 in edit mode), front-wheel probe 0.45 m up (bike.json and share.json), bike home spot ground probe `GroundY` (the old probe from y 20 missed the ground).
+Fixes the Unity run needed: own road-glow material folder (`Assets/Game/Art/Share/Materials`), push speed measured by displacement (CharacterController.velocity is 0 in edit mode), a front-wheel probe and a bike home-spot ground probe. The last two were dropped when the bike branch head (1beab72) was merged: that branch fixed both its own way (`FrontBlocked` box sweep with a 16 deg ramp check; `GroundAt` from y 2), and its versions are kept.

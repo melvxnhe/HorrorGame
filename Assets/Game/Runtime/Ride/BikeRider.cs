@@ -46,6 +46,7 @@ namespace Game
         Vector3 fromFeet, toFeet, parkOrigin, dismountFrom;
         float fromEye, toEye, fromYaw, toYaw, fromLook, fromPitch;
         static readonly Collider[] overlap = new Collider[16];
+        static readonly RaycastHit[] probeHits = new RaycastHit[16];
 
         public RideState State { get { return state; } }
         public bool Active { get { return state != RideState.OnFoot; } }
@@ -562,21 +563,28 @@ namespace Game
         bool FrontBlocked(Vector3 fwd, out Collider hit)
         {
             hit = null;
-            Vector3 c = transform.position + fwd * prof.probeAhead + Vector3.up * prof.probeUp;
-            int n = Physics.OverlapSphereNonAlloc(c, prof.probeRadius, overlap, ~0, QueryTriggerInteraction.Ignore);
+            // a thin heading-aligned box swept forward from the rider, from the climbable step height (stepOffset) up to
+            // probeUp + probeRadius, probeRadius half-wide, over probeAhead + probeRadius; a hit only blocks when its surface is
+            // steeper than the slope limit (+3 deg), so rising ground ahead never stops the bike. The old sphere at probeUp passed
+            // over a 0.30 m step once the controller's skin lifted the feet (Unity run 2026-12-20; review of that run: slopes)
+            float lo = prof.stepOffset, hi = Mathf.Max(lo + 0.1f, prof.probeUp + prof.probeRadius);
+            Vector3 c = transform.position + Vector3.up * ((lo + hi) * 0.5f);
+            var half = new Vector3(prof.probeRadius, (hi - lo) * 0.5f, 0.05f);
+            int n = Physics.BoxCastNonAlloc(c, half, fwd, probeHits, Quaternion.LookRotation(fwd, Vector3.up), prof.probeAhead + prof.probeRadius, ~0, QueryTriggerInteraction.Ignore);
+            float wallAngle = prof.slopeLimit + 3f;
             for (int i = 0; i < n; i++)
             {
-                var col = overlap[i];
+                var col = probeHits[i].collider;
                 if (col == null || col is CharacterController) continue;
                 var t = col.transform;
                 if (t == transform || t.IsChildOf(transform) || (bike != null && t.IsChildOf(bike.transform))) continue;
+                if (probeHits[i].distance > 0f && Vector3.Angle(probeHits[i].normal, Vector3.up) <= wallAngle) continue;   // ground that rises: ride on
                 hit = col;
                 return true;
             }
             return false;
         }
 
-        /// <summary>True when a standing capsule (1.8 m, radius r) at feet touches no solid collider other than the player and `ignore`.</summary>
         // steps the parking spot back until the front-wheel probe is outside every no-ride zone; each 0.25 m step must be free of
         // walls and cars, else it stops where it is (review R2 #6)
         Vector3 PushBack(Vector3 origin, Vector3 hfwd, Transform ignoreB)
@@ -590,6 +598,7 @@ namespace Game
             return origin;
         }
 
+        /// <summary>True when a standing capsule (1.8 m, radius r) at feet touches no solid collider other than the player and `ignore`.</summary>
         bool StandFree(Vector3 feet, float r, Transform ignore)
         {
             Vector3 a = feet + Vector3.up * (r + 0.05f), b = feet + Vector3.up * (1.8f - r);

@@ -91,7 +91,7 @@ Systems only, every hook off by default (Design/Bike/BUILD_PROMPT section 4, "St
 
 ## Share scooters (phase SC: `ShareSystem`, `ShareModel`, `Assets/Game/Content/share.json`)
 
-Systems only, every hook off by default (Design/Scooter/BUILD_PROMPT, "Story rule"). DECISIONS SC-1..SC-12.
+Systems only, every hook off by default (Design/Scooter/BUILD_PROMPT, "Story rule"). DECISIONS SC-1..SC-13.
 
 | Hook | What it does |
 |---|---|

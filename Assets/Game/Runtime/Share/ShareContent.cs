@@ -35,7 +35,7 @@ namespace Game
     [Serializable]
     public class ShareContent
     {
-        public string operatorName = "のりば", appLabel = "のりば", appLetter = "の";
+        public string operatorName = "のりば", appLabel = "Noriba", appLetter = "N";
         public float[] accent = { 0.49f, 0.36f, 0.86f };
         public RideProfile profile = EScooterDefault();
         public List<SharePortDef> ports = new List<SharePortDef>();
@@ -46,8 +46,8 @@ namespace Game
         public float portRadius = 6f, slotRadius = 0.45f, snapRadius = 0.9f, slotYawTolerance = 40f;
         public List<ShareQuizQuestion> quiz = new List<ShareQuizQuestion>();
         public string promptRent = "Rent", promptRide = "Ride", promptInUse = "In use", promptEmpty = "Battery empty",
-            promptSignUp = "Sign up in のりば first", promptUnlockFailed = "Couldn't unlock", promptBusy = "You already have a ride",
-            promptInSlot = "In a free slot: end the ride in のりば", promptStopped = "Temporary stop", promptLowBattery = "Battery low",
+            promptSignUp = "Sign up in Noriba first", promptUnlockFailed = "Couldn't unlock", promptBusy = "You already have a ride",
+            promptInSlot = "In a free slot: end the ride in Noriba", promptStopped = "Temporary stop", promptLowBattery = "Battery low",
             promptPavementOn = "Pavement mode", promptPavementOff = "Road mode", promptStopFirst = "Stop to switch modes";
 
         public Color Accent { get { return accent != null && accent.Length >= 3 ? new Color(accent[0], accent[1], accent[2]) : new Color(0.49f, 0.36f, 0.86f); } }
@@ -76,7 +76,7 @@ namespace Game
                 cruiseSpeed = 6.5f, hardSpeed = 6.5f, topSpeed = 5.56f, pavementSpeed = 1.67f, accel = 1.4f, brakeDecel = 3.0f,
                 walkBackSpeed = 0.6f, hillUp = 0.35f, hillDown = 0.3f, wheelbase = 0.95f, steerMaxLow = 35f, steerMaxHigh = 10f,
                 steerLowSpeed = 1.5f, steerHighSpeed = 5.56f, leanCap = 20f, cameraRollCap = 4f, fovGain = 3f,
-                radius = 0.3f, stepOffset = 0.16f, slopeLimit = 20f, probeRadius = 0.22f, probeAhead = 0.85f, probeUp = 0.45f,
+                radius = 0.3f, stepOffset = 0.16f, slopeLimit = 20f, probeRadius = 0.22f, probeAhead = 0.85f, probeUp = 0.5f,
                 joltDepth = 0.006f, joltSeconds = 0.12f, seatBack = 0.2f, kerbSpeed = 1.0f
             };
         }

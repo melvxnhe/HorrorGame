@@ -59,6 +59,13 @@ namespace Game.EditorTools
             Box("PenL", new Vector3(-10.75f, 1f, -30f), new Vector3(0.2f, 2f, 4f));
             Box("PenR", new Vector3(-9.25f, 1f, -30f), new Vector3(0.2f, 2f, 4f));
             Box("PenB", new Vector3(-10f, 1f, -30.75f), new Vector3(1.6f, 2f, 0.2f));   // blocks the "behind" spot (origin - 1.3 m) too
+            // lane x = -38: a 16 deg ramp (29 %, under the 22 deg slope limit) rising towards +z from z -14 (the front-wheel probe must not take rising ground for a wall)
+            {
+                float th = 16f * Mathf.Deg2Rad, len = 14f;
+                var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube); ramp.name = "Ramp"; ramp.transform.SetParent(b.extras.transform, false);
+                ramp.transform.position = new Vector3(-38f, len * 0.5f * Mathf.Sin(th) - 0.1f * Mathf.Cos(th), -14f + len * 0.5f * Mathf.Cos(th));
+                ramp.transform.rotation = Quaternion.Euler(-16f, 0f, 0f); ramp.transform.localScale = new Vector3(3f, 0.2f, len);
+            }
             b.bike.Park(new Vector3(-35f, 0f, -20f), 90f);
             Physics.SyncTransforms();
             return b;
@@ -273,15 +280,17 @@ namespace Game.EditorTools
                 r.Pushing && !r.Active && Near(p.moveCap, 1.2f, 1e-4f) && !bike.solid[0].enabled && !bike.CanInteract, r.Pushing + " " + r.State + " cap " + p.moveCap);
             p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f); p.scriptedSprint = true;
             float maxV = 0f; bool sprinted = false;
+            // speed from the position change (CharacterController.velocity is not kept up to date in edit mode)
             for (int i = 0; i < 100; i++)
             {
-                Vector3 was = p.transform.position;                         // speed from the displacement: CharacterController.velocity
-                p.Tick(0.02f); r.TickPush(0.02f);                           // reads 0 in edit mode (Time.deltaTime is 0 there)
-                Vector3 d = p.transform.position - was; d.y = 0f;
-                if (i > 5) maxV = Mathf.Max(maxV, d.magnitude / 0.02f); sprinted |= p.Sprinting;
+                Vector3 before = p.transform.position;
+                p.Tick(0.02f); r.TickPush(0.02f);
+                Vector3 dp = p.transform.position - before; dp.y = 0f;
+                if (i > 0) maxV = Mathf.Max(maxV, dp.magnitude / 0.02f);
+                sprinted |= p.Sprinting;
             }
             p.useScriptedMove = false; p.scriptedSprint = false; p.Tick(0.02f);
-            Check("push: walking speed <= 1.2 m/s and no sprint while pushing", maxV <= 1.21f && maxV > 0.8f && !sprinted, "max " + maxV.ToString("0.00") + ", sprint " + sprinted);
+            Check("push: walking speed <= 1.2 m/s and no sprint while pushing", maxV <= 1.21f && maxV > 0.8f && !sprinted, "max " + maxV.ToString("0.00") + ", sprint " + sprinted + ", move allowed " + (b.rig.game == null || b.rig.game.MoveAllowed));
             var q = Quaternion.Euler(0f, p.Yaw, 0f);
             Vector3 want = p.transform.position + q * new Vector3(0.55f, 0f, 0.35f);
             Vector3 got = bike.transform.position;
@@ -525,7 +534,13 @@ namespace Game.EditorTools
                     phase = 4; phaseT = 0f; break;
                 case 4:   // 0.30 m step
                     if (phaseT < 5f) break;
-                    PlayCheck("a 0.30 m step stops the bike (front tyre before z -12, speed 0)", r.transform.position.z + r.Profile.seatBack + r.Profile.wheelbase * 0.5f + 0.343f < -11.95f && Mathf.Abs(r.Speed) < 0.5f, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
+                    PlayCheck("a 0.30 m step stops the bike (front wheel before z -12, speed 0)", r.transform.position.z + 0.15f + 1.0f < -11.9f && Mathf.Abs(r.Speed) < 0.5f, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
+                    StartAt(r, bike, new Vector3(-38f, 0.02f, -19f), 0f);
+                    Ride(r, 1f, 0f, 0f, false);
+                    phase = 45; phaseT = 0f; break;
+                case 45:  // 16 deg ramp
+                    if (phaseT < 5f) break;
+                    PlayCheck("a 16 deg ramp is ridden up (past z -11 and above 0.5 m, still moving)", r.transform.position.z > -11f && r.transform.position.y > 0.5f && r.Speed > 0.5f && r.State == RideState.Riding, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
                     StartAt(r, bike, new Vector3(-20f, 0.02f, -19f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
                     phase = 5; phaseT = 0f; break;

@@ -87,9 +87,9 @@ namespace Game
             // ---- apps area (between status bar and dock)
             var appsRt = GameUi.Rect("Apps", scr);
             GameUi.Stretch(appsRt, 0f, PhoneStyle.DockH, 0f, PhoneStyle.StatusH);
-            var msg = BuildApp<MessengerApp>(appsRt, "Messenger", "messages", "ことづて");
-            var feed = BuildApp<FeedApp>(appsRt, "Feed", "feed", "スキマ");
-            var map = BuildApp<MapApp>(appsRt, "Map", "map", "みちしるべ");
+            var msg = BuildApp<MessengerApp>(appsRt, "Messenger", "messages", MessengerApp.AppTitle);
+            var feed = BuildApp<FeedApp>(appsRt, "Feed", "feed", FeedApp.AppTitle);
+            var map = BuildApp<MapApp>(appsRt, "Map", "map", "Michishirube");
             var share = BuildApp<ShareApp>(appsRt, "Share", ShareApp.AppId, ShareContent.Current.appLabel);
             MessengerApp.BuildUi(msg, skin);
             FeedApp.BuildUi(feed, skin);
@@ -127,11 +127,11 @@ namespace Game
             GameUi.Place(carrier.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-144f, 0f), new Vector2(90f, 24f));
             pc.carrierText = carrier;
 
-            // ---- dock with lettermark icons (our own marks: こ / ス / み / の), four evenly spaced
+            // ---- dock with lettermark icons (our own marks: K / S / M / N; phone text is English, C-52), four evenly spaced
             var dock = GameUi.BottomStrip(GameUi.Rect("Dock", scr), 0f, PhoneStyle.DockH);
             var dockBg = GameUi.Image("Bg", dock, null, PhoneStyle.DockBg); GameUi.Stretch(dockBg.rectTransform);
             var sc = ShareContent.Current;
-            string[] letters = { "こ", "ス", "み", string.IsNullOrEmpty(sc.appLetter) ? "の" : sc.appLetter };
+            string[] letters = { "K", "S", "M", string.IsNullOrEmpty(sc.appLetter) ? "N" : sc.appLetter };
             Color[] bg = { PhoneStyle.MsgAccent, Color.black, PhoneStyle.MapAccent, sc.Accent };
             Color[] fg = { Color.white, PhoneStyle.SkAccent, Color.white, Color.white };
             int n = PhoneStyle.DockApps;
