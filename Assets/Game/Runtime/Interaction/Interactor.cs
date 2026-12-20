@@ -38,6 +38,14 @@ namespace Game
         public Transform Eye { get { return eye != null ? eye : (player != null ? player.Eye : transform); } }
         /// <summary>The prompt line as shown (for tests).</summary>
         public string PromptLine { get { return promptLine; } }
+        /// <summary>A prompt the bike shows while the player rides ("E  Get off", "Slow down to get off"; Design/Bike): shown when nothing
+        /// is targeted. withKey = prefix the Ride map's Dismount key. Null = none.</summary>
+        public void SetRidePrompt(string text, bool withKey)
+        {
+            if (ReferenceEquals(text, ridePrompt) && withKey == rideWithKey) return;
+            ridePrompt = text; rideWithKey = withKey; rideLine = null; rideKey = null;
+        }
+        string ridePrompt, rideLine, rideKey; bool rideWithKey;
 
         void Awake()
         {
@@ -47,7 +55,7 @@ namespace Game
         }
         void OnEnable() { GameSettings.Changed += OnSettings; keyLabel = null; }
         void OnDisable() { GameSettings.Changed -= OnSettings; }
-        void OnSettings() { keyLabel = null; currentPrompt = null; }      // rebinding or prompt option changed: rebuild the line
+        void OnSettings() { keyLabel = null; currentPrompt = null; rideKey = null; rideLine = null; }      // rebinding or prompt option changed: rebuild the line
 
         string KeyLabel()
         {
@@ -116,6 +124,17 @@ namespace Game
 
         void UpdatePrompt()
         {
+            if (current == null && ridePrompt != null)
+            {
+                if (rideLine == null)
+                {
+                    if (rideWithKey && rideKey == null) { GameInput.Ensure(); rideKey = GameInput.KeyLabel(GameRoot.I != null && GameRoot.I.Riding && GameInput.RideDismount != null ? GameInput.RideDismount : GameInput.Interact); }   // riding: Dismount; pushing: Use
+                    rideLine = rideWithKey ? rideKey + "  " + ridePrompt : ridePrompt;
+                }
+                promptLine = rideLine;
+                if (hud != null) hud.SetTarget(true, promptLine);
+                return;
+            }
             if (current == null)
             {
                 if (promptLine != null) { promptLine = null; if (hud != null) hud.SetTarget(false, null); }

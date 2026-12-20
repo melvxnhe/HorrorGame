@@ -77,6 +77,9 @@ namespace Iwatsuki.EditorTools
                 RedLightQueue(g);
                 StopSign(g);
                 PlayerBrake(g);
+                RiderLeader(g);
+                RiderPass(g);
+                RiderInTheWay(g);
                 BusyTown(g, sc);
                 NoAlloc(g, sc);
                 Debug.Log("FTF-CHECK traffic level crossing: N/A no lane crosses the railway while the crossing stays closed (TL-14)");
@@ -262,6 +265,136 @@ namespace Iwatsuki.EditorTools
             }
         }
 
+        /// <summary>Design/Bike BK-6: a player on the bike riding along a lane is a moving leader: the car behind follows at the rider's
+        /// speed (never closer than 0.3 m to the rear wheel, no stop, no horn); a rider standing still in the lane is a stopped leader again
+        /// (the car stops, and the horn may sound after 6 s).</summary>
+        static void RiderLeader(IwLaneGraph g)
+        {
+            int k = -1;
+            for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.length > 90f && sg.stops.Length == 0) { k = i; break; } }
+            Check("rider: a lane of 90 m without stops", k >= 0, k >= 0 ? g.segs[k].id : "none");
+            if (k < 0) return;
+            var sim = new IwTrafficSim(g) { Light = (sx, gr) => 0 };
+            float side = g.segs[k].box == TlBox.Car ? 0.2f : 0f;          // riding near the lane centre: the car cannot squeeze past
+            float rs = 30f, rv = 4.0f; int h = 0; Vector3 p = Vector3.zero, d = Vector3.forward;
+            sim.hasPlayer = true; sim.playerRadius = 0.32f; sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
+            var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, 2f, Mathf.Min(g.segs[k].speed, 8f), 5f);
+            float minGap = float.MaxValue, minV = float.MaxValue; int horns = 0;
+            for (int step = 0; step < 12f / Dt && rs < g.segs[k].length - 5f; step++)
+            {
+                g.Eval(k, rs, ref h, out p, out d);
+                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv; sim.playerFwd = d;
+                sim.Step(Dt);
+                rs += rv * Dt;
+                if (f.seg == k && Mathf.Abs(f.lateral) < 0.6f) minGap = Mathf.Min(minGap, (rs - 0.9f) - (f.s + f.Half));
+                if (step * Dt > 6f) minV = Mathf.Min(minV, f.v);
+                if (f.hornNow) horns++;
+            }
+            Check("rider: the car follows a rider at 4 m/s without stopping (speed after 6 s >= 2.5 m/s)", minV >= 2.5f && minV < 20f, "min speed " + minV.ToString("0.00"));
+            Check("rider: never closer than 0.3 m to the bike's rear wheel", minGap > 0.3f, "min gap " + minGap.ToString("0.00") + " m");
+            Check("rider: no horn at a moving rider", horns == 0, horns + " taps");
+            // the rider stops in the lane: a stopped leader, the car stops behind the rear wheel
+            sim.playerVel = Vector3.zero;
+            float stopGap = float.MaxValue;
+            for (int step = 0; step < 10f / Dt; step++)
+            {
+                sim.Step(Dt);
+                if (f.seg == k) stopGap = Mathf.Min(stopGap, (rs - 0.9f) - (f.s + f.Half));
+                if (f.hornNow) horns++;
+            }
+            Check("rider: stops behind a standing rider (speed < 0.05, gap > 0.15 m)", f.v < 0.05f && stopGap > 0.15f, "speed " + f.v.ToString("0.00") + ", gap " + stopGap.ToString("0.00"));
+            Check("rider: horn at most once for a standing rider (after 6 s)", horns <= 1, horns + " taps");
+            // walking mode is unchanged: the same rider position with Walking and a velocity is still a stopped leader
+            // (settle as a walker first: a walker is a circle, a rider a 1.8 m segment, so the stop point differs by about 0.9 m; R2 #2)
+            sim.playerMode = TlPlayerMode.Walking; sim.playerVel = Vector3.zero;
+            for (int step = 0; step < 4f / Dt; step++) sim.Step(Dt);
+            sim.playerVel = d * rv;
+            float s1 = f.s;
+            for (int step = 0; step < 2f / Dt; step++) sim.Step(Dt);
+            Check("rider: Walking mode ignores the velocity (stopped leader)", f.s - s1 < 0.3f, "moved " + (f.s - s1).ToString("0.00") + " m");
+        }
+
+        /// <summary>BK-14: a car passes a rider who keeps left (>= 0.6 m off the lane centre) slowly and with room; Oncoming() sees a
+        /// vehicle coming the other way.</summary>
+        static void RiderPass(IwLaneGraph g)
+        {
+            int k = -1;
+            for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.box == TlBox.Car && sg.length > 80f && sg.stops.Length == 0) { k = i; break; } }
+            if (k < 0) for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.box == TlBox.Car && sg.length > 60f) { k = i; break; } }
+            Check("pass: a car lane of 60 m or more", k >= 0, k >= 0 ? g.segs[k].id + " " + g.segs[k].length.ToString("0") + " m" : "none");
+            if (k < 0) return;
+            var sim = new IwTrafficSim(g) { Light = (sx, gr) => 0 };
+            float rs = 22f, rv = 3.0f, side = 1.0f; int h = 0; Vector3 p = Vector3.zero, d = Vector3.forward;
+            sim.hasPlayer = true; sim.playerRadius = 0.32f; sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
+            var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, 2f, Mathf.Min(g.segs[k].speed, 8f), 5f);
+            float maxAlong = 0f, minClear = float.MaxValue; bool passed = false; int horns = 0;
+            float end = g.segs[k].length - IwTrafficSim.PassEndClear - 2f;
+            for (int step = 0; step < 25f / Dt && rs < end; step++)
+            {
+                g.Eval(k, rs, ref h, out p, out d);
+                sim.player = p + IwTrafficSim.Left(d) * side; sim.playerVel = d * rv; sim.playerFwd = d;
+                sim.Step(Dt);
+                rs += rv * Dt;
+                if (f.seg != k) break;
+                float front = f.s + f.Half, rear = f.s - f.Half;
+                if (front > rs - 1.0f && rear < rs + 1.0f) maxAlong = Mathf.Max(maxAlong, f.v);    // alongside the bike
+                for (int w = -1; w <= 1; w++) minClear = Mathf.Min(minClear, Clearance(f, sim.player + d * (0.9f * w), 0.32f));
+                if (f.hornNow) horns++;
+                if (rear > rs + 1.0f) { passed = true; break; }
+            }
+            Check("pass: the car passes a rider keeping 1.0 m left at 3 m/s (like the AI two-wheelers)", passed, "rider at " + rs.ToString("0.0") + ", car rear " + (f.s - f.Half).ToString("0.0"));
+            Check("pass: alongside at no more than rider + 3 m/s (+0.3)", maxAlong <= rv + IwTrafficSim.PassSpeedMargin + 0.3f, "max " + maxAlong.ToString("0.00") + " m/s");
+            Check("pass: never closer than 0.25 m to the rider", minClear > 0.25f, "min clearance " + minClear.ToString("0.00") + " m");
+            Check("pass: no horn while passing", horns == 0, horns + " taps");
+            // oncoming check (unit): a vehicle 20 m ahead facing us is oncoming, at 50 m it is not, one going our way never is
+            var a = sim.V[0]; for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) if (sim.V[i].active) { a = sim.V[i]; break; }
+            var b = sim.Spawn(IwTrafficSim.VType.KeiVan, k, Mathf.Min(g.segs[k].length - 1f, a.s + 30f), 0f, 0f);
+            if (b != null)
+            {
+                b.fwd = -a.fwd; b.pos = a.pos + a.fwd * 20f + IwTrafficSim.Left(a.fwd) * -3f;
+                bool on20 = sim.Oncoming(a, IwTrafficSim.PassOncoming);
+                b.pos = a.pos + a.fwd * 50f;
+                bool on50 = sim.Oncoming(a, IwTrafficSim.PassOncoming);
+                b.pos = a.pos + a.fwd * 20f; b.fwd = a.fwd;
+                bool same = sim.Oncoming(a, IwTrafficSim.PassOncoming);
+                Check("pass: Oncoming sees a car 20 m ahead coming at us, not one 50 m ahead, not one going our way", on20 && !on50 && !same, on20 + " / " + on50 + " / " + same);
+            }
+            else Check("pass: Oncoming unit check could spawn a second car", false, "spawn refused");
+        }
+
+        /// <summary>A rider coming head-on or crossing the lane is a stopped leader: the car (on green) stops before them.</summary>
+        static void RiderInTheWay(IwLaneGraph g)
+        {
+            int k = -1;
+            for (int i = 0; i < g.SegCount; i++) { var sg = g.segs[i]; if (!sg.connector && sg.length > 90f && sg.stops.Length == 0) { k = i; break; } }
+            if (k < 0) return;
+            for (int mode = 0; mode < 3; mode++)
+            {
+                bool crossing = mode >= 1, angled = mode == 2;   // angled: crossing bike whose centre is 1.6 m left (outside the old circle), front wheel in the path
+                string n = mode == 0 ? "oncoming" : mode == 1 ? "crossing" : "crossing off-centre (bike footprint)";
+                var sim = new IwTrafficSim(g) { Light = (sx, gr) => 0 };
+                sim.hasPlayer = true; sim.playerRadius = 0.32f; sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
+                var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, 2f, Mathf.Min(g.segs[k].speed, 8f), 5f);
+                float rs = 70f; int h = 0; Vector3 p, d;
+                float minClear = float.MaxValue, vNear = -1f;
+                for (int step = 0; step < 20f / Dt; step++)
+                {
+                    g.Eval(k, rs, ref h, out p, out d);
+                    var fw = crossing ? -IwTrafficSim.Left(d) : -d;                     // the crossing bike rides from left to right
+                    sim.player = p + (angled ? IwTrafficSim.Left(d) * 1.6f : Vector3.zero);
+                    sim.playerFwd = fw;
+                    sim.playerVel = fw * (crossing ? 4f : 3f);                           // crossing: stays put (a slow crossing)
+                    sim.Step(Dt);
+                    if (!crossing && rs - (f.s + f.Half) > 4.5f) rs -= 3f * Dt;      // head-on rider closes in, stops 4.5 m short
+                    if (f.seg != k) break;
+                    for (int w = -1; w <= 1; w++) minClear = Mathf.Min(minClear, Clearance(f, sim.player + fw * (0.9f * w), 0.32f));   // centre and both wheels
+                    if (rs - (f.s + f.Half) < 5f && vNear < 0f) vNear = f.v;
+                }
+                Check("rider " + n + ": the green car stops before the rider (speed < 0.05)", f.v < 0.05f, "speed " + f.v.ToString("0.00") + ", near-speed " + vNear.ToString("0.00"));
+                Check("rider " + n + ": never touches the rider (clearance > 0.1 m)", minClear > 0.1f, "min clearance " + minClear.ToString("0.00") + " m");
+            }
+        }
+
         /// <summary>Distance from the player's capsule (circle) to the vehicle's footprint rectangle (m, negative = inside).</summary>
         static float Clearance(IwTrafficSim.Veh f, Vector3 player, float r)
         {
@@ -365,6 +498,14 @@ namespace Iwatsuki.EditorTools
             for (int i = 0; i < 3000; i++) { clock += Dt; sim.Step(Dt); }
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Check("no allocation per step after warm-up", bytes == 0, bytes + " B in 3000 steps, " + sim.ActiveCount + " vehicles");
+            // the same with a riding player moving through the town (moving leader, passing, oncoming checks)
+            sim.playerMode = TlPlayerMode.Riding; sim.playerHalfLength = 0.9f;
+            int lk = lanes[0]; int hh = 0; float ls = 0f; Vector3 lp, ld;
+            for (int i = 0; i < 300; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.playerFwd = ld; sim.Step(Dt); }
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3000; i++) { clock += Dt; ls = (ls + 4f * Dt) % g.segs[lk].length; g.Eval(lk, ls, ref hh, out lp, out ld); hh = 0; sim.player = lp + IwTrafficSim.Left(ld) * 0.9f; sim.playerVel = ld * 4f; sim.playerFwd = ld; sim.Step(Dt); }
+            bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Check("no allocation per step with a riding player", bytes == 0, bytes + " B in 3000 steps, " + sim.ActiveCount + " vehicles");
         }
     }
 }

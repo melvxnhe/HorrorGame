@@ -108,7 +108,7 @@ namespace Game
         public static string Label(MenuSettingsTable.RebindDef d)
         {
             GameInput.Ensure();
-            var a = GameInput.PlayerMap != null ? GameInput.PlayerMap.FindAction(d.action) : null;
+            var a = GameInput.FindAction(d.action);
             int i = PrimaryIndex(a, d.part);
             if (i < 0) return "-";
             string s = a.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
@@ -120,7 +120,7 @@ namespace Game
         {
             if (Active) return false;
             GameInput.Ensure();
-            action = GameInput.PlayerMap != null ? GameInput.PlayerMap.FindAction(d.action) : null;
+            action = GameInput.FindAction(d.action);
             bindingIndex = PrimaryIndex(action, d.part);
             if (action == null || bindingIndex < 0) { Debug.LogWarning("MenuRebinder: no keyboard binding for " + d.action + " " + d.part); return false; }
             ActiveId = d.id; done = onDone; waitingRelease = true; activeLabel = d.label; Notice = ""; startedAt = Time.unscaledTime;

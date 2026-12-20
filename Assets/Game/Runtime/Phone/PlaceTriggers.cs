@@ -19,6 +19,8 @@ namespace Game
         [Tooltip("Axis-aligned box half sizes in metres (0 = circle).")] public float halfX, halfZ;
         [Tooltip("Facing yaw in degrees (0 = north, 90 = east); negative = any direction.")] public float facing = -1f;
         public float facingTolerance = 60f;
+        [Tooltip("Fires only on foot: riding through does not count, getting off inside does (Design/Bike BUILD_PROMPT 9.1, BK-15).")]
+        public bool requireOnFoot;
 
         public bool Contains(Vector2 p, float yaw)
         {
@@ -77,10 +79,11 @@ namespace Game
         /// <summary>One check now (tests call it directly).</summary>
         public void Check(Vector2 pos, float yaw, PhoneController phone)
         {
+            bool riding = GameRoot.I != null && GameRoot.I.Riding;
             for (int i = 0; i < File.places.Length; i++)
             {
                 var p = File.places[i]; if (p == null || string.IsNullOrEmpty(p.id)) continue;
-                bool now = p.Contains(pos, yaw);
+                bool now = p.Contains(pos, yaw) && !(p.requireOnFoot && riding);
                 if (now && !inside[i])
                 {
                     if (GameState.Flag(flagKeys[i]) == 0) GameState.SetFlag(flagKeys[i], 1);

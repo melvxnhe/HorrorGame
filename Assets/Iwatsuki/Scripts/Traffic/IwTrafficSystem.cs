@@ -37,6 +37,24 @@ namespace Iwatsuki
         /// <summary>The player's feet (set by the game); null = the listener / camera position.</summary>
         public static Transform Player;
         public static float PlayerRadius = 0.35f;
+        /// <summary>Set by the game every frame while the player rides (Design/Bike BK-6): the bike's centre, velocity and mode; Walking
+        /// (the default) uses Player's position and PlayerRadius as before.</summary>
+        public static Vector3 PlayerMotionPos, PlayerMotionVel, PlayerMotionFwd;
+        /// <summary>A car sounded its horn at the player (it stood blocked by them for HornAfter): the car's position. The game's bike
+        /// turns it into a near-miss event (BK-17).</summary>
+        public static event Action<Vector3> PlayerHonked;
+        public static TlPlayerMode PlayerMode;
+        public const float RideHalfWidth = 0.32f, RideHalfLength = 0.9f;
+
+        /// <summary>The game's player motion (Walking resets to the feet / stopped-leader behaviour).</summary>
+        public static void SetPlayerMotion(Vector3 position, Vector3 velocity, TlPlayerMode mode) { SetPlayerMotion(position, velocity, mode, Vector3.zero); }
+
+        /// <summary>As above, with the vehicle's heading (flat unit vector): the sim then treats the player as a bike-long footprint
+        /// (RideHalfLength either side of `position`) instead of a circle (review R1 #8).</summary>
+        public static void SetPlayerMotion(Vector3 position, Vector3 velocity, TlPlayerMode mode, Vector3 forward)
+        {
+            PlayerMotionPos = position; PlayerMotionVel = velocity; PlayerMode = mode; PlayerMotionFwd = forward;
+        }
         /// <summary>True stops spawning and hides nothing (the game sets it outside play); vehicles keep driving.</summary>
         public static bool Suppressed;
         public static IwTrafficSystem Current { get; private set; }
@@ -220,7 +238,13 @@ namespace Iwatsuki
             if (cam != null) { GeometryUtility.CalculateFrustumPlanes(cam, planes); viewPos = cam.transform.position; }
             else if (listener != null) viewPos = listener.position;
             var p = Player != null ? Player.position : (listener != null ? listener.position : viewPos);
-            Sim.player = p; Sim.hasPlayer = Player != null || listener != null || cam != null; Sim.playerRadius = PlayerRadius;
+            bool moving = Player != null && PlayerMode != TlPlayerMode.Walking;
+            if (moving) p = PlayerMotionPos;
+            Sim.player = p; Sim.hasPlayer = Player != null || listener != null || cam != null;
+            Sim.playerRadius = moving ? RideHalfWidth : PlayerRadius;
+            Sim.playerVel = moving ? PlayerMotionVel : Vector3.zero; Sim.playerMode = moving ? PlayerMode : TlPlayerMode.Walking;
+            Sim.playerHalfLength = moving ? RideHalfLength : 0f;
+            Sim.playerFwd = moving ? PlayerMotionFwd : Vector3.zero;
         }
 
         /// <summary>A building or wall stands between the camera and p (one ray; vehicles and triggers ignored). Only asked for
@@ -522,6 +546,10 @@ namespace Iwatsuki
             roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
             roadVoice.volume = roadGain * roadGainNow;
             if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
+            // a car honks at the player (blocked by them): tell the game (near-miss event of the bike, BK-17); no allocation
+            var honk = PlayerHonked;
+            if (honk != null)
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) { var f = Sim.V[i]; if (f.active && f.hornNow && !f.spec.twoWheeler) honk(f.pos); }
             // horn taps and bells: one at a time on the one-shot voice (a tap while another still sounds is dropped: review M5 R2-C2)
             for (int i = 0; i < IwTrafficSim.MaxVehicles && !oneShot.isPlaying; i++)
             {

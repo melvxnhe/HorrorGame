@@ -71,6 +71,24 @@ The dev console has `train east|west [5]` and `trains` for testing.
 | `IwTrafficSystem.Quality` | 0 Low / 1 Medium / 2 High (the Town traffic setting). |
 | A specific car (parked, recurring) | Not a hook yet. It needs a story decision first (see the questions below). |
 
+## Bike (phase BK: `PlayerBike`, `BikeRider`, `Assets/Game/Content/bike.json`)
+
+Systems only, every hook off by default (Design/Bike/BUILD_PROMPT section 4, "Story rule"). DECISIONS BK-1..BK-18.
+
+| Hook | What it does |
+|---|---|
+| `PlayerBike.Main` | The player's bike in the scene. |
+| `PlayerBike.SetCondition(Ok / Flat / ChainOff / Missing / Moved / Removed)` | Flat: pushed (Use), or ridden at <= 1.5 m/s with a flap; ChainOff: pushed, no drive; Missing / Removed: hidden; Moved: stands at `movedTo` (x, y, z, yaw). Saved. |
+| `PlayerBike.locked`, `keyItemId` | Locked by default after parking; with `keyItemId` set, only a player with that item can unlock it ("Locked" otherwise). |
+| `PlayerBike.ForceDismount(reason, instant)` / `BikeRider.ForceDismount` | Gets the player off now; the reason is shown for 2 s as the prompt line. |
+| `PlayerBike.PlaceAtSpot(id)` | Parks the bike at a spot from bike.json (home, cafe_rack). |
+| `BikeRider.SetProfile(id)` | Switches the ride profile (mamachari, mamachari_assist). |
+| `BikeRider.RideChanged(bool)`, `PushChanged(bool)` | The player got on / off, started / stopped pushing. |
+| `BikeRider.BellRung(pos)`, `Jolted`, `HardStop(pos, speed)` | Bell, kerb or knock, a stop against something above 2.5 m/s. |
+| `BikeRider.NearMiss(pos, speed, kind)` | CarAhead: the front wheel stopped against a car above 1 m/s; Horn: a car honked at the rider. |
+| `PlaceTrigger.requireOnFoot` | A place that only fires on foot (riding through does not count, getting off inside does). |
+| bike.json `zones` | No-ride (stairs, mound, café) and no-park (the P6 crossing) areas with an optional reason line. |
+
 ## Open questions for Melvin
 
 These come from the plan's "Story content needed" list. Each is shown with the hook that would carry the answer.

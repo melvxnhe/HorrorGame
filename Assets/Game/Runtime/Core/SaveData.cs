@@ -53,6 +53,9 @@ namespace Game
         // ---- rail (train ride, Design/Train/BUILD_PROMPT.md R1): IC card balance, cash, the gate a card entered by
         public RailSave rail = new RailSave();
 
+        // ---- bike
+        public BikeSave bike = new BikeSave();     // the player's bike (Design/Bike, BK-7); older saves read the default: parked at home
+
         // ---- helpers
         public int GetFlag(string key, int fallback = 0)
         {
@@ -137,6 +140,22 @@ namespace Game
         public List<string> delivered = new List<string>();   // message ids in order
         public List<string> read = new List<string>();
         public List<ChoiceSave> answers = new List<ChoiceSave>();
+    }
+
+    /// <summary>The player's bike (Design/Bike/PLAN.md "Saving"). placed = false: at its home spot (New Game, saves from before the bike).
+    /// condition: 0 Ok, 1 Flat, 2 ChainOff, 3 Missing, 4 Moved, 5 Removed (BikeCondition). A save made while riding loads standing still on
+    /// the bike; a load inside a no-ride zone gets the player off and parks the bike outside.</summary>
+    [Serializable]
+    public class BikeSave
+    {
+        public bool placed;
+        public Vector3 pos;
+        public float yaw;
+        public bool locked;
+        public int condition;
+        public bool riding;
+        public string spotId = "";
+        public string profile = "";
     }
 
     [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }

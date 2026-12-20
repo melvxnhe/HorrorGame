@@ -11,6 +11,9 @@
 //   FOV setting = the walking rig's base FOV (55-80, §8.1 default 60), sprint kick (+5, §8.1) only if the sprintFov option is on;
 //   head-bob scale (FtfHeadBob.amplitudeScale: Full 1 / Reduced 0.5 / Off 0; steps keep firing, DECISIONS C-3);
 //   Teleport, and save capture / restore (position, yaw, pitch, crouched) for the SaveSystem.
+//   the bike (Design/Bike, BK-1): with a BikeRider on this object and the player on the bike, Tick hands the frame to BikeRider.Tick
+//   instead of Walk(); the rider drives the controller through RideMove (head bob held at speed 0, so no steps fire: audio rule 4,
+//   BK-2), the pose through RidePose / SetRideEye and the controller shape through SetRideController.
 // No zoom while walking (§8.1). No per-frame allocation.
 using UnityEngine;
 
@@ -23,9 +26,12 @@ namespace Game
         [Header("Wiring (filled by GameAssembler.Player; found in children when empty)")]
         [Tooltip("Pitch node at eye height.")] public Transform head;
         [Tooltip("The walking rig (FtfViewpointRig + FtfHeadBob + FtfFovKick).")] public FtfViewpointRig walkingRig;
+        [Tooltip("The bike rider on this object (Design/Bike); found when empty, optional.")] public BikeRider rider;
 
         [Header("Walk (§8.1, RP R1)")]
         public float walkSpeed = 1.5f;
+        /// <summary>Speed cap on foot (m/s; 0 = none) and no sprint: set by BikeRider while the player pushes the bike (BK-16).</summary>
+        [System.NonSerialized] public float moveCap;
         public float sprintSpeed = 2.0f;
         public float gravity = -9.81f;
         public float eyeHeight = 1.6f;
@@ -68,6 +74,8 @@ namespace Game
         public float EyeHeightNow { get { return eye; } }
         public CharacterController Controller { get { Init(); return cc; } }
         public Transform Eye { get { return walkingRig != null ? walkingRig.transform : head; } }
+        /// <summary>The player is on the bike (getting on, riding or getting off).</summary>
+        public bool OnBike { get { return rider != null && rider.Active; } }
 
         void Awake()
         {
@@ -75,6 +83,7 @@ namespace Game
             var r = GameRoot.I; if (r != null && r.Player == null) r.Player = this;
             Iwatsuki.IwTrafficSystem.Player = transform;                    // Living Iwatsuki M3: vehicles brake for the player's feet
             Iwatsuki.IwTrafficSystem.PlayerRadius = radius;
+            Iwatsuki.IwTrafficSystem.SetPlayerMotion(transform.position, Vector3.zero, Iwatsuki.TlPlayerMode.Walking);   // Design/Bike BK-6
         }
 
         void OnDestroy() { if (Iwatsuki.IwTrafficSystem.Player == transform) Iwatsuki.IwTrafficSystem.Player = null; }
@@ -99,6 +108,7 @@ namespace Game
             eye = eyeHeight;
             head.localPosition = new Vector3(0f, eye, 0f);
             if (walkingRig == null) walkingRig = GetComponentInChildren<FtfViewpointRig>(true);
+            if (rider == null) rider = GetComponent<BikeRider>();
             if (walkingRig != null)
             {
                 bob = walkingRig.GetComponent<FtfHeadBob>();
@@ -181,6 +191,7 @@ namespace Game
             cc.enabled = was;
             Physics.SyncTransforms();
             if (bob != null) bob.ResetBob();
+            if (rider != null && rider.Active) rider.OnTeleported(yaw);
         }
 
         /// <summary>Sets yaw and pitch without moving (tools that steer the player, e.g. the perf walk).</summary>
@@ -207,6 +218,58 @@ namespace Game
             sprintLatched = false;
         }
 
+        // ---- the bike (BikeRider only)
+        /// <summary>Body yaw = the bike's heading; the head turns by lookYaw (relative), pitches and rolls (degrees).</summary>
+        public void RidePose(float bodyYaw, float lookYaw, float pitchDegrees, float rollDegrees)
+        {
+            Init();
+            yaw = bodyYaw; pitch = pitchDegrees;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            head.localRotation = Quaternion.Euler(pitch, lookYaw, rollDegrees);
+        }
+
+        /// <summary>Eye height above the feet while on the bike (the rider's saddle eye plus the kerb jolt).</summary>
+        public void SetRideEye(float e) { Init(); eye = e; head.localPosition = new Vector3(0f, e, 0f); }
+
+        /// <summary>The controller's shape on the bike (profile radius, step offset, slope limit) or back to walking (0.3 / 0.3 / 45).</summary>
+        public void SetRideController(RideProfile p)
+        {
+            Init();
+            if (crouched) { crouched = false; SetControllerHeight(standHeight); }
+            if (p != null) { cc.radius = p.radius; cc.stepOffset = p.stepOffset; cc.slopeLimit = p.slopeLimit; }
+            else { cc.radius = radius; cc.stepOffset = 0.3f; cc.slopeLimit = 45f; }
+        }
+
+        /// <summary>One controller move on the bike: horizontal velocity plus gravity. Holds the head bob at speed 0 (no steps fire, audio
+        /// rule 4 / BK-2) and the sprint kick off; HorizontalSpeed is the real speed (phone "walking" messages count riding as moving).</summary>
+        public void RideMove(Vector3 horizontalVelocity, float dt)
+        {
+            Init();
+            if (cc.enabled)
+            {
+                if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f; else verticalVelocity += gravity * dt;
+                cc.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+            }
+            var v = cc.velocity; float horizontal = new Vector2(v.x, v.z).magnitude;
+            HorizontalSpeed = horizontal > 0.05f ? horizontal : 0f;
+            Sprinting = false;
+            if (bob != null) bob.SetMoveState(0f, false);
+            if (kick != null) kick.SetSprinting(false);
+        }
+
+        /// <summary>Back on foot after the bike: yaw (degrees) = the old heading plus the head's look yaw; eye and pitch kept.</summary>
+        public void EndRide(float newYaw)
+        {
+            Init();
+            yaw = newYaw;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            verticalVelocity = 0f;
+            SetRideController(null);
+            ApplySettings();
+            if (bob != null) bob.ResetBob();
+        }
+
         void Update() { Tick(Time.deltaTime); }
 
         /// <summary>One frame (Update calls it; tests can call it with a fixed dt).</summary>
@@ -219,6 +282,7 @@ namespace Game
             bool moveOk = root == null || root.MoveAllowed;
             bool inHand = root != null && root.PhoneMode == PhoneState.InHand;
             GameInput.Ensure();
+            if (rider != null && rider.Active) { lookPending = Vector2.zero; sprintLatched = false; rider.Tick(dt, lookOk, moveOk); return; }
 
             // ---- look (GameInput.LookDegrees: sensitivity + invert; optional smoothing keeps the total rotation)
             if (lookOk && GameInput.Look != null)
@@ -280,8 +344,9 @@ namespace Game
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             bool wantsMove = dir.sqrMagnitude > 1e-4f;
             if (!wantsMove) sprintLatched = false;                          // toggle sprint ends when the player stops
-            bool sprintAllowed = sprintKey && wantsMove && !crouched && !inHand;
+            bool sprintAllowed = sprintKey && wantsMove && !crouched && !inHand && moveCap <= 0f;
             float speed = sprintAllowed ? sprintSpeed : walkSpeed;
+            if (moveCap > 0f) speed = Mathf.Min(speed, moveCap);
             if (crouched) speed *= crouchSpeedFactor;
             if (inHand) speed *= inHandSpeedFactor;
             if (cc.enabled)
