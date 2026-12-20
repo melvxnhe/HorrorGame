@@ -60,7 +60,7 @@ namespace Game.EditorTools
             var home = content.Spot("home");
             if (home != null)
             {
-                var p = PlayerBike.GroundAt(new Vector3(home.x, 20f, home.z));
+                var p = new Vector3(home.x, GroundY(home.x, home.z, 20f), home.z);   // GroundAt only looks 3 m up and 5 m down from the point
                 bike.Park(p, home.yaw);
                 c.Check("bike: parked at home on the ground", Mathf.Abs(p.x - home.x) < 0.01f && p.y > -5f && p.y < 10f, p.ToString("0.00"));
                 string why = RideParking.Check(p, home.yaw, c.player.transform, bike.transform);

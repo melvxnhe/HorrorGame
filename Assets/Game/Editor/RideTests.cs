@@ -273,7 +273,13 @@ namespace Game.EditorTools
                 r.Pushing && !r.Active && Near(p.moveCap, 1.2f, 1e-4f) && !bike.solid[0].enabled && !bike.CanInteract, r.Pushing + " " + r.State + " cap " + p.moveCap);
             p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f); p.scriptedSprint = true;
             float maxV = 0f; bool sprinted = false;
-            for (int i = 0; i < 100; i++) { p.Tick(0.02f); r.TickPush(0.02f); maxV = Mathf.Max(maxV, p.HorizontalSpeed); sprinted |= p.Sprinting; }
+            for (int i = 0; i < 100; i++)
+            {
+                Vector3 was = p.transform.position;                         // speed from the displacement: CharacterController.velocity
+                p.Tick(0.02f); r.TickPush(0.02f);                           // reads 0 in edit mode (Time.deltaTime is 0 there)
+                Vector3 d = p.transform.position - was; d.y = 0f;
+                if (i > 5) maxV = Mathf.Max(maxV, d.magnitude / 0.02f); sprinted |= p.Sprinting;
+            }
             p.useScriptedMove = false; p.scriptedSprint = false; p.Tick(0.02f);
             Check("push: walking speed <= 1.2 m/s and no sprint while pushing", maxV <= 1.21f && maxV > 0.8f && !sprinted, "max " + maxV.ToString("0.00") + ", sprint " + sprinted);
             var q = Quaternion.Euler(0f, p.Yaw, 0f);
