@@ -103,6 +103,7 @@ Systems only. Every ride in rides.json is a disabled placeholder (story rule). D
 | `IwTrafficSystem.RequestRide(IwRideRequest)` / `PinVehicle` | The shared seated-ride core (the taxi and bus use it too): a pinned traffic car on a planned route with stops (kerb, dwell, hold, exit). |
 | `IwRide` events | StopReached, StopLeft, ExitPassed, StuckChanged, Ended; `Release`, `Hold`, `SkipToStop`, `End`. |
 | `GameRoot.CarPhoneAllowed` | The phone while seated (on by default). |
+
 ## Share scooters (phase SC: `ShareSystem`, `ShareModel`, `Assets/Game/Content/share.json`)
 
 Systems only, every hook off by default (Design/Scooter/BUILD_PROMPT, "Story rule"). DECISIONS SC-1..SC-13.

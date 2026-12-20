@@ -17,7 +17,7 @@ namespace Game.EditorTools
         public const string RailRootName = "Rail";
         /// <summary>Town edge (town coordinates): bd_station meets the core boundary x = -60 at z = -64; the road runs at bearing ~79.</summary>
         public static readonly Vector3 TownEdgeCentre = new Vector3(-58.4f, 0f, -64.0f);
-        public static readonly Vector3 TownArrival = new Vector3(-54.5f, 0f, -63.0f);
+        public static readonly Vector3 TownArrival = new Vector3(-51.6f, 0f, -62.4f);   // 7 m in from the edge (was 4 m; moved by R-24 so a bike parked by the no-ride zone never stands on it)
         public const float TownRoadYaw = 78.7f;          // towards the town (east-north-east); the edge faces the other way
 
         static partial void StepRail(Ctx c)
@@ -150,7 +150,8 @@ namespace Game.EditorTools
 
             // No riding into the station (DECISIONS R-24, added when the travel PRs were combined): a bike or scooter that reaches the
             // edge is braked and parked just outside by BikeRider, so the player walks in on foot and the vehicle waits in the town.
-            // The box covers the trigger plus 2.5 m on the town side and stops short of the "fromstation" arrival (4 m in).
+            // The box covers the trigger plus 2.5 m on the town side; the rider is stopped about 1 m before it and the bike parks just
+            // outside, so the "fromstation" arrival sits 7 m in, more than 2.5 m clear of the zone.
             var nz = new GameObject("NoRide_StationEdge");
             nz.transform.SetParent(railRoot, false);
             nz.transform.SetPositionAndRotation(new Vector3(TownEdgeCentre.x, y, TownEdgeCentre.z) + Quaternion.Euler(0f, TownRoadYaw, 0f) * new Vector3(0f, 0f, 1.25f),
@@ -163,8 +164,8 @@ namespace Game.EditorTools
             arr.transform.SetPositionAndRotation(new Vector3(TownArrival.x, ya, TownArrival.z), Quaternion.Euler(0f, TownRoadYaw, 0f));
             arr.AddComponent<RailSpawn>().id = "fromstation";
             c.Check("rail: town station edge on bd_station at the core edge (ground found)", !float.IsNaN(y) && !float.IsNaN(ya), "edge y " + y + ", arrival y " + ya);
-            c.Check("rail: no riding into the station edge, arrival outside the zone (R-24)",
-                zone.Contains(edge.transform.position) && !zone.Contains(arr.transform.position + Vector3.up * 0.5f), "zone at " + nz.transform.position);
+            c.Check("rail: no riding into the station edge, arrival 2.5 m clear of the zone (R-24)",
+                zone.Contains(edge.transform.position) && !zone.Contains(arr.transform.position + Vector3.up * 0.5f, 2.5f), "zone at " + nz.transform.position);
             c.Log("rail: town edge to Iwatsuki station at " + edge.transform.position + ", arrival " + arr.transform.position);
         }
 

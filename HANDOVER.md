@@ -427,6 +427,7 @@ Where to read more:
 
 - H41 playtest, H42 listening, H43 choices (seated passengers, rail subtitles when subtitles are off).
 - Deferred: a sign at the 岩槻 plaza (needs a rebuild + re-bake), voices for the announcements (after Melvin approves the lines), other stations, Saturday timetable, mobile card.
+
 ## Phase BK (the rideable city bike)
 
 Started 2026-12-18 on branch `claude/project-thread-68kj19` (on top of PR #11). Melvin asked for a plan per transport method, then for the bike to be built ("Great can u do this? Create a prompt for yourself first").
@@ -435,7 +436,7 @@ Where to read more:
 
 - Plan and build prompt: `Design/Bike/PLAN.md` (Claude Doc https://claude.ai/artifact/NdTZo1NybfYNYaoTDHo1ph), `BUILD_PROMPT.md`.
 - Stage notes: `Design/Bike/B1.md` .. `B4.md`. Reviews: `Design/Bike/reviews/`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Bike".
-- Decisions: DECISIONS BK-1 to BK-18 (no BK-13). Human items: H32 (ride playtest), H33 (listening), H34 (open plan choices).
+- Decisions: DECISIONS BK-1 to BK-19 (no BK-13). Human items: H32 (ride playtest), H33 (listening), H34 (open plan choices).
 
 ### What exists
 
@@ -513,6 +514,7 @@ Where to read more:
 
 - H35 playtest, H36 listening, H37 the plan's open choices.
 - Not done in this pass: ride captures through `look_check.py`, a ride audio render + AUDIO_LOG row (needs a render scenario in the game player), a Linux player perf run (only the editor 0-alloc test ran).
+
 ## Phase SC (rental share scooters)
 
 Started 2026-12-20 on branch `claude/project-thread-opnbcm` (on top of the bike branch `claude/project-thread-68kj19`, which holds PR #11). Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation for everything"; open plan choices use the plan's recommended options (HUMAN_TODO H40 lists them).
@@ -602,7 +604,7 @@ Where to read more:
 ### Open items
 
 - H44 playtest, H45 listening, H46 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
-- The Station destination appears once the train thread's station scene exists; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
+- The taxi's Station destination is still off although the station scenes now exist (phase R): `GameAssembler.Transit` checks the old path `Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity` (TX-19), and the `station` place in places.json lies outside the core, not at the town's station edge. Turning it on needs a drop-off at the `fromstation` spawn and is left open; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
 
 ## Traps that cost time in phase 1
 
