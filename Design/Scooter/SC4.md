@@ -13,6 +13,10 @@ Dec 20, 2026 · BUILD_PROMPT section 9.
 
 The bike branch moved on (its Unity run fixes, main with PR #11 and #12 incl. the English phone, C-52). Merged into this branch; the bike thread's versions of the step probe (`FrontBlocked` box sweep, probeUp 0.5) and the home-spot ground probe are kept, mine dropped. The phone app is now labelled "Noriba" with dock letter N (SC-13); human items moved to H38-H40 because the car-rides branch uses H35-H37. Scenes taken from the bike branch and reassembled with `AssembleAllBatch`. Every gate below was run again on the merged tree.
 
+## Merge of the train ride (bike branch b04cf8a, PR #17)
+
+The bike branch took main with the train ride. Merged again: `StepShare` runs only in the town scenes (`!c.rail`), `SaveData` keeps both `share` and `rail`, docs kept both sides. Town scenes reassembled (0 FAIL x3). `AssembleAllBatch` also visits the four station scenes and reports "rail: station wired, no missing anchors: FAIL 17 missing" there; the rail thread rebuilds those with `RailScenes.Build*Batch` / `PatchRailStationsBatch`, not with this batch, so the station scenes and their assets were left as the bike branch has them. Rerun: ShareTests 69/0, RideTests 82/0 + play 0 FAIL, PhoneTests 66/0, MenuTests 64/0, GameplayTests 101/0, ui_stress sc3 0 issues.
+
 ## Status of every gate
 
 | Check | Result |

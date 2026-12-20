@@ -19,6 +19,7 @@ namespace Game
         public static void NewGame(string scene, float clockMinutes)
         {
             Data = new SaveData { scene = scene, clockMinutes = clockMinutes };
+            IcCard.Lift(Data);                 // the PASMO card and placeholder money (train ride R1)
             var h = Reset; if (h != null) h();
         }
 

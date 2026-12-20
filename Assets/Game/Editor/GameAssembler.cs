@@ -34,11 +34,24 @@ namespace Game.EditorTools
             "Assets/Iwatsuki/Scenes/Iwatsuki_Day.unity",
         };
 
+        /// <summary>Rail scenes (train ride, Design/Train/BUILD_PROMPT.md): built by RailScenes, then assembled here like the town (no café,
+        /// no town soundscape; StepRail wires the station / carriage).</summary>
+        public static readonly string[] RailScenePaths =
+        {
+            "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity",
+            "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity",
+            "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Evening.unity",
+            "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Night.unity",
+            "Assets/Iwatsuki/Scenes/Station/Train_Interior_Evening.unity",
+            "Assets/Iwatsuki/Scenes/Station/Train_Interior_Night.unity",
+        };
+
         /// <summary>Everything a step needs. Steps add children under root and report through Check / Warn.</summary>
         public sealed class Ctx
         {
             public Scene scene;
-            public string sceneKey;               // evening | night | day
+            public string sceneKey;               // evening | night | day | st_<station>_<time> | train_<time> (GameScenes)
+            public bool rail;                     // a rail scene (station or carriage), not the town
             public bool night;
             public GameObject root;               // GameRuntime
             public GameRoot game;
@@ -78,11 +91,14 @@ namespace Game.EditorTools
         {
             bool ok = true;
             foreach (var p in ScenePaths) if (File.Exists(p)) ok &= Assemble(p); else Debug.LogWarning("FTF-CHECK WARN scene missing, skipped: " + p);
+            foreach (var p in RailScenePaths) if (File.Exists(p)) ok &= Assemble(p);
             return ok;
         }
 
         public static string KeyOf(string path)
         {
+            var k = GameScenes.KeyOf(path);
+            if (k != null) return k;
             if (path.Contains("_Night")) return "night";
             if (path.Contains("_Day")) return "day";
             return "evening";
@@ -93,7 +109,8 @@ namespace Game.EditorTools
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             var c = new Ctx { scene = scene, sceneKey = KeyOf(path) };
-            c.night = c.sceneKey == "night";
+            c.night = GameScenes.TimeOf(c.sceneKey) == "night";
+            c.rail = !GameScenes.IsTown(c.sceneKey);
             c.Log("Game assemble " + scene.name + " (" + c.sceneKey + "): start");
             try { c.layout = IwLayout.Load(); } catch (Exception e) { c.Check("layout readable", false, e.Message); }
 
@@ -125,9 +142,10 @@ namespace Game.EditorTools
             StepSave(c);
             StepPhone(c);
             StepMenus(c);
-            StepCafe(c);
-            StepBike(c);
-            StepShare(c);
+            if (!c.rail) StepCafe(c);
+            if (!c.rail) StepBike(c);                              // the bike lives in the town scenes, not the station scenes
+            if (!c.rail) StepShare(c);                             // the share ports are in the town scenes too
+            StepRail(c);
             CheckTown(c);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -142,7 +160,7 @@ namespace Game.EditorTools
         static void CheckTown(Ctx c)
         {
             var towns = c.iwRuntime.GetComponentsInChildren<Iwatsuki.IwTownSoundscape>(true);
-            c.Check("town soundscape present (IwatsukiRuntime/Audio/Town)", towns.Length == 1, towns.Length + (towns.Length == 0 ? " (rebuild the world: IwWorldBuilder.BuildAllBatch)" : ""));
+            if (!c.rail) c.Check("town soundscape present (IwatsukiRuntime/Audio/Town)", towns.Length == 1, towns.Length + (towns.Length == 0 ? " (rebuild the world: IwWorldBuilder.BuildAllBatch)" : ""));
             int listeners = 0;
             foreach (var go in c.scene.GetRootGameObjects()) listeners += go.GetComponentsInChildren<AudioListener>(true).Length;
             c.Check("exactly one AudioListener after assembly (audio rule 3)", listeners == 1, listeners);
@@ -157,5 +175,6 @@ namespace Game.EditorTools
         static partial void StepCafe(Ctx c);
         static partial void StepBike(Ctx c);
         static partial void StepShare(Ctx c);
+        static partial void StepRail(Ctx c);
     }
 }

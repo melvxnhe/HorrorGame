@@ -1,0 +1,312 @@
+// RailScenes.cs  -  builds the rail scenes from code (Design/Train/BUILD_PROMPT.md R2/R5/R6). Scenes are generator output, never hand-edited.
+// Per scene: new empty scene -> render settings (ambient Source Color, skybox, no fog; the town's IwTimeSet for evening / night) ->
+// sun (Realtime, soft shadows, §10.3 step 7) -> static content (StationBuilder / CarriageBuilder) -> IwatsukiRuntime (player, walking
+// rig, post volume, switcher, the ONE AudioListener, FtfAudio root and ambience, footsteps; a copy of the town's runtime essentials so
+// GameAssembler works unchanged) -> save -> build settings -> GameAssembler.Assemble (GameRuntime + StepRail) -> bake -> save.
+// Lighting settings: one .lighting asset per rail scene next to it (the town's assets are never touched); 5 texels per unit, page 512.
+// Batch (one Unity process at a time):
+//   Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildIwatsukiBatch    (evening + night)
+//   Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildHigashiBatch
+//   Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildTrainBatch
+//   add -railNoBake to skip the bakes (fast layout passes), -railOnly=evening|night for one time of day
+// Lines: FTF-BUILD, FTF-CHECK (PASS / FAIL / WARN), FTF-BAKE. Exit 0 = no FAIL.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using FtfLook.EditorTools;
+using Iwatsuki.EditorTools;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using AudioPresets = FtfAudio.EditorTools.FtfAudioPresetBuilder;
+using Debug = UnityEngine.Debug;
+
+namespace Game.EditorTools
+{
+    public static class RailScenes
+    {
+        public const string Dir = "Assets/Iwatsuki/Scenes/Station";
+        public const float TexelsPerUnit = 5f;
+
+        public enum Kind { Iwatsuki, Higashi, Train }
+
+        public static string PathOf(Kind k, bool night)
+        {
+            string t = night ? "Night" : "Evening";
+            return Dir + "/" + (k == Kind.Iwatsuki ? "Iwatsuki_Station_" : k == Kind.Higashi ? "Higashi_Station_" : "Train_Interior_") + t + ".unity";
+        }
+
+        [MenuItem("Tools/Game/Rail/Build Iwatsuki Station")] static void MenuIwatsuki() { BuildKind(Kind.Iwatsuki); }
+        [MenuItem("Tools/Game/Rail/Build Higashi Station")] static void MenuHigashi() { BuildKind(Kind.Higashi); }
+        [MenuItem("Tools/Game/Rail/Build Train Interior")] static void MenuTrain() { BuildKind(Kind.Train); }
+        public static void BuildIwatsukiBatch() { Batch(() => BuildKind(Kind.Iwatsuki)); }
+        public static void BuildHigashiBatch() { Batch(() => BuildKind(Kind.Higashi)); }
+        public static void BuildTrainBatch() { Batch(() => BuildKind(Kind.Train)); }
+        public static void BuildAllBatch() { Batch(() => BuildKind(Kind.Iwatsuki) & BuildKind(Kind.Higashi) & BuildKind(Kind.Train)); }
+        public static void BakeAllBatch() { Batch(() => { bool ok = true; foreach (Kind k in Enum.GetValues(typeof(Kind))) foreach (bool n in Times()) ok &= Bake(PathOf(k, n), n); return ok; }); }
+
+        static void Batch(Func<bool> f)
+        {
+            int code = 1;
+            try { code = f() ? 0 : 1; } catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        static string Arg(string name)
+        {
+            foreach (var a in Environment.GetCommandLineArgs()) if (a.StartsWith(name + "=", StringComparison.Ordinal)) return a.Substring(name.Length + 1);
+            return null;
+        }
+        static bool Has(string name) { return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0; }
+        static IEnumerable<bool> Times()
+        {
+            string only = Arg("-railOnly");
+            if (only == null || only == "evening") yield return false;
+            if (only == null || only == "night") yield return true;
+        }
+
+        public static bool BuildKind(Kind k)
+        {
+            bool ok = true;
+            foreach (bool n in Times()) ok &= Build(k, n);
+            GameBuild.SetBuildSettings();
+            return ok;
+        }
+
+        // ------------------------------------------------------------------ one scene
+
+        public static bool Build(Kind k, bool night)
+        {
+            var ts = night ? IwWorldConfig.Night : IwWorldConfig.Evening;
+            string path = PathOf(k, night);
+            var log = new List<string>();
+            int fails = 0;
+            Debug.Log("FTF-BUILD rail scene " + path + ": start");
+            Directory.CreateDirectory(Dir);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneManager.SetActiveScene(scene);
+
+            RenderSettings.fog = false;                                              // §10.3 step 13
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = ts.ambient;
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(ts.skyMaterial);
+            if (sky == null) Debug.LogWarning("FTF-CHECK WARN sky material missing: " + ts.skyMaterial);
+            RenderSettings.skybox = sky;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = ts.reflectionIntensity;
+
+            var world = new GameObject("RailWorld").transform;
+            if (k != Kind.Train) AddSun(world, ts);                                  // the carriage set brings its own (CarriageBuilder.BuildCruiseSet)
+
+            Vector3 spawn; float yaw;
+            GameObject content;
+            switch (k)
+            {
+                case Kind.Iwatsuki:
+                    content = StationBuilder.BuildIwatsuki(world, night, log);
+                    spawn = RailLayout.SpawnFromTown; yaw = RailLayout.SpawnFromTownYaw;
+                    break;
+                case Kind.Higashi:
+                    content = StationBuilder.BuildHigashi(world, night, log);
+                    var sp = content != null ? content.transform.Find(StationNames.Higashi.SpawnIsland) : null;
+                    spawn = sp != null ? sp.position : new Vector3(0f, RailLayout.PlatformTopY, 0f); yaw = sp != null ? sp.eulerAngles.y : 90f;
+                    break;
+                default:
+                    content = CarriageBuilder.BuildCruiseSet(world, night, log);
+                    spawn = new Vector3(0f, RailLayout.CarFloorY, 0f); yaw = 90f;
+                    break;
+            }
+            foreach (var l in log) Debug.Log("FTF-BUILD   " + l);
+            Check(ref fails, "content built (" + k + ")", content != null, content != null ? content.name : "null");
+
+            Physics.SyncTransforms();
+            RailRuntimeBuilder.Build(scene, ts, spawn, yaw, ref fails);
+
+            EditorSceneManager.SaveScene(scene, path);
+            AssetDatabase.SaveAssets();
+            GameBuild.SetBuildSettings();
+            Debug.Log("FTF-BUILD rail scene saved " + path);
+
+            bool asm = GameAssembler.Assemble(path);
+            Check(ref fails, "GameAssembler " + Path.GetFileNameWithoutExtension(path), asm, asm ? "0 FAIL" : "FAIL lines above");
+
+            if (!Has("-railNoBake")) { if (!Bake(path, night)) fails++; }
+            Debug.Log("FTF-BUILD rail scene " + path + ": done, " + fails + " FAIL");
+            return fails == 0;
+        }
+
+        static void AddSun(Transform parent, IwTimeSet ts)
+        {
+            var go = new GameObject(ts.night ? "Moon" : "Sun"); go.transform.SetParent(parent, false);
+            var sun = go.AddComponent<Light>();
+            sun.type = LightType.Directional; sun.color = ts.sunColor; sun.intensity = ts.sunIntensity;
+            sun.shadows = LightShadows.Soft; sun.lightmapBakeType = LightmapBakeType.Realtime;      // §10.3 step 7
+            // station axes: +x = east along the line; the line runs at bearing 47 in the town, so world azimuth a maps to scene a - 47 + 90
+            var f = ts.SunForward;
+            go.transform.rotation = Quaternion.Euler(0f, 90f - 47f, 0f) * Quaternion.LookRotation(f, Vector3.up);
+            RenderSettings.sun = sun;
+        }
+
+        static void Check(ref int fails, string name, bool pass, object actual)
+        {
+            if (!pass) fails++;
+            Debug.Log("FTF-CHECK " + name + ": " + (pass ? "PASS" : "FAIL") + " " + actual);
+        }
+
+        // ------------------------------------------------------------------ bake
+
+        static LightingSettings ApplyLighting(string scenePath, IwTimeSet ts)
+        {
+            string path = Path.ChangeExtension(scenePath, ".lighting");
+            var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(path);
+            bool isNew = ls == null;
+            if (isNew) ls = new LightingSettings();
+            ls.name = Path.GetFileNameWithoutExtension(scenePath);
+            ls.bakedGI = true; ls.realtimeGI = false;                                     // CLAUDE.md lighting: Baked GI on, Realtime GI off
+            ls.mixedBakeMode = MixedLightingMode.Shadowmask;
+            ls.directionalityMode = LightmapsMode.CombinedDirectional;
+            ls.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
+            ls.lightmapMaxSize = 512;
+            ls.lightmapResolution = TexelsPerUnit;
+            ls.lightmapPadding = IwWorldConfig.LightmapPadding;
+            ls.lightmapCompression = IwWorldConfig.CompressLightmaps ? LightmapCompression.HighQuality : LightmapCompression.None;
+            ls.directSampleCount = IwWorldConfig.DirectSamples; ls.indirectSampleCount = IwWorldConfig.IndirectSamples;
+            ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
+            ls.filteringMode = LightingSettings.FilterMode.Auto;
+            ls.indirectScale = ts.indirectIntensity;
+            ls.ao = false;
+            if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
+            Lightmapping.lightingSettings = ls;
+            return ls;
+        }
+
+        public static bool Bake(string path, bool night)
+        {
+            if (!File.Exists(path)) { Debug.LogWarning("FTF-CHECK WARN bake: scene missing " + path); return true; }
+            var ts = night ? IwWorldConfig.Night : IwWorldConfig.Evening;
+            var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            SceneManager.SetActiveScene(scene);
+            var ls = ApplyLighting(path, ts);
+            Debug.Log("FTF-BAKE start " + Path.GetFileNameWithoutExtension(path) + ": " + ls.lightmapResolution + " texels/unit, page " + ls.lightmapMaxSize + ", cores " + SystemInfo.processorCount);
+            Lightmapping.Clear();
+            var sw = Stopwatch.StartNew();
+            bool ok = Lightmapping.Bake();
+            sw.Stop();
+            Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
+            if (!ok) return false;
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            int fails = 0;
+            var maps = LightmapSettings.lightmaps;
+            Check(ref fails, "bake " + scene.name + ": lightmap pages", maps.Length > 0, maps.Length + " pages");
+            var lp = LightmapSettings.lightProbes;
+            Check(ref fails, "bake " + scene.name + ": light probes baked", lp != null && lp.count > 0, lp != null ? lp.count : 0);
+            var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
+            Check(ref fails, "bake " + scene.name + ": reflection probes baked", rps.All(r => r.mode != ReflectionProbeMode.Baked || r.bakedTexture != null), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
+            return fails == 0;
+        }
+    }
+
+    /// <summary>The run-time root of a rail scene, named like the town's ("IwatsukiRuntime") so GameAssembler works unchanged:
+    /// Player (CharacterController 1.8 m, IwWalker swapped for GamePlayer by GameAssembler, Head 1.6 m, FtfRig_Walking), FtfPostVolume,
+    /// RigSwitcher + FtfScreenFade, TimeOfDay, the ONE AudioListener (audio rule 3), FtfAudioRoot + AudioPlayer + AmbienceController
+    /// (evening / night profile, no car spawners), FtfFootsteps on the bob (audio rule 4). Mirrors IwWorldBuilder.BuildRuntime.</summary>
+    public static class RailRuntimeBuilder
+    {
+        static FtfAudioSourcePreset Src(string name, ref int fails)
+        {
+            var p = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(AudioPresets.SourcePath(name));
+            if (p == null) { fails++; Debug.LogError("FTF-CHECK audio source preset " + name + ": FAIL missing"); }
+            return p;
+        }
+
+        public static GameObject Build(Scene scene, IwTimeSet ts, Vector3 feet, float yaw, ref int fails)
+        {
+            var root = new GameObject(GameAssembler.IwRuntimeName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+
+            var player = new GameObject("Player"); player.transform.SetParent(root.transform, false);
+            var cc = player.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.3f; cc.slopeLimit = 45f;
+            var walker = player.AddComponent<Iwatsuki.IwWalker>();
+            walker.eyeHeight = 1.6f;
+            var head = new GameObject("Head").transform; head.SetParent(player.transform, false); head.localPosition = new Vector3(0f, walker.eyeHeight, 0f);
+            walker.head = head;
+            player.transform.SetPositionAndRotation(feet + Vector3.up * 0.05f, Quaternion.Euler(0f, yaw, 0f));
+
+            FtfViewpointRig rig = null;
+            var rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FtfRigBuilder.RigPath("Walking"));
+            if (rigPrefab == null) { fails++; Debug.LogError("FTF-CHECK walking rig prefab: FAIL missing"); }
+            else
+            {
+                var rigGo = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab, head);
+                rigGo.transform.localPosition = Vector3.zero; rigGo.transform.localRotation = Quaternion.identity;
+                rig = rigGo.GetComponent<FtfViewpointRig>();
+                walker.walkingRig = rig;
+                foreach (var al in rigGo.GetComponentsInChildren<AudioListener>(true))
+                {
+                    try { UnityEngine.Object.DestroyImmediate(al); }
+                    catch (Exception) { PrefabUtility.UnpackPrefabInstance(rigGo, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction); if (al != null) UnityEngine.Object.DestroyImmediate(al); }
+                }
+            }
+
+            var vp = AssetDatabase.LoadAssetAtPath<GameObject>(FtfLookAssetBuilder.VolumePrefabPath);
+            if (vp == null) { fails++; Debug.LogError("FTF-CHECK FtfPostVolume prefab: FAIL missing"); }
+            else
+            {
+                var vgo = (GameObject)PrefabUtility.InstantiatePrefab(vp, root.transform);
+                var vol = vgo.GetComponent("PostProcessVolume");
+                var lc = rig != null ? rig.GetComponent<FtfLookCamera>() : null;
+                if (lc != null && vol != null)
+                {
+                    var so = new SerializedObject(lc); var pv = so.FindProperty("postVolume");
+                    if (pv != null) { pv.objectReferenceValue = vol; so.ApplyModifiedPropertiesWithoutUndo(); }
+                }
+            }
+
+            var swGo = new GameObject("RigSwitcher"); swGo.transform.SetParent(root.transform, false);
+            var fade = swGo.AddComponent<FtfScreenFade>();
+            var sw = swGo.AddComponent<FtfRigSwitcher>();
+            sw.rigs = new List<FtfViewpointRig>(); if (rig != null) sw.rigs.Add(rig);
+            sw.startIndex = 0; sw.fade = fade;
+            var todGo = new GameObject("TimeOfDay"); todGo.transform.SetParent(root.transform, false);
+            var tod = todGo.AddComponent<Iwatsuki.IwTimeOfDay>();
+            tod.night = ts.night; tod.day = ts.day; tod.rigs = rig != null ? new[] { rig } : new FtfViewpointRig[0]; tod.emissives = null;
+            if (rig != null && ts.night) { try { rig.SetDark(true); } catch (Exception) { } }
+
+            var alGo = new GameObject("AudioListener"); alGo.transform.SetParent(root.transform, false);
+            alGo.AddComponent<AudioListener>();
+            var follower = alGo.AddComponent<FtfListenerFollower>(); follower.switcher = sw;
+
+            var audioGo = new GameObject("Audio"); audioGo.transform.SetParent(root.transform, false);
+            var audioRoot = audioGo.AddComponent<FtfAudioRoot>();
+            audioRoot.mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(FtfAudio.EditorTools.FtfAudioMixerBuilder.MixerPath);
+            if (audioRoot.mixer == null) { fails++; Debug.LogError("FTF-CHECK mixer: FAIL missing"); }
+            var prof = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>(ts.night ? AudioPresets.NightProfilePath : AudioPresets.EveningProfilePath);
+            if (prof == null) { fails++; Debug.LogError("FTF-CHECK ambience profile: FAIL missing"); }
+            var apGo = new GameObject("AudioPlayer"); apGo.transform.SetParent(audioGo.transform, false);
+            var ap = apGo.AddComponent<FtfAudioPlayer>(); ap.poolSize = 16; ap.seed = 12345;
+            var droneAnchor = new GameObject("DroneAnchor").transform; droneAnchor.SetParent(audioGo.transform, false);
+            droneAnchor.position = feet + new Vector3(0f, 1.5f, 0f);
+            var ctlGo = new GameObject("AmbienceController"); ctlGo.transform.SetParent(audioGo.transform, false);
+            var ctl = ctlGo.AddComponent<FtfAmbienceController>();
+            ctl.profile = prof;
+            ctl.bedPreset = Src("Bed2D", ref fails); ctl.underscorePreset = Src("Underscore", ref fails); ctl.humPreset = Src("RoomHum3D", ref fails);
+            ctl.propPreset = Src("Prop3D", ref fails); ctl.vehiclePreset = Src("Vehicle3D", ref fails);
+            ctl.humAnchor = null; ctl.alarmAnchor = null; ctl.droneAnchor = droneAnchor; ctl.spawners = new FtfVehicleSpawner[0]; ctl.player = ap;
+
+            var map = AssetDatabase.LoadAssetAtPath<FtfSurfaceMap>(IwWorldConfig.SurfaceMapPath) ?? AssetDatabase.LoadAssetAtPath<FtfSurfaceMap>(AudioPresets.SurfaceMapPath);
+            var fs = player.AddComponent<FtfFootsteps>();
+            fs.headBob = rig != null ? rig.GetComponent<FtfHeadBob>() : null; fs.feet = player.transform;
+            fs.map = map; fs.preset = Src("Body2D", ref fails); fs.profile = prof; fs.group = "Footsteps";
+            if (fs.headBob == null) { fails++; Debug.LogError("FTF-CHECK footsteps wired to FtfHeadBob: FAIL (no walking rig)"); }
+            Debug.Log("FTF-BUILD rail runtime: player at " + feet + " yaw " + yaw + ", profile " + (prof != null ? prof.name : "none"));
+            return root;
+        }
+    }
+}

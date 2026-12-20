@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Station_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [960, 540],
+  "gitCommit": "3e924cce-dirty", "capturedUtc": "2026-12-20T07:23:46Z",
+  "camera": {"pos": [1.5, 1.6, -52], "euler": [342, 0, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "rail view east_stairs; single view: no luma target, (b) skipped as in the street sets; fixed clock frame 1000; mean luma 34.923"
+}

@@ -45,6 +45,15 @@
             "transcript": "Yotaka Coffee. 15 Aug 20:47. Blend coffee 480 yen x13. Total 6,240 yen. Paid in cash. (placeholder: who orders thirteen coffees at closing time?)",
             "inspectModel": "",
             "placeholder": true
+        },
+        {
+            "id": "pasmo",
+            "name": "IC card",
+            "nameJa": "ICカード",
+            "description": "Rechargeable train card. Touch it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
+            "transcript": "",
+            "inspectModel": "",
+            "placeholder": false
         }
     ]
 }
