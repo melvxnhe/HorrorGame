@@ -110,7 +110,7 @@ namespace Game
                 model = temp.transform;
             }
             bool hiddenBefore = p != null && p.Taken;
-            Open(model, title, def != null ? def.transcript : "", false, null, putBack, camera);
+            Open(model, title, ItemDatabase.TranscriptOf(itemId), false, null, putBack, camera);   // filled templates (taxi receipt, Design/Transit 10.5)
             if (temp != null) { hiddenSource.Remove(temp.GetComponent<MeshRenderer>()); Kill(temp); }
             if (hiddenBefore) hiddenSource.Clear();     // a taken pickup stays hidden
         }

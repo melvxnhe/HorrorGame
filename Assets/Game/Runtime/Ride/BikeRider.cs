@@ -38,7 +38,7 @@ namespace Game
         public bool scriptedHard;
 
         RideState state;
-        PlayerBike bike;
+        RideVehicle bike;
         RideProfile prof;
         float v, steer, heading, lean, lookYaw, pitch, lookIdle, joltT = 99f, slopeSin, still, trans, promptT;
         bool zoneStop, phoneWanted, pedalling, forced;
@@ -51,7 +51,9 @@ namespace Game
         public RideState State { get { return state; } }
         public bool Active { get { return state != RideState.OnFoot; } }
         public bool Riding { get { return state == RideState.Riding; } }
-        public PlayerBike Bike { get { return bike; } }
+        public RideVehicle Bike { get { return bike; } }
+        /// <summary>The ridden vehicle when it is the player's own bike, else null.</summary>
+        public PlayerBike OwnBike { get { return bike as PlayerBike; } }
         /// <summary>Signed speed along the heading (m/s).</summary>
         public float Speed { get { return v; } }
         public float Heading { get { return heading; } }
@@ -105,7 +107,7 @@ namespace Game
         // ================================================================== getting on
 
         /// <summary>Null when the player can get on the bike now, else the reason (a feedback word, not a prompt).</summary>
-        public string CanMount(PlayerBike b)
+        public string CanMount(RideVehicle b)
         {
             Init();
             if (b == null || b.Hidden) return "no bike";
@@ -114,14 +116,17 @@ namespace Game
             if (player.Crouched) return "crouched";
             var r = GameRoot.I;
             if (r != null && r.PhoneMode != PhoneState.Down) return "phone";
-            if (NoRideZone.NoRideAt(b.transform.position + Vector3.up * 0.5f)) return "zone";
             var p = b.Profile;
+            bool motorWas = NoRideZone.Motor; NoRideZone.Motor = p.Throttle;          // motor-only zones count for a scooter (SC-6)
+            bool inZone = NoRideZone.NoRideAt(b.transform.position + Vector3.up * 0.5f);
+            NoRideZone.Motor = motorWas;
+            if (inZone) return "zone";
             if (!StandFree(b.SeatFeet, p.radius, b.transform)) return "no room";
             return null;
         }
 
         /// <summary>Gets on: 0.5 s from the player's spot to the saddle (instant = at once, for loads and tests).</summary>
-        public void Mount(PlayerBike b, bool instant)
+        public void Mount(RideVehicle b, bool instant)
         {
             Init();
             if (b == null || Active || Pushing) return;
@@ -135,6 +140,7 @@ namespace Game
             fromLook = Mathf.DeltaAngle(heading, bodyYaw); fromPitch = player.Pitch;
             lookYaw = Mathf.Clamp(fromLook, -prof.lookYawLimit, prof.lookYawLimit); pitch = Mathf.Clamp(player.Pitch, -prof.pitchUp, prof.pitchDown);
             player.SetRideController(prof);
+            NoRideZone.Motor = prof.Throttle;
             var r = GameRoot.I;
             if (r != null) { r.Riding = true; r.RidePocketsPhone = true; if (r.PhoneMode != PhoneState.Down) r.SetPhone(PhoneState.Down); }
             state = RideState.Mounting; trans = 0f;
@@ -180,9 +186,15 @@ namespace Game
                 if (z != null && z.Contains(origin + Vector3.up * 0.5f)) origin = z.NearestOutside(origin, 1.2f);
             }
             // park with the front-wheel probe outside every no-ride zone, so the next ride does not stop at once (review R1 #2)
-            origin = PushBack(origin, hfwd, ignoreB);
-            bool parked = RideParking.Find(ref origin, heading, transform, ignoreB);
-            origin = PushBack(origin, hfwd, ignoreB);
+            float parkHeading = heading;
+            bool parked = bike != null && bike.SnapParking(ref origin, ref parkHeading);   // a free port slot (rental scooter, SC-5)
+            if (parked) heading = parkHeading;
+            else
+            {
+                origin = PushBack(origin, hfwd, ignoreB);
+                parked = RideParking.Find(ref origin, heading, transform, ignoreB);
+                origin = PushBack(origin, hfwd, ignoreB);
+            }
             if (!parked && !force) return c.promptCantPark;
             Vector3 fwd = Quaternion.Euler(0f, heading, 0f) * Vector3.forward, right = Quaternion.Euler(0f, heading, 0f) * Vector3.right;
             Vector3 seat = origin - fwd * prof.seatBack;
@@ -222,6 +234,7 @@ namespace Game
             if (b != null) { b.Park(parkOrigin, heading); b.SetRidden(null); }
             player.SetRideEye(player.eyeHeight);
             player.EndRide(heading + lookYaw);
+            NoRideZone.Motor = false;
             var r = GameRoot.I;
             if (r != null) { r.Riding = false; r.RidePocketsPhone = false; }
             if (interactor != null && promptT <= 0f) interactor.SetRidePrompt(null, false);
@@ -396,6 +409,9 @@ namespace Game
                 }
             }
             if (!moveOk) { pedal = 0f; brake = 1f; }                             // movement blocked (console, a modal): brake to a stop (R2 #8)
+            if (bike != null && !bike.CanDrive) pedal = 0f;                      // empty battery: no drive, rolling and brakes still work (SC-4)
+            if (moveOk && !useScripted && !phoneUp && bike != null && GameInput.RideMode != null && GameInput.RideMode.WasPressedThisFrame())
+                bike.ToggleMode(Mathf.Abs(v) < 0.05f);                           // scooter pavement mode, only while stopped (SC-3)
             if (prof.Throttle) hard = false;
             if (phoneUp && pedal > 0.1f && root != null) { root.SetPhone(PhoneState.Down); phoneUp = false; }     // pedalling puts the phone away
             if (phoneUp) { pedal = 0f; brake = Mathf.Max(brake, 1f); }                                           // phone in hand: standing still
@@ -423,12 +439,17 @@ namespace Game
             }
 
             // ---- speed and steering
-            var cond = bike != null ? bike.condition : BikeCondition.Ok;
+            var cond = bike != null ? bike.RideCondition : BikeCondition.Ok;
             bool chainOn = cond != BikeCondition.ChainOff;
             float v0 = v;
             if (zoneStop) v = Mathf.MoveTowards(v, 0f, Mathf.Max(Mathf.Abs(v0) / 0.3f, 2f) * dt);
             else v = RideMath.StepSpeed(prof, v, pedal, hard, brake, slopeSin, dt, chainOn);
             if (cond == BikeCondition.Flat && v > prof.flatMaxSpeed) v = prof.flatMaxSpeed;
+            if (bike != null)
+            {
+                float capV = bike.SpeedCap;                                        // battery, pavement mode (SC-3, SC-4)
+                if (capV > 0f && v > capV) v = Mathf.Max(capV, v - Mathf.Max(prof.brakeDecel, 2f) * dt);
+            }
             if ((phoneUp || phoneWanted || !moveOk) && v < 0f) v = 0f;                     // braking for the phone never walks the bike back (review R1 #1)
             steer = RideMath.StepSteer(prof, steer, steerIn, v, dt);
             float yawRate = RideMath.YawRate(prof, v, steer);
@@ -458,7 +479,7 @@ namespace Game
                 v = along / dt;
             }
             float ds = flat.magnitude;
-            if (moved.y > 0.05f && ds < 0.6f) Jolt();                        // climbed a kerb
+            if (moved.y > 0.05f && ds < 0.6f) { Jolt(); if (prof.kerbSpeed > 0f && v > prof.kerbSpeed) v = prof.kerbSpeed; }   // climbed a kerb (small wheels lose speed, SC-2)
             else if (ds > 0.005f) slopeSin = RideMath.Smooth(slopeSin, Mathf.Clamp(moved.y / ds, -0.4f, 0.4f), 0.3f, dt);
             pedalling = pedal > 0.05f && chainOn && v > 0.05f;
             BrakeInput = zoneStop ? 1f : brake;
@@ -507,6 +528,10 @@ namespace Game
         bool phoneRequested;
         /// <summary>The phone key while riding (tests and scripts): brakes to a stop first when moving, then the phone comes up.</summary>
         public void RequestPhone() { if (Riding) phoneRequested = true; }
+
+        /// <summary>Shows a short line in the prompt slot for `seconds` (on foot or riding): the rental scooter's messages (SC-5).
+        /// Constant strings only (no per-frame building).</summary>
+        public void ShowLine(string text, float seconds) { if (!string.IsNullOrEmpty(text)) ShowPrompt(text, false, seconds); }
 
         void ShowPrompt(string text, bool withKey, float seconds)
         {
@@ -593,8 +618,8 @@ namespace Game
         public void SetProfile(string id)
         {
             var p = BikeContent.Current.Profile(id);
-            if (bike != null) bike.profileId = p.id;
-            if (Active) { prof = p; player.SetRideController(prof); }
+            var ob = OwnBike; if (ob != null) ob.profileId = p.id;
+            if (Active) { prof = p; player.SetRideController(prof); NoRideZone.Motor = prof.Throttle; }
         }
     }
 }

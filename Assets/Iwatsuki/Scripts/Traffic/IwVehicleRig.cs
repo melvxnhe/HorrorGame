@@ -32,6 +32,9 @@ namespace Iwatsuki
         public Transform body;                     // pitches a little on braking
         public Renderer[] riderRenderers = new Renderer[0];
         public PaintSlot[] riderTop = new PaintSlot[0];
+        [Header("Transit (Design/Transit/RUNTIME_CONTRACT.md): set by the prefab builder on Veh_Taxi / Veh_Bus, null elsewhere")]
+        public IwTaxiRig taxi;
+        public IwBusRig bus;
 
         [Header("Bicycle")]
         public Transform crank;
@@ -113,14 +116,14 @@ namespace Iwatsuki
             }
         }
 
-        /// <summary>-1 left, +1 right, 0 none; `lit` = the blink's on-half.</summary>
+        /// <summary>-1 left, +1 right, 2 both (hazards, Design/CarRides 6.1), 0 none; `lit` = the blink's on-half.</summary>
         public void SetIndicator(int side, bool lit)
         {
             int st = side == 0 || !lit ? 0 : side;
             if (st == indState) return;
             indState = st;
-            for (int i = 0; i < indicatorsLeft.Length; i++) if (indicatorsLeft[i] != null) indicatorsLeft[i].enabled = st == -1;
-            for (int i = 0; i < indicatorsRight.Length; i++) if (indicatorsRight[i] != null) indicatorsRight[i].enabled = st == 1;
+            for (int i = 0; i < indicatorsLeft.Length; i++) if (indicatorsLeft[i] != null) indicatorsLeft[i].enabled = st == -1 || st == 2;
+            for (int i = 0; i < indicatorsRight.Length; i++) if (indicatorsRight[i] != null) indicatorsRight[i].enabled = st == 1 || st == 2;
         }
 
         public void SetFx(bool on)

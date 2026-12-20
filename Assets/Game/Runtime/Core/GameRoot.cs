@@ -59,11 +59,18 @@ namespace Game
         public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
-        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone; } }
+        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone && !(InCar && !CarPhoneAllowed) && !CarTransition; } }
         /// <summary>The player is on the bike (Design/Bike, BikeRider): the Interactor and the pockets are off (E gets off the bike).</summary>
         public bool Riding { get; set; }
         /// <summary>The bike is moving or the player is getting on / off (BK-5): the phone stays in the pocket. Tab brakes to a stop first.</summary>
         public bool RidePocketsPhone { get; set; }
+        /// <summary>The player sits in a car (Design/CarRides, CarPassenger): no saves, the Interactor sees only the cabin, the phone follows
+        /// the seat (CarPhoneAllowed).</summary>
+        public bool InCar { get; set; }
+        /// <summary>The seat lets the player use the phone (IwSeatAnchor.phoneAllowed; passengers: yes).</summary>
+        public bool CarPhoneAllowed { get; set; }
+        /// <summary>Getting in or out of a car (the fade): the phone stays down.</summary>
+        public bool CarTransition { get; set; }
         /// <summary>Set by the story while a beat must not be interrupted by the phone (RP R2). Reset by a load and by New Game.</summary>
         public bool PhoneLocked { get; set; }
         /// <summary>The world's dev console is open (development builds / GAME_DEV only, review C1-A #2): it is a UI modal for the game,
@@ -98,7 +105,7 @@ namespace Game
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
             GameState.Reset -= TownClockJumped;
-            Iwatsuki.IwTownClock.Uninstall(townClock);              // back to the world's default clock (only our own delegate); clears the hold
+            Iwatsuki.IwTownClock.Uninstall(townClock); if (Iwatsuki.IwCalendar.DayIndexSource == townDay) Iwatsuki.IwCalendar.DayIndexSource = null;              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
         }
 
@@ -109,7 +116,9 @@ namespace Game
         // replace Data) need no re-install. Iwatsuki never references Game: the game pushes the delegates in.
         static readonly Func<float> townClock = () => GameState.Data.clockMinutes;
         static readonly Action<float> townClockSetter = m => GameState.Data.clockMinutes = m;     // dev console `clock HH:MM`
-        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; }
+        static void InstallTownClock() { Iwatsuki.IwTownClock.Source = townClock; Iwatsuki.IwTownClock.Setter = townClockSetter; Iwatsuki.IwCalendar.DayIndexSource = townDay; }
+        // transit (Design/Transit/BUILD_PROMPT.md answer 1): the bus timetable's day type follows the saved day counter
+        static readonly Func<int> townDay = () => GameState.Data.dayIndex;
         // NewGame / Adopt replace GameState.Data: the town layer re-reads its schedule at the new time (a jump, review S1 / S4)
         static void TownClockJumped() { Iwatsuki.IwTownClock.MarkJump(); }
         // the clock is held while the game boots or loads (a menu load applies the save ~0.35 s after the new scene starts, review S1)
@@ -121,7 +130,10 @@ namespace Game
         public static int ResumedFrame = -1;
         /// <summary>True in the frame the game resumed (ResumedFrame) or the pause menu was closed (MenuController.PauseConsumedFrame):
         /// gameplay input (Interact, Back, Submit on the phone) is ignored in that frame.</summary>
-        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame; } }
+        public static bool InputConsumedThisFrame { get { int f = Time.frameCount; return f == ResumedFrame || f == MenuController.PauseConsumedFrame || f == UiConsumedFrame; } }
+        /// <summary>Frame in which a small game list (the taxi's destination menu) took the press that chose a row or closed it: that
+        /// press is not also a gameplay press ("Stop here", a hotspot) in the same frame, whatever the script order (transit review R1 #1).</summary>
+        public static int UiConsumedFrame = -1;
 
         public void SetMode(GameMode next)
         {

@@ -14,7 +14,7 @@ namespace Game
     public enum BikeCondition { Ok = 0, Flat = 1, ChainOff = 2, Missing = 3, Moved = 4, Removed = 5 }
 
     [DisallowMultipleComponent]
-    public sealed class PlayerBike : Interactable
+    public sealed class PlayerBike : RideVehicle
     {
         [Header("Wiring (filled by GameAssembler.Bike)")]
         [Tooltip("The AI bicycle rig of the stand-in mesh (wheels, crank, legs); optional.")] public Iwatsuki.IwVehicleRig rig;
@@ -32,24 +32,16 @@ namespace Game
         public BikeCondition condition = BikeCondition.Ok;
         [Tooltip("Where a Moved bike stands (world x, z; yaw in w).")] public Vector4 movedTo;
 
-        BikeRider rider;
         bool inited;
 
         public static PlayerBike Main { get; private set; }
-        public bool Ridden { get { return rider != null; } }
         /// <summary>The player walks it (flat tyre / chain off, BK-16).</summary>
         public bool Pushed { get { return pusher != null; } }
-        /// <summary>Ground speed of the bike from its last moves (m/s; riding or pushing), smoothed.</summary>
-        public float RollSpeed { get; private set; }
-        public BikeRider Rider { get { return rider; } }
-        public RideProfile Profile { get { return Content.Profile(profileId); } }
+        public override RideProfile Profile { get { return Content.Profile(profileId); } }
         public BikeContent Content { get { Init(); return BikeContent.Current; } }
-        public bool Hidden { get { return condition == BikeCondition.Missing || condition == BikeCondition.Removed; } }
+        public override bool Hidden { get { return condition == BikeCondition.Missing || condition == BikeCondition.Removed; } }
+        public override BikeCondition RideCondition { get { return condition; } }
         public bool HasKey { get { return string.IsNullOrEmpty(keyItemId) || GameState.HasItem(keyItemId); } }
-        /// <summary>Where the rider's feet go when mounted (the saddle is behind the bike's origin, which sits between the wheels).</summary>
-        public Vector3 SeatFeet { get { return transform.position - Forward * Profile.seatBack; } }
-        public Vector3 Forward { get { var f = transform.forward; f.y = 0f; return f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward; } }
-        public float Yaw { get { return transform.eulerAngles.y; } }
 
         protected override string DefaultVerb { get { return Content.promptRide; } }
 
@@ -113,7 +105,7 @@ namespace Game
             if (d.bike != null && d.bike.placed && d.bike.riding)
             {
                 var r = p != null ? p.GetComponent<BikeRider>() : null;
-                if (r != null && !Hidden) { locked = false; holdToUse = false; r.Mount(this, true); }
+                if (r != null && !Hidden) { if (r.Active && r.Bike != this) r.ForceDismount(null, true); locked = false; holdToUse = false; r.Mount(this, true); }
             }
             else if (wasOn && p != null) { p.Teleport(d.playerPos, d.playerYaw, d.playerPitch); if (d.crouched) p.SetCrouched(true, true); }   // the forced dismount moved the player: back to the saved spot (R1 #3)
         }
@@ -156,7 +148,7 @@ namespace Game
 
         // ---- states
         /// <summary>Called by BikeRider when the player gets on (true) or off (false).</summary>
-        public void SetRidden(BikeRider by)
+        public override void SetRidden(BikeRider by)
         {
             Init();
             rider = by;
@@ -180,7 +172,7 @@ namespace Game
         }
 
         /// <summary>Legs and forearms on / off (hidden at the start of getting off, so they never pass through the camera).</summary>
-        public void SetRiderPartsVisible(bool on) { SetRiderVisible(on); }
+        public override void SetRiderPartsVisible(bool on) { SetRiderVisible(on); }
 
         void SetRiderVisible(bool riding)
         {
@@ -189,14 +181,14 @@ namespace Game
         }
 
         /// <summary>Places the parked bike (feet on the ground, upright).</summary>
-        public void Park(Vector3 pos, float yaw)
+        public override void Park(Vector3 pos, float yaw)
         {
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             if (rig != null) rig.Spin(0f, false, 0f);
         }
 
         /// <summary>Called every frame by the rider: origin between the wheels, heading, lean (deg, + = right), distance moved, pedalling.</summary>
-        public void Follow(Vector3 origin, float yaw, float lean, float ds, bool pedalling, float dt)
+        public override void Follow(Vector3 origin, float yaw, float lean, float ds, bool pedalling, float dt)
         {
             transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, yaw, -lean));
             if (rig != null) rig.Spin(ds, pedalling, dt);
@@ -233,21 +225,8 @@ namespace Game
             Park(GroundAt(new Vector3(s.x, transform.position.y, s.z)), s.yaw);
         }
 
-        /// <summary>Ground height under a point (ray from 3 m above, solid colliders only, not the bike or the player).</summary>
-        public static Vector3 GroundAt(Vector3 p)
-        {
-            var hits = groundHits;
-            int n = Physics.RaycastNonAlloc(p + Vector3.up * 3f, Vector3.down, hits, 8f, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue; float y = p.y;
-            for (int i = 0; i < n; i++)
-            {
-                var c = hits[i].collider;
-                if (c == null || c is CharacterController || c.GetComponentInParent<PlayerBike>() != null) continue;
-                if (hits[i].distance < best) { best = hits[i].distance; y = hits[i].point.y; }
-            }
-            p.y = y; return p;
-        }
-        static readonly RaycastHit[] groundHits = new RaycastHit[8];
+        /// <summary>Ground height under a point (RideVehicle.GroundAt: not a ride vehicle or the player).</summary>
+        public static new Vector3 GroundAt(Vector3 p) { return RideVehicle.GroundAt(p); }
 
         // ---- saving
         void OnGameReset()

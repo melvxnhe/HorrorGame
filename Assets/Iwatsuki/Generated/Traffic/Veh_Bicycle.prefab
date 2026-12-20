@@ -514,6 +514,8 @@ MonoBehaviour:
   riderTop:
   - renderer: {fileID: 7724164941939521564}
     index: 1
+  taxi: {fileID: 0}
+  bus: {fileID: 0}
   crank: {fileID: 5881543304211011231}
   thigh:
   - {fileID: 1848550509981734218}

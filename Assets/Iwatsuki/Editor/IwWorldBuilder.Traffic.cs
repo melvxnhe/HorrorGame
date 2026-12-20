@@ -28,9 +28,11 @@ namespace Iwatsuki.EditorTools
         public const string LanesJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_lanes.json";
         public const string TrafficObjectName = "Traffic";
         public const string TrafficAudioDir = "Assets/Iwatsuki/Audio/Traffic";
+        public const string TransitAudioDir = "Assets/Iwatsuki/Audio/Transit";
+        public const string BusJsonPath = TrafficArtDir + "/Bus.json";
 
-        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter" };
-        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
+        public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter", "Veh_Taxi", "Veh_Bus" };   // 8, 9: transit (RUNTIME_CONTRACT.md)
+        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3, 4, 2 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
 
         // car paint: the Japanese mix (white / pearl most, then black, silver, grey, a few blue, red, beige and pastel kei colours, R1.4)
         static readonly string[] CarPaints = { "White", "Black", "Silver", "Grey", "Cream", "PaleGreen", "PaleBlue", "PinkBeige", "DarkBlue", "Red" };
@@ -45,6 +47,7 @@ namespace Iwatsuki.EditorTools
             { "IW_Veh_RiderSkin", new Color(0.72f, 0.56f, 0.45f) }, { "IW_Veh_RiderHair", new Color(0.05f, 0.04f, 0.035f) },
             { "IW_Veh_RiderTop", new Color(0.35f, 0.38f, 0.42f) }, { "IW_Veh_RiderPants", new Color(0.12f, 0.13f, 0.16f) },
             { "IW_Veh_RiderHelmet", new Color(0.85f, 0.85f, 0.82f) }, { "IW_Veh_RiderShoe", new Color(0.08f, 0.08f, 0.08f) },
+            { "IW_Car_DashLight", new Color(0.03f, 0.03f, 0.035f) }, { "IW_Car_RoofLamp", new Color(0.75f, 0.74f, 0.7f) },   // ride body (Design/CarRides)
         };
         static readonly Color[] ScooterPaints = { new Color(0.86f, 0.86f, 0.83f), new Color(0.55f, 0.08f, 0.08f), new Color(0.05f, 0.05f, 0.055f), new Color(0.84f, 0.78f, 0.63f), new Color(0.62f, 0.73f, 0.83f) };
         static readonly Color[] BikeFrames = { new Color(0.62f, 0.63f, 0.64f), new Color(0.05f, 0.05f, 0.055f), new Color(0.86f, 0.86f, 0.83f), new Color(0.66f, 0.78f, 0.68f), new Color(0.55f, 0.1f, 0.12f), new Color(0.12f, 0.2f, 0.4f) };
@@ -114,12 +117,20 @@ namespace Iwatsuki.EditorTools
                     e.paints = CarPaints.Select(c => TlMat("IW_Car_Body_" + c)).ToArray();
                     e.paintWeights = (t == 2 || t == 3 ? WorkPaintW : t <= 1 ? KeiPaintW : CarPaintW).ToArray();
                 }
+                else if (t >= 8) e.paints = new Material[0];   // taxi / bus: livery painted in the model (transit_taxi.json, transit_bus.json)
                 else if (t == 7) e.paints = ScooterPaints.Select((c, i) => ColourMat("TL_ScooterBody_" + i, c, 0.75f, 0.1f)).ToArray();
                 else e.paints = BikeFrames.Select((c, i) => ColourMat("TL_BikeFrame_" + i, c, 0.6f, 0.3f)).ToArray();
                 TrafficSound(e, t);
                 sys.types[t] = e;
             }
             sys.riderTops = RiderTops.Select((c, i) => ColourMat("TL_RiderTop_" + i, c, 0.15f, 0f)).ToArray();
+            // ride bodies (Design/CarRides 6.6): the kei tall with a cabin, painted from the kei paints
+            var rideBody = AssetDatabase.LoadAssetAtPath<GameObject>(RideBodyPrefabPath);
+            sys.rideBodyPrefabs = rideBody != null ? new[] { rideBody } : new GameObject[0];
+            sys.ridePaints = CarPaints.Select(c => TlMat("IW_Car_Body_" + c)).ToArray();
+            Check(res, "traffic: ride body prefab wired (IwCabin with a front_left seat)", rideBody != null && rideBody.GetComponent<IwCabin>() != null && rideBody.GetComponent<IwCabin>().Seat("front_left") != null,
+                rideBody != null ? rideBody.name : "missing " + RideBodyPrefabPath);
+            Check(res, "traffic: ride paints", sys.ridePaints.Length == CarPaints.Length && sys.ridePaints.All(m => m != null), sys.ridePaints.Length);
             sys.horn = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Horn.wav");
             sys.bell = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Bell.wav");
             sys.road = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/Traffic_Road.wav");
@@ -132,8 +143,10 @@ namespace Iwatsuki.EditorTools
 
         static void TrafficSound(IwTrafficSystem.TypeEntry e, int t)
         {
+            // the taxi drives on the car loop; the bus on its own diesel loop (Assets/Iwatsuki/Audio/Transit/Bus_Drive_Loop.wav) when it exists
             string clip = t == 6 ? "Traffic_Freewheel" : t == 7 ? "Traffic_Scooter" : t == 2 || t == 3 ? "Traffic_KeiVan" : t <= 1 ? "Traffic_Kei" : "Traffic_Car";
             e.loop = AssetDatabase.LoadAssetAtPath<AudioClip>(TrafficAudioDir + "/" + clip + ".wav");
+            if (t == (int)IwTrafficSim.VType.Bus) { var bus = AssetDatabase.LoadAssetAtPath<AudioClip>(TransitAudioDir + "/Bus_Drive_Loop.wav"); if (bus != null) e.loop = bus; }
             e.loopGain = t == 6 ? 0.5f : 1f;
             e.pitchIdle = t == 6 ? 0.9f : t == 7 ? 0.85f : 0.8f;
             e.pitchFast = t == 6 ? 1.2f : t == 7 ? 1.45f : 1.3f;
@@ -452,22 +465,48 @@ namespace Iwatsuki.EditorTools
         static void BuildVehiclePrefabs(Result res)
         {
             var info = J.O(J.O(J.Parse(File.ReadAllText(TrafficArtDir + "/Vehicles.json"))), "vehicles");
-            var headOn = LampMat("IW_Car_Headlamp", "On", new Color(1.6f, 1.5f, 1.3f));
-            var tailOn = LampMat("IW_Car_TailLamp", "On", new Color(0.9f, 0.04f, 0.03f));
-            var brake = LampMat("IW_Car_TailLamp", "Brake", new Color(2.2f, 0.1f, 0.06f));
-            var headOff = TlMat("IW_Car_Headlamp"); var tailOff = TlMat("IW_Car_TailLamp");
-            var ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
-            ind.EnableKeyword("_EMISSION"); ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            var beamMat = FxMat("TL_HeadBeam", new Color(0.5f, 0.48f, 0.42f, 0.06f));
-            var glowMat = FxMat("TL_RoadGlow", new Color(0.5f, 0.47f, 0.4f, 0.16f));
-            var beamMesh = BeamMesh(); var glowMesh = GlowMesh(); var indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var kit = VehicleKit();
             for (int t = 0; t < VehicleFbx.Length; t++)
             {
                 string name = VehicleFbx[t];
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(TrafficArtDir + "/" + name + ".fbx");
-                var vi = J.O(info, name);
-                if (model == null || vi == null) { Check(res, "traffic: model " + name, false, "missing FBX or Vehicles.json entry"); continue; }
-                bool two = t >= 6;
+                var vi = t == (int)IwTrafficSim.VType.Bus && File.Exists(BusJsonPath) ? J.O(J.Parse(File.ReadAllText(BusJsonPath))) : J.O(info, name);   // the bus: Bus.json
+                if (model == null || vi == null) { Check(res, "traffic: model " + name, false, "missing FBX or Vehicles.json / Bus.json entry"); continue; }
+                if (t == (int)IwTrafficSim.VType.Taxi) BuildTaxi(res, kit, t, name, model, vi);
+                else if (t == (int)IwTrafficSim.VType.Bus) BuildBus(res, kit, t, name, model, vi);
+                else BuildVehicle(res, kit, t, name, model, vi, null);
+            }
+            BuildRideBody(res, kit);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Shared lamp, indicator and night-fx materials and meshes of every vehicle prefab.</summary>
+        sealed class VehKit { public Material headOn, tailOn, brake, headOff, tailOff, ind, beamMat, glowMat; public Mesh beamMesh, glowMesh, indMesh; }
+
+        static VehKit VehicleKit()
+        {
+            var k = new VehKit();
+            k.headOn = LampMat("IW_Car_Headlamp", "On", new Color(1.6f, 1.5f, 1.3f));
+            k.tailOn = LampMat("IW_Car_TailLamp", "On", new Color(0.9f, 0.04f, 0.03f));
+            k.brake = LampMat("IW_Car_TailLamp", "Brake", new Color(2.2f, 0.1f, 0.06f));
+            k.headOff = TlMat("IW_Car_Headlamp"); k.tailOff = TlMat("IW_Car_TailLamp");
+            k.ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
+            k.ind.EnableKeyword("_EMISSION"); k.ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); k.ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            k.beamMat = FxMat("TL_HeadBeam", new Color(0.5f, 0.48f, 0.42f, 0.06f));
+            k.glowMat = FxMat("TL_RoadGlow", new Color(0.5f, 0.47f, 0.4f, 0.16f));
+            k.beamMesh = BeamMesh(); k.glowMesh = GlowMesh(); k.indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            return k;
+        }
+
+        /// <summary>One vehicle prefab (type t, model, its Vehicles.json entry) saved to TrafficGenDir/name.prefab. `extra` runs just before
+        /// the LOD group is made (the ride body adds its cabin there: renderers it appends to lod0 are LOD0 only). Returns the prefab.</summary>
+        static GameObject BuildVehicle(Result res, VehKit kit, int t, string name, GameObject model, Dictionary<string, object> vi,
+            Action<GameObject, IwVehicleRig, Transform, Func<string, Transform>, List<Renderer>, List<Renderer>> extra)
+        {
+            var headOn = kit.headOn; var tailOn = kit.tailOn; var brake = kit.brake; var headOff = kit.headOff; var tailOff = kit.tailOff;
+            var ind = kit.ind; var beamMat = kit.beamMat; var glowMat = kit.glowMat; var beamMesh = kit.beamMesh; var glowMesh = kit.glowMesh; var indMesh = kit.indMesh;
+            {
+                bool two = t == 6 || t == 7;   // 8 taxi, 9 bus are four-wheelers
                 var root = new GameObject(name);
                 try
                 {
@@ -567,6 +606,7 @@ namespace Iwatsuki.EditorTools
                     rig.riderRenderers = root.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Rider_", StringComparison.Ordinal)).ToArray();
                 }
                 rig.wheels = wheelPivots.ToArray(); rig.wheelFront = front.ToArray();
+                extra?.Invoke(root, rig, body, find, lod0, lod1);
                 // LOD group on the root
                 var lodg = root.AddComponent<LODGroup>();
                 var lods = new List<LOD>();
@@ -642,16 +682,124 @@ namespace Iwatsuki.EditorTools
                 }
                 // collider: the player cannot walk through a vehicle (kinematic, moved by the system)
                 var bc = root.AddComponent<BoxCollider>();
-                float hgt = Mathf.Min(J.F(vi, "height", 1.6f), 1.9f);
+                float hgt = t == (int)IwTrafficSim.VType.Bus ? J.F(vi, "height", 3.05f) : Mathf.Min(J.F(vi, "height", 1.6f), 1.9f);   // the bus: its full height (seated eyes up to 2.1 m stay inside)
                 bc.center = new Vector3(0f, hgt * 0.5f + 0.1f, 0f); bc.size = new Vector3(rig.width, hgt - 0.2f, rig.length);
                 var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
+                if (rig.taxi != null) rig.taxi.bodyCollider = bc;
+                if (rig.bus != null) rig.bus.bodyCollider = bc;
                 foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrafficGenDir + "/" + name + ".prefab");
                 Check(res, "traffic: prefab " + name, prefab != null, rig.wheels.Length + " wheels, " + lampSets.Count + " lamp renderers, " + (il.Count + ir.Count) + " indicators");
+                return prefab;
                 }
                 finally { UnityEngine.Object.DestroyImmediate(root); }      // never leave the temporary object in the open scene
             }
-            AssetDatabase.SaveAssets();
+        }
+
+        // ------------------------------------------------------------------------------------------------ ride body (Design/CarRides 6.6)
+        public const string RideBodyName = "Veh_KeiTall_Ride";
+        public static string RideBodyPrefabPath { get { return TrafficGenDir + "/" + RideBodyName + ".prefab"; } }
+        static readonly string[] RideParts = { "Cabin_LOD0", "Driver_Seated", "Glass_FL", "Visor_FL", "GloveLid", "DashLights", "RoofLamp" };
+        static readonly string[] RideHotspots = { "Hotspot_DoorOutside", "Hotspot_DoorInside", "Hotspot_Belt", "Hotspot_Window", "Hotspot_Radio", "Hotspot_GloveBox", "Hotspot_Visor" };
+
+        /// <summary>The ride body (Design/CarRides/RIDE_BODY_CONTRACT.md): Veh_KeiTall built as usual plus the first-person cabin, the seated
+        /// driver, the moving parts on pivots, the dash and roof lamp (emissive Off / On pairs, no Light), seats, hotspots and the cabin
+        /// sound zone. FAIL check when Tools/world/car/ride_body_build.py has not written the model yet.</summary>
+        static void BuildRideBody(Result res, VehKit kit)
+        {
+            string fbx = TrafficArtDir + "/" + RideBodyName + ".fbx", jsonPath = TrafficArtDir + "/" + RideBodyName + ".json";
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+            bool hasJson = File.Exists(jsonPath);
+            Check(res, "traffic: ride body model + json (Tools/world/car/ride_body_build.py)", model != null && hasJson, (model != null ? "fbx ok" : "fbx missing: " + fbx) + ", " + (hasJson ? "json ok" : "json missing: " + jsonPath));
+            if (model == null || !hasJson) return;
+            var vi = J.O(J.Parse(File.ReadAllText(jsonPath)));
+            var cab = J.O(vi, "cabin");
+            Check(res, "traffic: ride body json has a cabin block", cab != null, jsonPath);
+            if (cab == null) return;
+            var dashOff = TlMat("IW_Car_DashLight"); var dashOn = LampMat("IW_Car_DashLight", "On", new Color(0.9f, 0.55f, 0.2f));
+            var roofOff = TlMat("IW_Car_RoofLamp"); var roofOn = LampMat("IW_Car_RoofLamp", "On", new Color(1.4f, 1.25f, 0.95f));
+            int seats = 0, hotspots = 0, parts = 0; bool frontLeft = false;
+            var prefab = BuildVehicle(res, kit, (int)IwTrafficSim.VType.KeiTall, RideBodyName, model, vi, (root, rig, body, find, lod0, lod1) =>
+            {
+                var cabin = root.AddComponent<IwCabin>();
+                // parts: LOD0 only; the moving ones on pivots with the vehicle's axes (the FBX import may rotate the meshes)
+                foreach (var n in RideParts)
+                {
+                    var x = find(n);
+                    if (x == null) continue;
+                    parts++;
+                    foreach (var r in x.GetComponentsInChildren<Renderer>(true)) lod0.Add(r);
+                }
+                var pv = J.O(cab, "pivots");
+                Func<string, Transform> pivot = n =>
+                {
+                    var x = find(n);
+                    if (x == null) return null;
+                    var p = new GameObject("Pivot_" + n).transform; p.SetParent(body, false);
+                    var at = J.Has(pv, n) ? JV3(J.Get(pv, n)) : body.InverseTransformPoint(x.position);
+                    p.localPosition = at; p.localRotation = Quaternion.identity;
+                    x.SetParent(p, true);
+                    return p;
+                };
+                cabin.windowGlass = pivot("Glass_FL");
+                cabin.windowDrop = J.F(cab, "windowDrop", 0.42f);
+                cabin.visor = pivot("Visor_FL");
+                cabin.visorAngle = J.F(cab, "visorAngle", -80f);      // panel up against the headliner toward the back: down = negative about +x
+                cabin.gloveLid = pivot("GloveLid");
+                cabin.gloveAngle = J.F(cab, "gloveAngle", -55f);      // lid hinged at its lower edge: its top tips back toward the passenger
+                var dash = find("DashLights");
+                if (dash != null) { cabin.dash = dash.GetComponentsInChildren<Renderer>(true); foreach (var r in cabin.dash) r.sharedMaterial = dashOff; }
+                cabin.dashOff = dashOff; cabin.dashOn = dashOn;
+                var roof = find("RoofLamp");
+                if (roof != null) { cabin.roofLamp = roof.GetComponentInChildren<Renderer>(true); if (cabin.roofLamp != null) cabin.roofLamp.sharedMaterial = roofOff; }
+                cabin.roofOff = roofOff; cabin.roofOn = roofOn;
+                // seats (eye points under Body, so they pitch with it)
+                var list = new List<IwSeatAnchor>();
+                var sj = J.O(cab, "seats");
+                if (sj != null)
+                    foreach (var kv in sj)
+                    {
+                        var d = J.O(kv.Value); if (d == null) continue;
+                        var go = new GameObject("Seat_" + kv.Key); go.transform.SetParent(body, false);
+                        go.transform.localPosition = JV3(J.Get(d, "eye"));
+                        go.transform.localRotation = Quaternion.Euler(0f, J.F(d, "yaw", 0f), 0f);
+                        var a = go.AddComponent<IwSeatAnchor>();
+                        a.id = kv.Key;
+                        a.yawLimit = J.F(d, "yawLimit", kv.Key.StartsWith("rear", StringComparison.Ordinal) ? 120f : 110f);
+                        a.pitchUp = J.F(d, "pitchUp", 40f); a.pitchDown = J.F(d, "pitchDown", 50f);
+                        a.doorSide = J.S(d, "door", kv.Key.EndsWith("left", StringComparison.Ordinal) ? "L" : "R") == "L" ? IwSeatSide.Left : IwSeatSide.Right;
+                        a.phoneAllowed = J.B(d, "phone", kv.Key != "driver");
+                        if (J.Has(d, "exit")) a.exitLocal = JV3(J.Get(d, "exit"));
+                        list.Add(a);
+                        if (kv.Key == "front_left") frontLeft = true;
+                    }
+                cabin.seats = list.ToArray(); seats = list.Count;
+                // hotspots: trigger boxes on the Default layer (the game adds CarCabinControl at scene start)
+                var hj = J.O(cab, "hotspots");
+                foreach (var n in RideHotspots)
+                {
+                    var d = J.O(hj, n); if (d == null) continue;
+                    var go = new GameObject(n); go.transform.SetParent(body, false);
+                    go.layer = 0;
+                    go.transform.localPosition = JV3(J.Get(d, "pos"));
+                    var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = JV3(J.Get(d, "size"));
+                    if (n == "Hotspot_DoorOutside") foreach (var a in list) if (a.id == "front_left") a.doorHandle = go.transform;
+                    hotspots++;
+                }
+                // cabin sound zone (inactive until a player sits inside: IwCabin.SetOccupied)
+                var zj = J.O(cab, "zone");
+                var zgo = new GameObject("CabinZone"); zgo.transform.SetParent(body, false);
+                zgo.transform.localPosition = zj != null ? JV3(J.Get(zj, "pos")) : new Vector3(0f, 0.05f, -0.1f);
+                var zone = zgo.AddComponent<IwIndoorZone>();
+                zone.size = zj != null ? JV3(J.Get(zj, "size")) : new Vector3(1.3f, 1.2f, 2.4f);
+                zgo.SetActive(false);
+                cabin.zone = zone;
+            });
+            Check(res, "traffic: ride body prefab " + RideBodyName, prefab != null, RideBodyPrefabPath);
+            Check(res, "traffic: ride body cabin (parts, seats with front_left, 7 hotspots)", parts >= 5 && seats >= 1 && frontLeft && hotspots == RideHotspots.Length,
+                parts + " parts of " + RideParts.Length + ", " + seats + " seats, front_left " + frontLeft + ", " + hotspots + " hotspots");
+            if (prefab != null)
+                Check(res, "traffic: ride body has no Light component (no flashlight rule, §10.3 step 13)", prefab.GetComponentsInChildren<Light>(true).Length == 0, "ok");
         }
 
         static void FxRenderer(MeshRenderer r)

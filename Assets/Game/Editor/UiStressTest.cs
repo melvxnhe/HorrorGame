@@ -70,6 +70,7 @@ namespace Game.EditorTools
             public Scene scene; public GameObject root; public GameRoot game; public MenuController menus; public PhoneController phone;
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
+            public TransitMenu transit;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -219,6 +220,8 @@ namespace Game.EditorTools
             e.inspect = GameplayBuild.BuildInspect(ui);
             e.pockets = GameplayBuild.BuildPockets(ui, null);
             e.saves = GameplayBuild.AddSave(ui, null, e.game);
+            var tgo = new GameObject("Transit"); tgo.transform.SetParent(e.root.transform, false);
+            e.transit = GameAssembler.BuildTransitMenu(tgo.transform);                       // the taxi's destination list (GameAssembler.StepTransit)
             var assets = (MenuBuildAssets)Call(typeof(GameAssembler), "MenuAssets", ctx, null);
             e.menus = MenuBuilder.Build(e.root.transform, assets);
             e.game.Menus = e.menus;
@@ -238,6 +241,7 @@ namespace Game.EditorTools
             e.inspect = e.root.GetComponentInChildren<InspectView>(true);
             e.pockets = e.root.GetComponentInChildren<PocketsView>(true);
             e.saves = e.root.GetComponentInChildren<SaveSystem>(true);
+            e.transit = e.root.GetComponentInChildren<TransitMenu>(true);
             Debug.Log("FTF-UI opened the assembled scene " + s.path + " (not saved)");
             return Finish(e);
         }
@@ -281,6 +285,7 @@ namespace Game.EditorTools
             Awake(e.hud); Awake(e.inspect); Awake(e.pockets); Awake(e.picker);
             if (e.card != null) Awake(e.card);
             if (e.banner != null) Awake(e.banner);
+            if (e.transit != null) Awake(e.transit);
             Awake(e.menus);
             MenuSettingsTable.MicNames.Clear(); MenuSettingsTable.MicDevices.Clear();
             MenuSettingsTable.MicNames.Add("System default"); MenuSettingsTable.MicDevices.Add("");
@@ -448,6 +453,7 @@ namespace Game.EditorTools
             if (e.inspect != null && e.inspect.IsOpen) { Call(e.inspect, "Cleanup"); Set(e.inspect, "phase", Enum.ToObject(typeof(InspectView).GetNestedType("Phase", Any), 0)); }
             if (e.inspect != null && e.inspect.group != null) e.inspect.group.gameObject.SetActive(false);
             if (e.picker != null) { e.picker.ForceClose(); if (e.picker.group != null) e.picker.group.gameObject.SetActive(false); }
+            if (e.transit != null) { e.transit.Close(); if (e.transit.group != null) e.transit.group.gameObject.SetActive(false); }
             e.game.SetInspecting(false); e.game.SetPocketsOpen(false); e.game.SetUiModal(false);
             if (e.menus != null)
             {
@@ -584,6 +590,42 @@ namespace Game.EditorTools
             if (id == "fl_mic") e.menus.Top.FocusId("keepoff");
         }
 
+        // ------------------------------------------------------------------ のりば helpers: a fresh rental service per page (the model keeps its own save)
+        static GameObject shareGo;
+        static ShareSystem shareSys;
+
+        static ShareApp ShareFresh(Env e, bool signedUp)
+        {
+            if (shareGo != null) UnityEngine.Object.DestroyImmediate(shareGo);
+            var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.ShareJsonPath);
+            shareGo = new GameObject("UiStressShare");
+            shareSys = shareGo.AddComponent<ShareSystem>();
+            shareSys.Init(ShareContent.Load(ta != null ? ta.text : null));
+            var app = (ShareApp)e.phone.FindApp(ShareApp.AppId);
+            app.Bind(shareSys);
+            if (signedUp) { shareSys.Model.SignUp(true); app.Refresh(); if (app.Page != ShareAppPage.Ports) app.Back(); }
+            else { app.Refresh(); if (app.SignUpStep != ShareSignUpStep.Age) app.Back(); }
+            return app;
+        }
+
+        static void ShareRent(ShareApp app)
+        {
+            var v = app.BestVehicle("port_a") ?? app.BestVehicle("port_b") ?? app.BestVehicle("port_c");
+            if (v != null) shareSys.RentFromApp(v.id);
+            shareSys.Model.Drive(1840f);
+            app.Refresh();
+        }
+
+        static void ShareReturn()
+        {
+            var m = shareSys.Model;
+            if (!m.HasRental) return;
+            foreach (var d in shareSys.Content.ports)
+                if (!d.listOnly)
+                    for (int s = 0; s < d.slots; s++)
+                        if (m.SlotFree(d.id, s)) { m.Return(d.id, s, (GameState.Data != null ? GameState.Data.playSeconds : 0.0) + 2700.0, "19:25", true); return; }
+        }
+
         static void PhoneUp(Env e, PhoneState st, string app)
         {
             var ph = e.phone;
@@ -625,6 +667,48 @@ namespace Game.EditorTools
             e.game.SetMode(GameMode.Playing);
             e.hud.SetTarget(true, prompt);
             Call(e.hud, "Update");
+        }
+
+        /// <summary>The taxi's destination list as TaxiDirector.BuildOptions fills it at its longest: the map pin on the place with the longest
+        /// name a pin row can show (or `pin`), the five places, Station, "Get out here" (8 rows). x3: every row three times as long.</summary>
+        static void TransitList(Env e, bool x3, string pin)
+        {
+            if (e.transit == null) return;
+            e.game.SetMode(GameMode.Playing);
+            var go = new GameObject("UiStressTaxi"); go.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var dir = go.AddComponent<TaxiDirector>();
+                dir.placesJson = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PlacesJsonPath);
+                dir.EnsureInit();
+                dir.stationEnabled = true;
+                var places = dir.placesJson != null ? JsonUtility.FromJson<PlacesFile>(dir.placesJson.text) : null;
+                if (pin == null && places != null && places.places != null)
+                {
+                    string best = null; int bestLen = -1;
+                    string[] fixedIds = { "home", "cafe", "shrine", "museum", "konbini", "station" };
+                    foreach (var pl in places.places)
+                    {
+                        if (pl == null || Array.IndexOf(fixedIds, pl.id) >= 0 || !(pl.routable || pl.symbol == "bus")) continue;
+                        int len = TaxiDirector.NameOf(pl).Length;
+                        if (len > bestLen) { bestLen = len; best = pl.id; }
+                    }
+                    pin = best;
+                }
+                GameState.Data.phone.destinationId = pin ?? "";
+                var ids = new string[TransitMenu.MaxRows]; var texts = new string[TransitMenu.MaxRows];
+                int n = dir.BuildOptions(ids, texts);
+                if (x3) for (int i = 0; i < n; i++) texts[i] = X3(texts[i]);
+                e.transit.Open(x3 ? X3("Where to?") : "Where to?", texts, n, null);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(); }
+        }
+
+        static void SetStaticCurrent()
+        {
+            var p = typeof(TaxiDirector).GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
+            var set = p != null ? p.GetSetMethod(true) : null;
+            if (set != null) set.Invoke(null, new object[] { null });
         }
 
         static void Pockets(Env e, bool longText, int n)
@@ -740,7 +824,7 @@ namespace Game.EditorTools
 
             // ---- phone (C-28)
             Func<Env, Transform> pf = PhoneFocus;
-            void Ph(string id, Action<Env> s, bool stress = false, bool mini = false) { l.Add(new Page { id = id, setup = s, focus = mini ? null : pf, stress = stress, miniature = mini }); }
+            void Ph(string id, Action<Env> s, bool stress = false, bool mini = false, bool noFocus = false) { l.Add(new Page { id = id, setup = s, focus = mini || noFocus ? null : pf, stress = stress, miniature = mini }); }
             Ph("phone_list", e => { DeliverAll(e, "tencho"); DeliverAll(e, "haru"); PhoneUp(e, PhoneState.Use, "messages"); });
             Ph("phone_thread", e => { DeliverAll(e, "tencho"); var m = (MessengerApp)e.phone.FindApp("messages"); PhoneUp(e, PhoneState.Use, "messages"); if (m.OpenThreadId != "tencho") m.OpenThread("tencho"); PhoneUp(e, PhoneState.Use, "messages"); });
             Ph("phone_list_long", e => { if (e.phone.messagesJson == e.realMessages) UseStressMessages(e); PhoneUp(e, PhoneState.Use, "messages"); }, true);
@@ -751,6 +835,16 @@ namespace Game.EditorTools
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
+            // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
+            Ph("phone_share_unavailable", e => { var a = ShareFresh(e, false); a.Bind(null); PhoneUp(e, PhoneState.Use, ShareApp.AppId); a.Refresh(); }, false, false, true);   // a text-only page: nothing to select
+            Ph("phone_share_signup", e => { ShareFresh(e, false); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_quiz", e => { var a = ShareFresh(e, false); a.ConfirmAge(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_quiz_result", e => { var a = ShareFresh(e, false); a.ConfirmAge(); var c = shareSys.Content; for (int i = 0; i < c.quiz.Count; i++) a.Answer((c.quiz[i].correct + 1) % c.quiz[i].a.Length); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_ports", e => { ShareFresh(e, true); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_port", e => { var a = ShareFresh(e, true); a.SelectPort("port_a"); a.ReserveAt("port_a"); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_receipts", e => { var a = ShareFresh(e, true); for (int k = 0; k < 6; k++) { ShareRent(a); ShareReturn(); } a.OpenReceipts(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_inhand_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.InHand, ShareApp.AppId); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>
             {
                 e.game.SetMode(GameMode.Playing);
@@ -777,6 +871,25 @@ namespace Game.EditorTools
             G("savepicker", e => Picker(e, false, false), PickerFocus);
             G("savepicker_confirm", e => Picker(e, false, true), PickerFocus);
             G("savepicker_long", e => Picker(e, true, false), PickerFocus, true);
+
+            // ---- transit (Design/Transit, review R1 #14): the taxi's destination list and the map's taxi button
+            Func<Env, Transform> tf = e => e.transit != null && e.transit.IsOpen && e.transit.rows.Length > 0 ? e.transit.rows[0] : null;
+            G("transit_menu", e => TransitList(e, false, null), tf);
+            G("transit_menu_fixedpin", e => TransitList(e, false, "museum"), tf);
+            G("transit_menu_longkey", e => { TransitList(e, false, null); if (e.transit != null) SetText(e.transit.footer, LongKey + "  Close"); }, tf);
+            G("transit_menu_x3", e => TransitList(e, true, null), tf, true);
+            foreach (var lab in new[] { MapApp.TaxiCall, MapApp.TaxiComing, MapApp.TaxiHere })
+            {
+                string label = lab;
+                Ph("phone_map_taxi_" + (label == MapApp.TaxiCall ? "call" : label == MapApp.TaxiComing ? "coming" : "here"), e =>
+                {
+                    var m = (MapApp)e.phone.FindApp("map");
+                    if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); }
+                    PhoneUp(e, PhoneState.Use, "map");
+                    if (m.taxiButton != null) { m.taxiButton.gameObject.SetActive(true); m.taxiButton.interactable = label == MapApp.TaxiCall; }
+                    SetText(m.taxiText, label);
+                });
+            }
             return l;
         }
 
@@ -916,6 +1029,7 @@ namespace Game.EditorTools
             var rows = new HashSet<Transform>();
             if (e.pockets != null) foreach (var x in e.pockets.rows) if (x != null) rows.Add(x);
             if (e.picker != null) { foreach (var x in e.picker.rows) if (x != null) rows.Add(x); foreach (var x in e.picker.confirmButtons) if (x != null) rows.Add(x); }
+            if (e.transit != null) foreach (var x in e.transit.rows) if (x != null) rows.Add(x);
             long idx = 0;
             var canvases = new List<Canvas>(e.canvases);
             canvases.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));

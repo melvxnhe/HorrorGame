@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Day", "timeOfDay": "day", "cameraState": "WalkingLit",
+  "resolution": [1920, 1080],
+  "gitCommit": "ffffc0cd-dirty", "capturedUtc": "2026-12-20T04:49:00Z",
+  "camera": {"pos": [335.6, 1.54, -25.6], "euler": [14, 35, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "extra view from shots.json; no luma target; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 61.686; RT capture"
+}

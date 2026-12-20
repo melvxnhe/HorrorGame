@@ -42,13 +42,14 @@ namespace Game
         public float flatMaxSpeed = 1.5f;       // riding on a flat tyre (BUILD_PROMPT 9.2)
         public float pushSide = 0.55f, pushAhead = 0.35f;   // push mode: the bike rolls at the player's right, a little ahead
         public float seatBack = 0.15f;          // m: the rider's feet sit this far behind the bike's origin (between the wheels)
+        public float kerbSpeed;                 // m/s: climbing a kerb drops the speed to this (0 = no drop; small-wheeled scooters 1.0)
 
         public bool Throttle { get { return drive == "throttle"; } }
     }
 
     [Serializable] public class RideSpot { public string id; public float x, z, yaw; public string label; }
     /// <summary>A zone row: kind "noride" or "nopark"; a box (x, z centre, yaw, sizeX, sizeZ) or a polygon (outline = x0, z0, x1, z1, ...).</summary>
-    [Serializable] public class RideZone { public string id; public string kind = "noride"; public float x, z, yaw, sizeX = 1f, sizeZ = 1f, height = 8f; public float[] outline; public string reason = ""; }
+    [Serializable] public class RideZone { public string id; public string kind = "noride"; public float x, z, yaw, sizeX = 1f, sizeZ = 1f, height = 8f; public float[] outline; public string reason = ""; public bool motorOnly; }
 
     [Serializable]
     public class BikeContent
