@@ -142,7 +142,7 @@ namespace Game.EditorTools
             StepSave(c);
             StepPhone(c);
             StepMenus(c);
-            if (!c.rail) { StepCafe(c); StepBike(c); }   // town-only steps: the rail scenes have no café and no bike (riding stays in the town)
+            if (!c.rail) { StepCafe(c); StepBike(c); StepCar(c); }   // town-only steps: the rail scenes have no café, bike or car rides
             StepRail(c);
             CheckTown(c);
 
@@ -173,5 +173,6 @@ namespace Game.EditorTools
         static partial void StepCafe(Ctx c);
         static partial void StepRail(Ctx c);
         static partial void StepBike(Ctx c);
+        static partial void StepCar(Ctx c);
     }
 }

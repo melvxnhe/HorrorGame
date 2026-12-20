@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "placeholder": true,
+  "note": "Design/CarRides: car lifts as data. Placeholders only, all disabled: who drives, why and where to is story (worked out with Melvin). Points are world x / z (m); the system snaps them to the lane graph. Start one with the dev console: ride <id>.",
+  "rides": [
+    {
+      "id": "lift_placeholder_coinpark_cafe",
+      "enabled": false,
+      "label": "Placeholder lift (coin park by the shrine lane to the cafe)",
+      "type": "KeiTall",
+      "body": "Veh_KeiTall_Ride",
+      "seat": "front_left",
+      "pickup": { "x": 24.0, "z": 9.0, "id": "pickup" },
+      "stops": [
+        { "x": 235.7, "z": -30.1, "kerb": true, "dwell": 0.0, "exit": false, "id": "cafe" }
+      ],
+      "beats": [
+        { "metres": 60.0, "id": "lift_placeholder_after_start" }
+      ],
+      "radio": false,
+      "note": "placeholder route for testing the core; no story"
+    },
+    {
+      "id": "lift_placeholder_cafe_museum",
+      "enabled": false,
+      "label": "Placeholder lift (cafe to the doll museum forecourt) with a stop on the way",
+      "type": "KeiTall",
+      "body": "Veh_KeiTall_Ride",
+      "seat": "front_left",
+      "pickup": { "x": 235.7, "z": -30.1, "id": "pickup" },
+      "stops": [
+        { "x": 284.7, "z": 14.3, "kerb": true, "dwell": 4.0, "exit": false, "id": "on_the_way" },
+        { "x": 362.5, "z": 13.9, "kerb": true, "dwell": 0.0, "exit": false, "id": "museum" }
+      ],
+      "beats": [],
+      "radio": true,
+      "note": "placeholder route with an intermediate stop (dwell 4 s); no story"
+    }
+  ]
+}

@@ -472,6 +472,48 @@ Where to read more:
 - H32 ride playtest, H33 listening, H34 the plan's open choices.
 - Unity-only steps not yet run in the build session are listed in `Design/Bike/B4.md` "Status".
 
+## Phase CR (car rides as a passenger)
+
+Started 2026-12-20 on branch `claude/project-thread-lnrzgx` (on top of the bike branch `claude/project-thread-68kj19`, which is on top of PR #11). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything" (open choices: the plan's recommendations).
+
+Where to read more:
+
+- Plan: Claude Doc https://claude.ai/artifact/GugjmYKUfoLMAVxouAmFKh. Build prompt: `Design/CarRides/BUILD_PROMPT.md` (section 2 = choices in force). Ride body contract: `Design/CarRides/RIDE_BODY_CONTRACT.md`. Playtest: `Design/CarRides/PLAYTEST.md`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Car rides".
+- Decisions: DECISIONS CR-1 to CR-15. Human items: H35 (ride playtest), H36 (listening), H37 (open plan choices).
+
+### What exists
+
+- **Traffic core** (Iwatsuki, shared with the taxi and bus thread): `IwTrafficSim` pinned vehicles (route, stops with kerb / dwell / hold / exit marks, hazards, kerb pull, no despawn), rail full stop (CR-1), `JumpToStop`, `BackOff`; `IwTrafficSystem` rides (`RequestRide`, `PinVehicle`, ride body pool, `PlayerInSim`, cabin mute, stuck guard, `RideTick` events); `IwRoutePlanner`; `Rides/IwRide`, `IwCabin`, `IwSeatAnchor`; `IwVehicleRig.SetIndicator(2)` = hazards.
+- **Game** (`Assets/Game/Runtime/Car/`): `CarPassenger` (the seated player, takes over `GamePlayer.Tick` like `BikeRider`), `CarRideDirector` (one per scene: rides.json, phases, fades, belt, stops, skip, chime, beats, events), `CarCabinControl` (door, belt, window, radio, glove box, visor hotspots), `CarCabinAudio`, `CarMath`, `CarDevCommands` (`ride list|<id>|here|skip|end|info`). `GameRoot.InCar / CarPhoneAllowed / CarTransition`; `SaveSystem` waits for the ride; `Interactor.restrictTo`.
+- **Data**: `Assets/Game/Content/rides.json`, two disabled placeholder rides.
+- **Model**: `Tools/world/car/ride_body_build.py` (bpy, `/home/user/bpyvenv`) -> `Assets/Iwatsuki/Art/Traffic/Veh_KeiTall_Ride.fbx` + `.json`; the prefab `Assets/Iwatsuki/Generated/Traffic/Veh_KeiTall_Ride.prefab` is built by `IwWorldBuilder.Traffic` (`PatchTrafficBatch`).
+- **Sounds**: `Tools/car_audio/car_audio.py` -> `Assets/Game/Audio/Car/` (16 clips, deterministic).
+- **Wiring**: `GameAssembler.Car.cs` (step "Car" after "Bike").
+
+### Rebuild order
+
+1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/car/ride_body_build.py`.
+2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/car_audio/car_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Car/`.
+3. Unity: `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch` (prefabs + the Traffic object, no re-bake), then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
+
+### Checks (2026-12-20)
+
+- `Game.EditorTools.CarRideTests.RunBatch` 45/0; `Iwatsuki.EditorTools.IwTrafficTests.RunBatch` 122/0 (rail stop, planner, pinned ride, player at the pick-up, system rides, 0 alloc); soak seeds 1-4 PASS; assembler 0 FAIL in all three scenes.
+- Still green: `step_event` golden (30), PhoneTests, IwBeatTests, GameplayTests (edit + play), MenuTests, IwTrainTests, RideTests edit 82/0 (bike branch head 1beab72 merged in).
+- Windows development build: 0 errors, `Iwatsuki_Windows_CarRides_Dev_part1.zip` + `_part2.zip` in the project's builds folder.
+
+### Traps
+
+- **New scene in an edit-mode test unloads assets.** `GameplayTests.BuildScene()` unloads what nothing references: load the lane graph again after it (it becomes fake-null, "no sim").
+- **Shared GUIDs.** The car-core `.meta` files come from the taxi thread (59fac1c); never let Unity make new ones for those paths.
+- **No lane crosses the railway** with the closures on, so ride routes never meet the crossing (CR-1 is tested on a synthetic graph).
+- **LFS pointers.** A fresh clone may have LFS pointers for the bike files: `git lfs pull` before assembling, or the bike step throws.
+
+### Open items
+
+- H35 playtest, H36 listening, H37 the plan's open choices.
+- Not done in this pass: ride captures through `look_check.py`, a ride audio render + AUDIO_LOG row (needs a render scenario in the game player), a Linux player perf run (only the editor 0-alloc test ran).
+
 ## Traps that cost time in phase 1
 
 - **One Editor per project folder.** A killed Editor leaves `Temp/UnityLockfile`; remove it before the next run.
