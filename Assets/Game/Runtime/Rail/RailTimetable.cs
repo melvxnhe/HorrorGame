@@ -59,12 +59,13 @@ namespace Game
             return t;
         }
 
-        static RailTimetable cached; static string cachedJson;
-        /// <summary>Parses once per text (the scenes share one TextAsset).</summary>
+        static RailTimetable cached; static int cachedId; static bool cachedSet;
+        /// <summary>Parses once per TextAsset (the scenes share one). Keyed on the asset instance, never on .text: TextAsset.text builds a
+        /// new 52 KB string on every read (review R1 code #3: the boards read the timetable several times a second).</summary>
         public static RailTimetable From(TextAsset asset)
         {
-            string j = asset != null ? asset.text : "";
-            if (cached == null || j != cachedJson) { cached = Parse(j); cachedJson = j; }
+            int id = asset != null ? asset.GetInstanceID() : 0;
+            if (!cachedSet || cached == null || id != cachedId) { cached = Parse(asset != null ? asset.text : ""); cachedId = id; cachedSet = true; }
             return cached;
         }
 
@@ -97,7 +98,7 @@ namespace Game
                 // a train that ends before Higashi-Iwatsuki going east does not exist in the data; westbound all start further east
                 if (e.dir == 0) { s.arr = iwDep + e.nextArr * 60.0; s.dep = s.arr + dw; }
                 else { s.dep = iwArr + e.prevDep * 60.0; s.arr = s.dep - dw; }
-                s.valid = true;
+                s.valid = RailNames.StopsAt(e.type, station);                     // expresses pass Higashi-Iwatsuki (review R1 flow #6)
             }
             else
             {
@@ -107,10 +108,13 @@ namespace Game
                 double travel = Math.Abs(km) / 2.4 * e.nextArr * 60.0 + (Math.Abs(km) > 2.5f ? dw : 0);
                 if (ahead) { s.arr = iwDep + travel; s.dep = s.arr + dw; }
                 else { s.dep = iwArr - travel; s.arr = s.dep - dw; }
-                s.valid = RailNames.IndexOf(station) >= 0;
+                s.valid = RailNames.IndexOf(station) >= 0 && RailNames.StopsAt(e.type, station);
             }
             return s;
         }
+
+        sealed class DepComparer : IComparer<Stop> { public int Compare(Stop a, Stop b) { return a.dep.CompareTo(b.dep); } }
+        static readonly DepComparer ByDep = new DepComparer();
 
         /// <summary>The next stops at a station in a direction (-1 = both) that leave at or after <paramref name="fromService"/>.</summary>
         public void Upcoming(string station, int dir, double fromService, int count, List<Stop> into)
@@ -123,7 +127,7 @@ namespace Game
                 var s = At(i, station);
                 if (s.valid && s.dep >= fromService) into.Add(s);
             }
-            into.Sort((a, b) => a.dep.CompareTo(b.dep));
+            into.Sort(ByDep);
         }
 
         /// <summary>The first stop at or after the time; valid = false when the service is over (last train gone).</summary>

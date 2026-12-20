@@ -24,12 +24,15 @@ namespace Game
         readonly StringBuilder sb = new StringBuilder(512);
         int lastKey = int.MinValue;
         float nextCheck;
+        int trackUsed = -1;                    // -1 unknown, 0 no run of the timetable uses this board's track, 1 some do
 
         void Update()
         {
             if (text == null || Time.time < nextCheck) return;
             nextCheck = Time.time + 0.25f;
             var st = RailStation.Current; if (st == null) return;
+            if (track > 0 && trackUsed < 0) trackUsed = TrackUsed(st) ? 1 : 0;
+            if (trackUsed == 0) { if (text.text.Length > 0) text.text = ""; return; }   // e.g. 岩槻 track 2: no train uses it, board dark (R1 flow #2)
             double now = RailStation.Now;
             bool english = Mathf.FloorToInt(Time.time / Mathf.Max(0.5f, alternateSeconds)) % 2 == 1;
             Collect(st, now);
@@ -38,6 +41,13 @@ namespace Game
             if (key == lastKey) return;
             lastKey = key;
             text.text = Compose(st, english);
+        }
+
+        bool TrackUsed(RailStation st)
+        {
+            var tt = st.Timetable; if (tt == null) return true;
+            for (int i = 0; i < tt.Runs.Count; i++) if (tt.At(i, st.stationId).valid && st.TrackOfRun(tt.Runs[i]) == track) return true;
+            return false;
         }
 
         void Collect(RailStation st, double now)
@@ -81,6 +91,8 @@ namespace Game
                 sb.Append("<pos=24%><color=#").Append(ColorUtility.ToHtmlStringRGB(Amber)).Append('>');
                 sb.Append(RailTimetable.Hhmm(r.dep));
                 sb.Append("<pos=44%>").Append(english ? RailNames.DestEn(r.dest) : RailNames.DestJa(r.dest));
+                if (st.Timetable.Last(st.stationId, r.dir).run == r.run)      // the last train of the day (R1 flow #20)
+                    sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(Red)).Append(english ? "> Last" : "> 終電").Append("</color><color=#").Append(ColorUtility.ToHtmlStringRGB(Amber)).Append('>');
                 sb.Append("<pos=76%>").Append(r.consist == 1 ? (english ? "5 cars" : "5両") : (english ? "6 cars" : "6両"));
                 int tr = st.TrackOfRun(st.Timetable.Runs[r.run]);
                 sb.Append("<pos=92%>").Append(tr).Append("</color>");

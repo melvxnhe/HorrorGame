@@ -41,6 +41,13 @@ namespace Game
             p.Teleport(s.transform.position, s.transform.eulerAngles.y, 0f);
             d.rail.arriveAt = "";
             if (live != null && live.rail != null) live.rail.arriveAt = "";
+            string note = live != null && live.rail != null ? live.rail.arriveNote : d.rail.arriveNote;
+            if (!string.IsNullOrEmpty(note))
+            {
+                if (live != null && live.rail != null) live.rail.arriveNote = "";
+                d.rail.arriveNote = "";
+                if (note == TaxiStand.Note && GameHud.I != null) GameHud.I.Toast(TaxiStand.ArrivalLine);
+            }
         }
 
         void OnDrawGizmos() { Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(transform.position + Vector3.up * 0.9f, 0.4f); Gizmos.DrawRay(transform.position + Vector3.up * 0.9f, transform.forward); }

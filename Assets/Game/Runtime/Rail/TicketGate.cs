@@ -85,6 +85,8 @@ namespace Game
                     LampFor(LampOk, 1.2f);
                     Message(entry, entry ? "残額  " + IcCard.Yen(IcCard.Balance) : "運賃  " + IcCard.Yen(fare) + "\n残額  " + IcCard.Yen(IcCard.Balance));
                     Open(entry ? EnterSign : -EnterSign);
+                    Hud(entry ? "Card balance " + IcCard.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen."
+                              : "Fare " + fare + " yen. Card balance " + IcCard.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen.");   // R1 flow #5
                     break;
                 case GateResult.LowBalance:
                     Sound("gate_low", entry); LampFor(LampBad, 2f); Alarm();

@@ -1,8 +1,8 @@
 // BenchWait.cs  -  "sit and wait" on a platform bench (Design/Train/BUILD_PROMPT.md R4, default "real-time waits plus a bench skip").
 // E on the bench: sit (the player moves to the nearer seat anchor, eye at the crouched height, walking off, looking free). While seated:
-// E = wait for the next train: fade out, the game clock jumps to 60 s before the next arrival on any track of this station, fade in
+// E = wait for the next train: fade out, the game clock jumps to 60 s before the next arrival on this platform's tracks, fade in
 // (DECISIONS R-15: the skip moves the shared game clock, so phone timers and the town clock move with it). Move or crouch = stand up.
-// After the last train the bench says so and does not skip (real last trains, default "Last trains: real").
+// After the last train it skips to the first train of the next day (review R1: no dead end at 東岩槻 after 00:24).
 using System.Collections;
 using UnityEngine;
 
@@ -79,45 +79,78 @@ namespace Game
 
         void OnDisable() { if (seated == this) Stand(); }
 
-        /// <summary>Service seconds of the clock to jump to, or NaN when there is nothing to wait for (too soon / after the last train).</summary>
-        public static double SkipTarget(RailTimetable tt, string station, double now, double lead, double minSkip, out bool serviceOver)
+        /// <summary>Service seconds of the clock to jump to, or NaN when the next train is too close. Only trains that stop on
+        /// <paramref name="tracks"/> count (null = every track). After the last train of the service day it jumps to the first train of the
+        /// next one (serviceOver = true): a dead end at 東岩槻 after 00:24 otherwise (review R1 code #2).</summary>
+        public static double SkipTarget(RailTimetable tt, string station, int[] tracks, double now, double lead, double minSkip, out bool serviceOver, out RailTimetable.Stop next)
         {
-            serviceOver = false;
+            serviceOver = false; next = default(RailTimetable.Stop);
             if (tt == null) return double.NaN;
-            double best = double.MaxValue;
+            double best = double.MaxValue, first = double.MaxValue; RailTimetable.Stop firstStop = default(RailTimetable.Stop);
             for (int i = 0; i < tt.Runs.Count; i++)
             {
                 var s = tt.At(i, station);
-                if (!s.valid || s.arr < now) continue;
-                if (s.arr < best) best = s.arr;
+                if (!s.valid) continue;
+                if (tracks != null && System.Array.IndexOf(tracks, RailStation.TrackOfRunAt(station, tt.Runs[i])) < 0) continue;
+                if (s.arr < first) { first = s.arr; firstStop = s; }
+                if (s.arr < now) continue;
+                if (s.arr < best) { best = s.arr; next = s; }
             }
-            if (best == double.MaxValue) { serviceOver = true; return double.NaN; }
+            if (best == double.MaxValue)
+            {
+                if (first == double.MaxValue) { serviceOver = true; return double.NaN; }
+                serviceOver = true;
+                best = first + RailTimetable.Day; next = firstStop;            // tomorrow's first train (the clock keeps counting past 24:00)
+            }
             double target = best - lead;
             if (target - now < minSkip) return double.NaN;
             return target;
         }
 
+        /// <summary>Old form: every track.</summary>
+        public static double SkipTarget(RailTimetable tt, string station, double now, double lead, double minSkip, out bool serviceOver)
+        {
+            RailTimetable.Stop n; return SkipTarget(tt, station, null, now, lead, minSkip, out serviceOver, out n);
+        }
+
+        float holdAlpha;
+        void LateUpdate()
+        {
+            if (holdAlpha <= 0f) return;
+            var g = GameRoot.I;
+            var f = g != null && g.switcher != null ? g.switcher.fade : null;      // after FtfRigSwitcher pushed its own alpha (R1 code #8)
+            if (f != null) f.Alpha = Mathf.Max(f.Alpha, holdAlpha);
+        }
+
+        static bool Paused { get { var g = GameRoot.I; return g != null && g.Mode == GameMode.Paused; } }
+
         IEnumerator Wait()
         {
             var st = RailStation.Current; if (st == null) yield break;
-            double now = RailStation.Now; bool over;
-            double target = SkipTarget(st.Timetable, st.stationId, now, leadSeconds, minSkip, out over);
+            double now = RailStation.Now; bool over; RailTimetable.Stop next;
+            var tracks = RailStation.PlatformTracksAt(st.stationId, transform.position.z);
+            double target = SkipTarget(st.Timetable, st.stationId, tracks.Length > 0 ? tracks : null, now, leadSeconds, minSkip, out over, out next);
             if (double.IsNaN(target))
             {
-                if (GameHud.I != null) GameHud.I.Toast(over ? "There are no more trains today." : "The next train is due soon.");
+                if (GameHud.I != null) GameHud.I.Toast("The next train is due soon.");
                 yield break;
             }
             busy = true;
-            var fade = FindFirstObjectByType<FtfScreenFade>();
-            for (float t = 0f; t < fadeOut; t += Time.unscaledDeltaTime) { if (fade != null) fade.Alpha = t / fadeOut; yield return null; }
-            if (fade != null) fade.Alpha = 1f;
+            for (float t = 0f; t < fadeOut; ) { if (!Paused) t += Time.unscaledDeltaTime; holdAlpha = Mathf.Clamp01(t / fadeOut); yield return null; }
+            holdAlpha = 1f;
             float minutes = (float)((target - now) / 60.0);
             GameState.Data.clockMinutes += minutes;                                // keeps the day count (minutes may exceed 1440)
             RailHooks.RaiseWaitedOnBench(st.stationId, minutes);
-            for (float t = 0f; t < hold; t += Time.unscaledDeltaTime) yield return null;
-            for (float t = 0f; t < fadeIn; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) { if (fade != null) fade.Alpha = 1f - t / fadeIn; yield return null; }
-            if (fade != null) fade.Alpha = 0f;
+            for (float t = 0f; t < hold; ) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
+            for (float t = 0f; t < fadeIn; ) { if (!Paused) t += Mathf.Min(Time.unscaledDeltaTime, 0.1f); holdAlpha = 1f - t / fadeIn; yield return null; }
+            holdAlpha = 0f;
             busy = false;
+            if (GameHud.I != null)
+            {
+                int track = RailStation.TrackOfRunAt(st.stationId, st.Timetable.Runs[next.run]);
+                GameHud.I.Toast((over ? "The first train of the day: " : "Next: ") + RailTimetable.Hhmm(next.dep) + " " + RailNames.TypeEn(next.type)
+                    + " for " + RailNames.DestEn(next.dest) + ", track " + track + ".");
+            }
         }
     }
 }

@@ -105,6 +105,7 @@ namespace Game
         public float rideKm;                      // km ridden since the card entered (riding past and back, R-5)
         public string townTime = "";              // town time (evening | night | day) the player left for the station; "" = same as the station
         public string arriveAt = "";              // RailSpawn id the next scene places the player at ("" = the saved position)
+        public string arriveNote = "";            // a line to show after arriving ("taxi"; RailSpawn shows it once and clears it)
     }
 
     [Serializable] public class FlagEntry { public string key; public int value; }

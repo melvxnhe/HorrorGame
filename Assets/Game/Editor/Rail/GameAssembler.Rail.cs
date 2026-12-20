@@ -65,7 +65,46 @@ namespace Game.EditorTools
                 }
                 c.Check("rail: town edges wired (TownEdge, WestEdge)", edges == 2, edges);
             }
+            if (station == RailNames.Higashi) c.Check("rail: 東岩槻 taxi stand (way back after the last train, R-19)", WireTaxi(stationRoot), "TaxiPole");
             c.Log("rail: station " + station + " wired under " + stationRoot.transform.parent.name);
+        }
+
+        /// <summary>TaxiStand on the north plaza's taxi pole collider (StationBuilder.Higashi.Plaza "TaxiPole"). Adds no renderer, so a
+        /// baked scene keeps its lightmaps.</summary>
+        static bool WireTaxi(GameObject stationRoot)
+        {
+            Transform pole = null;
+            foreach (var t in stationRoot.GetComponentsInChildren<Transform>(true)) if (t.name == "TaxiPole") { pole = t; break; }
+            if (pole == null || pole.GetComponent<Collider>() == null) return false;
+            var ts = RailEditorUtil.Ensure<TaxiStand>(pole.gameObject);
+            ts.verb = "Use";
+            return true;
+        }
+
+        /// <summary>Runtime-only additions to the baked station scenes after review R1 (the 東岩槻 taxi stand), without a rebuild or re-bake.
+        /// Batch: Tools/unity/run_method.sh Game.EditorTools.GameAssembler.PatchRailStationsBatch</summary>
+        public static void PatchRailStationsBatch()
+        {
+            int code = 1;
+            try
+            {
+                bool ok = true;
+                foreach (var path in RailScenePaths)
+                {
+                    if (!File.Exists(path) || GameScenes.StationOf(KeyOf(path)) != RailNames.Higashi) continue;
+                    var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                    GameObject stationRoot = null;
+                    foreach (var go in scene.GetRootGameObjects()) { var t = go.transform.Find("Station"); if (t != null) { stationRoot = t.gameObject; break; } }
+                    bool w = stationRoot != null && WireTaxi(stationRoot);
+                    Debug.Log("FTF-CHECK rail patch " + scene.name + ": taxi stand wired: " + (w ? "PASS" : "FAIL"));
+                    ok &= w;
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                }
+                code = ok ? 0 : 1;
+            }
+            catch (System.Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
         }
 
         /// <summary>Adds only GameRuntime/Rail to the three town scenes (the station edge and the arrival point), without re-running the

@@ -126,9 +126,22 @@ namespace Game
         {
             var r = Rail;
             if (!Inside || r.inStation != station) return false;
-            r.inStation = "";
+            r.inStation = ""; r.rideKm = 0f;
             Raise();
             return true;
+        }
+
+        /// <summary>Leaving the paid area without a gate (no train back, a taxi; a stale entry cleared at the staff window): takes the fare for
+        /// the km ridden (nothing when the card did not ride), as much as the card holds, and clears the entry (review R1 #6/#12). Yen taken.</summary>
+        public static int SettleWithoutGate()
+        {
+            var r = Rail;
+            if (!Inside) return 0;
+            int fare = r.rideKm > 0.01f ? RailNames.IcFareKm(r.rideKm) : 0;
+            int taken = Math.Min(fare, Math.Max(0, r.icBalance));
+            r.icBalance -= taken; r.inStation = ""; r.rideKm = 0f;
+            Raise();
+            return taken;
         }
 
         /// <summary>Yen as the gate display writes it: "1,240円".</summary>

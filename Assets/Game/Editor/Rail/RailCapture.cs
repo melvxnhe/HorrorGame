@@ -76,7 +76,7 @@ namespace Game.EditorTools
                 {
                     string file = group.Key + "_" + s.name + "_" + W + "x" + H;
                     if (only != null && !file.Contains(only)) continue;
-                    if (!string.IsNullOrEmpty(s.clock)) PoseClock(s.clock);
+                    PoseClock(string.IsNullOrEmpty(s.clock) ? (night ? "23:30" : "18:50") : s.clock);    // boards show the timetable at this clock (review R1 flow #24)
                     string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
                     Directory.CreateDirectory(dir);
                     var pos = new Vector3(s.pos[0], s.pos[1], s.pos[2]); var rot = Quaternion.Euler(s.pitch, s.yaw, 0f);
@@ -109,6 +109,14 @@ namespace Game.EditorTools
             {
                 pt.Init();
                 if (step != null) for (int i = 0; i < 40; i++) step.Invoke(pt, new object[] { 0.05f });
+            }
+            var upd = typeof(DepartureBoard).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+            var next = typeof(DepartureBoard).GetField("nextCheck", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (var b in UnityEngine.Object.FindObjectsByType<DepartureBoard>(FindObjectsSortMode.None))
+            {
+                if (next != null) next.SetValue(b, float.MinValue);
+                if (upd != null) upd.Invoke(b, null);
+                if (b.text != null) b.text.ForceMeshUpdate();
             }
             Physics.SyncTransforms();
         }

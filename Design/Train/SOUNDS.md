@@ -82,8 +82,8 @@ logo, no company name, no ads, no business names (W§5a). All texts are real sta
 | `intercom` | 0.64 x 0.24 | 256 x 96 | no | インターホン Intercom (plate by the staff-window bell) |
 | `track_1` | 1.28 x 0.40 | 512 x 160 | yes | 1 番線, 大宮 方面, Track 1 for Omiya |
 | `track_2`, `track_3` | 1.28 x 0.40 | 512 x 160 | yes | 2 / 3 番線, 春日部・柏 方面, for Kasukabe, Kashiwa ([S §1] track use) |
-| `h_track_1` | 1.28 x 0.40 | 512 x 160 | yes | **provisional**: 1 番線 春日部・柏方面 (Higashi-Iwatsuki layout being checked by Helper 4, DECISIONS R-8) |
-| `h_track_2` | 1.28 x 0.40 | 512 x 160 | yes | **provisional**: 2 番線 大宮方面 |
+| `h_track_1` | 1.28 x 0.40 | 512 x 160 | yes | 1 番線 岩槻・大宮方面 (research higashi_iwatsuki.md §1/§3; review R1 flow #8) |
+| `h_track_2` | 1.28 x 0.40 | 512 x 160 | yes | 2 番線 春日部・柏方面 |
 | `stairs_to_tracks` | 2.56 x 0.40 | 1024 x 160 | yes | concourse sign: ← 1 のりば 大宮方面 / 2 3 のりば 春日部・柏方面 → (mirror the quad if the built layout is the other way round) |
 | `stairs_track_1`, `stairs_track_23` | 1.60 x 0.40 | 640 x 160 | yes | ↓ 1番線 大宮方面 / ↓ 2・3番線 春日部・柏方面 (one over each stairway) |
 | `fare_chart` | 2.40 x 1.20 | 1024 x 512 | yes | 運賃表 from 岩槻: line diagram of all 10 RailNames stations (TD-01 大宮 to TD-10 春日部), 現在地 at 岩槻, adult ticket fare large, IC fare below, child fares small (小 ticket / IC) |
@@ -115,7 +115,7 @@ The four fares confirmed by route search (大宮 210 / 209, 春日部 180 / 178,
 others follow the estimated bands (R-3). `signs.py` parses `RailNames.cs`, so a change of names or km there is picked up on
 the next run; a change of the fare bands must be copied into `ic_fare()` / `ticket_fare()`.
 
-Open points: `h_track_1` / `h_track_2` wait for the Higashi-Iwatsuki research (R-8); the left/right placement of
+Open points (resolved 2026-12-20: `h_track_1` / `h_track_2` follow the research); the left/right placement of
 `stairs_to_tracks` and the `_r` name-board variants depend on the built layout (Helper 1 / lead).
 
 ## Font

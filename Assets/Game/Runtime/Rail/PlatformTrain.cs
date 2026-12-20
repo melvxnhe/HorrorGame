@@ -155,16 +155,17 @@ namespace Game
         public Transform Car(int i) { return i >= 0 && i < cars.Length ? cars[i] : null; }
 
         /// <summary>Shows timetable run `run` already braking so that it stops in `secondsToStop` (the destination half of a ride).</summary>
-        public void ArriveWithPlayer(int run, float secondsToStop)
+        public bool ArriveWithPlayer(int run, float secondsToStop)
         {
             Init();
             int k = -1;
             for (int i = 0; i < stops.Count; i++) if (stops[i].run == run) { k = i; break; }
-            if (k < 0) { Debug.LogWarning("PlatformTrain track " + track + ": run " + run + " does not stop here"); return; }
+            if (k < 0) { Debug.LogWarning("PlatformTrain track " + track + ": run " + run + " does not stop here"); return false; }
             if (!timeInit) { tLocal = RailStation.Now; timeInit = true; }
             forced = k; forcedDelay = tLocal + secondsToStop - stops[k].arr;
             Select(true);
             Step(0f);
+            return cur == k;
         }
 
         /// <summary>Paused trains hold still (their timetable slips by the pause).</summary>
@@ -180,7 +181,7 @@ namespace Game
             double diff = now - tLocal;
             if (diff > Day * 0.5) diff -= Day; else if (diff < -Day * 0.5) diff += Day;   // the 04:00 wrap of service time
             if (Math.Abs(diff) > 1.0) { tLocal = now; wasJump = Math.Abs(diff) > 5.0; }
-            else { tLocal += dt; tLocal += (now - tLocal) * (1.0 - Math.Exp(-dt / 0.5)); }
+            else { tLocal += dt; tLocal += (diff - dt) * (1.0 - Math.Exp(-dt / 0.5)); }   // diff is wrapped (review R1 code #13)
             if (paused && cur >= 0) AddDelay(dt);
 
             Select(wasJump);
@@ -369,7 +370,7 @@ namespace Game
                 SpeakerSound("approach_chime", 0.8f);
                 if (PlayerOnPlatforms())
                 {
-                    string ja = "まもなく、" + track + "番線に、" + RailNames.TypeJa(s.type) + "、" + RailNames.DestJa(s.dest) + "行きが参ります。危ないですから黄色い線の内側までお下がりください。";
+                    string ja = "まもなく、" + track + "番線に、" + RailNames.TypeAnnounceJa(s.type) + "、" + RailNames.DestJa(s.dest) + "行きが参ります。危ないですから黄色い線の内側までお下がりください。";
                     string en = "The " + RailNames.TypeEn(s.type).ToLowerInvariant() + " train for " + RailNames.DestEn(s.dest) + " will soon arrive at track " + track + ". Please stand behind the yellow line.";
                     Subtitle(ja, en, 7f);
                 }

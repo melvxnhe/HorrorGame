@@ -1,0 +1,14 @@
+{
+  "scene": "evening",
+  "clock": 1120,
+  "unity": "6000.3.29f1",
+  "device": "Null Device",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "screen": "640x480",
+  "quality": 2,
+  "vsync": false,
+  "routes": [
+    {"route": "walk_route", "frames": 11374, "walkedM": 284.528, "stuckHops": 0, "meanFps": 59.803, "frameMs": {"mean": 16.722, "p50": 16.711, "p95": 16.785, "p99": 16.852, "max": 20.842}, "over16ms": 64.929, "over33ms": 0, "mainMs": 1.52, "gcBytesPerFrame": 15.095, "gcMax": 72620, "gcFrames": 299, "drawCalls": 0, "drawCallsMax": 0, "townLifeMs": {"mean": 0.174, "max": 7.826, "Traffic": [0.138, 1.172], "Trains": [0.008, 0.154], "Beats": [0.003, 1.443], "Phone": [0.025, 7.682]}},
+    {"route": "walk_route_2", "frames": 7811, "walkedM": 195.203, "stuckHops": 0, "meanFps": 59.807, "frameMs": {"mean": 16.72, "p50": 16.706, "p95": 16.782, "p99": 16.877, "max": 21.256}, "over16ms": 58.968, "over33ms": 0, "mainMs": 1.285, "gcBytesPerFrame": 2.536, "gcMax": 3040, "gcFrames": 205, "drawCalls": 0, "drawCallsMax": 0, "townLifeMs": {"mean": 0.124, "max": 0.587, "Traffic": [0.089, 0.555], "Trains": [0.014, 0.409], "Beats": [0.002, 0.101], "Phone": [0.019, 0.267]}}
+  ]
+}

@@ -521,9 +521,9 @@ def build(out):
     sign_track(out, "track_2", 2, "春日部・柏", "Kasukabe, Kashiwa")
     sign_track(out, "track_3", 3, "春日部・柏", "Kasukabe, Kashiwa")
     # Higashi-Iwatsuki: track 1 = 上り to Omiya (south), track 2 = 下り to Kasukabe / Kashiwa (north); research
-    # higashi_iwatsuki.md §1 (Wikipedia table, Tobu station map, OSM; DECISIONS R-8)
+    # higashi_iwatsuki.md §1 (Wikipedia table, Tobu station map, OSM)
     hnote = "Higashi-Iwatsuki (research higashi_iwatsuki.md §1): track 1 = Omiya, track 2 = Kasukabe / Kashiwa"
-    sign_track(out, "h_track_1", 1, "大宮", "Omiya", note=hnote)
+    sign_track(out, "h_track_1", 1, "岩槻・大宮", "Iwatsuki, Omiya", note=hnote)
     sign_track(out, "h_track_2", 2, "春日部・柏", "Kasukabe, Kashiwa", note=hnote)
 
     sign_stairs_to_tracks(out)

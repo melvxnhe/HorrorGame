@@ -76,6 +76,24 @@ namespace Game
         public static Station Get(string id) { int i = IndexOf(id); return i >= 0 ? Line[i] : Line[5]; }
         public static bool IsBuilt(string id) { int i = IndexOf(id); return i >= 0 && Line[i].built; }
 
+        /// <summary>Does a train of this type stop here? Locals stop everywhere; 急行 / 区間急行 stop only at Omiya, Iwatsuki and Kasukabe
+        /// between Omiya and Kasukabe (research station_and_line.md section 3; review R1 flow #6).</summary>
+        public static bool StopsAt(string type, string id)
+        {
+            if (string.IsNullOrEmpty(type) || type == "local") return true;
+            return id == "omiya" || id == Iwatsuki || id == "kasukabe";
+        }
+        /// <summary>The type name as announced (Tobu calls a local 各駅停車 in announcements; the boards keep 普通; review R1 flow #7).</summary>
+        public static string TypeAnnounceJa(string type) { return type == "section_rapid" || type == "rapid" ? TypeJa(type) : "各駅停車"; }
+
+        /// <summary>The next station where run type <paramref name="type"/> stops, after <paramref name="id"/> in a direction. Null at the line end.</summary>
+        public static string NextStop(string id, int dir, string type)
+        {
+            string s = Next(id, dir);
+            while (s != null && !StopsAt(type, s)) s = Next(s, dir);
+            return s;
+        }
+
         /// <summary>The next station from <paramref name="id"/> in a direction (0 = east, towards Kasukabe; 1 = west, towards Omiya). Null at the line end.</summary>
         public static string Next(string id, int dir)
         {

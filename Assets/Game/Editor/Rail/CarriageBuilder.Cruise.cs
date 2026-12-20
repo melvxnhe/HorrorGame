@@ -27,7 +27,10 @@ namespace Game.EditorTools
         public const float AreaIntensity = 0.2f;                // CLAUDE.md: baked area lights intensity 0.2
         public static readonly Vector2 AreaSize = new Vector2(1.72f, 1.2f);   // CLAUDE.md: 1.2 x 0.75-1.72 m
         public const int AreaCount = 8;
-        public const float MixedRange = 4.6f, MixedIntensity = 1f;
+        public const float MixedRange = 4.6f;
+        // DECISIONS R-17: the white, closed car with 8 baked panels read 69 (evening) / 77 (night, gain x2.0) mean luma at intensity 1;
+        // the two Mixed lamps are turned down, the night one by the gain ratio 1.3 / 2.0 on top.
+        public const float MixedIntensityEvening = 0.45f, MixedIntensityNight = 0.45f * 0.65f;
         public static readonly Color SceneryEmissionEvening = new Color(0.85f, 0.85f, 0.85f), SceneryEmissionNight = Color.white;
 
         public static GameObject BuildCruiseSet(Transform parent, bool night, List<string> log)
@@ -373,7 +376,7 @@ namespace Game.EditorTools
                 var l = g.AddComponent<Light>();
                 l.type = LightType.Point;
                 l.color = IwWorldConfig.CoolLamp;
-                l.intensity = MixedIntensity;
+                l.intensity = night ? MixedIntensityNight : MixedIntensityEvening;
                 l.range = MixedRange;
                 l.shadows = LightShadows.Soft;
                 l.lightmapBakeType = LightmapBakeType.Mixed;

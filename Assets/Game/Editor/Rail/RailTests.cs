@@ -190,7 +190,23 @@ namespace Game.EditorTools
             Check("bench wait jumps to 60 s before the next arrival", ok || (double.IsNaN(t) && !over), double.IsNaN(t) ? "too soon" : RailTimetable.Hhmm(t));
             double end = Math.Max(tt.Last(RailNames.Iwatsuki, 0).arr, tt.Last(RailNames.Iwatsuki, 1).arr) + 10;
             t = BenchWait.SkipTarget(tt, RailNames.Iwatsuki, end, 60, 30, out over);
-            Check("bench wait after the last train: service over", double.IsNaN(t) && over, RailTimetable.Hhmm(end));
+            double firstArr = Math.Min(tt.First(RailNames.Iwatsuki, 0).arr, tt.First(RailNames.Iwatsuki, 1).arr);
+            Check("bench wait after the last train: skips to the first train of the next day", over && !double.IsNaN(t) && Math.Abs(t + 60 - (firstArr + RailTimetable.Day)) < 1.0,
+                  RailTimetable.Hhmm(end) + " -> " + (double.IsNaN(t) ? "NaN" : RailTimetable.Hhmm(t)));
+            // platform tracks (review R1 flow #4): P1 serves 1, the island 2 and 3; Higashi's island 1 and 2
+            string pt1 = string.Join(",", RailStation.PlatformTracksAt(RailNames.Iwatsuki, RailLayout.Track1Z - 2.5f));
+            string pti = string.Join(",", RailStation.PlatformTracksAt(RailNames.Iwatsuki, (RailLayout.Track2Z + RailLayout.Track3Z) * 0.5f));
+            string pth = string.Join(",", RailStation.PlatformTracksAt(RailNames.Higashi, 0f));
+            Check("bench platform tracks: P1 1, island 2,3, Higashi 1,2", pt1 == "1" && pti == "2,3" && pth == "1,2", pt1 + " / " + pti + " / " + pth);
+            RailTimetable.Stop nx;
+            double ti = BenchWait.SkipTarget(tt, RailNames.Iwatsuki, new[] { 2, 3 }, now, 60, 30, out over, out nx);
+            Check("bench on the island waits for an eastbound train", !double.IsNaN(ti) && nx.dir == 0, double.IsNaN(ti) ? "NaN" : RailTimetable.Hhmm(nx.dep) + " dir " + nx.dir);
+            // expresses pass Higashi-Iwatsuki (review R1 flow #6)
+            int passing = 0, rapid = 0;
+            for (int i = 0; i < tt.Runs.Count; i++) if (tt.Runs[i].type != "local") { rapid++; if (!tt.At(i, RailNames.Higashi).valid && tt.At(i, RailNames.Iwatsuki).valid) passing++; }
+            Check("section expresses stop at Iwatsuki and pass Higashi-Iwatsuki", rapid > 0 && passing == rapid, passing + " of " + rapid);
+            Check("next stop of a section express eastbound from Iwatsuki is Kasukabe", RailNames.NextStop(RailNames.Iwatsuki, 0, "section_rapid") == "kasukabe", RailNames.NextStop(RailNames.Iwatsuki, 0, "section_rapid"));
+            Check("taxi fare Higashi -> Iwatsuki 1,300 yen", TaxiStand.Fare == 1300, TaxiStand.Fare.ToString());
         }
 
         static void Facing()

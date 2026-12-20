@@ -204545,6 +204545,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1976214367}
   - component: {fileID: 1976214368}
+  - component: {fileID: 1976214369}
   m_Layer: 0
   m_Name: TaxiPole
   m_TagString: Untagged
@@ -204588,6 +204589,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.29999924, y: 2.5, z: 0.30000305}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1976214369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1976214366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d55f55f5e5b0f9658ba2a37a6c19dad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Game.TaxiStand
+  verb: Use
+  holdToUse: 0
+  interactable: 1
+  lockedPrompt: Locked
 --- !u!1 &1976922936
 GameObject:
   m_ObjectHideFlags: 0

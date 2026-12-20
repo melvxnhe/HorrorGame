@@ -18,6 +18,13 @@ namespace Game
         public override void Interact(Interactor who)
         {
             string st = StationId;
+            if (IcCard.Inside && paidSide && IcCard.Rail.rideKm > 0.01f)
+            {
+                // rode out and back: the fare is owed, the gate takes it (R-5; review R1 code #6)
+                Hud("You rode a train, so the fare is " + IcCard.FareTo(st) + " yen. Touch your card at the exit gate"
+                    + (IcCard.Shortfall(st) > 0 ? " after paying the difference at the fare adjustment machine." : "."));
+                return;
+            }
             if (IcCard.Inside && IcCard.Rail.inStation == st && paidSide)
             {
                 IcCard.CancelEntry(st);
@@ -36,8 +43,8 @@ namespace Game
             if (IcCard.Inside && !paidSide)
             {
                 // a card still marked inside while the player is outside (an old save, a scene change): the staff clear it
-                IcCard.CancelEntry(IcCard.Rail.inStation);
-                Hud("The staff clear the old entry on your card.");
+                int taken = IcCard.SettleWithoutGate();
+                Hud(taken > 0 ? "The staff settle the old entry on your card (" + taken + " yen)." : "The staff clear the old entry on your card.");
                 Raise("use");
                 return;
             }
