@@ -62,16 +62,29 @@ def mark(d, cx, cy, r, ring, fill):
     d.arc((cx - r * 0.8, cy + r * 0.1, cx + r * 0.8, cy + r * 1.3), 200, 340, fill=ring, width=max(2, r // 10))
 
 
+ROOF_FACE_V = (0.28, 0.985)     # v range of one sign face (the band below v 0.258 is the dark base)
+ROOF_ASPECT = 0.42 / 0.145      # width / height of the lit face on the model (taxi_build.py roof sign)
+
+
 def roof():
-    """Two faces side by side (u 0-0.5 front, 0.5-1 back), the band at the bottom (v 0-0.25) is the dark base."""
+    """Two faces side by side (u 0-0.5 front, 0.5-1 back), the band at the bottom (v 0-0.25) is the dark base.
+    Fix (taxi artist, 2026-12-20): each face is drawn at the sign's real aspect (about 2.9 : 1, wide and low) and then squeezed
+    into its 512 x 730 px half, so the text reads unstretched on the model (it was drawn portrait and came out 3.5x too wide)."""
     img = Image.new("RGB", (N, N), (250, 246, 232))
     d = ImageDraw.Draw(img)
+    fh = int(round((1.0 - ROOF_FACE_V[0]) * N)) - int(round((1.0 - ROOF_FACE_V[1]) * N))
+    y_top = int(round((1.0 - ROOF_FACE_V[1]) * N))
+    H = 400
+    W = int(H * ROOF_ASPECT)
+    face = Image.new("RGB", (W, H), (250, 246, 232))
+    fd = ImageDraw.Draw(face)
+    fd.rounded_rectangle((8, 8, W - 8, H - 8), radius=70, fill=(252, 249, 238), outline=INDIGO, width=12)
+    text_fit(fd, (60, 26, W - 60, 262), "タクシー", INDIGO, 230)
+    mark(fd, W // 2 - 250, 318, 44, GOLD, GOLD)
+    text_fit(fd, (W // 2 - 190, 276, W // 2 + 300, 372), COMPANY, INDIGO, 80)
+    face = face.resize((N // 2, fh), Image.LANCZOS)
     for k in range(2):
-        x0 = k * N // 2
-        d.rounded_rectangle((x0 + 18, 30, x0 + N // 2 - 18, 700), radius=60, fill=(252, 249, 238), outline=INDIGO, width=10)
-        text_fit(d, (x0 + 50, 70, x0 + N // 2 - 50, 380), "タクシー", INDIGO, 170)
-        mark(d, x0 + 96, 520, 56, GOLD, GOLD)
-        text_fit(d, (x0 + 170, 440, x0 + N // 2 - 40, 600), COMPANY, INDIGO, 90)
+        img.paste(face, (k * N // 2, y_top))
     d.rectangle((0, 760, N, N), fill=(30, 30, 34))
     save("TaxiRoof", img)
     em = img.point(lambda v: int(v * 0.85))

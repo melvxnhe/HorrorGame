@@ -79,7 +79,8 @@ namespace Iwatsuki
         public static int FareFor(IwTaxiTariffTable t, double dayMetres)
         {
             if (dayMetres <= t.startMetres) return t.startYen;
-            int steps = (int)Math.Floor((dayMetres - t.startMetres) / t.stepMetres) + 1;
+            // the meter jumps the moment a distance is passed: 600 for (1027, 1240] m, 700 for (1240, 1453] m, ...
+            int steps = (int)Math.Ceiling((dayMetres - t.startMetres) / t.stepMetres);
             return t.startYen + steps * t.stepYen;
         }
     }

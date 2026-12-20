@@ -1,0 +1,836 @@
+{
+ "IW_Bus_Bag": {
+  "albedo": null,
+  "color": [
+   0.45,
+   0.3,
+   0.2
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ButtonHousing": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.82,
+   0.22
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_CeilingLamp": {
+  "albedo": null,
+  "color": [
+   0.96,
+   0.96,
+   0.93
+  ],
+  "cutout": false,
+  "emission": [
+   0.8,
+   0.82,
+   0.8
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothBeige": {
+  "albedo": null,
+  "color": [
+   0.78,
+   0.7,
+   0.57
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothDenim": {
+  "albedo": null,
+  "color": [
+   0.25,
+   0.32,
+   0.45
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothGrey": {
+  "albedo": null,
+  "color": [
+   0.34,
+   0.35,
+   0.37
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothNavy": {
+  "albedo": null,
+  "color": [
+   0.14,
+   0.17,
+   0.28
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothSage": {
+  "albedo": null,
+  "color": [
+   0.52,
+   0.6,
+   0.48
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_ClothWhite": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.88,
+   0.86
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Dash": {
+  "albedo": null,
+  "color": [
+   0.12,
+   0.12,
+   0.13
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_DestSign": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusDest/Transit_BusDest_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_BusDest/Transit_BusDest_Color.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_FareBox": {
+  "albedo": null,
+  "color": [
+   0.3,
+   0.33,
+   0.36
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Floor": {
+  "albedo": null,
+  "color": [
+   0.33,
+   0.35,
+   0.37
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Frame": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.56,
+   0.58
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.6,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Glass": {
+  "albedo": null,
+  "color": [
+   0.15,
+   0.18,
+   0.19
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.95,
+  "tiling": [
+   1.0,
+   1.0
+  ],
+  "transparent": 0.4
+ },
+ "IW_Bus_Glove": {
+  "albedo": null,
+  "color": [
+   0.93,
+   0.93,
+   0.91
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Hair": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.04,
+   0.035
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_HairGrey": {
+  "albedo": null,
+  "color": [
+   0.58,
+   0.57,
+   0.55
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Headliner": {
+  "albedo": null,
+  "color": [
+   0.88,
+   0.87,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_IntWall": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.79,
+   0.75
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_InteriorDecal": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusInterior/Transit_BusInterior_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Livery": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusLivery/Transit_BusLivery_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Mirror": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.82,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 1.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.95,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_NextStop": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusDest/Transit_BusDest_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_BusDest/Transit_BusDest_Color.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_PaintCream": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
+  "color": [
+   0.88,
+   0.84,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.72,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_PaintOrange": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
+  "color": [
+   0.91,
+   0.588,
+   0.118
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.72,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_PaintTeal": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
+  "color": [
+   0.0,
+   0.455,
+   0.424
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.72,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Phone": {
+  "albedo": null,
+  "color": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.8,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Pole": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.72,
+   0.08
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.65,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Roof": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
+  "color": [
+   0.74,
+   0.75,
+   0.73
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_SeatPriority": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusMoquette/Transit_BusMoquette_Color.png",
+  "color": [
+   0.95,
+   0.46,
+   0.36
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   2.5,
+   2.5
+  ]
+ },
+ "IW_Bus_SeatShell": {
+  "albedo": null,
+  "color": [
+   0.5,
+   0.51,
+   0.52
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_SeatStd": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_BusMoquette/Transit_BusMoquette_Color.png",
+  "color": [
+   0.3,
+   0.46,
+   0.66
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   2.5,
+   2.5
+  ]
+ },
+ "IW_Bus_Shoe": {
+  "albedo": null,
+  "color": [
+   0.08,
+   0.08,
+   0.08
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_SkinA": {
+  "albedo": null,
+  "color": [
+   0.74,
+   0.58,
+   0.47
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_SkinB": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.5,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_StepEdge": {
+  "albedo": null,
+  "color": [
+   0.92,
+   0.74,
+   0.1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_StopButton": {
+  "albedo": null,
+  "color": [
+   0.42,
+   0.22,
+   0.55
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_StopButton_Lit": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.4,
+   0.25
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.32,
+   0.14
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.7,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Strap": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.86,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.4,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_Trim": {
+  "albedo": null,
+  "color": [
+   0.035,
+   0.035,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_UniformNavy": {
+  "albedo": null,
+  "color": [
+   0.1,
+   0.12,
+   0.2
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Bus_UniformShirt": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.76,
+   0.88
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.2,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ }
+}
