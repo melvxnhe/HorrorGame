@@ -7,6 +7,7 @@
   {
    "id": "cafe",
    "name_ja": "よたか珈琲店",
+   "name_en": "Yotaka Coffee",
    "gloss": "Work",
    "symbol": "cafe",
    "x": 234.71,
@@ -19,6 +20,7 @@
   {
    "id": "home",
    "name_ja": "",
+   "name_en": "",
    "gloss": "Home",
    "symbol": "home",
    "x": 30.04,
@@ -31,6 +33,7 @@
   {
    "id": "station",
    "name_ja": "岩槻駅",
+   "name_en": "Iwatsuki Station",
    "gloss": "Station",
    "symbol": "station",
    "x": -235.65,
@@ -43,6 +46,7 @@
   {
    "id": "shrine",
    "name_ja": "愛宕神社",
+   "name_en": "Atago Shrine",
    "gloss": "",
    "symbol": "shrine",
    "x": 15.44,
@@ -55,6 +59,7 @@
   {
    "id": "museum",
    "name_ja": "岩槻人形博物館",
+   "name_en": "Iwatsuki Ningyo Museum",
    "gloss": "",
    "symbol": "museum",
    "x": 395.08,
@@ -67,6 +72,7 @@
   {
    "id": "bell",
    "name_ja": "時の鐘",
+   "name_en": "Toki no Kane Bell Tower",
    "gloss": "",
    "symbol": "bell",
    "x": 539.0,
@@ -79,6 +85,7 @@
   {
    "id": "konbini",
    "name_ja": "ともしびマート",
+   "name_en": "Tomoshibi Mart",
    "gloss": "",
    "symbol": "store",
    "x": 10.78,

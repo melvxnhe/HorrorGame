@@ -172,7 +172,7 @@ namespace Game.EditorTools
             Check("route: A* P0 -> café found", len > 0f && path.Count >= 2, len.ToString("0.0") + " m, " + path.Count + " points");
             Check("route: within 10 % of the walk along Route 122", len > 0f && Mathf.Abs(len - reference) / reference < 0.10f, len.ToString("0.0") + " m vs " + reference.ToString("0.0") + " m");
             Check("route: polyline length matches", len > 0f && Mathf.Abs(RouteGuide.Length(path) - len) < 0.5f, RouteGuide.Length(path).ToString("0.0"));
-            Check("route: remaining text", RouteGuide.RemainingText(240f) == "残り 240 m · 徒歩 3分", RouteGuide.RemainingText(240f));
+            Check("route: remaining text", RouteGuide.RemainingText(240f) == "240 m · 3 min walk", RouteGuide.RemainingText(240f));
             string turn = RouteGuide.NextTurn(path, kinds, 0f, cafe.Label);
             Check("route: next-turn text in English", !string.IsNullOrEmpty(turn), turn);
             // a second call reuses the buffers and gives the same answer
