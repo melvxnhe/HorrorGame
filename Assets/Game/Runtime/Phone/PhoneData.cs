@@ -77,6 +77,8 @@ namespace Game
     public class PlaceDef
     {
         public string id, name_ja = "", gloss = "", symbol = "", note = "";
+        /// <summary>English name (taxi destination list and receipt, Design/Transit 10.4 / 10.5); optional: older files read "".</summary>
+        public string name_en = "";
         public float x, z, routeX, routeZ;
         public bool routable = true;
         public Vector2 Pos { get { return new Vector2(x, z); } }

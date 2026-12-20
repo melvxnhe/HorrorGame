@@ -85,9 +85,16 @@ namespace Game
             return null;
         }
 
+        /// <summary>Interactables were added at run time to colliders that may already be cached as "nothing" (the taxi and bus
+        /// hotspots on pooled traffic bodies, Design/Transit RUNTIME_CONTRACT "Game side"): every Interactor drops its cache once.</summary>
+        public static void InvalidateLookups() { lookupRevision++; }
+        static int lookupRevision;
+        int seenRevision;
+
         Interactable Lookup(Collider c)
         {
             Interactable it;
+            if (seenRevision != lookupRevision) { seenRevision = lookupRevision; lookup.Clear(); }
             if (!lookup.TryGetValue(c, out it)) { it = c.GetComponentInParent<Interactable>(); lookup[c] = it; }
             return it;
         }

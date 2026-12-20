@@ -234,6 +234,9 @@ namespace Iwatsuki
         readonly bool[] carTrap;
         /// <summary>No vehicle starts on a lane that only leads to the closure; no full-size car on a lane it could not leave (TL-31).</summary>
         public bool BadStart(int seg, VType t) { return (deadEnd[seg] && !deadLot[seg]) || (!DefaultSpec(t).kei && carTrap[seg]); }
+        /// <summary>BadStart for a ride (IwTrafficSystem.RequestRide): a ride whose owner removes the vehicle itself after its last stop
+        /// (IwRideRequest.ownerRemoves, the community bus) may start on a car-trap lane; never on a lane that only leads to the closure.</summary>
+        public bool BadRideStart(int seg, VType t, bool ownerRemoves) { return ownerRemoves ? deadEnd[seg] && !deadLot[seg] : BadStart(seg, t); }
 
         /// <summary>Dead-end lanes that have a lot along them or beyond (TL-31).</summary>
         readonly bool[] deadLot;

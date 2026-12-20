@@ -36,7 +36,7 @@ namespace Game
         /// <summary>Opens the list with `n` rows from `texts` (constant strings); pick(index) on a choice, pick(-1) on Back.</summary>
         public void Open(string heading, string[] texts, int n, Action<int> pick)
         {
-            count = Mathf.Clamp(n, 0, Mathf.Min(MaxRows, rows.Length));
+            count = Mathf.Clamp(n, 0, Mathf.Min(Mathf.Min(MaxRows, rows.Length), texts != null ? texts.Length : 0));
             onPick = pick;
             if (title != null) title.text = heading;
             for (int i = 0; i < rows.Length; i++)

@@ -747,7 +747,7 @@ namespace Iwatsuki
                 for (int k = 0; k < graph.SegCount; k++)
                 {
                     var g = graph.segs[k];
-                    if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadStart(k, req.type)) continue;
+                    if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadRideStart(k, req.type, req.ownerRemoves)) continue;
                     for (float s = 4f; s < g.length - 4f; s += 20f)
                     {
                         int h = 0; Vector3 pos, dir;

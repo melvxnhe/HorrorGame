@@ -94,6 +94,12 @@ namespace Iwatsuki.EditorTools
                 bool fare = Mathf.Abs(StZ(t.digits[0])) < 1e-6f && Mathf.Abs(StZ(t.digits[1]) - 3f / 13f) < 1e-5f && Mathf.Abs(StZ(t.digits[3]) - 1f / 13f) < 1e-5f && Mathf.Abs(StZ(t.digits[4]) - 12f / 13f) < 1e-5f;
                 t.SetFare(-1); fare &= t.digits.All(d => Mathf.Abs(StZ(d) - 12f / 13f) < 1e-5f);
                 Check("taxi rig: meter shows 1230 (ones right, blank cells to the left) and -1 = blank", fare, "ok");
+                // the setters run every frame while hired (meter, door motor): no allocation
+                for (int i = 0; i < 20; i++) { t.SetFare(500 + i * 100); t.SetDoor(i / 20f); t.SetSign((IwTaxiSign)(i % 5)); }
+                long ta0 = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 5000; i++) { t.SetFare(500 + (i % 400) * 100); t.SetDoor((i % 60) / 59f); t.SetSign((IwTaxiSign)(i % 5)); }
+                long ta1 = GC.GetAllocatedBytesForCurrentThread();
+                Check("taxi rig: 0 bytes allocated over 5000 SetFare / SetDoor / SetSign calls", ta1 - ta0 == 0, (ta1 - ta0) + " B");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
@@ -164,6 +170,11 @@ namespace Iwatsuki.EditorTools
                 bool figs = b.passengers[0].activeSelf && b.passengers[1].activeSelf && !b.passengers[2].activeSelf && b.SeatTaken(b.passengerSeat[0]) && !b.SeatTaken(b.passengerSeat[2]);
                 b.SetPassengers(0); figs &= b.passengers.All(p => !p.activeSelf) && b.FreeSeat() == b.seats[0];
                 Check("bus rig: passengers 2 shows two figures (their seats taken), 0 none", figs, "ok");
+                for (int i = 0; i < 20; i++) { b.SetDoors(i / 20f, i / 20f); b.SetKneel(i / 20f); b.SetNextStop(3 + i % 5); b.SetDestination(i % 3); b.SetStopLamps(i % 2 == 0); b.SetPassengers(i % 4); }
+                long ba0 = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 5000; i++) { b.SetDoors((i % 50) / 49f, (i % 70) / 69f); b.SetKneel((i % 30) / 29f); b.SetNextStop(3 + i % 5); b.SetDestination(i % 3); b.SetStopLamps(i % 2 == 0); b.SetPassengers(i % 4); }
+                long ba1 = GC.GetAllocatedBytesForCurrentThread();
+                Check("bus rig: 0 bytes allocated over 5000 frames of SetDoors / SetKneel / signs / lamps / passengers", ba1 - ba0 == 0, (ba1 - ba0) + " B");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
@@ -387,7 +398,7 @@ namespace Iwatsuki.EditorTools
                     for (int i = 0; i < 2; i++)
                     {
                         float m = mins[i];
-                        bool within = t.arrive[i] >= 0f && t.arrive[i] <= m + 0.5f && t.arrive[i] >= m - 1.5f;
+                        bool within = t.arrive[i] >= 0f && t.arrive[i] <= m + 0.5f && t.arrive[i] >= m - 0.5f;   // within 30 s either side
                         bool notEarly = t.depart[i] >= m;
                         bool dwell = t.depart[i] - t.arrive[i] >= s.minDwell / 60f - 1e-4f;
                         Check(name + ": at " + s.CorePole(dir, i).stopId + " (" + IwTownClock.Format(m) + ") within 30 s of its minute, leaves at or after it, dwell >= 20 s",
@@ -438,7 +449,7 @@ namespace Iwatsuki.EditorTools
                 s.SetClockForTests(18 * 60 + 15);
                 for (int i = 0; i < 90f / Dt && s.ActiveCount == 0; i++) s.StepForTests(Dt);
                 var lb = BusOfDir(s, 0);
-                Check("schedule: Friday 18:15 starts the last westbound run (museum 18:17) by itself, about 55 s before its minute", lb != null && lb.RunIndex == 6 && s.ActiveCount == 1,
+                Check("schedule: Friday 18:15 starts the last westbound run (museum 18:17) by itself, about " + F(s.leadSeconds) + " s before its minute", lb != null && lb.RunIndex == 6 && s.ActiveCount == 1,
                       lb != null ? "run " + lb.RunIndex + " at " + Clock(s.MinuteOfDay) : "none");
                 s.ClearForTests(); IwTrafficTests.ClearTraffic(sys);
                 IwCalendar.ForcedDayIndex = 1;      // Saturday 16 Aug 2025

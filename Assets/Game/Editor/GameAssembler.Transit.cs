@@ -74,6 +74,12 @@ namespace Game.EditorTools
                     && TransitMath.BusFare(true, IwBusTimetable.FromJson(bus.busTimetable.text)) == 178 && TransitMath.BusFare(false, IwBusTimetable.FromJson(bus.busTimetable.text)) == 180,
                     bus.busTimetable != null ? bus.busTimetable.name : "missing");
 
+            var map = c.root.GetComponentInChildren<MapApp>(true);
+            if (map == null) c.Warn("transit: no MapApp under GameRuntime (phone step): no \"Call a taxi\" button");
+            else c.Check("transit: Michishirube has the \"Call a taxi\" button under the place card, hidden until a destination is set (BUILD_PROMPT 10.3, answer 5)",
+                         map.taxiButton != null && map.taxiText != null && !map.taxiButton.gameObject.activeSelf && map.taxiText.text == MapApp.TaxiCall,
+                         map.taxiButton != null ? map.taxiText.text : "missing");
+
             c.Check("transit: CarPassenger on the player (seated state of the core)", c.player != null && c.player.GetComponent<CarPassenger>() != null, c.player != null ? c.player.name : "no player");
 
             // ---- the Iwatsuki side (built in parallel: WARN while missing, CHECK once present)

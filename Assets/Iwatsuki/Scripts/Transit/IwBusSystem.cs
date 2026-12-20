@@ -71,7 +71,7 @@ namespace Iwatsuki
         public AudioClip airBrake, kneelClip, doorOpen, doorClose, doorChime, stopChime, pullAway, idleLoop, indicator;
         public float fxGain = 1f, idleGain = 0.8f;
         [Header("Timing")]
-        [Tooltip("A run starts this long before its first pole minute (the bus needs about 15-30 s to its first pole and then waits).")] public float leadSeconds = 55f;
+        [Tooltip("A run starts this long before its first pole minute: the bus needs about 15-30 s to its first pole (RideApproach route metres), so it arrives within 30 s of the minute and holds until it (dwell >= minDwell).")] public float leadSeconds = 45f;
         [Tooltip("A run is skipped when less than this is left to its first pole minute.")] public float lateSeconds = 15f;
         public float minDwell = 20f, kneelSeconds = 1.2f, frontDoorSeconds = 1.4f, midDoorSeconds = 2.0f;
         [Tooltip("Spawn at least this far from the camera (BUILD_PROMPT answer 7: more than 60 m).")] public float spawnMin = 60f;
@@ -148,7 +148,7 @@ namespace Iwatsuki
             for (int i = 0; i < MaxBuses; i++)
             {
                 var b = new Bus { slot = i };
-                b.req = new IwRideRequest { type = IwTrafficSim.VType.Bus, bodyPrefab = null, spawnMin = spawnMin, id = "bus_" + i, stops = new IwRideStopDef[MaxCorePoles + 1] };
+                b.req = new IwRideRequest { type = IwTrafficSim.VType.Bus, bodyPrefab = null, spawnMin = spawnMin, ownerRemoves = true, id = "bus_" + i, stops = new IwRideStopDef[MaxCorePoles + 1] };
                 buses[i] = b;
             }
             fx = new AudioSource[MaxBuses]; idle = new AudioSource[MaxBuses]; idleLevel = new float[MaxBuses];
@@ -228,7 +228,7 @@ namespace Iwatsuki
             if (b == null || !b.active) return;
             if (!b.StopRequested) PlayChime(b);
             b.StopRequested = true;
-            if (b.Rig != null) b.Rig.SetStopLamps(true);
+            if (b.Rig != null) { b.Rig.SetStopLamps(true); b.Rig.SetNextStop(IwBusRig.RowStopping); }   // とまります at once
         }
 
         public void PlayChime(Bus b) { if (b != null && b.active) Play(b, stopChime); }
@@ -358,6 +358,7 @@ namespace Iwatsuki
             }
             if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], exit = true, id = "leave" };
             req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = spawnMin; req.cabinListener = false;
+            req.ownerRemoves = true;   // removed by Remove after the last pole: may start on the eastbound car-trap corridor (TL-31)
             var ride = traffic.RequestRide(req);
             if (ride == null) return false;
             b.Ride = ride; b.vrig = ride.Rig; b.Rig = ride.Rig != null ? ride.Rig.bus : null;
@@ -439,6 +440,7 @@ namespace Iwatsuki
                         bool first = !b.arrivedHere;
                         b.arrivedHere = true;
                         b.DoorsOpen = true; b.AtPole = b.runPoles[b.poleIdx];
+                        Pose(b);                                       // handlers of Arrived see the doors open and the bus kneeling
                         if (first)
                         {
                             b.StopRequested = false; if (b.Rig != null) b.Rig.SetStopLamps(false);
@@ -488,9 +490,11 @@ namespace Iwatsuki
                     if (r.RouteMetres - b.lastPoleMetres >= leaveMetres && CanRemove(f)) { Remove(b, f); return; }
                     break;
             }
-            if (b.Rig != null) { b.Rig.SetDoors(b.front, b.mid); b.Rig.SetKneel(b.kneel); }
+            Pose(b);
             Sound(b, f, dt);
         }
+
+        void Pose(Bus b) { if (b.Rig != null) { b.Rig.SetDoors(b.front, b.mid); b.Rig.SetKneel(b.kneel); } }
 
         void Enter(Bus b, int phase) { b.phase = phase; b.phaseT = 0f; }
 

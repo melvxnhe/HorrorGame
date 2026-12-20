@@ -90,6 +90,20 @@ namespace Game
             ClearPrompt();
         }
 
+        void Start() { AddHotspots(); }
+
+        /// <summary>Puts the bus hotspots on every bus body there is (the bus system's and the traffic pool's), so "Get on" works on the
+        /// first look (the Interactor caches what a collider carries). Scene start and every arrival; never per frame.</summary>
+        public int AddHotspots()
+        {
+            int n = 0;
+            var bs = IwBusSystem.Current;
+            if (bs != null) foreach (var r in bs.GetComponentsInChildren<IwBusRig>(true)) n += TransitHotspot.AddBus(r);
+            var ts = IwTrafficSystem.Current;
+            if (ts != null) foreach (var r in ts.GetComponentsInChildren<IwBusRig>(true)) n += TransitHotspot.AddBus(r);
+            return n;
+        }
+
         CarPassenger Passenger() { if (passenger == null) passenger = TransitCommon.Passenger(); return passenger; }
         void Say(string what) { var h = Changed; if (h != null) h(what); }
 
@@ -136,6 +150,7 @@ namespace Game
 
         void OnArrived(IwBusSystem.Bus b, IwBusStop pole)
         {
+            if (b != null && b.Rig != null && b.Rig.boardHotspot != null && b.Rig.boardHotspot.GetComponent<TransitHotspot>() == null) TransitHotspot.AddBus(b.Rig);
             if (b != bus || !Seated) return;
             if (pole != null && pole == b.LastCorePole)
             {
@@ -157,7 +172,7 @@ namespace Game
         {
             if (bus == null || r != bus.Ride) return;
             r.Ended -= onRideEnded;
-            if (Seated) { var pole = boardPole; PutDownAt(pole != null ? pole : bus.LastCorePole); }
+            if (Seated) { var pole = bus.AtPole != null ? bus.AtPole : bus.LastCorePole != null ? bus.LastCorePole : boardPole; PutDownAt(pole); }
             Clear();
             Say("ended");
         }
@@ -181,6 +196,7 @@ namespace Game
         void Clear()
         {
             if (bus != null && bus.Ride != null) bus.Ride.Ended -= onRideEnded;
+            if (bus != null && bus.Rig != null) bus.Rig.SetBodySolid(true);
             bus = null; seat = null; boardPole = null; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Idle; busy = false;
             var root = GameRoot.I; if (root != null) root.CarTransition = false;
@@ -248,6 +264,7 @@ namespace Game
             var s = b.Rig.Seats[i];
             if (!p.Board(b.Ride, s)) return false;
             TransitHotspot.AddBus(b.Rig);
+            b.Rig.SetBodySolid(false);                                             // the view ray reaches the IC reader and the buttons (IwBusRig.bodyCollider)
             bus = b; seat = s; boardPole = b.AtPole; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Seated;
             b.Ride.Ended += onRideEnded;

@@ -152,7 +152,7 @@ namespace Game
             if (r != seenRig[i])
             {
                 seenRig[i] = r;
-                seenTaxi[i] = r != null ? r.GetComponent<IwTaxiRig>() : null;
+                seenTaxi[i] = r == null ? null : (r.taxi != null ? r.taxi : r.GetComponent<IwTaxiRig>());
                 if (seenTaxi[i] != null) TransitHotspot.AddTaxi(seenTaxi[i]);
             }
             return seenTaxi[i];
@@ -258,7 +258,7 @@ namespace Game
             var pt = TransitMath.StopPoint(sys.graph, seg, s);
             var r = sys.RequestRide(MakeRequest("taxi_call", pt, "pickup", false));
             if (r == null) return false;
-            var t = r.Rig != null ? r.Rig.GetComponent<IwTaxiRig>() : null;
+            var t = r.Rig == null ? null : (r.Rig.taxi != null ? r.Rig.taxi : r.Rig.GetComponent<IwTaxiRig>());
             Begin(r, t, true);
             pickupPoint = pt;
             Say("requested");
@@ -362,7 +362,7 @@ namespace Game
 
         void ResetTaxiLook()
         {
-            if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); }
+            if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); rig.SetBodySolid(true); }
             if (sound != null) sound.StopTaxi();
             if (door > 0f) SetDoorTarget(0f);
         }
@@ -437,6 +437,7 @@ namespace Game
             door = doorTarget = 0f; if (doorRig != null) doorRig.SetDoor(0f);
             if (!ok) return false;
             phase = TaxiPhase.Choosing;
+            if (rig != null) rig.SetBodySolid(false);                              // the view ray reaches the seat-back pay screen (IwTaxiRig.bodyCollider)
             fromName = PlaceNameNear(rig != null ? rig.transform.position : p.transform.position);
             if (sound != null) sound.BeginTaxi(ride);
             Say("boarded");
@@ -475,7 +476,13 @@ namespace Game
             return n;
         }
 
-        static string NameOf(PlaceDef p) { return TransitMath.PlaceShortName(p.id) ?? p.Label; }
+        /// <summary>English place name: places.json name_en, else the short names of TransitMath, else the gloss, else the label.</summary>
+        public static string NameOf(PlaceDef p)
+        {
+            if (p == null) return "";
+            if (!string.IsNullOrEmpty(p.name_en)) return p.name_en;
+            return TransitMath.PlaceShortName(p.id) ?? (!string.IsNullOrEmpty(p.gloss) ? p.gloss : p.Label);
+        }
 
         void OpenMenu()
         {
@@ -627,7 +634,7 @@ namespace Game
             var r = ride;
             bool keepBusy = busy;                                                  // the fade-in still runs (AlightRoutine)
             Unhook(r);
-            if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); }
+            if (rig != null) { rig.SetSign(IwTaxiSign.Vacant); rig.SetFare(-1); rig.SetBodySolid(true); }
             Clear();
             busy = keepBusy;
             if (r != null) { r.Release(); r.End(); }

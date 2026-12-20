@@ -144,11 +144,14 @@ namespace Game
         /// <summary>Counts every one-shot played (tests).</summary>
         public int ShotCount { get; private set; }
         public TransitSound LastShot { get; private set; }
+        /// <summary>Counts the meter step beeps (tests: one per fare step, BUILD_PROMPT 10.4).</summary>
+        public int MeterBeeps { get; private set; }
 
         /// <summary>A one-shot from a world point (the part).</summary>
         public void Shot(TransitSound s, Vector3 at)
         {
             ShotCount++; LastShot = s;
+            if (s == TransitSound.TaxiMeterBeep) MeterBeeps++;
             var c = Clip(s);
             if (c == null || sShot == null) return;
             sShot.transform.position = at;

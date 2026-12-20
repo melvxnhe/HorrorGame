@@ -58,7 +58,7 @@ namespace Game
         {
             if (c == null) return null;
             var h = c.GetComponent<TransitHotspot>();
-            if (h == null) h = c.gameObject.AddComponent<TransitHotspot>();
+            if (h == null) { h = c.gameObject.AddComponent<TransitHotspot>(); Interactor.InvalidateLookups(); }
             h.kind = kind; h.taxi = taxi; h.bus = bus;
             return h;
         }
