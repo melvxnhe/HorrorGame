@@ -148,12 +148,23 @@ namespace Game.EditorTools
             var bc = edge.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(9f, 3f, 2.4f);   // across the 6 m road, 2.4 m deep
             var se = edge.AddComponent<StationEdge>(); se.target = RailNames.Iwatsuki; se.spawnId = "fromtown";
 
+            // No riding into the station (DECISIONS R-24, added when the travel PRs were combined): a bike or scooter that reaches the
+            // edge is braked and parked just outside by BikeRider, so the player walks in on foot and the vehicle waits in the town.
+            // The box covers the trigger plus 2.5 m on the town side and stops short of the "fromstation" arrival (4 m in).
+            var nz = new GameObject("NoRide_StationEdge");
+            nz.transform.SetParent(railRoot, false);
+            nz.transform.SetPositionAndRotation(new Vector3(TownEdgeCentre.x, y, TownEdgeCentre.z) + Quaternion.Euler(0f, TownRoadYaw, 0f) * new Vector3(0f, 0f, 1.25f),
+                Quaternion.Euler(0f, TownRoadYaw, 0f));
+            var zone = nz.AddComponent<NoRideZone>(); zone.kind = RideZoneKind.NoRide; zone.size = new Vector3(9f, 6f, 4.9f);
+
             float ya = GroundY(TownArrival);
             var arr = new GameObject("RailSpawn_fromstation");
             arr.transform.SetParent(railRoot, false);
             arr.transform.SetPositionAndRotation(new Vector3(TownArrival.x, ya, TownArrival.z), Quaternion.Euler(0f, TownRoadYaw, 0f));
             arr.AddComponent<RailSpawn>().id = "fromstation";
             c.Check("rail: town station edge on bd_station at the core edge (ground found)", !float.IsNaN(y) && !float.IsNaN(ya), "edge y " + y + ", arrival y " + ya);
+            c.Check("rail: no riding into the station edge, arrival outside the zone (R-24)",
+                zone.Contains(edge.transform.position) && !zone.Contains(arr.transform.position + Vector3.up * 0.5f), "zone at " + nz.transform.position);
             c.Log("rail: town edge to Iwatsuki station at " + edge.transform.position + ", arrival " + arr.transform.position);
         }
 
