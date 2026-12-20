@@ -122,11 +122,8 @@ namespace Game
 
         public static string FileBase(SaveKind kind, int slot) { return kind == SaveKind.Auto ? "auto_" + slot : "slot_" + slot; }
         public static string PathOf(SaveKind kind, int slot) { return Path.Combine(Dir, FileBase(kind, slot) + ".json"); }
-        public static string ScenePathOf(string sceneKey)
-        {
-            string n = sceneKey == "night" ? "Night" : sceneKey == "day" ? "Day" : "Evening";
-            return ScenePathPrefix + n + ".unity";
-        }
+        /// <summary>Scene file of a save's scene key (town or rail scene: GameScenes).</summary>
+        public static string ScenePathOf(string sceneKey) { return GameScenes.PathOf(sceneKey); }
 
         /// <summary>Reads a save; a missing or unreadable file falls back to its .bak; older versions are migrated. Null = nothing usable.</summary>
         public static SaveData ReadFile(string path)
@@ -168,6 +165,7 @@ namespace Game
             if (d.firedBeats == null) d.firedBeats = new List<string>();
             if (d.phone == null) d.phone = new PhoneSave();
             LiftPhone(d.phone);
+            IcCard.Lift(d);                    // rail section (train ride R1): old saves get the PASMO card and the placeholder money
             d.saveVersion = SaveData.CurrentVersion;
             return d;
         }
@@ -316,6 +314,7 @@ namespace Game
             d.saveVersion = SaveData.CurrentVersion;
             d.buildId = Application.version;
             if (d.phone != null) d.phone.version = PhoneSave.CurrentVersion;
+            IcCard.Lift(d);
             d.savedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             d.kind = kind; d.slot = slot;
             d.placeName = placeName ?? "";

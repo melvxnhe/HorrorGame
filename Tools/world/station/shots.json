@@ -1,0 +1,13 @@
+[
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "plaza", "pos": [0, 1.6, -74], "yaw": 0, "pitch": -4},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "east_stairs", "pos": [1.5, 1.6, -52], "yaw": 0, "pitch": -18},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "passage_gates", "pos": [-3, 9.1, -3], "yaw": 90, "pitch": 2},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "ticket_machines", "pos": [1.5, 9.1, -9.4], "yaw": 90, "pitch": 6},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "paid_concourse", "pos": [8, 9.1, -1.5], "yaw": 90, "pitch": 4},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "p1_train", "pos": [-35, 2.7, -11.5], "yaw": 80, "pitch": 3, "clock": "19:00.75"},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "island_train", "pos": [-25, 2.7, 4.5], "yaw": 95, "pitch": 3, "clock": "19:02.25"},
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "island_empty", "pos": [40, 2.7, 3], "yaw": 270, "pitch": 2, "clock": "19:05"},
+ {"scene": "Iwatsuki_Station_Night", "set": "views", "name": "plaza", "pos": [0, 1.6, -74], "yaw": 0, "pitch": -4},
+ {"scene": "Iwatsuki_Station_Night", "set": "views", "name": "passage_gates", "pos": [-3, 9.1, -3], "yaw": 90, "pitch": 2},
+ {"scene": "Iwatsuki_Station_Night", "set": "views", "name": "island_empty", "pos": [40, 2.7, 3], "yaw": 270, "pitch": 2, "clock": "23:45"}
+]

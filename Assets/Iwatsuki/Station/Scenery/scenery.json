@@ -1,0 +1,107 @@
+{
+  "ground": {
+    "bands": [
+      {
+        "name": "far_l",
+        "row0": 128,
+        "rows": 128,
+        "z0": 12.0,
+        "z1": 80.0
+      },
+      {
+        "name": "far_r",
+        "row0": 384,
+        "rows": 128,
+        "z0": 12.0,
+        "z1": 80.0
+      },
+      {
+        "name": "near_l",
+        "row0": 0,
+        "rows": 128,
+        "z0": 1.6,
+        "z1": 12.0
+      },
+      {
+        "name": "near_r",
+        "row0": 256,
+        "rows": 128,
+        "z0": 1.6,
+        "z1": 12.0
+      }
+    ],
+    "evening": "scenery_ground_evening.png",
+    "heightPx": 512,
+    "id": "ground",
+    "metresPerTile": 32.0,
+    "night": "scenery_ground_night.png",
+    "otherTrackZ": 3.8,
+    "widthPx": 1024
+  },
+  "groundY": -0.2,
+  "layers": [
+    {
+      "alpha": false,
+      "evening": "scenery_far_evening.png",
+      "groundRow": 412.16,
+      "heightM": 40.0,
+      "heightPx": 512,
+      "id": "far",
+      "markers": [],
+      "metresPerTile": 320.0,
+      "night": "scenery_far_night.png",
+      "widthPx": 4096,
+      "y0": -8.0
+    },
+    {
+      "alpha": true,
+      "evening": "scenery_mid_evening.png",
+      "groundRow": 496.0,
+      "heightM": 25.6,
+      "heightPx": 512,
+      "id": "mid",
+      "markers": [],
+      "metresPerTile": 204.8,
+      "night": "scenery_mid_night.png",
+      "widthPx": 4096,
+      "y0": -1.0
+    },
+    {
+      "alpha": true,
+      "evening": "scenery_near_l_evening.png",
+      "groundRow": 502.4,
+      "heightM": 16.0,
+      "heightPx": 512,
+      "id": "near_l",
+      "markers": [
+        {
+          "name": "signal",
+          "u": 0.327215
+        }
+      ],
+      "metresPerTile": 128.0,
+      "night": "scenery_near_l_night.png",
+      "widthPx": 4096,
+      "y0": -0.5
+    },
+    {
+      "alpha": true,
+      "evening": "scenery_near_r_evening.png",
+      "groundRow": 502.4,
+      "heightM": 16.0,
+      "heightPx": 512,
+      "id": "near_r",
+      "markers": [
+        {
+          "name": "crossing",
+          "u": 0.563274
+        }
+      ],
+      "metresPerTile": 128.0,
+      "night": "scenery_near_r_night.png",
+      "widthPx": 4096,
+      "y0": -0.5
+    }
+  ],
+  "note": "written by Tools/world/station/scenery.py; read by CarriageBuilder (Assets/Game/Editor/Rail)"
+}

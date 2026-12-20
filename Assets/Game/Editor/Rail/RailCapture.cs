@@ -1,0 +1,155 @@
+// RailCapture.cs  -  batch captures of the rail scenes through the real look chain (method of IwWorldCapture: camera -> PPv2 ->
+// FtfRecipeLook into an exact-size RT, fixed clock frame 1000 with 3 warm-ups, PNG + sidecar JSON for Tools/look_check.py).
+// Views: Tools/world/station/shots.json, an array of {scene, set, name, pos [x,y,z], yaw, pitch, clock "HH:MM" (optional)}; scene is a
+// rail scene file name (e.g. "Iwatsuki_Station_Evening"). With a clock the game clock is set and every PlatformTrain is stepped to it,
+// so a timetabled train stands at the platform in the picture. Output: Captures/rail/<scene>/<set>/.
+// Entry: Game.EditorTools.RailCapture.CaptureBatch [-railRes 960x540] [-railOnly <substr>]
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using FtfLook.EditorTools;
+using Iwatsuki.EditorTools;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    public static class RailCapture
+    {
+        public const string ShotsPath = "Tools/world/station/shots.json";
+        public const string OutDir = "Captures/rail";
+        const int FinalFrame = 1000, Warmups = 3;
+        const float FinalTime = 1000f / 60f, Fov = 60f;
+
+        [Serializable] class ShotJ { public string scene, set, name, clock; public float[] pos; public float yaw, pitch; }
+        [Serializable] class ShotsJ { public ShotJ[] items; }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            return null;
+        }
+        static string F(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+
+        public static void CaptureBatch()
+        {
+            int code = 1;
+            try { code = Execute() ? 0 : 1; } catch (Exception e) { Debug.LogError("FTF-CAPTURE exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        static bool Execute()
+        {
+            int W = 960, H = 540;
+            var res = Arg("-railRes");
+            if (res != null) { var p = res.Split('x'); W = int.Parse(p[0]); H = int.Parse(p[1]); }
+            string only = Arg("-railOnly");
+            if (!File.Exists(ShotsPath)) { Debug.LogError("FTF-CAPTURE no " + ShotsPath); return false; }
+            var list = JsonUtility.FromJson<ShotsJ>("{\"items\":" + File.ReadAllText(ShotsPath) + "}");
+            string commit = IwEditorUtil.GitCommit();
+            int n = 0, bad = 0;
+            foreach (var group in list.items.Where(s => s != null && s.pos != null && s.pos.Length == 3).GroupBy(s => s.scene))
+            {
+                string path = RailScenes.Dir + "/" + group.Key + ".unity";
+                if (!File.Exists(path)) { Debug.LogWarning("FTF-CAPTURE scene missing: " + path); continue; }
+                bool night = group.Key.EndsWith("_Night", StringComparison.Ordinal);
+                EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                IwEditorUtil.BindLightingNow();
+                var lookCam = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
+                if (lookCam == null) { Debug.LogError("FTF-CAPTURE " + group.Key + ": no FtfLookCamera"); bad++; continue; }
+                var look = lookCam.GetComponent<FtfRecipeLook>(); var cam = lookCam.GetComponent<Camera>();
+                if (lookCam.look == null) lookCam.look = look;
+                for (var t = lookCam.transform; t != null; t = t.parent) t.gameObject.SetActive(true);
+                var state = night ? FtfRecipeLook.CameraState.WalkingDark : FtfRecipeLook.CameraState.WalkingLit;
+                var preset = AssetDatabase.LoadAssetAtPath<FtfLookPreset>(FtfLookAssetBuilder.PresetPath(state));
+                lookCam.Apply(preset);
+                cam.fieldOfView = Fov;
+                var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "RailCaptureRT", antiAliasing = 1 };
+                rt.Create();
+                foreach (var s in group)
+                {
+                    string file = group.Key + "_" + s.name + "_" + W + "x" + H;
+                    if (only != null && !file.Contains(only)) continue;
+                    if (!string.IsNullOrEmpty(s.clock)) PoseClock(s.clock);
+                    string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
+                    Directory.CreateDirectory(dir);
+                    var pos = new Vector3(s.pos[0], s.pos[1], s.pos[2]); var rot = Quaternion.Euler(s.pitch, s.yaw, 0f);
+                    cam.transform.SetPositionAndRotation(pos, rot);
+                    var tex = Render(cam, look, rt, W, H);
+                    double mean = MeanLuma(tex);
+                    File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
+                    File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
+                    UnityEngine.Object.DestroyImmediate(tex);
+                    n++; bool ok = mean > 0.05; if (!ok) bad++;
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean));
+                }
+                look.useFixedClock = false;
+                rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
+            }
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + OutDir);
+            return bad == 0 && n > 0;
+        }
+
+        /// <summary>Sets the game clock and steps every PlatformTrain to it (edit mode: their Update does not run).</summary>
+        static void PoseClock(string hhmm)
+        {
+            var p = hhmm.Split(':');
+            float minutes = int.Parse(p[0], CultureInfo.InvariantCulture) * 60 + float.Parse(p[1], CultureInfo.InvariantCulture);
+            GameState.Data.clockMinutes = minutes;
+            var step = typeof(PlatformTrain).GetMethod("Step", BindingFlags.Instance | BindingFlags.NonPublic);
+            var st = UnityEngine.Object.FindFirstObjectByType<RailStation>();
+            if (st != null) { var aw = typeof(RailStation).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic); if (aw != null) aw.Invoke(st, null); }
+            foreach (var pt in UnityEngine.Object.FindObjectsByType<PlatformTrain>(FindObjectsSortMode.None))
+            {
+                pt.Init();
+                if (step != null) for (int i = 0; i < 40; i++) step.Invoke(pt, new object[] { 0.05f });
+            }
+            Physics.SyncTransforms();
+        }
+
+        static Texture2D Render(Camera cam, FtfRecipeLook look, RenderTexture rt, int W, int H)
+        {
+            Texture2D tex = null;
+            for (int i = 0; i <= Warmups; i++)
+            {
+                bool last = i == Warmups;
+                look.SetFixedClock(last ? FinalFrame : FinalFrame - (Warmups + 1 - i), last ? FinalTime : FinalTime - (Warmups + 1 - i) / 60f);
+                cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+                if (last)
+                {
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+                    tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                    RenderTexture.active = prev;
+                }
+            }
+            return tex;
+        }
+
+        static double MeanLuma(Texture2D t)
+        {
+            var px = t.GetPixels32(); double s = 0;
+            for (int i = 0; i < px.Length; i++) s += 0.299 * px[i].r + 0.587 * px[i].g + 0.114 * px[i].b;
+            return s / px.Length;
+        }
+
+        static string Sidecar(string scene, bool night, FtfRecipeLook.CameraState state, int W, int H, string commit, double mean, Vector3 pos, Quaternion rot, ShotJ s)
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.Append("  \"scene\": \"" + scene + "\", \"timeOfDay\": \"" + (night ? "night" : "evening") + "\", \"cameraState\": \"" + state + "\",\n");
+            sb.Append("  \"resolution\": [" + W + ", " + H + "],\n");
+            sb.Append("  \"gitCommit\": \"" + commit + "\", \"capturedUtc\": \"" + DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") + "\",\n");
+            sb.Append("  \"camera\": {\"pos\": [" + F(pos.x) + ", " + F(pos.y) + ", " + F(pos.z) + "], \"euler\": [" + F(rot.eulerAngles.x) + ", " + F(rot.eulerAngles.y) + ", 0], \"fov\": " + F(Fov) + "},\n");
+            sb.Append("  \"skip\": [\"bleed\", \"luma\"],\n");
+            sb.Append("  \"notes\": \"rail view " + s.name + (string.IsNullOrEmpty(s.clock) ? "" : " at " + s.clock) + "; single view: no luma target, (b) skipped as in the street sets; fixed clock frame " + FinalFrame + "; mean luma " + F(mean) + "\"\n}\n");
+            return sb.ToString();
+        }
+    }
+}
