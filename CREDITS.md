@@ -203,6 +203,12 @@ Clips processed by `Tools/town_life/train_audio.py` into `Assets/Iwatsuki/Audio/
 | Train cars (two front types, middle car, pantograph car), crossing barrier with separate arm, train-direction arrows | own geometry, `Tools/world/trains/trains_build.py` (bpy) | this project | own work | `Assets/Iwatsuki/Art/Trains/` (no operator name, logo or number, W§5a) |
 | Weekday timetable of Iwatsuki station (times only, facts) | NAVITIME, Tobu Urban Park Line Iwatsuki, weekday timetable read 2026-12-14 | - | facts (departure / arrival minutes), not copied text | `Assets/Iwatsuki/Layout/iwatsuki_trains.json` via `Tools/world/trains/timetable.py` |
 
+## Audio (car rides, Phase CR)
+
+| Asset | Source | Author | Licence | Used for |
+|---|---|---|---|---|
+| Car_Engine_Idle, Car_Engine_Low, Car_Engine_Mid, Car_Road_Cabin, Car_Radio_Bed, Car_Window_Motor, Car_Door_Open, Car_Door_Close, Car_Belt_Click, Car_Belt_Release, Car_Radio_Click, Car_Glovebox, Car_Visor, Car_Navi_Chime, Car_Indicator_Tick, Car_Reverse_Beep (16 clips) | own synthesis, `Tools/car_audio/car_audio.py` (`/home/user/ftf_audio_work/venv/bin/python -I Tools/car_audio/car_audio.py`; seeded, deterministic, same bytes on every run); no external material, no ElevenLabs | this project | own work | `Assets/Game/Audio/Car/`: the kei-car cabin sounds played by `CarCabinAudio` (3-cylinder 660 cc engine loops, road rumble, radio placeholder bed with own chords and no melody, window motor, doors, belt, radio button, glove box, visor, a two-tone navi chime on an own interval, indicator relay, reverse buzzer) |
+
 ## Not used / forbidden
 
 - Anything from the Fears to Fathom games: game assets, code, logo, texts, extracted fonts (CLAUDE.md rule 5).

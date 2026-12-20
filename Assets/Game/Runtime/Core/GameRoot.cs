@@ -59,11 +59,18 @@ namespace Game
         public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
-        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone; } }
+        public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone && !(InCar && !CarPhoneAllowed) && !CarTransition; } }
         /// <summary>The player is on the bike (Design/Bike, BikeRider): the Interactor and the pockets are off (E gets off the bike).</summary>
         public bool Riding { get; set; }
         /// <summary>The bike is moving or the player is getting on / off (BK-5): the phone stays in the pocket. Tab brakes to a stop first.</summary>
         public bool RidePocketsPhone { get; set; }
+        /// <summary>The player sits in a car (Design/CarRides, CarPassenger): no saves, the Interactor sees only the cabin, the phone follows
+        /// the seat (CarPhoneAllowed).</summary>
+        public bool InCar { get; set; }
+        /// <summary>The seat lets the player use the phone (IwSeatAnchor.phoneAllowed; passengers: yes).</summary>
+        public bool CarPhoneAllowed { get; set; }
+        /// <summary>Getting in or out of a car (the fade): the phone stays down.</summary>
+        public bool CarTransition { get; set; }
         /// <summary>Set by the story while a beat must not be interrupted by the phone (RP R2). Reset by a load and by New Game.</summary>
         public bool PhoneLocked { get; set; }
         /// <summary>The world's dev console is open (development builds / GAME_DEV only, review C1-A #2): it is a UI modal for the game,

@@ -1,0 +1,406 @@
+{
+ "cabin": {
+  "hotspots": {
+   "Hotspot_Belt": {
+    "pos": [
+     -0.606,
+     1.11,
+     -0.199
+    ],
+    "size": [
+     0.08,
+     0.22,
+     0.1
+    ]
+   },
+   "Hotspot_DoorInside": {
+    "pos": [
+     -0.594,
+     0.92,
+     0.458
+    ],
+    "size": [
+     0.06,
+     0.1,
+     0.16
+    ]
+   },
+   "Hotspot_DoorOutside": {
+    "pos": [
+     -0.802,
+     0.915,
+     -0.092
+    ],
+    "size": [
+     0.1,
+     0.14,
+     0.25
+    ]
+   },
+   "Hotspot_GloveBox": {
+    "pos": [
+     -0.38,
+     0.748,
+     0.546
+    ],
+    "size": [
+     0.25,
+     0.15,
+     0.06
+    ]
+   },
+   "Hotspot_Radio": {
+    "pos": [
+     -0.075,
+     0.87,
+     0.512
+    ],
+    "size": [
+     0.08,
+     0.08,
+     0.06
+    ]
+   },
+   "Hotspot_Visor": {
+    "pos": [
+     -0.32,
+     1.625,
+     0.198
+    ],
+    "size": [
+     0.25,
+     0.14,
+     0.2
+    ]
+   },
+   "Hotspot_Window": {
+    "pos": [
+     -0.575,
+     0.82,
+     0.307
+    ],
+    "size": [
+     0.09,
+     0.06,
+     0.12
+    ]
+   }
+  },
+  "materials": {
+   "IW_Car_CabinDark": {
+    "color": [
+     0.085,
+     0.085,
+     0.09
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.15
+   },
+   "IW_Car_CabinDash": {
+    "color": [
+     0.055,
+     0.055,
+     0.06
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.25
+   },
+   "IW_Car_CabinTrim": {
+    "color": [
+     0.3,
+     0.29,
+     0.27
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.15
+   },
+   "IW_Car_Carpet": {
+    "color": [
+     0.05,
+     0.05,
+     0.052
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.02
+   },
+   "IW_Car_DashLight": {
+    "color": [
+     0.06,
+     0.065,
+     0.06
+    ],
+    "emissionOn": [
+     1.0,
+     0.62,
+     0.32
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.6
+   },
+   "IW_Car_Headliner": {
+    "color": [
+     0.44,
+     0.42,
+     0.39
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.05
+   },
+   "IW_Car_MirrorDark": {
+    "color": [
+     0.02,
+     0.022,
+     0.025
+    ],
+    "emissionOn": null,
+    "metallic": 0.6,
+    "smoothness": 0.95
+   },
+   "IW_Car_RoofLamp": {
+    "color": [
+     0.62,
+     0.6,
+     0.55
+    ],
+    "emissionOn": [
+     1.0,
+     0.86,
+     0.62
+    ],
+    "metallic": 0.0,
+    "smoothness": 0.6
+   },
+   "IW_Car_SeatFabric": {
+    "color": [
+     0.14,
+     0.14,
+     0.15
+    ],
+    "emissionOn": null,
+    "metallic": 0.0,
+    "smoothness": 0.05
+   }
+  },
+  "pivots": {
+   "Glass_FL": [
+    -0.6622,
+    1.3519,
+    0.1972
+   ],
+   "GloveLid": [
+    -0.38,
+    0.657,
+    0.5865
+   ],
+   "Visor_FL": [
+    -0.32,
+    1.7132,
+    0.2655
+   ]
+  },
+  "seats": {
+   "driver": {
+    "door": "R",
+    "exit": [
+     1.3,
+     0.0,
+     -0.2525
+    ],
+    "eye": [
+     0.34,
+     1.32,
+     -0.1825
+    ],
+    "phone": false,
+    "pitchDown": 50,
+    "pitchUp": 40,
+    "yaw": 0,
+    "yawLimit": 110
+   },
+   "front_left": {
+    "door": "L",
+    "exit": [
+     -1.3,
+     0.0,
+     -0.2525
+    ],
+    "eye": [
+     -0.34,
+     1.32,
+     -0.2225
+    ],
+    "phone": true,
+    "pitchDown": 50,
+    "pitchUp": 40,
+    "yaw": 0,
+    "yawLimit": 110
+   },
+   "rear_left": {
+    "door": "L",
+    "exit": [
+     -1.3,
+     0.0,
+     -0.7525
+    ],
+    "eye": [
+     -0.34,
+     1.3,
+     -1.1025
+    ],
+    "phone": true,
+    "pitchDown": 50,
+    "pitchUp": 40,
+    "yaw": 0,
+    "yawLimit": 120
+   },
+   "rear_right": {
+    "door": "R",
+    "exit": [
+     1.3,
+     0.0,
+     -0.7525
+    ],
+    "eye": [
+     0.34,
+     1.3,
+     -1.1025
+    ],
+    "phone": true,
+    "pitchDown": 50,
+    "pitchUp": 40,
+    "yaw": 0,
+    "yawLimit": 120
+   }
+  },
+  "tris": {
+   "Body_LOD0": 9002,
+   "Cabin_LOD0": 6172,
+   "Driver_Seated": 1134,
+   "parts": 298
+  },
+  "windowDrop": 0.62,
+  "zone": {
+   "pos": [
+    0.0,
+    0.05,
+    -0.272
+   ],
+   "size": [
+    1.3,
+    1.72,
+    2.618
+   ]
+  }
+ },
+ "height": 1.79,
+ "indicators": [
+  {
+   "front": true,
+   "pos": [
+    -0.6111,
+    0.8853,
+    1.5799
+   ],
+   "side": "L"
+  },
+  {
+   "front": true,
+   "pos": [
+    0.6111,
+    0.8853,
+    1.5799
+   ],
+   "side": "R"
+  },
+  {
+   "front": false,
+   "pos": [
+    -0.6554,
+    0.8343,
+    -1.6619
+   ],
+   "side": "L"
+  },
+  {
+   "front": false,
+   "pos": [
+    0.6554,
+    0.8344,
+    -1.6619
+   ],
+   "side": "R"
+  }
+ ],
+ "kei": true,
+ "kind": "kei_tall",
+ "lamps": {
+  "headL": [
+   -0.4578,
+   0.8853,
+   1.5799
+  ],
+  "headR": [
+   0.4578,
+   0.8853,
+   1.5799
+  ],
+  "tailL": [
+   -0.558,
+   0.8343,
+   -1.6619
+  ],
+  "tailR": [
+   0.558,
+   0.8344,
+   -1.6619
+  ]
+ },
+ "length": 3.395,
+ "note": "Tools/world/car/ride_body_build.py: ride body Veh_KeiTall_Ride (Design/CarRides/RIDE_BODY_CONTRACT.md). Vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
+ "wheelRadius": 0.2785,
+ "wheelbase": 2.52,
+ "wheels": [
+  {
+   "front": true,
+   "pos": [
+    -0.634,
+    0.2725,
+    1.1675
+   ],
+   "side": "L"
+  },
+  {
+   "front": true,
+   "pos": [
+    0.634,
+    0.2725,
+    1.1675
+   ],
+   "side": "R"
+  },
+  {
+   "front": false,
+   "pos": [
+    -0.634,
+    0.2725,
+    -1.3525
+   ],
+   "side": "L"
+  },
+  {
+   "front": false,
+   "pos": [
+    0.634,
+    0.2725,
+    -1.3525
+   ],
+   "side": "R"
+  }
+ ],
+ "width": 1.475
+}

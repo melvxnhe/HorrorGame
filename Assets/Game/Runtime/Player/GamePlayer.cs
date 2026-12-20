@@ -27,6 +27,7 @@ namespace Game
         [Tooltip("Pitch node at eye height.")] public Transform head;
         [Tooltip("The walking rig (FtfViewpointRig + FtfHeadBob + FtfFovKick).")] public FtfViewpointRig walkingRig;
         [Tooltip("The bike rider on this object (Design/Bike); found when empty, optional.")] public BikeRider rider;
+        [Tooltip("The car passenger on this object (Design/CarRides); found when empty, optional.")] public CarPassenger passenger;
 
         [Header("Walk (§8.1, RP R1)")]
         public float walkSpeed = 1.5f;
@@ -76,6 +77,8 @@ namespace Game
         public Transform Eye { get { return walkingRig != null ? walkingRig.transform : head; } }
         /// <summary>The player is on the bike (getting on, riding or getting off).</summary>
         public bool OnBike { get { return rider != null && rider.Active; } }
+        /// <summary>The player sits in a car (Design/CarRides).</summary>
+        public bool InCar { get { return passenger != null && passenger.Active; } }
 
         void Awake()
         {
@@ -109,6 +112,7 @@ namespace Game
             head.localPosition = new Vector3(0f, eye, 0f);
             if (walkingRig == null) walkingRig = GetComponentInChildren<FtfViewpointRig>(true);
             if (rider == null) rider = GetComponent<BikeRider>();
+            if (passenger == null) passenger = GetComponent<CarPassenger>();
             if (walkingRig != null)
             {
                 bob = walkingRig.GetComponent<FtfHeadBob>();
@@ -192,7 +196,9 @@ namespace Game
             Physics.SyncTransforms();
             if (bob != null) bob.ResetBob();
             if (rider != null && rider.Active) rider.OnTeleported(yaw);
+            if (passenger != null && passenger.Active && !seatMove) passenger.OnTeleported();
         }
+        bool seatMove;
 
         /// <summary>Sets yaw and pitch without moving (tools that steer the player, e.g. the perf walk).</summary>
         public void SetLook(float yawDegrees, float pitchDegrees)
@@ -270,6 +276,36 @@ namespace Game
             if (bob != null) bob.ResetBob();
         }
 
+        // ---- the car (CarPassenger only, Design/CarRides 6.5)
+        /// <summary>Seated in a car: feet and body yaw from the seat, the head turns by lookYaw (relative) and pitches; eye height above
+        /// the feet. The controller is off (the car carries the player), the head bob is held at speed 0 (no steps: audio rule 4) and
+        /// HorizontalSpeed is 0 (a passenger is not walking).</summary>
+        public void SeatPose(Vector3 feet, float bodyYaw, float lookYaw, float pitchDegrees, float eyeHeight)
+        {
+            Init();
+            if (cc.enabled) cc.enabled = false;
+            if (crouched) { crouched = false; SetControllerHeight(standHeight); }
+            transform.position = feet;
+            yaw = bodyYaw; pitch = pitchDegrees; eye = eyeHeight;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            head.localPosition = new Vector3(0f, eye, 0f);
+            head.localRotation = Quaternion.Euler(pitch, lookYaw, 0f);
+            verticalVelocity = 0f; HorizontalSpeed = 0f; Sprinting = false;
+            if (bob != null) bob.SetMoveState(0f, false);
+            if (kick != null) kick.SetSprinting(false);
+        }
+
+        /// <summary>Out of the car: standing at feet facing yaw, controller back on, settings (FOV) re-applied.</summary>
+        public void EndSeat(Vector3 feet, float newYaw)
+        {
+            Init();
+            eye = eyeHeight; head.localPosition = new Vector3(0f, eye, 0f);
+            cc.enabled = true;
+            seatMove = true;
+            try { Teleport(feet, newYaw, 0f); } finally { seatMove = false; }
+            ApplySettings();
+        }
+
         void Update() { Tick(Time.deltaTime); }
 
         /// <summary>One frame (Update calls it; tests can call it with a fixed dt).</summary>
@@ -283,6 +319,7 @@ namespace Game
             bool inHand = root != null && root.PhoneMode == PhoneState.InHand;
             GameInput.Ensure();
             if (rider != null && rider.Active) { lookPending = Vector2.zero; sprintLatched = false; rider.Tick(dt, lookOk, moveOk); return; }
+            if (passenger != null && passenger.Active) { lookPending = Vector2.zero; sprintLatched = false; passenger.Tick(dt, lookOk); return; }
 
             // ---- look (GameInput.LookDegrees: sensitivity + invert; optional smoothing keeps the total rotation)
             if (lookOk && GameInput.Look != null)
