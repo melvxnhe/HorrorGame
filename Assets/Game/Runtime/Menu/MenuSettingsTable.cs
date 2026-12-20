@@ -103,6 +103,8 @@ namespace Game
             l.Add(Choice(Camera, "headBob", "Head bob", new[] { "Full", "Reduced", "Off" }, x => (int)x.headBob, (x, v) => x.headBob = (HeadBobSetting)v));
             l.Add(Toggle(Camera, "sprintFov", "Sprint widens the view", x => x.sprintFov, (x, v) => x.sprintFov = v));
             l.Add(Toggle(Camera, "reduceScreenEffects", "Reduce screen effects", x => x.reduceScreenEffects, (x, v) => x.reduceScreenEffects = v));
+            l.Add(Toggle(Camera, "bikeCameraRoll", "Bike: lean and speed in the view", x => x.bikeCameraRoll, (x, v) => x.bikeCameraRoll = v));
+            l.Add(Toggle(Camera, "bikeLookRecentre", "Bike: view drifts back to the road", x => x.bikeLookRecentre, (x, v) => x.bikeLookRecentre = v));
             l.Add(Toggle(Camera, "pauseOnFocusLoss", "Pause when the window loses focus", x => x.pauseOnFocusLoss, (x, v) => x.pauseOnFocusLoss = v));
             l.Add(Choice(Camera, "autosaveMinutes", "Autosave while playing", new[] { "Off", "Every 5 min", "Every 10 min", "Every 15 min", "Every 30 min" },
                 x => { int i = Array.IndexOf(AutosaveMinutes, x.autosaveMinutes); return i < 0 ? 2 : i; }, (x, v) => x.autosaveMinutes = AutosaveMinutes[v]));
@@ -117,6 +119,8 @@ namespace Game
             l.Add(Choice(Controls, "holdToPress", "Long actions", new[] { "Hold the key", "Single press" }, x => x.holdToPress ? 1 : 0, (x, v) => x.holdToPress = v == 1));
             l.Add(Toggle(Controls, "interactionPrompts", "Interaction prompts", x => x.interactionPrompts, (x, v) => x.interactionPrompts = v));
             l.Add(Choice(Controls, "crosshair", "Crosshair", new[] { "Ring and dot", "Dot only", "Off" }, x => (int)x.crosshair, (x, v) => x.crosshair = (CrosshairSetting)v));
+            l.Add(Choice(Controls, "bikeMouseSteer", "Bike steering", new[] { "Keys steer, mouse looks", "Mouse steers" }, x => x.bikeMouseSteer ? 1 : 0, (x, v) => x.bikeMouseSteer = v == 1));
+            l.Add(Choice(Controls, "shareQuiz", "Scooter rental rules quiz", new[] { "Ask before the first ride", "Skip" }, x => x.shareQuiz ? 0 : 1, (x, v) => x.shareQuiz = v == 0));
             l.Add(Choice(Controls, "phoneTabAlwaysUse", "Phone key", new[] { "Phone in hand first", "Always focus" }, x => x.phoneTabAlwaysUse ? 1 : 0, (x, v) => x.phoneTabAlwaysUse = v == 1));
 
             // ---- Audio: 0-100 % on the exposed mixer parents (S§2.1), dB = 20 log10(v), 0 % = -80 dB ---------------------------------
@@ -184,9 +188,19 @@ namespace Game
             new RebindDef { id = "rebind_App1", label = "Phone app 1", action = "App1" },
             new RebindDef { id = "rebind_App2", label = "Phone app 2", action = "App2" },
             new RebindDef { id = "rebind_App3", label = "Phone app 3", action = "App3" },
+            new RebindDef { id = "rebind_App4", label = "Phone app 4", action = "App4" },
             new RebindDef { id = "rebind_Pockets", label = "Pockets", action = "Pockets" },
             new RebindDef { id = "rebind_Read", label = "Read", action = "Read" },
             new RebindDef { id = "rebind_Back", label = "Put back", action = "Back" },
+            // the bike (Ride map, Design/Bike BK-10)
+            new RebindDef { id = "rebind_RidePedal", label = "Bike: pedal", action = "Pedal" },
+            new RebindDef { id = "rebind_RideBrake", label = "Bike: brake", action = "Brake" },
+            new RebindDef { id = "rebind_RideSteer_left", label = "Bike: steer left", action = "Steer", part = "negative" },
+            new RebindDef { id = "rebind_RideSteer_right", label = "Bike: steer right", action = "Steer", part = "positive" },
+            new RebindDef { id = "rebind_RidePedalHard", label = "Bike: pedal hard", action = "PedalHard" },
+            new RebindDef { id = "rebind_RideBell", label = "Bike: bell", action = "Bell" },
+            new RebindDef { id = "rebind_RideDismount", label = "Bike: get off", action = "Dismount" },
+            new RebindDef { id = "rebind_RideMode", label = "Scooter: pavement mode", action = "Mode" },
         };
     }
 }

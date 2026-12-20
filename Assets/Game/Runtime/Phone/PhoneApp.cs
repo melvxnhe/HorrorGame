@@ -1,4 +1,5 @@
-// PhoneApp.cs  -  base of the three phone apps (ことづて messenger, スキマ feed, みちしるべ map; PLAN 1 #7). The controller shows
+// PhoneApp.cs  -  base of the phone apps (ことづて messenger, スキマ feed, みちしるべ map; PLAN 1 #7; のりば scooter rental,
+// Design/Scooter/BUILD_PROMPT.md 7). The controller shows
 // one app at a time; an app gets Show / Hide, a per-frame Tick only while visible, and Rebind after a save was loaded.
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace Game
 {
     public abstract class PhoneApp : MonoBehaviour
     {
-        [Tooltip("messages | feed | map (PhoneSave.lastApp).")] public string appId;
+        [Tooltip("messages | feed | map | share (PhoneSave.lastApp).")] public string appId;
         [Tooltip("Shown in the dock.")] public string displayName;
         [HideInInspector] public PhoneController phone;
 

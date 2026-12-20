@@ -13,25 +13,54 @@
 //     (4) the target lane has room for it (junction-box rule) and (5) a shared single carriageway has no oncoming vehicle in it.
 //   * The player is never hit: within 45 m every vehicle checks the player's capsule against its swept path for the next 1.8 s (pure
 //     maths, no physics query); the player becomes a stopped leader, and a hard limit keeps the bumper 0.4 m clear of the capsule.
-//     Blocked by the player for more than 3 s: one short horn tap (cooldown 10 s).
+//     Blocked by the player for more than HornAfter (6 s): one short horn tap (cooldown 10 s).
+//   * A player on the bike (Design/Bike, DECISIONS BK-6) is a MOVING leader: when they ride faster than 0.5 m/s within 35 deg of the
+//     vehicle's direction at the hit point, the leader speed vl is their speed along that direction and the gap is measured to the
+//     bike's rear wheel (half length 0.9 m behind the point the game passes in); a car on a wide lane swings out to pass a slow bike
+//     like an AI two-wheeler; the horn sounds only when the rider also stands (< 0.5 m/s). Head-on or crossing riders, and walkers,
+//     stay stopped leaders.
+//   * Passing that rider (BK-14) only on car lanes, with the rider at least 0.6 m left of the lane centre, 10 m or more before the
+//     lane end and nothing oncoming within 35 m; the car then swings 0.5 m right and passes at no more than rider + 3 m/s until it is
+//     clear; the swept-path check (PlayerGap with the car's lateral) still stops it if the swing is not enough.
 //   * Two-wheelers ride the kerb side of the lane (left, 1.0 m off the lane centre, 0.55 m on narrow lanes); on wide lanes cars pass
 //     them with a 0.5 m swing to the right instead of following.
+//   * Level crossings (Design/CarRides, DECISIONS CR-1): with the barrier up every vehicle still stops at the line for RailStopWait
+//     (2.0 s; Road Traffic Act art. 33), once per crossing, then goes; barrier down: held as before.
+//   * Pinned vehicles (Design/CarRides 6.1, rides): never removed, follow a planned route (route[], routeIdx) instead of random turns, brake
+//     to their stops (a stopped virtual leader at the stop point), pull KerbOffset toward the kerb over the last 15 m of a kerb stop,
+//     show hazards while stopped, dwell, and leave when the dwell is over and the stop is not held. An exit stop is only a mark: the
+//     system tells the game when it is passed. At the end of the route the vehicle waits until the ride lets it go.
 // No allocation after construction: fixed arrays, vehicles reused (IwTrafficSystem pools their GameObjects).
 using System;
 using UnityEngine;
 
 namespace Iwatsuki
 {
+    /// <summary>How the player moves (Design/Bike BK-6): Walking = a stopped leader; Riding / Driving = a moving leader when going along.</summary>
+    public enum TlPlayerMode { Walking = 0, Riding = 1, Driving = 2 }
+
     public sealed class IwTrafficSim
     {
         public const int MaxVehicles = 40;
         const int MaxPerSeg = 24;
         public const float CarT = 1.5f, CarS0 = 2.0f, CarA = 1.4f, CarB = 2.0f, MaxDecel = 8.0f, CurveDecel = 1.5f;
         public const float PlayerCheckRange = 45f, PlayerClear = 0.4f, HornAfter = 6f, HornCooldown = 10f;
+        public const float MovingLeaderMin = 0.5f, MovingLeaderCos = 0.819f;     // 0.5 m/s, cos 35 deg (BK-6)
+        // passing a rider (Design/Bike BUILD_PROMPT 8.4, BK-14): only on car lanes (>= 5.5 m roads, TL-5), rider far enough left that
+        // the 0.5 m swing clears them (at least 0.6 m, about 0.96 m for a kei car), 10 m or more before the lane end, nothing coming the other way within 35 m; swing 0.5 m, at most rider + 3 m/s
+        public const float PassRiderLat = 0.6f, PassEndClear = 10f, PassOncoming = 35f, PassSpeedMargin = 3f, PassSwing = -0.5f;
         public const float StopSignWait = 1.5f, YieldHorizon = 4f, ImpatientAfter = 15f, CommitStall = 8f;
+        /// <summary>Stop at an open level crossing before going (CR-1). Off = the old behaviour (stop only while the barrier is down).</summary>
+        public bool railFullStop = true;
+        public const float RailStopWait = 2.0f;
+        // rides (Design/CarRides 6.1)
+        public const int MaxRoute = 128, MaxStops = 8;
+        /// <summary>A ride car stopped by the player this close to its stop point counts as arrived (review CR-R1 #2).</summary>
+        public const float PlayerStopAccept = 8f;
+        public const float KerbOffsetCar = 0.75f, KerbOffsetKei = 0.3f, KerbApproach = 15f, StopLook = 150f;
 
-        public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7 }
-        public const int TypeCount = 8;
+        public enum VType { KeiTall = 0, KeiHeight = 1, KeiVan = 2, KeiTruck = 3, Minivan = 4, Hatch = 5, Bicycle = 6, Scooter = 7, Taxi = 8, Bus = 9 }   // 8, 9: transit (Design/Transit/RUNTIME_CONTRACT.md)
+        public const int TypeCount = 10;
 
         public struct Spec
         {
@@ -51,6 +80,8 @@ namespace Iwatsuki
                 case VType.Minivan: return new Spec { length = 4.7f, halfWidth = 0.9f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.85f };
                 case VType.Hatch: return new Spec { length = 4.0f, halfWidth = 0.85f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.55f };
                 case VType.Bicycle: return new Spec { length = 1.85f, halfWidth = 0.32f, accel = 0.8f, decel = 1.8f, v0Max = 4.5f, wheelbase = 1.08f, kei = true, twoWheeler = true };
+                case VType.Taxi: return new Spec { length = 4.4f, halfWidth = 0.85f, accel = CarA, decel = CarB, v0Max = 99f, wheelbase = 2.75f };
+                case VType.Bus: return new Spec { length = 7.0f, halfWidth = 1.04f, accel = 0.9f, decel = 2.5f, v0Max = 13.9f, wheelbase = 4.1f };
                 default: return new Spec { length = 1.75f, halfWidth = 0.35f, accel = 1.8f, decel = CarB, v0Max = 8.3f, wheelbase = 1.18f, kei = true, twoWheeler = true };
             }
         }
@@ -69,13 +100,14 @@ namespace Iwatsuki
             public bool stopSignDone;
             public float waitTime;          // time spent waiting at a lane end (tie-break at equal priority)
             public bool holding;            // last step: held by a stop line / lane end (others do not yield to it)
-            public int blockCode, blockArg;  // debug: why the last commit failed (1 light/stop sign, 2 conflict, 3 box; arg conflict id, 1000+vehicle, -1 oncoming, -2 room)
+            public int blockCode, blockArg;  // debug: why the last commit failed (1 light/stop sign, 2 conflict, 3 box, 4 level crossing; arg conflict id, 1000+vehicle, -1 oncoming, -2 room)
             public float blockedByPlayer, hornCooldown;
             public bool hornNow;            // set for one step when the horn should sound
             public float parkS = -1f;       // lot to end the trip at (s on the current lane), -1 none
             public bool atDeadEnd, wantsDespawn;
             public float lateral;           // current sideways offset from the lane centre (m, + = left)
             public float swingTarget;       // extra sideways swing when passing a two-wheeler (m, + = left)
+            public bool passingPlayer;      // overtaking the riding player: keep the swing and the speed cap until clear (BK-14)
             public float hardGap;           // this step's travel limit (never closer to a leader / the player)
             public float commitStall;       // time a committed vehicle has stood still before its line
             public int hint;
@@ -83,9 +115,29 @@ namespace Iwatsuki
             public float age;
             public float deadQueue;         // time stood still on a dead-end lane with no way on (TL-31)
             public uint rng;
+            // level crossing full stop (CR-1): the crossing this vehicle has already stopped at (segment, s) and the time stood there
+            public int railDoneSeg = -1;
+            public float railDoneS, railTimer;
+            // ---- rides (Design/CarRides 6.1): set only through Pin / Unpin
+            public bool pinned;
+            public readonly int[] route = new int[MaxRoute];
+            public readonly float[] routeCum = new float[MaxRoute];   // route metres at the start of route[i]
+            public int routeLen, routeIdx;
+            public float routeStartS;                                  // s on route[0] where the ride began
+            public readonly RideStop[] stops = new RideStop[MaxStops];
+            public int stopCount, stopIdx;                             // stopIdx: the next stop not yet reached / left
+            public bool atStop, holdAtStop, exitPassed, hazards;
+            public float dwellLeft, stopDist = float.MaxValue;         // stopDist: route metres to the next stop (MaxValue: none near)
+            public float stuckTime;
 
             public float Half { get { return spec.length * 0.5f; } }
+            /// <summary>Route metres driven since the ride began (0 when not pinned).</summary>
+            public float RouteMetres { get { return pinned && routeLen > 0 ? routeCum[routeIdx] + s - routeStartS : 0f; } }
         }
+
+        /// <summary>A stop of a pinned vehicle's route (Design/CarRides 6.1): route index, s on that segment (the vehicle's centre at rest),
+        /// pull to the kerb, dwell seconds, held until released, exit = a mark only (never stops).</summary>
+        public struct RideStop { public int routeIdx; public float s, dwell; public bool kerb, hold, exit; }
 
         public readonly IwLaneGraph G;
         public readonly Veh[] V = new Veh[MaxVehicles];
@@ -93,6 +145,14 @@ namespace Iwatsuki
         public Vector3 player;
         public bool hasPlayer;
         public float playerRadius = 0.35f;
+        /// <summary>The player's velocity (m/s, world) and mode; with playerHalfLength the bike's rear sits that far behind `player`.</summary>
+        public Vector3 playerVel;
+        public TlPlayerMode playerMode;
+        public float playerHalfLength;
+        /// <summary>The ridden vehicle's heading (flat unit vector) or zero: with it the player is a segment of +-playerHalfLength along it
+        /// (so a crossing or angled bike's wheels count, not only its centre); zero = a circle at `player` (review R1 #8).</summary>
+        public Vector3 playerFwd;
+        float gapRiderLat;              // last PlayerGap hit: the player's sideways offset from the lane centre (m, + = left)
         public int ActiveCount { get; private set; }
         public float time;
 
@@ -176,6 +236,15 @@ namespace Iwatsuki
         readonly bool[] carTrap;
         /// <summary>No vehicle starts on a lane that only leads to the closure; no full-size car on a lane it could not leave (TL-31).</summary>
         public bool BadStart(int seg, VType t) { return (deadEnd[seg] && !deadLot[seg]) || (!DefaultSpec(t).kei && carTrap[seg]); }
+        /// <summary>Is lane `seg` a car trap (a full-size car cannot leave it, TL-31)? False for a bad index. Transit review R1 #2: the taxi
+        /// never stops for a fare on such a lane.</summary>
+        public bool CarTrap(int seg) { return seg >= 0 && seg < carTrap.Length && carTrap[seg]; }
+        /// <summary>Could a vehicle of type t standing on lane `seg` never drive on to the rest of the town (a car trap for a full-size car,
+        /// or a dead end that only leads to the closure)? The taxi's kerb spots skip such lanes (transit review R1 #2).</summary>
+        public bool Unleavable(int seg, VType t) { return seg < 0 || seg >= carTrap.Length || BadStart(seg, t); }
+        /// <summary>BadStart for a ride (IwTrafficSystem.RequestRide): a ride whose owner removes the vehicle itself after its last stop
+        /// (IwRideRequest.ownerRemoves, the community bus) may start on a car-trap lane; never on a lane that only leads to the closure.</summary>
+        public bool BadRideStart(int seg, VType t, bool ownerRemoves) { return ownerRemoves ? deadEnd[seg] && !deadLot[seg] : BadStart(seg, t); }
 
         /// <summary>Dead-end lanes that have a lot along them or beyond (TL-31).</summary>
         readonly bool[] deadLot;
@@ -214,7 +283,9 @@ namespace Iwatsuki
             f.v0f = 0.9f + 0.15f * Rand01();
             f.committed = false; f.commitStall = 0f; f.stopTimer = 0f; f.stopSignDone = false; f.waitTime = 0f; f.holding = false;
             f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false; f.deadQueue = 0f;
-            f.swingTarget = 0f; f.hint = 0; f.age = 0f; f.rng = NextRand();
+            f.swingTarget = 0f; f.passingPlayer = false; f.hint = 0; f.age = 0f; f.rng = NextRand();
+            f.railDoneSeg = -1; f.railTimer = 0f;
+            ClearRide(f);
             f.lateral = TargetLateral(f);
             f.next = ChooseNext(f, k);
             PickPark(f);
@@ -228,6 +299,165 @@ namespace Iwatsuki
         {
             if (f == null || !f.active) return;
             f.active = false; ActiveCount--;
+            ClearRide(f);
+        }
+
+        // ------------------------------------------------------------------------------------------------ rides (Design/CarRides 6.1)
+        static void ClearRide(Veh f)
+        {
+            f.pinned = false; f.routeLen = 0; f.routeIdx = 0; f.routeStartS = 0f; f.stopCount = 0; f.stopIdx = 0;
+            f.atStop = false; f.holdAtStop = false; f.exitPassed = false; f.hazards = false; f.dwellLeft = 0f; f.stopDist = float.MaxValue; f.stuckTime = 0f;
+        }
+
+        /// <summary>Pins a vehicle to a route (segments in driving order; route[0] must be the vehicle's segment) with up to MaxStops stops
+        /// (route index ascending). It is never removed while pinned. Returns false (and changes nothing) for a bad route.</summary>
+        public bool Pin(Veh f, int[] route, int routeLen, RideStop[] stops, int stopCount)
+        {
+            if (f == null || !f.active || route == null || routeLen < 1 || routeLen > MaxRoute || route[0] != f.seg) return false;
+            for (int i = 1; i < routeLen; i++)
+            {
+                var a = G.segs[route[i - 1]]; bool ok = false;
+                for (int j = 0; j < a.next.Length; j++) if (a.next[j] == route[i]) ok = true;
+                if (!ok) return false;                                              // not connected
+            }
+            stopCount = Mathf.Clamp(stopCount, 0, MaxStops);
+            ClearRide(f);
+            f.pinned = true;
+            Array.Copy(route, f.route, routeLen); f.routeLen = routeLen; f.routeIdx = 0; f.routeStartS = f.s;
+            float cum = 0f;
+            for (int i = 0; i < routeLen; i++) { f.routeCum[i] = cum; cum += G.segs[route[i]].length; }
+            for (int i = 0; i < stopCount; i++) f.stops[i] = stops[i];
+            f.stopCount = stopCount;
+            f.parkS = -1f; f.wantsDespawn = false; f.atDeadEnd = false; f.deadQueue = 0f; f.passingPlayer = false; f.swingTarget = 0f;
+            // a vehicle already committed to another connector gives it back (the route decides now)
+            int nx = ChooseNext(f, f.seg);
+            if (nx != f.next) { f.committed = false; f.commitStall = 0f; f.next = nx; }
+            Rebuild();
+            return true;
+        }
+
+        /// <summary>Ends the ride: the vehicle drives on as ordinary traffic (random turns, trip ends, may be removed again).</summary>
+        public void Unpin(Veh f)
+        {
+            if (f == null || !f.pinned) return;
+            ClearRide(f);
+            if (!G.segs[f.seg].connector || f.next < 0) { f.committed = false; f.next = ChooseNext(f, f.seg); }
+            f.age = 0f;
+        }
+
+        /// <summary>Total length of the pinned route from where the ride began to its last stop (or the route end).</summary>
+        public float RouteLength(Veh f)
+        {
+            if (f == null || !f.pinned || f.routeLen == 0) return 0f;
+            if (f.stopCount > 0) { var st = f.stops[f.stopCount - 1]; return f.routeCum[st.routeIdx] + st.s - f.routeStartS; }
+            return f.routeCum[f.routeLen - 1] + G.segs[f.route[f.routeLen - 1]].length - f.routeStartS;
+        }
+
+        /// <summary>Route metres of stop i measured like Veh.RouteMetres.</summary>
+        public float StopMetres(Veh f, int i) { var st = f.stops[i]; return f.routeCum[st.routeIdx] + st.s - f.routeStartS; }
+
+        /// <summary>Puts a pinned vehicle at stop i at once (a fade covers it, CR-9): on the stop's segment at its point, standing; stops
+        /// before i count as done. Returns false when i is out of range.</summary>
+        public bool JumpToStop(Veh f, int i)
+        {
+            if (f == null || !f.pinned || i < 0 || i >= f.stopCount) return false;
+            var st = f.stops[i];
+            f.routeIdx = st.routeIdx; f.seg = f.route[st.routeIdx]; f.s = Mathf.Clamp(st.s, 0f, G.segs[f.seg].length);
+            f.v = 0f; f.a = 0f; f.hint = 0; f.committed = false; f.commitStall = 0f; f.stopSignDone = false; f.stopTimer = 0f; f.waitTime = 0f;
+            f.railDoneSeg = -1; f.railTimer = 0f;
+            f.stopIdx = i; f.atStop = false; f.exitPassed = false; f.stuckTime = 0f;
+            while (f.stopIdx < f.stopCount && f.stops[f.stopIdx].exit && StopMetres(f, f.stopIdx) <= f.RouteMetres) f.stopIdx++;
+            f.next = ChooseNext(f, f.seg);
+            f.lateral = st.kerb && !st.exit ? KerbOffset(f) : 0f;
+            Pose(f);
+            Rebuild();
+            return true;
+        }
+
+        /// <summary>Moves a pinned vehicle back along its current segment by `metres` (no further than the segment start), e.g. off
+        /// the player after a jump (review CR-R1 #2).</summary>
+        public void BackOff(Veh f, float metres)
+        {
+            if (f == null || !f.active) return;
+            f.s = Mathf.Max(0f, f.s - metres); f.v = 0f; f.atStop = false;
+            Pose(f); Rebuild();
+        }
+
+        public float KerbOffset(Veh f) { return G.segs[f.seg].box == TlBox.Car ? KerbOffsetCar : KerbOffsetKei; }
+
+        /// <summary>Route metres from the vehicle's centre to stop i (negative: passed); MaxValue when farther than `limit`.</summary>
+        float DistToStop(Veh f, int i, float limit)
+        {
+            var st = f.stops[i];
+            if (st.routeIdx < f.routeIdx) return -1f;
+            float d = (f.routeCum[st.routeIdx] + st.s) - (f.routeCum[f.routeIdx] + f.s);
+            return d > limit ? float.MaxValue : d;
+        }
+
+        /// <summary>The next stop that is not an exit mark (index), or -1 when none is left.</summary>
+        public int NextRealStop(Veh f)
+        {
+            for (int i = f.stopIdx; i < f.stopCount; i++) if (!f.stops[i].exit) return i;
+            return -1;
+        }
+
+        /// <summary>A pinned vehicle's next real stop lies ahead on the segment it is on: it must not take the junction at the lane end
+        /// (it would hold the connector for the whole stop; review of R1, test agent #1).</summary>
+        bool StopAheadOnSeg(Veh f)
+        {
+            int j = NextRealStop(f);
+            return j >= 0 && f.stops[j].routeIdx == f.routeIdx;
+        }
+
+        /// <summary>True when no real stop (not an exit mark) comes after stop j: the car waits there for the player.</summary>
+        bool LastRealStop(Veh f, int j) { for (int k = j + 1; k < f.stopCount; k++) if (!f.stops[k].exit) return false; return true; }
+
+        /// <summary>Stop logic of a pinned vehicle for this step: the gap to its next stop (as a stopped leader) and the stop's state.</summary>
+        void RideStopStep(Veh f, float dt, ref float gap, ref float vl, ref float hard, ref bool stopObstacle)
+        {
+            f.hazards = false;
+            float gap0 = gap, vl0 = vl, hard0 = hard; bool so0 = stopObstacle;
+            // exit marks: passed = tell the game once (the system reads the passed indices and clears exitPassed)
+            while (f.stopIdx < f.stopCount && f.stops[f.stopIdx].exit)
+            {
+                float de = DistToStop(f, f.stopIdx, StopLook);
+                if (de == float.MaxValue || de > 0f) break;
+                f.exitPassed = true; f.stopIdx++;
+            }
+            // brake for the next real stop, looking past exit marks still ahead (test agent #2)
+            int j = NextRealStop(f);
+            if (j < 0) { f.stopDist = float.MaxValue; return; }    // past the last stop (or none): hold at the route end
+            var st = f.stops[j];
+            float d = DistToStop(f, j, StopLook);
+            f.stopDist = d;
+            if (d == float.MaxValue) return;
+            bool last = LastRealStop(f, j);      // review CR-R1 #4: exit marks after it do not make it a passing stop
+            if (f.atStop)
+            {
+                f.v = 0f; f.hazards = true;
+                gap = 0f; vl = 0f; hard = 0f; stopObstacle = true;
+                if (f.dwellLeft > 0f) f.dwellLeft -= dt;
+                if (f.dwellLeft <= 0f && !f.holdAtStop && !last)
+                {
+                    f.atStop = false; f.stopIdx = j + 1; f.hazards = false;
+                    gap = gap0; vl = vl0; hard = hard0; stopObstacle = so0;   // the other constraints of this step stay (test agent #3)
+                }
+                return;
+            }
+            if (st.kerb && d < KerbApproach) f.hazards = true;
+            // a stopped leader at the stop point: IDM with s0 = 1 m for stop obstacles, so the obstacle sits 1 m beyond the point
+            float g = Mathf.Max(0f, d) + 1.0f;
+            if (g < gap) { gap = g; vl = 0f; stopObstacle = true; }
+            hard = Mathf.Min(hard, Mathf.Max(0f, d));
+            // review CR-R1 #2: the player standing on the lane at the stop (e.g. waiting at the pick-up) keeps the car short of the
+            // point; it counts as arrived once it has come to rest behind them, within PlayerStopAccept m of the point
+            bool playerAtStop = hasPlayer && f.v < 0.5f && d < PlayerStopAccept && PlayerGap(f) <= Mathf.Max(0f, d - f.Half) + 2.5f;
+            if ((d < 0.35f || playerAtStop) && f.v < 0.5f)
+            {
+                // exit marks at (or just before) the stop point count as passed now
+                while (f.stopIdx < j) { if (f.stops[f.stopIdx].exit) f.exitPassed = true; f.stopIdx++; }
+                f.v = 0f; f.atStop = true; f.dwellLeft = st.dwell; f.holdAtStop = st.hold; f.hazards = true; f.stuckTime = 0f;
+            }
         }
 
         public void Clear() { for (int i = 0; i < MaxVehicles; i++) V[i].active = false; ActiveCount = 0; Rebuild(); }
@@ -266,6 +496,13 @@ namespace Iwatsuki
         int ChooseNext(Veh f, int k)
         {
             var g = G.segs[k];
+            if (f.pinned && f.routeLen > 0)
+            {
+                // the planned route: find k from the current route index on (a route may pass a segment twice)
+                for (int i = f.routeIdx; i < f.routeLen; i++)
+                    if (f.route[i] == k) { f.routeIdx = i; return i + 1 < f.routeLen ? f.route[i + 1] : -1; }
+                return -1;
+            }
             if (g.next.Length == 0) return -1;
             if (g.connector) return g.next[0];
             float sum = 0f;
@@ -419,19 +656,45 @@ namespace Iwatsuki
                     if (lg < 1.5f && f.v < 0.4f) { f.v = 0f; }                     // come to rest at the line (no crawling)
                 }
             }
+            // 2b. a pinned vehicle's ride stops (Design/CarRides 6.1)
+            if (f.pinned) RideStopStep(f, dt, ref gap, ref vl, ref hard, ref stopObstacle);
             // 3. the player
             if (hasPlayer)
             {
-                float pg = PlayerGap(f);
+                float pvl;
+                float pg = PlayerGap(f, out pvl);
                 if (pg < float.MaxValue)
                 {
-                    if (pg < gap) { gap = pg; vl = 0f; stopObstacle = false; }
-                    hard = Mathf.Min(hard, pg);
-                    if (f.v < 0.5f) f.blockedByPlayer += dt;
+                    if (pg < gap) { gap = pg; vl = pvl; stopObstacle = false; }
+                    hard = Mathf.Min(hard, pg + pvl * dt);
+                    // a slow rider ahead on a wide lane: pass like an AI two-wheeler, only where it is safe (BK-6, BK-14)
+                    if (pvl > 0f && !f.pinned && !f.spec.twoWheeler && g.box == TlBox.Car && !g.connector && pvl < v0 - 1f
+                        && gapRiderLat >= Mathf.Max(PassRiderLat, f.spec.halfWidth + playerRadius + 0.35f + PassSwing + 0.05f)   // the swing must clear them (R2 #4)
+                        && toEnd > f.Half + PassEndClear && !Oncoming(f, PassOncoming))
+                        f.passingPlayer = true;
+                    bool riderStands = playerMode == TlPlayerMode.Walking || new Vector2(playerVel.x, playerVel.z).sqrMagnitude < MovingLeaderMin * MovingLeaderMin;
+                    if (f.v < 0.5f && riderStands) f.blockedByPlayer += dt; else if (!riderStands) f.blockedByPlayer = 0f;
+                    if (f.pinned && (f.atStop || f.stopDist < PlayerStopAccept)) f.blockedByPlayer = 0f;   // no horn at its own passenger
                     if (f.blockedByPlayer > HornAfter && f.hornCooldown <= 0f) { f.hornNow = true; f.hornCooldown = HornCooldown; f.blockedByPlayer = 0f; }
                 }
                 else f.blockedByPlayer = 0f;
+                // overtaking the rider: swing out and pass no faster than rider + 3 m/s until the car is clear ahead
+                if (f.passingPlayer)
+                {
+                    float along = 0f, side = 0f;
+                    bool near = playerMode != TlPlayerMode.Walking && RiderRelative(f, out along, out side)
+                                && along > -(f.Half + 2.5f) && along < f.Half + 12f && Mathf.Abs(side) < 3f;
+                    if (near && along > f.Half && Oncoming(f, PassOncoming)) near = false;   // still behind and something comes: give up the pass (R2 #4)
+                    if (near && !g.connector)
+                    {
+                        f.swingTarget = PassSwing;
+                        float rs = Mathf.Sqrt(playerVel.x * playerVel.x + playerVel.z * playerVel.z);
+                        v0 = Mathf.Min(v0, rs + PassSpeedMargin);
+                    }
+                    else f.passingPlayer = false;
+                }
             }
+            else f.passingPlayer = false;
             // IDM
             float a = f.spec.accel, b = f.spec.decel;
             float free = 1f - Pow4(f.v / Mathf.Max(0.1f, v0));
@@ -458,7 +721,7 @@ namespace Iwatsuki
             if (ds > f.hardGap) { ds = Mathf.Max(0f, f.hardGap); v = Mathf.Min(v, ds / dt); }
             f.v = v;
             if (v < 0.05f && f.hardGap < 0.05f) f.v = 0f;
-            if (f.next < 0 && !f.wantsDespawn && f.v < 0.1f && f.blockedByPlayer <= 0f)
+            if (f.next < 0 && !f.pinned && !f.wantsDespawn && f.v < 0.1f && f.blockedByPlayer <= 0f)
             {
                 f.deadQueue += dt;
                 if (f.deadQueue > DeadQueueGiveUp) { f.atDeadEnd = true; f.wantsDespawn = true; }
@@ -469,17 +732,19 @@ namespace Iwatsuki
             float tl = TargetLateral(f) + f.swingTarget;
             f.lateral = Mathf.MoveTowards(f.lateral, tl, 0.8f * dt);
             var g = G.segs[f.seg];
-            if (f.parkS >= 0f && s >= f.parkS && f.s < f.parkS) f.wantsDespawn = true;
+            if (!f.pinned && f.parkS >= 0f && s >= f.parkS && f.s < f.parkS) f.wantsDespawn = true;
             while (s > g.length)
             {
                 if (f.next < 0)
                 {
-                    s = g.length; f.v = 0f; f.atDeadEnd = true; f.wantsDespawn = true;
+                    s = g.length; f.v = 0f;
+                    if (!f.pinned) { f.atDeadEnd = true; f.wantsDespawn = true; }
                     break;
                 }
                 s -= g.length;
                 f.seg = f.next; f.hint = 0;
                 f.committed = false; f.commitStall = 0f; f.stopSignDone = false; f.stopTimer = 0f; f.waitTime = 0f; f.parkS = -1f;
+                f.railDoneSeg = -1; f.railTimer = 0f;
                 g = G.segs[f.seg];
                 f.next = ChooseNext(f, f.seg);
                 if (!g.connector) PickPark(f);
@@ -490,6 +755,7 @@ namespace Iwatsuki
         void PickPark(Veh f)
         {
             // trip end: a lot further along this lane, chosen now and then (TL-7); always on a lane that leads nowhere
+            if (f.pinned) return;
             bool dead = deadEnd[f.seg];
             if (f.age < 40f && !dead) return;
             for (int i = 0; i < G.portals.Length; i++)
@@ -502,6 +768,21 @@ namespace Iwatsuki
 
         float TargetLateral(Veh f)
         {
+            if (f.pinned)
+            {
+                // a kerb stop: pull toward the kerb (left) over the last KerbApproach m, stay there while stopped (Design/CarRides 6.1)
+                int ns = NextRealStop(f);
+                if (ns >= 0)
+                {
+                    var st = f.stops[ns];
+                    if (st.kerb && !G.segs[f.seg].connector)
+                    {
+                        if (f.atStop) return KerbOffset(f);
+                        if (f.stopDist < KerbApproach) return KerbOffset(f) * (1f - Mathf.Max(0f, f.stopDist) / KerbApproach);
+                    }
+                }
+                if (!f.spec.twoWheeler) return 0f;
+            }
             if (!f.spec.twoWheeler) return 0f;
             var g = G.segs[f.seg];
             return g.box == TlBox.Car ? 1.0f : 0.55f;
@@ -563,11 +844,27 @@ namespace Iwatsuki
                 if (st.s < f.s - 0.5f) continue;
                 bool atEnd = st.s >= g.length - 0.5f;
                 if (atEnd) break;
-                if (st.kind == TlStopKind.Rail && RailClosed != null && RailClosed(st.signal)) return st.s - f.s - 0.2f;
+                if (st.kind != TlStopKind.Rail) continue;
+                if (RailClosed != null && RailClosed(st.signal)) { f.railTimer = 0f; f.blockCode = 4; return st.s - f.s - 0.2f; }
+                // CR-1: barrier up, stop once at the line (2 s), then go
+                if (!railFullStop || (f.railDoneSeg == f.seg && Mathf.Abs(f.railDoneS - st.s) < 0.01f)) continue;
+                if (st.s - f.s - f.Half < 2.5f && f.v < 0.05f)
+                {
+                    f.railTimer += dt;
+                    if (f.railTimer >= RailStopWait) { f.railDoneSeg = f.seg; f.railDoneS = st.s; f.railTimer = 0f; continue; }
+                }
+                f.blockCode = 4;
+                return st.s - f.s - 0.2f;
+            }
+            if (f.pinned && StopAheadOnSeg(f))
+            {
+                // the ride stop holds it (RideStopStep): no commit at the lane end yet, and a commit made before is given back
+                if (f.committed) { f.committed = false; f.commitStall = 0f; }
+                return float.MaxValue;
             }
             if (f.next < 0)
             {
-                if (toEnd - f.Half < 1.6f && f.v < 0.4f) { f.atDeadEnd = true; f.wantsDespawn = true; }
+                if (toEnd - f.Half < 1.6f && f.v < 0.4f && !f.pinned) { f.atDeadEnd = true; f.wantsDespawn = true; }
                 return toEnd - 0.3f;                                          // dead end: stop at the end, leave when nobody sees it
             }
             if (f.committed)
@@ -681,8 +978,13 @@ namespace Iwatsuki
         }
 
         // ------------------------------------------------------------------------------------------------ the player
-        float PlayerGap(Veh f)
+        float PlayerGap(Veh f) { float vl; return PlayerGap(f, out vl); }
+
+        /// <summary>Gap (m) from the front bumper to the player along the path ahead (float.MaxValue: not in the way) and the leader
+        /// speed vl: 0 for a walker or a rider not going along; the rider's speed along the path for a rider going along (BK-6).</summary>
+        float PlayerGap(Veh f, out float vl)
         {
+            vl = 0f;
             var d = player - f.pos; d.y = 0f;
             if (d.sqrMagnitude > PlayerCheckRange * PlayerCheckRange) return float.MaxValue;
             float look = f.Half + Mathf.Max(6f, f.v * 1.8f + 4f);
@@ -698,8 +1000,29 @@ namespace Iwatsuki
                 G.Eval(k, s, ref hint, out p, out dir);
                 p += Left(dir) * f.lateral;
                 float dx = player.x - p.x, dz = player.z - p.z;
+                bool seg = playerMode != TlPlayerMode.Walking && playerHalfLength > 0f && playerFwd.x * playerFwd.x + playerFwd.z * playerFwd.z > 0.5f;
+                if (seg)
+                {
+                    // nearest point of the bike's centre line to the path sample
+                    float t = Mathf.Clamp(-(dx * playerFwd.x + dz * playerFwd.z), -playerHalfLength, playerHalfLength);
+                    dx += playerFwd.x * t; dz += playerFwd.z * t;
+                }
                 if (walked >= f.Half * 0.5f && dx * dx + dz * dz < r2)
-                    return Mathf.Max(0f, walked - f.Half - PlayerClear);
+                {
+                    var lf = Left(dir);
+                    gapRiderLat = dx * lf.x + dz * lf.z + f.lateral;          // + = left of the lane centre
+                    float back = 0f;
+                    if (playerMode != TlPlayerMode.Walking)
+                    {
+                        float sp = Mathf.Sqrt(playerVel.x * playerVel.x + playerVel.z * playerVel.z);
+                        if (sp > MovingLeaderMin && (playerVel.x * dir.x + playerVel.z * dir.z) / sp > MovingLeaderCos)
+                        {
+                            vl = playerVel.x * dir.x + playerVel.z * dir.z;
+                            back = seg ? 0f : playerHalfLength;            // the rear wheel is what the car follows (the segment hit is already at it)
+                        }
+                    }
+                    return Mathf.Max(0f, walked - f.Half - PlayerClear - back);
+                }
                 if (walked < f.Half * 0.5f && dx * dx + dz * dz < r2 * 0.5f) return 0f;   // already alongside: hold still
                 s += 0.75f; walked += 0.75f;
                 if (s > g.length)
@@ -713,6 +1036,32 @@ namespace Iwatsuki
         }
 
         public static Vector3 Left(Vector3 dir) { return new Vector3(-dir.z, 0f, dir.x); }
+
+        /// <summary>The player's position relative to the vehicle: along its heading from its centre, and sideways (+ = left).</summary>
+        bool RiderRelative(Veh f, out float along, out float side)
+        {
+            float dx = player.x - f.pos.x, dz = player.z - f.pos.z;
+            along = dx * f.fwd.x + dz * f.fwd.z;
+            side = -dx * f.fwd.z + dz * f.fwd.x;
+            return true;
+        }
+
+        /// <summary>Is any other vehicle coming the other way within `range` ahead, close to this one's line (within 6 m sideways)?</summary>
+        public bool Oncoming(Veh f, float range)
+        {
+            for (int i = 0; i < MaxVehicles; i++)
+            {
+                var o = V[i];
+                if (o == f || !o.active) continue;
+                if (o.fwd.x * f.fwd.x + o.fwd.z * f.fwd.z > -0.5f) continue;            // not heading toward us
+                float dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z;
+                float along = dx * f.fwd.x + dz * f.fwd.z;
+                if (along < 0f || along > range) continue;
+                float side = -dx * f.fwd.z + dz * f.fwd.x;
+                if (Mathf.Abs(side) < 6f) return true;
+            }
+            return false;
+        }
 
         // ------------------------------------------------------------------------------------------------ pose
         /// <summary>Centre position on the ground and heading (from the axles: the rear follows the front along the path).</summary>

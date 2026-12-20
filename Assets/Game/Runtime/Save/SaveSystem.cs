@@ -172,6 +172,7 @@ namespace Game
             if (d.inspectedItems == null) d.inspectedItems = new List<string>();
             if (d.firedBeats == null) d.firedBeats = new List<string>();
             if (d.phone == null) d.phone = new PhoneSave();
+            if (d.bike == null) d.bike = new BikeSave();                       // saves from before the bike: parked at home (Design/Bike)
             LiftPhone(d.phone);
             IcCard.Lift(d);                    // rail section (train ride R1): old saves get the PASMO card and the placeholder money
             d.saveVersion = SaveData.CurrentVersion;
@@ -412,7 +413,7 @@ namespace Game
                 if (ritual) return false;
                 var r = GameRoot.I;
                 if (RideInProgress) return false;                                      // train ride: no saving on a train (R review R1 #4)
-                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal);
+                return r == null || (r.Mode == GameMode.Playing && r.PhoneMode != PhoneState.Use && !r.Inspecting && !r.UiModal && !r.InCar && !r.CarTransition);   // no save in a car (Design/CarRides 6.5)
             }
         }
 

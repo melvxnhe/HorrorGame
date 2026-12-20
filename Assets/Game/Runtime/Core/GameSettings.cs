@@ -32,6 +32,13 @@ namespace Game
         public HeadBobSetting headBob = HeadBobSetting.Full;
         public bool sprintFov = true;
         public bool reduceScreenEffects;
+        // the bike (Design/Bike, BK-3): camera roll with the lean (30 %, cap 5 deg) and the wider view at speed (+4 deg) share one switch;
+        // the look drifts back to the road when the mouse rests; mouse steering is off (keys steer, the mouse looks)
+        public bool bikeCameraRoll = true;
+        public bool bikeLookRecentre = true;
+        public bool bikeMouseSteer;
+        // rental e-scooter (Design/Scooter, answer 6): the のりば rules quiz before the first rental; off = sign-up without the quiz
+        public bool shareQuiz = true;
 
         // Controls
         public float mouseSensitivity = 1f;                            // 0.1-3.0 x FtfLookMath.DegreesPerCount

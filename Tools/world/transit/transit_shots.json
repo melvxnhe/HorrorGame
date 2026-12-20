@@ -1,0 +1,46 @@
+[
+ {
+  "set": "transit",
+  "name": "busstop_honcho3_0",
+  "pos": [
+   153.13,
+   1.6,
+   -34.57
+  ],
+  "yaw": -69.0,
+  "pitch": 4.0
+ },
+ {
+  "set": "transit",
+  "name": "busstop_honcho3_1",
+  "pos": [
+   137.08,
+   1.6,
+   -18.12
+  ],
+  "yaw": 111.0,
+  "pitch": 4.0
+ },
+ {
+  "set": "transit",
+  "name": "busstop_museum_0",
+  "pos": [
+   306.72,
+   1.6,
+   4.66
+  ],
+  "yaw": -115.3,
+  "pitch": 4.0
+ },
+ {
+  "set": "transit",
+  "name": "busstop_museum_1",
+  "pos": [
+   290.47,
+   1.6,
+   6.94
+  ],
+  "yaw": 64.7,
+  "pitch": 4.0
+ }
+]

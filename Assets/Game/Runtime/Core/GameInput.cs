@@ -12,13 +12,15 @@ namespace Game
         static InputActionAsset asset;
         public static InputActionAsset Asset { get { Ensure(); return asset; } }
 
-        public static InputAction Move, Look, Sprint, Crouch, Interact, Phone, App1, App2, App3, Pockets, Read, Back, Pause, Zoom, Drag;
+        public static InputAction Move, Look, Sprint, Crouch, Interact, Phone, App1, App2, App3, App4, Pockets, Read, Back, Pause, Zoom, Drag;
         /// <summary>Gamepad shoulders: previous / next phone app (review C1-A #3). May be null with an older asset.</summary>
         public static InputAction AppPrev, AppNext;
         /// <summary>Town life M1: the phone in hand. Wheel / pad d-pad scroll, left mouse / Enter / pad A select, hold right mouse / pad
         /// LT for Focus. May be null with an older asset.</summary>
         public static InputAction PhoneScroll, PhoneSelect, PhoneFocus;
-        public static InputActionMap PlayerMap, UiMap;
+        /// <summary>The Ride map (Design/Bike, BK-10): read by BikeRider only while the player is on the bike.</summary>
+        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount, RideMode;
+        public static InputActionMap PlayerMap, UiMap, RideMap;
 
         public static void Ensure()
         {
@@ -30,12 +32,27 @@ namespace Game
             if (!string.IsNullOrEmpty(ov)) { try { asset.LoadBindingOverridesFromJson(ov); } catch (System.Exception e) { Debug.LogWarning("GameInput: bad binding overrides ignored: " + e.Message); } }
             PlayerMap = asset.FindActionMap("Player", true); UiMap = asset.FindActionMap("UI", true);
             Move = PlayerMap["Move"]; Look = PlayerMap["Look"]; Sprint = PlayerMap["Sprint"]; Crouch = PlayerMap["Crouch"];
-            Interact = PlayerMap["Interact"]; Phone = PlayerMap["Phone"]; App1 = PlayerMap["App1"]; App2 = PlayerMap["App2"]; App3 = PlayerMap["App3"];
+            Interact = PlayerMap["Interact"]; Phone = PlayerMap["Phone"]; App1 = PlayerMap["App1"]; App2 = PlayerMap["App2"]; App3 = PlayerMap["App3"]; App4 = PlayerMap.FindAction("App4");
             Pockets = PlayerMap["Pockets"]; Read = PlayerMap["Read"]; Back = PlayerMap["Back"]; Pause = PlayerMap["Pause"];
             Zoom = PlayerMap["Zoom"]; Drag = PlayerMap["Drag"];
             AppPrev = PlayerMap.FindAction("AppPrev"); AppNext = PlayerMap.FindAction("AppNext");
             PhoneScroll = PlayerMap.FindAction("PhoneScroll"); PhoneSelect = PlayerMap.FindAction("PhoneSelect"); PhoneFocus = PlayerMap.FindAction("PhoneFocus");
+            RideMap = asset.FindActionMap("Ride", false);
+            if (RideMap != null)
+            {
+                RidePedal = RideMap.FindAction("Pedal"); RideBrake = RideMap.FindAction("Brake"); RideSteer = RideMap.FindAction("Steer");
+                RidePedalHard = RideMap.FindAction("PedalHard"); RideBell = RideMap.FindAction("Bell"); RideDismount = RideMap.FindAction("Dismount"); RideMode = RideMap.FindAction("Mode");
+            }
             asset.Enable();
+        }
+
+        /// <summary>An action of the Player map, else of the Ride map (the Controls page lists both), or null.</summary>
+        public static InputAction FindAction(string name)
+        {
+            Ensure();
+            var a = PlayerMap != null ? PlayerMap.FindAction(name) : null;
+            if (a == null && RideMap != null) a = RideMap.FindAction(name);
+            return a;
         }
 
         public static void SaveOverrides()

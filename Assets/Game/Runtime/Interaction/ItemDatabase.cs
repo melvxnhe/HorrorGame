@@ -46,5 +46,16 @@ namespace Game
         }
         public static bool Has(string id) { return Get(id) != null; }
         public static string NameOf(string id) { var d = Get(id); return d != null && !string.IsNullOrEmpty(d.name) ? d.name : id; }
+        /// <summary>Items whose inspect text is a template filled at inspect time (item id -> fill(template); the taxi receipt, Design/Transit
+        /// 10.5). Registered by the owner; read once per inspect, never per frame.</summary>
+        public static readonly Dictionary<string, Func<string, string>> TranscriptFill = new Dictionary<string, Func<string, string>>();
+        /// <summary>The inspect text of an item: its transcript, filled by its TranscriptFill entry when there is one.</summary>
+        public static string TranscriptOf(string id)
+        {
+            var d = Get(id); string t = d != null ? d.transcript : "";
+            Func<string, string> f;
+            if (id != null && TranscriptFill.TryGetValue(id, out f) && f != null) { try { t = f(t); } catch (Exception e) { Debug.LogWarning("ItemDatabase: transcript fill of " + id + " failed: " + e.Message); } }
+            return t ?? "";
+        }
     }
 }

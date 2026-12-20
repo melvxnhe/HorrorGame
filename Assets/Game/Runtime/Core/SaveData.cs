@@ -53,6 +53,11 @@ namespace Game
         // ---- rail (train ride, Design/Train/BUILD_PROMPT.md R1): IC card balance, cash, the gate a card entered by
         public RailSave rail = new RailSave();
 
+        // ---- travel: bike, share scooters, taxi / bus
+        public BikeSave bike = new BikeSave();     // the player's bike (Design/Bike, BK-7); older saves read the default: parked at home
+        public ShareSave share = new ShareSave();  // rental e-scooters (Design/Scooter, SC-8); older saves read the default: start stock
+        public TransitSave transit = new TransitSave();   // last taxi / bus fare (Design/Transit 10.5, 12.2); older saves read the default
+
         // ---- helpers
         public int GetFlag(string key, int fallback = 0)
         {
@@ -137,6 +142,87 @@ namespace Game
         public List<string> delivered = new List<string>();   // message ids in order
         public List<string> read = new List<string>();
         public List<ChoiceSave> answers = new List<ChoiceSave>();
+    }
+
+    /// <summary>The player's bike (Design/Bike/PLAN.md "Saving"). placed = false: at its home spot (New Game, saves from before the bike).
+    /// condition: 0 Ok, 1 Flat, 2 ChainOff, 3 Missing, 4 Moved, 5 Removed (BikeCondition). A save made while riding loads standing still on
+    /// the bike; a load inside a no-ride zone gets the player off and parks the bike outside.</summary>
+    [Serializable]
+    public class BikeSave
+    {
+        public bool placed;
+        public Vector3 pos;
+        public float yaw;
+        public bool locked;
+        public int condition;
+        public bool riding;
+        public string spotId = "";
+        public string profile = "";
+    }
+
+    /// <summary>Rental e-scooters (Design/Scooter/BUILD_PROMPT.md 6.8). placed = false: the start stock (New Game, older saves).
+    /// Times are GameState play seconds (the meter runs in real play time).</summary>
+    [Serializable]
+    public class ShareSave
+    {
+        public bool placed;
+        public bool signedUp, quizPassed;
+        public List<ShareVehicleSave> vehicles = new List<ShareVehicleSave>();
+        public List<SharePortSave> ports = new List<SharePortSave>();
+        public string rentalVehicle = "";        // empty = no rental
+        public double rentalStart;
+        public bool temporaryStop;
+        public float rentalMeters;
+        public string rentalFromPort = "";
+        public string rentalStartClock = "";
+        public bool riding;                      // saved while on the rented scooter: loads standing still on it
+        public string reservedVehicle = "";
+        public double reservedUntil;
+        public int receiptCounter;
+        public List<ShareReceipt> receipts = new List<ShareReceipt>();
+    }
+
+    /// <summary>A fleet scooter: docked (port + slot), free-standing (port empty, slot -1, pos / yaw: a temporary stop) or offline
+    /// (not in the world; a story took it out of the stock).</summary>
+    [Serializable]
+    public class ShareVehicleSave
+    {
+        public string id = "";
+        public string port = "";
+        public int slot = -1;
+        public Vector3 pos;
+        public float yaw;
+        public float battery = 1f;
+        public bool offline;
+        public bool unlockFails;
+    }
+
+    /// <summary>Story state of a port: slots blocked by others (full port without scooters to rent).</summary>
+    [Serializable] public class SharePortSave { public string id = ""; public int blocked; }
+
+    [Serializable]
+    public class ShareReceipt
+    {
+        public int number;
+        public string vehicle = "", fromPort = "", toPort = "";
+        public string startClock = "", endClock = "";
+        public float minutes, meters;
+        public int yen;
+        public bool photo;
+    }
+
+    /// <summary>The last paid taxi ride (the receipt item's text is filled from it, TransitMath.ReceiptText) and the last bus ride
+    /// (Design/Transit/BUILD_PROMPT.md 10.5, 12.2; no wallet, answer 3). Minutes are minutes after midnight, days the save's dayIndex.</summary>
+    [Serializable]
+    public class TransitSave
+    {
+        public int taxiFare, taxiDay, taxiRides;
+        public float taxiMinute;
+        public string taxiFrom = "", taxiTo = "";
+        public int busFare, busDay, busRides;
+        public bool busIc;
+        public float busMinute;
+        public string busFrom = "", busTo = "";
     }
 
     [Serializable] public class ChoiceSave { public string messageId; public string choiceId; }

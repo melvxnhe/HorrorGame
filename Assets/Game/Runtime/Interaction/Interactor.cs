@@ -26,6 +26,8 @@ namespace Game
         public LayerMask mask = ~(1 << 2);           // everything but Ignore Raycast
         [Header("Hold (RP R5.3)")]
         public float holdSeconds = 0.6f;
+        /// <summary>When set, only interactables under this transform count (the car cabin while seated, Design/CarRides 6.5).</summary>
+        [System.NonSerialized] public Transform restrictTo;
 
         static readonly RaycastHit[] hits = new RaycastHit[24];
         readonly Dictionary<Collider, Interactable> lookup = new Dictionary<Collider, Interactable>();
@@ -38,6 +40,16 @@ namespace Game
         public Transform Eye { get { return eye != null ? eye : (player != null ? player.Eye : transform); } }
         /// <summary>The prompt line as shown (for tests).</summary>
         public string PromptLine { get { return promptLine; } }
+        /// <summary>A prompt the bike shows while the player rides ("E  Get off", "Slow down to get off"; Design/Bike): shown when nothing
+        /// is targeted. withKey = prefix the Ride map's Dismount key. Null = none.</summary>
+        public void SetRidePrompt(string text, bool withKey)
+        {
+            if (ReferenceEquals(text, ridePrompt) && withKey == rideWithKey) return;
+            ridePrompt = text; rideWithKey = withKey; rideLine = null; rideKey = null;
+        }
+        string ridePrompt, rideLine, rideKey; bool rideWithKey;
+        /// <summary>The ride prompt set now (null: none). A director clears the slot only while it still holds its own prompt.</summary>
+        public string RidePrompt { get { return ridePrompt; } }
 
         void Awake()
         {
@@ -47,7 +59,7 @@ namespace Game
         }
         void OnEnable() { GameSettings.Changed += OnSettings; keyLabel = null; }
         void OnDisable() { GameSettings.Changed -= OnSettings; }
-        void OnSettings() { keyLabel = null; currentPrompt = null; }      // rebinding or prompt option changed: rebuild the line
+        void OnSettings() { keyLabel = null; currentPrompt = null; rideKey = null; rideLine = null; }      // rebinding or prompt option changed: rebuild the line
 
         string KeyLabel()
         {
@@ -68,15 +80,23 @@ namespace Game
                 var c = hits[i].collider;
                 if (c == null || c.transform == self || c.transform.IsChildOf(self)) continue;
                 var it = Lookup(c);
+                if (it != null && restrictTo != null && !it.transform.IsChildOf(restrictTo)) it = null;
                 if (it != null && it.CanInteract) return it;
                 if (!c.isTrigger) return null;                          // something solid in front
             }
             return null;
         }
 
+        /// <summary>Interactables were added at run time to colliders that may already be cached as "nothing" (the taxi and bus
+        /// hotspots on pooled traffic bodies, Design/Transit RUNTIME_CONTRACT "Game side"): every Interactor drops its cache once.</summary>
+        public static void InvalidateLookups() { lookupRevision++; }
+        static int lookupRevision;
+        int seenRevision;
+
         Interactable Lookup(Collider c)
         {
             Interactable it;
+            if (seenRevision != lookupRevision) { seenRevision = lookupRevision; lookup.Clear(); }
             if (!lookup.TryGetValue(c, out it)) { it = c.GetComponentInParent<Interactable>(); lookup[c] = it; }
             return it;
         }
@@ -116,6 +136,17 @@ namespace Game
 
         void UpdatePrompt()
         {
+            if (current == null && ridePrompt != null)
+            {
+                if (rideLine == null)
+                {
+                    if (rideWithKey && rideKey == null) { GameInput.Ensure(); rideKey = GameInput.KeyLabel(GameRoot.I != null && GameRoot.I.Riding && GameInput.RideDismount != null ? GameInput.RideDismount : GameInput.Interact); }   // riding: Dismount; pushing: Use
+                    rideLine = rideWithKey ? rideKey + "  " + ridePrompt : ridePrompt;
+                }
+                promptLine = rideLine;
+                if (hud != null) hud.SetTarget(true, promptLine);
+                return;
+            }
             if (current == null)
             {
                 if (promptLine != null) { promptLine = null; if (hud != null) hud.SetTarget(false, null); }

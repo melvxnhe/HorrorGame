@@ -18,7 +18,7 @@ def wasd(m, action):
 maps = []
 m = 'Player'
 acts = [act(m,'Move','Value','Vector2',True), act(m,'Look','Value','Vector2'), act(m,'Sprint'), act(m,'Crouch'), act(m,'Interact'),
-        act(m,'Phone'), act(m,'App1'), act(m,'App2'), act(m,'App3'), act(m,'Pockets'), act(m,'Read'), act(m,'Back'), act(m,'Pause'),
+        act(m,'Phone'), act(m,'App1'), act(m,'App2'), act(m,'App3'), act(m,'App4'), act(m,'Pockets'), act(m,'Read'), act(m,'Back'), act(m,'Pause'),
         act(m,'Zoom','Value','Axis'), act(m,'Drag'), act(m,'AppPrev'), act(m,'AppNext'),
         act(m,'PhoneScroll','Value','Axis'), act(m,'PhoneSelect'), act(m,'PhoneFocus')]
 b = wasd(m,'Move') + [
@@ -27,7 +27,7 @@ b = wasd(m,'Move') + [
     bind(m,'Crouch','<Keyboard>/c'), bind(m,'Crouch','<Gamepad>/rightStickPress',groups='Gamepad'),
     bind(m,'Interact','<Keyboard>/e'), bind(m,'Interact','<Mouse>/leftButton'), bind(m,'Interact','<Gamepad>/buttonSouth',groups='Gamepad'),
     bind(m,'Phone','<Keyboard>/tab'), bind(m,'Phone','<Mouse>/middleButton'), bind(m,'Phone','<Gamepad>/buttonNorth',groups='Gamepad'),
-    bind(m,'App1','<Keyboard>/1'), bind(m,'App2','<Keyboard>/2'), bind(m,'App3','<Keyboard>/3'),
+    bind(m,'App1','<Keyboard>/1'), bind(m,'App2','<Keyboard>/2'), bind(m,'App3','<Keyboard>/3'), bind(m,'App4','<Keyboard>/4'),
     bind(m,'Pockets','<Keyboard>/i'), bind(m,'Pockets','<Gamepad>/select',groups='Gamepad'),
     bind(m,'Read','<Keyboard>/r'), bind(m,'Read','<Gamepad>/buttonWest',groups='Gamepad'),
     bind(m,'Back','<Mouse>/rightButton'), bind(m,'Back','<Keyboard>/q'), bind(m,'Back','<Gamepad>/buttonEast',groups='Gamepad'),
@@ -47,6 +47,25 @@ b = wasd(m,'Move') + [
     bind(m,'PhoneSelect','<Mouse>/leftButton'), bind(m,'PhoneSelect','<Keyboard>/enter'), bind(m,'PhoneSelect','<Gamepad>/buttonSouth',groups='Gamepad'),
     bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
 ]
+maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
+# Bike (Design/Bike/BUILD_PROMPT.md 6.8, DECISIONS BK-10): the Ride map is read only while the player is on the bike (BikeRider);
+# Look, Phone and Pause stay in the Player map (one binding each, shared). Pedal / Brake are axes so the pad triggers pedal and brake
+# by how far they are pulled; the keys give 1. Bell is not middle mouse (that is Phone).
+m = 'Ride'
+acts = [act(m,'Pedal','Value','Axis'), act(m,'Brake','Value','Axis'), act(m,'Steer','Value','Axis'), act(m,'PedalHard'), act(m,'Bell'),
+        act(m,'Dismount'), act(m,'Mode')]
+b = [bind(m,'Pedal','<Keyboard>/w'), bind(m,'Pedal','<Keyboard>/upArrow'), bind(m,'Pedal','<Gamepad>/rightTrigger',groups='Gamepad'),
+     bind(m,'Brake','<Keyboard>/s'), bind(m,'Brake','<Keyboard>/downArrow'), bind(m,'Brake','<Gamepad>/leftTrigger',groups='Gamepad'),
+     bind(m,'Steer','1DAxis',name='Keys',comp=True,groups=''),
+     bind(m,'Steer','<Keyboard>/a',name='negative',part=True), bind(m,'Steer','<Keyboard>/d',name='positive',part=True),
+     bind(m,'Steer','1DAxis',name='Arrows',comp=True,groups=''),
+     bind(m,'Steer','<Keyboard>/leftArrow',name='negative',part=True), bind(m,'Steer','<Keyboard>/rightArrow',name='positive',part=True),
+     bind(m,'Steer','<Gamepad>/leftStick/x',groups='Gamepad'),
+     bind(m,'PedalHard','<Keyboard>/leftShift'), bind(m,'PedalHard','<Gamepad>/leftStickPress',groups='Gamepad'),
+     bind(m,'Bell','<Keyboard>/f'), bind(m,'Bell','<Mouse>/backButton'), bind(m,'Bell','<Gamepad>/rightShoulder',groups='Gamepad'),
+     bind(m,'Dismount','<Keyboard>/e'), bind(m,'Dismount','<Gamepad>/buttonSouth',groups='Gamepad'),
+     # Rental e-scooter (Design/Scooter/BUILD_PROMPT.md SC1): pavement mode 6 km/h on/off, only while stopped. The bike ignores it.
+     bind(m,'Mode','<Keyboard>/m'), bind(m,'Mode','<Gamepad>/dpad/down',groups='Gamepad')]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 m = 'UI'
 acts = [act(m,'Navigate','PassThrough','Vector2'), act(m,'Submit'), act(m,'Cancel'), act(m,'Point','PassThrough','Vector2'),

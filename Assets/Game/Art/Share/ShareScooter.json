@@ -1,0 +1,330 @@
+{
+ "bars": [
+  {
+   "name": "Bar0_LOD0",
+   "pos": [
+    -0.036,
+    1.0445,
+    0.1875
+   ]
+  },
+  {
+   "name": "Bar1_LOD0",
+   "pos": [
+    -0.012,
+    1.0445,
+    0.1875
+   ]
+  },
+  {
+   "name": "Bar2_LOD0",
+   "pos": [
+    0.012,
+    1.0445,
+    0.1875
+   ]
+  },
+  {
+   "name": "Bar3_LOD0",
+   "pos": [
+    0.036,
+    1.0445,
+    0.1875
+   ]
+  }
+ ],
+ "deckTop": 0.25,
+ "eye": [
+  -0.0,
+  1.45,
+  -0.18
+ ],
+ "forearms": {
+  "L": [
+   -0.27,
+   1.09,
+   -0.03
+  ],
+  "R": [
+   0.27,
+   1.09,
+   -0.03
+  ]
+ },
+ "height": 1.19,
+ "length": 1.322,
+ "lens": {
+  "name": "LampLens_LOD0",
+  "pos": [
+   -0.0,
+   0.665,
+   0.4064
+  ]
+ },
+ "lockLed": {
+  "name": "LockLed_LOD0",
+  "pos": [
+   -0.0,
+   0.519,
+   -0.635
+  ]
+ },
+ "materials": {
+  "IW_SH_Amber": {
+   "color": [
+    0.7,
+    0.38,
+    0.05
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8
+  },
+  "IW_SH_Bar": {
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.6
+  },
+  "IW_SH_Body": {
+   "color": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.55
+  },
+  "IW_SH_Dark": {
+   "color": [
+    0.06,
+    0.06,
+    0.065
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.35
+  },
+  "IW_SH_LampLens": {
+   "color": [
+    0.75,
+    0.75,
+    0.72
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.85
+  },
+  "IW_SH_Led": {
+   "color": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.7
+  },
+  "IW_SH_Metal": {
+   "color": [
+    0.55,
+    0.56,
+    0.58
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.6
+  },
+  "IW_SH_Mirror": {
+   "color": [
+    0.6,
+    0.62,
+    0.65
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.95
+  },
+  "IW_SH_Plate": {
+   "color": [
+    0.92,
+    0.92,
+    0.9
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4
+  },
+  "IW_SH_Screen": {
+   "color": [
+    0.02,
+    0.025,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.9
+  },
+  "IW_SH_Seat": {
+   "color": [
+    0.07,
+    0.065,
+    0.06
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.35
+  },
+  "IW_SH_Skin": {
+   "color": [
+    0.72,
+    0.56,
+    0.45
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3
+  },
+  "IW_SH_Sleeve": {
+   "color": [
+    0.13,
+    0.14,
+    0.16
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.15
+  },
+  "IW_SH_SpeedLamp": {
+   "color": [
+    0.1,
+    0.2,
+    0.12
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8
+  },
+  "IW_SH_Tail": {
+   "color": [
+    0.45,
+    0.03,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.8
+  },
+  "IW_SH_Tyre": {
+   "color": [
+    0.035,
+    0.035,
+    0.038
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.2
+  },
+  "IW_SH_Violet": {
+   "color": [
+    0.49,
+    0.36,
+    0.86
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.55
+  }
+ },
+ "nearestFirstPerson": 0.366,
+ "note": "Tools/world/share/share_build.py: the のりば rental e-scooter (seated, stand-up step). Vehicle space (x right, y up, z forward, origin = between the wheel contact points on the ground). Generated: do not edit.",
+ "parts": [
+  "WheelF_LOD0",
+  "WheelR_LOD0",
+  "Steer_LOD0",
+  "LampLens_LOD0",
+  "SpeedLamp_LOD0",
+  "Bar0_LOD0",
+  "Bar1_LOD0",
+  "Bar2_LOD0",
+  "Bar3_LOD0",
+  "LockLed_LOD0",
+  "Plate_LOD0",
+  "ForearmL_LOD0",
+  "ForearmR_LOD0",
+  "Frame_LOD0",
+  "Deck_LOD0",
+  "Body_LOD0",
+  "Seat_LOD0",
+  "Stand_LOD0"
+ ],
+ "plate": {
+  "facing": [
+   0,
+   0,
+   -1
+  ],
+  "name": "Plate_LOD0",
+  "note": "origin on the centre of the outer face; the number is a TextMesh added in Unity",
+  "pos": [
+   -0.0,
+   0.34,
+   -0.668
+  ],
+  "size": [
+   0.1,
+   0.1
+  ]
+ },
+ "seatTop": 0.725,
+ "speedLamp": {
+  "name": "SpeedLamp_LOD0",
+  "pos": [
+   -0.0,
+   1.055,
+   0.2522
+  ]
+ },
+ "stand": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "name": "Stand_LOD0",
+  "note": "modelled down; rotate about vehicle x by upDeg to fold it back",
+  "pos": [
+   -0.085,
+   0.185,
+   0.04
+  ],
+  "upDeg": 80.0
+ },
+ "steer": {
+  "axis": [
+   -0.0,
+   0.9613,
+   -0.2756
+  ],
+  "maxDeg": 35.0,
+  "name": "Steer_LOD0",
+  "pos": [
+   -0.0,
+   0.42,
+   0.3856
+  ],
+  "rakeDeg": 16.0
+ },
+ "tris": 5442,
+ "wheelRadius": 0.178,
+ "wheelbase": 0.95,
+ "wheels": [
+  {
+   "front": true,
+   "name": "WheelF_LOD0",
+   "pos": [
+    0,
+    0.178,
+    0.475
+   ]
+  },
+  {
+   "front": false,
+   "name": "WheelR_LOD0",
+   "pos": [
+    0,
+    0.178,
+    -0.475
+   ]
+  }
+ ],
+ "width": 0.56
+}

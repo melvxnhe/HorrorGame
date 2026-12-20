@@ -17,6 +17,12 @@ namespace Iwatsuki
     {
         public static bool IsOpen { get; private set; }
 
+        /// <summary>Commands added by other assemblies (the game's "bike" set, Design/Bike BUILD_PROMPT 9.2): (verb, rest of the line) ->
+        /// lines to print, or null when the verb is not theirs. Iwatsuki never references the game; the game adds its handler here.</summary>
+        public static readonly List<System.Func<string, string, string[]>> Extra = new List<System.Func<string, string, string[]>>();
+        /// <summary>Help lines of the added commands.</summary>
+        public static readonly List<string> ExtraHelp = new List<string>();
+
         readonly List<string> log = new List<string>();
         readonly List<string> history = new List<string>();
         int historyAt;
@@ -110,6 +116,7 @@ namespace Iwatsuki
                     Print("beat <id>                  play a place beat now (no zone, window or cooldown test)");
                     Print("trains                     trains in the world, crossing state, the next bells");
                     Print("train east|west [5]        send a train through now (5 = a 5-car set)");
+                    foreach (var h in ExtraHelp) Print(h);
                     Print("clear                      clear this log");
                     Print("quit                       close the game");
                     break;
@@ -201,7 +208,15 @@ namespace Iwatsuki
                     break;
                 case "clear": log.Clear(); break;
                 case "quit": case "exit": Application.Quit(); break;
-                default: Print("unknown command '" + verb + "'. Type 'help'."); break;
+                default:
+                    {
+                        string rest = cmd.Length > parts[0].Length ? cmd.Substring(parts[0].Length).Trim() : "";
+                        string[] lines = null;
+                        for (int i = 0; i < Extra.Count && lines == null; i++) lines = Extra[i](verb, rest);
+                        if (lines != null) foreach (var l in lines) Print(l);
+                        else Print("unknown command '" + verb + "'. Type 'help'.");
+                    }
+                    break;
             }
         }
     }

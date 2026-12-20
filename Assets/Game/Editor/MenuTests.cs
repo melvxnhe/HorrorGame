@@ -182,7 +182,7 @@ namespace Game.EditorTools
             Check("ui.Reset to defaults + Back on every options page", noReset.Count == 0, noReset.Count == 0 ? "ok" : string.Join(", ", noReset));
             GameInput.Ensure();
             var noKey = new List<string>();
-            foreach (var r in MenuSettingsTable.Rebinds) { var act = GameInput.PlayerMap != null ? GameInput.PlayerMap.FindAction(r.action) : null; if (MenuRebinder.PrimaryIndex(act, r.part) < 0) noKey.Add(r.id); }
+            foreach (var r in MenuSettingsTable.Rebinds) { var act = GameInput.FindAction(r.action); if (MenuRebinder.PrimaryIndex(act, r.part) < 0) noKey.Add(r.id); }
             Check("ui.every rebind row finds its primary keyboard binding in GameControls", noKey.Count == 0, noKey.Count == 0 ? "ok" : string.Join(", ", noKey));
 
             var main = mc.Page("main");
