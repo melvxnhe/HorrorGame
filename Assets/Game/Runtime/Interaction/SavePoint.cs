@@ -1,5 +1,5 @@
 // SavePoint.cs  -  a diegetic save point (Phase C, PLAN C4; RESEARCH_MENUS C.4: the café staff-room bench now, the futon later;
-// prompt "Rest and save", 13-10). Opens the save-slot picker of the SaveSystem. Not usable during a scripted sequence (it shows nothing then).
+// prompt "Rest and save", 13-6). Opens the save-slot picker of the SaveSystem. Not usable during a scripted sequence (it shows nothing then).
 using UnityEngine;
 
 namespace Game

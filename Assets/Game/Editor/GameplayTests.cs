@@ -211,6 +211,7 @@ namespace Game.EditorTools
                 TestReviewFixes(r);
                 TestReviewFixesC2(r);
                 TestClockRate();
+                TestFr(r);
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -379,13 +380,13 @@ namespace Game.EditorTools
             r.it.Use(r.apron);
             Check("pickup: straight to the pockets", GameState.HasItem("apron") && r.apron.Taken && !r.apron.GetComponent<Renderer>().enabled, string.Join(",", GameState.Data.pockets));
             Check("pickup: state 'taken', no longer interactable", r.apron.CaptureState() == "taken" && !r.apron.CanInteract, r.apron.CaptureState());
-            // pocket limit 6
+            // pocket limit 6 (found things; the player's own papers do not count, 13-17)
             var saved = new List<string>(GameState.Data.pockets);
-            for (int i = 0; GameState.Data.pockets.Count < GameState.PocketLimit; i++) GameState.AddItem("dummy_" + i);
+            for (int i = 0; !GameState.PocketsFull; i++) GameState.AddItem("dummy_" + i);
             r.it.Use(r.receipt);
             bool opened = r.it.inspect.IsOpen;
             if (opened) r.it.inspect.Keep();
-            Check("pickup: refused when 6 items are in the pockets", !GameState.HasItem("receipt") && GameState.Data.pockets.Count == GameState.PocketLimit, GameState.Data.pockets.Count);
+            Check("pickup: refused when 6 items are in the pockets", !GameState.HasItem("receipt") && GameState.FoundCount == GameState.PocketLimit, GameState.FoundCount + " found, " + GameState.Data.pockets.Count + " in all");
             if (r.it.inspect.IsOpen) r.it.inspect.ForceClose();
             r.it.inspect.FlushGate();
             Check("pickup: refused item stays visible", r.receipt.GetComponent<Renderer>().enabled, "renderer");
@@ -506,7 +507,7 @@ namespace Game.EditorTools
             pk.FlushGate();
             Check("picker: Cancel closes and frees the input", !pk.IsOpen && !r.game.UiModal, "modal=" + r.game.UiModal);
             Face(r, 15f, 0.2f, 20f);
-            Check("save point: verb Rest", r.bench.Prompt == "Rest" && r.bench.CanInteract, r.bench.Prompt);
+            Check("save point: verb says that it saves (13-6)", r.bench.Prompt == "Rest and save" && r.bench.CanInteract, r.bench.Prompt);
             r.game.SetMode(GameMode.Scripted);
             Check("save point: not usable during a scripted sequence", !r.bench.CanInteract, "scripted");
             r.game.SetMode(GameMode.Playing);
@@ -658,12 +659,422 @@ namespace Game.EditorTools
             }
         }
 
+        // ================================================================== full pass, package G (Design/FullReview/packages/G.md)
+
+        static void TestFr(Rig r)
+        {
+            var g = r.game; var set = GameSettings.Current; var hud = r.it.hud;
+            bool hold0 = set.holdToPress, prompts0 = set.interactionPrompts, always0 = set.phoneTabAlwaysUse;
+            set.holdToPress = false; set.interactionPrompts = true; set.phoneTabAlwaysUse = false;
+            if (g.Mode != GameMode.Playing) g.SetMode(GameMode.Playing);
+            GameState.NewGame("evening", 18 * 60 + 40);
+            CallHook(r.it, "OnEnable");                                            // edit mode: settings and device events
+            r.door.RestoreState("o=0;l=0;s=1"); r.lockedDoor.RestoreState("o=0;l=1;s=1"); r.drawer.RestoreState("o=0"); r.auto.RestoreState("l=0"); r.sw.RestoreState("on=1");
+            r.apron.RestoreState("here"); r.receipt.RestoreState("here"); r.player.SetCrouched(false, true);
+            try
+            {
+                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r);
+            }
+            finally
+            {
+                CallHook(r.it, "OnDisable");
+                GameInput.SetPadForTests(false);
+                set.holdToPress = hold0; set.interactionPrompts = prompts0; set.phoneTabAlwaysUse = always0;
+                hud.Hint = null; r.it.RideHold = 0f; r.it.SetRidePrompt(null, false);
+                g.sceneKey = "evening"; g.SetInspecting(false); g.SetPhone(PhoneState.Down);
+                if (g.Mode != GameMode.Playing) g.SetMode(GameMode.Playing);
+            }
+        }
+
+        // 01-10: key names for the device in use
+        static void FrLabels()
+        {
+            GameInput.Ensure();
+            Check("FR 01-10: keyboard label", GameInput.KeyLabel(GameInput.Interact, false) == "E" && GameInput.KeyLabel(GameInput.Phone, false) == "Tab", GameInput.KeyLabel(GameInput.Interact, false) + " " + GameInput.KeyLabel(GameInput.Phone, false) + " " + GameInput.KeyLabel(GameInput.Move, false) + " " + GameInput.KeyLabel(GameInput.PhoneFocus, false));
+            var pad = new[] { GameInput.Interact, GameInput.Phone, GameInput.Read, GameInput.Back, GameInput.Pockets, GameInput.Pause, GameInput.PhoneFocus, GameInput.Sprint, GameInput.Move, GameInput.AppPrev, GameInput.RideDismount };
+            var want = new[] { "A", "Y", "X", "B", "View", "Menu", "LT", "L3", "Left stick", "LB", "A" };
+            var got = new List<string>(); bool all = true;
+            for (int i = 0; i < pad.Length; i++) { got.Add(GameInput.KeyLabel(pad[i], true)); all &= got[i] == want[i]; }
+            Check("FR 01-10: gamepad labels", all, string.Join(", ", got));
+            Check("FR 01-10: an action without a pad button keeps its key", GameInput.KeyLabel(GameInput.App1, true) == "1", GameInput.KeyLabel(GameInput.App1, true));
+            int b = -1; for (int i = 0; i < GameInput.Interact.bindings.Count; i++) if (GameInput.Interact.bindings[i].groups.Contains("Gamepad")) b = i;
+            UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(GameInput.Interact, b, "<Gamepad>/rightShoulder");
+            string re = GameInput.KeyLabel(GameInput.Interact, true);
+            UnityEngine.InputSystem.InputActionRebindingExtensions.RemoveBindingOverride(GameInput.Interact, b);
+            Check("FR 01-10: a rebound pad button", re == "RB", re);
+            int n = 0; Action h = () => n++;
+            GameInput.SetPadForTests(false); GameInput.DeviceChanged += h;
+            GameInput.SetPadForTests(true); GameInput.SetPadForTests(true); GameInput.SetPadForTests(false);
+            GameInput.DeviceChanged -= h;
+            Check("FR 01-10: DeviceChanged once per change", n == 2, n);
+        }
+
+        // 02-15: one smoothing for walking, cars and the bike; the total rotation stays the same
+        static void FrLook()
+        {
+            foreach (int level in new[] { 0, 1, 2 })
+                foreach (float fps in new[] { 30f, 144f })
+                {
+                    Vector2 pending = Vector2.zero, sum = Vector2.zero; float first = 0f;
+                    for (int i = 0; i < (int)(fps * 1.5f); i++)
+                    {
+                        var d = GameInput.SmoothLook(ref pending, i == 0 ? new Vector2(30f, -8f) : Vector2.zero, level, 1f / fps);
+                        if (i == 0) first = d.x; sum += d;
+                    }
+                    Check("FR 02-15: look smoothing " + level + " at " + fps + " fps turns the full angle", (sum - new Vector2(30f, -8f)).magnitude < 0.01f && (level == 0 ? first == 30f : first < 29f), "first " + first.ToString("0.0") + ", sum " + sum);
+                }
+        }
+
+        // 01-7, 14-5, 05-9: the date of the clock, past midnight and past the end of the month
+        static void FrDates()
+        {
+            var d = new SaveData { clockMinutes = 24 * 60 + 30 };
+            Check("FR 01-7: 00:30 after the first evening is Saturday 16 August", d.ClockLabel() == "8月16日 (土) 00:30" && MenuTexts.ShortDate(d, null) == "Sat 16 Aug, 00:30" && MenuTexts.LongDate(d, null) == "Saturday 16 August, 00:30", d.ClockLabel() + " / " + MenuTexts.ShortDate(d, null) + " / " + MenuTexts.LongDate(d, null));
+            d.clockMinutes = 2 * 24 * 60 + 30;
+            Check("FR 01-7: two nights on it is Sunday 17 August", MenuTexts.LongDate(d, null) == "Sunday 17 August, 00:30", MenuTexts.LongDate(d, null));
+            d = new SaveData { dayIndex = 17, clockMinutes = 600f };
+            Check("FR 01-7: after 31 August comes 1 September", d.ClockLabel() == "9月1日 (月) 10:00" && MenuTexts.ShortDate(d, null) == "Mon 1 Sep, 10:00", d.ClockLabel() + " / " + MenuTexts.ShortDate(d, null));
+        }
+
+        // 13-2, FR-2: the scene of a save follows its clock
+        static void FrTown(Rig r)
+        {
+            Check("FR 13-2: scene keys at a clock", GameScenes.AtClock("evening", 19 * 60 + 30) == "night" && GameScenes.AtClock("night", 24 * 60 + 300) == "day" && GameScenes.AtClock("day", 17 * 60) == "evening" && GameScenes.AtClock("", 23 * 60) == "night"
+                  && GameScenes.AtClock("st_higashi_iwatsuki_evening", 23 * 60) == "st_higashi_iwatsuki_night" && GameScenes.AtClock("st_iwatsuki_night", 9 * 60) == "st_iwatsuki_evening" && GameScenes.AtClock("train_evening", 22 * 60) == "train_night", "");
+            var s = r.save; bool ok = true; string why = "";
+            foreach (var k in new[] { "evening", "night", "day" })
+            {
+                r.game.sceneKey = k; s.NewGame();
+                string t = GameScenes.TimeForClock(GameState.Data.clockMinutes);
+                ok &= t == k; why += k + " starts " + GameState.ClockText() + " ";
+            }
+            r.game.sceneKey = "evening"; s.NewGame();
+            Check("FR 13-2: New Game starts in the town of its clock, 17:58 in the evening", ok && GameState.ClockText() == "17:58", why);
+            GameState.Data.clockMinutes = 19 * 60 + 30;
+            s.WriteManual(1, "Dusk", false);
+            var i = SaveSystem.Info(SaveKind.Manual, 1);
+            Check("FR 13-2: a save made in the evening town at 19:30 is offered as the night town", i.exists && i.header.scene == "night" && SaveSystem.Read(SaveKind.Manual, 1).scene == "evening", i.header != null ? i.header.scene : "none");
+            GameState.Data.clockMinutes = 18 * 60; s.WriteManual(1, "Evening", false);
+            Check("FR 13-2: ... at 18:00 it stays the evening town and loads in place", SaveSystem.Info(SaveKind.Manual, 1).header.scene == "evening" && s.LoadSlot(SaveKind.Manual, 1) && r.game.Mode == GameMode.Playing, r.game.Mode);
+        }
+
+        // 02-6, 13-11, 04-14, 13-10, 02-15: the prompt line
+        static void FrPrompts(Rig r)
+        {
+            var it = r.it; var hud = it.hud; var set = GameSettings.Current;
+            Face(r, 0f); r.door.holdToUse = true;
+            CallHook(it, "Update");
+            Check("FR 04-14: a hold says so", it.PromptLine == "Hold E  Open", it.PromptLine);
+            set.holdToPress = true; GameSettings.NotifyChanged(); CallHook(it, "Update");
+            Check("FR 04-14: ... not when long actions are single presses", it.PromptLine == "E  Open", it.PromptLine);
+            set.holdToPress = false; GameSettings.NotifyChanged(); r.door.holdToUse = false; CallHook(it, "Update");
+            GameInput.SetPadForTests(true); CallHook(it, "Update");
+            string pad = it.PromptLine;
+            GameInput.SetPadForTests(false); CallHook(it, "Update");
+            Check("FR 01-10: the open prompt follows the device", pad == "A  Open" && it.PromptLine == "E  Open", pad + " / " + it.PromptLine);
+            // a locked door: no key without its key, "Unlock" with a key
+            r.lockedDoor.RestoreState("o=0;l=1;s=1"); Face(r, 24f); CallHook(it, "Update");
+            string locked = it.PromptLine; GameState.AddItem("back_door_key"); CallHook(it, "Update");
+            Check("FR 04-14: 'Locked' has no key, 'Unlock' has one", locked == "Locked" && it.PromptLine == "E  Unlock", locked + " / " + it.PromptLine);
+            GameState.RemoveItem("back_door_key");
+            // the ride prompt only while its key works
+            r.player.Teleport(new Vector3(-20f, 0f, -10f), 180f, 0f);
+            it.SetRidePrompt("Stop here", true); CallHook(it, "Update"); string free = it.PromptLine;
+            r.game.SetInspecting(true); CallHook(it, "Update"); string busy = it.PromptLine; r.game.SetInspecting(false);
+            r.game.SetPhone(PhoneState.InHand); it.SetRidePrompt("The bike stays outside", false); CallHook(it, "Update"); string line = it.PromptLine; r.game.SetPhone(PhoneState.Down);
+            Check("FR 02-6 / 13-11: a ride prompt shows while its key works, a statement always", free == "E  Stop here" && busy == null && line == "The bike stays outside", free + " / " + busy + " / " + line);
+            it.SetRidePrompt(null, false);
+            it.RideHold = 0.5f; CallHook(it, "Update"); float fill = hud.holdFill != null ? hud.holdFill.fillAmount : -1f;
+            it.RideHold = 0f; CallHook(it, "Update");
+            Check("FR 02-15: a ride's hold fills the ring", Mathf.Abs(fill - 0.5f) < 0.01f && hud.holdFill.fillAmount == 0f, fill);
+            // toasts long enough to read
+            var ft = typeof(GameHud).GetField("toastT", BindingFlags.Instance | BindingFlags.NonPublic);
+            var secs = new List<float>();
+            foreach (int n in new[] { 10, 60, 140 }) { hud.Toast(new string('x', n)); secs.Add((float)ft.GetValue(hud)); }
+            ft.SetValue(hud, 0f); if (hud.toastGroup != null) hud.toastGroup.alpha = 0f;
+            Check("FR 13-10: toast time grows with the text (10, 60, 140 characters)", Mathf.Abs(secs[0] - 2.2f) < 0.01f && Mathf.Abs(secs[1] - 5f) < 0.01f && Mathf.Abs(secs[2] - 9f) < 0.01f, string.Join(" ", secs));
+        }
+
+        // 01-3: a leaf that meets the player waits and goes on
+        static void FrDoors(Rig r)
+        {
+            int blocked = 0; Action<Interactable, string> h = (x, what) => { if (what == "blocked") blocked++; };
+            var sgo = new GameObject("SlidingDoor"); sgo.transform.position = new Vector3(28f, 0f, 1.2f);
+            var leaf = Box("Leaf", sgo.transform, new Vector3(0f, 1f, 0f), new Vector3(0.8f, 2f, 0.04f));
+            var slide = sgo.AddComponent<DoorSliding>(); slide.leaf = leaf.transform; slide.openOffset = new Vector3(0.8f, 0f, 0f); slide.Init();
+            Interactable.Feedback += h;
+            try
+            {
+                var d = r.door; d.RestoreState("o=0;l=0;s=1"); d.swingBothWays = false; d.openAngle = 90f;
+                r.player.Teleport(new Vector3(-0.1f, 0f, 0.8f), 0f, 0f);
+                r.it.Use(d); Steps(d.Step, 1f);
+                float at = Mathf.Abs(d.Angle); int first = blocked; bool waits = d.IsMoving;
+                r.player.Teleport(new Vector3(-0.1f, 0f, -0.7f), 0f, 0f); Steps(d.Step, 1.5f);
+                Check("FR 01-3: a door that met the player opens fully once they step back", at > 1f && at < 85f && first == 1 && waits && Mathf.Abs(Mathf.Abs(d.Angle) - 90f) < 0.5f && !d.IsMoving && blocked == 1, at.ToString("0.0") + " -> " + d.Angle.ToString("0.0") + ", blocked " + blocked);
+                d.RestoreState("o=0;l=0;s=1"); r.player.Teleport(new Vector3(-0.1f, 0f, 0.8f), 0f, 0f);
+                r.it.Use(d); Steps(d.Step, 1f); r.it.Use(d); Steps(d.Step, 1f);
+                Check("FR 01-3: a second press while it waits closes it", !d.IsOpen && Mathf.Abs(d.Angle) < 0.5f, d.Angle);
+                d.RestoreState("o=0;l=0;s=1"); d.swingBothWays = true;
+
+                blocked = 0; r.player.Teleport(new Vector3(28.9f, 0f, 1.2f), 0f, 0f);
+                r.it.Use(slide); Steps(slide.Step, 1f); float t0 = slide.OpenAmount;
+                r.player.Teleport(new Vector3(28.9f, 0f, -0.5f), 0f, 0f); Steps(slide.Step, 1f);
+                Check("FR 01-3: a sliding door goes on too", t0 < 0.9f && slide.OpenAmount > 0.999f && blocked == 1, t0.ToString("0.00") + " -> " + slide.OpenAmount.ToString("0.00") + ", blocked " + blocked);
+
+                blocked = 0; r.drawer.RestoreState("o=0"); r.player.Teleport(new Vector3(3f, 0f, 0.35f), 0f, 0f);
+                r.it.Use(r.drawer); Steps(r.drawer.Step, 1f); float q0 = r.drawer.OpenAmount;
+                r.player.Teleport(new Vector3(3f, 0f, -0.6f), 0f, 0f); Steps(r.drawer.Step, 1f);
+                Check("FR 01-3: a drawer goes on too", q0 < 0.9f && r.drawer.OpenAmount > 0.999f && blocked == 1, q0.ToString("0.00") + " -> " + r.drawer.OpenAmount.ToString("0.00") + ", blocked " + blocked);
+                r.drawer.RestoreState("o=0");
+            }
+            finally { Interactable.Feedback -= h; UnityEngine.Object.DestroyImmediate(sgo); Physics.SyncTransforms(); }
+        }
+
+        static AutoDoor LobbyDoor(string name, Vector3 at, GamePlayer p)
+        {
+            var go = new GameObject(name); go.transform.position = at;
+            var leaf = Box("Leaf", go.transform, new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 0.03f));
+            var d = go.AddComponent<AutoDoor>(); d.leaves = new[] { leaf.transform }; d.openOffsets = new[] { new Vector3(1f, 0f, 0f) };
+            d.radius = 1.4f; d.locked = true; d.player = p; d.Init(); CallHook(d, "OnEnable");
+            return d;
+        }
+
+        // FR-2: an evening save made in the café's wind lobby loads between two locked doors
+        static void FrLobby(Rig r)
+        {
+            var outer = LobbyDoor("LobbyOuter", new Vector3(32f, 0f, 0f), r.player); var inner = LobbyDoor("LobbyInner", new Vector3(32f, 0f, 1.76f), r.player);
+            var zone = new GameObject("Zone").AddComponent<Iwatsuki.IwIndoorZone>(); zone.transform.position = new Vector3(32f, 0f, 6.9f); zone.size = new Vector3(12f, 3.6f, 14f); CallHook(zone, "OnEnable");
+            try
+            {
+                Action<float> both = dt => { outer.Step(dt); inner.Step(dt); };
+                r.player.Teleport(new Vector3(32f, 0f, 0.9f), 0f, 0f); Steps(both, 1.5f);
+                Check("FR-2: shut in between two locked automatic doors: the outer one lets the player out, the inner one stays shut", outer.OpenAmount > 0.99f && inner.OpenAmount < 0.01f, outer.OpenAmount + " / " + inner.OpenAmount);
+                r.player.Teleport(new Vector3(32f, 0f, -1f), 180f, 0f); Steps(both, 1.5f);
+                Check("FR-2: outside it closes and stays locked", outer.OpenAmount < 0.01f, outer.OpenAmount);
+                r.player.Teleport(new Vector3(32f, 0f, 2.6f), 0f, 0f); Steps(both, 1.5f);
+                Check("FR-2: from the closed room neither opens", outer.OpenAmount < 0.01f && inner.OpenAmount < 0.01f, outer.OpenAmount + " / " + inner.OpenAmount);
+            }
+            finally
+            {
+                foreach (var d in new[] { outer, inner }) { CallHook(d, "OnDisable"); UnityEngine.Object.DestroyImmediate(d.gameObject); }
+                CallHook(zone, "OnDisable"); UnityEngine.Object.DestroyImmediate(zone.gameObject); Physics.SyncTransforms();
+            }
+        }
+
+        // 01-2, 11-4: one sound per use, none on a load
+        static void FrAudio(Rig r)
+        {
+            var missing = new List<string>();
+            foreach (var n in InteractionAudio.ClipNames) if (Resources.Load<AudioClip>(InteractionAudio.Folder + n) == null) missing.Add(n);
+            Check("FR 01-2: the 12 interaction clips are in Resources (package K)", missing.Count == 0, missing.Count == 0 ? "all" : "missing " + string.Join(", ", missing));
+            var go = new GameObject("InteractionAudioTest"); var ia = go.AddComponent<InteractionAudio>();
+            CallHook(ia, "OnEnable");
+            try
+            {
+                r.door.RestoreState("o=0;l=0;s=1"); r.lockedDoor.RestoreState("o=0;l=1;s=1"); r.drawer.RestoreState("o=0"); r.apron.RestoreState("here");
+                Check("FR 01-2: a restore is silent", ia.Started == 0, ia.Started);
+                var log = new List<string>(); bool one = true; int before = 0;
+                Action<string> note = want => { one &= ia.Started == before + 1 && ia.LastName == want; log.Add(ia.LastName + (ia.Started == before + 1 ? "" : " x" + (ia.Started - before))); before = ia.Started; };
+                Face(r, 0f); r.it.Use(r.door); note("hinge_open"); Steps(r.door.Step, 1f); r.it.Use(r.door); note("hinge_close"); Steps(r.door.Step, 1f);
+                Face(r, 24f); r.it.Use(r.lockedDoor); note("locked_rattle");
+                GameState.AddItem("back_door_key"); r.it.Use(r.lockedDoor); note("hinge_open"); GameState.RemoveItem("back_door_key");
+                Face(r, 3f); r.it.Use(r.drawer); note("drawer_open"); Steps(r.drawer.Step, 1f); r.it.Use(r.drawer); note("drawer_close"); Steps(r.drawer.Step, 1f);
+                r.it.Use(r.sw); note("light_switch"); r.it.Use(r.sw); note("light_switch");
+                Face(r, 9f); r.it.Use(r.apron); note("pick_up");
+                Face(r, 9.6f); r.receipt.RestoreState("here"); r.it.Use(r.receipt); note("pick_up");
+                r.it.inspect.PutBack(); Steps(r.it.inspect.Tick, 0.4f); r.it.inspect.FlushGate(); note("put_back");
+                r.player.Teleport(new Vector3(20f, 0f, 0f), 0f, 0f); Steps(r.auto.Step, 1.2f); note("auto_open");
+                r.player.Teleport(new Vector3(20f, 0f, -4f), 0f, 0f); Steps(r.auto.Step, 1.2f); note("auto_close");
+                Check("FR 01-2: every use starts one sound, the right one", one, string.Join(", ", log));
+                r.it.Use(r.notice); r.it.inspect.ForceClose(); r.it.inspect.FlushGate();
+                bool board = ia.Started == before;
+                r.game.SetMode(GameMode.Loading); r.door.SetOpen(true, false); r.game.SetMode(GameMode.Playing);
+                Check("FR 01-2: a board on the wall and anything outside free play are silent", board && ia.Started == before, ia.Started - before);
+                var src = go.GetComponentsInChildren<AudioSource>(true);
+                Check("FR 01-2: 3D sources, no Doppler", src.Length == 4 && src[0].spatialBlend == 1f && src[0].dopplerLevel == 0f && src[0].minDistance == 1f, src.Length);
+            }
+            finally
+            {
+                CallHook(ia, "OnDisable"); UnityEngine.Object.DestroyImmediate(go);
+                r.door.RestoreState("o=0;l=0;s=1"); r.lockedDoor.RestoreState("o=0;l=1;s=1"); GameState.RemoveItem("apron"); r.apron.RestoreState("here"); r.receipt.RestoreState("here");
+            }
+        }
+
+        // 13-17, 01-8: own papers take no place
+        static void FrPockets(Rig r)
+        {
+            GameState.NewGame("evening", 18 * 60 + 40);
+            var pv = r.it.pockets;
+            for (int i = 0; i < 6; i++) GameState.AddItem("dummy_" + i);
+            bool full = GameState.PocketsFull && !GameState.AddItem("dummy_6");
+            bool paper = GameState.AddItem(TransitMath.ReceiptItem);
+            Check("FR 13-17: six found things fit beside the PASMO, the taxi receipt still goes in", GameState.HasItem(IcCard.ItemId) && full && paper && GameState.FoundCount == 6 && GameState.Data.pockets.Count == 8 && TransitMath.ReceiptItem == GameState.TaxiReceiptId, GameState.FoundCount + " found, " + GameState.Data.pockets.Count + " in all");
+            CallHook(pv, "MarkDirty"); pv.Open();
+            int shown = 0; foreach (var row in pv.rows) if (row.gameObject.activeSelf) shown++;
+            var panel = (RectTransform)pv.rows[0].parent; float low = pv.rows[7].anchoredPosition.y - pv.rows[7].sizeDelta.y;
+            Check("FR 13-17: the list shows all eight inside its panel and counts the found ones", shown == 8 && pv.footer.text.StartsWith("6 / 6") && panel.sizeDelta.y <= 450f && -low <= panel.sizeDelta.y - PocketsView.FootHeight, shown + " rows, " + pv.footer.text + ", panel " + panel.sizeDelta.y);
+            pv.ForceClose();
+            // a scene built with six rows
+            for (int i = 6; i < 8; i++) UnityEngine.Object.DestroyImmediate(pv.rows[i].gameObject);
+            Array.Resize(ref pv.rows, 6); Array.Resize(ref pv.highlights, 6); Array.Resize(ref pv.names, 6); Array.Resize(ref pv.lines, 6);
+            CallHook(pv, "FitRows"); CallHook(pv, "MarkDirty"); pv.Open();
+            shown = 0; foreach (var row in pv.rows) if (row != null && row.gameObject.activeSelf) shown++;
+            Check("FR 13-17: a scene built with six rows gets the other two at run time", pv.rows.Length == 8 && shown == 8 && pv.names[7].text == ItemDatabase.NameOf(TransitMath.ReceiptItem) && pv.names[7] != pv.names[5] && pv.lines[7] != null && pv.highlights[7] != null, shown + " rows, last " + pv.names[7].text);
+            pv.ForceClose();
+            GameState.NewGame("evening", 18 * 60 + 40); CallHook(pv, "MarkDirty");
+        }
+
+        // 14-4: the writers' mark; a kept paper follows the pockets
+        static void FrInspect(Rig r)
+        {
+            Check("FR 14-4: the placeholder mark is cut, the text stays", InspectView.StripMark("Paid in cash. (placeholder: who orders thirteen?)") == "Paid in cash." && InspectView.StripMark("A [placeholder]") == "A" && InspectView.StripMark("Placeholder notice text.") == "Placeholder notice text." && InspectView.StripMark(null) == "", "");
+            var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(GameplayBuild.ItemsPath); int left = 0, n = 0;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ta.text + File.ReadAllText("Assets/Game/Content/cafe.json"), "\"transcript\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""))
+            { n++; if (InspectView.StripMark(m.Groups[1].Value).IndexOf("placeholder", StringComparison.OrdinalIgnoreCase) >= 0) left++; }
+            Check("FR 14-4: no transcript of the game shows the mark", n >= 10 && left == 0, n + " transcripts, " + left + " left");
+            r.it.inspect.OpenItem("staff_notice", null, r.cam.transform);
+            Check("FR 14-4: ... nor does the open view", r.it.inspect.transcriptText.text.Length > 20 && !r.it.inspect.transcriptText.text.Contains("placeholder"), r.it.inspect.transcriptText.text);
+            CallHook(r.it.inspect, "OnEnable");
+            GameInput.SetPadForTests(true); string pad = r.it.inspect.hintText.text; GameInput.SetPadForTests(false); string key = r.it.inspect.hintText.text;
+            CallHook(r.it.inspect, "OnDisable");
+            Check("FR 01-10: the inspect hints follow the device", pad.Contains("X  Read") && pad.Contains("B  Put back") && key.Contains("R  Read"), pad + " / " + key);
+            r.it.inspect.ForceClose(); r.it.inspect.FlushGate();
+            var paper = r.notice; bool ck = paper.canKeep; string id = paper.itemId;
+            paper.canKeep = true; paper.itemId = "staff_notice"; CallHook(paper, "OnEnable");
+            try
+            {
+                GameState.AddItem("staff_notice"); GameState.Adopt(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(GameState.Data)));
+                bool gone = paper.Kept && !paper.GetComponent<Renderer>().enabled;
+                GameState.NewGame("evening", 18 * 60 + 40);
+                Check("FR 01-8: a paper kept in another town variant does not hang here too, after New Game it does", gone && !paper.Kept && paper.GetComponent<Renderer>().enabled, gone + "/" + paper.Kept);
+            }
+            finally { CallHook(paper, "OnDisable"); paper.canKeep = ck; paper.itemId = id; }
+        }
+
+        // 13-6: each hint once per save, never over a prompt, never with the option off
+        static void FrHints(Rig r)
+        {
+            var g = r.game; var hud = r.it.hud; var set = GameSettings.Current; bool sup = FirstHints.Suppressed, sw = SaveSystem.SuppressWrites;
+            FirstHints.Suppressed = false; SaveSystem.SuppressWrites = false;
+            GameState.NewGame("evening", 18 * 60 + 40); GameState.Data.phone.threads.Clear();
+            var go = new GameObject("HintsTest"); var fh = go.AddComponent<FirstHints>(); CallHook(fh, "OnEnable");
+            var speed = typeof(GamePlayer).GetProperty("HorizontalSpeed").GetSetMethod(true);
+            Action<float> tick = dt => { fh.Tick(g, hud, dt); hud.SetTarget(false, null); };
+            try
+            {
+                speed.Invoke(r.player, new object[] { 0f });                       // an earlier scripted walk may have left its speed
+                Steps(tick, 1f);
+                bool walk = fh.Showing == (int)FirstHints.Hint.Walk && hud.prompt.text.Contains("Walk") && hud.HintVisible;
+                string text = hud.prompt.text;
+                hud.SetTarget(true, "E  Open"); bool under = hud.prompt.text == "E  Open" && !hud.HintVisible;
+                set.interactionPrompts = false; Steps(tick, 0.1f); bool off = hud.prompt.text == ""; set.interactionPrompts = true;
+                Check("FR 13-6: the walk hint shows at the start, under no other prompt, off with the option", walk && under && off, text + " / " + under + " / " + off);
+                Steps(tick, 6f); bool stays = fh.Showing == (int)FirstHints.Hint.Walk;
+                speed.Invoke(r.player, new object[] { 1.5f }); Steps(tick, 2.5f); speed.Invoke(r.player, new object[] { 0f });
+                Check("FR 13-6: it stays until 3 m are walked", stays && GameState.Flag("hint_walk") == 1 && fh.Showing < 0, fh.Showing);
+                GameState.Data.phone.threads.Add(new ThreadSave { threadId = "t", delivered = new List<string> { "m1" } }); Steps(tick, 1.2f);
+                bool phone = fh.Showing == (int)FirstHints.Hint.Phone; text = hud.prompt.text;
+                g.SetPhone(PhoneState.InHand); Steps(tick, 0.1f); bool use = fh.Showing == (int)FirstHints.Hint.PhoneUse; text += " / " + hud.prompt.text;
+                g.SetPhone(PhoneState.Use); Steps(tick, 0.1f); bool none = fh.Showing < 0;
+                g.SetPhone(PhoneState.InHand); Steps(tick, 0.1f); bool map = fh.Showing == (int)FirstHints.Hint.Map; text += " / " + hud.prompt.text; Steps(tick, 13f);
+                Check("FR 13-6: phone with the first message, then how to use it, then the map", phone && use && none && map && GameState.Flag("hint_phone") == 1 && GameState.Flag("hint_phone_use") == 1 && GameState.Flag("hint_map") == 1 && fh.Showing < 0, text);
+                g.SetPhone(PhoneState.Down); Steps(tick, 0.5f); bool quiet = fh.Showing < 0;
+                GameState.AddItem("order_slip"); Steps(tick, 0.1f); bool pockets = fh.Showing == (int)FirstHints.Hint.Pockets; text = hud.prompt.text;
+                g.SetPocketsOpen(true); Steps(tick, 0.1f); g.SetPocketsOpen(false); Steps(tick, 0.1f);
+                Check("FR 13-6: pockets after the first thing taken, until they were open", quiet && pockets && fh.Showing < 0 && GameState.Flag("hint_pockets") == 1, text);
+                GameState.Adopt(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(GameState.Data))); Steps(tick, 2f);
+                bool never = fh.Showing < 0;
+                GameState.NewGame("evening", 18 * 60 + 40); Steps(tick, 0.1f); bool again = fh.Showing == (int)FirstHints.Hint.Walk;
+                FirstHints.Suppressed = true; Steps(tick, 0.1f); bool sup1 = fh.Showing < 0 && hud.prompt.text == "";
+                Check("FR 13-6: never again after a load, again in a new game, none in captures", never && again && sup1, never + "/" + again + "/" + sup1);
+                FirstHints.Suppressed = false; GameState.Data.playSeconds = 3000; GameState.Adopt(GameState.Data); Steps(tick, 0.1f);
+                Check("FR 13-6: a save from before the hints does not explain walking", fh.Showing != (int)FirstHints.Hint.Walk, fh.Showing);
+                // the save hint: in the building of a save point
+                GameState.NewGame("evening", 18 * 60 + 40); GameState.SetFlag("hint_walk");
+                var zone = new GameObject("Zone").AddComponent<Iwatsuki.IwIndoorZone>(); zone.transform.position = new Vector3(15f, 0f, 0f); zone.size = new Vector3(6f, 3f, 6f); CallHook(zone, "OnEnable");
+                CallHook(fh, "Start"); Face(r, 15f, -1f); Steps(tick, 0.1f); bool save = fh.Showing == (int)FirstHints.Hint.Save; text = hud.prompt.text;
+                Face(r, 9f, -1f); Steps(tick, 0.1f); bool outside = fh.Showing < 0;
+                CallHook(zone, "OnDisable"); UnityEngine.Object.DestroyImmediate(zone.gameObject);
+                Check("FR 13-6: the save point is named in its building only", save && outside && text.Contains("Test bench"), text);
+            }
+            finally { CallHook(fh, "OnDisable"); UnityEngine.Object.DestroyImmediate(go); FirstHints.Suppressed = sup; SaveSystem.SuppressWrites = sw; set.interactionPrompts = true; g.SetPhone(PhoneState.Down); hud.Hint = null; hud.SetTarget(false, null); }
+        }
+
+        // 01-12, 01-14, 13-15: files
+        static void FrSaves(Rig r)
+        {
+            var s = r.save; GameState.NewGame("evening", 18 * 60 + 40);
+            string p3 = SaveSystem.PathOf(SaveKind.Manual, 3);
+            SaveSystem.Delete(SaveKind.Manual, 3);
+            Check("FR 01-12: no file is 'Empty'", SaveSystem.Info(SaveKind.Manual, 3).Detail == "Empty" && !SaveSystem.Info(SaveKind.Manual, 3).unreadable, SaveSystem.Info(SaveKind.Manual, 3).Detail);
+            File.WriteAllText(p3, "{ broken"); var bad = SaveSystem.Info(SaveKind.Manual, 3);
+            r.save.picker.Open("Test bench", s); r.save.picker.Choose(2); bool asked = r.save.picker.Confirming; string row = r.save.picker.details[2].text; r.save.picker.ForceClose();
+            Check("FR 01-12: a damaged file is not 'Empty' and is asked about before it is overwritten", !bad.exists && bad.unreadable && bad.Detail == "Cannot be read" && row == bad.Detail && asked, bad.Detail + ", asked " + asked);
+            s.WriteManual(1, "X", false); var f = SaveSystem.Read(SaveKind.Manual, 1); f.saveVersion = SaveData.CurrentVersion + 1; File.WriteAllText(p3, JsonUtility.ToJson(f, true));
+            Check("FR 01-12: a save of a newer version says so", SaveSystem.Info(SaveKind.Manual, 3).newer && SaveSystem.Info(SaveKind.Manual, 3).Detail.StartsWith("From a newer"), SaveSystem.Info(SaveKind.Manual, 3).Detail);
+            SaveSystem.Delete(SaveKind.Manual, 3);
+            // rotation: picture and header of the previous one; a damaged newest does not push out the older one
+            string a0 = SaveSystem.PathOf(SaveKind.Auto, 0);
+            SaveSystem.Delete(SaveKind.Auto, 0); SaveSystem.Delete(SaveKind.Auto, 1);
+            s.WriteAutosaveNow("P1", new byte[] { 1, 2, 3 }); s.WriteAutosaveNow("P2", new byte[] { 4, 5 });
+            var i1 = SaveSystem.Info(SaveKind.Auto, 1);
+            Check("FR 01-14: the previous autosave keeps its own picture and header", i1.exists && i1.header.placeName == "P1" && i1.header.slot == 1 && i1.thumbnailPath.EndsWith("auto_1.png") && File.ReadAllBytes(i1.thumbnailPath).Length == 3 && File.ReadAllBytes(SaveSystem.Info(SaveKind.Auto, 0).thumbnailPath).Length == 2, i1.thumbnailPath);
+            File.WriteAllText(a0, "x"); File.WriteAllText(a0 + ".bak", "x"); s.WriteAutosaveNow("P3");
+            Check("FR 01-14: a damaged newest autosave does not replace the one before", SaveSystem.Read(SaveKind.Auto, 1).placeName == "P1" && SaveSystem.Read(SaveKind.Auto, 0).placeName == "P3", SaveSystem.Read(SaveKind.Auto, 1).placeName);
+            // place names
+            var names = new List<string>();
+            foreach (var k in new[] { "evening", "st_higashi_iwatsuki_night", "train_night" }) { r.game.sceneKey = k; s.WriteAutosaveNow(""); names.Add(SaveSystem.Read(SaveKind.Auto, 0).placeName); }
+            r.game.sceneKey = "evening";
+            Check("FR 13-15: an autosave without a name gets the place", names[0].Length > 0 && names[1] == "Higashi-Iwatsuki Station" && names[2] == "On the train", string.Join(" / ", names));
+        }
+
+        // 01-15: an error in one listener or object
+        static void FrErrors(Rig r)
+        {
+            var s = r.save; GameState.NewGame("evening", 18 * 60 + 40);
+            bool cap = false, res = false;
+            Action<SaveData> bang = x => { throw new InvalidOperationException("test"); }; Action<SaveData> c2 = x => cap = true, r2 = x => res = true;
+            s.Capturing += bang; s.Capturing += c2; s.Restored += bang; s.Restored += r2;
+            bool ok; GameMode mode;
+            var log = Debug.unityLogger; bool on = log.logEnabled; log.logEnabled = false;
+            try
+            {
+                r.door.RestoreState("o=1;l=0;s=1"); ok = s.WriteManual(3, "Errors", false); r.door.RestoreState("o=0;l=0;s=1");
+                s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 3)); mode = r.game.Mode;
+            }
+            finally { log.logEnabled = on; s.Capturing -= bang; s.Capturing -= c2; s.Restored -= bang; s.Restored -= r2; }
+            Check("FR 01-15: a throwing listener costs neither the save nor the load", ok && cap && res && r.door.IsOpen && mode == GameMode.Playing, ok + "/" + cap + "/" + res + "/" + mode);
+            r.door.RestoreState("o=0;l=0;s=1"); SaveSystem.Delete(SaveKind.Manual, 3);
+            var m = typeof(SaveSystem).GetMethod("Ritual", BindingFlags.Instance | BindingFlags.NonPublic);
+            var run = (System.Collections.IEnumerator)m.Invoke(s, new object[] { 3, "Test bench" });
+            run.MoveNext(); bool started = s.RitualRunning && r.game.Mode == GameMode.Scripted;
+            ((IDisposable)run).Dispose();                                                  // what an exception inside it does
+            Check("FR 01-15: a broken save ritual gives the picture and the controls back", started && !s.RitualRunning && r.game.Mode == GameMode.Playing, started + "/" + s.RitualRunning + "/" + r.game.Mode);
+        }
+
+        // FR-2: something stands where the player saved
+        static void FrClearSpot(Rig r)
+        {
+            var s = r.save; var at = new Vector3(-12f, 0f, 6f);
+            r.player.Teleport(at, 90f, 0f); s.WriteManual(3, "Spot", false);
+            s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 3));
+            bool stays = (r.player.transform.position - at).magnitude < 1e-3f;
+            var cart = Box("Cart", null, at + Vector3.up, new Vector3(0.6f, 2f, 0.6f)); var wall = Box("Wall", null, at + new Vector3(0f, 1f, 0.45f), new Vector3(12f, 2f, 0.1f));
+            Physics.SyncTransforms();
+            s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 3));
+            Vector3 p = r.player.transform.position; bool free = r.player.ClearSpot() && (r.player.transform.position - p).magnitude < 1e-3f;
+            Check("FR-2: a free place is kept; a taken one is left on the same side of the wall", stays && (p - at).magnitude > 0.3f && (p - at).magnitude < 2.2f && p.z < at.z + 0.4f && free, p.ToString("F2"));
+            UnityEngine.Object.DestroyImmediate(cart); UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
+            SaveSystem.Delete(SaveKind.Manual, 3); Face(r, 0f);
+        }
+
         // ================================================================== play mode in batch
 
         const string PlayKey = "Game.GameplayTests.Play";
         static double playStart; static int phase; static int lastFrame = -1; static float phaseT; static int steps;
         static Vector3 walkFrom, savedPos;
         static DoorHinged playDoor;
+        static int playSounds, asyncFrame, rampFrames, rampGood, rampSeen;
 
         static GameplayTests()
         {
@@ -757,12 +1168,17 @@ namespace Game.EditorTools
                     PlayCheck("interactor picks the door in play mode", door != null, it.Current != null ? it.Current.name : "none");
                     PlayCheck("prompt line 'E  Open'", it.PromptLine != null && it.PromptLine.EndsWith("Open"), it.PromptLine);
                     playDoor = door;
+                    var ia = root.GetComponent<InteractionAudio>();
+                    PlayCheck("FR 01-2 / 13-6: the root brings the interaction sounds and the first hints", ia != null && root.GetComponent<FirstHints>() != null, ia != null);
+                    playSounds = ia != null ? ia.Started : 0;
                     if (door != null) it.Use(door);
                     phase = 3; phaseT = 0f; break;
                 case 3:
                     if (phaseT < 1f) break;
                     var d2 = playDoor;
                     PlayCheck("door opened by interact", d2 != null && d2.IsOpen && !d2.IsMoving, d2 != null ? d2.Angle.ToString("0.0") : "none");
+                    var ia2 = root.GetComponent<InteractionAudio>();
+                    PlayCheck("FR 01-2: one sound for the door", ia2 != null && ia2.Started == playSounds + 1 && ia2.LastName == "hinge_open", ia2 != null ? ia2.LastName : "none");
                     p.Teleport(new Vector3(9f, 0.05f, 0f), 0f, 33f);          // the apron lies 1 m ahead at table height
                     phase = 4; phaseT = 0f; break;
                 case 4:   // pickup
@@ -778,7 +1194,33 @@ namespace Game.EditorTools
                     GameState.RemoveItem("apron"); p.Teleport(new Vector3(-3f, 0.05f, -3f), 90f, 0f);
                     if (s != null) s.LoadSlot(SaveKind.Manual, 1);
                     PlayCheck("save slot 1 and load restore pockets + position", ok && GameState.HasItem("apron") && (p.transform.position - savedPos).magnitude < 0.01f, p.transform.position + " vs " + savedPos);
-                    phase = 6; FinishPlay(); break;
+                    // FR 01-14: the autosave is spread out; a second one waits for the first
+                    bool taken = s != null && s.RequestAutosave("Async"), running = SaveSystem.AutosaveRunning;
+                    bool second = s != null && s.RequestAutosave("Async 2");
+                    PlayCheck("FR 01-14: an autosave runs in steps, a second one waits", taken && running && !second && s.AutosavePending, taken + "/" + running + "/" + second);
+                    phase = 6; phaseT = 0f; asyncFrame = Time.frameCount; break;
+                case 6:
+                    if ((SaveSystem.AutosaveRunning || SaveSystem.Instance.AutosavePending) && phaseT < 10f) break;
+                    var first = SaveSystem.Read(SaveKind.Auto, 1); var last = SaveSystem.Read(SaveKind.Auto, 0);
+                    PlayCheck("FR 01-14: both are written, newest first", first != null && last != null && first.placeName == "Async" && last.placeName == "Async 2" && last.pockets.Contains("apron") && SaveSystem.RunSave != null && SaveSystem.RunSave.placeName == "Async 2",
+                        (first != null ? first.placeName : "-") + " / " + (last != null ? last.placeName : "-") + " after " + (Time.frameCount - asyncFrame) + " frames");
+                    // FR 01-14: whoever reads the files first gets the finished save
+                    SaveSystem.Instance.RequestAutosave("Async 3");
+                    var now3 = SaveSystem.Info(SaveKind.Auto, 0);
+                    PlayCheck("FR 01-14: reading the saves finishes one on its way", now3.exists && now3.header.placeName == "Async 3" && !SaveSystem.AutosaveRunning, now3.exists ? now3.header.placeName : "none");
+                    // FR 01-6: sprint down a 29.5 degree ramp (the steepest stairs of the town)
+                    var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube); ramp.name = "Ramp";
+                    ramp.transform.SetPositionAndRotation(new Vector3(-20f, 3.4f, 0f), Quaternion.Euler(29.5f, 0f, 0f)); ramp.transform.localScale = new Vector3(3f, 0.2f, 12f);
+                    Physics.SyncTransforms();
+                    p.Teleport(ramp.transform.TransformPoint(new Vector3(0f, 0.5f, -0.45f)) + Vector3.up * 0.05f, 0f, 0f);
+                    p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f); p.scriptedSprint = true; rampFrames = rampGood = 0; rampSeen = Time.frameCount;
+                    phase = 7; phaseT = 0f; break;
+                case 7:
+                    if (phaseT > 0.4f && Time.frameCount != rampSeen) { rampSeen = Time.frameCount; rampFrames++; if (p.HorizontalSpeed > 1.5f) rampGood++; }
+                    if (phaseT < 2.6f) break;
+                    p.useScriptedMove = false; p.scriptedSprint = false;
+                    PlayCheck("FR 01-6: sprinting down a 29.5 degree ramp keeps the ground", rampFrames > 10 && rampGood >= rampFrames * 0.95f, rampGood + " of " + rampFrames + " frames, at " + p.transform.position);
+                    phase = 8; FinishPlay(); break;
             }
         }
 

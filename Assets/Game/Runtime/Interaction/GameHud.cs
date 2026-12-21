@@ -70,7 +70,7 @@ namespace Game
         {
             if (toast == null) return;
             toast.text = text;
-            toastT = Mathf.Clamp(1f + (text != null ? text.Length : 0) / 15f, toastSeconds, 9f);      // long lines stay long enough to read (15 characters a second, 13-11)
+            toastT = Mathf.Clamp(1f + (text != null ? text.Length : 0) / 15f, toastSeconds, 9f);      // long lines stay long enough to read (15 characters a second, 13-10)
             if (toastGroup != null) toastGroup.alpha = 1f;
         }
 
