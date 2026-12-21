@@ -60,7 +60,7 @@ namespace Game.EditorTools
     public static partial class StationBuilder
     {
         /// <summary>Layout choices of the Higashi build (positions come from RailLayout.Higashi; these fill what the research leaves open).</summary>
-        static class HCfg
+        public static class HCfg
         {
             public const float StairWallT = 0.12f;                 // platform stair enclosure walls
             public const float StairBWellRun = 7f;                 // 2F floor opening over stairs B from its top (headroom >= 2.1 m beyond it)
@@ -159,7 +159,7 @@ namespace Game.EditorTools
         // ================================================================== entry
 
         /// <summary>Builds the static Higashi-Iwatsuki station under one child "Station" of `parent` and returns it (CONTRACT "Helper 1",
-        /// anchors as StationNames / StationNames.Higashi). `night` only changes emissive intensities (Cfg.NightEmission). Deterministic.</summary>
+        /// anchors as StationNames / StationNames.Higashi). `night` only scales the lamps and the emissive materials (Cfg.NightLight). Deterministic.</summary>
         public static GameObject BuildHigashi(Transform parent, bool night, List<string> log)
         {
             s_log = log ?? new List<string>();

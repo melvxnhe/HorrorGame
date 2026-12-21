@@ -1,4 +1,4 @@
-// GateReader.cs  -  the IC pad of a gate lane as an Interactable ("E  Touch card"); forwards to its TicketGate (R3).
+// GateReader.cs  -  the IC pad of a gate lane as an Interactable ("E  Tap card", the word of the bus reader); forwards to its TicketGate (R3).
 using UnityEngine;
 
 namespace Game
@@ -7,7 +7,7 @@ namespace Game
     {
         public TicketGate gate;
         public bool entry = true;
-        protected override string DefaultVerb { get { return "Touch card"; } }
+        protected override string DefaultVerb { get { return "Tap card"; } }
         public override void Interact(Interactor who)
         {
             if (gate == null) return;

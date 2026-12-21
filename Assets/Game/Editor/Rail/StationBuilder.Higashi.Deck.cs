@@ -568,7 +568,7 @@ namespace Game.EditorTools
                 HTrim(mb, false, face, o, za, zz, Y + 2.6f);
             }
             float yTop = CeilY + 0.25f, yLow = lowTop + 0.25f;
-            var aTop = V3((s0 + e1) * 0.5f, yTop, zt); var aLow = V3((s0 + e1) * 0.5f, yLow, zb + dirZ * 0.6f);
+            var aTop = V3((s0 + e1) * 0.5f, yTop, zt); var aLow = V3((s0 + e1) * 0.5f, yLow - (yTop - yLow) / run * 0.6f, zb + dirZ * 0.6f);   // on the walls' slope (FR 06-12)
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "Ceiling", FYN);

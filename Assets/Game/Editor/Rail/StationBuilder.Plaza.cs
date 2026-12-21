@@ -1,7 +1,8 @@
 // StationBuilder.Plaza.cs  -  the East-exit plaza (PlazaX x PlazaZ, street level): paving, a bus / taxi rotary with kerbs and a planted
-// island, bus stops 1-3 with shelters, the taxi rank pole and shelter, an unnamed police-box facade with its red lamp, the multi-storey bike
-// park front, two vending machines, planters, green lamp poles, the road at the plaza's far side and the station road beyond it; then the
-// surroundings: ground, line-side fences, paving under the passage, and low distant building silhouettes (some lit windows).
+// island (split in the middle: the crossing from the town side straight to the entrance, FR 06-13), bus stops 1-3 with shelters, the taxi
+// rank pole and shelter, an unnamed police-box facade with its red lamp, the multi-storey bike park front, two vending machines, planters,
+// green lamp poles, the road at the plaza's far side and the station road beyond it; then the surroundings: ground, line-side fences,
+// paving under the passage, and low distant building silhouettes (some lit windows).
 // Research station_and_line.md §1 "Exits, buses, taxis, bikes" (bus stops 1-3, taxi pool, KOBAN in the ground floor, curved bus
 // shelters, green lamp posts, multi-storey bike park). No operator or business names (W§5a), no text but the sign PNGs.
 using System.Collections.Generic;
@@ -16,6 +17,7 @@ namespace Game.EditorTools
         static Vector2 RotaryZ { get { return new Vector2(RailLayout.PlazaZ.x + 9f, RailLayout.PlazaZ.y - 8f); } }
         static Vector2 IslandXR { get { return new Vector2(-9f, 9f); } }
         static Vector2 IslandZR { get { return new Vector2(RotaryZ.x + 5f, RotaryZ.y - 5f); } }
+        const float IslandGap = 2.2f;                    // half width of the way through the island
         const float RoadWidth = 9f;
         /// <summary>Green lamp poles on the plaza (x, z); the two nearest the town-side spawn get Mixed lights (StationBuilder.Lights.cs).</summary>
         static Vector2[] PlazaPoles
@@ -24,7 +26,8 @@ namespace Game.EditorTools
             {
                 float zs = RailLayout.PlazaZ.x + 4f, zn = RailLayout.PlazaZ.y - 4f, xw = RailLayout.PlazaX.x + 4f, xe = RailLayout.PlazaX.y - 4f;
                 float zm = (IslandZR.x + IslandZR.y) * 0.5f;
-                return new[] { new Vector2(-8f, zs), new Vector2(8f, zs), new Vector2(xw, zs), new Vector2(xe, zs), new Vector2(xw, zn), new Vector2(xe, zn), new Vector2(0f, zm) };
+                return new[] { new Vector2(-8f, zs), new Vector2(8f, zs), new Vector2(xw, zs), new Vector2(xe, zs), new Vector2(xw, zn), new Vector2(xe, zn),
+                               new Vector2(IslandGap + 1.2f, zm) };      // on the island beside the crossing, clear of the view of the station name
             }
         }
         static readonly float[] BusShelterX = { -17f, -10f, 11f };
@@ -62,10 +65,21 @@ namespace Game.EditorTools
             foreach (float bx in BusShelterX)
                 ground.QuadN(V3(bx - 3.3f, ay + 0.002f, rz.y - 3.2f), V3(bx - 3.3f, ay + 0.002f, rz.y - 0.45f), V3(bx - 3.15f, ay + 0.002f, rz.y - 0.45f), V3(bx - 3.15f, ay + 0.002f, rz.y - 3.2f), Vector3.up, "RoadLine");
             var ix = IslandXR; var iz = IslandZR;
-            props.BoxMM(V3(ix.x, ay, iz.x), V3(ix.y, Y + 0.35f, iz.y), "Kerb", FNoBottom);
-            props.BoxMM(V3(ix.x + 0.2f, Y + 0.35f, iz.x + 0.2f), V3(ix.y - 0.2f, Y + 0.37f, iz.y - 0.2f), "Soil", FYP);
-            Shrubs(props, ix.x + 0.6f, ix.y - 0.6f, iz.x + 0.6f, iz.y - 0.6f, Y + 0.37f, 101);
-            ColMM(pc, "Island", V3(ix.x, ay, iz.x), V3(ix.y, Y + 0.9f, iz.y));
+            foreach (var h in new[] { new Vector2(ix.x, -IslandGap), new Vector2(IslandGap, ix.y) })
+            {
+                props.BoxMM(V3(h.x, ay, iz.x), V3(h.y, Y + 0.35f, iz.y), "Kerb", FNoBottom);
+                props.BoxMM(V3(h.x + 0.2f, Y + 0.35f, iz.x + 0.2f), V3(h.y - 0.2f, Y + 0.37f, iz.y - 0.2f), "Soil", FYP);
+                Shrubs(props, h.x + 0.6f, h.y - 0.6f, iz.x + 0.6f, iz.y - 0.6f, Y + 0.37f, h.x < 0f ? 101 : 102);
+                ColMM(pc, h.x < 0f ? "Island_W" : "Island_E", V3(h.x, ay, iz.x), V3(h.y, Y + 0.9f, iz.y));
+            }
+            // the way through it: paving between the halves, a zebra crossing over the lane on either side (as on the road outside)
+            ground.QuadN(V3(-IslandGap, ay + 0.003f, iz.x), V3(-IslandGap, ay + 0.003f, iz.y), V3(IslandGap, ay + 0.003f, iz.y), V3(IslandGap, ay + 0.003f, iz.x), Vector3.up, "Paving");
+            foreach (float zc in new[] { (rz.x + iz.x) * 0.5f, (iz.y + rz.y) * 0.5f })
+                for (int k = 0; k < 4; k++)
+                {
+                    float z = zc - 1.575f + k * 0.9f;
+                    ground.QuadN(V3(-2f, ay + 0.003f, z), V3(-2f, ay + 0.003f, z + 0.45f), V3(2f, ay + 0.003f, z + 0.45f), V3(2f, ay + 0.003f, z), Vector3.up, "RoadLine");
+                }
 
             // ---- bus stops 1-3: curved-roof shelters facing the rotary, pole with the round のりば plate (bus_stop_{n}), timetable box
             for (int i = 0; i < BusShelterX.Length; i++)

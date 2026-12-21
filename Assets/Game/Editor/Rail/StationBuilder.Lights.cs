@@ -1,7 +1,7 @@
 // StationBuilder.Lights.cs  -  spawns, edge triggers and speaker anchors; the station's lights for the bake; light probes and reflection
 // probes. Lighting rules: CLAUDE.md "Lighting" (baked area lights, Mixed point lamps 3.2-4.6 m with at most 4 overlapping, soft shadows)
 // and CONTRACT (station fixtures cool white = IwWorldConfig.CoolLamp). No directional light here: the lead adds the sun and the
-// LightingSettings. `night` does not change any light (the station is lit the same in both bakes).
+// LightingSettings. At night every lamp runs at Cfg.NightLight (MakeLight; the picture gain is higher then, DECISIONS FR-20).
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -57,7 +57,7 @@ namespace Game.EditorTools
         {
             var t = Anchor(parent, name, pos, rot);
             var l = t.gameObject.AddComponent<Light>();
-            l.type = type; l.color = color; l.intensity = intensity;
+            l.type = type; l.color = color; l.intensity = s_night ? intensity * Cfg.NightLight : intensity;
             if (type != LightType.Rectangle) l.range = range;
             l.shadows = LightShadows.Soft;
             l.lightmapBakeType = bake;
@@ -136,6 +136,8 @@ namespace Game.EditorTools
                 l.spotAngle = Cfg.PlazaLampAngle;
                 if (i < 2) mixed.Add(l);
             }
+            MakeLight(root, "Entrance", LightType.Point, V3(xc, RailLayout.PlazaY + 3.2f, EastStairBottomZ - 0.3f), Quaternion.identity,     // under the eave, below the name (FR 06-13)
+                      Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, Cfg.MixedIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             foreach (float bx in BusShelterX)
                 MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
@@ -148,7 +150,7 @@ namespace Game.EditorTools
             Vector3 at; int max = MaxOverlap(mixed, out at);
             if (max > Cfg.MaxMixedOverlap) Warn("Mixed lights: " + max + " overlap at " + Vs(at) + " (rule: at most " + Cfg.MaxMixedOverlap + ")");
             Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " concourse area, " + stair + " stair, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
-                "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp; no sun (the lead adds it)");
+                "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp and the warm one at the entrance; no sun (the lead adds it)");
         }
 
         static int MaxOverlap(IList<Light> lights, out Vector3 at)
