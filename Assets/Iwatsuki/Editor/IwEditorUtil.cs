@@ -18,13 +18,14 @@ namespace Iwatsuki.EditorTools
             AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
 
-        /// <summary>Short git commit of the working tree, "-dirty" when it has changes; "unknown" when git is not available.</summary>
+        /// <summary>Short git commit of the working tree, "-dirty" when tracked files outside Captures/ differ from it (DECISIONS LL17, as the shell
+        /// tools); "unknown" when git is not available.</summary>
         public static string GitCommit()
         {
             try
             {
                 string head = Run("git", "rev-parse --short HEAD").Trim();
-                string status = Run("git", "status --porcelain").Trim();
+                string status = Run("git", "status --porcelain --untracked-files=no -- . :!Captures").Trim();
                 return string.IsNullOrEmpty(head) ? "unknown" : head + (status.Length > 0 ? "-dirty" : "");
             }
             catch (System.Exception) { return "unknown"; }
@@ -45,6 +46,13 @@ namespace Iwatsuki.EditorTools
             Lightmapping.lightingDataAsset = null;
             Lightmapping.lightingDataAsset = lda;
             UnityEngine.Debug.Log("FTF-CAPTURE baked lighting data re-applied before rendering (DECISIONS LL13): " + AssetDatabase.GetAssetPath(lda));
+        }
+
+        /// <summary>Scene path "Root/Child/Leaf" of a transform (checks and logs).</summary>
+        public static string PathOf(Transform t)
+        {
+            string p = t.name; for (var q = t.parent; q != null; q = q.parent) p = q.name + "/" + p;
+            return p;
         }
 
         public static bool NameHasAny(string name, string[] tokens)

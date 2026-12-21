@@ -51,6 +51,7 @@ namespace Game.EditorTools
         {
             fails = passes = 0;
             SettingsRoundTrip();
+            SettingsSave();                                                      // FR H
             Maths();
             UiBuild();
             FullPass();
@@ -706,6 +707,31 @@ namespace Game.EditorTools
                 Check("pose.glide timing 40 s travel, 5 s hold", glide.travelSeconds == 40f && glide.holdSeconds == 5f, glide.travelSeconds + "/" + glide.holdSeconds);
             }
             fails += ctx.fails;
+        }
+
+        // ---- FR H
+        /// <summary>15-12: the real GameSettings.Save (SettingsRoundTrip writes with its own copy of it), its .bak and Load.</summary>
+        static void SettingsSave()
+        {
+            var path = typeof(GameSettings).GetField("PathOverride");                    // comes with package F; without it the player's file would be written
+            if (path == null) { Check("settings.Save writes what Load reads", false, "GameSettings.PathOverride is missing"); return; }
+            string dir = Path.Combine(Path.GetTempPath(), "ftf_menu_save_" + Guid.NewGuid().ToString("N")), before = JsonUtility.ToJson(GameSettings.Current);
+            Directory.CreateDirectory(dir);
+            try
+            {
+                path.SetValue(null, Path.Combine(dir, "settings.json"));
+                GameSettings.Current.fov = 71f; GameSettings.Save();
+                GameSettings.Current.fov = 63f; GameSettings.Save();
+                Check("settings.Save writes what Load reads", GameSettings.Load().fov == 63f, GameSettings.Load().fov);
+                File.WriteAllText(GameSettings.FilePath, "{ broken");
+                Check("settings.Save keeps the last good file as .bak", GameSettings.Load().fov == 71f, GameSettings.Load().fov);
+            }
+            finally
+            {
+                path.SetValue(null, null);
+                JsonUtility.FromJsonOverwrite(before, GameSettings.Current); GameSettings.NotifyChanged();
+                Directory.Delete(dir, true);
+            }
         }
     }
 }

@@ -156,10 +156,13 @@ namespace Iwatsuki.EditorTools
             lpg.transform.SetParent(root, false);
             lpg.probePositions = pts.ToArray();
 
-            // reflection probes along the walk route and at every spawn
+            // reflection probes along the walk route and at every spawn; none where their intensity is 0 (evening, night): they add nothing to the
+            // picture, but renderers under different probes cannot share a batch (FR-86)
             var refl = new List<Vector3>();
+            if (ts.reflectionIntensity > 0f)
             foreach (var route in L.WalkRoutes())
                 foreach (var s in IwLayout.Sample(route.Value, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
+            if (ts.reflectionIntensity > 0f)
             foreach (var s in L.spawns) if (!refl.Any(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.pos.x, s.pos.z)) < 15f)) refl.Add(new Vector3(s.pos.x, 2f, s.pos.z));
             int i = 0;
             foreach (var p in refl)
@@ -244,7 +247,9 @@ namespace Iwatsuki.EditorTools
             var group = UnityEngine.Object.FindFirstObjectByType<LightProbeGroup>();
             Check(res, ts.name + " light probes baked", lp != null && group != null && lp.count > 0, "baked " + (lp != null ? lp.count : 0) + " of " + (group != null ? group.probePositions.Length : 0) + " placed");
             var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
-            Check(res, ts.name + " reflection probes baked", rps.Length > 0 && rps.All(r => r.bakedTexture != null), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
+            Check(res, ts.name + " reflection probes baked", rps.All(r => r.bakedTexture != null) && (rps.Length > 0 || ts.reflectionIntensity <= 0f), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
+            var unbaked = IwWorldValidate.UnbakedLights();
+            Check(res, ts.name + " every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             Check(res, ts.name + " ambient Source Color " + ts.ambient + ", fog off", RenderSettings.ambientMode == AmbientMode.Flat && !RenderSettings.fog &&
                   Mathf.Abs(RenderSettings.ambientLight.r - ts.ambient.r) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.g - ts.ambient.g) < 1e-3f && Mathf.Abs(RenderSettings.ambientLight.b - ts.ambient.b) < 1e-3f,
                   RenderSettings.ambientLight + " fog=" + RenderSettings.fog);

@@ -3,10 +3,13 @@
 //   hard rules: no fog, flat ambient (§10.3), exactly one AudioListener, not under a camera or rig, with FtfListenerFollower (audio rule 3),
 //   no light under the player (no flashlight, §10.3 step 13), one FtfLookCamera with FtfRecipeLook + PostProcessLayer, footsteps on the
 //   walking rig's FtfHeadBob (audio rule 4), Iwatsuki asmdefs free of LookLab (rule 8 analogue)
-//   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet)
+//   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
+//   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
+//   rendering: occlusion data, flat chunks without shadows, small kit pieces on their layer, no zero-intensity probe (CheckPerf, CheckKitLayers)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
-//   build settings: both world scenes listed and enabled, after the Look Lab scenes
+//   build settings: the world scenes listed and enabled, the evening scene (it hosts the main menu) first, no Look Lab scene between
+//   the scenes of the game
 //   town audio (phase T): one IwTownSoundscape, mixer groups Beds / Positional, profile clips present, hotspots = layout cicadas
 //   emitters, bell anchor at em_bell, no listener or spatializer under it, voice cap 7 (CheckTown)
 // Entry: Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
@@ -50,6 +53,7 @@ namespace Iwatsuki.EditorTools
             fails = 0; warns = 0;
             CheckAssemblies();
             CheckBuildSettings();
+            CheckKitLayers();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -70,15 +74,33 @@ namespace Iwatsuki.EditorTools
         static void CheckBuildSettings()
         {
             var list = EditorBuildSettings.scenes.ToList();
-            int firstWorld = int.MaxValue, lastLookLab = -1;
+            int lastWorld = -1, firstLookLab = -1;
             for (int i = 0; i < list.Count; i++)
             {
-                if (list[i].path.StartsWith("Assets/LookLab/")) lastLookLab = i;
-                if (list[i].path.StartsWith("Assets/Iwatsuki/") && i < firstWorld) firstWorld = i;
+                if (list[i].path.StartsWith("Assets/LookLab/") && firstLookLab < 0) firstLookLab = i;
+                if (list[i].path.StartsWith("Assets/Iwatsuki/")) lastWorld = i;
             }
             foreach (var p in IwWorldConfig.All.Select(IwWorldConfig.ScenePath))
                 Check("build settings list " + p, list.Any(s => s.path == p && s.enabled), list.Count + " scenes");
-            Check("build settings: Look Lab scenes first", lastLookLab < firstWorld, "last Look Lab index " + lastLookLab + ", first world index " + (firstWorld == int.MaxValue ? -1 : firstWorld));
+            // the list GameBuild.SetBuildSettings writes: the game's scenes first (index 0 = the start of the game), then the demo's
+            var first = list.FirstOrDefault(s => s.enabled);
+            string start = IwWorldConfig.ScenePath(IwWorldConfig.Evening);
+            Check("build settings: first enabled scene hosts the main menu", first != null && first.path == start, first == null ? "none enabled" : first.path);
+            Check("build settings: game scenes before the Look Lab scenes", lastWorld >= 0 && (firstLookLab < 0 || lastWorld < firstLookLab), "last game index " + lastWorld + ", first Look Lab index " + firstLookLab);
+        }
+
+        /// <summary>Lights that should come from the bake but have no bake output (Unity draws a Baked one as a realtime light on top of the
+        /// lightmaps, without an error) and baked reflection probes without a texture, active ones only. Rebuilt objects get new file IDs and
+        /// drop out of LightingData.asset this way (GameAssembler.TakeBaked, FR-80). Batch callers run IwEditorUtil.BindLightingNow first.</summary>
+        public static List<string> UnbakedLights()
+        {
+            var bad = new List<string>();
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.enabled && l.lightmapBakeType != LightmapBakeType.Realtime && !l.bakingOutput.isBaked) bad.Add(IwEditorUtil.PathOf(l.transform));
+            foreach (var p in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                if (p.enabled && p.mode == ReflectionProbeMode.Baked && p.bakedTexture == null) bad.Add(IwEditorUtil.PathOf(p.transform));
+            bad.Sort(StringComparer.Ordinal);
+            return bad;
         }
 
         static void ValidateScene(IwTimeSet ts)
@@ -169,7 +191,12 @@ namespace Iwatsuki.EditorTools
                 bool anyMask = maps.Any(m => m.shadowMask != null);
                 bool anyMixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Any(l => l.lightmapBakeType == LightmapBakeType.Mixed);
                 Check(n + "shadowmask written iff active Mixed lamps", anyMask == anyMixed, "shadowmask " + anyMask + ", Mixed " + anyMixed);
+                IwEditorUtil.BindLightingNow();
+                var unbaked = UnbakedLights();
+                Check(n + "every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             }
+
+            CheckPerf(n);
 
             // ---- walkability
             Physics.SyncTransforms();
@@ -192,6 +219,37 @@ namespace Iwatsuki.EditorTools
                 foreach (var m in r.sharedMaterials) { if (m == null) nullMats++; else if (m.name.StartsWith("Default-")) defaultMats++; }
             if (nullMats + defaultMats > 0) Warn(n + nullMats + " empty and " + defaultMats + " default material slots");
         }
+        /// <summary>What the renderer may skip (IwWorldBuilder.Perf.cs): occlusion data present, flat chunks without shadows, zero-intensity street
+        /// probes gone.</summary>
+        static void CheckPerf(string n)
+        {
+            Check(n + "occlusion data", StaticOcclusionCulling.umbraDataSize > 0, StaticOcclusionCulling.umbraDataSize > 0 ? StaticOcclusionCulling.umbraDataSize / 1024 + " KB" : "none: run IwWorldBuilder.OcclusionBatch after the bakes");
+            var casting = new List<string>(); int flat = 0;
+            foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
+                foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true))
+                    if (IwWorldBuilder.IsFlat(chunk.name, r.name)) { flat++; if (r.shadowCastingMode != ShadowCastingMode.Off) casting.Add(r.name); }
+            Check(n + "flat chunks cast no shadow", flat > 0 && casting.Count == 0, flat + " flat renderers" + (casting.Count > 0 ? ", casting: " + string.Join(", ", casting.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            int idle = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(p => p.intensity <= 0f);
+            Check(n + "no reflection probe with intensity 0", idle == 0, idle);
+        }
+
+        /// <summary>Kit prefabs on the layer SmallProp (IwDrawDistance): exactly the small ones without LODs, and never an object with a collider.</summary>
+        static void CheckKitLayers()
+        {
+            Check("layer " + IwDrawDistance.SmallPropLayer + " = " + IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer) == IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer));
+            var wrong = new List<string>(); int small = 0;
+            foreach (var path in IwWorldBuilder.KitPrefabFiles())
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (pf == null) continue;
+                bool s = IwWorldBuilder.IsSmallProp(pf);
+                if (s) small++;
+                foreach (var r in pf.GetComponentsInChildren<MeshRenderer>(true))
+                    if ((r.gameObject.layer == IwDrawDistance.SmallPropLayer) != (s && r.GetComponent<Collider>() == null)) { wrong.Add(pf.name); break; }
+            }
+            Check("small kit prefabs on the layer " + IwDrawDistance.SmallPropLayerName + ", no collider on it", small > 0 && wrong.Count == 0, small + " small" + (wrong.Count > 0 ? ", wrong: " + string.Join(", ", wrong.Take(8).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+        }
+
         /// <summary>Town sound layer (phase T, Design/TownAudio/PLAN.md): exactly one IwTownSoundscape under IwatsukiRuntime/Audio, a profile
         /// with every clip present, routed to the Beds / Positional groups of the scene's mixer, a bell anchor at em_bell, one hotspot per
         /// layout `cicadas` emitter (max 2), no AudioListener under it (audio rule 3), no AudioSource with a spatializer, voice cap 7.</summary>

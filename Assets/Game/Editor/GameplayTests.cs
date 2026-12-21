@@ -208,6 +208,7 @@ namespace Game.EditorTools
                 TestInspectAndPockets(r);
                 TestSave(r);
                 TestPicker(r);
+                TestStrictRows(r);                                               // FR H
                 TestReviewFixes(r);
                 TestReviewFixesC2(r);
                 TestClockRate();
@@ -1231,5 +1232,29 @@ namespace Game.EditorTools
         }
 
         static void OnStep(FtfStepEvent e) { steps++; }
+
+        // ---- FR H
+        /// <summary>15-12: the two rows that could not fail: the picker's slot line to the letter, and the walk in edit mode (a WARN in TestPlayer).</summary>
+        static void TestStrictRows(Rig r)
+        {
+            var state = GameState.Data; var p = r.player; Vector3 at = p.transform.position; float yaw = p.transform.eulerAngles.y;   // the next tests go on from here
+            GameState.NewGame("evening", 18 * 60 + 40);
+            r.save.WriteManual(2, "Header test", false);
+            r.save.picker.Open("Test bench", r.save);
+            string line = r.save.picker.details[1].text;
+            Check("picker: the slot line is date, clock, place and time played", line == "8月15日 (金) 18:40  ·  Header test  ·  0:00 played", line);
+            r.save.picker.Choose(SaveSystem.ManualSlots); r.save.picker.FlushGate();
+            SaveSystem.Delete(SaveKind.Manual, 2);
+            GameState.Adopt(state);
+
+            p.Teleport(new Vector3(-6f, 0.02f, -6f), 0f, 0f);
+            p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f);
+            Vector3 from = p.transform.position;
+            Steps(p.Tick, 1f);
+            p.useScriptedMove = false;
+            float moved = (p.transform.position - from).magnitude;
+            Check("player: one second of walking is 1.2 to 1.8 m", moved > 1.2f && moved < 1.8f, moved.ToString("0.00") + " m");
+            p.Teleport(at, yaw, 0f);
+        }
     }
 }
