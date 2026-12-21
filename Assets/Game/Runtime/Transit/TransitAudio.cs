@@ -94,10 +94,11 @@ namespace Game
         }
 
         /// <summary>One frame of a loop: its volume goes to vol at LoopFade per second, so it neither starts nor stops with a click; it starts
-        /// at 0 and stops only once it is silent (11-11). Also the car cabin's.</summary>
+        /// at 0 and stops only once it is silent (11-11). Nothing in a frame without time: under the pause menu a source says it does not play.
+        /// Also the car cabin's.</summary>
         public static void Run(AudioSource s, float vol, float pitch, float dt)
         {
-            if (s == null || s.clip == null) return;
+            if (dt <= 0f || s == null || s.clip == null) return;
             bool on = vol > 1e-4f;
             if (!s.isPlaying)
             {
