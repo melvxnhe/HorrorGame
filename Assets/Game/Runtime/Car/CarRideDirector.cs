@@ -68,6 +68,7 @@ namespace Game
         public CarRideContent Content { get { EnsureContent(); return content; } }
         public bool WindowOpen { get { return windowTarget > 0.5f; } }
         public bool RadioOn { get { return radioOn; } }
+        public bool Busy { get { return busy; } }
         public bool Seated { get { return passenger != null && passenger.Active; } }
 
         void Awake()
