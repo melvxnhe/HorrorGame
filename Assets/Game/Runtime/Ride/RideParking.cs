@@ -3,6 +3,8 @@
 // the bike itself excepted), outside every traffic lane of the lane graph (a parked bike on a lane would be a stopped leader forever),
 // outside every NoRideZone (NoRide and NoPark) and every indoor zone. When the spot under the bike is not valid, the nearest valid spot
 // within 3 m (rings of 0.5 m, 12 bearings) is used. Runs only when the player gets off (a few dozen probes), never per frame.
+// The top of a low wall, a planter or a parked scooter is not ground: Ground can ignore everything more than maxUp above the point, and
+// a spot more than MaxRise above the start is refused (findings 04-1, 04-3).
 using UnityEngine;
 
 namespace Game
@@ -10,6 +12,8 @@ namespace Game
     public static class RideParking
     {
         public const float MaxSlopeDeg = 8f, SearchRadius = 3f, RingStep = 0.5f;
+        /// <summary>A spot may lie this much above the start (m): 8 deg of slope over the search radius is 0.42.</summary>
+        public const float MaxRise = 0.45f;
         public const int Bearings = 12;
         public static readonly Vector3 FootprintHalf = new Vector3(0.45f, 0.5f, 1.0f);    // 0.9 x 2.0 m, from 0.15 m to 1.15 m above the ground
 
@@ -23,6 +27,7 @@ namespace Game
             Vector3 fwd = rot * Vector3.forward;
             float yF, yR;
             if (!Ground(origin + fwd * 0.54f, ignoreA, ignoreB, out yF) || !Ground(origin - fwd * 0.54f, ignoreA, ignoreB, out yR)) return "no ground";
+            if (Mathf.Max(yF, yR) > origin.y + MaxRise) return "blocked";                       // on top of a wall or a planter (04-3)
             float slope = Mathf.Atan2(Mathf.Abs(yF - yR), 1.08f) * Mathf.Rad2Deg;
             if (slope >= MaxSlopeDeg) return "slope";
             if (Iwatsuki.IwIndoorZone.Inside(origin + Vector3.up * 0.5f) || NoRideZone.At(origin, RideZoneKind.NoPark) != null) return "zone";
@@ -77,14 +82,15 @@ namespace Game
             return false;
         }
 
-        public static bool Ground(Vector3 p, Transform ignoreA, Transform ignoreB, out float y)
+        /// <summary>Ground height under p: the first solid top below p + 1.5 m that is no more than maxUp above p. False = none within 2.5 m.</summary>
+        public static bool Ground(Vector3 p, Transform ignoreA, Transform ignoreB, out float y, float maxUp = 1.5f)
         {
             int n = Physics.RaycastNonAlloc(p + Vector3.up * 1.5f, Vector3.down, hits, 4f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue; y = p.y;
             for (int i = 0; i < n; i++)
             {
                 var c = hits[i].collider;
-                if (c == null || c is CharacterController || Ignored(c.transform, ignoreA, ignoreB)) continue;
+                if (c == null || c is CharacterController || Ignored(c.transform, ignoreA, ignoreB) || hits[i].point.y > p.y + maxUp) continue;
                 if (hits[i].distance < best) { best = hits[i].distance; y = hits[i].point.y; }
             }
             return best < float.MaxValue;

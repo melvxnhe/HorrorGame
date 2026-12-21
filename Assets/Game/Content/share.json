@@ -6,12 +6,12 @@
     "profile": {
         "id": "escooter", "label": "Rental e-scooter", "stance": "seated", "drive": "throttle", "eyeHeight": 1.45,
         "cruiseSpeed": 6.5, "hardSpeed": 6.5, "topSpeed": 5.56, "pavementSpeed": 1.67,
-        "accel": 1.4, "assistAccel": 0.0, "assistUntil": 3.0, "brakeDecel": 3.0, "walkBackSpeed": 0.6, "hillUp": 0.35, "hillDown": 0.3,
+        "accel": 1.4, "assistAccel": 0.0, "assistUntil": 3.0, "brakeDecel": 3.0, "walkBackSpeed": 1.0, "hillUp": 0.35, "hillDown": 0.3,
         "wheelbase": 0.95, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 5.56,
-        "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 20.0, "leanTau": 0.25,
+        "steerRateOut": 120.0, "steerRateBack": 180.0, "sideAccel": 3.3, "steerRateFast": 60.0, "steerFastSpeed": 3.0, "leanCap": 20.0, "leanTau": 0.25,
         "cameraRollShare": 0.3, "cameraRollCap": 4.0, "fovGain": 3.0,
         "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-        "radius": 0.3, "stepOffset": 0.16, "slopeLimit": 20.0, "probeRadius": 0.22, "probeAhead": 0.85, "probeUp": 0.5,
+        "radius": 0.3, "stepOffset": 0.16, "slopeLimit": 20.0, "probeRadius": 0.22, "probeAhead": 0.85, "probeUp": 0.5, "probeBack": 0.47,
         "joltDepth": 0.006, "joltSeconds": 0.12, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "flatMaxSpeed": 1.5,
         "pushSide": 0.55, "pushAhead": 0.35, "seatBack": 0.2, "kerbSpeed": 1.0
     },
@@ -20,10 +20,10 @@
           "x": 28.79, "z": 11.06, "yaw": 11.23, "slots": 4, "pitch": 0.75, "stock": 3, "listOnly": false },
         { "id": "port_b", "label": "Route 122 coin park (east)", "short": "B", "lot": "lot_r122s_13",
           "x": 182.39, "z": -49.60, "yaw": 191.23, "slots": 3, "pitch": 0.8, "stock": 2, "listOnly": false },
-        { "id": "port_c", "label": "Civic car park by the hall", "short": "C", "lot": "lot_civic_carpark",
-          "x": 338.51, "z": -21.38, "yaw": 325.0, "slots": 3, "pitch": 0.8, "stock": 1, "listOnly": false },
+        { "id": "port_c", "label": "Coin park on Pref. Road 2", "short": "C", "lot": "lot_p2nw_05",
+          "x": 286.12, "z": 19.03, "yaw": 325.0, "slots": 3, "pitch": 0.8, "stock": 1, "listOnly": false },
         { "id": "port_station", "label": "Iwatsuki Station east exit", "short": "S", "lot": "",
-          "x": -235.65, "z": -114.15, "yaw": 0.0, "slots": 6, "pitch": 0.8, "stock": 0, "listOnly": true }
+          "x": -235.65, "z": -114.15, "yaw": 0.0, "slots": 6, "pitch": 0.8, "stock": 0, "listOnly": true, "place": "station" }
     ],
     "fleet": [
         { "id": "0412", "battery": 0.92 }, { "id": "0587", "battery": 0.64 }, { "id": "0233", "battery": 0.38 },
