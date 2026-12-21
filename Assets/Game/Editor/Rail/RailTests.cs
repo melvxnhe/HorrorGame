@@ -53,6 +53,7 @@ namespace Game.EditorTools
             SubtitleStack();
             StationMaterials();
             StationScenes();
+            RidesAndWaiting(tt);
             GameState.NewGame("evening", 18 * 60 + 40);
             Debug.Log("FTF-CHECK rail total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
@@ -593,6 +594,138 @@ namespace Game.EditorTools
             RaycastHit hit; float x = 1.2f, z = RailLayout.SpawnFromTown.z;                    // beside the centre rail
             bool blocked = Physics.CapsuleCast(new Vector3(x, 0.5f, z), new Vector3(x, 1.4f, z), 0.3f, Vector3.forward, out hit, 27.5f, ~0, QueryTriggerInteraction.Ignore);
             Check(at + ": straight way from the town side to the stairs", !blocked, blocked ? hit.collider.name + " at " + hit.point : "free");
+        }
+
+        // ---- FR A: the ride, the waits, the scenery and the station sounds (findings in Design/FullReview/packages/A.md)
+        static void RidesAndWaiting(RailTimetable tt)
+        {
+            // 06-3: the leg's own speed covers the leg's own distance; how much of it runs past the window
+            float worst = 0f, topMax = 0f; double longest = 0.0; int legs = 0;
+            for (int i = 0; i < tt.Runs.Count; i++)
+            {
+                string from = tt.Runs[i].dir == 0 ? RailNames.Iwatsuki : RailNames.Higashi, to = tt.Runs[i].dir == 0 ? RailNames.Higashi : RailNames.Iwatsuki;
+                var a = tt.At(i, from); var b = tt.At(i, to);
+                if (!a.valid || !b.valid || b.arr <= a.dep) continue;
+                float metres = RailNames.Km(from, to) * 1000f; double T = b.arr - a.dep, sum = 0.0, seen = 0.0;
+                float top = RailLayout.CruiseTop(metres, (float)T);
+                for (double t = 0.05; t < T; t += 0.1)
+                {
+                    double d = RailLayout.CruiseSpeed(t, T - t, top) * 0.1; sum += d;
+                    if (t > RailLayout.PullOutSeconds && t < T - RailLayout.PullInSeconds) seen += d;
+                }
+                worst = Mathf.Max(worst, Mathf.Abs((float)sum / metres - 1f)); topMax = Mathf.Max(topMax, top); longest = Math.Max(longest, seen); legs++;
+            }
+            Check("ride distance = the km of the leg within 3 %", legs > 100 && worst < 0.03f, legs + " legs, worst " + (worst * 100f).ToString("0.00") + " %, top speed " + topMax.ToString("0.0") + " m/s");
+            var cfg = CarriageBuilder.LoadSceneryConfig(null);
+            var files = new HashSet<string>(); int tiles = 0, missing = 0, crossings = 0; float loop = 0f; string shape = "";
+            foreach (var l in cfg.layers)
+            {
+                if (l.id == "far") continue;
+                int n = l.tiles != null ? l.tiles.Length : 0; tiles += n; shape += l.id + " " + n + " x " + l.metresPerTile + " m, ";
+                for (int k = 0; k < n; k++)
+                    foreach (var f in new[] { l.tiles[k].evening, l.tiles[k].night, l.tiles[k].eveningB, l.tiles[k].nightB })
+                        if (!string.IsNullOrEmpty(f)) { if (!files.Add(f) || !System.IO.File.Exists(CarriageBuilder.SceneryDir + "/" + f)) missing++; }
+                if (l.id == "near_r") { loop = n * l.metresPerTile; foreach (var m in l.markers) if (m.name == "crossing" && !string.IsNullOrEmpty(l.tiles[m.tile].nightB)) crossings++; }
+            }
+            Check("scenery: every tile has its own picture", tiles == 15 && missing == 0 && files.Count == 2 * tiles + 2, shape + files.Count + " files, " + missing + " missing or twice");
+            Check("scenery: one flashing level crossing per loop, at most 4 passes a ride", crossings == 1 && loop > 0f && Math.Ceiling(longest / loop) <= 4, (longest / Math.Max(1f, loop)).ToString("0.0") + " loops of " + loop + " m in " + longest.ToString("0") + " m");
+
+            // 06-8, 06-17: the seat decides the track, the prompt names the train
+            float p1 = RailLayout.P1Z.x + 0.55f, isl = (RailLayout.IslandZ.x + RailLayout.IslandZ.y) * 0.5f;
+            Func<string, float, float, string> tracks = (st, z, f) => string.Join(",", BenchWait.TracksFor(tt, st, z + f * 0.32f, f, z));
+            string got = tracks(RailNames.Iwatsuki, p1, 1f) + " / " + tracks(RailNames.Iwatsuki, isl, 1f) + " / " + tracks(RailNames.Iwatsuki, isl, -1f) + " / " + tracks(RailNames.Higashi, 0f, 1f) + " / " + tracks(RailNames.Higashi, 0f, -1f);
+            Check("bench seats wait for the track they face (岩槻 track 2 has no trains: the platform's tracks)", got == "1 / 3 / 2,3 / 2 / 1", got);
+            bool over; RailTimetable.Stop east, west; int wrong = 0;
+            for (double now = Hm(5, 30); now < Hm(23, 30); now += 60.0)
+            {
+                BenchWait.SkipTarget(tt, RailNames.Higashi, new[] { 2 }, now, 60, 30, out over, out east);
+                BenchWait.SkipTarget(tt, RailNames.Higashi, new[] { 1 }, now, 60, 30, out over, out west);
+                if (east.dir != 0 || west.dir != 1) wrong++;
+            }
+            Check("東岩槻 bench: the direction the seat faces, all day", wrong == 0, wrong + " wrong");
+            var go = new GameObject("rail_test_bench");
+            try { string v = go.AddComponent<BenchWait>().Prompt; Check("bench prompt says that one can wait", v.Contains("wait"), v); }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+            string l1 = BenchWait.PromptLine(true, false, "Omiya", "F", "LS"), l2 = BenchWait.PromptLine(false, false, "Omiya", "F", "LS"), l3 = BenchWait.PromptLine(true, true, "Kashiwa", "A", "LS");
+            Check("seated prompt: key, train, stand up", l1.StartsWith("F  Wait for the next train to Omiya", StringComparison.Ordinal) && l1.EndsWith("LS  Stand up", StringComparison.Ordinal) && !l2.Contains("F  ") && l2.Contains("due soon") && l3.Contains("first train to Kashiwa"), l1 + " | " + l2 + " | " + l3);
+
+            // 06-7: the skip lands 60 s before the train; a frame more or less must not lose the announcement
+            double arr = Hm(18, 45) + 30.0;
+            Check("approach announcement after the bench skip", !PlatformTrain.AnnounceMissed(arr, 60, arr - 60.0) && !PlatformTrain.AnnounceMissed(arr, 60, arr - 59.98) && PlatformTrain.AnnounceMissed(arr, 60, arr - 54.0), "grace 5 s");
+
+            // 13-2, FR-2: the next scene follows the clock, also over the time a way takes
+            GameState.NewGame("evening", 19 * 60 + 19);
+            bool ok = RailTravel.TimeIn() == "evening" && RailTravel.TimeIn(2f) == "night";
+            GameState.Data.clockMinutes = 24 * 60 + 4 * 60 + 49;
+            ok &= RailTravel.TimeIn() == "night" && RailTravel.TimeIn(2f) == "day" && GameScenes.Station(RailNames.Iwatsuki, RailTravel.TimeIn(2f)) == "st_iwatsuki_evening";
+            Check("scene time by the clock at 19:20 and 04:50", ok, RailTravel.TimeIn() + " -> " + RailTravel.TimeIn(2f));
+
+            // 01-1, 06-10: who may ask for a scene, and what happens to a refusal
+            Check("rides ask for scenes only in play", RailTravel.IsPlay(GameMode.Playing, false) && RailTravel.IsPlay(GameMode.Scripted, false) && !RailTravel.IsPlay(GameMode.Scripted, true)
+                  && !RailTravel.IsPlay(GameMode.Paused, false) && !RailTravel.IsPlay(GameMode.Loading, false) && !RailTravel.IsPlay(GameMode.Menu, false) && !RailTravel.IsPlay(GameMode.Boot, false), "Playing, Scripted");
+            int failed = 0, asked = 0;
+            var it = RideController.Travel(() => { asked++; return true; }, () => failed++); while (it.MoveNext()) { }
+            int f1 = failed;
+            it = RideController.Travel(() => false, () => failed++); int steps = 0; while (it.MoveNext() && steps < 100000) steps++;
+            Check("a refused scene change ends in the fallback, an accepted one does not", asked == 1 && f1 == 0 && failed == 1, asked + " asked, " + failed + " fallbacks");
+
+            // 06-14: the edge looks at where the player stands, not at the moment he enters
+            var eg = new GameObject("rail_test_edge");
+            try
+            {
+                eg.transform.position = new Vector3(0f, 1f, -79.25f);
+                var bc = eg.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(56f, 3f, 1.5f);
+                Physics.SyncTransforms();
+                bool inside = StationEdge.Touches(bc, new Vector3(3f, 0f, -79.0f), 0.3f, 1.8f), rim = StationEdge.Touches(bc, new Vector3(3f, 0f, -78.3f), 0.3f, 1.8f), away = StationEdge.Touches(bc, RailLayout.SpawnFromTown, 0.3f, 1.8f);
+                Check("station edge: inside and at its rim, not at the arrival point", inside && rim && !away, inside + "/" + rim + "/" + away);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(eg); }
+
+            StationSounds();
+        }
+
+        static void StationSounds()
+        {
+            // 11-2: M max of the clips (LUFS, BS.1770) with TicketGate's 0.8: all three under the evening bed + 14 (R_E = -31.1)
+            Func<string, double, double> level = (id, m) => m + 20.0 * Math.Log10(RailSounds.DefaultGain(id) * 0.8);
+            double lo = level("gate_low", -4.6), er = level("gate_error", -7.8), okl = level("gate_ok", -11.2);
+            Check("gate sounds 8-14 LU over the evening bed", Math.Max(lo, Math.Max(er, okl)) < -31.1 + 14.0 && Math.Min(lo, Math.Min(er, okl)) > -31.1 + 8.0 && RailSounds.DefaultGain("coin") == 1f,
+                  lo.ToString("0.0") + " / " + er.ToString("0.0") + " / " + okl.ToString("0.0") + " LUFS");
+            // 11-7: every sound of the station list is used by some runtime code
+            var ids = new List<string>(); var src = new System.Text.StringBuilder(); string unused = "";
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText("Assets/Iwatsuki/Station/Audio/sounds.json"), "\"id\"\\s*:\\s*\"([^\"]+)\"")) ids.Add(m.Groups[1].Value);
+            foreach (var f in System.IO.Directory.GetFiles("Assets/Game/Runtime/Rail", "*.cs")) src.Append(System.IO.File.ReadAllText(f));
+            string code = src.ToString();
+            foreach (var id in ids) if (!code.Contains("\"" + id + "\"")) unused += " " + id;
+            Check("every station sound is played somewhere", ids.Count > 10 && unused == "", ids.Count + " ids, unused:" + unused);
+            foreach (var st in new[] { RailNames.Iwatsuki, RailNames.Higashi })
+            {
+                bool hi = st == RailNames.Higashi, gate = false, platform = false;
+                Vector3 atGate = new Vector3((hi ? RailLayout.Higashi.GateLineX : RailLayout.GateLineX) + 0.9f, RailLayout.ConcourseY + 1.6f, 0f);
+                foreach (var b in StationRoom.HallBoxes(st)) { gate |= b.Contains(atGate); foreach (var h in StationRoom.HumPoints(st)) platform |= b.Contains(h) || b.Contains(h + Vector3.down * 1.4f); }
+                Check("hall tone " + st + ": in the hall, not on the platforms", gate && !platform, StationRoom.HallBoxes(st).Length + " boxes, " + StationRoom.HumPoints(st).Length + " hum points");
+            }
+            // 11-6: the two cabin loops are beds around the player
+            var go = new GameObject("rail_test_cabin");
+            var set = typeof(RailSounds).GetProperty("I").GetSetMethod(true); var was = RailSounds.I;
+            try
+            {
+                set.Invoke(null, new object[] { go.AddComponent<RailSounds>() });
+                var rc = go.AddComponent<RideController>(); rc.car = go.transform;
+                typeof(RideController).GetMethod("StartSounds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(rc, null);
+                var loops = go.GetComponentsInChildren<AudioSource>(true); int flat = 0;
+                foreach (var s in loops) if (s.spatialBlend == 0f) flat++;
+                float a = RideController.RollVolume(15.3f), b = RideController.RollVolume(RailLayout.VMax), c = RideController.RollVolume(0f);
+                Check("cabin roll and motor are 2D beds, full at the usual speed", loops.Length == 2 && flat == 2 && Mathf.Abs(a - 0.63f) < 0.005f && Mathf.Approximately(a, b) && c < 0.05f, flat + " of " + loops.Length + ", roll " + a.ToString("0.00"));
+                // 11-11: the motor of a platform train fades, a jump of the clock sets it at once
+                var pt = go.AddComponent<PlatformTrain>(); const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(PlatformTrain).GetField("train", own | System.Reflection.BindingFlags.Public).SetValue(pt, go); typeof(PlatformTrain).GetField("motor", own).SetValue(pt, loops[1]);
+                var step = typeof(PlatformTrain).GetMethod("Loops", own); loops[1].volume = 0f;
+                step.Invoke(pt, new object[] { 1f, 0.6f, 0.02f }); float one = loops[1].volume;
+                step.Invoke(pt, new object[] { 1f, 0.6f, float.MaxValue }); float full = loops[1].volume;
+                Check("platform train: motor fades in and out", one > 0f && one <= 0.0301f && full > 0.55f, one.ToString("0.000") + " after 20 ms, " + full.ToString("0.00") + " after a jump");
+            }
+            finally { set.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
         }
     }
 }

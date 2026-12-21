@@ -186,7 +186,7 @@ namespace Game
 
             Select(wasJump);
             Announcements();
-            if (cur < 0) { State = Phase.None; speed = 0f; Loops(0f, 0f); prevTe = double.NaN; wasJump = false; return; }
+            if (cur < 0) { State = Phase.None; speed = 0f; Loops(0f, 0f, float.MaxValue); prevTe = double.NaN; wasJump = false; return; }
 
             var s = stops[cur];
             double te = Te;
@@ -227,7 +227,7 @@ namespace Game
 
             // joints: two clacks per car length at speed (one per bogie pair), at the nearest car
             if (v > 2f) { clackT -= dt * v; if (clackT <= 0f) { clackT += RailLayout.CarLength * 0.5f; TrainSound("joint_clack", Mathf.Clamp01(v / 15f) * 0.6f); } }
-            Loops(v, a);
+            Loops(v, a, jump ? float.MaxValue : dt);
             prevTe = te; wasJump = false;
         }
 
@@ -359,14 +359,15 @@ namespace Game
             if (wasJump || nextAnnounce >= stops.Count || nextAnnounce < 0)
             {
                 nextAnnounce = 0;
-                while (nextAnnounce < stops.Count && stops[nextAnnounce].arr - approachBefore < now) nextAnnounce++;
+                while (nextAnnounce < stops.Count && AnnounceMissed(stops[nextAnnounce].arr, approachBefore, now)) nextAnnounce++;
                 return;
             }
             var s = stops[nextAnnounce];
             if (now >= s.arr - approachBefore)
             {
                 nextAnnounce++;
-                if (now > s.arr - approachBefore + 5.0) return;       // came too late (e.g. after a pause)
+                if (AnnounceMissed(s.arr, approachBefore, now)) return;       // came too late (e.g. after a pause)
+                LastAnnouncedRun = s.run;
                 SpeakerSound("approach_chime", 0.8f);
                 if (PlayerOnPlatforms())
                 {
@@ -376,6 +377,12 @@ namespace Game
                 }
             }
         }
+
+        /// <summary>Too late to announce a train: more than 5 s after its moment. The grace also counts after a jump of the clock: the bench
+        /// skip lands on that very moment, and rounding decided whether anybody heard the announcement (finding 06-7).</summary>
+        public static bool AnnounceMissed(double arr, double before, double now) { return now > arr - before + 5.0; }
+        /// <summary>Timetable run of the last approach announcement of this track, -1 = none yet (smoke run).</summary>
+        public int LastAnnouncedRun { get; private set; } = -1;
 
         static void Subtitle(string ja, string en, float seconds) { if (RailSubtitle.I != null) RailSubtitle.I.Show(ja, en, seconds); }
 
@@ -411,13 +418,14 @@ namespace Game
             for (int i = 0; i < speakers.Length; i++) { if (speakers[i] == null) continue; float d = (speakers[i].position - l).sqrMagnitude; if (d < bd) { bd = d; best = speakers[i]; } }
             s.PlayAt(id, best != null ? best.position : transform.position, RailGroup.Positional, vol, 5f);
         }
-        void Loops(float v, float a)
+        const float MotorFade = 1.5f;                              // 1/s: the motor fades in a third of a second when the train starts or stops (11-11)
+        void Loops(float v, float a, float dt)
         {
             if (roll == null && motor == null) return;
             Vector3 p = NearestOnTrain();
             float on = Visible ? 1f : 0f;
             if (roll != null) { roll.transform.position = p; roll.volume = on * Mathf.Clamp01(v / 18f) * 0.9f * RailSounds.I.GainOf("cabin_roll"); roll.pitch = 0.8f + Mathf.Clamp01(v / 22f) * 0.4f; }
-            if (motor != null) { motor.transform.position = p; motor.volume = on * (a > 0.01f && v > 0.3f ? 0.6f : 0.12f * Mathf.Clamp01(v / 5f)) * RailSounds.I.GainOf("cabin_motor"); motor.pitch = 0.3f + Mathf.Clamp01(v / 22f) * 1.3f; }
+            if (motor != null) { motor.transform.position = p; motor.volume = Mathf.MoveTowards(motor.volume, on * (a > 0.01f && v > 0.3f ? 0.6f : 0.12f * Mathf.Clamp01(v / 5f)) * RailSounds.I.GainOf("cabin_motor"), MotorFade * dt); motor.pitch = 0.3f + Mathf.Clamp01(v / 22f) * 1.3f; }
         }
     }
 }

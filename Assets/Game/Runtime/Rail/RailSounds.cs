@@ -3,7 +3,8 @@
 //   one-shots   a small pool of 3D AudioSources (default 8) reused round-robin; gate and machine sounds go to Foley/Props, speaker sounds
 //               (chimes, melody) and train sounds to Ambience/Positional.
 //   loops       Loop() hands out a dedicated AudioSource (the trains' rolling and motor layers, room tones); the owner moves it.
-// Levels are first guesses (not calibrated on a render yet; HUMAN_TODO listening row). True peak of every clip <= -3.6 dBTP at source.
+// Levels: the gate sounds are set from their measured loudness (DefaultGain, finding 11-2), the rest are first guesses (not calibrated on
+// a render yet; HUMAN_TODO listening row). True peak of every clip <= -3.6 dBTP at source.
 // No allocation per play: clips are looked up in arrays filled once.
 using UnityEngine;
 using UnityEngine.Audio;
@@ -19,7 +20,7 @@ namespace Game
 
         [Tooltip("sounds.json ids, same order as clips.")] public string[] ids = new string[0];
         public AudioClip[] clips = new AudioClip[0];
-        [Tooltip("Gain per id (linear), same order; empty = 1.")] public float[] gains = new float[0];
+        [Tooltip("Gain per id (linear), same order; empty = the table in code (DefaultGain).")] public float[] gains = new float[0];
         public int poolSize = 8;
         [Tooltip("Global trim of everything here (linear).")] public float master = 1f;
 
@@ -42,6 +43,13 @@ namespace Game
         }
         void OnDestroy() { if (I == this) I = null; }
 
+        void Start()
+        {
+            // the hall and platform tone belongs to the station scenes only; the carriage has its own beds (RideController)
+            var g = GameRoot.I;
+            if (g != null && GameScenes.IsStation(g.sceneKey)) new GameObject("StationRoom").AddComponent<StationRoom>().transform.SetParent(transform, false);
+        }
+
         AudioMixerGroup Group(RailGroup g)
         {
             var root = FtfAudioRoot.Current;
@@ -57,7 +65,14 @@ namespace Game
             return -1;
         }
         public AudioClip Clip(string id) { int i = IndexOf(id); return i >= 0 && i < clips.Length ? clips[i] : null; }
-        float Gain(int i) { return (i >= 0 && i < gains.Length ? gains[i] : 1f) * master; }
+        float Gain(int i) { return (i < 0 ? 1f : i < gains.Length ? gains[i] : DefaultGain(ids[i])) * master; }
+
+        /// <summary>Gain of an id when the scene sets none. The three piezo beeps are at full scale in their files: at 1 the alarm of a gate
+        /// was louder than the big sting (S§6.1, -8 LUFS M max). With these all three sit about 10-12 LU over the evening bed.</summary>
+        public static float DefaultGain(string id)
+        {
+            return id == "gate_low" ? 0.22f : id == "gate_error" ? 0.35f : id == "gate_ok" ? 0.50f : 1f;
+        }
 
         /// <summary>One-shot at a world position. minDistance: metres of full level (speakers ~4, gates ~1).</summary>
         public AudioSource PlayAt(string id, Vector3 pos, RailGroup group = RailGroup.Positional, float volume = 1f, float minDistance = 2f, float pitch = 1f)
@@ -75,13 +90,14 @@ namespace Game
             return s;
         }
 
-        /// <summary>A dedicated looping source under `parent` (not from the pool). Starts silent; the owner sets volume and position.</summary>
-        public AudioSource Loop(string id, Transform parent, RailGroup group = RailGroup.Positional, float minDistance = 4f)
+        /// <summary>A dedicated looping source under `parent` (not from the pool). Starts silent; the owner sets volume and position.
+        /// spatial 0 = a 2D bed around the listener.</summary>
+        public AudioSource Loop(string id, Transform parent, RailGroup group = RailGroup.Positional, float minDistance = 4f, float spatial = 1f)
         {
             int i = IndexOf(id);
             var go = new GameObject("Loop_" + id); go.transform.SetParent(parent != null ? parent : transform, false);
             var s = go.AddComponent<AudioSource>();
-            s.playOnAwake = false; s.loop = true; s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Logarithmic;
+            s.playOnAwake = false; s.loop = true; s.spatialBlend = spatial; s.rolloffMode = AudioRolloffMode.Logarithmic;
             s.minDistance = minDistance; s.maxDistance = Mathf.Max(minDistance * 50f, 120f); s.dopplerLevel = 0f;
             s.clip = i >= 0 && i < clips.Length ? clips[i] : null;
             s.volume = 0f; s.outputAudioMixerGroup = Group(group);

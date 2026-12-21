@@ -22,7 +22,7 @@ namespace Game.EditorTools
         public const float MidZL = 20f, MidZR = 18f;
         public const float FarZL = 42f, FarZR = 40f;
         public const float FarParallax = 0.5f;                  // the far skyline reads twice as far away
-        const float NearHalf = 70f, MidHalf = 130f, FarHalf = 280f, GroundHalf = 280f;
+        const float FarHalf = 280f, GroundHalf = 280f;
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
         public const float AreaIntensity = 0.2f;                // CLAUDE.md: baked area lights intensity 0.2
         public static readonly Vector2 AreaSize = new Vector2(1.72f, 1.2f);   // CLAUDE.md: 1.2 x 0.75-1.72 m
@@ -69,13 +69,15 @@ namespace Game.EditorTools
         }
 
         // ------------------------------------------------------------------ scenery.json (written by scenery.py)
-        [Serializable] public class SceneryMarker { public string name; public float u; }
+        [Serializable] public class SceneryMarker { public string name; public int tile; public float u; }
+        [Serializable] public class SceneryTile { public string evening, night, eveningB, nightB; }     // B = the second picture of a flashing tile
         [Serializable] public class SceneryLayer
         {
             public string id, evening, night;
             public int widthPx, heightPx;
             public float metresPerTile, heightM, y0, groundRow;
             public bool alpha;
+            public SceneryTile[] tiles;                 // the pictures of one loop, metresPerTile each; none = the one picture evening / night
             public SceneryMarker[] markers;
         }
         [Serializable] public class SceneryBand { public string name; public int row0, rows; public float z0, z1; }
@@ -99,15 +101,20 @@ namespace Game.EditorTools
             }
             else Warn(log, path + " missing (run Tools/world/station/scenery.py): using the built-in defaults and grey strips");
             // defaults = scenery.py LAYERS / GROUND (keep in step)
-            Func<string, float, float, float, bool, SceneryLayer> L = (id, tile, h, y0, a) => new SceneryLayer
+            Func<string, float, float, float, int, SceneryLayer> L = (id, tile, h, y0, n) =>
             {
-                id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = 512,
-                metresPerTile = tile, heightM = h, y0 = y0, alpha = a, markers = new SceneryMarker[0]
+                var l = new SceneryLayer
+                {
+                    id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = 512,
+                    metresPerTile = tile, heightM = h, y0 = y0, alpha = n > 0, tiles = new SceneryTile[n], markers = new SceneryMarker[0]
+                };
+                for (int i = 0; i < n; i++) l.tiles[i] = new SceneryTile { evening = "scenery_" + id + "_" + i + "_evening.png", night = "scenery_" + id + "_" + i + "_night.png" };
+                return l;
             };
             return new SceneryConfig
             {
                 groundY = -0.2f,
-                layers = new[] { L("far", 320f, 40f, -8f, false), L("mid", 204.8f, 25.6f, -1f, true), L("near_l", 128f, 16f, -0.5f, true), L("near_r", 128f, 16f, -0.5f, true) },
+                layers = new[] { L("far", 320f, 40f, -8f, 0), L("mid", 204.8f, 25.6f, -1f, 3), L("near_l", 128f, 16f, -0.5f, 6), L("near_r", 128f, 16f, -0.5f, 6) },
                 ground = new SceneryGround
                 {
                     id = "ground", evening = "scenery_ground_evening.png", night = "scenery_ground_night.png", widthPx = 1024, heightPx = 512, metresPerTile = 32f, otherTrackZ = 3.8f,
@@ -129,8 +136,9 @@ namespace Game.EditorTools
             return null;
         }
 
-        /// <summary>Import settings of a scenery strip: repeat along u, clamp along v, mips that keep the alpha-test coverage (thin wires).</summary>
-        static Texture2D SceneryTexture(string file, bool alpha, int aniso, List<string> log)
+        /// <summary>Import settings of a scenery strip: repeat along u (clamp for one tile of a loop: its neighbour is another picture), clamp
+        /// along v, mips that keep the alpha-test coverage (thin wires).</summary>
+        static Texture2D SceneryTexture(string file, bool alpha, int aniso, List<string> log, TextureWrapMode wrapU = TextureWrapMode.Repeat)
         {
             string path = SceneryDir + "/" + file;
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -143,7 +151,7 @@ namespace Game.EditorTools
             bool dirty = false;
             if (ti.textureType != TextureImporterType.Default) { ti.textureType = TextureImporterType.Default; dirty = true; }
             if (!ti.sRGBTexture) { ti.sRGBTexture = true; dirty = true; }
-            if (ti.wrapModeU != TextureWrapMode.Repeat || ti.wrapModeV != TextureWrapMode.Clamp) { ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; dirty = true; }
+            if (ti.wrapModeU != wrapU || ti.wrapModeV != TextureWrapMode.Clamp) { ti.wrapModeU = wrapU; ti.wrapModeV = TextureWrapMode.Clamp; dirty = true; }
             if (!ti.mipmapEnabled) { ti.mipmapEnabled = true; dirty = true; }
             if (ti.mipMapsPreserveCoverage != alpha) { ti.mipMapsPreserveCoverage = alpha; dirty = true; }
             if (alpha && Mathf.Abs(ti.alphaTestReferenceValue - 0.5f) > 1e-4f) { ti.alphaTestReferenceValue = 0.5f; dirty = true; }
@@ -193,10 +201,7 @@ namespace Game.EditorTools
             // layer id, side (+1 = L), distance, parallax, half length, phase
             Strip(sc, cfg, "far", +1, FarZL, FarParallax, FarHalf, 0.00f, night, log);
             Strip(sc, cfg, "far", -1, FarZR, FarParallax, FarHalf, 0.47f, night, log);
-            Strip(sc, cfg, "mid", +1, MidZL, 1f, MidHalf, 0.00f, night, log);
-            Strip(sc, cfg, "mid", -1, MidZR, 1f, MidHalf, 0.53f, night, log);
-            Strip(sc, cfg, "near_l", +1, NearZL, 1f, NearHalf, 0.00f, night, log);
-            Strip(sc, cfg, "near_r", -1, NearZR, 1f, NearHalf, 0.00f, night, log);
+            TiledLayers(sc, cfg, night, log);
             Ground(sc, cfg, +1, night, log);
             Ground(sc, cfg, -1, night, log);
             Masts(sc, cfg, log);
@@ -219,8 +224,7 @@ namespace Game.EditorTools
             var L = FindLayer(cfg, id);
             if (L == null) { Warn(log, "scenery layer " + id + " not in scenery.json"); return; }
             bool mirrored = side < 0;
-            string sname = id.StartsWith("near", StringComparison.Ordinal) ? "Near" : char.ToUpperInvariant(id[0]) + id.Substring(1);
-            string goName = sname + "_" + CarNames.Side(side);
+            string goName = StripName(id, side);
             var mesh = CachedMesh("Scn_Strip_" + id + "_" + CarNames.Side(side), () =>
             {
                 var k = new MeshKit(1);
@@ -246,8 +250,103 @@ namespace Game.EditorTools
             st.eveningTexture = texE; st.nightTexture = texN;
             st.eveningEmission = SceneryEmissionEvening; st.nightEmission = SceneryEmissionNight;
             st.night = night;
-            if (L.markers != null && L.markers.Length > 0) { st.markerU = L.markers[0].u; st.markerName = L.markers[0].name; }
-            Log(log, "strip " + goName + ": " + id + " at |z| " + dist + " m, " + L.metresPerTile + " m per tile, parallax " + parallax + (st.markerU >= 0f ? ", marker " + st.markerName + " u " + st.markerU : ""));
+            Log(log, "strip " + goName + ": " + id + " at |z| " + dist + " m, " + L.metresPerTile + " m per tile, parallax " + parallax);
+        }
+
+        static string StripName(string id, int side)
+        {
+            return (id.StartsWith("near", StringComparison.Ordinal) ? "Near" : char.ToUpperInvariant(id[0]) + id.Substring(1)) + "_" + CarNames.Side(side);
+        }
+
+        /// <summary>The mid and near layers: long loops of several pictures (scenery.py), at their real distance.</summary>
+        static void TiledLayers(Transform sc, SceneryConfig cfg, bool night, List<string> log)
+        {
+            // layer id, side, distance, first tile in front of the car (the two sides of the mid layer do not start in step)
+            Tiles(sc, cfg, "mid", +1, MidZL, 0, night, log);
+            Tiles(sc, cfg, "mid", -1, MidZR, 1, night, log);
+            Tiles(sc, cfg, "near_l", +1, NearZL, 0, night, log);
+            Tiles(sc, cfg, "near_r", -1, NearZR, 0, night, log);
+        }
+
+        /// <summary>One quad per picture, side by side; one SceneryStrip moves them past the car and wraps them behind it (the flickers of the
+        /// catenary masts). From inside the pictures read left to right on both sides, so on the -z side the tiles run along -x. Each tile
+        /// material holds the picture of this scene's time of day only.</summary>
+        static void Tiles(Transform parent, SceneryConfig cfg, string id, int side, float dist, int first, bool night, List<string> log)
+        {
+            var L = FindLayer(cfg, id);
+            if (L == null || L.tiles == null || L.tiles.Length == 0) { Warn(log, "scenery layer " + id + " has no tiles in scenery.json"); return; }
+            int n = L.tiles.Length;
+            float t = L.metresPerTile, half = t * 0.5f;
+            var mesh = CachedMesh("Scn_Tile_" + id + "_" + CarNames.Side(side), () =>
+            {
+                var k = new MeshKit(1);
+                float z = side * dist, y0 = L.y0, y1 = L.y0 + L.heightM, u0 = side > 0 ? 0f : 1f, u1 = 1f - u0;
+                k.Quad(new Vector3(-half, y0, z), new Vector3(half, y0, z), new Vector3(half, y1, z), new Vector3(-half, y1, z),
+                       new Vector2(u0, 0f), new Vector2(u1, 0f), new Vector2(u1, 1f), new Vector2(u0, 1f), new Vector3(0, 0, -side));
+                return k;
+            }, false, log);
+            var root = Child(parent, StripName(id, side));
+            var st = root.AddComponent<SceneryStrip>();
+            st.target = null; st.metresPerTile = 0f; st.parallax = 1f; st.night = night;
+            st.flickers = new Transform[n];
+            st.flickerWrap = n * t;
+            for (int i = 0; i < n; i++)
+            {
+                var T = L.tiles[i];
+                float x = Mathf.Repeat(side * (i - first) * t + st.flickerWrap * 0.5f, st.flickerWrap) - st.flickerWrap * 0.5f;   // around the car, as SceneryStrip wraps them
+                var go = Child(root.transform, "Tile" + i, new Vector3(x, 0f, 0f));
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = SceneryMaterial(id + "_" + i, L.alpha, night, SceneryTexture(night ? T.night : T.evening, L.alpha, 2, log, TextureWrapMode.Clamp));
+                SetupStripRenderer(r);
+                st.flickers[i] = go.transform;
+                string second = night ? T.nightB : T.eveningB;
+                if (!string.IsNullOrEmpty(second))
+                {
+                    st.blinkRenderer = r;
+                    st.blinkMaterials = new[] { r.sharedMaterial, SceneryMaterial(id + "_" + i + "b", L.alpha, night, SceneryTexture(second, L.alpha, 2, log, TextureWrapMode.Clamp)) };
+                }
+                if (L.markers != null)
+                    foreach (var m in L.markers)
+                        if (m.tile == i) st.marker = Child(go.transform, "Marker_" + m.name, new Vector3(side * (m.u - 0.5f) * t, 0f, side * dist)).transform;
+            }
+            Log(log, "tiles " + root.name + ": " + id + " at |z| " + dist + " m, " + n + " x " + t + " m" + (st.marker != null ? ", " + st.marker.name : "") + (st.blinkRenderer != null ? ", flashing " + st.blinkRenderer.name : ""));
+        }
+
+        /// <summary>Puts the tiled layers of the current scenery.json into the two carriage scenes and saves them. Nothing here is lightmapped
+        /// or occlusion culled, so the baked light of the scenes stays as it is (no bake):
+        /// Tools/unity/run_method.sh Game.EditorTools.CarriageBuilder.RebuildTilesBatch</summary>
+        public static void RebuildTilesBatch()
+        {
+            int code = 1;
+            try
+            {
+                bool ok = true;
+                foreach (bool night in new[] { false, true })
+                {
+                    var log = new List<string>();
+                    string path = GameScenes.PathOf(GameScenes.Train(night ? "night" : "evening"));
+                    var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                    var root = GameObject.Find(CarNames.CruiseRoot);
+                    var sc = root != null ? root.transform.Find(CarNames.Scenery) : null;
+                    if (sc == null) { Debug.LogError("FTF-CHECK rail tiles " + scene.name + ": no " + CarNames.CruiseRoot + "/" + CarNames.Scenery + ": FAIL"); ok = false; continue; }
+                    foreach (var name in new[] { StripName("mid", 1), StripName("mid", -1), StripName("near_l", 1), StripName("near_r", -1) })
+                    {
+                        var old = sc.Find(name);
+                        if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+                    }
+                    TiledLayers(sc, LoadSceneryConfig(log), night, log);
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                    bool clean = !log.Exists(l => l.Contains("WARN"));
+                    Debug.Log("FTF-CHECK rail tiles " + scene.name + ": " + log.Count + " layers, no warning: " + (clean ? "PASS" : "FAIL"));
+                    ok &= clean;
+                }
+                AssetDatabase.SaveAssets();
+                code = ok ? 0 : 1;
+            }
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
+            EditorApplication.Exit(code);
         }
 
         static void Ground(Transform parent, SceneryConfig cfg, int side, bool night, List<string> log)

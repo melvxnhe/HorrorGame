@@ -4,7 +4,9 @@
 // u = -x / metresPerTile, so the picture reads left-to-right from inside), and this component moves the texture offset by
 // speed * parallax / metresPerTile per second through a MaterialPropertyBlock (_MainTex_ST; the Standard shader samples albedo, alpha and
 // emission with it). Quads stand at their real distance, so parallax = 1 is physically right; the far skyline uses < 1 to read further away.
-// Optional "flickers": transforms (catenary masts close to the window) moved along x and wrapped every flickerWrap metres.
+// Optional "flickers": transforms moved along x and wrapped every flickerWrap metres: the catenary masts close to the window, and the
+// tiles of the near and mid layers (6 x 128 m and 3 x 204.8 m, one quad and texture each, finding 06-3: one tile came back every 6 s).
+// One tile may flash between two pictures (the lamps of the level crossing).
 // No allocation per frame. The ride sets `speed` (or SetSpeedAll); `night` swaps the evening / night texture (SetNightAll).
 using System.Collections.Generic;
 using UnityEngine;
@@ -28,9 +30,13 @@ namespace Game
         public Texture eveningTexture, nightTexture;
         public Color eveningEmission = Color.white, nightEmission = Color.white;
         public bool night;
-        [Tooltip("u (0..1) of a marker in the texture (e.g. the level crossing), or < 0 for none: see MarkerX.")]
-        public float markerU = -1f;
-        public string markerName = "";
+        [Tooltip("An object on one of the flickers (e.g. the level crossing on its tile), or none: see MarkerX.")]
+        public Transform marker;
+        [Tooltip("The renderer that flashes between blinkMaterials (the level crossing's tile), or none.")]
+        public Renderer blinkRenderer;
+        public Material[] blinkMaterials = new Material[0];
+        [Tooltip("Seconds per picture (Japanese crossing lamps change about every half second).")]
+        public float blinkSeconds = 0.5f;
         [Tooltip("Transforms moved along local x with the scenery and wrapped into [-flickerWrap/2, flickerWrap/2).")]
         public Transform[] flickers;
         public float flickerWrap = 100f;
@@ -45,6 +51,7 @@ namespace Game
         float _u, _shift;
         float[] _baseX;
         bool _dirty = true, _appliedNight;
+        int _blink = -1;
 
         /// <summary>Sets the speed of every active strip (m/s).</summary>
         public static void SetSpeedAll(float metresPerSecond)
@@ -64,17 +71,8 @@ namespace Game
         /// <summary>Texture offset now (0..1).</summary>
         public float Offset { get { return _u; } }
 
-        /// <summary>Local x (metres along the car) where the marker is now, the copy nearest to x = 0, in [-T/2, T/2); NaN without a marker.
-        /// Crosses 0 when the marker passes the car's middle (e.g. play the crossing bell by distance).</summary>
-        public float MarkerX
-        {
-            get
-            {
-                if (markerU < 0f || metresPerTile <= 0f) return float.NaN;
-                float d = mirrored ? _u - markerU : markerU - _u;
-                return (Mathf.Repeat(d + 0.5f, 1f) - 0.5f) * metresPerTile;
-            }
-        }
+        /// <summary>Local x (metres along the car) where the marker is now; NaN without a marker. Crosses 0 when it passes the car's middle.</summary>
+        public float MarkerX { get { return marker != null ? transform.InverseTransformPoint(marker.position).x : float.NaN; } }
 
         void Awake()
         {
@@ -109,6 +107,11 @@ namespace Game
             }
             if (night != _appliedNight) _dirty = true;
             if (_dirty) Apply();
+            if (blinkRenderer != null && blinkMaterials.Length > 1 && blinkSeconds > 0f)
+            {
+                int k = (int)(Time.timeSinceLevelLoad / blinkSeconds) % blinkMaterials.Length;
+                if (k != _blink) { _blink = k; blinkRenderer.sharedMaterial = blinkMaterials[k]; }
+            }
         }
 
         void MoveFlickers()

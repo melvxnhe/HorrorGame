@@ -1,6 +1,7 @@
 // RailSpawn.cs  -  a named arrival point in a scene (town edge, station plaza, platforms, the carriage). After a scene switch
 // (RailTravel) the save carries rail.arriveAt; when SaveSystem has applied it, the matching RailSpawn moves the player here and clears
 // the id, so a later load of a real save never jumps. Placed by GameAssembler.Rail (generator code only).
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -46,8 +47,16 @@ namespace Game
             {
                 if (live != null && live.rail != null) live.rail.arriveNote = "";
                 d.rail.arriveNote = "";
-                if (note == TaxiStand.Note && GameHud.I != null) GameHud.I.Toast(TaxiStand.ArrivalLine);
+                if (note == TaxiStand.Note) s.StartCoroutine(ToastInView(TaxiStand.ArrivalLine));
             }
+        }
+
+        /// <summary>The save is applied while the screen still is black: the line waits for the picture, or half of its time is gone (13-10).</summary>
+        static IEnumerator ToastInView(string text)
+        {
+            var fade = GameSession.Instance.GetComponent<FtfScreenFade>();
+            while (GameSession.IsLoading || (fade != null && fade.Alpha > 0.1f)) yield return null;
+            if (GameHud.I != null) GameHud.I.Toast(text);
         }
 
         void OnDrawGizmos() { Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(transform.position + Vector3.up * 0.9f, 0.4f); Gizmos.DrawRay(transform.position + Vector3.up * 0.9f, transform.forward); }

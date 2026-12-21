@@ -55,20 +55,31 @@
     },
     {
       "alpha": true,
-      "evening": "scenery_mid_evening.png",
       "groundRow": 496.0,
       "heightM": 25.6,
       "heightPx": 512,
       "id": "mid",
       "markers": [],
       "metresPerTile": 204.8,
-      "night": "scenery_mid_night.png",
+      "tiles": [
+        {
+          "evening": "scenery_mid_0_evening.png",
+          "night": "scenery_mid_0_night.png"
+        },
+        {
+          "evening": "scenery_mid_1_evening.png",
+          "night": "scenery_mid_1_night.png"
+        },
+        {
+          "evening": "scenery_mid_2_evening.png",
+          "night": "scenery_mid_2_night.png"
+        }
+      ],
       "widthPx": 4096,
       "y0": -1.0
     },
     {
       "alpha": true,
-      "evening": "scenery_near_l_evening.png",
       "groundRow": 502.4,
       "heightM": 16.0,
       "heightPx": 512,
@@ -76,17 +87,42 @@
       "markers": [
         {
           "name": "signal",
-          "u": 0.327215
+          "tile": 4,
+          "u": 0.5
         }
       ],
       "metresPerTile": 128.0,
-      "night": "scenery_near_l_night.png",
+      "tiles": [
+        {
+          "evening": "scenery_near_l_0_evening.png",
+          "night": "scenery_near_l_0_night.png"
+        },
+        {
+          "evening": "scenery_near_l_1_evening.png",
+          "night": "scenery_near_l_1_night.png"
+        },
+        {
+          "evening": "scenery_near_l_2_evening.png",
+          "night": "scenery_near_l_2_night.png"
+        },
+        {
+          "evening": "scenery_near_l_3_evening.png",
+          "night": "scenery_near_l_3_night.png"
+        },
+        {
+          "evening": "scenery_near_l_4_evening.png",
+          "night": "scenery_near_l_4_night.png"
+        },
+        {
+          "evening": "scenery_near_l_5_evening.png",
+          "night": "scenery_near_l_5_night.png"
+        }
+      ],
       "widthPx": 4096,
       "y0": -0.5
     },
     {
       "alpha": true,
-      "evening": "scenery_near_r_evening.png",
       "groundRow": 502.4,
       "heightM": 16.0,
       "heightPx": 512,
@@ -94,11 +130,39 @@
       "markers": [
         {
           "name": "crossing",
-          "u": 0.563274
+          "tile": 2,
+          "u": 0.5
         }
       ],
       "metresPerTile": 128.0,
-      "night": "scenery_near_r_night.png",
+      "tiles": [
+        {
+          "evening": "scenery_near_r_0_evening.png",
+          "night": "scenery_near_r_0_night.png"
+        },
+        {
+          "evening": "scenery_near_r_1_evening.png",
+          "night": "scenery_near_r_1_night.png"
+        },
+        {
+          "evening": "scenery_near_r_2_evening.png",
+          "eveningB": "scenery_near_r_2b_evening.png",
+          "night": "scenery_near_r_2_night.png",
+          "nightB": "scenery_near_r_2b_night.png"
+        },
+        {
+          "evening": "scenery_near_r_3_evening.png",
+          "night": "scenery_near_r_3_night.png"
+        },
+        {
+          "evening": "scenery_near_r_4_evening.png",
+          "night": "scenery_near_r_4_night.png"
+        },
+        {
+          "evening": "scenery_near_r_5_evening.png",
+          "night": "scenery_near_r_5_night.png"
+        }
+      ],
       "widthPx": 4096,
       "y0": -0.5
     }

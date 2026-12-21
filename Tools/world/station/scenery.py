@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """scenery.py - window scenery strips for the train ride cruise scene (Design/Train/CONTRACT.md, "Helper 2").
 
-    python3 -I Tools/world/station/scenery.py [--out Assets/Iwatsuki/Station/Scenery] [--preview DIR]
+    python3 -I Tools/world/station/scenery.py [--out Assets/Iwatsuki/Station/Scenery] [--preview DIR] [--only near_l,mid]
 
 Writes long horizontally tileable PNG strips of a Saitama suburb seen from a Tobu Urban Park Line train, in an evening (dusk,
 18:40 in August, a few lit windows) and a night version, plus scenery.json (the geometry CarriageBuilder needs to put each
 strip on a quad: metres per tile, height in metres, bottom y, ground row, markers).
 
 Layers (all tile seamlessly left-right; u runs along the track):
-    far     4096 x 512  opaque   sky gradient + distant skyline (low-rise, a few towers, pylons, tree lines)   320 m per tile
-    mid     4096 x 512  alpha    houses with tiled roofs, apartment blocks, warehouses, trees, bamboo, poles   204.8 m per tile
-    near_l  4096 x 512  alpha    trackside on the double-track side: railway fence, poles + wires, signal      128 m per tile
-    near_r  4096 x 512  alpha    trackside on the other side: fence, block walls, poles, a level crossing      128 m per tile
+    far         4096 x 512  opaque   sky gradient + distant skyline (low-rise, a few towers, pylons, tree lines)   320 m per tile
+    mid     3 x 4096 x 512  alpha    houses with tiled roofs, apartment blocks, warehouses, trees, bamboo, poles   204.8 m per tile, loop 614.4 m
+    near_l  6 x 4096 x 512  alpha    trackside on the double-track side: railway fence, poles + wires, one signal  128 m per tile, loop 768 m
+    near_r  6 x 4096 x 512  alpha    trackside on the other side: fence, block walls, poles, one level crossing    128 m per tile, loop 768 m
     ground  1024 x 512  opaque   4 bands seen from above: near/far for each side (ballast, the other track's   32 m per tile
                                  sleepers, cable trough, weeds; fields and lanes further out)
+
+mid and near are one long layout each, cut into tiles (Painter draws the window of one tile; the last tile meets the first): the ride to the
+next station is 2.4 km, and with one 128 m tile the same level crossing came back every 6 seconds (finding 06-3). The layout has zones
+(houses, fields, a grove, yards), the crossing is closed (arms down, a car waits) and its tile exists twice, once per lamp of the flash.
 
 Deterministic: fixed seeds (random.Random), no timestamps; the same Pillow version gives the same bytes.
 Own drawing only: every shape is drawn here; no photos, no downloaded art, no logos or business names (W5a).
@@ -37,13 +41,20 @@ DEFAULT_OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Station", "Scenery")
 SS = 2              # supersampling factor
 GROUND_Y = -0.20    # world y of the ground / ballast top beside the line (rail top = 0, RailLayout.RailTopY)
 
-# Layer geometry (CarriageBuilder reads these from scenery.json; change them here only).
+# Layer geometry (CarriageBuilder reads these from scenery.json; change them here only). tiles = pictures of w px that make up the loop.
 LAYERS = {
     "far":    dict(w=4096, h=512, tile=320.0, height=40.0, y0=-8.0, alpha=False),
-    "mid":    dict(w=4096, h=512, tile=204.8, height=25.6, y0=-1.0, alpha=True),
-    "near_l": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True),
-    "near_r": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True),
+    "mid":    dict(w=4096, h=512, tile=204.8, height=25.6, y0=-1.0, alpha=True, tiles=3),
+    "near_l": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True, tiles=6),
+    "near_r": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True, tiles=6),
 }
+CROSSING_X = 320.0       # near_r: the level crossing, middle of tile 2
+SIGNAL_X = 576.0         # near_l: the block signal, middle of tile 4
+MARGIN = 128             # px drawn beyond a tile and cut off: glow blur and colour dilation meet across the cut
+# zones along the loops: (to metre, kind); the kinds are weights in build_near / build_mid
+NEAR_ZONES = {"l": ((150, "houses"), (250, "grove"), (380, "fields"), (520, "houses"), (650, "yards"), (768, "fields")),
+              "r": ((110, "houses"), (230, "fields"), (420, "houses"), (540, "yards"), (660, "grove"), (768, "houses"))}
+MID_ZONES = ((170, "houses"), (265, "blocks"), (355, "fields"), (450, "yards"), (614.4, "houses"))
 GROUND = dict(w=1024, h=512, tile=32.0)
 # ground bands: (first row, rows, z from, z to) for the rows of the ground texture (row 0 = top = v 1)
 GROUND_BANDS = {"near_l": (0, 128, 1.6, 12.0), "far_l": (128, 128, 12.0, 80.0),
@@ -94,28 +105,32 @@ def lit_colour(rng, tod):
 # ----------------------------------------------------------------------------------------------------- the painter
 
 class Painter:
-    """Draws in metres onto one tile: x = metres along the tile (wraps), h = metres above the ground line."""
+    """Draws in metres onto one tile: x = metres along the loop (wraps), h = metres above the ground line. A loop longer than one tile
+    (tiles > 1) is drawn once per tile with the same random numbers; the painter keeps what falls into the window of tile `tile`."""
 
-    def __init__(self, w, h, ppm, top_world, bg=(0, 0, 0, 0)):
-        self.W, self.H = w, h
-        self.w, self.h = w * SS, h * SS
+    def __init__(self, w, h, ppm, top_world, bg=(0, 0, 0, 0), tiles=1, tile=0):
+        self.margin = MARGIN if tiles > 1 else 0
+        self.W, self.H = w + 2 * self.margin, h
+        self.w, self.h = self.W * SS, h * SS
         self.ppm = ppm * SS
         self.top = top_world
-        self.tile_m = w / ppm
+        self.tile_m = w / ppm * tiles                       # length of the loop
+        self.x0 = w / ppm * tile - self.margin / ppm        # metre at the left edge of the picture
+        self.wrap = w * SS * tiles
         self.img = Image.new("RGBA", (self.w, self.h), bg)
         self.d = ImageDraw.Draw(self.img)
         self.glow = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
         self.gd = ImageDraw.Draw(self.glow)
 
     def px(self, x):
-        return x * self.ppm
+        return (x - self.x0) * self.ppm
 
     def py(self, hh):
         return (self.top - (GROUND_Y + hh)) * self.ppm
 
     def _offsets(self, x0, x1):
         a, b = self.px(x0), self.px(x1)
-        return [o for o in (-self.w, 0, self.w) if b + o >= -2 and a + o <= self.w + 2]
+        return [o for o in (-self.wrap, 0, self.wrap) if b + o >= -2 and a + o <= self.w + 2]
 
     def rect(self, x0, x1, h0, h1, col, layer=None):
         d = layer or self.d
@@ -155,7 +170,7 @@ class Painter:
         small = img.convert("RGBa").resize((self.W, self.H), Image.LANCZOS).convert("RGBA")
         if opaque:
             return small.convert("RGB")
-        return dilate_colour(small)
+        return dilate_colour(small).crop((self.margin, 0, self.W - self.margin, self.H))
 
 
 def _add_glow_alpha(img, g):
@@ -422,21 +437,24 @@ def mesh_fence(p, x0, x1, tod, hgt=1.5, green=True):
     while xx <= x1:
         p.rect(xx - 0.04, xx + 0.04, 0, hgt, post)
         xx += 2.0
+    p.rect(x1 - 0.04, x1 + 0.04, 0, hgt, post)
     p.line([(x0, hgt), (x1, hgt)], post, 0.04)
     p.line([(x0, 0.1), (x1, 0.1)], post, 0.03)
     step = 0.15
     xx = x0
-    while xx < x1:
+    while xx < x1 - hgt * 0.5 + 0.01:                       # the wires lean over by half the height: none past the last post
         p.line([(xx, 0.1), (xx + hgt * 0.5, hgt)], mesh, 0.012)
         p.line([(xx + hgt * 0.5, 0.1), (xx, hgt)], mesh, 0.012)
         xx += step
 
 
-def weeds(p, x0, x1, hgt, tod, rng, density=14):
+def weeds(p, x0, x1, hgt, tod, rng, density=14, road=None):
     g = [(70, 96, 50), (88, 110, 58), (60, 84, 48), (104, 118, 70)]
     for i in range(int((x1 - x0) * density)):
         bx = rng.uniform(x0, x1)
         bh = hgt * rng.uniform(0.3, 1.0)
+        if road and road[0] < bx < road[1]:
+            continue
         c = rgba(shade(rng.choice(g), tod, rng.uniform(0.8, 1.15)))
         p.line([(bx, 0), (bx + rng.uniform(-0.15, 0.15), bh)], c, 0.03)
 
@@ -481,12 +499,14 @@ def wires(p, x0, x1, heights0, heights1, tod, sag=0.55):
         p.line(pts, col, 0.025)
 
 
-def pole_run(p, rng, tod, spacing, hgt, start=None, lamp_p=0.3):
-    """Utility poles along the tile with wires between them (wrapping round the tile edge)."""
+def pole_run(p, rng, tod, spacing, hgt, start=None, lamp_p=0.3, road=None):
+    """Utility poles along the loop with wires between them (wrapping round its end); none in the road (x0, x1) of a crossing."""
     T = p.tile_m
     n = max(2, int(round(T / spacing)))
     base = start if start is not None else rng.uniform(0, T / n)
     xs = [base + i * T / n + rng.uniform(-2.0, 2.0) for i in range(n)]
+    if road:
+        xs = [(road[0] if x < (road[0] + road[1]) / 2 else road[1]) if road[0] < x < road[1] else x for x in xs]
     tops = []
     for x in xs:
         tops.append(utility_pole(p, x, hgt + rng.uniform(-0.6, 0.6), tod, rng, lamp=rng.random() < lamp_p))
@@ -516,41 +536,60 @@ def curve_mirror(p, x, tod):
     p.ellipse(x, 3.1, 0.28, 0.28, rgba(shade((120, 130, 150), tod, 1.2)))
 
 
-def level_crossing(p, x, tod, rng):
-    """A road crossing the line (seen side-on): asphalt gap in the fence, crossing signal posts with red lamps, crossbuck,
-    raised barrier arms, a warning sign post. Returns the crossing centre (metres along the tile)."""
+def waiting_car(p, x, tod, k=0.85):
+    """A small car seen from the front, lights on, behind the lowered arm (k = scale: it stands further back)."""
+    def r(x0, x1, h0, h1, col):
+        p.rect(x + x0 * k, x + x1 * k, 0.12 + h0 * k, 0.12 + h1 * k, rgba(col))
+    body = shade((196, 200, 206), tod)
+    r(-0.72, -0.48, 0.0, 0.3, shade((18, 18, 20), tod))                    # tyres
+    r(0.48, 0.72, 0.0, 0.3, shade((18, 18, 20), tod))
+    r(-0.74, 0.74, 0.18, 0.92, body)
+    p.poly([(x - 0.70 * k, 0.12 + 0.92 * k), (x + 0.70 * k, 0.12 + 0.92 * k), (x + 0.58 * k, 0.12 + 1.52 * k), (x - 0.58 * k, 0.12 + 1.52 * k)], rgba(body))
+    p.poly([(x - 0.62 * k, 0.12 + 0.95 * k), (x + 0.62 * k, 0.12 + 0.95 * k), (x + 0.52 * k, 0.12 + 1.43 * k), (x - 0.52 * k, 0.12 + 1.43 * k)],
+           rgba(shade((70, 82, 98), tod)))                                # windscreen
+    r(-0.36, 0.36, 0.3, 0.52, shade((34, 34, 38), tod))                    # grille
+    r(-0.17, 0.17, 0.33, 0.49, shade((235, 235, 225), tod))                # plate, blank
+    lamp = (255, 246, 222)
+    for s in (-1, 1):
+        p.ellipse(x + s * 0.55 * k, 0.12 + 0.68 * k, 0.11, 0.08, rgba(lamp))
+        p.glow_dot(x + s * 0.55 * k, 0.12 + 0.68 * k, 1.1 if tod == NIGHT else 0.8, lamp, 0.6 if tod == NIGHT else 0.3)
+
+
+def level_crossing(p, x, tod, phase):
+    """A road crossing the line (seen side-on), closed for the train: asphalt gap in the fence, posts with crossbuck and two red lamps
+    that flash in turn (phase 0 / 1 = the lamp that is lit), lowered arms from both sides, a car waiting behind them."""
     road_w = 6.0
     p.rect(x - road_w / 2, x + road_w / 2, 0, 0.12, rgba(shade((70, 70, 72), tod)))     # road surface edge
+    p.rect(x - road_w / 2, x + road_w / 2, 0.0, 0.05, rgba(shade((210, 210, 205), tod)))  # white stop line
+    waiting_car(p, x + 1.45, tod)                                         # left-hand traffic: it comes towards us on our right
+    yellow, black = rgba(shade((240, 200, 20), tod)), rgba(shade((20, 20, 20), tod))
+    red = (255, 50, 30)
     for side in (-1, 1):
         px_ = x + side * (road_w / 2 + 0.4)
-        # post with black/yellow stripes at the base
         p.rect(px_ - 0.07, px_ + 0.07, 0, 3.6, rgba(shade((230, 230, 225), tod)))
-        for i in range(6):
-            col = (20, 20, 20) if i % 2 == 0 else (240, 200, 20)
-            p.rect(px_ - 0.08, px_ + 0.08, i * 0.25, (i + 1) * 0.25, rgba(shade(col, tod)))
-        # crossbuck (X) in yellow and black
+        for i in range(6):                                                # black / yellow foot
+            p.rect(px_ - 0.08, px_ + 0.08, i * 0.25, (i + 1) * 0.25, black if i % 2 == 0 else yellow)
         cy = 3.35
-        for s in (-1, 1):
-            p.line([(px_ - 0.55, cy - 0.4 * s), (px_ + 0.55, cy + 0.4 * s)], rgba(shade((20, 20, 20), tod)), 0.16)
-            p.line([(px_ - 0.5, cy - 0.37 * s), (px_ + 0.5, cy + 0.37 * s)], rgba(shade((240, 200, 20), tod)), 0.09)
-        # twin red lamps on a black board (one lit: a frozen moment of the alternating flash)
-        p.rect(px_ - 0.55, px_ + 0.55, 2.45, 2.95, rgba(shade((20, 20, 22), tod)))
+        for s in (-1, 1):                                                 # crossbuck (X)
+            p.line([(px_ - 0.55, cy - 0.4 * s), (px_ + 0.55, cy + 0.4 * s)], black, 0.16)
+            p.line([(px_ - 0.5, cy - 0.37 * s), (px_ + 0.5, cy + 0.37 * s)], yellow, 0.09)
+        p.rect(px_ - 0.55, px_ + 0.55, 2.45, 2.95, rgba(shade((20, 20, 22), tod)))          # lamp board
         for k, lx in enumerate((px_ - 0.3, px_ + 0.3)):
-            on = k == (0 if side < 0 else 1)
-            lc = (255, 40, 30) if on else (90, 20, 18)
-            p.ellipse(lx, 2.7, 0.17, 0.17, rgba(lc if on else shade(lc, tod, 1.6)))
-            if on:
-                p.glow_dot(lx, 2.7, 1.2, (255, 50, 30), 0.6 if tod == NIGHT else 0.35)
-        p.rect(px_ - 0.25, px_ + 0.25, 3.75, 4.05, rgba(shade((20, 20, 20), tod)))        # arrow indicator box
-        # barrier machine and the raised arm (yellow/black stripes)
-        p.rect(px_ + side * 0.3 - 0.2, px_ + side * 0.3 + 0.2, 0, 1.2, rgba(shade((230, 200, 30), tod)))
-        ax = px_ + side * 0.3
-        for i in range(10):
-            col = (240, 200, 20) if i % 2 == 0 else (20, 20, 20)
-            p.rect(ax - 0.05, ax + 0.05, 1.0 + i * 0.4, 1.4 + i * 0.4, rgba(shade(col, tod)))
-    # the road going away: kerb lines and a white stop line
-    p.rect(x - road_w / 2, x + road_w / 2, 0.0, 0.05, rgba(shade((210, 210, 205), tod)))
-    return x
+            if k == phase:
+                p.ellipse(lx, 2.7, 0.17, 0.17, rgba((255, 70, 50)))
+                p.glow_dot(lx, 2.7, 1.2, red, 0.6 if tod == NIGHT else 0.35)
+            else:
+                p.ellipse(lx, 2.7, 0.17, 0.17, rgba(shade((90, 20, 18), tod, 1.6)))
+        p.rect(px_ - 0.25, px_ + 0.25, 3.75, 4.05, rgba(shade((20, 20, 20), tod)))          # direction box
+        mx = px_ - side * 0.42                                            # barrier machine beside the road, arm down to the middle
+        p.rect(mx - 0.2, mx + 0.2, 0, 1.2, rgba(shade((230, 200, 30), tod)))
+        n, step = 7, 0.38
+        for i in range(n):
+            a = mx - side * i * step
+            p.rect(a, a - side * step, 0.92, 1.03, yellow if i % 2 == 0 else black)
+        tip = mx - side * n * step
+        p.ellipse(tip, 0.975, 0.06, 0.06, rgba(red))                      # lamp at the end of the arm
+        p.glow_dot(tip, 0.975, 0.45, red, 0.5 if tod == NIGHT else 0.25)
 
 
 def railway_signal(p, x, tod):
@@ -567,10 +606,41 @@ def railway_signal(p, x, tod):
 
 # ----------------------------------------------------------------------------------------------------- layers
 
-def layer_painter(spec):
+def layer_painter(spec, tile=0):
     ppm = spec["w"] / spec["tile"]
     top = spec["y0"] + spec["height"]
-    return Painter(spec["w"], spec["h"], ppm, top)
+    return Painter(spec["w"], spec["h"], ppm, top, tiles=spec.get("tiles", 1), tile=tile)
+
+
+def zone_kind(zones, x):
+    for to, kind in zones:
+        if x < to:
+            return kind
+    return zones[-1][1]
+
+
+def pick(rng, weights):
+    """One name out of ((name, weight), ...)."""
+    u = rng.random() * sum(w for _, w in weights)
+    for name, w in weights:
+        u -= w
+        if u < 0:
+            return name
+    return weights[-1][0]
+
+
+MID_KINDS = {
+    "houses": (("house", 74), ("apartment", 4), ("bamboo", 4), ("gap", 6), ("trees", 12)),
+    "blocks": (("house", 25), ("apartment", 55), ("gap", 8), ("trees", 12)),
+    "fields": (("house", 10), ("bamboo", 14), ("gap", 52), ("trees", 24)),
+    "yards": (("house", 12), ("warehouse", 55), ("gap", 13), ("trees", 20)),
+}
+NEAR_KINDS = {
+    "houses": (("house", 48), ("tree", 14), ("wall", 16), ("open", 22)),
+    "fields": (("house", 5), ("tree", 15), ("hedge", 15), ("open", 65)),
+    "grove": (("tree", 50), ("bamboo", 25), ("open", 25)),
+    "yards": (("house", 8), ("warehouse", 30), ("tree", 7), ("wall", 20), ("open", 35)),
+}
 
 
 def sky(p, tod, horizon_h, rng):
@@ -716,9 +786,8 @@ def build_far(tod, seed=6106):
     return p.finish(opaque=True)
 
 
-def build_mid(tod, seed=6206):
-    spec = LAYERS["mid"]
-    p = layer_painter(spec)
+def build_mid(tod, tile, seed=6206):
+    p = layer_painter(LAYERS["mid"], tile)
     rng = random.Random(seed)
     T = p.tile_m
     lit_p = 0.32 if tod == EVENING else 0.52
@@ -730,32 +799,33 @@ def build_mid(tod, seed=6206):
         x += rng.uniform(4, 14)
     x = 2.0
     while x < T - 4:
-        r = rng.random()
-        if r < 0.58:
+        what = pick(rng, MID_KINDS[zone_kind(MID_ZONES, x)])
+        room = T - 1 - x                            # nothing solid across the end of the loop
+        if what == "house":
             w = rng.uniform(7, 10.5)
-            if x + w > T - 1:
+            if w > room:
                 break
             house(p, x, w, tod, rng, lit_p)
             x += w + rng.uniform(0.8, 2.5)
-        elif r < 0.68:
+        elif what == "apartment":
             w = rng.uniform(16, 30)
-            if x + w + 2.5 > T - 1:
+            if w + 2.5 > room:
                 x += 3
                 continue
             apartment(p, x, w, tod, rng, lit_p)
             x += w + rng.uniform(4, 8)
-        elif r < 0.73:
+        elif what == "warehouse":
             w = rng.uniform(14, 26)
-            if x + w > T - 1:
+            if w > room:
                 x += 3
                 continue
             warehouse(p, x, w, tod, rng, lit_p)
             x += w + rng.uniform(2, 6)
-        elif r < 0.79:
+        elif what == "bamboo":
             w = rng.uniform(8, 18)
             bamboo(p, x, w, rng.uniform(8, 12), tod, rng)
             x += w + rng.uniform(1, 4)
-        elif r < 0.88:
+        elif what == "gap":
             gap = rng.uniform(10, 24)               # field gap: a few low things only
             if rng.random() < 0.5:
                 tree(p, x + gap * 0.5, rng.uniform(5, 9), tod, rng)
@@ -780,43 +850,50 @@ def build_mid(tod, seed=6206):
     return p.finish(opaque=False)
 
 
-def build_near(tod, side, seed):
-    spec = LAYERS["near_" + side]
-    p = layer_painter(spec)
+def build_near(tod, side, tile, seed, phase=0):
+    """One tile of the trackside strip. phase: the lit lamp of the level crossing (near_r)."""
+    p = layer_painter(LAYERS["near_" + side], tile)
     rng = random.Random(seed)
     T = p.tile_m
     lit_p = 0.32 if tod == EVENING else 0.52
-    markers = {}
-    crossing_x = None
-    if side == "r":
-        crossing_x = rng.uniform(T * 0.55, T * 0.75)
+    crossing_x = CROSSING_X if side == "r" else None
     # a few close house backs, sheds and trees behind the fence
     x = 1.0
     while x < T - 3:
         if crossing_x is not None and abs(x - crossing_x) < 9:
             x = crossing_x + 9
             continue
-        r = rng.random()
-        if r < 0.28:
-            w = rng.uniform(7, 10)
-            if x + w > T - 1 or (crossing_x is not None and x < crossing_x < x + w + 8):
+        what = pick(rng, NEAR_KINDS[zone_kind(NEAR_ZONES[side], x)])
+        room = T - 1 - x
+        if crossing_x is not None and x < crossing_x:
+            room = min(room, crossing_x - 8 - x)
+        if what in ("house", "warehouse"):
+            w = rng.uniform(7, 10) if what == "house" else rng.uniform(12, 20)
+            if w > room:
                 x += 4
                 continue
-            house(p, x, w, tod, rng, lit_p)
+            (house if what == "house" else warehouse)(p, x, w, tod, rng, lit_p)
             x += w + rng.uniform(3, 8)
-        elif r < 0.45:
+        elif what == "tree":
             tree(p, x + 2, rng.uniform(5, 8), tod, rng)
             x += rng.uniform(5, 9)
-        elif r < 0.52 and side == "l":
-            bamboo(p, x, 6, 9, tod, rng)
-            x += 8
-        elif r < 0.6:
-            block_wall(p, x, x + rng.uniform(4, 9), 1.3, tod)
-            x += rng.uniform(6, 11)
+        elif what == "bamboo":
+            w = rng.uniform(6, 11)
+            bamboo(p, x, w, rng.uniform(8, 10), tod, rng)
+            x += w + 2
+        elif what in ("wall", "hedge"):
+            w = rng.uniform(4, 9)
+            if w <= room:
+                if what == "wall":
+                    block_wall(p, x, x + w, 1.3, tod)
+                else:
+                    hedge(p, x, x + w, rng.uniform(1.0, 1.5), tod, rng)
+            x += w + 2
         else:
             x += rng.uniform(6, 16)                     # open: you see the mid layer through it
-    # trackside: weeds, the railway fence, poles and wires
-    weeds(p, 0, T, 0.6, tod, rng)
+    # trackside: weeds, the railway fence, poles and wires; the crossing keeps its road free of them
+    road = (crossing_x - 5.2, crossing_x + 5.2) if crossing_x is not None else None
+    weeds(p, 0, T, 0.6, tod, rng, road=road)
     xx = 0.0
     while xx < T:
         seg = rng.uniform(14, 40)
@@ -838,17 +915,16 @@ def build_near(tod, side, seed):
             mesh_fence(p, xx, x1, tod)
         xx = x1
     if crossing_x is not None:
-        level_crossing(p, crossing_x, tod, rng)
-        markers["crossing"] = crossing_x / T
+        level_crossing(p, crossing_x, tod, phase)
     else:
-        sx = rng.uniform(T * 0.2, T * 0.4)
-        railway_signal(p, sx, tod)
-        markers["signal"] = sx / T
-        vending_machine(p, rng.uniform(T * 0.6, T * 0.8), tod, rng)
-        curve_mirror(p, rng.uniform(T * 0.05, T * 0.15), tod)
-    pole_run(p, rng, tod, 32.0, 11.5, lamp_p=0.35)
-    weeds(p, 0, T, 0.35, tod, rng, density=6)
-    return p.finish(opaque=False), markers
+        railway_signal(p, SIGNAL_X, tod)
+    for to, kind in NEAR_ZONES[side]:                       # by a road or a yard behind the fence
+        if kind in ("houses", "yards"):
+            vending_machine(p, to - rng.uniform(20, 60), tod, rng)
+            curve_mirror(p, to - rng.uniform(8, 18), tod)
+    pole_run(p, rng, tod, 32.0, 11.5, lamp_p=0.35, road=road)
+    weeds(p, 0, T, 0.35, tod, rng, density=6, road=road)
+    return p.finish(opaque=False)
 
 
 def build_ground(tod, seed=6406):
@@ -954,44 +1030,78 @@ def build_ground(tod, seed=6406):
 
 # ----------------------------------------------------------------------------------------------------- main
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=DEFAULT_OUT)
-    ap.add_argument("--preview", default=None, help="also write half-size previews here")
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
+SEEDS = {"mid": 6206, "near_l": 6306, "near_r": 6307}
+
+
+def tile_name(layer, k, tod, phase=0):
+    return "scenery_%s_%d%s_%s.png" % (layer, k, "b" if phase else "", tod)
+
+
+def crossing_tile():
+    return int(CROSSING_X // LAYERS["near_r"]["tile"])
+
+
+def jobs():
+    """(layer, file name, function that draws it) of every picture."""
+    for tod in (EVENING, NIGHT):
+        yield "far", "scenery_far_%s.png" % tod, lambda tod=tod: build_far(tod)
+        yield "ground", "scenery_ground_%s.png" % tod, lambda tod=tod: build_ground(tod)
+        for k in range(LAYERS["mid"]["tiles"]):
+            yield "mid", tile_name("mid", k, tod), lambda tod=tod, k=k: build_mid(tod, k, SEEDS["mid"])
+        for side in ("l", "r"):
+            lay = "near_" + side
+            for k in range(LAYERS[lay]["tiles"]):
+                for phase in ((0, 1) if side == "r" and k == crossing_tile() else (0,)):
+                    yield lay, tile_name(lay, k, tod, phase), lambda tod=tod, side=side, k=k, phase=phase: build_near(tod, side, k, SEEDS["near_" + side], phase)
+
+
+def write_json(out):
     meta = {"note": "written by Tools/world/station/scenery.py; read by CarriageBuilder (Assets/Game/Editor/Rail)", "groundY": GROUND_Y,
             "layers": []}
-    near_markers = {}
-    for tod in (EVENING, NIGHT):
-        imgs = {"far": build_far(tod), "mid": build_mid(tod)}
-        imgs["near_l"], ml = build_near(tod, "l", 6306)
-        imgs["near_r"], mr = build_near(tod, "r", 6307)
-        near_markers = {"near_l": ml, "near_r": mr}
-        imgs["ground"] = build_ground(tod)
-        for k, im in imgs.items():
-            fn = "scenery_%s_%s.png" % (k, tod)
-            im.save(os.path.join(a.out, fn), optimize=True)
-            if a.preview:
-                os.makedirs(a.preview, exist_ok=True)
-                im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(a.preview, fn))
-            print("wrote", fn, im.size, im.mode)
+    marks = {"near_l": ("signal", SIGNAL_X), "near_r": ("crossing", CROSSING_X)}
     for k, s in LAYERS.items():
         ppm = s["w"] / s["tile"]
-        meta["layers"].append({
-            "id": k, "evening": "scenery_%s_evening.png" % k, "night": "scenery_%s_night.png" % k,
-            "widthPx": s["w"], "heightPx": s["h"], "metresPerTile": s["tile"], "heightM": s["height"], "y0": s["y0"],
-            "alpha": s["alpha"], "groundRow": round((s["y0"] + s["height"] - GROUND_Y) * ppm, 2),
-            "markers": [{"name": n, "u": round(u, 6)} for n, u in sorted(near_markers.get(k, {}).items())],
-        })
+        d = {"id": k, "widthPx": s["w"], "heightPx": s["h"], "metresPerTile": s["tile"], "heightM": s["height"], "y0": s["y0"],
+             "alpha": s["alpha"], "groundRow": round((s["y0"] + s["height"] - GROUND_Y) * ppm, 2), "markers": []}
+        if "tiles" in s:
+            d["tiles"] = [{"evening": tile_name(k, i, EVENING), "night": tile_name(k, i, NIGHT)} for i in range(s["tiles"])]
+        else:
+            d["evening"], d["night"] = "scenery_%s_evening.png" % k, "scenery_%s_night.png" % k
+        if k in marks:
+            name, x = marks[k]
+            d["markers"].append({"name": name, "tile": int(x // s["tile"]), "u": round(x % s["tile"] / s["tile"], 6)})
+        if k == "near_r":                                   # the second picture of the flashing lamps
+            t = d["tiles"][crossing_tile()]
+            t["eveningB"], t["nightB"] = tile_name(k, crossing_tile(), EVENING, 1), tile_name(k, crossing_tile(), NIGHT, 1)
+        meta["layers"].append(d)
     meta["ground"] = {"id": "ground", "evening": "scenery_ground_evening.png", "night": "scenery_ground_night.png",
                       "widthPx": GROUND["w"], "heightPx": GROUND["h"], "metresPerTile": GROUND["tile"],
                       "bands": [{"name": n, "row0": b[0], "rows": b[1], "z0": b[2], "z1": b[3]} for n, b in sorted(GROUND_BANDS.items())],
                       "otherTrackZ": OTHER_TRACK_Z}
-    with open(os.path.join(a.out, "scenery.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "scenery.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2, sort_keys=True)
         f.write("\n")
     print("wrote scenery.json")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--preview", default=None, help="also write half-size previews here")
+    ap.add_argument("--only", default=None, help="comma-separated layers (far, ground, mid, near_l, near_r); scenery.json is always written")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    only = a.only.split(",") if a.only else None
+    for layer, fn, draw in jobs():
+        if only and layer not in only:
+            continue
+        im = draw()
+        im.save(os.path.join(a.out, fn), optimize=True)
+        if a.preview:
+            os.makedirs(a.preview, exist_ok=True)
+            im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(a.preview, fn))
+        print("wrote", fn, im.size, im.mode, flush=True)
+    write_json(a.out)
 
 
 if __name__ == "__main__":

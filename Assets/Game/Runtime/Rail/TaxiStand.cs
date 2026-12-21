@@ -23,8 +23,9 @@ namespace Game
 
         public static readonly int Fare = FareFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
         public static readonly float DriveMinutes = MinutesFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
-        static readonly string Verb_ = "Take a taxi to Iwatsuki Station (" + Fare.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen)";
-        public static readonly string ArrivalLine = "The taxi drops you at Iwatsuki Station, East Exit. (" + Fare.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen)";
+        static readonly string FareText = Fare.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen";
+        static readonly string Verb_ = "Take a taxi to Iwatsuki Station (" + FareText + ")";
+        public static readonly string ArrivalLine = "The taxi drops you at Iwatsuki Station, East Exit. (" + FareText + ")";
 
         protected override string DefaultVerb { get { return Verb_; } }
         public override bool CanInteract { get { return base.CanInteract && !RailTravel.Busy; } }
@@ -32,17 +33,13 @@ namespace Game
         public override void Interact(Interactor who)
         {
             if (RailTravel.Busy) return;
-            if (IcCard.Cash < Fare) { if (GameHud.I != null) GameHud.I.Toast("Not enough cash for the taxi (" + Fare + " yen)."); return; }
-            var rs = IcCard.Rail;
-            string back = string.IsNullOrEmpty(rs.townTime) ? RailTravel.CurrentTime : rs.townTime;
+            if (IcCard.Cash < Fare) { if (GameHud.I != null) GameHud.I.Toast("Not enough cash for the taxi (" + FareText + ")."); return; }
             Raise("use");
-            RailTravel.Go(GameScenes.Town(back), "fromstation", d =>
+            RailTravel.Go(GameScenes.Town(RailTravel.TimeIn(DriveMinutes)), "fromstation", d =>
             {
                 d.rail.cash -= Fare;
-                d.clockMinutes += DriveMinutes;
-                d.rail.townTime = "";
                 d.rail.arriveNote = Note;
-            });
+            }, DriveMinutes);
         }
     }
 }
