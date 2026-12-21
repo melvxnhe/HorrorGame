@@ -1,6 +1,7 @@
 // MenuTexts.cs  -  every text of the menus in one place, our own wording (rule 5; Phase C menus, RESEARCH_MENUS C.1-C.6). The game's name
-// on the title is "IWATSUKI". The credits page shows Resources/Credits/credits.txt (written with CREDITS.md; DECISIONS FR-60). Credits and
-// notices are put into their pages at run time (MenuController.BindAll), so a change here needs no new assembly. Dates: Japanese "8月15日 (金) 21:40" when the font can draw it, otherwise an English form
+// on the title is "IWATSUKI". The credits page shows Resources/Credits/credits.txt (written with CREDITS.md; DECISIONS FR-60). Credits,
+// notices and the first-launch notice are put into their pages at run time (MenuController.BindAll), so a change here needs no new
+// assembly. Dates: Japanese "8月15日 (金) 21:40" when the font can draw it, otherwise an English form
 // (the project's UI fonts Inter / VT323 have no Japanese glyphs; a CJK fallback font is a request to the lead, see the menus report).
 using System.Globalization;
 using TMPro;

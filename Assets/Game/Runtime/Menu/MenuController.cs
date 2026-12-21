@@ -6,8 +6,9 @@
 //   Menu -> Loading -> Playing   New Game / Continue / Load: entries fade 0.3 s, black 1 s (menu drone to silence), loading card with
 //                     the in-game date and place typed at 0.05 s/char (FtfTitleCard, §10.6), the walking rig swapped in under black
 //                     (Menu snapshot -> Play at the swap, A103), fade in 1 s. A save in another scene: async scene load behind the card.
-//   Playing <-> Paused   Esc / Start (GameInput.Pause) or focus loss (GameRoot.FocusLost; also when play starts without the focus), only while Playing and no phone / inspect /
-//                     pockets / modal UI is (or was in the previous frame) open: those handle Esc themselves. Time.timeScale = 0,
+//   Playing <-> Paused   Esc / Start (GameInput.Pause) or focus loss (GameRoot.FocusLost, or play that starts without the focus), only
+//                     while Playing; Esc only while no phone / inspect / pockets / modal UI is (or was in the previous frame) open:
+//                     those handle it themselves. Time.timeScale = 0,
 //                     AudioListener.pause = true (UI cues use the UI2D preset, ignoreListenerPause, S§3), flat 70 % black panel.
 //   Paused -> title   confirmation, black 1 s, the evening scene is loaded again and boots into the menu.
 // Input: the GameInput UI map (Navigate / Submit / Cancel / ScrollWheel; pointer through the EventSystem) plus WASD from the Player

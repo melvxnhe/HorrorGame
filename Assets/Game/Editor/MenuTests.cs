@@ -668,6 +668,14 @@ namespace Game.EditorTools
             if (!File.Exists(path)) { Check("pose.evening scene exists", false, path); return; }
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             Physics.SyncTransforms();
+            var sceneMenus = UnityEngine.Object.FindFirstObjectByType<MenuController>(FindObjectsInactive.Include);
+            var old = new List<string>();
+            if (sceneMenus != null)
+            {
+                foreach (var d in MenuSettingsTable.All) { var pg = sceneMenus.Page(d.page); if (pg == null || pg.Find(d.id) == null) old.Add(d.id); }
+                var pp = sceneMenus.Page("pause"); if (pp == null || pp.Find("controls") == null) old.Add("pause.controls");
+            }
+            Check("scene.the assembled evening scene has every row of today's menu (else run GameAssembler.AssembleAllBatch)", sceneMenus != null && old.Count == 0, sceneMenus == null ? "no menus" : string.Join(", ", old));
             MenuBackdropGlide glide = null;
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == GameAssembler.RootName) { var t = go.transform.Find("MenuRig"); if (t != null) glide = t.GetComponent<MenuBackdropGlide>(); }
