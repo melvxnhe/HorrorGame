@@ -294,5 +294,54 @@
   "yaw": 270,
   "pitch": 10,
   "clock": "18:50"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "east_stairs",
+  "pos": [
+   1.5,
+   1.6,
+   -52
+  ],
+  "yaw": 0,
+  "pitch": -18
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "board_free",
+  "pos": [
+   -1.5,
+   9.1,
+   -1.2
+  ],
+  "yaw": 90,
+  "pitch": 10,
+  "clock": "00:15"
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "views",
+  "name": "north_stairs",
+  "pos": [
+   28.6,
+   1.6,
+   47
+  ],
+  "yaw": 180,
+  "pitch": -18
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "views",
+  "name": "north_stairs",
+  "pos": [
+   28.6,
+   1.6,
+   47
+  ],
+  "yaw": 180,
+  "pitch": -18
  }
 ]

@@ -505,7 +505,8 @@ namespace Game.EditorTools
             mb.QuadN(V3(x0, y, z0), V3(x0, y, z1), V3(x1, y, z1), V3(x1, y, z0), Vector3.up, "Tactile");
         }
 
-        /// <summary>Two flights with a landing between; returns the landing height. Handrails on both sides (+ centre rail if wide).</summary>
+        /// <summary>Two flights with a landing between; returns the landing height. Handrails on both sides (+ centre rail if wide: solid,
+        /// with a thin collider down to the steps, FR 06-11; the side rails sit at the walls and need none).</summary>
         static float StairSet(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, float riser, string treadMat)
         {
             float fr = (run - landing) * 0.5f, fd = drop * 0.5f;
@@ -531,14 +532,19 @@ namespace Game.EditorTools
                     var b = a + dir * fr + Vector3.down * fd;
                     mb.Beam(a, b, 0.04f, 0.04f, "Stainless");
                     if (Mathf.Abs(s) < 0.01f)
+                    {
                         for (float q = 0.6f; q < fr; q += 1.5f)
                         {
                             var pt = a + (b - a) * (q / fr);
                             mb.BoxMM(V3(pt.x - 0.02f, pt.y - 0.85f, pt.z - 0.02f), V3(pt.x + 0.02f, pt.y, pt.z + 0.02f), "Stainless");
                         }
+                        float rl = (b - a).magnitude;                       // 0 .. 0.95 m above the ramp, measured upright (h / cos of the slope)
+                        Col(cols, name + "_Rail_F" + (f + 1), (a + b) * 0.5f + Vector3.down * 0.375f, V3(0.08f, 0.95f * fr / rl, rl), Quaternion.LookRotation((b - a) / rl, Vector3.up));
+                    }
                 }
                 var la = new Vector3(top.x, ly + 0.85f, top.z) + dir * fr + side * s;
                 mb.Beam(la, la + dir * landing, 0.04f, 0.04f, "Stainless");
+                if (Mathf.Abs(s) < 0.01f) Col(cols, name + "_Rail_Landing", la + dir * (landing * 0.5f) + Vector3.down * 0.375f, V3(0.08f, 0.95f, landing), Quaternion.LookRotation(dir, Vector3.up));
             }
             return ly;
         }
@@ -588,6 +594,7 @@ namespace Game.EditorTools
                 float zt = RailLayout.EastStairTopZ, zb = EastStairBottomZ, rn = RailLayout.EastStairRun, dr = DeckY - RailLayout.PlazaY;
                 StairSet(mb, sc, "Stair_East", V3(xc, DeckY, zt), Vector3.back, sw, rn, dr, 1.8f, 0.17f, "FloorTile");
                 StreetStairShell(mb, sc, "Stair_East", zt, zb, PX0 - Cfg.WallT, sx.x, sx.y, PX1 + Cfg.WallT);
+                StationFront(mb, xc, zb);
                 // escalator (visual; blocked by a collider): x sx.y .. PX1, one straight run with flat plates at both ends
                 float ex0 = sx.y + 0.2f, ex1 = PX1 - 0.05f, exc = (ex0 + ex1) * 0.5f;
                 mb.BoxMM(V3(ex0, DeckY - 0.1f, zt - 1.0f), V3(ex1, DeckY + 0.005f, zt), "EscalatorSteel", FYP);
@@ -625,6 +632,20 @@ namespace Game.EditorTools
                 " (+ escalator), West exit z " + F2(RailLayout.WestStairTopZ) + ".." + F2(WestStairBottomZ) + "; ramp colliders under every flight; " + posters + " posters");
         }
 
+        /// <summary>The station's name over the East stairs, read from the forecourt (FR 06-13, DECISIONS FR-23): a lit box sign in front of
+        /// the roof's low edge on two struts, and a small warm lamp under the eave (its light: "Entrance" in StationBuilder.Lights.cs).</summary>
+        static void StationFront(MB mb, float xc, float zb)
+        {
+            var sz = SignSize("front_iwatsuki");
+            float hw = sz.x * 0.5f + 0.06f, y0 = RailLayout.PlazaY + 3.5f, y1 = y0 + sz.y + 0.12f, zf = zb - 0.86f;      // the roof ends at zb - 0.7
+            mb.BoxMM(V3(xc - hw, y0, zf), V3(xc + hw, y1, zf + 0.12f), "SignPlate");
+            SignWall("front_iwatsuki", V3(xc, (y0 + y1) * 0.5f, zf - 0.003f), Vector3.back);
+            float zr = zb + 0.9f, yr = RailLayout.PlazaY + 3.65f + (CeilY - RailLayout.PlazaY - 3.4f) / RailLayout.EastStairRun * 0.9f + 0.2f;   // into the roof slab
+            foreach (float s in new[] { -1f, 1f })
+                mb.Beam(V3(xc + s * (hw - 0.5f), y1 - 0.3f, zf + 0.1f), V3(xc + s * (hw - 0.5f), yr, zr), 0.07f, 0.07f, "Steel");
+            mb.BoxMM(V3(xc - 0.3f, RailLayout.PlazaY + 3.40f, zb - 0.42f), V3(xc + 0.3f, RailLayout.PlazaY + 3.58f, zb - 0.18f), "WindowLit");
+        }
+
         /// <summary>Walls and roof of a street stairway between zt (top, at the passage end) and zb (bottom): solid blocks outside the stair
         /// width up to the outer faces (o0 / o1), the roof sloping from the passage ceiling to 3.4 m above the street.</summary>
         static void StreetStairShell(MB mb, Transform sc, string nm, float zt, float zb, float o0, float s0, float s1, float o1)
@@ -659,9 +680,9 @@ namespace Game.EditorTools
             // black lower band on the outer faces (research §1 "Building look")
             mb.BoxMM(V3(o0 - 0.02f, g, za), V3(o0, RailLayout.PlazaY + 1.0f, zz), "WallBand", FXN);
             mb.BoxMM(V3(o1, g, za), V3(o1 + 0.02f, RailLayout.PlazaY + 1.0f, zz), "WallBand", FXP);
-            // roof: sloped slab over the whole width
+            // roof: sloped slab over the whole width, on the walls' own slope and 0.6 m past them (a flatter one left a wedge of sky, FR 06-12)
             float yTop = CeilY + 0.25f, yLow = lowTop + 0.25f;
-            var aTop = V3((o0 + o1) * 0.5f, yTop, zt); var aLow = V3((o0 + o1) * 0.5f, yLow, zb + (down ? -0.6f : 0.6f));
+            var aTop = V3((o0 + o1) * 0.5f, yTop, zt); var aLow = V3((o0 + o1) * 0.5f, yLow - (yTop - yLow) / run * 0.6f, zb + (down ? -0.6f : 0.6f));
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(o1 - o0 + 0.4f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(o1 - o0 + 0.4f, 0.25f, d.magnitude), rr, "Ceiling", FYN);

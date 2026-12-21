@@ -136,6 +136,8 @@ namespace Game.EditorTools
                 l.spotAngle = Cfg.PlazaLampAngle;
                 if (i < 2) mixed.Add(l);
             }
+            MakeLight(root, "Entrance", LightType.Point, V3(xc, RailLayout.PlazaY + 3.2f, EastStairBottomZ - 0.3f), Quaternion.identity,     // under the eave, below the name (FR 06-13)
+                      Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, Cfg.MixedIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             foreach (float bx in BusShelterX)
                 MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
@@ -148,7 +150,7 @@ namespace Game.EditorTools
             Vector3 at; int max = MaxOverlap(mixed, out at);
             if (max > Cfg.MaxMixedOverlap) Warn("Mixed lights: " + max + " overlap at " + Vs(at) + " (rule: at most " + Cfg.MaxMixedOverlap + ")");
             Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " concourse area, " + stair + " stair, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
-                "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp; no sun (the lead adds it)");
+                "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp and the warm one at the entrance; no sun (the lead adds it)");
         }
 
         static int MaxOverlap(IList<Light> lights, out Vector3 at)
