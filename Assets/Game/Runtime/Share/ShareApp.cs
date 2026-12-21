@@ -576,13 +576,15 @@ namespace Game
             shownWithin = -1; shownResMin = -2;                                // UpdateLive(true) does the rent button, distance, minutes
         }
 
-        /// <summary>Route: a point destination for みちしるべ at the port, then the map app.</summary>
+        /// <summary>Route: a point destination for みちしるべ at the port, then the map app. A port outside the walkable town routes to the
+        /// map's own place (the station: its walking route ends at the ticket side, 03-6).</summary>
         public void RouteTo(string portId)
         {
             var d = C.Port(portId); if (d == null || phone == null) return;
             var map = phone.FindApp("map") as MapApp;
             if (map == null) return;
-            map.SetDestinationPoint(new Vector2(d.x, d.z), d.@short + "  " + d.label);
+            if (!string.IsNullOrEmpty(d.place)) map.SetDestination(d.place);
+            else map.SetDestinationPoint(new Vector2(d.x, d.z), d.@short + "  " + d.label);
             phone.OpenApp("map");
         }
 

@@ -7,7 +7,8 @@
 //   brake   3.5 m/s^2 * b                                       (good rim / band brakes on dry asphalt, NILIM cyclist data)
 //   hill    -k * g * sin(slope): k 0.6 uphill (the rider pushes harder, the rest is felt), 0.3 downhill (rider brakes a little)
 //   back    holding brake at a standstill walks the bike back at up to 1.0 m/s
-// Steering: angle limit 35 deg below 1.5 m/s down to 10 deg at 5.8 m/s (linear); steer rate 120 deg/s out, 180 deg/s back;
+// Steering: angle limit 35 deg below 1.5 m/s down to 10 deg at 5.8 m/s (linear), and never more than sideAccel (3.3 m/s^2) of sideways
+//   force, so 10 deg at 4.5 m/s and 6 deg at 5.8 (04-11, FR-31); steer rate 120 deg/s out (60 from 3 m/s on), 180 deg/s back;
 //   yaw rate = v * tan(delta) / L, wheelbase L 1.08 m (the Veh_Bicycle model). Lean (visual) = atan(v^2 / (g R)) = atan(v * yawRate / g),
 //   smoothed 0.25 s, cap 25 deg; camera roll = 0.3 * lean, cap 5 deg (comfort, PLAN "Camera"). FOV offset 4 * clamp01(v / 5.8).
 using UnityEngine;
@@ -68,20 +69,40 @@ namespace Game
             return nv;
         }
 
-        /// <summary>Steering angle limit (degrees) at speed v: 35 deg up to 1.5 m/s, linear to 10 deg at 5.8 m/s, 10 deg above.</summary>
+        /// <summary>Steering angle limit (degrees) at speed v: 35 deg up to 1.5 m/s, linear to 10 deg at 5.8 m/s, 10 deg above; with
+        /// sideAccel &gt; 0 also no more than atan(L * sideAccel / v^2), the angle that gives that sideways acceleration (04-11).</summary>
         public static float SteerLimit(RideProfile p, float v)
         {
             float u = Mathf.InverseLerp(p.steerLowSpeed, p.steerHighSpeed, Mathf.Abs(v));
-            return Mathf.Lerp(p.steerMaxLow, p.steerMaxHigh, u);
+            float limit = Mathf.Lerp(p.steerMaxLow, p.steerMaxHigh, u);
+            if (p.sideAccel > 0f) limit = Mathf.Min(limit, Mathf.Atan(p.wheelbase * p.sideAccel / Mathf.Max(0.01f, v * v)) * Mathf.Rad2Deg);
+            return limit;
         }
 
-        /// <summary>Moves the steering angle toward input * limit: 120 deg/s away from centre, 180 deg/s toward it.</summary>
+        /// <summary>Moves the steering angle toward input * limit: 120 deg/s away from centre (falling to steerRateFast at steerFastSpeed),
+        /// 180 deg/s toward it.</summary>
         public static float StepSteer(RideProfile p, float delta, float input, float v, float dt)
         {
             float target = Mathf.Clamp(input, -1f, 1f) * SteerLimit(p, v);
             bool back = Mathf.Abs(target) < Mathf.Abs(delta) || (target * delta < 0f);
-            float rate = back ? p.steerRateBack : p.steerRateOut;
+            float rate = back ? p.steerRateBack : Mathf.Lerp(p.steerRateOut, p.steerRateFast, Mathf.InverseLerp(p.steerLowSpeed, p.steerFastSpeed, Mathf.Abs(v)));
             return Mathf.MoveTowards(delta, target, rate * dt);
+        }
+
+        /// <summary>Mouse steering (option): the mouse holds a steering share -1..1, 0.03 per degree of movement, whatever the frame rate; it
+        /// centres in 0.6 s once the mouse has rested for 0.1 s. idle = seconds without mouse movement (04-7).</summary>
+        public static float MouseSteer(float share, float dxDeg, ref float idle, float dt)
+        {
+            if (Mathf.Abs(dxDeg) > 0.01f) { idle = 0f; return Mathf.Clamp(share + dxDeg * 0.03f, -1f, 1f); }
+            idle += dt;
+            return idle > 0.1f ? Mathf.MoveTowards(share, 0f, dt / 0.6f) : share;
+        }
+
+        /// <summary>Pedal hard with the "toggle sprint" option: a press switches it, letting go of the pedal or braking ends it (02-15).</summary>
+        public static bool HardLatch(bool latched, bool pressed, float pedal, float brake)
+        {
+            if (pedal < 0.05f || brake > 0.05f) return false;
+            return pressed ? !latched : latched;
         }
 
         /// <summary>Yaw rate (degrees per second) of the kinematic bicycle: v * tan(delta) / L.</summary>

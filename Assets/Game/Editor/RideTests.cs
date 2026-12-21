@@ -1,8 +1,11 @@
 // RideTests.cs  -  checks of the player's bike (Design/Bike/BUILD_PROMPT.md 6, gate B1).
 //   Game.EditorTools.RideTests.RunBatch      edit mode: RideMath with a fixed dt, bike.json, the Ride map, zones, parking rules, the save
-//                                            section, mount / dismount (free side, boxed in), lock, phone gates. Exit 0 = no FAIL.
+//                                            section, mount / dismount (free side, boxed in), lock, phone gates, and the full-review
+//                                            block TestReview (walls ahead and behind, spots on top of things, kerb detector, mouse
+//                                            steering, prompts, mixer groups). Exit 0 = no FAIL.
 //   Game.EditorTools.RideTests.RunPlayBatch  play mode: the GameplayTests scene plus the bike; real Update loops drive scripted rides:
-//                                            top speed, a 30 s ride with zero footsteps, 0 B allocated per tick, a 0.15 m kerb climbs,
+//                                            top speed, a 30 s ride with zero footsteps, 0 B allocated per tick, a 0.15 m kerb climbs
+//                                            (one jolt up and one down at 60 and at 144 fps),
 //                                            a 0.30 m step stops the bike, a no-ride zone gets the player off, phone stop-to-use, save /
 //                                            load while riding. Exits itself.
 // Run: Tools/unity/run_method.sh Game.EditorTools.RideTests.RunBatch   (and ...RunPlayBatch)
@@ -110,6 +113,7 @@ namespace Game.EditorTools
                 TestMountDismount(b);
                 TestPlaceOnFoot(b);
                 TestPushAndConditions(b);
+                TestReview(b);
             }
             finally
             {
@@ -153,8 +157,14 @@ namespace Game.EditorTools
             Check("math: e-assist pulls harder below 3 m/s", RideMath.Accel(ea, 1f, 1f, false, 0f, 0f) > RideMath.Accel(p, 1f, 1f, false, 0f, 0f) + 0.5f, RideMath.Accel(ea, 1f, 1f, false, 0f, 0f));
             Check("math: no pedalling with the chain off", RideMath.Accel(p, 0f, 1f, false, 0f, 0f, false) == 0f, "0");
             Check("math: steer limit 35 deg at 1 m/s", Near(RideMath.SteerLimit(p, 1f), 35f, 1e-3f), RideMath.SteerLimit(p, 1f));
-            Check("math: steer limit 10 deg at 5.8 m/s", Near(RideMath.SteerLimit(p, 5.8f), 10f, 1e-3f), RideMath.SteerLimit(p, 5.8f));
-            Check("math: steer limit 22.5 deg at 3.65 m/s", Near(RideMath.SteerLimit(p, 3.65f), 22.5f, 1e-2f), RideMath.SteerLimit(p, 3.65f));
+            var bk1 = new RideProfile { sideAccel = 0f, steerRateFast = 120f };       // the sharper steering of BK-1: still there with these two numbers (FR-31)
+            Check("math: sideAccel 0: steer limit 10 deg at 5.8 m/s", Near(RideMath.SteerLimit(bk1, 5.8f), 10f, 1e-3f), RideMath.SteerLimit(bk1, 5.8f));
+            Check("math: sideAccel 0: steer limit 22.5 deg at 3.65 m/s", Near(RideMath.SteerLimit(bk1, 3.65f), 22.5f, 1e-2f), RideMath.SteerLimit(bk1, 3.65f));
+            float side = 0f;
+            foreach (var q in new[] { p, ShareContent.EScooterDefault() })
+                for (float w = 0.5f; w < 7f; w += 0.1f) side = Mathf.Max(side, w * RideMath.YawRate(q, w, RideMath.SteerLimit(q, w)) * Mathf.Deg2Rad);
+            Check("math: full steer never pulls harder than 3.4 m/s^2 sideways, bike and scooter (04-11)", side <= 3.4f && side > 3f, side.ToString("0.00"));
+            Check("math: steer 60 deg/s out from 3 m/s on (04-11)", Near(RideMath.StepSteer(p, 0f, 1f, 3f, 0.1f), 6f, 1e-3f) && Near(RideMath.StepSteer(bk1, 0f, 1f, 3f, 0.1f), 12f, 1e-3f), RideMath.StepSteer(p, 0f, 1f, 3f, 0.1f));
             Check("math: steer 120 deg/s out", Near(RideMath.StepSteer(p, 0f, 1f, 1f, 0.1f), 12f, 1e-3f), RideMath.StepSteer(p, 0f, 1f, 1f, 0.1f));
             Check("math: steer 180 deg/s back", Near(RideMath.StepSteer(p, 30f, 0f, 1f, 0.1f), 12f, 1e-3f), RideMath.StepSteer(p, 30f, 0f, 1f, 0.1f));
             float yr = RideMath.YawRate(p, 4.5f, 10f);
@@ -169,7 +179,70 @@ namespace Game.EditorTools
             Check("math: recentring 60 deg/s after 1.5 s above 2 m/s", Near(RideMath.Recentre(p, 90f, 2f, 4f, 1f, true), 30f, 1e-3f), RideMath.Recentre(p, 90f, 2f, 4f, 1f, true));
             Check("math: no recentring below 2 m/s or when off", RideMath.Recentre(p, 90f, 2f, 1f, 1f, true) == 90f && RideMath.Recentre(p, 90f, 2f, 4f, 1f, false) == 90f, "90");
             Check("math: kerb jolt -2 cm at mid time, 0 after 0.15 s", Near(RideMath.Jolt(p, 0.075f), -0.02f, 1e-4f) && RideMath.Jolt(p, 0.2f) == 0f, RideMath.Jolt(p, 0.075f));
+            TestMouseAndKerbs();
             Check("math: smoothing is frame-rate independent", Near(RideMath.Smooth(0f, 1f, 0.25f, 0.5f), RideMath.Smooth(RideMath.Smooth(0f, 1f, 0.25f, 0.25f), 1f, 0.25f, 0.25f), 1e-5f), "ok");
+        }
+
+        /// <summary>The pure helpers of 04-7, 04-8 and 02-15.</summary>
+        static void TestMouseAndKerbs()
+        {
+            float a = MouseTurn(10), b = MouseTurn(48);
+            Check("mouse steering: 20 deg of mouse give the same steering over 10 and over 48 frames (04-7)", a > 0.5f && Mathf.Abs(a - b) <= 0.05f * a, a.ToString("0.000") + " / " + b.ToString("0.000"));
+            float s = a, idle = 0f, t = 0f;
+            for (; s > 0f && t < 2f; t += 0.02f) s = RideMath.MouseSteer(s, 0f, ref idle, 0.02f);
+            Check("mouse steering: centres within 0.8 s once the mouse rests", s == 0f && t > 0.2f && t < 0.8f, t.ToString("0.00") + " s");
+            Check("pedal hard as a toggle: a press switches it, letting go or braking ends it (02-15)", RideMath.HardLatch(false, true, 1f, 0f) && RideMath.HardLatch(true, false, 1f, 0f) && !RideMath.HardLatch(true, true, 1f, 0f)
+                && !RideMath.HardLatch(true, false, 0f, 0f) && !RideMath.HardLatch(true, false, 1f, 1f), "ok");
+            string bad = "";
+            foreach (float fps in new[] { 30f, 60f, 144f })
+                foreach (float v in new[] { 2f, 4.5f, 5.8f })
+                {
+                    int up, down;
+                    Kerb(0.15f, v, fps, out up, out down);
+                    if (up != 1 || down != 1) bad += " kerb " + fps + " fps " + v + " m/s: " + up + "/" + down;
+                    Ramp(16f, v, fps, out up, out down);
+                    if (up != 0 || down != 0) bad += " ramp " + fps + " fps " + v + " m/s: " + up + "/" + down;
+                }
+            Check("kerbs: a 0.15 m kerb counts once up and once down, a 16 deg ramp never, at 30 / 60 / 144 fps (04-8)", bad == "", bad == "" ? "ok" : bad);
+        }
+
+        static float MouseTurn(int frames)
+        {
+            float s = 0f, idle = 0f;
+            for (int i = 0; i < frames; i++) s = RideMath.MouseSteer(s, 20f / frames, ref idle, 1f / (frames * 2f));
+            return s;
+        }
+
+        // the capsule's 0.32 m sphere over a kerb 3 m deep, with GamePlayer.RideMove's gravity
+        static void Kerb(float h, float v, float fps, out int up, out int down)
+        {
+            const float R = 0.32f, x0 = 1f, x1 = 4f;
+            float reach = Mathf.Sqrt(R * R - (R - h) * (R - h));
+            Roll(v, fps, 7f, x =>
+            {
+                float d = x < x0 ? x0 - x : x > x1 ? x - x1 : 0f;               // to the kerb's edge
+                return d >= reach ? 0f : Mathf.Max(0f, Mathf.Sqrt(R * R - d * d) - (R - h));
+            }, out up, out down);
+        }
+
+        static void Ramp(float deg, float v, float fps, out int up, out int down)
+        {
+            float k = Mathf.Tan(deg * Mathf.Deg2Rad);
+            Roll(v, fps, 12f, x => k * (x < 1f ? 0f : x < 4f ? x - 1f : x < 6f ? 3f : x < 9f ? 9f - x : 0f), out up, out down);
+        }
+
+        static void Roll(float v, float fps, float length, Func<float, float> ground, out int up, out int down)
+        {
+            var k = new RideKerb(); float dt = 1f / fps, x = 0f, y = 0f, vy = -1f; bool on = true; up = down = 0;
+            while (x < length)
+            {
+                if (on && vy < 0f) vy = -1f; else vy += -9.81f * dt;
+                float nx = x + v * dt, ny = y + vy * dt, g = ground(nx);
+                on = ny <= g; if (on) ny = g;
+                int e = k.Step(ny - y, v * dt, dt);
+                if (e > 0) up++; else if (e < 0) down++;
+                x = nx; y = ny;
+            }
         }
 
         static void TestContent()
@@ -180,6 +253,7 @@ namespace Game.EditorTools
             var m = c.Profile("mamachari");
             Check("content: the mamachari row matches the plan (4.5 / 5.8 m/s, eye 1.52, r 0.32, step 0.17, slope 22)",
                 m.cruiseSpeed == 4.5f && m.hardSpeed == 5.8f && m.eyeHeight == 1.52f && m.radius == 0.32f && m.stepOffset == 0.17f && m.slopeLimit == 22f, m.cruiseSpeed + "/" + m.hardSpeed);
+            Check("content: calm bends (04-11) and the rear probe (04-6) are numbers of the profile", m.sideAccel == 3.3f && m.steerRateFast == 60f && m.steerFastSpeed == 3f && m.probeBack == 0.73f, m.sideAccel + "/" + m.steerRateFast + "/" + m.probeBack);
             Check("content: home and café rack spots", c.Spot("home") != null && c.Spot("cafe_rack") != null, c.spots.Count + " spots");
             Check("content: zones (shrine stairs, mound, café, crossing)", c.zones.Count >= 4, c.zones.Count);
             Check("content: unknown profile id falls back to the default", c.Profile("nope").id == "mamachari", c.Profile("nope").id);
@@ -417,6 +491,185 @@ namespace Game.EditorTools
             GameState.RemoveItem("bike_key");
         }
 
+        // ================================================================== full review, package C (findings 01-5, 04-1..04-16, 11-11, 11-15)
+
+        static GameObject Block(Vector3 pos, Vector3 size)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = "ReviewBlock";
+            go.transform.position = pos; go.transform.localScale = size;
+            Physics.SyncTransforms();
+            return go;
+        }
+
+        static void Gone(params GameObject[] gos) { foreach (var g in gos) UnityEngine.Object.DestroyImmediate(g); Physics.SyncTransforms(); }
+
+        static void On(Bench b, Vector3 origin, float yaw)
+        {
+            var r = b.rider;
+            if (r.Active) r.ForceDismount(null, true);
+            b.bike.locked = false; b.bike.holdToUse = false;
+            b.bike.Park(origin, yaw); Physics.SyncTransforms();
+            r.Mount(b.bike, true);
+            r.useScripted = true; r.scriptedPedal = r.scriptedBrake = r.scriptedSteer = 0f; r.scriptedHard = false;
+        }
+
+        static string Off(Bench b)
+        {
+            string why = b.rider.TryDismount();
+            for (int i = 0; i < 40 && b.rider.Active && why == null; i++) b.rig.player.Tick(0.02f);
+            Physics.SyncTransforms();
+            return why;
+        }
+
+        /// <summary>True when the standing player touches nothing solid but the ground (the vehicle just left aside).</summary>
+        public static bool Free(GamePlayer p, Transform ignore)
+        {
+            Vector3 f = p.transform.position;
+            foreach (var c in Physics.OverlapCapsule(f + Vector3.up * 0.4f, f + Vector3.up * 1.5f, 0.28f, ~0, QueryTriggerInteraction.Ignore))
+                if (!(c is CharacterController) && !c.transform.IsChildOf(p.transform) && !c.transform.IsChildOf(ignore)) return false;
+            return true;
+        }
+
+        static void TestReview(Bench b)
+        {
+            var r = b.rider; var bike = b.bike; var p = b.rig.player; var c = BikeContent.Current; var s = GameSettings.Current;
+            var at = new Vector3(20f, 0f, -25f);
+            bool lock0 = bike.lockOnPark; bike.lockOnPark = false; bike.SetCondition(BikeCondition.Ok);
+            var bob0 = s.headBob;
+            try
+            {
+                // getting off never ends on top of something (04-1, 04-3)
+                var fence = Block(at + new Vector3(-0.65f, 0.6f, 0f), new Vector3(0.12f, 1.2f, 4f));
+                On(b, at, 0f);
+                string why = Off(b);
+                Vector3 f = p.transform.position;
+                Check("off: a 1.2 m fence on the left: the player stands on the ground at the right", why == null && f.y < 0.2f && f.x > at.x && Free(p, bike.transform), (why ?? "ok") + " " + f.ToString("0.00"));
+                var planter = Block(at + new Vector3(0.85f, 0.365f, 0f), new Vector3(0.7f, 0.73f, 4f));
+                On(b, at, 0f);
+                why = Off(b); f = p.transform.position;
+                Check("off: a fence left and a 0.73 m planter right: the player stands behind the bike", why == null && f.y < 0.2f && f.z < at.z - 0.8f && Free(p, bike.transform), (why ?? "ok") + " " + f.ToString("0.00"));
+                Gone(fence, planter);
+                var top = Block(at + new Vector3(0f, 0.365f, 0f), new Vector3(1.6f, 0.73f, 2.6f));
+                string spot = RideParking.Check(at, 0f, p.transform, bike.transform);
+                Check("parking: the flat top of a planter is not a spot for the bike", spot == "blocked", spot ?? "valid");
+                Gone(top);
+
+                // a wall ahead: no creeping, and the line that says how to get out (04-6, 04-2)
+                On(b, at, 0f);
+                Vector3 feet = p.transform.position;
+                var wall = Block(feet + new Vector3(0f, 1f, 1.2f), new Vector3(4f, 2f, 0.1f));
+                r.scriptedPedal = 1f;
+                for (int i = 0; i < 500; i++) p.Tick(0.02f);
+                Vector3 way = p.transform.position - feet; way.y = 0f;                 // the controller's skin lifts the feet a little
+                float crept = way.magnitude;
+                Check("wall ahead: pedalling 10 s moves the bike less than 1 cm", crept < 0.01f, (crept * 100f).ToString("0.0") + " cm");
+                Check("wall ahead: the prompt names the brake key to back out", r.PromptLine != null && r.PromptLine.EndsWith(c.promptBackOut) && r.PromptLine.StartsWith(GameInput.KeyLabel(GameInput.RideBrake)), r.PromptLine ?? "none");
+                // a wall behind: the rear wheel stays in front of it (04-6)
+                var back = Block(feet + new Vector3(0f, 1f, -1.0f), new Vector3(4f, 2f, 0.1f));
+                r.scriptedPedal = 0f; r.scriptedBrake = 1f;
+                for (int i = 0; i < 150; i++) p.Tick(0.02f);
+                float gap = p.transform.position.z - (feet.z - 0.95f), moved = feet.z - p.transform.position.z;
+                Check("wall behind: walking back stops with the rear wheel before it", gap >= bike.Profile.probeBack && moved > 0.05f, "wheel gap " + (gap - bike.Profile.probeBack).ToString("0.00") + " m, moved " + moved.ToString("0.00"));
+                Gone(wall, back);
+
+                // the bell (04-16), the waiting line (04-13), the kerb jolt with head bob off (04-16)
+                On(b, at, 0f);
+                int rings = 0; Action<Vector3> ring = x => rings++;
+                BikeRider.BellRung += ring;
+                for (int i = 0; i < 10; i++) { r.RingBell(); p.Tick(0.1f); }
+                BikeRider.BellRung -= ring;
+                Check("bell: 10 presses in 1 s ring twice", rings == 2, rings + " rings");
+                r.ShowLine("first", 1f); r.ShowLine("second", 1f);
+                string l1 = r.PromptLine;
+                for (int i = 0; i < 11; i++) p.Tick(0.1f);
+                string l2 = r.PromptLine;
+                for (int i = 0; i < 11; i++) p.Tick(0.1f);
+                Check("prompt: a second line waits for the first, then goes too", l1 == "first" && l2 == "second" && r.PromptLine == null, l1 + ", " + l2 + ", " + (r.PromptLine ?? "none"));
+                var jolt = typeof(BikeRider).GetMethod("Jolt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                s.headBob = HeadBobSetting.Off; jolt.Invoke(r, null); p.Tick(0.05f); float eyeOff = p.EyeHeightNow;
+                for (int i = 0; i < 10; i++) p.Tick(0.05f);
+                s.headBob = HeadBobSetting.Full; jolt.Invoke(r, null); p.Tick(0.05f); float eyeFull = p.EyeHeightNow;
+                Check("jolt: follows the head bob setting (Off = the eye stays)", Near(eyeOff, 1.52f, 1e-4f) && eyeFull < 1.51f, eyeOff.ToString("0.000") + " / " + eyeFull.ToString("0.000"));
+                r.ForceDismount(null, true);
+
+                // crouched: getting on stands the player up; under a low ceiling a line says why not (01-5)
+                SetStatic(typeof(GameHud), "I", b.rig.it.hud);
+                bike.Park(at, 0f); p.Teleport(at + new Vector3(-0.9f, 0f, 0f), 90f, 0f);
+                p.SetCrouched(true, true);
+                bike.Interact(b.rig.it);
+                Check("crouched in the open: Use gets on", r.State == RideState.Mounting && !p.Crouched, r.State);
+                r.ForceDismount(null, true);
+                bike.Park(at, 0f); p.Teleport(at + new Vector3(-0.9f, 0f, 0f), 90f, 0f);
+                p.SetCrouched(true, true);
+                var roof = Block(at + new Vector3(-0.9f, 1.4f, 0f), new Vector3(1f, 0.1f, 1f));
+                var toast = b.rig.it.hud != null ? b.rig.it.hud.toast : null; if (toast != null) toast.text = "";
+                bike.Interact(b.rig.it);
+                Check("crouched under a low ceiling: stays on foot and says so", !r.Active && toast != null && toast.text == c.promptNoRoomOn, r.State + " '" + (toast != null ? toast.text : "no toast") + "'");
+                Gone(roof); p.SetCrouched(false, true);
+                Check("mount lines: getting on is not answered with the line for getting off", c.MountLine("no room") != c.promptNoRoom && c.MountLine("crouched") != c.promptNoRoom && c.MountLine("zone") == c.promptNoRide && c.MountLine("phone") == c.promptPhoneUp, c.MountLine("no room"));
+                bike.locked = true; bike.keyItemId = "no_such_key";
+                bool lockedKey = bike.PromptHasKey; bike.locked = false; bike.keyItemId = "";
+                Check("prompt: 'Locked' has no key in front, 'Ride' has (04-14)", !lockedKey && bike.PromptHasKey, lockedKey + " / " + bike.PromptHasKey);
+
+                // pushing with a fence in between: the bike is parked on the player's side (04-12)
+                bike.SetCondition(BikeCondition.Flat);
+                bike.Park(at + new Vector3(1f, 0f, 0f), 0f); p.Teleport(at, 0f, 0f); Physics.SyncTransforms();
+                r.StartPush(bike); r.TickPush(0.02f);
+                var between = Block(at + new Vector3(0.33f, 0.6f, 0f), new Vector3(0.04f, 1.2f, 8f));
+                r.StopPush(); Physics.SyncTransforms();
+                Check("push: let go beside a fence: the bike stands on the player's side", !r.Pushing && bike.transform.position.x < at.x + 0.31f && RideParking.Clear(p.transform.position, bike.transform.position, p.transform, bike.transform), bike.transform.position.ToString("0.00"));
+                Gone(between);
+                bike.SetCondition(BikeCondition.Ok);
+
+                // mixer groups: loops can be silenced before a scare, one-shots stay with the props (11-15)
+                TestLoopGroups(bike.gameObject, typeof(BikeAudio), "bike");
+            }
+            finally
+            {
+                s.headBob = bob0; bike.lockOnPark = lock0; r.useScripted = false;
+                SetStatic(typeof(GameHud), "I", null);
+            }
+        }
+
+        /// <summary>Wakes the audio component of `go` under a root with the project's mixer: every looping source is on Positional, the
+        /// one-shot source on Props. Also used by ShareTests.</summary>
+        public static bool LoopGroupsOk(GameObject go, Type audio, out string detail)
+        {
+            var comp = go.GetComponent(audio); bool added = comp == null;
+            if (added) comp = go.AddComponent(audio);
+            var rootGo = new GameObject("TestAudioRoot"); var root = rootGo.AddComponent<FtfAudioRoot>();
+            root.mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/FtfAudio/Mixer/FtfAudioMixer.mixer");
+            var before = new HashSet<AudioSource>(go.GetComponentsInChildren<AudioSource>(true));
+            var made = new List<GameObject>();
+            try
+            {
+                SetStatic(typeof(FtfAudioRoot), "Current", root);
+                audio.GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(comp, null);
+                int loops = 0, shots = 0; bool ok = true;
+                foreach (var src in go.GetComponentsInChildren<AudioSource>(true))
+                {
+                    if (before.Contains(src)) continue;
+                    made.Add(src.gameObject);
+                    string g = src.outputAudioMixerGroup != null ? src.outputAudioMixerGroup.name : "none";
+                    if (src.loop) { loops++; ok &= g == BikeAudio.LoopGroup; } else { shots++; ok &= g == "Props"; }
+                }
+                detail = loops + " loops, " + shots + " one-shot sources";
+                return ok && loops >= 4 && shots == 1;
+            }
+            finally
+            {
+                foreach (var g in made) UnityEngine.Object.DestroyImmediate(g);
+                if (added) UnityEngine.Object.DestroyImmediate(comp);
+                SetStatic(typeof(FtfAudioRoot), "Current", null); UnityEngine.Object.DestroyImmediate(rootGo);
+            }
+        }
+
+        static void TestLoopGroups(GameObject go, Type audio, string who)
+        {
+            string d; bool ok = LoopGroupsOk(go, audio, out d);
+            Check("audio: the " + who + "'s loops are on Positional (muted by PreScare and Death), one-shots on Props", ok, d);
+        }
+
         static void SetSpeed(BikeRider r, float v)
         {
             var f = typeof(BikeRider).GetField("v", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -425,7 +678,9 @@ namespace Game.EditorTools
 
         // ================================================================== play mode
 
-        static int phase, lastFrame, steps; static float phaseT; static Vector3 from;
+        static int phase, lastFrame, steps, joltsUp, joltsDown; static float phaseT; static Vector3 from;
+        static void OnJolted() { var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null; if (p != null && p.transform.position.z > -10f) joltsDown++; else joltsUp++; }
+        static AudioSource loop; static int loopFrame; static bool loopHeld;
 
         public static void RunPlayBatch()
         {
@@ -503,7 +758,7 @@ namespace Game.EditorTools
                     root.SetMode(GameMode.Playing);
                     bike.lockOnPark = false; bike.locked = false;
                     StartAt(r, bike, new Vector3(0f, 0.02f, -20f), 0f);
-                    Ride(r, 1f, 0f, 0.5f, false);                                // a circle of about 7 m radius
+                    Ride(r, 1f, 0f, 0.9f, false);                                // a circle of about 7 m radius
                     steps = 0; if (bob != null) bob.Stepped += OnStep;
                     phase = 1; phaseT = 0f; break;
                 case 1:
@@ -526,10 +781,21 @@ namespace Game.EditorTools
                     PlayCheck("straight ride settles near 4.5 m/s", r.Speed > 4.3f && r.Speed < 4.6f, r.Speed.ToString("0.00") + " m/s after " + (r.transform.position - from).magnitude.ToString("0.0") + " m");
                     StartAt(r, bike, new Vector3(-30f, 0.02f, -17f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
+                    joltsUp = joltsDown = 0; BikeRider.Jolted += OnJolted; Time.captureFramerate = 60;     // game time steps of 1/60 s, whatever the machine does
                     phase = 3; phaseT = 0f; break;
-                case 3:   // 0.15 m kerb
+                case 3:   // 0.15 m kerb at 60 fps, then at 144 (04-8)
+                case 31:
                     if (phaseT < 5f) break;
                     PlayCheck("a 0.15 m kerb climbs (past z -8 after 5 s)", r.transform.position.z > -8f && r.State == RideState.Riding, r.transform.position.ToString("0.00"));
+                    PlayCheck("the kerb jolts once up and once down at " + Time.captureFramerate + " fps", joltsUp == 1 && joltsDown == 1, joltsUp + " up, " + joltsDown + " down");
+                    if (phase == 3)
+                    {
+                        StartAt(r, bike, new Vector3(-30f, 0.02f, -17f), 0f);
+                        Ride(r, 1f, 0f, 0f, false);
+                        joltsUp = joltsDown = 0; Time.captureFramerate = 144;
+                        phase = 31; phaseT = 0f; break;
+                    }
+                    Time.captureFramerate = 0;
                     StartAt(r, bike, new Vector3(-25f, 0.02f, -17f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
                     phase = 4; phaseT = 0f; break;
@@ -538,10 +804,13 @@ namespace Game.EditorTools
                     PlayCheck("a 0.30 m step stops the bike (front wheel before z -12, speed 0)", r.transform.position.z + 0.15f + 1.0f < -11.9f && Mathf.Abs(r.Speed) < 0.5f, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
                     StartAt(r, bike, new Vector3(-38f, 0.02f, -19f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
+                    joltsUp = joltsDown = 0; Time.captureFramerate = 60;
                     phase = 45; phaseT = 0f; break;
                 case 45:  // 16 deg ramp
                     if (phaseT < 5f) break;
                     PlayCheck("a 16 deg ramp is ridden up (past z -11 and above 0.5 m, still moving)", r.transform.position.z > -11f && r.transform.position.y > 0.5f && r.Speed > 0.5f && r.State == RideState.Riding, r.transform.position.ToString("0.00") + " v " + r.Speed.ToString("0.00"));
+                    PlayCheck("the ramp gives no kerb jolt", joltsUp + joltsDown == 0, (joltsUp + joltsDown) + " jolts");
+                    BikeRider.Jolted -= OnJolted; Time.captureFramerate = 0;
                     StartAt(r, bike, new Vector3(-20f, 0.02f, -19f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
                     phase = 5; phaseT = 0f; break;
@@ -568,7 +837,18 @@ namespace Game.EditorTools
                     PlayCheck("phone: pedalling puts it away", root.PhoneMode == PhoneState.Down, root.PhoneMode);
                     r.useScripted = false;
                     r.ForceDismount(null, true);
-                    phase = 9; FinishPlay(); break;
+                    // a loop told to stop fades first, then stops (11-11)
+                    loop = new GameObject("TestLoop").AddComponent<AudioSource>(); loop.loop = true;
+                    loop.clip = AudioClip.Create("TestLoop", 48000, 1, 48000, false);
+                    for (int i = 0; i < 20; i++) BikeAudio.Run(loop, 0.5f, 1f, 0.02f);
+                    phase = 9; phaseT = 0f; loopFrame = 0; break;
+                case 9:
+                    if (loopFrame == 0 && !loop.isPlaying) { Debug.Log("FTF-CHECK ride play loop fade: SKIP no audio device"); phase = 10; FinishPlay(); break; }
+                    if (loopFrame++ == 0) { PlayCheck("a loop starts and reaches its volume", Near(loop.volume, 0.5f, 0.01f), loop.volume.ToString("0.00")); BikeAudio.Run(loop, 0f, 1f, 0.016f); loopHeld = loop.isPlaying && loop.volume < 0.5f; break; }
+                    if (phaseT < 0.05f) break;
+                    for (int i = 0; i < 10; i++) BikeAudio.Run(loop, 0f, 1f, 0.016f);
+                    PlayCheck("a loop told to stop is still fading in that frame and stopped after 0.2 s", loopHeld && !loop.isPlaying, loopHeld + " / " + loop.isPlaying);
+                    phase = 10; FinishPlay(); break;
             }
         }
 

@@ -49,6 +49,7 @@ namespace Game
         /// <summary>Flat tyre or chain off: getting on means pushing it instead (BK-16).</summary>
         public bool NeedsPush { get { return condition == BikeCondition.Flat || condition == BikeCondition.ChainOff; } }
         public override bool Locked { get { return locked && !HasKey; } }
+        public override bool PromptHasKey { get { return !Locked; } }              // "Locked" is an answer, not something to press (04-14)
         public override string Prompt
         {
             get
@@ -140,8 +141,9 @@ namespace Game
                 r.StartPush(this);
                 return;
             }
+            p.SetCrouched(false);                                                  // getting on means standing up; under a low ceiling the player stays down (01-5)
             string why = r.CanMount(this);
-            if (why != null) { Raise(why); return; }
+            if (why != null) { if (GameHud.I != null) GameHud.I.Toast(BikeContent.Current.MountLine(why)); Raise(why); return; }
             locked = false; holdToUse = false;
             r.Mount(this, false);
         }
