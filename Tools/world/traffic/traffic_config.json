@@ -6,8 +6,18 @@
   "turn_speed": {
     "straight": 11.0,
     "left": 5.0,
-    "right": 6.0
+    "right": 6.0,
+    "round": 2.5
   },
+  "turn_lat_accel": 3.5,
+  "round_radius_min": 3.5,
+  "turn_rounds": [
+    {
+      "junction": "j_p6",
+      "road": "rail_road",
+      "note": "FR-50: kei cars and two-wheelers turn round in the junction before the closed level crossing instead of queueing there for good; the road is too narrow for a full-size car to do it in one go"
+    }
+  ],
   "road_kinds": {
     "route122": {
       "speed": 11.1,
