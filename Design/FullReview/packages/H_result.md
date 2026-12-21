@@ -27,7 +27,7 @@ Not done: the riding captures C asks for (04-17); they need play mode and belong
 
 ## Batches for the integrator, in this order
 
-0. Unity closed. `Tools/setup_env.sh` once (it adds scipy to `/home/user/bpyvenv`). Merge every package first: any later edit in `GameAssembler*`, `Runtime/Menu`,
+0. Merging: conflicts only at the end of `DECISIONS.md` and, with C, D and J, at the end of `PhoneTests.cs` (keep both sides; tried with `git merge-tree` on 2026-12-21). Unity closed. `Tools/setup_env.sh` once (it adds scipy to `/home/user/bpyvenv`). Merge every package first: any later edit in `GameAssembler*`, `Runtime/Menu`,
    `Runtime/Phone`, `Runtime/UI` or `Content/*.json` makes the scenes stale and needs a new assembly.
 1. **With a re-bake (the plan):** `Tools/rebuild_all.sh --from import`, or `--from layout` / `--from meshes` when package I changed the generators. It ends with tests, captures and builds;
    `--to occlusion` stops before them. `restore_cafe_ids.py` is not needed then.
