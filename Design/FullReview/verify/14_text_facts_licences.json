@@ -1,0 +1,274 @@
+[
+ {
+  "id": "14-1",
+  "verdict": "confirmed",
+  "severity": 1,
+  "same_as": null,
+  "evidence": "MenuTexts.cs:52-61 names no CC BY author, says the sounds are 'our own synthesis' and points to 'CREDITS.md next to the game'. CREDITS.md:147, 148, 150-154 are seven CC BY recordings used by IwTownSoundProfile.asset. GameBuild.Build (GameBuild.cs:55-90) copies nothing next to the exe, and none of the delivered zips in /mnt/project-files/builds holds CREDITS.md or a licence text. The same body text is also serialized in all nine game scenes (MenuBuilder.cs:370 TextRow; 'placeholder: team names' occurs once in each scene file), so changing the constant alone does not reach the game.",
+  "fix": "(1) MenuTexts.CreditsBody: replace the Sounds line by 'Sounds: our own synthesis, CC0 recordings from Freesound, and some voices and effects generated with ElevenLabs.' plus 'Cicada recordings, edited: Timur Kalininsky (iNaturalist 342841041, 242775973), Yoshihiro Tokue (382684717), WATANABE Hitoshi (293262504), IMORI MIHO (293320827), Σ64 (Wikimedia Commons, Tanna japonensis v01), all CC BY 4.0; Σ64 (Wikimedia Commons, Hyalessa maculaticollis v01), CC BY 3.0.' Take the exact licence version of each from its CREDITS.md row. Fonts line: add BIZ UDPGothic and Klee One. Last line: 'The full list with sources and licence texts is in the Licences folder next to the game.' Drop '[placeholder: team names]' (14-4). (2) MenuController.cs:509 (the credits button of the Extras page): when the credits page opens, set the body text from MenuTexts.CreditsBody, so the nine scenes need no re-assembly; make the page scroll if it is longer than the panel. (3) GameBuild.Build: after a successful BuildPlayer create <exe folder>/Licences/ with CREDITS.md and the six OFL files (Assets/FtfLook/UI/Fonts/*/OFL.txt for Inter, VT323 and Libre Baskerville; Assets/Game/Fonts/BIZUDPGothic-OFL.txt; 'Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt'; Tools/world/textures/fonts/KleeOne-OFL.txt) and the Noto CJK OFL text; a missing source file makes the build fail. (4) Assets/Game/UI/Fonts/OFL.txt is only a note: replace it by the full OFL 1.1 text with the Noto CJK copyright line. (5) Pack Licences/ into the zip.",
+  "test": "MenuTests: every author of a CREDITS.md row whose licence cell contains 'CC BY' occurs in CreditsBody; the opened page shows MenuTexts.CreditsBody, not the serialized text. Build check: Licences/ exists next to the exe and holds CREDITS.md and seven licence files. Tools/game/ui_stress.sh on the credits page (longest text).",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Runtime/Menu/MenuBuilder.cs (scroll)",
+   "Assets/Game/Editor/GameBuild.cs",
+   "Assets/Game/UI/Fonts/OFL.txt",
+   "Assets/Game/Editor/MenuTests.cs",
+   "the zip packing step of the release"
+  ],
+  "effort": "M",
+  "note": "Leads 11-1 and 02-1. The builds already handed out lack the attribution; the next one must carry it."
+ },
+ {
+  "id": "14-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "RailNames.cs:33 pairs the kana 'ななさと' with the English 'Shichiri'. The real station is Nanasato (TD-05, 5.6 km; checked on Wikipedia). The wrong word is on the drawn name board (name_iwatsuki.png, name_iwatsuki_r.png) and the fare charts, and in the carriage display, which shows next.en (RideController.cs, 'Next ...').",
+  "fix": "RailNames.cs:33: change only the fourth argument to \"Nanasato\"; keep the constant name and the id 'shichiri' (they are keys). signs.py parses RailNames, so run `python -I Tools/world/station/signs.py`, which redraws name_iwatsuki, name_iwatsuki_r, fare_chart and h_fare_chart. Correct the word in the comments RailNames.cs:3 and :5, RideController.cs:10, Tools/world/trains/timetable.py:71, 77, 111, 117 and Design/Train/SOUNDS.md.",
+  "test": "RailTests: for the station with kana ななさと the English name is 'Nanasato'. Look at the two redrawn boards.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RailNames.cs",
+   "Assets/Game/Runtime/Rail/RideController.cs (comment)",
+   "Assets/Iwatsuki/Station/Signs/name_iwatsuki.png, name_iwatsuki_r.png, fare_chart.png, h_fare_chart.png (regenerated)",
+   "Tools/world/trains/timetable.py (comments)",
+   "Design/Train/SOUNDS.md"
+  ],
+  "effort": "S",
+  "note": "Same texture size and UVs: no scene change, no bake. RailTests.cs:105 and :108 use the constant and stay green."
+ },
+ {
+  "id": "14-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Seen in the textures: rota 10(月)...15(土)...16(日), calendar with the 15th under 土, newspaper 8月11日（火）, festival 8月22日（土）. The code says 'August 2026 starts on a Saturday' (cafe.py:1025). IwCalendar day 0 is Friday 15 August 2025 (TX-9), and SaveData and the menus say Friday. In 2025 the 10th is a Sunday, the 11th a Monday, the 15th a Friday, the 23rd a Saturday.",
+  "fix": "Tools/world/textures/cafe.py: line 749 keep the dates 10 to 16 and change only the weekdays: 10(日), 11(月), 12(火), 13(水), 14(木), 15(金), 16(土); the shift codes stay under their dates, so the short Obon shifts A / B remain on the 13th to 16th; line 863 '8月11日（月）'; line 1014 '8月23日（土）'; line 1025-1026 k = day + 4 and the comment 'August 2025 starts on a Friday'. Tools/world/cafe/cafe_place.py:178 'Monday 11 August', which regenerates cafe.json:903. That transcript is also serialized in the three town scenes: let Inspectable read its text from cafe.json at start, or include it in the one re-assembly.",
+  "test": "New check in the texture tool: the weekday of every date drawn by cafe.py is computed with Python's datetime for 2025 (one constant YEAR at the top, equal to IwCalendar.StartYear) instead of typed.",
+  "rebake": false,
+  "files": [
+   "Tools/world/textures/cafe.py",
+   "Tools/world/cafe/cafe_place.py",
+   "Assets/Game/Content/cafe.json",
+   "Cafe_Paper and Cafe_Extra textures (regenerated)",
+   "scenes (3): Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}.unity (transcript only)"
+  ],
+  "effort": "S",
+  "note": "The rota's heading 'third week' still fits: 10 to 16 August 2025 is row 3 of the Sunday-first calendar on the wall. The newspaper transcript is item text: only the weekday word changes. The year 2025 is a default from the build prompts; Melvin never confirmed it in so many words (project memory, travel notes). If he picks 2026, change IwCalendar and the weekday names instead. Same file as 14-6 and 14-11: one builder, one regeneration."
+ },
+ {
+  "id": "14-4",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "InspectView.cs:225 shows the transcript as it is. '(placeholder)' ends the transcripts in cafe.json:804, 828, 854, 879, 903, 927 and items.json:18, 27, 36, 45; the cafe ones are also serialized in the three town scenes. The credits page ends with '[placeholder: team names]' (MenuTexts.cs:61).",
+  "fix": "Do not edit the story data: the marks are there on purpose (story text is out of bounds since 2026-12-12). Strip them on screen: InspectView.Open sets transcript = StripMark(transcriptText), with public static string StripMark(string s) => Regex.Replace(s ?? \"\", @\"\\s*[\\(\\[]placeholder[^\\)\\]]*[\\)\\]]\\s*$\", \"\", RegexOptions.IgnoreCase). Use the same helper for item descriptions if they are shown. The credits line goes with 14-1.",
+  "test": "GameplayTests: for every transcript in cafe.json and items.json, StripMark(text) contains no 'placeholder' and is not empty; the text on the panel equals the stripped text.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/InspectView.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "Runtime only, so no re-assembly. MenuTexts.cs belongs to the 14-1 builder."
+ },
+ {
+  "id": "14-5",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "01-7",
+  "evidence": "SaveData.cs:83-89, MenuTexts.cs:84-99, TaxiDirector.cs:664 and :791, BusDirector.cs:322 use dayIndex, which nothing raises when clockMinutes passes 1440; IwCalendar.DayIndex adds the whole days. Reachable with the evening start by waiting on the bench past midnight.",
+  "fix": "As 01-7 / 05-9: day helper = dayIndex + FloorToInt(clockMinutes / 1440) for the three labels, IwCalendar.DayIndex for the three receipt calls. Format through IwCalendar.Date(day), because '15 + dayIndex' prints 32 August after the end of the month. Do not raise dayIndex itself.",
+  "test": "MenuTests: clockMinutes 1470 with dayIndex 0 gives Saturday 16 August, 00:30 on the save line, load page and loading card.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/SaveData.cs",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs",
+   "Assets/Game/Runtime/Transit/BusDirector.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "01-7 leads. MenuTexts.cs is also edited by 14-1."
+ },
+ {
+  "id": "14-6",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Seen in the texture (cafe.py:1030-1044): names cut to five characters and running under the first column, column heads reduced to one character (小, そ, 落, え, か, く), marks from a formula ((i*7 + j*3) % 5 < 2), so pizza toast has no wheat and pudding no milk. The cell is 256 x 362 px on a stand of only 0.15 x 0.212 m (cafe_geo.py:676-678).",
+  "fix": "Redraw inside the same cell so that mesh and UVs stay: name column 100 px with the full name in SANS_R 12 (クリームソーダ fits), eight columns from x0+112, step 18; heads written vertically with full words (落花生, くるみ, 小麦) in SANS_B 11 on a head row of 40 px; rows of 32 px. Marks from a table: ナポリタン 卵 乳 小麦; ピザトースト 乳 小麦; ミックスサンド 卵 乳 小麦; プリン 卵 乳; チーズケーキ 卵 乳 小麦; ホットケーキ 卵 乳 小麦; パフェ 卵 乳 小麦; クリームソーダ 卵 乳.",
+  "test": "Assert in the tool that no text box in the cell overlaps another (textbbox) and that the longest name is drawn in full. Look at the crop.",
+  "rebake": false,
+  "files": [
+   "Tools/world/textures/cafe.py",
+   "Cafe_Extra texture (regenerated)"
+  ],
+  "effort": "S",
+  "note": "Changed: same cell and stand size, so no geometry and no bake. With 14-3 and 14-11."
+ },
+ {
+  "id": "14-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "streets_textures.py:742-743 draws ごみ集積所, 燃やせるごみ, 資源物, びん・かん. Saitama City's own guide says ごみ収集所, もえるごみ, 資源物1類 (bottles, cans, PET, plastic packaging) and 資源物2類 (paper, textiles).",
+  "fix": "streets_textures.py:742 'ごみ収集所'; :743 rows = [('もえるごみ', '月・木'), ('資源物1類', '水'), ('資源物2類', '金')]. Regenerate Sign_Garbage. text_fit fits the text to its box by itself.",
+  "test": "Look at the regenerated sign.",
+  "rebake": false,
+  "files": [
+   "Tools/world/textures/streets_textures.py",
+   "Assets/Iwatsuki/Art/Textures/Streets_Sign_Garbage (regenerated)"
+  ],
+  "effort": "S",
+  "note": "The cafe's own bins ('燃えるゴミ') are private labels and fine. With the notice board of 14-11 (same file)."
+ },
+ {
+  "id": "14-8",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "True: the App Store lists a Japanese manga app 'スキマ' (id 1146312522). FeedApp.cs:23 AppTitle = \"Sukima\"; the name is also in feed.json's note, in the drawn icon and in DECISIONS C-28 and C-52. HUMAN_TODO H23 (app names) is already open for Melvin.",
+  "fix": "Question for Melvin: 'The phone's video app is called Sukima, which is also the name of a real Japanese manga app. Rename it?' (a) yes, to another invented name that a store search does not find [recommended]; (b) keep it for now and decide before a public release; (c) keep it. With (a): change AppTitle, the icon label and the feed.json note, and set the title at runtime so the scenes need no re-assembly.",
+  "test": "PhoneTests: the title on the app and the home screen equals FeedApp.AppTitle.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/FeedApp.cs",
+   "Assets/Game/Content/feed.json",
+   "DECISIONS.md",
+   "HUMAN_TODO.md (H23)"
+  ],
+  "effort": "S",
+  "note": "The finding names a publisher; the store page shows 株式会社スキマ. This is not legal advice, only a name clash."
+ },
+ {
+  "id": "14-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "SHOP_POOL has ('石田印房', 'seal maker') (build_layout.py:282); it is the green vertical sign on building b_r122n_08. A real seal shop of that name is listed in Warabi, Saitama (warabiguide.com, id 185). NAMES.md says the names were not checked against a register and should be looked over before a release.",
+  "fix": "Replace the name at the same place in SHOP_POOL (the pool is walked by index, so nothing else moves), in Assets/Iwatsuki/Layout/iwatsuki_layout.json (b_r122n_08), NAMES.md and Bldg_Signs_index.json, redraw the vertical sign atlas (buildings_textures.py tex_signs) and the map pictures (Tools/game/map/build_map.py). Proposal: 久禮田印房 (no search hit). Four characters again, same atlas cell, so meshes and UVs stay.",
+  "test": "Search of the new name before use. Layout check: the names in iwatsuki_layout.json equal the names in the sign index.",
+  "rebake": false,
+  "files": [
+   "Tools/world/layout/build_layout.py",
+   "Tools/world/layout/NAMES.md",
+   "Assets/Iwatsuki/Layout/iwatsuki_layout.json",
+   "Bldg_SignVert atlas and Bldg_Signs_index.json (regenerated)",
+   "Assets/Game/Art/Map/map_day.png, map_night.png (regenerated)"
+  ],
+  "effort": "S",
+  "note": "Edit the layout JSON by hand or check the diff of a regenerated one: only this name may change. I searched 荒井畳店, 芦田内科 and 田端酒店 too and found no exact match near Saitama; the other names are unchecked. Same generator as 14-10 and the small-kana part of 14-11."
+ },
+ {
+  "id": "14-10",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "Counted in iwatsuki_layout.json: 鍵の岡本 three times (b_r122s_09, b_p2se_07, b_p6l_00); twice each 人形の翠華 (158 m apart), 人形のひなた堂 (54 m), 米穀 丸三 (65 m), 手芸の小鳩 (98 m), 麺処 かねこ (37 m), 青柳表具店 (236 m), クリーニング白鷺 (115 m). Not all of these are 'within sight'. next_shop() walks the pool with a modulo, so it repeats when the pool is used up.",
+  "fix": "Severity 3 -> 4 and a smaller scope: change only the pairs closer than 100 m (one each of 麺処 かねこ, 人形のひなた堂, 米穀 丸三, 手芸の小鳩) and two of the three 鍵の岡本. Unused invented names already in the pools: 中島精肉店, 大和屋豆腐店, 花の木村, 理容カワセ, 美容室 凪, 岡野塗装, 雛人形 久寿堂, 人形工房 千萩. Append the new names at the end of the sign atlas (band 42 of 64 cells used, vertical 8 of 16) so that existing UVs stay, then rebuild the building chunks of these six buildings, because their sign quads need other UVs.",
+  "test": "Layout check: no shop name occurs twice within 100 m. Existing building exports unchanged except the six.",
+  "rebake": true,
+  "files": [
+   "Tools/world/layout/build_layout.py",
+   "Assets/Iwatsuki/Layout/iwatsuki_layout.json",
+   "Tools/world/textures/buildings_textures.py",
+   "Bldg_Signs_index.json and sign atlases (regenerated)",
+   "building chunk meshes (re-exported)",
+   "Assets/Game/Art/Map/*.png (regenerated)",
+   "scenes (3): Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}.unity"
+  ],
+  "effort": "L",
+  "note": "Changes static meshes, so do it only if the town is baked again for another reason. Shop kind and shop front must fit the new name (a butcher is not a doll shop)."
+ },
+ {
+  "id": "14-11",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "Seen in the textures. (a) Photo caption '昭和54年　開店の日' is dark brown (80,60,40) on dark wood and cannot be read (cafe.py:983). (b) The newspaper's date is printed over the last text line (cafe.py:860-863: range(22), last line at y0+479, date box from y0+470). (c) _draw_vertical (buildings_textures.py:821-840) centres small kana, so the ッ of スナック夕霧 stands in the middle of its cell. (d) A 回覧板 (a folder that goes from house to house) is a heading on the fixed notice board (streets_textures.py:729).",
+  "fix": "Severity 3 -> 4. (a) fill (235, 220, 190). (b) range(20). (c) for ch in 'ぁぃぅぇぉっゃゅょァィゥェォッャュョ' draw at (cx + 0.12 * size, cy - 0.12 * size). (d) heads[0] = '交通安全'. Optional: 多目的トイレ -> バリアフリートイレ (cafe.py:562). Leave out: the comma in the platform announcement (standard wording); '現地' under 売地 (streets_fill_textures.py:206) - I could neither prove it wrong nor find an example, so it stays.",
+  "test": "Look at the four crops.",
+  "rebake": false,
+  "files": [
+   "Tools/world/textures/cafe.py",
+   "Tools/world/textures/buildings_textures.py",
+   "Tools/world/textures/streets_textures.py",
+   "the textures they write (regenerated)"
+  ],
+  "effort": "S",
+  "note": "Textures only, no bake. Split over the three texture builders: cafe.py with 14-3 / 14-6, streets_textures.py with 14-7, buildings_textures.py with 14-9."
+ },
+ {
+  "id": "14-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Assets/TextMesh Pro/Resources/Sprite Assets/EmojiOne.asset lies under Resources, so it is in every build. Only 'TMP Settings.asset' line 39 (m_defaultSpriteAsset) refers to it; no '<sprite' tag in code or content; no row in CREDITS.md. The attribution file only points to the maker's website terms.",
+  "fix": "Delete Assets/TextMesh Pro/Resources/Sprite Assets/EmojiOne.asset, Assets/TextMesh Pro/Sprites/EmojiOne.png, EmojiOne.json and 'EmojiOne Attribution.txt' with their metas; set m_defaultSpriteAsset: {fileID: 0} in 'Assets/TextMesh Pro/Resources/TMP Settings.asset'. TmpSetup.Ready checks only the settings file and the default font, so nothing imports it again in this project.",
+  "test": "Tools/verify_all.sh: no file named EmojiOne* under Assets. MenuTests and PhoneTests stay green, no TMP warning in the log.",
+  "rebake": false,
+  "files": [
+   "Assets/TextMesh Pro/Resources/Sprite Assets/EmojiOne.asset",
+   "Assets/TextMesh Pro/Sprites/*",
+   "Assets/TextMesh Pro/Resources/TMP Settings.asset"
+  ],
+  "effort": "S",
+  "note": "A fresh 'Import TMP Essentials' would bring it back."
+ },
+ {
+  "id": "14-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "grep over CREDITS.md: no hit for Audio/Bike, Audio/Share, Audio/Transit, Art/Bike, Art/Share, Art/Map, Art/Phone, Art/Transit, Tools/world/transit or Tools/world/car. Car audio (line 210), station signs and station sounds (228, 229) and the trains have rows.",
+  "fix": "Add one row per group, in the style of line 210: bike audio (12 clips, Tools/bike_audio; name the CC0 Freesound recordings 274481 and 405572 that it reuses and link their existing rows), scooter audio (9, Tools/share_audio), taxi and bus audio (23, Tools/transit_audio), bike model (Tools/world/bike), scooter and port models (Tools/world/share), taxi, bus and pole models plus their sign textures (Tools/world/transit), the kei car's cabin (Tools/world/car), map pictures (Tools/game/map/build_map.py: say what the source data is), phone icons and feed pictures (PhoneClipRender, Tools/game/clips). Before writing 'own work', open each generator and check that it reads no outside file.",
+  "test": "New Tools/check_credits.py in Tools/verify_all.sh: every folder with .wav, .png, .fbx or .ttf under Assets/Game and Assets/Iwatsuki is named in CREDITS.md, or listed in a short exception list.",
+  "rebake": false,
+  "files": [
+   "CREDITS.md",
+   "Tools/check_credits.py (new)",
+   "Tools/verify_all.sh"
+  ],
+  "effort": "S",
+  "note": "Leads 11-9. I did not trace every generator's inputs; the builder must."
+ },
+ {
+  "id": "14-14",
+  "verdict": "confirmed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "GateReader.cs:10 'Touch card'; BusDirector.cs:70 and TransitHotspot.cs:42 'Tap card' for the same action. FareMachine.cs:56 'Paid N yen onto the card.' is not idiomatic. The strings are runtime code, not in the scenes, and no test compares 'Touch card'.",
+  "fix": "One word, 'Tap': GateReader.cs:10 \"Tap card\"; TicketGate.cs:71 'Tap it again, a bit slower.'; StaffWindow.cs:24 and :51 'Tap your card at ...'; items.json:53 'Tap it on the gate reader'. FareMachine.cs:56: 'Added N yen to the card. You can go through the gate now.' The Japanese texts stay (タッチ is right).",
+  "test": "RailTests: GateReader's verb equals BusDirector.PTap.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/GateReader.cs",
+   "Assets/Game/Runtime/Rail/TicketGate.cs",
+   "Assets/Game/Runtime/Rail/StaffWindow.cs",
+   "Assets/Game/Runtime/Rail/FareMachine.cs",
+   "Assets/Game/Content/items.json"
+  ],
+  "effort": "S",
+  "note": "Severity 3 -> 4. items.json:53 is item text, not story."
+ },
+ {
+  "id": "14-15",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "True, each side seen: the food licence, fire notice and rota name 佐伯 恭子 as the manager (cafe.py:463, 545, 750), the messages come from 'Sugiura (manager)'; Mori-san is not on the rota; the Obon notice closes at 19:00, the messages speak of 21:00 and 22:00, and the order slip (20:12) and receipt (20:47) are later than 19:00; the slip says ピザトースト, its transcript 'cheese toast'. Not a mistake: the rota gives the newcomer the 15th off, which fits covering for a sick colleague.",
+  "fix": "Question for Melvin: 'The cafe papers and the phone messages disagree about who the manager is and when the shop closes. Which should win?' (a) the messages: the papers get Sugiura as the manager, Mori-san on the rota and a later closing time [recommended, only textures change]; (b) the papers: the messages get Saeki and 19:00; (c) leave everything until the real story is written. Nothing is built before the answer.",
+  "test": "After the answer: one table of names and times that the texture tool and the content check both read.",
+  "rebake": false,
+  "files": [
+   "Tools/world/textures/cafe.py",
+   "Assets/Game/Content/messages.json",
+   "Assets/Game/Content/cafe.json"
+  ],
+  "effort": "S",
+  "note": "Story data: a rule of 2026-12-12 (project memory and PLAN.md) keeps it out of this pass. A separate thread already collects story contradictions; hand this list to it. The receipt sum (13 x 480 = 6240) is right although its text says it looks wrong."
+ }
+]

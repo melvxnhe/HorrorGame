@@ -1,0 +1,350 @@
+[
+ {
+  "id": "13-1",
+  "verdict": "question",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "SaveSystem.cs:291 New Game = 18*60+40; MenuController.cs:838-843 always 'evening'. iwatsuki_buses.json: last buses 18:17 (museum) / 18:18 (honcho3), weekdays only; IwCalendar day 0 = Fri 15 Aug 2025, next service Mon 07:55, 61 h later in real time. Nothing in the release build moves the clock in town (console and N key are off, GameRoot.cs:90; the bench skip is only on platforms). H44 names `bus next`, which the release build does not have.",
+  "fix": "Question: 'The bus can never be ridden, because the game starts at 18:40 and the last bus leaves at 18:17. What should happen?' (a) start the evening at about 17:58: the 18:00 temple bell rings as the opening, and the player can still walk to the museum stop and catch the 18:17 (recommended; one number, no new system); (b) keep 18:40 and the missed bus as a mood (then say in H44 that the bus test needs the development build); (c) wait at the bus pole and let the time jump, as on the platform bench. For (a) change: SaveSystem.cs:291, SaveData.cs:33 (default), MenuSaveBridge.cs:117 (fallback), the '18:40' text in PhoneUiBuilder.cs:104. Leave IwTownClock.EveningStart (:20, only the world without the game) and PerfWalk at 18:40, so that captures and performance numbers stay comparable.",
+  "test": "GameplayTests / MenuTests New Game start value; data check: from the start clock a boardable departure exists within 30 minutes. The other suites pass 18:40 themselves and stay as they are.",
+  "rebake": false,
+  "files": [
+   "(a) Assets/Game/Runtime/Save/SaveSystem.cs",
+   "(a) Assets/Game/Runtime/Core/SaveData.cs",
+   "(a) Assets/Game/Runtime/Menu/MenuSaveBridge.cs",
+   "(a) Assets/Game/Runtime/Phone/PhoneUiBuilder.cs",
+   "HUMAN_TODO.md",
+   "scene (generated, run the assembler): Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity, Iwatsuki_Night.unity, Iwatsuki_Day.unity"
+  ],
+  "effort": "S",
+  "note": "Leads 05-1 and 07-15. Severity 1 -> 2: honest message on the map, nothing breaks. The evening light is baked for 18:40 (IwWorldConfig.cs:133, sun just below the horizon, sunset 18:32), so 17:58 is about 40 minutes too dark for the real sky; still inside what a player accepts, but it is why this is Melvin's choice. Reviewer's 17:20 would be worse for the light."
+ },
+ {
+  "id": "13-2",
+  "verdict": "question",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "The only calls that load a town scene keep the time the player came from (StationEdge.cs:28, TaxiStand.cs:37, RideController.cs:263); New Game is always 'evening'. No save with scene night / day can exist in a release build. R-23 fixes 'the time of day is the scene the player is in'. PLAYTEST.md:72 tells the tester to load the night scene from the menu, which has no such entry.",
+  "fix": "Question (one for 13-2, 13-20, 01-4, 07-5): 'It stays dusk for ever, and the finished night and day towns can never be seen. How should the time of day change?' (a) by the clock at every loading screen: evening to 19:19, night to 04:49, then day (recommended); (b) only when the player rests on the cafe bench ('until evening / night / morning'); (c) leave it until the story sets it. For (a): one function GameScenes.TimeForClock(float minuteOfDay), used in place of townTime / CurrentTime at StationEdge.cs:28-31, TaxiStand.cs:37, RideController.cs:263 and in the load path; a player who stays outdoors keeps his light until the next load.",
+  "test": "GameplayTests: TimeForClock at 18:40, 19:19, 19:20, 04:49, 04:50, 12:00; RailSmoke with the clock at 20:00: leaving the station gives the night town.",
+  "rebake": false,
+  "files": [
+   "(a) Assets/Game/Runtime/Core/GameScenes.cs",
+   "Assets/Game/Runtime/Rail/StationEdge.cs",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs",
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Design/TownLife/PLAYTEST.md",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "Leads 01-4, 13-20 and the clock part of 07-5. The switch must not be at 18:40 (suggested in verify 01-4): New Game starts at 18:40, so the first train ride would already turn the town to night; 19:20 is about the end of dusk (sunset 18:32) and matches 07-5. Correct PLAYTEST.md now, whatever is chosen. With (a) the save test must also cover object states: the cafe is closed in the night scene, so a save inside the cafe must keep its own scene."
+ },
+ {
+  "id": "13-3",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "BenchWait.cs:69 checks only r.Live; :77 starts Wait() on Interact. Interact is bound to E, left mouse and pad A, PhoneSelect to left mouse, Enter and pad A, and GameRoot.PhoneAllowed (:62) has no seated state, so every tap in the phone on a platform bench also starts the wait and moves the clock; E in the pockets list too. No test covers it (RailTests use only SkipTarget).",
+  "fix": "BenchWait.Update: keep the crouch line (:72) first. Then `bool act = r == null || (r.InteractAllowed && !GameRoot.InputConsumedThisFrame); bool move = r == null || r.MoveAllowed;` show the prompt only when act (else SetTarget(false, null)); stand up only when move; Wait() only when act. Prompt text from GameInput.KeyLabel(GameInput.Interact) instead of the fixed 'E'. TrainSeat.Update: same, with stand-up gated by MoveAllowed.",
+  "test": "RailSmoke or a new play check: seated + phone in hand / phone Use / pockets, Interact pressed: clock unchanged, still seated; phone in hand + Move: stands up.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Rail/TrainSeat.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "Corrected fix: the reviewer gates everything with InteractAllowed; that would also stop the player from standing up with the phone in hand, which walking allows everywhere else. Same two files as 13-14: one builder."
+ },
+ {
+  "id": "13-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": "03-3",
+  "evidence": "MapApp.PlayerPose (:248-262) returns raw scene x / z with no scene test; MapApp is in all six rail scenes. PhoneController.cs:518 calls PlaceHooks.Tick in every scene. Recomputed: 岩槻 'fromtown' (0, -76) lies 21 m from the konbini place (Discover radius 30) and the straight way in passes 10.8 m from the konbini trigger (radius 12); 東岩槻's north spawn is 34 m from Home.",
+  "fix": "MapApp.PlayerPose: return false when GameRoot.I != null && !GameScenes.IsTown(GameRoot.I.sceneKey). That stops marker, route, Discover and the share app's distances (ShareApp.cs:607, :745) in one place. In MapApp.Tick, on false: hide the player cone and the route, and write 'No map here' in the card's second line. PhoneController.cs:518: same IsTown test before PlaceHooks.Tick. Keep TrackWalking's walking timer (messages) as it is.",
+  "test": "PhoneTests: sceneKey 'st_iwatsuki_evening' -> PlayerPose false, discoveredPlaces unchanged after 2 s, no trigger flag; sceneKey 'evening' as today.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "Lead: 03-3 (also 03-5, 06-4, 06-6). 03-3 / 06-4 offer a richer version (dot at the station pin while in 岩槻 station); it fits on top of this. Old saves may already hold wrong discovered places; nothing reads them yet."
+ },
+ {
+  "id": "13-5",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "places.json station: route (-38, -37) = 3 m north of the hoarding, routable false; MapApp.cs:432 prints 'No walking route: road works'. The way exists: flood fill over the layout finds the gap at z = -40, x -47.9..-44.2 (3.7 m), and New Game -> station edge is 117 m on foot. The walk graph ends 29 m before the edge. No sign in the town points to the station.",
+  "fix": "(1) Tools/game/map/build_map.py:247-249: station routeTo = the station edge's town side (-56.5, -63.5), routable True, new note. (2) Same tool: add a graph link from the p1_south kerb node (-43.2, -39.5) through (-44.7, -40.6), (-43.8, -47.8), (-43.8, -55.0), (-47.7, -59.8) to (-56.5, -63.5) (about 35 m, 0.8 m or more clear of walls); the rule at :425 'never link across a barrier' stays, the link goes round it. Run the tool, commit places.json + walkgraph.json. The text 'road works' then only appears for the bell, where it is true. (3) Sign at the hoarding: a Japanese detour board (岩槻駅 歩行者通路 with an arrow to the west side), built by the transit / streets sign generator as a non-static, probe-lit prop, so no re-bake.",
+  "test": "Tools/game/map/test_build_map.py: route New Game -> station exists, 100-135 m, ends within 3 m of the edge, never crosses bnd_p1_south; PhoneTests: SetDestination('station') has RouteLength > 0.",
+  "rebake": false,
+  "files": [
+   "Tools/game/map/build_map.py",
+   "Tools/game/map/test_build_map.py",
+   "generated: Assets/Game/Content/places.json, walkgraph.json",
+   "sign: Assets/Iwatsuki/Editor/IwWorldBuilder.Transit.cs (or the streets sign builder) + its texture script",
+   "scene (generated, run the assembler): Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity, Iwatsuki_Night.unity, Iwatsuki_Day.unity"
+  ],
+  "effort": "M",
+  "note": "Overlaps 03-4 (map part, same files): one builder. 03-6 (Noriba route to the station port) is solved by it. 05-5 (taxi to the station) needs the new route point first. R-23 declined only a sign on the STATION plaza, not this one."
+ },
+ {
+  "id": "13-6",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "No tutorial, hint or first-start text in the runtime; the pause page has Resume, Options, Load, Return to title, Quit (MenuBuilder.cs:379). The keys are listed only under Options > Controls (the rebinding page), so 'never tells a single control' is slightly too strong. Notices and first-launch cards name no key. No DECISIONS row rules hints out.",
+  "fix": "New small component FirstHints on GameHud's prompt line (same style, no new UI): each hint once per save (story flags hint_walk, hint_phone, hint_phone_use, hint_pockets), only while the prompt line is empty and GameSettings.interactionPrompts is on, keys via GameInput.KeyLabel: 'W A S D  Walk' until 3 m walked; '<Phone>  Phone' with the first message banner until the phone was up once; '<PhoneUse> hold  Use the phone' at the first time in hand; '<Pockets>  Pockets' after the first pickup. Pause menu: add 'Controls' (opens the existing page). SavePoint.cs:12 verb 'Rest' -> 'Rest and save'.",
+  "test": "GameplayTests: each hint shows once, never again after a load, never with the option off or over another prompt; MenuTests: pause has the Controls row.",
+  "rebake": false,
+  "files": [
+   "new: Assets/Game/Runtime/Interaction/FirstHints.cs",
+   "Assets/Game/Editor/GameplayBuild.cs",
+   "Assets/Game/Runtime/Menu/MenuBuilder.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Runtime/Interaction/SavePoint.cs",
+   "Assets/Game/Editor/GameplayTests.cs",
+   "scene (generated, run the assembler): Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity, Iwatsuki_Night.unity, Iwatsuki_Day.unity"
+  ],
+  "effort": "M",
+  "note": "Show the wording to Melvin with the result; an off switch exists. Do 02-6 (gamepad labels in KeyLabel) first, otherwise pad players get keyboard hints."
+ },
+ {
+  "id": "13-7",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "FareMachine.cs:41 needs 1,000 yen, TaxiStand.cs:35 1,300 yen, IcCard.Enter 157 yen on the card; StaffWindow.cs:51 only says 'Touch your card at the gate'. Searched all money states from the start values (1,240 + 3,000 yen): the free side of 東岩槻 becomes a dead end after 9 trips at the earliest (card 141, cash 400), 40 such states; the PAID side also has 4 (after 28 trips, for example card 158, cash 0 and 178 yen owed for riding out and back). R-23 declined the paid-side case as 'cannot happen with the R-2 money'; that is wrong.",
+  "fix": "StaffWindow.Interact: (1) free side, last branch: when !Inside, HasCard, Balance < RailNames.MinIcFare, Cash < IcCard.ChargeStep and the station is not Iwatsuki: IcCard.EnterOpen(st) (new: like Enter without the balance test), wideLane.Open(0, 8f), toast 'The staff let you through. Pay at the other end.' (2) paid side, first branch (:21): when Shortfall(st) rounded up to 10 yen > Cash: IcCard.SettleWithoutGate(), wideLane.Open(0, 8f), toast 'The staff take what is on your card and open the wide gate.' Both are needed: without (2) a player with no cash left who was let in by (1) is stuck on the paid side of 岩槻 instead.",
+  "test": "RailTests: the state search as a test (every reachable (place, card, cash) has a move that leads home) plus the two staff branches.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/StaffWindow.cs",
+   "Assets/Game/Runtime/Rail/IcCard.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "Severity 2 -> 3: a real dead end, but it takes nine trips between two stations; the missed-last-train taxi (RideController.cs:267, takes whatever cash is left) can bring it earlier. An earlier save also helps. If Melvin answers 13-9 with 'money nowhere', this disappears."
+ },
+ {
+  "id": "13-8",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BusDirector.cs:128 refuses boarding at b.LastCorePole. Order of poles: dir 0 museum_0 -> honcho3_0 (last), dir 1 honcho3_1 -> museum_1 (last). build_map.py:275-277 routes both bus places to the dir 0 pole: bus_honcho3 -> (146.5, -32.03) = honcho3_0, where nobody can board; bus_museum -> (300.3, 1.62) = museum_0, where one can. So one of the two places is wrong, not both. BusLine (MapApp.cs:371) lists both directions at both stops.",
+  "fix": "(1) build_map.py bus_places(): choose the pole where one can board: honcho3 -> dir 1 (143.71, -20.66), museum -> dir 0; rule 'the pole that is not the last of its direction'. (2) MapApp.BusLine: list only directions that can be boarded at that stop (new IwBusTimetable helper LastStopOf(dir)); the strip then fits on one line too (03-13). (3) BusDirector: when the player stands within 3 m of the door of a bus at its last pole, prompt line without key: 'This bus ends here'.",
+  "test": "test_build_map.py: each bus place's target equals a pole that is not the last of its direction; PhoneTests: BusLine for honcho3 names only one direction; TransitGameTests: last pole gives the text and no boarding.",
+  "rebake": false,
+  "files": [
+   "Tools/game/map/build_map.py",
+   "Tools/game/map/test_build_map.py",
+   "generated: Assets/Game/Content/places.json",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusTimetable.cs",
+   "Assets/Game/Runtime/Transit/BusDirector.cs"
+  ],
+  "effort": "S",
+  "note": "Only matters once a bus can be met (13-1). (1) goes into the same map run as 13-5."
+ },
+ {
+  "id": "13-9",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "The gate and the Higashi taxi stand change RailSave (IcCard.cs:88, TaxiStand.cs:41); the town taxi, the bus and the scooter only write a receipt (TransitMath.cs:338-351, ShareModel.cs:296; SC-11, Transit answer 3). R-2 calls the money a placeholder with 'no spending outside the station'. Number format: toasts print '1300 yen' (TaxiStand.cs:35, FareMachine.cs:41, :46, :56) next to '1,300 yen' in the prompt.",
+  "fix": "Question: 'Some rides cost real money and some only pretend to. What do you want?' (a) card and coins are real, app payments stay a receipt: the bus takes 178 yen from the IC card or 180 yen in coins and never keeps a player who is short; taxi and scooter are paid by app (recommended); (b) everything costs real money (needs a way to earn some); (c) nothing does, the money is only shown. Can be done now without an answer: one helper IcCard.YenEn(int) = '1,300 yen' for every English toast.",
+  "test": "Now: RailTests check the toast texts. For (a): TransitGameTests bus ride with balance 1,240 -> 1,062; with 0 / 0 the player still gets off.",
+  "rebake": false,
+  "files": [
+   "now: Assets/Game/Runtime/Rail/IcCard.cs, FareMachine.cs, TaxiStand.cs, StaffWindow.cs",
+   "(a) Assets/Game/Runtime/Transit/BusDirector.cs",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "Leads 05-7. Touches the same lines as 13-7."
+ },
+ {
+  "id": "13-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GameHud.cs:30 toastSeconds 2.2, :65 the same for every text, the last 0.4 s fading; 2.2 in the scenes too. StaffWindow.cs:24-25 can show about 140 characters. RailSpawn.cs:49 calls Toast in the restore step, while GameSession's fade-in (1 s) still covers the screen.",
+  "fix": "GameHud.Toast: toastT = Mathf.Clamp(1f + text.Length / 15f, toastSeconds, 9f). RailSpawn.cs:49: start a coroutine on GameHud that waits until GameSession.IsLoading is false and the fade alpha is under 0.1, then toasts.",
+  "test": "GameplayTests: durations for 10, 60 and 140 characters; RailSmoke taxi ride: toast still visible 2 s after the fade.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/GameHud.cs",
+   "Assets/Game/Runtime/Rail/RailSpawn.cs"
+  ],
+  "effort": "S",
+  "note": "Also helps the longer texts of 05-4, 13-7 and 13-12."
+ },
+ {
+  "id": "13-11",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Interactor.cs:139-148 draws ridePrompt whenever nothing is targeted; TransitCommon.PromptPressed (:58) needs InteractAllowed, which is false with the phone in hand. GameHud.cs:102 hides the line only in phone Use.",
+  "fix": "Interactor.UpdatePrompt:139: `bool rideLineOk = GameRoot.I == null || GameRoot.I.Riding || GameRoot.I.InteractAllowed;` and draw the ride prompt only when it is true, else fall through to the empty case. NOT InteractAllowed alone: it is false while Riding (GameRoot.cs:61), so the bike's own 'Get off' line would vanish.",
+  "test": "GameplayTests / TransitGameTests: seated, phase Arrived, phone in hand -> prompt empty; phone down -> 'E  Pay' again; RideTests: the prompt on the bike is unchanged.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactor.cs"
+  ],
+  "effort": "S",
+  "note": "The reviewer's second idea (E works with the phone in hand) needs a split of E from left mouse and pad A; not worth it."
+ },
+ {
+  "id": "13-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "TaxiDirector.Tick (Riding): `if (PromptPressed(ip)) StopHere();` drops the returned reason ('almost there', 'no place to stop ahead', 'no route'). The prompt is shown while more than stopHereMin + 10 = 30 m are left, but StopHere refuses below max(stopHereMin, v*v/4 + 8) + 10, about 48 m at 11 m/s.",
+  "fix": "Tick: compute the same limit for the prompt (helper float StopMin(f) used in both places). On a press: `var why = StopHere(); if (why == \"no place to stop ahead\") stopWish = true;` with toast 'I'll stop at the next good spot'; while stopWish, try StopHere() again every 0.5 s until it returns null or the prompt limit is reached; other reasons: toast 'Can't stop here'. Clear stopWish in Clear() and on a new destination.",
+  "test": "TransitGameTests: press inside a no-stop zone -> toast, then the ride ends at the first legal kerb; prompt hidden inside the limit at 11 m/s.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs",
+   "Assets/Game/Editor/TransitGameTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same function block as 05-4 / 05-5: one builder."
+ },
+ {
+  "id": "13-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "05-4",
+  "evidence": "See 05-4 (same lines: callMin / callMax 3 / 8, CallMinutesLeft unused, silent Cancel at TaxiDirector.cs:965 and :969).",
+  "fix": "See 05-4.",
+  "test": "see 05-4",
+  "rebake": false,
+  "files": [
+   "see 05-4"
+  ],
+  "effort": "M",
+  "note": "Lead: 05-4."
+ },
+ {
+  "id": "13-14",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "01-9",
+  "evidence": "BenchWait has no hook on a load: `seated` stays set, Sit() left cc.enabled false (:46) and Teleport puts back what it found (GamePlayer.cs:191, :195), so after an in-place load the player sits, crouched, at the saved place until he presses Move; an E there starts the wait. A running Wait() also goes on. SaveSystem.cs:581-582: Adopt (fires GameState.Reset) runs before RestoreFrom.",
+  "fix": "BenchWait and TrainSeat: subscribe in OnEnable to GameState.Reset, unsubscribe in OnDisable; handler: if (seated == this) { StopAllCoroutines(); busy = false; holdAlpha = 0f; Stand(); }. Reset comes before RestoreFrom, so the controller is on again when the saved pose is set and the saved crouch wins. Also let SaveSystem.Capture write crouched = false while BenchWait.AnySeated (a timed autosave on the bench otherwise loads crouched).",
+  "test": "RailSmoke: sit, load the last save in place -> AnySeated false, controller enabled, clock not moved; same during the wait's fade.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Rail/TrainSeat.cs",
+   "Assets/Game/Runtime/Save/SaveSystem.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "Lead: 01-9. That verdict uses SaveSystem.Restored instead of GameState.Reset; both work, build only one (Reset also covers New Game). Together with 13-3 (same files). StopAllCoroutines comes from the BenchWait component only, so nothing else is stopped."
+ },
+ {
+  "id": "13-15",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "SaveSystem.cs:466 RequestAutosave(\"\"); MenuController.cs:587 leaves an empty place out of the row; MenuTexts.cs:104-105 falls back to 'Iwatsuki, Honcho' on the loading card, also for a save made in 東岩槻 station.",
+  "fix": "One function SaveSystem.PlaceLabel(): station scene -> RailNames.Get(GameScenes.StationOf(key)).en + ' Station'; train_ -> 'On the train'; town -> TaxiDirector.Current.PlaceNameNear(player position) when there is a director, else 'Iwatsuki, Honcho'. Use it where Capture gets an empty place name for a kind Auto save. Keep the fallback in MenuTexts.Place for New Game and old files. Do not touch RailTravel.TravelPlace.",
+  "test": "GameplayTests: TickAutosaveTimer in town and with a station key writes a non-empty placeName; MenuTests: load row and card for both.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "13-16",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "03-13",
+  "evidence": "MapApp.cs:378-380 prints tt.Terminus(dir), which returns termini_ja (IwBusTimetable.cs:36). C-52 makes the phone English and does not list this strip as an exception; players cannot read Japanese.",
+  "fix": "Tools/town_life/bus_timetable.py: write termini_en next to termini_ja: ['Funai 1-chome', 'Jionji Kannon']; IwBusTimetable: field termini_en + TerminusEn(dir) (falls back to termini_ja); MapApp.BusLine uses it. transit_textures.py keeps termini_ja for the poles and the bus blind.",
+  "test": "PhoneTests: BusLine has no character above 0x2E7F except the middle dot; IwTransitTests parse the new field.",
+  "rebake": false,
+  "files": [
+   "Tools/town_life/bus_timetable.py",
+   "generated: Assets/Iwatsuki/Layout/iwatsuki_buses.json",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusTimetable.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs"
+  ],
+  "effort": "S",
+  "note": "Lead: 03-13 (it also raises the text size and checks the width; with 13-8 (2) only one direction is listed, so it fits). Rail scenes and town scenes read the JSON by reference, no scene change."
+ },
+ {
+  "id": "13-17",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": "01-8",
+  "evidence": "GameState.cs:17 PocketLimit 6; items.json has 7 ids (apron, back_door_key, order_slip, staff_notice, receipt, pasmo, taxi_receipt); AddItem refuses when full (:40) and RecordTaxiPayment's result is ignored at both callers. PocketsView has 6 rows and shows min(count, 6). R-22 assumed that no save can hold 6 items; the taxi receipt broke that. The item that can be refused is the back-door key.",
+  "fix": "Smallest safe fix without a design decision: the limit counts only found items. GameState: static bool Own(string id) = pasmo or taxi_receipt; PocketsFull counts pockets without Own ids; AddItem never refuses an Own id. PocketsView: GameplayBuild.BuildPockets builds 8 rows instead of 6 (6 found + 2 own). 'Put back' from the list stays Melvin's question with the first story items.",
+  "test": "GameplayTests: all 7 items taken in any order all fit and all rows show; a seventh FOUND item is still refused.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameState.cs",
+   "Assets/Game/Runtime/Interaction/PocketsView.cs",
+   "Assets/Game/Editor/GameplayBuild.cs",
+   "DECISIONS.md",
+   "scene (generated, run the assembler): Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity, Iwatsuki_Night.unity, Iwatsuki_Day.unity",
+   "rail scenes (generated): the six Assets/Iwatsuki/Scenes/Station/*.unity (they hold the pockets UI too)"
+  ],
+  "effort": "S",
+  "note": "Lead: 01-8 (verified there as a question with the same recommended option). Severity 3, because all seven items can be picked up in today's game and the one that gets refused can be the key of a locked door. IcCard.Lift already puts the card in past the limit, so old saves are fine."
+ },
+ {
+  "id": "13-18",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "All suites build one system each; none sets the player into system A and sends input or a load for system B (13-3, 13-4, 13-14 slipped through). FareMachine and StaffWindow appear in no test, BusDirector's last-pole refusal neither. Correction: the Higashi TaxiStand IS played, RailSmoke.cs:255-264 (fare, cash, clock, arrival).",
+  "fix": "New suite Assets/Game/Editor/SeamTests.cs in play mode (pattern: GameplayTests.RunPlayBatch): rows foot, bench, train seat, bike, scooter, taxi seat, bus seat; columns phone in hand + Interact, phone Use + click, pockets + Interact, pause and resume, load in place, timed autosave due, clock 23:59 -> 00:01. After each: clock moved only by its own rule, one input owner (prompt text agrees with what a press does), player can move after leaving the state. Start with bench x all and taxi x all, they cover the confirmed findings. Money states of 13-7 and the bus data check of 13-1 go to RailTests / TransitGameTests.",
+  "test": "The suite itself: red on today's code for bench x phone and bench x load, green after 13-3 / 13-14.",
+  "rebake": false,
+  "files": [
+   "new: Assets/Game/Editor/SeamTests.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs"
+  ],
+  "effort": "M",
+  "note": "Related to 15-2. Build it after the fixes, with the first rows written before them."
+ },
+ {
+  "id": "13-19",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "places.json: home = empty reserved lot (its own note says so), museum and shrine have no interaction, the bell cannot be reached. Messages and rides do not send the player there either.",
+  "fix": "Question: 'Home on the map leads to an empty lot, and the shrine and the museum have nothing to do yet. What should the map show?' (a) take only Home out of the map and the taxi list until there is a house (recommended), keep the real places as sights; (b) show only places with a function; (c) leave it.",
+  "test": "For (a): PhoneTests list without home; TransitGameTests options with 4 places.",
+  "rebake": false,
+  "files": [
+   "(a) Tools/game/map/build_map.py, Assets/Game/Runtime/Transit/TaxiDirector.cs (Fixed)"
+  ],
+  "effort": "S",
+  "note": "Home part = 03-19. The place data belong to the map, which this pass leaves alone without his word. If Home goes, the test counts of 05-12 change."
+ },
+ {
+  "id": "13-20",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": "13-2",
+  "evidence": "The only time skip is the platform bench (BenchWait.cs:127-150). SavePoint 'Rest' opens the save picker only.",
+  "fix": "Part of the question in 13-2: option (b) there. If chosen: SavePoint offers 'Rest until evening / night / morning' after saving, sets clockMinutes and loads the matching town scene behind the fade.",
+  "test": "with 13-2",
+  "rebake": false,
+  "files": [
+   "with 13-2"
+  ],
+  "effort": "M",
+  "note": "Ask it together with 13-2, not separately. 03-9 (skips do not move the message timers) must be solved with it."
+ }
+]

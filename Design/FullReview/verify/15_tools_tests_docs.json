@@ -1,0 +1,289 @@
+[
+ {
+  "id": "15-1",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Own file-ID check (scene YAML vs LightingData.asset): Evening and Day 38 Baked + 3 Mixed café lights and 3 of 3 café reflection probes point to nothing in LightingData; Night 2 Baked + 3 Mixed, 3 probes and the prefab instances shutter_front / shutter_side. Street lamps (36 of 36) and street probes (11 of 11) are found; rail scenes 0 lost. History: 0 lost at 30cc0d12 .. 587a517e, first loss in 68a33db9 (car phase, 2026-12-20), and in every later assembly (bike, share, transit, combine). EXACT CAUSE: GameAssembler.Assemble line 118 destroys the whole GameRuntime root; StepCafe then makes new objects: CafeGroup 'Lights'/'Probes'/'Props' (GameAssembler.Cafe.cs:64-67), CafeLight 'new GameObject(\"Light_\"+id)' (:357), CafeProp for Cafe_Shutter* (:417, lightmapped :425), CafeProbes 'new GameObject(\"ReflectionProbe_\"+id)' (:574); SaveScene (:151) gives them new local file IDs. LightingData.asset (last written in 30cc0d12) links by file ID, so the links break; Unity prints no error. An unbaked 'Baked' light is drawn as a realtime light. The author of the rail step knew it (GameAssembler.Rail.cs:110-113: 'the café step rebuilds baked lights, so a full re-assembly would need a re-bake'); HANDOVER 449 / 456 / 498 / 588 say the opposite.",
+  "fix": "A) RESTORE NOW, WITHOUT A RE-BAKE (tested offline): cafe.json and all light / probe values are unchanged since the bake, so the old IDs can be put back. Script Tools/world/restore_cafe_ids.py: from 'git show 587a517e:<scene>' map path under GameRuntime/Cafe/{Lights,Probes,Props/shutter_*} -> file IDs of the object and its components (and the PrefabInstance ID), replace them in the current scene text. Result of my dry run: Evening 45 IDs / 94 lines, Day 45 / 94, Night 11 / 26, no ID clash, 0 lost afterwards. Skip A if the 12-1 re-bake comes in the same round anyway. B) FOR GOOD, GameAssembler.cs / .Cafe.cs: in Assemble before line 118, for town scenes, move GameRuntime/Cafe/Lights, Cafe/Probes and the Cafe/Props/shutter_* instances to a temporary root 'KeepBaked' (SetParent(..., true)); StepCafe re-attaches Lights and Probes instead of CafeGroup; CafeLight, CafeProbes and CafeProp(shutter) look for a child with the same name, reuse it and its Light / ReflectionProbe component, and set ALL values again (first reset enabled = true and bounceIntensity = 1, because the per-scene overrides only add), else create new; SensorZone_* / MotionLight are deleted and rebuilt; children no longer in cafe.json are deleted; KeepBaked must be empty at the end (Check) and is removed. Use if (x == null), not '??' (Unity's fake null). C) GUARD: static int IwWorldValidate.UnbakedLights(scene): active and enabled Baked / Mixed lights with !light.bakingOutput.isBaked plus Baked reflection probes with bakedTexture == null. FAIL in IwWorldValidate and in GameBuild; only WARN in GameAssembler, because a first build is assembled before its bake. D) HANDOVER 449, 456, 498, 588: 'no re-bake as long as the check UnbakedLights says 0'.",
+  "test": "Unity, before the fix: open Iwatsuki_Evening, count bakingOutput.isBaked under GameRuntime/Cafe/Lights (expected 41 false; after A 41 true). Run AssembleAllBatch twice: UnbakedLights = 0 in all three scenes and the scene diff shows no changed IDs under Cafe/Lights. cafe_shots at evening and night before / after against the accepted phase C captures. LOOK_LOG row.",
+  "rebake": false,
+  "files": [
+   "generators: Assets/Game/Editor/GameAssembler.cs",
+   "Assets/Game/Editor/GameAssembler.Cafe.cs",
+   "Assets/Iwatsuki/Editor/IwWorldValidate.cs",
+   "Assets/Game/Editor/GameBuild.cs",
+   "new Tools/world/restore_cafe_ids.py (one-time)",
+   "HANDOVER.md",
+   "scenes: Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity, _Night.unity, _Day.unity"
+  ],
+  "effort": "M",
+  "note": "LEADS 12-V1. MUST BE FIRST: every other finding that re-runs AssembleAllBatch depends on B. Order: B + C, then A, then assemble (IDs must survive). If a finding changes café light positions, colours or cafe.json lights, a re-bake is needed after all. The '41 of 41' in Unity is still to be confirmed: file check only. Every build since 2026-12-20 (human items H32-H46) has the wrong café light and is slower near the café. My ID checker (/home/user/fr_work/scratch/v6/bake.py, no Unity needed) can become Tools/world/check_bake_links.py in verify_all.sh."
+ },
+ {
+  "id": "15-2",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Only GameplayTests, RideTests and EdgeRideTests enter play mode, all in bench scenes; SaveSystem.LoadSlot is called by tests only there; RailSmoke suppresses writes and enters play through ToolEnterPlay, so the menu is skipped. Same gap as described in 13-18 and touched by 06-16 and 04-17.",
+  "fix": "One driver Game.TownSmoke (sibling of RailSmoke, started by -townSmoke <out.json>, in the built Linux dev player): real menu -> New Game -> walk to the café, one interaction inside -> save -> back to menu -> Continue -> check position, clock, money -> bike mount / park, scooter unlock / return, bus boarding, taxi ride with skip -> 0 exceptions (15-3). Own save folder by an argument, never the player's. Tools/game/town_smoke.sh like rail_smoke.sh.",
+  "test": "The run itself: all steps PASS in evening; break one step on purpose and see FAIL.",
+  "rebake": false,
+  "files": [
+   "new Assets/Game/Runtime/Perf/TownSmoke.cs",
+   "Assets/Game/Runtime/Save/SaveSystem.cs (save folder argument)",
+   "new Tools/game/town_smoke.sh"
+  ],
+  "effort": "L",
+  "note": "Build it once, for 13-18 as well; the clock / day findings of 13 give the values to assert. After the gameplay fixes, before the final build."
+ },
+ {
+  "id": "15-3",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Tools/unity/log_guard.sh greps only 'Script error|error CS'; no 'logMessageReceived' anywhere in Assets; rail_smoke.sh returns the player's code without the guard. Partly wrong: perf_walk.sh does call log_guard at its end, and ui_stress.sh goes through run_method.sh, which is guarded. The only log present shows no exception, so nothing is known to be hidden today.",
+  "fix": "log_guard.sh: add '^[A-Za-z.]*Exception(:| )|^Unhandled|NullReference|MissingReference|IndexOutOfRange|Assertion failed' with an allow-list file for known harmless lines; call it in rail_smoke.sh. In the test drivers and RailSmoke / PerfWalk / TownSmoke: Application.logMessageReceived += count LogType.Exception and Assert; more than 0 = one FAIL line with the first text.",
+  "test": "Throw in a test on purpose: suite FAILs, run_method exits non-zero; then all suites run clean.",
+  "rebake": false,
+  "files": [
+   "Tools/unity/log_guard.sh",
+   "Tools/game/rail_smoke.sh",
+   "Assets/Game/Editor/*Tests.cs (shared helper of 15-16)",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Game/Runtime/Perf/PerfWalk.cs"
+  ],
+  "effort": "S",
+  "note": "Early: it makes all later fixes safer. Expect tests that log an expected exception; allow-list those."
+ },
+ {
+  "id": "15-4",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GameBuild.cs:62-63 filters with File.Exists, no check that GameRuntime exists or that a bake is there; GameAssembler.AssembleAll :94-95 skips rail scenes silently, town scenes with WARN; IwWorldValidate.cs:160-173 only checks that lightmaps exist. Changed: missing rail scenes must stay a WARN in AssembleAll, because the documented rebuild assembles once before the station scenes exist.",
+  "fix": "GameBuild.Build: for all 9 scenes: file missing = FAIL; text of the scene has no 'm_Name: GameRuntime' = FAIL; LightingData missing or 15-1 UnbakedLights > 0 = FAIL; LFS pointer instead of a scene = FAIL. Return code 1, no player written. A switch -allowIncomplete for development. AssembleAll: WARN line for each missing rail scene.",
+  "test": "Rename one rail scene: build stops with its name; restore: build passes.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/GameBuild.cs",
+   "Assets/Game/Editor/GameAssembler.cs"
+  ],
+  "effort": "S",
+  "note": "Same builder as 15-6, 15-13, 12-10, 02-1 (all in GameBuild.cs)."
+ },
+ {
+  "id": "15-5",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Tools/verify_all.sh runs only secrets, look_check and checker unit tests; the rebuild steps are spread over HANDOVER 258, 300, 339, 403, 451, 494, 539, 583 and disagree about the re-bake (258 / 300 against 456 / 498 / 588). The lead's runner /home/user/fr_work/tests.sh already lists every suite.",
+  "fix": "Tools/test_all.sh from fr_work/tests.sh (all edit-mode and play-mode suites, summary table, non-zero exit on FAIL). Tools/rebuild_all.sh with stages and --from: models -> import -> IwWorldBuilder.BuildAllBatch -> station scenes -> AssembleAllBatch -> bakes -> occlusion (12-3) -> validate -> test_all -> build; each stage names its Unity method. HANDOVER: one section 'Rebuild and check' that points to the two scripts; the eight old lists keep only their own extra steps.",
+  "test": "test_all.sh on the clean tree gives the lead's baseline; rebuild_all.sh --dry-run prints the order.",
+  "rebake": false,
+  "files": [
+   "new Tools/test_all.sh",
+   "new Tools/rebuild_all.sh",
+   "HANDOVER.md"
+  ],
+  "effort": "M",
+  "note": "Write rebuild_all.sh after 15-1, the order depends on it."
+ },
+ {
+  "id": "15-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "ProjectSettings.asset: bundleVersion 0.1, applicationIdentifier com.DefaultCompany.3D-Project (:173), m_BuildTargetIcons [] (:301), submitAnalytics 1 (:96); MenuController.cs:151 and SaveSystem.cs:324 use Application.version.",
+  "fix": "GameBuild: PlayerSettings.bundleVersion = '0.2.0' set in one constant; write build.json (version, short commit, date, dev / release) into StreamingAssets during the build and delete it after; the menu shows 'v0.2.0 (a1b2c3d)' and Player.log prints it once. applicationIdentifier com.horrorgame.iwatsuki, own 256 px icon made with the project's own art, submitAnalytics 0. Do NOT change companyName or the product name GameBuild sets: they are the save folder, a change would lose Melvin's saves and settings.",
+  "test": "Build log and menu show the same commit; the old save is still listed.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/GameBuild.cs",
+   "ProjectSettings/ProjectSettings.asset",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "new icon + CREDITS.md row"
+  ],
+  "effort": "S",
+  "note": "A new version number does not harm old saves: SaveSystem.cs:324 only stores it as buildId, loading compares saveVersion (:166)."
+ },
+ {
+  "id": "15-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "README.md:1, :5, :12 describe the Look Lab only and say there is no story / game system yet.",
+  "fix": "Rewrite README.md (about 40 lines): what the game is, what can be done today, one picture, how to build and start (GameBuild, Tools/rebuild_all.sh), where to read on (HANDOVER, WORLD, CREDITS), state of the project. No claims about unheard / unseen things.",
+  "test": "Read-through; every command and path in it exists.",
+  "rebake": false,
+  "files": [
+   "README.md"
+  ],
+  "effort": "S",
+  "note": "Together with 15-8."
+ },
+ {
+  "id": "15-8",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Checked line by line: HANDOVER 107 / 235 / 615 (the build-settings trap is no longer true: LookLabAssembler.SetBuildSettings :391-401 keeps the other scenes), WORLD.md:16, Tools/world/README.md:36, Tools/world/unity/README.md:8, Tools/README.md:26 (says three suites, there are seven). In addition HANDOVER 449, 456, 498, 588 'no re-bake' (15-1).",
+  "fix": "Correct exactly these lines, plus the four of 15-1; HANDOVER top: one table 'what exists / where / state' and the pointer to rebuild_all.sh and test_all.sh.",
+  "test": "grep for the old sentences gives 0 hits.",
+  "rebake": false,
+  "files": [
+   "HANDOVER.md",
+   "WORLD.md",
+   "Tools/README.md",
+   "Tools/world/README.md",
+   "Tools/world/unity/README.md"
+  ],
+  "effort": "S",
+  "note": "Last, after the code fixes, so it is written once."
+ },
+ {
+  "id": "15-9",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "CLAUDE.md is 24.7 KB; about a third are branch paragraphs of finished phases and about half are Look Lab / audio key numbers; no line says how to rebuild or test the game. The facts are right, but the file steers every session, so the person decides.",
+  "fix": "Question for Melvin: May I shorten the instruction file for the AI sessions (CLAUDE.md)? (a) yes: rules stay word for word, the number tables move to their own files, a short 'how to build and test' is added [recommended]; (b) only add the build and test part; (c) leave it. If (a): tables to docs-independent files Design/LOOK_NUMBERS.md and Design/AUDIO_NUMBERS.md, phase paragraphs to one table row each; hard rules 1-9 and audio rules 1-8 unchanged.",
+  "test": "diff shows the rule lists unchanged; every moved table is found by its new path.",
+  "rebake": false,
+  "files": [
+   "CLAUDE.md",
+   "new Design/LOOK_NUMBERS.md",
+   "new Design/AUDIO_NUMBERS.md"
+  ],
+  "effort": "S",
+  "note": "An agent must not decide this on its own."
+ },
+ {
+  "id": "15-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Counted cells: H4, H5, H20-H25 have 4 cells in a 5-column table; H26, H27, H31-H46 have 5 cells in the 4-column listening table; H28-H30 have 3.",
+  "fix": "HUMAN_TODO.md: three tables with the same five columns (ID, what to do, how, why, state): open now (in the order to do them), listening, done. IDs stay. Mark H32-H46 'test with the next build' because of 15-1.",
+  "test": "Script: every row has the header's cell count; no ID lost.",
+  "rebake": false,
+  "files": [
+   "HUMAN_TODO.md"
+  ],
+  "effort": "S",
+  "note": "At the end; other packages add rows."
+ },
+ {
+  "id": "15-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "/home/user/bpyvenv: 'ModuleNotFoundError: scipy'; cafe_build.py:213-237 prints a warning and exits 1 only for faces_ok; h3venv, named in HANDOVER:405 and Design/Train/SOUNDS.md:10, does not exist in this container.",
+  "fix": "Tools/setup_env.sh that makes the three venvs with fixed versions (bpy + numpy + scipy; audio; h3) and prints their paths; cafe_build.py: return code 1 when the clearance check fails or cannot run, --skip-clearance to override; HANDOVER 259 / 405 point to setup_env.sh.",
+  "test": "Fresh venv: cafe_clearance.py runs and passes; without scipy cafe_build exits 1.",
+  "rebake": false,
+  "files": [
+   "Tools/world/cafe/cafe_build.py",
+   "new Tools/setup_env.sh",
+   "HANDOVER.md",
+   "Design/Train/SOUNDS.md"
+  ],
+  "effort": "S",
+  "note": "Run the clearance check once now: its result on the current café is unknown."
+ },
+ {
+  "id": "15-12",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "True: RideTests:228 passes a literal true (the no-parking zone of RideParking.cs:28 is covered nowhere else); GameplayTests:296 WARN; :500 accepts a dot; PhoneTests:173 WARN fallback; IwTrafficTests:230 prints N/A (lanes that should be used: e05_lane_a_bc 99.7 m, e06_lane_a_fc 13.0 m). Wrong part: MenuTests:261-264 do test the real GameSettings.LoadFrom including the .bak file; only the save side uses its own copy (:61).",
+  "fix": "RideTests: place the bike in a NoPark zone and assert the refusal 'zone'. MenuTests: give GameSettings.Save a path overload SaveTo(path) and test it with LoadFrom. GameplayTests:296 and PhoneTests:173: FAIL instead of WARN; :500 assert the exact text. IwTrafficTests:230: use the named stop lanes, FAIL if missing.",
+  "test": "Break each piece of code once: the test must FAIL.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/RideTests.cs",
+   "Assets/Game/Editor/MenuTests.cs",
+   "Assets/Game/Editor/GameplayTests.cs",
+   "Assets/Game/Editor/PhoneTests.cs",
+   "Assets/Iwatsuki/Editor/IwTrafficTests.cs",
+   "Assets/Game/Runtime/Core/GameSettings.cs"
+  ],
+  "effort": "S",
+  "note": "Expect that sharper tests show new defects."
+ },
+ {
+  "id": "15-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "IwWorldBuild.cs:26-60 builds only the three town scenes and is also in the menu; HANDOVER:218 names it as the player build; DECISIONS W32 describes it; no script calls it.",
+  "fix": "Delete IwWorldBuild.cs with its .meta; HANDOVER:218 -> Game.EditorTools.GameBuild; comment in GameBuild.cs:2; one DECISIONS row that replaces W32.",
+  "test": "Compile check; grep IwWorldBuild gives only history files.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuild.cs",
+   "Assets/Game/Editor/GameBuild.cs",
+   "HANDOVER.md",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "Do not mix up with IwWorldBuilder."
+ },
+ {
+  "id": "15-14",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Measured: Captures/audio/am1-am4 474 + 531 + 837 + 910 MB = 2.7 GB, final 1.5 GB, .git 6.6 GB, Assets 1.1 GB. The folders are named in AUDIO_LOG (17 times), PLAN, REVIEW_LOG, DECISIONS, HANDOVER, CLAUDE.md, Tools/audio_check_extra.py and audio_check_set.sh.",
+  "fix": "Question for Melvin: The project carries 2.7 GB of old sound test recordings that newer ones replaced. (a) remove them from the current version, they stay in the history [recommended]; (b) keep them but do not download them by default (lfs.fetchexclude in .lfsconfig); (c) keep all. If (a): git rm the four folders, one line in AUDIO_LOG 'removed in commit x', fix the two scripts' example paths.",
+  "test": "verify_all.sh and audio_check_set.sh Captures/audio/final unchanged; checkout size before / after.",
+  "rebake": false,
+  "files": [
+   "Captures/audio/am1..am4",
+   "AUDIO_LOG.md",
+   "Tools/audio_check_extra.py",
+   "Tools/audio_check_set.sh",
+   "CLAUDE.md"
+  ],
+  "effort": "S",
+  "note": "Only a new clone gets smaller; the stored amount on GitHub does not change without rewriting history, which nobody should do."
+ },
+ {
+  "id": "15-15",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "I ran two: Tools/world/unity/compile_check.sh PASS in 32 s, needs no Library, but compiles against Unity 2021.1 reference files plus own stand-ins ('WHAT IT DOES NOT PROVE' in its header). Tools/game/compile_check.sh all: 0 errors, compiles against the real 6000.3 files, needs one finished import. So it is NOT stale; it is the stricter one. Stale: Tools/unity/compile_check.sh, compile_check_pkg.sh ('Not reliable' in its own header), dev_cycle.sh.",
+  "fix": "Delete those three and their mentions (LIGHTING.md:177, HANDOVER:620, Tools/README:28-29, comment in Tools/unity/checks/csharp_compile_with_ppv2.sh:17). HANDOVER:263: 'with a Library: Tools/game/compile_check.sh all; fresh container: Tools/world/unity/compile_check.sh'.",
+  "test": "Both remaining checks pass; grep for the deleted names = 0.",
+  "rebake": false,
+  "files": [
+   "Tools/unity/compile_check.sh",
+   "Tools/unity/compile_check_pkg.sh",
+   "Tools/unity/dev_cycle.sh",
+   "HANDOVER.md",
+   "LIGHTING.md",
+   "Tools/README.md",
+   "Tools/unity/checks/csharp_compile_with_ppv2.sh"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "15-16",
+  "verdict": "confirmed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "'static void Check(string name, bool ok' in 10 test files, SetStatic(Type ...) in 5; each phase has its own open / change / save batch.",
+  "fix": "New Assets/Game/Editor/TestKit.cs: Check, Warn, summary and exit code, exception counter (15-3), SetStatic, bench scene; move the suites over one by one. Second helper ForEachTownScene(Action<Scene>) for the patch batches.",
+  "test": "Number of PASS lines per suite is the same before and after.",
+  "rebake": false,
+  "files": [
+   "new Assets/Game/Editor/TestKit.cs",
+   "Assets/Game/Editor/*Tests.cs",
+   "Assets/Game/Editor/GameAssembler*.cs"
+  ],
+  "effort": "M",
+  "note": "Severity 4: no effect on the player. Only the shared Check with the exception counter is worth doing now (with 15-3); the rest after this pass, it would conflict with every other test change."
+ }
+]

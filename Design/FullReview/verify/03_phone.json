@@ -1,0 +1,353 @@
+[
+ {
+  "id": "03-1",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "share.json: port_c at (338.51, -21.38) yaw 325. Boundary ring bnd_core has the segment (342.71, -17.1)-(300.11, -46.92); its collider (BoxCollider 0.3 x 4 x 52.3 at (321.41, 2, -32.01), enabled, no trigger, layer Default) is in all three town scenes. All 3 slots lie 1.10 m outside it. Flood fill from the spawn over the scene colliders (0.3 m capsule): ports A and B reached, nearest reachable point to C 1.56 m away; Interactor.Probe stops at the first solid collider. The app still rents a scooter there (RentFromApp checks only the 6 m radius). Almost all of the civic car park is outside the ring, so moving inside that lot is not possible.",
+  "fix": "Move port C to the coin park lot_p2nw_05 on Pref. Road 2, the empty bay with lock plate pr_lockplate_014 at (285.37, 20.09): share.json port_c: x 286.12, z 19.03, yaw 325, lot \"lot_p2nw_05\", label \"Coin park on Pref. Road 2\"; slots 3, pitch 0.8 and stock 1 stay. Same values in the fallback ShareContent.cs:89. This is the recipe of ports A and B (1.3 m in front of the lock plate). Checked against the scene colliders: 0 of 1242 cells blocked in the 2.6 x 4.5 m bay, reachable from the spawn, 12.3 m from the walk graph (port C today 39.4 m), outside both no-ride zones. Update DECISIONS (new FR row that replaces the C part of SC-10), Design/Scooter/PLAN.md:44 and the camera of sc_port_c in port_shots.json: pos (288.5, 1.54, 15.6), yaw 304.",
+  "test": "New assembler check in GameAssembler.Share: for every port with listOnly false, a capsule cast from the slot to the nearest walk-graph point hits no collider of the boundary ring bnd_core (IwWorldBuilder.Kit.cs, about :415), and WalkGraph.SnapTo(port).distance <= 25. Capture sc_port_c.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Content/share.json",
+   "Assets/Game/Runtime/Share/ShareContent.cs",
+   "generator: Assets/Game/Editor/GameAssembler.Share.cs",
+   "Tools/world/share/port_shots.json",
+   "Design/Scooter/PLAN.md",
+   "DECISIONS.md",
+   "scenes: the 3 town scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "Widening bnd_core is the worse way: it is world data with colliders, needs IwWorldBuilder and opens an unfinished car park. The port is built by GameAssembler, so the move itself needs no re-bake (but see 15-1 for the re-assembly). A save with a scooter docked at port_c keeps working: ids and slots do not change."
+ },
+ {
+  "id": "03-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Serialized evening scene: 406 texts, exactly 7 lower than one line of their font: 4 x Dock/Key and 3 x Feed/Column/Btn/Count, box 18.0, Inter line height at 15 units = 18.15, overflow Ellipsis. TextMesh Pro drops the whole text in that case (no candidate for the ellipsis: m_characterCount = 0). Picture Captures/ui_stress/tx2/1920x1080/phone_feed.png: icons without numbers, dock without digits. Sources: PhoneUiBuilder.cs:147 (30 x 18), FeedApp.cs:137 (60 x 18).",
+  "fix": "PhoneUiBuilder.cs:147: position y 0, size (30, 22). FeedApp.ColumnButton: size (60, 22) at y 2 (the icon ends at 26). Re-assemble.",
+  "test": "UiStressTest after 03-15: no 'vanished' text on any page. Capture phone_feed: three numbers and four digits visible.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs",
+   "Assets/Game/Runtime/Phone/FeedApp.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "The rail scenes have 6 of these texts (they lack the fourth app, 02-2)."
+ },
+ {
+  "id": "03-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "MapApp.PlayerPose:248-261 returns the raw player position in every scene; no file in Runtime/Phone tests GameScenes.IsTown. MapApp is in all 6 rail scenes, whose origin is the station itself, so (0, -76) in the station is drawn near the konbini in the town. Recompute:225 plans a route from there. The same function feeds ShareApp:607 and :745.",
+  "fix": "MapApp: add `public static bool TownPose(out Vector2 pos, out float yaw)`: town scene (GameScenes.IsTown(GameRoot.I.sceneKey), also with no GameRoot) = today's PlayerPose; GameScenes.StationOf(key) == RailNames.Iwatsuki = the pos of the place 'station', yaw 0; else false. Use it in Recompute, Tick, ShareApp:607 and :745. Recompute and Discover run only in a town scene (keep `dest`, so the route comes back in the town). In Tick: outside the town clear the route, hide the cone; when TownPose is false hide the player dot too and set nextTurn to 'No map position here'.",
+  "test": "PhoneTests: with sceneKey st_iwatsuki_evening the dot is at the station pin and the path is empty; with train_evening TownPose is false; back to evening with the saved destination: path has points again.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Share/ShareApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "Leads for 06-4 and 13-4. Runtime only, no re-assembly needed. One package with 03-5 and 03-6."
+ },
+ {
+  "id": "03-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "places.json station: routable false, route point (-38, -37); MapApp.RefreshCard:432 then always writes 'No walking route: road works'. The hoarding bnd_p1_south closes only x -44 to -32 at z -40; a gap west of it is open and the scene colliders let the player walk to the station edge at (-58.4, -64) (flood fill from the spawn: reached). The walk graph already ends at the gap: node (-43.17, -39.54) on the p1_south pavement.",
+  "fix": "Tools/game/map/build_map.py: (1) places_of: station routeTo = (-56.0, -63.0), routable True, new note. (2) build_graph: after the junction crossings append an explicit link chain, road 'bd_station', kind 'sidewalk', cost COST_SIDEWALK: (-43.17, -39.54), (-44.7, -39.8), (-44.7, -55.7), (-46.5, -57.5), (-50.3, -57.5), (-56.0, -63.0), 32 m; the first point must use the existing end of the p1_south piece so that both parts connect. The rule 'never link across a barrier' stays, the chain goes round it. Run the tool, commit only places.json and walkgraph.json when the pictures did not change. MapApp:432 stays: only the bell is left as not routable, and there the text is true.",
+  "test": "test_build_map.py: test_places_snap_close now covers the station; new test: route P0 -> station exists and crosses no barrier segment. PhoneTests.CheckPlaces the same.",
+  "rebake": false,
+  "files": [
+   "generator: Tools/game/map/build_map.py",
+   "Tools/game/map/test_build_map.py",
+   "Assets/Game/Content/places.json",
+   "Assets/Game/Content/walkgraph.json"
+  ],
+  "effort": "S",
+  "note": "Leads for the map part of 13-5 (13-5 keeps the sign). Its link (-44.7, -40.6), (-43.8, -47.8) ... cuts the end of the hoarding at (-43.7, -39.9) in the collider raster; use the chain above. 05-5 (taxi to the station) needs this route point first. The map picture itself must not change (PLAN: not touched)."
+ },
+ {
+  "id": "03-5",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "PhoneController.TrackWalking:518 ticks PlaceHooks in every scene. Station spawn FromTown is (0, 0, -76), the east stairs end at z -47; the straight way passes the town point konbini (10.8, -57.5, radius 12) at 10.8 m, so visited.konbini is set. MapApp.Discover uses 30 m, so the konbini is marked at once.",
+  "fix": "PhoneController.cs:518: add `&& GameScenes.IsTown(GameRoot.I.sceneKey)` to the PlaceHooks.Tick line (the walking timer above stays). MapApp.Discover and FeedApp.PromoteNear: same test at the top.",
+  "test": "PhoneTests: sceneKey st_iwatsuki_evening, player at (10.8, -57.5): no flag, no beat, no discovered place.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Phone/FeedApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "Leads for 06-6. Severity stays 3 because nothing reads the flags yet; it becomes 2 as soon as story content does."
+ },
+ {
+  "id": "03-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "ShareApp.RouteTo:585-592 calls MapApp.SetDestinationPoint with the station port (-235.65, -114.15); that function sets routable = true (:210) and WalkGraph.SnapTo has no distance limit, so the route ends 206 m short on p1_south. Arrival needs the player within 24 m of the pin (:334), which lies outside the playable area.",
+  "fix": "ShareApp.RouteTo: for a port with listOnly true call map.SetDestination(\"station\") when id is port_station (after 03-4 that is a real route). MapApp.SetDestinationPoint: `if (phone.Graph != null && phone.Graph.SnapTo(xz).distance > 25f) pointDest.routable = false;`, and RefreshCard writes 'No walking route' without 'road works' when dest is pointDest.",
+  "test": "ShareTests: Route on the station row sets destinationId 'station'. PhoneTests: a point 200 m off the graph gives no route.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareApp.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": "After 03-4. Ports A, B and the new C lie 9.9, 10.0 and 12.3 m from the graph, so the limit does not touch them."
+ },
+ {
+  "id": "03-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MessengerModel.VisibleThreads:165-173 walks Save.threads backwards; State() appends a thread once and nothing moves it later, although the comment says 'newest activity first'. The manager's thread is created first, so his 20 s message is listed below Haru.",
+  "fix": "MessengerModel: `void Touch(ThreadSave ts) { Save.threads.Remove(ts); Save.threads.Add(ts); }`, called in DeliverNow when !silent and in Answer. MessengerApp: when the list is rebuilt while the phone is in hand, keep the highlight on the same threadId (look the old id up in the new rows and set walkIndex).",
+  "test": "PhoneTests: deliver to thread A after B: A is first; answer in B: B is first; an old save loads unchanged.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerModel.cs",
+   "Assets/Game/Runtime/Phone/MessengerApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "The save format stays, only the order in the list changes."
+ },
+ {
+  "id": "03-8",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MessengerModel.Fire:292 drops a message whose delivery.cancelOn is answered, but only when its time is up. TypingIn:113-124 and typingEdge in Tick look only at the delay, so the dots show for TypingSeconds and nothing follows. In today's data that is about 1 s for the message '?'.",
+  "fix": "Add `void Cancel(string msgId)`: walk Save.pending backwards and remove entries whose Message(..).delivery.cancelOn == msgId. Call it in Answer and in Expire right after the answer is stored. Keep the test in Fire for old saves.",
+  "test": "PhoneTests: answer while the '?' message is pending: TypingIn stays false and pending no longer holds it.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerModel.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "03-9",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "clockMinutes is moved at BenchWait:142, RideController:268 and :276, TaxiStand:42 only. PhoneController:252 ticks the messages with Time.deltaTime; the share model runs on play seconds (ShareApp:107, ShareSystem:83). BenchWait's header (lines 4-5) says that phone timers move with the clock and cites R-15; the right row is R-13.",
+  "fix": "Question: When the player skips hours (bench, passed stop, night taxi), what happens to waiting messages and to a rented scooter? (a) The skip counts for all: due messages arrive one after another in the seconds after the skip, reservations run out, the scooter is billed (recommended). (b) Only the scooter moves, messages wait for real play time. (c) Leave it. Build for (a): `GameClock.Skip(float minutes)` with an event, used at the 4 places; MessengerModel.Skip(sec) lowers delaySeconds but leaves at least 3 s plus 4 s per message in the queue; ShareModel ends reservations and adds the seconds to the ride. In every case correct the header of BenchWait.",
+  "test": "RailTests: bench skip of 60 min with a 200 s message pending: it arrives 3 s later, a 30 min reservation is gone.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameClock.cs",
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs",
+   "Assets/Game/Runtime/Phone/MessengerModel.cs",
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Runtime/Share/ShareModel.cs"
+  ],
+  "effort": "M",
+  "note": "Leads for 04-15 (billing); ask both as one question. A rest that skips to another time of day (13-2 / 13-20) needs the same Skip."
+ },
+ {
+  "id": "03-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MessengerApp.WalkScroll:161 moves the choice highlight whenever ChoicesShown, so the wheel cannot reach the history; WalkSelect:177 then always picks a reply, and CloseThread is reached only without an open question. TL-8 describes the in-hand controls and does not mention this.",
+  "fix": "Let walkIndex run from -1 to n while a question is open: 0..n-1 the replies, n = a 'Back to the list' row at the end of the reply sheet (WalkFocus returns backButton, WalkSelect calls CloseThread). At -1 no reply is highlighted, wheel up scrolls the history as today without a question, wheel down returns to reply 0 once the history is at its end.",
+  "test": "PhoneTests: with an open question three steps up move threadScroll, n steps down plus select close the thread, select at -1 does nothing.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "backButton exists in the header, so no new widget and no re-assembly."
+ },
+ {
+  "id": "03-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "PhoneController:255 calls OnPhoneState only on visible apps. Focus > Map > open the picker > switch to another app > lower the phone to the hand > map: MapApp.OnShow:184 leaves the picker open and :186 is not called again. In hand the picker takes no input.",
+  "fix": "MapApp.OnShow: `if (picker != null) picker.gameObject.SetActive(false);` first. OnHide the same.",
+  "test": "PhoneTests: the sequence above ends with the picker inactive.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "03-12",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "make_inputactions.py:46-48: PhoneScroll = wheel and d-pad, PhoneFocus = right mouse button and left trigger; no key for either. Since TL-8 Tab opens the phone in hand, where WalkInput needs PhoneScroll. Two ways out exist: Options 'Phone key: always focus', and binding Phone focus to a key. The proposed arrow binding in the Player map would break something else: WalkInput steps every frame for non-pad input (:314), and the rebinder would refuse the arrows for walking (C-34 names that reason).",
+  "fix": "PhoneFocus: add '<Keyboard>/v' as a second binding (V is free in the game; the hold works the same). PhoneController.WalkInput: read the arrows from the UI map instead of a new binding: `var k = Keyboard.current; if (k != null) { if (k.upArrowKey.wasPressedThisFrame) app.WalkScroll(1); else if (k.downArrowKey.wasPressedThisFrame) app.WalkScroll(-1); }`, but only while Move is not bound to the arrows. Enter already selects.",
+  "test": "PhoneTests with a virtual keyboard: arrow down moves the highlight by one per press, V held brings the phone up and releasing lowers it. MenuTests: the Phone focus row shows V.",
+  "rebake": false,
+  "files": [
+   "generator: Tools/game/make_inputactions.py",
+   "Assets/Game/Resources/GameControls.inputactions (generated)",
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "The row 'Phone focus (hold)' then rebinds V and the right button always stays, which also removes the case of 02-11. The ids in make_inputactions.py are made from map, action and path, so existing ids and saved overrides stay valid."
+ },
+ {
+  "id": "03-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MapApp.BusLine:371-382 uses IwBusTimetable.Terminus = termini_ja; iwatsuki_buses.json has no English names. MapApp:141 sets 14 units, PhoneStyle.MinText is 15. No UI capture shows the strip.",
+  "fix": "Tools/town_life/bus_timetable.py:63: add \"termini_en\": [\"Funai 1-chome\", \"Jionji Kannon\"], regenerate the JSON. IwBusTimetable: field termini_en, `TerminusEn(dir)` with fallback to termini_ja. MapApp: size 15; text 'Bus 16:32 Funai 1-chome  ·  16:16 Jionji Kannon'. The long form 'Next bus .. to .. · .. to ..' is about 416 units at size 15, the strip has 372; the short form is about 340.",
+  "test": "UiStressTest: new page phone_map_bus with a bus stop as destination at 15:00 on a weekday: no ellipsis. PhoneTests: the line contains no Japanese letter.",
+  "rebake": false,
+  "files": [
+   "generator: Tools/town_life/bus_timetable.py",
+   "Assets/Iwatsuki/Layout/iwatsuki_buses.json",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusTimetable.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch) for the text size, or set it in Init"
+  ],
+  "effort": "S",
+  "note": "Leads for 13-16. transit_textures.py keeps termini_ja for poles and blinds. If 13-8 lists one direction only, the long form fits."
+ },
+ {
+  "id": "03-14",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "C-52 keeps the Japanese labels of the map picture on purpose. They are painted into map_day / map_night (build_map.py:791 ff.), and MapApp.Tick:314 turns the whole picture heading-up in hand (Town life M1), so walking south shows them upside down. The list uses English names, the picture Japanese ones.",
+  "fix": "Question: How should place names appear on the phone map? (a) The 9 places get an upright English label over the picture, the painted Japanese names stay as decoration (recommended). (b) As (a), Japanese with English below. (c) Leave it. Build for (a): in MapApp.Init one TMP label per place (size 15, white on MapCardText box) under `content`, scale 1/z and rotation -rotator each Tick, hidden when closer than 40 units to another label.",
+  "test": "UiStressTest: phone_inhand_map with yaw 180: labels upright, no overlap.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs"
+  ],
+  "effort": "M",
+  "note": "The picture itself must not change (PLAN: map not touched). C-52 gets a new row if he picks (a) or (b)."
+ },
+ {
+  "id": "03-15",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "UiStressTest.cs:971 adds a text only when textInfo.characterCount > 0. The seven texts of 03-2 have characterCount 0, so 9 resolutions x 65+ pages reported 0 issues although they were gone.",
+  "fix": "In that branch: when a > 0.01, the text is not blank and characterCount == 0, add an issue of kind 'vanished' with the path, box height and font size (call tmp.ForceMeshUpdate() first, so a text that was just enabled is not reported).",
+  "test": "Run the stress test before 03-2: it must report exactly the seven texts; after 03-2: 0.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/UiStressTest.cs"
+  ],
+  "effort": "S",
+  "note": "Build this before 03-2, it proves that fix."
+ },
+ {
+  "id": "03-16",
+  "verdict": "needs_unity",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "PhoneController.Animate leans phoneRoot by up to leanMaxDegrees (1.5) x (1 - e) x HeadBobScale; PhoneUiBuilder:83 puts a RectMask2D on 'Screen', which clips with an axis-aligned rectangle. Geometry at 1080p: 680 px x sin 1.5 deg = 17.8 px. No capture shows a lean.",
+  "fix": "Unity check: UiStressTest page phone_inhand (scene Iwatsuki_Evening or the temporary UI scene), set PhoneController's private `lean` to +1.5 and -1.5 by reflection before the capture at 1920x1080, and look at the four screen edges: is a wedge of the screen cut, or does it stand out over the body? If yes, use the fix of 03-V1 (stencil Mask), which cures both.",
+  "test": "The two captures, kept as stress pages phone_inhand_lean_l / _r.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs",
+   "Assets/Game/Editor/UiStressTest.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "Together with 03-V1."
+ },
+ {
+  "id": "03-17",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GameAssembler.Phone.cs:77-78 assigns both pictures in every scene; MapApp.Init:163 shows one. PhoneImportRules.cs:60-68: Uncompressed, mipmaps; both PNGs are 3300 x 1260. RGB24 becomes 4 bytes per pixel on Direct3D 11: 3300 x 1260 x 4 x 1.33 = 22 MB each.",
+  "fix": "GameAssembler.Phone: `mapApp.mapDay = c.night ? null : ...; mapApp.mapNight = c.night ? ... : null;` and the check asks for the one that is needed. MapApp.Init: `mapImage.texture = night ? (mapNight ?? mapDay) : (mapDay ?? mapNight)` with Unity null tests. Correct the size in the import comment.",
+  "test": "Assembler check as above; PhoneTests that build the map with both pictures still pass.",
+  "rebake": false,
+  "files": [
+   "generator: Assets/Game/Editor/GameAssembler.Phone.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Editor/PhoneImportRules.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "Saves 22 MB per scene and nothing on disk. BC7 is not needed."
+ },
+ {
+  "id": "03-18",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "feed.json: 11 clips, all with media.type 'still'. FeedApp.Step returns without any reaction at the first and last clip. postedAgo is filled for each clip (2h, 12m ...) and only declared in PhoneData.cs:59, never read. PhoneClipRender exists and was never run.",
+  "fix": "Question: How far should Sukima go now? (a) Small: show postedAgo beside the handle and a short bounce at the end of the feed (recommended now, S, code only). (b) Also render 3-4 moving clips of the town with PhoneClipRender (M). (c) Leave it until the story clips exist.",
+  "test": "UiStressTest: phone_feed with the longest handle plus the time. PhoneTests: Step past the end keeps the index and starts the bounce.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/FeedApp.cs",
+   "Assets/Game/Editor/PhoneClipRender.cs (only b)",
+   "Assets/Game/Content/feed.json (only b)"
+  ],
+  "effort": "S",
+  "note": "Clip texts are story data and stay as they are."
+ },
+ {
+  "id": "03-19",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "places.json home: route point (30.04, 80.42) = lot_hiraya_reserved, note 'no building yet'. The picker lists it with the pin 'Home', and the taxi menu offers it first (TransitGameTests: ids[0] == home).",
+  "fix": "Question: 'Home' on the map and in the taxi leads to an empty lot. (a) Take it out of both until there is a house (recommended), (b) keep it, (c) put the house on the list of what to build next. Build for (a): `hidden` flag in places.json (PlaceDef), skipped by MapApp.BuildPicker and TaxiDirector's fixed list.",
+  "test": "TransitGameTests expects 6 rows with home first: change the counts (also 05-12).",
+  "rebake": false,
+  "files": [
+   "Tools/game/map/build_map.py",
+   "Assets/Game/Content/places.json",
+   "Assets/Game/Runtime/Phone/PhoneData.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs",
+   "Assets/Game/Editor/TransitGameTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same as the Home part of 13-19: ask once."
+ },
+ {
+  "id": "03-V1",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "New. The phone's screen has square corners that stick out over the rounded body: the body sprite ph_body has a corner radius of 56 (make_icons.py:147), the screen rectangle is inset by 12 (PhoneStyle.Bezel) and clipped by a square RectMask2D (PhoneUiBuilder.cs:81-83). A corner point at (12, 12) is 62.2 from the arc centre at (56, 56), 6 units outside the radius of 56. Visible in every phone picture, e.g. Captures/ui_stress/tx2/1920x1080/phone_feed.png: the black status bar and the dock cut the rim at all four corners.",
+  "fix": "PhoneUiBuilder: give 'Screen' an Image with a rounded sprite of radius 44 (new ph_screen in make_icons.py: rounded(128, 44, ...), border 48, import rule beside ph_body) and a UI Mask (showMaskGraphic true, colour ScreenBg) in place of RectMask2D; the inner lists keep their RectMask2D. This also ends the straight clipping while the phone leans (03-16). Keep 14 units of side padding for the clock and battery text in the status bar.",
+  "test": "Stress captures phone_list, phone_feed, phone_map and phone_inhand: rounded corners, no status text cut. Compare UI draw calls before and after (about +2).",
+  "rebake": false,
+  "files": [
+   "generator: Tools/game/clips/make_icons.py",
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs",
+   "Assets/Game/Editor/PhoneImportRules.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "Every phone text and icon under a stencil Mask gets a stencil material variant; check that the RectMask2D of the nested lists still clips."
+ }
+]

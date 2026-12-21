@@ -1,0 +1,265 @@
+[
+ {
+  "id": "01-1",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "RideController.cs:155 counts the pull-out with `t0 += Time.deltaTime` (PullOutSeconds = 14, RailLayout.cs:152) and asks for no mode. MenuController.LeaveToBlack (772-777) sets Loading and calls Unpause(), so time runs again under the card, and the title is loaded with SceneManager.LoadSceneAsync (882), not through GameSession. RailTravel.Go (20) refuses only on GameSession.IsLoading, then captures and sets the static pending save that the next SaveSystem.Start applies (SaveSystem.cs:112). So 'return to title' or 'load' inside the 14 s ends in the carriage. RideBack has the same hole through WaitUnpaused (350: unscaled time, checks only Paused). A load inside the same station scene is safe (OnRestored cleans up).",
+  "fix": "RailTravel.Go: after the IsLoading check return false when GameRoot.I.Mode is Loading or Menu. RideController: subscribe to GameRoot.ModeChanged; on Loading or Menu do StopAllCoroutines, holdAlpha = 0, Unlock, busy = false. Count PullOut and WaitUnpaused only while Mode is Playing or Scripted. All three Go callers must react to `false` (l.225 ignores it today, that is 06-10): with the new guard `false` gets more likely, so do both in one package.",
+  "test": "RailSmoke step: board, pause at about 5 s of the pull-out, return to title; after 20 s expect the title in the evening scene and no carriage load. Second step: the same with 'load slot' and expect the slot's scene.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RailTravel.cs",
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "Same files as 06-10: one builder. The normal ride's Go calls all run in Playing, so the guard does not stop them."
+ },
+ {
+  "id": "01-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": "11-4",
+  "evidence": "Interactable.Feedback (Interactable.cs:24-25) is raised by doors, drawers, switches, pickups, but no file in Assets subscribes to it; no AudioSource exists in Runtime/Interaction. Design/PhaseC gameplay.md:210 and 223 say the gameplay part adds no sounds. No HUMAN_TODO or HANDOVER row lists it as open; DECISIONS A21 covers only the Look Lab. AutoDoor raises nothing at all.",
+  "fix": "One listener component (e.g. InteractionAudio) that subscribes to Interactable.Feedback, picks a clip set by (type, what, optional material id on the object) and plays it from a small pool of positional 3D sources in the mixer group Foley/Props. Clips from the project's own synthesis tool (Tools/audio_synth), no ElevenLabs without Melvin's go (CLAUDE.md audio rule 5). AutoDoor raises open / close as well. Sound list and levels: take them from 11-4.",
+  "test": "GameplayTests: open, close, blocked, locked, take each start exactly one source. Audio render of the cafe route plus an AUDIO_LOG row.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/AutoDoor.cs",
+   "Assets/Game/Runtime/Interaction/InteractionAudio.cs (new)",
+   "Tools/audio_synth/ftf_synth.py",
+   "CREDITS.md",
+   "AUDIO_LOG.md",
+   "generator: Assets/Game/Editor/GameAssembler.cs (add the component)",
+   "scenes: the 9 generated scenes"
+  ],
+  "effort": "M",
+  "note": "11-4 leads (sound area). Do not build it twice."
+ },
+ {
+  "id": "01-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "DoorHinged.SetOpen sets open = value at once (82); Update undoes the step and sets moving = false on a player overlap (118-124); the prompt reads `open` (38), so a door that stopped at 20 degrees says 'Close' and never goes on. Only cafe_door_staff has swingBothWays. My geometry run (capsule 0.3 m, leaf width from cafe.json): staff-room leaf 0.83 m stops at 19 / 28 / 41 / 54 degrees with the player 0.5 / 0.6 / 0.8 / 1.0 m away and opens fully from 1.1 m; WC leaf 0.68 m opens fully from 1.0 m; back door 0.96 m from 1.3 m. The use distance is 2 m, so normal use hits it often. DoorSliding.cs:86 and Drawer.cs:58 have the same pattern.",
+  "fix": "In the overlap branch of DoorHinged, DoorSliding and Drawer: restore the previous angle AND the previous u / t, keep moving = true, raise 'blocked' only on the first blocked frame of a movement, and return. The leaf then goes on by itself as soon as the player steps back; pressing E while it waits reverses it (SetOpen already starts from the current angle). It still never pushes the player (RP R5.4). No timeout and no cafe.json change are needed.",
+  "test": "GameplayTests: the existing case 'stops at the player instead of pushing' must stay green; add: after it move the player 1.5 m back, step 1.5 s, expect 90 degrees and exactly one 'blocked'. Same for one sliding door and one drawer.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs",
+   "Assets/Game/Runtime/Interaction/DoorSliding.cs",
+   "Assets/Game/Runtime/Interaction/Drawer.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "If 01-2 / 11-4 adds sound: 'blocked' must be raised once per movement, not per frame."
+ },
+ {
+  "id": "01-4",
+  "verdict": "question",
+  "severity": 2,
+  "same_as": "13-2",
+  "evidence": "MenuController.NewGameRun (837-843) always loads the evening scene; GameRoot.cs:90 sets IwSceneKeys.Suppressed, so key N and IwSceneKeys.Load do nothing (IwSceneKeys.cs:46-48); every RailTravel caller keeps RailTravel.CurrentTime. So night and day exist only for the dev build and tests. DECISIONS R-23 declined switching by clock on purpose ('the time of day is the scene the player is in'). Design/TownLife/PLAYTEST.md section 4 tells the tester to 'load the night scene from the menu', which the menu cannot do.",
+  "fix": "If Melvin picks option 1: a helper GameScenes.TimeFor(clockMinutes) (suggestion: night from 18:40, since sunset is 18:31 and headlights come on 18:20-18:38 per IwTrafficSystem.cs:9, until 05:00; day until 16:30; evening between), used in RailTravel.Go for town and station keys and in the wake-up / load paths, plus one FR row that replaces the R-23 sentence. No live relighting: the scene changes only at a load that happens anyway. Station and train scenes have no day version: use evening there.",
+  "test": "RailSmoke: clock at 19:30, ride to the next station and back, expect the night scenes; save and load in night keeps night.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameScenes.cs",
+   "Assets/Game/Runtime/Rail/RailTravel.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "DECISIONS.md",
+   "Design/TownLife/PLAYTEST.md"
+  ],
+  "effort": "M",
+  "note": "QUESTION for Melvin: Should the town get dark when the game clock passes the evening? 1) Yes, at the next load (train ride, taxi, loading a save) the scene that fits the clock is used (recommended). 2) A start-time choice in New Game. 3) Leave it: always evening until the story needs night. Also the same subject as 07-5. 13-2 leads."
+ },
+ {
+  "id": "01-5",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "PlayerBike.Interact 143-144: `why = r.CanMount(this); if (why != null) { Raise(why); return; }` and nobody listens to Raise, so nothing happens on the screen while the prompt says 'Ride'. Same at 136-137 for CanPush. ShareSystem.MountLine (188-196) maps every other reason, including 'crouched' and 'phone up', to promptNoRoom = 'No room to get off' (bike.json:38), which is the text for getting off.",
+  "fix": "Before CanMount in PlayerBike.Interact and ShareSystem.Use call player.SetCrouched(false) (it returns false under a low ceiling). When a reason is left, show a line: GameHud.I.Toast in PlayerBike, Flash in ShareSystem. New strings in bike.json and the content class: promptNoRoomOn 'No room to get on', promptStandUp 'Stand up first'; MountLine maps 'crouched' to the second and its default to the first.",
+  "test": "RideTests: crouched in the open -> Interact mounts; crouched under a 1.2 m ceiling -> stays on foot and a toast text is set. ShareTests: MountLine('crouched') is not promptNoRoom.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/PlayerBike.cs",
+   "Assets/Game/Runtime/Share/ShareSystem.cs",
+   "Assets/Game/Runtime/Ride/RideProfile.cs (class BikeContent)",
+   "Assets/Game/Content/bike.json",
+   "Assets/Game/Editor/RideTests.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "01-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GamePlayer.cs:391 keeps the player on the ground with -1 m/s only; 394-396 set HorizontalSpeed to 0 whenever cc.isGrounded is false, and FtfHeadBob steps only above its minimum speed. The station stairs are ramp colliders of 29.3 and 29.6 degrees (StationBuilder.Deck: 6.4 / 11.4 and 7.5 / 13.2), so walking (1.5 m/s) needs about 0.85 m/s downward and sprinting (2.0 m/s) about 1.13 m/s. My step simulation: grounded share at sprint 0.50 / 0.33 / 0.20 / 0.12 at 30 / 60 / 120 / 240 fps, 1.00 at walking speed; with 2 m/s of ground stick 1.00 everywhere.",
+  "fix": "GamePlayer.Walk line 391: use verticalVelocity = -Mathf.Max(1f, speed * Mathf.Tan(cc.slopeLimit * Mathf.Deg2Rad)) instead of -1f while grounded. RideMove needs no change (it does not use isGrounded for its speed).",
+  "test": "Play check: scripted sprint down the platform stairs at targetFrameRate 30 and 144, count FtfHeadBob.Stepped over the 11.4 m (about 9 expected in both) and expect HorizontalSpeed > 1.5 in at least 95 % of the frames.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Player/GamePlayer.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "The bob maths and the walking speed stay unchanged (golden test Tools/unity/tests/step_event). Off a ledge the first falling frame starts at the stick speed (at most 2 m/s): harmless."
+ },
+ {
+  "id": "01-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "14-5",
+  "evidence": "SaveData.ClockLabel (Core/SaveData.cs:83-89), MenuTexts.ShortDate / LongDate (84-99), TaxiDirector.cs:664 and 791 and BusDirector.cs:322 build the date from the raw dayIndex. Nothing in the game raises dayIndex when clockMinutes passes 1440; IwCalendar.DayIndex already adds floor(minutes / 1440). So after midnight the time is right and the date is one day behind.",
+  "fix": "Add SaveData.DayNow => dayIndex + Mathf.FloorToInt(clockMinutes / 1440f) and use it in ClockLabel, ShortDate and LongDate; use IwCalendar.DayIndex in the three receipt calls. Do not normalise the clock itself (timetables and the ride code compare absolute minutes).",
+  "test": "MenuTests or GameplayTests: a save with dayIndex 0 and clockMinutes 1450 shows 00:10 and the next day's date in all three texts.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/SaveData.cs",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs",
+   "Assets/Game/Runtime/Transit/BusDirector.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "Also the same as 05-9 (receipt half). Suggest 01-7 leads because it names all five places."
+ },
+ {
+  "id": "01-8",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": "13-17",
+  "evidence": "GameState.PocketLimit = 6 (GameState.cs:17); RemoveItem (43) has no caller in the runtime code. Items that can be taken in the scenes a player reaches: Pasmo card, apron, back-door key, order slip, staff notice, taxi receipt = exactly 6, so nothing is refused today. The seventh (cafe_receipt) lies only in the night scene, which cannot be reached (01-4). 13-17's 'seven can already be taken' is therefore not true for the playable game.",
+  "fix": "If Melvin picks option 1: a flag `paper` (or `noSlot`) per item in items.json for the travel card and receipts; PocketsFull and the footer in PocketsView count only the others. Small and independent: show a toast when RecordTaxiPayment returns false.",
+  "test": "GameplayTests: with card + 2 receipts + 5 things the sixth thing is still taken, the seventh is refused with the toast.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Content/items.json",
+   "Assets/Game/Runtime/Core/GameState.cs",
+   "Assets/Game/Runtime/Interaction/PocketsView.cs",
+   "Assets/Game/Runtime/Interaction/PickupItem.cs"
+  ],
+  "effort": "S",
+  "note": "QUESTION for Melvin: What should happen when the six pockets are full? 1) Card and receipts do not count as a pocket (recommended). 2) The player can put things back from the pockets list. 3) A higher limit. Becomes a real fault the moment 01-4 or new story items arrive."
+ },
+ {
+  "id": "01-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "13-14",
+  "evidence": "BenchWait has no handler for SaveSystem.Restored. A load in the same scene (ApplyInPlace) teleports the player, but the CharacterController BenchWait switched off stays off, Update line 72 keeps forcing the crouch and the interactor stays off; it heals only when the player presses a move key (Stand). The prompt text is a constant with a fixed 'E' (22), wrong after a key change or on a pad.",
+  "fix": "BenchWait: subscribe in OnEnable / Start to SaveSystem.Instance.Restored (unsubscribe in OnDisable); handler when seated or busy: StopAllCoroutines, holdAlpha = 0, busy = false, controller.enabled = true, interactor.enabled = true, seated = null; leave the crouch flag as the save restored it. Build the prompt with GameInput.KeyLabel(GameInput.Interact).",
+  "test": "RailSmoke step: sit on the bench, load a slot of the same scene, expect the controller on, not crouched, position = the save's.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "01-9 can lead. Same file as 06-5 and 13-3: one builder for BenchWait.cs."
+ },
+ {
+  "id": "01-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Interactor.cs:122-134 needs 0.6 s of holding when holdToUse is set, but 161 builds the same text for tap and hold ('E  Unlock and ride'). A tap does nothing and says nothing. Affected objects: the locked own bike and the scooters that are not yet rented (GameAssembler.Share.cs:278, PlayerBike.cs:124); no cafe.json object uses it.",
+  "fix": "Interactor.UpdatePrompt: compute needHold once (the same expression as line 117) and build 'Hold E  ' + text when it is true; store the last needHold and rebuild the line when it changes (also when the accessibility option holdToPress changes).",
+  "test": "GameplayTests: prompt line of a holdToUse object starts with 'Hold '; with holdToPress on it does not. UiStressTest for the longest line.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactor.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same method as 04-14 and 02-6: one builder for Interactor.UpdatePrompt."
+ },
+ {
+  "id": "01-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GameRoot.OnApplicationFocus (177-181) raises FocusLost only in Mode Playing; ProjectSettings has runInBackground = 1. During Loading, Scripted or a fade the event is lost. MenuController.OnFocusLost (364) sets pausePending only in Playing as well, and FinishIntoPlay clears pausePending before it sets Playing. pauseOnFocusLoss is on by default (GameSettings.cs:61).",
+  "fix": "GameRoot.SetMode: when the new mode is Playing, raise FocusLost at the end (after ModeChanged) if Application.isPlaying && !Application.isFocused && !Application.isBatchMode && GameSettings.Current.pauseOnFocusLoss. MenuController.Update line 314 must also wait for the menu: `if (switching || stingPending || busy) pausePending = true;`, because today 315 clears pausePending first and OpenPause (911) then returns while busy, so the request would be lost during the fade-in.",
+  "test": "MenuTests: with a test hook for 'focused' = false, SetMode(Playing) from Loading leads to Paused within a few frames. By hand: alt-tab during the loading card.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameRoot.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "Fix extended: the finder's change in GameRoot alone is not enough (busy). Capture and render runs in the player under Xvfb may never have focus: keep it off for command-line tool runs (the same switch those runs already use), or every capture would open the pause menu."
+ },
+ {
+  "id": "01-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "SaveSystem.ReadInfo sets exists = header != null (226) and Migrate returns null for a newer version (166); SaveSlotInfo's detail text is then 'Empty' (43) and SavePicker.Choose asks before overwriting only when `exists` (97). CurrentVersion is 1, so today this needs a damaged file without a usable .bak; it becomes likely with the first version change.",
+  "fix": "SaveSlotInfo: add bool unreadable = file exists on disk but no header; detail text 'Cannot be read' (newer version: 'From a newer version'). SavePicker: ask before overwriting when exists || unreadable; on the load page show the row disabled.",
+  "test": "MenuTests: write garbage into slot 2 and version 99 into slot 3; expect unreadable, the text, and the confirm question on save.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs",
+   "Assets/Game/Runtime/Save/SavePicker.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "01-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "TransitCommon.BeginScripted(false) (32) sets Playing whenever the mode is Scripted, whoever started it. CarRideDirector already keeps its own flag tookScripted (359-376). Today nothing else runs Scripted during a taxi or bus fade in normal play (ShowDeathCard is called only by UiStressTest), so it bites with the first story scene.",
+  "fix": "Move the tookScripted flag into TransitCommon (set true only when BeginScripted(true) really changed Playing to Scripted; BeginScripted(false) acts only when it is set) and let CarRideDirector use it.",
+  "test": "TransitGameTests: Mode Scripted set by the test, then a taxi fade starts and ends -> still Scripted.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Transit/TransitCommon.cs",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs",
+   "Assets/Game/Editor/TransitGameTests.cs"
+  ],
+  "effort": "S",
+  "note": "Latent. Related to 05-10; same builder as the taxi / bus package."
+ },
+ {
+  "id": "01-14",
+  "verdict": "needs_unity",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "SaveSystem.DoAutosave (444-450) does everything in one frame: CaptureThumbnail (camera render, ReadPixels, EncodeToPNG), WriteAutosaveNow (parses auto_0, writes auto_1, writes auto_0) and object searches in Capture. The path is as described; how long it takes is not known, no measurement exists.",
+  "fix": "Only if the measurement shows more than 8 ms: spread it over frames in a coroutine (thumbnail with AsyncGPUReadback, PNG next frame), replace the auto_0 parse and rewrite by a file move, and write the files on a worker thread. The Capture itself stays in one frame so the save is consistent.",
+  "test": "UNITY CHECK: development player build, Iwatsuki_Evening, player standing on r122, call SaveSystem.RequestAutosave 10 times 20 s apart; Stopwatch around CaptureThumbnail, Capture, the auto_0 -> auto_1 step and WriteFile; print median and maximum of each. The file and JSON parts can be measured in this container; the render / read-back part only on Melvin's PC (Profiler, look for the spike at the 'saving' icon).",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs"
+  ],
+  "effort": "M",
+  "note": ""
+ },
+ {
+  "id": "01-15",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Only WriteFile has a try / catch. Capture, CaptureState, the Capturing and Restored listeners in the save ritual (SaveSystem.cs:531-549) and ApplyInPlace (568-593) are bare: one exception in any listener ends the coroutine with the screen black and the mode Scripted / Loading. The failure branch of GameSession.Run (78-82) resets no mode either.",
+  "fix": "SaveSystem: call each CaptureState / RestoreState object and each Capturing / Restored listener (GetInvocationList) in its own try / catch with Debug.LogException; in the ritual put the fade-in and the mode reset in a finally block; in GameSession.Run's failure branch go back to the title (or clear the fade and set Playing when the old scene is still there).",
+  "test": "GameplayTests: a Restored listener that throws -> the load still ends in Playing with the fade at 0, and the exception is in the log.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs",
+   "Assets/Game/Runtime/Save/GameSession.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "Severity 4 -> 3: this is a safety net, not a matter of taste. LogException keeps the fault visible for the log guard (see 15-3: tests must fail on it)."
+ }
+]
