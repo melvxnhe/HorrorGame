@@ -1,7 +1,8 @@
 // BenchWait.cs  -  "sit and wait" on a platform bench (Design/Train/BUILD_PROMPT.md R4, default "real-time waits plus a bench skip").
 // E on the bench: sit (the player moves to the nearer seat anchor, eye at the crouched height, walking off, looking free). While seated:
-// E = wait for the next train: fade out, the game clock jumps to 60 s before the next arrival on this platform's tracks, fade in
-// (DECISIONS R-15: the skip moves the shared game clock, so phone timers and the town clock move with it). Move or crouch = stand up.
+// E = wait for the next train: fade out, the game clock jumps to 60 s before the next arrival on the track the seat faces, fade in
+// (DECISIONS R-13, FR-10: the skip goes through GameState.SkipMinutes, so phone calls, messages and the town clock move with it).
+// Move = stand up. The prompt names the train E waits for; the phone, the pockets and the menus take the keys first, as everywhere.
 // After the last train it skips to the first train of the next day (review R1: no dead end at 東岩槻 after 00:24).
 using System.Collections;
 using UnityEngine;
@@ -17,12 +18,18 @@ namespace Game
 
         static BenchWait seated;
         bool busy, standCooldown;
-        bool ccWas;
         Interactor interactor;
-        const string SeatedPrompt = "E  Wait for the next train     Move  Stand up";
+        Transform seat;
+        SaveSystem hooked;
+        int[] tracks;                                    // of the seat, null = every track
+        // what E does now, looked up once a second (Plan)
+        double target = double.NaN; bool over; RailTimetable.Stop next;
+        float planT; int lineRun; bool lineWait; string line;
 
         public static bool AnySeated { get { return seated != null; } }
-        protected override string DefaultVerb { get { return "Sit"; } }
+        /// <summary>The prompt line of the seated player ("" while nobody sits), for the smoke run.</summary>
+        public static string SeatedLine { get { return seated != null && seated.line != null ? seated.line : ""; } }
+        protected override string DefaultVerb { get { return "Sit and wait"; } }
         public override bool CanInteract { get { return base.CanInteract && seated == null; } }
 
         public override void Interact(Interactor who)
@@ -36,10 +43,10 @@ namespace Game
             Raise("rest");
         }
 
-        void Sit(GamePlayer p, Transform seat)
+        void Sit(GamePlayer p, Transform at)
         {
-            seated = this;
-            var cc = p.Controller; ccWas = cc.enabled;
+            seated = this; seat = at;
+            var cc = p.Controller;
             Vector3 feet = seat.position; feet.y = RailLayout.PlatformTopY;      // seat anchors stand over the platform floor
             feet += seat.forward * 0.15f;                                         // knees in front of the seat edge
             p.Teleport(feet, seat.eulerAngles.y, 5f);
@@ -47,10 +54,29 @@ namespace Game
             p.SetCrouched(true, true);                                            // crouched eye 1.05 m ~ seated eye height
             if (interactor != null) interactor.enabled = false;
             standCooldown = true;
+            var st = RailStation.Current;
+            tracks = st != null ? TracksFor(st.Timetable, st.stationId, seat.position.z, seat.forward.z, transform.position.z) : null;
+            planT = 0f; line = null;
+            GameState.Reset += OnReset;
+            GameSettings.Changed += OnSettings;
+            hooked = SaveSystem.Instance;
+            if (hooked != null) hooked.Capturing += OnCapturing;
         }
+
+        /// <summary>Another game was put into this scene (pause menu, Load): the save places the player, so nobody sits here any more
+        /// (finding 01-9: he kept the switched-off controller and could not walk).</summary>
+        void OnReset() { StopAllCoroutines(); busy = false; holdAlpha = 0f; Stand(); }
+
+        /// <summary>A save made on the bench loads as a standing player, not as one who crouches in front of it.</summary>
+        static void OnCapturing(SaveData d) { d.crouched = false; }
+        void OnSettings() { line = null; }                                        // another key label
 
         void Stand()
         {
+            GameState.Reset -= OnReset;
+            GameSettings.Changed -= OnSettings;
+            if (hooked != null) hooked.Capturing -= OnCapturing;
+            hooked = null;
             var p = InteractionUtil.Player();
             if (p != null)
             {
@@ -68,13 +94,52 @@ namespace Game
             var r = GameRoot.I;
             if (r != null && !r.Live) return;
             var p = InteractionUtil.Player();
-            if (p == null) { seated = null; return; }
+            if (p == null) { Stand(); return; }
             if (!p.Crouched) p.SetCrouched(true, true);                          // the crouch toggle would stand the camera up: keep seated
-            if (GameHud.I != null) GameHud.I.SetTarget(false, SeatedPrompt);
             GameInput.Ensure();
+            planT -= Time.deltaTime;
+            if (planT <= 0f || line == null) { planT = 1f; Plan(); }
+            bool act = r == null || r.InteractAllowed;                            // phone, pockets, a note, a menu: E belongs to them
+            if (GameHud.I != null) GameHud.I.SetTarget(false, act ? line : null);
             if (standCooldown) { standCooldown = false; return; }                 // the E press that sat down is not also a wait
-            if (GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) { Stand(); return; }
-            if (GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame()) StartCoroutine(Wait());
+            if ((r == null || r.MoveAllowed) && GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) { Stand(); return; }
+            if (act && !GameRoot.InputConsumedThisFrame && GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame()) StartCoroutine(Wait());
+        }
+
+        /// <summary>Looks up the train E waits for and writes the prompt when it changed.</summary>
+        void Plan()
+        {
+            var st = RailStation.Current;
+            next = default(RailTimetable.Stop); target = double.NaN; over = false;
+            if (st != null) target = SkipTarget(st.Timetable, st.stationId, tracks, RailStation.Now, leadSeconds, minSkip, out over, out next);
+            int run = next.valid ? next.run : -1; bool wait = !double.IsNaN(target);
+            if (line != null && run == lineRun && wait == lineWait) return;
+            lineRun = run; lineWait = wait;
+            line = PromptLine(wait, over, next.valid ? RailNames.DestEn(next.dest) : null, GameInput.KeyLabel(GameInput.Interact));
+        }
+
+        /// <summary>The seated prompt: E names the train it waits for (finding 06-17: the bench said "Sit" and the skip no direction).</summary>
+        public static string PromptLine(bool canWait, bool serviceOver, string dest, string key)
+        {
+            const string stand = "Move  Stand up";
+            if (dest == null) return stand;
+            if (!canWait) return "The train to " + dest + " is due soon     " + stand;
+            return key + "  Wait for the " + (serviceOver ? "first" : "next") + " train to " + dest + "     " + stand;
+        }
+
+        /// <summary>The tracks a seat waits for: the one it faces, when trains stop there; else those of its platform (a seat of the
+        /// Iwatsuki island looks at track 2, which has none). Finding 06-8: back-to-back seats skipped to a train in the other direction.</summary>
+        public static int[] TracksFor(RailTimetable tt, string station, float seatZ, float forwardZ, float benchZ)
+        {
+            var near = RailStation.PlatformTracksAt(station, benchZ);
+            if (tt != null)
+                foreach (int t in near)
+                {
+                    if ((RailStation.TrackZOf(station, t) - seatZ) * forwardZ <= 0f) continue;
+                    for (int i = 0; i < tt.Runs.Count; i++)
+                        if (RailStation.TrackOfRunAt(station, tt.Runs[i]) == t && tt.At(i, station).valid) return new[] { t };
+                }
+            return near.Length > 0 ? near : null;
         }
 
         void OnDisable() { if (seated == this) Stand(); }
@@ -122,29 +187,28 @@ namespace Game
             if (f != null) f.Alpha = Mathf.Max(f.Alpha, holdAlpha);
         }
 
-        static bool Paused { get { var g = GameRoot.I; return g != null && g.Mode == GameMode.Paused; } }
-
         IEnumerator Wait()
         {
+            Plan();                                                               // for this very second
             var st = RailStation.Current; if (st == null) yield break;
-            double now = RailStation.Now; bool over; RailTimetable.Stop next;
-            var tracks = RailStation.PlatformTracksAt(st.stationId, transform.position.z);
-            double target = SkipTarget(st.Timetable, st.stationId, tracks.Length > 0 ? tracks : null, now, leadSeconds, minSkip, out over, out next);
             if (double.IsNaN(target))
             {
-                if (GameHud.I != null) GameHud.I.Toast("The next train is due soon.");
+                if (GameHud.I != null) GameHud.I.Toast(next.valid ? "The next train is due soon." : "No train stops here.");
                 yield break;
             }
             busy = true;
-            for (float t = 0f; t < fadeOut; ) { if (!Paused) t += Time.unscaledDeltaTime; holdAlpha = Mathf.Clamp01(t / fadeOut); yield return null; }
+            var r = GameRoot.I;
+            if (r != null) r.SetMode(GameMode.Scripted);                           // no phone, no save and no pause menu inside the skip
+            for (float t = 0f; t < fadeOut; ) { if (RailTravel.InPlay) t += Time.unscaledDeltaTime; holdAlpha = Mathf.Clamp01(t / fadeOut); yield return null; }
             holdAlpha = 1f;
-            float minutes = (float)((target - now) / 60.0);
-            GameState.Data.clockMinutes += minutes;                                // keeps the day count (minutes may exceed 1440)
+            float minutes = Mathf.Max(0f, (float)((target - RailStation.Now) / 60.0));
+            GameState.SkipMinutes(minutes);                                        // keeps the day count (minutes may exceed 1440)
             RailHooks.RaiseWaitedOnBench(st.stationId, minutes);
-            for (float t = 0f; t < hold; ) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
-            for (float t = 0f; t < fadeIn; ) { if (!Paused) t += Mathf.Min(Time.unscaledDeltaTime, 0.1f); holdAlpha = 1f - t / fadeIn; yield return null; }
+            for (float t = 0f; t < hold; ) { if (RailTravel.InPlay) t += Time.unscaledDeltaTime; yield return null; }
+            for (float t = 0f; t < fadeIn; ) { if (RailTravel.InPlay) t += Mathf.Min(Time.unscaledDeltaTime, 0.1f); holdAlpha = 1f - t / fadeIn; yield return null; }
             holdAlpha = 0f;
-            busy = false;
+            busy = false; planT = 0f;
+            if (r != null && r.Mode == GameMode.Scripted) r.SetMode(GameMode.Playing);
             if (GameHud.I != null)
             {
                 int track = RailStation.TrackOfRunAt(st.stationId, st.Timetable.Runs[next.run]);

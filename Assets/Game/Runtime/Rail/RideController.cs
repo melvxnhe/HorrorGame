@@ -1,10 +1,10 @@
 // RideController.cs  -  the ride in three phases (Design/Train/BUILD_PROMPT.md R5, "The ride (three phases)").
 //   station scene, pull-out   PlatformTrain.Departing with the player inside a car -> the player is parented to the car with walking
 //                             paused (looking stays free), the train leaves; after RailLayout.PullOutSeconds the carriage scene loads.
-//   carriage scene, cruise    a still car at the origin; scenery strips slide past at the speed of the run (accelerate, run at VMax,
-//                             brake for the next stop: v = min(Accel t, VMax, Brake t_left) on the clock), cabin sound follows
-//                             the speed, LCD and subtitles show the next stop. Free walking. RailLayout.PullInSeconds before the
-//                             timetabled arrival the destination station loads.
+//   carriage scene, cruise    a still car at the origin; scenery strips slide past at the speed of the run (RailLayout.CruiseSpeed on
+//                             the clock: accelerate, run at the speed that covers the leg's km in the timetable's time, brake for the
+//                             next stop), cabin sound follows the speed, LCD and subtitles show the next stop. Free walking.
+//                             RailLayout.PullInSeconds before the timetabled arrival the destination station loads.
 //   destination, pull-in      the run's PlatformTrain is shown already braking (ArriveWithPlayer), the player is put back at the
 //                             same place in the same car, walking paused until the doors open.
 // Stops that are not built (Shichiri west of Iwatsuki, Toyoharu east of Higashi-Iwatsuki): at the end of the cruise a card says the
@@ -12,10 +12,12 @@
 // (DECISIONS R-10). The card fare counts both legs (IcCard rideKm, R-5).
 // The ride state lives in the save (GameState.Data.rail: rideStage, rideFrom, rideTo, rideRun, rideDir, rideCar, rideLocal, rideYaw),
 // so every scene switch is a RailTravel load and a load in the carriage without a ride falls back to the Iwatsuki platform.
+// A save load or the way to the title ends the ride (OnMode, finding 01-1): the routines stop with the first frame of the menu's fade.
 // Announcements are text only (Japanese + English subtitles; voices wait for Melvin, ElevenLabs rule); no story content.
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Game
 {
@@ -36,37 +38,65 @@ namespace Game
         RailTimetable tt;
         GamePlayer player;
         Interactor interactor;
-        bool busy;
+        bool busy, dropped;                         // dropped: a menu load took over; the routines are stopped, the player still sits in the car
         AudioSource roll, motor;
         float clackDist, secondClackIn = -1f;
-        float holdAlpha;                            // black held over the scene fade while a card shows (LateUpdate, after FtfRigSwitcher)
+        Image card;                                 // the black behind a card's text (RideBack)
         SaveSystem hookedSave;
+        GameRoot hookedRoot;
 
         void Awake() { I = this; }
-        void OnDestroy() { if (I == this) I = null; Riding = false; if (hookedSave != null) hookedSave.Restored -= OnRestored; }
+        void OnDestroy()
+        {
+            if (I == this) I = null; Riding = false;
+            if (hookedSave != null) hookedSave.Restored -= OnRestored;
+            if (hookedRoot != null) hookedRoot.ModeChanged -= OnMode;
+        }
         void OnEnable() { PlatformTrain.Departing += OnDeparting; }
         void OnDisable() { PlatformTrain.Departing -= OnDeparting; }
 
-        static bool Paused { get { var g = GameRoot.I; return g != null && g.Mode == GameMode.Paused; } }
-
-        void LateUpdate()
+        /// <summary>The menu loads a save or the title: nothing of the ride may count on or ask for a scene any more. The player stays in
+        /// the car until the scene is replaced or the save is applied (OnRestored), or he would drop out of a moving train during the fade.</summary>
+        void OnMode(GameMode prev, GameMode next)
         {
-            if (holdAlpha <= 0f) return;
-            var g = GameRoot.I;
-            var f = g != null && g.switcher != null ? g.switcher.fade : null;
-            if (f != null) f.Alpha = Mathf.Max(f.Alpha, holdAlpha);
+            if (next == GameMode.Loading || next == GameMode.Menu) { if (busy) { StopAllCoroutines(); dropped = true; } }
+            else if (next == GameMode.Playing && dropped)
+            {   // back in play without a new scene or save (the load failed)
+                if (role == Role.Carriage) Fallback("a load during the ride failed"); else EndRide("a load during the ride failed");
+            }
         }
 
         /// <summary>A save loaded into this same scene while a ride runs (pause menu -> Load): drop the ride, free the player (review R1 code #5).</summary>
         void OnRestored(SaveData d)
         {
             if (!busy || Time.timeSinceLevelLoad < 1f) return;            // the travel save that started this scene
+            EndRide("a save was loaded during the ride");
+        }
+
+        void EndRide(string why)
+        {
             StopAllCoroutines();
-            holdAlpha = 0f;
+            dropped = false;
+            Card(0f);
             if (Riding) Unlock();
             SceneryStrip.SetSpeedAll(0f);
             busy = false;
-            Debug.Log("RideController: a save was loaded during the ride - ride dropped");
+            Debug.Log("RideController: " + why + " - ride dropped");
+        }
+
+        /// <summary>Black over the world and the HUD but under the subtitles (order 20) and the menus. The fade of the rig switcher cannot do
+        /// this: it is IMGUI, drawn over every canvas, so the card's text was never seen.</summary>
+        void Card(float alpha)
+        {
+            if (card == null)
+            {
+                if (alpha <= 0f) return;
+                var go = new GameObject("RideCard"); go.transform.SetParent(transform, false);
+                var cv = go.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 15;
+                card = go.AddComponent<Image>(); card.raycastTarget = false;      // on the canvas object itself: always the full screen
+            }
+            card.color = new Color(0f, 0f, 0f, alpha);
+            card.enabled = alpha > 0f;
         }
 
         RailTimetable TT
@@ -84,8 +114,11 @@ namespace Game
         {
             hookedSave = SaveSystem.Instance;
             if (hookedSave != null) hookedSave.Restored += OnRestored;
+            hookedRoot = GameRoot.I;
+            if (hookedRoot != null) hookedRoot.ModeChanged += OnMode;
             yield return null;                                   // after SaveSystem.Start applied the travel save
             yield return null;
+            while (hookedRoot != null && hookedRoot.Mode == GameMode.Loading) yield return null;   // the menu applies another save first: the state still is the old game's
             var r = IcCard.Rail;
             if (role == Role.Carriage)
             {
@@ -152,19 +185,42 @@ namespace Game
             Say("この電車は、" + RailNames.TypeAnnounceJa(type) + "、" + RailNames.DestJa(dest) + "行きです。次は、" + RailNames.Get(to).ja + "です。",
                 "This is the " + RailNames.TypeEn(type) + " train bound for " + RailNames.DestEn(dest) + ". The next station is " + RailNames.Get(to).en + ".", 7f);
             float t0 = 0f;
-            while (t0 < RailLayout.PullOutSeconds) { t0 += Time.deltaTime; yield return null; }     // game time: stops under the pause menu
-            var p = Player;
-            Vector3 local = p != null && carT != null ? carT.InverseTransformPoint(p.transform.position) : lp;
-            float yaw = p != null && carT != null ? Mathf.DeltaAngle(carT.eulerAngles.y, p.Yaw) : ly;
+            while (t0 < RailLayout.PullOutSeconds) { if (RailTravel.InPlay) t0 += Time.deltaTime; yield return null; }     // game time: stops under the pause menu
             // load while still locked to the car: the scene is replaced anyway, and the player must not drop out of a moving train
             // during the fade (review R1 code #10)
-            bool went = RailTravel.Go(GameScenes.Train(RailTravel.CurrentTime), "", d =>
+            yield return Travel(() => RailTravel.Go(GameScenes.Train(RailTravel.TimeIn()), "", d =>
             {
                 d.rail.rideStage = "cruise"; d.rail.rideFrom = from; d.rail.rideTo = to; d.rail.rideRun = run; d.rail.rideDir = dir;
-                d.rail.rideCar = carIdx; d.rail.rideLocal = local; d.rail.rideYaw = yaw;
-            });
-            if (!went) { Unlock(); Recover("the carriage could not be loaded"); }
+                d.rail.rideCar = carIdx; d.rail.rideLocal = lp; d.rail.rideYaw = ly;
+                Place(d, carT);
+            }), () => Recover("the carriage could not be loaded"));
         }
+
+        /// <summary>Asks for the next scene until it is taken. A refusal is normal in the frame the pause menu opens; after
+        /// <see cref="RefusedSeconds"/> of play without a scene <paramref name="failed"/> runs, so that nobody stays in a train for good
+        /// (finding 06-10). A load by the menu stops the caller (OnMode).</summary>
+        public static IEnumerator Travel(System.Func<bool> go, System.Action failed)
+        {
+            float t = 0f;
+            while (!go())
+            {
+                if (RailTravel.InPlay) t += Time.unscaledDeltaTime;
+                if (t > RefusedSeconds || SaveSystem.Instance == null) { failed(); yield break; }
+                yield return null;
+            }
+        }
+        public const float RefusedSeconds = 5f;
+
+        /// <summary>Where the player stands in the car, for the next scene. Someone who sits gets up into the aisle: the next car has no
+        /// seat to sit on, and a standing capsule does not fit into a bench (finding 06-5; TrainSeat clears the crouch).</summary>
+        void Place(SaveData d, Transform carT)
+        {
+            var p = Player; if (p == null || carT == null) return;
+            var l = carT.InverseTransformPoint(p.transform.position);
+            if (TrainSeat.AnySeated) l.z = Mathf.Clamp(l.z, -AisleHalf, AisleHalf);
+            d.rail.rideLocal = l; d.rail.rideYaw = Mathf.DeltaAngle(carT.eulerAngles.y, p.Yaw);
+        }
+        const float AisleHalf = 0.45f;
 
         // ------------------------------------------------------------------ cruise (carriage)
 
@@ -187,6 +243,7 @@ namespace Game
             double tDep = dep.dep, tArr = arr.arr;
             if (tArr <= tDep) tArr = tDep + 180.0;
             double cruiseEnd = tArr - RailLayout.PullInSeconds;
+            float top = RailLayout.CruiseTop(RailNames.Km(r.rideFrom, r.rideTo) * 1000f, (float)(tArr - tDep));
             float sign = r.rideDir == 0 ? 1f : -1f;                       // the car's +x is east; westbound runs move -x
             var nextSt = RailNames.Get(r.rideTo);
             int side = RailStation.PlatformSideOf(r.rideTo, RailTimetable.TrackOf(r.rideTo, r.rideDir));
@@ -198,11 +255,10 @@ namespace Game
             while (true)
             {
                 double now = RailStation.Now;
-                double since = now - tDep, left = tArr - now;
-                // speed on the clock: accelerate, run at VMax, brake at RailLayout.Brake into the stop
-                float v = (float)System.Math.Max(0.0, System.Math.Min(System.Math.Min(RailLayout.Accel * since, RailLayout.VMax), RailLayout.Brake * left));
+                double left = tArr - now;
+                float v = RailLayout.CruiseSpeed(now - tDep, left, top);
                 SceneryStrip.SetSpeedAll(v * sign);
-                CabinSound(v);
+                CabinSound(v, v < top - 0.05f);
                 lcdT -= Time.deltaTime;
                 if (lcdT <= 0f) { lcdT = lcdSwapSeconds; lcdPhase = (lcdPhase + 1) % 3; Lcd(lcdPhase, nextSt, doorsRight, left < 60); }
                 if (!announced && now >= cruiseEnd - 20.0)
@@ -216,23 +272,18 @@ namespace Game
                 yield return null;
             }
             r.rideKm += RailNames.Km(r.rideFrom, r.rideTo);
-            var pl = Player;
-            Vector3 lp = pl != null && car != null ? car.InverseTransformPoint(pl.transform.position) : r.rideLocal;
-            float ly = pl != null && car != null ? Mathf.DeltaAngle(car.eulerAngles.y, pl.Yaw) : r.rideYaw;
             if (RailNames.IsBuilt(r.rideTo))
             {
                 string to = r.rideTo;
-                RailTravel.Go(GameScenes.Station(to, RailTravel.CurrentTime), "", d =>
-                {
-                    d.rail.rideStage = "pullin"; d.rail.rideLocal = lp; d.rail.rideYaw = ly;
-                });
+                yield return Travel(() => RailTravel.Go(GameScenes.Station(to, RailTravel.TimeIn()), "", d => { d.rail.rideStage = "pullin"; Place(d, car); }),
+                                    () => Fallback("the station could not be loaded"));
                 yield break;
             }
-            yield return StartCoroutine(RideBack(lp, ly));
+            yield return RideBack();
         }
 
         /// <summary>Unbuilt stop: a card, the clock moves to the next train back, the player pulls into the station they came from (R-10).</summary>
-        IEnumerator RideBack(Vector3 lp, float ly)
+        IEnumerator RideBack()
         {
             var r = IcCard.Rail;
             var tt0 = TT;
@@ -248,39 +299,38 @@ namespace Game
                 if (sBack.arr < bestArr) { bestArr = sBack.arr; best = i; }
             }
             var name = RailNames.Get(at);
-            for (float t = 0f; t < 0.8f; ) { if (!Paused) t += Time.unscaledDeltaTime; holdAlpha = Mathf.Clamp01(t / 0.8f); yield return null; }
-            holdAlpha = 1f;
+            while (!RailTravel.InPlay) yield return null;                    // the pause menu opened in this very frame
+            if (hookedRoot != null) hookedRoot.SetMode(GameMode.Scripted);   // the card: no walking, no phone, no pause menu for these seconds
+            for (float t = 0f; t < 0.8f; ) { t += Time.unscaledDeltaTime; Card(Mathf.Clamp01(t / 0.8f)); yield return null; }
             if (best < 0)
             {
                 // no train back tonight: the card is settled for the km ridden and a taxi takes the player to Iwatsuki (review R1 #1/#12)
                 int taxi = TaxiStand.FareFor(RailNames.Km(at, RailNames.Iwatsuki));
-                Say(name.ja + "で降りましたが、戻りの電車はもうありません。タクシーで岩槻駅へ戻りました。",
-                    "You got off at " + name.en + ". There are no more trains back tonight, so you took a taxi to Iwatsuki Station (" + IcCard.Yen(taxi).Replace("円", " yen") + ").", 6f);
-                yield return WaitUnpaused(4f);
+                yield return ShowCard(name.ja + "で降りましたが、戻りの電車はもうありません。タクシーで岩槻駅へ戻りました。",
+                    "You got off at " + name.en + ". There are no more trains back tonight, so you took a taxi to Iwatsuki Station (" + IcCard.Yen(taxi).Replace("円", " yen") + ").");
                 IcCard.SettleWithoutGate();
                 r.rideStage = ""; r.rideFrom = ""; r.rideTo = "";
-                var rs = r;
-                string townBack = string.IsNullOrEmpty(rs.townTime) ? RailTravel.CurrentTime : rs.townTime;
-                bool wentTaxi = RailTravel.Go(GameScenes.Town(townBack), "fromstation", d =>
-                {
-                    d.rail.rideStage = ""; d.rail.townTime = "";
-                    d.rail.cash = Mathf.Max(0, d.rail.cash - taxi);
-                    d.clockMinutes += TaxiStand.MinutesFor(RailNames.Km(at, RailNames.Iwatsuki));
-                });
-                if (!wentTaxi) { holdAlpha = 0f; busy = false; }                 // never leave the screen black (review R2 #2)
+                float drive = TaxiStand.MinutesFor(RailNames.Km(at, RailNames.Iwatsuki));
+                yield return Travel(() => RailTravel.Go(GameScenes.Town(RailTravel.TimeIn(drive)), "fromstation", d => d.rail.cash = Mathf.Max(0, d.rail.cash - taxi), drive),
+                                    () => Fallback("the town could not be loaded"));
                 yield break;
             }
-            Say(name.ja + "で降りて、戻りの電車に乗りました。", "You got off at " + name.en + " and took the next train back.", 4f);
-            yield return WaitUnpaused(3f);
-            double now = RailStation.Now, target = bestArr - RailLayout.PullInSeconds;   // holdAlpha stays 1 until the scene is replaced
-            if (target > now) GameState.Data.clockMinutes += (float)((target - now) / 60.0);
+            yield return ShowCard(name.ja + "で降りて、戻りの電車に乗りました。", "You got off at " + name.en + " and took the next train back.");
             r.rideKm += RailNames.Km(at, back);
-            bool went = RailTravel.Go(GameScenes.Station(back, RailTravel.CurrentTime), "", d =>
+            float wait = Mathf.Max(0f, (float)((bestArr - RailLayout.PullInSeconds - RailStation.Now) / 60.0));   // the card stays black until the scene is replaced
+            yield return Travel(() => RailTravel.Go(GameScenes.Station(back, RailTravel.TimeIn(wait)), "", d =>
             {
                 d.rail.rideStage = "pullin"; d.rail.rideFrom = at; d.rail.rideTo = back; d.rail.rideRun = best; d.rail.rideDir = dirBack;
-                d.rail.rideLocal = lp; d.rail.rideYaw = ly; d.rail.rideKm = r.rideKm;
-            });
-            if (!went) { holdAlpha = 0f; busy = false; }
+                Place(d, car);
+            }, wait), () => Fallback("the station could not be loaded"));
+        }
+
+        /// <summary>One line on the black card, long enough to read it (about 15 characters a second).</summary>
+        static IEnumerator ShowCard(string ja, string en)
+        {
+            float seconds = Mathf.Clamp(1f + en.Length / 15f, 3f, 10f);
+            Say(ja, en, seconds + 1f);                                       // still there while the scene fades out
+            for (float t = 0f; t < seconds; ) { if (RailTravel.InPlay) t += Time.unscaledDeltaTime; yield return null; }
         }
 
         // ------------------------------------------------------------------ pull-in (destination station)
@@ -334,7 +384,6 @@ namespace Game
         void Recover(string why)
         {
             Debug.LogWarning("RideController: " + why + " - player put on the platform");
-            holdAlpha = 0f;
             if (Riding) Unlock();
             var r = IcCard.Rail; r.rideStage = ""; r.rideFrom = ""; r.rideTo = "";
             busy = false;
@@ -347,18 +396,22 @@ namespace Game
             else if (st == null) Fallback(why);
         }
 
-        IEnumerator WaitUnpaused(float seconds)
-        {
-            for (float t = 0f; t < seconds; ) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
-        }
-
         // ------------------------------------------------------------------ helpers
 
         void Fallback(string why)
         {
             Debug.LogWarning("RideController: " + why + " - back to the Iwatsuki platform");
             var r = IcCard.Rail; r.rideStage = "";
-            RailTravel.Go(GameScenes.Station(RailNames.Iwatsuki, RailTravel.CurrentTime), "p1");
+            Card(0f);
+            SceneryStrip.SetSpeedAll(0f);
+            if (hookedRoot != null && hookedRoot.Mode == GameMode.Scripted) hookedRoot.SetMode(GameMode.Playing);   // never leave the screen black (review R2 #2)
+            dropped = false; busy = true;
+            StartCoroutine(BackToPlatform());
+        }
+
+        IEnumerator BackToPlatform()
+        {
+            while (!RailTravel.Go(GameScenes.Station(RailNames.Iwatsuki, RailTravel.TimeIn()), "p1")) yield return new WaitForSecondsRealtime(0.5f);
         }
 
         static void Say(string ja, string en, float seconds) { if (RailSubtitle.I != null) RailSubtitle.I.Show(ja, en, seconds); }
@@ -374,15 +427,30 @@ namespace Game
         void StartSounds()
         {
             if (RailSounds.I == null || car == null) return;
-            roll = RailSounds.I.Loop("cabin_roll", car, RailGroup.Positional, 6f);
-            motor = RailSounds.I.Loop("cabin_motor", car, RailGroup.Positional, 6f);
+            // 2D beds around the player (SOUNDS.md "2D room bed"): as points in the middle of the car they stood 80 degrees to one side of a
+            // bench, in one ear (finding 11-6)
+            roll = RailSounds.I.Loop("cabin_roll", car, RailGroup.Positional, 6f, 0f);
+            motor = RailSounds.I.Loop("cabin_motor", car, RailGroup.Positional, 6f, 0f);
         }
 
-        void CabinSound(float v)
+        // cabin_roll plays as a full stereo file now, without the loss of the point source: 0.63 (-4 dB) keeps it at about -24 LUFS, reached
+        // at the usual running speed of the line and not above it. cabin_motor is mono: 0.7 takes the +3 dB of a mono file in 2D off again. The
+        // motor works while the train speeds up or brakes and only hums between.
+        const float RollGain = 0.63f, RollFullSpeed = 15f, MotorGain = 0.7f, MotorIdle = 0.35f;
+
+        /// <summary>Volume of the rolling bed at a speed (before the clip gain).</summary>
+        public static float RollVolume(float v) { return RollGain * Mathf.Lerp(0.05f, 1f, v / RollFullSpeed); }
+
+        void CabinSound(float v, bool working)
         {
             float k = Mathf.Clamp01(v / RailLayout.VMax);
-            if (roll != null) { roll.volume = Mathf.Lerp(0.05f, 1f, k) * RailSounds.I.GainOf("cabin_roll"); roll.pitch = Mathf.Lerp(0.7f, 1.1f, k); }
-            if (motor != null) { motor.volume = (v < 0.3f ? 0f : Mathf.Lerp(0.2f, 0.7f, k)) * RailSounds.I.GainOf("cabin_motor"); motor.pitch = Mathf.Lerp(0.35f, 1.5f, k); }
+            if (roll != null) { roll.volume = RollVolume(v) * RailSounds.I.GainOf("cabin_roll"); roll.pitch = Mathf.Lerp(0.7f, 1.1f, k); }
+            if (motor != null)
+            {
+                float want = v < 0.3f ? 0f : MotorGain * Mathf.Lerp(0.2f, 0.7f, k) * (working ? 1f : MotorIdle);
+                motor.volume = Mathf.MoveTowards(motor.volume, want * RailSounds.I.GainOf("cabin_motor"), 1.5f * Time.deltaTime);
+                motor.pitch = Mathf.Lerp(0.35f, 1.5f, k);
+            }
             clackDist += v * Time.deltaTime;
             if (clackDist >= 25f && RailSounds.I != null && car != null)       // a rail joint every 25 m: two bogie hits
             {

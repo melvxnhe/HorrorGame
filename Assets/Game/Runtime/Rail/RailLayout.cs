@@ -154,5 +154,17 @@ namespace Game
         public const float Accel = 0.611f;             // m/s^2 (IwTrainPlan; 60000 series 2.2 km/h/s)
         public const float Brake = 0.75f;              // m/s^2 service brake used for the stop
         public const float VMax = 22.2f;               // m/s (80 km/h between Iwatsuki and the neighbours)
+        /// <summary>Running speed that covers a leg of <paramref name="metres"/> in <paramref name="seconds"/> with Accel out of the stop and
+        /// Brake into the next one (v T - v^2 (1/2a + 1/2b) = d): 15.3 m/s for the 2.4 km to 東岩槻 in 3 minutes. VMax when the time is too short.</summary>
+        public static float CruiseTop(float metres, float seconds)
+        {
+            float k = 0.5f / Accel + 0.5f / Brake, disc = seconds * seconds - 4f * k * metres;
+            return disc <= 0f ? VMax : Mathf.Clamp((seconds - Mathf.Sqrt(disc)) / (2f * k), 3f, VMax);
+        }
+        /// <summary>Speed (m/s) on the clock: <paramref name="since"/> seconds after leaving, <paramref name="left"/> seconds before the stop.</summary>
+        public static float CruiseSpeed(double since, double left, float top)
+        {
+            return (float)System.Math.Max(0.0, System.Math.Min(System.Math.Min(Accel * since, top), Brake * left));
+        }
     }
 }

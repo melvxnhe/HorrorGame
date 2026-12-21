@@ -33,16 +33,12 @@ namespace Game
         {
             if (RailTravel.Busy) return;
             if (IcCard.Cash < Fare) { if (GameHud.I != null) GameHud.I.Toast("Not enough cash for the taxi (" + Fare + " yen)."); return; }
-            var rs = IcCard.Rail;
-            string back = string.IsNullOrEmpty(rs.townTime) ? RailTravel.CurrentTime : rs.townTime;
             Raise("use");
-            RailTravel.Go(GameScenes.Town(back), "fromstation", d =>
+            RailTravel.Go(GameScenes.Town(RailTravel.TimeIn(DriveMinutes)), "fromstation", d =>
             {
                 d.rail.cash -= Fare;
-                d.clockMinutes += DriveMinutes;
-                d.rail.townTime = "";
                 d.rail.arriveNote = Note;
-            });
+            }, DriveMinutes);
         }
     }
 }
