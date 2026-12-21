@@ -13,7 +13,8 @@ Model (WORLD.md grid: x east, z north, metres; bearings compass degrees):
               carriageway (`shared` = the edge id, the runtime lets one direction in at a time), cars keep 0.35 m left.
               Bicycles ride at the left edge (inside the strip when there is one).
   connectors  smooth cubic curves through a node from every incoming lane to every outgoing lane of another edge (no U-turns),
-              tagged left / straight / right (left = the short turn in Japan).
+              tagged left / straight / right (left = the short turn in Japan). Where a road ends at a closure the config can ask
+              for a turn-round (`turn_rounds`, tagged round): back down the same road, for kei cars and two-wheelers (FR-50).
   stops       per lane, at its distance s: `signal` (stop line of a signal junction, with the signal group), `stop` (止まれ line:
               stop, look, go), `yield` (minor road into a major one without a line), `rail` (before the level crossing,
               Road Traffic Act art. 33), `closure` (end of the road at a full closure).
@@ -206,6 +207,38 @@ def turn_path(p0, t0, p3, t3, side, delta, R, taper=6.0, step=0.5):
     for x in np.arange(step, lb + 1e-6, step):
         f = smoothstep((lb - x) / ease) if ease > 1e-6 else 0.0
         out.append(TB + t3 * x + nB * delta * (1.0 - f))       # TB lies on the shifted line: ease back onto the lane
+    out[-1] = p3
+    return np.array(out)
+
+
+def round_path(p0, t0, p3, R, a1, b, step=0.25):
+    """A turn-round in one go: from the lane end p0 (heading t0) straight on, swing left by the angle a1, round to the right,
+    swing back to the left and `b` metres straight to p3 on the opposite lane (heading -t0). All arcs have radius R. The swing
+    back follows from the lane distance; None if there is none or the way in would have to run backwards."""
+    n = np.array([-t0[1], t0[0]])
+    w = p3 - p0
+    along, across = float(w @ t0), -float(w @ n)             # across: how far right the opposite lane lies
+    c2 = 1.0 + across / (2.0 * R) - math.cos(a1)
+    if across <= 0.0 or not 0.0 <= c2 <= 1.0:
+        return None
+    a2 = math.acos(c2)
+    a = along + b - 2.0 * R * (math.sin(a1) - math.sin(a2))
+    if a < 0.2:
+        return None
+    legs = [(a, 0.0), (R * a1, 1.0 / R), (R * (math.pi + a1 + a2), -1.0 / R), (R * a2, 1.0 / R), (b, 0.0)]
+    out, x, z, h = [p0], 0.0, 0.0, 0.0                       # x along t0, z to the left, h heading to the left
+    for length, k in legs:
+        m = max(1, int(math.ceil(length / step)))
+        for i in range(1, m + 1):
+            d = length * i / m
+            if k == 0.0:
+                px, pz = x + math.cos(h) * d, z + math.sin(h) * d
+            else:
+                px, pz = x + (math.sin(h + k * d) - math.sin(h)) / k, z - (math.cos(h + k * d) - math.cos(h)) / k
+            if length > 1e-6:
+                out.append(p0 + t0 * px + n * pz)
+        x, z = float((out[-1] - p0) @ t0), float((out[-1] - p0) @ n)
+        h += k * length
     out[-1] = p3
     return np.array(out)
 
@@ -699,6 +732,49 @@ class Builder:
                         self.connectors.append(c)
                         cid += 1
 
+    def build_turn_rounds(self):
+        """Config `turn_rounds`: [{junction, road}]: one kei-size connector from the road's lane into the junction back to its
+        opposite lane (FR-50: at the closed level crossing the cars queued up for good). The widest, then the shortest turn
+        that keeps clear of every obstacle, on the road surface, and off the closure's barrier. After prune(): the road end is a
+        lane nothing leads on from, so the new connector meets no other one."""
+        shut = [np.array(b["polyline"], float) for b in self.L["boundaries"]
+                if b["kind"] in ("road_closed", "hoarding", "crossing_closed")]
+        half = Clearance.BOX["kei"][0] / 2.0 + 0.25
+        for tr in self.C.get("turn_rounds", []):
+            n = next((x for x in self.nodes if x["junction"] == tr["junction"]), None)
+            li = next((l for l in self.lanes if n and l["cls"] == "car" and l["road"] == tr["road"] and l["to"] == n["id"]
+                       and any(o["edge"] == l["edge"] and o["from"] == n["id"] for o in self.lanes)
+                       and not any(c["from"] == l["id"] for c in self.connectors)), None)
+            if li is None:
+                self.notes.append("turn-round at %s: no such road end" % tr["junction"])
+                continue
+            lo = next(o for o in self.lanes if o["edge"] == li["edge"] and o["from"] == n["id"] and o["cls"] == "car")
+            p0, p3 = li["pts"][-1], lo["pts"][0]
+            t0 = li["pts"][-1] - li["pts"][-2]
+            t0 /= np.linalg.norm(t0)
+            best = None
+            R = self.C.get("round_radius_min", 3.5)               # full lock: 4.5 m at a kei's outer front wheel is about 3.3 m at its middle
+            for k in (1.2, 1.1, 1.05, 1.0):
+                for a1 in np.radians(np.arange(0.0, 61.0, 2.0)):
+                    for b in np.arange(0.5, 14.0, 0.25):
+                        cand = round_path(p0, t0, p3, R * k, float(a1), float(b))
+                        if cand is None or (best is not None and geom.Poly(cand).length >= best[0]):
+                            continue
+                        if self.clear is not None and self.clear.hits(cand, "kei") > 0:
+                            continue
+                        if any(closest_on_polyline(cand, line)[1].min() < half for line in shut):
+                            continue
+                        best = (geom.Poly(cand).length, cand)
+                if best is not None:
+                    break
+            if best is None:
+                self.notes.append("turn-round at %s: no clear path" % tr["junction"])
+                continue
+            cid = 1 + max(int(c["id"][1:]) for c in self.connectors)
+            self.connectors.append({"id": "c%03d" % cid, "node": n["id"], "cls": "car", "from": li["id"], "to": lo["id"],
+                                    "turn": "round", "pts": best[1], "priority": li["priority"] * 3, "box": "kei",
+                                    "speed": self.C["turn_speed"].get("round", 2.5)})
+
     def radius_min(self, box):
         return {"car": self.C.get("turn_radius_min", 0.0), "kei": self.C.get("kei_turn_radius_min", 3.8),
                 "bike": self.C.get("bike_turn_radius_min", 2.0)}[box]
@@ -1031,6 +1107,12 @@ class Builder:
         return any(st["kind"] == "closure" for st in l["stops"])
 
     # ------------------------------------------------------------------ output
+    def bend_speed(self, c):
+        """A turn is driven no faster than its tightest radius lets a calm driver: v = sqrt(turn_lat_accel * r)."""
+        if c["turn"] not in ("left", "right"):
+            return c["speed"]
+        return min(c["speed"], round(math.sqrt(self.C["turn_lat_accel"] * min_radius(c["pts"])), 1))
+
     def to_json(self):
         lanes = []
         for l in self.lanes:
@@ -1043,7 +1125,7 @@ class Builder:
         for c in self.connectors:
             P = geom.Poly(c["pts"])
             conns.append({"id": c["id"], "node": c["node"], "cls": c["cls"], "from": c["from"], "to": c["to"],
-                          "turn": c["turn"], "priority": c["priority"], "speed": c["speed"], "length": r2(P.length),
+                          "turn": c["turn"], "priority": c["priority"], "speed": self.bend_speed(c), "length": r2(P.length),
                           "box": c["box"],
                           "minRadius": r2(min(min_radius(c["pts"]), 999)), "pts": pts_out(c["pts"])})
         nodes = [{"id": n["id"], "pos": pts_out([n["pos"]])[0], "junction": n["junction"], "signal": n["signal"],
@@ -1123,6 +1205,7 @@ def build(L, C):
     B.build_portals()
     B.build_lot_portals()
     B.prune()
+    B.build_turn_rounds()
     return B
 
 
@@ -1159,7 +1242,7 @@ def preview(B, path):
             q = tp(p)
             dr.rectangle([q[0] - 3, q[1] - 3, q[0] + 3, q[1] + 3], outline=c)
     for c in B.connectors:
-        col = {"left": (150, 220, 255), "straight": (200, 200, 200), "right": (255, 170, 120)}[c["turn"]]
+        col = {"left": (150, 220, 255), "straight": (200, 200, 200), "right": (255, 170, 120), "round": (255, 255, 120)}[c["turn"]]
         if c["cls"] == "bike":
             col = (100, 180, 100)
         dr.line([tp(p) for p in c["pts"]], fill=col, width=1)

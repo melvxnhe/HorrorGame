@@ -1,0 +1,446 @@
+// IwTrafficSoak.cs  -  the traffic as the PLAYER sees it (full-game pass, finding 07-13): the real IwTrafficSystem (spawning, removal, all ten
+// vehicle types) steps for about 65 simulated minutes around a scripted camera, with the town's buildings, walls, poles and invisible
+// boundary boxes as colliders (built from the layout JSON, no scene needed). The older busy-town test has no camera and no buildings, so
+// it could not see what a player sees. Watches: the closed crossing on the rail road (18:40, 21:30), Route 122 walked up and down,
+// the back lane, the east end of Pref Road 2, and a new game (traffic held by the game, then let go). Asserts:
+//   * nothing appears or disappears with a bumper or the roof in view;
+//   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end), MaxHeldUp with the player in their way, and
+//     few drive up to the closed crossing;
+//   * on Route 122 cars keep coming (at least 2 moving vehicles seen per minute) and both directions carry minivans, hatchbacks and kei cars; no
+//     full-size car on a kei lane;
+//   * no first-in-line car stands more than 30 s at a junction for anything but a red light; a queue flows off at green; the stream out of
+//     the back lane lets the main road go after a while;
+//   * the street is alive 2 s after the game lets the traffic go;
+//   * a pole hides no car, a wall hides one after half a second, an invisible boundary box hides nothing;
+//   * a car parked where its road ends is passed by the ones that go on, without touching it or the oncoming cars;
+//   * a vehicle's heading never snaps (sim alone, 60 steps per second).
+// Called by IwTrafficTests.Run. About half a minute in the Editor.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using J = Iwatsuki.EditorTools.IwJson;
+
+namespace Iwatsuki.EditorTools
+{
+    public static class IwTrafficSoak
+    {
+        const float Dt = 0.05f, EyeHeight = 1.6f, WalkSpeed = 1.5f, SeenRange = 150f;
+        public const int MaxAtClosure = 3, MaxHeldUp = 6;
+        /// <summary>The closed end of the rail road, Route 122 east of the home in both directions, the last lane before the kei-only exit.</summary>
+        const string ClosureLane = "e23_rail_road_fc", EastLane = "e20_r122_fc", WestLane = "e20_r122_bc", EastEndLane = "e15_pref2_fc";
+
+        static Action<string, bool, object> check;
+        static float clockMinute;
+
+        /// <summary>What one watch saw.</summary>
+        class Seen
+        {
+            public int spawnedInView, removedInView, spawned, removed, steps, movingSeen, maxAtClosure, fullOnKei, upToClosure;
+            public float longestWait; public string firstBad = "", waitAt = "";
+            public readonly int[] east = new int[IwTrafficSim.TypeCount], west = new int[IwTrafficSim.TypeCount];
+            public float Minutes { get { return steps * Dt / 60f; } }
+            public override string ToString() { return spawned + " appeared (" + spawnedInView + " in view), " + removed + " left (" + removedInView + " in view)" + (firstBad.Length > 0 ? ", first: " + firstBad : ""); }
+        }
+
+        class Town : IDisposable
+        {
+            public readonly GameObject root = new GameObject("SoakTown");
+            public readonly IwTrafficSystem sys;
+            public readonly Camera cam;
+            public readonly IwSignalController sig;
+            public readonly Dictionary<string, object> layout;
+            readonly List<GameObject> templates = new List<GameObject>();
+            readonly Plane[] planes = new Plane[6];
+            readonly Transform boundaries;
+            readonly RaycastHit[] hits = new RaycastHit[16];
+            readonly bool[] was = new bool[IwTrafficSim.MaxVehicles];
+            readonly float[] age = new float[IwTrafficSim.MaxVehicles], wait = new float[IwTrafficSim.MaxVehicles], stand = new float[IwTrafficSim.MaxVehicles];
+            readonly int[] lane = new int[IwTrafficSim.MaxVehicles];
+            readonly bool[] counted = new bool[IwTrafficSim.MaxVehicles];
+            readonly Vector3[] pos = new Vector3[IwTrafficSim.MaxVehicles], fwd = new Vector3[IwTrafficSim.MaxVehicles];
+            readonly float[] half = new float[IwTrafficSim.MaxVehicles];
+
+            public Town(IwLaneGraph g)
+            {
+                layout = J.O(J.Parse(File.ReadAllText(IwWorldConfig.LayoutPath)));
+                var world = Child(root.transform, "World"); var solid = Child(world, "Solid");
+                boundaries = Child(world, "Boundaries");
+                foreach (var o in J.A(layout, "buildings"))
+                {
+                    var d = J.O(o); var c = J.V2(J.Get(d, "center")).Value; var s = J.V2(J.Get(d, "size")).Value; float h = Mathf.Max(2.5f, J.F(d, "height", 6f));
+                    Box(solid, new Vector3(c.x, h * 0.5f, c.y), J.F(d, "facing"), new Vector3(s.x, h, s.y));
+                }
+                foreach (var o in J.A(layout, "walls")) { var d = J.O(o); Line(solid, J.Polyline(J.Get(d, "polyline")), J.F(d, "height", 1f), 0.12f); }
+                foreach (var o in J.A(layout, "poles")) { var d = J.O(o); var p = J.V2(J.Get(d, "pos")).Value; Box(solid, new Vector3(p.x, 4f, p.y), 0f, new Vector3(0.34f, 8f, 0.34f)); }
+                foreach (var o in J.A(layout, "boundaries")) { var d = J.O(o); Line(Child(boundaries, J.S(d, "id")), J.Polyline(J.Get(d, "polyline")), Mathf.Max(1.8f, J.F(d, "height", 2f)), 0.3f); }
+                var cg = new GameObject("SoakCamera"); cg.transform.SetParent(root.transform, false); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); cam.fieldOfView = 60f; cam.aspect = 16f / 9f;
+                sig = root.AddComponent<IwSignalController>(); sig.graph = g;
+                var tg = new GameObject("SoakTraffic"); tg.transform.SetParent(root.transform, false);
+                sys = tg.AddComponent<IwTrafficSystem>();
+                sys.graph = g; sys.signals = sig; sys.seed = 20260815;
+                sys.types = new IwTrafficSystem.TypeEntry[IwTrafficSim.TypeCount];
+                for (int t = 0; t < IwTrafficSim.TypeCount; t++)
+                {
+                    var sp = IwTrafficSim.DefaultSpec((IwTrafficSim.VType)t);
+                    var go = IwTrafficTests.MakeRigTemplate("Soak_" + (IwTrafficSim.VType)t); templates.Add(go);
+                    var rig = go.GetComponent<IwVehicleRig>(); rig.type = t; rig.length = sp.length; rig.width = sp.halfWidth * 2f; rig.wheelbase = sp.wheelbase;
+                    sys.types[t] = new IwTrafficSystem.TypeEntry { name = go.name, prefab = go, pool = IwWorldBuilder.PoolSize[t] };
+                }
+                sys.Setup();
+                Physics.SyncTransforms();
+            }
+
+            static Transform Child(Transform p, string n) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; }
+            static void Box(Transform p, Vector3 c, float yaw, Vector3 size)
+            {
+                var t = Child(p, "B"); t.SetPositionAndRotation(c, Quaternion.Euler(0f, yaw, 0f)); t.gameObject.AddComponent<BoxCollider>().size = size;
+            }
+            static void Line(Transform p, List<Vector2> l, float h, float w)
+            {
+                for (int i = 1; i < l.Count; i++)
+                {
+                    Vector2 a = l[i - 1], b = l[i]; float len = Vector2.Distance(a, b); if (len < 0.05f) continue;
+                    Box(p, new Vector3((a.x + b.x) * 0.5f, h * 0.5f, (a.y + b.y) * 0.5f), Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg, new Vector3(w, h, len));
+                }
+            }
+
+            public void Dispose()
+            {
+                foreach (var t in templates) UnityEngine.Object.DestroyImmediate(t);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+
+            public Vector3 Eye { get { return cam.transform.position; } }
+            public void Look(Vector3 feet, float yaw) { cam.transform.SetPositionAndRotation(feet + Vector3.up * EyeHeight, Quaternion.Euler(0f, yaw, 0f)); }
+
+            /// <summary>Free line of sight from the camera to p (the invisible boundary boxes do not hide anything).</summary>
+            bool Free(Vector3 p)
+            {
+                var d = p - Eye; float m = d.magnitude;
+                int n = Physics.RaycastNonAlloc(Eye, d / m, hits, m, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++) if (!hits[i].collider.transform.IsChildOf(boundaries)) return false;
+                return true;
+            }
+            bool InFrame(Vector3 p) { for (int i = 0; i < 6; i++) if (planes[i].GetDistanceToPoint(p) < 0f) return false; return true; }
+            /// <summary>The player can see this vehicle: a bumper or the roof is in the picture, within SeenRange, with nothing in the way.</summary>
+            bool InView(Vector3 p, Vector3 f, float h)
+            {
+                if ((p - Eye).sqrMagnitude > SeenRange * SeenRange) return false;
+                GeometryUtility.CalculateFrustumPlanes(cam, planes);
+                Vector3 a = p + f * (h - 0.1f) + Vector3.up * 0.8f, b = p - f * (h - 0.1f) + Vector3.up * 0.8f, c = p + Vector3.up * 1.4f;
+                return InFrame(a) && Free(a) || InFrame(b) && Free(b) || InFrame(c) && Free(c);
+            }
+
+            /// <summary>One frame of the game: the camera is set, the traffic steps, what changed is written to s.</summary>
+            public void Step(Seen s)
+            {
+                var g = sys.graph; var sim = sys.Sim;
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) { var f = sim.V[i]; was[i] = f.active; age[i] = f.age; pos[i] = f.pos; fwd[i] = f.fwd; half[i] = f.active ? f.Half : 0f; }
+                sig.clockOffset += Dt;
+                sys.StepForTests(Dt, true);
+                s.steps++;
+                int atClosure = 0;
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+                {
+                    var f = sim.V[i];
+                    bool fresh = f.active && (!was[i] || f.age < age[i]);
+                    if (was[i] && (!f.active || fresh))
+                    {
+                        s.removed++;
+                        if (InView(pos[i], fwd[i], half[i])) { s.removedInView++; Bad(s, "gone in view", pos[i], f.type); }
+                    }
+                    if (!f.active) { counted[i] = false; wait[i] = stand[i] = 0f; continue; }
+                    if (fresh)
+                    {
+                        s.spawned++; counted[i] = false; wait[i] = stand[i] = 0f; lane[i] = -1;
+                        if (InView(f.pos, f.fwd, f.Half)) { s.spawnedInView++; Bad(s, "appeared in view", f.pos, f.type); }
+                    }
+                    var sg = g.segs[f.seg];
+                    if (f.seg != lane[i])
+                    {
+                        if (sg.id == EastLane) s.east[(int)f.type]++; else if (sg.id == WestLane) s.west[(int)f.type]++; else if (sg.id == ClosureLane) s.upToClosure++;
+                        lane[i] = f.seg;
+                    }
+                    if (sg.box == TlBox.Kei && !f.spec.kei) s.fullOnKei++;
+                    if (!counted[i] && f.v > 1f && s.steps % 10 == 0 && InView(f.pos, f.fwd, f.Half)) { counted[i] = true; s.movingSeen++; }
+                    stand[i] = f.v < 0.1f ? stand[i] + Dt : 0f;
+                    if (stand[i] > 5f && (sg.id == ClosureLane || (sg.id == EastEndLane && f.next < 0))) atClosure++;   // (those that go on there only give way at the one-lane road)
+                    // first in line at a junction, held by anything but a red light, a stop line or the barrier, though a way on has room
+                    bool held = f.v < 0.1f && f.holding && f.next >= 0 && f.blockCode != 1 && f.blockCode != 4;
+                    if (!held) wait[i] = 0f; else if (Room(f)) wait[i] += Dt;
+                    if (wait[i] > s.longestWait) { s.longestWait = wait[i]; s.waitAt = f.type + " on " + sg.id; }
+                }
+                s.maxAtClosure = Mathf.Max(s.maxAtClosure, atClosure);
+            }
+
+            /// <summary>Straight on (or on any way of the vehicle's size when nothing goes straight on) the junction is free and the next lane has room.</summary>
+            bool Room(IwTrafficSim.Veh f)
+            {
+                var g = sys.graph; bool straight = false, room = false, any = false;
+                foreach (int c in g.segs[f.seg].next)
+                {
+                    var cg = g.segs[c]; int t = cg.next[0];
+                    if (cg.turn == TlTurn.Round || !IwTrafficSim.Fits(f.type, cg.box) || !IwTrafficSim.Fits(f.type, g.segs[t].box)) continue;
+                    bool free = sys.Sim.V.All(w => !w.active || (w.seg != t || w.s - w.Half > f.spec.length + 1.5f) && Array.IndexOf(cg.conflicts, w.seg) < 0 && !(w.committed && Array.IndexOf(cg.conflicts, w.next) >= 0));
+                    any |= free;
+                    if (cg.turn == TlTurn.Straight) { straight = true; room |= free; }
+                }
+                return straight ? room : any;
+            }
+
+            void Bad(Seen s, string what, Vector3 p, IwTrafficSim.VType t)
+            {
+                if (s.firstBad.Length > 0) return;
+                s.firstBad = t + " " + what + " at " + p.x.ToString("0") + ", " + p.z.ToString("0") + ", " + (p - Eye).magnitude.ToString("0") + " m away";
+            }
+
+            /// <summary>One more box in the town: something solid, or an invisible boundary.</summary>
+            public GameObject Blocker(bool boundary, Vector3 centre, Vector3 size) { var t = Child(boundary ? boundaries : root.transform, "Blocker"); t.position = centre; t.gameObject.AddComponent<BoxCollider>().size = size; return t.gameObject; }
+
+            public void Clear() { IwTrafficTests.ClearTraffic(sys); }
+
+            /// <summary>The camera stands at `feet` and looks from yaw0 to yaw1 and back (12 s per sweep) for `minutes` at a minute of the day.</summary>
+            public Seen Stand(Vector3 feet, float yaw0, float yaw1, float minuteOfDay, float minutes)
+            {
+                clockMinute = minuteOfDay; Clear();
+                var s = new Seen();
+                for (float t = 0f; t < minutes * 60f; t += Dt) { Look(feet, Mathf.Lerp(yaw0, yaw1, 0.5f - 0.5f * Mathf.Cos(t * Mathf.PI / 12f))); Step(s); }
+                return s;
+            }
+
+            /// <summary>The camera walks up and down a polyline at walking speed, looking ahead with a slow sweep to both sides.</summary>
+            public Seen Walk(List<Vector2> path, float minuteOfDay, float minutes)
+            {
+                clockMinute = minuteOfDay; Clear();
+                var s = new Seen(); float len = IwLayout.PolylineLength(path);
+                for (float t = 0f; t < minutes * 60f; t += Dt)
+                {
+                    float d = t * WalkSpeed % (2f * len); bool back = d > len; if (back) d = 2f * len - d;
+                    int i = 1; while (i < path.Count - 1 && d > Vector2.Distance(path[i - 1], path[i])) { d -= Vector2.Distance(path[i - 1], path[i]); i++; }
+                    Vector2 a = path[i - 1], b = path[i], u = (b - a) * (1f / Mathf.Max(0.01f, Vector2.Distance(a, b))), p = a + u * d;
+                    if (back) u = u * -1f;
+                    Look(new Vector3(p.x, 0f, p.y), Mathf.Atan2(u.x, u.y) * Mathf.Rad2Deg + 35f * Mathf.Sin(t * 0.35f));
+                    Step(s);
+                }
+                return s;
+            }
+        }
+
+        public static void Run(IwLaneGraph g, Action<string, bool, object> report)
+        {
+            check = report;
+            var savedClock = IwTownClock.Source; var savedPlayer = IwTrafficSystem.Player; bool savedSup = IwTrafficSystem.Suppressed; int savedQ = IwTrafficSystem.Quality;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Town town = null;
+            try
+            {
+                IwTownClock.Source = () => clockMinute; IwTrafficSystem.Player = null; IwTrafficSystem.Suppressed = false; IwTrafficSystem.Quality = 1;
+                town = new Town(g);
+                Closure(town, "18:40", 18 * 60 + 40); Closure(town, "21:30", 21 * 60 + 30);
+                Route122(town);
+                BackLane(town);
+                EastEnd(town);
+                NewGame(town);
+                OutOfSight(town);
+                Queues(g);
+                ParkedCar(g);
+                Headings(g);
+                Debug.Log("FTF-INFO traffic soak: " + (watch.ElapsedMilliseconds / 1000f).ToString("0.0") + " s of real time");
+            }
+            finally
+            {
+                if (town != null) town.Dispose();
+                IwTownClock.Source = savedClock; IwTrafficSystem.Player = savedPlayer; IwTrafficSystem.Suppressed = savedSup; IwTrafficSystem.Quality = savedQ;
+            }
+        }
+
+        static void NothingPops(string where, Seen s)
+        {
+            check("soak " + where + ": nothing appears or disappears in view (" + s.Minutes.ToString("0") + " min)", s.spawnedInView == 0 && s.removedInView == 0, s);
+        }
+
+        // ------------------------------------------------------------------------------------------------ watches
+        /// <summary>The road to the closed level crossing, watched from its pavement: along the road to the barrier from 70 m away (the old code let
+        /// cars vanish there in plain view), beside the last metres looking around, and from a spot in the turning circle, where the player holds
+        /// everybody up. From behind the barrier no car comes: a watch there proves nothing.</summary>
+        static void Closure(Town t, string at, float minute)
+        {
+            var s = t.Stand(new Vector3(-16.6f, 0f, 69.9f), 18f, 68f, minute, 5f);
+            NothingPops("closed crossing " + at, s);
+            check("soak closed crossing " + at + ": the watch sees the traffic there", s.movingSeen >= s.Minutes, s.movingSeen + " moving seen");
+            s = t.Stand(new Vector3(29.5f, 0f, 114.3f), 0f, 360f, minute, 5f);
+            NothingPops("beside the barrier " + at, s);
+            check("soak closed crossing " + at + ": at most " + MaxAtClosure + " vehicles stand there", s.maxAtClosure <= MaxAtClosure, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
+            check("soak closed crossing " + at + ": at most 6 vehicles a minute drive up to it", s.upToClosure <= 6f * s.Minutes, s.upToClosure + " in " + s.Minutes.ToString("0") + " min");
+            s = t.Stand(new Vector3(41.3f, 0f, 125.2f), 0f, 360f, minute, 5f);
+            check("soak closed crossing " + at + ": with somebody standing in the turning circle the line stays at " + MaxHeldUp + " or less", s.maxAtClosure <= MaxHeldUp, s.maxAtClosure + " at most");
+        }
+
+        static void Route122(Town t)
+        {
+            var s = t.Walk(new List<Vector2> { new Vector2(-30f, 2.6f), new Vector2(0f, -3.6f), new Vector2(110f, -25.2f) }, 18 * 60 + 40, 15f);
+            NothingPops("Route 122", s);
+            check("soak Route 122: at least 2 moving vehicles seen per minute", s.movingSeen >= 2f * s.Minutes, s.movingSeen + " in " + s.Minutes.ToString("0") + " min");
+            Func<int[], IwTrafficSim.VType[], int> sum = (n, types) => types.Sum(x => n[(int)x]);
+            var kei = new[] { IwTrafficSim.VType.KeiTall, IwTrafficSim.VType.KeiHeight, IwTrafficSim.VType.KeiVan, IwTrafficSim.VType.KeiTruck };
+            Func<int[], string> list = n => string.Join(" ", Enumerable.Range(0, n.Length).Where(i => n[i] > 0).Select(i => (IwTrafficSim.VType)i + " " + n[i]).ToArray());
+            foreach (var dir in new[] { new KeyValuePair<string, int[]>("eastbound", s.east), new KeyValuePair<string, int[]>("westbound", s.west) })
+                check("soak Route 122 " + dir.Key + ": minivans, hatchbacks and kei cars", dir.Value[(int)IwTrafficSim.VType.Minivan] > 0 && dir.Value[(int)IwTrafficSim.VType.Hatch] > 0 && sum(dir.Value, kei) > 0, list(dir.Value));
+            check("soak: no full-size car on a kei lane", s.fullOnKei == 0, s.fullOnKei + " vehicle steps");
+            check("soak Route 122: nobody first in line stands over 30 s for anything but a light", s.longestWait <= 30f, s.longestWait.ToString("0") + " s, " + s.waitAt);
+        }
+
+        static void BackLane(Town t)
+        {
+            var s = t.Walk(new List<Vector2> { new Vector2(-1.5f, -2f), new Vector2(-6.2f, -21.5f), new Vector2(-3f, -26.6f), new Vector2(72f, -41.6f) }, 18 * 60 + 40, 5f);
+            NothingPops("back lane", s);
+        }
+
+        static void EastEnd(Town t)
+        {
+            var s = t.Stand(new Vector3(361.7f, 0f, 42.9f), 225f, 255f, 18 * 60 + 40, 10f);
+            NothingPops("east end", s);
+            check("soak east end: at most " + (MaxAtClosure - 1) + " cars that cannot go on stand there", s.maxAtClosure <= MaxAtClosure - 1, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
+        }
+
+        /// <summary>The game holds the traffic behind its loading card and lets it go when play starts: 2 s later the street is alive (07-8).</summary>
+        static void NewGame(Town t)
+        {
+            foreach (float minute in new[] { 17f * 60f + 58f, 18f * 60f + 40f })
+            {
+                clockMinute = minute; t.Clear(); t.Look(new Vector3(0f, 0f, -3.3f), 290f);   // the layout's spawn `start` (07-1): down Route 122 to P1
+                var s = new Seen();
+                IwTrafficSystem.Suppressed = true;
+                for (float x = 0f; x < 8f; x += Dt) t.Step(s);
+                int before = t.sys.Sim.ActiveCount;
+                IwTrafficSystem.Suppressed = false;
+                for (float x = 0f; x < 2f; x += Dt) t.Step(s);
+                check("soak new game " + IwTownClock.Format(minute) + ": at least 12 vehicles 2 s after play starts, none appeared in view", t.sys.Sim.ActiveCount >= 12 && s.spawnedInView == 0,
+                      before + " while held, " + t.sys.Sim.ActiveCount + " after 2 s; " + s);
+            }
+        }
+
+        /// <summary>07-3: what counts as out of sight, and for how long, before a trip that has ended is taken off the street.</summary>
+        static void OutOfSight(Town t)
+        {
+            // far outside the town: a car seen from the side, 60 m away, with one thing halfway
+            Vector3 feet = new Vector3(3000f, 0f, 0f), car = new Vector3(3000f, 0f, 60f); t.Look(feet, 0f); t.sys.StepForTests(0f);
+            Func<bool, float, bool> hides = (boundary, width) =>
+            {
+                var o = t.Blocker(boundary, new Vector3(3000f, 4f, 30f), new Vector3(width, 8f, 0.34f)); Physics.SyncTransforms();
+                bool h = t.sys.Hidden(car, Vector3.right, 1.7f); UnityEngine.Object.DestroyImmediate(o); return h;
+            };
+            bool pole = hides(false, 0.34f), wall = hides(false, 6f), box = hides(true, 6f);
+            check("soak out of sight: a wall hides a car, a pole and a boundary box do not", wall && !pole && !box, "wall " + wall + ", pole " + pole + ", boundary " + box);
+
+            // a car on Route 122 whose trip has ended, in the picture but behind a wall right before the camera
+            t.Clear(); clockMinute = 18f * 60f + 40f;
+            var sim = t.sys.Sim; int seg = t.sys.graph.IndexOf(EastLane);
+            var f = sim.Spawn(IwTrafficSim.VType.Minivan, seg, t.sys.graph.segs[seg].length * 0.5f, 0f, 14f);
+            Vector3 eye = f.pos + new Vector3(0f, 0f, 60f); t.Look(eye, 180f);
+            var screen = t.Blocker(false, eye + new Vector3(0f, 2f, -1f), new Vector3(8f, 6f, 0.2f)); Physics.SyncTransforms();
+            t.sys.StepForTests(Dt, true); f.wantsDespawn = true;      // (in the picture: its time out of sight starts at 0)
+            int id = f.index; float age = f.age, goneAt = -1f;
+            for (float x = Dt; x < 3f && goneAt < 0f; x += Dt) { float was = age; t.sys.StepForTests(Dt, true); age = sim.V[id].age; if (!sim.V[id].active || age < was) goneAt = x; }
+            UnityEngine.Object.DestroyImmediate(screen); Physics.SyncTransforms();
+            check("soak out of sight: a car goes only after " + IwTrafficSystem.HiddenHold + " s without a break behind a wall", goneAt >= IwTrafficSystem.HiddenHold && goneAt < 1f, "gone after " + goneAt.ToString("0.00") + " s");
+        }
+
+        /// <summary>Six cars standing at the light of the rail road flow off at green one after the other; a car on Route 122 that wants into the back
+        /// lane while eight stream out of it is not held for longer than 30 s.</summary>
+        static void Queues(IwLaneGraph g)
+        {
+            Func<IwTrafficSim, string, float, string, IwTrafficSim.VType, IwTrafficSim.Veh> put = (sim, lane, fromEnd, way, type) =>
+            {
+                int k = g.IndexOf(lane); var f = sim.Spawn(type, k, g.segs[k].length - fromEnd, 0f, 2f);
+                if (f != null && way != null) f.next = g.IndexOf(way);
+                return f;
+            };
+            const float dt = 0.05f;
+            var a = new IwTrafficSim(g); a.Seed(3); a.hasPlayer = false;
+            var row = Enumerable.Range(0, 6).Select(i => put(a, "e23_rail_road_bc", 4f + 6f * i, null, IwTrafficSim.VType.KeiTall)).ToArray(); int road = g.IndexOf("e23_rail_road_bc");
+            float t = 0f; for (; t < 90f && row.Any(f => f != null && f.active && f.seg == road); t += dt) a.Step(dt);
+            check("soak queues: six cars get away in one green of 20 s and a little", row.All(f => f != null) && t < 26f, t.ToString("0.0") + " s");
+
+            var b = new IwTrafficSim(g); b.Seed(4); b.hasPlayer = false;
+            var stream = Enumerable.Range(0, 8).Select(i => put(b, "e05_lane_a_bc", 4f + 6f * i, "c032", i % 2 == 0 ? IwTrafficSim.VType.KeiTall : IwTrafficSim.VType.Bicycle)).ToArray();
+            var main = put(b, "e17_r122_fc", 0.5f, "c033", IwTrafficSim.VType.Bicycle);   // over the line, as the short lane there makes them stop
+            int from = main != null ? main.seg : -1;
+            for (t = 0f; t < 120f && main != null && main.seg == from; t += dt) b.Step(dt);
+            check("soak queues: the stream out of the back lane holds a car on Route 122 for at most 30 s", stream.All(f => f != null) && main != null && t < 30f, t.ToString("0.0") + " s, " + stream.Count(f => f != null && g.segs[f.seg].id == "e05_lane_a_bc") + " still in the lane");
+        }
+
+        /// <summary>FR-52: a full-size car that cannot leave by the kei-only exit parks at the kerb of the last lane; kei cars drive round it while
+        /// others come the other way, and nobody touches anybody.</summary>
+        static void ParkedCar(IwLaneGraph g)
+        {
+            const float dt = 0.05f;
+            var sim = new IwTrafficSim(g); sim.Seed(5); sim.hasPlayer = false;
+            int east = g.IndexOf(EastEndLane), west = g.IndexOf(EastEndLane.Replace("_fc", "_bc"));
+            var van = sim.Spawn(IwTrafficSim.VType.Minivan, east, 12f, 5f, 14f);
+            for (float t = 0f; t < 40f && !van.parked; t += dt) sim.Step(dt);
+            check("soak parked car: a minivan at the east end pulls over and parks at the kerb", van.active && van.parked && van.v < 0.01f && g.segs[van.seg].id == EastEndLane, "s " + van.s.ToString("0.0") + " of " + g.segs[east].length.ToString("0.0") + ", lateral " + van.lateral.ToString("0.00"));
+            int passed = 0, touch = 0, sent = 0; float longest = 0f; string who = "";
+            var inside = new float[IwTrafficSim.MaxVehicles];
+            for (int step = 0; step < 6000; step++)
+            {
+                if (step % 300 == 0 && sent < 12 && sim.Spawn(sent % 3 == 2 ? IwTrafficSim.VType.Scooter : IwTrafficSim.VType.KeiTall, east, 3f, 4f, 14f) != null) sent++;
+                if (step % 200 == 100) sim.Spawn(step % 400 == 100 ? IwTrafficSim.VType.KeiHeight : IwTrafficSim.VType.Hatch, west, 3f, 4f, 14f);
+                sim.Step(dt);
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+                {
+                    var f = sim.V[i]; if (!f.active || f == van) continue;
+                    if (f.seg == east) { inside[i] += dt; longest = Mathf.Max(longest, inside[i]); }
+                    else if (inside[i] > 0f) { inside[i] = 0f; passed++; }
+                    if (f.wantsDespawn || f.seg != east && f.seg != west) { if (f.seg != east) sim.Despawn(f); continue; }
+                    for (int j = 0; j < IwTrafficSim.MaxVehicles; j++)
+                    {
+                        var w = sim.V[j]; if (j == i || !w.active || (j < i && w != van) || !(w.seg == east || w.seg == west)) continue;
+                        if (Touch(f, w)) { touch++; if (who.Length == 0) who = f.type + " / " + w.type + " on " + g.segs[f.seg].id + " s " + f.s.ToString("0.0") + " lat " + f.lateral.ToString("0.00"); }
+                    }
+                }
+            }
+            check("soak parked car: everybody who goes on passes it within a minute", passed >= sent - 1 && sent >= 10 && longest < 60f, passed + " of " + sent + " passed, longest " + longest.ToString("0") + " s on the lane");
+            check("soak parked car: nobody touches it or an oncoming vehicle", touch == 0, touch + " steps" + (who.Length > 0 ? ", first " + who : ""));
+        }
+
+        /// <summary>The two bodies overlap on the ground (separating axes of two oriented boxes).</summary>
+        static bool Touch(IwTrafficSim.Veh a, IwTrafficSim.Veh b)
+        {
+            Vector3 d = b.pos - a.pos, ar = new Vector3(a.fwd.z, 0f, -a.fwd.x), br = new Vector3(b.fwd.z, 0f, -b.fwd.x);
+            foreach (var n in new[] { a.fwd, ar, b.fwd, br })
+            {
+                float ra = a.Half * Mathf.Abs(Vector3.Dot(a.fwd, n)) + a.spec.halfWidth * Mathf.Abs(Vector3.Dot(ar, n)), rb = b.Half * Mathf.Abs(Vector3.Dot(b.fwd, n)) + b.spec.halfWidth * Mathf.Abs(Vector3.Dot(br, n));
+                if (Mathf.Abs(Vector3.Dot(d, n)) >= ra + rb) return false;
+            }
+            return true;
+        }
+
+        /// <summary>07-12: the rear axle follows the road it came from, so no vehicle turns its nose by a jump when it enters a curve.</summary>
+        static void Headings(IwLaneGraph g)
+        {
+            const float dt = 1f / 60f, limit = 1.5f;
+            var sim = new IwTrafficSim(g); sim.Seed(99); sim.hasPlayer = false;
+            var lanes = Enumerable.Range(0, g.SegCount).Where(i => !g.segs[i].connector).ToArray();
+            var last = new Vector3[IwTrafficSim.MaxVehicles]; var lastAge = new float[IwTrafficSim.MaxVehicles];
+            var rnd = new System.Random(11); int jumps = 0; float worst = 0f; string at = "";
+            for (int step = 0; step < 20 * 60 * 60; step++)
+            {
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) { var f = sim.V[i]; if (f.active && f.wantsDespawn) sim.Despawn(f); }
+                if (sim.ActiveCount < 20 && step % 30 == 0) { int k = lanes[rnd.Next(lanes.Length)]; sim.Spawn((IwTrafficSim.VType)rnd.Next(8), k, (float)rnd.NextDouble() * g.segs[k].length, 3f, 14f); }
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++) { last[i] = sim.V[i].fwd; lastAge[i] = sim.V[i].active ? sim.V[i].age : -1f; }
+                sim.Step(dt);
+                for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
+                {
+                    var f = sim.V[i]; if (!f.active || lastAge[i] <= 0f) continue;
+                    float a = Vector3.Angle(last[i], f.fwd);
+                    if (a > limit) jumps++;
+                    if (a > worst) { worst = a; at = f.type + " on " + g.segs[f.seg].id + " s " + f.s.ToString("0.0"); }
+                }
+            }
+            check("soak headings: no vehicle turns more than " + limit + " deg in a 60th of a second (20 min)", jumps == 0, jumps + " jumps, most " + worst.ToString("0.00") + " deg, " + at);
+        }
+    }
+}

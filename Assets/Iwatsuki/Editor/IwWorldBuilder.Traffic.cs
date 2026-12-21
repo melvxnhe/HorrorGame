@@ -32,7 +32,7 @@ namespace Iwatsuki.EditorTools
         public const string BusJsonPath = TrafficArtDir + "/Bus.json";
 
         public static readonly string[] VehicleFbx = { "Veh_KeiTall", "Veh_KeiHeight", "Veh_KeiVan", "Veh_KeiTruck", "Veh_Minivan", "Veh_Hatch", "Veh_Bicycle", "Veh_Scooter", "Veh_Taxi", "Veh_Bus" };   // 8, 9: transit (RUNTIME_CONTRACT.md)
-        static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3, 4, 2 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
+        internal static readonly int[] PoolSize = { 7, 6, 4, 3, 7, 7, 7, 3, 4, 2 };   // 44 bodies (the sim runs at most 40) for the High cap of 36 (TL-31)
 
         // car paint: the Japanese mix (white / pearl most, then black, silver, grey, a few blue, red, beige and pastel kei colours, R1.4)
         static readonly string[] CarPaints = { "White", "Black", "Silver", "Grey", "Cream", "PaleGreen", "PaleBlue", "PinkBeige", "DarkBlue", "Red" };
@@ -207,7 +207,7 @@ namespace Iwatsuki.EditorTools
                 {
                     int ni; s.node = nodeIdx.TryGetValue(J.S(d, "node") ?? "", out ni) ? ni : -1;
                     string turn = J.S(d, "turn", "straight");
-                    s.turn = turn == "left" ? TlTurn.Left : turn == "right" ? TlTurn.Right : TlTurn.Straight;
+                    s.turn = turn == "left" ? TlTurn.Left : turn == "right" ? TlTurn.Right : turn == "round" ? TlTurn.Round : TlTurn.Straight;
                 }
                 var p = J.A(d, "pts");
                 s.ptStart = pts.Count; s.ptCount = p.Count;

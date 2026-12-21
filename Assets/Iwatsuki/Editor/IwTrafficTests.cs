@@ -100,6 +100,7 @@ namespace Iwatsuki.EditorTools
                 PinnedRide(g, sc, true);
                 SystemRides(g);
                 NoAllocRide(g, sc);
+                IwTrafficSoak.Run(g, Check);                       // what the player sees (07-13)
             }
             finally { UnityEngine.Object.DestroyImmediate(sgo); }
             return Finish();

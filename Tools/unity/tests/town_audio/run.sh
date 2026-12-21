@@ -24,4 +24,4 @@ fi
 cat > "$OUT/town_audio_test.runtimeconfig.json" <<JSON
 { "runtimeOptions": { "tfm": "$TFM", "framework": { "name": "Microsoft.NETCore.App", "version": "$VER" } } }
 JSON
-exec "$DOTNET" "$OUT/town_audio_test.dll"
+TOWN_JSON="$ROOT/Assets/Iwatsuki/Audio/Town/town_sound.json" exec "$DOTNET" "$OUT/town_audio_test.dll"

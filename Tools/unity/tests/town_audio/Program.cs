@@ -238,7 +238,61 @@ static class Program
         Check("zero managed allocation over 2000 frames (beds, hotspots, bell crossing)", allocBytes == 0 && w.bell.plays == 1, allocBytes + " bytes, bell plays " + w.bell.plays);
         Check("event log off: no rows", FtfAudioEventLog.rows == 0, FtfAudioEventLog.rows.ToString());
 
+        FrE();
         Console.WriteLine("town_audio tests: " + (checks - fails) + " / " + checks + " PASS");
         return fails == 0 ? 0 : 1;
+    }
+
+    // ---- FR E: the street indoors (FR-58) and the night crickets (FR-59)
+    static void FrE()
+    {
+        var w = Make(Profile()); w.sc.ambience = new GameObject("Ambience").AddComponent<FtfAmbienceController>();
+        w.listener.position = new Vector3(100f, 0f, 0f); w.Run(1f);
+        Check("outdoors: the street at full level, bed offset 0", IwTownSoundscape.OutsideGain == 1f && w.sc.ambience.bedOffset == 0f, F(IwTownSoundscape.OutsideGain));
+        var zGo = new GameObject("Indoor"); zGo.transform.position = new Vector3(100f, 0f, 0f);
+        var zone = zGo.AddComponent<IwIndoorZone>(); zone.bedOffsetDb = 0f; w.Run(2f);
+        Check("a zone without a bed offset leaves the street alone", IwTownSoundscape.OutsideGain == 1f && w.sc.ambience.bedOffset == 0f, F(IwTownSoundscape.OutsideGain));
+        zone.bedOffsetDb = -12f; w.Run(0.5f);
+        float mid = FtfAudioMath.LinToDb(IwTownSoundscape.OutsideGain); w.Run(1f);
+        Check("walking in: the bed gets -12 dB", w.sc.ambience.bedOffset == -12f, F(w.sc.ambience.bedOffset));
+        Check("walking in: the street follows over 0.75 s to -12 dB", mid < -2f && mid > -11f && Near(FtfAudioMath.LinToDb(IwTownSoundscape.OutsideGain), -12, 0.05), F(mid) + " then " + F(FtfAudioMath.LinToDb(IwTownSoundscape.OutsideGain)));
+        w.listener.position = new Vector3(300f, 0f, 0f); w.Run(1.5f);
+        Check("walking out: both back", IwTownSoundscape.OutsideGain == 1f && w.sc.ambience.bedOffset == 0f, F(IwTownSoundscape.OutsideGain));
+        w.listener.position = new Vector3(100f, 0f, 0f); w.Run(1.5f);
+        typeof(IwTownSoundscape).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(w.sc, null);
+        Check("the scene unloads while indoors: the next scene starts at full level", IwTownSoundscape.OutsideGain == 1f, F(IwTownSoundscape.OutsideGain));
+        typeof(IwIndoorZone).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(zone, null);
+
+        // the crickets' own keys, as town_sound.json has them: a bed over midnight, no hotspot, silent by day
+        var keys = JsonKeys("crickets");
+        Check("crickets in town_sound.json", keys != null && keys.Length > 3, keys != null ? keys.Length + " keys" : "missing");
+        if (keys == null) return;
+        Func<int, int, float> a = (h, min) => IwTownSoundProfile.ActivityDb(keys, M(h, min));
+        Check("crickets full 19:45, 22:00, 00:00, 02:00, 04:00", a(19, 45) == 0f && a(22, 0) == 0f && a(0, 0) == 0f && a(2, 0) == 0f && a(4, 0) == 0f, F(a(22, 0)));
+        Check("crickets silent 04:40, 06:00, 12:00, 18:40", a(4, 40) <= IwTownSoundProfile.SilentDb && a(6, 0) <= IwTownSoundProfile.SilentDb && a(12, 0) <= IwTownSoundProfile.SilentDb && a(18, 40) <= IwTownSoundProfile.SilentDb, F(a(12, 0)));
+        var p = Profile(); p.species[4] = new IwTownSoundProfile.Species { id = "crickets", clips = new[] { AudioClip.Make("bed_crickets", 48f) }, activity = keys, baseDb = -13.6f, atHotspots = false };
+        w = Make(p, "night"); IwTownClock.Set(M(23, 0)); w.Run(6f);
+        Check("23:00: the cricket bed plays alone, no hotspot", w.Bed("crickets").isPlaying && w.PlayingCicadas() == 1, w.PlayingCicadas() + " playing, volume " + F(w.Bed("crickets").volume));
+        Check("23:00: at its own level (-13.6 dB)", Near(FtfAudioMath.LinToDb(w.Bed("crickets").volume), -13.6, 0.1), F(FtfAudioMath.LinToDb(w.Bed("crickets").volume)));
+        IwTownClock.Set(M(23, 59) + 0.9f); w.Run(20f);
+        Check("over midnight: still playing, never restarted", w.Bed("crickets").isPlaying && w.Bed("crickets").plays == 1, "plays " + w.Bed("crickets").plays);
+        IwTownClock.Set(M(12, 0)); w.Run(6f);
+        Check("12:00: stopped", !w.Bed("crickets").isPlaying, "");
+    }
+
+    /// <summary>The activity keys of one species in the repo's town_sound.json (run.sh passes the path in TOWN_JSON).</summary>
+    static Vector2[] JsonKeys(string id)
+    {
+        string path = Environment.GetEnvironmentVariable("TOWN_JSON");
+        if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) return null;
+        using (var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path)))
+            foreach (var s in doc.RootElement.GetProperty("species").EnumerateArray())
+            {
+                if (s.GetProperty("id").GetString() != id) continue;
+                var act = s.GetProperty("activity"); var r = new Vector2[act.GetArrayLength()]; int i = 0;
+                foreach (var k in act.EnumerateArray()) { float min; IwTownClock.TryParse(k[0].GetString(), out min); r[i++] = new Vector2(min, k[1].GetSingle()); }
+                return r;
+            }
+        return null;
     }
 }

@@ -38,6 +38,7 @@ LAYOUT = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.jso
 STEP = 0.5
 BOX = {"car": (1.9, 4.7), "van": (2.5, 6.0), "kei": (1.48, 3.4), "bike": (0.7, 1.9)}
 RADIUS = {"car": 4.5, "van": 4.5, "kei": 3.5}
+ROUND_RADIUS = 3.2       # a turn-round at full lock (FR-50): a kei car's outer front wheel at 4.5 m puts its middle at about 3.3 m (less 0.1: points rounded to 1 cm)
 PASS_BY = ("Prop_CrossingBarrier",)
 WORKS = ("Prop_RoadworksBarrier", "Prop_Cone", "Prop_RoadworksSign", "Prop_BlueSheet")
 JUNCTION_R = 14.0
@@ -101,6 +102,7 @@ def main():
 
     paths = [("lane", l["id"], l.get("box", l["cls"]), np.asarray(l["pts"], float)) for l in G["lanes"]]
     paths += [("conn", c["id"], c.get("box", c["cls"]), np.asarray(c["pts"], float)) for c in G["connectors"]]
+    rounds = {c["id"] for c in G["connectors"] if c.get("turn") == "round"}
     fails, hits_png = [], []
     n_samples = 0
     for typ, pid, cls, pts in paths:
@@ -129,6 +131,8 @@ def main():
             fails.append("clear %s %s (%s): %s" % (typ, pid, cls, ", ".join(sorted(items[i - 1][0] for i in hit_ids))))
         if off:
             fails.append("surface %s %s (%s): %d stations leave the road" % (typ, pid, cls, off))
+        if typ == "conn" and pid in rounds:
+            lim = ROUND_RADIUS
         if lim:
             r = min_radius(pts)
             if r < lim:

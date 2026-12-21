@@ -16,8 +16,7 @@ Model (same rules as IwTownSoundscape / IwTownSoundProfile):
                  faded linearly to 0 between cull_fade_start x max_distance and max_distance.
   bell         3D mono, gain = bell.db + 20 log10(min(1, min_distance / d)) (Unity logarithmic roll-off), M-max of the whole clip.
   chime        2D stereo, gain = chime.db, M-max.
-  scene        auto: the scene that holds that clock time when the game runs on from a scene start (day 10:00, evening 18:40,
-                 night 23:30): 10:00-18:39 day, 18:40-23:29 evening, 23:30-09:59 night.
+  scene        auto: the scene the game loads at that clock time (FR-2): 04:50-16:29 day, 16:30-19:19 evening, 19:20-04:49 night.
 Levels: short-term loudness (3 s) median over 20 s, momentary max (audiometrics, the phase B meter). Anchor R_E = -31.1 LUFS.
 Not modelled: the 4 Hz update and slew (steady state only), mixer snapshots (Play = 0 dB), distance to the walls.
 """
@@ -37,7 +36,7 @@ FS = tl.FS
 R_E = tl.R_E
 SILENT = -80.0
 MAX_VOICES, HOTSPOTS = 7, 2
-TIMES = "04:40,06:00,08:00,10:00,12:00,14:00,16:00,17:00,18:00,18:40,19:00,19:30,21:00,23:30"
+TIMES = "02:00,04:40,06:00,08:00,10:00,12:00,14:00,16:00,17:00,18:00,18:40,19:00,19:30,20:00,22:00,23:30"
 WIN_S = 20.0
 
 # lead targets (DECISIONS T-rows), relative to R_E
@@ -48,6 +47,8 @@ T_SPOT_10 = R_E + 3.0
 T_SPOT_60_MAX = R_E - 10.0
 T_BELL_300 = (R_E + 8.0, 2.0)
 T_CHIME = (R_E + 6.0, 2.0)
+R_N = -39.6  # night loud bed (S§0)
+T_NIGHT = (R_N + 2.0, R_N + 4.0)  # the cricket bed, FR-59
 
 
 def minutes(s):
@@ -84,9 +85,9 @@ def activity(keys, m):
 
 def scene_for(m):
     m = m % 1440.0
-    if 600 <= m < 18 * 60 + 40:
+    if 4 * 60 + 50 <= m < 16 * 60 + 30:
         return "day"
-    if 18 * 60 + 40 <= m < 23 * 60 + 30:
+    if 16 * 60 + 30 <= m < 19 * 60 + 20:
         return "evening"
     return "night"
 
@@ -245,9 +246,11 @@ def targets(t, rows, scene_mode):
     print("  beds 10:00 = R_E+2 (%.1f): %s (%+.1f)" % (R_E + 2, fmt(v), v - (R_E + 2)))
     v, lead = bed("18:40")
     print("  beds 18:40 = R_E-2 (%.1f), higurashi leads: %s (%+.1f), leader %s" % (R_E - 2, fmt(v), v - (R_E - 2), lead))
-    for ts in ("19:30", "23:30"):
-        v, _ = bed(ts)
-        print("  beds %s silent: %s" % (ts, "yes" if not np.isfinite(v) else "NO (%.1f)" % v))
+    for ts in ("22:00", "02:00"):
+        mix, parts = t.bed_mix(minutes(ts), sc(ts))
+        v = tl.st_median(mix) if parts else -np.inf
+        print("  beds %s crickets only, R_N+2..+4 (%.1f..%.1f): %s  %s" % (ts, T_NIGHT[0], T_NIGHT[1], fmt(v),
+              "yes" if list(parts) == ["crickets"] and T_NIGHT[0] <= v <= T_NIGHT[1] else "NO, playing " + ",".join(parts)))
     m = minutes("04:40")
     for s_ in ("night", "evening"):
         mix, parts = t.bed_mix(m, s_)

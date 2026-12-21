@@ -88,6 +88,8 @@ namespace Iwatsuki.EditorTools
             var sc = town.AddComponent<IwTownSoundscape>();
             sc.profile = profile; sc.audioRoot = audioRoot; sc.timeOfDay = tod; sc.listener = listener;
             sc.bedPreset = SrcPreset(res, "Bed2D");
+            sc.ambience = audioParent.GetComponentInChildren<FtfAmbienceController>(true);      // the bed, lowered inside buildings (FR-58)
+            Check(res, "town: the ambience bed is wired", sc.ambience != null, sc.ambience != null ? sc.ambience.name : "none under " + audioParent.name);
             sc.bedsGroup = "Beds"; sc.positionalGroup = "Positional"; sc.seed = 1;
 
             var bells = L.EmittersOf("bell");

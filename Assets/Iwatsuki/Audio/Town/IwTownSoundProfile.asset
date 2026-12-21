@@ -117,6 +117,25 @@ MonoBehaviour:
     dayDb: 0
     atHotspots: 0
     hotspotDb: 0
+  - id: crickets
+    displayName: "\u30A8\u30F3\u30DE\u30B3\u30AA\u30ED\u30AE \u307B\u304B Teleogryllus emma"
+    clips:
+    - {fileID: 8300000, guid: 9959946c2622eb372d7ff5fa29638c8c, type: 3}
+    hotspotClip: {fileID: 0}
+    activity:
+    - {x: 0, y: 0}
+    - {x: 250, y: 0}
+    - {x: 270, y: -20}
+    - {x: 280, y: -80}
+    - {x: 1155, y: -80}
+    - {x: 1170, y: -12}
+    - {x: 1185, y: 0}
+    baseDb: -13.6
+    eveningDb: 0
+    nightDb: 0
+    dayDb: 0
+    atHotspots: 0
+    hotspotDb: 0
   maxBedVoices: 4
   hotspotDb: 4.8
   hotspotMinDistance: 8

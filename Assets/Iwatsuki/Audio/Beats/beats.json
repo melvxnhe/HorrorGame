@@ -12,45 +12,6 @@
  },
  "beats": [
   {
-   "id": "neighbours_wall",
-   "category": "voices",
-   "placeholder": true,
-   "building": "b_bd_int_028",
-   "facing": 317.0,
-   "emitter": [
-    142.85,
-    1.4,
-    -2.82
-   ],
-   "zone": {
-    "x": 139.16,
-    "z": 1.13,
-    "radius": 16.0
-   },
-   "window": [
-    "18:00",
-    "23:30"
-   ],
-   "scenes": [
-    "evening",
-    "night"
-   ],
-   "chance": 0.8,
-   "cooldownSeconds": 600,
-   "variations": [
-    {
-     "clip": "Beat_Neighbours_Wall",
-     "db": 0.0
-    }
-   ],
-   "loop": true,
-   "minSeconds": 18,
-   "maxSeconds": 30,
-   "flag": "",
-   "visual": "",
-   "note": "voices through a wall, unintelligible"
-  },
-  {
    "id": "family_window",
    "category": "voices",
    "placeholder": true,
@@ -88,45 +49,6 @@
    "flag": "",
    "visual": "",
    "note": "a family at dinner behind an open window"
-  },
-  {
-   "id": "kitchen_window",
-   "category": "kitchen",
-   "placeholder": true,
-   "building": "b_u2_a_013",
-   "facing": 317.0,
-   "emitter": [
-    34.49,
-    1.4,
-    49.91
-   ],
-   "zone": {
-    "x": 30.81,
-    "z": 53.86,
-    "radius": 16.0
-   },
-   "window": [
-    "18:45",
-    "21:30"
-   ],
-   "scenes": [
-    "evening",
-    "night"
-   ],
-   "chance": 0.7,
-   "cooldownSeconds": 600,
-   "variations": [
-    {
-     "clip": "Beat_Kitchen_Window",
-     "db": -3.0
-    }
-   ],
-   "loop": true,
-   "minSeconds": 15,
-   "maxSeconds": 30,
-   "flag": "",
-   "visual": "",
-   "note": "washing up after dinner"
   },
   {
    "id": "tv_talk",
@@ -250,16 +172,16 @@
    "id": "furin_eave",
    "category": "chime",
    "placeholder": true,
-   "building": "b_r122n_15",
-   "facing": 191.23,
+   "building": "b_p2se2_00",
+   "facing": 325.0,
    "emitter": [
-    212.99,
+    364.21,
     1.4,
-    -29.85
+    35.79
    ],
    "zone": {
-    "x": 211.94,
-    "z": -35.15,
+    "x": 361.11,
+    "z": 40.22,
     "radius": 12.0
    },
    "window": [
@@ -287,58 +209,19 @@
    "note": "風鈴 under an eave"
   },
   {
-   "id": "shutter_down",
-   "category": "oneshot",
-   "placeholder": true,
-   "building": "b_bd_int_006",
-   "facing": 317.0,
-   "emitter": [
-    73.68,
-    1.4,
-    33.8
-   ],
-   "zone": {
-    "x": 70.0,
-    "z": 37.75,
-    "radius": 18.0
-   },
-   "window": [
-    "19:00",
-    "21:30"
-   ],
-   "scenes": [
-    "evening",
-    "night"
-   ],
-   "chance": 0.6,
-   "cooldownSeconds": 900,
-   "variations": [
-    {
-     "clip": "Beat_Shutter_Down",
-     "db": -3.0
-    }
-   ],
-   "loop": false,
-   "minSeconds": 0,
-   "maxSeconds": 0,
-   "flag": "",
-   "visual": "",
-   "note": "a garage / shop shutter rolled down for the night"
-  },
-  {
    "id": "scooter_start",
    "category": "vehicle",
    "placeholder": true,
-   "building": "b_p6l_02",
-   "facing": 227.0,
+   "building": "b_u2_a_026",
+   "facing": 325.0,
    "emitter": [
-    60.74,
+    236.8,
     1.4,
-    118.85
+    -51.85
    ],
    "zone": {
-    "x": 56.79,
-    "z": 115.17,
+    "x": 233.71,
+    "z": -47.42,
     "radius": 18.0
    },
    "window": [
@@ -369,16 +252,16 @@
    "id": "bike_bell",
    "category": "bike",
    "placeholder": true,
-   "building": "b_p2se2_00",
-   "facing": 325.0,
+   "building": "b_rrd_02",
+   "facing": 317.0,
    "emitter": [
-    363.12,
+    37.6,
     1.1,
-    37.35
+    116.03
    ],
    "zone": {
-    "x": 361.11,
-    "z": 40.22,
+    "x": 35.21,
+    "z": 118.59,
     "radius": 14.0
    },
    "window": [
@@ -412,6 +295,123 @@
    "flag": "",
    "visual": "",
    "note": "a passing cyclist rings (emitter at the street, not a window)"
+  },
+  {
+   "id": "neighbours_wall",
+   "category": "voices",
+   "placeholder": true,
+   "building": "b_origin_juniper_house",
+   "facing": 191.23,
+   "emitter": [
+    10.27,
+    1.4,
+    10.77
+   ],
+   "zone": {
+    "x": 9.22,
+    "z": 5.47,
+    "radius": 16.0
+   },
+   "window": [
+    "18:00",
+    "23:30"
+   ],
+   "scenes": [
+    "evening",
+    "night"
+   ],
+   "chance": 0.8,
+   "cooldownSeconds": 600,
+   "variations": [
+    {
+     "clip": "Beat_Neighbours_Wall",
+     "db": 0.0
+    }
+   ],
+   "loop": true,
+   "minSeconds": 18,
+   "maxSeconds": 30,
+   "flag": "",
+   "visual": "",
+   "note": "voices through a wall, unintelligible"
+  },
+  {
+   "id": "kitchen_window",
+   "category": "kitchen",
+   "placeholder": true,
+   "building": "b_p6l_05",
+   "facing": 227.0,
+   "emitter": [
+    77.83,
+    1.4,
+    100.11
+   ],
+   "zone": {
+    "x": 73.88,
+    "z": 96.43,
+    "radius": 16.0
+   },
+   "window": [
+    "18:45",
+    "21:30"
+   ],
+   "scenes": [
+    "evening",
+    "night"
+   ],
+   "chance": 0.7,
+   "cooldownSeconds": 600,
+   "variations": [
+    {
+     "clip": "Beat_Kitchen_Window",
+     "db": -3.0
+    }
+   ],
+   "loop": true,
+   "minSeconds": 15,
+   "maxSeconds": 30,
+   "flag": "",
+   "visual": "",
+   "note": "washing up after dinner"
+  },
+  {
+   "id": "shutter_down",
+   "category": "oneshot",
+   "placeholder": true,
+   "building": "b_p2nw_06",
+   "facing": 145.0,
+   "emitter": [
+    295.69,
+    1.4,
+    15.21
+   ],
+   "zone": {
+    "x": 298.79,
+    "z": 10.78,
+    "radius": 18.0
+   },
+   "window": [
+    "19:00",
+    "21:30"
+   ],
+   "scenes": [
+    "evening",
+    "night"
+   ],
+   "chance": 0.6,
+   "cooldownSeconds": 900,
+   "variations": [
+    {
+     "clip": "Beat_Shutter_Down",
+     "db": -3.0
+    }
+   ],
+   "loop": false,
+   "minSeconds": 0,
+   "maxSeconds": 0,
+   "flag": "",
+   "visual": "",
+   "note": "a garage / shop shutter rolled down for the night"
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "placeholder": false,
-  "note": "Phase T levels by the sound designer 2026-12-13, calibrated with Tools/town_audio/simulate.py against the lead's T-row targets (R_E = -31.1 LUFS); activity curves and times from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets the mix. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.",
+  "note": "Phase T levels by the sound designer 2026-12-13, calibrated with Tools/town_audio/simulate.py against the lead's T-row targets (R_E = -31.1 LUFS); activity curves and times from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets the mix. Crickets (FR-59): a steady night bed 19:30-04:30 at R_N + 3 (R_N = -39.6), own synthesis (Tools/audio_synth/game_foley.py). Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.",
   "global": {
     "event_fade_out_seconds": 0.3,
     "jump_threshold_minutes": 2.0,
@@ -256,6 +256,51 @@
         [
           "18:50",
           -80
+        ]
+      ]
+    },
+    {
+      "id": "crickets",
+      "name": "エンマコオロギ ほか Teleogryllus emma",
+      "clips": [
+        "Assets/Iwatsuki/Audio/Town/town_crickets_night.wav"
+      ],
+      "hotspot_clip": null,
+      "base_db": -13.6,
+      "scene_db": {
+        "evening": 0,
+        "night": 0,
+        "day": 0
+      },
+      "at_hotspots": false,
+      "activity": [
+        [
+          "00:00",
+          0
+        ],
+        [
+          "04:10",
+          0
+        ],
+        [
+          "04:30",
+          -20
+        ],
+        [
+          "04:40",
+          -80
+        ],
+        [
+          "19:15",
+          -80
+        ],
+        [
+          "19:30",
+          -12
+        ],
+        [
+          "19:45",
+          0
         ]
       ]
     }
