@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Run every cheap, Editor-free check of the repo: secrets, picture look check, audio checker tests, audiometrics tests.
-# Usage: Tools/verify_all.sh            (about 2 minutes; exit 0 only if every step passes)
+# Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
+# tests, the game's own foley clips, the level table and mix check of the whole game.
+# Usage: Tools/verify_all.sh            (about 3 minutes; exit 0 only if every step passes)
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
 set -uo pipefail
@@ -18,9 +19,14 @@ step() { # step <name> <command...>
   if "$@"; then echo "--- $name: PASS"; else echo "--- $name: FAIL"; FAILED+=("$name"); fi
 }
 step check_secrets "$PY" Tools/check_secrets.py
+step check_credits "$PY" Tools/check_credits.py
+step check_credits_selftest "$PY" Tools/check_credits.py --selftest
 step look_check "$PY" Tools/look_check.py Captures/evening/
 step test_audio_check "$PY" Tools/test_audio_check.py
 step test_audiometrics bash -c "cd docs/fears-to-fathom-audio/tools && '$PY' test_audiometrics.py"
+step game_foley "$PY" Tools/audio_synth/game_foley.py --check
+step audio_levels "$PY" Tools/audio_levels.py
+step audio_levels_selftest "$PY" Tools/audio_levels.py --selftest
 echo
 if [ "${#FAILED[@]}" -eq 0 ]; then echo "verify_all: ALL PASS"; exit 0; fi
 echo "verify_all: FAILED: ${FAILED[*]}"; exit 1
