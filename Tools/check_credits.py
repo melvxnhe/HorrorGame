@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""check_credits.py - licences and credits (full review 14-1, 14-13, 11-1, 11-9; DECISIONS FR-113). Part of Tools/verify_all.sh.
+
+    python3 Tools/check_credits.py              every check on the repo, exit 1 on a FAIL
+    python3 Tools/check_credits.py --selftest   breaks the inputs on purpose; every broken version must FAIL
+
+What must be true:
+  files    every picture, model, sound, font and video under Assets/ is covered by a table row of CREDITS.md: the row names the file,
+           a folder ("Assets/x/y/") or a pattern ("Assets/x/y/Name_*") in backticks. A sound is covered by its name (the clip rows
+           list names), so a new clip without a row fails even in a folder that has one. Baked scene data is left out (EXCEPT).
+  cc-by    every CC BY row of CREDITS.md stands in the text the player reads, Assets/Game/Resources/Credits/credits.txt: title,
+           author, licence with its version, the source link, "edited" (the licence asks for all of them), and the link of the
+           licence text. A row with NC or ND fails (CLAUDE.md phase B rule 7).
+  fonts    every font file has the complete SIL OFL 1.1 text next to it or one folder up, and its copyright holder is in credits.txt.
+  text     credits.txt has its five blocks and no e-mail address.
+Standard library only.
+"""
+import fnmatch
+import os
+import re
+import sys
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+CREDITS = "CREDITS.md"
+PLAYER = "Assets/Game/Resources/Credits/credits.txt"
+SOUND = {".wav", ".ogg", ".mp3", ".aif", ".aiff", ".flac", ".m4a"}
+FONT = {".ttf", ".otf", ".ttc"}
+MEDIA = SOUND | FONT | {".png", ".jpg", ".jpeg", ".tga", ".psd", ".tif", ".tiff", ".exr", ".hdr", ".gif", ".bmp", ".webp", ".fbx", ".obj",
+                        ".blend", ".glb", ".gltf", ".dae", ".webm", ".mp4", ".mov"}
+EXCEPT = ["Assets/*/Scenes/*"]      # lightmaps and probes, baked by this project from what is credited
+OFL_PARTS = ["SIL OPEN FONT LICENSE Version 1.1", "PREAMBLE", "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"]
+BLOCKS = ["SOUNDS", "FONTS", "TEXTURES AND MODELS", "PHOTOS AND DATA", "TOOLS"]
+
+
+def read(rel):
+    p = os.path.join(REPO, rel)
+    if not os.path.isfile(p):
+        return ""
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def media_files():
+    out = []
+    for root, dirs, files in os.walk(os.path.join(REPO, "Assets")):
+        dirs.sort()
+        rel = os.path.relpath(root, REPO).replace(os.sep, "/")
+        out += [rel + "/" + f for f in sorted(files) if os.path.splitext(f)[1].lower() in MEDIA]
+    return [f for f in out if not any(fnmatch.fnmatchcase(f, e) for e in EXCEPT)]
+
+
+def rows(md):
+    """The table rows of CREDITS.md as lists of cells (heading and rule rows left out)."""
+    out = []
+    for line in md.split("\n"):
+        if line.startswith("|") and not re.match(r"^\|[\s\-|:]+$", line):
+            cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+            if cells[0] not in ("Name", "Asset"):
+                out.append(cells)
+    return out
+
+
+def braces(p):
+    m = re.search(r"\{([^{}]*)\}", p)
+    return [p] if not m else [q for part in m.group(1).split(",") for q in braces(p[:m.start()] + part.strip() + p[m.end():])]
+
+
+def coverage(md):
+    """(path patterns, sound names) of the table rows."""
+    pats, names = [], set()
+    for cells in rows(md):
+        line = " | ".join(cells)
+        for span in re.findall(r"`(Assets/[^`]+)`", line):
+            for p in braces(span):
+                if p.count("/") >= 3 or not p.endswith("/"):      # "Assets/Game/" would cover everything
+                    pats.append(p + "*" if p.endswith("/") else p)      # fnmatch: * also matches "/"
+        for a, lo, hi in re.findall(r"\b(\w+?_)(\d+)\.\.(\d+)", line):      # Beat_BikeBell_1..3
+            names |= {a + str(i) for i in range(int(lo), int(hi) + 1)}
+        names |= set(re.findall(r"\w+", line))
+    return pats, names
+
+
+def check_files(md, files):
+    pats, names = coverage(md)
+    bad = {}
+    for f in files:
+        stem, ext = os.path.splitext(os.path.basename(f))
+        if ext.lower() in SOUND:
+            ok = stem in names
+        else:
+            ok = any(f == p or fnmatch.fnmatchcase(f, p) for p in pats)
+        if not ok:
+            bad.setdefault(os.path.dirname(f), []).append(os.path.basename(f))
+    return [f"files: no CREDITS.md row for {d}/ ({len(n)}: {', '.join(n[:4])}{', ...' if len(n) > 4 else ''})" for d, n in sorted(bad.items())]
+
+
+def check_cc_by(md, player):
+    out, n = [], 0
+    blocks = re.split(r"\n\s*\n", player)
+    for cells in rows(md):
+        lic = cells[3] if len(cells) > 3 else ""
+        if re.search(r"\bCC[ -]BY[- ](NC|ND|SA)", lic) or re.search(r"\bBY-(NC|ND)", lic):
+            out.append(f"cc-by: {cells[0][:60]}: licence not allowed here ({lic[:30]})")
+            continue
+        m = re.search(r"\bCC[ -]BY (\d\.\d)", lic)
+        if not m:
+            continue
+        n += 1
+        title = re.sub(r"\.\w{3,4}$", "", re.split(r" \(|,", cells[0])[0].strip())
+        author = cells[2].split(" (")[0].strip()
+        url = (re.search(r"https?://\S+", cells[1]) or [""])[0]
+        entry = next((b for b in blocks if url and url in b), "")
+        if not entry:
+            out.append(f"cc-by: {title} ({author}): no entry with the link {url or '?'} in {PLAYER}")
+            continue
+        for what, need in (("title", title), ("author", author), ("licence", "CC BY " + m.group(1)), ("edited", "edited")):
+            if need not in entry:
+                out.append(f"cc-by: {title} ({author}): the entry in {PLAYER} has no {what} ({need})")
+        lic_url = f"https://creativecommons.org/licenses/by/{m.group(1)}/"
+        if lic_url not in player:
+            out.append(f"cc-by: {PLAYER} has no link to {lic_url}")
+    if n == 0:
+        out.append("cc-by: no CC BY row found in CREDITS.md (the table changed: fix this check)")
+    return out, n
+
+
+def licence_for(font):
+    """The OFL file of a font: next to it (the one that starts with the font's family name when there are several) or one folder up."""
+    d = os.path.dirname(font)
+    for folder in (d, os.path.dirname(d)):
+        p = os.path.join(REPO, folder)
+        c = sorted(f for f in os.listdir(p) if "OFL" in f and f.endswith(".txt"))
+        fam = os.path.basename(font).split("-")[0]
+        c.sort(key=lambda f: not f.startswith(fam))
+        if c:
+            return folder + "/" + c[0]
+    return ""
+
+
+def check_fonts(files, player, texts):
+    out, n = [], 0
+    for f in files:
+        if os.path.splitext(f)[1].lower() not in FONT:
+            continue
+        n += 1
+        lic = licence_for(f)
+        t = texts(lic) if lic else ""
+        missing = [p for p in OFL_PARTS if p.lower() not in t.lower()]
+        if missing:
+            out.append(f"fonts: {f}: {lic or 'no OFL text'}{' has no ' + ', '.join(missing) if lic else ''}")
+        m = re.search(r"(?:copyright(?: \(c\))?|©)\s*(\d{4})(?:-\d{4})?,?\s+([^(,\n]+)", t, re.I)
+        holder = re.split(r" with Reserved", m.group(2))[0].strip() if m else ""
+        if not holder:
+            out.append(f"fonts: {f}: {lic or 'no OFL text'}: no copyright line")
+        elif holder not in player:
+            out.append(f"fonts: {f}: {PLAYER} does not name {holder}")
+    return out, n
+
+
+def check_text(player):
+    out = [] if player.strip() else [f"text: {PLAYER} is missing or empty"]
+    out += [f"text: {PLAYER} has no block {b}" for b in BLOCKS if player and b not in player.split("\n")]
+    out += [f"text: {PLAYER} holds an e-mail address" for _ in re.findall(r"[\w.]+@[\w.]+", player)[:1]]
+    return out
+
+
+def run(md, player, files, texts=read):
+    cc, n_cc = check_cc_by(md, player)
+    fo, n_fo = check_fonts(files, player, texts)
+    return check_files(md, files) + cc + fo + check_text(player), n_cc, n_fo
+
+
+def selftest():
+    md, player, files = read(CREDITS), read(PLAYER), media_files()
+    cut = lambda rel: read(rel)[:400] if rel == "Assets/Game/UI/Fonts/OFL.txt" else read(rel)
+    cases = [
+        ("a clip without a row", "files:", (md, player, files + ["Assets/Game/Audio/Bike/Bike_New.wav"], read)),
+        ("a texture folder without a row", "files:", (md, player, files + ["Assets/Game/Art/New/a.png"], read)),
+        ("a CC BY entry taken out", "cc-by:", (md, player.replace("https://www.inaturalist.org/observations/342841041", ""), files, read)),
+        ("the wrong licence version", "cc-by:", (md, player.replace("CC BY 3.0, edited", "CC BY 4.0, edited"), files, read)),
+        ("an author missing", "cc-by:", (md, player.replace("Yoshihiro Tokue", "someone"), files, read)),
+        ("a CC BY-NC row", "cc-by:", (md + "\n| x | https://x | y | CC BY-NC 4.0 | - | - |", player, files, read)),
+        ("a font without its licence text", "fonts:", (md, player, files, cut)),
+        ("no credits.txt", "text:", (md, "", files, read)),
+    ]
+    bad = run(md, player, files)[0]
+    print("selftest: the real files pass:", "yes" if not bad else "NO")
+    ok = not bad
+    for name, tag, args in cases:
+        hit = any(x.startswith(tag) for x in run(*args)[0])
+        ok &= hit
+        print(f"selftest: {'PASS' if hit else 'FAIL'}: {name} is reported")
+    return ok
+
+
+def main():
+    if "--selftest" in sys.argv[1:]:
+        ok = selftest()
+        print("check_credits selftest:", "OK" if ok else "FAIL")
+        return 0 if ok else 1
+    files = media_files()
+    bad, n_cc, n_fo = run(read(CREDITS), read(PLAYER), files)
+    for b in bad:
+        print("FAIL", b)
+    print(f"check_credits: {'OK' if not bad else str(len(bad)) + ' FAIL'} ({len(files)} files, {n_cc} CC BY works, {n_fo} fonts)")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
