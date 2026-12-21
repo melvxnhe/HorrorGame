@@ -21,6 +21,12 @@ filler ids are `b_<frontage>_<nn>` and can change when a frontage is re-tuned.
 Files: `geom.py` (numpy geometry, no shapely in the venv), `build_layout.py` (generator), `validate_layout.py`,
 `draw_map.py`.
 
+After it always run `Tools/world/cafe/cafe_layout.py` (puts the café `b_cafe_yotaka` and its props in): this script writes the layout without it.
+`fill_u2.py`, `check_walkable.py` and `cafe_clearance.py` need `scipy` in the venv.
+
+Changes after the seeded steps go into the "Full-game review" part of `build_layout.py` (`fr_names`, `fr_signs`, `fr_spawn`), so that no
+other item of the town moves. A renamed shop keeps its old name in `name_was`: the sign atlas holds every old cell where it was.
+
 ## What the validator checks (exit 1 on any error)
 
 Duplicate ids; references to missing roads / poles / lamps / buildings; overlapping building footprints; buildings on
@@ -28,6 +34,8 @@ non-building lots, on the mound, or on a road surface (polyline buffered by widt
 props, poles, lamps and trees inside buildings; more than 4 overlapping Mixed lamp ranges (§10.3 step 6, 1 m grid);
 spawns and walk-route points inside buildings; required spawns and points P0-P13; any string containing a denylisted real
 name (W§5a: ヨロ研, にぎわい交流館, 東武/Tobu, convenience chains, car and bike makers, parking operators, 表札 ...).
+Full-game review (FR-93 to FR-95): the spawn `start` stands on a pavement and off every carriageway; the stop lines of the signal junctions
+lie on the half of the arriving traffic; no shop or apartment name stands on two buildings within 100 m.
 It prints counts per list and per type and the W§4 frontage shares (metres of street frontage in the core).
 
 ## Labels

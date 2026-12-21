@@ -279,7 +279,7 @@ SHOP_POOL = [
     ("花の木村", "florist"), ("大和屋豆腐店", "tofu shop"), ("たばこ小松", "tobacco shop"), ("電器の三浦", "electrical shop"),
     ("荒井畳店", "tatami maker"), ("和菓子 松乃井", "sweets shop"), ("青柳表具店", "mounting / framing shop"),
     ("鍵の岡本", "locksmith"), ("米穀 丸三", "rice dealer"), ("手芸の小鳩", "craft shop"), ("ひいらぎ不動産", "estate agent"),
-    ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("石田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
+    ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("久禮田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
     ("麺処 かねこ", "noodle shop"),
 ]
 DOLL_POOL = [("人形の翠華", "doll shop"), ("人形のひなた堂", "doll shop (renamed 2026-12-09: the earlier name read as eerie)"), ("雛人形 久寿堂", "doll workshop"),
@@ -1124,7 +1124,8 @@ def build_junctions():
                 j["zebras"].append({"a": r2(zc - rn * hw), "b": r2(zc + rn * hw), "road": rid, "width": 4.0})
                 r["markings"].append({"kind": "zebra", "at": r2(zc), "facing": norm_b(bearing_of(u))})
                 if jid != "j_p8":
-                    sl = pos + u * (dist + 3.0) + rn * (-hw / 2)
+                    # rn is the right-hand side looking away from the junction = the left half for the driver who comes in (FR 07-6)
+                    sl = pos + u * (dist + 3.0) + rn * (hw / 2)
                     r["markings"].append({"kind": "stop_line", "at": r2(sl), "facing": norm_b(bearing_of(-u)),
                                           "length": round(hw, 2)})
                 # pedestrian signals both ends of every zebra
@@ -1383,6 +1384,54 @@ def build_core_poly():
         tuple(F2(175, 44)), tuple(F2(108, 44)), tuple(F2(56, 44)), tuple(F2(-15, 30)), (175.0, -85.0),
         tuple(F122(166, 62)), (-60.0, -75.0)]
     return np.array(pts[:-1])
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Full-game review (FR): changes after every seeded step, so nothing else of the layout moves
+# ----------------------------------------------------------------------------------------------------------------
+START_POS = (0.0, 0.15, -3.3)      # y = the pavement (kerb 0.15 m)
+START_FACING = 290.0
+
+# FR 14-10: the name pools are shorter than the town, so one name stood on up to four doors. The first (street) door keeps the name, the
+# others get their own: invented, with rare surnames or poetic words (a web search on 2026-12-21 showed no shop of these names; it is a fuzzy
+# search, so that is a weak check).
+RENAME_SHOP = {
+    "b_p2se_07": ("鴫沢塗装", "painter"), "b_p6l_00": ("雨貝豆腐店", "tofu shop"), "b_r122n_12": ("三輪田測量設計", "land surveyor"),
+    "b_r122s_10": ("学習塾 かやの木", "cram school"), "b_r122s_14": ("雪下精肉店", "butcher"), "b_mlnw_02": ("理容ウドノ", "barber"),
+    "b_rrd_00": ("鮎貝生花店", "florist"), "b_p2se_08": ("雛人形 久寿堂", "doll workshop"), "b_p2nw_11": ("人形工房 千萩", "doll workshop"),
+}
+RENAME_APT = {"b_p2nw_03": "レジデンス小町", "b_mlse_07": "コーポ早蕨", "b_p2se2_01": "ハイツ橡", "b_lbr_00": "メゾン花筏",
+              "b_p1sr_04": "コーポ藤袴"}
+
+
+def fr_spawn():
+    """Not part of build_spawns: the seeded fill pass keeps those clear, and `origin` stays the first one (IwLayout.FindSpawn falls back on it)."""
+    return {"id": "start", "pos": [START_POS[0], START_POS[1], START_POS[2]], "facing": START_FACING, "pitch": 0.0, "eye_height": 1.6,
+            "note": "FR 07-1: a new game starts here, on the south pavement of Route 122 beside the Street View spot, looking down the "
+                    "street to the crossroads P1. `origin` lies on a driving line: captures and tests only"}
+
+
+def fr_names():
+    """Field `name_was` = the name of the drawing order: the sign atlas keeps every old cell where it is (buildings_textures.tex_signs)."""
+    byid = {b["id"]: b for b in BUILDINGS}
+    for bid, (n, note) in RENAME_SHOP.items():
+        s = byid[bid]["shop"]
+        s["name_was"], s["name_ja"] = s["name_ja"], name(n, "invented; " + note)
+    for bid, n in RENAME_APT.items():
+        b = byid[bid]
+        b["apartment_name_was"], b["apartment_name"] = b["apartment_name"], name(n, "invented; apartment block name")
+    used = {b["shop"].get("name_ja") for b in BUILDINGS if b.get("shop")} | {b.get("apartment_name") for b in BUILDINGS}
+    print("FR names: %d shops, %d apartment blocks renamed" % (len(RENAME_SHOP), len(RENAME_APT)), "| all in use:",
+          all(n in used for n, _ in RENAME_SHOP.values()))
+
+
+def fr_signs():
+    """FR 13-5: the hoarding across the south leg of P1 says that people may pass, and where: the gap at its west end (the reader looks
+    south, so west is on his right). Route 122's 岩槻駅 board (its arrow points left) turns round: it stood with its face to drivers for whom
+    the station lies behind."""
+    add_prop("Prop_DetourBoard", (-42.5, -39.985), 0.0, 0, "歩行者通路 岩槻駅 Iwatsuki Sta. →", label="I", site="p1south")
+    p = next(p_ for p_ in PROPS if p_["id"] == "pr_signdirection_003")
+    p["facing"] = norm_b(p["facing"] + 180.0)
 
 
 def build_boundaries():
@@ -1727,6 +1776,8 @@ def main():
     fix_prop_clearance()
     import fill_u2                      # U2 fill pass: appends only (and moves three v5 props off a pavement / spawn)
     u2stats = fill_u2.run(sys.modules[__name__])
+    fr_names()
+    fr_signs()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
@@ -1780,7 +1831,7 @@ def main():
         "props": PROPS,
         "vegetation": VEG,
         "emitters": build_emitters(),
-        "spawns": build_spawns(),
+        "spawns": build_spawns() + [fr_spawn()],
         "boundaries": build_boundaries(),
         "walk_route": walk,
         "walk_route_2": walk2,

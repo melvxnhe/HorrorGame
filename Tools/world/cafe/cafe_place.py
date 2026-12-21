@@ -175,7 +175,7 @@ def interactables():
                              "fridge temperatures. 12 Shutters down, lights off. 13 Set the alarm, lock the back door. (placeholder)"})
     it.append({"id": "cafe_newspaper", "type": "Inspectable", "kit": "Cafe_Newspaper", "local": [10.75, 8.95, 0.42], "pos": U(10.75, 8.95, 0.42),
                "facing": B(-1, 0), "verb": "Read", "title": "埼玉地域新報  Local newspaper",
-               "transcript": "A local paper, Tuesday 11 August. Obon traffic on Route 122, a heat warning, the "
+               "transcript": "A local paper, Monday 11 August. Obon traffic on Route 122, a heat warning, the "
                              "Iwatsuki doll festival dates. (placeholder)"})
     it.append({"id": "cafe_menu", "type": "Inspectable", "kit": "Cafe_MenuBooklet", "local": [11.55, 3.25, 1.0], "pos": U(11.55, 3.25, 1.0),
                "facing": B(1, 0), "verb": "Read", "title": "メニュー  Menu",

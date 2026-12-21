@@ -239,8 +239,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -26.01,
-      10.04
+      -26.94,
+      5.38
      ],
      "facing": 281.22,
      "length": 4.75
@@ -256,8 +256,8 @@
     {
      "kind": "stop_line",
      "at": [
-      217.01,
-      -43.04
+      217.94,
+      -38.38
      ],
      "facing": 101.23,
      "length": 4.75
@@ -337,8 +337,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -49.99,
-      9.96
+      -49.06,
+      14.62
      ],
      "facing": 101.23,
      "length": 4.75
@@ -389,8 +389,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -36.71,
-      -1.79
+      -39.96,
+      -1.7
      ],
      "facing": 1.64,
      "length": 3.25
@@ -466,7 +466,7 @@
     {
      "kind": "stop_line",
      "at": [
-      -39.75,
+      -36.25,
       21.75
      ],
      "facing": 180.0,
@@ -901,8 +901,8 @@
     {
      "kind": "stop_line",
      "at": [
-      220.45,
-      -51.28
+      218.3,
+      -48.2
      ],
      "facing": 55.0,
      "length": 3.75
@@ -918,8 +918,8 @@
     {
      "kind": "stop_line",
      "at": [
-      237.55,
-      -34.72
+      239.7,
+      -37.8
      ],
      "facing": 235.0,
      "length": 3.75
@@ -33389,7 +33389,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "石田印房",
+    "name_ja": "久禮田印房",
     "sign": "vertical",
     "colors": [
      "green",
@@ -33531,12 +33531,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "麺処 かねこ",
+    "name_ja": "三輪田測量設計",
     "sign": "band",
     "colors": [
      "white",
      "blue"
-    ]
+    ],
+    "name_was": "麺処 かねこ"
    },
    "variant": 4627,
    "notes": "catalogue F, filler",
@@ -34008,12 +34009,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "米穀 丸三",
+    "name_ja": "学習塾 かやの木",
     "sign": "band",
     "colors": [
      "white",
      "blue"
-    ]
+    ],
+    "name_was": "米穀 丸三"
    },
    "variant": 1215,
    "notes": "catalogue F, filler",
@@ -34079,12 +34081,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "手芸の小鳩",
+    "name_ja": "雪下精肉店",
     "sign": "band",
     "colors": [
      "red",
      "white"
-    ]
+    ],
+    "name_was": "手芸の小鳩"
    },
    "variant": 3993,
    "notes": "catalogue C, filler",
@@ -34195,7 +34198,8 @@
    "frontage": "pref2",
    "side": "L",
    "yard_depth": 2.53,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "レジデンス小町",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_p2nw_06",
@@ -34357,12 +34361,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形の翠華",
+    "name_ja": "人形工房 千萩",
     "sign": "roof",
     "colors": [
      "black",
      "gold"
-    ]
+    ],
+    "name_was": "人形の翠華"
    },
    "variant": 1134,
    "notes": "catalogue D, filler",
@@ -34602,12 +34607,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "鍵の岡本",
+    "name_ja": "鴫沢塗装",
     "sign": "band",
     "colors": [
      "white",
      "black"
-    ]
+    ],
+    "name_was": "鍵の岡本"
    },
    "variant": 355,
    "notes": "catalogue C, filler",
@@ -34641,12 +34647,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形のひなた堂",
+    "name_ja": "雛人形 久寿堂",
     "sign": "roof",
     "colors": [
      "black",
      "gold"
-    ]
+    ],
+    "name_was": "人形のひなた堂"
    },
    "variant": 3488,
    "notes": "catalogue D, filler",
@@ -34782,7 +34789,8 @@
    "frontage": "pref2",
    "side": "R",
    "yard_depth": 2.71,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "ハイツ橡",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_rrd_00",
@@ -34809,12 +34817,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "クリーニング白鷺",
+    "name_ja": "鮎貝生花店",
     "sign": "vertical",
     "colors": [
      "white",
      "black"
-    ]
+    ],
+    "name_was": "クリーニング白鷺"
    },
    "variant": 4738,
    "notes": "catalogue C, filler",
@@ -35310,7 +35319,8 @@
    "frontage": "lane_mound",
    "side": "R",
    "yard_depth": 2.88,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "コーポ早蕨",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_mlse_08",
@@ -35433,12 +35443,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "青柳表具店",
+    "name_ja": "理容ウドノ",
     "sign": "band",
     "colors": [
      "blue",
      "white"
-    ]
+    ],
+    "name_was": "青柳表具店"
    },
    "variant": 9422,
    "notes": "catalogue C, filler",
@@ -35504,12 +35515,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "鍵の岡本",
+    "name_ja": "雨貝豆腐店",
     "sign": "vertical",
     "colors": [
      "green",
      "white"
-    ]
+    ],
+    "name_was": "鍵の岡本"
    },
    "variant": 3654,
    "notes": "catalogue C, filler",
@@ -36613,7 +36625,8 @@
    "frontage": "lane_b",
    "side": "R",
    "yard_depth": 1.96,
-   "apartment_name": "ハイツ椿"
+   "apartment_name": "メゾン花筏",
+   "apartment_name_was": "ハイツ椿"
   },
   {
    "id": "b_lbr_01",
@@ -36870,7 +36883,8 @@
    "frontage": "p1_south",
    "side": "R",
    "yard_depth": 2.06,
-   "apartment_name": "ハイツ黒松"
+   "apartment_name": "コーポ藤袴",
+   "apartment_name_was": "ハイツ黒松"
   },
   {
    "id": "b_stationl_00",
@@ -71617,7 +71631,7 @@
     0.0,
     -25.48
    ],
-   "facing": 281.0,
+   "facing": 101.0,
    "variant": 2,
    "label": "I",
    "text": "岩槻駅 Iwatsuki Sta. / 国道122号"
@@ -80008,6 +80022,20 @@
    "u2_roadside": true,
    "road": "p6_cross",
    "r3": true
+  },
+  {
+   "id": "pr_detourboard_001",
+   "kit": "Prop_DetourBoard",
+   "pos": [
+    -42.5,
+    0.0,
+    -39.98
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "text": "歩行者通路 岩槻駅 Iwatsuki Sta. →",
+   "site": "p1south"
   },
   {
    "id": "pr_cafe_bikerack",
@@ -108053,6 +108081,18 @@
    "pitch": 0.0,
    "eye_height": 1.6,
    "note": "W§3.5: the level crossing P6 seen from the railway road"
+  },
+  {
+   "id": "start",
+   "pos": [
+    0.0,
+    0.15,
+    -3.3
+   ],
+   "facing": 290.0,
+   "pitch": 0.0,
+   "eye_height": 1.6,
+   "note": "FR 07-1: a new game starts here, on the south pavement of Route 122 beside the Street View spot, looking down the street to the crossroads P1. `origin` lies on a driving line: captures and tests only"
   }
  ],
  "boundaries": [

@@ -478,6 +478,19 @@ def two_post_board(w, h, zc, mat, post_mat="IW_Steel_Black", roof=True, H=None):
     return m
 
 
+def detour_board():
+    """FR 13-5 (FR-92): 歩行者通路 board hung on the front of a hoarding (kit origin = the hoarding's face + 1.5 cm). Two battens behind it,
+    four screw heads. 2.4 x 1.44 m with the lower edge at 0.78 m: it covers the whole text of the 3 m hoarding panel behind it."""
+    m = MB()
+    for x in (-0.8, 0.8):
+        m.box((x, -0.02, 1.5), (0.06, 0.04, 1.4), "IW_Steel_Galv", bottom=True)
+    m.panel((0, -0.055, 1.5), (1, 0, 0), (0, 0, 1), 2.4, 1.44, "IW_Sign_Detour", depth=0.015)
+    for x in (-1.15, 1.15):
+        for z in (0.83, 2.17):
+            m.disc((x, -0.0565, z), (0, -1, 0), 0.012, 8, "IW_Prop_SteelGrey", depth=0.0)
+    return m
+
+
 def parking_sign_white():
     m = MB()
     for x in (-0.25, 0.25):
@@ -952,6 +965,7 @@ def kit_defs():
         "Prop_BicycleRack": lambda: bicycle_rack(6),
         "Prop_BicycleShelter": lambda: bicycle_shelter(0),
         "Prop_SignStop": stop_sign,
+        "Prop_DetourBoard": detour_board,
         "Prop_RoadworksBarrier": roadworks_barrier,
         "Prop_RoadworksSign": roadworks_sign,
     }
