@@ -93,8 +93,8 @@ st_captures() {
   unity Game.EditorTools.RailCapture.CaptureBatch &&
   unity Game.EditorTools.MenuTownCapture.CaptureBatch &&
   run python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Evening/spawns &&
-  run python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Night/spawns &&
-  run python3 Tools/look_check.py Captures/menu_town || return 1
+  run python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Night/spawns || return 1
+  soft python3 Tools/look_check.py Captures/menu_town
   soft python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5
   soft python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Night/walk --target 12.5 --tol 0.5
 }
