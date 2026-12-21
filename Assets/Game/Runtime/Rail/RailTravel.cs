@@ -52,6 +52,8 @@ namespace Game
 
         /// <summary>Time of day (evening | night | day) the game clock shows after <paramref name="minutes"/> more (FR-2).</summary>
         public static string TimeIn(float minutes = 0f) { return GameScenes.TimeForClock(GameState.Data.clockMinutes + minutes); }
+        /// <summary>Time of day of the scene the player is in now; the clock may be past it (use TimeIn for a load).</summary>
+        public static string CurrentTime { get { var r = GameRoot.I; return GameScenes.TimeOf(r != null ? r.sceneKey : "evening"); } }
 
         // ------------------------------------------------------------------ ambience after a travel load (review R1 code #9)
         // S§4.2: the night opening drone plays once, at the start of the game, and the bed starts 5.5 s later. A ride loads three scenes,
