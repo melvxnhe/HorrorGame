@@ -11,6 +11,7 @@
 //     kerb       the no-stop zones of the layout (zebras, junctions); FootprintClear / LaneRange; on the real lane graph every spot
 //                SpotValid accepts keeps 5 m from both lane ends and from every zone (brute force), the spots next to a zebra are
 //                rejected, SpotAhead stays in 25-60 m, every taxi destination has a kerb spot;
+//     reach      from five places, New Game, the station's edge and the bell to the five places and the station: a called taxi can be used (05-12);
 //     ui         hotspots on a taxi / bus body made in code (kinds, prompts, nothing usable without a ride), the destination list
 //                (map pin first, no Station while no station scene), the destination menu panel (rows, height, choose);
 //     ride       a whole called taxi ride in the GameplayTests scene with a real IwTrafficSystem on the real lane graph: call, 迎車,
@@ -20,7 +21,8 @@
 //                (receipt, save, Taxi_Pay_Beep), get out kerb side, ride ended, 空車 again; then hailing that taxi (FindHailTarget, a
 //                valid kerb stop 25-60 m ahead, pinned) and cancelling; the destination list opened and a row chosen by the list's input
 //                path in the same frame as a simulated E, the taxi ticking before and after the menu: never also \"Stop here\" (review R1
-//                #1); the ride prompt re-sent when another owner took the slot (R1 #5); a call from the eastbound car-trap corridor (R1 #2);
+//                #1); the ride prompt re-sent when another owner took the slot (R1 #5); a call from the eastbound car-trap corridor to the museum (FR-40);
+//                what a called taxi says and when it leaves, calling it off, a load, "Stop here" with no place near, a receipt after midnight;
 //     carTrap    no kerb spot on a lane a full-size taxi cannot leave (TL-31), a player on the corridor gets a legal one within 80 m;
 //     put-down   the ground under a bench is the pavement, a ring search when every candidate is blocked (R1 #12); the real taxi and
 //                bus bodies (collider off, as while seated) between walls on a narrow lane: the ring never stands the player inside the
@@ -30,7 +32,9 @@
 //                last core pole holds the doors until the player gets off, IC 178 / cash 180 in the save, free off at the boarding pole, a
 //                load while seated, a stuck bus moved to its next pole (R1 #3), put down on the pavement clear of the pole and the bench;
 //                the stuck escape waits under the pause menu and a running fade; a stuck bus that cannot jump puts the player down by the
-//                bus, off its body, at no charge (R2 #2, #3).
+//                bus, off its body, at no charge (R2 #2, #3);
+//                a bus at its last pole takes nobody and says so, the yen leave the card / the wallet (FR-44), the timetable plates (FR-48).
+//     sounds     loop group, levels, soft start and stop of a loop (FR-47, FR-49).
 //     stuck taxi seated: no escape under the pause menu, mid-fade or in a get-in / get-out transition, then the fade starts; on its
 //                way to a player not in it: nothing while in view, a silent jump to the pick-up out of view (R2 #2); hail line of sight:
 //                a wall hides the taxi, a post below the roof ray does not (R2 #6).
@@ -83,11 +87,13 @@ namespace Game.EditorTools
                 TestReceipt();
                 TestBus();
                 TestKerb();
+                TestReach();
                 TestHotspots();
                 TestOptionsAndMenu();
                 TestPutDown();
                 TestTaxiRide();
                 TestBusRide();
+                TestSounds();
             }
             finally
             {
@@ -244,8 +250,22 @@ namespace Game.EditorTools
             Check("bus: iwatsuki_buses.json fares inside the core: IC 178, cash 180", tt != null && TransitMath.BusFare(true, tt) == 178 && TransitMath.BusFare(false, tt) == 180,
                   tt != null ? TransitMath.BusFare(true, tt) + " / " + TransitMath.BusFare(false, tt) : "missing");
             Check("bus: without the timetable the fallback is IC 178, cash 180", TransitMath.BusFare(true, null) == 178 && TransitMath.BusFare(false, null) == 180, "ok");
-            Check("bus: getting off where one got on before the bus left costs nothing; after a ride IC 178 / cash 180",
-                  TransitMath.BusExitFare(false, true, tt) == 0 && TransitMath.BusExitFare(true, true, tt) == 178 && TransitMath.BusExitFare(true, false, tt) == 180, "ok");
+            // the fare is real money (FR-44): card, coins, an empty card, too few coins, nothing: always a way off
+            {
+                string got = "", lines = "";
+                foreach (var c in new[] { new[] { 1, 1240, 3000 }, new[] { 0, 1240, 3000 }, new[] { 1, 100, 3000 }, new[] { 0, 0, 50 }, new[] { 1, 0, 0 } })
+                {
+                    GameState.NewGame("day", 10 * 60);
+                    IcCard.Rail.icBalance = c[1]; IcCard.Rail.cash = c[2];
+                    bool ic; int yen = TransitMath.TakeBusFare(c[0] == 1, tt, out ic);
+                    got += yen + (ic ? " ic " : " coins ") + IcCard.Balance + "/" + IcCard.Cash + "; ";
+                    lines += TransitMath.FareLine(yen, ic, c[0] == 1, tt) + "; ";
+                }
+                Check("bus: the fare comes off the IC card (1,240 -> 1,062) or out of the coins; an empty card pays in coins, too few coins are all taken, none is free (FR-44)",
+                      got == "178 ic 1062/3000; 180 coins 1240/2820; 180 coins 100/2820; 50 coins 0/0; 0 coins 0/0; ", got);
+                Check("bus: the player is told what the ride cost and what is left", lines == "178 yen from your IC card, 1,062 yen left; 180 yen in coins, 2,820 yen left; Not enough on your IC card. 180 yen in coins, 2,820 yen left; "
+                      + "50 yen in coins, all you had; Not enough on your IC card. No money for the fare; ", lines);
+            }
             GameState.NewGame("day", 10 * 60);
             TransitMath.RecordBusPayment(178, true, "Honcho 3-chome", "Iwatsuki Ningyo Hakubutsukan", GameState.Data.dayIndex, 10 * 60 + 12f);
             var t = GameState.Data.transit;
@@ -449,6 +469,65 @@ namespace Game.EditorTools
             Check("kerb: every taxi destination still has a legal kerb spot with the car-trap check", n == 5, n + " of 5" + bad);
         }
 
+        // ================================================================== reach (05-12): can a taxi be used at all, place by place
+
+        /// <summary>From the five places, the New Game start, the station's edge and the bell tower to the five places and the station, on the committed
+        /// lane graph: a called taxi finds a kerb within 95 m from which it drives there, closer by a ride worth taking, with a place to start
+        /// from 25 m off or farther; or the place is close enough to walk (05-2, 05-3, 05-5; the rule before FR-40 failed 17 of 43).</summary>
+        static void TestReach()
+        {
+            var g = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);
+            var pa = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PlacesJsonPath);
+            List<Vector4> zl; List<float> rl;
+            GameAssembler.ReadNoStopZones(GameAssembler.LayoutJsonPath, out zl, out rl);
+            if (g == null || pa == null || zl.Count == 0) { Check("reach: lane graph, places, zones", false, "missing"); return; }
+            var zones = zl.ToArray(); var rad = rl.ToArray();
+            var sim = new IwTrafficSim(g); var plan = new IwRoutePlanner(g);
+            const IwTrafficSim.VType Taxi = IwTrafficSim.VType.Taxi;
+            float half = IwTrafficSim.DefaultSpec(Taxi).length * 0.5f;
+            var to = new List<KeyValuePair<string, Vector3>>();
+            var pf = JsonUtility.FromJson<PlacesFile>(pa.text);
+            foreach (var w in new[] { "home", "cafe", "shrine", "museum", "konbini" }) foreach (var p in pf.places) if (p != null && p.id == w) to.Add(new KeyValuePair<string, Vector3>(w, new Vector3(p.routeX, 0f, p.routeZ)));
+            var from = new List<KeyValuePair<string, Vector3>>(to);
+            from.Add(new KeyValuePair<string, Vector3>("new game", Vector3.zero));
+            from.Add(new KeyValuePair<string, Vector3>("station edge", new Vector3(-51.6f, 0f, -62.4f)));
+            from.Add(new KeyValuePair<string, Vector3>("bell", new Vector3(366.89f, 0f, 53.66f)));
+            to.Add(new KeyValuePair<string, Vector3>("station", new Vector3(-56.5f, 0f, -63.5f)));
+            var seg = new int[8]; var ss = new float[8]; var sc = new float[8]; var route = new int[IwTrafficSim.MaxRoute]; var work = new TransitMath.KerbWork();
+            int pairs = 0, close = 0; string bad = ""; float far = 0f;
+            foreach (var f in from)
+                foreach (var t in to)
+                {
+                    float direct = Flat(f.Value - t.Value);
+                    if (direct < 60f) continue;
+                    pairs++;
+                    int n = TransitMath.PickupSpots(g, plan, sim, f.Value, 160f, t.Value, t.Key == "station", 60f, half, zones, rad, zones.Length, seg, ss, sc, work);
+                    if (n == 0 && direct < 75f) { close++; continue; }                                          // answered "It's close enough to walk"
+                    bool ok = false; float walk = 0f;
+                    for (int i = 0; i < n && !ok; i++)
+                    {
+                        int h = 0; Vector3 p, d; g.Eval(seg[i], ss[i], ref h, out p, out d);
+                        walk = Flat(p - f.Value);
+                        float metres, left;
+                        if (walk > 95f || !TransitMath.RideTo(plan, seg[i], ss[i], work, out metres, out left) || metres < TransitMath.MinRide) continue;
+                        for (int k = 0; k < g.SegCount && !ok; k++)                                             // IwTrafficSystem.RequestRide's places, without the view
+                        {
+                            var sg = g.segs[k];
+                            if (sg.connector || !IwTrafficSim.Fits(Taxi, sg.box) || sim.BadRideStart(k, Taxi, true)) continue;
+                            for (float s = 4f; s < sg.length - 4f && !ok; s += 5f)
+                            {
+                                h = 0; g.Eval(k, s, ref h, out p, out d);
+                                float ds = Flat(p - f.Value), m;
+                                ok = ds >= TaxiDirector.CallSpawnMin && ds <= IwTrafficSystem.RideSpawnMax && plan.Plan(Taxi, k, s, seg[i], ss[i], route, out m) > 0 && m >= 30f;
+                            }
+                        }
+                    }
+                    if (ok) far = Mathf.Max(far, walk); else bad += " " + f.Key + "->" + t.Key;
+                }
+            Check("reach: every place pair farther than 60 m can be done by a called taxi (kerb within 95 m, a ride of 40 m or more that ends nearer, a place to start from), or is close enough to walk",
+                  pairs >= 35 && close <= 3 && bad.Length == 0, pairs + " pairs, " + close + " to walk, longest way to the kerb " + far.ToString("0") + " m" + (bad.Length > 0 ? ", no taxi:" + bad : ""));
+        }
+
         // ================================================================== hotspots, destination list, menu
 
         static GameObject Box(string name, Transform parent, Vector3 local)
@@ -522,7 +601,29 @@ namespace Game.EditorTools
                 Check("options: a pin on one of the five is marked in its row, not repeated", n2 == 6 && texts[1].EndsWith("(map pin)") && ids[0] == "home", n2 + ": " + texts[1]);
                 dir.stationEnabled = true; GameState.Data.phone.destinationId = "station";
                 int n3 = dir.BuildOptions(ids, texts);
-                Check("options: with a station scene the Station row is offered (once), the pin on the station is not repeated", n3 == 7 && Array.IndexOf(ids, "station", 0, n3) == 5 && texts[5] == "Station", n3 + ": " + string.Join(" | ", texts, 0, n3));
+                Check("options: with a station scene the Station row is offered (once), the pin on the station is not repeated", n3 == 7 && Array.IndexOf(ids, "station", 0, n3) == 5 && texts[5].StartsWith("Station") && texts[5].EndsWith("(map pin)"), n3 + ": " + string.Join(" | ", texts, 0, n3));
+                // the map's button and this list follow one rule (FR-42): what the button offers is in the list, and nothing without a rule
+                {
+                    string wrong = ""; int offered = 0;
+                    var pf = JsonUtility.FromJson<PlacesFile>(dir.placesJson.text);
+                    for (int on = 0; on < 2; on++)
+                    {
+                        dir.stationEnabled = on == 1;
+                        foreach (var p in pf.places)
+                        {
+                            GameState.Data.phone.destinationId = p.id;
+                            int n = dir.BuildOptions(ids, texts);
+                            bool listed = Array.IndexOf(ids, p.id, 0, n) >= 0;
+                            if (dir.Offers(p.id)) offered++;
+                            if (dir.Offers(p.id) != listed) wrong += " " + p.id;
+                        }
+                        if (dir.Offers("station") != (on == 1)) wrong += " station switch";
+                    }
+                    Check("options: every place the map offers a taxi for is in the taxi's list, and only those (station by its switch; not the bell, a map point or nothing)",
+                          wrong.Length == 0 && offered >= 10 && !dir.Offers("bell") && !dir.Offers("") && !dir.Offers(null), offered + " offered" + wrong);
+                }
+                Check("options: the station scene the switch looks for exists, by day, evening and night (FR-42)", File.Exists(GameAssembler.StationScenePath) && File.Exists(GameScenes.PathOf(TaxiDirector.StationScene(10 * 60)))
+                      && File.Exists(GameScenes.PathOf(TaxiDirector.StationScene(18 * 60))) && File.Exists(GameScenes.PathOf(TaxiDirector.StationScene(23 * 60))), GameAssembler.StationScenePath);
                 dir.stationEnabled = false;
                 bool english = true;
                 for (int i = 0; i < n0; i++) foreach (char ch in texts[i]) if (ch > 0x2E7F) english = false;
@@ -645,12 +746,12 @@ namespace Game.EditorTools
 
                 sys.StepForTests(0f);                                              // the view (camera, frustum) as every game frame has it: strict spawns need it
                 string why = dir.Call(null);
-                Check("ride: Call(null) is accepted: phase Called, 3-8 game minutes to wait", why == null && dir.Phase == TaxiPhase.Called && dir.CallMinutesLeft >= 3f && dir.CallMinutesLeft <= 8f,
+                Check("ride: Call(null) is accepted: phase Called, 1-2 game minutes to wait (FR-41)", why == null && dir.Phase == TaxiPhase.Called && dir.CallMinutesLeft >= 1f && dir.CallMinutesLeft <= 2f,
                       why ?? dir.CallMinutesLeft.ToString("0.0") + " min");
                 Check("ride: a second call while one runs is refused", dir.Call(null) != null, "refused");
+                clock += 0.5f; dir.Tick(Dt);
+                Check("ride: half a game minute later it is still waiting (no ride yet)", dir.Phase == TaxiPhase.Called && dir.Ride == null && sys.RideCount == 0, dir.Phase);
                 clock += 2f; dir.Tick(Dt);
-                Check("ride: 2 game minutes later it is still waiting (no ride yet)", dir.Phase == TaxiPhase.Called && dir.Ride == null && sys.RideCount == 0, dir.Phase);
-                clock += 7f; dir.Tick(Dt);
                 var ride0 = dir.Ride;
                 Check("ride: after the wait a taxi is requested (RequestRide Taxi, pooled body with IwTaxiRig, sign 迎車, meter blank), phase Approaching",
                       dir.Phase == TaxiPhase.Approaching && ride0 != null && ride0.Veh.type == IwTrafficSim.VType.Taxi && dir.Rig != null && dir.Rig.Sign == IwTaxiSign.PickUp && dir.Rig.Fare == -1 && said.Contains("requested"),
@@ -886,6 +987,7 @@ namespace Game.EditorTools
                 else Check("ride: hail found no legal kerb stop ahead (allowed only as \"no place to stop ahead\")", why == "no place to stop ahead", why);
                 Check("ride: hailing a pinned or missing vehicle is refused", dir.Hail(null, Vector3.zero) != null, "refused");
                 CorridorCall(sys, dir, g, gp, pas, said);
+                TaxiManners(sys, dir, rig.game, gp, pas, said, stand, v => clock = v);
             }
             finally
             {
@@ -899,8 +1001,9 @@ namespace Game.EditorTools
             }
         }
 
-        /// <summary>Review R1 #2 on the real lane graph: a taxi called by a player on the eastbound car-trap corridor stops on a lane it can
-        /// leave, comes without ownerRemoves (strict spawn), and after boarding a destination works.</summary>
+        /// <summary>A taxi called by a player on the eastbound car-trap corridor to the museum, which only that corridor leads to: it stops on a lane
+        /// it can drive there from (FR-40; before, on a lane it could leave, from where the museum was "No route there"), spawns out of view
+        /// 25 m off or farther, drives there, and is taken away afterwards.</summary>
         static void CorridorCall(IwTrafficSystem sys, TaxiDirector dir, IwLaneGraph g, GamePlayer gp, CarPassenger pas, List<string> said)
         {
             if (dir.Phase != TaxiPhase.Idle) dir.Cancel();
@@ -935,38 +1038,25 @@ namespace Game.EditorTools
             Vector3 stand = p + new Vector3(-d.z, 0f, d.x) * 4f;
             gp.transform.position = stand; Physics.SyncTransforms();
             said.Clear();
-            string why = dir.Call(null);
-            dir.SkipCallWaitForTests();
-            sys.StepForTests(0f);
-            for (int i = 0; i < 4 && dir.Phase == TaxiPhase.Called; i++) { dir.Tick(3.1f); }
+            string why = dir.Call("museum");
+            SendCalled(sys, dir, gp);
             var r = dir.Ride;
             int stopSeg = r != null && r.Veh != null && r.Veh.stopCount > 0 ? r.Veh.route[r.Veh.stops[0].routeIdx] : -1;
-            int ofP = 0, gotP = stopSeg >= 0 ? dir.PlacesReachable(g, stopSeg, out ofP) : -1;
-            // no kerb lane nearer than pickupSearch * 2 reaches more places than the chosen one (distance + 40 m per place it cannot reach)
-            bool bestReach = true;
-            {
-                var cs = new int[8]; var css = new float[8]; var csc = new float[8];
-                int cn = TransitMath.SpotsNear(g, stand, dir.pickupSearch * 2f, IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f, dir.noStopZones, dir.noStopRadius, dir.noStopZones.Length, cs, css, csc, sim);
-                for (int i = 0; i < cn; i++) { int of2, got2 = dir.PlacesReachable(g, cs[i], out of2); if (got2 > gotP) bestReach = false; }
-            }
-            Check("ride: corridor call: the taxi called from the car-trap corridor (" + g.segs[trap].id + ") stops on a lane it can leave, none nearer reaches more places; no ownerRemoves, strict spawn (R1 #2, #9)",
-                  why == null && r != null && stopSeg >= 0 && !sim.Unleavable(stopSeg, IwTrafficSim.VType.Taxi) && gotP > 0 && bestReach && !r.Request.ownerRemoves && r.Request.strictSpawn,
-                  (why ?? "called") + ", " + dir.Phase + (stopSeg >= 0 ? ", stop on " + g.segs[stopSeg].id + ", places reachable " + gotP + " of " + ofP : "") + PickupDiag(sys, dir, g, stand));
+            float spawnD = r != null && r.Veh != null ? Flat(r.Veh.pos - gp.transform.position) : 0f;
+            Check("ride: corridor call: a taxi to the museum called from the car-trap corridor (" + g.segs[trap].id + ") comes, spawned out of view 25 m off or farther (strict)",
+                  why == null && r != null && stopSeg >= 0 && r.Request.strictSpawn && r.Request.spawnMin == TaxiDirector.CallSpawnMin && spawnD >= 24f,
+                  (why ?? "called") + ", " + dir.Phase + (stopSeg >= 0 ? ", stop on " + g.segs[stopSeg].id : "") + ", spawned " + spawnD.ToString("0") + " m away" + PickupDiag(sys, dir, g, stand));
             if (r == null) { dir.Cancel(); return; }
             float t = 0f;
             for (; t < 300f && dir.Phase != TaxiPhase.AtPickup; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
             if (dir.Phase != TaxiPhase.AtPickup) { Check("ride: corridor call: the taxi reaches the pick-up", false, "after " + t.ToString("0") + " s: " + dir.Phase); dir.Cancel(); return; }
             bool boarded = dir.BoardNow();
-            // the first of the five places the taxi can drive to from here (the lane graph is through routes: not every place from everywhere)
-            string dest = "not boarded", destName = "";
-            if (boarded)
-                foreach (var w in new[] { "home", "cafe", "shrine", "museum", "konbini" })
-                {
-                    dest = dir.SetDestination(w);
-                    if (dest == null) { destName = w; break; }
-                }
+            var ids = new string[TransitMenu.MaxRows]; var texts = new string[TransitMenu.MaxRows];
+            int nOpt = boarded ? dir.BuildOptions(ids, texts) : 0;
+            string dest = boarded ? dir.SetDestination("museum") : "not boarded", destName = "museum";
+            Check("ride: corridor call: the place asked for is in the list", Array.IndexOf(ids, "museum", 0, nOpt) >= 0, string.Join(" | ", texts, 0, nOpt));
             var mr = dir.Ride;
-            Check("ride: corridor call: after boarding, a place has a route (" + destName + "; re-pinned, riding)",
+            Check("ride: corridor call: after boarding, the taxi has a route there (re-pinned, riding)",
                   boarded && dest == null && dir.Phase == TaxiPhase.Riding && pas.Ride == dir.Ride, dest ?? destName);
             if (dest != null) { dir.Cancel(); return; }
             for (t = 0f; t < 400f && dir.Phase == TaxiPhase.Riding; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
@@ -983,6 +1073,91 @@ namespace Game.EditorTools
                 for (t = 0f; t < 30f && veh.active && sys.RigOf(veh) == body; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
                 Check("ride: corridor call: out of view and more than 60 m away, the stranded taxi is removed (not left queuing at the kei-only exit)", !veh.active || sys.RigOf(veh) != body, "after " + t.ToString("0.0") + " s");
             }
+        }
+
+        /// <summary>What a called taxi says and when it leaves (FR-41), "Stop here" where no place is near (FR-43), a receipt after midnight
+        /// (05-9), whose Scripted mode a fade gives back (FR-45). stand: beside the westbound museum lane, whose taxis reach the konbini.</summary>
+        static void TaxiManners(IwTrafficSystem sys, TaxiDirector dir, GameRoot root, GamePlayer gp, CarPassenger pas, List<string> said, Vector3 stand, Action<float> setClock)
+        {
+            Action<string> line = v => SetStatic(typeof(TransitCommon), "LastLine", v);
+            Action fresh = () => { if (dir.Phase != TaxiPhase.Idle) dir.Cancel(); IwTrafficTests.ClearTraffic(sys); dir.Tick(Dt); gp.transform.position = stand; Physics.SyncTransforms(); sys.StepForTests(0f); said.Clear(); line(null); };
+            Vector3 at;
+
+            fresh();
+            var places = JsonUtility.FromJson<PlacesFile>(dir.placesJson.text);
+            var kon = places.places.First(p => p.id == "konbini");
+            gp.transform.position = new Vector3(kon.routeX, 0f, kon.routeZ) + new Vector3(8f, 0f, 0f);
+            string near = dir.Call("konbini");
+            Check("ride: a place next door: said at once (\"" + TaxiDirector.TClose + "\"), no taxi on its way", near != null && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TClose, near + ", " + TransitCommon.LastLine);
+
+            fresh();
+            bool called = dir.Call("konbini") == null, hidden = !dir.PickupAt(out at), off = dir.CancelCall();
+            Check("ride: a call can be called off while the taxi is awaited (\"" + TaxiDirector.TCancelled + "\"), once; no pick-up on the map before the taxi is on its way",
+                  called && hidden && off && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TCancelled && !dir.CancelCall(), TransitCommon.LastLine);
+
+            fresh();
+            dir.Call("konbini"); bool sent = SendCalled(sys, dir, gp);
+            string coming = TransitCommon.LastLine; bool known = dir.PickupAt(out at);
+            Check("ride: on its way: the player is told where to look and the map knows the pick-up, within 95 m", sent && coming == TaxiDirector.TComing && known && Flat(at - stand) <= 95f, sent + ", " + coming + ", " + Flat(at - stand).ToString("0") + " m");
+            if (!sent) { dir.Cancel(); return; }
+            for (float t = 0f; t < 300f && dir.Phase != TaxiPhase.AtPickup; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            Check("ride: \"" + TaxiDirector.THere + "\" when it stands at the pick-up", dir.Phase == TaxiPhase.AtPickup && TransitCommon.LastLine == TaxiDirector.THere, dir.Phase + ", " + TransitCommon.LastLine);
+            if (dir.Phase != TaxiPhase.AtPickup) { dir.Cancel(); return; }
+            line(null);
+            Vector3 door = dir.Rig.door != null ? dir.Rig.door.position : dir.Rig.transform.position, kerb = (stand - at).normalized;
+            gp.transform.position = new Vector3(door.x, 0f, door.z) + kerb * 1.5f;
+            for (int i = 0; i < 150; i++) dir.Tick(1f);
+            bool waits = dir.Phase == TaxiPhase.AtPickup;
+            gp.transform.position = new Vector3(door.x, 0f, door.z) + kerb * 10f;
+            for (int i = 0; i < 80; i++) dir.Tick(1f);
+            bool still = dir.Phase == TaxiPhase.AtPickup && TransitCommon.LastLine == null;
+            for (int i = 0; i < 20; i++) dir.Tick(1f);
+            Check("ride: it waits as long as the player is by its door, and leaves 90 s after they went (10 m off is not \"by the door\"), saying so (FR-41)",
+                  waits && still && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TLeft, "by the door " + waits + ", 80 s " + still + ", then " + dir.Phase + ", " + TransitCommon.LastLine);
+
+            fresh();
+            dir.Call("konbini"); sent = SendCalled(sys, dir, gp); line(null);
+            gp.transform.position = stand + new Vector3(300f, 0f, 0f); dir.Tick(Dt);
+            bool walked = dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TLeft;
+            fresh();
+            dir.Call("konbini"); bool sent2 = SendCalled(sys, dir, gp); line(null);
+            CallHidden(dir, "OnReset");
+            Check("ride: walking 300 m away gives it up with the same line; a load ends it without a word", sent && walked && sent2 && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == null, walked + ", " + sent2 + ", " + TransitCommon.LastLine);
+
+            // ---- a ride with "Stop here" pressed where nothing legal is near, paid half an hour past midnight
+            fresh();
+            dir.Call("konbini"); sent = SendCalled(sys, dir, gp);
+            for (float t = 0f; t < 300f && dir.Phase == TaxiPhase.Approaching; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            var ids = new string[TransitMenu.MaxRows]; var texts = new string[TransitMenu.MaxRows];
+            bool on = sent && dir.BoardNow(); int n = on ? dir.BuildOptions(ids, texts) : 0;
+            string dead = "";
+            for (int i = 0; i < n; i++) if (ids[i].Length > 0 && dir.SetDestination(ids[i]) != null) dead += " " + ids[i];
+            Check("ride: every row of the list has a route from where the taxi stands (FR-40: no \"No route there\"), the place asked for is one", on && dead.Length == 0 && Array.IndexOf(ids, "konbini", 0, n) >= 0, string.Join(" | ", texts, 0, n) + dead);
+            string go = on ? dir.SetDestination("konbini") : "not boarded";
+            if (go != null) { Check("ride: to the konbini", false, go); dir.Cancel(); return; }
+            for (float t = 0f; t < 3f; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            float maxA = dir.stopHereMax; dir.stopHereMax = 1f; line(null);                 // no legal place near
+            CallHidden(dir, "AskStop"); for (int i = 0; i < 60; i++) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            bool wish = dir.WantsStop && TransitCommon.LastLine == TaxiDirector.TNextSpot && !said.Contains("stop_here") && dir.Phase == TaxiPhase.Riding;
+            dir.stopHereMax = maxA;
+            float w = 0f; for (; w < 60f && !said.Contains("stop_here"); w += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            Check("ride: \"Stop here\" where no legal place is near answers \"" + TaxiDirector.TNextSpot + "\" and stops at the first one that comes (FR-43)", wish && said.Contains("stop_here") && !dir.WantsStop, "wish " + wish + ", re-pinned after " + w.ToString("0.0") + " s");
+            for (float t = 0f; t < 300f && dir.Phase == TaxiPhase.Riding; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            setClock(1440f + 30f);
+            bool paid = dir.Pay(); var ts = GameState.Data.transit; string rt = ItemDatabase.TranscriptOf(TransitMath.ReceiptItem);
+            Check("ride: paid at 00:30 the receipt has the new day's date (05-9)", paid && ts.taxiDay == GameState.Data.dayIndex + 1 && rt.Contains(TransitMath.DayText(GameState.Data.dayIndex + 1)) && rt.Contains("00:30"), rt.Replace("\n", " | "));
+            setClock(18f * 60f + 40f);
+            if (paid) dir.AlightNow(); else dir.Cancel();
+
+            root.SetMode(GameMode.Scripted);
+            TransitCommon.BeginScripted(true); TransitCommon.BeginScripted(false);
+            bool kept = root.Mode == GameMode.Scripted;
+            root.SetMode(GameMode.Playing);
+            TransitCommon.BeginScripted(true); bool took = root.Mode == GameMode.Scripted; TransitCommon.BeginScripted(false);
+            bool gave = root.Mode == GameMode.Playing;
+            TransitCommon.BeginScripted(true); TransitCommon.ForgetScripted(); TransitCommon.BeginScripted(false);
+            Check("ride: a get-in fade gives back the Scripted mode it took, never someone else's or one a load has set (01-13, FR-45)", kept && took && gave && root.Mode == GameMode.Scripted && !root.CarTransition, kept + ", " + took + ", " + gave + ", " + root.Mode);
+            root.SetMode(GameMode.Playing);
         }
 
         // ================================================================== put-down (review R1 #12)
@@ -1198,11 +1373,29 @@ namespace Game.EditorTools
                 Physics.SyncTransforms();
                 Check("bus ride: the 4 pole prefabs with their colliders (4 poles + the bench at 本町三丁目)", poles.Count == 4 && colliders >= 5, poles.Count + " poles, " + colliders + " colliders");
 
+                // the timetable plates can be read (05-13, FR-48): a look at the plate from the pavement finds it, the times are the pole's own
+                dirGo = new GameObject("TransitBusTest");
+                {
+                    int plates = GameAssembler.BuildBusTimetables(dirGo.transform, poles.ToArray(), tta);
+                    Physics.SyncTransforms();
+                    string wrong = "";
+                    foreach (var pole in poles)
+                    {
+                        RaycastHit hit; Inspectable ins = null;
+                        if (Physics.Raycast(pole.transform.TransformPoint(new Vector3(0f, 1.6f, -1.3f)), pole.transform.forward, out hit, 2f, ~(1 << 2), QueryTriggerInteraction.Collide)) ins = hit.collider.GetComponent<Inspectable>();
+                        string last = pole.stopId == "museum" ? (pole.dir == 0 ? "18:17" : "17:46") : (pole.dir == 0 ? "18:18" : "17:45");
+                        bool setDown = pole.stopId == "museum" ? pole.dir == 1 : pole.dir == 0;
+                        var sheet = ins != null ? ins.GetComponentInChildren<MeshRenderer>(true) : null;
+                        if (ins == null || ins.Prompt != "Read" || !ins.CanInteract || !ins.transcript.Contains(last) || ins.transcript.Contains("Set-down only") != setDown || ins.CaptureState() != null
+                            || sheet == null || sheet.enabled || sheet.sharedMaterial == null || !sheet.sharedMaterial.name.EndsWith(pole.stopId + "_" + pole.dir)) wrong += " " + pole.name;
+                    }
+                    Check("bus ride: each of the 4 poles has a readable timetable at its plate (prompt Read, its own sheet and last bus, 18:17 at the museum; the two last poles say set-down only)", plates == 4 && wrong.Length == 0, plates + " plates" + wrong);
+                }
+
                 busGo = new GameObject("TransitBusTestSystem");
                 var bsys = busGo.AddComponent<IwBusSystem>();
                 bsys.timetable = tta; bsys.poles = poles.ToArray(); bsys.traffic = sys; bsys.autoSchedule = false;
                 bsys.Setup();
-                dirGo = new GameObject("TransitBusTest");
                 var au = dirGo.AddComponent<TransitAudio>();
                 dir = dirGo.AddComponent<BusDirector>();
                 dir.sound = au; dir.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.BusTimetableJsonPath);
@@ -1271,7 +1464,17 @@ namespace Game.EditorTools
                 Check("bus ride: get off: 178 yen IC (Bus_IC_Beep), the save keeps fare, IC, from, to",
                       fareA == 178 && dir.LastPaidIc && tsave.busFare == 178 && tsave.busIc && tsave.busFrom == fromA && tsave.busTo == toA && !pas.Active && !rig.game.InCar && dir.Phase == BusPhase.Idle,
                       fareA + " yen, " + tsave.busFrom + " -> " + tsave.busTo);
+                Check("bus ride: the 178 yen are off the card and the player is told (FR-44)", IcCard.Balance == RailSave.StartBalance - 178 && IcCard.Cash == RailSave.StartCash && TransitCommon.LastLine == "178 yen from your IC card, 1,062 yen left", IcCard.Balance + " / " + IcCard.Cash + ", " + TransitCommon.LastLine);
                 CheckPutDown("bus ride A", pAEnd, gp);
+                {
+                    Vector3 feet = gp.transform.position, md = b.Rig.boardHotspot != null ? b.Rig.boardHotspot.transform.position : b.Rig.transform.position;
+                    gp.transform.position = new Vector3(md.x, pAEnd.transform.position.y, md.z) + Away(pAEnd) * 1.5f; Physics.SyncTransforms();
+                    dir.Tick(Dt); string ends = dir.PromptNow;
+                    TransitCommon.SimulatedPressFrame = Time.frameCount; dir.Tick(Dt); TransitCommon.SimulatedPressFrame = -1;
+                    Check("bus ride: at its last pole a bus with open doors says \"" + BusDirector.PEnds + "\" and takes nobody (13-8, FR-44)",
+                          b.AtPole == pAEnd && b.DoorsOpen && ends == BusDirector.PEnds && rig.it.RidePrompt == BusDirector.PEnds && dir.Phase == BusPhase.Idle && !dir.Busy && !pas.Active, (ends ?? "none") + ", " + dir.Phase);
+                    gp.transform.position = feet; Physics.SyncTransforms();
+                }
                 StepBus(bsys, dir, () => b.AtPole == null, 40f, ref clock);
                 Check("bus ride: with the player off, the bus closes its doors and leaves the last pole", b.AtPole == null, b.AtPole != null ? "still at " + b.AtPole.name : "left");
                 bsys.ClearForTests();
@@ -1320,6 +1523,7 @@ namespace Game.EditorTools
                 if (b.AtPole != pBEnd || !dir.Seated) return;
                 int fareB = dir.AlightNowForTests();
                 Check("bus ride: no card: 180 yen cash (Bus_Coins); the save keeps it", fareB == 180 && !dir.LastPaidIc && GameState.Data.transit.busFare == 180 && !GameState.Data.transit.busIc && au.LastShot == TransitSound.BusCoins, fareB + " yen, last shot " + au.LastShot);
+                Check("bus ride: the 180 yen are out of the wallet, the card is untouched", IcCard.Cash == RailSave.StartCash - 180 && IcCard.Balance == RailSave.StartBalance - 178, IcCard.Balance + " / " + IcCard.Cash);
                 CheckPutDown("bus ride B", pBEnd, gp);
                 Check("bus ride: state changes in order (boarded, tapped, stop_requested, must_get_off, paid), no failure", InOrder(said, "boarded", "tapped", "stop_requested", "must_get_off", "paid") && !said.Contains("failed"), string.Join(",", said.ToArray()));
 
@@ -1368,6 +1572,43 @@ namespace Game.EditorTools
                 foreach (var go in poleGos) if (go != null) UnityEngine.Object.DestroyImmediate(go);
                 UnityEngine.Object.DestroyImmediate(dummy);
             }
+        }
+
+        static float Flat(Vector3 v) { return new Vector2(v.x, v.z).magnitude; }
+
+        /// <summary>The wait of a call is over: asks for the taxi, turning the player round between the tries (it starts only out of view).</summary>
+        static bool SendCalled(IwTrafficSystem sys, TaxiDirector dir, GamePlayer gp)
+        {
+            dir.SkipCallWaitForTests();
+            for (int i = 0; i < 12 && dir.Phase == TaxiPhase.Called; i++)
+            {
+                gp.transform.rotation = Quaternion.Euler(0f, 90f * i, 0f); Physics.SyncTransforms();
+                sys.StepForTests(0f); dir.Tick(3.1f);
+            }
+            return dir.Phase == TaxiPhase.Approaching;
+        }
+
+        // ================================================================== sounds of the rides (11-10, 11-11, 11-15)
+
+        static void TestSounds()
+        {
+            var mix = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/FtfAudio/Mixer/FtfAudioMixer.mixer");
+            var lg = mix != null ? mix.FindMatchingGroups(TransitAudio.LoopGroup) : null;
+            Check("sound: the ride loops go to Ambience > Positional, which the scare and death snapshots silence (FR-49)", TransitAudio.LoopGroup == "Positional" && lg != null && lg.Length == 1, lg != null ? lg.Length + " group(s)" : "no mixer");
+            var go = new GameObject("TransitSoundTest");
+            try
+            {
+                var au = go.AddComponent<TransitAudio>();
+                Check("sound: taxi door 0 dB, relay -8 dB, fan -14 dB (11-10, FR-47); one-shots on Props", au.doorCloseDb == 0f && au.indicatorDb == -8f && au.acDb == -14f && au.group == "Props", au.doorCloseDb + " / " + au.indicatorDb + " / " + au.acDb);
+                var s = go.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = true; s.clip = AudioClip.Create("TransitSoundTest", 48000, 1, 48000, false);
+                TransitAudio.Run(s, 0.5f, 1f, 0.01f); float v1 = s.volume; bool plays = s.isPlaying;
+                s.volume = 0.5f; TransitAudio.Run(s, 0f, 1f, 0.01f); float v2 = s.volume; bool fading = s.isPlaying;
+                for (int i = 0; i < 5; i++) TransitAudio.Run(s, 0f, 1f, 0.01f);
+                Check("sound: a loop starts from silence and is stopped only once it is silent, 14 per second (11-11)" + (plays ? "" : " (start only: no playback in this editor)"),
+                      Mathf.Abs(v1 - 0.14f) < 1e-3f && (!plays || (Mathf.Abs(v2 - 0.36f) < 1e-3f && fading)) && !s.isPlaying && s.volume == 0f, v1.ToString("0.00") + ", " + v2.ToString("0.00") + ", playing " + plays);
+                UnityEngine.Object.DestroyImmediate(s.clip);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
         static string PickupDiag(IwTrafficSystem sys, TaxiDirector dir, IwLaneGraph g, Vector3 at)

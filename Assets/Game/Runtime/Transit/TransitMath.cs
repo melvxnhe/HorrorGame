@@ -61,9 +61,6 @@ namespace Game
             return f != null && f.core_cash > 0 ? f.core_cash : BusCashYen;
         }
 
-        /// <summary>What a player pays getting off (12.2): nothing when the bus never left the pole they got on at (no ride), else BusFare.</summary>
-        public static int BusExitFare(bool rode, bool ic, IwBusTimetable tt) { return rode ? BusFare(ic, tt) : 0; }
-
         /// <summary>Takes the fare for a bus ride (FR-44): the IC fare from the card when the player tapped in and it holds that much, else the cash
         /// fare in coins, or whatever coins there are: nobody is kept on a bus over money. ic: paid by card. Returns the yen taken.</summary>
         public static int TakeBusFare(bool tapped, IwBusTimetable tt, out bool ic)
