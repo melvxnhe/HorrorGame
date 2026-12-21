@@ -34,6 +34,7 @@ namespace Iwatsuki.EditorTools
             Check("every variation has a clip", missing == 0 && file.beats.Length > 0, file.beats.Length + " beats, " + clips.Length + " clips, " + missing + " missing");
             var far = file.beats.Where(b => Vector2.Distance(new Vector2(b.emitter[0], b.emitter[2]), new Vector2(b.zone.x, b.zone.z)) > b.zone.radius).Select(b => b.id).ToArray();
             Check("emitters inside their zone radius", far.Length == 0, far.Length == 0 ? "all" : string.Join(",", far));
+            Reach(file);
             Check("loop lead scales with speed (10 m walking, 20 m at 3 m/s, 30 m at 4.5 m/s and above; BK-15)",
                 Mathf.Approximately(IwBeatDirector.LeadFor(10f, 1.0f), 10f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 3f), 20f)
                 && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 4.5f), 30f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 9f), 30f),
@@ -76,6 +77,7 @@ namespace Iwatsuki.EditorTools
                     if (ok1) { fired++; firedIds += b.id + " "; }
                 }
                 Check("evening beats fire", fired > 0, fired + ": " + firedIds);
+                Visits(d);
                 // review M5: the least recently used variation (no immediate repeat, every take used)
                 int multi = -1;
                 for (int i = 0; i < d.Count; i++) if (d.Def(i).variations != null && d.Def(i).variations.Length >= 2) { multi = i; break; }
@@ -97,6 +99,52 @@ namespace Iwatsuki.EditorTools
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
             return Finish();
+        }
+
+        /// <summary>07-7: a walker can hear every beat: its zone reaches onto the walk graph of the phone map, its sound is at most 12 m from it.</summary>
+        static void Reach(BeatFile file)
+        {
+            var o = IwJson.O(IwJson.Parse(System.IO.File.ReadAllText(WalkGraphPath)));
+            var nodes = IwJson.A(o, "nodes").Select(n => new Vector2(IwJson.F(IwJson.O(n), "x"), IwJson.F(IwJson.O(n), "z"))).ToArray();
+            var edges = IwJson.A(o, "edges").Select(e => new KeyValuePair<Vector2, Vector2>(nodes[(int)IwJson.F(IwJson.O(e), "a")], nodes[(int)IwJson.F(IwJson.O(e), "b")])).ToArray();
+            Func<Vector2, float> dist = p => edges.Min(e => { var d = e.Value - e.Key; float t = Mathf.Clamp01(Vector2.Dot(p - e.Key, d) / Mathf.Max(1e-6f, d.sqrMagnitude)); return Vector2.Distance(p, e.Key + d * t); });
+            var bad = file.beats.Where(b => dist(new Vector2(b.zone.x, b.zone.z)) >= b.zone.radius || dist(new Vector2(b.emitter[0], b.emitter[2])) > 12f).Select(b => b.id).ToArray();
+            Check("every zone reaches onto the walk graph, every sound at most 12 m from it", edges.Length > 0 && bad.Length == 0, bad.Length == 0 ? edges.Length + " edges" : string.Join(",", bad) + " (re-run Tools/town_life/place_beats.py)");
+        }
+        const string WalkGraphPath = "Assets/Game/Content/walkgraph.json";
+
+        /// <summary>07-9 / 11-13: a zone entered while the gap (or a quiet rule) holds its beat back plays when that ends; one try per visit; the
+        /// same category again after its rest; a new visit when a story scene or the menu ends.</summary>
+        static void Visits(IwBeatDirector d)
+        {
+            int i = d.IndexOf("furin_eave"); if (i < 0) { Check("visits: furin_eave", false, "missing"); return; }
+            var b = d.Def(i); float chance = b.chance, cool = b.cooldownSeconds; const float noon = 720f;
+            var zone = new Vector3(b.zone.x, 0f, b.zone.z); var outside = zone + new Vector3(500f, 0f, 500f);
+            try
+            {
+                b.chance = 1f; b.cooldownSeconds = 30f;
+                Action fresh = () => { d.StopAll(); d.Advance(10000f); d.ResetPacing(); d.Check(outside, noon, false); };
+
+                fresh(); d.Fire(i); d.StopAll();                       // the gap (20-40 s) and the category rest (120 s) run from here
+                bool early = d.Check(zone, noon, false) == i; float t = 0f; int got = -1;
+                while (t < 200f && got < 0) { d.Advance(1f); t += 1f; got = d.Check(zone, noon, false); }
+                Check("visits: waiting in the zone, the beat of the last category plays when its rest of 120 s ends", !early && got == i && t >= 119f && t <= 121f, "after " + t + " s");
+
+                fresh(); int other = d.IndexOf("bike_bell"); d.Fire(other); d.StopAll();
+                early = d.Check(zone, noon, false) == i; t = 0f; got = -1;
+                while (t < 100f && got < 0) { d.Advance(1f); t += 1f; got = d.Check(zone, noon, false); }
+                Check("visits: entered in the gap after another beat, it plays when the gap ends (20-40 s)", !early && got == i && t >= 19f && t <= 41f, "after " + t + " s");
+
+                fresh(); bool quiet = d.Check(zone, noon, true) == i; d.Advance(1f);
+                Check("visits: entered while something else must be heard, it plays afterwards", !quiet && d.Check(zone, noon, false) == i, "");
+
+                fresh(); b.chance = 0f; got = 0;
+                for (int k = 0; k < 600; k++) { if (d.Check(zone, noon, false) == i) got++; d.Advance(0.2f); if (k == 0) b.chance = 1f; }
+                Check("visits: one roll of the dice per visit (a miss stays a miss for two minutes inside)", got == 0, got + " times");
+                IwBeatDirector.Suppressed = true; d.Check(zone, noon, true); IwBeatDirector.Suppressed = false;
+                Check("visits: after a story scene or the menu the same spot counts as a new visit", d.Check(zone, noon, false) == i, "");
+            }
+            finally { IwBeatDirector.Suppressed = false; b.chance = chance; b.cooldownSeconds = cool; d.StopAll(); d.Advance(10000f); d.ResetPacing(); }
         }
 
         static bool Finish() { Debug.Log("FTF-CHECK beats summary: " + passes + " PASS, " + fails + " FAIL"); return fails == 0; }

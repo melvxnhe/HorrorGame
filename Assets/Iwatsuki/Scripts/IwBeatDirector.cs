@@ -2,8 +2,10 @@
 // at dinner, a TV through a window, a dog behind a gate, a wind chime, a shutter, a scooter, a bicycle bell. Story-neutral: the data
 // (Assets/Iwatsuki/Audio/Beats/beats.json, written by Tools/town_life/place_beats.py) is flagged placeholder and carries no story.
 // One director per world scene (built by IwWorldBuilder.Beats). It checks the listener against each beat's zone at checkHz (no physics),
-// keeps per-beat cooldowns, at most one new beat per minGap..maxGap seconds, never the same category twice in a row, the least
-// recently used variation, and a small pool of 3D sources on the Positional mixer group (no occlusion: the clips are already filtered).
+// keeps per-beat cooldowns, at most one new beat per minGap..maxGap seconds, the same category twice in a row only after
+// categoryRestSeconds, the least recently used variation, and a small pool of 3D sources on the Positional mixer group (no occlusion: the
+// clips are already filtered). A visit to a zone gives its beat one try (chance, cooldown); while the gap, a quiet rule or the voice cap
+// holds it back the try is kept until the player leaves (FR-55).
 // Quiet rules: nothing starts while the town bell / chime plays, while the mixer is not in its Play snapshot (PreScare, Death, Menu), or
 // while Suppressed is set (the game pushes it during story scenes); running loops fade out then. The level-crossing bell only keeps new
 // beats from starting while the listener is within bellQuietRange of the crossing, and stops nothing (review M5). Voice budget (TL-20):
@@ -24,7 +26,7 @@ namespace Iwatsuki
     public class BeatGlobal
     {
         public float minGapSeconds = 20f, maxGapSeconds = 40f, checkHz = 5f; public int voices = 3; public float minDistance = 2f, maxDistance = 30f;
-        public float loopLeadMeters = 10f, loopFadeIn = 2.5f, loopMaxSeconds = 180f, bellQuietRange = 80f;
+        public float loopLeadMeters = 10f, loopFadeIn = 2.5f, loopMaxSeconds = 180f, bellQuietRange = 80f, categoryRestSeconds = 120f;
     }
     [Serializable] public class BeatZone { public float x, z, radius = 15f; }
     [Serializable] public class BeatVar { public string clip; public float db; }
@@ -70,11 +72,12 @@ namespace Iwatsuki
         int[] lastVar;
         AudioClip[][] varClips; float[][] varGain, varUsed;
         Vector3 lastPos; bool hasPos;
-        bool[] inScene, wasInside;
+        bool[] inScene, tried;                // tried: this visit to the zone has had its try
+        bool wasSuppressed;
         Vector3[] emitterPos;
         IwBeatFlicker[] flickerOf;
         Voice[] voices = new Voice[0];
-        float checkT, nextAllowed, now;
+        float checkT, nextAllowed, now, categoryAt;
         string lastCategory = "";
         System.Random rng;
 
@@ -110,7 +113,7 @@ namespace Iwatsuki
             defs = File.beats ?? new BeatDef[0];
             int n = defs.Length;
             lastFired = new float[n]; winStart = new float[n]; winEnd = new float[n]; gainOf = new float[n]; lastVar = new int[n];
-            varClips = new AudioClip[n][]; varGain = new float[n][]; varUsed = new float[n][]; inScene = new bool[n]; wasInside = new bool[n]; emitterPos = new Vector3[n];
+            varClips = new AudioClip[n][]; varGain = new float[n][]; varUsed = new float[n][]; inScene = new bool[n]; tried = new bool[n]; emitterPos = new Vector3[n];
             flickerOf = new IwBeatFlicker[n];
             var byName = new Dictionary<string, AudioClip>();
             foreach (var c in clips) if (c != null) byName[c.name] = c;
@@ -194,15 +197,16 @@ namespace Iwatsuki
             int fired = -1;
             lastPos = pos; hasPos = true;
             bool full = Sounding() >= VoiceCap();        // fading voices still sound (review M5 R2-C5)
+            // back from the menu, a loading card or a story scene: a new visit wherever the player stands now
+            if (Suppressed) wasSuppressed = true; else if (wasSuppressed) { wasSuppressed = false; Array.Clear(tried, 0, tried.Length); }
             for (int i = 0; i < defs.Length; i++)
             {
                 var z = defs[i].zone; if (z == null) continue;
                 float dx = pos.x - z.x, dz = pos.z - z.z, r = ZoneRadius(i);
-                bool inside = dx * dx + dz * dz <= r * r;
-                bool entered = inside && !wasInside[i];
-                wasInside[i] = inside;
-                if (!entered || fired >= 0 || quiet || full || now < nextAllowed) continue;
-                if (!Eligible(i, minuteOfDay)) continue;
+                if (dx * dx + dz * dz > r * r) { tried[i] = false; continue; }
+                if (tried[i] || fired >= 0 || quiet || full || now < nextAllowed || !Open(i, minuteOfDay)) continue;
+                tried[i] = true;
+                if (now - lastFired[i] < defs[i].cooldownSeconds) continue;
                 if (rng.NextDouble() > defs[i].chance) { lastFired[i] = now - defs[i].cooldownSeconds * 0.5f; continue; }   // a miss rests half a cooldown
                 if (Fire(i)) fired = i;
             }
@@ -211,8 +215,15 @@ namespace Iwatsuki
 
         public bool Eligible(int i, float minuteOfDay)
         {
-            return i >= 0 && i < defs.Length && inScene[i] && InWindow(minuteOfDay, winStart[i], winEnd[i])
-                && now - lastFired[i] >= defs[i].cooldownSeconds && defs[i].category != lastCategory && varClips[i].Length > 0;
+            return i >= 0 && i < defs.Length && Open(i, minuteOfDay) && now - lastFired[i] >= defs[i].cooldownSeconds;
+        }
+
+        /// <summary>Beat i may play in this scene at this hour, and its category is not the one that played last (FR-55: for
+        /// categoryRestSeconds; without the limit the only kind left late at night played once and never again).</summary>
+        bool Open(int i, float minuteOfDay)
+        {
+            return inScene[i] && InWindow(minuteOfDay, winStart[i], winEnd[i]) && varClips[i].Length > 0
+                && (defs[i].category != lastCategory || now - categoryAt >= File.global.categoryRestSeconds);
         }
 
         /// <summary>Starts beat i now (no zone, window or cooldown test: the dev console's `beat id`). False without a clip or a voice.</summary>
@@ -238,7 +249,7 @@ namespace Iwatsuki
             v.endAt = now + Mathf.Max(1f, len);
             if (defs[i].loop) v.src.time = (float)rng.NextDouble() * Mathf.Max(0f, clip.length - 1f);
             v.src.Play();
-            lastVar[i] = k; varUsed[i][k] = now; lastFired[i] = now; lastCategory = defs[i].category ?? "";
+            lastVar[i] = k; varUsed[i][k] = now; lastFired[i] = now; lastCategory = defs[i].category ?? ""; categoryAt = now;
             nextAllowed = now + Mathf.Lerp(File.global.minGapSeconds, File.global.maxGapSeconds, (float)rng.NextDouble());
             if (flickerOf[i] != null) flickerOf[i].SetOn(true);
             var h = BeatFired; if (h != null) h(defs[i].id, defs[i].flag ?? "");
