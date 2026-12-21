@@ -1,10 +1,17 @@
-// RailTests.cs  -  pure checks of the train-ride data and money code (Design/Train/BUILD_PROMPT.md §7 "RailTests 0 FAIL").
-// Batch: Tools/unity/run_method.sh Game.EditorTools.RailTests.RunBatch    (no scene needed; nothing is saved)
+// RailTests.cs  -  checks of the train-ride data, money, gate, boards, subtitles and the built stations (Design/Train/BUILD_PROMPT.md §7
+// "RailTests 0 FAIL"). Batch: Tools/unity/run_method.sh Game.EditorTools.RailTests.RunBatch    (nothing is saved). The last part opens the
+// four station scenes one after the other; it needs them as RailScenes.BuildIwatsukiBatch / BuildHigashiBatch write them.
 // Lines: FTF-CHECK rail <name>: PASS / FAIL <detail>; exit 0 = no FAIL.
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using HL = Game.RailLayout.Higashi;
 
 namespace Game.EditorTools
 {
@@ -39,6 +46,13 @@ namespace Game.EditorTools
             Scenes();
             Bench(tt);
             Facing();
+            Texts();
+            BoardColumns(tt);
+            GateLane();
+            WayHome();
+            SubtitleStack();
+            StationMaterials();
+            StationScenes();
             GameState.NewGame("evening", 18 * 60 + 40);
             Debug.Log("FTF-CHECK rail total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
@@ -222,6 +236,363 @@ namespace Game.EditorTools
                 Check("island board screens face tracks 2 and 3", a == 2 && b == 3, a + "/" + b);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        // ================================================================== full-game pass, package B (DECISIONS FR-20..FR-24)
+
+        const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static void SetField(object o, string field, object v) { o.GetType().GetField(field, Any).SetValue(o, v); }
+        static void SetStation(RailStation st) { typeof(RailStation).GetProperty("Current", Any).SetValue(null, st, null); }
+
+        /// <summary>Names, amounts and the word for the card in the English lines (14-2, 13-9, 14-14).</summary>
+        static void Texts()
+        {
+            var s = RailNames.Get(RailNames.Shichiri);
+            Check("七里 is Nanasato", s.ja == "七里" && s.en == "Nanasato", s.ja + " " + s.en);
+            Check("yen in English", IcCard.YenEn(1300) == "1,300 yen" && IcCard.YenEn(0) == "0 yen", IcCard.YenEn(1300));
+            var go = new GameObject("rail_test_reader");
+            try
+            {
+                string gate = go.AddComponent<GateReader>().Prompt, charge = go.AddComponent<FareMachine>().Prompt;
+                Check("gate and bus use the same word", gate == BusDirector.PTap, gate + " / " + BusDirector.PTap);
+                Check("ticket machine verb", charge == "Charge 1,000 yen", charge);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+            // no line builds an amount by hand or tells the player to touch the card
+            var bad = new List<string>();
+            foreach (var f in new[] { "TicketGate", "StaffWindow", "FareMachine", "GateReader" })
+            {
+                int n = 0;
+                foreach (var line in System.IO.File.ReadAllLines("Assets/Game/Runtime/Rail/" + f + ".cs"))
+                {
+                    n++; if (line.TrimStart().StartsWith("//")) continue;
+                    if (line.Contains("+ \" yen") || line.Contains("Touch your") || line.Contains("Touch it") || line.Contains("Touch card")) bad.Add(f + ":" + n);
+                }
+            }
+            Check("amounts through YenEn, the card is tapped", bad.Count == 0, string.Join(", ", bad));
+        }
+
+        /// <summary>A Japanese font of this test's own: measuring adds glyphs to a dynamic font, the project's asset stays untouched.</summary>
+        static TMP_FontAsset TestFont()
+        {
+            var ttf = AssetDatabase.LoadAssetAtPath<Font>(RailWiring.FontTtfPath);
+            return ttf != null ? TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true) : null;
+        }
+
+        /// <summary>Every text a departure board can show fits its column with air to the next one, in both languages (06-1).</summary>
+        static void BoardColumns(RailTimetable tt)
+        {
+            var font = TestFont();
+            if (font == null) { Check("board columns", false, "font missing: " + RailWiring.FontTtfPath); return; }
+            var go = new GameObject("rail_test_board", typeof(RectTransform));
+            try
+            {
+                var t = go.AddComponent<TextMeshPro>(); t.font = font; t.fontSize = 10f; t.enableAutoSizing = false; t.textWrappingMode = TextWrappingModes.NoWrap;   // size 10: 1 em = 1 unit
+                foreach (bool en in new[] { false, true })
+                {
+                    var cols = en ? DepartureBoard.ColumnsEn : DepartureBoard.ColumnsJa;
+                    var cells = new HashSet<string>[5]; for (int c = 0; c < 5; c++) cells[c] = new HashSet<string>();
+                    foreach (bool last in new[] { false, true }) foreach (var type in new[] { "local", "section_rapid" }) cells[0].Add(DepartureBoard.TypeText(type, last, en));
+                    foreach (var id in new[] { RailNames.Iwatsuki, RailNames.Higashi })
+                        for (int i = 0; i < tt.Runs.Count; i++) { var s = tt.At(i, id); if (s.valid) { cells[1].Add(RailTimetable.Hhmm(s.dep)); cells[2].Add(en ? RailNames.DestEn(s.dest) : RailNames.DestJa(s.dest)); } }
+                    cells[3].Add(DepartureBoard.CarsText(0, en)); cells[3].Add(DepartureBoard.CarsText(1, en));
+                    foreach (var k in new[] { "1", "2", "3" }) cells[4].Add(k);
+                    string over = ""; float air = 99f;
+                    for (int c = 0; c < 5; c++)
+                        foreach (var x in cells[c])
+                        {
+                            float free = cols[c + 1] - cols[c] - t.GetPreferredValues(x).x;
+                            if (c < 4) air = Mathf.Min(air, free);
+                            if (free < (c < 4 ? 0.25f : 0f)) over += " " + x + " (" + free.ToString("0.00") + ")";
+                        }
+                    float whole = t.GetPreferredValues(en ? "Service has ended for today." : "本日の運転は終了しました").x;
+                    Check("board columns " + (en ? "English" : "Japanese") + ": no cell reaches the next one", over == "" && whole <= cols[5], "least air " + air.ToString("0.00") + " em" + over);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(font); }
+        }
+
+        /// <summary>The lane of a gate: a step back leaves it open, the far side closes it, a second tap on the open lane is harmless (06-9).</summary>
+        static void GateLane()
+        {
+            var go = new GameObject("rail_test_gate");
+            try
+            {
+                SetStation(null);                                             // no station = 岩槻: in is +x
+                GameState.NewGame("evening", 18 * 60 + 40);
+                var box = go.AddComponent<BoxCollider>(); var g = go.AddComponent<TicketGate>(); g.blocker = box;
+                float t = Time.time;
+                var r = g.Tap(true);
+                Check("gate: a tap opens the lane", r == GateResult.Ok && g.IsOpen && !box.enabled, r);
+                Check("gate: a rushed second tap is not read", g.Tap(true) == GateResult.NotRead && g.IsOpen, "ok");
+                g.Watch(true, -1.2f, t + 1f); g.Watch(true, -0.4f, t + 1.4f); g.Watch(false, -1.6f, t + 2f);
+                Check("gate: a step back leaves it open", g.IsOpen && !box.enabled, g.IsOpen);
+                SetField(g, "lastTap", -10f); int bal = IcCard.Balance; r = g.Tap(true);
+                Check("gate: a second tap on the open lane keeps it open", r == GateResult.Ok && g.IsOpen && IcCard.Inside && IcCard.Balance == bal, r);
+                g.Watch(true, -1.2f, t + 3f); g.Watch(true, 1.2f, t + 3.8f); g.Watch(false, 1.6f, t + 3.9f);
+                Check("gate: closes behind the player", !g.IsOpen && box.enabled, g.IsOpen);
+                SetField(g, "lastTap", -10f);
+                Check("gate: the card is in, a new tap on the closed lane goes to the staff", g.Tap(true) == GateResult.AlreadyInside && !g.IsOpen, "ok");
+                IcCard.Rail.inStation = RailNames.Higashi; SetField(g, "lastTap", -10f); r = g.Tap(false);
+                g.Watch(true, 1.2f, t + 1f); g.Watch(false, 1.6f, t + 1.5f); bool back = g.IsOpen;
+                SetField(g, "lastTap", -10f); bal = IcCard.Balance; var again = g.Tap(false);
+                g.Watch(true, 1.2f, t + 2f); g.Watch(true, -1.2f, t + 2.8f); g.Watch(false, -1.6f, t + 2.9f);
+                Check("gate: the same on the way out, paid once", r == GateResult.Ok && back && again == GateResult.Ok && IcCard.Balance == bal && !IcCard.Inside && !g.IsOpen, r + " " + again + " " + IcCard.Balance);
+                g.Open(0, 8f); g.Watch(false, 2f, t + 7f); bool waits = g.IsOpen;
+                g.Watch(true, 0.5f, t + 9f); bool holds = g.IsOpen; g.Watch(false, 1.6f, t + 9.5f);
+                Check("gate: the staff's lane waits, holds for someone in it, then times out", waits && holds && !g.IsOpen, waits + " " + holds);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        struct Purse
+        {
+            public bool higashi, paid; public int card, cash, legs; public string inAt;
+            public string Key { get { return (higashi ? "H" : "I") + (paid ? "p" : "f") + card + "/" + cash + "/" + inAt + "/" + legs; } }
+            public bool Home { get { return !higashi && !paid; } }
+        }
+
+        /// <summary>From the start money, every state of place, card and cash the two stations can lead to has a way back to the street of 岩槻
+        /// that needs no taxi and no missed train (13-7). It plays the real windows, machines and card code.</summary>
+        static void WayHome()
+        {
+            var go = new GameObject("rail_test_money");
+            try
+            {
+                GameState.NewGame("evening", 18 * 60 + 40);
+                var st = go.AddComponent<RailStation>(); var gate = go.AddComponent<TicketGate>(); var staff = go.AddComponent<StaffWindow>(); staff.wideLane = gate;
+                var charge = go.AddComponent<FareMachine>(); var adjust = go.AddComponent<FareMachine>(); adjust.mode = FareMachine.Mode.Adjust;
+                SetStation(st);
+                float km = RailNames.Km(RailNames.Iwatsuki, RailNames.Higashi);
+                Action<Purse> put = p =>
+                {
+                    st.stationId = p.higashi ? RailNames.Higashi : RailNames.Iwatsuki; staff.paidSide = p.paid;
+                    var r = IcCard.Rail; r.icBalance = p.card; r.cash = p.cash; r.inStation = p.inAt; r.rideKm = p.legs * km;
+                };
+                Func<Purse, Purse> read = p => { var r = IcCard.Rail; p.card = r.icBalance; p.cash = r.cash; p.inAt = r.inStation; if (!IcCard.Inside) p.legs = 0; return p; };
+                var next = new Dictionary<string, List<string>>(); var all = new Dictionary<string, Purse>(); var todo = new Queue<Purse>();
+                Action<Purse> see = p => { if (!all.ContainsKey(p.Key)) { all[p.Key] = p; todo.Enqueue(p); } };
+                see(new Purse { card = RailSave.StartBalance, cash = RailSave.StartCash, inAt = "" });
+                bool free = false, settled = false;
+                while (todo.Count > 0 && all.Count < 200000)
+                {
+                    var p = todo.Dequeue(); var to = next[p.Key] = new List<string>();
+                    Action<Purse> go2 = q => { to.Add(q.Key); see(q); };
+                    Action<Purse> through = q => { go2(q); q.paid = !q.paid; go2(q); };      // the lane opened: the player goes, or lets it close
+                    string id = p.higashi ? RailNames.Higashi : RailNames.Iwatsuki; int fare;
+                    put(p); if ((p.paid ? IcCard.Exit(id, out fare) : IcCard.Enter(id, 1120f)) == GateResult.Ok) through(read(p));
+                    put(p); (p.paid ? adjust : charge).Interact(null); go2(read(p));
+                    put(p); staff.Interact(null);
+                    var after = read(p);
+                    if (gate.IsOpen)
+                    {
+                        through(after); gate.Watch(false, 0f, float.MaxValue);
+                        if (!p.paid) free = true; else if (after.card < p.card) settled = true;
+                    }
+                    else go2(after);
+                    if (p.paid && p.legs < 3) { var q = p; q.higashi = !q.higashi; q.legs++; go2(q); }
+                    if (p.higashi)                                                               // the taxi and the missed last train: they lead to more states, not to a way home
+                    {
+                        var q = p; q.higashi = q.paid = false; q.legs = 0; q.inAt = "";
+                        if (!p.paid && p.cash >= TaxiStand.Fare) { q.cash = p.cash - TaxiStand.Fare; see(q); }
+                        if (p.paid) { put(p); IcCard.SettleWithoutGate(); q.card = IcCard.Balance; q.cash = Mathf.Max(0, p.cash - TaxiStand.Fare); see(q); }
+                    }
+                }
+                // backwards from the street of 岩槻
+                var before = new Dictionary<string, List<string>>();
+                foreach (var kv in next) foreach (var b in kv.Value) { List<string> l; if (!before.TryGetValue(b, out l)) before[b] = l = new List<string>(); l.Add(kv.Key); }
+                var ok = new HashSet<string>(all.Where(kv => kv.Value.Home).Select(kv => kv.Key)); var back = new Queue<string>(ok);
+                while (back.Count > 0) { List<string> l; if (before.TryGetValue(back.Dequeue(), out l)) foreach (var a in l) if (ok.Add(a)) back.Enqueue(a); }
+                var stuck = all.Keys.Where(k => !ok.Contains(k)).ToList();
+                Check("money: a way home from every state", stuck.Count == 0 && todo.Count == 0, all.Count + " states, " + stuck.Count + " stuck " + string.Join(" ", stuck.Take(5)));
+                Check("money: the search met both staff rules", free && settled, "in for nothing " + free + ", out for the rest " + settled);
+
+                put(new Purse { higashi = true, card = 141, cash = 400, inAt = "" }); staff.Interact(null);
+                Check("staff: in without the minimum fare at 東岩槻", gate.IsOpen && IcCard.Rail.inStation == RailNames.Higashi && IcCard.Balance == 141 && IcCard.Cash == 400, IcCard.Rail.inStation);
+                gate.Watch(false, 0f, float.MaxValue);
+                put(new Purse { higashi = true, card = 141, cash = 1000, inAt = "" }); staff.Interact(null);
+                Check("staff: not while the player can charge", !gate.IsOpen && !IcCard.Inside, IcCard.Inside);
+                put(new Purse { card = 158, cash = 0, paid = true, inAt = RailNames.Iwatsuki, legs = 2 }); staff.Interact(null);
+                Check("staff: out for what is on the card", gate.IsOpen && !IcCard.Inside && IcCard.Balance == 0, IcCard.Balance);
+                gate.Watch(false, 0f, float.MaxValue);
+                put(new Purse { card = 100, cash = 80, paid = true, inAt = RailNames.Iwatsuki, legs = 2 }); staff.Interact(null);
+                Check("staff: the machine when the cash is enough for it", !gate.IsOpen && IcCard.Inside && IcCard.Balance == 100, IcCard.AdjustCost(RailNames.Iwatsuki));
+            }
+            finally { SetStation(null); UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>The two lines of an announcement at every subtitle size, with the box (02-14).</summary>
+        static void SubtitleStack()
+        {
+            var font = TestFont();
+            var go = new GameObject("rail_test_subtitle", typeof(RectTransform));
+            try
+            {
+                var root = go.AddComponent<Canvas>(); root.renderMode = RenderMode.WorldSpace; ((RectTransform)go.transform).sizeDelta = FtfUiStyle.HudReference;
+                RailWiring.Subtitle(go.transform, font);
+                var rs = go.GetComponentInChildren<RailSubtitle>(true); var cr = (RectTransform)rs.transform;
+                UnityEngine.Object.DestroyImmediate(rs.GetComponent<UnityEngine.UI.CanvasScaler>());
+                rs.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace; cr.sizeDelta = FtfUiStyle.HudReference; cr.localScale = Vector3.one;
+                var en = rs.english.text; var ja = rs.japanese; float built = ja.rectTransform.anchoredPosition.y;
+                var box = MenuSettingsApplier.MakeBox(en); box.also = ja; box.Set(true, 0.6f);
+                var late = typeof(MenuSubtitleBox).GetMethod("LateUpdate", Any);
+                var lines = new[] {
+                    new[] { "まもなく、2番線に、各駅停車、春日部行きが参ります。危ないですから黄色い線の内側までお下がりください。", "The section express train for Takayanagi will soon arrive at track 2. Please stand behind the yellow line." },
+                    new[] { "本日の運転は終了しました。", "You got off at Higashi-Iwatsuki. There are no more trains back tonight, so you took a taxi to Iwatsuki Station (1,300 yen)." },
+                    new[] { "ドアが閉まります。", "Doors closing." } };
+                foreach (float size in MenuSettingsTable.SubtitleSizes)
+                {
+                    en.fontSize = size; string bad = ""; float least = 99f;
+                    foreach (var l in lines)
+                    {
+                        rs.Show(l[0], l[1], 5f); late.Invoke(box, null);
+                        en.ForceMeshUpdate(); ja.ForceMeshUpdate();
+                        Rect a = BoundsIn(cr, en), b = BoundsIn(cr, ja), f = RectIn(cr, (RectTransform)box.transform);
+                        least = Mathf.Min(least, b.yMin - a.yMax);
+                        if (b.yMin < a.yMax) bad += " overlap " + (a.yMax - b.yMin).ToString("0.0");
+                        if (ja.rectTransform.anchoredPosition.y < built - 0.01f) bad += " below its place";
+                        foreach (var q in new[] { a, b }) if (q.xMin < f.xMin || q.xMax > f.xMax || q.yMin < f.yMin || q.yMax > f.yMax) bad += " outside the box " + q + " / " + f;
+                    }
+                    Check("announcement lines at size " + size.ToString("0.0") + ": no overlap, both in the box", bad == "", "least gap " + least.ToString("0.0") + bad);
+                }
+                rs.english.Hide(); late.Invoke(box, null);
+                Check("announcement box goes with the lines", !box.GetComponent<UnityEngine.UI.Image>().enabled, "ok");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); if (font != null) UnityEngine.Object.DestroyImmediate(font); }
+        }
+        static Rect BoundsIn(Transform root, TMP_Text t)
+        {
+            var b = t.textBounds; Vector2 a = root.InverseTransformPoint(t.transform.TransformPoint(b.min)), c = root.InverseTransformPoint(t.transform.TransformPoint(b.max));
+            return Rect.MinMaxRect(a.x, a.y, c.x, c.y);
+        }
+        static Rect RectIn(Transform root, RectTransform t)
+        {
+            var c = new Vector3[4]; t.GetWorldCorners(c); Vector2 a = root.InverseTransformPoint(c[0]), b = root.InverseTransformPoint(c[2]);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+
+        /// <summary>Lit panels, lamp heads and signs really emit, and their night twins follow the night gain (06-2, 06-15).</summary>
+        static void StationMaterials()
+        {
+            var by = new Dictionary<string, Material>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Iwatsuki/Station/Materials" }))
+            { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid)); if (m != null && m.HasProperty("_EmissionColor")) by[AssetDatabase.GetAssetPath(m)] = m; }
+            var dark = new List<string>(); var wrong = new List<string>(); int lit = 0, pairs = 0;
+            foreach (var kv in by)
+            {
+                float e = kv.Value.GetColor("_EmissionColor").maxColorComponent; if (e < 0.001f) continue;
+                lit++; if (!kv.Value.IsKeywordEnabled("_EMISSION")) dark.Add(kv.Value.name);
+                Material night; if (!by.TryGetValue(kv.Key.Replace(".mat", "_Night.mat"), out night)) continue;
+                pairs++; float q = night.GetColor("_EmissionColor").maxColorComponent / e;
+                if (Mathf.Abs(q - StationBuilder.Cfg.NightLight) > 0.01f) wrong.Add(night.name + " x" + q.ToString("0.00"));
+            }
+            Check("station: every emissive material emits", lit > 20 && dark.Count == 0, lit + " lit, dark: " + string.Join(", ", dark.Take(8)));
+            Check("station: night emission x " + StationBuilder.Cfg.NightLight.ToString("0.00"), pairs > 20 && wrong.Count == 0, pairs + " pairs, wrong: " + string.Join(", ", wrong.Take(8)));
+        }
+
+        // ------------------------------------------------------------------ the built stations
+
+        struct Street { public string stairs; public float x, zt, zb; }
+
+        static void StationScenes()
+        {
+            foreach (var id in new[] { RailNames.Iwatsuki, RailNames.Higashi })
+            {
+                bool hi = id == RailNames.Higashi;
+                var streets = hi
+                    ? new[] { new Street { stairs = "Hi_Stair_North", x = HL.NorthStairX.x + StationBuilder.HCfg.NorthStairsW * 0.5f, zt = HL.NorthStairTopZ, zb = HL.NorthStairBottomZ },
+                              new Street { stairs = "Hi_Stair_South", x = HL.SouthStairX.x + StationBuilder.HCfg.SouthStairsW * 0.5f, zt = HL.SouthStairTopZ, zb = HL.SouthStairBottomZ } }
+                    : new[] { new Street { stairs = "Stair_East", x = 0f, zt = RailLayout.EastStairTopZ, zb = RailLayout.EastStairTopZ - RailLayout.EastStairRun },
+                              new Street { stairs = "Stair_West", x = 0f, zt = RailLayout.WestStairTopZ, zb = RailLayout.WestStairTopZ + RailLayout.WestStairRun } };
+                var evening = new Dictionary<string, float>();
+                foreach (var time in new[] { "evening", "night" })
+                {
+                    string path = GameScenes.PathOf(GameScenes.Station(id, time)), at = id + " " + time;
+                    Scene scene;
+                    try { scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); }
+                    catch (Exception e) { Check(at + ": scene opens", false, e.Message); continue; }
+                    try
+                    {
+                        Physics.SyncTransforms();
+                        Lamps(scene, at, evening, time == "night");
+                        foreach (var s in streets) StreetStairs(scene, at, s);
+                        Boards(scene, at);
+                        if (!hi) Entrance(scene, at);
+                    }
+                    finally { EditorSceneManager.CloseScene(scene, true); }
+                }
+            }
+        }
+
+        static IEnumerable<T> All<T>(Scene s) where T : Component { return s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<T>(true)); }
+
+        static void Lamps(Scene scene, string at, Dictionary<string, float> evening, bool night)
+        {
+            var lamps = All<Light>(scene).Where(l => l.transform.parent != null && l.transform.parent.name == StationNames.Lights).ToList();
+            if (!night) { foreach (var l in lamps) evening[l.name] = l.intensity; Check(at + ": station lamps", lamps.Count > 20, lamps.Count); return; }
+            var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight) > 0.005f; }).ToList();
+            Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening", lamps.Count == evening.Count && lamps.Count > 20 && bad.Count == 0,
+                  lamps.Count + " lamps, wrong: " + string.Join(", ", bad.Take(5).Select(l => l.name + " " + l.intensity)));
+        }
+
+        /// <summary>The centre rail stops a player who walks across it (06-11); the roof lies on the walls all the way down (06-12).</summary>
+        static void StreetStairs(Scene scene, string at, Street s)
+        {
+            float dir = Mathf.Sign(s.zb - s.zt), run = Mathf.Abs(s.zb - s.zt); var hits = new List<string>();
+            foreach (float q in new[] { 0.2f, 0.5f, 0.8f })                                     // first flight, landing, second flight
+            {
+                RaycastHit floor, hit; float z = s.zt + dir * run * q; var over = new Vector3(s.x + 1.2f, RailLayout.ConcourseY - (RailLayout.ConcourseY - RailLayout.PlazaY) * q + 2f, z);
+                if (!Physics.Raycast(over, Vector3.down, out floor, 4f, ~0, QueryTriggerInteraction.Ignore)) { hits.Add("no floor at " + z); continue; }
+                Vector3 a = floor.point + Vector3.up * 0.45f, b = floor.point + Vector3.up * 1.4f;
+                bool stops = Physics.CapsuleCast(a, b, 0.3f, Vector3.left, out hit, 2f, ~0, QueryTriggerInteraction.Ignore) && hit.collider.name.Contains("_Rail_");
+                if (!stops) hits.Add("open at " + z.ToString("0.0"));
+            }
+            Check(at + ": centre rail of " + s.stairs + " is solid", hits.Count == 0, string.Join(", ", hits));
+
+            var r = All<MeshRenderer>(scene).FirstOrDefault(m => m.name == s.stairs);
+            int sub = r != null ? Array.FindIndex(r.sharedMaterials, m => m != null && m.name.StartsWith("Ceiling")) : -1;
+            if (sub < 0) { Check(at + ": roof of " + s.stairs, false, "mesh or its ceiling not found"); return; }
+            var mesh = r.GetComponent<MeshFilter>().sharedMesh; var v = mesh.vertices;
+            var under = mesh.GetTriangles(sub).Select(i => r.transform.TransformPoint(v[i])).ToList();
+            float top = under.Max(p => p.y), low = under.Min(p => p.y); float zTop = under.First(p => p.y == top).z, zLow = under.First(p => p.y == low).z;
+            float wt = RailLayout.ConcourseY + RailLayout.ConcourseCeiling + 0.25f, wl = RailLayout.PlazaY + 3.65f, gap = -99f;      // the wall tops (StreetStairShell, HStreetStairs)
+            for (int i = 0; i <= 4; i++)
+            {
+                float z = Mathf.Lerp(s.zt, s.zb, i / 4f);
+                gap = Mathf.Max(gap, Mathf.LerpUnclamped(top, low, (z - zTop) / (zLow - zTop)) - Mathf.Lerp(wt, wl, i / 4f));
+            }
+            Check(at + ": no gap between walls and roof of " + s.stairs, gap <= 0.02f, "largest " + gap.ToString("0.000") + " m");
+        }
+
+        /// <summary>The rows fit the height of every board at the letter size that fills its width (06-1).</summary>
+        static void Boards(Scene scene, string at)
+        {
+            int n = 0; float smallest = 99f; string bad = "";
+            foreach (var b in All<DepartureBoard>(scene))
+            {
+                if (b.text == null) { bad += " " + b.name + " without text"; continue; }
+                n++;
+                foreach (bool en in new[] { false, true })
+                {
+                    b.FitText(en);
+                    int rows = b.track > 0 ? 2 : 4; float em = b.text.fontSize * 0.1f, h = em * (rows + (rows - 1) * b.text.lineSpacing * 0.01f);
+                    smallest = Mathf.Min(smallest, em);
+                    if (b.text.enableAutoSizing || h > b.text.rectTransform.rect.height + 0.01f) bad += " " + b.name + " " + h.ToString("0.00") + " > " + b.text.rectTransform.rect.height.ToString("0.00");
+                }
+            }
+            Check(at + ": rows fit the departure boards", n > 0 && bad == "", n + " boards, smallest letters " + (smallest * 100f).ToString("0.0") + " cm" + bad);
+        }
+
+        /// <summary>岩槻's forecourt: the lit name over the stairs, the warm lamp, and a free straight way from the town side (06-13).</summary>
+        static void Entrance(Scene scene, string at)
+        {
+            var sign = All<MeshRenderer>(scene).FirstOrDefault(m => m.name == "Sign_front_iwatsuki");
+            var mat = sign != null ? sign.sharedMaterial : null; var c = sign != null ? sign.bounds.center : Vector3.zero;
+            Check(at + ": lit station name over the entrance", mat != null && mat.mainTexture != null && mat.IsKeywordEnabled("_EMISSION") && c.y > 3.5f && c.y < 6f && c.z < -47f, c + " " + (mat != null ? mat.name : "none"));
+            Check(at + ": warm lamp at the entrance", All<Light>(scene).Any(l => l.name == "Entrance" && l.color.r > l.color.b * 2f), "ok");
+            RaycastHit hit; float x = 1.2f, z = RailLayout.SpawnFromTown.z;                    // beside the centre rail
+            bool blocked = Physics.CapsuleCast(new Vector3(x, 0.5f, z), new Vector3(x, 1.4f, z), 0.3f, Vector3.forward, out hit, 27.5f, ~0, QueryTriggerInteraction.Ignore);
+            Check(at + ": straight way from the town side to the stairs", !blocked, blocked ? hit.collider.name + " at " + hit.point : "free");
         }
     }
 }
