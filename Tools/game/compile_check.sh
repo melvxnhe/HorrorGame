@@ -1,52 +1,74 @@
 #!/usr/bin/env bash
-# compile_check.sh  -  offline C# compile check of the Phase C game assemblies (no Unity process; PLAN.md C0).
-# Compiles Assets/Game/Runtime (assembly Game) and, with "editor", Assets/Game/Editor (Game.Editor) against the installed
-# Editor's managed DLLs and the project's Library/ScriptAssemblies (FtfLook, FtfLook.UI, FtfAudio, Iwatsuki, Input System, TMP, uGUI).
-# Library/ScriptAssemblies must exist (one Unity import of the project). Trust the real Editor compile over this one.
-# Usage: Tools/game/compile_check.sh [runtime|editor|all]   (default all). Exit 0 = no errors.
+# compile_check.sh  -  THE offline C# compile check of the repo (FR 15-15): every assembly of ours with the Editor's own Roslyn and the
+# package DLLs of an imported project. No Unity process, no licence, about 1 minute. The Editor's compile has the last word.
+# Usage: Tools/game/compile_check.sh [all|runtime|editor] [--main <imported project>]     exit 0 = no errors
+#   editor    the 12 assemblies as the Editor compiles them
+#   runtime   the 6 runtime assemblies as a release player compiles them (no UNITY_EDITOR, no UnityEditor DLLs, no GAME_DEV)
+#   all       both (default)
+#   --main    project with Library/ScriptAssemblies (one Unity import); default this tree, for a git worktree the main tree
+# Output: $TMPDIR/compile_check_<tree name>/<mode>/<assembly>.{rsp,log,dll}. In a container without a Unity Editor use
+# Tools/world/unity/compile_check.sh (stubs instead of the real DLLs).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ED="${UNITY_EDITOR_DATA:-/root/Unity/Hub/Editor/6000.3.29f1/Editor/Data}"
-SA="$ROOT/Library/ScriptAssemblies"
-WHAT="${1:-all}"
-WORK="${TMPDIR:-/tmp}/game_compile_check"; mkdir -p "$WORK"
-[ -d "$SA" ] || { echo "missing $SA (run one Unity batch import first)"; exit 2; }
-refs() {  # $1 = include editor dlls (1/0)
-  for f in "$ED"/Managed/UnityEngine/*.dll; do
-    b=$(basename "$f"); if [ "$1" = 0 ] && [[ "$b" == UnityEditor* ]]; then continue; fi
-    echo "    <Reference Include=\"${b%.dll}\"><HintPath>$f</HintPath><Private>false</Private></Reference>"; done
-  for n in FtfLook FtfLook.UI FtfAudio Iwatsuki Unity.InputSystem Unity.TextMeshPro UnityEngine.UI Unity.Postprocessing.Runtime; do
-    [ -f "$SA/$n.dll" ] && echo "    <Reference Include=\"$n\"><HintPath>$SA/$n.dll</HintPath><Private>false</Private></Reference>"; done
-  if [ "$1" = 1 ]; then
-    for n in FtfLook.Editor FtfLook.UI.Editor FtfAudio.Editor Iwatsuki.Editor Unity.InputSystem.Editor Unity.TextMeshPro.Editor UnityEditor.UI; do
-      [ -f "$SA/$n.dll" ] && echo "    <Reference Include=\"$n\"><HintPath>$SA/$n.dll</HintPath><Private>false</Private></Reference>"; done
-    [ -f "$WORK/runtime/bin/Game.dll" ] && echo "    <Reference Include=\"Game\"><HintPath>$WORK/runtime/bin/Game.dll</HintPath><Private>false</Private></Reference>"
-  fi
-}
-build() {  # $1 name, $2 source dir, $3 editor(1/0), $4 assembly name, $5 defines
-  local d="$WORK/$1"; mkdir -p "$d"
-  cat > "$d/$1.csproj" <<XML
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion><AssemblyName>$4</AssemblyName>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><NoWarn>CS0649;CS0169;CS0414;CS1591</NoWarn>
-    <DefineConstants>$5</DefineConstants><OutputPath>$d/bin</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo><TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-  </PropertyGroup>
-  <ItemGroup><Compile Include="$2/**/*.cs" /></ItemGroup>
-  <ItemGroup>
-$(refs "$3")
-  </ItemGroup>
-</Project>
-XML
-  echo "== $4 =="
-  dotnet build "$d/$1.csproj" -nologo -v q -clp:NoSummary 2>&1 | grep -E 'error|warning CS0(1|4)|Build succeeded' | sed "s#$ROOT/##" | sort -u | head -80
-  dotnet build "$d/$1.csproj" -nologo -v q > "$d/last.log" 2>&1
-}
-rc=0
-if [ "$WHAT" = runtime ] || [ "$WHAT" = all ]; then build runtime "$ROOT/Assets/Game/Runtime" 0 Game "UNITY_2021_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_STANDALONE" || rc=1; fi
-if [ "$WHAT" = editor ] || [ "$WHAT" = all ]; then
-  [ -f "$WORK/runtime/bin/Game.dll" ] || build runtime "$ROOT/Assets/Game/Runtime" 0 Game "UNITY_6000_0_OR_NEWER" || rc=1
-  build editor "$ROOT/Assets/Game/Editor" 1 Game.Editor "UNITY_EDITOR;UNITY_6000_0_OR_NEWER" || rc=1
+WHAT=all; MAIN=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    all|runtime|editor) WHAT="$1" ;;
+    --main) shift; MAIN="${1:-}" ;;
+    *) echo "usage: $0 [all|runtime|editor] [--main <imported project>]" >&2; exit 2 ;;
+  esac
+  shift
+done
+if [ -z "$MAIN" ]; then
+  MAIN="$ROOT"
+  # a worktree has no Library of its own: use the one of the main tree
+  [ -d "$MAIN/Library/ScriptAssemblies" ] || MAIN="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$ROOT/x")")"
 fi
+SA="$MAIN/Library/ScriptAssemblies"
+[ -d "$SA" ] || { echo "missing $SA (run one Unity batch import first, or pass --main)" >&2; exit 2; }
+[ -x "$ED/NetCoreRuntime/dotnet" ] || { echo "no Unity Editor at $ED (Tools/world/unity/compile_check.sh works without one)" >&2; exit 2; }
+WORK="${TMPDIR:-/tmp}/compile_check_$(basename "$ROOT")"
+RUNTIME="FtfLook FtfLook.UI FtfAudio Iwatsuki Game LookLab"
+OWN="$RUNTIME FtfLook.Editor FtfLook.UI.Editor FtfAudio.Editor Iwatsuki.Editor Game.Editor LookLab.Editor"
+VERSION="UNITY_6000;UNITY_6000_3;UNITY_6000_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2019_1_OR_NEWER"
+DEFINES="$VERSION;UNITY_STANDALONE;UNITY_STANDALONE_LINUX;ENABLE_INPUT_SYSTEM;UNITY_POST_PROCESSING_STACK_V2"
+declare -A DIR
+while IFS= read -r a; do
+  DIR[$(python3 -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8-sig'))['name'])" "$a")]="$(dirname "$a")"
+done < <(find "$ROOT/Assets" -name '*.asmdef' -not -path '*/TextMesh Pro/*')
+
+sources() {  # $1 = assembly folder: its .cs files without those of nested assemblies
+  find "$1" -name '*.cs' | while read -r s; do
+    local k e; for k in "${!DIR[@]}"; do e="${DIR[$k]}"; [ "$e" != "$1" ] && [[ "$e" == "$1"/* ]] && [[ "$s" == "$e"/* ]] && continue 2; done
+    echo "\"$s\""
+  done
+}
+
+compile() {  # $1 = editor|runtime, $2 = assemblies
+  local mode="$1" out="$WORK/$1" n d f b p rc=0; rm -rf "$out"; mkdir -p "$out"
+  for n in $2; do
+    d="${DIR[$n]:-}"; [ -n "$d" ] || { echo "$mode $n: no asmdef"; rc=1; continue; }
+    {
+      echo "-target:library -nologo -nostdlib+ -langversion:9.0 -unsafe+ -nowarn:0649,0169,0414,1591,0618,8632,1701,1702 -deterministic -out:\"$out/$n.dll\""
+      if [ "$mode" = editor ]; then echo "-define:$DEFINES;DEVELOPMENT_BUILD;UNITY_EDITOR;UNITY_EDITOR_LINUX;UNITY_INCLUDE_TESTS"; else echo "-define:$DEFINES"; fi
+      for f in "$ED"/UnityReferenceAssemblies/unity-4.8-api/{mscorlib,System,System.Core,System.Xml,System.Runtime.Serialization,System.Numerics,System.IO.Compression,System.IO.Compression.FileSystem}.dll "$ED"/UnityReferenceAssemblies/unity-4.8-api/Facades/*.dll "$ED"/Managed/UnityEngine/*.dll "$SA"/*.dll; do
+        b="$(basename "$f" .dll)"
+        [[ " $OWN " == *" $b "* ]] && continue
+        [ "$mode" = runtime ] && [[ "$b" == UnityEditor* || "$b" == *.Editor ]] && continue
+        [ -f "$f" ] && echo "-r:\"$f\""
+      done
+      for p in $2; do [ -f "$out/$p.dll" ] && echo "-r:\"$out/$p.dll\""; done
+      sources "$d"
+    } > "$out/$n.rsp"
+    if "$ED/NetCoreRuntime/dotnet" "$ED/DotNetSdkRoslyn/csc.dll" @"$out/$n.rsp" > "$out/$n.log" 2>&1; then echo "ok $mode $n"
+    else rc=1; echo "== $mode $n: ERRORS"; grep error "$out/$n.log" | sed "s#$ROOT/##" | sort -u | head -40; fi
+  done
+  return $rc
+}
+
+rc=0
+if [ "$WHAT" != runtime ]; then compile editor "$OWN" || rc=1; fi
+if [ "$WHAT" != editor ]; then compile runtime "$RUNTIME" || rc=1; fi
+[ $rc = 0 ] && echo "compile_check: PASS ($WHAT)" || echo "compile_check: FAIL ($WHAT)"
 exit $rc
