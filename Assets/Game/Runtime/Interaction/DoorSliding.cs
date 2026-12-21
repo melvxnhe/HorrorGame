@@ -1,5 +1,6 @@
 // DoorSliding.cs  -  sliding door (引き戸 / 襖, toilet doors) (Phase C, PLAN C2; RP R5.4: press to toggle, 0.5 s). The leaf moves
-// from its closed local position by openOffset (in the leaf's parent space). Stops instead of pushing the player (RP R5.4).
+// from its closed local position by openOffset (in the leaf's parent space). Waits instead of pushing the player and
+// goes on when they step back (RP R5.4, 01-3).
 using UnityEngine;
 
 namespace Game
@@ -13,7 +14,7 @@ namespace Game
         public bool locked;
         [Tooltip("Pocket item that unlocks this door on use.")] public string keyItemId = "";
 
-        bool inited, open, moving;
+        bool inited, open, moving, blocked;
         Vector3 closedPos;
         Collider[] cols;
         float t, from, to, u, rattle;        // t: 0 closed .. 1 open
@@ -64,7 +65,7 @@ namespace Game
             open = value; Raise(open ? "open" : "close");
             float target = open ? 1f : 0f;
             if (!animate || duration <= 0f) { t = target; moving = false; Apply(t, 0f); return; }
-            from = t; to = target; u = 0f; moving = !Mathf.Approximately(from, to);
+            from = t; to = target; u = 0f; blocked = false; moving = !Mathf.Approximately(from, to);
         }
 
         void Apply(float k, float shake) { leaf.localPosition = closedPos + openOffset * k + (shake != 0f ? openOffset.normalized * shake : Vector3.zero); }
@@ -78,12 +79,12 @@ namespace Game
             }
             if (!moving) return;
             float span = Mathf.Max(1e-3f, Mathf.Abs(to - from) * duration);
+            float prevU = u, prev = t;
             u = Mathf.Min(1f, u + dt / span);
-            float prev = t;
             t = Mathf.Lerp(from, to, InteractionUtil.EaseOut(u));
             Apply(t, 0f);
             var p = lastPlayer != null ? lastPlayer : InteractionUtil.Player();
-            if (InteractionUtil.OverlapsPlayer(p, cols)) { t = prev; Apply(t, 0f); moving = false; Raise("blocked"); return; }
+            if (InteractionUtil.OverlapsPlayer(p, cols)) { t = prev; u = prevU; Apply(t, 0f); if (!blocked) { blocked = true; Raise("blocked"); } return; }
             if (u >= 1f) moving = false;
         }
 

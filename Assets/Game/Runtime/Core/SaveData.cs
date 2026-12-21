@@ -83,13 +83,14 @@ namespace Game
             foreach (var o in objects) if (o.id == id) { o.state = state; return; }
             objects.Add(new ObjectState { id = id, state = state });
         }
+        /// <summary>Calendar date of the clock now (01-7, 14-5): past midnight it is the next day, after 31 August it is September.</summary>
+        public DateTime DateNow { get { return Iwatsuki.IwCalendar.Date(DayNow); } }
         /// <summary>"8月15日 (金) 21:40" style in-game date and time for the load page and the Continue line.</summary>
         public string ClockLabel()
         {
             int m = Mathf.FloorToInt(clockMinutes) % (24 * 60); if (m < 0) m += 24 * 60;
-            int day = 15 + dayIndex;
-            string[] wd = { "金", "土", "日", "月", "火", "水", "木" };      // 15 Aug of the story is a Friday (placeholder)
-            return "8月" + day + "日 (" + wd[((dayIndex % 7) + 7) % 7] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
+            var date = DateNow;
+            return date.Month + "月" + date.Day + "日 (" + "日月火水木金土"[(int)date.DayOfWeek] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
         }
     }
 

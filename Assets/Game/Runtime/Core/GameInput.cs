@@ -69,18 +69,73 @@ namespace Game
             SaveOverrides();
         }
 
-        /// <summary>Display string of the first binding of an action for the active scheme, e.g. "E" (prompt line, RP R5).</summary>
-        public static string KeyLabel(InputAction a)
+        /// <summary>Label of an action for the device in use (01-10): the keyboard / mouse binding ("E"), or with a gamepad in hand the
+        /// pad button ("A"). An action without a pad binding keeps its key. Rebuilt texts listen to DeviceChanged.</summary>
+        public static string KeyLabel(InputAction a) { return KeyLabel(a, PadActive); }
+        public static string KeyLabel(InputAction a, bool pad)
         {
             if (a == null) return "?";
+            if (pad)
+            {
+                var b = a.bindings;
+                for (int i = 0; i < b.Count; i++)
+                {
+                    if (b[i].isComposite || b[i].isPartOfComposite || b[i].groups == null || b[i].groups.IndexOf("Gamepad", System.StringComparison.Ordinal) < 0) continue;
+                    string g = PadGlyph(b[i].effectivePath);
+                    if (string.IsNullOrEmpty(g)) g = a.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                    if (!string.IsNullOrEmpty(g)) return g;
+                }
+            }
             string s = a.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
             return string.IsNullOrEmpty(s) ? a.name : s;
+        }
+
+        /// <summary>Short name of a gamepad control as it is printed on an Xbox pad (the layout Windows reports for most pads).</summary>
+        public static string PadGlyph(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            int cut = path.IndexOf('/');
+            switch (cut >= 0 ? path.Substring(cut + 1) : path)
+            {
+                case "buttonSouth": return "A";
+                case "buttonEast": return "B";
+                case "buttonWest": return "X";
+                case "buttonNorth": return "Y";
+                case "leftShoulder": return "LB";
+                case "rightShoulder": return "RB";
+                case "leftTrigger": return "LT";
+                case "rightTrigger": return "RT";
+                case "leftStickPress": return "L3";
+                case "rightStickPress": return "R3";
+                case "start": return "Menu";
+                case "select": return "View";
+                case "leftStick": return "Left stick";
+                case "rightStick": return "Right stick";
+                case "dpad": case "dpad/y": case "dpad/x": return "D-pad";
+                case "dpad/up": return "D-pad up";
+                case "dpad/down": return "D-pad down";
+                case "dpad/left": return "D-pad left";
+                case "dpad/right": return "D-pad right";
+                default: return "";
+            }
         }
 
         // ---- last used device (review C1-A #3, C2-A #5 / #6): the phone shows a selection frame and selects buttons only for a pad
         // player or a keyboard player who navigates with the arrow keys
         static int trackedFrame = -1;
         static bool padActive, keyNav;
+        /// <summary>Raised on the frame the player changes between keyboard / mouse and gamepad: written key names are built again (01-10).</summary>
+        public static event System.Action DeviceChanged;
+        static void SetPad(bool on)
+        {
+            if (padActive == on) return;
+            padActive = on;
+            var h = DeviceChanged; if (h != null) h();
+        }
+#if UNITY_EDITOR
+        /// <summary>Tests only: play as if this device had been used last. Holds until a real device is used.</summary>
+        public static void SetPadForTests(bool on) { trackedFrame = Time.frameCount; SetPad(on); }
+#endif
 
         /// <summary>Samples the devices once per frame (no allocation). PhoneController calls it every frame, unconditionally, so a
         /// short pad press (the North tap that raises the phone) is seen even while the phone is still rising (review C2-A #5).</summary>
@@ -92,15 +147,15 @@ namespace Game
             if (gp != null && (gp.leftStick.ReadValue().sqrMagnitude > 0.16f || gp.rightStick.ReadValue().sqrMagnitude > 0.16f || gp.dpad.ReadValue().sqrMagnitude > 0.25f
                 || gp.buttonSouth.isPressed || gp.buttonEast.isPressed || gp.buttonWest.isPressed || gp.buttonNorth.isPressed
                 || gp.leftShoulder.isPressed || gp.rightShoulder.isPressed || gp.leftTrigger.ReadValue() > 0.3f || gp.rightTrigger.ReadValue() > 0.3f
-                || gp.startButton.isPressed || gp.selectButton.isPressed)) { padActive = true; keyNav = false; return; }
+                || gp.startButton.isPressed || gp.selectButton.isPressed)) { keyNav = false; SetPad(true); return; }
             var m = Mouse.current; var k = Keyboard.current;
             if (m != null && (m.delta.ReadValue().sqrMagnitude > 9f || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > 0.01f))
-            { padActive = false; keyNav = false; return; }
+            { keyNav = false; SetPad(false); return; }
             if (k != null && k.anyKey.wasPressedThisFrame)
             {
-                padActive = false;
                 // C2-A #6: the arrow keys (UI Navigate) turn on keyboard focus; other keys (Enter / Space submit, 1-3, Tab) leave it as it is
                 if (k.upArrowKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame) keyNav = true;
+                SetPad(false);
             }
         }
 
@@ -117,6 +172,19 @@ namespace Game
 
         /// <summary>True when `a` is driven by a gamepad control right now.</summary>
         public static bool FromPad(InputAction a) { return a != null && a.activeControl != null && a.activeControl.device is Gamepad; }
+
+        /// <summary>The look step of this frame after the "Mouse smoothing" setting (0 off, 1 low 30 ms, 2 high 70 ms). `pending` holds the
+        /// rotation that is still to come, so the total stays the same; one helper for walking, car seats and the bike (02-15).</summary>
+        public static Vector2 SmoothedLook(ref Vector2 pending, float dt) { return SmoothLook(ref pending, LookDegrees(), GameSettings.Current.mouseSmoothing, dt); }
+        public static Vector2 SmoothLook(ref Vector2 pending, Vector2 d, int smoothing, float dt)
+        {
+            if (smoothing <= 0) { pending = Vector2.zero; return d; }
+            pending += d;
+            float tau = smoothing == 1 ? 0.03f : 0.07f;
+            float k = dt > 0f ? 1f - Mathf.Exp(-dt / tau) : 0f;
+            Vector2 step = pending * k; pending -= step;
+            return step;
+        }
 
         /// <summary>Mouse-look delta in degrees this frame (sensitivity, invert from settings; §8.1 unsmoothed by default).</summary>
         public static Vector2 LookDegrees()

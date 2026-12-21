@@ -46,7 +46,7 @@ namespace Game
                 if (on && i < labels.Length && labels[i] != null) labels[i].text = texts[i];
             }
             if (panel != null) panel.sizeDelta = new Vector2(panel.sizeDelta.x, headHeight + count * rowHeight + footHeight);
-            if (footer != null) { GameInput.Ensure(); footer.text = GameInput.KeyLabel(GameInput.Back) + "  Close"; }
+            WriteFooter();
             if (list == null) list = new GameUiList(rows, highlights);
             list.count = count;
             list.Reset(0);
@@ -54,6 +54,9 @@ namespace Game
             if (group != null) { group.gameObject.SetActive(true); group.alpha = 1f; }
             if (GameRoot.I != null) GameRoot.I.SetUiModal(true);
         }
+
+        /// <summary>The key of "Close"; written again when the player changes between keyboard and pad (01-10).</summary>
+        void WriteFooter() { if (footer != null) { GameInput.Ensure(); footer.text = GameInput.KeyLabel(GameInput.Back) + "  Close"; } }
 
         public void Close()
         {
@@ -94,6 +97,7 @@ namespace Game
             Choose(i);
         }
 
-        void OnDisable() { if (open) Close(); }
+        void OnEnable() { GameInput.DeviceChanged += WriteFooter; }
+        void OnDisable() { GameInput.DeviceChanged -= WriteFooter; if (open) Close(); }
     }
 }

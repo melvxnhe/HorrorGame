@@ -27,7 +27,7 @@ namespace Game
         public CanvasGroup saveGroup;
 
         [Header("Timing")]
-        public float toastSeconds = 2.2f;
+        [Tooltip("Shortest time of a toast; longer texts stay longer.")] public float toastSeconds = 2.2f;
         public float savedSeconds = 2f;            // RM C.4: "Saved" for 2 s
         public float minSavingSeconds = 1.5f;      // RP R7: shown for at least 1.5 s
 
@@ -44,14 +44,32 @@ namespace Game
             if (holdFill != null) holdFill.fillAmount = 0f;
             if (prompt != null) prompt.text = "";
             lastPrompt = "";
+            WrapToast();
+        }
+
+        /// <summary>Room for three lines: a notice longer than one (the fare sentence of the staff window is 646 of 420 units) goes on in lines
+        /// above instead of ending in "..." (13-10). GameplayBuild builds it so; set here again for scenes built before.</summary>
+        public const float ToastHeight = 40f;
+        void WrapToast()
+        {
+            if (toast == null) return;
+            toast.textWrappingMode = TextWrappingModes.Normal;
+            toast.rectTransform.sizeDelta = new Vector2(toast.rectTransform.sizeDelta.x, ToastHeight);
         }
         void OnDestroy() { if (I == this) I = null; }
+
+        /// <summary>A first-minutes hint ("Tab  Phone", FirstHints): shown on the prompt line while nothing else is, off with the prompt
+        /// option. Null = none.</summary>
+        [System.NonSerialized] public string Hint;
+        /// <summary>The hint is on the line now (no other prompt covers it).</summary>
+        public bool HintVisible { get { return !string.IsNullOrEmpty(Hint) && lastPrompt == Hint && lastVisible; } }
 
         /// <summary>Crosshair dot and prompt line. promptText null or empty = no prompt line. Changes the text only when it changes.</summary>
         public void SetTarget(bool over, string promptText)
         {
             if (crosshair != null && over != lastOver) { crosshair.overInteractable = over; lastOver = over; }
             if (!GameSettings.Current.interactionPrompts) promptText = null;
+            else if (string.IsNullOrEmpty(promptText)) promptText = Hint;
             if (promptText == null) promptText = "";
             if (prompt != null && !ReferenceEquals(promptText, lastPrompt) && promptText != lastPrompt) { prompt.text = promptText; lastPrompt = promptText; }
         }
@@ -62,7 +80,8 @@ namespace Game
         public void Toast(string text)
         {
             if (toast == null) return;
-            toast.text = text; toastT = toastSeconds;
+            toast.text = text;
+            toastT = Mathf.Clamp(1f + (text != null ? text.Length : 0) / 15f, toastSeconds, 9f);      // long lines stay long enough to read (15 characters a second, 13-10)
             if (toastGroup != null) toastGroup.alpha = 1f;
         }
 

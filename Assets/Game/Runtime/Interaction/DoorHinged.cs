@@ -3,7 +3,7 @@
 // The leaf rotates about its own up axis from its closed pose (the pose it has in the built scene). openAngle's sign gives the
 // swing direction; with swingBothWays the sign is chosen at each opening so the leaf swings AWAY from the player.
 // Never pushes the player (RP R5.4): after every step the leaf's colliders are tested against the player's capsule; if they
-// overlap, the step is undone and the leaf stops where it is (state stays "open"/"closed" as requested, the next press reverses).
+// overlap, the step is undone and the leaf waits there; it goes on when the player steps back, and the next press reverses it (01-3).
 using UnityEngine;
 
 namespace Game
@@ -18,7 +18,7 @@ namespace Game
         [Tooltip("Pocket item that unlocks this door when the player uses it (kept in the pockets).")] public string keyItemId = "";
         [Tooltip("Swing doors: choose the direction away from the player at each opening.")] public bool swingBothWays;
 
-        bool inited, open, moving;
+        bool inited, open, moving, blocked;
         Quaternion closedRot;
         Collider[] cols;
         Vector3 widthLocal;                 // hinge -> free edge, in the leaf's closed local frame
@@ -83,7 +83,7 @@ namespace Game
             float target = open ? sign * Mathf.Abs(openAngle) : 0f;
             Raise(open ? "open" : "close");
             if (!animate || duration <= 0f) { angle = target; moving = false; Apply(angle); return; }
-            from = angle; to = target; u = 0f; moving = !Mathf.Approximately(from, to);
+            from = angle; to = target; u = 0f; blocked = false; moving = !Mathf.Approximately(from, to);
         }
 
         float ChooseSign()
@@ -112,15 +112,15 @@ namespace Game
             }
             if (!moving) return;
             float span = Mathf.Max(1e-3f, Mathf.Abs(to - from) / Mathf.Max(1e-3f, Mathf.Abs(openAngle)) * duration);
+            float prevU = u, prev = angle;
             u = Mathf.Min(1f, u + dt / span);
-            float prev = angle;
             angle = Mathf.Lerp(from, to, InteractionUtil.EaseOut(u));
             Apply(angle);
             var p = lastPlayer != null ? lastPlayer : InteractionUtil.Player();
             if (InteractionUtil.OverlapsPlayer(p, cols))
             {
-                angle = prev; Apply(angle); moving = false;         // stop, never push the player (RP R5.4)
-                Raise("blocked");
+                angle = prev; u = prevU; Apply(angle);               // wait, never push the player (RP R5.4); tried again next frame
+                if (!blocked) { blocked = true; Raise("blocked"); }   // once per swing
                 return;
             }
             if (u >= 1f) moving = false;

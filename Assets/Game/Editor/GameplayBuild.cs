@@ -157,8 +157,9 @@ namespace Game.EditorTools
             var tc = Nested("ToastCanvas", root);
             var tg = tc.gameObject.AddComponent<CanvasGroup>(); tg.alpha = 0f; tg.interactable = false; tg.blocksRaycasts = false;
             var to = Rect("Toast", tc);
-            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, 18f));
-            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom);
+            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, GameHud.ToastHeight));
+            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom, true);      // long notices wrap upwards (13-10)
+            hud.toast.overflowMode = TextOverflowModes.Ellipsis;
             hud.toastGroup = tg;
 
             // save indicator (bottom right, RP R7 / RM C.4)
@@ -196,7 +197,8 @@ namespace Game.EditorTools
             return iv;
         }
 
-        /// <summary>Pockets list (RP R6): panel at the left, 6 rows (name + one line), empty text, footer.</summary>
+        /// <summary>Pockets list (RP R6): panel at the left, 6 rows for found items and one for each own paper (13-17; name + one line), empty
+        /// text, footer. PocketsView makes the panel as high as the rows in use.</summary>
         public static PocketsView BuildPockets(Transform parent, Interactor it)
         {
             var go = new GameObject("Pockets"); go.transform.SetParent(parent, false);
@@ -205,8 +207,8 @@ namespace Game.EditorTools
             var root = CanvasRoot("PocketsCanvas", go.transform, PocketsOrder);
             var g = root.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; g.blocksRaycasts = false;
             pv.group = g;
-            const float rowH = 54f, w = 300f; int n = GameState.PocketLimit;      // two description lines per row (UI stress test)
-            float h = 34f + n * rowH + 30f;
+            const float rowH = PocketsView.RowPitch, w = 300f; int n = GameState.PocketLimit + GameState.OwnItems;      // two description lines per row (UI stress test)
+            float h = PocketsView.HeadHeight + n * rowH + PocketsView.FootHeight;
             var panel = Rect("Panel", root);
             Anchor(panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(w, h));
             Img(panel, null, Panel);
@@ -217,13 +219,13 @@ namespace Game.EditorTools
             for (int i = 0; i < n; i++)
             {
                 var row = Rect("Row" + (i + 1), panel);
-                Anchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -34f - i * rowH), new Vector2(w - 16f, rowH - 4f));
+                Anchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -PocketsView.HeadHeight - i * rowH), new Vector2(w - 16f, rowH - 4f));
                 pv.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f));
                 var nm = Rect("Name", row);
                 Anchor(nm, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -4f), new Vector2(w - 40f, 18f));
                 pv.names[i] = Txt(nm, "", Medium, 11.5f, Color.white, TextAlignmentOptions.TopLeft);
                 var ln = Rect("Line", row);
-                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -22f), new Vector2(w - 40f, 26f));
+                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -22f), new Vector2(w - 40f, PocketsView.LineHeight));
                 pv.lines[i] = Txt(ln, "", Regular, 8.5f, Grey, TextAlignmentOptions.TopLeft, true);
                 pv.lines[i].overflowMode = TextOverflowModes.Ellipsis;                // wraps to two lines, longer text ends in "..."
                 pv.rows[i] = row;
