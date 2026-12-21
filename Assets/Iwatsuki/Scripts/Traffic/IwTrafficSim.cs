@@ -1190,7 +1190,7 @@ namespace Iwatsuki
             if (tg.shared >= 0 && G.segs[f.seg].shared != tg.shared && OtherEndsTurn(tg.shared, tg.dir, f.waitTime)) { f.blockArg = -3; return false; }
             f.blockArg = -2;
             // no other way crosses this one: nothing to keep clear, one car follows the next (a queue at the light of the rail road let one
-            // car through every 9 s, two in a green, because the short lane behind the bend has room for one; FR-53)
+            // car through every 9 s, two in a green, because the short lane behind the bend has room for one; FR-54)
             if (cg.conflicts.Length == 0) return true;
             // room at the start of the target lane for this vehicle plus everyone already heading into it
             float need = impatient ? f.spec.length * 0.6f : f.spec.length + 1.5f;

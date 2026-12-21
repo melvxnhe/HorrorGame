@@ -174,7 +174,7 @@ namespace Iwatsuki
 
         void Awake()
         {
-            Current = this;
+            Current = this; OutsideGain = 1f;
             timeName = timeOfDay != null ? timeOfDay.Name : "evening";
             IwTownClock.BeginScene(timeName);                 // the default clock (no game installed) starts at the scene's start time
             if (listener == null) { var al = FindFirstObjectByType<AudioListener>(); if (al != null) listener = al.transform; }
