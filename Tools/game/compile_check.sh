@@ -62,7 +62,10 @@ compile() {  # $1 = editor|runtime, $2 = assemblies
       sources "$d"
     } > "$out/$n.rsp"
     if "$ED/NetCoreRuntime/dotnet" "$ED/DotNetSdkRoslyn/csc.dll" @"$out/$n.rsp" > "$out/$n.log" 2>&1; then echo "ok $mode $n"
-    else rc=1; echo "== $mode $n: ERRORS"; grep error "$out/$n.log" | sed "s#$ROOT/##" | sort -u | head -40; fi
+    else
+      echo "== $mode $n: ERRORS"; grep error "$out/$n.log" | sed "s#$ROOT/##" | sort -u | head -$([ $rc = 0 ] && echo 40 || echo 3)      # later assemblies mostly repeat the first failure
+      rc=1
+    fi
   done
   return $rc
 }
