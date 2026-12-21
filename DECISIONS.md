@@ -564,7 +564,7 @@ Build prompt, runtime contract and team: `Design/Transit/` (BUILD_PROMPT.md, RUN
 
 ## Full pass with Opus 5.6 (phase FR)
 
-Findings, verdicts and packages: `Design/FullReview/`. Number blocks per package: 1-9 lead, 10-19 A, 20-29 B, 30-39 C, 40-49 D, 50-59 E, 60-69 F, 70-79 G, 80-89 H, 90-99 I, 100-109 J, 110-119 K.
+Findings, verdicts and packages: `Design/FullReview/`. Number blocks: 1-9 lead, 10-19 A, 20-29 B, 30-39 C, 40-49 D, 50-59 E, 60-69 F, 70-79 G, 80-89 H, 90-99 I, 100-109 J, 110-119 K (packages in `Design/FullReview/packages/`).
 
 | # | Date | Decision / deviation | Reason |
 |---|---|---|---|
