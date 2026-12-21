@@ -2,7 +2,7 @@
 
 Branch `fr/g`, base 8497e1b7. **No Unity test was run** (build brief): the batches below are the integrator's. Done here: compile check 12 x ok before every commit, key scan OK,
 the pure logic run with dotnet 8 against the compiled `Game.dll` (21 checks, 0 fail: look filter, pad names, dates, scene keys, pockets, placeholder mark, DeviceChanged),
-the wind-lobby geometry with Python, a dry-run merge with a, b, c, d, f, h, i, j, k (no text conflicts).
+the wind-lobby geometry with Python, a dry-run merge with a, b, c, d, f, h, i, j, k (the only conflict is `DECISIONS.md`, where several packages append rows to the FR table: keep all rows).
 
 Checks are in `Assets/Game/Editor/GameplayTests.cs`: edit-mode region `TestFr` (names start with "FR <finding>") and new steps in the play run ("play FR ...").
 
