@@ -64,6 +64,7 @@ namespace Game.EditorTools
             CheckPlaces(places, graph);
             CheckTransform(graph.map);
             CheckRoute(places, graph);
+            CheckLayoutReadable();                                               // FR H
             CheckMessenger(msgs);
             CheckTownLife(feed);
             CheckShareApp();
@@ -437,6 +438,16 @@ namespace Game.EditorTools
                 GameSettings.Current.shareQuiz = quiz0; ShareModel.QuizRequired = req0;
                 GameState.Adopt(oldData);
             }
+        }
+
+        // ---- FR H
+        /// <summary>15-12: CheckRoute falls back to fixed points when the layout cannot be read; that is a failure, not a warning.</summary>
+        static void CheckLayoutReadable()
+        {
+            string d = "no road r122"; bool ok = false;
+            try { foreach (var r in IwLayout.Load().roads) if (r.id == "r122" && r.polyline != null) { d = r.polyline.Count + " points"; ok = r.polyline.Count >= 3; } }
+            catch (Exception e) { d = e.Message; }
+            Check("route: the reference walk comes from the layout (Route 122)", ok, d);
         }
     }
 }

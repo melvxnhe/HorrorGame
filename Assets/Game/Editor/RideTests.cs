@@ -100,6 +100,7 @@ namespace Game.EditorTools
                 TestContent();
                 TestInput();
                 TestZones();
+                TestNoParkZone();                                                // FR H
                 TestSaveSection();
                 Bench b = BuildBench();
                 SetStatic(typeof(GameRoot), "I", b.rig.game);
@@ -569,6 +570,26 @@ namespace Game.EditorTools
                     r.ForceDismount(null, true);
                     phase = 9; FinishPlay(); break;
             }
+        }
+
+        // ---- FR H
+        /// <summary>15-12: RideParking.Check itself refuses a no-parking zone, and riding there stays allowed.</summary>
+        static void TestNoParkZone()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); var go = new GameObject("NoParkTest");
+            try
+            {
+                Vector3 c = new Vector3(500f, 0f, 500f);
+                ground.transform.position = c + Vector3.down * 0.5f; ground.transform.localScale = new Vector3(20f, 1f, 20f);
+                Physics.SyncTransforms();
+                Check("parking: free flat ground is a valid spot", RideParking.Check(c, 0f, null, null) == null, RideParking.Check(c, 0f, null, null) ?? "valid");
+                var z = go.AddComponent<NoRideZone>(); z.kind = RideZoneKind.NoPark; z.size = new Vector3(3f, 6f, 3f); go.transform.position = c;
+                string why = RideParking.Check(c, 0f, null, null);
+                Check("parking: a NoPark zone refuses the spot, riding through it is allowed", why == "zone" && !NoRideZone.NoRideAt(c), why ?? "valid");
+                Vector3 p = c; bool found = RideParking.Find(ref p, 0f, null, null);
+                Check("parking: the spot found instead lies outside the zone", found && !z.Contains(p), p.ToString("0.00"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(ground); }
         }
     }
 }

@@ -86,6 +86,7 @@ namespace Iwatsuki.EditorTools
                 SignalPhases(g, sc);
                 RedLightQueue(g);
                 StopSign(g);
+                StopLanes(g);                                              // FR H
                 PlayerBrake(g);
                 RiderLeader(g);
                 RiderPass(g);
@@ -1274,6 +1275,19 @@ namespace Iwatsuki.EditorTools
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Check("no allocation per step with a pinned car driving through its stops (dwell, exit mark, last stop) in traffic", bytes == 0 && arrivals >= 1,
                   bytes + " B in 6000 steps, " + arrivals + " stop arrivals, stop index " + f.stopIdx + ", " + sim.ActiveCount + " vehicles");
+        }
+
+        // ---- FR H
+        /// <summary>15-12: StopSign prints N/A when it finds no 止まれ lane. Both ends of lane_a have one: a lane file without them is a FAIL.</summary>
+        static void StopLanes(IwLaneGraph g)
+        {
+            foreach (var id in new[] { "e05_lane_a_bc", "e06_lane_a_fc" })
+            {
+                int k = Array.FindIndex(g.segs, s => s.id == id);
+                Check("stop sign: lane " + id + " ends at a 止まれ line", k >= 0 && g.segs[k].stops.Any(st => st.kind == TlStopKind.Stop && st.s >= g.segs[k].length - 0.5f),
+                      k < 0 ? "no such lane" : g.segs[k].length.ToString("0.0") + " m");
+            }
+            Check("stop sign: there is a lane long enough to drive the stop", FirstLaneWithStop(g, TlStopKind.Stop, 20f) >= 0, "20 m");
         }
     }
 }
