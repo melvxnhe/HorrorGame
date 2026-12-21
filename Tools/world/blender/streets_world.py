@@ -2876,6 +2876,7 @@ def build(only=None):
                 if flipped:
                     wlib.log("chunk", name, "faces turned up:", flipped)
             objs.append(mb.to_object(names[k] if names else (name if k == 0 else "%s_%d" % (name, k))))
+        objs = wlib.split_wide(objs)                # FR-91: a mesh as wide as the town is cut into 60 m cells
         res[name] = S.export(objs, os.path.join(wlib.WORLD_DIR, name + ".fbx"))
         wlib.log("chunk", name, res[name], "tris")
 

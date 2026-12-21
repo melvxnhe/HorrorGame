@@ -25,7 +25,7 @@ nature_build.py after they change.
 | `nature_lib.py` | mesh builder, material table (writes `Tools/world/materials/nature.json`), plant generators, mound height field, kind -> kit mapping |
 | `nature_kit.py` | `Assets/Iwatsuki/Art/Kit/Tree_*.fbx` |
 | `nature_mound.py` | `Nature_Mound.fbx`, `Nature_MoundTrees.fbx` |
-| `nature_ground.py` | `Nature_Ground.fbx`, `Nature_Weeds.fbx` |
+| `nature_ground.py` | `Nature_Ground.fbx`, `Nature_Weeds.fbx` (both in 60 m cells `_cXX_ZZ`, FR-91; the mound trees in 30 m cells) |
 | `nature_u1_preview.py` | U1 before/after close-ups: `kit|world|ground <tag> [views]` -> `Captures/world/upgrade/nature_<view>_<tag>.png`; round 2 adds kit views `juniper` (+`juniperlit`), `ginkgo` (+`ginkgotrunk`), `bamboo` and world views `carweeds`, `carweeds2`, `kerb`; round 3 adds kit view `willow` (+`willowlit`, `willowunder`) and world view `willowplaza` (+`plazaspawn`); world views load the streets chunks and place props / vegetation snapped to them when the streets FBX are real |
 | `nature_preview.py` | Cycles previews: `mound [--night]`, `kit`, `top`, `shrine [--notrees]` (writes `/tmp/nature_preview/` unless a path is given) |
 | `nature_build.py` | runs all of the above in order |

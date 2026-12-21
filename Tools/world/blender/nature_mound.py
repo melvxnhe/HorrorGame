@@ -409,7 +409,8 @@ def build_mound_trees(lay, M):
                  core=(z > 2.0), core_scale=0.7, rmin=0.6, rmax=1.0, zbias=-0.5)
         s += rng.uniform(1.4, 2.4)
     ob = mb.to_object("Nature_MoundTrees")
-    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), [ob])
+    # FR-91: the densest mesh of the town (159 k triangles on 62 x 73 m) is cut finer than the others
+    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), wlib.split_wide([ob], cell=30.0, min_width=30.0))
     return {"tris": mb.tris(), "moved": moved, "trunks": trunks}, baked
 
 

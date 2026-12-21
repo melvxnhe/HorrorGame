@@ -141,6 +141,10 @@ All 34 kit names of `layout.props` exist; the build stops if the layout gains a 
 | Streets_GroundBase | 572 | flat base ground (y -0.08) over `bounds.world`, 40 m tiles |
 | **Total** | **358 969** | (kit pieces are instanced on top) |
 
+Since FR-91 every mesh of at least 5,000 triangles that is wider than 120 m is cut into 60 m cells at export (`wlib.split_wide`), named
+`<name>_cXX_ZZ` on one grid for the whole town, so that the camera and the lamps' shadow maps can skip what is far away. Faces, UVs and
+normals stay as they were: `python Tools/world/blender/fbx_diff.py <old World dir> <new World dir>` reports such a file as `split`.
+
 Objects per chunk are split by footstep surface for the unity builder (one collider = one surface): `Streets_Ground_Lots`
 (hard lots) + `_1` (railway land, dirt), `Streets_Walls` + `_1` (board fences, Wood), `Streets_Railway` (ballast) +
 `Streets_Railway_Track` + `Streets_Railway_Wires` (no collider by name). Registry `surface` fields: `IW_Ground_Base`,

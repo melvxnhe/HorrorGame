@@ -431,7 +431,7 @@ def build_ground(lay, path=None):
     obs = [mb.to_object("Nature_Ground")]
     if dec.faces:
         obs.append(dec.to_object("Nature_Ground_decal"))
-    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), obs)
+    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), wlib.split_wide(obs))        # FR-91: 60 m cells
     return {"tris": mb.tris() + dec.tris(), "decal_tris": dec.tris()}
 
 
@@ -750,7 +750,7 @@ def _build_weeds(lay, M):
             weed_clump(mb, rng, q, rng.uniform(0.1, 0.4), z=z, away=(math.cos(a), math.sin(a)), moss=True)
         count("poles")
     ob = mb.to_object("Nature_Weeds")
-    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Weeds.fbx"), [ob])
+    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Weeds.fbx"), wlib.split_wide([ob]))                # FR-91: 60 m cells
     wlib.log("Nature_Weeds groups", stats, "| site", _SITE.stats)
     return {"tris": mb.tris(), "groups": stats, "site": dict(sorted(_SITE.stats.items()))}
 
