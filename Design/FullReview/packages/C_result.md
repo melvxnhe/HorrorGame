@@ -62,7 +62,7 @@ what was run for real is in "Checked without Unity". Decisions: FR-30 to FR-38.
 
 ## What a tester should look at
 
-- Steering at cruising speed: calm, but is a street corner still easy at 4.5 m/s? (Turning circle 6 m; slow down for tighter ones.)
+- Steering at cruising speed: calm, but is a street corner still easy at 4.5 m/s? (Turning radius 6 m there; slow down for tighter corners.)
 - A scooter in a slot: rent it, push forward (line with the key), back out, return it, get off with scooters on both sides.
 - Signs at ports A / B / C from the street, from behind, and at night: readable, not glowing, not visible through walls. Number plates from behind.
 - Walk up to a port: is a change visible at about 6 m? Wheels, colours and position must stay the same.
