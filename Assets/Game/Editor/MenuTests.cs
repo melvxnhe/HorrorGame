@@ -281,13 +281,13 @@ namespace Game.EditorTools
                     int ii = MenuRebinder.PrimaryIndex(interact, null);
                     string old = interact.bindings[ii].effectivePath;
                     UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(interact, ii, "<Keyboard>/q");
-                    string n1 = MenuRebinder.ResolveConflicts(interact, ii, old, "Interact");
+                    string n1 = MenuRebinder.ResolveConflicts(interact, ii, old);
                     Check("C1-A #11 rebind: a key used by another row is swapped", interact.bindings[ii].effectivePath == "<Keyboard>/q" && back.bindings[bi].effectivePath == old && n1.Contains("swapped"), back.bindings[bi].effectivePath + " / " + n1);
                     int si = MenuRebinder.PrimaryIndex(sprint, null);
                     string sold = sprint.bindings[si].effectivePath;
                     UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(sprint, si, "<Mouse>/rightButton");
-                    string n2 = MenuRebinder.ResolveConflicts(sprint, si, sold, "Sprint");
-                    Check("C1-A #11 rebind: a key held by a binding without a row is refused", sprint.bindings[si].effectivePath == sold && n2.Contains("unchanged"), sprint.bindings[si].effectivePath + " / " + n2);
+                    string n2 = MenuRebinder.ResolveConflicts(sprint, si, sold);
+                    Check("C1-A #11 rebind: a key held by a binding without a row is refused", sprint.bindings[si].effectivePath == sold && n2.Contains("Nothing was changed"), sprint.bindings[si].effectivePath + " / " + n2);
                     // C2-A #8: "Put back" rebound to a mouse side button keeps its row binding (not the right mouse button at index 0)
                     UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(back, bi, "<Mouse>/backButton");
                     int bi2 = MenuRebinder.PrimaryIndex(back, null);
