@@ -105,6 +105,8 @@ namespace Game
         public RoadInfo[] roads = new RoadInfo[0];
         public GraphNode[] nodes = new GraphNode[0];
         public GraphEdge[] edges = new GraphEdge[0];
+        /// <summary>The railway line of the picture, west to east (the player's dot in the train, MapLocation).</summary>
+        public GraphNode[] railway = new GraphNode[0];
     }
 
     [Serializable] public class MapInfo { public float x0, z0, x1, z1; public int ppm = 4, width, height; public string day, night; }
