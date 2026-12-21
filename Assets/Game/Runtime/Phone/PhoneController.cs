@@ -83,6 +83,8 @@ namespace Game
         public MessengerModel Messages { get; private set; }
         public WalkGraph Graph { get; private set; }
         public PlacesFile Places { get; private set; }
+        /// <summary>The player's place on the town map, also in the rail scenes (MapApp).</summary>
+        public MapLocation Location { get; private set; }
         public FeedFile Feed { get; private set; }
         /// <summary>Place triggers (Town life M1): beat "place:<id>" on entry, flag "visited.<id>" (Resources/place_triggers.json).</summary>
         public PlaceTriggers PlaceHooks { get; private set; }
@@ -145,6 +147,7 @@ namespace Game
             Feed = PhoneContent.Parse<FeedFile>(feedJson);
             Places = PhoneContent.Parse<PlacesFile>(placesJson);
             Graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(walkGraphJson));
+            Location = new MapLocation(Graph, Places);
             PlaceHooks = PlaceTriggers.Load();
             Messages = new MessengerModel(PhoneContent.Parse<MessagesFile>(messagesJson), Save);
             Messages.Delivered += OnDelivered;
@@ -515,13 +518,17 @@ namespace Game
             }
             lastFeet = p; haveFeet = true;
             Messages.WalkingOutdoors = walkTimer >= WalkingSeconds;
-            if (PlaceHooks != null) { var gp = pl as GamePlayer; PlaceHooks.Tick(dt, new Vector2(p.x, p.z), gp != null ? gp.Yaw : 0f, this); }
+            if (PlaceHooks != null && InTown) { var gp = pl as GamePlayer; PlaceHooks.Tick(dt, new Vector2(p.x, p.z), gp != null ? gp.Yaw : 0f, this); }
         }
 
-        /// <summary>The player's ground position (x, z), for place-based content (feed nearPlace, TL M1).</summary>
+        /// <summary>The places of the content files are town coordinates: the rail scenes have their own, so nothing place-based runs there
+        /// (DECISIONS FR-102).</summary>
+        static bool InTown { get { return GameRoot.I == null || GameScenes.IsTown(GameRoot.I.sceneKey); } }
+
+        /// <summary>The player's ground position (x, z) in the town, for place-based content (feed nearPlace, TL M1).</summary>
         public bool PlayerXZ(out Vector2 xz)
         {
-            var pl = GameRoot.I != null ? GameRoot.I.Player : null;
+            var pl = GameRoot.I != null && InTown ? GameRoot.I.Player : null;
             if (pl == null) { xz = Vector2.zero; return false; }
             var p = pl.transform.position; xz = new Vector2(p.x, p.z); return true;
         }

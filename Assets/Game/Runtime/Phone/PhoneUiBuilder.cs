@@ -27,7 +27,7 @@ namespace Game
         // スキマ
         public static readonly Color SkAccent = GameUi.Hex("#FFB000"), SkBg = Color.black, SkText = Color.white, SkSoft = GameUi.Hex("#C9C9C9");
         // みちしるべ
-        public static readonly Color MapAccent = GameUi.Hex("#2D7FF9"), MapCard = Color.white, MapCardText = GameUi.Hex("#2B2B2B"), MapSoft = GameUi.Hex("#6B6B6B");
+        public static readonly Color MapAccent = GameUi.Hex("#2D7FF9"), MapCard = Color.white, MapCardText = GameUi.Hex("#2B2B2B"), MapSoft = GameUi.Hex("#6B6B6B"), MapLabel = new Color(0.17f, 0.17f, 0.17f, 0.92f);
         // のりば (accent = share.json "accent", violet; ShareContent.Current.Accent at build time)
         public static readonly Color ShareBg = GameUi.Hex("#F4F2F8"), ShareCard = Color.white, ShareText = GameUi.Hex("#26232E"),
             ShareSoft = GameUi.Hex("#6E6A78"), ShareWarn = GameUi.Hex("#B4441C");
