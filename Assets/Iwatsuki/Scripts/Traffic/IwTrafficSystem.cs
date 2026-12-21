@@ -594,6 +594,7 @@ namespace Iwatsuki
                 }
             }
             guard.Tick();
+            float outside = IwTownSoundscape.OutsideGain;                      // quieter while the listener is in a building (FR-58)
             for (int k = 0; k < LoopVoices; k++)
             {
                 int vi = voiceVeh[k];
@@ -609,7 +610,7 @@ namespace Iwatsuki
                 float level = f.type == IwTrafficSim.VType.Bicycle ? (f.a <= 0.05f && f.v > 1f ? 1f : 0f) : 0.35f + 0.65f * sp;
                 if (f.parked && f.parkedFor > EngineOffAfter) level = 0f;
                 if (hybrid[vi]) level *= f.v < HybridQuietBelow ? 0.2f : 0.6f;     // hybrids: electric at town speed, the engine cuts in above
-                src.volume = e.loopGain * level * voiceGain[k];
+                src.volume = e.loopGain * level * voiceGain[k] * outside;
                 src.pitch = Mathf.Lerp(e.pitchIdle, e.pitchFast, sp);
                 src.transform.position = f.pos + Vector3.up * 0.6f;
                 if (voiceGain[k] <= 0f && !wanted) { voiceVeh[k] = -1; src.Stop(); }
@@ -628,7 +629,7 @@ namespace Iwatsuki
                 }
             }
             roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
-            roadVoice.volume = roadGain * roadGainNow;
+            roadVoice.volume = roadGain * roadGainNow * outside;
             if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
             // a car honks at the player (blocked by them): tell the game (near-miss event of the bike, BK-17); no allocation
             var honk = PlayerHonked;
@@ -642,7 +643,7 @@ namespace Iwatsuki
                 var clip = f.spec.twoWheeler && f.type == IwTrafficSim.VType.Bicycle ? bell : horn;
                 if (clip == null) continue;
                 oneShot.transform.position = f.pos + Vector3.up * 0.8f;
-                oneShot.clip = clip; oneShot.volume = 1f; oneShot.Play();
+                oneShot.clip = clip; oneShot.volume = outside; oneShot.Play();
                 HornCount++;
                 break;
             }

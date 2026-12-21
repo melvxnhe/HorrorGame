@@ -98,6 +98,7 @@ namespace Iwatsuki.EditorTools
                 else Check("variations: a beat with two or more takes", false, "none");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
+            Indoors(json, clips);
             return Finish();
         }
 
@@ -145,6 +146,35 @@ namespace Iwatsuki.EditorTools
                 Check("visits: after a story scene or the menu the same spot counts as a new visit", d.Check(zone, noon, false) == i, "");
             }
             finally { IwBeatDirector.Suppressed = false; b.chance = chance; b.cooldownSeconds = cool; d.StopAll(); d.Advance(10000f); d.ResetPacing(); }
+        }
+
+        /// <summary>11-3: while the listener is in a building the street follows: beats and the crossing bell take IwTownSoundscape.OutsideGain, the bed its
+        /// zone offset. (That the zone sets both: Tools/unity/tests/town_audio, region FR E.)</summary>
+        static void Indoors(TextAsset json, AudioClip[] clips)
+        {
+            var outside = typeof(IwTownSoundscape).GetProperty("OutsideGain"); float was = IwTownSoundscape.OutsideGain;
+            var go = new GameObject("IndoorTest"); var profile = ScriptableObject.CreateInstance<FtfAmbienceProfile>();
+            try
+            {
+                var d = go.AddComponent<IwBeatDirector>(); d.beatsJson = json; d.clips = clips; d.sceneKey = "evening"; d.Init();
+                int one = -1; for (int i = 0; i < d.Count && one < 0; i++) if (!d.Def(i).loop && d.Def(i).variations.Length == 1) one = i;
+                Func<float> fire = () => { d.StopAll(); d.Advance(10000f); d.ResetPacing(); foreach (var s in go.GetComponentsInChildren<AudioSource>(true)) s.volume = 0f; return d.Fire(one) ? go.GetComponentsInChildren<AudioSource>(true).Max(s => s.volume) : 0f; };
+                outside.SetValue(null, 1f); float loud = one >= 0 ? fire() : 0f;
+                outside.SetValue(null, 0.25f); float soft = one >= 0 ? fire() : 0f;
+                Check("indoors: a beat follows the level of the street", loud > 0f && Mathf.Abs(soft - loud * 0.25f) < 1e-3f, loud + " outdoors, " + soft + " at a quarter");
+
+                var lc = new GameObject("Crossing").AddComponent<IwLevelCrossing>(); lc.transform.SetParent(go.transform, false);
+                lc.bell = lc.gameObject.AddComponent<AudioSource>(); lc.bell.volume = IwWorldBuilder.CrossingBellVolume; lc.Init();
+                lc.Show(true, 0f, true, false); float bellIn = lc.bell.volume; outside.SetValue(null, 1f); lc.Show(true, 0f, true, false);
+                Check("indoors: the crossing bell too, and back outdoors", Mathf.Abs(bellIn - IwWorldBuilder.CrossingBellVolume * 0.25f) < 1e-3f && Mathf.Approximately(lc.bell.volume, IwWorldBuilder.CrossingBellVolume), bellIn + " / " + lc.bell.volume);
+
+                profile.bedLoudDb = -20f;
+                var amb = new GameObject("Ambience").AddComponent<FtfAmbienceController>(); amb.transform.SetParent(go.transform, false); amb.profile = profile;
+                typeof(FtfAmbienceController).GetMethod("Start", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(amb, null);
+                amb.SetBedOffset(0f); float open = amb.BedTargetDb; amb.SetBedOffset(-12f); float shut = amb.BedTargetDb; amb.SetBedOffset(0f);
+                Check("indoors: the ambience bed is unchanged at offset 0 and 12 dB lower at -12", Mathf.Approximately(open, -20f) && Mathf.Abs(shut + 32f) < 1e-3f && Mathf.Approximately(amb.BedTargetDb, open), open + " / " + shut + " dB");
+            }
+            finally { outside.SetValue(null, was); UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(profile); }
         }
 
         static bool Finish() { Debug.Log("FTF-CHECK beats summary: " + passes + " PASS, " + fails + " FAIL"); return fails == 0; }

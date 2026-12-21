@@ -28,7 +28,7 @@ namespace Iwatsuki
         public bool ArrowWest { get; private set; }
         public static IwLevelCrossing Current { get; private set; }
 
-        float shownDown = -1f; int clockRev = -1;
+        float shownDown = -1f, bellVolume = -1f; int clockRev = -1;
         bool shownE, shownW;
         Material[][] arrowMats;
 
@@ -37,6 +37,7 @@ namespace Iwatsuki
         public void Init()
         {
             Current = this;
+            if (bell != null && bellVolume < 0f) bellVolume = bell.volume;
             // cache one material array per arrow renderer (all arrows on one renderer share it)
             arrowMats = new Material[arrows.Length][];
             for (int i = 0; i < arrows.Length; i++) if (arrows[i].renderer != null) arrowMats[i] = arrows[i].renderer.sharedMaterials;
@@ -55,6 +56,7 @@ namespace Iwatsuki
                 for (int i = 0; i < lamps.Length; i++) if (lamps[i] != null && lamps[i].IsActive != bellOn) lamps[i].SetActive(bellOn);
                 if (bell != null) { if (bellOn && !bell.isPlaying) bell.Play(); else if (!bellOn && bell.isPlaying) bell.Stop(); }
             }
+            if (BellOn && bell != null) bell.volume = bellVolume * IwTownSoundscape.OutsideGain;      // quieter while the listener is indoors
             float target = Mathf.Clamp01(down);
             float d = snap || shownDown < 0f ? target : Mathf.MoveTowards(shownDown, target, maxArmSpeed / 90f * (dt < 0f ? Time.deltaTime : dt));
             if (!Mathf.Approximately(d, shownDown))

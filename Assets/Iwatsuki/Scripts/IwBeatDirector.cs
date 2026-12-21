@@ -244,7 +244,7 @@ namespace Iwatsuki
             v.src.transform.position = emitterPos[i];
             bool loop = defs[i].loop;
             v.fade = loop ? 0f : 1f;                                                   // loops fade in (review M5)
-            v.src.clip = clip; v.src.loop = loop; v.src.volume = varGain[i][k] * v.fade; v.stopping = false; v.beat = i; v.variation = k; v.startedAt = now;
+            v.src.clip = clip; v.src.loop = loop; v.src.volume = varGain[i][k] * v.fade * IwTownSoundscape.OutsideGain; v.stopping = false; v.beat = i; v.variation = k; v.startedAt = now;
             float len = defs[i].loop ? Mathf.Lerp(defs[i].minSeconds, Mathf.Max(defs[i].minSeconds, defs[i].maxSeconds), (float)rng.NextDouble()) : clip.length;
             v.endAt = now + Mathf.Max(1f, len);
             if (defs[i].loop) v.src.time = (float)rng.NextDouble() * Mathf.Max(0f, clip.length - 1f);
@@ -314,18 +314,14 @@ namespace Iwatsuki
                 if (!v.stopping && defs[i].loop && now >= v.endAt && Near(i) && now - v.startedAt < File.global.loopMaxSeconds)
                     v.endAt = now + 5f;                                               // the TV stays on while the listener is near
                 if (!v.stopping && (now >= v.endAt || (quiet && defs[i].loop))) v.stopping = true;
-                float g = varGain[i][Mathf.Clamp(v.variation, 0, varGain[i].Length - 1)];
+                float g = varGain[i][Mathf.Clamp(v.variation, 0, varGain[i].Length - 1)] * IwTownSoundscape.OutsideGain;     // quieter while the listener is indoors
                 if (v.stopping)
                 {
                     v.fade -= dt / (v.fast ? 0.3f : 1.5f);                            // 1.5 s fade-out (0.3 s over the voice cap)
                     if (v.fade <= 0f || !v.src.isPlaying) { v.src.Stop(); End(v); continue; }
-                    v.src.volume = g * v.fade;
                 }
-                else if (v.fade < 1f)
-                {
-                    v.fade = Mathf.Min(1f, v.fade + dt / Mathf.Max(0.05f, File.global.loopFadeIn));
-                    v.src.volume = g * v.fade;
-                }
+                else if (v.fade < 1f) v.fade = Mathf.Min(1f, v.fade + dt / Mathf.Max(0.05f, File.global.loopFadeIn));
+                v.src.volume = g * v.fade;
             }
         }
 

@@ -96,7 +96,7 @@ namespace Game.EditorTools
         /// <summary>Phase T (DECISIONS T-9): an oriented IwIndoorZone over the café room, so the town sound layer (cicadas, bell, chime)
         /// drops by its indoor dB while the listener is inside. Box from cafe.json "cafe": centre, facing (yaw), width (local x), depth
         /// (local z; the content's local y axis maps to -z at this yaw), from the finished floor up 3.6 m. Checked: the café's
-        /// interactables lie inside it.</summary>
+        /// interactables lie inside it. It also carries the cut of the street outside and the sounds of the room (FR-58).</summary>
         /// <summary>Batch (DECISIONS T-11): adds or replaces only GameRuntime/Cafe/IndoorZone in the three assembled, baked scenes, with the
         /// same CafeIndoorZone the full assembler runs, so the café lights and their bake are not rebuilt. Exit 0 when no FAIL line.</summary>
         public static void PatchCafeIndoorZoneBatch()
@@ -137,6 +137,7 @@ namespace Game.EditorTools
             go.transform.localScale = Vector3.one;
             var z = go.AddComponent<Iwatsuki.IwIndoorZone>();
             z.size = new Vector3(J.F(cafe, "width", 12f), 3.6f, J.F(cafe, "depth", 14f));
+            z.bedOffsetDb = CafeBedOffsetDb;
             int n = 0, inside = 0;
             foreach (var o in J.A(doc, "interactables") ?? new List<object>())
             {
@@ -144,6 +145,32 @@ namespace Game.EditorTools
                 n++; if (z.Contains(CafeV3(d, "pos") + new Vector3(0f, 0.5f, 0f))) inside++;
             }
             s.c.Check("cafe: indoor zone covers the café interactables (phase T, T-9)", n > 0 && inside >= n * 0.9f, inside + " / " + n + " inside, size " + z.size);
+            // the room itself (FR-58): the fridge behind the counter, and the ceiling air conditioner while the café is open
+            var fridge = (J.A(doc, "interactables") ?? new List<object>()).Select(J.O).FirstOrDefault(d => d != null && J.S(d, "id") == "cafe_fridge_milk");
+            s.c.Check("cafe: room sound, the milk fridge", fridge != null, fridge != null ? "found" : "no cafe_fridge_milk in cafe.json");
+            if (fridge != null) CafeRoomLoop(s, go.transform, "RoomFridge", CafeAudioDir + "/cafe_fridge.wav", CafeV3(fridge, "pos") + Vector3.up * 0.4f, 1.5f, 9f, -15f);
+            if (s.c.sceneKey != "night") CafeRoomLoop(s, go.transform, "RoomAir", CafeAudioDir + "/cafe_air.wav", go.transform.TransformPoint(CafeCeilingAc), 3f, 12f, -16f);
+        }
+
+        /// <summary>What walls and a shut door leave of the street: the outdoor bed, traffic, trains and beats while the listener is inside (FR-58).</summary>
+        const float CafeBedOffsetDb = -12f;
+        const string CafeAudioDir = "Assets/Game/Audio/Cafe";
+        /// <summary>The front ceiling cassette (cafe_geo.py: x 4.6, y 2.65 of the 12 x 14 m room) in the zone's axes.</summary>
+        static readonly Vector3 CafeCeilingAc = new Vector3(-1.4f, 3f, 4.35f);
+
+        /// <summary>A steady 3D loop of the room (own synthesis, -24 LUFS-I); linear roll-off, so it ends at `max` and does not hum out in the street.</summary>
+        static void CafeRoomLoop(CafeState s, Transform parent, string name, string clipPath, Vector3 pos, float min, float max, float db)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+            var audio = s.c.scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<FtfAudioRoot>(true)).FirstOrDefault(r => r != null);
+            var group = audio != null ? audio.Group("Positional") : null;
+            s.c.Check("cafe: room sound " + name + ", clip and mixer group Positional", clip != null && group != null, (clip != null ? clip.name : "missing " + clipPath) + ", group " + (group != null ? "found" : "missing"));
+            if (clip == null || group == null) return;
+            var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.position = pos;
+            var a = go.AddComponent<AudioSource>();
+            a.clip = clip; a.outputAudioMixerGroup = group; a.loop = true; a.playOnAwake = true;
+            a.spatialBlend = 1f; a.dopplerLevel = 0f; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = min; a.maxDistance = max;
+            a.volume = FtfAudioMath.DbToLin(db);
         }
 
         static Material CafeRegistryMaterial(string name)
