@@ -82,7 +82,7 @@ namespace Iwatsuki.EditorTools
             }
             foreach (var p in IwWorldConfig.All.Select(IwWorldConfig.ScenePath))
                 Check("build settings list " + p, list.Any(s => s.path == p && s.enabled), list.Count + " scenes");
-            // the list GameBuild.EnsureScenesInBuildSettings writes: the game's scenes first (index 0 = the start of the game), then the demo's
+            // the list GameBuild.SetBuildSettings writes: the game's scenes first (index 0 = the start of the game), then the demo's
             var first = list.FirstOrDefault(s => s.enabled);
             string start = IwWorldConfig.ScenePath(IwWorldConfig.Evening);
             Check("build settings: first enabled scene hosts the main menu", first != null && first.path == start, first == null ? "none enabled" : first.path);
