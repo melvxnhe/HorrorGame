@@ -1,0 +1,114 @@
+{
+ "note": ["Level table of the game, read by Tools/audio_levels.py (how to read it: the head of that script).", "gain: a public field of a component (cs + field; a list = the first one that exists; unit dB or lin), a number found by a pattern (re; else = the value when there is none) or a constant. All gains of a row multiply.", "min = the source's min distance, at = how far the player is, range = allowed loudest moment relative to the evening bed R_E, in LU."],
+ "sounds": [
+  {"id": "gate_ok", "clip": "Assets/Iwatsuki/Station/Audio/gate_ok.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/TicketGate.cs", "name": "volume", "re": ["RailGroup\\.Props, (\\d*\\.?\\d+)f"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "gate_ok", "re": ["\"gate_ok\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"gate_ok\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 1, "at": 1.1, "range": [8, 13], "what": "ticket gate, card accepted"},
+  {"id": "gate_low", "clip": "Assets/Iwatsuki/Station/Audio/gate_low.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/TicketGate.cs", "name": "volume", "re": ["RailGroup\\.Props, (\\d*\\.?\\d+)f"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "gate_low", "re": ["\"gate_low\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"gate_low\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 1, "at": 1.1, "range": [8, 13], "what": "ticket gate, card too low"},
+  {"id": "gate_error", "clip": "Assets/Iwatsuki/Station/Audio/gate_error.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/TicketGate.cs", "name": "volume", "re": ["RailGroup\\.Props, (\\d*\\.?\\d+)f"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "gate_error", "re": ["\"gate_error\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"gate_error\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 1, "at": 1.1, "range": [8, 13], "what": "ticket gate, no card"},
+  {"id": "machine_beep", "clip": "Assets/Iwatsuki/Station/Audio/machine_beep.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/FareMachine.cs", "name": "volume", "re": ["RailGroup\\.Props, (\\d*\\.?\\d+)f"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "machine_beep", "re": ["\"machine_beep\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"machine_beep\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [6, 13], "what": "fare machine button"},
+  {"id": "coin", "clip": "Assets/Iwatsuki/Station/Audio/coin.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/FareMachine.cs", "name": "volume", "re": ["RailGroup\\.Props, (\\d*\\.?\\d+)f"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "coin", "re": ["\"coin\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"coin\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [6, 13], "what": "fare machine, coin"},
+  {"id": "door_open", "clip": "Assets/Iwatsuki/Station/Audio/door_open.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/PlatformTrain.cs", "name": "doorVolume", "re": ["RailGroup\\.Positional, (\\d*\\.\\d+)f, 2f\\)"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "door_open", "re": ["\"door_open\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"door_open\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 2, "at": 2.5, "range": [5, 13], "what": "train door at the platform"},
+  {"id": "door_close", "clip": "Assets/Iwatsuki/Station/Audio/door_close.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/PlatformTrain.cs", "name": "doorVolume", "re": ["RailGroup\\.Positional, (\\d*\\.\\d+)f, 2f\\)"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "door_close", "re": ["\"door_close\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"door_close\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 2, "at": 2.5, "range": [5, 13], "what": "train door at the platform"},
+  {"id": "door_chime", "clip": "Assets/Iwatsuki/Station/Audio/door_chime.wav", "gain": [{"cs": "Assets/Game/Runtime/Rail/PlatformTrain.cs", "name": "doorVolume", "re": ["RailGroup\\.Positional, (\\d*\\.\\d+)f, 2f\\)"]}, {"cs": "Assets/Game/Runtime/Rail/RailSounds.cs", "name": "door_chime", "re": ["\"door_chime\"\\s*\\?\\s*(\\d*\\.?\\d+)f", "\"door_chime\"[^;\\n]{0,40}?(\\d*\\.\\d+)f"], "else": 1}], "min": 2, "at": 2.5, "range": [5, 13], "what": "train door chime"},
+  {"id": "car_door_close", "clip": "Assets/Game/Audio/Car/Car_Door_Close.wav", "gain": [{"cs": "Assets/Game/Runtime/Car/CarCabinAudio.cs", "field": "doorDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "kei car door"},
+  {"id": "car_door_open", "clip": "Assets/Game/Audio/Car/Car_Door_Open.wav", "gain": [{"cs": "Assets/Game/Runtime/Car/CarCabinAudio.cs", "field": "doorDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "kei car door"},
+  {"id": "car_belt_click", "clip": "Assets/Game/Audio/Car/Car_Belt_Click.wav", "gain": [{"cs": "Assets/Game/Runtime/Car/CarCabinAudio.cs", "field": "beltDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-8, 8], "what": "seat belt"},
+  {"id": "car_indicator_tick", "clip": "Assets/Game/Audio/Car/Car_Indicator_Tick.wav", "gain": [{"cs": "Assets/Game/Runtime/Car/CarCabinAudio.cs", "field": "tickDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-10, 0], "what": "indicator in the car"},
+  {"id": "car_navi_chime", "clip": "Assets/Game/Audio/Car/Car_Navi_Chime.wav", "gain": [{"cs": "Assets/Game/Runtime/Car/CarCabinAudio.cs", "field": "chimeDb", "unit": "dB"}], "min": 1, "at": 1, "range": [3, 13], "what": "navigation chime"},
+  {"id": "taxi_door_motor", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Door_Motor.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "doorMotorDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-4, 8], "what": "taxi sliding door opening"},
+  {"id": "taxi_door_close", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Door_Close.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "doorCloseDb", "unit": "dB"}], "min": 1, "at": 1, "range": [3, 13], "what": "taxi sliding door closing"},
+  {"id": "taxi_belt_click", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Belt_Click.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "beltDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-8, 8], "what": "seat belt"},
+  {"id": "taxi_indicator", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Indicator.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "indicatorDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-10, 0], "what": "indicator in the taxi"},
+  {"id": "taxi_ac_loop", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_AC_Loop.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "acDb", "unit": "dB"}], "min": 1, "at": 1, "range": [-12, -4], "what": "taxi air conditioner"},
+  {"id": "taxi_meter_beep", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Meter_Beep.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "meterDb", "unit": "dB"}], "min": 1, "at": 1, "range": [0, 13], "what": "taxi meter"},
+  {"id": "taxi_pay_beep", "clip": "Assets/Iwatsuki/Audio/Transit/Taxi_Pay_Beep.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "payDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "taxi payment"},
+  {"id": "bus_ic_beep", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_IC_Beep.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "icDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "bus card reader"},
+  {"id": "bus_coins", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Coins.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "coinsDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "bus fare box"},
+  {"id": "bus_stop_chime", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Stop_Chime.wav", "gain": [{"cs": "Assets/Game/Runtime/Transit/TransitAudio.cs", "field": "chimeDb", "unit": "dB"}], "min": 1, "at": 1, "range": [5, 13], "what": "bus stop button"},
+  {"id": "bus_door_open", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Door_Open.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": "fxGain", "unit": "lin"}], "min": 7, "at": 3, "range": [2, 10], "what": "bus door, 3 m from the pole"},
+  {"id": "bus_door_close", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Door_Close.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": "fxGain", "unit": "lin"}], "min": 7, "at": 3, "range": [2, 10], "what": "bus door, 3 m from the pole"},
+  {"id": "bus_airbrake", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_AirBrake.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": "fxGain", "unit": "lin"}], "min": 7, "at": 3, "range": [2, 10], "what": "bus stopping"},
+  {"id": "bus_kneel", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Kneel.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": "fxGain", "unit": "lin"}], "min": 7, "at": 3, "range": [2, 10], "what": "bus kneeling"},
+  {"id": "bus_pullaway", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_PullAway.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": "fxGain", "unit": "lin"}], "min": 7, "at": 3, "range": [2, 10], "what": "bus leaving"},
+  {"id": "bus_door_chime", "clip": "Assets/Iwatsuki/Audio/Transit/Bus_Door_Chime.wav", "gain": [{"cs": "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs", "field": ["chimeGain", "fxGain"], "unit": "lin"}], "min": 7, "at": 3, "range": [5, 12], "what": "bus door chime, 3 m from the pole"},
+  {"id": "bike_lock", "clip": "Assets/Game/Audio/Bike/Bike_Lock.wav", "gain": [{"cs": "Assets/Game/Runtime/Ride/BikeAudio.cs", "field": "lockDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-2, 8], "what": "bike lock"},
+  {"id": "bike_stand_up", "clip": "Assets/Game/Audio/Bike/Bike_Stand_Up.wav", "gain": [{"cs": "Assets/Game/Runtime/Ride/BikeAudio.cs", "field": "standDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-2, 8], "what": "bike stand"},
+  {"id": "bike_stand_down", "clip": "Assets/Game/Audio/Bike/Bike_Stand_Down.wav", "gain": [{"cs": "Assets/Game/Runtime/Ride/BikeAudio.cs", "field": "standDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-2, 8], "what": "bike stand"},
+  {"id": "bike_basket_rattle", "clip": "Assets/Game/Audio/Bike/Bike_Basket_Rattle.wav", "gain": [{"cs": "Assets/Game/Runtime/Ride/BikeAudio.cs", "field": "basketDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-2, 8], "what": "bike basket at a kerb"},
+  {"id": "bike_bell", "clip": "Assets/Iwatsuki/Audio/Traffic/Traffic_Bell.wav", "gain": [{"cs": "Assets/Game/Runtime/Ride/BikeAudio.cs", "field": "bellDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [6, 14], "what": "bike bell, own bike"},
+  {"id": "share_unlock", "clip": "Assets/Game/Audio/Share/Share_Unlock.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "unlockDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter unlocked"},
+  {"id": "share_lock", "clip": "Assets/Game/Audio/Share/Share_Lock.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "lockDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter locked"},
+  {"id": "share_error", "clip": "Assets/Game/Audio/Share/Share_Error.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "errorDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter refused"},
+  {"id": "share_mode", "clip": "Assets/Game/Audio/Share/Share_Mode.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "modeDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter pavement mode"},
+  {"id": "share_lowbattery", "clip": "Assets/Game/Audio/Share/Share_LowBattery.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "lowDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter battery low"},
+  {"id": "share_horn", "clip": "Assets/Game/Audio/Share/Share_Horn.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "hornDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter horn"},
+  {"id": "share_stand", "clip": "Assets/Game/Audio/Share/Share_Stand.wav", "gain": [{"cs": "Assets/Game/Runtime/Share/ShareAudio.cs", "field": "standDb", "unit": "dB"}], "min": 1, "at": 1.2, "range": [-3, 10], "what": "scooter stand"},
+  {"id": "hinge_open", "clip": "Assets/Game/Resources/Audio/Interaction/hinge_open.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "door"},
+  {"id": "hinge_close", "clip": "Assets/Game/Resources/Audio/Interaction/hinge_close.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "door"},
+  {"id": "locked_rattle", "clip": "Assets/Game/Resources/Audio/Interaction/locked_rattle.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "locked door"},
+  {"id": "slide_open", "clip": "Assets/Game/Resources/Audio/Interaction/slide_open.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "sliding door"},
+  {"id": "slide_close", "clip": "Assets/Game/Resources/Audio/Interaction/slide_close.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "sliding door"},
+  {"id": "auto_open", "clip": "Assets/Game/Resources/Audio/Interaction/auto_open.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "automatic door"},
+  {"id": "auto_close", "clip": "Assets/Game/Resources/Audio/Interaction/auto_close.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "automatic door"},
+  {"id": "drawer_open", "clip": "Assets/Game/Resources/Audio/Interaction/drawer_open.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "drawer"},
+  {"id": "drawer_close", "clip": "Assets/Game/Resources/Audio/Interaction/drawer_close.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "drawer"},
+  {"id": "light_switch", "clip": "Assets/Game/Resources/Audio/Interaction/light_switch.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "light switch"},
+  {"id": "pick_up", "clip": "Assets/Game/Resources/Audio/Interaction/pick_up.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "thing taken"},
+  {"id": "put_back", "clip": "Assets/Game/Resources/Audio/Interaction/put_back.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "thing put back"},
+  {"id": "phone_raise", "clip": "Assets/Game/Resources/Audio/Interaction/phone_raise.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone out of the pocket"},
+  {"id": "phone_lower", "clip": "Assets/Game/Resources/Audio/Interaction/phone_lower.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone back into the pocket"},
+  {"id": "phone_tap", "clip": "Assets/Game/Resources/Audio/Interaction/phone_tap.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "tap on the phone"}
+ ],
+ "crossing": {
+  "clips": {
+   "roll": "Assets/Iwatsuki/Audio/Trains/Train_Roll.wav",
+   "motor": "Assets/Iwatsuki/Audio/Trains/Train_Motor.wav",
+   "clack": "Assets/Iwatsuki/Audio/Trains/Train_Clack.wav"
+  },
+  "gains": {
+   "roll": {
+    "cs": "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+    "field": "rollGain",
+    "unit": "lin"
+   },
+   "motor": {
+    "cs": "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+    "field": "motorGain",
+    "unit": "lin"
+   },
+   "clack": {
+    "cs": "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+    "field": "clackGain",
+    "unit": "lin",
+    "else": 1
+   }
+  },
+  "bell": {
+   "clip": "Assets/Iwatsuki/Audio/Trains/Crossing_Bell.wav",
+   "gain": {
+    "cs": "Assets/Iwatsuki/Editor/IwWorldBuilder.Trains.cs",
+    "name": "bell",
+    "re": [
+     "src\\.volume = (\\d*\\.?\\d+)f; *\\n\\s*lc\\.bell = src",
+     "(?i)bell(?:Volume|Gain)\\s*=\\s*(\\d*\\.?\\d+)f"
+    ]
+   }
+  },
+  "bed": "Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav",
+  "bedDb": -6.93,
+  "vMax": 22.2,
+  "cars": 6,
+  "phases": 12,
+  "tpMax": -1.5,
+  "mMax": 17,
+  "cases": [
+   {
+    "v": 22.2,
+    "effort": 0
+   },
+   {
+    "v": 17,
+    "effort": 1
+   }
+  ]
+ }
+}
