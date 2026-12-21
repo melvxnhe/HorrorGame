@@ -47,6 +47,13 @@ namespace Iwatsuki.EditorTools
             UnityEngine.Debug.Log("FTF-CAPTURE baked lighting data re-applied before rendering (DECISIONS LL13): " + AssetDatabase.GetAssetPath(lda));
         }
 
+        /// <summary>Scene path "Root/Child/Leaf" of a transform (checks and logs).</summary>
+        public static string PathOf(Transform t)
+        {
+            string p = t.name; for (var q = t.parent; q != null; q = q.parent) p = q.name + "/" + p;
+            return p;
+        }
+
         public static bool NameHasAny(string name, string[] tokens)
         {
             string n = (name ?? "").ToLowerInvariant();

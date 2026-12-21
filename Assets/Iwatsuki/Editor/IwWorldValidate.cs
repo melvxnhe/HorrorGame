@@ -3,10 +3,12 @@
 //   hard rules: no fog, flat ambient (§10.3), exactly one AudioListener, not under a camera or rig, with FtfListenerFollower (audio rule 3),
 //   no light under the player (no flashlight, §10.3 step 13), one FtfLookCamera with FtfRecipeLook + PostProcessLayer, footsteps on the
 //   walking rig's FtfHeadBob (audio rule 4), Iwatsuki asmdefs free of LookLab (rule 8 analogue)
-//   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet)
+//   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
+//   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
-//   build settings: both world scenes listed and enabled, after the Look Lab scenes
+//   build settings: the world scenes listed and enabled, the evening scene (it hosts the main menu) first, no Look Lab scene between
+//   the scenes of the game
 //   town audio (phase T): one IwTownSoundscape, mixer groups Beds / Positional, profile clips present, hotspots = layout cicadas
 //   emitters, bell anchor at em_bell, no listener or spatializer under it, voice cap 7 (CheckTown)
 // Entry: Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
@@ -70,15 +72,33 @@ namespace Iwatsuki.EditorTools
         static void CheckBuildSettings()
         {
             var list = EditorBuildSettings.scenes.ToList();
-            int firstWorld = int.MaxValue, lastLookLab = -1;
+            int lastWorld = -1, firstLookLab = -1;
             for (int i = 0; i < list.Count; i++)
             {
-                if (list[i].path.StartsWith("Assets/LookLab/")) lastLookLab = i;
-                if (list[i].path.StartsWith("Assets/Iwatsuki/") && i < firstWorld) firstWorld = i;
+                if (list[i].path.StartsWith("Assets/LookLab/") && firstLookLab < 0) firstLookLab = i;
+                if (list[i].path.StartsWith("Assets/Iwatsuki/")) lastWorld = i;
             }
             foreach (var p in IwWorldConfig.All.Select(IwWorldConfig.ScenePath))
                 Check("build settings list " + p, list.Any(s => s.path == p && s.enabled), list.Count + " scenes");
-            Check("build settings: Look Lab scenes first", lastLookLab < firstWorld, "last Look Lab index " + lastLookLab + ", first world index " + (firstWorld == int.MaxValue ? -1 : firstWorld));
+            // the list GameBuild.EnsureScenesInBuildSettings writes: the game's scenes first (index 0 = the start of the game), then the demo's
+            var first = list.FirstOrDefault(s => s.enabled);
+            string start = IwWorldConfig.ScenePath(IwWorldConfig.Evening);
+            Check("build settings: first enabled scene hosts the main menu", first != null && first.path == start, first == null ? "none enabled" : first.path);
+            Check("build settings: game scenes before the Look Lab scenes", lastWorld >= 0 && (firstLookLab < 0 || lastWorld < firstLookLab), "last game index " + lastWorld + ", first Look Lab index " + firstLookLab);
+        }
+
+        /// <summary>Lights that should come from the bake but have no bake output (Unity draws a Baked one as a realtime light on top of the
+        /// lightmaps, without an error) and baked reflection probes without a texture, active ones only. Rebuilt objects get new file IDs and
+        /// drop out of LightingData.asset this way (GameAssembler.TakeBaked, FR-80). Batch callers run IwEditorUtil.BindLightingNow first.</summary>
+        public static List<string> UnbakedLights()
+        {
+            var bad = new List<string>();
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.enabled && l.lightmapBakeType != LightmapBakeType.Realtime && !l.bakingOutput.isBaked) bad.Add(IwEditorUtil.PathOf(l.transform));
+            foreach (var p in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                if (p.enabled && p.mode == ReflectionProbeMode.Baked && p.bakedTexture == null) bad.Add(IwEditorUtil.PathOf(p.transform));
+            bad.Sort(StringComparer.Ordinal);
+            return bad;
         }
 
         static void ValidateScene(IwTimeSet ts)
@@ -169,6 +189,9 @@ namespace Iwatsuki.EditorTools
                 bool anyMask = maps.Any(m => m.shadowMask != null);
                 bool anyMixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Any(l => l.lightmapBakeType == LightmapBakeType.Mixed);
                 Check(n + "shadowmask written iff active Mixed lamps", anyMask == anyMixed, "shadowmask " + anyMask + ", Mixed " + anyMixed);
+                IwEditorUtil.BindLightingNow();
+                var unbaked = UnbakedLights();
+                Check(n + "every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             }
 
             // ---- walkability

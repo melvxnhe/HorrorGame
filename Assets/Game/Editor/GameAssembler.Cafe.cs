@@ -10,7 +10,9 @@
 // scale (~10 texels per metre as the Look Lab rooms, CLAUDE.md lighting), no colliders on Small_* objects (cups, jars, paper), and the
 // clear-glass material (see CafeTransparentGlass). Everything else stays in GameRuntime, so a world rebuild + this step reproduce it.
 // Kit instance = root (yaw facing - 180, roll) -> "Model" (IwWorldConfig.AxisWrapperEuler) -> FBX, as IwWorldBuilder.Kit (WORLD.md).
-// Lines: FTF-BUILD, FTF-CHECK. Run before the bake (the café lights must exist when the scene is baked).
+// Lines: FTF-BUILD, FTF-CHECK. Run before the bake (the café lights must exist when the scene is baked). On a scene that is already baked
+// the lights, probes and shutters of the last run are used again with every value set anew, so their file IDs and the bake stay (FR-80,
+// GameAssembler.TakeBaked). A baked light or probe whose values change gives a WARN: the lightmaps still hold the old light.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,7 +28,7 @@ namespace Game.EditorTools
     public static partial class GameAssembler
     {
         public const string CafeContentPath = "Assets/Game/Content/cafe.json";
-        public const string CafeRootName = "Cafe";
+        public const string CafeRootName = "Cafe", CafePropsName = "Props", CafeLightsName = "Lights", CafeProbesName = "Probes";
         const string CafeKitDir = "Assets/Iwatsuki/Art/Kit";
         const string CafeGlassDir = "Assets/Iwatsuki/Art/Textures/Cafe_Glass";
         const string CafeGlassMatPath = CafeGlassDir + "/Cafe_GlassClear.mat";
@@ -46,6 +48,8 @@ namespace Game.EditorTools
             public readonly HashSet<string> missingKits = new HashSet<string>(StringComparer.Ordinal);
             public readonly HashSet<string> missingMats = new HashSet<string>(StringComparer.Ordinal);
             public readonly List<string> fieldWarnings = new List<string>();
+            public readonly HashSet<Transform> placed = new HashSet<Transform>();        // lights and probes of this run; other children are leftovers
+            public readonly List<string> bakeChanged = new List<string>();               // baked lights / probes whose values differ from the last run
             public int interactables, propsPlaced, lightsPlaced, mixed, realtime, zones, nightSwaps;
             public Material glass;
         }
@@ -62,9 +66,9 @@ namespace Game.EditorTools
             var s = new CafeState { c = c };
             s.root = c.Child(CafeRootName);
             s.inter = CafeGroup(s.root, "Interactables");
-            s.props = CafeGroup(s.root, "Props");
-            s.lights = CafeGroup(s.root, "Lights");
-            s.probes = CafeGroup(s.root, "Probes");
+            s.props = CafeGroup(s.root, CafePropsName);
+            s.lights = CafeKeptGroup(s, CafeLightsName);
+            s.probes = CafeKeptGroup(s, CafeProbesName);
             if (CafeTransparentGlass) s.glass = CafeGlassMaterial(c);
 
             CafeChunks(s, doc);
@@ -72,6 +76,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
             CafeProbes(s, doc);
+            CafeLeftovers(s);
             CafeIndoorZone(s, doc);
             CafeChecks(s, doc);
         }
@@ -82,6 +87,55 @@ namespace Game.EditorTools
         {
             var t = new GameObject(name).transform; t.SetParent(parent, false); return t;
         }
+
+        /// <summary>The group with the baked objects of the last assembly (Ctx.kept) back under the café, or a new empty one. Sensor zones are not baked: always rebuilt.</summary>
+        static Transform CafeKeptGroup(CafeState s, string name)
+        {
+            var t = s.c.kept != null ? s.c.kept.Find(name) : null;
+            if (t == null) return CafeGroup(s.root, name);
+            t.SetParent(s.root, false);
+            for (int i = t.childCount - 1; i >= 0; i--)
+                if (t.GetChild(i).name.StartsWith("SensorZone_", StringComparison.Ordinal)) UnityEngine.Object.DestroyImmediate(t.GetChild(i).gameObject);
+            return t;
+        }
+
+        /// <summary>The child `name` of a kept group with its component T, or a new one. `kept` is true when the object is from the last run.</summary>
+        static T CafeKeptChild<T>(CafeState s, Transform group, string name, out bool kept) where T : Component
+        {
+            var t = group.Find(name);
+            var x = t != null ? t.GetComponent<T>() : null;
+            kept = x != null;
+            if (!kept)
+            {
+                if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject);
+                t = new GameObject(name).transform; t.SetParent(group, false);
+                x = t.gameObject.AddComponent<T>();
+            }
+            s.placed.Add(t);
+            return x;
+        }
+
+        /// <summary>Lights, probes and lightmapped props of the last run that cafe.json no longer has.</summary>
+        static void CafeLeftovers(CafeState s)
+        {
+            var old = new List<Transform>();
+            foreach (Transform t in s.lights) if (!s.placed.Contains(t)) old.Add(t);
+            foreach (Transform t in s.probes) if (!s.placed.Contains(t)) old.Add(t);
+            if (s.c.kept != null) foreach (Transform t in s.c.kept) old.Add(t);
+            foreach (var t in old)
+            {
+                s.c.Log("cafe: baked object " + t.name + " of the last assembly is not in cafe.json any more: removed");
+                s.bakeChanged.Add(t.name + " (removed)");
+                UnityEngine.Object.DestroyImmediate(t.gameObject);
+            }
+        }
+
+        static string CafeKey(Transform t, params object[] v)
+        {
+            return t.position.ToString("F3") + t.eulerAngles.ToString("F1") + string.Join("|", v.Select(o => o is float ? ((float)o).ToString("F3") : o is Vector3 ? ((Vector3)o).ToString("F3") : o.ToString()).ToArray());
+        }
+        static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle : 0f, l.color.r, l.color.g, l.color.b); }
+        static string CafeKey(ReflectionProbe p) { return CafeKey(p.transform, p.size, p.center, p.boxProjection, p.resolution); }
 
         static bool CafeInScene(Ctx c, Dictionary<string, object> d)
         {
@@ -173,19 +227,33 @@ namespace Game.EditorTools
             }
         }
 
-        /// <summary>Kit instance: root at pos, yaw facing - 180 and roll about its forward axis; "Model" axis wrapper; the FBX inside.</summary>
+        /// <summary>Kit instance: root at pos, yaw facing - 180 and roll about its forward axis; "Model" axis wrapper; the FBX inside. A
+        /// lightmapped instance of the last assembly with the same model is used again (its bake is linked by file ID).</summary>
         static GameObject CafeKit(CafeState s, Transform parent, string name, string kit, Vector3 pos, float facing, float roll)
         {
-            var root = new GameObject(name);
+            var model = string.IsNullOrEmpty(kit) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(CafeKitDir + "/" + kit + ".fbx");
+            var old = model != null && s.c.kept != null ? s.c.kept.Find(name) : null;
+            var wrap = old != null ? old.Find("Model") : null;
+            var inst = wrap != null && wrap.childCount == 1 ? wrap.GetChild(0).gameObject : null;
+            if (inst != null && PrefabUtility.GetCorrespondingObjectFromSource(inst) != model) inst = null;     // another model now: a new instance, CafeLeftovers removes the old one
+            var root = inst != null ? old.gameObject : new GameObject(name);
+            var key = CafeKey(root.transform);
             root.transform.SetParent(parent, false);
             root.transform.position = pos;
             root.transform.rotation = Quaternion.Euler(0f, IwWorldConfig.KitRootYaw(facing), roll);
-            var model = string.IsNullOrEmpty(kit) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(CafeKitDir + "/" + kit + ".fbx");
             if (model == null) { s.missingKits.Add(kit ?? "(none)"); return root; }
-            var wrap = new GameObject("Model").transform;
-            wrap.SetParent(root.transform, false);
+            if (inst != null)
+            {
+                if (CafeKey(root.transform) != key) s.bakeChanged.Add(name);
+                foreach (var bc in root.GetComponents<BoxCollider>()) UnityEngine.Object.DestroyImmediate(bc);
+            }
+            else
+            {
+                wrap = new GameObject("Model").transform;
+                wrap.SetParent(root.transform, false);
+                inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
+            }
             wrap.localRotation = Quaternion.Euler(IwWorldConfig.AxisWrapperEuler);
-            var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
             CafeAssignMaterials(s, inst);
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -354,10 +422,12 @@ namespace Game.EditorTools
         {
             if (d == null || !CafeInScene(s.c, d)) return;
             string id = J.S(d, "id");
-            var go = new GameObject("Light_" + id);
-            go.transform.SetParent(s.lights, false);
-            go.transform.position = CafeV3(d, "pos");
-            var l = go.AddComponent<Light>();
+            bool kept;
+            var l = CafeKeptChild<Light>(s, s.lights, "Light_" + id, out kept);
+            var go = l.gameObject;
+            string key = CafeKey(l);
+            go.transform.SetPositionAndRotation(CafeV3(d, "pos"), Quaternion.identity);
+            l.enabled = true; l.bounceIntensity = 1f;                                    // a kept light may carry a scene override that is gone
             bool spot = J.S(d, "type") == "Spot";
             l.type = spot ? LightType.Spot : LightType.Point;
             if (spot)
@@ -391,6 +461,7 @@ namespace Game.EditorTools
                         default: s.fieldWarnings.Add(id + ": light override '" + kv.Key + "' unknown (" + s.c.sceneKey + ")"); break;
                     }
                 }
+            if (kept && l.lightmapBakeType != LightmapBakeType.Realtime && CafeKey(l) != key) s.bakeChanged.Add(go.name);
             // trigger box for a sensor light (the corridor motion light): an empty trigger the game's sensor logic can use
             var tr = J.O(d, "trigger");
             if (tr != null)
@@ -571,10 +642,11 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "reflectionProbes") ?? new List<object>())
             {
                 var d = J.O(o);
-                var go = new GameObject("ReflectionProbe_" + J.S(d, "id"));
-                go.transform.SetParent(s.probes, false);
+                bool kept;
+                var p = CafeKeptChild<ReflectionProbe>(s, s.probes, "ReflectionProbe_" + J.S(d, "id"), out kept);
+                var go = p.gameObject;
+                string key = CafeKey(p);
                 go.transform.position = CafeV3(d, "pos");
-                var p = go.AddComponent<ReflectionProbe>();
                 p.mode = ReflectionProbeMode.Baked;
                 p.size = CafeV3(d, "boxSize");
                 p.center = CafeV3(d, "boxCenter") - go.transform.position;
@@ -582,13 +654,13 @@ namespace Game.EditorTools
                 p.resolution = J.I(d, "resolution", 128);
                 p.importance = 2;                 // above the world's large probe
                 p.blendDistance = 0.5f;
+                if (kept && CafeKey(p) != key) s.bakeChanged.Add(go.name);
                 rp++;
             }
             var pts = new List<Vector3>();
             foreach (var o in J.A(doc, "lightProbes") ?? new List<object>()) { var v = J.V3(o); if (v.HasValue) pts.Add(v.Value); }
-            var lg = new GameObject("LightProbes_Cafe");
-            lg.transform.SetParent(s.probes, false);
-            lg.AddComponent<LightProbeGroup>().probePositions = pts.ToArray();
+            bool keptGroup;
+            CafeKeptChild<LightProbeGroup>(s, s.probes, "LightProbes_Cafe", out keptGroup).probePositions = pts.ToArray();
             s.c.Log("cafe: " + rp + " reflection probes, " + pts.Count + " light probes");
         }
 
@@ -600,6 +672,7 @@ namespace Game.EditorTools
             c.Check("cafe: kit models found", s.missingKits.Count == 0, s.missingKits.Count == 0 ? "all" : string.Join(", ", s.missingKits.ToArray()));
             c.Check("cafe: registry materials found", s.missingMats.Count == 0, s.missingMats.Count == 0 ? "all" : string.Join(", ", s.missingMats.ToArray()) + " (IwMaterialBuilder.Build after cafe_build.py)");
             foreach (var w in s.fieldWarnings) c.Warn("cafe: " + w);
+            if (s.bakeChanged.Count > 0) c.Warn("cafe: " + s.bakeChanged.Count + " baked objects changed since the last assembly, the bake still shows the old ones: re-bake (" + string.Join(", ", s.bakeChanged.ToArray()) + ")");
 
             // persistent ids unique in the scene
             var ids = UnityEngine.Object.FindObjectsByType<GamePersistentId>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(p => p.id).ToList();
