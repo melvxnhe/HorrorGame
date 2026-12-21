@@ -816,6 +816,7 @@ def _draw_band(img, box, text, bg, fg, font=SANS_B, sub=None, border=None, cross
 
 
 VERT_ROTATE = set("ー－-—―〜～…‥")   # characters turned 90 deg in vertical writing
+VERT_SMALL = set("ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ")   # small kana sit in the upper right of their square in vertical writing (FR 14-11)
 
 
 def _draw_vertical(img, box, text, bg, fg, font=SANS_B):
@@ -835,7 +836,23 @@ def _draw_vertical(img, box, text, bg, fg, font=SANS_B):
             t = t.rotate(-90, resample=Image.BICUBIC)
             img.paste(t, (int(cx - t.width / 2), int(cy - t.height / 2)), t)
         else:
-            d.text((cx, cy), ch, font=f, fill=fg, anchor="mm")
+            o = size * 0.12 if ch in VERT_SMALL else 0
+            d.text((cx + o, cy - o), ch, font=f, fill=fg, anchor="mm")
+
+
+def _sign_cells(uses):
+    """[(key before a rename or None, key, drawing args)] in layout order -> [(key, ...args)], one per atlas cell. A shop renamed by
+    build_layout.fr_names keeps the cell of its old name when nobody else shows it; otherwise its new cell goes to the end. So a rename
+    moves no other sign and the buildings' UVs stay (FR 14-10)."""
+    cells = {}
+    for was, key, args in uses:
+        cells.setdefault(was or key, {}).setdefault(key, args)
+    kept, new = [], []
+    for old, ks in cells.items():
+        ks = sorted(ks.items(), key=lambda kv: kv[0] != old)       # stable: the shop that kept the name first
+        kept.append(ks[0])
+        new += ks[1:]
+    return [(k,) + a for k, a in kept + new]
 
 
 def tex_signs():
@@ -843,17 +860,13 @@ def tex_signs():
     Bldg_SignVert (1024², cells 128 x 512). Index json maps sign keys -> uv rects (u0, v0, u1, v1), v from the bottom."""
     with open(LAYOUT, encoding="utf-8") as f:
         L = json.load(f)
-    band_items = []   # (key, text, bg, fg, font, sub, cross, stripe)
-    vert_items = []
-    seen = set()
+    band_uses, vert_uses = [], []      # (key before a rename or None, key, (text, bg, fg, font, sub, cross, stripe) / (text, bg, fg))
 
-    def addb(key, *args):
-        if key not in seen:
-            seen.add(key); band_items.append((key,) + args)
+    def addb(key, *args, was=None):
+        band_uses.append((was, key, args))
 
-    def addv(key, *args):
-        if key not in seen:
-            seen.add(key); vert_items.append((key,) + args)
+    def addv(key, *args, was=None):
+        vert_uses.append((was, key, args))
 
     by_building = {}
     for b in L["buildings"]:
@@ -864,13 +877,15 @@ def tex_signs():
             c0 = SIGN_STYLE.get(cols[0], (240, 238, 230))
             c1 = SIGN_STYLE.get(cols[1] if len(cols) > 1 else "black", (20, 20, 20))
             name = s.get("name_ja") or ""
+            was = s.get("name_was")
+            old = lambda k: k.replace(name, was) if was else None  # noqa: E731
             kind = s.get("sign", "band")
             if not name:   # backdrop shop without a name: a blank coloured band (no text, W§5a)
                 key = f"blank:{cols[0]}:{cols[1]}"
                 addb(key, "", c0, c1, SANS_B, None, False, None); rec["band"] = key
             elif kind == "vertical":
                 key = f"v:{name}:{cols[0]}:{cols[1]}"
-                addv(key, name, c0, c1); rec["vert"] = key
+                addv(key, name, c0, c1, was=old(key)); rec["vert"] = key
             elif b["id"] == "b_p2_clinic":
                 addb("clinic", name, SIGN_STYLE["red"], SIGN_STYLE["white"], SANS_B, None, True, None)
                 addv("clinic_v", name, SIGN_STYLE["white"], SIGN_STYLE["red"])
@@ -881,7 +896,7 @@ def tex_signs():
                 rec["band"] = "store"
             elif kind == "roof" and b["type"] == "D":
                 key = f"r:{name}"
-                addb(key, name, SIGN_STYLE["black"], SIGN_STYLE["gold"], SERIF_B, None, False, None); rec["roof"] = key
+                addb(key, name, SIGN_STYLE["black"], SIGN_STYLE["gold"], SERIF_B, None, False, None, was=old(key)); rec["roof"] = key
             elif kind == "raised_letters":
                 key = f"raised:{name}"
                 addb(key, name, (226, 224, 216), (120, 118, 110), SERIF_B, None, False, None); rec["raised"] = key
@@ -891,17 +906,20 @@ def tex_signs():
             else:
                 bg, fg = (SIGN_STYLE["white"], c1) if cols[0] == "white" else (c0, c1)
                 key = f"b:{name}:{cols[0]}:{cols[1]}"
-                addb(key, name, bg, fg, SANS_B, None, False, None)
+                addb(key, name, bg, fg, SANS_B, None, False, None, was=old(key))
                 rec["roof" if kind == "roof" else "band"] = key
         if b.get("apartment_name"):
             key = f"apt:{b['apartment_name']}"
-            addb(key, b["apartment_name"], (226, 222, 210), (60, 55, 50), SERIF_B, None, False, None); rec["apt"] = key
+            addb(key, b["apartment_name"], (226, 222, 210), (60, 55, 50), SERIF_B, None, False, None,
+                 was=f"apt:{b['apartment_name_was']}" if b.get("apartment_name_was") else None)
+            rec["apt"] = key
         if rec:
             by_building[b["id"]] = rec
     # station name boards (W§5, W§5a): white panel, kanji + hiragana + roman, no operator logo
     addb("station", "岩槻駅", (246, 246, 244), (20, 22, 26), SANS_B, "いわつき  Iwatsuki", False, None)
     addb("bell", "時の鐘", (60, 45, 32), (235, 225, 200), SERIF_B, None, False, None)
 
+    band_items, vert_items = _sign_cells(band_uses), _sign_cells(vert_uses)
     N = 2048; cw, ch = 512, 128
     cols_n = N // cw
     img = Image.new("RGB", (N, N), (128, 128, 128))

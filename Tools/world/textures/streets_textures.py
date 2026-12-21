@@ -726,7 +726,7 @@ def tex_signs(layout):
     img = canvas(1200, 800, (120, 110, 90))
     d = ImageDraw.Draw(img)
     d.rectangle((30, 30, 1170, 770), fill=(170, 150, 110))
-    heads = ["回覧板", "お知らせ", "夏祭り", "防災訓練", "ごみの出し方", "町内会"]
+    heads = ["交通安全", "お知らせ", "夏祭り", "防災訓練", "ごみの出し方", "町内会"]
     for k in range(6):
         x0, y0 = 60 + (k % 3) * 370, 60 + (k // 3) * 360
         d.rectangle((x0, y0, x0 + 330, y0 + 320), fill=(240, 238, 230))
@@ -735,12 +735,13 @@ def tex_signs(layout):
             d.rectangle((x0 + 20, y0 + 100 + li * 30, x0 + 20 + r.uniform(150, 290), y0 + 112 + li * 30), fill=(130, 130, 130))
     save("Sign_Notice", img)
 
-    # garbage point schedule board (W§5 'printed schedule board'), generic text
+    # garbage point schedule board (W§5 'printed schedule board'), generic text in Saitama City's own words (FR 14-7: ごみ収集所, もえるごみ,
+    # 資源物1類 = bottles, cans, plastic; 資源物2類 = paper, cloth)
     img = canvas(800, 600, (240, 240, 235))
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 800, 130), fill=(30, 120, 60))
-    text_fit(d, (20, 10, 780, 120), "ごみ集積所", (255, 255, 255), 100)
-    rows = [("燃やせるごみ", "月・木"), ("資源物", "水"), ("びん・かん", "金")]
+    text_fit(d, (20, 10, 780, 120), "ごみ収集所", (255, 255, 255), 100)
+    rows = [("もえるごみ", "月・木"), ("資源物1類", "水"), ("資源物2類", "金")]
     for k, (a, b) in enumerate(rows):
         y = 160 + k * 140
         text_fit(d, (30, y, 500, y + 110), a, (30, 30, 30), 80)
@@ -779,6 +780,20 @@ def tex_signs(layout):
     d.rectangle((10, 10, 990, 490), outline=(200, 30, 30), width=30)
     text_fit(d, (60, 60, 940, 440), "通行止め", (200, 30, 30), 300)
     save("Sign_RoadClosed", img)
+
+    # detour board on the hoarding of the south leg of P1 (FR 13-5): the road is closed for cars, the way round it to the station is open. The
+    # arrow points to the reader's right: the board faces north, the gap is at its west end (layout prop pr_detourboard_001)
+    img = canvas(1600, 960, (244, 246, 243))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 1600, 250), fill=(20, 116, 66))
+    text_fit(d, (50, 20, 1550, 232), "歩行者通路", (250, 250, 250), 210)
+    text_fit(d, (50, 290, 900, 560), "岩槻駅", (24, 28, 34), 260)
+    text_fit(d, (50, 580, 900, 700), "Iwatsuki Sta.", (24, 28, 34), 110, bold=False)
+    d.polygon([(960, 430), (1280, 430), (1280, 300), (1550, 505), (1280, 710), (1280, 580), (960, 580)], fill=(20, 116, 66))
+    d.rectangle((0, 770, 1600, 960), fill=(236, 190, 30))
+    text_fit(d, (50, 785, 1550, 945), "歩行者は通れます　車両通行止め", (20, 20, 20), 100)
+    d.rectangle((0, 0, 1599, 959), outline=(120, 124, 122), width=8)
+    save("Sign_Detour", img)
 
     # crossing warning plate: 踏切注意 (generic) - black/yellow
     img = canvas(1000, 500, (230, 190, 30))

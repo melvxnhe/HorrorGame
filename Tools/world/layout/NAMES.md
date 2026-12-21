@@ -13,16 +13,22 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | よたか珈琲店 | invented; café of the player's workplace (small Saitama chain, fiction), replaces 人形の松葉屋 (CD§1) |
 | カフェ ひなまち | invented café name in the community hall (not the real one) |
 | クリーニング白鷺 | invented; dry cleaner |
+| コーポ早蕨 | invented; apartment block name |
 | コーポ朝凪 | invented; apartment block name |
 | コーポ柊 | invented; apartment block name |
+| コーポ藤袴 | invented; apartment block name |
 | シエルコート槻野 | invented; condominium name (槻野 is not a real place name here) |
 | スナック夕霧 | invented; small bar, vertical sign |
 | ハイツ栗原 | invented; apartment name |
 | ハイツ椿 | invented; apartment block name |
+| ハイツ橡 | invented; apartment block name |
 | ハイツ黒松 | invented; apartment block name |
+| メゾン花筏 | invented; apartment block name |
 | メゾン若葉 | invented; apartment block name |
 | レジデンス小町 | invented; apartment block name |
+| 三輪田測量設計 | invented; land surveyor |
 | 中島精肉店 | invented; butcher |
+| 久禮田印房 | invented; seal maker |
 | 人形のひなた堂 | invented; doll shop (renamed 2026-12-09: the earlier name read as eerie) |
 | 人形の翠華 | invented; doll shop |
 | 人形工房 千萩 | invented; doll workshop |
@@ -34,13 +40,14 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | 喫茶ひぐらし | invented; small café on the ground floor |
 | 大和屋豆腐店 | invented; tofu shop |
 | 大島自動車整備 | invented; small back-land business office (U2) |
+| 学習塾 かやの木 | invented; cram school |
 | 岡野塗装 | invented; painter |
 | 岩崎造園 | invented; small back-land business office (U2) |
 | 手芸の小鳩 | invented; craft shop |
 | 楠田工務店 | invented builder; old raised characters on the facade |
+| 理容ウドノ | invented; barber |
 | 理容カワセ | invented; barber |
 | 田端酒店 | invented; liquor shop |
-| 石田印房 | invented; seal maker |
 | 米穀 丸三 | invented; rice dealer |
 | 美容室 凪 | invented; hair salon |
 | 芦田内科 | invented; clinic, red sign with a white cross |
@@ -50,6 +57,10 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | 野辺モータース | invented motorcycle shop, red-white sign band |
 | 鍵の岡本 | invented; locksmith |
 | 雛人形 久寿堂 | invented; doll workshop |
+| 雨貝豆腐店 | invented; tofu shop |
+| 雪下精肉店 | invented; butcher |
 | 電器の三浦 | invented; electrical shop |
 | 青柳表具店 | invented; mounting / framing shop |
+| 鮎貝生花店 | invented; florist |
+| 鴫沢塗装 | invented; painter |
 | 麺処 かねこ | invented; noodle shop |

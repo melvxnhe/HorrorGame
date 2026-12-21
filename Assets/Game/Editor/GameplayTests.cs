@@ -211,6 +211,7 @@ namespace Game.EditorTools
                 TestReviewFixes(r);
                 TestReviewFixesC2(r);
                 TestClockRate();
+                TestStartAndPapers();
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -783,5 +784,40 @@ namespace Game.EditorTools
         }
 
         static void OnStep(FtfStepEvent e) { steps++; }
+
+        // ---- FR I
+        // 07-1: a new game starts on the pavement, not on a driving line; 14-3: the café's papers follow the game's calendar
+        static void TestStartAndPapers()
+        {
+            var layout = Iwatsuki.EditorTools.IwLayout.Load();
+            var start = layout != null ? layout.spawns.Find(x => x.id == "start") : null;
+            var graph = AssetDatabase.LoadAssetAtPath<Iwatsuki.IwLaneGraph>(Iwatsuki.EditorTools.IwWorldBuilder.LaneGraphPath);
+            Check("FR 07-1: layout spawn 'start' and the lane graph", start != null && graph != null, (start != null) + " / " + (graph != null));
+            if (start != null && graph != null)
+            {
+                float best = float.MaxValue; string at = "";
+                var p = new Vector2(start.pos.x, start.pos.z);
+                foreach (var seg in graph.segs)
+                    for (int i = seg.ptStart + 1; i < seg.ptStart + seg.ptCount; i++)
+                    {
+                        var a = new Vector2(graph.pts[i - 1].x, graph.pts[i - 1].z); var ab = new Vector2(graph.pts[i].x, graph.pts[i].z) - a;
+                        float t = ab.sqrMagnitude > 1e-9f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                        float d = (p - (a + ab * t)).magnitude;
+                        if (d < best) { best = d; at = seg.id; }
+                    }
+                // half a car (0.9 m), its mirror and the player's radius (0.3 m) fit into 1.5 m
+                Check("FR 07-1: the player starts at least 1.5 m from every driving line", best >= 1.5f, best.ToString("0.00") + " m from " + at);
+            }
+            var cafe = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Content/cafe.json");
+            int dates = 0; string wrong = "";
+            if (cafe != null)
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(cafe.text, @"\b((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day) (\d{1,2}) August\b"))
+                {
+                    dates++;
+                    var day = new DateTime(Iwatsuki.IwCalendar.StartYear, 8, int.Parse(m.Groups[2].Value)).DayOfWeek;
+                    if (day.ToString() != m.Groups[1].Value) wrong += m.Value + " is a " + day + "; ";
+                }
+            Check("FR 14-3: weekdays in the café's papers match the calendar of " + Iwatsuki.IwCalendar.StartYear, dates > 0 && wrong == "", dates + " dates " + wrong);
+        }
     }
 }

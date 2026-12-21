@@ -1819,7 +1819,8 @@ def build_hoarding(m, poly, h):
         np_ = max(1, int(round(L / 3.0)))
         for k in range(np_):
             p0, p1 = a + t * (L * k / np_), a + t * (L * (k + 1) / np_)
-            screen(m, p0, p1, 0.0, h, "IW_Hoarding", (L / np_), 0.0)
+            for q0, q1 in ((p0, p1), (p1, p0)):          # each side its own UVs: the text 工事中 stood mirrored on the town side (FR 13-5)
+                m.quad2((q0.x, q0.y, 0.0), (q1.x, q1.y, 0.0), (q1.x, q1.y, h), (q0.x, q0.y, h), "IW_Hoarding", [(0, 0), (1, 0), (1, 1), (0, 1)])
         for k in range(np_ + 1):
             p = a + t * (L * k / np_) - n * 0.08
             m.box((p.x, p.y, h / 2), (0.06, 0.06, h), "IW_Steel_Galv", rot_z=math.atan2(t.y, t.x))

@@ -312,6 +312,18 @@
     0.076
    ]
   },
+  "Prop_DetourBoard": {
+   "center": [
+    0.0,
+    1.49,
+    -0.0282
+   ],
+   "size": [
+    2.4,
+    1.42,
+    0.0565
+   ]
+  },
   "Prop_EntranceLight": {
    "center": [
     0.0,

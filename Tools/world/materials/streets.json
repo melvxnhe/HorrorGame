@@ -3848,6 +3848,25 @@
    1.0
   ]
  },
+ "IW_Sign_Detour": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Detour/Streets_Sign_Detour_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Sign_Dir0": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Dir0/Streets_Sign_Dir0_Color.png",
   "color": [

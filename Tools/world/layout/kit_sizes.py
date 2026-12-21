@@ -56,7 +56,7 @@ KIT_SIZE = {
     "Prop_Bicycle": (0.6, 1.87, 1.1), "Prop_BicycleRack": (3.3, 0.63, 0.45), "Prop_BicycleShelter": (3.6, 1.96, 2.2),
     "Prop_VendingMachine": (1.0, 0.8, 1.85), "Prop_Planter": (1.2, 0.5, 0.6), "Prop_InfoBoard": (1.4, 0.3, 2.0),
     "Prop_StoneBollard": (0.3, 0.3, 0.8), "Prop_GarbageNet": (1.5, 0.6, 0.4), "Prop_KeiCar": (1.52, 3.42, 1.6),
-    "Prop_Minivan": (1.82, 4.72, 1.9), "Prop_LockPlate": (0.6, 0.9, 0.1), "Prop_AddressPlate": (0.4, 0.01, 0.1),
+    "Prop_Minivan": (1.82, 4.72, 1.9), "Prop_LockPlate": (0.6, 0.9, 0.1), "Prop_AddressPlate": (0.4, 0.01, 0.1), "Prop_DetourBoard": (2.4, 0.1, 2.25),
 }
 DEFAULT_SIZE = (0.6, 0.6, 1.0)
 
