@@ -59,6 +59,17 @@ namespace Game
             fineSeen = Data.clockMinutes;
         }
 
+        /// <summary>Raised when hours are skipped (bench, passed stop, night taxi): the skipped game minutes. Phone messages, reservations and
+        /// the scooter meter listen, so waiting things come due (03-9, 04-15).</summary>
+        public static event Action<float> Skipped;
+        /// <summary>Moves the clock forward by `minutes` in one step and tells the listeners. A backward or zero skip does nothing.</summary>
+        public static void SkipMinutes(float minutes)
+        {
+            if (!(minutes > 0f)) return;
+            Data.clockMinutes += minutes;
+            var h = Skipped; if (h != null) h(minutes);
+        }
+
         static double fineClock;
         static float fineSeen = float.NaN;
         static SaveData fineData;

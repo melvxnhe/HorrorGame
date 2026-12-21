@@ -561,3 +561,12 @@ Build prompt, runtime contract and team: `Design/Transit/` (BUILD_PROMPT.md, RUN
 | TX-20 | 2026-12-20 | `GameRoot.UiConsumedFrame`: a menu pick marks the frame used, so the same press cannot also trigger "Stop here"; `Interactor.InvalidateLookups()` for hotspots added at run time. | Review R1 #1; the Interactor cached "nothing here" per collider. |
 | TX-21 | 2026-12-20 | No player audio render for the rides: asset checks only (as phases BK and CR); the levels go to the playtest. | A ride needs play mode; the render scenarios live in the Look Lab player. |
 | TX-22 | 2026-12-20 | Dev console commands `taxi call\|cancel\|info` and `bus next\|info` (development builds only). | Playtest help: the first bus of a day is 07:55 and the clock runs in real time. |
+
+## Full pass with Opus 5.6 (phase FR)
+
+Findings, verdicts and packages: `Design/FullReview/`. Number blocks per package: 1-9 lead, 10-19 A, 20-29 B, 30-39 C, 40-49 D, 50-59 E, 60-69 F, 70-79 G, 80-89 H, 90-99 I, 100-109 J, 110-119 K.
+
+| # | Date | Decision / deviation | Reason |
+|---|---|---|---|
+| FR-1 | 2026-12-21 | A new game starts at **17:58** instead of 18:40 (`SaveData.StartClock`). Tests, the perf walk and the captures keep 18:40. | Melvin's choice (card, 2026-12-21). The last community bus leaves at 18:17 and the bell rings at 18:00; at 18:40 nobody could ever meet either (findings 13-1, 05-1, 07-15). The evening light stays baked for 18:40. |
+| FR-2 | 2026-12-21 | The town follows the clock at every scene load that happens anyway: day 04:50-16:29, evening 16:30-19:19, night 19:20-04:49 (`GameScenes.TimeForClock`). No live relighting. Replaces the part of R-23 that keeps the time the player came with. | Melvin's choice (card, 2026-12-21). The night and day towns were built but no player could reach them (findings 13-2, 01-4, 07-5). |

@@ -30,7 +30,8 @@ namespace Game
         // ---- scene, clock and player
         public string scene = "evening";          // evening | night | day (GameRoot.sceneKey)
         public int dayIndex;                      // in-game day (0 = 15 August, the story's first day; placeholder)
-        public float clockMinutes = 18 * 60 + 40; // in-game clock, minutes after midnight (evening scene = 18:40)
+        public const float StartClock = 17 * 60 + 58;     // New Game: the 18:00 bell rings, the last bus (18:17) can be caught (DECISIONS FR-1)
+        public float clockMinutes = StartClock;   // in-game clock, absolute minutes after the midnight before day `dayIndex` (runs past 1440)
         public Vector3 playerPos;
         public float playerYaw, playerPitch;
         public bool crouched;
@@ -59,6 +60,9 @@ namespace Game
         public TransitSave transit = new TransitSave();   // last taxi / bus fare (Design/Transit 10.5, 12.2); older saves read the default
 
         // ---- helpers
+        /// <summary>Calendar day of the clock now: dayIndex plus the midnights the clock has passed. The clock itself is never normalised
+        /// (timetables and rides compare absolute minutes).</summary>
+        public int DayNow { get { return dayIndex + Mathf.FloorToInt(clockMinutes / 1440f); } }
         public int GetFlag(string key, int fallback = 0)
         {
             foreach (var f in flags) if (f.key == key) return f.value;

@@ -288,7 +288,7 @@ namespace Game
         public void NewGame()
         {
             string k = SceneKey;
-            GameState.NewGame(k, k == "night" ? 23 * 60 + 30 : k == "day" ? 10 * 60 : 18 * 60 + 40);
+            GameState.NewGame(k, k == "night" ? 23 * 60 + 30 : k == "day" ? 10 * 60 : SaveData.StartClock);
             pendingAutosave = null; playTimer = 0f;
             RunSave = null;                                                        // "Not saved yet" until this game saves (C1-A #9)
             if (GameRoot.I != null) { GameRoot.I.PhoneLocked = false; GameRoot.I.Frozen = false; }   // C1-A #12

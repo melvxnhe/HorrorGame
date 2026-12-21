@@ -109,12 +109,12 @@ namespace Game
 
         public static void DeleteSlot(SaveKind kind, int slot) { var t = Target(); if (t != null) Call(mDelete, "DeleteSlot(SaveKind, int)", t, kind, slot); }
 
-        /// <summary>Starts a new game in the current scene. Without a SaveSystem: GameState.NewGame at the evening start (18:40).</summary>
+        /// <summary>Starts a new game in the current scene. Without a SaveSystem: GameState.NewGame at the evening start (SaveData.StartClock).</summary>
         public static void NewGame(string sceneKey)
         {
             var t = Target();
             if (t != null && mNewGame != null) { Call(mNewGame, "NewGame()", t); return; }
-            GameState.NewGame(sceneKey, 18 * 60 + 40);
+            GameState.NewGame(sceneKey, SaveData.StartClock);
         }
 
         /// <summary>Asks the scene's SaveSystem for an autosave (written now, or at the next allowed frame). Direct call: the class is final.</summary>
