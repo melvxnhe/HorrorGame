@@ -382,7 +382,7 @@ namespace Iwatsuki
                 if (g0.connector || Sim.Rand01() >= Sim.StartWeight(seg)) return false;
                 s = Sim.Rand01() * g0.length;
             }
-            if (Sim.deadEnd[seg] && deadEndTimer > 0f) return false;
+            if (Sim.deadEnd[seg] && (deadEndTimer > 0f || Sim.Jammed(seg))) return false;
             var g = graph.segs[seg];
             int h = 0; Vector3 pos, dir;
             graph.Eval(seg, s, ref h, out pos, out dir);
@@ -398,7 +398,7 @@ namespace Iwatsuki
             var f = Sim.Spawn((IwTrafficSim.VType)t, seg, s, lot ? 0f : Mathf.Min(g.speed, spec.v0Max) * 0.8f, 14f);
             if (f == null) return false;
             // in the picture only behind the houses, not right at a corner or a gap (a player looking over the town would otherwise empty it)
-            for (float x = 0f; vis && x < 4.5f; x += 1f) if (!Hidden(f.pos + f.fwd * x, f.fwd, f.Half)) { Sim.Despawn(f); return false; }
+            for (float x = 0f; vis && x < 4.5f; x += 0.5f) if (!Hidden(f.pos + f.fwd * x, f.fwd, f.Half)) { Sim.Despawn(f); return false; }
             Bind(f);
             if (Sim.deadEnd[seg]) deadEndTimer = DeadEndEvery;
             return true;

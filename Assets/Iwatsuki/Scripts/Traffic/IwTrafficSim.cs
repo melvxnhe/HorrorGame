@@ -34,6 +34,7 @@
 //     exit is kei-only) ends its trip in one of the lots on its way, picked when it enters a lane. If the player watches it there it drives on and goes
 //     at the next unseen moment. Where the road ends for it, it pulls over to the kerb, stops and switches off; the others pass it.
 //   * Turn-round connectors (TlTurn.Round, FR-50): kei cars and two-wheelers turn round in the junction before the closed level crossing.
+//     While vehicles stand there (the player is in their way) the others choose another road (Jammed).
 //   * A first-in-line vehicle that has waited long for its connector takes another way that is free now (FR-54).
 // No allocation after construction: fixed arrays, vehicles reused (IwTrafficSystem pools their GameObjects).
 using System;
@@ -637,9 +638,29 @@ namespace Iwatsuki
         // a full-size car avoids lanes it could not leave again (TL-31)
         float Weight(TlSeg from, int conn, bool full)
         {
-            float w = !full && leavesKei[G.segs[conn].next[0]] && deadEnd[G.segs[conn].next[0]] ? TurnRoundWeight : RouteWeight(from, conn);
-            return full && carTrap[G.segs[conn].next[0]] ? w * ClosureOnlyWeight : w;
+            int t = G.segs[conn].next[0];
+            float w = !full && leavesKei[t] && deadEnd[t] ? TurnRoundWeight : RouteWeight(from, conn);
+            if (Jammed(t)) w *= JamWeight;
+            return full && carTrap[t] ? w * ClosureOnlyWeight : w;
         }
+
+        /// <summary>JamSize vehicles stand on the closed road this lane is, or on every one it leads to (somebody stands in their turning
+        /// circle): drivers see the line and take another way, so it does not grow (FR-50). Ends always: a dead end only leads to dead ends.</summary>
+        public bool Jammed(int seg)
+        {
+            if (!deadEnd[seg]) return false;
+            var g = G.segs[seg];
+            if (WaysOn(g) > 0)                                                // cars standing here wait for a light, not for the closure
+            {
+                for (int i = 0; i < g.next.Length; i++) { var c = G.segs[g.next[i]]; if (c.turn != TlTurn.Round && !Jammed(c.next[0])) return false; }
+                return true;
+            }
+            int n = 0;
+            for (int i = 0; i < segCount[seg]; i++) { var w = V[segList[seg * MaxPerSeg + i]]; if (w.active && w.seg == seg && !w.parked && w.v < 0.5f) n++; }
+            return n >= JamSize;
+        }
+        public const int JamSize = 2;
+        const float JamWeight = 0.01f;
 
         /// <summary>Route choice weight of a connector: dead ends and single-lane back lanes are taken less often (through
         /// traffic stays on the main roads, as it does in a real town).</summary>
@@ -1063,6 +1084,11 @@ namespace Iwatsuki
             float front = toEnd - f.Half;                                     // front bumper to the lane end (= the stop line)
             float commitDist = Mathf.Max(10f, f.v * f.v / (2f * CarB) + 6f);
             if (front > commitDist) return float.MaxValue;
+            if (!f.pinned && !g.connector && toEnd > f.spec.wheelbase * 0.1f && Jammed(G.segs[f.next].next[0]))
+            {
+                int c = ChooseNext(f, f.seg);                                 // a line has formed since this way was chosen
+                if (c >= 0) f.next = c;
+            }
             bool hasStop = false; TlStop stop = default(TlStop);
             for (int i = g.stops.Length - 1; i >= 0; i--) if (g.stops[i].s >= g.length - 0.5f) { stop = g.stops[i]; hasStop = true; break; }
             bool ok = true;

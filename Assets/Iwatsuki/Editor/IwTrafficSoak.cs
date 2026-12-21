@@ -1,10 +1,11 @@
 // IwTrafficSoak.cs  -  the traffic as the PLAYER sees it (full-game pass, finding 07-13): the real IwTrafficSystem (spawning, removal, all ten
-// vehicle types) steps for about 45 simulated minutes around a scripted camera, with the town's buildings, walls, poles and invisible
+// vehicle types) steps for about 65 simulated minutes around a scripted camera, with the town's buildings, walls, poles and invisible
 // boundary boxes as colliders (built from the layout JSON, no scene needed). The older busy-town test has no camera and no buildings, so
 // it could not see what a player sees. Watches: the closed crossing on the rail road (18:40, 21:30), Route 122 walked up and down,
 // the back lane, the east end of Pref Road 2, and a new game (traffic held by the game, then let go). Asserts:
 //   * nothing appears or disappears with a bumper or the roof in view;
-//   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end), and few drive up to the closed crossing;
+//   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end), MaxHeldUp with the player in their way, and
+//     few drive up to the closed crossing;
 //   * on Route 122 cars keep coming (at least 2 moving vehicles seen per minute) and both directions carry minivans, hatchbacks and kei cars; no
 //     full-size car on a kei lane;
 //   * no first-in-line car stands more than 30 s at a junction for anything but a red light; a queue flows off at green; the stream out of
@@ -26,7 +27,7 @@ namespace Iwatsuki.EditorTools
     public static class IwTrafficSoak
     {
         const float Dt = 0.05f, EyeHeight = 1.6f, WalkSpeed = 1.5f, SeenRange = 150f;
-        public const int MaxAtClosure = 3;
+        public const int MaxAtClosure = 3, MaxHeldUp = 6;
         /// <summary>The closed end of the rail road, Route 122 east of the home in both directions, the last lane before the kei-only exit.</summary>
         const string ClosureLane = "e23_rail_road_fc", EastLane = "e20_r122_fc", WestLane = "e20_r122_bc", EastEndLane = "e15_pref2_fc";
 
@@ -261,14 +262,20 @@ namespace Iwatsuki.EditorTools
         }
 
         // ------------------------------------------------------------------------------------------------ watches
-        /// <summary>Beside the level crossing, looking back down the rail road: the whole closed lane and the turn-round are in view.</summary>
+        /// <summary>The road to the closed level crossing, watched from its pavement: along the road to the barrier from 70 m away (the old code let
+        /// cars vanish there in plain view), beside the last metres looking around, and from a spot in the turning circle, where the player holds
+        /// everybody up. From behind the barrier no car comes: a watch there proves nothing.</summary>
         static void Closure(Town t, string at, float minute)
         {
-            var s = t.Stand(new Vector3(46.9f, 0f, 134.3f), 215f, 250f, minute, 5f);
+            var s = t.Stand(new Vector3(-16.6f, 0f, 69.9f), 18f, 68f, minute, 5f);
             NothingPops("closed crossing " + at, s);
+            check("soak closed crossing " + at + ": the watch sees the traffic there", s.movingSeen >= s.Minutes, s.movingSeen + " moving seen");
+            s = t.Stand(new Vector3(29.5f, 0f, 114.3f), 0f, 360f, minute, 5f);
+            NothingPops("beside the barrier " + at, s);
             check("soak closed crossing " + at + ": at most " + MaxAtClosure + " vehicles stand there", s.maxAtClosure <= MaxAtClosure, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
-            var look = t.Stand(new Vector3(46.9f, 0f, 134.3f), 0f, 360f, minute, 5f);          // somebody who looks around: the road is out of the picture now and then
-            check("soak closed crossing " + at + ": at most 4 vehicles a minute drive up to it", look.upToClosure <= 4f * look.Minutes, look.upToClosure + " in " + look.Minutes.ToString("0") + " min");
+            check("soak closed crossing " + at + ": at most 6 vehicles a minute drive up to it", s.upToClosure <= 6f * s.Minutes, s.upToClosure + " in " + s.Minutes.ToString("0") + " min");
+            s = t.Stand(new Vector3(41.3f, 0f, 125.2f), 0f, 360f, minute, 5f);
+            check("soak closed crossing " + at + ": with somebody standing in the turning circle the line stays at " + MaxHeldUp + " or less", s.maxAtClosure <= MaxHeldUp, s.maxAtClosure + " at most");
         }
 
         static void Route122(Town t)
@@ -303,7 +310,7 @@ namespace Iwatsuki.EditorTools
         {
             foreach (float minute in new[] { 17f * 60f + 58f, 18f * 60f + 40f })
             {
-                clockMinute = minute; t.Clear(); t.Look(new Vector3(0f, 0f, -3.3f), 49f);
+                clockMinute = minute; t.Clear(); t.Look(new Vector3(0f, 0f, -3.3f), 290f);   // the layout's spawn `start` (07-1): down Route 122 to P1
                 var s = new Seen();
                 IwTrafficSystem.Suppressed = true;
                 for (float x = 0f; x < 8f; x += Dt) t.Step(s);
