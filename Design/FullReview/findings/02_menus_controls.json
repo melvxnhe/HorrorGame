@@ -1,0 +1,370 @@
+[
+ {
+  "id": "02-1",
+  "severity": 1,
+  "kind": "legal",
+  "title": "The shipped builds contain CC BY recordings without any credit, and the in-game credits page points to a file that is not there.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:52-60",
+   "Assets/Game/Editor/GameBuild.cs:48-51",
+   "CREDITS.md:147-154"
+  ],
+  "scenario": "Unzip Iwatsuki_Windows_Main_Release_part1.zip and part2.zip, start the game, Extras > Credits. The page says 'Sounds: our own synthesis. Voices and some effects were generated with ElevenLabs.' and 'The full list with sources and licences is in CREDITS.md next to the game.' There is no CREDITS.md next to the game. Seven town cicada recordings are CC BY 3.0 / 4.0 (Timur Kalininsky twice, Yoshihiro Tokue, WATANABE Hitoshi, IMORI MIHO, and the Commons user with the sigma-64 name twice) and must be credited with author, source and licence.",
+  "evidence": "File lists of the four newest zips in /mnt/project-files/builds (Main_Release part 1 / 2, Main_Dev part 1 / 2) read with Python: no entry contains 'CREDITS'; the only text files are the playtest guides. No code under Assets/Game/Editor, Tools/game or Tools/unity copies CREDITS.md. CREDITS.md rows 147, 148, 150-154 state CC BY and 'CC BY credit = the Author column'. The clips are used by the town scenes (Assets/Iwatsuki/Audio/Town/Town_Cicada_*).",
+  "player_effect": "No visible harm in play, but the licence condition is not met in every build handed out so far with the town sounds, and the credits text is factually wrong about the sounds.",
+  "fix": "GameBuild: copy CREDITS.md and the font licence files (OFL.txt) next to the exe and fail the build when they are missing. MenuTexts.CreditsBody: add the CC BY authors with licence names, name Freesound / iNaturalist / Wikimedia Commons, and the shipped Noto Sans JP and BIZ UDPGothic fonts. Add a check: every CREDITS.md row with 'CC BY' has its author in CreditsBody.",
+  "effort": "S",
+  "risk": "Low. The credits page gets longer; run the UI stress test for it.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "02-2",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The six station and carriage scenes were not rebuilt after the scooter phase: their phone has three apps, not four, and their options lack three rows.",
+  "files": [
+   "Assets/Iwatsuki/Scenes/Station/*.unity",
+   "Assets/Game/Editor/GameAssembler.Phone.cs:50",
+   "Assets/Game/Editor/GameAssembler.cs:95",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:211-216",
+   "Assets/Game/Runtime/Menu/MenuSettingsTable.cs"
+  ],
+  "scenario": "In the town the phone shows four apps and key 4 opens Noriba. Walk into Iwatsuki station (or ride the train), raise the phone, press 4: OpenAppAt(3) returns false because apps.Length is 3, nothing happens and the dock has three icons. Pause > Options > Controls there has no 'Phone app 4', no scooter-mode key and no scooter quiz row. Back in the town all of them return.",
+  "evidence": "Read from the committed scene files: PhoneController.apps and dockButtons have 4 entries in Iwatsuki_Evening and 3 in Iwatsuki_Station_Evening and Train_Interior_Evening; the ShareApp script occurs in none of the six rail scenes; rows shareQuiz, rebind_App4, rebind_RideMode are missing in all six and present in the three town scenes. GameAssembler.Phone.cs:50 requires four apps in every scene. Commit ce711cb2 says 'Reassembled the 3 town scenes; station scenes untouched'. ShareApp even has a page for this case ('Service not available here').",
+  "player_effect": "The phone changes its set of apps when the player enters the station; a key set in Options seems to vanish.",
+  "fix": "Run Game.EditorTools.GameAssembler.AssembleAllBatch (it already covers RailScenePaths, line 95) and commit the six scenes. Add a batch check that every scene in GameBuild.Scenes holds a row for each MenuSettingsTable entry and rebind and four phone apps; MenuTests builds its UI in an empty scene, so it cannot see stale scenes.",
+  "effort": "S",
+  "risk": "AssembleAllBatch replaces GameRuntime only, but on a rail scene check the lightmap references and the R-suite afterwards.",
+  "needs_unity": true,
+  "confidence": 0.97
+ },
+ {
+  "id": "02-3",
+  "severity": 2,
+  "kind": "bug",
+  "title": "When a menu page is opened again, two rows are highlighted at the same time.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuPage.cs:63-75",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:80-84",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:94",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:168-176"
+  ],
+  "scenario": "Pause, open Options, Esc back to the pause page (focus is on 'Options'), Esc again to resume, pause again: 'Resume' and 'Options' are both white and shifted. Same for Display left through its 'Back' row and opened again ('Resolution' and 'Back'), and for the confirm box after an earlier 'Yes' (both answers lit, with Quit, Delete or Keep / Revert behind them). Open() calls Relayout(), which runs SetFocused(i == focus) with the focus of the last visit; then it sets focus = -1 and calls SetFocus(want), which can only un-highlight the current Focused (now null). Close() never resets focus.",
+  "evidence": "Pictures: Captures/ui_stress/tx2/1920x1080/main_saves.png, r8/800x600/main_saves.png and r8/3840x2160/main_saves.png show 'Continue' and 'New Game' both focused; r8/800x600/opt_controls.png shows the focus bar on 'Mouse sensitivity' and on 'Phone key'. The stress test reports 0 issues on them.",
+  "player_effect": "The player cannot see which row Enter or pad A will trigger, worst in the yes / no boxes.",
+  "fix": "In Open(): set focus = -1 before Relayout() (Push stores the row to return to before it closes the page, so this is safe). Add to MenuTests and UiStressTest: after every Open, move and close, exactly one row has IsFocused.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "02-4",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The mouse wheel barely scrolls long option pages while the pointer rests on the list.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs:337",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:200",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:203",
+   "Assets/Game/Runtime/Menu/MenuPage.cs:233-244",
+   "Assets/Game/Runtime/Menu/MenuRow.cs:203"
+  ],
+  "scenario": "Options > Controls (41 rows, about two screens high), pointer in the middle of the list, turn the wheel down. Scroll() moves the focus by one row; once the focus reaches the lower edge ScrollTo() moves the content by one row; now another row lies under the still pointer, the UI module sends OnPointerEnter and PointerFocus() pulls the focus back to that row. The next notches walk down from there again. The arrow keys are pulled back in the same way.",
+  "evidence": "Input System 1.20.1 InputSystemUIInputModule.ProcessPointer raycasts every frame and says it does so to get enter / exit events without pointer movement (package source read). Simulation with the real row heights (scratch script wheel.py): notches from the top to 'Back' with the pointer at 10 / 30 / 50 / 70 / 90 % of the list height: 386 / 301 / 217 / 137 / 45; without the snap-back 39 / 34 / 30 / 27 / 23.",
+  "player_effect": "Reaching the key rows with the wheel takes hundreds of notches; the list feels stuck. At the last row the wheel also wraps to the first.",
+  "fix": "Take focus from the pointer only when the mouse has really moved (GameUiList already does this with lastPoint), let the wheel move the content instead of the focus, and do not wrap on the wheel. To confirm in Unity: play, open Controls, rest the pointer at mid-height, send 40 notches; expected today: far from 'Back'.",
+  "effort": "S",
+  "risk": "Low; check pad and keyboard focus still scroll the page.",
+  "needs_unity": true,
+  "confidence": 0.88
+ },
+ {
+  "id": "02-5",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The options 'Speaker names' and 'Sound captions' do nothing.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsTable.cs:147-148",
+   "Assets/Game/Runtime/Core/GameSettings.cs:71-72"
+  ],
+  "scenario": "Options > Subtitles & text > Sound captions > On, then play: no caption ever appears for any sound. Speaker names on or off: no difference.",
+  "evidence": "A search over all C# files finds the two fields only in GameSettings and in the table. Design/PhaseC/reports/menus.md:120 and 133 say 'only stored'; it is not in HUMAN_TODO or on the page itself.",
+  "player_effect": "A deaf or hard-of-hearing player switches on captions, gets nothing and thinks the game is silent.",
+  "fix": "Remove both rows until they work (keep the fields), or build captions: one line through FtfSubtitle for the cues that carry information (bell, crossing, horn, train chime, knocks). The first is an S, the second an M.",
+  "effort": "S",
+  "risk": "None for hiding; captions need a list of cues and Melvin's wording.",
+  "needs_unity": false,
+  "confidence": 0.98
+ },
+ {
+  "id": "02-6",
+  "severity": 2,
+  "kind": "design",
+  "title": "Prompts always show keyboard and mouse keys, also when the player uses a gamepad, and no page lists the pad buttons.",
+  "files": [
+   "Assets/Game/Runtime/Core/GameInput.cs:73-78",
+   "Assets/Game/Runtime/Interaction/Interactor.cs:62-67",
+   "Assets/Game/Runtime/Interaction/PocketsView.cs:108",
+   "Assets/Game/Runtime/Transit/TransitMenu.cs:49",
+   "Assets/Game/Runtime/Interaction/InspectView.cs:226-233",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:64"
+  ],
+  "scenario": "Start with a pad only. Looking at a door shows 'E  Open', pockets 'I  Close', the taxi list 'RMB  Close', the menu 'Enter Select / Esc Back', and the inspect view mixes both: 'Right stick Rotate, LT / RT Zoom, R Read, E Keep, RMB Put back'. KeyLabel() always returns binding 0. Options > Controls lists keyboard keys only.",
+  "evidence": "Code read. GameInput.PadActive already knows the last used device and InspectView uses it for half of its line. PLAN.md section 4 of phase C lists 'gamepad glyphs' as later work, so it is a known gap; since then riding, taxi, scooter and rail prompts were added on top of it.",
+  "player_effect": "A pad player has to guess every button; the game is fully mapped for the pad but looks unsupported.",
+  "fix": "KeyLabel(action): when PadActive, take the first binding in the Gamepad group and return a short text ('A', 'LB', 'RT'); icons can come later. Raise an event when PadActive changes so Interactor, HUD, pockets, taxi list and menu hint rebuild their cached text. Add a read-only pad list under Controls.",
+  "effort": "M",
+  "risk": "Labels of other width: run the UI stress test with pad labels.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "02-7",
+  "severity": 2,
+  "kind": "design",
+  "title": "Changing the resolution needs a confirmation for every single step through the list.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs:378",
+   "Assets/Game/Runtime/Menu/MenuController.cs:395-399",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:106-120"
+  ],
+  "scenario": "4K monitor, Options > Display > Resolution, the player wants 1920 x 1080. Each press on Right applies the next mode at once and opens 'Keep these display settings?' with Revert focused. Pressing Enter goes back; so for the n-th entry the player needs n mode switches and n times 'Up, Enter'. Pressing Left from 'Native' wraps to the smallest mode.",
+  "evidence": "OnItemValueChanged calls AskKeepDisplay after each value step (code read). DECISIONS C-17 decides the Keep / Revert box, not this effect. Same box after each step of Window mode.",
+  "player_effect": "Choosing a lower resolution, the first thing a player with a slow PC does, takes one screen flash and one confirmation per list entry on the way.",
+  "fix": "Let Left / Right change only the shown value; apply on Enter, or 0.8 s after the last step, or by an 'Apply' row; then show the box once.",
+  "effort": "S",
+  "risk": "Low; keep the 15 s fallback.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "02-8",
+  "severity": 3,
+  "kind": "design",
+  "title": "Every player is asked at first launch to allow the microphone, but nothing in the game uses it.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:28",
+   "Assets/Game/Runtime/Menu/MenuController.cs:553-554",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:289-295"
+  ],
+  "scenario": "First launch, card 'SOUND': 'This game can react to your microphone.' > Turn on. From then on the applier keeps the recorder open while playing. No game object listens to it.",
+  "evidence": "Search over Assets/Game and Assets/Iwatsuki: FtfMicInput / FtfMicTrigger occur only in the menu files (setup, test meter). No scene script of the game reads the level.",
+  "player_effect": "A promise that is not kept, and a recorder running all session for nothing (Windows shows the microphone icon).",
+  "fix": "Skip the card and hide the Microphone page until a scene uses it; keep the code.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "02-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "'Reduce screen effects' does not cover the death effect, although the photosensitivity notice says it turns the flicker off.",
+  "files": [
+   "Assets/FtfLook/Runtime/FtfRecipeLook.cs:330",
+   "Assets/FtfLook/Runtime/FtfRecipeLook.cs:338",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:17-23"
+  ],
+  "scenario": "Option on, then a sequence sets DeathActive: deathOn = extrasOk && deathActive && death != null, without ReduceScreenEffects, so the glitch frames play in full. The notice shown before play says 'in one sequence of the game it flickers and breaks up' and that the option turns it off.",
+  "evidence": "Code read. Latent today: no code under Assets/Game starts the death stack or calls ShowDeathCard outside the tests. RESEARCH_MENUS C.5 asked for the death glitch to be included; DECISIONS C-4 lists only tears and menu noise.",
+  "player_effect": "None today. When the first death scene is wired up, a player who relied on the option sees flashing.",
+  "fix": "When ReduceScreenEffects is on, draw the death picture without the per-frame glitch parts. Do it before the first scene uses it; until then remove 'and in one sequence of the game' from the notice.",
+  "effort": "S",
+  "risk": "The look with the option off must stay identical (look_check, DECISIONS row).",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "02-10",
+  "severity": 3,
+  "kind": "bug",
+  "title": "A key can be given to two actions that work at the same time, because conflicts are checked only inside one key group.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRebinder.cs:75-105",
+   "Assets/Game/Runtime/Ride/BikeRider.cs:408",
+   "Assets/Game/Runtime/Ride/BikeRider.cs:428"
+  ],
+  "scenario": "Options > Controls > Phone > press F (the bell key). No notice appears, because ResolveConflicts looks at action.actionMap only and the bell is in the Ride map. On the bike one press of F rings the bell (line 408) and brakes to take out the phone (line 428). The same goes for Phone app 1-4 against the riding keys, and for a game key set to Enter or Space, which also confirm in menus.",
+  "evidence": "Code read; BikeRider reads Phone, Look and Pause from the Player map while riding.",
+  "player_effect": "The bike stops each time the player rings the bell, with no hint why.",
+  "fix": "Check a list of actions that are live together: the riding actions against Phone, App1-4, Pause; the same swap or refuse rule. Keep W/A/S/D, Shift and E shared, as intended. Add the case to MenuTests.",
+  "effort": "S",
+  "risk": "A too strict rule would block the shared defaults; test the default map for zero conflicts.",
+  "needs_unity": false,
+  "confidence": 0.92
+ },
+ {
+  "id": "02-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Once 'Phone focus' is moved off the right mouse button it cannot be set back to it, and the notice shows internal names.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRebinder.cs:83-101",
+   "Tools/game/make_inputactions.py:33",
+   "Tools/game/make_inputactions.py:48"
+  ],
+  "scenario": "Controls > Phone focus (hold) > press V. Then again > right mouse button. The default itself shares RMB with the row-less first binding of Back, so the blocker rule answers 'RMB is kept for Back. Phone focus (hold) is unchanged.' Only 'Reset all keys' brings it back, which also drops every other change. 'Back' is called 'Put back' on the page; other notices say 'Pedal' where the page says 'Bike: pedal'.",
+  "evidence": "Code read against the committed bindings (generator output is byte-identical to the asset).",
+  "player_effect": "The player loses the default key and gets a message about a name that is not on the page.",
+  "fix": "Allow a key again that is the action's own default; add 'reset this key' (Delete / pad X on the row); use row labels in the notice.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "02-12",
+  "severity": 3,
+  "kind": "bug",
+  "title": "'Reset to defaults' on the Display page changes the screen mode without the Keep / Revert box and leaves the page half updated.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs:475",
+   "Assets/Game/Runtime/Menu/MenuController.cs:382-386",
+   "Assets/Game/Runtime/Menu/MenuController.cs:574"
+  ],
+  "scenario": "Play in a 1280 x 720 window, Display > Reset to defaults: GameSettings.Save() writes the file and applies native fullscreen at once, no box. keepResW / keepWindowMode still hold the window values, so if the next change in the same visit is answered with Revert, the game goes back to 1280 x 720 windowed. The 'Frame cap' row also stays visible with V-Sync on, because only RefreshValues() runs, not Relayout().",
+  "evidence": "Code read.",
+  "player_effect": "Rare. A mode the monitor cannot show would be saved without the 15 s safety net.",
+  "fix": "After ResetPage: Relayout(), and if DisplayDiffers() ask through AskKeepDisplay() and save only when kept.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "02-13",
+  "severity": 3,
+  "kind": "bug",
+  "title": "'Windowed' with the resolution 'Native' opens a window as large as the whole desktop.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:131-135",
+   "ProjectSettings/ProjectSettings.asset:102"
+  ],
+  "scenario": "Default settings on a 1920 x 1080 monitor, Display > Window mode > Windowed: w and h are taken from Display.main.systemWidth / Height, then Screen.SetResolution(1920, 1080, Windowed). The client area fills the screen, so title bar and borders lie outside.",
+  "evidence": "Code read; the window is resizable (resizableWindow 1). Whether Windows clamps the window has to be seen on a PC: run the release build, choose Windowed, expect a title bar that can be grabbed.",
+  "player_effect": "The window cannot be moved or closed with the mouse until a smaller resolution is chosen.",
+  "fix": "For Windowed + Native use about 80 % of the desktop in the desktop's shape (or the largest listed mode below it).",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": true,
+  "confidence": 0.7
+ },
+ {
+  "id": "02-14",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Train announcements ignore the subtitle box for the Japanese line, and long ones overlap at 'Extra large'.",
+  "files": [
+   "Assets/Game/Editor/Rail/RailWiring.cs:367-368",
+   "Assets/Game/Runtime/Rail/RailSubtitle.cs:33-46",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:221-231",
+   "Assets/Game/Runtime/Menu/MenuSubtitleBox.cs:31-45"
+  ],
+  "scenario": "Subtitles: Background Box, Size Extra large. On the platform the approach announcement appears: only the English line has a black box, the Japanese line above has none. The Japanese line sits at a fixed 82 units; the English text grows up from 26 units.",
+  "evidence": "Wrap computed with the real fonts and the rectangles in the scene (720 units wide): at Extra large the platform, start and arrival lines take 2 lines and reach 88 units (6 over the Japanese line's lower edge), the 'no more trains' line takes 3 lines and reaches 119, right through the Japanese line (82 to about 111). Original and Large fit (max 60 and 74).",
+  "player_effect": "Players who chose the box or the largest text get the least readable subtitles on the train.",
+  "fix": "Place the Japanese line at the English line's bottom + preferredHeight + 4 every time a text is shown, and let the box cover both lines. Add both train lines to the UI stress test at all three sizes.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "02-15",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Some control options work on foot but not while riding.",
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs:407",
+   "Assets/Game/Runtime/Ride/BikeRider.cs:420",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:539-548",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:564"
+  ],
+  "scenario": "(a) Mouse smoothing on: walking and the car are smoothed, the bike and scooter use the raw mouse. (b) Sprint = Toggle: 'pedal hard' still has to be held. (c) Long actions = 'Single press': skipping a car ride still needs a 1.5 s hold, and the ring at the crosshair does not fill, because SkipProgress has no reader.",
+  "evidence": "Code read. All other options were followed from the page to their reader and work in every scene that has the row (list in the .md).",
+  "player_effect": "Small: a player with weak hands has to hold Shift for the whole ride; the skip looks as if it does nothing for 1.5 s.",
+  "fix": "Share one smoothing helper between GamePlayer, CarPassenger and BikeRider; latch PedalHard when sprintToggle is on; feed SkipProgress to GameHud.SetHold and accept a press when holdToPress is on.",
+  "effort": "S",
+  "risk": "Riding feel with smoothing off must stay the same.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "02-16",
+  "severity": 3,
+  "kind": "design",
+  "title": "Nothing on the Load page tells a mouse player how to delete a save.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRow.cs:217-225",
+   "Assets/Game/Runtime/Menu/MenuController.cs:495-501",
+   "Assets/Game/Runtime/Menu/MenuController.cs:704-720"
+  ],
+  "scenario": "Load page, mouse only. Each row shows the word 'Load' at the right. A left click loads. Deleting works only when the word is first switched to 'Delete' with Left / Right or an unmentioned right click.",
+  "evidence": "Picture r8/800x600/load_5.png: five rows, each with 'Load', no arrows, no Delete.",
+  "player_effect": "Most players will not find Delete.",
+  "fix": "Show '< Load >' on the focused row, or a second small target 'Delete' on it; name the right click in the hint line.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "02-17",
+  "severity": 3,
+  "kind": "test",
+  "title": "There is no picture of the real main menu over the town, only over a flat grey test background.",
+  "files": [
+   "Assets/Game/Editor/UiStressTest.cs",
+   "LOOK_LOG.md",
+   "Design/PhaseC/PLAN.md:60-61"
+  ],
+  "scenario": "PLAN.md of phase C asks for the menu view with a mean near 23. LOOK_LOG has menu rows only for the Look Lab scenes of phase 1.",
+  "evidence": "find over Captures: menu pictures exist only in Captures/ui (GreyBox) and Captures/evening (Look Lab). The assembler still logs a menu-pose warning (HANDOVER phase TX checks).",
+  "player_effect": "Text contrast over the moving town picture, the first thing a player sees, was never checked.",
+  "fix": "Capture the evening scene with the menu rig at the start, middle and end of the glide at 1920x1080 and 3440x1440, run look_check, and look at the text over the brightest part. Expected: mean 19.55-26.45, every entry readable.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "02-18",
+  "severity": 4,
+  "kind": "design",
+  "title": "The menu still looks like a prototype in three places.",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:13",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:60",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:50-51"
+  ],
+  "scenario": "Look at main_saves, credits and keep_revert: the title is plain red Inter type 'IWATSUKI' (marked as placeholder in the code), the credits page of the release build ends with '[placeholder: team names]', 'CREDITS' and 'NOTICES' are in capitals while all other pages use 'Display', 'Load', 'Paused'.",
+  "evidence": "Pictures r8/3840x2160/main_saves.png, r8/1280x1024/credits.png, r8/1280x1024/keep_revert.png.",
+  "player_effect": "The rest (black panel, plain type, no effects) fits the look; these three spots read as unfinished.",
+  "fix": "Melvin: name of the game and credit names. Then a drawn wordmark in the same red, one heading style, and no placeholder line in a release build (build check for '[placeholder').",
+  "effort": "S",
+  "risk": "Taste.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "02-19",
+  "severity": 4,
+  "kind": "design",
+  "title": "The gamepad has no settings of its own.",
+  "files": [
+   "Assets/Game/Runtime/Core/GameInput.cs:122-130",
+   "Design/PhaseC/reports/menus.md:117"
+  ],
+  "scenario": "'Mouse sensitivity' also scales the stick (180 degrees per second at 1.00), 'Invert' applies to both, pad buttons cannot be changed. A player who raises the mouse value and then takes the pad gets a much too fast stick.",
+  "evidence": "Code read; the menus report lists it as an open request.",
+  "player_effect": "Only for pad players.",
+  "fix": "Add 'Stick sensitivity' and 'Invert stick'; rename nothing else. Pad rebinding can wait.",
+  "effort": "S",
+  "risk": "Settings version: new fields need defaults for old files.",
+  "needs_unity": false,
+  "confidence": 0.9
+ }
+]

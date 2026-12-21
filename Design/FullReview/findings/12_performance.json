@@ -1,0 +1,230 @@
+[
+ {
+  "id": "12-1",
+  "severity": 2,
+  "kind": "perf",
+  "title": "Twenty town-wide meshes are drawn completely in every view, every shadow cascade and every lamp shadow map",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:275",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Lighting.cs:65",
+   "Assets/Game/Editor/GameAssembler.Cafe.cs:374",
+   "Tools/world/blender/streets_world.py",
+   "Tools/world/blender/nature_ground.py",
+   "Tools/world/blender/nature_build.py"
+  ],
+  "scenario": "Evening, player stands at the two lanterns on Prefectural Road 2 and looks west -> weeds, poles, walls, markings, wires and roads are one mesh each for the whole 474 x 269 m town, so nothing can be culled; each of the two point lanterns draws them again up to 6 times for its shadow cube -> about 42.6 M triangles for one frame. Only what is near the lamp and in the view should be drawn.",
+  "evidence": "Offline model of the evening scene (scene YAML + FBX triangle counts; 68 camera views at 1.6 m; static town only, no traffic, trains or player). 'Draw items' = renderer x material x pass before batching, 'M tris' = million triangles in all passes. Expected error about 30 %. No number here comes from a running Unity. Largest meshes: Nature_MoundTrees 159k tris, Nature_Weeds 127k, Streets_Poles_detail 95k, Streets_Walls 95k, Streets_Markings 91k, Nature_Ground_decal 49k, Streets_Wires 44k, Streets_Roads_R122 44k. Triangles per frame, median / worst: home 13.5 / 18.0 M; Route 122 at P1 13.4 / 19.4; Route 122 bus stop 14.9 / 28.4; junction P7 at the cafe 23.3 / 32.9 (21.2 M of that are lamp shadow maps); Pref Rd 2 lanterns 19.2 / 42.6; mound 13.6 / 20.7; museum plaza looking west 43.2; level crossing 19.7. One point lamp has 37-69 casters with 683k-755k tris, times up to 6 faces. The three cafe lamps are paid from Route 122 and Pref Rd 2 as well, because nothing culls a lamp behind walls. The same model with these 20 meshes cut into 40 m cells: all 68 views median 15.0 -> 6.7 M, 90th percentile 27.5 -> 10.6, worst 42.6 -> 14.7; lamp passes 5.0 / 28.0 M -> 0.6 / 2.2 M. Cost: draw items +13 % (26.0k -> 29.4k median), more pieces but each one small.",
+  "player_effect": "Frame rate drops hardest at the cafe junction and under the lanterns on Prefectural Road 2.",
+  "fix": "Cut these meshes into about 40 m cells in the Blender generators before the lightmap UVs are made, then rebuild and re-bake (about 15 min per scene). The picture stays the same. Stop-gap in one line per lamp builder: Light.lightShadowCasterMode = NonLightmappedOnly on the Mixed lamps (static shadows then come from the baked shadowmask, moving things keep real shadows): median 15.0 -> 11.2 M, worst 42.6 -> 21.4 M. The stop-gap softens lamp shadows (1.5 texels per metre), so it needs a capture, a look check and a DECISIONS row, and for the cafe lamps the re-bake of finding 15-1 first. Measure here: triangle and shadow-caster counters of a dev player at the listed spots (12-6). On Melvin's PC: frame time at the lanterns and at the junction before and after.",
+  "effort": "M",
+  "risk": "New lightmap packing: re-bake and look check of all three times of day. Mesh colliders and check_clearance.py read some of these meshes by name (Streets_Walls, Streets_Ground_Lots, roads).",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "12-2",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The LOD setting is a leftover 0.3 from Unity's 'Very Low' preset, so riders vanish at about 30 m and cars turn into a 20-triangle box at 15 m",
+  "files": [
+   "ProjectSettings/QualitySettings.asset:36",
+   "Assets/FtfLook/Editor/FtfProjectSetup.cs:91",
+   "Assets/Iwatsuki/Editor/IwWorldConfig.cs:195",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Traffic.cs:611",
+   "Design/TownLife/PLAN.md:158"
+  ],
+  "scenario": "High quality, player stands on Route 122 and watches the traffic -> a cyclist 32 m away disappears (about 47 pixels tall at 1080p), a scooter at 30 m, a kei car becomes its box LOD at 15 m and is gone at 74 m -> the plan says LOD0 within about 30 m and the traffic is simulated for 260 m.",
+  "evidence": "FtfProjectSetup keeps the first stock quality level as a template ('Keep element 0'), renames it to 'FtfLook' and never writes lodBias; no report section, DECISIONS row or validator check mentions it. Distances computed from the prefabs' LODGroup sizes at FOV 60 (bias 0.3 -> bias 1.0): bicycle gone 32 -> 106 m; scooter 30 -> 101 m; kei car detailed 4 -> 13 m, box 15 -> 49 m, gone 74 -> 247 m; minivan gone 102 m, bus 165 m today; parked kit kei cars gone at about 74 m. IwWorldConfig.cs:195 says 'kei car switches at about 14 m', with 0.3 it is about 8 m. Probably part of Melvin's 'I can't see the cars' (TL-31), which was put down to queues only. Cost of bias 1.0 in the model (12-1 already done): +0.3 M tris median, +3 % draw items, traffic not included.",
+  "player_effect": "Bikes, scooters and cars pop in and out close to you, and cars a few steps away are plain boxes.",
+  "fix": "Write lodBias = 1.0 in FtfProjectSetup.ApplyQuality and check it in Validate; then look at each switch distance once. Offer it as 'Draw distance' in the options (Low 0.5). Measure here: capture a bicycle at 25 / 40 / 80 m and read the triangle counter with traffic on. On the PC: watch traffic on Route 122 and compare frame time.",
+  "effort": "S",
+  "risk": "Parked cars keep LOD0 longer, so existing captures change slightly: walk_mean run and a LOOK_LOG row. Best done together with 12-1.",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "12-3",
+  "severity": 2,
+  "kind": "perf",
+  "title": "Nothing is culled behind houses: no occlusion data exists, although only about a tenth of what is submitted can be seen",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:275",
+   "Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity",
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs:190"
+  ],
+  "scenario": "Player walks a lane between houses -> every house, plant and prop in the view direction out to 1000 m is submitted in the depth, normals and colour passes -> what stands behind the first row of houses should be skipped.",
+  "evidence": "m_OcclusionCullingData is {fileID: 0} in all town, station and train scenes and no OcclusionCullingData asset exists; WorldFlags has no OccluderStatic / OccludeeStatic. I rendered object-ID pictures of 68 views: visible renderers are 10 % (median; mean 17 %) of the renderers in the frustum, e.g. 176 of 1,691 at P1 looking east and 172 of 2,421 at the lanterns looking west. Offline model of the evening scene (scene YAML + FBX triangle counts; 68 camera views at 1.6 m; static town only, no traffic, trains or player). 'Draw items' = renderer x material x pass before batching, 'M tris' = million triangles in all passes. Expected error about 30 %. No number here comes from a running Unity. With the truly visible set plus everything within 20 m, on top of 12-1 and 12-7: draw items median 28.8k -> 17.8k, worst 69k -> 40k; triangles 6.3 -> 4.7 M; colour-pass items worst 13k -> 2.5k. Occlusion alone, without splitting: draw items 26.0k -> 15.7k but triangles only 15.0 -> 12.3 M. This is the upper limit; Unity's culling is coarser, so expect roughly 60-75 % of it (my estimate), and no gain is counted for sun shadows.",
+  "player_effect": "Smoother walking everywhere in the lanes, most of all when looking along the length of the town.",
+  "fix": "After 12-1: OccluderStatic + OccludeeStatic on the Bldg_* chunks, Streets_Walls cells and the cafe shell; OccludeeStatic only on kit, plants, wires, markings and glass. Bake with StaticOcclusionCulling.Compute in a batch method (smallest occluder about 4 m, smallest hole 0.25 m) and make the scene validator fail when the data is missing. Doors, traffic and trains stay dynamic and are culled too. Measure here: draw-call and batch counters before and after at the 6 spots, plus a picture diff that must be zero. On the PC: frame time in the lanes.",
+  "effort": "M",
+  "risk": "Objects can vanish wrongly through small gaps (fence slats, open cafe door, windows): compare captures at every spawn and along both walk routes. The data goes stale when the scene is regenerated, so it belongs in the build order.",
+  "needs_unity": true,
+  "confidence": 0.8
+ },
+ {
+  "id": "12-4",
+  "severity": 2,
+  "kind": "perf",
+  "title": "1,918 small props and plants have no draw distance: weeds and flower pots are drawn, with sun shadows, up to 1000 m and 150 m away",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Kit.cs:92",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:285",
+   "Assets/FtfLook/Editor/FtfLookAssetBuilder.cs:143"
+  ],
+  "scenario": "Player looks down Prefectural Road 2 -> every pot, hose reel and weed clump under 2 m in the frustum is drawn in the depth, normals and colour passes and in up to 4 shadow cascades, even where it covers one or two pixels -> below a few pixels it should be skipped.",
+  "evidence": "Only cars, street trees, tall weeds and a few other kit pieces have an LODGroup; SetKitLods returns early for the rest and no script sets layerCullDistances. In the evening scene 1,918 renderers under 2 m without an LODGroup carry 6,727 of the town's 15,109 submeshes but only 756k of 4.28 M triangles: 687 weed clumps, 236 flower beds, 203 single pots, 70 bicycles, 64 wheel stops, 54 mailboxes. Offline model of the evening scene (scene YAML + FBX triangle counts; 68 camera views at 1.6 m; static town only, no traffic, trains or player). 'Draw items' = renderer x material x pass before batching, 'M tris' = million triangles in all passes. Expected error about 30 %. No number here comes from a running Unity. Skipping them below 5 pixels (1080p) and dropping their sun shadows beyond 40 m, on top of 12-1 and 12-7: draw items median 28.8k -> 22.1k, worst 69k -> 53k; with 12-3 as well 13.1k / 29k. Sun shadows are the biggest single share today: 12.3k of 26.0k items in the median view, because the sun is only 10-15 degrees high.",
+  "player_effect": "More frames per second in every long view, with no visible change.",
+  "fix": "In the kit placement give every piece without LODs an LODGroup with one level whose cull height equals about 5 pixels at 1080p (0.0045 with lodBias 1; fix 12-2 first, otherwise the distances are three times too short). For shadows beyond 40 m: a second level with the same mesh and shadowCastingMode Off. Measure here: draw-call and shadow-caster counters plus a picture diff at 1080p. On the PC: compare 1440p, where the pixels are smaller, and look for popping.",
+  "effort": "M",
+  "risk": "Popping if the threshold is too high. Thousands of LODGroups cost some CPU culling time (check the main-thread time). A LODGroup needs the static-batched renderers under it, not a new mesh.",
+  "needs_unity": true,
+  "confidence": 0.8
+ },
+ {
+  "id": "12-5",
+  "severity": 2,
+  "kind": "perf",
+  "title": "The town uses 424 materials and nearly five material slots per object, and the repeated props can neither be instanced nor batched well",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwMaterialBuilder.cs:181",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:275",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:284"
+  ],
+  "scenario": "Any street view -> a pot group costs 9-12 draws, a planter 6, a parked car 6, each times depth, normals, colour and up to 4 cascades -> an object of a few hundred triangles should cost one or two.",
+  "evidence": "Evening scene: 3,231 static renderers, 15,109 submeshes, 424 materials. 192 of the materials are a plain colour with no texture and no normal map; they cover 6,692 submeshes and differ in only 55 combinations of gloss, metal and render state. World materials are built with enableInstancing = false; the props are BatchingStatic (which switches instancing off) and lit by light probes (DECISIONS W11), and probe-lit objects with different probe values do not merge in the colour pass. Model at the plaza looking west: 12,732 colour-pass items end up in about 8,200 batches. General rule of thumb, not a measurement: a D3D11 game on a 6-core CPU gets into trouble at 60 fps above roughly 3-5 thousand draw calls. After 12-1 to 12-4 and 12-7 the model still has 13k items median, of which 9k are sun shadows; only fewer submeshes bring that down.",
+  "player_effect": "The processor stops being the brake in the wide views, and 120 fps becomes possible on a good PC.",
+  "fix": "Step 1, S: test on one spot whether kit pieces are cheaper without BatchingStatic and with instancing on (instancing supports per-object light probes; the extra-light pass of the Standard shader does not instance). Step 2, L: in the Blender kit export merge all plain-colour slots of a piece into one slot with a small palette texture (colour, plus metal and gloss), which removes up to about 40 % of all submeshes with the same colours. Start with the pot groups, planters, mailboxes, barrels, wheel stops and sheds. Measure here: draw-call, batch and SetPass counters and a picture diff. On the PC: render-thread time in the F3 overlay of a dev build.",
+  "effort": "L",
+  "risk": "Palette texels must stay point-exact (no mip bleeding), otherwise colours shift. Materials changed at run time (car paint, lamps, signals) must keep their own slot.",
+  "needs_unity": true,
+  "confidence": 0.7
+ },
+ {
+  "id": "12-6",
+  "severity": 3,
+  "kind": "test",
+  "title": "Rendering cost has never been measured: every stored performance run has 0 draw calls, and the owner's script cannot count them in a release build",
+  "files": [
+   "Captures/perf/rail_r7/perf_summary_evening.json",
+   "Captures/perf/tx_evening/perf_summary_evening.json",
+   "Assets/Game/Runtime/Perf/PerfProbe.cs:26",
+   "Tools/game/perf_walk.bat",
+   "HUMAN_TODO.md:58"
+  ],
+  "scenario": "Someone changes the town and runs the perf walk -> the report says 59.9 fps and 0 draw calls, because it ran without graphics -> a change that doubles the drawing cost passes.",
+  "evidence": "All runs under Captures/perf used the 'Null Device' at 640x480 (TL-12). What they do prove: the game code is not the brake. Main thread 1.2-1.5 ms on a 2.1 GHz server core, town-life scripts 0.12-0.17 ms, garbage 2.5-15 bytes per frame; largest single frame 7.8 ms and 72,620 bytes. The walk from Melvin's PC (H26) is still open, and PerfProbe.cs:3 states that draw calls, batches and triangles exist only in development builds. Shadow casters, GPU time and texture memory are not recorded at all.",
+  "player_effect": "Nobody can say today what frame rate the game reaches or whether an update made it slower.",
+  "fix": "1) Add a 'render census': a dev player under Xvfb (software rendering is fine for counting) jumps to about 8 fixed spots x 12 headings and writes draw calls, batches, SetPass calls, triangles, shadow casters and render-texture bytes to a JSON; fail when a spot gets more than 10 % worse than the stored one. 2) Add the shadow-caster counter and FrameTimingManager GPU time to PerfProbe. 3) Give Melvin a development build with a one-minute .bat for the same spots at 1080p and 1440p. Do this before 12-1 to 12-5, it gives the 'before' numbers and checks my model.",
+  "effort": "M",
+  "risk": "None for the game; a development build is a little slower than the release build.",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "12-7",
+  "severity": 3,
+  "kind": "perf",
+  "title": "Flat things on the ground cast sun and lamp shadows: road markings, gratings, ground decals and lots",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:285"
+  ],
+  "scenario": "Any street view -> road markings (91k triangles), ground decals (49k) and lots are drawn again in up to 4 shadow cascades and in every lamp shadow map -> they lie flat on the ground and can throw no visible shadow.",
+  "evidence": "SetStatic sets shadowCastingMode = On for every renderer. Offline model of the evening scene (scene YAML + FBX triangle counts; 68 camera views at 1.6 m; static town only, no traffic, trains or player). 'Draw items' = renderer x material x pass before batching, 'M tris' = million triangles in all passes. Expected error about 30 %. No number here comes from a running Unity. Switching it off for 10 flat chunks (markings, distant markings, decals, gratings, lots, ground base; each is between 0 and 0.33 m high over its whole extent, and that is the slope of the ground) alone: triangles median 15.0 -> 13.3 M, worst 42.6 -> 36.1 M; draw items -1.5 %.",
+  "player_effect": "A small, free gain everywhere.",
+  "fix": "Add a list of flat chunk names to IwWorldConfig and set shadowCastingMode Off for them in SetStatic. No re-bake is needed for the realtime passes; note that the next bake then also ignores them. Measure here: shadow-caster and triangle counters, picture diff.",
+  "effort": "S",
+  "risk": "Kerbs and raised edges do cast small shadows: the road chunks themselves stay On.",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "12-8",
+  "severity": 3,
+  "kind": "perf",
+  "title": "The graphics options hardly reach the expensive parts: 'Low' saves triangles by only 18 percent, and the costly effects cannot be turned off",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:138",
+   "Assets/Game/Runtime/Core/GameSettings.cs:25"
+  ],
+  "scenario": "Player with a weak card picks Low -> shadows end 40 m away and textures get blurry, but the town, the extra depth and normals passes, the ambient occlusion and the anti-aliasing stay -> Low should be clearly faster.",
+  "evidence": "The three levels change shadow resolution, shadow distance (40 / 80 / 150 m) and, on Low, texture size. Offline model of the evening scene (scene YAML + FBX triangle counts; 68 camera views at 1.6 m; static town only, no traffic, trains or player). 'Draw items' = renderer x material x pass before batching, 'M tris' = million triangles in all passes. Expected error about 30 %. No number here comes from a running Unity. High / Medium / Low, median: draw items 26.0k / 22.0k / 15.0k, triangles 15.0 / 13.5 / 12.3 M; worst triangles 42.6 / 36.8 / 26.8 M. Two shadow cascades instead of four would give 22.7k items and 12.8 M on High. Texture size is the wrong lever: the town textures are about 336 MB (estimate) and fit any 6 GB card. High is the default for everybody.",
+  "player_effect": "Someone whose PC struggles has no setting that really helps, except a lower resolution.",
+  "fix": "Low: 2 cascades, lodBias 0.5, prop shadows off, lamp shadows from the bake, anti-aliasing off, ambient occlusion off; keep full textures. Medium: 2 cascades, 80 m. High stays exactly the report's look (section 10.2). GameSettings.cs:25 says AO and bloom always stay on, so switching AO off on Low needs Melvin's yes and a DECISIONS row. Measure here: census per level. On the PC: the three levels at the junction.",
+  "effort": "S",
+  "risk": "Low then looks different from the reference look; that must stay an explicit player choice.",
+  "needs_unity": true,
+  "confidence": 0.75
+ },
+ {
+  "id": "12-9",
+  "severity": 3,
+  "kind": "perf",
+  "title": "Each of the eight parked rental scooters is 16 to 18 separate moving objects with no simpler version for distance",
+  "files": [
+   "Assets/Game/Editor/GameAssembler.Share.cs:221"
+  ],
+  "scenario": "Player walks past a rental port, or merely looks towards one -> the parked scooters are drawn part by part in every pass and cascade -> a parked scooter should be one or two objects.",
+  "evidence": "8 ShareScooter objects in the evening scene. The model has 18 separate parts with 41 material slots and 5,442 triangles (2 parts are the rider's forearms); not static, shadows on, and no LODGroup is made anywhere in Assets/Game/Editor. That is roughly 130-140 objects and 300 draws for eight props, before the passes multiply it; the traffic scooter prefab has 4 renderers. The player's own bike has 16 parts.",
+  "player_effect": "Slightly lower frame rate near the ports.",
+  "fix": "Add a merged 'parked' mesh (1-2 materials) and an LODGroup; show the split version only for the scooter being ridden or within about 5 m. Measure here: draw calls at one port with the ports on and off.",
+  "effort": "S",
+  "risk": "Lamp states and the lock light must still switch on the merged version.",
+  "needs_unity": true,
+  "confidence": 0.7
+ },
+ {
+  "id": "12-10",
+  "severity": 3,
+  "kind": "perf",
+  "title": "The 1.24 GB build stores the whole town once per time of day, uncompressed, and nobody has broken the size down",
+  "files": [
+   "Assets/Game/Editor/GameBuild.cs:70",
+   "ProjectSettings/ProjectSettings.asset:99",
+   "HANDOVER.md:271"
+  ],
+  "scenario": "Player starts the game or changes to another time of day -> a full copy of the town is read from an uncompressed file and collision data for 193 mesh colliders is computed while loading -> loading takes longer than needed.",
+  "evidence": "Static batching writes merged copies of all static geometry into each of the three town scenes: about 6.4 M vertices per scene, of which 3.1 M are repeated kit pieces (weed clumps 467k, parked kei cars 463k). At 50-60 bytes per vertex that is roughly 320-380 MB per scene in memory; this is my estimate, not measured. BuildOptions.None means no LZ4 compression, and bakeCollisionMeshes is 0, so colliders are cooked at load. The size (1.24 GB) was noted on 2026-12-11, before the rail and travel phases. Load times are not recorded anywhere.",
+  "player_effect": "Longer loading and more memory than needed.",
+  "fix": "Build with BuildOptions.CompressWithLz4HC, turn on Prebake Collision Meshes, print the build report's size per asset type into the build log, and log the load time of each scene. If kit pieces move to instancing (12-5) about half of the merged geometry goes away. Measure here: build size and the BuildReport. On the PC: loading time of evening, night and a station.",
+  "effort": "S",
+  "risk": "LZ4HC makes the build itself slower; the zip will shrink less, because the content is already compressed.",
+  "needs_unity": true,
+  "confidence": 0.65
+ },
+ {
+  "id": "12-11",
+  "severity": 3,
+  "kind": "perf",
+  "title": "Evening and night use eleven reflection probes with strength zero, which cost texture reads and split batches for no visible effect",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Lighting.cs:171",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:118"
+  ],
+  "scenario": "Evening or night street -> every kit and house renderer blends between two probe pictures that are multiplied by zero -> the street should use no probes at these times.",
+  "evidence": "Decision W27 sets the reflection strength to 0 for evening and night. In both scene files 11 probes have m_IntensityMultiplier 0 and m_ReflectionIntensity is 0; the 3 cafe probes have 1, and the day scene uses 0.5. The kit instances keep the default 'blend probes' (no override in the scene). Renderers that fall under different probes cannot share a batch. How many batches this splits is not measured.",
+  "player_effect": "A small gain at evening and night with an identical picture.",
+  "fix": "Do not create the street probes when ts.reflectionIntensity is 0, and set reflectionProbeUsage Off on outdoor renderers in those scenes. Measure here: batch counter before and after; the picture diff must be zero.",
+  "effort": "S",
+  "risk": "Glass and car paint near the cafe may pick up a cafe probe: limit the change to outdoor renderers.",
+  "needs_unity": true,
+  "confidence": 0.65
+ },
+ {
+  "id": "12-12",
+  "severity": 4,
+  "kind": "perf",
+  "title": "Idea: choose the graphics level on the first start from the graphics card, and show the frame rate in the options",
+  "files": [
+   "Assets/Game/Runtime/Core/GameSettings.cs:25",
+   "Assets/Game/Runtime/Perf/PerfOverlay.cs:30"
+  ],
+  "scenario": "First start on a laptop with integrated graphics -> the game starts on High at the screen's full resolution -> it could start on Low and say so.",
+  "evidence": "quality = 2 and 'Native' resolution are fixed defaults. The overlay with the frame rate opens only in development builds (F3 is behind GAME_DEV / DEVELOPMENT_BUILD).",
+  "player_effect": "People with weaker PCs get a playable first impression.",
+  "fix": "On the first boot only: SystemInfo.graphicsMemorySize and the graphics device type pick Low, Medium or High; add an option 'Show frame rate'. Worth doing only once the levels really differ (12-8).",
+  "effort": "S",
+  "risk": "A wrong guess; the player can change it at any time.",
+  "needs_unity": true,
+  "confidence": 0.6
+ }
+]

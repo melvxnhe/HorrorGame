@@ -1,0 +1,301 @@
+[
+ {
+  "id": "07-1",
+  "severity": 2,
+  "kind": "bug",
+  "title": "New Game starts the player in the middle of the westbound lane of Route 122; cars stop and honk within half a minute",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Runtime.cs:73",
+   "Assets/Iwatsuki/Layout/iwatsuki_layout.json (spawns, id origin)",
+   "Assets/Iwatsuki/Layout/iwatsuki_lanes.json (connector c036)"
+  ],
+  "scenario": "New Game, evening 18:40. The player stands at (0, 0.05, 0), the Street View spot, and reads the phone or looks around for half a minute without moving.",
+  "evidence": "Lane graph: connector c036 (westbound, e19_r122_bc to e17_r122_bc) passes 0.24 m from (0,0). Offline run of the real IwTrafficSim plus the real spawn code, 8 seeds, player standing still, start fill off as in the game: in 7 of 8 seeds the first car stops for the player after 17-26 s, the first horn comes at 21-31 s, 12-13 horns in 150 s, 5-13 vehicles stand behind the player after 90 s (8th seed: first car at 109 s).",
+  "player_effect": "The first thing the game does is honk at the player and build a traffic jam behind them. It reads as a mistake in the first minute.",
+  "fix": "Add an own layout spawn 'start' on the south pavement (about (0, -3.3), check the kerb) and use it for the Player object and New Game. Keep 'origin' for the reference captures. Add a check to GameplayTests: the start position is at least 1.5 m outside every lane and connector.",
+  "effort": "S",
+  "risk": "Captures and tests that expect the player at the origin (walk set, café distances) must keep using the 'origin' spawn by name.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "07-2",
+  "severity": 2,
+  "kind": "bug",
+  "title": "All westbound traffic ends as a standing queue at the closed level crossing; whoever looks at it collects the whole town's cars there (TL-31 only fixed this out of sight)",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:317-321",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:867",
+   "Assets/Iwatsuki/Layout/iwatsuki_lanes.json (e17_r122_bc has one way on, c005 into e23_rail_road_fc)",
+   "DECISIONS.md:436"
+  ],
+  "scenario": "18:40. Walk from the P1 lights up the rail road to the level crossing (where HUMAN_TODO H30 sends the tester to watch the trains) and look back along the road.",
+  "evidence": "At P1 the west and south arms are closed, so every westbound car turns into the rail road, stops 1.6 m before the closure and is only removed when it is out of view or hidden AND more than 25 m away. Real sim code, 6 seeds, Medium: 4.7 cars stand in the lane when the player arrives; looking along the road there are 9.3 after 1 min, 14.5 after 2.5 min and 18 of the 22 cars in town after 3.5 min. Standing there for 8 min: 19-21 of 22, one car stood 569 s. At 21:30 all 9 of 9. Looking the other way it stays at 5-6. DECISIONS TL-31 calls these queues fixed.",
+  "player_effect": "A line of cars waits for ever with its lights on in front of works barriers, and Route 122 is empty meanwhile. It is the same queue that TL-31 names as the cause of Melvin's 'I can't see the cars'.",
+  "fix": "Give the flow an end the player can believe: (a) let kei cars, hatchbacks and two-wheelers turn round before the barrier (three-point turn from e23_rail_road_fc to e23_rail_road_bc), and (b) count vehicles on the closed lane and, from 2 on, make westbound cars finish at the Route 122 car parks (raise the lot chance on e19_r122_bc / e21_r122_bc). The alternative, opening Route 122 west of P1 as an exit out of sight, changes the closures Melvin chose to keep (H27, TL-14): ask him.",
+  "effort": "M",
+  "risk": "Fewer cars reach the rail road, which is already quiet (finding 07-14). Rides and the taxi route over the same lanes: run IwTrafficTests and IwTransitTests.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "07-3",
+  "severity": 2,
+  "kind": "visual",
+  "title": "Cars at the closed crossing vanish in plain view: the 'hidden' test is one single ray, and a pole or sign in front of it is enough",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:289-294",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:319"
+  ],
+  "scenario": "18:40, walk up the rail road on the pavement and look ahead. A lamp pole passes between the camera and the middle of a car that waits at the crossing 60 m ahead. In that frame the car is gone.",
+  "evidence": "Hidden() is one Physics.Linecast from the camera to the car's centre; the mask leaves out only the Vehicle and Ignore Raycast layers. Poles (Streets_Poles gets a MeshCollider), signs, hedges, even the invisible boundary walls block it, and one frame is enough. Real despawn code with the layout's 400 poles and signs as blockers, 8 seeds: 15 cars removed with their front or rear openly in view in 12.9 min of walking (1.2 per min, about 2 per walk up the road), mean distance 60 m; at 21:30 12 (0.9 per min). With buildings as the only blockers: 0.",
+  "player_effect": "Standing cars pop out of existence straight ahead on the way to the crossing.",
+  "fix": "Remove only when three rays (front, centre, rear bumper) are all blocked for 0.5 s in a row. Skip the objects under Boundaries. Best together with 07-2.",
+  "effort": "S",
+  "risk": "Queues clear more slowly, so do 07-2 first or in the same change.",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "07-4",
+  "severity": 2,
+  "kind": "design",
+  "title": "No normal-size car, minivan or taxi ever drives east on Route 122 or Prefectural Road 2",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:238",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:359",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:528"
+  ],
+  "scenario": "Stand on Route 122 for 15 minutes and look at the eastbound lane.",
+  "evidence": "The only exit in the east (bd_east) is kei-only, so all eastbound lanes count as car traps and BadStart forbids full-size cars there (TL-31). Counted over 60 sim minutes (4 seeds, 18:40), kei / minivan / hatchback / taxi: eastbound connector c046 133 / 0 / 0 / 0, c027 171 / 0 / 0 / 0; westbound c060 88 / 66 / 66 / 16.",
+  "player_effect": "One side of the main road has only tiny cars, bicycles and scooters, the other side has everything. Free taxis to hail pass on the westbound side only (a called taxi is planned separately).",
+  "fix": "The eastbound lanes have car parks (portals on e19_r122_fc, e21_r122_fc, e14_pref2_fc). Allow full-size spawns on a trap lane when a car park lies ahead, and set parkS to it at spawn, so the car always finishes there. BadStart returns false only when such a lot is found.",
+  "effort": "M",
+  "risk": "A car whose lot is in view must drive on or park visibly; without a parking animation it still needs the unseen test. Check that no full-size car reaches the kei-only lanes (soak test).",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "07-5",
+  "severity": 2,
+  "kind": "design",
+  "title": "The town's clock and its light drift apart for good: traffic, headlights, cicadas and trains follow the clock, the light, the sky and the café do not",
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwTimeOfDay.cs (Apply once in Awake)",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:208-220",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:446",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142",
+   "Assets/Game/Runtime/Rail/RideController.cs:263",
+   "DECISIONS.md:466 (R-23)"
+  ],
+  "scenario": "Play past 19:20, or skip time on station benches. Extreme case: after the last train the bench at 東岩槻 jumps the clock to the first train (after 05:10); ride back, and the town is loaded with the light it had before (townTime).",
+  "evidence": "In the evening scene it is still 18:40 dusk at 20:00, 00:30 and 05:30. At 05:20 every car has its headlights off (off from 05:00 + 0-15 min) under a dark sky, the cicadas have been singing since 04:20, sunrise was about 05:00. The café is lit with its doors open at midnight while its door says 7:00-21:00. The day scene starts at 10:00 with sunlight made for 15:30 (W33). R-23 names the gap only as a reason to defer it for the station. Reviewers 01 (01-4) and 13 (13-2) report the same root cause.",
+  "player_effect": "After about 40 minutes of play the picture and the clock on the phone tell different times; after a missed last train the morning is dark and the cars drive without lights.",
+  "fix": "Pick the scene by the clock at every load (evening up to about 19:20, night to 04:50, then day) in GameScenes.Town / Station, so loads, train rides and taxis arrive in the right light. For a player who stays outdoors past 19:20, either swap behind the next fade (café door, phone sleep, ride) or let the clock rest at the scene's last minute until a story step moves it: Melvin's choice. Start the day scene at 15:30, or re-bake for 10:00.",
+  "effort": "M",
+  "risk": "A scene change while walking is a load. Saves hold the scene key, so old saves need a rule. Night scene locks the café.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "07-6",
+  "severity": 3,
+  "kind": "visual",
+  "title": "At both signal junctions the stop lines are painted on the wrong half of the road",
+  "files": [
+   "Tools/world/layout/build_layout.py:1127",
+   "Tools/world/blender/streets_world.py:1234",
+   "Captures/world/unity/Iwatsuki_Day/walk/Iwatsuki_Day_day_WalkingLit_walk_003_960x540.png"
+  ],
+  "scenario": "Walk west on Route 122 to the P1 lights and look at the road in front of the zebra.",
+  "evidence": "The line is placed at rn * (-hw/2), but the comment and the signal arm four lines below use +rn for the approach lane. Layout values against the lane graph: Route 122 at P1 painted at (-26.0, 10.0), cars stop at (-27.0, 5.4), road centre z 7.6; same at the rail road and at P7. The day capture shows it: the white bar is on the right, in the lane that leaves the junction, and the approach lane has none.",
+  "player_effect": "Cars stop at nothing, and the bar lies in the oncoming lane. Anyone who knows left-hand traffic sees it.",
+  "fix": "Use rn * (+hw/2), rebuild the layout and Streets_Markings, then run build_lanes.py and compare: has_stop_marking and _setback read the same marks.",
+  "effort": "M",
+  "risk": "The marking mesh is lightmapped: it needs a re-bake or a patch of that mesh only. Lane ends could move by centimetres.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "07-7",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Three of the ten place beats sit in houses behind the street; the shutter can never be heard from any street",
+  "files": [
+   "Tools/town_life/place_beats.py:11",
+   "Assets/Iwatsuki/Audio/Beats/beats.json (shutter_down, neighbours_wall, kitchen_window)"
+  ],
+  "scenario": "Walk every road and pavement of the town between 19:00 and 21:30 and listen for the shutter.",
+  "evidence": "The tool joins walk_route and walk_route_2 into one line, so the straight jump between them, from (19, 59) to (236, -45) through the blocks, counts as a walking route. shutter_down lies 3 m from that jump and 50 m from the real routes. The nearest point of the walk graph is 44 m from its zone (start radius 18 m) and 41 m from the sound (range 30 m). neighbours_wall and kitchen_window sound 18 m behind the row of houses instead of about 5 m from the road. In 40 simulated one-hour walks the shutter played 0 times.",
+  "player_effect": "The shop shutter Melvin picked from the list never plays; the neighbours and the kitchen are faint sounds behind other buildings.",
+  "fix": "Measure the distance to the two routes separately (no segment between them), rebuild beats.json, and add a test: every zone overlaps the walk graph and the emitter is within 12 m of it.",
+  "effort": "S",
+  "risk": "Other beats move too, because the picks depend on each other; the H28 listening list changes.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "07-8",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The street is empty after New Game and after a load, and the main menu picture never has a car",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:163",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:307",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:329",
+   "Assets/Game/Runtime/Core/GameRoot.cs:101"
+  ],
+  "scenario": "Start the game, spend 10 s in the menu, press New Game and look along Route 122.",
+  "evidence": "Fast filling runs for 3 s after Awake, but in Boot, Menu and Loading Suppressed is true and Target = ActiveCount, so nothing spawns. When play starts, the 3 s are over and one car at most is tried every 0.4 s. Sim at the café, 18:40: 6.5 cars after 5 s against 18.9 with the fill, first moving car in view after 13.7 s against 8.0 s; at the museum 21.1 s against 3.4 s. The menu backdrop shows Route 122 without traffic at any time.",
+  "player_effect": "The first look at the town, and every loaded save, shows a dead street for 15-20 s.",
+  "fix": "Start the 3 s window when Suppressed goes from true to false after a load, and place the first cars before the fade-in. For the menu: allow traffic at Low density in Menu mode with the menu camera as viewer (sound muted).",
+  "effort": "S",
+  "risk": "A fill at the moment play starts must keep the unseen test. The menu frame rate should be checked on Melvin's PC.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "07-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Place beats block themselves: an entry during a pause is used up, and the same kind of beat can never play twice in a row, however long ago it was",
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs:203",
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs:215"
+  ],
+  "scenario": "New Game. The flat with the TV talk show is 23 m from the start. Its zone (26 m) is entered during the loading screen, when beats are off, so the TV stays silent until the player leaves the circle and comes back.",
+  "evidence": "wasInside is set even when quiet, gap, cooldown or voice cap stopped the beat (also seen by reviewer 11, 11-13). The plan asks for 'never two of the same category in a row', but the rule has no time limit: after the TV has played, no TV beat may start until a different kind has played somewhere else, even an hour later. 40 simulated one-hour evening walks: 13.9 beats per hour played, 5.3 entries lost to the pause and 12.2 to the category rule.",
+  "player_effect": "Houses next to the start stay silent for no visible reason; people who stay in one area hear a beat once and never again.",
+  "fix": "Keep the zone 'armed' until its beat has played or the player has left: test inside && !doneThisVisit instead of the entry edge. Let the category rule expire after 120 s. Forget all zones when Suppressed ends.",
+  "effort": "S",
+  "risk": "More beats per hour; keep the 20-40 s pause so that they do not pile up. IwBeatTests expects the entry edge.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "07-10",
+  "severity": 3,
+  "kind": "design",
+  "title": "After 23:30 only two of the ten beats can play, and nine of ten have a single recording",
+  "files": [
+   "Assets/Iwatsuki/Audio/Beats/beats.json"
+  ],
+  "scenario": "Walk the town for an hour from 23:30 (night scene, or a long evening).",
+  "evidence": "Windows end at 20:45-23:30 for all but tv_talk (to 01:00) and furin_eave. Simulated: 3.9 beats per hour, only those two. Day scene from 10:00: 3.4 per hour, first after 14 min. Only bike_bell has more than one take, so the least-recently-used choice of TL-27 has nothing to choose from; the wind chime repeats the same clip about 3 times per hour in the evening.",
+  "player_effect": "The night, the part where small sounds count most in a horror game, is the emptiest.",
+  "fix": "Add 3-4 night beats and 2 more takes for chime, TV and dog in the beat list (sources and levels as in TL-11). Which sounds: question for Melvin, together with H28.",
+  "effort": "M",
+  "risk": "New clips need licences, CREDITS rows and a listening pass.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "07-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "One car that wants to turn right into the narrow lane_a holds up all eastbound traffic for up to two minutes",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:967",
+   "Assets/Iwatsuki/Layout/iwatsuki_lanes.json (e19_r122_fc)"
+  ],
+  "scenario": "Stand at (100, -23) on Route 122 at 18:40 and watch the eastbound lane.",
+  "evidence": "lane_a is one shared lane for both directions. The turning car waits on the main road until the lane is free of oncoming cars, and nothing behind can pass. 4 x 15 min: 62 stops of more than 30 s on e19_r122_fc, 18 of more than 60 s, longest 116 s. The 3-minute limit in the busy-town test does not catch it.",
+  "player_effect": "Five or six cars stand in the middle of a clear road without a visible reason.",
+  "fix": "After 10 s of waiting for a shared lane let the car choose another way (straight on), or give the car on the main road the next turn before the lane's own queue.",
+  "effort": "S",
+  "risk": "Fewer cars in lane_a, which is already quiet.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "07-12",
+  "severity": 3,
+  "kind": "visual",
+  "title": "Cars twitch by up to 5 degrees when they come out of a turn",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:1085-1094"
+  ],
+  "scenario": "Watch a car turn at a junction from close by.",
+  "evidence": "PathPoint extends the new lane straight back for the rear axle instead of following the connector the car just left. When the centre crosses onto the lane, the rear axle jumps sideways in one frame. 509 jumps of more than 1.5 degrees in 60 sim minutes, the largest 5.2 degrees (c044 to e20_r122_fc, c032 to e19_r122_fc).",
+  "player_effect": "A small snap of the whole body at the end of a turn, clear within about 15 m.",
+  "fix": "Store the previous segment in Veh and evaluate s < 0 on it (length + s). Reset it at spawn and JumpToStop.",
+  "effort": "S",
+  "risk": "Pinned rides use the same pose: the camera in a car ride gets smoother, but run the ride tests.",
+  "needs_unity": false,
+  "confidence": 0.92
+ },
+ {
+  "id": "07-13",
+  "severity": 3,
+  "kind": "test",
+  "title": "No test runs the real spawn and removal code with a viewer, and the busy-town test removes waiting cars at once",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwTrafficTests.cs:442",
+   "Assets/Iwatsuki/Editor/IwTrafficTests.cs:464",
+   "Assets/Iwatsuki/Editor/IwBeatTests.cs:36"
+  ],
+  "scenario": "Change the despawn rule or a closure; all 31 traffic checks still pass while the queue of 07-2 and the pops of 07-3 are there.",
+  "evidence": "BusyTown deletes every vehicle with wantsDespawn in the next step ('nobody watches') and does not count time at a dead end as waiting. Manage() is called only by one check about pinned ride cars, with the view 7 km away and no camera. The beat test checks only that the emitter lies inside its own zone.",
+  "player_effect": "The two playtest complaints about traffic could not be found by the tests and would come back unnoticed.",
+  "fix": "Add an edit-mode soak with a scripted camera on three routes: at most 3 cars standing at a closure, no removal or spawn with any bumper in view, moving cars seen per minute above a floor, both directions carry every car type. Add 'beat zone reachable from the walk graph' and 'start position not in a lane'.",
+  "effort": "M",
+  "risk": "Edit-mode physics needs Physics.SyncTransforms before the rays; keep the run under a minute.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "07-14",
+  "severity": 4,
+  "kind": "design",
+  "title": "The rail road and lane_a are empty about three quarters of the time",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:33-34",
+   "Assets/Iwatsuki/Layout/iwatsuki_lanes.json"
+  ],
+  "scenario": "18:40, walk the rail road or lane_a at normal speed.",
+  "evidence": "Real sim, Medium, 4-6 seeds: nothing moving in view for 77 % of the walk (rail road) and 79 % (lane_a), longest gap 65-79 s, 3 moving vehicles seen per minute. Route 122 westward: 6 %, 7.3 per minute; Prefectural Road 2: 46 %, 6.2 per minute. At 23:30 the rail road is empty 88 % of the time. 34-48 % of the active vehicles stand at lights or in the closed lane.",
+  "player_effect": "The main road feels alive, the side streets do not.",
+  "fix": "Do not count vehicles on the closed lane toward the target, and give bicycles and scooters a higher weight on lane_a and the rail road. A few walkers (idle passers-by) would do more than more cars: question for Melvin.",
+  "effort": "M",
+  "risk": "More vehicles cost frame time; today all town life together is about 0.13-0.16 ms.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "07-15",
+  "severity": 4,
+  "kind": "design",
+  "title": "The temple bell and the 17:00 chime never ring in a normal game",
+  "files": [
+   "Assets/Iwatsuki/Audio/Town/town_sound.json",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:291"
+  ],
+  "scenario": "New Game at 18:40 and play for an hour.",
+  "evidence": "Bell 06:00 / 12:00 / 18:00, chime 17:00: all are past at 18:40, the next is 11 h away in real time. The last cicada fades out by about 19:20. HANDOVER lists it as a known limit. In the first hour the clock brings 16 trains (8 each way, bell 40 s each) and no bus (last one 18:18).",
+  "player_effect": "The two sounds that place the town in Iwatsuki, one of them chosen by Melvin (H24), are never heard.",
+  "fix": "Question for Melvin: start the evening a few minutes before 18:00 (the bell at 18:00 as the opening; the light is made for 18:40), or let a story step ring one of them. No new sound is needed.",
+  "effort": "S",
+  "risk": "An earlier start also moves the café, bus and message times.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "07-16",
+  "severity": 3,
+  "kind": "doc",
+  "title": "The playtest list asks Melvin to stand on the track, but the player cannot get there",
+  "files": [
+   "HUMAN_TODO.md:62",
+   "Design/TownLife/PLAYTEST.md (step 'Stand on the track beyond the crossing')",
+   "Assets/Iwatsuki/Layout/iwatsuki_layout.json (bnd_core)"
+  ],
+  "scenario": "Follow H30: go to the P6 crossing and step onto the track to see the train brake.",
+  "evidence": "The invisible wall bnd_core runs 5.5 m before the centre of the line, the near track is 1.9 m from it. No car uses the crossing either (TL-14). So the emergency stop, horn and restart of TL-21 / TL-24 can never happen in the town scenes without the console's fly mode.",
+  "player_effect": "Melvin tests something that cannot work and reports a bug, or loses time.",
+  "fix": "Change H30 and PLAYTEST: use 'fly' in a development build, or drop the step.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.85
+ }
+]

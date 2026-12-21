@@ -1,0 +1,408 @@
+[
+ {
+  "id": "13-1",
+  "severity": 1,
+  "kind": "design",
+  "title": "The community bus can never be ridden in the release build: every new game starts 22 minutes after the last bus, on a Friday, and the clock runs in real time",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:288-291",
+   "Assets/Game/Runtime/Menu/MenuController.cs:841",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:128",
+   "Assets/Game/Runtime/Phone/MapApp.cs:370-383",
+   "Assets/Iwatsuki/Layout/iwatsuki_buses.json",
+   "HANDOVER.md:595",
+   "DECISIONS.md TX-22",
+   "HUMAN_TODO.md:76"
+  ],
+  "scenario": "New Game -> evening town, Fri 15 Aug 18:40 (NewGame) -> walk to either bus stop -> the last departures were 18:17 / 17:46 (museum) and 18:18 / 17:45 (Honcho 3-chome), service is weekdays only, so the next bus is Mon 18 Aug 07:55. The clock runs one game minute per real minute, so that is about 61 real hours of play. The only clock skip is the platform bench (one train at a time): a simulation over the timetable needs about 350 bench waits. The dev console (`bus next`) is not in the release build. Expected: the finished bus ride can be used at least once in a normal game.",
+  "evidence": "Code trace plus Python on the two timetables (354 waits on track 1, 349 on tracks 2/3 from Fri 18:45 to Mon 07:50). HANDOVER.md:595 itself says 18:40 is after the last bus; TX-22 calls the console command 'playtest help' for this reason. BUILD_PROMPT 10 only wanted the poles to say that the last bus has left; the full ride was built afterwards. H44 offers the release build for the bus test, where the test cannot be done.",
+  "player_effect": "The bus, its stops, seats, fare and sounds do not exist for a player.",
+  "fix": "Melvin decides one of: (a) start the evening earlier, for example 17:20 (then the 17:45 and 18:17 buses and the 18:00 bell are still to come); (b) make the day town reachable (13-2), start 10:00, weekday; (c) a proper 'wait here' at the bus poles that jumps to the next bus, like BenchWait, including the next service day. (a) is one number in NewGame plus the texts that quote 18:40. Correct H44: the bus test needs the dev build.",
+  "effort": "S",
+  "risk": "(a) changes the clock seen in saves, message times and the first train; lighting is baked for dusk and sunset is 18:31, so a start before about 17:00 would look wrong.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "13-2",
+  "severity": 2,
+  "kind": "design",
+  "title": "The night town and the day town, and everything that only happens there, cannot be reached in the release build, and the light never follows the clock",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs:841",
+   "Assets/Game/Runtime/Core/GameRoot.cs:90",
+   "Assets/Iwatsuki/Scripts/IwSceneKeys.cs:48-69",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs:38-39",
+   "Assets/Game/Runtime/Rail/StationEdge.cs:29",
+   "Assets/Game/Content/rides.json:8,25",
+   "DECISIONS.md:466 (R-23)",
+   "Design/TownLife/PLAYTEST.md:72"
+  ],
+  "scenario": "New Game always loads 'evening'. Every other scene change goes to the time of the scene the player came from (GameScenes.Town(townTime)). Key N is suppressed (GameRoot.Awake) and the console is dev only. So a player can play 10 hours, or skip on the platform bench past the last train to about 05:00, and still stands in the same dusk with evening windows, shops and people. Never seen: Iwatsuki_Night, Iwatsuki_Day, the three night rail scenes, the 23:30 start, the day traffic mix, morning bell and noon chime. Both car lifts (rides.json) are 'enabled': false, so the whole car-passenger phase is console only too.",
+  "evidence": "grep over every LoadScene / RailTravel.Go caller; rides.json. R-23 declined switching the station with the argument that the town does not switch either; nobody wrote down that this leaves two of three baked towns out of the game. The TownLife playtest tells Melvin to 'load the night scene from the menu', which does not exist.",
+  "player_effect": "Two of the three towns and all car lifts are missing from the game; after a skip to morning it is still evening outside.",
+  "fix": "Smallest step: on every scene change that already fades (station edge, taxi from the station, bench skip, load) pick the town / station variant from clockMinutes (evening until about 19:15, night until about 04:45, then day), instead of the stored townTime. The stations have no day variant: RailTime() already maps day to evening. For a new game offer the start time (13-1). For the car lifts: Melvin decides when they are offered; until then say in HANDOVER that they are off. Fix PLAYTEST.md line 72.",
+  "effort": "M",
+  "risk": "Saves store the scene key; a load must keep the saved scene. Town and station variant must switch together. Memory is unchanged (one town at a time).",
+  "needs_unity": true,
+  "confidence": 0.92
+ },
+ {
+  "id": "13-3",
+  "severity": 2,
+  "kind": "bug",
+  "title": "Sitting on a platform bench, any click in the phone or E in the pockets also starts 'wait for the next train' and jumps the clock",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:65-78",
+   "Assets/Game/Runtime/Core/GameRoot.cs:58-62",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:316",
+   "Assets/Game/Resources/GameControls.inputactions",
+   "Assets/Game/Runtime/Interaction/PocketsView.cs:138",
+   "Assets/Game/Runtime/Rail/TrainSeat.cs:42-54"
+  ],
+  "scenario": "Sit on a bench at Iwatsuki station -> Tab, look at the map or messages while waiting (the most natural moment for it) -> click an app or a thread. BenchWait.Update only checks r.Live, and the phone does not change the game mode. Interact is bound to E, left mouse and pad A; PhoneSelect to left mouse, Enter and pad A, and all maps are enabled together. So the click opens the thread AND runs Wait(): fade to black, the clock jumps to the next train; after the last train it jumps to the next morning. The same for E on a row of the pockets list. W / S in the pockets list stands the player up behind the list (bench and train seat), because the Move check has no gate either. Pad A on 'Resume' in the pause menu does it as well (no InputConsumedThisFrame check, which Interactor.cs:120 has for exactly this case).",
+  "evidence": "Code read line by line: PhoneAllowed has no sitting state, the Interactor is disabled while seated so nothing else swallows the press, GameHud hides the prompt in Use but the press still counts. No test opens the phone or the pockets while seated.",
+  "player_effect": "Tapping a message on the platform makes the screen go black and hours disappear.",
+  "fix": "In BenchWait.Update and TrainSeat.Update return early unless GameRoot.InteractAllowed is true and GameRoot.InputConsumedThisFrame is false, and clear the prompt in that case. Keep the crouch keep-alive line above the check. Add a test: seated + phone InHand / Use / pockets, press Interact and Move, clock and seat unchanged.",
+  "effort": "S",
+  "risk": "None known; InteractAllowed is false while Riding, which never overlaps with a bench.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "13-4",
+  "severity": 2,
+  "kind": "bug",
+  "title": "In the stations and on the train the phone map treats station coordinates as town coordinates and shows the player somewhere in town",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:233-261",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:505-519",
+   "Assets/Game/Resources/place_triggers.json:39-47",
+   "Assets/Game/Content/places.json:86-97",
+   "Assets/Game/Runtime/Core/GameScenes.cs"
+  ],
+  "scenario": "Walk into Iwatsuki station (spawn (0,-76) in station space) -> Tab -> map: the dot stands on the town street beside Tomoshibi Mart, 21 m away, and the shop is marked as discovered (30 m). Walk straight on to the station stairs (x = 0, past z = -57.5): the player passes 10.8 m from the trigger centre, radius 12 m, so place:konbini fires and visited.konbini is stored although the player never was there. On the train the dot stands still on the town spawn (0,0). At Higashi-Iwatsuki the north spawn (26,47) is about 34 m from 'Home'. A route started there is computed from the wrong place.",
+  "evidence": "PlayerPose returns the raw transform position; there is no scene check in Phone/ (grep IsTown, SceneKey). MapApp is in all six rail scenes (scene YAML). Distances computed from places.json, place_triggers.json and the scene spawns. No message uses the place beats yet, so today the visible part is the wrong map; the wrong flags are already written to the save.",
+  "player_effect": "The map says you are standing next to the convenience store while you are on a train platform.",
+  "fix": "Add one check GameScenes.IsTown(SceneKey): outside the town PlayerPose returns false for the map (plain page, for example only the station name, no dot, no route), Discover and PlaceHooks.Tick do nothing, a running route pauses. Existing saves: nothing to repair, flags have no reader yet.",
+  "effort": "S",
+  "risk": "The map page must handle 'no position' (PlayerPose false already exists as a path).",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "13-5",
+  "severity": 2,
+  "kind": "design",
+  "title": "The station and the whole train ride are hidden: the way in is a side gap round a building-site fence, and the phone tells the player there is no way",
+  "files": [
+   "Assets/Game/Content/places.json:34-45",
+   "Assets/Game/Runtime/Phone/MapApp.cs:432",
+   "Assets/Game/Editor/Rail/GameAssembler.Rail.cs:19,144-157",
+   "Tools/world/layout/build_layout.py:1404",
+   "DECISIONS.md:466 (R-23), 560 (TX-19)"
+  ],
+  "scenario": "New player opens the map, taps Iwatsuki Station -> 'No walking route: road works'. The street south of the spawn ends at a 3 m hoarding ((-44,-40) to (-32,-40)). The real way is a gap of about 3.6 m at the west end between fence and house, then 25 m on to an invisible trigger at (-58.4,-64). No sign in town, no marker, no prompt. The taxi's destination list has no station either. Expected: the largest feature after the town, 1.1 minutes from the start, can be found.",
+  "evidence": "Flood fill on the layout data with the player radius shows the gap is passable; 101 m walk from the spawn. places.json still carries the note from before phase R ('outside the playable core'). TX-19 left the station out of the taxi list 'until a station scene exists'; it exists now and the decision was not carried on. R-23 deferred a sign on the plaza, not one in town.",
+  "player_effect": "Most players will never find the train, because the game says the road is closed.",
+  "fix": "places.json: set the station's route target to the edge (-58.4,-64), routable true, drop the 'road works' note, add the walk-graph edge through the gap. Add a Japanese in-world sign at the fence (a detour board is normal at Japanese road works) pointing to the gap. Allow the station as a taxi destination (kerb spot near the fence).",
+  "effort": "M",
+  "risk": "The walk graph is generated (Tools/game/map); a new prop needs a town re-bake or a dynamic object. The taxi needs a legal kerb spot.",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "13-6",
+  "severity": 2,
+  "kind": "design",
+  "title": "The game never tells a new player a single control or what to do first",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Menu/MenuBuilder.cs:379",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:598-612",
+   "Assets/Game/Runtime/Interaction/SavePoint.cs:12",
+   "Assets/Game/Runtime/Core/GameRoot.cs:61"
+  ],
+  "scenario": "First launch: notice, brightness, subtitles, sound. New Game: a dark shuttered garage and an empty street, no text. The player is not told W A S D, Shift, C, Tab (phone), hold right mouse (use the phone), I (pockets), F, M, 1-4. The first message banner after a few seconds shows no key either. The pause menu has Resume, Options, Load, Title, Quit; the key list is only in Options > Controls. The café, where every door, drawer, switch and pickup of the town is, is 252 m (2.8 minutes at walking speed) away and nothing says to go there except the phone the player was not told about. The only manual save point is a bench in the café's staff room with the prompt 'Rest', which does not say that it saves. With the phone in the hand E does nothing on doors, without a word.",
+  "evidence": "Read MenuTexts, MenuBuilder, PhoneController; scene YAML of Iwatsuki_Evening (all interactables except bike, scooters and taxis are in the café, one SavePoint); capture spawn_origin. grep for onboarding / tutorial / hint in DECISIONS, HANDOVER and the plans: nothing, so it was never decided against. Not story: this is controls and signposting only.",
+  "player_effect": "A new player stands in a dark street and does not know that there is a phone, or where to go.",
+  "fix": "One small hint system on the existing prompt line: 'W A S D  Walk' until the player has moved 3 m, 'Tab  Phone' with the first message banner until the phone was up once, 'Hold RMB  Use the phone' the first time it is in the hand, 'I  Pockets' after the first pickup. Each once per save, off with the existing 'Interaction prompts' option, keys via GameInput.KeyLabel. Add 'Controls' to the pause menu. Name the save bench 'Rest and save'.",
+  "effort": "M",
+  "risk": "Hints must not appear in captures and tests (flag). The wording is Melvin's taste.",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "13-7",
+  "severity": 2,
+  "kind": "bug",
+  "title": "A player who runs out of money at Higashi-Iwatsuki cannot leave it any more",
+  "files": [
+   "Assets/Game/Runtime/Rail/IcCard.cs:4",
+   "Assets/Game/Runtime/Rail/FareMachine.cs:41",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs:35",
+   "Assets/Game/Runtime/Rail/StaffWindow.cs:51",
+   "Assets/Game/Editor/Rail/GameAssembler.Rail.cs:144",
+   "DECISIONS.md:466 (R-23)"
+  ],
+  "scenario": "Start money 1,240 on the card, 3,000 cash. Ride out and take the taxi home twice (2 x 157 + 2 x 1,300), then five single rides (out, back, out, back, out): the player is at Higashi with 141 on the card and 400 in cash. Gate: refuses below 157. Charging machine: only 1,000-yen steps, refuses. Taxi: 1,300, refuses. Staff window on the free side: 'Touch your card at the gate to go in.' The exits of Higashi lead nowhere. There is no income. Only an older save helps; the autosaves may already be at Higashi.",
+  "evidence": "Simulated with the numbers in RailSave, IcCard, FareMachine and TaxiStand. R-23 says the money dead end 'cannot happen with the R-2 money'; that is true for the paid side it talks about, not for the free side. Without taxis it takes 27 rides. Rated 2, not 1, because it needs at least 7 trips.",
+  "player_effect": "After several trips the player can be stuck for good at the second station.",
+  "fix": "In StaffWindow, free side: when card < 157 and cash < 1,000, the staff let the player in and the fare stays open (settled later), or the machine accepts smaller steps (100 / 500 yen) plus a free last way home. Test: from every reachable money state at Higashi there is one way out.",
+  "effort": "S",
+  "risk": "None for normal play. If Melvin sets real money later (R-2), this safety net should stay.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "13-8",
+  "severity": 3,
+  "kind": "bug",
+  "title": "At two of the four bus poles the bus stops, opens its doors and does not let the player on, without a word; the map leads exactly to one of them",
+  "files": [
+   "Assets/Game/Runtime/Transit/BusDirector.cs:128",
+   "Assets/Game/Content/places.json (bus_honcho3)",
+   "Assets/Game/Runtime/Phone/MapApp.cs:370-383"
+  ],
+  "scenario": "Walk the map route 'Honcho 3-chome bus stop' (it ends at the pole with the only bench, 146.5 / -32.0) -> the bus arrives, doors open -> no 'Get on' prompt. Waiting() excludes the last pole inside the playable core, and this is the last pole of direction 0. The same at the museum pole of direction 1. The map strip offers both directions as 'Next bus'.",
+  "evidence": "Code plus pole order in iwatsuki_buses.json / iwatsuki_transit.json. Becomes visible as soon as 13-1 is fixed (today only with the dev console), therefore 3.",
+  "player_effect": "The bus comes, opens its doors and ignores you.",
+  "fix": "Point the two bus places at the poles where one can board. In the strip mark the other direction as 'terminates outside / not from here' or leave it out. At a last pole show the bus blind or a short toast such as 'This bus is leaving the area'.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "13-9",
+  "severity": 3,
+  "kind": "design",
+  "title": "Three systems treat money in three ways: the train and the Higashi taxi take it, the town taxi, the bus and the scooter only pretend to",
+  "files": [
+   "Assets/Game/Runtime/Rail/IcCard.cs",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs:35,41",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:791",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:310-330",
+   "Assets/Game/Runtime/Share/ShareModel.cs:296",
+   "DECISIONS.md R-2, SC-11"
+  ],
+  "scenario": "Tap the same IC card on the bus (178 yen) and then on the station gate: the balance on the gate is unchanged by the bus. A 1,300-yen taxi at Higashi is refused with 400 yen in the pocket, a 3,000-yen taxi in town is always 'paid'. Labels differ too: the phone writes '¥200', everything else 'yen'; toasts say '1300 yen' and 'Card 2240 yen' where the prompt and the gate say '1,300 yen' and '2,240 yen'.",
+  "evidence": "grep of every use of rail.cash / icBalance: only Rail/. Each phase documented its own rule (R-2, SC-11, the TX plan answer); nobody decided the combination.",
+  "player_effect": "Money looks real at the station and does not matter anywhere else.",
+  "fix": "Question for Melvin: real money everywhere, or nowhere? Until then the cheap part: the bus tap takes the fare from the same card if enough is on it, and one formatter (IcCard.Yen in English form with thousands separator) for all toasts.",
+  "effort": "M",
+  "risk": "Real money for taxis makes the dead end 13-7 easier to reach; fix that first.",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "13-10",
+  "severity": 3,
+  "kind": "text",
+  "title": "Every on-screen notice stays 2.2 seconds, whatever its length; the station staff's sentences cannot be read in that time",
+  "files": [
+   "Assets/Game/Runtime/Interaction/GameHud.cs:30,62-67",
+   "Assets/Game/Runtime/Rail/StaffWindow.cs:24-51",
+   "Assets/Game/Runtime/Rail/RailSpawn.cs:49"
+  ],
+  "scenario": "Ask at the staff window after riding out and back without leaving: 'You rode a train, so the fare is 157 yen. Touch your card at the exit gate ...' is about 130 characters and gone after 2.2 s, the last 0.4 s fading. The taxi arrival line starts while the picture is still fading in from black (about 1 s), so about one second of it is readable.",
+  "evidence": "toastSeconds is one constant; no caller passes a duration. Comfortable reading is about 15-17 characters per second.",
+  "player_effect": "The only explanation why the gate stays shut disappears before it can be read.",
+  "fix": "Toast duration = max(2.2, 1.0 + characters / 15) seconds; RailSpawn waits for the end of the fade before it calls Toast.",
+  "effort": "S",
+  "risk": "Long toasts may be replaced by the next one sooner; captures that wait for a toast to end.",
+  "needs_unity": false,
+  "confidence": 0.93
+ },
+ {
+  "id": "13-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Ride prompts such as 'E  Pay' stay on screen while the phone is in the hand, but E is ignored",
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactor.cs:139-144",
+   "Assets/Game/Runtime/Transit/TransitCommon.cs:54-58",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:1001-1018",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:463-476",
+   "Assets/Game/Runtime/Interaction/GameHud.cs:104",
+   "Assets/Game/Runtime/Ride/BikeRider.cs:519"
+  ],
+  "scenario": "In the taxi, Tab (phone in hand) -> the taxi arrives, prompt 'E  Pay' is visible -> E does nothing, because PromptPressed needs InteractAllowed (phone Down) while the prompt is drawn regardless and GameHud hides it only in Use. The same for 'Stop here', 'Get out', 'Tap card', the stop button, 'Get off' and the car's skip prompt. On the bus the stop can be missed that way.",
+  "evidence": "Traced both conditions. BikeRider.cs:519 already hides its own prompt while the phone is up, the other three riders do not. Not in the earlier transit reviews.",
+  "player_effect": "The game says 'press E' and nothing happens until the phone is put away.",
+  "fix": "In Interactor.UpdatePrompt draw ridePrompt only when InteractAllowed, or better: while the player is seated in a vehicle let E on a ride prompt work with the phone in hand (the E key is not used by the phone in that state; left mouse and pad A are, so accept only the key).",
+  "effort": "S",
+  "risk": "With the second variant pad players still have to put the phone away first.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "13-12",
+  "severity": 3,
+  "kind": "bug",
+  "title": "'Stop here' in the taxi can do nothing and say nothing",
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:760-782",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:998-1002"
+  ],
+  "scenario": "Ride past a stretch without a legal kerb spot (junction, crossing, no-stop zone) and press E at 'Stop here': StopHere() returns 'no place to stop ahead', 'almost there' or 'no route', and the caller throws the text away. The prompt stays, the taxi drives on.",
+  "evidence": "Line 1001 ignores the return value. For hailing the same case got a toast ('No place to stop here') after review R1 #7; this path was not covered.",
+  "player_effect": "You ask the driver to stop, nothing happens, and you do not know if he heard.",
+  "fix": "Use the return value: toast 'No place to stop here' for the first and third case; for 'almost there' hide the prompt. Better: remember the wish and stop at the first legal spot that comes.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "13-13",
+  "severity": 3,
+  "kind": "design",
+  "title": "A called taxi takes 3 to 8 real minutes, shows no time, and is dropped without a word when the player walks away",
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:317-335",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:52-53",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:965-969",
+   "Assets/Game/Runtime/Phone/MapApp.cs:155"
+  ],
+  "scenario": "Call a taxi from the map: the label is 'Taxi on its way' for 3-8 game minutes, which are 3-8 real minutes. Walk more than 120 m from the pick-up, or come back 3 minutes after it arrived, or enter the station: Cancel(), and the button is simply 'Call a taxi' again. The museum, the farthest walkable place, is 4.4 minutes on foot, so the taxi is usually slower than walking.",
+  "evidence": "Code (callMinMinutes / callMaxMinutes, leaveDistance, pickupPatience); walking times from a flood fill of the layout at 1.5 m/s. IwTownClock runs at real time.",
+  "player_effect": "You wait up to eight minutes in one place, not knowing how long, or the taxi quietly never comes.",
+  "fix": "Show the minutes ('Taxi in 4 min', the value exists as the remaining wait), shorten the range to 1-3 minutes, and send a short toast or phone notice when the taxi gave up.",
+  "effort": "S",
+  "risk": "The 3-8 minutes were chosen as realistic (BUILD_PROMPT 10.3); shorter is a taste question.",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "13-14",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Loading a save in the same scene while sitting on a bench leaves the player 'seated' at the new place",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:19-24,52-80",
+   "Assets/Game/Runtime/Player/GamePlayer.cs:188-200",
+   "Assets/Game/Runtime/Rail/TrainSeat.cs:42-56"
+  ],
+  "scenario": "Sit on a platform bench -> Esc -> Load an autosave made in the same station scene -> the load happens in place (no scene change, so OnDisable does not run). BenchWait.seated stays set, Teleport restores 'was' = controller off, the Interactor stays disabled. The player stands at the saved place with the prompt 'E  Wait for the next train'; E skips the clock of the loaded game; the gates do not react until the player moves.",
+  "evidence": "Code trace. Train review R2 #6 only declined the load during the fade; this case is not mentioned.",
+  "player_effect": "After loading, the first press of E can jump the freshly loaded game by hours.",
+  "fix": "Subscribe BenchWait and TrainSeat to GameState.Reset and call Stand() there, before the player is placed.",
+  "effort": "S",
+  "risk": "Order: Stand() must run before the Teleport of the load, so that the controller ends enabled.",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "13-15",
+  "severity": 3,
+  "kind": "text",
+  "title": "The timed autosave stores no place: its row in the load list names none, and the loading card then says 'Honcho' even for a save made in a station",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:460-466",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:102-106",
+   "Assets/Game/Runtime/Menu/MenuController.cs:587,602,783"
+  ],
+  "scenario": "Stand on the platform at Higashi-Iwatsuki until the timed autosave runs (RequestAutosave(\"\")) -> title > Load: the row shows only date and time, no place; choose it: the loading card reads 岩槻 本町 (or 'Iwatsuki, Honcho') and then the station platform appears.",
+  "evidence": "Read: RequestAutosave() -> placeName empty -> MenuController.cs:587/602 leave it out, MenuController.cs:783 -> MenuTexts.Place falls through to its town default.",
+  "player_effect": "You cannot tell from the load list where the save is, and the loading card names the wrong place.",
+  "fix": "When the place is empty take the scene's name (station name, 'On the train') or the nearest discovered place in town (TaxiDirector.PlaceNameNear does this already).",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "13-16",
+  "severity": 3,
+  "kind": "text",
+  "title": "The English map shows the bus destinations only in Japanese",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:370-383",
+   "DECISIONS.md C-52"
+  ],
+  "scenario": "Tap a bus stop on the map: 'Next bus 16:32 to 府内一丁目  ·  16:16 to 慈恩寺観音'. The place cards above show the English name with the Japanese below it. Visible today only when buses still run (dev build), later always.",
+  "evidence": "BusLine appends tt.Terminus(dir), which is the Japanese name from the timetable. C-52 makes the interface English and lists its exceptions; this strip is not one of them.",
+  "player_effect": "Players who do not read Japanese cannot tell the two buses apart.",
+  "fix": "Add name_en for the two termini to iwatsuki_buses.json and show it (Japanese name small or in brackets, like the place cards).",
+  "effort": "S",
+  "risk": "Width of the strip (UI stress page).",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "13-17",
+  "severity": 3,
+  "kind": "design",
+  "title": "The pockets hold six things, seven can already be taken, and nothing can be put away",
+  "files": [
+   "Assets/Game/Runtime/Core/GameState.cs:17,37-42",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:664,791",
+   "Assets/Game/Runtime/Transit/TransitMath.cs:338",
+   "Assets/Game/Content/items.json"
+  ],
+  "scenario": "Collect everything in the café plus PASMO and one taxi receipt: six of six. The next item is refused. With full pockets the taxi receipt is dropped silently (AddItem false, RecordTaxiPayment's result is ignored), although the ride says it is paid and the playtest list asks to 'check the receipt'.",
+  "evidence": "Counted from items.json, the scene pickups and the two systems that add items. The limit was set (R-22 keeps it) before the taxi receipt existed.",
+  "player_effect": "A later key item can be impossible to pick up, with no way to make room.",
+  "fix": "Do not count papers that the game adds itself (receipt, PASMO) against the limit, or allow 'Put back' from the pockets list. Before story items come, Melvin should decide if a limit is wanted at all.",
+  "effort": "S",
+  "risk": "Pocket list layout has six rows.",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "13-18",
+  "severity": 3,
+  "kind": "test",
+  "title": "No test plays two systems at once, which is where the bugs above are",
+  "files": [
+   "Assets/Game/Editor",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Tools/unity/tests"
+  ],
+  "scenario": "Each phase tests its own system (bike 82, transit 115, car 45, phone 46, menus 57). Not covered: phone or pockets while seated on a bench or train seat; map and place triggers in rail scenes; ride prompts with the phone in hand; in-place load while seated; money states at Higashi; which feature can be reached from New Game without the console; boarding at every bus pole.",
+  "evidence": "Searched the Editor suites and RailSmoke for the classes involved, suites not read in full: BenchWait is only tested through SkipTarget (RailTests.cs:182-202, RailSmoke.cs:252), TaxiStand only for its fare (RailTests.cs:209), FareMachine and LastCorePole do not occur in the test files, ride prompts only with the phone down (TransitGameTests.cs:708-712).",
+  "player_effect": "Bugs between two systems reach the player although every suite is green.",
+  "fix": "One new suite 'seams': a table player state (foot, bench, train seat, bike, scooter, taxi, bus, car) x event (phone in hand, phone use, pockets, pause, load in place, autosave due, clock past midnight) with three checks each: clock unchanged, input owner is one system, player can move again. Plus one data test: from the New Game clock, is there a bus / train / shop event within N minutes.",
+  "effort": "M",
+  "risk": "Runtime of the batch suites.",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "13-19",
+  "severity": 4,
+  "kind": "story",
+  "title": "Three map destinations have nothing to do there, and home is an empty lot: what is the player meant to find?",
+  "files": [
+   "Assets/Game/Content/places.json",
+   "Assets/Game/Content/messages.json"
+  ],
+  "scenario": "Follow the map to Tomoshibi Mart, the museum, the shrine or 'Home': no door opens, nothing can be looked at. All phone messages are used up about 4-5 minutes after the start, and the shift in the café has no task.",
+  "evidence": "Scene YAML (no interactable outside the café except vehicles); messages.json. Not a bug: later phases are planned. The question matters now because these are the first places a player tries. (Contradicting names and times in the messages: see 14-15.)",
+  "player_effect": "The player walks minutes to a place on the map and finds a closed facade.",
+  "fix": "Question for Melvin: hide places from the map until they have a function, or keep them as scenery? What does 'Home' stand for until there is a house?",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.7
+ },
+ {
+  "id": "13-20",
+  "severity": 4,
+  "kind": "design",
+  "title": "A way to let time pass",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Interaction/SavePoint.cs"
+  ],
+  "scenario": "The world has a timetable for trains, buses, bells and shops, and one game minute is one real minute. Only the platform bench can skip time.",
+  "evidence": "Follows from 13-1 and 13-2.",
+  "player_effect": "Timed things in the town would be reachable without waiting.",
+  "fix": "Let the 'Rest' bench in the café (and later the bed) offer 'until evening / night / morning'. It would also be the natural place to change the town's light.",
+  "effort": "M",
+  "risk": "Story timing; Melvin's taste.",
+  "needs_unity": true,
+  "confidence": 0.6
+ }
+]

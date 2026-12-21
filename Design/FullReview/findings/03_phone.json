@@ -1,0 +1,367 @@
+[
+ {
+  "id": "03-1",
+  "severity": 2,
+  "kind": "bug",
+  "title": "Scooter port C stands behind the invisible world boundary and cannot be reached",
+  "files": [
+   "Assets/Game/Content/share.json:24",
+   "Assets/Iwatsuki/Layout/iwatsuki_layout.json:108060",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Kit.cs:415",
+   "Assets/Game/Editor/GameAssembler.Share.cs:44",
+   "Assets/Game/Runtime/Phone/MapApp.cs:210"
+  ],
+  "scenario": "Town scene, signed up in Noriba -> open port C ('Civic car park by the hall', 1 scooter, 2 free slots), press Route, walk there -> an invisible 4 m wall stops the player about 1 m in front of the scooter; the interaction ray (reach 2 m) hits the wall first, so E never offers Rent. Rent in the app works from the wall (portRadius 6 m) and starts a paid rental of a scooter nobody can mount. Riding a scooter from A or B to C: the closest point outside the wall is more than snapRadius 0.9 m from a slot, so the ride cannot end there. Should: port C is a normal port like A and B.",
+  "evidence": "Ring bnd_core, segment (342.71,-17.10)-(300.11,-46.92): all 3 slots are 1.10 m on the outer side; the spawn (-210 m) and the plaza (-14 m) are on the inner side. The collider exists in all three town scenes (Seg014 at (321.41, 2, -32.01), BoxCollider 0.3 x 4 x 52.3 m, enabled, no trigger, layer 0). Flood fill of the walkable raster (check_walkable.py shapes + boundaries, player radius 0.3 m) from the spawn reaches ports A and B and every routable place, but not C. The assembler check 'slots free of world colliders' passes because its box ends just before the wall. The map also ends the route line 39 m away on the far side of the hall (nearest graph edge pref2 (315.9, 10.9)); CheckPlaces' 25 m rule does not cover ports.",
+  "player_effect": "One of three ports is unusable, and the app can charge 200 yen for a scooter behind an invisible wall.",
+  "fix": "Move port C to the inner side of the ring outside the two no-ride zones (share.json + GameAssembler only), or widen bnd_core to the car-park fence bnd_carpark. Add walk-graph links to all ports. Add an assembler check: a flood fill or a capsule path from the port to the street, and no boundary collider between a slot and the open side.",
+  "effort": "M",
+  "risk": "Moving the ring changes the world edge (sight lines, traffic behind the wall); moving the port is the low-risk way.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-2",
+  "severity": 2,
+  "kind": "visual",
+  "title": "Like, comment and share counts in Sukima and the key digits 1-4 under the dock are never drawn",
+  "files": [
+   "Assets/Game/Runtime/Phone/FeedApp.cs:136",
+   "Assets/Game/Runtime/Phone/FeedApp.cs:137",
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs:146",
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs:147",
+   "Assets/Game/Runtime/UI/GameUi.cs:90"
+  ],
+  "scenario": "Open Sukima -> heart, comment and share icons have no numbers, liking a clip changes no number; the dock shows no 1-4 hints. Should: '1,243' under the heart (C-52 defines the format) and the key digit under each app icon.",
+  "evidence": "The boxes are 18 units high, the font is Inter 15 (MinText, C-49) with a line height of 77.4375 / 64 x 15 = 18.15. GameUi.Text sets overflow = Ellipsis; TextMesh Pro (TextMeshProUGUI.cs, 'Current Line Vertical Bounds Check', Ellipsis with an empty candidate stack) then drops the whole text. Scene YAML: exactly these 7 phone texts (4 x Dock/Key, 3 x Feed/Column/Btn/Count) have a box lower than one line. Captures agree: Captures/ui_stress/r8 and tx2, 1920x1080/phone_feed.png show icons without numbers and a dock without digits.",
+  "player_effect": "The feed looks unfinished, likes give no feedback, and nothing on the phone tells the player that 1-4 switch apps.",
+  "fix": "Boxes 22 high (Place y 0 for the digits: the dock has the room), or overflow = Overflow for these two. Both the builder and the assembled scenes need it (re-run StepPhone in all scenes).",
+  "effort": "S",
+  "risk": "None; check the digit does not touch the 44-unit icon above it.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "03-3",
+  "severity": 2,
+  "kind": "bug",
+  "title": "In the station and carriage scenes the map shows the player in the middle of the town with false routes",
+  "files": [
+   "Assets/Game/Editor/GameAssembler.cs:144",
+   "Assets/Game/Runtime/Phone/MapApp.cs:248",
+   "Assets/Game/Runtime/Phone/MapApp.cs:226",
+   "Assets/Game/Runtime/Phone/MapApp.cs:311"
+  ],
+  "scenario": "Town: set Yotaka Coffee as destination, walk into Iwatsuki Station, open the map -> the dot stands next to the konbini, the card says about 260 m to the cafe and gives turns. In the carriage the dot stands still on Route 122 at the start point for the whole ride ('250 m'). At Higashi-Iwatsuki it stands on Route 122 as well. Should: the dot at the station (or 'no position'), no walking directions.",
+  "evidence": "StepPhone runs for every scene; the rail scenes hold a PhoneCanvas with places.json and walkgraph.json (checked in all three evening rail scenes). MapApp.PlayerPose uses raw scene coordinates; rail scenes have their own origin (platform middle). Offline A* with the scene start positions: Iwatsuki station (0,-76) -> cafe 258 m, konbini 7 m; carriage (0,0) -> cafe 250 m; Higashi (28,1.5) -> cafe 233 m. The destination is saved (PhoneSave.destinationId), so it is active on arrival.",
+  "player_effect": "The map is plainly wrong as soon as the player takes the train, one of the main features.",
+  "fix": "Give MapApp a scene mapping: in rail scenes a fixed town point per station (Iwatsuki at (-235.65,-114.15)), and for Higashi and the carriage no dot, no route and one line of text such as the Noriba page's 'not available here'. Skip Recompute, Discover and Tick there.",
+  "effort": "S",
+  "risk": "Low; keep the saved destination so that the route returns in the town.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-4",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The map says 'No walking route: road works' for Iwatsuki Station, but the station is open and is reached on foot",
+  "files": [
+   "Assets/Game/Content/places.json:34",
+   "Assets/Game/Runtime/Phone/MapApp.cs:432",
+   "Tools/game/map/build_map.py:247",
+   "Assets/Game/Editor/Rail/GameAssembler.Rail.cs:19",
+   "Assets/Game/Runtime/Phone/MapApp.cs:388"
+  ],
+  "scenario": "Town, player wants to take the train -> Destination -> Iwatsuki Station -> 'No walking route: road works', the pin lies 235 m west outside the town. In fact the player can walk past the hoarding on P1 and along the station road to the trigger StationEdge_Iwatsuki at (-58.4,-64). The same card offers 'Call a taxi', but the taxi's list has no station (known open item, HANDOVER Phase TX), so the call costs the pick-up fee for nothing.",
+  "evidence": "places.json: station routable false, written before phase R. Flood fill: the edge is 103 m on foot from the spawn; at z = -40 the hoarding (x -44..-32) leaves 3.8 m free on its west side (x -47.9..-44.1). walkgraph.json has no edge on bd_station. HANDOVER Phase TX lists the taxi half and the position of the place as open; the false 'road works' text on the map is named nowhere.",
+  "player_effect": "The phone sends the player away from the train ride; many will never find the station.",
+  "fix": "build_map.py: add P1 south of the hoarding through the west gap and bd_station up to the edge to the graph, set station routable with the route target (-56,-63), rebuild places.json / walkgraph.json. Then take the taxi station from the same target.",
+  "effort": "M",
+  "risk": "The graph must not lead through the hoarding; the map test file and PhoneTests need the new counts.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "03-5",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Place triggers and discovered places fire in the rail scenes with station coordinates",
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs:518",
+   "Assets/Game/Runtime/Phone/MapApp.cs:234",
+   "Assets/Game/Runtime/Phone/PlaceTriggers.cs:36",
+   "Assets/Game/Resources/place_triggers.json:40"
+  ],
+  "scenario": "Walk from the Iwatsuki station spawn (0,-76) to the east stairs (0,-47) -> at 10.8 m from town point (10.8,-57.5) the trigger 'konbini' (radius 12) enters: flag visited.konbini = 1, beat place:konbini. Higashi's north plaza (x -17..33, z 40..76) overlaps 'mound' (12,84, radius 22) in the same way. Should: no town place in a rail scene.",
+  "evidence": "TrackWalking calls PlaceHooks.Tick in every scene without a scene test; distances computed along the walk: 21.4, 18.9, 16.5, 14.4, 12.6, 11.4, 10.8 m.",
+  "player_effect": "Nothing visible today (no message uses these beats); the flags are saved wrong and the first story message on place:konbini or place:mound would arrive on a platform.",
+  "fix": "Tick PlaceHooks and Discover only when GameScenes.IsTown; or a scene field in place_triggers.json.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-6",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Noriba 'Route' to the station port gives a 300 m walk to the hoarding and never arrives",
+  "files": [
+   "Assets/Game/Runtime/Share/ShareApp.cs:585",
+   "Assets/Game/Runtime/Phone/MapApp.cs:210",
+   "Assets/Game/Runtime/Phone/MapApp.cs:334",
+   "Assets/Game/Content/share.json:25"
+  ],
+  "scenario": "Noriba -> 'Iwatsuki Station east exit' (0 scooters, full) -> Route -> the map shows a normal route of about 90 m plus 206 m to the pin, ending at the hoarding on P1; 'Arrived' needs less than 24 m to the pin, so the card stays at '0 m'. The same place chosen on the map says 'No walking route'.",
+  "evidence": "SetDestinationPoint always sets routable = true; SnapTo has no maximum distance; port_station snaps 206.4 m away to (-43.2,-39.5) on p1_south.",
+  "player_effect": "The two apps contradict each other; the player ends at a construction fence.",
+  "fix": "In SetDestinationPoint treat a snap distance over 25 m (the test's own limit) as no route, or hide Route on list-only ports. After 03-4 point it at the station place.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-7",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The thread list is not sorted by the newest message",
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerModel.cs:165"
+  ],
+  "scenario": "New game: Haru writes at 70 s, the unknown number at 240 s, then the manager answers -> the manager's thread stays below the others. The in-hand highlight starts on row 0, so a click opens a thread without news. Should: newest activity first, as the comment above the method says.",
+  "evidence": "VisibleThreads walks Save.threads backwards; that list is in creation order and is never reordered on delivery or reply.",
+  "player_effect": "The new message is not on top; the in-hand click opens the wrong thread.",
+  "fix": "On DeliverNow (not silent) and Answer move the ThreadSave to the end of Save.threads; old saves stay valid.",
+  "effort": "S",
+  "risk": "None; add a test.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-8",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Typing dots appear for a message that will be cancelled",
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerModel.cs:113",
+   "Assets/Game/Runtime/Phone/MessengerModel.cs:292",
+   "Assets/Game/Content/messages.json:28"
+  ],
+  "scenario": "Answer the manager's question (tencho_05) within 80 s and stay in the thread -> at 80 s after tencho_04 the dots of tencho_08 ('?') show for its typing time, then vanish without a message. Should: no dots.",
+  "evidence": "cancelOn is tested only in Fire; TypingIn looks only at the remaining delay.",
+  "player_effect": "The manager seems to write and stop. In a horror game that reads as a deliberate hint.",
+  "fix": "In Answer remove pending entries whose cancelOn is the answered message, or test cancelOn in TypingIn.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Time skips do not move messages, reservations or the scooter meter",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:4",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142",
+   "Assets/Game/Runtime/Rail/RideController.cs:276",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs:42",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:252"
+  ],
+  "scenario": "Sit on a platform bench until the next train (up to the next morning, R-19) with a message pending in 200 s -> the clock jumps, the message still comes 200 s of play later. A scooter left on a temporary stop costs nothing for the skipped hours, a 30-minute reservation survives the night.",
+  "evidence": "The skip adds to clockMinutes only; Messages.Tick runs on Time.deltaTime and the share model on play seconds. The header comment of BenchWait says phone timers move with the clock (and cites R-15, which is about lighting; the row is R-13).",
+  "player_effect": "Small breaks in the fiction; larger once messages are tied to the time of day.",
+  "fix": "One GameClock.Skip(minutes) used by all four places that raises an event; the messenger advances its pending delays (with a cap, so that several messages do not arrive in one frame), the share model its reservation and meter. If it should stay as it is, correct the comment.",
+  "effort": "M",
+  "risk": "Story timing is a design matter: ask Melvin whether messages may arrive during a skip.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "03-10",
+  "severity": 3,
+  "kind": "design",
+  "title": "Phone in hand: an open question blocks scrolling and the way back to the list",
+  "files": [
+   "Assets/Game/Runtime/Phone/MessengerApp.cs:158",
+   "Assets/Game/Runtime/Phone/MessengerApp.cs:165"
+  ],
+  "scenario": "Phone in hand, open the manager's thread while tencho_05 waits for an answer -> the wheel only moves between the three replies, the left mouse button sends one. The player cannot scroll up to read the door code again and cannot return to the list without answering or holding Focus.",
+  "evidence": "WalkScroll and WalkSelect take the choice branch whenever ChoicesShown. TL-8 defines the wheel as moving the highlight; the lost scroll and back are not mentioned there.",
+  "player_effect": "A click meant as 'back' sends an answer that sets story flags and cannot be undone.",
+  "fix": "Add rows to the highlight cycle: above the first reply the wheel scrolls the history, and a last row 'Back' closes the thread.",
+  "effort": "S",
+  "risk": "Low; the in-hand hint text and PhoneTests change.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "03-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The destination picker stays open in hand, where it cannot be used",
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs:255",
+   "Assets/Game/Runtime/Phone/MapApp.cs:184",
+   "Assets/Game/Runtime/Phone/MapApp.cs:186"
+  ],
+  "scenario": "Hold Focus -> map -> Destination (list open) -> key 1 -> release the right mouse button -> key 3 -> the list covers the map in hand; no cursor, the wheel zooms the hidden map. Only Focus again closes it. Should: map without the list.",
+  "evidence": "OnPhoneState reaches only the visible app, and MapApp.OnShow does not close the picker.",
+  "player_effect": "The in-hand map is covered until the player finds Focus again.",
+  "fix": "Close the picker in OnShow (and OnHide).",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-12",
+  "severity": 3,
+  "kind": "design",
+  "title": "Without a mouse the phone is only half usable since the in-hand default",
+  "files": [
+   "Tools/game/make_inputactions.py:46",
+   "Tools/game/make_inputactions.py:48",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:273"
+  ],
+  "scenario": "Keyboard only, default 'Phone in hand first' -> Tab, then Enter opens row 0 and that is all: PhoneScroll and PhoneFocus have no key, so the arrow-key navigation of C-34 (Focus only) is never reached. Choosing a map destination or a second thread is impossible.",
+  "evidence": "make_inputactions.py binds PhoneScroll to the wheel and the d-pad, PhoneFocus to the right mouse button and LT. C-34 promises the phone to keyboard-only players; TL-8 changed the default without a key for it. The option 'Always focus' is the workaround.",
+  "player_effect": "Accessibility loss; laptop players without a wheel are affected as well.",
+  "fix": "Bind PhoneScroll to Up / Down (used only while the phone is in hand) and give PhoneFocus a key that also works as a toggle.",
+  "effort": "S",
+  "risk": "Arrow keys must stay out of the walk bindings (C-34 note).",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "03-13",
+  "severity": 3,
+  "kind": "text",
+  "title": "Next-bus strip: Japanese destinations and 14-unit text",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:141",
+   "Assets/Game/Runtime/Phone/MapApp.cs:378",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusTimetable.cs:36"
+  ],
+  "scenario": "Choose a bus stop as destination on a weekday before the last bus (at the evening start of 18:40 it reads 'No more buses today') -> 'Next bus 16:32 to 府内一丁目 · 16:16 to 慈恩寺観音'. A player who reads no Japanese cannot tell the directions apart.",
+  "evidence": "BusLine uses Terminus() (termini_ja). C-52 asks for English phone text and does not list this strip among the exceptions; C-49 sets 15 units as the minimum, the strip has 14 (about 10.4 px in hand, TL-9 wants 11).",
+  "player_effect": "The direction of the bus, the one thing the strip is for, is not readable.",
+  "fix": "Add termini_en to the timetable file and use it here, size 15. Two termini with times fill the width: check the ellipsis or use two lines. No UI capture shows this strip yet: add a page to the stress test.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-14",
+  "severity": 3,
+  "kind": "design",
+  "title": "Map labels are Japanese, tiny and turn upside down in hand",
+  "files": [
+   "Tools/game/map/build_map.py:791",
+   "Assets/Game/Runtime/Phone/MapApp.cs:314"
+  ],
+  "scenario": "Phone in hand, walk south -> the map turns heading-up and all place names stand on their heads; shop names are about 5 px high at 1080p, place names about 9 px. The list says 'Tomoshibi Mart', the picture ともしびマート.",
+  "evidence": "Labels are painted into the picture (13 px shops, 22 px places), shown at zoom 0.55 x 0.74 px per unit in hand; the rotator turns the whole picture. Visible in Captures/ui_stress/tx2/1920x1080/phone_inhand_map.png. C-52 keeps the Japanese labels on purpose; my reason against it: the names are the only link between the list and the picture, and rotation makes them unreadable for Japanese readers too.",
+  "player_effect": "The map works as a line to follow, not as a map.",
+  "fix": "Draw the 9 place names as text objects on the map (English, or both), upright, with a constant size; keep the painted shop names as decoration.",
+  "effort": "M",
+  "risk": "About 9 more texts in the map canvas; they only move while the map is open.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "03-15",
+  "severity": 3,
+  "kind": "test",
+  "title": "The UI stress test skips exactly those texts that TextMesh Pro has dropped",
+  "files": [
+   "Assets/Game/Editor/UiStressTest.cs:971"
+  ],
+  "scenario": "A label's box is lower than one line -> TMP clears it -> the test ignores it, and the round reports 0 issues (r8, tx2, sc4) although 7 phone texts are invisible (03-2).",
+  "evidence": "The element is only collected when textInfo.characterCount > 0; for a dropped text the count is 0 while tmp.text is not empty.",
+  "player_effect": "None directly; more labels can vanish unnoticed after a font or size change.",
+  "fix": "Non-empty text with characterCount 0 on an active, enabled TMP = new issue kind 'vanished'. Run it over all pages, not only the phone.",
+  "effort": "S",
+  "risk": "May find more cases outside the phone.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "03-16",
+  "severity": 3,
+  "kind": "visual",
+  "title": "The phone screen is clipped straight while the phone leans",
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs:83",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:500",
+   "Assets/Game/Runtime/Phone/PhoneController.cs:547"
+  ],
+  "scenario": "Phone in hand, turn quickly (180 deg/s) -> the phone leans up to 1.5 degrees, but RectMask2D clips with an axis-aligned rectangle built from two rotated corners -> about 9 px of the screen are cut or stick out along each side at 1080p.",
+  "evidence": "Geometry: 680 px x sin 1.5 deg = 17.8 px in total. Not seen in a picture: the stress captures have no lean. To settle it: capture phone_inhand with leanMaxDegrees forced to 1.5 and -1.5 and look at the screen edges.",
+  "player_effect": "A sliver at the phone's edges flickers on every quick turn.",
+  "fix": "Move the lean to a value under 0.4 degrees, or use a stencil Mask for the outer screen only.",
+  "effort": "S",
+  "risk": "A stencil mask costs one more draw call and breaks no batching inside the nested canvases.",
+  "needs_unity": true,
+  "confidence": 0.6
+ },
+ {
+  "id": "03-17",
+  "severity": 3,
+  "kind": "perf",
+  "title": "Both map pictures are loaded uncompressed although a scene uses one",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:33",
+   "Assets/Game/Runtime/Phone/MapApp.cs:163",
+   "Assets/Game/Editor/GameAssembler.Phone.cs:77",
+   "Assets/Game/Editor/PhoneImportRules.cs:64"
+  ],
+  "scenario": "Any scene start -> map_day and map_night (3300 x 1260, uncompressed, mipmaps) are both referenced and loaded; only one is ever shown per scene.",
+  "evidence": "3300 x 1260 x 4 bytes x 1.33 = 22 MB each on Direct3D 11, which has no 24-bit format (the import comment assumes 16 MB). 22 MB are never used.",
+  "player_effect": "Longer scene load, 22 MB video memory lost; no frame cost.",
+  "fix": "Let the assembler set only the picture of the scene's time, or BC7 (about 5.5 MB; check the thin lines).",
+  "effort": "S",
+  "risk": "None for the first way.",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "03-18",
+  "severity": 4,
+  "kind": "design",
+  "title": "Sukima: what is missing for a believable video feed",
+  "files": [
+   "Assets/Game/Content/feed.json:6",
+   "Assets/Game/Runtime/Phone/FeedApp.cs:412",
+   "Assets/Game/Editor/PhoneClipRender.cs:1"
+  ],
+  "scenario": "Scroll through the feed -> 11 stills with a slow zoom and no video; at the last clip the wheel does nothing; clips with thousands of likes have 1-3 comments; postedAgo is in the file but never shown.",
+  "evidence": "All clips have media.type still; Step returns without a reaction at the end; postedAgo is declared in PhoneData.cs:59 and read nowhere. The render path for real clips exists and was never run (PLAN C7).",
+  "player_effect": "It reads as a photo viewer. The strongest cheap step is a handful of real clips.",
+  "fix": "Melvin's choice: render 3-4 clips with PhoneClipRender, show postedAgo beside the handle, and a small end card or a short bounce at the end.",
+  "effort": "M",
+  "risk": "Clip size and decoding cost in the build.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "03-19",
+  "severity": 4,
+  "kind": "story",
+  "title": "'Home' on the map leads to an empty lot",
+  "files": [
+   "Assets/Game/Content/places.json:21"
+  ],
+  "scenario": "Destination -> Home -> the route ends at a reserved lot without a building; 'Arrived'. The taxi offers Home too.",
+  "evidence": "places.json note: 'reserved lot lot_hiraya_reserved ... no building yet'.",
+  "player_effect": "The player's own home does not exist.",
+  "fix": "Question for Melvin: keep the entry until a house exists, or take it out of the list and the taxi menu for now?",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ }
+]
