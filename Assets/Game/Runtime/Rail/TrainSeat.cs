@@ -11,6 +11,7 @@ namespace Game
         bool cooldown;
         Interactor interactor;
         SaveSystem hooked;
+        float lineT; string line;                                                 // the prompt, written once a second: the keys may be another device's by now
 
         public static bool AnySeated { get { return seated != null; } }
         protected override string DefaultVerb { get { return "Sit"; } }
@@ -27,7 +28,7 @@ namespace Game
             p.Controller.enabled = false;
             p.SetCrouched(true, true);
             if (interactor != null) interactor.enabled = false;
-            cooldown = true;
+            cooldown = true; lineT = 0f;
             GameState.Reset += Stand;                                             // another game was loaded into this scene: nobody sits here any more
             hooked = SaveSystem.Instance;
             if (hooked != null) hooked.Capturing += OnCapturing;
@@ -59,8 +60,9 @@ namespace Game
             if (p == null) { Stand(); return; }
             if (!p.Crouched) p.SetCrouched(true, true);
             bool move = r == null || r.MoveAllowed;                               // not with the phone in use, the pockets open or a menu
-            if (GameHud.I != null) GameHud.I.SetTarget(false, move ? "Move  Stand up" : null);
             GameInput.Ensure();
+            if ((lineT -= Time.deltaTime) <= 0f) { lineT = 1f; line = GameInput.KeyLabel(GameInput.Move) + "  Stand up"; }
+            if (GameHud.I != null) GameHud.I.SetTarget(false, move ? line : null);
             if (cooldown) { cooldown = false; return; }
             if (move && GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) Stand();
         }

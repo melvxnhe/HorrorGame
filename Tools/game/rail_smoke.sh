@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# rail_smoke.sh  -  the scripted ride (Game.RailSmoke, train ride R7) in the LINUX game player: 岩槻 -> carriage -> 東岩槻 and back,
-# then station -> town -> station by the edge portals. Default -batchmode -nographics (CPU side only; the trains, the ride controller,
+# rail_smoke.sh  -  the scripted ride (Game.RailSmoke, train ride R7) in the LINUX game player: 岩槻 (way up, gate) -> carriage (seat) ->
+# 東岩槻 (bench) and back, station -> town -> station by the edge portals in the evening and at 20:00, the last-train taxi, a load and the
+# way to the title during a pull-out. The whole list: the header of Assets/Game/Runtime/Rail/RailSmoke.cs. Default -batchmode -nographics (CPU side only; the trains, the ride controller,
 # the scene loads and the card all run). Usage:
 #   Tools/game/rail_smoke.sh [HH:MM start clock, default 18:50] [time scale, default 3] [extra player args]
 # Needs the Linux game build: Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLinux -ftfDev
@@ -11,6 +12,6 @@ CLOCK="${1:-18:50}"; SPEED="${2:-3}"; shift $(( $# > 2 ? 2 : $# ))
 PLAYER="${PLAYER:-$ROOT/Builds/Linux-Game/Iwatsuki.x86_64}"
 [ -x "$PLAYER" ] || { echo "player not found: $PLAYER (build it with GameBuild.BuildLinux)" >&2; exit 2; }
 mkdir -p "$ROOT/Logs"; LOG="$ROOT/Logs/rail_smoke_$(date +%Y%m%d_%H%M%S).log"
-timeout 1200 "$PLAYER" -batchmode -nographics -logFile "$LOG" -railSmoke -railSmokeClock "$CLOCK" -railSmokeSpeed "$SPEED" "$@"
-rc=$?; echo "player exit code $rc (log $LOG)"; grep -E 'RAIL-SMOKE|Exception|NullReference' "$LOG" | head -80
+timeout 1800 "$PLAYER" -batchmode -nographics -logFile "$LOG" -railSmoke -railSmokeClock "$CLOCK" -railSmokeSpeed "$SPEED" "$@"
+rc=$?; echo "player exit code $rc (log $LOG)"; grep -E 'RAIL-SMOKE|Exception|NullReference' "$LOG" | head -140
 exit $rc

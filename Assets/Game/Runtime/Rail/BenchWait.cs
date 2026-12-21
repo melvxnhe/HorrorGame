@@ -24,7 +24,7 @@ namespace Game
         int[] tracks;                                    // of the seat, null = every track
         // what E does now, looked up once a second (Plan)
         double target = double.NaN; bool over; RailTimetable.Stop next;
-        float planT; int lineRun; bool lineWait; string line;
+        float planT; string line;
 
         public static bool AnySeated { get { return seated != null; } }
         /// <summary>The prompt line of the seated player ("" while nobody sits), for the smoke run.</summary>
@@ -58,7 +58,6 @@ namespace Game
             tracks = st != null ? TracksFor(st.Timetable, st.stationId, seat.position.z, seat.forward.z, transform.position.z) : null;
             planT = 0f; line = null;
             GameState.Reset += OnReset;
-            GameSettings.Changed += OnSettings;
             hooked = SaveSystem.Instance;
             if (hooked != null) hooked.Capturing += OnCapturing;
         }
@@ -69,12 +68,10 @@ namespace Game
 
         /// <summary>A save made on the bench loads as a standing player, not as one who crouches in front of it.</summary>
         static void OnCapturing(SaveData d) { d.crouched = false; }
-        void OnSettings() { line = null; }                                        // another key label
 
         void Stand()
         {
             GameState.Reset -= OnReset;
-            GameSettings.Changed -= OnSettings;
             if (hooked != null) hooked.Capturing -= OnCapturing;
             hooked = null;
             var p = InteractionUtil.Player();
@@ -106,22 +103,19 @@ namespace Game
             if (act && !GameRoot.InputConsumedThisFrame && GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame()) StartCoroutine(Wait());
         }
 
-        /// <summary>Looks up the train E waits for and writes the prompt when it changed.</summary>
+        /// <summary>Looks up the train E waits for and writes the prompt, once a second (the keys may be another device's by now).</summary>
         void Plan()
         {
             var st = RailStation.Current;
             next = default(RailTimetable.Stop); target = double.NaN; over = false;
             if (st != null) target = SkipTarget(st.Timetable, st.stationId, tracks, RailStation.Now, leadSeconds, minSkip, out over, out next);
-            int run = next.valid ? next.run : -1; bool wait = !double.IsNaN(target);
-            if (line != null && run == lineRun && wait == lineWait) return;
-            lineRun = run; lineWait = wait;
-            line = PromptLine(wait, over, next.valid ? RailNames.DestEn(next.dest) : null, GameInput.KeyLabel(GameInput.Interact));
+            line = PromptLine(!double.IsNaN(target), over, next.valid ? RailNames.DestEn(next.dest) : null, GameInput.KeyLabel(GameInput.Interact), GameInput.KeyLabel(GameInput.Move));
         }
 
         /// <summary>The seated prompt: E names the train it waits for (finding 06-17: the bench said "Sit" and the skip no direction).</summary>
-        public static string PromptLine(bool canWait, bool serviceOver, string dest, string key)
+        public static string PromptLine(bool canWait, bool serviceOver, string dest, string key, string move)
         {
-            const string stand = "Move  Stand up";
+            string stand = move + "  Stand up";
             if (dest == null) return stand;
             if (!canWait) return "The train to " + dest + " is due soon     " + stand;
             return key + "  Wait for the " + (serviceOver ? "first" : "next") + " train to " + dest + "     " + stand;

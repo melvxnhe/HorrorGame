@@ -7,7 +7,7 @@
 //                             RailLayout.PullInSeconds before the timetabled arrival the destination station loads.
 //   destination, pull-in      the run's PlatformTrain is shown already braking (ArriveWithPlayer), the player is put back at the
 //                             same place in the same car, walking paused until the doors open.
-// Stops that are not built (Shichiri west of Iwatsuki, Toyoharu east of Higashi-Iwatsuki): at the end of the cruise a card says the
+// Stops that are not built (Nanasato west of Iwatsuki, Toyoharu east of Higashi-Iwatsuki): at the end of the cruise a card says the
 // player got off and took the next train back; the clock moves to that train and the player pulls into the station they came from
 // (DECISIONS R-10). The card fare counts both legs (IcCard rideKm, R-5).
 // The ride state lives in the save (GameState.Data.rail: rideStage, rideFrom, rideTo, rideRun, rideDir, rideCar, rideLocal, rideYaw),
@@ -220,7 +220,7 @@ namespace Game
             if (TrainSeat.AnySeated) l.z = Mathf.Clamp(l.z, -AisleHalf, AisleHalf);
             d.rail.rideLocal = l; d.rail.rideYaw = Mathf.DeltaAngle(carT.eulerAngles.y, p.Yaw);
         }
-        const float AisleHalf = 0.45f;
+        const float AisleHalf = 0.40f;
 
         // ------------------------------------------------------------------ cruise (carriage)
 
@@ -301,7 +301,15 @@ namespace Game
             var name = RailNames.Get(at);
             while (!RailTravel.InPlay) yield return null;                    // the pause menu opened in this very frame
             if (hookedRoot != null) hookedRoot.SetMode(GameMode.Scripted);   // the card: no walking, no phone, no pause menu for these seconds
-            for (float t = 0f; t < 0.8f; ) { t += Time.unscaledDeltaTime; Card(Mathf.Clamp01(t / 0.8f)); yield return null; }
+            float roll0 = roll != null ? roll.volume : 0f, motor0 = motor != null ? motor.volume : 0f;       // he gets off: the train is not heard behind the card
+            for (float t = 0f; t < 0.8f; )
+            {
+                t += Time.unscaledDeltaTime; float k = Mathf.Clamp01(t / 0.8f);
+                Card(k);
+                if (roll != null) roll.volume = roll0 * (1f - k);
+                if (motor != null) motor.volume = motor0 * (1f - k);
+                yield return null;
+            }
             if (best < 0)
             {
                 // no train back tonight: the card is settled for the km ridden and a taxi takes the player to Iwatsuki (review R1 #1/#12)

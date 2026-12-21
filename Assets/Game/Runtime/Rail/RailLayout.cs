@@ -63,7 +63,7 @@ namespace Game
 
         // ------------------------------------------------------------------ the East-exit plaza (Iwatsuki)
         public static readonly Vector2 PlazaX = new Vector2(-28f, 28f), PlazaZ = new Vector2(-80f, -47f);
-        public static readonly Vector3 SpawnFromTown = new Vector3(0f, PlazaY, -76f);   // arrival from the town edge, facing +z (yaw 0)
+        public static readonly Vector3 SpawnFromTown = new Vector3(1.2f, PlazaY, -76f);   // arrival from the town edge, facing +z (yaw 0), beside the centre rail of the stairs
         public const float SpawnFromTownYaw = 0f;
         public static readonly Vector2 TownEdgeZ = new Vector2(-80f, -78.5f);             // walking into this band (whole plaza width) returns to town
         public static readonly Vector3 WestExitEdge = new Vector3(0f, PlazaY, 33f);      // bottom of the west stairs: also returns to town (R-7)

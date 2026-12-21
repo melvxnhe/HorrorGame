@@ -46,8 +46,9 @@ namespace Game
         /// The timed steps of the ride and the bench count only while this is true.</summary>
         public static bool InPlay
         {
-            get { var g = GameRoot.I; return g == null || g.Mode == GameMode.Playing || (g.Mode == GameMode.Scripted && !g.Frozen); }
+            get { var g = GameRoot.I; return g == null || IsPlay(g.Mode, g.Frozen); }
         }
+        public static bool IsPlay(GameMode mode, bool frozen) { return mode == GameMode.Playing || (mode == GameMode.Scripted && !frozen); }
 
         /// <summary>Time of day (evening | night | day) the game clock shows after <paramref name="minutes"/> more (FR-2).</summary>
         public static string TimeIn(float minutes = 0f) { return GameScenes.TimeForClock(GameState.Data.clockMinutes + minutes); }
