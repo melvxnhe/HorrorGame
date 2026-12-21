@@ -191,10 +191,20 @@ namespace Iwatsuki.EditorTools
         /// <summary>Renderer / object names containing one of these get no MeshCollider (overhead wires, leaves).</summary>
         // "weed" / "trees" (integration 2026-12-08): Nature_Weeds (crossed grass cards along every core road) and Nature_MoundTrees would otherwise
         // get MeshColliders, i.e. invisible knee-high walls along the gutters.
-        /// <summary>U1: kit LODGroup switch heights (fraction of screen height): LOD0 above this, LOD1 below; culled below KitLodCullScreenHeight.</summary>
-        public const float KitLod0ScreenHeight = 0.11f;     // kei car switches at about 14 m (vehicles r2)
-        public const float KitLodCullScreenHeight = 0.012f;
         public static readonly string[] NoColliderTokens = { "wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail" };
+        /// <summary>U1: kit LODGroup switch heights (fraction of screen height): LOD0 above this, LOD1 below; culled below KitLodCullScreenHeight.
+        /// The distances hold at Quality LOD bias 1 (FtfProjectSetup, FR-82): a parked kei car keeps LOD0 up to about 27 m.</summary>
+        public const float KitLod0ScreenHeight = 0.11f;
+        public const float KitLodCullScreenHeight = 0.012f;
+        /// <summary>Chunk renderers that lie flat on the ground (road paint, decals, the far road strips, drain gratings): no shadow caster, they
+        /// only cost a shadow pass (FR-84). The ground itself (Streets_Ground_Lots, Streets_GroundBase) stays on: it closes the scene from below in the bake.</summary>
+        public static readonly string[] FlatTokens = { "markings", "_decal", "streets_backdrop" };
+        public const string FlatRoadPrefix = "Streets_Roads_", FlatRoadToken = "_detail";
+        /// <summary>Kit pieces without LODs and with bounds under this size go on the layer IwDrawDistance.SmallPropLayer (FR-83).</summary>
+        public const float SmallPropMaxSize = 2f;
+        /// <summary>Static occlusion (FR-85): chunks that may hide things, when every material of the renderer is opaque.</summary>
+        public static readonly string[] OccluderPrefixes = { "Bldg_", "Streets_Walls" };
+        public const float SmallestOccluder = 4f, SmallestHole = 0.25f;
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
         public static readonly string[][] SurfaceKeywords =

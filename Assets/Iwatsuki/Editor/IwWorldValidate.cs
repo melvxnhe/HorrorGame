@@ -5,6 +5,7 @@
 //   walking rig's FtfHeadBob (audio rule 4), Iwatsuki asmdefs free of LookLab (rule 8 analogue)
 //   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
 //   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
+//   rendering: occlusion data, flat chunks without shadows, small kit pieces on their layer, no zero-intensity probe (CheckPerf, CheckKitLayers)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
 //   build settings: the world scenes listed and enabled, the evening scene (it hosts the main menu) first, no Look Lab scene between
@@ -52,6 +53,7 @@ namespace Iwatsuki.EditorTools
             fails = 0; warns = 0;
             CheckAssemblies();
             CheckBuildSettings();
+            CheckKitLayers();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -194,6 +196,8 @@ namespace Iwatsuki.EditorTools
                 Check(n + "every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             }
 
+            CheckPerf(n);
+
             // ---- walkability
             Physics.SyncTransforms();
             foreach (var sp in UnityEngine.Object.FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None))
@@ -215,6 +219,37 @@ namespace Iwatsuki.EditorTools
                 foreach (var m in r.sharedMaterials) { if (m == null) nullMats++; else if (m.name.StartsWith("Default-")) defaultMats++; }
             if (nullMats + defaultMats > 0) Warn(n + nullMats + " empty and " + defaultMats + " default material slots");
         }
+        /// <summary>What the renderer may skip (IwWorldBuilder.Perf.cs): occlusion data present, flat chunks without shadows, zero-intensity street
+        /// probes gone.</summary>
+        static void CheckPerf(string n)
+        {
+            Check(n + "occlusion data", StaticOcclusionCulling.umbraDataSize > 0, StaticOcclusionCulling.umbraDataSize > 0 ? StaticOcclusionCulling.umbraDataSize / 1024 + " KB" : "none: run IwWorldBuilder.OcclusionBatch after the bakes");
+            var casting = new List<string>(); int flat = 0;
+            foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
+                foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true))
+                    if (IwWorldBuilder.IsFlat(chunk.name, r.name)) { flat++; if (r.shadowCastingMode != ShadowCastingMode.Off) casting.Add(r.name); }
+            Check(n + "flat chunks cast no shadow", flat > 0 && casting.Count == 0, flat + " flat renderers" + (casting.Count > 0 ? ", casting: " + string.Join(", ", casting.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            int idle = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(p => p.intensity <= 0f);
+            Check(n + "no reflection probe with intensity 0", idle == 0, idle);
+        }
+
+        /// <summary>Kit prefabs on the layer SmallProp (IwDrawDistance): exactly the small ones without LODs, and never an object with a collider.</summary>
+        static void CheckKitLayers()
+        {
+            Check("layer " + IwDrawDistance.SmallPropLayer + " = " + IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer) == IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer));
+            var wrong = new List<string>(); int small = 0;
+            foreach (var path in IwWorldBuilder.KitPrefabFiles())
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (pf == null) continue;
+                bool s = IwWorldBuilder.IsSmallProp(pf);
+                if (s) small++;
+                foreach (var r in pf.GetComponentsInChildren<MeshRenderer>(true))
+                    if ((r.gameObject.layer == IwDrawDistance.SmallPropLayer) != (s && r.GetComponent<Collider>() == null)) { wrong.Add(pf.name); break; }
+            }
+            Check("small kit prefabs on the layer " + IwDrawDistance.SmallPropLayerName + ", no collider on it", small > 0 && wrong.Count == 0, small + " small" + (wrong.Count > 0 ? ", wrong: " + string.Join(", ", wrong.Take(8).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+        }
+
         /// <summary>Town sound layer (phase T, Design/TownAudio/PLAN.md): exactly one IwTownSoundscape under IwatsukiRuntime/Audio, a profile
         /// with every clip present, routed to the Beds / Positional groups of the scene's mixer, a bell anchor at em_bell, one hotspot per
         /// layout `cicadas` emitter (max 2), no AudioListener under it (audio rule 3), no AudioSource with a spatializer, voice cap 7.</summary>

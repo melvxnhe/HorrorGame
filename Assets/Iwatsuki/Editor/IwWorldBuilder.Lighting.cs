@@ -156,10 +156,13 @@ namespace Iwatsuki.EditorTools
             lpg.transform.SetParent(root, false);
             lpg.probePositions = pts.ToArray();
 
-            // reflection probes along the walk route and at every spawn
+            // reflection probes along the walk route and at every spawn; none where their intensity is 0 (evening, night): they add nothing to the
+            // picture, but renderers under different probes cannot share a batch (FR-86)
             var refl = new List<Vector3>();
+            if (ts.reflectionIntensity > 0f)
             foreach (var route in L.WalkRoutes())
                 foreach (var s in IwLayout.Sample(route.Value, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
+            if (ts.reflectionIntensity > 0f)
             foreach (var s in L.spawns) if (!refl.Any(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.pos.x, s.pos.z)) < 15f)) refl.Add(new Vector3(s.pos.x, 2f, s.pos.z));
             int i = 0;
             foreach (var p in refl)

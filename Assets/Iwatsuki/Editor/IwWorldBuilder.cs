@@ -16,7 +16,7 @@
 //   9  build settings: both scenes added, every other scene kept (LookLabAssembler.SetBuildSettings keeps them too)
 // Robust to missing art: a missing FBX / kit / material is a WARN line, never an exception.
 // Batch (Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.<entry>): BuildEveningBatch, BuildNightBatch, BuildAllBatch,
-//   BakeEveningBatch, BakeNightBatch (IwWorldBuilder.Lighting.cs). Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
+//   BakeEveningBatch, BakeNightBatch, BakeDayBatch (IwWorldBuilder.Lighting.cs), PatchPerfBatch, OcclusionBatch (IwWorldBuilder.Perf.cs). Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -272,7 +272,7 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ static flags, lightmap scale
 
-        const StaticEditorFlags WorldFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;
+        const StaticEditorFlags WorldFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.OccludeeStatic;
 
         static void SetStatic(GameObject go, bool lightmapped, float scaleInLightmap)
         {
@@ -330,6 +330,7 @@ namespace Iwatsuki.EditorTools
                 AssignMaterials(res, inst);
                 bool backdrop = name.IndexOf("Backdrop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("_BD", StringComparison.Ordinal) >= 0;
                 SetStatic(inst, true, backdrop ? IwWorldConfig.BackdropScaleInLightmap : 1f);
+                SetChunkPerf(name, inst);
                 res.chunks++;
                 foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
                 {

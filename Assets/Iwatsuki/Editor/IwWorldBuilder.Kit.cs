@@ -59,6 +59,7 @@ namespace Iwatsuki.EditorTools
                 SetStatic(root, false, 1f);
                 SetKitLods(inst);
                 var b = LocalBounds(root);
+                SetKitLayer(root);
                 if (kit.StartsWith("Prop_", StringComparison.Ordinal) && b.size.sqrMagnitude > 1e-6f)
                 {
                     // ground-level footprint only (fix 2026-12-09): a box around the whole model put invisible walls under signal arms,

@@ -41,7 +41,7 @@ namespace FtfLook.EditorTools
             "Graphics > Default render pipeline and every quality level's pipeline -> none / Built-in (§10.2 step 2)",
             "Graphics tiers 1-3 (Standalone): rendering path -> Forward, HDR -> on (§10.2 steps 4-5)",
             "Quality: ALL quality levels are deleted except one, renamed '" + QualityLevelName + "'; it becomes the default of every platform (§10.2 step 6)",
-            "Quality level values: pixel lights 4, anisotropic forced on, 2x MSAA, soft particles, realtime reflection probes, hard+soft shadows, High resolution, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, full-resolution textures (§10.2 step 6)",
+            "Quality level values: pixel lights 4, anisotropic forced on, 2x MSAA, soft particles, realtime reflection probes, hard+soft shadows, High resolution, Stable Fit, distance 150, 4 cascades, Distance Shadowmask, V-Sync off, LOD bias 1, full-resolution textures (§10.2 step 6)",
             "Layer 13 -> renamed '" + PostProcessLayerName + "' (whatever name it has now is replaced) (§10.5 step 1)",
             "Windows player: Direct3D 11 only, automatic graphics API off (§2 table, §10.2 step 9)",
             "Standalone scripting backend -> Mono (§2 table)",
@@ -114,6 +114,7 @@ namespace FtfLook.EditorTools
             q.FindPropertyRelative("shadowCascades").intValue = 4;                                    // Four cascades
             q.FindPropertyRelative("shadowmaskMode").intValue = (int)ShadowmaskMode.DistanceShadowmask;
             q.FindPropertyRelative("vSyncCount").intValue = 0;                                        // Don't Sync
+            q.FindPropertyRelative("lodBias").floatValue = 1f;                                         // LOD distances as authored (the template level had 0.3: FR-82)
             // full-resolution textures: the field is "globalTextureMipmapLimit" in Unity 2022.2+ ("textureQuality" before)
             SerializedProperty tq = q.FindPropertyRelative("globalTextureMipmapLimit") ?? q.FindPropertyRelative("textureQuality");
             if (tq != null) tq.intValue = 0;
@@ -290,6 +291,7 @@ namespace FtfLook.EditorTools
             Add("Quality.shadowCascades=4", QualitySettings.shadowCascades == 4, QualitySettings.shadowCascades);
             Add("Quality.shadowmaskMode=DistanceShadowmask", QualitySettings.shadowmaskMode == ShadowmaskMode.DistanceShadowmask, QualitySettings.shadowmaskMode);
             Add("Quality.vSyncCount=0", QualitySettings.vSyncCount == 0, QualitySettings.vSyncCount);
+            Add("Quality.lodBias=1", Mathf.Approximately(QualitySettings.lodBias, 1f), QualitySettings.lodBias);
             Add("Quality.globalTextureMipmapLimit=0(full res)", QualitySettings.globalTextureMipmapLimit == 0, QualitySettings.globalTextureMipmapLimit);
             // sec10.2 step 2, per quality level
             int cur = QualitySettings.GetQualityLevel();
