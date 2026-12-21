@@ -6,9 +6,9 @@
 //              direction are the IwBusStop poles of that dir, in timetable order (dir 0: 岩槻人形博物館 then 本町三丁目, dir 1 the reverse).
 //              A run starts leadSeconds before its first pole minute (a refused start is tried again once a second, review R1 #8); a run that cannot reach its first pole by then is skipped (the bus has
 //              gone by: a save loaded at 9:56:50 sees no 9:57 bus), and no run starts after the last bus. At most one bus per direction.
-//              Someone waiting near the first pole (waitRange) looks up the road the bus comes along, and that road is only 77 m long there:
-//              then the run is tried for from waitLeadSeconds on (the bus stands early, as a bus ahead of its time does), and in the last
-//              seconds of the window it may also appear in view at the far end of the road: the last bus always comes (FR-46).
+//              Someone waiting near the first pole (waitRange) sees or stands near all of the 77 m of road the bus can start on there. Then the
+//              run is tried for from waitLeadSeconds on (the bus stands early, as a bus ahead of its time does), from leadSeconds on also
+//              nearer than spawnMin (out of view), and in the last seconds in view at the far end of the road (FR-46).
 //   Ride       IwTrafficSystem.RequestRide (type Bus, the pooled Veh_Bus body, spawned out of view at least spawnMin m from the camera about
 //              RideApproach route metres before the first pole): a kerb stop that holds at every core pole (stop point = IwBusStop.stopPoint
 //              minus half a bus, the front at the plate), then a plain end stop at the far end of the longest bus route past the last pole
@@ -79,6 +79,7 @@ namespace Iwatsuki
         [Tooltip("A run is skipped when less than this is left to its first pole minute.")] public float lateSeconds = 15f;
         [Tooltip("The view (the player) this near a direction's first pole counts as waiting there (m).")] public float waitRange = 100f;
         [Tooltip("With someone waiting there a run is tried for from this long before its first pole minute.")] public float waitLeadSeconds = 150f;
+        [Tooltip("... from leadSeconds on it may start this near, out of view (from the museum's front no start place is farther than 35 m).")] public float waitSpawnMin = 30f;
         [Tooltip("... and in the last seconds before lateSeconds it may appear in view, at least lastChanceMin m away.")] public float lastChanceSeconds = 10f, lastChanceMin = 55f;
         public float minDwell = 20f, kneelSeconds = 1.2f, frontDoorSeconds = 1.4f, midDoorSeconds = 2.0f;
         [Tooltip("Spawn at least this far from the camera (BUILD_PROMPT answer 7: more than 60 m).")] public float spawnMin = 60f;
@@ -349,7 +350,7 @@ namespace Iwatsuki
                 float left = (m[nextRun[d]] - mod) * 60f;                                                    // seconds to its first pole minute
                 bool waited = Waited(core[d][0]);
                 if (left > (waited ? Mathf.Max(leadSeconds, waitLeadSeconds) : leadSeconds) || startRetry[d] > 0f) continue;
-                if (StartRun(d, nextRun[d], waited && left <= lateSeconds + lastChanceSeconds)) nextRun[d]++;
+                if (StartRun(d, nextRun[d], waited ? left : float.MaxValue)) nextRun[d]++;
                 else startRetry[d] = StartRetrySeconds;                                                      // a full graph scan: once a second at most
             }
         }
@@ -363,9 +364,9 @@ namespace Iwatsuki
 
         bool DirActive(int d) { for (int i = 0; i < MaxBuses; i++) if (buses[i].active && buses[i].Dir == d) return true; return false; }
 
-        /// <summary>Starts run `run` of `dir`. inView: the last chance (FR-46): when no place out of view is free, the one farthest off is taken,
-        /// if it is lastChanceMin m away. False: refused, try again.</summary>
-        bool StartRun(int dir, int run, bool inView = false)
+        /// <summary>Starts run `run` of `dir`. waitLeft: seconds to its first pole minute when someone waits there (FR-46): near it a closer start
+        /// place will do, at the very end one in view, the farthest there is, lastChanceMin m away at least. False: refused, try again.</summary>
+        bool StartRun(int dir, int run, float waitLeft = float.MaxValue)
         {
             if (traffic == null || traffic.Sim == null || coreCount[dir] == 0) return false;
             Bus b = null;
@@ -381,11 +382,11 @@ namespace Iwatsuki
                 req.stops[i] = new IwRideStopDef { point = Centre(p), kerb = true, hold = true, dwell = 0f, id = p.stopId };
             }
             if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], kerb = false, hold = false, dwell = 0f, id = "leave" };   // a real end stop, not an exit mark: since the car core's CR-R1 #4 an exit mark after the last pole made the bus wait there for good
-            req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = spawnMin; req.cabinListener = false;
+            req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = waitLeft <= leadSeconds ? Mathf.Min(spawnMin, waitSpawnMin) : spawnMin; req.cabinListener = false;
             req.ownerRemoves = true;   // removed by Remove after the last pole: may start on the eastbound car-trap corridor (TL-31)
             req.strictSpawn = true;    // answer 7: it appears out of view, more than spawnMin away; no place now = tried again (review R1 #9)
             var ride = traffic.RequestRide(req);
-            if (ride == null && inView)
+            if (ride == null && waitLeft <= lateSeconds + lastChanceSeconds)
             {
                 req.strictSpawn = false;
                 ride = traffic.RequestRide(req);
