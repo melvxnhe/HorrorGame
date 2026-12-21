@@ -160,7 +160,7 @@ namespace Game
         /// <summary>Short UI lines (GameHud toast) when something cannot be done (review R1 #7).</summary>
         public const string TNoRoute = "No route there", TNoTaxi = "No taxi available", TCantCall = "Can't call a taxi now", TNoTaxis = "No taxis here",
                             TNoStop = "No place to stop here", TClose = "It's close enough to walk", TLeft = "The taxi has left", TCancelled = "Taxi cancelled",
-                            THere = "Your taxi is here", TNextSpot = "Stopping at the next good spot", TCantStop = "Can't stop here";
+                            TComing = "Taxi on its way: the green pin on your map", THere = "Your taxi is here", TNextSpot = "Stopping at the next good spot", TCantStop = "Can't stop here";
 
         /// <summary>Hail's failure reasons that get a toast (review R2 #5: only these, each with its own line).</summary>
         public const string RNoStopAhead = "no place to stop ahead", RNoPin = "the traffic system could not take the taxi";
@@ -437,6 +437,7 @@ namespace Game
                 float walk = Flat(playerPos - pt);
                 leaveAt = Mathf.Max(leaveDistance, walk + 60f);
                 pickupWait = Mathf.Max(pickupPatience, walk + 30f);                        // about 1.4 x the straight way at walking speed (1.5 m/s)
+                Tell(TComing);
                 Say("requested");
                 return true;
             }

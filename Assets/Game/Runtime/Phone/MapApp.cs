@@ -13,7 +13,9 @@
 //     after the last one); the text is rebuilt only when the minute or the day changes.
 //   * "Call a taxi" (transit, Design/Transit/BUILD_PROMPT.md 10.3, answer 5): a button under the card while a destination is set that is
 //     not a bus stop (it takes the bus strip's place, the two never show together), phone in Use only, hidden while the picker is open or
-//     the player sits in the taxi; TaxiDirector.Call(destination). Its label follows the call: "Taxi on its way", "Your taxi is here".
+//     the player sits in the taxi; TaxiDirector.Call(destination), offered only for places it drives to (TaxiDirector.Offers). Its label
+//     follows the call: "Taxi in 2 min · Cancel", "Taxi coming · Cancel" (a press calls it off), "Your taxi is here"; a green pin and a green
+//     walking route show where it stops (FR-41, FR-42).
 // World -> map: Game.MapTransform (the formula of build_map.py), map content pivot = top-left corner, 1 unit = 1 map pixel.
 using System.Collections.Generic;
 using TMPro;
@@ -152,7 +154,7 @@ namespace Game
             app.taxiButton.gameObject.SetActive(false);
         }
 
-        public const string TaxiCall = "Call a taxi", TaxiComing = "Taxi on its way", TaxiHere = "Your taxi is here";
+        public const string TaxiCall = "Call a taxi", TaxiComing = "Taxi coming · Cancel", TaxiHere = "Your taxi is here";
 
         // ------------------------------------------------------------------ run time
         public override void Init(PhoneController pc)
@@ -384,15 +386,15 @@ namespace Game
         // ------------------------------------------------------------------ call a taxi (transit X2)
         int taxiShown = -1;
 
-        /// <summary>0 hidden, 1 "Call a taxi", 2 on its way, 3 here.</summary>
+        /// <summary>0 hidden, 1 "Call a taxi" (a place taxis drive to), 2 on its way, 3 here.</summary>
         int TaxiState()
         {
-            if (!useMode || dest == null || IsBusStop(dest) || (picker != null && picker.gameObject.activeSelf)) return 0;
+            if (!useMode || IsBusStop(dest) || (picker != null && picker.gameObject.activeSelf)) return 0;
             var t = TaxiDirector.Current;
             if (t == null) return 0;                                                       // no taxis in this scene: no dead button (R1 #7)
             switch (t.Phase)
             {
-                case TaxiPhase.Idle: return 1;
+                case TaxiPhase.Idle: return dest != null && t.Offers(dest.id) ? 1 : 0;     // not for a point, the bell, ... (FR-42)
                 case TaxiPhase.Called: case TaxiPhase.Approaching: return 2;
                 case TaxiPhase.AtPickup: return 3;
                 default: return 0;                                                         // in the taxi
@@ -401,24 +403,82 @@ namespace Game
 
         void TickTaxi()
         {
+            TickPickup();
             if (taxiButton == null) return;
-            int st = TaxiState();
-            if (st == taxiShown) return;
-            taxiShown = st;
+            int st = TaxiState(), min = st == 2 ? Mathf.CeilToInt(TaxiDirector.Current.CallMinutesLeft) : 0, show = st + min * 10;
+            if (show == taxiShown) return;
+            taxiShown = show;
             taxiButton.gameObject.SetActive(st != 0);
-            taxiButton.interactable = st == 1;
-            if (taxiText != null && st != 0) taxiText.text = st == 1 ? TaxiCall : st == 2 ? TaxiComing : TaxiHere;
+            taxiButton.interactable = st == 1 || st == 2;
+            ((RectTransform)taxiButton.transform).sizeDelta = new Vector2(st == 2 ? 212f : 176f, 40f);
+            if (taxiText != null && st != 0) taxiText.text = st == 1 ? TaxiCall : st == 3 ? TaxiHere : min > 0 ? "Taxi in " + min + " min · Cancel" : TaxiComing;
         }
 
-        /// <summary>The "Call a taxi" press: TaxiDirector.Call with the destination (null when the button is not offered or no director).</summary>
+        /// <summary>The button press: "Call a taxi" with the destination, or calls the taxi on its way off (not within CancelGuard s of the
+        /// call: a double press is one call). Null when done, else why not.</summary>
         public string CallTaxi()
         {
-            if (TaxiState() != 1) return "not offered";
+            int st = TaxiState();
             var t = TaxiDirector.Current;
-            if (t == null) return "no taxis here";
-            var why = t.Call(dest != null ? dest.id : null);
+            if (t == null || (st != 1 && st != 2)) return "not offered";
             taxiShown = -1;
-            return why;
+            if (st == 1)
+            {
+                taxiCalledAt = Time.unscaledTime;
+                return t.Call(dest.id);
+            }
+            if (Time.unscaledTime - taxiCalledAt < CancelGuard) return "just called";
+            return t.CancelCall() ? null : "too late";
+        }
+        const float CancelGuard = 1f;
+        float taxiCalledAt = -10f;
+
+        // where the taxi stops for the player (05-4): a second pin and the walking route there, in green, from the moment it is on its way
+        // until the player sits in it; also with the phone in hand. Both are made at the first taxi, copies of the destination's.
+        RectTransform taxiPin; PhoneRouteLine taxiRoute;
+        Vector3 taxiAt; bool taxiPinShown; float taxiOff;
+        readonly List<Vector2> taxiPath = new List<Vector2>(64);
+        static readonly Color TaxiGreen = new Color(0x1E / 255f, 0x8E / 255f, 0x4E / 255f, 1f);
+        /// <summary>The green pin of the taxi's stop is on the map (tests).</summary>
+        public bool TaxiPinShown { get { return taxiPinShown; } }
+        /// <summary>The walking route to the taxi's stop, world x / z (tests).</summary>
+        public List<Vector2> TaxiPath { get { return taxiPath; } }
+
+        void TickPickup()
+        {
+            var t = TaxiDirector.Current;
+            Vector3 at = Vector3.zero;
+            bool show = t != null && t.PickupAt(out at);
+            if (!show && !taxiPinShown) return;
+            if (show && taxiPin == null)
+            {
+                taxiRoute = Instantiate(route, route.transform.parent); taxiRoute.name = "TaxiRoute"; taxiRoute.fill = TaxiGreen;
+                taxiRoute.transform.SetSiblingIndex(route.transform.GetSiblingIndex() + 1);
+                taxiPin = Instantiate(destPin, destPin.parent); taxiPin.name = "TaxiPin"; taxiPin.GetComponent<Image>().color = TaxiGreen;
+                taxiPin.SetSiblingIndex(destPin.GetSiblingIndex() + 1);
+            }
+            bool fresh = show && (!taxiPinShown || at != taxiAt);
+            if (show != taxiPinShown) { taxiPinShown = show; taxiPin.gameObject.SetActive(show); taxiRoute.gameObject.SetActive(show); }
+            if (!show) return;
+            taxiAt = at;
+            taxiRoute.SetWidth(route.width, route.casingExtra);                            // both follow the zoom and the turning of the map
+            taxiPin.localScale = destPin.localScale; taxiPin.localRotation = destPin.localRotation;
+            Vector2 me; float yaw;
+            if (!PlayerPose(out me, out yaw)) return;
+            if (!fresh && taxiPath.Count > 1)
+            {
+                float along; int seg;                                                      // off the route: a new one, as for the destination (RP R4)
+                taxiOff = RouteGuide.Project(taxiPath, me, out along, out seg) > OffRouteMetres ? taxiOff + Time.deltaTime : 0f;
+                fresh = taxiOff >= OffRouteSeconds;
+            }
+            if (!fresh) return;
+            taxiOff = 0f;
+            var to = new Vector2(at.x, at.z);
+            taxiPin.anchoredPosition = mt.ToLocal(to);
+            taxiPath.Clear(); local.Clear();
+            if (phone != null && phone.Graph != null) phone.Graph.FindRoute(me, to, taxiPath);
+            for (int i = 0; i < taxiPath.Count; i++) local.Add(mt.ToLocal(taxiPath[i]));
+            taxiRoute.SetRoute(local);
         }
 
         static string Hm(int m) { return (m / 60).ToString("00") + ":" + (m % 60).ToString("00"); }
