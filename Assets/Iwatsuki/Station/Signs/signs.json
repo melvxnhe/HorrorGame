@@ -32,6 +32,14 @@
   "note": "Omiya-side neighbour on the right; use the plain variant when the Omiya direction is to the viewer's left"
  },
  {
+  "id": "front_iwatsuki",
+  "file": "front_iwatsuki.png",
+  "widthM": 6.4,
+  "heightM": 2.0,
+  "emissive": true,
+  "note": "lit name over the East entrance, towards the forecourt (6.4 m wide)"
+ },
+ {
   "id": "exit_east",
   "file": "exit_east.png",
   "widthM": 1.6,

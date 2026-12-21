@@ -15,7 +15,7 @@ Station names, numbers and km come from Assets/Game/Runtime/Rail/RailNames.cs (p
 the fare bands are RailNames.IcFare / TicketFare (DECISIONS R-3).
 
 Font: BIZ UDPGothic Regular / Bold (Assets/Game/Fonts, SIL OFL 1.1, CREDITS.md).
-Pixel density: 400 px per metre for most signs (320-430 for the small ones); sizes are multiples of 32 px.
+Pixel density: 400 px per metre for most signs (320-430 for the small ones, 160 for the big entrance sign); sizes are multiples of 32 px.
 Drawn at 4x and reduced with a Lanczos filter, so shapes have smooth edges.
 """
 import argparse
@@ -206,6 +206,23 @@ def sign_name_board(out, sid, st, left, right, note):
         c.text(W - 56, band_y + bh * 0.82, right["number"], 11, LIGHT_GREY, anchor="rm")
     c.save(os.path.join(out, sid + ".png"))
     register(sid, W, H, True, note)
+
+
+def sign_front(out, sid, st, note):
+    """Lit station name over the entrance (FR 06-13), read from 28 m across the forecourt: the name boards' white panel with a navy band,
+    the kanji about 1.2 m high so that the name survives the look's grain and one-sided smear at 540 rows."""
+    W, H = 1024, 320
+    c = Canvas(W, H, WHITE)
+    band_y = 226
+    size, gap = 200, 36
+    x = (W - 3 * size - 2 * gap) / 2 + size / 2
+    for ch in st["ja"] + "駅":
+        c.text(x, band_y / 2 + 1, ch, size, INK, bold=True)
+        x += size + gap
+    c.rect(0, band_y, W, H, NAVY)
+    c.text(W / 2, band_y + (H - band_y) / 2 + 1, st["en"] + " Station", 72, WHITE, bold=True, max_w=W - 120)
+    c.save(os.path.join(out, sid + ".png"))
+    register(sid, W, H, True, note, px_per_m=160.0)
 
 
 def sign_hanging(out, sid, ja, en, bg, fg, sub, arrow_dir=None, W=640, H=160, badge=None, note=None, emissive=True):
@@ -500,6 +517,8 @@ def build(out):
                     note_lr % ("left", "_r", "right"))
     sign_name_board(out, "name_higashi_r", hg, nb("higashi_iwatsuki", +1), nb("higashi_iwatsuki", -1),
                     note_lr % ("right", "plain", "left"))
+
+    sign_front(out, "front_iwatsuki", iw, "lit name over the East entrance, towards the forecourt (6.4 m wide)")
 
     sign_hanging(out, "exit_east", "東口", "East Exit", YELLOW, INK, (70, 60, 20), arrow_dir="up")
     sign_hanging(out, "exit_west", "西口", "West Exit", YELLOW, INK, (70, 60, 20), arrow_dir="up")

@@ -62,7 +62,7 @@ and is the lead's call).
 
 ## Signs
 
-36 PNGs, drawn with BIZ UDPGothic at 4x and reduced with a Lanczos filter. Pixel density 400 px/m for most signs
+40 PNGs, drawn with BIZ UDPGothic at 4x and reduced with a Lanczos filter. Pixel density 400 px/m for most signs
 (fare chart and tactile tiles 427, car-stop marks 320, priority-seat sticker 533); sizes are multiples of 32 px.
 Look: generic Kanto commuter-station signage (white or dark navy panels; yellow for exits and the fare adjustment machine;
 English smaller below the Japanese). Station number badge = plain rounded square "TD / 06" with a blue border. No railway
@@ -71,8 +71,9 @@ logo, no company name, no ads, no business names (W§5a). All texts are real sta
 
 | id | Size (m) | px | Emissive | Content |
 |---|---|---|---|---|
-| `name_iwatsuki`, `name_iwatsuki_r` | 1.92 x 0.64 | 768 x 256 | yes | 駅名標: 岩槻 / いわつき / Iwatsuki, badge TD 06; band: ← 七里 Shichiri TD-05, 東岩槻 Higashi-Iwatsuki TD-07 → (`_r` = neighbours swapped, for the other viewing side) |
+| `name_iwatsuki`, `name_iwatsuki_r` | 1.92 x 0.64 | 768 x 256 | yes | 駅名標: 岩槻 / いわつき / Iwatsuki, badge TD 06; band: ← 七里 Nanasato TD-05, 東岩槻 Higashi-Iwatsuki TD-07 → (`_r` = neighbours swapped, for the other viewing side) |
 | `name_higashi`, `name_higashi_r` | 1.92 x 0.64 | 768 x 256 | yes | 東岩槻 / ひがしいわつき / Higashi-Iwatsuki, badge TD 07; neighbours 岩槻 TD-06 and 豊春 TD-08 |
+| `front_iwatsuki` | 6.40 x 2.00 | 1024 x 320 | yes | 岩槻駅 / Iwatsuki Station, the lit name over the East entrance (160 px/m; FR 06-13) |
 | `exit_east`, `exit_west` | 1.60 x 0.40 | 640 x 160 | yes | yellow, ↑ 東口 East Exit / ↑ 西口 West Exit |
 | `platform_exit` | 1.60 x 0.40 | 640 x 160 | yes | yellow, ↑ 出口・改札口 Exit / Ticket Gates (platform sign towards the stairs up; [S §1] photo of the yellow platform sign) |
 | `gates` | 1.28 x 0.32 | 512 x 128 | yes | 改札口 Ticket Gates |
