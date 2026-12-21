@@ -14,9 +14,10 @@ namespace Game
         public TMP_Text screen;
         public Transform soundAt;
 
+        static readonly string ChargeVerb = "Charge " + IcCard.YenEn(IcCard.ChargeStep);
         float idleAt = -1f;
 
-        protected override string DefaultVerb { get { return mode == Mode.Charge ? "Charge 1,000 yen" : "Pay the fare difference"; } }
+        protected override string DefaultVerb { get { return mode == Mode.Charge ? ChargeVerb : "Pay the fare difference"; } }
         string StationId { get { return RailStation.Current != null ? RailStation.Current.stationId : RailNames.Iwatsuki; } }
 
         void Start() { Idle(); }
@@ -38,22 +39,22 @@ namespace Game
             if (!IcCard.HasCard) { Say("ICカードがありません"); Hud("You have no IC card."); return; }
             if (mode == Mode.Charge)
             {
-                if (IcCard.Cash < IcCard.ChargeStep) { Say("現金が不足しています"); Hud("Not enough cash (" + IcCard.Cash + " yen)."); return; }
-                if (IcCard.Balance + IcCard.ChargeStep > IcCard.MaxBalance) { Say("チャージできません\n<size=70%>上限 20,000円</size>"); Hud("The card is full (20,000 yen limit)."); return; }
+                if (IcCard.Cash < IcCard.ChargeStep) { Say("現金が不足しています"); Hud("Not enough cash (" + IcCard.YenEn(IcCard.Cash) + ")." + (IcCard.Stranded(StationId) ? " Ask at the staff window." : "")); return; }
+                if (IcCard.Balance + IcCard.ChargeStep > IcCard.MaxBalance) { Say("チャージできません\n<size=70%>上限 20,000円</size>"); Hud("The card is full (" + IcCard.YenEn(IcCard.MaxBalance) + " limit)."); return; }
                 IcCard.Charge(IcCard.ChargeStep);
                 Beep("coin");
                 Say("チャージ  1,000円\n残額  " + IcCard.Yen(IcCard.Balance));
-                Hud("Charged 1,000 yen. Card " + IcCard.Balance + " yen, cash " + IcCard.Cash + " yen.");
+                Hud("Charged " + IcCard.YenEn(IcCard.ChargeStep) + ". Card " + IcCard.YenEn(IcCard.Balance) + ", cash " + IcCard.YenEn(IcCard.Cash) + ".");
                 Raise("use");
                 return;
             }
             int short_ = IcCard.Shortfall(StationId);
             if (!IcCard.Inside || short_ <= 0) { Say("精算の必要はありません\n残額  " + IcCard.Yen(IcCard.Balance)); Hud("Nothing to pay."); return; }
             int paid;
-            if (!IcCard.Adjust(StationId, out paid)) { Say("現金が不足しています"); Hud("Not enough cash for the fare difference."); return; }
+            if (!IcCard.Adjust(StationId, out paid)) { Say("現金が不足しています"); Hud("Not enough cash for the fare difference. Ask at the staff window."); return; }
             Beep("coin");
             Say("精算  " + IcCard.Yen(paid) + "\n残額  " + IcCard.Yen(IcCard.Balance));
-            Hud("Paid " + paid + " yen onto the card. You can go through the gate now.");
+            Hud("Added " + IcCard.YenEn(paid) + " to the card. You can go through the gate now.");
             Raise("use");
         }
     }

@@ -50,7 +50,7 @@
             "id": "pasmo",
             "name": "IC card",
             "nameJa": "ICカード",
-            "description": "Rechargeable train card. Touch it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
+            "description": "Rechargeable train card. Tap it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
             "transcript": "",
             "inspectModel": "",
             "placeholder": false

@@ -5,7 +5,8 @@
 // Game rules (DECISIONS R-9..R-12):
 //   - tap = interact (E) on the reader pad: ReaderIn on the free side (entry), ReaderOut on the paid side (exit);
 //   - "not read" = a second touch within 0.6 s of the previous one on the same lane (a rushed double touch);
-//   - a valid touch opens the lane (Blocker off) for 4 s, longer while the player is inside the lane, and closes once they are through;
+//   - a valid touch opens the lane (Blocker off) for 4 s, longer while the player is inside the lane, and closes once they are through:
+//     out at the other end than they came in, a step back leaves it open (FR 06-9); another touch while it is open keeps it open;
 //   - the station id comes from RailStation; IcCard does the money (Enter / Exit).
 // Geometry from StationBuilder (Gates/Lane{i}: FlapIn/FlapOut with PaddleL/PaddleR, ReaderIn/Out, DisplayIn/Out, LampIn/Out, Blocker).
 // Lane-local axes = scene axes (identity rotation); entry direction = RailStation.EnterSign along x.
@@ -32,7 +33,8 @@ namespace Game
 
         Vector3[] closedBase; bool inited;
         float flap;                 // 0 open (as built) .. 1 closed
-        float openUntil = -1f; int openDir; bool passInLane; bool openBoth;
+        float openUntil = -1f; int openDir; bool openBoth;
+        float passFrom;             // the lane-local x side (-1 / +1) on which the player entered the open lane, 0 = not in it
         float lastTap = -10f, alarmAt = -10f, msgUntilIn = -1f, msgUntilOut = -1f, lampUntil = -1f;
         Material lampInMat, lampOutMat;
 
@@ -68,12 +70,20 @@ namespace Game
                 Sound("gate_error", entry);
                 LampFor(LampBad, 1.5f);
                 Message(entry, "もう一度タッチしてください");
-                Hud("The card was not read. Touch it again, a bit slower.");
+                Hud("The card was not read. Tap it again, a bit slower.");
                 RailHooks.RaiseGateTapped(st, lane, entry, GateResult.NotRead);
                 return GateResult.NotRead;
             }
             lastTap = now;
             if (!IcCard.HasCard) { Hud("You have no IC card."); RailHooks.RaiseGateTapped(st, lane, entry, GateResult.NoCard); return GateResult.NoCard; }
+
+            if (openDir != 0 && openDir == (entry ? EnterSign : -EnterSign))
+            {   // already paid and still open: the same touch again only holds the lane (FR 06-9; it used to end at the staff window)
+                openUntil = now + OpenSeconds;
+                Sound("gate_ok", entry); LampFor(LampOk, 1.2f);
+                Message(entry, "残額  " + IcCard.Yen(IcCard.Balance));
+                return GateResult.Ok;
+            }
 
             GateResult r; int fare = 0;
             if (entry) r = IcCard.Enter(st, GameState.Data.clockMinutes);
@@ -85,13 +95,13 @@ namespace Game
                     LampFor(LampOk, 1.2f);
                     Message(entry, entry ? "残額  " + IcCard.Yen(IcCard.Balance) : "運賃  " + IcCard.Yen(fare) + "\n残額  " + IcCard.Yen(IcCard.Balance));
                     Open(entry ? EnterSign : -EnterSign);
-                    Hud(entry ? "Card balance " + IcCard.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen."
-                              : "Fare " + fare + " yen. Card balance " + IcCard.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen.");   // R1 flow #5
+                    Hud(entry ? "Card balance " + IcCard.YenEn(IcCard.Balance) + "."
+                              : "Fare " + IcCard.YenEn(fare) + ". Card balance " + IcCard.YenEn(IcCard.Balance) + ".");   // R1 flow #5
                     break;
                 case GateResult.LowBalance:
                     Sound("gate_low", entry); LampFor(LampBad, 2f); Alarm();
                     if (entry) { Message(true, "残額が不足しています\nチャージしてください"); Hud("Your card balance is too low. Charge it at a ticket machine."); }
-                    else { Message(false, "精算してください\n運賃  " + IcCard.Yen(fare)); Hud("Not enough on the card for the fare (" + fare + " yen). Use the fare adjustment machine."); }
+                    else { Message(false, "精算してください\n運賃  " + IcCard.Yen(fare)); Hud("Not enough on the card for the fare (" + IcCard.YenEn(fare) + "). Use the fare adjustment machine."); }
                     break;
                 case GateResult.AlreadyInside:
                     Sound("gate_low", entry); LampFor(LampBad, 2f); Alarm();
@@ -114,8 +124,21 @@ namespace Game
         public void Open(int dir, float seconds = OpenSeconds)
         {
             Init();
-            openBoth = dir == 0; openDir = dir == 0 ? 0 : dir; openUntil = Time.time + seconds; passInLane = false;
+            openBoth = dir == 0; openDir = dir == 0 ? 0 : dir; openUntil = Time.time + seconds; passFrom = 0f;
             if (blocker != null) blocker.enabled = false;
+        }
+
+        /// <summary>One look at the player while the lane is open (lane-local position; <paramref name="inLane"/> = between the ends of the
+        /// lane): closes it once they have left at the other end, or when the time is up and nobody is in it.</summary>
+        public void Watch(bool inLane, float localX, float now)
+        {
+            if (!IsOpen) return;
+            bool through = false;
+            if (inLane) { if (passFrom == 0f) passFrom = localX < 0f ? -1f : 1f; }
+            else if (passFrom != 0f) { through = localX * passFrom < 0f; passFrom = 0f; }
+            if (!through && (inLane || now <= openUntil)) return;
+            openDir = 0; openBoth = false; passFrom = 0f;
+            if (blocker != null) blocker.enabled = true;
         }
 
         // ------------------------------------------------------------------ per frame
@@ -135,13 +158,7 @@ namespace Game
                 nearEntry = inLane && Mathf.Abs(l.x) < halfLength - 0.15f;
             }
             float target = 0f;
-            if (IsOpen)
-            {
-                if (inLane) passInLane = true;
-                bool through = passInLane && !inLane;
-                bool expired = now > openUntil && !inLane;
-                if (through || expired) { openDir = 0; openBoth = false; if (blocker != null) blocker.enabled = true; }
-            }
+            if (IsOpen) Watch(inLane, lx, now);
             else if (nearEntry)
             {
                 target = 1f;                                       // walked in without a valid touch: paddles shut, alarm

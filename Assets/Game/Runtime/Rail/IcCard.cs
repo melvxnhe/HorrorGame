@@ -5,7 +5,8 @@
 //   - the fare is taken at the exit gate, in 1-yen IC fares;
 //   - short at exit: the fare adjustment machine charges the shortfall in 10-yen steps (rounded up), then the card passes;
 //   - charge at a ticket machine with cash, 1,000-yen steps here (real machines also offer other amounts; R-4), card max 20,000 yen;
-//   - one card in and out; a card that did not enter cannot leave (staff window).
+//   - one card in and out; a card that did not enter cannot leave (staff window);
+//   - no money left at all: the staff window lets the player in or out (FR 13-7, DECISIONS FR-22), so nobody is stuck at 東岩槻.
 // Same-station exit: not covered on Tobu pages found; here the gate refuses and the staff window cancels the entry free (R-5).
 using System;
 
@@ -69,6 +70,23 @@ namespace Game
             return GateResult.Ok;
         }
 
+        /// <summary>No way in and no way to pay for one: outside at another station than home (岩槻, where the player can walk), less than the
+        /// minimum fare on the card and less cash than the smallest charge (FR 13-7).</summary>
+        public static bool Stranded(string station)
+        {
+            return HasCard && !Inside && station != RailNames.Iwatsuki && Balance < RailNames.MinIcFare && Cash < ChargeStep;
+        }
+
+        /// <summary>Staff window: marks the entry of a stranded player without asking for the minimum fare; the fare is settled at the other end.</summary>
+        public static bool EnterOpen(string station, float clockMinutes)
+        {
+            if (!Stranded(station)) return false;
+            var r = Rail;
+            r.inStation = station; r.inAtMinutes = clockMinutes; r.rideKm = 0f;
+            Raise();
+            return true;
+        }
+
         /// <summary>What leaving at <paramref name="station"/> would cost now (0 when not inside).</summary>
         public static int FareTo(string station)
         {
@@ -80,6 +98,9 @@ namespace Game
 
         /// <summary>Shortfall in yen to leave at the station (0 = enough).</summary>
         public static int Shortfall(string station) { int f = FareTo(station); return Math.Max(0, f - Rail.icBalance); }
+
+        /// <summary>Cash the fare adjustment machine wants for leaving at the station: the shortfall rounded up to 10 yen.</summary>
+        public static int AdjustCost(string station) { return (Shortfall(station) + 9) / 10 * 10; }
 
         /// <summary>Tap on an exit reader (paid side). fare: the yen taken (Ok) or the fare that would be taken.</summary>
         public static GateResult Exit(string station, out int fare)
@@ -111,9 +132,8 @@ namespace Game
         public static bool Adjust(string station, out int paid)
         {
             paid = 0;
-            int s = Shortfall(station);
-            if (s <= 0) return true;
-            int p = (s + 9) / 10 * 10;
+            int p = AdjustCost(station);
+            if (p <= 0) return true;
             var r = Rail;
             if (r.cash < p) return false;
             r.cash -= p; r.icBalance += p; paid = p;
@@ -131,7 +151,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>Leaving the paid area without a gate (no train back, a taxi; a stale entry cleared at the staff window): takes the fare for
+        /// <summary>Leaving the paid area without a gate (no train back, a taxi; the staff window, FR 13-7): takes the fare for
         /// the km ridden (nothing when the card did not ride), as much as the card holds, and clears the entry (review R1 #6/#12). Yen taken.</summary>
         public static int SettleWithoutGate()
         {
@@ -146,5 +166,8 @@ namespace Game
 
         /// <summary>Yen as the gate display writes it: "1,240円".</summary>
         public static string Yen(int v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "円"; }
+
+        /// <summary>Yen in the English HUD lines and prompts: "1,240 yen" (FR 13-9; the one place that writes it).</summary>
+        public static string YenEn(int v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen"; }
     }
 }
