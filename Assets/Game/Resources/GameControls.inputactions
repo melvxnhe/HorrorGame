@@ -683,6 +683,17 @@
                 },
                 {
                     "name": "",
+                    "id": "7eed62b0-9255-50bf-b07e-37a95bd70513",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "PhoneFocus",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "a9328339-c6af-5ca2-ac21-4feebfed9e01",
                     "path": "<Gamepad>/leftTrigger",
                     "interactions": "",

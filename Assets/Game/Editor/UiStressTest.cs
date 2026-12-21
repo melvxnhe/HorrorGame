@@ -17,7 +17,9 @@
 //              14 px at 1080p equivalent.
 //   offscreen  a visible element (after RectMask2D clipping) partly outside the screen.
 //   hittarget  a button smaller than 24 x 24 px at 1080p equivalent.
-//   focus      the page's first selected element is missing or not visible.
+//   focus      the page's first selected element is missing or not visible; an open menu page has two highlighted rows (02-3).
+//   vanished   a text that is set and visible but has no characters: TextMesh Pro drops the whole line when the box is lower than one line
+//              of the font and the overflow is an ellipsis (03-15). "FTF-UI vanished: N different texts" lists them once at the end.
 // Pages marked "stress" carry made-up long strings; there single-line labels may end in an ellipsis (truncation is the designed way to
 // degrade), but nothing may overflow or overlap. The phone in hand is 60 % high with no cursor (DECISIONS TL-9): no hit-target minimum, text at least MinFontPx1080InHand.
 using System;
@@ -56,6 +58,7 @@ namespace Game.EditorTools
             { "banner", "PhoneNotification/Banner/Shadow$", "", "offscreen", "the banner's soft shadow is 40 units wider than the banner by design (§8.2) and fades out past the screen corner" },
             { "banner", "PhoneNotification/Banner/Body$", "", "truncated", "a notification previews one line; the whole message is in the messenger (C-50)" },
             { "phone_.*", "Messenger/List/.*/Row\\d+/Preview$", "", "truncated", "a thread row previews the last message on one line, ending in an ellipsis like any messenger; the whole text is in the thread (TL-9)" },
+            { "rail_.*", "RailSubtitle/(English|Japanese)$", "", "overflow", "a subtitle grows upwards from its last line, out of a rect that is one line high; the line above has to make room (that is the overlap check)" },
         };
 
         // ================================================================================================================ strings
@@ -71,6 +74,7 @@ namespace Game.EditorTools
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
             public TransitMenu transit;
+            public RailSubtitle rail; public bool railStyled;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -102,6 +106,8 @@ namespace Game.EditorTools
         static readonly Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>> textBackup = new Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>>();
         static string round = "r0", outDir;
         static int notes;
+        static readonly List<El> dropped = new List<El>();                              // texts of the current page without characters
+        static readonly Dictionary<int, string> vanished = new Dictionary<int, string>();   // instance id -> path, over the whole run
 
         // ================================================================================================================ entry
         public static void RunBatch()
@@ -123,7 +129,7 @@ namespace Game.EditorTools
 
         public static bool Run()
         {
-            issues.Clear(); perRes.Clear(); textBackup.Clear(); notes = 0;
+            issues.Clear(); perRes.Clear(); textBackup.Clear(); vanished.Clear(); notes = 0;
             round = Arg("-uiRound", "r0");
             string resArg = Arg("-uiRes", ""), pageArg = Arg("-uiPages", ""), source = Arg("-uiSource", "temp");
             bool png = Arg("-uiPng", "1") != "0";
@@ -166,6 +172,7 @@ namespace Game.EditorTools
             WriteReport(resList, pages, source);
             foreach (var kv in perRes) Debug.Log("FTF-UI summary " + kv.Key + ": " + kv.Value + " issues");
             Debug.Log("FTF-UI notes (allowed truncation on stress pages): " + notes);
+            Debug.Log("FTF-UI vanished: " + vanished.Count + " different texts" + (vanished.Count > 0 ? ": " + string.Join(", ", vanished.Values) : ""));
             Debug.Log("FTF-UI total: " + issues.Count + " issues");
             return issues.Count == 0;
         }
@@ -260,6 +267,7 @@ namespace Game.EditorTools
             SaveSystem.DirectoryOverride = e.saveDir;
             SaveSystem.InvalidateInfoCache();
             e.settings0 = JsonUtility.ToJson(GameSettings.Current);
+            GameSettings.PathOverride = Path.Combine(e.saveDir, "settings.json");      // whatever a page saves never reaches the real file
             GameState.Adopt(new SaveData());
 
             // Japanese fallback (GameFonts boots it at run time; edit mode needs it by hand)
@@ -294,6 +302,11 @@ namespace Game.EditorTools
             MenuSettingsTable.ResolutionNames.Add("Native"); MenuSettingsTable.Resolutions.Add(Vector2Int.zero);
             foreach (var r in AllRes) { MenuSettingsTable.ResolutionNames.Add(r.w + " x " + r.h); MenuSettingsTable.Resolutions.Add(new Vector2Int(r.w, r.h)); }
 
+            // the two lines of a station announcement: built into the rail scenes only, here with the same builder
+            if (e.root.GetComponentInChildren<RailSubtitle>(true) == null) RailWiring.Subtitle(e.root.transform, jp);
+            e.rail = e.root.GetComponentInChildren<RailSubtitle>(true);
+            Awake(e.rail); Awake(e.rail.english);
+
             // every canvas of the game UI: Screen Space - Camera on the capture camera, scaler computed by hand
             foreach (var c in e.root.GetComponentsInChildren<Canvas>(true))
             {
@@ -315,6 +328,7 @@ namespace Game.EditorTools
         {
             if (e == null) return;
             JsonUtility.FromJsonOverwrite(e.settings0, GameSettings.Current);
+            GameSettings.PathOverride = null;
             SaveSystem.DirectoryOverride = null; SaveSystem.InvalidateInfoCache();
             Time.timeScale = 1f; AudioListener.pause = false;
             if (e.rt != null) { e.cam.targetTexture = null; e.rt.Release(); UnityEngine.Object.DestroyImmediate(e.rt); }
@@ -384,6 +398,7 @@ namespace Game.EditorTools
             Canvas.ForceUpdateCanvases();
             foreach (var c in e.canvases) if (c.gameObject.activeInHierarchy) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)c.transform);
             foreach (var t in e.root.GetComponentsInChildren<TMP_Text>(false)) t.ForceMeshUpdate(true, true);
+            if (e.rail != null) Call(e.rail, "LateUpdate");
             foreach (var b in e.root.GetComponentsInChildren<MenuSubtitleBox>(false)) Call(b, "LateUpdate");
             if (e.hud != null) Call(e.hud, "Update");
             // the phone pose reads the canvas rect, which a freshly enabled canvas only has after the update above (the game redoes it every frame)
@@ -425,6 +440,9 @@ namespace Game.EditorTools
             foreach (var kv in valueTextBackup) if (kv.Key != null) kv.Key.valueText = kv.Value;    // stress value columns (x3, long key names)
             valueTextBackup.Clear();
             Time.timeScale = 1f; AudioListener.pause = false;
+            Pad(false);
+            if (e.rail != null) e.rail.english.Hide();
+            if (e.railStyled) { e.railStyled = false; Call(e.menus.applier, "ApplySubtitles", GameSettings.Current, true); }
             ClearSaves(e);
             ItemDatabase.Load(StressItemsJson());
             // phone first (GameState.Adopt rebinds it)
@@ -528,14 +546,14 @@ namespace Game.EditorTools
             "3. Register counted twice, envelope in the safe. 4. Back door: chain on, then the code. 5. Lights: kitchen, corridor, staff room, " +
             "front last. 6. Shutter down all the way - it sticks at knee height, lift and push again.";
 
-        static List<string> PocketIds(bool longText)
+        static List<string> PocketIds(bool longText, int max)
         {
             var ids = new List<string>();
             var src = AssetDatabase.LoadAssetAtPath<TextAsset>(GameplayBuild.ItemsPath);
             var f = JsonUtility.FromJson<ItemsFileProbe>(src.text);
             foreach (var it in f.items) ids.Add(it.id);
             ids.Add(longText ? "stress_long" : "stress_short");
-            while (ids.Count > GameState.PocketLimit) ids.RemoveAt(0);
+            while (ids.Count > max) ids.RemoveAt(0);
             return ids;
         }
 
@@ -669,6 +687,24 @@ namespace Game.EditorTools
             Call(e.hud, "Update");
         }
 
+        /// <summary>Hints as a player with a gamepad reads them. By name: package G brings the method (GameInput.SetPadForTests).</summary>
+        static void Pad(bool on)
+        {
+            var mi = FindMethod(typeof(GameInput), "SetPadForTests", 1);
+            if (mi != null) mi.Invoke(null, new object[] { on });
+        }
+
+        /// <summary>A station announcement at a subtitle size, with the background box (02-14).</summary>
+        static void Announce(Env e, SubtitleSize size, string ja, string en)
+        {
+            e.game.SetMode(GameMode.Playing);
+            var s = GameSettings.Current; s.subtitles = true; s.subtitleSize = size; s.subtitleBox = true;
+            e.railStyled = true;
+            e.menus.applier.RescanSubtitles();
+            Call(e.menus.applier, "ApplySubtitles", s, true);
+            e.rail.Show(ja, en, 5f);
+        }
+
         /// <summary>The taxi's destination list as TaxiDirector.BuildOptions fills it at its longest: the map pin on the place with the longest
         /// name a pin row can show (or `pin`), the five places, Station, "Get out here" (8 rows). x3: every row three times as long.</summary>
         static void TransitList(Env e, bool x3, string pin)
@@ -714,7 +750,7 @@ namespace Game.EditorTools
         static void Pockets(Env e, bool longText, int n)
         {
             e.game.SetMode(GameMode.Playing);
-            var ids = PocketIds(longText);
+            var ids = PocketIds(longText, Mathf.Max(n, GameState.PocketLimit));
             GameState.Data.pockets.Clear();
             for (int i = 0; i < n && i < ids.Count; i++) GameState.Data.pockets.Add(ids[i]);
             Set(e.pockets, "dirty", true);
@@ -762,6 +798,8 @@ namespace Game.EditorTools
             M("options", e => { Main(e); Push(e, "options"); });
             foreach (var pid in MenuSettingsTable.Pages) { string id = pid; M(id, e => { Main(e); Push(e, "options"); Push(e, id); }); }
             M("opt_controls_end", e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); var p = e.menus.Top; for (int i = 0; i < 60; i++) { if (p.Focused != null && p.Focused.id == "back") break; p.Move(1); } });
+            // the list wheeled to its end: the focused row is out of sight on purpose (02-4)
+            l.Add(new Page { id = "opt_controls_wheel", setup = e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); for (int i = 0; i < 60; i++) e.menus.Top.Scroll(-1f); } });
             M("opt_controls_longkeys", e =>
             {
                 Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls);
@@ -793,8 +831,13 @@ namespace Game.EditorTools
             M("load_1", e => { WriteSaves(e, 1, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5", e => { WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5_long", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); }, true);
+            M("main_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); });
+            M("load_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
+            M("credits_pad", e => { Pad(true); Main(e); Push(e, "extras"); Push(e, "credits"); });
+            M("load_delete", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); e.menus.Top.Step(1); }, true);
             M("extras", e => { Main(e); Push(e, "extras"); });
             M("credits", e => { Main(e); Push(e, "extras"); Push(e, "credits"); });
+            M("credits_end", e => { Main(e); Push(e, "extras"); Push(e, "credits"); for (int i = 0; i < 200; i++) e.menus.Top.Move(1); });
             M("notices", e => { Main(e); Push(e, "extras"); Push(e, "notices"); });
             M("pause", e => { WriteSaves(e, 2, false); Paused(e); });
             M("pause_long", e => { WriteSaves(e, 2, true); GameState.Data.chapterId = X3("Chapter 2: The closing shift"); Paused(e); }, true);
@@ -809,7 +852,7 @@ namespace Game.EditorTools
             M("fl_brightness", e => FirstLaunch(e, "fl_brightness"));
             M("fl_subtitles", e => FirstLaunch(e, "fl_subtitles"));
             M("fl_subtitles_xl", e => { GameSettings.Current.subtitleSize = SubtitleSize.ExtraLarge; FirstLaunch(e, "fl_subtitles"); });
-            M("fl_mic", e => FirstLaunch(e, "fl_mic"));
+            M("fl_mic", e => FirstLaunch(e, "fl_mic"));                                  // not shown while MenuSettingsTable.MicInUse is false; still built
             foreach (var lp in new[] { "loading", "loading_long" })
             {
                 bool lng = lp == "loading_long";
@@ -861,9 +904,18 @@ namespace Game.EditorTools
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
+            foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))
+            {
+                var size = z; string n = size.ToString().ToLowerInvariant();
+                G("rail_approach_" + n, e => Announce(e, size, "まもなく、2番線に、区間急行、高柳行きが参ります。危ないですから黄色い線の内側までお下がりください。",
+                    "The section express train for Takayanagi will soon arrive at track 2. Please stand behind the yellow line."), none);
+                G("rail_lasttrain_" + n, e => Announce(e, size, "本日の運転は終了しました。",
+                    "You got off at Higashi-Iwatsuki. There are no more trains back tonight, so you took a taxi to Iwatsuki Station (1,300 yen)."), none);
+            }
             Func<Env, Transform> pk = e => { var li = Get<GameUiList>(e.pockets, "list"); return li != null && li.count > 0 ? e.pockets.rows[li.selected] : null; };
             G("pockets_0", e => Pockets(e, false, 0), null);
             G("pockets_6", e => Pockets(e, false, 6), pk);
+            G("pockets_8", e => Pockets(e, false, 8), pk);           // 6 found things and the two own papers (package G; 6 rows without it)
             G("pockets_6_long", e => Pockets(e, true, 6), pk, true);
             G("inspect", e => Inspect(e, "back_door_key", false), none);
             G("inspect_transcript", e => Inspect(e, "back_door_key", true), none);
@@ -968,7 +1020,14 @@ namespace Game.EditorTools
                     var tmp = g as TMP_Text;
                     if (tmp != null)
                     {
-                        if (a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null && tmp.textInfo.characterCount > 0)
+                        bool set = a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null;
+                        if (set && tmp.textInfo.characterCount == 0) tmp.ForceMeshUpdate(true, true);         // just enabled: not laid out yet
+                        if (set && tmp.textInfo.characterCount == 0)
+                        {
+                            var r = ScreenRect(e.cam, rt);
+                            dropped.Add(new El { path = PathOf(t, root.transform.parent), t = t, rt = rt, rect = r, clip = Intersect(r, clip), isText = true, order = idx++, text = tmp, g = g, alpha = a });
+                        }
+                        else if (set)
                         {
                             var r = TextBounds(e.cam, tmp);
                             if (tmp.overflowMode == TextOverflowModes.Masking) r = Intersect(r, ScreenRect(e.cam, rt));
@@ -1025,7 +1084,7 @@ namespace Game.EditorTools
 
         static void Check(Env e, Res r, Page p)
         {
-            var els = new List<El>();
+            var els = new List<El>(); dropped.Clear();
             var rows = new HashSet<Transform>();
             if (e.pockets != null) foreach (var x in e.pockets.rows) if (x != null) rows.Add(x);
             if (e.picker != null) { foreach (var x in e.picker.rows) if (x != null) rows.Add(x); foreach (var x in e.picker.confirmButtons) if (x != null) rows.Add(x); }
@@ -1114,6 +1173,14 @@ namespace Game.EditorTools
                 }
             }
 
+            // (b2) texts that were dropped whole
+            foreach (var x in dropped)
+            {
+                if (fullyHidden(x)) continue;
+                vanished[x.t.GetInstanceID()] = x.path;
+                Add(r, p, "vanished", x.path, "", "no character drawn: box " + x.rt.rect.width.ToString("0.#") + " x " + x.rt.rect.height.ToString("0.#") + ", font size " + x.text.fontSize.ToString("0.#") + ", " + x.text.overflowMode + ": '" + Short(x.text.text) + "'", x.rect);
+            }
+
             // (c) off-screen
             foreach (var x in els)
             {
@@ -1136,6 +1203,13 @@ namespace Game.EditorTools
                 }
 
             // (e) focus
+            if (e.menus != null)
+                foreach (var mp in e.menus.pages)
+                {
+                    if (mp == null || !mp.gameObject.activeInHierarchy) continue;
+                    int lit = 0; foreach (var it in mp.items) if (it != null && it.gameObject.activeSelf && it.IsFocused) lit++;
+                    if (lit > 1 || (lit == 0 && mp == e.menus.Top)) Add(r, p, "focus", mp.pageId, "", lit + " highlighted rows on one page", new Rect());
+                }
             if (p.focus != null)
             {
                 var f = p.focus(e);

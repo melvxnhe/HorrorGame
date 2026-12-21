@@ -45,7 +45,8 @@ b = wasd(m,'Move') + [
     # right mouse / the pad's left trigger brings the phone up close (Focus = the old Use state).
     bind(m,'PhoneScroll','<Mouse>/scroll/y'), bind(m,'PhoneScroll','<Gamepad>/dpad/y',groups='Gamepad'),
     bind(m,'PhoneSelect','<Mouse>/leftButton'), bind(m,'PhoneSelect','<Keyboard>/enter'), bind(m,'PhoneSelect','<Gamepad>/buttonSouth',groups='Gamepad'),
-    bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
+    # V holds it as well, for players without a mouse button to spare (03-12); the Controls row changes V, the right button stays (02-11).
+    bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Keyboard>/v'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
 ]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 # Bike (Design/Bike/BUILD_PROMPT.md 6.8, DECISIONS BK-10): the Ride map is read only while the player is on the bike (BikeRider);

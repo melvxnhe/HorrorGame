@@ -7,7 +7,8 @@
 // a key held by a binding that has no row (right mouse = Put back, middle mouse = Phone, left mouse = Interact / Drag) is refused and
 // the old key kept. The outcome is a one-line Notice the menu shows in its hint line. PrimaryIndex prefers <Keyboard> over <Mouse>,
 // judged by the asset's default paths, so a row keeps the same binding after any rebind (C2-A #8). Review C2-A #3: the pad's B or
-// Start cancels a rebind, and so does a 10 s timeout.
+// Start cancels a rebind, and so does a 10 s timeout. The phone and app keys are also checked against the riding keys and the other way
+// round, because the rider reads both (02-10; FR-64); a binding's own default key can always be set again (02-11).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -22,7 +23,7 @@ namespace Game
         int bindingIndex = -1;
         bool waitingRelease;
         Action done;
-        string oldPath, activeLabel;
+        string oldPath;
         float startedAt;
 
         /// <summary>Seconds a rebind waits for a key before it cancels itself (review C2-A #3: a cheap guard against a dead menu).</summary>
@@ -70,38 +71,76 @@ namespace Game
             return null;
         }
 
-        /// <summary>After a rebind of binding `index` of `action` from `previous`: swaps with another row on the same key, or refuses the key
-        /// when a binding without a row holds it. Returns the notice ("" = plain change). Public for the edit-mode test.</summary>
-        public static string ResolveConflicts(InputAction action, int index, string previous, string label)
+        /// <summary>Actions of the Player map that BikeRider also reads while riding: they must not share a key with the Ride map. Move, Sprint,
+        /// Interact and Look share theirs with it on purpose (W pedals, Shift pedals hard, E gets off).</summary>
+        static readonly string[] LiveWhileRiding = { "Phone", "Pause", "App1", "App2", "App3", "App4" };
+
+        static bool LiveRiding(InputAction a) { return Array.IndexOf(LiveWhileRiding, a.name) >= 0; }
+
+        /// <summary>Every action that is read at the same time as `a`: its own map, and across the maps the riding pairs (02-10).</summary>
+        static List<InputAction> LiveWith(InputAction a)
+        {
+            var l = new List<InputAction>(); var map = a.actionMap; if (map == null) return l;
+            l.AddRange(map.actions);
+            var ride = map.asset != null ? map.asset.FindActionMap("Ride") : null; var player = map.asset != null ? map.asset.FindActionMap("Player") : null;
+            if (ride == null || player == null) return l;
+            if (map == ride) { foreach (var x in player.actions) if (LiveRiding(x)) l.Add(x); }
+            else if (map == player && LiveRiding(a)) l.AddRange(ride.actions);
+            return l;
+        }
+
+        static bool Uses(InputAction a, int i, string path)
+        {
+            var b = a.bindings[i];
+            return !b.isComposite && IsKeyboardMouse(b) && string.Equals(b.effectivePath ?? "", path, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>The name of `a` on the Controls page ("Put back"), else the action's own name (Pause has no row).</summary>
+        static string RowLabel(InputAction a)
+        {
+            foreach (var d in MenuSettingsTable.Rebinds) if (d.action == a.name) return d.label;
+            return a.name;
+        }
+
+        /// <summary>After a rebind of binding `index` of `action` from `previous`: swaps with every other row on the same key, or refuses the
+        /// key: a binding without a row holds it, or the old key would clash where the other row takes it. A key the asset itself gives this
+        /// binding is never refused for a row-less one (the default layout shares the right mouse button, 02-11). Returns the notice ("" =
+        /// plain change; one line of the hint under the panel, so it is short). Public for the edit-mode test.</summary>
+        public static string ResolveConflicts(InputAction action, int index, string previous)
         {
             if (action == null || index < 0 || string.IsNullOrEmpty(previous)) return "";
             string now = action.bindings[index].effectivePath ?? "";
             if (string.Equals(now, previous, StringComparison.OrdinalIgnoreCase)) return "";
-            var map = action.actionMap; if (map == null) return "";
-            string blocker = null; string swapped = null;
+            bool ownDefault = string.Equals(now, action.bindings[index].path, StringComparison.OrdinalIgnoreCase);
+            InputAction blocker = null; string swapped = null;
             var swaps = new List<KeyValuePair<InputAction, int>>();
-            foreach (var a in map.actions)
+            foreach (var a in LiveWith(action))
             {
-                var bs = a.bindings;
-                for (int i = 0; i < bs.Count; i++)
+                for (int i = 0; i < a.bindings.Count && blocker == null; i++)
                 {
-                    if (bs[i].isComposite || (a == action && i == index)) continue;
-                    if (a == action && !bs[i].isPartOfComposite) continue;          // a second binding of the same action: harmless
-                    if (!IsKeyboardMouse(bs[i]) || !string.Equals(bs[i].effectivePath ?? "", now, StringComparison.OrdinalIgnoreCase)) continue;
+                    if ((a == action && i == index) || !Uses(a, i, now)) continue;
+                    if (a == action && !a.bindings[i].isPartOfComposite) continue;  // a second binding of the same action: harmless
                     string row = RowOf(a, i);
-                    if (row == null) { blocker = a.name; break; }
-                    swaps.Add(new KeyValuePair<InputAction, int>(a, i)); swapped = row;
+                    if (row == null) { if (!ownDefault) blocker = a; continue; }
+                    swaps.Add(new KeyValuePair<InputAction, int>(a, i)); swapped = swapped == null ? row : swapped + " and " + row;
                 }
                 if (blocker != null) break;
             }
+            // the row that gives its key away gets the old one: that must be free among the actions live with IT (W of "pedal" is Move's too)
+            for (int s = 0; s < swaps.Count && blocker == null; s++)
+                foreach (var a in LiveWith(swaps[s].Key))
+                {
+                    if (a == action || a == swaps[s].Key) continue;
+                    for (int i = 0; i < a.bindings.Count && blocker == null; i++) if (Uses(a, i, previous)) blocker = swaps[s].Key;
+                }
             string key = action.GetBindingDisplayString(index, InputBinding.DisplayStringOptions.DontIncludeInteractions);
             if (blocker != null)
             {
                 action.ApplyBindingOverride(index, previous);
-                return key + " is kept for " + blocker + ". " + label + " is unchanged.";
+                return key + " is used by " + RowLabel(blocker) + ". Nothing was changed.";
             }
             foreach (var kv in swaps) kv.Key.ApplyBindingOverride(kv.Value, previous);
-            return swaps.Count > 0 ? key + " was used by " + swapped + ": the two keys were swapped." : "";
+            return swaps.Count > 0 ? key + " was used by " + swapped + ". The keys were swapped." : "";
         }
 
         /// <summary>"E", "Left Shift", "W" ... of the primary binding (what the Controls row shows).</summary>
@@ -123,7 +162,7 @@ namespace Game
             action = GameInput.FindAction(d.action);
             bindingIndex = PrimaryIndex(action, d.part);
             if (action == null || bindingIndex < 0) { Debug.LogWarning("MenuRebinder: no keyboard binding for " + d.action + " " + d.part); return false; }
-            ActiveId = d.id; done = onDone; waitingRelease = true; activeLabel = d.label; Notice = ""; startedAt = Time.unscaledTime;
+            ActiveId = d.id; done = onDone; waitingRelease = true; Notice = ""; startedAt = Time.unscaledTime;
             oldPath = action.bindings[bindingIndex].effectivePath;
             return true;
         }
@@ -169,7 +208,7 @@ namespace Game
         void Finish(bool reEnable, bool changed)
         {
             if (op != null) { op.Dispose(); op = null; }
-            if (changed) Notice = ResolveConflicts(action, bindingIndex, oldPath, activeLabel);
+            if (changed) Notice = ResolveConflicts(action, bindingIndex, oldPath);
             if (reEnable && action != null) action.Enable();
             if (changed) GameInput.SaveOverrides();
             ActiveId = null;
