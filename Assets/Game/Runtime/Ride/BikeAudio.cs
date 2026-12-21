@@ -79,7 +79,7 @@ namespace Game
 
         /// <summary>One frame of a loop: it starts from silence, glides to the wanted volume (time constant 20 ms) and is stopped only once it
         /// is silent, so nothing clicks (11-11). Used by the scooter, car and transit loops too.</summary>
-        internal static void Run(AudioSource s, float vol, float pitch, float dt)
+        public static void Run(AudioSource s, float vol, float pitch, float dt)
         {
             if (s == null || s.clip == null) return;
             bool off = vol <= 1e-4f;

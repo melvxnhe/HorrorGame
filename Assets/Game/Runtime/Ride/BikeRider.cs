@@ -522,6 +522,7 @@ namespace Game
             // pedalling at a wall or in a slot: say how to get out (04-2). The line is built once per try, then held while the pedal is down
             if (ahead && pedal > 0.5f && Mathf.Abs(v0) < 0.05f)
             {
+                if (blockedT <= 0f) backOutLine = null;
                 blockedT += dt;
                 if (blockedT >= 0.3f && promptT <= 0f)
                 {
@@ -529,7 +530,7 @@ namespace Game
                     ShowPrompt(backOutLine, false, 2f);
                 }
             }
-            else { blockedT = 0f; backOutLine = null; }
+            else blockedT = 0f;
 
             // ---- move
             Vector3 before = transform.position;
