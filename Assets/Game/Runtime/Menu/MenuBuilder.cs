@@ -312,7 +312,7 @@ namespace Game
             var hint = Rect("Hint", panel);
             hint.anchorMin = new Vector2(0f, 0f); hint.anchorMax = new Vector2(1f, 0f); hint.pivot = new Vector2(0f, 0f);
             hint.anchoredPosition = new Vector2(18f, 9f); hint.sizeDelta = new Vector2(-36f, 14f);
-            mc.hintText = Txt(hint, MenuTexts.NavHint, A.interRegular, 9f, Grey, TextAlignmentOptions.Left);
+            mc.hintText = Txt(hint, MenuTexts.NavHint(false), A.interRegular, 9f, Grey, TextAlignmentOptions.Left);
 
             // options root
             var opt = PanelPage(panel, "options", "Options", pages);
@@ -367,7 +367,7 @@ namespace Game
             ButtonRow(extras, "back", "Back");
 
             var credits = PanelPage(panel, "credits", MenuTexts.CreditsHeading, pages);
-            TextRow(credits, "body", MenuTexts.CreditsBody, 300f, 9.5f, OffWhite, null, RowHeight);
+            TextRow(credits, "body", MenuTexts.CreditsFallback, 300f, 9.5f, OffWhite, null, RowHeight);
             ButtonRow(credits, "back", "Back");
 
             var notices = PanelPage(panel, "notices", MenuTexts.NoticesHeading, pages);
@@ -376,7 +376,7 @@ namespace Game
 
             // pause (RM C.6): Inter Bold 20, left-aligned in the panel; "Last saved" line under the items
             var pause = PanelPage(panel, "pause", "Paused", pages);
-            string[,] pi = { { "resume", "Resume" }, { "options", "Options" }, { "load", "Load" }, { "title", "Return to title" }, { "quit", "Quit game" } };
+            string[,] pi = { { "resume", "Resume" }, { "options", "Options" }, { "controls", "Controls" }, { "load", "Load" }, { "title", "Return to title" }, { "quit", "Quit game" } };
             for (int i = 0; i < pi.GetLength(0); i++)
             {
                 var it = NewItem(pause, pi[i, 0], MenuRowKind.Button, 30f);

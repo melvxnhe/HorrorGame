@@ -1,7 +1,8 @@
 // MenuSettingsApplier.cs  -  turns GameSettings into engine state (Phase C menus, PLAN C5; RESEARCH_MENUS C.5). Listens to
 // GameSettings.Changed (every option row raises it live) and applies only what changed:
-//   * Display: Screen.SetResolution + FullScreenMode (not in the Editor; at the first boot and on a change only, C1-A #10), V-Sync, frame cap, quality (shadow resolution / distance and
-//     texture size only; AO, bloom and every look setting stay, §4.1, §10.5), brightness = FtfRecipeLook.UserBrightness (DECISIONS C-2),
+//   * Display: Screen.SetResolution + FullScreenMode (not in the Editor; at the first boot and on a change only, C1-A #10; not while
+//     HoldDisplay is set, 02-7), V-Sync, frame cap, quality (shadows, detail distance and how far small things are drawn, ApplyQuality;
+//     AO, bloom and every look setting stay, §4.1, §10.5; C-25, FR-62), brightness = FtfRecipeLook.UserBrightness (DECISIONS C-2),
 //     reduce screen effects = FtfRecipeLook.ReduceScreenEffects (C-4).
 //   * Audio: the seven exposed mixer parents (S§2.1) at dB = 20 log10(v), 0 % = -80 dB (GameSettings.SliderToDb); snapshots never touch
 //     them. AmbienceVol is shared with FtfUiAudio's T1 / T2 fades, which write only their own offset: this component re-writes
@@ -13,7 +14,7 @@
 //   * Subtitles: size / font / colour / box on every FtfSubtitle of the scene (FtfLook untouched: the text component is restyled, a
 //     MenuSubtitleBox sibling is added); title-card typing speed on every FtfTitleCard.
 //   * Microphone: the game's FtfMicInput opens / closes with "Use microphone", device and threshold (sensitivityDb = -10 - threshold,
-//     the S§8 trigger stays at -10 dBFS inside FtfMicCore).
+//     the S§8 trigger stays at -10 dBFS inside FtfMicCore); never while MenuSettingsTable.MicInUse is false (02-8).
 // FOV, head bob, sensitivity, invert, smoothing, crosshair and prompts are read by their owners from GameSettings.Current on Changed.
 using System.Collections;
 using System.Collections.Generic;
@@ -47,6 +48,8 @@ namespace Game
         // (each Return to title / cross-scene load re-enables this component; on exclusive fullscreen a set is a mode switch)
         static string lastDisplay;
         static bool displayBooted;
+        /// <summary>While set, a new resolution / window mode is not applied: MenuController waits until the player has stopped stepping (02-7).</summary>
+        public static bool HoldDisplay;
         int lastCardSpeed = -1;
         MenuMonoDownmix mono;
 
@@ -54,7 +57,12 @@ namespace Game
         static bool haveBaseline;
         static ShadowResolution baseShadowRes;
         static float baseShadowDistance;
-        static int baseMipLimit;
+        static int baseCascades;
+        static ShadowmaskMode baseShadowmask;
+        static float baseLodBias;
+        static int baseMsaa;
+        int lastQuality = -1;
+        bool plainPicture;                  // Low with LowDropsAoAndMsaa
 
         void OnEnable()
         {
@@ -63,7 +71,8 @@ namespace Game
             if (!haveBaseline)
             {
                 haveBaseline = true;
-                baseShadowRes = QualitySettings.shadowResolution; baseShadowDistance = QualitySettings.shadowDistance; baseMipLimit = QualitySettings.globalTextureMipmapLimit;
+                baseShadowRes = QualitySettings.shadowResolution; baseShadowDistance = QualitySettings.shadowDistance; baseCascades = QualitySettings.shadowCascades;
+                baseShadowmask = QualitySettings.shadowmaskMode; baseLodBias = QualitySettings.lodBias; baseMsaa = QualitySettings.antiAliasing;
             }
             FillResolutions();
             FillMicDevices();
@@ -126,23 +135,57 @@ namespace Game
 
         void ApplyDisplay(GameSettings s, bool force)
         {
-            string key = s.resolutionWidth + "x" + s.resolutionHeight + "/" + s.windowMode;
-            bool first = !displayBooted; displayBooted = true;
-            if ((first || key != lastDisplay) && !Application.isEditor)
+            if (!HoldDisplay)
             {
-                int w = s.resolutionWidth, h = s.resolutionHeight;
-                if (w <= 0 || h <= 0) { w = Display.main.systemWidth; h = Display.main.systemHeight; }
-                if (w > 0 && h > 0) Screen.SetResolution(w, h, ModeOf(s.windowMode));
+                string key = s.resolutionWidth + "x" + s.resolutionHeight + "/" + s.windowMode;
+                bool first = !displayBooted; displayBooted = true;
+                if ((first || key != lastDisplay) && !Application.isEditor)
+                {
+                    var size = WindowSize(s.resolutionWidth, s.resolutionHeight, s.windowMode, Display.main.systemWidth, Display.main.systemHeight);
+                    if (size.x > 0 && size.y > 0) Screen.SetResolution(size.x, size.y, ModeOf(s.windowMode));
+                }
+                lastDisplay = key;
             }
-            lastDisplay = key;
             QualitySettings.vSyncCount = s.vSync ? 1 : 0;
             Application.targetFrameRate = s.vSync ? -1 : (s.frameCap > 0 ? s.frameCap : -1);
             Iwatsuki.IwTrafficSystem.Quality = Mathf.Clamp(s.townLife, 0, 2);   // Living Iwatsuki M3 (TL-15)
-            switch (Mathf.Clamp(s.quality, 0, 2))
+            ApplyQuality(s.quality, force);
+        }
+
+        /// <summary>Size to set for a chosen resolution (0 x 0 = native) on a desktop of `sysW` x `sysH`. A window as large as the desktop has its
+        /// title bar outside the screen: native then means 80 % of the desktop, and so does a resolution that does not fit (02-13).</summary>
+        public static Vector2Int WindowSize(int w, int h, int windowMode, int sysW, int sysH)
+        {
+            bool native = w <= 0 || h <= 0;
+            if (windowMode == 2 && sysW > 0 && sysH > 0 && (native || w >= sysW || h >= sysH))
+                return new Vector2Int(Mathf.RoundToInt(sysW * 0.4f) * 2, Mathf.RoundToInt(sysH * 0.4f) * 2);
+            return native ? new Vector2Int(sysW, sysH) : new Vector2Int(w, h);
+        }
+
+        // ---- quality (C-25, FR-62; finding 12-8). High is the project's own values. Medium and Low save where the time goes: how many
+        //      things are drawn into the shadow maps and how far small things are drawn. Never the look: AO, bloom, the filter and the
+        //      textures are the same on every level.
+        /// <summary>Metres beyond which small props cast no shadow / are not drawn, per level. For Iwatsuki.IwDrawDistance (package H).</summary>
+        public static readonly Vector2[] PropDistances = { new Vector2(20f, 60f), new Vector2(30f, 120f), new Vector2(40f, 200f) };
+        /// <summary>Proposal FR-63, off until Melvin decides: Low also without contact shadows (AO) and edge smoothing (MSAA).</summary>
+        public static bool LowDropsAoAndMsaa = false;
+
+        void ApplyQuality(int quality, bool force)
+        {
+            int q = Mathf.Clamp(quality, 0, 2);
+            if (!force && q == lastQuality) return;
+            lastQuality = q;
+            QualitySettings.shadowResolution = q == 0 ? ShadowResolution.Low : q == 1 ? ShadowResolution.Medium : baseShadowRes;
+            QualitySettings.shadowDistance = q == 0 ? Mathf.Min(baseShadowDistance, 40f) : q == 1 ? Mathf.Min(baseShadowDistance, 80f) : baseShadowDistance;
+            QualitySettings.shadowCascades = q < 2 ? Mathf.Min(baseCascades, 2) : baseCascades;
+            QualitySettings.shadowmaskMode = q == 0 ? ShadowmaskMode.Shadowmask : baseShadowmask;      // lamp shadows of fixed things from the bake
+            QualitySettings.lodBias = q == 0 ? Mathf.Min(baseLodBias, 0.5f) : baseLodBias;
+            bool plain = q == 0 && LowDropsAoAndMsaa;
+            if (plain || plainPicture)
             {
-                case 0: QualitySettings.shadowResolution = ShadowResolution.Low; QualitySettings.shadowDistance = Mathf.Min(baseShadowDistance, 40f); QualitySettings.globalTextureMipmapLimit = Mathf.Max(baseMipLimit, 1); break;
-                case 1: QualitySettings.shadowResolution = ShadowResolution.Medium; QualitySettings.shadowDistance = Mathf.Min(baseShadowDistance, 80f); QualitySettings.globalTextureMipmapLimit = baseMipLimit; break;
-                default: QualitySettings.shadowResolution = baseShadowRes; QualitySettings.shadowDistance = baseShadowDistance; QualitySettings.globalTextureMipmapLimit = baseMipLimit; break;
+                plainPicture = plain;
+                QualitySettings.antiAliasing = plain ? 0 : baseMsaa;
+                foreach (var c in FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None)) c.AmbientOcclusionEnabled = !plain;
             }
         }
 
@@ -286,13 +329,14 @@ namespace Game
         {
             if (gameMic == null) return;
             gameMic.sensitivityDb = SensitivityFor(s.micThresholdDb);
-            string key = s.micEnabled + "/" + s.micDevice;
+            bool want = s.micEnabled && MenuSettingsTable.MicInUse;
+            string key = want + "/" + s.micDevice;
             if (!force && key == lastMic) return;
             lastMic = key;
             if ((gameMic.DeviceName ?? "") != (s.micDevice ?? "")) gameMic.SetDevice(s.micDevice);
             bool open = gameMic.State == FtfMicState.Starting || gameMic.State == FtfMicState.Recording || gameMic.Wanted;
-            if (s.micEnabled && !open) gameMic.Open();
-            else if (!s.micEnabled && open) gameMic.Close();
+            if (want && !open) gameMic.Open();
+            else if (!want && open) gameMic.Close();
         }
     }
 }

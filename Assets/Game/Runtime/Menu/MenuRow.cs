@@ -16,7 +16,7 @@ namespace Game
     public enum MenuRowKind { Button = 0, Choice = 1, Slider = 2, Rebind = 3, Text = 4 }
 
     [DisallowMultipleComponent]
-    public sealed class MenuRow : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, IPointerDownHandler, IDragHandler
+    public sealed class MenuRow : MonoBehaviour, IPointerEnterHandler, IPointerMoveHandler, IPointerClickHandler, IPointerDownHandler, IDragHandler
     {
         [Tooltip("Binding key, e.g. continue, newgame, brightness, rebind_Move_up (MenuController binds behaviour by id).")]
         public string id;
@@ -55,6 +55,7 @@ namespace Game
         [NonSerialized] public Func<float, string> format;
         [NonSerialized] public Func<string[]> dynamicChoices;
         [NonSerialized] public Func<string> valueText;      // overrides the value column (rebind rows, load rows)
+        [NonSerialized] public bool noWrap;                 // Left / Right stop at the ends of the list (resolutions)
 
         bool focused, restCaptured;
         Vector2 labelRest;
@@ -84,6 +85,29 @@ namespace Game
             }
             if (value != null) value.color = f ? focusColor : normalColor;
             if (focusMark != null) focusMark.enabled = f;
+            if (IsActionChoice) Refresh();                                              // "Load" <-> "<  Load  >"
+        }
+
+        /// <summary>A choice row that also runs an action (load page: Load / Delete). While focused it shows its value between arrows, the
+        /// only sign that there is a second choice (02-16); a click on an arrow changes the choice, a click elsewhere runs it.</summary>
+        bool IsActionChoice { get { return kind == MenuRowKind.Choice && onSubmit != null && valueText == null; } }
+
+        /// <summary>-1 / +1 when the event lies on the "&lt;" / "&gt;" of a focused action choice, else 0.</summary>
+        int ArrowAt(PointerEventData e)
+        {
+            var c = Choices;
+            if (!focused || !IsActionChoice || value == null || c == null || c.Length < 2) return 0;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(value.rectTransform, e.position, e.enterEventCamera, out local)) return 0;
+            return ArrowSide(local.x, value.textBounds.min.x, value.textBounds.max.x);
+        }
+
+        /// <summary>Which arrow of "&lt;  Load  &gt;" is at `x`, for a text from `min` to `max` (canvas units).</summary>
+        public static int ArrowSide(float x, float min, float max)
+        {
+            const float Zone = 12f, Outside = 6f;
+            if (max - min <= 2f * Zone || x < min - Outside) return 0;
+            return x < min + Zone ? -1 : x > max - Zone ? 1 : 0;
         }
 
         /// <summary>Redraws the value column / bar from getValue (no allocation when nothing changed is not guaranteed: menus only).</summary>
@@ -93,7 +117,11 @@ namespace Game
             else if (kind == MenuRowKind.Choice)
             {
                 var c = Choices; int i = Mathf.RoundToInt(Value);
-                if (value != null) value.text = c != null && c.Length > 0 ? c[Mathf.Clamp(i, 0, c.Length - 1)] : "";
+                if (value != null)
+                {
+                    string v = c != null && c.Length > 0 ? c[Mathf.Clamp(i, 0, c.Length - 1)] : "";
+                    value.text = focused && IsActionChoice && c != null && c.Length > 1 ? "<  " + v + "  >" : v;
+                }
             }
             else if (kind == MenuRowKind.Slider)
             {
@@ -200,12 +228,15 @@ namespace Game
             setValue(v); Refresh(); return true;
         }
 
-        public void OnPointerEnter(PointerEventData e) { if (page != null && Focusable) page.PointerFocus(this); }
+        public void OnPointerEnter(PointerEventData e) { if (page != null && Focusable) page.PointerFocus(this, e.position); }
+
+        // a pointer that rested on this row gets no second enter event when it starts to move
+        public void OnPointerMove(PointerEventData e) { if (page != null && !focused && Focusable) page.PointerFocus(this, e.position); }
 
         public void OnPointerDown(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Left || page == null || !Focusable) return;
-            if (kind == MenuRowKind.Slider) { page.PointerFocus(this); if (SetFromPointer(e)) page.ValueChanged(this); }
+            if (kind == MenuRowKind.Slider) { page.ClickFocus(this); if (SetFromPointer(e)) page.ValueChanged(this); }
         }
 
         public void OnDrag(PointerEventData e)
@@ -218,9 +249,10 @@ namespace Game
         {
             if (page == null || !Focusable) return;
             if (kind == MenuRowKind.Slider) return;                     // handled on down / drag
-            if (e.button == PointerEventData.InputButton.Right && kind == MenuRowKind.Choice) { page.PointerFocus(this); if (Step(-1, true)) page.ValueChanged(this); return; }
+            if (e.button == PointerEventData.InputButton.Right && kind == MenuRowKind.Choice) { page.ClickFocus(this); if (Step(-1, !noWrap)) page.ValueChanged(this); return; }
             if (e.button != PointerEventData.InputButton.Left) return;
-            page.PointerFocus(this);
+            int arrow = ArrowAt(e);
+            if (arrow != 0) { if (Step(arrow, true)) { if (page.owner != null) page.owner.PlayClick(); page.ValueChanged(this); } return; }
             page.SubmitItem(this);
         }
     }
