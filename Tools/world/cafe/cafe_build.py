@@ -1,7 +1,7 @@
 """cafe_build.py - builds よたか珈琲店 (b_cafe_yotaka, Phase C): textures, world chunks, kit pieces, the material registry and the
 café content file. Owner: café modeller. Run with the bpy venv from the repository root:
 
-    /home/user/bpyvenv/bin/python Tools/world/cafe/cafe_build.py [--skip-textures] [--preview]
+    /home/user/bpyvenv/bin/python Tools/world/cafe/cafe_build.py [--skip-textures] [--preview] [--skip-clearance]
 
 Writes:
   Assets/Iwatsuki/Art/Textures/Cafe_*/            (Tools/world/textures/cafe.py, unless --skip-textures)
@@ -12,7 +12,8 @@ Writes:
   Assets/Game/Content/cafe.json                    interactables, props, lights, probes (cafe_place.py) for GameAssembler.Cafe
   Captures/world/cafe_clearance.png                the walk-path clearance map (cafe_clearance.py, run after the content; review D1)
 Checks (review C2-B X1): every chunk exports exactly cafe_geo.EXPECTED_OBJECTS and every filled MB (hard stop before the export;
-each FBX is read back for its Model names), then cafe_faces.py (one-sided faces: the build exits 1 when it fails).
+each FBX is read back for its Model names), then cafe_clearance.py (walk paths, needs scipy: Tools/setup_env.sh) and cafe_faces.py
+(one-sided faces). The build exits 1 when one of the two fails or cannot run; --skip-clearance leaves the first one out.
   --preview: Captures/world/cafe_*.png             Blender renders (cafe_preview.py)
 The layout patch (Tools/world/cafe/cafe_layout.py) and Tools/world/blender/buildings.py run before this script.
 """
@@ -170,6 +171,7 @@ def main():
     ap.add_argument("--preview", action="store_true", help="render Captures/world/cafe_*.png after the build")
     ap.add_argument("--only-preview", default="", help="comma list of preview names (with --preview)")
     ap.add_argument("--preview-night", action="store_true", help="render Captures/world/cafe_night_floor.png (night dressing)")
+    ap.add_argument("--skip-clearance", action="store_true", help="do not run the walk-path check (cafe_clearance.py)")
     a = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     t0 = time.time()
     if not a.skip_textures:
@@ -211,13 +213,17 @@ def main():
     log("content: %s (%d interactables, %d props, %d lights, %d light probes)" % (
         os.path.relpath(CONTENT_OUT, REPO), len(c["interactables"]), len(c["props"]), len(c["lights"]), len(c["lightProbes"])))
     # review D1: the walk-path clearance check (cafe_clearance.py, its own process: it rebuilds the meshes with the box recorder on)
-    cr = subprocess.run([sys.executable, os.path.join(HERE, "cafe_clearance.py"), "--png"], capture_output=True, text=True)
-    for ln in cr.stdout.splitlines():
-        if ln.startswith(("[clearance]", "  FAIL", "  INFO")) or "PASS" in ln:
-            log(ln)
-    report["clearance_ok"] = cr.returncode == 0
-    if cr.returncode != 0:
-        log("WARNING: clearance check FAILED (exit %d) %s" % (cr.returncode, cr.stderr.strip()[-400:]))
+    if a.skip_clearance:
+        log("clearance check skipped (--skip-clearance)")
+        report["clearance_ok"] = None
+    else:
+        cr = subprocess.run([sys.executable, os.path.join(HERE, "cafe_clearance.py"), "--png"], capture_output=True, text=True)
+        for ln in cr.stdout.splitlines():
+            if ln.startswith(("[clearance]", "  FAIL", "  INFO")) or "PASS" in ln:
+                log(ln)
+        report["clearance_ok"] = cr.returncode == 0
+        if cr.returncode != 0:
+            log("ERROR: clearance check FAILED or could not run (exit %d) %s" % (cr.returncode, cr.stderr.strip()[-400:]))
     # review C2-B X1: one-sided geometry check (cafe_faces.py): from every room the first face a ray hits must face it
     fr = subprocess.run([sys.executable, os.path.join(HERE, "cafe_faces.py")], capture_output=True, text=True)
     for ln in fr.stdout.splitlines():
@@ -234,7 +240,7 @@ def main():
         import cafe_preview
         cafe_preview.render_all(chunks, kits, c, only=[s for s in a.only_preview.split(",") if s],
                                 scene_key="night" if a.preview_night else "evening")
-    if not report["faces_ok"]:
+    if not report["faces_ok"] or report["clearance_ok"] is False:
         sys.exit(1)
 
 
