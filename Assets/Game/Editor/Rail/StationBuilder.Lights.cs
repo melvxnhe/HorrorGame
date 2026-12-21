@@ -1,7 +1,7 @@
 // StationBuilder.Lights.cs  -  spawns, edge triggers and speaker anchors; the station's lights for the bake; light probes and reflection
 // probes. Lighting rules: CLAUDE.md "Lighting" (baked area lights, Mixed point lamps 3.2-4.6 m with at most 4 overlapping, soft shadows)
 // and CONTRACT (station fixtures cool white = IwWorldConfig.CoolLamp). No directional light here: the lead adds the sun and the
-// LightingSettings. `night` does not change any light (the station is lit the same in both bakes).
+// LightingSettings. At night every lamp runs at Cfg.NightLight (MakeLight; the picture gain is higher then, DECISIONS FR-20).
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -57,7 +57,7 @@ namespace Game.EditorTools
         {
             var t = Anchor(parent, name, pos, rot);
             var l = t.gameObject.AddComponent<Light>();
-            l.type = type; l.color = color; l.intensity = intensity;
+            l.type = type; l.color = color; l.intensity = s_night ? intensity * Cfg.NightLight : intensity;
             if (type != LightType.Rectangle) l.range = range;
             l.shadows = LightShadows.Soft;
             l.lightmapBakeType = bake;

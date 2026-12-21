@@ -385,9 +385,10 @@ namespace Game.EditorTools
             t["BellRed"] = S(0.75f, 0.08f, 0.06f, 0.5f);
             t["EscalatorSteel"] = S(0.42f, 0.42f, 0.44f, 0.4f, 0.7f);
             t["HandrailBlack"] = S(0.05f, 0.05f, 0.05f, 0.5f);
-            // emissive (lights exist next to them: EmissiveIsBlack, no double light in the bake)
-            t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
-            t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.6f, false);
+            // emissive (lights exist next to them: not baked, no double light in the bake). The gain (x1.3) turns 0.8 and more into white; the
+            // bloom starts at 0.5 (threshold 1.0, soft knee 0.5), so the large ceiling panels stay just above 1 and only the small lamp heads glow
+            t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.1f, false);
+            t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
             t["ShopLit"] = E(0.92f, 0.92f, 0.88f, new Color(0.85f, 0.86f, 0.82f), true);
             t["VendFront"] = new MatSpec { color = Color.white, smooth = 0.6f, tex = "Vend", tile = 1f, emissive = true, emission = new Color(0.9f, 0.9f, 0.88f), bakedEmissive = true };
             t["KobanRed"] = E(1.0f, 0.15f, 0.08f, new Color(1.6f, 0.12f, 0.05f), true);
@@ -415,7 +416,7 @@ namespace Game.EditorTools
 
         static Dictionary<string, MatSpec> s_matTable;
 
-        /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightEmission).</summary>
+        /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightLight).</summary>
         static Material M(string key)
         {
             Material m;
@@ -423,7 +424,7 @@ namespace Game.EditorTools
             MatSpec spec;
             if (!s_matTable.TryGetValue(key, out spec)) { Warn("unknown material key " + key + ": grey"); spec = S(0.5f, 0.5f, 0.5f); }
             string name = "Station_" + key + (spec.emissive && s_night ? "_Night" : "");
-            m = WriteMaterial(MatDir + "/" + name + ".mat", name, spec, spec.emissive && s_night ? Cfg.NightEmission : 1f);
+            m = WriteMaterial(MatDir + "/" + name + ".mat", name, spec, spec.emissive && s_night ? Cfg.NightLight : 1f);
             s_mats[key] = m;
             return m;
         }
@@ -462,7 +463,8 @@ namespace Game.EditorTools
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", s.emission * emissionScale);
                 if (s.texAsset != null || s.tex == "Vend") m.SetTexture("_EmissionMap", tex);
-                m.globalIlluminationFlags = s.bakedEmissive ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                // None (not EmissiveIsBlack): the Standard shader reads EmissiveIsBlack as "emission off" and drops _EMISSION (DECISIONS TL-22)
+                m.globalIlluminationFlags = s.bakedEmissive ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.None;
             }
             else
             {

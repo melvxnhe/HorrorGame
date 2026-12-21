@@ -96,7 +96,9 @@ namespace Game.EditorTools
             public const float PlazaLampIntensity = 1.2f, PlazaLampRange = 12f, PlazaLampAngle = 120f;
             public const float SmallLightIntensity = 0.6f;
             public const int MaxMixedOverlap = 4;                                     // §10.3 step 6 (shadowmask channels)
-            public const float NightEmission = 1.1f;                                  // night: emissive materials x1.1 (only change at night)
+            // night: every lamp and every emissive material x this (DECISIONS FR-20, the rule of R-17): the night picture has gain x2.0
+            // against x1.3, so the same light would make the platforms brighter at night than at dusk. 1 = as in the evening.
+            public const float NightLight = 1.3f / 2.0f;
             public const float ReflectionIntensity = 1.0f;
             public const int ReflectionResolution = 128;
             // lightmap safety: scaleInLightmap is clamped so a renderer fits one 512 page at this assumed resolution
@@ -132,7 +134,7 @@ namespace Game.EditorTools
         static void Warn(string line) { s_warnings++; if (s_log != null) s_log.Add("StationBuilder: WARN " + line); Debug.LogWarning("StationBuilder: " + line); }
 
         /// <summary>Builds the static Iwatsuki station under one child "Station" of `parent` and returns it (CONTRACT "Helper 1").
-        /// `night` only changes emissive intensities (Cfg.NightEmission); lights are the same in both bakes. Deterministic.</summary>
+        /// `night` only scales the lamps and the emissive materials (Cfg.NightLight). Deterministic.</summary>
         public static GameObject BuildIwatsuki(Transform parent, bool night, List<string> log)
         {
             s_log = log ?? new List<string>();

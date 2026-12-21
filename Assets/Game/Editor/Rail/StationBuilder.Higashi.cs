@@ -159,7 +159,7 @@ namespace Game.EditorTools
         // ================================================================== entry
 
         /// <summary>Builds the static Higashi-Iwatsuki station under one child "Station" of `parent` and returns it (CONTRACT "Helper 1",
-        /// anchors as StationNames / StationNames.Higashi). `night` only changes emissive intensities (Cfg.NightEmission). Deterministic.</summary>
+        /// anchors as StationNames / StationNames.Higashi). `night` only scales the lamps and the emissive materials (Cfg.NightLight). Deterministic.</summary>
         public static GameObject BuildHigashi(Transform parent, bool night, List<string> log)
         {
             s_log = log ?? new List<string>();

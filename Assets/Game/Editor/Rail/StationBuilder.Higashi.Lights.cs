@@ -2,7 +2,7 @@
 // for the bake (cool white station fixtures = IwWorldConfig.CoolLamp, baked area lights 0.2 under the 2F ceiling panels, a few Mixed
 // points at the stair feet, the gates and the plazas, at most 4 overlapping: the Iwatsuki overlap check); light probes over every walkable
 // place (0.5 / 1.6 / 2.8 m above floors) and along the tracks; one baked reflection probe per area. Lighting rules: CLAUDE.md "Lighting",
-// CONTRACT "Helper 1". No directional light here (the lead adds the sun). `night` does not change any light.
+// CONTRACT "Helper 1". No directional light here (the lead adds the sun). Night: Cfg.NightLight (MakeLight).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
