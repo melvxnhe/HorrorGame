@@ -227,6 +227,8 @@ namespace Game
                     if (!s.subtitleBox) continue;                          // made only once a player asks for it
                     box = MakeBox(sub.text); boxes[sub] = box;
                 }
+                var rail = sub.transform.parent != null ? sub.transform.parent.GetComponent<RailSubtitle>() : null;
+                box.also = rail != null ? rail.japanese : null;        // the station announcements: one box behind both lines (FR 02-14)
                 box.Set(s.subtitleBox, s.subtitleBoxOpacity);
             }
         }
