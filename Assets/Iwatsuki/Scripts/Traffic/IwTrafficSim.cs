@@ -652,6 +652,9 @@ namespace Iwatsuki
             return 1f;
         }
         public const float SharedLaneWeight = 0.3f;
+        /// <summary>How likely a vehicle starts on a lane, against 1 on a through road: quiet back lanes and the road to the closed crossing
+        /// carry little traffic (as in RouteWeight).</summary>
+        public float StartWeight(int seg) { return deadEnd[seg] ? DeadEndWeight : G.segs[seg].shared >= 0 ? SharedLaneWeight : 1f; }
         /// <summary>Weight of the road to the closed crossing for those that turn round there (kei cars, two-wheelers; FR-50).</summary>
         public const float TurnRoundWeight = 0.3f;
         public const float NoPassBeforeEnd = 12f;
@@ -1087,8 +1090,9 @@ namespace Iwatsuki
             if (ok) { ok = BoxClear(f, f.next, impatient); if (!ok) f.blockCode = 3; }
             if (ok) { Commit(f); return float.MaxValue; }
             if (f.v < 0.5f) f.waitTime += dt;
-            // held by other traffic for long: another way that is free now (FR-54, adds to TL-16); a ride keeps its route
-            if (!f.pinned && f.blockCode != 1 && toEnd > f.spec.wheelbase * 0.5f && f.waitTime > (Behind(f) ? OtherWayQueued : OtherWayAlone))
+            // held by other traffic for long: another way that is free now (FR-54, adds to TL-16); a ride keeps its route. The front axle may
+            // be a little over the line (the ways part slowly: no snap of the heading)
+            if (!f.pinned && f.blockCode != 1 && toEnd > f.spec.wheelbase * 0.1f && f.waitTime > (Behind(f) ? OtherWayQueued : OtherWayAlone))
             {
                 int alt = OtherWay(f, g, hasStop && stop.kind != TlStopKind.Signal);
                 if (alt >= 0) { f.next = alt; f.blockCode = 0; Commit(f); return float.MaxValue; }
@@ -1156,7 +1160,10 @@ namespace Iwatsuki
                 for (int j = 0; j < MaxVehicles; j++)
                 {
                     var w = V[j];
-                    if (!w.active || w == f || w.next != c2 || w.holding) continue;
+                    if (!w.active || w == f || w.next != c2) continue;
+                    // one that stands does not hold up others, except on the bigger road once it has waited long: the queue of a back
+                    // lane that streams out one after the other lets it go first (FR-54)
+                    if (w.holding && !(theyGoFirst && w.blockCode == 2 && w.waitTime > OtherWayQueued && w.waitTime > f.waitTime)) continue;
                     var wl = G.segs[w.seg];
                     float wt = (wl.length - w.s) / Mathf.Max(1f, w.v);
                     if (wt > YieldHorizon) continue;
@@ -1182,6 +1189,9 @@ namespace Iwatsuki
             if (tg.shared >= 0 && OncomingOnShared(tg.shared, tg.dir)) { f.blockArg = -1; return false; }
             if (tg.shared >= 0 && G.segs[f.seg].shared != tg.shared && OtherEndsTurn(tg.shared, tg.dir, f.waitTime)) { f.blockArg = -3; return false; }
             f.blockArg = -2;
+            // no other way crosses this one: nothing to keep clear, one car follows the next (a queue at the light of the rail road let one
+            // car through every 9 s, two in a green, because the short lane behind the bend has room for one; FR-53)
+            if (cg.conflicts.Length == 0) return true;
             // room at the start of the target lane for this vehicle plus everyone already heading into it
             float need = impatient ? f.spec.length * 0.6f : f.spec.length + 1.5f;
             float firstS = float.MaxValue;

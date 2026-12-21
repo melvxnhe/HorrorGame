@@ -352,11 +352,16 @@ namespace Iwatsuki
             }
             // spawn
             if (fillLeft > 0f && !Suppressed) fillLeft -= dt;
-            spawnTimer -= dt;
+            spawnTimer -= dt; deadEndTimer -= dt;
             if (spawnTimer > 0f || Sim.ActiveCount >= Target) return;
             spawnTimer = fillLeft > 0f ? 0.02f : 0.4f;
             for (int tries = fillLeft > 0f ? 30 : 6; tries > 0; tries--) if (TrySpawn()) break;
         }
+
+        /// <summary>At most one vehicle in this many seconds starts on the road to the closed crossing: with little else around the player the
+        /// spawner would send one car after the other up there, only to turn round (FR-50).</summary>
+        public const float DeadEndEvery = 20f;
+        float deadEndTimer;
 
         static float Flat(Vector3 d) { d.y = 0f; return d.magnitude; }
 
@@ -374,9 +379,10 @@ namespace Iwatsuki
             {
                 seg = (int)(Sim.NextRand() % (uint)graph.SegCount);
                 var g0 = graph.segs[seg];
-                if (g0.connector) return false;
+                if (g0.connector || Sim.Rand01() >= Sim.StartWeight(seg)) return false;
                 s = Sim.Rand01() * g0.length;
             }
+            if (Sim.deadEnd[seg] && deadEndTimer > 0f) return false;
             var g = graph.segs[seg];
             int h = 0; Vector3 pos, dir;
             graph.Eval(seg, s, ref h, out pos, out dir);
@@ -394,6 +400,7 @@ namespace Iwatsuki
             // in the picture only behind the houses, not right at a corner or a gap (a player looking over the town would otherwise empty it)
             for (float x = 0f; vis && x < 4.5f; x += 1f) if (!Hidden(f.pos + f.fwd * x, f.fwd, f.Half)) { Sim.Despawn(f); return false; }
             Bind(f);
+            if (Sim.deadEnd[seg]) deadEndTimer = DeadEndEvery;
             return true;
         }
 

@@ -4,10 +4,11 @@
 // it could not see what a player sees. Watches: the closed crossing on the rail road (18:40, 21:30), Route 122 walked up and down,
 // the back lane, the east end of Pref Road 2, and a new game (traffic held by the game, then let go). Asserts:
 //   * nothing appears or disappears with a bumper or the roof in view;
-//   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end);
+//   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end), and few drive up to the closed crossing;
 //   * on Route 122 cars keep coming (at least 2 moving vehicles seen per minute) and both directions carry minivans, hatchbacks and kei cars; no
 //     full-size car on a kei lane;
-//   * no first-in-line car stands more than 30 s at a junction for anything but a red light;
+//   * no first-in-line car stands more than 30 s at a junction for anything but a red light; a queue flows off at green; the stream out of
+//     the back lane lets the main road go after a while;
 //   * the street is alive 2 s after the game lets the traffic go;
 //   * a pole hides no car, a wall hides one after half a second, an invisible boundary box hides nothing;
 //   * a car parked where its road ends is passed by the ones that go on, without touching it or the oncoming cars;
@@ -35,7 +36,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>What one watch saw.</summary>
         class Seen
         {
-            public int spawnedInView, removedInView, spawned, removed, steps, movingSeen, maxAtClosure, fullOnKei;
+            public int spawnedInView, removedInView, spawned, removed, steps, movingSeen, maxAtClosure, fullOnKei, upToClosure;
             public float longestWait; public string firstBad = "", waitAt = "";
             public readonly int[] east = new int[IwTrafficSim.TypeCount], west = new int[IwTrafficSim.TypeCount];
             public float Minutes { get { return steps * Dt / 60f; } }
@@ -158,7 +159,7 @@ namespace Iwatsuki.EditorTools
                     var sg = g.segs[f.seg];
                     if (f.seg != lane[i])
                     {
-                        if (sg.id == EastLane) s.east[(int)f.type]++; else if (sg.id == WestLane) s.west[(int)f.type]++;
+                        if (sg.id == EastLane) s.east[(int)f.type]++; else if (sg.id == WestLane) s.west[(int)f.type]++; else if (sg.id == ClosureLane) s.upToClosure++;
                         lane[i] = f.seg;
                     }
                     if (sg.box == TlBox.Kei && !f.spec.kei) s.fullOnKei++;
@@ -242,6 +243,7 @@ namespace Iwatsuki.EditorTools
                 EastEnd(town);
                 NewGame(town);
                 OutOfSight(town);
+                Queues(g);
                 ParkedCar(g);
                 Headings(g);
                 Debug.Log("FTF-INFO traffic soak: " + (watch.ElapsedMilliseconds / 1000f).ToString("0.0") + " s of real time");
@@ -265,6 +267,8 @@ namespace Iwatsuki.EditorTools
             var s = t.Stand(new Vector3(46.9f, 0f, 134.3f), 215f, 250f, minute, 5f);
             NothingPops("closed crossing " + at, s);
             check("soak closed crossing " + at + ": at most " + MaxAtClosure + " vehicles stand there", s.maxAtClosure <= MaxAtClosure, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
+            var look = t.Stand(new Vector3(46.9f, 0f, 134.3f), 0f, 360f, minute, 5f);          // somebody who looks around: the road is out of the picture now and then
+            check("soak closed crossing " + at + ": at most 4 vehicles a minute drive up to it", look.upToClosure <= 4f * look.Minutes, look.upToClosure + " in " + look.Minutes.ToString("0") + " min");
         }
 
         static void Route122(Town t)
@@ -335,6 +339,30 @@ namespace Iwatsuki.EditorTools
             for (float x = Dt; x < 3f && goneAt < 0f; x += Dt) { float was = age; t.sys.StepForTests(Dt, true); age = sim.V[id].age; if (!sim.V[id].active || age < was) goneAt = x; }
             UnityEngine.Object.DestroyImmediate(screen); Physics.SyncTransforms();
             check("soak out of sight: a car goes only after " + IwTrafficSystem.HiddenHold + " s without a break behind a wall", goneAt >= IwTrafficSystem.HiddenHold && goneAt < 1f, "gone after " + goneAt.ToString("0.00") + " s");
+        }
+
+        /// <summary>Six cars standing at the light of the rail road flow off at green one after the other; a car on Route 122 that wants into the back
+        /// lane while eight stream out of it is not held for longer than 30 s.</summary>
+        static void Queues(IwLaneGraph g)
+        {
+            Func<IwTrafficSim, string, float, string, IwTrafficSim.VType, IwTrafficSim.Veh> put = (sim, lane, fromEnd, way, type) =>
+            {
+                int k = g.IndexOf(lane); var f = sim.Spawn(type, k, g.segs[k].length - fromEnd, 0f, 2f);
+                if (f != null && way != null) f.next = g.IndexOf(way);
+                return f;
+            };
+            const float dt = 0.05f;
+            var a = new IwTrafficSim(g); a.Seed(3); a.hasPlayer = false;
+            var row = Enumerable.Range(0, 6).Select(i => put(a, "e23_rail_road_bc", 4f + 6f * i, null, IwTrafficSim.VType.KeiTall)).ToArray(); int road = g.IndexOf("e23_rail_road_bc");
+            float t = 0f; for (; t < 90f && row.Any(f => f != null && f.active && f.seg == road); t += dt) a.Step(dt);
+            check("soak queues: six cars get away in one green of 20 s and a little", row.All(f => f != null) && t < 26f, t.ToString("0.0") + " s");
+
+            var b = new IwTrafficSim(g); b.Seed(4); b.hasPlayer = false;
+            var stream = Enumerable.Range(0, 8).Select(i => put(b, "e05_lane_a_bc", 4f + 6f * i, "c032", i % 2 == 0 ? IwTrafficSim.VType.KeiTall : IwTrafficSim.VType.Bicycle)).ToArray();
+            var main = put(b, "e17_r122_fc", 0.5f, "c033", IwTrafficSim.VType.Bicycle);   // over the line, as the short lane there makes them stop
+            int from = main != null ? main.seg : -1;
+            for (t = 0f; t < 120f && main != null && main.seg == from; t += dt) b.Step(dt);
+            check("soak queues: the stream out of the back lane holds a car on Route 122 for at most 30 s", stream.All(f => f != null) && main != null && t < 30f, t.ToString("0.0") + " s, " + stream.Count(f => f != null && g.segs[f.seg].id == "e05_lane_a_bc") + " still in the lane");
         }
 
         /// <summary>FR-52: a full-size car that cannot leave by the kei-only exit parks at the kerb of the last lane; kei cars drive round it while
