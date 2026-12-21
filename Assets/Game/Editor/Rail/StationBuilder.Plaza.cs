@@ -1,7 +1,8 @@
 // StationBuilder.Plaza.cs  -  the East-exit plaza (PlazaX x PlazaZ, street level): paving, a bus / taxi rotary with kerbs and a planted
-// island (split in the middle: the crossing from the town side straight to the entrance, FR 06-13), bus stops 1-3 with shelters, the taxi rank pole and shelter, an unnamed police-box facade with its red lamp, the multi-storey bike
-// park front, two vending machines, planters, green lamp poles, the road at the plaza's far side and the station road beyond it; then the
-// surroundings: ground, line-side fences, paving under the passage, and low distant building silhouettes (some lit windows).
+// island (split in the middle: the crossing from the town side straight to the entrance, FR 06-13), bus stops 1-3 with shelters, the taxi
+// rank pole and shelter, an unnamed police-box facade with its red lamp, the multi-storey bike park front, two vending machines, planters,
+// green lamp poles, the road at the plaza's far side and the station road beyond it; then the surroundings: ground, line-side fences,
+// paving under the passage, and low distant building silhouettes (some lit windows).
 // Research station_and_line.md §1 "Exits, buses, taxis, bikes" (bus stops 1-3, taxi pool, KOBAN in the ground floor, curved bus
 // shelters, green lamp posts, multi-storey bike park). No operator or business names (W§5a), no text but the sign PNGs.
 using System.Collections.Generic;
@@ -25,7 +26,8 @@ namespace Game.EditorTools
             {
                 float zs = RailLayout.PlazaZ.x + 4f, zn = RailLayout.PlazaZ.y - 4f, xw = RailLayout.PlazaX.x + 4f, xe = RailLayout.PlazaX.y - 4f;
                 float zm = (IslandZR.x + IslandZR.y) * 0.5f;
-                return new[] { new Vector2(-8f, zs), new Vector2(8f, zs), new Vector2(xw, zs), new Vector2(xe, zs), new Vector2(xw, zn), new Vector2(xe, zn), new Vector2(IslandGap + 1.2f, zm) };   // the last one off the way in and out of the name's sight line
+                return new[] { new Vector2(-8f, zs), new Vector2(8f, zs), new Vector2(xw, zs), new Vector2(xe, zs), new Vector2(xw, zn), new Vector2(xe, zn),
+                               new Vector2(IslandGap + 1.2f, zm) };      // on the island beside the crossing, clear of the view of the station name
             }
         }
         static readonly float[] BusShelterX = { -17f, -10f, 11f };

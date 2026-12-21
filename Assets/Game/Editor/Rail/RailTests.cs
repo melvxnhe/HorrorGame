@@ -508,7 +508,7 @@ namespace Game.EditorTools
                 foreach (var time in new[] { "evening", "night" })
                 {
                     string path = GameScenes.PathOf(GameScenes.Station(id, time)), at = id + " " + time;
-                    Scene scene;
+                    Scene scene; bool open = SceneManager.GetSceneByPath(path).isLoaded;          // run from the menu with this scene open: leave it
                     try { scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); }
                     catch (Exception e) { Check(at + ": scene opens", false, e.Message); continue; }
                     try
@@ -519,7 +519,7 @@ namespace Game.EditorTools
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
                     }
-                    finally { EditorSceneManager.CloseScene(scene, true); }
+                    finally { if (!open) EditorSceneManager.CloseScene(scene, true); }
                 }
             }
         }
