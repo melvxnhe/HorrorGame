@@ -248,7 +248,7 @@ namespace Game
                 else n.Relayout();
             }
             UpdateLayers();
-            if (displayPendingAt > 0f && top.pageId == MenuSettingsTable.Display) ApplyPendingDisplay();      // left before the second was over: ask now
+            if (displayPendingAt >= 0f && top.pageId == MenuSettingsTable.Display) ApplyPendingDisplay();      // left before the second was over: ask now
         }
 
         public void ClearStack()
@@ -346,7 +346,7 @@ namespace Game
             }
             if (game.Mode != GameMode.Paused) pausePending = false;                      // C2-A #4: a deferred pause never outlives Playing
             if (revertAt > 0f) TickDisplayRevert();
-            else if (displayPendingAt > 0f && Time.unscaledTime >= displayPendingAt && lastH == 0) ApplyPendingDisplay();      // not while Left / Right is held
+            else if (displayPendingAt >= 0f && Time.unscaledTime >= displayPendingAt && lastH == 0) ApplyPendingDisplay();      // not while Left / Right is held
             if (hintPad != GameInput.PadActive) UpdateHint();
             if (GameRoot.DevConsoleOpen) return;                                         // C1-A #2: the console is typing
             if (busy || Top == null || Time.frameCount <= ignoreInputUntilFrame) return;
@@ -419,7 +419,7 @@ namespace Game
         //      no answer (or Esc, or "Revert") goes back to the last kept values. The file is written only once kept.
         //      02-7: applied one second after the last step (or when the page is left), so walking through the list is one mode switch and
         //      one box. No key applies it: Enter, A and a click step a choice row, and a second press would answer the box with "Revert".
-        bool DisplayUnkept { get { return displayPendingAt > 0f || revertAt > 0f; } }
+        bool DisplayUnkept { get { return displayPendingAt >= 0f || revertAt > 0f; } }
 
         void ApplyPendingDisplay()
         {

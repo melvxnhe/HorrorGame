@@ -68,16 +68,18 @@ namespace Game
         {
             Current = this;
             GameSettings.Changed += OnChanged;
-            if (!haveBaseline)
-            {
-                haveBaseline = true;
-                baseShadowRes = QualitySettings.shadowResolution; baseShadowDistance = QualitySettings.shadowDistance; baseCascades = QualitySettings.shadowCascades;
-                baseShadowmask = QualitySettings.shadowmaskMode; baseLodBias = QualitySettings.lodBias; baseMsaa = QualitySettings.antiAliasing;
-            }
             FillResolutions();
             FillMicDevices();
             ApplyAll(true);
             StartCoroutine(LateRescan());
+        }
+
+        static void CaptureBaseline()
+        {
+            if (haveBaseline) return;
+            haveBaseline = true;
+            baseShadowRes = QualitySettings.shadowResolution; baseShadowDistance = QualitySettings.shadowDistance; baseCascades = QualitySettings.shadowCascades;
+            baseShadowmask = QualitySettings.shadowmaskMode; baseLodBias = QualitySettings.lodBias; baseMsaa = QualitySettings.antiAliasing;
         }
 
         void OnDisable()
@@ -175,6 +177,7 @@ namespace Game
             int q = Mathf.Clamp(quality, 0, 2);
             if (!force && q == lastQuality) return;
             lastQuality = q;
+            CaptureBaseline();
             QualitySettings.shadowResolution = q == 0 ? ShadowResolution.Low : q == 1 ? ShadowResolution.Medium : baseShadowRes;
             QualitySettings.shadowDistance = q == 0 ? Mathf.Min(baseShadowDistance, 40f) : q == 1 ? Mathf.Min(baseShadowDistance, 80f) : baseShadowDistance;
             QualitySettings.shadowCascades = q < 2 ? Mathf.Min(baseCascades, 2) : baseCascades;

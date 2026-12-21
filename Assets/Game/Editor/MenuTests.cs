@@ -10,6 +10,8 @@
 // 4. Menu pose: the evening scene (not saved): the assembled MenuRig's glide poses if GameRuntime exists, else MenuPoseFinder on the world.
 // 5. Review C1-A fixes: settings .bak fallback (#14), rebind conflicts and "Put back" = Q (#11), pause deferred over a pending sting /
 //    death stack (#4), dialog blocker (#8), gamepad bindings of the phone and inspect (#3).
+// 6. Full pass (phase FR, package F): the menu of step 3 with its real controller. Credits against CREDITS.md, focus and wheel, hidden
+//    rows and cards, one Keep / Revert box per choice, reset, window size, quality levels, key conflicts, pause without the focus.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -51,6 +53,7 @@ namespace Game.EditorTools
             SettingsRoundTrip();
             Maths();
             UiBuild();
+            FullPass();
             Pose();
             ReviewFixes();
             Debug.Log("FTF-RESULT menus " + (fails == 0 ? "PASS" : "FAIL") + " (" + passes + " pass, " + fails + " fail)");
@@ -166,7 +169,7 @@ namespace Game.EditorTools
             var cardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FtfUiBuilder.TitleCardPath);
             if (cardPrefab != null) a.loadingCard = ((GameObject)PrefabUtility.InstantiatePrefab(cardPrefab)).GetComponent<FtfTitleCard>();
             var root = new GameObject("GameRuntime");
-            var mc = MenuBuilder.Build(root.transform, a);
+            var mc = built = MenuBuilder.Build(root.transform, a);
 
             var missing = new List<string>();
             foreach (var id in GameAssembler.MenuPageIds) if (mc.Page(id) == null) missing.Add(id);
@@ -243,6 +246,310 @@ namespace Game.EditorTools
             var hit = blocker != null ? blocker.GetComponent<MenuHitArea>() : null;
             var brt = blocker as RectTransform;
             Check("ui.C1-A #8 confirm dialog has a full-screen click blocker under the box", hit != null && hit.raycastTarget && brt.anchorMin == Vector2.zero && brt.anchorMax == Vector2.one && blocker.GetSiblingIndex() == 0, blocker != null ? blocker.name : "none");
+        }
+
+        // ------------------------------------------------------------------ 6. full pass, package F
+        const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        static MenuController built;            // step 3's menu, still in the open scene
+
+        static object Do(object o, string m, params object[] a) { return o.GetType().GetMethod(m, Any).Invoke(o, a); }
+        static T Get<T>(object o, string f) { return (T)o.GetType().GetField(f, Any).GetValue(o); }
+        static void Put(object o, string f, object v) { o.GetType().GetField(f, Any).SetValue(o, v); }
+        static int Lit(MenuPage p) { int n = 0; foreach (var it in p.items) if (it != null && it.gameObject.activeSelf && it.IsFocused) n++; return n; }
+
+        static void FullPass()
+        {
+            var mc = built;
+            string dir = Path.Combine(Path.GetTempPath(), "ftf_menu_tests_fr_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string settings0 = JsonUtility.ToJson(GameSettings.Current), saves0 = SaveSystem.DirectoryOverride;
+            var res0 = new List<Vector2Int>(MenuSettingsTable.Resolutions); var resNames0 = new List<string>(MenuSettingsTable.ResolutionNames);
+            var focus0 = MenuController.WindowFocused;
+            int vs = QualitySettings.vSyncCount, fr = Application.targetFrameRate;
+            try
+            {
+                GameSettings.PathOverride = Path.Combine(dir, "settings.json");         // nothing here reaches the player's files
+                SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache();
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new GameSettings()), GameSettings.Current);
+                var game = mc.GetComponentInParent<GameRoot>();
+                if (game == null) game = mc.transform.root.gameObject.AddComponent<GameRoot>();
+                game.sceneKey = "evening"; game.hostsMainMenu = true;
+                Do(game, "Awake");
+                mc.game = game;
+                Do(mc, "Awake");
+                game.SetMode(GameMode.Menu);
+                // the canvases as they are at 16:9 (800 x 450 units), whatever the batch Editor's own screen is
+                foreach (var c in new[] { mc.overlayCanvas, mc.cardCanvas, mc.dialogCanvas })
+                { c.renderMode = RenderMode.WorldSpace; ((RectTransform)c.transform).sizeDelta = GameUi.ScreenReference; }
+                GameFonts.PatchLoaded();                                                // the author Σ64 is drawn by the Japanese fallback
+
+                CreditsPage(mc);
+                FocusAndWheel(mc);
+                HiddenRows(mc);
+                LoadRows(mc);
+                HintLines(mc);
+                DisplayChoice(mc);
+                PauseUnfocused(mc, game);
+            }
+            catch (Exception e) { Check("FR package F checks ran to the end", false, e); }
+            finally
+            {
+                MenuController.WindowFocused = focus0; MenuSettingsApplier.HoldDisplay = false;
+                Time.timeScale = 1f; AudioListener.pause = false;
+                QualitySettings.vSyncCount = vs; Application.targetFrameRate = fr;
+                MenuSettingsTable.Resolutions.Clear(); MenuSettingsTable.Resolutions.AddRange(res0);
+                MenuSettingsTable.ResolutionNames.Clear(); MenuSettingsTable.ResolutionNames.AddRange(resNames0);
+                JsonUtility.FromJsonOverwrite(settings0, GameSettings.Current);
+                GameSettings.PathOverride = null; SaveSystem.DirectoryOverride = saves0; SaveSystem.InvalidateInfoCache();
+                var om = typeof(GameFonts).GetMethod("OnPlayMode", Any);                // takes the fallback out of the FtfLook assets again
+                if (om != null) om.Invoke(null, new object[] { PlayModeStateChange.ExitingPlayMode });
+                try { Directory.Delete(dir, true); } catch (Exception) { }
+            }
+            WindowSizes();
+            QualityLevels(mc);
+            KeyConflicts();
+            Check("FR 02-19 GameInput.LookDegrees uses the pad's own sensitivity and invert (package G)",
+                  File.ReadAllText("Assets/Game/Runtime/Core/GameInput.cs").Contains("stickSensitivity") && File.ReadAllText("Assets/Game/Runtime/Core/GameInput.cs").Contains("stickInvertY"), "source");
+        }
+
+        static void CreditsPage(MenuController mc)
+        {
+            var file = Resources.Load<TextAsset>(MenuTexts.CreditsResource);
+            Check("FR 14-1 credits: Resources/" + MenuTexts.CreditsResource + ".txt exists (else the page shows the short built-in text)", file != null && file.text.Trim().Length > 0, file != null ? file.text.Length + " characters" : "missing");
+            // every author of a CREDITS.md row with a CC BY licence, on the page and in the fallback: the licences ask for it
+            var authors = new List<string>();
+            foreach (var line in File.ReadAllLines("CREDITS.md"))
+            {
+                if (!line.StartsWith("|", StringComparison.Ordinal)) continue;
+                var cells = line.Split('|'); bool by = false;
+                foreach (var c in cells) by |= c.Trim().StartsWith("CC BY", StringComparison.Ordinal);
+                if (!by || cells.Length < 5) continue;
+                string name = System.Text.RegularExpressions.Regex.Replace(cells[3].Split('(')[0], "[\u3000-\u9fff]+", "").Trim();
+                if (name.Length > 0 && !authors.Contains(name)) authors.Add(name);
+            }
+            foreach (var kv in new Dictionary<string, string> { { "page", MenuTexts.CreditsBody }, { "built-in text", MenuTexts.CreditsFallback } })
+            {
+                var missing = authors.FindAll(x => !kv.Value.Contains(x));
+                Check("FR 14-1 credits " + kv.Key + ": every CC BY author of CREDITS.md, with the licence versions", authors.Count >= 5 && missing.Count == 0 && kv.Value.Contains("CC BY 4.0") && kv.Value.Contains("CC BY 3.0"),
+                      authors.Count + " authors" + (missing.Count > 0 ? ", missing: " + string.Join(", ", missing) : ""));
+                Check("FR 02-18 credits " + kv.Key + ": no placeholder", kv.Value.IndexOf('[') < 0, "");
+            }
+
+            // what an old scene has stored in the page must not be what the player reads
+            var p = mc.Page("credits"); var body = p.Find("body");
+            body.label.text = "stored in the scene"; p.title.text = "OLD";
+            Do(mc, "BindAll");
+            mc.Push(p); Canvas.ForceUpdateCanvases(); p.Refit();
+            Check("FR 14-1 credits: the opened page shows the current text and heading", body.label.text == MenuTexts.CreditsBody && p.title.text == MenuTexts.CreditsHeading, p.title.text);
+            var lost = new List<char>();
+            foreach (char ch in MenuTexts.CreditsBody) if (!char.IsWhiteSpace(ch) && !lost.Contains(ch) && !body.label.font.HasCharacter(ch, true, true)) lost.Add(ch);
+            Check("FR 14-1 credits: every character can be drawn", lost.Count == 0, string.Join(" ", lost));
+            var back = p.Find("back");
+            Check("FR 14-1 credits: Back stays under the text", p.Reading && back.transform.parent == p.transform && p.Focused == back, back.transform.parent.name);
+            body.label.text = MenuTexts.CreditsBody + "\n\n" + MenuTexts.CreditsBody + "\n\n" + MenuTexts.CreditsBody;      // longer than the page, whatever the file holds
+            p.Refit(); float max = p.MaxScroll; int n = 0;
+            while (p.ScrollY < max - 0.5f && n < 500) { p.Move(1); n++; }
+            Check("FR 14-1 credits: Down reads a long text to the end, Back keeps the focus", max > 0f && p.ScrollY >= max - 0.5f && p.Focused == back, n + " steps, " + p.ScrollY + " of " + max);
+            p.Move(-1); float up = p.ScrollY; p.Scroll(-3f);
+            Check("FR 14-1 credits: Up and the wheel scroll too", up < max && p.ScrollY >= max - 0.5f, up + " / " + p.ScrollY);
+            mc.ClearStack(); Do(mc, "BindAll");
+            mc.Push(mc.Page("notices"));
+            Check("FR 02-9 notices: the current text", mc.Page("notices").Find("body").label.text == MenuTexts.NoticeBody && mc.Page("fl_notice").fitBody.text == MenuTexts.NoticeBody && !MenuTexts.NoticeBody.Contains("one sequence"), "");
+            mc.ClearStack();
+        }
+
+        static void FocusAndWheel(MenuController mc)
+        {
+            var main = mc.Page("main");
+            main.Open("newgame"); main.Close(); main.Open("options");
+            Check("FR 02-3 a page that is opened again has one highlighted row", Lit(main) == 1 && main.Focused != null && main.Focused.id == "options", Lit(main) + ", " + (main.Focused != null ? main.Focused.id : "none"));
+            main.Close();
+
+            mc.Push(mc.Page(MenuSettingsTable.Controls)); Canvas.ForceUpdateCanvases();
+            var p = mc.Top; p.Refit();
+            var under = p.items[p.items.Count / 2];                                      // the row that lies under a still pointer
+            var m = UnityEngine.InputSystem.Mouse.current; Vector2 at = m != null ? m.position.ReadValue() : Vector2.zero;
+            for (int i = 0; i < 60; i++) { p.Scroll(-1f); p.PointerFocus(under, at); }
+            Check("FR 02-4 the wheel reaches the end of the list with the pointer on it", p.MaxScroll > 100f && p.ScrollY >= p.MaxScroll - 0.5f, p.ScrollY + " of " + p.MaxScroll);
+            for (int i = 0; i < 80 && (p.Focused == null || p.Focused.id != "back"); i++) { p.Move(1); p.PointerFocus(under, at); }
+            Check("FR 02-4 the arrow keys walk past a pointer that lies still", p.Focused != null && p.Focused.id == "back" && Lit(p) == 1, p.Focused != null ? p.Focused.id : "none");
+            float y = p.ScrollY; p.PointerFocus(under, at + new Vector2(5f, 0f));
+            Check("FR 02-4 a moved pointer takes the focus and the list stays", p.Focused == under && Near(p.ScrollY, y), p.Focused.id);
+            mc.ClearStack();
+        }
+
+        static void HiddenRows(MenuController mc)
+        {
+            mc.Push(mc.Page(MenuSettingsTable.Subtitles));
+            Check("FR 02-5 options that do nothing are hidden", !mc.Top.Find("speakerNames").gameObject.activeSelf && !mc.Top.Find("soundCaptions").gameObject.activeSelf && mc.Top.Find("subtitles").gameObject.activeSelf, "");
+            mc.ClearStack(); mc.Push(mc.Page("options"));
+            var cards = MenuController.FirstLaunchCards;
+            GameSettings.Current.micEnabled = true; Do(mc.applier, "ApplyMic", GameSettings.Current, true);
+            bool quiet = !mc.applier.gameMic.Wanted; GameSettings.Current.micEnabled = false;
+            Check("FR 02-8 no microphone question, row or recording while nothing listens", MenuSettingsTable.MicInUse || (cards.Length == 3 && Array.IndexOf(cards, "fl_mic") < 0 && !mc.Top.Find(MenuSettingsTable.Mic).gameObject.activeSelf && quiet),
+                  string.Join(",", cards) + " " + quiet);
+            mc.ClearStack();
+            var controls = mc.Page("pause").Find("controls");
+            if (controls != null && controls.onSubmit != null) controls.onSubmit();
+            Check("FR 13-6 pause menu: Controls opens the Controls page", mc.Top == mc.Page(MenuSettingsTable.Controls), mc.Top != null ? mc.Top.pageId : "none");
+            mc.ClearStack();
+        }
+
+        static void LoadRows(MenuController mc)
+        {
+            Put(mc, "saves", new List<SaveData> { new SaveData { kind = SaveKind.Manual, slot = 0 }, new SaveData { kind = SaveKind.Manual, slot = 1 } });
+            mc.Push(mc.Page("load"));
+            var a = mc.Top.Find("save_0"); var b = mc.Top.Find("save_1");
+            bool first = a.IsFocused && a.value.text == "<  Load  >" && b.value.text == "Load";
+            mc.Top.Step(1); bool del = a.value.text == "<  Delete  >"; mc.Top.Move(1);
+            Check("FR 02-16 load page: the focused row shows that there is a second choice", first && del && a.value.text == "Delete" && b.value.text == "<  Load  >", a.value.text + " / " + b.value.text);
+            Check("FR 02-16 load page: a click on an arrow steps, a click on the word does not", MenuRow.ArrowSide(-48f, -50f, 0f) == -1 && MenuRow.ArrowSide(-2f, -50f, 0f) == 1 && MenuRow.ArrowSide(-25f, -50f, 0f) == 0 && MenuRow.ArrowSide(-90f, -50f, 0f) == 0, "");
+            Check("FR 02-16 load page: the hint names Delete", mc.hintText.text == MenuTexts.LoadHint(GameInput.PadActive) && mc.hintText.text.Contains("Delete"), mc.hintText.text);
+            mc.ClearStack(); Put(mc, "saves", new List<SaveData>());
+        }
+
+        static void HintLines(MenuController mc)
+        {
+            string longest = ""; foreach (var d in MenuSettingsTable.Rebinds) if (d.label.Length > longest.Length) longest = d.label;
+            var lines = new[] { MenuTexts.NavHint(false), MenuTexts.NavHint(true), MenuTexts.LoadHint(false), MenuTexts.LoadHint(true), MenuTexts.ReadHint(false), MenuTexts.ReadHint(true), MenuTexts.RebindHint,
+                                "Left Shift was used by " + longest + ". The keys were swapped.", "Right Button is used by " + longest + ". Nothing was changed." };
+            float w = 0f; string worst = "";
+            foreach (var l in lines) { float x = mc.hintText.GetPreferredValues(l, float.PositiveInfinity, float.PositiveInfinity).x; if (x > w) { w = x; worst = l; } }
+            Check("FR 02-6 every hint and rebind notice fits its one line (324 units)", w > 100f && w <= 324f, w.ToString("0") + ": " + worst);
+        }
+
+        static void DisplayChoice(MenuController mc)
+        {
+            var s = GameSettings.Current; var conf = mc.Page("confirm");
+            MenuSettingsTable.Resolutions.Clear(); MenuSettingsTable.ResolutionNames.Clear();
+            foreach (var v in new[] { Vector2Int.zero, new Vector2Int(3840, 2160), new Vector2Int(2560, 1440), new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
+            { MenuSettingsTable.Resolutions.Add(v); MenuSettingsTable.ResolutionNames.Add(v.x + " x " + v.y); }
+            var last = typeof(MenuSettingsApplier).GetField("lastDisplay", Any);
+            Do(mc.applier, "ApplyDisplay", s, false); string key0 = (string)last.GetValue(null);
+
+            mc.Push(mc.Page(MenuSettingsTable.Display)); var p = mc.Top; p.FocusId("resolution");
+            p.Step(-1);
+            Check("FR 02-7 resolution: Left from Native does not jump to the smallest mode", s.resolutionWidth == 0, s.resolutionWidth);
+            bool box = false, applied = false;
+            for (int i = 0; i < 3; i++) { p.Step(1); Do(mc.applier, "ApplyDisplay", s, false); box |= mc.Top == conf; applied |= (string)last.GetValue(null) != key0; }
+            Check("FR 02-7 resolution: stepping through the list switches and asks nothing", !box && !applied && s.resolutionWidth == 1920, box + "/" + applied + "/" + s.resolutionWidth);
+            Put(mc, "displayPendingAt", Time.unscaledTime); Do(mc, "Update"); Do(mc.applier, "ApplyDisplay", s, false);
+            Check("FR 02-7 resolution: one second later it is applied and asked for once", mc.Top == conf && (string)last.GetValue(null) != key0, mc.Top != null ? mc.Top.pageId : "none");
+            conf.onCancel(); Do(mc.applier, "ApplyDisplay", s, false);
+            Check("FR 02-7 resolution: Revert goes back to the first values", mc.Top == p && s.resolutionWidth == 0 && s.resolutionHeight == 0 && (string)last.GetValue(null) == key0, s.resolutionWidth + "x" + s.resolutionHeight);
+            p.FocusId("windowMode"); p.Step(1); mc.Pop();
+            Check("FR 02-7 leaving the page inside that second asks at once", mc.Top == conf, mc.Top != null ? mc.Top.pageId : "none");
+            conf.onCancel(); mc.ClearStack();
+            Check("FR 02-7 ... and Revert restores the window mode", s.windowMode == 0 && !MenuSettingsApplier.HoldDisplay, s.windowMode);
+
+            s.vSync = false; s.windowMode = 2; s.resolutionWidth = 1280; s.resolutionHeight = 720;
+            mc.Push(p); bool capRow = p.Find("frameCap").gameObject.activeSelf;
+            p.Find("reset_page").onSubmit();
+            Check("FR 02-12 Reset to defaults asks before it keeps another display mode and lays the page out again", capRow && mc.Top == conf && !p.Find("frameCap").gameObject.activeSelf && s.vSync, capRow + "/" + (mc.Top != null ? mc.Top.pageId : "none"));
+            conf.onCancel();
+            Check("FR 02-12 ... and Revert brings the old one back", s.windowMode == 2 && s.resolutionWidth == 1280 && s.resolutionHeight == 720, s.windowMode + " " + s.resolutionWidth);
+            mc.ClearStack();
+            s.windowMode = 0; s.resolutionWidth = s.resolutionHeight = 0;
+        }
+
+        static void WindowSizes()
+        {
+            var full = MenuSettingsApplier.WindowSize(0, 0, 0, 2560, 1440); var win = MenuSettingsApplier.WindowSize(0, 0, 2, 2560, 1440); var odd = MenuSettingsApplier.WindowSize(0, 0, 2, 1366, 768);
+            Check("FR 02-13 windowed at Native is 80 % of the desktop, fullscreen the whole", full == new Vector2Int(2560, 1440) && win == new Vector2Int(2048, 1152) && odd.x % 2 == 0 && odd.y % 2 == 0 && odd.x < 1366 && odd.y < 768, full + " " + win + " " + odd);
+            Check("FR 02-13 a chosen size that fits is kept, one that does not becomes 80 %", MenuSettingsApplier.WindowSize(1280, 720, 2, 1920, 1080) == new Vector2Int(1280, 720) && MenuSettingsApplier.WindowSize(1920, 1080, 2, 1920, 1080) == new Vector2Int(1536, 864) &&
+                  MenuSettingsApplier.WindowSize(3840, 2160, 1, 1920, 1080) == new Vector2Int(3840, 2160), "");
+        }
+
+        static string QualityNow()
+        {
+            return QualitySettings.shadowResolution + " " + QualitySettings.shadowDistance + " m " + QualitySettings.shadowCascades + " " + QualitySettings.shadowmaskMode + " lod " + QualitySettings.lodBias
+                   + " mip " + QualitySettings.globalTextureMipmapLimit + " msaa " + QualitySettings.antiAliasing;
+        }
+
+        static void QualityLevels(MenuController mc)
+        {
+            string high = QualityNow(); float lod = QualitySettings.lodBias; int mip = QualitySettings.globalTextureMipmapLimit, aa = QualitySettings.antiAliasing;
+            try
+            {
+                Do(mc.applier, "ApplyQuality", 0, true);
+                Check("FR 12-8 Low: 40 m, 2 cascades, lamp shadows from the bake, near detail, full textures, same picture", QualitySettings.shadowResolution == ShadowResolution.Low && QualitySettings.shadowDistance <= 40f && QualitySettings.shadowCascades == 2 &&
+                      QualitySettings.shadowmaskMode == ShadowmaskMode.Shadowmask && QualitySettings.lodBias <= 0.5f && QualitySettings.lodBias <= lod && QualitySettings.globalTextureMipmapLimit == mip && QualitySettings.antiAliasing == aa, QualityNow());
+                Do(mc.applier, "ApplyQuality", 1, true);
+                Check("FR 12-8 Medium: 80 m, 2 cascades, the rest as High", QualitySettings.shadowResolution == ShadowResolution.Medium && QualitySettings.shadowDistance <= 80f && QualitySettings.shadowCascades == 2 && QualitySettings.shadowmaskMode == ShadowmaskMode.DistanceShadowmask && Near(QualitySettings.lodBias, lod), QualityNow());
+            }
+            finally { Do(mc.applier, "ApplyQuality", 2, true); }
+            Check("FR 12-8 High is the project's own setting again", QualityNow() == high, QualityNow());
+            Check("FR 12-8 Low keeps contact shadows and edge smoothing until that is decided (FR-63)", !MenuSettingsApplier.LowDropsAoAndMsaa, "");
+            var dd = typeof(Iwatsuki.IwTrafficSystem).Assembly.GetType("Iwatsuki.IwDrawDistance");
+            if (dd != null) Check("FR 12-8 the levels set the prop distances of IwDrawDistance (package H)", File.ReadAllText("Assets/Game/Runtime/Menu/MenuSettingsApplier.cs").Contains("IwDrawDistance.SetDistances("), "source");
+        }
+
+        static void KeyConflicts()
+        {
+            var src = Resources.Load<UnityEngine.InputSystem.InputActionAsset>("GameControls");
+            var asset = UnityEngine.Object.Instantiate(src);
+            try
+            {
+                Func<string, UnityEngine.InputSystem.InputAction> A = n => asset.FindActionMap("Player").FindAction(n) ?? asset.FindActionMap("Ride").FindAction(n);
+                Func<string, string, string> Path0 = (n, part) => A(n).bindings[MenuRebinder.PrimaryIndex(A(n), part)].effectivePath;
+                Func<string, string, string, string> Bind = (n, part, path) =>
+                {
+                    var a = A(n); int i = MenuRebinder.PrimaryIndex(a, part); string old = a.bindings[i].effectivePath;
+                    UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(a, i, path);
+                    return MenuRebinder.ResolveConflicts(a, i, old);
+                };
+                Check("FR 03-12 V holds the phone close, the right mouse button and the left trigger too", Path0("PhoneFocus", null) == "<Keyboard>/v" && Has(A("PhoneFocus"), "<Mouse>/rightButton") && Has(A("PhoneFocus"), "<Gamepad>/leftTrigger"), Path0("PhoneFocus", null));
+
+                var noisy = new List<string>();                                          // every key moved away and back to its default: free again
+                foreach (var d in MenuSettingsTable.Rebinds)
+                {
+                    string def = Path0(d.action, d.part);
+                    string n1 = Bind(d.action, d.part, "<Keyboard>/f9"), n2 = Bind(d.action, d.part, def);
+                    if (n1 != "" || n2 != "" || Path0(d.action, d.part) != def) noisy.Add(d.id + " '" + n1 + "' '" + n2 + "'");
+                }
+                Check("FR 02-10 / 02-11 every row takes a free key and its own default again without a notice", noisy.Count == 0, string.Join("; ", noisy));
+
+                string bell = Bind("Phone", null, "<Keyboard>/f");
+                Check("FR 02-10 the phone on the bell's key swaps the two", Path0("Phone", null) == "<Keyboard>/f" && Path0("Bell", null) == "<Keyboard>/tab" && bell.Contains("Bike: bell"), bell);
+                UnityEngine.InputSystem.InputActionRebindingExtensions.RemoveAllBindingOverrides(asset);
+                string app = Bind("Mode", null, "<Keyboard>/1");
+                Check("FR 02-10 a riding key on an app key swaps the two", Path0("Mode", null) == "<Keyboard>/1" && Path0("App1", null) == "<Keyboard>/m" && app.Contains("Phone app 1"), app);
+                UnityEngine.InputSystem.InputActionRebindingExtensions.RemoveAllBindingOverrides(asset);
+                string tab = Bind("Pedal", null, "<Keyboard>/tab");
+                Check("FR 02-10 no swap that would give the phone a walking key", Path0("Pedal", null) == "<Keyboard>/w" && Path0("Phone", null) == "<Keyboard>/tab" && tab.Contains("Nothing was changed"), tab);
+                string walk = Bind("Interact", null, "<Keyboard>/f");
+                Check("FR 02-10 keys that share on purpose stay free (Interact on the bell's key)", walk == "" && Path0("Interact", null) == "<Keyboard>/f" && Path0("Bell", null) == "<Keyboard>/f", walk);
+                UnityEngine.InputSystem.InputActionRebindingExtensions.RemoveAllBindingOverrides(asset);
+                string rmb = Bind("Sprint", null, "<Mouse>/rightButton");
+                var pf = A("PhoneFocus");                                                // its right mouse button is shared with "Put back" by default
+                UnityEngine.InputSystem.InputActionRebindingExtensions.ApplyBindingOverride(pf, 0, "<Mouse>/rightButton");
+                string own = MenuRebinder.ResolveConflicts(pf, 0, "<Keyboard>/k");
+                Check("FR 02-11 a binding takes its own default key again", own == "" && pf.bindings[0].effectivePath == "<Mouse>/rightButton", own);
+                Check("FR 02-11 a notice uses the names of the page", rmb.Contains("Put back") && Path0("Sprint", null) == "<Keyboard>/leftShift", rmb);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(asset); }
+        }
+
+        static void PauseUnfocused(MenuController mc, GameRoot game)
+        {
+            Do(mc, "OnEnable");
+            try
+            {
+                MenuController.WindowFocused = () => false;
+                game.SetMode(GameMode.Loading); Put(mc, "busy", true); game.SetMode(GameMode.Playing);
+                Do(mc, "Update"); bool waits = game.Mode == GameMode.Playing && Get<bool>(mc, "pausePending");
+                Put(mc, "busy", false); Do(mc, "Update");
+                Check("FR 01-11 play that starts without the window's focus pauses, once the load has let go", waits && game.Mode == GameMode.Paused, waits + "/" + game.Mode);
+                mc.Resume(); Do(mc, "Update");
+                Check("FR 01-11 Resume does not pause again", game.Mode == GameMode.Playing, game.Mode);
+                GameSettings.Current.pauseOnFocusLoss = false;
+                game.SetMode(GameMode.Scripted); game.SetMode(GameMode.Playing); Do(mc, "Update");
+                Check("FR 01-11 not with the option off", game.Mode == GameMode.Playing, game.Mode);
+                GameSettings.Current.pauseOnFocusLoss = true;
+                game.SetMode(GameMode.Scripted); mc.ToolEnterPlay(); Do(mc, "Update");
+                Check("FR 01-11 not in a tool run", game.Mode == GameMode.Playing, game.Mode);
+            }
+            finally { Do(mc, "OnDisable"); }
         }
 
         // ------------------------------------------------------------------ 5. review C1-A fixes
