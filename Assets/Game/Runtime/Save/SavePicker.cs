@@ -94,7 +94,8 @@ namespace Game
             if (!open) return;
             if (row < 0 || row >= SaveSystem.ManualSlots) { Close(); return; }
             int slot = row + 1;
-            if (SaveSystem.Info(SaveKind.Manual, slot).exists)
+            var info = SaveSystem.Info(SaveKind.Manual, slot);
+            if (info.exists || info.unreadable)                           // a damaged or newer file is asked about too (01-12)
             {
                 confirming = true; confirmSlot = slot;
                 if (confirmPanel != null) confirmPanel.SetActive(true);

@@ -231,7 +231,7 @@ namespace Game
         public bool ClearSpot()
         {
             Init();
-            if (!cc.enabled) return true;                                       // seated or riding: the vehicle owns the place
+            if (!cc.enabled || OnBike || InCar) return true;                    // seated or riding: the vehicle owns the place
             Physics.SyncTransforms();
             Vector3 feet = transform.position;
             if (SpotFree(feet)) return true;

@@ -58,15 +58,16 @@ namespace Game
             var h = Loaded; if (h != null) h(d);
         }
 
-        /// <summary>Loads `scenePath` (must be in the build settings) and applies `data` there.</summary>
-        public void LoadAndApply(string scenePath, SaveData data)
+        /// <summary>Loads `scenePath` (must be in the build settings) and applies `data` there. When that cannot start, the game goes back to
+        /// `back` in the old scene (01-15).</summary>
+        public void LoadAndApply(string scenePath, SaveData data, GameMode back = GameMode.Playing)
         {
             if (IsLoading) { Debug.LogWarning("GameSession: a load is already running"); return; }
             pending = data; applied = false;
-            StartCoroutine(Run(scenePath));
+            StartCoroutine(Run(scenePath, back));
         }
 
-        IEnumerator Run(string scenePath)
+        IEnumerator Run(string scenePath, GameMode back)
         {
             IsLoading = true;
             var h = Loading; if (h != null) h(scenePath);
@@ -78,7 +79,10 @@ namespace Game
             if (op == null)
             {
                 Debug.LogError("GameSession: scene not in the build settings: " + scenePath);
-                pending = null; IsLoading = false; fade.Alpha = 0f; yield break;
+                pending = null; IsLoading = false; fade.Alpha = 0f;
+                var r = GameRoot.I;
+                if (r != null && (r.Mode == GameMode.Loading || r.Mode == GameMode.Scripted)) r.SetMode(back == GameMode.Loading || back == GameMode.Boot ? GameMode.Playing : back);
+                yield break;
             }
             while (!op.isDone) yield return null;
             for (int i = 0; i < 120 && !applied; i++) yield return null;    // the new SaveSystem applies it in Start
