@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # rail_smoke.sh  -  the scripted ride (Game.RailSmoke, train ride R7) in the LINUX game player: 岩槻 (way up, gate) -> carriage (seat) ->
 # 東岩槻 (bench) and back, station -> town -> station by the edge portals in the evening and at 20:00, the last-train taxi, a load and the
-# way to the title during a pull-out. The whole list: the header of Assets/Game/Runtime/Rail/RailSmoke.cs. Default -batchmode -nographics (CPU side only; the trains, the ride controller,
-# the scene loads and the card all run). Usage:
+# way to the title during a pull-out. The whole list: the header of Assets/Game/Runtime/Rail/RailSmoke.cs. Default -batchmode
+# -nographics (CPU side only; the trains, the ride controller, the scene loads and the card all run). Usage:
 #   Tools/game/rail_smoke.sh [HH:MM start clock, default 18:50] [time scale, default 3] [extra player args]
 # Needs the Linux game build: Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLinux -ftfDev
 # Prints the RAIL-SMOKE lines; exit code = player exit code (0 = every check passed).

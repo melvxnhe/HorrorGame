@@ -346,6 +346,13 @@ namespace Game.EditorTools
                 foreach (var s in loops) if (s.spatialBlend == 0f) flat++;
                 float a = RideController.RollVolume(15.3f), b = RideController.RollVolume(RailLayout.VMax), c = RideController.RollVolume(0f);
                 Check("cabin roll and motor are 2D beds, full at the usual speed", loops.Length == 2 && flat == 2 && Mathf.Abs(a - 0.63f) < 0.005f && Mathf.Approximately(a, b) && c < 0.05f, flat + " of " + loops.Length + ", roll " + a.ToString("0.00"));
+                // 11-11: the motor of a platform train fades, a jump of the clock sets it at once
+                var pt = go.AddComponent<PlatformTrain>(); const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(PlatformTrain).GetField("train", own | System.Reflection.BindingFlags.Public).SetValue(pt, go); typeof(PlatformTrain).GetField("motor", own).SetValue(pt, loops[1]);
+                var step = typeof(PlatformTrain).GetMethod("Loops", own); loops[1].volume = 0f;
+                step.Invoke(pt, new object[] { 1f, 0.6f, 0.02f }); float one = loops[1].volume;
+                step.Invoke(pt, new object[] { 1f, 0.6f, float.MaxValue }); float full = loops[1].volume;
+                Check("platform train: motor fades in and out", one > 0f && one <= 0.0301f && full > 0.55f, one.ToString("0.000") + " after 20 ms, " + full.ToString("0.00") + " after a jump");
             }
             finally { set.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
         }
