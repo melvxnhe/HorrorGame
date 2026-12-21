@@ -58,6 +58,7 @@ namespace Game.EditorTools
             { "banner", "PhoneNotification/Banner/Shadow$", "", "offscreen", "the banner's soft shadow is 40 units wider than the banner by design (§8.2) and fades out past the screen corner" },
             { "banner", "PhoneNotification/Banner/Body$", "", "truncated", "a notification previews one line; the whole message is in the messenger (C-50)" },
             { "phone_.*", "Messenger/List/.*/Row\\d+/Preview$", "", "truncated", "a thread row previews the last message on one line, ending in an ellipsis like any messenger; the whole text is in the thread (TL-9)" },
+            { "rail_.*", "RailSubtitle/(English|Japanese)$", "", "overflow", "a subtitle grows upwards from its last line, out of a rect that is one line high; the line above has to make room (that is the overlap check)" },
         };
 
         // ================================================================================================================ strings
@@ -73,6 +74,7 @@ namespace Game.EditorTools
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
             public TransitMenu transit;
+            public RailSubtitle rail; public bool railStyled;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -300,6 +302,11 @@ namespace Game.EditorTools
             MenuSettingsTable.ResolutionNames.Add("Native"); MenuSettingsTable.Resolutions.Add(Vector2Int.zero);
             foreach (var r in AllRes) { MenuSettingsTable.ResolutionNames.Add(r.w + " x " + r.h); MenuSettingsTable.Resolutions.Add(new Vector2Int(r.w, r.h)); }
 
+            // the two lines of a station announcement: built into the rail scenes only, here with the same builder
+            if (e.root.GetComponentInChildren<RailSubtitle>(true) == null) RailWiring.Subtitle(e.root.transform, jp);
+            e.rail = e.root.GetComponentInChildren<RailSubtitle>(true);
+            Awake(e.rail); Awake(e.rail.english);
+
             // every canvas of the game UI: Screen Space - Camera on the capture camera, scaler computed by hand
             foreach (var c in e.root.GetComponentsInChildren<Canvas>(true))
             {
@@ -391,6 +398,7 @@ namespace Game.EditorTools
             Canvas.ForceUpdateCanvases();
             foreach (var c in e.canvases) if (c.gameObject.activeInHierarchy) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)c.transform);
             foreach (var t in e.root.GetComponentsInChildren<TMP_Text>(false)) t.ForceMeshUpdate(true, true);
+            if (e.rail != null) Call(e.rail, "LateUpdate");
             foreach (var b in e.root.GetComponentsInChildren<MenuSubtitleBox>(false)) Call(b, "LateUpdate");
             if (e.hud != null) Call(e.hud, "Update");
             // the phone pose reads the canvas rect, which a freshly enabled canvas only has after the update above (the game redoes it every frame)
@@ -432,6 +440,9 @@ namespace Game.EditorTools
             foreach (var kv in valueTextBackup) if (kv.Key != null) kv.Key.valueText = kv.Value;    // stress value columns (x3, long key names)
             valueTextBackup.Clear();
             Time.timeScale = 1f; AudioListener.pause = false;
+            Pad(false);
+            if (e.rail != null) e.rail.english.Hide();
+            if (e.railStyled) { e.railStyled = false; Call(e.menus.applier, "ApplySubtitles", GameSettings.Current, true); }
             ClearSaves(e);
             ItemDatabase.Load(StressItemsJson());
             // phone first (GameState.Adopt rebinds it)
@@ -535,14 +546,14 @@ namespace Game.EditorTools
             "3. Register counted twice, envelope in the safe. 4. Back door: chain on, then the code. 5. Lights: kitchen, corridor, staff room, " +
             "front last. 6. Shutter down all the way - it sticks at knee height, lift and push again.";
 
-        static List<string> PocketIds(bool longText)
+        static List<string> PocketIds(bool longText, int max)
         {
             var ids = new List<string>();
             var src = AssetDatabase.LoadAssetAtPath<TextAsset>(GameplayBuild.ItemsPath);
             var f = JsonUtility.FromJson<ItemsFileProbe>(src.text);
             foreach (var it in f.items) ids.Add(it.id);
             ids.Add(longText ? "stress_long" : "stress_short");
-            while (ids.Count > GameState.PocketLimit) ids.RemoveAt(0);
+            while (ids.Count > max) ids.RemoveAt(0);
             return ids;
         }
 
@@ -676,6 +687,24 @@ namespace Game.EditorTools
             Call(e.hud, "Update");
         }
 
+        /// <summary>Hints as a player with a gamepad reads them. By name: package G brings the method (GameInput.SetPadForTests).</summary>
+        static void Pad(bool on)
+        {
+            var mi = FindMethod(typeof(GameInput), "SetPadForTests", 1);
+            if (mi != null) mi.Invoke(null, new object[] { on });
+        }
+
+        /// <summary>A station announcement at a subtitle size, with the background box (02-14).</summary>
+        static void Announce(Env e, SubtitleSize size, string ja, string en)
+        {
+            e.game.SetMode(GameMode.Playing);
+            var s = GameSettings.Current; s.subtitles = true; s.subtitleSize = size; s.subtitleBox = true;
+            e.railStyled = true;
+            e.menus.applier.RescanSubtitles();
+            Call(e.menus.applier, "ApplySubtitles", s, true);
+            e.rail.Show(ja, en, 5f);
+        }
+
         /// <summary>The taxi's destination list as TaxiDirector.BuildOptions fills it at its longest: the map pin on the place with the longest
         /// name a pin row can show (or `pin`), the five places, Station, "Get out here" (8 rows). x3: every row three times as long.</summary>
         static void TransitList(Env e, bool x3, string pin)
@@ -721,7 +750,7 @@ namespace Game.EditorTools
         static void Pockets(Env e, bool longText, int n)
         {
             e.game.SetMode(GameMode.Playing);
-            var ids = PocketIds(longText);
+            var ids = PocketIds(longText, Mathf.Max(n, GameState.PocketLimit));
             GameState.Data.pockets.Clear();
             for (int i = 0; i < n && i < ids.Count; i++) GameState.Data.pockets.Add(ids[i]);
             Set(e.pockets, "dirty", true);
@@ -802,6 +831,9 @@ namespace Game.EditorTools
             M("load_1", e => { WriteSaves(e, 1, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5", e => { WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5_long", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); }, true);
+            M("main_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); });
+            M("load_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
+            M("credits_pad", e => { Pad(true); Main(e); Push(e, "extras"); Push(e, "credits"); });
             M("load_delete", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); e.menus.Top.Step(1); }, true);
             M("extras", e => { Main(e); Push(e, "extras"); });
             M("credits", e => { Main(e); Push(e, "extras"); Push(e, "credits"); });
@@ -872,9 +904,18 @@ namespace Game.EditorTools
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
+            foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))
+            {
+                var size = z; string n = size.ToString().ToLowerInvariant();
+                G("rail_approach_" + n, e => Announce(e, size, "まもなく、2番線に、区間急行、高柳行きが参ります。危ないですから黄色い線の内側までお下がりください。",
+                    "The section express train for Takayanagi will soon arrive at track 2. Please stand behind the yellow line."), none);
+                G("rail_lasttrain_" + n, e => Announce(e, size, "本日の運転は終了しました。",
+                    "You got off at Higashi-Iwatsuki. There are no more trains back tonight, so you took a taxi to Iwatsuki Station (1,300 yen)."), none);
+            }
             Func<Env, Transform> pk = e => { var li = Get<GameUiList>(e.pockets, "list"); return li != null && li.count > 0 ? e.pockets.rows[li.selected] : null; };
             G("pockets_0", e => Pockets(e, false, 0), null);
             G("pockets_6", e => Pockets(e, false, 6), pk);
+            G("pockets_8", e => Pockets(e, false, 8), pk);           // 6 found things and the two own papers (package G; 6 rows without it)
             G("pockets_6_long", e => Pockets(e, true, 6), pk, true);
             G("inspect", e => Inspect(e, "back_door_key", false), none);
             G("inspect_transcript", e => Inspect(e, "back_door_key", true), none);
