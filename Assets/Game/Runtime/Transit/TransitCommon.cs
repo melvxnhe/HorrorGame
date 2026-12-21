@@ -46,6 +46,11 @@ namespace Game
         /// <summary>A save was applied while a fade ran (GameState.Reset): the mode now belongs to the load, nothing is given back.</summary>
         public static void ForgetScripted() { tookScripted = null; }
 
+        /// <summary>One short line for the player (GameHud toast): why something cannot be done, what a ride cost.</summary>
+        public static void Tell(string line) { LastLine = line; var h = GameHud.I; if (h != null) h.Toast(line); }
+        /// <summary>The last line told (tests).</summary>
+        public static string LastLine { get; private set; }
+
         /// <summary>A stuck-ride escape (a fade, or a silent jump) may start now (review R2 #2): free play (mode Playing: not paused, not in
         /// a menu, not loading, not scripted), no get-in / get-out fade (CarTransition), no modal UI or dev console, no frozen card, and the
         /// director's own fade fully clear.</summary>

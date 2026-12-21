@@ -64,6 +64,29 @@ namespace Game
         /// <summary>What a player pays getting off (12.2): nothing when the bus never left the pole they got on at (no ride), else BusFare.</summary>
         public static int BusExitFare(bool rode, bool ic, IwBusTimetable tt) { return rode ? BusFare(ic, tt) : 0; }
 
+        /// <summary>Takes the fare for a bus ride (FR-44): the IC fare from the card when the player tapped in and it holds that much, else the cash
+        /// fare in coins, or whatever coins there are: nobody is kept on a bus over money. ic: paid by card. Returns the yen taken.</summary>
+        public static int TakeBusFare(bool tapped, IwBusTimetable tt, out bool ic)
+        {
+            var r = IcCard.Rail;
+            int card = BusFare(true, tt);
+            ic = tapped && IcCard.HasCard && r.icBalance >= card;
+            if (ic) { r.icBalance -= card; return card; }
+            int coins = Mathf.Min(BusFare(false, tt), Mathf.Max(0, r.cash));
+            r.cash -= coins;
+            return coins;
+        }
+
+        /// <summary>What the fare did, for the player: "178 yen from your IC card, 1,062 yen left".</summary>
+        public static string FareLine(int taken, bool ic, bool tapped, IwBusTimetable tt)
+        {
+            if (ic) return Yen(taken) + " from your IC card, " + Yen(IcCard.Balance) + " left";
+            string coins = taken <= 0 ? "No money for the fare" : taken < BusFare(false, tt) ? Yen(taken) + " in coins, all you had" : Yen(taken) + " in coins, " + Yen(IcCard.Cash) + " left";
+            return tapped ? "Not enough on your IC card. " + coins : coins;
+        }
+
+        static string Yen(int v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen"; }
+
         // ------------------------------------------------------------------------------------------------ kerb spots (BUILD_PROMPT 10.2)
         /// <summary>Clearance of a stopped taxi's footprint from a junction or a zebra (m).</summary>
         public const float ZoneClearance = 5f;

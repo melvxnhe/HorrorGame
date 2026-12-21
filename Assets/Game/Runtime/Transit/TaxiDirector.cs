@@ -165,9 +165,7 @@ namespace Game
         /// <summary>Hail's failure reasons that get a toast (review R2 #5: only these, each with its own line).</summary>
         public const string RNoStopAhead = "no place to stop ahead", RNoPin = "the traffic system could not take the taxi";
 
-        static void Tell(string line) { LastLine = line; var h = GameHud.I; if (h != null) h.Toast(line); }
-        /// <summary>The last short line told to the player (tests).</summary>
-        public static string LastLine { get; private set; }
+        static void Tell(string line) { TransitCommon.Tell(line); }
 
         void Awake() { EnsureInit(); }
 
