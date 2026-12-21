@@ -8,7 +8,7 @@
 //   hill    -k * g * sin(slope): k 0.6 uphill (the rider pushes harder, the rest is felt), 0.3 downhill (rider brakes a little)
 //   back    holding brake at a standstill walks the bike back at up to 1.0 m/s
 // Steering: angle limit 35 deg below 1.5 m/s down to 10 deg at 5.8 m/s (linear), and never more than sideAccel (3.3 m/s^2) of sideways
-//   force, so 7.5 deg at 4.5 m/s (04-11, FR-31); steer rate 120 deg/s out (60 from 3 m/s on), 180 deg/s back;
+//   force, so 10 deg at 4.5 m/s and 6 deg at 5.8 (04-11, FR-31); steer rate 120 deg/s out (60 from 3 m/s on), 180 deg/s back;
 //   yaw rate = v * tan(delta) / L, wheelbase L 1.08 m (the Veh_Bicycle model). Lean (visual) = atan(v^2 / (g R)) = atan(v * yawRate / g),
 //   smoothed 0.25 s, cap 25 deg; camera roll = 0.3 * lean, cap 5 deg (comfort, PLAN "Camera"). FOV offset 4 * clamp01(v / 5.8).
 using UnityEngine;
