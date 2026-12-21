@@ -19,7 +19,7 @@ the clip and prints the level next to the beds.
   crossing  a six-car train passes the level crossing next to the player: roll, motor, clatter, bell and the evening bed, 12 phases,
             train on one side and in front. True peak and loudest moment have a limit; there is no limiter in the game (audio rule 8).
   imports   no sound under Assets/ is imported with preload off: PlayOneShot of a clip that is not loaded comes late or not at all.
-Needs numpy, scipy, soundfile and docs/fears-to-fathom-audio/tools/audiometrics.py (or its folder in PYTHONPATH). About 15 s.
+Needs numpy, scipy, soundfile and docs/fears-to-fathom-audio/tools/audiometrics.py (or its folder in PYTHONPATH). Under 10 s.
 """
 import argparse
 import json
@@ -204,10 +204,12 @@ def check_crossing(repo, table):
     try:
         k = {a: gain(repo, g)[0] for a, g in c["gains"].items()}
         k["bell"] = gain(repo, c["bell"]["gain"])[0]
-    except ValueError as e:
+        c = dict(c, clips=dict(c["clips"], bell=c["bell"]["clip"]))
+        for p in [c["bed"], *c["clips"].values()]:
+            repo.clip(p)
+    except (ValueError, OSError, RuntimeError) as e:        # a renamed field, or a clip that is missing (or only an LFS pointer)
         return [(False, f"crossing: {e}")], {}
     fields = {(g["cs"], gain(repo, g)[3]): k[a] for a, g in c["gains"].items()}
-    c = dict(c, clips=dict(c["clips"], bell=c["bell"]["clip"]))
     out = []
     for case in c["cases"]:
         mixes = [crossing_mix(repo, c, k, case["v"], case["effort"], side, p) for side in (0, 1) for p in range(c["phases"] // 2)]
