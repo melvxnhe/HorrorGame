@@ -5,6 +5,8 @@
 //   * a reply sheet with the 2-3 authored choices; the chosen reply is typed into the input bar at 30 characters per second,
 //     then sent (no free typing, RP R2). Phone in hand (Town life M1): the wheel moves an amber highlight over the thread rows or the
 //     reply choices (else it scrolls the thread), PhoneSelect opens / sends; PhoneSelect in a thread without choices goes back to the list.
+//     With a question open (DECISIONS FR-106) the wheel goes one step past the last choice to Back, and past the first one up into the
+//     messages (no highlight, PhoneSelect does nothing there); down again at their end returns to the first choice.
 // Rows are pooled and laid out by hand (no layout groups); the view rebuilds only when the model changes.
 using System.Collections.Generic;
 using TMPro;
@@ -18,7 +20,7 @@ namespace Game
         public const float ReplyCharsPerSecond = 30f;
         /// <summary>App name in the header, in Latin letters (ことづて; phone text is English, C-52).</summary>
         public const string AppTitle = "Kotozute";
-        const float Pad = 14f, BubbleMax = 278f, TextSize = 18f;
+        const float Pad = 14f, BubbleMax = 278f, TextSize = 18f, SheetHeight = 3f * 46f + 34f;
 
         [Header("Built objects (PhoneUiBuilder / BuildUi)")]
         public TextMeshProUGUI title;
@@ -37,7 +39,7 @@ namespace Game
         readonly List<string> visible = new List<string>(8);
         readonly List<Row> rows = new List<Row>(16);
         readonly List<ListRow> listRows = new List<ListRow>(8);
-        Msg choiceMsg; MsgChoice typingChoice; string typingThread; float typed, sendWait; bool useMode;
+        Msg choiceMsg, typingMsg; MsgChoice typingChoice; string typingThread; float typed, sendWait; bool useMode;
         float dotsT;
         Row typingRow;
         char[] typingBuf = new char[64];                 // reply text + caret, filled once per choice (no string per frame, C1-A #15)
@@ -81,7 +83,7 @@ namespace Game
             var arrow = GameUi.Image("Arrow", send.transform, skin.share, Color.white);
             GameUi.Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f));
             // reply sheet with up to 3 choices
-            app.replySheet = GameUi.BottomStrip(GameUi.Rect("ReplySheet", app.threadView), 58f, 3 * 46f + 34f);
+            app.replySheet = GameUi.BottomStrip(GameUi.Rect("ReplySheet", app.threadView), 58f, SheetHeight);
             var rs = GameUi.Image("Bg", app.replySheet, null, GameUi.Hex("#E9E4DB"), true); GameUi.Stretch(rs.rectTransform);
             var hint = GameUi.Text("Hint", app.replySheet, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.MidlineLeft, "Reply");
             GameUi.TopStrip(hint.rectTransform, 4f, 24f); hint.rectTransform.offsetMin += new Vector2(16f, 0f);
@@ -104,7 +106,7 @@ namespace Game
         {
             var sr = area.gameObject.AddComponent<ScrollRect>();
             var vp = GameUi.Stretch(GameUi.Rect("Viewport", area));
-            vp.gameObject.AddComponent<RectMask2D>();
+            vp.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             var hit = GameUi.Image("Hit", vp, null, new Color(0f, 0f, 0f, 0f), true); GameUi.Stretch(hit.rectTransform);
             content = GameUi.Rect("Content", vp);
             content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f); content.pivot = new Vector2(0.5f, 1f);
@@ -128,7 +130,7 @@ namespace Game
             ShowList();
         }
 
-        protected override void OnShow() { dirty = true; }
+        protected override void OnShow() { dirty = true; if (OpenThreadId == null) FirstRow(); }
         protected override void OnHide() { CancelTyping(); }
 
         public override void Rebind() { CancelTyping(); OpenThreadId = null; ShowList(); dirty = true; }
@@ -136,7 +138,10 @@ namespace Game
         public override void OnPhoneState(PhoneState s) { dirty = true; }
 
         // ------------------------------------------------------------------ phone in hand (Town life M1)
-        int walkIndex;
+        int walkIndex;                                   // list: the row; question open: -1 = in the messages, 0.. = the choices, then Back
+        bool rowsBound;                                  // the highlight stays on its thread when the list changes its order
+        void FirstRow() { walkIndex = 0; rowsBound = false; }
+        int ChoiceCount { get { return Mathf.Min(choiceMsg.choices.Length, choiceButtons.Length); } }
         bool ChoicesShown { get { return OpenThreadId != null && choiceMsg != null && typingChoice == null; } }
 
         public override GameObject WalkFocus()
@@ -151,16 +156,26 @@ namespace Game
                 return listRows[walkIndex].button.gameObject;
             }
             if (!ChoicesShown || replySheet == null || !replySheet.gameObject.activeSelf) return null;
-            walkIndex = Mathf.Clamp(walkIndex, 0, Mathf.Min(choiceMsg.choices.Length, choiceButtons.Length) - 1);
-            return choiceButtons[walkIndex] != null ? choiceButtons[walkIndex].gameObject : null;
+            walkIndex = Mathf.Clamp(walkIndex, -1, ChoiceCount);
+            var b = walkIndex < 0 ? null : walkIndex == ChoiceCount ? backButton : choiceButtons[walkIndex];
+            return b != null ? b.gameObject : null;
         }
 
         public override void WalkScroll(int steps)
         {
             if (steps == 0 || listView == null) return;
-            if (OpenThreadId == null || ChoicesShown) { walkIndex -= steps; WalkFocus(); return; }       // wheel down = next row
+            if (OpenThreadId == null) { walkIndex -= steps; WalkFocus(); return; }                       // wheel down = next row
+            if (ChoicesShown)
+            {
+                bool history = Overflow > 1f;
+                if (walkIndex >= 0) { walkIndex = Mathf.Clamp(walkIndex - steps, history ? -1 : 0, ChoiceCount); if (walkIndex >= 0) return; }
+                else if (!history || (steps < 0 && threadContent.anchoredPosition.y >= Overflow - 4f)) { walkIndex = 0; return; }
+            }
             if (threadScroll != null) threadScroll.velocity = new Vector2(0f, -steps * 1200f);           // wheel up = earlier messages
         }
+
+        /// <summary>How much taller the messages are than their view (0 or less = nothing to scroll).</summary>
+        float Overflow { get { return threadContent != null && threadScroll != null && threadScroll.viewport != null ? threadContent.rect.height - threadScroll.viewport.rect.height : 0f; } }
 
         public override void WalkSelect()
         {
@@ -171,14 +186,20 @@ namespace Game
                 var tid = listRows[walkIndex].threadId; walkIndex = 0; OpenThread(tid);
                 return;
             }
-            if (ChoicesShown) { Choose(walkIndex, true); walkIndex = 0; return; }
+            if (ChoicesShown)
+            {
+                if (walkIndex < 0) return;                                                               // reading the messages
+                bool back = walkIndex >= ChoiceCount;
+                if (back) CloseThread(); else Choose(walkIndex, true);
+                walkIndex = 0; return;
+            }
             if (typingChoice == null) { walkIndex = 0; CloseThread(); }
         }
 
         public void OpenThread(string id)
         {
             CancelTyping();
-            OpenThreadId = id;
+            OpenThreadId = id; walkIndex = 0;
             listView.gameObject.SetActive(false);
             threadView.gameObject.SetActive(true);
             backButton.gameObject.SetActive(true);
@@ -203,6 +224,7 @@ namespace Game
             threadView.gameObject.SetActive(false);
             backButton.gameObject.SetActive(false);
             title.text = AppTitle;
+            FirstRow();
             dirty = true;
         }
 
@@ -231,7 +253,7 @@ namespace Game
                 }
                 else if ((sendWait += dt) > 0.3f)
                 {
-                    var c = typingChoice; var m = choiceMsg; var th = typingThread;
+                    var c = typingChoice; var m = typingMsg; var th = typingThread;
                     CancelTyping();
                     M.Answer(th, m.id, c.id);
                     scrollToEnd = true;
@@ -255,7 +277,8 @@ namespace Game
         void Choose(int i, bool walking)
         {
             if ((!useMode && !walking) || choiceMsg == null || typingChoice != null || i >= choiceMsg.choices.Length) return;
-            typingChoice = choiceMsg.choices[i]; typingThread = OpenThreadId; typed = 0f; sendWait = 0f;
+            typingChoice = choiceMsg.choices[i]; typingMsg = choiceMsg; typingThread = OpenThreadId; typed = 0f; sendWait = 0f;
+            dirty = true;                                                                                // the room of the reply sheet goes
             string full = typingChoice.replyText ?? "";
             if (typingBuf.Length < full.Length + 1) typingBuf = new char[full.Length + 1];
             full.CopyTo(0, typingBuf, 0, full.Length); typingBuf[full.Length] = '|'; typingShown = -1;
@@ -265,7 +288,7 @@ namespace Game
 
         void CancelTyping()
         {
-            typingChoice = null; typed = 0f; sendWait = 0f; typingShown = -1;
+            typingChoice = null; typingMsg = null; typed = 0f; sendWait = 0f; typingShown = -1;
             if (inputText != null) { inputText.text = "Message"; inputText.color = PhoneStyle.MsgMeta; }
         }
 
@@ -298,7 +321,10 @@ namespace Game
 
         void RebuildList()
         {
+            string keep = rowsBound && walkIndex >= 0 && walkIndex < listRows.Count ? listRows[walkIndex].threadId : null;
             M.VisibleThreads(visible);
+            if (keep != null) walkIndex = Mathf.Max(0, visible.IndexOf(keep));
+            rowsBound = true;
             float y = 0f, h = 78f;
             for (int i = 0; i < visible.Count; i++)
             {
@@ -359,6 +385,7 @@ namespace Game
         {
             var t = M.Thread(OpenThreadId);
             var ts = M.State(OpenThreadId, false);
+            bool atEnd = Overflow <= 1f || threadContent.anchoredPosition.y >= Overflow - 40f;             // before the height changes
             float width = threadContent.rect.width > 10f ? threadContent.rect.width : PhoneStyle.Width - 2 * PhoneStyle.Bezel;
             float y = Pad;
             int n = 0;
@@ -397,8 +424,10 @@ namespace Game
             }
             else typingRow = null;
             for (int i = n; i < rows.Count; i++) rows[i].rt.gameObject.SetActive(false);
-            threadContent.sizeDelta = new Vector2(threadContent.sizeDelta.x, y + Pad);
             choiceMsg = M.OpenChoice(OpenThreadId);
+            // the reply sheet lies over the end of the view: room for it, or the newest message is hidden behind it
+            float sheet = choiceMsg != null && typingChoice == null ? SheetHeight : 0f;
+            threadContent.sizeDelta = new Vector2(threadContent.sizeDelta.x, y + Pad + sheet);
             if (choiceMsg != null)
             {
                 for (int i = 0; i < choiceButtons.Length; i++)
@@ -408,7 +437,7 @@ namespace Game
                     if (on) choiceTexts[i].text = choiceMsg.choices[i].text;
                 }
             }
-            if (scrollToEnd || threadScroll.verticalNormalizedPosition < 0.05f)
+            if (scrollToEnd || atEnd)
             {
                 Canvas.ForceUpdateCanvases();
                 threadScroll.verticalNormalizedPosition = 0f;

@@ -74,10 +74,11 @@ namespace Game.EditorTools
             var mapApp = pc.GetComponentInChildren<MapApp>(true);
             if (mapApp != null)
             {
-                mapApp.mapDay = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_day.png");
-                mapApp.mapNight = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_night.png");
+                // only the picture of the scene's time: a reference to the other one would load it, too (22 MB)
+                var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + (c.night ? "/map_night.png" : "/map_day.png"));
+                mapApp.mapDay = c.night ? null : picture; mapApp.mapNight = c.night ? picture : null;
                 mapApp.night = c.night;
-                c.Check("phone: map pictures present", mapApp.mapDay != null && mapApp.mapNight != null, (mapApp.mapDay != null) + "/" + (mapApp.mapNight != null));
+                c.Check("phone: map picture of the scene's time present, the other one not loaded", picture != null && (mapApp.mapDay == null) != (mapApp.mapNight == null), picture != null ? picture.name : "missing");
                 mapApp.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Iwatsuki/Layout/iwatsuki_buses.json");     // transit B1
                 c.Check("phone: bus timetable wired (transit B1)", mapApp.busTimetable != null && mapApp.busStrip != null, (mapApp.busTimetable != null) + "/" + (mapApp.busStrip != null));
             }

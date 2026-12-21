@@ -108,6 +108,16 @@
    "kind": "railway_road"
   }
  ],
+ "railway": [
+  {
+   "x": -313.17,
+   "z": -186.44
+  },
+  {
+   "x": 184.15,
+   "z": 277.32
+  }
+ ],
  "nodes": [
   {
    "x": -34.27,
@@ -244,6 +254,10 @@
   {
    "x": -42.0,
    "z": 1.36
+  },
+  {
+   "x": -43.11,
+   "z": -37.5
   },
   {
    "x": -43.17,
@@ -480,6 +494,26 @@
   {
    "x": 76.71,
    "z": -48.97
+  },
+  {
+   "x": -45.9,
+   "z": -39.9
+  },
+  {
+   "x": -43.6,
+   "z": -44.0
+  },
+  {
+   "x": -43.9,
+   "z": -55.6
+  },
+  {
+   "x": -47.4,
+   "z": -59.0
+  },
+  {
+   "x": -56.5,
+   "z": -63.5
   }
  ],
  "edges": [
@@ -493,7 +527,7 @@
   },
   {
    "a": 0,
-   "b": 47,
+   "b": 48,
    "len": 0.73,
    "cost": 1.0,
    "kind": "link",
@@ -509,7 +543,7 @@
   },
   {
    "a": 1,
-   "b": 47,
+   "b": 48,
    "len": 0.6,
    "cost": 1.0,
    "kind": "link",
@@ -541,7 +575,7 @@
   },
   {
    "a": 3,
-   "b": 58,
+   "b": 59,
    "len": 0.97,
    "cost": 1.0,
    "kind": "link",
@@ -637,7 +671,7 @@
   },
   {
    "a": 9,
-   "b": 79,
+   "b": 80,
    "len": 0.91,
    "cost": 1.0,
    "kind": "link",
@@ -645,7 +679,7 @@
   },
   {
    "a": 10,
-   "b": 80,
+   "b": 81,
    "len": 1.8,
    "cost": 1.0,
    "kind": "link",
@@ -733,7 +767,7 @@
   },
   {
    "a": 16,
-   "b": 67,
+   "b": 68,
    "len": 0.5,
    "cost": 1.0,
    "kind": "link",
@@ -741,7 +775,7 @@
   },
   {
    "a": 16,
-   "b": 68,
+   "b": 69,
    "len": 19.5,
    "cost": 1.5,
    "kind": "centre",
@@ -757,7 +791,7 @@
   },
   {
    "a": 17,
-   "b": 71,
+   "b": 72,
    "len": 20.0,
    "cost": 1.5,
    "kind": "centre",
@@ -765,7 +799,7 @@
   },
   {
    "a": 17,
-   "b": 72,
+   "b": 73,
    "len": 0.6,
    "cost": 1.0,
    "kind": "link",
@@ -781,7 +815,7 @@
   },
   {
    "a": 18,
-   "b": 73,
+   "b": 74,
    "len": 0.5,
    "cost": 1.0,
    "kind": "link",
@@ -789,7 +823,7 @@
   },
   {
    "a": 18,
-   "b": 74,
+   "b": 75,
    "len": 18.5,
    "cost": 1.5,
    "kind": "centre",
@@ -805,7 +839,7 @@
   },
   {
    "a": 19,
-   "b": 77,
+   "b": 78,
    "len": 8.73,
    "cost": 1.0,
    "kind": "sidewalk",
@@ -813,7 +847,7 @@
   },
   {
    "a": 19,
-   "b": 78,
+   "b": 79,
    "len": 0.71,
    "cost": 1.0,
    "kind": "sidewalk",
@@ -829,7 +863,7 @@
   },
   {
    "a": 20,
-   "b": 78,
+   "b": 79,
    "len": 0.51,
    "cost": 1.0,
    "kind": "link",
@@ -837,7 +871,7 @@
   },
   {
    "a": 21,
-   "b": 85,
+   "b": 86,
    "len": 9.83,
    "cost": 1.0,
    "kind": "zebra",
@@ -901,7 +935,7 @@
   },
   {
    "a": 26,
-   "b": 35,
+   "b": 36,
    "len": 1.18,
    "cost": 1.0,
    "kind": "link",
@@ -909,7 +943,7 @@
   },
   {
    "a": 26,
-   "b": 36,
+   "b": 37,
    "len": 0.91,
    "cost": 1.0,
    "kind": "link",
@@ -942,23 +976,31 @@
   {
    "a": 33,
    "b": 34,
-   "len": 40.92,
+   "len": 38.88,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "p1_south"
   },
   {
-   "a": 35,
-   "b": 36,
-   "len": 0.75,
-   "cost": 1.5,
-   "kind": "edge",
-   "road": "rail_road"
+   "a": 34,
+   "b": 35,
+   "len": 2.04,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "p1_south"
+  },
+  {
+   "a": 34,
+   "b": 94,
+   "len": 3.68,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "bd_station"
   },
   {
    "a": 36,
    "b": 37,
-   "len": 2.54,
+   "len": 0.75,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -966,31 +1008,31 @@
   {
    "a": 37,
    "b": 38,
+   "len": 2.54,
+   "cost": 1.5,
+   "kind": "edge",
+   "road": "rail_road"
+  },
+  {
+   "a": 38,
+   "b": 39,
    "len": 32.42,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
   },
   {
-   "a": 37,
-   "b": 48,
+   "a": 38,
+   "b": 49,
    "len": 7.15,
    "cost": 1.0,
    "kind": "zebra",
    "road": "rail_road"
   },
   {
-   "a": 38,
-   "b": 39,
-   "len": 2.26,
-   "cost": 1.5,
-   "kind": "edge",
-   "road": "rail_road"
-  },
-  {
    "a": 39,
    "b": 40,
-   "len": 2.31,
+   "len": 2.26,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -998,7 +1040,7 @@
   {
    "a": 40,
    "b": 41,
-   "len": 2.28,
+   "len": 2.31,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -1014,7 +1056,7 @@
   {
    "a": 42,
    "b": 43,
-   "len": 2.29,
+   "len": 2.28,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -1022,7 +1064,7 @@
   {
    "a": 43,
    "b": 44,
-   "len": 2.26,
+   "len": 2.29,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -1030,7 +1072,7 @@
   {
    "a": 44,
    "b": 45,
-   "len": 100.73,
+   "len": 2.26,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
@@ -1038,47 +1080,47 @@
   {
    "a": 45,
    "b": 46,
+   "len": 100.73,
+   "cost": 1.5,
+   "kind": "edge",
+   "road": "rail_road"
+  },
+  {
+   "a": 46,
+   "b": 47,
    "len": 23.45,
    "cost": 1.5,
    "kind": "edge",
    "road": "rail_road"
   },
   {
-   "a": 45,
-   "b": 56,
+   "a": 46,
+   "b": 57,
    "len": 7.15,
    "cost": 1.5,
    "kind": "crossing",
    "road": "rail_road"
   },
   {
-   "a": 45,
-   "b": 63,
+   "a": 46,
+   "b": 64,
    "len": 1.05,
    "cost": 1.0,
    "kind": "link",
    "road": "p6_cross"
   },
   {
-   "a": 45,
-   "b": 64,
+   "a": 46,
+   "b": 65,
    "len": 0.56,
    "cost": 1.0,
    "kind": "link",
    "road": "p6_cross"
   },
   {
-   "a": 47,
-   "b": 48,
-   "len": 4.75,
-   "cost": 1.0,
-   "kind": "sidewalk",
-   "road": "rail_road"
-  },
-  {
    "a": 48,
    "b": 49,
-   "len": 32.2,
+   "len": 4.75,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1086,7 +1128,7 @@
   {
    "a": 49,
    "b": 50,
-   "len": 1.57,
+   "len": 32.2,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1094,7 +1136,7 @@
   {
    "a": 50,
    "b": 51,
-   "len": 1.32,
+   "len": 1.57,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1102,7 +1144,7 @@
   {
    "a": 51,
    "b": 52,
-   "len": 1.24,
+   "len": 1.32,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1110,7 +1152,7 @@
   {
    "a": 52,
    "b": 53,
-   "len": 1.27,
+   "len": 1.24,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1118,7 +1160,7 @@
   {
    "a": 53,
    "b": 54,
-   "len": 1.32,
+   "len": 1.27,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1126,7 +1168,7 @@
   {
    "a": 54,
    "b": 55,
-   "len": 1.56,
+   "len": 1.32,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1134,7 +1176,7 @@
   {
    "a": 55,
    "b": 56,
-   "len": 100.5,
+   "len": 1.56,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
@@ -1142,39 +1184,39 @@
   {
    "a": 56,
    "b": 57,
+   "len": 100.5,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "rail_road"
+  },
+  {
+   "a": 57,
+   "b": 58,
    "len": 23.41,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "rail_road"
   },
   {
-   "a": 56,
-   "b": 62,
+   "a": 57,
+   "b": 63,
    "len": 32.74,
    "cost": 1.5,
    "kind": "centre",
    "road": "p6_cross"
   },
   {
-   "a": 56,
-   "b": 65,
+   "a": 57,
+   "b": 66,
    "len": 0.75,
    "cost": 1.0,
    "kind": "link",
    "road": "p6_cross"
   },
   {
-   "a": 58,
-   "b": 59,
-   "len": 14.74,
-   "cost": 1.5,
-   "kind": "centre",
-   "road": "lane_mound"
-  },
-  {
    "a": 59,
    "b": 60,
-   "len": 7.0,
+   "len": 14.74,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_mound"
@@ -1182,7 +1224,7 @@
   {
    "a": 60,
    "b": 61,
-   "len": 11.42,
+   "len": 7.0,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_mound"
@@ -1190,39 +1232,39 @@
   {
    "a": 61,
    "b": 62,
-   "len": 97.46,
+   "len": 11.42,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_mound"
   },
   {
    "a": 62,
-   "b": 66,
+   "b": 63,
+   "len": 97.46,
+   "cost": 1.5,
+   "kind": "centre",
+   "road": "lane_mound"
+  },
+  {
+   "a": 63,
+   "b": 67,
    "len": 27.1,
    "cost": 1.5,
    "kind": "centre",
    "road": "p6_cross"
   },
   {
-   "a": 63,
-   "b": 64,
+   "a": 64,
+   "b": 65,
    "len": 0.49,
    "cost": 1.5,
    "kind": "centre",
    "road": "p6_cross"
   },
   {
-   "a": 68,
-   "b": 69,
-   "len": 7.44,
-   "cost": 1.5,
-   "kind": "centre",
-   "road": "lane_a"
-  },
-  {
    "a": 69,
    "b": 70,
-   "len": 77.99,
+   "len": 7.44,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_a"
@@ -1230,47 +1272,47 @@
   {
    "a": 70,
    "b": 71,
-   "len": 7.07,
+   "len": 77.99,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_a"
   },
   {
    "a": 71,
-   "b": 92,
+   "b": 72,
+   "len": 7.07,
+   "cost": 1.5,
+   "kind": "centre",
+   "road": "lane_a"
+  },
+  {
+   "a": 72,
+   "b": 93,
    "len": 10.0,
    "cost": 1.5,
    "kind": "centre",
    "road": "bd_south"
   },
   {
-   "a": 74,
-   "b": 75,
+   "a": 75,
+   "b": 76,
    "len": 8.48,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_b"
   },
   {
-   "a": 75,
-   "b": 76,
+   "a": 76,
+   "b": 77,
    "len": 24.0,
    "cost": 1.5,
    "kind": "centre",
    "road": "lane_b"
   },
   {
-   "a": 79,
-   "b": 80,
-   "len": 0.47,
-   "cost": 1.0,
-   "kind": "sidewalk",
-   "road": "pref2"
-  },
-  {
    "a": 80,
    "b": 81,
-   "len": 6.79,
+   "len": 0.47,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
@@ -1278,23 +1320,15 @@
   {
    "a": 81,
    "b": 82,
-   "len": 103.85,
+   "len": 6.79,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
   },
   {
-   "a": 81,
-   "b": 86,
-   "len": 11.5,
-   "cost": 1.0,
-   "kind": "zebra",
-   "road": "pref2"
-  },
-  {
    "a": 82,
    "b": 83,
-   "len": 58.96,
+   "len": 103.85,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
@@ -1308,17 +1342,25 @@
    "road": "pref2"
   },
   {
-   "a": 84,
-   "b": 85,
-   "len": 13.1,
+   "a": 83,
+   "b": 84,
+   "len": 58.96,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
   },
   {
+   "a": 83,
+   "b": 88,
+   "len": 11.5,
+   "cost": 1.0,
+   "kind": "zebra",
+   "road": "pref2"
+  },
+  {
    "a": 85,
    "b": 86,
-   "len": 17.51,
+   "len": 13.1,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
@@ -1326,7 +1368,7 @@
   {
    "a": 86,
    "b": 87,
-   "len": 103.85,
+   "len": 17.51,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
@@ -1334,7 +1376,7 @@
   {
    "a": 87,
    "b": 88,
-   "len": 57.41,
+   "len": 103.85,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
@@ -1342,26 +1384,66 @@
   {
    "a": 88,
    "b": 89,
+   "len": 57.41,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "pref2"
+  },
+  {
+   "a": 89,
+   "b": 90,
    "len": 1.56,
    "cost": 1.0,
    "kind": "sidewalk",
    "road": "pref2"
   },
   {
-   "a": 88,
-   "b": 90,
+   "a": 89,
+   "b": 91,
    "len": 1.75,
    "cost": 1.0,
    "kind": "link",
    "road": "bd_east"
   },
   {
-   "a": 88,
-   "b": 91,
+   "a": 89,
+   "b": 92,
    "len": 38.25,
    "cost": 1.5,
    "kind": "centre",
    "road": "bd_east"
+  },
+  {
+   "a": 94,
+   "b": 95,
+   "len": 4.7,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "bd_station"
+  },
+  {
+   "a": 95,
+   "b": 96,
+   "len": 11.6,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "bd_station"
+  },
+  {
+   "a": 96,
+   "b": 97,
+   "len": 4.88,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "bd_station"
+  },
+  {
+   "a": 97,
+   "b": 98,
+   "len": 10.15,
+   "cost": 1.0,
+   "kind": "sidewalk",
+   "road": "bd_station"
   }
  ]
 }

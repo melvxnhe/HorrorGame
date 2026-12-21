@@ -2,7 +2,8 @@
 // accent (amber #FFB000), a katakana lettermark; never a note glyph, no cyan / magenta split, no "For You" label.
 //   * vertical 9:16 clips inside the phone; mouse wheel or drag = next / previous with a 0.2 s snap; click = pause;
 //     double-click or the heart = like (saved in PhoneSave.likedClips); comment sheet with the authored comments;
-//   * right column: avatar, likes, comments, shares; bottom: @handle, caption, place tag (pin icon + a real public place name);
+//   * the first and last clip answer a further step with a short bounce, a drag there with resistance (DECISIONS FR-107);
+//   * right column: avatar, likes, comments, shares; bottom: @handle and how long ago it was posted, caption, place tag (pin icon + a real public place name);
 //   * media: "video" = VideoPlayer into a RenderTexture, only while the app is visible (paused and released otherwise; ONE
 //     player); "still" = a texture with a slow pan / zoom (cheap Ken Burns, ping-pong) and a small auto-exposure settle at
 //     each loop start, so it reads as phone footage. With the phone in hand the clip keeps playing; the wheel steps clips and PhoneSelect likes (Town life M1).
@@ -19,6 +20,7 @@ namespace Game
     public sealed class FeedApp : PhoneApp, IScrollHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
     {
         public const float SnapSeconds = 0.2f;
+        const float BounceSeconds = 0.26f, BounceUnits = 34f, EndResistance = 0.35f;
         /// <summary>App name on the feed and on link cards, in Latin letters (スキマ; phone text is English, C-52).</summary>
         public const string AppTitle = "Sukima";
 
@@ -46,6 +48,12 @@ namespace Game
         RenderTexture rt;
         int index;
         float clipT, snapT = -1f, snapDir, dragY, pendingClickT = -1f, heartT = -1f, toastT = -1f;
+        float bounceT = -1f, bounceFrom, bounceKick;               // spring back to rest: from the drag's place, or a kick at the feed's end
+        /// <summary>The clip springs back to its place (the end of the feed, or a drag let go too early).</summary>
+        public bool Bouncing { get { return bounceT >= 0f; } }
+        /// <summary>Index of the shown clip in the unlocked clips.</summary>
+        public int Index { get { return index; } }
+        public int ClipCount { get { return visibleClips.Count; } }
         bool paused, useMode;
         ClipDef current;
 
@@ -56,7 +64,7 @@ namespace Game
             var root = (RectTransform)app.transform;
             var bg = GameUi.Image("Bg", root, null, PhoneStyle.SkBg, true); GameUi.Stretch(bg.rectTransform);
             app.clipArea = GameUi.Stretch(GameUi.Rect("ClipArea", root));
-            app.clipArea.gameObject.AddComponent<RectMask2D>();
+            app.clipArea.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             app.clipA = GameUi.Raw("ClipA", app.clipArea, null, Color.white); GameUi.Stretch(app.clipA.rectTransform);
             app.clipB = GameUi.Raw("ClipB", app.clipArea, null, Color.white); GameUi.Stretch(app.clipB.rectTransform);
             app.clipB.gameObject.SetActive(false);
@@ -118,7 +126,7 @@ namespace Game
             closeIcon.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
             var area = GameUi.Stretch(GameUi.Rect("List", app.commentSheet), 0f, 0f, 0f, 42f);
             var sr = area.gameObject.AddComponent<ScrollRect>();
-            var vp = GameUi.Stretch(GameUi.Rect("Viewport", area)); vp.gameObject.AddComponent<RectMask2D>();
+            var vp = GameUi.Stretch(GameUi.Rect("Viewport", area)); vp.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             var hit = GameUi.Image("Hit", vp, null, new Color(0f, 0f, 0f, 0f), true); GameUi.Stretch(hit.rectTransform);
             app.commentContent = GameUi.Rect("Content", vp);
             app.commentContent.anchorMin = new Vector2(0f, 1f); app.commentContent.anchorMax = new Vector2(1f, 1f); app.commentContent.pivot = new Vector2(0.5f, 1f);
@@ -134,7 +142,7 @@ namespace Game
             iconImage = GameUi.Image("Icon", b.transform, icon, Color.white);
             GameUi.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(36f, 36f));
             count = GameUi.Text("Count", b.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "0");
-            GameUi.Place(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(60f, 18f));
+            GameUi.Place(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(60f, 22f));   // 22: one line of Inter 15 is 18.2 high, a lower box drops the text
             count.enableWordWrapping = false;
             return b;
         }
@@ -152,6 +160,7 @@ namespace Game
             if (commentButton != null) commentButton.onClick.AddListener(() => { if (useMode) OpenComments(); });
             if (shareButton != null) shareButton.onClick.AddListener(() => { if (useMode) Toast("Link copied"); });
             if (commentClose != null) commentClose.onClick.AddListener(() => commentSheet.gameObject.SetActive(false));
+            if (handle != null) handle.richText = true;                                 // the time beside it is lighter
             RefreshVisible();
             index = Mathf.Clamp(Save.feedIndex, 0, Mathf.Max(0, visibleClips.Count - 1));
         }
@@ -202,7 +211,7 @@ namespace Game
             RefreshVisible();
             PromoteNear();
             index = Mathf.Clamp(index, 0, Mathf.Max(0, visibleClips.Count - 1));
-            paused = false; snapT = -1f; clipB.gameObject.SetActive(false);
+            paused = false; snapT = bounceT = -1f; clipB.gameObject.SetActive(false);
             clipA.rectTransform.anchoredPosition = Vector2.zero;
             commentSheet.gameObject.SetActive(false);
             Bind(index, clipA);
@@ -216,7 +225,7 @@ namespace Game
             if (!Save.unlockedClips.Contains(clipId)) Save.unlockedClips.Add(clipId);
             RefreshVisible();
             for (int i = 0; i < visibleClips.Count; i++) if (visibleClips[i].id == clipId) { index = i; break; }
-            if (Visible) { snapT = -1f; clipB.gameObject.SetActive(false); clipA.rectTransform.anchoredPosition = Vector2.zero; Bind(index, clipA); }
+            if (Visible) { snapT = bounceT = -1f; clipB.gameObject.SetActive(false); clipA.rectTransform.anchoredPosition = Vector2.zero; Bind(index, clipA); }
         }
 
         void Bind(int i, RawImage target)
@@ -227,7 +236,7 @@ namespace Game
             Save.feedIndex = i;
             if (current == null) { target.texture = null; handle.text = ""; caption.text = "No clips"; place.text = ""; return; }
             if (!Save.watchedClips.Contains(current.id)) Save.watchedClips.Add(current.id);
-            handle.text = current.handle;
+            handle.text = string.IsNullOrEmpty(current.postedAgo) ? current.handle : current.handle + "<color=#FFFFFFB0>  ·  " + current.postedAgo + "</color>";
             caption.text = current.caption;
             place.text = current.place;
             avatarLetter.text = current.handle != null && current.handle.Length > 1 ? current.handle.Substring(1, 1).ToUpperInvariant() : "";
@@ -283,7 +292,12 @@ namespace Game
 
         void OnDestroy() { ReleaseVideo(); }
 
-        public override void OnPhoneState(PhoneState s) { if (s != PhoneState.Use && commentSheet != null) commentSheet.gameObject.SetActive(false); }   // comments only in Focus (TL M1)
+        public override void OnPhoneState(PhoneState s)
+        {
+            if (s == PhoneState.Use) return;
+            if (commentSheet != null) commentSheet.gameObject.SetActive(false);                 // comments only in Focus (TL M1)
+            if (dragY != 0f && snapT < 0f) Bounce(DragOffset, 0f);                              // a drag cut short by lowering the phone
+        }
 
         // ---- phone in hand (Town life M1): the wheel steps clips (down = next, as in Use), PhoneSelect likes; the heart carries the highlight
         public override void WalkScroll(int steps) { if (snapT < 0f && steps != 0) Step(steps < 0 ? 1 : -1); }
@@ -330,6 +344,13 @@ namespace Game
                     clipB.gameObject.SetActive(false); clipA.rectTransform.anchoredPosition = Vector2.zero;
                     snapT = -1f; dragY = 0f;
                 }
+            }
+            if (bounceT >= 0f)
+            {
+                bounceT += dt / BounceSeconds;
+                float y = bounceT >= 1f ? 0f : Mathf.Lerp(bounceFrom, 0f, GameUi.EaseOutCubic(bounceT)) + bounceKick * Mathf.Sin(bounceT * Mathf.PI);
+                clipA.rectTransform.anchoredPosition = new Vector2(0f, y);
+                if (bounceT >= 1f) bounceT = -1f;
             }
             if (!paused) clipT += dt;
             if (pendingClickT >= 0f && (pendingClickT += dt) > 0.26f) { pendingClickT = -1f; TogglePause(); }
@@ -383,22 +404,27 @@ namespace Game
             if (e.scrollDelta.y < -0.01f) Step(1); else if (e.scrollDelta.y > 0.01f) Step(-1);
         }
 
-        public void OnBeginDrag(PointerEventData e) { if (useMode && snapT < 0f) dragY = 0f; }
+        public void OnBeginDrag(PointerEventData e) { if (useMode && snapT < 0f) { dragY = 0f; bounceT = -1f; } }
 
         public void OnDrag(PointerEventData e)
         {
             if (!useMode || snapT >= 0f) return;
             var s = phone.phoneRoot.lossyScale.y; if (s <= 0f) s = 1f;
             dragY += e.delta.y / s / (phone.canvas != null ? phone.canvas.scaleFactor : 1f);
-            clipA.rectTransform.anchoredPosition = new Vector2(0f, dragY);
+            clipA.rectTransform.anchoredPosition = new Vector2(0f, DragOffset);
         }
+
+        /// <summary>Where the dragged clip stands: past the first or last clip it follows only a part of the way.</summary>
+        float DragOffset { get { return (dragY > 0f && index >= visibleClips.Count - 1) || (dragY < 0f && index <= 0) ? dragY * EndResistance : dragY; } }
+
+        void Bounce(float from, float kick) { bounceFrom = from; bounceKick = kick; bounceT = 0f; dragY = 0f; }
 
         public void OnEndDrag(PointerEventData e)
         {
             if (!useMode || snapT >= 0f) return;
             if (dragY > 70f && index < visibleClips.Count - 1) Step(1, true);
             else if (dragY < -70f && index > 0) Step(-1, true);
-            else { clipA.rectTransform.anchoredPosition = Vector2.zero; dragY = 0f; }
+            else Bounce(DragOffset, 0f);
         }
 
         public void OnPointerClick(PointerEventData e)
@@ -408,16 +434,17 @@ namespace Game
             else pendingClickT = 0f;
         }
 
-        /// <summary>Next (+1) or previous (-1) clip with the 0.2 s snap. Wheel down / drag up = next.</summary>
+        /// <summary>Next (+1) or previous (-1) clip with the 0.2 s snap. Wheel down / drag up = next. No clip there: a short bounce.</summary>
         public void Step(int dir, bool fromDrag = false)
         {
             int next = index + dir;
             if (next < 0 || next >= visibleClips.Count)
             {
-                if (fromDrag) { clipA.rectTransform.anchoredPosition = Vector2.zero; dragY = 0f; }
+                if (bounceT < 0f && current != null) Bounce(0f, dir * BounceUnits);
                 return;
             }
             if (!fromDrag) dragY = 0f;
+            bounceT = -1f;
             index = next;
             float H = clipArea.rect.height;
             clipB.gameObject.SetActive(true);

@@ -21,6 +21,7 @@ namespace Game.EditorTools
                 case "ph_round22": return 24;
                 case "ph_round12": return 14;
                 case "ph_body": return 60;
+                case "ph_screen": return 48;
                 default: return 0;
             }
         }
@@ -61,7 +62,7 @@ namespace Game.EditorTools
                 ti.maxTextureSize = 4096;
                 ti.wrapMode = TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
-                ti.alphaSource = TextureImporterAlphaSource.None;                 // RGB24: about 16 MB per picture with mipmaps
+                ti.alphaSource = TextureImporterAlphaSource.None;                 // about 22 MB with mipmaps (Direct3D 11 has no 24-bit format: 4 bytes a pixel); a scene holds only its own picture
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
                 ti.npotScale = TextureImporterNPOTScale.None;
             }

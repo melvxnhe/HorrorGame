@@ -13,7 +13,8 @@
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
 //   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
 //   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
-//   Keyboard only (review C2-A #6): the arrow keys select the phone's buttons the same way (focus frame), Enter / Space press them.
+//   Keyboard only (review C2-A #6): the arrow keys select the phone's buttons the same way (focus frame), Enter / Space press them; in
+//   hand up / down do what the wheel does (FR-109).
 //   Paused (C1-A #6): apps do not tick, the phone takes no clicks, the feed video stops. The Esc that resumed the game is ignored (#5).
 // State lives in GameState.Data.phone (PhoneSave), so a save holds the phone as it is; SaveSystem's Capturing / Restored events
 // (hooked by reflection, the class is built in parallel) and GameState.Reset rebind the apps after a load or a new game.
@@ -31,7 +32,7 @@ namespace Game
     public class PhoneSkin
     {
         public TMP_FontAsset font, fontMedium, fontBold;
-        public Sprite round22, round12, body, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
+        public Sprite round22, round12, body, screen, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
     }
 
     [DefaultExecutionOrder(-100)]
@@ -83,6 +84,8 @@ namespace Game
         public MessengerModel Messages { get; private set; }
         public WalkGraph Graph { get; private set; }
         public PlacesFile Places { get; private set; }
+        /// <summary>The player's place on the town map, also in the rail scenes (MapApp).</summary>
+        public MapLocation Location { get; private set; }
         public FeedFile Feed { get; private set; }
         /// <summary>Place triggers (Town life M1): beat "place:<id>" on entry, flag "visited.<id>" (Resources/place_triggers.json).</summary>
         public PlaceTriggers PlaceHooks { get; private set; }
@@ -130,6 +133,7 @@ namespace Game
             if (Current == this) Current = null;
             GameState.Reset -= OnStateReset;
             GameState.FlagChanged -= OnFlag;
+            GameState.Skipped -= OnSkipped;
             UnhookSaves();
             if (swayBob != null && onStep != null) swayBob.Stepped -= onStep;
         }
@@ -145,6 +149,7 @@ namespace Game
             Feed = PhoneContent.Parse<FeedFile>(feedJson);
             Places = PhoneContent.Parse<PlacesFile>(placesJson);
             Graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(walkGraphJson));
+            Location = new MapLocation(Graph, Places);
             PlaceHooks = PlaceTriggers.Load();
             Messages = new MessengerModel(PhoneContent.Parse<MessagesFile>(messagesJson), Save);
             Messages.Delivered += OnDelivered;
@@ -154,6 +159,7 @@ namespace Game
                 foreach (var b in canvas.GetComponentsInChildren<Button>(true)) { var nav = b.navigation; if (nav.mode == Navigation.Mode.None) { nav.mode = Navigation.Mode.Automatic; b.navigation = nav; } }
             GameState.Reset += OnStateReset;
             GameState.FlagChanged += OnFlag;
+            GameState.Skipped += OnSkipped;
             for (int i = 0; i < apps.Length; i++)
             {
                 if (apps[i] == null) continue;
@@ -185,6 +191,9 @@ namespace Game
         }
 
         void OnFlag(string key, int value) { if (Messages != null) Messages.OnFlag(key, value); }
+
+        /// <summary>The clock jumped (GameState.SkipMinutes): messages on their way lose the same time (DECISIONS FR-105).</summary>
+        void OnSkipped(float minutes) { if (Messages != null) Messages.Skip(minutes * 60f); }
 
         // ------------------------------------------------------------------ public API (story, other systems)
         /// <summary>Delivers a message now (notification included).</summary>
@@ -299,8 +308,8 @@ namespace Game
             }
         }
 
-        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press) and
-        /// PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
+        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press), the arrow
+        /// keys up / down (one step per press, DECISIONS FR-109) and PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
         void WalkInput()
         {
             var app = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
@@ -313,7 +322,22 @@ namespace Game
                 if (GameInput.FromPad(sc)) { if (dir != 0 && dir != padScrollDir) app.WalkScroll(dir); padScrollDir = dir; }
                 else { padScrollDir = 0; if (dir != 0) app.WalkScroll(dir); }
             }
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                int key = kb.upArrowKey.wasPressedThisFrame ? 1 : kb.downArrowKey.wasPressedThisFrame ? -1 : 0;
+                if (key != 0 && !WalksWith(kb.upArrowKey) && !WalksWith(kb.downArrowKey)) app.WalkScroll(key);
+            }
             if (GameInput.PhoneSelect != null && GameInput.PhoneSelect.WasPressedThisFrame()) app.WalkSelect();
+        }
+
+        /// <summary>The player bound this key to walking (the arrows are read raw, not as a binding, so that they stay free for it, C-34).</summary>
+        static bool WalksWith(UnityEngine.InputSystem.InputControl key)
+        {
+            var move = GameInput.Move; if (move == null) return false;
+            var cs = move.controls;
+            for (int i = 0; i < cs.Count; i++) if (cs[i] == key) return true;
+            return false;
         }
 
         /// <summary>Tab within bannerShortcutSeconds of a message banner opens that thread (BUILD_PROMPT 5.3).</summary>
@@ -515,13 +539,17 @@ namespace Game
             }
             lastFeet = p; haveFeet = true;
             Messages.WalkingOutdoors = walkTimer >= WalkingSeconds;
-            if (PlaceHooks != null) { var gp = pl as GamePlayer; PlaceHooks.Tick(dt, new Vector2(p.x, p.z), gp != null ? gp.Yaw : 0f, this); }
+            if (PlaceHooks != null && InTown) { var gp = pl as GamePlayer; PlaceHooks.Tick(dt, new Vector2(p.x, p.z), gp != null ? gp.Yaw : 0f, this); }
         }
 
-        /// <summary>The player's ground position (x, z), for place-based content (feed nearPlace, TL M1).</summary>
+        /// <summary>The places of the content files are town coordinates: the rail scenes have their own, so nothing place-based runs there
+        /// (DECISIONS FR-102).</summary>
+        static bool InTown { get { return GameRoot.I == null || GameScenes.IsTown(GameRoot.I.sceneKey); } }
+
+        /// <summary>The player's ground position (x, z) in the town, for place-based content (feed nearPlace, TL M1).</summary>
         public bool PlayerXZ(out Vector2 xz)
         {
-            var pl = GameRoot.I != null ? GameRoot.I.Player : null;
+            var pl = GameRoot.I != null && InTown ? GameRoot.I.Player : null;
             if (pl == null) { xz = Vector2.zero; return false; }
             var p = pl.transform.position; xz = new Vector2(p.x, p.z); return true;
         }

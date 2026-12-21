@@ -9,7 +9,8 @@ Reads Assets/Iwatsuki/Layout/iwatsuki_layout.json (the one source of truth of th
                                                    mound / park green, station grounds pale brown, a torii symbol for the shrine),
                                                    labels in Japanese (Noto Sans CJK JP, the same font the world signs use), a small
                                                    English gloss on the player's own places (Work, Home, Station; PLAN 1 #8).
-  Assets/Game/Content/walkgraph.json               the walking graph for A* at run time (map transform, nodes, edges, road names)
+  Assets/Game/Content/walkgraph.json               the walking graph for A* at run time (map transform, nodes, edges, road names) and
+                                                   the railway line (the phone's dot while the player rides the train)
   Assets/Game/Content/places.json                  the map places (id, Japanese name, English name for the phone UI (C-52),
                                                    gloss, marker position, route target)
 
@@ -29,6 +30,8 @@ Walking graph (RP R4 "Route drawing"):
   * crossings: every zebra of a junction (cost x1.0), and at junctions without a zebra on a main road one straight crossing
     across that road through the junction (cost x1.5);
   * intersections of walk lines become nodes, loose ends within 2 m of another walk line are linked to it;
+  * the way to the station (STATION_WAY): round the west end of the hoarding across P1's south leg and along the station road
+    to the edge of the town where the walk to the station starts (GameAssembler.Rail StationEdge; DECISIONS FR-100);
   * the component that holds P0 is kept, straight chains of nodes are merged.
 """
 import argparse
@@ -47,6 +50,7 @@ sys.path.insert(0, os.path.join(REPO, "Tools", "world", "layout"))
 from geom import bdir, point_in_poly, rect_poly  # noqa: E402
 
 LAYOUT = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
+BUSES = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_buses.json")
 ART = os.path.join(REPO, "Assets", "Game", "Art", "Map")
 CONTENT = os.path.join(REPO, "Assets", "Game", "Content")
 FONT_R = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
@@ -62,6 +66,11 @@ EDGE_INSET = 0.6
 COST_SIDEWALK, COST_ROAD, COST_ZEBRA, COST_CROSSING, COST_LINK = 1.0, 1.5, 1.0, 1.5, 1.0
 LINK_RADIUS = 2.0
 ZEBRA_SNAP = 4.0
+
+# The open way round the west end of the P1 hoarding (bnd_p1_south, x -44..-32 at z -40) to the station edge (trigger centre
+# (-58.4, -64)). The first point snaps to the west sidewalk of p1_south; the clearance (>= 0.8 m to every obstacle of the
+# layout) is tested by test_build_map.py. DECISIONS FR-100.
+STATION_WAY = [(-43.1, -37.5), (-45.9, -39.9), (-43.6, -44.0), (-43.9, -55.6), (-47.4, -59.0), (-56.5, -63.5)]
 
 ROAD_NAMES_EN = {"route122": "Route 122", "pref2": "Pref. Road 2", "railway_road": "the railway road", "lane": "the lane",
                  "backdrop": "the side street"}
@@ -236,7 +245,6 @@ def places_of(L):
     shrine = L["mound"]["shrine"]
     museum = B["b_museum_p10"]
     plaza = next(s for s in L["spawns"] if s["id"] == "plaza")
-    hoarding = next(b for b in L["boundaries"] if b["id"] == "bnd_p1_south")
     works_ne = next(b for b in L["boundaries"] if b["id"] == "bnd_pref2_ne")
     st = B["b_station_p12"]
     return [
@@ -245,8 +253,8 @@ def places_of(L):
         dict(id="home", name_ja="", name_en="", gloss="Home", symbol="home", pos=r2(home_c), routeTo=r2(home_c), routable=True,
              note="reserved lot lot_hiraya_reserved (W§9 player house candidate); no building yet"),
         dict(id="station", name_ja="岩槻駅", name_en="Iwatsuki Station", gloss="Station", symbol="station", pos=r2(st["center"]),
-             routeTo=r2(np.mean(np.array(hoarding["polyline"]), axis=0) + np.array([0.0, 3.0])), routable=False,
-             note="P12, outside the playable core; the south leg of P1 is closed by road works (bnd_p1_south)"),
+             routeTo=r2(STATION_WAY[-1]), routable=True,
+             note="P12, outside the playable core; the route goes past the hoarding of P1's south leg to the station edge, where the walk to the station starts (STATION_WAY)"),
         dict(id="shrine", name_ja="愛宕神社", name_en="Atago Shrine", gloss="", symbol="shrine", pos=r2(shrine["pos"]), routeTo=r2(shrine["stairs_from"]),
              routable=True, note="on the Atago mound, stairs from the lane side"),
         dict(id="museum", name_ja="岩槻人形博物館", name_en="Iwatsuki Ningyo Museum", gloss="", symbol="museum", pos=r2(museum["center"]),
@@ -261,16 +269,20 @@ def places_of(L):
 
 def bus_places():
     """Community-bus stops (transit owner, Design/Transit/BUILD_PROMPT.md B1): one place per stop between its two poles, routed to
-    the pole on the near side of the player's usual approach (the dir 0 pole); data from iwatsuki_transit.json."""
+    the pole where a bus can be boarded: at the last stop of a direction inside the town everyone gets off (`last_core_stop` of
+    iwatsuki_buses.json, DECISIONS FR-101). Poles from iwatsuki_transit.json."""
     p = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_transit.json")
     if not os.path.exists(p):
         return []
-    T = json.load(open(p, encoding="utf-8"))
+    with open(p, encoding="utf-8") as f:
+        T = json.load(f)
+    with open(BUSES, encoding="utf-8") as f:
+        last = json.load(f)["last_core_stop"]
     out = []
     for s in T["stops"]:
         poles = [q for q in T["poles"] if q["stop"] == s["id"]]
         c = np.mean(np.array([[q["pos"][0], q["pos"][2]] for q in poles]), axis=0)
-        r = next((q for q in poles if q["dir"] == 0), poles[0])
+        r = next((q for q in poles if last[q["dir"]] != s["id"]), poles[0])
         en = {"museum": "Ningyo Museum bus stop", "honcho3": "Honcho 3-chome bus stop"}.get(s["id"], s["id"] + " bus stop")
         out.append(dict(id="bus_" + s["id"], name_ja=s["name_ja"], name_en=en, gloss="Bus stop", symbol="bus", pos=r2(c),
                         routeTo=r2([r["pos"][0], r["pos"][2]]), routable=True,
@@ -476,6 +488,19 @@ def build_graph(L):
                     _, k, u, tt, pt = sides[sd]
                     pieces[k]["extra"].append((u, tt, pt))
                 links.append((sides[-1][4], sides[1][4], COST_CROSSING, "crossing", rid))
+
+    # the way to the station (the graph ends at the hoarding otherwise)
+    way = [np.array(p, float) for p in STATION_WAY]
+    near = nearest_on_pieces(way[0], -1, LINK_RADIUS)
+    if near is None or pieces[near[1]]["road"] != "p1_south":
+        raise SystemExit("STATION_WAY does not start on the sidewalk of p1_south: the layout changed, set the points again")
+    _, k, s, t, q = near
+    pieces[k]["extra"].append((s, t, q))
+    way[0] = q
+    for a, b in zip(way, way[1:]):
+        if any(seg_intersect(a, b, b0, b1) for b0, b1 in barriers):
+            raise SystemExit("STATION_WAY crosses a barrier at %s: the layout changed, set the points again" % r2(b))
+        links.append((a, b, COST_SIDEWALK, "sidewalk", "bd_station"))
 
     # assemble
     G = Graph()
@@ -888,6 +913,7 @@ def build(debug=None):
              "layoutVersion": L["meta"]["version"], "map": M.as_json(),
              "costs": {"sidewalk": COST_SIDEWALK, "road": COST_ROAD, "zebra": COST_ZEBRA, "crossing": COST_CROSSING, "link": COST_LINK},
              "roads": [dict(id=k, **v) for k, v in sorted(roads.items())],
+             "railway": [{"x": float(p[0]), "z": float(p[1])} for p in L["railway"]["polyline"]],
              "nodes": [{"x": p[0], "z": p[1]} for p in nodes], "edges": edges}
     with open(os.path.join(CONTENT, "walkgraph.json"), "w", encoding="utf-8") as f:
         json.dump(graph, f, ensure_ascii=False, indent=1)
