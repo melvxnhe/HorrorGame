@@ -890,6 +890,7 @@ namespace Game.EditorTools
                     SetText(m.taxiText, label);
                 });
             }
+            PhoneMapPages((id, setup, mini) => Ph(id, setup, false, mini));   // FR J
             return l;
         }
 
@@ -1196,6 +1197,34 @@ namespace Game.EditorTools
             sb.Append("\n## Allow-list\n\n");
             for (int i = 0; i < Allow.GetLength(0); i++) sb.Append("- ").Append(Allow[i, 3]).Append(" `").Append(Allow[i, 1]).Append("` x `").Append(Allow[i, 2]).Append("` on `").Append(Allow[i, 0]).Append("`: ").Append(Allow[i, 4]).Append('\n');
             File.WriteAllText(Path.Combine(outDir, "REPORT.md"), sb.ToString());
+        }
+
+        // ---- FR J: the map with a bus stop, turned, tilted in the hand and in the rail scenes (DECISIONS FR-101 .. FR-103, FR-108)
+        static void PhoneMapPages(Action<string, Action<Env>, bool> page)
+        {
+            page("phone_map_bus", e => MapAt(e, "evening", 280f, -10f, 200f, "bus_museum", PhoneState.Use, 0f), false);
+            page("phone_map_station", e => MapAt(e, "st_iwatsuki_evening", 6f, 0f, 90f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_map_higashi", e => MapAt(e, "st_higashi_iwatsuki_evening", 28f, 1.5f, 0f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_map_train", e => MapAt(e, "train_evening", 0f, 0f, 90f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_inhand_lean_l", e => MapAt(e, "evening", 229f, -43f, 40f, "cafe", PhoneState.InHand, 1.5f), true);
+            page("phone_inhand_lean_r", e => MapAt(e, "evening", 229f, -43f, 40f, "cafe", PhoneState.InHand, -1.5f), true);
+            page("phone_inhand_map_south", e => MapAt(e, "evening", 229f, -43f, 180f, "cafe", PhoneState.InHand, 0f), true);   // last: puts the lean back to 0
+        }
+
+        /// <summary>The map app with the player at (x, z) of a scene, at 15:00 on a weekday; the root and the stand-in camera are put back.</summary>
+        static void MapAt(Env e, string scene, float x, float z, float yaw, string dest, PhoneState st, float lean)
+        {
+            var g = e.game; string key = g.sceneKey; var player = g.Player; var sw = g.switcher; var pos = e.eye.position; var rot = e.eye.rotation;
+            try
+            {
+                g.sceneKey = scene; g.Player = null; g.switcher = null;                    // in an assembled scene, too, the map reads the stand-in camera
+                e.eye.SetPositionAndRotation(new Vector3(x, 1.6f, z), Quaternion.Euler(0f, yaw, 0f));
+                GameState.Data.clockMinutes = 900f;
+                var m = (MapApp)e.phone.FindApp("map");
+                PhoneUp(e, st, "map"); m.SetDestination(dest); PhoneUp(e, st, "map");
+                Set(e.phone, "lean", lean); Call(e.phone, "ApplyPose", Get<float>(e.phone, "up"), Get<float>(e.phone, "use"));
+            }
+            finally { g.sceneKey = key; g.Player = player; g.switcher = sw; e.eye.SetPositionAndRotation(pos, rot); }
         }
     }
 }

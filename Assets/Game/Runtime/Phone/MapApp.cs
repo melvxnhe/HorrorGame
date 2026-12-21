@@ -79,8 +79,6 @@ namespace Game
         bool useMode;
         MapSpot spot = MapSpot.Unknown;
         int railShown = -1;                                                // tenths of a km on the card in the rail scenes, -1 = write it again
-        /// <summary>Scene key the map works with instead of GameRoot's (edit-mode tests and UI pages only).</summary>
-        [System.NonSerialized] public string testSceneKey;
         /// <summary>Where the player is, as the map shows it.</summary>
         public MapSpot Spot { get { return spot; } }
 
@@ -265,14 +263,14 @@ namespace Game
             }
         }
 
-        string SceneKey { get { return testSceneKey != null ? testSceneKey : GameRoot.I != null ? GameRoot.I.sceneKey : ""; } }
+        static string SceneKey { get { return GameRoot.I != null ? GameRoot.I.sceneKey : ""; } }
 
         /// <summary>The player's position on the town map (x, z) and compass yaw (0 = north, clockwise); false where the map does not show
         /// the player (Higashi-Iwatsuki, a train beyond the picture).</summary>
         public static bool PlayerPose(out Vector2 pos, out float yaw)
         {
             bool dot; var pc = PhoneController.Current;
-            Locate(GameRoot.I != null ? GameRoot.I.sceneKey : "", pc != null ? pc.Location : null, out pos, out yaw, out dot);
+            Locate(SceneKey, pc != null ? pc.Location : null, out pos, out yaw, out dot);
             return dot;
         }
 
@@ -592,15 +590,17 @@ namespace Game
         }
 
         /// <summary>Puts the labels under their places: `centre` = the map point in the middle (content units), turned by `angle` like the
-        /// picture. A label shows only whole, between the card and the buttons, and not over one before it (the destination comes first);
-        /// a hidden one needs LabelGap more room to come back, so none flickers.</summary>
+        /// picture. A label shows only whole, between the card and the buttons (or the open list), and not over one before it (the
+        /// destination comes first); a hidden one needs LabelGap more room to come back, so none flickers.</summary>
         void PlaceLabels(Vector2 centre, float zoom, float angle)
         {
             if (labels.Length == 0) return;
             if (!labelsMeasured) MeasureLabels();
             var v = viewport.rect; var o = rotator.anchoredPosition;
             bool strip = (busStrip != null && busStrip.gameObject.activeSelf) || (taxiButton != null && taxiButton.gameObject.activeSelf);
-            float left = v.width * -0.5f - o.x + 4f, right = v.width * 0.5f - o.x - 4f, low = v.height * -0.5f - o.y + 64f, high = v.height * 0.5f - o.y - (strip ? 162f : 116f);
+            bool list = picker != null && picker.gameObject.activeSelf;
+            float left = v.width * -0.5f - o.x + 4f, right = v.width * 0.5f - o.x - 4f;
+            float low = v.height * -0.5f - o.y + (list ? picker.offsetMax.y + 4f : 64f), high = v.height * 0.5f - o.y - (strip ? 162f : 116f);
             float sin = Mathf.Sin(angle * Mathf.Deg2Rad), cos = Mathf.Cos(angle * Mathf.Deg2Rad);
             int first = -1;
             for (int i = 0; i < labels.Length; i++) if (labelPlace[i] != null && ReferenceEquals(labelPlace[i], dest)) first = i;

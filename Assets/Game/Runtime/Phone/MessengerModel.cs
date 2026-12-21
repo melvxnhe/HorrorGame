@@ -289,12 +289,12 @@ namespace Game
         {
             var p = Save.pending;
             if (p.Count == 0 || !(seconds > 0f)) return;
-            due.Clear(); due.AddRange(p);
-            due.Sort((a, b) => a.delaySeconds.CompareTo(b.delaySeconds));
+            var order = new List<PendingMessage>(p);                          // not `due`: a flag set by a delivery (Tick) may skip time
+            order.Sort((a, b) => { int c = a.delaySeconds.CompareTo(b.delaySeconds); return c != 0 ? c : p.IndexOf(a) - p.IndexOf(b); });
             float slot = SkipFirst;
-            for (int i = 0; i < due.Count; i++)
+            for (int i = 0; i < order.Count; i++)
             {
-                var e = due[i];
+                var e = order[i];
                 if (e.messageId.StartsWith(ExpirePrefix, StringComparison.Ordinal)) { if (ChoiceSeen(e)) e.delaySeconds = Mathf.Max(0f, e.delaySeconds - seconds); continue; }
                 var m = Message(e.messageId);
                 if (m == null) { e.delaySeconds = Mathf.Min(e.delaySeconds, Mathf.Max(SkipSeen, e.delaySeconds - seconds)); continue; }   // "seen:" mark
@@ -311,7 +311,6 @@ namespace Game
                 if (left < slot) { left = Mathf.Min(slot, Mathf.Max(e.delaySeconds, 0f)); slot += SkipStep; }
                 e.delaySeconds = left;
             }
-            due.Clear();
             Raise();
         }
 
