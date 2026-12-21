@@ -161,7 +161,6 @@ namespace Game
             app.taxiButton.gameObject.SetActive(false);
         }
 
-        const float BusTextSize = 16f;
         public const string TaxiCall = "Call a taxi", TaxiComing = "Taxi on its way", TaxiHere = "Your taxi is here";
 
         // ------------------------------------------------------------------ run time
@@ -417,6 +416,7 @@ namespace Game
         }
 
         // ------------------------------------------------------------------ bus strip (transit B1)
+        const float BusTextSize = 16f;
         Iwatsuki.IwBusTimetable bus;
         int busShownMinute = -2, busShownDay = int.MinValue;
         string busShownStop;

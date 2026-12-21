@@ -474,18 +474,20 @@ namespace Game.EditorTools
             var e = loc.FromStationScene(new Vector2(70f, 0f)) - st.Pos;
             Check("location: the station scene lies on its pin, +x along the line", (loc.FromStationScene(Vector2.zero) - st.Pos).magnitude < 0.01f && Mathf.Abs(e.magnitude - 70f) < 0.1f && e.x > 40f && e.y > 40f, e);
             Check("location: a view along +x points north-east on the map", Mathf.Abs(loc.FromRailYaw(90f) - 47f) < 0.5f, loc.FromRailYaw(90f).ToString("0.0"));
-            float worst = 0f;
-            foreach (float total in new[] { 40f, 150f, 200f })
+            // the ride's profile: Accel, one running speed (at most VMax), Brake; 2.4 km in 150 s or more end at 2.4 km, in 40 s the train just brakes
+            float worst = 0f, short0 = 0f;
+            foreach (float total in new[] { 40f, 150f, 180f })
             {
-                float sum = 0f;
+                float sum = 0f, top = MapLocation.Travelled(total * 0.5f + 0.5f, total, 2400f) - MapLocation.Travelled(total * 0.5f - 0.5f, total, 2400f);
                 for (int i = 0; i < Mathf.RoundToInt(total * 50f); i++)
                 {
                     float t = (i + 0.5f) / 50f;
-                    sum += Mathf.Min(Mathf.Min(RailLayout.Accel * t, RailLayout.VMax), RailLayout.Brake * (total - t)) / 50f;
-                    worst = Mathf.Max(worst, Mathf.Abs(sum - MapLocation.Travelled((i + 1) / 50f, total)));
+                    sum += Mathf.Min(Mathf.Min(RailLayout.Accel * t, total < 60f ? RailLayout.VMax : top), RailLayout.Brake * (total - t)) / 50f;
+                    worst = Mathf.Max(worst, Mathf.Abs(sum - MapLocation.Travelled((i + 1) / 50f, total, 2400f)));
                 }
+                if (total > 60f) short0 = Mathf.Max(short0, Mathf.Abs(sum - 2400f));
             }
-            Check("location: metres run = the speed profile of the ride", worst < 0.5f, worst.ToString("0.000") + " m");
+            Check("location: metres run = the speed profile of the ride, over the whole leg", worst < 1f && short0 < 2f, worst.ToString("0.000") + " m, end " + short0.ToString("0.0") + " m off");
             float out0 = MapLocation.MetresEast(RailNames.Iwatsuki, RailNames.Higashi, 0f, 150f), out1 = MapLocation.MetresEast(RailNames.Iwatsuki, RailNames.Higashi, 150f, 150f);
             float in0 = MapLocation.MetresEast(RailNames.Higashi, RailNames.Iwatsuki, 0f, 150f), in1 = MapLocation.MetresEast(RailNames.Higashi, RailNames.Iwatsuki, 150f, 150f);
             Check("location: 0 m at Iwatsuki, 2.4 km at Higashi-Iwatsuki, both ways", Mathf.Abs(out0) < 1f && Mathf.Abs(out1 - 2400f) < 2f && Mathf.Abs(in0 - 2400f) < 2f && Mathf.Abs(in1) < 1f, out0 + " / " + out1 + " / " + in0 + " / " + in1);

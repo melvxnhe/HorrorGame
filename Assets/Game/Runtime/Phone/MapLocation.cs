@@ -54,14 +54,16 @@ namespace Game
             return station + d * Mathf.Clamp01(t);
         }
 
-        /// <summary>Metres run `t` seconds after the departure of a run of `total` seconds: accelerate, VMax, brake (the integral of
-        /// RideController.Cruise's v = min(Accel t, VMax, Brake t_left)).</summary>
-        public static float Travelled(float t, float total)
+        /// <summary>Metres run `t` seconds after the departure on a leg of `metres` that takes `total` seconds: Accel, the running speed that
+        /// covers the leg in its time (at most VMax), Brake (the integral of RideController.Cruise's v = min(Accel t, top, Brake t_left)).</summary>
+        public static float Travelled(float t, float total, float metres)
         {
             if (total <= 0f) return 0f;
             t = Mathf.Clamp(t, 0f, total);
-            const float A = RailLayout.Accel, B = RailLayout.Brake;
-            float v = Mathf.Min(RailLayout.VMax, A * B * total / (A + B)), ta = v / A, tb = v / B;
+            const float A = RailLayout.Accel, B = RailLayout.Brake, K = 0.5f / A + 0.5f / B;       // total top - K top^2 = metres
+            float disc = total * total - 4f * K * metres;
+            float top = disc <= 0f ? RailLayout.VMax : Mathf.Clamp((total - Mathf.Sqrt(disc)) / (2f * K), 3f, RailLayout.VMax);
+            float v = Mathf.Min(top, A * B * total / (A + B)), ta = v / A, tb = v / B;
             if (t <= ta) return 0.5f * A * t * t;
             float s = 0.5f * v * ta + v * (Mathf.Min(t, total - tb) - ta);
             if (t > total - tb) { float l = total - t; s += 0.5f * v * tb - 0.5f * B * l * l; }
@@ -72,9 +74,9 @@ namespace Game
         /// shows about 400 m of the line there); between two other stations they are shared out over the line's kilometres.</summary>
         public static float MetresEast(string from, string to, float t, float total)
         {
-            float run = Travelled(t, total), all = Mathf.Max(1f, Travelled(total, total));
             float home = RailNames.Get(RailNames.Iwatsuki).km, a = RailNames.Get(from).km, b = RailNames.Get(to).km;
             float km = Mathf.Abs(b - a) * 1000f;
+            float run = Travelled(t, total, km), all = Mathf.Max(1f, Travelled(total, total, km));
             if (from == RailNames.Iwatsuki) return Mathf.Sign(b - a) * Mathf.Min(run, km);
             if (to == RailNames.Iwatsuki) return Mathf.Sign(a - b) * Mathf.Min(all - run, km);
             return (Mathf.Lerp(a, b, run / all) - home) * 1000f;
@@ -83,8 +85,8 @@ namespace Game
         /// <summary>Kilometres still to go on a ride.</summary>
         public static float KmLeft(string from, string to, float t, float total)
         {
-            float all = Mathf.Max(1f, Travelled(total, total));
-            return RailNames.Km(from, to) * (1f - Travelled(t, total) / all);
+            float km = RailNames.Km(from, to), all = Mathf.Max(1f, Travelled(total, total, km * 1000f));
+            return km * (1f - Travelled(t, total, km * 1000f) / all);
         }
     }
 }
