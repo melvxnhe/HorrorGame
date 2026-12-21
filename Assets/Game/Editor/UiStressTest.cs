@@ -17,7 +17,9 @@
 //              14 px at 1080p equivalent.
 //   offscreen  a visible element (after RectMask2D clipping) partly outside the screen.
 //   hittarget  a button smaller than 24 x 24 px at 1080p equivalent.
-//   focus      the page's first selected element is missing or not visible.
+//   focus      the page's first selected element is missing or not visible; an open menu page has two highlighted rows (02-3).
+//   vanished   a text that is set and visible but has no characters: TextMesh Pro drops the whole line when the box is lower than one line
+//              of the font and the overflow is an ellipsis (03-15). "FTF-UI vanished: N different texts" lists them once at the end.
 // Pages marked "stress" carry made-up long strings; there single-line labels may end in an ellipsis (truncation is the designed way to
 // degrade), but nothing may overflow or overlap. The phone in hand is 60 % high with no cursor (DECISIONS TL-9): no hit-target minimum, text at least MinFontPx1080InHand.
 using System;
@@ -102,6 +104,8 @@ namespace Game.EditorTools
         static readonly Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>> textBackup = new Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>>();
         static string round = "r0", outDir;
         static int notes;
+        static readonly List<El> dropped = new List<El>();                              // texts of the current page without characters
+        static readonly Dictionary<int, string> vanished = new Dictionary<int, string>();   // instance id -> path, over the whole run
 
         // ================================================================================================================ entry
         public static void RunBatch()
@@ -123,7 +127,7 @@ namespace Game.EditorTools
 
         public static bool Run()
         {
-            issues.Clear(); perRes.Clear(); textBackup.Clear(); notes = 0;
+            issues.Clear(); perRes.Clear(); textBackup.Clear(); vanished.Clear(); notes = 0;
             round = Arg("-uiRound", "r0");
             string resArg = Arg("-uiRes", ""), pageArg = Arg("-uiPages", ""), source = Arg("-uiSource", "temp");
             bool png = Arg("-uiPng", "1") != "0";
@@ -166,6 +170,7 @@ namespace Game.EditorTools
             WriteReport(resList, pages, source);
             foreach (var kv in perRes) Debug.Log("FTF-UI summary " + kv.Key + ": " + kv.Value + " issues");
             Debug.Log("FTF-UI notes (allowed truncation on stress pages): " + notes);
+            Debug.Log("FTF-UI vanished: " + vanished.Count + " different texts" + (vanished.Count > 0 ? ": " + string.Join(", ", vanished.Values) : ""));
             Debug.Log("FTF-UI total: " + issues.Count + " issues");
             return issues.Count == 0;
         }
@@ -260,6 +265,7 @@ namespace Game.EditorTools
             SaveSystem.DirectoryOverride = e.saveDir;
             SaveSystem.InvalidateInfoCache();
             e.settings0 = JsonUtility.ToJson(GameSettings.Current);
+            GameSettings.PathOverride = Path.Combine(e.saveDir, "settings.json");      // whatever a page saves never reaches the real file
             GameState.Adopt(new SaveData());
 
             // Japanese fallback (GameFonts boots it at run time; edit mode needs it by hand)
@@ -315,6 +321,7 @@ namespace Game.EditorTools
         {
             if (e == null) return;
             JsonUtility.FromJsonOverwrite(e.settings0, GameSettings.Current);
+            GameSettings.PathOverride = null;
             SaveSystem.DirectoryOverride = null; SaveSystem.InvalidateInfoCache();
             Time.timeScale = 1f; AudioListener.pause = false;
             if (e.rt != null) { e.cam.targetTexture = null; e.rt.Release(); UnityEngine.Object.DestroyImmediate(e.rt); }
@@ -762,6 +769,8 @@ namespace Game.EditorTools
             M("options", e => { Main(e); Push(e, "options"); });
             foreach (var pid in MenuSettingsTable.Pages) { string id = pid; M(id, e => { Main(e); Push(e, "options"); Push(e, id); }); }
             M("opt_controls_end", e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); var p = e.menus.Top; for (int i = 0; i < 60; i++) { if (p.Focused != null && p.Focused.id == "back") break; p.Move(1); } });
+            // the list wheeled to its end: the focused row is out of sight on purpose (02-4)
+            l.Add(new Page { id = "opt_controls_wheel", setup = e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); for (int i = 0; i < 60; i++) e.menus.Top.Scroll(-1f); } });
             M("opt_controls_longkeys", e =>
             {
                 Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls);
@@ -793,8 +802,10 @@ namespace Game.EditorTools
             M("load_1", e => { WriteSaves(e, 1, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5", e => { WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5_long", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); }, true);
+            M("load_delete", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); e.menus.Top.Step(1); }, true);
             M("extras", e => { Main(e); Push(e, "extras"); });
             M("credits", e => { Main(e); Push(e, "extras"); Push(e, "credits"); });
+            M("credits_end", e => { Main(e); Push(e, "extras"); Push(e, "credits"); for (int i = 0; i < 200; i++) e.menus.Top.Move(1); });
             M("notices", e => { Main(e); Push(e, "extras"); Push(e, "notices"); });
             M("pause", e => { WriteSaves(e, 2, false); Paused(e); });
             M("pause_long", e => { WriteSaves(e, 2, true); GameState.Data.chapterId = X3("Chapter 2: The closing shift"); Paused(e); }, true);
@@ -809,7 +820,7 @@ namespace Game.EditorTools
             M("fl_brightness", e => FirstLaunch(e, "fl_brightness"));
             M("fl_subtitles", e => FirstLaunch(e, "fl_subtitles"));
             M("fl_subtitles_xl", e => { GameSettings.Current.subtitleSize = SubtitleSize.ExtraLarge; FirstLaunch(e, "fl_subtitles"); });
-            M("fl_mic", e => FirstLaunch(e, "fl_mic"));
+            M("fl_mic", e => FirstLaunch(e, "fl_mic"));                                  // not shown while MenuSettingsTable.MicInUse is false; still built
             foreach (var lp in new[] { "loading", "loading_long" })
             {
                 bool lng = lp == "loading_long";
@@ -968,7 +979,14 @@ namespace Game.EditorTools
                     var tmp = g as TMP_Text;
                     if (tmp != null)
                     {
-                        if (a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null && tmp.textInfo.characterCount > 0)
+                        bool set = a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null;
+                        if (set && tmp.textInfo.characterCount == 0) tmp.ForceMeshUpdate(true, true);         // just enabled: not laid out yet
+                        if (set && tmp.textInfo.characterCount == 0)
+                        {
+                            var r = ScreenRect(e.cam, rt);
+                            dropped.Add(new El { path = PathOf(t, root.transform.parent), t = t, rt = rt, rect = r, clip = Intersect(r, clip), isText = true, order = idx++, text = tmp, g = g, alpha = a });
+                        }
+                        else if (set)
                         {
                             var r = TextBounds(e.cam, tmp);
                             if (tmp.overflowMode == TextOverflowModes.Masking) r = Intersect(r, ScreenRect(e.cam, rt));
@@ -1025,7 +1043,7 @@ namespace Game.EditorTools
 
         static void Check(Env e, Res r, Page p)
         {
-            var els = new List<El>();
+            var els = new List<El>(); dropped.Clear();
             var rows = new HashSet<Transform>();
             if (e.pockets != null) foreach (var x in e.pockets.rows) if (x != null) rows.Add(x);
             if (e.picker != null) { foreach (var x in e.picker.rows) if (x != null) rows.Add(x); foreach (var x in e.picker.confirmButtons) if (x != null) rows.Add(x); }
@@ -1114,6 +1132,14 @@ namespace Game.EditorTools
                 }
             }
 
+            // (b2) texts that were dropped whole
+            foreach (var x in dropped)
+            {
+                if (fullyHidden(x)) continue;
+                vanished[x.t.GetInstanceID()] = x.path;
+                Add(r, p, "vanished", x.path, "", "no character drawn: box " + x.rt.rect.width.ToString("0.#") + " x " + x.rt.rect.height.ToString("0.#") + ", font size " + x.text.fontSize.ToString("0.#") + ", " + x.text.overflowMode + ": '" + Short(x.text.text) + "'", x.rect);
+            }
+
             // (c) off-screen
             foreach (var x in els)
             {
@@ -1136,6 +1162,13 @@ namespace Game.EditorTools
                 }
 
             // (e) focus
+            if (e.menus != null)
+                foreach (var mp in e.menus.pages)
+                {
+                    if (mp == null || !mp.gameObject.activeInHierarchy) continue;
+                    int lit = 0; foreach (var it in mp.items) if (it != null && it.gameObject.activeSelf && it.IsFocused) lit++;
+                    if (lit > 1 || (lit == 0 && mp == e.menus.Top)) Add(r, p, "focus", mp.pageId, "", lit + " highlighted rows on one page", new Rect());
+                }
             if (p.focus != null)
             {
                 var f = p.focus(e);

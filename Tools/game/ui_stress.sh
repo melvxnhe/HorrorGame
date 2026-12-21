@@ -7,7 +7,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ROUND="${1:?usage: $0 <round> [extra args]}"; shift
 export PATH="$HOME/.local/bin:$PATH"
-bash "$ROOT/Tools/unity/run_method.sh" Game.EditorTools.UiStressTest.RunBatch -uiRound "$ROUND" "$@" | grep -E "FTF-UI (round|res|summary|total|notes)|exit code|FTF-UI exception" | grep -v " canvases: "
+bash "$ROOT/Tools/unity/run_method.sh" Game.EditorTools.UiStressTest.RunBatch -uiRound "$ROUND" "$@" | grep -E "FTF-UI (round|res|summary|total|notes|vanished)|exit code|FTF-UI exception" | grep -v " canvases: "
 CODE=${PIPESTATUS[0]}
 python3 "$ROOT/Tools/game/ui_contact_sheet.py" "$ROOT/Captures/ui_stress/$ROUND" || true
 exit "$CODE"
