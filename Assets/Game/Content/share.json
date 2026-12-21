@@ -51,5 +51,6 @@
     "promptRent": "Rent", "promptRide": "Ride", "promptInUse": "In use", "promptEmpty": "Battery empty",
     "promptSignUp": "Sign up in Noriba first", "promptUnlockFailed": "Couldn't unlock", "promptBusy": "You already have a ride",
     "promptInSlot": "In a free slot: end the ride in Noriba", "promptStopped": "Temporary stop", "promptLowBattery": "Battery low",
+    "promptMeterRuns": "Temporary stop: the meter keeps running",
     "promptPavementOn": "Pavement mode", "promptPavementOff": "Road mode", "promptStopFirst": "Stop to switch modes"
 }

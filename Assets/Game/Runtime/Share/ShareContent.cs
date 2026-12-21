@@ -22,6 +22,7 @@ namespace Game
         public float pitch = 0.8f;
         public int stock;
         public bool listOnly;
+        public string place = "";       // places.json id the app routes to instead of the port's own point (the station, 03-6)
 
         public Vector3 Right { get { float r = yaw * Mathf.Deg2Rad; return new Vector3(Mathf.Cos(r), 0f, -Mathf.Sin(r)); } }
         public Vector3 Forward { get { float r = yaw * Mathf.Deg2Rad; return new Vector3(Mathf.Sin(r), 0f, Mathf.Cos(r)); } }
@@ -48,6 +49,7 @@ namespace Game
         public string promptRent = "Rent", promptRide = "Ride", promptInUse = "In use", promptEmpty = "Battery empty",
             promptSignUp = "Sign up in Noriba first", promptUnlockFailed = "Couldn't unlock", promptBusy = "You already have a ride",
             promptInSlot = "In a free slot: end the ride in Noriba", promptStopped = "Temporary stop", promptLowBattery = "Battery low",
+            promptMeterRuns = "Temporary stop: the meter keeps running",
             promptPavementOn = "Pavement mode", promptPavementOff = "Road mode", promptStopFirst = "Stop to switch modes";
 
         public Color Accent { get { return accent != null && accent.Length >= 3 ? new Color(accent[0], accent[1], accent[2]) : new Color(0.49f, 0.36f, 0.86f); } }
@@ -74,9 +76,9 @@ namespace Game
             {
                 id = "escooter", label = "Rental e-scooter", stance = "seated", drive = "throttle", eyeHeight = 1.45f,
                 cruiseSpeed = 6.5f, hardSpeed = 6.5f, topSpeed = 5.56f, pavementSpeed = 1.67f, accel = 1.4f, brakeDecel = 3.0f,
-                walkBackSpeed = 0.6f, hillUp = 0.35f, hillDown = 0.3f, wheelbase = 0.95f, steerMaxLow = 35f, steerMaxHigh = 10f,
-                steerLowSpeed = 1.5f, steerHighSpeed = 5.56f, leanCap = 20f, cameraRollCap = 4f, fovGain = 3f,
-                radius = 0.3f, stepOffset = 0.16f, slopeLimit = 20f, probeRadius = 0.22f, probeAhead = 0.85f, probeUp = 0.5f,
+                walkBackSpeed = 1.0f, hillUp = 0.35f, hillDown = 0.3f, wheelbase = 0.95f, steerMaxLow = 35f, steerMaxHigh = 10f,
+                steerLowSpeed = 1.5f, steerHighSpeed = 5.56f, sideAccel = 3.3f, steerRateFast = 60f, steerFastSpeed = 3f, leanCap = 20f, cameraRollCap = 4f, fovGain = 3f,
+                radius = 0.3f, stepOffset = 0.16f, slopeLimit = 20f, probeRadius = 0.22f, probeAhead = 0.85f, probeUp = 0.5f, probeBack = 0.47f,
                 joltDepth = 0.006f, joltSeconds = 0.12f, seatBack = 0.2f, kerbSpeed = 1.0f
             };
         }
@@ -86,7 +88,7 @@ namespace Game
             var c = new ShareContent();
             c.ports.Add(new SharePortDef { id = "port_a", label = "Coin park by Route 122 (west)", @short = "A", x = 28.79f, z = 11.06f, yaw = 11.23f, slots = 4, pitch = 0.75f, stock = 3 });
             c.ports.Add(new SharePortDef { id = "port_b", label = "Route 122 coin park (east)", @short = "B", x = 182.39f, z = -49.6f, yaw = 191.23f, slots = 3, stock = 2 });
-            c.ports.Add(new SharePortDef { id = "port_c", label = "Civic car park by the hall", @short = "C", x = 338.51f, z = -21.38f, yaw = 325f, slots = 3, stock = 1 });
+            c.ports.Add(new SharePortDef { id = "port_c", label = "Coin park on Pref. Road 2", @short = "C", x = 286.12f, z = 19.03f, yaw = 325f, slots = 3, stock = 1 });
             string[] ids = { "0412", "0587", "0233", "0761", "0149", "0905", "0318", "0644" };
             float[] bat = { 0.92f, 0.64f, 0.38f, 0.81f, 0.17f, 0.55f, 0.88f, 0.71f };
             for (int i = 0; i < ids.Length; i++) c.fleet.Add(new ShareFleetDef { id = ids[i], battery = bat[i] });

@@ -27,6 +27,8 @@ namespace Game
         bool resetHooked, inited;
         string nearPort = "";
         string slotPort = ""; int slotIndex = -1;
+        bool quiet;                                            // a load or a new game takes the player off: no lines
+        int batteryTold;                                       // battery line shown in this rental: 1 low, 2 empty
 
         /// <summary>The port the rented scooter stands in a free slot of (parked, not ridden), or empty.</summary>
         public string ReturnPort { get { return slotPort; } }
@@ -53,6 +55,7 @@ namespace Game
             ShareModel.QuizRequired = GameSettings.Current.shareQuiz;
             Model = new ShareModel(Content);
             Model.Changed += OnModelChanged;
+            Model.RideStarted += id => batteryTold = 0;
             for (int i = 0; i < scooters.Length; i++) if (scooters[i] != null) { scooters[i].system = this; scooters[i].Init(); scooters[i].Hook(); }
             Sync();
         }
@@ -140,7 +143,29 @@ namespace Game
 
         /// <summary>Story setters (stock, blocked slots) and returns move scooters: the world follows the model (review R1 #3).
         /// Sync has no allocation (renderers are cached per scooter).</summary>
-        void OnModelChanged() { Sync(false); }
+        void OnModelChanged() { Sync(false); TellBattery(); }
+
+        /// <summary>One line per rental when the ridden scooter's battery gets low, one when it is empty (04-13).</summary>
+        void TellBattery()
+        {
+            var s = RentalScooter;
+            if (s == null || !s.Ridden || quiet) return;
+            int level = s.Battery <= 0f ? 2 : s.Battery < Content.lowBattery ? 1 : 0;
+            if (level <= batteryTold) return;
+            batteryTold = level;
+            s.Rider.ShowLine(level == 2 ? Content.promptEmpty : Content.promptLowBattery, 3f);
+        }
+
+        // Skipped town time reaches the model of this scene, or the stored state where there is no rental service (the station, the train)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void HookSkips() { GameState.Skipped -= OnSkipped; GameState.Skipped += OnSkipped; }
+
+        static void OnSkipped(float minutes)
+        {
+            if (I != null && I.Model != null) { I.Model.Skip(minutes); return; }
+            var d = GameState.Data.share;
+            if (d != null && d.placed) ShareModel.Skip(d, minutes, ShareContent.Current);
+        }
 
         void Update()
         {
@@ -173,7 +198,8 @@ namespace Game
         {
             if (Model == null || s == null) return;
             var rider = who != null && who.player != null ? who.player.GetComponent<BikeRider>() : PlayerRider();
-            // getting on must be possible before the meter starts (review R1 #4)
+            // getting on must be possible before the meter starts (review R1 #4); it means standing up, where there is room (01-5)
+            if (rider != null && rider.player != null) rider.player.SetCrouched(false);
             string why = rider != null ? rider.CanMount(s) : "no rider";
             if (why != null) { s.Flash(MountLine(why)); return; }
             if (s.RentedByPlayer) { rider.Mount(s, false); return; }
@@ -185,15 +211,7 @@ namespace Game
             rider.Mount(s, false);
         }
 
-        string MountLine(string why)
-        {
-            switch (why)
-            {
-                case "zone": return BikeContent.Current.promptNoRide;
-                case "busy": return Content.promptBusy;
-                default: return BikeContent.Current.promptNoRoom;      // no room, crouched, phone up: the plain refusal
-            }
-        }
+        public string MountLine(string why) { return why == "busy" ? Content.promptBusy : BikeContent.Current.MountLine(why); }
 
         public string LineFor(ShareRentResult r)
         {
@@ -222,13 +240,15 @@ namespace Game
         public void OnRidden(ShareScooter s, bool on)
         {
             if (Model == null || !s.RentedByPlayer) return;
-            if (on) { Model.SetTemporaryStop(false); Model.Data.riding = true; SetSlot("", -1); return; }
+            if (on) { Model.SetTemporaryStop(false); Model.Data.riding = true; SetSlot("", -1); TellBattery(); return; }
             Model.Data.riding = false;
             Model.ParkRental(s.transform.position, s.Yaw);
             UpdateSlot();
-            if (!string.IsNullOrEmpty(slotPort))
+            var rider = quiet ? null : PlayerRider();
+            if (rider != null)
             {
-                var rider = PlayerRider(); if (rider != null) rider.ShowLine(Content.promptInSlot, 3f);
+                if (!string.IsNullOrEmpty(slotPort)) rider.ShowLine(Content.promptInSlot, 3f);
+                else rider.ShowLine(Content.promptMeterRuns, 4f);                                    // off the scooter is not the end of the rental (04-13)
             }
             Model.SetTemporaryStop(true);
         }
@@ -300,9 +320,11 @@ namespace Game
         {
             if (GameState.Data == null || GameState.Data.share == null || !GameState.Data.share.placed)
             {
+                quiet = true;
                 DismountIfOnShare();
                 if (Model != null) Model.NewGame();
                 Sync();
+                quiet = false; batteryTold = 0;
             }
         }
 
@@ -331,17 +353,20 @@ namespace Game
             if (d == null || Model == null) return;
             bool wasOn = false;
             for (int i = 0; i < scooters.Length; i++) if (scooters[i] != null && scooters[i].Ridden) wasOn = true;
+            quiet = true;
             DismountIfOnShare();
             Model.Adopt(d.share != null ? JsonUtility.FromJson<ShareSave>(JsonUtility.ToJson(d.share)) : null);
             Sync();
             var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null;
             var s = RentalScooter;
+            batteryTold = 0;
             if (Model.Data.riding && s != null && p != null)
             {
                 var r = p.GetComponent<BikeRider>();
-                if (r != null) { if (r.Active) r.ForceDismount(null, true); s.Park(Model.Rental.pos, Model.Rental.yaw); r.Mount(s, true); }
+                if (r != null) { if (r.Active) r.ForceDismount(null, true); s.Park(Model.Rental.pos, Model.Rental.yaw); quiet = false; r.Mount(s, true); }
             }
             else if (wasOn && p != null) { p.Teleport(d.playerPos, d.playerYaw, d.playerPitch); if (d.crouched) p.SetCrouched(true, true); }
+            quiet = false;
         }
     }
 }

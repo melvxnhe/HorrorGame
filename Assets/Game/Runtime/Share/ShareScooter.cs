@@ -83,7 +83,7 @@ namespace Game
 
         public override bool CanInteract { get { return base.CanInteract && !Ridden && !Hidden; } }
 
-        /// <summary>Not usable by the player now (the prompt shows why without a key).</summary>
+        /// <summary>Not usable by the player now (the prompt shows why without a key: PromptHasKey, 04-14).</summary>
         public override bool Locked
         {
             get
@@ -94,6 +94,8 @@ namespace Game
                 return m.CanRent(vehicleId) != ShareRentResult.Ok;
             }
         }
+
+        public override bool PromptHasKey { get { return !Locked; } }
 
         string flashText; float flashUntil;
         /// <summary>Shows a refusal on the scooter's own prompt line for 2 s (the Interactor shows the target's prompt while the player
@@ -187,8 +189,7 @@ namespace Game
             }
             if (steer != null && rider != null)
             {
-                float target = Mathf.Clamp(rider.Steer, -1f, 1f) * Mathf.Lerp(Profile.steerMaxLow, Profile.steerMaxHigh, Mathf.Clamp01(Mathf.Abs(rider.Speed) / Mathf.Max(0.1f, Profile.steerHighSpeed))) * 0.6f;
-                steerShown = Mathf.MoveTowards(steerShown, target, 120f * dt);
+                steerShown = Mathf.MoveTowards(steerShown, rider.Steer, 120f * dt);          // degrees, already limited to the speed (04-10)
                 steer.localRotation = steerRest * Quaternion.AngleAxis(steerShown, steerAxis);
             }
             if (system != null && Ridden && RentedByPlayer) system.Model.Drive(Mathf.Abs(ds));
