@@ -1,9 +1,10 @@
 // Interactor.cs  -  the player's "hands" (Phase C, PLAN C2; RESEARCH_PHONE_INTERACTION R5). Every frame while
 // GameRoot.InteractAllowed: a sphere cast (radius 0.05 m, reach 2.0 m) from the walking camera picks the nearest Interactable whose
 // CanInteract is true; a solid non-interactable collider in front stops the cast (no use through walls). Drives FtfCrosshair's
-// grey dot and one prompt line "E  Open" (GameInput.KeyLabel of Interact + the object's Prompt; locked objects show "Locked"
-// without a key). Press = Interact(this); holdToUse objects need a 0.6 s hold with a fill ring unless GameSettings.holdToPress
-// (RP R5.3). The prompt string is rebuilt only when the target or its prompt changes (no per-frame allocation).
+// grey dot and one prompt line "E  Open" (GameInput.KeyLabel of Interact + the object's Prompt; a prompt without a use, such as
+// "Locked", has no key). Press = Interact(this); holdToUse objects need a 0.6 s hold with a fill ring unless GameSettings.holdToPress
+// (RP R5.3) and say so: "Hold E  Rent" (04-14). The prompt string is rebuilt only when the target, its prompt or the device changes (no
+// per-frame allocation).
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -33,8 +34,12 @@ namespace Game
         readonly Dictionary<Collider, Interactable> lookup = new Dictionary<Collider, Interactable>();
         Interactable current;
         string currentPrompt, promptLine, keyLabel;
-        bool currentLocked, holding;
+        bool currentLocked, currentHold, currentKey, holding;
         float holdT;
+
+        /// <summary>Fill of the hold ring while a ride owns the hold (0..1; "Hold E  Skip the ride" in a car). The owner sets it every frame
+        /// of the hold and back to 0 at the end (02-15).</summary>
+        [System.NonSerialized] public float RideHold;
 
         public Interactable Current { get { return current; } }
         public Transform Eye { get { return eye != null ? eye : (player != null ? player.Eye : transform); } }
@@ -57,9 +62,9 @@ namespace Game
             ItemDatabase.EnsureLoaded(itemsJson);
             var r = GameRoot.I; if (r != null && r.Interactor == null) r.Interactor = this;
         }
-        void OnEnable() { GameSettings.Changed += OnSettings; keyLabel = null; }
-        void OnDisable() { GameSettings.Changed -= OnSettings; }
-        void OnSettings() { keyLabel = null; currentPrompt = null; rideKey = null; rideLine = null; }      // rebinding or prompt option changed: rebuild the line
+        void OnEnable() { GameSettings.Changed += OnSettings; GameInput.DeviceChanged += OnSettings; OnSettings(); }
+        void OnDisable() { GameSettings.Changed -= OnSettings; GameInput.DeviceChanged -= OnSettings; }
+        void OnSettings() { keyLabel = null; currentPrompt = null; rideKey = null; rideLine = null; }      // rebinding, prompt option or device changed: rebuild the line
 
         string KeyLabel()
         {
@@ -112,15 +117,15 @@ namespace Game
         {
             var r = GameRoot.I;
             bool allowed = r == null || r.InteractAllowed;
+            GameInput.PollDevices();                                                      // keyboard or pad in hand: the key names follow (01-10)
             var t = allowed ? Probe() : null;
             if (t != current) { current = t; holding = false; holdT = 0f; currentPrompt = null; }
-            UpdatePrompt();
-            if (hud != null) hud.SetHold(holding ? Mathf.Clamp01(holdT / holdSeconds) : 0f);
+            UpdatePrompt(allowed || r.Riding);
+            if (hud != null) hud.SetHold(holding ? Mathf.Clamp01(holdT / holdSeconds) : Mathf.Clamp01(RideHold));
             if (t == null || !allowed || GameInput.Interact == null) return;
             if (GameRoot.InputConsumedThisFrame) { holding = false; holdT = 0f; return; }   // C2-A #2: pad A on "Resume" is not also a use
 
-            bool needHold = t.holdToUse && !GameSettings.Current.holdToPress && !t.Locked;
-            if (!needHold)
+            if (!NeedsHold(t))
             {
                 if (GameInput.Interact.WasPressedThisFrame()) Use(t);
                 return;
@@ -134,9 +139,14 @@ namespace Game
             else holding = false;
         }
 
-        void UpdatePrompt()
+        /// <summary>The use of `t` is a 0.6 s hold now (not with "Long actions: Single press", not while it is locked).</summary>
+        static bool NeedsHold(Interactable t) { return t.holdToUse && !GameSettings.Current.holdToPress && !t.Locked; }
+
+        /// <summary>keyWorks: a ride prompt with a key shows only while a press counts (not with a paper, the pockets or the phone up, 02-6);
+        /// a plain statement ("The bike stays outside") always shows.</summary>
+        void UpdatePrompt(bool keyWorks)
         {
-            if (current == null && ridePrompt != null)
+            if (current == null && ridePrompt != null && (keyWorks || !rideWithKey))
             {
                 if (rideLine == null)
                 {
@@ -149,16 +159,17 @@ namespace Game
             }
             if (current == null)
             {
-                if (promptLine != null) { promptLine = null; if (hud != null) hud.SetTarget(false, null); }
-                else if (hud != null) hud.SetTarget(false, null);
+                promptLine = null;
+                if (hud != null) hud.SetTarget(false, null);
                 return;
             }
             string p = current.Prompt;
-            bool locked = current.Locked;
-            if (!ReferenceEquals(p, currentPrompt) || locked != currentLocked || promptLine == null)
+            bool locked = current.Locked, hold = NeedsHold(current);
+            bool key = current.PromptHasKey && !(locked && p == current.lockedPrompt);     // "Unlock" keeps its key, "Locked" and "In use" have none
+            if (!ReferenceEquals(p, currentPrompt) || locked != currentLocked || hold != currentHold || key != currentKey || promptLine == null)
             {
-                currentPrompt = p; currentLocked = locked;
-                promptLine = locked && p == current.lockedPrompt ? p : KeyLabel() + "  " + p;
+                currentPrompt = p; currentLocked = locked; currentHold = hold; currentKey = key;
+                promptLine = !key ? p : (hold ? "Hold " : "") + KeyLabel() + "  " + p;
             }
             if (hud != null) hud.SetTarget(true, promptLine);
         }

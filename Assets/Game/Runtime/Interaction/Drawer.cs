@@ -1,5 +1,5 @@
 // Drawer.cs  -  drawer / till drawer (Phase C, PLAN C2; RP R5.5: press to toggle, 0.35 s slide; contents are separate
-// interactables). Stops instead of pushing the player (RP R5.4).
+// interactables). Waits instead of pushing the player and goes on when they step back (RP R5.4, 01-3).
 using UnityEngine;
 
 namespace Game
@@ -12,7 +12,7 @@ namespace Game
         public float duration = 0.35f;
         [Tooltip("Open when the scene starts (café night dressing: the empty till, CD§6). A saved state overrides it.")] public bool startOpen;
 
-        bool inited, open, moving;
+        bool inited, open, moving, blocked;
         Vector3 closedPos;
         Collider[] cols;
         float t, from, to, u;
@@ -42,7 +42,7 @@ namespace Game
             open = value; Raise(open ? "open" : "close");
             float target = open ? 1f : 0f;
             if (!animate || duration <= 0f) { t = target; moving = false; Apply(); return; }
-            from = t; to = target; u = 0f; moving = !Mathf.Approximately(from, to);
+            from = t; to = target; u = 0f; blocked = false; moving = !Mathf.Approximately(from, to);
         }
 
         void Apply() { body.localPosition = closedPos + openOffset * t; }
@@ -51,11 +51,11 @@ namespace Game
         {
             if (!moving) return;
             float span = Mathf.Max(1e-3f, Mathf.Abs(to - from) * duration);
+            float prevU = u, prev = t;
             u = Mathf.Min(1f, u + dt / span);
-            float prev = t;
             t = Mathf.Lerp(from, to, InteractionUtil.EaseOut(u));
             Apply();
-            if (open && InteractionUtil.OverlapsPlayer(lastPlayer != null ? lastPlayer : InteractionUtil.Player(), cols)) { t = prev; Apply(); moving = false; Raise("blocked"); return; }
+            if (open && InteractionUtil.OverlapsPlayer(lastPlayer != null ? lastPlayer : InteractionUtil.Player(), cols)) { t = prev; u = prevU; Apply(); if (!blocked) { blocked = true; Raise("blocked"); } return; }
             if (u >= 1f) moving = false;
         }
 

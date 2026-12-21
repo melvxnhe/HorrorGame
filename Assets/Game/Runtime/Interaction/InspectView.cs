@@ -65,8 +65,8 @@ namespace Game
         [Tooltip("Gamepad trigger zoom speed (m/s at a full pull).")] public float padZoomSpeed = 0.35f;
 
         GameRoot hookedRoot;
-        void OnEnable() { Hook(); }
-        void OnDisable() { if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
+        void OnEnable() { GameInput.DeviceChanged += WriteHint; Hook(); }
+        void OnDisable() { GameInput.DeviceChanged -= WriteHint; if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
         void Hook()
         {
             var r = GameRoot.I; if (r == hookedRoot) return;
@@ -83,12 +83,18 @@ namespace Game
             eye = camera != null ? camera : FindEye();
             if (eye == null || model == null) { Debug.LogWarning("InspectView: no camera or model"); return; }
             source = model; canKeep = keepable && keep != null; onKeep = keep; onPutBack = putBack; kept = false;
-            transcript = transcriptText ?? "";
+            transcript = StripMark(transcriptText);
             BuildCopy(model);
             BuildDim();
             dist = distance; yaw = 0f; pitch = 0f; t = 0f; phase = Phase.Opening; openedFrame = Time.frameCount;
             if (GameRoot.I != null) GameRoot.I.SetInspecting(true);
             ShowUi(title);
+        }
+
+        /// <summary>The working texts end in a "(placeholder ...)" mark for the writers (DECISIONS C-4); the player never sees it (14-4).</summary>
+        public static string StripMark(string s)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s*[\(\[]placeholder[^\)\]]*[\)\]]\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
         /// <summary>Opens a pocket item (scene object if it is in this scene, else its inspectModel prefab or a plain box).</summary>
@@ -223,15 +229,19 @@ namespace Game
             if (titleText != null) { if (titleLatin == null) titleLatin = titleText.font; GameplayFonts.Set(titleText, title, titleLatin); }
             if (transcriptPanel != null) transcriptPanel.SetActive(false);
             if (transcriptText != null) transcriptText.text = transcript;
-            if (hintText != null)
-            {
-                GameInput.Ensure();
-                string h = GameInput.PadActive ? "Right stick  Rotate     LT / RT  Zoom" : "Drag  Rotate     Wheel  Zoom";
-                if (!string.IsNullOrEmpty(transcript)) h += "     " + GameInput.KeyLabel(GameInput.Read) + "  Read";
-                if (canKeep) h += "     " + KeyboardLabel(GameInput.Interact) + "  Keep";
-                h += "     " + GameInput.KeyLabel(GameInput.Back) + "  Put back";
-                hintText.text = h;
-            }
+            WriteHint();
+        }
+
+        /// <summary>The key line under the title; written again when the player changes between keyboard and pad (01-10).</summary>
+        void WriteHint()
+        {
+            if (hintText == null || !IsOpen) return;
+            GameInput.Ensure();
+            string h = GameInput.PadActive ? "Right stick  Rotate     LT / RT  Zoom" : "Drag  Rotate     Wheel  Zoom";
+            if (!string.IsNullOrEmpty(transcript)) h += "     " + GameInput.KeyLabel(GameInput.Read) + "  Read";
+            if (canKeep) h += "     " + (GameInput.PadActive ? GameInput.KeyLabel(GameInput.Interact) : KeyboardLabel(GameInput.Interact)) + "  Keep";
+            h += "     " + GameInput.KeyLabel(GameInput.Back) + "  Put back";
+            hintText.text = h;
         }
 
         /// <summary>First keyboard binding's display string (Interact is bound to E and the left mouse button; the hint shows E).</summary>

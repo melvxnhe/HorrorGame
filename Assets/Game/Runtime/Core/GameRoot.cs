@@ -94,6 +94,11 @@ namespace Game
             Iwatsuki.IwBeatDirector.BeatFired += beatFlag;           // Living Iwatsuki M2: a place beat's flag becomes a story flag
             Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(mode);
             Iwatsuki.IwTrafficSystem.Suppressed = BeatsQuiet(mode);
+            if (Application.isPlaying)                                // helpers without wiring: no scene has to be built again for them
+            {
+                if (GetComponent<InteractionAudio>() == null) gameObject.AddComponent<InteractionAudio>();
+                if (GetComponent<FirstHints>() == null) gameObject.AddComponent<FirstHints>();
+            }
         }
 
         // place beats (Living Iwatsuki M2): quiet outside free play (boot, loading, scripted scenes, the death card)

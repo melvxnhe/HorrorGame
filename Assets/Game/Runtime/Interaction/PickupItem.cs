@@ -40,12 +40,14 @@ namespace Game
             if (inspectFirst && InspectView.I != null)
             {
                 string title = def != null ? (string.IsNullOrEmpty(def.nameJa) ? def.name : def.name + "  " + def.nameJa) : itemId;
-                InspectView.I.Open(transform, title, def != null ? def.transcript : "", true, Take, null, who != null ? who.Eye : null);
+                InspectView.I.Open(transform, title, def != null ? def.transcript : "", true, Take, PutBack, who != null ? who.Eye : null);
                 Raise("inspect");
                 return;
             }
             Take();
         }
+
+        void PutBack() { Raise("putback"); }
 
         /// <summary>Puts the item in the pockets and hides it. False when the pockets are full.</summary>
         public bool Take()
