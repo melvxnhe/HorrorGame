@@ -262,6 +262,7 @@ Built by scripts of this repo with Blender (as the Python module bpy), Pillow an
 | Phone icons | `Tools/game/clips/make_icons.py` | Own work (own simple shapes, no icon font, no brand mark) | Own (repo owner) | 2026-12-11 | `Assets/Game/Art/Phone/Icons/` |
 | Pictures of the short-video app | `Tools/game/clips/make_stills.py`, cut from our own renders of the town (`Captures/world/`) | Own work (no photo; the skies in them are the Poly Haven skies above) | Own (repo owner) | 2026-12-11 | `Assets/Game/Art/Phone/Feed/` |
 | Crosshair, panel, message icon and avatar sprites | `Assets/FtfLook/Editor/UI/FtfUiBuilder.cs` | Own work (no external material) | Own (repo owner) | 2026-12-02 | `Assets/FtfLook/UI/Sprites/` |
+| Icon of the game (the bell tower at dusk) | `Tools/unity/make_icon.py` | Own work (own drawing, no source picture) | Own (repo owner) | 2026-12-21 | `Assets/Game/UI/AppIcon.png` |
 | Look Lab test pictures (grid, stripes) and re-encoded maps of the CC0 textures above | `Assets/LookLab/Editor/GreyBoxBuilder.cs`, `Assets/LookLab/Editor/ArtImport.cs` | Own work; the re-encoded maps come from the ambientCG and Poly Haven rows above (CC0) | Own (repo owner) | 2026-12-02 | `Assets/LookLab/Art/GreyBox/`, `Assets/LookLab/Art/Generated/Textures/` |
 
 ## Samples, tools and facts
