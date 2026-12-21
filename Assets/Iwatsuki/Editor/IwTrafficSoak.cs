@@ -164,7 +164,7 @@ namespace Iwatsuki.EditorTools
                     if (sg.box == TlBox.Kei && !f.spec.kei) s.fullOnKei++;
                     if (!counted[i] && f.v > 1f && s.steps % 10 == 0 && InView(f.pos, f.fwd, f.Half)) { counted[i] = true; s.movingSeen++; }
                     stand[i] = f.v < 0.1f ? stand[i] + Dt : 0f;
-                    if (stand[i] > 5f && (sg.id == ClosureLane || (sg.id == EastEndLane && !f.spec.twoWheeler))) atClosure++;   // (a bicycle there only gives way)
+                    if (stand[i] > 5f && (sg.id == ClosureLane || (sg.id == EastEndLane && f.next < 0))) atClosure++;   // (those that go on there only give way at the one-lane road)
                     // first in line at a junction, held by anything but a red light, a stop line or the barrier, though a way on has room
                     bool held = f.v < 0.1f && f.holding && f.next >= 0 && f.blockCode != 1 && f.blockCode != 4;
                     if (!held) wait[i] = 0f; else if (Room(f)) wait[i] += Dt;
@@ -173,7 +173,7 @@ namespace Iwatsuki.EditorTools
                 s.maxAtClosure = Mathf.Max(s.maxAtClosure, atClosure);
             }
 
-            /// <summary>Straight on (or on any way of the vehicle's size when nothing goes straight on) the next lane has room for it.</summary>
+            /// <summary>Straight on (or on any way of the vehicle's size when nothing goes straight on) the junction is free and the next lane has room.</summary>
             bool Room(IwTrafficSim.Veh f)
             {
                 var g = sys.graph; bool straight = false, room = false, any = false;
@@ -181,7 +181,7 @@ namespace Iwatsuki.EditorTools
                 {
                     var cg = g.segs[c]; int t = cg.next[0];
                     if (cg.turn == TlTurn.Round || !IwTrafficSim.Fits(f.type, cg.box) || !IwTrafficSim.Fits(f.type, g.segs[t].box)) continue;
-                    bool free = sys.Sim.V.All(w => !w.active || w.seg != t || w.s - w.Half > f.spec.length + 1.5f);
+                    bool free = sys.Sim.V.All(w => !w.active || (w.seg != t || w.s - w.Half > f.spec.length + 1.5f) && Array.IndexOf(cg.conflicts, w.seg) < 0 && !(w.committed && Array.IndexOf(cg.conflicts, w.next) >= 0));
                     any |= free;
                     if (cg.turn == TlTurn.Straight) { straight = true; room |= free; }
                 }
@@ -291,7 +291,7 @@ namespace Iwatsuki.EditorTools
         {
             var s = t.Stand(new Vector3(361.7f, 0f, 42.9f), 225f, 255f, 18 * 60 + 40, 10f);
             NothingPops("east end", s);
-            check("soak east end: at most " + (MaxAtClosure - 1) + " cars stand there", s.maxAtClosure <= MaxAtClosure - 1, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
+            check("soak east end: at most " + (MaxAtClosure - 1) + " cars that cannot go on stand there", s.maxAtClosure <= MaxAtClosure - 1, s.maxAtClosure + " at most, " + s.movingSeen + " moving seen");
         }
 
         /// <summary>The game holds the traffic behind its loading card and lets it go when play starts: 2 s later the street is alive (07-8).</summary>

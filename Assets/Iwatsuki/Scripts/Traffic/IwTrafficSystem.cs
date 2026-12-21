@@ -391,8 +391,8 @@ namespace Iwatsuki
             if (!spec.kei && !Sim.RoomForFull(seg)) return false;
             var f = Sim.Spawn((IwTrafficSim.VType)t, seg, s, lot ? 0f : Mathf.Min(g.speed, spec.v0Max) * 0.8f, 14f);
             if (f == null) return false;
-            // in the picture only behind the houses, not right at a corner (a player looking over the town would otherwise empty it)
-            if (vis && !(Hidden(f.pos, f.fwd, f.Half) && Hidden(f.pos + f.fwd * 4f, f.fwd, f.Half))) { Sim.Despawn(f); return false; }
+            // in the picture only behind the houses, not right at a corner or a gap (a player looking over the town would otherwise empty it)
+            for (float x = 0f; vis && x < 4.5f; x += 1f) if (!Hidden(f.pos + f.fwd * x, f.fwd, f.Half)) { Sim.Despawn(f); return false; }
             Bind(f);
             return true;
         }
