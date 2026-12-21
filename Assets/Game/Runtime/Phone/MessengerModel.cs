@@ -6,6 +6,7 @@
 //   delivered  message ids in arrival order; the player's reply to message X is the token "re:X" at the moment it was sent
 //   read       incoming ids the player has seen; "seen:X" = the contact has read the player's reply to X (既読)
 //   pending    PendingMessage.messageId = a message id (delay includes its typing time) or "seen:X" (read-mark timer)
+//   threads    in the order of their last activity (a delivery or a reply moves the thread to the end; DECISIONS FR-104)
 // Typing indicator (RP R2 [P]): an incoming message is "being typed" during the last clamp(0.8 + 0.035 * chars, 1, 4) s of its delay.
 using System;
 using System.Collections.Generic;
@@ -161,7 +162,7 @@ namespace Game
             return null;
         }
 
-        /// <summary>Order of the thread list: threads with any delivered message, newest activity first (by delivery order index).</summary>
+        /// <summary>Order of the thread list: threads with any delivered message, newest activity first (Save.threads backwards, Touch).</summary>
         public void VisibleThreads(List<string> into)
         {
             into.Clear();
@@ -203,6 +204,7 @@ namespace Game
         {
             var m = Message(msgId); var tid = ThreadOf(msgId);
             if (m == null || tid == null || (threadId != null && threadId != tid) || IsDelivered(msgId) || IsPending(msgId)) return false;
+            if (m.delivery != null && !string.IsNullOrEmpty(m.delivery.cancelOn) && IsAnswered(m.delivery.cancelOn)) return false;   // it will never come: no "typing" for it
             float typing = m.Incoming && !m.history ? TypingSeconds(m.text) : 0f;
             Save.pending.Add(new PendingMessage { threadId = tid, messageId = msgId, delaySeconds = Mathf.Max(0f, delaySeconds) + typing });
             return true;
@@ -222,6 +224,8 @@ namespace Game
             var ts = State(t.id, true);
             ts.answers.Add(new ChoiceSave { messageId = msgId, choiceId = choiceId });
             ts.delivered.Add(ReplyPrefix + msgId);
+            Touch(ts);
+            Cancel(msgId);
             if (!string.IsNullOrEmpty(c.setFlag)) GameState.SetFlag(c.setFlag, 1);
             if (t.readsReplies) Save.pending.Add(new PendingMessage { threadId = t.id, messageId = SeenPrefix + msgId, delaySeconds = Mathf.Max(0f, t.readDelay) });
             foreach (var f in t.messages) if (f != null && f.delivery != null && f.delivery.after == msgId && (string.IsNullOrEmpty(f.delivery.choice) || f.delivery.choice == choiceId)) Schedule(t.id, f.id, f.delivery.delaySeconds);
@@ -276,7 +280,61 @@ namespace Game
             due.Clear();
         }
 
+        /// <summary>Slots of the messages that fell due during skipped time: the first after SkipFirst seconds, then one every SkipStep.</summary>
+        public const float SkipFirst = 3f, SkipStep = 4f, SkipSeen = 0.5f;
+
+        /// <summary>The clock jumped ahead (GameState.Skipped: waiting, a skipped ride, a taxi): the timers lose the same time. What fell due
+        /// meanwhile arrives one after the other in its order, not all in one frame; the rest just comes sooner (DECISIONS FR-105).</summary>
+        public void Skip(float seconds)
+        {
+            var p = Save.pending;
+            if (p.Count == 0 || !(seconds > 0f)) return;
+            due.Clear(); due.AddRange(p);
+            due.Sort((a, b) => a.delaySeconds.CompareTo(b.delaySeconds));
+            float slot = SkipFirst;
+            for (int i = 0; i < due.Count; i++)
+            {
+                var e = due[i];
+                if (e.messageId.StartsWith(ExpirePrefix, StringComparison.Ordinal)) { if (ChoiceSeen(e)) e.delaySeconds = Mathf.Max(0f, e.delaySeconds - seconds); continue; }
+                var m = Message(e.messageId);
+                if (m == null) { e.delaySeconds = Mathf.Min(e.delaySeconds, Mathf.Max(SkipSeen, e.delaySeconds - seconds)); continue; }   // "seen:" mark
+                if (m.delivery != null && m.delivery.PrefersWalking && e.heldSeconds < m.delivery.maxWaitSeconds)
+                {   // the wait for a walk is part of the skipped time, too
+                    float typing = m.Incoming ? TypingSeconds(m.text) : 0f, over = seconds - Mathf.Max(0f, e.delaySeconds - typing);
+                    if (over > 0f)
+                    {
+                        e.heldSeconds += over;
+                        if (e.heldSeconds < m.delivery.maxWaitSeconds) { e.delaySeconds = Mathf.Min(e.delaySeconds, typing + 0.001f); continue; }
+                    }
+                }
+                float left = e.delaySeconds - seconds;
+                if (left < slot) { left = Mathf.Min(slot, Mathf.Max(e.delaySeconds, 0f)); slot += SkipStep; }
+                e.delaySeconds = left;
+            }
+            due.Clear();
+            Raise();
+        }
+
         // ------------------------------------------------------------------ internals
+        /// <summary>The thread had activity: it goes to the end of the save's list (the top of the thread list).</summary>
+        void Touch(ThreadSave ts)
+        {
+            var l = Save.threads; int i = l.IndexOf(ts);
+            if (i >= 0 && i < l.Count - 1) { l.RemoveAt(i); l.Add(ts); }
+        }
+
+        /// <summary>Question answeredId is answered or lapsed: messages with delivery.cancelOn = answeredId are dropped at once, so their
+        /// "typing" dots stop too.</summary>
+        void Cancel(string answeredId)
+        {
+            var p = Save.pending;
+            for (int i = p.Count - 1; i >= 0; i--)
+            {
+                var m = Message(p[i].messageId);
+                if (m != null && m.delivery != null && m.delivery.cancelOn == answeredId) p.RemoveAt(i);
+            }
+        }
+
         void Fire(PendingMessage e)
         {
             if (e.messageId.StartsWith(SeenPrefix, StringComparison.Ordinal))
@@ -298,6 +356,7 @@ namespace Game
         {
             var ts = State(t.id, true);
             ts.delivered.Add(m.id);
+            if (!silent) Touch(ts);
             if (silent && m.Incoming && !ts.read.Contains(m.id)) ts.read.Add(m.id);
             if (!m.Incoming && t.readsReplies && !ts.read.Contains(SeenPrefix + m.id)) ts.read.Add(SeenPrefix + m.id);
             if (!string.IsNullOrEmpty(m.deliverFlag)) GameState.SetFlag(m.deliverFlag, 1);
@@ -313,6 +372,7 @@ namespace Game
             var t = Thread(threadId); var m = Message(msgId);
             if (t == null || m == null || !IsDelivered(msgId) || IsAnswered(msgId)) return;
             State(t.id, true).answers.Add(new ChoiceSave { messageId = msgId, choiceId = ExpiredChoice });
+            Cancel(msgId);
             foreach (var f in t.messages) if (f != null && f.delivery != null && f.delivery.after == msgId && f.delivery.choice == ExpiredChoice) Schedule(t.id, f.id, f.delivery.delaySeconds);
             Raise();
         }

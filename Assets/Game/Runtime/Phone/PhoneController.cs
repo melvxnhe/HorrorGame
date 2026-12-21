@@ -132,6 +132,7 @@ namespace Game
             if (Current == this) Current = null;
             GameState.Reset -= OnStateReset;
             GameState.FlagChanged -= OnFlag;
+            GameState.Skipped -= OnSkipped;
             UnhookSaves();
             if (swayBob != null && onStep != null) swayBob.Stepped -= onStep;
         }
@@ -157,6 +158,7 @@ namespace Game
                 foreach (var b in canvas.GetComponentsInChildren<Button>(true)) { var nav = b.navigation; if (nav.mode == Navigation.Mode.None) { nav.mode = Navigation.Mode.Automatic; b.navigation = nav; } }
             GameState.Reset += OnStateReset;
             GameState.FlagChanged += OnFlag;
+            GameState.Skipped += OnSkipped;
             for (int i = 0; i < apps.Length; i++)
             {
                 if (apps[i] == null) continue;
@@ -188,6 +190,9 @@ namespace Game
         }
 
         void OnFlag(string key, int value) { if (Messages != null) Messages.OnFlag(key, value); }
+
+        /// <summary>The clock jumped (GameState.SkipMinutes): messages on their way lose the same time (DECISIONS FR-105).</summary>
+        void OnSkipped(float minutes) { if (Messages != null) Messages.Skip(minutes * 60f); }
 
         // ------------------------------------------------------------------ public API (story, other systems)
         /// <summary>Delivers a message now (notification included).</summary>
