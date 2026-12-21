@@ -1,6 +1,11 @@
 [
  {"set":"scooter","name":"sc_port_a","pos":[29.48,1.54,6.85],"yaw":-9.3,"pitch":14},
- {"set":"scooter","name":"sc_port_c","pos":[335.6,1.54,-25.6],"yaw":35.0,"pitch":14},
+ {"set":"scooter","name":"sc_port_c","pos":[288.5,1.54,15.6],"yaw":304.0,"pitch":14},
  {"set":"scooter","name":"sc_port_b","pos":[181.6,1.54,-45.6],"yaw":168.0,"pitch":14},
+ {"set":"scooter","name":"sc_port_a_sign","pos":[28.32,1.54,7.69],"yaw":22.0,"pitch":5},
+ {"set":"scooter","name":"sc_port_b_sign","pos":[182.86,1.54,-46.23],"yaw":199.7,"pitch":5},
+ {"set":"scooter","name":"sc_port_c_sign","pos":[288.23,1.54,16.36],"yaw":333.5,"pitch":5},
+ {"set":"scooter","name":"sc_port_a_plate","pos":[30.37,1.6,10.03],"yaw":11.2,"pitch":0},
+ {"set":"scooter","name":"sc_port_a_back","pos":[30.93,1.54,13.9],"yaw":191.2,"pitch":0},
  {"set":"scooter","name":"sc_seat_view","pos":[27.65,1.39,11.10],"yaw":11.23,"pitch":32}
 ]

@@ -54,6 +54,7 @@ namespace Game.EditorTools
                 TestRiding(b, sys);
                 TestDevCommands(sys);
                 TestReview(b, sys);
+                TestSignsAndParked(sys);
             }
             finally
             {
@@ -118,6 +119,10 @@ namespace Game.EditorTools
             var pc = c.Port("port_c"); var def = ShareContent.Default().Port("port_c");
             Check("content: port C is in the coin park on Pref. Road 2, inside the playable core (03-1); the built-in default says the same", pc.lot == "lot_p2nw_05" && Near(pc.x, 286.12f, 0.01f) && Near(pc.z, 19.03f, 0.01f)
                 && def.x == pc.x && def.z == pc.z && def.yaw == pc.yaw && def.label == pc.label, pc.lot + " " + pc.x + ", " + pc.z);
+            var graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PhoneContentDir + "/walkgraph.json")));
+            string far = null;
+            foreach (var q in c.ports) if (!q.listOnly) { float d = graph.SnapTo(new Vector2(q.x, q.z)).distance; if (d > 25f) far = q.id + " " + d.ToString("0.0") + " m"; }
+            Check("content: every core port is within 25 m of the phone's walk graph, so a route ends there (03-1)", far == null, far ?? "ok");
             Check("content: the station row routes to the map's station place (03-6)", c.Port("port_station").place == "station" && c.Port("port_a").place == "", c.Port("port_station").place);
             var dp = ShareContent.EScooterDefault();
             Check("content: calm bends, rear probe and walking back at 1.0 m/s, the same in the built-in default", p.sideAccel == 3.3f && p.steerRateFast == 60f && p.steerFastSpeed == 3f && p.probeBack == 0.47f && p.walkBackSpeed == 1f
@@ -395,6 +400,76 @@ namespace Game.EditorTools
             string d; bool ok = RideTests.LoopGroupsOk(sys.gameObject, typeof(ShareAudio), out d);
             Check("audio: the scooter's loops are on Positional, one-shots on Props (11-15)", ok, d);
             r.useScripted = false;
+        }
+
+        /// <summary>The port signs and number plates (04-4) and the merged scooter for the ones parked further away (12-9).</summary>
+        static void TestSignsAndParked(ShareSystem sys)
+        {
+            Check("signs: no TextMesh (unlit, seen through walls) in the rental service", sys.GetComponentsInChildren<TextMesh>(true).Length == 0, sys.GetComponentsInChildren<TextMesh>(true).Length);
+            var seen = new System.Collections.Generic.HashSet<Vector2>();
+            foreach (var port in sys.ports)
+            {
+                Transform f = port.transform.Find("Sign_Front"), k = port.transform.Find("Sign_Back"), plate = port.transform.Find("Sign_Plate"), post = port.transform.Find("Sign_Post");
+                bool both = f != null && k != null && plate != null && post != null;
+                Check("signs: " + port.portId + " has a picture on both faces", both, both ? "ok" : "missing");
+                if (!both) continue;
+                // a quad shows its picture the right way round to a viewer who looks along its +Z with its +X to the right
+                Check("signs: " + port.portId + " reads the right way round from the slots and from behind", Vector3.Dot(f.forward, port.transform.forward) > 0.999f && Vector3.Dot(f.right, port.transform.right) > 0.999f
+                    && Vector3.Dot(k.forward, -port.transform.forward) > 0.999f && Vector3.Dot(k.up, port.transform.up) > 0.999f, f.localEulerAngles + " " + k.localEulerAngles);
+                var pb = post.GetComponent<Renderer>().bounds; var sb = plate.GetComponent<Renderer>().bounds;
+                Check("signs: " + port.portId + " post ends under the plate, both pictures in front of its faces", pb.max.y <= sb.min.y + 0.001f && f.localPosition.z < plate.localPosition.z - plate.localScale.z * 0.5f && k.localPosition.z > plate.localPosition.z + plate.localScale.z * 0.5f,
+                    pb.max.y.ToString("0.000") + " / " + sb.min.y.ToString("0.000"));
+                Check("signs: " + port.portId + " material is lit, depth-tested and does not glow", SignMat(f, seen), f.GetComponent<Renderer>().sharedMaterial);
+            }
+            foreach (var s in sys.scooters)
+                Check("number plate: " + s.vehicleId + " has its own picture, read from behind", s.plate != null && SignMat(s.plate.transform, seen) && Vector3.Dot(s.plate.transform.forward, s.transform.forward) > 0.999f, s.plate);
+
+            ShareScooter t = null; foreach (var s in sys.scooters) if (!s.Hidden && !s.Ridden && !s.RentedByPlayer) { t = s; break; }
+            if (t == null || t.parked == null) { Debug.Log("FTF-CHECK share parked: SKIP (own model missing)"); return; }
+            Vector3 at = t.transform.position; var q0 = t.transform.rotation;
+            t.transform.rotation = Quaternion.identity;                          // boxes of turned parts are bigger than the parts
+            if (t.wheelF != null) t.wheelF.localRotation = Quaternion.identity;
+            if (t.wheelR != null) t.wheelR.localRotation = Quaternion.identity;
+            t.ShowFor(at + Vector3.forward * 10f);
+            int parts, tris; Bounds pbx; int mats; Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: 10 m away the merged mesh stands in for every part; lock LED and number stay", t.parked.enabled && parts == 0 && t.lockLed.enabled && t.plate.enabled, parts + " parts still drawn");
+            var mesh = t.parked.GetComponent<MeshFilter>().sharedMesh;
+            var uvs = new System.Collections.Generic.HashSet<float>(); foreach (var u in mesh.uv) uvs.Add(u.x);
+            Check("parked: the merged mesh has all triangles and one palette entry per material", mesh.GetIndexCount(0) / 3 == tris && mesh.subMeshCount == 1 && uvs.Count == mats, mesh.GetIndexCount(0) / 3 + " of " + tris + " tris, " + uvs.Count + " of " + mats + " materials");
+            var mb = t.parked.bounds;
+            Check("parked: the merged mesh stands where the parts stand", (mb.center - pbx.center).magnitude < 0.03f && (mb.size - pbx.size).magnitude < 0.05f, mb + " / " + pbx);
+            t.ShowFor(at + Vector3.forward * 5f);
+            Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: 5 m away the parts are back", !t.parked.enabled && parts > 10, parts);
+            t.ShowFor(at + Vector3.forward * 10f); t.SetShown(false);
+            Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: a hidden scooter shows nothing", !t.parked.enabled && parts == 0 && !t.lockLed.enabled && !t.plate.enabled, parts);
+            t.SetShown(true); t.ShowFor(at);
+            t.transform.rotation = q0;
+        }
+
+        /// <summary>Lit (Standard), opaque, hardly emissive, and a part of the atlas that no other sign or plate uses.</summary>
+        static bool SignMat(Transform quad, System.Collections.Generic.HashSet<Vector2> seen)
+        {
+            var m = quad.GetComponent<Renderer>().sharedMaterial;
+            return m != null && m.shader.name == "Standard" && m.renderQueue <= 2500 && m.mainTexture != null && m.GetColor("_EmissionColor").maxColorComponent <= 0.1f && seen.Add(m.mainTextureOffset);
+        }
+
+        /// <summary>The scooter's parts without the rider, the glow, the LED, the number and the merged mesh: how many are drawn, and the
+        /// triangles, bounds and materials of all of them.</summary>
+        static void Census(ShareScooter s, out int drawn, out int tris, out Bounds bounds, out int mats)
+        {
+            drawn = tris = 0; bounds = new Bounds(); bool any = false; var set = new System.Collections.Generic.HashSet<string>();
+            foreach (var r in s.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r == s.parked || r == s.lockLed || r == s.plate || r.gameObject == s.roadGlow || Array.IndexOf(s.riderParts, r) >= 0) continue;
+                if (r.enabled) drawn++;
+                var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                for (int i = 0; i < mesh.subMeshCount; i++) tris += (int)(mesh.GetIndexCount(i) / 3);
+                foreach (var m in r.sharedMaterials) set.Add(Array.IndexOf(s.batteryBars, r) >= 0 ? "bar" : m.name);
+                if (any) bounds.Encapsulate(r.bounds); else { bounds = r.bounds; any = true; }
+            }
+            mats = set.Count;
         }
 
         static void TestRiding(RideTests.Bench b, ShareSystem sys)

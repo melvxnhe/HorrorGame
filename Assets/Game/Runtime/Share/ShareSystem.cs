@@ -176,6 +176,7 @@ namespace Game
             var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null;
             if (p == null) return;
             Vector3 at = p.transform.position;
+            for (int i = 0; i < scooters.Length; i++) if (scooters[i] != null) scooters[i].ShowFor(at);
             string inside = "";
             float r2 = Content.portRadius * Content.portRadius;
             for (int i = 0; i < Content.ports.Count; i++)

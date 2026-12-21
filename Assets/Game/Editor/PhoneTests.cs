@@ -407,6 +407,7 @@ namespace Game.EditorTools
                 Check("share app: Route sends a point destination to the map and switches to it", map != null && map.HasPointDestination && (map.DestinationXZ - new Vector2(pb.x, pb.z)).sqrMagnitude < 1e-4f
                     && map.DestinationLabel.Contains(pb.label) && pc.CurrentApp == map && GameState.Data.phone.destinationId == "", map != null ? map.DestinationLabel : "no map");
                 if (map != null) { map.SetDestination(null); Check("map: SetDestination(null) still clears a point destination", !map.HasDestination, map.DestinationLabel); }
+                CheckStationRoute(app, map, pc);                                             // ---- FR C
                 pc.OpenAppAt(3);
                 Check("share app: Rent only within portRadius ('Go to the port' away from it)", !app.AtPort("port_b") && !app.RentEnabled && app.rentLabel.text == "Go to the port", app.rentLabel.text);
                 var best = app.BestVehicle("port_b");
@@ -438,5 +439,20 @@ namespace Game.EditorTools
                 GameState.Adopt(oldData);
             }
         }
+
+        // ---- FR C
+        /// <summary>のりば app: Route on the station row names the map's own place; a bare point out there has no walking route (03-6).</summary>
+        static void CheckStationRoute(ShareApp app, MapApp map, PhoneController pc)
+        {
+            if (map == null) return;
+            var set = typeof(PhoneController).GetProperty("Places").GetSetMethod(true); var old = pc.Places;
+            set.Invoke(pc, new object[] { PhoneContent.Parse<PlacesFile>(AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PlacesJsonPath)) });
+            app.RouteTo("port_station");
+            Check("share app: Route on the station row goes to the map's station place", !map.HasPointDestination && GameState.Data.phone.destinationId == "station" && pc.CurrentApp == map,
+                "'" + GameState.Data.phone.destinationId + "', " + map.DestinationLabel);
+            map.SetDestination(null);
+            set.Invoke(pc, new object[] { old });
+        }
+        // ---- end FR C
     }
 }

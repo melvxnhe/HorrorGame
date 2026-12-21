@@ -27,7 +27,8 @@ namespace Game
         public Renderer speedLamp; public Material speedOff, speedOn;
         public Renderer[] batteryBars = new Renderer[0]; public Material barOff, barOn;
         public Renderer lockLed; public Material ledOff, ledGreen, ledRed;
-        public TextMesh plate;
+        [Tooltip("The number: its own picture, always shown.")] public Renderer plate;
+        [Tooltip("The whole scooter as one mesh, shown instead of the parts while it stands far away (12-9). Empty = always the parts.")] public Renderer parked;
 
         bool pavement, lampState, speedState, inited;
         int shownBars = -1, shownLed = -1;
@@ -232,31 +233,54 @@ namespace Game
             if (!RentedByPlayer && pavement) pavement = false;                              // a new rental starts in road mode (silently: no beep on loads, R1 #15)
         }
 
-        /// <summary>Shows or hides the whole scooter (offline fleet).</summary>
-        Renderer[] bodyRenderers;
-        bool shownState = true, shownKnown;
+        Renderer[] bodyRenderers;                                                            // the parts that the merged mesh stands in for
+        bool shownState = true, shownKnown, merged;
+
+        /// <summary>Beyond the first distance the parked scooter is one mesh, within the second it is its parts again (m).</summary>
+        public const float MergeFar = 6.5f, MergeNear = 6f;
 
         /// <summary>Shows or hides the whole scooter (offline fleet). Renderers are collected once, so Sync allocates nothing.</summary>
         public void SetShown(bool shown)
         {
             if (shownKnown && shown == shownState) return;
             shownKnown = true; shownState = shown;
+            ShowBody();
+            for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = shown && !Ridden;
+        }
+
+        /// <summary>ShareSystem, per frame: the parts for a viewer close by and for the player's own rental (lamps, display, steering), the
+        /// merged mesh for the others (12-9).</summary>
+        public void ShowFor(Vector3 viewer)
+        {
+            if (parked == null) return;
+            float lim = merged ? MergeNear : MergeFar;
+            bool far = !Ridden && !RentedByPlayer && (viewer - transform.position).sqrMagnitude > lim * lim;
+            if (far == merged) return;
+            merged = far;
+            ShowBody();
+        }
+
+        void ShowBody()
+        {
             if (bodyRenderers == null)
             {
                 var all = GetComponentsInChildren<Renderer>(true);
                 int n = 0;
-                for (int i = 0; i < all.Length; i++) if (!IsRiderPart(all[i]) && (roadGlow == null || all[i].gameObject != roadGlow)) n++;
+                for (int i = 0; i < all.Length; i++) if (IsBody(all[i])) n++;
                 bodyRenderers = new Renderer[n]; n = 0;
-                for (int i = 0; i < all.Length; i++) if (!IsRiderPart(all[i]) && (roadGlow == null || all[i].gameObject != roadGlow)) bodyRenderers[n++] = all[i];
+                for (int i = 0; i < all.Length; i++) if (IsBody(all[i])) bodyRenderers[n++] = all[i];
             }
-            for (int i = 0; i < bodyRenderers.Length; i++) if (bodyRenderers[i] != null) bodyRenderers[i].enabled = shown;
-            for (int i = 0; i < solid.Length; i++) if (solid[i] != null) solid[i].enabled = shown && !Ridden;
+            for (int i = 0; i < bodyRenderers.Length; i++) if (bodyRenderers[i] != null) bodyRenderers[i].enabled = shownState && !merged;
+            if (parked != null) parked.enabled = shownState && merged;
+            if (lockLed != null) lockLed.enabled = shownState;
+            if (plate != null) plate.enabled = shownState;
         }
 
-        bool IsRiderPart(Renderer r)
+        bool IsBody(Renderer r)
         {
-            for (int i = 0; i < riderParts.Length; i++) if (riderParts[i] == r) return true;
-            return false;
+            if (r == parked || r == lockLed || r == plate || (roadGlow != null && r.gameObject == roadGlow)) return false;
+            for (int i = 0; i < riderParts.Length; i++) if (riderParts[i] == r) return false;
+            return true;
         }
     }
 }
