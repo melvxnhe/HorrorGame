@@ -532,7 +532,7 @@ namespace Game
 
         static void TryDelete(string f) { try { if (File.Exists(f)) File.Delete(f); } catch (Exception) { } }
 
-        void Done(SaveData d) { LastWritten = d; RunSave = d; playTimer = 0f; InvalidateInfoCache(); var h = Saved; if (h != null) h(d); }
+        void Done(SaveData d) { LastWritten = d; RunSave = d; playTimer = 0f; InvalidateInfoCache(); Each(Saved, d); }
 
         /// <summary>True when an autosave may be written now: playing, phone not in Use, no inspect, no modal UI, not scripted (RP R7).</summary>
         public bool CanAutosaveNow

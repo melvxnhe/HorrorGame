@@ -791,6 +791,12 @@ namespace Game.EditorTools
             var ft = typeof(GameHud).GetField("toastT", BindingFlags.Instance | BindingFlags.NonPublic);
             var secs = new List<float>();
             foreach (int n in new[] { 10, 60, 140 }) { hud.Toast(new string('x', n)); secs.Add((float)ft.GetValue(hud)); }
+            // the longest notice of the game, also in a scene built with a one-line toast
+            const string Fare = "You rode a train, so the fare is 157 yen. Touch your card at the exit gate after paying the difference at the fare adjustment machine.";
+            hud.toast.textWrappingMode = TMPro.TextWrappingModes.NoWrap; hud.toast.rectTransform.sizeDelta = new Vector2(420f, 18f); CallHook(hud, "WrapToast");
+            hud.Toast(Fare); hud.toast.ForceMeshUpdate(true);
+            Check("FR 13-10: the longest notice wraps and is not cut", !hud.toast.isTextTruncated && hud.toast.textInfo.lineCount == 2 && hud.toast.textInfo.characterInfo[hud.toast.textInfo.characterCount - 1].character == '.' && hud.toast.textInfo.characterInfo[hud.toast.textInfo.characterCount - 1].isVisible,
+                hud.toast.textInfo.lineCount + " lines, " + hud.toast.textInfo.characterCount + " of " + Fare.Length + " characters");
             ft.SetValue(hud, 0f); if (hud.toastGroup != null) hud.toastGroup.alpha = 0f;
             Check("FR 13-10: toast time grows with the text (10, 60, 140 characters)", Mathf.Abs(secs[0] - 2.2f) < 0.01f && Mathf.Abs(secs[1] - 5f) < 0.01f && Mathf.Abs(secs[2] - 9f) < 0.01f, string.Join(" ", secs));
         }

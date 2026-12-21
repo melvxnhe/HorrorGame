@@ -157,8 +157,9 @@ namespace Game.EditorTools
             var tc = Nested("ToastCanvas", root);
             var tg = tc.gameObject.AddComponent<CanvasGroup>(); tg.alpha = 0f; tg.interactable = false; tg.blocksRaycasts = false;
             var to = Rect("Toast", tc);
-            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, 18f));
-            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom);
+            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, GameHud.ToastHeight));
+            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom, true);      // long notices wrap upwards (13-10)
+            hud.toast.overflowMode = TextOverflowModes.Ellipsis;
             hud.toastGroup = tg;
 
             // save indicator (bottom right, RP R7 / RM C.4)

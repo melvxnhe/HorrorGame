@@ -44,6 +44,17 @@ namespace Game
             if (holdFill != null) holdFill.fillAmount = 0f;
             if (prompt != null) prompt.text = "";
             lastPrompt = "";
+            WrapToast();
+        }
+
+        /// <summary>Room for three lines: a notice longer than one (the fare sentence of the staff window is 646 of 420 units) goes on in lines
+        /// above instead of ending in "..." (13-10). GameplayBuild builds it so; set here again for scenes built before.</summary>
+        public const float ToastHeight = 40f;
+        void WrapToast()
+        {
+            if (toast == null) return;
+            toast.textWrappingMode = TextWrappingModes.Normal;
+            toast.rectTransform.sizeDelta = new Vector2(toast.rectTransform.sizeDelta.x, ToastHeight);
         }
         void OnDestroy() { if (I == this) I = null; }
 
