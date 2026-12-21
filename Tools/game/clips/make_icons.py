@@ -145,6 +145,7 @@ def main():
     rounded(64, 22, "ph_round22")        # bubbles, cards (9-slice border 24)
     rounded(64, 12, "ph_round12")        # buttons, app icons (border 14)
     rounded(128, 56, "ph_body")          # phone body (border 60)
+    rounded(128, 44, "ph_screen")        # phone screen: body radius less the 12-unit bezel (border 48)
     circle(64, "ph_circle")
     circle(64, "ph_ring", ring=8)
     heart(64, "ph_heart")

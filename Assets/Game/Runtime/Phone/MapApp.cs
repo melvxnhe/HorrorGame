@@ -89,9 +89,9 @@ namespace Game
         {
             app.skin = skin;
             var root = (RectTransform)app.transform;
-            var bg = GameUi.Image("Bg", root, null, GameUi.Hex("#F1EEE8"), true); GameUi.Stretch(bg.rectTransform);
+            var bg = GameUi.Image("Bg", root, null, PhoneStyle.MapLand, true); GameUi.Stretch(bg.rectTransform);
             app.viewport = GameUi.Stretch(GameUi.Rect("Viewport", root));
-            app.viewport.gameObject.AddComponent<RectMask2D>();
+            app.viewport.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             app.rotator = GameUi.Place(GameUi.Rect("Rotator", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), Vector2.zero);
             app.content = GameUi.Rect("Content", app.rotator);
             app.content.anchorMin = app.content.anchorMax = new Vector2(0.5f, 0.5f); app.content.pivot = new Vector2(0f, 1f);
@@ -174,6 +174,8 @@ namespace Game
             mt = g != null ? g.map : default(MapTransform);
             var first = night ? mapNight : mapDay;                          // the scene holds only its own picture (GameAssembler.StepPhone)
             mapImage.texture = first != null ? first : night ? mapDay : mapNight;
+            var bg = transform.Find("Bg"); var bgImage = bg != null ? bg.GetComponent<Image>() : null;
+            if (bgImage != null) bgImage.color = night ? PhoneStyle.MapLandNight : PhoneStyle.MapLand;   // beyond the picture's edge
             mapImage.rectTransform.sizeDelta = new Vector2(mt.width, mt.height);
             route.rectTransform.sizeDelta = new Vector2(mt.width, mt.height);
             destButton.onClick.AddListener(() => { if (useMode) TogglePicker(); });

@@ -106,7 +106,7 @@ namespace Game
         {
             var sr = area.gameObject.AddComponent<ScrollRect>();
             var vp = GameUi.Stretch(GameUi.Rect("Viewport", area));
-            vp.gameObject.AddComponent<RectMask2D>();
+            vp.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             var hit = GameUi.Image("Hit", vp, null, new Color(0f, 0f, 0f, 0f), true); GameUi.Stretch(hit.rectTransform);
             content = GameUi.Rect("Content", vp);
             content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f); content.pivot = new Vector2(0.5f, 1f);

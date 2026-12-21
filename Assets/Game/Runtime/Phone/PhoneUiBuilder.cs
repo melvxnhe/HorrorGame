@@ -27,12 +27,16 @@ namespace Game
         // スキマ
         public static readonly Color SkAccent = GameUi.Hex("#FFB000"), SkBg = Color.black, SkText = Color.white, SkSoft = GameUi.Hex("#C9C9C9");
         // みちしるべ
-        public static readonly Color MapAccent = GameUi.Hex("#2D7FF9"), MapCard = Color.white, MapCardText = GameUi.Hex("#2B2B2B"), MapSoft = GameUi.Hex("#6B6B6B"), MapLabel = new Color(0.17f, 0.17f, 0.17f, 0.92f);
+        public static readonly Color MapAccent = GameUi.Hex("#2D7FF9"), MapCard = Color.white, MapCardText = GameUi.Hex("#2B2B2B"), MapSoft = GameUi.Hex("#6B6B6B"), MapLabel = new Color(0.17f, 0.17f, 0.17f, 0.92f),
+            MapLand = GameUi.Hex("#F1EEE8"), MapLandNight = GameUi.Hex("#222429");   // the land colours of the two pictures (build_map.py PALETTES)
         // のりば (accent = share.json "accent", violet; ShareContent.Current.Accent at build time)
         public static readonly Color ShareBg = GameUi.Hex("#F4F2F8"), ShareCard = Color.white, ShareText = GameUi.Hex("#26232E"),
             ShareSoft = GameUi.Hex("#6E6A78"), ShareWarn = GameUi.Hex("#B4441C");
         /// <summary>Dock icons: how many and the x of icon i (centre, UI units from the left of the screen area).</summary>
         public const int DockApps = 4;
+        /// <summary>RectMask2D padding of a view that is as wide as the screen: it cuts this much outside the sides, where the screen's own
+        /// mask cuts, so the lean of the phone in hand (1.5 degrees, 16 units at the sides) leaves no wedge.</summary>
+        public static readonly Vector4 MaskSlop = new Vector4(-20f, 0f, -20f, 0f);
         public static float DockX(int i) { return (Width - 2f * Bezel) * (2f * i + 1f) / (2f * DockApps); }
     }
 
@@ -78,10 +82,13 @@ namespace Game
             var b1 = GameUi.Image("SideKey", rootRt, skin.round12, PhoneStyle.BodyColor);
             GameUi.Place(b1.rectTransform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(-1f, -150f), new Vector2(5f, 70f));
 
-            var scr = GameUi.Rect("Screen", rootRt);
+            // the screen: rounded like the body (radius 44 = 56 less the bezel), and a stencil Mask on that shape, so it is cut along its
+            // own edges also while the phone leans. A RectMask2D cuts along the canvas axes: wedges at the sides, square corners over the
+            // body (DECISIONS FR-108). The lists inside keep their RectMask2D (MaskSlop).
+            var scrIm = GameUi.Image("Screen", rootRt, skin.screen, PhoneStyle.ScreenBg);
+            var scr = scrIm.rectTransform;
             GameUi.Stretch(scr, PhoneStyle.Bezel, PhoneStyle.Bezel, PhoneStyle.Bezel, PhoneStyle.Bezel);
-            scr.gameObject.AddComponent<RectMask2D>();
-            var scrBg = GameUi.Image("Bg", scr, null, PhoneStyle.ScreenBg, false); GameUi.Stretch(scrBg.rectTransform);
+            scr.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             pc.screen = scr;
 
             // ---- apps area (between status bar and dock)
@@ -144,7 +151,7 @@ namespace Game
                 var lt = GameUi.Text("Letter", btn.transform, skin.fontBold, 24f, fg[i], TextAlignmentOptions.Center, letters[i]);
                 GameUi.Stretch(lt.rectTransform);
                 var key = GameUi.Text("Key", dock, skin.font, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Bottom, (i + 1).ToString());
-                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 1f), new Vector2(30f, 18f));
+                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 0f), new Vector2(30f, 22f));   // 22: a box lower than one line (18.2) drops the text
                 buttons[i] = btn; icons[i] = btn.GetComponent<Image>();
             }
             var badge = GameUi.Image("Badge", buttons[0].transform, skin.circle, PhoneStyle.MsgBadge);

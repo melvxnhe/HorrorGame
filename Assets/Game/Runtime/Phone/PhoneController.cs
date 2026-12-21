@@ -13,7 +13,8 @@
 //   Time never stops: messages keep arriving while the phone is up (only the pause menu freezes the world).
 //   Gamepad (review C1-A #3): North raises, East lowers, LB / RB switch apps, the d-pad / left stick move between the buttons (automatic
 //   uGUI navigation) with an amber focus frame, A presses, the right stick scrolls a list or steps feed clips, the triggers zoom the map.
-//   Keyboard only (review C2-A #6): the arrow keys select the phone's buttons the same way (focus frame), Enter / Space press them.
+//   Keyboard only (review C2-A #6): the arrow keys select the phone's buttons the same way (focus frame), Enter / Space press them; in
+//   hand up / down do what the wheel does (FR-109).
 //   Paused (C1-A #6): apps do not tick, the phone takes no clicks, the feed video stops. The Esc that resumed the game is ignored (#5).
 // State lives in GameState.Data.phone (PhoneSave), so a save holds the phone as it is; SaveSystem's Capturing / Restored events
 // (hooked by reflection, the class is built in parallel) and GameState.Reset rebind the apps after a load or a new game.
@@ -31,7 +32,7 @@ namespace Game
     public class PhoneSkin
     {
         public TMP_FontAsset font, fontMedium, fontBold;
-        public Sprite round22, round12, body, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
+        public Sprite round22, round12, body, screen, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
     }
 
     [DefaultExecutionOrder(-100)]
@@ -307,8 +308,8 @@ namespace Game
             }
         }
 
-        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press) and
-        /// PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
+        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press), the arrow
+        /// keys up / down (one step per press, DECISIONS FR-109) and PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
         void WalkInput()
         {
             var app = CurrentApp != null && CurrentApp.Visible ? CurrentApp : null;
@@ -321,7 +322,22 @@ namespace Game
                 if (GameInput.FromPad(sc)) { if (dir != 0 && dir != padScrollDir) app.WalkScroll(dir); padScrollDir = dir; }
                 else { padScrollDir = 0; if (dir != 0) app.WalkScroll(dir); }
             }
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                int key = kb.upArrowKey.wasPressedThisFrame ? 1 : kb.downArrowKey.wasPressedThisFrame ? -1 : 0;
+                if (key != 0 && !WalksWith(kb.upArrowKey) && !WalksWith(kb.downArrowKey)) app.WalkScroll(key);
+            }
             if (GameInput.PhoneSelect != null && GameInput.PhoneSelect.WasPressedThisFrame()) app.WalkSelect();
+        }
+
+        /// <summary>The player bound this key to walking (the arrows are read raw, not as a binding, so that they stay free for it, C-34).</summary>
+        static bool WalksWith(UnityEngine.InputSystem.InputControl key)
+        {
+            var move = GameInput.Move; if (move == null) return false;
+            var cs = move.controls;
+            for (int i = 0; i < cs.Count; i++) if (cs[i] == key) return true;
+            return false;
         }
 
         /// <summary>Tab within bannerShortcutSeconds of a message banner opens that thread (BUILD_PROMPT 5.3).</summary>
