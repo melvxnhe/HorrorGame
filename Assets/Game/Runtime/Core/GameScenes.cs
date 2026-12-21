@@ -45,6 +45,13 @@ namespace Game
             int m = (int)Math.Floor(clockMinutes) % 1440; if (m < 0) m += 1440;
             return m >= NightFrom || m < DayFrom ? "night" : m >= EveningFrom ? "evening" : "day";
         }
+        /// <summary>The same place at the time of day of a clock value (FR-2): a save made outdoors in the evening town at 19:30 loads into the
+        /// night town. Station and train keys stay station and train keys.</summary>
+        public static string AtClock(string key, float clockMinutes)
+        {
+            string time = TimeForClock(clockMinutes);
+            return IsStation(key) ? Station(StationOf(key), time) : IsTrain(key) ? Train(time) : Town(time);
+        }
         /// <summary>Station of a st_ key ("" otherwise).</summary>
         public static string StationOf(string key)
         {

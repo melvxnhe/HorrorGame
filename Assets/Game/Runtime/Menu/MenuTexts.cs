@@ -64,8 +64,7 @@ namespace Game
         public const string NavHint = "Enter  Select      Esc  Back      Left / Right  Change";
 
         // ---- dates (in-game) -------------------------------------------------------------------------------------------------------
-        static readonly string[] EnDays = { "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday" };
-        static readonly string[] JaDaysLong = { "金曜日", "土曜日", "日曜日", "月曜日", "火曜日", "水曜日", "木曜日" };
+        static readonly string[] JaDaysLong = { "日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日" };      // DayOfWeek order
 
         /// <summary>True when the font (or its fallbacks) can draw Japanese date text.</summary>
         public static bool CanDrawJapanese(TMP_FontAsset font)
@@ -85,17 +84,16 @@ namespace Game
         {
             if (d == null) return "";
             if (CanDrawJapanese(font)) return d.ClockLabel();
-            int w = ((d.dayIndex % 7) + 7) % 7;
-            return EnDays[w].Substring(0, 3) + " " + (15 + d.dayIndex).ToString(CultureInfo.InvariantCulture) + " Aug, " + Clock(d.clockMinutes);
+            return d.DateNow.ToString("ddd d MMM", CultureInfo.InvariantCulture) + ", " + Clock(d.clockMinutes);
         }
 
         /// <summary>Loading / title card first line (RM C.3): "8月15日 金曜日 21:38" or "Friday 15 August, 21:38".</summary>
         public static string LongDate(SaveData d, TMP_FontAsset font)
         {
             if (d == null) return "";
-            int w = ((d.dayIndex % 7) + 7) % 7;
-            if (CanDrawJapanese(font)) return "8月" + (15 + d.dayIndex).ToString(CultureInfo.InvariantCulture) + "日 " + JaDaysLong[w] + " " + Clock(d.clockMinutes);
-            return EnDays[w] + " " + (15 + d.dayIndex).ToString(CultureInfo.InvariantCulture) + " August, " + Clock(d.clockMinutes);
+            var date = d.DateNow;       // the calendar day of the clock, past midnight too (01-7, 14-5)
+            if (CanDrawJapanese(font)) return date.Month + "月" + date.Day + "日 " + JaDaysLong[(int)date.DayOfWeek] + " " + Clock(d.clockMinutes);
+            return date.ToString("dddd d MMMM", CultureInfo.InvariantCulture) + ", " + Clock(d.clockMinutes);
         }
 
         /// <summary>Place line of the loading card: the save's place, else the town district (placeholder).</summary>

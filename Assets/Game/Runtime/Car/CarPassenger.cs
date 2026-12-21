@@ -114,14 +114,7 @@ namespace Game
             var s = GameSettings.Current;
             if (lookOk && GameInput.Look != null)
             {
-                Vector2 d = GameInput.LookDegrees();
-                if (s.mouseSmoothing > 0)
-                {
-                    lookPending += d;
-                    float tau = s.mouseSmoothing == 1 ? 0.03f : 0.07f;
-                    float k = 1f - Mathf.Exp(-dt / tau);
-                    Vector2 step = lookPending * k; lookPending -= step; d = step;
-                }
+                Vector2 d = GameInput.SmoothedLook(ref lookPending, dt);
                 lookYaw += d.x; pitch -= d.y;
                 CarMath.ClampLook(ref lookYaw, ref pitch, seat.yawLimit, seat.pitchUp, seat.pitchDown);
             }
