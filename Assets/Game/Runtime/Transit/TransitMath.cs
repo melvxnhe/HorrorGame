@@ -270,6 +270,83 @@ namespace Game
             return tail;
         }
 
+        /// <summary>Work buffers of DestSpots / RideTo / PickupSpots (one per caller, so nothing is allocated per call).</summary>
+        public sealed class KerbWork
+        {
+            public readonly int[] seg = new int[8];
+            public readonly float[] s = new float[8], score = new float[8];
+            public readonly int[] route = new int[IwTrafficSim.MaxRoute];
+            /// <summary>The kerb spots of a destination (DestSpots): lane, place on it, metres from the destination.</summary>
+            public readonly int[] destSeg = new int[32];
+            public readonly float[] destS = new float[32], destWalk = new float[32];
+            public int destCount;
+        }
+
+        /// <summary>Collects the kerb spots a ride to `dest` may end at, in w: the same ones in the same order as a chosen destination gets
+        /// (TaxiDirector.SetDestinationPoint: within `search`, then twice that; lanes the taxi can leave first, then any). Returns the count.</summary>
+        public static int DestSpots(IwLaneGraph g, IwTrafficSim sim, Vector3 dest, float search, float half, Vector4[] zones, float[] radius, int zoneCount, KerbWork w)
+        {
+            w.destCount = 0;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                int n = SpotsNear(g, dest, pass % 2 == 0 ? search : search * 2f, half, zones, radius, zoneCount, w.seg, w.s, w.score, pass < 2 ? sim : null);
+                for (int i = 0; i < n; i++)
+                {
+                    bool have = false;
+                    for (int j = 0; j < w.destCount && !have; j++) have = w.destSeg[j] == w.seg[i] && w.destS[j] == w.s[i];
+                    if (have) continue;
+                    int h = 0; Vector3 p, d;
+                    g.Eval(w.seg[i], w.s[i], ref h, out p, out d);
+                    w.destSeg[w.destCount] = w.seg[i]; w.destS[w.destCount] = w.s[i]; w.destWalk[w.destCount++] = Flat(p - dest);
+                }
+            }
+            return w.destCount;
+        }
+
+        /// <summary>Where a taxi standing at (seg, s) lets the player out for the destination DestSpots left in w: the first of its spots the
+        /// route planner finds a way to (a spot behind the taxi on its own lane counts only when a way round leads there). Fills the driven
+        /// metres and the walk left; false when it cannot drive there (FR-40).</summary>
+        public static bool RideTo(IwRoutePlanner plan, int seg, float s, KerbWork w, out float metres, out float walkLeft)
+        {
+            metres = walkLeft = 0f;
+            if (plan == null || w == null) return false;
+            for (int i = 0; i < w.destCount; i++)
+                if (plan.Plan(IwTrafficSim.VType.Taxi, seg, s, w.destSeg[i], w.destS[i], w.route, out metres) > 0) { walkLeft = w.destWalk[i]; return true; }
+            return false;
+        }
+
+        /// <summary>A taxi ride makes sense when it is at least MinRide metres long and the walk to it plus the walk left at its end is at most
+        /// WorthShare of the straight way (else the nearest kerb it can reach is a ride past the place, or no ride at all).</summary>
+        public const float MinRide = 40f, WorthShare = 0.75f;
+        public static bool RideWorth(float metres, float walk, float direct) { return metres >= MinRide && walk <= WorthShare * direct; }
+
+        /// <summary>The kerb spots near the player from which a called taxi can drive to `dest`, least walking (to the taxi and at the end)
+        /// first (FR-40; corrects the rule "never on the eastbound corridor" of TX-13). The town's lanes are through routes without U-turns:
+        /// the westbound lane only leads to places west of the player, so a taxi to a place in the east has to stop on the eastbound lane,
+        /// although a full-size car cannot leave that lane again (TL-31: the taxi is taken away out of view after the ride). Every lane counts
+        /// here; the way to `dest` decides. toDoor: the ride ends at the door whatever the kerb (the station, FR-42). Returns the count, 0 =
+        /// no ride there from here that is worth it. No allocation.</summary>
+        public static int PickupSpots(IwLaneGraph g, IwRoutePlanner plan, IwTrafficSim sim, Vector3 player, float searchRadius, Vector3 dest, bool toDoor, float destSearch,
+                                      float half, Vector4[] zones, float[] radius, int zoneCount, int[] segs, float[] ss, float[] scores, KerbWork w)
+        {
+            if (g == null || w == null || DestSpots(g, sim, dest, destSearch, half, zones, radius, zoneCount, w) == 0) return 0;
+            int n = SpotsNear(g, player, searchRadius, half, zones, radius, zoneCount, segs, ss, scores), k = 0;
+            float direct = Flat(dest - player);
+            for (int i = 0; i < n; i++)
+            {
+                float metres, left;
+                if (!RideTo(plan, segs[i], ss[i], w, out metres, out left)) continue;
+                if (toDoor) left = 0f;
+                int h = 0; Vector3 p, d;
+                g.Eval(segs[i], ss[i], ref h, out p, out d);
+                if (!RideWorth(metres, Flat(p - player) + left, direct)) continue;
+                int seg = segs[i], at = k++; float s = ss[i], sc = scores[i] + left;     // insertion into the kept ones (k <= i: nothing unread is lost)
+                while (at > 0 && scores[at - 1] > sc) { segs[at] = segs[at - 1]; ss[at] = ss[at - 1]; scores[at] = scores[at - 1]; at--; }
+                segs[at] = seg; ss[at] = s; scores[at] = sc;
+            }
+            return k;
+        }
+
         static float Flat(Vector3 v) { return Mathf.Sqrt(v.x * v.x + v.z * v.z); }
 
         /// <summary>The segment a vehicle drives after `seg` when it has not committed (straight on, else the first way).</summary>
