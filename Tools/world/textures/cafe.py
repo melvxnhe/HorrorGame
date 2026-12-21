@@ -12,9 +12,11 @@ Outputs: Assets/Iwatsuki/Art/Textures/Cafe_<Name>/Cafe_<Name>_Color.png (+ _Norm
 and the atlases), and Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Atlas_index.json (cell rectangles in UV space, v up).
 Deterministic: two runs write byte-identical files.
 """
+import datetime
 import json
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -30,6 +32,8 @@ SERIF_R = os.path.join(FONT_DIR, "NotoSerifCJK-Regular.ttc")
 HAND = os.path.join(REPO, "Tools", "world", "textures", "fonts", "KleeOne-Regular.ttf")   # Klee One, SIL OFL 1.1 (review C1)
 JP = 0
 INDEX = {}          # atlas name -> cell -> [u0, v0, u1, v1]
+YEAR = 2025         # the game's calendar: day 0 = Friday 15 August 2025 (IwCalendar.cs, TX-9). Every weekday below is computed from it
+CALENDAR_CS = os.path.join(REPO, "Assets", "Iwatsuki", "Scripts", "Transit", "IwCalendar.cs")
 
 
 def log(*a):
@@ -38,6 +42,19 @@ def log(*a):
 
 
 # ----------------------------------------------------------------------------------------------- helpers
+def aug(day):
+    """'15(金)' parts for a day of August YEAR: the weekday character (FR-90: never typed by hand)."""
+    return "月火水木金土日"[datetime.date(YEAR, 8, day).weekday()]
+
+
+def check_year():
+    """The papers and the phone must show the same weekdays: YEAR == IwCalendar.StartYear."""
+    with open(CALENDAR_CS, encoding="utf-8") as f:
+        m = re.search(r"StartYear\s*=\s*(\d{4})", f.read())
+    if not m or int(m.group(1)) != YEAR:
+        raise SystemExit("cafe.py draws August %d, IwCalendar.StartYear is %s: change YEAR and read the papers again" % (YEAR, m and m.group(1)))
+
+
 def tnoise(n, cx, cy, rng):
     g = rng.random((cy, cx))
     ys = np.arange(n) * cy / n; xs = np.arange(n) * cx / n
@@ -115,6 +132,11 @@ def text_center(draw, box, text, path, fill, start=400, vertical=False, spacing=
         top = y0 + (y1 - y0 - s * n) * anchor_y
         for i, ch in enumerate(text):
             if ch == " ":
+                continue
+            if ch == "ー":                                                    # the long-vowel bar stands upright in vertical writing (14-11)
+                t = Image.new("L", (int(f.size * 1.3),) * 2, 0)
+                ImageDraw.Draw(t).text((t.width / 2, t.height / 2), ch, font=f, fill=255, anchor="mm")
+                draw.bitmap((int((x0 + x1) / 2 - t.width / 2), int(top + s * (i + 0.5) - t.height / 2)), t.rotate(-90, resample=Image.BICUBIC), fill=fill)
                 continue
             draw.text(((x0 + x1) / 2, top + s * (i + 0.5)), ch, font=f, fill=fill, anchor="mm")
     else:
@@ -746,7 +768,7 @@ def paper_atlas():
     x0, y0 = 0, 0
     d.rectangle((x0, y0, x0 + 1024, y0 + 768), fill=PAPER)
     text_center(d, (x0 + 20, y0 + 10, x0 + 1004, y0 + 80), "シフト表　8月（第3週）", SANS_B, INK, 54)
-    days = ["10(月)", "11(火)", "12(水)", "13(木)", "14(金)", "15(土)", "16(日)"]
+    days = ["%d(%s)" % (k, aug(k)) for k in range(10, 17)]                  # Sunday first, like the wall calendar (row 3 = 第3週)
     names = ["佐伯（店長）", "宮下", "東", "小野寺", "堀", "（新人）"]
     shifts = [["早", "早", "休", "A", "A", "B", "休"], ["中", "休", "中", "B", "休", "A", "A"], ["遅", "遅", "遅", "休", "B", "休", "B"],
               ["休", "中", "早", "A", "B", "休", "A"], ["早", "早", "中", "休", "A", "A", "休"], ["遅", "遅", "休", "B", "B", "休", "B"]]
@@ -857,10 +879,10 @@ def paper_atlas():
     d.rectangle((x0, y0, x0 + 256, y0 + 512), fill=(226, 222, 210))
     text_center(d, (x0 + 10, y0 + 10, x0 + 246, y0 + 60), "埼玉地域新報", SERIF_B, INK, 34)
     for c in range(4):
-        for r in range(22):
+        for r in range(20):                                              # the last text line ends above the date (14-11)
             yy = y0 + 80 + r * 19
             d.line((x0 + 16 + c * 60, yy, x0 + 16 + c * 60 + 50 - (r * 7 % 13), yy), fill=(90, 90, 90), width=5)
-    text_center(d, (x0 + 10, y0 + 470, x0 + 246, y0 + 506), "8月11日（火）　地域版", SANS_R, INK, 18)
+    text_center(d, (x0 + 10, y0 + 470, x0 + 246, y0 + 506), "8月11日（%s）　地域版" % aug(11), SANS_R, INK, 18)
     cell("paper", "newspaper", (x0, y0, 256, 512), (W, H))
     x0, y0 = 1536, 1792
     d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(250, 250, 246))
@@ -980,7 +1002,8 @@ def extra_atlas():
         dp.rectangle((80 + k * 72, 130, 140 + k * 72, 260), fill=(90, 75, 60))
     dp.polygon([(60, 110), (452, 110), (470, 140), (42, 140)], fill=(130, 100, 75))     # awning
     dp.rectangle((330, 190, 370, 270), fill=(225, 210, 180))                           # the stand sign, already then
-    dp.text((256, 360), "昭和54年　開店の日", font=font(HAND, 26), fill=(80, 60, 40), anchor="mm")
+    dp.text((256, 360), "昭和54年　開店の日", font=font(HAND, 28), fill=(250, 240, 215), anchor="mm",
+            stroke_width=1, stroke_fill=(250, 240, 215))                               # white pen on the dark street (was brown on brown, 14-11)
     a = np.asarray(ph).astype(float) / 255
     yy, xx = np.mgrid[0:384, 0:512]
     fade = 1 - 0.35 * (((xx - 256) / 256) ** 2 + ((yy - 192) / 192) ** 2)               # old-print fade (inside the photo only)
@@ -1011,7 +1034,7 @@ def extra_atlas():
         d.line((cx, y0 + 150, cx, y0 + 170), fill=(60, 50, 40), width=2)
         d.ellipse((cx - 22, y0 + 170, cx + 22, y0 + 220), fill=(230, 80, 50))
     text_center(d, (x0 + 20, y0 + 240, x0 + 364, y0 + 330), "夕涼み盆踊り", SERIF_B, (250, 240, 210), 60)
-    text_lines(d, x0 + 40, y0 + 350, ["8月22日（土）18:00〜", "会場　町内会館前", "雨天中止", "主催　本町二丁目 町内会"], SANS_R, 26, (250, 240, 210), 1.35)
+    text_lines(d, x0 + 40, y0 + 350, ["8月23日（%s）18:00〜" % aug(23), "会場　町内会館前", "雨天中止", "主催　本町二丁目町内会"], SANS_R, 26, (250, 240, 210), 1.35)
     cell("extra", "festival", (x0, y0, 384, 512), (W, H))
     # --- paper calendar on the 8月 page (G2), 384 x 512
     x0, y0 = 1408, 768
@@ -1022,8 +1045,9 @@ def extra_atlas():
     wd = ["日", "月", "火", "水", "木", "金", "土"]
     for j, w in enumerate(wd):
         d.text((x0 + 30 + j * 50, y0 + 252), w, font=font(SANS_B, 20), fill=(200, 40, 40) if j == 0 else (40, 40, 40), anchor="mm")
-    for day in range(1, 32):                                          # August 2026 starts on a Saturday (shift board: 10 = Monday)
-        k = day + 5
+    first = (datetime.date(YEAR, 8, 1).weekday() + 1) % 7              # column of the 1st, Sunday first (August 2025: Friday = 5)
+    for day in range(1, 32):
+        k = day - 1 + first
         r, c = divmod(k, 7)
         d.text((x0 + 30 + c * 50, y0 + 290 + r * 38), str(day), font=font(SANS_R, 22), fill=(200, 40, 40) if c == 0 else (40, 40, 40), anchor="mm")
     cell("extra", "calendar", (x0, y0, 384, 512), (W, H))
@@ -1031,16 +1055,7 @@ def extra_atlas():
     x0, y0 = 512, 896
     d.rectangle((x0, y0, x0 + 256, y0 + 362), fill=(250, 250, 246))
     text_center(d, (x0 + 8, y0 + 6, x0 + 248, y0 + 40), "アレルギー表示", SANS_B, (30, 30, 30), 24)
-    al = ["卵", "乳", "小麦", "そば", "落花生", "えび", "かに", "くるみ"]
-    for j, a_ in enumerate(al):
-        d.text((x0 + 70 + j * 23, y0 + 52), a_[0], font=font(SANS_B, 15), fill=(30, 30, 30), anchor="mm")
-    for i, nm in enumerate(["ナポリタン", "ピザトースト", "ミックスサンド", "プリン", "チーズケーキ", "ホットケーキ", "パフェ", "クリームソーダ"]):
-        yy = y0 + 70 + i * 34
-        d.text((x0 + 6, yy + 6), nm[:5], font=font(SANS_R, 13), fill=(30, 30, 30))
-        for j in range(8):
-            on = (i * 7 + j * 3) % 5 < 2 if j < 3 else (i + j) % 7 == 0
-            d.text((x0 + 70 + j * 23, yy + 12), "●" if on else "－", font=font(SANS_R, 13), fill=(30, 30, 30), anchor="mm")
-        d.line((x0 + 4, yy + 28, x0 + 252, yy + 28), fill=(160, 160, 160), width=1)
+    allergen_table(d, x0, y0)
     cell("extra", "allergen", (x0, y0, 256, 362), (W, H))
     x0, y0 = 768, 896
     d.rectangle((x0, y0, x0 + 256, y0 + 362), fill=(240, 248, 240))
@@ -1066,6 +1081,36 @@ def extra_atlas():
     cell("extra", "umbrella_bags", (x0, y0, 256, 128), (W, H))
     register_screens(im, d, em, rng, W, H)
     save("Extra", im, emission=em)
+
+
+ALLERGENS = ["卵", "乳", "小麦", "そば", "落花生", "えび", "かに", "くるみ"]          # the eight items that must be declared (2025)
+ALLERGY_FOOD = [("ナポリタン", "卵 乳 小麦"), ("ピザトースト", "乳 小麦"), ("ミックスサンド", "卵 乳 小麦"), ("プリン", "卵 乳"), ("チーズケーキ", "卵 乳 小麦"),
+                ("ホットケーキ", "卵 乳 小麦"), ("パフェ", "卵 乳 小麦"), ("クリームソーダ", "卵 乳")]
+
+
+def allergen_table(d, x0, y0):
+    """Review FR 14-6: full food names, full head words written downwards, real marks (was cut to five letters / one letter with marks
+    from a formula). Same 256 x 362 cell, so the stand's UVs stay. No text box may touch another one (checked here)."""
+    boxes = []
+
+    def put(xy, t, f, anchor):
+        d.text(xy, t, font=f, fill=(30, 30, 30), anchor=anchor)
+        b = d.textbbox(xy, t, font=f, anchor=anchor)
+        for o, ot in boxes:
+            assert b[0] >= o[2] or b[2] <= o[0] or b[1] >= o[3] or b[3] <= o[1], "allergen table: %s overlaps %s" % (t, ot)
+        assert x0 <= b[0] and b[2] <= x0 + 256 and y0 <= b[1] and b[3] <= y0 + 362, "allergen table: %s leaves the cell" % t
+        boxes.append((b, t))
+    cx0, step, top, row = x0 + 116, 18, y0 + 88, 32
+    for j, word in enumerate(ALLERGENS):
+        for k, ch in enumerate(word):                                          # tategaki heads, standing on the head line
+            put((cx0 + j * step, top - 8 - 13 * (len(word) - 1 - k)), ch, font(SANS_B, 11), "mm")
+    d.line((x0 + 4, top, x0 + 252, top), fill=(90, 90, 90), width=1)
+    for i, (food, has) in enumerate(ALLERGY_FOOD):
+        yy = top + i * row
+        put((x0 + 8, yy + row / 2), food, font(SANS_R, 13), "lm")
+        for j, word in enumerate(ALLERGENS):
+            put((cx0 + j * step, yy + row / 2), "●" if word in has.split() else "－", font(SANS_R, 13), "mm")
+        d.line((x0 + 4, yy + row, x0 + 252, yy + row), fill=(160, 160, 160), width=1)
 
 
 def register_screens(im, d, em, rng, W, H):
@@ -1144,6 +1189,7 @@ def register_screens(im, d, em, rng, W, H):
 
 
 def main():
+    check_year()
     mosaic(); extra_atlas()
     tile_grey(); anti_slip(); checker(); woods(); brick_tile(); stones(); fabrics(); stained_glass(); misc_surfaces()
     signs_atlas(); vinyl_atlas(); menu_atlas(); paper_atlas()
