@@ -4,7 +4,8 @@
 //   TaxiDirector   hail / call / ride / pay, with places.json (destinations, receipt names) and the no-stop zones of the layout (every zebra
 //                  of iwatsuki_layout.json "junctions[].zebras" and "roads[].markings" kind zebra, every junction centre; BUILD_PROMPT 10.2),
 //   BusDirector    get on / tap card / stop button / get off, with iwatsuki_buses.json (fares, stop names),
-//   TransitMenu    the taxi's destination list (a small panel at the right, uGUI built here; GameUiList input).
+//   TransitMenu    the taxi's destination list (a small panel at the right, uGUI built here; GameUiList input),
+//   BusTimetables  one readable Inspectable per bus-stop pole, at its timetable plate (FR-48): the plate close up, the times in English on R.
 // The taxi and bus bodies (IwTaxiRig, IwBusRig, cabins, seats, Hotspot_* triggers) and IwBusSystem are built by the Iwatsuki side
 // (IwWorldBuilder.Traffic / .Transit); the directors put their TransitHotspot interactables on the hotspots at scene start (Iwatsuki never
 // references Game). Missing Iwatsuki-side pieces are WARN lines (they are being built in parallel), the game-side wiring is CHECK lines.
@@ -28,7 +29,8 @@ namespace Game.EditorTools
         public const string ItemsJsonPath = "Assets/Game/Content/items.json";
         public const string BusTimetableJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_buses.json";
         public const string LayoutJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_layout.json";
-        public const string StationScenePath = "Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity";
+        /// <summary>The station scene that switches the taxi's station destination on (the evening one; night is built with it).</summary>
+        public static string StationScenePath { get { return GameScenes.PathOf(GameScenes.Station(RailNames.Iwatsuki, "evening")); } }
         public const int TransitMenuOrder = 37;   // above the pockets (36), below the save picker (50)
         /// <summary>Junction box radius of the no-stop zone around a junction centre (m; the stop also keeps 5 m from every lane end).</summary>
         public const float JunctionZoneRadius = 4f;
@@ -58,7 +60,7 @@ namespace Game.EditorTools
             string[] want = { "home", "cafe", "shrine", "museum", "konbini" };
             if (places != null && places.places != null) foreach (var w in want) foreach (var p in places.places) if (p != null && p.id == w) { found++; break; }
             c.Check("transit: places.json has the five taxi destinations (home, cafe, shrine, museum, konbini)", found == want.Length, found + " of " + want.Length);
-            c.Check("transit: station destination off while no station scene exists (answer 11)", taxi.stationEnabled == File.Exists(StationScenePath), taxi.stationEnabled);
+            c.Check("transit: the taxi drives to the station (its scene exists; answer 11, FR-42)", taxi.stationEnabled, StationScenePath);
 
             var items = AssetDatabase.LoadAssetAtPath<TextAsset>(ItemsJsonPath);
             bool receipt = items != null && items.text.Contains("\"" + TransitMath.ReceiptItem + "\"");
@@ -101,6 +103,9 @@ namespace Game.EditorTools
             if (sys != null && IwTrafficSystem.MaxRides < 4)
                 c.Warn("transit: IwTrafficSystem.MaxRides = " + IwTrafficSystem.MaxRides + " (two buses, a taxi and a car lift can need 4 at once; Iwatsuki side)");
 
+            int plates = BuildBusTimetables(go.transform, c.iwRuntime.GetComponentsInChildren<IwBusStop>(true), bus.busTimetable);
+            c.Check("transit: every bus-stop pole has a readable timetable (FR-48)", plates == 4, plates + " of 4");
+
             c.Log("transit: TaxiDirector (" + zones.Count + " no-stop zones, station " + (taxi.stationEnabled ? "on" : "off") + "), BusDirector, TransitAudio, destination menu");
         }
 
@@ -111,6 +116,45 @@ namespace Game.EditorTools
             a.preset = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(BikePresetPath);
             a.SetClips(n => AssetDatabase.LoadAssetAtPath<AudioClip>(TransitAudioDir + "/" + n + ".wav"));
             return a;
+        }
+
+        /// <summary>One Inspectable per pole at its timetable plate (transit_build.py bus_stop: 0.3 x 0.48 m, 1.5 m up, 9 cm in front of the pole, facing
+        /// the pavement). Trigger only, nothing drawn in the world: the plate's sheet is a switched-off copy for the inspect view. Returns how many
+        /// have a sheet with the pole's own timetable and a transcript.</summary>
+        public static int BuildBusTimetables(Transform parent, IwBusStop[] poles, TextAsset timetable)
+        {
+            var old = parent.Find("BusTimetables"); if (old != null) Object.DestroyImmediate(old.gameObject);
+            var root = new GameObject("BusTimetables").transform; root.SetParent(parent, false);
+            var tt = timetable != null ? IwBusTimetable.FromJson(timetable.text) : null;
+            int n = 0;
+            foreach (var pole in poles)
+            {
+                Material mat = null;
+                foreach (var r in pole.GetComponentsInChildren<MeshRenderer>(true)) foreach (var m in r.sharedMaterials) if (m != null && m.name.Contains("BusTimetable")) mat = m;
+                var go = new GameObject("Timetable_" + pole.name); go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(pole.transform.TransformPoint(new Vector3(0f, 1.5f, -0.0905f)), pole.transform.rotation);
+                var box = go.AddComponent<BoxCollider>(); box.isTrigger = true; box.center = new Vector3(0f, 0f, -0.03f); box.size = new Vector3(0.36f, 0.54f, 0.12f);
+                var sheet = new GameObject("Sheet"); sheet.transform.SetParent(go.transform, false); sheet.transform.localScale = new Vector3(0.3f, 0.48f, 1f);
+                sheet.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var mr = sheet.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.enabled = false;
+                var ins = go.AddComponent<Inspectable>();
+                ins.title = "時刻表  Bus timetable";
+                ins.transcript = TransitMath.PlateText(tt, pole.stopId, pole.dir, LastOfDir(poles, pole, tt));
+                if (mat != null && ins.transcript.Length > 0) n++;
+            }
+            return n;
+        }
+
+        /// <summary>The last pole of its direction (IwBusSystem's order: the latest first-run minute): a bus lets nobody on there.</summary>
+        static bool LastOfDir(IwBusStop[] poles, IwBusStop pole, IwBusTimetable tt)
+        {
+            var row = tt != null ? tt.Stop(pole.stopId) : null; if (row == null) return false;
+            foreach (var o in poles)
+            {
+                var r = o.dir == pole.dir ? tt.Stop(o.stopId) : null;
+                if (r != null && r.departures[o.dir].minutes[0] > row.departures[pole.dir].minutes[0]) return false;
+            }
+            return true;
         }
 
         /// <summary>No-stop zones of the layout: each junction zebra as a segment a-b (radius = half its width), each road-marking zebra as a

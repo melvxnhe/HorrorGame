@@ -9,7 +9,9 @@
 //   arrival   at a stop the car pulls to the kerb, hazards on; "Get out" (only while it stands); fade, the player is put down on the
 //             kerb side (then behind, then the far side; capsule check), the ride's done flag is set, autosave, the car drives on;
 //   skip      a ride finished before: hold Use 1.5 s while riding skips to the last stop in a fade (CR-7);
-//   stuck     no progress for 20 s (60 s in a queue): fade, the car is put at its next stop (CR-9).
+//   stuck     no progress for 20 s (60 s in a queue): fade, the car is put at its next stop (CR-9); only in free play, asked again every
+//             frame until then (FR-45).
+// The fades, the scripted mode, the escape rule and the put-down are the shared ones of the taxi and the bus (TransitCommon, FR-45).
 // Story hooks: Beat(rideId, beatId) and Changed(rideId, what). No story content here. No per-frame allocation.
 using System;
 using System.Collections;
@@ -66,6 +68,7 @@ namespace Game
         public CarRideContent Content { get { EnsureContent(); return content; } }
         public bool WindowOpen { get { return windowTarget > 0.5f; } }
         public bool RadioOn { get { return radioOn; } }
+        public bool Busy { get { return busy; } }
         public bool Seated { get { return passenger != null && passenger.Active; } }
 
         void Awake()
@@ -77,8 +80,8 @@ namespace Game
         }
 
         void OnDestroy() { if (Current == this) Current = null; }
-        void OnEnable() { CarPassenger.ForcedOut += OnForcedOut; }
-        void OnDisable() { CarPassenger.ForcedOut -= OnForcedOut; }
+        void OnEnable() { CarPassenger.ForcedOut += OnForcedOut; GameState.Reset += OnReset; }
+        void OnDisable() { CarPassenger.ForcedOut -= OnForcedOut; GameState.Reset -= OnReset; }
 
         void Start() { AddControls(); }
 
@@ -243,12 +246,23 @@ namespace Game
 
         void OnStuck(IwRide r)
         {
-            if (r != ride || !r.Stuck || busy) return;
+            if (r != ride || !r.Stuck) return;
             Say("stuck");
-            int next = Mathf.Clamp(r.CurrentStop, 0, r.Request.stops.Length - 1);
             // not seated yet (the car is still on its way to the pick-up): move it without a fade or a mode change (review CR-R1 #1)
-            if (!Seated) { r.SkipToStop(next); Say("unstuck"); return; }
-            StartCoroutine(SkipRoutine(next, false));
+            if (!Seated) { if (!busy) { r.SkipToStop(NextStop(r)); Say("unstuck"); } return; }
+            TryUnstick();
+        }
+
+        static int NextStop(IwRide r) { return Mathf.Clamp(r.CurrentStop, 0, r.Request.stops.Length - 1); }
+
+        /// <summary>The car with the player in it is stuck: a fade and a jump to its next stop, but only in free play (TransitCommon.EscapeAllowed:
+        /// not under the pause menu, a modal window, a scripted scene or another fade; FR-45). Update asks again until it may. True when it started.</summary>
+        public bool TryUnstick()
+        {
+            var r = ride;
+            if (r == null || !r.Stuck || busy || !Seated || !TransitCommon.EscapeAllowed(fade)) return false;
+            StartCoroutine(SkipRoutine(NextStop(r), false));
+            return true;
         }
 
         void OnEnded(IwRide r)
@@ -274,6 +288,15 @@ namespace Game
             Say("ended");
         }
 
+        /// <summary>A save was applied or a new game started: a fade that still runs stops, the ride is over (as TaxiDirector.OnReset).</summary>
+        void OnReset()
+        {
+            StopAllCoroutines(); busy = false;
+            if (fade != null) fade.Alpha = 0f;
+            TransitCommon.ForgetScripted();
+            if (ride != null) EndNow();
+        }
+
         void Unhook()
         {
             if (ride == null) return;
@@ -297,7 +320,7 @@ namespace Game
             if (fade != null) fade.Alpha = 0f;
             var r = ride;
             if (Seated) PutDown();
-            BeginScripted(false);
+            TransitCommon.BeginScripted(false);
             Unhook(); Clear();
             r.End();
             Say("ended");
@@ -347,50 +370,23 @@ namespace Game
             }
         }
 
-        IEnumerator FadeTo(float target, float seconds)
-        {
-            float a0 = fade.Alpha;
-            for (float t = 0f; t < seconds; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) { fade.Alpha = Mathf.Lerp(a0, target, t / seconds); yield return null; }
-            fade.Alpha = target;
-        }
-
-        /// <summary>Scripted mode for a fade; gives back only what it took (review CR-R1 #1: never ends someone else's Scripted mode,
-        /// e.g. the death card or the save ritual).</summary>
-        void BeginScripted(bool on)
-        {
-            var root = GameRoot.I;
-            if (root == null) return;
-            root.CarTransition = on;
-            if (on)
-            {
-                if (root.PhoneMode != PhoneState.Down) root.SetPhone(PhoneState.Down);
-                if (root.Mode == GameMode.Playing) { root.SetMode(GameMode.Scripted); tookScripted = true; }
-            }
-            else
-            {
-                if (tookScripted && root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
-                tookScripted = false;
-            }
-        }
-        bool tookScripted;
-
         IEnumerator BoardRoutine()
         {
             busy = true;
-            BeginScripted(true);
-            yield return FadeTo(1f, fadeOutSeconds);
+            TransitCommon.BeginScripted(true);
+            yield return TransitCommon.FadeTo(fade, 1f, fadeOutSeconds);
             var p = Passenger();
             Vector3 doorAt = seat != null ? seat.transform.position : transform.position;
             if (cabinAudio != null) cabinAudio.Shot(CarSound.DoorOpen, doorAt);
             door = 1f; PoseCabin();
-            yield return WaitUnscaled(holdSeconds * 0.5f);
+            yield return TransitCommon.WaitUnscaled(holdSeconds * 0.5f);
             bool ok = ride != null && p != null && p.Board(ride, seat);
             if (cabinAudio != null) cabinAudio.Shot(CarSound.DoorClose, doorAt);
             door = 0f; PoseCabin();
-            yield return WaitUnscaled(holdSeconds * 0.5f);
+            yield return TransitCommon.WaitUnscaled(holdSeconds * 0.5f);
             if (ok) { phase = CarRidePhase.Buckling; if (cabinAudio != null) cabinAudio.Begin(ride, this); }
-            BeginScripted(false);
-            yield return FadeTo(0f, fadeInSeconds);
+            TransitCommon.BeginScripted(false);
+            yield return TransitCommon.FadeTo(fade, 0f, fadeInSeconds);
             busy = false;
             Say(ok ? "boarded" : "failed");
         }
@@ -399,23 +395,23 @@ namespace Game
         {
             busy = true;
             if (ride != null) ride.Hold();
-            BeginScripted(true);
-            yield return FadeTo(1f, fadeOutSeconds);
+            TransitCommon.BeginScripted(true);
+            yield return TransitCommon.FadeTo(fade, 1f, fadeOutSeconds);
             Vector3 doorAt = seat != null ? seat.transform.position : transform.position;
             if (cabinAudio != null) cabinAudio.Shot(CarSound.BeltRelease, doorAt);
             if (cabinAudio != null) cabinAudio.Shot(CarSound.DoorOpen, doorAt);
             door = 1f; PoseCabin();
-            yield return WaitUnscaled(holdSeconds * 0.5f);
+            yield return TransitCommon.WaitUnscaled(holdSeconds * 0.5f);
             PutDown();
             if (cabinAudio != null) { cabinAudio.Stop(); cabinAudio.Shot(CarSound.DoorClose, doorAt); }
             door = 0f; PoseCabin();
-            yield return WaitUnscaled(holdSeconds * 0.5f);
+            yield return TransitCommon.WaitUnscaled(holdSeconds * 0.5f);
             var r = ride; var d = def;
             if (d != null && d.id != "dev_here") GameState.SetFlag(DoneFlag(d.id), 1);
             Unhook(); Clear();
-            BeginScripted(false);
+            TransitCommon.BeginScripted(false);
             if (r != null) { r.Release(); r.End(); }
-            yield return FadeTo(0f, fadeInSeconds);
+            yield return TransitCommon.FadeTo(fade, 0f, fadeInSeconds);
             busy = false;
             def = d; Say("alighted");
             var saves = GameRoot.I != null ? GameRoot.I.Saves as SaveSystem : null;
@@ -426,17 +422,15 @@ namespace Game
         {
             if (ride == null) yield break;
             busy = true;
-            BeginScripted(true);
-            yield return FadeTo(1f, fadeOutSeconds);
+            TransitCommon.BeginScripted(true);
+            yield return TransitCommon.FadeTo(fade, 1f, fadeOutSeconds);
             if (ride != null) ride.SkipToStop(stop);
-            yield return WaitUnscaled(holdSeconds);
-            BeginScripted(false);
-            yield return FadeTo(0f, fadeInSeconds);
+            yield return TransitCommon.WaitUnscaled(holdSeconds);
+            TransitCommon.BeginScripted(false);
+            yield return TransitCommon.FadeTo(fade, 0f, fadeInSeconds);
             busy = false;
             Say(byPlayer ? "skipped" : "unstuck");
         }
-
-        static IEnumerator WaitUnscaled(float s) { for (float t = 0f; t < s; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null; }
 
         /// <summary>Puts the seated player down at the best free exit: seat side, behind, far side, in front (capsule check, ground ray).</summary>
         void PutDown()
@@ -444,48 +438,12 @@ namespace Game
             var p = Passenger();
             if (p == null || !p.Active) return;
             var car = ride != null && ride.Rig != null ? ride.Rig.transform : null;
-            Vector3 feet = p.player.transform.position; float yaw = p.player.Yaw;
-            if (car != null && seat != null)
-            {
-                int n = CarMath.ExitCandidates(seat.exitLocal, ride.Rig.length, exits);
-                bool found = false;
-                for (int i = 0; i < n && !found; i++)
-                {
-                    var w = car.TransformPoint(exits[i]);
-                    var g = Ground(w);
-                    if (Free(g, car, p.transform)) { feet = g; found = true; }
-                }
-                if (!found) feet = Ground(car.TransformPoint(exits[0]));
-                yaw = car.eulerAngles.y;
-            }
-            p.Alight(feet, yaw);
+            if (car == null || seat == null) { p.Alight(p.player.transform.position, p.player.Yaw); return; }
+            int n = CarMath.ExitCandidates(seat.exitLocal, ride.Rig.length, exitsLocal);
+            for (int i = 0; i < n; i++) exitsWorld[i] = car.TransformPoint(exitsLocal[i]);
+            TransitCommon.PutDown(p, exitsWorld, n, car, car.eulerAngles.y);
         }
-        readonly Vector3[] exits = new Vector3[4];
-        static readonly Collider[] overlap = new Collider[16];
-        static readonly RaycastHit[] downHits = new RaycastHit[8];
-
-        static Vector3 Ground(Vector3 w)
-        {
-            int veh = LayerMask.NameToLayer("Vehicle");
-            int mask = ~((1 << 2) | (veh >= 0 ? 1 << veh : 0));
-            int n = Physics.RaycastNonAlloc(w + Vector3.up * 1.5f, Vector3.down, downHits, 4f, mask, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue; Vector3 at = w;
-            for (int i = 0; i < n; i++) if (downHits[i].distance < best) { best = downHits[i].distance; at = downHits[i].point; }
-            return at;
-        }
-
-        static bool Free(Vector3 feet, Transform car, Transform self)
-        {
-            const float r = 0.3f;
-            int n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (r + 0.05f), feet + Vector3.up * (1.8f - r), r, overlap, ~(1 << 2), QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-            {
-                var c = overlap[i];
-                if (c.transform.IsChildOf(car) || c.transform.IsChildOf(self)) continue;
-                return false;
-            }
-            return true;
-        }
+        readonly Vector3[] exitsLocal = new Vector3[4], exitsWorld = new Vector3[4];
 
         // ================================================================== frame
 
@@ -493,6 +451,7 @@ namespace Game
         {
             if (ride == null) return;
             float dt = Time.deltaTime;
+            if (ride.Stuck && !busy) TryUnstick();                                 // it could not start before (a menu, a fade): now it may (FR-45)
             // a car held at the pick-up blocks its lane: after pickupTimeout s without the player it drives off (review CR-R1 #3)
             if (phase == CarRidePhase.WaitingAtPickup && !busy)
             {

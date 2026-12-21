@@ -733,9 +733,9 @@ namespace Iwatsuki
             return len;
         }
 
-        /// <summary>Spawns a vehicle out of view (RideSpawnMin..RideSpawnMax m from the camera, about RideApproach route metres before
-        /// the first stop) and pins it to a route through the request's stops. Null: no free ride slot, a stop off the graph, no way to
-        /// the stops, or no free place to spawn.</summary>
+        /// <summary>Spawns a vehicle out of view (req.spawnMin, else RideSpawnMin, .. RideSpawnMax m from the camera, about RideApproach route
+        /// metres before the first stop; a strict request looks every 5 m, FR-41) and pins it to a route through the request's stops. Null: no
+        /// free ride slot, a stop off the graph, no way to the stops, or no free place to spawn.</summary>
         public IwRide RequestRide(IwRideRequest req)
         {
             if (Sim == null || req == null || req.stops == null || req.stops.Length == 0) return null;
@@ -744,22 +744,27 @@ namespace Iwatsuki
             if (!SnapStops(req)) return null;
             int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
             Vector3 near = req.hasSpawnNear ? req.spawnNear : viewPos;
-            float dMin = Mathf.Max(RideSpawnMin, req.spawnMin);
+            float dMin = req.spawnMin > 0f ? req.spawnMin : RideSpawnMin, step = req.strictSpawn ? 5f : 20f;
             for (int pass = 0; pass < (req.strictSpawn ? 1 : 2) && bestSeg < 0; pass++)
                 for (int k = 0; k < graph.SegCount; k++)
                 {
                     var g = graph.segs[k];
                     if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadRideStart(k, req.type, req.ownerRemoves)) continue;
-                    for (float s = 4f; s < g.length - 4f; s += 20f)
+                    float planM = 0f, planS = -1f;               // one plan per lane: from any s on it the way is the same, only longer or shorter
+                    for (float s = 4f; s < g.length - 4f; s += step)
                     {
                         int h = 0; Vector3 pos, dir;
                         graph.Eval(k, s, ref h, out pos, out dir);
                         float d = Flat(pos - viewPos);
                         if (pass == 0 && (d < dMin || d > RideSpawnMax || Visible(pos, 4f))) continue;
                         if (!Sim.PlaceFree(k, s, 12f)) continue;
-                        float m;
-                        int ln = planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out m);
-                        if (ln == 0 || m < 30f) continue;
+                        if (planS < 0f || k == stopSeg[0])
+                        {
+                            if (planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out planM) == 0) { if (k == stopSeg[0]) continue; break; }
+                            planS = s;
+                        }
+                        float m = planM - (s - planS);
+                        if (m < 30f) continue;
                         float score = Mathf.Abs(m - RideApproach) + (req.hasSpawnNear ? Flat(pos - near) * 0.5f : 0f) + (pass == 1 ? -d : 0f);
                         if (score < bestScore) { bestScore = score; bestSeg = k; bestS = s; }
                     }

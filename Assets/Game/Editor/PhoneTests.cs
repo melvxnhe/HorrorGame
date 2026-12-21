@@ -68,6 +68,7 @@ namespace Game.EditorTools
             CheckMessenger(msgs);
             CheckTownLife(feed);
             CheckShareApp();
+            CheckMapTaxi();
             return Finish();
         }
 
@@ -465,5 +466,85 @@ namespace Game.EditorTools
             set.Invoke(pc, new object[] { old });
         }
         // ---- end FR C
+
+        // ---- FR D
+        // the map's taxi button and the green pin (Design/FullReview 05-4, 05-V1; FR-41, FR-42): the real places and walk graph, the phone as
+        // PhoneUiBuilder makes it, a TaxiDirector whose phase is set by hand (the taxi itself: TransitGameTests)
+        static void CheckMapTaxi()
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            var oldData = GameState.Data;
+            GameObject phoneGo = null, taxiGo = null, camGo = null;
+            var cur = typeof(TaxiDirector).GetProperty("Current", Any); var oldTaxi = TaxiDirector.Current;
+            try
+            {
+                GameState.Adopt(new SaveData());
+                TextAsset Load(string n) { return AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PhoneContentDir + "/" + n); }
+                var places = PhoneContent.Parse<PlacesFile>(Load("places.json"));
+                camGo = new GameObject("MapTaxiCamera") { tag = "MainCamera" }; camGo.AddComponent<Camera>();
+                camGo.transform.position = new Vector3(278f, 1.6f, -2f);                    // the last bus lets the player out near here
+                phoneGo = new GameObject("MapTaxiPhone");
+                var pc = phoneGo.AddComponent<PhoneController>();
+                PhoneUiBuilder.Build(pc);
+                typeof(PhoneController).GetProperty("Graph", Any).SetValue(pc, new WalkGraph(PhoneContent.Parse<WalkGraphFile>(Load("walkgraph.json"))));
+                typeof(PhoneController).GetProperty("Places", Any).SetValue(pc, places);
+                var map = pc.FindApp("map") as MapApp;
+                taxiGo = new GameObject("MapTaxiDirector");
+                var taxi = taxiGo.AddComponent<TaxiDirector>();
+                taxi.SetPlacesForTests(places); taxi.EnsureInit();
+                void Set(string field, object v) { typeof(TaxiDirector).GetField(field, Any).SetValue(taxi, v); }
+                if (map == null || map.taxiButton == null) { Check("map taxi: the map app has its button", false, map != null); return; }
+                map.Init(pc);
+                var b = map.taxiButton;
+                bool Offered() { map.Tick(0.02f, true); return b.gameObject.activeSelf; }
+
+                map.SetDestinationPoint(new Vector2(143f, -30f), "Somewhere"); bool point = Offered();
+                map.SetDestination("bell"); bool bell = Offered();
+                map.SetDestination(null); bool none = Offered();
+                map.SetDestination("bus_museum"); bool busStop = Offered();
+                map.SetDestination("station"); taxi.stationEnabled = false; bool noStation = Offered(); taxi.stationEnabled = true; bool station = Offered();
+                map.SetDestination("home"); bool home = Offered();
+                Check("map taxi: the button is there for a place taxis drive to, the station by its switch, and not for a bare point, the bell, a bus stop (its strip) or nothing",
+                      home && station && !noStation && !point && !bell && !none && !busStop && map.taxiText.text == MapApp.TaxiCall && b.interactable,
+                      "home " + home + ", station " + station + "/" + noStation + ", point " + point + ", bell " + bell + ", none " + none + ", bus " + busStop + ", \"" + map.taxiText.text + "\"");
+
+                // on its way: the wait in minutes, then no number, and a press calls it off (not the second half of a double press)
+                Set("phase", TaxiPhase.Called); Set("called", true); Set("callWait", 1.6f); Set("callElapsed", 0f);
+                map.Tick(0.02f, true); string two = map.taxiText.text;
+                Set("callElapsed", 0.9f); map.Tick(0.02f, true); string one = map.taxiText.text;
+                map.SetDestination(null); bool stays = Offered() && b.interactable;          // the taxi can be called off without a destination
+                Set("phase", TaxiPhase.Approaching); map.Tick(0.02f, true); string coming = map.taxiText.text;
+                Set("phase", TaxiPhase.Called);
+                var calledAt = typeof(MapApp).GetField("taxiCalledAt", Any);
+                calledAt.SetValue(map, Time.unscaledTime); string twice = map.CallTaxi(); bool kept = taxi.Phase == TaxiPhase.Called;
+                calledAt.SetValue(map, Time.unscaledTime - 5f); string off = map.CallTaxi();
+                Check("map taxi: \"Taxi in 2 min\", \"in 1 min\", \"coming\", each with Cancel; a press calls it off, a double press does not",
+                      two == "Taxi in 2 min · Cancel" && one == "Taxi in 1 min · Cancel" && coming == MapApp.TaxiComing && stays && twice != null && kept && off == null && taxi.Phase == TaxiPhase.Idle,
+                      two + " / " + one + " / " + coming + ", stays " + stays + ", twice " + twice + ", off " + (off ?? "ok") + ", " + taxi.Phase);
+                bool fits = map.taxiText.GetPreferredValues(two).x <= 196f && map.taxiText.GetPreferredValues(MapApp.TaxiComing).x <= 196f;
+                Check("map taxi: both lines fit the wider button (212 less its margins)", fits, map.taxiText.GetPreferredValues(two).x.ToString("0"));
+
+                // where it stops: green pin and route from the moment it is sent until the player sits in it, also with the phone in hand
+                var stop = new Vector3(286f, 0f, -4f);
+                map.Tick(0.02f, false); bool before = map.TaxiPinShown;
+                Set("ride", new Iwatsuki.IwRide()); Set("pickupPoint", stop); Set("phase", TaxiPhase.Approaching);
+                map.Tick(0.02f, false); bool shown = map.TaxiPinShown; int corners = map.TaxiPath.Count;
+                Set("phase", TaxiPhase.AtPickup); map.Tick(0.02f, true); bool here = map.TaxiPinShown && map.taxiText.text == MapApp.TaxiHere && !b.interactable;
+                Set("phase", TaxiPhase.Choosing); map.Tick(0.02f, true); bool after = map.TaxiPinShown || b.gameObject.activeSelf;
+                Set("phase", TaxiPhase.Approaching); map.Tick(0.02f, false); bool again = map.TaxiPinShown;
+                Set("ride", null); Set("phase", TaxiPhase.Idle); map.Tick(0.02f, false); bool gone = !map.TaxiPinShown;
+                Check("map taxi: a green pin and a walking route to the taxi's stop while it comes and waits, gone once the player sits in it or it is off",
+                      !before && shown && corners >= 2 && here && !after && again && gone, before + " " + shown + " " + corners + " corners, here " + here + ", after " + after + ", again " + again + ", gone " + gone);
+            }
+            catch (Exception e) { Check("map taxi: no exception", false, e.ToString()); }
+            finally
+            {
+                cur.GetSetMethod(true).Invoke(null, new object[] { oldTaxi });
+                if (taxiGo != null) UnityEngine.Object.DestroyImmediate(taxiGo);
+                if (phoneGo != null) UnityEngine.Object.DestroyImmediate(phoneGo);
+                if (camGo != null) UnityEngine.Object.DestroyImmediate(camGo);
+                GameState.Adopt(oldData);
+            }
+        }
     }
 }

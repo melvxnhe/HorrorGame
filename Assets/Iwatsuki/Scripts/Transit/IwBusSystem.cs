@@ -6,6 +6,9 @@
 //              direction are the IwBusStop poles of that dir, in timetable order (dir 0: 岩槻人形博物館 then 本町三丁目, dir 1 the reverse).
 //              A run starts leadSeconds before its first pole minute (a refused start is tried again once a second, review R1 #8); a run that cannot reach its first pole by then is skipped (the bus has
 //              gone by: a save loaded at 9:56:50 sees no 9:57 bus), and no run starts after the last bus. At most one bus per direction.
+//              Someone waiting near the first pole (waitRange) sees or stands near all of the 77 m of road the bus can start on there. Then the
+//              run is tried for from waitLeadSeconds on (the bus stands early, as a bus ahead of its time does), from leadSeconds on also
+//              nearer than spawnMin (out of view), and in the last seconds in view at the far end of the road (FR-46).
 //   Ride       IwTrafficSystem.RequestRide (type Bus, the pooled Veh_Bus body, spawned out of view at least spawnMin m from the camera about
 //              RideApproach route metres before the first pole): a kerb stop that holds at every core pole (stop point = IwBusStop.stopPoint
 //              minus half a bus, the front at the plate), then a plain end stop at the far end of the longest bus route past the last pole
@@ -69,10 +72,15 @@ namespace Iwatsuki
         public AudioMixerGroup group;
         public FtfAudioSourcePreset preset;
         public AudioClip airBrake, kneelClip, doorOpen, doorClose, doorChime, stopChime, pullAway, idleLoop, indicator;
-        public float fxGain = 1f, idleGain = 0.8f;
+        [Tooltip("Gain of the brake, kneel, door and pull-away one-shots / of the door chime (its clip is 8 dB louder; FR-47).")] public float fxGain = 0.5f, chimeGain = 0.35f;
+        public float idleGain = 0.8f;
         [Header("Timing")]
         [Tooltip("A run starts this long before its first pole minute: the bus needs about 15-30 s to its first pole (RideApproach route metres), so it arrives within 30 s of the minute and holds until it (dwell >= minDwell).")] public float leadSeconds = 45f;
         [Tooltip("A run is skipped when less than this is left to its first pole minute.")] public float lateSeconds = 15f;
+        [Tooltip("The view (the player) this near a direction's first pole counts as waiting there (m).")] public float waitRange = 100f;
+        [Tooltip("With someone waiting there a run is tried for from this long before its first pole minute.")] public float waitLeadSeconds = 150f;
+        [Tooltip("... from leadSeconds on it may start this near, out of view (from the museum's front no start place is farther than 35 m).")] public float waitSpawnMin = 30f;
+        [Tooltip("... and in the last seconds before lateSeconds it may appear in view, at least lastChanceMin m away.")] public float lastChanceSeconds = 10f, lastChanceMin = 55f;
         public float minDwell = 20f, kneelSeconds = 1.2f, frontDoorSeconds = 1.4f, midDoorSeconds = 2.0f;
         [Tooltip("Spawn at least this far from the camera (BUILD_PROMPT answer 7: more than 60 m).")] public float spawnMin = 60f;
         public float leaveMetres = 60f, removeDistance = 60f, maxLeaveRoute = 400f;
@@ -339,15 +347,26 @@ namespace Iwatsuki
                 var m = coreRows[d][0].departures[d].minutes;
                 while (nextRun[d] < runCount[d] && mod > m[nextRun[d]] - lateSeconds / 60f) nextRun[d]++;   // too late for its first pole
                 if (nextRun[d] >= runCount[d]) continue;                                                     // after the last bus
-                if (mod < m[nextRun[d]] - leadSeconds / 60f || startRetry[d] > 0f) continue;
-                if (StartRun(d, nextRun[d])) nextRun[d]++;
+                float left = (m[nextRun[d]] - mod) * 60f;                                                    // seconds to its first pole minute
+                bool waited = Waited(core[d][0]);
+                if (left > (waited ? Mathf.Max(leadSeconds, waitLeadSeconds) : leadSeconds) || startRetry[d] > 0f) continue;
+                if (StartRun(d, nextRun[d], waited ? left : float.MaxValue)) nextRun[d]++;
                 else startRetry[d] = StartRetrySeconds;                                                      // a full graph scan: once a second at most
             }
         }
 
+        /// <summary>Is the view (the player) near this pole?</summary>
+        bool Waited(IwBusStop p)
+        {
+            var d = p.transform.position - traffic.ViewPos; d.y = 0f;
+            return d.sqrMagnitude < waitRange * waitRange;
+        }
+
         bool DirActive(int d) { for (int i = 0; i < MaxBuses; i++) if (buses[i].active && buses[i].Dir == d) return true; return false; }
 
-        bool StartRun(int dir, int run)
+        /// <summary>Starts run `run` of `dir`. waitLeft: seconds to its first pole minute when someone waits there (FR-46): near it a closer start
+        /// place will do, at the very end one in view, the farthest there is, lastChanceMin m away at least. False: refused, try again.</summary>
+        bool StartRun(int dir, int run, float waitLeft = float.MaxValue)
         {
             if (traffic == null || traffic.Sim == null || coreCount[dir] == 0) return false;
             Bus b = null;
@@ -363,10 +382,21 @@ namespace Iwatsuki
                 req.stops[i] = new IwRideStopDef { point = Centre(p), kerb = true, hold = true, dwell = 0f, id = p.stopId };
             }
             if (leaveOk[dir]) req.stops[n] = new IwRideStopDef { point = leavePoint[dir], kerb = false, hold = false, dwell = 0f, id = "leave" };   // a real end stop, not an exit mark: since the car core's CR-R1 #4 an exit mark after the last pole made the bus wait there for good
-            req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = spawnMin; req.cabinListener = false;
+            req.type = IwTrafficSim.VType.Bus; req.bodyPrefab = null; req.hasSpawnNear = false; req.spawnMin = waitLeft <= leadSeconds ? Mathf.Min(spawnMin, waitSpawnMin) : spawnMin; req.cabinListener = false;
             req.ownerRemoves = true;   // removed by Remove after the last pole: may start on the eastbound car-trap corridor (TL-31)
             req.strictSpawn = true;    // answer 7: it appears out of view, more than spawnMin away; no place now = tried again (review R1 #9)
             var ride = traffic.RequestRide(req);
+            if (ride == null && waitLeft <= lateSeconds + lastChanceSeconds)
+            {
+                req.strictSpawn = false;
+                ride = traffic.RequestRide(req);
+                req.strictSpawn = true;
+                if (ride != null)
+                {
+                    var off = ride.Veh.pos - traffic.ViewPos; off.y = 0f;
+                    if (off.sqrMagnitude < lastChanceMin * lastChanceMin) { traffic.Release(ride.Veh); ride = null; }     // too near to appear there
+                }
+            }
             if (ride == null) return false;
             b.Ride = ride; b.vrig = ride.Rig; b.Rig = ride.Rig != null ? ride.Rig.bus : null;
             b.Dir = dir; b.RunIndex = run; b.poleCount = n; b.poleIdx = 0;
@@ -436,7 +466,7 @@ namespace Iwatsuki
                 case PhKneel:
                     b.stood += dt;
                     b.kneel = Mathf.Min(1f, b.phaseT / kneelSeconds);
-                    if (b.kneel >= 1f) { Enter(b, PhOpen); Play(b, doorOpen); Play(b, doorChime); }
+                    if (b.kneel >= 1f) { Enter(b, PhOpen); Play(b, doorOpen); Play(b, doorChime, chimeGain); }
                     break;
                 case PhOpen:
                     b.stood += dt;
@@ -463,7 +493,7 @@ namespace Iwatsuki
                         Enter(b, PhClose);
                         var p = b.AtPole;
                         b.DoorsOpen = false; b.AtPole = null;          // AtPole: standing there with the doors open (contract)
-                        Play(b, doorChime); Play(b, doorClose);
+                        Play(b, doorChime, chimeGain); Play(b, doorClose);
                         RaiseDeparting(b, p);
                         if (b.phase == PhClose && b.holdDoors) Enter(b, PhOpen);       // a handler held the doors at once
                     }
@@ -527,13 +557,15 @@ namespace Iwatsuki
             if (idle != null && idle[i] != null) { idle[i].Stop(); idle[i].volume = 0f; idleLevel[i] = 0f; }
         }
 
-        void Play(Bus b, AudioClip c)
+        void Play(Bus b, AudioClip c) { Play(b, c, fxGain); }
+
+        void Play(Bus b, AudioClip c, float gain)
         {
             if (c == null || fx == null) return;
             var s = fx[b.slot]; if (s == null) return;
             var f = b.Ride != null ? b.Ride.Veh : null;
             if (f != null) s.transform.position = f.pos + Vector3.up * 1.2f;
-            s.PlayOneShot(c, fxGain);
+            s.PlayOneShot(c, gain);
         }
 
         void Sound(Bus b, IwTrafficSim.Veh f, float dt)

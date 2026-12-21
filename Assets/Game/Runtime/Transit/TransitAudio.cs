@@ -6,9 +6,10 @@
 //               load), the AC fan; the indicator relay on every blink edge of the taxi's indicators;
 //   one-shots   door motor and door close, meter start / meter step beep / pay beep, belt click (taxi); IC reader beep, fare-box coins,
 //               stop chime (bus), each from a 3D source moved to the part.
-// The bus's own loops, brakes, kneel, doors and door chime are played by IwBusSystem on the bus (Iwatsuki side). All sources on
-// Foley > Props (S§2.1), made once in Awake; no allocation per frame. Levels are dB on the clips, first values from arithmetic (cabin
-// bed about R_E - 4 LU like the car cabin, CR-8), calibrated by the transit render (AUDIO_LOG row).
+// The bus's own loops, brakes, kneel, doors and door chime are played by IwBusSystem on the bus (Iwatsuki side). One-shots on Foley > Props,
+// loops on Ambience > Positional, which the PreScare and Death snapshots silence (S§2.1, S§2.2; FR-49). Sources are made once in Awake, no
+// allocation per frame; loops start and stop over about 70 ms (Run). Levels are dB on the clips, first values from arithmetic (cabin bed
+// about R_E - 4 LU like the car cabin, CR-8; door, relay and fan raised to be heard next to it, FR-47), calibrated by the transit render.
 using Iwatsuki;
 using UnityEngine;
 
@@ -21,7 +22,9 @@ namespace Game
     {
         [Header("Wiring (filled by GameAssembler.Transit)")]
         public FtfAudioSourcePreset preset;
-        [Tooltip("Mixer group name (S§2.1: Foley > Props).")] public string group = "Props";
+        [Tooltip("Mixer group name of the one-shots (S§2.1: Foley > Props).")] public string group = "Props";
+        /// <summary>Mixer group of every loop of a ride (taxi and car cabin): silent under a scare or the death stack (S§2.2, FR-49).</summary>
+        public const string LoopGroup = "Positional";
 
         [Header("Clips (Assets/Iwatsuki/Audio/Transit, Tools/transit_audio/)")]
         public AudioClip taxiIdle, taxiDrive, taxiEngine, taxiAc, taxiIndicator;
@@ -29,8 +32,8 @@ namespace Game
         public AudioClip busIcBeep, busCoins, busStopChime;
 
         [Header("Levels (dB on the clip; first values, render-calibrated later)")]
-        public float idleDb = -10f, driveDb = -10f, engineDb = -12f, acDb = -24f, indicatorDb = -16f;
-        public float doorMotorDb = -8f, doorCloseDb = -6f, meterDb = -14f, payDb = -12f, beltDb = -10f, icDb = -10f, coinsDb = -8f, chimeDb = -10f;
+        public float idleDb = -10f, driveDb = -10f, engineDb = -12f, acDb = -14f, indicatorDb = -8f;
+        public float doorMotorDb = -8f, doorCloseDb = 0f, meterDb = -14f, payDb = -12f, beltDb = -10f, icDb = -10f, coinsDb = -8f, chimeDb = -10f;
         [Header("Taxi cabin (m/s of the taxi)")]
         public float driveFrom = 0.5f, driveFull = 6f, engineFrom = 8f, engineFull = 12f;
 
@@ -66,8 +69,8 @@ namespace Game
         void Awake()
         {
             var root = FtfAudioRoot.Current;
-            var g = root != null ? root.Group(group) : null;
-            sIdle = Loop("TaxiIdle", taxiIdle, g); sDrive = Loop("TaxiDrive", taxiDrive, g); sEngine = Loop("TaxiEngine", taxiEngine, g); sAc = Loop("TaxiAc", taxiAc, g);
+            var g = root != null ? root.Group(group) : null; var lg = root != null ? root.Group(LoopGroup) : null;
+            sIdle = Loop("TaxiIdle", taxiIdle, lg); sDrive = Loop("TaxiDrive", taxiDrive, lg); sEngine = Loop("TaxiEngine", taxiEngine, lg); sAc = Loop("TaxiAc", taxiAc, lg);
             sShot = Make("OneShot", g, 1f); sShot.loop = false;
             sTick = Make("Tick", g, 0f); sTick.loop = false;
         }
@@ -90,23 +93,29 @@ namespace Game
             return s;
         }
 
-        static void Run(AudioSource s, float vol, float pitch)
+        /// <summary>One frame of a loop: its volume goes to vol at LoopFade per second, so it neither starts nor stops with a click; it starts
+        /// at 0 and stops only once it is silent (11-11). Nothing in a frame without time: under the pause menu a source says it does not play.
+        /// Also the car cabin's.</summary>
+        public static void Run(AudioSource s, float vol, float pitch, float dt)
         {
-            if (s == null || s.clip == null) return;
-            s.volume = vol; s.pitch = pitch;
-            if (vol > 1e-4f) { if (!s.isPlaying) { s.time = Random.value * Mathf.Max(0f, s.clip.length - 0.1f); s.Play(); } }
-            else if (s.isPlaying) s.Stop();
+            if (dt <= 0f || s == null || s.clip == null) return;
+            bool on = vol > 1e-4f;
+            if (!s.isPlaying)
+            {
+                if (!on) { s.volume = 0f; return; }
+                s.volume = 0f; s.time = Random.value * Mathf.Max(0f, s.clip.length - 0.1f); s.Play();
+            }
+            s.volume = Mathf.MoveTowards(s.volume, on ? vol : 0f, LoopFade * dt);
+            if (on) s.pitch = pitch;
+            else if (s.volume <= 0f) s.Stop();
         }
+        public const float LoopFade = 14f;
 
         /// <summary>The player sat down in taxi ride r (or the ride was re-pinned): the cabin beds follow it.</summary>
         public void BeginTaxi(IwRide r) { ride = r; lastInd = r != null && r.Rig != null ? r.Rig.indState : 0; }
 
-        /// <summary>Out of the taxi: every loop stops.</summary>
-        public void StopTaxi()
-        {
-            ride = null;
-            Run(sIdle, 0f, 1f); Run(sDrive, 0f, 1f); Run(sEngine, 0f, 1f); Run(sAc, 0f, 1f);
-        }
+        /// <summary>Out of the taxi: every loop fades out (Update).</summary>
+        public void StopTaxi() { ride = null; }
 
         public bool CabinPlaying { get { return ride != null; } }
 
@@ -163,19 +172,24 @@ namespace Game
 
         void Update()
         {
-            if (ride == null) return;
-            var f = ride.Veh;
-            if (f == null || !f.active) { StopTaxi(); return; }
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            var f = ride != null ? ride.Veh : null;
+            if (f == null || !f.active)
+            {
+                ride = null;
+                Run(sIdle, 0f, 1f, dt); Run(sDrive, 0f, 1f, dt); Run(sEngine, 0f, 1f, dt); Run(sAc, 0f, 1f, dt);
+                return;
+            }
             float v = f.v;
             smoothA = Mathf.MoveTowards(smoothA, Mathf.Clamp(f.a, -3f, 2f), 6f * Time.deltaTime);
             float load = Mathf.Clamp01(smoothA / 1.2f);
             float wDrive = Mathf.Clamp01((v - driveFrom) / Mathf.Max(0.1f, driveFull - driveFrom));
             float wIdle = 1f - wDrive;
             float wEngine = Mathf.Max(Mathf.Clamp01((v - engineFrom) / Mathf.Max(0.1f, engineFull - engineFrom)), v > 3f ? load * 0.6f : 0f);
-            Run(sIdle, Db(idleDb) * wIdle, 1f);
-            Run(sDrive, Db(driveDb) * wDrive, 0.85f + 0.3f * Mathf.Clamp01(v / 14f));
-            Run(sEngine, Db(engineDb) * wEngine, 0.9f + 0.25f * Mathf.Clamp01(v / 14f) + 0.04f * load);
-            Run(sAc, Db(acDb), 1f);
+            Run(sIdle, Db(idleDb) * wIdle, 1f, dt);
+            Run(sDrive, Db(driveDb) * wDrive, 0.85f + 0.3f * Mathf.Clamp01(v / 14f), dt);
+            Run(sEngine, Db(engineDb) * wEngine, 0.9f + 0.25f * Mathf.Clamp01(v / 14f) + 0.04f * load, dt);
+            Run(sAc, Db(acDb), 1f, dt);
             int ind = ride.Rig != null ? ride.Rig.indState : 0;
             if (ind != lastInd && taxiIndicator != null) sTick.PlayOneShot(taxiIndicator, Db(indicatorDb));
             lastInd = ind;

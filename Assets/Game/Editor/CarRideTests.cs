@@ -220,6 +220,7 @@ namespace Game.EditorTools
                 dirGo = new GameObject("Car");
                 var dir = dirGo.AddComponent<CarRideDirector>();
                 SetStatic(typeof(CarRideDirector), "Current", dir);
+                typeof(CarRideDirector).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(dir, null);   // edit mode runs none: the fade
 
                 int h = 0; Vector3 pp, pd, p1, p2;
                 g.Eval(k0, 0.4f * g.segs[k0].length, ref h, out pp, out pd); h = 0;
@@ -321,6 +322,21 @@ namespace Game.EditorTools
                 for (t = 0f; t < 10f && !said.Contains("departed"); t += Dt) sys.StepForTests(Dt);
                 Check("lift: released, the car leaves the pick-up (departed, phase Riding)", said.Contains("departed") && dir.Phase == CarRidePhase.Riding && !ride.AtStop, dir.Phase);
                 Check("lift: while riding the doors cannot be used", !dir.Allows(inside) && !dir.Allows(door) && !dir.Allows(belt), "ok");
+                // FR-45: the stuck car's fade starts only in free play, and is asked for again until then (a menu open when it got stuck)
+                {
+                    var set = typeof(IwRide).GetProperty("Stuck").GetSetMethod(true);
+                    set.Invoke(ride, new object[] { true });
+                    rig.game.SetMode(GameMode.Paused); bool pausedNo = !dir.TryUnstick() && !dir.Busy && !rig.game.CarTransition;
+                    rig.game.SetMode(GameMode.Scripted); bool scriptedNo = !dir.TryUnstick() && rig.game.Mode == GameMode.Scripted;
+                    rig.game.SetMode(GameMode.Playing); bool started = dir.TryUnstick() && dir.Busy && rig.game.CarTransition && rig.game.Mode == GameMode.Scripted;
+                    dir.StopAllCoroutines();                                       // edit mode runs no coroutine past its first yield
+                    typeof(CarRideDirector).GetField("busy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(dir, false);
+                    TransitCommon.BeginScripted(false);
+                    var fd = dirGo.GetComponent<FtfScreenFade>(); if (fd != null) fd.Alpha = 0f;
+                    set.Invoke(ride, new object[] { false });
+                    Check("lift: a stuck car with the player in it: nothing under the pause menu or in someone else's scripted scene, the fade starts in free play and gives the mode back (05-10, FR-45)",
+                          pausedNo && scriptedNo && started && rig.game.Mode == GameMode.Playing && !rig.game.CarTransition && pas.Active, "paused " + pausedNo + ", scripted " + scriptedNo + ", started " + started + ", " + rig.game.Mode);
+                }
                 for (t = 0f; t < 300f && !said.Contains("stop:mid"); t += Dt) sys.StepForTests(Dt);
                 Check("lift: the car stops at the stop on the way (stop:mid, phase AtStop) and \"Get out\" can be used", said.Contains("stop:mid") && dir.Phase == CarRidePhase.AtStop && dir.Allows(inside),
                       "after " + t.ToString("0.0") + " s: " + dir.Phase);
@@ -353,6 +369,19 @@ namespace Game.EditorTools
                       "flag " + GameState.Flag(CarRideDirector.DoneFlag(def.id)) + ", state " + ride.State + ", pinned " + veh.pinned + ", phase " + dir.Phase);
                 string seq = string.Join(",", said.ToArray());
                 Check("lift: ride state changes in order: requested, at_pickup, departed, stop:mid, stop:drop", InOrder(said, "requested", "at_pickup", "departed", "stop:mid", "stop:drop") && !said.Contains("failed"), seq);
+
+                // FR-45: a save applied while the player sits in the car: out, director idle, nothing scripted left over
+                IwTrafficTests.ClearTraffic(sys);                                  // the body of the first ride back in its pool
+                string again = dir.StartRide(def); bool sat = false;
+                if (again == null)
+                {
+                    for (t = 0f; t < 180f && dir.Phase != CarRidePhase.WaitingAtPickup; t += Dt) sys.StepForTests(Dt);
+                    sat = dir.BoardNowForTests();
+                    TransitCommon.BeginScripted(true);                             // in the middle of a fade
+                    typeof(CarRideDirector).GetMethod("OnReset", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(dir, null);
+                }
+                Check("lift: a load during a ride's fade ends it: out of the car, director idle, no transition, the mode is the load's to set (FR-45)",
+                      sat && !pas.Active && !rig.game.InCar && dir.Ride == null && dir.Phase == CarRidePhase.Idle && !dir.Busy && !rig.game.CarTransition, (again ?? "ok") + ", sat " + sat + ", " + dir.Phase);
             }
             finally
             {
