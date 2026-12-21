@@ -502,6 +502,7 @@ Where to read more:
 - `Game.EditorTools.CarRideTests.RunBatch` 45/0; `Iwatsuki.EditorTools.IwTrafficTests.RunBatch` 122/0 (rail stop, planner, pinned ride, player at the pick-up, system rides, 0 alloc); soak seeds 1-4 PASS; assembler 0 FAIL in all three scenes.
 - Still green: `step_event` golden (30), PhoneTests, IwBeatTests, GameplayTests (edit + play), MenuTests, IwTrainTests, RideTests edit 82/0 (bike branch head 1beab72 merged in).
 - Windows development build: 0 errors, `Iwatsuki_Windows_CarRides_Dev_part1.zip` + `_part2.zip` in the project's builds folder.
+- **Trap: packing a Windows build into split zips** (2026-12-21). The Main build of 2026-12-20 was split by hand and lost `Iwatsuki_Data/Resources/unity default resources` (spaces in the name); the player then crashes at start-up with "Internal-ErrorShader.shader could not be loaded". Pack every Windows build with `python3 Tools/unity/zip_split.py Builds/<dir> /mnt/project-files/builds/<name>`: it splits under 500 MB and fails if any file of the build is missing from the zips.
 
 ### Traps
 
