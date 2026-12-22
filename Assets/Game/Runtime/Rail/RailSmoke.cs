@@ -289,11 +289,11 @@ namespace Game
 
             Func<bool> still = () => BenchWait.AnySeated && !Player.Controller.enabled;
             float c0 = GameState.Data.clockMinutes, t0 = Time.time;
-            foreach (var state in new[] { PhoneState.InHand, PhoneState.Use }) { g.SetPhone(state); yield return null; yield return Press(Kb.E); }
+            g.SetPhone(PhoneState.Use); yield return null; yield return Press(Kb.E);       // in the hand E waits, see below (FR-240)
             g.SetPhone(PhoneState.Down);
             g.SetPocketsOpen(true); yield return null; yield return Press(Kb.E); g.SetPocketsOpen(false);
             yield return WaitFor(() => false, 2f, r => { });
-            Check("E in the phone or the pockets does not start the wait", still() && g.Mode == GameMode.Playing && GameState.Data.clockMinutes - c0 < (Time.time - t0) / 60f + 0.2f,
+            Check("E in the phone close up or in the pockets does not start the wait", still() && g.Mode == GameMode.Playing && GameState.Data.clockMinutes - c0 < (Time.time - t0) / 60f + 0.2f,
                   "clock +" + (GameState.Data.clockMinutes - c0).ToString("0.00") + " min");
 
             var d = SaveSystem.Instance.Capture(SaveKind.Manual, 1, "smoke");
@@ -307,6 +307,7 @@ namespace Game
             yield return null; yield return null; yield return null;
             var next = tt.Next(RailNames.Higashi, 1, RailStation.Now + 1.0);
             line = BenchWait.SeatedLine;
+            g.SetPhone(PhoneState.InHand); yield return null;                              // the wait starts from the phone in the hand too
             yield return Press(Kb.E);
             bool ok = false;
             yield return WaitFor(() => g.Mode == GameMode.Playing && RailStation.Now > next.arr - 61.0, 20f, r => ok = r);

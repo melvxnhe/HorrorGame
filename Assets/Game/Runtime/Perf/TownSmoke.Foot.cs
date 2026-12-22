@@ -242,8 +242,7 @@ namespace Game
             yield return Until("the phone in the hand " + where, () => G.PhoneMode == PhoneState.InHand, 6f);
             if (Check(where + ": the phone comes out", got))
             {
-                yield return Press(Kb.E);
-                Check(where + ": E with the phone in the hand does nothing else", SafeTrue(untouched));
+                Check(where + ": with the phone in the hand the line says what E does with it", (Line == "" || Line.EndsWith(PhoneAway)) && SafeTrue(untouched), Line);
                 yield return Press(Kb.Tab);
                 Check(where + ": the phone goes away again", G.PhoneMode == PhoneState.Down);
             }
@@ -273,6 +272,22 @@ namespace Game
             Check(where + ": clock and player stand still", Clock == c && Vector3.Distance(at, Player.transform.position) < 0.01f, F(Clock - c, "0.000") + " min");
             yield return Press(Kb.Escape);
             Check(where + ": Esc goes on where it was", G.Mode == GameMode.Playing && Mathf.Abs(Time.timeScale - speed) < 0.01f && !AudioListener.pause && SafeTrue(untouched));
+        }
+
+        // ================================================================== the phone in the hand at a door (R2P-1)
+        IEnumerator HandStep()
+        {
+            const string id = "cafe_door_staff"; var door = ById<DoorHinged>(id);
+            yield return FaceTarget(door, CafeFloor);
+            if (!Check("the view finds '" + id + "'", got && !door.Locked, door == null ? "not in the scene" : P(door.transform.position))) yield break;
+            string down = Line; bool open = door.IsOpen;
+            yield return Press(Kb.Tab);
+            yield return Until("the phone in the hand", () => G.PhoneMode == PhoneState.InHand, 3f);
+            Check("with the phone in the hand the line still names the door, and what happens to the phone", got && down.StartsWith("E  ") && Line == down + PhoneAway, "'" + down + "' -> '" + Line + "'");
+            yield return Press(Kb.E);
+            Check("one E puts the phone away and uses the door", G.PhoneMode == PhoneState.Down && door.IsOpen != open, G.PhoneMode + ", open " + open + " -> " + door.IsOpen);
+            yield return Until("the door to come to rest", () => !door.IsMoving, 3f);
+            if (!got) { Hold(Kb.S, true); yield return Until("the door to go on after a step back", () => !door.IsMoving, 3f); Hold(Kb.S, false); }
         }
 
         // ================================================================== café

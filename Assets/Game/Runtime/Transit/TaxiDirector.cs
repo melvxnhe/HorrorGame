@@ -1049,7 +1049,7 @@ namespace Game
             {
                 case TaxiPhase.Idle:
                     HailCandidate = null; hailVeh = null;
-                    if (sys != null && ip != null && p != null && !p.Active && !PlayerOnBike() && GameRoot.I != null && GameRoot.I.InteractAllowed && ip.Current == null)
+                    if (sys != null && ip != null && p != null && !p.Active && !PlayerOnBike() && TransitCommon.PromptAllowed && ip.Current == null)
                     {
                         var e = ip.Eye;
                         IwTaxiRig t = null;

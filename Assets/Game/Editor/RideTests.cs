@@ -371,7 +371,13 @@ namespace Game.EditorTools
             Vector3 got = bike.transform.position;
             Check("push: the bike rolls at the player's right side, a little ahead", new Vector2(got.x - want.x, got.z - want.z).magnitude < 0.1f && bike.RollSpeed > 0.5f,
                 "off by " + new Vector2(got.x - want.x, got.z - want.z).magnitude.ToString("0.00") + " m, roll " + bike.RollSpeed.ToString("0.00"));
-            r.StopPush();
+            // R2P-1: letting go works with the phone in the hand, which it puts away
+            b.rig.game.SetPhone(PhoneState.InHand);
+            TransitCommon.SimulatedPressFrame = Time.frameCount;
+            typeof(BikeRider).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(r, null);
+            TransitCommon.SimulatedPressFrame = -1;
+            Check("push: E with the phone in the hand puts it away and lets go (R2P-1)", !r.Pushing && b.rig.game.PhoneMode == PhoneState.Down, r.Pushing + ", " + b.rig.game.PhoneMode);
+            b.rig.game.SetPhone(PhoneState.Down); r.StopPush();
             Check("push: letting go parks it, solid and locked again; walking speed back", !r.Pushing && bike.solid[0].enabled && bike.locked && Near(p.moveCap, 0f, 1e-6f), r.Pushing + " " + bike.locked);
             // a flat tyre can still be ridden (story / console), at no more than 1.5 m/s
             bike.locked = false; bike.holdToUse = false;
@@ -451,6 +457,12 @@ namespace Game.EditorTools
             p.Tick(0.02f);                                                       // one ride frame sets the pocket gate
             Check("phone: pocketed while the bike moves", !root.PhoneAllowed || Mathf.Abs(r.Speed) < 0.05f, root.PhoneAllowed);
             SetSpeed(r, 0f);
+            // R2P-1: standing with the phone in the hand the line still offers getting off (not with the phone close up)
+            for (int i = 0; i < 150; i++) p.Tick(0.02f);                          // "Slow down to get off" ends
+            root.SetPhone(PhoneState.InHand); p.Tick(0.02f); string inHand = b.rig.it.RidePrompt;
+            root.SetPhone(PhoneState.Use); p.Tick(0.02f); string inUse = b.rig.it.RidePrompt;
+            root.SetPhone(PhoneState.Down); p.Tick(0.02f);
+            Check("phone: in the hand the prompt still offers getting off, close up it does not (R2P-1)", inHand == BikeContent.Current.promptGetOff && inUse == null, (inHand ?? "none") + " / " + (inUse ?? "none"));
             // free side: left first
             string why = r.TryDismount();
             for (int i = 0; i < 40; i++) p.Tick(0.02f);

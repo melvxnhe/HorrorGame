@@ -59,6 +59,9 @@ namespace Game
         public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
+        /// <summary>The phone is in the hand and nothing else is open: things and rides show their prompt, and a use puts the phone away
+        /// first (Interactor.UsePressed, FR-240). Not while the phone is in use: every key belongs to it then.</summary>
+        public bool InteractFromPhone { get { return Live && phone == PhoneState.InHand && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
         public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone && !(InCar && !CarPhoneAllowed) && !CarTransition; } }
         /// <summary>The player is on the bike (Design/Bike, BikeRider): the Interactor and the pockets are off (E gets off the bike).</summary>
         public bool Riding { get; set; }

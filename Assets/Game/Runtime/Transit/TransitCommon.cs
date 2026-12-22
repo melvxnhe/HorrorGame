@@ -69,18 +69,18 @@ namespace Game
 
         public static Transform PlayerTransform() { var r = GameRoot.I; return r != null && r.Player != null ? r.Player.transform : null; }
 
-        /// <summary>The interact key was pressed for a ride prompt this frame: nothing targeted, interaction allowed, not the resume press.</summary>
+        /// <summary>The interact key was pressed for a ride prompt this frame: nothing targeted, interaction allowed, not the resume press.
+        /// With the phone in the hand the press puts it away first (Interactor.UsePressed, FR-240).</summary>
         public static bool PromptPressed(Interactor ip)
         {
-            var r = GameRoot.I;
-            if (ip == null || ip.Current != null || GameInput.Interact == null) return false;
-            if (r != null && !r.InteractAllowed) return false;
-            if (GameRoot.InputConsumedThisFrame) return false;
-            if (SimulatedPressFrame == Time.frameCount) return true;
-            return GameInput.Interact.WasPressedThisFrame();
+            return ip != null && ip.Current == null && Interactor.UsePressed();
         }
 
-        /// <summary>Tests only: PromptPressed reports a press in this frame (after every guard of the real press). -1 = none.</summary>
+        /// <summary>A ride prompt with a key may show now: a use is possible, also with the phone in the hand.</summary>
+        public static bool PromptAllowed { get { var r = GameRoot.I; return r != null && (r.InteractAllowed || r.InteractFromPhone); } }
+
+        /// <summary>Tests only: Interactor.UsePressed (so PromptPressed too) reports a press of E in this frame, after every guard of the real
+        /// press. -1 = none.</summary>
         public static int SimulatedPressFrame = -1;
 
         static readonly Collider[] overlap = new Collider[16];

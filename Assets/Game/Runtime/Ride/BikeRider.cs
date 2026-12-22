@@ -357,9 +357,7 @@ namespace Game
             }
             if (Pushing && player != null && player.InCar) { StopPush(); return; }              // got into a car, a taxi or the bus: the bike stays (04-12)
             if (pushed == null) { if (!ReferenceEquals(pushed, null)) StopPush(); return; }   // the bike was destroyed (R2 #9)
-            if (GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame() && !GameRoot.InputConsumedThisFrame
-                && (interactor == null || interactor.Current == null) && (GameRoot.I == null || GameRoot.I.InteractAllowed))
-            { StopPush(); return; }
+            if ((interactor == null || interactor.Current == null) && Interactor.UsePressed()) { StopPush(); return; }
             TickPush(dt);
         }
 
@@ -577,16 +575,19 @@ namespace Game
             if (zoneStop && Mathf.Abs(v) < 0.01f) { ForceDismount(zoneReason, false); zoneStop = false; return; }
 
             // ---- getting off and the prompt line
-            bool offPressed = moveOk && !phoneUp && !GameRoot.InputConsumedThisFrame && GameInput.RideDismount != null && GameInput.RideDismount.WasPressedThisFrame();
+            bool inHand = root != null && root.PhoneMode == PhoneState.InHand;                 // getting off puts the phone away (FR-240)
+            bool offPressed = moveOk && !GameRoot.InputConsumedThisFrame && GameInput.RideDismount != null
+                && (inHand ? GameInput.PressedBesidePhone(GameInput.RideDismount) : !phoneUp && GameInput.RideDismount.WasPressedThisFrame());
             if (offPressed)
             {
+                if (inHand) root.SetPhone(PhoneState.Down);
                 string why = TryDismount();
                 if (why != null) ShowPrompt(why, false, 2f);
                 return;
             }
             if (promptT <= 0f && interactor != null)
             {
-                if (phoneUp) interactor.SetRidePrompt(null, false);
+                if (phoneUp && !inHand) interactor.SetRidePrompt(null, false);
                 else if (Mathf.Abs(v) <= prof.dismountMaxSpeed) interactor.SetRidePrompt(c.promptGetOff, true);
                 else interactor.SetRidePrompt(null, false);
             }

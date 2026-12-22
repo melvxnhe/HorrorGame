@@ -502,7 +502,7 @@ namespace Game
             bool press = GameSettings.Current.holdToPress;
             if (ip != null) ip.SetRidePrompt(!canSkip ? null : press ? SkipPressText : SkipText, true);
             if (press) TickSkip(ip, canSkip && TransitCommon.PromptPressed(ip), skipHoldSeconds);                 // the press counts as the whole hold
-            else TickSkip(ip, canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed), dt);
+            else TickSkip(ip, canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed || Interactor.UsePressed()), dt);   // the hold starts by putting the phone away
         }
 
         /// <summary>Counts the hold and fills the prompt's ring with it (02-15); at its end the skip starts and the ring is empty again.</summary>

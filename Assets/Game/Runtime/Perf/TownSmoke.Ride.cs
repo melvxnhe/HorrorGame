@@ -95,8 +95,7 @@ namespace Game
             yield return Press(Kb.Tab);
             yield return Until("the bike to stand and the phone to come up", () => G.PhoneMode == PhoneState.InHand, 5f);
             Check("Tab while rolling brakes, then takes the phone out", got && r.Riding && Mathf.Abs(r.Speed) < 0.1f, "from " + F(v) + " m/s");
-            yield return Press(Kb.E);
-            Check("E with the phone in the hand does not get off", r.Riding && G.PhoneMode == PhoneState.InHand);
+            Check("with the phone in the hand the line still offers to get off", Line == "E  " + BikeContent.Current.promptGetOff + PhoneAway, Line);
             yield return Press(Kb.DownArrow); yield return Press(Kb.UpArrow);
             Check("the arrow keys scroll the phone, they do not pedal it away", r.Riding && G.PhoneMode == PhoneState.InHand && Mathf.Abs(r.Speed) < 0.1f, G.PhoneMode + ", " + F(r.Speed, "0.00") + " m/s");
             yield return Press(Kb.Tab);
@@ -143,8 +142,11 @@ namespace Game
             // beside the rear door: the prompt works from there, whatever the eyes rest on
             Vector3 door = taxi.Rig.doorHotspot != null ? taxi.Rig.doorHotspot.transform.position : kerb;
             yield return BesideDoor(door, taxi.Rig.transform, 1.3f);
+            yield return Press(Kb.Tab);                                                    // R2P-1: the map still in the hand, one E gets in
+            yield return Until("the phone in the hand", () => G.PhoneMode == PhoneState.InHand, 3f);
             yield return PressAt(TaxiDirector.PGetIn, 4f);
             if (!got) yield break;
+            Check("... from the phone in the hand, which goes away", G.PhoneMode == PhoneState.Down, G.PhoneMode.ToString());
             yield return UntilReal("in the back seat", () => taxi.Phase == TaxiPhase.Choosing && taxi.Seated && taxi.menu.IsOpen, 12f);
             if (!Check("E gets in, and the driver asks where to", got, taxi.Phase.ToString())) yield break;
             string[] ids = new string[TransitMenu.MaxRows], texts = new string[TransitMenu.MaxRows];
@@ -235,8 +237,10 @@ namespace Game
             yield return Overlays("on the bus", on, true);
             if (bus.AtPole == null)
             {
+                yield return Press(Kb.Tab);                                                // R2P-1
+                yield return Until("the phone in the hand", () => G.PhoneMode == PhoneState.InHand, 3f);
                 yield return PressAt(BusDirector.PPress, 5f);
-                Check("E presses the stop button", bus.StopRequested);
+                Check("E presses the stop button, from the phone in the hand", bus.StopRequested && G.PhoneMode == PhoneState.Down, G.PhoneMode.ToString());
             }
             yield return Until("the next stop, doors open", () => dir.Phase == BusPhase.Seated && bus.AtPole != null && bus.DoorsOpen && Line.Contains(BusDirector.PGetOff), 300f);
             if (!Check("it stops at the last pole in town", got && bus.AtPole == last, bus.AtPole != null ? bus.AtPole.stopId : "on the road")) yield break;

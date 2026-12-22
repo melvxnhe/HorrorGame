@@ -938,6 +938,8 @@ namespace Game.EditorTools
             G("hud_prompt_long", e => Hud(e, LongKey + "  Put the receipt back in the drawer"), none);
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
             G("hud_prompt_pad", e => { Pad(true); Hud(e, GameInput.KeyLabel(GameInput.Interact) + "  Put the receipt back in the drawer"); }, none);
+            G("hud_prompt_hand", e => { e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);      // FR-240
+            G("hud_prompt_hand_pad", e => { Pad(true); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);
             G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
             G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
             G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);

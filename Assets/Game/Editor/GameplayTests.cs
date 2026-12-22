@@ -307,7 +307,9 @@ namespace Game.EditorTools
             Check("interactor: a wall in front blocks", hit == null, hit != null ? hit.name : "none");
             UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
             r.game.SetPhone(PhoneState.InHand);
-            Check("interactor: gate closed while the phone is up", !r.game.InteractAllowed, "InteractAllowed=" + r.game.InteractAllowed);
+            bool handGate = !r.game.InteractAllowed && r.game.InteractFromPhone;
+            r.game.SetPhone(PhoneState.Use);
+            Check("interactor: the phone in the hand has the gate of its own, the phone in use none", handGate && !r.game.InteractAllowed && !r.game.InteractFromPhone, "hand " + handGate);
             r.game.SetPhone(PhoneState.Down);
             // prompt line
             r.it.hud.SetTarget(true, "E  Open");
@@ -775,6 +777,38 @@ namespace Game.EditorTools
             Check("FR 13-2: ... at 18:00 it stays the evening town and loads in place", SaveSystem.Info(SaveKind.Manual, 1).header.scene == "evening" && s.LoadSlot(SaveKind.Manual, 1) && r.game.Mode == GameMode.Playing, r.game.Mode);
         }
 
+        // R2P-1: the phone in the hand hides nothing that can be used, and E puts it away and uses it
+        static void FrPhoneInHand(Rig r)
+        {
+            const string Away = "   (puts the phone away)";
+            var it = r.it; var g = r.game;
+            bool own = !GameInput.PressedBesidePhone(GameInput.Interact) && GameInput.KeyBesidePhone(GameInput.Interact, false) == "E" && GameInput.KeyBesidePhone(GameInput.RideDismount, false) == "E"
+                && GameInput.KeyBesidePhone(GameInput.Interact, true) == null && GameInput.KeyBesidePhone(GameInput.RideDismount, true) == null
+                && GameInput.KeyBesidePhone(GameInput.PhoneSelect, false) == null && GameInput.KeyBesidePhone(GameInput.Read, true) == "X";
+            Check("R2P-1: E is free while the phone is in the hand; the left mouse button and the pad's A stay the phone's", own, GameInput.KeyBesidePhone(GameInput.Interact, false) + " / " + (GameInput.KeyBesidePhone(GameInput.Interact, true) ?? "none"));
+            Face(r, 0f); bool wasOpen = r.door.IsOpen; g.SetPhone(PhoneState.InHand); CallHook(it, "Update");
+            string key = it.PromptLine;
+            r.door.holdToUse = true; CallHook(it, "Update"); string hold = it.PromptLine; r.door.holdToUse = false;
+            GameInput.SetPadForTests(true); CallHook(it, "Update"); string pad = it.PromptLine; GameInput.SetPadForTests(false);
+            g.SetPhone(PhoneState.Use); CallHook(it, "Update"); string use = it.PromptLine; g.SetPhone(PhoneState.InHand);
+            Check("R2P-1: with the phone in the hand the line names the target and says what happens to the phone; on the pad it names the phone's key; in use there is none",
+                  key == "E  Open" + Away && hold == "Hold E  Open" + Away && pad == "Y  Put the phone away   (Open)" && use == null, key + " | " + hold + " | " + pad + " | " + use);
+            CallHook(it, "Update");
+            TransitCommon.SimulatedPressFrame = Time.frameCount; CallHook(it, "Update"); TransitCommon.SimulatedPressFrame = -1;
+            Check("R2P-1: one press of E puts the phone away and opens the door", g.PhoneMode == PhoneState.Down && r.door.IsOpen != wasOpen, g.PhoneMode + ", open " + wasOpen + " -> " + r.door.IsOpen);
+            r.it.Use(r.door); Steps(r.door.Step, 1f);
+            // a locked door names no key: a press does not put the phone away for it
+            Face(r, 24f); g.SetPhone(PhoneState.InHand); CallHook(it, "Update"); string locked = it.PromptLine;
+            TransitCommon.SimulatedPressFrame = Time.frameCount; CallHook(it, "Update"); TransitCommon.SimulatedPressFrame = -1;
+            Check("R2P-1: nothing to use (\"Locked\"): no line, and the phone stays in the hand", locked == null && g.PhoneMode == PhoneState.InHand, (locked ?? "none") + ", " + g.PhoneMode);
+            // ride prompts
+            r.player.Teleport(new Vector3(-20f, 0f, -10f), 180f, 0f);
+            it.SetRidePrompt("Get in", true); CallHook(it, "Update"); string ride = it.PromptLine;
+            g.SetPhone(PhoneState.Down); CallHook(it, "Update"); string free = it.PromptLine;
+            Check("R2P-1: a ride prompt too, and it follows the phone", ride == "E  Get in" + Away && free == "E  Get in", ride + " | " + free);
+            it.SetRidePrompt(null, false);
+        }
+
         // 02-6, 13-11, 04-14, 13-10, 02-15: the prompt line
         static void FrPrompts(Rig r)
         {
@@ -801,6 +835,7 @@ namespace Game.EditorTools
             r.game.SetPhone(PhoneState.InHand); it.SetRidePrompt("The bike stays outside", false); CallHook(it, "Update"); string line = it.PromptLine; r.game.SetPhone(PhoneState.Down);
             Check("FR 02-6 / 13-11: a ride prompt shows while its key works, a statement always", free == "E  Stop here" && busy == null && line == "The bike stays outside", free + " / " + busy + " / " + line);
             it.SetRidePrompt(null, false);
+            FrPhoneInHand(r);
             it.RideHold = 0.5f; CallHook(it, "Update"); float fill = hud.holdFill != null ? hud.holdFill.fillAmount : -1f;
             it.RideHold = 0f; CallHook(it, "Update");
             Check("FR 02-15: a ride's hold fills the ring", Mathf.Abs(fill - 0.5f) < 0.01f && hud.holdFill.fillAmount == 0f, fill);
