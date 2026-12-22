@@ -8,10 +8,12 @@
 //                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
 //   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
 // Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night|Day] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
-//        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion]
+//        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion] [-iwCullCheck]
 // The pictures are taken with the occlusion data and the small-prop distances of the game (IwDrawDistance). -iwNoCull takes the same set with
-// both off, -iwNoOcclusion with the occlusion data alone off: Tools/unity/picture_diff.py compares two folders (occlusion must not change one
-// pixel, FR-85). Every line names the renderers the camera left after culling: with and without the data, that is what it saves.
+// both off, -iwNoOcclusion with the occlusion data alone off: Tools/unity/picture_diff.py compares two folders. -iwCullCheck renders every view
+// again at once without the occlusion data: a pixel that changes by more than 4 of 255 is something that culling hides although it can be seen
+// (FR-85), or the sun shadow of a house outside the view, which the engine drops with it (seen at one place, FR-155). Such a view is BAD, and
+// its second picture is kept as ..._noocc.png. How much culling saves: Tools/game/render_census.sh.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -66,7 +68,7 @@ namespace Iwatsuki.EditorTools
             if (step < 0.5f) step = 6f;
             string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
             string commit = IwEditorUtil.GitCommit(), outDir = Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
-            bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion");
+            bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion"), cullCheck = Flag("-iwCullCheck") && !noOcclusion;
             int n = 0, bad = 0;
             foreach (var ts in IwWorldConfig.All)
             {
@@ -99,7 +101,6 @@ namespace Iwatsuki.EditorTools
                 IwDrawDistance.Apply(RenderSettings.sun); IwDrawDistance.Apply(cam);
 
                 var shots = Shots(ts, step, Flag("-iwNoWalk"));
-                var renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
                 var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "IwCaptureRT", antiAliasing = 1 };
                 rt.Create();
                 string outRoot = Path.Combine(outDir, ts.sceneName);
@@ -113,9 +114,17 @@ namespace Iwatsuki.EditorTools
                     double mean = MeanLuma(tex);
                     File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
                     File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(ts, state, W, H, commit, mean, s));
+                    string hidden = null;
+                    if (cullCheck)
+                    {
+                        cam.useOcclusionCulling = false; var all = Render(cam, look, rt, W, H); cam.useOcclusionCulling = true;
+                        int most, px = Changed(tex, all, out most);
+                        if (px > 0) { hidden = " (CULLING hides something: " + px + " pixels, up to " + most + " of 255)"; File.WriteAllBytes(Path.Combine(dir, file + "_noocc.png"), all.EncodeToPNG()); }
+                        UnityEngine.Object.DestroyImmediate(all);
+                    }
                     UnityEngine.Object.DestroyImmediate(tex);
-                    n++; bool ok = mean > 0.05; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (ok ? "" : " (BLACK)") + " drawn=" + renderers.Count(r => r != null && r.isVisible));
+                    n++; bool ok = mean > 0.05 && hidden == null; if (!ok) bad++;
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (mean > 0.05 ? "" : " (BLACK)") + hidden);
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
@@ -212,6 +221,19 @@ namespace Iwatsuki.EditorTools
                 }
             }
             return tex;
+        }
+
+        /// <summary>Pixels in which two pictures of one view differ by more than the rounding of the renderer (up to 3 of 255 measured in a channel).</summary>
+        static int Changed(Texture2D a, Texture2D b, out int most)
+        {
+            var x = a.GetPixels32(); var y = b.GetPixels32(); int n = 0; most = 0;
+            for (int i = 0; i < x.Length; i++)
+            {
+                int d = Math.Max(Math.Abs(x[i].r - y[i].r), Math.Max(Math.Abs(x[i].g - y[i].g), Math.Abs(x[i].b - y[i].b)));
+                if (d > 4) n++;
+                most = Math.Max(most, d);
+            }
+            return n;
         }
 
         static double MeanLuma(Texture2D t)
