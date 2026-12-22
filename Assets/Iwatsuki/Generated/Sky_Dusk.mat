@@ -33,7 +33,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Exposure: 0.8
+    - _Exposure: 0.76
     - _LightAzimuth: 287
     - _ReflFullAt: 0.06
     - _ReflStrength: 2.4

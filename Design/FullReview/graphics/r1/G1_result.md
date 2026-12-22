@@ -72,7 +72,7 @@ shadow distance. Same code before and after. This is not the renderer's own coun
 All views together: triangles -7 %, draws +1 %, shadow triangles -8 to -9 %. Over the limit of +5 % (marked **), draws only:
 
 - `gr_shrine_steps` (+29 evening, +28 night) and `gr_shrine_gate` (+27): few draws in total. The extra ones are cells with a single draw each: weed verge and low belt 6, strips 3, edges 2, contact shadows 3, split lots, one door glow. Nearly all
-  lie behind the box house and the mound, so occlusion culling should take them out at run time (not measured). Contact shadows and ground edges beyond 95 / 110 m are already switched off (FR-234).
+  lie behind the box house and the mound, so occlusion culling should take them out at run time (not measured; it works in a player only with the Umbra module of FR-155, branch `fr/t`). Contact shadows and ground edges beyond 95 / 110 m are already switched off (FR-234).
 - `li_plaza` at night (+16 of 319): edges and weeds round the plaza, visible, kept. Its triangles are 14 % down.
 
 ### Evening
@@ -180,7 +180,7 @@ One Unity process at a time in the project folder. No generator beside a bake (m
    `Tools/world/textures/town_wear.py` (only after a layout change), `Tools/world/blender/streets_build.py --notex`, the building generators of V5, `Tools/world/blender/nature_build.py`, `Tools/world/cafe/cafe_build.py` (V6),
    `Tools/world/blender/streets_edges.py` **last** (draped over the finished chunks), `Tools/world/sky/make_skies.py --check` (must PASS).
    Then `Tools/world/upgrade/check_clearance.py`, `Tools/world/layout/check_walkable.py`, `Tools/world/traffic/check_lanes.py`: all PASS.
-2. `git lfs checkout Assets Tools`; no pointer may be left: `git lfs ls-files | awk '$2=="-"'` prints nothing for `Assets`.
+2. `git lfs checkout Assets Tools`; no pointer may be left: `find Assets Tools -type f -size -300c -print0 | xargs -0 grep -l "^version https://git-lfs"` prints nothing.
 3. `bash Tools/unity/run_method.sh <method>` in this order:
    1. `Iwatsuki.EditorTools.IwImportRules.ReimportChunksBatch` (lightmap layouts are made in the import)
    2. `Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch` (materials, looks, `_Night` twins; a look that matches nothing is a WARN)
@@ -190,12 +190,20 @@ One Unity process at a time in the project folder. No generator beside a bake (m
    6. `Game.EditorTools.GameAssembler.AssembleAllBatch` (three town and six rail scenes; 0 FAIL)
    7. `Iwatsuki.EditorTools.IwWorldBuilder.BakeEveningBatch`, `BakeNightBatch`, `BakeDayBatch`: one Editor run each, **without** `-iwBakeQuick`, nothing else running (11 minutes alone, 20 under load; needs 3 to 4 GB beside the Editor)
    8. `Iwatsuki.EditorTools.IwWorldBuilder.OcclusionBatch` (after the bakes)
-   9. `Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch`, `Game.EditorTools.GameSceneChecks.RunBatch`: 0 FAIL
+   9. `Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch` (on this branch it reports 3 false FAILs "occlusion data: none", see Checks), `Game.EditorTools.GameSceneChecks.RunBatch`: 0 FAIL
 4. `git checkout ProjectSettings/QualitySettings.asset Assets/Game/Fonts` if they changed (the runs write the font atlas).
 5. Walk means: evening 23.5 +- 0.5, night 12.5 +- 0.5. If V5's new fronts move them: first `SkyDuskExposure` / `SkyNightExposure` (10 % = 0.6 to 0.9 evening, 0.3 to 0.4 night, no bake), then `shopLight`, then `poleLampScale` / `laneLampScale`.
 6. `Game.EditorTools.GameBuild.BuildLinux -ftfDev`, then `Tools/game/render_census.sh` (no baseline in the repo yet).
 
 Try the balance without a full bake: `Iwatsuki.EditorTools.IwWorldBuilder.RelightAndCaptureBatch -iwScene Night -iwBakeQuick -iwBalance "poleLampScale=0.8"`. Never commit a quick bake.
+
+## Checks and state of the worktree
+
+- Compile check 12 x ok, `check_secrets.py` OK, `check_clearance.py` PASS (0 hits), `check_walkable.py` PASS (0 failing, 18 waived), `check_lanes.py` PASS, `check_credits.py` OK, `make_skies.py --check` PASS.
+- World build of the three scenes and the assembly of the nine scenes: 0 FAIL (warnings as before the round).
+- `OcclusionBatch`: PASS for the three scenes (5.5 MB each). `IwWorldValidate`: everything PASS except three times "occlusion data: none". That is a false alarm: the check on this branch reads `umbraDataSize`, which is 0 in a batch run; the asset names
+  the right scene and holds the data. Fixed on `fr/t` (cfe80f8d, 576f400c). When `fr/t` and this branch meet: `IwWorldValidate.cs` keeps V2's block "light in the town" **and** takes the new call `CheckPerf(n, IwWorldConfig.ScenePath(ts))`.
+- Worktree `/home/user/fr_work/wt/v2`: `Iwatsuki_Evening` with the full bake, `Iwatsuki_Night` with a quick bake, `Iwatsuki_Day` built but not baked. None of them is committed. The station and train scenes are the committed ones.
 
 ## What still looks weak
 
@@ -204,8 +212,8 @@ Dark:
 - `gr_shrine_steps`, `gr_shrine_gate` in the evening (4.5 and 5.0 of 255; 3 before): silhouettes only, the steps cannot be seen. At night the moon shows them (5.2, before 2.2). No lamp is anywhere near. One weak lantern at the gate would do it (round 2).
 - `st_shop_doll` at night (9.2 before, 3.9 now): the shops are closed and nothing is lit. Before, the old moon in the WNW shone on these fronts. It needs a lamp or one window left on (V5).
 - `gr_plaza_trees`, `gr_bikes`, `li_plaza`: the floor between the lanterns is nearly one flat dark grey; the setts of V3 are lost there.
-- `gr_rail_verge`: the railway fence is **not** back at 30 after the full bake (V4's question): 19 to 20 of 255 against 31 before. Not the plants and not the quick bake: the lamp's new cone ends in front of the fence. The road pool is right; the fence would
-  need more fill light.
+- `gr_rail_verge`: the railway fence is **not** back at 30 after the full bake (V4's question): 19 to 20 of 255 against 31 before. The plants are not the cause (V4 tested that), and the full bake does not cure it. Most likely the lamp's new cone
+  ends in front of the fence, but V4 saw the same with the old lamps, so the cause is not proven. The road in front is brighter than before.
 - Kitchen and staff room of the cafe are 7 to 8 darker in the evening (45 to 37, 37 to 30): baked ambient occlusion in small rooms. For V6.
 
 Repeats and patterns:
@@ -225,7 +233,8 @@ My pictures were taken without anisotropic filtering, so road texture far away i
 
 - V5: new lit materials: fronts named like the existing shop / sign materials get their Baked light by themselves (`IwWorldBuilder.LightSources.cs`). What burns out at night goes into `looks/night.json` (`night_emission`). New chunks need a row in `IwWorldBuilder.LightmapScale.cs`.
 - V6: cafe glass and lightmap charts are untouched here. The cafe pictures are 1 to 2 of 255 darker than before (AO), kitchen and staff room more.
-- V7: moon 0.25 (was 0.48), sky 0.76 / 0.55 and the blue-grey far side also reach the station and train scenes: judge them again. The machines at both stations light nothing yet, and the `_Night` fronts (0.6) are only used where the night build swaps materials.
+- V7: moon 0.25 (was 0.48), sky 0.76 / 0.55 and the blue-grey far side also reach the station and train scenes: judge them again. The machines at both stations light nothing yet, and the station scenes have no `IwNightEmissives`:
+  their machine fronts stay burnt out at night unless V7 puts the `IW_Vend_Front_*_Night` materials (0.6) on them.
   I did not rebuild or commit rail scenes.
 - Lead: `IwWorldConfig.cs` changed after the evening scene was built (sky exposure only), so the world stamp is stale until `BuildAllBatch` runs again.
 

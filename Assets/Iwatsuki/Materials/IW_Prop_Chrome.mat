@@ -74,8 +74,8 @@ Material:
     - _LampStreak: 1
     - _Metal: 1
     - _Metallic: 0.9
-    - _MirrorEdge: 0.9
-    - _MirrorFront: 0.6
+    - _MirrorEdge: 0.6
+    - _MirrorFront: 0.32
     - _MirrorPower: 4
     - _Mode: 0
     - _OcclusionStrength: 1
