@@ -136,36 +136,49 @@ namespace Game.EditorTools
             return bad;
         }
 
-        /// <summary>Café objects whose place on the lightmap page is also used by another object (graphics loop r1, IN-4: that painted dots of foreign
-        /// light on the café floor). The place is the uv2 rectangle of the mesh; an overlap of up to two texels is the bake's own border.</summary>
+        /// <summary>Café objects whose texels on the lightmap page are also used by another object (graphics loop r1, IN-4: that painted dots of foreign
+        /// light on the café floor). Draws the uv2 triangles of every object on the pages of the café and counts texel centres with two owners;
+        /// the rectangles of two objects may overlap, the packer fits their charts into each other.</summary>
         public static List<string> SharedPages()
         {
-            var rects = new List<KeyValuePair<MeshRenderer, Rect>>(); var bounds = new Dictionary<Mesh, Rect>(); var res = new List<string>(); var maps = LightmapSettings.lightmaps;
+            var maps = LightmapSettings.lightmaps; var on = new Dictionary<int, List<MeshRenderer>>(); var pages = new HashSet<int>(); var res = new List<string>();
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                var f = r.GetComponent<MeshFilter>(); var m = f != null ? f.sharedMesh : null;
-                if (m == null || r.lightmapIndex < 0 || r.lightmapIndex >= maps.Length || maps[r.lightmapIndex].lightmapColor == null) continue;
-                Rect b;
-                if (!bounds.TryGetValue(m, out b))
-                {
-                    var uv = new List<Vector2>(); m.GetUVs(1, uv); if (uv.Count == 0) m.GetUVs(0, uv); if (uv.Count == 0) continue;
-                    b = Rect.MinMaxRect(uv.Min(u => u.x), uv.Min(u => u.y), uv.Max(u => u.x), uv.Max(u => u.y)); bounds[m] = b;
-                }
-                var so = r.lightmapScaleOffset; float px = maps[r.lightmapIndex].lightmapColor.width;
-                rects.Add(new KeyValuePair<MeshRenderer, Rect>(r, Rect.MinMaxRect((so.z + b.xMin * so.x) * px, (so.w + b.yMin * so.y) * px, (so.z + b.xMax * so.x) * px, (so.w + b.yMax * so.y) * px)));
+                if (r.lightmapIndex < 0 || r.lightmapIndex >= maps.Length || maps[r.lightmapIndex].lightmapColor == null) continue;
+                List<MeshRenderer> l; if (!on.TryGetValue(r.lightmapIndex, out l)) on[r.lightmapIndex] = l = new List<MeshRenderer>();
+                l.Add(r); if (IsCafe(r)) pages.Add(r.lightmapIndex);
             }
-            foreach (var a in rects)
+            var uv = new List<Vector2>();
+            foreach (int page in pages)
             {
-                var parent = a.Key.transform.parent; if (parent == null || !parent.name.StartsWith("Cafe_", StringComparison.Ordinal) && !a.Key.name.StartsWith("Cafe_", StringComparison.Ordinal)) continue;
-                foreach (var b in rects)
+                int w = maps[page].lightmapColor.width, h = maps[page].lightmapColor.height; var owner = new int[w * h]; var list = on[page]; var hits = new Dictionary<long, int>();
+                for (int k = 0; k < list.Count; k++)
                 {
-                    if (b.Key == a.Key || b.Key.lightmapIndex != a.Key.lightmapIndex) continue;
-                    float w = Mathf.Min(a.Value.xMax, b.Value.xMax) - Mathf.Max(a.Value.xMin, b.Value.xMin), h = Mathf.Min(a.Value.yMax, b.Value.yMax) - Mathf.Max(a.Value.yMin, b.Value.yMin);
-                    if (w > 2f && h > 2f) { res.Add(a.Key.name + " / " + b.Key.name + " (" + w.ToString("0") + " x " + h.ToString("0") + ")"); break; }
+                    var f = list[k].GetComponent<MeshFilter>(); var m = f != null ? f.sharedMesh : null; if (m == null) continue;
+                    m.GetUVs(1, uv); if (uv.Count == 0) m.GetUVs(0, uv); if (uv.Count == 0) continue;
+                    var so = list[k].lightmapScaleOffset; var t = m.triangles;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Vector2 a = Texel(uv[t[i]], so, w, h), b = Texel(uv[t[i + 1]], so, w, h), c = Texel(uv[t[i + 2]], so, w, h);
+                        float d = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); if (Mathf.Abs(d) < 1e-6f) continue;
+                        int x0 = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.x, b.x, c.x))), x1 = Mathf.Min(w - 1, Mathf.FloorToInt(Mathf.Max(a.x, b.x, c.x)));
+                        int y0 = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.y, b.y, c.y))), y1 = Mathf.Min(h - 1, Mathf.FloorToInt(Mathf.Max(a.y, b.y, c.y)));
+                        for (int y = y0; y <= y1; y++)
+                            for (int x = x0; x <= x1; x++)
+                            {
+                                float u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / d, v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / d;
+                                if (u < 0f || v < 0f || u + v > 1f) continue;
+                                int at = y * w + x, had = owner[at] - 1; owner[at] = k + 1;
+                                if (had >= 0 && had != k && (IsCafe(list[k]) || IsCafe(list[had]))) { long key = had * 100000L + k; int n; hits.TryGetValue(key, out n); hits[key] = n + 1; }
+                            }
+                    }
                 }
+                foreach (var p in hits) if (p.Value > 4) res.Add(list[(int)(p.Key / 100000L)].name + " / " + list[(int)(p.Key % 100000L)].name + " (" + p.Value + " texels, page " + page + ")");
             }
             return res;
         }
+        static Vector2 Texel(Vector2 uv, Vector4 so, int w, int h) { return new Vector2((so.z + uv.x * so.x) * w - 0.5f, (so.w + uv.y * so.y) * h - 0.5f); }
+        static bool IsCafe(Component r) { var p = r.transform.parent; return r.name.StartsWith("Cafe_", StringComparison.Ordinal) || p != null && p.name.StartsWith("Cafe_", StringComparison.Ordinal); }
 
         public static bool IsPointer(string path)
         {

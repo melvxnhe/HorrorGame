@@ -429,8 +429,19 @@ namespace Game.EditorTools
                 int tris = mf != null && mf.sharedMesh != null ? mf.sharedMesh.triangles.Length / 3 : 0;
                 iv.OpenItem(id, null, r.cam.transform); Steps(iv.Tick, 0.3f);
                 var cf = iv.Copy != null ? iv.Copy.GetComponentInChildren<MeshFilter>() : null; var q = cf != null ? Quaternion.Inverse(r.cam.transform.rotation) * iv.Copy.rotation : Quaternion.identity;
-                Check("FR-214: '" + id + "' has a small model, shown upright and facing the reader", tris >= 100 && tris <= 1100 && prefab.GetComponentsInChildren<Collider>(true).Length == 0 && cf != null && cf.sharedMesh == mf.sharedMesh
-                    && Vector3.Dot(q * Vector3.up, Vector3.back) > 0.99f && Vector3.Dot(q * Vector3.forward, Vector3.up) > 0.99f, tris + " triangles, up " + (q * Vector3.up).ToString("F2") + " top " + (q * Vector3.forward).ToString("F2"));
+                float up = 0f;                                                             // the print itself: does it climb the picture on the faces turned to the reader?
+                if (cf != null && mf != null)
+                {
+                    var v = cf.sharedMesh.vertices; var uv = cf.sharedMesh.uv; var tr = cf.sharedMesh.triangles; var cam = r.cam.transform;
+                    for (int i = 0; i < tr.Length; i += 3)
+                    {
+                        Vector3 a = cam.InverseTransformPoint(cf.transform.TransformPoint(v[tr[i]])), b = cam.InverseTransformPoint(cf.transform.TransformPoint(v[tr[i + 1]])), c = cam.InverseTransformPoint(cf.transform.TransformPoint(v[tr[i + 2]]));
+                        if (Vector3.Cross(b - a, c - a).normalized.z > -0.8f) continue;
+                        up += (b.y - a.y) * (uv[tr[i + 1]].y - uv[tr[i]].y) + (c.y - a.y) * (uv[tr[i + 2]].y - uv[tr[i]].y);
+                    }
+                }
+                Check("FR-214: '" + id + "' has a small model, shown upright and facing the reader", up > 0f && tris >= 100 && tris <= 1100 && prefab.GetComponentsInChildren<Collider>(true).Length == 0 && cf != null && cf.sharedMesh == mf.sharedMesh
+                    && Vector3.Dot(q * Vector3.up, Vector3.back) > 0.99f && Vector3.Dot(q * Vector3.forward, Vector3.up) > 0.99f, tris + " triangles, print " + up.ToString("F3") + ", up " + (q * Vector3.up).ToString("F2") + " top " + (q * Vector3.forward).ToString("F2"));
                 iv.ForceClose(); iv.FlushGate();
             }
         }

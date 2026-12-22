@@ -340,9 +340,9 @@
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_WallPaint/Cafe_WallPaint_Color.png",
   "bumpScale": 0.5,
   "color": [
-   0.15,
-   0.15,
-   0.16
+   0.24,
+   0.225,
+   0.21
   ],
   "cutout": false,
   "emission": null,
@@ -3916,8 +3916,8 @@
   "night_only_emission": false,
   "normal": null,
   "props": {
-   "_BakedSpec": 1.2,
-   "_Mirror": 1.0,
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.5,
    "_MirrorFullAt": 0.25,
    "_RoomCentre": [
     235.668,
@@ -3932,7 +3932,7 @@
    "_RoomYaw": 145.0
   },
   "shader": "IW/Interior",
-  "smoothness": 0.78,
+  "smoothness": 0.88,
   "tiling": [
    0.5,
    0.5
@@ -3941,9 +3941,9 @@
  "IW_Cafe_StoneGreen": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StoneGreen/Cafe_StoneGreen_Color.png",
   "color": [
-   1.1,
-   1.1,
-   1.1
+   1.0,
+   1.0,
+   1.0
   ],
   "cutout": false,
   "emission": null,
@@ -3953,8 +3953,8 @@
   "normal": null,
   "note": "polished: the pendants and burners stand in it",
   "props": {
-   "_BakedSpec": 1.2,
-   "_Mirror": 1.0,
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.6,
    "_MirrorFullAt": 0.25,
    "_RoomCentre": [
     235.668,
@@ -3969,7 +3969,7 @@
    "_RoomYaw": 145.0
   },
   "shader": "IW/Interior",
-  "smoothness": 0.78,
+  "smoothness": 0.9,
   "tiling": [
    0.5,
    0.5

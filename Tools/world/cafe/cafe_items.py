@@ -7,7 +7,7 @@ Writes  Assets/Game/Art/Items/Items.fbx              one object per item, named 
         Assets/Game/Art/Items/Items_Color.png        one 1024 atlas; the words on it are the ones of items.json
         Assets/Game/Art/Items/Items_Gloss.png        metallic (red) and smoothness (alpha)
 Own drawing and own wording throughout; fonts Noto CJK and Klee One (SIL OFL, CREDITS.md). The IC card is an invented one, no real card's name,
-colours or animal. Things lie flat, printed side up, top edge towards +Y, so InspectView turns them to the reader."""
+colours or animal. Things are drawn lying flat, printed side up, top edge towards +Y; main() turns them so that InspectView shows them upright."""
 import json
 import math
 import os
@@ -360,7 +360,8 @@ def main():
     for k in ids:
         mb = ITEMS[k]()
         mb.MI = [0] * len(mb.F); mb.mats = [MAT]                                                          # one material, one atlas
-        lo = min(v[2] for v in mb.V); mb.V = [(x, y, z - lo) for x, y, z in mb.V]
+        lo = min(v[2] for v in mb.V); mb.V = [(-x, -y, z - lo) for x, y, z in mb.V]                       # half a turn: the FBX axes make Blender's -Y Unity's +Z,
+        mb.N = [None if n is None else [(-a, -b, c) for a, b, c in n] for n in mb.N]                      # and the top edge has to point to +Z there
         obs.append(mb.to_object(k)); t = mb.tris(); print("[items] %-14s %4d tris" % (k, t))
         if not 60 <= t <= 1100:
             raise SystemExit("%s: %d triangles" % (k, t))
@@ -382,7 +383,7 @@ def preview(obs, out):
         for q in obs:
             q.hide_render = q is not o
         c = sum((Vector(v.co) for v in o.data.vertices), Vector()) / len(o.data.vertices); r = max((Vector(v.co) - c).length for v in o.data.vertices)
-        cam.location = c + Vector((0.25, -1.3, 2.2)).normalized() * r * 2.9; cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler(); la.location = c + Vector((-0.5, 0.4, 0.6)) * r * 4; la.data.energy = 5 * r * r * 16; la.data.size = r; la.rotation_euler = (c - la.location).to_track_quat("-Z", "Y").to_euler()
+        cam.location = c + Vector((-0.25, 1.3, 2.2)).normalized() * r * 2.9; cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler(); la.location = c + Vector((-0.5, 0.4, 0.6)) * r * 4; la.data.energy = 5 * r * r * 16; la.data.size = r; la.rotation_euler = (c - la.location).to_track_quat("-Z", "Y").to_euler()
         s.render.filepath = "/tmp/item.png"; bpy.ops.render.render(write_still=True); ims.append(Image.open("/tmp/item.png").convert("RGB").copy())
     S = Image.new("RGB", (420 * 4, 840))
     for i, a in enumerate(ims):

@@ -652,11 +652,7 @@ def props():
     D.pastry_case(bar, bar_s)                                                          # IN-12
     D.register(bar, bar_s)
     # auto change machine (自動釣銭機, review B3): coin tray and note slot facing the guest; card terminal; receipt printer (staff side)
-    box(bar, 2.1, 2.44, 2.92, 3.22, 1.07, 1.40, "IW_Cafe_SteelGrey")
-    box(bar, 2.44, 2.445, 2.98, 3.16, 1.30, 1.34, "IW_Cafe_PlasticBlack")            # note slot
-    box(bar, 2.38, 2.445, 2.99, 3.15, 1.10, 1.16, "IW_Cafe_Stainless")              # coin tray
-    box(bar, 2.44, 2.442, 3.0, 3.14, 1.19, 1.26, "IW_Cafe_PlasticBlack")            # small display (review C2-B M4: VFD)
-    sign_quad(bar, (2.443, 3.07, 1.225), "+x", 0.13, 0.065, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_change"))
+    D.change_machine(bar)
     box(bar, 2.26, 2.42, 2.2, 2.32, 1.07, 1.10, "IW_Cafe_PlasticBlack")              # card terminal
     sign_quad(bar, (2.35, 2.26, 1.1005), "+z", 0.1, 0.08, "IW_Cafe_ScreenPOS", cellr("extra", "card_screen"))   # (review C2-B M2)
     # allergen chart on a small acrylic stand on the ledge (review B8, extra atlas)

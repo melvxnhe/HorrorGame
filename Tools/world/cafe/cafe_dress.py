@@ -117,6 +117,22 @@ def register(bar, s):
     sweep(s, [(0.0, 0.0), (0.012, 0.03), (0.004, 0.06), (-0.018, 0.075)], 1.7, 1.8, lambda u, d, z: (u, 2.5615 - d, 1.03 + z), PAPER, ends=False, flip=True)
 
 
+def change_machine(bar):
+    """The coin changer (review B3): grey body with broken edges, a black face to the guest with note mouth, coin funnel, display and coin tray."""
+    from cafe_geo import cellr, sign_quad
+    rbox(bar, 2.1, 2.43, 2.92, 3.22, 1.07, 1.40, "IW_Cafe_SteelGrey", b=0.014, skip="z")
+    rbox(bar, 2.42, 2.442, 2.945, 3.195, 1.085, 1.385, "IW_Cafe_PlasticBlack", b=0.005, skip="x")
+    rbox(bar, 2.436, 2.456, 2.965, 3.095, 1.325, 1.352, "IW_Cafe_Stainless", b=0.004, skip="x")            # note mouth: steel lip, dark slot
+    box(bar, 2.456, 2.4565, 2.975, 3.085, 1.335, 1.341, "IW_Cafe_PlasticBlack", skip="x")
+    lathe(bar, (2.441, 3.145, 1.338), [(0.024, 0.0), (0.024, 0.008), (0.018, 0.008), (0.008, -0.001), (0.0, -0.001)], "IW_Cafe_Stainless", n=12, axis="x", creases=(1, 2))   # coin funnel
+    sign_quad(bar, (2.4425, 3.07, 1.245), "+x", 0.16, 0.075, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_change"))
+    rbox(bar, 2.36, 2.47, 2.985, 3.155, 1.085, 1.10, "IW_Cafe_Stainless", b=0.004)                         # coin tray with a rim
+    for (a0, a1, b0, b1) in ((2.462, 2.47, 2.985, 3.155), (2.442, 2.47, 2.985, 2.992), (2.442, 2.47, 3.148, 3.155)):
+        box(bar, a0, a1, b0, b1, 1.10, 1.116, "IW_Cafe_Stainless", skip="z")
+    box(bar, 2.2, 2.34, 2.98, 3.16, 1.4, 1.404, "IW_Cafe_PlasticBlack", skip="z")                          # rubber mat with a pen on it
+    rod(bar, (2.23, 3.0, 1.408), (2.3, 3.12, 1.408), 0.004, "IW_Cafe_PlasticWhite", n=5)
+
+
 def grinder(bar, s, y):
     """A conical grinder: body, dosing fork, clear hopper half full of beans."""
     zt = 0.92

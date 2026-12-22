@@ -79,7 +79,7 @@ M("IW_Cafe_SlabConcrete", (0.62, 0.62, 0.60), PLASTER, PLASTER_N, 0.05, tiling=(
 # walls, ceilings
 M("IW_Cafe_PaintWhite", (0.93, 0.91, 0.87), PAINT, PAINT_N, 0.12, tiling=P25, bump=0.5, mirror=0.3, note="warm white emulsion, front half (IN-9)")
 M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), PAINT, PAINT_N, 0.1, tiling=P25, bump=0.7, mirror=0.3, note="cream plaster, 45 years of smoke and lamp light, back half")
-M("IW_Cafe_CeilingCharcoal", (0.15, 0.15, 0.16), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.5, mirror=0.2, note="open ceiling painted charcoal")
+M("IW_Cafe_CeilingCharcoal", (0.24, 0.225, 0.21), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.5, mirror=0.2, note="open ceiling painted charcoal")
 M("IW_Cafe_CeilingWhite", (0.90, 0.90, 0.87), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.3, mirror=0.2)
 M("IW_Cafe_KitchenPanel", (0.90, 0.91, 0.90), PAINT, PAINT_N, 0.45, tiling=P25, bump=0.12, mirror=0.5, note="white panel walls, kitchen")
 M("IW_Cafe_Dado", (1, 1, 1), T("Dado"), T("Dado", "Normal"), 0.4, tiling=(0.5, 1 / 1.1), bump=0.5, mirror=0.4, note="washable grey-green paint up to 1.1 m in the rooms the guests do not see (IN-9)")
@@ -107,8 +107,8 @@ M("IW_Cafe_Duct", (0.17, 0.17, 0.18), BRUSH, None, 0.3, tiling=(0.7, 0.7), mirro
 M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.3, 0.3, own=False)
 M("IW_Cafe_Grille", (1, 1, 1), T("Grille"), None, 0.35, 0.3, tiling=(2, 2), cutout=True, note="pipe grille of the side window by night (IN-5)")
 # stones, fabrics
-M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.78, tiling=(0.5, 0.5), spec=1.2)
-M("IW_Cafe_StoneGreen", (1.1, 1.1, 1.1), T("StoneGreen"), None, 0.78, tiling=(0.5, 0.5), spec=1.2, note="polished: the pendants and burners stand in it")
+M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.5)
+M("IW_Cafe_StoneGreen", (1.0, 1.0, 1.0), T("StoneGreen"), None, 0.9, tiling=(0.5, 0.5), spec=1.0, mirror=1.6, note="polished: the pendants and burners stand in it")
 M("IW_Cafe_Marble", (0.92, 0.90, 0.86), T("Marble"), None, 0.72, tiling=(0.5, 0.5))
 M("IW_Cafe_Velvet", (1, 1, 1), T("Velvet"), T("Velvet", "Normal"), 0.12, tiling=(1 / 0.6, 1 / 0.6), bump=0.6, spec=0.5, mirror=0.0, sheen=0.9, sheen_col=(0.75, 1.0, 0.85))
 M("IW_Cafe_Leather", (1.15, 1.1, 1.05), T("Leather"), T("Leather", "Normal"), 0.5, bump=0.6, spec=1.2, note="worn cowhide look, brown")

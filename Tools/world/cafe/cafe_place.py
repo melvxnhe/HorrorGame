@@ -306,9 +306,9 @@ def lights():
         add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 1.0, kind="Spot", spot=aim(2.25, y, 2.99, 1.75, y, 0.92, 52.0), radius=0.03)
     # the counter: LED line under the ledge (four spots down the slats), the glow of the menu boards on the ledge, the lit pastry case
     for k, y in enumerate((1.8, 3.4, 5.0, 6.5)):
-        add("counter_%d" % (k + 1), 2.50, y, 1.0, K2700, 1.6, 0.7, kind="Spot", spot=aim(2.5, y, 1.0, 2.42, y, 0.0, 120.0), shadows="None")
-    add("menu_glow", 2.0, 3.62, 2.2, K3000, 4.0, 0.2, kind="Area", spot=aim(2.0, 0, 2.2, 2.45, 0, 1.1, 0.0), size=[5.2, 0.5])
-    add("pastry", 2.36, 1.6, 1.45, K3000, 1.3, 0.35, shadows="None")
+        add("counter_%d" % (k + 1), 2.50, y, 1.0, K2700, 1.8, 2.2, kind="Spot", spot=aim(2.5, y, 1.0, 2.42, y, 0.0, 120.0), shadows="None")
+    add("menu_glow", 2.0, 3.62, 2.2, K3000, 4.0, 0.5, kind="Area", spot=aim(2.0, 0, 2.2, 2.45, 0, 1.1, 0.0), size=[5.2, 0.5])
+    add("pastry", 2.36, 1.6, 1.45, K3000, 1.3, 0.9, shadows="None")
     # the siphon corner: pendants, their glow on the ceiling, the burners, the LED lines under the cup shelves
     for k, y in enumerate((7.8, 8.6, 9.4)):                # review C2-B M3: 0.5 / 2.5 -> 0.8 / 3.0, so the cup wall (x 0.2-0.4) is lit
         add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 3.0, 0.9, radius=0.05)
@@ -316,7 +316,7 @@ def lights():
     for k, y in enumerate((7.8, 8.4, 9.0)):
         add("burner_%d" % (k + 1), 1.91, y, 1.08, [1.0, 0.5, 0.2], 0.8, 0.25, shadows="None")
     for k, (y, z) in enumerate(((8.1, 1.84), (9.6, 1.84), (8.1, 2.14), (9.6, 2.14))):
-        add("shelf_%d" % (k + 1), 0.43, y, z, K2700, 1.0, 0.45, kind="Spot", spot=down(140.0), shadows="None")
+        add("shelf_%d" % (k + 1), 0.43, y, z, K2700, 1.2, 0.9, kind="Spot", spot=down(140.0), shadows="None")
     # window tables: what a passer-by sees through the glass; the plants beside them
     for k, (x, y) in enumerate(C.BANQ_TABLES):
         add("banquette_%d" % (k + 1), x, y, 1.45, K2400, 2.6, 0.8, radius=0.05)
@@ -326,19 +326,24 @@ def lights():
     for k, x in enumerate(C.BOOTH_X):
         add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.42, K2400, 2.8, 1.3, radius=0.05)
         add("booth_up_%d" % (k + 1), x, C.BOOTH_Y, 1.98, K2400, 1.2, 0.25, shadows="None")
+    for k, x in enumerate((4.75, 6.35, 7.95)):                                                 # grazes the walnut ends with their number plates
+        add("aisle_%d" % (k + 1), x, 7.75, 2.3, K2700, 3.2, 0.9, kind="Spot", spot=aim(x, 7.75, 2.3, x, 8.95, 0.6, 62.0), radius=0.03)
+    # the back bar: a wash down the oak slats, the brightest wall behind the counter and what the shop window shows of the room
+    for k, y in enumerate((1.5, 3.0, 4.5, 6.0)):
+        add("slats_%d" % (k + 1), 0.95, y, 2.95, K2700, 4.0, 1.1, kind="Spot", spot=aim(0.95, y, 2.95, 0.25, y, 1.2, 70.0), radius=0.03)
     for k, x in enumerate((6.35, 7.95)):
         add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.45)
-    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.0, 0.8, radius=0.05)
-    add("floorlamp_up", 11.55, 10.3, 1.72, K2400, 1.5, 0.35, shadows="None")
+    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.6, 1.7, radius=0.05)
+    add("floorlamp_up", 11.55, 10.3, 1.72, K2400, 1.8, 0.9, shadows="None")
     add("tv", 11.27, YS - 0.3, 1.93, [0.62, 0.76, 1.0], 2.2, 0.25, shadows="None")
     for k, y in enumerate((2.8, 4.5, 6.2)):
         add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 3.2, 0.8, kind="Spot", spot=down(110.0))   # 0.5 -> 0.8 (M7)
     for k, (x, y) in enumerate(TOILET_LIGHTS):
         add("toilet_%d" % (k + 1), x, y, 2.4, K3000, 2.5, 0.5)
     # the shop window: showcase, lamps in the window head onto the pavement, the back door's bulkhead lamp in the yard
-    add("showcase", 8.65, 0.35, 1.6, COOL, 1.5, 1.2)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
+    add("showcase", 8.65, 0.35, 1.6, COOL, 1.6, 1.8)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
-        add("head_%d" % (k + 1), x, -0.3, z, K2700, 4.0, 0.8, kind="Spot", spot=aim(0, -0.3, z, 0, -1.5, 0.0, 115.0), shadows="None")
+        add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
     add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening"])      # IN-9
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.

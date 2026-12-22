@@ -11,28 +11,6 @@ using UnityEngine;
 
 namespace Game.EditorTools
 {
-    public sealed class ItemImportRules : AssetPostprocessor
-    {
-        public override uint GetVersion() { return 1; }
-
-        void OnPreprocessModel()
-        {
-            if (!assetPath.StartsWith(ItemModelBuilder.ArtDir + "/", StringComparison.Ordinal)) return;
-            var mi = (ModelImporter)assetImporter;
-            IwImportRules.ApplyModel(mi, false);
-            mi.generateSecondaryUV = false;
-        }
-
-        void OnPreprocessTexture()
-        {
-            if (!assetPath.StartsWith(ItemModelBuilder.ArtDir + "/", StringComparison.Ordinal)) return;
-            var ti = (TextureImporter)assetImporter; bool gloss = assetPath.EndsWith("_Gloss.png", StringComparison.Ordinal);
-            ti.textureType = TextureImporterType.Default; ti.sRGBTexture = !gloss; ti.alphaSource = gloss ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-            ti.maxTextureSize = 1024; ti.mipmapEnabled = true; ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp;
-            ti.textureCompression = gloss ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;      // small print must stay sharp
-        }
-    }
-
     public static class ItemModelBuilder
     {
         public const string ArtDir = "Assets/Game/Art/Items", PrefabDir = "Assets/Game/Resources/Items", Material = ArtDir + "/Items.mat";
@@ -45,9 +23,27 @@ namespace Game.EditorTools
             EditorApplication.Exit(code);
         }
 
+        /// <summary>Import settings of Art/Items, kept in the .meta files. Not an AssetPostprocessor: a new one makes Unity import every texture and
+        /// model of the project again.</summary>
+        static void ImportSettings()
+        {
+            foreach (bool gloss in new[] { false, true })
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(ArtDir + (gloss ? "/Items_Gloss.png" : "/Items_Color.png"));
+                ti.textureType = TextureImporterType.Default; ti.sRGBTexture = !gloss; ti.alphaSource = gloss ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                ti.maxTextureSize = 1024; ti.mipmapEnabled = true; ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.textureCompression = gloss ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;      // small print must stay sharp
+                if (EditorUtility.IsDirty(ti)) ti.SaveAndReimport();
+            }
+            var mi = (ModelImporter)AssetImporter.GetAtPath(ArtDir + "/Items.fbx");
+            IwImportRules.ApplyModel(mi, false); mi.generateSecondaryUV = false;
+            if (EditorUtility.IsDirty(mi)) mi.SaveAndReimport();
+        }
+
         public static bool Build()
         {
             AssetDatabase.Refresh();
+            ImportSettings();
             var mat = AssetDatabase.LoadAssetAtPath<Material>(Material);
             if (mat == null) { mat = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(mat, Material); }
             mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + "/Items_Color.png");
