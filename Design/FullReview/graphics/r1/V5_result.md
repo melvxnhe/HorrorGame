@@ -2,7 +2,8 @@
 
 Branch `fr/v5` (from the common base, with `fr/v1` merged for its glass). Merges into `fr/g1` without a conflict (tried with `git merge-tree`).
 Pictures: `/home/user/fr_work/graphics/r1/V5/<view>_<time>_before|after.jpg` (960 x 540, game camera and filter).
-Evening "after" pictures have a QUICK bake (1 texel per metre, one bounce), night and day ones have NO bake (flat ambient, brighter walls than in the game), and none has V2's
+Most evening "after" pictures have a QUICK bake (1 texel per metre, one bounce). NO bake (flat ambient, other wall brightness than in the game) have all night and day ones and, in the evening,
+`*_10`, `obai_4`, `hiiragi_4`, `arai_4`, `clinic_4`, `chihagi_4`, `close0`, `li_shopwalk`, `st_shop_doll`, `st_pref2_long`. None has V2's
 lamps in front of the shops: judge fronts, windows, signs and outline in them, not the light on the pavement. "Before" is the state of the critics' round (`r0`); close-ups of single shops
 have no "before".
 
@@ -15,7 +16,7 @@ have no "before".
 | ST-9 | Convenience store: glass door down to the floor in the middle bay, frames, fascia. Lit and closed fronts without a room got new pictures | `buildings.py`, `Bldg_ShopFront`, `Bldg_StoreFront` |
 | ST-10 | Facade atlas of 8 x 4 bays (it was 4 x 4), 7 lit bays of 32 in the evening and 3 at night, all different; each side starts at its own bay. 59 houses of the second row are now 4-6 storey blocks (never next to each other, none near the tower), 275 balconies on the side that looks at the railway or the route, 113 poles with washing, eaves 0.60 m | `buildings.py` `build_backdrop`, `backdrop_kit.py` |
 | ST-11 | 269 aerials (all point to the same transmitter), 126 tanks, 89 lift huts, 76 roof railings, 294 wall air conditioners, 234 on roofs, 115 tile ridges with end tiles, one 12 m phone mast; also on the flat roofs of the core | `backdrop_kit.py` |
-| ST-12 | Sign bands with tube lobes in their own emission picture, coloured grounds, larger letters. Closed old shops: about one third still has its sign lit in the evening. The wooden boards of the doll shops are lit by two small lamps (`IW_Bldg_SignSpot`). At night the lit bands run at 0.65 of the evening (`_Night` materials), so white grounds do not clip | `buildings_textures.py`, `buildings.py` |
+| ST-12 | Sign bands with tube lobes in their own emission picture, coloured grounds, larger letters. Closed old shops: about one third still has its sign lit in the evening. The wooden boards of the doll shops are lit by two small lamps (`IW_Bldg_SignSpot`). At night the lit bands run at 0.65 of the evening (`_Night` materials), so white grounds do not clip (band of the convenience store at night: 21 % of its pixels at white before, 0 % now) | `buildings_textures.py`, `buildings.py` |
 | ST-13 | The 14 side walls that a walker sees best (chosen by free sight from the routes): one large mark on 9 of them (painted 日用品, 味噌 醤油, 月極駐車場, 貸店舗 ...), and down pipes, meters, vents, small windows, an air conditioner. Nothing is deeper than 0.15 m below 2.2 m | `WALL_MARKS`, `Bldg_WallMarks` |
 | LI-13 | 16 different lit windows (curtains, blinds, shoji, kitchen, stairwell, television blue, dim and bright), brightness in the emission picture with a roll-off that keeps the hue. Share of lit windows 29 % in the evening as before; at night 14 % (it was 21 %), with the extra ones of the back yards 18 %. Ground floors take the dim ones | `Bldg_WinLit`, `buildings.py` |
 
@@ -66,7 +67,7 @@ The integrator must run `render_census.sh` on the merged state: only that shows 
 
 1. Merge `fr/v5`. The textures are committed; `buildings_textures.py` and `shop_textures.py` only if somebody changes them.
 2. `/home/user/bpyvenv/bin/python Tools/world/blender/buildings.py --no-tex` (30 s, 1.5 GB): writes the `Bldg_*.fbx` and the registry. The FBX are not committed.
-3. `IwMaterialBuilder.BuildBatch`, then `IwWorldBuilder.BuildAllBatch` and the three bakes, V2's light source step as usual (it finds the new panes by name),
+3. `IwMaterialBuilder.BuildBatch` (writes 18 new `IW_Bldg_*.mat`: commit them with the `.meta` files Unity makes), then `IwWorldBuilder.BuildAllBatch` and the three bakes, V2's light source step as usual (it finds the new panes by name),
    `PatchPerfBatch`, `OcclusionBatch`, `IwWorldValidate`. New objects per chunk: `<building>_pane`, `<building>_shop_detail`, `<chunk>_roofkit_detail`, `<chunk>_decal`.
 4. Walk means, evening and night, after the bake: fewer lit windows and signs make both darker, the shop rooms make the shop walk brighter. Not measured here (see "Not done").
 
@@ -74,7 +75,7 @@ The integrator must run `render_census.sh` on the merged state: only that shows 
 
 - Compile check (`wcompile.sh`) 12 x ok; `check_secrets.py` OK; `check_clearance.py` PASS (0 hits); `check_walkable.py` PASS; `check_lanes.py` PASS; `validate_layout.py` OK.
 - `buildings_zfight.py`: 3 visible pairs, all three old ones in `Bldg_BackLanes` (pipes between neighbours); 0 in the new parts.
-- World build in this branch: evening, night and day each 0 FAIL.
+- World build in this branch: evening, night and day each 0 FAIL. Evening and night were built again with the last state of the generator.
 - `check_credits.py`: 1 FAIL, the skies of V1 (see Asks); nothing of this package.
 - Sight of the café, junctions and signals: nothing new stands outside the old wall planes below 2.2 m except wall things up to 0.15 m; roof parts are above the eaves.
 
@@ -120,4 +121,5 @@ night bake was killed the same way; I did not repeat it.
 - V6: the yard wall of the café is still blank.
 - V2: at night the sign bands give 0.65 of the evening emission (new `IW_Bldg_SignBandLit_Night`, `IW_Bldg_SignVertLit_Night`). `EmissionOf` reads that, so their lamps get weaker by the
   same factor. If the night walk mean falls under 12.0, raise the lamp factor, not the band.
+- Lead / layout: the banners 冷やし中華 (cold noodles) and 氷 (shaved ice) stand in front of the doll shops, the estate agent and the sweet shop; they belong before the soba shop and the café.
 - Lead: who hung the black board in front of 喫茶ひぐらし (see above)?
