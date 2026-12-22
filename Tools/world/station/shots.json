@@ -499,5 +499,41 @@
   ],
   "yaw": 0,
   "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "views",
+  "name": "taxi_rank",
+  "pos": [
+   9,
+   1.6,
+   -58.5
+  ],
+  "yaw": 58,
+  "pitch": 0
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "taxi_rank",
+  "pos": [
+   9,
+   1.6,
+   -58.5
+  ],
+  "yaw": 58,
+  "pitch": 0
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "views",
+  "name": "plaza_vending",
+  "pos": [
+   -3.5,
+   1.6,
+   -54
+  ],
+  "yaw": 330,
+  "pitch": 2
  }
 ]

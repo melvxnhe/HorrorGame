@@ -582,16 +582,31 @@ def spots(n, count, seed, r0, r1):
     return np.clip(m, 0, 1)
 
 
+def swatches():
+    """A patch of every plain painted colour of the station's material tables (StationBuilder.Kit.cs, .Higashi.cs): such parts share one material
+    (StationBuilder.Art.cs FlatColours). Not: shiny or dull or metallic ones, and those with a picture."""
+    import re
+    d = os.path.join(ROOT, "Assets/Game/Editor/Rail"); n = 0
+    for f in ("StationBuilder.Kit.cs", "StationBuilder.Higashi.cs"):
+        for key, args, more in re.findall(r't\["(\w+)"\] = S\(([^)]*)\)([^;]*);', open(os.path.join(d, f), encoding="utf-8").read()):
+            v = [a.strip().rstrip("f") for a in args.split(",")]
+            if "Art(" in more or len(v) > 5: continue
+            v = [float(a) for a in v]; smooth = v[3] if len(v) > 3 else 0.2; metal = v[4] if len(v) > 4 else 0.0
+            if not 0.18 <= smooth <= 0.55 or metal > 0.21: continue
+            add("station", "sw_" + key, Canvas(24, 24, tuple(min(255, round(255 * c / 0.88)) for c in v[:3])), 0.1, 0.1, 0.0); n += 1
+    print("colour patches", n)
+
+
 def surfaces():
     n = 1024
-    # hall floor, 2.4 m: 6 x 6 polished tiles of 0.4 m, joints 6 mm, every tile its own tone; wear, scuffs and mop arcs only in the gloss
+    # hall floor, 2.4 m: 6 x 6 polished tiles of 0.4 m, joints 12 mm, every tile its own tone; wear, scuffs and mop arcs only in the gloss
     t = 6; cs = n / t; yy, xx = np.mgrid[0:n, 0:n]; ix = (xx / cs).astype(int); iy = (yy / cs).astype(int); fx = xx - ix * cs; fy = yy - iy * cs
-    r = rng(61); tone = r.uniform(-1, 1, (t, t))[iy, ix]; joint = (np.minimum(np.minimum(fx, cs - fx), np.minimum(fy, cs - fy)) < 1.6).astype(float); speck = r.rand(n, n)
+    r = rng(61); tone = r.uniform(-1, 1, (t, t))[iy, ix]; joint = (np.minimum(np.minimum(fx, cs - fx), np.minimum(fy, cs - fy)) < 2.6).astype(float); speck = r.rand(n, n)
     big = noise(n, 4, 62); fine = noise(n, 64, 63, 3)
-    a = 0.90 + 0.035 * tone + 0.05 * big + 0.03 * fine - 0.10 * (speck > 0.985) + 0.04 * (speck < 0.02); a -= 0.10 * np.clip(noise(n, 8, 64) - 0.25, 0, 1); a = a * (1 - joint) + 0.55 * joint; a -= 0.35 * spots(n, 9, 65, 4, 7)
+    a = 0.90 + 0.035 * tone + 0.05 * big + 0.03 * fine - 0.10 * (speck > 0.985) + 0.04 * (speck < 0.02); a -= 0.10 * np.clip(noise(n, 8, 64) - 0.25, 0, 1); a = a * (1 - joint) + 0.44 * joint; a -= 0.35 * spots(n, 9, 65, 4, 7)
     rgb = np.dstack([a, a * 0.99, a * 0.965]); grey(rgb).save(os.path.join(OUT, "T_HallFloor_Color.png"))
-    normal_map(-joint * 1.2 + 0.02 * fine, 0.5, *[0.016 * r.uniform(-1, 1, (t, t))[iy, ix] * (1 - joint) for _ in range(2)]).save(os.path.join(OUT, "T_HallFloor_Normal.png"))
-    sm = 0.93 + 0.05 * tone - 0.20 * np.clip(big + 0.10, 0, 1) - 0.08 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
+    normal_map(-joint * 1.2 + 0.02 * fine, 0.5, *[0.006 * r.uniform(-1, 1, (t, t))[iy, ix] * (1 - joint) for _ in range(2)]).save(os.path.join(OUT, "T_HallFloor_Normal.png"))
+    sm = 0.955 + 0.03 * tone - 0.16 * np.clip(big + 0.10, 0, 1) - 0.08 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
     g = np.zeros((n, n, 4), np.uint8); g[:, :, 0] = (26 * (1 - joint)).astype(np.uint8); g[:, :, 3] = (np.clip(sm, 0, 1) * 255).astype(np.uint8); Image.fromarray(g).save(os.path.join(OUT, "T_HallFloor_Gloss.png"))      # a tenth metal: the wax mirrors from above too
 
     # hall wall, 3.2 m wide and high: enamelled panels 1.07 x 1.6 m, foot darkened by shoes and mops, faint runs under the ceiling (v = 0 at the floor)
@@ -630,7 +645,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--sheet"); ap.add_argument("--only", default=""); args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     vending("vend_a", (28, 74, 150), 3, False); vending("vend_b", (168, 30, 32), 8, True); vending("vend_c", (228, 228, 224), 13, False)
-    posters(); boards(); machines(); small(); car()
+    posters(); boards(); machines(); small(); swatches(); car()
     d = [pack("station", (2048, 2048), ("StationArt", "StationArt_Emission")), pack("car", (2048, 1024), ("CarArt", None))]
     with open(os.path.join(OUT, "art.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=0)
