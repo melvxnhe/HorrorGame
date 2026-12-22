@@ -225,8 +225,8 @@ def build(lay):
 
 def _build(lay):
     mb = NL.MB()                   # kudzu, tall clumps, lots
-    low = NL.MB()                  # the knee-high belt: its own object, casts no shadow (IwWorldConfig.FlatTokens "weedslow"): at one lightmap texel per metre
-                                   # its shadow would take the lamp light off the whole fence behind it
+    low = NL.MB()                  # the knee-high belt: its own object, casts no shadow (IwWorldConfig.FlatTokens "weedslow"): saves 5,000-8,000
+                                   # triangles in the shadow pass, no difference seen in the pictures (FR-199)
     rng = random.Random("nature:verge")
     R = Rail(lay)
     rects = NG.building_rects(lay)
