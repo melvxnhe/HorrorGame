@@ -45,7 +45,7 @@ namespace Iwatsuki.EditorTools
         {
             public SourceKind kind; public Renderer renderer; public int slot; public Material mat; public string prop;
             public readonly List<Vector3[]> tris = new List<Vector3[]>(); public readonly List<Vector2[]> uvs = new List<Vector2[]>();
-            public Vector3 normal; public float area; public Bounds bounds;
+            public Vector3 normal; public float area, front = -1e9f; public Bounds bounds;
             public Color light = Color.white;                       // hue (max channel 1)
             public float luma = 1f;                                 // mean emission luma over the panel
         }
@@ -78,16 +78,16 @@ namespace Iwatsuki.EditorTools
                 float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, d = -1e9f; Vector3 c = p.bounds.center;
                 foreach (var t in p.tris) foreach (var v in t)
                     { float x = Vector3.Dot(v - c, right); x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, v.y); y1 = Mathf.Max(y1, v.y); d = Mathf.Max(d, Vector3.Dot(v - c, n)); }
-                float w = x1 - x0, h = y1 - y0;
+                d = Mathf.Max(d, p.front); float w = x1 - x0, h = y1 - y0;
                 if (w * h < 0.12f) { skippedSmall++; continue; }
                 float scale, tilt, maxH;
                 switch (p.kind)
                 {
                     case SourceKind.Sign: scale = 0.9f * ts.signLight; tilt = 40f; maxH = 1.2f; break;
-                    case SourceKind.Vending: scale = 0.95f * ts.vendingLight; tilt = 8f; maxH = 1.2f; break;
-                    case SourceKind.Civic: scale = 0.45f * ts.shopLight; tilt = 12f; maxH = 2.6f; break;
-                    case SourceKind.Store: scale = 1.15f * ts.shopLight; tilt = 14f; maxH = 1.7f; break;
-                    default: scale = 1.0f * ts.shopLight; tilt = 14f; maxH = 1.7f; break;
+                    case SourceKind.Vending: scale = 1.2f * ts.vendingLight; tilt = 16f; maxH = 1.2f; break;
+                    case SourceKind.Civic: scale = 1.0f * ts.shopLight; tilt = 20f; maxH = 2.6f; break;
+                    case SourceKind.Store: scale = 1.5f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
+                    default: scale = 1.3f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
                 }
                 // the lower part of a tall window lights the pavement; the light plane stays wholly in front of the glass
                 float hh = Mathf.Min(h, maxH), cy = p.kind == SourceKind.Sign ? (y0 + y1) * 0.5f : Mathf.Min(y0 + 0.05f + hh * 0.5f, (y0 + y1) * 0.5f + (h - hh) * 0.5f);
@@ -123,7 +123,7 @@ namespace Iwatsuki.EditorTools
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point; l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft;
                 l.color = cold ? new Color(0.86f, 0.93f, 1f) : new Color(1f, 0.62f, 0.36f);
-                l.intensity = 0.8f * ts.porchLight * Mathf.Lerp(0.85f, 1.15f, Hash01("p" + Key(p.bounds.center))); l.range = 4.2f;
+                l.intensity = 2.0f * ts.porchLight * Mathf.Lerp(0.85f, 1.15f, Hash01("p" + Key(p.bounds.center))); l.range = 4.5f;
             }
             foreach (var p in lamps.Where(p => p.kind == SourceKind.Booth))                              // the phone box burns at dusk already
             {
@@ -131,7 +131,7 @@ namespace Iwatsuki.EditorTools
                 go.transform.position = p.bounds.center + Vector3.down * 0.25f;
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point; l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft;
-                l.color = new Color(0.86f, 0.95f, 0.92f); l.intensity = 1.0f * ts.boothLight; l.range = 6f;
+                l.color = new Color(0.86f, 0.95f, 0.92f); l.intensity = 2.0f * ts.boothLight; l.range = 6f;
                 if (!ts.night) foreach (var r in p.renderer.transform.root.GetComponentsInChildren<Renderer>().Where(r => PropId(r.transform, world.transform) == p.prop))
                     for (int i = 0; i < r.sharedMaterials.Length; i++)
                         if (r.sharedMaterials[i] != null && r.sharedMaterials[i].name.StartsWith("IW_Fill_Booth", StringComparison.Ordinal)) WearNight(world, r, i);
@@ -234,8 +234,14 @@ namespace Iwatsuki.EditorTools
                 if (row == null) { rows.Add(g); continue; }
                 row.tris.AddRange(g.tris); row.uvs.AddRange(g.uvs); row.area += g.area; row.bounds.Encapsulate(g.bounds);
             }
-            // a machine has two glowing layers (the front plate and the goods behind the glass): the bigger one is the light
-            return rows.Where(r => !rows.Any(o => o != r && o.area > r.area && o.bounds.SqrDistance(r.bounds.center) < 0.5f * 0.5f)).ToList();
+            // a machine has two glowing layers (the front plate and the goods behind the glass): the bigger one is the light, in front of both
+            var keep = rows.Where(r => !rows.Any(o => o != r && o.area > r.area && o.bounds.SqrDistance(r.bounds.center) < 0.5f * 0.5f)).ToList();
+            foreach (var r in rows.Where(r => !keep.Contains(r)))
+            {
+                var k = keep.OrderBy(o => o.bounds.SqrDistance(r.bounds.center)).First();
+                k.front = Mathf.Max(k.front, r.tris.SelectMany(t => t).Max(v => Vector3.Dot(v - k.bounds.center, k.normal)));
+            }
+            return keep;
         }
 
         /// <summary>Mean emission over the panel: material colour x the emission picture at sample points of every triangle.</summary>

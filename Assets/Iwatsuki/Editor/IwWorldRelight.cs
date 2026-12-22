@@ -92,18 +92,18 @@ namespace Iwatsuki.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             if (!bake) return EditorSceneManager.SaveScene(scene) && res.fails == 0;
             EditorSceneManager.SaveScene(scene);
-            WaitForMemory(5200, 900);
+            WaitForMemory(6000, 900);
             return BakeOpenScene(ts, scene, res);
         }
 
         /// <summary>The light baker is a second process that needs about 4 GB beside the Editor. On a machine that runs several Editors at once it
-        /// is killed when the memory is gone and the bake ends with nothing, so wait for a free moment (Linux only).</summary>
+        /// is killed when the memory is gone and the bake ends with nothing, so wait for a free moment without another bake (Linux only).</summary>
         static void WaitForMemory(int megabytes, int seconds)
         {
             Func<int> free = () => { try { var l = File.ReadLines("/proc/meminfo").First(x => x.StartsWith("MemAvailable", StringComparison.Ordinal)); return int.Parse(new string(l.Where(char.IsDigit).ToArray())) / 1024; } catch { return int.MaxValue; } };
             EditorUtility.UnloadUnusedAssetsImmediate(); GC.Collect();
             int waited = 0;
-            for (; free() < megabytes && waited < seconds; waited += 5) System.Threading.Thread.Sleep(5000);
+            for (; (free() < megabytes || System.Diagnostics.Process.GetProcessesByName("LightBaker").Length > 0) && waited < seconds; waited += 5) System.Threading.Thread.Sleep(5000);
             Debug.Log("FTF-BAKE memory: " + free() + " MB free after waiting " + waited + " s");
         }
 

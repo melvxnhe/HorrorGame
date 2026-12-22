@@ -122,7 +122,7 @@ namespace Iwatsuki.EditorTools
         public const float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
         public const float LaneLampMaxY = 6f;                                          // a pole_arm head below this is a lane lamp
         public const float LanternSpotAngle = 118f;                                    // lanterns: one cone straight down from the post's middle + the fill
-        public const float LampFillRange = 12f;
+        public const float LampFillRange = 10f;                                        // road poles; the smaller lamps in LampKind (IwWorldBuilder.Lighting.cs)
         // The Mixed lamps the player stands under light at run time with the legacy falloff in gamma space (0.1 at 7 m of 12), so the same number
         // is far dimmer than in a bake: their realtime core gets this factor, their bounce its inverse.
         public const float MixedCoreBoost = 1.5f;
@@ -162,7 +162,7 @@ namespace Iwatsuki.EditorTools
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.7f,                               // U2 (DECISIONS U2-5): 0.5 -> 0.7
-            poleLampScale = 4.0f, laneLampScale = 3.0f, securityLampScale = 2.4f, lanternLampScale = 2.4f, portLampScale = 1.7f, lampFillScale = 0.25f,
+            poleLampScale = 3.7f, laneLampScale = 2.9f, securityLampScale = 2.2f, lanternLampScale = 2.3f, portLampScale = 1.35f, lampFillScale = 0.25f,
             shopLight = 1f, signLight = 1f, vendingLight = 1f, boothLight = 1f, porchLight = 1f, breathStrength = 1f,
             preset = "WalkingLit",
         };
@@ -177,7 +177,7 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 2.2f, laneLampScale = 1.6f, securityLampScale = 1.3f, lanternLampScale = 1.3f, portLampScale = 1.0f, lampFillScale = 0.2f,
+            poleLampScale = 1.6f, laneLampScale = 1.4f, securityLampScale = 1.2f, lanternLampScale = 1.2f, portLampScale = 0.8f, lampFillScale = 0.2f,
             shopLight = 0.5f, signLight = 0.5f, vendingLight = 0.6f, boothLight = 0.6f, porchLight = 0.55f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };

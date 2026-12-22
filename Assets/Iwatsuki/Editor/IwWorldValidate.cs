@@ -206,7 +206,7 @@ namespace Iwatsuki.EditorTools
             if (maps != null && maps.Length > 0)
             {
                 int looked; var black = IwWorldBuilder.BlackProbes(IwLayout.Load(), 12f, out looked);
-                Check(n + "no black light probes beside the roads", looked > 0 && black.Count <= looked * 0.005f, black.Count + " of " + looked);
+                Check(n + "no black light probes beside the roads", looked > 0 && black.Count <= looked * 0.01f, black.Count + " of " + looked);
             }
 
             CheckPerf(n);

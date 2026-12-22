@@ -49,9 +49,40 @@ namespace Iwatsuki.EditorTools
         static readonly Vector3[] SolidRays = { new Vector3(0, 1, 0), new Vector3(1, 0.12f, 0.1f), new Vector3(-1, 0.12f, -0.1f), new Vector3(0.1f, 0.12f, 1), new Vector3(-0.1f, 0.12f, -1),
                                                 new Vector3(0.7f, 0.15f, 0.7f), new Vector3(-0.7f, 0.15f, 0.7f), new Vector3(0.7f, 0.15f, -0.7f), new Vector3(-0.7f, 0.15f, -0.7f) };
 
-        /// <summary>Inside a house, wall or prop, or closer than 0.1 m to a surface. Chunk colliders are open meshes, so "inside" = most rays
+        /// <summary>Inside a house, wall or prop, or closer than 0.1 m to a surface. Chunk colliders are open meshes, so "inside" = four of nine rays
         /// meet the back of a face first (the same ray, cast with and without back faces, ends earlier with them).</summary>
-        public static bool InSolid(Vector3 p) { return Physics.CheckSphere(p, 0.1f, ~0, QueryTriggerInteraction.Ignore) || BackFaces(p) >= 5; }
+        public static bool InSolid(Vector3 p) { return Physics.CheckSphere(p, 0.1f, ~0, QueryTriggerInteraction.Ignore) || BackFaces(p) >= 4 || InSlit(p) || InCrown(p); }
+
+        /// <summary>In the gap between two houses (less than 1.1 m): no light arrives there, and things standing in front of the gap must not take its black.</summary>
+        static bool InSlit(Vector3 p)
+        {
+            foreach (var d in new[] { new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0.707f, 0, 0.707f), new Vector3(0.707f, 0, -0.707f) })
+            {
+                RaycastHit a, b;
+                if (Physics.Raycast(p, d, out a, 1.1f, ~0, QueryTriggerInteraction.Ignore) && Physics.Raycast(p, -d, out b, 1.1f, ~0, QueryTriggerInteraction.Ignore) && a.distance + b.distance < 1.1f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Leaves have no colliders, but the light baker sees the backs of a thousand cards round a point inside a crown: black.</summary>
+        static bool InCrown(Vector3 p) { foreach (var c in crowns) { var d = p - c.Key; if (d.x * d.x / (c.Value.x * c.Value.x) + d.z * d.z / (c.Value.x * c.Value.x) + d.y * d.y / (c.Value.y * c.Value.y) < 1f) return true; } return false; }
+        static readonly List<KeyValuePair<Vector3, Vector2>> crowns = new List<KeyValuePair<Vector3, Vector2>>();     // centre, (radius, half height)
+
+        static void FindCrowns(IwLayout L)
+        {
+            crowns.Clear();
+            foreach (var v in L.vegetation)
+                if (v.height > 2.5f && v.radius > 0.7f) crowns.Add(new KeyValuePair<Vector3, Vector2>(new Vector3(v.pos.x, SoilHeight(v.pos) + v.height * 0.62f, v.pos.y), new Vector2(v.radius * 0.9f, v.height * 0.36f)));
+        }
+
+        /// <summary>Height of the soil at a plant (the mound rises to 7 m; everything else is near 0).</summary>
+        static float SoilHeight(Vector2 p)
+        {
+            float y = 0f;
+            foreach (var h in Physics.RaycastAll(new Vector3(p.x, 60f, p.y), Vector3.down, 61f, ~0, QueryTriggerInteraction.Ignore))
+                if (h.point.y > y && (h.collider.name.StartsWith("Nature_", StringComparison.Ordinal) || h.collider.name.StartsWith("Streets_Ground", StringComparison.Ordinal))) y = h.point.y;
+            return y;
+        }
 
         /// <summary>How many of the SolidRays meet the back of a face first.</summary>
         static int BackFaces(Vector3 p)
@@ -103,7 +134,7 @@ namespace Iwatsuki.EditorTools
         static LightProbeGroup PlaceLightProbes(Result res, IwLayout L, Transform root)
         {
             var old = root.Find("LightProbes"); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
-            Physics.SyncTransforms();
+            Physics.SyncTransforms(); FindCrowns(L);
             var set = new ProbeSet(); var log = new List<string>(); int last = 0;
             Action<string> note = n => { log.Add(n + " " + (set.pts.Count - last)); last = set.pts.Count; };
             var world = root.gameObject.scene.GetRootGameObjects().FirstOrDefault(g => g.name == WorldRootName);
@@ -113,7 +144,7 @@ namespace Iwatsuki.EditorTools
             {
                 float reach = lp.kind == "security" ? 0.75f : lp.kind == "port_post" ? 0.6f : 1f;
                 var foot = new Vector3(lp.pos.x, 0f, lp.pos.z); float ph = Hash01(lp.id) * 0.7f;
-                set.Ring(foot, 1.5f * reach, 8, ph, 0.4f, 1.4f, 3f);
+                set.Ring(foot, 1.5f * reach, 6, ph, 0.4f, 1.4f, 3f);
                 set.Ring(foot, 4f * reach, 8, ph + 0.39f, 0.4f, 1.4f, 3f);
             }
             note("lamps");
@@ -157,9 +188,11 @@ namespace Iwatsuki.EditorTools
             // 3. plants: round the trunk, and for trees outside the crown
             foreach (var v in L.vegetation)
             {
-                var foot = new Vector3(v.pos.x, 0f, v.pos.y); float ph = Hash01(v.id) * 1.5f;
+                var foot = new Vector3(v.pos.x, SoilHeight(v.pos), v.pos.y); float ph = Hash01(v.id) * 1.5f;
                 if (v.kind == "weeds" || v.kind == "grass_patch" || v.kind == "crop_row") continue;                  // knee-high and everywhere: the grid and their neighbours do
                 if (v.height < 1.6f) { set.Add(foot + Vector3.up * (v.height + 0.35f), false); set.Ring(foot, Mathf.Max(0.5f, v.radius + 0.2f), 2, ph, 0.3f); continue; }
+                if (!L.core.Contains(v.pos)) continue;                                                  // the backdrop's trees: the road grid does
+                if (foot.y > 1f) { set.Add(foot + Vector3.up * (v.height + 0.5f), false); continue; }   // the wood on the mound: crown in crown, air only above
                 set.Ring(foot, 1f, 4, ph, 0.1f, 1.5f);
                 set.Ring(foot, Mathf.Max(1f, v.radius * 1.05f), 4, ph + 0.78f, v.height * 0.35f, v.height * 0.75f);
                 set.Add(foot + Vector3.up * (v.height + 0.5f), true);
@@ -195,8 +228,8 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ after the bake
 
-        /// <summary>Probes within `reach` of a road that are nearly black although their neighbours are not (below 5 % of the median of the six
-        /// nearest): they sit in a solid, and whatever stands beside them turns black.</summary>
+        /// <summary>Probes within `reach` of a road that hold next to nothing (below 5 % of the median probe of the scene): inside something, or in a
+        /// place no light reaches.</summary>
         public static List<Vector3> BlackProbes(IwLayout L, float reach, out int looked)
         {
             looked = 0; var bad = new List<Vector3>();
@@ -204,21 +237,13 @@ namespace Iwatsuki.EditorTools
             var pos = lp.positions; var sh = lp.bakedProbes;
             var dc = sh.Select(s => 0.299f * s[0, 0] + 0.587f * s[1, 0] + 0.114f * s[2, 0]).ToArray();
             var lines = L.roads.Select(r => new KeyValuePair<float, List<Vector2>>(r.width * 0.5f, IwLayout.Sample(r.polyline, 4f).Select(k => k.Key).ToList())).ToList();
-            var grid = new Dictionary<Vector2Int, List<int>>(); const float G = 6f;
-            for (int i = 0; i < pos.Length; i++)
-            {
-                var c = new Vector2Int(Mathf.FloorToInt(pos[i].x / G), Mathf.FloorToInt(pos[i].z / G)); List<int> l;
-                if (!grid.TryGetValue(c, out l)) grid[c] = l = new List<int>(); l.Add(i);
-            }
+            float black = 0.05f * dc.OrderBy(v => v).ElementAt(dc.Length / 2);
             for (int i = 0; i < pos.Length; i++)
             {
                 var p = new Vector2(pos[i].x, pos[i].z);
                 if (!lines.Any(k => k.Value.Any(q => (q - p).sqrMagnitude < (reach + k.Key) * (reach + k.Key)))) continue;
-                looked++;
-                var c = new Vector2Int(Mathf.FloorToInt(pos[i].x / G), Mathf.FloorToInt(pos[i].z / G)); var near = new List<int>();
-                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) { List<int> l; if (grid.TryGetValue(c + new Vector2Int(x, z), out l)) near.AddRange(l); }
-                var six = near.Where(j => j != i).OrderBy(j => (pos[j] - pos[i]).sqrMagnitude).Take(6).Select(j => dc[j]).OrderBy(v => v).ToList();
-                if (six.Count == 6 && dc[i] < 0.05f * (six[2] + six[3]) * 0.5f) bad.Add(pos[i]);
+                if (pos[i].y > 3.2f) continue;                                   // above people, cars and small trees
+                looked++; if (dc[i] < black) bad.Add(pos[i]);
             }
             return bad;
         }

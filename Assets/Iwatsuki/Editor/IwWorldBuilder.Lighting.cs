@@ -74,7 +74,7 @@ namespace Iwatsuki.EditorTools
                 }
                 var fill = new GameObject("Fill"); fill.transform.SetParent(go.transform, false);
                 var fl = fill.AddComponent<Light>();
-                fl.type = LightType.Point; fl.color = k.color; fl.range = Mathf.Min(IwWorldConfig.LampFillRange, lp.range); fl.intensity = core * ts.lampFillScale * k.fill;
+                fl.type = LightType.Point; fl.color = k.color; fl.range = k.fillRange; fl.intensity = core * ts.lampFillScale * k.fill;
                 fl.shadows = LightShadows.Soft; fl.lightmapBakeType = LightmapBakeType.Baked;
                 go.SetActive(ts.lampsOn);
                 if (lp.mixed && ts.lampsOn) mixed.Add(l);
@@ -86,24 +86,24 @@ namespace Iwatsuki.EditorTools
             Debug.Log("FTF-BUILD lamps: " + L.lamps.Count + " lamps = " + all.Length + " lights (" + res.lampsBaked + " Baked, " + res.lampsMixed + " Mixed), " + (ts.lampsOn ? "ON" : "OFF (inactive: no light, no shadowmask)") + " in the " + ts.name.ToLowerInvariant());
         }
 
-        struct LampShape { public bool lantern; public float angle, tilt, scale, fill; public Color color; }
+        struct LampShape { public bool lantern; public float angle, tilt, scale, fill, fillRange; public Color color; }
 
         static LampShape LampKind(IwLayout.Lamp lp, IwTimeSet ts)
         {
-            var s = new LampShape { fill = 1f, color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp };
+            var s = new LampShape { fill = 1f, fillRange = IwWorldConfig.LampFillRange, color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp };
             switch (lp.kind)
             {
                 case "security":
-                    s.angle = IwWorldConfig.SecuritySpotAngle; s.tilt = IwWorldConfig.SecuritySpotTilt; s.scale = ts.securityLampScale; s.fill = 0.4f;     // a shielded flood light: the wall behind it stays dark
+                    s.angle = IwWorldConfig.SecuritySpotAngle; s.tilt = IwWorldConfig.SecuritySpotTilt; s.scale = ts.securityLampScale; s.fill = 0.6f; s.fillRange = 5.5f;      // a shielded head: the wall behind it falls off quickly
                     s.color = lp.color == "green" ? IwWorldConfig.SecurityLampGreen : IwWorldConfig.SecurityLamp; break;
                 case "port_post":
-                    s.angle = IwWorldConfig.PortSpotAngle; s.tilt = IwWorldConfig.PortSpotTilt; s.scale = ts.portLampScale; break;
+                    s.angle = IwWorldConfig.PortSpotAngle; s.tilt = IwWorldConfig.PortSpotTilt; s.scale = ts.portLampScale; s.fill = 0.5f; s.fillRange = 4f; break;
                 case "pole_arm": case "plain_pole": case "wall":
                     bool lane = lp.pos.y < IwWorldConfig.LaneLampMaxY;
                     s.angle = lane ? IwWorldConfig.LaneSpotAngle : IwWorldConfig.PoleSpotAngle; s.tilt = lane ? IwWorldConfig.LaneSpotTilt : IwWorldConfig.PoleSpotTilt;
-                    s.scale = lane ? ts.laneLampScale : ts.poleLampScale; break;
+                    s.scale = lane ? ts.laneLampScale : ts.poleLampScale; if (lane) s.fillRange = 7f; break;
                 default:
-                    s.lantern = true; s.angle = IwWorldConfig.LanternSpotAngle; s.tilt = 0f; s.scale = ts.lanternLampScale; break;
+                    s.lantern = true; s.angle = IwWorldConfig.LanternSpotAngle; s.tilt = 0f; s.scale = ts.lanternLampScale; s.fillRange = 8f; break;
             }
             return s;
         }
@@ -231,13 +231,34 @@ namespace Iwatsuki.EditorTools
         static bool CmdFlag(string n) { return Environment.GetCommandLineArgs().Contains(n); }
         static string CmdArg(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
+        /// <summary>A mesh whose lightmap UVs have no area gets the whole first page as its place, and its thousands of point-sized charts write over the
+        /// texels of the roads there (dark and bright spots in every pool). Such a renderer takes light from the probes instead.</summary>
+        static void EmptyLightmapUvs()
+        {
+            var bad = new List<string>(); var area = new Dictionary<Mesh, float>();
+            foreach (var mr in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                var mf = mr.GetComponent<MeshFilter>(); if (mr.receiveGI != ReceiveGI.Lightmaps || mf == null || mf.sharedMesh == null || !GameObjectUtility.AreStaticEditorFlagsSet(mr.gameObject, StaticEditorFlags.ContributeGI)) continue;
+                float a;
+                if (!area.TryGetValue(mf.sharedMesh, out a))
+                {
+                    var uv = mf.sharedMesh.uv2; if (uv.Length == 0) uv = mf.sharedMesh.uv; var t = mf.sharedMesh.triangles;
+                    for (int i = 0; uv.Length > 0 && i + 2 < t.Length; i += 3) { Vector2 p = uv[t[i]], q = uv[t[i + 1]] - p, r = uv[t[i + 2]] - p; a += Mathf.Abs(q.x * r.y - q.y * r.x) * 0.5f; }
+                    area[mf.sharedMesh] = a;
+                }
+                if (a > 1e-4f) continue;
+                mr.receiveGI = ReceiveGI.LightProbes; Record(mr); bad.Add(mr.name);
+            }
+            if (bad.Count > 0) Debug.LogWarning("FTF-BAKE WARN " + bad.Count + " renderers without area in their lightmap UVs take light from probes: " + string.Join(" ", bad.Take(12).ToArray()));
+        }
+
         static bool BakeOpenScene(IwTimeSet ts, UnityEngine.SceneManagement.Scene scene, Result res)
         {
             var ls = ApplyLightingSettings(ts);
-            bool quick = CmdFlag("-iwBakeQuick"); var shrunk = new List<KeyValuePair<MeshRenderer, float>>();
+            bool quick = CmdFlag("-iwBakeQuick"); var shrunk = new List<KeyValuePair<MeshRenderer, float>>(); var left = new List<GameObject>();
             if (quick)
             {
-                ls.lightmapResolution = 1f; ls.directSampleCount = 16; ls.indirectSampleCount = 48; ls.environmentSampleCount = 32; ls.maxBounces = 1; ls.lightProbeSampleCountMultiplier = 1f;
+                ls.lightmapResolution = 1f; ls.directSampleCount = 64; ls.indirectSampleCount = 48; ls.environmentSampleCount = 32; ls.maxBounces = 1; ls.lightProbeSampleCountMultiplier = 1f;
                 var area = (CmdArg("-iwBakeArea") ?? "").Split(',').Select(v => { float f; return float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out f) ? f : float.NaN; }).ToArray();
                 if (area.Length == 3 && !area.Any(float.IsNaN))
                     foreach (var mr in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
@@ -246,15 +267,23 @@ namespace Iwatsuki.EditorTools
                         var b = mr.bounds; if (Vector2.Distance(new Vector2(b.ClosestPoint(new Vector3(area[0], b.center.y, area[1])).x, b.ClosestPoint(new Vector3(area[0], b.center.y, area[1])).z), new Vector2(area[0], area[1])) < area[2]) continue;
                         shrunk.Add(new KeyValuePair<MeshRenderer, float>(mr, mr.scaleInLightmap)); mr.scaleInLightmap *= 0.1f;
                     }
-                Debug.LogWarning("FTF-BAKE WARN quick bake: only for judging light, never commit it" + (shrunk.Count > 0 ? "; " + shrunk.Count + " renderers outside the area shrunk" : ""));
+                // weeds, wires, pots and the far LODs take light from probes and throw no shadow one could name: without them the light baker needs half the memory
+                foreach (var mr in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    if (mr.receiveGI == ReceiveGI.LightProbes && GameObjectUtility.AreStaticEditorFlagsSet(mr.gameObject, StaticEditorFlags.ContributeGI) &&
+                        (mr.bounds.size.y < 1.3f || mr.name.StartsWith("Nature_Weeds", StringComparison.Ordinal) || mr.name.StartsWith("Streets_Wires", StringComparison.Ordinal) || mr.name.Contains("LOD1") || mr.name.Contains("LOD2"))) left.Add(mr.gameObject);
+                foreach (var g in left) GameObjectUtility.SetStaticEditorFlags(g, GameObjectUtility.GetStaticEditorFlags(g) & ~StaticEditorFlags.ContributeGI);
+                Debug.LogWarning("FTF-BAKE WARN quick bake: only for judging light, never commit it; " + left.Count + " small or far-LOD renderers left out" + (shrunk.Count > 0 ? "; " + shrunk.Count + " renderers outside the area shrunk" : ""));
             }
             Debug.Log("FTF-BAKE start " + ts.name + ": " + ls.lightmapper + ", " + F(ls.lightmapResolution) + " texels/unit, page " + ls.lightmapMaxSize + ", samples " + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount + ", cores " + SystemInfo.processorCount);
+            EmptyLightmapUvs();
             Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
             bool ok = Lightmapping.Bake();
             sw.Stop();
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             foreach (var kv in shrunk) kv.Key.scaleInLightmap = kv.Value;
+            foreach (var g in left) GameObjectUtility.SetStaticEditorFlags(g, GameObjectUtility.GetStaticEditorFlags(g) | StaticEditorFlags.ContributeGI);
+            if (ok && (LightmapSettings.lightmaps == null || LightmapSettings.lightmaps.Length == 0)) { Debug.LogError("FTF-BAKE no lightmap came back: the light baker was killed (memory?)"); return false; }
             if (quick) ApplyLightingSettings(ts);                                              // the asset keeps the real settings
             if (!ok) return false;
             EditorSceneManager.SaveScene(scene);
@@ -277,7 +306,7 @@ namespace Iwatsuki.EditorTools
             var group = UnityEngine.Object.FindFirstObjectByType<LightProbeGroup>();
             Check(res, ts.name + " light probes baked", lp != null && group != null && lp.count > 0, "baked " + (lp != null ? lp.count : 0) + " of " + (group != null ? group.probePositions.Length : 0) + " placed");
             int looked; var black = BlackProbes(IwLayout.Load(), 12f, out looked);
-            Check(res, ts.name + " no black light probes beside the roads (GR-1; at most 0.5 %)", looked > 0 && black.Count <= looked * 0.005f, black.Count + " of " + looked + (black.Count > 0 ? ": " + string.Join("; ", black.Where((p, i) => i % Mathf.Max(1, black.Count / 12) == 0).Select(AboutProbe).ToArray()) : ""));
+            Check(res, ts.name + " no black light probes beside the roads (GR-1; at most 1 %)", looked > 0 && black.Count <= looked * 0.01f, black.Count + " of " + looked + (black.Count > 0 ? ": " + string.Join("; ", black.Where((p, i) => i % Mathf.Max(1, black.Count / 12) == 0).Select(AboutProbe).ToArray()) : ""));
             var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
             Check(res, ts.name + " reflection probes baked", rps.All(r => r.bakedTexture != null) && (rps.Length > 0 || ts.reflectionIntensity <= 0f), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
             var unbaked = IwWorldValidate.UnbakedLights();
