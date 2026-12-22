@@ -5,6 +5,9 @@
 //   (cutoff 0.5 unless "cutoff" is given); emission -> _EMISSION, Global Illumination = Baked (§10.3 step 10).
 //   night_only_emission: <Name> gets NO emission and <Name>_Night gets it; the night scene uses the _Night material (IwNightEmissives).
 //   Optional extra field "surface": Wood | Carpet | Grass | Paving, used by the world builder for footsteps (else keyword rules).
+//   Graphics loop (FR stage 8), all optional: "shader": shader name (default Standard; a missing shader = WARN + Standard); "bumpScale";
+//   "reflections": false switches the reflection probe / sky reflection off for this material, true keeps it on where the scene has one;
+//   "props": {"_Name": number | "texture path" | [x, y] vector | [r, g, b(, a)] colour}; "keywords": ["..."].
 // Batch: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch   (FTF-BUILD / FTF-CHECK lines; exit 0 = no FAIL)
 using System;
 using System.Collections.Generic;
@@ -27,6 +30,11 @@ namespace Iwatsuki.EditorTools
             public Vector2 tiling = Vector2.one;
             public bool cutout, nightOnly;
             public float transparent = -1f;          // U1 (asset upgrade): "transparent": alpha 0-1 -> Standard Transparent mode (car glass)
+            public string shader;                    // graphics loop: null = Standard
+            public float bumpScale = 1f;
+            public bool? reflections;
+            public Dictionary<string, object> props;
+            public List<string> keywords = new List<string>();
             public bool Emissive { get { return emission.HasValue || !string.IsNullOrEmpty(emissionTex); } }
         }
 
@@ -70,6 +78,10 @@ namespace Iwatsuki.EditorTools
                     s.nightOnly = J.B(d, "night_only_emission");
                     s.surface = J.S(d, "surface");
                     s.transparent = J.F(d, "transparent", -1f);
+                    s.shader = J.S(d, "shader"); s.bumpScale = J.F(d, "bumpScale", 1f);
+                    var re = J.Get(d, "reflections"); if (re is bool) s.reflections = (bool)re;
+                    s.props = J.O(J.Get(d, "props"));
+                    var kw = J.A(J.Get(d, "keywords")); if (kw != null) s.keywords.AddRange(kw.OfType<string>());
                     reg[kv.Key] = s;
                 }
             }
@@ -125,6 +137,11 @@ namespace Iwatsuki.EditorTools
             string path = MaterialPath(name);
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool isNew = m == null;
+            if (!string.IsNullOrEmpty(s.shader))
+            {
+                var own = Shader.Find(s.shader);
+                if (own != null) shader = own; else { warns++; Debug.LogWarning("FTF-CHECK WARN material " + name + ": shader missing: " + s.shader + " (Standard used)"); }
+            }
             if (isNew) m = new Material(shader);
             m.shader = shader;
             m.shaderKeywords = new string[0];
@@ -138,7 +155,7 @@ namespace Iwatsuki.EditorTools
             m.SetTextureOffset("_MainTex", Vector2.zero);
             var normal = Tex(s.normal, "normal", name, ref warns);
             m.SetTexture("_BumpMap", normal);
-            m.SetFloat("_BumpScale", 1f);
+            m.SetFloat("_BumpScale", s.bumpScale);
             if (normal != null) m.EnableKeyword("_NORMALMAP");
 
             // surface type: opaque or cutout (Standard shader's own property set, as ArtImport.SetCutout)
@@ -179,8 +196,35 @@ namespace Iwatsuki.EditorTools
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
             m.enableInstancing = false;
+            m.SetFloat("_GlossyReflections", s.reflections == false ? 0f : 1f);
+            if (s.reflections == false) m.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
+            if (s.props != null) foreach (var kv in s.props) warns += SetProp(m, name, kv.Key, kv.Value);
+            foreach (var k in s.keywords) m.EnableKeyword(k);
             if (isNew) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
             return warns;
+        }
+
+        static int SetProp(Material m, string mat, string prop, object v)
+        {
+            if (!m.HasProperty(prop)) { Debug.LogWarning("FTF-CHECK WARN material " + mat + ": " + m.shader.name + " has no property " + prop); return 1; }
+            if (v is double) { m.SetFloat(prop, (float)(double)v); return 0; }
+            if (v is bool) { m.SetFloat(prop, (bool)v ? 1f : 0f); return 0; }
+            var path = v as string;
+            if (path != null)
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                if (t == null) { Debug.LogWarning("FTF-CHECK WARN material " + mat + ": " + prop + " texture missing: " + path); return 1; }
+                m.SetTexture(prop, t); return 0;
+            }
+            var a = J.A(v);
+            if (a != null && a.Count >= 2 && a.Count <= 4 && a.All(x => x is double))
+            {
+                var f = a.Select(x => (float)(double)x).ToArray();
+                if (f.Length == 2) m.SetVector(prop, new Vector4(f[0], f[1], 0f, 0f));
+                else m.SetColor(prop, new Color(f[0], f[1], f[2], f.Length > 3 ? f[3] : 1f));
+                return 0;
+            }
+            Debug.LogWarning("FTF-CHECK WARN material " + mat + ": " + prop + " has a value the builder cannot read"); return 1;
         }
 
         /// <summary>Material name as Unity imported it from the FBX -> registry name: drops " (Instance)" and Blender's ".001" suffixes.</summary>
