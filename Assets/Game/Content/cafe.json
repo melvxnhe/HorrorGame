@@ -24,8 +24,12 @@
   "Cafe_Props_Back",
   "Cafe_Outside"
  ],
- "interiorScaleInLightmap": 6.67,
- "floorScaleInLightmap": 6.67,
+ "chunkObjectScenes": {
+  "Small_Open": [
+   "evening",
+   "day"
+  ]
+ },
  "interactables": [
   {
    "id": "cafe_door_staff",
@@ -1072,16 +1076,16 @@
    "id": "chair_02",
    "kit": "Cafe_Chair_Bentwood",
    "local": [
-    4.9,
-    3.92,
+    4.96,
+    4.17,
     0.0
    ],
    "pos": [
-    237.3777,
+    237.1852,
     0.18,
-    -21.6701
+    -21.4997
    ],
-   "facing": 145.0,
+   "facing": 165.0,
    "scenes": [
     "evening",
     "day"
@@ -1984,14 +1988,14 @@
    "id": "down_01",
    "type": "Spot",
    "local": [
-    3.6,
-    1.0,
+    3.1,
+    1.6,
     2.93
    ],
    "pos": [
-    240.1175,
+    240.1829,
     3.11,
-    -23.3164
+    -22.5381
    ],
    "color": [
     1.0,
@@ -1999,33 +2003,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 1.2,
+   "intensity": 0.95,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 62.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_02",
    "type": "Spot",
    "local": [
-    5.8,
-    1.0,
+    4.9,
+    3.4,
     2.93
    ],
    "pos": [
-    238.3153,
+    237.676,
     3.11,
-    -24.5783
+    -22.0961
    ],
    "color": [
     1.0,
@@ -2033,33 +2038,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 1.2,
+   "intensity": 1.35,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_03",
    "type": "Spot",
    "local": [
-    8.0,
-    1.0,
+    6.9,
+    3.4,
     2.93
    ],
    "pos": [
-    236.5132,
+    236.0377,
     3.11,
-    -25.8401
+    -23.2432
    ],
    "color": [
     1.0,
@@ -2067,33 +2073,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 1.2,
+   "intensity": 1.35,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_04",
    "type": "Spot",
    "local": [
-    3.6,
-    3.2,
+    3.15,
+    4.95,
     2.93
    ],
    "pos": [
-    238.8556,
+    238.2205,
     3.11,
-    -21.5143
+    -19.8226
    ],
    "color": [
     1.0,
@@ -2101,33 +2108,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 0.95,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 62.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_05",
    "type": "Spot",
    "local": [
-    5.8,
-    3.2,
+    4.9,
+    5.6,
     2.93
    ],
    "pos": [
-    237.0535,
+    236.4141,
     3.11,
-    -22.7761
+    -20.2939
    ],
    "color": [
     1.0,
@@ -2135,33 +2143,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.35,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_06",
    "type": "Spot",
    "local": [
-    8.0,
-    3.2,
+    6.9,
+    5.6,
     2.93
    ],
    "pos": [
-    235.2513,
+    234.7758,
     3.11,
-    -24.038
+    -21.4411
    ],
    "color": [
     1.0,
@@ -2169,33 +2178,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.35,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_07",
    "type": "Spot",
    "local": [
-    3.6,
-    5.4,
+    8.9,
+    5.0,
     2.93
    ],
    "pos": [
-    237.5937,
+    233.4817,
     3.11,
-    -19.7121
+    -23.0797
    ],
    "color": [
     1.0,
@@ -2203,33 +2213,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.4,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 68.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_08",
    "type": "Spot",
    "local": [
-    5.8,
-    5.4,
+    10.4,
+    3.1,
     2.93
    ],
    "pos": [
-    235.7916,
+    233.3427,
     3.11,
-    -20.974
+    -25.4965
    ],
    "color": [
     1.0,
@@ -2237,33 +2248,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.0,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 74.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_09",
    "type": "Spot",
    "local": [
-    8.0,
-    5.4,
+    9.8,
+    6.15,
     2.93
    ],
    "pos": [
-    233.9895,
+    232.0848,
     3.11,
-    -22.2359
+    -22.6539
    ],
    "color": [
     1.0,
@@ -2271,33 +2283,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 1.1,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 62.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_10",
    "type": "Spot",
    "local": [
-    10.1,
-    3.2,
+    2.95,
+    6.62,
     2.93
    ],
    "pos": [
-    233.5311,
+    237.4264,
     3.11,
-    -25.2425
+    -18.3399
    ],
    "color": [
     1.0,
@@ -2305,33 +2318,34 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 0.95,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_11",
    "type": "Spot",
    "local": [
-    10.1,
-    5.4,
+    8.4,
+    1.7,
     2.93
    ],
    "pos": [
-    232.2693,
+    235.784,
     3.11,
-    -23.4404
+    -25.4961
    ],
    "color": [
     1.0,
@@ -2346,26 +2360,27 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 60.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "down_12",
    "type": "Spot",
    "local": [
-    6.9,
+    7.4,
     6.8,
     2.93
    ],
    "pos": [
-    234.0875,
+    233.678,
     3.11,
-    -20.4581
+    -20.7449
    ],
    "color": [
     1.0,
@@ -2373,20 +2388,21 @@
     0.55
    ],
    "range": 4.5,
-   "intensity": 0.8,
+   "intensity": 0.7,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 80.0,
+   "shadows": "Soft",
+   "spotAngle": 64.0,
    "direction": [
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "radius": 0.03
   },
   {
    "id": "track_1",
@@ -2407,20 +2423,21 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 0.9,
+   "intensity": 1.0,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 50.0,
+   "shadows": "Soft",
+   "spotAngle": 52.0,
    "direction": [
-    0.3361,
-    -0.9119,
-    0.2354
-   ]
+    0.1923,
+    -0.972,
+    0.1347
+   ],
+   "radius": 0.03
   },
   {
    "id": "track_2",
@@ -2441,20 +2458,21 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 0.9,
+   "intensity": 1.0,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 50.0,
+   "shadows": "Soft",
+   "spotAngle": 52.0,
    "direction": [
-    0.3361,
-    -0.9119,
-    0.2354
-   ]
+    0.1923,
+    -0.972,
+    0.1347
+   ],
+   "radius": 0.03
   },
   {
    "id": "track_3",
@@ -2475,20 +2493,21 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 0.9,
+   "intensity": 1.0,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "None",
-   "spotAngle": 50.0,
+   "shadows": "Soft",
+   "spotAngle": 52.0,
    "direction": [
-    0.3361,
-    -0.9119,
-    0.2354
-   ]
+    0.1923,
+    -0.972,
+    0.1347
+   ],
+   "radius": 0.03
   },
   {
    "id": "track_4",
@@ -2509,7 +2528,42 @@
     0.63
    ],
    "range": 4.0,
-   "intensity": 0.9,
+   "intensity": 1.0,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 52.0,
+   "direction": [
+    0.1923,
+    -0.972,
+    0.1347
+   ],
+   "radius": 0.03
+  },
+  {
+   "id": "counter_1",
+   "type": "Spot",
+   "local": [
+    2.5,
+    1.8,
+    1.0
+   ],
+   "pos": [
+    240.5597,
+    1.18,
+    -22.0301
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.6,
+   "intensity": 0.7,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2517,12 +2571,180 @@
    ],
    "switch": 0,
    "shadows": "None",
-   "spotAngle": 50.0,
+   "spotAngle": 120.0,
    "direction": [
-    0.3361,
-    -0.9119,
-    0.2354
+    0.0653,
+    -0.9968,
+    0.0458
    ]
+  },
+  {
+   "id": "counter_2",
+   "type": "Spot",
+   "local": [
+    2.5,
+    3.4,
+    1.0
+   ],
+   "pos": [
+    239.642,
+    1.18,
+    -20.7195
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.6,
+   "intensity": 0.7,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 120.0,
+   "direction": [
+    0.0653,
+    -0.9968,
+    0.0458
+   ]
+  },
+  {
+   "id": "counter_3",
+   "type": "Spot",
+   "local": [
+    2.5,
+    5.0,
+    1.0
+   ],
+   "pos": [
+    238.7242,
+    1.18,
+    -19.4088
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.6,
+   "intensity": 0.7,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 120.0,
+   "direction": [
+    0.0653,
+    -0.9968,
+    0.0458
+   ]
+  },
+  {
+   "id": "counter_4",
+   "type": "Spot",
+   "local": [
+    2.5,
+    6.5,
+    1.0
+   ],
+   "pos": [
+    237.8639,
+    1.18,
+    -18.1801
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.6,
+   "intensity": 0.7,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 120.0,
+   "direction": [
+    0.0653,
+    -0.9968,
+    0.0458
+   ]
+  },
+  {
+   "id": "menu_glow",
+   "type": "Area",
+   "local": [
+    2.0,
+    3.62,
+    2.2
+   ],
+   "pos": [
+    239.9254,
+    2.38,
+    -20.2525
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 4.0,
+   "intensity": 0.2,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 0.0,
+   "direction": [
+    -0.3101,
+    -0.9256,
+    -0.2172
+   ],
+   "size": [
+    5.2,
+    0.5
+   ]
+  },
+  {
+   "id": "pastry",
+   "type": "Point",
+   "local": [
+    2.36,
+    1.6,
+    1.45
+   ],
+   "pos": [
+    240.7891,
+    1.63,
+    -22.1137
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 1.3,
+   "intensity": 0.35,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "siphon_1",
@@ -2543,14 +2765,43 @@
     0.55
    ],
    "range": 3.0,
-   "intensity": 0.8,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "siphon_up_1",
+   "type": "Point",
+   "local": [
+    2.2,
+    7.8,
+    2.16
+   ],
+   "pos": [
+    237.364,
+    2.34,
+    -16.9431
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.2,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "siphon_2",
@@ -2571,14 +2822,43 @@
     0.55
    ],
    "range": 3.0,
-   "intensity": 0.8,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "siphon_up_2",
+   "type": "Point",
+   "local": [
+    2.2,
+    8.6,
+    2.16
+   ],
+   "pos": [
+    236.9051,
+    2.34,
+    -16.2878
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.2,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "siphon_3",
@@ -2599,6 +2879,283 @@
     0.55
    ],
    "range": 3.0,
+   "intensity": 0.9,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "siphon_up_3",
+   "type": "Point",
+   "local": [
+    2.2,
+    9.4,
+    2.16
+   ],
+   "pos": [
+    236.4463,
+    2.34,
+    -15.6325
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.2,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "burner_1",
+   "type": "Point",
+   "local": [
+    1.91,
+    7.8,
+    1.08
+   ],
+   "pos": [
+    237.6015,
+    1.26,
+    -16.7768
+   ],
+   "color": [
+    1.0,
+    0.5,
+    0.2
+   ],
+   "range": 0.8,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "burner_2",
+   "type": "Point",
+   "local": [
+    1.91,
+    8.4,
+    1.08
+   ],
+   "pos": [
+    237.2574,
+    1.26,
+    -16.2853
+   ],
+   "color": [
+    1.0,
+    0.5,
+    0.2
+   ],
+   "range": 0.8,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "burner_3",
+   "type": "Point",
+   "local": [
+    1.91,
+    9.0,
+    1.08
+   ],
+   "pos": [
+    236.9132,
+    1.26,
+    -15.7938
+   ],
+   "color": [
+    1.0,
+    0.5,
+    0.2
+   ],
+   "range": 0.8,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "shelf_1",
+   "type": "Spot",
+   "local": [
+    0.43,
+    8.1,
+    1.84
+   ],
+   "pos": [
+    238.6418,
+    2.02,
+    -15.6822
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.0,
+   "intensity": 0.45,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 140.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "shelf_2",
+   "type": "Spot",
+   "local": [
+    0.43,
+    9.6,
+    1.84
+   ],
+   "pos": [
+    237.7814,
+    2.02,
+    -14.4534
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.0,
+   "intensity": 0.45,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 140.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "shelf_3",
+   "type": "Spot",
+   "local": [
+    0.43,
+    8.1,
+    2.14
+   ],
+   "pos": [
+    238.6418,
+    2.32,
+    -15.6822
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.0,
+   "intensity": 0.45,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 140.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "shelf_4",
+   "type": "Spot",
+   "local": [
+    0.43,
+    9.6,
+    2.14
+   ],
+   "pos": [
+    237.7814,
+    2.32,
+    -14.4534
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 1.0,
+   "intensity": 0.45,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 140.0,
+   "direction": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "banquette_1",
+   "type": "Point",
+   "local": [
+    3.7,
+    0.98,
+    1.45
+   ],
+   "pos": [
+    240.047,
+    1.63,
+    -23.3901
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 2.6,
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
@@ -2606,7 +3163,136 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "banquette_2",
+   "type": "Point",
+   "local": [
+    5.2,
+    0.98,
+    1.45
+   ],
+   "pos": [
+    238.8183,
+    1.63,
+    -24.2505
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 2.6,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "banquette_3",
+   "type": "Point",
+   "local": [
+    6.7,
+    0.98,
+    1.45
+   ],
+   "pos": [
+    237.5896,
+    1.63,
+    -25.1109
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 2.6,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "plant_1",
+   "type": "Spot",
+   "local": [
+    2.68,
+    1.4,
+    2.9
+   ],
+   "pos": [
+    240.6417,
+    3.08,
+    -22.461
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 3.6,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 40.0,
+   "direction": [
+    0.2259,
+    -0.9192,
+    -0.3227
+   ],
+   "radius": 0.03
+  },
+  {
+   "id": "plant_2",
+   "type": "Spot",
+   "local": [
+    9.7,
+    1.3,
+    2.9
+   ],
+   "pos": [
+    234.9486,
+    3.08,
+    -26.5695
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.63
+   ],
+   "range": 3.6,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 40.0,
+   "direction": [
+    0.2259,
+    -0.9192,
+    -0.3227
+   ],
+   "radius": 0.03
   },
   {
    "id": "booth_1",
@@ -2614,11 +3300,11 @@
    "local": [
     5.55,
     9.62,
-    1.5
+    1.42
    ],
    "pos": [
     233.5759,
-    1.68,
+    1.6,
     -17.3738
    ],
    "color": [
@@ -2627,14 +3313,43 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.8,
+   "intensity": 1.3,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "booth_up_1",
+   "type": "Point",
+   "local": [
+    5.55,
+    9.62,
+    1.98
+   ],
+   "pos": [
+    233.5759,
+    2.16,
+    -17.3738
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 1.2,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "booth_2",
@@ -2642,11 +3357,11 @@
    "local": [
     7.1499999999999995,
     9.62,
-    1.5
+    1.42
    ],
    "pos": [
     232.2653,
-    1.68,
+    1.6,
     -18.2915
    ],
    "color": [
@@ -2655,14 +3370,43 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.8,
+   "intensity": 1.3,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "booth_up_2",
+   "type": "Point",
+   "local": [
+    7.1499999999999995,
+    9.62,
+    1.98
+   ],
+   "pos": [
+    232.2653,
+    2.16,
+    -18.2915
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 1.2,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "booth_3",
@@ -2670,11 +3414,11 @@
    "local": [
     8.75,
     9.62,
-    1.5
+    1.42
    ],
    "pos": [
     230.9546,
-    1.68,
+    1.6,
     -19.2092
    ],
    "color": [
@@ -2683,14 +3427,43 @@
     0.4
    ],
    "range": 2.8,
-   "intensity": 0.8,
+   "intensity": 1.3,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "booth_up_3",
+   "type": "Point",
+   "local": [
+    8.75,
+    9.62,
+    1.98
+   ],
+   "pos": [
+    230.9546,
+    2.16,
+    -19.2092
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 1.2,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "sconce_1",
@@ -2711,7 +3484,7 @@
     0.4
    ],
    "range": 1.8,
-   "intensity": 0.35,
+   "intensity": 0.45,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2739,7 +3512,7 @@
     0.4
    ],
    "range": 1.8,
-   "intensity": 0.35,
+   "intensity": 0.45,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -2767,14 +3540,71 @@
     0.4
    ],
    "range": 3.0,
-   "intensity": 0.6,
+   "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "radius": 0.05
+  },
+  {
+   "id": "floorlamp_up",
+   "type": "Point",
+   "local": [
+    11.55,
+    10.3,
+    1.72
+   ],
+   "pos": [
+    228.271,
+    1.9,
+    -20.2582
+   ],
+   "color": [
+    1.0,
+    0.66,
+    0.4
+   ],
+   "range": 1.5,
+   "intensity": 0.35,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
+  },
+  {
+   "id": "tv",
+   "type": "Point",
+   "local": [
+    11.27,
+    10.299999999999999,
+    1.93
+   ],
+   "pos": [
+    228.5003,
+    2.11,
+    -20.0976
+   ],
+   "color": [
+    0.62,
+    0.76,
+    1.0
+   ],
+   "range": 2.2,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None"
   },
   {
    "id": "window_1",
@@ -3009,11 +3839,140 @@
     1.0
    ],
    "range": 1.5,
-   "intensity": 0.6,
+   "intensity": 1.2,
    "mode": "Baked",
    "scenes": [
     "evening",
     "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft"
+  },
+  {
+   "id": "head_1",
+   "type": "Spot",
+   "local": [
+    2.1,
+    -0.3,
+    2.5
+   ],
+   "pos": [
+    242.0919,
+    2.68,
+    -23.5209
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 4.0,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 115.0,
+   "direction": [
+    0.2482,
+    -0.9015,
+    -0.3545
+   ]
+  },
+  {
+   "id": "head_2",
+   "type": "Spot",
+   "local": [
+    5.4,
+    -0.3,
+    2.5
+   ],
+   "pos": [
+    239.3887,
+    2.68,
+    -25.4137
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 4.0,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 115.0,
+   "direction": [
+    0.2482,
+    -0.9015,
+    -0.3545
+   ]
+  },
+  {
+   "id": "head_3",
+   "type": "Spot",
+   "local": [
+    9.95,
+    -0.3,
+    2.9
+   ],
+   "pos": [
+    235.6615,
+    3.08,
+    -28.0235
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 4.0,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "spotAngle": 115.0,
+   "direction": [
+    0.2193,
+    -0.924,
+    -0.3132
+   ]
+  },
+  {
+   "id": "back_lamp",
+   "type": "Point",
+   "local": [
+    4.12,
+    14.2,
+    2.3
+   ],
+   "pos": [
+    232.1203,
+    2.48,
+    -12.8018
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 4.0,
+   "intensity": 0.8,
+   "mode": "Baked",
+   "scenes": [
+    "evening"
    ],
    "switch": 0,
    "shadows": "Soft"
@@ -3135,7 +4094,11 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 5.0,
+    "intensity": 0.5
+   }
   },
   {
    "id": "exit_back",
@@ -3164,7 +4127,138 @@
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 5.0,
+    "intensity": 0.5
+   }
+  },
+  {
+   "id": "night_street",
+   "type": "Spot",
+   "local": [
+    14.6,
+    4.5,
+    4.4
+   ],
+   "pos": [
+    229.0993,
+    4.58,
+    -26.7587
+   ],
+   "color": [
+    1.0,
+    0.8,
+    0.56
+   ],
+   "range": 13.0,
+   "intensity": 1.5,
+   "mode": "Baked",
+   "scenes": [
+    "night"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 62.0,
+   "direction": [
+    0.6644,
+    -0.585,
+    0.4652
+   ],
+   "radius": 0.04,
+   "night": {
+    "bounceIntensity": 5.0
+   }
+  },
+  {
+   "id": "night_pastry",
+   "type": "Point",
+   "local": [
+    2.05,
+    1.6,
+    1.4
+   ],
+   "pos": [
+    241.043,
+    1.58,
+    -21.9359
+   ],
+   "color": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "range": 2.5,
+   "intensity": 0.25,
+   "mode": "Baked",
+   "scenes": [
+    "night"
+   ],
+   "switch": 0,
+   "shadows": "None",
+   "night": {
+    "bounceIntensity": 5.0
+   }
+  },
+  {
+   "id": "night_monitor",
+   "type": "Point",
+   "local": [
+    7.2,
+    11.3,
+    1.05
+   ],
+   "pos": [
+    231.2607,
+    1.23,
+    -16.944
+   ],
+   "color": [
+    0.55,
+    0.7,
+    1.0
+   ],
+   "range": 3.0,
+   "intensity": 0.35,
+   "mode": "Baked",
+   "scenes": [
+    "night"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 5.0
+   }
+  },
+  {
+   "id": "night_insect",
+   "type": "Point",
+   "local": [
+    3.0,
+    13.600000000000001,
+    2.2
+   ],
+   "pos": [
+    233.3819,
+    2.38,
+    -12.6509
+   ],
+   "color": [
+    0.46,
+    0.36,
+    1.0
+   ],
+   "range": 3.0,
+   "intensity": 0.3,
+   "mode": "Baked",
+   "scenes": [
+    "night"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "night": {
+    "bounceIntensity": 5.0
+   }
   },
   {
    "id": "mixed_1",
@@ -4505,7 +5599,8 @@
   ],
   "Cafe_Props_Floor": [
    "Int_FloorProps",
-   "Small_Floor"
+   "Small_Floor",
+   "Small_Open"
   ],
   "Cafe_Props_Back": [
    "Int_BackProps",
@@ -4514,5 +5609,127 @@
   "Cafe_Outside": [
    "Ext_Outside"
   ]
+ },
+ "lightmap": {
+  "Floor_Tile": {
+   "side": 208,
+   "charts": 1,
+   "area": 70.044,
+   "uv": 0.651682
+  },
+  "Floor_Checker": {
+   "side": 41,
+   "charts": 1,
+   "area": 2.976,
+   "uv": 0.745984
+  },
+  "Floor_Service": {
+   "side": 278,
+   "charts": 2,
+   "area": 42.2516,
+   "uv": 0.220296
+  },
+  "Floor_Wood": {
+   "side": 208,
+   "charts": 1,
+   "area": 33.5524,
+   "uv": 0.311731
+  },
+  "Floor_Carpet": {
+   "side": 100,
+   "charts": 1,
+   "area": 10.752,
+   "uv": 0.4365
+  },
+  "Ext_Shell": {
+   "side": 216,
+   "charts": 792,
+   "area": 1635.202,
+   "uv": 0.286575
+  },
+  "Int_Walls": {
+   "side": 140,
+   "charts": 42,
+   "area": 110.3568,
+   "uv": 0.547489
+  },
+  "Int_Partitions": {
+   "side": 181,
+   "charts": 144,
+   "area": 151.9101,
+   "uv": 0.453413
+  },
+  "Int_Cladding": {
+   "side": 144,
+   "charts": 91,
+   "area": 55.2788,
+   "uv": 0.485504
+  },
+  "Int_Ceiling": {
+   "side": 179,
+   "charts": 117,
+   "area": 235.7576,
+   "uv": 0.43242
+  },
+  "Int_Joinery": {
+   "side": 326,
+   "charts": 1086,
+   "area": 253.0628,
+   "uv": 0.476645
+  },
+  "Int_BarProps": {
+   "side": 187,
+   "charts": 1015,
+   "area": 28.4226,
+   "uv": 0.224615
+  },
+  "Small_Bar": {
+   "side": 141,
+   "charts": 710,
+   "area": 7.8522,
+   "uv": 0.153564
+  },
+  "Int_FloorProps": {
+   "side": 298,
+   "charts": 1674,
+   "area": 83.1822,
+   "uv": 0.296268
+  },
+  "Small_Floor": {
+   "side": 123,
+   "charts": 646,
+   "area": 3.1022,
+   "uv": 0.084417
+  },
+  "Small_Open": {
+   "side": 94,
+   "charts": 392,
+   "area": 2.0488,
+   "uv": 0.102943
+  },
+  "Int_BackProps": {
+   "side": 109,
+   "charts": 366,
+   "area": 19.7576,
+   "uv": 0.210672
+  },
+  "Small_Back": {
+   "side": 104,
+   "charts": 441,
+   "area": 8.1511,
+   "uv": 0.135922
+  },
+  "Ext_Outside": {
+   "side": 155,
+   "charts": 796,
+   "area": 201.7841,
+   "uv": 0.154779
+  },
+  "Cafe_WetStrip_Decal": {
+   "side": 55,
+   "charts": 1,
+   "area": 1.8253,
+   "uv": 0.246449
+  }
  }
 }

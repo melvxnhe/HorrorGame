@@ -6,8 +6,8 @@
 //                  wet strips, caution sign, the switch fixtures: each only in the scenes its entry lists (CD§6 night dressing)
 //   Lights         Baked guest lights (evening / day), the 3 Mixed switch lights (every scene), exit signs (CD§6)
 //   Probes         2 baked reflection probes, one light-probe group
-// It also touches the café world chunks that IwWorldBuilder placed under IwatsukiRuntime/World/Chunks/Cafe_*: interior lightmap
-// scale (~10 texels per metre as the Look Lab rooms, CLAUDE.md lighting), no colliders on Small_* objects (cups, jars, paper), and the
+// It also touches the café world chunks that IwWorldBuilder placed under IwatsukiRuntime/World/Chunks/Cafe_*: lightmap scale
+// (the page sides cafe_build.py laid out, FR-210), no colliders on Small_* objects (cups, jars, paper), and the
 // clear-glass material (see CafeTransparentGlass). Everything else stays in GameRuntime, so a world rebuild + this step reproduce it.
 // Kit instance = root (yaw facing - 180, roll) -> "Model" (IwWorldConfig.AxisWrapperEuler) -> FBX, as IwWorldBuilder.Kit (WORLD.md).
 // Lines: FTF-BUILD, FTF-CHECK. Run before the bake (the café lights must exist when the scene is baked). On a scene that is already baked
@@ -52,6 +52,7 @@ namespace Game.EditorTools
             public readonly List<string> bakeChanged = new List<string>();               // baked lights / probes whose values differ from the last run
             public int interactables, propsPlaced, lightsPlaced, mixed, realtime, zones, nightSwaps;
             public Material glass;
+            public Dictionary<string, object> pages;                                      // cafe.json "lightmap"
         }
 
         static partial void StepCafe(Ctx c)
@@ -134,7 +135,7 @@ namespace Game.EditorTools
         {
             return t.position.ToString("F3") + t.eulerAngles.ToString("F1") + string.Join("|", v.Select(o => o is float ? ((float)o).ToString("F3") : o is Vector3 ? ((Vector3)o).ToString("F3") : o.ToString()).ToArray());
         }
-        static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle : 0f, l.color.r, l.color.g, l.color.b); }
+        static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle : l.type == LightType.Rectangle ? l.areaSize.x + l.areaSize.y * 100f : 0f, l.shadowRadius, l.color.r, l.color.g, l.color.b); }
         static string CafeKey(ReflectionProbe p) { return CafeKey(p.transform, p.size, p.center, p.boxProjection, p.resolution); }
 
         static bool CafeInScene(Ctx c, Dictionary<string, object> d)
@@ -359,13 +360,13 @@ namespace Game.EditorTools
         static void CafeChunks(CafeState s, Dictionary<string, object> doc)
         {
             var c = s.c;
-            float scale = J.F(doc, "interiorScaleInLightmap", 6.67f);
-            // review C2-B M5 step 4 (last resort for a blotchy floor bake): Floor_* may get their own, finer scale; defaults to the interior one
-            float floorScale = J.F(doc, "floorScaleInLightmap", scale);
+            var pages = s.pages = J.O(doc, "lightmap");                                    // IN-4 (FR-210), see CafePage
+            var onlyIn = J.O(doc, "chunkObjectScenes") ?? new Dictionary<string, object>();
+            List<string> noPage = new List<string>(), absent = new List<string>();
             var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
             // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
             var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
-            int found = 0, scaled = 0, stripped = 0, glassSlots = 0, glassAlready = 0;
+            int found = 0, scaled = 0, stripped = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
             var expected = J.O(doc, "chunkObjects");
             var missingObjs = new List<string>();
             bool intWalls = false;
@@ -389,12 +390,12 @@ namespace Game.EditorTools
                         var mc = r.GetComponent<MeshCollider>();
                         if (mc != null) { UnityEngine.Object.DestroyImmediate(mc); stripped++; }
                     }
-                    if (on.StartsWith("Int_", StringComparison.Ordinal) || on.StartsWith("Floor_", StringComparison.Ordinal) || on.StartsWith("Small_", StringComparison.Ordinal))
-                    {
-                        var so = new SerializedObject(r);
-                        var p = so.FindProperty("m_ScaleInLightmap");
-                        if (p != null) { p.floatValue = on.StartsWith("Floor_", StringComparison.Ordinal) ? floorScale : scale; so.ApplyModifiedPropertiesWithoutUndo(); scaled++; }
-                    }
+                    string pageName = want.Count == 1 && !want.Contains(on) ? want[0] : on;      // a single-object FBX may carry the chunk's name
+                    float side = CafePage(r, pages, pageName);
+                    if (side > 0f) { scaled++; texels += side * side; } else noPage.Add(n + "/" + on);
+                    // IN-14: what guests just put down is there in the open scenes only
+                    var only = J.A(onlyIn, pageName);
+                    if (only != null) { bool here = only.Any(k => k as string == c.sceneKey); if (r.gameObject.activeSelf != here) r.gameObject.SetActive(here); if (!here) absent.Add(on); }
                     if (s.glass != null)
                     {
                         var mats = r.sharedMaterials; bool ch = false;
@@ -411,9 +412,23 @@ namespace Game.EditorTools
             c.Check("cafe: Int_Walls renderer present (interior faces of the outer walls, review C2-B X1)", intWalls, intWalls ? "Cafe_Shell/Int_Walls" : "missing: rerun cafe_build.py + IwWorldBuilder.BuildAllBatch");
             if (expected != null)
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
-            c.Log("cafe: chunks " + found + ", lightmap scale x" + scale.ToString("0.##") + " (floors x" + floorScale.ToString("0.##") + ") on " + scaled + " interior renderers, " + stripped +
+            c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
+            c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
                   " Small_* colliders removed, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+        }
+
+        /// <summary>Gives a renderer the lightmap page that cafe_build.py laid out for it (cafe.json "lightmap": side in texels, surface, uv surface);
+        /// Unity gives an object sqrt(surface / uv surface) x resolution x scale texels. Returns the side, 0 when the file has none.</summary>
+        static float CafePage(Renderer r, Dictionary<string, object> pages, string name)
+        {
+            var pg = J.O(pages, name);
+            float side = pg != null ? J.F(pg, "side") : 0f, area = pg != null ? J.F(pg, "area") : 0f, uv = pg != null ? J.F(pg, "uv") : 0f;
+            if (side <= 0f || area <= 0f || uv <= 0f) return 0f;
+            var so = new SerializedObject(r);
+            so.FindProperty("m_ScaleInLightmap").floatValue = side / (IwWorldConfig.LightmapResolution * Mathf.Sqrt(area / uv));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return side;
         }
 
         /// <summary>The café's clear glass: Standard, Transparent mode (premultiplied), so the lightmapper and the camera see through it.</summary>
@@ -426,7 +441,7 @@ namespace Game.EditorTools
             if (create) m = new Material(Shader.Find("Standard"));
             m.name = "Cafe_GlassClear";
             Color col = reg != null && reg.HasProperty("_Color") ? reg.GetColor("_Color") : new Color(0.55f, 0.62f, 0.64f);
-            col.a = 0.18f;
+            col.a = 0.08f;                                                          // IN-2: at 0.18 the window hid half of the room (and its light) from the street
             m.SetColor("_Color", col);
             m.SetFloat("_Glossiness", 0.92f);
             m.SetFloat("_Metallic", 0.1f);
@@ -455,9 +470,10 @@ namespace Game.EditorTools
             string key = CafeKey(l);
             go.transform.SetPositionAndRotation(CafeV3(d, "pos"), Quaternion.identity);
             l.enabled = true; l.bounceIntensity = 1f;                                    // a kept light may carry a scene override that is gone
-            bool spot = J.S(d, "type") == "Spot";
-            l.type = spot ? LightType.Spot : LightType.Point;
-            if (spot)
+            bool spot = J.S(d, "type") == "Spot", area = J.S(d, "type") == "Area";
+            l.type = spot ? LightType.Spot : area ? LightType.Rectangle : LightType.Point;
+            if (area) { var sz = J.A(d, "size"); l.areaSize = new Vector2(J.F(sz[0]), J.F(sz[1])); }
+            if (spot || area)
             {
                 var dir = CafeV3(d, "direction");
                 if (dir.sqrMagnitude > 1e-6f) go.transform.rotation = Quaternion.LookRotation(dir.normalized, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up);
@@ -471,6 +487,7 @@ namespace Game.EditorTools
             l.shadows = sh == "Hard" ? LightShadows.Hard : sh == "None" ? LightShadows.None : LightShadows.Soft;
             string mode = J.S(d, "mode", "Baked");
             bool mixed = mode == "Mixed";
+            if (l.type != LightType.Rectangle) l.shadowRadius = J.F(d, "radius", 0f);         // baked lamps: the size of the lamp, soft shadow edges (IN-4)
             l.lightmapBakeType = mixed ? LightmapBakeType.Mixed : mode == "Realtime" ? LightmapBakeType.Realtime : LightmapBakeType.Baked;
             if (mixed) s.mixed++;
             if (mode == "Realtime") s.realtime++;
@@ -527,6 +544,14 @@ namespace Game.EditorTools
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
                 CafeBox(go, false);
+            }
+            else if (kit.StartsWith("Cafe_WetStrip", StringComparison.Ordinal))
+            {
+                // IN-5: a wet floor is the floor: lit by the bake like the tiles round it, not by the light probes above it (they made orange strips)
+                foreach (var t in go.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
+                bool paged = true;
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) { r.receiveGI = ReceiveGI.Lightmaps; r.shadowCastingMode = ShadowCastingMode.Off; paged &= CafePage(r, s.pages, kit) > 0f; }
+                if (!paged) s.c.Check("cafe: wet strip " + id + " has its lightmap page", false, "cafe.json lightmap has no " + kit);
             }
             else if (kit.StartsWith("Cafe_Chair", StringComparison.Ordinal))
             {
