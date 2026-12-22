@@ -115,6 +115,7 @@ namespace Game.EditorTools
                 TestPushAndConditions(b);
                 TestReview(b);
                 TestSeams(b);                                                    // FR S
+                TestRideHint(b);                                                 // R2P-5
             }
             finally
             {
@@ -192,6 +193,8 @@ namespace Game.EditorTools
             float s = a, idle = 0f, t = 0f;
             for (; s > 0f && t < 2f; t += 0.02f) s = RideMath.MouseSteer(s, 0f, ref idle, 0.02f);
             Check("mouse steering: centres within 0.8 s once the mouse rests", s == 0f && t > 0.2f && t < 0.8f, t.ToString("0.00") + " s");
+            Check("pad stick: up pedals from half way, all of it before the end; steering at 25 degrees up or down does neither (R2P-5)", RideMath.StickShare(0f) == 0f && RideMath.StickShare(Mathf.Sin(25f * Mathf.Deg2Rad)) == 0f && RideMath.StickShare(-1f) == 0f
+                && RideMath.StickShare(0.95f) == 1f && RideMath.StickShare(0.707f) > 0.3f && RideMath.StickShare(0.707f) < 0.6f, RideMath.StickShare(0.707f).ToString("0.00"));
             Check("pedal hard as a toggle: a press switches it, letting go or braking ends it (02-15)", RideMath.HardLatch(false, true, 1f, 0f) && RideMath.HardLatch(true, false, 1f, 0f) && !RideMath.HardLatch(true, true, 1f, 0f)
                 && !RideMath.HardLatch(true, false, 0f, 0f) && !RideMath.HardLatch(true, false, 1f, 1f), "ok");
             string bad = "";
@@ -267,6 +270,8 @@ namespace Game.EditorTools
                 && GameInput.RidePedalHard != null && GameInput.RideBell != null && GameInput.RideDismount != null, GameInput.RideMap != null ? GameInput.RideMap.actions.Count + " actions" : "no map");
             Check("input: keyboard keys W / S / A-D / Shift / F / E", Has(GameInput.RidePedal, "<Keyboard>/w") && Has(GameInput.RideBrake, "<Keyboard>/s") && Has(GameInput.RideSteer, "<Keyboard>/a")
                 && Has(GameInput.RideSteer, "<Keyboard>/d") && Has(GameInput.RidePedalHard, "<Keyboard>/leftShift") && Has(GameInput.RideBell, "<Keyboard>/f") && Has(GameInput.RideDismount, "<Keyboard>/e"), "ok");
+            Check("input: the pad's left stick rides as well, the triggers keep their names (R2P-5)", GameInput.RideStick != null && Has(GameInput.RideStick, "<Gamepad>/leftStick/y") && Has(GameInput.RidePedal, "<Gamepad>/rightTrigger") && Has(GameInput.RideBrake, "<Gamepad>/leftTrigger")
+                && GameInput.KeyLabel(GameInput.RidePedal, true) == "RT" && GameInput.KeyLabel(GameInput.RideBrake, true) == "LT", GameInput.RideStick != null ? "ok" : "missing");
             Check("input: the bell is not on middle mouse (that is Phone)", !Has(GameInput.RideBell, "<Mouse>/middleButton") && Has(GameInput.RideBell, "<Mouse>/backButton"), "back button");
             int rows = 0; foreach (var r in MenuSettingsTable.Rebinds) if (r.id.StartsWith("rebind_Ride") && MenuRebinder.PrimaryIndex(GameInput.FindAction(r.action), r.part) >= 0) rows++;
             Check("input: 8 ride rows on the Controls page (7 bike + scooter mode), each with a key", rows == 8, rows + " rows");
@@ -883,6 +888,20 @@ namespace Game.EditorTools
                     if (phaseT < 0.5f) break;
                     PlayCheck("phone: pedalling puts it away", root.PhoneMode == PhoneState.Down && r.Speed > 0.1f, root.PhoneMode + ", v " + r.Speed.ToString("0.00"));
                     if (keysDevice != null) Keys();
+                    if (padDevice == null) { phase = 83; break; }
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(padDevice, new UnityEngine.InputSystem.LowLevel.GamepadState { leftStick = Vector2.down });
+                    phase = 81; phaseT = 0f; break;
+                case 81:  // the stick that walks also rides (R2P-5)
+                    if (phaseT < 3f) break;
+                    PlayCheck("pad: left stick down brakes, then walks the bike back (R2P-5)", r.Riding && r.Speed < -0.3f, "v " + r.Speed.ToString("0.00"));
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(padDevice, new UnityEngine.InputSystem.LowLevel.GamepadState { leftStick = Vector2.up });
+                    phase = 82; phaseT = 0f; break;
+                case 82:
+                    if (phaseT < 1.5f) break;
+                    PlayCheck("pad: left stick up pedals (R2P-5)", r.Pedalling && r.Speed > 0.5f, "v " + r.Speed.ToString("0.00"));
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(padDevice, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                    phase = 83; break;
+                case 83:
                     r.useScripted = false;
                     r.ForceDismount(null, true);
                     // a loop told to stop fades first, then stops (11-11), at the level of a real one: the tyres (X-C1)
@@ -919,6 +938,50 @@ namespace Game.EditorTools
                 Check("parking: the spot found instead lies outside the zone", found && !z.Contains(p), p.ToString("0.00"));
             }
             finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(ground); }
+        }
+
+        // ---- R2P-5
+        /// <summary>The line with the riding keys: 6 s of the first ride, once per save, under every other line but in place of "Get off".</summary>
+        static void TestRideHint(Bench b)
+        {
+            var r = b.rider; var g = b.rig.game; var it = b.rig.it; var hud = it.hud; string getOff = BikeContent.Current.promptGetOff;
+            GameState.NewGame("evening", 18 * 60 + 40); GameState.SetFlag("hint_walk");
+            StartAt(r, b.bike, new Vector3(-35f, 0.02f, -20f), 90f);
+            using (var h = new HintBench(b.rig))
+            {
+                h.Run(0.3f); string text = hud.prompt.text;
+                Check("hint: the first ride names its keys, 'Get off' waits (R2P-5)", text.Contains(GameInput.KeyLabel(GameInput.RidePedal) + "  Pedal") && text.Contains(GameInput.KeyLabel(GameInput.RideBrake) + "  Brake")
+                    && text.Contains(GameInput.KeyLabel(GameInput.RidePedalHard) + "  Faster") && text.Contains(GameInput.KeyLabel(GameInput.RideBell) + "  Bell") && it.RidePrompt == null, "'" + text + "', ride line '" + it.RidePrompt + "'");
+                r.ShowLine("a line", 0.5f); h.Run(0.3f); bool under = it.RidePrompt == "a line" && !hud.HintVisible; h.Run(0.5f);
+                g.SetPhone(PhoneState.InHand); h.Run(0.3f); bool hand = it.RidePrompt == getOff && h.hints.Showing < 0; g.SetPhone(PhoneState.Down); h.Run(0.2f);
+                Check("hint: under a line of the ride and not with the phone in the hand (R2P-5)", under && hand && it.RidePrompt == null, under + " / " + hand + " / " + it.RidePrompt);
+                h.Run(6.2f);
+                Check("hint: gone after 6 s, then 'Get off' (R2P-5)", GameState.Flag("hint_ride_bike") == 1 && GameState.Flag("hint_ride_scooter") == 0 && it.RidePrompt == getOff && h.hints.Showing < 0, it.RidePrompt);
+                r.ForceDismount(null, true); StartAt(r, b.bike, new Vector3(-35f, 0.02f, -20f), 90f); h.Run(0.3f);
+                Check("hint: once per save (R2P-5)", it.RidePrompt == getOff && h.hints.Showing < 0, it.RidePrompt);
+            }
+            r.ForceDismount(null, true); r.useScripted = false;
+        }
+
+        /// <summary>FirstHints beside a rider in the edit-mode bench; the HUD gets what the Interactor would give it. Shared with ShareTests.</summary>
+        public sealed class HintBench : IDisposable
+        {
+            public readonly FirstHints hints; readonly GameplayTests.Rig rig; readonly GameObject go; readonly bool sup = FirstHints.Suppressed, sw = SaveSystem.SuppressWrites;
+            public HintBench(GameplayTests.Rig rig)
+            {
+                this.rig = rig; FirstHints.Suppressed = false; SaveSystem.SuppressWrites = false;
+                go = new GameObject("RideHintTest"); hints = go.AddComponent<FirstHints>(); Hook("OnEnable");
+            }
+            void Hook(string m) { typeof(FirstHints).GetMethod(m, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(hints, null); }
+            public void Run(float seconds)
+            {
+                for (int i = Mathf.RoundToInt(seconds / 0.1f); i > 0; i--) { hints.Tick(rig.game, rig.it.hud, 0.1f); rig.player.Tick(0.1f); rig.it.hud.SetTarget(true, rig.it.RidePrompt); }
+            }
+            public void Dispose()
+            {
+                Hook("OnDisable"); UnityEngine.Object.DestroyImmediate(go);
+                FirstHints.Suppressed = sup; SaveSystem.SuppressWrites = sw; rig.it.hud.Hint = null; rig.it.hud.SetTarget(false, null);
+            }
         }
 
         // ---- FR S

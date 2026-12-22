@@ -7,6 +7,7 @@
 //   map        after that, phone in hand: where to go is on the map
 //   pockets    after the first thing taken, until the pockets were open
 //   save       the first time in the building of a save point: its name
+//   ride       6 s of the first ride on the bike and on a rental scooter: their keys (R2P-5), in place of "Get off", under every other line
 // One per scene, added by GameRoot at run time. No allocation while a hint shows; the texts are built when the device or a key changes.
 using UnityEngine;
 
@@ -15,10 +16,10 @@ namespace Game
     [DisallowMultipleComponent]
     public sealed class FirstHints : MonoBehaviour
     {
-        public enum Hint { Walk = 0, PhoneUse, Map, Pockets, Phone, Save }
-        public static readonly string[] Flags = { "hint_walk", "hint_phone_use", "hint_map", "hint_pockets", "hint_phone", "hint_save" };
-        const int Count = 6;
-        const float WalkMetres = 3f, WalkSeconds = 4f, KnownMetres = 20f, ShortSeconds = 12f, KnownAfterSeconds = 60f, SaveRange = 18f;
+        public enum Hint { Walk = 0, PhoneUse, Map, Pockets, Phone, Save, RideBike, RideScooter }
+        public static readonly string[] Flags = { "hint_walk", "hint_phone_use", "hint_map", "hint_pockets", "hint_phone", "hint_save", "hint_ride_bike", "hint_ride_scooter" };
+        const int Count = 8;
+        const float WalkMetres = 3f, WalkSeconds = 4f, KnownMetres = 20f, ShortSeconds = 12f, KnownAfterSeconds = 60f, SaveRange = 18f, RideSeconds = 6f;
 
         /// <summary>Captures and scripted runs: no hints (also off while SaveSystem.SuppressWrites is set: perf walk, rail smoke).</summary>
         public static bool Suppressed;
@@ -34,6 +35,9 @@ namespace Game
         /// <summary>The hint on the prompt line now, -1 for none (tests).</summary>
         public int Showing { get { return showing; } }
 
+        /// <summary>The riding keys want the prompt line now: BikeRider leaves "Get off" out.</summary>
+        public static bool RideLine { get; private set; }
+
         void OnEnable()
         {
             GameState.Reset += OnReset; GameState.FlagChanged += OnFlag; GameSettings.Changed += ClearTexts; GameInput.DeviceChanged += ClearTexts;
@@ -43,7 +47,7 @@ namespace Game
         {
             GameState.Reset -= OnReset; GameState.FlagChanged -= OnFlag; GameSettings.Changed -= ClearTexts; GameInput.DeviceChanged -= ClearTexts;
             if (GameHud.I != null && showing >= 0 && ReferenceEquals(GameHud.I.Hint, texts[showing])) GameHud.I.Hint = null;
-            showing = -1;
+            showing = -1; RideLine = false;
         }
         void Start() { save = FindFirstObjectByType<SavePoint>(); ClearTexts(); }
 
@@ -81,11 +85,11 @@ namespace Game
             if (r.PocketsOpen) Finish(Hint.Pockets);
             if (!done[(int)Hint.Phone]) WatchMessages(dt);
 
-            int want = GameSettings.Current.interactionPrompts && !r.Riding && !r.InCar && !r.Inspecting && !r.PocketsOpen && !r.UiModal ? Pick(r, player) : -1;
+            int want = GameSettings.Current.interactionPrompts && !r.InCar && !r.Inspecting && !r.PocketsOpen && !r.UiModal ? r.Riding ? PickRide(r, player) : Pick(r, player) : -1;
             Show(hud, want);
             if (want < 0 || !hud.HintVisible) return;
             shown[want] += dt;
-            if (shown[want] >= ShortSeconds && want != (int)Hint.Walk && want != (int)Hint.Phone) Finish((Hint)want);      // walking and the phone are needed: they wait
+            if (shown[want] >= (RideLine ? RideSeconds : ShortSeconds) && want != (int)Hint.Walk && want != (int)Hint.Phone) Finish((Hint)want);      // walking and the phone are needed: they wait
         }
 
         int Pick(GameRoot r, GamePlayer player)
@@ -107,6 +111,15 @@ namespace Game
             return -1;
         }
 
+        static readonly int[] RideHints = { (int)Hint.RideBike, (int)Hint.RideScooter };
+        int PickRide(GameRoot r, GamePlayer player)
+        {
+            var rider = player != null ? player.rider : null;
+            if (rider == null || !rider.Riding || rider.Bike == null || r.PhoneMode != PhoneState.Down) return -1;
+            int h = RideHints[rider.Bike.Profile.Throttle ? 1 : 0];
+            return done[h] ? -1 : h;
+        }
+
         /// <summary>A message came since the game started or was loaded (or the game runs for a minute with one waiting). Twice a second.</summary>
         void WatchMessages(float dt)
         {
@@ -122,11 +135,13 @@ namespace Game
 
         void Show(GameHud hud, int want)
         {
-            showing = want;
+            showing = want; RideLine = want == (int)Hint.RideBike || want == (int)Hint.RideScooter;
             string s = null;
             if (want >= 0) { if (texts[want] == null) texts[want] = Text((Hint)want); s = texts[want]; }
             if (!ReferenceEquals(hud.Hint, s)) hud.Hint = s;
         }
+
+        static string RideKey(UnityEngine.InputSystem.InputAction a, string what) { return GameInput.KeyLabel(a) + "  " + what + "    "; }
 
         string Text(Hint h)
         {
@@ -138,6 +153,8 @@ namespace Game
                 case Hint.Map: return GameInput.PadActive ? GameInput.KeyLabel(GameInput.AppPrev) + " / " + GameInput.KeyLabel(GameInput.AppNext) + "  Map and other apps" : GameInput.KeyLabel(GameInput.App3) + "  Map";
                 case Hint.Pockets: return GameInput.KeyLabel(GameInput.Pockets) + "  Pockets";
                 case Hint.Phone: return GameInput.KeyLabel(GameInput.Phone) + "  Phone";
+                case Hint.RideBike: return RideKey(GameInput.RidePedal, "Pedal") + RideKey(GameInput.RideBrake, "Brake") + RideKey(GameInput.RidePedalHard, "Faster") + RideKey(GameInput.RideBell, "Bell").TrimEnd();
+                case Hint.RideScooter: return RideKey(GameInput.RidePedal, "Go") + RideKey(GameInput.RideBrake, "Brake") + RideKey(GameInput.RideMode, "Pavement mode") + RideKey(GameInput.RideBell, "Bell").TrimEnd();
                 default: return "Rest and save:  " + save.placeName;
             }
         }

@@ -98,6 +98,10 @@ namespace Game
             return idle > 0.1f ? Mathf.MoveTowards(share, 0f, dt / 0.6f) : share;
         }
 
+        /// <summary>The pad's left stick along its way up (pedal; pass -y for the brake): nothing below half way, so steering does not pedal
+        /// or brake, all of it from 0.95 (R2P-5).</summary>
+        public static float StickShare(float y) { return Mathf.InverseLerp(0.5f, 0.95f, y); }
+
         /// <summary>Pedal hard with the "toggle sprint" option: a press switches it, letting go of the pedal or braking ends it (02-15).</summary>
         public static bool HardLatch(bool latched, bool pressed, float pedal, float brake)
         {

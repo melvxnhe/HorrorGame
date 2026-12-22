@@ -445,6 +445,11 @@ namespace Game
                     if (GameInput.RidePedal != null) pedal = Mathf.Clamp01(GameInput.RidePedal.ReadValue<float>());
                     if (phoneUp && pedal > 0f && PhoneController.ScrollKey(GameInput.RidePedal.activeControl)) pedal = 0f;     // arrow up scrolls the phone in the hand (FR-146)
                     if (GameInput.RideBrake != null) brake = Mathf.Clamp01(GameInput.RideBrake.ReadValue<float>());
+                    if (GameInput.RideStick != null)
+                    {
+                        float st = GameInput.RideStick.ReadValue<float>();              // the stick that walks also rides (R2P-5); the triggers keep working
+                        pedal = Mathf.Max(pedal, RideMath.StickShare(st)); brake = Mathf.Max(brake, RideMath.StickShare(-st));
+                    }
                     if (GameInput.RideSteer != null) steerIn = Mathf.Clamp(GameInput.RideSteer.ReadValue<float>(), -1f, 1f);
                     if (GameInput.RidePedalHard != null)
                     {
@@ -588,7 +593,7 @@ namespace Game
             if (promptT <= 0f && interactor != null)
             {
                 if (phoneUp && !inHand) interactor.SetRidePrompt(null, false);
-                else if (Mathf.Abs(v) <= prof.dismountMaxSpeed) interactor.SetRidePrompt(c.promptGetOff, true);
+                else if (Mathf.Abs(v) <= prof.dismountMaxSpeed && !FirstHints.RideLine) interactor.SetRidePrompt(c.promptGetOff, true);     // the keys of a first ride come before it (R2P-5)
                 else interactor.SetRidePrompt(null, false);
             }
         }

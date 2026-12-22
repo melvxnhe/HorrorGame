@@ -945,6 +945,9 @@ namespace Game.EditorTools
             G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
             G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
             G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);
+            G("hud_hint_ride", e => FirstHint(e, FirstHints.Hint.RideBike), none);
+            G("hud_hint_ride_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideBike); }, none);
+            G("hud_hint_scooter_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideScooter); }, none);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
             foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))

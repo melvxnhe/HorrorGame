@@ -355,6 +355,12 @@ namespace Game.EditorTools
             Check("stop: off with an empty battery says that the ride can end here (R2G-2)", why == null && r.PromptLine == c.promptStranded && sys.CanReturnNow && !sys.InFreeSlot, (why ?? "off") + ", " + (r.PromptLine ?? "none"));
             r.Mount(s, true);
             m.SetBattery(s.vehicleId, 0.8f);
+            using (var h = new RideTests.HintBench(b.rig))                       // the keys of the first rental ride, the pavement mode among them (R2P-5)
+            {
+                h.Run(0.3f); string keys = b.rig.it.hud.prompt.text;
+                Check("hint: the first rental ride names its keys with the pavement mode (R2P-5)", h.hints.Showing == (int)FirstHints.Hint.RideScooter && keys.Contains(GameInput.KeyLabel(GameInput.RideMode) + "  " + c.promptPavementOn)
+                    && keys.Contains(GameInput.KeyLabel(GameInput.RideBell) + "  Bell") && !keys.Contains("Faster"), keys);
+            }
 
             // the steering column shows the real steering angle (04-10)
             var f = typeof(BikeRider).GetField("steer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

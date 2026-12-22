@@ -81,6 +81,8 @@ namespace Game
             Check("E held unlocks the bike and gets on", got && line.Contains("E  "), "'" + line + "', was locked " + locked);
             yield return Until("in the saddle", () => r.Riding, 4f);
             if (!Check("in the saddle", got, r.State.ToString())) yield break;
+            yield return Frames(3); line = GameHud.I.prompt.text;
+            Check("the first ride names its keys", line.Contains("W  Pedal") && line.Contains("F  Bell"), line);
 
             yield return RideAlong(LaneA, LaneB, 1f, 20f, 25f);
             Check("W, A and D ride 20 m up the lane", got, F(ridden) + " m, top " + F(topSpeed) + " m/s, walked back " + backedOut + " times, at " + P(Player.transform.position));
@@ -279,6 +281,8 @@ namespace Game
             Check("E held rents it and gets on", got && line.StartsWith("Hold E") && sys.Model.HasRental && sys.Model.Data.rentalVehicle == s.vehicleId, "'" + line + "', rental '" + sys.Model.Data.rentalVehicle + "'");
             yield return Until("on the scooter", () => r.Riding, 4f);
             if (!Check("on the scooter", got, r.State.ToString())) yield break;
+            yield return Frames(3); line = GameHud.I.prompt.text;
+            Check("the first rental ride names its keys", line.Contains("M  Pavement mode") && line.Contains("S  Brake"), line);
             Vector3 at = Player.transform.position;
             Hold(Kb.S, true); yield return Until("walk it out of the slot", () => Flat(at, Player.transform.position) > 1.2f, 5f); bool back = got; Hold(Kb.S, false); yield return Frames(4);
             Check("S walks it back out of the slot", back, F(Flat(at, Player.transform.position)) + " m");

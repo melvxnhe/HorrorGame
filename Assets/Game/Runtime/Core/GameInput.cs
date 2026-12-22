@@ -19,7 +19,7 @@ namespace Game
         /// LT for Focus. May be null with an older asset.</summary>
         public static InputAction PhoneScroll, PhoneSelect, PhoneFocus;
         /// <summary>The Ride map (Design/Bike, BK-10): read by BikeRider only while the player is on the bike.</summary>
-        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount, RideMode;
+        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount, RideMode, RideStick;
         public static InputActionMap PlayerMap, UiMap, RideMap;
         static InputAction[] phoneActions = new InputAction[0];      // what the phone in the hand reads (PressedBesidePhone)
 
@@ -44,6 +44,7 @@ namespace Game
             {
                 RidePedal = RideMap.FindAction("Pedal"); RideBrake = RideMap.FindAction("Brake"); RideSteer = RideMap.FindAction("Steer");
                 RidePedalHard = RideMap.FindAction("PedalHard"); RideBell = RideMap.FindAction("Bell"); RideDismount = RideMap.FindAction("Dismount"); RideMode = RideMap.FindAction("Mode");
+                RideStick = RideMap.FindAction("Stick");
             }
             asset.Enable();
         }
