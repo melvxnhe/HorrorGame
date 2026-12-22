@@ -349,9 +349,17 @@ namespace Game
             if (kb != null)
             {
                 int key = kb.upArrowKey.wasPressedThisFrame ? 1 : kb.downArrowKey.wasPressedThisFrame ? -1 : 0;
-                if (key != 0 && !WalksWith(kb.upArrowKey) && !WalksWith(kb.downArrowKey)) app.WalkScroll(key);
+                if (key != 0 && ScrollKey(kb.upArrowKey)) app.WalkScroll(key);
             }
             if (GameInput.PhoneSelect != null && GameInput.PhoneSelect.WasPressedThisFrame()) app.WalkSelect();
+        }
+
+        /// <summary>This control is an arrow key that scrolls the phone in the hand (FR-109): up and down, unless the player walks with one of
+        /// them. On the bike and the scooter it is then no pedal (BikeRider, J-C2).</summary>
+        public static bool ScrollKey(UnityEngine.InputSystem.InputControl key)
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            return kb != null && key != null && (key == kb.upArrowKey || key == kb.downArrowKey) && !WalksWith(kb.upArrowKey) && !WalksWith(kb.downArrowKey);
         }
 
         /// <summary>The player bound this key to walking (the arrows are read raw, not as a binding, so that they stay free for it, C-34).</summary>

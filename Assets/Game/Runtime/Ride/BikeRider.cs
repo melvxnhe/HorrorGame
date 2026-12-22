@@ -444,6 +444,7 @@ namespace Game
                 else
                 {
                     if (GameInput.RidePedal != null) pedal = Mathf.Clamp01(GameInput.RidePedal.ReadValue<float>());
+                    if (phoneUp && pedal > 0f && PhoneController.ScrollKey(GameInput.RidePedal.activeControl)) pedal = 0f;     // arrow up scrolls the phone in the hand (FR-146)
                     if (GameInput.RideBrake != null) brake = Mathf.Clamp01(GameInput.RideBrake.ReadValue<float>());
                     if (GameInput.RideSteer != null) steerIn = Mathf.Clamp(GameInput.RideSteer.ReadValue<float>(), -1f, 1f);
                     if (GameInput.RidePedalHard != null)
@@ -451,7 +452,7 @@ namespace Game
                         hardLatched = s.sprintToggle && RideMath.HardLatch(hardLatched, GameInput.RidePedalHard.WasPressedThisFrame(), pedal, brake);
                         hard = s.sprintToggle ? hardLatched : GameInput.RidePedalHard.IsPressed();
                     }
-                    if (GameInput.RideBell != null && GameInput.RideBell.WasPressedThisFrame()) RingBell();
+                    if (GameInput.RideBell != null && GameInput.RideBell.WasPressedThisFrame() && !(phoneUp && GameInput.FromPad(GameInput.RideBell))) RingBell();     // the pad's shoulder is "next app" then
                 }
             }
             if (!moveOk) { pedal = 0f; brake = 1f; }                             // movement blocked (console, a modal): brake to a stop (R2 #8)

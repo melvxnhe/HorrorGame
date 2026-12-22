@@ -97,6 +97,8 @@ namespace Game
             Check("Tab while rolling brakes, then takes the phone out", got && r.Riding && Mathf.Abs(r.Speed) < 0.1f, "from " + F(v) + " m/s");
             yield return Press(Kb.E);
             Check("E with the phone in the hand does not get off", r.Riding && G.PhoneMode == PhoneState.InHand);
+            yield return Press(Kb.DownArrow); yield return Press(Kb.UpArrow);
+            Check("the arrow keys scroll the phone, they do not pedal it away", r.Riding && G.PhoneMode == PhoneState.InHand && Mathf.Abs(r.Speed) < 0.1f, G.PhoneMode + ", " + F(r.Speed, "0.00") + " m/s");
             yield return Press(Kb.Tab);
             yield return Press(Kb.I);
             Check("the pockets stay shut on the bike", !G.PocketsOpen && r.Riding);

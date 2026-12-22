@@ -680,6 +680,23 @@ namespace Game.EditorTools
 
         static int phase, lastFrame, steps, joltsUp, joltsDown; static float phaseT; static Vector3 from;
         static void OnJolted() { var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null; if (p != null && p.transform.position.z > -10f) joltsDown++; else joltsUp++; }
+        // a virtual keyboard and gamepad for the steps that need the real input actions; batch mode has no focus, so the focus rules go first
+        static UnityEngine.InputSystem.Keyboard keysDevice; static UnityEngine.InputSystem.Gamepad padDevice; static int rings;
+        static void OnRing(Vector3 at) { rings++; }
+        static bool VirtualInput()
+        {
+            Application.runInBackground = true;
+            var set = UnityEngine.InputSystem.InputSystem.settings;
+            set.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+            set.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            keysDevice = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>("RideTestKeyboard");
+            padDevice = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("RideTestPad");
+            bool ok = keysDevice != null && padDevice != null && GameInput.RidePedal != null && GameInput.RideBell != null;
+            PlayCheck("virtual keyboard and pad", ok, keysDevice + " / " + padDevice);
+            return ok;
+        }
+        static void Keys(params UnityEngine.InputSystem.Key[] down) { UnityEngine.InputSystem.InputSystem.QueueStateEvent(keysDevice, new UnityEngine.InputSystem.LowLevel.KeyboardState(down)); }
+
         static AudioSource loop; static int loopFrame; static float loopLevel; static bool loopHeld;
 
         public static void RunPlayBatch()
@@ -830,11 +847,29 @@ namespace Game.EditorTools
                 case 7:
                     if (phaseT < 3f) break;
                     PlayCheck("phone: Tab while moving brakes to a stop, then the phone is in hand", Mathf.Abs(r.Speed) < 0.05f && root.PhoneMode != PhoneState.Down, r.Speed.ToString("0.00") + " " + root.PhoneMode);
-                    Ride(r, 1f, 0f, 0f, false);
+                    if (!VirtualInput()) { Ride(r, 1f, 0f, 0f, false); phase = 8; phaseT = 0f; break; }
+                    r.useScripted = false;                                       // the real keys from here (J-C2)
+                    rings = 0; BikeRider.BellRung += OnRing;
+                    Keys(UnityEngine.InputSystem.Key.UpArrow);
+                    phase = 71; phaseT = 0f; break;
+                case 71:  // arrow up belongs to the phone in the hand (FR-109, FR-146)
+                    if (phaseT < 0.5f) break;
+                    PlayCheck("phone: arrow up scrolls it, the bike stands and the phone stays in the hand (J-C2)", GameInput.RidePedal.IsPressed() && root.PhoneMode != PhoneState.Down && Mathf.Abs(r.Speed) < 0.05f && !r.Pedalling,
+                              "key down " + GameInput.RidePedal.IsPressed() + ", " + root.PhoneMode + ", v " + r.Speed.ToString("0.00"));
+                    Keys();
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(padDevice, new UnityEngine.InputSystem.LowLevel.GamepadState().WithButton(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder));
+                    phase = 72; phaseT = 0f; break;
+                case 72:
+                    if (phaseT < 0.3f) break;
+                    PlayCheck("phone: the pad's right shoulder changes the app, it does not ring the bell", GameInput.RideBell.IsPressed() && rings == 0, "button down " + GameInput.RideBell.IsPressed() + ", " + rings + " rings");
+                    BikeRider.BellRung -= OnRing;
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(padDevice, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                    Keys(UnityEngine.InputSystem.Key.W);                          // pedalling with W puts it away: the check of phase 8
                     phase = 8; phaseT = 0f; break;
                 case 8:
                     if (phaseT < 0.5f) break;
-                    PlayCheck("phone: pedalling puts it away", root.PhoneMode == PhoneState.Down, root.PhoneMode);
+                    PlayCheck("phone: pedalling puts it away", root.PhoneMode == PhoneState.Down && r.Speed > 0.1f, root.PhoneMode + ", v " + r.Speed.ToString("0.00"));
+                    if (keysDevice != null) Keys();
                     r.useScripted = false;
                     r.ForceDismount(null, true);
                     // a loop told to stop fades first, then stops (11-11), at the level of a real one: the tyres (X-C1)
