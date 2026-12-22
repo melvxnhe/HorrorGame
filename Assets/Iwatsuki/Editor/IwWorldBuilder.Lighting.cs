@@ -277,11 +277,9 @@ namespace Iwatsuki.EditorTools
             }
             Debug.Log("FTF-BAKE start " + ts.name + ": " + ls.lightmapper + ", " + F(ls.lightmapResolution) + " texels/unit, page " + ls.lightmapMaxSize + ", samples " + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount + ", cores " + SystemInfo.processorCount);
             EmptyLightmapUvs();
-            Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
-            bool ok = Lightmapping.Bake();
+            bool ok = BakeStates(ts, scene, res);                                              // IwWorldSecondLight.cs: the night scene twice, with the café open and closed (FR-263)
             sw.Stop();
-            Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             foreach (var kv in shrunk) kv.Key.scaleInLightmap = kv.Value;
             foreach (var g in left) GameObjectUtility.SetStaticEditorFlags(g, GameObjectUtility.GetStaticEditorFlags(g) | StaticEditorFlags.ContributeGI);
             if (ok && (LightmapSettings.lightmaps == null || LightmapSettings.lightmaps.Length == 0)) { Debug.LogError("FTF-BAKE no lightmap came back: the light baker was killed (memory?)"); return false; }

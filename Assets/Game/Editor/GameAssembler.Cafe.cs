@@ -53,6 +53,11 @@ namespace Game.EditorTools
             public int interactables, propsPlaced, lightsPlaced, mixed, realtime, zones, nightSwaps;
             public Material glass;
             public Dictionary<string, object> pages;                                      // cafe.json "lightmap"
+            // the night scene holds both cafés (GameAssembler.CafeNight.cs)
+            public readonly List<GameObject> closedOnly = new List<GameObject>(), openOnly = new List<GameObject>();
+            public readonly List<Renderer> chunkRenderers = new List<Renderer>();
+            public readonly List<CafeHours.Lamp> lamps = new List<CafeHours.Lamp>();
+            public readonly List<CafeHours.Thing> things = new List<CafeHours.Thing>();
         }
 
         static partial void StepCafe(Ctx c)
@@ -79,6 +84,7 @@ namespace Game.EditorTools
             CafeProbes(s, doc);
             CafeLeftovers(s);
             CafeIndoorZone(s, doc);
+            CafeNight(s, doc);
             CafeChecks(s, doc);
         }
 
@@ -138,11 +144,13 @@ namespace Game.EditorTools
         static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle : l.type == LightType.Rectangle ? l.areaSize.x + l.areaSize.y * 100f : 0f, l.shadowRadius, l.color.r, l.color.g, l.color.b); }
         static string CafeKey(ReflectionProbe p) { return CafeKey(p.transform, p.size, p.center, p.boxProjection, p.resolution); }
 
-        static bool CafeInScene(Ctx c, Dictionary<string, object> d)
+        /// <summary>The scene has this entry. The night scene has those of the closed café ("night") and of the open one ("night_open", FR-261).</summary>
+        static bool CafeInScene(Ctx c, Dictionary<string, object> d) { return CafeListed(d, c.sceneKey) || c.sceneKey == "night" && CafeListed(d, CafeHours.OpenScope); }
+        static bool CafeListed(Dictionary<string, object> d, string state)
         {
             var sc = J.A(d, "scenes");
             if (sc == null) return true;
-            foreach (var o in sc) if (o as string == c.sceneKey) return true;
+            foreach (var o in sc) if (o as string == state) return true;
             return false;
         }
 
@@ -171,7 +179,9 @@ namespace Game.EditorTools
                     c.Check("cafe zone patch " + c.sceneKey + ": GameRuntime/" + CafeRootName + " present", cafe != null, scene.name);
                     if (cafe == null) { ok = false; continue; }
                     for (int i = cafe.childCount - 1; i >= 0; i--) if (cafe.GetChild(i).name == "IndoorZone") UnityEngine.Object.DestroyImmediate(cafe.GetChild(i).gameObject);
-                    CafeIndoorZone(new CafeState { c = c, root = cafe }, doc);
+                    var s = new CafeState { c = c, root = cafe };
+                    CafeIndoorZone(s, doc);
+                    CafeZoneToHours(s);
                     UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
                     UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
                     ok &= c.fails == 0;
@@ -204,7 +214,8 @@ namespace Game.EditorTools
             var fridge = (J.A(doc, "interactables") ?? new List<object>()).Select(J.O).FirstOrDefault(d => d != null && J.S(d, "id") == "cafe_fridge_milk");
             s.c.Check("cafe: room sound, the milk fridge", fridge != null, fridge != null ? "found" : "no cafe_fridge_milk in cafe.json");
             if (fridge != null) CafeRoomLoop(s, go.transform, "RoomFridge", CafeAudioDir + "/cafe_fridge.wav", CafeV3(fridge, "pos") + Vector3.up * 0.4f, 1.5f, 9f, -15f);
-            if (s.c.sceneKey != "night") CafeRoomLoop(s, go.transform, "RoomAir", CafeAudioDir + "/cafe_air.wav", go.transform.TransformPoint(CafeCeilingAc), 3f, 12f, -16f);
+            var air = CafeRoomLoop(s, go.transform, "RoomAir", CafeAudioDir + "/cafe_air.wav", go.transform.TransformPoint(CafeCeilingAc), 3f, 12f, -16f);
+            if (s.c.sceneKey == "night" && air != null) { air.SetActive(false); s.openOnly.Add(air); }
         }
 
         /// <summary>What walls and a shut door leave of the street: the outdoor bed, traffic, trains and beats while the listener is inside (FR-58).</summary>
@@ -214,18 +225,19 @@ namespace Game.EditorTools
         static readonly Vector3 CafeCeilingAc = new Vector3(-1.4f, 3f, 4.35f);
 
         /// <summary>A steady 3D loop of the room (own synthesis, -24 LUFS-I); linear roll-off, so it ends at `max` and does not hum out in the street.</summary>
-        static void CafeRoomLoop(CafeState s, Transform parent, string name, string clipPath, Vector3 pos, float min, float max, float db)
+        static GameObject CafeRoomLoop(CafeState s, Transform parent, string name, string clipPath, Vector3 pos, float min, float max, float db)
         {
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
             var audio = s.c.scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<FtfAudioRoot>(true)).FirstOrDefault(r => r != null);
             var group = audio != null ? audio.Group("Positional") : null;
             s.c.Check("cafe: room sound " + name + ", clip and mixer group Positional", clip != null && group != null, (clip != null ? clip.name : "missing " + clipPath) + ", group " + (group != null ? "found" : "missing"));
-            if (clip == null || group == null) return;
+            if (clip == null || group == null) return null;
             var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.position = pos;
             var a = go.AddComponent<AudioSource>();
             a.clip = clip; a.outputAudioMixerGroup = group; a.loop = true; a.playOnAwake = true;
             a.spatialBlend = 1f; a.dopplerLevel = 0f; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = min; a.maxDistance = max;
             a.volume = FtfAudioMath.DbToLin(db);
+            return go;
         }
 
         static Material CafeRegistryMaterial(string name)
@@ -384,7 +396,7 @@ namespace Game.EditorTools
                 if (n == "Cafe_Shell" && rnames.Contains("Int_Walls")) intWalls = true;
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    string on = r.gameObject.name;
+                    string on = r.gameObject.name; s.chunkRenderers.Add(r);
                     if (on.StartsWith("Small_", StringComparison.Ordinal))
                     {
                         var mc = r.GetComponent<MeshCollider>();
@@ -396,7 +408,8 @@ namespace Game.EditorTools
                     if (side > 0f) { scaled++; texels += side * side; } else noPage.Add(n + "/" + on);
                     // IN-14: what guests just put down is there in the open scenes only
                     var only = J.A(onlyIn, pageName);
-                    if (only != null) { bool here = only.Any(k => k as string == c.sceneKey); if (r.gameObject.activeSelf != here) r.gameObject.SetActive(here); if (!here) absent.Add(on); }
+                    if (only != null) { bool here = only.Any(k => k as string == c.sceneKey); if (r.gameObject.activeSelf != here) r.gameObject.SetActive(here); if (!here) absent.Add(on);
+                                        if (c.sceneKey == "night" && !here && only.Any(k => k as string == CafeHours.OpenScope)) s.openOnly.Add(r.gameObject); }
                     if (s.glass != null)
                     {
                         var mats = r.sharedMaterials; bool ch = false;
@@ -480,12 +493,42 @@ namespace Game.EditorTools
 
         static void CafeLight(CafeState s, Dictionary<string, object> d)
         {
-            if (d == null || !CafeInScene(s.c, d)) return;
+            if (d == null || !CafeListed(d, s.c.sceneKey)) return;                      // a baked lamp of the open café only: made for its bake (CafeSecondLight)
             string id = J.S(d, "id");
             bool kept;
             var l = CafeKeptChild<Light>(s, s.lights, "Light_" + id, out kept);
             var go = l.gameObject;
             string key = CafeKey(l);
+            CafeSetLamp(l, d, s.c.sceneKey, s.fieldWarnings);
+            if (l.lightmapBakeType == LightmapBakeType.Mixed) s.mixed++;
+            if (l.lightmapBakeType == LightmapBakeType.Realtime) s.realtime++;
+            if (kept && l.lightmapBakeType != LightmapBakeType.Realtime && CafeKey(l) != key) s.bakeChanged.Add(go.name);
+            // trigger box for a sensor light (the corridor motion light): an empty trigger the game's sensor logic can use
+            var tr = J.O(d, "trigger");
+            if (tr != null)
+            {
+                var z = new GameObject("SensorZone_" + id);
+                z.transform.SetParent(s.lights, false);
+                z.transform.position = CafeV3(tr, "center");
+                z.transform.rotation = Quaternion.Euler(0f, J.F(tr, "yaw"), 0f);
+                z.layer = 2;                                     // Ignore Raycast: never in the way of the interaction ray
+                var bc = z.AddComponent<BoxCollider>();
+                bc.isTrigger = true;
+                bc.size = CafeV3(tr, "size");
+                CafeId(z, "SensorZone_" + id);
+                var ml = z.AddComponent<MotionLight>();               // request R1: on 1.2 s after the player enters, off 20 s after leaving
+                ml.target = l;
+                s.zones++; s.placed.Add(z.transform);                 // else CafeLeftovers takes it away again when the lamps are from the last run (FR-265)
+            }
+            s.lightById[id] = l;
+            if (l.lightmapBakeType != LightmapBakeType.Baked) CafeNightLamp(s, d, l);
+            s.lightsPlaced++;
+        }
+
+        /// <summary>One entry of cafe.json "lights" on a Light, with the overrides of a state (scene key, or CafeHours.OpenScope for the bake of the open café).</summary>
+        static void CafeSetLamp(Light l, Dictionary<string, object> d, string state, List<string> warnings)
+        {
+            var go = l.gameObject;
             go.transform.SetPositionAndRotation(CafeV3(d, "pos"), Quaternion.identity);
             l.enabled = true; l.bounceIntensity = 1f;                                    // a kept light may carry a scene override that is gone
             bool spot = J.S(d, "type") == "Spot", area = J.S(d, "type") == "Area";
@@ -507,10 +550,8 @@ namespace Game.EditorTools
             bool mixed = mode == "Mixed";
             if (l.type != LightType.Rectangle) l.shadowRadius = J.F(d, "radius", 0f);         // baked lamps: the size of the lamp, soft shadow edges (IN-4)
             l.lightmapBakeType = mixed ? LightmapBakeType.Mixed : mode == "Realtime" ? LightmapBakeType.Realtime : LightmapBakeType.Baked;
-            if (mixed) s.mixed++;
-            if (mode == "Realtime") s.realtime++;
             // per-scene light overrides (review C1-B): d["night"] = {bounceIntensity, enabled, intensity, range}
-            var ov = J.O(d, s.c.sceneKey);
+            var ov = J.O(d, state);
             if (ov != null)
                 foreach (var kv in ov)
                 {
@@ -520,29 +561,9 @@ namespace Game.EditorTools
                         case "enabled": l.enabled = J.F(kv.Value) > 0.5f || (kv.Value is bool && (bool)kv.Value); break;
                         case "intensity": l.intensity = J.F(kv.Value); break;
                         case "range": l.range = J.F(kv.Value); break;
-                        default: s.fieldWarnings.Add(id + ": light override '" + kv.Key + "' unknown (" + s.c.sceneKey + ")"); break;
+                        default: warnings.Add(J.S(d, "id") + ": light override '" + kv.Key + "' unknown (" + state + ")"); break;
                     }
                 }
-            if (kept && l.lightmapBakeType != LightmapBakeType.Realtime && CafeKey(l) != key) s.bakeChanged.Add(go.name);
-            // trigger box for a sensor light (the corridor motion light): an empty trigger the game's sensor logic can use
-            var tr = J.O(d, "trigger");
-            if (tr != null)
-            {
-                var z = new GameObject("SensorZone_" + id);
-                z.transform.SetParent(s.lights, false);
-                z.transform.position = CafeV3(tr, "center");
-                z.transform.rotation = Quaternion.Euler(0f, J.F(tr, "yaw"), 0f);
-                z.layer = 2;                                     // Ignore Raycast: never in the way of the interaction ray
-                var bc = z.AddComponent<BoxCollider>();
-                bc.isTrigger = true;
-                bc.size = CafeV3(tr, "size");
-                CafeId(z, "SensorZone_" + id);
-                var ml = z.AddComponent<MotionLight>();               // request R1: on 1.2 s after the player enters, off 20 s after leaving
-                ml.target = l;
-                s.zones++;
-            }
-            s.lightById[id] = l;
-            s.lightsPlaced++;
         }
 
         // ------------------------------------------------------------------ static kit placements (props)
@@ -553,6 +574,7 @@ namespace Game.EditorTools
             string id = J.S(d, "id"), kit = J.S(d, "kit");
             var go = CafeKit(s, s.props, id, kit, CafeV3(d, "pos"), J.F(d, "facing"), J.F(d, "roll"));
             s.propById[id] = go;
+            CafeNightSide(s, d, go);
             s.propsPlaced++;
             if (kit == null) return;
             if (kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
@@ -701,6 +723,7 @@ namespace Game.EditorTools
                     if (!CafeSetField(main, kv.Key, kv.Value))
                         s.fieldWarnings.Add(id + ": " + main.GetType().Name + " has no field '" + kv.Key + "' (fields skipped)");
             CafeOverrides(s, d, main);
+            CafeNightSide(s, d, go); CafeNightThing(s, d, type, go);
             s.interactables++;
         }
 

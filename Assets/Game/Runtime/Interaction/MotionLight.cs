@@ -18,8 +18,12 @@ namespace Game
         bool managed;
         float inside, outside;
 
-        void Start()
+        void Start() { Restart(); }
+
+        /// <summary>Takes the light as it is now for its start state (CafeHours: the café has opened or closed for the night, FR-261).</summary>
+        public void Restart()
         {
+            inside = outside = 0f;
             zone = GetComponent<BoxCollider>();
             managed = target != null && zone != null && !target.enabled;   // only lights that start off are sensor driven
         }

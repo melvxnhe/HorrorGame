@@ -11,6 +11,7 @@
 // The time of day is not a place: a save loads into the town or station scene of its own clock (GameScenes.AtClock, FR-2), whatever
 // variant it was made in; the object states stay per variant. After a load the player is moved off anything that stands there now. An
 // object the save holds no state of (another variant, or added later) goes back to how the scene starts with it (StartStates, FR-243).
+// The café of the night town has two variants in one scene (CafeHours): its objects change their key with Rescope (FR-262).
 // Autosave: RequestAutosave(place) saves the state of this frame when allowed (playing, phone not in Use, no inspect, no modal UI, not
 // scripted), else it waits for the next allowed frame. In play the work is spread out (01-14): state in this frame, picture in the next one,
 // PNG and files on a worker thread; everything that reads or writes saves waits for it first (CompleteAutosave). Callers (review C1-A #9): MenuController after New Game has handed over control, and the
@@ -80,6 +81,8 @@ namespace Game
 
         /// <summary>Before a save is written: add your section to the SaveData (the phone adds its state here).</summary>
         public event Action<SaveData> Capturing;
+        /// <summary>A save is about to be applied: game state and player are there, the objects not yet (the café picks its state, FR-262).</summary>
+        public event Action<SaveData> Applying;
         /// <summary>After a save was applied to the scene (in place or after a scene load).</summary>
         public event Action<SaveData> Restored;
         /// <summary>After a file was written (kind, slot via the SaveData header).</summary>
@@ -346,9 +349,9 @@ namespace Game
 
         // ================================================================== capture and write
 
-        string ObjectKey(string id, int index, IGameStateful comp)
+        static string ObjectKey(string scope, string id, int index, IGameStateful comp)
         {
-            return SceneKey + ":" + id + (index > 0 ? "#" + comp.GetType().Name : "");
+            return scope + ":" + id + (index > 0 ? "#" + comp.GetType().Name : "");
         }
 
         /// <summary>The current game as a SaveData (not written).</summary>
@@ -379,7 +382,7 @@ namespace Game
                 if (pid == null || string.IsNullOrEmpty(pid.id)) continue;
                 var comps = pid.GetComponents<IGameStateful>();
                 for (int i = 0; i < comps.Length; i++)
-                    try { f(ObjectKey(pid.id, i, comps[i]), comps[i]); } catch (Exception e) { Debug.LogException(e, pid); }
+                    try { f(ObjectKey(pid.scope ?? SceneKey, pid.id, i, comps[i]), comps[i]); } catch (Exception e) { Debug.LogException(e, pid); }
             }
         }
 
@@ -390,6 +393,27 @@ namespace Game
         {
             startStates.Clear();
             EachObject((key, o) => { string st = o.CaptureState(); if (st != null) startStates[key] = st; });
+        }
+
+        /// <summary>One object with two lives in one scene (a door of the café, open or closed for the night: FR-262). From now on its state is saved
+        /// under `scope` (null = the scene key). The state of the life that ends is kept in the running game, and it takes up what it was in the
+        /// other one: what the running game knows, else `start` (its first component), else how the scene began. loading: a save is being applied
+        /// or the scene is waking up; only the start state is set, the save's own states follow.</summary>
+        public static void Rescope(SaveSystem s, GamePersistentId pid, string scope, string start, bool loading)
+        {
+            if (pid.scope == scope && !loading) return;
+            var comps = pid.GetComponents<IGameStateful>();
+            string from = pid.scope ?? (s != null ? s.SceneKey : GameRootSceneKeyFallback), to = scope ?? (s != null ? s.SceneKey : GameRootSceneKeyFallback);
+            pid.scope = scope;
+            for (int i = 0; i < comps.Length; i++)
+            {
+                string old = ObjectKey(from, pid.id, i, comps[i]), key = ObjectKey(to, pid.id, i, comps[i]), first = i == 0 && !string.IsNullOrEmpty(start) ? start : null, known;
+                if (!loading) { string was = comps[i].CaptureState(); if (was != null) GameState.Data.SetObject(old, was); }
+                if (first == null && s != null && !s.startStates.TryGetValue(key, out first)) s.startStates.TryGetValue(old, out first);
+                if (s != null && first != null) s.startStates[key] = first;
+                known = loading ? null : GameState.Data.GetObject(key);
+                if ((known ?? first) != null) comps[i].RestoreState(known ?? first);
+            }
         }
 
         /// <summary>Every listener gets the save, also when one before it threw (01-15).</summary>
@@ -820,6 +844,7 @@ namespace Game
             if (!travel && d.rail != null) { d.rail.rideStage = ""; d.rail.arriveAt = ""; }   // a real save never carries a ride (R-18; review R2 #3)
             GameState.Adopt(d);
             try { if (Player != null) Player.RestoreFrom(d); } catch (Exception e) { Debug.LogException(e); }
+            Each(Applying, d);
             EachObject((key, o) =>
             {
                 string st = d.GetObject(key);
