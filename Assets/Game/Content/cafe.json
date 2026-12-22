@@ -4313,6 +4313,117 @@
    ]
   },
   {
+   "id": "day_front_1",
+   "type": "Area",
+   "local": [
+    3.2,
+    0.45,
+    1.75
+   ],
+   "pos": [
+    240.7606,
+    1.93,
+    -23.5375
+   ],
+   "color": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "range": 9.0,
+   "intensity": 0.9,
+   "mode": "Baked",
+   "scenes": [
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 0.0,
+   "direction": [
+    -0.5518,
+    -0.2731,
+    0.788
+   ],
+   "size": [
+    3.0,
+    1.3
+   ]
+  },
+  {
+   "id": "day_front_2",
+   "type": "Area",
+   "local": [
+    6.4,
+    0.45,
+    1.75
+   ],
+   "pos": [
+    238.1393,
+    1.93,
+    -25.3729
+   ],
+   "color": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "range": 9.0,
+   "intensity": 0.9,
+   "mode": "Baked",
+   "scenes": [
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 0.0,
+   "direction": [
+    -0.5518,
+    -0.2731,
+    0.788
+   ],
+   "size": [
+    3.0,
+    1.3
+   ]
+  },
+  {
+   "id": "day_side",
+   "type": "Area",
+   "local": [
+    11.55,
+    4.4,
+    1.75
+   ],
+   "pos": [
+    231.6551,
+    1.93,
+    -25.0912
+   ],
+   "color": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "range": 9.0,
+   "intensity": 0.9,
+   "mode": "Baked",
+   "scenes": [
+    "day"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "spotAngle": 0.0,
+   "direction": [
+    0.7832,
+    -0.2932,
+    0.5484
+   ],
+   "size": [
+    4.2,
+    1.3
+   ]
+  },
+  {
    "id": "exit_front",
    "type": "Point",
    "local": [
@@ -4511,11 +4622,11 @@
    "local": [
     1.35,
     11.35,
-    1.62
+    1.5
    ],
    "pos": [
     236.0241,
-    1.8,
+    1.68,
     -13.5476
    ],
    "color": [
@@ -4524,18 +4635,18 @@
     1.0
    ],
    "range": 6.0,
-   "intensity": 0.9,
+   "intensity": 1.0,
    "mode": "Baked",
    "scenes": [
     "night"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "spotAngle": 44.0,
+   "spotAngle": 38.0,
    "direction": [
-    0.4856,
-    -0.2542,
-    -0.8364
+    0.4911,
+    -0.2074,
+    -0.846
    ],
    "radius": 0.05,
    "night": {

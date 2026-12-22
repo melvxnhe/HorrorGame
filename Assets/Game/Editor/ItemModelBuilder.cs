@@ -40,6 +40,8 @@ namespace Game.EditorTools
             if (EditorUtility.IsDirty(mi)) mi.SaveAndReimport();
         }
 
+        const float SelfLight = 0.1f;
+
         public static bool Build()
         {
             AssetDatabase.Refresh();
@@ -49,6 +51,9 @@ namespace Game.EditorTools
             mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + "/Items_Color.png");
             mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + "/Items_Gloss.png"));
             mat.EnableKeyword("_METALLICGLOSSMAP"); mat.SetFloat("_GlossMapScale", 1f); mat.color = Color.white;
+            // a faint light of its own print: the inspect view must show the thing in a dark room too, and there is no lamp in it
+            mat.SetTexture("_EmissionMap", mat.mainTexture); mat.SetColor("_EmissionColor", Color.white * SelfLight);
+            mat.EnableKeyword("_EMISSION"); mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(mat);
             var meshes = new Dictionary<string, Mesh>();
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(ArtDir + "/Items.fbx")) { var f = (o as GameObject) != null ? ((GameObject)o).GetComponent<MeshFilter>() : null; if (f != null) meshes[f.name] = f.sharedMesh; }
