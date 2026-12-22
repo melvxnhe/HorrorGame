@@ -73,3 +73,6 @@ Assets/FtfLook/UI/FontAssets/*.asset filter=lfs diff=lfs merge=lfs -text
 # Train ride: generated mesh assets (text YAML, large)
 Assets/Iwatsuki/Station/Meshes/**/*.asset filter=lfs diff=lfs merge=lfs -text
 OcclusionCullingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Second set of baked light of a scene (IwLightState with its light probes: binary, 8 MB)
+Assets/Iwatsuki/Scenes/Iwatsuki_*_*/Iwatsuki_*_*.asset filter=lfs diff=lfs merge=lfs -text

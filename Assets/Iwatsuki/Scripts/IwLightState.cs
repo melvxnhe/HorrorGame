@@ -1,14 +1,16 @@
 // IwLightState.cs  -  a second set of baked light for a scene that is baked twice (package CN, DECISIONS FR-260): the same place with other
 // lamps on. Holds the lightmap pages, the light probes and the pictures of the reflection probes that change; the first set stays the scene's
 // own LightingData. Both bakes must have the same pages and the same place on them for every renderer (static batching writes that place into
-// the vertices of a build): IwWorldBuilder.BakeTwice makes the asset and compares, GameSceneChecks compares again before a build. A picture that
+// the vertices of a build): IwWorldBuilder.BakeStates makes the asset and compares, GameSceneChecks compares again before a build. A picture that
 // is the same in both sets is not stored twice (the entry points to the scene's own file).
-// Written by code only: <scene folder>_<name>/<name>.asset. Swapping costs no memory (the asset is loaded with its scene).
+// Written by code only: <scene folder>_<name>/<scene>_<name>.asset. Swapping costs no memory (the asset is loaded with its scene).
+// Binary like LightingData.asset: as text the probes of the town are 54 MB. Binary means Git LFS (.gitattributes), or the line ends get broken.
 using System;
 using UnityEngine;
 
 namespace Iwatsuki
 {
+    [PreferBinarySerialization]
     public sealed class IwLightState : ScriptableObject
     {
         [Serializable]
