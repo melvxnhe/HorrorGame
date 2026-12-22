@@ -804,6 +804,50 @@
    1
   ]
  },
+ "IW_Cafe_DisplayVFD_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.03,
+   0.06,
+   0.05
+  ],
+  "cutout": false,
+  "emission": [
+   0.065,
+   0.273,
+   0.234
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_DisplayVFD in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_DisplayVFD_Night": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
   "color": [
@@ -1512,6 +1556,50 @@
    1
   ]
  },
+ "IW_Cafe_HeaterGlow_Late": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.3,
+   0.1
+  ],
+  "cutout": false,
+  "emission": [
+   0.91,
+   0.2925,
+   0.078
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_HeaterGlow in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_HeaterGlow_Night": {
   "albedo": null,
   "color": [
@@ -1888,6 +1976,50 @@
    1
   ]
  },
+ "IW_Cafe_LedLine_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.9,
+   0.75
+  ],
+  "cutout": false,
+  "emission": [
+   0.6175,
+   0.429,
+   0.247
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LedLine in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LedLine_Night": {
   "albedo": null,
   "color": [
@@ -1946,6 +2078,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "stained-glass pendant shades 2400 K",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightAmber_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.78,
+   0.5525,
+   0.3575
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_StainedGlass/Cafe_StainedGlass_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightAmber in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -2056,6 +2232,50 @@
    1
   ]
  },
+ "IW_Cafe_LightCool_Late": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.585,
+   0.5655,
+   0.533
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightCool in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightGlobe": {
   "albedo": null,
   "color": [
@@ -2074,6 +2294,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "2700 K opal globes and shades: siphon pendants, floor lamp, banquette pendants. Brightest channel x 1.3 gain = 1.04, so the centre just blooms and the hue stays warm (review C2-B M3)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightGlobe_Late": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.88,
+   0.75
+  ],
+  "cutout": false,
+  "emission": [
+   0.52,
+   0.377,
+   0.234
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightGlobe in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -2184,6 +2448,50 @@
    1
   ]
  },
+ "IW_Cafe_LightLinear_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.95,
+   0.88
+  ],
+  "cutout": false,
+  "emission": [
+   0.715,
+   0.559,
+   0.39
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightLinear in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightLinear_Night": {
   "albedo": null,
   "color": [
@@ -2242,6 +2550,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "corridor motion-sensor bulkhead (Realtime light cafe_corr_sensor): lit in the open scenes, dark at night until the game switches it",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightSensor_Late": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.715,
+   0.689,
+   0.65
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightSensor in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -2352,6 +2704,50 @@
    1
   ]
  },
+ "IW_Cafe_LightStrip_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.95,
+   0.88
+  ],
+  "cutout": false,
+  "emission": [
+   0.78,
+   0.676,
+   0.572
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightStrip in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightWarm": {
   "albedo": null,
   "color": [
@@ -2370,6 +2766,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "2700 K downlight discs, track-spot lenses, pick-up and toilet lamps (review C2-B M3: 1.25 -> 1.0, every channel clipped)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightWarm_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   0.65,
+   0.507,
+   0.338
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightWarm in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -2553,6 +2993,50 @@
   },
   "shader": "IW/Interior",
   "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Menu_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.5525,
+   0.5525,
+   0.5525
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Menu/Cafe_Menu_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_Menu in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.3,
   "tiling": [
    1,
    1
@@ -2799,6 +3283,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "pastry case light; at night the standby tube of the cooling (IN-5)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_PastryLight_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.94,
+   0.85
+  ],
+  "cutout": false,
+  "emission": [
+   0.585,
+   0.507,
+   0.39
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_PastryLight in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -3211,6 +3739,50 @@
    1
   ]
  },
+ "IW_Cafe_ScreenPOS_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "cutout": false,
+  "emission": [
+   0.195,
+   0.221,
+   0.247
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_ScreenPOS in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.7,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_ScreenPOS_Night": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
   "color": [
@@ -3269,6 +3841,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "sample showcase cool tube",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Showcase_Late": {
+  "albedo": null,
+  "color": [
+   0.95,
+   0.97,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.65,
+   0.65,
+   0.6825
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_Showcase in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -3422,6 +4038,30 @@
    1
   ]
  },
+ "IW_Cafe_SignsLit_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.65,
+   0.65,
+   0.65
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_SignsLit in the night scene, shop open until 22:00",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_SignsLit_Night": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
   "color": [
@@ -3460,6 +4100,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "coffee in the lit siphon bulb: dark amber with the burner behind it (IN-10)",
+  "props": {
+   "_BakedSpec": 2.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.9,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_SiphonCoffee_Late": {
+  "albedo": null,
+  "color": [
+   0.34,
+   0.13,
+   0.04
+  ],
+  "cutout": false,
+  "emission": [
+   0.195,
+   0.065,
+   0.0163
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_SiphonCoffee in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 2.0,
    "_Mirror": 1.0,
@@ -3951,6 +4635,50 @@
    1
   ]
  },
+ "IW_Cafe_TV_Late": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.4875,
+   0.4875,
+   0.4875
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_TV in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.6,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_TV_Night": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Extra/Cafe_Extra_Color.png",
   "color": [
@@ -4318,6 +5046,50 @@
   "night_only_emission": false,
   "normal": null,
   "note": "upper office window, lit in the evening",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_WindowLit_Late": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.8,
+   0.68
+  ],
+  "cutout": false,
+  "emission": [
+   0.4875,
+   0.403,
+   0.273
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_WindowLit in the night scene, shop open until 22:00",
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
