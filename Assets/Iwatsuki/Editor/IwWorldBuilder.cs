@@ -181,6 +181,9 @@ namespace Iwatsuki.EditorTools
             // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
             float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
             Check(res, "sky follows the light", Mathf.Abs(own) < 0.1f && Mathf.Abs(rail - 43f) < 0.1f, "town " + F(own) + ", turned scene " + F(rail) + " degrees");
+            var probe = new GameObject(IwDrawDistance.MoonName).AddComponent<Light>(); probe.type = LightType.Directional; IwDrawDistance.Apply(probe); float moon = probe.layerShadowCullDistances[0];
+            probe.name = "Sun"; IwDrawDistance.Apply(probe); float sun = probe.layerShadowCullDistances[0]; UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            Check(res, "only the moon has a shorter shadow distance", Mathf.Approximately(moon, IwDrawDistance.MoonShadow) && sun == 0f, "moon " + F(moon) + " m, sun " + F(sun) + " (0 = the quality level's)");
             IwSky.Apply();
             Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + ", " + IwWorldConfig.SkyDayMat + " (Tools/world/sky/make_skies.py; day: Poly Haven)");
         }
@@ -220,7 +223,7 @@ namespace Iwatsuki.EditorTools
         /// roughness in their mips. Returns whether anything changed.</summary>
         public static bool SkyImport(TextureImporter ti, string path)
         {
-            bool refl = System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_refl", System.StringComparison.Ordinal); int max = refl ? 512 : 4096;
+            bool refl = System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_refl", System.StringComparison.Ordinal); int max = refl ? 256 : 1024;   // of one face
             var conv = refl ? TextureImporterCubemapConvolution.Specular : TextureImporterCubemapConvolution.None;
             var set = new TextureImporterSettings(); ti.ReadTextureSettings(set);
             var std = ti.GetPlatformTextureSettings("Standalone");
