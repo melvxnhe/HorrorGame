@@ -325,62 +325,95 @@ def brick_tile():
     save("BrickTile", to_img(col), normal_from_height(h, 2.5))
 
 
+def warped(f, wx, wy, amp):
+    """f read at places pushed about by two other noises (tileable)."""
+    n = f.shape[0]
+    yy, xx = np.mgrid[0:n, 0:n]
+    return f[(yy + ((wy - 0.5) * amp)).astype(int) % n, (xx + ((wx - 0.5) * amp)).astype(int) % n]
+
+
+def vein_lines(f, level, width):
+    """0..1 along the iso-line f = level, `width` pixels wide (an array: thick and thin places) whatever the slope of f is there."""
+    g = np.hypot(*np.gradient(f)) + 1e-6
+    return np.clip(1.25 - np.abs(f - level) / g / width, 0, 1)
+
+
 def stones():
-    """Stone-look tops: black (chain bar ledge), green (kissaten counter), white marble-look (kissaten tables). 1024 = 1 m.
-    Review C2-B m3: the green stone's veins were many evenly spaced iso-contours of one noise (|sin(9 f + ramp)|) and read as a
-    topographic map. Green is now a verde look: ONE meandering main vein (a single iso-line of a slow noise with a slight diagonal
-    drift, its width 1.5-7 px set by another noise, constant along the line because the distance is value / gradient), a fine
-    crackle of two other noises that fades in and out under a mask, a light / dark mottle, and the darker vein colour the review
-    asked for. Black and marble are unchanged (their rng draws are untouched)."""
-    for name, base, vein, seed in (("StoneBlack", (0.06, 0.06, 0.065), (0.32, 0.32, 0.33), 110),
-                                   ("StoneGreen", (0.07, 0.20, 0.15), (0.30, 0.42, 0.34), 111),
-                                   ("Marble", (0.86, 0.85, 0.82), (0.42, 0.42, 0.42), 112)):
-        n = 1024; rng = np.random.default_rng(seed)
-        f = fbm(n, 3, rng, 6)
-        if name == "StoneGreen":
-            r2 = np.random.default_rng(seed + 100)
-            diag = (np.linspace(0, 1.0, n)[None, :] + np.linspace(0, 0.6, n)[:, None]) * 0.35    # a slight diagonal drift
-            f1 = fbm(n, 2, r2, 6) + diag
-            f2 = fbm(n, 5, r2, 5)
-            def line(fv, level, px):          # distance to the iso-line in pixels (value / gradient): even width, no blobs
-                g = np.hypot(*np.gradient(fv)) + 1e-5
-                return np.clip(1 - np.abs(fv - level) / g / px, 0, 1) ** 1.5
-            wv = fbm(n, 3, r2, 3)                                                               # vein width varies 1.5-7 px
-            major = line(f1, np.median(f1), 1.5 + 5.5 * wv) * (0.55 + 0.45 * wv)                # one meandering main vein
-            f3 = fbm(n, 9, r2, 4)
-            minor = np.maximum(line(f2, 0.5, 1.6), line(f3, 0.5, 1.2) * 0.7) * 0.5             # a fine crackle of two families
-            mask = np.clip((fbm(n, 2, r2, 4) - 0.38) * 3.5, 0, 1)                              # the crackle fades in and out
-            veins = np.maximum(major, minor * mask)
-            mott = fbm(n, 4, r2, 4)                                                             # verde mottle: light / dark patches
-            veins = veins * 0.9
-            col_mott = (0.7 + 0.6 * mott)[..., None]
-        else:
-            v = np.abs(np.sin((f * 9 + np.linspace(0, 6, n)[None, :]) * math.pi))
-            veins = np.clip(1 - v * 7, 0, 1) ** 2
-        sp = fbm(n, 40, rng, 3)
-        col = np.array(base)[None, None, :] * (0.9 + 0.2 * sp[..., None]) * (1 - veins[..., None]) + np.array(vein)[None, None, :] * veins[..., None]
-        if name == "StoneGreen":
-            col = col * col_mott
+    """Stone tops, 1024 px = 2 m (graphics loop r1, IN-10: the old green stone read as contour lines of a map): clouds of three near tones and
+    a few soft-edged veins 1-4 cm wide that come and go. Green = the kissaten counter, white = its tables, black = the chain bar's ledge."""
+    n = 1024
+    specs = (("StoneBlack", 110, ((0.045, 0.045, 0.05), (0.075, 0.075, 0.08), (0.12, 0.12, 0.125)), (0.30, 0.29, 0.27), 0.30, 7),
+             ("StoneGreen", 111, ((0.045, 0.14, 0.105), (0.085, 0.225, 0.165), (0.16, 0.33, 0.245)), (0.47, 0.56, 0.45), 0.62, 9),
+             ("Marble", 112, ((0.74, 0.73, 0.70), (0.84, 0.83, 0.80), (0.90, 0.89, 0.86)), (0.50, 0.49, 0.48), 0.60, 6))
+    for name, seed, (c0, c1, c2), vein, strength, width in specs:
+        r = np.random.default_rng(seed + 200)
+        w1, w2 = fbm(n, 3, r, 3), fbm(n, 3, r, 3)
+        cloud = warped(fbm(n, 4, r, 5), w1, w2, 260)
+        cloud = np.clip((cloud - 0.5) * 2.4 + 0.5, 0, 1)
+        fine = fbm(n, 60, r, 3)
+        t = cloud[..., None]
+        col = np.where(t < 0.5, np.array(c0) * (1 - t * 2) + np.array(c1) * t * 2, np.array(c1) * (2 - t * 2) + np.array(c2) * (t * 2 - 1))
+        slow = warped(fbm(n, 2, r, 4), w2, w1, 200)
+        wide = width * (0.35 + 2.6 * np.clip(fbm(n, 3, r, 3) - 0.3, 0, 1))
+        there = np.clip((fbm(n, 2, r, 3) - 0.42) * 6, 0, 1)
+        v = vein_lines(slow, np.median(slow), wide) * there
+        v = np.maximum(v, vein_lines(warped(fbm(n, 3, r, 4), w1, w2, 160), 0.5, 1.6) * 0.45 * np.clip((fbm(n, 3, r, 2) - 0.55) * 8, 0, 1))
+        v = (v * strength * (0.75 + 0.5 * fine))[..., None]
+        col = col * (0.93 + 0.14 * fine[..., None]) * (1 - v) + np.array(vein) * v
         save(name, to_img(col))
 
 
+def metals():
+    """Brushed steel for the machines (IN-3), 512 px = 0.5 m: fine horizontal brushing on broad soft bands of light and dark, so a large plain
+    face has a gradient although the room gives it nothing to mirror. Neutral: colour comes from the material (also brass and black steel)."""
+    n = 512; r = np.random.default_rng(130)
+    brush = tnoise(n, 3, 256, r) * 0.55 + tnoise(n, 9, 128, r) * 0.45
+    band = 0.5 + 0.5 * np.sin(np.arange(n) / n * 2 * math.pi + 0.35 * np.sin(np.arange(n) / n * 4 * math.pi))
+    smear = fbm(n, 3, r, 4)
+    v = 0.76 + 0.19 * band[None, :] + 0.07 * (brush - 0.5) + 0.10 * (smear - 0.5)
+    save("Brushed", to_img(np.repeat(np.clip(v, 0, 1)[..., None], 3, 2)), normal_from_height(brush, 0.7))
+
+
+def wall_paint():
+    """Emulsion on plaster (IN-9), 1024 px = 2.5 m: roller texture so fine that lamps no longer rake craters out of it, faint clouds, a few old
+    filled patches and hair cracks. Neutral white; the materials tint it. And the washable paint of the service rooms up to 1.1 m, 1024 px =
+    2 m x 1.1 m (v = height): a darker line on top, scuffs of boxes and shoes between 0.15 and 0.45 m, greasy hands under the line."""
+    n = 1024; r = np.random.default_rng(131)
+    roll = fbm(n, 180, r, 2); cloud = fbm(n, 3, r, 4); blot = fbm(n, 11, r, 3)
+    v = 0.955 + 0.05 * (roll - 0.5) + 0.10 * (cloud - 0.5) + 0.04 * (blot - 0.5)
+    crack = vein_lines(warped(fbm(n, 4, r, 5), roll, blot, 40), 0.5, 0.9) * np.clip((fbm(n, 2, r, 2) - 0.62) * 9, 0, 1)
+    patch = np.clip((fbm(n, 5, r, 2) - 0.70) * 14, 0, 1)
+    v = v * (1 - 0.16 * crack) * (1 - 0.035 * patch)
+    warm = np.array([1.0, 0.99, 0.965])[None, None, :] * (1 - 0.05 * np.clip(cloud - 0.55, 0, 1)[..., None] * np.array([0.0, 0.6, 1.6]))
+    h = roll * 0.8 + cloud * 6 - crack * 0.8 + patch * 0.6
+    save("WallPaint", to_img(np.repeat(v[..., None], 3, 2) * warm), normal_from_height(h, 1.1))
+
+    r = np.random.default_rng(132)
+    z = (1 - (np.arange(n) + 0.5) / n)[:, None] * 1.1                       # metres above the floor
+    cloud = fbm(n, 4, r, 4); fine = fbm(n, 120, r, 2)
+    col = np.array([0.42, 0.50, 0.44])[None, None, :] * (0.96 + 0.12 * (cloud - 0.5) + 0.05 * (fine - 0.5))[..., None]
+    col = col * (1 - 0.16 * np.exp(-z / 0.10))[..., None]                   # mop line at the skirting
+    streak = tnoise(n, 5, 200, r); there = np.clip((tnoise(n, 7, 9, r) - 0.52) * 5, 0, 1)
+    band = np.exp(-((z - 0.30) / 0.13) ** 2)
+    scuff = np.clip((streak - 0.60) * 7, 0, 1) * there * band
+    col = col * (1 - 0.55 * scuff)[..., None] + np.array([0.70, 0.70, 0.66])[None, None, :] * (0.16 * np.clip((tnoise(n, 4, 260, r) - 0.72) * 7, 0, 1) * band)[..., None]
+    grease = np.clip((fbm(n, 6, r, 3) - 0.52) * 4, 0, 1) * np.exp(-((z - 0.95) / 0.10) ** 2)
+    col = col * (1 - 0.10 * grease)[..., None]
+    line = (z > 1.06)
+    col = np.where(line[..., None], np.array([0.17, 0.22, 0.20])[None, None, :] * (0.95 + 0.1 * fine)[..., None], col)
+    save("Dado", to_img(col), normal_from_height(fbm(n, 90, r, 2) * 0.8 + cloud * 2, 0.8))
+
+
 def fabrics():
-    """Bottle-green velvet with button tufting (normal), brown leather-look, deep red carpet. 1024 px."""
-    n = 1024; rng = np.random.default_rng(113)
-    f = fbm(n, 30, rng, 4)
-    yy, xx = np.mgrid[0:n, 0:n].astype(float)
-    # diamond tufting: 4 x 4 diamonds per texture (1024 = 0.6 m -> 150 mm diamonds), buttons at the vertices
-    p = n / 4
-    u = (xx % p) / p; v = (yy % p) / p
-    d = np.abs(u - 0.5) + np.abs(v - 0.5)                      # 0 centre .. 1 corners
-    pillow = np.cos(np.clip(d, 0, 1) * math.pi / 2) ** 0.7
-    cu = np.minimum(u, 1 - u); cv = np.minimum(v, 1 - v)
-    button = (np.minimum(np.hypot(cu, cv), np.hypot(np.abs(u - 0.5), np.abs(v - 0.5))) < 0.045)
-    h = pillow - button * 0.6
-    shade = 0.7 + 0.3 * pillow
-    col = np.array([0.06, 0.22, 0.13])[None, None, :] * (shade * (0.85 + 0.3 * f))[..., None]
-    col[button] = (0.04, 0.10, 0.06)
-    save("Velvet", to_img(col), normal_from_height(h * 30, 1.0))
+    """Bottle-green velvet, brown leather-look, deep red carpet. 1024 px."""
+    n = 1024; r = np.random.default_rng(133)
+    # the pile of velvet (IN-11, 1024 px = 0.6 m): strokes where a hand went over it, soft hollows, fibre; the shapes (channels, buttons,
+    # cushions) are geometry now, the sheen is the shader's
+    stroke = warped(tnoise(n, 7, 3, r) * 0.6 + tnoise(n, 13, 5, r) * 0.4, fbm(n, 3, r, 3), fbm(n, 3, r, 3), 220)
+    hollow = fbm(n, 5, r, 3); fibre = tnoise(n, 380, 120, r)
+    val = 1.0 + 0.42 * (stroke - 0.5) + 0.20 * (hollow - 0.5) + 0.12 * (fibre - 0.5)
+    col = np.array([0.105, 0.290, 0.178])[None, None, :] * val[..., None]
+    save("Velvet", to_img(col), normal_from_height(fibre * 0.5 + stroke * 14 + hollow * 10, 0.6))
     rng = np.random.default_rng(114)
     f = fbm(n, 60, rng, 4); cr = fbm(n, 8, rng, 3)
     col = np.array([0.30, 0.17, 0.10])[None, None, :] * (0.8 + 0.35 * f + 0.2 * cr)[..., None]
@@ -421,6 +454,18 @@ def stained_glass():
     save("StainedGlass", col, emission=em)
 
 
+def grille():
+    """Pipe grille, 512 px = 0.5 m: 8 pipes of 15 mm and one link bar of 38 mm, the rest open (alpha)."""
+    n = 512
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    v = ((yy % 64) - 32) / 7.8; u = (xx - 256) / 19.5
+    pipe, bar = np.abs(v) < 1, np.abs(u) < 1
+    shade = np.where(bar, 0.62 + 0.22 * np.sqrt(np.clip(1 - u * u, 0, 1)) - 0.12 * (np.abs(v) < 1.4), 0.45 + 0.45 * np.sqrt(np.clip(1 - (v + 0.25) ** 2, 0, 1)))
+    a = np.where(pipe | bar, 1.0, 0.0)
+    im = np.dstack([shade * 0.96, shade * 0.98, shade, a])
+    save("Grille", Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"))
+
+
 def misc_surfaces():
     """Ribbed glass (staff door), shutter slats, coir mat, chalkboard, kitchen white panel."""
     n = 1024; rng = np.random.default_rng(117)
@@ -431,6 +476,7 @@ def misc_surfaces():
     h = np.sin(sl * math.pi)
     col = tint(0.6 + 0.4 * h, (0.25, 0.26, 0.27), (0.72, 0.73, 0.74))
     save("Shutter", to_img(col), normal_from_height(h * 8, 2.0))
+    grille()
     f = fbm(n, 120, rng, 3)
     col = np.array([0.42, 0.30, 0.17])[None, None, :] * (0.7 + 0.6 * f)[..., None]
     save("Coir", to_img(col), normal_from_height(f * 5, 1.0))
@@ -1088,6 +1134,71 @@ ALLERGY_FOOD = [("ナポリタン", "卵 乳 小麦"), ("ピザトースト", "�
                 ("ホットケーキ", "卵 乳 小麦"), ("パフェ", "卵 乳 小麦"), ("クリームソーダ", "卵 乳")]
 
 
+def small_atlas():
+    """Small printed things of the open café (graphics loop r1, IN-11, IN-12, IN-14): a folded newspaper, price tags, booth number plates, the
+    bird plate of the espresso machine, order slips on their rail, a creased menu. Own wording, invented names."""
+    W = 1024
+    im = Image.new("RGB", (W, W), (214, 208, 194)); d = ImageDraw.Draw(im); rng = np.random.default_rng(611)
+    ink, grey = (40, 38, 36), (118, 114, 106)
+
+    def put(name, r):
+        cell("small", name, (r[0], r[1], r[2] - r[0], r[3] - r[1]), (W, W))
+        return r
+    # newspaper, front page folded once (0..512 x 0..384)
+    x0, y0, x1, y1 = put("newspaper", (0, 0, 512, 384))
+    d.rectangle((x0, y0, x1, y1), fill=(203, 199, 186))
+    d.rectangle((x1 - 74, y0 + 14, x1 - 16, y0 + 210), outline=ink, width=3)
+    text_center(d, (x1 - 70, y0 + 20, x1 - 20, y0 + 204), "埼玉地域新報", SERIF_B, ink, vertical=True)
+    text_center(d, (x0 + 20, y0 + 12, x1 - 90, y0 + 62), "真夏日 十二日続く", SERIF_B, ink)
+    d.rectangle((x0 + 24, y0 + 78, x0 + 236, y0 + 214), fill=(132, 129, 121))
+    d.polygon([(x0 + 24, y0 + 214), (x0 + 90, y0 + 130), (x0 + 150, y0 + 190), (x0 + 190, y0 + 150), (x0 + 236, y0 + 214)], fill=(92, 90, 84))
+    d.ellipse((x0 + 170, y0 + 92, x0 + 200, y0 + 122), fill=(190, 187, 176))
+    for bx0, by0, bx1, by1 in ((250, 78, 424, 214), (24, 228, 226, 366), (240, 228, 496, 366)):       # columns of vertical type
+        x = x0 + bx1 - 7
+        while x > x0 + bx0:
+            h = y0 + by1 - (rng.integers(0, 40) if rng.random() < 0.2 else 0)
+            for y in range(y0 + by0, int(h), 7):
+                if rng.random() < 0.9:
+                    d.rectangle((x - 4, y, x, y + 4), fill=(104, 101, 94) if rng.random() < 0.7 else (78, 76, 71))
+            x -= 9
+    d.line((x0 + 20, y0 + 221, x1 - 16, y0 + 221), fill=grey, width=2)
+    # price tags of the pastry case (8 of 128 x 64)
+    for k, (nm, pr) in enumerate((("クロワッサン", "280"), ("メロンパン", "260"), ("カレーパン", "300"), ("チーズトースト", "480"),
+                                  ("プリン", "420"), ("レアチーズ", "520"), ("ガトーショコラ", "520"), ("たまごサンド", "460"))):
+        x0, y0, x1, y1 = put("tag_%d" % (k + 1), (512 + (k % 4) * 128, (k // 4) * 64, 640 + (k % 4) * 128, 64 + (k // 4) * 64))
+        d.rectangle((x0 + 2, y0 + 2, x1 - 3, y1 - 3), fill=(236, 230, 214), outline=(150, 118, 70), width=2)
+        text_center(d, (x0 + 8, y0 + 6, x1 - 8, y0 + 30), nm, SANS_B, (70, 46, 28))
+        text_center(d, (x0 + 24, y0 + 32, x1 - 24, y1 - 6), pr + "円", SANS_B, (138, 40, 26))
+    # booth numbers on brass (3 of 128 x 128)
+    for k in range(3):
+        x0, y0, x1, y1 = put("booth_%d" % (k + 1), (512 + k * 128, 128, 640 + k * 128, 256))
+        d.rectangle((x0, y0, x1, y1), fill=(176, 132, 66)); d.rectangle((x0 + 6, y0 + 6, x1 - 7, y1 - 7), outline=(98, 66, 28), width=4)
+        text_center(d, (x0 + 20, y0 + 16, x1 - 20, y1 - 16), "一二三"[k], SERIF_B, (56, 34, 14))
+    # the shop's bird on the guest side of the espresso machine
+    x0, y0, x1, y1 = put("bird", (896, 128, 1024, 256))
+    d.rectangle((x0, y0, x1, y1), fill=(34, 26, 21)); nightjar(d, (x0 + x1) / 2, (y0 + y1) / 2, 50, (214, 170, 92), (34, 26, 21))
+    # order slips on the rail (4 of 96 x 144)
+    for k in range(4):
+        x0, y0, x1, y1 = put("slip_%d" % (k + 1), (512 + k * 96, 256, 608 + k * 96, 400))
+        d.rectangle((x0, y0, x1, y1), fill=(232, 229, 218)); d.rectangle((x0, y0, x1, y0 + 18), fill=(150, 176, 160))
+        text_center(d, (x0 + 6, y0 + 1, x1 - 6, y0 + 17), "伝票 %d" % (2 + k * 3), SANS_B, (40, 60, 50))
+        for i in range(3 + k % 2):
+            y = y0 + 32 + i * 22
+            xs = [x0 + 10 + 7 * j for j in range(int(rng.integers(5, 10)))]
+            d.line([(x, y + float(rng.normal(0, 3))) for x in xs], fill=(54, 62, 96), width=2); d.text((x1 - 16, y - 7), str(1 + (i + k) % 2), font=font(HAND, 14), fill=(54, 62, 96))
+        d.line((x0 + 6, y1 - 24, x1 - 6, y1 - 24), fill=grey, width=1)
+    # a card menu, handled for years (256 x 384)
+    x0, y0, x1, y1 = put("menu_card", (0, 384, 256, 768))
+    d.rectangle((x0, y0, x1, y1), fill=(96, 62, 38)); d.rectangle((x0 + 10, y0 + 10, x1 - 11, y1 - 11), fill=(222, 208, 178))
+    text_center(d, (x0 + 30, y0 + 22, x1 - 30, y0 + 58), "おしながき", SERIF_B, (70, 40, 22))
+    for i, (a, b) in enumerate((("ブレンド", "480"), ("モカ", "560"), ("水出し珈琲", "540"), ("ウインナ", "600"), ("クリームソーダ", "650"), ("ナポリタン", "880"), ("たまごサンド", "460"), ("プリン", "420"))):
+        d.text((x0 + 26, y0 + 74 + i * 36), a, font=font(SERIF_R, 19), fill=(60, 44, 34)); d.text((x1 - 62, y0 + 76 + i * 36), b, font=font(SERIF_R, 17), fill=(60, 44, 34))
+    d.line((x0 + 10, y0 + 196, x1 - 10, y0 + 190), fill=(188, 172, 142), width=2); d.line((x0 + 60, y1 - 12, x1 - 14, y1 - 74), fill=(192, 176, 148), width=2)
+    a = np.asarray(im).astype(np.float32) / 255.0
+    wear = 1.0 - 0.10 * fbm(W, 6, np.random.default_rng(612))[..., None]
+    save("Small", to_img(np.clip(a * wear, 0, 1)))
+
+
 def allergen_table(d, x0, y0):
     """Review FR 14-6: full food names, full head words written downwards, real marks (was cut to five letters / one letter with marks
     from a formula). Same 256 x 362 cell, so the stand's UVs stay. No text box may touch another one (checked here)."""
@@ -1191,7 +1302,7 @@ def register_screens(im, d, em, rng, W, H):
 def main():
     check_year()
     mosaic(); extra_atlas()
-    tile_grey(); anti_slip(); checker(); woods(); brick_tile(); stones(); fabrics(); stained_glass(); misc_surfaces()
+    tile_grey(); anti_slip(); checker(); woods(); brick_tile(); stones(); metals(); wall_paint(); small_atlas(); fabrics(); stained_glass(); misc_surfaces()
     signs_atlas(); vinyl_atlas(); menu_atlas(); paper_atlas()
     p = os.path.join(TEX, "Cafe_Signs", "Cafe_Atlas_index.json")
     with open(p, "w", encoding="utf-8") as f:
