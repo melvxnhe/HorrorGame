@@ -1,0 +1,51 @@
+{
+ "field": "gameplay code (round 2, merged tree chk at 76868b60)",
+ "findings": [
+  {
+   "id": "R2G-1",
+   "severity": 3,
+   "title": "Loading in place a save that has no object states for this time of day keeps the abandoned run's doors, locks, drawers and lights",
+   "files": [
+    "Assets/Game/Runtime/Save/SaveSystem.cs:781",
+    "Assets/Game/Runtime/Save/SaveSystem.cs:745",
+    "Assets/Game/Runtime/Save/SaveSystem.cs:345",
+    "Assets/Game/Runtime/Interaction/DoorHinged.cs:133",
+    "Assets/Game/Runtime/Interaction/DoorSliding.cs:94",
+    "Assets/Game/Runtime/Interaction/Drawer.cs:65",
+    "Assets/Game/Runtime/Interaction/LightSwitch.cs:69"
+   ],
+   "scenario": "The player is still in the evening town after 19:20 (the town changes only at a scene load) and saves on the staff-room bench. Load 1 of that slot goes to the night town (FR-2): fresh scene, back door locked, key in the locker. The player takes the key, unlocks and opens the back door, opens drawers, switches lights. Esc, Load, the same slot: the clock again gives 'night', which is now the running scene, so the load is in place. The key is back in its locker, but the back door stays unlocked and open, and drawers and lights stay as the abandoned run left them. The next save writes that mixed state as night:* for good. No soft-lock found.",
+   "evidence": "Read, not run in Unity. Load() compares AtClock(d.scene, clock) with SceneKey and calls ApplyInPlace. Capture writes keys '<sceneKey>:<id>', so this save holds evening:* only. ApplyInPlace does 'string st = d.GetObject(...); if (st != null) comps[i].RestoreState(st);': with no key nothing is touched. grep: of the stateful objects only PickupItem and Inspectable listen to GameState.Reset; DoorHinged, DoorSliding, Drawer, LightSwitch and AutoDoor do not. Before FR-2 a save's scene was the scene it was made in, so its keys were always there; FR-71 keeps states per variant but does not cover the second, in-place load. The same happens at the 16:30 and 04:50 borders and for any object added after a save was made. The existing ApplyInPlace tests load saves made in the same scene.",
+   "fix": "Remember CaptureState() of every GamePersistentId component once at scene start, before the first apply, and in ApplyInPlace call RestoreState(st ?? thatDefault). One test row: apply a save without states for this scene after a door was unlocked."
+  },
+  {
+   "id": "R2G-2",
+   "severity": 3,
+   "title": "Rental scooter with an empty battery: the app says 'In a free slot at ' with no port and does not say that the ride can end here",
+   "files": [
+    "Assets/Game/Runtime/Share/ShareApp.cs:840",
+    "Assets/Game/Runtime/Share/ShareApp.cs:836",
+    "Assets/Game/Runtime/Share/ShareSystem.cs:37",
+    "Assets/Game/Runtime/Share/ShareSystem.cs:252"
+   ],
+   "scenario": "The player rides a rental until the battery is empty (scooter 0149 starts at 17 %: about 6.8 km at 2.5 %/km) and gets off in the street. The HUD line says 'Temporary stop: the meter keeps running'. In the app the state line reads 'In a free slot at ' and stops there, the hint line is hidden, and End ride is active without a reason. End ride then asks for 'a photo of the scooter in its slot', and the receipt reads 'To  pickup'. The player can get out of it (End ride works), but every line tells them something untrue while the meter runs.",
+   "evidence": "CanReturnNow is true when the slot is free OR Model.Stranded. UpdateLive maps can == 1 to 'In a free slot at ' + PortShort(system.ReturnPort); ReturnPort is slotPort, which is '' away from a slot, and PortShort('') returns ''. SetActive(rideHint, can == 0) hides the hint. PortText('pickup') finds no port and returns the id. Pre-existing text code, not a regression of the fixes; the 04-13 fix added the 'Battery empty' line while riding and the parking line, but the parking line and the app do not know this case. Documented behaviour (SC-4) is only that the rental may end where it stands; no test reads this text.",
+   "fix": "When ReturnPort is empty and Model.Stranded: state 'Battery empty: end the ride here, we collect the scooter' (and the same idea in the parking HUD line instead of promptMeterRuns), a photo hint without 'in its slot', and a readable name for 'pickup' in PortText."
+  }
+ ],
+ "looked_at": [
+  "Read in full: Assets/Game/Runtime Core/*, Save/*, MenuController, MenuSaveBridge, GamePlayer, Interaction/*, Rail/* (gameplay), Ride/* (RideProfile mostly; not BikeDevCommands), Transit directors and menus, TransitAudio, Car/CarPassenger + CarRideDirector, Share/ShareSystem + ShareModel + ShareScooter + ShareAudio, Phone/PhoneController + MessengerModel + MapLocation + PlaceTriggers + PhoneAudio; ShareApp except about lines 420-630",
+  "Diff e4d504a0..HEAD read: MapApp, FeedApp, MessengerApp, PhoneUiBuilder, WalkGraph, menu pages / rows / rebinder / settings applier, MenuTexts, CarCabinAudio, TransitMath (part), Perf boot / probe, IwDrawDistance, IwLightBreath, IwSky, IwWind, IwBeatDirector, IwIndoorZone, IwTownSoundscape, IwCrossingSignal, IwTrainSystem, IwTrafficSystem, IwTrafficSim, IwRide, IwBusSystem",
+  "Traced by reading: boot, new game 17:58, continue, load in place and across scenes, failed load, return to title; autosave job over scene changes and travel; bike / scooter / taxi / bus / car / bench / train seat against GameState.Reset, Loading, pause and forced exit; taxi to the station; rental running on while in the rail scenes; Esc order of menus, picker, phone and pause; display-change hold (always released: Awake, revert, page left, stack cleared)",
+  "timeScale and AudioListener.pause have one owner (MenuController) apart from test tools; static hooks unsubscribe before they subscribe",
+  "Release build: the five runtime assemblies compile offline without UNITY_EDITOR, DEVELOPMENT_BUILD and GAME_DEV (0 errors); all #if blocks listed; the inspect dim shader is assigned by the assembler; no code stripping is set in ProjectSettings. Resources.Load: every path has a file in the tree except the seven Resources/Items prefabs of FR-214, which are not in commit 76868b60; the lead's step 'items' built them in the main tree at 19:00 UTC, so they only have to be committed with their .meta (without them the inspect view silently shows the scene object or a plain box; GameplayTests checks them)",
+  "Content ids: share.json port 'station' -> places.json; café doors, locks and keys in cafe.json"
+ ],
+ "not_looked_at": [
+  "Nothing was run in Unity: no play mode, no player build, no profiler. Garbage and searches per frame were judged by reading only",
+  "The re-assembled scene files (being baked): serialized references, missing scripts and Umbra data are not checked",
+  "BikeDevCommands, CarCabinControl, CarMath, CarRideContent, MenuBuilder, MenuMicTest, IwBusTimetable, IwLaneGraph and IwWorldStamp not read; TownSmoke*, RailSmoke, RenderCensus and SceneLoadLog only checked for how they are switched on",
+  "Whether IL2CPP would behave differently (the project builds with Mono)",
+  "Gamepad and keyboard on real devices; only the input code paths were read"
+ ]
+}
