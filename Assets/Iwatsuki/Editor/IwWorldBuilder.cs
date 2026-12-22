@@ -351,6 +351,7 @@ namespace Iwatsuki.EditorTools
                 bool backdrop = name.IndexOf("Backdrop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("_BD", StringComparison.Ordinal) >= 0;
                 SetStatic(inst, true, backdrop ? IwWorldConfig.BackdropScaleInLightmap : 1f);
                 SetChunkPerf(name, inst);
+                SetPlantLight(name, inst);
                 res.chunks++;
                 foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
                 {

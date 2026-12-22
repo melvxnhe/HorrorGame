@@ -17,6 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402  (imports bpy first, which provides mathutils)
 import nature_lib as NL  # noqa: E402
+import nature_trees as NT  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 
@@ -150,6 +151,20 @@ def _terrain_mesh(M):
                 pts.append(Vector((x, y)))
             y += 1.0
         x += 1.0
+    # GR-12: a 0.5 m grid within 5 m of the way, the shrine and the memorial (relief, worn edges), 1 m elsewhere
+    ex = []
+    y0 = min(ys) + 0.5
+    for i in range(int((max(xs) - min(xs)) * 2)):
+        for j in range(int((max(ys) - min(ys)) * 2)):
+            if i % 2 == 0 and j % 2 == 0:
+                continue
+            q = (min(xs) + 0.5 + 0.5 * i, y0 + 0.5 * j)
+            v = Vector(q)
+            if min(M.path_dist(q), (v - M.shrine).length - 3.0, (v - M.memorial).length - 1.5) > 5.0 or not NL.inside(q, poly):
+                continue
+            if min(NL.seg_dist(q, poly[k], poly[(k + 1) % len(poly)]) for k in range(len(poly))) > 0.4 and abs((v - M.shrine).length - GRAVEL_R) > 0.3:
+                ex.append(v)
+    pts += ex
     c0 = len(pts)
     pts += [Vector(q) for q in circ]
     edges = [(c0 + i, c0 + (i + 1) % len(circ)) for i in range(len(circ))] if len(circ) == 40 else []
@@ -288,6 +303,31 @@ def build_wall(mb, M, lay):
         NL.add_poly(mb, q, "IW_Nature_Plaque", uv=[(0, 0), (0.02, 0), (0.02, 0.02), (0, 0.02)])
 
 
+def worn_step(mb, xf, W, D, top, h, rng):
+    """One granite step (GR-12): the nose is rounded and hollowed in the middle by feet (up to 14 mm), the block edges are chipped; the tread
+    behind the nose stays at `top` (what the player walks on does not change)."""
+    nx = 6
+    chip = [rng.uniform(0.0, 0.012) for _ in range(nx + 1)]
+    chip[rng.choice((0, nx))] += rng.uniform(0.01, 0.03)
+    Q = []
+    for i in range(nx + 1):
+        u = i / nx
+        x = (u - 0.5) * W
+        wear = 0.014 * math.exp(-((u - 0.5 + rng.uniform(-0.05, 0.05)) / 0.22) ** 2) + 0.4 * chip[i]
+        y = -D / 2
+        Q.append([xf((x, y + 0.004 + chip[i] * 0.3, top - h)), xf((x, y + 0.004 + chip[i] * 0.3, top - 0.030 - wear)), xf((x, y + 0.012 + chip[i], top - 0.010 - wear)),
+                  xf((x, y + 0.036 + chip[i], top - wear * 0.8)), xf((x, y + 0.16, top - wear * 0.25)), xf((x, D / 2, top))])
+    s = 0.0
+    for i in range(nx):
+        a, b = Q[i], Q[i + 1]
+        for k in range(5):
+            NL.add_poly(mb, [a[k], b[k], b[k + 1], a[k + 1]], "IW_Nature_Stone")
+        s += W / nx
+    for e, sg in ((Q[0], 1), (Q[-1], -1)):
+        foot = xf((sg * -W / 2, D / 2, top - h))
+        NL.add_poly(mb, ([foot] + e)[::-1] if sg < 0 else [foot] + e, "IW_Nature_Stone")
+
+
 def build_shrine_area(mb, M):
     # steps from stairs_from up to the stair top
     n = max(6, int(round(M.h_top_stairs / 0.2)))
@@ -297,8 +337,8 @@ def build_shrine_area(mb, M):
     for i in range(n):
         c = M.stairs_from + M.stair_dir * (run * (i + 0.5))
         top = rise * (i + 1)
-        xf = frame((c.x, c.y, 0.0), fac)
-        lbox(mb, xf, (0, 0, top - (rise + 0.35) / 2), (1.5, run + 0.02, rise + 0.35), "IW_Nature_Stone")
+        xf = frame((c.x, c.y, 0.0), fac + 180.0)                 # the nose looks down the steps
+        worn_step(mb, xf, 1.5, run + 0.02, top, rise + 0.35, random.Random("nature:mound:step:%d" % i))
     # torii just past the top step, shrine at the layout position, both facing the layout facing (front to the stairs)
     tp = M.stair_top + M.stair_dir * 0.7
     torii(mb, frame((tp.x, tp.y, M.height(tuple(tp))), M.facing))
@@ -328,6 +368,259 @@ def build_mound(lay):
     return {"tris": mb.tris()}, M
 
 
+CLEAR_W, CLEAR_H = 1.6, 2.6       # free way: half width beside the line stairs foot -> shrine, height over the ground
+
+
+def in_way(M):
+    return lambda p: M.path_dist((p[0], p[1])) < CLEAR_W and p[2] < M.height((p[0], p[1])) + CLEAR_H + 0.15
+
+
+def clear_way(mb, f0, M):
+    """Drops leaf and twig faces from f0 on that hang into the way up to the shrine (GR-12)."""
+    keep = []
+    for i in range(f0, len(mb.faces)):
+        thin = mb.mats[i] != NT.BARK or max((Vector(mb.co[a]) - Vector(mb.co[b])).length for a in mb.faces[i] for b in mb.faces[i]) < 0.45
+        ok = True
+        if thin:
+            for v in mb.faces[i]:
+                x, y, z = mb.co[v]
+                if M.path_dist((x, y)) < CLEAR_W and z < M.height((x, y)) + CLEAR_H:
+                    ok = False
+                    break
+        if ok:
+            keep.append(i)
+    for a in ("faces", "uvs", "mats", "lnor", "cols"):
+        old = getattr(mb, a)
+        setattr(mb, a, old[:f0] + [old[i] for i in keep])
+
+
+def draped(M, p, d, L, n, rng, wob=0.35):
+    """Polyline on the ground from p in direction d (2D), wandering."""
+    a = math.atan2(d[1], d[0])
+    q = Vector(p)
+    out = [q.copy()]
+    for _ in range(n):
+        a += rng.uniform(-wob, wob)
+        q = q + Vector((math.cos(a), math.sin(a))) * (L / n)
+        out.append(q.copy())
+    return [Vector((v.x, v.y, M.height((v.x, v.y)) + 0.02)) for v in out]
+
+
+def build_floor(mb, M, trunks):
+    """The ground of the wood (GR-12), all in Nature_MoundTrees (no collider): roots, half-sunk stones, drifts of leaves, sasa in patches, aoki and
+    yatsude in the shade, ferns at the stones and the steps, ivy over the wall, windmill palms at the rim, moss on the steps, a rope to hold."""
+    rng = random.Random("nature:mound:floor")
+    Z = Vector((0, 0, 1))
+    xs, ys = [p[0] for p in M.outline], [p[1] for p in M.outline]
+    perp = Vector((M.stair_dir.y, -M.stair_dir.x))
+
+    def h(p):
+        return M.height((p[0], p[1])) + 0.02
+
+    def free(p, way=1.0):
+        q = Vector((p[0], p[1]))
+        return NL.inside((q.x, q.y), M.outline) and M.path_dist((q.x, q.y)) > way and (q - M.shrine).length > 3.15 and (q - M.memorial).length > 1.5
+
+    def spot(way=1.0, near=None, tries=60):
+        for _ in range(tries):
+            if near is not None:
+                a, r = rng.uniform(0, 6.28), near[1] * math.sqrt(rng.random())
+                p = (near[0][0] + math.cos(a) * r, near[0][1] + math.sin(a) * r)
+            else:
+                p = (rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys)))
+            if free(p, way):
+                return p
+        return None
+    # 1) roots: of the broadleaf trees nearest to the way
+    big = sorted((t for t in trunks if t["kind"] == "broadleaf"), key=lambda t: min(M.path_dist(t["pos"]), (Vector(t["pos"]) - M.shrine).length - 3))[:13]
+    for t in big:
+        c, r = Vector(t["pos"]), t["trunk_radius"]
+        n = rng.randint(5, 7)
+        a0 = rng.uniform(0, 6.28)
+        for k in range(n):
+            a = a0 + 2 * math.pi * k / n + rng.uniform(-0.35, 0.35)
+            d = Vector((math.cos(a), math.sin(a)))
+            pts = draped(M, c + d * r * 0.7, d, rng.uniform(1.0, 2.6), 6, rng)
+            for i, p in enumerate(pts):                # a root ends before the steps, the wall and the street
+                if i > 1 and (M.path_dist((p.x, p.y)) < 0.9 or not NL.inside((p.x, p.y), M.outline) or min(M.d_wall((p.x, p.y)), M.d_edge((p.x, p.y))) < 0.45):
+                    pts = pts[:i]
+                    break
+            if len(pts) < 3:
+                continue
+            r0 = r * rng.uniform(0.32, 0.45)
+            m = len(pts) - 1
+            q = [p + Z * (r0 * (0.75 if i == 0 else 0.30 * (1 - i / m)) - 0.02 * i / m) for i, p in enumerate(pts)]
+            NL.tube(mb, q, [r0 * (1.25 if i == 0 else (1 - i / m) ** 0.8) + 0.008 for i in range(m + 1)], 5, NT.BARK)
+    # 2) stones, half in the ground: along the steps, round the platform, some on the slope
+    stones = []
+    for k in range(44):
+        if k < 20:
+            t = rng.uniform(0.2, M.stair_run + 0.8)
+            p = M.stairs_from + M.stair_dir * t + perp * rng.choice((-1, 1)) * rng.uniform(0.98, 1.7)
+            if not NL.inside(tuple(p), M.outline):
+                continue
+            r = rng.uniform(0.10, 0.24)
+        else:
+            q = spot(1.6)
+            if q is None:
+                continue
+            p, r = Vector(q), rng.uniform(0.12, 0.38)
+        hh = r * rng.uniform(0.5, 0.8)
+        NL.blob(mb, (p.x, p.y, h(p) + hh * 0.15), r, r * rng.uniform(0.6, 0.95), hh, "IW_Nature_Stone", sub=1, lump=NL.lump_fn(rng, 0.20, 4), uv_scale=0.7)
+        stones.append((p, r))
+    # 3) leaves on the ground: drifts at the feet of stones, risers and trunks, a thin scatter elsewhere
+    def litter(p, s, dry, lift=0.0):
+        n = Vector((0, 0, 1))
+        e = 0.2
+        n.x = -(M.height((p[0] + e, p[1])) - M.height((p[0] - e, p[1]))) / (2 * e)
+        n.y = -(M.height((p[0], p[1] + e)) - M.height((p[0], p[1] - e))) / (2 * e)
+        n.normalize()
+        NL.card(mb, (p[0], p[1], h(p) + 0.012 + lift), n + NL.rand_dir(rng) * 0.10, s, s, NT.TWIG if rng.random() < 0.6 else NT.DOG, NT.WOOD, roll=rng.uniform(-3, 3), ln=tuple(n),
+                up_hint=(1, 0, 0), col=(rng.uniform(0.35, 0.7), 1.0, 0.0 if rng.random() < dry else 1.0))
+    for p, r in stones:
+        for _ in range(2):
+            a = rng.uniform(0, 6.28)
+            litter((p.x + math.cos(a) * r * 1.2, p.y + math.sin(a) * r * 1.2), rng.uniform(0.3, 0.5), 0.8)
+    for t in trunks:
+        for _ in range(3):
+            q = spot(0.9, (t["pos"], 1.4))
+            if q:
+                litter(q, rng.uniform(0.35, 0.65), 0.8)
+    for _ in range(380):
+        q = spot(0.85)
+        if q:
+            litter(q, rng.uniform(0.35, 0.7), 0.8)
+    n_step = max(6, int(round(M.h_top_stairs / 0.2)))
+    rise, run = M.h_top_stairs / n_step, M.stair_run / n_step
+    for i in range(n_step):                                                        # on the steps: leaves and moss in the corners only
+        for sg in (-1, 1):
+            c = M.stairs_from + M.stair_dir * (run * (i + 0.72)) + perp * sg * rng.uniform(0.52, 0.64)
+            z = rise * (i + 1)
+            if rng.random() < 0.75:
+                s = rng.uniform(0.20, 0.34)
+                NL.card(mb, (c.x, c.y, z + 0.006), Z, s, s, NT.TWIG, NT.WOOD, roll=rng.uniform(-3, 3), ln=(0, 0, 1), up_hint=(1, 0, 0), col=(0.7, 1.0, 0.0))
+            if rng.random() < 0.7:
+                w, l = rng.uniform(0.14, 0.24), rng.uniform(0.25, 0.5)
+                u0, v0, u1, v1 = NL.WEED[NL.W_MOSS]
+                e, f = M.stair_dir * l * 0.30, perp * w
+                q0 = c + perp * sg * 0.04
+                q = [Vector((v.x, v.y, z + 0.004)) for v in (q0 - e - f / 2, q0 + e - f / 2, q0 + e + f / 2, q0 - e + f / 2)]
+                NL.quad_pts(mb, q, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "IW_Nature_WeedAtlas", (0.0, 0.0, 1.0))
+    # 4) groups: sasa patches, aoki / yatsude, ferns
+    def shade(col_r):
+        return lambda i: [(col_r * (0.25 if j < 2 else 1.0), 1.0 if j < 2 else 0.35, mb.cols[i][j][2]) for j in range(4)]
+
+    def plant(p, hh, cell, n=3, w=None, dim=0.7):
+        f0 = len(mb.faces)
+        NT.ground_plant(mb, rng, (p[0], p[1], h(p)), hh, cell, n=n, w=w)
+        f = shade(dim)
+        for i in range(f0, len(mb.faces)):
+            mb.cols[i] = f(i)
+    for k in range(64):
+        c = spot(1.4) if k > 3 else tuple(M.stairs_from + M.stair_dir * rng.uniform(1.5, M.stair_run) + perp * (-1) ** k * rng.uniform(2.2, 3.0))
+        if c is None:
+            continue
+        R = rng.uniform(1.0, 2.1)
+        for _ in range(int(7 * R * R * 0.75)):
+            q = spot(1.15, (c, R), tries=6)
+            if q:
+                plant(q, rng.uniform(0.40, 0.72), NL.W_SASA, n=2, w=rng.uniform(0.6, 0.85))
+    for k in range(150):
+        q = spot(1.35, None if k > 11 else (tuple(M.stairs_from + M.stair_dir * M.stair_run * 0.6), 5.5))
+        if q:
+            plant(q, rng.uniform(0.7, 1.35), NL.W_AOKI if rng.random() < 0.62 else NL.W_YATSUDE, n=3)
+    for p, r in stones:
+        if rng.random() < 0.6:
+            a = rng.uniform(0, 6.28)
+            q = (p.x + math.cos(a) * r, p.y + math.sin(a) * r)
+            if M.path_dist(q) > 0.98:
+                plant(q, rng.uniform(0.28, 0.5), NL.W_FERN, n=2, w=rng.uniform(0.5, 0.8))
+    for _ in range(230):
+        q = spot(1.2)
+        if q:
+            plant(q, rng.uniform(0.35, 0.65), NL.W_FERN, n=2, w=rng.uniform(0.7, 1.0))
+    # 4b) the foot of the open slopes (all sides but the wall): the wood edge is closed up to knee height, with aoki in it and a few bare places
+    ph = rng.uniform(0, 6)
+    for _ in range(int(6.0 * (max(xs) - min(xs)) * (max(ys) - min(ys)))):
+        p = (rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys)))
+        if not free(p, 1.6) or M.d_wall(p) < 1.2:
+            continue
+        e = M.d_edge(p)
+        if not 0.35 < e < 6.5 or rng.random() < (e - 3.0) / 5.0:
+            continue
+        if math.sin(p[0] * 0.9 + ph) * math.sin(p[1] * 0.8 + 2 * ph) > 0.35:
+            continue
+        if rng.random() < 0.05:
+            plant(p, rng.uniform(0.8, 1.4), NL.W_AOKI if rng.random() < 0.7 else NL.W_YATSUDE, n=3, dim=0.9)
+        elif rng.random() < 0.16:
+            plant(p, rng.uniform(0.4, 0.65), NL.W_FERN, n=2, w=rng.uniform(0.7, 1.0), dim=0.9)
+        else:
+            plant(p, rng.uniform(0.50, 0.90), NL.W_SASA, n=2, w=rng.uniform(0.9, 1.3), dim=0.9)
+    # 5) the wall edge seen from the road: bushes, sasa and ivy hanging 0.3-0.8 m over the coping, palms behind it
+    a, b = Vector(M.wall[0]), Vector(M.wall[-1])
+    d = (b - a).normalized()
+    out = Vector((-d.y, d.x))
+    cen = Vector((sum(xs) / len(xs), sum(ys) / len(ys)))
+    if (cen - a).dot(out) > 0:
+        out = -out
+    L = (b - a).length
+    pq = (Vector(M.m["retaining_wall"]["plaque"]) - a).dot(d)
+    s = 1.6
+    while s < L - 1.6:
+        p = a + d * s - out * rng.uniform(0.6, 1.3)
+        if free((p.x, p.y), 1.6):
+            if rng.random() < 0.62:
+                R = rng.uniform(0.55, 0.95)
+                f0 = len(mb.faces)
+                NT.bush(mb, rng, (p.x, p.y, h(p) - 0.04), R, R * 0.8, rng.uniform(0.8, 1.6), 62, 0.36, NT.DOG if rng.random() < 0.5 else NT.ZEL, NT.WOOD, shoots=9, twigs=2)
+                NT.soften(mb, f0, voxel=0.16, reach=1.0)
+            else:
+                for _ in range(5):
+                    q = (p.x + rng.uniform(-0.6, 0.6), p.y + rng.uniform(-0.3, 0.3))
+                    if free(q, 1.6):
+                        plant(q, rng.uniform(0.45, 0.8), NL.W_SASA, n=2, dim=0.95)
+        s += rng.uniform(1.1, 2.0)
+    s = 1.0
+    while s < L - 1.0:                                                               # ivy: hangs in tongues, thick in some places, none in others
+        w = rng.uniform(0.7, 1.5)
+        if rng.random() < 0.62 and abs(s - pq) > 1.1:
+            c = a + d * s
+            top = M.wall_top(tuple(c - out * 0.6))
+            if top > 1.0:
+                drop = rng.uniform(0.35, 0.85)
+                u0, v0, u1, v1 = NL.WILD[NL.W_KUDZU]
+                if rng.random() < 0.5:
+                    u0, u1 = u1, u0
+                P = [c - d * w / 2, c + d * w / 2]
+                rows = [(-0.34, 0.10), (0.035, 0.07), (0.055, -drop * 0.5), (0.045, -drop)]
+                vv = [v1, v1 - (v1 - v0) * 0.28, v1 - (v1 - v0) * 0.62, v0]
+                sh = [(0.8, 1.0, 1.0), (1.0, 0.9, 1.0), (0.9, 0.7, 1.0), (0.8, 0.45, 1.0)]
+                for i in range(3):
+                    (o0, z0), (o1, z1) = rows[i], rows[i + 1]
+                    pts = [P[0] + out * o1, P[1] + out * o1, P[1] + out * o0, P[0] + out * o0]
+                    zz = [top + z1, top + z1, top + z0, top + z0]
+                    n = (Vector((out.x, out.y, 0)) * (0.2 if i == 0 else 1.0) + Z * (1.0 if i == 0 else 0.35)).normalized()
+                    mb.face([mb.v((q.x, q.y, z)) for q, z in zip(pts, zz)], [(u0, vv[i + 1]), (u1, vv[i + 1]), (u1, vv[i]), (u0, vv[i])], NT.WILD, tuple(n),
+                            [sh[i + 1], sh[i + 1], sh[i], sh[i]])
+        s += w * rng.uniform(0.7, 1.1)
+    for f, H in ((0.17, 3.6), (0.46, 4.6), (0.52, 3.0), (0.83, 4.0)):
+        p = a + d * L * f - out * rng.uniform(1.4, 2.0)
+        if free((p.x, p.y), 2.2):
+            NT.palm(mb, rng, (p.x, p.y, h(p)), H)
+    # 6) the rope beside the steps: two leaning posts, one at the foot, one on top
+    sg = 1
+    tops = []
+    for t, lean in ((0.35, 0.10), (M.stair_run * 0.52, -0.06), (M.stair_run + 0.1, 0.05)):
+        p = M.stairs_from + M.stair_dir * t + perp * sg * 0.98
+        z = M.height(tuple(p))
+        e = Vector((p.x, p.y, z + 0.86)) + Vector((perp.x, perp.y, 0)) * lean + Vector((M.stair_dir.x, M.stair_dir.y, 0)) * lean * 0.5
+        NL.tube(mb, [Vector((p.x, p.y, z - 0.15)), e], [0.038, 0.032], 6, "IW_Nature_ShrineWood")
+        tops.append(e - Z * 0.08)
+    for q0, q1 in zip(tops, tops[1:]):
+        n = 7
+        NL.tube(mb, [q0.lerp(q1, i / n) - Z * 0.16 * 4 * (i / n) * (1 - i / n) for i in range(n + 1)], [0.013] * (n + 1), 4, "IW_Tree_Stick")
+
+
 def build_mound_trees(lay, M):
     wlib.reset_scene()
     mb = NL.MB()
@@ -343,15 +636,20 @@ def build_mound_trees(lay, M):
         z = M.height((x, y)) - 0.12
         rng = random.Random("nature:mound:" + it["id"])
         k = it["kind"]
+        f0 = len(mb.faces)
         if k == "broadleaf":
-            style = "zelkova" if it.get("species", "zelkova") == "zelkova" else "round"
-            NL.tree_broadleaf(mb, rng, (x, y, z), it["height"], it["radius"], style, detail=0.5, low=True)
+            # GR-5: grown trees; evergreen camphor and oak with the zelkovas, crowns that start low (the wood edge)
+            style = "zelkova" if it.get("species", "zelkova") == "zelkova" else rng.choice(("camphor", "oak"))
+            H = float(it["height"])
+            NT.garden_tree(mb, rng, (x, y, z), 0.96 * H, 0.90 * it["radius"], style, low=True, trunk_r=0.022 * H + 0.08, rects=NT.DOG if rng.random() < 0.4 else NT.ZEL,
+                           n_rim=34, bare=8, cards=2, soft=False, wood=0.6, fill=0.80, size=1.22, avoid=in_way(M))
         elif k == "bamboo":
             NL.tree_bamboo(mb, rng, (x, y, z), it["height"], it["radius"], detail=0.5)
         elif k == "shrub":
-            NL.tree_shrub(mb, rng, (x, y, z), it["height"], it["radius"], detail=0.6)
+            NT.bush(mb, rng, (x, y, z), it["radius"], it["radius"] * 0.92, it["height"], int(110 + 40 * it["height"]), 0.42, NT.DOG, NT.WOOD, shoots=16, lobes=4)
         else:
             raise ValueError(k)
+        clear_way(mb, f0, M)
         baked.append(it["id"])
         H, R = float(it["height"]), float(it["radius"])
         if k == "broadleaf":
@@ -364,50 +662,11 @@ def build_mound_trees(lay, M):
         trunks.append({"id": it["id"], "kind": k, "pos": [round(x, 3), round(y, 3)], "ground_y": round(M.height((x, y)), 3),
                        "height": round(H, 3), "trunk_radius": round(tr, 3),
                        "collider_height": round(min(H, 2.4 if k != "shrub" else H * 0.8), 3)})
-    # understorey: jittered grid inside the outline, away from the steps, shrine platform and memorial
-    rng = random.Random("nature:mound:understorey")
-    xs = [p[0] for p in M.outline]
-    ys = [p[1] for p in M.outline]
-    step = 1.7
-    gx = min(xs)
-    while gx < max(xs):
-        gy = min(ys)
-        while gy < max(ys):
-            p = (gx + rng.uniform(-0.6, 0.6), gy + rng.uniform(-0.6, 0.6))
-            gy += step
-            if not NL.inside(p, M.outline):
-                continue
-            q = Vector(p)
-            rel = q - M.stairs_from
-            t = rel.dot(M.stair_dir)
-            lat = abs(rel.x * M.stair_dir.y - rel.y * M.stair_dir.x)
-            if (-1 < t < M.stair_run + 4.5 and lat < 1.6) or (q - M.shrine).length < 3.2 or (q - M.memorial).length < 1.5:
-                continue
-            z = M.height(p)
-            if rng.random() < 0.55:
-                h = rng.uniform(0.6, 1.4)
-                NL.crown(mb, rng, (p[0], p[1], z + h * 0.45), h * 0.7, h * 0.65, h * 0.45, 5, h * 0.75, NL.QUAD[NL.LEAF_BROAD],
-                         core=False, rmin=0.4, rmax=0.9, zbias=-0.2)
-            else:
-                NL.tuft(mb, rng, (p[0], p[1], z), rng.uniform(0.35, 0.8), rng.uniform(0.5, 0.9),
-                        NL.QUAD[rng.choice([NL.PLANT_WEEDS, NL.PLANT_GRASS, NL.PLANT_BAMBOO])], n=2)
-        gx += step
-    # band of shrubs and bamboo grass spilling over the wall edge (seen from the road)
-    a, b = Vector(M.wall[0]), Vector(M.wall[-1])
-    d = (b - a).normalized()
-    out = Vector((-d.y, d.x))
-    cen = Vector((sum(xs) / len(xs), sum(ys) / len(ys)))
-    if (cen - a).dot(out) > 0:
-        out = -out
-    L = (b - a).length
-    s = 2.0
-    while s < L - 2.0:
-        p = a + d * s - out * rng.uniform(0.5, 1.4)
-        z = M.height(tuple(p))
-        h = rng.uniform(0.9, 1.8)
-        NL.crown(mb, rng, (p.x, p.y, z + h * 0.45), h * 0.75, h * 0.7, h * 0.5, 8, h * 0.8, NL.QUAD[NL.LEAF_BROAD],
-                 core=(z > 2.0), core_scale=0.7, rmin=0.6, rmax=1.0, zbias=-0.5)
-        s += rng.uniform(1.4, 2.4)
+    # depth of the whole wood in one go: a leaf in the middle sees less sky than one at the rim (vertex colour R, bent normals)
+    NT.soften(mb, 0, voxel=0.4, reach=3.6, keep=0.22, ground=None)
+    floor = NL.MB()
+    build_floor(floor, M, trunks)
+    mb.extend(floor)
     ob = mb.to_object("Nature_MoundTrees")
     # FR-91: the densest mesh of the town (159 k triangles on 62 x 73 m) is cut finer than the others
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), wlib.split_wide([ob], cell=30.0, min_width=30.0))

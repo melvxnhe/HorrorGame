@@ -677,10 +677,35 @@ def stone_bollard():
     return m
 
 
+class PlanterMB(MB):
+    """Granite trough + the plants of the nature owner (nature_trees.planter_plants) joined into one mesh with their normals and vertex colours."""
+    collider = {"center": [0.0, 0.365, 0.0], "size": [1.2, 0.73, 0.45]}      # as before GR-6: trough and shrubs, not the loose shoots
+
+    def to_objects(self, name):
+        import random
+        import nature_lib as NL
+        import nature_trees as NT
+        stone = self.to_object(name)
+        stone.data.uv_layers[0].name = "UVMap"                              # join() matches layers by name
+        n = len(stone.data.loops)
+        stone.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", [1.0] * (4 * n))
+        nb = NL.MB()
+        NT.planter_plants(nb, random.Random("nature:planter"))
+        plants = nb.to_object(name + "_plants")
+        import bpy
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in (stone, plants):
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = stone
+        bpy.ops.object.join()
+        return [stone]
+
+
 def planter():
-    """Granite trough planter 1.2 x 0.45 x 0.45 (U1 round 2): 50 mm walls with a chamfered rim, the inside visible down to the soil,
-    a recessed plinth (shadow gap), three shrub clumps (lumpy smooth blobs) and flower heads."""
-    m = MB()
+    """Granite trough planter 1.2 x 0.45 x 0.45 (GR-6): 50 mm walls with a chamfered rim, one corner knocked off, a dark band of splashed soil
+    6 cm high at the foot, a recessed plinth (shadow gap), dry soil 6 cm below the rim; two dwarf azaleas that have grown over the edge, a gap with
+    soil and dry leaves between them, weeds at the rim."""
+    m = PlanterMB()
     Gm = "IW_Prop_Granite"
     S.bev_box(m, (0, 0, 0.02), (1.14, 0.39, 0.04), "IW_Prop_SteelDark", bev=0.005, top=False)
     hx, hy, t, b = 0.6, 0.225, 0.05, 0.012
@@ -689,32 +714,38 @@ def planter():
     out_top = chamfer_rect(-hx + b, hx - b, -hy + b, hy - b, b)
     inn_top = chamfer_rect(-hx + t - b, hx - t + b, -hy + t - b, hy - t + b, b)
     z0, z1 = 0.04, 0.45
-    S.loft_rings(m, [[(x, y, z0) for x, y in out], [(x, y, z1 - b) for x, y in out], [(x, y, z1) for x, y in out_top]], Gm, cap0=False,
-                 cap1=False)
+
+    def chip(x, y):                 # the front right corner lost a piece the size of a hand
+        d = math.hypot(x - hx, y + hy)
+        return max(0.0, 0.05 - 0.42 * d)
+
+    def ring(pts, z, chipped=False):
+        """Outline with extra points near the chipped corner (every ring has the same number of points)."""
+        res = []
+        for i in range(len(pts)):
+            p, q = pts[i], pts[(i + 1) % len(pts)]
+            L = math.hypot(q[0] - p[0], q[1] - p[1])
+            for f in (0.0,) + ((0.06 / L, 0.12 / L, 1 - 0.12 / L, 1 - 0.06 / L) if L > 0.2 else ()):
+                res.append((p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, z))
+        if chipped:
+            res = [(x * (1 - 0.35 * chip(x, y)), y * (1 - 0.6 * chip(x, y)), z - chip(x, y)) for x, y, z in res]
+        return res
+    S.loft_rings(m, [ring(out, z0), ring(out, 0.10)], "IW_Lot_Soil", cap0=False, cap1=False)
+    S.loft_rings(m, [ring(out, 0.10), ring(out, z1 - b, True), ring(out_top, z1, True)], Gm, cap0=False, cap1=False)
     # rim top between the outer and inner chamfers, inner walls down to the soil
-    ot = [(x, y, z1) for x, y in out_top]
-    it = [(x, y, z1) for x, y in inn_top]
-    for i in range(8):
-        j = (i + 1) % 8
+    ot, it = ring(out_top, z1, True), ring(inn_top, z1, True)
+    for i in range(len(ot)):
+        j = (i + 1) % len(ot)
         m.face([ot[i], ot[j], it[j], it[i]], Gm)
     # inner walls face inwards (rings run clockwise)
-    S.loft_rings(m, [[(x, y, 0.36) for x, y in inn[::-1]], [(x, y, z1 - b) for x, y in inn[::-1]],
-                     [(x, y, z1) for x, y in inn_top[::-1]]], Gm, cap0=False, cap1=False)
-    m.face([(x, y, 0.37) for x, y in inn], "IW_Lot_Soil")
-    for k, (x, y, r, h) in enumerate(((-0.36, 0.0, 0.2, 0.3), (0.02, 0.02, 0.22, 0.36), (0.38, -0.01, 0.19, 0.28))):
-        rings = []
-        for i in range(6):
-            u = i / 5
-            zz = 0.37 + h * u
-            rr = max(0.01, r * math.sin(math.pi * (0.15 + 0.85 * u)) ** 0.7)
-            rings.append([(x + rr * (1 + 0.12 * math.sin(3 * j + k + i)) * math.cos(2 * math.pi * j / 10),
-                           y + rr * 0.8 * (1 + 0.12 * math.cos(2 * j + k)) * math.sin(2 * math.pi * j / 10), zz) for j in range(10)])
-        S.loft_rings(m, rings, "IW_Prop_Foliage", cap0=False, cap1=True, smooth=True)
-        for f_ in range(3):
-            a = 2.1 * f_ + k
-            fx, fy = x + r * 0.55 * math.cos(a), y + r * 0.45 * math.sin(a)
-            m.lathe((fx, fy, 0.37 + h * 0.62 + 0.03 * f_), [(0.001, 0.0), (0.035, 0.015), (0.03, 0.035), (0.001, 0.045)], 6, "IW_Prop_Flowers",
-                    cap_top=False)
+    S.loft_rings(m, [ring(inn, 0.36)[::-1], ring(inn, z1 - b, True)[::-1], ring(inn_top, z1, True)[::-1]], Gm, cap0=False, cap1=False)
+    # soil: a little higher under the shrubs, sunk in the gap
+    nx, zs = 8, lambda u: 0.385 - 0.02 * math.exp(-((u - 0.52) / 0.12) ** 2) + 0.012 * math.sin(9 * u)  # noqa: E731
+    x0, x1, y0, y1 = -hx + t, hx - t, -hy + t, hy - t
+    for i in range(nx):
+        a, c = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
+        za, zc = zs(i / nx), zs((i + 1) / nx)
+        m.face([(a, y0, za), (c, y0, zc), (c, y1, zc), (a, y1, za)], "IW_Lot_Soil")
     contact_shadow(m, -0.6, 0.6, -0.225, 0.225, reach=0.15)
     return m
 
