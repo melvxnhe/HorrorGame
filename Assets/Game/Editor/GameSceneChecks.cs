@@ -2,13 +2,18 @@
 // build and writes no player when something is wrong; the scenes are generated, so a stale one looks fine in the Editor and is wrong in the
 // game (keys without a menu row, a dead phone app, lamps without their bake). Per scene, read only:
 //   file there and no Git LFS pointer; GameRuntime in it, assembled by the current generator code (AssemblyStamp = GameAssembler.SourceHash);
+//   the world under it built by the current world generator (IwWorldStamp, FR-134);
 //   every menu option and key row; the four phone apps in key order; LightingData there, every baked light and probe with bake output;
 //   town scenes: occlusion data.
 // Batch: Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch   Lines: FTF-CHECK build scene <name>: PASS|FAIL. Exit 0 = no FAIL.
+//        Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.ConfirmWorldBatch   writes the current world hash into the scenes without
+//        building anything: only for scenes that ARE up to date (built before the stamp existed, a comment-only edit, or the patch batch of the
+//        changed part has run). Keeps the bakes.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Iwatsuki;
 using Iwatsuki.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,6 +32,54 @@ namespace Game.EditorTools
             try { code = Run(GameBuild.Scenes).Count == 0 ? 0 : 1; }
             catch (Exception e) { Debug.LogError("FTF-CHECK build scenes exception: " + e); }
             EditorApplication.Exit(code);
+        }
+
+        /// <summary>The person at the keyboard says the worlds are up to date: every scene gets the current hash (see the head of the file).</summary>
+        public static void ConfirmWorldBatch()
+        {
+            int code = 1;
+            try { code = ConfirmWorld(GameBuild.Scenes) ? 0 : 1; }
+            catch (Exception e) { Debug.LogError("FTF-CHECK confirm world exception: " + e); }
+            EditorApplication.Exit(code);
+        }
+
+        static bool ConfirmWorld(IEnumerable<string> scenes)
+        {
+            bool ok = true;
+            foreach (var path in scenes)
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (!File.Exists(path) || IsPointer(path)) { ok = false; Debug.LogError("FTF-CHECK confirm world " + name + ": FAIL no scene file (git lfs pull)"); continue; }
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == GameAssembler.IwRuntimeName);
+                if (root == null) { ok = false; Debug.LogError("FTF-CHECK confirm world " + name + ": FAIL no " + GameAssembler.IwRuntimeName); continue; }
+                var had = root.GetComponent<IwWorldStamp>(); string old = had != null ? had.source : "no stamp", now = IwEditorUtil.HashFiles(WorldSources(path));
+                if (old != now)
+                {
+                    IwWorldBuilder.Stamp(root, WorldSources(path));
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    ok &= EditorSceneManager.SaveScene(scene);
+                }
+                Debug.Log("FTF-CHECK confirm world " + name + ": " + (old != now ? old + " -> " + now : "already " + now));
+            }
+            return ok;
+        }
+
+        /// <summary>The world generator files of a scene: IwWorldBuilder for the town, RailScenes for the stations and the train.</summary>
+        public static List<string> WorldSources(string path)
+        {
+            foreach (RailScenes.Kind k in Enum.GetValues(typeof(RailScenes.Kind)))
+                foreach (bool night in new[] { false, true }) if (RailScenes.PathOf(k, night) == path) return RailScenes.SourceFiles(k);
+            return IwWorldBuilder.SourceFiles();
+        }
+
+        /// <summary>What is wrong with the world stamp of a scene; null = built by the current generator code.</summary>
+        public static string WorldProblem(string path, string stamped)
+        {
+            string now = IwEditorUtil.HashFiles(WorldSources(path));
+            if (stamped == now) return null;
+            return "world built by other generator code (" + (string.IsNullOrEmpty(stamped) ? "no stamp" : stamped) + ", now " + now + "): build and bake it again (" +
+                   (GameAssembler.ScenePaths.Contains(path) ? "IwWorldBuilder.BuildAllBatch" : "RailScenes.BuildAllBatch") + "), or GameSceneChecks.ConfirmWorldBatch when nothing in the scene changed";
         }
 
         /// <summary>One line per problem over all scenes; empty = ready to build. Leaves the last scene open.</summary>
@@ -61,6 +114,9 @@ namespace Game.EditorTools
             if (Object.FindFirstObjectByType<GameRoot>(FindObjectsInactive.Include) == null) { bad.Add("no GameRuntime (GameAssembler.AssembleAllBatch)"); return bad; }
             if (stamp == null || stamp.source != source)
                 bad.Add("assembled by other generator code (" + (stamp == null ? "no stamp" : stamp.source) + ", now " + source + "): run GameAssembler.AssembleAllBatch");
+            var world = Object.FindFirstObjectByType<IwWorldStamp>(FindObjectsInactive.Include);
+            string stale = WorldProblem(path, world != null ? world.source : null);
+            if (stale != null) bad.Add(stale);
 
             var rows = new HashSet<string>(Object.FindObjectsByType<MenuRow>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(r => r.id), StringComparer.Ordinal);
             var missing = MenuSettingsTable.All.Select(d => d.id).Concat(MenuSettingsTable.Rebinds.Select(d => d.id)).Where(id => !rows.Contains(id)).ToArray();

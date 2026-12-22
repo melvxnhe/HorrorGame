@@ -68,6 +68,7 @@ namespace Iwatsuki.EditorTools
             Physics.SyncTransforms();
             var root = new GameObject(RuntimeRootName);
             SceneManager.MoveGameObjectToScene(root, scene);
+            Stamp(root, SourceFiles());                                               // GameSceneChecks refuses a world built by older code (FR-134)
 
             // ---- player at the spawn "start" (FR 07-1: on the pavement; "origin", the W§3.1 view, lies on a driving line; without "start" the first spawn = "origin")
             var spawn = L.FindSpawn("start");

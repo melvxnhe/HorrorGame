@@ -665,7 +665,7 @@ namespace Game.EditorTools
             r.apron.RestoreState("here"); r.receipt.RestoreState("here"); r.player.SetCrouched(false, true);
             try
             {
-                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r);
+                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r); FrStamps();
             }
             finally
             {
@@ -1064,6 +1064,31 @@ namespace Game.EditorTools
             Check("FR-2: a free place is kept; a taken one is left on the same side of the wall", stays && (p - at).magnitude > 0.3f && (p - at).magnitude < 2.2f && p.z < at.z + 0.4f && free, p.ToString("F2"));
             UnityEngine.Object.DestroyImmediate(cart); UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
             SaveSystem.Delete(SaveKind.Manual, 3); Face(r, 0f);
+        }
+
+        // 02-2, FR-134: which files make a scene stale
+        static void FrStamps()
+        {
+            var game = GameAssembler.SourceFiles(); var town = GameSceneChecks.WorldSources(GameAssembler.ScenePaths[1]);
+            var station = GameSceneChecks.WorldSources(RailScenes.PathOf(RailScenes.Kind.Higashi, true)); var train = GameSceneChecks.WorldSources(RailScenes.PathOf(RailScenes.Kind.Train, false));
+            const string rail = "Assets/Game/Editor/Rail/", iw = "Assets/Iwatsuki/";
+            var miss = new List<string>();
+            Action<List<string>, string, string> want = (l, who, f) => { if (!l.Contains(f)) miss.Add(who + ": " + f); };
+            foreach (var f in new[] { "CarriageBuilder.cs", "CarriageBuilder.Mesh.cs", "RailWiring.cs", "RideWiring.cs" }) want(game, "assembly", rail + f);
+            want(game, "assembly", iw + "Layout/iwatsuki_transit.json");
+            foreach (var f in new[] { "Editor/IwWorldBuilder.cs", "Editor/IwWorldBuilder.Transit.cs", "Editor/IwWorldConfig.cs", "Editor/IwMaterialBuilder.cs", "Layout/iwatsuki_layout.json", "Layout/iwatsuki_lanes.json" }) want(town, "town", iw + f);
+            foreach (var f in new[] { "RailScenes.cs", "StationBuilder.cs", "StationBuilder.Higashi.Plaza.cs" }) want(station, "station", rail + f);
+            foreach (var f in new[] { "RailScenes.cs", "CarriageBuilder.Cruise.cs" }) want(train, "train", rail + f);
+            foreach (var l in new[] { game, town, station, train }) foreach (var f in l) if (!File.Exists(f) || f.EndsWith("Tests.cs", StringComparison.Ordinal)) miss.Add("not a source: " + f);
+            Check("FR 02-2: a change of the train, station or world generator makes the scene stale", miss.Count == 0, miss.Count == 0 ? game.Count + " + " + town.Count + " / " + station.Count + " / " + train.Count + " files" : string.Join(", ", miss));
+            string a = Path.Combine(SaveSystem.Dir, "stamp_a.txt"), b = Path.Combine(SaveSystem.Dir, "stamp_b.txt"); var two = new[] { b, a };
+            File.WriteAllText(a, "one\ntwo"); File.WriteAllText(b, "x"); string h = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(two);
+            File.WriteAllText(a, "one\r\ntwo"); bool same = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(new[] { a, b }) == h;
+            File.WriteAllText(a, "one\nthree"); bool other = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(two) != h;
+            File.Delete(a); File.Delete(b);
+            Check("FR 02-2: the hash follows the text of the files, not their order or line endings", same && other, same + "/" + other);
+            string path = GameAssembler.ScenePaths[0], now = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(town);
+            Check("FR 02-2: a world without a stamp or with another one is refused", GameSceneChecks.WorldProblem(path, now) == null && GameSceneChecks.WorldProblem(path, null) != null && GameSceneChecks.WorldProblem(path, "0123456789abcdef") != null, now);
         }
 
         // ================================================================== play mode in batch

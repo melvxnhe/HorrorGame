@@ -78,6 +78,15 @@ namespace Game.EditorTools
             return ok;
         }
 
+        /// <summary>The generator code of one kind of rail scene (IwWorldStamp, FR-134): this file, the station or the carriage builder, the shared sizes and time sets.</summary>
+        public static List<string> SourceFiles(Kind k)
+        {
+            const string dir = "Assets/Game/Editor/Rail";
+            var files = Directory.GetFiles(dir, (k == Kind.Train ? "CarriageBuilder" : "StationBuilder") + "*.cs").Select(f => f.Replace('\\', '/')).ToList();
+            files.Add(dir + "/RailScenes.cs"); files.Add("Assets/Game/Runtime/Rail/RailLayout.cs"); files.Add(IwWorldConfig.Root + "/Editor/IwWorldConfig.cs");
+            return files;
+        }
+
         // ------------------------------------------------------------------ one scene
 
         public static bool Build(Kind k, bool night)
@@ -125,7 +134,8 @@ namespace Game.EditorTools
             Check(ref fails, "content built (" + k + ")", content != null, content != null ? content.name : "null");
 
             Physics.SyncTransforms();
-            RailRuntimeBuilder.Build(scene, ts, spawn, yaw, ref fails);
+            var runtime = RailRuntimeBuilder.Build(scene, ts, spawn, yaw, ref fails);
+            IwWorldBuilder.Stamp(runtime, SourceFiles(k));                           // FR-134
 
             EditorSceneManager.SaveScene(scene, path);
             AssetDatabase.SaveAssets();

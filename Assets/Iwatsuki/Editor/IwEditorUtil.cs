@@ -1,6 +1,9 @@
 // IwEditorUtil.cs  -  small shared helpers of the Iwatsuki editor tools.
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -46,6 +49,19 @@ namespace Iwatsuki.EditorTools
             Lightmapping.lightingDataAsset = null;
             Lightmapping.lightingDataAsset = lda;
             UnityEngine.Debug.Log("FTF-CAPTURE baked lighting data re-applied before rendering (DECISIONS LL13): " + AssetDatabase.GetAssetPath(lda));
+        }
+
+        /// <summary>Short hash over the text of files (path and content, in path order; line endings do not count). The scene stamps use it (FR-81, FR-134).</summary>
+        public static string HashFiles(IEnumerable<string> paths)
+        {
+            var files = paths.Select(p => p.Replace('\\', '/')).Distinct().OrderBy(p => p, StringComparer.Ordinal);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var f in files)
+                    sb.Append(f).Append(' ').Append(Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f).Replace("\r\n", "\n"))))).Append('\n');
+                return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-", "").Substring(0, 16).ToLowerInvariant();
+            }
         }
 
         /// <summary>Scene path "Root/Child/Leaf" of a transform (checks and logs).</summary>

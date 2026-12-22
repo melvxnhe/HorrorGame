@@ -77,6 +77,26 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
+        // ------------------------------------------------------------------ which code built a world (FR-134)
+
+        /// <summary>What shapes a town scene below GameRuntime: this class, its materials and constants, and the layout, lane and stop data. Models,
+        /// textures and timetables are linked assets, a change of theirs needs no new build.</summary>
+        public static List<string> SourceFiles()
+        {
+            var files = Directory.GetFiles(IwWorldConfig.Root + "/Editor", "IwWorldBuilder*.cs").Select(f => f.Replace('\\', '/')).ToList();
+            foreach (var n in new[] { "IwWorldConfig.cs", "IwMaterialBuilder.cs", "IwLayout.cs" }) files.Add(IwWorldConfig.Root + "/Editor/" + n);
+            files.Add(IwWorldConfig.LayoutPath); files.Add(LanesJsonPath); files.Add(TransitLayoutPath);
+            return files;
+        }
+
+        /// <summary>Writes the hash of the generator sources on IwatsukiRuntime (town and rail scenes).</summary>
+        public static void Stamp(GameObject runtimeRoot, IEnumerable<string> sources)
+        {
+            var s = runtimeRoot.GetComponent<Iwatsuki.IwWorldStamp>();
+            if (s == null) s = runtimeRoot.AddComponent<Iwatsuki.IwWorldStamp>();
+            s.source = IwEditorUtil.HashFiles(sources);
+        }
+
         // ------------------------------------------------------------------ build
 
         static Dictionary<string, Material> matCache;

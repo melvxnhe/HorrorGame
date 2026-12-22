@@ -231,29 +231,28 @@ namespace Game.EditorTools
 
         // ------------------------------------------------------------------ which code made a scene (FR-81)
 
-        /// <summary>Hash over everything that shapes GameRuntime: the assembler steps and their wiring helpers, the menu / phone / HUD builders
-        /// with their tables, and the content they turn into objects. Line endings do not count. Messages and the walk graph are read at run
-        /// time only, so editing them needs no new assembly.</summary>
-        public static string SourceHash()
+        /// <summary>Hash over everything that shapes GameRuntime (SourceFiles). Line endings do not count.</summary>
+        public static string SourceHash() { return IwEditorUtil.HashFiles(SourceFiles()); }
+
+        /// <summary>The assembler steps and their wiring helpers, the carriage builder (RailWiring builds the platform trains with it), the menu /
+        /// phone / HUD builders with their tables, and the content and layout data they turn into objects. Messages, the walk graph and the
+        /// timetables are read at run time only, so editing them needs no new assembly. The world under it: IwWorldStamp (FR-134).</summary>
+        public static List<string> SourceFiles()
         {
             var files = new List<string>();
             foreach (var f in Directory.GetFiles("Assets/Game/Editor", "*.cs", SearchOption.AllDirectories))
             {
                 string n = Path.GetFileName(f);
-                if (n.StartsWith("GameAssembler", StringComparison.Ordinal) || n.EndsWith("Wiring.cs", StringComparison.Ordinal) || n == "GameplayBuild.cs" || n == "MenuPoseFinder.cs") files.Add(f);
+                if (n.StartsWith("GameAssembler", StringComparison.Ordinal) || n.StartsWith("CarriageBuilder", StringComparison.Ordinal) || n.EndsWith("Wiring.cs", StringComparison.Ordinal) ||
+                    n == "GameplayBuild.cs" || n == "MenuPoseFinder.cs") files.Add(f);
             }
+            files.Add("Assets/Game/Runtime/Rail/RailLayout.cs");                       // where trains, gates and seats stand
             files.Add("Assets/Game/Runtime/Share/ShareApp.cs"); files.Add("Assets/Game/Runtime/Share/ShareContent.cs");      // the fourth phone app
             foreach (var d in new[] { "Menu", "Phone", "UI" }) files.AddRange(Directory.GetFiles("Assets/Game/Runtime/" + d, "*.cs", SearchOption.AllDirectories));
             foreach (var f in Directory.GetFiles("Assets/Game/Content", "*.json")) { string n = Path.GetFileName(f); if (n != "messages.json" && n != "walkgraph.json") files.Add(f); }
+            files.Add(IwWorldConfig.LayoutPath); files.Add(IwWorldBuilder.TransitLayoutPath);                                  // menu pose, café, the taxis' no-stop zones
             for (int i = 0; i < files.Count; i++) files[i] = files[i].Replace('\\', '/');
-            files.Sort(StringComparer.Ordinal);
-            using (var sha = System.Security.Cryptography.SHA256.Create())
-            {
-                var sb = new System.Text.StringBuilder();
-                foreach (var f in files)
-                    sb.Append(f).Append(' ').Append(Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f).Replace("\r\n", "\n"))))).Append('\n');
-                return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-", "").Substring(0, 16).ToLowerInvariant();
-            }
+            return files;
         }
 
         /// <summary>Town sound layer (phase T): IwWorldBuilder built exactly one IwTownSoundscape under IwatsukiRuntime/Audio; the game adds
