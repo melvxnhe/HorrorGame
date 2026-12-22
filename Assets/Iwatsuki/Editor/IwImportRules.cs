@@ -9,6 +9,7 @@
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048); *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
+//     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
 using System.IO;
@@ -90,6 +91,7 @@ namespace Iwatsuki.EditorTools
             if (!Ours(assetPath)) return;
             var ti = assetImporter as TextureImporter;
             if (ti == null) return;
+            if (IwWorldBuilder.IsSky(assetPath)) { IwWorldBuilder.SkyImport(ti, assetPath); return; }
             bool normal = Path.GetFileNameWithoutExtension(assetPath).EndsWith("_Normal", StringComparison.OrdinalIgnoreCase);
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.sRGBTexture = !normal;

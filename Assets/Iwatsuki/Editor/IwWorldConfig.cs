@@ -72,21 +72,25 @@ namespace Iwatsuki.EditorTools
         public const string NatureBakedIdsPath = RegistryDir + "/nature_baked_ids.json";   // nature owner: baked_ids, kind_to_kit, kit model heights
         public const string PropInstancesPath = KitArtDir + "/Prop_Instances.json";        // streets owner: per prop id FBX variant + material swaps (optional)
         public const string PropCollidersPath = KitArtDir + "/Prop_Colliders.json";        // streets owner: per Prop_ FBX the ground-level collider box (or none)
-        // Skies (fix 2026-12-09): the world owns its sky materials in Generated/, built from the two HDRs the Look Lab imported and credited
-        // (CREDITS.md: glasshouse_sunset_2k, rogland_clear_night_2k, Poly Haven CC0). Same shader and values as the Look Lab skies
-        // (LookLab ArtImport.ImportSkies, DECISIONS G1 / G22), so the world never references a Look Lab material (rule 8 analogue).
-        public const string SkyHdrDusk = "Assets/LookLab/Art/Skies/glasshouse_sunset_2k.hdr";
-        public const string SkyHdrNight = "Assets/LookLab/Art/Skies/rogland_clear_night_2k.hdr";
+        // Skies (graphics loop round 1, FR-160 / FR-161): dusk and night are painted by Tools/world/sky/make_skies.py for this town (a flat plain, the
+        // glow where the August sun went down, the city's light in the south). Before: the Look Lab's two photographs, which showed a glasshouse and
+        // forested hills outdoors. The pictures hold what the camera should see before the look's gain, laid out to the north: tint 0.5 (none),
+        // exposure 1, rotation 0. SkyExposure is the lever of the walk mean for the sky alone.
+        public const string SkyDir = Root + "/Art/Skies";
+        public const string SkyHdrDusk = SkyDir + "/iw_dusk_sky.exr", SkyHdrNight = SkyDir + "/iw_night_sky.exr";
         public const string SkyDuskMat = GeneratedDir + "/Sky_Dusk.mat", SkyNightMat = GeneratedDir + "/Sky_Night.mat";
         // Day sky (W33, 2026-12-09): Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0 (CREDITS.md), owned by the world.
-        public const string SkyHdrDay = Root + "/Art/Skies/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
+        public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
-        public static readonly Color SkyDayTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);     // neutral (0.5 = no tint in Skybox/Cubemap)
-        public const float SkyDayExposure = 0.55f, SkyDayRotation = 0f;
-        public static readonly Color SkyDuskTint = new Color(0.58f, 0.32f, 0.24f, 0.5f), SkyNightTint = new Color(0.32f, 0.40f, 0.55f, 0.5f);
-        // Night exposure 0.35 -> 0.12 (first Unity run 2026-12-09, tuning round 1): G22's 0.35 was set for a sky seen through windows; outdoors the
-        // night sky fills a third of a walking frame and alone read ~70 of 255 after the x2.0 night gain (walk mean 47 vs 12.5). Proposed DECISIONS row.
-        public const float SkyDuskExposure = 0.17f, SkyNightExposure = 0.035f, SkyDuskRotation = 180f, SkyNightRotation = 0f;
+        public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
+        public const float SkyDuskExposure = 1f, SkyNightExposure = 1f, SkyDayExposure = 0.55f;
+        public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
+        // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
+        // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
+        // By day the baked reflection probes do the work, the cube only adds the flat angles.
+        public const string SkyReflDusk = SkyDir + "/iw_dusk_refl.exr", SkyReflNight = SkyDir + "/iw_night_refl.exr", SkyReflDay = SkyDir + "/iw_day_refl.exr";
+        public const float ReflDusk = 2.4f, ReflNight = 2f, ReflDay = 0.5f;
+        public const float ReflFullAtDusk = 0.06f, ReflFullAtNight = 0.03f, ReflFullAtDay = 0.25f;
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";
         public static string ScenePath(IwTimeSet ts) { return SceneDir + "/" + ts.sceneName + ".unity"; }
@@ -162,7 +166,7 @@ namespace Iwatsuki.EditorTools
             // (practical lamps on, §10.3 step 6). Streets' lamp-head emission is evening + night to match (proposed DECISIONS row).
             lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
-            sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
+            sunAzimuth = 287f, sunElevation = 6f,                                               // LI-3: mid-August sunset over the plain (bearing 287); 6 deg: the roofs opposite cut the red light half way up a wall (tested 4, 6, 7.5, 10)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.55f,                              // U2 (DECISIONS U2-5): 0.5 -> 0.7; graphics loop r1: dark between the pools
             poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f,
@@ -175,7 +179,7 @@ namespace Iwatsuki.EditorTools
             name = "Night", sceneName = "Iwatsuki_Night", night = true,
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,                  // §10.3 step 7
-            sunAzimuth = 300f, sunElevation = 15f,                                              // lighting tuner round 2: low setting moon in the WNW (was SSE 40)
+            sunAzimuth = 120f, sunElevation = 25f,                                              // LI-3: the moon rises in the ESE, so the walls along the walk lie in shade and the lamps lead (was WNW 15)
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.

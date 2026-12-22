@@ -169,42 +169,74 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ skies (fix 2026-12-09: world-owned sky materials, §10.3 step 12)
 
-        /// <summary>Writes Assets/Iwatsuki/Generated/Sky_Dusk.mat and Sky_Night.mat (Skybox/Cubemap) from the two credited Poly Haven HDRs
-        /// (IwWorldConfig.SkyHdr*), with the Look Lab sky values (DECISIONS G1 / G22). The HDRs are imported as cubemaps by the Look Lab's
-        /// ArtImport.ImportSkies; when one is not a cubemap yet, the same importer settings are applied here (identical values).</summary>
+        /// <summary>Writes Assets/Iwatsuki/Generated/Sky_{Dusk,Night,Day}.mat (shader Iwatsuki/Sky) from the pictures of IwWorldConfig.SkyDir and sets
+        /// the import settings of those pictures: cube maps, the mirrored ones with the roughness in their mips (specular convolution).</summary>
         static void EnsureSkies(Result res)
         {
-            foreach (var row in new[] { new object[] { IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyDuskRotation, IwWorldConfig.SkyDuskTint },
-                                        new object[] { IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyNightRotation, IwWorldConfig.SkyNightTint },
-                                        new object[] { IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyDayRotation, IwWorldConfig.SkyDayTint } })
-            {
-                string hdr = (string)row[0], matPath = (string)row[1];
-                var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
-                if (cube == null)
-                {
-                    var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
-                    if (ti == null) { Warn(res, "sky HDR missing: " + hdr + " (credited in CREDITS.md; the world needs both Poly Haven skies)"); continue; }
-                    ti.textureShape = TextureImporterShape.TextureCube;
-                    ti.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
-                    ti.sRGBTexture = false; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Bilinear; ti.wrapMode = TextureWrapMode.Clamp;
-                    ti.maxTextureSize = 2048; ti.textureCompression = TextureImporterCompression.Compressed; ti.isReadable = false;
-                    ti.SaveAndReimport();
-                    cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
-                    if (cube == null) { Warn(res, "sky HDR " + hdr + " does not import as a cubemap"); continue; }
-                }
-                var sh = Shader.Find("Skybox/Cubemap");
-                if (sh == null) { Warn(res, "shader Skybox/Cubemap not found"); return; }
-                var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                bool isNew = m == null;
-                if (isNew) m = new Material(sh); else m.shader = sh;
-                m.SetTexture("_Tex", cube);
-                m.SetFloat("_Exposure", (float)row[2]);
-                m.SetFloat("_Rotation", (float)row[3]);
-                m.SetColor("_Tint", (Color)row[4]);
-                if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
-            }
+            var sh = Shader.Find(IwSky.ShaderName);
+            if (sh == null) { Warn(res, "shader " + IwSky.ShaderName + " not found"); return; }
+            SkyMat(res, sh, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyReflDusk, IwWorldConfig.ReflDusk, IwWorldConfig.ReflFullAtDusk, IwWorldConfig.Evening.sunAzimuth);
+            SkyMat(res, sh, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyReflNight, IwWorldConfig.ReflNight, IwWorldConfig.ReflFullAtNight, IwWorldConfig.Night.sunAzimuth);
+            SkyMat(res, sh, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyReflDay, IwWorldConfig.ReflDay, IwWorldConfig.ReflFullAtDay, IwWorldConfig.Day.sunAzimuth, IwWorldConfig.SkyDayRotation);
             AssetDatabase.SaveAssets();
-            Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + " (from the Look Lab's credited Poly Haven HDRs)");
+            // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
+            float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
+            Check(res, "sky follows the light", Mathf.Abs(own) < 0.1f && Mathf.Abs(rail - 43f) < 0.1f, "town " + F(own) + ", turned scene " + F(rail) + " degrees");
+            var probe = new GameObject(IwDrawDistance.MoonName).AddComponent<Light>(); probe.type = LightType.Directional; IwDrawDistance.Apply(probe); float moon = probe.layerShadowCullDistances[0];
+            probe.name = "Sun"; IwDrawDistance.Apply(probe); float sun = probe.layerShadowCullDistances[0]; UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            Check(res, "only the moon has a shorter shadow distance", Mathf.Approximately(moon, IwDrawDistance.MoonShadow) && sun == 0f, "moon " + F(moon) + " m, sun " + F(sun) + " (0 = the quality level's)");
+            IwSky.Apply();
+            Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + ", " + IwWorldConfig.SkyDayMat + " (Tools/world/sky/make_skies.py; day: Poly Haven)");
+        }
+
+        /// <summary>The sky materials alone (after a change of a sky picture or of its values; the scenes show them at once). Batch: exits 0 / 1.</summary>
+        public static void SkiesBatch() { RunBatch(() => { var res = new Result(); EnsureSkies(res); return res.fails == 0 && res.warns == 0; }); }
+
+        static void SkyMat(Result res, Shader sh, string matPath, string sky, float exposure, string refl, float strength, float fullAt, float lightAzimuth, float rotation = 0f)
+        {
+            var cube = SkyCube(res, sky);
+            if (cube == null) return;
+            var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            bool isNew = m == null;
+            if (isNew) m = new Material(sh); else m.shader = sh;
+            m.SetTexture("_Tex", cube);
+            m.SetTexture("_ReflTex", SkyCube(res, refl));
+            m.SetFloat("_Exposure", exposure); m.SetFloat("_Rotation", rotation); m.SetColor("_Tint", IwWorldConfig.SkyTint);
+            m.SetFloat("_ReflStrength", strength); m.SetFloat("_ReflFullAt", fullAt); m.SetFloat("_LightAzimuth", lightAzimuth);
+            if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>The sky picture as a cube; imported again when its settings are not those of SkyImport.</summary>
+        static Cubemap SkyCube(Result res, string path)
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) { Warn(res, "sky picture missing: " + path + " (Tools/world/sky/make_skies.py; CREDITS.md)"); return null; }
+            if (SkyImport(ti, path)) ti.SaveAndReimport();
+            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
+            if (cube == null) Warn(res, "sky picture " + path + " does not import as a cubemap");
+            else Debug.Log("FTF-BUILD sky cube " + path + ": " + cube.width + " px, " + cube.format + ", " + cube.mipmapCount + " mips");
+            return cube;
+        }
+
+        public static bool IsSky(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.SkyDir + "/", System.StringComparison.Ordinal); }
+
+        /// <summary>Import settings of a sky picture (IwImportRules calls this too): a cube without seams; the mirrored ones (*_refl) small, with the
+        /// roughness in their mips. Returns whether anything changed.</summary>
+        public static bool SkyImport(TextureImporter ti, string path)
+        {
+            bool refl = System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_refl", System.StringComparison.Ordinal); int max = refl ? 256 : 1024;   // of one face
+            var conv = refl ? TextureImporterCubemapConvolution.Specular : TextureImporterCubemapConvolution.None;
+            var set = new TextureImporterSettings(); ti.ReadTextureSettings(set);
+            var std = ti.GetPlatformTextureSettings("Standalone");
+            bool same = ti.textureShape == TextureImporterShape.TextureCube && set.cubemapConvolution == conv && ti.maxTextureSize == max && !std.overridden && ti.mipmapEnabled &&
+                        ti.wrapMode == TextureWrapMode.Clamp && ti.filterMode == FilterMode.Trilinear && set.seamlessCubemap && !ti.sRGBTexture;
+            if (same) return false;
+            set.textureType = TextureImporterType.Default; set.textureShape = TextureImporterShape.TextureCube; set.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
+            set.cubemapConvolution = conv; set.seamlessCubemap = true; set.sRGBTexture = false; set.mipmapEnabled = true; set.readable = false;
+            set.filterMode = FilterMode.Trilinear; set.wrapMode = TextureWrapMode.Clamp;
+            ti.SetTextureSettings(set);
+            ti.maxTextureSize = max; ti.textureCompression = TextureImporterCompression.Compressed;
+            return true;
         }
 
         // ------------------------------------------------------------------ day materials (W33)

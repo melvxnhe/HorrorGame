@@ -3,6 +3,8 @@
 // of that layer at ShadowDistance and the prop itself at DrawDistance; everything else keeps the camera's far plane and the quality
 // level's shadow distance. The graphics quality setting calls SetDistances. Runs by itself in every scene, no component needed; the capture
 // tool calls Apply. No per-frame garbage: a camera is written once per change.
+// The moon (25 degrees high) stops casting shadows of everything beyond MoonShadow: a 15 m roof reaches 32 m there, what stands farther behind the viewer
+// never comes into the picture, but Unity would draw it into the shadow map (FR-167). The sun at 6 degrees keeps the full distance.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,7 +15,8 @@ namespace Iwatsuki
     {
         public const int SmallPropLayer = 9;
         public const string SmallPropLayerName = "SmallProp";
-        public const float DefaultShadow = 40f, DefaultDraw = 200f;
+        public const float DefaultShadow = 40f, DefaultDraw = 200f, MoonShadow = 100f;
+        public const string MoonName = "Moon";                            // the world, rail and carriage builders name the night light so
 
         public static float ShadowDistance { get; private set; } = DefaultShadow;
         public static float DrawDistance { get; private set; } = DefaultDraw;
@@ -42,7 +45,9 @@ namespace Iwatsuki
         public static void Apply(Light directional)
         {
             if (directional == null || directional.type != LightType.Directional) return;
-            sun[SmallPropLayer] = ShadowDistance;
+            float far = ShadowDistance > 0f && directional.name == MoonName ? MoonShadow : 0f;      // 0 = the quality level's distance
+            for (int i = 0; i < sun.Length; i++) sun[i] = far;
+            sun[SmallPropLayer] = far > 0f ? Mathf.Min(far, ShadowDistance) : ShadowDistance;
             directional.layerShadowCullDistances = sun;
         }
 

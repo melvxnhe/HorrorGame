@@ -1,0 +1,175 @@
+{
+ "note": "Car paint, lamps, chrome, mirrors, rails and see-through glass (graphics loop r1: GR-7, LI-10; shaders Iwatsuki/Paint and Iwatsuki/Clear Glass).",
+ "rules": [
+  {
+   "match": [
+    "IW_Car_Body*",
+    "IW_Taxi_Body",
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal",
+    "IW_Bus_Livery"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.6,
+     "_MirrorPower": 4,
+     "_LampStreak": 1,
+     "_Dirt": 0.75,
+     "_DirtHeight": 0.6
+    },
+    "smoothness": 0.82
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Headlamp",
+    "IW_Car_TailLamp"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.8,
+     "_MirrorPower": 4,
+     "_Dirt": 0.3
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_GlassLOD"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 3.5
+    },
+    "smoothness": 0.94
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Wheel"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.25,
+     "_MirrorEdge": 0.6,
+     "_Metal": 1,
+     "_Dirt": 0.6,
+     "_DirtHeight": 0.7
+    },
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Prop_Chrome",
+    "IW_Taxi_Metal",
+    "IW_Fill_Stainless"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.6,
+     "_MirrorEdge": 0.9,
+     "_Metal": 1
+    },
+    "smoothness": 0.85,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Prop_Mirror",
+    "IW_Bus_Mirror"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.9,
+     "_MirrorEdge": 0.95,
+     "_Metal": 1
+    },
+    "smoothness": 0.96,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_Head"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.2,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 2.5,
+     "_Metal": 1
+    },
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Bike_Frame*",
+    "IW_Fill_ScooterBlue",
+    "IW_Fill_ScooterGrey",
+    "IW_Fill_ScooterRed",
+    "IW_Fill_ScooterWhite"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.5,
+     "_Dirt": 0.3
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Glass",
+    "IW_Car_GlassPrivacy",
+    "IW_Bus_Glass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Clear Glass",
+    "props": {
+     "_MirrorFront": 0.11,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 3.5
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Fill_BoothGlass",
+    "IW_Fill_Polycarb",
+    "IW_Vend_Glass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Clear Glass",
+    "props": {
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.8,
+     "_MirrorPower": 4
+    }
+   }
+  }
+ ]
+}
