@@ -332,61 +332,13 @@ def tree_grate(mb):
     NL.add_poly(mb, [(-i, -i, 0.006), (i, -i, 0.006), (i, i, 0.006), (-i, i, 0.006)], "IW_Nature_Soil", ln=(0, 0, 1))
 
 
-STREET_LEAF_QUAD = {0: 0, 1: 2, 2: 1}     # variant -> Nature_StreetLeafAtlas quadrant (zelkova q0, dogwood q2, crape myrtle q1)
-
-
-def _street_leaves(mb, f0, quad):
-    """U2 round 2 (review nature S1): faces from f0 on that use the U1 leaf atlas / foliage core move to the street-tree leaf atlas
-    (same QUAD layout: broadleaf cell q0 -> quadrant `quad`) and the lighter core. U1 trees are untouched."""
-    du = (quad % 2) * 0.5
-    dv = -0.5 if quad >= 2 else 0.0
-    for i in range(f0, len(mb.faces)):
-        if mb.mats[i] == "IW_Tree_LeafAtlas":
-            mb.mats[i] = "IW_Tree_StreetLeafAtlas"
-            mb.uvs[i] = [(u + du, v + dv) for (u, v) in mb.uvs[i]]
-            n = mb.lnor[i]
-            if n is not None:      # normals tilted toward the sky: the crown underside (seen from the pavement) is sky-lit, not black
-                def up(x):
-                    w = Vector(x) + Vector((0.0, 0.0, 0.7))
-                    return tuple(w.normalized()) if w.length > 1e-6 else tuple(x)
-                mb.lnor[i] = up(n) if isinstance(n[0], (int, float)) else [up(x) for x in n]
-        elif mb.mats[i] == "IW_Tree_FoliageCore":
-            mb.mats[i] = "IW_Tree_StreetFoliageCore"
-
-
 def street_tree(mb, rng, variant, q=1.0):
-    """Plaza / pavement tree in a tree grate. Variant 0: young zelkova (ケヤキ) 7.5 m, vase crown r 3.2 m, trunk 0.26 m;
-    variant 1: dogwood (ハナミズキ) 4.6 m, low round crown r 2.1 m, trunk 0.18 m; variant 2 (U2 round 2): crape myrtle (サルスベリ)
-    in pink bloom, 4.2 m, round crown r 2.0 m, trunk 0.14 m. LOD0 = the U1 broadleaf generator (branch skeleton + leaf clumps);
-    LOD1 (q < 1) = trunk, scaffolds and 16 larger clumps without twigs. Leaves: Nature_StreetLeafAtlas (luma 0.31-0.36)."""
-    O = (0.0, 0.0, 0.0)
-    H, R, style, rt = {0: (7.5, 3.2, "zelkova", 0.13), 1: (4.6, 2.1, "round", 0.09), 2: (4.2, 2.0, "round", 0.07)}[variant]
+    """Plaza / pavement tree in a tree grate (graphics loop GR-5: grown trees of nature_trees.py, five species that can be told apart by their
+    outline): 0 zelkova (ケヤキ) 7.2 m, 1 dogwood (ハナミズキ) 4.7 m, 2 crape myrtle (サルスベリ) in pink bloom 4.3 m, 3 young ginkgo (イチョウ) 7.4 m,
+    4 cherry (ソメイヨシノ) 5.6 m."""
+    import nature_trees as NT
     tree_grate(mb)
-    f0 = len(mb.faces)
-    if q >= 1:
-        NL.tree_broadleaf(mb, rng, O, H, R, style, detail=1.0, trunk_r=rt)
-        _street_leaves(mb, f0, STREET_LEAF_QUAD[variant])
-        return
-    # LOD1
-    b = Vector(O)
-    fork, cz, rz = (0.27 * H, 0.63 * H, 0.38 * H) if style == "zelkova" else (0.24 * H, 0.58 * H, 0.42 * H)
-    top = b + Vector((0, 0, fork))
-    NL.tube(mb, [b + Vector((0, 0, -0.15)), b + Vector((0, 0, 0.25)), top], [rt * 1.5, rt * 1.1, rt * 0.85], 6, "IW_Tree_Bark")
-    c = b + Vector((0, 0, cz))
-    crown_r = Vector((R, R * 0.94, rz))
-    limbs = []
-    nsc = 5
-    for i in range(nsc):
-        az = 2 * math.pi * i / nsc + rng.uniform(-0.25, 0.25)
-        el = 1.05 if style == "zelkova" else 0.75
-        dirv = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
-        end = top + dirv * R * 0.8
-        limbs.append(NL.branch(mb, rng, top, end, rt * 0.6, rt * 0.2, sides=4, segs=3, bend=0.08))
-    rc = R * 0.3
-    cl = NL._sample_clumps(rng, 16, c, R, R * 0.94, rz, rc, zmin=-0.45, vase=0.3 if style == "zelkova" else 0.0, spacing=1.0)
-    for p, rk in cl:
-        NL.leaf_clump(mb, rng, p, rk, 7, rk * 1.6, NL.QUAD[NL.LEAF_BROAD], c, crown_r, flat=0.8, core=0.5)
-    _street_leaves(mb, f0, STREET_LEAF_QUAD[variant])
+    NT.street_tree(mb, rng, variant, q)
 
 
 # ---------------------------------------------------------------- ivy on a wall
