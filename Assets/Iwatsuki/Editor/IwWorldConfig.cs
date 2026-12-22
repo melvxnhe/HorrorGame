@@ -83,7 +83,7 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public const float SkyDuskExposure = 0.80f, SkyNightExposure = 0.6f, SkyDayExposure = 0.55f;   // FR-231
+        public const float SkyDuskExposure = 0.80f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
         public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
@@ -183,8 +183,8 @@ namespace Iwatsuki.EditorTools
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
-            reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.92f, laneLampScale = 0.95f, securityLampScale = 1f, lanternLampScale = 1f, portLampScale = 0.6f, lampFillScale = 0.55f,
+            reflectionIntensity = 0.0f, indirectIntensity = 0.2f,                               // G1: 0.1 -> 0.2, the fronts between the lamps were pure black (st_shop_doll 3 of 255)
+            poleLampScale = 0.80f, laneLampScale = 0.82f, securityLampScale = 0.9f, lanternLampScale = 0.9f, portLampScale = 0.55f, lampFillScale = 0.55f,
             shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.55f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };

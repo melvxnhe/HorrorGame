@@ -215,7 +215,7 @@ namespace Iwatsuki.EditorTools
             {
                 var go = new GameObject("Contact_" + kv.Key); go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = store.Add(kv.Value.Make(go.name));
-                FxOnGround(go.AddComponent<MeshRenderer>(), mat);
+                FxOnGround(go.AddComponent<MeshRenderer>(), mat); EndAt(go, ContactEndMetres);
                 tris += kv.Value.tri.Count / 3; biggest = Mathf.Max(biggest, kv.Value.tri.Count / 3);
             }
             store.Save();

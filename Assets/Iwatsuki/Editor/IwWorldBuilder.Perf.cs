@@ -55,8 +55,26 @@ namespace Iwatsuki.EditorTools
                 var now = (old | StaticEditorFlags.OccludeeStatic) & ~StaticEditorFlags.OccluderStatic;
                 if (IsOccluder(chunk, r)) now |= StaticEditorFlags.OccluderStatic;
                 if (now != old) { GameObjectUtility.SetStaticEditorFlags(r.gameObject, now); Record(r.gameObject); changed = true; }
+                if (EndsNear.Any(p => r.name.StartsWith(p, StringComparison.Ordinal))) changed |= EndAt(r.gameObject, EndsNearMetres);
             }
             return changed;
+        }
+
+        /// <summary>Cells of thin pieces on the ground (edges, strips, contact shadows): beyond this distance from the middle of a cell they are less than
+        /// a third of a pixel deep, or faded out (IwContactShadow.shader). One LODGroup with one level ends them there (FR-234).</summary>
+        const float EndsNearMetres = 110f, ContactEndMetres = 95f;
+        static readonly string[] EndsNear = { "Streets_Edges", "Streets_Ground_Lots_strip" };
+
+        static bool EndAt(GameObject go, float metres)
+        {
+            var g = go.GetComponent<LODGroup>(); bool fresh = g == null;
+            if (fresh) g = go.AddComponent<LODGroup>();
+            var r = new Renderer[] { go.GetComponent<MeshRenderer>() };
+            if (fresh) { g.SetLODs(new[] { new LOD(0.5f, r) }); g.RecalculateBounds(); }
+            var s = go.transform.lossyScale;
+            float h = Mathf.Clamp(g.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)) / (2f * metres * Mathf.Tan(30f * Mathf.Deg2Rad)), 0.001f, 0.99f);       // at the walking FOV of 60
+            if (!fresh && Mathf.Abs(g.GetLODs()[0].screenRelativeTransitionHeight - h) < 0.001f) return false;
+            g.SetLODs(new[] { new LOD(h, r) }); Record(g); return true;
         }
 
         /// <summary>Chunks and kit models are FBX instances: a changed value has to become an override of the instance, or the save drops it.</summary>
