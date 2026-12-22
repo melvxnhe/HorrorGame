@@ -366,7 +366,7 @@ namespace Game.EditorTools
             var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
             // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
             var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
-            int found = 0, scaled = 0, stripped = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
+            int found = 0, scaled = 0, stripped = 0, small = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
             var expected = J.O(doc, "chunkObjects");
             var missingObjs = new List<string>();
             bool intWalls = false;
@@ -389,6 +389,7 @@ namespace Game.EditorTools
                     {
                         var mc = r.GetComponent<MeshCollider>();
                         if (mc != null) { UnityEngine.Object.DestroyImmediate(mc); stripped++; }
+                        if (CafeSmallDistance(r)) small++;
                     }
                     string pageName = want.Count == 1 && !want.Contains(on) ? want[0] : on;      // a single-object FBX may carry the chunk's name
                     float side = CafePage(r, pages, pageName);
@@ -414,8 +415,25 @@ namespace Game.EditorTools
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
-                  " Small_* colliders removed, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
+                  " Small_* colliders removed, " + small + " Small_* objects end at " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+        }
+
+        /// <summary>Metres (at a field of view of 60) from the middle of a Small_* object up to which it is drawn: cups, plates and jars are two or
+        /// three pixels then, behind the shop window. So the detail of the room costs the street nothing (critic r1: street views must not grow).</summary>
+        const float CafeSmallDraw = 30f;
+
+        /// <summary>One-level LODGroup that ends a Small_* object at CafeSmallDraw. True when it is in place.</summary>
+        static bool CafeSmallDistance(Renderer r)
+        {
+            var g = r.GetComponent<LODGroup>();
+            if (g == null) g = r.gameObject.AddComponent<LODGroup>();
+            g.fadeMode = LODFadeMode.None;
+            g.SetLODs(new[] { new LOD(0.01f, new[] { r }) });
+            g.RecalculateBounds();
+            float height = g.size / (2f * CafeSmallDraw * Mathf.Tan(30f * Mathf.Deg2Rad));       // share of the picture height at that distance
+            g.SetLODs(new[] { new LOD(Mathf.Clamp(height, 0.005f, 0.95f), new[] { r }) });
+            return g.size > 0f;
         }
 
         /// <summary>Gives a renderer the lightmap page that cafe_build.py laid out for it (cafe.json "lightmap": side in texels, surface, uv surface);
