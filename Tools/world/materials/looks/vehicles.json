@@ -72,7 +72,23 @@
   },
   {
    "match": [
-    "IW_Prop_Chrome",
+    "IW_Prop_Chrome"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.32,
+     "_MirrorEdge": 0.6,
+     "_Metal": 1
+    },
+    "smoothness": 0.85,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
     "IW_Taxi_Metal",
     "IW_Fill_Stainless"
    ],
