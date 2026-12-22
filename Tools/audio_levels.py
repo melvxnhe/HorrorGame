@@ -4,7 +4,7 @@
     PY=/home/user/ftf_audio_work/venv/bin/python
     $PY Tools/audio_levels.py                          the table, the scenes, the crossing and the import settings; exit 1 on a FAIL
     $PY Tools/audio_levels.py --set RailSounds.gate_low=0.22,IwTrainSystem.rollGain=0.6      try other gains (nothing is written)
-    $PY Tools/audio_levels.py --selftest               a gate alarm at full gain and a train at full gain must FAIL
+    $PY Tools/audio_levels.py --selftest               a gate alarm at full gain, a train at full gain, a new clip without a row ... must FAIL
 
 A check of single files cannot see what the player hears: the gate alarm was louder than the big sting although its file was fine.
 Tools/audio_levels.json says for each sound which clip plays, where its gain stands in the code, how near the player is, and the range
@@ -18,8 +18,10 @@ the clip and prints the level next to the beds.
             store what the code says; if not, the scene has to be patched or assembled again.
   crossing  a six-car train passes the level crossing next to the player: roll, motor, clatter, bell and the evening bed, 12 phases,
             train on one side and in front. True peak and loudest moment have a limit; there is no limiter in the game (audio rule 8).
+  listed    every clip under Assets/ has a row (or a part in the crossing), or lies in one of the few folders of "elsewhere", which another
+            check measures. Their number of clips stands in the table, so a new clip is reported there too.
   imports   no sound under Assets/ is imported with preload off: PlayOneShot of a clip that is not loaded comes late or not at all.
-Needs numpy, scipy, soundfile and docs/fears-to-fathom-audio/tools/audiometrics.py (or its folder in PYTHONPATH). Under 10 s.
+Needs numpy, scipy, soundfile and docs/fears-to-fathom-audio/tools/audiometrics.py (or its folder in PYTHONPATH). Under 10 s, the selftest 15 s.
 """
 import argparse
 import json
@@ -37,6 +39,7 @@ import audiometrics as am  # noqa: E402
 TABLE = "Tools/audio_levels.json"
 FS = 48000
 REF = {"E": -31.1, "N": -39.6}
+SOUND = (".wav", ".ogg", ".mp3", ".aif", ".aiff", ".flac")
 NUM = r"(-?\d+(?:\.\d+)?)f?\b"
 
 
@@ -221,6 +224,27 @@ def check_crossing(repo, table):
     return out, fields
 
 
+def sound_files():
+    out = []
+    for root, _, files in os.walk(os.path.join(REPO, "Assets")):
+        out += [os.path.relpath(os.path.join(root, f), REPO).replace(os.sep, "/") for f in files if f.lower().endswith(SOUND)]
+    return sorted(out)
+
+
+def check_listed(table, clips):
+    c, other = table["crossing"], table["elsewhere"]
+    rows = {s["clip"] for s in table["sounds"]} | {c["bed"], c["bell"]["clip"], *c["clips"].values()}
+    out = []
+    for e in other:
+        n = sum(1 for p in clips if p.startswith(e["folder"]))
+        if n != e["count"]:
+            out.append((False, f"listed: {n} clips in {e['folder']}, {TABLE} knows {e['count']}: measure the new one there ({e['why']}), then set the count"))
+    bare = [p for p in clips if p not in rows and not p.startswith(tuple(e["folder"] for e in other))]
+    out += [(False, f"listed: {p} has no row in {TABLE}: nobody knows how loud it plays") for p in bare]
+    out.append((not out and len(clips) > 0, f"listed: {len(clips)} clips, {len(bare)} without a row, {sum(e['count'] for e in other)} measured elsewhere"))
+    return out
+
+
 def check_imports():
     bad, n = [], 0
     for root, _, files in os.walk(os.path.join(REPO, "Assets")):
@@ -240,18 +264,25 @@ def run(override=None, scenes=True):
     cr, f2 = check_crossing(repo, table)
     res += cr
     if scenes:
-        res += check_scenes(repo, {**fields, **f2}, table) + check_imports()
+        res += check_scenes(repo, {**fields, **f2}, table) + check_listed(table, sound_files()) + check_imports()
     res += [(False, f"--set {k}: no such gain in {TABLE}") for k in repo.over if k not in repo.used]
     return res
 
 
 def selftest():
-    """The three faults this script was written for, put back on purpose (scenes and imports are not needed for that)."""
+    """The faults this script was written for, put back on purpose (scenes and imports are not needed for that)."""
     ok = True
     for name, start, over in (("a gate alarm at full gain", "gate_low", {"RailSounds.gate_low": 1.0}),
                               ("a train at full gain", "crossing at 22.2", {"IwTrainSystem.rollGain": 1.0, "IwTrainSystem.motorGain": 0.6, "IwTrainSystem.clackGain": 1.0}),
-                              ("bus doors at full gain", "bus_door_chime", {"IwBusSystem.chimeGain": 1.0, "IwBusSystem.fxGain": 1.0})):
+                              ("bus doors at full gain", "bus_door_chime", {"IwBusSystem.chimeGain": 1.0, "IwBusSystem.fxGain": 1.0}),
+                              ("the train's brakes at the old gain", "brake_squeal", {"PlatformTrain.brake_squeal": 0.6}),
+                              ("the departure melody at the old gain", "depart_melody", {"PlatformTrain.depart_melody": 0.8})):
         hit = any(not good and line.startswith(start) for good, line in run(over, scenes=False))
+        ok &= hit
+        print(f"selftest: {'PASS' if hit else 'FAIL'}: {name} is reported")
+    table, clips = json.loads(Repo().text(TABLE)), sound_files()
+    for name, more in (("a new clip without a row", "Assets/Game/Audio/New/bell.wav"), ("a new clip in a folder measured elsewhere", table["elsewhere"][0]["folder"] + "UI/New.ogg")):
+        hit = all(good for good, _ in check_listed(table, clips)) and any(not good for good, _ in check_listed(table, sorted(clips + [more])))
         ok &= hit
         print(f"selftest: {'PASS' if hit else 'FAIL'}: {name} is reported")
     return ok

@@ -204,7 +204,7 @@ namespace Game
             {
                 if (Crossed(s.arr)) RailHooks.RaiseTrainArrived(St != null ? St.stationId : "", track, s.run);
                 if (Crossed(openAt)) { DoorSound("door_open"); DoorSound("door_chime"); }
-                if (Crossed(melodyAt) && s.dep - s.arr > melodyBefore + 4f) SpeakerSound("depart_melody", 0.8f);
+                if (Crossed(melodyAt) && s.dep - s.arr > melodyBefore + 4f) SpeakerSound("depart_melody", 0.6f);
                 if (Crossed(closeAt))
                 {
                     if (!reopened && PlayerInDoorway()) { reopened = true; AddDelay(4.0); te = Te; }
@@ -219,7 +219,7 @@ namespace Game
                     RailHooks.RaiseTrainDeparted(St != null ? St.stationId : "", track, s.run);
                     var h = Departing; if (h != null) h(this);
                 }
-                if (prevTe < s.arr - 2.0 && te >= s.arr - 2.0 && v > 0.5f) TrainSound("brake_squeal", 0.6f);
+                if (prevTe < s.arr - 2.0 && te >= s.arr - 2.0 && v > 0.5f) TrainSound("brake_squeal", 0.4f);
             }
             float want = te >= openAt && te < closeAt ? 1f : 0f;
             if (jump) door = want; else door = Mathf.MoveTowards(door, want, dt / Mathf.Max(0.1f, doorSeconds));
@@ -368,7 +368,7 @@ namespace Game
                 nextAnnounce++;
                 if (AnnounceMissed(s.arr, approachBefore, now)) return;       // came too late (e.g. after a pause)
                 LastAnnouncedRun = s.run;
-                SpeakerSound("approach_chime", 0.8f);
+                SpeakerSound("approach_chime", 0.6f);
                 if (PlayerOnPlatforms())
                 {
                     string ja = "まもなく、" + track + "番線に、" + RailNames.TypeAnnounceJa(s.type) + "、" + RailNames.DestJa(s.dest) + "行きが参ります。危ないですから黄色い線の内側までお下がりください。";
