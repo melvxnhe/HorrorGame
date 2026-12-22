@@ -77122,7 +77122,8 @@
    "variant": 3,
    "label": "I",
    "u2": true,
-   "front_of": "b_origin_cream3"
+   "front_of": "b_origin_cream3",
+   "text": "営業中"
   },
   {
    "id": "pr_crates_001",
@@ -77178,7 +77179,8 @@
    "variant": 0,
    "label": "I",
    "u2": true,
-   "front_of": "b_p2_clinic"
+   "front_of": "b_p2_clinic",
+   "text": "健康診断"
   },
   {
    "id": "pr_nobori_004",
@@ -77250,7 +77252,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_builder_office"
+   "front_of": "b_builder_office",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_001",
@@ -77292,7 +77295,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "氷",
    "u2": true,
    "front_of": "b_pref2_dollshop"
   },
@@ -77335,7 +77338,7 @@
    "facing": 325.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_pref2_dollshop2"
   },
@@ -77436,7 +77439,7 @@
    "facing": 145.0,
    "variant": 0,
    "label": "I",
-   "text": "氷",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_pref2_dollshop3"
   },
@@ -77466,7 +77469,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "氷",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_pref2_dollshop3"
   },
@@ -77537,7 +77540,7 @@
    "facing": 145.0,
    "variant": 3,
    "label": "I",
-   "text": "氷",
+   "text": "水ようかん",
    "u2": true,
    "front_of": "b_pref2_yellowsign"
   },
@@ -77552,7 +77555,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_pref2_yellowsign"
   },
@@ -77638,7 +77641,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_pref2_motoshop"
+   "front_of": "b_pref2_motoshop",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_002",
@@ -77694,7 +77698,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122n_05"
+   "front_of": "b_r122n_05",
+   "text": "大売出し"
   },
   {
    "id": "pr_nobori_011",
@@ -77707,7 +77712,7 @@
    "facing": 191.23,
    "variant": 3,
    "label": "I",
-   "text": "氷",
+   "text": "入居者募集",
    "u2": true,
    "front_of": "b_r122n_06"
   },
@@ -77781,7 +77786,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122n_08"
+   "front_of": "b_r122n_08",
+   "text": "営業中"
   },
   {
    "id": "pr_crates_007",
@@ -77991,7 +77997,7 @@
    "facing": 145.0,
    "variant": 0,
    "label": "I",
-   "text": "大売出し",
+   "text": "氷",
    "u2": true,
    "front_of": "b_p2nw_02"
   },
@@ -78134,7 +78140,7 @@
    "facing": 145.0,
    "variant": 1,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_p2nw_11"
   },
@@ -78149,7 +78155,7 @@
    "facing": 145.0,
    "variant": 3,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_p2nw_11"
   },
@@ -78291,7 +78297,7 @@
    "facing": 325.0,
    "variant": 1,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_p2se_08"
   },
@@ -78306,7 +78312,7 @@
    "facing": 325.0,
    "variant": 0,
    "label": "I",
-   "text": "氷",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_p2se_08"
   },
@@ -78605,7 +78611,8 @@
    "variant": 1,
    "label": "I",
    "u2": true,
-   "front_of": "b_mlnw_02"
+   "front_of": "b_mlnw_02",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_023",

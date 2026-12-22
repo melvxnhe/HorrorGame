@@ -1582,6 +1582,82 @@
    1.0
   ]
  },
+ "IW_Fill_Nobori_4": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Fill_Nobori_4/Streets_Fill_Nobori_4_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Fill_Nobori_5": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Fill_Nobori_5/Streets_Fill_Nobori_5_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Fill_Nobori_6": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Fill_Nobori_6/Streets_Fill_Nobori_6_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Fill_Nobori_7": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Fill_Nobori_7/Streets_Fill_Nobori_7_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.15,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Fill_Phone": {
   "albedo": null,
   "color": [

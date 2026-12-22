@@ -1434,6 +1434,35 @@ def fr_signs():
     p["facing"] = norm_b(p["facing"] + 180.0)
 
 
+# FIX4: what the banners (nobori) say, by the shop behind them. fill_u2 draws the words at random: cold noodles and shaved ice stood in front of
+# doll shops, the estate agent and the barber. Only words change here: no banner moves, no random number is drawn.
+BANNERS = {
+    "pr_nobori_002": "営業中",        # スナック夕霧
+    "pr_nobori_003": "健康診断",      # 芦田内科
+    "pr_nobori_006": "営業中",        # 楠田工務店
+    "pr_nobori_b_001": "氷",          # よたか珈琲店
+    "pr_nobori_b_002": "雛人形",      # 人形の翠華
+    "pr_nobori_b_005": "雛人形", "pr_nobori_b_006": "営業中",        # 人形のひなた堂
+    "pr_nobori_b_007": "水ようかん", "pr_nobori_b_008": "営業中",    # 菓子処 黄梅堂
+    "pr_nobori_009": "営業中",        # 野辺モータース
+    "pr_nobori_010": "大売出し",      # 手芸の小鳩
+    "pr_nobori_011": "入居者募集",    # ひいらぎ不動産
+    "pr_nobori_014": "営業中",        # 久禮田印房
+    "pr_nobori_016": "氷",            # 麺処 かねこ (its two other banners say 冷やし中華)
+    "pr_nobori_b_010": "雛人形", "pr_nobori_b_011": "営業中",        # 人形工房 千萩
+    "pr_nobori_021": "雛人形", "pr_nobori_b_012": "営業中",          # 雛人形 久寿堂
+    "pr_nobori_022": "営業中",        # 理容ウドノ
+}
+
+
+def fr_banners(props):
+    byid = {p_["id"]: p_ for p_ in props}
+    for pid_, text in BANNERS.items():
+        assert byid[pid_]["kit"].startswith("Prop_Nobori"), pid_
+        byid[pid_]["text"] = text
+    print("FR banners: %d of %d have the words of their shop" % (len(BANNERS), sum(p_["kit"].startswith("Prop_Nobori") for p_ in props)))
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # Graphics loop, package V2 (light): the lamps of the lanes hang lower, five small security lamps, a light at the home bike spot and at the
 # scooter ports. Runs last, draws no random number and moves nothing else.
@@ -1827,6 +1856,7 @@ def main():
     u2stats = fill_u2.run(sys.modules[__name__])
     fr_names()
     fr_signs()
+    fr_banners(PROPS)
     v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
@@ -1915,5 +1945,15 @@ def write_names():
         f.write("\n".join(lines) + "\n")
 
 
+def banners_only():
+    """--banners: writes the words of BANNERS into the committed layout (the café step has changed it since; a full run would undo that)."""
+    with open(OUT_JSON, encoding="utf-8") as f:
+        layout = json.load(f)
+    fr_banners(layout["props"])
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=1)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(banners_only() if "--banners" in sys.argv else main())

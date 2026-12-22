@@ -99,9 +99,9 @@ reg("IW_Fill_Phone", (0.42, 0.6, 0.5), smooth=0.55)
 reg("IW_Fill_Smoking", W1, TX("Smoking"), smooth=0.4, pv=(0.8, 0.85, 0.9))
 reg("IW_Fill_Ash", (0.25, 0.24, 0.23), smooth=0.1)
 reg("IW_Fill_Clock", W1, TX("Clock"), smooth=0.7, pv=(0.92, 0.92, 0.9))
-for _i in range(4):
-    reg("IW_Fill_Nobori_%d" % _i, W1, TX("Nobori_%d" % _i), smooth=0.15, pv=[(0.8, 0.2, 0.2), (0.9, 0.9, 0.9), (0.95, 0.85, 0.3),
-                                                                             (0.8, 0.2, 0.2)][_i])
+for _i in range(8):
+    reg("IW_Fill_Nobori_%d" % _i, W1, TX("Nobori_%d" % _i), smooth=0.15, pv=[(0.8, 0.2, 0.2), (0.9, 0.9, 0.9), (0.95, 0.85, 0.3), (0.8, 0.2, 0.2),
+                                                                             (0.44, 0.11, 0.29), (0.88, 0.94, 0.92), (0.1, 0.46, 0.32), (0.95, 0.97, 0.96)][_i])
 reg("IW_Fill_NoboriBase", (0.66, 0.66, 0.64), smooth=0.4)
 reg("IW_Fill_ABoard", W1, TX("ABoard"), smooth=0.35, pv=(0.85, 0.8, 0.75))
 reg("IW_Fill_BoardWhite", (0.88, 0.88, 0.85), smooth=0.35)
@@ -1395,9 +1395,10 @@ COLOUR_SWAPS = {
     "Prop_UtilityBox": ("IW_Fill_UtilityBox", {"green": "IW_Fill_UtilityBox", "beige": "IW_Fill_UtilityBeige"}),
     "Prop_WaterBarrel": ("IW_Fill_BarrelBlue", {"blue": "IW_Fill_BarrelBlue", "green": "IW_Fill_BarrelGreen"}),
 }
+NOBORI = {"営業中": 0, "氷": 1, "冷やし中華": 2, "大売出し": 3, "雛人形": 4, "水ようかん": 5, "入居者募集": 6, "健康診断": 7}       # the four first ones also by variant
 TEXT_SWAPS = {
-    "Prop_Nobori": ("IW_Fill_Nobori_0", {"営業中": 0, "氷": 1, "冷やし中華": 2, "大売出し": 3}, "IW_Fill_Nobori_%d"),
-    "Prop_Nobori_B": ("IW_Fill_Nobori_1", {"営業中": 0, "氷": 1, "冷やし中華": 2, "大売出し": 3}, "IW_Fill_Nobori_%d"),
+    "Prop_Nobori": ("IW_Fill_Nobori_0", NOBORI, "IW_Fill_Nobori_%d"),
+    "Prop_Nobori_B": ("IW_Fill_Nobori_1", NOBORI, "IW_Fill_Nobori_%d"),
     "Prop_SaleSign": ("IW_Fill_SaleSign_0", {"売地": 0, "管理地": 1}, "IW_Fill_SaleSign_%d"),
 }
 
@@ -1424,7 +1425,7 @@ def plan_instance(p):
         if t in opts:
             rep = fmt % opts[t]
         elif t is None and "variant" in p:
-            rep = fmt % (int(p["variant"]) % len(set(opts.values())))
+            rep = fmt % (int(p["variant"]) % (4 if opts is NOBORI else len(set(opts.values()))))
         else:
             rep = slot
         if rep != slot:
