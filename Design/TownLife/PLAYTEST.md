@@ -9,7 +9,7 @@ To set up:
 
 1. Extract both Dev parts into one folder.
 2. Start `Iwatsuki.exe`.
-3. Choose New Game. The game starts at 18:40 on Fri 15 Aug.
+3. Choose New Game. The game starts at 17:58 on Fri 15 Aug.
 
 The dev console opens with the key left of 1 (^ on a German keyboard) or with F1. Commands used below:
 
@@ -20,7 +20,7 @@ The dev console opens with the key left of 1 (^ on a German keyboard) or with F1
 
 Tell me what felt off. One line per item is enough (HUMAN_TODO H31).
 
-## 1. Phone in hand on Route 122 (18:40)
+## 1. Phone in hand on Route 122 (17:58)
 
 1. Walk down Route 122 towards the P1 signal.
 2. Tap **Tab**: the phone comes up in your hand, low right, and you keep walking at 1.5 m/s.
@@ -69,8 +69,9 @@ Questions:
 
 ## 4. Night
 
-1. Type `clock 19:30`, or load the night scene from the menu.
-2. Walk the same route.
+1. Type `clock 19:30`. The town takes its night light at the next load, not at once.
+2. Cause a load: walk into the station and back to the town, or pause, choose Return to title (the game saves) and then Continue.
+3. Walk the same route.
 
 Check:
 

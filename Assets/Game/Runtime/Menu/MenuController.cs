@@ -612,7 +612,7 @@ namespace Game
             if (n != null)
             {
                 Bind(n, "continue", () => cardAdvance = true, () => Time.unscaledTime - noticeOpenedAt >= cardMinimum); n.onOpened = () => noticeOpenedAt = Time.unscaledTime;
-                if (n.fitBody != null) n.fitBody.text = MenuTexts.NoticeBody;
+                if (n.fitBody != null) n.fitBody.text = n.Find("reduceScreenEffects") != null ? MenuTexts.NoticeCard : MenuTexts.NoticeBody;      // a scene from before R2P-9 has no such row
             }
             var b = Page("fl_brightness");
             if (b != null) { Bind(b, "continue", () => { if (firstLaunchActive) cardAdvance = true; else Pop(); }); b.onCancel = () => { if (!firstLaunchActive) Pop(); }; }

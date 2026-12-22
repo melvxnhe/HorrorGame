@@ -362,8 +362,18 @@ namespace Game.EditorTools
             Check("FR 14-1 credits: Up and the wheel scroll too", up < max && p.ScrollY >= max - 0.5f, up + " / " + p.ScrollY);
             mc.ClearStack(); Do(mc, "BindAll");
             mc.Push(mc.Page("notices"));
-            Check("FR 02-9 notices: the current text", mc.Page("notices").Find("body").label.text == MenuTexts.NoticeBody && mc.Page("fl_notice").fitBody.text == MenuTexts.NoticeBody && !MenuTexts.NoticeBody.Contains("one sequence"), "");
+            Check("FR 02-9 notices: the current text", mc.Page("notices").Find("body").label.text == MenuTexts.NoticeBody && mc.Page("fl_notice").fitBody.text == MenuTexts.NoticeCard && !MenuTexts.NoticeBody.Contains("one sequence"), "");
             mc.ClearStack();
+            // the first card: the option against the flicker can be switched there, at once and before "Continue" (R2P-9)
+            bool was = GameSettings.Current.reduceScreenEffects; GameSettings.Current.reduceScreenEffects = false;
+            var card = mc.Page("fl_notice"); mc.Push(card);
+            var row = card.Find("reduceScreenEffects"); var go = card.Find("continue");
+            bool first = row != null && row.gameObject.activeSelf && row.Focusable && card.Focused == row && !go.gameObject.activeSelf;
+            card.Step(1); bool on = GameSettings.Current.reduceScreenEffects;
+            Put(mc, "noticeOpenedAt", -1000f); Do(mc, "TickNotice");
+            Check("R2P-9 first card: 'Reduce screen effects' works before Continue is there, then Continue has the focus", first && on && go.gameObject.activeSelf && card.Focused == go && row.gameObject.activeSelf && GameSettings.Current.reduceScreenEffects,
+                  "row " + (row != null) + ", first " + first + ", on " + on + ", focus " + (card.Focused != null ? card.Focused.id : "none"));
+            GameSettings.Current.reduceScreenEffects = was; mc.ClearStack();
         }
 
         static void FocusAndWheel(MenuController mc)

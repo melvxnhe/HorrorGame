@@ -50,6 +50,13 @@ namespace Game
                 if (!got || !Menu.FirstLaunchActive) break;
                 string card = PageNow; cards += (cards == "" ? "" : ", ") + card;
                 yield return UntilReal("the button of card " + card, () => { var c = Menu.Top.Find(card == "fl_mic" ? "keepoff" : "continue"); return c != null && c.Focusable; }, 10f);
+                if (card == "fl_notice")                                                      // the option against the flicker is on the first card (R2P-9)
+                {
+                    bool was = GameSettings.Current.reduceScreenEffects;
+                    yield return PressRow("reduceScreenEffects"); bool changed = got && GameSettings.Current.reduceScreenEffects != was;
+                    if (changed) yield return Press(Kb.Enter);
+                    Check("the first card switches the screen effects, and back", changed && GameSettings.Current.reduceScreenEffects == was);
+                }
                 yield return PressRow(card == "fl_mic" ? "keepoff" : "continue");
                 if (!got) yield break;
                 yield return UntilReal("card " + card + " to go", () => PageNow != card || !Menu.FirstLaunchActive, 6f);

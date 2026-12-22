@@ -251,6 +251,14 @@ namespace Game.EditorTools
             Check("items.json loads", n >= 5, n + " items");
             foreach (var id in new[] { "apron", "back_door_key", "order_slip", "staff_notice", "receipt" })
                 Check("item '" + id + "' defined", ItemDatabase.Has(id), ItemDatabase.NameOf(id));
+            // papers with a time on them lie only where that time can have passed: slip 20:12, receipt 20:47 (R2P-6; the assembler reads this list)
+            string cafe = File.ReadAllText(GameAssembler.CafeContentPath);
+            foreach (var id in new[] { "cafe_order_slip", "cafe_receipt" })
+            {
+                int at = cafe.IndexOf("\"id\": \"" + id + "\"", StringComparison.Ordinal), from = at < 0 ? -1 : cafe.IndexOf("\"scenes\"", at, StringComparison.Ordinal), to = from < 0 ? -1 : cafe.IndexOf(']', from);
+                string scenes = to < 0 ? "" : cafe.Substring(from, to - from);
+                Check("café: '" + id + "' lies in the night scene only (R2P-6)", scenes.Contains("\"night\"") && !scenes.Contains("\"evening\"") && !scenes.Contains("\"day\""), scenes.Replace("\n", ""));
+            }
         }
 
         static void TestPlayer(Rig r)
