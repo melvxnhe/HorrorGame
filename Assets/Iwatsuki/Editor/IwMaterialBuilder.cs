@@ -118,6 +118,7 @@ namespace Iwatsuki.EditorTools
             {
                 var own = string.IsNullOrEmpty(s.shader) ? null : Shader.Find(s.shader);
                 if (s.cutout && own != null && !CutsOut(own)) problems.Add("material " + s.name + " is a cut-out, its shader " + s.shader + " is not: the holes of its picture would be drawn (FR-250)");
+                if (own != null) foreach (var k in s.keywords) if (!own.keywordSpace.FindKeyword(k).isValid) problems.Add("material " + s.name + " asks for " + k + ", its shader " + s.shader + " does not know it (FR-255)");
                 warns += Write(s, s.name, !s.nightOnly && s.Emissive, shader);
                 made++;
                 if (!s.nightOnly && (s.nightEmission == 1f || !s.Emissive)) continue;
