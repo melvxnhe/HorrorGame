@@ -8,7 +8,7 @@ Exit code 0 = fine, 1 = grew too much, 2 = not comparable (other scene, quality 
 """
 import argparse, json, statistics, sys
 
-COUNTERS = ["drawCalls", "batches", "setPass", "triangles", "shadowCasters", "rtBytes"]
+COUNTERS = ["drawCalls", "batches", "setPass", "triangles", "shadowCasters", "rtBytes", "visibleRenderers"]
 TIMES = ["frameMs", "gpuMs"]                # depend on the machine: shown, never judged
 
 

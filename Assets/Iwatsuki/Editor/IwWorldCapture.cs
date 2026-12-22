@@ -8,9 +8,10 @@
 //                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
 //   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
 // Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night|Day] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
-//        [-iwOut <dir>] [-iwNoCull]
+//        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion]
 // The pictures are taken with the occlusion data and the small-prop distances of the game (IwDrawDistance). -iwNoCull takes the same set with
-// both off: Tools/unity/picture_diff.py compares the two folders (occlusion must not change one pixel, FR-85).
+// both off, -iwNoOcclusion with the occlusion data alone off: Tools/unity/picture_diff.py compares two folders (occlusion must not change one
+// pixel, FR-85). Every line names the renderers the camera left after culling: with and without the data, that is what it saves.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -65,7 +66,7 @@ namespace Iwatsuki.EditorTools
             if (step < 0.5f) step = 6f;
             string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
             string commit = IwEditorUtil.GitCommit(), outDir = Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
-            bool noCull = Flag("-iwNoCull");
+            bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion");
             int n = 0, bad = 0;
             foreach (var ts in IwWorldConfig.All)
             {
@@ -93,11 +94,12 @@ namespace Iwatsuki.EditorTools
                 PoseTrain(ts, Environment.GetEnvironmentVariable("IW_TRAIN_AT"));     // Living Iwatsuki M4: a train in the picture
                 cam.fieldOfView = Fov;
                 // Camera.Render in the Editor does not run the player's IwDrawDistance hooks
-                cam.useOcclusionCulling = !noCull;
+                cam.useOcclusionCulling = !noOcclusion;
                 if (noCull) IwDrawDistance.SetDistances(0f, 0f); else IwDrawDistance.SetDistances(IwDrawDistance.DefaultShadow, IwDrawDistance.DefaultDraw);
                 IwDrawDistance.Apply(RenderSettings.sun); IwDrawDistance.Apply(cam);
 
                 var shots = Shots(ts, step, Flag("-iwNoWalk"));
+                var renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
                 var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "IwCaptureRT", antiAliasing = 1 };
                 rt.Create();
                 string outRoot = Path.Combine(outDir, ts.sceneName);
@@ -113,12 +115,12 @@ namespace Iwatsuki.EditorTools
                     File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(ts, state, W, H, commit, mean, s));
                     UnityEngine.Object.DestroyImmediate(tex);
                     n++; bool ok = mean > 0.05; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (ok ? "" : " (BLACK)"));
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (ok ? "" : " (BLACK)") + " drawn=" + renderers.Count(r => r != null && r.isVisible));
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
             }
-            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + outDir + (noCull ? " (culling off)" : ""));
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + outDir + (noCull ? " (culling off)" : noOcclusion ? " (occlusion off)" : ""));
             return bad == 0 && n > 0;
         }
 
