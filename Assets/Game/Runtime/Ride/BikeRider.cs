@@ -138,7 +138,8 @@ namespace Game
             Init();
             if (b == null || Active || Pushing) return;
             bike = b; prof = b.Profile;
-            ResetInput(); nextText = null;
+            ResetInput();
+            nextText = null; if (promptT > 0f) { promptT = 0f; if (interactor != null) interactor.SetRidePrompt(null, false); }   // a line of the last ride ("the meter keeps running") is over
             bike.SetRidden(this);
             heading = b.Yaw; v = 0f; steer = 0f; lean = 0f; still = 0f; slopeSin = 0f; joltT = 99f; zoneStop = false; phoneWanted = false; forced = false;
             float bodyYaw = player.Yaw;
