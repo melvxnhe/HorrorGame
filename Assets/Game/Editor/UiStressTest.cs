@@ -921,6 +921,8 @@ namespace Game.EditorTools
             Ph("phone_share_ports", e => { ShareFresh(e, true); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_port", e => { var a = ShareFresh(e, true); a.SelectPort("port_a"); a.ReserveAt("port_a"); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_stranded", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });      // R2G-2
+            Ph("phone_share_stranded_photo", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); a.Refresh(); a.EndRide(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_receipts", e => { var a = ShareFresh(e, true); for (int k = 0; k < 6; k++) { ShareRent(a); ShareReturn(); } a.OpenReceipts(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_inhand_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.InHand, ShareApp.AppId); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>

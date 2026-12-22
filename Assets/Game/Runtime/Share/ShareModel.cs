@@ -281,7 +281,10 @@ namespace Game
         /// <summary>The rental's battery is empty: it cannot be ridden to a port (review R1 #2).</summary>
         public bool Stranded { get { var v = Rental; return v != null && v.battery <= 0f; } }
 
-        /// <summary>Ends a stranded rental where it stands: the operator collects the scooter (offline), receipt to "pickup".</summary>
+        /// <summary>A receipt's toPort when the operator collects the scooter from the street.</summary>
+        public const string Pickup = "pickup";
+
+        /// <summary>Ends a stranded rental where it stands: the operator collects the scooter (offline), receipt to Pickup.</summary>
         public ShareReceipt EndStranded(double now, string clock, bool photo)
         {
             if (!Stranded) return null;
@@ -289,7 +292,7 @@ namespace Game
             float min = Minutes(now);
             var rc = new ShareReceipt
             {
-                number = ++Data.receiptCounter, vehicle = v.id, fromPort = Data.rentalFromPort, toPort = "pickup",
+                number = ++Data.receiptCounter, vehicle = v.id, fromPort = Data.rentalFromPort, toPort = Pickup,
                 startClock = Data.rentalStartClock, endClock = clock ?? "", minutes = min, meters = Data.rentalMeters, yen = Fare(min), photo = photo
             };
             v.port = ""; v.slot = -1; v.offline = true;

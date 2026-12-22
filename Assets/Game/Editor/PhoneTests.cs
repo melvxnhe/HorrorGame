@@ -431,10 +431,25 @@ namespace Game.EditorTools
                 var r = sys.RentFromApp(best != null ? best.id : "");
                 app.Refresh();
                 Check("share app: a rental shows the ride page (minutes, fare, battery)", r == ShareRentResult.Ok && app.Page == ShareAppPage.Ride && app.rideMinutes.text == "0 min"
-                    && app.rideFare.text.StartsWith("¥" + content.fareYen) && app.rideBattery.text.StartsWith("Battery "), r + " " + app.rideFare.text);
+                    && app.rideFare.text == IcCard.YenEn(content.fareYen) + " so far" && app.rideBattery.text.StartsWith("Battery "), r + " " + app.rideFare.text);
                 app.EndRide();
                 Check("share app: End ride disabled without a free slot (hint shown)", !sys.CanReturnNow && !app.EndRideEnabled && app.Page == ShareAppPage.Ride
                     && app.rideHint.gameObject.activeSelf && app.rideHint.text == "Park in a free slot at a port", app.rideHint.text);
+                // empty battery in the street: every line says that the ride may end here (R2G-2)
+                m.SetBattery(m.Data.rentalVehicle, 0f);
+                app.Refresh();
+                Check("share app: empty battery -> the state says that the ride can end here, End ride is on, the hint says who collects it (R2G-2)", sys.CanReturnNow && app.EndRideEnabled
+                    && app.rideState.text == "Battery empty: you can end the ride here" && app.rideHint.gameObject.activeSelf && app.rideHint.text.StartsWith("We collect the scooter"), app.rideState.text + " | " + app.rideHint.text);
+                app.EndRide();
+                Check("share app: the photo of a scooter in the street is not 'in its slot' (R2G-2)", app.Page == ShareAppPage.Return && app.photoHint.text == "Take a photo of the scooter", app.Page + " " + app.photoHint.text);
+                var gone = sys.Return(true);
+                typeof(ShareApp).GetProperty("LastReceipt").GetSetMethod(true).Invoke(app, new object[] { gone });
+                typeof(ShareApp).GetField("returnStage", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(app, 2);
+                app.Refresh();
+                Check("share app: the receipt names the street, not an id, and yen as everywhere (R2G-2, R2P-10)", gone != null && app.receiptText.text.Contains("To  Street (we collect it)")
+                    && app.receiptText.text.Contains(IcCard.YenEn(gone.yen)) && !app.receiptText.text.Contains("¥"), app.receiptText.text.Replace("\n", " / "));
+                app.CloseReceipt(); app.OpenReceipts();
+                Check("share app: the receipts list too", app.receiptRows[0].text.Contains("→ street") && app.receiptRows[0].text.Contains(IcCard.YenEn(gone != null ? gone.yen : 0)), app.receiptRows[0].text.Replace("\n", " / "));
 
                 m.NewGame();
                 GameSettings.Current.shareQuiz = false; ShareModel.QuizRequired = false;

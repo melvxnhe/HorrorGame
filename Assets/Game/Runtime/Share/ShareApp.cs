@@ -404,7 +404,7 @@ namespace Game
             SetActive(resultGroup, SignUpStep == ShareSignUpStep.Result);
             if (SignUpStep == ShareSignUpStep.Age)
             {
-                SetText(ageBody, "Pick one up at a port, ride, then park it in a free slot to end the ride. ¥" + c.fareYen + " per started " + c.fareBlockMinutes + " minutes.");
+                SetText(ageBody, "Pick one up at a port, ride, then park it in a free slot to end the ride. " + IcCard.YenEn(c.fareYen) + " per started " + c.fareBlockMinutes + " minutes.");
                 SetText(ageNote, quiz ? "Next: a short rules quiz (" + n + " questions). Every answer must be right." : "");
             }
             else if (SignUpStep == ShareSignUpStep.Quiz)
@@ -641,7 +641,7 @@ namespace Game
             Refresh();
         }
 
-        /// <summary>End ride: only while the rental stands in a free slot (ShareSystem.CanReturnNow); goes to the photo step.</summary>
+        /// <summary>End ride: only while the rental stands in a free slot, or with an empty battery (ShareSystem.CanReturnNow); goes to the photo step.</summary>
         public void EndRide()
         {
             if (system == null || !system.CanReturnNow) { Refresh(); return; }
@@ -657,6 +657,7 @@ namespace Game
             SetActive(photoButton, !done);
             SetActive(doneButton, done);
             SetActive(photoHint, photo == null || photo.texture == null);
+            SetText(photoHint, system == null || system.InFreeSlot ? "Take a photo of the scooter in its slot" : "Take a photo of the scooter");      // empty battery: it stands in the street (R2G-2)
             SetActive(receiptText, done);
             SetText(returnStatus, Status);
             if (!done) return;
@@ -668,14 +669,15 @@ namespace Game
             sb.Append("To  ").Append(PortText(r.toPort)).Append('\n');
             sb.Append(r.startClock).Append(" - ").Append(r.endClock).Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min\n");
             AppendDistance(sb, r.meters); sb.Append('\n');
-            sb.Append('¥').Append(r.yen.ToString("#,0"));
+            sb.Append(IcCard.YenEn(r.yen));
             SetText(receiptText, sb.ToString());
         }
 
         string PortText(string id)
         {
             var d = C.Port(id);
-            return d != null ? d.@short + "  " + d.label : (string.IsNullOrEmpty(id) ? "-" : id);
+            if (d != null) return d.@short + "  " + d.label;
+            return id == ShareModel.Pickup ? "Street (we collect it)" : string.IsNullOrEmpty(id) ? "-" : id;
         }
 
         /// <summary>Take photo: one render of the walking camera into the 256 x 144 texture (made once), then the return and the receipt.</summary>
@@ -730,8 +732,8 @@ namespace Game
                 if (!has) continue;
                 var r = list[i]; var a = C.Port(r.fromPort); var b = C.Port(r.toPort);
                 sb.Length = 0;
-                sb.Append("No. ").Append(r.number).Append("  ·  ").Append(r.vehicle).Append("  ·  ¥").Append(r.yen.ToString("#,0")).Append('\n');
-                sb.Append(a != null ? a.@short : "-").Append(" → ").Append(b != null ? b.@short : "-").Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min  ·  ");
+                sb.Append("No. ").Append(r.number).Append("  ·  ").Append(r.vehicle).Append("  ·  ").Append(IcCard.YenEn(r.yen)).Append('\n');
+                sb.Append(a != null ? a.@short : "-").Append(" → ").Append(b != null ? b.@short : r.toPort == ShareModel.Pickup ? "street" : "-").Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min  ·  ");
                 AppendDistance(sb, r.meters); sb.Append('\n');
                 sb.Append(r.startClock).Append(" - ").Append(r.endClock);
                 SetText(receiptRows[i], sb.ToString());
@@ -803,7 +805,7 @@ namespace Game
                     int min = Mathf.FloorToInt(model.Minutes(now));
                     if (min != shownMin) { shownMin = min; SetText(rideMinutes, min + " min"); }
                     int fare = model.Fare(model.Minutes(now));
-                    if (fare != shownFare) { shownFare = fare; SetText(rideFare, "¥" + fare.ToString("#,0") + " so far"); }
+                    if (fare != shownFare) { shownFare = fare; SetText(rideFare, IcCard.YenEn(fare) + " so far"); }
                     int pct = Mathf.RoundToInt(v.battery * 100f);
                     if (pct != shownPct) { shownPct = pct; SetText(rideBattery, "Battery " + pct + " %" + (v.battery < c.lowBattery ? "  ·  low" : "")); }
                     var sc = system != null ? system.RentalScooter : null;
@@ -828,16 +830,16 @@ namespace Game
                         else { var d = c.ports[nearIdx]; sb.Append("Nearest free slot: ").Append(d.@short).Append(" · "); AppendMetres(sb, nd); sb.Append('\n').Append(d.label); }   // distance on the first line, the name below (ui_stress sc1)
                         SetText(rideNearest, sb.ToString());
                     }
-                    int can = system != null && system.CanReturnNow ? 1 : 0, ridden = system != null && system.RentalRidden ? 1 : 0, stop = model.Data.temporaryStop ? 1 : 0;
+                    int can = system == null || !system.CanReturnNow ? 0 : system.InFreeSlot ? 1 : 2, ridden = system != null && system.RentalRidden ? 1 : 0, stop = model.Data.temporaryStop ? 1 : 0;
                     if (can != shownCanReturn || ridden != shownRidden || stop != shownStop)
                     {
                         shownCanReturn = can; shownRidden = ridden; shownStop = stop;
-                        SetInteractable(endButton, can == 1);
-                        SetActive(rideHint, can == 0);
-                        SetText(rideHint, ridden == 1 ? "Stop and get off to end the ride" : "Park in a free slot at a port");
+                        SetInteractable(endButton, can != 0);
+                        SetActive(rideHint, can != 1);
+                        SetText(rideHint, can == 2 ? "We collect the scooter. The meter runs until you end the ride." : ridden == 1 ? "Stop and get off to end the ride" : "Park in a free slot at a port");
                         SetText(stopLabel, stop == 1 ? "Resume" : "Temporary stop");
                         SetInteractable(stopButton, ridden == 0);
-                        SetText(rideState, ridden == 1 ? "Riding" : can == 1 ? "In a free slot at " + PortShort(system.ReturnPort) : stop == 1 ? c.promptStopped + "  ·  the meter runs" : "Parked");
+                        SetText(rideState, ridden == 1 ? "Riding" : can == 1 ? "In a free slot at " + PortShort(system.ReturnPort) : can == 2 ? "Battery empty: you can end the ride here" : stop == 1 ? c.promptStopped + "  ·  the meter runs" : "Parked");
                         CollectWalk();
                     }
                     break;

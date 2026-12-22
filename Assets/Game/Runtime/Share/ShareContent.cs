@@ -50,6 +50,7 @@ namespace Game
             promptSignUp = "Sign up in Noriba first", promptUnlockFailed = "Couldn't unlock", promptBusy = "You already have a ride",
             promptInSlot = "In a free slot: end the ride in Noriba", promptStopped = "Temporary stop", promptLowBattery = "Battery low",
             promptMeterRuns = "Temporary stop: the meter keeps running",
+            promptStranded = "Battery empty: you can end the ride here, in Noriba",
             promptPavementOn = "Pavement mode", promptPavementOff = "Road mode", promptStopFirst = "Stop to switch modes";
 
         public Color Accent { get { return accent != null && accent.Length >= 3 ? new Color(accent[0], accent[1], accent[2]) : new Color(0.49f, 0.36f, 0.86f); } }
@@ -86,9 +87,9 @@ namespace Game
         public static ShareContent Default()
         {
             var c = new ShareContent();
-            c.ports.Add(new SharePortDef { id = "port_a", label = "Coin park by Route 122 (west)", @short = "A", x = 28.79f, z = 11.06f, yaw = 11.23f, slots = 4, pitch = 0.75f, stock = 3 });
-            c.ports.Add(new SharePortDef { id = "port_b", label = "Route 122 coin park (east)", @short = "B", x = 182.39f, z = -49.6f, yaw = 191.23f, slots = 3, stock = 2 });
-            c.ports.Add(new SharePortDef { id = "port_c", label = "Coin park on Pref. Road 2", @short = "C", x = 286.12f, z = 19.03f, yaw = 325f, slots = 3, stock = 1 });
+            c.ports.Add(new SharePortDef { id = "port_a", label = "Coin park, Route 122 west", @short = "A", x = 28.79f, z = 11.06f, yaw = 11.23f, slots = 4, pitch = 0.75f, stock = 3 });
+            c.ports.Add(new SharePortDef { id = "port_b", label = "Coin park, Route 122 east", @short = "B", x = 182.39f, z = -49.6f, yaw = 191.23f, slots = 3, stock = 2 });
+            c.ports.Add(new SharePortDef { id = "port_c", label = "Coin park, Pref. Road 2", @short = "C", x = 286.12f, z = 19.03f, yaw = 325f, slots = 3, stock = 1 });
             string[] ids = { "0412", "0587", "0233", "0761", "0149", "0905", "0318", "0644" };
             float[] bat = { 0.92f, 0.64f, 0.38f, 0.81f, 0.17f, 0.55f, 0.88f, 0.71f };
             for (int i = 0; i < ids.Length; i++) c.fleet.Add(new ShareFleetDef { id = ids[i], battery = bat[i] });
