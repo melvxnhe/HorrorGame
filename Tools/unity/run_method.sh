@@ -15,7 +15,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/log_guard.sh"
 METHOD="$1"; shift
 mkdir -p "$FTF_PROJECT/Logs"
 LOG="$FTF_PROJECT/Logs/run_$(echo "$METHOD" | tr -c 'A-Za-z0-9\n' '_')_$(date +%Y%m%d_%H%M%S).log"
-run_editor() { xvfb-run -a "$UNITY_EDITOR" -batchmode -projectPath "$FTF_PROJECT" -executeMethod "$METHOD" -logFile "$LOG" "$@"; }
+# The Editor's own exit code, not that of xvfb-run, which ends with 5 when it cannot remove its folder in /tmp after a good run (seen 2026-12-22).
+run_editor() {
+  local f rc own; f="$(mktemp)"
+  xvfb-run -a bash -c 'f="$1"; shift; "$@"; echo $? > "$f"' _ "$f" \
+    "$UNITY_EDITOR" -batchmode -projectPath "$FTF_PROJECT" -executeMethod "$METHOD" -logFile "$LOG" "$@"
+  rc=$?; own="$(cat "$f")"; rm -f "$f"
+  return "${own:-$rc}"
+}
 run_editor "$@"; CODE=$?
 if [ "$CODE" -eq 139 ] && ! grep -qa 'FTF-' "$LOG" 2>/dev/null; then
   echo "--- Editor crashed at the start (exit code 139, no FTF line, log $LOG): repeated once ---"
