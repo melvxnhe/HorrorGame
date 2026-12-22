@@ -107,7 +107,7 @@ def plaza():
     warm = g.normal(0, 0.012, t.shape)
     fx, fy = xs % 0.6, y % 0.3
     e = np.minimum(np.minimum(fx, 0.6 - fx), np.minimum(fy, 0.3 - fy)) + 0.0012 * tile_band(n, 40, 300, 13, 0.7)
-    joint = np.clip(1 - (e - 0.0022) / 0.0045, 0, 1)
+    joint = np.clip(1 - (e - 0.0032) / 0.0050, 0, 1)
     speck = tile_band(n, 250, 900, 14, 0.2)
     cloud = tile_band(n, 6, 60, 15, 1.2)
     v = tone[row, c] * (1 + 0.05 * speck + 0.022 * cloud)
@@ -115,10 +115,11 @@ def plaza():
     col = np.stack([v * (1 + w), v, v * (1 - w)], -1) * 124
     col = col * (1 - joint[..., None]) + np.array([72, 68, 60]) * joint[..., None]
     col *= np.array([123, 123, 122]) / col.mean((0, 1))
-    save(col, "TownGround_Plaza_Color")
+    half = lambda a: a.reshape(n // 2, 2, n // 2, 2, -1).mean((1, 3)).squeeze()      # drawn at 2048, kept at 1024: the picture shows no more
+    save(half(col), "TownGround_Plaza_Color")
     lean = g.normal(0, 0.0016, t.shape + (2,))              # setts that settled a little
     h = -0.004 * joint + lean[row, c, 0] * (fx - 0.3) * 3 + lean[row, c, 1] * (fy - 0.15) * 3 + 0.0002 * speck
-    normal(ndi.gaussian_filter(h, 0.7, mode="wrap"), m, "TownGround_Plaza")
+    normal(half(ndi.gaussian_filter(h, 0.7, mode="wrap")), m, "TownGround_Plaza")
 
 
 def relief(name, metres, coarse, fine, smooth=1.2, invert=False):
