@@ -850,6 +850,8 @@ def tex_shop_shutters():
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((c, c), Image.LANCZOS)
         atlas[cy:cy + c, cx:cx + c] = np.asarray(im)
     bt.save("ShopShutters", Image.fromarray(atlas), bt.normal_from_height(hgt, 1.2))
+    p = os.path.join(bt.TEX, "Bldg_ShopShutters", "Bldg_ShopShutters_Normal.png")          # slats only change downwards: 256 wide loses nothing (FR-254)
+    Image.open(p).resize((256, N), Image.BOX).save(p, optimize=True)
 
 
 # =============================================================================================== picture fronts (no room behind them)

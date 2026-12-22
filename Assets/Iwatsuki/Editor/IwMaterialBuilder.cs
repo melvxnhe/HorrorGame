@@ -125,12 +125,36 @@ namespace Iwatsuki.EditorTools
                 warns += Write(s, s.name + NightSuffix, s.Emissive, shader); nights++; s.emission = day;
             }
             AssetDatabase.SaveAssets();
+            float mb = TextureMegabytes(reg.Values);
+            Debug.Log("FTF-BUILD IwMaterialBuilder: textures of the registries " + mb.ToString("F1") + " MB");
+            if (mb > TextureLimitMb) problems.Add("textures of the registries need " + mb.ToString("F1") + " MB, the limit is " + TextureLimitMb + " MB: IwImportRules.SmallTextures (FR-254)");
             foreach (var p in problems) Debug.LogError("FTF-CHECK IwMaterialBuilder registry: FAIL " + p);
             foreach (var u in IwMaterialLooks.Unused()) { warns++; Debug.LogWarning("FTF-CHECK WARN look without a material: " + u); }
             Debug.Log("FTF-BUILD IwMaterialBuilder: " + made + " materials (+" + nights + " night variants) from " + RegistryFiles().Count() +
                       " registry files into " + IwWorldConfig.MaterialsDir + ", " + warns + " warnings");
             Debug.Log("FTF-CHECK IwMaterialBuilder registry: " + (problems.Count == 0 ? "PASS" : "FAIL") + " " + reg.Count + " names, " + problems.Count + " problems");
             return problems.Count == 0;
+        }
+
+        /// <summary>Limit of the graphics loop: 5 % over the 269 MB the registries had before its first round, plus a little room (FR-254).</summary>
+        const float TextureLimitMb = 290f;
+
+        /// <summary>Video memory of all different textures the registries name, with their mip levels.</summary>
+        static float TextureMegabytes(IEnumerable<Spec> specs)
+        {
+            var paths = new HashSet<string>();
+            foreach (var s in specs)
+            {
+                paths.Add(s.albedo); paths.Add(s.normal); paths.Add(s.emissionTex);
+                if (s.props != null) foreach (var v in s.props.Values.OfType<string>()) paths.Add(v);
+            }
+            double sum = 0;
+            foreach (var p in paths)
+            {
+                var t = string.IsNullOrEmpty(p) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+                if (t != null) sum += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipChainSize(t.width, t.height, t.graphicsFormat, t.mipmapCount);
+            }
+            return (float)(sum / (1024.0 * 1024.0));
         }
 
         /// <summary>True when a shader can leave out pixels: Standard's keyword, or a shader that always does (leaves).</summary>
