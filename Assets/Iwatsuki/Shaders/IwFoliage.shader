@@ -15,7 +15,7 @@ Shader "IW/Foliage"
         _MainTex ("Leaves (RGB) coverage (A)", 2D) = "white" {}
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
         _Trans ("Light through the leaf", Range(0,2)) = 0.7
-        _TransTint ("Colour of that light", Color) = (0.92,1.0,0.42,1)
+        _TransTint ("Colour of that light", Color) = (0.95,1.0,0.60,1)
         _Wrap ("Wrap of the diffuse light", Range(0,1)) = 0.4
         _Inside ("Brightness deep in the crown", Range(0,1)) = 0.35
         _Variation ("Colour variation over the town", Range(0,1)) = 0.5

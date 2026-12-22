@@ -39,7 +39,7 @@ def _leaf(name, trans=0.7, sway=0.04, var=0.5, inside=0.35, color=(1, 1, 1)):
     """Leaf / blade / vine cards: own shader IW/Foliage (graphics loop GR-4): light through the leaf, one card = both sides, wind."""
     d = _m(color, tex(name), cutout=True, smooth=0.0)
     d["shader"] = "IW/Foliage"
-    d["props"] = {"_Trans": trans, "_Sway": sway, "_Variation": var, "_Inside": inside}
+    d["props"] = {"_Trans": trans, "_Sway": sway, "_Variation": var, "_Inside": inside, "_TransTint": [0.95, 1.0, 0.60, 1.0]}
     return d
 
 
@@ -92,7 +92,7 @@ MATERIALS = {
     # U2 round 2 (review nature S1): street / plaza trees get their own lighter leaves (U1 trees keep IW_Tree_LeafAtlas, 0.20)
     "IW_Tree_StreetLeafAtlas": _leaf("StreetLeafAtlas"),
     # graphics loop: the leaves of the grown trees on the mound and in the gardens (same atlas as the street trees, darker: old evergreen wood)
-    "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.74, 0.78, 0.74)),
+    "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.82, 0.76, 0.66)),
     # kudzu, goldenrod / horseweed, susuki, sasa, fern, aoki, yatsude, palm fan (4 x 2 cells, WILD rects)
     "IW_Nature_WildAtlas": _leaf("WildAtlas", sway=0.05),
     "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),

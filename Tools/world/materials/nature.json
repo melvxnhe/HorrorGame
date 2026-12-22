@@ -73,6 +73,12 @@
    "_Inside": 0.35,
    "_Sway": 0.02,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -498,6 +504,12 @@
    "_Inside": 0.35,
    "_Sway": 0.05,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -524,6 +536,12 @@
    "_Inside": 0.35,
    "_Sway": 0.05,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -626,6 +644,12 @@
    "_Inside": 0.35,
    "_Sway": 0.04,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -652,6 +676,12 @@
    "_Inside": 0.35,
    "_Sway": 0.0,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -678,6 +708,12 @@
    "_Inside": 0.35,
    "_Sway": 0.03,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -780,6 +816,12 @@
    "_Inside": 0.35,
    "_Sway": 0.04,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",
@@ -811,9 +853,9 @@
  "IW_Tree_WoodLeafAtlas": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_StreetLeafAtlas/Nature_StreetLeafAtlas_Color.png",
   "color": [
-   0.74,
-   0.78,
-   0.74
+   0.82,
+   0.76,
+   0.66
   ],
   "cutout": true,
   "emission": null,
@@ -825,6 +867,12 @@
    "_Inside": 0.35,
    "_Sway": 0.04,
    "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
    "_Variation": 0.5
   },
   "shader": "IW/Foliage",

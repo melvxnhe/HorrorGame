@@ -130,7 +130,7 @@ def kudzu(mb, rng, R, side, s0, length, top, inner, outer):
                 ln=(0, 0, 1), col=[(0.9, 0.6, 1.0)] * 2 + [(1.0, 0.0, 0.9)] * 2)
 
 
-def belt(mb, rng, R, s0, s1, side, t_in, t_out, per_m, hmin, hmax, tall_t, keep, tall_step=(2.0, 5.0), out=None):
+def belt(mb, low, rng, R, s0, s1, side, t_in, t_out, per_m, hmin, hmax, tall_t, keep, tall_step=(2.0, 5.0), out=None):
     """Belt from s0 to s1 between two distances from the track: density comes and goes in patches of 3-8 m."""
     ph = rng.uniform(0, 7)
     s = s0
@@ -142,9 +142,9 @@ def belt(mb, rng, R, s0, s1, side, t_in, t_out, per_m, hmin, hmax, tall_t, keep,
         h = (hmin + (hmax - hmin) * (0.35 + 0.65 * f) * rng.uniform(0.6, 1.1)) * (0.8 + 0.3 * thick)
         p = R.xy(s, side * t)
         if keep(p, h):
-            v0 = len(mb.co)
-            grass(mb, rng, p, h, out=out)
-            behind(mb, v0, R, side, t)
+            v0 = len(low.co)
+            grass(low, rng, p, h, out=out)
+            behind(low, v0, R, side, t)
     if tall_t is None:
         return
     v0 = len(mb.co)
@@ -224,7 +224,9 @@ def build(lay):
 
 
 def _build(lay):
-    mb = NL.MB()
+    mb = NL.MB()                   # kudzu, tall clumps, lots
+    low = NL.MB()                  # the knee-high belt: its own object, casts no shadow (IwWorldConfig.FlatTokens "weedslow"): at one lightmap texel per metre
+                                   # its shadow would take the lamp light off the whole fence behind it
     rng = random.Random("nature:verge")
     R = Rail(lay)
     rects = NG.building_rects(lay)
@@ -234,32 +236,34 @@ def _build(lay):
     out_road = tuple(R.n * -1)
     for f in lay["railway"]["fence"]:
         a, b = (R.st(p)[0] for p in f["polyline"])
-        belt(mb, rng, R, a + 0.3, b - 0.3, -1, 4.25, 5.15, 11.0, 0.22, 0.62, (4.70, 5.05), keep, (1.8, 4.2))                        # behind the boards: seen over them
-        belt(mb, rng, R, a + 0.2, b - 0.2, -1, 5.37, 5.60, 12.0, 0.18, 0.48, None, keep, out=out_road)                  # the foot of the fence on the road
+        belt(mb, low, rng, R, a + 0.3, b - 0.3, -1, 4.25, 5.15, 11.0, 0.22, 0.62, (4.70, 5.05), keep, (1.8, 4.2))                        # behind the boards: seen over them
+        belt(mb, low, rng, R, a + 0.2, b - 0.2, -1, 5.37, 5.60, 12.0, 0.18, 0.48, None, keep, out=out_road)                  # the foot of the fence on the road
     nw = [w for w in lay["walls"] if w["id"] == "w_railfence_nw"][0]
     a, b = (R.st(p)[0] for p in nw["polyline"])
-    belt(mb, rng, R, a + 0.3, b - 0.3, 1, 4.4, 5.2, 7.0, 0.24, 0.70, (4.8, 5.1), keep, (1.4, 3.4))
-    belt(mb, rng, R, a + 0.3, b - 0.3, 1, 5.4, 6.3, 4.0, 0.20, 0.60, (5.5, 6.1), keep, (2.0, 5.0))
-    rail = mb.tris()
+    belt(mb, low, rng, R, a + 0.3, b - 0.3, 1, 4.4, 5.2, 7.0, 0.24, 0.70, (4.8, 5.1), keep, (1.4, 3.4))
+    belt(mb, low, rng, R, a + 0.3, b - 0.3, 1, 5.4, 6.3, 4.0, 0.20, 0.60, (5.5, 6.1), keep, (2.0, 5.0))
+    rail = mb.tris() + low.tris()
     for side, s, length in KUDZU:
         kudzu(mb, rng, R, side, s, length, 1.2 if side < 0 else 1.5, 0.42, 0.30 if side < 0 else 0.5)
-    vine = mb.tris() - rail
+    vine = mb.tris() + low.tris() - rail
     n = lots(mb, rng, lay, keep)
     # nothing inside the structure gauge of the trains, nothing over the road beside the board fence
     a0, b0 = R.st(lay["railway"]["fence"][0]["polyline"][0])[0], R.st(lay["railway"]["fence"][1]["polyline"][1])[0]
     moved = 0
-    for i, c in enumerate(mb.co):
-        s, t = R.st(c[:2])
-        if abs(t) > 12 or not 290 < s < 530:
-            continue
-        lim = min(max(abs(t), GAUGE_T), ROAD_T if t < 0 and a0 - 1 < s < b0 + 1 else 99)
-        if abs(lim - abs(t)) > 1e-4:
-            x, y = R.xy(s, math.copysign(lim, t))
-            mb.co[i] = (x, y, c[2])
-            moved += 1
-    ob = mb.to_object("Nature_WeedsVerge")
-    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_WeedsVerge.fbx"), wlib.split_wide([ob]))
-    r = {"tris": mb.tris(), "railway": rail, "kudzu": vine, "lots": mb.tris() - rail - vine, "lot_clumps": n, "drawn_in": moved, "site": dict(sorted(NG._SITE.stats.items()))}
+    for m in (mb, low):
+        for i, c in enumerate(m.co):
+            s, t = R.st(c[:2])
+            if abs(t) > 12 or not 290 < s < 530:
+                continue
+            lim = min(max(abs(t), GAUGE_T), ROAD_T if t < 0 and a0 - 1 < s < b0 + 1 else 99)
+            if abs(lim - abs(t)) > 1e-4:
+                x, y = R.xy(s, math.copysign(lim, t))
+                m.co[i] = (x, y, c[2])
+                moved += 1
+    obs = [mb.to_object("Nature_WeedsVerge"), low.to_object("Nature_WeedsLow")]
+    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_WeedsVerge.fbx"), wlib.split_wide(obs))
+    n_all = mb.tris() + low.tris()
+    r = {"tris": n_all, "low_belt": low.tris(), "railway": rail, "kudzu": vine, "lots": n_all - rail - vine, "lot_clumps": n, "drawn_in": moved, "site": dict(sorted(NG._SITE.stats.items()))}
     wlib.log("Nature_WeedsVerge", r)
     return r
 
