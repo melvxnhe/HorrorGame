@@ -56,7 +56,9 @@ namespace Game
     [Serializable]
     public class ClipDef
     {
-        public string id, handle, caption, place, postedAgo = "";
+        public string id, handle, caption, place;
+        [Tooltip("When it was posted, \"yyyy-MM-dd HH:mm\" on the town's calendar (a new game starts 2025-08-15 17:58). The app shows the age " +
+                 "by the game clock. Empty = no age.")] public string posted = "";
         public int likes, shares;
         public float duration = 8f;
         public string lockedUntilFlag = "";

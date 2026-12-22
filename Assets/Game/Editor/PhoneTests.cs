@@ -851,8 +851,24 @@ namespace Game.EditorTools
                 for (int i = 0; i < 30 && feed.Index > 0; i++) { feed.Step(-1); feed.Tick(0.3f, true); }
                 feed.Step(-1); feed.Tick(0.13f, true); float down = feed.clipA.rectTransform.anchoredPosition.y;
                 Check("feed: the first clip bounces the other way", feed.Index == 0 && down < -10f, down.ToString("0") + " units");
-                Check("feed: the time since the post stands beside the handle", pc.Feed.clips[0].postedAgo.Length > 0 && feed.handle.richText
-                      && System.Text.RegularExpressions.Regex.Replace(feed.handle.text, "<[^>]*>", "") == pc.Feed.clips[0].handle + "  ·  " + pc.Feed.clips[0].postedAgo, feed.handle.text);
+                // the age goes with the game clock (R2P-7)
+                string Shown() { return System.Text.RegularExpressions.Regex.Replace(feed.handle.text, "<[^>]*>", ""); }
+                var c0 = pc.Feed.clips[0]; float clock0 = GameState.Data.clockMinutes; int day0 = GameState.Data.dayIndex; double at0; bool read = FeedApp.PostedMinutes(c0.posted, out at0);
+                GameState.Data.dayIndex = 0; GameState.Data.clockMinutes = 17 * 60 + 58; feed.Tick(0.02f, true); string start = Shown();
+                GameState.Data.clockMinutes = (float)(at0 + 3 * 1440 + 5); feed.Tick(0.02f, true); string later = Shown(); feed.Tick(0.02f, true);
+                Check("feed: the time since the post stands beside the handle and goes with the clock (R2P-7)", read && feed.handle.richText && start == c0.handle + "  ·  " + FeedApp.Age((int)(17 * 60 + 58 - at0)) && later == c0.handle + "  ·  3d", start + " / " + later);
+                GameState.Data.clockMinutes = clock0; GameState.Data.dayIndex = day0;
+                Check("feed: ages in English", FeedApp.Age(0) == "now" && FeedApp.Age(-5) == "now" && FeedApp.Age(12) == "12m" && FeedApp.Age(60) == "1h" && FeedApp.Age(1439) == "23h" && FeedApp.Age(1440) == "1d" && FeedApp.Age(2 * 1440 + 100) == "2d", "ok");
+                // no picture is from later than the start of the game; one taken after sunset (18:32) or at night is from an evening before (R2P-7)
+                string wrong = "";
+                foreach (var cl in pc.Feed.clips)
+                {
+                    double at; string file = cl.media.path; bool dusk = file.EndsWith("_evening.jpg"), night = file.EndsWith("_night.jpg");
+                    if (!FeedApp.PostedMinutes(cl.posted, out at) || at > 17 * 60 + 58) { wrong += cl.id + " posted '" + cl.posted + "'; "; continue; }
+                    double hour = ((at % 1440) + 1440) % 1440 / 60;
+                    if (dusk && hour < 18.5 || night && hour > 5 && hour < 19.5) wrong += cl.id + " at " + cl.posted + "; ";
+                }
+                Check("feed: every post has a time that fits its picture and lies before the start of the game (R2P-7)", wrong == "", wrong == "" ? pc.Feed.clips.Length + " clips" : wrong);
                 feed.Hide();
             }
             catch (Exception e) { Check("phone rules: no exception", false, e.ToString()); }
