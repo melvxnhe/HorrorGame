@@ -585,8 +585,8 @@ namespace Game
                 Bind(pause, "options", () => Push(Page("options")));
                 Bind(pause, "controls", () => Push(Page(MenuSettingsTable.Controls)));
                 Bind(pause, "load", () => OpenLoad(true), () => saves.Count + broken.Count > 0);
-                Bind(pause, "title", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Return to title", "No", true, ReturnToTitle, null));
-                Bind(pause, "quit", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Quit game", "No", true, QuitGame, null));
+                Bind(pause, "title", () => AskLeave(MenuTexts.ToTitleAsk, "Return to title", ReturnToTitle));
+                Bind(pause, "quit", () => AskLeave(MenuTexts.QuitAsk, "Quit game", QuitGame));
                 pause.onCancel = Resume;
                 pause.onOpened = RefreshPauseTexts;
             }
@@ -808,6 +808,18 @@ namespace Game
             }
             if (loadFromPause) Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Load", "No", true, () => StartCoroutine(LoadSave(d)), null);
             else StartCoroutine(LoadSave(d));
+        }
+
+        /// <summary>"Return to title" and "Quit game" of the pause page (R2P-3): the game is saved on the way out when a save is possible at
+        /// this moment; the box says so, or why not and what is lost.</summary>
+        void AskLeave(string ask, string yes, Action leave)
+        {
+            string blocked = MenuSaveBridge.LeaveBlocked;
+            Confirm(MenuTexts.LeaveLine(ask, blocked, MenuSaveBridge.LastSavedLabel()), yes, "No", true, () =>
+            {
+                if (blocked == null && !MenuSaveBridge.SaveOnLeave()) Confirm(MenuTexts.LeaveFailed(MenuSaveBridge.LastSavedLabel()), yes, "No", true, leave, null);
+                else leave();
+            }, null);
         }
 
         public static void QuitGame()

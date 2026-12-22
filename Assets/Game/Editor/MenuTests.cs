@@ -297,6 +297,7 @@ namespace Game.EditorTools
                 HintLines(mc);
                 DisplayChoice(mc);
                 PauseUnfocused(mc, game);
+                LeaveQuestion(mc, game);                                                // R2P-3
             }
             catch (Exception e) { Check("FR package F checks ran to the end", false, e); }
             finally
@@ -552,6 +553,38 @@ namespace Game.EditorTools
                 Check("FR 02-11 a notice uses the names of the page", rmb.Contains("Put back") && Path0("Sprint", null) == "<Keyboard>/leftShift", rmb);
             }
             finally { UnityEngine.Object.DestroyImmediate(asset); }
+        }
+
+        /// <summary>"Quit game" and "Return to title" say what becomes of the progress, and save it when that is possible (R2P-3, R2P-11).</summary>
+        static void LeaveQuestion(MenuController mc, GameRoot game)
+        {
+            Check("R2P-11 the line about lost progress has no brackets in brackets", MenuTexts.UnsavedLine("4 min ago (Autosave)") == "Progress since the last save, 4 min ago (Autosave), will be lost.", MenuTexts.UnsavedLine("4 min ago (Autosave)"));
+            var s = game.gameObject.AddComponent<SaveSystem>(); var saves0 = game.Saves; game.Saves = s;
+            try
+            {
+                s.NewGame(); game.SetMode(GameMode.Playing);
+                Do(mc, "OpenPause"); var pause = mc.Page("pause"); bool open = mc.Top == pause;
+                pause.Find("title").onSubmit(); string free = mc.confirmText.text; bool no = mc.Top.Focused != null && mc.Top.Focused.id == "no";
+                float h = mc.confirmText.GetPreferredValues(free, mc.confirmText.rectTransform.rect.width, float.PositiveInfinity).y;
+                mc.Top.Find("no").onSubmit(); bool untouched = !SaveSystem.Info(SaveKind.Auto, 0).exists && mc.Top == pause;
+                game.InCar = true; pause.Find("quit").onSubmit(); string ride = mc.confirmText.text; mc.Top.Find("no").onSubmit(); game.InCar = false;
+                Check("R2P-3 the box says that the progress is saved, or why not and what is lost", open && no && untouched && h > 1f && free == "Return to the title?\nYour progress will be saved."
+                      && ride == "Quit the game?\nThe game cannot be saved during a ride. " + MenuTexts.UnsavedLine(""), free.Replace("\n", " | ") + " // " + ride.Replace("\n", " | "));
+                bool left = false;
+                Do(mc, "AskLeave", MenuTexts.QuitAsk, "Quit game", (Action)(() => left = true)); mc.Top.Find("yes").onSubmit();
+                Check("R2P-3 yes: an autosave is written, then the game is left", left && SaveSystem.Info(SaveKind.Auto, 0).exists && s.LastSavedLabel().EndsWith("(Autosave)"), left + ", " + s.LastSavedLabel());
+                // the folder cannot be written: asked again
+                left = false; string dir = SaveSystem.DirectoryOverride, file = Path.Combine(dir, "not_a_folder"); File.WriteAllText(file, "x");
+                var log = Debug.unityLogger; bool on = log.logEnabled;
+                Do(mc, "AskLeave", MenuTexts.QuitAsk, "Quit game", (Action)(() => left = true));
+                SaveSystem.DirectoryOverride = Path.Combine(file, "saves"); SaveSystem.InvalidateInfoCache(); log.logEnabled = false;
+                try { mc.Top.Find("yes").onSubmit(); } finally { log.logEnabled = on; SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache(); }
+                bool again = !left && mc.Top == mc.Page("confirm") && mc.confirmText.text.StartsWith("The game could not be saved."); string failed = mc.confirmText.text;
+                if (again) mc.Top.Find("yes").onSubmit();
+                Check("R2P-3 a save that cannot be written asks again before anything is lost", again && left, failed.Replace("\n", " | ") + ", left " + left);
+                mc.Resume();
+            }
+            finally { game.InCar = false; game.Saves = saves0; UnityEngine.Object.DestroyImmediate(s); mc.ClearStack(); Time.timeScale = 1f; AudioListener.pause = false; SaveSystem.InvalidateInfoCache(); }
         }
 
         static void PauseUnfocused(MenuController mc, GameRoot game)

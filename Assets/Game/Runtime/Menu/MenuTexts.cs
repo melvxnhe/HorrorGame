@@ -40,8 +40,17 @@ namespace Game
         {
             return string.IsNullOrEmpty(lastSavedLabel)
                 ? "Nothing has been saved in this game yet. All progress will be lost."
-                : "Unsaved progress since the last save (" + lastSavedLabel + ") will be lost.";
+                : "Progress since the last save, " + lastSavedLabel + ", will be lost.";
         }
+
+        // "Return to title" and "Quit game" of the pause menu (R2P-3). blocked: SaveSystem.LeaveBlocked, null = the game is saved on the way out
+        public const string ToTitleAsk = "Return to the title?", QuitAsk = "Quit the game?";
+        public static string LeaveLine(string ask, string blocked, string lastSavedLabel)
+        {
+            return ask + "\n" + (blocked == null ? "Your progress will be saved." : blocked + " " + UnsavedLine(lastSavedLabel));
+        }
+        /// <summary>The save on the way out could not be written: asked again before anything is lost.</summary>
+        public static string LeaveFailed(string lastSavedLabel) { return "The game could not be saved. Leave anyway?\n" + UnsavedLine(lastSavedLabel); }
 
         /// <summary>Keep / Revert box after a resolution or window-mode change (review C1-A #10).</summary>
         public static string DisplayKeep(int seconds)

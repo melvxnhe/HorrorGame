@@ -12,6 +12,7 @@
 //   hand      the phone in the hand at a door: the line names the door, one E puts the phone away and uses it (also in the bus and taxi steps)
 //   save      the staff-room bench, slot 1
 //   pause     Esc, a setting changed and stored, resume; clock and sounds stand still meanwhile
+//   leave     "Return to title" says that it saves, does, and Continue goes on at the same place and minute
 //   scooter   sign-up with the quiz, rent, ride, back into a slot, photo, receipt
 //   skip      a skip past 19:20 (the scene stays), slot 2
 //   load      slot 2 from the pause menu -> the night town, slot 1 -> the evening town; what was saved is what is there
@@ -256,7 +257,7 @@ namespace Game
                 new Step { name = "phone", run = PhoneStep, limit = 90f }, new Step { name = "bus", run = BusStep, limit = 300f },
                 new Step { name = "bike", run = BikeStep, limit = 90f }, new Step { name = "taxi", run = TaxiStep, limit = 300f },
                 new Step { name = "cafe", run = CafeStep, limit = 90f }, new Step { name = "hand", run = HandStep, limit = 30f }, new Step { name = "save", run = () => SaveStep(1), limit = 45f },
-                new Step { name = "pause", run = PauseStep, limit = 60f }, new Step { name = "scooter", run = ScooterStep, limit = 120f },
+                new Step { name = "pause", run = PauseStep, limit = 60f }, new Step { name = "leave", run = LeaveStep, limit = 120f }, new Step { name = "scooter", run = ScooterStep, limit = 120f },
                 new Step { name = "skip", run = SkipStep, limit = 60f }, new Step { name = "load", run = LoadStep, limit = 120f },
                 new Step { name = "station", run = StationStep, limit = 120f }, new Step { name = "chime", run = ChimeStep, limit = 45f },
                 new Step { name = "midnight", run = MidnightStep, limit = 60f },

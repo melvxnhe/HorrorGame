@@ -412,6 +412,29 @@ namespace Game
             Check("Esc twice at once ends in play", G.Mode == GameMode.Playing);
         }
 
+        // ================================================================== leaving saves (R2P-3)
+        IEnumerator LeaveStep()
+        {
+            clockSet = true;
+            float c = Clock; Vector3 at = Player.transform.position; string pockets = string.Join(",", GameState.Data.pockets), town = GameScenes.Town(RailTravel.TimeIn());
+            yield return Press(Kb.Escape);
+            yield return UntilReal("the pause menu", () => PageReady("pause"), 3f);
+            yield return PressRow("title");
+            yield return UntilReal("the question", () => PageReady("confirm"), 3f);
+            Check("\"Return to title\" says that the progress is saved", got && Menu.confirmText.text.Contains("Your progress will be saved."), Menu.confirmText.text.Replace("\n", " | "));
+            yield return PressRow("yes");
+            yield return UntilReal("the title", () => G != null && Player != null && G.Mode == GameMode.Menu && PageReady("main"), 60f);
+            if (!Check("yes leads to the title", got, G != null ? G.Mode.ToString() : "no root")) yield break;
+            var n = SaveSystem.Newest();
+            Check("... and the newest save is this moment", n != null && n.kind == SaveKind.Auto && n.slot == 0 && Mathf.Abs(n.header.clockMinutes - c) < 0.5f && Flat(n.header.playerPos, at) < 0.5f && string.Join(",", n.header.pockets) == pockets,
+                  n != null ? n.Title + ", " + n.Detail : "none");
+            Check("Continue has the focus", Menu.Top.Focused != null && Menu.Top.Focused.id == "continue");
+            yield return PressRow("continue");
+            yield return UntilReal("play again", () => G != null && Key == town && Player != null && G.Mode == GameMode.Playing && Menu != null && !Menu.Busy, 60f);
+            Check("Continue goes on there", got && Mathf.Abs(Clock - c) < 1f && Flat(Player.transform.position, at) < 2.2f && string.Join(",", GameState.Data.pockets) == pockets, Key + " " + GameState.ClockText() + ", " + F(Flat(Player.transform.position, at)) + " m off");
+            Time.timeScale = speed;
+        }
+
         // ================================================================== skip, loads
         IEnumerator SkipStep()
         {
