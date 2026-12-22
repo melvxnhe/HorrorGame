@@ -142,7 +142,7 @@ namespace Game.EditorTools
         {
             public int cabEnds;
             public Material glass;                        // null: Car_Glass
-            public bool pantograph, staticBake, simple;   // simple = cruise neighbour car: no colliders, trigger, seats, speakers, LCDs
+            public bool pantograph, staticBake, simple, night;   // simple = cruise neighbour car: no colliders, trigger, seats, speakers, LCDs
             public bool Cab(int end) { return (cabEnds & (end > 0 ? CabPos : CabNeg)) != 0; }
         }
 
@@ -246,7 +246,7 @@ namespace Game.EditorTools
             var car = new GameObject(name);
             car.transform.SetParent(parent, false);
             var meshes = CarMeshes(o, log);
-            Material interiorMat = o.staticBake ? MatInteriorBaked : MatInteriorLit;
+            Material interiorMat = o.staticBake ? (o.night ? s_mats["Car_Interior_Night"] : MatInteriorBaked) : MatInteriorLit;
 
             // Body (+ Glass child)
             var body = Child(car.transform, CarNames.Body);
@@ -297,7 +297,7 @@ namespace Game.EditorTools
                         // quad mesh faces -z (like Unity's Quad): L side as is (seen from inside, looking +z), R side turned 180
                         var q = Child(lcd.transform, CarNames.Side(s) + i, new Vector3(RailLayout.DoorX[i], LcdY, s * (InW - DoorHeaderD - 0.002f)),
                                       s > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f));
-                        AddRenderer(q, meshes.lcd, new[] { MatLcd }, false, false, false);
+                        AddRenderer(q, meshes.lcd, new[] { o.night ? s_mats["Car_Lcd_Night"] : MatLcd }, false, false, false);
                     }
                 BuildSeats(car.transform, o);
                 var sp = Child(car.transform, CarNames.Speakers);

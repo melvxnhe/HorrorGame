@@ -50,6 +50,24 @@ namespace Game.EditorTools
         public static void BuildAllBatch() { Batch(() => BuildKind(Kind.Iwatsuki) & BuildKind(Kind.Higashi) & BuildKind(Kind.Train)); }
         public static void BakeAllBatch() { Batch(() => { bool ok = true; foreach (Kind k in Enum.GetValues(typeof(Kind))) foreach (bool n in Times()) ok &= Bake(PathOf(k, n), n); return ok; }); }
 
+        /// <summary>Several steps in one Editor: -railSeq=build:Train:evening;shot:Train_Interior_Evening;bake:Higashi:night (shot: as -railOnly of
+        /// RailCapture, 960 x 540). With -railQuick to judge a change.</summary>
+        public static void SeqBatch()
+        {
+            Batch(() =>
+            {
+                bool ok = true;
+                foreach (var step in (Arg("-railSeq") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p = step.Split(':'); bool done;
+                    if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
+                    else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); }
+                    Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
+                }
+                return ok;
+            });
+        }
+
         static void Batch(Func<bool> f)
         {
             int code = 1;

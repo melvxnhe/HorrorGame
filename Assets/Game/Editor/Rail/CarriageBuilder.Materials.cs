@@ -25,7 +25,7 @@ namespace Game.EditorTools
         public const string SceneryDir = "Assets/Iwatsuki/Station/Scenery";
 
         // tuning (look): emission strengths
-        public static readonly Color LedEmissionBaked = new Color(0.98f, 1.04f, 1.02f);   // LED strips of the cruise car (look only, GI none): just white, the bloom does the rest (IN-7)
+        public static readonly Color LedEmissionBaked = new Color(0.80f, 0.84f, 0.82f);   // LED strips of the cruise car (look only, GI none): just white after the gain of 1.3, no wide halo (IN-7)
         public static readonly Color LcdEmission = new Color(0.60f, 0.62f, 0.62f);        // screens over the doors: x the picture
         public static readonly Color InteriorEmissionLit = new Color(1.0f, 1.0f, 1.0f);   // moving cars: x the EmitLit map
         public static readonly Color GlassTint = new Color(0.62f, 0.74f, 0.70f, 0.20f);  // premultiplied transparent, green-tinted
@@ -149,7 +149,7 @@ namespace Game.EditorTools
         static void EnsureAssets(List<string> log)
         {
             bool ok = true;
-            foreach (var key in new[] { "Car_Body", "Car_Interior_Baked", "Car_Interior_Lit", "Car_Glass", "Car_Glass_Evening", "Car_Glass_Night", "Car_Lcd", "Car_HeadLamp", "Car_TailLamp" })
+            foreach (var key in new[] { "Car_Body", "Car_Interior_Baked", "Car_Interior_Lit", "Car_Glass", "Car_Glass_Evening", "Car_Glass_Night", "Car_Interior_Night", "Car_Lcd_Night", "Car_Lcd", "Car_HeadLamp", "Car_TailLamp" })
             {
                 Material m;
                 if (!s_mats.TryGetValue(key, out m) || m == null) ok = false;
@@ -161,11 +161,13 @@ namespace Game.EditorTools
             s_texturesDone = true;
             s_mats["Car_Body"] = MakeMat("Car_Body", m => { Opaque(m); Atlas(m, tex); });
             s_mats["Car_Interior_Baked"] = MakeMat("Car_Interior_Baked", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[2], LedEmissionBaked); });
+            s_mats["Car_Interior_Night"] = MakeMat("Car_Interior_Night", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[2], LedEmissionBaked * StationBuilder.Cfg.NightLight); });
             s_mats["Car_Interior_Lit"] = MakeMat("Car_Interior_Lit", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[3], InteriorEmissionLit); });
             s_mats["Car_Glass"] = MakeMat("Car_Glass", m => { Transparent(m); m.color = GlassTint; m.SetFloat("_Glossiness", 0.95f); m.SetFloat("_Metallic", 0f); });
             s_mats["Car_Glass_Evening"] = MakeMat("Car_Glass_Evening", m => { Transparent(m); m.color = CruiseGlassEvening; m.SetFloat("_Glossiness", 0.97f); m.SetFloat("_Metallic", MirrorEvening); });
             s_mats["Car_Glass_Night"] = MakeMat("Car_Glass_Night", m => { Transparent(m); m.color = CruiseGlassNight; m.SetFloat("_Glossiness", 0.97f); m.SetFloat("_Metallic", MirrorNight); });
             s_mats["Car_Lcd"] = MakeMat("Car_Lcd", m => { Opaque(m); m.color = new Color(0.02f, 0.03f, 0.04f); m.SetFloat("_Glossiness", 0.8f); Emission(m, tex[0], LcdEmission); });
+            s_mats["Car_Lcd_Night"] = MakeMat("Car_Lcd_Night", m => { Opaque(m); m.color = new Color(0.02f, 0.03f, 0.04f); m.SetFloat("_Glossiness", 0.8f); Emission(m, tex[0], LcdEmission * StationBuilder.Cfg.NightLight); });
             s_mats["Car_HeadLamp"] = MakeMat("Car_HeadLamp", m => { Opaque(m); m.color = new Color(0.95f, 0.95f, 0.9f); Emission(m, null, new Color(2.4f, 2.35f, 2.1f)); });
             s_mats["Car_TailLamp"] = MakeMat("Car_TailLamp", m => { Opaque(m); m.color = new Color(0.8f, 0.05f, 0.04f); Emission(m, null, new Color(1.6f, 0.06f, 0.04f)); });
             AssetDatabase.SaveAssets();

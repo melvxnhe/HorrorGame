@@ -686,6 +686,7 @@ namespace Game.EditorTools
             float hw = sz.x * 0.5f + 0.06f, y0 = RailLayout.PlazaY + 3.5f, y1 = y0 + sz.y + 0.12f, zf = zb - 0.86f;      // the roof ends at zb - 0.7
             mb.BoxMM(V3(xc - hw, y0, zf), V3(xc + hw, y1, zf + 0.12f), "SignPlate");
             SignWall("front_iwatsuki", V3(xc, (y0 + y1) * 0.5f, zf - 0.003f), Vector3.back);
+            AddGlow("Front", V3(xc, (y0 + y1) * 0.5f, zf - 0.05f), Quaternion.identity, Vector3.zero, sz.x, sz.y, Cfg.FrontGlow, 40f);
             float zr = zb + 0.9f, yr = RailLayout.PlazaY + 3.65f + (CeilY - RailLayout.PlazaY - 3.4f) / RailLayout.EastStairRun * 0.9f + 0.2f;   // into the roof slab
             foreach (float s in new[] { -1f, 1f })
                 mb.Beam(V3(xc + s * (hw - 0.5f), y1 - 0.3f, zf + 0.1f), V3(xc + s * (hw - 0.5f), yr, zr), 0.07f, 0.07f, "Steel");

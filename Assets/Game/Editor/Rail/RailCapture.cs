@@ -49,13 +49,19 @@ namespace Game.EditorTools
             int W = 960, H = 540;
             var res = Arg("-railRes");
             if (res != null) { var p = res.Split('x'); W = int.Parse(p[0]); H = int.Parse(p[1]); }
-            string only = Arg("-railOnly");
+            return Capture(W, H, Arg("-railOnly"));
+        }
+
+        /// <summary>The shots of shots.json whose file name contains one of `only` ("a,b"; null = all).</summary>
+        public static bool Capture(int W, int H, string only)
+        {
             if (!File.Exists(ShotsPath)) { Debug.LogError("FTF-CAPTURE no " + ShotsPath); return false; }
             var list = JsonUtility.FromJson<ShotsJ>("{\"items\":" + File.ReadAllText(ShotsPath) + "}");
             string commit = IwEditorUtil.GitCommit();
             int n = 0, bad = 0;
             foreach (var group in list.items.Where(s => s != null && s.pos != null && s.pos.Length == 3).GroupBy(s => s.scene))
             {
+                if (only != null && !group.Any(s => only.Split(',').Any((group.Key + "_" + s.name + "_").Contains))) continue;
                 string path = RailScenes.Dir + "/" + group.Key + ".unity";
                 if (!File.Exists(path)) { Debug.LogWarning("FTF-CAPTURE scene missing: " + path); continue; }
                 bool night = group.Key.EndsWith("_Night", StringComparison.Ordinal);

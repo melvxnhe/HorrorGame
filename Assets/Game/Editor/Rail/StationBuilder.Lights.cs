@@ -124,8 +124,8 @@ namespace Game.EditorTools
             MakeLight(root, "Entrance", LightType.Point, V3(xc, RailLayout.PlazaY + 3.2f, EastStairBottomZ - 0.3f), Quaternion.identity,     // under the eave, below the name (FR 06-13)
                       Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, Cfg.MixedIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             foreach (float bx in BusShelterX)
-                MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.5f, 3.5f, LightmapBakeType.Baked);
-            MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 1.0f, 4.5f, LightmapBakeType.Baked);     // the lit taxi rank
+                MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.9f, 4f, LightmapBakeType.Baked);
+            MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 1.7f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
             foreach (float bx in new[] { BikeParkX.x + 4f, BikeParkX.y - 4f })

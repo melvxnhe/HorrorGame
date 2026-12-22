@@ -24,12 +24,14 @@ namespace Game.EditorTools
         public const float FarParallax = 0.5f;                  // the far skyline reads twice as far away
         const float FarHalf = 280f, GroundHalf = 280f;
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
-        public const float AreaIntensity = 0.2f;                // CLAUDE.md: baked area lights intensity 0.2
+        // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
+        // 0.5 = 22 %. At night x StationBuilder.Cfg.NightLight against the stronger gain, as in the stations
+        public const float AreaIntensity = 0.5f;
         public static readonly Vector2 AreaSize = new Vector2(1.72f, 0.75f);  // CLAUDE.md: 1.2 x 0.75-1.72 m; one under each LED strip (IN-7), so the walls get theirs
         public const float AreaRowZ = 0.62f;
         public const int AreaCount = 8;                          // per row
         // what floor and seats throw back at the ceiling: the bake alone leaves it black between the strips
-        public const float BounceIntensity = 0.10f;
+        public const float BounceIntensity = 0.30f;
         public const float MixedRange = 4.6f;
         // DECISIONS R-17: the white, closed car with 8 baked panels read 69 (evening) / 77 (night, gain x2.0) mean luma at intensity 1;
         // the two Mixed lamps are turned down, the night one by the gain ratio 1.3 / 2.0 on top.
@@ -41,7 +43,7 @@ namespace Game.EditorTools
             EnsureAssets(log);
             var root = new GameObject(CarNames.CruiseRoot);
             root.transform.SetParent(parent, false);
-            var car = BuildCarInternal(root.transform, CarNames.CruiseCar, new CarOptions { cabEnds = CabNone, staticBake = true, glass = s_mats[night ? "Car_Glass_Night" : "Car_Glass_Evening"] }, log);
+            var car = BuildCarInternal(root.transform, CarNames.CruiseCar, new CarOptions { cabEnds = CabNone, staticBake = true, night = night, glass = s_mats[night ? "Car_Glass_Night" : "Car_Glass_Evening"] }, log);
             car.transform.localPosition = Vector3.zero;
 
             var nb = Child(root.transform, "Neighbours");
@@ -458,6 +460,7 @@ namespace Game.EditorTools
             int n = 0;
             float pitch = (RailLayout.DoorX[1] - RailLayout.DoorX[0]) * 0.5f;    // half the door pitch (2.41 m): over every door and bay
             float x0 = -(AreaCount - 1) * 0.5f * pitch;
+            float dim = night ? StationBuilder.Cfg.NightLight : 1f;
             Action<string, Vector3, Vector3, Vector2, float> area = (name, at, dir, size, intensity) =>
             {
                 // rectangle lights emit along their +z, size x along the car, y across (CLAUDE.md: white 0.2 Baked)
@@ -467,8 +470,8 @@ namespace Game.EditorTools
             };
             for (int i = 0; i < AreaCount; i++)
             {
-                foreach (int s in new[] { -1, 1 }) area("Ceiling_" + (s > 0 ? "L" : "R") + i.ToString("00"), new Vector3(x0 + i * pitch, CeilY - 0.035f, s * AreaRowZ), Vector3.down, AreaSize, AreaIntensity);
-                area("Bounce_" + i.ToString("00"), new Vector3(x0 + i * pitch, F + 0.50f, 0f), Vector3.up, new Vector2(1.72f, 1.2f), BounceIntensity);
+                foreach (int s in new[] { -1, 1 }) area("Ceiling_" + (s > 0 ? "L" : "R") + i.ToString("00"), new Vector3(x0 + i * pitch, CeilY - 0.035f, s * AreaRowZ), Vector3.down, AreaSize, AreaIntensity * dim);
+                area("Bounce_" + i.ToString("00"), new Vector3(x0 + i * pitch, F + 0.50f, 0f), Vector3.up, new Vector2(1.72f, 1.2f), BounceIntensity * dim);
             }
             var mixed = new List<Light>();
             for (int e = -1; e <= 1; e += 2)

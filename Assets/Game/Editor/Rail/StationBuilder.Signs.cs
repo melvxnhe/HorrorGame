@@ -19,7 +19,7 @@ namespace Game.EditorTools
         static HashSet<string> s_signWarned;
         // backlit signs (emissive: true in signs.json). White boards in a bright hall get less glow and darker paper: they were burnt out (IN-8)
         public const float SignEmission = 0.7f, BoardEmission = 0.5f;
-        static bool WhiteBoard(string id) { return id.Contains("fare_chart") || id.StartsWith("name_"); }
+        static bool WhiteBoard(string id) { return id.Contains("fare_chart") || id.StartsWith("name_") || id.StartsWith("front_"); }
 
         /// <summary>Sizes used when signs.json has no entry yet (m; real station proportions).</summary>
         static Vector2 FallbackSize(string id)
