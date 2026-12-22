@@ -185,7 +185,7 @@ namespace Iwatsuki.EditorTools
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.2f,                               // G1: 0.1 -> 0.2, the fronts between the lamps were pure black (st_shop_doll 3 of 255)
             poleLampScale = 0.80f, laneLampScale = 0.82f, securityLampScale = 0.9f, lanternLampScale = 0.9f, portLampScale = 0.55f, lampFillScale = 0.55f,
-            shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.55f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
+            shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.7f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };
 

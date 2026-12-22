@@ -4,6 +4,7 @@
 //   smoothness -> _Glossiness; metallic -> _Metallic; tiling -> _MainTex scale (Standard uses it for every map); cutout -> Cutout mode
 //   (cutoff 0.5 unless "cutoff" is given); emission -> _EMISSION, Global Illumination = Baked (§10.3 step 10).
 //   night_only_emission: <Name> gets NO emission and <Name>_Night gets it; the night scene uses the _Night material (IwNightEmissives).
+//   night_emission: a factor; <Name> keeps its emission and <Name>_Night gets it times this (the night look has gain x2.0, the evening x1.3: FR-235).
 //   Optional extra field "surface": Wood | Carpet | Grass | Paving, used by the world builder for footsteps (else keyword rules).
 //   Graphics loop (FR stage 8), all optional: "shader": shader name (default Standard; a missing shader = WARN + Standard); "bumpScale";
 //   "reflections": false switches the reflection probe / sky reflection off for this material, true keeps it on where the scene has one;
@@ -30,6 +31,7 @@ namespace Iwatsuki.EditorTools
             public float smoothness = 0.1f, metallic = 0f, cutoff = 0.5f;
             public Vector2 tiling = Vector2.one;
             public bool cutout, nightOnly;
+            public float nightEmission = 1f;
             public float transparent = -1f;          // U1 (asset upgrade): "transparent": alpha 0-1 -> Standard Transparent mode (car glass)
             public string shader;                    // graphics loop: null = Standard
             public float bumpScale = 1f;
@@ -78,7 +80,7 @@ namespace Iwatsuki.EditorTools
                     var t = J.V2(J.Get(d, "tiling")); if (t.HasValue) s.tiling = t.Value;
                     var co = J.Get(d, "cutout"); s.cutout = co is bool ? (bool)co : co is double && (double)co > 0;
                     s.cutoff = J.F(d, "cutoff", co is double ? (float)(double)co : 0.5f);
-                    s.nightOnly = J.B(d, "night_only_emission");
+                    s.nightOnly = J.B(d, "night_only_emission"); s.nightEmission = J.F(d, "night_emission", 1f);
                     s.surface = J.S(d, "surface");
                     s.transparent = J.F(d, "transparent", -1f);
                     s.shader = J.S(d, "shader"); s.bumpScale = J.F(d, "bumpScale", 1f);
@@ -116,7 +118,9 @@ namespace Iwatsuki.EditorTools
             {
                 warns += Write(s, s.name, !s.nightOnly && s.Emissive, shader);
                 made++;
-                if (s.nightOnly) { warns += Write(s, s.name + NightSuffix, s.Emissive, shader); nights++; }
+                if (!s.nightOnly && (s.nightEmission == 1f || !s.Emissive)) continue;
+                var day = s.emission; if (s.nightEmission != 1f) s.emission = (day ?? Color.white) * s.nightEmission;
+                warns += Write(s, s.name + NightSuffix, s.Emissive, shader); nights++; s.emission = day;
             }
             AssetDatabase.SaveAssets();
             foreach (var p in problems) Debug.LogError("FTF-CHECK IwMaterialBuilder registry: FAIL " + p);
