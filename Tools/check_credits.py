@@ -5,9 +5,11 @@
     python3 Tools/check_credits.py --selftest   breaks the inputs on purpose; every broken version must FAIL
 
 What must be true:
-  files    every picture, model, sound, font and video under Assets/ is covered by a table row of CREDITS.md: the row names the file,
-           a folder ("Assets/x/y/") or a pattern ("Assets/x/y/Name_*") in backticks. A sound is covered by its name (the clip rows
-           list names), so a new clip without a row fails even in a folder that has one. Baked scene data is left out (EXCEPT).
+  files    every picture, model, sound, font and video under Assets/ is covered by a table row of CREDITS.md: the row names in backticks
+           the file, its folder ("Assets/x/y/": the files in it, not its subfolders) or a pattern ("Assets/x/y/Name_*": everything
+           that begins so). A folder does not cover a sound, its clip must be named, too: `Bike_Chain, Bike_Wind` or `Bell_1..3`, in a
+           row that names the folder (or under a heading whose text names it). So a new clip fails even in a folder that has a row, and
+           so does a new subfolder. Baked scene data is left out (EXCEPT).
   cc-by    every CC BY row of CREDITS.md stands in the text the player reads, Assets/Game/Resources/Credits/credits.txt: title,
            author, licence with its version, the source link, "edited" (the licence asks for all of them), and the link of the
            licence text. A row with NC or ND fails (CLAUDE.md phase B rule 7).
@@ -65,30 +67,45 @@ def braces(p):
     return [p] if not m else [q for part in m.group(1).split(",") for q in braces(p[:m.start()] + part.strip() + p[m.end():])]
 
 
+def clip_names(line):
+    """Names in backticks that can be clips: `a_b`, `a_b.wav`, `a_b, c_d` or `a_1..3`. A span with anything else (a command) has none."""
+    out = set()
+    for span in re.findall(r"`([^`]+)`", line):
+        items = [i.strip() for i in span.split(",")]
+        if all(re.fullmatch(r"\w+(\.\w+)?", i) or re.fullmatch(r"\w+_\d+\.\.\d+", i) for i in items):
+            for i in items:
+                stem, ext = os.path.splitext(i)
+                m = re.fullmatch(r"(\w+_)(\d+)\.\.(\d+)", i)
+                if m:
+                    out |= {m.group(1) + str(k) for k in range(int(m.group(2)), int(m.group(3)) + 1)}
+                elif not ext or ext.lower() in SOUND:
+                    out.add(stem)
+    return out
+
+
 def coverage(md):
-    """(path patterns, sound names) of the table rows."""
-    pats, names = [], set()
-    for cells in rows(md):
-        line = " | ".join(cells)
-        for span in re.findall(r"`(Assets/[^`]+)`", line):
-            for p in braces(span):
-                if p.count("/") >= 3 or not p.endswith("/"):      # "Assets/Game/" would cover everything
-                    pats.append(p + "*" if p.endswith("/") else p)      # fnmatch: * also matches "/"
-        for a, lo, hi in re.findall(r"\b(\w+?_)(\d+)\.\.(\d+)", line):      # Beat_BikeBell_1..3
-            names |= {a + str(i) for i in range(int(lo), int(hi) + 1)}
-        names |= set(re.findall(r"\w+", line))
-    return pats, names
+    """(folders, path patterns, sounds as "folder/name") of the table rows. In a pattern * also matches "/" (fnmatch)."""
+    folders, pats, sounds, above = set(), set(), set(), set()
+    for line in md.split("\n"):
+        paths = [p for span in re.findall(r"`(Assets/[^`]+)`", line) for p in braces(span)]
+        if line.startswith("#"):
+            above = set()                                           # folders named in the text of this heading
+        if not line.startswith("|"):
+            above |= {p for p in paths if p.endswith("/")}
+            continue
+        folders |= {p for p in paths if p.endswith("/")}
+        pats |= {p for p in paths if not p.endswith("/") and (p.count("/") >= 3 or "*" not in p)}     # "Assets/Game/*" would cover everything
+        here = {p if p.endswith("/") else os.path.dirname(p) + "/" for p in paths} or above
+        sounds |= {d + n for d in here for n in clip_names(line)}
+    return folders, pats, sounds
 
 
 def check_files(md, files):
-    pats, names = coverage(md)
+    folders, pats, sounds = coverage(md)
     bad = {}
     for f in files:
-        stem, ext = os.path.splitext(os.path.basename(f))
-        if ext.lower() in SOUND:
-            ok = stem in names
-        else:
-            ok = any(f == p or fnmatch.fnmatchcase(f, p) for p in pats)
+        stem, ext = os.path.splitext(f)
+        ok = any(fnmatch.fnmatchcase(f, p) for p in pats) or (stem in sounds if ext.lower() in SOUND else os.path.dirname(f) + "/" in folders)
         if not ok:
             bad.setdefault(os.path.dirname(f), []).append(os.path.basename(f))
     return [f"files: no CREDITS.md row for {d}/ ({len(n)}: {', '.join(n[:4])}{', ...' if len(n) > 4 else ''})" for d, n in sorted(bad.items())]
@@ -173,9 +190,15 @@ def run(md, player, files, texts=read):
 def selftest():
     md, player, files = read(CREDITS), read(PLAYER), media_files()
     cut = lambda rel: read(rel)[:400] if rel == "Assets/Game/UI/Fonts/OFL.txt" else read(rel)
+    new = lambda f: (md, player, files + [f], read)
     cases = [
-        ("a clip without a row", "files:", (md, player, files + ["Assets/Game/Audio/Bike/Bike_New.wav"], read)),
-        ("a texture folder without a row", "files:", (md, player, files + ["Assets/Game/Art/New/a.png"], read)),
+        ("a clip without a row", "files:", new("Assets/Game/Audio/Bike/Bike_New.wav")),
+        ("a clip whose name is a word of some row", "files:", new("Assets/Game/Audio/Bike/bell.wav")),
+        ("such a clip in a new folder", "files:", new("Assets/Game/Audio/New/bell.wav")),
+        ("a credited name in another folder", "files:", new("Assets/Game/Audio/New/Bike_Chain.wav")),
+        ("a texture folder without a row", "files:", new("Assets/Game/Art/New/a.png")),
+        ("a new folder beside the town's textures", "files:", new("Assets/Iwatsuki/Art/Textures/Foo/Foo.png")),
+        ("a new folder in a credited folder", "files:", new("Assets/Iwatsuki/Art/Kit/New/a.fbx")),
         ("a CC BY entry taken out", "cc-by:", (md, player.replace("https://www.inaturalist.org/observations/342841041", ""), files, read)),
         ("the wrong licence version", "cc-by:", (md, player.replace("CC BY 3.0, edited", "CC BY 4.0, edited"), files, read)),
         ("an author missing", "cc-by:", (md, player.replace("Yoshihiro Tokue", "someone"), files, read)),
