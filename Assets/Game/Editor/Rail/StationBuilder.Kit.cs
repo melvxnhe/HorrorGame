@@ -26,6 +26,9 @@ namespace Game.EditorTools
             public readonly List<Vector2> uv = new List<Vector2>();
             public readonly List<string> order = new List<string>();
             readonly Dictionary<string, List<int>> sub = new Dictionary<string, List<int>>();
+            /// <summary>Vertices that are laid out elsewhere for the lightmap: the steps of a flight, unrolled into one flat strip (Flight).</summary>
+            public readonly Dictionary<int, Vector3> unrolled = new Dictionary<int, Vector3>();
+            public int strips;
             public MB(string name) { this.name = name; }
             public bool Empty { get { return v.Count == 0; } }
             public IEnumerable<string> Keys { get { return order; } }
@@ -184,7 +187,18 @@ namespace Game.EditorTools
                 if (lightmapUV)
                 {
                     // lightmap UVs (CONTRACT "Static geometry"): whole walls and floors as one chart; Unity's unwrap gave every facet its own (V3's finding)
-                    Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit);
+                    if (unrolled.Count == 0) Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit);
+                    else
+                    {
+                        // the layout reads the positions: give it the unrolled strips and carry the real positions and normals along in the other channels
+                        var pos = m.vertices; var lay = m.vertices; var real = new List<Vector4>(); float low = m.bounds.min.y;
+                        foreach (var q in n) real.Add(new Vector4(q.x, q.y, q.z, 1f));
+                        foreach (var q in unrolled) lay[q.Key] = new Vector3(q.Value.x, low + q.Value.y, q.Value.z);
+                        m.vertices = lay; m.normals = pos; m.SetTangents(real);
+                        Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit);
+                        pos = m.normals; var back = m.tangents; var nor = new Vector3[back.Length]; for (int i = 0; i < nor.Length; i++) nor[i] = back[i];
+                        m.vertices = pos; m.normals = nor; m.RecalculateBounds(); m.RecalculateTangents();
+                    }
                 }
                 return m;
             }

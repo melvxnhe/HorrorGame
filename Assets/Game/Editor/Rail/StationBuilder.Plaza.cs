@@ -177,8 +177,7 @@ namespace Game.EditorTools
                 float by = (p.x > IslandXR.x && p.x < IslandXR.y && p.y > IslandZR.x && p.y < IslandZR.y) ? Y + 0.37f : Y;
                 props.Cyl(V3(p.x, by, p.y), 0.09f, 6.0f - (by - Y), 10, "PoleGreen");
                 props.BoxMM(V3(p.x - 0.14f, by, p.y - 0.14f), V3(p.x + 0.14f, by + 0.6f, p.y + 0.14f), "PoleGreen");
-                props.BoxMM(V3(p.x - 0.3f, 5.95f, p.y - 0.18f), V3(p.x + 0.3f, 6.12f, p.y + 0.18f), "PoleGreen", FAll & ~FYN);
-                props.BoxMM(V3(p.x - 0.28f, 5.94f, p.y - 0.16f), V3(p.x + 0.28f, 5.95f, p.y + 0.16f), "LampHead", FYN);
+                PoleHead(props, p, 0f, Y + 6f, "PoleGreen");
                 ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, by, p.y - 0.15f), V3(p.x + 0.15f, 3f, p.y + 0.15f));
             }
 

@@ -518,19 +518,33 @@ namespace Game.EditorTools
         // ================================================================== stairs (steps visual only; one ramp collider per flight)
 
         /// <summary>One flight descending along `dir` from the top-edge centre `top` (a = 0) over `run`, dropping `drop` with n risers.
-        /// Tread k spans a in [k t, (k+1) t] at top.y - (k+1) r (the last tread is the lower floor). Ramp collider through the tread centres.</summary>
-        static void Flight(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, int n, string treadMat)
+        /// Tread k spans a in [k t, (k+1) t] at top.y - (k+1) r (the last tread is the lower floor). Ramp collider through the tread centres.
+        /// For the lightmap the steps are unrolled into one strip: chart by chart a 30 cm tread had less than one texel (black and grey bands).
+        /// `sides`: the outer faces of the steps, only where no wall stands against them.</summary>
+        static void Flight(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, int n, string treadMat, bool sides)
         {
             var side = Vector3.Cross(Vector3.up, dir).normalized;
             float t = run / n, r = drop / n, hw = width * 0.5f;
             System.Func<float, float, float, Vector3> P = (a, s, y) => new Vector3(top.x, y, top.z) + dir * a + side * s;
             System.Func<float, float> under = a => top.y - 0.35f - drop * a / run;
+            float far = 200f * ++mb.strips;                                              // each strip lies on its own, off the station
+            System.Action<int, System.Func<float, float, float>> unroll = (from, len) =>
+            {
+                for (int i = from; i < mb.v.Count; i++)
+                {
+                    var q = mb.v[i] - top; float a = Vector3.Dot(q, dir);
+                    mb.unrolled[i] = V3(far, 0f, 0f) + dir * len(a, q.y) + side * Vector3.Dot(q, side);
+                }
+            };
             for (int k = 0; k < n; k++)
             {
-                float a0 = k * t, a1 = (k + 1) * t, h = top.y - (k + 1) * r;
+                float a0 = k * t, a1 = (k + 1) * t, h = top.y - (k + 1) * r, l0 = k * (t + r), hy = -(k + 1) * r; int v0 = mb.v.Count;
                 mb.QuadN(P(a0, -hw, h), P(a0, hw, h), P(a1, hw, h), P(a1, -hw, h), Vector3.up, treadMat);
                 mb.QuadN(P(a0, -hw, h + 0.0025f), P(a0, hw, h + 0.0025f), P(a0 + 0.05f, hw, h + 0.0025f), P(a0 + 0.05f, -hw, h + 0.0025f), Vector3.up, "Skirting");   // nosing
+                unroll(v0, (a, y) => l0 + r + a - a0); v0 = mb.v.Count;
                 mb.QuadN(P(a0, -hw, h), P(a0, -hw, h + r), P(a0, hw, h + r), P(a0, hw, h), dir, treadMat);
+                unroll(v0, (a, y) => l0 + hy + r - y);
+                if (!sides) continue;
                 mb.QuadN(P(a0, -hw, under(a0)), P(a0, -hw, h), P(a1, -hw, h), P(a1, -hw, under(a1)), -side, "WallInner");
                 mb.QuadN(P(a0, hw, under(a0)), P(a0, hw, h), P(a1, hw, h), P(a1, hw, under(a1)), side, "WallInner");
             }
@@ -554,11 +568,11 @@ namespace Game.EditorTools
 
         /// <summary>Two flights with a landing between; returns the landing height. Handrails on both sides (+ centre rail if wide: solid,
         /// with a thin collider down to the steps, FR 06-11; the side rails sit at the walls and need none).</summary>
-        static float StairSet(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, float riser, string treadMat)
+        static float StairSet(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, float riser, string treadMat, bool sides = true)
         {
             float fr = (run - landing) * 0.5f, fd = drop * 0.5f;
             int n = Mathf.Max(2, Mathf.RoundToInt(fd / riser));
-            Flight(mb, cols, name + "_F1", top, dir, width, fr, fd, n, treadMat);
+            Flight(mb, cols, name + "_F1", top, dir, width, fr, fd, n, treadMat, sides);
             float ly = top.y - fd;
             var side = Vector3.Cross(Vector3.up, dir).normalized;
             var l0 = new Vector3(top.x, ly, top.z) + dir * fr; var l1 = l0 + dir * landing;
@@ -566,7 +580,7 @@ namespace Game.EditorTools
             mb.BoxMM(c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f), treadMat, FYP);
             mb.BoxMM(c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f), "DeckUnder", FAll & ~FYP);
             ColMM(cols, name + "_Landing", c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f));
-            Flight(mb, cols, name + "_F2", new Vector3(l1.x, ly, l1.z), dir, width, fr, fd, n, treadMat);
+            Flight(mb, cols, name + "_F2", new Vector3(l1.x, ly, l1.z), dir, width, fr, fd, n, treadMat, sides);
             // handrails (0.85 m above the nosing line), wall-mounted at the sides, on posts in the middle when wide
             float r = fd / n;
             var rails = new List<float> { -width * 0.5f + 0.07f, width * 0.5f - 0.07f };
@@ -609,7 +623,7 @@ namespace Game.EditorTools
                 var sz = StairZFor(p1); string nm = p1 ? "Stair_P1" : "Stair_Island";
                 float zc = (sz.x + sz.y) * 0.5f, wt = Cfg.StairWallT, w = sz.y - sz.x - 2f * wt, x0 = RailLayout.StairTopX, x1 = StairBottomX;
                 var mb = new MB(nm);
-                StairSet(mb, sc, nm, V3(x0, DeckY, zc), Vector3.right, w, run, drop, 1.6f, 0.16f, "FloorTile");
+                StairSet(mb, sc, nm, V3(x0, DeckY, zc), Vector3.right, w, run, drop, 1.6f, 0.16f, "FloorTile", false);
                 // enclosure: side walls from the platform up to a roof line CeilY (top) .. CanopyY (bottom), roof slab, closed underside
                 var wallPoly = new List<Vector2> { new Vector2(0f, PTop), new Vector2(run, PTop), new Vector2(run, CanopyY + 0.25f), new Vector2(0f, CeilY + 0.25f) };
                 foreach (float s in new[] { -1f, 1f })

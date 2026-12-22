@@ -275,13 +275,15 @@ namespace Game.EditorTools
 
         // ================================================================== Higashi-Iwatsuki: fewer lights, fewer things
 
-        /// <summary>Two rows over the paid concourse, one row along the passage, the wing and the south deck; away from the gates every third is out.</summary>
+        /// <summary>Two rows over the paid concourse and in front of the gates, one row along the rest of the passage, the wing and the south deck; away from the gates every third is out.</summary>
         static List<Panel> HConcoursePanels()
         {
             var l = new List<Panel>(); var P = HPaid; var S = HPassage; var E = HEastWing; var D = HSouthDeck; var off = HOffice; var el = HElevatorRect; int i = 0;
             for (float x = P.x0 + 1.5f; x < RailLayout.Higashi.GateLineX - 0.6f; x += 2.5f, i++)
                 foreach (float z in new[] { P.z0 + 3.0f, P.z0 + 9.2f }) if (!el.Contains(x, z, 1.0f)) l.Add(new Panel { at = V3(x, CeilY, z), alongX = true, on = x > 14f || (i + (z > 3f ? 1 : 0)) % 3 != 1 });
-            i = 0; for (float z = S.z0 + 1.6f; z < S.z1 - 0.8f; z += 2.5f, i++) l.Add(new Panel { at = V3(off.Contains(S.Cx, z, 1.0f) ? (off.x1 + S.x1) * 0.5f : S.Cx, CeilY, z), on = z > -2f && z < 11f || i % 3 != 1 });
+            i = 0; for (float z = S.z0 + 1.6f; z < S.z1 - 0.8f; z += 2.5f, i++)
+                if (z > -3.5f && z < off.z0 - 1f) foreach (float dx in new[] { -2.1f, 2.1f }) l.Add(new Panel { at = V3(S.Cx + dx, CeilY, z), on = true });
+                else l.Add(new Panel { at = V3(off.Contains(S.Cx, z, 1.0f) ? (off.x1 + S.x1) * 0.5f : S.Cx, CeilY, z), on = z > -2f && z < 11f || i % 3 != 1 });
             i = 0; for (float x = E.x0 + 1.6f; x < E.x1 - 1f; x += 2.6f, i++) l.Add(new Panel { at = V3(x, CeilY, E.Cz), alongX = true, on = i % 3 != 1 });
             i = 0; for (float z = D.z0 + 1.6f; z < D.z1 - 0.5f; z += 2.6f, i++) l.Add(new Panel { at = V3(D.Cx, CeilY, z), on = i % 3 != 2 });
             return l;

@@ -31,7 +31,7 @@ namespace Game.EditorTools
         public static readonly Color GlassTint = new Color(0.62f, 0.74f, 0.70f, 0.20f);  // premultiplied transparent, green-tinted
         // the panes of the ride (IN-6): white base, so metallic is the share they mirror; alpha only a breath of dirt (a grey veil lifts the night)
         public static readonly Color CruiseGlassEvening = new Color(0.80f, 0.94f, 0.88f, 0.07f), CruiseGlassNight = new Color(0.90f, 1.00f, 0.95f, 0.02f);
-        const float MirrorEvening = 0.09f, MirrorNight = 0.42f;
+        const float MirrorEvening = 0.09f, MirrorNight = 0.50f;
 
         enum Cell
         {

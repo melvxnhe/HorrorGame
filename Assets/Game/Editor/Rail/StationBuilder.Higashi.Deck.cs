@@ -480,7 +480,7 @@ namespace Game.EditorTools
                 var mb = new MB("Hi_Stair_B");
                 float xt = HL.StairBTopX, xb = HL.StairBBottomX, run = HStairBRun, dirX = HStairBDir;
                 float z0 = HL.StairBZ.x, z1 = HL.StairBZ.y, zc = (z0 + z1) * 0.5f, w = z1 - z0 - 2f * wt;
-                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile");
+                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile", false);
                 float x0 = Mathf.Min(xt, xb), x1 = Mathf.Max(xt, xb);
                 foreach (var ws in new[] { new Vector2(z0, z0 + wt), new Vector2(z1 - wt, z1) })
                 {

@@ -59,8 +59,20 @@ namespace Game.EditorTools
         /// <summary>Tubes are not all of one age: pools of light along the platform instead of an even carpet (LI-9).</summary>
         static float TubeAge(int i) { return new[] { 1.15f, 0.75f, 1.05f, 0.6f, 1.1f, 0.85f, 0.65f }[i % 7]; }
 
-        /// <summary>The lamp of a pole sits under the edge of its head, not on the pole's axis: inside the pole it lit nothing in the bake.</summary>
-        static Vector3 PoleLight(Vector2 pole, float y) { return V3(pole.x + (pole.x > 0f ? -0.24f : 0.24f), y, pole.y); }
+        // A lamp pole carries its head on a short arm over the plaza: a lamp inside the pole lights nothing in the bake, one close beside it throws
+        // the pole's shadow as a wedge of 44 degrees over the paving; from the arm the shadow is a line.
+        const float PoleArm = 0.85f;
+        static float PoleDir(Vector2 pole, float centreX) { return pole.x > centreX ? -1f : 1f; }
+        static Vector3 PoleLight(Vector2 pole, float centreX, float y) { return V3(pole.x + PoleDir(pole, centreX) * PoleArm, y, pole.y); }
+
+        /// <summary>Arm, head and glowing underside of a lamp pole whose shaft ends at `top`.</summary>
+        static void PoleHead(MB props, Vector2 p, float centreX, float top, string key)
+        {
+            float d = PoleDir(p, centreX), c = p.x + d * PoleArm, inner = c - d * 0.3f;
+            props.BoxMM(V3(Mathf.Min(p.x, inner), top - 0.03f, p.y - 0.035f), V3(Mathf.Max(p.x, inner), top + 0.05f, p.y + 0.035f), key, FAll & ~(FXP | FXN));
+            props.BoxMM(V3(c - 0.3f, top - 0.05f, p.y - 0.18f), V3(c + 0.3f, top + 0.08f, p.y + 0.18f), key, FAll & ~FYN);
+            props.BoxMM(V3(c - 0.28f, top - 0.06f, p.y - 0.16f), V3(c + 0.28f, top - 0.05f, p.y + 0.16f), "LampHead", FYN);
+        }
 
         static void BuildLights()
         {
@@ -122,7 +134,7 @@ namespace Game.EditorTools
             for (int i = 0; i < poles.Length; i++)
             {
                 var bake = i < 2 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
-                var l = MakeLight(root, (i < 2 ? "Mixed_Plaza_" : "Plaza_") + i, LightType.Spot, PoleLight(poles[i], 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                var l = MakeLight(root, (i < 2 ? "Mixed_Plaza_" : "Plaza_") + i, LightType.Spot, PoleLight(poles[i], 0f, RailLayout.PlazaY + 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
                                   cool, i < 2 ? Cfg.PlazaLampMixed : Cfg.PlazaLampBaked, Cfg.PlazaLampRange, bake);
                 l.spotAngle = Cfg.PlazaLampAngle;
                 if (i < 2) mixed.Add(l);

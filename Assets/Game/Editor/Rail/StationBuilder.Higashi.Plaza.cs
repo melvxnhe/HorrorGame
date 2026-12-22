@@ -44,13 +44,13 @@ namespace Game.EditorTools
         }
 
         /// <summary>Lamp pole (grey) with a down-facing lamp head at 6 m; returns the lamp position (lights: HBuildLights).</summary>
+        static float HPoleCentre(Vector2 p) { return p.y > 0f ? HNorthPlaza.Cx : HSouthPlaza.Cx; }
         static void HPole(MB props, Transform pc, Vector2 p, float baseY)
         {
             float Y = RailLayout.PlazaY;
             props.Cyl(V3(p.x, baseY, p.y), 0.09f, 6.0f - (baseY - Y), 10, "PoleGrey");
             props.BoxMM(V3(p.x - 0.14f, baseY, p.y - 0.14f), V3(p.x + 0.14f, baseY + 0.6f, p.y + 0.14f), "PoleGrey");
-            props.BoxMM(V3(p.x - 0.3f, Y + 5.95f, p.y - 0.18f), V3(p.x + 0.3f, Y + 6.12f, p.y + 0.18f), "PoleGrey", FAll & ~FYN);
-            props.BoxMM(V3(p.x - 0.28f, Y + 5.94f, p.y - 0.16f), V3(p.x + 0.28f, Y + 5.95f, p.y + 0.16f), "LampHead", FYN);
+            PoleHead(props, p, HPoleCentre(p), Y + 6f, "PoleGrey");
             if (pc != null) ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, baseY, p.y - 0.15f), V3(p.x + 0.15f, baseY + 3f, p.y + 0.15f));
         }
 

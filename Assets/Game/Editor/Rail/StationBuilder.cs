@@ -91,12 +91,12 @@ namespace Game.EditorTools
             public const float CanopyLightIntensity = 1.0f, CanopyLightRange = 5.5f, CanopyLightStep = 5f;
             // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
             // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
-            public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 0.85f;
+            public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
             public const float StairLightIntensity = 1.2f, StairLightRange = 5.0f;
             public const float MixedIntensity = 1.0f, MixedRange = 4.6f;              // CLAUDE.md mixed point lamps 3.2-4.6 m
             public const float GateSpotIntensity = 1.0f;                             // Mixed spots over the gates (IN-1, LI-9)
-            public const float VendingGlow = 2.0f, PosterGlow = 0.35f, ScreenGlow = 0.5f, ShopGlow = 0.45f, FrontGlow = 1.1f;   // Baked rectangles in front of what glows
+            public const float VendingGlow = 3.0f, PosterGlow = 0.35f, ScreenGlow = 0.5f, ShopGlow = 0.45f, FrontGlow = 1.1f;   // Baked rectangles in front of what glows
             public const float FloorLightmapScale = 2f;                               // hall floors: pools of light, shade at the gates
             // Mixed lamps work in display light (gamma), Baked ones in linear light: the same pool on the paving needs two numbers
             public const float PlazaLampMixed = 2.0f, PlazaLampBaked = 1.1f, PlazaLampRange = 16f, PlazaLampAngle = 125f;

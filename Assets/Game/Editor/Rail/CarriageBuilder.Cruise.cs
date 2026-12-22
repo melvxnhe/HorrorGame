@@ -496,7 +496,7 @@ namespace Game.EditorTools
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = ts.sunColor;
-            sun.intensity = ts.sunIntensity;
+            sun.intensity = ts.sunIntensity * (night ? 0.5f : 1f);  // the moon through the windows made blue patches as bright as the lamps (FR-224)
             sun.shadows = LightShadows.Soft;
             sun.lightmapBakeType = LightmapBakeType.Realtime;       // CLAUDE.md: directional 0.48, Realtime, soft shadows
             n++;

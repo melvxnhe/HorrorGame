@@ -83,7 +83,7 @@ namespace Game.EditorTools
         static bool Has(string name) { return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0; }
         /// <summary>-railQuick: a coarse bake (about a quarter of the time) to judge a change by; never for scenes that are kept.</summary>
         static bool Quick { get { return Has("-railQuick"); } }
-        const float QuickTexels = 2f;
+        static float QuickTexels { get { float t; return float.TryParse(Arg("-railTexels"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t) ? t : 2f; } }     // -railTexels=5: steps and thin parts at their real density
         static IEnumerable<bool> Times()
         {
             string only = Arg("-railOnly");

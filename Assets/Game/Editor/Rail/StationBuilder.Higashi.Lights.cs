@@ -116,7 +116,7 @@ namespace Game.EditorTools
                 for (int i = 0; i < set.p.Length; i++)
                 {
                     var bake = i == 0 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
-                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, PoleLight(set.p[i], RailLayout.PlazaY + 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, PoleLight(set.p[i], HPoleCentre(set.p[i]), RailLayout.PlazaY + 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
                                       cool, i == 0 ? Cfg.PlazaLampMixed : Cfg.PlazaLampBaked, Cfg.PlazaLampRange, bake);
                     l.spotAngle = Cfg.PlazaLampAngle;
                     if (i == 0) mixed.Add(l);
