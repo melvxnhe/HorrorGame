@@ -1387,18 +1387,13 @@ namespace Game.EditorTools
             Check("FR 07-1: layout spawn 'start' and the lane graph", start != null && graph != null, (start != null) + " / " + (graph != null));
             if (start != null && graph != null)
             {
-                float best = float.MaxValue; string at = "";
-                var p = new Vector2(start.pos.x, start.pos.z);
-                foreach (var seg in graph.segs)
-                    for (int i = seg.ptStart + 1; i < seg.ptStart + seg.ptCount; i++)
-                    {
-                        var a = new Vector2(graph.pts[i - 1].x, graph.pts[i - 1].z); var ab = new Vector2(graph.pts[i].x, graph.pts[i].z) - a;
-                        float t = ab.sqrMagnitude > 1e-9f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
-                        float d = (p - (a + ab * t)).magnitude;
-                        if (d < best) { best = d; at = seg.id; }
-                    }
-                // half a car (0.9 m), its mirror and the player's radius (0.3 m) fit into 1.5 m
-                Check("FR 07-1: the player starts at least 1.5 m from every driving line", best >= 1.5f, best.ToString("0.00") + " m from " + at);
+                // the layout's half; the Player object of each town scene is measured by IwWorldValidate.CheckStart
+                const float clear = Iwatsuki.EditorTools.IwWorldValidate.StartClear; string at;
+                float best = Iwatsuki.EditorTools.IwWorldValidate.DrivingLineDistance(graph, start.pos, out at);
+                Check("FR 07-1: spawn 'start' lies at least " + clear + " m from every driving line", best >= clear, best.ToString("0.00") + " m from " + at);
+                var origin = layout.spawns.Find(x => x.id == "origin");                 // the old place: the measure must refuse it
+                float old = origin != null ? Iwatsuki.EditorTools.IwWorldValidate.DrivingLineDistance(graph, origin.pos, out at) : float.MaxValue;
+                Check("FR 07-1: a Player on spawn 'origin' would be refused", old < clear, old.ToString("0.00") + " m");
             }
             var cafe = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Content/cafe.json");
             int dates = 0; string wrong = "";

@@ -6,6 +6,7 @@
 //   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
 //   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
 //   rendering: occlusion data, flat chunks without shadows, small kit pieces on their layer, no zero-intensity probe (CheckPerf, CheckKitLayers)
+//   kit props wear the material swaps of Prop_Instances.json; the Player object stands clear of every driving line (CheckStart, FR 07-1)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
 //   build settings: the world scenes listed and enabled, the evening scene (it hosts the main menu) first, no Look Lab scene between
@@ -197,9 +198,12 @@ namespace Iwatsuki.EditorTools
             }
 
             CheckPerf(n);
+            var bare = IwWorldBuilder.PropsWithoutSwaps();
+            Check(n + "kit props wear the materials of Prop_Instances.json", bare != null && bare.Count == 0, bare == null ? "no World/Kit" : bare.Count + " without" + (bare.Count > 0 ? " (IwWorldBuilder.PatchPropsBatch): " + string.Join(", ", bare.Take(8).Select(g => g.name).ToArray()) : ""));
 
             // ---- walkability
             Physics.SyncTransforms();
+            CheckStart(n);
             foreach (var sp in UnityEngine.Object.FindObjectsByType<IwSpawnPoint>(FindObjectsSortMode.None))
             {
                 bool real; var g = IwWorldBuilder.GroundAt(new Vector2(sp.transform.position.x, sp.transform.position.z), out real, sp.transform.position.y + 2f);
@@ -219,6 +223,36 @@ namespace Iwatsuki.EditorTools
                 foreach (var m in r.sharedMaterials) { if (m == null) nullMats++; else if (m.name.StartsWith("Default-")) defaultMats++; }
             if (nullMats + defaultMats > 0) Warn(n + nullMats + " empty and " + defaultMats + " default material slots");
         }
+
+        /// <summary>Half a car (0.9 m), its mirror and the player's radius (0.3 m) fit into this distance from a driving line.</summary>
+        public const float StartClear = 1.5f;
+
+        /// <summary>FR 07-1: a new game starts where the Player object of the scene stands, so that object is measured, not the layout's spawn.</summary>
+        static void CheckStart(string n)
+        {
+            var rt = GameObject.Find(IwWorldBuilder.RuntimeRootName);
+            var player = rt != null ? rt.transform.Find("Player") : null;
+            var graph = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);
+            string at = ""; float d = player != null && graph != null && graph.SegCount > 0 ? DrivingLineDistance(graph, player.position, out at) : 0f;
+            Check(n + "the Player stands " + F(StartClear) + " m or more from every driving line", d >= StartClear, player == null ? "no Player" : graph == null || graph.SegCount == 0 ? "no lane graph" : F(d) + " m from " + at);
+        }
+
+        /// <summary>Distance on the ground plane from a point to the nearest driving line; `at` = the segment. MaxValue for an empty graph.</summary>
+        public static float DrivingLineDistance(IwLaneGraph graph, Vector3 pos, out string at)
+        {
+            float best = float.MaxValue; at = "";
+            var p = new Vector2(pos.x, pos.z);
+            foreach (var seg in graph.segs)
+                for (int i = seg.ptStart + 1; i < seg.ptStart + seg.ptCount; i++)
+                {
+                    var a = new Vector2(graph.pts[i - 1].x, graph.pts[i - 1].z); var ab = new Vector2(graph.pts[i].x, graph.pts[i].z) - a;
+                    float t = ab.sqrMagnitude > 1e-9f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                    float d = (p - (a + ab * t)).magnitude;
+                    if (d < best) { best = d; at = seg.id; }
+                }
+            return best;
+        }
+
         /// <summary>What the renderer may skip (IwWorldBuilder.Perf.cs): occlusion data present, flat chunks without shadows, zero-intensity street
         /// probes gone.</summary>
         static void CheckPerf(string n)

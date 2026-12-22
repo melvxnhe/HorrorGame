@@ -427,13 +427,6 @@
     "IW_Bike_Frame": "IW_Bike_Frame_0"
    }
   },
-  "pr_bicycle_059": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
-   "kit": "Prop_Bicycle",
-   "materials": {
-    "IW_Bike_Frame": "IW_Bike_Frame_1"
-   }
-  },
   "pr_bicycle_060": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
    "kit": "Prop_Bicycle",
@@ -548,6 +541,20 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_BicycleShelter_B6.fbx",
    "kit": "Prop_BicycleShelter",
    "materials": {}
+  },
+  "pr_cafe_bike_1": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
+   "kit": "Prop_Bicycle",
+   "materials": {
+    "IW_Bike_Frame": "IW_Bike_Frame_1"
+   }
+  },
+  "pr_cafe_bike_2": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
+   "kit": "Prop_Bicycle",
+   "materials": {
+    "IW_Bike_Frame": "IW_Bike_Frame_4"
+   }
   },
   "pr_carport_002": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Carport.fbx",

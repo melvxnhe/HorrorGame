@@ -12,6 +12,8 @@ IW_PedSignal_<Red|Green>_<On|Off>, crossing lamps IW_Crossing_Lamp<L|R>_<On|Off>
 Default state in the FBX: vehicle green on, pedestrian red on, crossing lamps off.
 
 Run on its own:  /home/user/bpyvenv/bin/python Tools/world/blender/streets_kit.py
+  ... --instances   writes only Prop_Instances.json: after every change of the layout's props (cafe_layout.py patches them, too)
+  ... --check       compares the file with what this layout gives, writes nothing; exit 1 = stale (Tools/verify_all.sh runs it)
 """
 import json
 import math
@@ -28,6 +30,7 @@ from mathutils import Vector  # noqa: E402
 
 KIT = wlib.KIT_DIR
 KIT_REL = "Assets/Iwatsuki/Art/Kit/"
+INSTANCES = os.path.join(KIT, "Prop_Instances.json")
 
 
 # ------------------------------------------------------------------------------------------------ small helpers
@@ -1097,6 +1100,37 @@ def plan_instances(L, defs):
     return inst, extra
 
 
+def instances_text(inst):
+    """Content of Prop_Instances.json."""
+    return json.dumps({"note": "streets owner (Tools/world/blender/streets_kit.py): per layout prop id, the FBX to use and "
+                               "material swaps {slot: replacement}. Props not listed use Assets/Iwatsuki/Art/Kit/<kit>.fbx.",
+                       "instances": inst}, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def write_instances(inst):
+    with open(INSTANCES, "w", encoding="utf-8") as f:
+        f.write(instances_text(inst))
+
+
+def instances_only(check):
+    """--instances / --check: Prop_Instances.json for the present layout, no meshes. Returns the exit code."""
+    inst, extra = plan_instances(wlib.load_layout(), kit_defs())
+    for n in sorted({os.path.basename(v["fbx"]) for v in inst.values()}):
+        if not os.path.exists(os.path.join(KIT, n)):
+            print("[streets] Prop_Instances.json: FAIL no such kit piece %s: run the whole script" % n)
+            return 1
+    old = json.load(open(INSTANCES, encoding="utf-8"))["instances"] if os.path.exists(INSTANCES) else {}
+    diff = sorted(k for k in set(old) | set(inst) if old.get(k) != inst.get(k))
+    if not check:
+        write_instances(inst)
+        print("[streets] Prop_Instances.json: %d props, %d changed %s" % (len(inst), len(diff), " ".join(diff[:12])))
+        return 0
+    same = os.path.exists(INSTANCES) and open(INSTANCES, encoding="utf-8").read() == instances_text(inst)
+    print("[streets] Prop_Instances.json: " + ("PASS, %d props as the layout gives them" % len(inst) if same else
+          "FAIL stale, differs from the layout for %d props (%s): run streets_kit.py --instances" % (len(diff), " ".join(diff[:12]))))
+    return 0 if same else 1
+
+
 def build(only=None):
     """Build every kit FBX; returns {name: tris}. Writes Prop_Instances.json."""
     L = wlib.load_layout()
@@ -1138,11 +1172,7 @@ def build(only=None):
     # material swaps must exist in the registry
     for v in inst.values():
         mats_used.update(v["materials"].values())
-    with open(os.path.join(KIT, "Prop_Instances.json"), "w", encoding="utf-8") as f:
-        json.dump({"note": "streets owner (Tools/world/blender/streets_kit.py): per layout prop id, the FBX to use and "
-                           "material swaps {slot: replacement}. Props not listed use Assets/Iwatsuki/Art/Kit/<kit>.fbx.",
-                   "instances": inst}, f, indent=1, sort_keys=True, ensure_ascii=False)
-        f.write("\n")
+    write_instances(inst)
     with open(cpath, "w", encoding="utf-8") as f:
         json.dump({"note": "streets owner (Tools/world/blender/streets_kit.py footprint_collider): per kit FBX the one BoxCollider of "
                            "the Unity kit prefab, in the kit-root frame (Unity axes: x, y up, z; origin = footprint centre at ground): "
@@ -1155,6 +1185,8 @@ def build(only=None):
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv or "--instances" in sys.argv:
+        sys.exit(instances_only("--check" in sys.argv))
     wlib.reset_scene()
     t, mu = build()
     print("[streets] kit pieces:", len(t), "max tris:", max(t.values()))

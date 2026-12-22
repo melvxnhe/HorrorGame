@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
-# tests, the game's own foley clips, the level table and mix check of the whole game, the bake links of the generated scenes.
+# tests, the game's own foley clips, the level table and mix check of the whole game, the bake links of the generated scenes, the prop list
+# of the streets generator.
 # Usage: Tools/verify_all.sh            (about 3 minutes; exit 0 only if every step passes)
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
@@ -33,6 +34,12 @@ bake_links() { # exit code 2 = the bake files are LFS pointers: nothing to check
   return $rc
 }
 step bake_links bake_links
+BPY="${BPY:-/home/user/bpyvenv/bin/python}"                 # Python with Blender's bpy (HANDOVER.md "Phase W")
+prop_instances() {
+  if [ ! -x "$BPY" ]; then echo "prop_instances: NOT CHECKED (no bpy: BPY=/path/to/python)"; return 0; fi
+  "$BPY" Tools/world/blender/streets_kit.py --check
+}
+step prop_instances prop_instances
 echo
 if [ "${#FAILED[@]}" -eq 0 ]; then echo "verify_all: ALL PASS"; exit 0; fi
 echo "verify_all: FAILED: ${FAILED[*]}"; exit 1
