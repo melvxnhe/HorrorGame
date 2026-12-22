@@ -1850,6 +1850,50 @@
    1
   ]
  },
+ "IW_Bldg_SignSpot": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.5,
+   0.4,
+   0.26
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "ST-12: wooden shop board under two small lamps, evening only (the light is painted: emission = its own picture)",
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SignSpot_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night: the lamps over the board are off",
+  "smoothness": 0.25,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_SignVertLit": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Color.png",
   "color": [

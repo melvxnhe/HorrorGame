@@ -207,6 +207,9 @@ M("IW_Bldg_CivicGlassLit", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, emissi
 M("IW_Bldg_SignBand", (1, 1, 1), T("SignBand"), None, 0.3)
 M("IW_Bldg_SignBandLit", (1, 1, 1), T("SignBand"), None, 0.3, emission=(0.80, 0.80, 0.78), emissionTex=T("SignBand", "Emission"),
   note="internally lit sign bands")
+M("IW_Bldg_SignSpot", (1, 1, 1), T("SignBand"), None, 0.25, emission=(0.50, 0.40, 0.26), emissionTex=T("SignBand"),
+  note="ST-12: wooden shop board under two small lamps, evening only (the light is painted: emission = its own picture)")
+M("IW_Bldg_SignSpot_Night", (1, 1, 1), T("SignBand"), None, 0.25, note="night: the lamps over the board are off")
 M("IW_Bldg_SignVert", (1, 1, 1), T("SignVert"), None, 0.3)
 M("IW_Bldg_SignVertLit", (1, 1, 1), T("SignVert"), None, 0.3, emission=(0.85, 0.85, 0.82), emissionTex=T("SignVert", "Emission"))
 # backdrop facades (ST-10: window atlas of 8 x 4 bays of 4.0 x 2.9 m, 7 of 32 bays lit in the evening, 3 at night, all different)
@@ -3047,7 +3050,7 @@ def build_shop_house(mb, b, rng):
         door_i = int(rng.random() * max(1, int(math.ceil((W - 0.6) / 2.0))))
         lit_front = store or rng.random() < 0.55
         shopfront(mb, F, 0.3, W - 0.3, zt - 0.1, lit=lit_front, rng=rng, store=store, door_at=None if store else door_i, floor=base)
-        lit_sign = lit_sign and (lit_front or b["id"] in SHOP_ROOMS or r5 < 0.34)
+        lit_sign = b["id"] in SHOP_ROOMS or lit_sign and (lit_front or r5 < 0.34)
     else:  # shop_shutter
         shutter(mb, F, 0.35, W - 1.45, zt - 0.5, paint=random.Random(seed_of(b["id"], b["variant"], "v5 shutter")))
         door(mb, F, W - 0.85, 0.8, 2.0, 3, z=base, canopy=False)
@@ -3138,7 +3141,13 @@ def build_machiya(mb, b, rng):
     if "roof" in sb:   # kanban on the hisashi
         sw = min(W * 0.62, 6.0)
         fbox(mb, F, (W - sw) / 2, (W + sw) / 2, zh - 0.1, zh + 0.95, 0.35, 0.5, "IW_Bldg_TimberDark", skip_back=False)
-        text_board(mb, F, (W - sw) / 2 + 0.06, (W + sw) / 2 - 0.06, zh - 0.04, zh + 0.89, 0.505, sb["roof"], "IW_Bldg_SignBand")
+        text_board(mb, F, (W - sw) / 2 + 0.06, (W + sw) / 2 - 0.06, zh - 0.04, zh + 0.89, 0.505, sb["roof"],
+                   "IW_Bldg_SignSpot" if b["id"] in SHOP_ROOMS else "IW_Bldg_SignBand")
+        if b["id"] in SHOP_ROOMS:      # ST-12: two gooseneck lamps over the board of an open shop
+            dm = dmb(mb)
+            for a in (W / 2 - sw * 0.26, W / 2 + sw * 0.26):
+                tube(dm, [F.P(a, zh + 0.93, 0.42), F.P(a, zh + 1.10, 0.44), F.P(a, zh + 1.17, 0.62), F.P(a, zh + 1.12, 0.84)], 0.011, "IW_Bldg_SteelDark", sides=5)
+                fbox(dm, F, a - 0.075, a + 0.075, zh + 1.03, zh + 1.12, 0.76, 0.92, "IW_Bldg_SteelDark", skip_back=False)
     # upper floor: lattice windows
     zf = fl[1] if len(fl) > 1 else gh + base
     for a in slots(W, 1.4, 2.6):
@@ -3728,7 +3737,7 @@ def build_backdrop(mb, b, rng):
         dz = 0.45 if near < 105.0 else 0.0
         mb.poly([(-W / 2, -D / 2, top - dz), (W / 2, -D / 2, top - dz), (W / 2, D / 2, top - dz), (-W / 2, D / 2, top - dz)], "IW_Roof_Flat")
         if dz:
-            backdrop_kit.parapet(mb, W, D, top, dz)
+            backdrop_kit.parapet(mb, W, D, top, dz, far=near > 40.0)
     backdrop_parts(mb, b, e, r5, roof, W, D, H, top, sm, rm, ridges, near, st)
     sb = SIGNS["by_building"].get(b["id"], {})
     key = sb.get("band") or sb.get("roof")
@@ -3762,7 +3771,7 @@ def backdrop_parts(mb, b, e, r, roof, W, D, H, top, sm, rm, ridges, near, st):
             if r.random() < 0.5 and w.L > 4.0:
                 z = STOREY * r.randrange(1, st) + 0.35 if st > 1 else 0.3
                 if z + 0.8 < top:
-                    k.wall_ac(mb, kit, w, r.choice((0.75, w.L - 1.25)), z, pipe_to=min(top - 0.1, z + 1.5))
+                    k.wall_ac(mb, kit, w, r.choice((0.75, w.L - 1.25)), z, pipe_to=min(top - 0.1, z + 1.5), far=near > 40.0)
     if ridges and rm.startswith("IW_Roof_Tile") and near < 80.0 and math.dist(*ridges) > 1.6:
         k.ridge(mb, ridges[0], ridges[1], rm)
     if roof in ("hip", "hip_tile", "gable"):
@@ -3786,7 +3795,7 @@ def backdrop_parts(mb, b, e, r, roof, W, D, H, top, sm, rm, ridges, near, st):
     elif r.random() < 0.35:
         k.aerial(kit, r.uniform(-0.35, 0.35) * W, r.uniform(-0.2, 0.35) * D, zr, e["rot"], r, thick, guys=near < 40.0)
     if (st >= 3 and r.random() < 0.5) or r.random() < 0.10:
-        k.railing(kit, W, D, top + 0.05, thick=thick * 1.3, pitch=2.2 if near < 40.0 else 3.4)
+        k.railing(kit, W, D, top + 0.05, thick=thick * 1.3, pitch=2.2 if near < 40.0 else 4.6)
     if r.random() < 0.55:
         for q in range(r.choice((1, 2, 3))):
             k.ac_box(mb, -W * 0.3 + q * 1.1, -D / 2 + 0.75, zr + 0.35)

@@ -172,7 +172,8 @@ class Room:
                     if bvh.ray_cast(q, dv, dist - 0.06)[0] is not None:
                         a *= 0.15
                     a = min(1.0, (a + 0.02) * ao)
-                L = [1.15 * (1 - math.exp(-v * 1.15)) for v in L]           # soft shoulder: near a lamp nothing burns out
+                k_ = 0.72 if n[2] < -0.5 else 1.0                          # ceilings and undersides back off: the eye belongs on the goods
+                L = [0.94 * k_ * (1 - math.exp(-v * 1.38)) for v in L]      # soft shoulder: white walls stay under white after the evening gain of 1.3
                 res = (min(1.0, L[0] / LIGHT), min(1.0, L[1] / LIGHT), min(1.0, L[2] / LIGHT), a)
                 cache[key] = res; out.append(res)
         self.col = out

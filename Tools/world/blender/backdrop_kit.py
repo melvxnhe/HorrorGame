@@ -95,14 +95,14 @@ def aerial(kit, x, y, z0, rot, r, thick=0.025, guys=True, tall=1.0):
     top = z0 + h
     rod(kit, (x, y, z0 - 0.35), (x, y, top), thick * 1.6, ALU)
     L = r.uniform(1.25, 1.75); zz = top - 0.08
-    n = (8 if L > 1.5 else 7) if bar is rod else 6
+    n = (8 if L > 1.5 else 7) if bar is rod else 4
     tilt = math.tan(math.radians(r.choice((0, 0, 0, 3, -4, 11))))        # some have sagged
     at = lambda u, q: (x + dx * u + px * q, y + dy * u + py * q, zz + u * tilt)
     bar(kit, at(-0.35 * L, 0), at(0.65 * L, 0), thick, ALU)
     for i in range(n):
         u = L * (-0.33 + 0.96 * i / (n - 1)); half = 0.27 - 0.09 * i / (n - 1)
         bar(kit, at(u, -half), at(u, half), thick * 0.8, ALU)
-    for q in (-0.12, 0.12):                                              # reflector grid behind the dipole
+    for q in (-0.12, 0.12) if bar is rod else (0.12,):                    # reflector grid behind the dipole
         a, b = at(-0.35 * L, -0.27), at(-0.35 * L, 0.27)
         bar(kit, (a[0], a[1], a[2] + q), (b[0], b[1], b[2] + q), thick * 0.8, ALU)
     if r.random() < 0.28 and h > 1.9:
@@ -124,15 +124,19 @@ def water_tank(mb, kit, x, y, z0, r, far=False):
     for sx in (-1, 1):
         for sy in (-1, 1):
             rod(kit, (x + sx * (s - 0.08), y + sy * (s - 0.08), z0), (x + sx * (s - 0.08), y + sy * (s - 0.08), z0 + leg), 0.09, STEEL)
-    if not far:
+    if not far:                                                          # from 40 m on: legs and body only
         rod(kit, (x - s + 0.08, y - s + 0.08, z0 + 0.1), (x + s - 0.08, y - s + 0.08, z0 + leg - 0.05), 0.05, STEEL)
         rod(kit, (x + s - 0.08, y + s - 0.08, z0 + 0.1), (x + s - 0.08, y - s + 0.08, z0 + leg - 0.05), 0.05, STEEL)
+    if far:
+        slab(mb, x - s, x + s, y - s, y + s, z0 + leg, z0 + leg + h, WHITE, "xXyYB")
+        count("tanks")
+        return
     slab(mb, x - s - 0.05, x + s + 0.05, y - s - 0.05, y + s + 0.05, z0 + leg, z0 + leg + 0.12, STEEL, "xXyYB")
     slab(mb, x - s, x + s, y - s, y + s, z0 + leg + 0.12, z0 + leg + h, WHITE)
     slab(mb, x - s - 0.03, x + s + 0.03, y - s - 0.03, y + s + 0.03, z0 + leg + h * 0.52, z0 + leg + h * 0.52 + 0.07, STEEL, "xXyY")
     slab(mb, x - 0.28, x + 0.28, y - 0.28, y + 0.28, z0 + leg + h, z0 + leg + h + 0.14, WHITE)
     rod(kit, (x + s + 0.12, y, z0), (x + s + 0.12, y, z0 + leg + h * 0.9), 0.08, STEEL)
-    for q in (() if far else (-0.18, 0.18)):
+    for q in (-0.18, 0.18):
         rod(kit, (x + q, y - s - 0.12, z0), (x + q, y - s - 0.12, z0 + leg + h + 0.2), 0.035, STEEL)
     count("tanks")
 
@@ -145,12 +149,14 @@ def lift_hut(mb, x, y, z0, wall, r, w=2.6, d=3.0, h=2.6):
     count("lift huts")
 
 
-def parapet(mb, W, D, z, wall_h, coping=STEEL, t=0.16):
+def parapet(mb, W, D, z, wall_h, coping=STEEL, t=0.16, far=False):
     """Raised roof edge of a flat box: coping band outside and on top, dark inner face, roof surface set down by the caller."""
     x, y = W / 2, D / 2
     for i in range(4):
         s = Side(i, W, D)
         s.rect(mb, -0.03, s.L + 0.03, z - 0.10, z + 0.05, 0.03, coping)
+        if far:                                                          # from the ground only the outer band is seen
+            continue
         mb.poly([s.P(-0.03, z + 0.05, 0.03), s.P(s.L + 0.03, z + 0.05, 0.03), s.P(s.L - t, z + 0.05, -t), s.P(t, z + 0.05, -t)], coping)
         s.rect(mb, t, s.L - t, z - wall_h, z + 0.05, -t, "IW_Bldg_Concrete", back=True)
 
@@ -175,11 +181,11 @@ def ac_box(mb, x, y, z, along_x=True):
     count("roof AC")
 
 
-def wall_ac(mb, kit, s, a, z, pipe_to=None):
+def wall_ac(mb, kit, s, a, z, pipe_to=None, far=False):
     """Air conditioner on wall brackets with its pipe duct."""
-    s.box(mb, a - 0.39, a + 0.39, z, z + 0.58, 0.06, 0.34, WHITE)
+    s.box(mb, a - 0.39, a + 0.39, z, z + 0.58, 0.06, 0.34, WHITE, "flrb" if far else "flrtb")
     s.rect(mb, a - 0.32, a + 0.08, z + 0.08, z + 0.5, 0.345, DARK)
-    if pipe_to:
+    if pipe_to and not far:
         rod(kit, s.P(a + 0.5, z + 0.1, 0.05), s.P(a + 0.5, pipe_to, 0.05), 0.08, WHITE)
     count("wall AC")
 
@@ -216,11 +222,10 @@ def balcony(mb, kit, s, a0, a1, z, r, wall, laundry=0.45, far=False):
         L = a1 - a0
         for back in (False, True):
             s.rect(kit, a0, a1, z, z + 1.05, d - 0.03, RAIL, [(0, 0), (L, 0), (L, 1), (0, 1)], back=back)
-        rod(kit, s.P(a0, z + 1.07, d - 0.03), s.P(a1, z + 1.07, d - 0.03), 0.06, ALU)
-        for a in (a0 + 0.02, a1 - 0.02):
+        (strip if far else rod)(kit, s.P(a0, z + 1.07, d - 0.03), s.P(a1, z + 1.07, d - 0.03), 0.06, ALU)
+        for a in () if far else (a0 + 0.02, a1 - 0.02):
             rod(kit, s.P(a, z + 1.07, 0.0), s.P(a, z + 1.07, d - 0.03), 0.06, ALU)
-            if not far:
-                rod(kit, s.P(a, z, d - 0.03), s.P(a, z + 1.07, d - 0.03), 0.06, ALU)
+            rod(kit, s.P(a, z, d - 0.03), s.P(a, z + 1.07, d - 0.03), 0.06, ALU)
     if r.random() < laundry:
         zl, dl = z + 1.75, 0.62
         (strip if far else rod)(kit, s.P(a0 + 0.15, zl, dl), s.P(a1 - 0.15, zl, dl), 0.035, ALU)
