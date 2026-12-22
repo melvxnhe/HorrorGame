@@ -13,7 +13,7 @@ Checks are in `Assets/Game/Editor/GameplayTests.cs`: edit-mode region `TestFr` (
 | 01-6 | done | downward part covers the drop of a 45 degree slope at the current speed, so the controller stays on the ground | play FR 01-6 (29.5 degree ramp at a sprint) |
 | 01-7, 14-5, 05-9 | done | date from `IwCalendar` and the clock: next day after midnight, September after 31 August (`SaveData.DateNow`, `ClockLabel`, `MenuTexts`) | FR 01-7 (3, also run offline) |
 | 01-10 | done in my files | `KeyLabel` names the pad button when a pad is in hand; prompts, hints, inspect, pockets, taxi / bus menu rewrite on `DeviceChanged` | FR 01-10 (7) |
-| 01-12 | done | damaged file: "Cannot be read"; newer game: "From a newer version of the game"; both are asked about before they are overwritten | FR 01-12 (3) |
+| 01-12 | done | damaged file: "Cannot be read"; newer game: "From a newer version of the game"; a manual slot with one asks before it is overwritten (an autosave of a newer game is kept aside, FR-136) | FR 01-12 (3) |
 | 01-14 | done, not measured in Unity | autosave in steps: state, next frame picture with asynchronous read-back, PNG and files on a worker thread; readers and writers wait for it | FR 01-14 (2 edit, 3 play) |
 | 01-15 | done | one failing object or listener no longer costs the save or the load; the save ritual and a load that cannot start always give picture and controls back | FR 01-15 (2); the failed scene start has no check (needs a scene missing from the build) |
 | 02-6 / 13-11 | done | a ride prompt with a key shows only while the key works; plain statements always show | FR 02-6 / 13-11 |

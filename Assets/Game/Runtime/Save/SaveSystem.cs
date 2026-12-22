@@ -446,11 +446,14 @@ namespace Game
         }
 
         /// <summary>auto_0 -> auto_1, then the new auto_0; also on a worker thread. The files are copied, so a crash at any point leaves a whole
-        /// save; an auto_0 that cannot be used does not push out the older one.</summary>
+        /// save; an auto_0 that cannot be used does not push out the older one. Nobody is asked before an autosave, so the autosaves of a newer
+        /// version of the game are copied aside first (FR-136); when that fails, nothing is written.</summary>
         static bool WriteAutoFiles(SaveData d, string dir, byte[] png)
         {
             string a0 = Path.Combine(dir, FileBase(SaveKind.Auto, 0) + ".json"), a1 = Path.Combine(dir, FileBase(SaveKind.Auto, 1) + ".json");
             string p0 = Path.ChangeExtension(a0, ".png"), p1 = Path.ChangeExtension(a1, ".png");
+            try { KeepNewer(a0); KeepNewer(a1); }
+            catch (Exception e) { Debug.LogWarning("SaveSystem: no autosave, the one of a newer version could not be kept: " + e.Message); return false; }
             try
             {
                 string prev = Usable(a0) ? a0 : Usable(a0 + ".bak") ? a0 + ".bak" : null;
@@ -464,6 +467,20 @@ namespace Game
             if (png == null) TryDelete(p0);
             return WriteFile(d, a0, png);
         }
+
+        /// <summary>auto_0.json of a newer version -> auto_0.newer.json with its picture. This version never writes such a save itself, so what
+        /// is found here is later than a copy from before. Renamed back, the newer game reads it.</summary>
+        static void KeepNewer(string path)
+        {
+            string from = path; var d = TryParse(path);
+            if (d == null) d = TryParse(from = path + ".bak");
+            if (d == null || d.saveVersion <= SaveData.CurrentVersion) return;
+            string aside = Path.ChangeExtension(path, NewerSuffix), png = Path.ChangeExtension(path, ".png");
+            if (File.Exists(png)) AtomicFile.WriteAllBytes(Path.ChangeExtension(aside, ".png"), File.ReadAllBytes(png));
+            AtomicFile.WriteAllText(aside, File.ReadAllText(from));
+            Debug.LogWarning("SaveSystem: " + Path.GetFileName(path) + " is from a newer version of the game, kept as " + Path.GetFileName(aside));
+        }
+        public const string NewerSuffix = ".newer.json";
 
         static bool Usable(string path) { var d = TryParse(path); return d != null && d.saveVersion <= SaveData.CurrentVersion; }
 

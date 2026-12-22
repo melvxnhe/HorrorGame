@@ -31,6 +31,7 @@ SUITES=(
   "beat|yes|U Iwatsuki.EditorTools.IwBeatTests.RunBatch"
   "transit|yes|U Iwatsuki.EditorTools.IwTransitTests.RunBatch"
   "gameplayplay|yes|U Game.EditorTools.GameplayTests.RunPlayBatch"
+  "gameplayload|yes|U Game.EditorTools.GameplayTests.RunLoadBatch"
   "rideplay|yes|U Game.EditorTools.RideTests.RunPlayBatch"
   "edgeplay|yes|U Game.EditorTools.EdgeRideTests.RunPlayBatch"
   "ui|no|bash Tools/game/ui_stress.sh test_all"

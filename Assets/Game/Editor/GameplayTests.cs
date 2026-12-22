@@ -8,7 +8,9 @@
 //                                                same scene, entered into play mode; real Update loops drive a scripted walk with
 //                                                head bob Off (steps must still fire), a door, a pickup and a save round trip.
 //                                                Exits itself; a 120 s watchdog fails the run if play mode never starts.
-// Run: Tools/unity/run_method.sh Game.EditorTools.GameplayTests.RunBatch   (and ...RunPlayBatch)
+//   Game.EditorTools.GameplayTests.RunLoadBatch  play mode with the real evening and night town (built scenes): the menu's Continue with
+//                                                a save made at 19:30 in the evening town opens the night town.
+// Run: Tools/unity/run_method.sh Game.EditorTools.GameplayTests.RunBatch   (and ...RunPlayBatch, ...RunLoadBatch)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -740,12 +742,12 @@ namespace Game.EditorTools
                 string t = GameScenes.TimeForClock(GameState.Data.clockMinutes);
                 ok &= t == k; why += k + " starts " + GameState.ClockText() + " ";
             }
-            r.game.sceneKey = "evening"; s.NewGame();
-            Check("FR 13-2: New Game starts in the town of its clock, 17:58 in the evening", ok && GameState.ClockText() == "17:58", why);
+            r.game.sceneKey = "evening"; s.NewGame(); ok &= GameState.ClockText() == "17:58";
             GameState.Data.clockMinutes = 19 * 60 + 30;
             s.WriteManual(1, "Dusk", false);
             var i = SaveSystem.Info(SaveKind.Manual, 1);
-            Check("FR 13-2: a save made in the evening town at 19:30 is offered as the night town", i.exists && i.header.scene == "night" && SaveSystem.Read(SaveKind.Manual, 1).scene == "evening", i.header != null ? i.header.scene : "none");
+            Check("FR 13-2: New Game starts in the town of its clock, 17:58 in the evening; a save made there at 19:30 is offered as the night town", ok && i.exists && i.header.scene == "night" && SaveSystem.Read(SaveKind.Manual, 1).scene == "evening",
+                why + (i.header != null ? i.header.scene : "none"));
             GameState.Data.clockMinutes = 18 * 60; s.WriteManual(1, "Evening", false);
             Check("FR 13-2: ... at 18:00 it stays the evening town and loads in place", SaveSystem.Info(SaveKind.Manual, 1).header.scene == "evening" && s.LoadSlot(SaveKind.Manual, 1) && r.game.Mode == GameMode.Playing, r.game.Mode);
         }
@@ -1011,19 +1013,50 @@ namespace Game.EditorTools
             s.WriteManual(1, "X", false); var f = SaveSystem.Read(SaveKind.Manual, 1); f.saveVersion = SaveData.CurrentVersion + 1; File.WriteAllText(p3, JsonUtility.ToJson(f, true));
             Check("FR 01-12: a save of a newer version says so", SaveSystem.Info(SaveKind.Manual, 3).newer && SaveSystem.Info(SaveKind.Manual, 3).Detail.StartsWith("From a newer"), SaveSystem.Info(SaveKind.Manual, 3).Detail);
             SaveSystem.Delete(SaveKind.Manual, 3);
-            // rotation: picture and header of the previous one; a damaged newest does not push out the older one
-            string a0 = SaveSystem.PathOf(SaveKind.Auto, 0);
+            // rotation, on a worker thread as in play (nothing in it may need the main thread): picture and header of the previous one; a damaged
+            // newest does not push out the older one
+            string a0 = SaveSystem.PathOf(SaveKind.Auto, 0), a1 = SaveSystem.PathOf(SaveKind.Auto, 1);
             SaveSystem.Delete(SaveKind.Auto, 0); SaveSystem.Delete(SaveKind.Auto, 1);
-            s.WriteAutosaveNow("P1", new byte[] { 1, 2, 3 }); s.WriteAutosaveNow("P2", new byte[] { 4, 5 });
+            bool worker = AutoOnWorker(s, "P1", new byte[] { 1, 2, 3 }) && AutoOnWorker(s, "P2", new byte[] { 4, 5 });
             var i1 = SaveSystem.Info(SaveKind.Auto, 1);
-            Check("FR 01-14: the previous autosave keeps its own picture and header", i1.exists && i1.header.placeName == "P1" && i1.header.slot == 1 && i1.thumbnailPath.EndsWith("auto_1.png") && File.ReadAllBytes(i1.thumbnailPath).Length == 3 && File.ReadAllBytes(SaveSystem.Info(SaveKind.Auto, 0).thumbnailPath).Length == 2, i1.thumbnailPath);
-            File.WriteAllText(a0, "x"); File.WriteAllText(a0 + ".bak", "x"); s.WriteAutosaveNow("P3");
-            Check("FR 01-14: a damaged newest autosave does not replace the one before", SaveSystem.Read(SaveKind.Auto, 1).placeName == "P1" && SaveSystem.Read(SaveKind.Auto, 0).placeName == "P3", SaveSystem.Read(SaveKind.Auto, 1).placeName);
+            Check("FR 01-14: written on a worker thread, the previous autosave keeps its own picture and header", worker && i1.exists && i1.header.placeName == "P1" && i1.header.slot == 1 && i1.thumbnailPath.EndsWith("auto_1.png") && File.ReadAllBytes(i1.thumbnailPath).Length == 3 && File.ReadAllBytes(SaveSystem.Info(SaveKind.Auto, 0).thumbnailPath).Length == 2, worker + " " + i1.thumbnailPath);
+            File.WriteAllText(a0, "x"); File.WriteAllText(a0 + ".bak", "x"); worker = AutoOnWorker(s, "P3", null);
+            var kept = SaveSystem.Read(SaveKind.Auto, 1); var fresh = SaveSystem.Read(SaveKind.Auto, 0);
+            Check("FR 01-14: ... and a damaged newest one does not replace the one before", worker && kept != null && kept.placeName == "P1" && fresh != null && fresh.placeName == "P3", worker + " " + (kept != null ? kept.placeName : "none"));
+            // autosaves of a newer version of the game: this one saves on, and both are still there
+            foreach (var old in Directory.GetFiles(SaveSystem.Dir, "auto_?.newer.*")) File.Delete(old);
+            for (int k = 0; k < 2; k++)
+            {
+                f = SaveSystem.Read(SaveKind.Auto, k); f.saveVersion = SaveData.CurrentVersion + 1; f.placeName = "N" + k;
+                File.WriteAllText(SaveSystem.PathOf(SaveKind.Auto, k), JsonUtility.ToJson(f, true)); File.WriteAllBytes(Path.ChangeExtension(SaveSystem.PathOf(SaveKind.Auto, k), ".png"), new byte[k + 1]);
+            }
+            SaveSystem.InvalidateInfoCache();
+            s.WriteAutosaveNow("P4"); s.WriteAutosaveNow("P5"); s.WriteAutosaveNow("P6");
+            string aside = "";
+            for (int k = 0; k < 2; k++)
+            {
+                string n = Path.ChangeExtension(k == 0 ? a0 : a1, ".newer.json"), pic = Path.ChangeExtension(n, ".png");
+                var d = File.Exists(n) ? JsonUtility.FromJson<SaveData>(File.ReadAllText(n)) : null;
+                aside += (d != null ? d.placeName + " v" + d.saveVersion : "gone") + (File.Exists(pic) ? " + " + File.ReadAllBytes(pic).Length : "") + "; ";
+            }
+            int v = SaveData.CurrentVersion + 1; kept = SaveSystem.Read(SaveKind.Auto, 1); fresh = SaveSystem.Read(SaveKind.Auto, 0);
+            Check("FR 01-12: the autosaves of a newer version are kept aside", aside == "N0 v" + v + " + 1; N1 v" + v + " + 2; " && kept != null && kept.placeName == "P5" && fresh != null && fresh.placeName == "P6", aside);
             // place names
             var names = new List<string>();
             foreach (var k in new[] { "evening", "st_higashi_iwatsuki_night", "train_night" }) { r.game.sceneKey = k; s.WriteAutosaveNow(""); names.Add(SaveSystem.Read(SaveKind.Auto, 0).placeName); }
             r.game.sceneKey = "evening";
             Check("FR 13-15: an autosave without a name gets the place", names[0].Length > 0 && names[1] == "Higashi-Iwatsuki Station" && names[2] == "On the train", string.Join(" / ", names));
+        }
+
+        /// <summary>One autosave as the coroutine of play writes it: captured here, the files on a worker thread.</summary>
+        static bool AutoOnWorker(SaveSystem s, string place, byte[] png)
+        {
+            var write = typeof(SaveSystem).GetMethod("WriteAutoFiles", BindingFlags.Static | BindingFlags.NonPublic);
+            if (write == null) return false;
+            var d = s.Capture(SaveKind.Auto, 0, place); string dir = SaveSystem.Dir;
+            bool ok = System.Threading.Tasks.Task.Run(() => (bool)write.Invoke(null, new object[] { d, dir, png })).Result;
+            SaveSystem.InvalidateInfoCache();
+            return ok;
         }
 
         // 01-15: an error in one listener or object
@@ -1101,7 +1134,11 @@ namespace Game.EditorTools
 
         static GameplayTests()
         {
-            if (SessionState.GetBool(PlayKey, false)) EditorApplication.update += PlayDriver;
+            if (!SessionState.GetBool(PlayKey, false)) return;
+            if (!SessionState.GetBool(PlayKey + ".load", false)) { EditorApplication.update += PlayDriver; return; }
+            SaveSystem.DirectoryOverride = Path.GetFullPath(SaveDir);                       // before the scene wakes up: never the player's files
+            GameSettings.PathOverride = LoadSettingsPath;
+            EditorApplication.update += LoadDriver;
         }
 
         public static void RunPlayBatch()
@@ -1128,9 +1165,9 @@ namespace Game.EditorTools
         static void FinishPlay()
         {
             int f = SessionState.GetInt(PlayKey + ".fails", 0);
-            SessionState.EraseBool(PlayKey);
-            EditorApplication.update -= PlayDriver;
-            SaveSystem.DirectoryOverride = null;
+            SessionState.EraseBool(PlayKey); SessionState.EraseBool(PlayKey + ".load");
+            EditorApplication.update -= PlayDriver; EditorApplication.update -= LoadDriver;
+            SaveSystem.DirectoryOverride = null; GameSettings.PathOverride = null;
             Debug.Log("FTF-CHECK gameplay play total: " + f + " FAIL");
             if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
             EditorApplication.Exit(f == 0 ? 0 : 1);
@@ -1248,6 +1285,73 @@ namespace Game.EditorTools
         }
 
         static void OnStep(FtfStepEvent e) { steps++; }
+
+        // ================================================================== a load into another scene (13-2, G-C1)
+
+        const double LoadSeconds = 600;
+        static string LoadSettingsPath { get { return Path.GetFullPath(SaveDir + "/settings.json"); } }
+        static double menuSince; static Vector3 loadAt;
+
+        /// <summary>Play mode with the real town scenes: the main menu's Continue with a save made in the evening town at 19:30 ends in the night
+        /// town, at its place, with its clock and pockets. Needs the two scenes built and in the build settings.</summary>
+        public static void RunLoadBatch()
+        {
+            try
+            {
+                foreach (var k in new[] { "evening", "night" })
+                    if (!File.Exists(GameScenes.PathOf(k)) || GameSceneChecks.IsPointer(GameScenes.PathOf(k))) { Debug.LogError("FTF-CHECK gameplay play load: FAIL no scene file " + GameScenes.PathOf(k)); EditorApplication.Exit(1); return; }
+                ScratchDir();
+                File.WriteAllText(LoadSettingsPath, JsonUtility.ToJson(new GameSettings { firstLaunchDone = true, pauseOnFocusLoss = false }, true));      // a batch window never has the focus
+                EditorSceneManager.OpenScene(GameScenes.PathOf("evening"), OpenSceneMode.Single);
+                SessionState.SetBool(PlayKey, true); SessionState.SetBool(PlayKey + ".load", true);
+                SessionState.SetInt(PlayKey + ".fails", 0);
+                SessionState.SetFloat(PlayKey + ".start", (float)EditorApplication.timeSinceStartup);
+                EditorApplication.update -= LoadDriver; EditorApplication.update += LoadDriver;
+                EditorApplication.EnterPlaymode();
+            }
+            catch (Exception e) { Debug.LogError("FTF-CHECK gameplay play load exception: FAIL " + e); EditorApplication.Exit(1); }
+        }
+
+        static void LoadDriver()
+        {
+            try { LoadSteps(); }
+            catch (Exception e) { PlayCheck("FR 13-2: load across scenes", false, e); FinishPlay(); }
+        }
+
+        static void LoadSteps()
+        {
+            var root = GameRoot.I; double now = EditorApplication.timeSinceStartup;
+            if (now - SessionState.GetFloat(PlayKey + ".start", 0f) > LoadSeconds)
+            { PlayCheck("FR 13-2: load across scenes", false, "step " + phase + " not done after " + LoadSeconds + " s, " + SceneManager.GetActiveScene().path + ", " + (root != null ? root.Mode.ToString() : "no game root")); FinishPlay(); return; }
+            if (!EditorApplication.isPlaying || root == null) return;
+            var p = root.Player as GamePlayer; var menu = MenuController.Current; var s = SaveSystem.Instance;
+            if (p == null || menu == null || s == null) return;
+            if (phase == 0)                                                                 // the main menu over the evening town, faded in
+            {
+                if (root.Mode != GameMode.Menu) return;
+                if (menuSince == 0) menuSince = now;
+                if (now - menuSince < 5) return;
+                Iwatsuki.IwSpawnPoint at = null;
+                foreach (var x in UnityEngine.Object.FindObjectsByType<Iwatsuki.IwSpawnPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (x.id == "plaza") at = x;
+                PlayCheck("FR 13-2: the evening town is up, with a place to save at", root.sceneKey == "evening" && at != null, root.sceneKey);
+                if (at == null) { FinishPlay(); return; }
+                Vector3 home = p.transform.position; loadAt = at.Feet;
+                GameState.NewGame("evening", 19 * 60 + 30); GameState.AddItem("apron");
+                p.Teleport(loadAt, 90f, 0f); bool wrote = s.WriteManual(1, "Dusk", false);
+                p.Teleport(home, 0f, 0f); GameState.NewGame("evening", SaveData.StartClock);
+                PlayCheck("FR 13-2: a save at 19:30 in the evening town", wrote && (loadAt - home).magnitude > 10f, (loadAt - home).magnitude.ToString("0") + " m from the start");
+                CallHook(menu, "ContinueNewest");
+                phase = 1; return;
+            }
+            if (root.Mode != GameMode.Playing) return;                                      // the card, the load and the fade are over
+            var tod = UnityEngine.Object.FindFirstObjectByType<Iwatsuki.IwTimeOfDay>(); Vector3 off = p.transform.position - loadAt; off.y = 0f;
+            PlayCheck("FR 13-2: Continue opens the night town for it", root.sceneKey == "night" && SceneManager.GetActiveScene().path == GameScenes.PathOf("night") && tod != null && tod.night, root.sceneKey + ", " + SceneManager.GetActiveScene().path);
+            float clock = GameState.Data.clockMinutes;
+            // ClearSpot may step aside by 2.1 m when something stands there at night
+            PlayCheck("FR 13-2: ... at the saved place and view, with its clock and pockets", off.magnitude < 2.2f && Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 90f)) < 1f && clock >= 19 * 60 + 30 && clock < 19 * 60 + 33 && GameState.HasItem("apron"),
+                off.magnitude.ToString("0.0") + " m off, yaw " + p.Yaw.ToString("0") + ", " + GameState.ClockText() + ", apron " + GameState.HasItem("apron"));
+            FinishPlay();
+        }
 
         // ---- FR H
         /// <summary>15-12: the picker's slot line to the letter, and a second of walking in edit mode.</summary>
