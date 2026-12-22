@@ -59,11 +59,17 @@ namespace Game.EditorTools
         /// <summary>Tubes are not all of one age: pools of light along the platform instead of an even carpet (LI-9).</summary>
         static float TubeAge(int i) { return new[] { 1.15f, 0.75f, 1.05f, 0.6f, 1.1f, 0.85f, 0.65f }[i % 7]; }
 
-        // A lamp pole carries its head on a short arm over the plaza: a lamp inside the pole lights nothing in the bake, one close beside it throws
-        // the pole's shadow as a wedge of 44 degrees over the paving; from the arm the shadow is a line.
+        // A lamp pole carries its head on a short arm over the plaza: a lamp inside the pole lights nothing in the bake, and the shaft casts
+        // no shadow at all (EmitShafts): 9 cm of steel beside the only strong lamp laid a hard black wedge over half the plaza.
         const float PoleArm = 0.85f;
         static float PoleDir(Vector2 pole, float centreX) { return pole.x > centreX ? -1f : 1f; }
         static Vector3 PoleLight(Vector2 pole, float centreX, float y) { return V3(pole.x + PoleDir(pole, centreX) * PoleArm, y, pole.y); }
+
+        /// <summary>The shafts of the lamp poles, in a mesh of their own that casts no shadow.</summary>
+        static void EmitShafts(MB shafts, Transform parent)
+        {
+            var go = Emit(shafts, parent); if (go != null) go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         /// <summary>Arm, head and glowing underside of a lamp pole whose shaft ends at `top`.</summary>
         static void PoleHead(MB props, Vector2 p, float centreX, float top, string key)

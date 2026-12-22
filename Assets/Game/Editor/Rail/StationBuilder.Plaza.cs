@@ -44,7 +44,7 @@ namespace Game.EditorTools
             float X0 = RailLayout.PlazaX.x, X1 = RailLayout.PlazaX.y, Z0 = RailLayout.PlazaZ.x, Z1 = RailLayout.PlazaZ.y, Y = RailLayout.PlazaY;
             var rx = RotaryX; var rz = RotaryZ; float ay = Y - 0.15f;
             var ground = new MB("PlazaGround");
-            var props = new MB("PlazaProps");
+            var props = new MB("PlazaProps"); var shafts = new MB("PlazaPoles");
             var pglass = new MB("PlazaGlass");
 
             // ---- paving bands around the rotary (kerb faces towards the asphalt), the asphalt, the planted island
@@ -175,8 +175,8 @@ namespace Game.EditorTools
             foreach (var p in PlazaPoles)
             {
                 float by = (p.x > IslandXR.x && p.x < IslandXR.y && p.y > IslandZR.x && p.y < IslandZR.y) ? Y + 0.37f : Y;
-                props.Cyl(V3(p.x, by, p.y), 0.09f, 6.0f - (by - Y), 10, "PoleGreen");
-                props.BoxMM(V3(p.x - 0.14f, by, p.y - 0.14f), V3(p.x + 0.14f, by + 0.6f, p.y + 0.14f), "PoleGreen");
+                shafts.Cyl(V3(p.x, by, p.y), 0.09f, 6.0f - (by - Y), 10, "PoleGreen");
+                shafts.BoxMM(V3(p.x - 0.14f, by, p.y - 0.14f), V3(p.x + 0.14f, by + 0.6f, p.y + 0.14f), "PoleGreen");
                 PoleHead(props, p, 0f, Y + 6f, "PoleGreen");
                 ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, by, p.y - 0.15f), V3(p.x + 0.15f, 3f, p.y + 0.15f));
             }
@@ -194,7 +194,7 @@ namespace Game.EditorTools
             ColMM(pc, "Bound_N_E", V3(sx.y + 0.2f, Y, Z1), V3(X1, Y + 4f, Z1 + 0.3f));
 
             Emit(ground, parent);
-            Emit(props, parent);
+            Emit(props, parent); EmitShafts(shafts, parent);
             Emit(pglass, parent, Lit.Probe);
             Log("plaza x " + F2(X0) + ".." + F2(X1) + " z " + F2(Z0) + ".." + F2(Z1) + ": rotary, island, bus stops 1-3, taxi rank, police box, bike park, 2 vending machines, " +
                 PlazaPoles.Length + " lamp poles, boundary");
@@ -337,18 +337,18 @@ namespace Game.EditorTools
                     }
                     buildings++;
                     // lit windows on the face towards the station (some houses only)
-                    if (wr < 0.35f)
+                    if (wr < 0.6f)
                     {
                         Vector3 n; float fc;
                         if (Mathf.Abs(px) > Mathf.Abs(pz)) { n = px > 0 ? Vector3.left : Vector3.right; fc = px > 0 ? px - w * 0.5f : px + w * 0.5f; }
                         else { n = pz > 0 ? Vector3.back : Vector3.forward; fc = pz > 0 ? pz - d * 0.5f : pz + d * 0.5f; }
-                        int count = 1 + (int)(wn * 5f);
+                        var taken = new HashSet<Vector2>(); int count = 2 + (int)(wn * 7f);
                         var wr2 = new Rng((uint)(buildings * 7919 + 13));
                         float span = Mathf.Abs(n.x) > 0.5f ? d : w;
                         for (int i = 0; i < count; i++)
                         {
-                            float u = wr2.Range(-span * 0.5f + 1f, span * 0.5f - 1.8f), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
-                            if (fy + 1.3f > gy + h - 0.3f) continue;
+                            float u = -span * 0.5f + 1f + 2.2f * Mathf.Floor(wr2.Next() * Mathf.Max(1f, (span - 2.8f) / 2.2f + 1f)), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
+                            if (fy + 1.3f > gy + h - 0.3f || !taken.Add(new Vector2(u, fy))) continue;                      // windows sit in rows and columns
                             Vector3 a, b, c2, e;
                             if (Mathf.Abs(n.x) > 0.5f) { float x = fc + n.x * 0.03f; a = V3(x, fy, pz + u); b = V3(x, fy + 1.2f, pz + u); c2 = V3(x, fy + 1.2f, pz + u + 0.9f); e = V3(x, fy, pz + u + 0.9f); }
                             else { float z = fc + n.z * 0.03f; a = V3(px + u, fy, z); b = V3(px + u, fy + 1.2f, z); c2 = V3(px + u + 0.9f, fy + 1.2f, z); e = V3(px + u + 0.9f, fy, z); }
