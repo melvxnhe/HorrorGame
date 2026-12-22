@@ -178,6 +178,9 @@ namespace Iwatsuki.EditorTools
             SkyMat(res, sh, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyReflNight, IwWorldConfig.ReflNight, IwWorldConfig.ReflFullAtNight, IwWorldConfig.Night.sunAzimuth);
             SkyMat(res, sh, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyReflDay, IwWorldConfig.ReflDay, IwWorldConfig.ReflFullAtDay, IwWorldConfig.Day.sunAzimuth, IwWorldConfig.SkyDayRotation);
             AssetDatabase.SaveAssets();
+            // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
+            float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
+            Check(res, "sky follows the light", Mathf.Abs(own) < 0.1f && Mathf.Abs(rail - 43f) < 0.1f, "town " + F(own) + ", turned scene " + F(rail) + " degrees");
             IwSky.Apply();
             Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + ", " + IwWorldConfig.SkyDayMat + " (Tools/world/sky/make_skies.py; day: Poly Haven)");
         }
@@ -187,37 +190,49 @@ namespace Iwatsuki.EditorTools
 
         static void SkyMat(Result res, Shader sh, string matPath, string sky, float exposure, string refl, float strength, float fullAt, float lightAzimuth, float rotation = 0f)
         {
-            var cube = SkyCube(res, sky, 4096, TextureImporterCubemapConvolution.None);
+            var cube = SkyCube(res, sky);
             if (cube == null) return;
             var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             bool isNew = m == null;
             if (isNew) m = new Material(sh); else m.shader = sh;
             m.SetTexture("_Tex", cube);
-            m.SetTexture("_ReflTex", SkyCube(res, refl, 512, TextureImporterCubemapConvolution.Specular));
+            m.SetTexture("_ReflTex", SkyCube(res, refl));
             m.SetFloat("_Exposure", exposure); m.SetFloat("_Rotation", rotation); m.SetColor("_Tint", IwWorldConfig.SkyTint);
             m.SetFloat("_ReflStrength", strength); m.SetFloat("_ReflFullAt", fullAt); m.SetFloat("_LightAzimuth", lightAzimuth);
             if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
         }
 
-        static Cubemap SkyCube(Result res, string path, int maxSize, TextureImporterCubemapConvolution convolution)
+        /// <summary>The sky picture as a cube; imported again when its settings are not those of SkyImport.</summary>
+        static Cubemap SkyCube(Result res, string path)
         {
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
             if (ti == null) { Warn(res, "sky picture missing: " + path + " (Tools/world/sky/make_skies.py; CREDITS.md)"); return null; }
-            var set = new TextureImporterSettings(); ti.ReadTextureSettings(set);
-            bool same = ti.textureShape == TextureImporterShape.TextureCube && set.cubemapConvolution == convolution && ti.maxTextureSize == maxSize && ti.mipmapEnabled &&
-                        ti.wrapMode == TextureWrapMode.Clamp && ti.filterMode == FilterMode.Trilinear && set.seamlessCubemap && !ti.sRGBTexture;
-            if (!same)
-            {
-                set.textureType = TextureImporterType.Default; set.textureShape = TextureImporterShape.TextureCube; set.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
-                set.cubemapConvolution = convolution; set.seamlessCubemap = true; set.sRGBTexture = false; set.mipmapEnabled = true; set.readable = false;
-                set.filterMode = FilterMode.Trilinear; set.wrapMode = TextureWrapMode.Clamp;
-                ti.SetTextureSettings(set);
-                ti.maxTextureSize = maxSize; ti.textureCompression = TextureImporterCompression.Compressed;
-                ti.SaveAndReimport();
-            }
+            if (SkyImport(ti, path)) ti.SaveAndReimport();
             var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
             if (cube == null) Warn(res, "sky picture " + path + " does not import as a cubemap");
+            else Debug.Log("FTF-BUILD sky cube " + path + ": " + cube.width + " px, " + cube.format + ", " + cube.mipmapCount + " mips");
             return cube;
+        }
+
+        public static bool IsSky(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.SkyDir + "/", System.StringComparison.Ordinal); }
+
+        /// <summary>Import settings of a sky picture (IwImportRules calls this too): a cube without seams; the mirrored ones (*_refl) small, with the
+        /// roughness in their mips. Returns whether anything changed.</summary>
+        public static bool SkyImport(TextureImporter ti, string path)
+        {
+            bool refl = System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_refl", System.StringComparison.Ordinal); int max = refl ? 512 : 4096;
+            var conv = refl ? TextureImporterCubemapConvolution.Specular : TextureImporterCubemapConvolution.None;
+            var set = new TextureImporterSettings(); ti.ReadTextureSettings(set);
+            var std = ti.GetPlatformTextureSettings("Standalone");
+            bool same = ti.textureShape == TextureImporterShape.TextureCube && set.cubemapConvolution == conv && ti.maxTextureSize == max && !std.overridden && ti.mipmapEnabled &&
+                        ti.wrapMode == TextureWrapMode.Clamp && ti.filterMode == FilterMode.Trilinear && set.seamlessCubemap && !ti.sRGBTexture;
+            if (same) return false;
+            set.textureType = TextureImporterType.Default; set.textureShape = TextureImporterShape.TextureCube; set.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
+            set.cubemapConvolution = conv; set.seamlessCubemap = true; set.sRGBTexture = false; set.mipmapEnabled = true; set.readable = false;
+            set.filterMode = FilterMode.Trilinear; set.wrapMode = TextureWrapMode.Clamp;
+            ti.SetTextureSettings(set);
+            ti.maxTextureSize = max; ti.textureCompression = TextureImporterCompression.Compressed;
+            return true;
         }
 
         // ------------------------------------------------------------------ day materials (W33)

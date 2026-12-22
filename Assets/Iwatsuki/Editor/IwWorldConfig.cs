@@ -139,7 +139,7 @@ namespace Iwatsuki.EditorTools
             // (practical lamps on, §10.3 step 6). Streets' lamp-head emission is evening + night to match (proposed DECISIONS row).
             lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
-            sunAzimuth = 287f, sunElevation = 4f,                                               // LI-3: mid-August sunset over the plain (bearing 287); 4 deg: only upper storeys, roofs, poles and wires catch it
+            sunAzimuth = 287f, sunElevation = 6f,                                               // LI-3: mid-August sunset over the plain (bearing 287); 6 deg: the roofs opposite cut the red light half way up a wall (tested 4, 6, 7.5, 10)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.7f,                               // U2 (DECISIONS U2-5): 0.5 -> 0.7 (walk 22.03 -> ~23.6); G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
             poleLampScale = 2.0f, lanternLampScale = 1.25f,                                     // U2 (DECISIONS U2-5): lanterns 0.6 -> 1.25 (plaza route walk2 20.1 after the fill; trial 1.0 gave ~22.9); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)

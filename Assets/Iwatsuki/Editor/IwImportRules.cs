@@ -8,6 +8,7 @@
 //     Exception: IW_AxisProbe.fbx is Read/Write ON, so the builder can read its tip vertex.
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048); *_Normal.* as Normal map (linear), everything else sRGB.
+//     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
 using System.IO;
@@ -67,6 +68,7 @@ namespace Iwatsuki.EditorTools
             if (!Ours(assetPath)) return;
             var ti = assetImporter as TextureImporter;
             if (ti == null) return;
+            if (IwWorldBuilder.IsSky(assetPath)) { IwWorldBuilder.SkyImport(ti, assetPath); return; }
             bool normal = Path.GetFileNameWithoutExtension(assetPath).EndsWith("_Normal", StringComparison.OrdinalIgnoreCase);
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.sRGBTexture = !normal;
