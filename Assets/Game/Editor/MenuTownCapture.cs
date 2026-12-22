@@ -63,7 +63,7 @@ namespace Game.EditorTools
                 SaveSystem.DirectoryOverride = saves; SaveSystem.InvalidateInfoCache();
                 // the start state of the scene, which edit mode never runs
                 Call(game, "Awake"); Call(menus, "Awake");
-                GameFonts.PatchLoaded();                                               // Japanese place names in the "Continue" line
+                if (GameFonts.Japanese != null) GameFonts.PatchLoaded();               // Japanese place names in the "Continue" line (made here: edit mode has no GameFonts.Boot)
                 foreach (var sw in UnityEngine.Object.FindObjectsByType<LightSwitch>(FindObjectsInactive.Include, FindObjectsSortMode.None)) sw.ApplyNow();
                 var em = UnityEngine.Object.FindFirstObjectByType<IwNightEmissives>();
                 if (em != null) em.Apply(false);

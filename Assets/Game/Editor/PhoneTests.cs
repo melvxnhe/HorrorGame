@@ -505,6 +505,7 @@ namespace Game.EditorTools
                 taxi.SetPlacesForTests(places); taxi.EnsureInit();
                 void Set(string field, object v) { typeof(TaxiDirector).GetField(field, Any).SetValue(taxi, v); }
                 if (map == null || map.taxiButton == null) { Check("map taxi: the map app has its button", false, map != null); return; }
+                map.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Iwatsuki/Layout/iwatsuki_buses.json");      // the assembler wires it: without it a stop has no strip
                 map.Init(pc);
                 var b = map.taxiButton;
                 bool Offered() { map.Tick(0.02f, true); return b.gameObject.activeSelf; }
@@ -835,7 +836,8 @@ namespace Game.EditorTools
                 for (int i = 0; i < 30 && feed.Index > 0; i++) { feed.Step(-1); feed.Tick(0.3f, true); }
                 feed.Step(-1); feed.Tick(0.13f, true); float down = feed.clipA.rectTransform.anchoredPosition.y;
                 Check("feed: the first clip bounces the other way", feed.Index == 0 && down < -10f, down.ToString("0") + " units");
-                Check("feed: the time since the post stands beside the handle", pc.Feed.clips[0].postedAgo.Length > 0 && feed.handle.text.Contains(pc.Feed.clips[0].handle) && feed.handle.text.Contains("· " + pc.Feed.clips[0].postedAgo) && feed.handle.richText, feed.handle.text);
+                Check("feed: the time since the post stands beside the handle", pc.Feed.clips[0].postedAgo.Length > 0 && feed.handle.richText
+                      && System.Text.RegularExpressions.Regex.Replace(feed.handle.text, "<[^>]*>", "") == pc.Feed.clips[0].handle + "  ·  " + pc.Feed.clips[0].postedAgo, feed.handle.text);
                 feed.Hide();
             }
             catch (Exception e) { Check("phone rules: no exception", false, e.ToString()); }

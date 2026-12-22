@@ -582,7 +582,7 @@ namespace Game.EditorTools
             Check(at + ": centre rail of " + s.stairs + " is solid", hits.Count == 0, string.Join(", ", hits));
 
             var r = All<MeshRenderer>(scene).FirstOrDefault(m => m.name == s.stairs);
-            int sub = r != null ? Array.FindIndex(r.sharedMaterials, m => m != null && m.name.StartsWith("Ceiling")) : -1;
+            int sub = r != null ? Array.FindIndex(r.sharedMaterials, m => m != null && m.name == "Station_Ceiling") : -1;
             if (sub < 0) { Check(at + ": roof of " + s.stairs, false, "mesh or its ceiling not found"); return; }
             var mesh = r.GetComponent<MeshFilter>().sharedMesh; var v = mesh.vertices;
             var under = mesh.GetTriangles(sub).Select(i => r.transform.TransformPoint(v[i])).ToList();
