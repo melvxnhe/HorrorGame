@@ -229,7 +229,7 @@ namespace Iwatsuki.EditorTools
         static void StopSign(IwLaneGraph g)
         {
             int k = FirstLaneWithStop(g, TlStopKind.Stop, 20f);
-            if (k < 0) { Debug.Log("FTF-CHECK traffic stop sign: N/A no 止まれ lane"); return; }
+            if (k < 0) return;                                                       // StopLanes fails on it
             var lane = g.segs[k];
             var sim = new IwTrafficSim(g) { Light = (s, gr) => 0 };
             var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, Mathf.Max(0f, lane.length - 40f), 5f, 5f);
@@ -1279,7 +1279,7 @@ namespace Iwatsuki.EditorTools
         }
 
         // ---- FR H
-        /// <summary>15-12: StopSign prints N/A when it finds no 止まれ lane. Both ends of lane_a have one: a lane file without them is a FAIL.</summary>
+        /// <summary>15-12: StopSign needs a 止まれ lane. Both ends of lane_a have one: a lane file without them is a FAIL.</summary>
         static void StopLanes(IwLaneGraph g)
         {
             foreach (var id in new[] { "e05_lane_a_bc", "e06_lane_a_fc" })

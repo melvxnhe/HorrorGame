@@ -289,16 +289,6 @@ namespace Game.EditorTools
             Check("player: cannot stand under a 1.45 m ceiling", !stood && p.Crouched, "stood=" + stood);
             UnityEngine.Object.DestroyImmediate(ceiling); Physics.SyncTransforms();
             Check("player: stands up without the ceiling", p.SetCrouched(false, true) && !p.Crouched && Mathf.Abs(p.Controller.height - 1.8f) < 1e-3f, p.Controller.height);
-
-            // scripted walk through CharacterController.Move (may not move in edit mode: WARN only)
-            p.Teleport(new Vector3(-6f, 0.02f, -6f), 0f, 0f);
-            p.useScriptedMove = true; p.scriptedMove = new Vector2(0f, 1f);
-            Vector3 before = p.transform.position;
-            Steps(p.Tick, 1f);
-            p.useScriptedMove = false;
-            float moved = (p.transform.position - before).magnitude;
-            if (moved > 1.2f && moved < 1.8f) Check("player: walks 1.5 m in 1 s (edit-mode CharacterController)", true, moved.ToString("0.00") + " m");
-            else Warn("player walk in edit mode moved " + moved.ToString("0.00") + " m (CharacterController.Move may not run outside play mode; see RunPlayBatch)");
         }
 
         static void TestInteractor(Rig r)
@@ -501,7 +491,6 @@ namespace Game.EditorTools
             var pk = r.save.picker;
             pk.Open("Test bench", r.save);
             Check("picker: opens modal", pk.IsOpen && r.game.UiModal && !r.game.MoveAllowed, "modal=" + r.game.UiModal);
-            Check("picker: slot 1 shows its header", pk.details[0].text.Contains("Test place") || pk.details[0].text.Contains("hooks") || pk.details[0].text.Contains("·"), pk.details[0].text);
             pk.Choose(0);
             Check("picker: filled slot asks to overwrite", pk.Confirming && pk.confirmPanel.activeSelf, "confirming=" + pk.Confirming);
             pk.Confirm(false);
@@ -1236,7 +1225,7 @@ namespace Game.EditorTools
         static void OnStep(FtfStepEvent e) { steps++; }
 
         // ---- FR H
-        /// <summary>15-12: the two rows that could not fail: the picker's slot line to the letter, and the walk in edit mode (a WARN in TestPlayer).</summary>
+        /// <summary>15-12: the picker's slot line to the letter, and a second of walking in edit mode.</summary>
         static void TestStrictRows(Rig r)
         {
             var state = GameState.Data; var p = r.player; Vector3 at = p.transform.position; float yaw = p.transform.eulerAngles.y;   // the next tests go on from here

@@ -15,7 +15,7 @@
 //              opaque panel drawn above the lower one (a modal box over the page below); explicit allow-list below.
 //   overflow   TMP text whose rendered bounds leave its RectTransform; truncated (ellipsis / masking) text on real content; font below
 //              14 px at 1080p equivalent.
-//   offscreen  a visible element (after RectMask2D clipping) partly outside the screen.
+//   offscreen  a visible element (after clipping by RectMask2D and stencil Mask) partly outside the screen.
 //   hittarget  a button smaller than 24 x 24 px at 1080p equivalent.
 //   focus      the page's first selected element is missing or not visible; an open menu page has two highlighted rows (02-3).
 //   vanished   a text that is set and visible but has no characters: TextMesh Pro drops the whole line when the box is lower than one line
@@ -462,7 +462,7 @@ namespace Game.EditorTools
             if (e.card != null) e.card.Hide();
             if (e.hud != null)
             {
-                e.hud.SetTarget(false, null);
+                e.hud.SetTarget(false, null); e.hud.Hint = null;
                 if (e.hud.toastGroup != null) e.hud.toastGroup.alpha = 0f;
                 if (e.hud.saveGroup != null) e.hud.saveGroup.alpha = 0f;
                 Set(e.hud, "savingNow", false); Set(e.hud, "saveT", 0f); Set(e.hud, "toastT", 0f);
@@ -687,11 +687,34 @@ namespace Game.EditorTools
             Call(e.hud, "Update");
         }
 
-        /// <summary>Hints as a player with a gamepad reads them. By name: package G brings the method (GameInput.SetPadForTests).</summary>
-        static void Pad(bool on)
+        /// <summary>Hints as a player with a gamepad reads them.</summary>
+        static void Pad(bool on) { GameInput.SetPadForTests(on); }
+
+        /// <summary>One of the first hours' key hints in the prompt line (FirstHints writes the text for the device in use).</summary>
+        static void FirstHint(Env e, FirstHints.Hint h)
         {
-            var mi = FindMethod(typeof(GameInput), "SetPadForTests", 1);
-            if (mi != null) mi.Invoke(null, new object[] { on });
+            var go = new GameObject("UiStressHints");
+            try { e.hud.Hint = (string)Call(go.AddComponent<FirstHints>(), "Text", h); } finally { UnityEngine.Object.DestroyImmediate(go); }
+            Hud(e, null);
+        }
+
+        /// <summary>The phone map with a taxi in a phase: the button's line and width, the green pin and the green route are the app's own.
+        /// `minutes` = the wait after a call (TaxiPhase.Called).</summary>
+        static void MapTaxi(Env e, TaxiPhase phase, float minutes, PhoneState st)
+        {
+            var m = (MapApp)e.phone.FindApp("map"); var old = TaxiDirector.Current;
+            var go = new GameObject("UiStressTaxi");
+            try
+            {
+                var taxi = go.AddComponent<TaxiDirector>();
+                taxi.SetPlacesForTests(e.phone.Places); taxi.EnsureInit();
+                Set(taxi, "phase", phase); Set(taxi, "callWait", minutes); Set(taxi, "callElapsed", 0f);
+                if (phase == TaxiPhase.Approaching || phase == TaxiPhase.AtPickup) { Set(taxi, "ride", new Iwatsuki.IwRide()); Set(taxi, "pickupPoint", new Vector3(262f, 0f, -18f)); }
+                if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, st, "map"); m.SetDestination("cafe"); }
+                PhoneUp(e, st, "map");
+                Set(taxi, "ride", null);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(old); }
         }
 
         /// <summary>A station announcement at a subtitle size, with the background box (02-14).</summary>
@@ -737,14 +760,14 @@ namespace Game.EditorTools
                 if (x3) for (int i = 0; i < n; i++) texts[i] = X3(texts[i]);
                 e.transit.Open(x3 ? X3("Where to?") : "Where to?", texts, n, null);
             }
-            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(); }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(null); }
         }
 
-        static void SetStaticCurrent()
+        static void SetStaticCurrent(TaxiDirector taxi)
         {
             var p = typeof(TaxiDirector).GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
             var set = p != null ? p.GetSetMethod(true) : null;
-            if (set != null) set.Invoke(null, new object[] { null });
+            if (set != null) set.Invoke(null, new object[] { taxi });
         }
 
         static void Pockets(Env e, bool longText, int n)
@@ -763,6 +786,12 @@ namespace Game.EditorTools
             e.game.SetMode(GameMode.Playing);
             if (!e.inspect.IsOpen) e.inspect.OpenItem(item, null, e.eye);
             if (transcript && e.inspect.transcriptPanel != null) e.inspect.transcriptPanel.SetActive(true);
+        }
+
+        static void InspectKeep(Env e)
+        {
+            Inspect(e, "back_door_key", false);
+            Set(e.inspect, "canKeep", true); Call(e.inspect, "WriteHint");
         }
 
         static void Picker(Env e, bool longText, bool confirm)
@@ -902,6 +931,10 @@ namespace Game.EditorTools
             G("hud_prompt", e => Hud(e, "E  Switch off"), none);
             G("hud_prompt_long", e => Hud(e, LongKey + "  Put the receipt back in the drawer"), none);
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
+            G("hud_prompt_pad", e => { Pad(true); Hud(e, GameInput.KeyLabel(GameInput.Interact) + "  Put the receipt back in the drawer"); }, none);
+            G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
+            G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
+            G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
             foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))
@@ -916,9 +949,12 @@ namespace Game.EditorTools
             G("pockets_0", e => Pockets(e, false, 0), null);
             G("pockets_6", e => Pockets(e, false, 6), pk);
             G("pockets_8", e => Pockets(e, false, 8), pk);           // 6 found things and the two own papers (package G; 6 rows without it)
+            G("pockets_8_pad", e => { Pad(true); Pockets(e, false, 8); }, pk);
             G("pockets_6_long", e => Pockets(e, true, 6), pk, true);
             G("inspect", e => Inspect(e, "back_door_key", false), none);
             G("inspect_transcript", e => Inspect(e, "back_door_key", true), none);
+            G("inspect_keep", e => InspectKeep(e), none);                                 // the longest key line: Read, Keep and Put back
+            G("inspect_pad", e => { Pad(true); InspectKeep(e); }, none);
             G("inspect_long", e => Inspect(e, "stress_long", true), none, true);
             G("savepicker", e => Picker(e, false, false), PickerFocus);
             G("savepicker_confirm", e => Picker(e, false, true), PickerFocus);
@@ -929,19 +965,13 @@ namespace Game.EditorTools
             G("transit_menu", e => TransitList(e, false, null), tf);
             G("transit_menu_fixedpin", e => TransitList(e, false, "museum"), tf);
             G("transit_menu_longkey", e => { TransitList(e, false, null); if (e.transit != null) SetText(e.transit.footer, LongKey + "  Close"); }, tf);
+            G("transit_menu_pad", e => { Pad(true); TransitList(e, false, null); }, tf);
             G("transit_menu_x3", e => TransitList(e, true, null), tf, true);
-            foreach (var lab in new[] { MapApp.TaxiCall, MapApp.TaxiComing, MapApp.TaxiHere })
-            {
-                string label = lab;
-                Ph("phone_map_taxi_" + (label == MapApp.TaxiCall ? "call" : label == MapApp.TaxiComing ? "coming" : "here"), e =>
-                {
-                    var m = (MapApp)e.phone.FindApp("map");
-                    if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); }
-                    PhoneUp(e, PhoneState.Use, "map");
-                    if (m.taxiButton != null) { m.taxiButton.gameObject.SetActive(true); m.taxiButton.interactable = label == MapApp.TaxiCall; }
-                    SetText(m.taxiText, label);
-                });
-            }
+            Ph("phone_map_taxi_call", e => MapTaxi(e, TaxiPhase.Idle, 0f, PhoneState.Use));
+            Ph("phone_map_taxi_wait", e => MapTaxi(e, TaxiPhase.Called, 2f, PhoneState.Use));                // the longest wait
+            Ph("phone_map_taxi_coming", e => MapTaxi(e, TaxiPhase.Approaching, 0f, PhoneState.Use));         // green pin and route
+            Ph("phone_map_taxi_here", e => MapTaxi(e, TaxiPhase.AtPickup, 0f, PhoneState.Use));
+            Ph("phone_inhand_map_taxi", e => MapTaxi(e, TaxiPhase.Approaching, 0f, PhoneState.InHand), false, true);
             PhoneMapPages((id, setup, mini) => Ph(id, setup, false, mini));   // FR J
             return l;
         }
@@ -1012,7 +1042,8 @@ namespace Game.EditorTools
             if (rt != null)
             {
                 var m = t.GetComponent<RectMask2D>();
-                if (m != null && m.enabled) clip = Intersect(clip, ScreenRect(e.cam, rt));
+                var sm = t.GetComponent<Mask>();                                            // the phone's rounded screen (FR-108)
+                if ((m != null && m.enabled) || (sm != null && sm.enabled)) clip = Intersect(clip, ScreenRect(e.cam, rt));
                 var g = t.GetComponent<Graphic>();
                 bool hit = g is MenuHitArea;
                 if (g != null && g.enabled && !hit)

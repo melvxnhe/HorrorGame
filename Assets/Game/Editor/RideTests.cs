@@ -300,7 +300,6 @@ namespace Game.EditorTools
                     var po = poly.NearestOutside(new Vector3(0f, 1f, 70f), 1.2f);
                     Check("zones: nearest point outside the mound is outside", !poly.Contains(po), po.ToString("0.0"));
                 }
-                Check("zones: NoPark zones refuse parking but allow riding", true, "see RideParking.Check");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }

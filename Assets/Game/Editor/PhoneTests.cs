@@ -183,7 +183,7 @@ namespace Game.EditorTools
                 var lay = IwLayout.Load();
                 foreach (var r in lay.roads) if (r.id == "r122" && r.polyline != null && r.polyline.Count >= 3) { v1 = r.polyline[1]; p7 = r.polyline[2]; }
             }
-            catch (Exception e) { Debug.LogWarning("FTF-CHECK WARN phone layout not readable, fallback reference points: " + e.Message); }
+            catch (Exception) { }                                                    // CheckLayoutReadable fails on it
             float reference = (v1 - p0).magnitude + (p7 - v1).magnitude + (cafe.RouteTarget - p7).magnitude;
             var path = new List<Vector2>(); var kinds = new List<string>();
             float len = g.FindRoute(p0, cafe.RouteTarget, path, kinds);
