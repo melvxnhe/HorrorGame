@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: IW_Bus_Glass
-  m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: fab93baa16d9401aa6cf4bc60b69497f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -70,7 +70,11 @@ Material:
     - _GlossMapScale: 1
     - _Glossiness: 0.95
     - _GlossyReflections: 1
+    - _LampStreak: 1
     - _Metallic: 0
+    - _MirrorEdge: 0.9
+    - _MirrorFront: 0.11
+    - _MirrorPower: 3.5
     - _Mode: 3
     - _OcclusionStrength: 1
     - _Parallax: 0.02

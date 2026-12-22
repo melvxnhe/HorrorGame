@@ -8,10 +8,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: IW_Bldg_StoreGlass
-  m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: 535ab92cd3ba4a0f9c56fa4f30ed7e3d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - IW_SHOP
   - _EMISSION
   m_InvalidKeywords: []
   m_LightmapFlags: 2
@@ -67,19 +68,29 @@ Material:
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _GlossMapScale: 1
-    - _Glossiness: 0.85
+    - _Glossiness: 0.94
     - _GlossyReflections: 1
+    - _Hall: 0
     - _Metallic: 0
+    - _MirrorEdge: 0.8
+    - _MirrorFront: 0.07
+    - _MirrorPower: 3
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _Room: 0
+    - _RoomGain: 0.42
+    - _Shop: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
+    - _Tilt: 0.3
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 1, g: 1, b: 0.97, a: 1}
+    - _Panes: {r: 1, g: 1, b: 1, a: 1}
+    - _ShopPic: {r: 0.015, g: 0.225, b: 0.13, a: 0.66}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
