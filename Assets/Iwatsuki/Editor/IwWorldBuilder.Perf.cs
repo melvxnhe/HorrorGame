@@ -193,12 +193,12 @@ namespace Iwatsuki.EditorTools
                 StaticOcclusionCulling.backfaceThreshold = 100f;                   // keep the data for views from the back of a face
                 var sw = Stopwatch.StartNew();
                 bool ok = StaticOcclusionCulling.Compute();
-                long bytes = StaticOcclusionCulling.umbraDataSize;                 // reads 0 again once the scene is saved
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 AssetDatabase.SaveAssets();
                 var data = new FileInfo(Path.ChangeExtension(path, null) + "/OcclusionCullingData.asset");
-                Check(res, ts.name + " occlusion data", ok && bytes > 0 && data.Exists && data.Length > bytes / 2, "computed " + ok + ", " + bytes / 1024 + " KB, asset " + (data.Exists ? data.Length / 1024 : 0) + " KB in " + F((float)sw.Elapsed.TotalSeconds) + " s");
+                // StaticOcclusionCulling.umbraDataSize stays 0 in a batch run, so the written file is judged: an empty result is a few KB, a town about 5 MB of text
+                Check(res, ts.name + " occlusion data", ok && data.Exists && data.Length > 500 * 1024, "computed " + ok + ", asset " + (data.Exists ? data.Length / 1024 : 0) + " KB in " + F((float)sw.Elapsed.TotalSeconds) + " s");
             }
             return res.fails == 0;
         }
