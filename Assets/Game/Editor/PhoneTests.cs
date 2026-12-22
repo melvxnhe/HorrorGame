@@ -525,6 +525,12 @@ namespace Game.EditorTools
                 var b = map.taxiButton;
                 bool Offered() { map.Tick(0.02f, true); return b.gameObject.activeSelf; }
 
+                // in the hand the map has no button that does nothing: the card names the key that brings the phone close (R2P-8)
+                map.SetDestination(null); map.Tick(0.02f, true); bool near = map.destButton.gameObject.activeSelf && map.remaining.text == "";
+                map.Tick(0.02f, false); bool away = !map.destButton.gameObject.activeSelf; string say = map.remaining.text;
+                map.SetDestination("home"); map.Tick(0.02f, false); bool route = !map.destButton.gameObject.activeSelf && !map.remaining.text.StartsWith("Hold"); map.SetDestination(null);
+                map.OnPhoneState(PhoneState.Use); bool back = map.destButton.gameObject.activeSelf && map.remaining.text == "";
+                Check("map: in the hand no dead button, the card says how to choose; both change back close up (R2P-8)", near && away && route && back && say == "Hold " + GameInput.KeyLabel(GameInput.PhoneFocus) + " to choose", near + " / " + away + " / " + route + " / " + back + ", '" + say + "'");
                 map.SetDestinationPoint(new Vector2(143f, -30f), "Somewhere"); bool point = Offered();
                 map.SetDestination("bell"); bool bell = Offered();
                 map.SetDestination(null); bool none = Offered();

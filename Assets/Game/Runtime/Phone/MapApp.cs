@@ -197,11 +197,26 @@ namespace Game
             RefreshCard(true);
         }
 
-        protected override void OnShow() { shownZoom = -1f; ClosePicker(); RefreshCard(true); }
+        void OnEnable() { GameInput.DeviceChanged += KeysChanged; GameSettings.Changed += KeysChanged; }
+        void OnDisable() { GameInput.DeviceChanged -= KeysChanged; GameSettings.Changed -= KeysChanged; }
+        void KeysChanged() { if (dest == null && !useMode) RefreshCard(true); }
+
+        protected override void OnShow() { shownZoom = -1f; ClosePicker(); SetUse(GameRoot.I != null && GameRoot.I.PhoneMode == PhoneState.Use); RefreshCard(true); }
         protected override void OnHide() { ClosePicker(); }                 // another app or the phone lowered: the list is not left open
         void ClosePicker() { if (picker != null) picker.gameObject.SetActive(false); }
 
-        public override void OnPhoneState(PhoneState s) { if (s != PhoneState.Use) ClosePicker(); }
+        public override void OnPhoneState(PhoneState s) { if (s != PhoneState.Use) ClosePicker(); SetUse(s == PhoneState.Use); }
+
+        /// <summary>A destination is chosen close up only: in the hand its button is away (as the taxi's is) and the card names the key that
+        /// brings the phone close (R2P-8).</summary>
+        void SetUse(bool use)
+        {
+            useMode = use;
+            if (destButton.gameObject.activeSelf != use) destButton.gameObject.SetActive(use);
+            if (dest == null && cardUse != use) RefreshCard(true);
+        }
+        bool cardUse;                                                      // what the card was written for
+        static string HoldLine(string end) { GameInput.Ensure(); return "Hold " + GameInput.KeyLabel(GameInput.PhoneFocus) + " to choose" + end; }
 
         PlaceDef FindPlace(string id)
         {
@@ -364,7 +379,7 @@ namespace Game
 
         public override void Tick(float dt, bool use)
         {
-            useMode = use;
+            SetUse(use);
             if (use) PadZoom();
             Vector2 me; float yaw; bool dot;
             if (!mt.Valid) return;
@@ -563,10 +578,10 @@ namespace Game
         void RefreshCard(bool force)
         {
             shownMetres = -1; railShown = -1;
-            busShownMinute = -2;
+            busShownMinute = -2; cardUse = useMode;
             if (dest == null) destPin.gameObject.SetActive(false);
             if (spot == MapSpot.Station || spot == MapSpot.Away || spot == MapSpot.Train) { RailCard(); return; }
-            if (dest == null) { destName.text = "Choose a destination"; remaining.text = ""; nextTurn.text = ""; return; }
+            if (dest == null) { destName.text = "Choose a destination"; remaining.text = useMode ? "" : HoldLine(""); nextTurn.text = ""; return; }
             destName.text = dest.Label;
             if (!dest.routable) { remaining.text = "No walking route"; nextTurn.text = HasPointDestination ? "" : "No walking route: road works"; }
             else if (RouteLength < 0f) { remaining.text = ""; nextTurn.text = "No route"; }
@@ -588,7 +603,7 @@ namespace Game
                 here = RailNames.Get(RailNames.Iwatsuki).en + " Station";
                 bool arrived = dest != null && dest.id == "station";
                 line = dest == null ? "You are here" : arrived ? "Arrived" : "You are at " + here;
-                next = dest == null ? "" : arrived ? "You have arrived" : "The route starts outside the station";
+                next = dest == null ? useMode ? "" : HoldLine(" a destination") : arrived ? "You have arrived" : "The route starts outside the station";
             }
             else if (spot == MapSpot.Away)
             {

@@ -912,6 +912,7 @@ namespace Game.EditorTools
             Ph("phone_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Use, "map"); });
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
+            Ph("phone_inhand_map_none", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination(null); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);      // R2P-8
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
             Ph("phone_share_unavailable", e => { var a = ShareFresh(e, false); a.Bind(null); PhoneUp(e, PhoneState.Use, ShareApp.AppId); a.Refresh(); }, false, false, true);   // a text-only page: nothing to select
