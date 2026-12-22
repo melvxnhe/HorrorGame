@@ -15,7 +15,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &1206078438103338923
 Transform:
@@ -68,7 +68,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &570607318024345167
 Transform:
@@ -159,8 +159,12 @@ PrefabInstance:
       value: Prop_ACUnit
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: f86069f887f679b6bb1c83c8babdbb2d, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f86069f887f679b6bb1c83c8babdbb2d, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

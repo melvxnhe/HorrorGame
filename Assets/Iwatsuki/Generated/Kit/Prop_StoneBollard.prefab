@@ -15,7 +15,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &5880194105023918428
 Transform:
@@ -68,7 +68,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &2063343620067128470
 Transform:
@@ -147,8 +147,12 @@ PrefabInstance:
       value: Prop_StoneBollard
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dc83f1fa10d6a203394f152f1c582dba, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: dc83f1fa10d6a203394f152f1c582dba, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -14,7 +14,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &2892554785311281911
 Transform:
@@ -46,7 +46,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &5848030448918928033
 Transform:
@@ -138,7 +138,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 344a955df30e2ac7f9d8377177ddd97b, type: 2}
     - target: {fileID: 47995522015746514, guid: d4775a0b7e06c3292bbbba3488027689, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: d4775a0b7e06c3292bbbba3488027689, type: 3}
       propertyPath: m_Name
@@ -146,11 +146,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: d4775a0b7e06c3292bbbba3488027689, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     - target: {fileID: 2995900197271822066, guid: d4775a0b7e06c3292bbbba3488027689, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     - target: {fileID: 3963152099166064496, guid: d4775a0b7e06c3292bbbba3488027689, type: 3}
       propertyPath: m_ReceiveGI

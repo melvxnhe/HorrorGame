@@ -17,7 +17,9 @@ MonoBehaviour:
     against the lead''s T-row targets (R_E = -31.1 LUFS); activity curves and times
     from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py
     (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets
-    the mix. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.'
+    the mix. Crickets (FR-59): a steady night bed 19:30-04:30 at R_N + 3 (R_N = -39.6),
+    own synthesis (Tools/audio_synth/game_foley.py). Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs
+    header.'
   species:
   - id: aburazemi
     displayName: "\u30A2\u30D6\u30E9\u30BC\u30DF Graptopsaltria nigrofuscata"
@@ -118,7 +120,8 @@ MonoBehaviour:
     atHotspots: 0
     hotspotDb: 0
   - id: crickets
-    displayName: "\u30A8\u30F3\u30DE\u30B3\u30AA\u30ED\u30AE \u307B\u304B Teleogryllus emma"
+    displayName: "\u30A8\u30F3\u30DE\u30B3\u30AA\u30ED\u30AE \u307B\u304B Teleogryllus
+      emma"
     clips:
     - {fileID: 8300000, guid: 9959946c2622eb372d7ff5fa29638c8c, type: 3}
     hotspotClip: {fileID: 0}
