@@ -24,7 +24,7 @@ Shader "IW/Interior"
         _EmissionMap ("Emission map", 2D) = "white" {}
         [Header(Baked light)]
         _BakedSpec ("Highlight of baked light", Range(0,4)) = 1
-        _Mirror ("Room mirrored", Range(0,2)) = 1
+        _Mirror ("Room mirrored (1 = as strong as in Standard; above 2 a haze of the room covers the stone)", Range(0,2)) = 1
         _MirrorFullAt ("Baked light at which it mirrors fully", Range(0.01,1)) = 0.25
         _Sheen ("Velvet sheen", Range(0,2)) = 0
         _SheenColor ("Sheen colour", Color) = (1,1,1,1)

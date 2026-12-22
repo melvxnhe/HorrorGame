@@ -33,7 +33,7 @@ def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=No
             return seg[s][:2]
         a, b = seg[i - 1], seg[i]
         return (a[0] + b[0], a[1] + b[1])
-    key = lm_key()
+    key, low = lm_key(), None
     R = uvr or max(p[0] for p in prof)
     t = [0.0]
     for q in seg:
@@ -41,6 +41,9 @@ def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=No
     for s in range(m - 1):
         (r0, h0), (r1, h1) = prof[s], prof[s + 1]
         n0, n1 = pn(s, s), pn(s + 1, s)
+        if low is not None and low != (seg[s][1] < -0.3):
+            key = lm_key()                                       # an underside gets no light: in one strip with the top it would black out a saucer
+        low = seg[s][1] < -0.3
         for i in range(n):
             b0, b1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
             pts = [P(b0, r0, h0), P(b1, r0, h0), P(b1, r1, h1), P(b0, r1, h1)]

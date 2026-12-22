@@ -76,6 +76,8 @@ def density(name, mat, n, p):
         return 9.0
     if under:
         return 6.0
+    if name.startswith("Small_"):
+        return 20.0                                          # cups and plates: at 14 a saucer was one texel wide
     if name in ("Int_Walls", "Int_Partitions"):
         return 10.0
     if name == "Int_FloorProps" and up and 0.35 < p[2] < 1.05:

@@ -42,7 +42,7 @@ ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
       cutout=False, night=False, surface=None, night_off=False, note="", own=True, bump=1.0, spec=1.0, mirror=1.0, full=0.25, sheen=0.0,
-      sheen_col=None, transparent=None, night_em=None):
+      sheen_col=None, transparent=None, night_em=None, night_col=None):
     """own: the shader IW/Interior (highlights of baked lamps, the room mirrored, velvet, vertex colours; graphics loop r1, FR-211); outside faces,
     glass and cutouts stay on Standard. night_em: a weaker emission for the night state instead of none."""
     d = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth, "metallic": metal,
@@ -64,15 +64,17 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
     MATERIALS[name] = d
     if night_off:      # dark state for the night scene, swapped in by IwNightEmissives (chunks) / GameAssembler.Cafe (kit)
         dn = dict(d); dn["emission"] = [round(c, 4) for c in night_em] if night_em else None; dn["emissionTex"] = None
+        if night_col:
+            dn["color"] = list(night_col)
         dn["note"] = "night state of %s (%s)" % (name, "standby" if night_em else "dark")
         MATERIALS[name + "_Night"] = dn
 
 
 # floors (surface = footsteps, S§5.2)
-M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.62, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=0.8, note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)")
+M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.7, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.2, note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)")
 M("IW_Cafe_Checker", (1, 1, 1), T("Checker"), T("Checker", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", note="風除室 checker")
 M("IW_Cafe_AntiSlip", (1, 1, 1), T("AntiSlip"), T("AntiSlip", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", mirror=0.5, bump=0.6, note="bar, kitchen, toilets")
-M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.55, tiling=(0.5, 0.5), surface="Wood", mirror=0.8, note="dark oak-look plank, waxed, back half")
+M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.62, tiling=(0.5, 0.5), surface="Wood", mirror=1.2, note="dark oak-look plank, waxed, back half")
 M("IW_Cafe_Carpet", (1, 1, 1), T("Carpet"), T("Carpet", "Normal"), 0.02, surface="Carpet", note="deep red worn carpet under the booths")
 M("IW_Cafe_Coir", (1, 1, 1), T("Coir"), T("Coir", "Normal"), 0.02, surface="Carpet")
 M("IW_Cafe_SlabConcrete", (0.62, 0.62, 0.60), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), surface="Paving", own=False, bump=0.4, note="side passage / yard slab")
@@ -107,9 +109,9 @@ M("IW_Cafe_Duct", (0.17, 0.17, 0.18), BRUSH, None, 0.3, tiling=(0.7, 0.7), mirro
 M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.3, 0.3, own=False)
 M("IW_Cafe_Grille", (1, 1, 1), T("Grille"), None, 0.35, 0.3, tiling=(2, 2), cutout=True, note="pipe grille of the side window by night (IN-5)")
 # stones, fabrics
-M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.5)
-M("IW_Cafe_StoneGreen", (1.0, 1.0, 1.0), T("StoneGreen"), None, 0.9, tiling=(0.5, 0.5), spec=1.0, mirror=1.6, note="polished: the pendants and burners stand in it")
-M("IW_Cafe_Marble", (0.92, 0.90, 0.86), T("Marble"), None, 0.72, tiling=(0.5, 0.5))
+M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.7)
+M("IW_Cafe_StoneGreen", (1.0, 1.0, 1.0), T("StoneGreen"), None, 0.9, tiling=(0.5, 0.5), spec=1.0, mirror=1.8, note="polished: the pendants and burners stand in it")
+M("IW_Cafe_Marble", (0.92, 0.90, 0.86), T("Marble"), None, 0.8, tiling=(0.5, 0.5), mirror=1.4)
 M("IW_Cafe_Velvet", (1, 1, 1), T("Velvet"), T("Velvet", "Normal"), 0.12, tiling=(1 / 0.6, 1 / 0.6), bump=0.6, spec=0.5, mirror=0.0, sheen=0.9, sheen_col=(0.75, 1.0, 0.85))
 M("IW_Cafe_Leather", (1.15, 1.1, 1.05), T("Leather"), T("Leather", "Normal"), 0.5, bump=0.6, spec=1.2, note="worn cowhide look, brown")
 M("IW_Cafe_FabricGreen", (0.10, 0.25, 0.16), None, None, 0.05, mirror=0.0, note="cushions, towels")
@@ -148,7 +150,7 @@ M("IW_Cafe_PastryLight", (1.0, 0.94, 0.85), None, None, 0.5, emission=(0.9, 0.78
 M("IW_Cafe_WindowLit", (0.85, 0.80, 0.68), None, None, 0.3, emission=(0.75, 0.62, 0.42), night_off=True, note="upper office window, lit in the evening")
 M("IW_Cafe_LEDRed", (0.8, 0.1, 0.1), None, None, 0.5, emission=(1.5, 0.15, 0.1), note="standby / fridge LEDs, always on")
 M("IW_Cafe_LEDGreen", (0.1, 0.8, 0.3), None, None, 0.5, emission=(0.1, 0.9, 0.25), note="LEDs of 2 cm or less, always on (review C2-B M4: 1.5 -> 0.9)")
-M("IW_Cafe_HeaterGlow", (0.9, 0.3, 0.1), None, None, 0.5, emission=(1.4, 0.45, 0.12), night_off=True, note="halogen siphon heaters")
+M("IW_Cafe_HeaterGlow", (0.9, 0.3, 0.1), None, None, 0.5, emission=(1.4, 0.45, 0.12), night_off=True, night_col=(0.09, 0.06, 0.05), note="halogen siphon heaters, the oven window; cold and dark at night")
 M("IW_Cafe_FridgeInside", (0.95, 0.97, 1.0), None, None, 0.4, emission=(0.6, 0.62, 0.66), note="fridge interiors (lit LED), seen when a door opens")
 # appliances, small things
 M("IW_Cafe_PlasticWhite", (0.90, 0.90, 0.88), None, None, 0.35)
