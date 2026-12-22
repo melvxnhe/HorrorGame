@@ -603,6 +603,7 @@ namespace Game.EditorTools
                 Check("seam: a load while getting on, riding or getting off puts the renter back on foot where he was saved (13-18)", bad == "", bad == "" ? "3 states" : bad);
                 Check("seam: ... the rental of that save still runs", m.HasRental && m.Data.rentalVehicle == s.vehicleId && !m.Data.riding, m.Data.rentalVehicle + ", riding " + m.Data.riding);
 
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();                // out of the slot the save had it in
                 r.Mount(s, true); Drive(p, r, 1f, 0f, 2f);
                 set.autosaveMinutes = 5; save.TickAutosaveTimer(5f * 60f + 1f); set.autosaveMinutes = min0;
                 var d = SaveSystem.Read(SaveKind.Auto, 0);
