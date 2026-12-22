@@ -482,7 +482,7 @@ def build_ground(lay, path=None):
     if dec.faces:
         obs.append(dec.to_object("Nature_Ground_decal"))
     # FR-91: 60 m cells; graphics loop r1 (ST-2): lightmap UVs = the plan of the town
-    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), ground_uv2.add(wlib.split_wide(obs)))
+    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), ground_uv2.add(wlib.split_wide(obs), lip=Z_GROUND - 0.1))
     return {"tris": mb.tris() + dec.tris(), "decal_tris": dec.tris()}
 
 
@@ -697,17 +697,21 @@ def _build_weeds(lay, M):
                 continue
             weed_tuft(mb, rng, q, hmin, hmax, 0.6)
             count("railway")
-    # 2) empty lots: tall margin band + scattered floor tufts (the lot floor itself is Nature_Ground)
+    # 2) empty lots: tall margin band + scattered floor tufts (the lot floor itself is Nature_Ground). The trodden path (GR-15) stays free: a tuft
+    #    on it goes to the scratch builder, so that every other weed keeps its place
+    from nature_verge import lot_path
     for lot in lay["lots"]:
         if lot["use"] != "empty_lot":
             continue
+        way = lot_path(lot)
+        off = lambda q: mb if NL.poly_dist((q[0], q[1]), way) > 0.42 else NL.MB()
         poly = [tuple(p) for p in lot["outline"]]
         if NL.signed_area(poly) < 0:
             poly = poly[::-1]
         closed = poly + [poly[0]]
         for p, d, n in walk(closed, lambda: rng.uniform(0.3, 0.55), rng):
             q = p + n * rng.uniform(0.15, 0.9)
-            weed_tuft(mb, rng, q, 0.4, 1.05, 0.5)
+            weed_tuft(off(q), rng, q, 0.4, 1.05, 0.5)
             count("lots")
         xs = [p[0] for p in poly]
         ys = [p[1] for p in poly]
@@ -715,7 +719,7 @@ def _build_weeds(lay, M):
         for k in range(int(area / 1.4)):
             q = (rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys)))
             if NL.inside(q, poly):
-                weed_tuft(mb, rng, q, 0.15, 0.6, 0.55)
+                weed_tuft(off(q), rng, q, 0.15, 0.6, 0.55)
                 count("lots")
 
     def group(q, away, hmin, hmax, z=0.0, spread=0.35, nmin=1, nmax=3, moss=False, tall_ok=True, tag="edge"):

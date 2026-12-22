@@ -78,7 +78,8 @@ reg("IW_Rail_Ballast", W, tex("Ballast"), tex("Ballast", "Normal"), 0.05, tile=2
 PW = 0.896
 reg("IW_Mark_White", tuple(min(1.0, c / PW) for c in (0.88, 0.88, 0.85)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Orange", tuple(min(1.0, c / PW) for c in (0.86, 0.5, 0.12)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.86, 0.5, 0.12))
-reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.27, 0.48, 0.32)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.27, 0.48, 0.32))
+# FR-232: faded green. At (0.27, 0.48, 0.32) the strip was twice as bright as the road beside it and seemed to glow in the shade
+reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.22, 0.36, 0.265)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.22, 0.36, 0.265))
 reg("IW_Mark_Ochre", tuple(min(1.0, c / PW) for c in (0.62, 0.5, 0.26)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.62, 0.5, 0.26))
 reg("IW_Mark_Tomare", W, tex("Mark_Tomare"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Pref2", W, tex("Mark_Pref2"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))

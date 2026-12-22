@@ -38,15 +38,17 @@ def _min_rect(pts):
     return best[1]
 
 
-def add(objects, block=0.0):
-    """block > 0 (m): parts longer than that are cut, for thin crooked strips that would otherwise take the page of a whole street."""
+def add(objects, block=0.0, lip=None):
+    """block > 0 (m): parts longer than that are cut, for thin crooked strips that would otherwise take the page of a whole street.
+    lip (m): faces that reach below this height are the falling edge of the sheet; they read the light of the sheet's rim (FR-230: their own texels
+    lay half under the gutter and came out black)."""
     for ob in objects:
         if ob.type == "MESH" and len(ob.data.polygons):
-            _add(ob, block)
+            _add(ob, block, lip)
     return objects
 
 
-def _add(ob, block=0.0):
+def _add(ob, block=0.0, lip=None):
     me = ob.data
     nf, nl, nv = len(me.polygons), len(me.loops), len(me.vertices)
     co = np.empty(nv * 3, np.float32); me.vertices.foreach_get("co", co)
@@ -65,6 +67,10 @@ def _add(ob, block=0.0):
     uv -= uv.min(0)
     W, H = uv.max(0) + 1e-3
     up = (n[:, 2] > 0.35) & (ar > 0.004)
+    lips = []
+    if lip is not None:
+        lips = [f for f in np.nonzero(up)[0] if co[li[st[f]:end[f]], 2].min() < lip]
+        up[lips] = False
 
     # which faces lie under another face of this object: painter's algorithm in a raster of the plan
     res = max(RES, max(W, H) / 4000.0)
@@ -172,6 +178,11 @@ def _add(ob, block=0.0):
     for f in tiny:
         if n[f, 2] < -0.35 or ar[f] <= 0.004 or small[f]:
             uv[st[f]:end[f]] = uv[st[f]:end[f]].mean(0)
+    for f in lips:
+        k = np.arange(st[f], end[f])
+        top = k[co[li[k], 2] > lip]
+        for q in k[co[li[k], 2] <= lip] if len(top) else ():
+            uv[q] = uv[top[np.argmin(((co[li[top], :2] - co[li[q], :2]) ** 2).sum(1))]]
     size = uv.max(0) + 1e-3
     uv = uv / size.max()
     lay = me.uv_layers.get(LAYER) or me.uv_layers.new(name=LAYER, do_init=False)

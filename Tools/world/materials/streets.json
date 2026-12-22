@@ -2665,9 +2665,9 @@
  "IW_Mark_Green": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PaintWear/Streets_PaintWear_Color.png",
   "color": [
-   0.3013,
-   0.5357,
-   0.3571
+   0.2455,
+   0.4018,
+   0.2958
   ],
   "cutout": false,
   "emission": null,

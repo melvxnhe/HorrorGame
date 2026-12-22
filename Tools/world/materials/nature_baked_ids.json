@@ -3397,7 +3397,7 @@
    "decal_tris": 48587
   },
   "Nature_Weeds": {
-   "tris": 66574,
+   "tris": 66212,
    "groups": {
     "railway": 1193,
     "lots": 730,
@@ -3435,5 +3435,5 @@
    }
   }
  },
- "chunk_tris_total": 322405
+ "chunk_tris_total": 322043
 }
