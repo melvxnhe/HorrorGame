@@ -879,7 +879,7 @@ def shutter(mb, F, a0, a1, h, paint=None):
                 q = (q[2], q[1], q[0], q[3])
             frect(mb, F, p0, p1, 0.015, h, 0.16, "IW_Bldg_ShutterPaint", rect_uv(q))
             if i:
-                fbox(dm, F, p0 - 0.035, p0 + 0.035, 0.0, h, 0.10, 0.19, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
+                fbox(dm, F, p0 - 0.035, p0 + 0.035, 0.0, h, 0.10, 0.196, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
     fbox(dm, F, a0, a1, 0.015, 0.07, 0.15, 0.19, "IW_Bldg_SteelDark", skip_back=False)        # bottom rail
     frect(mb, F, a0, a1, 0.0, 0.09, 0.145, "IW_Bldg_SteelDark")                               # dark backing in the gap
     fbox(mb, F, a0 - 0.09, a0, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
@@ -3914,7 +3914,7 @@ def side_wall_marks(mb, b):
                     for zz in (1.7, 3.0, 4.3, 5.6, 6.9):
                         if zz < fl_top - 0.5:
                             fbox(dm, F, a - 0.035, a + 0.035, zz, zz + 0.03, 0.0, 0.10, "IW_Bldg_PipeGrey")
-                    mark(F, "rust_drip", a, 0.05, 0.5, 1.2, d=0.012)
+                    mark(F, "rust_drip", a, 0.05, 0.5, 1.2, d=0.017)
                     done.append(part)
                     break
         elif part == "vents":
@@ -3924,7 +3924,7 @@ def side_wall_marks(mb, b):
                 hit = place(0.3, 0.3, [z, z + 0.3, z - 0.15], solid=True, near=t)
                 if hit and n < 3:
                     vent_hood(mb, F, hit[0], hit[1])
-                    mark(F, "soot_drip", hit[0] + 0.01, hit[1] - 0.80, 0.36, 0.82, d=0.011)
+                    mark(F, "soot_drip", hit[0] + 0.01, hit[1] - 0.80, 0.36, 0.82, d=0.019 + 0.002 * n)
                     occ.append((hit[0] - 0.2, hit[0] + 0.2, hit[1] - 0.1, hit[1] + 0.3)); n += 1
             done.append(f"vents {n}")
         elif part == "meter":
@@ -3958,11 +3958,11 @@ def side_wall_marks(mb, b):
         elif part == "crack":
             hit = place(0.8, 1.6, [2.4, 3.2, 1.0, 0.4], near=r.choice((0.15, 0.85)))
             if hit:
-                mark(F, "crack", hit[0], hit[1], 0.8, 1.6, d=0.012, flip=r.random() < 0.5); done.append(part)
+                mark(F, "crack", hit[0], hit[1], 0.8, 1.6, d=0.0145, flip=r.random() < 0.5); done.append(part)
         elif part == "rust":
             for h in hs[:3]:
                 if h[2] > 1.4:
-                    mark(F, "rust_drip", h[0] + 0.15, h[2] - 1.0, 0.4, 0.98, d=0.012)
+                    mark(F, "rust_drip", h[0] + 0.15, h[2] - 1.0, 0.4, 0.98, d=0.026)
             done.append(part)
     backdrop_kit.count("side walls")
     wlib.log("side wall", b["id"], ", ".join(done))
@@ -4171,7 +4171,7 @@ def main():
                 merged.append(mb, rot=rot, off=(x, z, 0.0))
         if merged.F:
             objs.append(merged.to_object(ch + "_Merged", collection=col))
-        if kits.F:     # ST-10 / ST-11: thin roof and balcony parts, one object per chunk (no collider "detail", no shadow FlatTokens "roofkit")
+        if kits.F:     # ST-10 / ST-11: thin roof and balcony parts, one object per chunk (no collider "detail", no shadow: IwWorldBuilder.Fronts.cs)
             objs.append(kits.to_object(ch + "_roofkit_detail", collection=col))
             wlib.log(f"{ch}: roof kit {kits.tris()} tris")
         if decals.F:   # U1 round 2: transparent contact shadows / oil stains, one object per chunk (no collider, "decal")

@@ -641,7 +641,7 @@ def pharmacy(R, bays, door, kind):
             R.quad((x0 + x1) / 2 - 0.42, (x0 + x1) / 2 + 0.42, R.floor + 1.35, R.floor + 2.55, R.D - 0.02, "poster_mask")
             counter(R, x0, x1, R.D - 0.75, R.D - 0.35, R.floor, 0.95, "white", "white"); till(R, (x0 + x1) / 2 + 0.4, R.D - 0.55, R.floor + 0.95)
             continue
-        shelf_unit(R, x0 + 0.02, x1 - 0.02, R.D, R.floor + 0.1, R.floor + 2.35, "shelf_medicine", 5, "white", 0.26)
+        shelf_unit(R, x0 + 0.045, x1 - 0.045, R.D, R.floor + 0.1, R.floor + 2.35, "shelf_medicine", 5, "white", 0.26)
     for q, x in enumerate((R.W * 0.24, R.W * 0.72)):
         if abs(x - dx) > 1.3:
             shelf_unit(R, x - 0.75, x + 0.75, 1.55, R.floor + 0.05, R.floor + 1.25, "shelf_medicine", 4, "white", 0.30, seg=3)

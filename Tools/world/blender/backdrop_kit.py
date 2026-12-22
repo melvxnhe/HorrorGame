@@ -2,7 +2,7 @@
 buildings.py; every function writes polygons into a buildings.MB (metres, building frame, front = -y).
 
 Two meshes: `mb` = opaque bulk that stays in the merged chunk mesh (occluder, shadow caster), `kit` = thin or cut-out parts in the chunk
-object "<chunk>_roofkit_detail" (no collider, no shadow: IwWorldConfig.NoColliderTokens "detail", FlatTokens "roofkit").
+object "<chunk>_roofkit_detail" (no collider: NoColliderTokens "detail"; no shadow, ambient light: IwWorldBuilder.Fronts.cs).
 Rods are 3-sided. Rule against flicker in the 240-row picture: 25 mm near a route, 40 mm from 40 m on."""
 import math
 import random
