@@ -72,7 +72,7 @@ def croissant(mb, x, y, z, a):
 
 
 def bun(mb, x, y, z, mat, k=1.0):
-    lathe(mb, (x, y, z), [(0.03 * k, 0.0), (0.046 * k, 0.012), (0.042 * k, 0.03), (0.022 * k, 0.041), (0.0, 0.044)], mat, n=10)
+    lathe(mb, (x, y, z), [(0.03 * k, 0.0), (0.046 * k, 0.012), (0.042 * k, 0.03), (0.022 * k, 0.041), (0.0, 0.044)], mat, n=8)
 
 
 def sandwich(mb, x, y, z):
@@ -180,7 +180,7 @@ def espresso(bar, s):
         cyl(bar, x, y, zr, zr + 0.045, 0.004, STEEL, n=4, caps=(False, False))
     for k in range(8):
         x, y = 1.80 + (k // 4) * 0.13, 3.72 + (k % 4) * 0.19 + (k // 4) * 0.03
-        cup(s, x, y, zr, CER, r=0.041, h=0.058, n=10, saucer=False, fill=CER, handle=0.6 * k, inner=False, lite=True)
+        cup(s, x, y, zr, CER, r=0.041, h=0.058, n=8, saucer=False, fill=CER, handle=0.6 * k, inner=False, lite=True)
     quad(s, (x1 + 0.0112, 4.01, zt + 0.345), "+x", 0.11, 0.11, "bird")
     # tamper mat, tamper, cloths, knock box, milk jugs
     rbox(s, 1.70, 1.92, 4.44, 4.54, zt, zt + 0.012, "IW_Cafe_Rubber", b=0.003, skip="z")
@@ -229,7 +229,7 @@ def back_bar(bar, s):
         lathe(s, (x, y, zz), [(0.0295, 0.045), (0.0295, 0.12)], PAPER, n=6)
         cyl(s, x, y, zz + 0.215, zz + 0.235, 0.013, BLACK, n=5, caps=(False, True))
     for k in range(5):                                                                                     # paper cups upside down, two sizes
-        cup_stack(s, 0.41, 3.2 + k * 0.28, z, 4 + (k * 2) % 3, r=0.043 if k % 3 else 0.036, step=0.024, n=8)
+        cup_stack(s, 0.41, 3.2 + k * 0.28, z, 3 + (k * 2) % 3, r=0.043 if k % 3 else 0.036, step=0.024, n=8)
     for k in range(3):
         cyl(s, 0.45, 4.72 + k * 0.12, z, z + 0.07 + k * 0.02, 0.046, "IW_Cafe_PlasticWhite", n=10)          # lids
         lathe(s, (0.45, 5.12 + k * 0.095, z), [(0.036, 0), (0.044, 0.09)], "IW_Cafe_Cardboard", n=8)        # sleeves
@@ -237,7 +237,7 @@ def back_bar(bar, s):
     for k in range(11):                                                                                    # open shelves on the slat wall
         y = 1.4 + k * 0.51
         m = CER if k % 5 else "IW_Cafe_CeramicBrown"
-        cup(s, 0.35, y, 1.78, m, r=0.044, h=0.07, n=6, saucer=False, inner=False, fill=m, handle=0.5 * k, lite=True)
+        cup(s, 0.35, y, 1.78, m, r=0.044, h=0.07, n=6, saucer=False, inner=None, handle=0.5 * k, lite=True)
         if k % 4 != 3:
             tumbler(s, 0.35, y + 0.1, 2.28, r=0.036, h=0.11, n=6, lite=True)
         else:
@@ -277,7 +277,7 @@ def siphon(bar, s, y, z, brewing=False):
     # stand: foot plate, upright, clamp and handle on the staff side
     rbox(bar, x - 0.13, x - 0.085, y - 0.03, y + 0.03, z, z + 0.012, BRASS, b=0.004, skip="z")
     tube(bar, [(x - 0.107, y, z + 0.012), (x - 0.107, y, zn + 0.04)], 0.006, BRASS, n=8)
-    sphere(bar, x - 0.107, y, zn + 0.045, 0.01, BRASS, n=8, m=5)
+    sphere(bar, x - 0.107, y, zn + 0.045, 0.01, BRASS, n=6, m=4)
     rod(bar, (x - 0.107, y, zn + 0.022), (x - 0.025, y, zn + 0.022), 0.006, BRASS, n=6)
     tube(bar, [(x - 0.107, y, zn + 0.022), (x - 0.16, y, zn + 0.03), (x - 0.225, y, zn + 0.0)], 0.012, WOOD, n=8, rs=[0.007, 0.012, 0.014])
 
@@ -334,13 +334,13 @@ def siphon_corner(bar, s):
         for k in range(12):
             y = 7.55 + k * 0.228 + row * 0.08
             m = cups[(k * 3 + row * 2) % len(cups)]
-            cup(s, 0.33, y, zz, m, r=0.041 if (k + row) % 3 else 0.036, h=0.058 if k % 4 else 0.074, n=6, inner=False, fill=m, handle=(-0.5, 0.4, 0.1, 1.1)[(k + row) % 4], lite=True)
+            cup(s, 0.33, y, zz, m, r=0.041 if (k + row) % 3 else 0.036, h=0.058 if k % 4 else 0.074, n=6, inner=None, handle=(-0.5, 0.4, 0.1, 1.1)[(k + row) % 4], lite=True)
     # LED line under the two cup shelves: the jars and the brick behind them are lit from above
     for zz in (1.85, 2.15):
         bar.poly_n([(0.42, 7.45, zz - 0.0005), (0.44, 7.45, zz - 0.0005), (0.44, 10.25, zz - 0.0005), (0.42, 10.25, zz - 0.0005)], (0, 0, -1), "IW_Cafe_LedLine")
 
 
-def globe(mb, x, y, z, r, zc, mat="IW_Cafe_LightGlobe", n=18, m=10):
+def globe(mb, x, y, z, r, zc, mat="IW_Cafe_LightGlobe", n=18, m=8):
     """Opal globe on a rod with a brass cap (IN-10)."""
     cyl(mb, x, y, z + r + 0.03, zc, 0.005, BRASS, n=5, caps=(False, False))
     lathe(mb, (x, y, z + r * 0.86), [(r * 0.52, 0.0), (r * 0.5, 0.018), (0.008, 0.05)], BRASS, n=12)
@@ -480,7 +480,7 @@ def booth_table(fl, x, y, h):
     for (a0, a1, b0, b1, sk) in ((x - 0.302, x - 0.3, y - d / 2, y + d / 2, "X"), (x + 0.3, x + 0.302, y - d / 2, y + d / 2, "x"), (x - 0.302, x + 0.302, y - d / 2 - 0.002, y - d / 2, "Y")):
         box(fl, a0, a1, b0, b1, h - 0.022, h - 0.006, BRASS, skip=sk)
     for dy in (-0.4, 0.4):
-        lathe(fl, (x, y + dy, 0), [(0.24, 0), (0.24, 0.012), (0.055, 0.05), (0.033, 0.13), (0.03, h - 0.1), (0.1, h - 0.028)], BLACK, n=10, creases=(1,))
+        lathe(fl, (x, y + dy, 0), [(0.24, 0), (0.24, 0.012), (0.045, 0.06), (0.03, h - 0.1), (0.1, h - 0.028)], BLACK, n=10, creases=(1,))
 
 
 # ================================================================================================ people were just here (IN-14)
@@ -729,8 +729,8 @@ def yard(o, zg):
     """Behind the café: a bulkhead lamp over the back door, a rain pipe with its stain, beer crates beside the stocker, mop and bucket under the stair."""
     Y = C.DEPTH
     x, z = 4.12, 2.32
-    lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=14, axis="y", creases=(1,))
-    lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=14, axis="y")
+    lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
+    lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
     # rain pipe, brackets, shoe, and the stain it left on the plaster
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)
@@ -749,7 +749,7 @@ def yard(o, zg):
             z0 = zg + k * 0.305
             crate(o, cx + 0.012 * (k % 2), cy, z0, "IW_Cafe_FoodYellow" if cx > 5.7 else "IW_Cafe_FoodRed", top=k == cnt - 1)
     # bucket with a wringer and the mop leaning on the wall, under the stair
-    lathe(o, (2.6, 14.3, zg), [(0.12, 0), (0.15, 0.27), (0.158, 0.275), (0.158, 0.29), (0.14, 0.285), (0.125, 0.1), (0, 0.1)], "IW_Cafe_SafetyYellow", n=14, creases=(1, 3))
+    lathe(o, (2.6, 14.3, zg), [(0.12, 0), (0.15, 0.27), (0.158, 0.275), (0.158, 0.29), (0.14, 0.285), (0.125, 0.1), (0, 0.1)], "IW_Cafe_SafetyYellow", n=10, creases=(1, 3))
     rod(o, (2.5, 14.28, zg + 0.14), (2.32, 14.03, zg + 1.32), 0.012, "IW_Cafe_OakLight", n=6)
     lathe(o, (2.51, 14.29, zg + 0.1), [(0.08, 0), (0.05, 0.07), (0.015, 0.11)], PAPER, n=8)
 
@@ -763,9 +763,9 @@ def crate(o, x, y, z, mat, top):
             box(o, x - w + 0.04, x + w - 0.04, y + s * d, y + s * (d + 0.0015), z + za, z + zb, "IW_Cafe_Duct", skip="Y" if s < 0 else "y")
     if top:
         for s in (-1, 1):
-            rbox(o, x + s * w - s * 0.016, x + s * w, y - d, y + d, z + h - 0.02, z + h, mat, b=0.004)
+            box(o, x + min(s * w - s * 0.016, s * w), x + max(s * w - s * 0.016, s * w), y - d, y + d, z + h - 0.02, z + h, mat)
         box(o, x - w, x + w, y - d, y + d, z + h - 0.09, z + h - 0.085, "IW_Cafe_Duct", skip="z")
         for i in range(5):
             for k in range(3):
                 if (i * 3 + k) % 5:
-                    cyl(o, x - 0.17 + i * 0.085, y - 0.11 + k * 0.11, z + h - 0.085, z + h - 0.005, 0.018, "IW_Cafe_FoodBrown", n=5, r1=0.014, caps=(False, True))
+                    cyl(o, x - 0.17 + i * 0.085, y - 0.11 + k * 0.11, z + h - 0.085, z + h - 0.005, 0.018, "IW_Cafe_FoodBrown", n=4, r1=0.014, caps=(False, True))

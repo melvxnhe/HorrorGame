@@ -8,6 +8,7 @@ for ~10 texels/m), `Ext_*` exterior, `Floor_*` one footstep surface each (IwWorl
 import math
 
 import cafe_common as C
+from cafe_shapes import disc  # noqa: E402
 from cafe_lib import MB, box, cyl, sphere, wall_with_holes, rod, slab
 
 WT, PT = C.WALL_T, C.PART_T
@@ -383,19 +384,18 @@ def samples(mb):
         for x in (xa + 0.02, xb - 0.02):
             box(mb, x - 0.01, x + 0.01, 0.5, 0.56, 0.8, z, "IW_Cafe_Brass")
     def plate(x, y, z, r=0.1):
-        cyl(mb, x, y, z, z + 0.015, r, "IW_Cafe_Ceramic", n=14)
+        cyl(mb, x, y, z, z + 0.015, r, "IW_Cafe_Ceramic", n=14, caps=(False, True))
         return z + 0.015
     def glass(x, y, z, liquid, top="IW_Cafe_FoodCream", h=0.16, cherry=True):
-        cyl(mb, x, y, z, z + h, 0.032, "IW_Cafe_Glass", n=8, r1=0.042)
-        cyl(mb, x, y, z + 0.01, z + h - 0.02, 0.029, liquid, n=8, r1=0.038)
+        cyl(mb, x, y, z, z + h, 0.032, "IW_Cafe_Glass", n=8, r1=0.042, caps=(False, top is None))
+        cyl(mb, x, y, z + 0.01, z + h - 0.02, 0.029, liquid, n=8, r1=0.038, caps=(False, True))
         if top:
-            sphere(mb, x, y, z + h + 0.005, 0.03, top, n=8, m=4)
+            sphere(mb, x, y, z + h + 0.005, 0.03, top, n=8, m=4, zcut=(0.0, 1.0))
         if cherry:
             sphere(mb, x + 0.01, y - 0.015, z + h + 0.04, 0.008, "IW_Cafe_FoodRed", n=6, m=3)
-        cyl(mb, x - 0.015, y + 0.01, z + h - 0.02, z + h + 0.07, 0.003, "IW_Cafe_FoodRed", n=4)       # straw
+        cyl(mb, x - 0.015, y + 0.01, z + h - 0.02, z + h + 0.07, 0.003, "IW_Cafe_FoodRed", n=4, caps=(False, True))       # straw
     def card(x, y, z, k):
         sign_quad(mb, (x, y, z + 0.028), "-y", 0.1, 0.05, "IW_Cafe_MenuFlat", cellr("menu", "card_%d" % k))
-        box(mb, x - 0.05, x + 0.05, y, y + 0.004, z, z + 0.003, "IW_Cafe_Glass", skip="")
     # deck (z 0.8): Napolitan, hot cake, pizza toast, morning set
     z, y = 0.8, 0.28
     t = plate(8.12, y, z); cyl(mb, 8.12, y, t, t + 0.04, 0.08, "IW_Cafe_FoodRed", n=10, r1=0.04); card(8.12, 0.115, z, 1)
@@ -595,8 +595,8 @@ def oshibori(mb, mb_s, x0, x1, y0, y1, z, face="+x"):
 
 
 def sugar_pot(mb, x, y, z):
-    cyl(mb, x, y, z, z + 0.06, 0.04, "IW_Cafe_Ceramic", n=10, r1=0.045)
-    cyl(mb, x, y, z + 0.06, z + 0.07, 0.047, "IW_Cafe_Ceramic", n=10, r1=0.02)
+    cyl(mb, x, y, z, z + 0.06, 0.04, "IW_Cafe_Ceramic", n=10, r1=0.045, caps=(False, False))
+    cyl(mb, x, y, z + 0.06, z + 0.07, 0.047, "IW_Cafe_Ceramic", n=10, r1=0.02, caps=(False, True))
 
 
 def napkin_holder(mb, x, y, z, along="x"):
@@ -737,7 +737,7 @@ def props():
         table2(x, y)
         table_pop(fl_s, x + 0.2, y, zt, "+y")                                         # table-top items (review B3)
         napkin_holder(fl_s, x + 0.2, y + 0.14, zt)
-        cyl(fl_s, x + 0.2, y - 0.14, zt, zt + 0.07, 0.03, "IW_Cafe_GlassDark", n=8)
+        cyl(fl_s, x + 0.2, y - 0.14, zt, zt + 0.07, 0.03, "IW_Cafe_GlassDark", n=8, caps=(False, True))
         for k in range(5):
             box(fl_s, x + 0.19 + (k % 3) * 0.008, x + 0.197 + (k % 3) * 0.008, y - 0.15 + k * 0.004, y - 0.145 + k * 0.004, zt + 0.02, zt + 0.12, "IW_Cafe_CupPaper")
     table2(*C.FOUR_TOP, w=0.75, d=1.2)
@@ -795,8 +795,8 @@ def props():
         for dy in (-0.5, 0.5):
             cyl(fl, 11.45, y + dy, 2.26, C.CEIL_FRONT, 0.003, "IW_Cafe_SteelBlack", n=4)
     for (x, y) in DOWNLIGHTS:
-        cyl(fl, x, y, 2.95, C.CEIL_FRONT, 0.065, "IW_Cafe_SteelBlack", n=10)
-        cyl(fl, x, y, 2.949, 2.95, 0.055, "IW_Cafe_LightWarm", n=10)
+        cyl(fl, x, y, 2.95, C.CEIL_FRONT, 0.065, "IW_Cafe_SteelBlack", n=10, caps=(True, False))
+        disc(fl, (x, y, 2.949), 0.055, "IW_Cafe_LightWarm", n=10, up=-1)
     # 風除室 downlight (review D5)
     cyl(fl, 11.0, 1.0, 2.57, 2.58, 0.06, "IW_Cafe_LightWarm", n=10)
     # ceiling services (review B1, D6): AC cassettes, detectors with a red LED, speakers, emergency lights, dome cameras
@@ -993,13 +993,13 @@ def cassette(mb, x, y, zc, size, hung=0.0):
 
 
 def detector(mb, x, y, z):
-    cyl(mb, x, y, z - 0.035, z, 0.05, "IW_Cafe_PlasticWhite", n=10)
+    cyl(mb, x, y, z - 0.035, z, 0.05, "IW_Cafe_PlasticWhite", n=10, caps=(True, False))
     box(mb, x + 0.02, x + 0.028, y - 0.004, y + 0.004, z - 0.037, z - 0.035, "IW_Cafe_LEDRed")
 
 
 def speaker(mb, x, y, z):
-    cyl(mb, x, y, z - 0.01, z, 0.1, "IW_Cafe_PlasticWhite", n=12)
-    cyl(mb, x, y, z - 0.012, z - 0.01, 0.075, "IW_Cafe_SteelGrey", n=12)
+    cyl(mb, x, y, z - 0.01, z, 0.1, "IW_Cafe_PlasticWhite", n=12, caps=(True, False))
+    disc(mb, (x, y, z - 0.012), 0.075, "IW_Cafe_SteelGrey", n=12, up=-1)
 
 
 def emergency_light(mb, x, y, z):

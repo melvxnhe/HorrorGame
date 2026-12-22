@@ -353,15 +353,15 @@ def lights():
     # review C2-B M8: range 1.5 -> 3.5, 0.15 -> 0.3: a faint green pool under each 誘導灯, so the night route reads without a torch
     dark = lambda **kw: {"bounceIntensity": 5.0, **kw}                                       # the night bake keeps a tenth of the bounce: give it back indoors
     add("exit_front", 10.9, 2.0, 2.78, GREEN, 3.5, 0.3, scenes=ALL, night=dark(intensity=0.5))
-    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.3, scenes=ALL, night={"bounceIntensity": 2.5, "intensity": 0.26})     # the walls are close: more turned the corridor into a green box
+    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.15, scenes=ALL, night={"bounceIntensity": 2.5, "intensity": 0.26})     # the walls are close: more turned the corridor into a green box
     # IN-5: the closed café has small lights of its own. The street lamp through the pipe grille of the side window lays long bars over floor and
     # tables; the pastry case hums on standby; the monitor of the cameras; the insect lamp in the kitchen.
     add("night_street", 14.6, 4.5, 4.4, [1.0, 0.80, 0.56], 13.0, 1.5, kind="Spot", spot=aim(14.6, 4.5, 4.4, 8.5, 4.5, 0.0, 62.0), scenes=["night"], radius=0.04, night=dark())
     add("night_pastry", 2.05, 1.6, 1.4, [0.80, 0.90, 1.0], 3.2, 0.5, scenes=["night"], shadows="None", night=dark())
     add("night_monitor", 7.2, 11.3, 1.05, [0.55, 0.70, 1.0], 3.0, 0.24, scenes=["night"], night={"bounceIntensity": 2.5})
-    add("night_insect", 3.0, Y1 - 0.2, 2.2, [0.46, 0.36, 1.0], 3.0, 0.32, scenes=["night"], night=dark())
-    # the same lamp through the pass window onto the kettles and the brick: the siphons stand as silhouettes in front of it
-    add("night_pass", 3.0, Y1 - 0.2, 2.2, [0.50, 0.42, 1.0], 9.0, 1.3, scenes=["night"], kind="Spot", spot=aim(3.0, Y1 - 0.2, 2.2, 1.4, YS, 1.33, 34.0), radius=0.05, night=dark())
+    add("night_insect", 3.0, Y1 - 0.2, 2.2, [0.58, 0.52, 1.0], 3.0, 0.26, scenes=["night"], night=dark())
+    # its light through the pass window onto the siphon bar: a lamp close behind the opening, so the cone misses the kitchen wall
+    add("night_pass", 1.35, YS + 0.75, 1.62, [0.62, 0.58, 1.0], 6.0, 0.9, scenes=["night"], kind="Spot", spot=aim(1.35, YS + 0.75, 1.62, 1.55, 9.0, 1.0, 44.0), radius=0.05, night=dark())
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)

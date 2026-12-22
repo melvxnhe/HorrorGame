@@ -256,21 +256,22 @@ def seat_profile(d0, d1, z0, z1, r=0.035, n=4, crown=0.012):
 
 # ------------------------------------------------------------------------------------------------ cups, glasses, food
 def cup(mb, x, y, z, mat, r=0.04, h=0.065, n=10, saucer=True, fill="IW_Cafe_Coffee", handle=0.0, inner=True, level=0.8, lite=False):
-    """Coffee cup: footed bowl, bright rim, dark inside (coffee or empty), handle; saucer with a raised rim. About 120 triangles (lite 60)."""
+    """Coffee cup: footed bowl, bright rim, dark inside (coffee or empty), handle; saucer with a raised rim. About 120 triangles (lite 55).
+    inner=None: a cup on a shelf above eye level, nothing on top."""
     if saucer:
         R = r * 1.85
-        lathe(mb, (x, y, z), [(R * 0.55, 0.0), (R, 0.012), (R * 0.97, 0.014), (R * 0.5, 0.006), (0.0, 0.006)] if not lite else [(R * 0.6, 0.0), (R, 0.012), (0.0, 0.007)], mat, n=n)
+        lathe(mb, (x, y, z), [(R * 0.55, 0.0), (R, 0.012), (R * 0.97, 0.014), (R * 0.5, 0.006), (0.0, 0.006)] if not lite else ([(R * 0.6, 0.0), (R, 0.012), (0.0, 0.007)] if inner is not None else [(R * 0.6, 0.0), (R, 0.012)]), mat, n=n)
         z += 0.007
     lathe(mb, (x, y, z), [(r * 0.55, 0.0), (r * 0.72, h * 0.25), (r * 0.95, h * 0.65), (r, h)] if not lite else [(r * 0.55, 0.0), (r * 0.9, h * 0.45), (r, h)], mat, n=n)
     if inner:
         lathe(mb, (x, y, z), [(r, h), (r * 0.9, h - 0.002), (r * 0.78, h * level)], mat, n=n, inside=False, creases=(1,))
         disc(mb, (x, y, z + h * level), r * 0.8, fill or mat, n=n)
-    else:
+    elif inner is not None:
         disc(mb, (x, y, z + h * 0.97), r * 0.97, fill or mat, n=n)
     if handle is not None:
         c, s = math.cos(handle), math.sin(handle)
         pts = [(r * 0.93, h * 0.8), (r * 1.45, h * 0.82), (r * 1.5, h * 0.5), (r * 0.8, h * 0.28)] if not lite else [(r * 0.93, h * 0.82), (r * 1.5, h * 0.6), (r * 0.8, h * 0.28)]
-        tube(mb, [(x + c * a, y + s * a, z + b) for a, b in pts], 0.004, mat, n=4 if lite else 5, caps=False)
+        tube(mb, [(x + c * a, y + s * a, z + b) for a, b in pts], 0.004, mat, n=3 if lite else 5, caps=False)
 
 
 def tumbler(mb, x, y, z, r=0.032, h=0.1, mat="IW_Cafe_GlassSmall", water=None, n=10, level=0.7, taper=0.86, lite=False):

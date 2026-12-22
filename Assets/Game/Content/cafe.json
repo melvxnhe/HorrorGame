@@ -4364,7 +4364,7 @@
     0.55
    ],
    "range": 3.5,
-   "intensity": 0.3,
+   "intensity": 0.15,
    "mode": "Baked",
    "scenes": [
     "evening",
@@ -4489,12 +4489,12 @@
     -12.6509
    ],
    "color": [
-    0.46,
-    0.36,
+    0.58,
+    0.52,
     1.0
    ],
    "range": 3.0,
-   "intensity": 0.32,
+   "intensity": 0.26,
    "mode": "Baked",
    "scenes": [
     "night"
@@ -4509,33 +4509,33 @@
    "id": "night_pass",
    "type": "Spot",
    "local": [
-    3.0,
-    13.600000000000001,
-    2.2
+    1.35,
+    11.35,
+    1.62
    ],
    "pos": [
-    233.3819,
-    2.38,
-    -12.6509
+    236.0241,
+    1.8,
+    -13.5476
    ],
    "color": [
-    0.5,
-    0.42,
+    0.62,
+    0.58,
     1.0
    ],
-   "range": 9.0,
-   "intensity": 1.3,
+   "range": 6.0,
+   "intensity": 0.9,
    "mode": "Baked",
    "scenes": [
     "night"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "spotAngle": 34.0,
+   "spotAngle": 44.0,
    "direction": [
-    0.8638,
-    -0.2479,
-    -0.4387
+    0.4856,
+    -0.2542,
+    -0.8364
    ],
    "radius": 0.05,
    "night": {
@@ -5924,10 +5924,10 @@
    "uv": 0.4365
   },
   "Ext_Shell": {
-   "side": 216,
-   "charts": 792,
-   "area": 1635.202,
-   "uv": 0.286575
+   "side": 211,
+   "charts": 699,
+   "area": 1634.9113,
+   "uv": 0.298159
   },
   "Int_Walls": {
    "side": 140,
@@ -5962,26 +5962,26 @@
   "Int_BarProps": {
    "side": 191,
    "charts": 1092,
-   "area": 28.4005,
-   "uv": 0.219583
+   "area": 28.4153,
+   "uv": 0.219556
   },
   "Small_Bar": {
-   "side": 171,
-   "charts": 810,
-   "area": 7.3101,
-   "uv": 0.184114
+   "side": 162,
+   "charts": 735,
+   "area": 6.7616,
+   "uv": 0.189732
   },
   "Int_FloorProps": {
-   "side": 300,
-   "charts": 1693,
-   "area": 83.1008,
-   "uv": 0.292829
+   "side": 297,
+   "charts": 1637,
+   "area": 82.6905,
+   "uv": 0.296122
   },
   "Small_Floor": {
-   "side": 139,
-   "charts": 646,
-   "area": 4.3086,
-   "uv": 0.114724
+   "side": 140,
+   "charts": 621,
+   "area": 4.1784,
+   "uv": 0.111291
   },
   "Small_Open": {
    "side": 108,
@@ -5991,9 +5991,9 @@
   },
   "Int_BackProps": {
    "side": 109,
-   "charts": 366,
-   "area": 19.7576,
-   "uv": 0.210672
+   "charts": 363,
+   "area": 19.7355,
+   "uv": 0.210477
   },
   "Small_Back": {
    "side": 105,
@@ -6002,10 +6002,10 @@
    "uv": 0.135522
   },
   "Ext_Outside": {
-   "side": 155,
-   "charts": 798,
-   "area": 201.7841,
-   "uv": 0.155008
+   "side": 150,
+   "charts": 719,
+   "area": 201.7836,
+   "uv": 0.163054
   },
   "Cafe_WetStrip_Decal": {
    "side": 55,
