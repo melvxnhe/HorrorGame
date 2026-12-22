@@ -54,9 +54,11 @@
   {"id": "light_switch", "clip": "Assets/Game/Resources/Audio/Interaction/light_switch.wav", "gain": [{"cs": "Assets/Game/Runtime/Interaction/InteractionAudio.cs", "name": "volume", "re": ["s\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "light switch"},
   {"id": "pick_up", "clip": "Assets/Game/Resources/Audio/Interaction/pick_up.wav", "gain": [{"cs": "Assets/Game/Runtime/Interaction/InteractionAudio.cs", "name": "volume", "re": ["s\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "thing taken"},
   {"id": "put_back", "clip": "Assets/Game/Resources/Audio/Interaction/put_back.wav", "gain": [{"cs": "Assets/Game/Runtime/Interaction/InteractionAudio.cs", "name": "volume", "re": ["s\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [5, 8], "what": "thing put back"},
-  {"id": "phone_raise", "clip": "Assets/Game/Resources/Audio/Interaction/phone_raise.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone out of the pocket"},
-  {"id": "phone_lower", "clip": "Assets/Game/Resources/Audio/Interaction/phone_lower.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone back into the pocket"},
-  {"id": "phone_tap", "clip": "Assets/Game/Resources/Audio/Interaction/phone_tap.wav", "gain": [{"const": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "tap on the phone"}
+  {"id": "phone_raise", "clip": "Assets/Game/Resources/Audio/Interaction/phone_raise.wav", "gain": [{"cs": "Assets/Game/Runtime/Phone/PhoneAudio.cs", "name": "volume", "re": ["Source\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone out of the pocket"},
+  {"id": "phone_lower", "clip": "Assets/Game/Resources/Audio/Interaction/phone_lower.wav", "gain": [{"cs": "Assets/Game/Runtime/Phone/PhoneAudio.cs", "name": "volume", "re": ["Source\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "phone back into the pocket"},
+  {"id": "phone_tap", "clip": "Assets/Game/Resources/Audio/Interaction/phone_tap.wav", "gain": [{"cs": "Assets/Game/Runtime/Phone/PhoneAudio.cs", "name": "volume", "re": ["Source\\.volume = (\\d*\\.?\\d+)f"], "else": 1}], "min": 1, "at": 1, "range": [2, 4], "what": "tap on the phone"},
+  {"id": "cafe_fridge", "clip": "Assets/Game/Audio/Cafe/cafe_fridge.wav", "gain": [{"cs": "Assets/Game/Editor/GameAssembler.Cafe.cs", "name": "cafe_fridge", "re": ["/cafe_fridge\\.wav\".*?(-?\\d+(?:\\.\\d+)?)f\\);"], "unit": "dB"}], "min": 1.5, "at": 1.5, "range": [-12, -4], "what": "milk fridge of the café"},
+  {"id": "cafe_air", "clip": "Assets/Game/Audio/Cafe/cafe_air.wav", "gain": [{"cs": "Assets/Game/Editor/GameAssembler.Cafe.cs", "name": "cafe_air", "re": ["/cafe_air\\.wav\".*?(-?\\d+(?:\\.\\d+)?)f\\);"], "unit": "dB"}], "min": 3, "at": 3, "range": [-12, -4], "what": "ceiling air conditioner of the café"}
  ],
  "crossing": {
   "clips": {

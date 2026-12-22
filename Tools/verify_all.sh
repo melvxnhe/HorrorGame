@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
-# tests, the game's own foley clips, the level table and mix check of the whole game.
+# tests, the game's own foley clips, the level table and mix check of the whole game, the bake links of the generated scenes.
 # Usage: Tools/verify_all.sh            (about 3 minutes; exit 0 only if every step passes)
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
@@ -27,6 +27,12 @@ step test_audiometrics bash -c "cd docs/fears-to-fathom-audio/tools && '$PY' tes
 step game_foley "$PY" Tools/audio_synth/game_foley.py --check
 step audio_levels "$PY" Tools/audio_levels.py
 step audio_levels_selftest "$PY" Tools/audio_levels.py --selftest
+bake_links() { # exit code 2 = the bake files are LFS pointers: nothing to check here, not a failure
+  "$PY" Tools/world/restore_cafe_ids.py --check; local rc=$?
+  if [ $rc -eq 2 ]; then echo "bake_links: NOT CHECKED (git lfs pull first)"; return 0; fi
+  return $rc
+}
+step bake_links bake_links
 echo
 if [ "${#FAILED[@]}" -eq 0 ]; then echo "verify_all: ALL PASS"; exit 0; fi
 echo "verify_all: FAILED: ${FAILED[*]}"; exit 1

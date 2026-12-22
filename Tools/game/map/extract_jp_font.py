@@ -88,7 +88,10 @@ def main():
     with open(LICENSE_SRC, encoding="utf-8") as f:
         lic = f.read()
     i = lic.find("SIL OPEN FONT LICENSE Version 1.1")
-    j = lic.find("License: GPL-3+")
+    end = "OTHER DEALINGS IN THE FONT SOFTWARE."
+    j = lic.find(end, i) + len(end)                    # the end of this licence, not the next heading: the file names GPL-3+ before it too
+    if i < 0 or j < len(end):
+        sys.exit("no complete SIL OFL 1.1 in " + LICENSE_SRC)
     body = "\n".join(l[1:] if l.startswith(" ") else l for l in lic[i:j].strip().splitlines())
     body = body.replace("\n.\n", "\n\n")
     with open(os.path.join(OUT_DIR, "OFL.txt"), "w", encoding="utf-8") as f:

@@ -132,7 +132,7 @@ def check(root):
             data = read_data(os.path.join(scene[:-6], "LightingData.asset"))
             if data is None:
                 print("BAKE-LINKS %-28s not checked: LightingData.asset missing or an LFS pointer" % name[:-6])
-                rc = max(rc, 2)
+                rc = rc or 2                                # a lost link in another scene stays the result
                 continue
             with open(scene, encoding="utf-8") as f:
                 n, lost = bake_state(Scene(f.read()), data)

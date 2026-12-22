@@ -65,8 +65,6 @@ Furniture, lamps and plants from Poly Haven (polyhaven.com), CC0 1.0, by Kirill 
 
 The town, the café, the station, trains, cars, bus, taxi, bicycle, scooter, plants, signs and papers are our own models and textures, made for this game.
 
-TextMesh Pro sample emoji provided by EmojiOne (emojione.com).
-
 
 PHOTOS AND DATA
 
