@@ -212,7 +212,7 @@ namespace Game.EditorTools
             Check("model: docked scooters charge 1 %/min (10 min = +10 %)", Near(m4.Vehicle(c0).battery - cb, 0.10f, 0.002f), (m4.Vehicle(c0).battery - cb).ToString("0.000"));
             m4.Rent(c0, 700.0, "19:00"); m4.SetBattery(c0, 0f);
             var st = m4.EndStranded(700.0 + 5 * 60, "19:05", false);
-            Check("model: an empty battery ends the ride where it stands (operator pickup, scooter offline)", st != null && st.toPort == "pickup" && !m4.HasRental && m4.Vehicle(c0).offline && st.yen == 200, st != null ? st.toPort : "null");
+            Check("model: an empty battery ends the ride where it stands (operator pickup, scooter offline)", st != null && st.toPort == ShareModel.Pickup && !m4.HasRental && m4.Vehicle(c0).offline && st.yen == 200, st != null ? st.toPort : "null");
             // a load is not charging time (04-9)
             var m5 = new ShareModel(c);
             m5.Tick(0.0);
@@ -349,7 +349,18 @@ namespace Game.EditorTools
             m.Drive(100f); m.SetBattery(s.vehicleId, 0.07f); string l2 = r.PromptLine;
             m.SetBattery(s.vehicleId, 0f); string l3 = r.PromptLine;
             Check("battery: one line when it gets low, none again, one when it is empty", l0 == null && l1 == c.promptLowBattery && l2 == null && l3 == c.promptEmpty, (l0 ?? "-") + " / " + (l1 ?? "-") + " / " + (l2 ?? "-") + " / " + (l3 ?? "-"));
+            // off with an empty battery: the line says that the ride may end here, not that the meter keeps running (R2G-2)
+            Drive(p, r, 0f, 0f, 5f);
+            why = Off(p, r);
+            Check("stop: off with an empty battery says that the ride can end here (R2G-2)", why == null && r.PromptLine == c.promptStranded && sys.CanReturnNow && !sys.InFreeSlot, (why ?? "off") + ", " + (r.PromptLine ?? "none"));
+            r.Mount(s, true);
             m.SetBattery(s.vehicleId, 0.8f);
+            using (var h = new RideTests.HintBench(b.rig))                       // the keys of the first rental ride, the pavement mode among them (R2P-5)
+            {
+                h.Run(0.3f); string keys = b.rig.it.hud.prompt.text;
+                Check("hint: the first rental ride names its keys with the pavement mode (R2P-5)", h.hints.Showing == (int)FirstHints.Hint.RideScooter && keys.Contains(GameInput.KeyLabel(GameInput.RideMode) + "  " + c.promptPavementOn)
+                    && keys.Contains(GameInput.KeyLabel(GameInput.RideBell) + "  Bell") && !keys.Contains("Faster"), keys);
+            }
 
             // the steering column shows the real steering angle (04-10)
             var f = typeof(BikeRider).GetField("steer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

@@ -236,7 +236,8 @@ namespace Game
             Save.feedIndex = i;
             if (current == null) { target.texture = null; handle.text = ""; caption.text = "No clips"; place.text = ""; return; }
             if (!Save.watchedClips.Contains(current.id)) Save.watchedClips.Add(current.id);
-            handle.text = string.IsNullOrEmpty(current.postedAgo) ? current.handle : current.handle + "<color=#FFFFFFB0>  ·  " + current.postedAgo + "</color>";
+            hasPosted = PostedMinutes(current.posted, out postedAt); ageKey = -1;
+            if (!hasPosted) handle.text = current.handle; else RefreshAge();
             caption.text = current.caption;
             place.text = current.place;
             avatarLetter.text = current.handle != null && current.handle.Length > 1 ? current.handle.Substring(1, 1).ToUpperInvariant() : "";
@@ -245,6 +246,36 @@ namespace Game
             shareCount.text = Count(current.shares);
             RefreshLike();
             SetMedia(current, target);
+        }
+
+        // ---- the age beside the handle, by the game clock (R2P-7)
+        bool hasPosted; double postedAt; int ageKey = -1;
+
+        /// <summary>ClipDef.posted as minutes since the first day's 0:00; false when there is none (or it cannot be read).</summary>
+        public static bool PostedMinutes(string posted, out double minutes)
+        {
+            System.DateTime d; minutes = 0;
+            if (string.IsNullOrEmpty(posted) || !System.DateTime.TryParseExact(posted, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d)) return false;
+            minutes = (d - Iwatsuki.IwCalendar.Date(0)).TotalMinutes;
+            return true;
+        }
+
+        /// <summary>"now", "12m", "5h", "2d" for an age in minutes.</summary>
+        public static string Age(int minutes)
+        {
+            return minutes < 1 ? "now" : minutes < 60 ? minutes + "m" : minutes < 1440 ? minutes / 60 + "h" : minutes / 1440 + "d";
+        }
+
+        // every frame while a clip shows; the text is built only when it changes
+        void RefreshAge()
+        {
+            if (!hasPosted || current == null) return;
+            var data = GameState.Data;
+            int m = Mathf.Max(0, (int)(data.dayIndex * 1440.0 + data.clockMinutes - postedAt));
+            int key = m < 60 ? m : m < 1440 ? 100 + m / 60 : 1000 + m / 1440;
+            if (key == ageKey) return;
+            ageKey = key;
+            handle.text = current.handle + "<color=#FFFFFFB0>  ·  " + Age(m) + "</color>";
         }
 
         void SetMedia(ClipDef c, RawImage target)
@@ -330,6 +361,7 @@ namespace Game
         {
             useMode = use;
             if (current == null) return;
+            RefreshAge();
             // snap transition between two clips (0.2 s ease)
             if (snapT >= 0f)
             {

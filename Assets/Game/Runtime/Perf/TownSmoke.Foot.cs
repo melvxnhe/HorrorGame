@@ -50,6 +50,13 @@ namespace Game
                 if (!got || !Menu.FirstLaunchActive) break;
                 string card = PageNow; cards += (cards == "" ? "" : ", ") + card;
                 yield return UntilReal("the button of card " + card, () => { var c = Menu.Top.Find(card == "fl_mic" ? "keepoff" : "continue"); return c != null && c.Focusable; }, 10f);
+                if (card == "fl_notice")                                                      // the option against the flicker is on the first card (R2P-9)
+                {
+                    bool was = GameSettings.Current.reduceScreenEffects;
+                    yield return PressRow("reduceScreenEffects"); bool changed = got && GameSettings.Current.reduceScreenEffects != was;
+                    if (changed) yield return Press(Kb.Enter);
+                    Check("the first card switches the screen effects, and back", changed && GameSettings.Current.reduceScreenEffects == was);
+                }
                 yield return PressRow(card == "fl_mic" ? "keepoff" : "continue");
                 if (!got) yield break;
                 yield return UntilReal("card " + card + " to go", () => PageNow != card || !Menu.FirstLaunchActive, 6f);
@@ -242,8 +249,7 @@ namespace Game
             yield return Until("the phone in the hand " + where, () => G.PhoneMode == PhoneState.InHand, 6f);
             if (Check(where + ": the phone comes out", got))
             {
-                yield return Press(Kb.E);
-                Check(where + ": E with the phone in the hand does nothing else", SafeTrue(untouched));
+                Check(where + ": with the phone in the hand the line says what E does with it", (Line == "" || Line.EndsWith(PhoneAway)) && SafeTrue(untouched), Line);
                 yield return Press(Kb.Tab);
                 Check(where + ": the phone goes away again", G.PhoneMode == PhoneState.Down);
             }
@@ -273,6 +279,22 @@ namespace Game
             Check(where + ": clock and player stand still", Clock == c && Vector3.Distance(at, Player.transform.position) < 0.01f, F(Clock - c, "0.000") + " min");
             yield return Press(Kb.Escape);
             Check(where + ": Esc goes on where it was", G.Mode == GameMode.Playing && Mathf.Abs(Time.timeScale - speed) < 0.01f && !AudioListener.pause && SafeTrue(untouched));
+        }
+
+        // ================================================================== the phone in the hand at a door (R2P-1)
+        IEnumerator HandStep()
+        {
+            const string id = "cafe_door_staff"; var door = ById<DoorHinged>(id);
+            yield return FaceTarget(door, CafeFloor);
+            if (!Check("the view finds '" + id + "'", got && !door.Locked, door == null ? "not in the scene" : P(door.transform.position))) yield break;
+            string down = Line; bool open = door.IsOpen;
+            yield return Press(Kb.Tab);
+            yield return Until("the phone in the hand", () => G.PhoneMode == PhoneState.InHand, 3f);
+            Check("with the phone in the hand the line still names the door, and what happens to the phone", got && down.StartsWith("E  ") && Line == down + PhoneAway, "'" + down + "' -> '" + Line + "'");
+            yield return Press(Kb.E);
+            Check("one E puts the phone away and uses the door", G.PhoneMode == PhoneState.Down && door.IsOpen != open, G.PhoneMode + ", open " + open + " -> " + door.IsOpen);
+            yield return Until("the door to come to rest", () => !door.IsMoving, 3f);
+            if (!got) { Hold(Kb.S, true); yield return Until("the door to go on after a step back", () => !door.IsMoving, 3f); Hold(Kb.S, false); }
         }
 
         // ================================================================== café
@@ -395,6 +417,29 @@ namespace Game
             Check("Resume: play, time and sounds go on", G.Mode == GameMode.Playing && Mathf.Abs(Time.timeScale - speed) < 0.01f && !AudioListener.pause);
             yield return Press(Kb.Escape); yield return Press(Kb.Escape);
             Check("Esc twice at once ends in play", G.Mode == GameMode.Playing);
+        }
+
+        // ================================================================== leaving saves (R2P-3)
+        IEnumerator LeaveStep()
+        {
+            clockSet = true;
+            float c = Clock; Vector3 at = Player.transform.position; string pockets = string.Join(",", GameState.Data.pockets), town = GameScenes.Town(RailTravel.TimeIn());
+            yield return Press(Kb.Escape);
+            yield return UntilReal("the pause menu", () => PageReady("pause"), 3f);
+            yield return PressRow("title");
+            yield return UntilReal("the question", () => PageReady("confirm"), 3f);
+            Check("\"Return to title\" says that the progress is saved", got && Menu.confirmText.text.Contains("Your progress will be saved."), Menu.confirmText.text.Replace("\n", " | "));
+            yield return PressRow("yes");
+            yield return UntilReal("the title", () => G != null && Player != null && G.Mode == GameMode.Menu && PageReady("main"), 60f);
+            if (!Check("yes leads to the title", got, G != null ? G.Mode.ToString() : "no root")) yield break;
+            var n = SaveSystem.Newest();
+            Check("... and the newest save is this moment", n != null && n.kind == SaveKind.Auto && n.slot == 0 && Mathf.Abs(n.header.clockMinutes - c) < 0.5f && Flat(n.header.playerPos, at) < 0.5f && string.Join(",", n.header.pockets) == pockets,
+                  n != null ? n.Title + ", " + n.Detail : "none");
+            Check("Continue has the focus", Menu.Top.Focused != null && Menu.Top.Focused.id == "continue");
+            yield return PressRow("continue");
+            yield return UntilReal("play again", () => G != null && Key == town && Player != null && G.Mode == GameMode.Playing && Menu != null && !Menu.Busy, 60f);
+            Check("Continue goes on there", got && Mathf.Abs(Clock - c) < 1f && Flat(Player.transform.position, at) < 2.2f && string.Join(",", GameState.Data.pockets) == pockets, Key + " " + GameState.ClockText() + ", " + F(Flat(Player.transform.position, at)) + " m off");
+            Time.timeScale = speed;
         }
 
         // ================================================================== skip, loads

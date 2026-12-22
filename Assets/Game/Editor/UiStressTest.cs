@@ -912,6 +912,7 @@ namespace Game.EditorTools
             Ph("phone_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Use, "map"); });
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
+            Ph("phone_inhand_map_none", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination(null); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);      // R2P-8
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
             Ph("phone_share_unavailable", e => { var a = ShareFresh(e, false); a.Bind(null); PhoneUp(e, PhoneState.Use, ShareApp.AppId); a.Refresh(); }, false, false, true);   // a text-only page: nothing to select
@@ -921,6 +922,8 @@ namespace Game.EditorTools
             Ph("phone_share_ports", e => { ShareFresh(e, true); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_port", e => { var a = ShareFresh(e, true); a.SelectPort("port_a"); a.ReserveAt("port_a"); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_stranded", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });      // R2G-2
+            Ph("phone_share_stranded_photo", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); a.Refresh(); a.EndRide(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_receipts", e => { var a = ShareFresh(e, true); for (int k = 0; k < 6; k++) { ShareRent(a); ShareReturn(); } a.OpenReceipts(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_inhand_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.InHand, ShareApp.AppId); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>
@@ -938,9 +941,14 @@ namespace Game.EditorTools
             G("hud_prompt_long", e => Hud(e, LongKey + "  Put the receipt back in the drawer"), none);
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
             G("hud_prompt_pad", e => { Pad(true); Hud(e, GameInput.KeyLabel(GameInput.Interact) + "  Put the receipt back in the drawer"); }, none);
+            G("hud_prompt_hand", e => { e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);      // FR-240
+            G("hud_prompt_hand_pad", e => { Pad(true); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);
             G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
             G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
             G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);
+            G("hud_hint_ride", e => FirstHint(e, FirstHints.Hint.RideBike), none);
+            G("hud_hint_ride_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideBike); }, none);
+            G("hud_hint_scooter_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideScooter); }, none);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
             foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))

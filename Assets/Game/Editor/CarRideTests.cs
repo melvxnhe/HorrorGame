@@ -358,7 +358,8 @@ namespace Game.EditorTools
                     s.holdToPress = false; TransitCommon.SimulatedPressFrame = Time.frameCount; update.Invoke(dir, null); string holdLine = rig.it.RidePrompt; bool early = dir.Busy;
                     TransitCommon.SimulatedPressFrame = -1;
                     s.holdToPress = true; update.Invoke(dir, null); string pressLine = rig.it.RidePrompt; bool alone = dir.Busy;
-                    TransitCommon.SimulatedPressFrame = Time.frameCount; update.Invoke(dir, null); bool pressed = dir.Busy; float ring = rig.it.RideHold;
+                    rig.game.SetPhone(PhoneState.InHand);                                  // R2P-1: the press works from the phone in the hand
+                    TransitCommon.SimulatedPressFrame = Time.frameCount; update.Invoke(dir, null); bool pressed = dir.Busy && rig.game.PhoneMode == PhoneState.Down; float ring = rig.it.RideHold;
                     TransitCommon.SimulatedPressFrame = -1; s.holdToPress = hold0; before.SetValue(dir, was);
                     dir.StopAllCoroutines();
                     typeof(CarRideDirector).GetField("busy", bf).SetValue(dir, false);

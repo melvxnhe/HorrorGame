@@ -117,13 +117,15 @@ namespace Game
             GameState.NewGame(sceneKey, SaveData.StartClock);
         }
 
-        /// <summary>Asks the scene's SaveSystem for an autosave (written now, or at the next allowed frame). Direct call: the class is final.</summary>
-        public static void RequestAutosave(string place)
-        {
-            var s = GameRoot.I != null ? GameRoot.I.Saves as SaveSystem : null;
-            if (s == null) s = SaveSystem.Instance;
-            if (s != null) s.RequestAutosave(place ?? "");
-        }
+        // direct calls: the class is final
+        static SaveSystem Saves { get { var s = GameRoot.I != null ? GameRoot.I.Saves as SaveSystem : null; return s != null ? s : SaveSystem.Instance; } }
+
+        /// <summary>Asks the scene's SaveSystem for an autosave (written now, or at the next allowed frame).</summary>
+        public static void RequestAutosave(string place) { var s = Saves; if (s != null) s.RequestAutosave(place ?? ""); }
+
+        /// <summary>Leaving the game from the pause menu (R2P-3): why it cannot be saved now (null: it can), and the save itself.</summary>
+        public static string LeaveBlocked { get { var s = Saves; return s != null ? s.LeaveBlocked : "The game cannot be saved at this moment."; } }
+        public static bool SaveOnLeave() { var s = Saves; return s != null && s.SaveOnLeave(); }
 
         /// <summary>"4 min ago (Autosave)"; empty when nothing was saved.</summary>
         public static string LastSavedLabel()

@@ -15,14 +15,19 @@ namespace Game
 
         // ---- first launch (RM C.1) ---------------------------------------------------------------------------------------------------
         public const string NoticeHeading = "BEFORE YOU PLAY";
-        public const string NoticeBody =
+        const string NoticeStart =
             "This is a horror game. It deals with fear, isolation and death, and it uses sudden loud sounds.\n\n" +
             "The picture imitates an old video camera. In the menus it flickers and breaks up.\n\n" +
             "Photosensitivity: a small number of people may have seizures when they see flashing lights or patterns. If you have " +
             "epilepsy, or have ever had a seizure, talk to a doctor before playing. Stop at once if you feel dizzy, see changes in " +
-            "your vision, or notice twitching of the eyes or muscles.\n\n" +
-            "Options > Camera & comfort > Reduce screen effects turns the flicker and tearing off.\n\n" +
-            "Best played with headphones.";
+            "your vision, or notice twitching of the eyes or muscles.\n\n";
+        const string Headphones = "Best played with headphones.";
+        /// <summary>Extras > Notices.</summary>
+        public const string NoticeBody = NoticeStart +
+            "Options > Camera & comfort > Reduce screen effects turns the flicker and tearing off.\n\n" + Headphones;
+        /// <summary>The first card: the option itself is the row under this text (R2P-9), before the first picture with the effect.</summary>
+        public const string NoticeCard = NoticeStart + Headphones + "\n\n" +
+            "The option below turns the flicker and tearing off. It is also in Options > Camera & comfort.";
         public const string BrightnessHeading = "BRIGHTNESS";
         public const string BrightnessBody = "Raise the brightness until the middle mark is just visible and the left one is not.";
         public const string SubtitlesHeading = "SUBTITLES";
@@ -40,8 +45,17 @@ namespace Game
         {
             return string.IsNullOrEmpty(lastSavedLabel)
                 ? "Nothing has been saved in this game yet. All progress will be lost."
-                : "Unsaved progress since the last save (" + lastSavedLabel + ") will be lost.";
+                : "Progress since the last save, " + lastSavedLabel + ", will be lost.";
         }
+
+        // "Return to title" and "Quit game" of the pause menu (R2P-3). blocked: SaveSystem.LeaveBlocked, null = the game is saved on the way out
+        public const string ToTitleAsk = "Return to the title?", QuitAsk = "Quit the game?";
+        public static string LeaveLine(string ask, string blocked, string lastSavedLabel)
+        {
+            return ask + "\n" + (blocked == null ? "Your progress will be saved." : blocked + " " + UnsavedLine(lastSavedLabel));
+        }
+        /// <summary>The save on the way out could not be written: asked again before anything is lost.</summary>
+        public static string LeaveFailed(string lastSavedLabel) { return "The game could not be saved. Leave anyway?\n" + UnsavedLine(lastSavedLabel); }
 
         /// <summary>Keep / Revert box after a resolution or window-mode change (review C1-A #10).</summary>
         public static string DisplayKeep(int seconds)

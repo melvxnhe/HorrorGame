@@ -9,11 +9,11 @@
 //      board the westbound train it waited for back to 岩槻, card out (157 yen);
 //   4. walk into the station's town edge -> the town at "fromstation"; walk into the town's station edge -> the station at "fromtown";
 //      the edge of a player who stands in it from the start; a called taxi from the museum ends in the station; at 20:00 the same ways
-//      lead to the night scenes;
+//      lead to the night scenes; an autosave follows a train trip and the station taxi;
 //   5. the track-bed rescue, the taxi after the last train, and a load / the way to the title during a pull-out.
 // The scenes expected follow the game clock (GameScenes.TimeForClock), as the game's own loads do.
 // Every step prints "RAIL-SMOKE PASS|FAIL ..." to the player log, then "RAIL-SMOKE total n PASS, m FAIL" and the player quits with
-// exit code 0 (all pass) or 1. Saves are never written (SaveSystem.SuppressWrites). Flags (optional):
+// exit code 0 (all pass) or 1. Saves go to a folder of the run, never to the player's (SaveSystem.DirectoryOverride). Flags (optional):
 //   -railSmokeClock HH:MM   start clock (default 18:50)     -railSmokeSpeed k   Time.timeScale for the run (default 3)
 // Run: Tools/game/rail_smoke.sh (Linux player, -batchmode -nographics).
 using System;
@@ -101,7 +101,10 @@ namespace Game
         {
             Log("start, clock " + RailTimetable.Hhmm(RailTimetable.ServiceSeconds(startClock)) + ", speed x" + speed);
             while (GameRoot.I == null || Player == null) yield return null;
-            SaveSystem.SuppressWrites = true;
+            // saves go to a folder of this run (the autosave after a trip is one of the checks); no key hints in between
+            string dir = System.IO.Path.Combine(Application.temporaryCachePath, "rail_smoke_saves");
+            if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, true);
+            SaveSystem.DirectoryOverride = dir; FirstHints.Suppressed = true;
             GameSettings.Current.pauseOnFocusLoss = false;
             Application.runInBackground = true;
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) Application.targetFrameRate = 60;
@@ -154,6 +157,8 @@ namespace Game
             yield return RideTo(wb, RailNames.Iwatsuki, IwatsukiKey, false);
             res = IcCard.Exit(RailNames.Iwatsuki, out fare);
             Check("card out at 岩槻: 157 yen", res == GateResult.Ok && fare == 157 && IcCard.Balance == bal0 - 314, res + " " + fare + ", balance " + IcCard.Balance);
+            var saved = SaveSystem.LastWritten;                                    // he still stands in the train
+            if (Spawn("island")) yield return Autosaved(saved, "the train trip, once he is on the platform", Player.transform.position);
 
             // ---- 4. station -> town -> station by the edge portals
             yield return WalkInto(true, TownKey, "fromstation");
@@ -289,11 +294,11 @@ namespace Game
 
             Func<bool> still = () => BenchWait.AnySeated && !Player.Controller.enabled;
             float c0 = GameState.Data.clockMinutes, t0 = Time.time;
-            foreach (var state in new[] { PhoneState.InHand, PhoneState.Use }) { g.SetPhone(state); yield return null; yield return Press(Kb.E); }
+            g.SetPhone(PhoneState.Use); yield return null; yield return Press(Kb.E);       // in the hand E waits, see below (FR-240)
             g.SetPhone(PhoneState.Down);
             g.SetPocketsOpen(true); yield return null; yield return Press(Kb.E); g.SetPocketsOpen(false);
             yield return WaitFor(() => false, 2f, r => { });
-            Check("E in the phone or the pockets does not start the wait", still() && g.Mode == GameMode.Playing && GameState.Data.clockMinutes - c0 < (Time.time - t0) / 60f + 0.2f,
+            Check("E in the phone close up or in the pockets does not start the wait", still() && g.Mode == GameMode.Playing && GameState.Data.clockMinutes - c0 < (Time.time - t0) / 60f + 0.2f,
                   "clock +" + (GameState.Data.clockMinutes - c0).ToString("0.00") + " min");
 
             var d = SaveSystem.Instance.Capture(SaveKind.Manual, 1, "smoke");
@@ -307,6 +312,7 @@ namespace Game
             yield return null; yield return null; yield return null;
             var next = tt.Next(RailNames.Higashi, 1, RailStation.Now + 1.0);
             line = BenchWait.SeatedLine;
+            g.SetPhone(PhoneState.InHand); yield return null;                              // the wait starts from the phone in the hand too
             yield return Press(Kb.E);
             bool ok = false;
             yield return WaitFor(() => g.Mode == GameMode.Playing && RailStation.Now > next.arr - 61.0, 20f, r => ok = r);
@@ -523,6 +529,7 @@ namespace Game
             var taxi = FindFirstObjectByType<TaxiStand>();
             if (!Check("東岩槻 has a taxi stand", taxi != null && taxi.CanInteract)) yield break;
             int cash0 = IcCard.Cash; float clock0 = GameState.Data.clockMinutes;
+            var saved = SaveSystem.LastWritten;
             taxi.Interact(null);
             yield return WaitScene(TownKey, 30f, r => ok = r);
             if (!Check("taxi -> the town, at night", ok && Key == "night", Key)) yield break;
@@ -536,6 +543,15 @@ namespace Game
             Check("taxi drops the player at 'fromstation'", dd >= 0f && dd < 2.5f, dd.ToString("0.00") + " m");
             Check("taxi fare from cash and the drive on the clock", IcCard.Cash == cash0 - TaxiStand.Fare && GameState.Data.clockMinutes > clock0 + TaxiStand.DriveMinutes - 0.5f,
                   "cash " + cash0 + " -> " + IcCard.Cash + ", clock +" + (GameState.Data.clockMinutes - clock0).ToString("0.0") + " min");
+            yield return Autosaved(saved, "the taxi", s != null ? s.transform.position : Player.transform.position);
+        }
+
+        /// <summary>An autosave follows the end of a trip (R2P-3), made where the player stands then.</summary>
+        IEnumerator Autosaved(SaveData before, string trip, Vector3 at)
+        {
+            bool ok = false; SaveData d = null;
+            yield return WaitFor(() => { d = SaveSystem.LastWritten; return d != null && d != before && d.kind == SaveKind.Auto; }, 15f, r => ok = r);
+            Check("an autosave follows " + trip, ok && d.scene == Key && Vector3.Distance(d.playerPos, at) < 3f && string.IsNullOrEmpty(d.rail.rideStage), ok ? d.placeName + ", " + d.ClockLabel() + ", " + Vector3.Distance(d.playerPos, at).ToString("0.0") + " m off" : "none");
         }
 
         IEnumerator Quit()

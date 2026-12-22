@@ -459,7 +459,7 @@ namespace Game
             {
                 var taxi = TaxiDirector.Current;
                 bool taxiPrompt = taxi != null && taxi.PromptNow != null;                   // one ride prompt at a time: the taxi's hail wins
-                if (phase == BusPhase.Idle && !taxiPrompt && !p.Active && !PlayerOnBike() && GameRoot.I != null && GameRoot.I.InteractAllowed)
+                if (phase == BusPhase.Idle && !taxiPrompt && !p.Active && !PlayerOnBike() && TransitCommon.PromptAllowed)
                 {
                     bool ends;
                     var b = NearWaitingBus(p.transform.position, out ends);

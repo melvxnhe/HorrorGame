@@ -24,7 +24,7 @@ namespace Game
         int[] tracks;                                    // of the seat, null = every track
         // what E does now, looked up once a second (Plan)
         double target = double.NaN; bool over; RailTimetable.Stop next;
-        float planT; string line;
+        float planT; string line, handLine;                                       // handLine: with the phone in the hand (FR-240)
 
         public static bool AnySeated { get { return seated != null; } }
         /// <summary>The prompt line of the seated player ("" while nobody sits), for the smoke run.</summary>
@@ -97,11 +97,11 @@ namespace Game
             GameInput.Ensure();
             planT -= Time.deltaTime;
             if (planT <= 0f || line == null) { planT = 1f; Plan(); }
-            bool act = r == null || r.InteractAllowed;                            // phone, pockets, a note, a menu: E belongs to them
-            if (GameHud.I != null) GameHud.I.SetTarget(false, act ? line : null);
+            bool act = r == null || r.InteractAllowed, hand = !act && r.InteractFromPhone;      // the phone in use, pockets, a note, a menu: E belongs to them
+            if (GameHud.I != null) GameHud.I.SetTarget(false, act ? line : hand ? handLine : null);
             if (standCooldown) { standCooldown = false; return; }                 // the E press that sat down is not also a wait
             if ((r == null || r.MoveAllowed) && GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) { Stand(); return; }
-            if (act && !GameRoot.InputConsumedThisFrame && GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame()) StartCoroutine(Wait());
+            if ((act || hand && !ReferenceEquals(handLine, line)) && Interactor.UsePressed()) StartCoroutine(Wait());
         }
 
         /// <summary>Looks up the train E waits for and writes the prompt, once a second (the keys may be another device's by now).</summary>
@@ -111,6 +111,7 @@ namespace Game
             next = default(RailTimetable.Stop); target = double.NaN; over = false;
             if (st != null) target = SkipTarget(st.Timetable, st.stationId, tracks, RailStation.Now, leadSeconds, minSkip, out over, out next);
             line = PromptLine(!double.IsNaN(target), over, next.valid ? RailNames.DestEn(next.dest) : null, GameInput.KeyLabel(GameInput.Interact), GameInput.KeyLabel(GameInput.Move));
+            handLine = !next.valid || double.IsNaN(target) ? line : Interactor.HandLine(GameInput.Interact, false, over ? "Wait for the first train" : "Wait for the next train");
         }
 
         /// <summary>The seated prompt: E names the train it waits for (finding 06-17: the bench said "Sit" and the skip no direction).</summary>

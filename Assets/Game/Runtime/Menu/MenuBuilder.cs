@@ -424,7 +424,8 @@ namespace Game
             var bi = Img(black, Color.black); bi.raycastTarget = true;            // blocks clicks to the world behind
             mc.cardBlack = bi;
 
-            var n = CardPage(go.transform, "fl_notice", MenuTexts.NoticeHeading, MenuTexts.NoticeBody, 236f, pages);
+            var n = CardPage(go.transform, "fl_notice", MenuTexts.NoticeHeading, MenuTexts.NoticeCard, 236f, pages);
+            SettingRow(n, MenuSettingsTable.Find("reduceScreenEffects"));         // before the menu picture that flickers is on the screen (R2P-9)
             CentreButton(n, "continue", "Continue");
 
             var b = CardPage(go.transform, "fl_brightness", MenuTexts.BrightnessHeading, MenuTexts.BrightnessBody, 20f, pages, true);

@@ -16,9 +16,9 @@ namespace Game
 
         /// <summary>Loads <paramref name="sceneKey"/> and puts the player at the RailSpawn <paramref name="spawnId"/> there.
         /// <paramref name="prepare"/> may change the save before the load (ride state). <paramref name="skipMinutes"/>: game minutes the way
-        /// takes (taxi, next train back). False when a load already runs, the game is not in play (a menu, the pause menu, a save or the
+        /// takes (taxi, next train back). <paramref name="saveThere"/>: the trip ends there, an autosave follows (R2P-3). False when a load already runs, the game is not in play (a menu, the pause menu, a save or the
         /// title loading: they own the next scene, finding 01-1) or there is no save system.</summary>
-        public static bool Go(string sceneKey, string spawnId, System.Action<SaveData> prepare = null, float skipMinutes = 0f)
+        public static bool Go(string sceneKey, string spawnId, System.Action<SaveData> prepare = null, float skipMinutes = 0f, bool saveThere = false)
         {
             if (GameSession.IsLoading || !InPlay) return false;
             var ss = SaveSystem.Instance;
@@ -37,7 +37,7 @@ namespace Game
             if (r != null && r.Mode == GameMode.Playing) r.SetMode(GameMode.Scripted);      // no input under the fade; ApplyInPlace returns to Playing
             Debug.Log("RailTravel: " + (r != null ? r.sceneKey : "?") + " -> " + sceneKey + " at '" + spawnId + "'");
             arrivingPath = GameScenes.PathOf(sceneKey);
-            SaveSystem.CarryForTravel();
+            SaveSystem.CarryForTravel(saveThere);
             GameSession.Instance.LoadAndApply(arrivingPath, d);
             return true;
         }

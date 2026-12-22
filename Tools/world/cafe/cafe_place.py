@@ -187,8 +187,8 @@ def interactables():
     it.append({"id": "cafe_keyring", "type": "PickupItem", "kit": "Cafe_Keyring", "local": [6.65, Y1 - 0.3, 1.40], "pos": U(6.65, Y1 - 0.3, 1.40),
                "facing": C.F_STREET, "itemId": "back_door_key", "inspectFirst": True, "verb": "Use", "note": "on the shelf of locker 3"})
     it.append({"id": "cafe_order_slip", "type": "PickupItem", "kit": "Cafe_OrderSlip", "local": [1.85, 2.05, 0.92], "pos": U(1.85, 2.05, 0.92),
-               "facing": B(-1, 0), "itemId": "order_slip", "inspectFirst": True, "verb": "Use", "scenes": ["evening", "night"],
-               "note": "on the work top by the pick-up (written 20:12: not in the day scene)"})
+               "facing": B(-1, 0), "itemId": "order_slip", "inspectFirst": True, "verb": "Use", "scenes": ["night"],
+               "note": "on the work top by the pick-up (written 20:12: night only)"})
     it.append({"id": "cafe_receipt", "type": "PickupItem", "kit": "Cafe_Receipt", "local": [1.8, 2.95, 0.92], "pos": U(1.8, 2.95, 0.92),
                "facing": B(-1, 0) + 20.0, "itemId": "receipt", "inspectFirst": True, "verb": "Use", "scenes": ["night"],
                "note": "by the register after closing (receipt time 20:47: night only)"})

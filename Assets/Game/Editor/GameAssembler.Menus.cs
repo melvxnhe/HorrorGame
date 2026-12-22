@@ -166,6 +166,8 @@ namespace Game.EditorTools
             var noRow = new List<string>();
             foreach (var d in MenuSettingsTable.All) { var p = mc.Page(d.page); if (p == null || p.Find(d.id) == null) noRow.Add(d.id); }
             c.Check("every setting has an options row", noRow.Count == 0, noRow.Count == 0 ? MenuSettingsTable.All.Count + " rows" : string.Join(", ", noRow));
+            var first = mc.Page("fl_notice");
+            c.Check("the first card has the option against the flicker (R2P-9)", first != null && first.Find("reduceScreenEffects") != null, "fl_notice");
             c.Check("options canvas is Screen Space - Overlay (crisp, proposed DECISIONS row)", mc.overlayCanvas != null && mc.overlayCanvas.renderMode == RenderMode.ScreenSpaceOverlay, mc.overlayCanvas != null ? mc.overlayCanvas.renderMode.ToString() : "null");
             if (c.game.hostsMainMenu)
             {

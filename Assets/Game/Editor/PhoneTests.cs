@@ -431,10 +431,25 @@ namespace Game.EditorTools
                 var r = sys.RentFromApp(best != null ? best.id : "");
                 app.Refresh();
                 Check("share app: a rental shows the ride page (minutes, fare, battery)", r == ShareRentResult.Ok && app.Page == ShareAppPage.Ride && app.rideMinutes.text == "0 min"
-                    && app.rideFare.text.StartsWith("¥" + content.fareYen) && app.rideBattery.text.StartsWith("Battery "), r + " " + app.rideFare.text);
+                    && app.rideFare.text == IcCard.YenEn(content.fareYen) + " so far" && app.rideBattery.text.StartsWith("Battery "), r + " " + app.rideFare.text);
                 app.EndRide();
                 Check("share app: End ride disabled without a free slot (hint shown)", !sys.CanReturnNow && !app.EndRideEnabled && app.Page == ShareAppPage.Ride
                     && app.rideHint.gameObject.activeSelf && app.rideHint.text == "Park in a free slot at a port", app.rideHint.text);
+                // empty battery in the street: every line says that the ride may end here (R2G-2)
+                m.SetBattery(m.Data.rentalVehicle, 0f);
+                app.Refresh();
+                Check("share app: empty battery -> the state says that the ride can end here, End ride is on, the hint says who collects it (R2G-2)", sys.CanReturnNow && app.EndRideEnabled
+                    && app.rideState.text == "Battery empty: you can end the ride here" && app.rideHint.gameObject.activeSelf && app.rideHint.text.StartsWith("We collect the scooter"), app.rideState.text + " | " + app.rideHint.text);
+                app.EndRide();
+                Check("share app: the photo of a scooter in the street is not 'in its slot' (R2G-2)", app.Page == ShareAppPage.Return && app.photoHint.text == "Take a photo of the scooter", app.Page + " " + app.photoHint.text);
+                var gone = sys.Return(true);
+                typeof(ShareApp).GetProperty("LastReceipt").GetSetMethod(true).Invoke(app, new object[] { gone });
+                typeof(ShareApp).GetField("returnStage", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(app, 2);
+                app.Refresh();
+                Check("share app: the receipt names the street, not an id, and yen as everywhere (R2G-2, R2P-10)", gone != null && app.receiptText.text.Contains("To  Street (we collect it)")
+                    && app.receiptText.text.Contains(IcCard.YenEn(gone.yen)) && !app.receiptText.text.Contains("¥"), app.receiptText.text.Replace("\n", " / "));
+                app.CloseReceipt(); app.OpenReceipts();
+                Check("share app: the receipts list too", app.receiptRows[0].text.Contains("→ street") && app.receiptRows[0].text.Contains(IcCard.YenEn(gone != null ? gone.yen : 0)), app.receiptRows[0].text.Replace("\n", " / "));
 
                 m.NewGame();
                 GameSettings.Current.shareQuiz = false; ShareModel.QuizRequired = false;
@@ -510,6 +525,12 @@ namespace Game.EditorTools
                 var b = map.taxiButton;
                 bool Offered() { map.Tick(0.02f, true); return b.gameObject.activeSelf; }
 
+                // in the hand the map has no button that does nothing: the card names the key that brings the phone close (R2P-8)
+                map.SetDestination(null); map.Tick(0.02f, true); bool near = map.destButton.gameObject.activeSelf && map.remaining.text == "";
+                map.Tick(0.02f, false); bool away = !map.destButton.gameObject.activeSelf; string say = map.remaining.text;
+                map.SetDestination("home"); map.Tick(0.02f, false); bool route = !map.destButton.gameObject.activeSelf && !map.remaining.text.StartsWith("Hold"); map.SetDestination(null);
+                map.OnPhoneState(PhoneState.Use); bool back = map.destButton.gameObject.activeSelf && map.remaining.text == "";
+                Check("map: in the hand no dead button, the card says how to choose; both change back close up (R2P-8)", near && away && route && back && say == "Hold " + GameInput.KeyLabel(GameInput.PhoneFocus) + " to choose", near + " / " + away + " / " + route + " / " + back + ", '" + say + "'");
                 map.SetDestinationPoint(new Vector2(143f, -30f), "Somewhere"); bool point = Offered();
                 map.SetDestination("bell"); bool bell = Offered();
                 map.SetDestination(null); bool none = Offered();
@@ -836,8 +857,24 @@ namespace Game.EditorTools
                 for (int i = 0; i < 30 && feed.Index > 0; i++) { feed.Step(-1); feed.Tick(0.3f, true); }
                 feed.Step(-1); feed.Tick(0.13f, true); float down = feed.clipA.rectTransform.anchoredPosition.y;
                 Check("feed: the first clip bounces the other way", feed.Index == 0 && down < -10f, down.ToString("0") + " units");
-                Check("feed: the time since the post stands beside the handle", pc.Feed.clips[0].postedAgo.Length > 0 && feed.handle.richText
-                      && System.Text.RegularExpressions.Regex.Replace(feed.handle.text, "<[^>]*>", "") == pc.Feed.clips[0].handle + "  ·  " + pc.Feed.clips[0].postedAgo, feed.handle.text);
+                // the age goes with the game clock (R2P-7)
+                string Shown() { return System.Text.RegularExpressions.Regex.Replace(feed.handle.text, "<[^>]*>", ""); }
+                var c0 = pc.Feed.clips[0]; float clock0 = GameState.Data.clockMinutes; int day0 = GameState.Data.dayIndex; double at0; bool read = FeedApp.PostedMinutes(c0.posted, out at0);
+                GameState.Data.dayIndex = 0; GameState.Data.clockMinutes = 17 * 60 + 58; feed.Tick(0.02f, true); string start = Shown();
+                GameState.Data.clockMinutes = (float)(at0 + 3 * 1440 + 5); feed.Tick(0.02f, true); string later = Shown(); feed.Tick(0.02f, true);
+                Check("feed: the time since the post stands beside the handle and goes with the clock (R2P-7)", read && feed.handle.richText && start == c0.handle + "  ·  " + FeedApp.Age((int)(17 * 60 + 58 - at0)) && later == c0.handle + "  ·  3d", start + " / " + later);
+                GameState.Data.clockMinutes = clock0; GameState.Data.dayIndex = day0;
+                Check("feed: ages in English", FeedApp.Age(0) == "now" && FeedApp.Age(-5) == "now" && FeedApp.Age(12) == "12m" && FeedApp.Age(60) == "1h" && FeedApp.Age(1439) == "23h" && FeedApp.Age(1440) == "1d" && FeedApp.Age(2 * 1440 + 100) == "2d", "ok");
+                // no picture is from later than the start of the game; one taken after sunset (18:32) or at night is from an evening before (R2P-7)
+                string wrong = "";
+                foreach (var cl in pc.Feed.clips)
+                {
+                    double at; string file = cl.media.path; bool dusk = file.EndsWith("_evening.jpg"), night = file.EndsWith("_night.jpg");
+                    if (!FeedApp.PostedMinutes(cl.posted, out at) || at > 17 * 60 + 58) { wrong += cl.id + " posted '" + cl.posted + "'; "; continue; }
+                    double hour = ((at % 1440) + 1440) % 1440 / 60;
+                    if (dusk && hour < 18.5 || night && hour > 5 && hour < 19.5) wrong += cl.id + " at " + cl.posted + "; ";
+                }
+                Check("feed: every post has a time that fits its picture and lies before the start of the game (R2P-7)", wrong == "", wrong == "" ? pc.Feed.clips.Length + " clips" : wrong);
                 feed.Hide();
             }
             catch (Exception e) { Check("phone rules: no exception", false, e.ToString()); }

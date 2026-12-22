@@ -19,8 +19,9 @@ namespace Game
         /// LT for Focus. May be null with an older asset.</summary>
         public static InputAction PhoneScroll, PhoneSelect, PhoneFocus;
         /// <summary>The Ride map (Design/Bike, BK-10): read by BikeRider only while the player is on the bike.</summary>
-        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount, RideMode;
+        public static InputAction RidePedal, RideBrake, RideSteer, RidePedalHard, RideBell, RideDismount, RideMode, RideStick;
         public static InputActionMap PlayerMap, UiMap, RideMap;
+        static InputAction[] phoneActions = new InputAction[0];      // what the phone in the hand reads (PressedBesidePhone)
 
         public static void Ensure()
         {
@@ -37,11 +38,13 @@ namespace Game
             Zoom = PlayerMap["Zoom"]; Drag = PlayerMap["Drag"];
             AppPrev = PlayerMap.FindAction("AppPrev"); AppNext = PlayerMap.FindAction("AppNext");
             PhoneScroll = PlayerMap.FindAction("PhoneScroll"); PhoneSelect = PlayerMap.FindAction("PhoneSelect"); PhoneFocus = PlayerMap.FindAction("PhoneFocus");
+            phoneActions = new[] { Phone, Back, App1, App2, App3, App4, AppPrev, AppNext, PhoneScroll, PhoneSelect, PhoneFocus };
             RideMap = asset.FindActionMap("Ride", false);
             if (RideMap != null)
             {
                 RidePedal = RideMap.FindAction("Pedal"); RideBrake = RideMap.FindAction("Brake"); RideSteer = RideMap.FindAction("Steer");
                 RidePedalHard = RideMap.FindAction("PedalHard"); RideBell = RideMap.FindAction("Bell"); RideDismount = RideMap.FindAction("Dismount"); RideMode = RideMap.FindAction("Mode");
+                RideStick = RideMap.FindAction("Stick");
             }
             asset.Enable();
         }
@@ -88,6 +91,70 @@ namespace Game
             }
             string s = a.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
             return string.IsNullOrEmpty(s) ? a.name : s;
+        }
+
+        // ---- the phone in the hand (FR-240): its own keys keep their meaning, every other key of an action still works
+        /// <summary>`a` was pressed this frame with a key the phone in the hand does not use (E, not the left mouse or the pad's A: those
+        /// select on the phone). No allocation.</summary>
+        public static bool PressedBesidePhone(InputAction a)
+        {
+            if (a == null || !a.enabled) return false;
+            var cs = a.controls;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var b = cs[i] as UnityEngine.InputSystem.Controls.ButtonControl;
+                if (b != null && b.wasPressedThisFrame && !PhoneUses(b)) return true;
+            }
+            return false;
+        }
+
+        static bool PhoneUses(InputControl c)
+        {
+            for (int i = 0; i < phoneActions.Length; i++)
+            {
+                if (phoneActions[i] == null) continue;
+                var cs = phoneActions[i].controls;
+                for (int k = 0; k < cs.Count; k++)
+                    if (cs[k] == c || cs[k].parent == c || cs[k] == c.parent || (cs[k].parent == c.parent && c.parent is UnityEngine.InputSystem.Controls.DpadControl)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The label of the first key of `a` that works beside the phone in the hand, for the device in use; null when the phone
+        /// uses them all (the pad's A). For lines that are built on a change, not per frame.</summary>
+        public static string KeyBesidePhone(InputAction a) { return KeyBesidePhone(a, PadActive); }
+        public static string KeyBesidePhone(InputAction a, bool pad)
+        {
+            if (a == null) return null;
+            var b = a.bindings;
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (b[i].isComposite || b[i].isPartOfComposite || string.IsNullOrEmpty(b[i].effectivePath) || IsPadBinding(b[i]) != pad || PhoneUses(b[i].effectivePath)) continue;
+                string g = pad ? PadGlyph(b[i].effectivePath) : "";
+                if (string.IsNullOrEmpty(g)) g = a.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                if (!string.IsNullOrEmpty(g)) return g;
+            }
+            return null;
+        }
+
+        static bool IsPadBinding(InputBinding b) { return b.groups != null && b.groups.IndexOf("Gamepad", System.StringComparison.Ordinal) >= 0; }
+
+        static bool PhoneUses(string path)
+        {
+            const string dpad = "<Gamepad>/dpad";
+            for (int i = 0; i < phoneActions.Length; i++)
+            {
+                if (phoneActions[i] == null) continue;
+                var b = phoneActions[i].bindings;
+                for (int k = 0; k < b.Count; k++)
+                {
+                    string p = b[k].effectivePath;
+                    if (b[k].isComposite || string.IsNullOrEmpty(p)) continue;
+                    if (string.Equals(p, path, System.StringComparison.OrdinalIgnoreCase)) return true;
+                    if (p.StartsWith(dpad, System.StringComparison.OrdinalIgnoreCase) && path.StartsWith(dpad, System.StringComparison.OrdinalIgnoreCase)) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Short name of a gamepad control as it is printed on an Xbox pad (the layout Windows reports for most pads).</summary>

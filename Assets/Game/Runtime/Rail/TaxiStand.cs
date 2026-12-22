@@ -24,7 +24,7 @@ namespace Game
         public static readonly int Fare = FareFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
         public static readonly float DriveMinutes = MinutesFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
         static readonly string FareText = IcCard.YenEn(Fare);
-        static readonly string Verb_ = "Take a taxi to Iwatsuki Station (" + FareText + ")";
+        static readonly string Verb_ = "Taxi to Iwatsuki Station, " + FareText;      // short: with the phone in the hand the line gets longer (FR-240)
         public static readonly string ArrivalLine = "The taxi drops you at Iwatsuki Station, East Exit. (" + FareText + ")";
 
         protected override string DefaultVerb { get { return Verb_; } }
@@ -39,7 +39,7 @@ namespace Game
             {
                 d.rail.cash -= Fare;
                 d.rail.arriveNote = Note;
-            }, DriveMinutes);
+            }, DriveMinutes, true);
         }
     }
 }

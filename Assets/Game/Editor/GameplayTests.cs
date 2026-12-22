@@ -251,6 +251,14 @@ namespace Game.EditorTools
             Check("items.json loads", n >= 5, n + " items");
             foreach (var id in new[] { "apron", "back_door_key", "order_slip", "staff_notice", "receipt" })
                 Check("item '" + id + "' defined", ItemDatabase.Has(id), ItemDatabase.NameOf(id));
+            // papers with a time on them lie only where that time can have passed: slip 20:12, receipt 20:47 (R2P-6; the assembler reads this list)
+            string cafe = File.ReadAllText(GameAssembler.CafeContentPath);
+            foreach (var id in new[] { "cafe_order_slip", "cafe_receipt" })
+            {
+                int at = cafe.IndexOf("\"id\": \"" + id + "\"", StringComparison.Ordinal), from = at < 0 ? -1 : cafe.IndexOf("\"scenes\"", at, StringComparison.Ordinal), to = from < 0 ? -1 : cafe.IndexOf(']', from);
+                string scenes = to < 0 ? "" : cafe.Substring(from, to - from);
+                Check("café: '" + id + "' lies in the night scene only (R2P-6)", scenes.Contains("\"night\"") && !scenes.Contains("\"evening\"") && !scenes.Contains("\"day\""), scenes.Replace("\n", ""));
+            }
         }
 
         static void TestPlayer(Rig r)
@@ -307,7 +315,9 @@ namespace Game.EditorTools
             Check("interactor: a wall in front blocks", hit == null, hit != null ? hit.name : "none");
             UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
             r.game.SetPhone(PhoneState.InHand);
-            Check("interactor: gate closed while the phone is up", !r.game.InteractAllowed, "InteractAllowed=" + r.game.InteractAllowed);
+            bool handGate = !r.game.InteractAllowed && r.game.InteractFromPhone;
+            r.game.SetPhone(PhoneState.Use);
+            Check("interactor: the phone in the hand has the gate of its own, the phone in use none", handGate && !r.game.InteractAllowed && !r.game.InteractFromPhone, "hand " + handGate);
             r.game.SetPhone(PhoneState.Down);
             // prompt line
             r.it.hud.SetTarget(true, "E  Open");
@@ -474,7 +484,7 @@ namespace Game.EditorTools
             r.player.SetCrouched(false, true);
 
             // autosave rotation keeps 2
-            s.WriteAutosaveNow("A"); s.WriteAutosaveNow("B"); s.WriteAutosaveNow("C");
+            foreach (var name in new[] { "A", "B", "C" }) { s.WriteAutosaveNow(name); GameState.Data.playSeconds += SaveSystem.KeepPreviousSeconds; }
             var a0 = SaveSystem.Read(SaveKind.Auto, 0); var a1 = SaveSystem.Read(SaveKind.Auto, 1);
             int autoFiles = Directory.GetFiles(dir, "auto_*.json").Length;
             Check("autosave: rotation keeps 2 (newest C, previous B)", a0 != null && a1 != null && a0.placeName == "C" && a1.placeName == "B" && a1.slot == 1 && autoFiles == 2, (a0 != null ? a0.placeName : "-") + "/" + (a1 != null ? a1.placeName : "-") + ", " + autoFiles + " files");
@@ -690,7 +700,7 @@ namespace Game.EditorTools
             r.apron.RestoreState("here"); r.receipt.RestoreState("here"); r.player.SetCrouched(false, true);
             try
             {
-                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r); FrStamps();
+                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r); FrStamps(); FrLeave(r); FrStartStates(r);
             }
             finally
             {
@@ -775,6 +785,38 @@ namespace Game.EditorTools
             Check("FR 13-2: ... at 18:00 it stays the evening town and loads in place", SaveSystem.Info(SaveKind.Manual, 1).header.scene == "evening" && s.LoadSlot(SaveKind.Manual, 1) && r.game.Mode == GameMode.Playing, r.game.Mode);
         }
 
+        // R2P-1: the phone in the hand hides nothing that can be used, and E puts it away and uses it
+        static void FrPhoneInHand(Rig r)
+        {
+            const string Away = "   (puts the phone away)";
+            var it = r.it; var g = r.game;
+            bool own = !GameInput.PressedBesidePhone(GameInput.Interact) && GameInput.KeyBesidePhone(GameInput.Interact, false) == "E" && GameInput.KeyBesidePhone(GameInput.RideDismount, false) == "E"
+                && GameInput.KeyBesidePhone(GameInput.Interact, true) == null && GameInput.KeyBesidePhone(GameInput.RideDismount, true) == null
+                && GameInput.KeyBesidePhone(GameInput.PhoneSelect, false) == null && GameInput.KeyBesidePhone(GameInput.Read, true) == "X";
+            Check("R2P-1: E is free while the phone is in the hand; the left mouse button and the pad's A stay the phone's", own, GameInput.KeyBesidePhone(GameInput.Interact, false) + " / " + (GameInput.KeyBesidePhone(GameInput.Interact, true) ?? "none"));
+            Face(r, 0f); bool wasOpen = r.door.IsOpen; g.SetPhone(PhoneState.InHand); CallHook(it, "Update");
+            string key = it.PromptLine;
+            r.door.holdToUse = true; CallHook(it, "Update"); string hold = it.PromptLine; r.door.holdToUse = false;
+            GameInput.SetPadForTests(true); CallHook(it, "Update"); string pad = it.PromptLine; GameInput.SetPadForTests(false);
+            g.SetPhone(PhoneState.Use); CallHook(it, "Update"); string use = it.PromptLine; g.SetPhone(PhoneState.InHand);
+            Check("R2P-1: with the phone in the hand the line names the target and says what happens to the phone; on the pad it names the phone's key; in use there is none",
+                  key == "E  Open" + Away && hold == "Hold E  Open" + Away && pad == "Y  Put the phone away   (Open)" && use == null, key + " | " + hold + " | " + pad + " | " + use);
+            CallHook(it, "Update");
+            TransitCommon.SimulatedPressFrame = Time.frameCount; CallHook(it, "Update"); TransitCommon.SimulatedPressFrame = -1;
+            Check("R2P-1: one press of E puts the phone away and opens the door", g.PhoneMode == PhoneState.Down && r.door.IsOpen != wasOpen, g.PhoneMode + ", open " + wasOpen + " -> " + r.door.IsOpen);
+            r.it.Use(r.door); Steps(r.door.Step, 1f);
+            // a locked door names no key: a press does not put the phone away for it
+            Face(r, 24f); g.SetPhone(PhoneState.InHand); CallHook(it, "Update"); string locked = it.PromptLine;
+            TransitCommon.SimulatedPressFrame = Time.frameCount; CallHook(it, "Update"); TransitCommon.SimulatedPressFrame = -1;
+            Check("R2P-1: nothing to use (\"Locked\"): no line, and the phone stays in the hand", locked == null && g.PhoneMode == PhoneState.InHand, (locked ?? "none") + ", " + g.PhoneMode);
+            // ride prompts
+            r.player.Teleport(new Vector3(-20f, 0f, -10f), 180f, 0f);
+            it.SetRidePrompt("Get in", true); CallHook(it, "Update"); string ride = it.PromptLine;
+            g.SetPhone(PhoneState.Down); CallHook(it, "Update"); string free = it.PromptLine;
+            Check("R2P-1: a ride prompt too, and it follows the phone", ride == "E  Get in" + Away && free == "E  Get in", ride + " | " + free);
+            it.SetRidePrompt(null, false);
+        }
+
         // 02-6, 13-11, 04-14, 13-10, 02-15: the prompt line
         static void FrPrompts(Rig r)
         {
@@ -801,6 +843,7 @@ namespace Game.EditorTools
             r.game.SetPhone(PhoneState.InHand); it.SetRidePrompt("The bike stays outside", false); CallHook(it, "Update"); string line = it.PromptLine; r.game.SetPhone(PhoneState.Down);
             Check("FR 02-6 / 13-11: a ride prompt shows while its key works, a statement always", free == "E  Stop here" && busy == null && line == "The bike stays outside", free + " / " + busy + " / " + line);
             it.SetRidePrompt(null, false);
+            FrPhoneInHand(r);
             it.RideHold = 0.5f; CallHook(it, "Update"); float fill = hud.holdFill != null ? hud.holdFill.fillAmount : -1f;
             it.RideHold = 0f; CallHook(it, "Update");
             Check("FR 02-15: a ride's hold fills the ring", Mathf.Abs(fill - 0.5f) < 0.01f && hud.holdFill.fillAmount == 0f, fill);
@@ -1054,7 +1097,7 @@ namespace Game.EditorTools
                 File.WriteAllText(SaveSystem.PathOf(SaveKind.Auto, k), JsonUtility.ToJson(f, true)); File.WriteAllBytes(Path.ChangeExtension(SaveSystem.PathOf(SaveKind.Auto, k), ".png"), new byte[k + 1]);
             }
             SaveSystem.InvalidateInfoCache();
-            s.WriteAutosaveNow("P4"); s.WriteAutosaveNow("P5"); s.WriteAutosaveNow("P6");
+            foreach (var name in new[] { "P4", "P5", "P6" }) { s.WriteAutosaveNow(name); GameState.Data.playSeconds += SaveSystem.KeepPreviousSeconds; }
             string aside = "";
             for (int k = 0; k < 2; k++)
             {
@@ -1077,9 +1120,69 @@ namespace Game.EditorTools
             var write = typeof(SaveSystem).GetMethod("WriteAutoFiles", BindingFlags.Static | BindingFlags.NonPublic);
             if (write == null) return false;
             var d = s.Capture(SaveKind.Auto, 0, place); string dir = SaveSystem.Dir;
-            bool ok = System.Threading.Tasks.Task.Run(() => (bool)write.Invoke(null, new object[] { d, dir, png })).Result;
+            bool ok = System.Threading.Tasks.Task.Run(() => (bool)write.Invoke(null, new object[] { d, dir, png, false })).Result;
             SaveSystem.InvalidateInfoCache();
             return ok;
+        }
+
+        // R2P-2, R2P-3, R2P-13: when the game saves by itself
+        static void FrLeave(Rig r)
+        {
+            var s = r.save; var g = r.game; var set = GameSettings.Current; int min0 = set.autosaveMinutes;
+            Func<int, string> auto = k => { var d = SaveSystem.Read(SaveKind.Auto, k); return d != null ? d.placeName : "none"; };
+            try
+            {
+                s.NewGame(); SaveSystem.Delete(SaveKind.Auto, 0); SaveSystem.Delete(SaveKind.Auto, 1);
+                set.autosaveMinutes = 10; g.SetPhone(PhoneState.InHand); s.TickAutosaveTimer(599f); bool early = SaveSystem.Info(SaveKind.Auto, 0).exists;
+                s.TickAutosaveTimer(2f); bool hand = SaveSystem.Info(SaveKind.Auto, 0).exists; g.SetPhone(PhoneState.Down); set.autosaveMinutes = 0;
+                Check("R2P-2: ten minutes with the phone in the hand give a timed autosave", !early && hand, early + "/" + hand);
+
+                // an old game, a new one, "Quit" 20 s after its first autosave
+                s.NewGame(); s.WriteAutosaveNow("Old game"); s.NewGame(); s.WriteAutosaveNow("Start"); GameState.Data.playSeconds = 20;
+                g.SetPhone(PhoneState.InHand); g.SetMode(GameMode.Paused);
+                string why = s.LeaveBlocked; bool saved = s.SaveOnLeave(); g.SetMode(GameMode.Playing); g.SetPhone(PhoneState.Down);
+                var now = SaveSystem.Read(SaveKind.Auto, 0);
+                Check("R2P-3: leaving from the pause menu saves the moment, and the game before the new one is still there", why == null && saved && now != null && Math.Abs(now.playSeconds - 20) < 0.01 && now.placeName != "Start" && auto(1) == "Old game",
+                    (why ?? "free") + ", " + saved + ", " + auto(0) + " / " + auto(1));
+                Check("R2P-13: the picker writes the play time like the load page", SaveSystem.Info(SaveKind.Auto, 0).Detail.EndsWith(MenuTexts.PlayTime(20) + " played"), SaveSystem.Info(SaveKind.Auto, 0).Detail);
+                GameState.Data.playSeconds = 90; s.WriteAutosaveNow("Later");
+                var before = SaveSystem.Read(SaveKind.Auto, 1);
+                Check("R2P-3: a minute of play later the two autosaves roll on", auto(0) == "Later" && before != null && Math.Abs(before.playSeconds - 20) < 0.01, auto(0) + " / " + auto(1));
+                s.WriteManual(1, "Slot", false); s.ApplyInPlace(SaveSystem.Read(SaveKind.Manual, 1)); s.WriteAutosaveNow("Branch"); string branch = auto(0) + " / " + auto(1);
+                s.ApplyInPlace(SaveSystem.Read(SaveKind.Auto, 0)); s.WriteAutosaveNow("On"); string on = auto(0) + " / " + auto(1);
+                Check("R2P-3: after a load of a slot the newest autosave of the game that was left is kept, after a load of the autosave itself it is replaced", branch == "Branch / Later" && on == "On / Later", branch + "; " + on);
+
+                // where no save is possible
+                g.InCar = true; string car = s.LeaveBlocked; bool wrote = s.SaveOnLeave(); g.InCar = false;
+                GameState.Data.rail.rideStage = "cruise"; string train = s.LeaveBlocked; GameState.Data.rail.rideStage = "";
+                g.SetMode(GameMode.Scripted); string scripted = s.LeaveBlocked; g.SetMode(GameMode.Playing);
+                Check("R2P-3: not in a car, on a train or in a scripted scene, and it says why", car != null && car.Contains("ride") && !wrote && train == car && scripted != null && scripted != car && auto(0) == "On", car + " / " + scripted + ", " + auto(0));
+
+                // the end of a trip: the scene change carries the wish for a save
+                var trip = s.Capture(SaveKind.Auto, 0, RailTravel.TravelPlace);
+                SaveSystem.CarryForTravel(); s.ApplyInPlace(trip); bool none = s.AutosavePending;
+                SaveSystem.CarryForTravel(true); s.ApplyInPlace(trip); bool asked = s.AutosavePending;
+                GameState.Data.playSeconds += 100; s.FlushPendingAutosave();
+                Check("R2P-3: a taxi from the station saves on arrival, a plain change of scene does not", !none && asked && !s.AutosavePending && auto(1) == "On", none + "/" + asked + ", " + auto(0) + " / " + auto(1));
+            }
+            finally { set.autosaveMinutes = min0; g.InCar = false; g.SetPhone(PhoneState.Down); g.SetMode(GameMode.Playing); s.NewGame(); }
+        }
+
+        // R2G-1: a save that knows nothing of this scene's objects
+        static void FrStartStates(Rig r)
+        {
+            var s = r.save; s.NewGame();
+            r.lockedDoor.RestoreState("o=0;l=1;s=1"); r.door.RestoreState("o=0;l=0;s=1"); r.drawer.RestoreState("o=0"); r.sw.RestoreState("on=1");
+            s.NoteStartStates();
+            var d = s.Capture(SaveKind.Manual, 1, "Evening"); d.objects.RemoveAll(o => o.id.StartsWith("evening:", StringComparison.Ordinal));
+            r.lockedDoor.RestoreState("o=1;l=0;s=1"); r.door.RestoreState("o=1;l=0;s=1"); r.drawer.RestoreState("o=1"); r.sw.RestoreState("on=0");
+            s.ApplyInPlace(d);
+            Check("R2G-1: loaded in place, doors, locks, drawers and lights without a state in the save start afresh", !r.lockedDoor.IsOpen && r.lockedDoor.locked && !r.door.IsOpen && !r.drawer.IsOpen && r.sw.IsOn,
+                r.lockedDoor.CaptureState() + " " + r.door.CaptureState() + " " + r.drawer.CaptureState() + " " + r.sw.CaptureState());
+            r.door.RestoreState("o=1;l=0;s=1"); var with = s.Capture(SaveKind.Manual, 1, "Evening"); r.door.RestoreState("o=0;l=0;s=1");
+            s.ApplyInPlace(with);
+            Check("R2G-1: ... and a state in the save still wins", r.door.IsOpen, r.door.CaptureState());
+            r.door.RestoreState("o=0;l=0;s=1"); r.lockedDoor.RestoreState("o=0;l=1;s=1");
         }
 
         // 01-15: an error in one listener or object
@@ -1279,7 +1382,7 @@ namespace Game.EditorTools
                     PlayCheck("save slot 1 and load restore pockets + position", ok && GameState.HasItem("apron") && (p.transform.position - savedPos).magnitude < 0.01f, p.transform.position + " vs " + savedPos);
                     // FR 01-14: the autosave is spread out; a second one waits for the first
                     bool taken = s != null && s.RequestAutosave("Async"), running = SaveSystem.AutosaveRunning;
-                    bool second = s != null && s.RequestAutosave("Async 2");
+                    bool second = s != null && s.RequestAutosave("Async 2"); GameState.Data.playSeconds += SaveSystem.KeepPreviousSeconds;      // a minute apart (R2P-3)
                     PlayCheck("FR 01-14: an autosave runs in steps, a second one waits", taken && running && !second && s.AutosavePending, taken + "/" + running + "/" + second);
                     phase = 6; phaseT = 0f; asyncFrame = Time.frameCount; break;
                 case 6:

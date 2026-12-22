@@ -33,8 +33,10 @@ namespace Game
         /// <summary>The port the rented scooter stands in a free slot of (parked, not ridden), or empty.</summary>
         public string ReturnPort { get { return slotPort; } }
         public int ReturnSlot { get { return slotIndex; } }
+        /// <summary>The parked rental stands in a slot that takes it.</summary>
+        public bool InFreeSlot { get { return Model != null && !string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex); } }
         /// <summary>The rental can end now: parked in a free slot, or stranded with an empty battery (ends where it stands, review R1 #2).</summary>
-        public bool CanReturnNow { get { return Model != null && Model.HasRental && !RentalRidden && ((!string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex)) || Model.Stranded); } }
+        public bool CanReturnNow { get { return Model != null && Model.HasRental && !RentalRidden && (InFreeSlot || Model.Stranded); } }
         public bool RentalRidden { get { var s = RentalScooter; return s != null && s.Ridden; } }
         public ShareScooter RentalScooter { get { return Model != null ? Scooter(Model.Data.rentalVehicle) : null; } }
 
@@ -249,6 +251,7 @@ namespace Game
             if (rider != null)
             {
                 if (!string.IsNullOrEmpty(slotPort)) rider.ShowLine(Content.promptInSlot, 3f);
+                else if (Model.Stranded) rider.ShowLine(Content.promptStranded, 5f);                 // an empty battery: the ride may end where it stands (R2G-2)
                 else rider.ShowLine(Content.promptMeterRuns, 4f);                                    // off the scooter is not the end of the rental (04-13)
             }
             Model.SetTemporaryStop(true);
@@ -298,12 +301,12 @@ namespace Game
         }
 
         /// <summary>The app's "End ride" after the return photo: docks the rental in its slot, writes the receipt. Null when the
-        /// rental does not stand in a free slot.</summary>
+        /// rental can't end now (CanReturnNow).</summary>
         public ShareReceipt Return(bool photo)
         {
             if (!CanReturnNow) return null;
             var s = RentalScooter;
-            var rc = !string.IsNullOrEmpty(slotPort) && Model.CanReturn(slotPort, slotIndex)
+            var rc = InFreeSlot
                 ? Model.Return(slotPort, slotIndex, Now, GameState.ClockText(), photo)
                 : Model.EndStranded(Now, GameState.ClockText(), photo);
             SetSlot("", -1);

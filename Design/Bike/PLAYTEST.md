@@ -2,7 +2,7 @@
 
 Use the Bike build. The Dev build has the console (` or F1): `bike` shows the state, `bike tp` takes you to the bike, `bike condition flat` / `chainoff` / `ok`, `bike profile mamachari_assist`.
 
-Keys: W pedal, Left Shift pedal harder, S brake (hold S at a standstill to roll back), A / D steer, F bell, E get off. Pad: RT pedal, LT brake, left stick steer, L3 harder, RB bell, A get off.
+Keys: W pedal, Left Shift pedal harder, S brake (hold S at a standstill to roll back), A / D steer, F bell, E get off. Pad: RT or left stick up pedal, LT or left stick down brake, left stick steer, L3 harder, RB bell, A get off.
 
 1. **Getting on.** At home the bike stands by the house (locked). Hold E: unlock and ride. Does the 0.5 s move onto the saddle feel right? Look down: bar, hands, bell, basket.
 2. **Riding.** Ride to the café (north-east corner of the P7 junction; the Michishirube map shows where it is). Speed about three times walking. Is steering too quick or too slow? Is the camera lean (Options "Bike: lean and speed in the view") comfortable or does it need to be off by default?

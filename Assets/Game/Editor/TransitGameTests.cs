@@ -1485,10 +1485,11 @@ namespace Game.EditorTools
                 tw = StepBus(bsys, dir, () => b.AtPole == null && b.Ride.Speed > 2f, 60f, ref clock);
                 Check("bus ride: the doors released, it leaves (Departing: the ride counts as departed)", b.AtPole == null && dir.Departed && dir.Seated, "after " + tw.ToString("0.0") + " s, departed " + dir.Departed);
                 SeatGates("bus ride", rig, () => dir.Tick(Dt), () => dir.Phase + (dir.Seated ? ", seated" : ", up") + (dir.Tapped ? ", tapped" : "") + (b.StopRequested ? ", stop asked for" : ""));      // FR S
-                dir.Tick(Dt);
-                bool pressOffered = dir.PromptNow == BusDirector.PPress;
+                rig.game.SetPhone(PhoneState.InHand); dir.Tick(Dt);                    // R2P-1: also with the phone in the hand, which the press puts away
+                bool pressOffered = dir.PromptNow == BusDirector.PPress && rig.it.RidePrompt == BusDirector.PPress;
                 TransitCommon.SimulatedPressFrame = Time.frameCount; dir.Tick(Dt); TransitCommon.SimulatedPressFrame = -1;
-                Check("bus ride: driving, \"" + BusDirector.PPress + "\" is offered; E requests the stop (lamps on)", pressOffered && b.StopRequested && b.Rig.StopLamps && said.Contains("stop_requested"), pressOffered + ", " + b.StopRequested);
+                bool pocketed = rig.game.PhoneMode == PhoneState.Down; rig.game.SetPhone(PhoneState.Down);
+                Check("bus ride: driving, the phone in the hand: \"" + BusDirector.PPress + "\" is offered; E puts the phone away and requests the stop (lamps on)", pressOffered && pocketed && b.StopRequested && b.Rig.StopLamps && said.Contains("stop_requested"), pressOffered + ", away " + pocketed + ", " + b.StopRequested);
                 long alloc = 0; int measured = 0; float t2 = 0f;
                 for (; t2 < 300f && !(b.AtPole == pAEnd && b.DoorsOpen); t2 += Dt)
                 {
@@ -1691,18 +1692,18 @@ namespace Game.EditorTools
         }
 
         // ---- FR S
-        /// <summary>13-18, one seat: a press of E while the phone, the pockets, a thing in the hand, a menu page or the pause menu owns the
+        /// <summary>13-18, one seat: a press of E while the phone (close up; in the hand it works, FR-240), the pockets, a thing in the hand, a menu page or the pause menu owns the
         /// player does nothing to the ride, and a timed autosave that comes due waits for the end of the ride. tick: one frame of the director.</summary>
         static void SeatGates(string who, GameplayTests.Rig rig, Action tick, Func<string> state)
         {
             var root = rig.game; string s0 = state(), bad = "";
             var on = new Func<bool>[]
             {
-                () => { root.SetPhone(PhoneState.InHand); return root.PhoneMode == PhoneState.InHand; }, () => { root.SetPhone(PhoneState.Use); return root.PhoneMode == PhoneState.Use; },
+                () => { root.SetPhone(PhoneState.Use); return root.PhoneMode == PhoneState.Use; },
                 () => { root.SetPocketsOpen(true); return root.PocketsOpen; }, () => { root.SetInspecting(true); return root.Inspecting; },
                 () => { root.SetUiModal(true); return root.UiModal; }, () => { root.SetMode(GameMode.Paused); return root.Mode == GameMode.Paused; },
             };
-            var names = new[] { "phone in the hand", "phone close up", "pockets", "a thing in the hand", "a menu page", "pause" };
+            var names = new[] { "phone close up", "pockets", "a thing in the hand", "a menu page", "pause" };
             for (int i = 0; i < on.Length; i++)
             {
                 bool set = on[i]();
@@ -1711,7 +1712,7 @@ namespace Game.EditorTools
                 root.SetMode(GameMode.Playing); root.SetPhone(PhoneState.Down); root.SetPocketsOpen(false); root.SetInspecting(false); root.SetUiModal(false);
                 if (!set) bad += names[i] + " not set up; "; else if (s1 != s0) bad += names[i] + ": " + s1 + "; ";
             }
-            Check(who + ": seated, E in the phone, the pockets, a thing in the hand, a menu page or the pause does nothing to the ride (13-18)", bad == "" && root.InteractAllowed, bad == "" ? s0 : s0 + " -> " + bad);
+            Check(who + ": seated, E in the phone close up, the pockets, a thing in the hand, a menu page or the pause does nothing to the ride (13-18)", bad == "" && root.InteractAllowed, bad == "" ? s0 : s0 + " -> " + bad);
 
             var save = rig.save; var set0 = GameSettings.Current; int min0 = set0.autosaveMinutes; string dir0 = SaveSystem.DirectoryOverride, dir = Path.GetFullPath("Temp/transit_seams");
             try
@@ -1746,10 +1747,12 @@ namespace Game.EditorTools
             for (int i = 0; i < 100; i++) { setClock(1439.9f + i * 0.002f + (i >= 50 ? 0.1f : 0f)); sys.StepForTests(Dt); dir.Tick(Dt); }
             Check("ride: 23:59 -> 00:00 on the way: the ride and the meter go on, no jump of the fare (13-18)", runs && dir.MeterRunning && dir.Phase == TaxiPhase.Riding && dir.Fare >= f0 && dir.Fare <= f0 + 200, f0 + " -> " + dir.Fare + " yen, " + dir.Phase);
             setClock(18f * 60f + 40f);
-            // the other side of the gates: with nothing open the same press works, and does what the prompt says
+            // the other side of the gates: the same press works, and does what the prompt says, also with the phone in the hand (R2P-1)
+            root.SetPhone(PhoneState.InHand);
             said.Clear(); GameRoot.UiConsumedFrame = -1; dir.Tick(Dt); string shown = rig.it.RidePrompt;
             TransitCommon.SimulatedPressFrame = Time.frameCount; dir.Tick(Dt); TransitCommon.SimulatedPressFrame = -1;
-            Check("ride: with nothing open the prompt is \"" + TaxiDirector.PStop + "\" and E does that", shown == TaxiDirector.PStop && (dir.WantsStop || said.Contains("stop_here")), (shown ?? "none") + ", wish " + dir.WantsStop + ", " + string.Join(",", said.ToArray()));
+            bool away = root.PhoneMode == PhoneState.Down; root.SetPhone(PhoneState.Down);
+            Check("ride: the phone in the hand: the prompt is \"" + TaxiDirector.PStop + "\", E puts the phone away and does that", shown == TaxiDirector.PStop && away && (dir.WantsStop || said.Contains("stop_here")), (shown ?? "none") + ", away " + away + ", wish " + dir.WantsStop + ", " + string.Join(",", said.ToArray()));
 
             CallHidden(dir, "OnEnable");                                         // edit mode runs no OnEnable: the events of a load
             try { rig.save.ApplyInPlace(before); }

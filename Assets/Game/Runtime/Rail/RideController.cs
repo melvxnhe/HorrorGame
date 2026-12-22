@@ -69,6 +69,7 @@ namespace Game
         /// <summary>A save loaded into this same scene while a ride runs (pause menu -> Load): drop the ride, free the player (review R1 code #5).</summary>
         void OnRestored(SaveData d)
         {
+            if (arrival != null) { StopCoroutine(arrival); arrival = null; }       // another game: its trip is not this one
             if (!busy || Time.timeSinceLevelLoad < 1f) return;            // the travel save that started this scene
             EndRide("a save was loaded during the ride");
         }
@@ -319,7 +320,7 @@ namespace Game
                 IcCard.SettleWithoutGate();
                 r.rideStage = ""; r.rideFrom = ""; r.rideTo = "";
                 float drive = TaxiStand.MinutesFor(RailNames.Km(at, RailNames.Iwatsuki));
-                yield return Travel(() => RailTravel.Go(GameScenes.Town(RailTravel.TimeIn(drive)), "fromstation", d => d.rail.cash = Mathf.Max(0, d.rail.cash - taxi), drive),
+                yield return Travel(() => RailTravel.Go(GameScenes.Town(RailTravel.TimeIn(drive)), "fromstation", d => d.rail.cash = Mathf.Max(0, d.rail.cash - taxi), drive, true),
                                     () => Fallback("the town could not be loaded"));
                 yield break;
             }
@@ -373,6 +374,18 @@ namespace Game
             if (!ok) { Recover("the train did not stop"); yield break; }
             RailHooks.RaiseAlighted(st.stationId, r.rideRun);
             busy = false;
+            arrival = StartCoroutine(SaveOnPlatform(pt));
+        }
+
+        Coroutine arrival;
+        /// <summary>The autosave after a train trip (R2P-3), once the player has left the train: a save made inside would put him on the
+        /// track bed after a load. Nothing when he stays aboard and rides on; the next arrival asks again.</summary>
+        IEnumerator SaveOnPlatform(PlatformTrain pt)
+        {
+            int c; Vector3 lp; float ly;
+            while (!busy && pt != null && pt.PlayerAboard(out c, out lp, out ly)) yield return null;
+            arrival = null;
+            if (!busy && SaveSystem.Instance != null) SaveSystem.Instance.RequestAutosave("");
         }
 
         static Transform ActiveCar(PlatformTrain pt, int want)

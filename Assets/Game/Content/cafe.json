@@ -1004,10 +1004,9 @@
    "inspectFirst": true,
    "verb": "Use",
    "scenes": [
-    "evening",
     "night"
    ],
-   "note": "on the work top by the pick-up (written 20:12: not in the day scene)"
+   "note": "on the work top by the pick-up (written 20:12: night only)"
   },
   {
    "id": "cafe_receipt",
