@@ -314,6 +314,7 @@ namespace Game
             {
                 if (phase == Phase.Opening) { t = Mathf.Min(1f, t + dt / moveSeconds); if (t >= 1f) phase = Phase.Open; }
                 if (!fresh && GameInput.Asset != null && !GameRoot.DevConsoleOpen && !GameRoot.InputConsumedThisFrame) ReadInput(dt);
+                if (phase == Phase.Closed) return;                                     // E kept it: the copy is gone already
             }
             else if (phase == Phase.Closing)
             {
