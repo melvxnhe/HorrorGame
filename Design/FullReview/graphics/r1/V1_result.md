@@ -13,7 +13,7 @@ Pictures: town `spawn_origin`, `spawn_mound`, `st_r122_long`, `st_r122_long_*_ca
 | LI-3 | built, other value | Sun 287 / **6** instead of 285 / 10. The critic asked for 4; tested 4, 6, 7.5 and 10. At 4 the wall at the mound is plain grey, at 6 the roofs opposite cut the red light half way up. Moon 120 / 25 instead of 300 / 15: the loud blue wall is gone, fronts along Route 122 get form and wire shadows. |
 | LI-10, GR-7, ST-8 | built | Three own shaders that mirror a small cube of the same sky with a dark row of houses, some lit windows and lamps: `Iwatsuki/Window`, `Iwatsuki/Paint`, `Iwatsuki/Clear Glass`. Global reflections stay 0. The mirror follows the baked light on the surface (dark places stay dark), its lower half is dark road (no glow from below), car bodies get road dirt up to 0.6 m. Also steel posts, bollards, vending machine bodies and rail heads: a dull rim only. |
 | ST-14 | built | Rooms behind lit panes (`_Room`): own size per window, ceiling lamp, door or cupboard, curtains 9 cm behind the glass. Shops and the convenience store (`_Shop`): ceiling with strip lamps, shelves at 1.5 and 3.4 m. Glass halls (`_Hall`). The light bake still sees the flat picture (Meta pass): window spill unchanged. |
-| GR-14 | built | First pictures of driving cars with lamps on (posed, Route 122). The old light cone was a solid white box: removed. New `Iwatsuki/Road Glow`: two low beams that multiply the road (grain and markings light up), a red patch behind the car, strength follows the ambient light. Lamp emission raised so the bloom takes it. |
+| GR-14 | built | First pictures of driving cars with lamps on (posed on Route 122, not in play mode: moving traffic is still to be looked at). The old light cone was a solid white box: removed. New `Iwatsuki/Road Glow`: two low beams that multiply the road (grain and markings light up), a red patch behind the car, strength follows the ambient light. Lamp emission raised so the bloom takes it. |
 
 Not happy with, seen in the after pictures:
 
@@ -34,8 +34,7 @@ Dropped: a cone of light in the air (no fog in this look); reflection on asphalt
 5. `PatchTrafficBatch` (vehicle prefabs with the new lamps; part of the world build). Afterwards `Assets/Iwatsuki/Generated/Traffic/TL_BeamMesh.asset` and `Materials/TL_HeadBeam.mat` are used by nothing: delete them. `TL_GlowMesh.asset` stays (bicycle and share scooter).
 6. `python3 Tools/world/sky/make_skies.py --check` (painted bearings against `IwWorldConfig`; a good candidate for `verify_all.sh`).
 7. Whoever moves the sun or the moon later: change `GLOW_AZ` / `MOON_AZ` / `MOON_EL` in the script too and run it.
-
-8. `Tools/game/render_census.sh` against the baseline (see "Cost").
+8. `Tools/game/render_census.sh` (see "Cost"). The repo holds no baseline yet (`render_census_baseline.json`): run it once on the state before the round and once after.
 
 Files outside V1's own that changed: `IwDrawDistance.cs` (moon: 100 m), `IwMaterialBuilder.cs` (3 lines: the looks), `IwImportRules.cs` (1 line: sky pictures have their own rule), `IwWorldBuilder.Traffic.cs` (lamps and road light only).
 
@@ -58,7 +57,7 @@ No render census was run (it needs a development player build): **the integrator
 
 | | before | after |
 |---|---|---|
-| Triangles, draw calls in the static town | | unchanged: only shaders and materials changed. New materials: none, the looks change existing ones |
+| Triangles, draw calls in the static town | | no mesh and no renderer changed, only shaders and existing materials (SetPass calls not measured) |
 | Draws per car with lamps on | 3 (two cones of 16 triangles, one road glow) | 2 (road light in front, red light behind) |
 | Sun shadow casters, 17 dusk views, mean / worst | 619 / 1438 | 603 / 1441 |
 | Moon shadow casters, 15 night views, mean / worst | 386 / 1438 | 346 / 831 with the new limit of 100 m (559 / 1375 without it) |
