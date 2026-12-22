@@ -1,0 +1,382 @@
+{
+ "note": "Roads, ground and walls of the town (graphics loop r1: ST-7, GR-10; shader IW/Town, maps from Tools/world/textures/town_wear.py). Later rules win; props are merged.",
+ "rules": [
+  {
+   "note": "everything that lies on the ground reads the painted wear map",
+   "match": [
+    "IW_Road_*",
+    "IW_Pave_*",
+    "IW_Kerb_Concrete",
+    "IW_Gutter_Apron",
+    "IW_Gutter_Lid",
+    "IW_Gutter_Cover",
+    "IW_Lot_*",
+    "IW_Ground_Base",
+    "IW_Ground_Edges",
+    "IW_Mark_*",
+    "IW_Bldg_ConcretePad",
+    "IW_Bldg_PilotisFloor",
+    "IW_Nature_Soil",
+    "IW_Nature_SoilDry",
+    "IW_Nature_Grass",
+    "IW_Nature_DirtGrass",
+    "IW_Nature_LeafLitter",
+    "IW_Nature_MossGround",
+    "IW_Nature_Gravel",
+    "IW_Nature_Yard",
+    "IW_Nature_ConcretePad",
+    "IW_Nature_TreeGrate",
+    "IW_Rail_Ballast"
+   ],
+   "set": {
+    "shader": "IW/Town",
+    "props": {
+     "_TownMap": "Assets/Iwatsuki/Art/Textures/Town/Town_WearMap.png",
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png"
+    }
+   }
+  },
+  {
+   "note": "asphalt",
+   "match": [
+    "IW_Road_Asphalt",
+    "IW_Road_AsphaltLane",
+    "IW_Road_Asphalt2",
+    "IW_Lot_Asphalt"
+   ],
+   "set": {
+    "bumpScale": 0.45,
+    "props": {
+     "_Tone": 1.65,
+     "_Mottle": 0.3,
+     "_Crack": 0.75,
+     "_Dust": 0.85,
+     "_Moss": 0.6,
+     "_Gloss": 0.5
+    }
+   }
+  },
+  {
+   "note": "patches and lids: the painted tone at part strength, they are newer than the road",
+   "match": [
+    "IW_Road_Patch",
+    "IW_Road_Trench",
+    "IW_Road_CrackSeal",
+    "IW_Road_Manhole"
+   ],
+   "set": {
+    "bumpScale": 0.45,
+    "props": {
+     "_Tone": 1.15,
+     "_Mottle": 0.22,
+     "_Dust": 0.6,
+     "_Moss": 0.3
+    }
+   }
+  },
+  {
+   "note": "paint: worn off in the wheel tracks",
+   "match": [
+    "IW_Mark_*"
+   ],
+   "set": {
+    "props": {
+     "_Tone": 0.9,
+     "_Mottle": 0.18,
+     "_Fade": 0.85,
+     "_Dust": 0.55,
+     "_Moss": 0.4,
+     "_Gloss": 0.1
+    }
+   }
+  },
+  {
+   "note": "paving",
+   "match": [
+    "IW_Pave_*",
+    "IW_Lot_Concrete",
+    "IW_Lot_PadConcrete",
+    "IW_Bldg_ConcretePad",
+    "IW_Bldg_PilotisFloor",
+    "IW_Nature_ConcretePad"
+   ],
+   "set": {
+    "props": {
+     "_Tone": 1.5,
+     "_Mottle": 0.32,
+     "_Dust": 0.8,
+     "_Moss": 0.85
+    }
+   }
+  },
+  {
+   "note": "kerbs, gutters",
+   "match": [
+    "IW_Kerb_Concrete",
+    "IW_Gutter_Apron",
+    "IW_Gutter_Lid",
+    "IW_Gutter_Cover"
+   ],
+   "set": {
+    "props": {
+     "_Tone": 1.4,
+     "_Mottle": 0.36,
+     "_Dust": 0.8,
+     "_Moss": 0.9,
+     "_Gloss": 0.1
+    }
+   }
+  },
+  {
+   "note": "soil, grass, gravel",
+   "match": [
+    "IW_Lot_Dirt",
+    "IW_Lot_Soil",
+    "IW_Ground_Base",
+    "IW_Nature_Soil",
+    "IW_Nature_SoilDry",
+    "IW_Nature_Grass",
+    "IW_Nature_DirtGrass",
+    "IW_Nature_LeafLitter",
+    "IW_Nature_MossGround",
+    "IW_Nature_Gravel",
+    "IW_Nature_Yard",
+    "IW_Rail_Ballast"
+   ],
+   "set": {
+    "props": {
+     "_Tone": 1.4,
+     "_Mottle": 0.45,
+     "_Dust": 0.5,
+     "_Moss": 0.9,
+     "_Gloss": 0
+    }
+   }
+  },
+  {
+   "note": "relief and even tiles for soft ground",
+   "match": [
+    "IW_Nature_Yard"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Normal.png",
+    "tiling": [
+     0.333333,
+     0.333333
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_Soil"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Soil_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Soil_Normal.png"
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_SoilDry"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_SoilDry_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Soil_Normal.png"
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_LeafLitter"
+   ],
+   "set": {
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_LeafLitter_Normal.png"
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_MossGround"
+   ],
+   "set": {
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_MossGround_Normal.png"
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_DirtGrass"
+   ],
+   "set": {
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_DirtGrass_Normal.png"
+   }
+  },
+  {
+   "match": [
+    "IW_Nature_Gravel"
+   ],
+   "set": {
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Gravel_Normal.png"
+   }
+  },
+  {
+   "note": "the plaza: setts in four tones, polished where people walk (GR-11)",
+   "match": [
+    "IW_Pave_PlazaStone"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Normal.png",
+    "tiling": [
+     0.138889,
+     0.138889
+    ],
+    "smoothness": 0.3,
+    "props": {
+     "_Gloss": 0.5
+    }
+   }
+  },
+  {
+   "note": "drift over the borders: takes the light and the large tone of its place, no dust of its own",
+   "match": [
+    "IW_Ground_Edges"
+   ],
+   "set": {
+    "props": {
+     "_Tone": 0.7,
+     "_Mottle": 0.2,
+     "_Dust": 0,
+     "_Moss": 0,
+     "_Gloss": 0
+    }
+   }
+  },
+  {
+   "note": "dark granite bands",
+   "match": [
+    "IW_Pave_PlazaBand"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Normal.png",
+    "tiling": [
+     0.138889,
+     0.138889
+    ],
+    "smoothness": 0.36,
+    "props": {
+     "_Gloss": 0.5
+    }
+   }
+  },
+  {
+   "note": "walls read one value per building and get splash dirt, moss at the foot and rain streaks",
+   "match": [
+    "IW_Bldg_MortarBeige",
+    "IW_Bldg_MortarGrey",
+    "IW_Bldg_Base",
+    "IW_Bldg_WhitePanel",
+    "IW_Bldg_SidingMetal",
+    "IW_Bldg_SidingBlue",
+    "IW_Bldg_SidingCream",
+    "IW_Bldg_ConcreteWhite",
+    "IW_Bldg_Galvalume",
+    "IW_Bldg_Concrete",
+    "IW_Bldg_BrickTile",
+    "IW_Bldg_BrickRed",
+    "IW_Bldg_WhiteMetal",
+    "IW_Bldg_MosaicWhite",
+    "IW_Bldg_BlockWall",
+    "IW_Bldg_Stone",
+    "IW_Bldg_TimberDark",
+    "IW_Bldg_PlasterWhite",
+    "IW_Bldg_WallCap",
+    "IW_Bldg_Earth",
+    "IW_Bldg_Facade*",
+    "IW_Wall_Block",
+    "IW_Wall_BlockRusty",
+    "IW_Nature_RetainingWall",
+    "IW_Fence_Board",
+    "IW_Stone_DarkGrey"
+   ],
+   "set": {
+    "shader": "IW/Town",
+    "keywords": [
+     "_TOWN_WALL"
+    ],
+    "props": {
+     "_TownMap": "Assets/Iwatsuki/Art/Textures/Town/Town_PlotMap.png",
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png"
+    }
+   }
+  },
+  {
+   "note": "metal and tile walls take less",
+   "match": [
+    "IW_Bldg_SidingMetal",
+    "IW_Bldg_SidingBlue",
+    "IW_Bldg_SidingCream",
+    "IW_Bldg_Galvalume",
+    "IW_Bldg_WhiteMetal",
+    "IW_Bldg_WhitePanel",
+    "IW_Bldg_BrickTile",
+    "IW_Bldg_BrickRed",
+    "IW_Bldg_MosaicWhite"
+   ],
+   "set": {
+    "props": {
+     "_Streak": 0.18,
+     "_Dust": 0.65,
+     "_Moss": 0.45,
+     "_Mottle": 0.14
+    }
+   }
+  },
+  {
+   "note": "far facades: tone and streaks only",
+   "match": [
+    "IW_Bldg_Facade*"
+   ],
+   "set": {
+    "props": {
+     "_Streak": 0.16,
+     "_Dust": 0.5,
+     "_Moss": 0,
+     "_Mottle": 0.14
+    }
+   }
+  },
+  {
+   "note": "old block walls",
+   "match": [
+    "IW_Bldg_BlockWall",
+    "IW_Wall_Block",
+    "IW_Wall_BlockRusty",
+    "IW_Fence_Board"
+   ],
+   "set": {
+    "props": {
+     "_Streak": 0.32,
+     "_Dust": 0.85,
+     "_Moss": 0.85,
+     "_Mottle": 0.26,
+     "_SplashHeight": 0.6
+    }
+   }
+  },
+  {
+   "note": "the retaining wall of the mound",
+   "match": [
+    "IW_Nature_RetainingWall"
+   ],
+   "set": {
+    "props": {
+     "_Streak": 0.5,
+     "_Dust": 0.9,
+     "_Moss": 0.95,
+     "_Mottle": 0.3,
+     "_SplashHeight": 1.1
+    }
+   }
+  }
+ ]
+}

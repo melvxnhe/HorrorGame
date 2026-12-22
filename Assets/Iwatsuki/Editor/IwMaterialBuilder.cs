@@ -7,6 +7,7 @@
 //   Optional extra field "surface": Wood | Carpet | Grass | Paving, used by the world builder for footsteps (else keyword rules).
 //   Graphics loop (FR stage 8), all optional: "shader": shader name (default Standard; a missing shader = WARN + Standard); "bumpScale";
 //   "reflections": false switches the reflection probe / sky reflection off for this material, true keeps it on where the scene has one;
+//   Tools/world/materials/looks/*.json lays such fields over the entries the generators write (IwMaterialLooks, FR-164).
 //   "props": {"_Name": number | "texture path" | [x, y] vector | [r, g, b(, a)] colour}; "keywords": ["..."].
 // Batch: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch   (FTF-BUILD / FTF-CHECK lines; exit 0 = no FAIL)
 using System;
@@ -55,6 +56,7 @@ namespace Iwatsuki.EditorTools
         public static Dictionary<string, Spec> LoadRegistry(List<string> problems = null)
         {
             var reg = new Dictionary<string, Spec>();
+            IwMaterialLooks.Load(problems);
             foreach (var file in RegistryFiles())
             {
                 Dictionary<string, object> root;
@@ -67,6 +69,7 @@ namespace Iwatsuki.EditorTools
                     if (!kv.Key.StartsWith("IW_", StringComparison.Ordinal)) continue;            // other top-level keys (e.g. ids lists) are not materials
                     var d = J.O(kv.Value); if (d == null) continue;
                     if (reg.ContainsKey(kv.Key)) { problems?.Add("material " + kv.Key + " listed by " + reg[kv.Key].owner + " and " + owner + " (one owner per name, WORLD.md)"); continue; }
+                    d = IwMaterialLooks.Over(kv.Key, d);                                             // Tools/world/materials/looks/*.json
                     var s = new Spec { name = kv.Key, owner = owner };
                     s.color = J.Col(J.Get(d, "color")) ?? Color.white;
                     s.albedo = J.S(d, "albedo"); s.normal = J.S(d, "normal"); s.emissionTex = J.S(d, "emissionTex");
@@ -117,6 +120,7 @@ namespace Iwatsuki.EditorTools
             }
             AssetDatabase.SaveAssets();
             foreach (var p in problems) Debug.LogError("FTF-CHECK IwMaterialBuilder registry: FAIL " + p);
+            foreach (var u in IwMaterialLooks.Unused()) { warns++; Debug.LogWarning("FTF-CHECK WARN look without a material: " + u); }
             Debug.Log("FTF-BUILD IwMaterialBuilder: " + made + " materials (+" + nights + " night variants) from " + RegistryFiles().Count() +
                       " registry files into " + IwWorldConfig.MaterialsDir + ", " + warns + " warnings");
             Debug.Log("FTF-CHECK IwMaterialBuilder registry: " + (problems.Count == 0 ? "PASS" : "FAIL") + " " + reg.Count + " names, " + problems.Count + " problems");
