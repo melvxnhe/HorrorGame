@@ -76,15 +76,23 @@ namespace Game
         void OnModeChanged(GameMode prev, GameMode next) { if (next != GameMode.Playing && next != GameMode.Paused) ForceClose(); }
 
         /// <summary>Opens the view for `model`. keep (may be null) runs when the player keeps it and returns false when the item could
-        /// not be kept (pockets full: the view stays open); putBack runs when it was put back.</summary>
-        public void Open(Transform model, string title, string transcriptText, bool keepable, Func<bool> keep, Action putBack, Transform camera)
+        /// not be kept (pockets full: the view stays open); putBack runs when it was put back. itemId: a pocket item with an inspectModel
+        /// in items.json is shown with that model instead of the simple one in the scene (FR-214).</summary>
+        public void Open(Transform model, string title, string transcriptText, bool keepable, Func<bool> keep, Action putBack, Transform camera, string itemId = null)
         {
             if (IsOpen) Cleanup();
             eye = camera != null ? camera : FindEye();
             if (eye == null || model == null) { Debug.LogWarning("InspectView: no camera or model"); return; }
             source = model; canKeep = keepable && keep != null; onKeep = keep; onPutBack = putBack; kept = false;
             transcript = StripMark(transcriptText);
-            BuildCopy(model);
+            var look = ItemModel(itemId);
+            if (look == null) BuildCopy(model);
+            else
+            {
+                look.position = model.position;
+                BuildCopy(look); hiddenSource.Clear(); Kill(look.gameObject);
+                foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true)) if (r.enabled) { r.enabled = false; hiddenSource.Add(r); }
+            }
             BuildDim();
             dist = distance; yaw = 0f; pitch = 0f; t = 0f; phase = Phase.Opening; openedFrame = Time.frameCount;
             if (GameRoot.I != null) GameRoot.I.SetInspecting(true);
@@ -97,7 +105,16 @@ namespace Game
             return System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s*[\(\[]placeholder[^\)\]]*[\)\]]\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
-        /// <summary>Opens a pocket item (scene object if it is in this scene, else its inspectModel prefab or a plain box).</summary>
+        /// <summary>The item's own close-up model (Assets/Game/Resources/Items, built by ItemModelBuilder), its printed side up and its top edge
+        /// away from the viewer, so that BuildCopy turns it upright; null when items.json names none.</summary>
+        Transform ItemModel(string itemId)
+        {
+            var def = string.IsNullOrEmpty(itemId) ? null : ItemDatabase.Get(itemId);
+            var prefab = def != null && !string.IsNullOrEmpty(def.inspectModel) ? Resources.Load<GameObject>(def.inspectModel) : null;
+            return prefab != null ? Instantiate(prefab, eye.position, Quaternion.Euler(0f, eye.eulerAngles.y, 0f)).transform : null;
+        }
+
+        /// <summary>Opens a pocket item: its inspectModel prefab, else the scene object if it is in this scene, else a plain box.</summary>
         public void OpenItem(string itemId, Action putBack, Transform camera)
         {
             var def = ItemDatabase.Get(itemId);
@@ -107,16 +124,15 @@ namespace Game
             if (p != null) model = p.transform;
             else
             {
-                GameObject prefab = def != null && !string.IsNullOrEmpty(def.inspectModel) ? Resources.Load<GameObject>(def.inspectModel) : null;
-                temp = prefab != null ? Instantiate(prefab) : GameObject.CreatePrimitive(PrimitiveType.Cube);
+                temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 foreach (var c in temp.GetComponentsInChildren<Collider>(true)) Kill(c);
-                if (prefab == null) temp.transform.localScale = new Vector3(0.12f, 0.02f, 0.08f);
+                temp.transform.localScale = new Vector3(0.12f, 0.02f, 0.08f);
                 var e = camera != null ? camera : FindEye();
                 if (e != null) temp.transform.position = e.position + e.forward * 0.6f - e.up * 0.3f;
                 model = temp.transform;
             }
             bool hiddenBefore = p != null && p.Taken;
-            Open(model, title, ItemDatabase.TranscriptOf(itemId), false, null, putBack, camera);   // filled templates (taxi receipt, Design/Transit 10.5)
+            Open(model, title, ItemDatabase.TranscriptOf(itemId), false, null, putBack, camera, itemId);   // filled templates (taxi receipt, Design/Transit 10.5)
             if (temp != null) { hiddenSource.Remove(temp.GetComponent<MeshRenderer>()); Kill(temp); }
             if (hiddenBefore) hiddenSource.Clear();     // a taken pickup stays hidden
         }

@@ -421,6 +421,18 @@ namespace Game.EditorTools
             iv.ForceClose(); iv.FlushGate();
             pv.Close();
             Check("pockets: closed, gates free", !r.game.PocketsOpen && !r.game.Inspecting && r.game.InteractAllowed, "pocketsOpen=" + r.game.PocketsOpen);
+            // FR-214 (IN-15): every pocket item has its own close-up model, shown with its printed side to the reader and its top edge up
+            var ids = new List<string>(); foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(AssetDatabase.LoadAssetAtPath<TextAsset>(GameplayBuild.ItemsPath).text, "\"id\": \"(\\w+)\"")) ids.Add(m.Groups[1].Value);
+            foreach (var id in ids)
+            {
+                var prefab = Resources.Load<GameObject>(ItemDatabase.Get(id).inspectModel); var mf = prefab != null ? prefab.GetComponentInChildren<MeshFilter>() : null;
+                int tris = mf != null && mf.sharedMesh != null ? mf.sharedMesh.triangles.Length / 3 : 0;
+                iv.OpenItem(id, null, r.cam.transform); Steps(iv.Tick, 0.3f);
+                var cf = iv.Copy != null ? iv.Copy.GetComponentInChildren<MeshFilter>() : null; var q = cf != null ? Quaternion.Inverse(r.cam.transform.rotation) * iv.Copy.rotation : Quaternion.identity;
+                Check("FR-214: '" + id + "' has a small model, shown upright and facing the reader", tris >= 100 && tris <= 1100 && prefab.GetComponentsInChildren<Collider>(true).Length == 0 && cf != null && cf.sharedMesh == mf.sharedMesh
+                    && Vector3.Dot(q * Vector3.up, Vector3.back) > 0.99f && Vector3.Dot(q * Vector3.forward, Vector3.up) > 0.99f, tris + " triangles, up " + (q * Vector3.up).ToString("F2") + " top " + (q * Vector3.forward).ToString("F2"));
+                iv.ForceClose(); iv.FlushGate();
+            }
         }
 
         static void TestSave(Rig r)
