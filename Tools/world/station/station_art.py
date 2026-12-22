@@ -591,8 +591,8 @@ def surfaces():
     a = 0.90 + 0.035 * tone + 0.05 * big + 0.03 * fine - 0.10 * (speck > 0.985) + 0.04 * (speck < 0.02); a -= 0.10 * np.clip(noise(n, 8, 64) - 0.25, 0, 1); a = a * (1 - joint) + 0.55 * joint; a -= 0.35 * spots(n, 9, 65, 4, 7)
     rgb = np.dstack([a, a * 0.99, a * 0.965]); grey(rgb).save(os.path.join(OUT, "T_HallFloor_Color.png"))
     normal_map(-joint * 1.2 + 0.02 * fine, 0.5, *[0.016 * r.uniform(-1, 1, (t, t))[iy, ix] * (1 - joint) for _ in range(2)]).save(os.path.join(OUT, "T_HallFloor_Normal.png"))
-    sm = 0.80 + 0.10 * tone - 0.22 * np.clip(big + 0.15, 0, 1) - 0.10 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
-    g = np.zeros((n, n, 4), np.uint8); g[:, :, 3] = (np.clip(sm, 0, 1) * 255).astype(np.uint8); Image.fromarray(g).save(os.path.join(OUT, "T_HallFloor_Gloss.png"))
+    sm = 0.93 + 0.05 * tone - 0.20 * np.clip(big + 0.10, 0, 1) - 0.08 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
+    g = np.zeros((n, n, 4), np.uint8); g[:, :, 0] = (26 * (1 - joint)).astype(np.uint8); g[:, :, 3] = (np.clip(sm, 0, 1) * 255).astype(np.uint8); Image.fromarray(g).save(os.path.join(OUT, "T_HallFloor_Gloss.png"))      # a tenth metal: the wax mirrors from above too
 
     # hall wall, 3.2 m wide and high: enamelled panels 1.07 x 1.6 m, foot darkened by shoes and mops, faint runs under the ceiling (v = 0 at the floor)
     v = 1 - yy / n; u = xx / n; pu = (u * 3) % 1; pv = (v * 2) % 1; jx = np.minimum(pu, 1 - pu) * n / 3 < 1.8; jy = np.minimum(pv, 1 - pv) * n / 2 < 1.8; j = (jx | jy).astype(float); pt = rng(71).uniform(-1, 1, (2, 3))[(v * 2).astype(int).clip(0, 1), (u * 3).astype(int).clip(0, 2)]
