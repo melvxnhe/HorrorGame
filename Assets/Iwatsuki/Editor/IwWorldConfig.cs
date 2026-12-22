@@ -23,11 +23,24 @@ namespace Iwatsuki.EditorTools
         public float reflectionIntensity = 1f;
         public float indirectIntensity = 1f;
         public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
-        // x layout intensity (W10 tuning, 2026-12-09). Gamma project: the lightmapper converts light intensity to linear (I^2.2), bakes, and stores
-        // the lightmap gamma-encoded again, so the baked value scales LINEARLY with this factor but falls off only as ~1/d^0.9 (not 1/d^2): at x1
-        // a pole adds 0.15 (gamma) 7 m below it, at x5 0.75 plus overlap = ~1.0 on the whole road within range (measured; the "snow" at night).
-        public float poleLampScale = 1f;      // spot lamps (pole_arm, plain_pole, wall)
-        public float lanternLampScale = 1f;   // point lamps (lantern3, urakoji_lantern)
+        // ==== THE LIGHT BALANCE of the town (graphics loop r1, builder V2). Turn these, and nothing else, to bring the walk means back to
+        // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r1/V2_result.md.
+        // Rule: dim the space between the pools (indirectIntensity first), not the pools.
+        // Units: factors on the layout / light source intensity. Gamma project: the lightmapper converts intensity to linear (I^2.2), bakes, and
+        // stores the lightmap gamma-encoded again: the baked value scales LINEARLY with the factor but falls off only as ~1/d^0.9. The edge of a
+        // pool therefore has to come from the cone, not from the distance (W10 tuning; LIGHTING.md section 14).
+        public float poleLampScale = 1f;      // road lamps on poles, 7.2 m (core cone)
+        public float laneLampScale = 1f;      // the same lamps hung at 4.8 m in the lanes
+        public float securityLampScale = 1f;  // small security lamps, 4.5 m
+        public float lanternLampScale = 1f;   // castle-town lanterns
+        public float portLampScale = 1f;      // post light of the scooter ports
+        public float lampFillScale = 0.25f;   // soft fill round every lamp head: wall, pole, eaves (x the lamp's core)
+        public float shopLight = 1f;          // lit shop windows, convenience store, hall
+        public float signLight = 1f;          // lit sign bands and the store's sign
+        public float vendingLight = 1f;       // vending machines
+        public float boothLight = 1f;         // phone box
+        public float porchLight = 1f;         // small lamps at doors and gates
+        public float breathStrength = 1f;     // coloured light of signals and crossing lamps on the road (run time)
 
         public Vector3 SunForward
         {
@@ -101,8 +114,19 @@ namespace Iwatsuki.EditorTools
         public static readonly Color WarmLamp = new Color(0.91f, 0.55f, 0.35f);       // the look's practical lamp colour: lanterns (W§8)
         public static readonly Color CoolLamp = new Color(0.86f, 0.93f, 1.00f);       // "slightly cool white" for ordinary pole lamps (W§8 recommendation)
         public const int MaxMixedOverlap = 4;                                          // shadowmask channels (§10.3 step 6)
-        public const float PoleSpotAngle = 120f;                                       // pole_arm heads: downward spot (wide cobra-head LED)
-        public const float PoleSpotTilt = 15f;                                         // tilted from straight down towards the lamp's facing
+        // Core cones (graphics loop r1, LI-7 / ST-5; was one 120 degree spot for every head, which lit the road evenly): full angle and tilt from
+        // straight down towards the lamp's facing. The cone's own falloff is the pool's edge.
+        public const float PoleSpotAngle = 92f, PoleSpotTilt = 10f;                    // 7.2 m: pool radius about 5.5 m on the road
+        public const float LaneSpotAngle = 104f, LaneSpotTilt = 10f;                   // 4.8 m
+        public const float SecuritySpotAngle = 100f, SecuritySpotTilt = 8f;            // 4.5 m, tight
+        public const float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
+        public const float LaneLampMaxY = 6f;                                          // a pole_arm head below this is a lane lamp
+        public const float LanternSpotAngle = 118f;                                    // lanterns: one cone straight down from the post's middle + the fill
+        public const float LampFillRange = 12f;
+        // The Mixed lamps the player stands under light at run time with the legacy falloff in gamma space (0.1 at 7 m of 12), so the same number
+        // is far dimmer than in a bake: their realtime core gets this factor, their bounce its inverse.
+        public const float MixedCoreBoost = 1.5f;
+        public static readonly Color SecurityLamp = new Color(0.86f, 0.95f, 0.92f), SecurityLampGreen = new Color(0.80f, 1.00f, 0.82f);
         public const float LampShadowRadius = 0.15f;                                   // baked soft shadow radius (m), informational
         // Light position vs the lamp geometry (integration 2026-12-08): Streets_Lamps builds the LED head box around layout.lamps.pos (LED face
         // 2.6 cm below it) and the lantern post's shaft through it, so a light AT pos is enclosed and every baked shadow ray is blocked.
@@ -120,7 +144,7 @@ namespace Iwatsuki.EditorTools
 
         // ---------------------------------------------------------------- probes (§10.3 step 9)
         public const float ProbeRoadSpacing = 8f;                                      // light probes along every road polyline
-        public static readonly float[] ProbeHeights = { 0.5f, 2.5f, 6.0f };
+        public static readonly float[] ProbeHeights = { 0.1f, 0.5f, 2.5f, 6.0f };    // GR-1: + one at the ground (wheels, planters, feet)
         public const float ProbeDedupCell = 2f;
         public const float ReflectionProbeSpacing = 60f;                               // along the walk route (+ one per spawn)
         public static readonly Vector3 ReflectionProbeSize = new Vector3(80f, 40f, 80f);
@@ -137,8 +161,9 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 285f, sunElevation = 10f,                                              // W§8: low in the WNW, roughly along Route 122 (bearing ~281)
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
-            reflectionIntensity = 0.0f, indirectIntensity = 0.7f,                               // U2 (DECISIONS U2-5): 0.5 -> 0.7 (walk 22.03 -> ~23.6); G32 start 0 / 0.5; 0.45 after tuning round 1; 0.5 after asset upgrade U1 (deeper geometry, walk means -0.5; DECISIONS U1-7)
-            poleLampScale = 2.0f, lanternLampScale = 1.25f,                                     // U2 (DECISIONS U2-5): lanterns 0.6 -> 1.25 (plaza route walk2 20.1 after the fill; trial 1.0 gave ~22.9); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            reflectionIntensity = 0.0f, indirectIntensity = 0.7f,                               // U2 (DECISIONS U2-5): 0.5 -> 0.7
+            poleLampScale = 4.0f, laneLampScale = 3.0f, securityLampScale = 2.4f, lanternLampScale = 2.4f, portLampScale = 1.7f, lampFillScale = 0.25f,
+            shopLight = 1f, signLight = 1f, vendingLight = 1f, boothLight = 1f, porchLight = 1f, breathStrength = 1f,
             preset = "WalkingLit",
         };
 
@@ -152,7 +177,8 @@ namespace Iwatsuki.EditorTools
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.62f, lanternLampScale = 0.65f,                                    // U2 (DECISIONS U2-5): lanterns 0.3 -> 0.65 (night walk2 10.66 after the fill; trial 0.45 gave ~11.4); U1 (DECISIONS U1-7): 0.55 -> 0.62 (night walk2 11.78 after the asset upgrade); round 4: 0.7 -> 0.55 (night 14.1 / 13.0); round 3: 0.8 -> 0.7 (night walk 15.4 / 13.8); lighting tuner round 2 (x5 / x3 flooded the roads, see poleLampScale)
+            poleLampScale = 2.2f, laneLampScale = 1.6f, securityLampScale = 1.3f, lanternLampScale = 1.3f, portLampScale = 1.0f, lampFillScale = 0.2f,
+            shopLight = 0.5f, signLight = 0.5f, vendingLight = 0.6f, boothLight = 0.6f, porchLight = 0.55f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };
 

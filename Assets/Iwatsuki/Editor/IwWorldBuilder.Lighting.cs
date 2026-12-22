@@ -1,16 +1,16 @@
 // IwWorldBuilder.Lighting.cs  -  sun / moon, street lamps, probes, LightingSettings and the CLI bake of the world scenes (report §7, §10.3; W§8).
 //   Sun: one Directional light, Realtime, soft shadows, intensity 0.48, dusk (0.49, 0.18, 0.16) low in the WNW along Route 122 / night
 //     (0.14, 0.25, 0.34) (§10.3 step 7, W§8).
-//   Lamps (layout.lamps): pole_arm / plain_pole / wall -> Spot pointing down (tilted towards the lamp's facing), lantern3 / urakoji_lantern ->
-//     Point; colour cool = slightly cool white (ordinary pole lamps), warm = the look's lamp colour (lanterns) (W§8 recommendation);
+//   Lamps (layout.lamps): every lamp is a core cone pointing down (the pool on the ground; tilted towards the lamp's facing) plus a weak Baked
+//     point (Fill) for the pole and the wall beside it (graphics loop r1, DECISIONS FR-170); colour cool = slightly cool white (ordinary pole lamps), warm = the look's lamp colour (lanterns) (W§8 recommendation);
 //     range and intensity from the layout; Baked, except `mixed: true` -> Mixed with soft shadows (W§8: "Baked except the few the player
 //     stands under"). At most 4 Mixed lights may overlap (§10.3 step 6): checked with Unity's bounding-box rule; a lamp that cannot get one
 //     of the 4 shadowmask channels is demoted to Baked (WARN).
 //   Lamps on / off per time set (IwWorldConfig): on in both (dusk 18:40 = photocells on; integration decision). Off = the light objects are inactive, so a
 //     bake writes no lamp light and no shadowmask channel for them (§10.3 step 11 mechanics). Night with lamps on and Mixed lamps writes a
 //     shadowmask: a deliberate deviation from "night = Mixed lamps off" of the Look Lab rooms (proposed DECISIONS row).
-//   Probes (§10.3 step 9): a light-probe group along every road and around kit / vegetation (they are probe-lit); baked reflection probes
-//     (128) along the walk route and at every spawn, intensity per time set (G32 values as the start).
+//   Shop windows, signs, vending machines and door lamps as light sources: IwWorldBuilder.LightSources.cs. Probes: IwWorldBuilder.Probes.cs.
+//     Contact shadows and the coloured light of signals: IwWorldBuilder.LightPools.cs. Relight without a world build: IwWorldRelight.cs.
 //   Lightmapping (§10.3 step 8): Baked GI on, Realtime GI off, Shadowmask, Directional, page 512, but 1.5 texels per unit (not 10) for a
 //     ~460 x 230 m core; backdrop chunks x0.35 (proposed DECISIONS row).
 using System;
@@ -43,27 +43,39 @@ namespace Iwatsuki.EditorTools
             RenderSettings.sun = sun;
             Debug.Log("FTF-BUILD " + sunGo.name + ": colour " + ts.sunColor + " intensity " + F(ts.sunIntensity) + " from azimuth " + F(ts.sunAzimuth) + " elevation " + F(ts.sunElevation) + ", forward " + V(ts.SunForward));
 
+            BuildLamps(res, ts, L, root);
+            BuildLightSources(res, ts, L, root);                      // shop windows, signs, vending machines, doors (IwWorldBuilder.LightSources.cs)
+        }
+
+        /// <summary>One street lamp = a core cone that makes the pool (Baked, or Mixed where the player stands under it) and a weak Baked fill
+        /// that reaches the pole, the wall behind it and the eaves (graphics loop r1: LI-7, ST-5, LI-11, LI-6, GR-11). Named by the layout id;
+        /// the fill hangs under it as `Fill`.</summary>
+        static void BuildLamps(Result res, IwTimeSet ts, IwLayout L, Transform root)
+        {
             var lampsRoot = new GameObject("Lamps").transform; lampsRoot.SetParent(root, false);
             var mixed = new List<Light>();
             foreach (var lp in L.lamps)
             {
+                var k = LampKind(lp, ts);
                 var go = new GameObject(lp.id); go.transform.SetParent(lampsRoot, false);
+                go.transform.position = LampLightPosition(lp, !k.lantern);
+                float fr = lp.facing * Mathf.Deg2Rad, tilt = k.tilt * Mathf.Deg2Rad;
+                var f = new Vector3(Mathf.Sin(fr), 0f, Mathf.Cos(fr));
+                go.transform.rotation = Quaternion.LookRotation((Vector3.down * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized, f);
+                float core = lp.intensity * k.scale * LampVariation(lp.id);
                 var l = go.AddComponent<Light>();
-                bool spot = lp.kind == "pole_arm" || lp.kind == "plain_pole" || lp.kind == "wall";
-                go.transform.position = LampLightPosition(lp, spot);
-                l.type = spot ? LightType.Spot : LightType.Point;
-                if (spot)
+                l.type = LightType.Spot; l.spotAngle = k.angle; l.innerSpotAngle = k.angle * 0.5f;
+                l.color = k.color; l.range = lp.range; l.shadows = LightShadows.Soft; l.intensity = core;
+                l.lightmapBakeType = LightmapBakeType.Baked;
+                if (lp.mixed)
                 {
-                    l.spotAngle = IwWorldConfig.PoleSpotAngle;
-                    float fr = lp.facing * Mathf.Deg2Rad, tilt = IwWorldConfig.PoleSpotTilt * Mathf.Deg2Rad;
-                    var f = new Vector3(Mathf.Sin(fr), 0f, Mathf.Cos(fr));
-                    var dir = (Vector3.down * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized;
-                    go.transform.rotation = Quaternion.LookRotation(dir, f);
+                    l.lightmapBakeType = LightmapBakeType.Mixed;
+                    l.intensity = core * IwWorldConfig.MixedCoreBoost; l.bounceIntensity = 1f / IwWorldConfig.MixedCoreBoost;
                 }
-                l.color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp;
-                l.intensity = lp.intensity * (spot ? ts.poleLampScale : ts.lanternLampScale); l.range = lp.range;
-                l.shadows = LightShadows.Soft;
-                l.lightmapBakeType = lp.mixed ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
+                var fill = new GameObject("Fill"); fill.transform.SetParent(go.transform, false);
+                var fl = fill.AddComponent<Light>();
+                fl.type = LightType.Point; fl.color = k.color; fl.range = Mathf.Min(IwWorldConfig.LampFillRange, lp.range); fl.intensity = core * ts.lampFillScale * k.fill;
+                fl.shadows = LightShadows.Soft; fl.lightmapBakeType = LightmapBakeType.Baked;
                 go.SetActive(ts.lampsOn);
                 if (lp.mixed && ts.lampsOn) mixed.Add(l);
             }
@@ -71,7 +83,45 @@ namespace Iwatsuki.EditorTools
             var all = lampsRoot.GetComponentsInChildren<Light>(true);
             res.lampsMixed = all.Count(x => x.lightmapBakeType == LightmapBakeType.Mixed);
             res.lampsBaked = all.Count(x => x.lightmapBakeType == LightmapBakeType.Baked);
-            Debug.Log("FTF-BUILD lamps: " + all.Length + " (" + res.lampsBaked + " Baked, " + res.lampsMixed + " Mixed), " + (ts.lampsOn ? "ON" : "OFF (inactive: no light, no shadowmask)") + " in the " + ts.name.ToLowerInvariant());
+            Debug.Log("FTF-BUILD lamps: " + L.lamps.Count + " lamps = " + all.Length + " lights (" + res.lampsBaked + " Baked, " + res.lampsMixed + " Mixed), " + (ts.lampsOn ? "ON" : "OFF (inactive: no light, no shadowmask)") + " in the " + ts.name.ToLowerInvariant());
+        }
+
+        struct LampShape { public bool lantern; public float angle, tilt, scale, fill; public Color color; }
+
+        static LampShape LampKind(IwLayout.Lamp lp, IwTimeSet ts)
+        {
+            var s = new LampShape { fill = 1f, color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp };
+            switch (lp.kind)
+            {
+                case "security":
+                    s.angle = IwWorldConfig.SecuritySpotAngle; s.tilt = IwWorldConfig.SecuritySpotTilt; s.scale = ts.securityLampScale; s.fill = 0.4f;     // a shielded flood light: the wall behind it stays dark
+                    s.color = lp.color == "green" ? IwWorldConfig.SecurityLampGreen : IwWorldConfig.SecurityLamp; break;
+                case "port_post":
+                    s.angle = IwWorldConfig.PortSpotAngle; s.tilt = IwWorldConfig.PortSpotTilt; s.scale = ts.portLampScale; break;
+                case "pole_arm": case "plain_pole": case "wall":
+                    bool lane = lp.pos.y < IwWorldConfig.LaneLampMaxY;
+                    s.angle = lane ? IwWorldConfig.LaneSpotAngle : IwWorldConfig.PoleSpotAngle; s.tilt = lane ? IwWorldConfig.LaneSpotTilt : IwWorldConfig.PoleSpotTilt;
+                    s.scale = lane ? ts.laneLampScale : ts.poleLampScale; break;
+                default:
+                    s.lantern = true; s.angle = IwWorldConfig.LanternSpotAngle; s.tilt = 0f; s.scale = ts.lanternLampScale; break;
+            }
+            return s;
+        }
+
+        /// <summary>No two lamps are equally old: +-12 %, and two tired ones (fixed, so a rebuild changes nothing).</summary>
+        static float LampVariation(string id)
+        {
+            if (id == "lamp_r122_R04" || id == "lamp_pref2_lantern_L02") return 0.72f;
+            return Mathf.Lerp(0.88f, 1.12f, Hash01(id));
+        }
+
+        /// <summary>FNV-1a of a name as 0..1: the same on every machine and in every run.</summary>
+        static float Hash01(string s)
+        {
+            uint h = 2166136261;
+            foreach (char c in s) { h ^= c; h *= 16777619; }
+            h ^= h >> 15; h *= 0x2c1b3c6d; h ^= h >> 12;
+            return (h & 0xffffff) / (float)0x1000000;
         }
 
         /// <summary>Where the light sits: out of the lamp geometry (IwWorldConfig.PoleLightDrop / LanternLight*), so baked shadow rays reach it.</summary>
@@ -130,53 +180,6 @@ namespace Iwatsuki.EditorTools
             return demoted;
         }
 
-        // ------------------------------------------------------------------ probes (§10.3 step 9)
-
-        static void BuildProbes(Result res, IwTimeSet ts, IwLayout L)
-        {
-            var root = new GameObject(ProbesRootName).transform;
-            var cells = new HashSet<Vector3Int>();
-            var pts = new List<Vector3>();
-            Action<Vector3> add = p =>
-            {
-                var c = new Vector3Int(Mathf.RoundToInt(p.x / IwWorldConfig.ProbeDedupCell), Mathf.RoundToInt(p.y / IwWorldConfig.ProbeDedupCell), Mathf.RoundToInt(p.z / IwWorldConfig.ProbeDedupCell));
-                if (cells.Add(c)) pts.Add(p);
-            };
-            foreach (var r in L.roads)
-                foreach (var s in IwLayout.Sample(r.polyline, IwWorldConfig.ProbeRoadSpacing))
-                {
-                    var n = new Vector2(s.Value.y, -s.Value.x);
-                    foreach (float off in new[] { 0f, r.width * 0.5f + 2f, -(r.width * 0.5f + 2f) })
-                        foreach (float h in IwWorldConfig.ProbeHeights) add(new Vector3(s.Key.x + n.x * off, h, s.Key.y + n.y * off));
-                }
-            foreach (var p in L.props) { add(p.pos + Vector3.up * 0.5f); add(p.pos + Vector3.up * 2.0f); }
-            foreach (var v in L.vegetation) { add(new Vector3(v.pos.x, 0.5f, v.pos.y)); add(new Vector3(v.pos.x, Mathf.Max(1.0f, v.height + 0.5f), v.pos.y)); }
-            foreach (var s in L.spawns) add(s.pos + Vector3.up * s.eyeHeight);
-            var lpg = new GameObject("LightProbes").AddComponent<LightProbeGroup>();
-            lpg.transform.SetParent(root, false);
-            lpg.probePositions = pts.ToArray();
-
-            // reflection probes along the walk route and at every spawn; none where their intensity is 0 (evening, night): they add nothing to the
-            // picture, but renderers under different probes cannot share a batch (FR-86)
-            var refl = new List<Vector3>();
-            if (ts.reflectionIntensity > 0f)
-            foreach (var route in L.WalkRoutes())
-                foreach (var s in IwLayout.Sample(route.Value, IwWorldConfig.ReflectionProbeSpacing)) refl.Add(new Vector3(s.Key.x, 2f, s.Key.y));
-            if (ts.reflectionIntensity > 0f)
-            foreach (var s in L.spawns) if (!refl.Any(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.pos.x, s.pos.z)) < 15f)) refl.Add(new Vector3(s.pos.x, 2f, s.pos.z));
-            int i = 0;
-            foreach (var p in refl)
-            {
-                var go = new GameObject("ReflectionProbe_" + (i++).ToString("00")); go.transform.SetParent(root, false); go.transform.position = p;
-                var rp = go.AddComponent<ReflectionProbe>();
-                rp.mode = ReflectionProbeMode.Baked; rp.resolution = IwWorldConfig.ReflectionProbeResolution;
-                rp.size = IwWorldConfig.ReflectionProbeSize; rp.center = new Vector3(0f, IwWorldConfig.ReflectionProbeSize.y * 0.5f - 2f, 0f);
-                rp.boxProjection = false; rp.intensity = ts.reflectionIntensity; rp.importance = 1; rp.blendDistance = 5f;
-                rp.hdr = true;
-            }
-            Debug.Log("FTF-BUILD probes: " + pts.Count + " light probes, " + refl.Count + " reflection probes (intensity " + F(ts.reflectionIntensity) + ")");
-        }
-
         // ------------------------------------------------------------------ LightingSettings (§10.3 step 8)
 
         public static LightingSettings ApplyLightingSettings(IwTimeSet ts)
@@ -219,13 +222,40 @@ namespace Iwatsuki.EditorTools
             string path = IwWorldConfig.ScenePath(ts);
             if (!System.IO.File.Exists(path)) { Debug.LogError("FTF-CHECK scene exists " + path + ": FAIL (run IwWorldBuilder.BuildAllBatch first)"); return false; }
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            return BakeOpenScene(ts, scene, res);
+        }
+
+        // -iwBakeQuick            a bake for judging light in 2-3 minutes: 1 texel per metre, few samples, one bounce. Never the final one: it is
+        //                         grainy, small shadows are missing and the mean is up to 1 of 255 off.
+        // -iwBakeArea x,z,r       (with -iwBakeQuick) only what stands within r metres of (x, z) gets its full texels, the rest a tenth.
+        static bool CmdFlag(string n) { return Environment.GetCommandLineArgs().Contains(n); }
+        static string CmdArg(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
+
+        static bool BakeOpenScene(IwTimeSet ts, UnityEngine.SceneManagement.Scene scene, Result res)
+        {
             var ls = ApplyLightingSettings(ts);
+            bool quick = CmdFlag("-iwBakeQuick"); var shrunk = new List<KeyValuePair<MeshRenderer, float>>();
+            if (quick)
+            {
+                ls.lightmapResolution = 1f; ls.directSampleCount = 16; ls.indirectSampleCount = 48; ls.environmentSampleCount = 32; ls.maxBounces = 1; ls.lightProbeSampleCountMultiplier = 1f;
+                var area = (CmdArg("-iwBakeArea") ?? "").Split(',').Select(v => { float f; return float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out f) ? f : float.NaN; }).ToArray();
+                if (area.Length == 3 && !area.Any(float.IsNaN))
+                    foreach (var mr in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    {
+                        if (mr.receiveGI != ReceiveGI.Lightmaps || !GameObjectUtility.AreStaticEditorFlagsSet(mr.gameObject, StaticEditorFlags.ContributeGI)) continue;
+                        var b = mr.bounds; if (Vector2.Distance(new Vector2(b.ClosestPoint(new Vector3(area[0], b.center.y, area[1])).x, b.ClosestPoint(new Vector3(area[0], b.center.y, area[1])).z), new Vector2(area[0], area[1])) < area[2]) continue;
+                        shrunk.Add(new KeyValuePair<MeshRenderer, float>(mr, mr.scaleInLightmap)); mr.scaleInLightmap *= 0.1f;
+                    }
+                Debug.LogWarning("FTF-BAKE WARN quick bake: only for judging light, never commit it" + (shrunk.Count > 0 ? "; " + shrunk.Count + " renderers outside the area shrunk" : ""));
+            }
             Debug.Log("FTF-BAKE start " + ts.name + ": " + ls.lightmapper + ", " + F(ls.lightmapResolution) + " texels/unit, page " + ls.lightmapMaxSize + ", samples " + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount + ", cores " + SystemInfo.processorCount);
             Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
             bool ok = Lightmapping.Bake();
             sw.Stop();
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
+            foreach (var kv in shrunk) kv.Key.scaleInLightmap = kv.Value;
+            if (quick) ApplyLightingSettings(ts);                                              // the asset keeps the real settings
             if (!ok) return false;
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -246,6 +276,8 @@ namespace Iwatsuki.EditorTools
             var lp = LightmapSettings.lightProbes;
             var group = UnityEngine.Object.FindFirstObjectByType<LightProbeGroup>();
             Check(res, ts.name + " light probes baked", lp != null && group != null && lp.count > 0, "baked " + (lp != null ? lp.count : 0) + " of " + (group != null ? group.probePositions.Length : 0) + " placed");
+            int looked; var black = BlackProbes(IwLayout.Load(), 12f, out looked);
+            Check(res, ts.name + " no black light probes beside the roads (GR-1; at most 0.5 %)", looked > 0 && black.Count <= looked * 0.005f, black.Count + " of " + looked + (black.Count > 0 ? ": " + string.Join("; ", black.Where((p, i) => i % Mathf.Max(1, black.Count / 12) == 0).Select(AboutProbe).ToArray()) : ""));
             var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
             Check(res, ts.name + " reflection probes baked", rps.All(r => r.bakedTexture != null) && (rps.Length > 0 || ts.reflectionIntensity <= 0f), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
             var unbaked = IwWorldValidate.UnbakedLights();

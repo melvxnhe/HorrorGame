@@ -147,6 +147,7 @@ namespace Iwatsuki.EditorTools
             BuildLighting(res, ts, L);
             BuildProbes(res, ts, L);
             BuildRuntime(res, scene, ts, L, em);
+            BuildGroundFx(res, ts, L, world);                 // contact shadows, light of the signals (IwWorldBuilder.LightPools.cs)
 
             ApplyLightingSettings(ts);
             FtfProjectSetup.ApplySceneDefaults(scene);

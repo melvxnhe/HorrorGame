@@ -218,6 +218,7 @@ namespace Game.EditorTools
             // collider (the frame, no rider) and a kinematic body like the stand-in
             var bc = root.AddComponent<BoxCollider>(); bc.size = new Vector3(0.6f, 1.0f, 1.86f); bc.center = new Vector3(0f, 0.6f, 0f);
             var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
+            Iwatsuki.EditorTools.IwWorldBuilder.AddContactQuad(root, "PlayerBike", rig.width, rig.length, false);      // graphics loop r1: stands on the ground
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
             return root;
         }

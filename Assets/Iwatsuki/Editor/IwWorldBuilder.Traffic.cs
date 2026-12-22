@@ -687,6 +687,7 @@ namespace Iwatsuki.EditorTools
                 var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
                 if (rig.taxi != null) rig.taxi.bodyCollider = bc;
                 if (rig.bus != null) rig.bus.bodyCollider = bc;
+                AddContactQuad(root, name, rig.width, rig.length, !two, wheelPivots.Select(w => root.transform.InverseTransformPoint(w.position)).ToList());   // LI-12: stands on the road
                 foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrafficGenDir + "/" + name + ".prefab");
                 Check(res, "traffic: prefab " + name, prefab != null, rig.wheels.Length + " wheels, " + lampSets.Count + " lamp renderers, " + (il.Count + ir.Count) + " indicators");

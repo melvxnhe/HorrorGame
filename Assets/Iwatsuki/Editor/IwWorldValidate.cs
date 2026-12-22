@@ -197,6 +197,18 @@ namespace Iwatsuki.EditorTools
                 Check(n + "every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             }
 
+            // ---- light in the town (graphics loop r1)
+            var src = GameObject.Find(IwWorldBuilder.LightsRootName + "/" + IwWorldBuilder.SourcesRootName);
+            int srcN = src != null ? src.GetComponentsInChildren<Light>(true).Length : 0;
+            Check(n + "windows, signs, machines and doors give light", src != null && (ts.lampsOn ? srcN >= 40 : srcN == 0), src == null ? "no group" : srcN + " baked sources");
+            var fxRoot = GameObject.Find(IwWorldBuilder.WorldRootName + "/" + IwWorldBuilder.GroundFxRootName);
+            Check(n + "contact shadows on the ground", fxRoot != null && fxRoot.transform.Find("ContactShadows") != null && fxRoot.transform.Find("ContactShadows").childCount > 20, fxRoot == null ? "missing" : "present");
+            if (maps != null && maps.Length > 0)
+            {
+                int looked; var black = IwWorldBuilder.BlackProbes(IwLayout.Load(), 12f, out looked);
+                Check(n + "no black light probes beside the roads", looked > 0 && black.Count <= looked * 0.005f, black.Count + " of " + looked);
+            }
+
             CheckPerf(n);
             var bare = IwWorldBuilder.PropsWithoutSwaps();
             Check(n + "kit props wear the materials of Prop_Instances.json", bare != null && bare.Count == 0, bare == null ? "no World/Kit" : bare.Count + " without" + (bare.Count > 0 ? " (IwWorldBuilder.PatchPropsBatch): " + string.Join(", ", bare.Take(8).Select(g => g.name).ToArray()) : ""));
