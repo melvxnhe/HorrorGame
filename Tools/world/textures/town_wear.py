@@ -9,7 +9,7 @@ round 1, changes ST-7 / GR-10. Everything is drawn from the layout and the lane 
                     A gloss      polished wheel paths, oil
   Town_PlotMap    1024 x 512, 0.5 m per texel, same rectangle: one constant value per building / boundary wall (nearest one wins):
                     R tone (factor 2 R), G splash dirt, B moss, A rain streaks
-  Town_Noise      512 x 512, tileable: R clouds, G blotches, B vertical run-off streaks (u along the wall, v up), A crack network
+  Town_Noise      512 x 512, tileable: R clouds, G blotches, B vertical run-off streaks (u along the wall, v up), A cracks (depth)
 
 The mean of the tone is 1.00 on every kind of surface (measured at the end), so the walk brightness does not move.
 Deterministic. Run: nice /home/user/bpyvenv/bin/python Tools/world/textures/town_wear.py [--preview dir]     (about a minute; numpy, scipy, PIL)"""
@@ -177,6 +177,7 @@ def main():
     T = np.zeros((NZ, NX), np.float32)          # log tone of carriageways and pavements
     age = np.full((NZ, NX), 0.5, np.float32)
     joint = np.zeros((NZ, NX), np.float32)
+    mend = np.zeros((NZ, NX), np.float32)       # beside a joint: the asphalt frays there, so that is where cracks show (IW/Town: _Crack)
 
     # ---- pavements first, carriageways over them (a higher road's carriageway wins)
     paths = {}
@@ -205,6 +206,7 @@ def main():
         t = np.zeros(p.d.shape, np.float32)
         ag = np.full(p.d.shape, 0.5, np.float32)
         jn = np.zeros(p.d.shape, np.float32)
+        md = np.zeros(p.d.shape, np.float32)
         two = r["width"] >= 6.0
         for half in ((-1, 1) if two else (0,)):
             s, last = rr.uniform(-6, 8), 0.0
@@ -224,11 +226,13 @@ def main():
                 t = np.where(m, v, t)
                 ag = np.where(m, np.clip(0.5 + v * 4.5, 0.05, 1), ag)
                 jn = np.maximum(jn, smooth(0.13, 0.05, np.abs(p.s + skew - a + 0.02 * n03[p.w])) * sel * rr.uniform(0.5, 1.0))
+                md = np.maximum(md, smooth(1.0, 0.2, np.abs(p.s + skew - a)) * sel)
         if two and r["id"] != "r122_w":      # the two lanes were paved one after the other: a joint beside the centre line
             jn = np.maximum(jn, 0.6 * smooth(0.12, 0.04, np.abs(p.o - 0.16 + 0.02 * n03[p.w])))
         T[p.w] = np.where(on, t, T[p.w])
         age[p.w] = np.where(on, ag, age[p.w])
         joint[p.w] = np.where(on, jn, joint[p.w])
+        mend[p.w] = np.where(on, md, mend[p.w])
 
     # ---- wheel tracks from the lane graph (what the traffic of the game drives), other roads: one worn pair in the middle
     track = np.zeros((NZ, NX), np.float32)
@@ -277,7 +281,8 @@ def main():
     reach = 0.18 + 0.55 * u01(n1 + 0.8 * n9)
     dirt_edge = on_road * smooth(reach, 0.0, edge - 0.02)
     T -= 0.25 * dirt_edge
-    T -= 0.42 * joint * on_road
+    T += on_road * 0.055 * mend * (0.3 + 0.9 * u01(n1 + 0.6 * n3))
+    T -= 0.26 * joint * on_road * u01(1.2 * n1 - 0.5 * n3)          # a seam in stretches, open here and closed there: no ruled line (FR-256)
     gloss = on_road * (0.42 * track * (1 - 0.6 * joint) + 0.5 * oil * brake + 0.12 * oil)
 
     # ---- pavements: 2-3 m tone blotches, dirt along the back edge
@@ -343,7 +348,7 @@ def main():
     gloss += 0.55 * spots * (lot_hard | on_road)
     T += lot_hard * 0.10 * track
 
-    del spots, brake, oil, age, joint, dirt_edge, lot_t, n03
+    del spots, brake, oil, age, joint, mend, dirt_edge, lot_t, n03
     # ---- buildings and walls: damp foot, moss, drip line
     bmask = poly_mask([footprint(b) for b in L["buildings"]])
     wim = Image.new("L", (NX, NZ), 0)
@@ -517,17 +522,44 @@ def wall_noise():
         s += a * prof[:, None] * np.exp(-(dist[None, :] / wid[:, None]) ** 2)
     s = s * np.clip(0.8 + 0.25 * tile_band(n, 14, 90, 71, 0.8, 9.0), 0, 2)
     s = np.clip(s / np.percentile(s, 98.5), 0, 1)
-    # cracks: borders of warped cells, broken up
-    pts = np.random.default_rng(5).uniform(0, 1, (22, 2))
-    yy, xx = np.meshgrid(np.arange(n) / n, np.arange(n) / n, indexing="ij")
-    xx = xx + 0.018 * tile_band(n, 3, 36, 91, 1.9)
-    yy = yy + 0.018 * tile_band(n, 3, 36, 95, 1.9)
-    dd = np.sort(np.stack([np.hypot((xx - p[0] + 0.5) % 1 - 0.5, (yy - p[1] + 0.5) % 1 - 0.5) for p in pts]), 0)
-    e = dd[1] - dd[0]
-    gy, gx = np.gradient(np.pad(e, 1, mode="wrap"))
-    wide = e / np.maximum(np.hypot(gx, gy)[1:-1, 1:-1], 1.0 / n)          # distance to the border in texels
-    cr = smooth(1.9, 0.6, wide) * smooth(0.30, 0.42, rank01(tile_band(n, 1.0, 3.2, 99, 1.0)))         # whole stretches missing, no crumbs
-    save((clouds, blotch, s, cr), "Town_Noise.png")
+    save((clouds, blotch, s, cracks(n)), "Town_Noise.png")
+
+
+def cracks(n):
+    """The crack channel of the tile (n texels = 2.7 m, IW/Town): how deep a crack is. Each line walks on with a kink at every stone, forks, thins out
+    and breaks off; no closed cells, no even width (FR-256: a net of smooth even lines read as painted)."""
+    rng = np.random.default_rng(5)
+    S = 3                                                           # drawn three times finer: a line may be thinner than a texel
+    N = n * S
+    acc = np.zeros((N, N), np.float32)
+    step = 0.006 / 2.7 * N                                          # 6 mm
+
+    def walk(x, y, ang, length, deep, level):
+        k = max(8, int(length / 0.006))
+        bend = ndi.gaussian_filter1d(rng.standard_normal(k + 60), 22)[30:30 + k] * 2.3            # wanders over 10-20 cm
+        kink = np.where(rng.random(k) < 0.17, rng.normal(0, 0.75, k), 0)
+        gone = ndi.gaussian_filter1d(rng.standard_normal(k + 60), 9)[30:30 + k]
+        gone = smooth(-0.9, 0.25, gone / gone.std())                                              # closed for a few centimetres up to 20
+        off = 0.0
+        for i in range(k):
+            off = off * 0.86 + kink[i]                              # a kink swings back, the line keeps its way
+            a = ang + bend[i] + off
+            x += math.cos(a) * step
+            y += math.sin(a) * step
+            t = i / k
+            d = deep * gone[i] * min(1.0, 6 * t + 0.35) * min(1.0, 3.2 * (1 - t))
+            r = 0.9 + 1.7 * d * (0.55 + 0.9 * rng.random())         # half width in fine texels of 1.8 mm
+            m, xi, yi = int(r + 1.5), int(round(x)), int(round(y))
+            for v in range(yi - m, yi + m + 1):
+                for u in range(xi - m, xi + m + 1):
+                    acc[v % N, u % N] = max(acc[v % N, u % N], d * min(1.0, max(0.0, r + 0.5 - math.hypot(u - x, v - y))))
+            if level < 2 and rng.random() < (0.016 if level == 0 else 0.012):
+                walk(x, y, a + rng.choice((-1, 1)) * rng.uniform(0.5, 1.35), rng.uniform(0.10, 0.55) * (1.0 - 0.4 * level), deep * rng.uniform(0.35, 0.8), level + 1)
+
+    for ang, ln, deep in ((0.25, 2.5, 1.0), (1.75, 2.0, 0.9), (2.6, 1.6, 0.75), (0.9, 1.4, 0.7), (2.1, 1.1, 0.6), (1.2, 1.0, 0.6), (0.1, 1.0, 0.5), (2.9, 0.9, 0.5),
+                          (1.6, 0.8, 0.45), (0.6, 0.8, 0.45)):
+        walk(rng.uniform(0, N), rng.uniform(0, N), ang + rng.normal(0, 0.2), ln * rng.uniform(0.85, 1.15), deep, 0)
+    return np.minimum(acc.reshape(n, S, n, S).mean((1, 3)), 0.75)
 
 
 def save(chans, name):
