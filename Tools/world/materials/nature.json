@@ -69,7 +69,14 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.02,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -487,7 +494,40 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.08,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.05,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_WildAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_WildAtlas/Nature_WildAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.05,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -582,7 +622,14 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.15,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -601,7 +648,14 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.0,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -620,7 +674,14 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.03,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -715,7 +776,14 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.15,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -735,6 +803,32 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_WoodLeafAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_StreetLeafAtlas/Nature_StreetLeafAtlas_Color.png",
+  "color": [
+   0.74,
+   0.78,
+   0.74
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1

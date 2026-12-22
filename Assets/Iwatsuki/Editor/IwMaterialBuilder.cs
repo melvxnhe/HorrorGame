@@ -200,6 +200,7 @@ namespace Iwatsuki.EditorTools
             if (s.reflections == false) m.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
             if (s.props != null) foreach (var kv in s.props) warns += SetProp(m, name, kv.Key, kv.Value);
             foreach (var k in s.keywords) m.EnableKeyword(k);
+            m.doubleSidedGI = shader.name == "IW/Foliage";               // GR-4: one card = both sides, also for the light bake
             if (isNew) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
             return warns;
         }
