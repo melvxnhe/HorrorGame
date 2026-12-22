@@ -55,6 +55,7 @@ namespace Game.EditorTools
                 TestDevCommands(sys);
                 TestReview(b, sys);
                 TestSignsAndParked(sys);
+                TestSeams(b, sys);                                               // FR S
             }
             finally
             {
@@ -579,6 +580,60 @@ namespace Game.EditorTools
             b.rig.game.SetPhone(PhoneState.Down);
             Check("rent: refused to get on (phone up) = no rental, the reason on the scooter's prompt", !m.HasRental && !r.Active && s3.Locked, s3.Prompt);
             r.useScripted = false;
+        }
+
+        // ---- FR S
+        /// <summary>13-18, the rental scooter: a load of a save made on foot in every state of the ride ends ride and rental; the timed autosave
+        /// on the way; a rental over midnight.</summary>
+        static void TestSeams(RideTests.Bench b, ShareSystem sys)
+        {
+            var r = b.rider; var p = b.rig.player; var m = sys.Model; var save = b.rig.save; var set = GameSettings.Current;
+            string dir0 = SaveSystem.DirectoryOverride; int min0 = set.autosaveMinutes;
+            string dir = System.IO.Path.GetFullPath("Temp/share_seams"); System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache();
+                if (r.Active) r.ForceDismount(null, true);
+                GameState.NewGame("evening", 23 * 60 + 58);
+                m.SignUp(true);
+                var s = sys.Scooter(m.Docked("port_a", 0).id); Vector3 dock = s.transform.position;
+                var before = save.Capture(SaveKind.Manual, 3, "Seam before the rental");
+                m.Rent(s.vehicleId, GameState.Data.playSeconds, GameState.ClockText());
+                string bad = RideTests.LoadWhileRiding(b.rig, r, s, new Vector3(-35f, 0.02f, 36f), 90f);
+                Check("seam: a load while getting on, riding or getting off puts the renter back on foot where he was saved (13-18)", bad == "", bad == "" ? "3 states" : bad);
+                Check("seam: ... the rental of that save still runs", m.HasRental && m.Data.rentalVehicle == s.vehicleId && !m.Data.riding, m.Data.rentalVehicle + ", riding " + m.Data.riding);
+
+                r.Mount(s, true); Drive(p, r, 1f, 0f, 2f);
+                set.autosaveMinutes = 5; save.TickAutosaveTimer(5f * 60f + 1f); set.autosaveMinutes = min0;
+                var d = SaveSystem.Read(SaveKind.Auto, 0);
+                Check("seam: the timed autosave comes due while riding: written with the ride, which goes on (13-18)", d != null && d.share.riding && d.share.rentalVehicle == s.vehicleId && r.State == RideState.Riding && r.Speed > 1f && !save.AutosavePending,
+                    (d != null ? d.share.rentalVehicle + " riding " + d.share.riding : "no file") + ", " + r.State + " " + r.Speed.ToString("0.0"));
+
+                // 23:58 -> 00:18: the clock counts on, the meter counts the minutes, the receipt says when
+                float min = m.Minutes(GameState.Data.playSeconds);
+                SetStatic(typeof(ShareSystem), "I", sys); ShareSystem.HookSkips();
+                GameState.SkipMinutes(20f);
+                float after = m.Minutes(GameState.Data.playSeconds);
+                r.ForceDismount(null, true);
+                var rc = m.Return("port_a", m.FirstFreeSlot("port_a"), GameState.Data.playSeconds, GameState.ClockText(), true);
+                Check("seam: a rental over midnight costs its minutes and the receipt has both times (13-18)", Near(after - min, 20f, 0.01f) && rc != null && rc.minutes >= 20f && rc.yen == m.Fare(rc.minutes) && rc.startClock == "23:58" && rc.endClock == "00:18",
+                    (after - min).ToString("0.0") + " min, " + (rc != null ? rc.startClock + " to " + rc.endClock + ", " + rc.yen + " yen" : "no receipt"));
+
+                // the save from before the rental, loaded on the scooter
+                sys.Sync();
+                m.Rent(s.vehicleId, GameState.Data.playSeconds, GameState.ClockText());
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();
+                r.Mount(s, true); Drive(p, r, 1f, 0f, 1f);
+                save.ApplyInPlace(before);
+                Check("seam: a save from before the rental: no rental, the scooter in its slot, the player on foot (13-18)", !m.HasRental && !r.Active && !b.rig.game.Riding && (s.transform.position - dock).magnitude < 0.02f && m.Data.receipts.Count == 0,
+                    "rental " + m.HasRental + ", " + r.State + ", " + (s.transform.position - dock).magnitude.ToString("0.00") + " m from the slot, " + m.Data.receipts.Count + " receipts");
+            }
+            finally
+            {
+                SaveSystem.DirectoryOverride = dir0; SaveSystem.InvalidateInfoCache(); set.autosaveMinutes = min0;
+                if (r.Active) r.ForceDismount(null, true);
+                r.useScripted = false;
+            }
         }
     }
 }

@@ -988,6 +988,7 @@ namespace Game.EditorTools
                 Check("ride: hailing a pinned or missing vehicle is refused", dir.Hail(null, Vector3.zero) != null, "refused");
                 CorridorCall(sys, dir, g, gp, pas, said);
                 TaxiManners(sys, dir, rig.game, gp, pas, said, stand, v => clock = v);
+                TaxiSeams(sys, dir, rig, pas, said, stand, v => clock = v);      // FR S
             }
             finally
             {
@@ -1440,6 +1441,7 @@ namespace Game.EditorTools
                 bsys.HoldDoors(b, false);
                 tw = StepBus(bsys, dir, () => b.AtPole == null && b.Ride.Speed > 2f, 60f, ref clock);
                 Check("bus ride: the doors released, it leaves (Departing: the ride counts as departed)", b.AtPole == null && dir.Departed && dir.Seated, "after " + tw.ToString("0.0") + " s, departed " + dir.Departed);
+                SeatGates("bus ride", rig, () => dir.Tick(Dt), () => dir.Phase + (dir.Seated ? ", seated" : ", up") + (dir.Tapped ? ", tapped" : "") + (b.StopRequested ? ", stop asked for" : ""));      // FR S
                 dir.Tick(Dt);
                 bool pressOffered = dir.PromptNow == BusDirector.PPress;
                 TransitCommon.SimulatedPressFrame = Time.frameCount; dir.Tick(Dt); TransitCommon.SimulatedPressFrame = -1;
@@ -1629,6 +1631,80 @@ namespace Game.EditorTools
             int j = 0;
             for (int i = 0; i < list.Count && j < want.Length; i++) if (list[i] == want[j]) j++;
             return j == want.Length;
+        }
+
+        // ---- FR S
+        /// <summary>13-18, one seat: a press of E while the phone, the pockets, a thing in the hand, a menu page or the pause menu owns the
+        /// player does nothing to the ride, and a timed autosave that comes due waits for the end of the ride. tick: one frame of the director.</summary>
+        static void SeatGates(string who, GameplayTests.Rig rig, Action tick, Func<string> state)
+        {
+            var root = rig.game; string s0 = state(), bad = "";
+            var on = new Func<bool>[]
+            {
+                () => { root.SetPhone(PhoneState.InHand); return root.PhoneMode == PhoneState.InHand; }, () => { root.SetPhone(PhoneState.Use); return root.PhoneMode == PhoneState.Use; },
+                () => { root.SetPocketsOpen(true); return root.PocketsOpen; }, () => { root.SetInspecting(true); return root.Inspecting; },
+                () => { root.SetUiModal(true); return root.UiModal; }, () => { root.SetMode(GameMode.Paused); return root.Mode == GameMode.Paused; },
+            };
+            var names = new[] { "phone in the hand", "phone close up", "pockets", "a thing in the hand", "a menu page", "pause" };
+            for (int i = 0; i < on.Length; i++)
+            {
+                bool set = on[i]();
+                TransitCommon.SimulatedPressFrame = Time.frameCount; tick(); TransitCommon.SimulatedPressFrame = -1;
+                string s1 = state();
+                root.SetMode(GameMode.Playing); root.SetPhone(PhoneState.Down); root.SetPocketsOpen(false); root.SetInspecting(false); root.SetUiModal(false);
+                if (!set) bad += names[i] + " not set up; "; else if (s1 != s0) bad += names[i] + ": " + s1 + "; ";
+            }
+            Check(who + ": seated, E in the phone, the pockets, a thing in the hand, a menu page or the pause does nothing to the ride (13-18)", bad == "" && root.InteractAllowed, bad == "" ? s0 : s0 + " -> " + bad);
+
+            var save = rig.save; var set0 = GameSettings.Current; int min0 = set0.autosaveMinutes; string dir0 = SaveSystem.DirectoryOverride, dir = Path.GetFullPath("Temp/transit_seams");
+            try
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                Directory.CreateDirectory(dir);
+                SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache();
+                set0.autosaveMinutes = 5; save.TickAutosaveTimer(5f * 60f + 1f); save.FlushPendingAutosave();
+                Check(who + ": seated, the timed autosave that comes due waits (13-18)", save.AutosavePending && !SaveSystem.Info(SaveKind.Auto, 0).exists, "pending " + save.AutosavePending);
+            }
+            finally { SaveSystem.DirectoryOverride = dir0; SaveSystem.InvalidateInfoCache(); set0.autosaveMinutes = min0; }
+        }
+
+        /// <summary>13-18, the taxi: the gates of the seat, midnight on the way, and a save made on foot loaded in the middle of the ride.</summary>
+        static void TaxiSeams(IwTrafficSystem sys, TaxiDirector dir, GameplayTests.Rig rig, CarPassenger pas, List<string> said, Vector3 stand, Action<float> setClock)
+        {
+            var gp = rig.player; var root = rig.game;
+            if (dir.Phase != TaxiPhase.Idle) dir.Cancel();
+            IwTrafficTests.ClearTraffic(sys); dir.Tick(Dt);
+            gp.transform.position = stand; Physics.SyncTransforms(); sys.StepForTests(0f);
+            var before = rig.save.Capture(SaveKind.Manual, 3, "Seam"); int rides = GameState.Data.transit.taxiRides;
+            dir.Call("konbini"); bool sent = SendCalled(sys, dir, gp);
+            for (float t = 0f; t < 300f && dir.Phase == TaxiPhase.Approaching; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            bool on = sent && dir.Phase == TaxiPhase.AtPickup && dir.BoardNow() && dir.SetDestination("konbini") == null;
+            for (float t = 0f; t < 4f; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            if (!on || dir.Phase != TaxiPhase.Riding || !dir.Seated) { Check("ride: a ride to try the seams of the seat in", false, "sent " + sent + ", boarded " + on + ", " + dir.Phase); dir.Cancel(); return; }
+
+            SeatGates("ride", rig, () => dir.Tick(Dt), () => dir.Phase + (dir.Seated ? ", seated" : ", up") + (dir.WantsStop ? ", wants to stop" : "") + ", to " + dir.DestinationId);
+
+            setClock(1439.9f); sys.StepForTests(Dt); dir.Tick(Dt);
+            int f0 = dir.Fare; bool runs = dir.MeterRunning;
+            for (int i = 0; i < 100; i++) { setClock(1439.9f + i * 0.002f + (i >= 50 ? 0.1f : 0f)); sys.StepForTests(Dt); dir.Tick(Dt); }
+            Check("ride: 23:59 -> 00:00 on the way: the ride and the meter go on, no jump of the fare (13-18)", runs && dir.MeterRunning && dir.Phase == TaxiPhase.Riding && dir.Fare >= f0 && dir.Fare <= f0 + 200, f0 + " -> " + dir.Fare + " yen, " + dir.Phase);
+            setClock(18f * 60f + 40f);
+            // the other side of the gates: with nothing open the same press works, and does what the prompt says
+            said.Clear(); GameRoot.UiConsumedFrame = -1; dir.Tick(Dt); string shown = rig.it.RidePrompt;
+            TransitCommon.SimulatedPressFrame = Time.frameCount; dir.Tick(Dt); TransitCommon.SimulatedPressFrame = -1;
+            Check("ride: with nothing open the prompt is \"" + TaxiDirector.PStop + "\" and E does that", shown == TaxiDirector.PStop && (dir.WantsStop || said.Contains("stop_here")), (shown ?? "none") + ", wish " + dir.WantsStop + ", " + string.Join(",", said.ToArray()));
+
+            CallHidden(dir, "OnEnable");                                         // edit mode runs no OnEnable: the events of a load
+            try { rig.save.ApplyInPlace(before); }
+            finally { CallHidden(dir, "OnDisable"); }
+            for (int i = 0; i < 5; i++) { sys.StepForTests(Dt); dir.Tick(Dt); gp.Tick(Dt); }
+            Check("ride: a save made on foot, loaded in the back seat: on foot where it was saved, the taxi gone back to traffic, nothing charged (13-18)",
+                  !pas.Active && !root.InCar && !root.CarTransition && !root.CarPhoneAllowed && rig.it.restrictTo == null && root.InteractAllowed && gp.Controller.enabled && dir.Phase == TaxiPhase.Idle && !dir.Seated && sys.RideCount == 0
+                  && Flat(gp.transform.position - stand) < 2.2f && GameState.Data.transit.taxiRides == rides && !rig.save.AutosavePending,
+                  "seated " + pas.Active + ", in car " + root.InCar + ", " + dir.Phase + ", rides on the road " + sys.RideCount + ", " + Flat(gp.transform.position - stand).ToString("0.0") + " m off, pending " + rig.save.AutosavePending);
+            string again = dir.Call(null);
+            Check("ride: ... and the next taxi can be called", again == null && dir.Phase == TaxiPhase.Called, again ?? dir.Phase.ToString());
+            dir.Cancel();
         }
     }
 }
