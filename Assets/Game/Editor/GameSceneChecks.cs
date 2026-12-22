@@ -4,7 +4,7 @@
 //   file there and no Git LFS pointer; GameRuntime in it, assembled by the current generator code (AssemblyStamp = GameAssembler.SourceHash);
 //   the world under it built by the current world generator (IwWorldStamp, FR-134);
 //   every menu option and key row; the four phone apps in key order; LightingData there, every baked light and probe with bake output;
-//   town scenes: occlusion data.
+//   town scenes: occlusion data; no café object shares its lightmap texels with another object (IN-4).
 // Batch: Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch   Lines: FTF-CHECK build scene <name>: PASS|FAIL. Exit 0 = no FAIL.
 //        Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.ConfirmWorldBatch   writes the current world hash into the scenes without
 //        building anything: only for scenes that ARE up to date (built before the stamp existed, a comment-only edit, or the patch batch of the
@@ -131,8 +131,40 @@ namespace Game.EditorTools
                 var unbaked = IwWorldValidate.UnbakedLights();
                 if (unbaked.Count > 0) bad.Add(unbaked.Count + " baked lights / probes without bake output: " + string.Join(", ", unbaked.Take(4).ToArray()));
             }
+            if (GameAssembler.ScenePaths.Contains(path)) { var shared = SharedPages(); if (shared.Count > 0) bad.Add(shared.Count + " café objects share lightmap texels: " + string.Join(", ", shared.Take(4).ToArray())); }
             if (GameAssembler.ScenePaths.Contains(path) && StaticOcclusionCulling.umbraDataSize <= 0) bad.Add("no occlusion data (IwWorldBuilder.OcclusionBatch)");
             return bad;
+        }
+
+        /// <summary>Café objects whose place on the lightmap page is also used by another object (graphics loop r1, IN-4: that painted dots of foreign
+        /// light on the café floor). The place is the uv2 rectangle of the mesh; an overlap of up to two texels is the bake's own border.</summary>
+        public static List<string> SharedPages()
+        {
+            var rects = new List<KeyValuePair<MeshRenderer, Rect>>(); var bounds = new Dictionary<Mesh, Rect>(); var res = new List<string>(); var maps = LightmapSettings.lightmaps;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var f = r.GetComponent<MeshFilter>(); var m = f != null ? f.sharedMesh : null;
+                if (m == null || r.lightmapIndex < 0 || r.lightmapIndex >= maps.Length || maps[r.lightmapIndex].lightmapColor == null) continue;
+                Rect b;
+                if (!bounds.TryGetValue(m, out b))
+                {
+                    var uv = new List<Vector2>(); m.GetUVs(1, uv); if (uv.Count == 0) m.GetUVs(0, uv); if (uv.Count == 0) continue;
+                    b = Rect.MinMaxRect(uv.Min(u => u.x), uv.Min(u => u.y), uv.Max(u => u.x), uv.Max(u => u.y)); bounds[m] = b;
+                }
+                var so = r.lightmapScaleOffset; float px = maps[r.lightmapIndex].lightmapColor.width;
+                rects.Add(new KeyValuePair<MeshRenderer, Rect>(r, Rect.MinMaxRect((so.z + b.xMin * so.x) * px, (so.w + b.yMin * so.y) * px, (so.z + b.xMax * so.x) * px, (so.w + b.yMax * so.y) * px)));
+            }
+            foreach (var a in rects)
+            {
+                var parent = a.Key.transform.parent; if (parent == null || !parent.name.StartsWith("Cafe_", StringComparison.Ordinal) && !a.Key.name.StartsWith("Cafe_", StringComparison.Ordinal)) continue;
+                foreach (var b in rects)
+                {
+                    if (b.Key == a.Key || b.Key.lightmapIndex != a.Key.lightmapIndex) continue;
+                    float w = Mathf.Min(a.Value.xMax, b.Value.xMax) - Mathf.Max(a.Value.xMin, b.Value.xMin), h = Mathf.Min(a.Value.yMax, b.Value.yMax) - Mathf.Max(a.Value.yMin, b.Value.yMin);
+                    if (w > 2f && h > 2f) { res.Add(a.Key.name + " / " + b.Key.name + " (" + w.ToString("0") + " x " + h.ToString("0") + ")"); break; }
+                }
+            }
+            return res;
         }
 
         public static bool IsPointer(string path)

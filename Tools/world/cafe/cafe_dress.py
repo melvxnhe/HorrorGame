@@ -428,13 +428,15 @@ def plant(mb, x, y, z, h, n, size):
     for q in range(stems):
         a = q * 2.1 + 0.4
         tip = (x + 0.10 * h * math.cos(a) * (stems > 1), y + 0.10 * h * math.sin(a) * (stems > 1), z + h * (1.0 - 0.12 * q))
-        rod(mb, (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), z), tip, 0.006 if h > 0.5 else 0.003, BROWN, n=4)
+        mb.tint = (0.75, 0.55, 0.5)                                                                       # the stem: a dull brown-green
+        rod(mb, (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), z), tip, 0.006 if h > 0.5 else 0.003, "IW_Cafe_Leaf", n=4)
+        mb.tint = None
         m = n // stems
         for k in range(m):
             t = 0.28 + 0.72 * (k + 0.5) / m
             b = a + k * 2.4
             c = add((x, y, z), mul((tip[0] - x, tip[1] - y, tip[2] - z), t))
-            up = 0.25 + 0.9 * t * t; l = size * 1.35 * (1.1 - 0.45 * t); w = l * 0.24
+            up = 0.25 + 0.9 * t * t; l = size * 1.75 * (1.1 - 0.45 * t); w = l * 0.29
             d, e = (math.cos(b), math.sin(b)), (-math.sin(b), math.cos(b))
             p0 = c; p1 = (c[0] + d[0] * l * 0.5, c[1] + d[1] * l * 0.5, c[2] + l * 0.5 * up); p2 = (c[0] + d[0] * l, c[1] + d[1] * l, c[2] + l * (0.5 * up + 0.1 * (up - 0.6)))
             s1, s2 = (p1[0] + e[0] * w, p1[1] + e[1] * w, p1[2] + 0.18 * w), (p1[0] - e[0] * w, p1[1] - e[1] * w, p1[2] + 0.18 * w)
