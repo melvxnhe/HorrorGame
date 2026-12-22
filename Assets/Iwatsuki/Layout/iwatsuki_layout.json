@@ -64850,7 +64850,7 @@
    "height": 13.1,
    "crossarms": 2,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_rail_road_R03",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -64910,7 +64910,7 @@
    "height": 12.2,
    "crossarms": 2,
    "transformer": true,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_mound_R01",
    "guard_sleeve": false,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -64950,7 +64950,7 @@
    "height": 12.0,
    "crossarms": 3,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_mound_R03",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町3丁目",
@@ -64990,7 +64990,7 @@
    "height": 13.7,
    "crossarms": 3,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_p6_cross_L01",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町3丁目",
@@ -65050,7 +65050,7 @@
    "height": 12.7,
    "crossarms": 1,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_a_L01",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -67676,14 +67676,14 @@
    "id": "lamp_lane_mound_R00",
    "pos": [
     -11.15,
-    7.2,
-    24.0
+    4.8,
+    23.55
    ],
    "kind": "pole_arm",
    "facing": 0.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_mound_R00",
    "label": "V"
@@ -67691,15 +67691,15 @@
   {
    "id": "lamp_lane_mound_R02",
    "pos": [
-    28.03,
-    7.2,
-    66.79
+    28.34,
+    4.8,
+    66.46
    ],
    "kind": "pole_arm",
    "facing": 317.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_mound_R02",
    "label": "V"
@@ -67707,15 +67707,15 @@
   {
    "id": "lamp_p6_cross_L00",
    "pos": [
-    18.3,
-    7.2,
-    155.47
+    18.63,
+    4.8,
+    155.78
    ],
    "kind": "pole_arm",
    "facing": 227.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_p6_cross_L00",
    "label": "V"
@@ -67723,15 +67723,15 @@
   {
    "id": "lamp_p6_cross_L02",
    "pos": [
-    68.88,
-    7.2,
-    101.23
+    69.21,
+    4.8,
+    101.54
    ],
    "kind": "pole_arm",
    "facing": 227.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_p6_cross_L02",
    "label": "V"
@@ -67739,15 +67739,15 @@
   {
    "id": "lamp_lane_a_L00",
    "pos": [
-    -3.22,
-    7.2,
-    -6.08
+    -2.77,
+    4.8,
+    -6.16
    ],
    "kind": "pole_arm",
    "facing": 281.23,
    "color": "cool",
    "mixed": true,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L00",
    "label": "V"
@@ -67755,15 +67755,15 @@
   {
    "id": "lamp_lane_a_L02",
    "pos": [
-    27.31,
-    7.2,
-    -32.79
+    27.39,
+    4.8,
+    -32.34
    ],
    "kind": "pole_arm",
    "facing": 191.23,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L02",
    "label": "V"
@@ -67771,15 +67771,15 @@
   {
    "id": "lamp_lane_a_L04",
    "pos": [
-    78.96,
-    7.2,
-    -31.22
+    78.52,
+    4.8,
+    -31.14
    ],
    "kind": "pole_arm",
    "facing": 101.24,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L04",
    "label": "V"
@@ -67787,15 +67787,15 @@
   {
    "id": "lamp_lane_b_L00",
    "pos": [
-    123.37,
-    7.2,
-    -34.27
+    123.81,
+    4.8,
+    -34.35
    ],
    "kind": "pole_arm",
    "facing": 281.22,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_b_L00",
    "label": "V"
@@ -68081,6 +68081,149 @@
    "post_color": "dark_green",
    "globes": 3,
    "label": "V"
+  },
+  {
+   "id": "lamp_sec_rail_road_R03",
+   "pos": [
+    19.07,
+    4.5,
+    105.97
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_rail_road_R03",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_lane_mound_R01",
+   "pos": [
+    6.5,
+    4.5,
+    45.78
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_lane_mound_R01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_lane_mound_R03",
+   "pos": [
+    53.49,
+    4.5,
+    89.59
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "green",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 0.6,
+   "pole": "pole_lane_mound_R03",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_p6_cross_L01",
+   "pos": [
+    48.31,
+    4.5,
+    124.29
+   ],
+   "kind": "security",
+   "facing": 227.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_p6_cross_L01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_lane_a_L01",
+   "pos": [
+    0.57,
+    4.5,
+    -26.79
+   ],
+   "kind": "security",
+   "facing": 191.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_lane_a_L01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_a",
+   "pos": [
+    30.62,
+    3.1,
+    11.28
+   ],
+   "kind": "port_post",
+   "facing": 191.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    30.76,
+    12.01
+   ],
+   "post_height": 3.25,
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_b",
+   "pos": [
+    180.86,
+    3.1,
+    -49.88
+   ],
+   "kind": "port_post",
+   "facing": 11.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    180.71,
+    -50.61
+   ],
+   "post_height": 3.25,
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_c",
+   "pos": [
+    286.98,
+    3.1,
+    20.33
+   ],
+   "kind": "port_post",
+   "facing": 145.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    286.55,
+    20.94
+   ],
+   "post_height": 3.25,
+   "label": "I"
   }
  ],
  "props": [
@@ -80036,6 +80179,19 @@
    "label": "I",
    "text": "歩行者通路 岩槻駅 Iwatsuki Sta. →",
    "site": "p1south"
+  },
+  {
+   "id": "pr_entrancelight_022",
+   "kit": "Prop_EntranceLight",
+   "pos": [
+    33.62,
+    0.0,
+    79.02
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "site": "home"
   },
   {
    "id": "pr_cafe_bikerack",

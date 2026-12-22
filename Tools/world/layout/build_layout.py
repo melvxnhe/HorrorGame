@@ -1434,6 +1434,55 @@ def fr_signs():
     p["facing"] = norm_b(p["facing"] + 180.0)
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# Graphics loop, package V2 (light): the lamps of the lanes hang lower, five small security lamps, a light at the home bike spot and at the
+# scooter ports. Runs last, draws no random number and moves nothing else.
+# ----------------------------------------------------------------------------------------------------------------
+LANE_LAMP_ROADS = ("lane_mound", "lane_a", "lane_b", "p6_cross")
+LANE_LAMP_Y, LANE_LAMP_OUT, LANE_LAMP_RANGE = 4.8, 0.85, 10.0      # ST-5: head 4.8 m up on a short arm (security lamps stand at about 4.5 m)
+SECURITY_POLES = {                                                 # LI-11: small LED heads, 4.5 m; colour "green" = the old weak one
+    "pole_rail_road_R03": "cool", "pole_lane_mound_R01": "cool", "pole_lane_mound_R03": "green", "pole_p6_cross_L01": "cool", "pole_lane_a_L01": "cool",
+}
+# Kept dark on purpose: pole_rail_road_R01 and the retaining wall beside it (route 1, the bend below the mound) and pole_lane_a_L03.
+DARK_POLES = ("pole_rail_road_R01", "pole_lane_a_L03", "pole_lane_b_L01")
+SHARE_JSON = os.path.join(REPO, "Assets", "Game", "Content", "share.json")
+HOME_LIGHT = ((33.62, 79.02), 137.0)                                 # beside the home bike (32.70, 77.56), inside the plot edge
+
+
+def v2_lamps():
+    poles = {p_["id"]: p_ for p_ in POLES}
+    for l_ in LAMPS:
+        pl = poles.get(l_.get("pole"))
+        if pl is None or pl["road"] not in LANE_LAMP_ROADS:
+            continue
+        q = np.array(pl["pos"]) + bdir(l_["facing"]) * LANE_LAMP_OUT
+        l_["pos"], l_["range"] = r3(q, LANE_LAMP_Y), LANE_LAMP_RANGE
+    for pid_, col in SECURITY_POLES.items():
+        pl = poles[pid_]
+        assert pl["lamp"] is None and pid_ not in DARK_POLES
+        q = np.array(pl["pos"]) + bdir(pl["facing"]) * 0.62
+        lamp = {"id": "lamp_sec_" + pid_[5:], "pos": r3(q, 4.5), "kind": "security", "facing": pl["facing"], "color": col, "mixed": False,
+                "range": 7.0, "intensity": 0.6 if col == "green" else 1.0, "pole": pid_, "label": "I"}
+        LAMPS.append(lamp)
+        pl["lamp"] = lamp["id"]
+    # LI-6: a slim post with the same small head behind the sign of each scooter port in town (GameAssembler.Share: the sign stands
+    # 0.25 m beside the last slot, 0.9 m behind the slot line, and is read from the front)
+    with open(SHARE_JSON, encoding="utf-8") as f:
+        ports = json.load(f)["ports"]
+    for po in ports:
+        if po.get("listOnly"):
+            continue
+        rt, fw = bdir(po["yaw"] + 90.0), bdir(po["yaw"])
+        c = np.array([po["x"], po["z"]])
+        q = c + rt * (po["slots"] * po["pitch"] * 0.5 + 0.25) + fw * 1.32
+        LAMPS.append({"id": "lamp_" + po["id"], "pos": r3(q - fw * 0.75, 3.1), "kind": "port_post", "facing": norm_b(po["yaw"] + 180.0),
+                      "color": "cool", "mixed": False, "range": 6.0, "intensity": 1.0, "pole": None, "post_pos": r2(q), "post_height": 3.25,
+                      "label": "I"})
+    add_prop("Prop_EntranceLight", HOME_LIGHT[0], HOME_LIGHT[1], 0, label="I", site="home")
+    print("V2 lamps: %d lamps, %d on lanes at %.1f m, %d security lamps" % (len(LAMPS), sum(l_["pos"][1] == LANE_LAMP_Y and l_["kind"] == "pole_arm" for l_ in LAMPS), LANE_LAMP_Y, len(SECURITY_POLES)))
+
+
+
 def build_boundaries():
     B = []
     cp = CORE_POLY
@@ -1778,6 +1827,7 @@ def main():
     u2stats = fill_u2.run(sys.modules[__name__])
     fr_names()
     fr_signs()
+    v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)

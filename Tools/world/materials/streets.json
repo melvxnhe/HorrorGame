@@ -2424,6 +2424,29 @@
    1.0
   ]
  },
+ "IW_Lamp_LED_Green": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.9,
+   0.82
+  ],
+  "cutout": false,
+  "emission": [
+   0.52,
+   0.68,
+   0.52
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Lamp_Lantern_Warm": {
   "albedo": null,
   "color": [
@@ -4595,9 +4618,9 @@
   ],
   "cutout": false,
   "emission": [
-   1.0,
-   1.0,
-   1.0
+   0.72,
+   0.78,
+   0.85
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_BlueWhite/Streets_Vend_BlueWhite_Emission.png",
   "metallic": 0.0,
@@ -4618,9 +4641,9 @@
   ],
   "cutout": false,
   "emission": [
-   1.0,
-   1.0,
-   1.0
+   0.72,
+   0.78,
+   0.85
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_Red/Streets_Vend_Red_Emission.png",
   "metallic": 0.0,
@@ -4641,9 +4664,9 @@
   ],
   "cutout": false,
   "emission": [
-   1.0,
-   1.0,
-   1.0
+   0.72,
+   0.78,
+   0.85
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_White/Streets_Vend_White_Emission.png",
   "metallic": 0.0,

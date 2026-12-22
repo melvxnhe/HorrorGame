@@ -2763,10 +2763,54 @@ def lantern(m, c, zg, rot):
     return (x, y, zg + 0.54)
 
 
+def security_lamp(m, base, R, pos3, f, mat):
+    """Graphics loop r1 (LI-11): the small security lamp of a Japanese lane (防犯灯): a flat 25 x 12 cm LED head on a 0.4 m arm at the pole, a
+    photo cell on top and its cable. pos3 = the layout lamp pos = middle of the lens (the Unity light hangs 12 cm under it)."""
+    side = Vector((-f.y, f.x))
+    rz = math.atan2(f.y, f.x)
+    x, y, z = pos3.x, pos3.y, pos3.z
+    # head: housing with a sloped back, a lens recessed 6 mm into the underside
+    m.box((x, y, z + 0.034), (0.25, 0.12, 0.044), "IW_Lamp_Housing", rot_z=rz, bottom=True)
+    m.box((x - f.x * 0.03, y - f.y * 0.03, z + 0.064), (0.16, 0.09, 0.018), "IW_Lamp_Housing", rot_z=rz)
+
+    def P(a, b, zz):
+        return Vector((x + f.x * a + side.x * b, y + f.y * a + side.y * b, zz))
+    face_toward(m, [P(-0.1, -0.045, z + 0.009), P(0.1, -0.045, z + 0.009), P(0.1, 0.045, z + 0.009), P(-0.1, 0.045, z + 0.009)], mat, (0, 0, -1),
+                [(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.cyl(tuple(P(-0.03, 0.0, z + 0.072)), tuple(P(-0.03, 0.0, z + 0.105)), 0.018, 8, "IW_Prop_PlasticBlack")
+    # arm: from the pole band to the back of the head
+    a0 = base + f * (R + 0.02)
+    a1 = Vector((x, y)) - f * 0.125
+    m.tube([(a0.x, a0.y, z + 0.11), (a0.x + (a1.x - a0.x) * 0.55, a0.y + (a1.y - a0.y) * 0.55, z + 0.085), (a1.x, a1.y, z + 0.04)], 0.014, 8, "IW_Lamp_Housing")
+    pole_clamp(m, base, R, z + 0.14, h=0.03)
+    pole_clamp(m, base, R, z + 0.02, h=0.03)
+    q = base + f * (R + 0.012)
+    m.box((q.x, q.y, z + 0.08), (0.02, 0.09, 0.2), "IW_Lamp_Housing", rot_z=rz)
+    # cable: a slack loop from the head up along the pole
+    c0 = base + f * (R + 0.012) + side * 0.05
+    m.tube([(a1.x, a1.y, z + 0.055), (c0.x + f.x * 0.12, c0.y + f.y * 0.12, z + 0.02), (c0.x, c0.y, z + 0.12), (c0.x, c0.y, z + 0.9)], 0.006, 4, "IW_Prop_PlasticBlack")
+
+
+def port_lamp(m, c, pos3, f, ph):
+    """Graphics loop r1 (LI-6): the slim post light of a share-scooter port: square steel post, short arm, flat LED head (light 3.1 m up)."""
+    rz = math.atan2(f.y, f.x)
+    m.box((c.x, c.y, 0.006), (0.18, 0.18, 0.012), "IW_Lamp_Housing", rot_z=rz)
+    m.box((c.x, c.y, ph / 2), (0.07, 0.07, ph), "IW_Lamp_Housing", rot_z=rz)
+    x, y, z = pos3.x, pos3.y, pos3.z
+    m.box((c.x + (x - c.x) * 0.5, c.y + (y - c.y) * 0.5, z + 0.075), (max(0.1, (Vector((x, y)) - c).length), 0.05, 0.04), "IW_Lamp_Housing", rot_z=rz)
+    m.box((x, y, z + 0.036), (0.34, 0.14, 0.046), "IW_Lamp_Housing", rot_z=rz, bottom=True)
+    side = Vector((-f.y, f.x))
+
+    def P(a, b):
+        return Vector((x + f.x * a + side.x * b, y + f.y * a + side.y * b, z + 0.009))
+    face_toward(m, [P(-0.14, -0.05), P(0.14, -0.05), P(0.14, 0.05), P(-0.14, 0.05)], "IW_Lamp_LED_Cool", (0, 0, -1), [(0, 0), (1, 0), (1, 1), (0, 1)])
+
+
 def build_lamps(W, m):
     """Street lamps from layout.lamps (W§8). Round 2: real arm-lamp heads (housing, recessed lens, bezel, slip fitter, pole clamps) and
     hexagonal lanterns with frame, roof and finial on a stepped post. Light positions are the layout's (the Unity builder places the
-    lights); the emissive material names IW_Lamp_LED_Cool / IW_Lamp_Lantern_Warm are unchanged."""
+    lights); the emissive material names IW_Lamp_LED_Cool / IW_Lamp_Lantern_Warm are unchanged. Graphics loop r1: small security lamps on
+    poles of the lanes and the post light of a scooter port."""
     poles = {p["id"]: p for p in W.L["poles"]}
     for lp in W.L["lamps"]:
         pos3 = Vector(wlib.lay2bl(lp["pos"]))
@@ -2806,6 +2850,11 @@ def build_lamps(W, m):
                   0.032, 8, "IW_Pole_Steel", cap0=False, cap1=False)
             q2 = base + dn * (rp + 0.03)
             m.tube([(q2.x, q2.y, zb + 0.02), (start.x + dn.x * 0.25, start.y + dn.y * 0.25, pos3.z + 0.95)], 0.012, 6, "IW_Pole_Steel")
+        elif lp["kind"] == "security":
+            pl = poles[lp["pole"]]
+            security_lamp(m, v2(pl["pos"]), pole_r(pl, pos3.z), pos3, f, "IW_Lamp_LED_Green" if lp.get("color") == "green" else "IW_Lamp_LED_Cool")
+        elif lp["kind"] == "port_post":
+            port_lamp(m, v2(lp["post_pos"]), pos3, f, lp.get("post_height", 3.25))
         elif lp["kind"] in ("lantern3", "urakoji_lantern", "plain_pole", "wall"):
             # castle-town lantern posts (W§3.6): dark-green post, 2-3 lanterns on curved arms, warm
             G = "IW_Lamp_Post_Green"

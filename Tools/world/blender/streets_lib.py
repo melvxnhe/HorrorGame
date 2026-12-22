@@ -124,6 +124,7 @@ reg("IW_Pole_Porcelain", (0.9, 0.9, 0.88), smooth=0.75)
 reg("IW_Lamp_Housing", (0.45, 0.46, 0.46), smooth=0.4, metal=0.4)
 # lamp heads glow in evening and night: the unity builder has the street lamps on at dusk 18:40 (IwWorldConfig.Evening.lampsOn = true)
 reg("IW_Lamp_LED_Cool", (0.85, 0.9, 1.0), smooth=0.6, emission=[0.88, 0.94, 1.0], night=False)
+reg("IW_Lamp_LED_Green", (0.8, 0.9, 0.82), smooth=0.6, emission=[0.52, 0.68, 0.52], night=False)        # LI-11: one tired, greenish security lamp
 reg("IW_Lamp_Post_Green", (0.1, 0.19, 0.15), smooth=0.35, metal=0.2)
 reg("IW_Lamp_Lantern_Warm", (1.0, 0.85, 0.6), smooth=0.5, emission=[1.0, 0.72, 0.42], night=False)
 # kit: generic
@@ -160,7 +161,7 @@ reg("IW_Sign_Store", W, tex("Sign_Store"), smooth=0.4, emission=[1.0, 1.0, 1.0],
     pv=(0.8, 0.85, 0.8))
 # kit: vending machines (W§5: lit inside)
 for nm, body in (("Red", (0.75, 0.12, 0.14)), ("BlueWhite", (0.16, 0.35, 0.7)), ("White", (0.88, 0.88, 0.86))):
-    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[1.0, 1.0, 1.0],
+    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[0.72, 0.78, 0.85],      # LI-5: was 1, 1, 1 = one white plate
         emissionTex=tex("Vend_" + nm, "Emission"), pv=(0.85, 0.85, 0.85))
     reg("IW_Vend_Body_" + nm, body, smooth=0.45)
 # U1 (RESEARCH 3.5): clear front panel over the recessed display, dark outlet flap, louvres, recycle bins

@@ -146,7 +146,7 @@ def build_shapes(L):
         S.disc(p["id"], "pole", p["pos"], 0.2)
     for lp in L["lamps"]:
         if lp.get("pole") is None:
-            S.disc(lp["id"], "lamp_post", (lp["pos"][0], lp["pos"][2]), 0.12)
+            S.disc(lp["id"], "lamp_post", tuple(lp.get("post_pos") or (lp["pos"][0], lp["pos"][2])), 0.12)
     return S
 
 
