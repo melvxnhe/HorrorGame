@@ -8,7 +8,7 @@
 //               stop chime (bus), each from a 3D source moved to the part.
 // The bus's own loops, brakes, kneel, doors and door chime are played by IwBusSystem on the bus (Iwatsuki side). One-shots on Foley > Props,
 // loops on Ambience > Positional, which the PreScare and Death snapshots silence (S§2.1, S§2.2; FR-49). Sources are made once in Awake, no
-// allocation per frame; loops start and stop over about 70 ms (Run). Levels are dB on the clips, first values from arithmetic (cabin bed
+// allocation per frame; loops start and stop over about 0.1 s (Run). Levels are dB on the clips, first values from arithmetic (cabin bed
 // about R_E - 4 LU like the car cabin, CR-8; door, relay and fan raised to be heard next to it, FR-47), calibrated by the transit render.
 using Iwatsuki;
 using UnityEngine;
@@ -93,8 +93,8 @@ namespace Game
             return s;
         }
 
-        /// <summary>One frame of a loop: its volume goes to vol at LoopFade per second, so it neither starts nor stops with a click; it starts
-        /// at 0 and stops only once it is silent (11-11). Nothing in a frame without time: under the pause menu a source says it does not play.
+        /// <summary>One frame of a loop: its volume glides to vol (Fade), so it neither starts nor stops with a click; it starts at 0 and stops
+        /// only once it is silent (11-11). Nothing in a frame without time: under the pause menu a source says it does not play.
         /// The one helper of all rides: car cabin, bike and scooter too (FR-121).</summary>
         public static void Run(AudioSource s, float vol, float pitch, float dt)
         {
@@ -105,11 +105,21 @@ namespace Game
                 if (!on) { s.volume = 0f; return; }
                 s.volume = 0f; s.time = Random.value * Mathf.Max(0f, s.clip.length - 0.1f); s.Play();
             }
-            s.volume = Mathf.MoveTowards(s.volume, on ? vol : 0f, LoopFade * dt);
+            s.volume = Fade(s.volume, on ? vol : 0f, dt);
             if (on) s.pitch = pitch;
             else if (s.volume <= 0f) s.Stop();
         }
-        public const float LoopFade = 14f;
+
+        /// <summary>The volume v one frame later on its way to vol. A share of the way, not a fixed step per second: the loops play at 0.09 to 0.5,
+        /// where such a step reached silence in a single frame (X-C1). So the fade is as long for a quiet loop as for a loud one, 80 to 110 ms,
+        /// and never a single frame (a slow one counts 50 ms). Below -54 dB on the way out it is 0.</summary>
+        public static float Fade(float v, float vol, float dt)
+        {
+            v = RideMath.Smooth(v, vol, LoopFade, Mathf.Min(dt, 0.05f));
+            return vol <= 0f && v < 0.002f ? 0f : v;
+        }
+        /// <summary>Time constant of the fade (s).</summary>
+        public const float LoopFade = 0.02f;
 
         /// <summary>The player sat down in taxi ride r (or the ride was re-pinned): the cabin beds follow it.</summary>
         public void BeginTaxi(IwRide r) { ride = r; lastInd = r != null && r.Rig != null ? r.Rig.indState : 0; }

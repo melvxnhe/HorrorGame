@@ -1646,11 +1646,25 @@ namespace Game.EditorTools
                 var au = go.AddComponent<TransitAudio>();
                 Check("sound: taxi door 0 dB, relay -8 dB, fan -14 dB (11-10, FR-47); one-shots on Props", au.doorCloseDb == 0f && au.indicatorDb == -8f && au.acDb == -14f && au.group == "Props", au.doorCloseDb + " / " + au.indicatorDb + " / " + au.acDb);
                 var s = go.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = true; s.clip = AudioClip.Create("TransitSoundTest", 48000, 1, 48000, false);
-                TransitAudio.Run(s, 0.5f, 1f, 0.01f); float v1 = s.volume; bool plays = s.isPlaying;
-                s.volume = 0.5f; TransitAudio.Run(s, 0f, 1f, 0.01f); float v2 = s.volume; bool fading = s.isPlaying;
-                for (int i = 0; i < 5; i++) TransitAudio.Run(s, 0f, 1f, 0.01f);
-                Check("sound: a loop starts from silence and is stopped only once it is silent, 14 per second (11-11)" + (plays ? "" : " (start only: no playback in this editor)"),
-                      Mathf.Abs(v1 - 0.14f) < 1e-3f && (!plays || (Mathf.Abs(v2 - 0.36f) < 1e-3f && fading)) && !s.isPlaying && s.volume == 0f, v1.ToString("0.00") + ", " + v2.ToString("0.00") + ", playing " + plays);
+                // X-C1: at the levels the rides really play (not at 1): no loop starts or stops in one frame, and none hangs on
+                var bike = go.AddComponent<BikeAudio>(); var share = go.AddComponent<ShareAudio>(); var car = go.AddComponent<CarCabinAudio>();
+                string cut = ""; int longest = 0;
+                foreach (float db in new[] { bike.tyreDb, bike.chainDb, bike.freewheelDb, bike.windDb, bike.squealDb, bike.rubDb, bike.flapDb, bike.rattleDb, share.motorDb, share.tyreDb, share.windDb, share.brakeDb,
+                                             car.engineDb, car.roadDb, car.radioDb, car.motorDb, au.idleDb, au.driveDb, au.engineDb, au.acDb })
+                    foreach (int fps in new[] { 10, 30, 60, 144 })
+                    {
+                        float full = BikeAudio.Db(db), dt = 1f / fps, up = TransitAudio.Fade(0f, full, dt), v = TransitAudio.Fade(full, 0f, dt);
+                        int n = 1; for (; v > 0f && n < 1000; n++) v = TransitAudio.Fade(v, 0f, dt);
+                        if (n < 2 || up <= 0f || up > full * 0.95f || (fps >= 30 && n * dt > 0.15f)) cut += " " + db + " dB at " + fps + " fps: " + n + " frames";
+                        if (fps == 60) longest = Mathf.Max(longest, n);
+                    }
+                Check("sound: every ride loop fades over more than one frame at its own level, within 0.15 s (11-11, X-C1)", cut == "" && longest > 3, cut == "" ? "up to " + longest + " frames at 60 fps" : cut);
+                float level = BikeAudio.Db(bike.chainDb);                                  // the quietest loop of the rides
+                TransitAudio.Run(s, level, 1f, 1f / 60f); float v1 = s.volume; bool plays = s.isPlaying;
+                s.volume = level; TransitAudio.Run(s, 0f, 1f, 1f / 60f); float v2 = s.volume; bool fading = s.isPlaying;
+                for (int i = 0; i < 8; i++) TransitAudio.Run(s, 0f, 1f, 1f / 60f);
+                Check("sound: a loop starts from silence and is stopped only once it is silent (11-11)" + (plays ? "" : " (start only: no playback in this editor)"),
+                      v1 > 0f && v1 < level * 0.95f && (!plays || (v2 > 0f && v2 < level && fading)) && !s.isPlaying && s.volume == 0f, v1.ToString("0.000") + ", " + v2.ToString("0.000") + ", playing " + plays);
                 UnityEngine.Object.DestroyImmediate(s.clip);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }

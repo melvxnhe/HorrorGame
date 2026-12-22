@@ -24,7 +24,7 @@ New DECISIONS rows: FR-120 (phone sounds), FR-121 (one loop fade), FR-122 (Emoji
 | RailSmoke: gate through the `Interactor`, step back, way up, board text (B) | was done | package A (`Gate`, `WalkUp`, `Boards`) | - |
 | RailSmoke: taxi to the station ends on the plaza (D) | done | `TaxiToStation`: call at the museum, ride, pay, get out, plaza, 2 minutes on the clock and heard | itself |
 | Phone sounds, 11-14 option (a) (K) | done | `PhoneAudio`, made at run time: up, down, a tap on every button outside the messenger (the texting window stays silent, S§6.1) | PhoneTests, 3 rows |
-| One loop fade instead of twins (C, D) | done | `TransitAudio.Run` for all five; `BikeAudio.Run` is gone. The bike's loops now glide in 70 ms instead of 20 | RideTests (play) |
+| One loop fade instead of twins (C, D) | done | `TransitAudio.Run` for all five; `BikeAudio.Run` is gone. Corrected in fix round 2 (X-C1): a glide of 20 ms time constant, about 0.1 s to silence at every level | RideTests (play) |
 | One speed formula, one "can one get on here" rule (J) | done | `MapLocation` uses `RailLayout.CruiseTop`; the plates use `IwBusTimetable.Boardable` | existing rows |
 | Honcho 3-chome names only buses one can get on (D, J) | was done | package J | - |
 | `restore_cafe_ids.py --check` in `verify_all.sh` (H) | done | exit code 2 = "not checked". Also fixed: a later scene without its bake file turned a lost link into "not checked" | tried on scratch scenes |
@@ -66,7 +66,7 @@ New DECISIONS rows: FR-120 (phone sounds), FR-121 (one loop fade), FR-122 (Emoji
 - **HANDOVER.md** (checks): "`verify_all.sh` also checks the bake links; 'NOT CHECKED' means that the LFS files are missing. `rail_smoke.sh` returns 3 when every check passed but the log has an exception."
 - **HANDOVER.md** (Phase C): "The phone's sounds are `PhoneAudio`, added by `PhoneController` at run time. A new button taps by itself; other presses call `phone.Tap()`; nothing in the messenger."
 - **HANDOVER.md** (audio): "Loops of a ride fade through `TransitAudio.Run`, the one helper for bike, scooter, car, taxi and bus."
-- **HUMAN_TODO.md** (question, 11-14): "Do you like the phone's handling sounds (up, down, tap)? To take them out: empty `PhoneController.Sound`." Listening: the phone, and the bike's loops with the slower fade.
-- **AUDIO_LOG.md**: "FR X, computed, no render: cafe_fridge -38.4 LUFS = R_E - 7.3, cafe_air -38.3 = R_E - 7.2; phone R_E + 2.0 to + 2.8. Bike and scooter loops: fade 70 ms instead of 20 ms."
+- **HUMAN_TODO.md** (question, 11-14): "Do you like the phone's handling sounds (up, down, tap)? To take them out: empty `PhoneController.Sound`." Listening: the phone, and the bike's loops as they start and stop.
+- **AUDIO_LOG.md**: "FR X, computed, no render: cafe_fridge -38.4 LUFS = R_E - 7.3, cafe_air -38.3 = R_E - 7.2; phone R_E + 2.0 to + 2.8. Loops of all rides: glide of 20 ms time constant (`TransitAudio.Fade`, FR-121)."
 - **LEDGER**: 11-14 done as option (a); the joins that 11-11, 02-15, 02-19 and 15-12 waited for are in; 04-17 captures and 05-6 step 2 open.
 - **CLAUDE.md, README, LOOK_LOG**: nothing.

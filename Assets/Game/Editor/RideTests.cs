@@ -680,7 +680,7 @@ namespace Game.EditorTools
 
         static int phase, lastFrame, steps, joltsUp, joltsDown; static float phaseT; static Vector3 from;
         static void OnJolted() { var p = GameRoot.I != null ? GameRoot.I.Player as GamePlayer : null; if (p != null && p.transform.position.z > -10f) joltsDown++; else joltsUp++; }
-        static AudioSource loop; static int loopFrame; static bool loopHeld;
+        static AudioSource loop; static int loopFrame; static float loopLevel; static bool loopHeld;
 
         public static void RunPlayBatch()
         {
@@ -837,14 +837,15 @@ namespace Game.EditorTools
                     PlayCheck("phone: pedalling puts it away", root.PhoneMode == PhoneState.Down, root.PhoneMode);
                     r.useScripted = false;
                     r.ForceDismount(null, true);
-                    // a loop told to stop fades first, then stops (11-11)
+                    // a loop told to stop fades first, then stops (11-11), at the level of a real one: the tyres (X-C1)
+                    var ba = bike.GetComponent<BikeAudio>(); loopLevel = BikeAudio.Db(ba != null ? ba.tyreDb : -18f);
                     loop = new GameObject("TestLoop").AddComponent<AudioSource>(); loop.loop = true;
                     loop.clip = AudioClip.Create("TestLoop", 48000, 1, 48000, false);
-                    for (int i = 0; i < 20; i++) TransitAudio.Run(loop, 0.5f, 1f, 0.02f);
+                    for (int i = 0; i < 20; i++) TransitAudio.Run(loop, loopLevel, 1f, 0.02f);
                     phase = 9; phaseT = 0f; loopFrame = 0; break;
                 case 9:
                     if (loopFrame == 0 && !loop.isPlaying) { Debug.Log("FTF-CHECK ride play loop fade: SKIP no audio device"); phase = 10; FinishPlay(); break; }
-                    if (loopFrame++ == 0) { PlayCheck("a loop starts and reaches its volume", Near(loop.volume, 0.5f, 0.01f), loop.volume.ToString("0.00")); TransitAudio.Run(loop, 0f, 1f, 0.016f); loopHeld = loop.isPlaying && loop.volume < 0.5f; break; }
+                    if (loopFrame++ == 0) { PlayCheck("a loop starts and reaches its volume", Near(loop.volume, loopLevel, 0.002f), loop.volume.ToString("0.000")); TransitAudio.Run(loop, 0f, 1f, 1f / 60f); loopHeld = loop.isPlaying && loop.volume > 0f && loop.volume < loopLevel; break; }
                     if (phaseT < 0.05f) break;
                     for (int i = 0; i < 10; i++) TransitAudio.Run(loop, 0f, 1f, 0.016f);
                     PlayCheck("a loop told to stop is still fading in that frame and stopped after 0.2 s", loopHeld && !loop.isPlaying, loopHeld + " / " + loop.isPlaying);
