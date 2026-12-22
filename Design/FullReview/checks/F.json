@@ -1,0 +1,37 @@
+{
+  "package": "F",
+  "verdict": "accept",
+  "findings": [],
+  "state": {
+    "14-1 / 02-1 / 11-1": "done: the page names all 7 CC BY recordings with author, title, link, licence version and 'edited', plus the OFL fonts and the CC0 sources; same data as CREDITS.md (check_credits.py on the merged tree: OK, 944 files, 7 CC BY works, 9 fonts); the author names in Japanese and Greek letters come from the Japanese fallback font and a row checks every character",
+    "02-3": "done",
+    "02-4": "done",
+    "02-5": "done",
+    "02-6": "done (menu side)",
+    "02-7": "done: applied 1 s after the last step or on leaving, asked once, reverts by itself; the file is written only once the mode is kept",
+    "02-8": "done: no microphone question, row or recording while MicInUse is false",
+    "02-9": "done (text only; the death effect itself is openly left to the story work, FR-67)",
+    "02-10": "done",
+    "02-11": "done",
+    "02-12": "done",
+    "02-13": "done in code: the maths is right, not seen on a real desktop",
+    "02-16": "done",
+    "02-18": "done",
+    "02-19": "done with package X's line in GameInput.LookDegrees",
+    "12-8": "done in code: Low / Medium / High switch and switch back in play, small-prop distances are joined (X). Whether a built player keeps the shader variant for baked lamp shadows on Low can only be seen in the player",
+    "01-11": "done: play that starts without window focus pauses after the load, a fade or a ride; not after Resume, not in tool runs",
+    "03-12": "done",
+    "03-15": "done (stress-test kind 'vanished')",
+    "13-6": "done (menu part)",
+    "pausing in every state": "traced by reading: phone, taxi list, paper, pockets, save picker, bike, scooter, car, taxi, bus, carriage and bench all stand still under the pause menu, and the key that resumes does nothing else; during a fade the pause waits",
+    "settings after a restart / broken file / no file": "traced by reading: a missing file gives the defaults and the first-start cards, a damaged one falls back to its .bak, then to the defaults"
+  },
+  "must_run_in_unity": [
+    "Game.EditorTools.GameAssembler.AssembleAllBatch (pause row 'Controls' and the two stick rows are built into the 9 scenes)",
+    "Game.EditorTools.MenuTests.RunBatch",
+    "Tools/game/ui_stress.sh <round>, then the same with -uiSource scene (expected: 0 'vanished')",
+    "built player: Low, Medium and High at the junction and in the night town; on Low fixed things must still cast lamp shadows",
+    "Windows PC: windowed at Native (title bar reachable), step through resolutions, wait 15 s for the revert, leave the page inside the first second",
+    "built player: first start without a settings file; alt-tab away during a loading card"
+  ]
+}

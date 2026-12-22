@@ -1,0 +1,5 @@
+[
+ {"set": "gfx", "name": "gr_lane_lot", "pos": [38.0, 1.56, 76.6], "yaw": 290, "pitch": 0},
+ {"set": "gfx", "name": "gr_plaza_trees", "pos": [359.8, 1.54, 14.2], "yaw": 45, "pitch": 9},
+ {"set": "gfx", "name": "gr_parked_cars", "pos": [326.2, 1.54, -37.2], "yaw": 312, "pitch": 9}
+]

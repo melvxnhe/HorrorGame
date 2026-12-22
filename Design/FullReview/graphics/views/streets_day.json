@@ -1,0 +1,46 @@
+[
+ {
+  "set": "gfx",
+  "name": "st_start",
+  "pos": [
+   0.0,
+   1.72,
+   -3.3
+  ],
+  "yaw": 290,
+  "pitch": 2
+ },
+ {
+  "set": "gfx",
+  "name": "st_junction",
+  "pos": [
+   -23.559,
+   1.59,
+   4.686
+  ],
+  "yaw": 281.2,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_scaffold_cafe",
+  "pos": [
+   -35.8,
+   1.57,
+   37.0
+  ],
+  "yaw": 62,
+  "pitch": -4
+ },
+ {
+  "set": "gfx",
+  "name": "st_lane_corner",
+  "pos": [
+   58.872,
+   1.56,
+   107.512
+  ],
+  "yaw": 140.4,
+  "pitch": 4
+ }
+]

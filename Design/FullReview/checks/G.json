@@ -1,0 +1,63 @@
+{
+ "package": "G",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "G-C1",
+   "severity": 4,
+   "title": "The real load across scenes has no automated check, and three FR rows would also pass on the old code",
+   "files": [
+    "Assets/Game/Editor/GameplayTests.cs (FrTown, about line 742-760; FrSaves, about line 1025-1031)"
+   ],
+   "scenario": "A later change breaks the load of an evening save made at 19:30 into the night scene (menu -> scene load -> SaveSystem.Load). The gameplay tests stay green.",
+   "evidence": "FrTown checks the key logic (AtClock, ReadInfo header) and one load in place at 18:00; no row loads a save whose clock names another scene. 'New Game starts in the town of its clock': SaveSystem.NewGame uses the same start clocks on fr/seam (23:30 / 10:00 / StartClock 17:58), so it guards the new limits, not a fix. 'previous autosave keeps its own picture and header' and 'a damaged newest autosave does not replace the one before': WriteAutosaveNow on fr/seam already copied the picture with slot = 1 and skipped an unreadable auto_0. These two are useful guards for the rewritten rotation, but no proof of 01-14; the play rows (steps, second one waits) are.",
+   "fix": "Optional: one play-mode row that writes a save at 19:30 in the evening scene, loads it through MenuController and checks scene key, player position and clock. Until then do it by hand (must_run_in_unity 3)."
+  },
+  {
+   "id": "G-C2",
+   "severity": 4,
+   "title": "An autosave of a newer game version is overwritten without a question",
+   "files": [
+    "Assets/Game/Runtime/Save/SaveSystem.cs (WriteAutoFiles, Usable, about line 450-468)",
+    "Design/FullReview/packages/G_result.md line 16"
+   ],
+   "scenario": "The player has autosaves of a newer build, starts this older build and plays until the first autosave.",
+   "evidence": "Usable() is false for saveVersion > CurrentVersion, so auto_0 is not kept as auto_1, and WriteFile replaces it. Only one .bak remains, until the next autosave. G_result says that damaged and newer files 'are asked about before they are overwritten'; that holds for the three manual slots only. The behaviour is the same on fr/seam, so it is not a regression.",
+   "fix": "Optional: move a newer auto_0 to a side name (auto_0.newer.json) once, or limit the sentence in G_result to the manual slots."
+  }
+ ],
+ "state": {
+  "01-2": "done",
+  "11-4": "done",
+  "01-3": "done",
+  "01-6": "done",
+  "01-7": "done",
+  "14-5": "done",
+  "05-9": "done",
+  "01-8": "done (option 1)",
+  "13-17": "done (option 1)",
+  "01-10": "done",
+  "01-12": "done for the manual slots (autosaves: G-C2)",
+  "01-14": "done in code; the hitch itself is not measured",
+  "01-15": "done",
+  "02-6": "done",
+  "13-11": "done",
+  "02-15": "done for walking, car seats and held ride look (BikeRider and CarRideDirector are on package X's list)",
+  "04-14": "done",
+  "13-2": "done in code; the load across scenes has not been run (G-C1)",
+  "13-6": "done",
+  "13-10": "done",
+  "13-15": "done",
+  "14-4": "done"
+ },
+ "must_run_in_unity": [
+  "1. GameplayTests.RunBatch and GameplayTests.RunPlayBatch on the merged tree",
+  "2. MenuTests, PhoneTests, RideTests, ShareTests, CarRideTests, TransitGameTests, RailTests, EdgeRideTests, UiStressTest on the merged tree",
+  "3. Load across scenes: save in the evening cafe at 19:30, load from the title and from the pause menu -> night cafe; the player stands free and can leave (key in locker 3, back door, side gate). The same from the wind lobby: the outer door opens",
+  "4. An old save (written before phase FR) loads: place, clock, pockets, no walk hint",
+  "5. Windows / D3D11: the autosave picture is upright; autosave hitch in the Profiler",
+  "6. Change between pad and keyboard with a prompt, the pockets and a paper open: every label follows",
+  "7. Sprint down both station stairs: no hopping, steps sound",
+  "8. By ear: a paper that is read and then kept plays pick_up twice (on opening and on keeping): intended?"
+ ]
+}

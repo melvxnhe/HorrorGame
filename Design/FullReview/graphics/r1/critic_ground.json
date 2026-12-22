@@ -1,0 +1,446 @@
+{
+ "order_note": "list order = gain per effort; the ids are only names",
+ "critic": "ground, plants, props, vehicles",
+ "round": 1,
+ "scores": [
+  {
+   "view": "evening/spawn_origin",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 4,
+   "composition": 6,
+   "believability": 5,
+   "note": "Red sky and wires carry it. Everything below 2 m (cars, shrubs, bollards) is one black shape; asphalt one flat tone from kerb to kerb."
+  },
+  {
+   "view": "evening/spawn_mound",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 5,
+   "note": "Best silhouette place of the town, but the crown is luma 6.9 with no lit rim and the pale glasshouse of the sky picture stands behind it."
+  },
+  {
+   "view": "evening/spawn_plaza",
+   "light": 3,
+   "materials": 3,
+   "form": 5,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Weakest spawn: crown luma 2.9 against sky 50, planter shrubs are black lumps, paving 13.6 without any pool under the lanterns."
+  },
+  {
+   "view": "evening/spawn_west",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 6,
+   "note": "Street depth works; parked cars float (no contact shadow), pavement edge is a ruler line."
+  },
+  {
+   "view": "evening/spawn_crossing",
+   "light": 6,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 6,
+   "note": "Crossing hardware reads well; ballast is a flat grey sheet about 5 cm high, verge nearly bare."
+  },
+  {
+   "view": "evening/walk_004",
+   "light": 4,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 4,
+   "note": "Mound foot: smooth brown dome (luma 8.7), single plants, hard line where slope meets yard."
+  },
+  {
+   "view": "evening/walk_005",
+   "light": 6,
+   "materials": 5,
+   "form": 6,
+   "density": 4,
+   "composition": 7,
+   "believability": 6,
+   "note": "Rail road: strong perspective, but the board fence is one black strip with a straight top and the verge weeds are separate tufts."
+  },
+  {
+   "view": "evening/walk_010",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 5,
+   "note": "57 % of the pixels are below 12 of 255; hedges, cars and gate plants merge into one black band."
+  },
+  {
+   "view": "evening/walk_011",
+   "light": 4,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "The only evening picture in which cars read, because a white lit wall stands behind them."
+  },
+  {
+   "view": "evening/walk2_000",
+   "light": 7,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 8,
+   "believability": 6,
+   "note": "Best picture of the set: bicycles as silhouettes in front of the lit shop window. This is the proof that backlight plus soft filter works."
+  },
+  {
+   "view": "evening/walk2_005",
+   "light": 3,
+   "materials": 3,
+   "form": 6,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Plaza trees and benches are cut-outs without volume; ground is half the picture and empty."
+  },
+  {
+   "view": "evening/walk2_006",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Large paving plane without drain, stain, leaf or sheen."
+  },
+  {
+   "view": "evening/walk2_007",
+   "light": 3,
+   "materials": 3,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 5,
+   "note": "Bollards and planters completely black next to a lantern: probes, not lamps, are at fault."
+  },
+  {
+   "view": "evening/train_side",
+   "light": 3,
+   "materials": 2,
+   "form": 4,
+   "density": 3,
+   "composition": 4,
+   "believability": 4,
+   "note": "Train side has no reflection and dead black glass; ballast and sleepers without shadow gap."
+  },
+  {
+   "view": "evening/train_arms",
+   "light": 6,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 6,
+   "note": "Crossing arms and wires against the sky: strong. Vegetation next to it adds nothing yet."
+  },
+  {
+   "view": "evening/bike_side",
+   "light": 1,
+   "materials": 3,
+   "form": 7,
+   "density": 6,
+   "composition": 3,
+   "believability": 3,
+   "note": "Good bicycle model that nobody can see: 94 % of the pixels below 12."
+  },
+  {
+   "view": "evening/sc_port_a",
+   "light": 2,
+   "materials": 3,
+   "form": 6,
+   "density": 5,
+   "composition": 4,
+   "believability": 4,
+   "note": "Parked cars around the port at luma 6.3; no light touches paint or glass."
+  },
+  {
+   "view": "evening/sc_port_b",
+   "light": 2,
+   "materials": 3,
+   "form": 6,
+   "density": 5,
+   "composition": 4,
+   "believability": 4,
+   "note": "Parked cars at luma 3.1: black blocks with a white number plate."
+  },
+  {
+   "view": "evening/sc_port_c",
+   "light": 2,
+   "materials": 3,
+   "form": 5,
+   "density": 5,
+   "composition": 2,
+   "believability": 3,
+   "note": "The camera stands inside a parked kei car (steering wheel and headrests in the picture). Move the view position."
+  },
+  {
+   "view": "night/spawn_plaza",
+   "light": 2,
+   "materials": 3,
+   "form": 5,
+   "density": 4,
+   "composition": 4,
+   "believability": 4,
+   "note": "Paving 5.3; lanterns glow but light nothing around them."
+  },
+  {
+   "view": "night/spawn_mound",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 6,
+   "note": "Works as a silhouette, but the mountains of the night sky picture stand on a flat Saitama horizon."
+  },
+  {
+   "view": "day/walk_016",
+   "light": 6,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 4,
+   "note": "Day shows the build: material changes per triangle, no roots, stones, litter drifts or ferns."
+  },
+  {
+   "view": "day/spawn_plaza",
+   "light": 6,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "Planter shrubs and the inside of the crape myrtle stay black in full daylight (zero probes, dark crown core)."
+  },
+  {
+   "view": "day/bike_left",
+   "light": 6,
+   "materials": 5,
+   "form": 7,
+   "density": 7,
+   "composition": 6,
+   "believability": 7,
+   "note": "Strongest plants of the project: flower bed, crape myrtle bloom and weeds next to the bicycle."
+  },
+  {
+   "view": "day/sc_port_b",
+   "light": 6,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 6,
+   "note": "Asphalt normal map too strong (worm pattern), crack lines look like lying cables."
+  }
+ ],
+ "changes": [
+  {
+   "id": "GR-1",
+   "title": "Take the light probes out of the solid objects",
+   "where": "Assets/Iwatsuki/Editor/IwWorldBuilder.Lighting.cs BuildProbes; IwWorldConfig.ProbeHeights; bake check",
+   "what": "Today one probe sits at every prop centre (+0.5 and +2.0 m) and every plant centre (0.5 m and height + 0.5): 1161 of 6247 evening probes and 1215 night probes lie inside something and are exactly 0. Replace them: (a) props: ring of 4 probes at footprint half size + 0.35 m, heights 0.1 / 0.9 / 2.2 m, sizes from Prop_Colliders.json; (b) trees and shrubs: ring of 4 at 1.0 m from the trunk (0.1 and 1.5 m), ring of 4 at 1.05 x crown radius at 0.35 and 0.75 of the height, one probe 0.5 m above the crown; (c) road probes also at y = 0.1 (today the hull ends at 0.5 m, so everything whose centre is lower takes the nearest hull face, which is a zero probe); (d) dedup cell 0.5 m for ring probes, 2 m for the rest; (e) reject a probe when Physics.CheckSphere(r 0.05) hits or when an upward ray meets a back face first; (f) bake check: FAIL when a probe within 12 m of a lane has a DC below 5 % of the median of its 6 neighbours; (g) big kits (shelters, vending rows) get probeAnchor 0.5 m in front of the street side.",
+   "why": "spawn_plaza, walk2_005, walk2_007, walk_010, sc_port_b evening; planters also in day spawn_plaza. Measured on the baked probes (gamma, side light, before -> after, estimate): kei car 0.056 -> 0.082, minivan 0.062 -> 0.091, mailbox 0.023 -> 0.071, hedge 0.030 -> 0.071, shrub x1.9, pine x1.5, street tree x1.2; bollards, planters, bins, flower beds leave zero.",
+   "gain": 5,
+   "cost": "No triangles, no draw calls. About 6,000 -> 12,000-15,000 probes, 1-2 MB per scene. One full re-bake of the three scenes.",
+   "risk": "Walk means rise a little: hold 23.5 / 12.5 with the indirect or lamp scale, never with the filter gain. Tetrahedra get smaller: check for light popping on moving cars.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-2",
+   "title": "Sky without a glasshouse and without mountains (belongs to the light critic, decides every tree silhouette)",
+   "where": "IwWorldConfig.SkyHdrDusk / SkyHdrNight; Assets/Iwatsuki/Art/Skies/; CREDITS.md",
+   "what": "glasshouse_sunset_2k.hdr contains the glasshouse, a canyon rim and boulders; rogland_clear_night_2k.hdr contains desert hills (both opened and checked). Exchange for CC0 pure skies of Poly Haven: dusk qwantani_dusk_2_puresky or belfast_sunset_puresky, night qwantani_night_puresky or kloppenheim_07_puresky (overcast, artificial light). Fit exposure and tint to the old mean and hue of the upper hemisphere (+-3 %), sun glow at azimuth 285. Cheaper way without a new asset: replace every row below +6 degrees elevation by the row at +6 degrees with a 4 degree blend.",
+   "why": "Evening spawn_mound, walk_004 to walk_007, walk2_000 to walk2_004, walk2_008, train_cross_south, busstop_museum_1; night spawn_origin.",
+   "gain": 5,
+   "cost": "Zero in the frame; same texture size. Sky is part of the bake: do it in the same bake as GR-1.",
+   "risk": "Sky colour shifts the walk mean; fit before the bake. Look Lab scenes keep their own sky.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-3",
+   "title": "Contact shadows under vehicles, bicycles, scooters, trunks and planters",
+   "where": "Prop_KeiCar*, Prop_Minivan*, Prop_Bicycle*, Prop_Scooter, traffic / taxi / bus / ride car prefabs, Tree_* kits; streets_kit.contact_shadow, material IW_Contact_Shadow",
+   "what": "The helper exists and fill props use it; no vehicle, bicycle or tree does. Cars: one soft quad, body outline + 0.25 m (kei 3.9 x 1.95 m, minivan 5.0 x 2.2 m), centre alpha 0.75 falling to 0 over the outer 0.3 m, plus four darker tyre spots 0.35 x 0.25 m, alpha 0.9, in the same texture (256 px, one atlas for car / bus / bicycle / round trunk). Bicycles: strip 1.7 x 0.35 m, alpha 0.45. Trunks: disc radius 2.2 x trunk radius, alpha 0.6, with an irregular edge. 8 mm above the ground. On moving vehicles as child of the rig root (not of the pitching body). Fade the material colour to alpha 0 from 45 to 60 m.",
+   "why": "All parked cars float: spawn_west, walk_010, sc_port_a, sc_port_b, day sc_port_b; bikes in day bike_left.",
+   "gain": 4,
+   "cost": "2-12 triangles each; one shared material, instanced: +1 to 3 batches per view; 256 px atlas = 0.09 MB.",
+   "risk": "Z-fighting on sloping kerbs: keep offset -1,-1 in the material. Do not put it over water covers.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-4",
+   "title": "Own foliage shader IwFoliage: light through the leaves, both sides from one card, wind",
+   "where": "new Assets/Iwatsuki/Shaders/IwFoliage.shader; IwMaterialBuilder (new registry field \"shader\": \"foliage\"); all leaf, grass, hedge and vine materials; card(double=True) in nature_lib.py",
+   "what": "Built-in Forward surface shader with addshadow: Cull Off + VFACE normal flip, clip with AlphaToMask On (MSAA 2x is there) and alpha sharpened by fwidth; wrap diffuse 0.4; transmission = saturate(dot(-L, N + 0.3 V))^2 x thickness 0.7 x colour (0.35, 0.42, 0.08) x light, for the sun, Mixed lamps and ShadeSH9(-N) (so the baked lamps shine through as well); vertex colour R = ambient occlusion (0.35 in the core, 1 at the rim), G = wind weight. Wind: 2 cm leaf flutter at 2.1 Hz, 4 cm branch sway at 0.35 Hz, phase from world xz, the same offset in the shadow pass, frozen in captures. Smoothness 0.25. Kits export the vertex colours (Blender FBX export already writes them). Emit cards once instead of twice.",
+   "why": "Plaza crown luma 2.9 in front of sky 50 (evening spawn_plaza), willow, hedges at the lit gates of walk_010, planter next to a lantern in walk2_007. Estimate: rim facing the glow about luma 12-18, core stays 3-6.",
+   "gain": 5,
+   "cost": "Leaf-card triangles halved (mound trees: 74 k of the 159 k are leaf cards, every card exists twice 1 mm apart, so about 159 k -> 120 k); draw calls equal; pixel cost about +15 % on leaf pixels; no new textures.",
+   "risk": "Leaves must stay darker than the sky or the silhouette is lost: cap transmission at 0.4 x sky luma. Wind only when ContributeGI objects are not lightmapped (GR-5).",
+   "effort": "M"
+  },
+  {
+   "id": "GR-7",
+   "title": "Car paint and glass that mirror the sky by themselves",
+   "where": "new IwCarPaint.shader and IwCarGlass.shader; IW_Car_Body*, IW_Car_Glass*, taxi, bus, ride car, train window and curve mirror materials (registry field \"shader\")",
+   "what": "Reflections are globally 0 in evening and night (FR-86) and no probe exists, so paint, glass and chrome cannot react. Read a 128 px prefiltered cubemap of the scene's own sky (dusk / night, one property set by the scene builder) inside the shader: paint = diffuse x 0.9 + sky x fresnel (0.04 -> 0.6, power 5), glass = 0.08 -> 0.8, sky lobe above the horizon only, below it the ambient ground colour, so cars do not glow from underneath. Multiply by saturate(6 x SH luma) so a car in a black yard does not mirror the sky. Add a fixed broad streak from the nearest baked lamp: dominant SH direction as a specular direction, power 40, strength 0.5. Dirt: vertex colour or height ramp, the lowest 0.35 m of the body 30 % darker and smoothness 0.25.",
+   "why": "evening walk_010, sc_port_a (6.3), sc_port_b (3.1), train_side: windows dead black, bodies without an edge. With a red dusk sky roof, bonnet and rear window become the strongest colour accents near the ground.",
+   "gain": 5,
+   "cost": "One cubemap 128 px BC6H with mips = 0.13 MB per scene; draw calls and triangles equal; about +10 instructions.",
+   "risk": "Must not lift the wet-look FR-86 removed: only vehicle materials get the shader. The bloom threshold 1.0 must not be reached by reflected sky.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-6",
+   "title": "Real shrubs in the 22 planters",
+   "where": "streets_kit.py planter(); Prop_Planter",
+   "what": "Exchange the three smooth lumps for the leaf clumps of tree_shrub: two dwarf azalea mounds 0.45 m high (120 cards each, single-sided), a few long shoots 0.15 m above, one gap with soil and dry leaves, 2-3 weeds at the rim. Trough: chipped corner variant, dark water line 6 cm above the ground, contact shadow of GR-3.",
+   "why": "Black lumps in spawn_plaza (even by day), walk2_005, walk2_007.",
+   "gain": 3,
+   "cost": "About +350 triangles per planter, 22 planters; same atlas, no new material.",
+   "risk": "None known.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-13",
+   "title": "Vending machines light their surroundings",
+   "where": "Prop_VendingMachine x8; IwWorldBuilder.Lighting.cs; IW_Vend_Front_*",
+   "what": "Per machine one Baked rectangle light 0.85 x 0.9 m, 5 cm in front of the glass at 1.25 m height, colour (0.86, 0.93, 1.0), intensity so that the ground 0.8 m in front reaches about 1.6 x the street luma and the wall beside it shows a falling edge. Product rows: brightest in the upper third, one tube 25 % darker on one machine (static). Side faces get a grime ramp and the contact shadow of GR-3. The existing emission stays.",
+   "why": "The machines glow in walk pictures but stand on black ground; new view gr_vending in evening and night.",
+   "gain": 3,
+   "cost": "Bake only (8 lights), no run-time cost.",
+   "risk": "Three machines side by side: divide the intensity by three. True blacks around it must stay.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-14",
+   "title": "Driving cars at dusk: judge and tune lamps in play mode",
+   "where": "IwTrafficSystem, IwVehicleRig, TL_HeadBeam, RoadGlow; IwWorldCapture",
+   "what": "By the code every driver has the lamps on from 18:20-18:38, so at 18:40 beam and road glow run within 90 m; the fixed pictures show no driving car, so this is unseen. Add a play-mode picture of one oncoming and one leaving car at 15 m on R122. Then: road glow as two overlapping ellipses 3 x 9 m with a soft cut-off, a red glow 1.5 x 2 m behind the tail lamps, lamp emission above 1.0 so the bloom takes it. No Light component.",
+   "why": "No picture exists; the red trail of tail lamps through the one-sided smear is the most typical effect this filter can give.",
+   "gain": 3,
+   "cost": "+2 triangles pairs per near car, additive, existing batch.",
+   "risk": "Additive glow over bright markings can clip: cap at 0.35.",
+   "effort": "S"
+  },
+  {
+   "id": "GR-5",
+   "title": "Crowns with depth, sky holes and a loose rim",
+   "where": "nature_lib.py tree_broadleaf / leaf_clump, nature_fill.py street_tree, nature_mound.py build_mound_trees; IwImportRules.cs; IW_Tree_FoliageCore",
+   "what": "(a) Import: mipMapsPreserveCoverage on (cutoff 0.5) and alphaIsTransparency on for all five leaf atlases, both are off now, crowns thin out and fringe dark with distance. (b) Core: scale the dark octa to 0.75, colour x1.8 (effective luma about 0.12 -> 0.22), 25 % of the clumps without core, so sky shows through in 8-12 % of the crown area. (c) Rim: 40-70 twig cards of 0.35-0.6 m per tree that stand 0.2-0.5 m outside the crown ball, plus 6-10 bare twigs of 1-2 cm. Fine leaves are eaten by the smear; holes of 15 cm and more and single twigs survive. (d) Nature_MoundTrees and Nature_Weeds on light probes (LightProbeProxyVolume per 30 m cell, 8 x 4 x 8) instead of 1.5 texel/m lightmaps, which give leaf cards single random texels.",
+   "why": "spawn_mound, train_cross_north and walk_011 (the best silhouettes), spawn_plaza (the worst).",
+   "gain": 4,
+   "cost": "+2 to 3 k triangles per hero tree (14 street + 6 crape myrtle + willow), paid by the single-sided cards of GR-4; lightmap area falls by about the mound trees and 687 weeds.",
+   "risk": "A proxy volume breaks instancing of that renderer: only for the big trees. Judge sky holes at 540 lines through the filter.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-8",
+   "title": "Railway verge as a wall of summer weeds and a broken fence line",
+   "where": "streets_world.py build_railway and IW_Fence_Board; nature_ground.py build_weeds (group railway); nature_fill tall_weeds",
+   "what": "Between fence and road edge a continuous belt 0.5-0.9 m deep: 60 % foxtail / crabgrass skirt 0.2-0.4 m, clumps of horseweed and (not yet flowering) goldenrod 1.2-1.7 m every 2-5 m, two or three susuki tufts 1.5 m, kudzu that climbs over the fence for 3-6 m in four places and hangs down on the road side. Fence: 5 % of the boards 3-10 cm higher or lower, 2 % leaning 2-4 degrees, three gaps with one missing board, posts not in line by 2 cm. Raise the ballast shoulder from 5 cm to 25 cm with a sloping edge, brown rust tone within 0.6 m of the rails. No plant over the clearance or over the lane.",
+   "why": "walk_005, walk_006, train_cross_south and _north evening; new view gr_rail_verge. The tall stalks stand in front of lit windows and the red sky, so they survive the filter.",
+   "gain": 4,
+   "cost": "About 25-35 k triangles over 250 m in 30 m cells, 4-6 k in view; +4 to 6 batches; existing WeedAtlas plus one 1024 px kudzu / goldenrod atlas (1.3 MB).",
+   "risk": "Train and crossing sight lines, lanes and colliders stay: belt max 0.9 m deep, no collider.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-9",
+   "title": "Break the straight borders between road, pavement, yard and soil",
+   "where": "nature_ground.py (lots), streets_world.py (kerbs, gutters); new decal atlas Ground_EdgeAtlas",
+   "what": "Along every border of a soil, grass, gravel or yard lot with asphalt or concrete: (a) alpha-tested spill decals 0.6-1.2 m long, 0.15-0.6 m deep, 5 shapes (gravel, soil fan, moss lip, dry leaves, grass runners), covering 60 % of the length, 4 mm above the ground; (b) weed skirt cards 6-15 cm in 40 % of the joint at wall feet and kerbs; (c) leaf drift in the gutter in front of trees and at grates; (d) remove the brown speckle band at the building feet and replace it by a 10-25 cm dark splash and moss gradient with vertex alpha.",
+   "why": "Day walk_008, walk_010, walk_016, spawn_west: ruler lines everywhere. In the evening the lit border strip is the brightest part of the ground.",
+   "gain": 4,
+   "cost": "8-12 k triangles for the whole town, about 1.5 k in view; one material = +2 to 4 batches; 1024 px atlas 1.3 MB.",
+   "risk": "Overdraw is small with cutout; do not cover road markings or tactile paving.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-10",
+   "title": "Ground shader with large-scale variation and real blends",
+   "where": "new IwGround.shader; IW_Asphalt*, IW_Lot_*, IW_Nature_Soil / LeafLitter / MossGround / Gravel / Yard; nature_mound.ground_material",
+   "what": "World-space macro map (one 512 px single-channel tileable noise, sampled at 14 m and 3.1 m), albedo x (0.82-1.18), smoothness +-0.12: today the large-scale contrast of the ground textures is only 0.6-2.3 %. Vertex colour RGBA blends litter / soil / moss / gravel with a height blend (contrast 0.2) instead of one material per triangle. Give soil, litter, moss, gravel and yard a normal map (only grass has one), BumpScale field in the registry; asphalt BumpScale 0.45, tyre lanes 6 % darker and smoother along the lane axis, patches of 1.5-4 m with a 2 cm dark joint. Mean albedo stays within +-2 %.",
+   "why": "All pictures with the ground in the lower half: spawn_origin, spawn_plaza, walk2_006; worm pattern in day sc_port_b.",
+   "gain": 4,
+   "cost": "Same triangles and batches (fewer on the mound: 4 materials -> 1); 0.17 MB + five normal maps 1024 px BC5 = 6.7 MB.",
+   "risk": "Pattern must stay below the size the player reads as a stain in walking; keep lightmap UVs untouched.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-11",
+   "title": "Plaza floor that carries the lantern light",
+   "where": "lot_plaza_p8, IW_Lot_PlazaStone, build_lots; lanterns L04-L06, R04-R06; tree grates",
+   "what": "Paving in 4 slab tones (+-9 %) with a darker 0.4 m band every 5.4 m and a slot drain across the plaza; smoothness 0.35 worn to 0.55 along the walking lines, so the one Mixed lantern at its west edge (R04) draws a long warm sheen (the other lanterns are baked and give no highlight); polygon split at 2 m so vertex dirt works. Dark drip rings below the trees, pink crape-myrtle petals in a 2 m radius (cutout decal, 20 % density), dry zelkova leaves in the drain, weeds in 10 % of the joints near the edge, two cigarette-bin / gum stain groups at the benches. Raise the baked range or intensity of the plaza lanterns only until each has a visible pool of 3 m radius at x2 the ground luma.",
+   "why": "spawn_plaza, walk2_005, walk2_006 evening, night spawn_plaza: half of the picture is an empty plane at luma 13.6 / 5.3.",
+   "gain": 4,
+   "cost": "About 3 k triangles, +2 batches, one 512 px decal; re-bake with GR-1.",
+   "risk": "Lantern change touches the walk mean of walk_route_2: re-tune.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-12",
+   "title": "Mound slope and shrine path worth walking to",
+   "where": "nature_mound.py _terrain_mesh, ground_material, build_mound_trees, steps, torii",
+   "what": "Slope: terrain grid 0.5 m near the paths with +-12 cm noise and hollows, 10-14 exposed root systems (3-5 swept tubes, 4-10 cm thick) below the big trunks, 40 half-sunk stones 0.1-0.4 m, litter drifts 3-6 cm thick uphill of roots. Understorey in groups instead of a jitter grid: sasa belts 0.6 m, aoki and yatsude at 1.2 m, fern groups in the shade, ivy on the wall top hanging 0.3-0.8 m down the retaining wall, 3-4 windmill palms 3-5 m at the rim as foreign silhouettes. Foot of the slope: 0.4 m litter and gravel fan instead of the hard line. Path: remove every leaf card within 1.6 m of the line stairs foot -> shrine up to 2.6 m height (in the rough view test they hide the red gate almost completely from the steps), stair noses worn 1-2 cm, moss in the corners, two leaning posts with a rope as handrail.",
+   "why": "Day walk_016, evening walk_004; new views gr_shrine_steps, gr_shrine_gate, gr_mound_foot.",
+   "gain": 4,
+   "cost": "+18 to 25 k triangles, but about -37 k from GR-4 in the same cells; same atlases + CC0 scans reduced to 200-600 triangles (Poly Haven root_cluster_01/02, rock_moss_set_01, fern_02, shrub_01-04).",
+   "risk": "Collision: roots and stones without colliders, terrain change on the path under 3 cm. Real plants of the town, no story objects.",
+   "effort": "M"
+  },
+  {
+   "id": "GR-15",
+   "title": "Hedges, junipers and yard edges that grow over the line",
+   "where": "nature_lib.py hedge, tree_juniper; 12 hedges, 5 junipers, vine_wall, green_curtain; yard lots with weeds",
+   "what": "Hedge: top line +-6 cm with shoots of 8-20 cm, faces pushed out 5-12 cm over the wall, one thin place per hedge where bare twigs and light from behind show, brown patch 0.3 m, cut leaves at the foot. Continuous rows (segment overlap 0.15 m) instead of single blocks. Junipers: five different heights and widths (+-20 %), one leaning, open foot with visible stem. Weed lots: grass of three heights with a trodden diagonal path 0.5 m wide.",
+   "why": "walk_010, spawn_origin; new views gr_junipers, gr_lane_lot.",
+   "gain": 3,
+   "cost": "+200 to 400 triangles per piece, no new material.",
+   "risk": "Overhang below 12 cm so the lane width and collision stay.",
+   "effort": "M"
+  }
+ ],
+ "proposals_for_owner": [
+  {
+   "title": "One small lamp at the shrine",
+   "what": "A single warm lamp behind the lattice of the small shrine or at the stair foot would give the darkest walk of the town a goal. It is a new lamp that the map does not have, so Melvin decides."
+  },
+  {
+   "title": "Realtime reflection of the lanterns on the plaza",
+   "what": "One 64 px box reflection probe for the plaza would beat the sheen trick of GR-11, but it breaks the decision that reflections are off outdoors in evening and night (FR-86)."
+  }
+ ],
+ "basis": {
+  "measured": "pixel lumas from the base pictures (960x540, 0-255); probe values from copies of LightingData.asset (6247 probes per scene); both sky HDRs opened; view positions tested with a rough Blender render of the exported FBX files",
+  "estimates": "all before -> after values, triangle and memory costs of new parts",
+  "not_checked": "driving traffic in the evening picture; new views in Unity"
+ },
+ "plant_reference": "Saitama City names dogwood as its most common street tree, zelkova as the city tree, ginkgo and camphor as further main species; railway weeds: susuki and goldenrod near 2 m, kudzu, horseweed",
+ "sources": [
+  "https://www.city.saitama.lg.jp/001/010/018/007/002/p010863_d/fil/kihonhoushin_gairoju.pdf",
+  "https://www.bepal.net/archives/601271",
+  "https://api.polyhaven.com/assets?type=hdris",
+  "https://api.polyhaven.com/assets?type=models"
+ ]
+}

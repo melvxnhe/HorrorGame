@@ -1,0 +1,57 @@
+{
+ "package": "K",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "K-C1",
+   "severity": 3,
+   "title": "The level table leaves out the loudest station sounds and does not report a clip without a row",
+   "files": [
+    "Tools/audio_levels.json",
+    "Tools/audio_levels.py",
+    "Assets/Game/Runtime/Rail/PlatformTrain.cs:207, 222, 371"
+   ],
+   "scenario": "Player stands within 5 m of the train or of a platform speaker: brakes, approach chime and departure melody are 2 to 3 LU louder than any station sound the table allows. A new loud clip would pass verify_all.sh unseen.",
+   "evidence": "Measured with the table's own meter (loudest 400 ms) and the volumes in the code, min distance 5 m, DefaultGain 1: brake_squeal -10.9 LUFS x 0.6 = -15.4 = R_E +15.7; approach_chime -14.3 x 0.8 = -16.2 = R_E +14.9; depart_melody -14.6 x 0.8 = -16.5 = R_E +14.6. The table's limit for the neighbours (gates, train doors, door chime) is +13. None of the three ids is in audio_levels.json, and neither are announce_chime, joint_clack, the room tones or the horns; the script prints ALL PASS. The file calls itself 'one level table and mix check for the whole game'. None is near the big sting (-8 LUFS).",
+   "fix": "Add rows for these sounds. Lower the three volumes by 2 to 3 dB or give them their own range with a reason. Let the script list every clip under Assets/ that no row names, with a short exception list."
+  },
+  {
+   "id": "K-C2",
+   "severity": 3,
+   "title": "check_credits.py lets some new files pass without a row",
+   "files": [
+    "Tools/check_credits.py",
+    "CREDITS.md"
+   ],
+   "scenario": "Someone adds a downloaded sound as bell.wav, or a texture in a new folder under Assets/Iwatsuki/Art/Textures/, and forgets the credits row. verify_all.sh stays green.",
+   "evidence": "File lists with one invented file each: Assets/Game/Audio/New/bell.wav and .../train.wav pass, because any word of any table row counts as a clip name; Assets/Iwatsuki/Art/Textures/Foo/Foo.png passes, because one row holds the bare pattern `Assets/Iwatsuki/Art/Textures/`. The docstring promises that 'a new clip without a row fails even in a folder that has one'. Other invented files (chain.wav, thunder_01.wav, Town_New.wav, phone, UI and Resources pictures, a video) are reported, and the selftest reports 8 of 8 broken versions. Today nothing is missing: 944 files, all covered.",
+   "fix": "Count a clip name only in a row that also names the clip's folder, and only as a whole name in backticks or in the row's clip list. Replace the bare Textures/ pattern by name patterns. Add both cases to the selftest."
+  }
+ ],
+ "state": {
+  "14-1": "done (credits.txt names all 7 CC BY recordings with title, author, source, licence version and 'edited'; same as 11-1)",
+  "11-1": "done (see 14-1)",
+  "14-13": "done (same as 11-9; gap for future files in K-C2)",
+  "11-9": "done (see 14-13)",
+  "11-8": "done (57 clips of the four folders match the import rule; 188 sounds, 0 with preload off)",
+  "11-17": "partly: table, crossing mix and scene check work (62 lines pass, selftest 3 of 3), but the loudest station sounds have no row (K-C1)",
+  "11-4": "done (clips)",
+  "11-5": "done (clips)",
+  "11-14": "done (clips)",
+  "11-16": "done (clips)"
+ },
+ "checked": [
+  "Licences against the web source, all match: 5 iNaturalist sounds, 2 Wikimedia cicadas, Musi.ogg, 21 Freesound sounds, 13 ambientCG and 15 Poly Haven assets, the fonts (OFL 1.1)",
+  "Not verified: Unity package licences, ElevenLabs terms, NAVITIME and city facts, the JCGT paper",
+  "18 new clips: generated again byte-identical; true peak -3.4 to -14.4 dBTP, no DC, silent ends, no click at the loop points, one-shots R_E +5.0 to +7.8, phone +2.0 to +2.8; spectra and envelopes fit. Nobody has listened to them",
+  "credits.txt: every character is in Inter or in the Japanese font that GameFonts.cs adds as fallback"
+ ],
+ "must_run_in_unity": [
+  "1. Tools/verify_all.sh complete, after the scene builds",
+  "2. By ear: every door, drawer, switch, pick-up, phone sound, the café room and the night crickets (18 new clips)",
+  "3. By ear on the platform: brakes, approach chime and departure melody next to the gate and door sounds (K-C1)",
+  "4. Player render at the level crossing with a train passing: true peak and loudest moment",
+  "5. Extras > Credits scrolls to the end and shows all letters (Σ, 渡辺仁, é, ©)",
+  "6. Build output has Licences/ next to the game with CREDITS.md and the seven OFL texts"
+ ]
+}
