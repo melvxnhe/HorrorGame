@@ -93,6 +93,9 @@ namespace Game.EditorTools
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
             public const float StairLightIntensity = 0.9f, StairLightRange = 5.0f;
             public const float MixedIntensity = 1.0f, MixedRange = 4.6f;              // CLAUDE.md mixed point lamps 3.2-4.6 m
+            public const float GateSpotIntensity = 0.8f;                             // Mixed spots over the gates (IN-1, LI-9)
+            public const float VendingGlow = 0.95f, PosterGlow = 0.35f, ScreenGlow = 0.5f, ShopGlow = 0.45f;   // Baked rectangles in front of what glows
+            public const float FloorLightmapScale = 2f;                               // hall floors: pools of light, shade at the gates
             public const float PlazaLampIntensity = 1.2f, PlazaLampRange = 12f, PlazaLampAngle = 120f;
             public const float SmallLightIntensity = 0.6f;
             public const int MaxMixedOverlap = 4;                                     // §10.3 step 6 (shadowmask channels)
@@ -100,7 +103,7 @@ namespace Game.EditorTools
             // against x1.3, so the same light would make the platforms brighter at night than at dusk. 1 = as in the evening.
             public const float NightLight = 1.3f / 2.0f;
             public const float ReflectionIntensity = 1.0f;
-            public const int ReflectionResolution = 128;
+            public const int ReflectionResolution = 128, HallReflection = 256;         // halls: the ceiling lights lie in the polished floor
             // lightmap safety: scaleInLightmap is clamped so a renderer fits one 512 page at this assumed resolution
             public const float AssumedTexelsPerUnit = 5f;
             public const float LightmapTexelBudget = 512f * 0.85f / 1.4f;
@@ -168,6 +171,7 @@ namespace Game.EditorTools
             BuildMachines(geo);
             BuildConcourseBoards(geo);
             BuildStairs(geo, cols);
+            BuildFurniture(geo, cols);           // StationBuilder.Furniture.cs
             BuildPlaza(geo, cols);               // StationBuilder.Plaza.cs
             BuildSurroundings(geo, cols);
             BuildAnchors(cols);                  // StationBuilder.Lights.cs

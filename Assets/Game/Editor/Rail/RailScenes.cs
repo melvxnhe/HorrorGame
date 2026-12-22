@@ -63,6 +63,9 @@ namespace Game.EditorTools
             return null;
         }
         static bool Has(string name) { return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0; }
+        /// <summary>-railQuick: a coarse bake (about a quarter of the time) to judge a change by; never for scenes that are kept.</summary>
+        static bool Quick { get { return Has("-railQuick"); } }
+        const float QuickTexels = 2f;
         static IEnumerable<bool> Times()
         {
             string only = Arg("-railOnly");
@@ -187,6 +190,11 @@ namespace Game.EditorTools
             ls.lightmapCompression = IwWorldConfig.CompressLightmaps ? LightmapCompression.HighQuality : LightmapCompression.None;
             ls.directSampleCount = IwWorldConfig.DirectSamples; ls.indirectSampleCount = IwWorldConfig.IndirectSamples;
             ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
+            if (Quick)
+            {
+                ls.lightmapResolution = QuickTexels; ls.directSampleCount = 32; ls.indirectSampleCount = 96; ls.environmentSampleCount = 64; ls.maxBounces = 2;
+                Debug.LogWarning("FTF-BAKE quick bake (-railQuick): for judging only, bake again without the switch before the scene is used");
+            }
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = ts.indirectIntensity;
             ls.ao = false;

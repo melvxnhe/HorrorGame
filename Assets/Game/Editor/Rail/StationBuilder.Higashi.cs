@@ -195,6 +195,7 @@ namespace Game.EditorTools
             HBuildMachines(geo);
             HBuildConcourseBoards(geo);
             HBuildStairs(geo, cols);
+            HBuildFurniture(geo, cols);          // StationBuilder.Furniture.cs
             HBuildNorthPlaza(geo, cols);         // StationBuilder.Higashi.Plaza.cs
             HBuildSouthPlaza(geo, cols);
             HBuildSurroundings(geo, cols);
@@ -218,7 +219,7 @@ namespace Game.EditorTools
         {
             var t = s_matTable;
             t["Hi_ColumnLightBlue"] = S(0.36f, 0.62f, 0.86f, 0.35f, 0.1f);      // research §3 (2008 photo): blue column foot with a light-blue band
-            t["Hi_TrimGold"] = S(0.76f, 0.58f, 0.27f, 0.45f, 0.5f);           // research §2 "Look": white panels with thin gold / orange trim lines
+            t["Hi_TrimGold"] = S(0.76f, 0.58f, 0.27f, 0.45f, 0.2f);           // research §2 "Look": white panels with thin gold / orange trim lines
             t["Hi_CrossYellow"] = S(0.90f, 0.72f, 0.08f, 0.35f);
             t["Hi_CrossBlack"] = S(0.05f, 0.05f, 0.05f, 0.3f);
             t["Hi_CrossLamp"] = S(0.32f, 0.04f, 0.03f, 0.7f);                  // crossing lamps, unlit (the crossing is scenery)
@@ -227,7 +228,7 @@ namespace Game.EditorTools
             t["Hi_CarBody2"] = S(0.50f, 0.10f, 0.09f, 0.6f, 0.3f);
             t["Hi_CarBody3"] = S(0.30f, 0.34f, 0.40f, 0.6f, 0.3f);
             t["Hi_CarGlass"] = S(0.05f, 0.06f, 0.07f, 0.85f, 0.1f);
-            t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.4f);
+            t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.15f);
             t["Hi_CafeBlue"] = S(0.12f, 0.17f, 0.30f, 0.2f, 0f, "Concrete", 3f);  // research §2: café in a dark-blue gabled house (no name)
             t["Hi_ShopWall"] = S(0.74f, 0.72f, 0.67f, 0.15f, 0f, "Concrete", 3f);
             t["Hi_Estate"] = S(0.46f, 0.45f, 0.42f, 0.1f, 0f, "Concrete", 6f);     // long estate blocks (団地), lighter than the far silhouettes

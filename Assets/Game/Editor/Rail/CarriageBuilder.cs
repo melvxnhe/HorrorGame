@@ -4,7 +4,7 @@
 // with LED strips, wood-grain end walls with glass gangway doors, an LCD above every door.
 //   Numbers: Assets/Game/Runtime/Rail/RailLayout.cs (car-local axes: origin = car centre at rail top, +x along the car, +z = the car's
 //   left side, L = +z). Only the detail sizes that RailLayout does not define live here (section "detail sizes").
-//   Performance: one mesh per part kind shared by every car of the same variant (saved under Meshes/Car), materials from one 512 atlas
+//   Performance: one mesh per part kind shared by every car of the same variant (saved under Meshes/Car), materials from one atlas
 //   (Materials/Car): a car is Body + Body/Glass + Interior + Straps + 16 door leaves + 8 LCD quads (+ cab lamps). See CarNames for the tree.
 //   staticBake = true (cruise scene): Body / Interior ContributeGI | BatchingStatic | Occluder | Occludee | ReflectionProbeStatic, lightmap
 //   UVs; the LEDs emit (look only), the light comes from the set's baked lights. staticBake = false (moving trains): nothing static, probe
@@ -135,11 +135,13 @@ namespace Game.EditorTools
         const float SeatEyeY = 1.15f;                                // CONTRACT: eye 1.15 m above the floor
         const float BogieX = 6.9f;
         const int MiddleBaySeats = 7, EndBaySeats = 3;
+        const float InteriorLightmapScale = 3f;                      // 15 texels per metre in the car: shade under the racks and behind the seats
 
         // ------------------------------------------------------------------ internals
         struct CarOptions
         {
             public int cabEnds;
+            public Material glass;                        // null: Car_Glass
             public bool pantograph, staticBake, simple;   // simple = cruise neighbour car: no colliders, trigger, seats, speakers, LCDs
             public bool Cab(int end) { return (cabEnds & (end > 0 ? CabPos : CabNeg)) != 0; }
         }
@@ -250,7 +252,7 @@ namespace Game.EditorTools
             var body = Child(car.transform, CarNames.Body);
             var rb = AddRenderer(body, meshes.body, new[] { MatBody }, o.staticBake, true);
             var glass = Child(body.transform, "Glass");
-            var rg = AddRenderer(glass, meshes.glass, new[] { MatGlass }, o.staticBake, false);
+            var rg = AddRenderer(glass, meshes.glass, new[] { o.glass ?? MatGlass }, o.staticBake, false);
             var interior = Child(car.transform, CarNames.Interior);
             var ri = AddRenderer(interior, meshes.interior, new[] { interiorMat }, o.staticBake, true);
             if (o.staticBake)
@@ -259,7 +261,7 @@ namespace Game.EditorTools
                 GameObjectUtility.SetStaticEditorFlags(interior, BakeFlags);
                 GameObjectUtility.SetStaticEditorFlags(glass, GlassFlags);
                 rb.scaleInLightmap = BodyLightmapScale;          // the outside is seen only through the gangway / not at all in the cruise
-                ri.scaleInLightmap = 1f;
+                ri.scaleInLightmap = InteriorLightmapScale;
                 rg.lightProbeUsage = LightProbeUsage.BlendProbes;
             }
 
@@ -275,7 +277,7 @@ namespace Game.EditorTools
                         bool a = k == 0;
                         float cx = dx + (a ? -1f : 1f) * LeafW * 0.5f;
                         var leaf = Child(doors.transform, CarNames.Side(s) + i + (a ? "a" : "b"), new Vector3(cx, F + LeafH * 0.5f, s * LeafZ), rot);
-                        AddRenderer(leaf, meshes.leaf, new[] { MatBody, MatGlass }, false, true);
+                        AddRenderer(leaf, meshes.leaf, new[] { MatBody, o.glass ?? MatGlass }, false, true);
                     }
                     if (!o.simple)
                     {
@@ -341,7 +343,7 @@ namespace Game.EditorTools
             }
 
             if (o.staticBake) foreach (var r in car.GetComponentsInChildren<MeshRenderer>(true))
-                    if (r.gameObject != body && r.gameObject != interior && r.gameObject != glass) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+                    if (r.gameObject != body && r.gameObject != interior && r.gameObject != glass) GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.ReflectionProbeStatic);   // doors, straps and screens stand in the mirror picture too
             Log(log, "BuildCar " + name + ": cab " + o.cabEnds + ", pantograph " + o.pantograph + ", staticBake " + o.staticBake + (o.simple ? ", simple" : "") +
                      ", " + CountRenderers(car) + " renderers");
             return car;

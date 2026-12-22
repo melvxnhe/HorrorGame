@@ -75,7 +75,7 @@ namespace Game.EditorTools
                 foreach (var s in group)
                 {
                     string file = group.Key + "_" + s.name + "_" + W + "x" + H;
-                    if (only != null && !file.Contains(only)) continue;
+                    if (only != null && !only.Split(',').Any(file.Contains)) continue;                       // -railOnly a,b: any of them
                     PoseClock(string.IsNullOrEmpty(s.clock) ? (night ? "23:30" : "18:50") : s.clock);    // boards show the timetable at this clock (review R1 flow #24)
                     string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
                     Directory.CreateDirectory(dir);
@@ -105,6 +105,7 @@ namespace Game.EditorTools
             var step = typeof(PlatformTrain).GetMethod("Step", BindingFlags.Instance | BindingFlags.NonPublic);
             var st = UnityEngine.Object.FindFirstObjectByType<RailStation>();
             if (st != null) { var aw = typeof(RailStation).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic); if (aw != null) aw.Invoke(st, null); }
+            foreach (var c in UnityEngine.Object.FindObjectsByType<StationClock>(FindObjectsSortMode.None)) c.Show(Mathf.Floor(minutes));
             foreach (var pt in UnityEngine.Object.FindObjectsByType<PlatformTrain>(FindObjectsSortMode.None))
             {
                 pt.Init();
