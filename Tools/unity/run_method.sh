@@ -6,8 +6,8 @@
 # Example: Tools/unity/run_method.sh FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
 # The method should call EditorApplication.Exit(code) itself; otherwise -quit ends the run.
 # Prints the FTF- lines of the log and the Editor exit code; exits with that code.
-# The Editor sometimes dies with a segmentation fault (139) right after its licence check, before it opens the project (twice on
-# 2026-12-22, both times while another Editor was running). Such a run, and only one without a single FTF- line, is repeated once.
+# The Editor sometimes dies with a segmentation fault (139) right after its licence check, before it opens the project (four times on
+# 2026-12-22, each time while another Editor was starting or ending). Such a run, and only one without a single FTF- line, is repeated once.
 set -uo pipefail
 [ "$#" -ge 1 ] || { echo "usage: $0 <Namespace.Class.Method> [extra args]" >&2; exit 2; }
 source "$(dirname "${BASH_SOURCE[0]}")/editor_env.sh"

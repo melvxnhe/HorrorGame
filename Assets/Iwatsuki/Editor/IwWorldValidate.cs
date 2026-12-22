@@ -104,15 +104,18 @@ namespace Iwatsuki.EditorTools
             return bad;
         }
 
+        const string OcclusionModule = "com.unity.modules.umbra";
         const int OcclusionMinKB = 250;                 // a town is 2.6 MB of data, the result of a scene without occluders a few KB
 
         /// <summary>What is wrong with the occlusion data a saved town scene points to, null when it is fine; kb = its size.
         /// StaticOcclusionCulling.umbraDataSize reads 0 in a batch run (FR-150), so the files are judged: the asset the scene names, computed
-        /// for this scene, with a town's worth of data. A scene built again names none.</summary>
+        /// for this scene, with a town's worth of data. A scene built again names none. And a player leaves the data out when the engine module is
+        /// not in Packages/manifest.json; the Editor culls without it too, so only this check or the build log shows it (FR-155).</summary>
         public static string OcclusionProblem(string scenePath, out int kb)
         {
             const string run = " (IwWorldBuilder.OcclusionBatch, after the bakes)";
             kb = 0;
+            if (!UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p => p.name == OcclusionModule)) return OcclusionModule + " is not in Packages/manifest.json: a player has no occlusion culling";
             string line = File.ReadLines(scenePath).Take(60).FirstOrDefault(l => l.Contains("m_OcclusionCullingData:"));
             var guid = System.Text.RegularExpressions.Regex.Match(line ?? "", "guid: ([0-9a-f]{32})");
             if (!guid.Success) return "no occlusion data" + run;

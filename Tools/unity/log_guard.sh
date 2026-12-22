@@ -5,10 +5,11 @@
 #     player start for a MonoBehaviour whose Start has parameters (it hid in FtfAudioPlayer for four milestones: the build report counts
 #     only BuildReport errors);
 #   - an exception, a failed assertion or a native crash (FR 15-3): Unity catches an exception in Update or a coroutine, logs it and runs
-#     on, so the exit code of a test or a player run stays 0.
+#     on, so the exit code of a test or a player run stays 0;
+#   - "... is not supported because the module ... is disabled in the build" (FR-155): the build leaves the data out and succeeds.
 # A run whose log has such a line must not count as passed, whatever the process exit code was. Known harmless ones: log_allow.txt (one
 # regular expression per line, matched against the exception line and the 12 lines of its stack below it).
-FTF_LOG_BAD='Script error|error CS[0-9]+|^[A-Za-z_.]*Exception(:| |$)|^Unhandled|NullReferenceException|MissingReferenceException|IndexOutOfRangeException|Assertion failed|^Caught fatal signal|^Crash!!!'
+FTF_LOG_BAD='Script error|error CS[0-9]+|^[A-Za-z_.]*Exception(:| |$)|^Unhandled|NullReferenceException|MissingReferenceException|IndexOutOfRangeException|Assertion failed|^Caught fatal signal|^Crash!!!|is not supported because the module'
 FTF_LOG_ALLOW="$(dirname "${BASH_SOURCE[0]}")/log_allow.txt"
 ftf_log_guard() {
   local log="$1" what="${2:-run}" bad n
