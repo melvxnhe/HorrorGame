@@ -44,28 +44,20 @@ namespace Game.EditorTools
         }
 
         /// <summary>Lamp pole (grey) with a down-facing lamp head at 6 m; returns the lamp position (lights: HBuildLights).</summary>
-        static void HPole(MB props, Transform pc, Vector2 p, float baseY)
+        static float HPoleCentre(Vector2 p) { return p.y > 0f ? HNorthPlaza.Cx : HSouthPlaza.Cx; }
+        static void HPole(MB props, MB shafts, Transform pc, Vector2 p, float baseY)
         {
             float Y = RailLayout.PlazaY;
-            props.Cyl(V3(p.x, baseY, p.y), 0.09f, 6.0f - (baseY - Y), 10, "PoleGrey");
-            props.BoxMM(V3(p.x - 0.14f, baseY, p.y - 0.14f), V3(p.x + 0.14f, baseY + 0.6f, p.y + 0.14f), "PoleGrey");
-            props.BoxMM(V3(p.x - 0.3f, Y + 5.95f, p.y - 0.18f), V3(p.x + 0.3f, Y + 6.12f, p.y + 0.18f), "PoleGrey", FAll & ~FYN);
-            props.BoxMM(V3(p.x - 0.28f, Y + 5.94f, p.y - 0.16f), V3(p.x + 0.28f, Y + 5.95f, p.y + 0.16f), "LampHead", FYN);
+            shafts.Cyl(V3(p.x, baseY, p.y), 0.09f, 6.0f - (baseY - Y), 10, "PoleGrey");
+            shafts.BoxMM(V3(p.x - 0.14f, baseY, p.y - 0.14f), V3(p.x + 0.14f, baseY + 0.6f, p.y + 0.14f), "PoleGrey");
+            PoleHead(props, p, HPoleCentre(p), Y + 6f, "PoleGrey");
             if (pc != null) ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, baseY, p.y - 0.15f), V3(p.x + 0.15f, baseY + 3f, p.y + 0.15f));
         }
 
-        /// <summary>Vending machine with its back at `back`, front facing `n` (a horizontal axis), backlit front.</summary>
-        static void HVending(MB props, Transform pc, string name, Vector3 back, Vector3 n, string bodyMat)
+        /// <summary>Vending machine (StationBuilder.Furniture.cs) with its back at `back`, front facing `n` (a horizontal axis).</summary>
+        static void HVending(MB props, Transform pc, string name, Vector3 back, Vector3 n, int kind)
         {
-            var rot = Quaternion.LookRotation(-n);                 // local +z = into the machine
-            var c = back + n * 0.4f + Vector3.up * 0.915f;
-            props.Box(c, V3(1.0f, 1.83f, 0.8f), rot, bodyMat);
-            var right = rot * Vector3.right; var f = back + n * 0.805f;
-            Vector3 p0 = f - right * 0.42f + Vector3.up * 0.25f, p1 = f - right * 0.42f + Vector3.up * 1.7f, p2 = f + right * 0.42f + Vector3.up * 1.7f, p3 = f + right * 0.42f + Vector3.up * 0.25f;
-            // QuadUV: p0 bottom-left, p1 top-left, p2 top-right seen by the reader (who looks along -n; `right` is the reader's right)
-            props.QuadUV(p0, p1, p2, p3, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), "VendFront");
-            var mn = Vector3.Min(back - right * 0.5f, back + n * 0.8f + right * 0.5f); var mx = Vector3.Max(back - right * 0.5f, back + n * 0.8f + right * 0.5f);
-            ColMM(pc, name, V3(mn.x, back.y, mn.z), V3(mx.x, back.y + 1.83f, mx.z));
+            VendingMachine(props, pc, name, back + n * 0.76f, Quaternion.LookRotation(-n), kind);
         }
 
         /// <summary>A parked car / van (simple boxes) centred at c, long axis along x (alongX) or z.</summary>
@@ -104,7 +96,14 @@ namespace Game.EditorTools
                 BoxAP(mb, alongX, b0, b1, Mathf.Min(p0, p1), Mathf.Max(p0, p1), y0, y1, mat, alongX ? (o < 0f ? FZN : FZP) | FXN | FXP | FYP | FYN : (o < 0f ? FXN : FXP) | FZN | FZP | FYP | FYN);
             };
             var rg = new Rng((uint)(seed * 2654435761u + 11u));
-            if (kind == 0) panel(a0 + 0.5f, a1 - 0.5f, Y + 0.1f, Y + 2.6f, "ShopLit", 0.02f);
+            if (kind == 0)
+            {
+                // lit window with shelves behind it, one picture per 3 to 4 m, posts between them
+                float b0 = a0 + 0.5f, b1 = a1 - 0.5f; int cnt = Mathf.Max(1, Mathf.RoundToInt((b1 - b0) / 3.5f)); float w = (b1 - b0) / cnt; var fr = Quaternion.LookRotation(-n);
+                for (int i = 0; i < cnt; i++) { float a = b0 + (i + 0.5f) * w; ArtQuad(mb, alongX ? V3(a, Y, face) : V3(face, Y, a), fr, V3(0f, 1.40f, -0.02f), "shop", "ArtLit", w, 2.4f); }
+                for (int i = 0; i <= cnt; i++) panel(b0 + i * w - 0.05f, b0 + i * w + 0.05f, Y, Y + 2.62f, "WinFrame", 0.08f);
+                panel(b0, b1, Y, Y + 0.2f, "WinFrame", 0.06f);
+            }
             else if (kind == 1) panel(a0 + 0.5f, a1 - 0.5f, Y, Y + 2.5f, "Shutter", 0.04f);
             else if (kind == 2) { panel(a0 + 0.5f, a1 - 2.0f, Y + 0.3f, Y + 2.5f, "GlassDark", 0.02f); panel(a1 - 1.7f, a1 - 0.6f, Y, Y + 2.2f, "DoorPanel", 0.04f); }
             else
@@ -162,7 +161,7 @@ namespace Game.EditorTools
             var R = HNorthPlaza; float Y = RailLayout.PlazaY, ay = Y - 0.15f;
             Vector2 lx = HCfg.NLoopX, lz = HCfg.NLoopZ, acc = HCfg.NAccessZ;
             var ground = new MB("Hi_NorthGround");
-            var props = new MB("Hi_NorthProps");
+            var props = new MB("Hi_NorthProps"); var shafts = new MB("Hi_NorthPoles");
             var shops = new MB("Hi_NorthShops");
 
             // ---- paving round the loop, the one-way loop road and its way out west, the planted island
@@ -244,9 +243,9 @@ namespace Game.EditorTools
             for (int i = 0; i < west.Length; i++) HShop(shops, new HRect(wx1 - 10f, wx1, west[i].x, west[i].y), Vector3.right, i == 1 ? 6.6f : 7.0f, i == 1 ? "Hi_ShopWall" : "Silhouette2", i == 0 ? 1 : 3, i == 2, 320 + i);
 
             // ---- lamp poles, vending machines at the stair foot, planters
-            foreach (var p in HNorthPoles) HPole(props, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);
-            HVending(props, pc, "Vending_0", V3(HL.NorthStairX.x - 2.9f, Y, R.z0 + 0.05f), Vector3.forward, "VendBlue");
-            HVending(props, pc, "Vending_1", V3(HL.NorthStairX.x - 1.8f, Y, R.z0 + 0.05f), Vector3.forward, "VendRed");
+            foreach (var p in HNorthPoles) HPole(props, shafts, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);
+            HVending(props, pc, "Vending_0", V3(HL.NorthStairX.x - 2.9f, Y, R.z0 + 0.05f), Vector3.forward, 0);
+            HVending(props, pc, "Vending_1", V3(HL.NorthStairX.x - 1.8f, Y, R.z0 + 0.05f), Vector3.forward, 1);
             foreach (var pl in new[] { new Vector4(R.x0 + 4f, R.z0 + 2f, R.x0 + 7f, R.z0 + 4f), new Vector4(lx.y + 4f, lz.x + 4f, lx.y + 6f, lz.y - 4f) })
             {
                 props.BoxMM(V3(pl.x, Y, pl.y), V3(pl.z, Y + 0.5f, pl.w), "Kerb", FNoBottom);
@@ -291,7 +290,7 @@ namespace Game.EditorTools
             HBikePark(props, new HRect(HCfg.NBikeX.x, HCfg.NBikeX.y, HCfg.NBikeZ.x, HCfg.NBikeZ.y), 401);
 
             Emit(ground, parent);
-            Emit(props, parent);
+            Emit(props, parent); EmitShafts(shafts, parent);
             Emit(shops, parent);
             Log("north plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": loop road, island, bus stop, taxi pole, police box, " + (north.Length + west.Length) +
                 " shop fronts, car park, bike parking, boundary");
@@ -317,7 +316,7 @@ namespace Game.EditorTools
             var R = HSouthPlaza; float Y = RailLayout.PlazaY, ay = Y - 0.15f;
             Vector2 lx = HL.SouthLoopX, lz = HL.SouthLoopZ;
             var ground = new MB("Hi_SouthGround");
-            var props = new MB("Hi_SouthProps");
+            var props = new MB("Hi_SouthProps"); var shafts = new MB("Hi_SouthPoles");
             var shops = new MB("Hi_SouthShops");
 
             HWalk(ground, pc, "Walk_N", R.x0, R.x1, lz.y, R.z1);
@@ -348,10 +347,10 @@ namespace Game.EditorTools
             HShop(shops, new HRect(fx - 10f, fx, R.z0 + 13f, R.z0 + 25f), Vector3.right, 6.8f, "WallWhite", 1, false, 501);
 
             // ---- lamp poles, vending machines by the stair foot, a bench on the forecourt
-            foreach (var p in HSouthPoles) HPole(props, pc, p, (p.x > ix.x && p.x < ix.y && p.y > iz.x && p.y < iz.y) ? Y + 0.27f : Y);
+            foreach (var p in HSouthPoles) HPole(props, shafts, pc, p, (p.x > ix.x && p.x < ix.y && p.y > iz.x && p.y < iz.y) ? Y + 0.27f : Y);
             float vx = HL.SouthStairX.y + 1.4f, vz = HL.SouthStairBottomZ - 1.2f;
-            HVending(props, pc, "Vending_0", V3(vx + 0.85f, Y, vz), Vector3.left, "VendBlue");
-            HVending(props, pc, "Vending_1", V3(vx + 0.85f, Y, vz - 1.1f), Vector3.left, "VendRed");
+            HVending(props, pc, "Vending_0", V3(vx + 0.85f, Y, vz), Vector3.left, 0);
+            HVending(props, pc, "Vending_1", V3(vx + 0.85f, Y, vz - 1.1f), Vector3.left, 1);
             {
                 float bx = HL.SouthStairX.x - 2.5f, bz = HL.SouthStairBottomZ - 3f;
                 props.BoxMM(V3(bx - 0.9f, Y + 0.42f, bz - 0.25f), V3(bx + 0.9f, Y + 0.46f, bz + 0.25f), "Stainless");
@@ -369,7 +368,7 @@ namespace Game.EditorTools
             ColMM(pc, "Bound_N", V3(R.x0, Y - 0.2f, R.z1), V3(R.x1, Y + 4f, R.z1 + 0.3f));
 
             Emit(ground, parent);
-            Emit(props, parent);
+            Emit(props, parent); EmitShafts(shafts, parent);
             Emit(shops, parent);
             Log("south plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": car loop, planted island, drop-off bays, van, covered bike parking, 2 shop fronts, boundary");
         }
@@ -554,18 +553,18 @@ namespace Game.EditorTools
                         mb.Prism(poly, V3(0f, gy + h, pz), Vector3.forward, Vector3.up, Vector3.right, px - w * 0.5f - 0.3f, px + w * 0.5f + 0.3f, "SilRoof");
                     }
                     buildings++;
-                    if (wr < 0.35f)
+                    if (wr < 0.5f)
                     {
                         Vector3 n; float fc;
                         if (Mathf.Abs(pz) > Mathf.Abs(px) * 0.35f) { n = pz > 0 ? Vector3.back : Vector3.forward; fc = pz > 0 ? pz - d * 0.5f : pz + d * 0.5f; }
                         else { n = px > 0 ? Vector3.left : Vector3.right; fc = px > 0 ? px - w * 0.5f : px + w * 0.5f; }
-                        int count = 1 + (int)(wn * 4f);
+                        var taken = new HashSet<Vector2>(); int count = 1 + (int)(wn * 6f);
                         var wr2 = new Rng((uint)(buildings * 7919 + 29));
                         float span = Mathf.Abs(n.x) > 0.5f ? d : w;
                         for (int i = 0; i < count; i++)
                         {
-                            float u = wr2.Range(-span * 0.5f + 1f, span * 0.5f - 1.8f), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
-                            if (fy + 1.3f > gy + h - 0.3f) continue;
+                            float u = -span * 0.5f + 1f + 2.2f * Mathf.Floor(wr2.Next() * Mathf.Max(1f, (span - 2.8f) / 2.2f + 1f)), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
+                            if (fy + 1.3f > gy + h - 0.3f || !taken.Add(new Vector2(u, fy))) continue;                      // windows sit in rows and columns
                             Vector3 a, b, c2, e;
                             if (Mathf.Abs(n.x) > 0.5f) { float x = fc + n.x * 0.03f; a = V3(x, fy, pz + u); b = V3(x, fy + 1.2f, pz + u); c2 = V3(x, fy + 1.2f, pz + u + 0.9f); e = V3(x, fy, pz + u + 0.9f); }
                             else { float z = fc + n.z * 0.03f; a = V3(px + u, fy, z); b = V3(px + u, fy + 1.2f, z); c2 = V3(px + u + 0.9f, fy + 1.2f, z); e = V3(px + u + 0.9f, fy, z); }

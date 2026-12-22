@@ -294,7 +294,7 @@ namespace Game.EditorTools
                 if (runs == 0) { Log("track " + track + ": no timetabled trains, no train built"); continue; }
                 var holderT = new GameObject("Track" + track); holderT.transform.SetParent(root.transform, false);
                 var log = new List<string>();
-                var train = CarriageBuilder.BuildTrain(holderT.transform, "Train", RailLayout.CarsPerTrain, false, log);
+                var train = CarriageBuilder.BuildTrain(holderT.transform, "Train", RailLayout.CarsPerTrain, false, log, st.GetComponent<RailStation>().night);
                 if (s_log != null) foreach (var l in log) s_log.Add(l);
                 var pt = holderT.AddComponent<PlatformTrain>();
                 pt.track = track; pt.train = train;
@@ -304,6 +304,7 @@ namespace Game.EditorTools
                 pt.speakers = speakers.Where(s => Mathf.Abs(s.position.z - tz) < 9f && s.position.y < RailLayout.ConcourseY - 1f).ToArray();
                 if (edge != null)
                 {
+                    CarriageBuilder.LightFrom(train, Mathf.Sign(edge.GetComponent<Collider>().bounds.center.z - tz));
                     pt.edgeFull = edge.GetComponent<Collider>();
                     pt.gaps6 = Gaps(edge, track, 6); pt.gaps5 = Gaps(edge, track, 5);
                 }

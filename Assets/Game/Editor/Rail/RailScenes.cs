@@ -50,6 +50,24 @@ namespace Game.EditorTools
         public static void BuildAllBatch() { Batch(() => BuildKind(Kind.Iwatsuki) & BuildKind(Kind.Higashi) & BuildKind(Kind.Train)); }
         public static void BakeAllBatch() { Batch(() => { bool ok = true; foreach (Kind k in Enum.GetValues(typeof(Kind))) foreach (bool n in Times()) ok &= Bake(PathOf(k, n), n); return ok; }); }
 
+        /// <summary>Several steps in one Editor: -railSeq=build:Train:evening;shot:Train_Interior_Evening;bake:Higashi:night (shot: as -railOnly of
+        /// RailCapture, 960 x 540). With -railQuick to judge a change.</summary>
+        public static void SeqBatch()
+        {
+            Batch(() =>
+            {
+                bool ok = Arg("-railSeq") != null; if (!ok) Debug.LogError("FTF-BUILD no -railSeq=<steps>");
+                foreach (var step in (Arg("-railSeq") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p = step.Split(':'); bool done;
+                    if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
+                    else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); }
+                    Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
+                }
+                return ok;
+            });
+        }
+
         static void Batch(Func<bool> f)
         {
             int code = 1;
@@ -63,6 +81,9 @@ namespace Game.EditorTools
             return null;
         }
         static bool Has(string name) { return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0; }
+        /// <summary>-railQuick: a coarse bake (about a quarter of the time) to judge a change by; never for scenes that are kept.</summary>
+        static bool Quick { get { return Has("-railQuick"); } }
+        static float QuickTexels { get { float t; return float.TryParse(Arg("-railTexels"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t) ? t : 2f; } }     // -railTexels=5: steps and thin parts at their real density
         static IEnumerable<bool> Times()
         {
             string only = Arg("-railOnly");
@@ -187,6 +208,11 @@ namespace Game.EditorTools
             ls.lightmapCompression = IwWorldConfig.CompressLightmaps ? LightmapCompression.HighQuality : LightmapCompression.None;
             ls.directSampleCount = IwWorldConfig.DirectSamples; ls.indirectSampleCount = IwWorldConfig.IndirectSamples;
             ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
+            if (Quick)
+            {
+                ls.lightmapResolution = QuickTexels; ls.directSampleCount = 32; ls.indirectSampleCount = 96; ls.environmentSampleCount = 64; ls.maxBounces = 2;
+                Debug.LogWarning("FTF-BAKE quick bake (-railQuick): for judging only, bake again without the switch before the scene is used");
+            }
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = ts.indirectIntensity;
             ls.ao = false;

@@ -197,12 +197,7 @@ namespace Game.EditorTools
             if (s_meshes.TryGetValue(name, out m) && m != null) return m;
             var k = make();
             var built = k.Build(name);
-            if (lightmapUV)
-            {
-                var p = new UnwrapParam();
-                UnwrapParam.SetDefaults(out p);
-                Unwrapping.GenerateSecondaryUVSet(built, p);
-            }
+            if (lightmapUV) Iwatsuki.EditorTools.IwLightmapUv.Apply(built, Matrix4x4.identity, 0.14f);     // whole walls as one chart, 2 texels between two (InteriorLightmapScale)
             m = SaveMesh(built, name);
             s_meshes[name] = m;
             Log(log, "mesh " + name + ": " + m.vertexCount + " vertices, " + m.subMeshCount + " submesh(es)" + (lightmapUV ? ", lightmap UVs" : ""));
@@ -219,7 +214,7 @@ namespace Game.EditorTools
                 return m;
             }
             existing.Clear();
-            EditorUtility.CopySerialized(m, existing);
+            StationBuilder.CopyMesh(m, existing);
             existing.name = name;
             UnityEngine.Object.DestroyImmediate(m);
             EditorUtility.SetDirty(existing);
@@ -232,9 +227,10 @@ namespace Game.EditorTools
             var set = new CarMeshSet();
             set.body = CachedMesh("Car_Body_" + v, () => BodyMesh(o), true, log);
             set.glass = CachedMesh("Car_Glass_C" + o.cabEnds, () => GlassMesh(o), false, log);
-            set.interior = CachedMesh("Car_Interior_C" + o.cabEnds, () => InteriorMesh(o), true, log);
+            // the car of the ride has the lightmap UVs, a number and what people left; the cars of moving trains have neither
+            set.interior = CachedMesh("Car_Interior_C" + o.cabEnds + (o.staticBake ? "" : "_Moving"), () => InteriorMesh(o), o.staticBake, log);
             set.leaf = CachedMesh("Car_DoorLeaf", LeafMesh, false, log);
-            set.lcd = CachedMesh("Car_LcdQuad", LcdMesh, false, log);
+            set.lcd = o.staticBake ? CachedMesh("Car_LcdRun", () => LcdMesh("lcd_run"), false, log) : CachedMesh("Car_LcdQuad", () => LcdMesh("lcd_map"), false, log);
             set.strap = CachedMesh("Car_Strap", () => StrapMesh(false), false, log);
             set.strapPriority = CachedMesh("Car_StrapPriority", () => StrapMesh(true), false, log);
             set.strapsAll = CachedMesh("Car_StrapsAll_C" + o.cabEnds, () => StrapsAllMesh(o), false, log);
@@ -457,18 +453,22 @@ namespace Game.EditorTools
             var k = new MeshKit(1);
             float xa = XA(o), xb = XB(o);
             float hw = RailLayout.DoorWidth * 0.5f;
-            // floor + yellow door strips
-            k.Quad(new Vector3(xa, F, -InW), new Vector3(xb, F, -InW), new Vector3(xb, F, InW), new Vector3(xa, F, InW), UV(Cell.Floor), Vector3.up);
+            // floor: a picture of the whole width every 1.2 m, turned round every second time; yellow edges with dots at the doors
+            for (int t = 0; xa + t * FloorTile < xb - 0.01f; t++)
+            {
+                float x0 = xa + t * FloorTile, x1 = Mathf.Min(xb, x0 + FloorTile), v1 = (x1 - x0) / FloorTile; bool turn = (t & 1) == 1;
+                k.Quad(new Vector3(x0, F, -InW), new Vector3(x1, F, -InW), new Vector3(x1, F, InW), new Vector3(x0, F, InW), ArtUV("floor", turn ? 1 : 0, 0), ArtUV("floor", turn ? 1 : 0, v1), ArtUV("floor", turn ? 0 : 1, v1), ArtUV("floor", turn ? 0 : 1, 0), Vector3.up);
+            }
             foreach (float dx in RailLayout.DoorX)
                 for (int s = 1; s >= -1; s -= 2)
                     k.Quad(new Vector3(dx - hw, F + 0.002f, s * (InW - 0.14f)), new Vector3(dx + hw, F + 0.002f, s * (InW - 0.14f)), new Vector3(dx + hw, F + 0.002f, s * InW),
-                           new Vector3(dx - hw, F + 0.002f, s * InW), UV(Cell.DoorWarn), Vector3.up);
+                           new Vector3(dx - hw, F + 0.002f, s * InW), ArtUV("door_edge", 0, 0), ArtUV("door_edge", 1, 0), ArtUV("door_edge", 1, 1), ArtUV("door_edge", 0, 1), Vector3.up);
             // inner side walls with window and door openings, jambs between the skins
             var holes = SideHoles(o);
             for (int s = 1; s >= -1; s -= 2)
             {
                 float zi = s * InW, zo = s * HalfW;
-                Grid(k, xa, xb, F, WallTopY, holes, new[] { RackY }, (a, b) => new Vector3(a, b, zi), (a, b, am, bm) => UV(Cell.WallWhite), new Vector3(0, 0, -s));
+                Grid(k, xa, xb, F, WallTopY, holes, new[] { RackY }, (a, b) => new Vector3(a, b, zi), (a, b, am, bm) => ArtUV("wall", 0.5f, (b - F) / (WallTopY - F)), new Vector3(0, 0, -s));
                 foreach (var w in Windows(o))
                 {
                     k.Quad(new Vector3(w.x, WinSill, zi), new Vector3(w.y, WinSill, zi), new Vector3(w.y, WinSill, zo), new Vector3(w.x, WinSill, zo), UV(Cell.WallWhite), Vector3.up);
@@ -486,16 +486,15 @@ namespace Game.EditorTools
                         k.Box(new Vector3(dx + side * hw - 0.03f, F, zi - s * 0.015f), new Vector3(dx + side * hw + 0.03f, DoorTop, zi), UV(Cell.StainlessDark), s > 0 ? 63 & ~16 : 63 & ~32);
                     k.Box(new Vector3(dx - hw - 0.12f, DoorTop, zi - s * DoorHeaderD), new Vector3(dx + hw + 0.12f, DoorTop + DoorHeaderH, zi), UV(Cell.Partition), s > 0 ? 63 & ~16 : 63 & ~32);
                 }
-                // advertising frames above the windows (blank paper; no ads, W5a)
+                // advertising frames above the windows: our own adverts (invented, no brand), every third frame empty; the notice of the priority seats at the car ends
+                int f = s > 0 ? 0 : 4;
                 foreach (var w in Windows(o))
                 {
-                    float len = w.y - w.x;
-                    float c = (w.x + w.y) * 0.5f, aw = Mathf.Min(len - 0.1f, 1.05f);
-                    {
-                        float z1 = zi - s * 0.004f, z2 = zi - s * 0.006f;
-                        k.Quad(new Vector3(c - aw * 0.5f, RackY + 0.08f, z1), new Vector3(c + aw * 0.5f, RackY + 0.08f, z1), new Vector3(c + aw * 0.5f, WallTopY - 0.06f, z1), new Vector3(c - aw * 0.5f, WallTopY - 0.06f, z1), UV(Cell.StainlessDark), new Vector3(0, 0, -s));
-                        k.Quad(new Vector3(c - aw * 0.5f + 0.02f, RackY + 0.10f, z2), new Vector3(c + aw * 0.5f - 0.02f, RackY + 0.10f, z2), new Vector3(c + aw * 0.5f - 0.02f, WallTopY - 0.08f, z2), new Vector3(c - aw * 0.5f + 0.02f, WallTopY - 0.08f, z2), UV(Cell.AdPaper), new Vector3(0, 0, -s));
-                    }
+                    float c = (w.x + w.y) * 0.5f, z1 = zi - s * 0.004f, z2 = zi - s * 0.007f, y0 = RackY + 0.09f, y1 = WallTopY - 0.05f, ym = (y0 + y1) * 0.5f;
+                    bool end = Mathf.Abs(c) > RailLayout.DoorX[3]; string ad = end ? "st_priority" : f % 3 == 2 ? null : WallAds[f * 2 % WallAds.Length]; f++;
+                    float aw = end ? 0.40f : 0.80f;
+                    k.Quad(new Vector3(c - aw * 0.5f, y0, z1), new Vector3(c + aw * 0.5f, y0, z1), new Vector3(c + aw * 0.5f, y1, z1), new Vector3(c - aw * 0.5f, y1, z1), UV(ad == null ? Cell.Partition : Cell.StainlessDark), new Vector3(0, 0, -s));
+                    if (ad != null) Picture(k, new Vector3(c, ym, z2), new Vector3(s, 0, 0), Vector3.up, end ? 0.32f : 0.72f, end ? 0.20f : 0.24f, ad);
                 }
             }
             // ceiling: coves, flat panel, central duct, two LED strips
@@ -504,9 +503,17 @@ namespace Game.EditorTools
             k.Quad(new Vector3(xa, CeilY, -CoveZ), new Vector3(xb, CeilY, -CoveZ), new Vector3(xb, CeilY, CoveZ), new Vector3(xa, CeilY, CoveZ), UV(Cell.CeilingWhite), Vector3.down);
             k.Box(new Vector3(xa, CeilY - 0.05f, -0.28f), new Vector3(xb, CeilY, 0.28f), UV(Cell.Partition), 2 | 1 | 8 | 16 | 32);
             for (float x = xa + 1.2f; x < xb - 1.0f; x += 2.4f)       // line-flow fan grilles in the duct
-                k.Quad(new Vector3(x - 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, 0.16f), new Vector3(x - 0.45f, CeilY - 0.052f, 0.16f), UV(Cell.LuggageRack), Vector3.down);
+                k.Quad(new Vector3(x - 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, 0.16f), new Vector3(x - 0.45f, CeilY - 0.052f, 0.16f), ArtUV("grille", 0, 0), ArtUV("grille", 1, 0), ArtUV("grille", 1, 1), ArtUV("grille", 0, 1), Vector3.down);
             for (int s = 1; s >= -1; s -= 2)
                 k.Box(new Vector3(xa + 0.15f, CeilY - 0.025f, s * 0.62f - 0.06f), new Vector3(xb - 0.15f, CeilY, s * 0.62f + 0.06f), UV(Cell.Led), 1 | 2 | 8 | 16 | 32);
+            // hanging adverts: two sheets side by side on a clip rail, printed on both sides
+            for (int h = 0; h < HangingX.Length; h++)
+            {
+                float x = HangingX[h], top = CeilY - 0.075f; if (x < xa + 1f || x > xb - 1f) continue;
+                k.Box(new Vector3(x - 0.012f, top - 0.02f, -0.53f), new Vector3(x + 0.012f, CeilY - 0.05f, 0.53f), UV(Cell.SteelRail), 63 & ~4);
+                foreach (int side in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 })
+                        Picture(k, new Vector3(x + e * 0.002f, top - 0.182f, side * 0.265f), new Vector3(0, 0, e), Vector3.up, 0.515f, 0.364f, HangingAds[(h + (side > 0 ? 1 : 0) + (e > 0 ? 2 : 0)) % HangingAds.Length]);
+            }
             // end walls (wood grain) with the gangway opening and its glass door, or the cab partition
             for (int e = -1; e <= 1; e += 2)
             {
@@ -526,6 +533,7 @@ namespace Game.EditorTools
                 k.Box(new Vector3(gx, F + GwGlassHi, -GangwayHalfW) - t, new Vector3(gx, F + GangwayH, GangwayHalfW) + t, UV(Cell.DoorInner));
                 k.Box(new Vector3(gx, F + GwGlassLo, -GangwayHalfW) - t, new Vector3(gx, F + GwGlassHi, -GwGlassHalfW) + t, UV(Cell.DoorInner));
                 k.Box(new Vector3(gx, F + GwGlassLo, GwGlassHalfW) - t, new Vector3(gx, F + GwGlassHi, GangwayHalfW) + t, UV(Cell.DoorInner));
+                if (o.staticBake && !o.simple) Picture(k, new Vector3(x - e * 0.004f, F + GangwayH + 0.12f, 0f), new Vector3(0, 0, -e), Vector3.up, 0.27f, 0.09f, "st_car");
                 k.Box(new Vector3(gx - e * 0.05f, F + 0.95f, 0.22f), new Vector3(gx - e * 0.02f, F + 1.10f, 0.26f), UV(Cell.SteelRail));     // handle
             }
             // seats, partitions, poles, racks, bars
@@ -539,28 +547,31 @@ namespace Game.EditorTools
                     float zw = s * InW;
                     float zf = s * (InW - RailLayout.SeatDepth);
                     float seatTop = F + RailLayout.SeatHeight;
-                    k.Box(new Vector3(s0, seatTop - 0.12f, Mathf.Min(zf, s * (InW - 0.06f))), new Vector3(s1, seatTop, Mathf.Max(zf, s * (InW - 0.06f))), UV(seat));
-                    k.Box(new Vector3(s0 + 0.04f, F + 0.06f, Mathf.Min(s * (InW - 0.36f), zw)), new Vector3(s1 - 0.04f, seatTop - 0.12f, Mathf.Max(s * (InW - 0.36f), zw)), UV(Cell.SeatDark), 63 & ~4);
-                    // backrest: slanted panel + top edge
-                    Vector3 bl0 = new Vector3(s0, seatTop, s * (InW - 0.10f)), bl1 = new Vector3(s1, seatTop, s * (InW - 0.10f));
-                    Vector3 bt0 = new Vector3(s0, F + 0.88f, s * (InW - 0.04f)), bt1 = new Vector3(s1, F + 0.88f, s * (InW - 0.04f));
-                    k.Quad(bl0, bl1, bt1, bt0, UV(seat), new Vector3(0, 0.15f, -s));
-                    k.Quad(bt0, bt1, new Vector3(s1, F + 0.88f, zw), new Vector3(s0, F + 0.88f, zw), UV(seat), Vector3.up);
+                    int front = s > 0 ? 32 : 16;                                    // the face to the aisle
+                    k.Box(new Vector3(s0, seatTop - 0.12f, Mathf.Min(zf, s * (InW - 0.06f))), new Vector3(s1, seatTop, Mathf.Max(zf, s * (InW - 0.06f))), UV(seat), 1 | 2 | 8);
+                    k.Box(new Vector3(s0 + 0.04f, F + 0.06f, Mathf.Min(s * (InW - 0.36f), zw)), new Vector3(s1 - 0.04f, seatTop - 0.12f, Mathf.Max(s * (InW - 0.36f), zw)), UV(Cell.SeatDark), 1 | 2 | 8);
+                    int plates = Mathf.Max(1, Mathf.RoundToInt((s1 - s0 - 0.08f) / 0.8f)); float zh = s * (InW - 0.36f), pw = (s1 - s0 - 0.08f) / plates;
+                    for (int n = 0; n < plates; n++) Strip(k, s0 + 0.04f + n * pw, s0 + 0.04f + (n + 1) * pw, new Vector3(0, F + 0.06f, zh), new Vector3(0, seatTop - 0.12f, zh), "heater", 0f, 1f, new Vector3(0, 0, -s));
+                    // one picture per seat, bent over front, cushion and back (station_art.py: car_surfaces)
+                    Vector3 lip = new Vector3(0, seatTop, zf), fold = new Vector3(0, seatTop, s * (InW - 0.10f)), head = new Vector3(0, F + 0.88f, s * (InW - 0.04f)); string cloth = b.priority ? "seat_priority" : "seat_blue";
+                    for (int n = 0; n < b.seats; n++)
+                    {
+                        float xs = s0 + n * SeatPitch, xe = xs + SeatPitch;
+                        Strip(k, xs, xe, new Vector3(0, seatTop - 0.12f, zf), lip, cloth, 0f, SeatLipV, new Vector3(0, 0, -s));
+                        Strip(k, xs, xe, lip, fold, cloth, SeatLipV, SeatFoldV, Vector3.up);
+                        Strip(k, xs, xe, fold, head, cloth, SeatFoldV, 1f, new Vector3(0, 0.15f, -s));
+                    }
+                    k.Quad(new Vector3(s0, head.y, head.z), new Vector3(s1, head.y, head.z), new Vector3(s1, head.y, zw), new Vector3(s0, head.y, zw), UV(seat), Vector3.up);
                     foreach (float xe in new[] { s0, s1 })
                         k.Quad(new Vector3(xe, seatTop, s * (InW - 0.10f)), new Vector3(xe, F + 0.88f, s * (InW - 0.04f)), new Vector3(xe, F + 0.88f, zw), new Vector3(xe, seatTop, zw), UV(seat), new Vector3(xe < (s0 + s1) * 0.5f ? -1 : 1, 0, 0));
-                    // seat division lines on the cushion
-                    for (int n = 1; n < b.seats; n++)
-                    {
-                        float x = s0 + n * SeatPitch;
-                        k.Quad(new Vector3(x - 0.008f, seatTop + 0.001f, zf), new Vector3(x + 0.008f, seatTop + 0.001f, zf), new Vector3(x + 0.008f, seatTop + 0.001f, s * (InW - 0.08f)),
-                               new Vector3(x - 0.008f, seatTop + 0.001f, s * (InW - 0.08f)), UV(Cell.SeatDark), Vector3.up);
-                    }
                     // luggage rack with its front rail
                     float zr = s * (InW - 0.34f);
-                    k.Box(new Vector3(s0, RackY, Mathf.Min(zr, s * (InW - 0.01f))), new Vector3(s1, RackY + 0.02f, Mathf.Max(zr, s * (InW - 0.01f))), UV(Cell.LuggageRack));
-                    k.Cyl(new Vector3(s0, RackY + 0.02f, zr), new Vector3(s1, RackY + 0.02f, zr), 0.01f, 6, UV(Cell.SteelRail));
+                    k.Box(new Vector3(s0, RackY, Mathf.Min(zr, s * (InW - 0.01f))), new Vector3(s1, RackY + 0.02f, Mathf.Max(zr, s * (InW - 0.01f))), UV(Cell.LuggageRack), 63 & ~8);
+                    int slats = Mathf.Max(1, Mathf.RoundToInt((s1 - s0) / 0.9f)); float sw = (s1 - s0) / slats;
+                    for (int n = 0; n < slats; n++) Strip(k, s0 + n * sw, s0 + (n + 1) * sw, new Vector3(0, RackY, zr), new Vector3(0, RackY, s * (InW - 0.01f)), "grille", 0f, 1f, Vector3.down);
+                    k.Cyl(new Vector3(s0, RackY + 0.02f, zr), new Vector3(s1, RackY + 0.02f, zr), 0.01f, 4, UV(Cell.SteelRail));
                     foreach (float xe in new[] { s0 + 0.05f, s1 - 0.05f })
-                        k.Box(new Vector3(xe - 0.01f, RackY - 0.12f, Mathf.Min(zr, zw)), new Vector3(xe + 0.01f, RackY, Mathf.Max(zr, zw)), UV(Cell.SteelRail));
+                        k.Box(new Vector3(xe - 0.01f, RackY - 0.12f, Mathf.Min(zr, zw)), new Vector3(xe + 0.01f, RackY, Mathf.Max(zr, zw)), UV(Cell.SteelRail), 63 & ~4 & ~(s > 0 ? 16 : 32));     // top under the rack, back at the wall
                     // middle pole of a 7-seat run (between seats 3 and 4), stainless
                     if (b.seats >= 7)
                     {
@@ -573,6 +584,11 @@ namespace Game.EditorTools
             {
                 float z0 = Mathf.Min(p.z * (InW - PartitionDepth), p.z * InW), z1 = Mathf.Max(p.z * (InW - PartitionDepth), p.z * InW);
                 k.Box(new Vector3(p.x - 0.02f, F + 0.02f, z0), new Vector3(p.x + 0.02f, F + PartitionH, z1), UV(Cell.Partition));
+                foreach (int door in new[] { 1, 2 })                                  // the emergency call beside two doors, on the side of the way in
+                {
+                    float d = p.x - RailLayout.DoorX[door]; if (Mathf.Abs(d) > 1f || d * p.z < 0f || (door == 1) != (p.z > 0)) continue;
+                    Picture(k, new Vector3(p.x - Mathf.Sign(d) * 0.023f, F + 1.42f, p.z * (InW - 0.30f)), new Vector3(0, 0, -Mathf.Sign(d)), Vector3.up, 0.16f, 0.20f, "st_sos");
+                }
                 float zp = p.z * (InW - PartitionDepth - 0.02f);
                 k.Cyl(new Vector3(p.x, F, zp), new Vector3(p.x, StrapBarY, zp), PoleR, 8, UV(Cell.PoleYellow));
                 k.Cyl(new Vector3(p.x, StrapBarY, zp), new Vector3(p.x, StrapBarY, p.z * StrapBarZ), StrapBarR, 6, UV(Cell.SteelRail));
@@ -583,7 +599,29 @@ namespace Game.EditorTools
                 for (float x = xa + 0.6f; x < xb - 0.3f; x += 2.41f)         // bar brackets to the wall
                     k.Box(new Vector3(x - 0.012f, StrapBarY - 0.012f, Mathf.Min(s * StrapBarZ, s * InW)), new Vector3(x + 0.012f, StrapBarY + 0.012f, Mathf.Max(s * StrapBarZ, s * InW)), UV(Cell.SteelRail));
             }
+            if (o.staticBake && !o.simple)          // a paper somebody left on a seat
+                k.Quad(new Vector3(-0.62f, F + RailLayout.SeatHeight + 0.012f, -InW + 0.12f), new Vector3(-0.34f, F + RailLayout.SeatHeight + 0.010f, -InW + 0.17f), new Vector3(-0.40f, F + RailLayout.SeatHeight + 0.016f, -InW + 0.46f), new Vector3(-0.68f, F + RailLayout.SeatHeight + 0.014f, -InW + 0.41f),
+                       ArtUV("newspaper", 0, 1), ArtUV("newspaper", 0, 0), ArtUV("newspaper", 1, 0), ArtUV("newspaper", 1, 1), Vector3.up);
             return k;
+        }
+
+        const float FloorTile = 1.2f, SeatLipV = 60f / 485f, SeatFoldV = 260f / 485f;       // station_art.py: floor, seat
+        static readonly string[] WallAds = { "wall_garden", "wall_dentist", "wall_rent", "wall_dining", "wall_school", "wall_bath", "wall_dentist" };
+        static readonly string[] HangingAds = { "ad_noodles", "ad_english", "ad_hike", "ad_books" };
+        static readonly float[] HangingX = { -5.3f, -1.75f, 1.75f, 5.3f };
+
+        /// <summary>A picture round `c`, `right` = where its right edge is for the one who reads it.</summary>
+        static void Picture(MeshKit k, Vector3 c, Vector3 right, Vector3 up, float w, float h, string id)
+        {
+            Vector3 r = right * (w * 0.5f), u = up * (h * 0.5f);
+            k.Quad(c - r - u, c + r - u, c + r + u, c - r + u, ArtUV(id, 0, 0), ArtUV(id, 1, 0), ArtUV(id, 1, 1), ArtUV(id, 0, 1), Vector3.Cross(up, right));
+        }
+
+        /// <summary>A strip from x0 to x1 between two lines along the car (lo, hi: y and z), v0..v1 of a picture.</summary>
+        static void Strip(MeshKit k, float x0, float x1, Vector3 lo, Vector3 hi, string id, float v0, float v1, Vector3 want)
+        {
+            Vector3 a = Vector3.right * x0, b = Vector3.right * x1;
+            k.Quad(a + lo, b + lo, b + hi, a + hi, ArtUV(id, 0, v0), ArtUV(id, 1, v0), ArtUV(id, 1, v1), ArtUV(id, 0, v1), want);
         }
 
         /// <summary>Cab partition (wood grain) at x = e * CabWallX with a door and dark windows (blinds down).</summary>
@@ -610,22 +648,27 @@ namespace Game.EditorTools
             float[] ys = { -hh, GreenLo - F - hh, BlueLo - F - hh, BlueHi - F - hh, w0 };
             Cell[] cs = { Cell.Stainless, Cell.BandGreen, Cell.BandBlue, Cell.Stainless };
             for (int i = 0; i < cs.Length; i++)
-                k.Box(new Vector3(-hw, ys[i], -ht), new Vector3(hw, ys[i + 1], ht), edge, edge, frame, frame, UV(cs[i]), inner, 1 | 2 | 16 | 32 | (i == 0 ? 8 : 0) | (i == cs.Length - 1 ? 4 : 0));
-            k.Box(new Vector3(-hw, w1, -ht), new Vector3(hw, hh, ht), edge, edge, frame, frame, UV(Cell.Stainless), inner);
-            k.Box(new Vector3(-hw, w0, -ht), new Vector3(-LeafWinHalfW, w1, ht), edge, frame, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16 | 32);
-            k.Box(new Vector3(LeafWinHalfW, w0, -ht), new Vector3(hw, w1, ht), frame, edge, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16 | 32);
+                k.Box(new Vector3(-hw, ys[i], -ht), new Vector3(hw, ys[i + 1], ht), edge, edge, frame, frame, UV(cs[i]), inner, 1 | 2 | 16 | (i == 0 ? 8 : 0) | (i == cs.Length - 1 ? 4 : 0));
+            k.Box(new Vector3(-hw, w1, -ht), new Vector3(hw, hh, ht), edge, edge, frame, frame, UV(Cell.Stainless), inner, 63 & ~32);
+            k.Box(new Vector3(-hw, w0, -ht), new Vector3(-LeafWinHalfW, w1, ht), edge, frame, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16);
+            k.Box(new Vector3(LeafWinHalfW, w0, -ht), new Vector3(hw, w1, ht), frame, edge, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16);
+            // inside: brushed steel in one piece round the window, a yellow line at the edges that meet, the warning under the window
+            Grid(k, -hw, hw, -hh, hh, new List<Rect> { Rect.MinMaxRect(-LeafWinHalfW, w0, LeafWinHalfW, w1) }, null, (a, b) => new Vector3(a, b, -ht), (a, b, am, bm) => ArtUV("leaf", (hw - a) / LeafW, (b + hh) / LeafH), Vector3.back);
+            foreach (int e in new[] { -1, 1 })
+                k.Quad(new Vector3(e * (hw - 0.026f), -hh, -ht - 0.001f), new Vector3(e * hw, -hh, -ht - 0.001f), new Vector3(e * hw, hh, -ht - 0.001f), new Vector3(e * (hw - 0.026f), hh, -ht - 0.001f), UV(Cell.DoorWarn), Vector3.back);
+            Picture(k, new Vector3(0f, 0.80f - hh, -ht - 0.002f), Vector3.right, Vector3.up, 0.12f, 0.15f, "st_hand");
             k.Sub = 1;
             Pane(k, new Vector3(-LeafWinHalfW, w0, 0f), new Vector3(LeafWinHalfW, w0, 0f), new Vector3(LeafWinHalfW, w1, 0f), new Vector3(-LeafWinHalfW, w1, 0f), Vector3.forward, 0.004f);
             return k;
         }
 
-        // ------------------------------------------------------------------ LCD quad (normal -z like Unity's Quad, uv 0..1, u along +x)
-        static MeshKit LcdMesh()
+        // ------------------------------------------------------------------ LCD quad (normal -z like Unity's Quad, uv = its picture in the atlas, u along +x)
+        static MeshKit LcdMesh(string picture)
         {
             var k = new MeshKit(1);
             float w = LcdW * 0.5f, h = LcdH * 0.5f;
             k.Quad(new Vector3(-w, -h, 0), new Vector3(w, -h, 0), new Vector3(w, h, 0), new Vector3(-w, h, 0),
-                   new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), Vector3.back);
+                   ArtUV(picture, 0, 0), ArtUV(picture, 1, 0), ArtUV(picture, 1, 1), ArtUV(picture, 0, 1), Vector3.back);
             return k;
         }
 

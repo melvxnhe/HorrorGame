@@ -24,9 +24,15 @@ namespace Game.EditorTools
         public const float FarParallax = 0.5f;                  // the far skyline reads twice as far away
         const float FarHalf = 280f, GroundHalf = 280f;
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
-        public const float AreaIntensity = 0.2f;                // CLAUDE.md: baked area lights intensity 0.2
-        public static readonly Vector2 AreaSize = new Vector2(1.72f, 1.2f);   // CLAUDE.md: 1.2 x 0.75-1.72 m
-        public const int AreaCount = 8;
+        // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
+        // 0.5 = 22 %. At night x StationBuilder.Cfg.NightLight against the stronger gain, as in the stations
+        public static readonly Color CarLamp = new Color(0.92f, 1.0f, 0.93f);      // the slightly green white of a commuter car
+        public const float AreaIntensity = 0.75f;
+        public static readonly Vector2 AreaSize = new Vector2(1.72f, 0.75f);  // CLAUDE.md: 1.2 x 0.75-1.72 m; one under each LED strip (IN-7), so the walls get theirs
+        public const float AreaRowZ = 0.62f;
+        public const int AreaCount = 8;                          // per row
+        // what floor and seats throw back at the ceiling: the bake alone leaves it black between the strips
+        public const float BounceIntensity = 0.45f;
         public const float MixedRange = 4.6f;
         // DECISIONS R-17: the white, closed car with 8 baked panels read 69 (evening) / 77 (night, gain x2.0) mean luma at intensity 1;
         // the two Mixed lamps are turned down, the night one by the gain ratio 1.3 / 2.0 on top.
@@ -38,7 +44,7 @@ namespace Game.EditorTools
             EnsureAssets(log);
             var root = new GameObject(CarNames.CruiseRoot);
             root.transform.SetParent(parent, false);
-            var car = BuildCarInternal(root.transform, CarNames.CruiseCar, new CarOptions { cabEnds = CabNone, staticBake = true }, log);
+            var car = BuildCarInternal(root.transform, CarNames.CruiseCar, new CarOptions { cabEnds = CabNone, staticBake = true, night = night, glass = s_mats[night ? "Car_Glass_Night" : "Car_Glass_Evening"] }, log);
             car.transform.localPosition = Vector3.zero;
 
             var nb = Child(root.transform, "Neighbours");
@@ -455,18 +461,18 @@ namespace Game.EditorTools
             int n = 0;
             float pitch = (RailLayout.DoorX[1] - RailLayout.DoorX[0]) * 0.5f;    // half the door pitch (2.41 m): over every door and bay
             float x0 = -(AreaCount - 1) * 0.5f * pitch;
+            float dim = night ? StationBuilder.Cfg.NightLight : 1f;
+            Action<string, Vector3, Vector3, Vector2, float> area = (name, at, dir, size, intensity) =>
+            {
+                // rectangle lights emit along their +z, size x along the car, y across (CLAUDE.md: white 0.2 Baked)
+                var l = Child(lr, name, at, Quaternion.LookRotation(dir, Vector3.forward)).AddComponent<Light>();
+                l.type = LightType.Rectangle; l.areaSize = size; l.color = CarLamp; l.intensity = intensity;
+                l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft; n++;
+            };
             for (int i = 0; i < AreaCount; i++)
             {
-                // rectangle lights emit along their +z: face down, size x along the car, y across (CLAUDE.md: white 0.2 Baked)
-                var g = Child(lr, "Ceiling_" + i.ToString("00"), new Vector3(x0 + i * pitch, CeilY - 0.03f, 0f), Quaternion.LookRotation(Vector3.down, Vector3.forward));
-                var l = g.AddComponent<Light>();
-                l.type = LightType.Rectangle;
-                l.areaSize = AreaSize;
-                l.color = IwWorldConfig.CoolLamp;
-                l.intensity = AreaIntensity;
-                l.lightmapBakeType = LightmapBakeType.Baked;
-                l.shadows = LightShadows.Soft;
-                n++;
+                foreach (int s in new[] { -1, 1 }) area("Ceiling_" + (s > 0 ? "L" : "R") + i.ToString("00"), new Vector3(x0 + i * pitch, CeilY - 0.035f, s * AreaRowZ), Vector3.down, AreaSize, AreaIntensity * dim);
+                area("Bounce_" + i.ToString("00"), new Vector3(x0 + i * pitch, F + 0.50f, 0f), Vector3.up, new Vector2(1.72f, 1.2f), BounceIntensity * dim);
             }
             var mixed = new List<Light>();
             for (int e = -1; e <= 1; e += 2)
@@ -490,11 +496,11 @@ namespace Game.EditorTools
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = ts.sunColor;
-            sun.intensity = ts.sunIntensity;
+            sun.intensity = ts.sunIntensity * (night ? 0.5f : 1f);  // the moon through the windows made blue patches as bright as the lamps (FR-224)
             sun.shadows = LightShadows.Soft;
             sun.lightmapBakeType = LightmapBakeType.Realtime;       // CLAUDE.md: directional 0.48, Realtime, soft shadows
             n++;
-            Log(log, "cruise lights: " + AreaCount + " baked area (" + AreaSize.x + " x " + AreaSize.y + " m, " + AreaIntensity + "), " + mixed.Count + " Mixed points (max box overlap " + overlap + "), 1 directional " + sunGo.name);
+            Log(log, "cruise lights: 2 x " + AreaCount + " baked area (" + AreaSize.x + " x " + AreaSize.y + " m, " + AreaIntensity + "), " + mixed.Count + " Mixed points (max box overlap " + overlap + "), 1 directional " + sunGo.name);
             return n;
         }
 
@@ -519,7 +525,7 @@ namespace Game.EditorTools
             var rg = Child(pr, "Reflection", new Vector3(0f, F + RailLayout.CarCeiling * 0.5f, 0f));
             var rp = rg.AddComponent<ReflectionProbe>();
             rp.mode = ReflectionProbeMode.Baked;
-            rp.resolution = 128;
+            rp.resolution = 512;                     // the night windows show the car itself (IN-6)
             rp.boxProjection = true;
             rp.size = new Vector3(2f * EndInner, RailLayout.CarCeiling + 0.2f, 2f * InW + 0.2f);
             rp.center = Vector3.zero;

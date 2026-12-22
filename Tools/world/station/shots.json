@@ -343,5 +343,197 @@
   ],
   "yaw": 180,
   "pitch": -18
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "views",
+  "name": "passage_enter",
+  "pos": [
+   1.2,
+   9.1,
+   -30.5
+  ],
+  "yaw": 0,
+  "pitch": 2
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "views",
+  "name": "seat_eye",
+  "pos": [
+   0,
+   2.3,
+   1.02
+  ],
+  "yaw": 180,
+  "pitch": -2
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "views",
+  "name": "door_lcd",
+  "pos": [
+   -2.41,
+   2.75,
+   0.55
+  ],
+  "yaw": 180,
+  "pitch": -4
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "views",
+  "name": "bench",
+  "pos": [
+   2.41,
+   2.75,
+   0.3
+  ],
+  "yaw": 235,
+  "pitch": 14
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "views",
+  "name": "end_wall",
+  "pos": [
+   5.6,
+   2.75,
+   0
+  ],
+  "yaw": 90,
+  "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "passage_enter",
+  "pos": [
+   1.2,
+   9.1,
+   -30.5
+  ],
+  "yaw": 0,
+  "pitch": 2
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "views",
+  "name": "seat_eye",
+  "pos": [
+   0,
+   2.3,
+   1.02
+  ],
+  "yaw": 180,
+  "pitch": -2
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "views",
+  "name": "door_lcd",
+  "pos": [
+   -2.41,
+   2.75,
+   0.55
+  ],
+  "yaw": 180,
+  "pitch": -4
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "views",
+  "name": "bench",
+  "pos": [
+   2.41,
+   2.75,
+   0.3
+  ],
+  "yaw": 235,
+  "pitch": 14
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "views",
+  "name": "end_wall",
+  "pos": [
+   5.6,
+   2.75,
+   0
+  ],
+  "yaw": 90,
+  "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "ticket_machines",
+  "pos": [
+   1.5,
+   9.1,
+   -9.4
+  ],
+  "yaw": 90,
+  "pitch": 6
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "views",
+  "name": "gates_free_side",
+  "pos": [
+   30,
+   9.1,
+   0.8
+  ],
+  "yaw": 270,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "views",
+  "name": "south_forecourt",
+  "pos": [
+   51.8,
+   1.6,
+   -44
+  ],
+  "yaw": 0,
+  "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "views",
+  "name": "taxi_rank",
+  "pos": [
+   9,
+   1.6,
+   -58.5
+  ],
+  "yaw": 58,
+  "pitch": 0
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "taxi_rank",
+  "pos": [
+   9,
+   1.6,
+   -58.5
+  ],
+  "yaw": 58,
+  "pitch": 0
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "views",
+  "name": "plaza_vending",
+  "pos": [
+   -3.5,
+   1.6,
+   -54
+  ],
+  "yaw": 330,
+  "pitch": 2
  }
 ]

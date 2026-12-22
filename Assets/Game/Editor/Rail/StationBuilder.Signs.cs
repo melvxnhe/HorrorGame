@@ -17,7 +17,9 @@ namespace Game.EditorTools
         static Dictionary<string, SignInfo> s_signs;
         static SortedDictionary<string, MB> s_signBatches;
         static HashSet<string> s_signWarned;
-        public const float SignEmission = 0.7f;                                  // backlit signs (emissive: true in signs.json)
+        // backlit signs (emissive: true in signs.json). White boards in a bright hall get less glow and darker paper: they were burnt out (IN-8)
+        public const float SignEmission = 0.7f, BoardEmission = 0.5f;
+        static bool WhiteBoard(string id) { return id.Contains("fare_chart") || id.StartsWith("name_") || id.StartsWith("front_"); }
 
         /// <summary>Sizes used when signs.json has no entry yet (m; real station proportions).</summary>
         static Vector2 FallbackSize(string id)
@@ -133,8 +135,8 @@ namespace Game.EditorTools
                 bool alpha = ti != null && ti.DoesSourceTextureHaveAlpha();
                 s_matTable[key] = new MatSpec
                 {
-                    color = Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
-                    emissive = s.emissive, emission = Color.white * SignEmission, bakedEmissive = s.emissive,
+                    color = s.emissive ? Color.white * (WhiteBoard(id) ? 0.45f : 0.6f) : Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
+                    emissive = s.emissive, emission = Color.white * (WhiteBoard(id) ? BoardEmission : SignEmission), bakedEmissive = s.emissive,
                 };
             }
             else

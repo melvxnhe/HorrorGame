@@ -174,12 +174,12 @@ class Painter:
 
 
 def _add_glow_alpha(img, g):
-    """Glow over a strip with alpha: adds light where there is geometry, and a faint halo with alpha in the air."""
+    """Glow over a strip with alpha: adds light where there is geometry; in the air only the bright core (the strips are alpha-tested, a halo became a grey disc)."""
     a = np.asarray(img).astype(np.float32) / 255.0
     b = np.asarray(g).astype(np.float32) / 255.0
     ga = b[..., 3:4]
     rgb = a[..., :3] + b[..., :3] * ga * 0.85
-    alpha = np.maximum(a[..., 3:4], np.clip(ga * 1.6, 0, 1) * (ga > 0.35))
+    alpha = np.maximum(a[..., 3:4], (ga > 0.62).astype(np.float32)); rgb = np.where((ga > 0.62) & (a[..., 3:4] < 0.5), b[..., :3], rgb)
     out = np.concatenate([np.clip(rgb, 0, 1), alpha], axis=-1)
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
 
@@ -372,20 +372,25 @@ def warehouse(p, x, w, tod, rng, lit_p):
 
 
 def tree(p, x, hgt, tod, rng, width=None):
+    """Broad-leaved tree: boughs, and clumps of small leaf masses with a ragged edge, light above and dark below (IN-6: close to the window
+    the old smooth balls were the first thing one saw). `rng` gives the shape as before, the leaves have their own random numbers."""
     w = width or hgt * rng.uniform(0.5, 0.8)
     trunk = shade((70, 56, 44), tod)
     p.rect(x - 0.12, x + 0.12, 0, hgt * 0.45, rgba(trunk))
     g = jitter(rng.choice(TREE_G), rng, 8)
-    for i in range(14):
-        cx = x + rng.uniform(-w / 2, w / 2) * 0.8
-        ch = hgt * rng.uniform(0.45, 0.85)
-        r = w * rng.uniform(0.22, 0.38)
-        p.ellipse(cx, ch, r, r * rng.uniform(0.8, 1.1), rgba(shade(g, tod, rng.uniform(0.75, 1.1))))
-    for i in range(6):      # light top highlights (sky light from above)
-        cx = x + rng.uniform(-w / 3, w / 3)
-        ch = hgt * rng.uniform(0.7, 0.92)
-        r = w * rng.uniform(0.12, 0.22)
-        p.ellipse(cx, ch, r, r * 0.8, rgba(shade(g, tod, 1.25)))
+    clumps = [(x + rng.uniform(-w / 2, w / 2) * 0.8, hgt * rng.uniform(0.45, 0.85), w * rng.uniform(0.22, 0.38), rng.uniform(0.8, 1.1), rng.uniform(0.75, 1.1)) for _ in range(14)]
+    clumps += [(x + rng.uniform(-w / 3, w / 3), hgt * rng.uniform(0.7, 0.92), w * rng.uniform(0.12, 0.22), 0.8, 1.25) for _ in range(6)]
+    r = local_rng(x, hgt, 5)
+    for cx, ch, rad, _, _ in clumps[:9]:
+        p.line([(x, hgt * r.uniform(0.28, 0.42)), ((x + cx) / 2 + r.uniform(-0.2, 0.2), (hgt * 0.4 + ch) / 2), (cx, ch)], rgba(trunk), 0.07)
+    for cx, ch, rad, flat, light in sorted(clumps, key=lambda c: c[4]):
+        n = max(20, int(110 * rad))
+        for k in range(n):
+            a = r.uniform(0, 2 * math.pi); q = r.random() ** 0.55 * 1.08
+            dx, dh = math.cos(a) * q * rad, math.sin(a) * q * rad * flat
+            s = r.uniform(0.07, 0.19) * (1.3 - 0.65 * q) * min(1.6, 0.7 + rad * 0.5)
+            up = 0.5 + 0.5 * dh / max(0.01, rad * flat)                 # 0 = under the clump, 1 = its top
+            p.ellipse(cx + dx, ch + dh, s * r.uniform(0.9, 1.5), s * r.uniform(0.6, 1.0), rgba(shade(jitter(g, r, 7), tod, light * (0.55 + 0.75 * up) * r.uniform(0.85, 1.15))))
 
 
 def bamboo(p, x, w, hgt, tod, rng):
@@ -400,7 +405,11 @@ def bamboo(p, x, w, hgt, tod, rng):
         cx = x + rng.uniform(-0.8, w + 0.8)
         edge = min(cx - x, x + w - cx) / max(1.0, w * 0.5)
         ch = hgt * (0.25 + 0.73 * rng.random() ** 0.6) * (0.6 + 0.4 * min(1.0, max(0.0, edge + 0.4)))
-        p.ellipse(cx, ch, rng.uniform(0.5, 1.2), rng.uniform(0.3, 0.75), rgba(shade(jitter(g, rng, 12), tod, 0.7 + 0.5 * t)))
+        rx, rh, col = rng.uniform(0.5, 1.2), rng.uniform(0.3, 0.75), jitter(g, rng, 12); r = local_rng(cx, ch, 6)
+        p.ellipse(cx, ch, rx * 0.55, rh * 0.5, rgba(shade(col, tod, 0.6 + 0.4 * t)))
+        for k in range(9):                                          # sprays that hang down, not balls
+            sx, sh, ln = cx + r.uniform(-1, 1) * rx, ch + r.uniform(-1, 1) * rh, r.uniform(0.25, 0.6)
+            p.poly([(sx - 0.06, sh), (sx + 0.07, sh + 0.05), (sx + r.uniform(-0.5, 0.5) * ln, sh - ln)], rgba(shade(col, tod, (0.6 + 0.6 * t) * r.uniform(0.8, 1.2))))
 
 
 def hedge(p, x0, x1, hgt, tod, rng):
