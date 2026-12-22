@@ -105,7 +105,7 @@ namespace Iwatsuki.EditorTools
                 var n = new Vector2(-sys.lineU.y, sys.lineU.x);
                 for (int i = 0; i < nS; i++)
                 {
-                    float s = Mathf.Min(i * TrainRailStep, sys.lineLength);
+                    float s = Mathf.Clamp(i * TrainRailStep, 0.05f, sys.lineLength - 0.05f);      // the ends lie exactly on the outer edge of the ground
                     float y = RailHit(a + sys.lineU * s + n * off);
                     if (!(y > -0.1f && y < RailTopDefault + 0.02f)) odd++;
                     else { yMin = Mathf.Min(yMin, y); yMax = Mathf.Max(yMax, y); }

@@ -3393,7 +3393,7 @@
    }
   },
   "Nature_Ground": {
-   "tris": 61460,
+   "tris": 69972,
    "decal_tris": 48587
   },
   "Nature_Weeds": {
@@ -3412,17 +3412,18 @@
    },
    "site": {
     "flat_cards": 2945,
-    "flat_lifted": 1506,
+    "flat_lifted": 1557,
     "moved_out": 123,
     "skip_car": 106,
     "skip_inside": 134,
     "skip_pit": 2,
     "skip_solid": 8,
-    "snapped": 8790
+    "snapped": 8792
    }
   },
   "Nature_WeedsVerge": {
    "tris": 21776,
+   "low_belt": 13040,
    "railway": 17348,
    "kudzu": 2376,
    "lots": 2052,
@@ -3430,9 +3431,9 @@
    "drawn_in": 13,
    "site": {
     "skip_inside": 3,
-    "snapped": 3781
+    "snapped": 3780
    }
   }
  },
- "chunk_tris_total": 313893
+ "chunk_tris_total": 322405
 }

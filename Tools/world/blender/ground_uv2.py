@@ -38,14 +38,15 @@ def _min_rect(pts):
     return best[1]
 
 
-def add(objects):
+def add(objects, block=0.0):
+    """block > 0 (m): parts longer than that are cut, for thin crooked strips that would otherwise take the page of a whole street."""
     for ob in objects:
         if ob.type == "MESH" and len(ob.data.polygons):
-            _add(ob)
+            _add(ob, block)
     return objects
 
 
-def _add(ob):
+def _add(ob, block=0.0):
     me = ob.data
     nf, nl, nv = len(me.polygons), len(me.loops), len(me.vertices)
     co = np.empty(nv * 3, np.float32); me.vertices.foreach_get("co", co)
@@ -137,6 +138,10 @@ def _add(ob):
     mid = np.array([uv[st[f]:end[f]].mean(0) for f in free]) / res
     ij = np.clip(np.round(mid).astype(int), 0, np.array([a.shape[1], a.shape[0]]) - 1)
     at = lab2[near[0][ij[:, 1], ij[:, 0]], near[1][ij[:, 1], ij[:, 0]]]
+    if block and len(free):
+        c0 = np.array([co[li[st[f]:end[f]], :2].mean(0) for f in free])
+        at = np.unique(np.concatenate([at[:, None], np.floor(c0 / block).astype(int)], 1), axis=0, return_inverse=True)[1].reshape(-1)
+        k = at.max() + 1
     if k > 1:
         for j in np.unique(at):
             parts.append(np.concatenate([np.arange(st[f], end[f]) for f in free[at == j]]))

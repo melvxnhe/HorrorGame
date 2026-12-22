@@ -5,6 +5,8 @@ no collider, no shadow (object name "..._decal").
   1 borders  60 % of the borders of soft with hard ground
   2 feet     what collects at the foot of block walls on the road side
   3 leaves   drifts in the gutter beside trees, single leaves under them, petals round the crape myrtles
+  4 strips   (graphics loop r1, integration; FR-230) where the base plate shows between pavement and house, beside a car park or behind a kerb:
+             tiles of its own material 4 mm above it, so that the shop light has texels to fall on. The plate itself has one texel per 7 m.
 
 Where: the borders come from Tools/world/textures/town_ground_mask.png (town_wear.py), i.e. the same plan the painted wear map is drawn from.
 Never on road paint, never through a block wall, not under a building. Heights come from the finished chunks, so run it after
@@ -44,7 +46,7 @@ class Ground:
 
     def __init__(self):
         wlib.reset_scene()
-        self.parts = []
+        self.parts, self.faces = [], []                    # faces: per object, (mean z, plan polygon) of what looks up
         for fn in sorted(os.listdir(wlib.WORLD_DIR)):
             if fn.endswith(".fbx") and fn.startswith(GROUND):
                 before = set(bpy.data.objects)
@@ -53,6 +55,7 @@ class Ground:
                     if o.type != "MESH":
                         continue
                     co = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+                    self.faces.append([(float(co[list(p.vertices), 2].mean()), co[list(p.vertices), :2].tolist()) for p in o.data.polygons if (o.matrix_world.to_3x3() @ p.normal).z > 0.3])
                     self.parts.append((co[:, 0].min(), co[:, 1].min(), co[:, 0].max(), co[:, 1].max(), "arking" in o.name,
                                        BVHTree.FromPolygons([Vector(c) for c in co], [list(p.vertices) for p in o.data.polygons])))
         wlib.reset_scene()
@@ -72,6 +75,48 @@ class Ground:
             if loc is not None and (best is None or loc.z > best[0]):
                 best = (loc.z, paint)
         return best
+
+
+STRIP_TILE, STRIP_REACH, BASE_Z = 0.5, 7.0, -0.08         # m
+
+
+def strips(g, cls, core, lay):
+    """Mesh of tiles over every place within STRIP_REACH of a street or a paved lot of the core where the base plate is the highest ground. The tiles
+    reach under the neighbours, which all lie higher, so their outline is never seen."""
+    nz, nx = cls.shape
+    top = Image.new("I", (nx, nz), 0)                    # 1 + (z + 1) in 0.1 mm of the highest upward face
+    d = ImageDraw.Draw(top)
+    faces = []
+    for o in g.faces:
+        faces += o
+    faces.sort(key=lambda f: f[0])
+    for z, pts in faces:
+        d.polygon([((x - X0) / RES - 0.5, (y - Z0) / RES - 0.5) for x, y in pts], fill=int(round((z + 1.0) * 10000)) + 1)
+    base = np.abs(np.asarray(top).astype(np.float64) / 10000 - 1.0 - BASE_Z) < 0.003
+    mound = Image.new("L", (nx, nz), 0)
+    ImageDraw.Draw(mound).polygon([((x - X0) / RES - 0.5, (y - Z0) / RES - 0.5) for x, y in lay["mound"]["outline"]], fill=1)
+    street_d = ndi.distance_transform_edt((cls != ROAD) & (cls != PAVE) & (cls != LOT)) * RES
+    open_ = base & (cls != HOUSE) & (cls != ROAD) & (np.asarray(mound) == 0) & core & (street_d < STRIP_REACH)
+    k = int(STRIP_TILE / RES)
+    n = open_[:nz // k * k, :nx // k * k].reshape(nz // k, k, nx // k, k).sum((1, 3))
+    want = n >= 2                                        # 0.03 m2
+    m, tiles, left = S.MB(), int(want.sum()), want.copy()
+    for j in range(want.shape[0]):                       # greedy rectangles, at most one 60 m cell wide or deep
+        for i in range(want.shape[1]):
+            if not left[j, i]:
+                continue
+            w = 1
+            while i + w < want.shape[1] and left[j, i + w] and w < 16:
+                w += 1
+            h = 1
+            while j + h < want.shape[0] and left[j + h, i:i + w].all() and h < 16:
+                h += 1
+            left[j:j + h, i:i + w] = False
+            x, y, z = X0 + i * STRIP_TILE, Z0 + j * STRIP_TILE, BASE_Z + 0.004
+            x1, y1 = x + w * STRIP_TILE, y + h * STRIP_TILE
+            m.face([(x, y, z), (x1, y, z), (x1, y1, z), (x, y1, z)], "IW_Ground_Base", None)
+    wlib.log("strips:", int(open_.sum() * RES * RES), "m2 of base plate in sight,", tiles, "tiles,", len(m.bm.faces), "faces")
+    return m
 
 
 def drape(m, g, c, along, away, length, depth, cell, flip, stats):
@@ -275,7 +320,7 @@ def build(out_dir=None):
 
     S.clear_objects()
     ob = m.to_object("Streets_Edges_decal")
-    objs = ground_uv2.add(wlib.split_cells(ob))
+    objs = ground_uv2.add(wlib.split_cells(ob)) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")
     tris = S.export(objs, path)
     wlib.log("chunk Streets_Edges", tris, "tris,", len(objs), "objects")

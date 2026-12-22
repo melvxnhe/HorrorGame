@@ -83,7 +83,7 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public const float SkyDuskExposure = 1f, SkyNightExposure = 1f, SkyDayExposure = 0.55f;
+        public const float SkyDuskExposure = 0.85f, SkyNightExposure = 0.6f, SkyDayExposure = 0.55f;   // FR-231
         public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
@@ -178,7 +178,7 @@ namespace Iwatsuki.EditorTools
         {
             name = "Night", sceneName = "Iwatsuki_Night", night = true,
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
-            sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.48f,                  // §10.3 step 7
+            sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.25f,                  // colour §10.3 step 7; 0.48 there, lower here so that the lamps lead on the fronts of Route 122 (FR-231)
             sunAzimuth = 120f, sunElevation = 25f,                                              // LI-3: the moon rises in the ESE, so the walls along the walk lie in shade and the lamps lead (was WNW 15)
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,

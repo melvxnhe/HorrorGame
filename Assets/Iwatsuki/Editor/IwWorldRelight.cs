@@ -114,7 +114,7 @@ namespace Iwatsuki.EditorTools
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(IwWorldConfig.WorldArtDir + "/" + name + ".fbx"); if (model == null) return;
             var wrap = Wrapper(name, chunksRoot); if (at >= 0) wrap.SetSiblingIndex(at);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
-            AssignMaterials(res, inst); SetStatic(inst, true, 1f); SetChunkPerf(name, inst);
+            AssignMaterials(res, inst); SetStatic(inst, true, 1f); SetChunkPerf(name, inst); SetPlantLight(name, inst);
             foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;

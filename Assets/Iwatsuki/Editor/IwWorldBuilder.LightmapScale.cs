@@ -15,13 +15,14 @@ namespace Iwatsuki.EditorTools
         /// First match wins. These are true densities on the face of a wall or road (PageFactor).</summary>
         static readonly KeyValuePair<string, float[]>[] TexelTable =
         {
-            Row("Streets_GroundBase", 0.15f, 0.15f, 0.15f),             // the field under everything: visible in slits only
+            Row("Streets_GroundBase", 0.15f, 0.15f, 0.15f),             // the field under everything; where it shows beside a street, Streets_Ground_Lots_strip lies on it
             Row("Streets_Backdrop", 0.5f, 0.5f, 0.5f),
             Row("Bldg_Backdrop", 0.4f, 0.4f, 0.4f),
             Row("Streets_Railway", 1.5f, 0.75f, 0.4f),
             Row("Streets_Markings", 2.5f, 2.5f, 1.5f),                  // same light as the road under it: near its density
             Row("Streets_Roads_", 3.5f, 2.5f, 1.5f),
             Row("Streets_Edges", 2.5f, 1.5f, 0.75f),
+            Row("Streets_Ground_Lots_strip", 2.5f, 2f, 2f),             // 0.5-2 m between pavement and house, where the shop light falls (FR-230): never under one texel per strip
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
