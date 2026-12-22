@@ -52,13 +52,15 @@ namespace Game
             string time = TimeForClock(clockMinutes);
             return IsStation(key) ? Station(StationOf(key), time) : IsTrain(key) ? Train(time) : Town(time);
         }
-        /// <summary>Station of a st_ key ("" otherwise).</summary>
+        /// <summary>Station of a st_ key ("" otherwise). The two built stations come back as their constants: the open map asks every frame, so
+        /// nothing is cut out of the key for them (J-C3).</summary>
         public static string StationOf(string key)
         {
             if (string.IsNullOrEmpty(key) || !key.StartsWith("st_", StringComparison.Ordinal)) return "";
-            string rest = key.Substring(3);
-            int u = rest.LastIndexOf('_');
-            return u > 0 ? rest.Substring(0, u) : rest;
+            int u = key.LastIndexOf('_'), n = (u > 3 ? u : key.Length) - 3;
+            if (n == RailNames.Iwatsuki.Length && string.CompareOrdinal(key, 3, RailNames.Iwatsuki, 0, n) == 0) return RailNames.Iwatsuki;
+            if (n == RailNames.Higashi.Length && string.CompareOrdinal(key, 3, RailNames.Higashi, 0, n) == 0) return RailNames.Higashi;
+            return key.Substring(3, n);
         }
         public static bool IsTown(string key) { return key == "evening" || key == "night" || key == "day" || string.IsNullOrEmpty(key); }
         public static bool IsStation(string key) { return key != null && key.StartsWith("st_", StringComparison.Ordinal); }

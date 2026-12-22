@@ -189,6 +189,8 @@ namespace Game.EditorTools
                   && MenuController.ScenePath("day") == "Assets/Iwatsuki/Scenes/Iwatsuki_Day.unity", GameScenes.PathOf("night"));
             Check("day maps to the evening station", GameScenes.PathOf(GameScenes.Station(RailNames.Iwatsuki, "day")) == GameScenes.PathOf("st_iwatsuki_evening"), GameScenes.Station(RailNames.Iwatsuki, "day"));
             Check("station of a key", GameScenes.StationOf("st_higashi_iwatsuki_night") == RailNames.Higashi && GameScenes.TimeOf("st_higashi_iwatsuki_night") == "night", GameScenes.StationOf("st_higashi_iwatsuki_night"));
+            bool same = true; foreach (var k in keys) if (GameScenes.IsStation(k)) same &= ReferenceEquals(GameScenes.StationOf(k), RailNames.Get(GameScenes.StationOf(k)).id);
+            Check("station of a key: no new string for the built stations (the open map asks every frame, J-C3)", same && GameScenes.StationOf("st_toyoharu_night") == "toyoharu" && GameScenes.StationOf("train_night") == "", same);
         }
 
         static void Bench(RailTimetable tt)

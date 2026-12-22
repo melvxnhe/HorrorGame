@@ -769,6 +769,10 @@ namespace Game.EditorTools
                 Check("places: the same spot in the town does", GameState.Flag("visited.konbini") == 1 && GameState.Data.phone.discoveredPlaces.Contains("konbini"), "flag " + GameState.Flag("visited.konbini"));
                 Stand("st_higashi_iwatsuki_evening", 28f, 1.5f, 0f); map.Tick(0.1f, true);
                 Check("map: Higashi-Iwatsuki is not on the map", map.Spot == MapSpot.Away && !map.playerMarker.gameObject.activeSelf && !MapApp.PlayerPose(out me, out yaw) && map.remaining.text.Contains("Higashi-Iwatsuki") && map.nextTurn.text.Contains("1 stop, 2.4 km"), map.remaining.text + " / " + map.nextTurn.text);
+                long a0 = GC.GetAllocatedBytesForCurrentThread(); bool dotAway;
+                for (int i = 0; i < 300; i++) { MapApp.Locate("st_iwatsuki_night", loc, out me, out yaw, out dotAway); MapApp.Locate("st_higashi_iwatsuki_evening", loc, out me, out yaw, out dotAway); }
+                long a1 = GC.GetAllocatedBytesForCurrentThread();
+                Check("map: 0 B allocated per frame in the stations (J-C3)", a1 - a0 == 0, (a1 - a0) + " B in 600 calls");
 
                 rideGo = new GameObject("PhoneRulesRide"); ride = rideGo.AddComponent<RideController>();
                 ride.timetableJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Iwatsuki/Layout/iwatsuki_trains.json"); Invoke(ride, "Awake");
