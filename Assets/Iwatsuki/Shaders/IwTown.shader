@@ -101,8 +101,8 @@ Shader "IW/Town"
                 half splash = saturate(1.0h - wp.y / top);
                 splash = splash * splash * (0.55h + 0.9h * a.g) * upright * (0.35h + 0.65h * plot.g);
                 c.rgb = lerp(c.rgb, c.rgb * _DustColor.rgb * 0.95h, saturate(splash * _Dust * 1.05h));
-                half damp = saturate((plot.b + 0.75h * a.g + 0.35h * a.r - 0.95h - saturate(wp.y / (_SplashHeight * 0.8h))) * 2.2h) * upright;
-                c.rgb = lerp(c.rgb, _MossColor.rgb * (0.6h + 0.8h * a.g), damp * _Moss);
+                half damp = saturate((plot.b + 0.5h * a.g + 0.4h * a.r + 1.7h * (cloud - 0.5h) - 1.0h - min(wp.y / (_SplashHeight * 0.9h), 1.35h)) * 1.7h) * upright;   // in patches metres apart
+                c.rgb = lerp(c.rgb, _MossColor.rgb * (0.75h + 0.5h * a.g), damp * _Moss);
             #else
                 half4 w = tex2D(_TownMap, (wp.xz - _TownRect.xy) / _TownRect.zw);
                 half4 a = tex2D(_TownNoise, wp.xz * 0.37);
