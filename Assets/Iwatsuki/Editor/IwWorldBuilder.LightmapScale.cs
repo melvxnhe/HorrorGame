@@ -3,6 +3,7 @@
 // under the player's feet had 1.5 texels per metre. Now the density goes by what a mesh is and how far it lies from where the player walks.
 using System;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,21 +12,21 @@ namespace Iwatsuki.EditorTools
     public static partial class IwWorldBuilder
     {
         /// <summary>Texels per metre by chunk: object or file name prefix, then the density within NearRoute / MidRoute metres of a walk route and beyond.
-        /// First match wins.</summary>
+        /// First match wins. These are true densities on the face of a wall or road (PageFactor).</summary>
         static readonly KeyValuePair<string, float[]>[] TexelTable =
         {
             Row("Streets_GroundBase", 0.15f, 0.15f, 0.15f),             // the field under everything: visible in slits only
             Row("Streets_Backdrop", 0.5f, 0.5f, 0.5f),
-            Row("Bldg_Backdrop", 0.5f, 0.5f, 0.5f),
+            Row("Bldg_Backdrop", 0.4f, 0.4f, 0.4f),
             Row("Streets_Railway", 1.5f, 0.75f, 0.4f),
-            Row("Streets_Markings", 3f, 3f, 2f),                        // same light as the road under it: near its density
-            Row("Streets_Roads_", 4f, 3f, 2f),
-            Row("Streets_Edges", 3f, 2f, 1f),
-            Row("Streets_Ground_Lots", 4f, 2f, 0.75f),
-            Row("Nature_Ground", 3f, 1.5f, 0.75f),
-            Row("Streets_Walls", 4f, 2.5f, 1f),
-            Row("Nature_Mound", 2f, 1.5f, 1f),
-            Row("Bldg_", 3f, 1.5f, 0.75f),
+            Row("Streets_Markings", 2.5f, 2.5f, 1.5f),                  // same light as the road under it: near its density
+            Row("Streets_Roads_", 3.5f, 2.5f, 1.5f),
+            Row("Streets_Edges", 2.5f, 1.5f, 0.75f),
+            Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
+            Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
+            Row("Streets_Walls", 3f, 2f, 0.75f),
+            Row("Nature_Mound", 1.5f, 1f, 0.75f),
+            Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
         const float NearRoute = 12f, MidRoute = 30f;
 
@@ -40,12 +41,45 @@ namespace Iwatsuki.EditorTools
         static void SetLightmapScale(GameObject chunk)
         {
             if (routes == null) { routes = new List<List<Vector2>>(); foreach (var r in IwLayout.Load().WalkRoutes()) routes.Add(r.Value); }
+            double sum = 0;
             foreach (var mr in chunk.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; continue; }
                 float t = TexelsPerMetre(mr.name, mr.bounds); if (t <= 0f) t = TexelsPerMetre(chunk.name, mr.bounds);        // buildings are named by their id
                 if (t <= 0f) continue;
+                float metres; t *= PageFactor(mr, out metres); sum += t * t * metres;
                 var so = new SerializedObject(mr); so.FindProperty("m_ScaleInLightmap").floatValue = t / IwWorldConfig.LightmapResolution; so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (sum > 0) Debug.Log("FTF-BUILD lightmap density " + chunk.name + ": " + (sum / 1000).ToString("F0") + " k texels wanted");
+        }
+
+        /// <summary>The baker gives a renderer as many texels as its surface has square metres, and stretches its UV rectangle over them: gaps, thin parts
+        /// without texels and charts at half scale all lower the density. This is the factor that brings it back: sqrt(rectangle / surface).</summary>
+        static float PageFactor(MeshRenderer mr, out float metres)
+        {
+            metres = 0f; var mf = mr.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) return 1f;
+            using (var all = MeshUtility.AcquireReadOnlyMeshData(mf.sharedMesh))
+            {
+                var d = all[0]; if (!d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)) return 1f;
+                var p = new NativeArray<Vector3>(d.vertexCount, Allocator.Temp); d.GetVertices(p); var uv = new NativeArray<Vector2>(d.vertexCount, Allocator.Temp); d.GetUVs(1, uv);
+                var m = mr.transform.localToWorldMatrix; Vector2 lo = Vector2.one * 1e9f, hi = -lo; var faces = new List<Vector2>();       // m2 per UV square, m2
+                for (int s = 0; s < d.subMeshCount; s++)
+                {
+                    var ix = new NativeArray<int>(d.GetSubMesh(s).indexCount, Allocator.Temp); d.GetIndices(ix, s);
+                    for (int i = 0; i + 2 < ix.Length; i += 3)
+                    {
+                        Vector3 a = p[ix[i]]; float w = Vector3.Cross(m.MultiplyVector(p[ix[i + 1]] - a), m.MultiplyVector(p[ix[i + 2]] - a)).magnitude * 0.5f; metres += w;
+                        Vector2 q = uv[ix[i]], e = uv[ix[i + 1]] - q, g = uv[ix[i + 2]] - q; float u = Mathf.Abs(e.x * g.y - e.y * g.x) * 0.5f;
+                        lo = Vector2.Min(lo, Vector2.Min(q, Vector2.Min(uv[ix[i + 1]], uv[ix[i + 2]]))); hi = Vector2.Max(hi, Vector2.Max(q, Vector2.Max(uv[ix[i + 1]], uv[ix[i + 2]])));
+                        if (u > 1e-9f && w > 0.01f) faces.Add(new Vector2(w / u, w));
+                    }
+                    ix.Dispose();
+                }
+                p.Dispose(); uv.Dispose(); if (faces.Count == 0 || metres <= 0f) return 1f;
+                // charts at full scale have the fewest square metres per UV square; roofs and slopes have more
+                faces.Sort((x, y) => x.x.CompareTo(y.x)); float total = 0f, run = 0f, unit = faces[0].x; foreach (var f in faces) total += f.y;
+                foreach (var f in faces) { run += f.y; unit = f.x; if (run > 0.1f * total) break; }
+                return Mathf.Clamp(Mathf.Sqrt(unit * (hi.x - lo.x) * (hi.y - lo.y) / metres), 0.25f, 4f);
             }
         }
 

@@ -231,7 +231,9 @@
     ],
     "smoothness": 0.3,
     "props": {
-     "_Gloss": 0.5
+     "_Gloss": 0.5,
+     "_Tone": 1.6,
+     "_Mottle": 0.24
     }
    }
   },
@@ -264,7 +266,9 @@
     ],
     "smoothness": 0.36,
     "props": {
-     "_Gloss": 0.5
+     "_Gloss": 0.5,
+     "_Tone": 1.6,
+     "_Mottle": 0.24
     }
    }
   },

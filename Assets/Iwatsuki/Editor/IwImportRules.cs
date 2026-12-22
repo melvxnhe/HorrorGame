@@ -40,12 +40,25 @@ namespace Iwatsuki.EditorTools
                 mi.generateSecondaryUV = false;
             // Flat ground: the generator writes the lightmap UVs itself, the plan of the town (graphics loop r1, Tools/world/blender/ground_uv2.py FILES)
             if (Array.IndexOf(PlanLightmapUv, file) >= 0) mi.generateSecondaryUV = false;
-            // The unwrap leaves a gap of two texels at the smallest density a mesh is baked with. At 0.5 per metre that is 4 m between two walls: near
-            // buildings are never baked that coarsely (IwWorldBuilder.LightmapScale.cs), so their charts may lie closer and fill the page.
-            else if ((file.StartsWith("Bldg_", StringComparison.Ordinal) && file.IndexOf("Backdrop", StringComparison.Ordinal) < 0) || file == "Streets_Walls" || file == "Nature_Mound")
-                mi.secondaryUVMinLightmapResolution = IwWorldConfig.UnwrapMinTexelsNear;
+            // Buildings and block walls: IwLightmapUv lays the charts out after the import (OnPostprocessModel)
+            else if (IwLightmapUv.GapFor(file) > 0f && WorldChunk) mi.generateSecondaryUV = false;
             // Living Iwatsuki traffic (TL M3) and trains (TL M4): moving vehicles are probe-lit, never lightmapped
             if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/") || assetPath.Replace('\\', '/').Contains("/Art/Trains/")) mi.generateSecondaryUV = false;
+        }
+
+        bool WorldChunk { get { return assetPath.Replace('\\', '/').StartsWith(IwWorldConfig.WorldArtDir + "/", StringComparison.Ordinal); } }
+
+        /// <summary>Lightmap UVs of buildings and walls (graphics loop r1, LI-14; DECISIONS FR-186): whole wall fronts instead of one chart per facet.</summary>
+        void OnPostprocessModel(GameObject root)
+        {
+            string file = Path.GetFileNameWithoutExtension(assetPath); float gap = Ours(assetPath) && WorldChunk ? IwLightmapUv.GapFor(file) : 0f; if (gap <= 0f) return;
+            int charts = 0, had = 0, has = 0; float area = 0f, page = 0f; var done = new System.Collections.Generic.HashSet<Mesh>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || !done.Add(mf.sharedMesh)) continue;
+                var st = IwLightmapUv.Apply(mf.sharedMesh, mf.transform.localToWorldMatrix, gap); charts += st.sheets; had += st.before; has += st.vertices; area += st.area; page += st.page;
+            }
+            Debug.Log("FTF-BUILD lightmap UVs " + file + ": " + done.Count + " meshes, " + charts + " charts, " + area.ToString("F0") + " m2 on " + page.ToString("F0") + " m2 of page, " + had + " -> " + has + " vertices");
         }
 
         public static void ApplyModel(ModelImporter mi, bool readable)

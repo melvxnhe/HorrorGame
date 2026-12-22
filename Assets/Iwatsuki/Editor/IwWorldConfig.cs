@@ -112,7 +112,7 @@ namespace Iwatsuki.EditorTools
         // ---------------------------------------------------------------- lightmapping (§10.3 step 8, scaled to a ~460 x 230 m core)
         public const int LightmapMaxSize = 1024;                                       // graphics loop r1 (FR-182; 512 before, §10.3 step 8): 3x the texels in fewer pages = fewer draw calls
         public const float LightmapResolution = 1.5f;                                  // texels per unit of what the density table does not name (IwWorldBuilder.LightmapScale.cs)
-        public const float UnwrapMinTexels = 0.5f, UnwrapMinTexelsNear = 1.5f;         // density Unity's unwrap leaves chart gaps for: far things; buildings, walls and mound of the core
+        public const float UnwrapMinTexels = 0.5f;                                     // density Unity's unwrap leaves chart gaps for (buildings, walls and flat ground bring their own UVs)
         public const bool BakedAO = true;                                              // FR-183
         public const float MaxChunkPageFill = 0.85f;                                   // a chunk may use at most this share of one 512 page
         public const bool CompressLightmaps = true;
