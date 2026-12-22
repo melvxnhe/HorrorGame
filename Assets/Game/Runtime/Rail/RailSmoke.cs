@@ -8,7 +8,8 @@
 //   3. card out at 東岩槻 (157 yen), card in again, the bench (keys while the phone or the pockets are open, a load in place, the wait),
 //      board the westbound train it waited for back to 岩槻, card out (157 yen);
 //   4. walk into the station's town edge -> the town at "fromstation"; walk into the town's station edge -> the station at "fromtown";
-//      the edge of a player who stands in it from the start; at 20:00 the same ways lead to the night scenes;
+//      the edge of a player who stands in it from the start; a called taxi from the museum ends in the station; at 20:00 the same ways
+//      lead to the night scenes;
 //   5. the track-bed rescue, the taxi after the last train, and a load / the way to the title during a pull-out.
 // The scenes expected follow the game clock (GameScenes.TimeForClock), as the game's own loads do.
 // Every step prints "RAIL-SMOKE PASS|FAIL ..." to the player log, then "RAIL-SMOKE total n PASS, m FAIL" and the player quits with
@@ -158,6 +159,8 @@ namespace Game
             yield return WalkInto(true, TownKey, "fromstation");
             yield return WalkInto(false, IwatsukiKey, "fromtown");
             yield return EdgeFromInside();
+            yield return TaxiToStation();
+            if (GameScenes.IsStation(Key)) yield return WalkInto(true, TownKey, "fromstation");
             GameState.Data.clockMinutes = 20 * 60;
             yield return WalkInto(false, IwatsukiKey, "fromtown");
             Check("20:00: the night station", GameScenes.TimeOf(Key) == "night", Key);
@@ -424,6 +427,43 @@ namespace Game
             bool ok = false;
             yield return WaitScene(TownKey, 30f, r => ok = r);
             Check("standing in the edge from the start leads to the town too", ok, Key);
+        }
+
+        /// <summary>A called taxi from the museum to the station: the ride ends inside it, on the plaza, and its last two minutes reach whoever
+        /// listens to skipped time (findings 05-5, 13-2, 03-9). Only the walking to the kerb and the fade of getting in are left out.</summary>
+        IEnumerator TaxiToStation()
+        {
+            GameState.Data.clockMinutes = startClock;                         // the evening town, however long the trains took
+            var taxi = TaxiDirector.Current; var pc = PhoneController.Current; PlaceDef from = null; bool ok = false;
+            if (pc != null && pc.Places != null) foreach (var pl in pc.Places.places) if (pl != null && pl.id == "museum") from = pl;
+            if (!Check("the town has taxis and the museum", taxi != null && from != null, Key)) yield break;
+            var at = new Vector3(from.RouteTarget.x, 3f, from.RouteTarget.y);
+            RaycastHit hit;
+            at.y = Physics.Raycast(at, Vector3.down, out hit, 8f, ~0, QueryTriggerInteraction.Ignore) ? hit.point.y : 0f;
+            Player.Teleport(at, 0f, 0f);
+            yield return null;
+            string why = taxi.Call("station");
+            if (!Check("a taxi to the station can be called at the museum", why == null, why ?? "called")) yield break;
+            taxi.SkipCallWaitForTests();
+            yield return WaitFor(() => taxi.Phase == TaxiPhase.AtPickup, 300f, r => ok = r);
+            if (!Check("the taxi comes", ok, taxi.Phase.ToString())) { taxi.Cancel(); yield break; }
+            why = taxi.BoardNow() ? taxi.SetDestination("station") : "not seated";
+            if (!Check("seated, it takes the way to the station", why == null, why ?? taxi.Phase.ToString())) { taxi.Cancel(); yield break; }
+            yield return WaitFor(() => taxi.Phase == TaxiPhase.Arrived, 500f, r => ok = r);
+            if (!Check("the ride arrives and is paid", ok && taxi.Pay(), taxi.Phase + ", " + taxi.Fare + " yen")) { taxi.Cancel(); yield break; }
+            yield return null;
+            float clock0 = GameState.Data.clockMinutes, heard = 0f;
+            Action<float> skipped = m => heard += m;
+            GameState.Skipped += skipped;
+            yield return Press(Kb.E);                                         // "Get out"
+            yield return WaitScene(IwatsukiKey, 40f, r => ok = r);
+            GameState.Skipped -= skipped;
+            if (!Check("getting out leads into the station", ok, Key)) yield break;
+            var s = RailSpawn.Find(TaxiDirector.StationSpawn);
+            float d = s != null ? Vector3.Distance(Player.transform.position, s.transform.position) : -1f;
+            Check("taxi to the station ends on the plaza, on foot", d >= 0f && d < 2.5f && Player.Controller.enabled && !Player.InCar, d.ToString("0.00") + " m");
+            float gone = GameState.Data.clockMinutes - clock0;
+            Check("the last way takes 2 minutes, and the phone and the scooter hear them", Mathf.Abs(heard - TaxiDirector.StationMinutes) < 0.01f && gone > heard - 0.05f && gone < heard + 1f, "clock +" + gone.ToString("0.0") + ", heard " + heard.ToString("0.0"));
         }
 
         /// <summary>The pause menu inside the 14 s of a pull-out: what it loads is what the player gets, not the carriage (finding 01-1).</summary>
