@@ -734,6 +734,7 @@ namespace Game
                 string[] cards = FirstLaunchCards;
                 for (int i = 0; i < cards.Length; i++)
                 {
+                    noticeOpenedAt = Time.unscaledTime;                              // before the rows are laid out: "Continue" of the notice is not there at first
                     ClearStack(); Push(Page(cards[i]));
                     busy = false; cardAdvance = false;
                     yield return FadeTo(0f, fadeSeconds);

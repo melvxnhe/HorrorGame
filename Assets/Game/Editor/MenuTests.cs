@@ -366,7 +366,7 @@ namespace Game.EditorTools
             mc.ClearStack();
             // the first card: the option against the flicker can be switched there, at once and before "Continue" (R2P-9)
             bool was = GameSettings.Current.reduceScreenEffects; GameSettings.Current.reduceScreenEffects = false;
-            var card = mc.Page("fl_notice"); mc.Push(card);
+            var card = mc.Page("fl_notice"); Put(mc, "noticeOpenedAt", Time.unscaledTime); mc.Push(card);
             var row = card.Find("reduceScreenEffects"); var go = card.Find("continue");
             bool first = row != null && row.gameObject.activeSelf && row.Focusable && card.Focused == row && !go.gameObject.activeSelf;
             card.Step(1); bool on = GameSettings.Current.reduceScreenEffects;
