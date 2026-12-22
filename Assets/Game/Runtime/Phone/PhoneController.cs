@@ -168,6 +168,8 @@ namespace Game
                 int k = i;
                 if (i < dockButtons.Length && dockButtons[i] != null) dockButtons[i].onClick.AddListener(() => OpenApp(apps[k].appId));
             }
+            if (canvas != null)        // every button taps, except in the messenger (PhoneAudio)
+                foreach (var b in canvas.GetComponentsInChildren<Button>(true)) if (b.GetComponentInParent<MessengerApp>(true) == null) b.onClick.AddListener(Tap);
             CurrentApp = FindApp(Save.lastApp) ?? (apps.Length > 0 ? apps[0] : null);
             Messages.StartIfFresh();
             ApplyPose(0f, 0f);
@@ -232,6 +234,11 @@ namespace Game
             f.ShowClip(clipId);
         }
 
+        /// <summary>The sound of a finger on the screen (11-14). Buttons call it themselves; apps call it for other presses.</summary>
+        public void Tap() { Sound(PhoneAudio.Tap); }
+        PhoneAudio sound;
+        void Sound(int clip) { if (sound == null) sound = gameObject.AddComponent<PhoneAudio>(); sound.Play(clip); }
+
         /// <summary>Lowers the phone (story beats may force it down; RP R2).</summary>
         public void Lower() { if (GameRoot.I != null) GameRoot.I.SetPhone(PhoneState.Down); }
 
@@ -261,7 +268,7 @@ namespace Game
             if (root != null && !root.Frozen && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) { TrackWalking(Time.deltaTime); Messages.Tick(Time.deltaTime); }   // not on the death card (C1-A #13)
             if (root != null && root.Mode == GameMode.Playing) HandleInput(root);
             var st = State;
-            if (st != lastState) { foreach (var a in apps) if (a != null && a.Visible) a.OnPhoneState(st); lastState = st; }
+            if (st != lastState) StateChanged(st);
             Animate(st, udt, paused);
             if (up > 0f)
             {
@@ -270,6 +277,13 @@ namespace Game
             }
             PadNavigation(st, paused, udt);
             RefreshDock();
+        }
+
+        void StateChanged(PhoneState st)
+        {
+            if (lastState == PhoneState.Down) Sound(PhoneAudio.Raise); else if (st == PhoneState.Down) Sound(PhoneAudio.Lower);   // not between the hand and Focus
+            foreach (var a in apps) if (a != null && a.Visible) a.OnPhoneState(st);
+            lastState = st;
         }
 
         void HandleInput(GameRoot root)
@@ -351,6 +365,7 @@ namespace Game
 
         void AppKeys()
         {
+            var was = CurrentApp;
             if (GameInput.App1.WasPressedThisFrame()) OpenAppAt(0);
             else if (GameInput.App2.WasPressedThisFrame()) OpenAppAt(1);
             else if (GameInput.App3.WasPressedThisFrame()) OpenAppAt(2);
@@ -360,6 +375,7 @@ namespace Game
                 int cycle = GameInput.AppNext != null && GameInput.AppNext.WasPressedThisFrame() ? 1 : GameInput.AppPrev != null && GameInput.AppPrev.WasPressedThisFrame() ? -1 : 0;
                 if (cycle != 0) CycleApp(cycle);
             }
+            if (CurrentApp != was) Tap();
         }
 
         /// <summary>Next (+1) / previous (-1) app in dock order (gamepad shoulders, C1-A #3).</summary>

@@ -742,6 +742,8 @@ namespace Game.EditorTools
                 }
                 Check("screen: every text box is at least one line high (a lower one shows nothing)", boxes > 40 && low.Count == 0, low.Count == 0 ? boxes + " boxes" : string.Join(", ", low.ToArray()));
 
+                CheckPhoneSounds(pc, map, msg, game);                                                // FR X
+
                 // ---- map: town, stations, train
                 var loc = pc.Location; float z = MapApp.Zooms[map.ZoomLevel];
                 bool Centred(Vector2 world) { return (map.content.anchoredPosition + pc.Graph.map.ToLocal(world) * z).magnitude < 0.5f; }
@@ -872,6 +874,26 @@ namespace Game.EditorTools
             Check("labels: upright, whole and apart in every direction and zoom", shown > 60 && tilted == 0 && over == 0 && cut == 0, shown + " shown, " + tilted + " tilted, " + over + " overlaps, " + cut + " cut");
             Check("labels: the destination near the player has its label", destShown, "cafe");
             map.SetDestination(null);
+        }
+
+        // ---- FR X
+        /// <summary>11-14: cloth on raise and lower, a tap on a press in the apps, nothing in the messenger (S§6.1) and outside free play.</summary>
+        static void CheckPhoneSounds(PhoneController pc, MapApp map, MessengerApp msg, GameRoot game)
+        {
+            var missing = new List<string>();
+            foreach (var n in PhoneAudio.ClipNames) if (Resources.Load<AudioClip>(InteractionAudio.Folder + n) == null) missing.Add(n);
+            Check("sounds: the three clips are there", missing.Count == 0, missing.Count == 0 ? "ok" : string.Join(", ", missing.ToArray()));
+            Invoke(pc, "StateChanged", PhoneState.InHand);
+            var a = pc.GetComponent<PhoneAudio>();
+            if (a == null) { Check("sounds: the phone makes its source", false, "no PhoneAudio"); return; }
+            bool raise = a.Started == 1 && a.Last == PhoneAudio.Raise && a.Source.spatialBlend == 0f && a.Source.volume == 1f;
+            Invoke(pc, "StateChanged", PhoneState.Use); Invoke(pc, "StateChanged", PhoneState.InHand); bool between = a.Started == 1;
+            Invoke(pc, "StateChanged", PhoneState.Down); bool lower = a.Started == 2 && a.Last == PhoneAudio.Lower;
+            Check("sounds: one 2D sound on raise and one on lower, none between the hand and Focus", raise && between && lower, raise + " / " + between + " / " + lower);
+            map.compassButton.onClick.Invoke(); bool tap = a.Started == 3 && a.Last == PhoneAudio.Tap;
+            msg.backButton.onClick.Invoke(); bool chat = a.Started == 3;
+            game.SetMode(GameMode.Paused); map.compassButton.onClick.Invoke(); bool paused = a.Started == 3; game.SetMode(GameMode.Playing);
+            Check("sounds: a button of an app taps once, the messenger and the pause menu are silent", tap && chat && paused, tap + " / " + chat + " / " + paused);
         }
     }
 }

@@ -301,7 +301,7 @@ namespace Game
 
         // ---- phone in hand (Town life M1): the wheel steps clips (down = next, as in Use), PhoneSelect likes; the heart carries the highlight
         public override void WalkScroll(int steps) { if (snapT < 0f && steps != 0) Step(steps < 0 ? 1 : -1); }
-        public override void WalkSelect() { if (current != null) ToggleLike(); }
+        public override void WalkSelect() { if (current != null) { phone.Tap(); ToggleLike(); } }
         public override GameObject WalkFocus() { return likeButton != null ? likeButton.gameObject : null; }
 
         /// <summary>The pause menu stops the clip (C1-A #6); Tick starts it again after the pause.</summary>
@@ -430,6 +430,7 @@ namespace Game
         public void OnPointerClick(PointerEventData e)
         {
             if (!useMode || e.dragging || e.button != PointerEventData.InputButton.Left) return;
+            phone.Tap();
             if (e.clickCount >= 2) { pendingClickT = -1f; if (!IsLiked()) ToggleLike(); Pop(); }
             else pendingClickT = 0f;
         }
