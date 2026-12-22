@@ -68,21 +68,20 @@ namespace Game
             var r = IcCard.Rail;
             int card = BusFare(true, tt);
             ic = tapped && IcCard.HasCard && r.icBalance >= card;
-            if (ic) { r.icBalance -= card; return card; }
+            if (ic) { r.icBalance -= card; IcCard.Raise(); return card; }
             int coins = Mathf.Min(BusFare(false, tt), Mathf.Max(0, r.cash));
             r.cash -= coins;
+            IcCard.Raise();
             return coins;
         }
 
         /// <summary>What the fare did, for the player: "178 yen from your IC card, 1,062 yen left".</summary>
         public static string FareLine(int taken, bool ic, bool tapped, IwBusTimetable tt)
         {
-            if (ic) return Yen(taken) + " from your IC card, " + Yen(IcCard.Balance) + " left";
-            string coins = taken <= 0 ? "No money for the fare" : taken < BusFare(false, tt) ? Yen(taken) + " in coins, all you had" : Yen(taken) + " in coins, " + Yen(IcCard.Cash) + " left";
+            if (ic) return IcCard.YenEn(taken) + " from your IC card, " + IcCard.YenEn(IcCard.Balance) + " left";
+            string coins = taken <= 0 ? "No money for the fare" : taken < BusFare(false, tt) ? IcCard.YenEn(taken) + " in coins, all you had" : IcCard.YenEn(taken) + " in coins, " + IcCard.YenEn(IcCard.Cash) + " left";
             return tapped ? "Not enough on your IC card. " + coins : coins;
         }
-
-        static readonly string[] TerminusEn = { "Funai 1-chome", "Jionji Kannon" };   // iwatsuki_buses.json termini_ja (府内一丁目, 慈恩寺観音)
 
         /// <summary>The timetable on a bus-stop pole in English, for the inspect view (FR-48): stop, direction, times, days, fare. setDownOnly: the
         /// last pole of its direction, where a bus lets nobody on (BusDirector); the other side of the road has the stop to get on at.</summary>
@@ -91,15 +90,13 @@ namespace Game
             var row = tt != null ? tt.Stop(stopId) : null;
             if (row == null || row.departures == null || dir < 0 || dir >= row.departures.Length) return "";
             var sb = new System.Text.StringBuilder(256);
-            sb.Append(row.romaji).Append(". Community bus towards ").Append(TerminusEn[dir]).Append(":\n");
+            sb.Append(row.romaji).Append(". Community bus towards ").Append(tt.TerminusEn(dir)).Append(":\n");
             foreach (int m in row.departures[dir].minutes) sb.Append(Hm(m)).Append("   ");
             sb.Append("\nWeekdays only. No buses on public holidays or from 29 December to 3 January.");
-            sb.Append("\nFare: ").Append(BusFare(true, tt)).Append(" yen by IC card, ").Append(BusFare(false, tt)).Append(" yen in coins.");
+            sb.Append("\nFare: ").Append(IcCard.YenEn(BusFare(true, tt))).Append(" by IC card, ").Append(IcCard.YenEn(BusFare(false, tt))).Append(" in coins.");
             if (setDownOnly) sb.Append("\nSet-down only. To get on, use the stop across the road.");
             return sb.ToString();
         }
-
-        static string Yen(int v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen"; }
 
         // ------------------------------------------------------------------------------------------------ kerb spots (BUILD_PROMPT 10.2)
         /// <summary>Clearance of a stopped taxi's footprint from a junction or a zebra (m).</summary>

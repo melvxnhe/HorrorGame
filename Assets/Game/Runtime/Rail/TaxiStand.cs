@@ -23,7 +23,7 @@ namespace Game
 
         public static readonly int Fare = FareFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
         public static readonly float DriveMinutes = MinutesFor(RailNames.Km(RailNames.Higashi, RailNames.Iwatsuki));
-        static readonly string FareText = Fare.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " yen";
+        static readonly string FareText = IcCard.YenEn(Fare);
         static readonly string Verb_ = "Take a taxi to Iwatsuki Station (" + FareText + ")";
         public static readonly string ArrivalLine = "The taxi drops you at Iwatsuki Station, East Exit. (" + FareText + ")";
 

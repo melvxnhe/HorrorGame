@@ -139,22 +139,10 @@ namespace Game.EditorTools
                 var mr = sheet.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.enabled = false;
                 var ins = go.AddComponent<Inspectable>();
                 ins.title = "時刻表  Bus timetable";
-                ins.transcript = TransitMath.PlateText(tt, pole.stopId, pole.dir, LastOfDir(poles, pole, tt));
+                ins.transcript = TransitMath.PlateText(tt, pole.stopId, pole.dir, tt != null && !tt.Boardable(pole.stopId, pole.dir));
                 if (mat != null && ins.transcript.Length > 0) n++;
             }
             return n;
-        }
-
-        /// <summary>The last pole of its direction (IwBusSystem's order: the latest first-run minute): a bus lets nobody on there.</summary>
-        static bool LastOfDir(IwBusStop[] poles, IwBusStop pole, IwBusTimetable tt)
-        {
-            var row = tt != null ? tt.Stop(pole.stopId) : null; if (row == null) return false;
-            foreach (var o in poles)
-            {
-                var r = o.dir == pole.dir ? tt.Stop(o.stopId) : null;
-                if (r != null && r.departures[o.dir].minutes[0] > row.departures[pole.dir].minutes[0]) return false;
-            }
-            return true;
         }
 
         /// <summary>No-stop zones of the layout: each junction zebra as a segment a-b (radius = half its width), each road-marking zebra as a

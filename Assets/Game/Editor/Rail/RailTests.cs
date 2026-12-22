@@ -261,13 +261,13 @@ namespace Game.EditorTools
             finally { UnityEngine.Object.DestroyImmediate(go); }
             // no line builds an amount by hand or tells the player to touch the card
             var bad = new List<string>();
-            foreach (var f in new[] { "TicketGate", "StaffWindow", "FareMachine", "GateReader" })
+            foreach (var f in new[] { "Rail/TicketGate", "Rail/StaffWindow", "Rail/FareMachine", "Rail/GateReader", "Rail/TaxiStand", "Rail/RideController", "Transit/TransitMath", "Transit/TaxiDirector", "Transit/BusDirector" })
             {
                 int n = 0;
-                foreach (var line in System.IO.File.ReadAllLines("Assets/Game/Runtime/Rail/" + f + ".cs"))
+                foreach (var line in System.IO.File.ReadAllLines("Assets/Game/Runtime/" + f + ".cs"))
                 {
                     n++; if (line.TrimStart().StartsWith("//")) continue;
-                    if (line.Contains("+ \" yen") || line.Contains("Touch your") || line.Contains("Touch it") || line.Contains("Touch card")) bad.Add(f + ":" + n);
+                    if (line.Contains("+ \" yen") || line.Contains("(\" yen") || line.Contains("\"円\", \" yen\"") || line.Contains("Touch your") || line.Contains("Touch it") || line.Contains("Touch card")) bad.Add(f + ":" + n);
                 }
             }
             Check("amounts through YenEn, the card is tapped", bad.Count == 0, string.Join(", ", bad));

@@ -60,9 +60,8 @@ namespace Game
         {
             if (total <= 0f) return 0f;
             t = Mathf.Clamp(t, 0f, total);
-            const float A = RailLayout.Accel, B = RailLayout.Brake, K = 0.5f / A + 0.5f / B;       // total top - K top^2 = metres
-            float disc = total * total - 4f * K * metres;
-            float top = disc <= 0f ? RailLayout.VMax : Mathf.Clamp((total - Mathf.Sqrt(disc)) / (2f * K), 3f, RailLayout.VMax);
+            const float A = RailLayout.Accel, B = RailLayout.Brake;
+            float top = RailLayout.CruiseTop(metres, total);
             float v = Mathf.Min(top, A * B * total / (A + B)), ta = v / A, tb = v / B;
             if (t <= ta) return 0.5f * A * t * t;
             float s = 0.5f * v * ta + v * (Mathf.Min(t, total - tb) - ta);

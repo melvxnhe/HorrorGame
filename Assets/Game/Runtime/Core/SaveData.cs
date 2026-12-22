@@ -113,7 +113,7 @@ namespace Game
         public Vector3 rideLocal;                 // player feet in car-local coordinates (RailLayout car axes)
         public float rideYaw;                     // player yaw relative to the car
         public float rideKm;                      // km ridden since the card entered (riding past and back, R-5)
-        public string townTime = "";              // town time (evening | night | day) the player left for the station; "" = same as the station
+        public string townTime = "";              // not used any more: every load asks the clock (FR-16); kept for the save format
         public string arriveAt = "";              // RailSpawn id the next scene places the player at ("" = the saved position)
         public string arriveNote = "";            // a line to show after arriving ("taxi"; RailSpawn shows it once and clears it)
     }

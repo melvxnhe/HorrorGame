@@ -933,9 +933,7 @@ namespace Game
         /// False when no load could start: then the player stands at the kerb and walks the last bit.</summary>
         bool EnterStation()
         {
-            string town = RailTravel.CurrentTime;
-            float clock = GameState.Data.clockMinutes + StationMinutes;
-            return RailTravel.Go(StationScene(clock), StationSpawn, d => { d.rail.townTime = town; d.clockMinutes = clock; });
+            return RailTravel.Go(StationScene(GameState.Data.clockMinutes + StationMinutes), StationSpawn, null, StationMinutes);      // phone and scooter hear the two minutes (03-9)
         }
         /// <summary>The station scene a taxi arrives in at a clock value (the light follows the clock at every load, FR-2) and the RailSpawn there.</summary>
         public static string StationScene(float clockMinutes) { return GameScenes.Station(RailNames.Iwatsuki, GameScenes.TimeForClock(clockMinutes)); }

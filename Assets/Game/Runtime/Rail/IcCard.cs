@@ -35,7 +35,7 @@ namespace Game
         public static bool Inside { get { return !string.IsNullOrEmpty(Rail.inStation); } }
 
         public static event Action Changed;
-        static void Raise() { var h = Changed; if (h != null) h(); }
+        internal static void Raise() { var h = Changed; if (h != null) h(); }
 
         /// <summary>Lifts the rail section of a save (old files, New Game): version 0 -> 1 puts the card in the pockets (past the pocket
         /// limit if need be: it is the player's own card, not a found item).</summary>

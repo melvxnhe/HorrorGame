@@ -315,7 +315,7 @@ namespace Game
                 // no train back tonight: the card is settled for the km ridden and a taxi takes the player to Iwatsuki (review R1 #1/#12)
                 int taxi = TaxiStand.FareFor(RailNames.Km(at, RailNames.Iwatsuki));
                 yield return ShowCard(name.ja + "で降りましたが、戻りの電車はもうありません。タクシーで岩槻駅へ戻りました。",
-                    "You got off at " + name.en + ". There are no more trains back tonight, so you took a taxi to Iwatsuki Station (" + IcCard.Yen(taxi).Replace("円", " yen") + ").");
+                    "You got off at " + name.en + ". There are no more trains back tonight, so you took a taxi to Iwatsuki Station (" + IcCard.YenEn(taxi) + ").");
                 IcCard.SettleWithoutGate();
                 r.rideStage = ""; r.rideFrom = ""; r.rideTo = "";
                 float drive = TaxiStand.MinutesFor(RailNames.Km(at, RailNames.Iwatsuki));
