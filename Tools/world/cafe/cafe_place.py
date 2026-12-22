@@ -418,7 +418,8 @@ def light_probes():
                     continue
                 pts.append(U(x, y, z))
     # the doorways and the corridor get their own column
-    for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6)):
+    for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6),
+                   (4.15, Y1 - 0.4), (4.15, Y1 + 0.7)):          # either side of the back door: it hung on probes out in the town and went black
         for z in zs:
             pts.append(U(x, y, z))
     return pts
