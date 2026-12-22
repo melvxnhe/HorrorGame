@@ -448,17 +448,6 @@ namespace Iwatsuki.EditorTools
             return m;
         }
 
-        static Material FxMat(string name, Color tint)
-        {
-            string path = TrafficMatDir + "/" + name + ".mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            var sh = Shader.Find("Legacy Shaders/Particles/Additive");
-            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
-            m.shader = sh; m.SetColor("_TintColor", tint); m.enableInstancing = true;
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
         // ------------------------------------------------------------------------------------------------ vehicle prefabs
         static Vector3 JV3(object o) { var l = J.A(o); return l == null ? Vector3.zero : new Vector3(J.F(l[0]), J.F(l[1]), J.F(l[2])); }
 
@@ -481,20 +470,19 @@ namespace Iwatsuki.EditorTools
         }
 
         /// <summary>Shared lamp, indicator and night-fx materials and meshes of every vehicle prefab.</summary>
-        sealed class VehKit { public Material headOn, tailOn, brake, headOff, tailOff, ind, beamMat, glowMat; public Mesh beamMesh, glowMesh, indMesh; }
+        sealed class VehKit { public Material headOn, tailOn, brake, headOff, tailOff, ind, glowMat; public Mesh glowMesh, tailGlowMesh, indMesh; }
 
         static VehKit VehicleKit()
         {
             var k = new VehKit();
-            k.headOn = LampMat("IW_Car_Headlamp", "On", new Color(1.6f, 1.5f, 1.3f));
-            k.tailOn = LampMat("IW_Car_TailLamp", "On", new Color(0.9f, 0.04f, 0.03f));
-            k.brake = LampMat("IW_Car_TailLamp", "Brake", new Color(2.2f, 0.1f, 0.06f));
+            k.headOn = LampMat("IW_Car_Headlamp", "On", new Color(3.0f, 2.8f, 2.35f));
+            k.tailOn = LampMat("IW_Car_TailLamp", "On", new Color(1.3f, 0.06f, 0.04f));
+            k.brake = LampMat("IW_Car_TailLamp", "Brake", new Color(3.0f, 0.14f, 0.08f));
             k.headOff = TlMat("IW_Car_Headlamp"); k.tailOff = TlMat("IW_Car_TailLamp");
             k.ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
             k.ind.EnableKeyword("_EMISSION"); k.ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); k.ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            k.beamMat = FxMat("TL_HeadBeam", new Color(0.5f, 0.48f, 0.42f, 0.06f));
-            k.glowMat = FxMat("TL_RoadGlow", new Color(0.5f, 0.47f, 0.4f, 0.16f));
-            k.beamMesh = BeamMesh(); k.glowMesh = GlowMesh(); k.indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            k.glowMat = RoadLightMat("TL_RoadGlow");
+            k.glowMesh = RoadLightMesh("TL_RoadLightHead", 3.2f, 0.4f, 15f); k.tailGlowMesh = RoadLightMesh("TL_RoadLightTail", 1.5f, -2.1f, 0f); GlowMesh(); k.indMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             return k;
         }
 
@@ -504,7 +492,7 @@ namespace Iwatsuki.EditorTools
             Action<GameObject, IwVehicleRig, Transform, Func<string, Transform>, List<Renderer>, List<Renderer>> extra)
         {
             var headOn = kit.headOn; var tailOn = kit.tailOn; var brake = kit.brake; var headOff = kit.headOff; var tailOff = kit.tailOff;
-            var ind = kit.ind; var beamMat = kit.beamMat; var glowMat = kit.glowMat; var beamMesh = kit.beamMesh; var glowMesh = kit.glowMesh; var indMesh = kit.indMesh;
+            var ind = kit.ind; var glowMat = kit.glowMat; var glowMesh = kit.glowMesh; var indMesh = kit.indMesh;
             {
                 bool two = t == 6 || t == 7;   // 8 taxi, 9 bus are four-wheelers
                 var root = new GameObject(name);
@@ -657,26 +645,20 @@ namespace Iwatsuki.EditorTools
                         (side == "L" ? il : ir).Add(mr);
                     }
                 rig.indicatorsLeft = il.ToArray(); rig.indicatorsRight = ir.ToArray();
-                // night beam + road glow (cars and scooters)
+                // the lamps' light on the road (cars and scooters). No light cone in the air: there is no fog in this look, and the old one was a solid white box (GR-14)
                 if (t != 6)
                 {
                     var fx = new GameObject("NightFx"); fx.transform.SetParent(body, false);
-                    var lampsJ = J.O(vi, "lamps");
-                    var heads = new List<Vector3>();
-                    if (two) heads.Add(JV3(J.Get(lampsJ, "head")));
-                    else foreach (var k in new[] { "headL", "headR" }) if (J.Has(lampsJ, k)) heads.Add(JV3(J.Get(lampsJ, k)));
-                    foreach (var h in heads)
-                    {
-                        var b = new GameObject("Beam"); b.transform.SetParent(fx.transform, false); b.transform.localPosition = h + new Vector3(0f, 0f, 0.05f);
-                        b.AddComponent<MeshFilter>().sharedMesh = beamMesh;
-                        var br = b.AddComponent<MeshRenderer>(); br.sharedMaterial = beamMat; FxRenderer(br);
-                    }
                     var gl = new GameObject("RoadGlow"); gl.transform.SetParent(fx.transform, false);
                     float zf = rig.length * 0.5f;
                     gl.transform.localPosition = new Vector3(0f, 0.03f, zf);
                     gl.transform.localScale = two ? new Vector3(0.6f, 1f, 0.7f) : Vector3.one;
                     gl.AddComponent<MeshFilter>().sharedMesh = glowMesh;
                     var gr = gl.AddComponent<MeshRenderer>(); gr.sharedMaterial = glowMat; FxRenderer(gr);
+                    var tg = new GameObject("TailGlow"); tg.transform.SetParent(fx.transform, false);      // GR-14: red light on the road behind the tail lamps
+                    tg.transform.localPosition = new Vector3(0f, 0.03f, -zf); tg.transform.localScale = two ? new Vector3(0.6f, 1f, 0.7f) : Vector3.one;
+                    tg.AddComponent<MeshFilter>().sharedMesh = kit.tailGlowMesh;
+                    var tr0 = tg.AddComponent<MeshRenderer>(); tr0.sharedMaterial = glowMat; FxRenderer(tr0);
                     fx.SetActive(false);
                     rig.nightFx = fx;
                 }
@@ -808,32 +790,8 @@ namespace Iwatsuki.EditorTools
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
 
-        /// <summary>A faint headlight cone: a 4-sided frustum 14 m long, 0.12 m wide at the lamp, 4.5 m at the end, tilted 3 degrees down;
-        /// vertex alpha 1 at the lamp, 0 at the end (additive).</summary>
-        static Mesh BeamMesh()
-        {
-            string path = TrafficGenDir + "/TL_BeamMesh.asset";
-            var m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (m == null) { m = new Mesh(); AssetDatabase.CreateAsset(m, path); }
-            m.Clear();
-            float L = 14f, w0 = 0.06f, w1 = 2.25f, h0 = 0.05f, h1 = 0.9f, drop = Mathf.Tan(3f * Mathf.Deg2Rad) * L;
-            var v = new List<Vector3>(); var c = new List<Color>(); var tri = new List<int>();
-            Vector3[] near = { new Vector3(-w0, -h0, 0), new Vector3(w0, -h0, 0), new Vector3(w0, h0, 0), new Vector3(-w0, h0, 0) };
-            Vector3[] far = { new Vector3(-w1, -h1 - drop, L), new Vector3(w1, -h1 - drop, L), new Vector3(w1, h1 - drop, L), new Vector3(-w1, h1 - drop, L) };
-            for (int i = 0; i < 4; i++)
-            {
-                int j = (i + 1) % 4, b = v.Count;
-                v.Add(near[i]); v.Add(near[j]); v.Add(far[j]); v.Add(far[i]);
-                c.Add(Color.white); c.Add(Color.white); c.Add(new Color(1, 1, 1, 0)); c.Add(new Color(1, 1, 1, 0));
-                tri.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2 });   // both sides
-            }
-            m.SetVertices(v); m.SetColors(c); m.SetTriangles(tri, 0); m.RecalculateBounds();
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
         /// <summary>The headlights' pool of light on the road: a 7 x 5 grid quad from 1 to 13 m ahead, 3.6 m wide at the far end,
-        /// brightest 3-5 m out, fading to 0 at every edge (vertex alpha, additive).</summary>
+        /// brightest 3-5 m out, fading to 0 at every edge (vertex alpha, additive). For the lamps of the player's bicycle and share scooter (Assets/Game).</summary>
         static Mesh GlowMesh()
         {
             string path = TrafficGenDir + "/TL_GlowMesh.asset";
@@ -860,6 +818,32 @@ namespace Iwatsuki.EditorTools
                     tri.AddRange(new[] { a, d, e, a, e, b });
                 }
             m.SetVertices(v); m.SetColors(c); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A flat quad for the lamps' light on the road, `half` metres to each side, z0 to z1 metres from the bumper; uv = the same metres
+        /// (the light itself is drawn by Iwatsuki/Road Glow).</summary>
+        static Mesh RoadLightMesh(string name, float half, float z0, float z1)
+        {
+            string path = TrafficGenDir + "/" + name + ".asset";
+            var m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (m == null) { m = new Mesh(); AssetDatabase.CreateAsset(m, path); }
+            m.Clear();
+            m.SetVertices(new List<Vector3> { new Vector3(-half, 0f, z0), new Vector3(-half, 0f, z1), new Vector3(half, 0f, z1), new Vector3(half, 0f, z0) });
+            m.SetUVs(0, new List<Vector2> { new Vector2(-half, z0), new Vector2(-half, z1), new Vector2(half, z1), new Vector2(half, z0) });
+            m.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material RoadLightMat(string name)
+        {
+            string path = TrafficMatDir + "/" + name + ".mat";
+            var sh = Shader.Find("Iwatsuki/Road Glow");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh; m.enableInstancing = true; m.renderQueue = -1;
             EditorUtility.SetDirty(m);
             return m;
         }

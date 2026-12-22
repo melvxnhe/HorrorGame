@@ -1,0 +1,33 @@
+{
+ "note": "Steel posts, bollards, vending machine bodies, aluminium (graphics loop r1: LI-10): a dull, blurred mirror that only shows along the edges, so a post has a round side against a dark street.",
+ "rules": [
+  {
+   "match": [
+    "IW_Steel_Black",
+    "IW_Steel_Galv",
+    "IW_Lamp_Post_Green",
+    "IW_Prop_SteelDark",
+    "IW_Prop_SteelGrey",
+    "IW_Prop_PostRed",
+    "IW_Prop_Yellow",
+    "IW_Fill_Alu",
+    "IW_Fill_AluBronze",
+    "IW_Fill_BoothFrame",
+    "IW_Vend_Body_BlueWhite",
+    "IW_Vend_Body_Red",
+    "IW_Vend_Body_White",
+    "IW_Vend_Dark"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "smoothness": 0.55,
+    "props": {
+     "_MirrorFront": 0.03,
+     "_MirrorEdge": 0.42,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.6
+    }
+   }
+  }
+ ]
+}
