@@ -191,10 +191,11 @@ namespace Game
         }
 
         static readonly Collider[] around = new Collider[24];
+        /// <summary>The whole player fits there, above what he steps over: with less room he stands wedged and cannot walk away.</summary>
         static bool Room(Vector3 feet)
         {
-            var p = Player; float r = p.radius * 0.9f;
-            int n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (0.35f + r), feet + Vector3.up * (p.standHeight - r), r, around, ~0, QueryTriggerInteraction.Ignore);
+            var p = Player; float r = p.radius + p.Controller.skinWidth;
+            int n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (p.Controller.stepOffset + r), feet + Vector3.up * (p.standHeight - r), r, around, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++) if (!around[i].transform.IsChildOf(p.transform)) return false;
             return true;
         }

@@ -310,8 +310,14 @@ namespace Game
                 var door = ById<DoorHinged>(id);
                 yield return UseById(id, CafeFloor);
                 if (!got) continue;
-                yield return Until(id + " to swing", () => door.IsOpen && !door.IsMoving, 4f);
-                Check("E opens '" + id + "'", got, "angle " + F(door.Angle, "0") + ", locked " + door.Locked);
+                yield return Until(id + " to swing", () => door.IsOpen && !door.IsMoving, 2f);
+                bool waited = !got && door.IsOpen;
+                if (waited)                                              // the leaf never pushes the player (RP R5.4): it waits until he steps back
+                {
+                    Hold(Kb.S, true); yield return Until(id + " to go on after a step back", () => !door.IsMoving, 3f); bool open = got;
+                    Hold(Kb.S, false); yield return Frames(3); got = open;
+                }
+                Check("E opens '" + id + "'", got, "angle " + F(door.Angle, "0") + ", locked " + door.Locked + (waited ? ", waited for a step back" : ""));
             }
 
             // read, turn to the transcript, keep
