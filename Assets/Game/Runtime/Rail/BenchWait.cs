@@ -78,6 +78,7 @@ namespace Game
             if (p != null)
             {
                 p.Controller.enabled = true;
+                p.ClearSpot();                                                    // out of the bench's own box first: inside it he stays crouched
                 p.SetCrouched(false, false);
             }
             if (interactor != null) interactor.enabled = true;
