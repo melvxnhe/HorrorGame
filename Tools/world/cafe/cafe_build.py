@@ -104,6 +104,7 @@ def build_chunks(coll):
         for name, mb in objs.items():
             if not mb.F:
                 continue
+            mb.recolour(CM.shared())
             ob = mb.to_object(name, world=True, collection=coll, lightmap=density)
             out[chunk].append(ob)
             LIGHTMAP[name] = {"side": mb.lm["side"], "charts": mb.lm["charts"], **uv2_area(ob)}

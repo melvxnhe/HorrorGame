@@ -228,18 +228,18 @@ def back_bar(bar, s):
         lathe(s, (x, y, zz), [(0.029, 0), (0.029, 0.15), (0.011, 0.19), (0.011, 0.215)], m, n=6)
         lathe(s, (x, y, zz), [(0.0295, 0.045), (0.0295, 0.12)], PAPER, n=6)
         cyl(s, x, y, zz + 0.215, zz + 0.235, 0.013, BLACK, n=5, caps=(False, True))
-    for k in range(7):                                                                                     # paper cups upside down, two sizes
-        cup_stack(s, 0.41, 3.2 + k * 0.2, z, 5 + (k * 3) % 4, r=0.043 if k % 3 else 0.036, step=0.022, n=7)
+    for k in range(5):                                                                                     # paper cups upside down, two sizes
+        cup_stack(s, 0.41, 3.2 + k * 0.28, z, 4 + (k * 2) % 3, r=0.043 if k % 3 else 0.036, step=0.024, n=8)
     for k in range(3):
         cyl(s, 0.45, 4.72 + k * 0.12, z, z + 0.07 + k * 0.02, 0.046, "IW_Cafe_PlasticWhite", n=10)          # lids
         lathe(s, (0.45, 5.12 + k * 0.095, z), [(0.036, 0), (0.044, 0.09)], "IW_Cafe_Cardboard", n=8)        # sleeves
     cloth(s, 0.5, 5.75, z, 0.2, 0.14, "IW_Cafe_FabricGreen", 0.1)
-    for k in range(14):                                                                                    # open shelves on the slat wall
-        y = 1.4 + k * 0.4
+    for k in range(11):                                                                                    # open shelves on the slat wall
+        y = 1.4 + k * 0.51
         m = CER if k % 5 else "IW_Cafe_CeramicBrown"
-        cup(s, 0.35, y, 1.78, m, r=0.044, h=0.07, n=7, saucer=False, inner=False, fill=m, handle=0.5 * k, lite=True)
+        cup(s, 0.35, y, 1.78, m, r=0.044, h=0.07, n=6, saucer=False, inner=False, fill=m, handle=0.5 * k, lite=True)
         if k % 4 != 3:
-            tumbler(s, 0.35, y + 0.1, 2.28, r=0.036, h=0.11, n=7, lite=True)
+            tumbler(s, 0.35, y + 0.1, 2.28, r=0.036, h=0.11, n=6, lite=True)
         else:
             lathe(s, (0.35, y + 0.1, 2.28), [(0.055, 0), (0.06, 0.12), (0.045, 0.165)], "IW_Cafe_BeanJar", n=8)
             lathe(s, (0.35, y + 0.1, 2.445), [(0.05, 0), (0.05, 0.022), (0, 0.022)], WOOD, n=8, creases=(1,))
@@ -331,10 +331,10 @@ def siphon_corner(bar, s):
     # the cup wall (review B4): cups of many services, tapered, with handles, on their saucers
     cups = ("IW_Cafe_CeramicCream", "IW_Cafe_CeramicCobalt", CER, "IW_Cafe_CeramicGreen", "IW_Cafe_CeramicBrown")
     for row, zz in enumerate((1.89, 2.19)):
-        for k in range(14):
-            y = 7.55 + k * 0.195 + row * 0.07
+        for k in range(12):
+            y = 7.55 + k * 0.228 + row * 0.08
             m = cups[(k * 3 + row * 2) % len(cups)]
-            cup(s, 0.33, y, zz, m, r=0.041 if (k + row) % 3 else 0.036, h=0.058 if k % 4 else 0.074, n=7, inner=False, fill=m, handle=(-0.5, 0.4, 0.1, 1.1)[(k + row) % 4], lite=True)
+            cup(s, 0.33, y, zz, m, r=0.041 if (k + row) % 3 else 0.036, h=0.058 if k % 4 else 0.074, n=6, inner=False, fill=m, handle=(-0.5, 0.4, 0.1, 1.1)[(k + row) % 4], lite=True)
     # LED line under the two cup shelves: the jars and the brick behind them are lit from above
     for zz in (1.85, 2.15):
         bar.poly_n([(0.42, 7.45, zz - 0.0005), (0.44, 7.45, zz - 0.0005), (0.44, 10.25, zz - 0.0005), (0.42, 10.25, zz - 0.0005)], (0, 0, -1), "IW_Cafe_LedLine")
@@ -427,14 +427,14 @@ def sofa(mb, x, y, length, back):
 
 def stool(fl, x, y, leather):
     """High stool: domed seat with a brass band, slim column, foot ring, disc foot."""
-    m = LEATHER if leather else BLACK; n = 14 if leather else 10
+    m = LEATHER if leather else BLACK; n = 12 if leather else 9
     lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.176, 0.045), (0.0, 0.064)], m, n=n)
     if leather:
         lathe(fl, (x, y, 0.66), [(0.181, 0.008), (0.1815, 0.022)], BRASS, n=n)
     cyl(fl, x, y, 0.03, 0.66, 0.022, STEEL if leather else BLACK, n=6, caps=(False, False))
-    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=12, creases=(1,))
+    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=10, creases=(1,))
     m2 = BRASS if leather else BLACK
-    tube(fl, arc((x, y, 0.3), 0.16, 0, 324, 9, plane="xy"), 0.009, m2, n=4, closed=True)
+    tube(fl, arc((x, y, 0.3), 0.16, 0, 320, 9, plane="xy"), 0.009, m2, n=3, closed=True)
     rod(fl, (x - 0.16, y, 0.3), (x + 0.16, y, 0.3), 0.006, m2, n=3)
 
 

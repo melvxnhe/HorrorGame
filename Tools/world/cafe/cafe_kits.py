@@ -325,19 +325,19 @@ def chair_bentwood():
     from cafe_shapes import arc, lathe, tube
     m = MB(); mat = "IW_Cafe_OakLight"
     m.tint = (0.74, 0.50, 0.33)
-    lathe(m, (0, 0, 0), [(0.19, 0.425), (0.21, 0.435), (0.21, 0.455), (0.196, 0.463), (0.17, 0.457)], mat, n=16)
+    lathe(m, (0, 0, 0), [(0.19, 0.425), (0.21, 0.435), (0.21, 0.455), (0.196, 0.463), (0.17, 0.457)], mat, n=12)
     m.tint = (1.0, 0.86, 0.62)
-    m.poly_n([(0.17 * math.cos(k * math.pi / 8), 0.17 * math.sin(k * math.pi / 8), 0.457) for k in range(16)], (0, 0, 1), mat)
+    m.poly_n([(0.17 * math.cos(k * math.pi / 6), 0.17 * math.sin(k * math.pi / 6), 0.457) for k in range(12)], (0, 0, 1), mat)
     m.tint = (0.35, 0.24, 0.16)
-    m.poly_n([(0.19 * math.cos(k * math.pi / 8), 0.19 * math.sin(k * math.pi / 8), 0.425) for k in range(16)], (0, 0, -1), mat)
+    m.poly_n([(0.19 * math.cos(k * math.pi / 6), 0.19 * math.sin(k * math.pi / 6), 0.425) for k in range(12)], (0, 0, -1), mat)
     m.tint = (0.74, 0.50, 0.33)
     for a in (-50, -130):                                                                # front legs
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        tube(m, [(c * 0.205, s * 0.205, 0.0), (c * 0.165, s * 0.165, 0.43)], 0.016, mat, n=6, rs=[0.013, 0.017], caps=False)
-    tube(m, arc((0, 0, 0.2), 0.155, 0, 330, 11, plane="xy"), 0.009, mat, n=4, closed=True)                      # leg ring
+        tube(m, [(c * 0.205, s * 0.205, 0.0), (c * 0.165, s * 0.165, 0.43)], 0.016, mat, n=5, rs=[0.013, 0.017], caps=False)
+    tube(m, arc((0, 0, 0.2), 0.155, 0, 324, 10, plane="xy"), 0.009, mat, n=3, closed=True)                      # leg ring
     r, zc = 0.165, 0.70                                                                  # back legs and hoop in one bent rod
     pts = [(-0.175, 0.20, 0.0), (-0.165, 0.165, 0.42)] + [(-r * math.cos(math.radians(a)), 0.19 + 0.02 * math.sin(math.radians(a)), zc + (0.88 - zc - 0.018) * math.sin(math.radians(a))) for a in range(0, 181, 20)] + [(0.165, 0.165, 0.42), (0.175, 0.20, 0.0)]
-    tube(m, pts, 0.018, mat, n=6, rs=[0.013] + [0.018] * (len(pts) - 2) + [0.013], caps=False)
+    tube(m, pts, 0.018, mat, n=5, rs=[0.013] + [0.018] * (len(pts) - 2) + [0.013], caps=False)
     tube(m, [(-0.09, 0.175, 0.45)] + [(-0.09 * math.cos(math.radians(a)), 0.19 + 0.01 * math.sin(math.radians(a)), 0.68 + 0.115 * math.sin(math.radians(a))) for a in range(0, 181, 30)] + [(0.09, 0.175, 0.45)], 0.011, mat, n=5, caps=False)
     return {"Cafe_Chair_Bentwood": (m, (0, 0, 0))}
 

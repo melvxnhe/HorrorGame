@@ -222,6 +222,16 @@ class MB:
                 l = (keys[l[0]], l[1])
             self.L.append(l)
 
+    def recolour(self, table):
+        """Material -> (shared material, tint): one draw call for things that differ in colour only (the shader IW/Interior multiplies the vertex colour)."""
+        for i in range(len(self.F)):
+            to = table.get(self.mats[self.MI[i]])
+            if to:
+                self.C[i] = [tuple(a * b for a, b in zip(c, to[1])) for c in (self.C[i] or [(1.0, 1.0, 1.0)] * len(self.F[i]))]
+                self.MI[i] = self._m(to[0])
+        used = sorted(set(self.MI)); new = {m: k for k, m in enumerate(used)}
+        self.mats = [self.mats[m] for m in used]; self.MI = [new[m] for m in self.MI]; self._mi = {m: k for k, m in enumerate(self.mats)}
+
     def to_object(self, name, world=False, location=(0, 0, 0), collection=None, lightmap=None):
         """world=True: vertices are café-local (x, y, z above FFL) and go to Blender world coordinates (winding reversed).
         lightmap: density function (cafe_lightmap.py) -> a second UV layer; its page side is kept in `self.lm`."""

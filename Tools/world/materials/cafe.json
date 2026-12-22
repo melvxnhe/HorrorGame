@@ -411,190 +411,6 @@
    0.4
   ]
  },
- "IW_Cafe_Ceramic": {
-  "albedo": null,
-  "color": [
-   0.92,
-   0.9,
-   0.85
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "props": {
-   "_BakedSpec": 1.3,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.8,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_CeramicBrown": {
-  "albedo": null,
-  "color": [
-   0.42,
-   0.26,
-   0.15
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "cup wall: tenmoku brown",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.75,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_CeramicCobalt": {
-  "albedo": null,
-  "color": [
-   0.2,
-   0.3,
-   0.62
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "cup wall: cobalt",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.8,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_CeramicCream": {
-  "albedo": null,
-  "color": [
-   0.93,
-   0.86,
-   0.7
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "cup wall: cream glaze",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.75,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_CeramicGreen": {
-  "albedo": null,
-  "color": [
-   0.38,
-   0.52,
-   0.4
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "cup wall: celadon green",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.75,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Cafe_Checker": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Checker/Cafe_Checker_Color.png",
   "color": [
@@ -631,6 +447,43 @@
   "tiling": [
    0.833333,
    0.833333
+  ]
+ },
+ "IW_Cafe_Cloth": {
+  "albedo": null,
+  "color": [
+   0.25,
+   0.25,
+   0.25
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "towels, cushions, a jacket: the colour is the vertex colour",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 0.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ],
+   "_RoomYaw": 145.0
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Cafe_Coffee": {
@@ -738,43 +591,6 @@
   },
   "shader": "IW/Interior",
   "smoothness": 0.03,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_Crust": {
-  "albedo": null,
-  "color": [
-   0.62,
-   0.36,
-   0.15
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "croissants, loaf, toast rims",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.35,
   "tiling": [
    1,
    1
@@ -1194,80 +1010,6 @@
    1
   ]
  },
- "IW_Cafe_FabricGreen": {
-  "albedo": null,
-  "color": [
-   0.1,
-   0.25,
-   0.16
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "cushions, towels",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 0.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_FabricNavy": {
-  "albedo": null,
-  "color": [
-   0.11,
-   0.13,
-   0.2
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "a guest's jacket",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 0.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Cafe_FasciaCharcoal": {
   "albedo": null,
   "color": [
@@ -1282,6 +1024,43 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_Food": {
+  "albedo": null,
+  "color": [
+   0.97,
+   0.93,
+   0.82
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "pastry and food samples: the colour is the vertex colour",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ],
+   "_RoomYaw": 145.0
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.55,
   "tiling": [
    1,
    1
@@ -1324,115 +1103,6 @@
    1
   ]
  },
- "IW_Cafe_FoodBrown": {
-  "albedo": null,
-  "color": [
-   0.55,
-   0.32,
-   0.14
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.5,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_FoodCream": {
-  "albedo": null,
-  "color": [
-   0.97,
-   0.93,
-   0.82
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.6,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_FoodGreen": {
-  "albedo": null,
-  "color": [
-   0.3,
-   0.75,
-   0.3
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "melon cream soda",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.8,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Cafe_FoodRed": {
   "albedo": null,
   "color": [
@@ -1447,42 +1117,6 @@
   "night_only_emission": false,
   "normal": null,
   "note": "food samples (Napolitan, ketchup)",
-  "props": {
-   "_BakedSpec": 1.0,
-   "_Mirror": 1.0,
-   "_MirrorFullAt": 0.25,
-   "_RoomCentre": [
-    235.668,
-    1.83,
-    -21.146
-   ],
-   "_RoomHalf": [
-    5.8,
-    1.65,
-    5.21
-   ],
-   "_RoomYaw": 145.0
-  },
-  "shader": "IW/Interior",
-  "smoothness": 0.6,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Cafe_FoodYellow": {
-  "albedo": null,
-  "color": [
-   0.95,
-   0.75,
-   0.3
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
   "props": {
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
@@ -1680,6 +1314,43 @@
    1
   ],
   "transparent": 0.13
+ },
+ "IW_Cafe_Glaze": {
+  "albedo": null,
+  "color": [
+   0.93,
+   0.9,
+   0.85
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "cups, plates, pots: the glaze colour is the vertex colour",
+  "props": {
+   "_BakedSpec": 1.3,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ],
+   "_RoomYaw": 145.0
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.8,
+  "tiling": [
+   1,
+   1
+  ]
  },
  "IW_Cafe_Grille": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Grille/Cafe_Grille_Color.png",

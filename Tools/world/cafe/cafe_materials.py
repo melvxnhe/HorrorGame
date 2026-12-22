@@ -202,3 +202,20 @@ M("IW_Cafe_ScreenPOS", (0.05, 0.05, 0.06), T("Extra"), None, 0.7, emission=(0.30
 M("IW_Cafe_DisplayVFD", (0.03, 0.06, 0.05), T("Extra"), None, 0.7, emission=(0.10, 0.42, 0.36), emissionTex=T("Extra", "Emission"), night_off=True,
   note="customer pole display and change-machine display: blue-green VFD digits (review C2-B M4; was LEDGreen 1.5, also at night)")
 M("IW_Cafe_PhonePink", (0.88, 0.52, 0.60), None, None, 0.55, note="generic pink rotary phone (no logo, review B7)")
+
+
+# Colours that share one material in the café's chunks (MB.recolour; graphics loop r1): glazes, food, cloth. The kit pieces keep their own.
+M("IW_Cafe_Glaze", (0.93, 0.90, 0.85), None, None, 0.8, spec=1.3, note="cups, plates, pots: the glaze colour is the vertex colour")
+M("IW_Cafe_Food", (0.97, 0.93, 0.82), None, None, 0.55, note="pastry and food samples: the colour is the vertex colour")
+M("IW_Cafe_Cloth", (0.25, 0.25, 0.25), None, None, 0.05, mirror=0.0, note="towels, cushions, a jacket: the colour is the vertex colour")
+
+
+def shared():
+    t = {}
+    for to, names in (("IW_Cafe_Glaze", ("Ceramic", "CeramicCream", "CeramicCobalt", "CeramicGreen", "CeramicBrown")),
+                      ("IW_Cafe_Food", ("FoodRed", "FoodYellow", "FoodCream", "FoodGreen", "FoodBrown", "Crust")),
+                      ("IW_Cafe_Cloth", ("FabricGreen", "FabricBrown", "FabricNavy"))):
+        base = MATERIALS[to]["color"]
+        for n in names:
+            t["IW_Cafe_" + n] = (to, tuple(min(1.0, c / b) for c, b in zip(MATERIALS["IW_Cafe_" + n]["color"], base)))
+    return t

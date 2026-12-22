@@ -4374,8 +4374,8 @@
    "switch": 0,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 5.0,
-    "intensity": 0.5
+    "bounceIntensity": 2.5,
+    "intensity": 0.26
    }
   },
   {
@@ -4433,8 +4433,8 @@
     0.9,
     1.0
    ],
-   "range": 2.5,
-   "intensity": 0.25,
+   "range": 3.2,
+   "intensity": 0.5,
    "mode": "Baked",
    "scenes": [
     "night"
@@ -4464,7 +4464,7 @@
     1.0
    ],
    "range": 3.0,
-   "intensity": 0.35,
+   "intensity": 0.24,
    "mode": "Baked",
    "scenes": [
     "night"
@@ -4472,7 +4472,7 @@
    "switch": 0,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 5.0
+    "bounceIntensity": 2.5
    }
   },
   {
@@ -4493,8 +4493,8 @@
     0.36,
     1.0
    ],
-   "range": 3.0,
-   "intensity": 0.3,
+   "range": 3.4,
+   "intensity": 0.55,
    "mode": "Baked",
    "scenes": [
     "night"
@@ -5929,15 +5929,15 @@
    "uv": 0.219492
   },
   "Small_Bar": {
-   "side": 141,
-   "charts": 710,
-   "area": 7.8522,
-   "uv": 0.153564
+   "side": 140,
+   "charts": 677,
+   "area": 7.3101,
+   "uv": 0.144454
   },
   "Int_FloorProps": {
    "side": 298,
    "charts": 1674,
-   "area": 83.1822,
+   "area": 83.1008,
    "uv": 0.296268
   },
   "Small_Floor": {
