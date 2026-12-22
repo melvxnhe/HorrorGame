@@ -7,9 +7,11 @@ Bldg_ShopGoods     2048 px, packed cells (index Bldg_ShopGoods_index.json: name 
 Bldg_WallMarks     2048 x 1024 px with alpha: old painted signs, repairs, rust and drip streaks, ivy for blank side walls (ST-13)
 Bldg_ShopShutters  2048 px, 4 x 4 cells = one front bay (2.0 x 2.8 m) each: painted and rusty roller shutters, a blind, a curtain, boards
 """
+import datetime
 import json
 import math
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -18,6 +20,15 @@ import buildings_textures as bt
 
 N = 2048
 PAD = 5
+CALENDAR_CS = os.path.join(bt.REPO, "Assets", "Iwatsuki", "Scripts", "Transit", "IwCalendar.cs")
+
+
+def year():
+    """The game's year (IwCalendar.StartYear): the wall calendars show its August, like the paper in the café (R2X-3)."""
+    with open(CALENDAR_CS, encoding="utf-8") as f:
+        return int(re.search(r"StartYear\s*=\s*(\d{4})", f.read()).group(1))
+
+
 _noise_cache = {}
 
 
@@ -413,8 +424,9 @@ def _cal(w, h):
     d.polygon([(w * 0.4, h * 0.4), (w * 0.72, h * 0.22), (w, h * 0.4)], fill=(86, 120, 110))
     center_text(d, (0, h * 0.41, w, h * 0.53), "8月", bt.SANS_B, h * 0.10, (40, 40, 44))
     f = _f(bt.SANS_R, h * 0.055)
+    first = (datetime.date(year(), 8, 1).weekday() + 1) % 7         # column of the 1st, Sunday first (August 2025: Friday = 5)
     for i in range(31):
-        r, c = divmod(i + 6, 7)
+        r, c = divmod(i + first, 7)
         d.text((w * (0.11 + 0.13 * c), h * (0.60 + 0.066 * r)), str(i + 1), font=f, fill=(190, 40, 40) if c == 0 else (50, 50, 54), anchor="mm")
     return im
 
@@ -501,6 +513,12 @@ CELLS["shelf_boxes"] = (512, 256, shelf_picture(2, (142, 112, 80), (104, 74, 48)
                                                 ["雛", "兜", "御所", "官女", "親王", "市松", "五月", "木目込"], 76, (0.08, 0.12), False, False))
 
 
+# What hangs in the estate agent's window: kind of sheet -> prices that belong to it, as they are asked around a small town station north of Tokyo in 2025
+# (rent per month, sale prices for a plot of 100-150 m2 or an older house). Invented, no agency and no address (R2X-4).
+LISTINGS = [("貸家", ["6.8万円", "7.5万円", "8.2万円"]), ("売地", ["980万円", "1,280万円", "1,580万円"]), ("アパート", ["4.6万円", "5.4万円", "6.3万円"]),
+            ("店舗", ["8.8万円", "11万円", "13.2万円"]), ("駐車場", ["5,500円", "6,600円", "7,000円"]), ("中古戸建", ["1,380万円", "1,780万円", "2,180万円"])]
+
+
 @cell("listings", 512, 256)
 def _listings(w, h):
     """Estate agent's window: rows of property sheets with a floor plan, a price, two lines."""
@@ -516,7 +534,8 @@ def _listings(w, h):
         hw, hh = x1 - x0, y1 - y0
         head_c = [(34, 92, 160), (196, 50, 44), (30, 130, 90), (220, 140, 40)][int(r.integers(4))]
         d.rectangle([x0, y0, x1, y1], fill=(250, 249, 244)); d.rectangle([x0, y0, x1, y0 + hh * 0.20], fill=head_c)
-        center_text(d, (x0, y0, x1, y0 + hh * 0.2), ["貸家", "売地", "アパート", "店舗", "駐車場", "中古戸建"][int(r.integers(6))], bt.SANS_B, hh * 0.15, (255, 255, 255))
+        kind, prices = LISTINGS[int(r.integers(len(LISTINGS)))]
+        center_text(d, (x0, y0, x1, y0 + hh * 0.2), kind, bt.SANS_B, hh * 0.15, (255, 255, 255))
         px0, py0, px1, py1 = x0 + hw * 0.10, y0 + hh * 0.25, x0 + hw * 0.62, y0 + hh * 0.66
         d.rectangle([px0, py0, px1, py1], outline=(70, 70, 74), width=3)
         mx, my = px0 + (px1 - px0) * r.uniform(0.35, 0.65), py0 + (py1 - py0) * r.uniform(0.35, 0.65)
@@ -524,7 +543,7 @@ def _listings(w, h):
         d.rectangle([mx + 3, my + 3, px1 - 3, py1 - 3], fill=(206, 222, 190))
         for q in range(3):
             d.rectangle([x0 + hw * 0.67, y0 + hh * (0.28 + 0.12 * q), x0 + hw * 0.92, y0 + hh * (0.32 + 0.12 * q)], fill=(150, 150, 150))
-        center_text(d, (x0 + 4, y0 + hh * 0.70, x1 - 4, y0 + hh * 0.95), ["4.8万円", "5.6万円", "6.2万円", "980万円", "1,480万円", "7千円"][int(r.integers(6))], bt.SANS_B, hh * 0.18, (196, 36, 32))
+        center_text(d, (x0 + 4, y0 + hh * 0.70, x1 - 4, y0 + hh * 0.95), prices[int(r.integers(6)) % len(prices)], bt.SANS_B, hh * 0.18, (196, 36, 32))
     return im
 
 
