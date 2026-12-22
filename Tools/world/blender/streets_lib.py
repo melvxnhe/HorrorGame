@@ -161,7 +161,7 @@ reg("IW_Sign_Store", W, tex("Sign_Store"), smooth=0.4, emission=[1.0, 1.0, 1.0],
     pv=(0.8, 0.85, 0.8))
 # kit: vending machines (W§5: lit inside)
 for nm, body in (("Red", (0.75, 0.12, 0.14)), ("BlueWhite", (0.16, 0.35, 0.7)), ("White", (0.88, 0.88, 0.86))):
-    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[0.72, 0.78, 0.85],      # LI-5: was 1, 1, 1 = one white plate
+    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[0.56, 0.61, 0.67],      # LI-5: was 1, 1, 1 = one white plate
         emissionTex=tex("Vend_" + nm, "Emission"), pv=(0.85, 0.85, 0.85))
     reg("IW_Vend_Body_" + nm, body, smooth=0.45)
 # U1 (RESEARCH 3.5): clear front panel over the recessed display, dark outlet flap, louvres, recycle bins

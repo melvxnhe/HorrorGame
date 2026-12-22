@@ -84,8 +84,8 @@ namespace Iwatsuki.EditorTools
                 switch (p.kind)
                 {
                     case SourceKind.Sign: scale = 0.9f * ts.signLight; tilt = 40f; maxH = 1.2f; break;
-                    case SourceKind.Vending: scale = 1.2f * ts.vendingLight; tilt = 16f; maxH = 1.2f; break;
-                    case SourceKind.Civic: scale = 1.0f * ts.shopLight; tilt = 20f; maxH = 2.6f; break;
+                    case SourceKind.Vending: scale = 1.7f * ts.vendingLight; tilt = 16f; maxH = 1.2f; break;
+                    case SourceKind.Civic: scale = 1.8f * ts.shopLight; tilt = 20f; maxH = 2.6f; break;
                     case SourceKind.Store: scale = 1.5f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
                     default: scale = 1.3f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
                 }
@@ -102,6 +102,12 @@ namespace Iwatsuki.EditorTools
                 l.areaSize = new Vector2(Mathf.Max(0.3f, w - 0.1f), Mathf.Max(0.15f, hh - 0.05f));
                 log.Add(go.name + " " + V(mid) + " " + F(l.areaSize.x) + "x" + F(l.areaSize.y) + " I " + F(strength) + " (" + F(p.light.r) + "," + F(p.light.g) + "," + F(p.light.b) + ") " + p.renderer.name);
                 l.color = p.light; l.intensity = strength; l.range = p.kind == SourceKind.Sign ? 9f : p.kind == SourceKind.Vending ? 8f : 14f;
+                if (p.kind == SourceKind.Vending)                                                  // what the light in front throws back: the machines' own faces, the wall and the ground beside them
+                {
+                    var back = new GameObject("Fill"); back.transform.SetParent(go.transform, false); back.transform.position = mid + n * 0.45f + Vector3.up * 0.1f;
+                    var fl = back.AddComponent<Light>(); fl.type = LightType.Point; fl.lightmapBakeType = LightmapBakeType.Baked; fl.shadows = LightShadows.Soft;
+                    fl.color = p.light; fl.intensity = strength * 0.5f; fl.range = 4.5f;
+                }
             }
 
             // ---- small lamps
@@ -119,7 +125,7 @@ namespace Iwatsuki.EditorTools
                 var c2 = new Vector2(p.bounds.center.x, p.bounds.center.z);
                 if (walk.Count > 0 && walk.Min(q => (q - c2).sqrMagnitude) > PorchRouteReach * PorchRouteReach && !evening.Contains(p)) continue;
                 var go = new GameObject("Src_Porch_" + Next(count, SourceKind.Porch)); go.transform.SetParent(parent, false);
-                go.transform.position = InFrontOfLamp(p.bounds);
+                go.transform.position = InFrontOfLamp(p.bounds, p.prop == null ? Vector3.zero : FrontOf(p.renderer.transform, p.prop, world.transform));
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point; l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft;
                 l.color = cold ? new Color(0.86f, 0.93f, 1f) : new Color(1f, 0.62f, 0.36f);
@@ -312,8 +318,16 @@ namespace Iwatsuki.EditorTools
             return set;
         }
 
-        /// <summary>A point 0.25 m outside the globe, on the side away from the nearest wall and a little lower, in free air.</summary>
-        static Vector3 InFrontOfLamp(Bounds b)
+        /// <summary>Where a prop looks (WORLD.md: a kit piece's front is the -Z of its root).</summary>
+        static Vector3 FrontOf(Transform t, string prop, Transform world)
+        {
+            while (t.parent != null && t.parent != world && t.name != prop) t = t.parent;
+            return t.name == prop ? Vector3.ProjectOnPlane(-t.forward, Vector3.up).normalized : Vector3.zero;
+        }
+
+        /// <summary>A point 0.25 m outside the globe, on the side away from the nearest wall and a little lower, in free air. A lamp on a post in the
+        /// open has no such side: there it is the front (inside its own globe the light would reach nothing).</summary>
+        static Vector3 InFrontOfLamp(Bounds b, Vector3 front)
         {
             Vector3 c = b.center, away = Vector3.zero; float r = Mathf.Max(b.extents.x, b.extents.z);
             for (int i = 0; i < 16; i++)
@@ -323,7 +337,7 @@ namespace Iwatsuki.EditorTools
                 away += d * free;
             }
             away.y = 0f;
-            if (away.sqrMagnitude < 0.01f) away = Vector3.zero; else away.Normalize();
+            if (away.sqrMagnitude < 0.5f) away = front.sqrMagnitude > 0.5f ? front : Vector3.back; else away.Normalize();
             var p = c + away * (r + 0.25f) + Vector3.down * 0.05f;
             for (int k = 0; k < 4 && Physics.CheckSphere(p, 0.05f, ~0, QueryTriggerInteraction.Ignore); k++) p = Vector3.Lerp(p, c + away * (r + 0.06f), 0.4f);
             return p;

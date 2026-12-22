@@ -4618,9 +4618,9 @@
   ],
   "cutout": false,
   "emission": [
-   0.72,
-   0.78,
-   0.85
+   0.56,
+   0.61,
+   0.67
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_BlueWhite/Streets_Vend_BlueWhite_Emission.png",
   "metallic": 0.0,
@@ -4641,9 +4641,9 @@
   ],
   "cutout": false,
   "emission": [
-   0.72,
-   0.78,
-   0.85
+   0.56,
+   0.61,
+   0.67
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_Red/Streets_Vend_Red_Emission.png",
   "metallic": 0.0,
@@ -4664,9 +4664,9 @@
   ],
   "cutout": false,
   "emission": [
-   0.72,
-   0.78,
-   0.85
+   0.56,
+   0.61,
+   0.67
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Streets_Vend_White/Streets_Vend_White_Emission.png",
   "metallic": 0.0,

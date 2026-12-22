@@ -17,6 +17,7 @@ namespace Iwatsuki.EditorTools
     public static partial class IwWorldBuilder
     {
         const float ProbeRingCell = 0.5f;                     // dense places: at most one probe per half metre
+        const string ProbeGroupName = "LightProbes";
         const int ProbeBudget = 14000;                        // about 1.3 MB of coefficients per scene
 
         class ProbeSet
@@ -133,7 +134,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>The light-probe group `LightProbes` under `root` (an old one is replaced). Works on the open scene: colliders decide what is air.</summary>
         static LightProbeGroup PlaceLightProbes(Result res, IwLayout L, Transform root)
         {
-            var old = root.Find("LightProbes"); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            var old = root.Find(ProbeGroupName); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
             Physics.SyncTransforms(); FindCrowns(L);
             var set = new ProbeSet(); var log = new List<string>(); int last = 0;
             Action<string> note = n => { log.Add(n + " " + (set.pts.Count - last)); last = set.pts.Count; };
@@ -219,7 +220,7 @@ namespace Iwatsuki.EditorTools
             }
             note("roads and lanes");
 
-            var lpg = new GameObject("LightProbes").AddComponent<LightProbeGroup>();
+            var lpg = new GameObject(ProbeGroupName).AddComponent<LightProbeGroup>();
             lpg.transform.SetParent(root, false);
             lpg.probePositions = set.pts.ToArray();
             Check(res, "light probes within the budget of " + ProbeBudget, set.pts.Count <= ProbeBudget, set.pts.Count + " (" + string.Join(", ", log.ToArray()) + "); " + set.inside + " places inside a solid dropped");
@@ -229,7 +230,7 @@ namespace Iwatsuki.EditorTools
         // ------------------------------------------------------------------ after the bake
 
         /// <summary>Probes within `reach` of a road that hold next to nothing (below 5 % of the median probe of the scene): inside something, or in a
-        /// place no light reaches.</summary>
+        /// place no light reaches. The town's own probes only: the cafe has a group of its own, and at night its lamps are run-time lights.</summary>
         public static List<Vector3> BlackProbes(IwLayout L, float reach, out int looked)
         {
             looked = 0; var bad = new List<Vector3>();
@@ -238,8 +239,16 @@ namespace Iwatsuki.EditorTools
             var dc = sh.Select(s => 0.299f * s[0, 0] + 0.587f * s[1, 0] + 0.114f * s[2, 0]).ToArray();
             var lines = L.roads.Select(r => new KeyValuePair<float, List<Vector2>>(r.width * 0.5f, IwLayout.Sample(r.polyline, 4f).Select(k => k.Key).ToList())).ToList();
             float black = 0.05f * dc.OrderBy(v => v).ElementAt(dc.Length / 2);
+            var rooms = new List<Bounds>();                                       // of the other groups
+            foreach (var g in UnityEngine.Object.FindObjectsByType<LightProbeGroup>(FindObjectsSortMode.None).Where(g => g.name != ProbeGroupName && g.probePositions.Length > 0))
+            {
+                var b = new Bounds(g.transform.TransformPoint(g.probePositions[0]), Vector3.one * 0.1f);
+                foreach (var q in g.probePositions) b.Encapsulate(g.transform.TransformPoint(q));
+                rooms.Add(b);
+            }
             for (int i = 0; i < pos.Length; i++)
             {
+                if (rooms.Any(b => b.Contains(pos[i]))) continue;
                 var p = new Vector2(pos[i].x, pos[i].z);
                 if (!lines.Any(k => k.Value.Any(q => (q - p).sqrMagnitude < (reach + k.Key) * (reach + k.Key)))) continue;
                 if (pos[i].y > 3.2f) continue;                                   // above people, cars and small trees

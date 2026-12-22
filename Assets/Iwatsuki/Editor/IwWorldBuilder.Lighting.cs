@@ -101,7 +101,8 @@ namespace Iwatsuki.EditorTools
                 case "pole_arm": case "plain_pole": case "wall":
                     bool lane = lp.pos.y < IwWorldConfig.LaneLampMaxY;
                     s.angle = lane ? IwWorldConfig.LaneSpotAngle : IwWorldConfig.PoleSpotAngle; s.tilt = lane ? IwWorldConfig.LaneSpotTilt : IwWorldConfig.PoleSpotTilt;
-                    s.scale = lane ? ts.laneLampScale : ts.poleLampScale; if (lane) s.fillRange = 7f; break;
+                    s.scale = lane ? ts.laneLampScale : ts.poleLampScale; if (lane) s.fillRange = 7f; else s.fill = 2.5f;      // short and strong: the wall and the pole at the head, not the road between two lamps
+                    break;
                 default:
                     s.lantern = true; s.angle = IwWorldConfig.LanternSpotAngle; s.tilt = 0f; s.scale = ts.lanternLampScale; s.fillRange = 8f; break;
             }
