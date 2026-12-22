@@ -17,8 +17,8 @@
 //     with the next departure of the direction that can be boarded there (iwatsuki_buses.json; "No buses today" on weekends and
 //     holidays, "No more buses today" after the last one); the text is rebuilt only when the minute or the day changes.
 //   * "Call a taxi" (transit, Design/Transit/BUILD_PROMPT.md 10.3, answer 5): a button under the card while a destination is set that is
-//     not a bus stop (it takes the bus strip's place, the two never show together), phone in Use only, hidden while the picker is open or
-//     the player sits in the taxi; TaxiDirector.Call(destination), offered only for places it drives to (TaxiDirector.Offers). Its label
+//     not a bus stop, phone in Use only, hidden while the picker is open or the player sits in the taxi; a taxi on its way keeps the button
+//     whatever the destination is (under the bus strip if that shows); TaxiDirector.Call(destination), offered only for places it drives to (TaxiDirector.Offers). Its label
 //     follows the call: "Taxi in 2 min · Cancel", "Taxi coming · Cancel" (a press calls it off), "Your taxi is here"; a green pin and a green
 //     walking route show where it stops (FR-41, FR-42).
 // World -> map: Game.MapTransform (the formula of build_map.py), map content pivot = top-left corner, 1 unit = 1 map pixel.
@@ -154,7 +154,7 @@ namespace Game
             app.busText.enableWordWrapping = false; app.busText.overflowMode = TextOverflowModes.Ellipsis;
             bs.raycastTarget = false; app.busText.raycastTarget = false;
             app.busStrip.gameObject.SetActive(false);
-            // "Call a taxi" (transit X2): the same slot under the card, right-aligned; never shown with the bus strip (bus stops have no taxi button)
+            // "Call a taxi" (transit X2): the same slot under the card, right-aligned; under the bus strip while a taxi is on its way (TickTaxi)
             app.taxiButton = GameUi.Button("CallTaxi", root, skin.round22, PhoneStyle.MapAccent);
             GameUi.Place((RectTransform)app.taxiButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -118f), new Vector2(176f, 40f));
             app.taxiText = GameUi.Text("Label", app.taxiButton.transform, skin.fontBold, 15f, Color.white, TextAlignmentOptions.Center, TaxiCall);
@@ -459,16 +459,17 @@ namespace Game
 
         // ------------------------------------------------------------------ call a taxi (transit X2)
         int taxiShown = -1;
+        bool taxiLow;
 
         /// <summary>0 hidden, 1 "Call a taxi" (a place taxis drive to), 2 on its way, 3 here.</summary>
         int TaxiState()
         {
-            if (!useMode || IsBusStop(dest) || (picker != null && picker.gameObject.activeSelf)) return 0;
+            if (!useMode || (picker != null && picker.gameObject.activeSelf)) return 0;
             var t = TaxiDirector.Current;
             if (t == null) return 0;                                                       // no taxis in this scene: no dead button (R1 #7)
             switch (t.Phase)
             {
-                case TaxiPhase.Idle: return dest != null && t.Offers(dest.id) ? 1 : 0;     // not for a point, the bell, ... (FR-42)
+                case TaxiPhase.Idle: return dest != null && !IsBusStop(dest) && t.Offers(dest.id) ? 1 : 0;     // not for a point, the bell, ... (FR-42), nor a bus stop (its strip)
                 case TaxiPhase.Called: case TaxiPhase.Approaching: return 2;
                 case TaxiPhase.AtPickup: return 3;
                 default: return 0;                                                         // in the taxi
@@ -479,6 +480,8 @@ namespace Game
         {
             TickPickup();
             if (taxiButton == null) return;
+            bool low = busStrip != null && busStrip.gameObject.activeSelf;                 // a bus stop chosen while the taxi comes: the button moves under the strip
+            if (low != taxiLow) { taxiLow = low; ((RectTransform)taxiButton.transform).anchoredPosition = new Vector2(-10f, low ? -164f : -118f); }
             int st = TaxiState(), min = st == 2 ? Mathf.CeilToInt(TaxiDirector.Current.CallMinutesLeft) : 0, show = st + min * 10;
             if (show == taxiShown) return;
             taxiShown = show;
@@ -657,10 +660,10 @@ namespace Game
             if (labels.Length == 0) return;
             if (!labelsMeasured) MeasureLabels();
             var v = viewport.rect; var o = rotator.anchoredPosition;
-            bool strip = (busStrip != null && busStrip.gameObject.activeSelf) || (taxiButton != null && taxiButton.gameObject.activeSelf);
+            bool strip = busStrip != null && busStrip.gameObject.activeSelf, cab = taxiButton != null && taxiButton.gameObject.activeSelf;
             bool list = picker != null && picker.gameObject.activeSelf;
             float left = v.width * -0.5f - o.x + 4f, right = v.width * 0.5f - o.x - 4f;
-            float low = v.height * -0.5f - o.y + (list ? picker.offsetMax.y + 4f : 64f), high = v.height * 0.5f - o.y - (strip ? 162f : 116f);
+            float low = v.height * -0.5f - o.y + (list ? picker.offsetMax.y + 4f : 64f), high = v.height * 0.5f - o.y - (strip && cab ? 208f : strip || cab ? 162f : 116f);
             float sin = Mathf.Sin(angle * Mathf.Deg2Rad), cos = Mathf.Cos(angle * Mathf.Deg2Rad);
             int first = -1;
             for (int i = 0; i < labels.Length; i++) if (labelPlace[i] != null && ReferenceEquals(labelPlace[i], dest)) first = i;

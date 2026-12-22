@@ -525,6 +525,13 @@ namespace Game.EditorTools
                 Set("callElapsed", 0.9f); map.Tick(0.02f, true); string one = map.taxiText.text;
                 map.SetDestination(null); bool stays = Offered() && b.interactable;          // the taxi can be called off without a destination
                 Set("phase", TaxiPhase.Approaching); map.Tick(0.02f, true); string coming = map.taxiText.text;
+                // a bus stop looked at meanwhile: the button stays, under the strip, and goes back up without it
+                var br = (RectTransform)b.transform; float top = br.anchoredPosition.y;
+                map.SetDestination("bus_museum"); bool withStop = Offered() && b.interactable && map.taxiText.text == MapApp.TaxiComing, strip = map.busStrip.gameObject.activeSelf; float low = br.anchoredPosition.y;
+                map.SetDestination("home"); map.Tick(0.02f, true);
+                Check("map taxi: a bus stop as the destination leaves the button of a taxi on its way, below the bus times", withStop && strip && low < map.busStrip.offsetMin.y && Mathf.Approximately(br.anchoredPosition.y, top),
+                      "button " + withStop + ", strip " + strip + ", " + top + " -> " + low + " -> " + br.anchoredPosition.y);
+                map.SetDestination(null);
                 Set("phase", TaxiPhase.Called);
                 var calledAt = typeof(MapApp).GetField("taxiCalledAt", Any);
                 calledAt.SetValue(map, Time.unscaledTime); string twice = map.CallTaxi(); bool kept = taxi.Phase == TaxiPhase.Called;
