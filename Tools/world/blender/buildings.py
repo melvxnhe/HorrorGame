@@ -207,11 +207,14 @@ M("IW_Bldg_CivicGlassLit", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, emissi
 M("IW_Bldg_SignBand", (1, 1, 1), T("SignBand"), None, 0.3)
 M("IW_Bldg_SignBandLit", (1, 1, 1), T("SignBand"), None, 0.3, emission=(0.80, 0.80, 0.78), emissionTex=T("SignBand", "Emission"),
   note="internally lit sign bands")
+M("IW_Bldg_SignBandLit_Night", (1, 1, 1), T("SignBand"), None, 0.3, emission=(0.52, 0.52, 0.507), emissionTex=T("SignBand", "Emission"),
+  note="night gain is x2.0 instead of x1.3: same picture on the screen, white grounds do not clip (ST-12, rule of FR-20)")
 M("IW_Bldg_SignSpot", (1, 1, 1), T("SignBand"), None, 0.25, emission=(0.50, 0.40, 0.26), emissionTex=T("SignBand"),
   note="ST-12: wooden shop board under two small lamps, evening only (the light is painted: emission = its own picture)")
 M("IW_Bldg_SignSpot_Night", (1, 1, 1), T("SignBand"), None, 0.25, note="night: the lamps over the board are off")
 M("IW_Bldg_SignVert", (1, 1, 1), T("SignVert"), None, 0.3)
 M("IW_Bldg_SignVertLit", (1, 1, 1), T("SignVert"), None, 0.3, emission=(0.85, 0.85, 0.82), emissionTex=T("SignVert", "Emission"))
+M("IW_Bldg_SignVertLit_Night", (1, 1, 1), T("SignVert"), None, 0.3, emission=(0.553, 0.553, 0.533), emissionTex=T("SignVert", "Emission"))
 # backdrop facades (ST-10: window atlas of 8 x 4 bays of 4.0 x 2.9 m, 7 of 32 bays lit in the evening, 3 at night, all different)
 FACADE_TINTS = {"Beige": (0.92, 0.84, 0.70), "Grey": (0.76, 0.76, 0.74), "White": (0.96, 0.96, 0.94), "Brick": (0.64, 0.44, 0.35),
                 "Siding": (0.80, 0.81, 0.82), "Dark": (0.36, 0.37, 0.39), "Timber": (0.40, 0.31, 0.24)}

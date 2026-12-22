@@ -1850,6 +1850,30 @@
    1
   ]
  },
+ "IW_Bldg_SignBandLit_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.52,
+   0.52,
+   0.507
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night gain is x2.0 instead of x1.3: same picture on the screen, white grounds do not clip (ST-12, rule of FR-20)",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_SignSpot": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignBand/Bldg_SignBand_Color.png",
   "color": [
@@ -1906,6 +1930,29 @@
    0.85,
    0.85,
    0.82
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_SignVertLit_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.553,
+   0.553,
+   0.533
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_SignVert/Bldg_SignVert_Emission.png",
   "metallic": 0.0,
