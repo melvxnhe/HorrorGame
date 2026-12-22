@@ -8,7 +8,8 @@
 //             and near the drop-off (no voice, CR-6); window, radio, glove box, sun visor work; the phone works (seat rule);
 //   arrival   at a stop the car pulls to the kerb, hazards on; "Get out" (only while it stands); fade, the player is put down on the
 //             kerb side (then behind, then the far side; capsule check), the ride's done flag is set, autosave, the car drives on;
-//   skip      a ride finished before: hold Use 1.5 s while riding skips to the last stop in a fade (CR-7);
+//   skip      a ride finished before: hold Use 1.5 s while riding skips to the last stop in a fade (CR-7); one press with the option
+//             "Long actions: Single press" (02-15);
 //   stuck     no progress for 20 s (60 s in a queue): fade, the car is put at its next stop (CR-9); only in free play, asked again every
 //             frame until then (FR-45).
 // The fades, the scripted mode, the escape rule and the put-down are the shared ones of the taxi and the bus (TransitCommon, FR-45).
@@ -495,11 +496,13 @@ namespace Game
                 chimedArrival = true;
                 if (cabinAudio != null) cabinAudio.Shot(CarSound.NaviChime, cabinAudio.transform.position);
             }
-            // skip (CR-7): hold Use 1.5 s with nothing targeted, on a ride finished before
+            // skip (CR-7): hold Use 1.5 s with nothing targeted, on a ride finished before; one press with "Long actions: Single press" (02-15)
             var ip = passenger != null ? passenger.interactor : null;
             bool canSkip = finishedBefore && phase == CarRidePhase.Riding && !busy && ride.Request.stops.Length > 1;
-            if (ip != null) ip.SetRidePrompt(canSkip ? SkipText : null, true);
-            TickSkip(ip, canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed), dt);
+            bool press = GameSettings.Current.holdToPress;
+            if (ip != null) ip.SetRidePrompt(!canSkip ? null : press ? SkipPressText : SkipText, true);
+            if (press) TickSkip(ip, canSkip && TransitCommon.PromptPressed(ip), skipHoldSeconds);                 // the press counts as the whole hold
+            else TickSkip(ip, canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed), dt);
         }
 
         /// <summary>Counts the hold and fills the prompt's ring with it (02-15); at its end the skip starts and the ring is empty again.</summary>
@@ -509,7 +512,7 @@ namespace Game
             if (skipT >= skipHoldSeconds) { skipT = 0f; StartCoroutine(SkipRoutine(ride.Request.stops.Length - 1, true)); }
             if (ip != null) ip.RideHold = SkipProgress;
         }
-        const string SkipText = "Hold to skip the ride";
+        const string SkipText = "Hold to skip the ride", SkipPressText = "Skip the ride";
 
         void PoseCabin() { if (ride != null && ride.Cabin != null) ride.Cabin.Pose(window, visor, glove, door); }
 

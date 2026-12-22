@@ -350,6 +350,23 @@ namespace Game.EditorTools
                     var fd = dirGo.GetComponent<FtfScreenFade>(); if (fd != null) fd.Alpha = 0f;
                     Check("lift: the ring of \"Hold to skip\": half way at half the time, empty when let go and when the skip starts (02-15)",
                           Near(half, 0.5f, 0.01f) && let == 0f && end == 0f && skipping && rig.game.Mode == GameMode.Playing, half + " / " + let + " / " + end + ", skip started " + skipping);
+                    // X-C2: with "Long actions: Single press" one press skips, and the prompt says so; with "Hold the key" a press alone does nothing
+                    var bf = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    var before = typeof(CarRideDirector).GetField("finishedBefore", bf); bool was = (bool)before.GetValue(dir), hold0 = s.holdToPress;
+                    var update = typeof(CarRideDirector).GetMethod("Update", bf);
+                    before.SetValue(dir, true);
+                    s.holdToPress = false; TransitCommon.SimulatedPressFrame = Time.frameCount; update.Invoke(dir, null); string holdLine = rig.it.RidePrompt; bool early = dir.Busy;
+                    TransitCommon.SimulatedPressFrame = -1;
+                    s.holdToPress = true; update.Invoke(dir, null); string pressLine = rig.it.RidePrompt; bool alone = dir.Busy;
+                    TransitCommon.SimulatedPressFrame = Time.frameCount; update.Invoke(dir, null); bool pressed = dir.Busy; float ring = rig.it.RideHold;
+                    TransitCommon.SimulatedPressFrame = -1; s.holdToPress = hold0; before.SetValue(dir, was);
+                    dir.StopAllCoroutines();
+                    typeof(CarRideDirector).GetField("busy", bf).SetValue(dir, false);
+                    TransitCommon.BeginScripted(false); if (fd != null) fd.Alpha = 0f;
+                    rig.it.SetRidePrompt(null, false);
+                    Check("lift: \"Long actions: Single press\": one press skips the ride and the prompt has no \"Hold\"; with \"Hold the key\" a press does not (02-15, X-C2)",
+                          holdLine == "Hold to skip the ride" && !early && pressLine == "Skip the ride" && !alone && pressed && ring == 0f && rig.game.Mode == GameMode.Playing,
+                          "'" + holdLine + "' " + early + ", '" + pressLine + "' " + alone + " -> " + pressed + ", ring " + ring);
                 }
                 for (t = 0f; t < 300f && !said.Contains("stop:mid"); t += Dt) sys.StepForTests(Dt);
                 Check("lift: the car stops at the stop on the way (stop:mid, phase AtStop) and \"Get out\" can be used", said.Contains("stop:mid") && dir.Phase == CarRidePhase.AtStop && dir.Allows(inside),
