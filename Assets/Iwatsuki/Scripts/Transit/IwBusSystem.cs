@@ -18,11 +18,13 @@
 //              HoldDoors while closing opens them again. RequestStop lights the stop lamps and chimes (the bus stops at every core pole
 //              anyway); the lamps go off at the next pole.
 //   Leaving    after the last core pole: removed (IwTrafficSystem.Release, LeftCore first) once it is more than leaveMetres route metres past
-//              that pole, more than removeDistance from the camera and out of view (outside the frustum or behind a building).
+//              that pole, more than removeDistance from the camera and has been out of view (outside the frustum or behind a building) for
+//              IwTrafficSystem.AwayHold: it may wait at the red light of P7 in plain view (FR-130).
 //   Signs      destination row by direction (0 府内一丁目, 1 慈恩寺観音), next-stop row (つぎは ...; とまります while a stop is requested;
 //              after the last core pole the next stop of the timetable, dark when it has no row), 0-3 passenger figures per run.
 //   Sound      the engine loop is the traffic voice of the bus (IwWorldBuilder TrafficSound: Bus_Drive_Loop); here one 3D one-shot voice and
-//              one idle loop (Bus_Idle_Loop while standing) per bus slot, Positional group, Doppler 0 (they ride with the bus; S§10.2).
+//              one idle loop (Bus_Idle_Loop while standing) per bus slot, Positional group, Doppler 0 (they ride with the bus; S§10.2),
+//              quieter while the listener is in a building (IwTownSoundscape.OutsideGain, FR-58).
 // No allocation per frame: buses, requests and stop arrays are made in Setup; the schedule is integer scans of the timetable arrays.
 using System;
 using UnityEngine;
@@ -57,7 +59,7 @@ namespace Iwatsuki
             internal bool active, arrivedHere;
             public bool Active { get { return active; } }
             internal int phase, poleIdx, poleCount, slot;
-            internal float phaseT, stood, kneel, front, mid, lastPoleMetres;
+            internal float phaseT, stood, kneel, front, mid, lastPoleMetres, unseen;
             internal IwBusStop[] runPoles = new IwBusStop[MaxCorePoles];
             internal int[] minutes = new int[MaxCorePoles];
             internal IwRideRequest req;
@@ -402,7 +404,7 @@ namespace Iwatsuki
             b.Dir = dir; b.RunIndex = run; b.poleCount = n; b.poleIdx = 0;
             b.NextPole = b.runPoles[0]; b.AtPole = null; b.LastCorePole = b.runPoles[n - 1];
             b.DoorsOpen = false; b.StopRequested = false; b.holdDoors = false; b.arrivedHere = false;
-            b.phase = PhDrive; b.phaseT = 0f; b.stood = 0f; b.kneel = 0f; b.front = 0f; b.mid = 0f; b.lastPoleMetres = 0f;
+            b.phase = PhDrive; b.phaseT = 0f; b.stood = 0f; b.kneel = 0f; b.front = 0f; b.mid = 0f; b.lastPoleMetres = 0f; b.unseen = 0f;
             b.active = true;
             if (b.Rig != null)
             {
@@ -450,7 +452,7 @@ namespace Iwatsuki
             if (ended)
             {
                 // the ride was ended from outside: take the body back once it is out of sight, if the vehicle is still ours
-                if (f != null && f.active && b.vrig != null && traffic.RigOf(f) == b.vrig) { if (CanRemove(f)) Remove(b, f); }
+                if (f != null && f.active && b.vrig != null && traffic.RigOf(f) == b.vrig) { if (CanRemove(b, f, dt)) Remove(b, f); }
                 else Free(b);
                 return;
             }
@@ -490,24 +492,24 @@ namespace Iwatsuki
                     b.stood += dt;
                     if (b.stood >= minDwell && mod >= b.minutes[b.poleIdx] && !b.holdDoors)
                     {
-                        Enter(b, PhClose);
+                        Enter(b, PhClose); f.leaving = true;            // nobody starts to pass it now (FR-132)
                         var p = b.AtPole;
                         b.DoorsOpen = false; b.AtPole = null;          // AtPole: standing there with the doors open (contract)
                         Play(b, doorChime, chimeGain); Play(b, doorClose);
                         RaiseDeparting(b, p);
-                        if (b.phase == PhClose && b.holdDoors) Enter(b, PhOpen);       // a handler held the doors at once
+                        if (b.phase == PhClose && b.holdDoors) { Enter(b, PhOpen); f.leaving = false; }       // a handler held the doors at once
                     }
                     break;
                 case PhClose:
                     b.stood += dt;
-                    if (b.holdDoors) { Enter(b, PhOpen); Play(b, doorOpen); break; }
+                    if (b.holdDoors) { Enter(b, PhOpen); f.leaving = false; Play(b, doorOpen); break; }
                     b.front = Mathf.Max(0f, b.front - dt / frontDoorSeconds); b.mid = Mathf.Max(0f, b.mid - dt / midDoorSeconds);
                     if (b.front <= 0f && b.mid <= 0f) { Enter(b, PhRise); Play(b, indicator); }
                     break;
                 case PhRise:
                     b.stood += dt;
                     b.kneel = Mathf.Max(0f, 1f - b.phaseT / kneelSeconds);
-                    if (b.kneel <= 0f)
+                    if (b.kneel <= 0f && !traffic.Sim.BeingPassed(f))   // those beside it first
                     {
                         b.AtPole = null; b.arrivedHere = false;
                         b.lastPoleMetres = r.RouteMetres;
@@ -524,7 +526,7 @@ namespace Iwatsuki
                     break;
                 case PhLeave:
                     if (b.Rig != null) b.Rig.SetNextStop(b.StopRequested ? IwBusRig.RowStopping : RowAfterCore(b));
-                    if (r.RouteMetres - b.lastPoleMetres >= leaveMetres && CanRemove(f)) { Remove(b, f); return; }
+                    if (r.RouteMetres - b.lastPoleMetres >= leaveMetres && CanRemove(b, f, dt)) { Remove(b, f); return; }
                     break;
             }
             Pose(b);
@@ -535,10 +537,11 @@ namespace Iwatsuki
 
         void Enter(Bus b, int phase) { b.phase = phase; b.phaseT = 0f; }
 
-        bool CanRemove(IwTrafficSim.Veh f)
+        bool CanRemove(Bus b, IwTrafficSim.Veh f, float dt)
         {
             var d = f.pos - traffic.ViewPos; d.y = 0f;
-            return d.sqrMagnitude > removeDistance * removeDistance && (!traffic.Visible(f.pos, 4f) || traffic.Hidden(f.pos));
+            b.unseen = d.sqrMagnitude > removeDistance * removeDistance && traffic.OutOfSight(f) ? b.unseen + dt : 0f;
+            return b.unseen > IwTrafficSystem.AwayHold;
         }
 
         void Remove(Bus b, IwTrafficSim.Veh f)
@@ -565,6 +568,7 @@ namespace Iwatsuki
             var s = fx[b.slot]; if (s == null) return;
             var f = b.Ride != null ? b.Ride.Veh : null;
             if (f != null) s.transform.position = f.pos + Vector3.up * 1.2f;
+            s.volume = IwTownSoundscape.OutsideGain;
             s.PlayOneShot(c, gain);
         }
 
@@ -576,9 +580,9 @@ namespace Iwatsuki
             bool want = idleLoop != null && f.v < 0.5f && d.sqrMagnitude < IwTrafficSystem.VoiceRange * IwTrafficSystem.VoiceRange;
             idleLevel[i] = Mathf.MoveTowards(idleLevel[i], want ? 1f : 0f, 1.5f * dt);
             s.transform.position = f.pos + Vector3.up * 0.8f;
-            fx[i].transform.position = f.pos + Vector3.up * 1.2f;
+            fx[i].transform.position = f.pos + Vector3.up * 1.2f; fx[i].volume = IwTownSoundscape.OutsideGain;
             if (idleLevel[i] > 0f && !s.isPlaying && s.clip != null) { s.time = 0f; s.Play(); }
-            s.volume = idleGain * idleLevel[i];
+            s.volume = idleGain * idleLevel[i] * IwTownSoundscape.OutsideGain;
             if (idleLevel[i] <= 0f && s.isPlaying) s.Stop();
         }
 

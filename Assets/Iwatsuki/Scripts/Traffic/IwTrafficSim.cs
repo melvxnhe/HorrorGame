@@ -33,6 +33,9 @@
 //   * Trip ends (full-game pass, FR-50, FR-52): a vehicle that cannot drive out of town from its lane (full-size cars: every lane, the only
 //     exit is kei-only) ends its trip in one of the lots on its way, picked when it enters a lane. If the player watches it there it drives on and goes
 //     at the next unseen moment. Where the road ends for it, it pulls over to the kerb, stops and switches off; the others pass it.
+//   * What stands at the kerb of a car lane (a bus at its stop, a waiting taxi: a ride at a kerb stop) is passed when the other side stays free for as
+//     long as that takes and there is room ahead of it; until then the others wait far enough behind to swing out (FR-132). Nobody starts to pass
+//     one that is about to leave (Veh.leaving), and it waits for those that are beside it.
 //   * Turn-round connectors (TlTurn.Round, FR-50): kei cars and two-wheelers turn round in the junction before the closed level crossing.
 //     While vehicles stand there (the player is in their way) the others choose another road (Jammed).
 //   * A first-in-line vehicle that has waited long for its connector takes another way that is free now (FR-54).
@@ -114,6 +117,9 @@ namespace Iwatsuki
             public float lateral;           // current sideways offset from the lane centre (m, + = left)
             public float swingTarget;       // extra sideways swing when passing a two-wheeler (m, + = left)
             public bool passingPlayer;      // overtaking the riding player: keep the swing and the speed cap until clear (BK-14)
+            public int passLane = -1;       // passing what stands at the kerb of this lane (FR-132), -1: nothing
+            public float passEnd, passLat;  // the front of the last one standing there (s), the lateral that clears them all
+            public bool leaving;            // a ride at a kerb stop about to pull away (doors closing): nobody starts to pass it any more
             public float hardGap;           // this step's travel limit (never closer to a leader / the player)
             public float commitStall;       // time a committed vehicle has stood still before its line
             public int hint;
@@ -394,7 +400,7 @@ namespace Iwatsuki
             f.v0f = 0.9f + 0.15f * Rand01();
             f.committed = false; f.commitStall = 0f; f.stopTimer = 0f; f.stopSignDone = false; f.waitTime = 0f; f.holding = false;
             f.blockedByPlayer = 0f; f.hornCooldown = 0f; f.hornNow = false; f.parkS = -1f; f.atDeadEnd = false; f.wantsDespawn = false; f.deadQueue = 0f;
-            f.swingTarget = 0f; f.passingPlayer = false; f.hint = 0; f.age = 0f; f.rng = NextRand();
+            f.swingTarget = 0f; f.passingPlayer = false; f.passLane = -1; f.hint = 0; f.age = 0f; f.rng = NextRand();
             f.prev = -1; ClearKerb(f);
             f.railDoneSeg = -1; f.railTimer = 0f;
             ClearRide(f);
@@ -420,7 +426,7 @@ namespace Iwatsuki
         static void ClearRide(Veh f)
         {
             f.pinned = false; f.routeLen = 0; f.routeIdx = 0; f.routeStartS = 0f; f.stopCount = 0; f.stopIdx = 0;
-            f.atStop = false; f.holdAtStop = false; f.exitPassed = false; f.hazards = false; f.dwellLeft = 0f; f.stopDist = float.MaxValue; f.stuckTime = 0f;
+            f.atStop = false; f.holdAtStop = false; f.leaving = false; f.exitPassed = false; f.hazards = false; f.dwellLeft = 0f; f.stopDist = float.MaxValue; f.stuckTime = 0f;
         }
 
         /// <summary>Pins a vehicle to a route (segments in driving order; route[0] must be the vehicle's segment) with up to MaxStops stops
@@ -442,7 +448,7 @@ namespace Iwatsuki
             for (int i = 0; i < routeLen; i++) { f.routeCum[i] = cum; cum += G.segs[route[i]].length; }
             for (int i = 0; i < stopCount; i++) f.stops[i] = stops[i];
             f.stopCount = stopCount;
-            f.parkS = -1f; f.wantsDespawn = false; f.atDeadEnd = false; f.deadQueue = 0f; f.passingPlayer = false; f.swingTarget = 0f; ClearKerb(f);
+            f.parkS = -1f; f.wantsDespawn = false; f.atDeadEnd = false; f.deadQueue = 0f; f.passingPlayer = false; f.passLane = -1; f.swingTarget = 0f; ClearKerb(f);
             // a vehicle already committed to another connector gives it back (the route decides now)
             int nx = ChooseNext(f, f.seg);
             if (nx != f.next) { f.committed = false; f.commitStall = 0f; f.next = nx; }
@@ -478,7 +484,7 @@ namespace Iwatsuki
             var st = f.stops[i];
             f.routeIdx = st.routeIdx; f.seg = f.route[st.routeIdx]; f.s = Mathf.Clamp(st.s, 0f, G.segs[f.seg].length);
             f.v = 0f; f.a = 0f; f.hint = 0; f.committed = false; f.commitStall = 0f; f.stopSignDone = false; f.stopTimer = 0f; f.waitTime = 0f;
-            f.railDoneSeg = -1; f.railTimer = 0f; f.prev = -1; ClearKerb(f);
+            f.railDoneSeg = -1; f.railTimer = 0f; f.prev = -1; f.passLane = -1; ClearKerb(f);
             f.stopIdx = i; f.atStop = false; f.exitPassed = false; f.stuckTime = 0f;
             while (f.stopIdx < f.stopCount && f.stops[f.stopIdx].exit && StopMetres(f, f.stopIdx) <= f.RouteMetres) f.stopIdx++;
             f.next = ChooseNext(f, f.seg);
@@ -553,7 +559,7 @@ namespace Iwatsuki
                 if (f.dwellLeft > 0f) f.dwellLeft -= dt;
                 if (f.dwellLeft <= 0f && !f.holdAtStop && !last)
                 {
-                    f.atStop = false; f.stopIdx = j + 1; f.hazards = false;
+                    f.atStop = false; f.leaving = false; f.stopIdx = j + 1; f.hazards = false;
                     gap = gap0; vl = vl0; hard = hard0; stopObstacle = so0;   // the other constraints of this step stay (test agent #3)
                 }
                 return;
@@ -794,6 +800,8 @@ namespace Iwatsuki
                     v0 = Mathf.Min(v0, ParkedPassSpeed);
                 }
             }
+            // 0c. round a ride that stands at the kerb, while the other side is free (FR-132)
+            PassStanding(f, ref v0);
             // 1. vehicles ahead (this segment and the next two)
             FindLeader(f, ref gap, ref vl, ref hard);
             // 2. stop lines / lane end
@@ -864,6 +872,7 @@ namespace Iwatsuki
             if (f.v > v0 + 0.5f) acc = Mathf.Min(acc, -CurveDecel);
             f.a = Mathf.Clamp(acc, -MaxDecel, a);
             f.hardGap = hard;
+            if (f.v < 0.1f && !f.atStop && BeingPassed(f)) { f.hardGap = 0f; f.swingTarget = f.lateral - TargetLateral(f); }      // it pulls away from the kerb when those beside it are through (FR-132)
         }
 
         static float Pow4(float x) { float y = x * x; return y * y; }
@@ -884,7 +893,7 @@ namespace Iwatsuki
             else f.deadQueue = 0f;
             float s = f.s + ds;
             // lateral easing toward its target
-            float tl = TargetLateral(f) + f.swingTarget;
+            float tl = TargetLateral(f) + (f.atStop ? 0f : f.swingTarget);      // at its stop it stays at the kerb, whoever rides by
             f.lateral = Mathf.MoveTowards(f.lateral, tl, Mathf.Min(0.8f, 0.1f + 0.3f * v) * dt);     // nobody slides sideways while standing
             var g = G.segs[f.seg];
             if (!f.pinned && f.parkS >= 0f && s >= f.parkS && f.s < f.parkS) f.wantsDespawn = true;
@@ -992,6 +1001,170 @@ namespace Iwatsuki
             return f.kerbS - f.s + f.Half + 1.1f;
         }
 
+        // ------------------------------------------------------------------------------------------------ passing a ride that stands at the kerb (FR-132)
+        /// <summary>Room a vehicle leaves behind a ride that stands (or is about to stop) at the kerb, on top of the usual gap, so that it can swing out;
+        /// how far ahead it looks, how fast it passes, how slowly it swings out right behind, and how far over the lane centre its right side may
+        /// come: the lanes of a road lie 3.5 m apart or more, so even then it misses what comes the other way.</summary>
+        public const float StandRoom = 4.5f, StandLook = 25f, StandSpeed = 5.5f, StandSwingSpeed = 2.3f, StandReach = 2.55f;
+        const float StandNear = 4.5f;          // closer than this it only goes on once it has swung clear
+
+        /// <summary>Lanes where one can be passed: the other direction has a lane of its own.</summary>
+        bool PassableLane(int k) { var g = G.segs[k]; return !g.connector && g.box == TlBox.Car && g.shared < 0; }
+
+        /// <summary>A ride at a kerb stop that will be there for a while.</summary>
+        bool StandsAtKerb(Veh w)
+        {
+            return w.pinned && w.atStop && !w.leaving && (w.holdAtStop || w.dwellLeft > 4f) && w.stopIdx < w.stopCount && w.stops[w.stopIdx].kerb && PassableLane(w.seg);
+        }
+
+        /// <summary>f is on its way round w (d: distance from centre to centre along the way): not a leader, once f has swung clear of it.</summary>
+        bool PassesStanding(Veh f, Veh w, float d)
+        {
+            return f.passLane >= 0 && w.seg == f.passLane && w.v < 0.1f && w.s <= f.passEnd && w.passLane < 0
+                   && (d - f.Half - w.Half > StandNear || f.lateral < f.passLat + 0.15f);
+        }
+
+        /// <summary>Somebody is on the way round this vehicle at the kerb.</summary>
+        public bool BeingPassed(Veh w)
+        {
+            if (w.lateral < 0.1f || w.spec.twoWheeler) return false;
+            for (int i = 0; i < MaxVehicles; i++) { var o = V[i]; if (o.active && o != w && o.passLane == w.seg && w.s <= o.passEnd) return true; }
+            return false;
+        }
+
+        /// <summary>Starts, keeps up or ends the pass of what stands at the kerb ahead of f: the swing and the speed.</summary>
+        void PassStanding(Veh f, ref float v0)
+        {
+            if (f.parked) return;
+            float end;                                                          // centre of f to the front of the last standing one, along the way
+            if (f.passLane >= 0)
+            {
+                if (!AlongWay(f, f.passLane, f.passEnd, out end) || end < -f.Half - 1f) { f.passLane = -1; return; }     // through: back into line
+                // it has left, or something comes: back into line, as long as it can still wait where it has room to swing out again
+                float ahead = NextStanding(f, end);
+                if (ahead == float.MaxValue ? f.lateral > f.passLat * 0.5f
+                    : ahead - f.Half - f.v * f.v / (2f * CurveDecel) > StandNear + 1f && Comes(f, end + f.Half + 2f)) { f.passLane = -1; return; }
+            }
+            else if (!StartPass(f, out end)) return;
+            f.swingTarget = Mathf.Min(f.swingTarget, f.passLat - TargetLateral(f));
+            float near = NextStanding(f, end) - f.Half;
+            v0 = Mathf.Min(v0, f.lateral > f.passLat + 0.15f && near < 2f * StandNear ? StandSwingSpeed : StandSpeed);
+        }
+
+        /// <summary>Distance from f's centre to s on lane k along its way (this segment, the next, and the lane after a connector); false: not there.</summary>
+        bool AlongWay(Veh f, int k, float s, out float d)
+        {
+            d = s - f.s;
+            if (f.seg == k) return true;
+            if (f.next < 0) return false;
+            d += G.segs[f.seg].length;
+            if (f.next == k) return true;
+            var c = G.segs[f.next];
+            if (G.segs[f.seg].connector || c.next.Length == 0 || c.next[0] != k) return false;
+            d += c.length;
+            return true;
+        }
+
+        /// <summary>Distance to the rear of the first standing vehicle of the row f passes that is still ahead of it (MaxValue: none).</summary>
+        float NextStanding(Veh f, float end)
+        {
+            float best = float.MaxValue; int k = f.passLane;
+            for (int i = 0; i < segCount[k]; i++)
+            {
+                var w = V[segList[k * MaxPerSeg + i]];
+                if (w == f || !w.active || w.seg != k || w.v > 0.1f || w.passLane >= 0 || w.s > f.passEnd) continue;
+                float d = end - (f.passEnd - w.s);
+                if (d + w.Half > -f.Half) best = Mathf.Min(best, d - w.Half);
+            }
+            return best;
+        }
+
+        /// <summary>f starts to pass now: next on its way (behind nobody but others that pass) stands a ride at the kerb, near enough and with room to
+        /// swing out, room ahead of it, nobody comes and the player is not in the way.</summary>
+        bool StartPass(Veh f, out float end)
+        {
+            end = 0f;
+            // the first vehicle ahead
+            int k = f.seg; float dist = -f.s; Veh w = null; float dw = 0f;
+            for (int depth = 0; depth < 3 && k >= 0 && w == null; depth++)
+            {
+                var g = G.segs[k];
+                if (g.connector && g.turn != TlTurn.Straight) return false;                 // out of a turn: on the lane first
+                for (int i = 0; i < segCount[k]; i++)
+                {
+                    var o = V[segList[k * MaxPerSeg + i]]; float d = dist + o.s;
+                    if (o == f || !o.active || o.seg != k || d <= 0f || (w != null && d >= dw)) continue;
+                    if (o.passLane >= 0 && o.v > 1f) continue;                                                             // on its way round
+                    if (o.spec.twoWheeler && !f.spec.twoWheeler && o.v < 0.3f && d < f.Half + o.Half) continue;            // waits beside f, until f is gone
+                    w = o; dw = d;
+                }
+                dist += g.length;
+                if (dist - f.Half > StandLook) break;
+                k = depth == 0 ? f.next : (g.next.Length == 1 ? g.next[0] : -1);
+            }
+            if (w == null || !StandsAtKerb(w)) return false;
+            float gap = dw - f.Half - w.Half;
+            if (gap > StandLook || gap < StandNear) return false;
+            // it and those that stand right ahead of it
+            int lane = w.seg; float endS = w.s + w.Half, lat = ParkedClear(f, w);
+            for (bool more = true; more;)
+            {
+                more = false;
+                for (int i = 0; i < segCount[lane]; i++)
+                {
+                    var o = V[segList[lane * MaxPerSeg + i]];
+                    if (o == f || !o.active || o.seg != lane || !StandsAtKerb(o) || o.s + o.Half <= endS + 0.01f || o.s - o.Half - endS > f.spec.length + StandRoom) continue;
+                    endS = o.s + o.Half; lat = Mathf.Min(lat, ParkedClear(f, o)); more = true;
+                }
+            }
+            if (lat - f.spec.halfWidth < -StandReach) return false;
+            // back into line ahead of it: before the lane end and behind whoever is there (one that drives on makes room meanwhile)
+            float room = G.segs[lane].length - endS - 1f;
+            for (int i = 0; i < segCount[lane]; i++)
+            {
+                var o = V[segList[lane * MaxPerSeg + i]];
+                if (o == f || !o.active || o.seg != lane || o.s + o.Half <= endS + 0.01f) continue;
+                room = Mathf.Min(room, o.s - o.Half - endS + 3f * Mathf.Min(o.v, 5f));
+            }
+            if (room < f.spec.length + 4f) return false;
+            end = dw + (endS - w.s);
+            float way = end + f.Half + 2f;
+            if (f.pinned && f.stopDist < way + KerbApproach) return false;                  // its own stop is there
+            if (f.spec.twoWheeler ? Follows(f) : Comes(f, way)) return false;               // a two-wheeler stays on its own side of the road
+            float along, side;
+            if (hasPlayer && RiderRelative(f, out along, out side) && along > 0f && along < way + 3f && Mathf.Abs(side - (lat - f.lateral)) < f.spec.halfWidth + playerRadius + 0.8f) return false;
+            f.passLane = lane; f.passEnd = endS; f.passLat = lat;
+            return true;
+        }
+
+        /// <summary>Somebody drives towards f and would be there before it is back in line after `way` m, or passes something itself. One that stands
+        /// waits for its own turn; two-wheelers keep to their kerb.</summary>
+        bool Comes(Veh f, float way)
+        {
+            float t = way / 4f + 0.5f;
+            for (int i = 0; i < MaxVehicles; i++)
+            {
+                var o = V[i]; bool passing = o.passLane >= 0;
+                if (o == f || !o.active || o.parked || (!passing && (o.v < 0.5f || o.spec.twoWheeler))) continue;
+                if (o.fwd.x * f.fwd.x + o.fwd.z * f.fwd.z > -0.5f) continue;            // not heading toward f
+                float dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, along = dx * f.fwd.x + dz * f.fwd.z;
+                if (along < -f.Half - o.Half || along > way + o.Half + t * Mathf.Max(o.v, passing ? StandSpeed : 0f)) continue;
+                if (Mathf.Abs(-dx * f.fwd.z + dz * f.fwd.x) < 8f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A car is beside this two-wheeler or closing up on it.</summary>
+        bool Follows(Veh f)
+        {
+            for (int i = 0; i < segCount[f.seg]; i++)
+            {
+                var o = V[segList[f.seg * MaxPerSeg + i]];
+                if (o != f && o.active && o.seg == f.seg && !o.spec.twoWheeler && !o.atStop && o.s - o.Half < f.s + f.Half && o.s + o.Half > f.s - f.Half - 1.5f * o.v) return true;
+            }
+            return false;
+        }
+
         // ------------------------------------------------------------------------------------------------ leaders
         void FindLeader(Veh f, ref float gap, ref float vl, ref float hard)
         {
@@ -1007,8 +1180,14 @@ namespace Iwatsuki
                     var w = V[segList[k * MaxPerSeg + i]];
                     if (w == f || !w.active) continue;
                     if (w.s < from || (w.s == from && depth == 0 && w.index < f.index)) continue;
-                    if (PassesParked(f, w)) continue;
+                    if (PassesParked(f, w) || PassesStanding(f, w, dist + w.s - from)) continue;
                     if (IgnoreTwoWheeler(f, w, g)) continue;
+                    if (w.pinned && w.hazards && f.passLane < 0 && PassableLane(k))
+                    {
+                        // it pulls over to a kerb stop or stands there: far enough behind it to swing out later, also with others in between (FR-132)
+                        float room = dist + w.s - from - f.Half - w.Half - StandRoom;
+                        if (room < gap) { gap = room; vl = w.v; }
+                    }
                     if (w.s < best) { best = w.s; lead = w; }
                 }
                 if (lead != null)
@@ -1029,11 +1208,13 @@ namespace Iwatsuki
         bool IgnoreTwoWheeler(Veh f, Veh w, TlSeg g)
         {
             if (f.spec.twoWheeler || !w.spec.twoWheeler || g.connector || g.box != TlBox.Car) return false;
+            if (w.passLane >= 0 || (f.passLane >= 0 && w.v > 0.3f)) return false;       // round a bus only one after the other (FR-132)
             // no passing at the junction: a two-wheeler near the lane end (or already through) is queued behind like any vehicle
             if (w.committed || g.length - w.s < NoPassBeforeEnd) return false;
             // pass it: swing out while close
             float d = w.s - f.s;
-            if (w.seg == f.seg && d < f.spec.length + 6f) f.swingTarget = -0.5f;
+            if (w.seg == f.seg && f.stopDist < 2f * KerbApproach && d > f.Half + w.Half + 0.5f) return false;      // its own stop is near: not into the kerb in front of it
+            if (w.seg == f.seg && d < f.spec.length + 6f) f.swingTarget = Mathf.Min(f.swingTarget, -0.5f);
             return true;
         }
 
@@ -1156,7 +1337,7 @@ namespace Iwatsuki
         bool AnyAhead(Veh f)
         {
             int k = f.seg, c = segCount[k];
-            for (int i = 0; i < c; i++) { var w = V[segList[k * MaxPerSeg + i]]; if (w != f && w.active && w.s > f.s && !PassesParked(f, w)) return true; }
+            for (int i = 0; i < c; i++) { var w = V[segList[k * MaxPerSeg + i]]; if (w != f && w.active && w.s > f.s && !PassesParked(f, w) && !PassesStanding(f, w, w.s - f.s)) return true; }
             return false;
         }
 
@@ -1222,7 +1403,11 @@ namespace Iwatsuki
             float need = impatient ? f.spec.length * 0.6f : f.spec.length + 1.5f;
             float firstS = float.MaxValue;
             int n = segCount[t];
-            for (int i = 0; i < n; i++) { var w = V[segList[t * MaxPerSeg + i]]; if (w.s - w.Half < firstS) firstS = w.s - w.Half; }
+            for (int i = 0; i < n; i++)
+            {
+                var w = V[segList[t * MaxPerSeg + i]]; float rear = w.s - w.Half - (w.pinned && w.hazards && tg.box == TlBox.Car ? StandRoom : 0f);     // where f would wait behind it (FR-132)
+                if (rear < firstS && !PassesStanding(f, w, float.MaxValue)) firstS = rear;
+            }
             float queued = impatient ? 0f : connInto[t] * 5f;
             if (firstS == float.MaxValue) firstS = tg.length;
             return firstS - queued >= need;

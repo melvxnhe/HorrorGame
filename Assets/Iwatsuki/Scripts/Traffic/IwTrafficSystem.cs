@@ -33,8 +33,10 @@ namespace Iwatsuki
         public static readonly int[] CapByQuality = { 12, 26, 36 };   // TL-31: was 8 / 16 / 24, too few to see
         public const float ObonFactor = 0.85f, SpawnMin = 60f, SpawnMinLot = 35f, SpawnMinStart = 25f, SpawnMax = 140f, DespawnFar = 170f;   // TL-31: kept near the player (was 200 / 230)
         /// <summary>Fast fill after a start (07-8), a hold of the traffic this long or longer starts one again; seconds without a break a vehicle must be out of
-        /// sight before it goes (07-3).</summary>
-        public const float FillSeconds = 3f, FillAfterHold = 5f, HiddenHold = 0.5f;
+        /// sight before it goes (07-3): behind a building, and out of the picture (FR-130: a look to the side and back takes no car off the street).</summary>
+        public const float FillSeconds = 3f, FillAfterHold = 5f, HiddenHold = 0.5f, AwayHold = 3f;
+        /// <summary>A vehicle that has not moved for this long is stuck for good (a red light holds one for 45 s at most) and goes unseen.</summary>
+        public const float StuckStand = 120f;
         public const float HeadlightsFrom = 18 * 60 + 20, HeadlightsSpread = 18f, HeadlightsOffFrom = 5 * 60, HeadlightsOffSpread = 15f;
         public const float FxRange = 90f, RiderRangeLow = 60f, VoiceRange = 70f, DrawRange = 260f, DrawBack = 250f;
         public const float HybridShare = 0.35f, HybridQuietBelow = 5.5f, RoadFrom = 3f, RoadFull = 11f, RoadRange = 45f;
@@ -123,7 +125,7 @@ namespace Iwatsuki
         int[] lastSeg;
         float[] lampOn, lampOff;              // per sim vehicle: when this driver switches the lamps on / off (minute of day)
         bool[] hybrid;
-        float[] hiddenFor;                    // per sim vehicle: seconds out of sight without a break
+        float[] hiddenFor, stoodFor;          // per sim vehicle: seconds out of sight without a break, seconds since it last moved
 
         void Awake() { Setup(); }
 
@@ -138,8 +140,7 @@ namespace Iwatsuki
             if (signals != null) Sim.Light = signals.Light;
             objOf = new IwVehicleRig[IwTrafficSim.MaxVehicles];
             lastS = new float[IwTrafficSim.MaxVehicles]; lastSeg = new int[IwTrafficSim.MaxVehicles];
-            lampOn = new float[IwTrafficSim.MaxVehicles]; lampOff = new float[IwTrafficSim.MaxVehicles]; hybrid = new bool[IwTrafficSim.MaxVehicles]; hiddenFor = new float[IwTrafficSim.MaxVehicles];
-            var bnd = GameObject.Find("World/Boundaries"); boundaries = bnd != null ? bnd.transform : null;
+            lampOn = new float[IwTrafficSim.MaxVehicles]; lampOff = new float[IwTrafficSim.MaxVehicles]; hybrid = new bool[IwTrafficSim.MaxVehicles]; hiddenFor = new float[IwTrafficSim.MaxVehicles]; stoodFor = new float[IwTrafficSim.MaxVehicles];
             var rnd = new System.Random((int)seed);
             pool = new IwVehicleRig[IwTrafficSim.TypeCount][];
             poolFree = new int[IwTrafficSim.TypeCount];
@@ -292,11 +293,7 @@ namespace Iwatsuki
             Sim.playerFwd = moving ? PlayerMotionFwd : Vector3.zero;
         }
 
-        /// <summary>A building or wall stands between the camera and p (one ray; vehicles and triggers ignored, and the invisible boxes
-        /// under World/Boundaries, which hide nothing).</summary>
-        public bool Hidden(Vector3 p) { return Blocked(p + Vector3.up * 1.2f); }
-
-        /// <summary>Both bumpers and the roof of a vehicle at p are out of sight (three rays; one ray to the middle let a thin pole hide a
+        /// <summary>Both bumpers and the roof of a vehicle at p are behind a building or wall (three rays; one ray to the middle let a thin pole hide a
         /// whole car, 07-3). Only asked for vehicles that want to leave and for places to spawn at, a few per frame at most.</summary>
         public bool Hidden(Vector3 p, Vector3 fwd, float half)
         {
@@ -304,19 +301,51 @@ namespace Iwatsuki
             return Blocked(p + e + Vector3.up * 0.8f) && Blocked(p - e + Vector3.up * 0.8f) && Blocked(p + Vector3.up * 1.5f);
         }
 
+        /// <summary>The player does not see this vehicle now: it is out of the picture or behind something. Whoever takes a vehicle away waits until
+        /// this has held for AwayHold without a break (FR-130).</summary>
+        public bool OutOfSight(IwTrafficSim.Veh f) { return !Visible(f.pos, 4f) || Hidden(f.pos, f.fwd, f.Half); }
+
         bool Blocked(Vector3 p)
         {
             if (cam == null) return false;
             if (losMask == 0) losMask = ~((1 << Mathf.Max(0, LayerMask.NameToLayer("Vehicle"))) | (1 << 2));   // not vehicles, not Ignore Raycast
-            var d = p - viewPos; float m = d.magnitude;
+            var from = viewPos; var d = p - from; float m = d.magnitude;
             if (m < 0.01f) return false;
-            int n = Physics.RaycastNonAlloc(viewPos, d / m, losHits, m, losMask, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++) if (boundaries == null || !losHits[i].collider.transform.IsChildOf(boundaries)) return true;
+            d /= m;
+            // what does not hide (a fence, the café window, an invisible box) is looked through: on from 2 cm behind it
+            for (int i = 0; i < 24 && m > 0.02f; i++)
+            {
+                RaycastHit h;
+                if (!Physics.Raycast(from, d, out h, m, losMask, QueryTriggerInteraction.Ignore)) return false;
+                if (Hides(h)) return true;
+                float step = h.distance + 0.02f; from += d * step; m -= step;
+            }
             return false;
         }
+
+        /// <summary>Does the thing this ray hit hide what is behind it (FR-131)? Only the opaque parts of the world meshes, whose colliders sit on their
+        /// renderers. Not a chain-link or bar fence, not the café window (cutout and transparent materials; one wall chunk holds both kinds, so the
+        /// triangle's sub-mesh decides); not a collider nothing is drawn on: the boxes under World/Boundaries, and the box round a small kit piece (a
+        /// bicycle shelter, a clothes rack), which is larger than what one sees of it. No allocation.</summary>
+        bool Hides(RaycastHit h)
+        {
+            MeshRenderer r;
+            if (!h.collider.TryGetComponent(out r)) return false;
+            r.GetSharedMaterials(losMats);
+            var mc = h.collider as MeshCollider;
+            var mesh = mc != null ? mc.sharedMesh : null;
+            if (mesh != null && h.triangleIndex >= 0)
+            {
+                long at = h.triangleIndex * 3L;
+                for (int i = 0; i < mesh.subMeshCount && i < losMats.Count; i++) { long n = mesh.GetIndexCount(i); if (at < n) return Opaque(losMats[i]); at -= n; }
+            }
+            for (int i = 0; i < losMats.Count; i++) if (!Opaque(losMats[i])) return false;
+            return losMats.Count > 0;
+        }
+
+        static bool Opaque(Material m) { return m != null && m.renderQueue < (int)UnityEngine.Rendering.RenderQueue.AlphaTest; }
         int losMask;
-        readonly RaycastHit[] losHits = new RaycastHit[16];
-        Transform boundaries;                 // World/Boundaries of the scene (null: none)
+        readonly System.Collections.Generic.List<Material> losMats = new System.Collections.Generic.List<Material>(16);
 
         public bool Visible(Vector3 p, float radius)
         {
@@ -340,14 +369,15 @@ namespace Iwatsuki
                 if (!f.active || f.pinned) continue;               // rides are never removed (Design/CarRides 6.1)
                 float d = Flat(f.pos - viewPos);
                 bool vis = Visible(f.pos, 3f);
-                // out of the picture or behind something, for HiddenHold without a break (07-3)
+                // out of the picture or behind something without a break (07-3); out of the picture may be a glance, so that takes longer (FR-130)
                 hiddenFor[i] = !vis || (f.wantsDespawn && Hidden(f.pos, f.fwd, f.Half)) ? hiddenFor[i] + dt : 0f;
-                bool gone = false;
-                if (!vis && d > DespawnFar) gone = true;
+                stoodFor[i] = f.v < 0.1f ? stoodFor[i] + dt : 0f;
+                bool gone = false, away = !vis && hiddenFor[i] > AwayHold;
+                if (away && d > DespawnFar) gone = true;
                 // a trip that ended in view drives on and stays marked: it goes at the next unseen moment (FR-52)
-                else if (f.wantsDespawn) gone = hiddenFor[i] > HiddenHold && d > 25f;     // behind a building counts as out of sight (TL-31)
-                else if (!vis && d > 80f && Sim.ActiveCount > Target + 1) gone = true;
-                else if (!vis && f.v < 0.1f && f.age > 120f && d > 40f) gone = true;   // stuck guard
+                else if (f.wantsDespawn) gone = (away || (vis && hiddenFor[i] > HiddenHold)) && d > 25f;     // behind a building counts as out of sight (TL-31)
+                else if (away && d > 80f && Sim.ActiveCount > Target + 1) gone = true;
+                else if (away && stoodFor[i] > StuckStand && d > 40f) gone = true;      // stuck guard
                 if (gone) Release(f);
             }
             // spawn
@@ -448,7 +478,7 @@ namespace Iwatsuki
             if (rig.bus != null) rig.bus.ResetPose();
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
-            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f;
+            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f; stoodFor[f.index] = 0f;
             return true;
         }
 
@@ -875,7 +905,7 @@ namespace Iwatsuki
             Sim.SetSpec(f.type, f.spec.length, f.spec.halfWidth, f.spec.wheelbase);
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
-            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f;
+            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f; stoodFor[f.index] = 0f;
             return true;
         }
 

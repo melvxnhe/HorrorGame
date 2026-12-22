@@ -1212,7 +1212,7 @@ namespace Iwatsuki.EditorTools
                     {
                         sys.listener = far.transform;
                         var args = new object[] { Dt };
-                        for (int i = 0; i < 100; i++) { sys.StepForTests(Dt); manage.Invoke(sys, args); }
+                        for (int i = 0; i < 300; i++) { sys.StepForTests(Dt); manage.Invoke(sys, args); }        // 6 s: twice AwayHold
                         Check("rides: the system never removes a pinned car (view 7 km away: an ordinary car there is removed, the ride stays)", !fo.active && fp.active && fp.pinned && mr.State != IwRideState.Ended,
                               "ordinary active " + fo.active + ", ride active " + fp.active + " pinned " + fp.pinned);
                         sys.listener = null;

@@ -3,7 +3,8 @@
 // boundary boxes as colliders (built from the layout JSON, no scene needed). The older busy-town test has no camera and no buildings, so
 // it could not see what a player sees. Watches: the closed crossing on the rail road (18:40, 21:30), Route 122 walked up and down,
 // the back lane, the east end of Pref Road 2, and a new game (traffic held by the game, then let go). Asserts:
-//   * nothing appears or disappears with a bumper or the roof in view;
+//   * nothing appears or disappears with a bumper or the roof in view, nor behind a fence one can see through (FR-131);
+//   * a look of a quarter of a second to the side and back takes no car off the street (FR-130);
 //   * at most MaxAtClosure vehicles stand at a road's closed end (one car less at the east end), MaxHeldUp with the player in their way, and
 //     few drive up to the closed crossing;
 //   * on Route 122 cars keep coming (at least 2 moving vehicles seen per minute) and both directions carry minivans, hatchbacks and kei cars; no
@@ -13,6 +14,8 @@
 //   * the street is alive 2 s after the game lets the traffic go;
 //   * a pole hides no car, a wall hides one after half a second, an invisible boundary box hides nothing;
 //   * a car parked where its road ends is passed by the ones that go on, without touching it or the oncoming cars;
+//   * a bus that stands at its pole for two minutes is passed while the other side is free: no long queue, nobody touches it (FR-132);
+//   * the timetable bus is as quiet indoors as the rest of the street, and a short look to the side does not take it away either;
 //   * a vehicle's heading never snaps (sim alone, 60 steps per second).
 // Called by IwTrafficTests.Run. About half a minute in the Editor.
 using System;
@@ -34,6 +37,9 @@ namespace Iwatsuki.EditorTools
         static Action<string, bool, object> check;
         static float clockMinute;
 
+        /// <summary>Walls of the layout one can see through (Tools/world/streets: cutout materials).</summary>
+        static readonly string[] SeeThroughWalls = { "chainlink", "aluminium_fence", "steel_fence" };
+
         /// <summary>What one watch saw.</summary>
         class Seen
         {
@@ -52,9 +58,11 @@ namespace Iwatsuki.EditorTools
             public readonly IwSignalController sig;
             public readonly Dictionary<string, object> layout;
             readonly List<GameObject> templates = new List<GameObject>();
+            readonly List<Mesh> meshes = new List<Mesh>();
             readonly Plane[] planes = new Plane[6];
-            readonly Transform boundaries;
-            readonly RaycastHit[] hits = new RaycastHit[16];
+            readonly Transform boundaries, fences;
+            readonly Material opaque = new Material(Shader.Find("Standard")), cutout = new Material(Shader.Find("Standard")) { renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest };
+            readonly RaycastHit[] hits = new RaycastHit[64];
             readonly bool[] was = new bool[IwTrafficSim.MaxVehicles];
             readonly float[] age = new float[IwTrafficSim.MaxVehicles], wait = new float[IwTrafficSim.MaxVehicles], stand = new float[IwTrafficSim.MaxVehicles];
             readonly int[] lane = new int[IwTrafficSim.MaxVehicles];
@@ -66,15 +74,19 @@ namespace Iwatsuki.EditorTools
             {
                 layout = J.O(J.Parse(File.ReadAllText(IwWorldConfig.LayoutPath)));
                 var world = Child(root.transform, "World"); var solid = Child(world, "Solid");
-                boundaries = Child(world, "Boundaries");
+                boundaries = Child(world, "Boundaries"); fences = Child(world, "Fences");
                 foreach (var o in J.A(layout, "buildings"))
                 {
                     var d = J.O(o); var c = J.V2(J.Get(d, "center")).Value; var s = J.V2(J.Get(d, "size")).Value; float h = Mathf.Max(2.5f, J.F(d, "height", 6f));
-                    Box(solid, new Vector3(c.x, h * 0.5f, c.y), J.F(d, "facing"), new Vector3(s.x, h, s.y));
+                    Box(solid, new Vector3(c.x, h * 0.5f, c.y), J.F(d, "facing"), new Vector3(s.x, h, s.y), opaque);
                 }
-                foreach (var o in J.A(layout, "walls")) { var d = J.O(o); Line(solid, J.Polyline(J.Get(d, "polyline")), J.F(d, "height", 1f), 0.12f); }
-                foreach (var o in J.A(layout, "poles")) { var d = J.O(o); var p = J.V2(J.Get(d, "pos")).Value; Box(solid, new Vector3(p.x, 4f, p.y), 0f, new Vector3(0.34f, 8f, 0.34f)); }
-                foreach (var o in J.A(layout, "boundaries")) { var d = J.O(o); Line(Child(boundaries, J.S(d, "id")), J.Polyline(J.Get(d, "polyline")), Mathf.Max(1.8f, J.F(d, "height", 2f)), 0.3f); }
+                foreach (var o in J.A(layout, "walls"))
+                {
+                    var d = J.O(o); bool see = Array.IndexOf(SeeThroughWalls, J.S(d, "kind")) >= 0;
+                    Line(see ? fences : solid, J.Polyline(J.Get(d, "polyline")), J.F(d, "height", 1f), 0.12f, see ? cutout : opaque);
+                }
+                foreach (var o in J.A(layout, "poles")) { var d = J.O(o); var p = J.V2(J.Get(d, "pos")).Value; Box(solid, new Vector3(p.x, 4f, p.y), 0f, new Vector3(0.34f, 8f, 0.34f), opaque); }
+                foreach (var o in J.A(layout, "boundaries")) { var d = J.O(o); Line(Child(boundaries, J.S(d, "id")), J.Polyline(J.Get(d, "polyline")), Mathf.Max(1.8f, J.F(d, "height", 2f)), 0.3f, null); }
                 var cg = new GameObject("SoakCamera"); cg.transform.SetParent(root.transform, false); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); cam.fieldOfView = 60f; cam.aspect = 16f / 9f;
                 sig = root.AddComponent<IwSignalController>(); sig.graph = g;
                 var tg = new GameObject("SoakTraffic"); tg.transform.SetParent(root.transform, false);
@@ -93,34 +105,38 @@ namespace Iwatsuki.EditorTools
             }
 
             static Transform Child(Transform p, string n) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; }
-            static void Box(Transform p, Vector3 c, float yaw, Vector3 size)
+            /// <summary>A box as the world's meshes are: collider and renderer on one object. Without a material (null) nothing is drawn: an invisible box.</summary>
+            static GameObject Box(Transform p, Vector3 c, float yaw, Vector3 size, Material m)
             {
                 var t = Child(p, "B"); t.SetPositionAndRotation(c, Quaternion.Euler(0f, yaw, 0f)); t.gameObject.AddComponent<BoxCollider>().size = size;
+                if (m != null) t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = m;
+                return t.gameObject;
             }
-            static void Line(Transform p, List<Vector2> l, float h, float w)
+            static void Line(Transform p, List<Vector2> l, float h, float w, Material m)
             {
                 for (int i = 1; i < l.Count; i++)
                 {
                     Vector2 a = l[i - 1], b = l[i]; float len = Vector2.Distance(a, b); if (len < 0.05f) continue;
-                    Box(p, new Vector3((a.x + b.x) * 0.5f, h * 0.5f, (a.y + b.y) * 0.5f), Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg, new Vector3(w, h, len));
+                    Box(p, new Vector3((a.x + b.x) * 0.5f, h * 0.5f, (a.y + b.y) * 0.5f), Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg, new Vector3(w, h, len), m);
                 }
             }
 
             public void Dispose()
             {
                 foreach (var t in templates) UnityEngine.Object.DestroyImmediate(t);
-                UnityEngine.Object.DestroyImmediate(root);
+                foreach (var m in meshes) UnityEngine.Object.DestroyImmediate(m);
+                UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(opaque); UnityEngine.Object.DestroyImmediate(cutout);
             }
 
             public Vector3 Eye { get { return cam.transform.position; } }
             public void Look(Vector3 feet, float yaw) { cam.transform.SetPositionAndRotation(feet + Vector3.up * EyeHeight, Quaternion.Euler(0f, yaw, 0f)); }
 
-            /// <summary>Free line of sight from the camera to p (the invisible boundary boxes do not hide anything).</summary>
+            /// <summary>Free line of sight from the camera to p (the invisible boundary boxes and the see-through fences do not hide anything).</summary>
             bool Free(Vector3 p)
             {
                 var d = p - Eye; float m = d.magnitude;
                 int n = Physics.RaycastNonAlloc(Eye, d / m, hits, m, ~0, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < n; i++) if (!hits[i].collider.transform.IsChildOf(boundaries)) return false;
+                for (int i = 0; i < n; i++) { var t = hits[i].collider.transform; if (!t.IsChildOf(boundaries) && !t.IsChildOf(fences)) return false; }
                 return true;
             }
             bool InFrame(Vector3 p) { for (int i = 0; i < 6; i++) if (planes[i].GetDistanceToPoint(p) < 0f) return false; return true; }
@@ -196,10 +212,45 @@ namespace Iwatsuki.EditorTools
                 s.firstBad = t + " " + what + " at " + p.x.ToString("0") + ", " + p.z.ToString("0") + ", " + (p - Eye).magnitude.ToString("0") + " m away";
             }
 
-            /// <summary>One more box in the town: something solid, or an invisible boundary.</summary>
-            public GameObject Blocker(bool boundary, Vector3 centre, Vector3 size) { var t = Child(boundary ? boundaries : root.transform, "Blocker"); t.position = centre; t.gameObject.AddComponent<BoxCollider>().size = size; return t.gameObject; }
+            /// <summary>One more box in the town: a wall, a fence one can see through, or an invisible box.</summary>
+            public GameObject Blocker(string kind, Vector3 centre, Vector3 size) { return Box(kind == "wall" ? root.transform : kind == "fence" ? fences : boundaries, centre, 0f, size, kind == "wall" ? opaque : kind == "fence" ? cutout : null); }
+
+            /// <summary>A wall chunk as the town has them, one mesh with two materials: an upright 12 x 6 m sheet facing -z, its left half (-x) solid, its right
+            /// half a fence one can see through.</summary>
+            public GameObject MixedWall(Vector3 centre)
+            {
+                var mesh = new Mesh { name = "MixedWall", subMeshCount = 2 }; meshes.Add(mesh);
+                mesh.vertices = new[] { new Vector3(-6f, -3f, 0f), new Vector3(0f, -3f, 0f), new Vector3(6f, -3f, 0f), new Vector3(-6f, 3f, 0f), new Vector3(0f, 3f, 0f), new Vector3(6f, 3f, 0f) };
+                mesh.SetTriangles(new[] { 0, 3, 4, 0, 4, 1 }, 0); mesh.SetTriangles(new[] { 1, 4, 5, 1, 5, 2 }, 1);
+                var t = Child(root.transform, "MixedWall"); t.position = centre;
+                t.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
+                t.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { opaque, cutout };
+                return t.gameObject;
+            }
 
             public void Clear() { IwTrafficTests.ClearTraffic(sys); }
+
+            /// <summary>The camera stands at `feet` and looks along yaw; every 10 s it looks 150 degrees to the side for a quarter of a second. Returns the
+            /// number of glances; gone: vehicles in plain view right before one that are not there right after it.</summary>
+            public int Glance(Vector3 feet, float yaw, float minuteOfDay, float minutes, out int standing, out int gone, out string who)
+            {
+                clockMinute = minuteOfDay; Clear();
+                var s = new Seen(); int glances = 0; standing = gone = 0; who = "";
+                var seen = new bool[IwTrafficSim.MaxVehicles]; var old = new float[IwTrafficSim.MaxVehicles];
+                for (float t = 0f; t < minutes * 60f; t += 10f)
+                {
+                    Look(feet, yaw); for (float x = 0f; x < 9.75f; x += Dt) Step(s);
+                    for (int i = 0; i < seen.Length; i++) { var f = sys.Sim.V[i]; seen[i] = f.active && InView(f.pos, f.fwd, f.Half); old[i] = f.age; if (seen[i] && f.v < 0.1f) standing++; }
+                    Look(feet, yaw + 150f); for (int k = 0; k < 5; k++) Step(s);
+                    Look(feet, yaw); Step(s); glances++;
+                    for (int i = 0; i < seen.Length; i++)
+                    {
+                        var f = sys.Sim.V[i]; if (!seen[i] || (f.active && f.age >= old[i])) continue;
+                        gone++; if (who.Length < 160) who += ", " + f.type + " " + (f.pos - Eye).magnitude.ToString("0") + " m away";
+                    }
+                }
+                return glances;
+            }
 
             /// <summary>The camera stands at `feet` and looks from yaw0 to yaw1 and back (12 s per sweep) for `minutes` at a minute of the day.</summary>
             public Seen Stand(Vector3 feet, float yaw0, float yaw1, float minuteOfDay, float minutes)
@@ -243,7 +294,11 @@ namespace Iwatsuki.EditorTools
                 BackLane(town);
                 EastEnd(town);
                 NewGame(town);
+                Glances(town);
+                Corner(town);
                 OutOfSight(town);
+                StandingBus(town);
+                TimetableBus(town);
                 Queues(g);
                 ParkedCar(g);
                 Headings(g);
@@ -322,25 +377,42 @@ namespace Iwatsuki.EditorTools
             }
         }
 
+        /// <summary>FR-130: the queue at a red light, seen from 45-60 m; the old code took cars that stood there in the first frame out of the picture.</summary>
+        static void Glances(Town t)
+        {
+            int standing, gone; string who;
+            int n = t.Glance(new Vector3(160f, 0f, -24f), 101f, 18 * 60 + 40, 20f, out standing, out gone, out who);
+            check("soak glance at P7 from the west: after a look of 0.25 s to the side every car is still there", gone == 0 && standing > n / 4, n + " glances, " + standing + " standing vehicles in view, " + gone + " gone" + who);
+            n = t.Glance(new Vector3(20f, 0f, 5f), -79f, 18 * 60 + 40, 20f, out standing, out gone, out who);
+            check("soak glance at P1 from the east: after a look of 0.25 s to the side every car is still there", gone == 0 && standing > n / 4, n + " glances, " + standing + " standing vehicles in view, " + gone + " gone" + who);
+        }
+
+        /// <summary>FR-131: the places where a see-through fence stands before the road: the corner of P1 and the lane at the mound.</summary>
+        static void Corner(Town t)
+        {
+            foreach (var at in new[] { new KeyValuePair<string, Vector3>("the corner of P1", new Vector3(-41f, 0f, 17f)), new KeyValuePair<string, Vector3>("Route 122 south pavement", new Vector3(-22f, 0f, 1f)), new KeyValuePair<string, Vector3>("the mound lane", new Vector3(16f, 0f, 57f)) })
+                NothingPops("fences at " + at.Key, t.Stand(at.Value, 0f, 360f, 18 * 60 + 40, 10f));
+        }
+
         /// <summary>07-3: what counts as out of sight, and for how long, before a trip that has ended is taken off the street.</summary>
         static void OutOfSight(Town t)
         {
             // far outside the town: a car seen from the side, 60 m away, with one thing halfway
             Vector3 feet = new Vector3(3000f, 0f, 0f), car = new Vector3(3000f, 0f, 60f); t.Look(feet, 0f); t.sys.StepForTests(0f);
-            Func<bool, float, bool> hides = (boundary, width) =>
-            {
-                var o = t.Blocker(boundary, new Vector3(3000f, 4f, 30f), new Vector3(width, 8f, 0.34f)); Physics.SyncTransforms();
-                bool h = t.sys.Hidden(car, Vector3.right, 1.7f); UnityEngine.Object.DestroyImmediate(o); return h;
-            };
-            bool pole = hides(false, 0.34f), wall = hides(false, 6f), box = hides(true, 6f);
-            check("soak out of sight: a wall hides a car, a pole and a boundary box do not", wall && !pole && !box, "wall " + wall + ", pole " + pole + ", boundary " + box);
+            Func<string, float, float, GameObject> put = (kind, width, z) => t.Blocker(kind, new Vector3(3000f, 4f, z), new Vector3(width, 8f, 0.34f));
+            Func<GameObject[], bool> hides = o => { Physics.SyncTransforms(); bool h = t.sys.Hidden(car, Vector3.right, 1.7f); foreach (var x in o) UnityEngine.Object.DestroyImmediate(x); return h; };
+            bool pole = hides(new[] { put("wall", 0.34f, 30f) }), wall = hides(new[] { put("wall", 6f, 30f) }), box = hides(new[] { put("box", 6f, 30f) }), fence = hides(new[] { put("fence", 6f, 30f) });
+            bool behind = hides(new[] { put("fence", 6f, 20f), put("box", 6f, 25f), put("wall", 6f, 30f) });
+            check("soak out of sight: a wall hides a car, also behind a fence; a pole, a boundary box and a see-through fence do not", wall && behind && !pole && !box && !fence, "wall " + wall + ", behind a fence " + behind + ", pole " + pole + ", boundary " + box + ", fence " + fence);
+            bool left = hides(new[] { t.MixedWall(new Vector3(3003f, 3f, 30f)) }), right = hides(new[] { t.MixedWall(new Vector3(2997f, 3f, 30f)) });
+            check("soak out of sight: of one mesh with wall and fence only the wall hides", left && !right, "wall half " + left + ", fence half " + right);
 
             // a car on Route 122 whose trip has ended, in the picture but behind a wall right before the camera
             t.Clear(); clockMinute = 18f * 60f + 40f;
             var sim = t.sys.Sim; int seg = t.sys.graph.IndexOf(EastLane);
             var f = sim.Spawn(IwTrafficSim.VType.Minivan, seg, t.sys.graph.segs[seg].length * 0.5f, 0f, 14f);
             Vector3 eye = f.pos + new Vector3(0f, 0f, 60f); t.Look(eye, 180f);
-            var screen = t.Blocker(false, eye + new Vector3(0f, 2f, -1f), new Vector3(8f, 6f, 0.2f)); Physics.SyncTransforms();
+            var screen = t.Blocker("wall", eye + new Vector3(0f, 2f, -1f), new Vector3(8f, 6f, 0.2f)); Physics.SyncTransforms();
             t.sys.StepForTests(Dt, true); f.wantsDespawn = true;      // (in the picture: its time out of sight starts at 0)
             int id = f.index; float age = f.age, goneAt = -1f;
             for (float x = Dt; x < 3f && goneAt < 0f; x += Dt) { float was = age; t.sys.StepForTests(Dt, true); age = sim.V[id].age; if (!sim.V[id].active || age < was) goneAt = x; }
@@ -404,6 +476,132 @@ namespace Iwatsuki.EditorTools
             }
             check("soak parked car: everybody who goes on passes it within a minute", passed >= sent - 1 && sent >= 10 && longest < 60f, passed + " of " + sent + " passed, longest " + longest.ToString("0") + " s on the lane");
             check("soak parked car: nobody touches it or an oncoming vehicle", touch == 0, touch + " steps" + (who.Length > 0 ? ", first " + who : ""));
+        }
+
+        /// <summary>FR-132: the last bus of the evening stands at its pole for two minutes; on the old code everything behind it stood too (up to 17 vehicles on
+        /// Route 122). Now the others drive round it while nothing comes, and it pulls away when nobody is beside it.</summary>
+        static void StandingBus(Town t)
+        {
+            const float hold = 125f;
+            var poles = J.A(J.O(J.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles").Select(J.O).ToDictionary(p => J.S(p, "id"), p => J.V3(J.Get(p, "stopPoint")).Value);
+            clockMinute = 18 * 60 + 15;
+            foreach (var way in new[] { new[] { "busstop_museum_0", "busstop_honcho3_0" }, new[] { "busstop_honcho3_1", "busstop_museum_1" } })
+            {
+                var sim = t.sys.Sim; int stands = 0, sumQueue = 0, maxQueue = 0, passed = 0, touch = 0; float longest = 0f, slowest = 0f; string who = "";
+                var wait = new float[IwTrafficSim.MaxVehicles]; var behind = new bool[IwTrafficSim.MaxVehicles];
+                for (int round = 0; round < 5; round++)
+                {
+                    t.Clear(); var s = new Seen(); t.Look(poles[way[0]] + new Vector3(0f, 0f, 60f), 180f);
+                    for (float x = 0f; x < 40f + 10f * round; x += Dt) t.Step(s);
+                    // the bus, as a ride that comes to its kerb stop from 30 m away (tried until the lane is free there)
+                    var req = new IwRideRequest { type = IwTrafficSim.VType.Bus, ownerRemoves = true, id = "soak_bus", stops = way.Select((p, i) => new IwRideStopDef { point = poles[p], kerb = true, dwell = 5f, hold = i == 0 }).ToArray() };
+                    int seg; float at; new IwRoutePlanner(t.sys.graph).NearestLanePoint(poles[way[0]], IwTrafficSim.VType.Bus, true, out seg, out at);
+                    IwRide ride = null; IwTrafficSim.Veh bus = null;
+                    for (float x = 0f; x < 60f && ride == null; x += Dt)
+                    {
+                        t.Step(s); bus = sim.Spawn(IwTrafficSim.VType.Bus, seg, Mathf.Max(4f, at - 30f), 3f, 12f);
+                        if (bus == null) continue;
+                        t.sys.Bind(bus); ride = t.sys.PinVehicle(bus, req);
+                    }
+                    if (ride == null) continue;
+                    Array.Clear(wait, 0, wait.Length); Array.Clear(behind, 0, behind.Length);
+                    float stood = 0f, away = 0f; int most = 0; bool was = false;
+                    for (float x = 0f; x < 240f && away < 5f; x += Dt)
+                    {
+                        t.Step(s);
+                        if (ride.AtStop) was = true;
+                        if (was) stood += Dt;
+                        if (stood > hold) { ride.Release(); if (bus.v > 1f) away += Dt; else slowest = Mathf.Max(slowest, stood - hold); }
+                        int queue = 0;
+                        for (int i = 0; i < wait.Length; i++)
+                        {
+                            var f = sim.V[i]; if (!f.active || f == bus || f.age < Dt * 1.5f) { wait[i] = 0f; behind[i] = false; continue; }
+                            var d = f.pos - bus.pos; float along = Vector3.Dot(d, bus.fwd); bool near = Vector3.Dot(f.fwd, bus.fwd) > 0.7f && Mathf.Abs(Vector3.Dot(d, new Vector3(bus.fwd.z, 0f, -bus.fwd.x))) < 8f;
+                            if (ride.AtStop && near && along < 0f && along > -70f && f.v < 0.3f) { queue++; wait[i] += Dt; longest = Mathf.Max(longest, wait[i]); } else wait[i] = 0f;
+                            if (near && along < -5f && along > -30f) behind[i] = true; else if (behind[i] && along > 5f) { behind[i] = false; if (ride.AtStop) passed++; }
+                            if (!near || Mathf.Abs(along) > bus.Half + f.Half + 6f) continue;                // beside it, or swinging out and in
+                            for (int j = 0; j < wait.Length; j++)
+                            {
+                                var w = sim.V[j]; if (!w.active || w == f || !Touch(f, w)) continue;
+                                touch++; if (who.Length == 0) who = ", first " + f.type + " / " + w.type + " " + along.ToString("0") + " m along, " + stood.ToString("0") + " s after it stopped";
+                            }
+                        }
+                        most = Mathf.Max(most, queue);
+                    }
+                    stands++; sumQueue += most; maxQueue = Mathf.Max(maxQueue, most);
+                    ride.End(); t.sys.Release(bus);
+                }
+                string where = "soak standing bus at " + way[0].Substring(8);
+                check(where + ": at most 3 vehicles behind it on average, 6 at any time, nobody for longer than 45 s", stands == 5 && sumQueue <= 3 * stands && maxQueue <= 6 && longest <= 45f,
+                      stands + " stands of " + hold + " s, longest queues " + (sumQueue / Mathf.Max(1f, stands)).ToString("0.0") + " on average, " + maxQueue + " at most, longest wait " + longest.ToString("0") + " s");
+                check(where + ": the others drive round it and touch nobody", passed >= 5 * stands && touch == 0, passed + " passed, " + touch + " steps touching" + who);
+                check(where + ": let go, it pulls away within 15 s", slowest < 15f, slowest.ToString("0.0") + " s at most");
+            }
+            t.Clear();
+        }
+
+        /// <summary>The timetable bus itself on an empty road: its idling engine and its doors follow the level of the street while the listener is in a building
+        /// (FR-58; the old code left the bus at full level in the café), and past its last pole it goes only after AwayHold out of sight (FR-130).</summary>
+        static void TimetableBus(Town t)
+        {
+            t.Clear(); t.sys.StepForTests(0f);
+            var go = new GameObject("SoakBus"); go.transform.SetParent(t.root.transform, false);
+            var clip = AudioClip.Create("SoakIdle", 48000, 1, 48000, false); var table = new TextAsset(File.ReadAllText(IwWorldBuilder.BusTimetablePath));
+            var outside = typeof(IwTownSoundscape).GetProperty("OutsideGain"); float was = IwTownSoundscape.OutsideGain; int day = IwCalendar.ForcedDayIndex;
+            try
+            {
+                IwCalendar.ForcedDayIndex = 0;      // Friday 15 Aug 2025: service
+                var s = go.AddComponent<IwBusSystem>(); s.timetable = table; s.traffic = t.sys; s.autoSchedule = false; s.idleLoop = s.doorOpen = clip;
+                s.poles = J.A(J.O(J.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles").Select(J.O).Select(p =>
+                {
+                    var pole = new GameObject(J.S(p, "id")).AddComponent<IwBusStop>(); pole.transform.SetParent(go.transform, false); pole.transform.position = J.V3(J.Get(p, "pos")).Value;
+                    pole.stopId = J.S(p, "stop"); pole.dir = (int)J.F(p, "dir"); pole.busHeading = J.F(p, "busHeading"); pole.stopPoint = J.V3(J.Get(p, "stopPoint")).Value;
+                    return pole;
+                }).ToArray();
+                s.Setup();
+                t.Look(new Vector3(200f, 0f, 200f), 0f); t.sys.StepForTests(0f);
+                bool started = s.ForceRunForTests(0, s.Timetable.Stop(s.CorePole(0, 0).stopId).departures[0].minutes[3] - s.leadSeconds / 60f);
+                var bus = started ? s.ActiveBus(0) : null;
+                if (bus == null) { check("soak bus: a run starts", false, started); return; }
+                Func<string, AudioSource> source = n => go.GetComponentsInChildren<AudioSource>(true).First(a => a.name == n);
+                Action<float, float> step = (seconds, away) =>
+                {
+                    // seen from the air, 80 m beside it: nothing in the way; away = degrees the camera is turned off it
+                    for (float x = 0f; x < seconds && bus.Active; x += Dt)
+                    {
+                        Vector3 p = bus.Ride.Veh.pos, eye = p + new Vector3(0f, 60f, -80f);
+                        t.cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(p - eye) * Quaternion.Euler(0f, away, 0f));
+                        s.StepForTests(Dt);
+                    }
+                };
+                for (int i = 0; i < 400 && bus.Active && !bus.DoorsOpen; i++) step(0.5f, 0f);
+                // at the pole, the engine idles: outdoors, then with the street at a quarter
+                Vector3 near = bus.Ride.Veh.pos; t.cam.transform.position = near + new Vector3(0f, 2f, -10f);
+                for (int i = 0; i < 40; i++) s.StepForTests(Dt);
+                float idle = source("BusIdle0").volume, shot = source("BusFx0").volume;
+                outside.SetValue(null, 0.25f); for (int i = 0; i < 4; i++) s.StepForTests(Dt);
+                float idleIn = source("BusIdle0").volume, shotIn = source("BusFx0").volume; outside.SetValue(null, 1f);
+                check("soak bus: its idling engine and its door sounds follow the level of the street", idle > 0f && shot > 0f && Mathf.Abs(idleIn - idle * 0.25f) < 1e-3f && Mathf.Abs(shotIn - shot * 0.25f) < 1e-3f,
+                      "outdoors " + idle.ToString("0.00") + " / " + shot.ToString("0.00") + ", at a quarter " + idleIn.ToString("0.00") + " / " + shotIn.ToString("0.00"));
+                // on to the end: well past the last pole, in view
+                float pole1 = -1f; var last = s.CorePole(0, s.CorePoleCount(0) - 1);
+                for (int i = 0; i < 1200 && bus.Active; i++)
+                {
+                    step(0.5f, 0f);
+                    if (!bus.Active) break;
+                    if (bus.AtPole == last) pole1 = bus.Ride.RouteMetres;
+                    if (pole1 >= 0f && bus.Ride.RouteMetres > pole1 + s.leaveMetres + 5f) break;
+                }
+                bool there = bus.Active; step(0.25f, 150f); bool glance = bus.Active; step(1f, 0f); bool seen = bus.Active; step(4f, 150f);
+                check("soak bus: past its last pole it stays through a look of 0.25 s to the side, and goes once it has been out of sight for a while", there && glance && seen && !bus.Active,
+                      "in view " + there + ", after a glance " + glance + ", later " + seen + ", after 4 s out of sight " + bus.Active);
+                s.ClearForTests();
+            }
+            finally
+            {
+                outside.SetValue(null, was); IwCalendar.ForcedDayIndex = day;
+                UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(clip); UnityEngine.Object.DestroyImmediate(table); t.Clear();
+            }
         }
 
         /// <summary>The two bodies overlap on the ground (separating axes of two oriented boxes).</summary>

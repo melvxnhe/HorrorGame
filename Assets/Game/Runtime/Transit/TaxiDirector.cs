@@ -72,7 +72,7 @@ namespace Game
         TaxiMeterRun meter = TaxiMeterRun.Create();
         bool called, busy, repinning, ownPrompt, hooked;
         // taxis left on the car-trap corridor: removed out of view (R1 #2). More than one: a second ride can end before the first taxi is out of view
-        struct Stranded { public IwTrafficSim.Veh veh; public IwVehicleRig rig; public float age; }
+        struct Stranded { public IwTrafficSim.Veh veh; public IwVehicleRig rig; public float age, unseen; }
         readonly Stranded[] stranded = new Stranded[4];
         float callWait, callElapsed, lastClock, retryT, pickupT, pickupWait, leaveAt, door, doorTarget;
         bool stopWish; float wishT;                                              // "Stop here" pressed where no legal place was ahead (FR-43)
@@ -572,7 +572,7 @@ namespace Game
         public bool RemovesTaxiLater { get { for (int i = 0; i < stranded.Length; i++) if (stranded[i].veh != null) return true; return false; } }
 
         /// <summary>When the ride ends: a taxi standing on the corridor (dropped off there, or given up there) cannot drive on, so the
-        /// director takes it away once it is out of view (IwBusSystem.CanRemove rule) instead of letting it queue at the kei-only exit.</summary>
+        /// director takes it away once it has been out of view for a while (IwBusSystem.CanRemove rule) instead of letting it queue at the kei-only exit.</summary>
         void StrandIfTrapped(IwRide r)
         {
             var sys = IwTrafficSystem.Current;
@@ -584,7 +584,7 @@ namespace Game
             stranded[at] = new Stranded { veh = f, rig = sys.RigOf(f), age = f.age };
         }
 
-        void TickStranded(IwTrafficSystem sys)
+        void TickStranded(IwTrafficSystem sys, float dt)
         {
             for (int i = 0; i < stranded.Length; i++)
             {
@@ -594,7 +594,8 @@ namespace Game
                 if (sys == null || !f.active || f.pinned || sys.RigOf(f) != stranded[i].rig || f.age + 1e-3f < stranded[i].age) { stranded[i] = default(Stranded); continue; }
                 stranded[i].age = f.age;
                 var d = f.pos - sys.ViewPos; d.y = 0f;
-                if (d.sqrMagnitude > 60f * 60f && (!sys.Visible(f.pos, 4f) || sys.Hidden(f.pos))) { sys.Release(f); stranded[i] = default(Stranded); }
+                stranded[i].unseen = d.sqrMagnitude > 60f * 60f && sys.OutOfSight(f) ? stranded[i].unseen + dt : 0f;
+                if (stranded[i].unseen > IwTrafficSystem.AwayHold) { sys.Release(f); stranded[i] = default(Stranded); }
             }
         }
 
@@ -1036,7 +1037,7 @@ namespace Game
         public void Tick(float dt)
         {
             var sys = IwTrafficSystem.Current;
-            TickStranded(sys);
+            TickStranded(sys, dt);
             // the door slides over doorSeconds (also after the ride, until shut)
             if (doorRig != null && door != doorTarget) { door = Mathf.MoveTowards(door, doorTarget, dt / Mathf.Max(0.1f, doorSeconds)); doorRig.SetDoor(door); }
             var p = Passenger();
