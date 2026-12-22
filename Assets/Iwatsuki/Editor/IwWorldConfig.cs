@@ -230,8 +230,8 @@ namespace Iwatsuki.EditorTools
         public const float KitLod0ScreenHeight = 0.11f;
         public const float KitLodCullScreenHeight = 0.012f;
         /// <summary>Chunk renderers that lie flat on the ground (road paint, decals, the far road strips, drain gratings): no shadow caster, they
-        /// only cost a shadow pass (FR-84). The ground itself (Streets_Ground_Lots, Streets_GroundBase) stays on: it closes the scene from below in the bake.</summary>
-        public static readonly string[] FlatTokens = { "markings", "_decal", "streets_backdrop" };
+        /// only cost a shadow pass (FR-84); and the knee-high weed belt at the railway fence (FR-199, cost only). The ground itself (Streets_Ground_Lots, Streets_GroundBase) stays on: it closes the scene from below in the bake.</summary>
+        public static readonly string[] FlatTokens = { "markings", "_decal", "streets_backdrop", "weedslow" };
         public const string FlatRoadPrefix = "Streets_Roads_", FlatRoadToken = "_detail";
         /// <summary>Kit pieces without LODs and with bounds under this size go on the layer IwDrawDistance.SmallPropLayer (FR-83).</summary>
         public const float SmallPropMaxSize = 2f;

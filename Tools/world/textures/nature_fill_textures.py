@@ -595,7 +595,7 @@ def tree_grate():
 
 # ---------------------------------------------------------------- U2 round 2: street-tree leaf atlas (review nature S1)
 # Nature_StreetLeafAtlas, 2 x 2 like Nature_LeafAtlas (same QUAD rects): q0 summer zelkova (fresh yellow-green), q1 crape myrtle
-# (サルスベリ) leaves with pink panicles in bloom (August), q2 dogwood (ハナミズキ, a bit bluer), q3 = q0 drawn again (spare).
+# (サルスベリ) leaves with pink panicles in bloom (August), q2 dogwood (ハナミズキ, a bit bluer), q3 = a loose twig for the rim of the crowns (graphics loop).
 # The U1 LeafAtlas (luma 0.20) is unchanged; only the street trees use this one (luma 0.30-0.36, like the garden atlas).
 STREET_LEAF_TARGET = [0.32, 0.36, 0.31, 0.32]
 
@@ -638,8 +638,41 @@ def sl_crape(rng):
     return im
 
 
+def sl_twig(rng):
+    """q3 (graphics loop GR-5, was a second zelkova cell): one long loose twig with single leaves and bare ends, for the rim of the crowns: the
+    outline against the evening sky is made of leaves with sky between them."""
+    Q = NT.Q
+    im = Image.new("RGBA", (Q, Q), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    base = (0.23, 0.31, 0.105)
+
+    def leaf(x, y, a):
+        if 60 < x < Q - 60 and 60 < y < Q - 60:
+            L = rng.uniform(0.050, 0.072) * Q
+            poly = NT.leaf_poly(x, y, L, L * rng.uniform(0.40, 0.50), a, pts=7, tip=0.8)
+            col = NT._shade(rng, base, y, x)
+            d.polygon(poly, fill=col + (255,))
+            d.line([poly[0], poly[7]], fill=tuple(int(c * 0.78) for c in col) + (255,), width=4)
+
+    def twig(x, y, a, L, w, depth):
+        pts = NT._branch_pts(rng, x, y, a, L, segs=9, wobble=0.13)
+        NT._twig(d, pts, (66, 54, 38), w, max(3, w * 0.4))
+        for i in range(1, len(pts)):
+            f = i / (len(pts) - 1)
+            if depth and i in (2, 4, 5, 7):
+                s = 1 if i % 2 else -1
+                twig(pts[i][0], pts[i][1], a + s * rng.uniform(0.5, 0.95), L * rng.uniform(0.32, 0.5) * (1.15 - 0.5 * f), w * 0.55, 0)
+            if f > 0.2:
+                for s in (-1, 1):
+                    if rng.random() < (0.72 if f < 0.9 else 0.45):
+                        leaf(pts[i][0], pts[i][1], a + s * rng.uniform(0.45, 1.1))
+    for a in (-1.57, -2.15, -1.0):
+        twig(Q * 0.5, Q * 0.965, a + rng.uniform(-0.1, 0.1), Q * (0.88 if a == -1.57 else 0.62), 16 if a == -1.57 else 11, 1)
+    return _recolour(im, (1.05, 1.0, 0.86))
+
+
 def street_leaf_atlas():
-    NT.atlas("StreetLeafAtlas", [sl_zelkova, sl_crape, sl_dogwood, sl_zelkova], "nature:streetleaf", STREET_LEAF_TARGET)
+    NT.atlas("StreetLeafAtlas", [sl_zelkova, sl_crape, sl_dogwood, sl_twig], "nature:streetleaf", STREET_LEAF_TARGET)
 
 
 def main():

@@ -384,6 +384,7 @@ namespace Iwatsuki.EditorTools
                 AssignMaterials(res, inst);
                 SetStatic(inst, true, 1f);
                 SetChunkPerf(name, inst);
+                SetPlantLight(name, inst);
                 res.chunks++;
                 foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
                 {
