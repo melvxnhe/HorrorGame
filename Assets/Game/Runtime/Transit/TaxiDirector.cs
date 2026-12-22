@@ -52,7 +52,7 @@ namespace Game
         public float callMinMinutes = 1f, callMaxMinutes = 2f;
         public float pickupSearch = 40f;
         [Tooltip("The called / hailed taxi gives up when the player is this far from the pick-up (m; more when the pick-up itself is far).")] public float leaveDistance = 120f;
-        [Tooltip("Seconds a taxi waits at the pick-up (more when the walk there is long). The count stands still while the player is by the door.")] public float pickupPatience = 90f;
+        [Tooltip("Seconds a taxi waits at the pick-up (more when the walk there is long). The count stands still while the player is by the door (PickupMost at most).")] public float pickupPatience = 90f;
         [Header("Ride (10.4)")]
         public float doorSeconds = 2f;
         public float destSearch = 60f;
@@ -74,7 +74,7 @@ namespace Game
         // taxis left on the car-trap corridor: removed out of view (R1 #2). More than one: a second ride can end before the first taxi is out of view
         struct Stranded { public IwTrafficSim.Veh veh; public IwVehicleRig rig; public float age, unseen; }
         readonly Stranded[] stranded = new Stranded[4];
-        float callWait, callElapsed, lastClock, retryT, pickupT, pickupWait, leaveAt, door, doorTarget;
+        float callWait, callElapsed, lastClock, retryT, pickupT, standT, pickupWait, leaveAt, door, doorTarget;
         bool stopWish; float wishT;                                              // "Stop here" pressed where no legal place was ahead (FR-43)
         int retries;
         Vector3 pickupPoint;
@@ -448,7 +448,7 @@ namespace Game
             if (doorRig != null && doorRig != t) { doorRig.SetDoor(0f); }
             doorRig = t; door = doorTarget = 0f;
             seat = t != null && t.RearSeat != null ? t.RearSeat : (r.Cabin != null ? r.Cabin.Seat("rear_left") : null);
-            phase = TaxiPhase.Approaching; pickupT = 0f; pickupWait = pickupPatience; leaveAt = leaveDistance;
+            phase = TaxiPhase.Approaching; pickupT = standT = 0f; pickupWait = pickupPatience; leaveAt = leaveDistance;
             destId = ""; destName = ""; fromName = "";
             meter = TaxiMeterRun.Create();
             if (t != null) { TransitHotspot.AddTaxi(t); t.SetSign(calledTaxi ? IwTaxiSign.PickUp : IwTaxiSign.Vacant); t.SetFare(-1); t.SetDoor(0f); }
@@ -476,7 +476,7 @@ namespace Game
             if (r != ride) return;
             if (phase == TaxiPhase.Approaching)
             {
-                phase = TaxiPhase.AtPickup; pickupT = 0f;
+                phase = TaxiPhase.AtPickup; pickupT = standT = 0f;
                 SetDoorTarget(1f);
                 if (called) Tell(THere);
                 Say("at_pickup");
@@ -1093,9 +1093,10 @@ namespace Game
                     if (!busy && far > leaveAt) { Cancel(); Tell(TLeft); break; }
                     if (phase == TaxiPhase.AtPickup)
                     {
-                        // it does not block the lane for ever (FR-41): the count only stands still while the player is by the rear door
+                        // it does not block the lane for ever (FR-41): the count stands still while the player is by the rear door, for PickupMost at most (FR-133)
+                        standT += dt;
                         if (pt == null || Flat(pt.position - DoorAt()) > DoorNear) pickupT += dt;
-                        if (!busy && pickupT > pickupWait) { Cancel(); Tell(TLeft); break; }
+                        if (!busy && (pickupT > pickupWait || standT > PickupMost)) { Cancel(); Tell(TLeft); break; }
                         // fallback when the door hotspot is not under the view ray: standing by the door
                         if (!busy && ip != null && ip.Current == null && door >= 0.9f && seat != null && pt != null && rig != null
                             && Flat(pt.position - DoorAt()) < 2.2f && !PlayerOnBike() && p != null && !p.Active)            // R1 #5: not from the bus seat
@@ -1176,6 +1177,8 @@ namespace Game
 
         /// <summary>The player counts as getting in when this near the rear door (m).</summary>
         public const float DoorNear = 4f;
+        /// <summary>The longest a taxi stands at the pick-up, also with the player by its door and not getting in (s).</summary>
+        public const float PickupMost = 300f;
 
         static float Flat(Vector3 v) { return Mathf.Sqrt(v.x * v.x + v.z * v.z); }
     }

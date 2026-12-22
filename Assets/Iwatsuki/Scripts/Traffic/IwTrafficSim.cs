@@ -1182,9 +1182,10 @@ namespace Iwatsuki
                     if (w.s < from || (w.s == from && depth == 0 && w.index < f.index)) continue;
                     if (PassesParked(f, w) || PassesStanding(f, w, dist + w.s - from)) continue;
                     if (IgnoreTwoWheeler(f, w, g)) continue;
-                    if (w.pinned && w.hazards && f.passLane < 0 && PassableLane(k))
+                    if (w.pinned && w.hazards && f.passLane < 0 && PassableLane(k) && !(f.pinned && f.stopDist < dist + w.s - from))
                     {
-                        // it pulls over to a kerb stop or stands there: far enough behind it to swing out later, also with others in between (FR-132)
+                        // it pulls over to a kerb stop or stands there: far enough behind it to swing out later, also with others in between (FR-132);
+                        // not a ride whose own stop comes first
                         float room = dist + w.s - from - f.Half - w.Half - StandRoom;
                         if (room < gap) { gap = room; vl = w.v; }
                     }

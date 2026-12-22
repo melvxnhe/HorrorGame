@@ -88,6 +88,7 @@ namespace Game.EditorTools
                 TestBus();
                 TestKerb();
                 TestReach();
+                TestBusStopKerbs();
                 TestHotspots();
                 TestOptionsAndMenu();
                 TestPutDown();
@@ -526,6 +527,37 @@ namespace Game.EditorTools
                 }
             Check("reach: every place pair farther than 60 m can be done by a called taxi (kerb within 95 m, a ride of 40 m or more that ends nearer, a place to start from), or is close enough to walk",
                   pairs >= 35 && close <= 3 && bad.Length == 0, pairs + " pairs, " + close + " to walk, longest way to the kerb " + far.ToString("0") + " m" + (bad.Length > 0 ? ", no taxi:" + bad : ""));
+        }
+
+        /// <summary>FR-133: no taxi waits where it would hold the bus up. Behind the place where the bus stops it needs the length to come back to the kerb
+        /// after passing it, ahead of it the room to swing out; the opposite lane keeps its kerb.</summary>
+        static void TestBusStopKerbs()
+        {
+            var g = AssetDatabase.LoadAssetAtPath<IwLaneGraph>(IwWorldBuilder.LaneGraphPath);
+            List<Vector4> zl; List<float> rl;
+            GameAssembler.ReadNoStopZones(GameAssembler.LayoutJsonPath, out zl, out rl);
+            if (g == null || zl.Count == 0) { Check("kerb: bus stops: lane graph, zones", false, "missing"); return; }
+            var zones = zl.ToArray(); var rad = rl.ToArray(); var plan = new IwRoutePlanner(g);
+            float half = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f, busHalf = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Bus).length * 0.5f;
+            int poles = 0, bad = 0, free = 0; string why = "";
+            foreach (var o in J.A(J.O(J.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles"))
+            {
+                var d = J.O(o); int k, opposite; float at, there;
+                if (!plan.NearestLanePoint(J.V3(J.Get(d, "stopPoint")).Value, IwTrafficSim.VType.Bus, true, out k, out at)) { bad++; continue; }
+                poles++;
+                string id = g.segs[k].id; opposite = g.IndexOf(id.EndsWith("_fc") ? id.Replace("_fc", "_bc") : id.Replace("_bc", "_fc")); there = opposite >= 0 ? g.segs[opposite].length - at : 0f;
+                for (float s = 0f; s <= g.segs[k].length; s += 0.5f)
+                {
+                    if (!TransitMath.SpotValid(g, k, s, half, zones, rad, zones.Length)) continue;
+                    // `at` is where the bus front stops: it must be back at the kerb over the last KerbApproach m, or reach the pole's place without passing
+                    bool behind = s + half <= at - busHalf - 2f - IwTrafficSim.KerbApproach, ahead = s - half >= at + IwTrafficSim.StandRoom + 0.5f;
+                    if (behind || ahead) continue;
+                    bad++; if (why.Length < 200) why += ", " + J.S(d, "id") + " taxi at " + (s - at).ToString("0.0") + " m";
+                }
+                for (float s = Mathf.Max(0f, there - 25f); opposite >= 0 && s <= there + 25f; s += 0.5f) if (TransitMath.SpotValid(g, opposite, s, half, zones, rad, zones.Length)) { free++; break; }
+            }
+            Check("kerb: no taxi may wait at a bus stop or so near before or behind it that the bus could not get in or out; the other side of the road stays open", poles == 4 && bad == 0 && free >= 2,
+                  poles + " poles, " + bad + " places too near" + why + ", other side open at " + free);
         }
 
         // ================================================================== hotspots, destination list, menu
@@ -1114,6 +1146,17 @@ namespace Game.EditorTools
             for (int i = 0; i < 20; i++) dir.Tick(1f);
             Check("ride: it waits as long as the player is by its door, and leaves 90 s after they went (10 m off is not \"by the door\"), saying so (FR-41)",
                   waits && still && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TLeft, "by the door " + waits + ", 80 s " + still + ", then " + dir.Phase + ", " + TransitCommon.LastLine);
+
+            // somebody who stands by the door and never gets in (FR-133; before it, the taxi stood there for good)
+            fresh();
+            dir.Call("konbini"); sent = SendCalled(sys, dir, gp);
+            for (float t = 0f; t < 300f && dir.Phase == TaxiPhase.Approaching; t += Dt) { sys.StepForTests(Dt); dir.Tick(Dt); }
+            line(null); door = dir.Rig != null && dir.Rig.door != null ? dir.Rig.door.position : stand;
+            gp.transform.position = new Vector3(door.x, 0f, door.z) + kerb * 1.5f;
+            for (int i = 0; i < 280; i++) dir.Tick(1f);
+            waits = dir.Phase == TaxiPhase.AtPickup;
+            for (int i = 0; i < 40; i++) dir.Tick(1f);
+            Check("ride: a player who only stands by its door keeps it for " + TaxiDirector.PickupMost + " s, not for good", sent && waits && dir.Phase == TaxiPhase.Idle && TransitCommon.LastLine == TaxiDirector.TLeft, "after 280 s waiting " + waits + ", after 320 s " + dir.Phase + ", " + TransitCommon.LastLine);
 
             fresh();
             dir.Call("konbini"); sent = SendCalled(sys, dir, gp); line(null);

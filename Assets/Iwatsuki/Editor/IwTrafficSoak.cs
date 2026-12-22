@@ -560,6 +560,11 @@ namespace Iwatsuki.EditorTools
                 }).ToArray();
                 s.Setup();
                 t.Look(new Vector3(200f, 0f, 200f), 0f); t.sys.StepForTests(0f);
+                // a taxi waits for somebody at the first legal place past the pole (GameAssembler.Transit BusStopAhead): its rear 5.2 m past the bus front
+                int seg; float at, taxiHalf = IwTrafficSim.DefaultSpec(IwTrafficSim.VType.Taxi).length * 0.5f; Vector3 along; int h = 0; Vector3 spot;
+                t.sys.Planner.NearestLanePoint(s.CorePole(0, 0).stopPoint, IwTrafficSim.VType.Bus, true, out seg, out at);
+                var taxi = t.sys.Sim.Spawn(IwTrafficSim.VType.Taxi, seg, at + 5.2f + taxiHalf, 0f, 1f); t.sys.Bind(taxi); t.sys.graph.Eval(seg, taxi.s, ref h, out spot, out along);
+                t.sys.PinVehicle(taxi, new IwRideRequest { type = IwTrafficSim.VType.Taxi, ownerRemoves = true, id = "soak_taxi", stops = new[] { new IwRideStopDef { point = spot, kerb = true, hold = true } } });
                 bool started = s.ForceRunForTests(0, s.Timetable.Stop(s.CorePole(0, 0).stopId).departures[0].minutes[3] - s.leadSeconds / 60f);
                 var bus = started ? s.ActiveBus(0) : null;
                 if (bus == null) { check("soak bus: a run starts", false, started); return; }
@@ -592,6 +597,7 @@ namespace Iwatsuki.EditorTools
                     if (bus.AtPole == last) pole1 = bus.Ride.RouteMetres;
                     if (pole1 >= 0f && bus.Ride.RouteMetres > pole1 + s.leaveMetres + 5f) break;
                 }
+                check("soak bus: a taxi waiting right ahead of its pole does not hold it up", taxi.active && taxi.atStop && pole1 >= 0f, "taxi there " + (taxi.active && taxi.atStop) + ", the bus reached its last pole " + (pole1 >= 0f));
                 bool there = bus.Active; step(0.25f, 150f); bool glance = bus.Active; step(1f, 0f); bool seen = bus.Active; step(4f, 150f);
                 check("soak bus: past its last pole it stays through a look of 0.25 s to the side, and goes once it has been out of sight for a while", there && glance && seen && !bus.Active,
                       "in view " + there + ", after a glance " + glance + ", later " + seen + ", after 4 s out of sight " + bus.Active);

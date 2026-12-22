@@ -2,7 +2,8 @@
 // Generator code only: every assembler run rebuilds GameRuntime/Transit with
 //   TransitAudio   the game side's taxi cabin loops and the taxi / bus one-shots (own synthesis, Assets/Iwatsuki/Audio/Transit/*.wav, by path),
 //   TaxiDirector   hail / call / ride / pay, with places.json (destinations, receipt names) and the no-stop zones of the layout (every zebra
-//                  of iwatsuki_layout.json "junctions[].zebras" and "roads[].markings" kind zebra, every junction centre; BUILD_PROMPT 10.2),
+//                  of iwatsuki_layout.json "junctions[].zebras" and "roads[].markings" kind zebra, every junction centre; BUILD_PROMPT 10.2; the bus
+//                  stops of iwatsuki_transit.json, FR-133),
 //   BusDirector    get on / tap card / stop button / get off, with iwatsuki_buses.json (fares, stop names),
 //   TransitMenu    the taxi's destination list (a small panel at the right, uGUI built here; GameUiList input),
 //   BusTimetables  one readable Inspectable per bus-stop pole, at its timetable plate (FR-48): the plate close up, the times in English on R.
@@ -36,6 +37,10 @@ namespace Game.EditorTools
         public const float JunctionZoneRadius = 4f;
         /// <summary>A zebra given only as a road marking point (centre of the road): half its width plus the lane's offset from the road centre.</summary>
         public const float MarkingZebraRadius = 4.5f;
+        /// <summary>FR-133, a bus stop: the zone line runs along the kerb BusStopKerb m left of the lane centre (with the clearance of 5 m it covers this lane and
+        /// not the opposite one), from BusStopBehind m behind the point where the bus front stops to BusStopAhead m past it: a taxi that stands farther
+        /// back is passed before the bus pulls over, one farther ahead leaves it the room to swing out (its rear 5.2 m past that point).</summary>
+        public const float BusStopKerb = 2f, BusStopBehind = 20f, BusStopAhead = 0.6f;
 
         static partial void StepTransit(Ctx c)
         {
@@ -54,7 +59,7 @@ namespace Game.EditorTools
             List<Vector4> zones; List<float> radius;
             int zebras = ReadNoStopZones(LayoutJsonPath, out zones, out radius);
             taxi.noStopZones = zones.ToArray(); taxi.noStopRadius = radius.ToArray();
-            c.Check("transit: no-stop zones from the layout (zebras and junctions, BUILD_PROMPT 10.2)", zebras > 0 && zones.Count > zebras, zebras + " zebras, " + (zones.Count - zebras) + " junctions");
+            c.Check("transit: no-stop zones from the layout (zebras, junctions and bus stops, BUILD_PROMPT 10.2)", zebras > 0 && zones.Count > zebras, zebras + " zebras, " + (zones.Count - zebras) + " junctions and bus stops");
             var places = taxi.placesJson != null ? JsonUtility.FromJson<PlacesFile>(taxi.placesJson.text) : null;
             int found = 0;
             string[] want = { "home", "cafe", "shrine", "museum", "konbini" };
@@ -146,7 +151,8 @@ namespace Game.EditorTools
         }
 
         /// <summary>No-stop zones of the layout: each junction zebra as a segment a-b (radius = half its width), each road-marking zebra as a
-        /// point (MarkingZebraRadius), each junction centre as a point (JunctionZoneRadius). Returns the number of zebra zones (listed first).</summary>
+        /// point (MarkingZebraRadius), each junction centre as a point (JunctionZoneRadius), then the kerb at each bus stop (radius 0). Returns the
+        /// number of zebra zones (listed first).</summary>
         public static int ReadNoStopZones(string path, out List<Vector4> zones, out List<float> radius)
         {
             zones = new List<Vector4>(); radius = new List<float>();
@@ -181,6 +187,14 @@ namespace Game.EditorTools
                 var p = J.V2(J.Get(J.O(o), "pos")); if (p == null) continue;
                 zones.Add(new Vector4(p.Value.x, p.Value.y, p.Value.x, p.Value.y)); radius.Add(JunctionZoneRadius);
             }
+            if (File.Exists(IwWorldBuilder.TransitLayoutPath))
+                foreach (var o in J.A(J.O(IwJson.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles") ?? new List<object>())
+                {
+                    var d = J.O(o); var at = J.V3(J.Get(d, "stopPoint")); if (at == null) continue;
+                    var along = Quaternion.Euler(0f, J.F(d, "busHeading"), 0f) * Vector3.forward;
+                    Vector3 kerb = at.Value + new Vector3(-along.z, 0f, along.x) * BusStopKerb, a = kerb - along * BusStopBehind, b = kerb + along * BusStopAhead;
+                    zones.Add(new Vector4(a.x, a.z, b.x, b.z)); radius.Add(0f);
+                }
             return zebras;
         }
 
