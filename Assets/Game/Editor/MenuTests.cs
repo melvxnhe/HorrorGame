@@ -291,6 +291,7 @@ namespace Game.EditorTools
                 FocusAndWheel(mc);
                 HiddenRows(mc);
                 LoadRows(mc);
+                DamagedSaveRow(mc);                                                     // FR X
                 HintLines(mc);
                 DisplayChoice(mc);
                 PauseUnfocused(mc, game);
@@ -410,6 +411,23 @@ namespace Game.EditorTools
             Check("FR 02-16 load page: a click on an arrow steps, a click on the word does not", MenuRow.ArrowSide(-48f, -50f, 0f) == -1 && MenuRow.ArrowSide(-2f, -50f, 0f) == 1 && MenuRow.ArrowSide(-25f, -50f, 0f) == 0 && MenuRow.ArrowSide(-90f, -50f, 0f) == 0, "");
             Check("FR 02-16 load page: the hint names Delete", mc.hintText.text == MenuTexts.LoadHint(GameInput.PadActive) && mc.hintText.text.Contains("Delete"), mc.hintText.text);
             mc.ClearStack(); Put(mc, "saves", new List<SaveData>());
+        }
+
+        // ---- FR X
+        /// <summary>A file that cannot be read has a row on the load page: it says so and can only be deleted (01-12).</summary>
+        static void DamagedSaveRow(MenuController mc)
+        {
+            string file = SaveSystem.PathOf(SaveKind.Manual, 2);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, "{ \"saveVersion\": 1, \"kind"); SaveSystem.InvalidateInfoCache();
+            Do(mc, "OpenLoad", false);
+            var row = mc.Top.Find("save_0"); bool shown = row.gameObject.activeSelf && !mc.Top.Find("save_1").gameObject.activeSelf;
+            string line = row.label.text + " / " + row.subLine.text + " / " + row.value.text;
+            bool main = mc.Page("main").Find("load").visibleWhen();
+            Do(mc, "LoadRowChosen", 0); bool asks = mc.Top == mc.Page("confirm") && File.Exists(file);
+            var yes = mc.Page("confirm").Find("yes"); if (asks) yes.onSubmit();
+            Check("FR X load page: a damaged save has a row that says so and only deletes, after a question", shown && main && line == "Slot 2 / Cannot be read / Delete" && asks && !File.Exists(file) && mc.Top != mc.Page("load"),
+                  line + ", shown " + shown + ", main " + main + ", asks " + asks + ", file " + File.Exists(file));
+            mc.ClearStack(); if (File.Exists(file)) File.Delete(file); SaveSystem.InvalidateInfoCache();
         }
 
         static void HintLines(MenuController mc)

@@ -860,6 +860,12 @@ namespace Game.EditorTools
             M("load_1", e => { WriteSaves(e, 1, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5", e => { WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5_long", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); }, true);
+            M("load_damaged", e =>
+            {
+                WriteSaves(e, 5, false);
+                File.WriteAllText(SaveSystem.PathOf(SaveKind.Manual, 2), "{"); File.WriteAllText(SaveSystem.PathOf(SaveKind.Manual, 3), "{\"saveVersion\":999,\"savedUtc\":\"2030-01-01T00:00:00Z\"}"); SaveSystem.InvalidateInfoCache();
+                Main(e); Call(e.menus, "OpenLoad", false);
+            });
             M("main_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); });
             M("load_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("credits_pad", e => { Pad(true); Main(e); Push(e, "extras"); Push(e, "credits"); });

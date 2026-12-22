@@ -108,6 +108,7 @@ namespace Game
         readonly List<string> stackFocus = new List<string>();
         readonly MenuRebinder rebinder = new MenuRebinder();
         List<SaveData> saves = new List<SaveData>();
+        List<SaveSlotInfo> broken = new List<SaveSlotInfo>();                             // files that cannot be used: rows after the saves (01-12)
         readonly int[] loadMode = new int[5];
         InputAction aNav, aSubmit, aCancel, aScroll;
         bool busy, firstLaunchActive, cardAdvance, settingsDirty, pausePending, overlayOpenLastFrame, warnedSting, loadFromPause, micFromFirstLaunch;
@@ -517,7 +518,7 @@ namespace Game
             {
                 Bind(main, "continue", ContinueNewest, () => saves.Count > 0);
                 Bind(main, "newgame", NewGameChosen);
-                Bind(main, "load", () => OpenLoad(false), () => saves.Count >= 2);
+                Bind(main, "load", () => OpenLoad(false), () => saves.Count >= 2 || broken.Count > 0);
                 Bind(main, "options", () => Push(Page("options")));
                 Bind(main, "extras", () => Push(Page("extras")));
                 Bind(main, "quit", QuitGame);
@@ -558,7 +559,7 @@ namespace Game
                 for (int i = 0; i < loadMode.Length; i++)
                 {
                     int k = i; var it = load.Find("save_" + i); if (it == null) continue;
-                    it.visibleWhen = () => k < saves.Count;
+                    it.visibleWhen = () => k < saves.Count + broken.Count;
                     it.getValue = () => loadMode[k]; it.setValue = v => loadMode[k] = Mathf.RoundToInt(v);
                     it.onSubmit = () => LoadRowChosen(k);
                 }
@@ -583,7 +584,7 @@ namespace Game
                 Bind(pause, "resume", Resume);
                 Bind(pause, "options", () => Push(Page("options")));
                 Bind(pause, "controls", () => Push(Page(MenuSettingsTable.Controls)));
-                Bind(pause, "load", () => OpenLoad(true), () => saves.Count > 0);
+                Bind(pause, "load", () => OpenLoad(true), () => saves.Count + broken.Count > 0);
                 Bind(pause, "title", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Return to title", "No", true, ReturnToTitle, null));
                 Bind(pause, "quit", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Quit game", "No", true, QuitGame, null));
                 pause.onCancel = Resume;
@@ -657,7 +658,7 @@ namespace Game
         }
 
         // ================================================================================================================ texts
-        void RefreshSaves() { saves = MenuSaveBridge.ListSaves(); }
+        void RefreshSaves() { saves = MenuSaveBridge.ListSaves(); broken = SaveSystem.List().FindAll(s => s.unreadable); }
 
         void RefreshMainTexts()
         {
@@ -677,7 +678,15 @@ namespace Game
             {
                 var it = load.Find("save_" + i); if (it == null) continue;
                 loadMode[i] = 0;
-                if (i >= saves.Count) continue;
+                if (i >= saves.Count + broken.Count) continue;
+                if (i >= saves.Count)
+                {
+                    var b = broken[i - saves.Count];
+                    if (it.label != null) it.label.text = b.Title;
+                    if (it.subLine != null) it.subLine.text = b.Detail;                       // "Cannot be read", or from a newer version
+                    it.choices = new[] { "Delete" };
+                    continue;
+                }
                 var d = saves[i];
                 if (it.label != null) it.label.text = MenuTexts.KindName(d) + "   " + MenuTexts.ShortDate(d, it.label.font);
                 if (it.subLine != null)
@@ -785,15 +794,15 @@ namespace Game
 
         void LoadRowChosen(int i)
         {
-            if (i >= saves.Count) return;
-            var d = saves[i];
-            if (loadMode[i] == 1)
+            if (i >= saves.Count + broken.Count) return;
+            var d = i < saves.Count ? saves[i] : null; var b = d == null ? broken[i - saves.Count] : null;
+            if (b != null || loadMode[i] == 1)
             {
                 Confirm(MenuTexts.DeleteConfirm, "Delete", "No", true, () =>
                 {
-                    MenuSaveBridge.DeleteSlot(d.kind, d.slot);
+                    if (b != null) SaveSystem.Delete(b.kind, b.slot); else MenuSaveBridge.DeleteSlot(d.kind, d.slot);
                     RefreshSaves(); RefreshLoadTexts();
-                    if (saves.Count == 0) Pop();
+                    if (saves.Count + broken.Count == 0) Pop();
                 }, null);
                 return;
             }
