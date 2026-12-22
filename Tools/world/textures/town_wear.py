@@ -520,13 +520,13 @@ def wall_noise():
     # cracks: borders of warped cells, broken up
     pts = np.random.default_rng(5).uniform(0, 1, (22, 2))
     yy, xx = np.meshgrid(np.arange(n) / n, np.arange(n) / n, indexing="ij")
-    xx = xx + 0.022 * tile_band(n, 3, 50, 91, 1.7)
-    yy = yy + 0.022 * tile_band(n, 3, 50, 95, 1.7)
+    xx = xx + 0.018 * tile_band(n, 3, 36, 91, 1.9)
+    yy = yy + 0.018 * tile_band(n, 3, 36, 95, 1.9)
     dd = np.sort(np.stack([np.hypot((xx - p[0] + 0.5) % 1 - 0.5, (yy - p[1] + 0.5) % 1 - 0.5) for p in pts]), 0)
     e = dd[1] - dd[0]
     gy, gx = np.gradient(np.pad(e, 1, mode="wrap"))
     wide = e / np.maximum(np.hypot(gx, gy)[1:-1, 1:-1], 1.0 / n)          # distance to the border in texels
-    cr = smooth(2.0, 0.6, wide) * smooth(0.40, 0.62, rank01(tile_band(n, 1.5, 9, 99, 1.0)))
+    cr = smooth(1.9, 0.6, wide) * smooth(0.30, 0.42, rank01(tile_band(n, 1.0, 3.2, 99, 1.0)))         # whole stretches missing, no crumbs
     save((clouds, blotch, s, cr), "Town_Noise.png")
 
 

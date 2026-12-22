@@ -106,11 +106,12 @@ Shader "IW/Town"
             #else
                 half4 w = tex2D(_TownMap, (wp.xz - _TownRect.xy) / _TownRect.zw);
                 half4 a = tex2D(_TownNoise, wp.xz * 0.37);
-                half cloud = tex2D(_TownNoise, wp.zx * 0.059 + 0.37).r;
+                half4 far4 = tex2D(_TownNoise, wp.zx * 0.059 + 0.37);
+                half cloud = far4.r;
                 half tone = w.r * 2.0h - 1.0h;
                 c.rgb *= max(1.0h + _Tone * tone, 0.3h) * (1.0h + _Mottle * (0.55h * (a.r - 0.5h) + 0.45h * (a.g - 0.5h) + 0.8h * (cloud - 0.5h)));
-                // cracks open where the surface is old (= bleached: tone above 1)
-                c.rgb *= 1.0h - _Crack * a.a * saturate(w.r * 5.0h - 2.45h + cloud * 0.5h);
+                // where the surface is old (= bleached: tone above 1): a net of fine cracks, and metres apart the 5 cm lines of tar that once sealed some
+                c.rgb *= 1.0h - _Crack * max(a.a * saturate(w.r * 6.0h - 3.15h + cloud * 0.6h), 0.75h * far4.a * saturate(w.r * 5.0h - 2.2h));
                 // paint: gone first where the wheels run and in patches metres apart, whole between them; the road's own tone shows there
                 half worn = saturate((0.55h * a.g + 0.9h * w.a + 0.75h * cloud + 0.35h * a.r - 1.02h) * 3.2h);
                 c.rgb = lerp(c.rgb, _FadeColor.rgb * max(1.0h + 1.6h * tone, 0.3h), _Fade * worn);

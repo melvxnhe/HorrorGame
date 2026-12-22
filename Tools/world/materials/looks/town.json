@@ -102,8 +102,8 @@
    ],
    "set": {
     "props": {
-     "_Tone": 1.5,
-     "_Mottle": 0.32,
+     "_Tone": 2.0,
+     "_Mottle": 0.45,
      "_Dust": 0.8,
      "_Moss": 0.85
     }

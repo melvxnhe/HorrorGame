@@ -29,8 +29,9 @@ namespace Iwatsuki.EditorTools
         };
         const float NearRoute = 12f, MidRoute = 30f;
 
-        /// <summary>Overhead lines: a few black pixels each; one probe does, and thousands of empty charts leave the atlas.</summary>
-        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires" };
+        /// <summary>Overhead lines: a few black pixels each; one probe does. Leaf cards: they filled 40 % of the first page with charts of one texel
+        /// (probe volumes: IwWorldBuilder.Plants.cs).</summary>
+        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds" };
 
         static KeyValuePair<string, float[]> Row(string prefix, float near, float mid, float far) { return new KeyValuePair<string, float[]>(prefix, new[] { near, mid, far }); }
         static List<List<Vector2>> routes;
