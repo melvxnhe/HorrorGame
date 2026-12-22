@@ -1,7 +1,7 @@
 // IwWorldBuilder.Plants.cs  -  light of the plants that are modelled into the world chunks (graphics loop GR-5; DECISIONS FR-191).
 // The trees of the mound and the weeds are thousands of small cards. As lightmapped surfaces every card had a few texels of its own (noise, dark
 // rims, and half of the lightmap pages of these chunks went into leaves). They now take light probes like the trees of the kit, but one probe value
-// for a 60 m cell would be flat: a LightProbeProxyVolume per cell interpolates the probes on a grid of about 4 m, so weeds are bright under a lamp
+// for a 60 m cell would be flat: a LightProbeProxyVolume per cell interpolates the probes on a grid of about 2 m, so weeds are bright under a lamp
 // and dark between two, and a crown is brighter on the side of the lamp. Shadow and occlusion flags are not touched.
 using System;
 using UnityEditor;
@@ -27,7 +27,8 @@ namespace Iwatsuki.EditorTools
                 if (v == null) v = r.gameObject.AddComponent<LightProbeProxyVolume>();   // no "??": Unity fake-null
                 v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld;
                 v.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
-                v.gridResolutionX = 16; v.gridResolutionY = 4; v.gridResolutionZ = 16;
+                int n = chunk == "Nature_MoundTrees" ? 16 : 32;                          // 1.9 m either way: the trees' cells are 30 m wide, the weeds' 60 m (FR-236)
+                v.gridResolutionX = n; v.gridResolutionY = 4; v.gridResolutionZ = n;
                 v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter;
                 v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;             // nothing per frame: probes do not change
                 Record(r); Record(v);
