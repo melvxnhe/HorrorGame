@@ -23,7 +23,7 @@ namespace Game
         [Header("Wiring (filled by GameAssembler.Transit)")]
         public FtfAudioSourcePreset preset;
         [Tooltip("Mixer group name of the one-shots (S§2.1: Foley > Props).")] public string group = "Props";
-        /// <summary>Mixer group of every loop of a ride (taxi and car cabin): silent under a scare or the death stack (S§2.2, FR-49).</summary>
+        /// <summary>Mixer group of every loop of a ride (taxi, car cabin, bike, scooter): silent under a scare or the death stack (S§2.2, FR-49).</summary>
         public const string LoopGroup = "Positional";
 
         [Header("Clips (Assets/Iwatsuki/Audio/Transit, Tools/transit_audio/)")]
@@ -95,7 +95,7 @@ namespace Game
 
         /// <summary>One frame of a loop: its volume goes to vol at LoopFade per second, so it neither starts nor stops with a click; it starts
         /// at 0 and stops only once it is silent (11-11). Nothing in a frame without time: under the pause menu a source says it does not play.
-        /// Also the car cabin's.</summary>
+        /// The one helper of all rides: car cabin, bike and scooter too (FR-121).</summary>
         public static void Run(AudioSource s, float vol, float pitch, float dt)
         {
             if (dt <= 0f || s == null || s.clip == null) return;

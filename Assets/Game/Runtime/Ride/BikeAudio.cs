@@ -1,7 +1,7 @@
 // BikeAudio.cs  -  the player's bike sounds (Design/Bike/PLAN.md "Audio", BUILD_PROMPT 8.5, DECISIONS BK-9). On the bike object: 3D
 // sources (FtfSource_Prop3D: min distance 1 m), made once in Awake; no allocation per frame. The loops are on Ambience > Positional
 // like the traffic, so the silence before a scare (PreScare) and the death stack mute them too; one-shots are on Foley > Props
-// (11-15, FR-34). A loop glides to its volume and stops only once it is silent (Run, 11-11).
+// (11-15, FR-34). A loop glides to its volume and stops only once it is silent (TransitAudio.Run, 11-11).
 // Loops follow the rider: tyres (asphalt or grass under the bike, checked 4 times a second through the player's FtfFootsteps surface
 // map), chain while pedalling (pitch by cadence), freewheel ticking while coasting, wind above 3 m/s, brake rub while braking and the
 // band-brake squeal under hard braking above 1.5 m/s, a flap for a flat tyre, a rattle with the chain off. One-shots: the centre stand
@@ -20,8 +20,6 @@ namespace Game
         public PlayerBike bike;
         public FtfAudioSourcePreset preset;
         [Tooltip("Mixer group name of the one-shots (S§2.1: Foley > Props).")] public string group = "Props";
-        /// <summary>Mixer group of the ride loops, bike and scooter (S§2.1: Ambience > Positional).</summary>
-        public const string LoopGroup = "Positional";
 
         [Header("Clips")]
         public AudioClip tyreAsphalt, tyreGrass, chain, freewheel, wind, brakeSqueal, brakeRub, flatFlap, chainRattle;
@@ -51,7 +49,7 @@ namespace Game
         {
             if (bike == null) bike = GetComponent<PlayerBike>();
             var root = FtfAudioRoot.Current;
-            var g = root != null ? root.Group(LoopGroup) : null;
+            var g = root != null ? root.Group(TransitAudio.LoopGroup) : null;
             sTyre = Loop("Tyre", tyreAsphalt, g); sChain = Loop("Chain", chain, g); sFree = Loop("Freewheel", freewheel, g); sWind = Loop("Wind", wind, g);
             sSqueal = Loop("Squeal", brakeSqueal, g); sRub = Loop("Rub", brakeRub, g); sFlap = Loop("Flap", flatFlap, g); sRattle = Loop("Rattle", chainRattle, g);
             sShot = Make("OneShot", root != null ? root.Group(group) : null); sShot.loop = false;
@@ -75,22 +73,6 @@ namespace Game
         {
             var s = Make(n, g); s.clip = c; s.loop = true; s.volume = 0f;
             return s;
-        }
-
-        /// <summary>One frame of a loop: it starts from silence, glides to the wanted volume (time constant 20 ms) and is stopped only once it
-        /// is silent, so nothing clicks (11-11). Used by the scooter, car and transit loops too.</summary>
-        public static void Run(AudioSource s, float vol, float pitch, float dt)
-        {
-            if (s == null || s.clip == null) return;
-            bool off = vol <= 1e-4f;
-            if (!s.isPlaying)
-            {
-                if (off) return;
-                s.volume = 0f; s.timeSamples = 0; s.Play();
-            }
-            float v = RideMath.Smooth(s.volume, off ? 0f : vol, 0.02f, dt);
-            if (off && v < 0.002f) { s.volume = 0f; s.Stop(); return; }
-            s.volume = v; s.pitch = pitch;
         }
 
         // one step of the surface's own footstep set (the player's FtfFootsteps), the clips in turn
@@ -132,14 +114,14 @@ namespace Game
             float u = Mathf.Clamp01(v / 4.5f);
             bool pedal = ridden && r.Pedalling;
             float brake = ridden ? r.BrakeInput : 0f;
-            Run(sTyre, rolling && v > 0.2f && !swap ? Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.8f + 0.35f * v / 5.8f, dt);
-            Run(sChain, pedal ? Db(chainDb) * Mathf.Clamp01(v / 2f) : 0f, 0.6f + 0.45f * v / 4.5f, dt);
-            Run(sFree, rolling && !pedal && v > 0.5f && cond != BikeCondition.ChainOff ? Db(freewheelDb) * Mathf.Clamp01(v / 3f) : 0f, 0.7f + 0.5f * v / 5.8f, dt);
-            Run(sWind, ridden && v > 3f ? Db(windDb) * Mathf.Clamp01((v - 3f) / 2.8f) : 0f, 0.9f + 0.2f * u, dt);
-            Run(sRub, ridden && brake > 0.05f && v > 0.3f ? Db(rubDb) * brake * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u, dt);
-            Run(sSqueal, ridden && brake > 0.6f && v > 1.5f ? Db(squealDb) * Mathf.Clamp01((v - 1.5f) / 2f) : 0f, 0.97f + 0.06f * u, dt);
-            Run(sFlap, rolling && cond == BikeCondition.Flat && v > 0.2f ? Db(flapDb) : 0f, Mathf.Clamp(v / 1.0f, 0.3f, 2f), dt);
-            Run(sRattle, rolling && cond == BikeCondition.ChainOff && v > 0.3f ? Db(rattleDb) * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u, dt);
+            TransitAudio.Run(sTyre, rolling && v > 0.2f && !swap ? Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.8f + 0.35f * v / 5.8f, dt);
+            TransitAudio.Run(sChain, pedal ? Db(chainDb) * Mathf.Clamp01(v / 2f) : 0f, 0.6f + 0.45f * v / 4.5f, dt);
+            TransitAudio.Run(sFree, rolling && !pedal && v > 0.5f && cond != BikeCondition.ChainOff ? Db(freewheelDb) * Mathf.Clamp01(v / 3f) : 0f, 0.7f + 0.5f * v / 5.8f, dt);
+            TransitAudio.Run(sWind, ridden && v > 3f ? Db(windDb) * Mathf.Clamp01((v - 3f) / 2.8f) : 0f, 0.9f + 0.2f * u, dt);
+            TransitAudio.Run(sRub, ridden && brake > 0.05f && v > 0.3f ? Db(rubDb) * brake * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u, dt);
+            TransitAudio.Run(sSqueal, ridden && brake > 0.6f && v > 1.5f ? Db(squealDb) * Mathf.Clamp01((v - 1.5f) / 2f) : 0f, 0.97f + 0.06f * u, dt);
+            TransitAudio.Run(sFlap, rolling && cond == BikeCondition.Flat && v > 0.2f ? Db(flapDb) : 0f, Mathf.Clamp(v / 1.0f, 0.3f, 2f), dt);
+            TransitAudio.Run(sRattle, rolling && cond == BikeCondition.ChainOff && v > 0.3f ? Db(rattleDb) * Mathf.Clamp01(v / 2f) : 0f, 0.9f + 0.2f * u, dt);
             bool down = ridden && r.FootDown;
             if (down && !wasFoot) FootDown();
             wasFoot = down;

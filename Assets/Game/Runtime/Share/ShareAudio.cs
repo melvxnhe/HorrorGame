@@ -40,7 +40,7 @@ namespace Game
         {
             if (system == null) system = GetComponent<ShareSystem>();
             var root = FtfAudioRoot.Current;
-            var g = root != null ? root.Group(BikeAudio.LoopGroup) : null;
+            var g = root != null ? root.Group(TransitAudio.LoopGroup) : null;
             rigT = new GameObject("ShareAudioRig").transform; rigT.SetParent(transform, false);
             sMotor = Loop("Motor", motor, g); sTyre = Loop("Tyre", tyre, g); sWind = Loop("Wind", wind, g); sBrake = Loop("Brake", brake, g);
             sShot = Make("OneShot", root != null ? root.Group(group) : null); sShot.loop = false;
@@ -108,10 +108,10 @@ namespace Game
             bool driving = ridden && r.Pedalling;                            // throttle open (BikeRider: pedal input with a moving scooter)
             float brk = ridden ? r.BrakeInput : 0f;
             float dt = Time.deltaTime;
-            BikeAudio.Run(sMotor, ridden && (v > 0.2f || driving) ? BikeAudio.Db(motorDb) * (0.45f + 0.55f * (driving ? 1f : 0.4f)) * Mathf.Clamp01(0.3f + u) : 0f, 0.6f + 0.9f * u, dt);
-            BikeAudio.Run(sTyre, ridden && v > 0.2f ? BikeAudio.Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.85f + 0.3f * u, dt);
-            BikeAudio.Run(sWind, ridden && v > 3f ? BikeAudio.Db(windDb) * Mathf.Clamp01((v - 3f) / 2.5f) : 0f, 0.9f + 0.2f * u, dt);
-            BikeAudio.Run(sBrake, ridden && brk > 0.05f && v > 0.3f ? BikeAudio.Db(brakeDb) * brk * Mathf.Clamp01(v / 2f) : 0f, 0.95f + 0.1f * u, dt);
+            TransitAudio.Run(sMotor, ridden && (v > 0.2f || driving) ? BikeAudio.Db(motorDb) * (0.45f + 0.55f * (driving ? 1f : 0.4f)) * Mathf.Clamp01(0.3f + u) : 0f, 0.6f + 0.9f * u, dt);
+            TransitAudio.Run(sTyre, ridden && v > 0.2f ? BikeAudio.Db(tyreDb) * Mathf.Pow(u, 0.8f) : 0f, 0.85f + 0.3f * u, dt);
+            TransitAudio.Run(sWind, ridden && v > 3f ? BikeAudio.Db(windDb) * Mathf.Clamp01((v - 3f) / 2.5f) : 0f, 0.9f + 0.2f * u, dt);
+            TransitAudio.Run(sBrake, ridden && brk > 0.05f && v > 0.3f ? BikeAudio.Db(brakeDb) * brk * Mathf.Clamp01(v / 2f) : 0f, 0.95f + 0.1f * u, dt);
             // low battery: one beep when it falls under the threshold, then every 20 s while ridden
             lowT -= Time.deltaTime;
             bool low = s != null && s.Battery < system.Content.lowBattery;
