@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402
 import nature_lib as NL  # noqa: E402
+import ground_uv2  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 Z_GROUND = 0.02
@@ -227,6 +228,48 @@ def flat_poly(mb, outline, z, mat):
         mb.face([idx[i] for i in t], [(pts[i][0], pts[i][1]) for i in t], mat, (0.0, 0.0, 1.0))
 
 
+def rim(mb, poly, mat, rng, core, routes, others):
+    """The earth edge of a soft lot (graphics loop r1, GR-9). A lot is a sheet 10 cm over the base plate and ends 5-15 cm before the gutter; without
+    a side one looked under it, a black ruler line along every lane. The edge falls 11 cm on 6-13 cm: ragged near the walk routes, one plain
+    quad elsewhere inside the core, none outside it and where the neighbour's ground goes on."""
+    if NL.signed_area(poly) < 0:
+        poly = poly[::-1]
+    n = len(poly)
+    m = 0
+    corners = {}
+
+    def out_of(i):
+        e = [(Vector(poly[(k + 1) % n]) - Vector(poly[k])).normalized() for k in (i - 1, i)]
+        o = Vector((e[0].y + e[1].y, -e[0].x - e[1].x))
+        return o.normalized() if o.length > 1e-3 else Vector((e[1].y, -e[1].x))
+    for i in range(n):
+        a, b = Vector(poly[i]), Vector(poly[(i + 1) % n])
+        L = (b - a).length
+        if L < 0.05 or not (NL.inside(tuple(a), core) or NL.inside(tuple(b), core)):
+            continue
+        d = min(NL.seg_dist(tuple(a.lerp(b, k / 4)), p0, p1) for k in range(5) for p0, p1 in routes)
+        k = max(1, int(round(L / 2.4))) if d < 12.0 else 1
+        o = Vector(((b - a).y, -(b - a).x)) / L
+        probe = [a.lerp(b, q) + o * 0.05 for q in (0.02, 0.35, 0.65, 0.98)]
+        if any(all(x0 <= q.x <= x1 and y0 <= q.y <= y1 and NL.inside((q.x, q.y), pl) for q in probe) for x0, y0, x1, y1, pl in others):
+            continue                                   # the next lot goes on at the same height
+        ring = []
+        for j in range(k + 1):
+            if j in (0, k):
+                c = (i + (j == k)) % n
+                if c not in corners:
+                    corners[c] = out_of(c) * rng.uniform(0.09, 0.13)
+                w = corners[c]
+            else:
+                w = o * rng.uniform(0.06, 0.135)
+            p = a.lerp(b, j / k)
+            ring.append(((p.x, p.y, Z_GROUND), (p.x + w.x, p.y + w.y, Z_GROUND - 0.108)))
+        for (p0, q0), (p1, q1) in zip(ring[:-1], ring[1:]):
+            NL.add_poly(mb, [p1, p0, q0, q1], mat, uv=[(q[0], q[1]) for q in (p1, p0, q0, q1)], ln=(o.x * 0.6, o.y * 0.6, 0.8))
+            m += 2
+    return m
+
+
 def inset_poly(poly, d):
     """Inset a convex-ish CCW polygon by d (edge offset, vertex = intersection of neighbouring offset edges)."""
     if NL.signed_area(poly) < 0:
@@ -408,6 +451,11 @@ def build_ground(lay, path=None):
     dec = NL.MB()
     rng = random.Random("nature:ground")
     VEG_RIDGES.clear()
+    core = [tuple(p[:2]) for p in lay["boundaries"][0]["polyline"]]
+    routes = [(tuple(a[:2]), tuple(b[:2])) for k in ("walk_route", "walk_route_2") for a, b in zip(lay[k][:-1], lay[k][1:])]
+    rims = 0
+    soft = [[tuple(p[:2]) for p in lot["outline"]] for lot in lay["lots"] if lot["use"] in SOFT]
+    soft = [(min(p[0] for p in o), min(p[1] for p in o), max(p[0] for p in o), max(p[1] for p in o), o) for o in soft]
     for lot in lay["lots"]:
         use = lot["use"]
         if use not in SOFT:
@@ -417,6 +465,7 @@ def build_ground(lay, path=None):
             mat = "IW_Nature_DirtGrass"
         flat_poly(mb, lot["outline"], Z_GROUND, mat)
         poly = [tuple(p) for p in lot["outline"]]
+        rims += rim(mb, poly, mat, random.Random("nature:rim:" + lot["id"]), core, routes, soft)
         if use == "vegetable_plot" and lot["id"] not in RESERVED:
             furrows(mb, random.Random("nature:furrows:" + lot["id"]), poly, lot["id"])
         elif use == "yard":            # U2: concrete pad in a corner + stepping stones (飛び石) through the yard
@@ -428,10 +477,12 @@ def build_ground(lay, path=None):
             gravel_band(dec, poly)
             stepping_stones(dec, r2, poly)
     _fix_winding(mb)
+    wlib.log("ground rims", rims, "tris")
     obs = [mb.to_object("Nature_Ground")]
     if dec.faces:
         obs.append(dec.to_object("Nature_Ground_decal"))
-    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), wlib.split_wide(obs))        # FR-91: 60 m cells
+    # FR-91: 60 m cells; graphics loop r1 (ST-2): lightmap UVs = the plan of the town
+    wlib.export_fbx(path or os.path.join(wlib.WORLD_DIR, "Nature_Ground.fbx"), ground_uv2.add(wlib.split_wide(obs)))
     return {"tris": mb.tris() + dec.tris(), "decal_tris": dec.tris()}
 
 

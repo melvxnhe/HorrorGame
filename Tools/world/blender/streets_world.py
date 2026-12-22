@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
 from streets_lib import MB, v2  # noqa: E402
 import wlib  # noqa: E402
+import ground_uv2  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import streets_fill  # noqa: E402,F401  U2: registers IW_Fence_AluBars / IW_Fence_Bamboo* / IW_Lot_PadConcrete in streets_lib.REG
 
@@ -1398,10 +1399,13 @@ def plan_gutters(W, groups):
 
 
 # -------------------------------------------------------------------------------------------- lots (W§4 I, W§3.6)
-SOFT_LOTS = ("garden", "empty_lot", "vegetable_plot")
+SOFT_LOTS = ("garden", "empty_lot", "vegetable_plot", "yard")      # yards: Nature_Ground lies 8 cm over them, their dirt was never seen
 
 
-def build_lots(W, m, soft=None):
+def build_lots(W, m, soft=None, mk=None):
+    """m: hard lots, soft: dirt lots, mk: bay lines (graphics loop r1: an object of its own, as Streets_Markings, so that paint and ground each
+    have a plan of their own in the lightmap)"""
+    mk = m if mk is None else mk
     LOT_MAT = {"coin_parking": "IW_Road_AsphaltLane", "car_park": "IW_Road_AsphaltLane", "plaza": "IW_Pave_PlazaStone",
                "empty_lot": "IW_Lot_Dirt", "vegetable_plot": "IW_Lot_Soil", "garden": "IW_Lot_Dirt",
                "building": "IW_Lot_Concrete", "railway_land": "IW_Lot_Dirt",
@@ -1413,6 +1417,13 @@ def build_lots(W, m, soft=None):
         o = lot["outline"]
         mat = LOT_MAT.get(lot["use"], "IW_Lot_Dirt")
         if mat == "IW_Lot_Dirt" and soft is not None:
+            if len(o) == 4 and (v2(o[1]) - v2(o[0])).length > 120.0:      # the railway land, 680 m: one piece per 40 m, so that each cell has its own
+                p0, p1, p2, p3 = (v2(p) for p in o)
+                k = int(math.ceil((p1 - p0).length / 40.0))
+                for i in range(k):
+                    a, b, c, d = p0.lerp(p1, i / k), p0.lerp(p1, (i + 1) / k), p3.lerp(p2, (i + 1) / k), p3.lerp(p2, i / k)
+                    soft.face([(p.x, p.y, z) for p in (a, b, c, d)], mat, None)
+                continue
             soft.face([(p[0], p[1], z) for p in o], mat, None)
             continue
         zz = z + (0.005 if lot["use"] in ("plaza", "building", "parking_pad") else 0.0)
@@ -1423,6 +1434,9 @@ def build_lots(W, m, soft=None):
             nn = Vector((-tt.y, tt.x))
             m.face([(p[0], p[1], zz) for p in o], mat, [((v2(p) - a0).dot(tt), (v2(p) - a0).dot(nn)) for p in o])
             continue
+        if lot["use"] == "plaza" and len(o) == 4:
+            plaza_floor(m, o, zz)
+            continue
         m.face([(p[0], p[1], zz) for p in o], mat, None)
         # bay lines (W§3.3 painted bays; coin parks with lock plates W§4 I)
         if lot["use"] in ("coin_parking", "car_park"):
@@ -1432,7 +1446,7 @@ def build_lots(W, m, soft=None):
                 for ri, (lines, d) in enumerate(rows):
                     for k, (q0, q1) in enumerate(lines):
                         L = (q1 - q0).length
-                        paint_rect(m, (q0 + q1) / 2, d, 0.12, L, zz + 0.008, "IW_Mark_White",
+                        paint_rect(mk, (q0 + q1) / 2, d, 0.12, L, zz + 0.008, "IW_Mark_White",
                                    "bay:%s:%d:%d" % (lot["id"], ri, k), worn=0.6)
                 continue
             # fallback (a lot with no stops, plates or cars): rows along the first outline edge, as before U2 round 2
@@ -1453,8 +1467,32 @@ def build_lots(W, m, soft=None):
                     s = min(max(s, 0.08), L - 0.08)
                     q0 = p0 + t * s + inward * 0.4
                     q1 = q0 + inward * 4.6
-                    paint_rect(m, (q0 + q1) / 2, inward, 0.12, 4.6, zz + 0.008, "IW_Mark_White",
+                    paint_rect(mk, (q0 + q1) / 2, inward, 0.12, 4.6, zz + 0.008, "IW_Mark_White",
                                "bay:%s:%d:%d" % (lot["id"], rows.index((p0, p1, pin)), k), worn=0.6)
+
+
+def plaza_floor(m, o, z):
+    """Graphics loop r1 (GR-11): setts laid along the long edge, a band of dark granite 0.4 m wide every 5.4 m across, and a slot drain down the
+    middle. All in one plane: nothing to stumble over, no layers."""
+    a, b, c, d = (v2(p) for p in o)
+    if (b - a).length < (d - a).length:
+        a, b, c, d = b, c, d, a
+    t, L = (b - a).normalized(), (b - a).length
+    n, W_ = (d - a).normalized(), (d - a).length
+    rows = [(0.0, W_ / 2 - 0.11, None), (W_ / 2 - 0.11, W_ / 2 - 0.012, "IW_Stone_DarkGrey"), (W_ / 2 - 0.012, W_ / 2 + 0.012, "IW_Pit_Dark"),
+            (W_ / 2 + 0.012, W_ / 2 + 0.11, "IW_Stone_DarkGrey"), (W_ / 2 + 0.11, W_, None)]
+    cuts, s = [], 1.2
+    last = 0.0
+    while s < L - 0.6:
+        cuts += [(last, s, "IW_Pave_PlazaStone"), (s, s + 0.4, "IW_Pave_PlazaBand")]
+        last = s + 0.4
+        s += 5.4
+    cuts.append((last, L, "IW_Pave_PlazaStone"))
+    for s0, s1, mat in cuts:
+        for r0, r1, own in rows:
+            q = [(s0, r0), (s1, r0), (s1, r1), (s0, r1)]
+            pts = [a + t * u + n * v for u, v in q]
+            m.face([(p.x, p.y, z) for p in pts], own or mat, [(u, v) for u, v in q])
 
 
 BAY_CAR_LEN = {"Prop_KeiCar": 3.4, "Prop_Minivan": 4.72}
@@ -2877,7 +2915,11 @@ def build(only=None):
                 if flipped:
                     wlib.log("chunk", name, "faces turned up:", flipped)
             objs.append(mb.to_object(names[k] if names else (name if k == 0 else "%s_%d" % (name, k))))
-        objs = wlib.split_wide(objs)                # FR-91: a mesh as wide as the town is cut into 60 m cells
+        # FR-91: a mesh as wide as the town is cut into 60 m cells; the lots whatever their triangle count: their lightmap scale goes by the cell's
+        # distance to the walk routes (IwWorldBuilder.LightmapScale.cs)
+        objs = [q for ob in objs for q in (wlib.split_cells(ob) if name == "Streets_Ground_Lots" else wlib.split_wide([ob]))]
+        if name in ground_uv2.FILES:
+            ground_uv2.add(objs)                    # graphics loop r1 (ST-2): lightmap UVs = the plan of the town
         res[name] = S.export(objs, os.path.join(wlib.WORLD_DIR, name + ".fbx"))
         wlib.log("chunk", name, res[name], "tris")
 
@@ -2904,9 +2946,9 @@ def build(only=None):
     for rid in backdrop:
         build_road(W, rid, mb_back, mk_back)
     emit("Streets_Markings", [mk])
-    lots, lots_soft = MB(), MB()
-    build_lots(W, lots, lots_soft)
-    emit("Streets_Ground_Lots", [lots, lots_soft])
+    lots, lots_soft, lots_mk = MB(), MB(), MB()
+    build_lots(W, lots, lots_soft, lots_mk)
+    emit("Streets_Ground_Lots", [lots, lots_soft, lots_mk], names=["Streets_Ground_Lots", "Streets_Ground_Lots_1", "Streets_Ground_Lots_markings"])
     walls, boards, walls_d = MB(), MB(), MB()
     for w in L["walls"]:
         build_wall(W, boards if w["kind"] == "board" else walls, w, walls_d)

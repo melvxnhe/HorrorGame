@@ -55,6 +55,8 @@ reg("IW_Pave_Concrete", W, tex("PaveConcrete"), tex("PaveConcrete", "Normal"), 0
 reg("IW_Pave_RedGrey", W, tex("PaveRedGrey"), tex("PaveRedGrey", "Normal"), 0.1, tile=2.0, pv=(0.6, 0.52, 0.47))
 reg("IW_Pave_RedBrown", W, tex("PaveRedBrown"), tex("PaveRedBrown", "Normal"), 0.1, tile=2.0, pv=(0.4, 0.23, 0.18))
 reg("IW_Pave_PlazaStone", W, tex("PlazaStone"), tex("PlazaStone", "Normal"), 0.15, tile=3.6, pv=(0.47, 0.47, 0.47))
+reg("IW_Pave_PlazaBand", (0.62, 0.62, 0.64), tex("PlazaStone"), tex("PlazaStone", "Normal"), 0.25, tile=3.6, pv=(0.3, 0.3, 0.31))      # graphics loop r1: dark granite bands
+reg("IW_Ground_Edges", W, "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_EdgeAtlas_Color.png", smooth=0.05, cutout=True, pv=(0.3, 0.27, 0.2), surface="Grass")  # drift over borders (streets_edges.py)
 reg("IW_Kerb_Concrete", W, tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=2.0, pv=(0.6, 0.6, 0.58))
 reg("IW_Gutter_Cover", W, tex("GutterCover"), None, 0.08, pv=(0.52, 0.52, 0.5))           # UV: u = s / 2 m, v = across / 0.4 m
 reg("IW_Gutter_Water", (0.05, 0.055, 0.05), None, None, 0.85)
