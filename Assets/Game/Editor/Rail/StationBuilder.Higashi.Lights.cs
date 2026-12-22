@@ -57,7 +57,7 @@ namespace Game.EditorTools
                 foreach (var r in HStairFoot) if (x > r.x0 - 0.5f && x < r.x1 + 0.5f) { st = r; inStair = true; }
                 if (!inStair)
                 {
-                    MakeLight(root, "Canopy_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                    MakeLight(root, "Canopy_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity * TubeAge(canopy), Cfg.CanopyLightRange, LightmapBakeType.Baked);
                     canopy++;
                     continue;
                 }
@@ -73,7 +73,7 @@ namespace Game.EditorTools
             mixed.Add(MakeLight(root, "Mixed_Island_StairBFoot", LightType.Point, V3(mixB, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
 
             // ---- 2F: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); machines, booth
-            var panels = HConcoursePanels(); int area = PanelLights(root, panels);
+            var panels = HConcoursePanels(); int area = PanelLights(root, panels, Cfg.HConcourseAreaIntensity);
             mixed.Add(GateSpot(root, "Mixed_Gate_Free", V3(HL.GateX1 + 1.8f, CeilY, HL.DepartureBoardFree.z), panels));
             mixed.Add(GateSpot(root, "Mixed_Gate_Paid", V3(HL.GateLineX - 1.8f, CeilY, HL.DepartureBoardPaid.z), panels));
             MachineSpot(root, "Machines", HL.TicketMachine0 + V3(HL.TicketMachinePitch * 0.5f, 0f, -0.75f)); MachineSpot(root, "FareAdjust", HL.FareAdjust + V3(-0.75f, 0f, 0f));
@@ -116,8 +116,8 @@ namespace Game.EditorTools
                 for (int i = 0; i < set.p.Length; i++)
                 {
                     var bake = i == 0 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
-                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, V3(set.p[i].x, RailLayout.PlazaY + 5.82f, set.p[i].y), Quaternion.LookRotation(Vector3.down, Vector3.forward),
-                                      cool, Cfg.PlazaLampIntensity, Cfg.PlazaLampRange, bake);
+                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, PoleLight(set.p[i], RailLayout.PlazaY + 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                                      cool, i == 0 ? Cfg.PlazaLampMixed : Cfg.PlazaLampBaked, Cfg.PlazaLampRange, bake);
                     l.spotAngle = Cfg.PlazaLampAngle;
                     if (i == 0) mixed.Add(l);
                     plaza++;

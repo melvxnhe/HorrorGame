@@ -51,19 +51,18 @@ namespace Game.EditorTools
             foreach (var p in panels)
             {
                 var r = Quaternion.LookRotation(Vector3.up, p.alongX ? Vector3.right : Vector3.forward);
-                LBox(mb, p.at, r, V3(0f, 0f, -0.02f), V3(PanelW + 0.05f, PanelL + 0.05f, 0.04f), "SteelWhite", FAll & ~FZN & ~FZP);
-                ArtQuad(mb, p.at, r, V3(0f, 0f, -0.032f), "led", p.on ? "ArtLit" : "ArtFlat", PanelW + 0.02f, PanelL + 0.02f);
+                ArtQuad(mb, p.at, r, V3(0f, 0f, -0.012f), "led", p.on ? "ArtLit" : "ArtFlat", PanelW + 0.02f, PanelL + 0.02f);
             }
         }
 
-        static int PanelLights(Transform root, List<Panel> panels)
+        static int PanelLights(Transform root, List<Panel> panels, float intensity)
         {
             int n = 0;
             foreach (var p in panels)
             {
                 if (!p.on) continue;
                 var l = MakeLight(root, "Area_" + F2(p.at.x) + "_" + F2(p.at.z), LightType.Rectangle, p.at + V3(0f, -0.05f, 0f), Quaternion.Euler(90f, p.alongX ? 90f : 0f, 0f),
-                                  Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, Cfg.ConcourseAreaIntensity, 0f, LightmapBakeType.Baked);
+                                  Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, intensity, 0f, LightmapBakeType.Baked);
                 l.areaSize = Cfg.ConcourseAreaSize; n++;
             }
             return n;
@@ -108,7 +107,7 @@ namespace Game.EditorTools
         static void Frame(MB mb, string name, Vector3 p, Quaternion r, float centreY, string id, bool lit = true, float glow = -1f)
         {
             var s = ArtSize(id); float d = lit ? 0.07f : 0.035f;
-            LBox(mb, p, r, V3(0f, centreY, -d * 0.5f), V3(s.x + 0.07f, s.y + 0.07f, d), "FrameSteel", FAll & ~FZP);
+            LBox(mb, p, r, V3(0f, centreY, -d * 0.5f), V3(s.x + 0.07f, s.y + 0.07f, d), "FrameSteel", FAll & ~FZP & ~FYN);
             ArtQuad(mb, p, r, V3(0f, centreY, -d - 0.002f), id, lit ? "ArtLit" : "ArtFlat");
             if (!lit) return;
             if (glow < 0f) glow = Cfg.PosterGlow;
@@ -133,7 +132,7 @@ namespace Game.EditorTools
         /// <summary>Round clock with two faces under a ceiling at ceilingY; the hands follow the game's clock (Game.StationClock).</summary>
         static void HangingClock(MB mb, string name, Vector3 c, float yaw, float ceilingY)
         {
-            var r = Yaw(yaw); const float R = 0.30f, T = 0.12f; const int sides = 24;
+            var r = Yaw(yaw); const float R = 0.30f, T = 0.12f; const int sides = 16;
             var poly = new List<Vector2>(); for (int i = 0; i < sides; i++) { float a = i * Mathf.PI * 2f / sides; poly.Add(new Vector2(Mathf.Cos(a) * R, Mathf.Sin(a) * R)); }
             mb.Prism(poly, c, r * Vector3.right, Vector3.up, r * Vector3.forward, -T * 0.5f, T * 0.5f, "BoardBox", false);
             mb.BoxMM(c + V3(-0.02f, R - 0.01f, -0.02f), V3(c.x + 0.02f, ceilingY, c.z + 0.02f), "Steel");
@@ -294,7 +293,7 @@ namespace Game.EditorTools
             var plat = new MB("Hi_Furniture_Platform"); var hall = new MB("Hi_Furniture_Hall");
             Quaternion fN = Yaw(180f), fS = Quaternion.identity, fE = Yaw(-90f); float mid = HIslandMid;
             // ---- island
-            VendingMachine(plat, fc, "Vending_Island_0", V3(36.2f, PTop, mid - 0.74f), fS, 1); VendingMachine(plat, fc, "Vending_Island_1", V3(36.2f, PTop, mid + 0.74f), fN, 0);
+            VendingMachine(plat, fc, "Vending_Island_0", V3(31.35f, PTop, mid - 0.74f), fS, 1); VendingMachine(plat, fc, "Vending_Island_1", V3(31.35f, PTop, mid + 0.74f), fN, 0);
             Bins(plat, fc, "Bins_Island", V3(46.5f, PTop, mid - 0.3f), fS, true);
             StandingCase(plat, fc, "Case_Island", V3(28.3f, PTop, mid), fS, "timetable", "timetable");
             HangingClock(plat, "Island", V3(34.9f, CanopyY - 0.80f, mid), 90f, CanopyY - 0.35f);

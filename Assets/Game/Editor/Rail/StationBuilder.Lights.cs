@@ -56,6 +56,12 @@ namespace Game.EditorTools
             return l;
         }
 
+        /// <summary>Tubes are not all of one age: pools of light along the platform instead of an even carpet (LI-9).</summary>
+        static float TubeAge(int i) { return new[] { 1.15f, 0.75f, 1.05f, 0.6f, 1.1f, 0.85f, 0.65f }[i % 7]; }
+
+        /// <summary>The lamp of a pole sits under the edge of its head, not on the pole's axis: inside the pole it lit nothing in the bake.</summary>
+        static Vector3 PoleLight(Vector2 pole, float y) { return V3(pole.x + (pole.x > 0f ? -0.24f : 0.24f), y, pole.y); }
+
         static void BuildLights()
         {
             var root = Node(s_station, StationNames.Lights).transform;
@@ -74,14 +80,14 @@ namespace Game.EditorTools
                     if (InStairZoneX(x, 0.5f)) continue;
                     if (Mathf.Abs(x - mixedStairX) < 0.5f) continue;
                     if (avoid.Any(a => Mathf.Abs(a - x) < 1.2f) && (p1 || RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f))) continue;
-                    MakeLight(root, "Canopy_" + pn + "_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                    MakeLight(root, "Canopy_" + pn + "_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity * TubeAge(canopy), Cfg.CanopyLightRange, LightmapBakeType.Baked);
                     canopy++;
                 }
                 mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             }
 
             // ---- concourse: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); ticket machines
-            var panels = ConcoursePanels(); int area = PanelLights(root, panels);
+            var panels = ConcoursePanels(); int area = PanelLights(root, panels, Cfg.ConcourseAreaIntensity);
             mixed.Add(GateSpot(root, "Mixed_Gate_Free", V3(RailLayout.GateLineX - 1.8f, CeilY, RailLayout.DepartureBoardFree.z), panels));
             mixed.Add(GateSpot(root, "Mixed_Gate_Paid", V3(RailLayout.GateX1 + 1.8f, CeilY, RailLayout.DepartureBoardPaid.z), panels));
             MachineSpot(root, "Machines", RailLayout.TicketMachine0 + V3(-0.75f, 0f, RailLayout.TicketMachinePitch)); MachineSpot(root, "FareAdjust", RailLayout.FareAdjust + V3(0.75f, 0f, 0f));
@@ -116,16 +122,16 @@ namespace Game.EditorTools
             for (int i = 0; i < poles.Length; i++)
             {
                 var bake = i < 2 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
-                var l = MakeLight(root, (i < 2 ? "Mixed_Plaza_" : "Plaza_") + i, LightType.Spot, V3(poles[i].x, 5.82f, poles[i].y), Quaternion.LookRotation(Vector3.down, Vector3.forward),
-                                  cool, Cfg.PlazaLampIntensity, Cfg.PlazaLampRange, bake);
+                var l = MakeLight(root, (i < 2 ? "Mixed_Plaza_" : "Plaza_") + i, LightType.Spot, PoleLight(poles[i], 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                                  cool, i < 2 ? Cfg.PlazaLampMixed : Cfg.PlazaLampBaked, Cfg.PlazaLampRange, bake);
                 l.spotAngle = Cfg.PlazaLampAngle;
                 if (i < 2) mixed.Add(l);
             }
             MakeLight(root, "Entrance", LightType.Point, V3(xc, RailLayout.PlazaY + 3.2f, EastStairBottomZ - 0.3f), Quaternion.identity,     // under the eave, below the name (FR 06-13)
-                      Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, Cfg.MixedIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                      Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.5f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             foreach (float bx in BusShelterX)
-                MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 0.9f, 4f, LightmapBakeType.Baked);
-            MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 1.7f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
+                MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 1.2f, 4f, LightmapBakeType.Baked);
+            MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
             foreach (float bx in new[] { BikeParkX.x + 4f, BikeParkX.y - 4f })

@@ -56,7 +56,7 @@ namespace Game.EditorTools
         {
             Batch(() =>
             {
-                bool ok = true;
+                bool ok = Arg("-railSeq") != null; if (!ok) Debug.LogError("FTF-BUILD no -railSeq=<steps>");
                 foreach (var step in (Arg("-railSeq") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var p = step.Split(':'); bool done;

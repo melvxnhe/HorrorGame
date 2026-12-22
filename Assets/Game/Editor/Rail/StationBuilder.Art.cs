@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Iwatsuki.EditorTools;
 using UnityEditor;
 using UnityEngine;
@@ -69,6 +70,15 @@ namespace Game.EditorTools
             // the paper of a lit frame is darker than its glow: lamp light on top of the emission burned the white out
             t["ArtLit"] = new MatSpec { color = new Color(0.45f, 0.45f, 0.45f), smooth = 0.6f, texAsset = page, emissive = true, emission = Color.white, glow = ArtTex("StationArt_Emission") };
             t["ArtFlat"] = new MatSpec { color = new Color(0.88f, 0.88f, 0.88f), smooth = 0.35f, texAsset = page };
+        }
+
+        /// <summary>Plain painted parts (no picture of their own) share the material ArtFlat: station_art.py puts a patch "sw_(key)" of every such
+        /// colour of the material tables into the atlas. One draw call for the frames, posts and boxes of a mesh instead of one per colour.</summary>
+        static void FlatColours(MB mb)
+        {
+            var flat = mb.Keys.Where(k => s_art.ContainsKey("sw_" + k)).ToArray();
+            if (flat.Length + (mb.Keys.Contains("ArtFlat") ? 1 : 0) < 2) return;                       // nothing to win
+            foreach (var k in flat) mb.Recolour(k, "ArtFlat", s_art["sw_" + k].uv.center);
         }
 
         static Vector2 ArtSize(string id) { return s_art[id].size; }

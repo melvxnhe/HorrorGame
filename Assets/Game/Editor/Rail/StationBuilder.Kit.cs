@@ -36,6 +36,14 @@ namespace Game.EditorTools
                 return t;
             }
 
+            /// <summary>Gives the faces of one material to another one, with a single point of its picture as their colour.</summary>
+            public void Recolour(string from, string to, Vector2 at)
+            {
+                List<int> t; if (!sub.TryGetValue(from, out t)) return;
+                foreach (int i in t) uv[i] = at;
+                sub.Remove(from); order.Remove(from); Tris(to).AddRange(t);
+            }
+
             static Vector2 Proj(Vector3 p, Vector3 nrm)
             {
                 if (Mathf.Abs(nrm.y) > 0.7f) return new Vector2(p.x, p.z);
@@ -195,6 +203,7 @@ namespace Game.EditorTools
         {
             if (mb == null || mb.Empty) return null;
             string nm = goName ?? mb.name;
+            if (lit != Lit.Dynamic) FlatColours(mb);
             var mesh = SaveMesh(mb.ToMesh("Station_" + mb.name, lit == Lit.Lightmap), "Station_" + mb.name);
             var go = new GameObject(nm);
             go.transform.SetParent(parent, false);
@@ -248,9 +257,20 @@ namespace Game.EditorTools
         {
             string path = MeshDir + "/" + name + ".asset";
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
+            if (old != null) { CopyMesh(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);
             return m;
+        }
+
+        /// <summary>Writes a mesh over an old asset (same GUID). Not EditorUtility.CopySerialized: the graphics card then keeps the old index buffer for the
+        /// rest of the Editor run, and the reflection probes and pictures of that run show parts in the material of others.</summary>
+        public static void CopyMesh(Mesh from, Mesh to)
+        {
+            to.Clear(false); to.name = from.name; to.indexFormat = from.indexFormat;
+            to.vertices = from.vertices; to.normals = from.normals; to.tangents = from.tangents; to.uv = from.uv; to.uv2 = from.uv2; to.colors32 = from.colors32;
+            to.subMeshCount = from.subMeshCount;
+            for (int i = 0; i < from.subMeshCount; i++) to.SetIndices(from.GetIndices(i), from.GetTopology(i), i, false);
+            to.bounds = from.bounds; to.UploadMeshData(false);
         }
 
         // ================================================================== plain helpers
@@ -375,7 +395,7 @@ namespace Game.EditorTools
             t["WallInner"] = S(0.90f, 0.89f, 0.86f, 0.45f).Art("T_HallWall_Color", 3.2f, "T_HallWall_Normal", floorY: RailLayout.ConcourseY);
             t["WallBand"] = S(0.10f, 0.10f, 0.11f, 0.2f);
             t["Skirting"] = S(0.42f, 0.42f, 0.43f, 0.3f);
-            t["FloorTile"] = S(0.72f, 0.72f, 0.70f, 0.90f).Art("T_HallFloor_Color", 2.4f, "T_HallFloor_Normal", "T_HallFloor_Gloss", 0.6f);
+            t["FloorTile"] = S(0.74f, 0.74f, 0.72f, 1.0f).Art("T_HallFloor_Color", 2.4f, "T_HallFloor_Normal", "T_HallFloor_Gloss", 0.6f);
             t["Ceiling"] = S(0.86f, 0.86f, 0.85f, 0.1f, 0f, "Ceiling", 1.2f);
             t["RoofTile"] = S(0.18f, 0.19f, 0.21f, 0.25f, 0.1f, "RoofTile", 2f);
             t["DeckUnder"] = S(0.62f, 0.62f, 0.60f, 0.1f, 0f, "Concrete", 4f);

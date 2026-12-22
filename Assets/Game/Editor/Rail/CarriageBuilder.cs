@@ -77,7 +77,7 @@ namespace Game.EditorTools
 
         /// <summary>A train of `cars` cars at RailLayout.CarCenterX(i, cars) under one root named `name`; cabs at both ends, pantographs on the
         /// 2nd and the 2nd-last car (4+ cars). Lamps: head lamps lit at the +x end, tail lamps at the -x end (the runtime flips them).</summary>
-        public static GameObject BuildTrain(Transform parent, string name, int cars, bool staticBake, List<string> log)
+        public static GameObject BuildTrain(Transform parent, string name, int cars, bool staticBake, List<string> log, bool night = false)
         {
             cars = Mathf.Max(1, cars);
             var root = new GameObject(name);
@@ -86,12 +86,22 @@ namespace Game.EditorTools
             {
                 int cab = (i == 0 ? CabNeg : 0) | (i == cars - 1 ? CabPos : 0);
                 bool panto = cars >= 4 && (i == 1 || i == cars - 2);
-                var car = BuildCarInternal(root.transform, CarNames.TrainCar(i), new CarOptions { cabEnds = cab, pantograph = panto, staticBake = staticBake }, log);
+                var car = BuildCarInternal(root.transform, CarNames.TrainCar(i), new CarOptions { cabEnds = cab, pantograph = panto, staticBake = staticBake, night = night }, log);
                 car.transform.localPosition = new Vector3(RailLayout.CarCenterX(i, cars), 0f, 0f);
             }
             SetLampsForDirection(root, +1);
             Log(log, "BuildTrain " + name + ": " + cars + " cars, " + CountRenderers(root) + " renderers, staticBake " + staticBake);
             return root;
+        }
+
+        /// <summary>The body of a train at the platform takes its light from the platform side: the probe under the car sees only the dark track.</summary>
+        public static void LightFrom(GameObject train, float side)
+        {
+            foreach (Transform car in train.transform)
+            {
+                var a = Child(car, "LightAnchor", new Vector3(0f, RailLayout.PlatformTopY + 1.6f, side * 2.05f)).transform;
+                foreach (var r in car.GetComponentsInChildren<MeshRenderer>(true)) if (Array.IndexOf(r.sharedMaterials, s_mats["Car_Body"]) >= 0) r.probeAnchor = a;
+            }
         }
 
         /// <summary>Head lamps on at the end the train moves towards (dir +1 = +x), tail lamps at the other end; works on a train root or a car.</summary>
@@ -246,7 +256,7 @@ namespace Game.EditorTools
             var car = new GameObject(name);
             car.transform.SetParent(parent, false);
             var meshes = CarMeshes(o, log);
-            Material interiorMat = o.staticBake ? (o.night ? s_mats["Car_Interior_Night"] : MatInteriorBaked) : MatInteriorLit;
+            Material interiorMat = o.staticBake ? (o.night ? s_mats["Car_Interior_Night"] : MatInteriorBaked) : o.night ? s_mats["Car_Interior_Lit_Night"] : MatInteriorLit;
 
             // Body (+ Glass child)
             var body = Child(car.transform, CarNames.Body);

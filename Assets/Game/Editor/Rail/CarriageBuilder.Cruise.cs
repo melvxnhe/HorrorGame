@@ -26,12 +26,13 @@ namespace Game.EditorTools
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
         // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
         // 0.5 = 22 %. At night x StationBuilder.Cfg.NightLight against the stronger gain, as in the stations
-        public const float AreaIntensity = 0.5f;
+        public static readonly Color CarLamp = new Color(0.92f, 1.0f, 0.93f);      // the slightly green white of a commuter car
+        public const float AreaIntensity = 0.75f;
         public static readonly Vector2 AreaSize = new Vector2(1.72f, 0.75f);  // CLAUDE.md: 1.2 x 0.75-1.72 m; one under each LED strip (IN-7), so the walls get theirs
         public const float AreaRowZ = 0.62f;
         public const int AreaCount = 8;                          // per row
         // what floor and seats throw back at the ceiling: the bake alone leaves it black between the strips
-        public const float BounceIntensity = 0.30f;
+        public const float BounceIntensity = 0.45f;
         public const float MixedRange = 4.6f;
         // DECISIONS R-17: the white, closed car with 8 baked panels read 69 (evening) / 77 (night, gain x2.0) mean luma at intensity 1;
         // the two Mixed lamps are turned down, the night one by the gain ratio 1.3 / 2.0 on top.
@@ -465,7 +466,7 @@ namespace Game.EditorTools
             {
                 // rectangle lights emit along their +z, size x along the car, y across (CLAUDE.md: white 0.2 Baked)
                 var l = Child(lr, name, at, Quaternion.LookRotation(dir, Vector3.forward)).AddComponent<Light>();
-                l.type = LightType.Rectangle; l.areaSize = size; l.color = IwWorldConfig.CoolLamp; l.intensity = intensity;
+                l.type = LightType.Rectangle; l.areaSize = size; l.color = CarLamp; l.intensity = intensity;
                 l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft; n++;
             };
             for (int i = 0; i < AreaCount; i++)

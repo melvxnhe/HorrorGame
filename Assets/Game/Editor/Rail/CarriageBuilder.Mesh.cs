@@ -214,7 +214,7 @@ namespace Game.EditorTools
                 return m;
             }
             existing.Clear();
-            EditorUtility.CopySerialized(m, existing);
+            StationBuilder.CopyMesh(m, existing);
             existing.name = name;
             UnityEngine.Object.DestroyImmediate(m);
             EditorUtility.SetDirty(existing);

@@ -471,7 +471,7 @@ namespace Game.EditorTools
                 float xe0 = Mathf.Min(xt, xt - dirX * 0.2f), xe1 = Mathf.Max(xt, xt - dirX * 0.2f);
                 mb.BoxMM(V3(xe0, PTop, HEscZ0), V3(xe1, SlabBottom, HEscZ1), "WallWhite", dirX < 0f ? FXP : FXN);
                 ColMM(sc, "Hi_Stair_Esc_Under", V3(xe0, PTop, HEscZ0), V3(xe1, SlabBottom, HEscZ1));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
                 Emit(eg, parent, Lit.Probe);
             }
 
@@ -493,7 +493,7 @@ namespace Game.EditorTools
                 float xe0 = Mathf.Min(xt, xt - dirX * 0.2f), xe1 = Mathf.Max(xt, xt - dirX * 0.2f);
                 mb.BoxMM(V3(xe0, PTop, z0), V3(xe1, SlabBottom, z1), "WallWhite", FAll & ~FYP & ~FYN);
                 ColMM(sc, "Hi_Stair_B_Under", V3(xe0, PTop, z0), V3(xe1, SlabBottom, z1));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             }
 
             // ---- the elevator shaft on the island (doors face -x, research "Proposed game layout")
@@ -560,7 +560,7 @@ namespace Game.EditorTools
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "Ceiling", FYN);
-            Emit(mb, parent);
+            Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             Emit(eg, parent, Lit.Probe);
         }
     }

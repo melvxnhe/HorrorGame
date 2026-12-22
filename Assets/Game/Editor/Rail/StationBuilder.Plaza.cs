@@ -225,7 +225,7 @@ namespace Game.EditorTools
             // the fitting under the roof: bright over the taxi queue, one short tube at the bus stops
             float cx = (x0 + x1) * 0.5f, lz = (z0 + z1) * 0.5f, half = curved ? 0.6f : 1.2f, ly = Y + h + (curved ? 0.17f : -0.01f);
             mb.BoxMM(V3(cx - half - 0.04f, ly - 0.03f, lz - 0.07f), V3(cx + half + 0.04f, ly + 0.03f, lz + 0.07f), "PoleGrey", FNoBottom);
-            mb.BoxMM(V3(cx - half, ly - 0.055f, lz - 0.05f), V3(cx + half, ly - 0.03f, lz + 0.05f), curved ? "LampWeak" : "Lamp", FAll & ~FYP);
+            mb.BoxMM(V3(cx - half, ly - 0.055f, lz - 0.05f), V3(cx + half, ly - 0.03f, lz + 0.05f), curved ? "LampWeak" : "LampHead", FAll & ~FYP);
             mb.BoxMM(V3(x0 + 0.6f, Y + 0.42f, z1 - 0.55f), V3(x1 - 0.6f, Y + 0.46f, z1 - 0.15f), "Stainless");
             foreach (float x in new[] { x0 + 0.8f, x1 - 0.8f }) mb.BoxMM(V3(x - 0.03f, Y, z1 - 0.5f), V3(x + 0.03f, Y + 0.42f, z1 - 0.2f), "Stainless");
             ColMM(pc, name + "_Back", V3(x0, Y, z1 - 0.15f), V3(x1, Y + 2.2f, z1 - 0.05f));

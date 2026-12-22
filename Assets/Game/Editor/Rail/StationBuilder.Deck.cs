@@ -41,7 +41,7 @@ namespace Game.EditorTools
                 BoxAP(mb, alongX, sa, sb, p0, p1, sy0, sy1, mat, FAll & ~roomBit);
                 if (room == 0) return;
                 BoxAP(mb, alongX, sa, sb, p0, p1, sy0, sy1, "WallInner", roomBit);
-                if (sy0 < DeckY + 0.01f && sy1 > DeckY + 0.12f) BoxAP(mb, alongX, sa, sb, Mathf.Min(rp, rp + room * 0.015f), Mathf.Max(rp, rp + room * 0.015f), DeckY, DeckY + 0.12f, "Skirting", roomBit | FYP);
+                if (sy0 < DeckY + 0.01f && sy1 > DeckY + 0.12f) BoxAP(mb, alongX, sa, sb, Mathf.Min(rp, rp + room * 0.015f), Mathf.Max(rp, rp + room * 0.015f), DeckY, DeckY + 0.12f, "Skirting", roomBit);
             };
             var cuts = new List<float> { a0, a1 };
             foreach (var o in ops) { cuts.Add(Mathf.Clamp(o.a0, a0, a1)); cuts.Add(Mathf.Clamp(o.a1, a0, a1)); }
@@ -92,10 +92,11 @@ namespace Game.EditorTools
         static void WindowFrame(MB mb, bool alongX, float a0, float a1, float y0, float y1, float pane, float room)
         {
             const float w = 0.045f; float q0 = pane - 0.03f, q1 = pane + 0.03f; int n = Mathf.Max(1, Mathf.RoundToInt((a1 - a0) / 1.5f));
-            int across = alongX ? FZN | FZP : FXN | FXP;
-            for (int i = 0; i <= n; i++) { float a = Mathf.Clamp(Mathf.Lerp(a0, a1, i / (float)n), a0 + w * 0.5f, a1 - w * 0.5f); BoxAP(mb, alongX, a - w * 0.5f, a + w * 0.5f, q0, q1, y0, y1, "WinFrame", FAll & ~FYN & ~FYP); }
-            BoxAP(mb, alongX, a0, a1, q0, q1, y0, y0 + w, "WinFrame", across | FYP); BoxAP(mb, alongX, a0, a1, q0, q1, y1 - w, y1, "WinFrame", across | FYN);
-            if (y0 > DeckY + 0.3f) BoxAP(mb, alongX, a0, a1, Mathf.Min(pane, room + Mathf.Sign(room - pane) * 0.05f), Mathf.Max(pane, room + Mathf.Sign(room - pane) * 0.05f), y0 - 0.03f, y0 + 0.002f, "WinFrame");
+            bool plus = room > pane;                       // only the faces that the hall sees
+            int front = alongX ? (plus ? FZP : FZN) : (plus ? FXP : FXN), left = alongX ? FXN : FZN, right = alongX ? FXP : FZP;
+            for (int i = 0; i <= n; i++) { float a = Mathf.Clamp(Mathf.Lerp(a0, a1, i / (float)n), a0 + w * 0.5f, a1 - w * 0.5f); BoxAP(mb, alongX, a - w * 0.5f, a + w * 0.5f, q0, q1, y0, y1, "WinFrame", front | (i > 0 ? left : 0) | (i < n ? right : 0)); }
+            BoxAP(mb, alongX, a0, a1, q0, q1, y0, y0 + w, "WinFrame", front | FYP); BoxAP(mb, alongX, a0, a1, q0, q1, y1 - w, y1, "WinFrame", front | FYN);
+            if (y0 > DeckY + 0.3f) BoxAP(mb, alongX, a0, a1, Mathf.Min(pane, room + Mathf.Sign(room - pane) * 0.05f), Mathf.Max(pane, room + Mathf.Sign(room - pane) * 0.05f), y0 - 0.03f, y0 + 0.002f, "WinFrame", front | FYP);
         }
 
         /// <summary>Window openings every `pitch` m between a0 and a1 (window `w` wide, sill / head heights), skipping the given ranges.</summary>
@@ -628,7 +629,7 @@ namespace Game.EditorTools
                 mb.Box(rc, V3(w + 2f * wt + 0.3f, 0.25f, rl), rr, "Ceiling", FYN);
                 mb.BoxMM(V3(x0 - 0.2f, PTop, sz.x), V3(x0, SlabBottom, sz.y), "WallWhite", FXN);
                 ColMM(sc, nm + "_Under", V3(x0 - 0.2f, PTop, sz.x), V3(x0 + 0.3f, SlabBottom, sz.y));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             }
 
             // ---- East exit stairs: from the passage's south end (EastStairTopZ) down -z to the plaza; escalator beside them
@@ -656,7 +657,7 @@ namespace Game.EditorTools
                     mb.Beam(ga + Vector3.up * 0.95f, gb + Vector3.up * 0.95f, 0.08f, 0.05f, "HandrailBlack");
                 }
                 ColMM(sc, "Escalator_Block", V3(sx.y, RailLayout.PlazaY, zb), V3(PX1 + Cfg.WallT, CeilY, zt));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
                 Emit(eg, parent, Lit.Probe);
             }
             // ---- West exit stairs: from the passage's north end (WestStairTopZ) down +z to street level (WestExitEdge)
@@ -671,7 +672,7 @@ namespace Game.EditorTools
                 ColMM(sc, "West_Bound_N", V3(sx.x - 1.0f, ly, zb + 2.6f), V3(sx.y + 1.0f, ly + 3f, zb + 3.0f));
                 ColMM(sc, "West_Bound_W", V3(sx.x - 1.0f, ly, zb), V3(sx.x - 0.6f, ly + 3f, zb + 3.0f));
                 ColMM(sc, "West_Bound_E", V3(sx.y + 0.6f, ly, zb), V3(sx.y + 1.0f, ly + 3f, zb + 3.0f));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             }
             Log("stairs: platform stairs x " + F2(RailLayout.StairTopX) + ".." + F2(StairBottomX) + " (P1 z " + F2(RailLayout.StairP1Z.x) + ".." + F2(RailLayout.StairP1Z.y) +
                 ", island z " + F2(RailLayout.StairIslandZ.x) + ".." + F2(RailLayout.StairIslandZ.y) + "), East exit z " + F2(RailLayout.EastStairTopZ) + ".." + F2(EastStairBottomZ) +
