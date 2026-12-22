@@ -17,7 +17,8 @@ namespace Game.EditorTools
         /// <summary>A Baked rectangle light in front of a lit picture (centre lc in the piece's frame), tilted down by `tilt` degrees.</summary>
         static void AddGlow(string name, Vector3 p, Quaternion r, Vector3 lc, float w, float h, float strength, float tilt = 14f)
         {
-            s_glows.Add(new Glow { name = "Glow_" + name, at = p + r * lc, rot = r * Quaternion.Euler(tilt, 180f, 0f), size = new Vector2(w, h), strength = strength, color = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp });
+            string own = "Glow_" + name; for (int i = 2; s_glows.Exists(g => g.name == own); i++) own = "Glow_" + name + "_" + i;      // both plazas have a machine 0: RailTests compares the lamps by name
+            s_glows.Add(new Glow { name = own, at = p + r * lc, rot = r * Quaternion.Euler(tilt, 180f, 0f), size = new Vector2(w, h), strength = strength, color = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp });
         }
 
         static int GlowLights(Transform root)

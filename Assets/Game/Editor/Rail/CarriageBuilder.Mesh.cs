@@ -569,9 +569,9 @@ namespace Game.EditorTools
                     k.Box(new Vector3(s0, RackY, Mathf.Min(zr, s * (InW - 0.01f))), new Vector3(s1, RackY + 0.02f, Mathf.Max(zr, s * (InW - 0.01f))), UV(Cell.LuggageRack), 63 & ~8);
                     int slats = Mathf.Max(1, Mathf.RoundToInt((s1 - s0) / 0.9f)); float sw = (s1 - s0) / slats;
                     for (int n = 0; n < slats; n++) Strip(k, s0 + n * sw, s0 + (n + 1) * sw, new Vector3(0, RackY, zr), new Vector3(0, RackY, s * (InW - 0.01f)), "grille", 0f, 1f, Vector3.down);
-                    k.Cyl(new Vector3(s0, RackY + 0.02f, zr), new Vector3(s1, RackY + 0.02f, zr), 0.01f, 6, UV(Cell.SteelRail));
+                    k.Cyl(new Vector3(s0, RackY + 0.02f, zr), new Vector3(s1, RackY + 0.02f, zr), 0.01f, 4, UV(Cell.SteelRail));
                     foreach (float xe in new[] { s0 + 0.05f, s1 - 0.05f })
-                        k.Box(new Vector3(xe - 0.01f, RackY - 0.12f, Mathf.Min(zr, zw)), new Vector3(xe + 0.01f, RackY, Mathf.Max(zr, zw)), UV(Cell.SteelRail));
+                        k.Box(new Vector3(xe - 0.01f, RackY - 0.12f, Mathf.Min(zr, zw)), new Vector3(xe + 0.01f, RackY, Mathf.Max(zr, zw)), UV(Cell.SteelRail), 63 & ~4 & ~(s > 0 ? 16 : 32));     // top under the rack, back at the wall
                     // middle pole of a 7-seat run (between seats 3 and 4), stainless
                     if (b.seats >= 7)
                     {

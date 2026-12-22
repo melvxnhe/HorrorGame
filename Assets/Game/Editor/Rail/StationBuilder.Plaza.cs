@@ -337,12 +337,13 @@ namespace Game.EditorTools
                     }
                     buildings++;
                     // lit windows on the face towards the station (some houses only)
-                    if (wr < 0.6f)
+                    bool close = dist < 110f;                                       // more light in the houses that are seen as houses; the far ones are dots
+                    if (wr < (close ? 0.6f : 0.35f))
                     {
                         Vector3 n; float fc;
                         if (Mathf.Abs(px) > Mathf.Abs(pz)) { n = px > 0 ? Vector3.left : Vector3.right; fc = px > 0 ? px - w * 0.5f : px + w * 0.5f; }
                         else { n = pz > 0 ? Vector3.back : Vector3.forward; fc = pz > 0 ? pz - d * 0.5f : pz + d * 0.5f; }
-                        var taken = new HashSet<Vector2>(); int count = 2 + (int)(wn * 7f);
+                        var taken = new HashSet<Vector2>(); int count = close ? 2 + (int)(wn * 7f) : 1 + (int)(wn * 5f);
                         var wr2 = new Rng((uint)(buildings * 7919 + 13));
                         float span = Mathf.Abs(n.x) > 0.5f ? d : w;
                         for (int i = 0; i < count; i++)
