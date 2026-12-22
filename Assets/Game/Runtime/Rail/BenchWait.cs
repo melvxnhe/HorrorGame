@@ -192,7 +192,7 @@ namespace Game
             }
             busy = true;
             var r = GameRoot.I;
-            if (r != null) r.SetMode(GameMode.Scripted);                           // no phone, no save and no pause menu inside the skip
+            if (r != null) { r.SetMode(GameMode.Scripted); r.Blackout = true; }    // no phone, no save and no pause menu inside the skip; messages wait for the picture
             for (float t = 0f; t < fadeOut; ) { if (RailTravel.InPlay) t += Time.unscaledDeltaTime; holdAlpha = Mathf.Clamp01(t / fadeOut); yield return null; }
             holdAlpha = 1f;
             float minutes = Mathf.Max(0f, (float)((target - RailStation.Now) / 60.0));

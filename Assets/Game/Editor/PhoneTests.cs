@@ -821,6 +821,7 @@ namespace Game.EditorTools
                 GameState.SkipMinutes(60f);
                 Check("messenger: GameState.SkipMinutes moves the waiting messages", pc.Save.pending.Count == 1 && pc.Save.pending[0].delaySeconds <= MessengerModel.SkipFirst + 0.01f, pc.Save.pending.Count == 1 ? pc.Save.pending[0].delaySeconds + " s" : "-");
                 pc.Save.pending.Clear();
+                CheckMessagesWait(pc, game);                                                // ---- J-C1
 
                 // ---- feed: posted time, both ends
                 feed.Show();
@@ -881,6 +882,33 @@ namespace Game.EditorTools
             Check("labels: upright, whole and apart in every direction and zoom", shown > 60 && tilted == 0 && over == 0 && cut == 0, shown + " shown, " + tilted + " tilted, " + over + " overlaps, " + cut + " cut");
             Check("labels: the destination near the player has its label", destShown, "cafe");
             map.SetDestination(null);
+        }
+
+        // ---- fix round 2
+        /// <summary>J-C1: no message falls due while the picture is black for a trip. The scene that fades out runs on while the next one
+        /// loads from the save made before, so a message it delivered came again there.</summary>
+        static void CheckMessagesWait(PhoneController pc, GameRoot game)
+        {
+            Func<bool> comes = () =>
+            {
+                pc.Save.pending.Clear(); pc.Save.pending.Add(new PendingMessage { threadId = "z", messageId = "z1", delaySeconds = 0.1f });
+                Invoke(pc, "TickMessages", game, 0.2f);
+                return pc.Save.pending.Count == 0;
+            };
+            var loading = typeof(GameSession).GetProperty("IsLoading").GetSetMethod(true);
+            var mode = game.Mode; bool ride0 = game.CarTransition;
+            try
+            {
+                game.SetMode(GameMode.Playing); bool play = comes();
+                game.SetMode(GameMode.Scripted); bool scripted = comes();
+                loading.Invoke(null, new object[] { true }); bool load = comes(); loading.Invoke(null, new object[] { false });
+                game.CarTransition = true; bool fade = comes(); game.CarTransition = false;
+                game.Blackout = true; bool card = comes();
+                game.SetMode(GameMode.Playing); bool after = comes();
+                Check("messenger: a message waits while a scene loads, a ride's fade runs or the bench / train card is black, and comes with the picture (J-C1)",
+                      play && scripted && !load && !fade && !card && after, "playing " + play + ", scripted " + scripted + ", loading " + load + ", fade " + fade + ", card " + card + ", after " + after);
+            }
+            finally { loading.Invoke(null, new object[] { false }); game.CarTransition = ride0; game.SetMode(mode); pc.Save.pending.Clear(); }
         }
 
         // ---- FR X

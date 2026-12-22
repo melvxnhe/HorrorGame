@@ -300,7 +300,7 @@ namespace Game
             }
             var name = RailNames.Get(at);
             while (!RailTravel.InPlay) yield return null;                    // the pause menu opened in this very frame
-            if (hookedRoot != null) hookedRoot.SetMode(GameMode.Scripted);   // the card: no walking, no phone, no pause menu for these seconds
+            if (hookedRoot != null) { hookedRoot.SetMode(GameMode.Scripted); hookedRoot.Blackout = true; }   // the card: no walking, no phone, no message, no pause menu for these seconds
             float roll0 = roll != null ? roll.volume : 0f, motor0 = motor != null ? motor.volume : 0f;       // he gets off: the train is not heard behind the card
             for (float t = 0f; t < 0.8f; )
             {

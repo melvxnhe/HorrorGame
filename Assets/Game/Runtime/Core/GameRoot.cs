@@ -80,6 +80,13 @@ namespace Game
         /// <summary>The world stands still on a card (death card, review C1-A #13): the clock and the message timers do not tick.
         /// Cleared by every mode change.</summary>
         public bool Frozen { get; set; }
+        /// <summary>The picture is black for a trip without a get-in / get-out fade: the wait on a bench, the card after a train ride. Set after
+        /// the change to Scripted; cleared by every mode change.</summary>
+        public bool Blackout { get; set; }
+        /// <summary>The picture is, or is going, black for a trip: a scene change, the fade of a taxi, bus or car, the bench, the card. The
+        /// phone's messages wait for the picture (J-C1): the scene that fades out still runs while the next one loads from the save made
+        /// before, so what it delivered would come a second time.</summary>
+        public bool TripBlack { get { return Blackout || CarTransition || GameSession.IsLoading; } }
         /// <summary>Cursor visible and free (menus, phone in use, inspect, modal UI, the dev console).</summary>
         public bool WantsCursor { get { return mode == GameMode.Menu || mode == GameMode.Paused || phone == PhoneState.Use || inspecting || pocketsOpen || uiModal || DevConsoleOpen; } }
 
@@ -143,7 +150,7 @@ namespace Game
         public void SetMode(GameMode next)
         {
             if (next == mode) return;
-            var prev = mode; mode = next; Frozen = false;
+            var prev = mode; mode = next; Frozen = false; Blackout = false;
             if (I == this) { Iwatsuki.IwTownClock.Hold(HoldsTownClock(next)); Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(next); Iwatsuki.IwTrafficSystem.Suppressed = BeatsQuiet(next); }
             if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }

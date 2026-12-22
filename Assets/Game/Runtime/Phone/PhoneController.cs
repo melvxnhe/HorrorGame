@@ -265,7 +265,7 @@ namespace Game
             float udt = Time.unscaledDeltaTime;
             bool paused = root != null && root.Mode == GameMode.Paused;
             if (paused != wasPaused) { wasPaused = paused; foreach (var a in apps) if (a != null && a.Visible) a.OnPause(paused); }
-            if (root != null && !root.Frozen && (root.Mode == GameMode.Playing || root.Mode == GameMode.Scripted)) { TrackWalking(Time.deltaTime); Messages.Tick(Time.deltaTime); }   // not on the death card (C1-A #13)
+            if (root != null) TickMessages(root, Time.deltaTime);
             if (root != null && root.Mode == GameMode.Playing) HandleInput(root);
             var st = State;
             if (st != lastState) StateChanged(st);
@@ -277,6 +277,15 @@ namespace Game
             }
             PadNavigation(st, paused, udt);
             RefreshDock();
+        }
+
+        /// <summary>The messages' timers run while playing and in scripted scenes; not on the death card (C1-A #13) and not while the picture is
+        /// black for a trip (GameRoot.TripBlack, J-C1).</summary>
+        void TickMessages(GameRoot root, float dt)
+        {
+            if (root.Frozen || (root.Mode != GameMode.Playing && root.Mode != GameMode.Scripted)) return;
+            TrackWalking(dt);
+            if (!root.TripBlack) Messages.Tick(dt);
         }
 
         void StateChanged(PhoneState st)
