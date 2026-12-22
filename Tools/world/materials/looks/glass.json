@@ -55,8 +55,7 @@
   },
   {
    "match": [
-    "IW_Bldg_ShopGlass",
-    "IW_Bldg_ShopGlassLit_Night"
+    "IW_Bldg_ShopGlass"
    ],
    "set": {
     "shader": "Iwatsuki/Window",
@@ -73,38 +72,6 @@
      "_Tilt": 0.5
     },
     "smoothness": 0.94
-   }
-  },
-  {
-   "match": [
-    "IW_Bldg_ShopGlassLit"
-   ],
-   "set": {
-    "shader": "Iwatsuki/Window",
-    "props": {
-     "_MirrorFront": 0.07,
-     "_MirrorEdge": 0.85,
-     "_MirrorPower": 3,
-     "_Panes": [
-      2,
-      2,
-      2,
-      2
-     ],
-     "_Tilt": 0.4,
-     "_Shop": 1,
-     "_ShopPic": [
-      0.04,
-      0.42,
-      0.04,
-      0.9
-     ],
-     "_RoomGain": 0.9
-    },
-    "smoothness": 0.94,
-    "keywords": [
-     "IW_SHOP"
-    ]
    }
   },
   {

@@ -7,7 +7,7 @@
 //     them to know which slot is which: deviation from the brief's "None", same result - no generated material is ever used.)
 //     Exception: IW_AxisProbe.fbx is Read/Write ON, so the builder can read its tip vertex.
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
-//     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048); *_Normal.* as Normal map (linear), everything else sRGB.
+//     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048) or it is one of SmallTextures; *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
 //     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
@@ -24,6 +24,20 @@ namespace Iwatsuki.EditorTools
         /// <summary>World chunks whose second UV layer comes from Blender. Keep in step with ground_uv2.FILES.</summary>
         static readonly string[] PlanLightmapUv = { "Streets_Roads_R122", "Streets_Roads_Pref2", "Streets_Roads_Lanes", "Streets_Markings", "Streets_Ground_Lots", "Streets_GroundBase",
                                                     "Streets_Backdrop", "Streets_Edges", "Nature_Ground" };
+        /// <summary>Textures (by folder) that are about twice as fine as the screen can show, or finer, at the nearest place anyone sees them from (FR-254: 1080p, FOV 60,
+        /// 935 / distance pixels per metre, along the coarser axis of the picture): imported at half size, the same picture in a quarter of the memory.
+        /// The .meta files hold the same sizes, so a pull re-imports just these.</summary>
+        static readonly System.Collections.Generic.Dictionary<int, string[]> SmallTextures = new System.Collections.Generic.Dictionary<int, string[]>
+        {
+            { 1024, new[] { "Nature_LeafAtlas", "Nature_StreetLeafAtlas" } },
+            { 512, new[] { "Bldg_RoofSlate", "Bldg_RoofTile", "Cafe_Mosaic", "Streets_ChainLink", "Streets_Fill_ABoard", "Streets_Fill_Clock",
+                          "Streets_Fill_Smoking", "Streets_Fill_Warn", "Streets_GutterLid", "Streets_Manhole", "Streets_PedSig_Green",
+                          "Streets_PedSig_Red", "Streets_Roadworks_Lamp", "Streets_Sign_Address2", "Streets_Sign_Address3",
+                          "Streets_Sign_Address6", "Streets_Sign_Store", "Transit_TaxiCabinCard", "Transit_TaxiDashSign", "Transit_TaxiDigits",
+                          "Transit_TaxiLace", "Transit_TaxiSticker" } },
+            { 256, new[] { "Bldg_Grille" } },
+        };
+
         static bool Ours(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.ArtDir + "/", StringComparison.Ordinal); }
 
         public override uint GetVersion() { return (uint)Version; }
@@ -104,6 +118,8 @@ namespace Iwatsuki.EditorTools
             ti.streamingMipmaps = false;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.maxTextureSize = PngOrJpgSize(assetPath) >= 2048 ? 2048 : 1024;               // WORLD.md: 1024, 2048 only for large surfaces
+            string folder = Path.GetFileName(Path.GetDirectoryName(assetPath));
+            foreach (var kv in SmallTextures) if (Array.IndexOf(kv.Value, folder) >= 0) ti.maxTextureSize = kv.Key;
             if (assetPath.Replace('\\', '/').Contains("/Textures/Town/Town_"))
             {
                 // the painted maps of the town (graphics loop r1, FR-180): four unrelated channels = BC7, not DXT5; one map covers 512 x 256 m

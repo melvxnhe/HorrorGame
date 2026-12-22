@@ -9,6 +9,7 @@ texture covers). Emission above about 0.5 blooms (WORLD.md). Night handling (IwN
   - switch fixtures (bar strip, kitchen and staff panels) are lit in every scene; LightSwitch turns them off at run time.
 Look Lab ambientCG textures (CC0, credited) are referenced by path: PaintedPlaster017, Metal009.
 """
+import math
 import cafe_common as C
 
 TX = "Assets/Iwatsuki/Art/Textures"
@@ -37,7 +38,8 @@ K5000 = (1.0, 0.96, 0.92)
 
 # The guest room as a box in the world, for the mirrored room in the shader IW/Interior (cafe_common frame: x 0.2-11.8, y 0.12-10.54, z 0-3.3).
 _CX, _CZ = C.to_world(6.0, 5.33)
-ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "_RoomHalf": [5.8, 1.65, 5.21], "_RoomYaw": C.FACING}
+ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "_RoomHalf": [5.8, 1.65, 5.21],
+        "_RoomAxis": [round(math.cos(math.radians(C.FACING)), 6), round(math.sin(math.radians(C.FACING)), 6)]}
 
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
@@ -61,6 +63,7 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
         d["props"] = {"_BakedSpec": spec, "_Mirror": mirror, "_MirrorFullAt": full, **ROOM}
         if sheen:
             d["props"]["_Sheen"] = sheen; d["props"]["_SheenColor"] = list(sheen_col or (1, 1, 1))
+            d["keywords"] = ["_SHEEN"]
     MATERIALS[name] = d
     if night_off:      # dark state for the night scene, swapped in by IwNightEmissives (chunks) / GameAssembler.Cafe (kit)
         dn = dict(d); dn["emission"] = [round(c, 4) for c in night_em] if night_em else None; dn["emissionTex"] = None

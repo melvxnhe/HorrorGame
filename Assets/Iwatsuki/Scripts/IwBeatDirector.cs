@@ -37,6 +37,7 @@ namespace Iwatsuki
         public bool placeholder;
         [Tooltip("The building's facing (degrees, 0 = north): the TV quad looks out of the window that way.")] public float facing;
         public float[] emitter = new float[3];
+        [Tooltip("Visual \"tv_flicker\": where its light is seen: centre x, y, z, width, height (m).")] public float[] screen = new float[0];
         public BeatZone zone = new BeatZone();
         public string[] window = new string[0];
         public string[] scenes = new string[0];

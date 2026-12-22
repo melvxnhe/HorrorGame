@@ -48,6 +48,7 @@
    "maxSeconds": 30,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "a family at dinner behind an open window"
   },
   {
@@ -87,6 +88,13 @@
    "maxSeconds": 40,
    "flag": "",
    "visual": "tv_flicker",
+   "screen": [
+    -21.635,
+    4.61,
+    -2.185,
+    0.95,
+    0.85
+   ],
    "note": "TV talk show, no real programme"
   },
   {
@@ -126,6 +134,13 @@
    "maxSeconds": 40,
    "flag": "",
    "visual": "tv_flicker",
+   "screen": [
+    -27.892,
+    1.996,
+    36.464,
+    0.8,
+    0.44
+   ],
    "note": "brass band on TV, no real programme"
   },
   {
@@ -166,6 +181,7 @@
    "maxSeconds": 0,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "dog behind a gate barks at the passer-by"
   },
   {
@@ -206,6 +222,7 @@
    "maxSeconds": 0,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "風鈴 under an eave"
   },
   {
@@ -246,6 +263,7 @@
    "maxSeconds": 0,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "scooter started in a driveway"
   },
   {
@@ -294,6 +312,7 @@
    "maxSeconds": 0,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "a passing cyclist rings (emitter at the street, not a window)"
   },
   {
@@ -333,6 +352,7 @@
    "maxSeconds": 30,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "voices through a wall, unintelligible"
   },
   {
@@ -372,6 +392,7 @@
    "maxSeconds": 30,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "washing up after dinner"
   },
   {
@@ -411,6 +432,7 @@
    "maxSeconds": 0,
    "flag": "",
    "visual": "",
+   "screen": [],
    "note": "a garage / shop shutter rolled down for the night"
   }
  ]

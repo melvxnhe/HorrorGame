@@ -414,7 +414,8 @@ namespace Iwatsuki.EditorTools
             }
             else if (src != null)
             {
-                m.CopyPropertiesFromMaterial(src); m.shader = src.shader; m.shaderKeywords = src.shaderKeywords; m.enableInstancing = true;
+                // shader first: a change of shader resets the render queue and drops the RenderType tag, so the copy has to come after it (FR-250)
+                m.shader = src.shader; m.CopyPropertiesFromMaterial(src); m.shaderKeywords = src.shaderKeywords; m.enableInstancing = true;
                 EditorUtility.SetDirty(m);
             }
             return m;
@@ -437,7 +438,7 @@ namespace Iwatsuki.EditorTools
             var src = TlMat(clean);
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
-            else { m.CopyPropertiesFromMaterial(src); m.shader = src.shader; }
+            else { m.shader = src.shader; m.CopyPropertiesFromMaterial(src); }        // shader first (TlMat)
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission);
             var tex = src.GetTexture("_MainTex");

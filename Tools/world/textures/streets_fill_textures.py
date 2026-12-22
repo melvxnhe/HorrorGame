@@ -3,7 +3,7 @@
 Writes Assets/Iwatsuki/Art/Textures/Streets_Fill_<Name>/Streets_Fill_<Name>_Color.png (+ _Emission) at 1024 x 1024 through the helpers
 of streets_textures.py (same fonts, noise and save rules). Own work: numpy noise + Pillow drawing, fixed seeds, deterministic.
 Japanese text: Noto Sans / Serif CJK JP (SIL OFL 1.1). Text is generic only (W§5a): 消火栓, 消火器, 駐車禁止, 公衆電話, 喫煙所,
-バス停 / 本町二丁目 (district + chome, allowed), 時刻表, 営業中, 氷, 冷やし中華, 大売出し, 売地, 管理地, 危険 / 高電圧.
+バス停 / 本町二丁目 (district + chome, allowed), 時刻表, 営業中, 氷, 冷やし中華, 大売出し, 雛人形, 水ようかん, 入居者募集, 健康診断, 売地, 管理地, 危険 / 高電圧.
 No operator, maker, shop or phone number.
 
 Run:  /home/user/bpyvenv/bin/python Tools/world/textures/streets_fill_textures.py   (about 10 s; also run by streets_fill.py --tex)
@@ -170,6 +170,11 @@ def nobori():
         ("Nobori_1", (246, 246, 242), "氷", (205, 30, 32), (40, 90, 175)),
         ("Nobori_2", (250, 215, 50), "冷やし中華", (200, 35, 30), (40, 90, 175)),
         ("Nobori_3", (205, 30, 32), "大売出し", (255, 236, 80), (255, 255, 255)),
+        # FIX4: banners that belong to the shop behind them (build_layout.BANNERS): dolls, summer sweets, flats to let, a clinic
+        ("Nobori_4", (112, 28, 74), "雛人形", (250, 240, 214), (222, 184, 96)),
+        ("Nobori_5", (226, 240, 236), "水ようかん", (28, 92, 104), (96, 164, 160)),
+        ("Nobori_6", (24, 118, 82), "入居者募集", (255, 255, 255), (250, 214, 60)),
+        ("Nobori_7", (244, 248, 246), "健康診断", (22, 96, 160), (22, 96, 160)),
     ]
     for name, bg, txt, fg, edge in flags:
         img = canvas(256, 1024, bg)
@@ -198,7 +203,7 @@ def a_board():
     d.rectangle((70, 230, 630, 520), fill=(205, 40, 36))
     text_fit(d, (90, 250, 610, 500), "営業中", (255, 255, 255), 220)
     text_fit(d, (60, 560, 640, 700), "本日のおすすめ", (40, 40, 40), 90)
-    text_fit(d, (60, 720, 640, 900), "冷たい飲み物", (40, 80, 160), 110)
+    text_fit(d, (60, 720, 640, 900), "お気軽にどうぞ", (40, 80, 160), 110)          # three of the four boards stand at doll shops: no drinks there
     save("Fill_ABoard", grime(img, "ab", 0.04))
 
 

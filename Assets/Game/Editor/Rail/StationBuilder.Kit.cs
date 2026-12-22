@@ -276,16 +276,8 @@ namespace Game.EditorTools
             return m;
         }
 
-        /// <summary>Writes a mesh over an old asset (same GUID). Not EditorUtility.CopySerialized: the graphics card then keeps the old index buffer for the
-        /// rest of the Editor run, and the reflection probes and pictures of that run show parts in the material of others.</summary>
-        public static void CopyMesh(Mesh from, Mesh to)
-        {
-            to.Clear(false); to.name = from.name; to.indexFormat = from.indexFormat;
-            to.vertices = from.vertices; to.normals = from.normals; to.tangents = from.tangents; to.uv = from.uv; to.uv2 = from.uv2; to.colors32 = from.colors32;
-            to.subMeshCount = from.subMeshCount;
-            for (int i = 0; i < from.subMeshCount; i++) to.SetIndices(from.GetIndices(i), from.GetTopology(i), i, false);
-            to.bounds = from.bounds; to.UploadMeshData(false);
-        }
+        /// <summary>Writes a mesh over an old asset (same GUID); why not EditorUtility.CopySerialized: IwEditorUtil.CopyMesh.</summary>
+        public static void CopyMesh(Mesh from, Mesh to) { Iwatsuki.EditorTools.IwEditorUtil.CopyMesh(from, to); }
 
         // ================================================================== plain helpers
 

@@ -7,9 +7,11 @@ Bldg_ShopGoods     2048 px, packed cells (index Bldg_ShopGoods_index.json: name 
 Bldg_WallMarks     2048 x 1024 px with alpha: old painted signs, repairs, rust and drip streaks, ivy for blank side walls (ST-13)
 Bldg_ShopShutters  2048 px, 4 x 4 cells = one front bay (2.0 x 2.8 m) each: painted and rusty roller shutters, a blind, a curtain, boards
 """
+import datetime
 import json
 import math
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -18,6 +20,15 @@ import buildings_textures as bt
 
 N = 2048
 PAD = 5
+CALENDAR_CS = os.path.join(bt.REPO, "Assets", "Iwatsuki", "Scripts", "Transit", "IwCalendar.cs")
+
+
+def year():
+    """The game's year (IwCalendar.StartYear): the wall calendars show its August, like the paper in the café (R2X-3)."""
+    with open(CALENDAR_CS, encoding="utf-8") as f:
+        return int(re.search(r"StartYear\s*=\s*(\d{4})", f.read()).group(1))
+
+
 _noise_cache = {}
 
 
@@ -413,8 +424,9 @@ def _cal(w, h):
     d.polygon([(w * 0.4, h * 0.4), (w * 0.72, h * 0.22), (w, h * 0.4)], fill=(86, 120, 110))
     center_text(d, (0, h * 0.41, w, h * 0.53), "8月", bt.SANS_B, h * 0.10, (40, 40, 44))
     f = _f(bt.SANS_R, h * 0.055)
+    first = (datetime.date(year(), 8, 1).weekday() + 1) % 7         # column of the 1st, Sunday first (August 2025: Friday = 5)
     for i in range(31):
-        r, c = divmod(i + 6, 7)
+        r, c = divmod(i + first, 7)
         d.text((w * (0.11 + 0.13 * c), h * (0.60 + 0.066 * r)), str(i + 1), font=f, fill=(190, 40, 40) if c == 0 else (50, 50, 54), anchor="mm")
     return im
 
@@ -495,10 +507,56 @@ CELLS["shelf_gift"] = (512, 256, shelf_picture(3, (150, 112, 74), (112, 76, 46),
                                                ["最中", "羊羹", "煎餅", "饅頭", "落雁", "銘菓"], 73, (0.07, 0.13)))
 CELLS["shelf_bottles"] = (512, 256, shelf_picture(3, (96, 66, 46), (68, 44, 30), [(60, 90, 60), (120, 70, 36), (52, 60, 96), (176, 150, 96), (40, 40, 44), (150, 160, 150)], None, 74,
                                                   (0.022, 0.034), True, False))
-CELLS["shelf_books"] = (256, 256, shelf_picture(3, (110, 84, 60), (134, 100, 66), [(60, 74, 120), (150, 50, 44), (60, 110, 84), (210, 200, 176), (60, 60, 64), (196, 160, 80), (110, 80, 130)],
-                                                None, 75, (0.022, 0.05), False, False))
 CELLS["shelf_boxes"] = (512, 256, shelf_picture(2, (142, 112, 80), (104, 74, 48), [(208, 178, 128), (202, 170, 118), (196, 160, 108), (214, 188, 140), (180, 146, 98)],
                                                 ["雛", "兜", "御所", "官女", "親王", "市松", "五月", "木目込"], 76, (0.08, 0.12), False, False))
+
+
+@cell("shelf_books", 256, 256)
+def _files(w, h):
+    """Office shelf (estate agent, offices, the clinic's desk): lever arch files of one height in a few sober colours, each with its label and finger ring, a
+    leaning one at the end of a run, archive boxes, lying papers, gaps. The rows of bright bars that stood here made seven shops look like one (FIX4)."""
+    r = np.random.default_rng(75)
+    im = shade(flat(w, h, (104, 104, 100)), 0.05, 3, 75); d = ImageDraw.Draw(im); rh = h / 3
+    kinds = [(196, 200, 202), (92, 112, 138), (214, 210, 198), (70, 84, 80), (150, 160, 164), (58, 66, 88)]
+    for k in range(3):
+        yb = rh * (k + 1) - rh * 0.09; top = yb - rh * 0.74
+        d.rectangle([0, rh * k, w, rh * k + rh * 0.12], fill=(62, 62, 60))
+        x = w * 0.012
+        while x < w * 0.97:
+            u = r.random()
+            if u < 0.16:                                              # an archive box, or papers lying flat
+                bw = w * r.uniform(0.13, 0.17)
+                if x + bw > w * 0.985:
+                    break
+                if r.random() < 0.6:
+                    d.rectangle([x, yb - rh * 0.50, x + bw, yb], fill=(172, 146, 108)); d.rectangle([x, yb - rh * 0.50, x + bw, yb - rh * 0.40], fill=(154, 128, 92))
+                    d.rectangle([x + bw * 0.24, yb - rh * 0.30, x + bw * 0.76, yb - rh * 0.14], fill=(228, 224, 212))
+                else:
+                    for q in range(5):
+                        o = bw * r.uniform(0, 0.06); d.rectangle([x + o, yb - rh * 0.05 * (q + 1), x + bw - o, yb - rh * 0.05 * q - 1], fill=tuple(int(v * r.uniform(0.86, 1.0)) for v in (226, 222, 210)))
+                x += bw + w * r.uniform(0.01, 0.04); continue
+            c = kinds[int(r.integers(len(kinds)))]; fw = w * r.uniform(0.036, 0.050)
+            for q in range(int(r.integers(3, 9))):
+                if x + fw > w * 0.985:
+                    break
+                s1 = r.uniform(0.92, 1.03); cc = tuple(int(v * s1) for v in c)
+                d.rectangle([x, top, x + fw - 2, yb], fill=cc); d.line([x + fw - 2, top, x + fw - 2, yb], fill=tuple(int(v * 0.55) for v in cc), width=2)
+                d.rectangle([x + fw * 0.20, top + rh * 0.09, x + fw * 0.76, top + rh * 0.36], fill=(236, 234, 226))
+                for s in range(2):
+                    d.line([x + fw * 0.30, top + rh * (0.16 + 0.08 * s), x + fw * 0.66, top + rh * (0.16 + 0.08 * s)], fill=(120, 120, 122), width=2)
+                e = fw * 0.17; d.ellipse([x + fw * 0.48 - e, yb - rh * 0.17 - e, x + fw * 0.48 + e, yb - rh * 0.17 + e], fill=(40, 40, 42), outline=(176, 178, 180), width=2)
+                x += fw
+            if r.random() < 0.55 and x + fw * 1.9 < w * 0.985:        # the last one leans
+                d.polygon([(x + 2, yb), (x + fw, yb), (x + fw * 1.75, top + rh * 0.05), (x + fw * 0.80, top + rh * 0.01)], fill=tuple(int(v * 0.86) for v in c)); x += fw * 1.8
+            x += w * (r.uniform(0.0, 0.02) if r.random() < 0.6 else r.uniform(0.05, 0.12))
+        d.rectangle([0, yb, w, yb + rh * 0.09], fill=(150, 152, 150)); d.rectangle([0, yb + rh * 0.07, w, yb + rh * 0.09], fill=(86, 88, 86))
+    return im
+
+
+# What hangs in the estate agent's window: kind of sheet -> prices that belong to it, as they are asked around a small town station north of Tokyo in 2025
+# (rent per month, sale prices for a plot of 100-150 m2 or an older house). Invented, no agency and no address (R2X-4).
+LISTINGS = [("貸家", ["6.8万円", "7.5万円", "8.2万円"]), ("売地", ["980万円", "1,280万円", "1,580万円"]), ("アパート", ["4.6万円", "5.4万円", "6.3万円"]),
+            ("店舗", ["8.8万円", "11万円", "13.2万円"]), ("駐車場", ["5,500円", "6,600円", "7,000円"]), ("中古戸建", ["1,380万円", "1,780万円", "2,180万円"])]
 
 
 @cell("listings", 512, 256)
@@ -516,7 +574,8 @@ def _listings(w, h):
         hw, hh = x1 - x0, y1 - y0
         head_c = [(34, 92, 160), (196, 50, 44), (30, 130, 90), (220, 140, 40)][int(r.integers(4))]
         d.rectangle([x0, y0, x1, y1], fill=(250, 249, 244)); d.rectangle([x0, y0, x1, y0 + hh * 0.20], fill=head_c)
-        center_text(d, (x0, y0, x1, y0 + hh * 0.2), ["貸家", "売地", "アパート", "店舗", "駐車場", "中古戸建"][int(r.integers(6))], bt.SANS_B, hh * 0.15, (255, 255, 255))
+        kind, prices = LISTINGS[int(r.integers(len(LISTINGS)))]
+        center_text(d, (x0, y0, x1, y0 + hh * 0.2), kind, bt.SANS_B, hh * 0.15, (255, 255, 255))
         px0, py0, px1, py1 = x0 + hw * 0.10, y0 + hh * 0.25, x0 + hw * 0.62, y0 + hh * 0.66
         d.rectangle([px0, py0, px1, py1], outline=(70, 70, 74), width=3)
         mx, my = px0 + (px1 - px0) * r.uniform(0.35, 0.65), py0 + (py1 - py0) * r.uniform(0.35, 0.65)
@@ -524,7 +583,7 @@ def _listings(w, h):
         d.rectangle([mx + 3, my + 3, px1 - 3, py1 - 3], fill=(206, 222, 190))
         for q in range(3):
             d.rectangle([x0 + hw * 0.67, y0 + hh * (0.28 + 0.12 * q), x0 + hw * 0.92, y0 + hh * (0.32 + 0.12 * q)], fill=(150, 150, 150))
-        center_text(d, (x0 + 4, y0 + hh * 0.70, x1 - 4, y0 + hh * 0.95), ["4.8万円", "5.6万円", "6.2万円", "980万円", "1,480万円", "7千円"][int(r.integers(6))], bt.SANS_B, hh * 0.18, (196, 36, 32))
+        center_text(d, (x0 + 4, y0 + hh * 0.70, x1 - 4, y0 + hh * 0.95), prices[int(r.integers(6)) % len(prices)], bt.SANS_B, hh * 0.18, (196, 36, 32))
     return im
 
 
@@ -791,6 +850,8 @@ def tex_shop_shutters():
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((c, c), Image.LANCZOS)
         atlas[cy:cy + c, cx:cx + c] = np.asarray(im)
     bt.save("ShopShutters", Image.fromarray(atlas), bt.normal_from_height(hgt, 1.2))
+    p = os.path.join(bt.TEX, "Bldg_ShopShutters", "Bldg_ShopShutters_Normal.png")          # slats only change downwards: 256 wide loses nothing (FR-254)
+    Image.open(p).resize((256, N), Image.BOX).save(p, optimize=True)
 
 
 # =============================================================================================== picture fronts (no room behind them)

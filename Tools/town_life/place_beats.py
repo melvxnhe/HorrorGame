@@ -54,12 +54,17 @@ def pick(types, near_route=18.0, min_gap=30.0, skip=0):
     if len(cands) <= skip: raise SystemExit("no building for %s" % types)
     b = cands[skip][2]; used.append(street(b)); return b
 
+# Where the light of a TV is seen (centre x, y, z, width, height in metres; the sound stays at the emitter): measured in the building models. The old
+# quads hung free in the air, one before the glass of the café, one over the gallery of the flats (FIX4).
+SCREENS = {"tv_talk": [-21.635, 4.61, -2.185, 0.95, 0.85],      # kitchen window behind its bars on the first gallery of b_west_brown4
+           "tv_brass": [-27.892, 1.996, 36.464, 0.80, 0.44]}       # the TV set on the back wall of 喫茶ひぐらし (shop_rooms.cafe)
+
 def beat(id_, cat, b, clips, window_hm, scenes, chance, cooldown, loop=False, minS=0, maxS=0, upstairs=False, radius=16.0, db=0.0, visual="", note=""):
     return {"id": id_, "category": cat, "placeholder": True, "building": b["id"], "facing": b.get("facing", 0.0), "emitter": window(b, upstairs),
             "zone": {"x": street(b)[0], "z": street(b)[1], "radius": radius},
             "window": window_hm, "scenes": scenes, "chance": chance, "cooldownSeconds": cooldown,
             "variations": [{"clip": c, "db": db} for c in clips], "loop": loop, "minSeconds": minS, "maxSeconds": maxS,
-            "flag": "", "visual": visual, "note": note}
+            "flag": "", "visual": visual, "screen": SCREENS.get(id_, []), "note": note}
 
 ALL = ["evening", "night", "day"]; EN = ["evening", "night"]
 beats = []

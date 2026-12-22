@@ -16,6 +16,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -25,8 +29,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.45,
@@ -54,6 +57,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.5,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -63,8 +70,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -112,6 +118,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -121,8 +131,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -148,6 +157,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -157,8 +170,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.1,
@@ -206,6 +218,10 @@
    "_BakedSpec": 1.8,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -215,8 +231,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.68,
@@ -243,6 +258,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -252,8 +271,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.35,
@@ -279,6 +297,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -288,8 +310,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -316,6 +337,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -325,8 +350,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.02,
@@ -355,6 +379,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.2,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -364,8 +392,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -392,6 +419,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.2,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -401,8 +432,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -429,6 +459,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -438,8 +472,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -467,6 +500,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -476,8 +513,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -503,6 +539,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -512,8 +552,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -539,6 +578,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -548,8 +591,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.02,
@@ -577,6 +619,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -586,8 +632,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.03,
@@ -613,6 +658,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -622,8 +671,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.2,
@@ -649,6 +697,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -658,8 +710,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -687,6 +738,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.4,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -696,8 +751,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.4,
@@ -728,6 +782,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -737,8 +795,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -765,6 +822,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -774,8 +835,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -802,6 +862,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.5,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -811,8 +875,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -838,6 +901,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -847,8 +914,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.4,
@@ -917,6 +983,10 @@
    "_BakedSpec": 0.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -926,8 +996,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -954,6 +1023,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -963,8 +1036,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.25,
@@ -991,6 +1063,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1000,8 +1076,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -1047,6 +1122,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1056,8 +1135,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.55,
@@ -1084,6 +1162,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1093,8 +1175,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.8,
@@ -1121,6 +1202,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1130,8 +1215,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -1162,6 +1246,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1171,8 +1259,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.4,
@@ -1219,6 +1306,10 @@
    "_BakedSpec": 2.0,
    "_Mirror": 1.6,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1228,8 +1319,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.92,
@@ -1275,6 +1365,10 @@
    "_BakedSpec": 2.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1284,8 +1378,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -1333,6 +1426,10 @@
    "_BakedSpec": 1.3,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1342,8 +1439,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.8,
@@ -1394,6 +1490,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1403,8 +1503,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1431,6 +1530,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1440,8 +1543,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1467,6 +1569,10 @@
    "_BakedSpec": 1.5,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1476,8 +1582,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -1508,6 +1613,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1517,8 +1626,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1546,6 +1654,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.5,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1555,8 +1667,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.45,
@@ -1587,6 +1698,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1596,8 +1711,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1628,6 +1742,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1637,8 +1755,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1664,6 +1781,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1673,8 +1794,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.2,
@@ -1702,6 +1822,10 @@
    "_BakedSpec": 1.2,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1711,8 +1835,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1743,6 +1866,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1752,8 +1879,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1780,6 +1906,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1789,8 +1919,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1821,6 +1950,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1830,8 +1963,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -1858,6 +1990,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1867,8 +2003,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -1899,6 +2034,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1908,8 +2047,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1940,6 +2078,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1949,8 +2091,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -1977,6 +2118,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -1986,8 +2131,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2018,6 +2162,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2027,8 +2175,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2055,6 +2202,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2064,8 +2215,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2096,6 +2246,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2105,8 +2259,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2133,6 +2286,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2142,8 +2299,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2174,6 +2330,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2183,8 +2343,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2215,6 +2374,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2224,8 +2387,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2252,6 +2414,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2261,8 +2427,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2288,6 +2453,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.4,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2297,8 +2466,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.8,
@@ -2329,6 +2497,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2338,8 +2510,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -2365,6 +2536,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2374,8 +2549,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.25,
@@ -2402,6 +2576,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2411,8 +2589,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -2462,6 +2639,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2471,8 +2652,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -2499,6 +2679,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2508,8 +2692,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.42,
@@ -2537,6 +2720,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.3,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2546,8 +2733,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.12,
@@ -2573,6 +2759,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2582,8 +2772,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.1,
@@ -2614,6 +2803,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2623,8 +2816,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2655,6 +2847,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2664,8 +2860,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -2692,6 +2887,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2701,8 +2900,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.55,
@@ -2729,6 +2927,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.2,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2738,8 +2940,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.62,
@@ -2768,6 +2969,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.3,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2777,8 +2982,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.1,
@@ -2804,6 +3008,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2813,8 +3021,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.35,
@@ -2840,6 +3047,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2849,8 +3060,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.35,
@@ -2896,6 +3106,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2905,8 +3119,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.2,
@@ -2932,6 +3145,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2941,8 +3158,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.4,
@@ -2973,6 +3189,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -2982,8 +3202,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -3010,6 +3229,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3019,8 +3242,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -3051,6 +3273,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3060,8 +3286,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -3088,6 +3313,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3097,8 +3326,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -3236,6 +3464,10 @@
    "_BakedSpec": 2.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3245,8 +3477,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -3273,6 +3504,10 @@
    "_BakedSpec": 2.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3282,8 +3517,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -3332,6 +3566,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3341,8 +3579,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.35,
@@ -3369,6 +3606,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3378,8 +3619,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.2,
@@ -3405,6 +3645,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3414,8 +3658,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.05,
@@ -3442,6 +3685,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3451,8 +3698,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.8,
@@ -3480,6 +3726,10 @@
    "_BakedSpec": 1.4,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3489,8 +3739,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -3517,6 +3766,10 @@
    "_BakedSpec": 1.2,
    "_Mirror": 0.8,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3526,8 +3779,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.45,
@@ -3554,6 +3806,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3563,8 +3819,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.4,
@@ -3590,6 +3845,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.7,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3599,8 +3858,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.88,
@@ -3627,6 +3885,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.8,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3636,8 +3898,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -3668,6 +3929,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3677,8 +3942,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -3705,6 +3969,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3714,8 +3982,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.6,
@@ -3742,6 +4009,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.2,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3751,8 +4022,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.7,
@@ -3779,6 +4049,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3788,8 +4062,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -3809,6 +4082,9 @@
   "cutout": false,
   "emission": null,
   "emissionTex": null,
+  "keywords": [
+   "_SHEEN"
+  ],
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Velvet/Cafe_Velvet_Normal.png",
@@ -3816,6 +4092,10 @@
    "_BakedSpec": 0.5,
    "_Mirror": 0.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3826,7 +4106,6 @@
     1.65,
     5.21
    ],
-   "_RoomYaw": 145.0,
    "_Sheen": 0.9,
    "_SheenColor": [
     0.75,
@@ -3879,6 +4158,10 @@
    "_BakedSpec": 1.3,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3888,8 +4171,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -3916,6 +4198,10 @@
    "_BakedSpec": 1.3,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3925,8 +4211,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.5,
@@ -3953,6 +4238,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3962,8 +4251,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.9,
@@ -3990,6 +4278,10 @@
    "_BakedSpec": 2.5,
    "_Mirror": 1.5,
    "_MirrorFullAt": 0.08,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -3999,8 +4291,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.93,
@@ -4031,6 +4322,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -4040,8 +4335,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,
@@ -4068,6 +4362,10 @@
    "_BakedSpec": 1.0,
    "_Mirror": 1.0,
    "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
    "_RoomCentre": [
     235.668,
     1.83,
@@ -4077,8 +4375,7 @@
     5.8,
     1.65,
     5.21
-   ],
-   "_RoomYaw": 145.0
+   ]
   },
   "shader": "IW/Interior",
   "smoothness": 0.3,

@@ -257,7 +257,7 @@ namespace Iwatsuki.EditorTools
             public Mesh Add(Mesh m)
             {
                 used.Add(m.name); Mesh o;
-                if (old.TryGetValue(m.name, out o)) { EditorUtility.CopySerialized(m, o); EditorUtility.SetDirty(o); UnityEngine.Object.DestroyImmediate(m); return o; }
+                if (old.TryGetValue(m.name, out o)) { IwEditorUtil.CopyMesh(m, o); EditorUtility.SetDirty(o); UnityEngine.Object.DestroyImmediate(m); return o; }
                 AssetDatabase.AddObjectToAsset(m, path); old[m.name] = m;
                 return m;
             }

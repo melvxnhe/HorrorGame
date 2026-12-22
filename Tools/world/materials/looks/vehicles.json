@@ -7,8 +7,7 @@
     "IW_Taxi_Body",
     "IW_Bus_PaintCream",
     "IW_Bus_PaintOrange",
-    "IW_Bus_PaintTeal",
-    "IW_Bus_Livery"
+    "IW_Bus_PaintTeal"
    ],
    "set": {
     "shader": "Iwatsuki/Paint",

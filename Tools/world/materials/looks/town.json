@@ -46,10 +46,13 @@
    ],
    "set": {
     "bumpScale": 0.45,
+    "keywords": [
+     "_TOWN_ASPHALT"
+    ],
     "props": {
      "_Tone": 1.65,
      "_Mottle": 0.3,
-     "_Crack": 0.75,
+     "_Crack": 0.55,
      "_Dust": 0.85,
      "_Moss": 0.6,
      "_Gloss": 0.5
@@ -75,11 +78,28 @@
    }
   },
   {
+   "note": "old bitumen of seams and patch edges is grey, not black: black hairlines read as drawn (FR-256)",
+   "match": [
+    "IW_Road_CrackSeal"
+   ],
+   "set": {
+    "color": [
+     0.115,
+     0.115,
+     0.12
+    ],
+    "smoothness": 0.3
+   }
+  },
+  {
    "note": "paint: worn off in the wheel tracks",
    "match": [
     "IW_Mark_*"
    ],
    "set": {
+    "keywords": [
+     "_TOWN_PAINT"
+    ],
     "props": {
      "_Tone": 0.9,
      "_Mottle": 0.18,

@@ -1434,11 +1434,11 @@
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
-  "pr_nobori_002": {
+  "pr_nobori_003": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_7"
    }
   },
   "pr_nobori_004": {
@@ -1455,13 +1455,6 @@
     "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
-  "pr_nobori_006": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
   "pr_nobori_008": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
@@ -1469,32 +1462,18 @@
     "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
-  "pr_nobori_009": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
   "pr_nobori_010": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
   "pr_nobori_011": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
-   }
-  },
-  "pr_nobori_014": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_6"
    }
   },
   "pr_nobori_015": {
@@ -1508,7 +1487,7 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
    }
   },
   "pr_nobori_017": {
@@ -1536,28 +1515,14 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
-  "pr_nobori_022": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
-   }
-  },
-  "pr_nobori_b_001": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
-   "kit": "Prop_Nobori_B",
-   "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_002": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_003": {
@@ -1574,11 +1539,32 @@
     "IW_Fill_Nobori_1": "IW_Fill_Nobori_3"
    }
   },
+  "pr_nobori_b_005": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
+   }
+  },
+  "pr_nobori_b_006": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
+   }
+  },
+  "pr_nobori_b_007": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_5"
+   }
+  },
   "pr_nobori_b_008": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
    }
   },
   "pr_nobori_b_009": {
@@ -1592,14 +1578,21 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_011": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
+   }
+  },
+  "pr_nobori_b_012": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
    }
   },
   "pr_salesign_002": {
