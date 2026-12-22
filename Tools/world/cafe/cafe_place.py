@@ -202,6 +202,9 @@ def interactables():
 
 
 # ================================================================================================ static kit placements
+PULLED = 1                 # the chair on the +y side of the first two-top
+
+
 def props():
     pr = []
 
@@ -226,7 +229,10 @@ def props():
     for n, (kit, (tx, ty), hd, (dx, dy), lat) in enumerate(chairs):
         f = B(-dx, -dy)                                             # the sitter looks at the table
         cx, cy = tx + dx * (hd + 0.22), ty + dy * (hd + 0.22)
-        P("chair_%02d" % (n + 1), kit, cx, cy, 0.0, f, scenes=OPEN)
+        if n == PULLED:                                             # IN-14: somebody just got up from the first table: 25 cm back, turned 20 degrees
+            P("chair_%02d" % (n + 1), kit, cx + dx * 0.25 + 0.06, cy + dy * 0.25, 0.0, f + 20.0, scenes=OPEN)
+        else:
+            P("chair_%02d" % (n + 1), kit, cx, cy, 0.0, f, scenes=OPEN)
         # night: seat on the table top, the back hanging over this chair's own edge, shifted sideways so pairs do not collide
         px, py = -dy, dx
         off = hd + 0.02 - 0.21
@@ -264,7 +270,6 @@ def props():
 
 
 # ================================================================================================ lights
-DOWNLIGHTS = [(x, y) for y in (1.0, 3.2, 5.4) for x in (3.6, 5.8, 8.0)] + [(10.1, 3.2), (10.1, 5.4), (6.9, 6.8)]
 TOILET_LIGHTS = [(9.0, 11.2), (10.7, 11.2), (8.78, 12.8), (10.7, 12.8)]
 
 
@@ -287,36 +292,81 @@ def lights():
     def down(angle):
         return (angle, [0.0, -1.0, 0.0])
 
-    # 12 downlight cans (review D4): Spot straight down from just under the can, so the floor gets the light, not the ceiling
-    # review C2-B M5: no shadows on the down and track spots (about 20 overlapping soft-shadowed baked lights on the front half were
-    # undersampled into dark blotches on the white tile; real downlight shadows are faint and the SAO post effect gives the contact
-    # darkness). M7: the front row (y 1.0, behind the banquette glass) 0.8 -> 1.2, so the open café glows from the street.
-    for k, (x, y) in enumerate(DOWNLIGHTS):
-        add("down_%02d" % (k + 1), x, y, 2.93, K2700, 4.5, 1.2 if y < 2.0 else 0.8, kind="Spot", spot=down(80.0), shadows="None")
-    for k, y in enumerate((1.6, 2.95, 4.3, 5.65)):
-        dv = wvec(-0.45, 0, -1.0)
+    def aim(x, y, z, tx, ty, tz, angle):
+        dv = wvec(tx - x, ty - y, tz - z)
         ln = math.sqrt(sum(c * c for c in dv))
-        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 0.9, kind="Spot", spot=(50.0, [round(c / ln, 4) for c in dv]), shadows="None")
+        return (angle, [round(c / ln, 4) for c in dv])
+
+    # Graphics loop r1 (IN-2, IN-4, IN-5; FR-212): one even carpet of light became islands. The 12 cans (review D4) are spots over the tables, the
+    # queue and the way in. They cast soft shadows again: C2-B M5 took them away because of blotches, and those came from lightmap pages of 0.1 to
+    # 1 texel per metre, which cafe_lightmap.py ended.
+    for k, (x, y, angle, inten) in enumerate(C.DOWN):
+        add("down_%02d" % (k + 1), x, y, 2.93, K2700, 4.5, inten, kind="Spot", spot=down(float(angle)), radius=0.03)
+    for k, y in enumerate((1.6, 2.95, 4.3, 5.65)):                                              # track over the work top
+        add("track_%d" % (k + 1), 2.25, y, 2.99, K3000, 4.0, 1.0, kind="Spot", spot=aim(2.25, y, 2.99, 1.75, y, 0.92, 52.0), radius=0.03)
+    # the counter: LED line under the ledge (four spots down the slats), the glow of the menu boards on the ledge, the lit pastry case
+    for k, y in enumerate((1.8, 3.4, 5.0, 6.5)):
+        add("counter_%d" % (k + 1), 2.50, y, 1.0, K2700, 1.8, 2.2, kind="Spot", spot=aim(2.5, y, 1.0, 2.42, y, 0.0, 120.0), shadows="None")
+    add("menu_glow", 2.0, 3.62, 2.2, K3000, 4.0, 0.7, kind="Area", spot=aim(2.0, 0, 2.2, 2.45, 0, 1.1, 0.0), size=[5.2, 0.5])
+    add("pastry", 2.36, 1.6, 1.45, K3000, 1.3, 0.9, shadows="None")
+    # the siphon corner: pendants, their glow on the ceiling, the burners, the LED lines under the cup shelves
     for k, y in enumerate((7.8, 8.6, 9.4)):                # review C2-B M3: 0.5 / 2.5 -> 0.8 / 3.0, so the cup wall (x 0.2-0.4) is lit
-        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 3.0, 0.8)
+        add("siphon_%d" % (k + 1), 2.2, y, 1.84, K2700, 3.0, 0.9, radius=0.05)
+        add("siphon_up_%d" % (k + 1), 2.2, y, 2.16, K2700, 1.2, 0.3, shadows="None")
+    for k, y in enumerate((7.8, 8.4, 9.0)):
+        add("burner_%d" % (k + 1), 1.91, y, 1.08, [1.0, 0.5, 0.2], 0.8, 0.25, shadows="None")
+    for k, (y, z) in enumerate(((8.1, 1.84), (9.6, 1.84), (8.1, 2.14), (9.6, 2.14))):
+        add("shelf_%d" % (k + 1), 0.43, y, z, K2700, 1.2, 0.9, kind="Spot", spot=down(140.0), shadows="None")
+    # window tables: what a passer-by sees through the glass; the plants beside them
+    for k, (x, y) in enumerate(C.BANQ_TABLES):
+        add("banquette_%d" % (k + 1), x, y, 1.45, K2400, 2.8, 1.2, radius=0.05)
+    for k, (x, y) in enumerate(((2.68, 0.5), (9.7, 0.4))):
+        add("plant_%d" % (k + 1), x, y + 0.9, 2.9, K3000, 3.6, 0.8, kind="Spot", spot=aim(x, y + 0.9, 2.9, x, y, 0.8, 40.0), radius=0.03)
+    # booths: a warm pool on each marble table, a faint one on the ceiling
     for k, x in enumerate(C.BOOTH_X):
-        add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.5, K2400, 2.8, 0.8)
+        add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.42, K2400, 2.8, 1.3, radius=0.05)
+        add("booth_up_%d" % (k + 1), x, C.BOOTH_Y, 1.98, K2400, 1.2, 0.25, shadows="None")
+    for k, x in enumerate((4.75, 6.35, 7.95)):                                                 # grazes the walnut ends with their number plates
+        add("aisle_%d" % (k + 1), x, 7.75, 2.3, K2700, 3.2, 0.9, kind="Spot", spot=aim(x, 7.75, 2.3, x, 8.95, 0.6, 62.0), radius=0.03)
+    # the back bar: a wash down the oak slats, the brightest wall behind the counter and what the shop window shows of the room
+    for k, y in enumerate((1.5, 3.0, 4.5, 6.0)):
+        add("slats_%d" % (k + 1), 0.95, y, 2.95, K2700, 4.0, 1.5, kind="Spot", spot=aim(0.95, y, 2.95, 0.25, y, 1.2, 70.0), radius=0.03)
     for k, x in enumerate((6.35, 7.95)):
-        add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.35)
-    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.0, 0.6)
+        add("sconce_%d" % (k + 1), x, YS - 0.2, 1.66, K2400, 1.8, 0.45)
+    add("floorlamp", 11.55, 10.3, 1.36, K2400, 3.6, 1.7, radius=0.05)
+    add("floorlamp_up", 11.55, 10.3, 1.72, K2400, 1.8, 0.9, shadows="None")
+    add("tv", 11.27, YS - 0.3, 1.93, [0.62, 0.76, 1.0], 2.2, 0.25, shadows="None")
     for k, y in enumerate((2.8, 4.5, 6.2)):
         add("window_%d" % (k + 1), 11.45, y, 2.14, K2700, 3.2, 0.8, kind="Spot", spot=down(110.0))   # 0.5 -> 0.8 (M7)
     for k, (x, y) in enumerate(TOILET_LIGHTS):
         add("toilet_%d" % (k + 1), x, y, 2.4, K3000, 2.5, 0.5)
-    add("showcase", 8.65, 0.35, 1.6, COOL, 1.5, 0.6)                                            # 0.3 -> 0.6 (M7)
+    # the shop window: showcase, lamps in the window head onto the pavement, the back door's bulkhead lamp in the yard
+    add("showcase", 8.65, 0.35, 1.6, COOL, 1.6, 1.8)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
+    for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
+        add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
+    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening"])      # IN-9
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
     for k, x in enumerate((3.5, 8.5)):
         add("fascia_wash_%d" % (k + 1), x, -0.45, 3.85, K3000, 3.0, 0.3, shadows="None")
     add("vestibule", 11.0, 1.0, 2.55, K2700, 3.0, 0.4, kind="Spot", spot=down(90.0))            # 風除室 (review D5)
     # review C2-B M8: range 1.5 -> 3.5, 0.15 -> 0.3: a faint green pool under each 誘導灯, so the night route reads without a torch
-    add("exit_front", 10.9, 2.0, 2.78, GREEN, 3.5, 0.3, scenes=ALL)
-    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.3, scenes=ALL)
+    dark = lambda **kw: {"bounceIntensity": 5.0, **kw}                                       # the night bake keeps a tenth of the bounce: give it back indoors
+    # by day the sky comes in through the big windows as soft light (the bake lets almost none of the sky through the opening): baked panels just inside
+    DAYSKY = [0.80, 0.90, 1.0]
+    for k, x in enumerate((3.2, 6.4)):
+        add("day_front_%d" % (k + 1), x, 0.45, 1.75, DAYSKY, 9.0, 0.9, scenes=["day"], kind="Area", spot=aim(x, 0.45, 1.75, x, 4.5, 0.6, 0.0), size=[3.0, 1.3])
+    add("day_side", 11.55, 4.4, 1.75, DAYSKY, 9.0, 0.9, scenes=["day"], kind="Area", spot=aim(11.55, 4.4, 1.75, 7.8, 4.4, 0.6, 0.0), size=[4.2, 1.3])
+    add("exit_front", 10.9, 2.0, 2.78, GREEN, 3.5, 0.3, scenes=ALL, night=dark(intensity=0.5))
+    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.15, scenes=ALL, night={"bounceIntensity": 2.5, "intensity": 0.26})     # the walls are close: more turned the corridor into a green box
+    # IN-5: the closed café has small lights of its own. The street lamp through the pipe grille of the side window lays long bars over floor and
+    # tables; the pastry case hums on standby; the monitor of the cameras; the insect lamp in the kitchen.
+    add("night_street", 14.6, 4.5, 4.4, [1.0, 0.80, 0.56], 13.0, 1.5, kind="Spot", spot=aim(14.6, 4.5, 4.4, 8.5, 4.5, 0.0, 62.0), scenes=["night"], radius=0.04, night=dark())
+    add("night_pastry", 2.05, 1.6, 1.4, [0.80, 0.90, 1.0], 3.2, 0.5, scenes=["night"], shadows="None", night=dark())
+    add("night_monitor", 7.2, 11.3, 1.05, [0.55, 0.70, 1.0], 3.0, 0.24, scenes=["night"], night={"bounceIntensity": 2.5})
+    add("night_insect", 3.0, Y1 - 0.2, 2.2, [0.58, 0.52, 1.0], 3.0, 0.26, scenes=["night"], night=dark())
+    # its light through the pass window onto the siphon bar: a lamp close behind the opening, so the cone misses the kitchen wall
+    add("night_pass", 1.35, YS + 0.75, 1.5, [0.62, 0.58, 1.0], 6.0, 1.0, scenes=["night"], kind="Spot", spot=aim(1.35, YS + 0.75, 1.5, 1.55, 9.0, 1.0, 38.0), radius=0.05, night=dark())
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
@@ -373,7 +423,8 @@ def light_probes():
                     continue
                 pts.append(U(x, y, z))
     # the doorways and the corridor get their own column
-    for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6)):
+    for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6),
+                   (4.15, Y1 - 0.4), (4.15, Y1 + 0.7)):          # either side of the back door: it hung on probes out in the town and went black
         for z in zs:
             pts.append(U(x, y, z))
     return pts
@@ -388,8 +439,7 @@ def content():
         "scenes": ALL,
         "cafe": {"center": U(C.WIDTH / 2, C.DEPTH / 2, 0.0), "facing": C.FACING, "ffl": C.FFL, "width": C.WIDTH, "depth": C.DEPTH},
         "chunks": ["Cafe_Shell", "Cafe_Props_Bar", "Cafe_Props_Floor", "Cafe_Props_Back", "Cafe_Outside"],
-        "interiorScaleInLightmap": 6.67,
-        "floorScaleInLightmap": 6.67,    # review C2-B M5 step 4: raise to 13.3 (20 texels/m) only if the front floor is still blotchy
+        "chunkObjectScenes": {"Small_Open": OPEN},               # IN-14: things in use; gone when the café is closed
         "interactables": interactables(),
         "props": props(),
         "lights": lights(),

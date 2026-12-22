@@ -320,39 +320,25 @@ def bench():
 
 
 def chair_bentwood():
-    """Bentwood café chair: round seat 0.42 at 0.46, splayed round legs, leg ring, hoop back to 0.88 at the back (+Y)."""
-    m = MB(); mat = "IW_Cafe_WalnutPlain"
-    cyl(m, 0, 0, 0.43, 0.46, 0.21, mat, n=16)
-    cyl(m, 0, 0, 0.415, 0.43, 0.2, mat, n=16, caps=(True, False))
-    for a in (45, 135, 225, 315):
-        x, y = math.cos(math.radians(a)) * 0.15, math.sin(math.radians(a)) * 0.15
-        cyl(m, x * 1.15, y * 1.15, 0.0, 0.415, 0.014, mat, n=6, r1=0.016)
-    for k in range(10):                                   # leg ring
-        a0, a1 = 2 * math.pi * k / 10, 2 * math.pi * (k + 1) / 10
-        r = 0.16
-        p0, p1 = (math.cos(a0) * r, math.sin(a0) * r), (math.cos(a1) * r, math.sin(a1) * r)
-        cx, cy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-        L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-        if abs(p1[0] - p0[0]) > abs(p1[1] - p0[1]):
-            box(m, cx - L / 2, cx + L / 2, cy - 0.007, cy + 0.007, 0.2, 0.212, mat)
-        else:
-            box(m, cx - 0.007, cx + 0.007, cy - L / 2, cy + L / 2, 0.2, 0.212, mat)
-    # back: two posts and a hoop in the XZ plane at y = 0.19
-    yb = 0.19
-    for x in (-0.15, 0.15):
-        cyl(m, x, yb, 0.46, 0.7, 0.012, mat, n=6)
-    n = 9; r = 0.15; zc = 0.7
-    pts = [(-r * math.cos(math.pi * k / (n - 1)), zc + r * math.sin(math.pi * k / (n - 1))) for k in range(n)]
-    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-        # thin quad strip segment (bent rod), 0.024 thick
-        dx, dz = xb - xa, zb - za
-        L = math.hypot(dx, dz); nx, nz = -dz / L * 0.012, dx / L * 0.012
-        q = [(xa - nx, yb, za - nz), (xb - nx, yb, zb - nz), (xb + nx, yb, zb + nz), (xa + nx, yb, za + nz)]
-        for dy in (-0.012, 0.012):
-            m.poly_n([(p[0], p[1] + dy, p[2]) for p in q], (0, 1 if dy > 0 else -1, 0), mat)
-        m.poly_n([(xa + nx, yb - 0.012, za + nz), (xb + nx, yb - 0.012, zb + nz), (xb + nx, yb + 0.012, zb + nz), (xa + nx, yb + 0.012, za + nz)], (nx, 0, nz), mat)
-        m.poly_n([(xa - nx, yb - 0.012, za - nz), (xb - nx, yb - 0.012, zb - nz), (xb - nx, yb + 0.012, zb - nz), (xa - nx, yb + 0.012, za - nz)], (-nx, 0, -nz), mat)
-    box(m, -0.1, 0.1, yb - 0.01, yb + 0.01, 0.62, 0.66, mat)
+    """Bentwood café chair: dished round seat 0.42 at 0.46 with a cane-coloured panel, splayed round legs, leg ring, and a back of two bent rods
+    running down into the back legs, top at 0.88 at the back (+Y). Warm mid-brown, so it stands out from the dark floor (IN-14)."""
+    from cafe_shapes import arc, lathe, tube
+    m = MB(); mat = "IW_Cafe_OakLight"
+    m.tint = (0.74, 0.50, 0.33)
+    lathe(m, (0, 0, 0), [(0.19, 0.425), (0.21, 0.435), (0.21, 0.455), (0.196, 0.463), (0.17, 0.457)], mat, n=12)
+    m.tint = (1.0, 0.86, 0.62)
+    m.poly_n([(0.17 * math.cos(k * math.pi / 6), 0.17 * math.sin(k * math.pi / 6), 0.457) for k in range(12)], (0, 0, 1), mat)
+    m.tint = (0.35, 0.24, 0.16)
+    m.poly_n([(0.19 * math.cos(k * math.pi / 6), 0.19 * math.sin(k * math.pi / 6), 0.425) for k in range(12)], (0, 0, -1), mat)
+    m.tint = (0.74, 0.50, 0.33)
+    for a in (-50, -130):                                                                # front legs
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        tube(m, [(c * 0.205, s * 0.205, 0.0), (c * 0.165, s * 0.165, 0.43)], 0.016, mat, n=5, rs=[0.013, 0.017], caps=False)
+    tube(m, arc((0, 0, 0.2), 0.155, 0, 324, 10, plane="xy"), 0.009, mat, n=3, closed=True)                      # leg ring
+    r, zc = 0.165, 0.70                                                                  # back legs and hoop in one bent rod
+    pts = [(-0.175, 0.20, 0.0), (-0.165, 0.165, 0.42)] + [(-r * math.cos(math.radians(a)), 0.19 + 0.02 * math.sin(math.radians(a)), zc + (0.88 - zc - 0.018) * math.sin(math.radians(a))) for a in range(0, 181, 20)] + [(0.165, 0.165, 0.42), (0.175, 0.20, 0.0)]
+    tube(m, pts, 0.018, mat, n=5, rs=[0.013] + [0.018] * (len(pts) - 2) + [0.013], caps=False)
+    tube(m, [(-0.09, 0.175, 0.45)] + [(-0.09 * math.cos(math.radians(a)), 0.19 + 0.01 * math.sin(math.radians(a)), 0.68 + 0.115 * math.sin(math.radians(a))) for a in range(0, 181, 30)] + [(0.09, 0.175, 0.45)], 0.011, mat, n=5, caps=False)
     return {"Cafe_Chair_Bentwood": (m, (0, 0, 0))}
 
 
@@ -516,6 +502,21 @@ def shutter(w, h, name):
     return {name: (m, (0, 0, 0))}
 
 
+def grille(w, h, name):
+    """Pipe grille (パイプシャッター) of the side window by night (IN-5): pipes and link bars as a cutout, so the street lamp comes through; solid
+    bottom bar and guide rails as the front shutter. The box collider of the prop stays the same."""
+    m = MB()
+    z0 = 0.06
+    q = [(-w / 2, 0.0, z0), (w / 2, 0.0, z0), (w / 2, 0.0, h), (-w / 2, 0.0, h)]
+    uv = [(p[0] + w / 2, p[2]) for p in q]
+    m.poly_n(q, (0, -1, 0), "IW_Cafe_Grille", uv=uv)
+    m.poly_n([(p[0], 0.004, p[2]) for p in q], (0, 1, 0), "IW_Cafe_Grille", uv=uv)
+    box(m, -w / 2, w / 2, -0.025, 0.025, 0.0, 0.06, "IW_Cafe_SteelGrey")
+    box(m, -w / 2 - 0.04, -w / 2, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")
+    box(m, w / 2, w / 2 + 0.04, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")
+    return {name: (m, (0, 0, 0))}
+
+
 def caution_sign():
     """Yellow A-frame floor sign 0.3 x 0.62, 足元注意 on both faces (signs atlas 'caution_floor')."""
     m = MB(); w, hgt, foot = 0.3, 0.62, 0.13
@@ -598,7 +599,7 @@ def all_kits():
     k["Cafe_Plaque_Open"] = plaque("plaque_open", "Cafe_Plaque_Open")
     k["Cafe_Plaque_Closed"] = plaque("plaque_closed", "Cafe_Plaque_Closed")
     k["Cafe_Shutter_Front"] = shutter(11.6, 2.98, "Cafe_Shutter_Front")
-    k["Cafe_Shutter_Side"] = shutter(5.0, 2.95, "Cafe_Shutter_Side")
+    k["Cafe_Shutter_Side"] = grille(5.0, 2.95, "Cafe_Shutter_Side")
     k["Cafe_CautionSign"] = caution_sign()
     k["Cafe_WetStrip_Decal"] = wet_strip()
     return k

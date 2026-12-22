@@ -4,7 +4,7 @@
 //   file there and no Git LFS pointer; GameRuntime in it, assembled by the current generator code (AssemblyStamp = GameAssembler.SourceHash);
 //   the world under it built by the current world generator (IwWorldStamp, FR-134);
 //   every menu option and key row; the four phone apps in key order; LightingData there, every baked light and probe with bake output;
-//   town scenes: occlusion data.
+//   town scenes: occlusion data; no café object shares its lightmap texels with another object (IN-4).
 // Batch: Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch   Lines: FTF-CHECK build scene <name>: PASS|FAIL. Exit 0 = no FAIL.
 //        Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.ConfirmWorldBatch   writes the current world hash into the scenes without
 //        building anything: only for scenes that ARE up to date (built before the stamp existed, a comment-only edit, or the patch batch of the
@@ -131,9 +131,54 @@ namespace Game.EditorTools
                 var unbaked = IwWorldValidate.UnbakedLights();
                 if (unbaked.Count > 0) bad.Add(unbaked.Count + " baked lights / probes without bake output: " + string.Join(", ", unbaked.Take(4).ToArray()));
             }
+            if (GameAssembler.ScenePaths.Contains(path)) { var shared = SharedPages(); if (shared.Count > 0) bad.Add(shared.Count + " café objects share lightmap texels: " + string.Join(", ", shared.Take(4).ToArray())); }
             if (GameAssembler.ScenePaths.Contains(path) && StaticOcclusionCulling.umbraDataSize <= 0) bad.Add("no occlusion data (IwWorldBuilder.OcclusionBatch)");
             return bad;
         }
+
+        /// <summary>Café objects whose texels on the lightmap page are also used by another object (graphics loop r1, IN-4: that painted dots of foreign
+        /// light on the café floor). Draws the uv2 triangles of every object on the pages of the café and counts texel centres with two owners;
+        /// the rectangles of two objects may overlap, the packer fits their charts into each other.</summary>
+        public static List<string> SharedPages()
+        {
+            var maps = LightmapSettings.lightmaps; var on = new Dictionary<int, List<MeshRenderer>>(); var pages = new HashSet<int>(); var res = new List<string>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r.lightmapIndex < 0 || r.lightmapIndex >= maps.Length || maps[r.lightmapIndex].lightmapColor == null) continue;
+                List<MeshRenderer> l; if (!on.TryGetValue(r.lightmapIndex, out l)) on[r.lightmapIndex] = l = new List<MeshRenderer>();
+                l.Add(r); if (IsCafe(r)) pages.Add(r.lightmapIndex);
+            }
+            var uv = new List<Vector2>();
+            foreach (int page in pages)
+            {
+                int w = maps[page].lightmapColor.width, h = maps[page].lightmapColor.height; var owner = new int[w * h]; var list = on[page]; var hits = new Dictionary<long, int>();
+                for (int k = 0; k < list.Count; k++)
+                {
+                    var f = list[k].GetComponent<MeshFilter>(); var m = f != null ? f.sharedMesh : null; if (m == null) continue;
+                    m.GetUVs(1, uv); if (uv.Count == 0) m.GetUVs(0, uv); if (uv.Count == 0) continue;
+                    var so = list[k].lightmapScaleOffset; var t = m.triangles;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Vector2 a = Texel(uv[t[i]], so, w, h), b = Texel(uv[t[i + 1]], so, w, h), c = Texel(uv[t[i + 2]], so, w, h);
+                        float d = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); if (Mathf.Abs(d) < 1e-6f) continue;
+                        int x0 = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.x, b.x, c.x))), x1 = Mathf.Min(w - 1, Mathf.FloorToInt(Mathf.Max(a.x, b.x, c.x)));
+                        int y0 = Mathf.Max(0, Mathf.CeilToInt(Mathf.Min(a.y, b.y, c.y))), y1 = Mathf.Min(h - 1, Mathf.FloorToInt(Mathf.Max(a.y, b.y, c.y)));
+                        for (int y = y0; y <= y1; y++)
+                            for (int x = x0; x <= x1; x++)
+                            {
+                                float u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / d, v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / d;
+                                if (u < 0f || v < 0f || u + v > 1f) continue;
+                                int at = y * w + x, had = owner[at] - 1; owner[at] = k + 1;
+                                if (had >= 0 && had != k && (IsCafe(list[k]) || IsCafe(list[had]))) { long key = had * 100000L + k; int n; hits.TryGetValue(key, out n); hits[key] = n + 1; }
+                            }
+                    }
+                }
+                foreach (var p in hits) if (p.Value > 4) res.Add(list[(int)(p.Key / 100000L)].name + " / " + list[(int)(p.Key % 100000L)].name + " (" + p.Value + " texels, page " + page + ")");
+            }
+            return res;
+        }
+        static Vector2 Texel(Vector2 uv, Vector4 so, int w, int h) { return new Vector2((so.z + uv.x * so.x) * w - 0.5f, (so.w + uv.y * so.y) * h - 0.5f); }
+        static bool IsCafe(Component r) { var p = r.transform.parent; return r.name.StartsWith("Cafe_", StringComparison.Ordinal) || p != null && p.name.StartsWith("Cafe_", StringComparison.Ordinal); }
 
         public static bool IsPointer(string path)
         {

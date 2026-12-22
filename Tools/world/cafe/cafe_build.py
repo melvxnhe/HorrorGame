@@ -56,6 +56,37 @@ def setup_materials():
         L.MAT_COLORS[name] = (tuple(d["color"]), tuple(d["emission"]) if d.get("emission") else None)
 
 
+LIGHTMAP = {}            # object -> {side, area, uv, charts}: written to cafe.json for GameAssembler.CafeChunks
+
+
+def density(name, mat, n, p):
+    """Lightmap texels per metre of one chart (cafe_lightmap.py; IN-4, FR-210): enough for a pool of light on what the guest looks at (a floor, a
+    table top, the counter, the booths), less where nobody stands close, and hardly any on roofs and the outside."""
+    up = n is not None and n[2] > 0.9; under = n is not None and n[2] < -0.9
+    guest = p[1] < C.Y_SERVICE
+    if name.startswith("Ext_"):
+        if name == "Ext_Outside":
+            return 3.0
+        return 6.0 if p[2] < 3.1 and p[1] < 1.0 else 2.0 if p[2] < 3.9 else 1.0
+    if name.startswith("Floor_"):
+        return 20.0 if guest else 14.0
+    if name == "Int_Ceiling":
+        return 8.0 if guest else 5.0
+    if name == "Int_BackProps" or name == "Small_Back" or not guest:
+        return 9.0
+    if under:
+        return 6.0
+    if name.startswith("Small_"):
+        return 20.0                                          # cups and plates: at 14 a saucer was one texel wide
+    if name in ("Int_Walls", "Int_Partitions"):
+        return 10.0
+    if name == "Int_FloorProps" and up and 0.35 < p[2] < 1.05:
+        return 24.0                                          # table tops
+    if name == "Int_Joinery" and up and p[2] > 0.4:
+        return 20.0
+    return 14.0
+
+
 def build_chunks(coll):
     """Café-local MBs -> Blender objects in world position, grouped by chunk."""
     groups = {}
@@ -71,8 +102,28 @@ def build_chunks(coll):
     check_groups(groups, made)
     out = {}
     for chunk, objs in groups.items():
-        out[chunk] = [mb.to_object(name, world=True, collection=coll) for name, mb in objs.items() if mb.F]
+        out[chunk] = []
+        for name, mb in objs.items():
+            if not mb.F:
+                continue
+            mb.recolour(CM.shared())
+            ob = mb.to_object(name, world=True, collection=coll, lightmap=density)
+            out[chunk].append(ob)
+            LIGHTMAP[name] = {"side": mb.lm["side"], "charts": mb.lm["charts"], **uv2_area(ob)}
+    log("lightmap: %d thousand texels: %s" % (sum(d["side"] ** 2 for d in LIGHTMAP.values()) / 1000,
+                                              ", ".join("%s %d^2 (%d charts)" % (k, d["side"], d["charts"]) for k, d in LIGHTMAP.items())))
     return out
+
+
+def uv2_area(ob):
+    """Area of the mesh in the world and in its lightmap UVs: Unity gives an object sqrt(area / uv) x resolution x scale texels along its page."""
+    me = ob.data; me.calc_loop_triangles()
+    uv = me.uv_layers["Lightmap"].data; a = u = 0.0
+    for t in me.loop_triangles:
+        a += t.area
+        q = [uv[i].uv for i in t.loops]
+        u += abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) / 2
+    return {"area": round(a, 4), "uv": round(u, 6)}
 
 
 def check_groups(groups, made):
@@ -116,7 +167,10 @@ def build_kits(coll):
     for kit, objs in K.all_kits().items():
         lst = []
         for name, (mb, loc) in objs.items():
-            lst.append(mb.to_object(name, world=False, location=loc, collection=coll))
+            own = kit.startswith("Cafe_WetStrip")                    # lies on the floor and is lit like it (IN-5); shutters keep Unity's unwrap
+            lst.append(mb.to_object(name, world=False, location=loc, collection=coll, lightmap=(lambda *_: 20.0) if own else None))
+            if own:
+                LIGHTMAP[kit] = {"side": mb.lm["side"], "charts": mb.lm["charts"], **uv2_area(lst[-1])}
         if len(lst) > 1:                    # extra objects (the switch Toggle) are children of the main object
             for o in lst[1:]:
                 o.parent = lst[0]
@@ -150,6 +204,7 @@ def write_content(items_ids):
     c = P.content()
     # review C2-B X1: GameAssembler.CafeChunks checks that every one of these objects has a renderer in the scene
     c["chunkObjects"] = {k: list(v) for k, v in G.EXPECTED_OBJECTS.items()}
+    c["lightmap"] = LIGHTMAP                                                  # IN-4: page side in texels per object
     # "@items" transcripts come from items.json (one source for the pocket text)
     for d in c["interactables"]:
         if d.get("transcript") == "@items":

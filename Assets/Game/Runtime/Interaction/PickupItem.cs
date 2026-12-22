@@ -40,7 +40,7 @@ namespace Game
             if (inspectFirst && InspectView.I != null)
             {
                 string title = def != null ? (string.IsNullOrEmpty(def.nameJa) ? def.name : def.name + "  " + def.nameJa) : itemId;
-                InspectView.I.Open(transform, title, def != null ? def.transcript : "", true, Take, PutBack, who != null ? who.Eye : null);
+                InspectView.I.Open(transform, title, def != null ? def.transcript : "", true, Take, PutBack, who != null ? who.Eye : null, itemId);
                 Raise("inspect");
                 return;
             }

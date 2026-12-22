@@ -140,11 +140,22 @@ def get_mat(name):
 TRACK = None           # cafe_build sets a list here: every MB created is logged with its source line (review C2-B X1 export check)
 
 
+_LM = [0]                # running number of lightmap strips (cafe_lightmap.py "wrap")
+
+
+def lm_key():
+    _LM[0] += 1
+    return _LM[0]
+
+
 class MB:
-    """Polygon soup: vertices not shared (flat shading), one material name and UV list per face."""
+    """Polygon soup: vertices not shared, one material name and UV list per face. Per face optional: corner normals N (smooth shading; None =
+    flat), corner colours C (multiplied with the albedo by the shader Iwatsuki/Interior; None = `tint` or white), lightmap strip L = (key, metres)."""
 
     def __init__(self):
         self.V, self.F, self.UV, self.MI, self.mats, self._mi = [], [], [], [], [], {}
+        self.N, self.C, self.L = [], [], []
+        self.tint = None               # colour of the faces that follow: (r, g, b), or a function of the point
         self.consumed = False          # True once merged into another MB with extend() (then it need not be exported itself)
         if TRACK is not None:
             import sys
@@ -157,7 +168,7 @@ class MB:
             self._mi[name] = len(self.mats); self.mats.append(name)
         return self._mi[name]
 
-    def poly(self, pts, mat, uv=None, uvscale=1.0):
+    def poly(self, pts, mat, uv=None, uvscale=1.0, nrm=None, col=None, lm=None):
         pts = [(float(p[0]), float(p[1]), float(p[2])) for p in pts]
         if uv is None:
             n = newell(pts)
@@ -171,13 +182,18 @@ class MB:
             uv = [(u / uvscale, v / uvscale) for u, v in uv]
         b = len(self.V)
         self.V.extend(pts); self.F.append(tuple(range(b, b + len(pts)))); self.UV.append(list(uv)); self.MI.append(self._m(mat))
+        if col is None and self.tint is not None:
+            col = [self.tint(p) if callable(self.tint) else self.tint for p in pts]
+        self.N.append(list(nrm) if nrm else None); self.C.append(list(col) if col else None); self.L.append(lm)
 
-    def poly_n(self, pts, n, mat, uv=None, uvscale=1.0):
+    def poly_n(self, pts, n, mat, uv=None, uvscale=1.0, nrm=None, col=None, lm=None):
         if dot(newell(pts), n) < 0:
             pts = pts[::-1]
-            if uv is not None:
-                uv = uv[::-1]
-        self.poly(pts, mat, uv, uvscale)
+            uv = uv[::-1] if uv is not None else None
+            nrm = nrm[::-1] if nrm is not None else None
+            col = col[::-1] if col is not None else None
+            lm = (lm[0], lm[1][::-1]) if lm is not None else None
+        self.poly(pts, mat, uv, uvscale, nrm, col, lm)
 
     def quad_uv(self, pts, n, mat, rect):
         """Quad with an atlas cell: pts in order bottom-left, bottom-right, top-right, top-left seen from the side n points to."""
@@ -195,12 +211,36 @@ class MB:
         b = len(self.V)
         for v in other.V:
             self.V.append(fn(v) if fn else v)
-        for f, uv, mi in zip(other.F, other.UV, other.MI):
+        z = fn((0.0, 0.0, 0.0)) if fn else None
+        keys = {}
+        for f, uv, mi, n, c, l in zip(other.F, other.UV, other.MI, other.N, other.C, other.L):
             self.F.append(tuple(i + b for i in f)); self.UV.append(uv); self.MI.append(self._m(other.mats[mi]))
+            self.N.append([norm(sub(fn(q), z)) for q in n] if n and fn else n); self.C.append(c)          # fn: turns, moves, even scale
+            if l is not None:
+                if l[0] not in keys:
+                    keys[l[0]] = lm_key()
+                l = (keys[l[0]], l[1])
+            self.L.append(l)
 
-    def to_object(self, name, world=False, location=(0, 0, 0), collection=None):
-        """world=True: vertices are café-local (x, y, z above FFL) and go to Blender world coordinates (winding reversed)."""
-        V, F, UV = self.V, self.F, self.UV
+    def recolour(self, table):
+        """Material -> (shared material, tint): one draw call for things that differ in colour only (the shader IW/Interior multiplies the vertex colour)."""
+        for i in range(len(self.F)):
+            to = table.get(self.mats[self.MI[i]])
+            if to:
+                self.C[i] = [tuple(a * b for a, b in zip(c, to[1])) for c in (self.C[i] or [(1.0, 1.0, 1.0)] * len(self.F[i]))]
+                self.MI[i] = self._m(to[0])
+        used = sorted(set(self.MI)); new = {m: k for k, m in enumerate(used)}
+        self.mats = [self.mats[m] for m in used]; self.MI = [new[m] for m in self.MI]; self._mi = {m: k for k, m in enumerate(self.mats)}
+
+    def to_object(self, name, world=False, location=(0, 0, 0), collection=None, lightmap=None):
+        """world=True: vertices are café-local (x, y, z above FFL) and go to Blender world coordinates (winding reversed).
+        lightmap: density function (cafe_lightmap.py) -> a second UV layer; its page side is kept in `self.lm`."""
+        V, F, UV, N, CC = self.V, self.F, self.UV, self.N, self.C
+        LM = None
+        if lightmap is not None:
+            import cafe_lightmap
+            LM, side, st = cafe_lightmap.layout(self, newell, lightmap, name)
+            self.lm = st
         if world:
             V = []
             for (x, y, z) in self.V:
@@ -208,6 +248,9 @@ class MB:
                 V.append((wx, wz, z + C.FFL))
             F = [tuple(reversed(f)) for f in self.F]
             UV = [list(reversed(u)) for u in self.UV]
+            N = [[(n[0] * C.SW[0] + n[1] * C.BACK[0], n[0] * C.SW[1] + n[1] * C.BACK[1], n[2]) for n in reversed(f)] if f else None for f in self.N]
+            CC = [list(reversed(c)) if c else None for c in self.C]
+            LM = [list(reversed(u)) for u in LM] if LM else None
         me = bpy.data.meshes.new(name)
         me.from_pydata(V, [], F)
         uvl = me.uv_layers.new(name="UVMap")
@@ -218,8 +261,19 @@ class MB:
         for mn in self.mats:
             me.materials.append(get_mat(mn))
         me.polygons.foreach_set("material_index", self.MI)
-        me.validate(clean_customdata=False)
+        if LM:
+            ul2 = me.uv_layers.new(name="Lightmap")
+            ul2.data.foreach_set("uv", [c for f in LM for p in f for c in p])
+            uvl = me.uv_layers["UVMap"]
+        if any(c is not None for c in CC):
+            at = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")      # the exporter writes sRGB: undo it, so the numbers here arrive as they are
+            at.data.foreach_set("color", [x for f, c in zip(F, CC) for q in (c or [(1.0, 1.0, 1.0)] * len(f)) for x in (*_lin(q[:3]), 1.0)])
         me.update()
+        if any(n is not None for n in N):
+            smooth = [n is not None for n in N]
+            flat = [None if n else newell([V[i] for i in f]) for f, n in zip(F, N)]
+            me.polygons.foreach_set("use_smooth", [True] * len(F))
+            me.normals_split_custom_set([x for f, n, g in zip(F, N, flat) for x in (n if n else [g] * len(f))])
         ob = bpy.data.objects.new(name, me)
         ob.location = location
         (collection or bpy.context.scene.collection).objects.link(ob)
@@ -261,6 +315,12 @@ def cyl(mb, cx, cy, z0, z1, r, mat, n=12, caps=(True, True), r1=None, axis="z"):
             return (h, cx + c, cy + s)
         return (cx + c, h, cy + s)
     ax = {"z": (0, 0, 1), "x": (1, 0, 0), "y": (0, 1, 0)}[axis]
+    key = lm_key()
+    sl = (r - r1) / (z1 - z0) if abs(z1 - z0) > 1e-9 else 0.0                       # slope of the side in its normal
+    def nr(a):
+        c, s = math.cos(a), math.sin(a)
+        return norm({"z": (c, s, sl), "x": (sl, c, s), "y": (c, sl, s)}[axis])
+    rl = max(r, r1); hl = math.hypot(z1 - z0, r1 - r)
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         pts = [P(a0, z0, r), P(a1, z0, r), P(a1, z1, r1), P(a0, z1, r1)]
@@ -272,7 +332,8 @@ def cyl(mb, cx, cy, z0, z1, r, mat, n=12, caps=(True, True), r1=None, axis="z"):
         else:
             out = (math.cos(am), 0, math.sin(am))
         L = 2 * math.pi * max(r, r1)
-        mb.poly_n(pts, out, mat, uv=[(i / n * L, z0), ((i + 1) / n * L, z0), ((i + 1) / n * L, z1), (i / n * L, z1)])
+        mb.poly_n(pts, out, mat, uv=[(i / n * L, z0), ((i + 1) / n * L, z0), ((i + 1) / n * L, z1), (i / n * L, z1)],
+                  nrm=[nr(a0), nr(a1), nr(a1), nr(a0)] if n > 4 else None, lm=(key, [(a0 * rl, 0.0), (a1 * rl, 0.0), (a1 * rl, hl), (a0 * rl, hl)]))
     if caps[0] and r > 1e-4:
         mb.poly_n([P(2 * math.pi * i / n, z0, r) for i in range(n)], mul(ax, -1), mat)
     if caps[1] and r1 > 1e-4:
@@ -283,6 +344,7 @@ def sphere(mb, cx, cy, cz, r, mat, n=10, m=6, zcut=None):
     """UV sphere; zcut (relative -1..1) keeps only the part below/above: (lo, hi)."""
     lo, hi = zcut if zcut else (-1.0, 1.0)
     rings = []
+    key = lm_key(); o = (cx, cy, cz)
     for j in range(m + 1):
         t = -math.pi / 2 + math.pi * j / m
         zz = math.sin(t)
@@ -296,9 +358,11 @@ def sphere(mb, cx, cy, cz, r, mat, n=10, m=6, zcut=None):
         for i in range(n):
             pts = [a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]]
             c = mul(add(add(pts[0], pts[1]), add(pts[2], pts[3])), 0.25)
-            pts2 = [p for k, p in enumerate(pts) if p != pts[k - 1]]
-            if len(pts2) >= 3:
-                mb.poly_n(pts2, sub(c, (cx, cy, cz)), mat)
+            st = [(2 * math.pi * k / n * r, (math.pi * l / m) * r) for k, l in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            keep = [k for k, p in enumerate(pts) if math.dist(p, pts[k - 1]) > 1e-7]
+            if len(keep) >= 3:
+                pts2 = [pts[k] for k in keep]
+                mb.poly_n(pts2, sub(c, o), mat, nrm=[norm(sub(p, o)) for p in pts2], lm=(key, [st[k] for k in keep]))
 
 
 def wall_with_holes(mb, axis, c, a0, a1, z0, z1, holes, t, mat, mat_b=None, cap_mat=None, sides="both", reveals=True, ends=True, top=True):
@@ -362,10 +426,12 @@ def rod(mb, p0, p1, r, mat, n=6):
     u = norm(cross(w, a))
     v = cross(w, u)
     ring = lambda p, i: add(p, add(mul(u, r * math.cos(2 * math.pi * i / n)), mul(v, r * math.sin(2 * math.pi * i / n))))
+    key = lm_key(); w1 = 2 * math.pi * r / n
     for i in range(n):
         q = [ring(p0, i), ring(p0, i + 1), ring(p1, i + 1), ring(p1, i)]
         c = mul(add(ring(p0, i), ring(p0, i + 1)), 0.5)
-        mb.poly_n(q, sub(c, p0), mat)
+        n0, n1 = norm(sub(q[0], p0)), norm(sub(q[1], p0))
+        mb.poly_n(q, sub(c, p0), mat, nrm=[n0, n1, n1, n0] if n > 4 else None, lm=(key, [(i * w1, 0.0), ((i + 1) * w1, 0.0), ((i + 1) * w1, L), (i * w1, L)]))
     mb.poly_n([ring(p0, i) for i in range(n)], mul(w, -1), mat)
     mb.poly_n([ring(p1, i) for i in range(n)], w, mat)
 
