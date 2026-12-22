@@ -131,7 +131,8 @@ namespace Game.EditorTools
                 var unbaked = IwWorldValidate.UnbakedLights();
                 if (unbaked.Count > 0) bad.Add(unbaked.Count + " baked lights / probes without bake output: " + string.Join(", ", unbaked.Take(4).ToArray()));
             }
-            if (GameAssembler.ScenePaths.Contains(path) && StaticOcclusionCulling.umbraDataSize <= 0) bad.Add("no occlusion data (IwWorldBuilder.OcclusionBatch)");
+            int kb; string occlusion = GameAssembler.ScenePaths.Contains(path) ? IwWorldValidate.OcclusionProblem(path, out kb) : null;
+            if (occlusion != null) bad.Add(occlusion);
             return bad;
         }
 

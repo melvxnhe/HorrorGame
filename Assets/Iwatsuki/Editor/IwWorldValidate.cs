@@ -104,6 +104,32 @@ namespace Iwatsuki.EditorTools
             return bad;
         }
 
+        const int OcclusionMinKB = 250;                 // a town is 2.6 MB of data, the result of a scene without occluders a few KB
+
+        /// <summary>What is wrong with the occlusion data a saved town scene points to, null when it is fine; kb = its size.
+        /// StaticOcclusionCulling.umbraDataSize reads 0 in a batch run (FR-150), so the files are judged: the asset the scene names, computed
+        /// for this scene, with a town's worth of data. A scene built again names none.</summary>
+        public static string OcclusionProblem(string scenePath, out int kb)
+        {
+            const string run = " (IwWorldBuilder.OcclusionBatch, after the bakes)";
+            kb = 0;
+            string line = File.ReadLines(scenePath).Take(60).FirstOrDefault(l => l.Contains("m_OcclusionCullingData:"));
+            var guid = System.Text.RegularExpressions.Regex.Match(line ?? "", "guid: ([0-9a-f]{32})");
+            if (!guid.Success) return "no occlusion data" + run;
+            string asset = AssetDatabase.GUIDToAssetPath(guid.Groups[1].Value);
+            if (string.IsNullOrEmpty(asset) || !File.Exists(asset)) return "the occlusion data of the scene is missing" + run;
+            bool own = false; string scene = "  scene: " + AssetDatabase.AssetPathToGUID(scenePath);
+            foreach (var l in File.ReadLines(asset))
+            {
+                if (l.StartsWith("version https://git-lfs", StringComparison.Ordinal)) return asset + " is a Git LFS pointer (git lfs pull)";
+                if (l.StartsWith("  m_PVSData:", StringComparison.Ordinal)) kb = (l.Length - 13) / 2048;                    // two hex digits a byte
+                own |= l.TrimEnd().EndsWith(scene, StringComparison.Ordinal);
+                if (l.StartsWith("  m_StaticRenderers:", StringComparison.Ordinal)) break;
+            }
+            if (!own) return asset + " was computed for another scene" + run;
+            return kb >= OcclusionMinKB ? null : "nearly empty occlusion data, " + kb + " KB" + run;
+        }
+
         static void ValidateScene(IwTimeSet ts)
         {
             string n = ts.name + " ";
@@ -197,7 +223,7 @@ namespace Iwatsuki.EditorTools
                 Check(n + "every baked light and probe has bake output", unbaked.Count == 0, unbaked.Count == 0 ? "all" : unbaked.Count + " without: " + string.Join(", ", unbaked.Take(8).ToArray()));
             }
 
-            CheckPerf(n);
+            CheckPerf(n, IwWorldConfig.ScenePath(ts));
             var bare = IwWorldBuilder.PropsWithoutSwaps();
             Check(n + "kit props wear the materials of Prop_Instances.json", bare != null && bare.Count == 0, bare == null ? "no World/Kit" : bare.Count + " without" + (bare.Count > 0 ? " (IwWorldBuilder.PatchPropsBatch): " + string.Join(", ", bare.Take(8).Select(g => g.name).ToArray()) : ""));
 
@@ -255,9 +281,10 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>What the renderer may skip (IwWorldBuilder.Perf.cs): occlusion data present, flat chunks without shadows, zero-intensity street
         /// probes gone.</summary>
-        static void CheckPerf(string n)
+        static void CheckPerf(string n, string scenePath)
         {
-            Check(n + "occlusion data", StaticOcclusionCulling.umbraDataSize > 0, StaticOcclusionCulling.umbraDataSize > 0 ? StaticOcclusionCulling.umbraDataSize / 1024 + " KB" : "none: run IwWorldBuilder.OcclusionBatch after the bakes");
+            int kb; string occlusion = OcclusionProblem(scenePath, out kb);
+            Check(n + "occlusion data", occlusion == null, occlusion ?? kb + " KB");
             var casting = new List<string>(); int flat = 0;
             foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
                 foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true))
