@@ -110,9 +110,10 @@ namespace Iwatsuki.EditorTools
         public const float LanternLightOut = 0.55f, LanternLightDrop = 0.32f;          // lantern3: under the globe that points along `facing`
 
         // ---------------------------------------------------------------- lightmapping (§10.3 step 8, scaled to a ~460 x 230 m core)
-        public const int LightmapMaxSize = 512;                                        // §10.3 step 8 page size kept
-        public const float LightmapResolution = 1.5f;                                  // texels per unit (Look Lab rooms: 10). Proposed DECISIONS row.
-        public const float BackdropScaleInLightmap = 0.35f;                            // chunks named *Backdrop* / *_BD*: ~0.5 texels per unit
+        public const int LightmapMaxSize = 1024;                                       // graphics loop r1 (FR-182; 512 before, §10.3 step 8): 3x the texels in fewer pages = fewer draw calls
+        public const float LightmapResolution = 1.5f;                                  // texels per unit of what the density table does not name (IwWorldBuilder.LightmapScale.cs)
+        public const float UnwrapMinTexels = 0.5f, UnwrapMinTexelsNear = 1.5f;         // density Unity's unwrap leaves chart gaps for: far things; buildings, walls and mound of the core
+        public const bool BakedAO = true;                                              // FR-183
         public const float MaxChunkPageFill = 0.85f;                                   // a chunk may use at most this share of one 512 page
         public const bool CompressLightmaps = true;
         public const int DirectSamples = 64, IndirectSamples = 512, EnvironmentSamples = 256, Bounces = 2;   // lower than the rooms: 100x the area

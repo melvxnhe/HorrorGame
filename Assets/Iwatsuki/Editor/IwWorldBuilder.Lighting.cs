@@ -198,7 +198,7 @@ namespace Iwatsuki.EditorTools
             ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = ts.indirectIntensity;
-            ls.ao = false;
+            SetBakedOcclusion(ls);                                                             // IwWorldBuilder.LightmapScale.cs
             if (isNew) AssetDatabase.CreateAsset(ls, path); else EditorUtility.SetDirty(ls);
             Lightmapping.lightingSettings = ls;                                                // on-demand bakes only (giWorkflowMode / autoGenerate are obsolete in Unity 6)
             return ls;
