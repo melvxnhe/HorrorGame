@@ -8,6 +8,7 @@
 //     Exception: IW_AxisProbe.fbx is Read/Write ON, so the builder can read its tip vertex.
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048); *_Normal.* as Normal map (linear), everything else sRGB.
+//     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
 using System.IO;
@@ -19,6 +20,9 @@ namespace Iwatsuki.EditorTools
     public class IwImportRules : AssetPostprocessor
     {
         public const int Version = 1;
+        /// <summary>World chunks whose second UV layer comes from Blender. Keep in step with ground_uv2.FILES.</summary>
+        static readonly string[] PlanLightmapUv = { "Streets_Roads_R122", "Streets_Roads_Pref2", "Streets_Roads_Lanes", "Streets_Markings", "Streets_Ground_Lots", "Streets_GroundBase",
+                                                    "Streets_Backdrop", "Streets_Edges", "Nature_Ground" };
         static bool Ours(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.ArtDir + "/", StringComparison.Ordinal); }
 
         public override uint GetVersion() { return (uint)Version; }
@@ -34,8 +38,27 @@ namespace Iwatsuki.EditorTools
             string file = Path.GetFileNameWithoutExtension(assetPath);
             if (assetPath.Replace('\\', '/').Contains("/Kit/Cafe_") && !file.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
                 mi.generateSecondaryUV = false;
+            // Flat ground: the generator writes the lightmap UVs itself, the plan of the town (graphics loop r1, Tools/world/blender/ground_uv2.py FILES)
+            if (Array.IndexOf(PlanLightmapUv, file) >= 0) mi.generateSecondaryUV = false;
+            // Buildings and block walls: IwLightmapUv lays the charts out after the import (OnPostprocessModel)
+            else if (IwLightmapUv.GapFor(file) > 0f && WorldChunk) mi.generateSecondaryUV = false;
             // Living Iwatsuki traffic (TL M3) and trains (TL M4): moving vehicles are probe-lit, never lightmapped
             if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/") || assetPath.Replace('\\', '/').Contains("/Art/Trains/")) mi.generateSecondaryUV = false;
+        }
+
+        bool WorldChunk { get { return assetPath.Replace('\\', '/').StartsWith(IwWorldConfig.WorldArtDir + "/", StringComparison.Ordinal); } }
+
+        /// <summary>Lightmap UVs of buildings and walls (graphics loop r1, LI-14; DECISIONS FR-186): whole wall fronts instead of one chart per facet.</summary>
+        void OnPostprocessModel(GameObject root)
+        {
+            string file = Path.GetFileNameWithoutExtension(assetPath); float gap = Ours(assetPath) && WorldChunk ? IwLightmapUv.GapFor(file) : 0f; if (gap <= 0f) return;
+            int charts = 0, had = 0, has = 0; float area = 0f, page = 0f; var done = new System.Collections.Generic.HashSet<Mesh>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || !done.Add(mf.sharedMesh)) continue;
+                var st = IwLightmapUv.Apply(mf.sharedMesh, mf.transform.localToWorldMatrix, gap); charts += st.sheets; had += st.before; has += st.vertices; area += st.area; page += st.page;
+            }
+            Debug.Log("FTF-BUILD lightmap UVs " + file + ": " + done.Count + " meshes, " + charts + " charts, " + area.ToString("F0") + " m2 on " + page.ToString("F0") + " m2 of page, " + had + " -> " + has + " vertices");
         }
 
         public static void ApplyModel(ModelImporter mi, bool readable)
@@ -56,7 +79,7 @@ namespace Iwatsuki.EditorTools
             mi.importTangents = ModelImporterTangents.CalculateMikk;
             mi.generateSecondaryUV = true;                                                  // §10.3 step 1
             mi.secondaryUVMarginMethod = ModelImporterSecondaryUVMarginMethod.Calculate;    // margin from the real lightmap density below
-            mi.secondaryUVMinLightmapResolution = IwWorldConfig.LightmapResolution * IwWorldConfig.BackdropScaleInLightmap;
+            mi.secondaryUVMinLightmapResolution = IwWorldConfig.UnwrapMinTexels;
             mi.secondaryUVMinObjectScale = 1f;
             mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
@@ -79,6 +102,13 @@ namespace Iwatsuki.EditorTools
             ti.streamingMipmaps = false;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.maxTextureSize = PngOrJpgSize(assetPath) >= 2048 ? 2048 : 1024;               // WORLD.md: 1024, 2048 only for large surfaces
+            if (assetPath.Replace('\\', '/').Contains("/Textures/Town/Town_"))
+            {
+                // the painted maps of the town (graphics loop r1, FR-180): four unrelated channels = BC7, not DXT5; one map covers 512 x 256 m
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                ti.maxTextureSize = 4096;
+                if (!assetPath.EndsWith("_Noise.png", StringComparison.Ordinal)) ti.wrapMode = TextureWrapMode.Clamp;
+            }
         }
 
         /// <summary>Largest side of a PNG (IHDR) or JPEG (SOF) file in pixels, 0 when unknown.</summary>
@@ -107,6 +137,14 @@ namespace Iwatsuki.EditorTools
             }
             catch (Exception) { }
             return 0;
+        }
+
+        /// <summary>Re-imports the world chunks alone (after a change of a lightmap UV rule; two minutes instead of the whole Art folder). Batch: exits 0.</summary>
+        public static void ReimportChunksBatch()
+        {
+            foreach (var f in Directory.GetFiles(IwWorldConfig.WorldArtDir, "*.fbx")) AssetDatabase.ImportAsset(f.Replace('\\', '/'), ImportAssetOptions.ForceUpdate);
+            Debug.Log("FTF-BUILD IwImportRules re-imported the chunks under " + IwWorldConfig.WorldArtDir);
+            EditorApplication.Exit(0);
         }
 
         /// <summary>Re-imports every model and texture under Assets/Iwatsuki/Art (after a rule change). Batch: exits 0.</summary>

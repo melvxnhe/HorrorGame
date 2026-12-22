@@ -216,7 +216,7 @@ def block_pattern(name, seed, palette_fn, bw, bh, metres, joint=0.008, base_join
 def tex_ground():
     asphalt("Asphalt", "asph1", 0.30, patches=0, cracks=0, metres=8.0)   # patches / crack seal: decals
     asphalt("AsphaltPatch", "asph3", 0.235, patches=0, cracks=0, metres=8.0)  # newer, darker patch asphalt (decals)
-    asphalt("AsphaltLane", "asph2", 0.33, patches=0, cracks=1, metres=8.0)
+    asphalt("AsphaltLane", "asph2", 0.33, patches=0, cracks=0, metres=8.0)  # cracks: IW/Town (one crack in an 8 m tile repeats down the lane)
 
     def redgrey(i, j, r):
         # Pref Rd 2 (W§2.2, W§3.6): terracotta-red and grey-beige blocks; satellite shows a pink dotted pattern

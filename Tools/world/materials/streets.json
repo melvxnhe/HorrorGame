@@ -2249,6 +2249,26 @@
    0.2
   ]
  },
+ "IW_Ground_Edges": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_EdgeAtlas_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "surface": "Grass",
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Gutter_Apron": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Concrete/Streets_Concrete_Color.png",
   "color": [
@@ -2811,6 +2831,25 @@
   "tiling": [
    0.41667,
    0.41667
+  ]
+ },
+ "IW_Pave_PlazaBand": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_PlazaStone/Streets_PlazaStone_Color.png",
+  "color": [
+   0.62,
+   0.62,
+   0.64
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Streets_PlazaStone/Streets_PlazaStone_Normal.png",
+  "smoothness": 0.25,
+  "tiling": [
+   0.27778,
+   0.27778
   ]
  },
  "IW_Pave_PlazaStone": {

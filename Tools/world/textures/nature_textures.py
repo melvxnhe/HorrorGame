@@ -937,15 +937,22 @@ def retaining_wall():
             yy, xx = np.ogrid[max(cy - 6, 0):cy + 6, max(cx - 6, 0):cx + 6]
             m = (xx - cx) ** 2 + (yy - cy) ** 2 < 4.5 ** 2
             v[max(cy - 6, 0):cy + 6, max(cx - 6, 0):cx + 6] -= 0.12 * m
-    # horizontal lift line and the vertical expansion joint at u = 0
-    v[int(1.9 * px):int(1.9 * px) + 2, :] -= 0.05
-    v[:, 0:3] -= 0.2
-    # damp, mossy foot (bottom 0.35 m of a 3.8 m wall starting 0.2 m below v=0 -> rows near the bottom)
-    foot = np.clip((y - (1 - 0.45 / 4)) * 4 / 0.45, 0, 1)
-    v = v - 0.22 * foot * (0.6 + 0.4 * n)
+    # horizontal lift line and the panel joints every 2 m (graphics loop r1, ST-7: 12 mm, dark, with the damp that creeps out of them;
+    # the lift line is rougher and carries a little dirt below it)
+    dy = (y * 4.0 - 1.9)
+    v = v - 0.10 * np.exp(-(dy / 0.006) ** 2) - 0.05 * np.clip(1 - dy / 0.22, 0, 1) * (dy > 0) * (0.3 + 1.2 * n)
+    xm = np.arange(S)[None, :] / px
+    for k in range(2):
+        d = np.abs((xm - 2.0 * k + 2.0) % 4.0 - 2.0)
+        v = v - 0.30 * (d < 0.007) - 0.09 * np.exp(-(d / (0.05 + 0.10 * n)) ** 2) * (0.35 + 0.65 * y)
+    # damp, mossy foot: the lower 0.6 m of the wall (it starts 0.2 m below v = 0), with a ragged upper edge
+    foot = np.clip((y - (1 - (0.62 + 0.5 * (n - 0.5)) / 4)) * 4 / 0.6, 0, 1)
+    v = v - 0.24 * foot * (0.6 + 0.4 * n)
     tint = np.stack([v * 0.98, v * 0.99, v * 0.96], -1)
-    moss = foot[..., None] * np.array([-0.02, 0.02, -0.03])[None, None, :] * (n[..., None] > 0.5)
-    save_rgb(np.clip(tint + moss, 0, 1), "RetainingWall")
+    moss = (0.75 * foot * np.clip((n - 0.40) * 5, 0, 1))[..., None]
+    fine = tile_noise(rng, S, 96)[..., None]
+    tint = tint * (1 - moss) + np.array([0.27, 0.29, 0.18])[None, None, :] * (0.7 + 0.6 * fine) * moss
+    save_rgb(np.clip(tint, 0, 1), "RetainingWall")
 
 
 def plaque():

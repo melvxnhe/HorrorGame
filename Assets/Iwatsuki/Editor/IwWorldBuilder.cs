@@ -311,6 +311,7 @@ namespace Iwatsuki.EditorTools
                     if (p != null) { p.floatValue = scaleInLightmap; so.ApplyModifiedPropertiesWithoutUndo(); }
                 }
             }
+            if (lightmapped) SetLightmapScale(go);                                      // the density table by chunk and distance to the walk routes
         }
 
         // ------------------------------------------------------------------ 2. world chunks
@@ -349,8 +350,7 @@ namespace Iwatsuki.EditorTools
                 var wrap = Wrapper(name, root);
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
                 AssignMaterials(res, inst);
-                bool backdrop = name.IndexOf("Backdrop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("_BD", StringComparison.Ordinal) >= 0;
-                SetStatic(inst, true, backdrop ? IwWorldConfig.BackdropScaleInLightmap : 1f);
+                SetStatic(inst, true, 1f);
                 SetChunkPerf(name, inst);
                 res.chunks++;
                 foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
