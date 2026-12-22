@@ -148,6 +148,7 @@ namespace Iwatsuki.EditorTools
             var tr = p.trains[k];
             float tEnd = tr.tHit + rel;
             for (float t = tr.tEnter - 1f; t < tEnd; t += 0.05f) sys.Step(t, 0.05f);
+            foreach (var b in UnityEngine.Object.FindObjectsByType<IwLightBreath>(FindObjectsSortMode.None)) b.Refresh();     // the red light on the road follows the lamps
             Physics.SyncTransforms();
             Debug.Log("FTF-CAPTURE " + ts.name + ": train dir " + dir + " (arrival " + F(tr.tA / 3600.0) + " h) posed at " + F(rel) + " s from the crossing; bell " +
                       (sys.crossing != null && sys.crossing.BellOn) + ", arms down " + F(sys.crossing != null ? sys.crossing.Down : 0f));
