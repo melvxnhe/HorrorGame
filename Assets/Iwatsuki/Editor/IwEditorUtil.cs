@@ -64,6 +64,27 @@ namespace Iwatsuki.EditorTools
             }
         }
 
+        /// <summary>Writes a mesh over an old asset (same GUID). Not EditorUtility.CopySerialized: the graphics card then keeps the old index buffer for the
+        /// rest of the Editor run, and pictures and reflection probes of that run show wrong triangles (FR-227, FR-251). Every UV set keeps its size:
+        /// the contact shadows hold four numbers per vertex in the second one.</summary>
+        public static void CopyMesh(Mesh from, Mesh to)
+        {
+            to.Clear(false); to.name = from.name; to.indexFormat = from.indexFormat;
+            to.vertices = from.vertices; to.normals = from.normals; to.tangents = from.tangents; to.colors32 = from.colors32;
+            for (int ch = 0; ch < 8; ch++)
+            {
+                var attr = UnityEngine.Rendering.VertexAttribute.TexCoord0 + ch;
+                if (!from.HasVertexAttribute(attr)) continue;
+                int dim = from.GetVertexAttributeDimension(attr);
+                if (dim <= 2) { var l = new List<Vector2>(); from.GetUVs(ch, l); to.SetUVs(ch, l); }
+                else if (dim == 3) { var l = new List<Vector3>(); from.GetUVs(ch, l); to.SetUVs(ch, l); }
+                else { var l = new List<Vector4>(); from.GetUVs(ch, l); to.SetUVs(ch, l); }
+            }
+            to.subMeshCount = from.subMeshCount;
+            for (int i = 0; i < from.subMeshCount; i++) to.SetIndices(from.GetIndices(i), from.GetTopology(i), i, false);
+            to.bounds = from.bounds; to.UploadMeshData(false);
+        }
+
         /// <summary>Scene path "Root/Child/Leaf" of a transform (checks and logs).</summary>
         public static string PathOf(Transform t)
         {

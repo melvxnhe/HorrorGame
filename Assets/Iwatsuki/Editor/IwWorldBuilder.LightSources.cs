@@ -385,7 +385,7 @@ namespace Iwatsuki.EditorTools
             string path = LightGenDir + "/" + name + ".asset"; m.name = name;
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (old == null) { AssetDatabase.CreateAsset(m, path); return m; }
-            EditorUtility.CopySerialized(m, old); old.name = name; EditorUtility.SetDirty(old);
+            IwEditorUtil.CopyMesh(m, old); EditorUtility.SetDirty(old);
             UnityEngine.Object.DestroyImmediate(m);
             return old;
         }
