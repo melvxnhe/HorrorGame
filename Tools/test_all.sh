@@ -62,6 +62,7 @@ for s in "${SUITES[@]}"; do
   last="$(grep -aE "$RESULT" "$OUT/$n.txt" | tail -1 | sed 's/^ *//' | cut -c1-110)"
   st=PASS; [ $rc = 0 ] || st=FAIL; [ -n "$last" ] || { st=FAIL; last="no result line (exit code $rc)"; }
   [ $st = PASS ] || { failed=$((failed+1)); g="$(grep -a -m1 -E 'LOG-GUARD FAIL' "$OUT/$n.txt" | cut -c1-110)"; [ -n "$g" ] && last="$g"; }
+  grep -qa '): repeated once ---$' "$OUT/$n.txt" && last="$last (2nd start: the Editor crashed at the first, run_method.sh)"
   ran=$((ran+1)); printf '%-13s %-4s %5ss  %s\n' "$n" "$st" "$(( $(date +%s)-t0 ))" "$last" | tee -a "$OUT/summary.txt"
 done
 echo; echo "=== test_all: $ran suites, $failed FAIL ($OUT)" | tee -a "$OUT/summary.txt"

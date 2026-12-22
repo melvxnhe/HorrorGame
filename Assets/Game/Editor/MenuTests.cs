@@ -285,7 +285,9 @@ namespace Game.EditorTools
                 // the canvases as they are at 16:9 (800 x 450 units), whatever the batch Editor's own screen is
                 foreach (var c in new[] { mc.overlayCanvas, mc.cardCanvas, mc.dialogCanvas })
                 { c.renderMode = RenderMode.WorldSpace; ((RectTransform)c.transform).sizeDelta = GameUi.ScreenReference; }
-                GameFonts.PatchLoaded();                                                // the author Σ64 is drawn by the Japanese fallback
+                // the authors Σ64 and 渡辺仁 are drawn by the Japanese fallback, which GameFonts.Boot makes at the start of the game and edit mode by hand
+                Check("FR 14-1 the Japanese fallback font", GameFonts.Japanese != null, GameFonts.ResourcePath);
+                GameFonts.PatchLoaded();
 
                 CreditsPage(mc);
                 FocusAndWheel(mc);

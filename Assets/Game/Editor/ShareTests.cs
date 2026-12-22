@@ -339,8 +339,10 @@ namespace Game.EditorTools
             Drive(p, r, 0f, 0f, 5f);                                             // earlier lines are over
             why = Off(p, r);
             Check("stop: off away from a port says that the meter keeps running", why == null && r.PromptLine == c.promptMeterRuns, r.PromptLine ?? "none");
+            r.Mount(s, true);
+            Check("mount: getting on again within the 4 s takes the line of the stop away", r.PromptLine == null, r.PromptLine ?? "none");
             // a low battery is told once per rental, an empty one once
-            r.Mount(s, true); Drive(p, r, 0f, 0f, 5f);
+            Drive(p, r, 0f, 0f, 5f);
             m.SetBattery(s.vehicleId, 0.11f);
             string l0 = r.PromptLine; m.Drive(1000f); string l1 = r.PromptLine;                // 0.11 -> 0.085
             Drive(p, r, 0f, 0f, 4f);

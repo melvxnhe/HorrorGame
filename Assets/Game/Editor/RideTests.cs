@@ -790,12 +790,13 @@ namespace Game.EditorTools
                     for (int i = 0; i < 300; i++) p.Tick(0.016f);
                     long a1 = GC.GetAllocatedBytesForCurrentThread();
                     PlayCheck("0 B allocated per riding tick (300 ticks)", a1 - a0 == 0, (a1 - a0) + " B");
-                    StartAt(r, bike, new Vector3(0f, 0.02f, -38f), 90f);
+                    StartAt(r, bike, new Vector3(-38f, 0.02f, -38f), 90f);         // 60 m of ride: the test ground ends at x = 40, and a bike that rolls off it gains speed
                     Ride(r, 1f, 0f, 0f, false);
                     phase = 2; phaseT = 0f; break;
                 case 2:   // straight: speed
                     if (phaseT < 14f) break;
-                    PlayCheck("straight ride settles near 4.5 m/s", r.Speed > 4.3f && r.Speed < 4.6f, r.Speed.ToString("0.00") + " m/s after " + (r.transform.position - from).magnitude.ToString("0.0") + " m");
+                    PlayCheck("straight ride settles near 4.5 m/s, on the ground", r.Speed > 4.3f && r.Speed < 4.6f && Mathf.Abs(r.transform.position.y - from.y) < 0.15f,
+                              r.Speed.ToString("0.00") + " m/s after " + (r.transform.position - from).magnitude.ToString("0.0") + " m at height " + r.transform.position.y.ToString("0.00"));
                     StartAt(r, bike, new Vector3(-30f, 0.02f, -17f), 0f);
                     Ride(r, 1f, 0f, 0f, false);
                     joltsUp = joltsDown = 0; BikeRider.Jolted += OnJolted; Time.captureFramerate = 60;     // game time steps of 1/60 s, whatever the machine does

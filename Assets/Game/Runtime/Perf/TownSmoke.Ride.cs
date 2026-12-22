@@ -330,7 +330,10 @@ namespace Game
             for (int guard = 0; guard < 12 && app.Page == ShareAppPage.SignUp && app.SignUpStep == ShareSignUpStep.Quiz; guard++)
             {
                 int q = app.QuizIndex;
-                for (int i = 0; i < sys.Content.quiz[q].correct; i++) yield return Press(Kb.DownArrow);
+                var right = app.answerButtons[sys.Content.quiz[q].correct].gameObject;
+                for (int i = 0; i < 2 * app.answerButtons.Length && app.WalkFocus() != right; i++)      // the row chosen last keeps the focus
+                    yield return Press(i < app.answerButtons.Length ? Kb.DownArrow : Kb.UpArrow);
+                Check("the arrow keys reach the right answer of question " + (q + 1), app.WalkFocus() == right);
                 yield return Press(Kb.Enter); yield return Frames(3);
             }
             Check("the right answers sign him up", sys.Model.SignedUp && app.Page == ShareAppPage.Ports, app.Page + " / " + app.SignUpStep + ", wrong " + app.WrongCount);

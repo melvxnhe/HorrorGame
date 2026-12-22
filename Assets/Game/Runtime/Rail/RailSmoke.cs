@@ -316,8 +316,11 @@ namespace Game
             foreach (var t in PlatformTrain.All) if (t != null && t.Track == RailTimetable.TrackOf(RailNames.Higashi, 1)) pt = t;
             yield return WaitFor(() => pt.LastAnnouncedRun == next.run, 5f, r => ok = r);
             Check("the train is announced after the wait", ok, "run " + (pt != null ? pt.LastAnnouncedRun : -1) + ", expected " + next.run);
+            Vector3 sat = Player.transform.position;
             yield return Press(Kb.W);
-            Check("a move key stands up", !BenchWait.AnySeated && Player.Controller.enabled && !Player.Crouched);
+            Vector3 up = Player.transform.position - sat; up.y = 0f;
+            Check("a move key stands up, in front of the bench", !BenchWait.AnySeated && Player.Controller.enabled && !Player.Crouched && up.magnitude < 1.2f && Vector3.Dot(up, seat.forward) > 0.2f,
+                  "seated " + BenchWait.AnySeated + ", controller " + Player.Controller.enabled + ", crouched " + Player.Crouched + ", " + up.magnitude.ToString("0.00") + " m from the seat");
             train(next);
         }
 

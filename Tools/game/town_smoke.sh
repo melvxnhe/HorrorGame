@@ -3,8 +3,8 @@
 # bus, bike, taxi, café, save, pause, scooter, a skip past 19:20, loads into the night and the evening town, the station edge and back, the
 # 17:00 chime, midnight. All by a virtual keyboard; what every step does and checks: the header of Assets/Game/Runtime/Perf/TownSmoke.cs.
 # Usage: Tools/game/town_smoke.sh [steps, e.g. bike,taxi (default all; "all")] [time scale, default 3] [extra player args]
-#   default   -batchmode -nographics: the CPU side only, about 10 to 15 minutes for all steps
-#   TOWN_GFX=1  with a picture (software OpenGL under Xvfb, 480x270, 1 to 3 frames a second: only for a step or two; limits x 8)
+#   default   -batchmode -nographics: the CPU side only, 4 to 7 minutes for all steps (2026-12-22)
+#   TOWN_GFX=1  with a picture (software OpenGL under Xvfb, 480x270, below 1 frame a second on a busy machine: one step, limits x 8)
 # Needs the Linux game build with the dev tools: Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLinux -ftfDev
 # Its saves and settings go to <out>/town_smoke_run (TOWN_OUT, default Logs/town_smoke), never to the player's folder.
 # Prints the FTF-SMOKE lines; exit code = player exit code (0 every check passed, 1 a check failed, 2 the game was not reached or an unknown

@@ -5,7 +5,7 @@
 // mean CPU and GPU time. The counts do not depend on the machine or the frame rate, so the cloud container (software OpenGL) can compare
 // two versions; two runs of one build must give the same numbers. Tools/game/render_census.sh / .bat, render_census.py (comparison).
 // Flags (all optional): -censusScene evening|night|day, -censusFrames n (default 3), -censusRes WxH, -censusQuality 0|1|2 (default: the
-// player's setting). Saves and settings are never written. Exit code 0, 2 = could not run, 3 = an exception was logged on the way.
+// player's setting), -censusNoOcclusion (the occlusion data off: what it saves is the difference). Saves and settings are never written. Exit code 0, 2 = could not run, 3 = an exception was logged on the way.
 using System;
 using System.Collections;
 using System.Globalization;
@@ -30,6 +30,7 @@ namespace Game
 
         string outFile, sceneKey = "evening";
         int frames = 3, resW, resH, quality = -1, exceptions;
+        bool noOcclusion;
 
         public static bool Requested(string[] args) { return Array.IndexOf(args, "-renderCensus") >= 0; }
 
@@ -41,6 +42,7 @@ namespace Game
             int n;
             if (int.TryParse(PerfWalk.Arg(a, "-censusFrames"), out n)) frames = Mathf.Clamp(n, 2, 600);
             if (int.TryParse(PerfWalk.Arg(a, "-censusQuality"), out n)) quality = Mathf.Clamp(n, 0, 2);
+            noOcclusion = Array.IndexOf(a, "-censusNoOcclusion") >= 0;
             var res = (PerfWalk.Arg(a, "-censusRes") ?? "").ToLowerInvariant().Split('x');
             if (res.Length == 2 && int.TryParse(res[0], out resW) && int.TryParse(res[1], out resH)) { } else resW = resH = 0;
         }
@@ -79,11 +81,12 @@ namespace Game
             var player = GameRoot.I.Get<GamePlayer>();
             var cam = player.walkingRig != null ? player.walkingRig.GetComponentInChildren<Camera>() : null;
             if (cam == null) { Log("FAIL no walking camera"); yield return Quit(2); yield break; }
-            var probe = new PerfProbe();
+            if (noOcclusion) cam.useOcclusionCulling = false;
+            var probe = new PerfProbe(); var renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
             var sb = new StringBuilder(16384);
             sb.Append("{\n  \"scene\": \"").Append(sceneKey).Append("\",\n  \"build\": \"").Append(PerfWalk.Escape(BuildInfo.Label)).Append("\",\n  \"device\": \"").Append(PerfWalk.Escape(SystemInfo.graphicsDeviceName))
               .Append("\",\n  \"screen\": \"").Append(Screen.width).Append('x').Append(Screen.height).Append("\",\n  \"quality\": ").Append(GameSettings.Current.quality)
-              .Append(",\n  \"framesPerView\": ").Append(frames).Append(",\n  \"hiddenMoving\": ").Append(hidden).Append(",\n  \"views\": [");
+              .Append(",\n  \"framesPerView\": ").Append(frames).Append(",\n  \"hiddenMoving\": ").Append(hidden).Append(",\n  \"occlusion\": ").Append(cam.useOcclusionCulling ? "true" : "false").Append(",\n  \"views\": [");
             bool first = true; int off = 0, noCounters = 0; long draws = 0, worst = 0;
             foreach (var spot in Spots)
             {
@@ -109,7 +112,7 @@ namespace Game
                     if (!first) sb.Append(','); first = false;
                     sb.Append("\n    {\"view\": \"").Append(spot.name).Append('_').Append(((int)yaw).ToString("000")).Append("\", \"drawCalls\": ").Append(s.drawCalls)
                       .Append(", \"batches\": ").Append(s.batches).Append(", \"setPass\": ").Append(s.setPass).Append(", \"triangles\": ").Append(s.triangles)
-                      .Append(", \"shadowCasters\": ").Append(s.shadowCasters).Append(", \"rtBytes\": ").Append(s.rtBytes);
+                      .Append(", \"shadowCasters\": ").Append(s.shadowCasters).Append(", \"rtBytes\": ").Append(s.rtBytes).Append(", \"visibleRenderers\": ").Append(CountVisible(renderers));
                     if (frames >= TimingFrames)
                         sb.Append(", \"frameMs\": ").Append(cpuN > 0 ? PerfWalk.F((float)(cpu / cpuN)) : "null").Append(", \"gpuMs\": ").Append(gpuN > 0 ? PerfWalk.F((float)(gpu / gpuN)) : "null");
                     sb.Append('}');
@@ -127,6 +130,9 @@ namespace Game
             Time.timeScale = 1f;
             yield return Quit(noCounters > 0 || off > 0 ? 2 : exceptions > 0 ? 3 : 0);
         }
+
+        /// <summary>Renderers some camera or shadow map drew in the last frame.</summary>
+        static int CountVisible(Renderer[] all) { int n = 0; foreach (var r in all) if (r != null && r.isVisible) n++; return n; }
 
         /// <summary>Vehicles, trains and the bus depend on how fast the scene started: not drawn, and their lights light nothing.</summary>
         static int HideMoving()
