@@ -132,9 +132,25 @@ namespace Game.EditorTools
                 if (unbaked.Count > 0) bad.Add(unbaked.Count + " baked lights / probes without bake output: " + string.Join(", ", unbaked.Take(4).ToArray()));
             }
             if (GameAssembler.ScenePaths.Contains(path)) { var shared = SharedPages(); if (shared.Count > 0) bad.Add(shared.Count + " café objects share lightmap texels: " + string.Join(", ", shared.Take(4).ToArray())); }
+            if (path == GameAssembler.ScenePaths[1]) { var cafe = CafeProblem(); if (cafe != null) bad.Add(cafe); }
             int kb; string occlusion = GameAssembler.ScenePaths.Contains(path) ? IwWorldValidate.OcclusionProblem(path, out kb) : null;
             if (occlusion != null) bad.Add(occlusion);
             return bad;
+        }
+
+        /// <summary>The café that is open until 22:00 in the night scene (package CN): its component and its own baked light are there, and that light fits the
+        /// scene: same pages, every renderer at the same place, same light probes. Null = fine.</summary>
+        public static string CafeProblem()
+        {
+            var h = Object.FindFirstObjectByType<CafeHours>(FindObjectsInactive.Include);
+            if (h == null) return "the café has no opening hours (GameAssembler.AssembleAllBatch)";
+            if (!GameAssembler.CafeOpensAtNight) return null;
+            string dir = Path.GetDirectoryName(GameAssembler.CafeOpenLightPath);
+            var pointers = Directory.Exists(dir) ? Directory.GetFiles(dir).Where(f => !f.EndsWith(".meta", StringComparison.Ordinal) && IsPointer(f)).ToArray() : new string[0];
+            if (pointers.Length > 0) return pointers.Length + " files of the open café's light are Git LFS pointers (git lfs pull)";
+            string bad = IwWorldBuilder.SecondLightProblem(h.openLight, h.probes);
+            if (bad == null && IwWorldBuilder.ReadLightLayout().Hash() != h.openLight.layout) bad = "the scene was baked again without it, its objects lie elsewhere on the pages";
+            return bad == null ? null : "light of the open café: " + bad + " (IwWorldBuilder.BakeNightBatch)";
         }
 
         /// <summary>Café objects whose texels on the lightmap page are also used by another object (graphics loop r1, IN-4: that painted dots of foreign

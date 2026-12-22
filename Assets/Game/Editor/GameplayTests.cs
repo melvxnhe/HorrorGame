@@ -217,6 +217,7 @@ namespace Game.EditorTools
                 TestFr(r);
                 TestStartAndPapers();
                 TestBuildSeams(r);                                               // FR X
+                TestCafeHours(r);                                                // FR CN
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -1470,13 +1471,14 @@ namespace Game.EditorTools
                 phase = 1; return;
             }
             if (root.Mode != GameMode.Playing) return;                                      // the card, the load and the fade are over
+            if (phase >= 100) { CafeSteps(root, p, s, now); return; }
             var tod = UnityEngine.Object.FindFirstObjectByType<Iwatsuki.IwTimeOfDay>(); Vector3 off = p.transform.position - loadAt; off.y = 0f;
             PlayCheck("FR 13-2: Continue opens the night town for it", root.sceneKey == "night" && SceneManager.GetActiveScene().path == GameScenes.PathOf("night") && tod != null && tod.night, root.sceneKey + ", " + SceneManager.GetActiveScene().path);
             float clock = GameState.Data.clockMinutes;
             // ClearSpot may step aside by 2.1 m when something stands there at night
             PlayCheck("FR 13-2: ... at the saved place and view, with its clock and pockets", off.magnitude < 2.2f && Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 90f)) < 1f && clock >= 19 * 60 + 30 && clock < 19 * 60 + 33 && GameState.HasItem("apron"),
                 off.magnitude.ToString("0.0") + " m off, yaw " + p.Yaw.ToString("0") + ", " + GameState.ClockText() + ", apron " + GameState.HasItem("apron"));
-            FinishPlay();
+            phase = 100;                                                                    // the café of this night town (FR CN)
         }
 
         // ---- FR H
@@ -1551,6 +1553,174 @@ namespace Game.EditorTools
                 }
             }
             Check("FR X: SceneLoadLog.Begin() right before every scene load", loads >= 2 && bare == "", loads + " loads " + bare);
+        }
+
+        // ---- FR CN
+        /// <summary>The café of the night town is open until 22:00 (CafeHours): which hours, when it may change, what a save keeps. A small café at x 60.</summary>
+        static void TestCafeHours(Rig r)
+        {
+            // the clock: open from the first minute of the night town, closed from 22:00, on every day
+            string wrong = "";
+            foreach (var t in new[] { "19:20 1", "19:30 1", "21:59 1", "22:00 0", "23:30 0", "0:30 0", "4:49 0" })
+            {
+                var hm = t.Split(' ')[0].Split(':'); float m = int.Parse(hm[0]) * 60 + int.Parse(hm[1]); bool open = t.EndsWith("1", StringComparison.Ordinal);
+                if (CafeHours.OpenAt(m) != open || CafeHours.OpenAt(m + 1440f) != open || GameScenes.TimeForClock(m) != "night") wrong += t + " ";
+            }
+            Check("FR CN: open 19:20 to 21:59, closed 22:00 to 4:49", wrong == "" && CafeHours.ClosesAt == 22 * 60, wrong);
+
+            var set = new GameObject("Cafe").transform; set.position = new Vector3(60f, 0f, 60f); set.rotation = Quaternion.Euler(0f, 145f, 0f);
+            var made = new List<UnityEngine.Object> { set.gameObject };
+            var zone = new GameObject("IndoorZone").AddComponent<Iwatsuki.IwIndoorZone>(); zone.transform.SetParent(set, false); zone.size = new Vector3(12f, 3.6f, 14f);
+            var body = Box("House", set, new Vector3(0f, 3f, 0f), new Vector3(12f, 6f, 14f)); body.layer = 0;
+            Func<string, Vector3, GameObject> thing = (n, at) => { var g = new GameObject(n); g.transform.SetParent(set, false); g.transform.localPosition = at; return g; };
+            var door = Stateful<DoorHinged>(thing("staff", new Vector3(3f, 0f, 0f)), "cafe_staff");
+            var front = Stateful<AutoDoor>(thing("front", new Vector3(0f, 0f, 7f)), "cafe_front"); front.locked = true;
+            var till = Stateful<Drawer>(thing("till", new Vector3(1f, 1f, 0f)), "cafe_till"); till.openOffset = Vector3.forward * 0.3f;
+            var fix = Box("fixture", set, new Vector3(2f, 2.9f, 0f), Vector3.one * 0.2f); var lamp = thing("lamp", new Vector3(2f, 2.8f, 0f)).AddComponent<Light>(); lamp.intensity = 0.8f;
+            var dark = new Material(Shader.Find("Standard")); var lit = new Material(Shader.Find("Standard")); lit.SetColor("_EmissionColor", new Color(0.5f, 0.4f, 0.3f)); made.Add(dark); made.Add(lit);
+            fix.GetComponent<Renderer>().sharedMaterial = dark;
+            var sw = Stateful<LightSwitch>(thing("switch", new Vector3(-3f, 1f, 0f)), "cafe_switch"); sw.lights = new[] { lamp }; sw.emissiveRenderers = new[] { fix.GetComponent<Renderer>() }; sw.on = false;
+            var shutter = thing("shutter", new Vector3(0f, 0f, 7.1f)); var chair = thing("chair", new Vector3(1f, 0f, 3f)); chair.SetActive(false);
+            var h = Stateful<CafeHours>(thing("Hours", Vector3.zero), CafeHours.Id);
+            Func<Component, string, string, CafeHours.Thing> both = (c, closed, open) => new CafeHours.Thing { id = c.GetComponent<GamePersistentId>(), closed = closed, open = open };
+            h.zone = zone; h.closedOnly = new[] { shutter }; h.openOnly = new[] { chair }; h.switches = new[] { sw };
+            h.slots = new[] { new CafeHours.Slot { renderer = fix.GetComponent<Renderer>(), index = 0, closed = dark, open = lit } };
+            h.lamps = new[] { new CafeHours.Lamp { light = lamp, closed = 0.8f, open = 0.5f, closedOn = true, openOn = true } };
+            h.things = new[] { both(door, "", ""), both(front, "l=1", "l=0"), both(till, "o=1", "o=0"), both(sw, "on=0", "on=1") };
+            var s = r.save; string key0 = r.game.sceneKey; var glow = new MaterialPropertyBlock();
+            Func<string> look = () => (h.IsOpen ? "open" : "closed") + " shutter " + shutter.activeSelf + " chair " + chair.activeSelf + " front " + front.CaptureState() + " till " + till.CaptureState() + " switch " + sw.CaptureState() + " staff " + door.CaptureState().Substring(0, 3) + " lamp " + lamp.enabled + " " + lamp.intensity.ToString("0.0");
+            const string Closed = "closed shutter True chair False front l=1 till o=1 switch on=0 staff o=0 lamp False 0.8", Open = "open shutter False chair True front l=0 till o=0 switch on=1 staff o=0 lamp True 0.5";
+            Action<float> clock = m => GameState.Data.clockMinutes = m;
+            Func<Vector3, Vector3, int, bool> stand = (at, lookAt, ticks) =>                 // still open after so many looks?
+            {
+                Vector3 to = lookAt - at; r.player.Teleport(at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 0f); r.cam.transform.rotation = Quaternion.LookRotation(new Vector3(to.x, 0f, to.z)); Physics.SyncTransforms();
+                for (int i = 0; i < ticks; i++) h.Tick();
+                return h.IsOpen;
+            };
+            try
+            {
+                r.game.sceneKey = "night"; r.game.switcher.SwitchImmediate(r.cam); r.game.SetMode(GameMode.Playing); s.NewGame(); GameState.NewGame("night", 19 * 60 + 30); h.Bind(s);
+                Vector3 room = set.TransformPoint(new Vector3(1f, 0.1f, 1f)), street = set.TransformPoint(new Vector3(0f, 0f, 17f)), far = set.TransformPoint(new Vector3(0f, 0f, 60f)), away = set.TransformPoint(new Vector3(0f, 0f, 100f));
+                h.Show(CafeHours.OpenAt(GameState.Data.clockMinutes), true); s.NoteStartStates();
+                fix.GetComponent<Renderer>().GetPropertyBlock(glow);
+                Check("FR CN: the open café: no shutters, chairs down, doors unlocked, till shut, lights on", look() == Open && fix.GetComponent<Renderer>().sharedMaterial == lit && glow.GetColor("_EmissionColor").r > 0.4f, look() + ", glow " + glow.GetColor("_EmissionColor"));
+
+                door.RestoreState("o=1;l=0;s=1"); clock(21 * 60 + 50); r.player.Teleport(room, 0f, 0f);
+                var at2150 = s.Capture(SaveKind.Manual, 1, "Café");
+                clock(21 * 60 + 59.5f); Check("FR CN: 21:59, still open", stand(away, away + (away - set.position), 10), look());
+                clock(22 * 60);
+                Check("FR CN: 22:00 with the player inside, nothing changes round him", stand(room, street, 40) && door.IsOpen && !front.locked, look());
+                clock(22 * 60 + 5); var inside = s.Capture(SaveKind.Manual, 2, "Café"); clock(22 * 60);
+                Check("FR CN: ... nor for one across the street, also when he looks away", stand(street, set.position, 20) && stand(street, street + (street - set.position), 20), look());
+                Check("FR CN: ... nor from far away while he looks at it", stand(far, set.position, 20), look());
+                Check("FR CN: ... and not in the first moment he looks away", stand(far, away, 3), look());
+                r.game.SetMode(GameMode.Paused); bool paused = stand(far, away, 20); r.game.SetMode(GameMode.Playing);
+                Check("FR CN: ... nor behind the pause menu", paused, look());
+                Check("FR CN: far away and nobody looks: closed, dark and locked, doors as the closed café has them", !stand(far, away, 6) && look() == Closed && fix.GetComponent<Renderer>().sharedMaterial == dark, look());
+                door.RestoreState("o=1;l=0;s=-1"); var shut = s.Capture(SaveKind.Manual, 3, "Street"); door.RestoreState("o=0;l=0;s=1");
+
+                s.ApplyInPlace(at2150);
+                Check("FR CN: a save of 21:50 is the open café again, its staff door open as saved", h.IsOpen && look() == Open.Replace("staff o=0", "staff o=1") && zone.Contains(r.player.transform.position), look());
+                h.Tick(); s.ApplyInPlace(inside);
+                Check("FR CN: a save of 22:05 by a player inside keeps it open", h.IsOpen && !front.locked && stand(room, street, 20), look() + " at " + GameState.ClockText());
+                Check("FR CN: ... until he has gone", !stand(far, away, 6), look());
+                s.ApplyInPlace(shut);
+                Check("FR CN: a save made after closing is closed, with its own doors", look() == Closed.Replace("staff o=0", "staff o=1"), look());
+                door.RestoreState("o=0;l=0;s=1");
+                var old = s.Capture(SaveKind.Manual, 1, "Old"); old.clockMinutes = 20 * 60; old.objects.RemoveAll(o => o.id.Contains(CafeHours.Id) || o.id.StartsWith(CafeHours.OpenScope, StringComparison.Ordinal));
+                s.ApplyInPlace(old);
+                Check("FR CN: a save of 20:00 from before this (locked and dark then) opens the café", look() == Open, look());
+
+                clock(22 * 60 + 1); r.player.Teleport(street, 0f, 0f); r.game.Blackout = true; h.Tick(); r.game.Blackout = false;
+                Check("FR CN: it closes at once while the picture is black for a trip", !h.IsOpen, look());
+                SetStatic(typeof(CafeHours), "I", h);
+                string say = CafeHours.Run("cafe", "open")[0]; bool forced = h.IsOpen; h.Tick(); forced &= h.IsOpen; string auto = CafeHours.Run("cafe", "auto")[0]; SetStatic(typeof(CafeHours), "I", null);
+                Check("FR CN: dev console: cafe open / auto", forced && !h.IsOpen && say.Contains("open (forced)") && CafeHours.Run("cafe", "") != null && CafeHours.Run("tp", "cafe") == null, say + " / " + auto);
+                var data = JsonUtility.ToJson(GameState.Data);
+                Check("FR CN: both cafés keep their states apart in a save", data.Contains("night_open:cafe_front") && data.Contains("night:cafe_front"), "keys");
+            }
+            finally
+            {
+                h.Bind(null); r.game.sceneKey = key0; r.game.Blackout = false; r.game.SetMode(GameMode.Playing);
+                foreach (var o in made) UnityEngine.Object.DestroyImmediate(o);
+                r.player.Teleport(Vector3.zero, 0f, 0f); s.NewGame();
+            }
+
+            // content: what cafe.json says of the open café is the evening's room, and what lies there after closing stays out of it
+            var doc = Iwatsuki.EditorTools.IwJson.O(Iwatsuki.EditorTools.IwJson.Parse(File.ReadAllText(GameAssembler.CafeContentPath))); string bad = ""; int same = 0;
+            foreach (var list in new[] { "props", "interactables", "lights" })
+                foreach (var o in Iwatsuki.EditorTools.IwJson.A(doc, list))
+                {
+                    var d = Iwatsuki.EditorTools.IwJson.O(o); var sc = (Iwatsuki.EditorTools.IwJson.A(d, "scenes") ?? new List<object>()).ConvertAll(x => x as string);
+                    if (sc.Count > 0 && sc.Contains("evening") != sc.Contains(CafeHours.OpenScope)) bad += Iwatsuki.EditorTools.IwJson.S(d, "id") + " "; else same++;
+                }
+            Check("FR CN: cafe.json: the open café of the night has exactly the evening's things", bad == "" && same > 100, same + " entries, wrong: " + bad);
+        }
+
+        // ---- the café in the real night town, after the load test (19:30, at the plaza)
+        static double cafeSince; static CafeHours cafe; static SaveData cafeInside, cafeShut;
+        static bool CafeWait(double now, double seconds) { return now - cafeSince >= seconds; }
+        static void CafeNext(int to, double now) { phase = to; cafeSince = now; }
+
+        /// <summary>What the scene shows, not what the component says: shutters, chairs, lamps, front door, the pages and light probes in use.</summary>
+        static string CafeView()
+        {
+            int shutters = 0, up = 0, down = 0; string doors = ""; float lamps = 0f;
+            foreach (var g in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (g.name.StartsWith("shutter_", StringComparison.Ordinal)) shutters++;
+                if (g.name.StartsWith("chair_", StringComparison.Ordinal)) { if (g.name.EndsWith("_night", StringComparison.Ordinal)) up++; else down++; }
+            }
+            foreach (var d in UnityEngine.Object.FindObjectsByType<AutoDoor>(FindObjectsSortMode.None)) if (d.name.StartsWith("cafe_", StringComparison.Ordinal)) doors += d.locked ? "locked " : "free ";
+            foreach (var w in cafe.switches) foreach (var l in w.lights) if (l.enabled) lamps += l.intensity;
+            var maps = LightmapSettings.lightmaps; bool own = cafe.openLight != null && maps.Length == cafe.openLight.pages.Length, differs = false;
+            for (int i = 0; own && i < maps.Length; i++) { own = maps[i].lightmapColor == cafe.openLight.pages[i].color; }
+            bool probes = cafe.openLight != null && LightmapSettings.lightProbes == cafe.openLight.probes, picture = cafe.openLight != null && cafe.probes.Length > 0 && cafe.probes[0].bakedTexture == cafe.openLight.reflections[0];
+            differs = own != probes || own != picture;
+            return (shutters > 0 ? "shutters " : "no shutters ") + up + " chairs up " + down + " down, doors " + doors + "lamps " + (lamps > 0f ? "on" : "off") + ", light " + (differs ? "MIXED " + own + probes + picture : own ? "open" : "closed");
+        }
+        const string CafeOpenView = "no shutters 0 chairs up 15 down, doors free free lamps on, light open", CafeClosedView = "shutters 15 chairs up 0 down, doors locked locked lamps off, light closed";
+
+        static void CafeSteps(GameRoot root, GamePlayer p, SaveSystem s, double now)
+        {
+            if (cafe == null)
+            {
+                cafe = CafeHours.I;
+                if (cafe == null) { PlayCheck("FR CN: the night town has the café's hours", false, "no CafeHours in the scene"); FinishPlay(); return; }
+            }
+            var z = cafe.zone.transform; Vector3 room = z.TransformPoint(new Vector3(-3.5f, 0.1f, 2f)), street = z.TransformPoint(new Vector3(-2f, 0.2f, 13f));
+            switch (phase)
+            {
+                case 100:
+                    PlayCheck("FR CN: 19:30 in the night town: the café is open and lit", cafe.IsOpen && CafeView() == CafeOpenView, CafeView());
+                    GameState.Data.clockMinutes = 21 * 60 + 59.2f; CafeNext(101, now); return;
+                case 101:
+                    if (!CafeWait(now, 5)) return;
+                    PlayCheck("FR CN: 21:59, far away: still open", cafe.IsOpen, GameState.ClockText());
+                    p.Teleport(room, z.eulerAngles.y + 180f, 0f); GameState.Data.clockMinutes = 22 * 60 + 1; CafeNext(102, now); return;
+                case 102:
+                    if (!CafeWait(now, 6)) return;
+                    PlayCheck("FR CN: 22:01 with the player at the counter: open and lit round him", cafe.IsOpen && CafeView() == CafeOpenView && cafe.Inside(p.transform.position), GameState.ClockText() + ", " + CafeView());
+                    cafeInside = s.Capture(SaveKind.Manual, 1, "Café"); p.Teleport(street, z.eulerAngles.y + 180f, 0f); CafeNext(103, now); return;
+                case 103:
+                    if (!CafeWait(now, 6)) return;
+                    PlayCheck("FR CN: 22:01 across the street: still open", cafe.IsOpen, (p.transform.position - z.position).magnitude.ToString("0") + " m");
+                    p.Teleport(loadAt, 90f, 0f); CafeNext(104, now); return;
+                case 104:
+                    if (cafe.IsOpen && !CafeWait(now, 20)) return;
+                    PlayCheck("FR CN: 22:01 far away: closed, dark and locked", !cafe.IsOpen && CafeView() == CafeClosedView, "after " + (now - cafeSince).ToString("0.0") + " s, " + (p.transform.position - z.position).magnitude.ToString("0") + " m, " + CafeView());
+                    cafeShut = s.Capture(SaveKind.Manual, 2, "Street"); s.ApplyInPlace(cafeInside);
+                    PlayCheck("FR CN: the save made inside at 22:01 loads into the open café", cafe.IsOpen && CafeView() == CafeOpenView && cafe.Inside(p.transform.position), GameState.ClockText() + ", " + CafeView());
+                    CafeNext(105, now); return;
+                case 105:
+                    if (!CafeWait(now, 3)) return;
+                    PlayCheck("FR CN: ... and stays open", cafe.IsOpen && cafe.Inside(p.transform.position), p.transform.position);
+                    s.ApplyInPlace(cafeShut);
+                    PlayCheck("FR CN: the save made after closing loads into the closed café", !cafe.IsOpen && CafeView() == CafeClosedView, CafeView());
+                    GameState.Data.clockMinutes = 23 * 60 + 30; var late = s.Capture(SaveKind.Manual, 3, "Late"); late.clockMinutes = 20 * 60;
+                    s.ApplyInPlace(late); PlayCheck("FR CN: a save of 20:00 opens it again", cafe.IsOpen && CafeView() == CafeOpenView, CafeView());
+                    FinishPlay(); return;
+            }
         }
     }
 }
