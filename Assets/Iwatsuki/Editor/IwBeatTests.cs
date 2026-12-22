@@ -39,6 +39,8 @@ namespace Iwatsuki.EditorTools
                 Mathf.Approximately(IwBeatDirector.LeadFor(10f, 1.0f), 10f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 3f), 20f)
                 && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 4.5f), 30f) && Mathf.Approximately(IwBeatDirector.LeadFor(10f, 9f), 30f),
                 IwBeatDirector.LeadFor(10f, 1f) + " / " + IwBeatDirector.LeadFor(10f, 3f) + " / " + IwBeatDirector.LeadFor(10f, 4.5f));
+            var dark = file.beats.Where(b => b.visual == "tv_flicker" && (b.screen == null || b.screen.Length != 5 || Vector2.Distance(new Vector2(b.screen[0], b.screen[2]), new Vector2(b.emitter[0], b.emitter[2])) > 5f)).Select(b => b.id).ToArray();
+            Check("every TV beat has a screen within 5 m of its sound", dark.Length == 0, dark.Length == 0 ? "all" : string.Join(",", dark));
             Check("ids unique", file.beats.Select(b => b.id).Distinct().Count() == file.beats.Length, file.beats.Length);
 
             var go = new GameObject("BeatTest");

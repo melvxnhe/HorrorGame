@@ -667,6 +667,8 @@ def cafe(R, bays, door, kind):
     till(R, b0 + 0.3, R.D - 0.75, R.floor + 1.0)
     R.lathe(b0 + 1.2, R.D - 0.75, R.floor + 1.0, [(0, 0.07, 0.07), (0.12, 0.05, 0.05), (0.14, 0.09, 0.09), (0.26, 0.09, 0.09), (0.30, 0.05, 0.05)], "metal", n=8)   # coffee siphon
     R.quad(b1 + 0.35, b1 + 1.0, R.floor + 1.25, R.floor + 2.1, R.D - 0.012, "menu_board"); R.quad(b1 + 1.2, b1 + 1.5, R.floor + 1.8, R.floor + 2.1, R.D - 0.012, "clock")
+    if b1 + 2.9 < R.W:                                                                       # TV set on the wall; its picture is the beat "tv_brass" (place_beats.SCREENS)
+        R.box(b1 + 2.02, b1 + 2.88, R.D - 0.08, R.D, R.floor + 1.63, R.floor + 2.13, "black", bottom=True); R.quad(b1 + 2.05, b1 + 2.85, R.floor + 1.67, R.floor + 2.11, R.D - 0.081, "dark")
     k = 0
     for i, (x0, x1) in enumerate(bays):
         if i == door:
