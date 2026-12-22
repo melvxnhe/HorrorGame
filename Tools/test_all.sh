@@ -2,7 +2,7 @@
 # test_all.sh  -  every test suite, one after another, one table at the end (FR 15-5). Exit code 0 only when every suite passed.
 # Usage: Tools/test_all.sh [--all] [--only name,name] [--skip name,name] [--list] [--out <dir>]
 #   default   the offline checks, the scene checks and the Editor suites (5 minutes and up; the first Unity start also imports the project, 15 min)
-#   --all     also the long ones: UI stress, traffic soak, the scripted train ride in the Linux player (build it first)
+#   --all     also the long ones: UI stress, traffic soak, the scripted train ride and town evening in the Linux player (build it first)
 #   --only    just these (any of --list)
 # A suite passes when its exit code is 0 AND it printed a result line, so a suite that ran nothing does not count as passed; the log guard
 # of run_method.sh fails it on an exception in the log (15-3). Output of each suite: <dir>/<name>.txt, default Logs/tests_<date>.
@@ -37,8 +37,9 @@ SUITES=(
   "ui|no|bash Tools/game/ui_stress.sh test_all"
   "soak|no|U Iwatsuki.EditorTools.IwTrafficTests.SoakBatch"
   "railsmoke|no|bash Tools/game/rail_smoke.sh"
+  "townsmoke|no|bash Tools/game/town_smoke.sh"
 )
-RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE'
+RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE|FTF-SMOKE total'
 
 ALL=0; ONLY=""; SKIP=""; OUT=""
 while [ $# -gt 0 ]; do case "$1" in

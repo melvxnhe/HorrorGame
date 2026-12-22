@@ -54,6 +54,7 @@ namespace Game.EditorTools
             StationMaterials();
             StationScenes();
             RidesAndWaiting(tt);
+            FirstHour(tt);                                                       // FR S
             GameState.NewGame("evening", 18 * 60 + 40);
             Debug.Log("FTF-CHECK rail total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
@@ -754,6 +755,19 @@ namespace Game.EditorTools
                 Check("platform train: motor fades in and out", one > 0f && one <= 0.0301f && full > 0.55f, one.ToString("0.000") + " after 20 ms, " + full.ToString("0.00") + " after a jump");
             }
             finally { set.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        // ---- FR S
+        /// <summary>13-1, 13-18: from New Game (17:58) a train leaves 岩槻 in both directions within a quarter of an hour, and one comes back from
+        /// 東岩槻 within half an hour after the arrival there. (The bus of that hour: PhoneTests "bus: at the start of the game".)</summary>
+        static void FirstHour(RailTimetable tt)
+        {
+            double now = RailTimetable.Service(SaveData.StartClock * 60.0);
+            var east = tt.Next(RailNames.Iwatsuki, 0, now); var west = tt.Next(RailNames.Iwatsuki, 1, now);
+            Check("New Game: a train in both directions within 15 minutes", east.valid && west.valid && east.dep - now <= 900 && west.dep - now <= 900,
+                  "from " + RailTimetable.Hhmm(now) + ": " + (east.valid ? RailTimetable.Hhmm(east.dep) : "none") + " east, " + (west.valid ? RailTimetable.Hhmm(west.dep) : "none") + " west");
+            var back = tt.Next(RailNames.Higashi, 1, east.dep + 180);
+            Check("New Game: and one back from 東岩槻 within 30 minutes of arriving", east.valid && back.valid && back.dep - (east.dep + 180) <= 1800, back.valid ? RailTimetable.Hhmm(back.dep) : "none");
         }
     }
 }

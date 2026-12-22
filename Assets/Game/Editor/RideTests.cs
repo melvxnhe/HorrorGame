@@ -114,6 +114,7 @@ namespace Game.EditorTools
                 TestPlaceOnFoot(b);
                 TestPushAndConditions(b);
                 TestReview(b);
+                TestSeams(b);                                                    // FR S
             }
             finally
             {
@@ -869,6 +870,83 @@ namespace Game.EditorTools
                 Check("parking: the spot found instead lies outside the zone", found && !z.Contains(p), p.ToString("0.00"));
             }
             finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(ground); }
+        }
+
+        // ---- FR S
+        /// <summary>13-18: a save made on foot is loaded while the player gets on, rides or gets off `v`: after it he stands where he was
+        /// saved, walks again, and nothing of the ride is left. "" = all right, else what is wrong. Leaves him on foot. Shared with ShareTests.</summary>
+        public static string LoadWhileRiding(GameplayTests.Rig rig, BikeRider r, RideVehicle v, Vector3 at, float yaw)
+        {
+            var p = rig.player; var root = rig.game; string bad = "";
+            if (r.Active) r.ForceDismount(null, true);
+            r.useScripted = false;
+            p.Teleport(new Vector3(0f, 0f, -23f), 180f, 0f); Physics.SyncTransforms();
+            Vector3 feet = p.transform.position;
+            var onFoot = rig.save.Capture(SaveKind.Manual, 3, "Seam");
+            foreach (string when in new[] { "getting on", "riding", "getting off" })
+            {
+                v.Park(at, yaw); Physics.SyncTransforms();
+                r.Mount(v, when != "getting on");
+                if (when == "riding") { r.useScripted = true; r.scriptedPedal = 1f; r.scriptedBrake = 0f; r.scriptedSteer = 0f; for (int i = 0; i < 100; i++) p.Tick(0.02f); r.useScripted = false; r.scriptedPedal = 0f; }
+                else { if (when == "getting off") r.TryDismount(); for (int i = 0; i < 8; i++) p.Tick(0.02f); }
+                var before = r.State;
+                rig.save.ApplyInPlace(onFoot);
+                for (int i = 0; i < 40; i++) p.Tick(0.02f);
+                float off = new Vector2(p.transform.position.x - feet.x, p.transform.position.z - feet.z).magnitude;
+                if (before != (when == "riding" ? RideState.Riding : when == "getting on" ? RideState.Mounting : RideState.Dismounting)) bad += when + ": not set up, " + before + "; ";
+                if (r.Active || root.Riding || root.RidePocketsPhone || v.Ridden) bad += when + ": still riding, " + r.State + "; ";
+                if (off > 0.1f) bad += when + ": " + off.ToString("0.00") + " m from the saved place; ";
+                if (!root.MoveAllowed || !root.InteractAllowed || !p.Controller.enabled || !Near(p.Controller.radius, 0.3f, 1e-4f) || !Near(p.EyeHeightNow, 1.6f, 0.01f)) bad += when + ": cannot walk as before, radius " + p.Controller.radius + ", eye " + p.EyeHeightNow + "; ";
+            }
+            return bad;
+        }
+
+        /// <summary>13-18, the bike: a load in every state of the ride, the timed autosave coming due on the way, midnight on the way.</summary>
+        static void TestSeams(Bench b)
+        {
+            var r = b.rider; var bike = b.bike; var p = b.rig.player; var save = b.rig.save; var set = GameSettings.Current;
+            string dir0 = SaveSystem.DirectoryOverride; int min0 = set.autosaveMinutes; var clock0 = Iwatsuki.IwTownClock.Source;
+            string dir = Path.GetFullPath("Temp/ride_seams"); Directory.CreateDirectory(dir);
+            try
+            {
+                SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache();
+                if (r.Active) r.ForceDismount(null, true);
+                Vector3 parked = new Vector3(6f, 0f, -26f);
+                bike.SetCondition(BikeCondition.Ok); bike.Park(parked, 40f); Physics.SyncTransforms();
+                // the save holds the bike at `parked`; the ride starts elsewhere
+                string bad = LoadWhileRiding(b.rig, r, bike, new Vector3(0f, 0f, -36f), 90f);
+                Check("seam: a load while getting on, riding or getting off puts the player back on foot where he was saved (13-18)", bad == "", bad == "" ? "3 states" : bad);
+                Check("seam: ... and the bike where it was then, solid", (bike.transform.position - parked).magnitude < 0.05f && Near(Mathf.DeltaAngle(bike.Yaw, 40f), 0f, 0.5f) && bike.solid[0].enabled, bike.transform.position.ToString("0.00"));
+
+                bike.Park(new Vector3(-10f, 0f, -36f), 90f); Physics.SyncTransforms();
+                r.Mount(bike, true); SetSpeed(r, 3f); p.Tick(0.02f);
+                set.autosaveMinutes = 5; save.TickAutosaveTimer(5f * 60f + 1f); set.autosaveMinutes = min0;
+                var d = SaveSystem.Read(SaveKind.Auto, 0);
+                Vector3 at = bike.transform.position;
+                bool still = r.State == RideState.Riding && Mathf.Abs(r.Speed) > 2f;
+                Check("seam: the timed autosave comes due while rolling: written, the ride goes on (13-18)", d != null && d.bike.riding && still && !save.AutosavePending && save.AutosaveTimer == 0f, (d != null ? "riding " + d.bike.riding : "no file") + ", " + r.State + " " + r.Speed.ToString("0.0"));
+                r.ForceDismount(null, true); bike.Park(parked, 0f); Physics.SyncTransforms();
+                if (d != null) save.ApplyInPlace(d);
+                Check("seam: ... and it loads on the bike there, standing still", r.State == RideState.Riding && Mathf.Abs(r.Speed) < 1e-3f && (bike.transform.position - at).magnitude < 0.3f, r.State + ", " + (bike.transform.position - at).magnitude.ToString("0.00") + " m off");
+
+                // the headlight hours run over midnight; the clock of a save counts on past 1440
+                var vm = bike.GetComponent<BikeViewmodel>();
+                if (vm == null) { Debug.Log("FTF-CHECK ride seam: SKIP lamp over midnight (own model missing)"); return; }
+                var late = typeof(BikeViewmodel).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                string lamp = "";
+                foreach (float m in new[] { 18f * 60f, 1439f, 1441f, 1440f + 299f, 1440f + 301f, 2879f })
+                {
+                    Iwatsuki.IwTownClock.Source = () => m;
+                    SetSpeed(r, 3f); late.Invoke(vm, null); lamp += vm.LampLit ? "1" : "0";
+                }
+                Check("seam: the bike's lamp stays lit over midnight and goes out at 05:00 (13-18)", lamp == "011101", lamp);
+            }
+            finally
+            {
+                SaveSystem.DirectoryOverride = dir0; SaveSystem.InvalidateInfoCache(); set.autosaveMinutes = min0; Iwatsuki.IwTownClock.Source = clock0;
+                if (r.Active) r.ForceDismount(null, true);
+                r.useScripted = false;
+            }
         }
     }
 }
