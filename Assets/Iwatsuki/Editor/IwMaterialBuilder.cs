@@ -116,6 +116,8 @@ namespace Iwatsuki.EditorTools
             if (shader == null) { Debug.LogError("FTF-CHECK IwMaterialBuilder Standard shader: FAIL (Built-in pipeline expected, CLAUDE.md rule 1)"); return false; }
             foreach (var s in reg.Values.OrderBy(x => x.name, StringComparer.Ordinal))
             {
+                var own = string.IsNullOrEmpty(s.shader) ? null : Shader.Find(s.shader);
+                if (s.cutout && own != null && !CutsOut(own)) problems.Add("material " + s.name + " is a cut-out, its shader " + s.shader + " is not: the holes of its picture would be drawn (FR-250)");
                 warns += Write(s, s.name, !s.nightOnly && s.Emissive, shader);
                 made++;
                 if (!s.nightOnly && (s.nightEmission == 1f || !s.Emissive)) continue;
@@ -129,6 +131,13 @@ namespace Iwatsuki.EditorTools
                       " registry files into " + IwWorldConfig.MaterialsDir + ", " + warns + " warnings");
             Debug.Log("FTF-CHECK IwMaterialBuilder registry: " + (problems.Count == 0 ? "PASS" : "FAIL") + " " + reg.Count + " names, " + problems.Count + " problems");
             return problems.Count == 0;
+        }
+
+        /// <summary>True when a shader can leave out pixels: Standard's keyword, or a shader that always does (leaves).</summary>
+        static bool CutsOut(Shader s)
+        {
+            return s.keywordSpace.FindKeyword("_ALPHATEST_ON").isValid ||
+                   s.FindSubshaderTagValue(0, new UnityEngine.Rendering.ShaderTagId("RenderType")).name == "TransparentCutout";
         }
 
         static Texture2D Tex(string path, string what, string mat, ref int warns)

@@ -414,7 +414,7 @@ namespace Game.EditorTools
             string path = ShareMatDir + "/SH_LampLens_On.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = off != null ? new Material(off) : new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, path); }
-            else if (off != null) { m.CopyPropertiesFromMaterial(off); m.shader = off.shader; }
+            else if (off != null) { m.shader = off.shader; m.CopyPropertiesFromMaterial(off); }      // shader first: its change resets the render queue
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", new Color(1.8f, 1.7f, 1.45f));
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;   // not EmissiveIsBlack (TL-22 trap)
