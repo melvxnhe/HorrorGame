@@ -183,6 +183,7 @@ namespace Game
             QualitySettings.shadowCascades = q < 2 ? Mathf.Min(baseCascades, 2) : baseCascades;
             QualitySettings.shadowmaskMode = q == 0 ? ShadowmaskMode.Shadowmask : baseShadowmask;      // lamp shadows of fixed things from the bake
             QualitySettings.lodBias = q == 0 ? Mathf.Min(baseLodBias, 0.5f) : baseLodBias;
+            Iwatsuki.IwDrawDistance.SetDistances(PropDistances[q].x, PropDistances[q].y);
             bool plain = q == 0 && LowDropsAoAndMsaa;
             if (plain || plainPicture)
             {

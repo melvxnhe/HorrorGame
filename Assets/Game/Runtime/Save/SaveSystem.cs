@@ -352,7 +352,7 @@ namespace Game
         {
             var d = Clone(GameState.Data);
             d.saveVersion = SaveData.CurrentVersion;
-            d.buildId = Application.version;
+            d.buildId = BuildInfo.Label;
             if (d.phone != null) d.phone.version = PhoneSave.CurrentVersion;
             IcCard.Lift(d);
             d.savedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);

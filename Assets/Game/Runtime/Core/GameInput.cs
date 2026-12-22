@@ -186,15 +186,16 @@ namespace Game
             return step;
         }
 
-        /// <summary>Mouse-look delta in degrees this frame (sensitivity, invert from settings; §8.1 unsmoothed by default).</summary>
+        /// <summary>Look delta in degrees this frame (§8.1 unsmoothed by default); the mouse and the pad's stick have their own sensitivity and
+        /// invert settings (02-19).</summary>
         public static Vector2 LookDegrees()
         {
             Ensure();
             var d = Look.ReadValue<Vector2>();
             var s = GameSettings.Current;
-            float k = FtfLookMath.DegreesPerCount * s.mouseSensitivity;
-            if (Look.activeControl != null && Look.activeControl.device is Gamepad) k = 180f * Time.unscaledDeltaTime * s.mouseSensitivity;   // stick: deg/s
-            return new Vector2(d.x * k * (s.invertX ? -1f : 1f), d.y * k * (s.invertY ? -1f : 1f));
+            bool pad = Look.activeControl != null && Look.activeControl.device is Gamepad;
+            float k = pad ? 180f * Time.unscaledDeltaTime * s.stickSensitivity : FtfLookMath.DegreesPerCount * s.mouseSensitivity;            // stick: deg/s
+            return new Vector2(d.x * k * (s.invertX ? -1f : 1f), d.y * k * ((pad ? s.stickInvertY : s.invertY) ? -1f : 1f));
         }
     }
 }

@@ -5,8 +5,8 @@
 //                                            pick-up, board (CarPassenger: seat pose, follow, FOV, pitch share, phone, traffic sim out),
 //                                            stops, get out with the exit placement fallback (door side blocked -> behind the car).
 //                                            Exit 0 = no FAIL.
-// Not covered here (needs the frame loop): the director's 1 s departure timer after the belt, beats, the navi chime and the hold-to-skip
-// (all in CarRideDirector.Update, which reads Time.deltaTime and the input), the fades. The tests stand in for the timer with Release().
+// Not covered here (needs the frame loop): the director's 1 s departure timer after the belt, beats, the navi chime and the key of the
+// hold-to-skip (all in CarRideDirector.Update, which reads Time.deltaTime and the input), the fades. The tests stand in for the timer with Release().
 // Run: Tools/unity/run_method.sh Game.EditorTools.CarRideTests.RunBatch
 using System;
 using System.Collections.Generic;
@@ -337,6 +337,20 @@ namespace Game.EditorTools
                     Check("lift: a stuck car with the player in it: nothing under the pause menu or in someone else's scripted scene, the fade starts in free play and gives the mode back (05-10, FR-45)",
                           pausedNo && scriptedNo && started && rig.game.Mode == GameMode.Playing && !rig.game.CarTransition && pas.Active, "paused " + pausedNo + ", scripted " + scriptedNo + ", started " + started + ", " + rig.game.Mode);
                 }
+                // 02-15: the ring of the prompt follows "Hold to skip": fills with the hold, empty when it is let go and when the skip starts
+                {
+                    var tick = typeof(CarRideDirector).GetMethod("TickSkip", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    Action<bool, float> hold = (on, dt) => tick.Invoke(dir, new object[] { rig.it, on, dt });
+                    hold(true, dir.skipHoldSeconds * 0.5f); float half = rig.it.RideHold;
+                    hold(false, Dt); float let = rig.it.RideHold;
+                    hold(true, dir.skipHoldSeconds * 0.9f); hold(true, dir.skipHoldSeconds * 0.2f); float end = rig.it.RideHold; bool skipping = dir.Busy;
+                    dir.StopAllCoroutines();
+                    typeof(CarRideDirector).GetField("busy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(dir, false);
+                    TransitCommon.BeginScripted(false);
+                    var fd = dirGo.GetComponent<FtfScreenFade>(); if (fd != null) fd.Alpha = 0f;
+                    Check("lift: the ring of \"Hold to skip\": half way at half the time, empty when let go and when the skip starts (02-15)",
+                          Near(half, 0.5f, 0.01f) && let == 0f && end == 0f && skipping && rig.game.Mode == GameMode.Playing, half + " / " + let + " / " + end + ", skip started " + skipping);
+                }
                 for (t = 0f; t < 300f && !said.Contains("stop:mid"); t += Dt) sys.StepForTests(Dt);
                 Check("lift: the car stops at the stop on the way (stop:mid, phase AtStop) and \"Get out\" can be used", said.Contains("stop:mid") && dir.Phase == CarRidePhase.AtStop && dir.Allows(inside),
                       "after " + t.ToString("0.0") + " s: " + dir.Phase);
@@ -356,7 +370,9 @@ namespace Game.EditorTools
                 block.transform.position = doorSide + Vector3.up * 2f; block.transform.localScale = new Vector3(1.0f, 4f, 1.0f);
                 Physics.SyncTransforms();
                 var veh = ride.Veh;
+                rig.it.RideHold = 0.5f;                                            // the ride ends while the key is still held
                 dir.AlightNowForTests();
+                Check("lift: no ring is left when the ride is over (02-15)", rig.it.RideHold == 0f, rig.it.RideHold);
                 Vector3 at = gp.transform.position;
                 float offBehind = new Vector2(at.x - behind.x, at.z - behind.z).magnitude, offDoor = new Vector2(at.x - doorSide.x, at.z - doorSide.z).magnitude;
                 Check("lift: getting out with the door side blocked puts the player behind the car (capsule check fallback)", !pas.Active && offBehind < 0.05f,

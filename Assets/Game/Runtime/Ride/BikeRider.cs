@@ -608,14 +608,8 @@ namespace Game
         // the look input of this frame (degrees) with the "mouse smoothing" option, the same as on foot (GamePlayer.Tick, 02-15)
         Vector2 LookStep(float dt, bool lookOk)
         {
-            if (!lookOk || GameInput.Look == null) { lookPending = Vector2.zero; return Vector2.zero; }
-            Vector2 d = GameInput.LookDegrees();
-            int smoothing = GameSettings.Current.mouseSmoothing;
-            if (smoothing <= 0) { lookPending = Vector2.zero; return d; }
-            lookPending += d;
-            Vector2 step = lookPending * (1f - Mathf.Exp(-dt / (smoothing == 1 ? 0.03f : 0.07f)));
-            lookPending -= step;
-            return step;
+            if (!lookOk) { lookPending = Vector2.zero; return Vector2.zero; }
+            return GameInput.SmoothedLook(ref lookPending, dt);
         }
 
         /// <summary>Shows a short line in the prompt slot for `seconds` (on foot or riding): the rental scooter's messages (SC-5). A line

@@ -306,7 +306,7 @@ namespace Game
         void Clear()
         {
             var ip = passenger != null ? passenger.interactor : null;
-            if (ip != null) ip.SetRidePrompt(null, false);
+            if (ip != null) { ip.SetRidePrompt(null, false); ip.RideHold = 0f; }
             ride = null; seat = null; phase = CarRidePhase.Idle; beltT = -1f; skipT = 0f;
             var r = GameRoot.I; if (r != null) r.CarTransition = false;
             if (cabinAudio != null) cabinAudio.Stop();
@@ -499,12 +499,15 @@ namespace Game
             var ip = passenger != null ? passenger.interactor : null;
             bool canSkip = finishedBefore && phase == CarRidePhase.Riding && !busy && ride.Request.stops.Length > 1;
             if (ip != null) ip.SetRidePrompt(canSkip ? SkipText : null, true);
-            if (canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed))
-            {
-                skipT += dt;
-                if (skipT >= skipHoldSeconds) { skipT = 0f; StartCoroutine(SkipRoutine(ride.Request.stops.Length - 1, true)); }
-            }
-            else skipT = 0f;
+            TickSkip(ip, canSkip && ip != null && ip.Current == null && GameInput.Interact != null && GameInput.Interact.IsPressed() && (GameRoot.I == null || GameRoot.I.InteractAllowed), dt);
+        }
+
+        /// <summary>Counts the hold and fills the prompt's ring with it (02-15); at its end the skip starts and the ring is empty again.</summary>
+        void TickSkip(Interactor ip, bool held, float dt)
+        {
+            skipT = held ? skipT + dt : 0f;
+            if (skipT >= skipHoldSeconds) { skipT = 0f; StartCoroutine(SkipRoutine(ride.Request.stops.Length - 1, true)); }
+            if (ip != null) ip.RideHold = SkipProgress;
         }
         const string SkipText = "Hold to skip the ride";
 

@@ -75,7 +75,7 @@ namespace Game
             fade.Alpha = 1f;
             AsyncOperation op = null;
             int index = SceneUtility.GetBuildIndexByScenePath(scenePath);
-            if (index >= 0) op = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single);
+            if (index >= 0) { SceneLoadLog.Begin(); op = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single); }
             if (op == null)
             {
                 Debug.LogError("GameSession: scene not in the build settings: " + scenePath);

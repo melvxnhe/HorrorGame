@@ -214,6 +214,7 @@ namespace Game.EditorTools
                 TestClockRate();
                 TestFr(r);
                 TestStartAndPapers();
+                TestBuildSeams(r);                                               // FR X
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -1291,6 +1292,26 @@ namespace Game.EditorTools
                     if (day.ToString() != m.Groups[1].Value) wrong += m.Value + " is a " + day + "; ";
                 }
             Check("FR 14-3: weekdays in the café's papers match the calendar of " + Iwatsuki.IwCalendar.StartYear, dates > 0 && wrong == "", dates + " dates " + wrong);
+        }
+
+        // ---- FR X
+        /// <summary>A save names the build it was made with, and every scene load of the game writes its FTF-LOAD time (12-10, 14-12).</summary>
+        static void TestBuildSeams(Rig r)
+        {
+            string id = r.save.Capture(SaveKind.Manual, 1, "Build").buildId;
+            Check("FR X: a save holds the build label", id == BuildInfo.Label, id);
+            int loads = 0; string bare = "";
+            foreach (var f in new[] { "Menu/MenuController", "Save/GameSession", "Rail/RailTravel" })
+            {
+                var lines = File.ReadAllLines("Assets/Game/Runtime/" + f + ".cs");
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (!lines[i].Contains(".LoadSceneAsync(") || lines[i].TrimStart().StartsWith("//")) continue;
+                    loads++;
+                    if (!lines[i].Contains("SceneLoadLog.Begin()") && (i == 0 || !lines[i - 1].Contains("SceneLoadLog.Begin()"))) bare += f + ":" + (i + 1) + " ";
+                }
+            }
+            Check("FR X: SceneLoadLog.Begin() right before every scene load", loads >= 2 && bare == "", loads + " loads " + bare);
         }
     }
 }

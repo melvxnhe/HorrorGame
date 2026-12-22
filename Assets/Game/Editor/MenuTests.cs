@@ -255,7 +255,7 @@ namespace Game.EditorTools
 
         static object Do(object o, string m, params object[] a) { return o.GetType().GetMethod(m, Any).Invoke(o, a); }
         static T Get<T>(object o, string f) { return (T)o.GetType().GetField(f, Any).GetValue(o); }
-        static void Put(object o, string f, object v) { o.GetType().GetField(f, Any).SetValue(o, v); }
+        static void Put(object o, string f, object v) { var t = o as Type; (t ?? o.GetType()).GetField(f, Any).SetValue(t != null ? null : o, v); }
         static int Lit(MenuPage p) { int n = 0; foreach (var it in p.items) if (it != null && it.gameObject.activeSelf && it.IsFocused) n++; return n; }
 
         static void FullPass()
@@ -277,7 +277,10 @@ namespace Game.EditorTools
                 game.sceneKey = "evening"; game.hostsMainMenu = true;
                 Do(game, "Awake");
                 mc.game = game;
+                Put(typeof(BuildInfo), "label", "v9.9.9 (0123abc)");                    // a build with its commit; the Editor knows only "v0.2.0"
                 Do(mc, "Awake");
+                Check("FR X the corner of the menu names the build and its commit, on one line", mc.versionLabel.text == BuildInfo.Label && mc.versionLabel.GetPreferredValues(mc.versionLabel.text).x <= mc.versionLabel.rectTransform.rect.width, mc.versionLabel.text);
+                Put(typeof(BuildInfo), "label", null);
                 game.SetMode(GameMode.Menu);
                 // the canvases as they are at 16:9 (800 x 450 units), whatever the batch Editor's own screen is
                 foreach (var c in new[] { mc.overlayCanvas, mc.cardCanvas, mc.dialogCanvas })

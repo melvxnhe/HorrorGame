@@ -161,7 +161,7 @@ namespace Game
             aCancel = GameInput.UiMap != null ? GameInput.UiMap.FindAction("Cancel") : null;
             aScroll = GameInput.UiMap != null ? GameInput.UiMap.FindAction("ScrollWheel") : null;
             WireEventSystem();
-            if (versionLabel != null) versionLabel.text = "v" + Application.version;
+            if (versionLabel != null) versionLabel.text = BuildInfo.Label;
             if (wordmark != null) wordmark.text = MenuTexts.WorkingTitle;
             BindAll();
             MenuSettingsApplier.HoldDisplay = false;                                    // static: a scene left with a choice open must not hold the next one
@@ -961,6 +961,7 @@ namespace Game
                 yield break;
             }
             if (fade != null) fade.Alpha = 1f;
+            SceneLoadLog.Begin();
             var op = SceneManager.LoadSceneAsync(path);
             while (op != null && !op.isDone) yield return null;
         }
