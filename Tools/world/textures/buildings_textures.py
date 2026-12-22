@@ -358,7 +358,7 @@ def _sash_frame(d, n, x0, y0, x1, y1, col=(176, 178, 176)):
     d.rectangle([x0, y0, x1, y1], outline=col, width=max(3, n // 64))
     d.rectangle([x0 + w // 2 - n // 90, y0, x0 + w // 2 + n // 90, y1], fill=col)
     # sliding pane meeting rails slightly offset
-    d.line([x0 + w // 2 + n // 60, y0, x0 + w // 2 + n // 60, y1], fill=(130, 132, 130), width=2)
+    d.line([x0 + w // 2 + n // 60, y0, x0 + w // 2 + n // 60, y1], fill=tuple(int(c * 0.74) for c in col), width=2)
 
 
 def _win_cell(kind, k, h, rng):
@@ -417,55 +417,71 @@ def _win_cell(kind, k, h, rng):
             elif k == 15:  # patterned glass, darker
                 a = a * (0.82 + 0.1 * np.sin(xx * 90)[..., None] * np.sin(yy * 90)[..., None])
     else:
-        if k == 0:       # drawn warm curtains
-            a = cur((0.95, 0.70, 0.42), 9, 0.25)
-        elif k in (1, 2, 3):   # room seen through: ceiling light, wall, furniture; curtains at the sides
-            room = 0.70 - 0.35 * yy
-            a = np.stack([room, room * 0.82, room * 0.6], -1)
-            if k == 2:   # TV glow (cool) low in the room
-                a[(yy > 0.55) & (yy < 0.75) & (xx > 0.55) & (xx < 0.8)] = [0.55, 0.62, 0.70]
-            if k == 3:   # shelf silhouette
-                a[(yy > 0.45) & (xx < 0.4)] *= 0.55
-            m = (xx < (0.22 if k != 3 else 0.4)) | (xx > 0.8)
-            a[m] = a[m] * np.array([0.85, 0.55, 0.35])
-        elif k in (4, 5):   # lace, lamp glow
-            glow = np.exp(-((xx - (0.7 if k == 4 else 0.3)) ** 2 + (yy - 0.35) ** 2) * 6)
-            lace = 0.55 + 0.1 * np.sin(xx * 70)
-            a = np.stack([lace * (0.6 + 0.4 * glow), lace * (0.48 + 0.3 * glow), lace * (0.30 + 0.2 * glow)], -1)
-            if k == 5:
-                m = (xx < 0.16) | (xx > 0.84)
-                a[m] = cur((0.55, 0.35, 0.22), 14)[m]
-        elif k == 6:     # green curtain lit from behind
-            a = cur((0.70, 0.78, 0.42))
-        elif k == 7:     # patterned curtain lit
-            a = cur((0.92, 0.62, 0.55)); a[((yy * 10) % 1) < 0.12] *= 0.8
-        elif k == 8:     # blinds with light between the slats
-            bl = 0.45 + 0.4 * ((np.arange(h) // max(2, h // 56)) % 2)[:, None] * np.ones((1, h))
-            a = np.stack([bl * 0.95, bl * 0.78, bl * 0.55], -1)
-        elif k == 9:     # roll screen glowing
-            a = np.stack([0.90 + 0 * xx, 0.80 + 0 * xx, 0.62 + 0 * xx], -1) * (0.9 + 0.1 * yy)[..., None]
-        elif k == 10:    # shoji, very warm
-            a = np.stack([0.95 + 0 * xx, 0.78 + 0 * xx, 0.52 + 0 * xx], -1)
-            a[((xx * 6) % 1 < 0.04) | ((yy * 8) % 1 < 0.03)] = [0.35, 0.25, 0.15]
-        elif k == 11:    # vertical blinds lit
-            vb = 0.55 + 0.25 * (((xx * 14) % 1) < 0.5)
-            a = np.stack([vb, vb * 0.85, vb * 0.62], -1)
-        else:            # small frosted, lit (bath / toilet / stair)
-            fr = 0.80 + 0.06 * tnoise(h, 32, 32, rng)
-            a = np.stack([fr, fr * 0.92, fr * 0.78], -1)
+        # LI-13 (graphics loop r1): sixteen different rooms, columns from dim to bright. Colours as seen (the material colour is a warm
+        # white); shader Iwatsuki/Window draws rows 0 and 1 as real rooms in the mean colour and brightness of the cell. No figures.
+        def spot(cx, cy, r, q=2.0):
+            return 1 / (1 + (((xx - cx) ** 2 + (yy - cy) ** 2) / r ** 2)) ** q
+        def rgb(v, c):
+            return np.stack([v * c[0], v * c[1], v * c[2]], -1)
+        AMB, WRM, NEU, COO, TVB = (1.0, 0.66, 0.34), (1.0, 0.77, 0.50), (1.0, 0.88, 0.70), (0.82, 0.97, 1.0), (0.42, 0.66, 1.0)
+        folds = 0.80 + 0.20 * np.sin(xx * 2 * math.pi * 9 + 0.5 * np.sin(yy * 7)) ** 2
+        if k == 0:       # drawn curtains, a floor lamp somewhere behind them
+            a = rgb(folds * (0.30 + 0.75 * spot(0.72, 0.55, 0.42)), AMB)
+        elif k == 1:     # corner lamp, dark cupboard, a picture on the wall
+            v = 0.16 + 0.95 * spot(0.80, 0.48, 0.24, 1.2)
+            v = np.where((xx < 0.34) & (yy > 0.30), v * 0.35, v); v = np.where((np.abs(xx - 0.52) < 0.07) & (np.abs(yy - 0.28) < 0.09), v * 0.5, v)
+            a = rgb(v, WRM); a[(np.abs(xx - 0.80) < 0.07) & (np.abs(yy - 0.50) < 0.08)] = (1.0, 0.84, 0.60)
+        elif k == 2:     # ceiling lamp, half drawn curtain at the left
+            v = 0.34 + 0.55 * spot(0.60, 0.02, 0.42, 1.0) - 0.16 * yy
+            v = np.where((xx > 0.62) & (yy > 0.52), v * 0.5, v)
+            a = rgb(v, NEU); m = xx < 0.34; a[m] = rgb(folds * (0.30 + 0.25 * xx / 0.34), WRM)[m]
+        elif k == 3:     # television in a dark room
+            v = 0.10 + 0.62 * spot(0.30, 0.66, 0.30, 1.1)
+            a = rgb(v, TVB); a[(np.abs(xx - 0.30) < 0.10) & (np.abs(yy - 0.68) < 0.075)] = (0.62, 0.86, 1.0)
+            m = xx > 0.80; a[m] = rgb(folds * 0.16, (0.7, 0.75, 1.0))[m]
+        elif k == 4:     # lace, one lamp low behind it
+            a = rgb((0.22 + 0.70 * spot(0.28, 0.72, 0.26, 1.3)) * (0.88 + 0.12 * np.sin(xx * 90)), AMB)
+        elif k == 5:     # lamp behind a thin curtain
+            a = rgb((0.30 + 0.75 * spot(0.66, 0.40, 0.30, 1.2)) * folds, WRM)
+        elif k == 6:     # lace and ceiling light
+            a = rgb((0.62 - 0.26 * yy) * (0.90 + 0.10 * np.sin(xx * 90)), NEU); m = (xx < 0.15) | (xx > 0.87); a[m] = rgb(folds * 0.42, (0.80, 0.90, 0.62))[m]
+        elif k == 7:     # curtain half drawn, bright room beside it
+            v = 0.42 + 0.60 * spot(0.35, 0.05, 0.45, 1.0) - 0.18 * yy
+            a = rgb(v, WRM); m = xx > 0.52; a[m] = rgb(folds * 0.52, (1.0, 0.62, 0.42))[m]
+        elif k == 8:     # paper screen (shoji)
+            a = rgb(0.40 + 0.50 * spot(0.55, 0.45, 0.5, 1.0), (1.0, 0.80, 0.54))
+            a[((xx * 6) % 1 < 0.05) | ((yy * 8) % 1 < 0.035)] *= 0.32
+        elif k == 9:     # slats, light between them
+            sl = 0.30 + 0.55 * ((np.arange(h) // max(2, h // 44)) % 2)[:, None] * np.ones((1, h))
+            a = rgb(sl * (0.75 + 0.35 * spot(0.35, 0.35, 0.4, 1.0)), NEU)
+        elif k == 10:    # roller blind two thirds down, lamp above, dim room under it
+            a = rgb(0.52 + 0.45 * spot(0.5, 0.08, 0.6, 1.0), (1.0, 0.86, 0.66)); m = yy > 0.66; a[m] = rgb(0.26 + 0 * xx, WRM)[m]; a[(yy > 0.65) & (yy < 0.675)] *= 0.3
+        elif k == 11:    # kitchen: cold tube, bottles and a pan on the sill
+            v = 0.80 - 0.34 * yy + 0.4 * (yy < 0.07)
+            a = rgb(v, COO)
+            for cx, w_, ht in ((0.12, 0.030, 0.30), (0.20, 0.022, 0.24), (0.27, 0.034, 0.20), (0.62, 0.10, 0.15), (0.84, 0.026, 0.33), (0.91, 0.034, 0.22)):
+                a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.05)] *= 0.34
+        else:            # small frosted panes: bath, bottles on the sill, cold stair, patterned
+            fr = 0.86 + 0.10 * tnoise(h, 32, 32, rng)
+            a = rgb(fr * (0.40 + 0.75 * spot(0.5, 0.05, 0.7, 1.0)), (AMB, WRM, COO, NEU)[k - 12])
             if k == 13:
                 for cx, w_, ht in ((0.2, 0.06, 0.3), (0.32, 0.05, 0.22), (0.7, 0.07, 0.26)):
-                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.7
+                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.55
             elif k == 14:
-                a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.75
+                a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.7
             elif k == 15:
-                a = a * (0.85 + 0.1 * np.sin(xx * 90)[..., None] * np.sin(yy * 90)[..., None])
+                a = a * (0.85 + 0.12 * np.sin(xx * 90)[..., None] * np.sin(yy * 90)[..., None])
     return np.clip(a + 0.02 * (tnoise(h, 8, 8, rng)[..., None] - 0.5), 0, 1)
 
 
 # mean of each row family = mean of the U1 2 x 2 cell it replaces (dark 0.252 / 0.359 / 0.356 / 0.489; lit colour 0.616 / 0.381 /
 # 0.385 / 0.710, emission 0.479 / 0.256 / 0.260 / 0.569), so the walk means do not move
-WIN_ROW_MEANS = {"dark": (0.252, 0.359, 0.356, 0.489), "lit": (0.616, 0.381, 0.385, 0.710), "em": (0.479, 0.256, 0.260, 0.569)}
+WIN_ROW_MEANS = {"dark": (0.252, 0.359, 0.356, 0.489), "lit": (0.616, 0.381, 0.385, 0.710), "em": (0.392, 0.270, 0.270, 0.410)}
+
+
+# LI-13: brightness of the sixteen lit cells inside their row (columns: dim, curtained ... bright), times the row's mean above
+WIN_LIT_CELL = ((0.65, 0.90, 1.30, 0.80), (0.60, 0.90, 1.20, 1.30), (0.70, 0.95, 1.25, 1.10), (0.75, 1.00, 0.85, 1.30))
+WIN_LIT_TINT = (0.95, 0.90, 0.80)       # emission colour of the warm window materials (buildings.py); it was (0.95, 0.74, 0.48)
 
 
 def tex_windows():
@@ -491,67 +507,50 @@ def tex_windows():
             blk[fm] = fr_src[row * h:(row + 1) * h][fm]
             tgt = WIN_ROW_MEANS[tgt_key][row] * blk.size
             free = ~fm
-            s_ = (tgt - blk[fm].sum()) / max(1e-6, blk[free].sum())
-            blk[free] = np.clip(blk[free] * s_, 0, 1)
+            for _ in range(4):                    # clipping takes a little off: repeat
+                s_ = (tgt - blk[fm].sum()) / max(1e-6, blk[free].sum())
+                blk[free] = np.clip(blk[free] * s_, 0, 1 if tgt_key != "em" else 4)
         return img
-    outs = {}
+    outs = {}   # "em" row means: 0.479 / 0.256 / 0.260 / 0.569 of U1 x 0.82 (LI-13: the colour moved from the material into the cells),
+    #             curtained rows a little brighter, small frosted windows a little darker
     for kind in ("dark", "lit"):
         img = np.zeros((n, n, 3))
         for row in range(4):
             for c in range(4):
-                img[row * h:(row + 1) * h, c * h:(c + 1) * h] = _win_cell(kind, row * 4 + c if row < 3 else 12 + c, h, rng)
+                cell = _win_cell(kind, row * 4 + c if row < 3 else 12 + c, h, rng)
+                if kind == "lit":
+                    cell = cell / cell.mean() * WIN_LIT_CELL[row][c] * WIN_ROW_MEANS["em"][row]
+                img[row * h:(row + 1) * h, c * h:(c + 1) * h] = cell
         em = img.copy() if kind == "lit" else None
         img = fit(img, fr_rgb, kind)
         if em is not None:
-            em = fit(em, fe_rgb, "em")
+            # same light as before through the whiter material colour: (0.95 + 0.74 + 0.48) / (0.95 + 0.90 + 0.80) of the old row means
+            em = fit(em * 0.82, fe_rgb, "em")
+            top = em.max(-1, keepdims=True)       # lamps roll off below white and keep their hue
+            em = em * np.where(top > 0.62, (0.62 + 0.30 * (1 - np.exp(-(top - 0.62) / 0.30))) / np.maximum(top, 1e-6), 1.0)
         outs[kind] = (img, em)
     save("WinDark", outs["dark"][0])
     save("WinLit", outs["lit"][0], emission=outs["lit"][1])
 
 
 def tex_shopfront():
-    """Shop glass atlas 2 x 2 (shelves, goods, lit counter), + Emission (lit interior). Convenience store separate."""
-    rng = np.random.default_rng(116); n = 1024; h = n // 2
-    img = Image.new("RGB", (n, n), (40, 38, 36)); d = ImageDraw.Draw(img)
-    em = Image.new("RGB", (n, n), (0, 0, 0)); de = ImageDraw.Draw(em)
-    pal = [(150, 60, 50), (60, 90, 140), (200, 180, 120), (90, 120, 80), (180, 160, 150), (120, 80, 110)]
+    """Picture fronts that have no room of their own (ST-9): ShopFront 2 x 2 = offices and shops with drawn blinds, a half drawn curtain, a
+    counter in the dark, plants (goods in the part that shader Iwatsuki/Window repeats as shelves: glass.json _ShopPic); StoreFront = the
+    convenience store: one shelf picture every 0.25 u."""
+    import shop_textures as st
+    n = 1024; h = n // 2
+    img = st.closed_fronts(n)
+    d = ImageDraw.Draw(img)
     for k in range(4):
-        cx, cy = (k % 2) * h, (k // 2) * h
-        wall = [(200, 180, 150), (210, 205, 195), (190, 165, 130), (215, 200, 170)][k]
-        d.rectangle([cx, cy, cx + h, cy + h], fill=wall)
-        for s in range(4):  # shelves
-            y = cy + 60 + s * 95
-            d.rectangle([cx + 20, y + 70, cx + h - 20, y + 78], fill=(90, 80, 70))
-            x = cx + 24
-            while x < cx + h - 40:
-                w = int(rng.integers(14, 40)); hh = int(rng.integers(25, 68))
-                d.rectangle([x, y + 70 - hh, x + w, y + 70], fill=pal[int(rng.integers(0, len(pal)))])
-                x += w + int(rng.integers(3, 10))
-        d.rectangle([cx, cy, cx + h, cy + 30], fill=(235, 235, 225))       # ceiling light band
-        de.rectangle([cx, cy, cx + h, cy + h], fill=tuple(int(c * 0.75) for c in wall))
-        de.rectangle([cx, cy, cx + h, cy + 30], fill=(255, 250, 235))
-        _sash_frame(d, n, cx + 3, cy + 3, cx + h - 4, cy + h - 4, col=(60, 60, 60))
-        _sash_frame(de, n, cx + 3, cy + 3, cx + h - 4, cy + h - 4, col=(0, 0, 0))
-    a = np.asarray(img).astype(float) / 255
-    e = np.asarray(em).astype(float) / 255
-    save("ShopFront", img, emission=to_img(np.clip(e * 0.4 + a * 0.6, 0, 1) * (e.mean(-1, keepdims=True) > 0.01)))
-    # convenience store interior: bright, white, shelves and a fridge wall, 2 m x 2.4 m panels
-    n2 = 1024
-    img = Image.new("RGB", (n2, n2), (238, 240, 236)); d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, n2, 70], fill=(255, 255, 250))
-    for s in range(5):
-        y = 220 + s * 140
-        d.rectangle([0, y + 90, n2, y + 100], fill=(170, 170, 170))
-        x = 4
-        while x < n2:
-            w = int(rng.integers(16, 44)); hh = int(rng.integers(30, 88))
-            c = pal[int(rng.integers(0, len(pal)))]
-            d.rectangle([x, y + 90 - hh, x + w, y + 90], fill=c)
-            x += w + int(rng.integers(2, 6))
-    for x in range(0, n2, 256):
-        d.rectangle([x, 0, x + 12, n2], fill=(90, 92, 95))
-    a = np.asarray(img).astype(float) / 255
-    save("StoreFront", img, emission=to_img(np.clip(a * 1.0, 0, 1)))
+        _sash_frame(d, n, (k % 2) * h + 3, (k // 2) * h + 3, (k % 2) * h + h - 4, (k // 2) * h + h - 4, col=(60, 60, 60))
+    a = np.asarray(img, float) / 255
+    m = Image.new("RGB", (n, n)); dm = ImageDraw.Draw(m)
+    for k in range(4):
+        _sash_frame(dm, n, (k % 2) * h + 3, (k // 2) * h + 3, (k % 2) * h + h - 4, (k // 2) * h + h - 4, col=(255, 255, 255))
+    fr = np.asarray(m).max(-1) > 100
+    save("ShopFront", img, emission=to_img(np.clip(a * 0.9, 0, 1) * (~fr)[..., None]))
+    store = st.store_front(1024)
+    save("StoreFront", store, emission=store)
 
 
 def tex_doors():
@@ -701,54 +700,143 @@ def tex_earth():
     save("Earth", rgb)
 
 
+FACADE_BAYS = (              # rows from the ground up, eight bays of 4.0 m each; storey 2.9 m. Lit cells: FACADE_LIT
+    "EWXSWGWK", "WBSWXBLW", "LWXKGXWW", "BWTWPXBW")
+#   (row, bay): (kind, brightness, burns at night too)
+FACADE_LIT = {(0, 4): ("curtain", 0.42, False), (1, 3): ("lamp", 0.80, True), (1, 5): ("bright", 1.0, False), (2, 3): ("kitchen", 0.55, False),
+              (3, 1): ("blind", 0.62, False), (3, 2): ("stair", 0.36, True), (3, 7): ("tv", 0.50, True)}
+
+
 def tex_backdrop_facade():
-    """Backdrop facade atlas: 4 x 4 cells, each cell = one bay of one storey (4.0 m x 2.9 m). The material tiles it
-    at [1/16, 1/11.6] on metric UVs. White-ish wall with windows (tinted per material) + Emission: lit windows (~28 %)."""
-    rng = np.random.default_rng(121); n = 1024; c = n // 4
-    wall = 0.82 + 0.06 * (fbm(n, 8, rng, 4) - 0.5)
-    rgb = grey3(wall) * (1 - 0.15 * streaks(n, rng, strength=0.6))[..., None]
-    img = to_img(rgb); d = ImageDraw.Draw(img)
-    em = Image.new("RGB", (n, n), (0, 0, 0)); de = ImageDraw.Draw(em)
-    # night emission (review 2026-12-09, W§8 "a few lit windows"): a subset of the evening's lit windows, own rng so the evening
-    # atlas is unchanged
-    en = Image.new("RGB", (n, n), (0, 0, 0)); dn = ImageDraw.Draw(en); rng_n = np.random.default_rng(1211)
-    px_w = c / 4.0; px_h = c / 2.9
+    """Backdrop facade atlas, ST-10 (graphics loop r1): 8 x 4 bays of 4.0 m x 2.9 m on 2048 x 1024 px, tiling [1/32, 1/11.6] on metric UVs.
+    Near-white wall (tinted per material) with sash windows in several sizes, balcony doors behind a rail, a stair slit, small frosted
+    windows, a garage shutter, air conditioners and pipes; 7 of 32 bays lit, every one different and few at full brightness (it was
+    28 % of equal yellow panes). EmissionNight: three of them."""
+    rng = np.random.default_rng(121)
+    S = 2; W, H = 2048 * S, 1024 * S; cw, ch = W // 8, H // 4
+    px, pz = cw / 4.0, ch / 2.9
+    nz = np.asarray(Image.fromarray((fbm(1024, 8, rng, 5) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), float) / 255
+    st = np.asarray(Image.fromarray((streaks(1024, rng, strength=0.7) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), float) / 255
+    img = to_img(grey3((0.83 + 0.07 * (nz - 0.5)) * (1 - 0.10 * st))); d = ImageDraw.Draw(img)
+    em = Image.new("RGB", (W, H)); en = Image.new("RGB", (W, H))
+    yy = np.linspace(0, 1, 240)[:, None]; xx = np.linspace(0, 1, 240)[None, :]
+    fo = 0.80 + 0.20 * np.sin(xx * 2 * math.pi * 8 + np.sin(yy * 6)) ** 2
+
+    def pic(kind):
+        def sp(cx, cy, r):
+            return 1 / (1 + ((xx - cx) ** 2 + (yy - cy) ** 2) / r ** 2)
+        if kind == "curtain":
+            v, c = fo * (0.45 + 0.55 * sp(0.3, 0.6, 0.4)), (1.0, 0.68, 0.38)
+        elif kind == "lamp":
+            v, c = 0.16 + 0.95 * sp(0.78, 0.55, 0.22), (1.0, 0.76, 0.46)
+        elif kind == "bright":
+            v, c = np.where(xx < 0.30, fo * 0.42, 0.95 - 0.40 * yy), (1.0, 0.82, 0.56)
+        elif kind == "kitchen":
+            v, c = 0.95 - 0.35 * yy, (0.84, 0.96, 1.0)
+        elif kind == "blind":
+            v, c = 0.55 + 0.45 * ((yy * 15) % 1 < 0.55), (1.0, 0.86, 0.64)
+        elif kind == "stair":
+            v, c = 0.95 - 0.25 * yy, (0.90, 1.0, 0.94)
+        else:
+            v, c = 0.16 + 0.85 * sp(0.35, 0.7, 0.28), (0.44, 0.68, 1.0)
+        v = v * np.ones((240, 240))
+        return np.clip(np.stack([v * q for q in c], -1), 0, 1)
+
+    def pane(j, i, x0, z0, w, h, frame=0.045, box_=False, split=2, glass=None):
+        """Window in bay i of storey j: x0 from the bay's left edge, z0 over the floor (metres)."""
+        X0, X1 = i * cw + x0 * px, i * cw + (x0 + w) * px
+        Y1 = (4 - j) * ch - z0 * pz; Y0 = Y1 - h * pz
+        r = lambda dr, e, f: dr.rectangle([X0 - e * px, Y0 - e * pz, X1 + e * px, Y1 + e * pz], fill=f)  # noqa: E731
+        if z0 > 0.5:                                                             # rain dirt under the sill
+            d.rectangle([X0 - 0.05 * px, Y1 + 0.03 * pz, X1 + 0.05 * px, Y1 + 0.13 * pz], fill=(190, 189, 184))
+            for q in (0.0, 0.93):
+                d.rectangle([X0 + (X1 - X0) * q, Y1 + 0.1 * pz, X0 + (X1 - X0) * (q + 0.07), Y1 + rng.uniform(0.3, 0.7) * pz], fill=(198, 197, 192))
+        r(d, 0.10, (148, 147, 143)); r(d, 0.06, (182, 183, 181))
+        lit = FACADE_LIT.get((j, i)) if glass is None else None
+        k = rng.random()
+        if lit:
+            r(d, 0, (52, 48, 44))
+            p = to_img(pic(lit[0]) * lit[1]).resize((max(1, int(X1 - X0)), max(1, int(Y1 - Y0))), Image.BILINEAR)
+            em.paste(p, (int(X0), int(Y0)))
+            if lit[2]:
+                en.paste(p, (int(X0), int(Y0)))
+        elif glass == "shut" or (glass is None and k < 0.22):                    # rain shutter closed
+            r(d, 0, (164, 163, 158))
+            for q in range(1, 12):
+                yq = Y0 + (Y1 - Y0) * q / 12
+                d.line([X0, yq, X1, yq], fill=(136, 135, 131), width=2)
+        else:
+            g = np.linspace(66, 32, 64)[:, None, None] * np.array([0.88, 0.96, 1.1])
+            p = Image.fromarray(np.clip(np.broadcast_to(g, (64, 64, 3)), 0, 255).astype(np.uint8)).resize((max(1, int(X1 - X0)), max(1, int(Y1 - Y0))))
+            img.paste(p, (int(X0), int(Y0)))
+            if k > 0.55 and glass is None:                                       # pale curtains behind the glass
+                cx0, cx1 = (X0, X0 + (X1 - X0) * 0.42) if k < 0.78 else (X0, X1)
+                d.rectangle([cx0, Y0, cx1, Y1], fill=(112, 108, 100) if k < 0.9 else (96, 104, 98))
+                for q in range(int((cx1 - cx0) / 9)):
+                    d.line([cx0 + q * 9, Y0, cx0 + q * 9, Y1], fill=(92, 89, 83), width=2)
+        for dr, c in ((d, (186, 187, 185)), (ImageDraw.Draw(em), (0, 0, 0)), (ImageDraw.Draw(en), (0, 0, 0))):
+            for q in range(1, split):
+                xq = X0 + (X1 - X0) * q / split
+                dr.rectangle([xq - 0.03 * px, Y0, xq + 0.03 * px, Y1], fill=c)
+            dr.rectangle([X0 - 0.05 * px, Y0 - 0.02 * pz, X1 + 0.05 * px, Y0 + 0.02 * pz], fill=c)
+        if box_:
+            d.rectangle([X0 - 0.10 * px, Y0 - 0.30 * pz, X1 + 0.10 * px, Y0 - 0.06 * pz], fill=(150, 148, 142))
+            d.rectangle([X0 - 0.10 * px, Y0 - 0.09 * pz, X1 + 0.10 * px, Y0 - 0.05 * pz], fill=(92, 91, 88))
+
+    def rect_(i, j, x0, x1, z0, z1, c, dark=True):
+        q = [i * cw + x0 * px, (4 - j) * ch - z1 * pz, i * cw + x1 * px, (4 - j) * ch - z0 * pz]
+        d.rectangle(q, fill=c)
+        if dark:
+            for e in (em, en):
+                ImageDraw.Draw(e).rectangle(q, fill=(0, 0, 0))
+
+    def ac(i, j, x, z):
+        rect_(i, j, x, x + 0.80, z, z + 0.56, (206, 204, 196)); q = [i * cw + (x + 0.06) * px, (4 - j) * ch - (z + 0.52) * pz, i * cw + (x + 0.50) * px, (4 - j) * ch - (z + 0.04) * pz]
+        d.ellipse(q, fill=(96, 97, 98)); rect_(i, j, x + 0.84, x + 0.90, z + 0.2, 2.9, (188, 184, 172), False)
+
     for j in range(4):
-        for i in range(4):
-            x0, y0 = i * c, j * c
-            kind = int(rng.integers(0, 6))
-            if kind == 5:
-                continue  # blank bay
-            ww, wh, sill = [(1.7, 1.1, 0.9), (1.7, 1.8, 0.25), (0.9, 0.9, 1.1), (1.7, 1.1, 0.9), (2.6, 1.8, 0.25)][kind]
-            cx = x0 + c / 2 + (rng.random() - 0.5) * c * 0.15
-            wx0 = int(cx - ww * px_w / 2); wx1 = int(cx + ww * px_w / 2)
-            # cell rows: image y downwards; v=0 is the bottom of the image -> storey floor at the bottom of each cell
-            wy1 = int(y0 + c - sill * px_h); wy0 = int(wy1 - wh * px_h)
-            lit = rng.random() < 0.28
-            if lit:
-                col = tuple(int(v) for v in rng.choice([(230, 170, 95), (240, 200, 130), (215, 150, 80), (225, 225, 210)]))
-                # albedo: dim curtain (the light comes from the emission; unlit at night it must read as a dark window)
-                d.rectangle([wx0, wy0, wx1, wy1], fill=(78, 70, 62))
-                de.rectangle([wx0, wy0, wx1, wy1], fill=col)
-                if rng_n.random() < 0.4:
-                    dn.rectangle([wx0, wy0, wx1, wy1], fill=col)
-            else:
-                shut = rng.random() < 0.3
-                d.rectangle([wx0, wy0, wx1, wy1], fill=(150, 150, 146) if shut else (34, 38, 44))
-            d.rectangle([wx0, wy0, wx1, wy1], outline=(170, 170, 168), width=2)
-            d.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(170, 170, 168), width=2)
-            de.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(0, 0, 0), width=2)
-            dn.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(0, 0, 0), width=2)
-            if kind in (0, 3):  # amado box
-                d.rectangle([wx0 - 3, wy0 - 12, wx1 + 3, wy0 - 2], fill=(120, 118, 112))
-            if kind in (1, 4):  # balcony rail band
-                d.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(150, 150, 148))
-                de.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(0, 0, 0))
-                dn.rectangle([x0 + 6, int(y0 + c - 1.1 * px_h), x0 + c - 6, y0 + c - 2], fill=(0, 0, 0))
-        # floor slab line
-        d.line([0, j * c + c - 1, n, j * c + c - 1], fill=(130, 130, 128), width=3)
-    save("Facade", img, emission=em)
-    en.save(os.path.join(TEX, "Bldg_Facade", "Bldg_Facade_EmissionNight.png"), optimize=True)
+        for i in range(8):
+            t = FACADE_BAYS[j][i]
+            jx = (rng.random() - 0.5) * 0.7
+            if t == "W":
+                pane(j, i, 1.15 + jx, 0.92, 1.70, 1.08, box_=rng.random() < 0.6)
+            elif t == "L":
+                pane(j, i, 0.75, 0.80, 2.50, 1.30, split=3)
+            elif t == "K":
+                pane(j, i, 0.60 + jx * 0.4, 1.10, 1.15, 0.72); rect_(i, j, 2.3, 2.55, 1.9, 2.15, (158, 157, 152)); rect_(i, j, 2.36, 2.44, 0.0, 1.9, (178, 176, 168))
+            elif t == "S":
+                pane(j, i, 1.3, 1.35, 0.60, 0.60, split=1, glass="frost"); pane(j, i, 2.45, 1.50, 0.42, 0.45, split=1, glass="frost")
+            elif t == "P":
+                pane(j, i, 0.75, 0.95, 0.85, 1.05, split=1); pane(j, i, 2.35, 0.95, 0.85, 1.05, split=1)
+            elif t == "T":
+                pane(j, i, 1.75, 0.55, 0.50, 2.05, split=1); rect_(i, j, 1.75, 2.25, 1.55, 1.60, (150, 150, 148))
+            elif t == "B":
+                pane(j, i, 1.05, 0.15, 1.85, 1.90)
+                rect_(i, j, 0.15, 3.85, -0.0, 0.16, (170, 169, 165))
+                for q in range(34):                                             # rail with bars, the room shows between them
+                    rect_(i, j, 0.17 + q * 0.108, 0.17 + q * 0.108 + 0.034, 0.16, 1.08, (176, 177, 175))
+                rect_(i, j, 0.15, 3.85, 1.06, 1.13, (190, 191, 189))
+                rect_(i, j, 0.35, 3.65, 1.66, 1.70, (150, 151, 150))            # laundry pole
+                if rng.random() < 0.7:
+                    cloth = [(206, 206, 202), (150, 166, 190), (212, 196, 176), (176, 120, 116), (120, 128, 120), (226, 214, 150)]
+                    x = rng.uniform(0.45, 1.0)
+                    while x < 3.2 and rng.random() < 0.85:
+                        w = rng.uniform(0.28, 0.62); rect_(i, j, x, x + w, 1.64 - rng.uniform(0.35, 0.6), 1.64, cloth[int(rng.integers(len(cloth)))]); x += w + rng.uniform(0.05, 0.4)
+            elif t == "G":
+                rect_(i, j, 0.6, 3.4, 0.0, 2.25, (152, 153, 152))
+                for q in range(26):
+                    rect_(i, j, 0.6, 3.4, 0.06 + q * 0.085, 0.075 + q * 0.085, (128, 129, 128), False)
+                rect_(i, j, 0.55, 3.45, 2.25, 2.55, (140, 140, 138))
+            elif t == "E":
+                rect_(i, j, 1.45, 2.40, 0.05, 2.10, (92, 72, 58)); rect_(i, j, 1.52, 1.72, 0.3, 1.9, (120, 118, 108)); rect_(i, j, 1.1, 2.75, 2.25, 2.36, (140, 138, 132))
+                pane(j, i, 2.95, 1.2, 0.5, 0.7, split=1, glass="frost")
+            if t in "XPKW" and rng.random() < 0.34:
+                ac(i, j, 2.95, 0.12 if j == 0 else 0.25)
+        y = (4 - j) * ch                                                         # joint between two storeys, drip line under it
+        d.rectangle([0, y - 5, W, y - 1], fill=(150, 149, 145)); d.rectangle([0, y - ch, W, y - ch + 10], fill=(200, 199, 195))
+    size = (W // S, H // S)
+    save("Facade", img.resize(size, Image.LANCZOS), emission=em.resize(size, Image.LANCZOS))
+    en.resize(size, Image.LANCZOS).save(os.path.join(TEX, "Bldg_Facade", "Bldg_Facade_EmissionNight.png"), optimize=True)
 
 
 def tex_station_panel():
@@ -766,7 +854,7 @@ def tex_station_panel():
 
 # ----------------------------------------------------------------------------------------------- signs (W§5a)
 SIGN_STYLE = {   # colour names in the layout -> (background, text)
-    "red": (178, 34, 40), "white": (240, 238, 230), "blue": (30, 70, 150), "green": (30, 110, 70), "yellow": (235, 200, 40),
+    "red": (158, 26, 38), "white": (236, 230, 212), "blue": (24, 60, 146), "green": (20, 94, 62), "yellow": (228, 182, 48),
     "black": (22, 20, 20), "gold": (205, 165, 70), "brown": (95, 60, 35), "cream": (235, 222, 190), "teal": (0, 140, 140),
     "orange": (235, 120, 30), "dark_grey": (50, 52, 55), "purple": (92, 40, 130),
 }
@@ -785,6 +873,41 @@ def _fit_font(path, text, max_w, max_h, vertical=False):
             return f
         size -= 2
     return ImageFont.truetype(path, 8, index=JP)
+
+
+def flips(text):
+    """ST-12: half of the shops with a white band get the band in their colour with white letters (fixed by the name)."""
+    return bool(text) and sum(ord(c) * (i + 3) for i, c in enumerate(text)) % 2 == 0
+
+
+def sign_light(img, cells, tubes=2, vertical=False, dead=()):
+    """ST-12: emission of a sign box: the drawing at 45-62 % with the soft bands of its tubes and darker long edges, so that colours stay
+    colours and letters stay readable (it was the drawing itself: white bands clipped). The profile runs only across the box, so the
+    plain board beside the lettering continues it (buildings.text_board). dead: cells whose upper tube is burnt out."""
+    a = np.asarray(img, float) / 255
+    out = np.zeros_like(a)
+    for i, (x0, y0, x1, y1) in enumerate(cells):
+        c = a[y0:y1, x0:x1]
+        n = c.shape[1] if vertical else c.shape[0]
+        t = (np.arange(n) + 0.5) / n
+        p = sum(np.exp(-((t - (k + 0.5) / tubes) / 0.17) ** 2) for k in range(tubes)) if i not in dead else np.exp(-((t - 0.80) / 0.20) ** 2) * 0.9
+        p = 0.46 + 0.19 * p if i not in dead else 0.10 + 0.42 * p
+        p = p * (0.80 + 0.20 * np.clip(np.minimum(t, 1 - t) * 9, 0, 1))
+        out[y0:y1, x0:x1] = c ** 1.1 * (p[None, :, None] if vertical else p[:, None, None])
+    return to_img(out)
+
+
+def sign_wear(img, cells, seed):
+    """Weather on the plates: faded top, streaks, darker lower edge."""
+    r = np.random.default_rng(seed)
+    a = np.asarray(img, float) / 255
+    for x0, y0, x1, y1 in cells:
+        h, w = y1 - y0, x1 - x0
+        y = np.linspace(0, 1, h)[:, None]
+        st = np.clip((np.asarray(Image.fromarray((r.random((1, max(4, w // 9))) * 255).astype(np.uint8)).resize((w, 1), Image.BICUBIC), float) / 255 - 0.62) * 3, 0, 1)
+        k = 1 - 0.13 * st * (0.3 + 0.7 * y) - 0.10 * np.clip((y - 0.90) * 10, 0, 1) - 0.06 * np.clip((0.06 - y) * 16, 0, 1)
+        a[y0:y1, x0:x1] = a[y0:y1, x0:x1] * k[..., None] * 0.97 + 0.012
+    return to_img(a)
 
 
 def _draw_band(img, box, text, bg, fg, font=SANS_B, sub=None, border=None, cross=False, stripe=None):
@@ -806,7 +929,7 @@ def _draw_band(img, box, text, bg, fg, font=SANS_B, sub=None, border=None, cross
     if not text:
         d.rectangle([x0 + 10, y0 + 10, x1 - 10, y1 - 10], outline=fg, width=3)
         return
-    bh = (y1 - y0) * (0.56 if sub else 0.72)
+    bh = (y1 - y0) * (0.56 if sub else 0.76)
     f = _fit_font(font, text, (x1 - tx0) - 24, bh)
     cy = (y0 + y1) / 2 - ((y1 - y0) * 0.14 if sub else 0)
     d.text(((tx0 + x1) / 2, cy), text, font=f, fill=fg, anchor="mm")
@@ -904,7 +1027,7 @@ def tex_signs():
                 key = f"museum:{name}"
                 addb(key, name, SIGN_STYLE["dark_grey"], SIGN_STYLE["white"], SERIF_B, None, False, None); rec["plate"] = key
             else:
-                bg, fg = (SIGN_STYLE["white"], c1) if cols[0] == "white" else (c0, c1)
+                bg, fg = ((c1, SIGN_STYLE["white"]) if flips(name) and cols[1] != "black" else (SIGN_STYLE["white"], c1)) if cols[0] == "white" else (c0, c1)
                 key = f"b:{name}:{cols[0]}:{cols[1]}"
                 addb(key, name, bg, fg, SANS_B, None, False, None, was=old(key))
                 rec["roof" if kind == "roof" else "band"] = key
@@ -930,8 +1053,9 @@ def tex_signs():
         assert cy + ch <= N, "band atlas full"
         _draw_band(img, (cx + 2, cy + 2, cx + cw - 3, cy + ch - 3), text, bg, fg, font, sub, None, cross, stripe)
         index["band"][key] = [(cx + 2) / N, 1 - (cy + ch - 3) / N, (cx + cw - 3) / N, 1 - (cy + 2) / N]
-    em = img.copy()
-    save("SignBand", img, emission=em)
+    boxes = [(cx * cw + 2, cy * ch + 2, cx * cw + cw - 2, cy * ch + ch - 2) for cy, cx in (divmod(i, cols_n) for i in range(len(band_items)))]
+    dead = [i for i, it in enumerate(band_items) if it[1] == "喫茶 松風"]          # one old box with a burnt-out tube
+    save("SignBand", sign_wear(img, boxes, 141), emission=sign_light(img, boxes, dead=dead))
     N2 = 1024; vw, vh = 128, 512
     img = Image.new("RGB", (N2, N2), (128, 128, 128))
     for i, it in enumerate(vert_items):
@@ -940,7 +1064,8 @@ def tex_signs():
         assert cy + vh <= N2, "vertical atlas full"
         _draw_vertical(img, (cx + 2, cy + 2, cx + vw - 3, cy + vh - 3), text, bg, fg)
         index["vert"][key] = [(cx + 2) / N2, 1 - (cy + vh - 3) / N2, (cx + vw - 3) / N2, 1 - (cy + 2) / N2]
-    save("SignVert", img, emission=img.copy())
+    boxes = [((i % (N2 // vw)) * vw + 2, (i // (N2 // vw)) * vh + 2, (i % (N2 // vw)) * vw + vw - 2, (i // (N2 // vw)) * vh + vh - 2) for i in range(len(vert_items))]
+    save("SignVert", sign_wear(img, boxes, 142), emission=sign_light(img, boxes, vertical=True))
     os.makedirs(os.path.join(TEX, "Bldg_SignBand"), exist_ok=True)
     with open(os.path.join(TEX, "Bldg_SignBand", "Bldg_Signs_index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=1, sort_keys=True)
@@ -996,12 +1121,28 @@ def tex_sudare():
     save("Sudare", rgb)
 
 
+def tex_shop_goods():
+    import shop_textures
+    shop_textures.tex_shop_goods()
+
+
+def tex_shop_shutters():
+    import shop_textures
+    shop_textures.tex_shop_shutters()
+
+
+def tex_wall_marks():
+    import shop_textures
+    shop_textures.tex_wall_marks()
+
+
 ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
        tex_rooftile, tex_roofslate, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
        tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
-       tex_station_panel, tex_signs, tex_yard, tex_sudare]
+       tex_station_panel, tex_signs, tex_yard, tex_sudare, tex_shop_goods, tex_shop_shutters, tex_wall_marks]
 
 if __name__ == "__main__":
+    sys.modules["buildings_textures"] = sys.modules["__main__"]     # shop_textures imports this file by its name
     only = sys.argv[1:]
     for fn in ALL:
         if only and fn.__name__ not in only:

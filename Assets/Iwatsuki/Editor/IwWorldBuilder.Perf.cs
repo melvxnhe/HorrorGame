@@ -27,7 +27,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>A chunk renderer that lies flat on the ground and casts no shadow (IwWorldConfig.FlatTokens).</summary>
         public static bool IsFlat(string chunk, string renderer)
         {
-            return IwEditorUtil.NameHasAny(chunk, IwWorldConfig.FlatTokens) || IwEditorUtil.NameHasAny(renderer, IwWorldConfig.FlatTokens) ||
+            return IwEditorUtil.NameHasAny(chunk, IwWorldConfig.FlatTokens) || IwEditorUtil.NameHasAny(renderer, IwWorldConfig.FlatTokens) || IsFrontPart(renderer) ||
                    renderer.StartsWith(IwWorldConfig.FlatRoadPrefix, StringComparison.Ordinal) && renderer.IndexOf(IwWorldConfig.FlatRoadToken, StringComparison.Ordinal) >= 0;
         }
 
@@ -51,6 +51,7 @@ namespace Iwatsuki.EditorTools
             {
                 var cast = IsFlat(chunk, r.name) ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 if (r.shadowCastingMode != cast) { r.shadowCastingMode = cast; Record(r); changed = true; }
+                if (SetFrontLight(r)) { Record(r); changed = true; }
                 var old = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
                 var now = (old | StaticEditorFlags.OccludeeStatic) & ~StaticEditorFlags.OccluderStatic;
                 if (IsOccluder(chunk, r)) now |= StaticEditorFlags.OccluderStatic;

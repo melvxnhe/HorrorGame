@@ -1,0 +1,33 @@
+// IwWorldBuilder.Fronts.cs  -  light and shadow of the shop rooms and the roof parts (graphics loop r1, ST-9 / ST-11; DECISIONS FR-201, FR-204).
+// Called for every chunk renderer by SetChunkPerf (IwWorldBuilder.Perf.cs), at a build and by PatchPerfBatch.
+using System;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Iwatsuki.EditorTools
+{
+    public static partial class IwWorldBuilder
+    {
+        /// <summary>Objects of Tools/world/blender/buildings.py: "&lt;building&gt;_shop_detail" = room and goods behind a shop window, "&lt;chunk&gt;_roofkit_detail" =
+        /// aerials, railings and balcony parts of the backdrop.</summary>
+        const string ShopRoomSuffix = "_shop_detail", RoofKitSuffix = "_roofkit_detail";
+
+        /// <summary>No shadow caster: the rooms carry their light in the vertex colours, the roof parts are rods of 25-40 mm.</summary>
+        static bool IsFrontPart(string renderer)
+        {
+            return renderer.EndsWith(ShopRoomSuffix, StringComparison.Ordinal) || renderer.EndsWith(RoofKitSuffix, StringComparison.Ordinal);
+        }
+
+        /// <summary>No lightmap texels for either. The roof kit of a chunk is hundreds of metres long: one light probe from its middle would be chance, so
+        /// it takes the ambient colour and the sun. The rooms' shader reads neither. Returns whether anything changed.</summary>
+        static bool SetFrontLight(MeshRenderer r)
+        {
+            if (!IsFrontPart(r.name)) return false;
+            bool changed = false;
+            if (r.receiveGI != ReceiveGI.LightProbes) { r.receiveGI = ReceiveGI.LightProbes; changed = true; }
+            if (r.lightProbeUsage != LightProbeUsage.Off) { r.lightProbeUsage = LightProbeUsage.Off; changed = true; }
+            return changed;
+        }
+    }
+}
