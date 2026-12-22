@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # town_smoke.sh  -  a scripted evening in the town (Game.TownSmoke, FR 15-2) in the LINUX game player: title and New Game, first steps, phone,
-# bike, taxi, bus, café, save, pause, scooter, a skip past 19:20, loads into the night and the evening town, the station edge and back, the
+# bus, bike, taxi, café, save, pause, scooter, a skip past 19:20, loads into the night and the evening town, the station edge and back, the
 # 17:00 chime, midnight. All by a virtual keyboard; what every step does and checks: the header of Assets/Game/Runtime/Perf/TownSmoke.cs.
 # Usage: Tools/game/town_smoke.sh [steps, e.g. bike,taxi (default all; "all")] [time scale, default 3] [extra player args]
 #   default   -batchmode -nographics: the CPU side only, about 10 to 15 minutes for all steps

@@ -5,9 +5,9 @@
 //   menu      first-launch cards, title, New Game, loading card, play            (TownSmoke.Foot.cs)
 //   start     17:58 in the evening town, money, first autosave; mouse look, walk, sprint, crouch
 //   phone     message read and answered, a clip liked, destination and route on the map, walking with the phone in hand
-//   bike      unlock, ride along the lane, bell, phone / pockets / pause while riding, get off, parked   (TownSmoke.Ride.cs)
+//   bus       the last one, 18:17 from the museum (so before the slow steps): get on, card, stop button, get off at 本町三丁目, fare (TownSmoke.Ride.cs)
+//   bike      unlock, ride along the lane, bell, phone / pockets / pause while riding, get off, parked
 //   taxi      called from the map, get in, choose, ride (phone, pockets, pause in the seat), pay, get out, receipt
-//   bus       wait at the museum pole, get on, card, stop button, get off at 本町三丁目, fare
 //   cafe      in through the automatic doors, staff doors, the locker, a notice read and kept, the apron, the pockets list
 //   save      the staff-room bench, slot 1
 //   pause     Esc, a setting changed and stored, resume; clock and sounds stand still meanwhile
@@ -250,8 +250,8 @@ namespace Game
             return new List<Step>
             {
                 new Step { name = "menu", run = MenuStep, limit = 90f }, new Step { name = "start", run = StartStep, limit = 60f },
-                new Step { name = "phone", run = PhoneStep, limit = 90f }, new Step { name = "bike", run = BikeStep, limit = 90f },
-                new Step { name = "taxi", run = TaxiStep, limit = 300f }, new Step { name = "bus", run = BusStep, limit = 300f },
+                new Step { name = "phone", run = PhoneStep, limit = 90f }, new Step { name = "bus", run = BusStep, limit = 300f },
+                new Step { name = "bike", run = BikeStep, limit = 90f }, new Step { name = "taxi", run = TaxiStep, limit = 300f },
                 new Step { name = "cafe", run = CafeStep, limit = 90f }, new Step { name = "save", run = () => SaveStep(1), limit = 45f },
                 new Step { name = "pause", run = PauseStep, limit = 60f }, new Step { name = "scooter", run = ScooterStep, limit = 120f },
                 new Step { name = "skip", run = SkipStep, limit = 60f }, new Step { name = "load", run = LoadStep, limit = 120f },
