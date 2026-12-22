@@ -337,7 +337,7 @@ namespace Game
         static IEnumerator ShowCard(string ja, string en)
         {
             float seconds = Mathf.Clamp(1f + en.Length / 15f, 3f, 10f);
-            Say(ja, en, seconds + 1f);                                       // still there while the scene fades out
+            if (RailSubtitle.I != null) RailSubtitle.I.ShowMessage(ja, en, seconds + 1f);       // also with subtitles off; still there while the scene fades out
             for (float t = 0f; t < seconds; ) { if (RailTravel.InPlay) t += Time.unscaledDeltaTime; yield return null; }
         }
 

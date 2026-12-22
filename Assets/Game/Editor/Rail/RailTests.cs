@@ -50,7 +50,7 @@ namespace Game.EditorTools
             BoardColumns(tt);
             GateLane();
             WayHome();
-            SubtitleStack();
+            SubtitleStack(); RideCard();
             StationMaterials();
             StationScenes();
             RidesAndWaiting(tt);
@@ -461,6 +461,34 @@ namespace Game.EditorTools
             }
             finally { UnityEngine.Object.DestroyImmediate(go); if (font != null) UnityEngine.Object.DestroyImmediate(font); }
         }
+
+        /// <summary>The black card "you got off ..." is a message, not speech: it can be read with subtitles off, the announcements stay off (A-C1).</summary>
+        static void RideCard()
+        {
+            var font = TestFont(); var set = GameSettings.Current; bool subs = set.subtitles;
+            var go = new GameObject("rail_test_card", typeof(RectTransform)); var prop = typeof(RailSubtitle).GetProperty("I"); var was = RailSubtitle.I;
+            try
+            {
+                go.AddComponent<Canvas>(); RailWiring.Subtitle(go.transform, font);
+                var rs = go.GetComponentInChildren<RailSubtitle>(true); var en = rs.english.text; var ja = rs.japanese;
+                prop.GetSetMethod(true).Invoke(null, new object[] { rs });
+                var follow = typeof(RailSubtitle).GetMethod("LateUpdate", Any);
+                set.subtitles = false; MenuSettingsApplier.StyleSubtitle(en, set, font, font);
+                rs.Show("次は、東岩槻です。", "The next station is Higashi-Iwatsuki.", 5f); follow.Invoke(rs, null);
+                bool speech = en.color.a == 0f && ja.color.a == 0f;
+                var card = (System.Collections.IEnumerator)typeof(RideController).GetMethod("ShowCard", Any).Invoke(null, new object[] { "タクシーで岩槻駅へ戻りました。", "You took a taxi to Iwatsuki Station (" + IcCard.YenEn(1300) + ")." });
+                card.MoveNext(); follow.Invoke(rs, null);
+                Check("card of a ride: readable with subtitles off", rs.english.IsShown && en.enabled && ja.enabled && en.color.a == 1f && ja.color.a == 1f && en.text.Contains(IcCard.YenEn(1300)), "alpha " + en.color.a + " / " + ja.color.a);
+                rs.english.Hide(); follow.Invoke(rs, null); rs.Show("ドアが閉まります。", "Doors closing.", 5f); follow.Invoke(rs, null);
+                Check("card of a ride: announcements stay off before and after it", speech && en.color.a == 0f && ja.color.a == 0f, "alpha " + en.color.a + " / " + ja.color.a);
+            }
+            finally
+            {
+                set.subtitles = subs; prop.GetSetMethod(true).Invoke(null, new object[] { was });
+                UnityEngine.Object.DestroyImmediate(go); if (font != null) UnityEngine.Object.DestroyImmediate(font);
+            }
+        }
+
         static Rect BoundsIn(Transform root, TMP_Text t)
         {
             var b = t.textBounds; Vector2 a = root.InverseTransformPoint(t.transform.TransformPoint(b.min)), c = root.InverseTransformPoint(t.transform.TransformPoint(b.max));
