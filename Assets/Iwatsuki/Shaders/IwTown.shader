@@ -230,7 +230,11 @@ Shader "IW/Town"
                     gloss += _Gloss * w.a;
                 #endif
                 gloss = saturate(gloss - 0.08h * dust);
-                o.Sky = IN.sky * (0.25h + 2.0h * gloss);
+                #if defined(_TOWN_ASPHALT) || defined(_TOWN_PAINT)
+                    o.Sky = IN.sky * (0.06h + 0.50h * gloss);       // bitumen and the glass in the paint mirror the dusk at the end of the street
+                #else
+                    o.Sky = IN.sky * (0.03h + 0.24h * gloss);       // concrete, stone and soil hardly do: more of it lays a pink veil over the plaza
+                #endif
             #endif
 
             o.Albedo = min(c.rgb, 0.92h);
