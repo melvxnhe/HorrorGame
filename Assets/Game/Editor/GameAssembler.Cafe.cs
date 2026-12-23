@@ -432,7 +432,7 @@ namespace Game.EditorTools
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
-                  " Small_* colliders removed, " + small + " Small_* objects end at 16 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
+                  " Small_* colliders removed, " + small + " Small_* objects end at 7 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
         }
 
@@ -441,7 +441,7 @@ namespace Game.EditorTools
         const float CafeSmallDraw = 30f;
 
         /// <summary>The kitchen, the staff room and the yard are behind walls and doors for everybody who stands farther away (FR-352, FR-354).</summary>
-        static float CafeSmallEnd(string name) { return name == "Small_Back" ? 16f : name == "Small_Yard" ? 20f : CafeSmallDraw; }
+        static float CafeSmallEnd(string name) { return name == "Small_Back" ? 9.5f : name == "Small_Staff" ? 7f : name == "Small_Yard" ? 13f : CafeSmallDraw; }
 
         /// <summary>One-level LODGroup that ends a Small_* object at CafeSmallDraw. True when it is in place.</summary>
         static bool CafeSmallDistance(Renderer r)

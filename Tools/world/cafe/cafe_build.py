@@ -72,7 +72,7 @@ def density(name, mat, n, p):
         return 20.0 if guest else 14.0
     if name == "Int_Ceiling":
         return 8.0 if guest else 5.0
-    if name == "Int_BackProps" or name == "Small_Back" or not guest:
+    if name == "Int_BackProps" or name in ("Small_Back", "Small_Staff") or not guest:
         return 9.0
     if under:
         return 6.0

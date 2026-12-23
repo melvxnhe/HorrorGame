@@ -25,7 +25,7 @@ EXPECTED_OBJECTS = {
                    "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
     "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar"],
     "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
-    "Cafe_Props_Back": ["Int_BackProps", "Small_Back"],
+    "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
     "Cafe_Outside": ["Ext_Outside", "Small_Yard"],
 }
 
@@ -884,7 +884,7 @@ def props():
     o["Cafe_Props_Floor"] = {"Int_FloorProps": fl, "Int_Lamps": lamps, "Small_Floor": fl_s, "Small_Open": D.in_use()}
 
     # ---------------- back: kitchen, staff room, corridor
-    bk, bk_s = MB(), MB()
+    bk, bk_s, st_s = MB(), MB(), MB()
     k0 = YS + PT / 2
     # kitchen (review D3): the toaster beside the pass window, the microwave on a wall shelf, one bin clear of the pantry door
     # (both in cafe_work.py since graphics loop r2)
@@ -925,7 +925,7 @@ def props():
     box(bk, xw + 0.14, xw + 0.141, 10.8, 10.92, 1.33, 1.4, "IW_Cafe_LEDGreen")
     box(bk, xw, xw + 0.04, 11.04, 11.44, 1.0, 1.6, "IW_Cafe_SteelGrey")                # card rack
     for k in range(6):
-        box(bk_s, xw + 0.04, xw + 0.05, 11.07 + k * 0.06, 11.11 + k * 0.06, 1.35, 1.55, "IW_Cafe_Paper")
+        box(st_s, xw + 0.04, xw + 0.05, 11.07 + k * 0.06, 11.11 + k * 0.06, 1.35, 1.55, "IW_Cafe_Paper")
     sign_quad(bk, (xw + 0.001, 13.4, 1.75), "+x", 0.25, 0.354, "IW_Cafe_Extra", cellr("extra", "uniform"))
     box(bk, 4.93, 5.37, k0, k0 + 0.008, 1.08, 1.82, "IW_Cafe_SteelGrey")              # mirror on the front wall: backing plate
     box(bk, 4.95, 5.35, k0 + 0.008, k0 + 0.011, 1.1, 1.8, "IW_Cafe_Mirror")           # and the glass on its face
@@ -939,8 +939,8 @@ def props():
     sign_quad(bk, (7.225, k0 + 0.101, 0.9), "+y", 0.4, 0.3, "IW_Cafe_Monitor", cellr("extra", "cctv"))
     box(bk, 7.15, 7.3, k0 + 0.1, k0 + 0.2, 0.73, 0.75, "IW_Cafe_PlasticBlack")
     box(bk, 6.7, 6.9, k0 + 0.1, k0 + 0.3, 0.73, 0.85, "IW_Cafe_PlasticWhite")        # receipt printer
-    box(bk_s, 6.95, 7.3, k0 + 0.3, k0 + 0.55, 0.73, 0.76, "IW_Cafe_FoodGreen")        # ledger
-    box(bk_s, 6.62, 6.9, k0 + 0.33, k0 + 0.55, 0.73, 0.735, "IW_Cafe_CupPaper")       # 連絡ノート
+    box(st_s, 6.95, 7.3, k0 + 0.3, k0 + 0.55, 0.73, 0.76, "IW_Cafe_FoodGreen")        # ledger
+    box(st_s, 6.62, 6.9, k0 + 0.33, k0 + 0.55, 0.73, 0.735, "IW_Cafe_CupPaper")       # 連絡ノート
     box(bk, 6.75, 7.2, k0 + 0.05, k0 + 0.5, 0, 0.5, "IW_Cafe_SteelGrey")             # floor safe
     box(bk, 6.74, 6.75, k0 + 0.1, k0 + 0.3, 0.3, 0.42, "IW_Cafe_PlasticBlack")
     split_ac(bk, 6.7, k0, 7.5, 2.1, "y")                                               # split AC above the desk (B1)
@@ -954,14 +954,14 @@ def props():
         rod(bk, (5.75, 11.0, 1.68), (5.75 + 0.12 * math.cos(a * 1.571), 11.0 + 0.12 * math.sin(a * 1.571), 1.74), 0.008, "IW_Cafe_SteelBlack", n=4)
     import cafe_work as W
     D.kitchen(bk, bk_s); W.kitchen(bk, bk_s)                                             # IN-14, FR-352
-    D.staff_room(bk, bk_s); W.staff_room(bk, bk_s); W.corridor(bk, bk_s)                                       # IN-14, FR-353
+    D.staff_room(bk, st_s); W.staff_room(bk, st_s); W.corridor(bk, st_s)                                       # IN-14, FR-353
     rod(bk, (5.93, 11.13, 0.01), (5.8, 11.05, 0.9), 0.012, "IW_Cafe_PlasticBlack", n=6)   # forgotten umbrella, leaning on the rack (D3)
     rod(bk, (5.905, 11.115, 0.18), (5.82, 11.065, 0.78), 0.04, "IW_Cafe_FabricGreen", n=8)
     box(bk, 6.0, 6.6, Y1 - 0.45, Y1 - 0.05, 1.8, 2.1, "IW_Cafe_Cardboard")            # box of spare aprons
     box(bk, 6.7, 7.5, Y1 - 0.45, Y1 - 0.05, 1.8, 2.25, "IW_Cafe_Cardboard")
     detector(bk, 6.0, 12.9, C.CEIL_LOW)
     detector(bk, 2.0, 12.4, C.CEIL_LOW)
-    o["Cafe_Props_Back"] = {"Int_BackProps": bk, "Small_Back": bk_s}
+    o["Cafe_Props_Back"] = {"Int_BackProps": bk, "Small_Back": bk_s, "Small_Staff": st_s}   # two rooms: each ends where nobody sees it any more
     return o
 
 

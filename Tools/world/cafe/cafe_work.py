@@ -404,7 +404,7 @@ def half_curtain(fl):
     for a, b in zip(xs, xs[1:]):
         a, b = a + 0.034, b - 0.034
         rod(fl, (a, y, z1 + 0.012), (b, y, z1 + 0.012), 0.007, BRASS, n=5)
-        n = 26; w = (b - a) / n
+        n = 20; w = (b - a) / n
         pts = [(a + k * w, 0.0085 * (1 if k % 2 else -1) * (0.75 + 0.5 * rng.random())) for k in range(n + 1)]
         for k in range(n):
             (xa, da), (xb, db) = pts[k], pts[k + 1]
@@ -512,7 +512,7 @@ def corridor(bk, s):
 # ================================================================================================ yard
 def yard(o, s, zg):
     """Where the crew stands for the length of a cigarette (FR-354): two meters and their pipes, a hose on the wall, cloths on a pole, water bottles
-    against cats, pots nobody waters, a crate to sit on. o: Ext_Outside (collider), s: Small_Yard (none, ends at 30 m)."""
+    against cats, pots nobody waters, a crate to sit on. o: Ext_Outside (collider), s: Small_Yard (none, ends at 13 m)."""
     Y, W = C.DEPTH, 15.54
     # damp: the feet of both walls (in the chunk with the walls' texel density: on the small things' page a strip got a dark hem)
     def damp(seed, h, low, hue):

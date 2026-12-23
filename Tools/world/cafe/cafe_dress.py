@@ -471,14 +471,14 @@ def sofa(mb, x, y, length, back):
 
 def stool(fl, x, y, leather):
     """High stool: domed seat with a brass band, slim column, foot ring, disc foot."""
-    m = LEATHER if leather else BLACK; n = 16
+    m = LEATHER if leather else BLACK; n = 14
     lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.174, 0.045), (0.11, 0.06), (0.0, 0.065)], m, n=n)
     if leather:
         lathe(fl, (x, y, 0.66), [(0.181, 0.008), (0.1815, 0.022)], BRASS, n=n)
     cyl(fl, x, y, 0.03, 0.66, 0.022, STEEL if leather else BLACK, n=6, caps=(False, False))
-    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=14, creases=(1,))
+    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=10, creases=(1,))
     m2 = BRASS if leather else BLACK
-    tube(fl, arc((x, y, 0.3), 0.16, 0, 335, 14, plane="xy"), 0.009, m2, n=3, closed=True)
+    tube(fl, arc((x, y, 0.3), 0.16, 0, 330, 11, plane="xy"), 0.009, m2, n=3, closed=True)
     rod(fl, (x - 0.16, y, 0.3), (x + 0.16, y, 0.3), 0.006, m2, n=3)
 
 
@@ -703,11 +703,11 @@ def egg_trays(s, x, y, z):
             rbox(s, x + 0.004 * q, x + w, y, y + d - 0.003 * q, z0 + 0.003, z0 + 0.012, CLOTH, b=0.003, skip="z")
         for i in range(nx - 1):
             for j in range(ny - 1):
-                lathe(s, (x + 0.006 + (i + 1) * st, y + 0.006 + (j + 1) * st, z1), [(0.013, 0), (0.005, 0.024), (0, 0.025)], CLOTH, n=5)
+                lathe(s, (x + 0.006 + (i + 1) * st, y + 0.006 + (j + 1) * st, z1), [(0.013, 0), (0, 0.025)], CLOTH, n=4)
     for i in range(nx):
         for j in range(ny):
             if (i, j) not in ((4, 3), (3, 3), (4, 2), (2, 3)):
-                lathe(s, (x + 0.006 + (i + 0.5) * st, y + 0.006 + (j + 0.5) * st, z1 + 0.002), [(0.018, 0), (0.0225, 0.013), (0.019, 0.032), (0.010, 0.043), (0, 0.046)], "IW_Cafe_CeramicCream", n=7)
+                lathe(s, (x + 0.006 + (i + 0.5) * st, y + 0.006 + (j + 0.5) * st, z1 + 0.002), [(0.0225, 0.010), (0.019, 0.032), (0, 0.046)], "IW_Cafe_CeramicCream", n=7)
 
 
 def kitchen(bk, s):

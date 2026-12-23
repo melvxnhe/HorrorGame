@@ -7742,7 +7742,8 @@
   ],
   "Cafe_Props_Back": [
    "Int_BackProps",
-   "Small_Back"
+   "Small_Back",
+   "Small_Staff"
   ],
   "Cafe_Outside": [
    "Ext_Outside",
@@ -7829,10 +7830,10 @@
    "uv": 0.183534
   },
   "Int_FloorProps": {
-   "side": 360,
-   "charts": 2223,
-   "area": 95.0404,
-   "uv": 0.2299
+   "side": 350,
+   "charts": 2079,
+   "area": 94.6321,
+   "uv": 0.234409
   },
   "Int_Lamps": {
    "side": 70,
@@ -7859,10 +7860,16 @@
    "uv": 0.178865
   },
   "Small_Back": {
-   "side": 179,
-   "charts": 1458,
-   "area": 14.7535,
-   "uv": 0.107819
+   "side": 146,
+   "charts": 950,
+   "area": 11.4508,
+   "uv": 0.112446
+  },
+  "Small_Staff": {
+   "side": 103,
+   "charts": 492,
+   "area": 3.2736,
+   "uv": 0.095794
   },
   "Ext_Outside": {
    "side": 152,
