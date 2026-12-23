@@ -117,7 +117,7 @@ namespace Game.EditorTools
                 for (int c = 1; c <= cap; c++)
                 {
                     float t = c * Mathf.PI * 0.5f / cap;
-                    p[i, ys.Length - 1 + c] = new Vector3(Mathf.Lerp(top.x, e * CabRoofEnd, 1f - Mathf.Cos(t)), Mathf.Lerp(SideTop, yr, Mathf.Sin(t)), z); uv[i, ys.Length - 1 + c] = c < 2 ? FrontUV(e, s, SideTop) : UV(Cell.RoofGrey);
+                    p[i, ys.Length - 1 + c] = new Vector3(Mathf.Lerp(top.x, e * CabRoofEnd, 1f - Mathf.Cos(t)), Mathf.Lerp(SideTop, yr, Mathf.Sin(t)), z); uv[i, ys.Length - 1 + c] = FrontUV(e, s, SideTop);
                 }
             }
             k.Patch(p, uv, want);
@@ -131,7 +131,7 @@ namespace Game.EditorTools
             float xc = e * RailLayout.CarLength * 0.5f;
             k.Box(new Vector3(e * (HalfBody - 0.2f), 0.70f, -0.11f), new Vector3(xc - e * 0.05f, 0.92f, 0.11f), UV(Cell.Bogie)); k.Box(new Vector3(xc - e * 0.08f, 0.66f, -0.16f), new Vector3(xc, 0.96f, 0.02f), UV(Cell.Underfloor));
             // destination in the mask, lenses in the housings (the Lamps meshes glow in front of them)
-            FrontQuad(k, e, -0.42f, 0.42f, 3.055f, 3.285f, 0.006f, "dest_led", want);
+            FrontQuad(k, e, -0.42f, 0.42f, 3.055f, 3.285f, 0.024f, "dest_led", want);       // flat, the glass is not
             foreach (float s in new[] { -1f, 1f })
             {
                 foreach (float h in HeadS) Disc(k, e, s * h, LampY, LampR + 0.012f, 0.004f, UV(Cell.HeadLens));

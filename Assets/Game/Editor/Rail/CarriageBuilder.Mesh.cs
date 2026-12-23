@@ -547,13 +547,13 @@ namespace Game.EditorTools
         {
             float D = RailLayout.SeatDepth - 0.10f, B = head.y - top, zb = s * head.z - (s * zf + D);      // depth of the cushion, height and lean of the back
             // y over the cushion, distance behind the front edge, v of the picture, how much the middle gives way (down, back)
-            float[,] q = { { -0.12f, 0.014f, 0f, 0f, 0f }, { -0.045f, 0f, 0.075f, 0f, 0f }, { -0.010f, 0.014f, 0.115f, 0.002f, 0f }, { 0.004f, 0.050f, 0.165f, 0.006f, 0f }, { -0.004f, D * 0.58f, 0.375f, 0.018f, 0f }, { 0.004f, D - 0.055f, 0.490f, 0.012f, 0f },
-                           { 0.034f, D - 0.010f, 0.545f, 0.004f, 0.006f }, { B * 0.42f, D + zb * 0.42f - 0.018f, 0.735f, 0f, 0.012f }, { B - 0.035f, D + zb - 0.012f, 0.965f, 0f, 0.006f }, { B, D + zb, 1f, 0f, 0f } };
-            const int cols = 4; int rows = q.GetLength(0); var p = new Vector3[cols + 1, rows]; var uv = new Vector2[cols + 1, rows];
-            for (int i = 0; i <= cols; i++) for (int j = 0; j < rows; j++)
+            float[,] q = { { -0.12f, 0.012f, 0f, 0f, 0f }, { -0.028f, 0.002f, 0.09f, 0f, 0f }, { 0.004f, 0.042f, 0.158f, 0.004f, 0f }, { -0.004f, D * 0.58f, 0.375f, 0.018f, 0f }, { 0.004f, D - 0.050f, 0.495f, 0.012f, 0f },
+                           { 0.042f, D - 0.006f, 0.555f, 0.002f, 0.008f }, { B * 0.45f, D + zb * 0.45f - 0.018f, 0.75f, 0f, 0.012f }, { B, D + zb, 1f, 0f, 0f } };
+            float[] ts = { 0f, 0.16f, 0.84f, 1f }; int cols = ts.Length, rows = q.GetLength(0); var p = new Vector3[cols, rows]; var uv = new Vector2[cols, rows];
+            for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++)
                 {
-                    float t = i / (float)cols, m = 1f - Mathf.Pow(Mathf.Abs(2f * t - 1f), 4f);                    // 0 at the seams, 1 across the seat
-                    p[i, j] = new Vector3(Mathf.Lerp(x0, x1, i == 1 ? 0.12f : i == cols - 1 ? 0.88f : t), top + q[j, 0] - q[j, 3] * m, zf + s * (q[j, 1] + q[j, 4] * m)); uv[i, j] = ArtUV(cloth, i == 1 ? 0.12f : i == cols - 1 ? 0.88f : t, q[j, 2]);
+                    float m = i == 0 || i == cols - 1 ? 0f : 1f;                    // 0 at the seams, 1 across the seat
+                    p[i, j] = new Vector3(Mathf.Lerp(x0, x1, ts[i]), top + q[j, 0] - q[j, 3] * m, zf + s * (q[j, 1] + q[j, 4] * m)); uv[i, j] = ArtUV(cloth, ts[i], q[j, 2]);
                 }
             k.Patch(p, uv, new Vector3(0, 1f, -s));
         }
