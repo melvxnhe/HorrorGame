@@ -2085,6 +2085,8 @@ def parking_pad(mb, dec, x0, x1, y0, y1, cars, u):
     spots = [((c[0] + c[1]) / 2, (c[2] + c[3]) / 2 + (u.random() - 0.5) * 0.6) for c in cars] or [((x0 + x1) / 2, (y0 + y1) / 2)]
     for cx, cy in spots:
         sw, sl = 0.7 + 0.4 * u.random(), 0.9 + 0.6 * u.random()
+        if any((cx + sx * sl - px) * nx_ + (cy + sy * sl - py) * ny_ < 0 for (px, py), (nx_, ny_) in cuts for sx in (-1, 1) for sy in (-1, 1)):
+            continue                                            # no stain over the cut edge (R4S-6)
         dec.poly_n([(cx - sw / 2, cy - sl / 2, 0.0335), (cx + sw / 2, cy - sl / 2, 0.0335), (cx + sw / 2, cy + sl / 2, 0.0335),
                     (cx - sw / 2, cy + sl / 2, 0.0335)], Z, "IW_Bldg_OilStain", [(0, 0), (1, 0), (1, 1), (0, 1)])
 
