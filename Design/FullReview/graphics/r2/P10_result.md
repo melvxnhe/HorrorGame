@@ -15,9 +15,9 @@ new light, no external file.
 | Drips | two hoses (under the scaffold, noodle shop): drop, ring, wet spot | `IwDrip` | evening, night |
 | Noodle shop | curtain 手打そば outside, kitchen fan, a little steam. At night the shutters are down: no curtain, no steam, the fan stands still and dark | `IwCloth`, `IwRotor`, `IwSteam` | evening, day (fan body: all) |
 | Television | bluish light behind the curtains of three upstairs rooms, a new shot every 2 to 9 s | `IwTvGlow` | evening, night |
-| Bats, crows | 5 bats at the moat and the lane; seven crows that cross the sky every 260 s | `IwBirds` | evening |
+| Bats | 5 at the moat and the lane | `IwBirds` | evening |
 
-**Dropped:** wind chimes and insect zapper (nothing without a sound), blur of the outdoor units' fans, cobwebs, a curtain for the sweets shop (its own hangs inside = closed), a curtain that breathes in an open window
+**Dropped:** a flight of crows (built, but 80 m away it did not show: 10 pixels of sky in four pictures; the list `crows` in the data file is empty, builder and shader still know it), wind chimes and insect zapper (nothing without a sound), blur of the outdoor units' fans, cobwebs, a curtain for the sweets shop (its own hangs inside = closed), a curtain that breathes in an open window
 (reads as a person).
 
 ## When it rests
@@ -26,7 +26,7 @@ new light, no external file.
 |---|---|
 | Pause, scene change | Everything reads game time (`_IwWind.w` = `Time.time`), so `timeScale` 0 holds it. The component is part of the scene and lets go of the rig switcher in `OnDisable` |
 | Menu | everything under `SmallLife/Live` is off while `MenuRig` is active; cloth stays, it is part of the houses |
-| Out of view | nothing runs on the CPU: movement is in the vertex shader of renderers that the frustum, the occlusion data and a LODGroup (22 to 110 m) end. Only the crows are farther away (one draw, 140 triangles). The tube sleeps beyond 60 m |
+| Out of view | nothing runs on the CPU: movement is in the vertex shader of renderers that the frustum, the occlusion data and a LODGroup (22 to 110 m) end. The scaffold sheets have no such end, they stand for a part of the house. The tube sleeps beyond 60 m |
 | Per frame | one `Update`: two comparisons, no search, no garbage (test: 20000 calls) |
 | Quality Low | `lodBias` 0.5 halves the LOD distances; the component passes the share on (`_IwLifeReach`), so insects, sitters, drips, steam and television light still fade out before they end |
 | "Reduce screen effects" | the tube burns steadily; a stutter that has begun ends in the same frame. Also steady when the camera draws no depth picture (the proposal FR-63 to drop AO on Low). Nothing else here flashes |
@@ -42,7 +42,7 @@ new light, no external file.
 | draws | +0.6 % | +11 of 1608 `noodle`; +1.6 % `scaffold_near` |
 | shadow triangles / draws | +0.3 % / +0.2 % | +1.0 % / +5 `laundry7` |
 
-53 renderers and 8.6k triangles of its own in the evening, 2 textures (512 px creatures, curtain).
+52 renderers and 8.5k triangles of its own in the evening, 2 textures of 512 x 256. (Counted with the crows, one draw more than now.)
 
 ## From lightmap to light probes
 
@@ -76,7 +76,7 @@ What the builder does not find is a WARN `small life: ...` in the build log. Che
 
 | Check | Result |
 |---|---|
-| `IwSmallLifeTests.RunBatch` on the three patched scenes | 49 PASS, 0 FAIL: data ids, tube (at most 3 dark moments a second, starts 0.38 s apart or more, dark 1.6 % of the time, steady with the option), shaders compile, no shadow, collider, light or static flag, every end by distance, menu, open and closed noodle shop, 0 bytes in 20000 calls |
+| `IwSmallLifeTests.RunBatch` on the three patched scenes | 49 PASS, 0 FAIL: data ids, tube (at most 3 dark moments a second, starts 0.38 s apart or more, dark 1.6 % of the time, steady with the option), shaders compile, no shadow, collider, light or static flag, every end by distance, menu, open and closed noodle shop, 0 bytes in 20000 calls. After this run only the crows were taken out of the data |
 | `IwWorldValidate` (before the last changes to data, fades and tube) | 0 FAIL, 1 WARN (the day scene of this tree is not baked) |
 | Compile (`wcompile.sh`) | 12 assemblies ok |
 | Moths | median 1.3 to 1.7 m/s, at most 6 (computed; 8 before the last change) |
@@ -107,4 +107,4 @@ missing), the built player, anything with the open café at night on screen.
   same (42.2 to 42.5 over 1.4 s) and round 1 did it as soon as the player walked. If it draws the eye in the game, set `swing` of `IW_Bldg_ScaffoldNet` in the data file to 0.4.
 - Laundry in back yards is so dark in the evening that its movement is hardly seen. It costs nothing more, so it stays.
 - On quality Low the laundry of a balcony ends at 55 m instead of 110 m without a fade.
-- Bats and crows were judged in single pictures and by numbers only, not in a moving picture.
+- Bats were judged in one picture and by numbers only, not in a moving one.
