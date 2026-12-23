@@ -1,7 +1,7 @@
 """entrances.py - doors and house entrances of the town (graphics loop r2, package P3; used by buildings.py).
 
 doorset()   one door in its frame: the leaf is a cell of Bldg_Door (textures/door_textures.py), handle, plate, rails and the meeting stiles of a
-            sliding pair are geometry. About half of the leaves with glass have the hall light on behind them (IW_Bldg_DoorLit*).
+            sliding pair are geometry. About half of the leaves with glass have the hall light on behind them (IW_Window_LitDoor*).
 entrance()  a recessed porch: opening in the front wall, tiled floor and steps, side walls, soffit, the door in the back wall, a side light, and
             what stands there (mat, umbrella stand, plants, intercom, blank plate). Nothing stands further out than the old porch steps did.
 All choices come from random.Random(md5(building id : "p3" : ...)), so no other random row of the generator moves.
@@ -32,7 +32,7 @@ def door_uv(kind, flip=False, part=(0.0, 0.0, 1.0, 1.0)):
     return rect_uv((q[2], q[1], q[0], q[3]) if flip else q)
 
 
-def leaf_material(kind, r, p=0.44):
+def leaf_material(kind, r, p=0.56):
     """Light behind the glass: most of it only in the evening, a few halls keep a lamp on (night)."""
     STAT["doors"] += 1
     x = r.random()
@@ -41,8 +41,8 @@ def leaf_material(kind, r, p=0.44):
     STAT["lit"] += 1
     if x < 0.09:
         STAT["lit_all"] += 1
-        return "IW_Bldg_DoorLitAll"
-    return "IW_Bldg_DoorLit"
+        return "IW_Window_LitDoorAll"
+    return "IW_Window_LitDoor"
 
 
 def hardware(dm, F, a0, a1, z0, z1, d, kind, flip):

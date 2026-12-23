@@ -164,11 +164,11 @@ M("IW_Bldg_Grille", (0.9, 0.9, 0.9), T("Grille"), None, 0.4, 0.5, cutout=True)
 M("IW_Bldg_Lattice", (1, 1, 1), T("Lattice"), None, 0.1, cutout=True, note="machiya lattice (W§4 D)")
 M("IW_Bldg_ScaffoldNet", (1, 1, 1), T("ScaffoldNet"), None, 0.05, cutout=True, tiling=(0.5, 0.5))
 M("IW_Bldg_Door", (1, 1, 1), T("Door"), None, 0.3, note="4 x 2 door leaves (textures/door_textures.py)")
-M("IW_Bldg_DoorLit", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"),
+M("IW_Window_LitDoor", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"),
   note="P3: the hall light is on behind the frosted glass, evening only")
-M("IW_Bldg_DoorLit_Night", (1, 1, 1), T("Door"), None, 0.3, note="night state of IW_Bldg_DoorLit: the hall is dark")
-M("IW_Bldg_DoorLitAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night")
-M("IW_Bldg_DoorLitAll_Night", (1, 1, 1), T("Door"), None, 0.3, emission=(0.27, 0.25, 0.23), emissionTex=T("Door", "Emission"),
+M("IW_Window_LitDoor_Night", (1, 1, 1), T("Door"), None, 0.3, note="night state of IW_Window_LitDoor: the hall is dark")
+M("IW_Window_LitDoorAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night (the name begins like the lit windows: no light by day, and what gives lit windows their spill on the ground finds the doors too)")
+M("IW_Window_LitDoorAll_Night", (1, 1, 1), T("Door"), None, 0.3, emission=(0.27, 0.25, 0.23), emissionTex=T("Door", "Emission"),
   note="night gain is x2.0 instead of x1.3 (rule of FR-20); one lamp instead of two")
 M("IW_Bldg_PorchTile", (0.74, 0.54, 0.44), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="P3: porch floor and steps, terracotta tile 300 mm")
 M("IW_Bldg_PorchTileGrey", (0.76, 0.75, 0.72), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="the same tile, stone grey")

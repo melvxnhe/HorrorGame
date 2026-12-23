@@ -955,18 +955,18 @@ def store(R, bays, door, kind):
     """The convenience store (P3): white light, drinks fridges along the back, chilled wall at the right end, shelves across, magazines at the window,
     register, coffee and machines at the left. Own atlas (textures/store_textures.py). Nobody in it."""
     W, D, H, f = R.W, R.D, R.H, R.floor
-    R.amb = (0.56, 0.56, 0.55)
+    R.amb = (0.46, 0.46, 0.45)
     R.grid((0, 0, f), (W, 0, 0), (0, D, 0), "floor", 14, 5, rep=(14, 5))
-    R.grid((0, D, H), (W, 0, 0), (0, -D, 0), "ceiling", 11, 4, rep=(11, 4), glow=(0.90, 0.90, 0.88, 0.0))   # white floor and shelves light it from below
+    R.grid((0, D, H), (W, 0, 0), (0, -D, 0), "ceiling", 11, 4, rep=(11, 4), glow=(0.66, 0.66, 0.645, 0.0))   # white floor and shelves light it from below
     R.grid((0, D, f), (W, 0, 0), (0, 0, H - f), "white", 11, 2)
     R.grid((0, 0, f), (0, D, 0), (0, 0, H - f), "white", 4, 2)
     R.grid((W, D, f), (0, -D, 0), (0, 0, H - f), "white", 4, 2)
     for k in range(6):                                                                          # drinks behind glass, lit from inside
-        x = 7.1 + 2.25 * k; R.quad(x, x + 2.25, f + 0.12, f + 2.10, D - 0.42, "fridge", glow=(1.02, 1.05, 1.08, 0.0))
+        x = 7.1 + 2.25 * k; R.quad(x, x + 2.25, f + 0.12, f + 2.10, D - 0.42, "fridge", glow=(0.86, 0.885, 0.91, 0.0))
     R.box(7.1, 20.6, D - 0.45, D - 0.05, f + 2.10, f + 2.42, "purple", front="purple", seg=6, sides=True); R.quad(7.1, 20.6, f + 2.10, f + 2.18, D - 0.455, "yellow", nu=6)
     R.box(7.1, 20.6, D - 0.44, D - 0.05, f, f + 0.12, "dark", seg=6)
     for k in range(2):                                                                          # chilled wall with rice balls and lunch boxes
-        y1 = D - 0.75 - 2.45 * k; R.grid((W - 0.55, y1, f + 0.35), (0, -2.45, 0), (0, 0, 1.75), "cooler", glow=(1.0, 1.02, 1.05, 0.0))
+        y1 = D - 0.75 - 2.45 * k; R.grid((W - 0.55, y1, f + 0.35), (0, -2.45, 0), (0, 0, 1.75), "cooler", glow=(0.86, 0.88, 0.90, 0.0))
     R.grid((W - 0.62, D - 0.75, f), (0, -4.9, 0), (0, 0, 0.35), "metal", 2, 1); R.box(W - 0.62, W - 0.02, D - 5.65, D - 0.75, f + 2.10, f + 2.40, "purple", bottom=True)
     R.quad(W - 0.62, W - 0.02, f, f + 2.10, D - 5.66, "white")
     goods = ("snack", "cups", "daily")
@@ -1006,10 +1006,10 @@ def store(R, bays, door, kind):
         R.quad(xd + s, xd + s + 0.12, f + 1.28, f + 1.40, 0.026, "auto", glow=(0.7, 0.7, 0.7, 0.0))
     for y in (1.05, 3.05, 5.0):                                                                 # rows of flat lamps
         for k in range(9):
-            x = 1.4 + 2.33 * k; R.grid((x - 0.62, y + 0.14, H - 0.012), (1.24, 0, 0), (0, -0.28, 0), "lamp", glow=(1.9, 1.9, 1.86, 0.0))
+            x = 1.4 + 2.33 * k; R.grid((x - 0.62, y + 0.14, H - 0.012), (1.24, 0, 0), (0, -0.28, 0), "lamp", glow=(1.7, 1.7, 1.66, 0.0))
     for y in (1.05, 3.2):
         for k in range(6):
-            R.lamp((W * (k + 0.5) / 6, y, H - 0.10), (1.0, 1.0, 0.98), 2.3)
+            R.lamp((W * (k + 0.5) / 6, y, H - 0.10), (1.0, 1.0, 0.98), 1.85)
 
 
 THEMES = {"store": (store, 6.4), "doll": (doll_shop, 2.6), "sweets": (sweets, 2.4), "pharmacy": (pharmacy, 2.8), "cafe": (cafe, 2.8), "estate": (estate, 2.4),
