@@ -60,9 +60,11 @@ namespace Game
         /// <summary>RectMask2D padding of a view that is as wide as the screen: it cuts this much outside the sides, where the screen's own
         /// mask cuts, so the lean of the phone in hand (1.5 degrees, 16 units at the sides) leaves no wedge.</summary>
         public static readonly Vector4 MaskSlop = new Vector4(-20f, 0f, -20f, 0f);
-        /// <summary>Box of the key name under an icon: a hair less than the icons are apart. A long name ("Numpad Enter", 109 units) is set
-        /// smaller, down to DockKeyMin, still readable with the phone in the hand; an even longer one ends in "...".</summary>
-        public const float DockKeyW = 102f, DockKeyMin = 14.5f;
+        /// <summary>Box of the key name under an icon: the icons are 104 units apart; under the two outer ones the round corner of the screen (ScreenRadius)
+        /// takes 11 units at the foot of the letters. A name too long is set smaller, down to DockKeyMin, still readable with the phone in the hand, then
+        /// written short ("Num Enter", FR-601); an even longer one ends in "...".</summary>
+        public const float DockKeyW = 94f, DockKeyOuterW = 80f, DockKeyMin = 14.5f, ScreenRadius = 50f;
+        public static float DockKeyWidth(int i) { return i == 0 || i == DockApps - 1 ? DockKeyOuterW : DockKeyW; }
         public static float DockX(int i) { return (Width - 2f * Bezel) * (2f * i + 1f) / (2f * DockApps); }
     }
 
@@ -197,7 +199,7 @@ namespace Game
                     GameUi.Stretch(lt.rectTransform);
                 }
                 var key = GameUi.Text("Key", dock, skin.fontMedium, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.5f), TextAlignmentOptions.Center);
-                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 13f), new Vector2(PhoneStyle.DockKeyW, 22f));   // 22: a box lower than one line (18.2) drops the text
+                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 13f), new Vector2(PhoneStyle.DockKeyWidth(i), 22f));   // 22: a box lower than one line (18.2) drops the text
                 buttons[i] = btn; icons[i] = btn.GetComponent<Image>(); keys[i] = key;
             }
             pc.dockKeys = keys;

@@ -93,6 +93,14 @@ namespace Game
             return string.IsNullOrEmpty(s) ? a.name : s;
         }
 
+        static readonly string[] shortKeys = { "Context Menu", "Menu", "Print Screen", "PrtSc", "Scroll Lock", "ScrLk", "Numpad ", "Num ", "Page ", "Pg ", "Pause/Break", "Pause", " Arrow", "", "Control", "Ctrl", "Right ", "R ", "Left ", "L " };
+        /// <summary>A key name as it is printed on the key, for a place too narrow for the whole word ("Numpad Enter" -> "Num Enter"). Names it does not know stay.</summary>
+        public static string ShortKey(string name)
+        {
+            for (int i = 0; i + 1 < shortKeys.Length; i += 2) name = name.Replace(shortKeys[i], shortKeys[i + 1]);
+            return name;
+        }
+
         /// <summary>The binding that names `a`: the key the player bound himself, else the first one. "Put back" and "Use the phone" have two, and the Controls
         /// page binds the second (Q, V); their mouse button stays, but the lines have to say the key he chose (FR-599).</summary>
         static int OwnKey(InputAction a)

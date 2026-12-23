@@ -927,17 +927,43 @@ namespace Game.EditorTools
         {
             string Keys() { string t = ""; foreach (var k in pc.dockKeys) t += "[" + k.text + "]"; return t; }
             GameInput.SetPadForTests(false);
-            string own = Keys(), bound, pad, back; float w;
+            string own = Keys(), bound, pad, back; var wrong = new List<string>(); int n = 0;
             try
             {
                 GameplayTests.BindKeys("App3", "<Keyboard>/m"); bound = Keys();
                 GameInput.SetPadForTests(true); pad = Keys(); GameInput.SetPadForTests(false); back = Keys();
-                GameplayTests.BindKeys("App4", "<Keyboard>/numpadEnter"); var last = pc.dockKeys[3];
-                w = last.text == "Numpad Enter" ? last.GetPreferredValues(last.text, float.PositiveInfinity, float.PositiveInfinity).x * PhoneStyle.DockKeyMin / PhoneStyle.MinText : -1f;
+                foreach (string k in new[] { "numpadEnter", "contextMenu", "rightCtrl", "leftCtrl", "rightShift", "leftShift", "rightAlt", "printScreen", "scrollLock", "capsLock", "numLock", "backspace", "pageDown", "pageUp",
+                                             "insert", "delete", "pause", "rightArrow", "downArrow", "numpadMultiply", "numpadPeriod", "numpad0", "space", "enter" })
+                {
+                    string p = "<Keyboard>/" + k; GameplayTests.BindKeys("App1", p, "App2", p, "App3", p, "App4", p);
+                    for (int i = 0; i < pc.dockKeys.Length; i++) { n++; string why = KeyCut(pc, i); if (why != "") wrong.Add(k + " under icon " + (i + 1) + ": \"" + pc.dockKeys[i].text + "\" " + why); }
+                }
             }
             finally { GameInput.SetPadForTests(false); GameplayTests.OwnKeys(); }
             Check("dock: the keys under the icons follow the player's own, none with a pad (R5U-1)", own == "[1][2][3][4]" && bound == "[1][2][M][4]" && pad == "[][][][]" && back == bound && Keys() == own, own + " " + bound + " pad " + pad + " " + back + " " + Keys());
-            Check("dock: the longest key name fits under its icon (R5U-1)", w > 0f && w <= pc.dockKeys[3].rectTransform.sizeDelta.x && w <= PhoneStyle.DockX(1) - PhoneStyle.DockX(0), w.ToString("0") + " of " + pc.dockKeys[3].rectTransform.sizeDelta.x);
+            Check("dock: every key name is whole under its icon, inside the round corners of the screen, clear of its neighbour (R5U-1, FR-601)", n > 90 && wrong.Count == 0, n + " names" + (wrong.Count > 0 ? ", " + wrong.Count + " not: " + string.Join("; ", wrong.GetRange(0, Mathf.Min(5, wrong.Count))) : ""));
+        }
+
+        /// <summary>What cuts the key name under icon i; "" = nothing. The page test does not see the round corners: they are a stencil, not a rectangle.</summary>
+        static string KeyCut(PhoneController pc, int i)
+        {
+            var t = pc.dockKeys[i]; t.ForceMeshUpdate(true, true); var ti = t.textInfo;
+            if (ti.characterCount == 0 || t.isTextTruncated || ti.characterCount != t.text.Length || ti.lineCount > 1) return "is cut short";
+            if (t.fontSize < PhoneStyle.DockKeyMin - 0.01f) return "is too small, " + t.fontSize;
+            var r = pc.screen.rect; const float R = PhoneStyle.ScreenRadius; float left = 999f, right = -999f;
+            for (int c = 0; c < ti.characterCount; c++)
+            {
+                if (!ti.characterInfo[c].isVisible) continue;
+                Vector3 a = pc.screen.InverseTransformPoint(t.transform.TransformPoint(ti.characterInfo[c].bottomLeft)), b = pc.screen.InverseTransformPoint(t.transform.TransformPoint(ti.characterInfo[c].topRight));
+                left = Mathf.Min(left, a.x); right = Mathf.Max(right, b.x);
+                foreach (float x in new[] { a.x, b.x })
+                {
+                    float dx = Mathf.Max(r.xMin + R - x, x - (r.xMax - R)), dy = r.yMin + R - a.y;
+                    if (dx > R || a.y < r.yMin || dx > 0f && dy > 0f && dx * dx + dy * dy > R * R) return "is cut by the corner at '" + ti.characterInfo[c].character + "'";
+                }
+            }
+            float cell = PhoneStyle.DockX(1) - PhoneStyle.DockX(0), mid = r.xMin + PhoneStyle.DockX(i);
+            return right - left < 1f ? "is not drawn" : left < mid - cell * 0.5f + 3f || right > mid + cell * 0.5f - 3f ? "touches its neighbour" : "";
         }
 
         /// <summary>English labels over the picture (FR-103): upright, whole, never over each other, in every direction and zoom.</summary>
