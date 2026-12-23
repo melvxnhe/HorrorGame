@@ -1,5 +1,5 @@
 // IwPaint.shader  -  car paint, lamps, wheels, chrome and other polished things: Standard lighting plus the mirrored sky (IwSkyMirror.cginc), dirt towards
-// the road. GR-7, LI-10; DECISIONS FR-162.
+// the road. GR-7, LI-10; DECISIONS FR-162. IW_LAMP: lit lamps by an amount map (FR-333).
 Shader "Iwatsuki/Paint"
 {
     Properties
@@ -12,6 +12,8 @@ Shader "Iwatsuki/Paint"
         _Metallic ("Metallic", Range(0, 1)) = 0
         _EmissionColor ("Emission", Color) = (0, 0, 0)
         _EmissionMap ("Emission map", 2D) = "white" {}
+        [Toggle(IW_LAMP)] _Lamp ("Lamp: the map holds light amounts (R running, G brake)", Float) = 0
+        _LampMix ("Share of running light, brake light, plate lamp", Vector) = (1, 0, 0, 0)
         _MirrorFront ("Mirror, head on", Range(0, 1)) = 0.06
         _MirrorEdge ("Mirror, along the surface", Range(0, 1)) = 0.7
         _MirrorPower ("Mirror, falloff", Range(1, 8)) = 4
@@ -36,11 +38,12 @@ Shader "Iwatsuki/Paint"
         #pragma multi_compile_instancing
         #pragma shader_feature_local _NORMALMAP
         #pragma shader_feature_local IW_METAL
+        #pragma shader_feature_local IW_LAMP
         #define IW_LAMP_STREAK
         half _LampStreak;
         #include "IwSkyMirror.cginc"
         sampler2D _MainTex, _BumpMap, _EmissionMap;
-        fixed4 _Color; half4 _EmissionColor; half _Glossiness, _Metallic, _BumpScale, _DirtHeight, _Dirt;
+        fixed4 _Color; half4 _EmissionColor, _LampMix; half _Glossiness, _Metallic, _BumpScale, _DirtHeight, _Dirt;
         struct Input { float2 uv_MainTex; float3 worldPos; };
         void surf (Input IN, inout SurfaceOutputIwMirror o)
         {
@@ -52,7 +55,12 @@ Shader "Iwatsuki/Paint"
             #endif
             o.Metallic = _Metallic; o.Smoothness = lerp(_Glossiness, 0.25, saturate(d)); o.Occlusion = 1; o.Alpha = 1;
             o.Mirror = 1 - 0.85 * saturate(d);
-            o.Emission = tex2D(_EmissionMap, IN.uv_MainTex).rgb * _EmissionColor.rgb;
+            half3 e = tex2D(_EmissionMap, IN.uv_MainTex).rgb;
+            #ifdef IW_LAMP
+            e = dot(e.rg, _LampMix.xy)                                    // lit lamp behind its lens: core, bowl, light line (FR-333)
+              + a.rgb * (_LampMix.z * step(1, IN.uv_MainTex.x) * (0.35 + 0.65 * frac(IN.uv_MainTex.y * 8)));      // rear number plate (u + 1) under its small lamp
+            #endif
+            o.Emission = e * _EmissionColor.rgb;
         }
         ENDCG
     }

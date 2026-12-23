@@ -120,6 +120,10 @@ namespace Iwatsuki.EditorTools
             ti.maxTextureSize = PngOrJpgSize(assetPath) >= 2048 ? 2048 : 1024;               // WORLD.md: 1024, 2048 only for large surfaces
             string folder = Path.GetFileName(Path.GetDirectoryName(assetPath));
             foreach (var kv in SmallTextures) if (Array.IndexOf(kv.Value, folder) >= 0) ti.maxTextureSize = kv.Key;
+            if (assetPath.EndsWith("_Pack.png", StringComparison.Ordinal) && folder == "People")      // figures (FR-330): normal x, y and the hair's cut-out in one map
+            {
+                ti.sRGBTexture = false; ti.alphaIsTransparency = false; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.45f;
+            }
             if (assetPath.Replace('\\', '/').Contains("/Textures/Town/Town_"))
             {
                 // the painted maps of the town (graphics loop r1, FR-180): four unrelated channels = BC7, not DXT5; one map covers 512 x 256 m

@@ -505,6 +505,7 @@ namespace Game.EditorTools
 
             public Material FromTable(string name, Dictionary<string, object> table)
             {
+                if (name.StartsWith(Iwatsuki.EditorTools.IwWorldBuilder.FigurePrefix)) return Iwatsuki.EditorTools.IwWorldBuilder.FigureMaterial(name);   // the rider's own arms (FR-330)
                 var d = table != null ? J.O(table, name) : null;
                 var c = d != null ? J.V3(J.Get(d, "color")) : null;
                 var m = Get(name, c.HasValue ? new Color(c.Value.x, c.Value.y, c.Value.z) : Color.grey, d != null ? J.F(d, "smoothness", 0.3f) : 0.3f, d != null ? J.F(d, "metallic", 0f) : 0f);

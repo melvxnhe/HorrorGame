@@ -2,7 +2,7 @@
 // The fixed views of IwWorldCapture show parked cars only: traffic exists in play mode alone. This batch puts vehicle prefabs of
 // Assets/Iwatsuki/Generated/Traffic on the road (ground height from the chunks, light from the scene's probes, paint, lamp state, steering
 // angle, open doors, figures) and hands the views to IwWorldCapture, so camera, post stack and filter are the game's.
-//   Iwatsuki.EditorTools.IwVehicleShots.CaptureBatch -vehPoses <json> + the arguments of IwWorldCapture (-iwScene, -iwRes, -iwOut, -iwNoWalk)
+//   Iwatsuki.EditorTools.IwVehicleShots.CaptureBatch -vehPoses <json> [-mipLimit 1] [-vehBuild mats,prefabs] + the arguments of IwWorldCapture (-iwScene, -iwRes, -iwOut, -iwNoWalk)
 // JSON: { "vehicles": [ { "prefab", "pos": [x, z], "yaw", "lamps" (0 off, 1 on, 2 brake, 3 both), "paint" ("White" ...), "ind" (-1, 1, 2),
 //           "top" (rider top 0-6), "crank" (deg), "people" (bus passengers), "dash" (cabin lit), "doors" (bus 0-1) } ],
 //         "shots":    [ { "name", "veh": index, "local": [x, y, z], "look": [x, y, z] }            both in the vehicle's space
@@ -38,9 +38,14 @@ namespace Iwatsuki.EditorTools
 
         public static void CaptureBatch()
         {
+            string build = Arg("-vehBuild") ?? "";                                       // "mats,prefabs": the same Editor start builds materials and vehicle prefabs first
+            if (build.Contains("mats")) Debug.Log("FTF-BUILD materials " + (IwMaterialBuilder.Build() ? "ok" : "with FAIL"));
+            if (build.Contains("prefabs")) Debug.Log("FTF-BUILD vehicles " + (IwWorldBuilder.BuildVehicles() ? "ok" : "with FAIL"));
             string path = Arg("-vehPoses");
+            if (build != "" && path == null) { EditorApplication.Exit(0); return; }
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) { Debug.LogError("FTF-CAPTURE vehicle poses missing: " + path); EditorApplication.Exit(2); return; }
             spec = JsonUtility.FromJson<Spec>(File.ReadAllText(path));
+            int mip; if (int.TryParse(Arg("-mipLimit"), out mip)) QualitySettings.globalTextureMipmapLimit = mip;      // a machine short of memory
             IwWorldCapture.BeforeCapture += Pose;
             IwWorldCapture.CaptureBatch();
         }

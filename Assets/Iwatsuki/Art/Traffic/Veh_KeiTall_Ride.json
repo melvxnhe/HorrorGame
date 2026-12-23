@@ -278,9 +278,9 @@
    }
   },
   "tris": {
-   "Body_LOD0": 9002,
+   "Body_LOD0": 9240,
    "Cabin_LOD0": 6172,
-   "Driver_Seated": 1134,
+   "Driver_Seated": 9036,
    "parts": 298
   },
   "windowDrop": 0.62,

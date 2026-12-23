@@ -169,24 +169,6 @@
    "metallic": 0.0,
    "smoothness": 0.35
   },
-  "IW_SH_Skin": {
-   "color": [
-    0.72,
-    0.56,
-    0.45
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
-  },
-  "IW_SH_Sleeve": {
-   "color": [
-    0.13,
-    0.14,
-    0.16
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15
-  },
   "IW_SH_SpeedLamp": {
    "color": [
     0.1,
@@ -224,7 +206,7 @@
    "smoothness": 0.55
   }
  },
- "nearestFirstPerson": 0.366,
+ "nearestFirstPerson": 0.37,
  "note": "Tools/world/share/share_build.py: the のりば rental e-scooter (seated, stand-up step). Vehicle space (x right, y up, z forward, origin = between the wheel contact points on the ground). Generated: do not edit.",
  "parts": [
   "WheelF_LOD0",
@@ -303,7 +285,7 @@
   ],
   "rakeDeg": 16.0
  },
- "tris": 5442,
+ "tris": 7444,
  "wheelRadius": 0.178,
  "wheelbase": 0.95,
  "wheels": [

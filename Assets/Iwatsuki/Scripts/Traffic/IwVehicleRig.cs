@@ -92,15 +92,14 @@ namespace Iwatsuki
             lampState = -1;
         }
 
+        static readonly int TopColorId = Shader.PropertyToID("_TopColor");
+
+        /// <summary>The colour of the rider's shirt (the figures are one material each, shader Iwatsuki/Person: it tints only the shirt).</summary>
         public void ApplyRiderTop(Material m)
         {
-            if (m == null) return;
-            foreach (var p in riderTop)
-            {
-                if (p.renderer == null) continue;
-                var arr = p.renderer.sharedMaterials;
-                if (p.index < arr.Length) { arr[p.index] = m; p.renderer.sharedMaterials = arr; }
-            }
+            if (m == null || riderTop.Length == 0) return;
+            var b = new MaterialPropertyBlock(); b.SetColor(TopColorId, m.color);
+            foreach (var p in riderTop) if (p.renderer != null) p.renderer.SetPropertyBlock(b, p.index);
         }
 
         /// <summary>0 off, 1 head + tail, 2 brake, 3 head + tail + brake. Assigns only on change.</summary>

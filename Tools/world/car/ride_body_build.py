@@ -14,7 +14,7 @@ Writes Assets/Iwatsuki/Art/Traffic/:
                                        glove box opening left), steering wheel, centre mirror, driver visor, seats with headrests,
                                        rear bench, door card details (handles, armrests, window switches), belt and buckle at the
                                        front left
-                           Driver_Seated   own low-poly seated driver on the RIGHT front seat, hands on the wheel, belt worn
+                           Driver_Seated   seated driver (Tools/world/people) on the RIGHT front seat, hands on the wheel, belt worn
                            Glass_FL    front-left door glass (outer + inner face), origin at its centre, slides down local -y
                            Visor_FL    passenger sun visor, origin on its hinge line (along x)
                            GloveLid    glove box lid, origin on its lower hinge line (along x)
@@ -44,6 +44,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import wlib  # noqa: E402
 import streets_lib as S  # noqa: E402
 import streets_cars as C  # noqa: E402
+import people as PE  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Traffic")
@@ -67,7 +68,6 @@ for _n, (_c, _s, _m, _e) in CAB_MATS.items():
 DASH, DARK, TRIMC, HEADL, SEAT, CARPET, MIRROR, LIGHT, ROOFL = list(CAB_MATS)
 METAL = VB.METAL                                    # IW_Veh_BikeMetal (buckle tongue, knob caps, handle levers)
 GLASS, PRIV = C.GLASS, C.PRIV
-SKIN, HAIR, TOP, PANTS, SHOE = VB.SKIN, VB.HAIR, VB.TOP, VB.PANTS, VB.SHOE
 
 ZF = 0.35                                           # cabin floor (streets_cars interior: zfl + 0.2)
 FL_WINDOW = 1                                       # index of the front door glass in TYPES["kei_tall"]["windows"]
@@ -444,35 +444,12 @@ class Cabin:
 
     # ---------------------------------------------------------------- driver
     def driver(self):
-        """Own low-poly seated driver on the right front seat (Blender x = -0.33), leaning a little forward, hands at ten to two."""
+        """The driver on the right front seat (Tools/world/people, pose "ride"), hands at ten to two, belt worn."""
+        hip = self.P(-0.33, 1.80, 0.64)
+        ob = PE.add("Driver_Seated", "ride", hip, origin=(0, 0, 0))
         m = C.CarMB()
-        P = self.P
-        xd = -0.33
-        m.rbox(P(xd, 1.80, 0.735), (0.36, 0.28, 0.17), 0.06, PANTS, segs=2)                       # pelvis
-        m.rbox(P(xd, 1.86, 1.00), (0.36, 0.22, 0.44), 0.07, TOP, segs=2, R=rot_x(-7))            # torso
-        m.rbox(P(xd, 1.885, 1.185), (0.43, 0.19, 0.12), 0.05, TOP, segs=2)                       # shoulders
-        m.cyl(P(xd, 1.89, 1.23), P(xd, 1.88, 1.31), 0.05, 8, SKIN)                              # neck
-        VB.head(m, tuple(P(xd, 1.875, 1.385)), 0.105)
-        c, u, up, nrm, r = self.wheel
-        for s in (1, -1):
-            sh = P(xd + s * 0.20, 1.89, 1.17)
-            g = c + u * (s * math.sin(math.radians(60)) * r) + up * (math.cos(math.radians(60)) * r) + nrm * 0.02
-            el = (sh + g) / 2 + Vector((s * 0.07, 0, -0.09))
-            VB.limb(m, sh, el, 0.05, 0.042, TOP)
-            VB.limb(m, el, g, 0.038, 0.03, SKIN)
-            m.rbox(g, (0.05, 0.095, 0.09), 0.022, SKIN, R=rot_x(math.degrees(0.45)))
-            h = P(xd + s * 0.10, 1.77, 0.70)
-            k = P(xd + s * 0.12, 1.36, 0.745)
-            a = P(xd + s * 0.12, 1.05, 0.44)
-            VB.limb(m, h, k, 0.075, 0.058, PANTS)
-            VB.limb(m, k, a, 0.055, 0.042, PANTS)
-            m.rbox(a + Vector((0, -0.06, -0.035)), (0.09, 0.24, 0.075), 0.02, SHOE, R=rot_x(-22))
-        # worn belt: shoulder strap from the right (outboard) shoulder across the chest, lap strap
-        pts = [P(xd - 0.17, 1.782, 1.20), P(xd - 0.02, 1.738, 1.00), P(xd + 0.17, 1.70, 0.80)]
-        for a, b in zip(pts, pts[1:]):
-            self.strip(m, a, b, 0.046, Vector((0, 1, 0)), DARK)
-        self.strip(m, P(xd - 0.19, 1.67, 0.80), P(xd + 0.19, 1.67, 0.80), 0.046, Vector((0, 0, 1)), DARK)
-        return m
+        PE.belt(m, ob, hip, DARK)
+        return PE.merge(ob, m.to_object("Belt_worn"))
 
     # ---------------------------------------------------------------- all of it
     def build(self, eyes):
@@ -565,7 +542,7 @@ def main():
     cab = Cabin(c0)
     parts = cab.build(eyes)
     cabin_ob = cab.m.to_object("Cabin_LOD0")
-    driver_ob = cab.driver().to_object("Driver_Seated")
+    driver_ob = cab.driver()
     pobs = [glass]
     pivots = {"Glass_FL": VB.vs(glass.location)}
     for name in ("Visor_FL", "GloveLid", "DashLights", "RoofLamp"):

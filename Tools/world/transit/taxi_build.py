@@ -50,6 +50,7 @@ import wlib  # noqa: E402
 import streets_lib as S  # noqa: E402
 import streets_cars as C  # noqa: E402
 import vehicles_build as V  # noqa: E402
+import people as PE  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Traffic")
@@ -82,8 +83,6 @@ BODYT, ROOF, DECAL, STICKER = "IW_Taxi_Body", "IW_Taxi_RoofSign", "IW_Taxi_Decal
 DASHSIGN, DIGITS, CARD, LACE, PAY = "IW_Taxi_DashSign", "IW_Taxi_MeterDigits", "IW_Taxi_CabinCard", "IW_Taxi_Lace", "IW_Taxi_PayScreen"
 ACRYL, METAL, SEAT, DASH, TRIMIN = "IW_Taxi_Partition", "IW_Taxi_Metal", "IW_Taxi_Seat", "IW_Taxi_Dash", "IW_Taxi_Trim"
 HEADL, FLOOR = "IW_Taxi_Headliner", "IW_Taxi_Floor"
-SKIN, HAIR, SHIRT, VEST, TROUS, CAP, SHOE = ("IW_Taxi_DriverSkin", "IW_Taxi_DriverHair", "IW_Taxi_DriverShirt", "IW_Taxi_DriverVest",
-                                             "IW_Taxi_DriverTrousers", "IW_Taxi_DriverCap", "IW_Taxi_DriverShoe")
 # paint carries the shared car grime albedo like every streets_cars PAINT material (colour = tint)
 reg(BODYT, PAINT, C.GRIME, smooth=0.75, metal=0.35, pv=PAINT)
 reg(ROOF, W1, tex("TaxiRoof"), smooth=0.6, emission=[1.0, 1.0, 1.0], emissionTex=tex("TaxiRoof", "Emission"), pv=(0.95, 0.93, 0.85))
@@ -101,13 +100,6 @@ reg(DASH, (0.05, 0.05, 0.055), smooth=0.3)
 reg(TRIMIN, (0.17, 0.17, 0.18), smooth=0.2)
 reg(HEADL, (0.56, 0.56, 0.54), smooth=0.1)
 reg(FLOOR, (0.06, 0.06, 0.065), smooth=0.05)
-reg(SKIN, (0.72, 0.56, 0.45), smooth=0.3)
-reg(HAIR, (0.05, 0.045, 0.04), smooth=0.3)
-reg(SHIRT, (0.86, 0.87, 0.86), smooth=0.2)
-reg(VEST, (0.07, 0.08, 0.13), smooth=0.2)
-reg(TROUS, (0.09, 0.09, 0.11), smooth=0.2)
-reg(CAP, (0.08, 0.09, 0.15), smooth=0.3)
-reg(SHOE, (0.03, 0.03, 0.03), smooth=0.5)
 
 # ------------------------------------------------------------------------------------------------ the body spec (from "minivan")
 G_, P_ = C.GLASS, C.PRIV
@@ -667,47 +659,13 @@ def cabin(c, door_outline, glass_faces):
 
 
 # ------------------------------------------------------------------------------------------------ driver
-def limb(m, p0, p1, r0, r1, mat, sides=8):
-    m.cyl(p0, p1, r0, sides, mat, r1=r1, cap0=True, cap1=True)
-
-
 def driver_figure(c, wheel):
-    """Seated driver, RIGHT front seat, hands at ten to two: white shirt and gloves, dark vest and tie, dark trousers, cap."""
-    wc, u, v = wheel
+    """The driver on the RIGHT front seat (Tools/world/people, pose "taxi": dark suit, tie, cap, white gloves), hands at ten to two."""
+    hip = (-XS, c.Y(SEAT_F) + 0.05, ZF_FRONT)
+    ob = PE.add("Driver_LOD0", "taxi", hip)
     m = C.CarMB()
-    x = -XS
-    yS = c.Y(SEAT_F)
-    zS = ZF_FRONT
-    m.rbox((x, yS + 0.05, zS + 0.075), (0.36, 0.30, 0.15), 0.06, TROUS, segs=2)                 # pelvis
-    sh = Vector((x, yS + 0.13, zS + 0.60))
-    hipc = Vector((x, yS + 0.08, zS + 0.12))
-    R = Matrix.Rotation(math.radians(-10), 3, "X")
-    mid = (sh + hipc) / 2
-    m.rbox(mid, (0.37, 0.22, sh.z - hipc.z + 0.06), 0.07, SHIRT, segs=2, R=R)               # shirt torso
-    m.rbox(mid + Vector((0, 0.006, -0.035)), (0.385, 0.232, sh.z - hipc.z - 0.02), 0.07, VEST, segs=2, R=R)  # vest over it
-    m.rbox(sh + Vector((0, -0.115, -0.13)), (0.035, 0.012, 0.20), 0.004, VEST, R=R)          # tie
-    m.cyl(sh + Vector((0, 0.0, 0.0)), sh + Vector((0, -0.01, 0.10)), 0.052, 8, SKIN)       # neck
-    hc = Vector((x, sh.y - 0.03, sh.z + 0.20))
-    r = 0.105
-    m.rbox(hc, (r * 1.7, r * 1.95, r * 2.1), r * 0.8, SKIN, segs=3)
-    m.rbox(hc + Vector((0, 0.02, r * 0.30)), (r * 1.82, r * 1.9, r * 1.3), r * 0.6, HAIR, segs=2)
-    m.rbox(hc + Vector((0, 0.01, r * 0.82)), (r * 1.95, r * 2.1, r * 0.7), r * 0.3, CAP, segs=2)   # cap crown
-    m.rbox(hc + Vector((0, -r * 1.15, r * 0.55)), (r * 1.7, r * 0.9, 0.012), 0.004, CAP,
-           R=Matrix.Rotation(math.radians(-12), 3, "X"))                                         # cap brim
-    for sg in (1, -1):
-        s = sh + Vector((sg * 0.19, 0.0, -0.04))
-        hand = wc + u * (sg * 0.185 * math.sin(math.radians(58))) - v * (0.185 * math.cos(math.radians(58)))
-        e = (s + hand) / 2 + Vector((sg * 0.07, 0.05, -0.12))
-        limb(m, s, e, 0.052, 0.044, SHIRT)
-        limb(m, e, hand + (e - hand).normalized() * 0.05, 0.042, 0.034, SHIRT)
-        m.rbox(hand, (0.05, 0.08, 0.09), 0.02, SHIRT)                                          # white glove on the rim
-        hp = hipc + Vector((sg * 0.10, -0.02, -0.03))
-        k = Vector((x + sg * 0.11, yS - 0.38, zS + 0.10))
-        a_ = Vector((x + sg * 0.12, yS - 0.50, Z_FLOOR + 0.10))
-        limb(m, hp, k, 0.075, 0.058, TROUS)
-        limb(m, k, a_, 0.055, 0.042, TROUS)
-        m.rbox(a_ + Vector((0, -0.07, -0.04)), (0.09, 0.25, 0.08), 0.025, SHOE)
-    return m.to_object("Driver_LOD0")
+    PE.belt(m, ob, hip, DASH)
+    return PE.merge(ob, m.to_object("Belt_worn"))
 
 
 # ------------------------------------------------------------------------------------------------ LOD2
@@ -748,7 +706,7 @@ def build(textures=False):
     S.clear_objects()
     obs = []
     # LOD0 body: generator, livery, then the door is cut out
-    c0 = TaxiCar(KIND, {})
+    c0 = TaxiCar(KIND, {"plate": "green_0"})
     m0 = c0.build()
     door_decal(c0, m0, 0.001, 0)
     faces, outline = split_door(c0, m0)
@@ -758,12 +716,12 @@ def build(textures=False):
             glass.append(([v.co.copy() for v in f.verts], m0.mats[f.material_index]))
     b0 = repaint(m0.to_object("Body_LOD0"))
     door, corner = build_door(c0, faces, outline, [])
-    c1 = TaxiCar(KIND, {}, lod=1)
+    c1 = TaxiCar(KIND, {"plate": "green_0"}, lod=1)
     m1 = c1.build()
     door_decal(c1, m1, 0.003, 1)
     roof_sign_mesh(m1, c1, lod=1)
     b1 = repaint(m1.to_object("Body_LOD1"))
-    b2 = body_lod2(TaxiCar(KIND, {}))
+    b2 = body_lod2(TaxiCar(KIND, {"plate": "green_0"}))
     obs += [b0, b1, b2]
     wheels = []
     for lod in (0, 1):
