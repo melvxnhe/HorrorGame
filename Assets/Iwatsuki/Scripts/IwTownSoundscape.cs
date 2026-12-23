@@ -34,7 +34,9 @@ using UnityEngine.Audio;
 
 namespace Iwatsuki
 {
-    [DisallowMultipleComponent]
+    /// <summary>Before the vehicles move (IwTrafficSystem, 0): ear and cabin zone are then both from the last frame. The other way round the zone was a frame ahead, and on the back
+    /// bench of a fast bus at 30 frames a second the ear stood behind it, in the open street (R4_travel).</summary>
+    [DisallowMultipleComponent, DefaultExecutionOrder(-50)]
     public sealed class IwTownSoundscape : MonoBehaviour
     {
         /// <summary>Voice budget of the whole town layer (PLAN performance rules: 4 beds + 2 hotspots + 1 event).</summary>

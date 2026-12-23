@@ -101,7 +101,8 @@ namespace Game
         }
 
         void OnChanged() { ApplyAll(false); }
-        void OnDevice(double shift) { for (int i = 0; i < written.Length; i++) written[i] = float.NaN; }      // a new mixer: every volume again (LateUpdate)
+        void OnDevice(double shift) { for (int i = 0; i < written.Length; i++) written[i] = float.NaN; Mute(); }      // a new mixer: every volume again (LateUpdate)
+        void Mute() { AudioListener.volume = !focused && GameSettings.Current.muteWhenUnfocused ? 0f : 1f; }
 
         /// <summary>Applies every setting; `force` re-applies groups that did not change.</summary>
         public void ApplyAll(bool force)
@@ -114,7 +115,7 @@ namespace Game
             ApplySubtitles(s, force);
             ApplyTitleCards(s, force);
             ApplyMic(s, force);
-            AudioListener.volume = !focused && s.muteWhenUnfocused ? 0f : 1f;
+            Mute();
         }
 
         // ---------------------------------------------------------------------------------------------------------------- display
@@ -239,6 +240,7 @@ namespace Game
 
         void LateUpdate()
         {
+            if (MenuController.WindowFocused() != focused) OnApplicationFocus(!focused);      // the event comes on a change only: none does when the window had no focus yet in the first OnEnable of the program (R3F-3)
             WorldSound.Tick(Time.unscaledDeltaTime);
             var root = FtfAudioRoot.Current;
             if (root == null || root.mixer == null) return;
@@ -257,8 +259,7 @@ namespace Game
 
         void OnApplicationFocus(bool f)
         {
-            focused = f;
-            AudioListener.volume = !f && GameSettings.Current.muteWhenUnfocused ? 0f : 1f;
+            focused = f; Mute();
         }
 
         // ---------------------------------------------------------------------------------------------------------------- subtitles

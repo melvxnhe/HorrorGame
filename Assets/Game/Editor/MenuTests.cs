@@ -859,6 +859,10 @@ namespace Game.EditorTools
                     Do(mc.applier, "OnDisable");
                 }
                 Check("R3F-3 mute without focus: a scene that loads behind another window is silent, one in front is not", behind == 0f && front == 1f, behind + " / " + front);
+                // the start of the program: no focus yet when the first scene wakes up, and no event when it comes
+                MenuController.WindowFocused = () => false; Do(mc.applier, "OnEnable"); float start = AudioListener.volume; MenuController.WindowFocused = () => true; Do(mc.applier, "LateUpdate"); float then = AudioListener.volume;
+                MenuController.WindowFocused = () => false; Do(mc.applier, "LateUpdate"); float away = AudioListener.volume; Do(mc.applier, "OnDisable");
+                Check("R3F-3 mute without focus: the sound comes with the focus, also when no event says so", start == 0f && then == 1f && away == 0f, start + " / " + then + " / " + away);
             }
             finally { MenuController.WindowFocused = focus; AudioListener.volume = 1f; }
         }
