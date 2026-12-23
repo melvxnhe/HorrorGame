@@ -110,6 +110,7 @@ namespace Iwatsuki.EditorTools
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.sRGBTexture = !normal;
             ti.filterMode = FilterMode.Bilinear;                                            // §10.3 step 3: never point
+            if (CalmMips.ContainsKey(Path.GetFileName(assetPath).Replace("_Normal.", "_Color."))) ti.filterMode = FilterMode.Trilinear; // FR-571: else a line across the pavement where the mip level changes
             ti.mipmapEnabled = true;
             ti.wrapMode = TextureWrapMode.Repeat;
             ti.anisoLevel = 1;                                                              // quality level forces anisotropy on (§10.2 step 6)
