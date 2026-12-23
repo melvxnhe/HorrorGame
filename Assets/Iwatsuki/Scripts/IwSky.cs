@@ -11,7 +11,7 @@ namespace Iwatsuki
     {
         public const string ShaderName = "Iwatsuki/Sky";
         static readonly int Refl = Shader.PropertyToID("_ReflTex"), Strength = Shader.PropertyToID("_ReflStrength"), FullAt = Shader.PropertyToID("_ReflFullAt"),
-            Azimuth = Shader.PropertyToID("_LightAzimuth"), Cube = Shader.PropertyToID("_IwSkyCube"), Mirror = Shader.PropertyToID("_IwSkyMirror"), Turn = Shader.PropertyToID("_IwSkyTurn");
+            Azimuth = Shader.PropertyToID("_LightAzimuth"), Cube = Shader.PropertyToID("_IwSkyCube"), Mirror = Shader.PropertyToID("_IwSkyMirror"), Turn = Shader.PropertyToID("_IwSkyTurn"), Night = Shader.PropertyToID("_Night");
 
         /// <summary>Degrees the sky is turned in the open scene (clockwise seen from above).</summary>
         public static float TurnDegrees { get; private set; }
@@ -32,7 +32,7 @@ namespace Iwatsuki
             if (sky != null && sky.HasProperty(Refl))
             {
                 cube = sky.GetTexture(Refl);
-                if (cube != null) mirror = new Vector4(sky.GetFloat(Strength), sky.GetFloat(FullAt), Mathf.Max(0, cube.mipmapCount - 2), 0f);   // the last two mips (2 and 1 texel) have no direction left
+                if (cube != null) mirror = new Vector4(sky.GetFloat(Strength), sky.GetFloat(FullAt), Mathf.Max(0, cube.mipmapCount - 2), sky.HasProperty(Night) ? sky.GetFloat(Night) : 0f);   // the last two mips (2 and 1 texel) have no direction left
                 var sun = RenderSettings.sun;
                 if (sun != null) turn = TurnFor(sun.transform.forward, sky.GetFloat(Azimuth));
             }
