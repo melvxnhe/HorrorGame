@@ -7995,16 +7995,16 @@
    "uv": 0.440874
   },
   "Int_BarProps": {
-   "side": 192,
-   "charts": 1143,
-   "area": 27.8337,
-   "uv": 0.213816
+   "side": 193,
+   "charts": 1152,
+   "area": 27.8351,
+   "uv": 0.211754
   },
   "Small_Bar": {
-   "side": 191,
-   "charts": 1044,
+   "side": 186,
+   "charts": 1026,
    "area": 8.7826,
-   "uv": 0.176146
+   "uv": 0.183611
   },
   "Small_Rims": {
    "side": 20,
