@@ -36,6 +36,9 @@ namespace Iwatsuki.EditorTools
         /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
         public static event Action<IwTimeSet> BeforeCapture;
 
+        /// <summary>Another scene file than the time set's own (IwWorldLab.cs); null = the town scene.</summary>
+        public static string SceneOverride;
+
         class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
         [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch; }
         [Serializable] class ExtraShots { public ExtraShot[] items; }
@@ -74,7 +77,7 @@ namespace Iwatsuki.EditorTools
             foreach (var ts in IwWorldConfig.All)
             {
                 if (sceneArg != null && !string.Equals(sceneArg, ts.name, StringComparison.OrdinalIgnoreCase)) continue;
-                string path = IwWorldConfig.ScenePath(ts);
+                string path = SceneOverride ?? IwWorldConfig.ScenePath(ts);
                 if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 if (Flag("-iwShadowMerge")) IwShadowMerge.Merge(scene);

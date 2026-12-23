@@ -209,7 +209,8 @@ namespace Iwatsuki.EditorTools
                 Check(n + "Mixed overlap <= " + IwWorldConfig.MaxMixedOverlap, ov <= IwWorldConfig.MaxMixedOverlap, ov + " (" + mixedOn.Count + " Mixed)");
             }
             var dirs = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Directional).ToArray();
-            Check(n + "one directional light, Realtime", dirs.Length == 1 && dirs[0].lightmapBakeType == LightmapBakeType.Realtime, dirs.Length);
+            Check(n + (ts.skyAngle > 0f ? "sun or moon and the glow of the sky are Baked (FR-290)" : "one directional light, Realtime"), RenderSettings.sun != null && dirs.Contains(RenderSettings.sun) && dirs.Length == (ts.skyAngle > 0f && ts.glowIntensity > 0f ? 2 : 1) &&
+                  dirs.All(l => l.lightmapBakeType == (ts.skyAngle > 0f ? LightmapBakeType.Baked : LightmapBakeType.Realtime)), dirs.Length);
 
             // ---- bake state
             var maps = LightmapSettings.lightmaps;

@@ -19,6 +19,14 @@ namespace Iwatsuki.EditorTools
         public float sunIntensity = 0.48f;
         public float sunAzimuth;          // compass bearing the light COMES FROM (0 = N, 90 = E)
         public float sunElevation;        // degrees above the horizon
+        // Dusk and night (graphics loop r2, P1; FR-290): the sun is below the horizon and the moon stands behind haze, so both are Baked and wide: no
+        // knife-sharp red patches, no pole shadows like skid marks, and no shadow map to draw. By day (skyAngle 0) the sun stays Realtime.
+        // A second Baked light is the bright side of the sky itself (the afterglow, the city behind the houses): it gives the walls between the lamps a
+        // light and a dark side where the flat ambient gave one grey. Both reach cars and people through the light probes.
+        public float skyAngle;            // width of the sun's or moon's light in degrees; 0 = Realtime with hard shadows
+        public float skyElevation;        // its height in the bake (a wide light at 6 degrees would lie half under the ground)
+        public float skyIntensity;
+        public Color glowColor; public float glowIntensity, glowAzimuth, glowElevation, glowAngle;      // glowIntensity 0 = none
         public string skyMaterial;
         public float reflectionIntensity = 1f;
         public float indirectIntensity = 1f;
@@ -42,6 +50,7 @@ namespace Iwatsuki.EditorTools
         public float vendingLight = 1f;       // vending machines
         public float boothLight = 1f;         // phone box
         public float porchLight = 1f;         // small lamps at doors and gates
+        public float windowLight = 0f;        // lit house windows near the walk routes: what falls through the pane on the wall, hedge and ground outside
         public float breathStrength = 1f;     // coloured light of signals and crossing lamps on the road (run time)
 
         public Vector3 SunForward
@@ -167,6 +176,8 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 287f, sunElevation = 6f,                                               // LI-3: mid-August sunset over the plain (bearing 287); 6 deg: the roofs opposite cut the red light half way up a wall (tested 4, 6, 7.5, 10)
+            skyAngle = 32f, skyElevation = 13f, skyIntensity = 0.48f,
+            glowColor = new Color(0.40f, 0.30f, 0.42f), glowIntensity = 0.3f, glowAzimuth = 300f, glowElevation = 38f, glowAngle = 80f,
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.55f,                              // U2 (DECISIONS U2-5): 0.5 -> 0.7; graphics loop r1: dark between the pools
             poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f,
@@ -180,6 +191,8 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.25f,                  // colour §10.3 step 7; 0.48 there, lower here so that the lamps lead on the fronts of Route 122 (FR-231)
             sunAzimuth = 120f, sunElevation = 25f,                                              // LI-3: the moon rises in the ESE, so the walls along the walk lie in shade and the lamps lead (was WNW 15)
+            skyAngle = 7f, skyElevation = 25f, skyIntensity = 0.22f,
+            glowColor = new Color(0.36f, 0.33f, 0.36f), glowIntensity = 0.16f, glowAzimuth = 200f, glowElevation = 24f, glowAngle = 75f,
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.

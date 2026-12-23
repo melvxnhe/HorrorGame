@@ -50,6 +50,7 @@ namespace Iwatsuki.EditorTools
             registry = IwMaterialBuilder.LoadRegistry(); matCache = new Dictionary<string, Material>();
             var L = IwLayout.Load();
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            if (labAreas != null) { EditorSceneManager.SaveScene(scene, LabScene); scene = EditorSceneManager.OpenScene(LabScene, OpenSceneMode.Single); }     // IwWorldLab.cs
             var roots = scene.GetRootGameObjects();
             var world = roots.First(g => g.name == WorldRootName).transform; var lighting = roots.First(g => g.name == LightsRootName).transform; var probes = roots.First(g => g.name == ProbesRootName).transform;
             chunksRoot = world.Find("Chunks");
@@ -81,7 +82,8 @@ namespace Iwatsuki.EditorTools
                 em.Apply(ts.night); EditorUtility.SetDirty(em);
             }
 
-            foreach (var n in new[] { "Lamps", SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
+            BuildSky(ts, lighting);
+            foreach (var n in new[] { LampsRootName, SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
             BuildLamps(res, ts, L, lighting);
             BuildLightSources(res, ts, L, lighting);
             PlaceLightProbes(res, L, probes);
@@ -89,10 +91,11 @@ namespace Iwatsuki.EditorTools
             foreach (var t in roots.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "PlayerBike" || t.name.StartsWith("ShareScooter_", StringComparison.Ordinal)).ToList())
                 AddContactQuad(t.gameObject, t.name == "PlayerBike" ? "PlayerBike" : "ShareScooter", 0.5f, t.name == "PlayerBike" ? 1.86f : 1.75f, false);     // as GameAssembler does
             Debug.Log("FTF-BUILD relight " + ts.name + ": " + fresh.Count + " new props, " + res.fails + " FAIL, " + res.warns + " WARN");
+            if (labAreas != null) KeepLab();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!bake) return EditorSceneManager.SaveScene(scene) && res.fails == 0;
             EditorSceneManager.SaveScene(scene);
-            WaitForMemory(6000, 900);
+            WaitForMemory(labAreas != null ? 2500 : 6000, 900);
             return BakeOpenScene(ts, scene, res);
         }
 

@@ -20,10 +20,10 @@ namespace Iwatsuki.EditorTools
         public const string SourcesRootName = "Sources";
         public const string LightGenDir = IwWorldConfig.GeneratedDir + "/Light";
 
-        enum SourceKind { Shop, Store, Civic, Sign, Vending, Porch, Booth }
+        enum SourceKind { Shop, Store, Civic, Sign, Vending, Window, Porch, Booth }
 
-        /// <summary>Emissive material (clean name without _Night) -> kind of light source. Lit house windows are left out on purpose: they are
-        /// pictures of rooms behind curtains and give no visible light on the street.</summary>
+        /// <summary>Emissive material (clean name without _Night) -> kind of light source. Lit house windows (r2, FR-293) only near the walk routes: a weak warm
+        /// light on the balcony, the hedge and the wall opposite; without it they were pictures stuck on black walls.</summary>
         static readonly KeyValuePair<string, SourceKind>[] SourceMaterials =
         {
             new KeyValuePair<string, SourceKind>("IW_Bldg_ShopGlassLit", SourceKind.Shop),
@@ -32,6 +32,7 @@ namespace Iwatsuki.EditorTools
             new KeyValuePair<string, SourceKind>("IW_Bldg_SignBandLit", SourceKind.Sign),
             new KeyValuePair<string, SourceKind>("IW_Sign_Store", SourceKind.Sign),
             new KeyValuePair<string, SourceKind>("IW_Vend_Front_", SourceKind.Vending),
+            new KeyValuePair<string, SourceKind>("IW_Window_Lit", SourceKind.Window),
             new KeyValuePair<string, SourceKind>("IW_Bldg_PorchLamp", SourceKind.Porch),
             new KeyValuePair<string, SourceKind>("IW_Fill_LampGlass", SourceKind.Porch),
             new KeyValuePair<string, SourceKind>("IW_Fill_BoothLight", SourceKind.Booth),
@@ -39,7 +40,7 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Lanes whose doors get light in the evening too (ST-6), and how far from them a door may be.</summary>
         static readonly string[] PorchRoads = { "lane_mound", "p6_cross", "lane_a", "lane_b", "rail_road" };
-        const float PorchRoadReach = 16f, PorchRouteReach = 25f;
+        const float PorchRoadReach = 16f, PorchRouteReach = 25f, WindowReach = 24f, WindowMaxY = 7.5f;
 
         class Glow
         {
@@ -66,6 +67,7 @@ namespace Iwatsuki.EditorTools
             var vend = panels.Where(p => p.kind == SourceKind.Vending).ToList();
             panels.RemoveAll(p => p.kind == SourceKind.Vending);
             panels.AddRange(JoinRow(vend));
+            var paths = L.WalkRoutes().SelectMany(r => IwLayout.Sample(r.Value, 2f).Select(s => s.Key)).ToList();
             int skippedSmall = 0, skippedFar = 0; var near = new Rect(L.core.x - 30f, L.core.y - 30f, L.core.width + 60f, L.core.height + 60f); var log = new List<string>();
             foreach (var p in panels.OrderBy(p => p.kind).ThenBy(p => p.bounds.center.x).ThenBy(p => p.bounds.center.z))
             {
@@ -74,6 +76,7 @@ namespace Iwatsuki.EditorTools
                 if (n.sqrMagnitude < 0.25f || p.luma < 0.02f) { skippedSmall++; continue; }          // a lying face, or a dark picture
                 if (!near.Contains(new Vector2(p.bounds.center.x, p.bounds.center.z))) { skippedFar++; continue; }     // the backdrop: nobody sees its pavement
                 n.Normalize();
+                if (p.kind == SourceKind.Window && (ts.windowLight <= 0f || p.bounds.center.y > WindowMaxY || paths.Min(q => (q - new Vector2(p.bounds.center.x, p.bounds.center.z)).sqrMagnitude) > WindowReach * WindowReach)) { skippedFar++; continue; }
                 Vector3 right = Vector3.Cross(Vector3.up, n);
                 float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, d = -1e9f; Vector3 c = p.bounds.center;
                 foreach (var t in p.tris) foreach (var v in t)
@@ -85,6 +88,7 @@ namespace Iwatsuki.EditorTools
                 {
                     case SourceKind.Sign: scale = 0.9f * ts.signLight; tilt = 40f; maxH = 1.2f; break;
                     case SourceKind.Vending: scale = 1.7f * ts.vendingLight; tilt = 16f; maxH = 1.2f; break;
+                    case SourceKind.Window: scale = ts.windowLight; tilt = 14f; maxH = 1.6f; break;
                     case SourceKind.Civic: scale = 1.8f * ts.shopLight; tilt = 20f; maxH = 2.6f; break;
                     case SourceKind.Store: scale = 1.5f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
                     default: scale = 1.3f * ts.shopLight; tilt = 26f; maxH = 1.7f; break;
@@ -101,7 +105,7 @@ namespace Iwatsuki.EditorTools
                 l.type = LightType.Rectangle; l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft;
                 l.areaSize = new Vector2(Mathf.Max(0.3f, w - 0.1f), Mathf.Max(0.15f, hh - 0.05f));
                 log.Add(go.name + " " + V(mid) + " " + F(l.areaSize.x) + "x" + F(l.areaSize.y) + " I " + F(strength) + " (" + F(p.light.r) + "," + F(p.light.g) + "," + F(p.light.b) + ") " + p.renderer.name);
-                l.color = p.light; l.intensity = strength; l.range = p.kind == SourceKind.Sign ? 9f : p.kind == SourceKind.Vending ? 8f : 14f;
+                l.color = p.light; l.intensity = strength; l.range = p.kind == SourceKind.Sign ? 9f : p.kind == SourceKind.Vending ? 8f : p.kind == SourceKind.Window ? 6f : 14f;
                 if (p.kind == SourceKind.Vending)                                                  // what the light in front throws back: the machines' own faces, the wall and the ground beside them
                 {
                     var back = new GameObject("Fill"); back.transform.SetParent(go.transform, false); back.transform.position = mid + n * 0.45f + Vector3.up * 0.1f;

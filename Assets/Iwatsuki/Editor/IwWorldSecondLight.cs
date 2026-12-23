@@ -89,9 +89,11 @@ namespace Iwatsuki.EditorTools
 
         static bool BakeLights(string what)
         {
+            if (labAreas != null) Lightmapping.lightingDataAsset = null;                       // the lab's copy still points to the bake of the town
             Lightmapping.Clear();
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            bool ok = Lightmapping.Bake();
+            var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok;
+            UnityEngine.Experimental.GlobalIllumination.Lightmapping.SetDelegate(HandOver);     // IwWorldBakeLights.cs: soft street lamps
+            try { ok = Lightmapping.Bake(); } finally { UnityEngine.Experimental.GlobalIllumination.Lightmapping.ResetDelegate(); }
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s" + what);
             return ok;
         }
@@ -99,7 +101,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>Lightmapping.Bake for a scene; with a second state both, the scene's own one last.</summary>
         static bool BakeStates(IwTimeSet ts, Scene scene, Result res)
         {
-            var second = SecondLight != null ? SecondLight(ts, scene) : null;
+            var second = SecondLight != null && labAreas == null && !CmdFlag("-iwOneState") ? SecondLight(ts, scene) : null;      // -iwOneState: for judging the town's light, never a final bake
             if (second == null) return BakeLights("");
             string dir = SecondLightDir(ts.sceneName, second.name);
             try

@@ -28,23 +28,40 @@ namespace Iwatsuki.EditorTools
 {
     public static partial class IwWorldBuilder
     {
-        public const string LightsRootName = "Lighting";
+        public const string LightsRootName = "Lighting", LampsRootName = "Lamps";
         public const string ProbesRootName = "Probes";
 
         static void BuildLighting(Result res, IwTimeSet ts, IwLayout L)
         {
             var root = new GameObject(LightsRootName).transform;
 
-            var sunGo = new GameObject(ts.night ? "Moon" : "Sun"); sunGo.transform.SetParent(root, false);
-            var sun = sunGo.AddComponent<Light>();
-            sun.type = LightType.Directional; sun.color = ts.sunColor; sun.intensity = ts.sunIntensity;
-            sun.shadows = LightShadows.Soft; sun.lightmapBakeType = LightmapBakeType.Realtime;          // §10.3 step 7
-            sunGo.transform.rotation = Quaternion.LookRotation(ts.SunForward, Vector3.up);
-            RenderSettings.sun = sun;
-            Debug.Log("FTF-BUILD " + sunGo.name + ": colour " + ts.sunColor + " intensity " + F(ts.sunIntensity) + " from azimuth " + F(ts.sunAzimuth) + " elevation " + F(ts.sunElevation) + ", forward " + V(ts.SunForward));
-
+            BuildSky(ts, root);
             BuildLamps(res, ts, L, root);
             BuildLightSources(res, ts, L, root);                      // shop windows, signs, vending machines, doors (IwWorldBuilder.LightSources.cs)
+        }
+
+        /// <summary>Sun or moon, and the bright side of the sky (IwTimeSet.skyAngle): Realtime by day, Baked and wide at dusk and at night (FR-290). The one named
+        /// Sun or Moon keeps the bearing in every scene: the sky and what mirrors it turn with it (IwSky).</summary>
+        static void BuildSky(IwTimeSet ts, Transform root)
+        {
+            foreach (var n in new[] { "Sun", IwDrawDistance.MoonName, SkyGlowName }) { var t = root.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
+            var sun = SkyLight(root, ts.night ? IwDrawDistance.MoonName : "Sun", ts.sunColor, ts.skyAngle > 0f ? ts.skyIntensity : ts.sunIntensity, ts.sunAzimuth, ts.skyAngle > 0f ? ts.skyElevation : ts.sunElevation, ts.skyAngle);
+            RenderSettings.sun = sun;
+            if (ts.glowIntensity > 0f) SkyLight(root, SkyGlowName, ts.glowColor, ts.glowIntensity, ts.glowAzimuth, ts.glowElevation, ts.glowAngle);
+        }
+
+        const string SkyGlowName = "SkyGlow";
+
+        static Light SkyLight(Transform root, string name, Color color, float intensity, float azimuth, float elevation, float angle)
+        {
+            var go = new GameObject(name); go.transform.SetParent(root, false); go.transform.SetSiblingIndex(name == SkyGlowName ? 1 : 0);
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Directional; l.color = color; l.intensity = intensity; l.shadows = LightShadows.Soft;
+            l.lightmapBakeType = angle > 0f ? LightmapBakeType.Baked : LightmapBakeType.Realtime; if (angle > 0f) l.shadowAngle = angle;       // Realtime: §10.3 step 7
+            var f = new IwTimeSet { sunAzimuth = azimuth, sunElevation = elevation }.SunForward;
+            go.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+            Debug.Log("FTF-BUILD " + name + ": " + l.lightmapBakeType + ", colour " + color + " intensity " + F(intensity) + " from azimuth " + F(azimuth) + " elevation " + F(elevation) + ", " + F(angle) + " degrees wide, forward " + V(f));
+            return l;
         }
 
         /// <summary>One street lamp = a core cone that makes the pool (Baked, or Mixed where the player stands under it) and a weak Baked fill
@@ -52,7 +69,7 @@ namespace Iwatsuki.EditorTools
         /// the fill hangs under it as `Fill`.</summary>
         static void BuildLamps(Result res, IwTimeSet ts, IwLayout L, Transform root)
         {
-            var lampsRoot = new GameObject("Lamps").transform; lampsRoot.SetParent(root, false);
+            var lampsRoot = new GameObject(LampsRootName).transform; lampsRoot.SetParent(root, false);
             var mixed = new List<Light>();
             foreach (var lp in L.lamps)
             {
