@@ -12,7 +12,6 @@ namespace Iwatsuki.EditorTools
     public static class IwCaptureMemory
     {
         [DllImport("libc.so.6")] static extern int malloc_trim(IntPtr keep);
-        internal static bool off;
 
         /// <summary>After a scene was opened and after its first picture. glibc keeps memory that was freed (import buffers, texture data that the graphics
         /// driver has copied); malloc_trim hands it back to the system. The C# compiler that this Editor started waits ten minutes with up to 0.7 GB for
@@ -20,7 +19,7 @@ namespace Iwatsuki.EditorTools
         /// what only a local variable holds, such as the render target of the pictures.</summary>
         public static void Free(string when)
         {
-            if (off || Application.platform != RuntimePlatform.LinuxEditor) return;
+            if (Application.platform != RuntimePlatform.LinuxEditor) return;
             int before = Megabytes("VmRSS"); string ended = "";
             GC.Collect();
             try { malloc_trim(IntPtr.Zero); ended = EndCompiler(); } catch (Exception e) { UnityEngine.Debug.LogWarning("FTF-CAPTURE memory: " + e.Message); }

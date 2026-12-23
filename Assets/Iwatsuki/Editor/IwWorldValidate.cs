@@ -56,7 +56,7 @@ namespace Iwatsuki.EditorTools
             CheckAssemblies();
             CheckBuildSettings();
             CheckKitLayers();
-            CheckCasters();
+            CheckCasters(); CheckTrim();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -484,6 +484,34 @@ namespace Iwatsuki.EditorTools
                 if (Directory.Exists(IwShadowMerge.Records)) Directory.Delete(IwShadowMerge.Records, true); IwShadowMerge.Records = old;
                 foreach (var m in all.Values.Concat(made)) UnityEngine.Object.DestroyImmediate(m); foreach (var m in solid) UnityEngine.Object.DestroyImmediate(m);
             }
+        }
+
+        /// <summary>IwMeshTrim takes away only what no shader reads (FR-426): its table against the sources of the shaders, and a mesh with and without need of its tangents and lightmap coordinates.</summary>
+        static void CheckTrim()
+        {
+            string wrong = "";
+            foreach (var s in IwMeshTrim.Shaders)
+            {
+                var shader = Shader.Find(s.Key); string path = AssetDatabase.GetAssetPath(shader); if (shader == null) { wrong += s.Key + " is gone; "; continue; }
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;               // Standard: both only behind the keywords and LIGHTMAP_ON
+                string code = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "//[^\n]*", "");
+                if (code.IndexOf("tangent", StringComparison.OrdinalIgnoreCase) >= 0 || code.Contains("UnpackNormal") || code.Contains("UnpackScaleNormal") && !(s.Value && code.Contains("shader_feature_local _NORMALMAP"))) wrong += s.Key + " reads tangents; ";
+                if (System.Text.RegularExpressions.Regex.IsMatch(code, "texcoord1|uv2_|uv1_", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) wrong += s.Key + " reads the second coordinates; ";
+            }
+            Check("the shaders whose meshes lose vertex data in a player do not read it", wrong == "", wrong == "" ? IwMeshTrim.Shaders.Count + " shaders" : wrong);
+            var go = new GameObject("trim_test") { hideFlags = HideFlags.HideAndDontSave }; var plain = new Material(Shader.Find("Standard")); var bumpy = new Material(Shader.Find("Standard")); bumpy.EnableKeyword("_NORMALMAP"); var other = new Material(Shader.Find("Iwatsuki/LightPool"));
+            var three = new[] { Vector3.zero, Vector3.up, Vector3.right }; var flat = new Vector2[3];
+            var m = new Mesh { vertices = three, normals = three, tangents = new Vector4[3], uv = flat, uv2 = flat }; m.SetTriangles(new[] { 0, 1, 2 }, 0); Mesh c = null;
+            try
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+                Func<Material, IwMeshTrim.Drop> with = x => { r.sharedMaterials = new[] { plain, x }; return IwMeshTrim.Unused(r); }; const IwMeshTrim.Drop both = IwMeshTrim.Drop.Tangents | IwMeshTrim.Drop.Lightmap;
+                var a = with(plain); var b = with(bumpy); var o = with(other); GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI); r.receiveGI = ReceiveGI.Lightmaps; var lit = with(plain); GameObjectUtility.SetStaticEditorFlags(go, 0); var moves = with(plain);
+                Check("a static mesh keeps the tangents of a normal map and the coordinates of a lightmap, and only those", a == both && b == IwMeshTrim.Drop.Lightmap && lit == IwMeshTrim.Drop.Tangents && o == IwMeshTrim.Drop.None && moves == IwMeshTrim.Drop.None, a + " / " + b + " / " + lit + " / " + o + " / " + moves);
+                c = IwMeshTrim.Copy(m, both);
+                Check("the trimmed copy lacks nothing else", !c.HasVertexAttribute(VertexAttribute.Tangent) && !c.HasVertexAttribute(VertexAttribute.TexCoord1) && c.HasVertexAttribute(VertexAttribute.Normal) && c.HasVertexAttribute(VertexAttribute.TexCoord0) && c.vertexCount == 3 && c.GetIndexCount(0) == 3 && m.HasVertexAttribute(VertexAttribute.Tangent), string.Join(", ", c.GetVertexAttributes().Select(x => x.attribute.ToString())));
+            }
+            finally { foreach (var x in new UnityEngine.Object[] { go, plain, bumpy, other, m, c }) if (x != null) UnityEngine.Object.DestroyImmediate(x); }
         }
     }
 }

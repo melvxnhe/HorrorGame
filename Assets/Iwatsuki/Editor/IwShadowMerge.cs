@@ -33,6 +33,7 @@ namespace Iwatsuki.EditorTools
         {
             if (report == null || Merge(scene, Shared()) == 0) return;
             Directory.CreateDirectory(Open); File.WriteAllText(Open + "/" + scene.name + ".txt", Print(scene));
+            IwMeshTrim.Trim(scene);
         }
 
         // ------------------------------------------------------------------ one set of casters for all town scenes
@@ -97,10 +98,11 @@ namespace Iwatsuki.EditorTools
             return prints.Where(p => !File.Exists(kept + p.Key + ".txt") || File.ReadAllText(kept + p.Key + ".txt") != p.Value).Select(p => p.Key).ToList();
         }
 
-        /// <summary>What the merge left in the scene, in one number: every caster with its mesh, materials, place, LOD and switches, and what casts none for it.</summary>
+        /// <summary>What the merge left in the scene, in one number: every caster with its mesh, materials, place, LOD and switches, what casts none for it, what IwMeshTrim will take from which mesh, and the code of both.</summary>
         internal static string Print(Scene scene)
         {
             var h = new Hash128(); int n = 0;
+            foreach (var code in new[] { "IwShadowMerge", "IwMeshTrim" }) h.Append(File.ReadAllText("Assets/Iwatsuki/Editor/" + code + ".cs"));          // what the two do to a scene and nobody can see in it before static batching
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
@@ -111,6 +113,8 @@ namespace Iwatsuki.EditorTools
                              GameObjectUtility.GetStaticEditorFlags(r.gameObject) + (g != null ? Array.FindIndex(g.GetLODs(), l => l.renderers.Contains(r)) : -1));
                     foreach (var o in r.transform.parent.GetComponents<MeshRenderer>()) h.Append(o.shadowCastingMode.ToString());
                 }
+            foreach (var root in scene.GetRootGameObjects())                                          // what IwMeshTrim takes away hangs on materials too
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { var d = IwMeshTrim.Unused(r); if (d != IwMeshTrim.Drop.None) h.Append(IwEditorUtil.PathOf(r.transform) + d); }
             return n + " casters " + h;
         }
 

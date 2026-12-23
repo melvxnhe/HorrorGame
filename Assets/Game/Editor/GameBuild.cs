@@ -94,7 +94,7 @@ namespace Game.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(outPath));
             bool dev = HasArg("-ftfDev"); string kind = target + (dev ? "-dev" : "");
             var casters = IwShadowMerge.Prepare(); bool clean = IwShadowMerge.Changed(kind, casters);           // one set of shadow casters for the three town scenes (FR-420)
-            if (clean) Debug.Log("FTF-BUILD without the cache of the last build: other shadow casters, or no finished build of this kind yet (FR-421)");
+            if (clean) Debug.Log("FTF-BUILD without the cache of the last build: other shadow casters or trimmed meshes, or no finished build of this kind yet (FR-421)");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes, locationPathName = outPath, target = target, targetGroup = group,
@@ -102,7 +102,7 @@ namespace Game.EditorTools
                 extraScriptingDefines = dev ? new[] { "GAME_DEV" } : null,      // dev console only in -ftfDev builds (PLAN 1 #4, review C1-A #2)
             });
             var sum = report.summary;
-            foreach (var s in IwShadowMerge.Built(kind, casters, sum.result == BuildResult.Succeeded)) Debug.LogWarning("FTF-BUILD WARN " + s + ": the player has other shadow casters than those prepared for it");
+            foreach (var s in IwShadowMerge.Built(kind, casters, sum.result == BuildResult.Succeeded)) Debug.LogWarning("FTF-BUILD WARN " + s + ": the player has other shadow casters or meshes than those prepared for it");
             var errors = new List<string>();
             foreach (var step in report.steps) foreach (var m in step.messages)
                 if (m.type == LogType.Error || m.type == LogType.Exception || m.type == LogType.Assert) errors.Add(m.content);
