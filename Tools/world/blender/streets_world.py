@@ -25,6 +25,8 @@ import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import streets_fill  # noqa: E402,F401  U2: registers IW_Fence_AluBars / IW_Fence_Bamboo* / IW_Lot_PadConcrete in streets_lib.REG
+import streets_poles as PO  # noqa: E402  P4: transformers, adverts, pipes, bundles
+import streets_small as SM  # noqa: E402  P4: guard rail
 
 PRIO = {"pref2": 6, "route122": 5, "railway_road": 3, "lane": 2, "backdrop": 1}
 ROAD_PRIO = {"pref2": 6, "r122": 5, "r122_w": 4, "rail_road": 3, "p1_south": 3}
@@ -1781,11 +1783,7 @@ def build_wall(W, m, w, md=None):
     elif kind == "guardrail":
         # black steel pedestrian guard fence along the mound wall foot (W§3.5)
         mat = "IW_Steel_Black" if w.get("color", "black") == "black" else "IW_Steel_Galv"
-        for a, b, t, n, L in frames:
-            for z in (0.45, h):
-                m.cyl((a.x, a.y, z), (b.x, b.y, z), 0.035, 6, mat, cap1=False)
-        for p, t, n in posts_along(poly, 2.0):
-            m.cyl((p.x, p.y, -0.05), (p.x, p.y, h + 0.045), 0.04, 6, mat)     # round 3: cap 15 mm over the rail top (was 0.3 mm)
+        SM.guard_pipe(m, md or m, frames, posts_along(poly, 2.0), h, mat)     # P4 (FR-324): caps, collars, sleeves, one bay hit by a car
     elif kind == "steel_fence":
         mat = "IW_Steel_Black"
         for a, b, t, n, L in frames:
@@ -2079,8 +2077,8 @@ def low_slot(p):
 
 def pin_insulator(m, x, y, z, mat="IW_Pole_Porcelain"):
     """6.6 kV pin insulator on its steel pin (U1): two sheds, groove at INS_TOP."""
-    m.lathe((x, y, z), [(0.011, 0.0), (0.011, 0.035), (0.068, 0.06), (0.038, 0.085), (0.056, 0.118), (0.03, 0.14), (0.042, 0.158),
-                        (0.001, 0.18)], 7, mat, mats=["IW_Steel_Galv"] + [mat] * 6, cap_top=False)
+    m.lathe((x, y, z), [(0.011, 0.0), (0.011, 0.035), (0.068, 0.06), (0.038, 0.085), (0.056, 0.118), (0.03, 0.14), (0.001, 0.178)], 6, mat,
+            mats=["IW_Steel_Galv"] + [mat] * 5, cap_top=False)          # P4: 72 triangles instead of 98; there are 330 of them, 10 m up
 
 
 def build_poles(W, m, md):
@@ -2095,6 +2093,9 @@ def build_poles(W, m, md):
         cx, cy = k % 16, k // 16
         return (cx / 16 + 0.002, 1 - (cy + 1) / 4 + 0.002, (cx + 1) / 16 - 0.002, 1 - cy / 4 - 0.002)
     guys = guy_plan(W)
+    SW = sys.modules[__name__]
+    pts = {q["id"]: v2(q["pos"]) for q in W.L["points"]} if isinstance(W.L["points"], list) else {k: v2(q["pos"] if isinstance(q, dict) else q) for k, q in W.L["points"].items()}
+    walks = [[pts[n] if isinstance(n, str) else v2(n) for n in W.L[k]] for k in ("walk_route", "walk_route_2")]
     for p in W.L["poles"]:
         pos, f, r = pole_frame(p)
         h = p["height"]
@@ -2157,7 +2158,7 @@ def build_poles(W, m, md):
             zs = zl - 0.25 * j
             q = pos + f * (R(zs) + 0.2)
             md.lathe((q.x - r.x * 0.03, q.y - r.y * 0.03, zs), [(0.035, 0.0), (0.045, 0.012), (0.03, 0.03), (0.045, 0.048), (0.035, 0.06)],
-                     8, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
+                     6, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
             md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.08, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)   # round 3: starts inside the bar
         # comms brackets for the telecom bundles (house side)
         tout = TEL_OUT.get(p["id"], -0.16)
@@ -2176,15 +2177,14 @@ def build_poles(W, m, md):
                 qb = pos + f * ts * (R(zt) + abs(tout) * 0.7)
                 q0 = pos + f * ts * (R(zt - 0.45) + 0.01)
                 md.tube([(qb.x, qb.y, zt - 0.08), (q0.x, q0.y, zt - 0.45)], 0.01, 4, "IW_Pole_Steel")
-        # slack coil (余長) on some poles: a 1 m loop under the lower comms bracket
+        # P4 (FR-321): coil, transformer, switch box, adverts, pipes, sheets: streets_poles.py
         if hs % 4 == 1:
-            cc = pos + f * ts * (R(5.9) + 0.2)
-            ring = [(cc.x + r.x * 0.45 * math.cos(2 * math.pi * i / 12), cc.y + r.y * 0.45 * math.cos(2 * math.pi * i / 12),
-                     5.85 + 0.45 * math.sin(2 * math.pi * i / 12)) for i in range(13)]
-            if OBST is None or not any(OBST.inside_any(q, 0.06) for q in ring):
-                md.tube(ring, 0.014, 4, "IW_Wire_Telecom")
+            PO.slack_coil(SW, p, md, ts)
         if p.get("transformer"):
-            pole_transformer(p, md, two=(hs % 3 == 0), fins=(hs % 2 == 0))
+            PO.transformer(SW, p, md, two=(hs % 3 == 0), fins=(hs % 2 == 0))
+        elif p["crossarms"] >= 2 and hs % 5 == 2:
+            PO.switch(SW, p, md)
+        PO.dress(SW, p, md, min(S.dist_to_polyline(pos, q) for q in walks))
         # plates on the road side: number plate (1.75 m) and blue address plate (2.45 m) from the atlas, with steel straps
         for txt, zc, (pw, ph) in zip(sorted(p.get("plates", []), key=lambda s: "丁目" in s), (1.75, 2.45), ((0.11, 0.40), (0.14, 0.46))):
             key = txt if "丁目" in txt else p["id"]
@@ -2204,50 +2204,6 @@ def build_poles(W, m, md):
             b0 = Vector((anc.x, anc.y, 0.12))
             md.cyl(b0, b0 - v * 2.0, 0.035, 8, "IW_Pole_GuyGuard", cap0=True, cap1=True)
             md.cyl((anc.x, anc.y, -0.05), (anc.x, anc.y, 0.14), 0.02, 6, "IW_Steel_Galv")
-
-
-def pole_transformer(p, md, two=False, fins=False):
-    """Pole transformer(s) (柱上変圧器, U1 RESEARCH 2.8): grey drum 0.5 x 0.9 m with lid lip, 2 bushings, hanger bands and arms,
-    cut-out switches on a short bracket above, leads to the bushings."""
-    pos, f, r = pole_frame(p)
-    R = lambda z: pole_r(p, z)  # noqa: E731
-    zt1 = arm_z(p, p["crossarms"] - 1) - 1.05
-    zt0 = zt1 - 0.9
-    rz = math.atan2(f.y, f.x)
-    for zz in (zt0 + 0.2, zt1 - 0.15):
-        md.lathe((pos.x, pos.y, zz - 0.03), [(R(zz) + 0.008, 0.0), (R(zz) + 0.008, 0.06)], 10, "IW_Pole_Steel", cap_top=False)
-    offs = (-0.3, 0.3) if two else (0.0,)
-    for o in offs:
-        c = pos - f * (R(zt1) + 0.33) + r * o
-        md.lathe((c.x, c.y, zt0), [(0.2, -0.03), (0.235, 0.0), (0.25, 0.02), (0.25, 0.86), (0.262, 0.88), (0.262, 0.91),
-                                   (0.2, 0.95), (0.06, 0.975), (0.001, 0.98)], 14, "IW_Pole_Transformer", cap_top=False, cap_bottom=True)
-        if fins:
-            for i in range(7):
-                a = math.atan2(-f.y, -f.x) + (i - 3) * 0.32
-                d = Vector((math.cos(a), math.sin(a)))
-                q = c + d * 0.28
-                md.box((q.x, q.y, zt0 + 0.42), (0.06, 0.008, 0.62), "IW_Pole_Transformer", rot_z=a)
-        for zz in (zt0 + 0.2, zt1 - 0.15):
-            q0 = pos - f * R(zz)
-            q1 = c + f * 0.25
-            mid = (q0 + q1) / 2
-            md.box((mid.x, mid.y, zz), ((q1 - q0).length, 0.05, 0.05), "IW_Pole_Steel", rot_z=rz)
-        for sg in (-1, 1):
-            q = c + r * (0.1 * sg)
-            md.lathe((q.x, q.y, zt1 - 0.03), [(0.03, 0.0), (0.03, 0.03), (0.045, 0.045), (0.025, 0.06), (0.04, 0.075), (0.022, 0.09),
-                                             (0.008, 0.12), (0.001, 0.125)], 6, "IW_Pole_Porcelain", cap_top=False)
-    # cut-out switches (COS) on a short bracket along r above the transformer, leads up to the lowest arm and down to the bushings
-    zc = zt1 + 0.5
-    cb = pos - f * (R(zc) + 0.1)
-    md.box((cb.x, cb.y, zc - 0.17), (0.05, 0.9, 0.05), "IW_Pole_Steel", rot_z=rz)
-    for i, o in enumerate((-0.3, 0.0, 0.3)):
-        q = cb + r * o - f * 0.04
-        md.box((q.x, q.y, zc), (0.08, 0.1, 0.28), "IW_Pole_Insulator", rot_z=rz)
-        top = pole_slot(p, "hv", 3 * (p["crossarms"] - 1) + i)
-        md.tube([(q.x, q.y, zc + 0.14), (q.x, q.y, zc + 0.35), top], 0.006, 3, "IW_Wire")
-        if i < 2:
-            c = pos - f * (R(zt1) + 0.33) + r * (offs[0] + (0.1 if i else -0.1))
-            md.tube([(q.x, q.y, zc - 0.14), (q.x, q.y, zc - 0.3), (c.x, c.y, zt1 + 0.1)], 0.006, 3, "IW_Wire")
 
 
 def guy_plan(W):
@@ -2666,7 +2622,7 @@ def build_wires(W, m, md=None, plan=None):
         if isinstance(w["to"], str):
             if poles.get(w["to"]) is None:
                 continue
-            first_tel = True
+            first_tel, bundled = True, None
             for i, cat, pts, s_i in plan["spans"].get(w["id"], []):
                 if cat == "tel":
                     m.tube(pts, 0.011 + 0.003 * (i % 3), 6, "IW_Wire_Telecom", smooth=True)
@@ -2680,6 +2636,8 @@ def build_wires(W, m, md=None, plan=None):
                         ax = (p1 - p0).normalized()
                         m.lathe(p0 - Vector((0, 0, 0.03)), [(0.03, -0.04), (0.07, 0.0), (0.07, 0.55), (0.03, 0.59)], 8, "IW_Pole_Closure",
                                 axis=ax, cap_top=True, cap_bottom=True)
+                    if first_tel and bundled is None:
+                        bundled = PO.bundle(sys.modules[__name__], W, OBST, w, pa, poles[w["to"]], m, md)
                     first_tel = False
                 else:
                     m.tube(pts, 0.011 if cat == "hv" else 0.014, 4, "IW_Wire", smooth=True)
@@ -2699,8 +2657,7 @@ def build_wires(W, m, md=None, plan=None):
             md.box((hp.x + nh.x * 0.006, hp.y + nh.y * 0.006, (ztop + zbot) / 2), (0.012, 0.07, ztop - zbot + 0.16), "IW_Pole_Steel", rot_z=rz)
             for aa, bb, pts in ends:
                 md.box((hp.x + nh.x * 0.06, hp.y + nh.y * 0.06, bb[2] + 0.03), (0.11, 0.02, 0.02), "IW_Pole_Steel", rot_z=rz)
-                md.lathe((bb[0], bb[1], bb[2] - 0.02), [(0.022, 0.0), (0.03, 0.01), (0.02, 0.025), (0.03, 0.04), (0.022, 0.05)], 6,
-                         "IW_Pole_Porcelain", cap_top=True, cap_bottom=True)
+                md.lathe((bb[0], bb[1], bb[2] - 0.02), [(0.03, 0.0), (0.02, 0.025), (0.03, 0.05)], 5, "IW_Pole_Porcelain", cap_top=True, cap_bottom=True)
     return n
 
 

@@ -1134,17 +1134,10 @@ def shop_rack():
             if lod() == 0:
                 m.panel(tuple(c - Y * 0.096 + Z * 0.01), (1, 0, 0), tuple(Z), 0.08, 0.05, "IW_Fill_BoardWhite")
             k += 1
-    # potted plant on the top tier (right)
+    # potted plants on the top tier (right)
     if lod() == 0:
-        p = Vector((0.38, 0.19, 1.0))
-        m.lathe(tuple(p), [(0.07, 0.0), (0.09, 0.14), (0.095, 0.15)], 10, "IW_Fill_Pot", cap_top=True)
-        rings = []
-        for i in range(6):
-            u = i / 5
-            rr = max(0.01, 0.14 * math.sin(math.pi * (0.15 + 0.85 * u)) ** 0.7)
-            rings.append([(p.x + rr * (1 + 0.15 * math.sin(3 * j + i)) * math.cos(2 * math.pi * j / 10),
-                           p.y + rr * (1 + 0.15 * math.cos(2 * j)) * math.sin(2 * math.pi * j / 10), p.z + 0.14 + 0.26 * u) for j in range(10)])
-        loft_auto(m, rings, "IW_Prop_Foliage", cap0=False, cap1=True)
+        import streets_small                                    # P4: was a green ball on a pot
+        streets_small.pots(m, (0.36, 0.18, 0.985), "rack")
     contact_shadow(m, -0.6, 0.6, -0.22, 0.22, reach=0.12)
     return m
 
