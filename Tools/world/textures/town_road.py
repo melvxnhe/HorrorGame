@@ -442,7 +442,7 @@ def plaza():
     tone = g.normal(1, 0.045, 72)[k]
     cov, r, _, _ = stones(810, ((0.011, 0.30, 0.0004), (0.0075, 0.35, 0.0004)), m, n)
     c = base * (tone * (1 + 0.05 * fine + 0.045 * mid + 0.05 * big))[..., None]
-    c *= (1 + 0.085 * np.clip(speck, -2, 2))[..., None]
+    c *= (1 + 0.060 * np.clip(speck, -2, 2))[..., None]
     c *= np.where(r[..., 0] > 0.55, 1 + 0.16 * cov, 1 - 0.30 * cov)[..., None]                # feldspar and mica
     dirt = 1 - smooth(0.0, 0.030, e)
     c *= (1 - 0.20 * dirt * (0.7 + 0.3 * mid))[..., None]
