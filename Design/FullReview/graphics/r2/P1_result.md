@@ -1,6 +1,6 @@
 # P1 result: light of the town (graphics loop, round 2)
 
-Branch `fr/p1`. Pictures before | after (JPEG 85, 640x360 each, with the filter): `/home/user/fr_work/graphics/r2/P1/<view>_<evening|night>.jpg`; `_after` = a new camera without an old picture. They come from quick bakes of two cut-down copies of the town (light lab).
+Branch `fr/p1`. Pictures before | after (JPEG 85, 640x360 each, with the filter): `/home/user/fr_work/graphics/r2/P1/<view>_<evening|night>.jpg`; `_after` = a new camera without an old picture. Quick bakes of cut-down copies of the town, 26 m on each side of the two walk routes.
 No other package of round 2 is in these pictures.
 
 ## What is built
@@ -27,31 +27,58 @@ Mean of the picture, before -> after (of 255; the after pictures are quick bakes
 
 | View | evening | night |
 |---|---|---|
-| shrine steps `gr_shrine_steps` | 4.2 -> 15.9 | 5.1 -> 12.3 |
-| shrine gate `gr_shrine_gate` | 4.7 -> 11.0 | 4.6 -> 7.8 |
-| bicycle stands `gr_bikes` | 15.6 -> 30.5 | 11.7 -> 21.0 |
-| doll shop `st_shop_doll` | 39.5 -> 45.5 | 3.8 -> 9.0 |
-| doll shop `li_shopfront` | 29.3 -> 40.7 | 4.3 -> 7.9 |
-| retaining wall `st_mound_wall` | 35.6 -> 37.2 | 16.7 -> 21.3 |
-| railway fence `gr_rail_verge` | 29.0 -> 30.3 | 14.5 -> 16.7 |
-| junction `li_junction` | 40.2 -> 27.0 | 16.2 -> 13.6 |
+| shrine steps `gr_shrine_steps` | 4.2 -> 24.0 | 5.1 -> 19.1 |
+| shrine gate `gr_shrine_gate` | 4.7 -> 14.9 | 4.6 -> 12.3 |
+| bicycle stands `gr_bikes` | 15.6 -> 30.9 | 11.7 -> 21.5 |
+| doll shop `st_shop_doll` | 39.5 -> 45.8 | 3.8 -> 9.2 |
+| doll shop `li_shopfront` | 29.3 -> 40.6 | 4.3 -> 7.9 |
+| retaining wall `st_mound_wall` | 35.6 -> 37.5 | 16.7 -> 21.4 |
+| railway fence `gr_rail_verge` | 29.0 -> 30.5 | 14.5 -> 17.0 |
+| junction `li_junction` | 40.2 -> 25.7 | 16.2 -> 13.8 |
+| lane without a lamp `st_lane_dark` | 20.4 -> 13.1 | 7.0 -> 6.1 |
+| plaza `li_plaza` (the middle stays dark on purpose) | 21.6 -> 19.6 | 11.9 -> 10.5 |
 
 Cost: `Light_Fittings.fbx` has 3 742 triangles in 11 objects (252 to 420 each, one per place, so what is out of sight costs nothing), 10 small materials, one picture of 256 x 160 (paper): about +0.1 MB of texture memory.
-No new run-time light; two Realtime lights less (sun and moon: no shadow map at dusk and at night). Draw calls: see below.
+No new run-time light; two Realtime lights less (sun and moon: no shadow map at dusk and at night). Counted with `IwDrawCount` in the evening scene, 36 fixed views: at most +0.6 % triangles (3 742) and +1.4 % draws (+17 of 1 216 at `st_shop_doll`; +40 of 6 660 at `gr_mound_foot`) in the frustum, nothing in 8 views.
+Light probes in the town: 13 009 of 14 000 (P6 adds its own group on top).
 
 ## Balance: one block, `IwTimeSet` in `IwWorldConfig.cs`
 
-Walk means: being measured (light labs along both walk routes).
+Walk means of this package alone (12 m steps, 24 + 17 frames, 640x360, quick bakes of the two route labs):
+
+| | walk | walk2 | both routes | target |
+|---|---|---|---|---|
+| evening | 20.7 | 25.2 | **22.9** | 23.5 +- 0.5 |
+| night | 11.1 | 13.3 | **12.2** | 12.5 +- 0.5 |
+
+Darkest 1 % of a frame: at most 4.5 (evening) and 1.8 (night): true blacks. What stands more than 26 m off the routes had no baked light of its own in these runs, so the real town should come out
+a little brighter (not measured: a bake of the whole town was killed for lack of memory beside two other Editors). P2 makes the ground about 6 % brighter in the evening, which I expect to be +0.5 to +1 on the walk mean; at night
+P2 wrote +0.4 %. **So bake the merged town with the values as committed, and turn only then.** `ReflDusk` is unchanged: P2's sky on the ground needs nothing.
 
 If the walk means of the merged town are off, turn in this order (evening 23.5 +- 0.5, night 12.5 +- 0.5, always the mean of both routes):
 
-1. `SkyDuskExposure` / `SkyNightExposure` (no bake). 2. `glowIntensity`. 3. the lamp scales together. (steps follow)
+d = target - measured mean of both routes.
+
+| Order | Value (as committed) | Measured step | walk / walk2 / both | Bake? |
+|---|---|---|---|---|
+| 1, evening | `SkyDuskExposure` 0.76 | -10 % (0.684) | -0.47 / -0.62 / **-0.55** | no: `IwWorldBuilder.SkiesBatch` |
+| 2, evening | the four lamp scales together: `poleLampScale` 2.3, `laneLampScale` 2.5, `securityLampScale` 2.2, `lanternLampScale` 1.9 | +20 % | +1.44 / +0.61 / **+1.0** | yes |
+| 1, night | the four lamp scales together: 1.0, 1.0, 1.15, 1.05 | +20 % | +1.00 / +0.67 / **+0.85** | yes |
+| 2, night | `SkyNightExposure` 0.55 | -10 % (0.495) | -0.12 / -0.18 / **-0.15** | no |
+
+- **Evening**: `SkyDuskExposure` += 0.14 x d, but stay between 0.68 and 0.84 (that is up to +-0.6 of the mean). What is left: all four lamp scales x (1 + 0.20 x rest).
+  Example: measured 24.6, d = -1.1: sky 0.76 -> 0.68 (-0.6), lamps x 0.90 (2.07 / 2.25 / 1.98 / 1.71).
+- **Night**: all four lamp scales x (1 + 0.23 x d). Example: measured 13.4, d = -0.9: x 0.79. The sky moves the night too little; take it only for the last 0.2.
+- If only one route is off: `poleLampScale` and `laneLampScale` act on walk, `lanternLampScale` on walk2 (walk has 14 poles, lane and security lamps within 20 m and no lantern, walk2 has 13 lanterns and no pole).
+- The road under the strongest lamps is at 65 to 75 of 255 in the evening and 45 to 50 at night now (with +20 %: 80 to 90 and 55 to 60, which looks lit from a stage). So **not more than +10 % on the lamps**; if the
+  evening is darker than that can mend, raise `glowIntensity` (not measured). Do not turn the cones (`PoleSpotAngle` ..., `LampInner`) or `skyIntensity` for the mean: they change the shape of the light.
+- Leave `smallLampScale` and `parkLampScale` alone: they light single places.
 
 A single place, not the mean: the `intensity` of its lamp in `Tools/world/layout/lights_r2.py` (run it alone, it patches the committed layout), then a bake.
 
 ## What the integrator must run (in this order)
 
-1. Merge `fr/p1`. Tested with `git merge-tree` against P2 to P10 at 08:15 today: only `LIGHTING.md` conflicts with `fr/docs` / `fr/int` (both add at the end: keep both, mine is section 18, and drop the placeholder and the "Known: ..."
+1. Merge `fr/p1`. Tested with `git merge-tree` at 11:30 against `fr/int` (with P2, P9), P3 to P8, P10, F1 to F3: clean except `LIGHTING.md` against `fr/int` (both add at the end: keep both, mine is section 18, and drop the placeholder and the "Known: ..."
    line about the café's reflections in section 17).
 2. Layout: if `iwatsuki_layout.json` conflicts, take the other side and run `python3 Tools/world/layout/lights_r2.py` (puts the 18 lamps `lamp_g2_*` back, touches nothing else).
 3. `/home/user/bpyvenv/bin/python Tools/world/blender/light_build.py` (seconds): writes `Light_Fittings.fbx`, `Tools/world/materials/light.json`, the paper picture. After Unity's import commit the new files with their `.meta`:
