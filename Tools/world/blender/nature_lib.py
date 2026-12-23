@@ -61,7 +61,7 @@ MATERIALS = {
     "IW_Tree_String": _m((0.80, 0.80, 0.74), smooth=0.1),
     "IW_Tree_Stick": _m((0.55, 0.48, 0.32), smooth=0.2),
     # ground (soft ground only; asphalt and paving are the streets owner's)
-    "IW_Nature_LeafLitter": _m((1, 1, 1), tex("LeafLitter"), tiling=(0.5, 0.5), smooth=0.05),
+    "IW_Nature_LeafLitter": dict(_m((1, 1, 1), tex("LeafLitter"), tiling=(0.5, 0.5), smooth=0.05), surface="Grass"),       # surface: footsteps (R5A-1)
     "IW_Nature_Soil": _m((1, 1, 1), tex("Soil"), tiling=(0.5, 0.5), smooth=0.05),
     "IW_Nature_DirtGrass": _m((1, 1, 1), tex("DirtGrass"), tiling=(0.25, 0.25), smooth=0.05),
     "IW_Nature_Gravel": _m((0.8, 0.8, 0.78), tex("Gravel"), tiling=(1, 1), smooth=0.12),
@@ -76,7 +76,7 @@ MATERIALS = {
     "IW_Nature_Stone": _m((1, 1, 1), tex("Stone"), smooth=0.15),
     # fill pass U2 (Tools/world/fill/PLAN.md nature): garden plants, crops, curtains, ivy (GARDEN cells), yard ground, pots
     "IW_Nature_GardenAtlas": _leaf("GardenAtlas", sway=0.02),
-    "IW_Nature_Yard": _m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08),
+    "IW_Nature_Yard": dict(_m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08), surface="Grass"),
     "IW_Nature_ConcretePad": _m((1, 1, 1), tex("ConcretePad"), tiling=(0.5, 0.5), smooth=0.12),
     "IW_Nature_SoilDry": _m((1, 1, 1), tex("SoilDry"), tiling=(0.5, 0.5), smooth=0.05),
     "IW_Nature_TreeGrate": _m((1, 1, 1), tex("TreeGrate"), smooth=0.25, metal=0.3),

@@ -24,6 +24,9 @@ Assets/Iwatsuki/Generated/Far/*.asset filter=lfs diff=lfs merge=lfs -text
 *.md text eol=lf
 *.json text eol=lf
 
+# Git LFS: source meshes of the people
+*.npz filter=lfs diff=lfs merge=lfs -text
+
 # Git LFS: textures
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text

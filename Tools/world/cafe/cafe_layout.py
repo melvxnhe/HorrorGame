@@ -189,7 +189,7 @@ def main():
         L["vegetation"].append({"id": "v_cafe_olive_%d" % (i + 1), "kind": "potted", "pos": [r2(wx), r2(wz)], "height": 1.35, "radius": 0.35,
                                 "facing": C.F_STREET, "variant": 2 + i, "label": "I", "note": "potted olive by the café door (CD§4)"})
     L["emitters"] = [e for e in L["emitters"] if not e["id"].startswith("em_cafe_")]
-    for eid, (x, y, z) in (("em_cafe_ac_side", (12.25, 9.0, 2.6)), ("em_cafe_ac_roof", (8.0, 12.5, C.ROOF + 0.6))):
+    for eid, (x, y, z) in (("em_cafe_ac_side", (12.25, 9.0, 2.6)), ("em_cafe_ac_roof", (8.0, 12.5, C.ROOF + 0.6)), ("em_cafe_ac_front", (6.55, -0.24, 4.5))):
         L["emitters"].append({"id": eid, "kind": "ac_unit", "pos": C.world3(x, y, z), "label": "I", "note": "café AC outdoor units (CD§4)"})
     # ---- 4. names
     used = json.dumps(L, ensure_ascii=False)

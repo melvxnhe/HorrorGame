@@ -123,6 +123,8 @@ namespace Iwatsuki.EditorTools
                 case "eave_bulb": s.angle = 142f; s.inner = 0.35f; s.drop = 0.03f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
                 case "wall_arm": s.angle = 146f; s.inner = 0.3f; s.drop = 0.03f; s.size = 0.06f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;       // over a shutter (FR-438)
                 case "wall_box": s.angle = 0f; s.drop = 0f; s.reach = 0.24f; s.size = 0.06f; s.fill = 0f; s.color = lp.color == "warm" ? IwWorldConfig.BulbLamp : IwWorldConfig.CanopyLamp; s.scale = ts.smallLampScale; break;
+                case "ground_spot":                                                                 // a spike lamp in a bed, aimed up into the tree: the lower edge of the cone stays above flowers and paving (FR-509)
+                    s.angle = 104f; s.inner = 0.45f; s.tilt = 90f + 62f; s.drop = 0f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
                 case "canopy": case "canopy_eve":
                     s.angle = 118f; s.inner = 0.25f; s.drop = 0.02f; s.size = 0.08f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = lp.kind == "canopy_eve" && ts.night ? 0f : ts.smallLampScale; break;
                 case "park_post": s.angle = 136f; s.inner = 0.2f; s.drop = 0.03f; s.size = 0.2f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = ts.parkLampScale; break;

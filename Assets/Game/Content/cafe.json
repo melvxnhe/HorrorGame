@@ -5512,7 +5512,8 @@
     0.0
    ],
    "night": {
-    "enabled": false
+    "enabled": false,
+    "intensity": 0.455
    },
    "fixture": "fix_corr_sensor",
    "trigger": {

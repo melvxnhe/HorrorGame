@@ -405,7 +405,7 @@ def lights():
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.
     add("cafe_corr_sensor", 4.15, 12.2, 2.42, K3500, 3.2, 0.7, mode="Realtime", scenes=ALL, kind="Spot", spot=down(110.0),
-        shadows="Hard", night={"enabled": False}, fixture="fix_corr_sensor",
+        shadows="Hard", night={"enabled": False, "intensity": 0.455}, fixture="fix_corr_sensor",
         trigger={"center": U(4.15, 12.23, 0.9), "localCenter": [4.15, 12.23, 0.9], "size": [1.1, 1.8, 3.14], "yaw": C.FACING, "delay": 1.2,
                  "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"})
     for d in L:

@@ -68475,15 +68475,14 @@
     0.34,
     8.816
    ],
-   "kind": "votive",
+   "kind": "ground_spot",
    "facing": 298.0,
    "color": "warm",
    "mixed": true,
    "range": 7.0,
-   "intensity": 2.0,
+   "intensity": 3.0,
    "pole": null,
    "label": "I",
-   "fitting": "ground_spot",
    "aim": 62.0
   },
   {
@@ -77343,20 +77342,6 @@
    "lot": "lot_u2_399"
   },
   {
-   "id": "pr_shed_026",
-   "kit": "Prop_Shed",
-   "pos": [
-    44.78,
-    0.0,
-    48.3
-   ],
-   "facing": 317.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_404"
-  },
-  {
    "id": "pr_waterbarrel_034",
    "kit": "Prop_WaterBarrel",
    "pos": [
@@ -77709,20 +77694,6 @@
    ],
    "facing": 145.0,
    "variant": 3,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_pref2_dollshop"
-  },
-  {
-   "id": "pr_bicycle_058",
-   "kit": "Prop_Bicycle",
-   "pos": [
-    243.53,
-    0.0,
-    -23.83
-   ],
-   "facing": 235.0,
-   "variant": 0,
    "label": "I",
    "u2": true,
    "front_of": "b_pref2_dollshop"
@@ -78913,21 +78884,6 @@
    "label": "I",
    "u2": true,
    "front_of": "b_mlse_03"
-  },
-  {
-   "id": "pr_mailbox_018",
-   "kit": "Prop_Mailbox",
-   "pos": [
-    12.24,
-    0.0,
-    47.93
-   ],
-   "facing": 317.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_mlse_03",
-   "at": "corner"
   },
   {
    "id": "pr_mailbox_019",
@@ -108996,6 +108952,17 @@
     -75.98
    ],
    "label": "I"
+  },
+  {
+   "id": "em_cafe_ac_front",
+   "kind": "ac_unit",
+   "pos": [
+    238.4122,
+    4.68,
+    -26.0242
+   ],
+   "label": "I",
+   "note": "café AC outdoor units (CD§4)"
   }
  ],
  "spawns": [

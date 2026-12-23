@@ -31,7 +31,7 @@
   {"at": "pr_vendingmachine_003", "who": [{"kind": "gecko", "x": -0.35, "y": 0.62, "size": 0.13}]},
   {"at": "pr_vendingmachine_006", "who": [{"kind": "moth_dark", "x": -0.55, "y": 0.80, "turn": 10}, {"kind": "lacewing", "x": 0.4, "y": 0.45, "turn": -50, "size": 0.026}]},
   {"at": "pr_vendingmachine_008", "who": [{"kind": "moth_pale", "x": 0.5, "y": 0.75, "turn": -15, "size": 0.036}]},
-  {"at": "pr_phonebooth_001", "material": "IW_Fill_BoothHeader", "who": [{"kind": "moth_brown", "x": 0.55, "y": 0.2, "turn": 30}]}
+  {"at": "pr_phonebooth_001", "material": "IW_Fill_BoothHeader", "pos": [355.28, 2.035, 32.06], "who": [{"kind": "moth_brown", "x": 0.55, "y": 0.2, "turn": 30}]}
  ],
  "curtains": [
   {"id": "noren_kaneko", "scenes": ["evening", "day"], "note": "Noodle shop: hangs outside while the shop is open. At night its shutters are down and the curtain is taken in.", "picture": "Soba", "pos": [184.856, 2.22, -63.435], "facing": 145, "width": 1.70, "drop": 0.74, "panels": 4, "arm": 0.12}

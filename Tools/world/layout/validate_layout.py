@@ -214,7 +214,7 @@ def validate(L, gaps=None, verbose=True):
     # ---- props, poles, trees, lamps inside buildings ----------------------------------------------------------
     things = [("prop " + p["id"], (p["pos"][0], p["pos"][2])) for p in L["props"]]
     things += [("pole " + p["id"], tuple(p["pos"])) for p in L["poles"]]
-    things += [("lamp " + p["id"], (p["pos"][0], p["pos"][2])) for p in L["lamps"]]
+    things += [("lamp " + p["id"], (p["pos"][0], p["pos"][2])) for p in L["lamps"] if p["kind"] != "wall_box"]      # a wall box hangs on the built wall; the outline here is larger than the house (R5M-1)
     things += [("tree " + p["id"], tuple(p["pos"])) for p in L["vegetation"] if p["kind"] not in ("weeds", "grass_patch")]
     for nm, p in things:
         gx, gz = int(np.floor(p[0] / cell)), int(np.floor(p[1] / cell))

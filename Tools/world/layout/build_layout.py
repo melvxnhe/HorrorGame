@@ -1817,6 +1817,9 @@ PROP_NUDGE = {
 
 PROP_GONE = {
     "pr_keicar_032",         # yard of b_lal_00 at the bend of lane_a: the ground between house and lane is a triangle, the car stood 2.6 m deep in the lane (R4S-6)
+    "pr_bicycle_058",        # beside the café: right through the flower box pr_planter_003 (R5S-2)
+    "pr_mailbox_018",        # a second letter box of the same house, 7 cm beside pr_mailbox_017 (R5S-2)
+    "pr_shed_026",           # stood in pr_shed_b_003 (R5S-2)
 }
 
 
