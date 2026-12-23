@@ -4,8 +4,8 @@ Branch `fr/q2`, DECISIONS FR-440..FR-449. Pictures: `/home/user/fr_work/graphics
 
 | Critic's point | State |
 |---|---|
-| 3 telephone in the phone box | in work |
-| 8 night sky | open |
-| 6 glass hall | open |
+| 3 telephone in the phone box | built (FR-440) |
+| 8 night sky | built (FR-441) |
+| 6 glass hall | in work |
 | 19 the same cat | open |
 | 17 shelves of the store | open |
