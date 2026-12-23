@@ -15,11 +15,61 @@
      "_MirrorFront": 0.05,
      "_MirrorEdge": 0.6,
      "_MirrorPower": 4,
-     "_LampStreak": 1,
+     "_LampStreak": 0.6,
+     "_LampLine": 6.5,
      "_Dirt": 0.75,
-     "_DirtHeight": 0.6
+     "_DirtHeight": 0.8
     },
     "smoothness": 0.82
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Body_White",
+    "IW_Car_Body_Black",
+    "IW_Car_Body_PaleBlue"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.6
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Body_DarkBlue",
+    "IW_Car_Body_PinkBeige",
+    "IW_Car_Body_Red",
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.5
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Body_Grey",
+    "IW_Car_Body_PaleGreen",
+    "IW_Car_Body_Silver"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.85
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Taxi_Body"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.25
+    }
    }
   },
   {

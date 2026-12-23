@@ -164,9 +164,9 @@
    "smoothness": 0.4
   }
  },
- "nearestFirstPerson": 0.37,
+ "nearestFirstPerson": 0.442,
  "note": "Tools/world/bike/bike_build.py: the player's mamachari. Vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
- "shin": 0.49080742634726,
+ "shin": 0.4908074270471953,
  "stand": {
   "name": "Stand_LOD0",
   "pos": [
@@ -189,8 +189,8 @@
    0.47
   ]
  },
- "thigh": 0.4475559107031859,
- "tris": 7569,
+ "thigh": 0.447555878058944,
+ "tris": 10245,
  "wheelRadius": 0.343,
  "wheelbase": 1.08,
  "wheels": [

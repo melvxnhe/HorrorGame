@@ -332,7 +332,7 @@ def forearms():
     obs, elbows = [], {}
     for sg, side in ((1, "L"), (-1, "R")):
         e = Vector((sg * 0.27, 0.03, 1.09))
-        obs.append(PE.add("Forearm%s_LOD0" % side, "fp_share", (0, 0.28, 0.70), keep=PE.arm_keep("fp_share", (0, 0.28, 0.70), sg, EYE, HEAD_BOT, HEAD_TOP - HEAD_BOT), origin=e))
+        obs.append(PE.arm("Forearm%s_LOD0" % side, "fp_share", sg, e))
         elbows[side] = e
     return obs, elbows
 

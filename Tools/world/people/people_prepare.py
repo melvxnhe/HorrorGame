@@ -24,6 +24,7 @@ from PIL import Image, ImageFilter  # noqa: E402
 
 import drape as DR  # noqa: E402
 import mhdata as H  # noqa: E402
+from people import FP_SEAT  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 ART = os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "People")
@@ -594,7 +595,7 @@ def P_bus_phone(r):                               # bent over the phone in his l
     shoulders(r, 12, 6)
     m = legs(r, [(0.15, -0.43, -0.36), (-0.17, -0.50, -0.36)], foot=0, out=12)
     m.append(r.hand("l", PHONE_AT, (-0.30, -0.62, 0.72), (-0.25, 0.75, 0.62), curl=(28, 58, 74), pole=(0.7, 0.35, -1), off=0.016, thumb=30))
-    m.append(r.hand("r", (-0.13, -0.32, 0.165), (0.42, -0.90, -0.12), (0.1, 0, -1), curl=(24, 46, 60), pole=(-0.8, 0.35, -1), off=0.018))
+    m.append(r.hand("r", (-0.13, -0.32, 0.165), (0.42, -0.90, -0.12), (0.1, 0, -1), curl=(24, 46, 60), pole=(-0.2, 0.6, -1), off=0.018))   # the elbow stays inside the bus (FR-462)
     return m
 
 
@@ -642,11 +643,18 @@ def fore_aft_grip(r, s, sg, at, roll, across, curl, thumb, pole=(0.5, 0.5, -0.9)
     return r.hand(s, at, d, n, curl=curl, pole=(sg * pole[0], pole[1], pole[2]), off=off, thumb=thumb)
 
 
-def P_fp_bike(r):
-    """The player's own arms on the bar of the city bike; seat point 10 cm lower than the saddle, so the eye of the ride camera is above the shoulders."""
-    torso(r, 6, 12, 10, 4)
+def fp_torso(r, lean):
+    """First-person arms: the shoulders stand behind and a little below the eye (people.py FP_SEAT), so elbow, sleeve and shoulder leave the picture under the
+    camera like the arms of a real rider, and no part comes nearer to the eye than 0.4 m at either lock of the bar (FR-460)."""
+    torso(r, lean, lean + 6, 10, 4)
     shoulders(r, 6, 8)
-    return [fore_aft_grip(r, s, sg, (sg * 0.2925, -0.375, 0.258), *FP_GRIP) for s, sg in (("l", 1), ("r", -1))]
+
+
+def P_fp_bike(r):
+    """The player's own arms on the bar of the city bike (grips run front to back)."""
+    fp_torso(r, 6)
+    x, y, z = np.array((0.2925, -0.095, 1.028)) - FP_SEAT["fp_bike"]
+    return [fore_aft_grip(r, s, sg, (sg * x, y, z), *FP_GRIP) for s, sg in (("l", 1), ("r", -1))]
 
 
 FP_GRIP = (40, 55, (52, 114, 150), -22)
@@ -654,19 +662,17 @@ FP_GRIP = (40, 55, (52, 114, 150), -22)
 
 def P_fp_share(r):
     """The player's own arms on the rental scooter: bar across, wrists low."""
-    torso(r, 2, 8, 10, 4)
-    shoulders(r, 6, 8)
-    m = []
-    for s, sg in (("l", 1), ("r", -1)):
-        m.append(r.hand(s, (sg * 0.222, -0.491, 0.302), (-sg * 0.10, -1, -0.10), (0, -0.25, -1), curl=(50, 110, 145), pole=(sg * 0.7, 0.4, -0.8), off=0.027, thumb=14))
-    return m
+    fp_torso(r, 2)
+    x, y, z = np.array((0.222, -0.211, 1.002)) - FP_SEAT["fp_share"]
+    return [r.hand(s, (sg * x, y, z), (-sg * 0.10, -1, -0.10), (0, -0.25, -1), curl=(50, 110, 145), pole=(sg * 0.7, 0.4, -0.8), off=0.027, thumb=14)
+            for s, sg in (("l", 1), ("r", -1))]
 
 
 TAXI_WHEEL = ((0, -0.49, 0.39), 0.42)           # taxi_build.py: wheel station 1.58, seat 2.07
 POSES = {  # name: (function, triangles, seat back for the self shadow, pose of the hat)
     "ride": (P_ride, 9000, True), "drive_m": (P_drive_m, 2800, True), "drive_f": (P_drive_f, 2800, True), "drive_o": (P_drive_o, 2800, True), "taxi": (P_taxi, 8000, True),
     "busman": (P_busman, 8000, True), "bus_f": (P_bus_f, 8000, True), "bus_phone": (P_bus_phone, 8000, True), "bus_bag": (P_bus_bag, 8000, True),
-    "fp_bike": (P_fp_bike, 3400, False), "fp_share": (P_fp_share, 3400, False), "cycle": (P_cycle, 4200, False), "scoot": (P_scoot, 3800, False)}
+    "fp_bike": (P_fp_bike, 3000, False), "fp_share": (P_fp_share, 3000, False), "cycle": (P_cycle, 4200, False), "scoot": (P_scoot, 3800, False)}
 SHARE = {"skin": 1.7, "eye": 0.6, "brow": 0.35, "cloth": 1.0, "hair": 0.9, "shoe": 0.35, "hat": 0.8}
 
 

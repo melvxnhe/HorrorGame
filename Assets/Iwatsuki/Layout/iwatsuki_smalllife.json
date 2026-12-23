@@ -52,8 +52,8 @@
   {"lamp": "lamp_sec_lane_mound_R03", "seed": 5, "reach": 7, "share": 0.86, "min_pause": 22, "max_pause": 70}
  ],
  "bats": [
-  {"id": "bats_moat", "scenes": ["evening"], "pos": [-14, 9.5, 24], "range": [16, 3.0, 13], "count": 3},
-  {"id": "bats_lane", "scenes": ["evening"], "pos": [41, 8.5, 80], "range": [13, 2.6, 13], "count": 2}
+  {"id": "bats_moat", "scenes": ["evening"], "pos": [-14, 12.5, 24], "range": [16, 2.6, 13], "count": 3},
+  {"id": "bats_lane", "scenes": ["evening"], "pos": [41, 12.8, 80], "range": [13, 2.2, 13], "count": 2}
  ],
  "crows": []
 }
