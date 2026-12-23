@@ -1089,6 +1089,44 @@ def tex_wall_marks():
             d.polygon(pts, fill=c); d.line([x, y, pts[0][0], pts[0][1]], fill=(int(96 * g), int(120 * g), int(70 * g), 255), width=2)
         return np.asarray(im, float)
     put("ivy", 1536, 344, 512, 512, ivy(441, 512, 512))
+
+    # r2 P3: what hangs on closed shutters: enamel plates and paper behind tape
+    def notice(seed, w, h, base, lines, paper=True, border=None, holes=False):
+        w *= S; h *= S
+        im = flat(w, h, base); d = ImageDraw.Draw(im); r = np.random.default_rng(seed)
+        if border:
+            d.rectangle([w * 0.025, w * 0.025, w * 0.975, h - w * 0.025], outline=border, width=max(3, int(w * 0.014)))
+        for text, x0, y0, x1, y1, col, fp, vert in lines:
+            center_text(d, (w * x0, h * y0, w * x1, h * y1), text, fp, (h * (y1 - y0)) if not vert else w * (x1 - x0), col, vertical=vert)
+        if holes:
+            for x in (0.06, 0.94):
+                d.ellipse([w * x - 7, h * 0.09 - 7, w * x + 7, h * 0.09 + 7], fill=(70, 66, 62))
+        a = np.asarray(im, float); yy, xx = np.mgrid[0:h, 0:w]
+        if paper:                                                  # waves of paper that got damp, sun-bleached, tape on the corners
+            a = a * (0.90 + 0.13 * noise(w, h, 5, seed + 1, 3))[..., None] * (0.97 + 0.03 * np.sin(yy / h * 23 + 4 * noise(w, h, 3, seed + 2, 2)))[..., None]
+            tone = np.array((214, 204, 170.0))
+            for cx, cy, s in ((0, 0, 1), (w, 0, -1), (0, h, -1), (w, h, 1)):
+                m = np.clip(1 - np.abs((xx - cx) + s * (yy - cy)) / (0.085 * w) * 1.0, 0, 1)
+                m = (m > 0.45) * (np.hypot(xx - cx, yy - cy) < 0.13 * w)
+                a = np.where(m[..., None], a * 0.45 + tone * 0.55, a)
+        else:                                                      # rust at the screws and the edge, streaks below
+            e = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)) / w
+            rust = np.clip((noise(w, h, 14, seed + 3) - 0.42 - 6 * e) * 6, 0, 1)[..., None] * 0.85
+            a = a * (1 - rust) + np.array((112, 62, 36.0)) * rust
+            a = a * (0.88 + 0.16 * noise(w, h, 5, seed + 1, 3))[..., None]
+        al = np.full((h, w), 255.0)
+        if paper:
+            e = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)); al = np.clip((e - 5 * noise(w, h, 60, seed + 5, 2)) / 3, 0, 1) * 255
+        return np.dstack([np.clip(a, 0, 255), al])
+    K, R_, N = (34, 32, 34), (186, 34, 30), (24, 44, 104)
+    put("n_holiday", 8, 684, 300, 200, notice(451, 300, 200, (232, 228, 216), [("定休日", 0.08, 0.10, 0.92, 0.48, R_, SB, False), ("毎週 水曜日", 0.10, 0.56, 0.90, 0.88, K, SB, False)], False, R_, True))
+    put("n_parking", 320, 684, 360, 230, notice(452, 360, 230, (236, 204, 60), [("シャッター前", 0.08, 0.08, 0.92, 0.34, K, SB, False), ("駐車禁止", 0.06, 0.36, 0.94, 0.72, R_, SB, False),
+                                                                              ("車が出入りします", 0.10, 0.76, 0.90, 0.92, K, SB, False)], False, K, True))
+    put("n_closed", 692, 684, 330, 232, notice(453, 330, 232, (236, 233, 224), [("本日の営業は", 0.10, 0.10, 0.90, 0.32, N, SE, False), ("終了しました", 0.08, 0.34, 0.92, 0.62, N, SE, False),
+                                                                             ("またのお越しをお待ちしております", 0.08, 0.74, 0.92, 0.88, K, SR, False)]))
+    put("n_obon", 1034, 684, 210, 300, notice(454, 210, 300, (240, 236, 222), [("夏季休業のお知らせ", 0.76, 0.06, 0.92, 0.94, R_, SE, True), ("八月十三日より", 0.53, 0.08, 0.66, 0.80, K, SE, True),
+                                                                            ("八月十六日まで", 0.36, 0.08, 0.49, 0.80, K, SE, True), ("お休みします　店主", 0.12, 0.20, 0.25, 0.94, K, SE, True)]))
+    put("n_flyer", 1256, 684, 250, 84, notice(455, 250, 84, (226, 224, 214), [("チラシ お断り", 0.12, 0.18, 0.88, 0.82, K, SB, False)], False, None, True))
     d = os.path.join(bt.TEX, "Bldg_WallMarks")
     os.makedirs(d, exist_ok=True)
     Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(d, "Bldg_WallMarks_Color.png"), optimize=True)

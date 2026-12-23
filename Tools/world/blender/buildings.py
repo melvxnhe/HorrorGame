@@ -973,10 +973,34 @@ def shutter(mb, F, a0, a1, h, paint=None):
             frect(mb, F, p0, p1, 0.015, h, 0.16, "IW_Bldg_ShutterPaint", rect_uv(q))
             if i:
                 fbox(dm, F, p0 - 0.035, p0 + 0.035, 0.0, h, 0.10, 0.196, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
+    shutter_things(F, dm, a0, a1, h, n if paint is not None else 1, paint is not None)
     fbox(dm, F, a0, a1, 0.015, 0.07, 0.15, 0.19, "IW_Bldg_SteelDark", skip_back=False)        # bottom rail
     frect(mb, F, a0, a1, 0.0, 0.09, 0.145, "IW_Bldg_SteelDark")                               # dark backing in the gap
     fbox(mb, F, a0 - 0.09, a0, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
     fbox(mb, F, a1, a1 + 0.09, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
+
+
+def shutter_things(F, dm, a0, a1, h, n, shop):
+    """P3: what a closed shutter carries: lock with its two bolts, grips on the bottom rail, a letter slot, one or two notices (own random numbers)."""
+    r = entrances.rng("shutter", round(a0, 2), round(a1, 2)); w = (a1 - a0) / n
+    slot = r.randrange(n); used = []
+    for i in range(n):
+        m = a0 + w * (i + 0.5)
+        bevel_slab(dm, F, m - 0.06, m + 0.06, 0.42, 0.50, 0.16, 0.176, "IW_Bldg_SteelGrey", bev=0.004)
+        for s in (-1, 1):
+            fbox(dm, F, m + s * 0.27 - 0.05, m + s * 0.27 + 0.05, 0.075, 0.095, 0.188, 0.215, "IW_Bldg_SteelGrey", skip_back=False)
+        if shop and i == slot and w > 1.2:
+            bevel_slab(dm, F, m + 0.30, m + 0.62, 0.96, 1.05, 0.16, 0.178, "IW_Bldg_AluFrame", bev=0.005)
+            fbox(dm, F, m + 0.33, m + 0.59, 0.985, 1.025, 0.178, 0.181, "IW_Bldg_SteelDark")
+    if CTX.dec is None:
+        return
+    kinds = [("n_closed", 0.42, 0.295), ("n_holiday", 0.36, 0.24), ("n_obon", 0.30, 0.43), ("n_parking", 0.46, 0.294)] if shop else [("n_parking", 0.52, 0.332)]
+    r.shuffle(kinds)
+    for k in range(2 if shop and n > 1 and r.random() < 0.45 else (1 if r.random() < (0.85 if shop else 0.6) else 0)):
+        name, nw, nh = kinds[k]; i = r.choice([j for j in range(n) if j not in used]); used.append(i)
+        x = a0 + w * (i + 0.5) + r.uniform(-0.22, 0.12) * w; z = r.uniform(1.28, 1.45) - nh / 2 + 0.1
+        mark(F, name, x, z, nw, nh, d=0.176)
+        FILL["notices"] = FILL.get("notices", 0) + 1
 
 
 SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi", "obaido", "hibari", "tsukishiro", "arai",
