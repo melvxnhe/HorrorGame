@@ -1065,6 +1065,12 @@ def build_backdrop():
     return tot
 
 
+def build_backdrop_field():
+    """The open field behind the museum's car park: from the station plaza the ground ran out to a bare edge 230 m away between bearings 142 and 172 (C4B-2).
+    Called last, with its own seed, so nothing else of the layout moves."""
+    return fill_area("sm", [F2(50, 87), F2(152, 87), F2(152, 128), F2(50, 128)], 55.0, rng("backdrop_field"))
+
+
 def bbox(poly):
     a = np.asarray(poly)
     return float(a[:, 0].min()), float(a[:, 1].min()), float(a[:, 0].max()), float(a[:, 1].max())
@@ -1924,6 +1930,7 @@ def main():
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
     import lights_r2                    # graphics round 2, P1: the small lamps (shrine, plaza, doll shops, railway)
     lights_r2.run(LAMPS, BUILDINGS, MOUND)
+    nbd += build_backdrop_field()
     allx = [b["center"][0] for b in BUILDINGS] + [p_[0] for p_ in POINTS.values()]
     allz = [b["center"][1] for b in BUILDINGS] + [p_[1] for p_ in POINTS.values()]
     world = [math.floor(min(allx) - 30), math.floor(min(allz) - 30), math.ceil(max(allx) + 30), math.ceil(max(allz) + 30)]

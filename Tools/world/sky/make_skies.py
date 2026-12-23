@@ -32,7 +32,7 @@ W, H = 4096, 2048
 GLOW_AZ = 287.0            # mid-August sunset at 35.95 N (IwWorldConfig.Evening.sunAzimuth)
 LIFT = 0.9                 # below 1 raises the painted dusk as a whole; the roofs need to stand 6 levels or more below the sky behind them
 PHOTO_SUN_AZ = 36.9        # azimuth of the sun in the photograph, same layout
-GAIN = {"dusk": 1.3, "night": 2.0}
+GAIN = {"dusk": 1.3, "night": 2.0, "day": 1.3}
 
 
 # ------------------------------------------------------------------------------------------------ files
@@ -295,12 +295,96 @@ def hold_mean(a, az, el):
     return a
 
 
-OUTPUTS = {"dusk": dusk, "night": night}
+# ------------------------------------------------------------------------------------------------ the edge of the town
+# Where no house of the town stands in the way (south-east of the station plaza the ground plate ends 230 m out behind one parked car) the sky came down to
+# a bare line: the world ended there (C4B-2). So every sky carries what stands round a town on the plain: a row of low roofs and trees 1 to 2.6 degrees
+# high, and behind it, paler, a few blocks of flats and groves. It is painted last: nothing above 3.6 degrees moves, and what glass mirrors is made from
+# the sky without it. finished 8-bit colour = base + k * the sky just above the horizon at this bearing: dark against the glow, grey in the haze elsewhere.
+# time: (base, k of the far row, k of the near row, lit windows, brightness of a window). By day base is None: things have their colour, k is the share of haze.
+SKYLINE = {"dusk": ((9, 8, 11), .46, .20, 26, .42), "night": ((5, 5, 6), .42, .17, 13, .30), "day": (None, .66, .34, 0, 0)}
+SKYLINE_SEED = 591
+ROOFS, WALLS = [(74, 77, 84), (62, 66, 74), (96, 82, 72), (84, 88, 92)], [(150, 144, 132), (166, 162, 154), (132, 124, 112), (120, 122, 122)]        # by day, sun from the side
+LEAF, FLATS, FIELD = (52, 62, 38), (158, 152, 146), (104, 98, 82)
+
+
+def skyline(w=W, seed=SKYLINE_SEED):
+    """(far, near), each (height, height of the eaves, colour above them, colour below) over the bearing, degrees and finished 8-bit by day. The near row has
+    no hole. Houses and crowns are as wide as they are from 150 to 400 m."""
+    rng = np.random.default_rng(seed); pick = np.random.default_rng(seed + 9)
+    az = (np.arange(w) + .5) / w * 360
+
+    def new(h, c):
+        return [np.full(w, h), np.zeros(w), np.tile(np.float64(c), (w, 1)), np.tile(np.float64(c), (w, 1))]
+
+    def lay(row, h, eave, top, low):
+        m = h > row[0]
+        row[0][m] = h[m]; row[1][m] = eave; row[2][m] = top; row[3][m] = low
+
+    def put(row, a, width, h, shape, eave=0., top=LEAF, low=LEAF):
+        t = ((az - a + 180) % 360 - 180) / (width / 2); m = np.abs(t) < 1; q = np.zeros(w)
+        q[m] = (h * shape(t))[m]
+        lay(row, q, eave, top, low)
+    flat = lambda t: np.ones_like(t)                                                                    # noqa: E731
+    far, near = new(.55, LEAF), new(.5, LEAF)
+    a = 0.
+    while a < 360:                                                                                      # houses: a flat roof, a ridge or a hip
+        wd = rng.uniform(1.1, 2.7); h = rng.uniform(1.0, 1.75) * (1.2 if rng.random() < .18 else 1); hip = rng.uniform(.0, .45)
+        roof, wall = ROOFS[pick.integers(4)], WALLS[pick.integers(4)]
+        if rng.random() < .3:
+            put(near, a + wd / 2, wd, h * .92, flat, h * .86, roof, wall)
+        else:
+            put(near, a + wd / 2, wd, h, lambda t: .66 + .34 * np.clip((1 - np.abs(t)) / (1 - hip), 0, 1), h * .62, roof, wall)
+        a += wd * rng.uniform(.8, 1.05) + (rng.uniform(.4, 2.2) if rng.random() < .3 else 0)
+    fuzz = sum(perlin(az * f + 7 * i, az * 0 + 3.3 * i, seed + 3 + i) * q for i, (f, q) in enumerate(((2.4, .22), (6, .16), (13, .10))))      # leaves
+    for row, n, lo, hi in ((near, 30, .9, 2.2), (far, 26, 1.3, 2.8)):                                   # clumps of trees: a few flat round heads side by side
+        for _ in range(n):
+            c, wd, h = rng.uniform(0, 360), rng.uniform(1.4, 5.0), rng.uniform(lo, hi); one = new(0., LEAF)
+            for k in range(2 + int(wd * 1.4)):
+                q = rng.uniform(-.5, .5); put(one, c + q * wd, rng.uniform(1.0, 2.0), h * rng.uniform(.72, 1) * (1 - q * q), lambda t: .62 + .38 * np.sqrt(np.clip(1 - t * t, 0, 1)))
+            lay(row, one[0] * (1 + fuzz * .45), 0., np.array(LEAF) * pick.uniform(.8, 1.25), LEAF)
+    for _ in range(26):                                                                                 # poles of the streets out there
+        put(near, rng.uniform(0, 360), .1, rng.uniform(1.7, 2.25), flat, 0., (110, 108, 104))
+    for _ in range(15):                                                                                 # blocks of flats far out, with the lift hut
+        c, wd, h = rng.uniform(0, 360), rng.uniform(1.2, 3.4), rng.uniform(2.0, 3.2)
+        put(far, c, wd, h, flat, 0., FLATS); put(far, c + rng.uniform(-.3, .3) * wd, .45, h + .28, flat, 0., FLATS)
+    return far, near
+
+
+def with_skyline(img, name):
+    """The sky with the town's edge in front of it; `img` with north in the centre, as dusk(), night() and day() return it."""
+    base, kf, kn, lit, glow = SKYLINE[name]; gain = GAIN[name] * (DAY_EXPOSURE if name == "day" else 1)
+    out = img.copy(); h, w = img.shape[:2]; az, el = grid(w, h); px = 180 / h; k = 1 / 255 / gain
+    air = np.minimum(img[(el > 3.6) & (el < 6)], 1).mean(0)                                              # the haze behind the roofs, per bearing
+    air = np.stack([gauss(air[None, :, c], .4, 25 / 360 * w)[0] for c in range(3)], -1)
+    rows = [([np.roll(v, w // 2, 0) for v in r], q) for r, q in zip(skyline(w), (kf, kn))]
+    tone = lambda c, q: (np.array(c) * k * (1 - q) if base is None else np.array(base) * k) + q * air   # noqa: E731
+    near = rows[1][0][0]
+    for i in np.where(el < 4)[0]:
+        for (top, eave, above, under), q in rows:
+            cov = np.clip((top - el[i]) / px + .5, 0, 1)[:, None]
+            out[i] = out[i] * (1 - cov) + tone(np.where((el[i] > eave)[:, None], above, under), q) * cov
+        if el[i] < 0:                                                                                   # under the horizon the same dark, deeper with depth
+            out[i] = tone(FIELD, kn) * max(.45, 1 + .55 * el[i] / 6)
+    rng = np.random.default_rng(SKYLINE_SEED + 2); n = 0
+    while n < lit:
+        x = int(rng.integers(0, w)); e = rng.uniform(.25, 1.1)
+        if near[x] < e + .3 or near[(x + 3) % w] < e + .3:
+            continue
+        c = np.array([(255, 190, 116), (255, 206, 150), (214, 228, 236)][int(rng.choice(3, p=[.5, .3, .2]))]) * glow * rng.uniform(.5, 1) * k
+        y = int((90 - e) / 180 * h)
+        for dx in range(int(rng.integers(2, 4))):
+            out[y:y + 2, (x + dx) % w] = c
+        n += 1
+    return out
+
+
 
 
 # ------------------------------------------------------------------------------------------------ what glass and paint mirror
 RW, RH = 512, 256
-DAY_EXPOSURE, DAY_ROTATION = 0.55, 149        # IwWorldConfig.SkyDayExposure, SkyDayRotation
+DAY_EXPOSURE = 0.8                            # IwWorldConfig.SkyDayExposure (FR-592)
+DAY_SUN_AZ = 245.0                            # IwWorldConfig.Day.sunAzimuth
+DAY_PHOTO = os.path.join(HERE, "src", "kloofendal_48d_partly_cloudy_puresky_2k.hdr")
 
 
 def shrink(a):
@@ -341,11 +425,24 @@ def mirror(sky, name):
     return img
 
 
+def sun_bearing(a):
+    """Bearing and height of the brightest spot of a lat-long picture (north in the centre)."""
+    az, el = grid(a.shape[1], a.shape[0]); l = a.sum(-1); y, x = np.where(l > .5 * l.max())
+    v = np.radians(az[x]); return float(np.degrees(np.arctan2(np.sin(v).mean(), np.cos(v).mean())) % 360), float(el[y].mean())
+
+
 def day():
-    a = read_hdr(os.path.join(OUT, "kloofendal_48d_partly_cloudy_puresky_2k.hdr"))
-    a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)       # the importer's curve, then the exposure
-    a = np.roll(a, round((360 - DAY_ROTATION) / 360 * a.shape[1]), 1)                                       # as the sky material turns it
-    return np.minimum(a * DAY_EXPOSURE, 1.6)
+    """The photograph (Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0) turned until its sun stands where the sun light of the scene comes from:
+    like the painted skies, a bearing in the picture is the bearing in the town (C4G-1: a turn in the sky material had stood 62 degrees off)."""
+    a = np.minimum(read_hdr(DAY_PHOTO), 6e4)
+    a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)       # the importer's curve
+    a = np.roll(a, round((DAY_SUN_AZ - sun_bearing(a)[0]) / 360 * a.shape[1]), 1)
+    for ax in (0, 1):                                                                                     # twice the size, so that the roofs in front of it are as sharp as at dusk
+        b = (a + np.roll(a, -1, ax)) / 2
+        if ax == 0:
+            b[-1] = a[-1]
+        a = np.stack([a, b], ax + 1).reshape([n * (2 if i == ax else 1) for i, n in enumerate(a.shape)])
+    return a
 
 
 # ------------------------------------------------------------------------------------------------ preview
@@ -366,10 +463,15 @@ def check():
     sets = {n: tuple(float(re.search(k + r" = ([\d.]+)f", c[c.index("IwTimeSet " + n):]).group(1)) for k in ("sunAzimuth", "sunElevation")) for n in ("Evening", "Night")}
     val = lambda n: float(re.search(n + r" = ([\d.]+)f", c).group(1))
     rows = [("dusk glow", GLOW_AZ, sets["Evening"][0]), ("moon azimuth", MOON_AZ, sets["Night"][0]), ("moon elevation", MOON_EL, sets["Night"][1]),
-            ("day exposure", DAY_EXPOSURE, val("SkyDayExposure")), ("day rotation", DAY_ROTATION, val("SkyDayRotation"))]
+            ("day exposure", DAY_EXPOSURE, val("SkyDayExposure")), ("day sun", DAY_SUN_AZ, float(re.search(r"sunAzimuth = ([\d.]+)f", c[c.index("IwTimeSet Day"):]).group(1)))]
+    if os.path.getsize(DAY_PHOTO) > 1000:                                                                  # not a Git LFS pointer
+        rows.append(("sun in the day picture (within half a degree)", round(sun_bearing(day())[0] * 2) / 2, DAY_SUN_AZ))
     for n, a, b in rows:
         print("%s %s: painted %g, game %g" % ("PASS" if a == b else "FAIL", n, a, b))
     return 0 if all(a == b for _, a, b in rows) else 1
+
+
+OUTPUTS = {"dusk": dusk, "night": night, "day": day}
 
 
 def main():
@@ -385,18 +487,17 @@ def main():
     for name in ("dusk", "night", "day"):
         if o.only and name not in o.only.split(","):
             continue
-        img = day() if name == "day" else OUTPUTS[name]()
-        gain = GAIN.get(name, 1.3)
-        if name != "day":
-            path = os.path.join(o.out, "iw_%s_sky.exr" % name)
-            write_exr(path, img)
-            print("wrote", path, "mean of the upper half, finished picture: %s" % np.round(img[:H // 2].mean((0, 1)) * 255 * gain, 1))
-        m = mirror(shrink(img), name)
+        img = OUTPUTS[name](); expo = DAY_EXPOSURE if name == "day" else 1; gain = GAIN[name] * expo
+        whole = with_skyline(img, name)
+        path = os.path.join(o.out, "iw_%s_sky.exr" % name)
+        write_exr(path, whole)
+        print("wrote", path, "mean of the upper half, finished picture: %s" % np.round(np.minimum(whole[:len(whole) // 2] * 255 * gain, 255).mean((0, 1)), 1))
+        m = mirror(shrink(np.minimum(img * expo, 1.6)), name) if name == "day" else mirror(shrink(img), name)
         write_exr(os.path.join(o.out, "iw_%s_refl.exr" % name), m)
         if o.preview:
             os.makedirs(o.preview, exist_ok=True)
-            Image.fromarray(np.clip(np.hstack([view(img, y, -12) for y in (17, 107, 197, 287)]) * 255 * gain, 0, 255).astype(np.uint8)).save(os.path.join(o.preview, name + ".png"))
-            Image.fromarray(np.clip(np.repeat(np.repeat(m, 3, 0), 3, 1) * 255 * gain, 0, 255).astype(np.uint8)).save(os.path.join(o.preview, name + "_refl.png"))
+            Image.fromarray(np.clip(np.hstack([view(whole, y, -12) for y in (17, 107, 197, 287)]) * 255 * gain, 0, 255).astype(np.uint8)).save(os.path.join(o.preview, name + ".png"))
+            Image.fromarray(np.clip(np.repeat(np.repeat(m, 3, 0), 3, 1) * 255 * GAIN[name], 0, 255).astype(np.uint8)).save(os.path.join(o.preview, name + "_refl.png"))
 
 
 if __name__ == "__main__":

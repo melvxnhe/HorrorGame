@@ -578,15 +578,16 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 
 | | Evening | Night | Day |
 |---|---|---|---|
-| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.69 (FR-508) | 0.55 | 0.55, turned by 149 degrees |
+| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.69 (FR-508) | 0.55 | 0.8 (FR-592); the photograph is turned to the sun light in the picture file (FR-591) |
 | `Sun` / `Moon`: colour | (0.49, 0.18, 0.16) | (0.14, 0.25, 0.34) | (1.0, 0.95, 0.86) |
 | ... azimuth of the object (the sky turns with it) | 287 | 120 | 245 |
-| ... mode, strength, elevation, width | Baked, 0.48, 13 degrees high, 32 wide | Baked, 0.20, 25 high, 7 wide | Realtime, 0.85, 42 high |
+| ... mode, strength, elevation, width | Baked, 0.48, 13 degrees high, 32 wide | Baked, 0.20, 25 high, 7 wide | Mixed for its bounced light only (`sunBounce` 1, scene mode Baked Indirect, FR-593), 0.85, 42 high; light and shadows at run time |
 | `SkyGlow` (second Baked directional light, FR-290) | (0.40, 0.30, 0.42) x 0.3 from 300 / 38, 80 wide: the afterglow | (0.36, 0.33, 0.36) x 0.12 from 200 / 24, 75 wide: the town's light over the roofs | none |
 | Indirect light x | 0.55 | 0.1 | 1.0 |
 | Global reflection intensity | 0 | 0 | 0.5 |
 | Sky mirrored in glass, paint, metal (`ReflDusk` / `ReflNight` / `ReflDay`), full from a baked luma of | 2.4, 0.06 | 2.0, 0.03 | 0.5, 0.25 |
 
+- All three skies carry the edge of the town along the horizon (low roofs, trees, far flats, 1 to 3.5 degrees; `with_skyline` in `make_skies.py`, FR-595): it shows only where no house stands in the way. `EnsureSkies` and `IwWorldValidate` draw the sky and check that its sun or moon stands where the light comes from.
 - In the evening and at night the town has no Realtime sun: every shadow of the sky light is in the lightmap. A change of sun, moon or glow needs a bake. Only the sky exposure and the mirror strength do not.
 - The rail scenes have the same wide Baked sun or moon and the same `SkyGlow` (`RailScenes.AddSky`, FR-482), turned by 43 degrees into their own axes, as `IwSky` turns the sky there. Inside the running train both are at half at night (FR-224). By day a rail scene would get the Realtime sun.
 - Wet-looking ground mirrors the sky at a grazing angle (`IW/Town`, `_SkySheen`; asphalt and road paint take a quarter, other ground an eighth) and shows the highlight of baked lamps. The highlight comes from the directional lightmap, so it needs `Directional` mode (FR-300). Both follow `ReflDusk` and the lamps by themselves.
@@ -619,7 +620,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 
 - Density by chunk and by distance to the walk routes: `TexelTable` in `IwWorldBuilder.LightmapScale.cs`, for example roads 3.5 / 2.5 / 1.5 texels per metre (up to 12 m / 30 m / beyond), walls 3 / 2 / 0.75, houses 2.5 / 1.25 / 0.6, the shrine 10. The log line `FTF-BUILD lightmap density` gives the texels per chunk. A new chunk without a row gets 1.5.
 - Flat chunks bring their own lightmap UVs (`Tools/world/blender/ground_uv2.py`): a new one goes into `FILES` there and into `IwImportRules.PlanLightmapUv`. Buildings, walls, poles, railway and mound get them in the FBX import (`IwLightmapUv.cs`; a new kind goes into `GapFor`). A mesh without lightmap UVs is given to the probes before every bake (`EmptyLightmapUvs`).
-- Baked AO on, 1.5 m. Pages of 1024, Shadowmask, Directional.
+- Baked AO on, 1.5 m. Pages of 1024, Shadowmask (day: Baked Indirect, FR-593: no shadowmask pages), Directional.
 - Lit by probes instead: wires, `Nature_MoundTrees`, `Nature_Weeds`, `Nature_WeedsVerge`, kit plants, `Light_Fittings`, `Nature_Shrine_detail` (own probe volume). Plant chunks have one LightProbeProxyVolume per cell, a point every 1.9 m (`IwWorldBuilder.Plants.cs`, FR-236). They cast baked shadow. A probe inside a crown is dark on purpose; one inside a trunk, a wall or the mound blackens the plants round it.
 - About 13,000 light probes plus the group `ShrineProbes` (`IwWorldBuilder.Probes.cs`): rings round lamps, props and trunks, rows along windows and lanes, heights 0.1 / 0.5 / 2.5 / 6 m. Bake check: at most 1 % black probes beside the roads.
 - Contact shadows and the coloured light of signals and crossing lamps lie on the ground as meshes (`IwWorldBuilder.LightPools.cs`, `IwLightBreath`; they end at 95 m, edges and strips at 110 m, FR-234). Lamp pools are in the lightmap only.

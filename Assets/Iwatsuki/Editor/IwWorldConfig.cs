@@ -20,10 +20,13 @@ namespace Iwatsuki.EditorTools
         public float sunAzimuth;          // compass bearing the light COMES FROM (0 = N, 90 = E)
         public float sunElevation;        // degrees above the horizon
         // Dusk and night (graphics loop r2, P1; FR-290): the sun is below the horizon and the moon stands behind haze, so both are Baked and wide: no
-        // knife-sharp red patches, no pole shadows like skid marks, and no shadow map to draw. By day (skyAngle 0) the sun stays Realtime.
+        // knife-sharp red patches, no pole shadows like skid marks, and no shadow map to draw. By day (skyAngle 0) the sun is drawn at run time, with hard shadows.
         // A second Baked light is the bright side of the sky itself (the afterglow, the city behind the houses): it gives the walls between the lamps a
         // light and a dark side where the flat ambient gave one grey. Both reach cars and people through the light probes.
         public float skyAngle;            // width of the sun's or moon's light in degrees; 0 = Realtime with hard shadows
+        // FR-593: how much light the sunlit ground throws back into the shade (1 = as in nature, 0 = none, the sun is Realtime). Above 0 the sun is Mixed and the
+        // scene bakes with "Baked Indirect": sun and shadows stay as they are, the bake gets the light that has bounced, no shadowmask is written.
+        public float sunBounce;
         public float skyElevation;        // its height in the bake (a wide light at 6 degrees would lie half under the ground)
         public float skyIntensity;
         public Color glowColor; public float glowIntensity, glowAzimuth, glowElevation, glowAngle;      // glowIntensity 0 = none
@@ -89,12 +92,12 @@ namespace Iwatsuki.EditorTools
         public const string SkyDir = Root + "/Art/Skies";
         public const string SkyHdrDusk = SkyDir + "/iw_dusk_sky.exr", SkyHdrNight = SkyDir + "/iw_night_sky.exr";
         public const string SkyDuskMat = GeneratedDir + "/Sky_Dusk.mat", SkyNightMat = GeneratedDir + "/Sky_Night.mat";
-        // Day sky (W33, 2026-12-09): Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0 (CREDITS.md), owned by the world.
-        public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
+        // Day sky (W33): Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0 (CREDITS.md; Tools/world/sky/src), turned by the same script until its sun
+        // stands at the bearing of the day sun, with the edge of the town along the horizon as in the other two (FR-591, FR-595).
+        public const string SkyHdrDay = SkyDir + "/iw_day_sky.exr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public static float SkyDuskExposure = 0.69f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
-        public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
+        public static float SkyDuskExposure = 0.69f, SkyNightExposure = 0.55f, SkyDayExposure = 0.8f;   // FR-231, FR-592 (day: make_skies.py DAY_EXPOSURE is the same number)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
         // By day the baked reflection probes do the work, the cube only adds the flat angles.
@@ -213,7 +216,7 @@ namespace Iwatsuki.EditorTools
             name = "Day", sceneName = "Iwatsuki_Day", night = false, day = true,
             lampsOn = false,
             sunColor = new Color(1.00f, 0.95f, 0.86f), sunIntensity = 0.85f,
-            sunAzimuth = 245f, sunElevation = 42f,
+            sunAzimuth = 245f, sunElevation = 42f, sunBounce = 1f,
             skyMaterial = SkyDayMat,
             ambient = new Color(0.36f, 0.39f, 0.43f),
             reflectionIntensity = 0.5f, indirectIntensity = 1.0f,
@@ -222,7 +225,11 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Day scene (W33): materials whose emission is switched off by day (lamp heads, lit windows, window glow in the facade atlases),
         /// matched on the material's clean name prefix. Shop fronts, signs, vending machines and signals keep glowing (they do by day too).</summary>
-        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade" };
+        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot" };
+        /// <summary>Lit house windows whose colour picture has the lamp light painted in (orange curtains, lamp discs, a blue television): by day they become the
+        /// unlit window, which lies on the same UVs (FR-594). The doors and rims have no light in their colours.</summary>
+        public static readonly string[] DayDarkWindows = { "IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight" };
+        public const string DayDarkWindow = "IW_Window_Dark";
         public const string DayMaterialsDir = GeneratedDir + "/Day";
 
         // ---------------------------------------------------------------- traffic (fix 2026-12-09)

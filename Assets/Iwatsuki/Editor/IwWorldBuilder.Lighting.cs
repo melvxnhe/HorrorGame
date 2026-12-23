@@ -1,5 +1,5 @@
 // IwWorldBuilder.Lighting.cs  -  sun / moon, street lamps, probes, LightingSettings and the CLI bake of the world scenes (report §7, §10.3; W§8).
-//   Sun: one Directional light, Realtime, soft shadows, intensity 0.48, dusk (0.49, 0.18, 0.16) low in the WNW along Route 122 / night
+//   Sun: one Directional light (by day Mixed: light and shadows at run time, its bounced light baked, FR-593), soft shadows, intensity 0.48, dusk (0.49, 0.18, 0.16) low in the WNW along Route 122 / night
 //     (0.14, 0.25, 0.34) (§10.3 step 7, W§8).
 //   Lamps (layout.lamps): every lamp is a core cone pointing down (the pool on the ground; tilted towards the lamp's facing) plus a weak Baked
 //     point (Fill) for the pole and the wall beside it (graphics loop r1, DECISIONS FR-170); colour cool = slightly cool white (ordinary pole lamps), warm = the look's lamp colour (lanterns) (W§8 recommendation);
@@ -45,19 +45,28 @@ namespace Iwatsuki.EditorTools
         static void BuildSky(IwTimeSet ts, Transform root)
         {
             foreach (var n in new[] { "Sun", IwDrawDistance.MoonName, SkyGlowName }) { var t = root.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
-            var sun = SkyLight(root, ts.night ? IwDrawDistance.MoonName : "Sun", ts.sunColor, ts.skyAngle > 0f ? ts.skyIntensity : ts.sunIntensity, ts.sunAzimuth, ts.skyAngle > 0f ? ts.skyElevation : ts.sunElevation, ts.skyAngle);
+            var sun = SkyLight(root, ts.night ? IwDrawDistance.MoonName : "Sun", ts.sunColor, ts.skyAngle > 0f ? ts.skyIntensity : ts.sunIntensity, ts.sunAzimuth, ts.skyAngle > 0f ? ts.skyElevation : ts.sunElevation, ts.skyAngle, ts.sunBounce);
             RenderSettings.sun = sun;
             if (ts.glowIntensity > 0f) SkyLight(root, SkyGlowName, ts.glowColor, ts.glowIntensity, ts.glowAzimuth, ts.glowElevation, ts.glowAngle);
         }
 
         const string SkyGlowName = "SkyGlow";
 
-        static Light SkyLight(Transform root, string name, Color color, float intensity, float azimuth, float elevation, float angle)
+        /// <summary>Baked at dusk and at night (wide, FR-290); by day Mixed for its bounced light alone (FR-593), without that Realtime.</summary>
+        static LightmapBakeType SunMode(float angle, float bounce) { return angle > 0f ? LightmapBakeType.Baked : bounce > 0f ? LightmapBakeType.Mixed : LightmapBakeType.Realtime; }
+        public static LightmapBakeType SunMode(IwTimeSet ts) { return SunMode(ts.skyAngle, ts.sunBounce); }
+
+        /// <summary>"Baked Indirect" where the sun is Mixed for its bounced light (day): all Mixed lights of that scene, also the switch lamps of the café, keep their
+        /// direct light and shadows at run time, and no page gets a shadowmask. Elsewhere Shadowmask (§10.3 step 8).</summary>
+        public static MixedLightingMode MixedMode(IwTimeSet ts) { return SunMode(ts) == LightmapBakeType.Mixed ? MixedLightingMode.IndirectOnly : MixedLightingMode.Shadowmask; }
+
+        static Light SkyLight(Transform root, string name, Color color, float intensity, float azimuth, float elevation, float angle, float bounce = 0f)
         {
             var go = new GameObject(name); go.transform.SetParent(root, false); go.transform.SetSiblingIndex(name == SkyGlowName ? 1 : 0);
             var l = go.AddComponent<Light>();
             l.type = LightType.Directional; l.color = color; l.intensity = intensity; l.shadows = LightShadows.Soft;
-            l.lightmapBakeType = angle > 0f ? LightmapBakeType.Baked : LightmapBakeType.Realtime; if (angle > 0f) l.shadowAngle = angle;       // Realtime: §10.3 step 7
+            l.lightmapBakeType = SunMode(angle, bounce); if (angle > 0f) l.shadowAngle = angle;       // Realtime: §10.3 step 7
+            if (l.lightmapBakeType == LightmapBakeType.Mixed) l.bounceIntensity = bounce;
             var f = new IwTimeSet { sunAzimuth = azimuth, sunElevation = elevation }.SunForward;
             go.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
             Debug.Log("FTF-BUILD " + name + ": " + l.lightmapBakeType + ", colour " + color + " intensity " + F(intensity) + " from azimuth " + F(azimuth) + " elevation " + F(elevation) + ", " + F(angle) + " degrees wide, forward " + V(f));
@@ -222,7 +231,7 @@ namespace Iwatsuki.EditorTools
             if (isNew) ls = new LightingSettings();
             ls.name = ts.sceneName;
             ls.bakedGI = true; ls.realtimeGI = false;                                   // Unity 6: no Auto Generate (autoGenerate is obsolete); bakes are on demand
-            ls.mixedBakeMode = MixedLightingMode.Shadowmask;
+            ls.mixedBakeMode = MixedMode(ts);
             ls.directionalityMode = LightmapsMode.CombinedDirectional;
             ls.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;                  // no GPU in the build container
             ls.lightmapMaxSize = IwWorldConfig.LightmapMaxSize;
@@ -325,7 +334,13 @@ namespace Iwatsuki.EditorTools
                   maps.Length + " pages, " + dirs + " directional");
             Check(res, ts.name + " directional mode", LightmapSettings.lightmapsMode == LightmapsMode.CombinedDirectional && dirs == maps.Length, LightmapSettings.lightmapsMode.ToString());
             var activeMixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(l => l.lightmapBakeType == LightmapBakeType.Mixed && l.type != LightType.Directional).ToArray();
-            if (activeMixed.Length > 0)
+            if (MixedMode(ts) == MixedLightingMode.IndirectOnly)
+            {
+                var all = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(l => l.lightmapBakeType == LightmapBakeType.Mixed).ToArray();
+                Check(res, ts.name + " Mixed lights baked for their bounced light only, no shadowmask (FR-593)", shadowmasks == 0 && RenderSettings.sun != null && all.Contains(RenderSettings.sun) && all.All(l => l.bakingOutput.isBaked && l.bakingOutput.lightmapBakeType == LightmapBakeType.Mixed && l.bakingOutput.mixedLightingMode == MixedLightingMode.IndirectOnly),
+                      shadowmasks + " shadowmask pages; " + string.Join(", ", all.Select(l => l.name + "=" + l.bakingOutput.lightmapBakeType + "/" + l.bakingOutput.mixedLightingMode).ToArray()));
+            }
+            else if (activeMixed.Length > 0)
             {
                 Check(res, ts.name + " shadowmask written (" + activeMixed.Length + " active Mixed lamps)", shadowmasks > 0, shadowmasks + " shadowmask pages");
                 var outs = activeMixed.OrderBy(l => l.name).Select(l => l.name + "=" + l.bakingOutput.lightmapBakeType + "/ch" + l.bakingOutput.occlusionMaskChannel).ToArray();
