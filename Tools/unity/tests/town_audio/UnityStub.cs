@@ -118,6 +118,7 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.All)] public class RangeAttribute : Attribute { public RangeAttribute(float a, float b) { } }
     [AttributeUsage(AttributeTargets.All)] public class TextAreaAttribute : Attribute { }
     [AttributeUsage(AttributeTargets.Class)] public class DisallowMultipleComponentAttribute : Attribute { }
+    [AttributeUsage(AttributeTargets.Class)] public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
 }
 
 namespace UnityEngine.Audio { public class AudioMixerGroup : UnityEngine.Object { } }

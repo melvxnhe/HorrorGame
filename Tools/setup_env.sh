@@ -57,6 +57,7 @@ for w in "${WHAT[@]}"; do
   esac
 done
 # system programs: named only, installing them needs apt
-for p in "git-lfs:git-lfs" "xvfb-run:xvfb" "ffmpeg:ffmpeg"; do command -v "${p%%:*}" >/dev/null || echo "NOTE ${p%%:*} not found: apt install ${p##*:}"; done
+for p in "git-lfs:git-lfs" "xvfb-run:xvfb" "ffmpeg:ffmpeg" "gcc:gcc"; do command -v "${p%%:*}" >/dev/null || echo "NOTE ${p%%:*} not found: apt install ${p##*:}"; done
+python3 -c 'import numpy, PIL' 2>/dev/null || echo "NOTE the system python3 has no numpy or no pillow: pip install numpy pillow (Tools/rebuild_all.sh, Tools/test_all.sh)"
 [ -n "$(fc-list :lang=ja 2>/dev/null | head -1)" ] || echo "NOTE no Japanese system font: apt install fonts-noto-cjk (sign textures)"
 exit $rc

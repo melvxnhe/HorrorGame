@@ -147,12 +147,20 @@ while todo:                                                                  # w
 missing = sorted(f for f in files if "__main__" in text[f] and f not in run and not any(s in f for s in skip) and not os.path.basename(f).startswith(("test_", "check_")))
 for f in missing: print("  no step starts " + f + ": give it a place in steps() or a reason in NOT_RUN")
 gone = sorted(set(p for p in re.findall(r"Tools/[\w/]+\.(?:py|sh)", steps) if not os.path.exists(p)))
-for p in gone: print("  (not in this tree yet: " + p + ")")
+for p in gone: print("  a step starts " + p + ", which is not there")
 methods = "".join(open(os.path.join(d, f), encoding="utf-8").read() for d, _, fs in os.walk("Assets") for f in fs if f.endswith(".cs") and "Editor" in d)
 lost = [m for m in re.findall(r"\|(?:unity|bake)\|[\w.]+\.(\w+)", steps) if not re.search(r"static void %s\(" % m, methods)]
 for m in lost: print("  no batch method " + m)
-print("rebuild_all --check: %d generators and tools, %d with a place, %d FAIL" % (len(files), len(run), len(missing) + len(lost)))
-sys.exit(1 if missing or lost else 0)' "$NOT_RUN"; }
+# a check that no script starts breaks unseen (FR-544): every check_*.py, test_*.py and *Tests.RunBatch is started by the rebuild, test_all.sh or verify_all.sh
+started = steps + "".join(open("Tools/" + f, encoding="utf-8").read() for f in ("test_all.sh", "verify_all.sh", "audio_check_set.sh"))
+idle = [f for f in (os.path.join(d, f).replace(os.sep, "/") for d, _, fs in os.walk("Tools") for f in fs) if re.search(r"/(check|test)(_\w+)?\.py$", f) and f not in started]
+for d, _, fs in os.walk("Assets"):
+    for f in fs:
+        if f.endswith("Tests.cs") and "static void RunBatch(" in open(os.path.join(d, f), encoding="utf-8").read() and "." + f[:-3] + ".RunBatch" not in started: idle.append(os.path.join(d, f))
+for f in idle: print("  nothing starts the check " + f + ": give it a line in test_all.sh or verify_all.sh")
+bad = len(missing) + len(gone) + len(lost) + len(idle)
+print("rebuild_all --check: %d generators and tools, %d with a place, %d FAIL" % (len(files), len(run), bad))
+sys.exit(1 if bad else 0)' "$NOT_RUN"; }
 
 self_test() {   # a made-up list of steps in a temporary folder: stop at an error, go on, kill, go on, finish, start anew
   local d me fails=0; d="$(mktemp -d)"; me="$ROOT/Tools/rebuild_all.sh"
@@ -170,10 +178,10 @@ self_test() {   # a made-up list of steps in a temporary folder: stop at an erro
 # ------------------------------------------------------------------ requirements, checked at every start
 requirements() {
   bash Tools/setup_env.sh --check || return 1
+  command -v gcc >/dev/null && python3 -c 'import numpy, PIL' 2>/dev/null || { echo "  the steps need gcc (check_ways_back.py) and a python3 with numpy and pillow (lanes, picture checks)"; return 1; }
   if pgrep -fi -- "-projectPath $ROOT( |$)" >/dev/null; then echo "  Unity is running on this project: close it first"; return 1; fi
   rm -f Temp/UnityLockfile
-  local p; p="$(find Assets -type f \( -name '*.fbx' -o -name '*.png' -o -name '*.wav' -o -name '*.asset' -o -name '*.exr' -o -name '*.unity' \) -size -200c \
-    -exec grep -lam1 '^version https://git-lfs' {} + 2>/dev/null | head -3)"
+  local p; p="$(find Assets Tools -type f ! -name '*.meta' -size -200c -exec grep -lam1 '^version https://git-lfs' {} + 2>/dev/null | head -3)"
   if [ -n "$p" ]; then echo "  LFS pointers instead of files (git lfs pull):"; echo "$p"; return 1; fi
 }
 
@@ -267,8 +275,6 @@ for s in "${TODO[@]}"; do
   [ "$stage" = "$last" ] || { echo "=== $stage: $(about "$stage")"; last="$stage"; }
   # the stamp of a world is confirmed by hand only where patches brought finished scenes up to date; new scenes carry the right one, and the scene checks prove it
   if [ "$name" = confirm_world ] && ! has patch; then continue; fi
-  file="$(grep -oE '(Tools/[A-Za-z0-9_/]+\.py)' <<<"$cmd" | head -1)"
-  if [ -n "$file" ] && [ ! -e "$file" ]; then echo "--- $name: left out, $file is not in this tree"; continue; fi
   if [ $DRY = 1 ]; then echo "  $name ($how): $cmd" | sed "s#\$BPY#$BPY#g; s#\$RAIL_QUICK#$RAIL_QUICK#; s#\$TOWN_QUICK#$TOWN_QUICK#; s#\$CONFIRM#$CONFIRM#"; continue; fi
   [ -e "$DIR/$name.ok" ] && { echo "--- $name: done before"; continue; }
   t0=$(date +%s); echo "$(date -u +%H:%M:%S) start $name" >> "$DIR/log"
