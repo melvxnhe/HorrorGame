@@ -3428,10 +3428,10 @@
    "steps": 1500,
    "cheeks": 2640,
    "wall": 350,
-   "solid": 6485,
+   "solid": 6503,
    "detail": 1974,
    "tree": "v_broadleaf_008",
-   "tris": 8459,
+   "tris": 8477,
    "lamp": [
     15.451,
     6.668,
@@ -3492,5 +3492,5 @@
    }
   }
  },
- "chunk_tris_total": 334085
+ "chunk_tris_total": 334103
 }

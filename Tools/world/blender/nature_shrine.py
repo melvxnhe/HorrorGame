@@ -844,6 +844,9 @@ def build(M, trunks, frame):
     for i in range(2):                                                                        # stepping stones torii -> box
         p = tp + d * (0.4 + 0.46 * i)
         S.at(frame((p.x, p.y, M.height(tuple(p)) + 0.02), M.facing + (-3, 4)[i])).box((0, 0, 0.0), (0.9, 0.42, 0.1), "stone", top_u=0.3 + 1.5 * i, bevel=0.015)
+    # a squared stone let into the bank: the wooden lantern of package P1 stands on it (lights_r2.py, lamp_g2_shrine_top; the bank falls 0.3 m under its foot)
+    p = S0 + d * 4.75 - perp * 1.40
+    Trim(sm, ident, random.Random("nature:shrine:lampbase")).at(frame((p.x, p.y, 4.35), M.facing)).box((0, 0, 0), (0.44, 0.44, 0.37), "stone", bevel=0.02)
     memorial(S, frame((M.memorial.x, M.memorial.y, M.h_memorial), M.facing))
     # three old wayside stones that somebody once carried up here, on the right behind the torii post, looking at the steps
     f2 = M.facing
