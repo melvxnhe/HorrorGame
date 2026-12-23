@@ -42,7 +42,7 @@ namespace Iwatsuki.EditorTools
             return ok;
         }
 
-        /// <summary>Builds the small life into the open world scene (patch batch, IwSmallLifeShots). Nothing is saved here.</summary>
+        /// <summary>Builds the small life into the open world scene (PatchSmallLifeBatch). Nothing is saved here.</summary>
         internal static bool SmallLifeInOpenScene(IwTimeSet ts)
         {
             var res = new Result(); registry = IwMaterialBuilder.LoadRegistry(); matCache = new Dictionary<string, Material>();
@@ -307,7 +307,7 @@ namespace Iwatsuki.EditorTools
                         {
                             var c0 = d.pos[part[0]]; string key = sheet ? Mathf.FloorToInt(c0.x / cell).ToString("+00;-00") + "_" + Mathf.FloorToInt(c0.z / cell).ToString("+00;-00") : r.name.EndsWith("_detail", StringComparison.Ordinal) ? r.name.Substring(0, r.name.Length - 7) : r.name;     // laundry: a renderer per house, it takes its light from one point
                             LifeMesh lm; if (!cells.TryGetValue(key, out lm)) cells[key] = lm = new LifeMesh();
-                            if (sheet) { if (kept.Any(q => (q - PartCentre(d.pos, part)).sqrMagnitude < 0.0025f)) continue; if (!SheetPiece(lm, d, part, ix, Seeded(r.name + pieces))) continue; kept.Add(PartCentre(d.pos, part)); }   // front and back were two faces 1 cm apart; the moving sheet shows both sides
+                            if (sheet) { if (kept.Any(q => (q - PartCentre(d.pos, part)).sqrMagnitude < 0.0025f)) continue; if (!SheetPiece(lm, d, part, ix, r.bounds.center, Seeded(r.name + pieces))) continue; kept.Add(PartCentre(d.pos, part)); }   // front and back were two faces 1 cm apart; the moving sheet shows both sides
                             else HangPiece(lm, d, part, ix, own.color);
                             pieces++;
                         }
@@ -359,11 +359,11 @@ namespace Iwatsuki.EditorTools
         const int SheetFields = 6;
 
         /// <summary>A flat rectangle of a scaffold becomes a sheet of 6 x 6 fields, tied at its edges; one in four has lost the ties of a lower corner.</summary>
-        static bool SheetPiece(LifeMesh o, Iwatsuki_MeshTris d, int[] part, int[] ix, System.Random rng)
+        static bool SheetPiece(LifeMesh o, Iwatsuki_MeshTris d, int[] part, int[] ix, Vector3 inside, System.Random rng)
         {
             var p = part.Select(i => d.pos[i]).Distinct().ToList(); var set = new HashSet<int>(part); Vector3 n = Vector3.zero;
             for (int i = 0; i + 2 < ix.Length && n == Vector3.zero; i += 3) if (set.Contains(ix[i]) && set.Contains(ix[i + 1]) && set.Contains(ix[i + 2])) n += Vector3.Cross(d.pos[ix[i + 1]] - d.pos[ix[i]], d.pos[ix[i + 2]] - d.pos[ix[i]]);
-            n.y = 0f; if (n.sqrMagnitude < 1e-4f || p.Count < 4) return false; n.Normalize();
+            n.y = 0f; if (n.sqrMagnitude < 1e-4f || p.Count < 4) return false; n.Normalize(); if (Vector3.Dot(n, p[0] - inside) < 0f) n = -n;      // the lightmap lies on the side of the street: that is where the lamps are
             var right = Vector3.Cross(Vector3.up, n); float x0 = p.Min(q => Vector3.Dot(q, right)), x1 = p.Max(q => Vector3.Dot(q, right)), y0 = p.Min(q => q.y), y1 = p.Max(q => q.y), z = p.Average(q => Vector3.Dot(q, n));
             var uv = part.Select(i => new KeyValuePair<Vector3, Vector2>(d.pos[i], d.uv[i])).ToList(); Func<float, float, Vector2> uvAt = (x, y) => uv.OrderBy(q => Mathf.Abs(Vector3.Dot(q.Key, right) - x) + Mathf.Abs(q.Key.y - y)).First().Value;
             Vector2 a = uvAt(x0, y0), b = uvAt(x1, y0), c = uvAt(x0, y1);
