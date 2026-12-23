@@ -845,6 +845,8 @@ def props():
                                           ((11.79, 8.7, 1.65), "-x", 0.52, 0.39, "IW_Cafe_Extra", "extra", "sepia_photo"),
                                           ((8.8, YS - 0.07, 1.72), "-y", 0.48, 0.36, "IW_Cafe_Extra", "extra", "origin_map")):
         framed(fl, c, ax, w, h, mat, cellr(atlas, nm))
+    import cafe_work as W
+    W.half_curtain(fl)                                                                # FR-357
     # the summer festival poster taped inside the banquette glass, facing the street (review G2)
     sign_quad(fl, (7.3, 0.067, 1.35), "-y", 0.3, 0.4, "IW_Cafe_Extra", cellr("extra", "festival"))
     paper_back(fl, (7.3, 0.0675, 1.35), 0.3, 0.4)

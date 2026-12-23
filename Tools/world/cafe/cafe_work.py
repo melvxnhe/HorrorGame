@@ -355,6 +355,29 @@ def sack(s, x, y, z, d, w, h, name, lean=0.0):
                 s.poly_n(q, (side, 0, 0.1), SMALL, uv=[(u0 + (u1 - u0) * (0.04 + 0.92 * (1 - a if side > 0 else a)), v0 + (v1 - v0) * (0.02 + 0.96 * b)) for a, b in f], col=[(c, c, c) for c in sh])
 
 
+# ================================================================================================ shop window
+def half_curtain(fl):
+    """The half curtain of a kissaten on a brass rod in each bay of the big window (FR-357), top at 1.17 m: from the street a warm band where the dark backs
+    of bench and counter were, from inside the linen behind the bench. A standing guest looks over it."""
+    LIN = (0.80, 0.75, 0.64); xs = [X0 + k * (7.9 - X0) / 6 for k in range(7)]; z0, z1, y = 0.17, 1.15, 0.092
+    rng = random.Random(357)
+    for a, b in zip(xs, xs[1:]):
+        a, b = a + 0.034, b - 0.034
+        rod(fl, (a, y, z1 + 0.012), (b, y, z1 + 0.012), 0.007, BRASS, n=5)
+        n = 26; w = (b - a) / n
+        pts = [(a + k * w, 0.0085 * (1 if k % 2 else -1) * (0.75 + 0.5 * rng.random())) for k in range(n + 1)]
+        for k in range(n):
+            (xa, da), (xb, db) = pts[k], pts[k + 1]
+            for (side, mat) in ((-1, "IW_Cafe_CurtainLit"), (1, CLOTH)):
+                f = lambda d: (0.62 if d * side < 0 else 1.0)                                  # the valley of a fold is darker: two layers of cloth
+                t = y + (0.0015 if side > 0 else 0.0); q = [(xa, t + da * 0.6, z1 + 0.03), (xb, t + db * 0.6, z1 + 0.03), (xb, t + db * 1.3, z0), (xa, t + da * 1.3, z0)]
+                ca, cb = f(da), f(db); top, low = 1.0, 0.50                                     # the lamps hang over the tables: the hem gets less
+                col = [(ca * top,) * 3, (cb * top,) * 3, (cb * low,) * 3, (ca * low,) * 3]
+                with paint(fl, LIN) if side > 0 else contextlib.nullcontext():
+                    for t3 in ((0, 1, 2), (0, 2, 3)):                                       # the same diagonal on both sides: a fold is not flat
+                        fl.poly_n([q[i] for i in t3], (0, side, 0), mat, col=[col[i] for i in t3])
+
+
 # ================================================================================================ staff room
 def staff_room(bk, s):
     """A room of eight square metres that everybody only passes through (FR-353): the wall fan, tea things on the small fridge, cables, a folded chair."""

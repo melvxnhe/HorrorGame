@@ -181,6 +181,7 @@ M("IW_Cafe_GlassDark", (0.20, 0.19, 0.17), None, None, 0.92, spec=2.0, mirror=1.
 M("IW_Cafe_SiphonCoffee", (0.34, 0.13, 0.04), None, None, 0.9, emission=(0.30, 0.10, 0.025), night_off=True, spec=2.0, note="coffee in the lit siphon bulb: dark amber with the burner behind it (IN-10)")
 M("IW_Cafe_Water", (0.55, 0.62, 0.64), None, None, 0.9, note="water in a glass, read as the light in it")
 M("IW_Cafe_IcedCoffee", (0.20, 0.09, 0.04), None, None, 0.9, spec=1.5)
+M("IW_Cafe_CurtainLit", (0.86, 0.79, 0.66), None, None, 0.1, emission=(0.40, 0.285, 0.16), night_off=True, bump=0.0, note="half curtain of the shop window, seen from the street: the room shines through the linen (FR-357)")
 M("IW_Cafe_LedLine", (1.0, 0.9, 0.75), None, None, 0.5, emission=(0.95, 0.66, 0.38), night_off=True, note="LED line under the counter ledge, 2400 K (IN-2)")
 M("IW_Cafe_InsectLamp", (0.5, 0.45, 0.8), None, None, 0.5, emission=(0.35, 0.28, 0.95), note="insect lamp of the kitchen, on all night (IN-5)")
 M("IW_Cafe_FabricNavy", (0.11, 0.13, 0.20), None, None, 0.05, mirror=0.0, note="a guest's jacket")

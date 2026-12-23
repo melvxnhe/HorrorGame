@@ -152,7 +152,7 @@ Shader "IW/Interior"
                 o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             #endif
             #ifdef _EMISSION
-                o.Emission = tex2D(_EmissionMap, IN.uv_MainTex).rgb * _EmissionColor.rgb;
+                o.Emission = tex2D(_EmissionMap, IN.uv_MainTex).rgb * _EmissionColor.rgb * IN.color.rgb;
             #endif
             o.Alpha = 1;
         }
