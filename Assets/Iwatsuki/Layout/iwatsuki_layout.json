@@ -57454,6 +57454,441 @@
    "yard_depth": 1.97,
    "u2": "backland",
    "access": "shared_yard"
+  },
+  {
+   "id": "b_bd_sm_000",
+   "type": "E",
+   "zone": "backdrop",
+   "center": [
+    331.36,
+    -86.08
+   ],
+   "size": [
+    13.73,
+    10.01
+   ],
+   "facing": 325.0,
+   "storeys": 3,
+   "height": 9.3,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "concrete_white",
+   "ground": "lobby",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8149,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_001",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    342.52,
+    -78.8
+   ],
+   "size": [
+    8.65,
+    10.87
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.4,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "mortar_grey",
+   "ground": "shop_glass",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8928,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_002",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    350.31,
+    -72.44
+   ],
+   "size": [
+    8.79,
+    9.39
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.95,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_grey",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 6219,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_003",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    358.89,
+    -66.16
+   ],
+   "size": [
+    7.89,
+    8.95
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.51,
+   "roof": "hip_tile",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block_fence",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 3610,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_004",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    338.57,
+    -97.76
+   ],
+   "size": [
+    7.57,
+    10.68
+   ],
+   "facing": 325.0,
+   "storeys": 3,
+   "height": 9.82,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "white_panel",
+   "ground": "garage_shutter",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 2006,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_005",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    345.11,
+    -91.86
+   ],
+   "size": [
+    7.84,
+    8.51
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 8.33,
+   "roof": "hip",
+   "roof_color": "dark_grey",
+   "wall": "siding_metal",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 9796,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_006",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    352.43,
+    -87.49
+   ],
+   "size": [
+    7.47,
+    9.75
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 8.26,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 7626,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_007",
+   "type": "B",
+   "zone": "backdrop",
+   "center": [
+    358.28,
+    -82.59
+   ],
+   "size": [
+    6.08,
+    8.43
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.0,
+   "roof": "flat",
+   "roof_color": "dark_grey",
+   "wall": "galvalume_dark",
+   "ground": "house",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 9887,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_008",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    366.19,
+    -77.01
+   ],
+   "size": [
+    8.48,
+    8.36
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.79,
+   "roof": "gable",
+   "roof_color": "blue_glazed",
+   "wall": "siding_metal",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 3313,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_009",
+   "type": "B",
+   "zone": "backdrop",
+   "center": [
+    373.68,
+    -72.53
+   ],
+   "size": [
+    7.35,
+    9.61
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.21,
+   "roof": "shed",
+   "roof_color": "dark_grey",
+   "wall": "galvalume_dark",
+   "ground": "house",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 7541,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_010",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    347.18,
+    -107.42
+   ],
+   "size": [
+    8.06,
+    9.35
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 8.31,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 9584,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_011",
+   "type": "E",
+   "zone": "backdrop",
+   "center": [
+    357.79,
+    -100.38
+   ],
+   "size": [
+    13.05,
+    9.98
+   ],
+   "facing": 145.0,
+   "storeys": 3,
+   "height": 9.3,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "brick_tile",
+   "ground": "lobby",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 4075,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_012",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    367.85,
+    -93.09
+   ],
+   "size": [
+    7.26,
+    9.58
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.67,
+   "roof": "hip",
+   "roof_color": "grey",
+   "wall": "mortar_grey",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 6089,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_013",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    374.89,
+    -88.09
+   ],
+   "size": [
+    6.42,
+    9.47
+   ],
+   "facing": 145.0,
+   "storeys": 3,
+   "height": 10.17,
+   "roof": "gable",
+   "roof_color": "grey",
+   "wall": "mortar_beige",
+   "ground": "shop_shutter",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8179,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_014",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    381.47,
+    -83.76
+   ],
+   "size": [
+    7.01,
+    9.93
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.62,
+   "roof": "gable",
+   "roof_color": "blue_glazed",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 770,
+   "notes": "backdrop block, low detail",
+   "label": "I"
   }
  ],
  "walls": [
@@ -68471,19 +68906,58 @@
   {
    "id": "lamp_g2_plaza_willow",
    "pos": [
-    339.962,
+    340.937,
     0.34,
-    8.816
+    9.068
    ],
    "kind": "ground_spot",
-   "facing": 298.0,
+   "facing": 280.0,
    "color": "warm",
    "mixed": true,
    "range": 7.0,
-   "intensity": 3.0,
+   "intensity": 2.2,
    "pole": null,
    "label": "I",
-   "aim": 62.0
+   "aim": 55.0
+  },
+  {
+   "id": "lamp_g2_plaza_map",
+   "pos": [
+    359.612,
+    2.27,
+    12.466
+   ],
+   "kind": "board_arm",
+   "facing": 325.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.4,
+   "pole": null,
+   "label": "I",
+   "arm": 0.52,
+   "top": 1.92
+  },
+  {
+   "id": "lamp_g2_store_canopy",
+   "pos": [
+    12.166,
+    2.6,
+    -50.561
+   ],
+   "kind": "soffit_row",
+   "facing": 11.2,
+   "color": "cool",
+   "mixed": false,
+   "range": 10.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "size": [
+    20.4,
+    0.5
+   ],
+   "count": 7
   },
   {
    "id": "lamp_g2_eave_pref2_dollshop2",
@@ -68624,8 +69098,8 @@
   {
    "id": "lamp_g2_wall_flats_gable",
    "pos": [
-    -27.6,
-    2.5,
+    -27.3,
+    2.95,
     34.54
    ],
    "kind": "wall_box",
@@ -68633,9 +69107,27 @@
    "color": "cool",
    "mixed": false,
    "range": 5.0,
-   "intensity": 1.6,
+   "intensity": 1.0,
    "pole": null,
-   "label": "I"
+   "label": "I",
+   "reach": 0.44
+  },
+  {
+   "id": "lamp_g2_wall_mound_foot",
+   "pos": [
+    -17.886,
+    3.05,
+    61.511
+   ],
+   "kind": "wall_box",
+   "facing": 47.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 1.4,
+   "pole": null,
+   "label": "I",
+   "reach": 0.44
   }
  ],
  "props": [
@@ -76441,19 +76933,6 @@
    "lot": "lot_u2_115"
   },
   {
-   "id": "pr_laundrypole_006",
-   "kit": "Prop_LaundryPole",
-   "pos": [
-    61.32,
-    0.0,
-    95.86
-   ],
-   "facing": 137.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true
-  },
-  {
    "id": "pr_waterbarrel_025",
    "kit": "Prop_WaterBarrel",
    "pos": [
@@ -80564,75 +81043,6 @@
    "site": "p1south"
   },
   {
-   "id": "pr_entrancelight_022",
-   "kit": "Prop_EntranceLight",
-   "pos": [
-    33.62,
-    0.0,
-    79.02
-   ],
-   "facing": 137.0,
-   "variant": 0,
-   "label": "I",
-   "site": "home"
-  },
-  {
-   "id": "pr_cafe_bikerack",
-   "kit": "Prop_BicycleRack",
-   "pos": [
-    242.01,
-    0.0,
-    -28.46
-   ],
-   "facing": 145.0,
-   "variant": 0,
-   "label": "I",
-   "site": "cafe",
-   "note": "café bicycle rack (CD§4), generic stands"
-  },
-  {
-   "id": "pr_cafe_bike_1",
-   "kit": "Prop_Bicycle",
-   "pos": [
-    242.2,
-    0.0,
-    -27.17
-   ],
-   "facing": 145.0,
-   "variant": 1,
-   "label": "I",
-   "site": "cafe",
-   "note": "parked bicycle (CD§8 outside)"
-  },
-  {
-   "id": "pr_cafe_bike_2",
-   "kit": "Prop_Bicycle",
-   "pos": [
-    240.85,
-    0.0,
-    -28.11
-   ],
-   "facing": 145.0,
-   "variant": 4,
-   "label": "I",
-   "site": "cafe",
-   "note": "parked bicycle (CD§8 outside)"
-  },
-  {
-   "id": "pr_cafe_gatepost",
-   "kit": "Prop_GatePost",
-   "pos": [
-    232.5,
-    0.0,
-    -29.56
-   ],
-   "facing": 145.0,
-   "variant": 0,
-   "label": "I",
-   "site": "cafe",
-   "note": "side passage gate post; the gate leaf is the café kit Cafe_SideGate (cafe.json)"
-  },
-  {
    "id": "pr_p4_001",
    "kit": "Prop_CatBottles",
    "pos": [
@@ -80930,6 +81340,114 @@
    "variant": 2,
    "label": "I",
    "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_4",
+   "kit": "Prop_Bench",
+   "pos": [
+    338.57,
+    0.0,
+    0.57
+   ],
+   "facing": 325.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_5",
+   "kit": "Prop_Planter",
+   "pos": [
+    339.95,
+    0.0,
+    1.54
+   ],
+   "facing": 55.0,
+   "variant": 4,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_6",
+   "kit": "Prop_TrashBin",
+   "pos": [
+    337.32,
+    0.0,
+    -0.3
+   ],
+   "facing": 325.0,
+   "variant": 5,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_entrancelight_022",
+   "kit": "Prop_EntranceLight",
+   "pos": [
+    33.62,
+    0.0,
+    79.02
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "site": "home"
+  },
+  {
+   "id": "pr_cafe_bikerack",
+   "kit": "Prop_BicycleRack",
+   "pos": [
+    242.01,
+    0.0,
+    -28.46
+   ],
+   "facing": 145.0,
+   "variant": 0,
+   "label": "I",
+   "site": "cafe",
+   "note": "café bicycle rack (CD§4), generic stands"
+  },
+  {
+   "id": "pr_cafe_bike_1",
+   "kit": "Prop_Bicycle",
+   "pos": [
+    242.2,
+    0.0,
+    -27.17
+   ],
+   "facing": 145.0,
+   "variant": 1,
+   "label": "I",
+   "site": "cafe",
+   "note": "parked bicycle (CD§8 outside)"
+  },
+  {
+   "id": "pr_cafe_bike_2",
+   "kit": "Prop_Bicycle",
+   "pos": [
+    240.85,
+    0.0,
+    -28.11
+   ],
+   "facing": 145.0,
+   "variant": 4,
+   "label": "I",
+   "site": "cafe",
+   "note": "parked bicycle (CD§8 outside)"
+  },
+  {
+   "id": "pr_cafe_gatepost",
+   "kit": "Prop_GatePost",
+   "pos": [
+    232.5,
+    0.0,
+    -29.56
+   ],
+   "facing": 145.0,
+   "variant": 0,
+   "label": "I",
+   "site": "cafe",
+   "note": "side passage gate post; the gate leaf is the café kit Cafe_SideGate (cafe.json)"
   }
  ],
  "vegetation": [
@@ -108537,6 +109055,66 @@
    "r3": true
   },
   {
+   "id": "v_g2_lane_mound",
+   "kind": "garden_tree",
+   "pos": [
+    31.06,
+    66.44
+   ],
+   "height": 4.6,
+   "radius": 1.75,
+   "facing": 40.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_lane_mound_far",
+   "kind": "garden_tree",
+   "pos": [
+    55.94,
+    88.31
+   ],
+   "height": 4.3,
+   "radius": 1.8,
+   "facing": 205.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_p6_cross",
+   "kind": "garden_tree",
+   "pos": [
+    49.06,
+    128.56
+   ],
+   "height": 4.4,
+   "radius": 1.7,
+   "facing": 110.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_pref2",
+   "kind": "garden_tree",
+   "pos": [
+    277.44,
+    -20.06
+   ],
+   "height": 4.4,
+   "radius": 1.85,
+   "facing": 75.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
    "id": "v_cafe_olive_1",
    "kind": "potted",
    "pos": [
@@ -108563,81 +109141,6 @@
    "variant": 3,
    "label": "I",
    "note": "potted olive by the café door (CD§4)"
-  },
-  {
-   "id": "v_g2_lane_mound",
-   "kind": "garden_tree",
-   "pos": [
-    31.06,
-    66.44
-   ],
-   "height": 4.6,
-   "radius": 1.75,
-   "facing": 40.0,
-   "variant": 0,
-   "label": "I",
-   "species": "evergreen",
-   "note": "yard tree in the light of a street lamp (FR-343)"
-  },
-  {
-   "id": "v_g2_lane_mound_far",
-   "kind": "garden_tree",
-   "pos": [
-    55.44,
-    88.31
-   ],
-   "height": 4.3,
-   "radius": 1.8,
-   "facing": 205.0,
-   "variant": 1,
-   "label": "I",
-   "species": "crape_myrtle",
-   "note": "yard tree in the light of a street lamp (FR-343)"
-  },
-  {
-   "id": "v_g2_p6_cross",
-   "kind": "garden_tree",
-   "pos": [
-    48.31,
-    127.81
-   ],
-   "height": 4.4,
-   "radius": 1.7,
-   "facing": 110.0,
-   "variant": 0,
-   "label": "I",
-   "species": "evergreen",
-   "note": "yard tree in the light of a street lamp (FR-343)"
-  },
-  {
-   "id": "v_g2_p1_south",
-   "kind": "garden_tree",
-   "pos": [
-    -32.94,
-    1.44
-   ],
-   "height": 4.4,
-   "radius": 1.7,
-   "facing": 300.0,
-   "variant": 0,
-   "label": "I",
-   "species": "evergreen",
-   "note": "yard tree in the light of a street lamp (FR-343)"
-  },
-  {
-   "id": "v_g2_pref2",
-   "kind": "garden_tree",
-   "pos": [
-    277.44,
-    -20.06
-   ],
-   "height": 4.4,
-   "radius": 1.85,
-   "facing": 75.0,
-   "variant": 1,
-   "label": "I",
-   "species": "crape_myrtle",
-   "note": "yard tree in the light of a street lamp (FR-343)"
   }
  ],
  "emitters": [
@@ -108872,6 +109375,46 @@
    "label": "I"
   },
   {
+   "id": "em_ac_02",
+   "kind": "ac_unit",
+   "pos": [
+    -14.57,
+    0.0,
+    39.05
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_03",
+   "kind": "ac_unit",
+   "pos": [
+    -13.93,
+    0.0,
+    -23.61
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_04",
+   "kind": "ac_unit",
+   "pos": [
+    61.67,
+    0.0,
+    -52.82
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_05",
+   "kind": "ac_unit",
+   "pos": [
+    80.86,
+    0.0,
+    -75.98
+   ],
+   "label": "I"
+  },
+  {
    "id": "em_cicadas_mound",
    "kind": "cicadas",
    "pos": [
@@ -108932,46 +109475,6 @@
    ],
    "label": "I",
    "note": "café AC outdoor units (CD§4)"
-  },
-  {
-   "id": "em_ac_02",
-   "kind": "ac_unit",
-   "pos": [
-    -14.57,
-    0.0,
-    39.05
-   ],
-   "label": "I"
-  },
-  {
-   "id": "em_ac_03",
-   "kind": "ac_unit",
-   "pos": [
-    -13.93,
-    0.0,
-    -23.61
-   ],
-   "label": "I"
-  },
-  {
-   "id": "em_ac_04",
-   "kind": "ac_unit",
-   "pos": [
-    61.67,
-    0.0,
-    -52.82
-   ],
-   "label": "I"
-  },
-  {
-   "id": "em_ac_05",
-   "kind": "ac_unit",
-   "pos": [
-    80.86,
-    0.0,
-    -75.98
-   ],
-   "label": "I"
   },
   {
    "id": "em_cafe_ac_front",
