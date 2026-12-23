@@ -13,7 +13,7 @@ namespace Iwatsuki.EditorTools
     public static partial class IwWorldBuilder
     {
         /// <summary>Chunks that consist of leaf cards.</summary>
-        static readonly string[] PlantChunks = { "Nature_MoundTrees", "Nature_Weeds", "Nature_WeedsVerge", "Nature_WeedsBorder" };
+        static readonly string[] PlantChunks = { "Nature_MoundTrees", "Nature_Weeds", "Nature_WeedsVerge" };
 
         /// <summary>The shrine on the mound (FR-340): `Nature_Shrine` is lightmapped, `Nature_Shrine_detail` (rope, paper, lattice, twigs) has probes.</summary>
         const string ShrineChunk = "Nature_Shrine", ShrineDetail = "Nature_Shrine_detail", ShrineProbeGroup = "ShrineProbes";
@@ -42,23 +42,10 @@ namespace Iwatsuki.EditorTools
                 int up = chunk == "Nature_MoundTrees" ? 8 : 4;                           // wood on the mound: 20 m from the foot to the tops, the lanterns light the lowest 3
                 if (shrine) { n = 16; up = 16; }                                         // 12 m of steps and hall with lamps between them: under a metre
                 v.gridResolutionX = n; v.gridResolutionY = up; v.gridResolutionZ = n;
-                if (chunk.StartsWith("Nature_Weeds", StringComparison.Ordinal)) LiftVolume(r, v, 0.15f, 2.55f);
                 v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter;
                 v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;             // nothing per frame: probes do not change
                 Record(r); Record(v);
             }
-        }
-
-        /// <summary>The volume of the weeds samples at 0.45, 1.05, 1.65 and 2.25 m, whatever the height of the mesh (FR-342). Fitted to the mesh, the volume of
-        /// knee-high weeds lay below 0.4 m, where the only probes are a few beside props, 0.1 m over the ground and many metres apart: the value between two
-        /// of them knows nothing of the lamp above, and grass in the brightest pool of light was black. The town is flat here (the mound has its own chunk);
-        /// what is lower than the box takes its lowest layer.</summary>
-        static void LiftVolume(MeshRenderer r, LightProbeProxyVolume v, float from, float to)
-        {
-            var b = r.bounds; b.SetMinMax(new Vector3(b.min.x - 0.1f, from, b.min.z - 0.1f), new Vector3(b.max.x + 0.1f, to, b.max.z + 0.1f));
-            var t = r.transform; var local = new Bounds(t.InverseTransformPoint(b.center), Vector3.zero);
-            for (int i = 0; i < 8; i++) local.Encapsulate(t.InverseTransformPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z)));
-            v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom; v.originCustom = local.center; v.sizeCustom = local.size;
         }
 
         /// <summary>Probes over the steps, the forecourt and the ground beside them, in a group of its own. The road grid ends at the foot of the mound, so the
