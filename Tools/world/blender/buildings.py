@@ -26,6 +26,7 @@ import wlib  # noqa: E402
 import shop_rooms  # noqa: E402
 import backdrop_kit  # noqa: E402
 import entrances  # noqa: E402
+import window_rims  # noqa: E402
 import bpy  # noqa: E402
 
 REPO = wlib.REPO
@@ -199,6 +200,9 @@ M("IW_Window_LitWarmEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night
 M("IW_Window_LitCoolEve", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72, 0.80, 0.88), emissionTex=T("WinLit", "Emission"),
   note="fluorescent-lit window in the evening only (offices close)")
 M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitCoolEve: unlit")
+M("IW_Window_LitRim", (1, 1, 1), emission=(1, 1, 1), note="r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
+  extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 24.0, "_Night": 0.0}})
+M("IW_Window_LitRim_Night", (1, 1, 1), emission=(1, 1, 1), extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 24.0, "_Night": 1.0}})
 M("IW_Bldg_ShopGlass", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85, note="closed shop, interior dim")
 M("IW_Bldg_ShopGlassLit", (1, 1, 1), T("ShopFront"), None, 0.8, emission=(0.85, 0.80, 0.68),
   emissionTex=T("ShopFront", "Emission"), note="open shop, lit interior")
@@ -580,9 +584,12 @@ class _Ctx:
     xf = None       # U1 round 2: (rot, x, y) of the current building, local -> world
     poles = []      # U1 round 2: layout poles as (x, y, height) in Blender world coordinates
     cars = []       # U1 round 2: layout car props as (id, kit, x, y, facing)
+    lanes = []      # R4S-6: lanes without a kerb as (polyline, half width)
+    home = None     # centre of the current building
     props = []      # P3: all other layout props with a collider as (x, y, facing, half width, half length)
     vrng = None     # U2 fill: third random generator per building (U1 / old sequences stay identical)
     fill = None     # U2 fill: per-building fill settings while a core building is built (None: no fill)
+    rims = None         # r3: light of the lit windows on the wall round them (window_rims.Rims)
     roof_style = None   # U2: roofing style the last add_roof chose ("jtile", "slate", "metal")
     bid = None          # id of the current building
     win_z = None        # LI-13: sill height of the window that is being glazed
@@ -614,7 +621,7 @@ def load_props(L):
     with open(os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Kit", "Prop_Colliders.json"), encoding="utf-8") as f:
         box_of = json.load(f)["colliders"]
     CTX.props = [(p["pos"][0], p["pos"][2], float(p.get("facing", 0.0)), box_of[p["kit"]]["size"][0] / 2, box_of[p["kit"]]["size"][2] / 2)
-                 for p in L.get("props", []) if p["kit"] in box_of and p["kit"] not in CAR_DIMS]
+                 for p in L.get("props", []) if box_of.get(p["kit"]) and p["kit"] not in CAR_DIMS]          # null: a kit without a collider (P4)
 
 
 def props_on(F, a0, a1, reach):
@@ -717,6 +724,8 @@ def wallq(mb, a, b, z0, z1, mat):
 
 
 def flush_walls():
+    if CTX.rims is not None:
+        CTX.rims.flush(CTX.walls or [])
     if CTX.walls:
         for w in CTX.walls:
             w.emit()
@@ -848,6 +857,8 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
     else:
         g, q = glass
     dm = dmb(mb)
+    if CTX.rims is not None and g in window_rims.WHEN:
+        CTX.rims.note(mb, F, (a0, a1, z0, z1), g, window_rims.cell_light(os.path.join(REPO, T("WinLit", "Emission")), q, MATERIALS[g]["emission"]))
     if cheap:
         frect(mb, F, a0, a1, z0, iz0, 0.02, frame); frect(mb, F, a0, a1, iz1, z1, 0.02, frame)
         frect(mb, F, a0, ia0, iz0, iz1, 0.02, frame); frect(mb, F, ia1, a1, iz0, iz1, 0.02, frame)
@@ -1995,12 +2006,54 @@ def porch_steps_side(b, W, D, a_door, w, depth, cars):
     return 0, 0.35
 
 
+LANE_GUTTER = 0.36       # covered U-gutter beside a lane without a kerb (streets_world.GUTTER_W)
+
+
+def road_cuts(x0, x1, y0, y1):
+    """R4S-6: half planes (point, normal) in the yard's coordinates that keep a pad off the lanes: the edge of every lane segment plus its gutter that the
+    pad crosses (b_lal_00 stands at a bend: the far end of its pad lay on the asphalt)."""
+    out = []
+    if CTX.xf is None:
+        return out
+    c = to_local(*CTX.home)
+    for pts, half in CTX.lanes:
+        for p, q in zip(pts[:-1], pts[1:]):
+            A, B = to_local(*p), to_local(*q)
+            L = math.hypot(B[0] - A[0], B[1] - A[1])
+            t = ((B[0] - A[0]) / L, (B[1] - A[1]) / L)
+            n = (-t[1], t[0])
+            if (c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] < 0:
+                n = (n[0] * -1, n[1] * -1)
+            r = half + LANE_GUTTER
+            inside = 0                                       # does the strip of this segment hold a piece of the pad?
+            for i in range(9):
+                for j in range(9):
+                    x, y = x0 + (x1 - x0) * i / 8 - A[0], y0 + (y1 - y0) * j / 8 - A[1]
+                    inside += -0.3 < x * t[0] + y * t[1] < L + 0.3 and abs(x * n[0] + y * n[1]) < r - 0.05
+            if inside:
+                out.append(((A[0] + n[0] * r, A[1] + n[1] * r), n))
+    return out
+
+
+def clipped(pts, cuts):
+    for (px, py), (nx, ny) in cuts:
+        pts = _clip(pts, lambda p: (p[0] - px) * nx + (p[1] - py) * ny) if len(pts) > 2 else []
+    return pts
+
+
+def poly_area(q):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1]))) / 2
+
+
 def parking_pad(mb, dec, x0, x1, y0, y1, cars, u):
     """Concrete parking pad (R§2.5): 30 mm slabs with 15 mm cut joints every ~2.2 m (and one along the middle of a double
     pad), a dark oil stain under the middle of each car."""
     g = 0.015
     YARD["pads"] += 1
     YARD["pads_fit_car"] += 1 if cars else 0
+    cuts = road_cuts(x0, x1, y0, y1)
+    if cuts:
+        YARD["pads_cut"] = YARD.get("pads_cut", 0) + 1
     ny = max(1, int(round((y1 - y0) / 2.2)))
     nx = 2 if x1 - x0 > 3.8 else 1
     for i in range(ny):
@@ -2009,13 +2062,26 @@ def parking_pad(mb, dec, x0, x1, y0, y1, cars, u):
             sx1 = x0 + (x1 - x0) * (j + 1) / nx - (g / 2 if j < nx - 1 else 0.0)
             sy0 = y0 + (y1 - y0) * i / ny + (g / 2 if i > 0 else 0.0)
             sy1 = y0 + (y1 - y0) * (i + 1) / ny - (g / 2 if i < ny - 1 else 0.0)
-            box(mb, sx0, sx1, sy0, sy1, 0.0, 0.03, "IW_Bldg_ConcretePad", skip=((0, 0, -1), (0, 1, 0)))
+            if not cuts:
+                box(mb, sx0, sx1, sy0, sy1, 0.0, 0.03, "IW_Bldg_ConcretePad", skip=((0, 0, -1), (0, 1, 0)))
+                continue
+            top = clipped([(sx0, sy0, 0.03), (sx1, sy0, 0.03), (sx1, sy1, 0.03), (sx0, sy1, 0.03)], cuts)
+            if len(top) < 3 or poly_area(top) < 0.05:
+                continue
+            mb.poly_n(top, Z, "IW_Bldg_ConcretePad")
+            for a, c in zip(top, top[1:] + top[:1]):
+                if a[1] < sy1 - 1e-6 or c[1] < sy1 - 1e-6:
+                    mb.poly_n([(a[0], a[1], 0.0), (c[0], c[1], 0.0), c, a], (c[1] - a[1], a[0] - c[0], 0.0), "IW_Bldg_ConcretePad")
     for i in range(1, ny):
         yy = y0 + (y1 - y0) * i / ny
-        mb.poly_n([(x0, yy - g / 2, 0.012), (x1, yy - g / 2, 0.012), (x1, yy + g / 2, 0.012), (x0, yy + g / 2, 0.012)], Z, "IW_Bldg_BlockMortar")
+        q = clipped([(x0, yy - g / 2, 0.012), (x1, yy - g / 2, 0.012), (x1, yy + g / 2, 0.012), (x0, yy + g / 2, 0.012)], cuts)
+        if len(q) > 2:
+            mb.poly_n(q, Z, "IW_Bldg_BlockMortar")
     if nx == 2:
         xx = (x0 + x1) / 2
-        mb.poly_n([(xx - g / 2, y0, 0.014), (xx + g / 2, y0, 0.014), (xx + g / 2, y1, 0.014), (xx - g / 2, y1, 0.014)], Z, "IW_Bldg_BlockMortar")
+        q = clipped([(xx - g / 2, y0, 0.014), (xx + g / 2, y0, 0.014), (xx + g / 2, y1, 0.014), (xx - g / 2, y1, 0.014)], cuts)
+        if len(q) > 2:
+            mb.poly_n(q, Z, "IW_Bldg_BlockMortar")
     spots = [((c[0] + c[1]) / 2, (c[2] + c[3]) / 2 + (u.random() - 0.5) * 0.6) for c in cars] or [((x0 + x1) / 2, (y0 + y1) / 2)]
     for cx, cy in spots:
         sw, sl = 0.7 + 0.4 * u.random(), 0.9 + 0.6 * u.random()
@@ -3426,6 +3492,8 @@ def build_apartment(mb, b, rng):
         CTX.fill["extra_rot"] = 0.0 if corridor_front else math.pi
     if det_saved is not None:
         CTX.det = MB()     # body-frame detail mesh, turned with the body below
+    rims_saved = CTX.rims
+    CTX.rims = window_rims.Rims() if rims_saved is not None else None
     nu = max(2, int(round((W - 2.6) / 4.3)))
     uw = (W - 2.6) / nu
     solid = rng.random() < 0.5
@@ -3455,6 +3523,11 @@ def build_apartment(mb, b, rng):
         if k < st:
             box(body, xs1, W / 2, -D / 2, -D / 2 + 0.12, zf, zf + 1.1, wm, skip=((0, 0, -1),))
             box(body, W / 2 - 0.12, W / 2, -D / 2 + 0.12, yc, zf, zf + 1.1, wm, skip=((0, 0, -1),))
+            # R4F-1: the stair bay had no parapet: from the top corridor one walked over the neighbours' roofs into closed yards
+            box(body, xs0, xs1, -D / 2, -D / 2 + 0.12, zf, zf + 1.1, wm, skip=((0, 0, -1), (1, 0, 0)))
+            box(body, xs0, xs0 + 0.12, -D / 2 + 0.12, yc - 0.12, zf, zf + 1.1, wm, skip=((0, 0, -1), (0, -1, 0)))
+            if k == st - 1:                                       # nothing goes up from here: a rail where the next flight would begin
+                box(body, xs0 + 0.12, xs0 + 1.29, yc - 0.06, yc, zf, zf + 1.05, "IW_Bldg_SteelDark", skip=((0, 0, -1),))
         else:
             box(body, xs0, W / 2, -D / 2, -D / 2 + 0.12, zf, zf + 0.5, wm, skip=((0, 0, -1),))
     # steel stair (W§4 E), two flights per storey with a landing
@@ -3469,6 +3542,8 @@ def build_apartment(mb, b, rng):
         L = yl - ya
         body.poly_n(pts, (-1, 0, 0), "IW_Bldg_Rail", [(0, 0), (L, 0), (L, 1), (0, 1)])
         box(body, xs0, xs1, -D / 2 + sd - 0.06, -D / 2 + sd, zm, zm + 1.0, "IW_Bldg_SteelDark", skip=((0, 0, -1),))
+        body.poly_n(pts, (1, 0, 0), "IW_Bldg_Rail", [(0, 0), (L, 0), (L, 1), (0, 1)])                                   # the rail as one sees it from the stairs
+        box(body, xs0, xs0 + 0.04, yl, -D / 2 + sd - 0.06, zm, zm + 1.0, "IW_Bldg_SteelDark", skip=((0, 0, -1), (0, 1, 0)))   # the landing's open side
     for (px, py) in ((xs0, -D / 2), (xs0, -D / 2 + sd - 0.12), (xs1 - 0.12, -D / 2 + sd - 0.12)):   # r3: 5 mm proud of the slab edges
         box(body, px - 0.005, px + 0.125, py - 0.005, py + 0.125, 0, H - par + 0.3, "IW_Bldg_SteelDark")
     side_windows(body, Fr, fl, sh, rng, density=0.4)
@@ -3482,6 +3557,9 @@ def build_apartment(mb, b, rng):
     if det_saved is not None:
         det_saved.append(CTX.det, rot=rot)
         CTX.det = det_saved
+    if rims_saved is not None:
+        rims_saved.take(CTX.rims, rot)
+        CTX.rims = rims_saved
     mb.append(body, rot=rot)
     if CTX.fill is not None:
         CTX.fill["extra_rot"] = 0.0
@@ -4218,6 +4296,7 @@ def side_wall_marks(mb, b):
 
 
 ROOMS = {}      # ST-9: building id -> (rooms, panes)
+RIMS = {}       # r3: building id -> window rims near the walk routes
 BUILDERS = {"A": build_house, "B": build_box_house, "C": build_shop_house, "D": build_machiya, "E": build_apartment,
             "F": build_office, "G": build_civic, "canopy": build_canopy, "bell_tower": build_bell_tower,
             "I_station": build_station, "H": build_tower, "J": build_workshop}
@@ -4329,7 +4408,10 @@ def main():
     CTX.poles = [(p["pos"][0], p["pos"][1], float(p.get("height", 12.0))) for p in L.get("poles", [])]
     CTX.cars = [(p["id"], p["kit"], p["pos"][0], p["pos"][2], float(p.get("facing", 0.0))) for p in L.get("props", [])
                 if p["kit"] in CAR_DIMS]
+    CTX.lanes = [([tuple(p[:2]) for p in r["polyline"]], r["width"] / 2) for r in L["roads"] if r["kind"] == "lane" and r.get("zone") == "core"]
     load_props(L)
+    window_rims.set_routes(L["walk_route"], L["walk_route_2"])
+    window_rims.LAMPS.extend((l["pos"][0], l["pos"][2], l["pos"][1], l["range"]) for l in L["lamps"])
     PLAN.update(backdrop_kit.plan(L))
     chunks = {}
     core_tris = 0
@@ -4347,8 +4429,10 @@ def main():
         dec = MB() if core else None
         CTX.det, CTX.walls, CTX.dec = det, ([] if core else None), dec
         CTX.xf = (math.radians(180 - b["facing"]), b["center"][0], b["center"][1])
+        CTX.home = tuple(b["center"])
         CTX.bid, CTX.rooms, CTX.panes = b["id"], ([] if core else None), ([] if core else None)
         CTX.kit = MB()
+        CTX.rims = window_rims.Rims() if core else None
         if core:
             begin_fill(b)
             fn = BUILDERS.get(b["type"], build_house)
@@ -4359,6 +4443,9 @@ def main():
             end_fill()
         else:
             build_backdrop(mb, b, rng)
+        if CTX.rims is not None:
+            RIMS[b["id"]] = CTX.rims.seen(*CTX.xf)
+        CTX.rims = None
         CTX.det, CTX.walls, CTX.dec, CTX.xf = None, None, None, None
         if CTX.rooms:
             ROOMS[b["id"]] = (CTX.rooms, CTX.panes)
@@ -4432,6 +4519,10 @@ def main():
             wlib.log(f"{ch}: roof kit {kits.tris()} tris")
         if decals.F:   # U1 round 2: transparent contact shadows / oil stains, one object per chunk (no collider, "decal")
             objs.append(decals.to_object(ch + "_decal", collection=col))
+        rims = [p for b, *_ in chunks[ch] for p in RIMS.get(b["id"], [])]
+        if rims:       # r3: light of the lit windows on the wall round them ("_decal": no collider, no shadow; IwWorldBuilder.Fronts.cs: no lightmap)
+            objs.append(window_rims.to_object(bpy, ch + "_glow_decal", rims, get_bmat(window_rims.MATERIAL), col))
+            wlib.log(f"{ch}: window rims {2 * len(rims)} tris")
         tris = wlib.tri_count(objs)
         report[ch] = {"objects": len(objs), "buildings": len(chunks[ch]), "tris": tris}
         all_objs[ch] = objs
@@ -4455,6 +4546,7 @@ def main():
     wlib.log("front yards (U1 round 2): " + ", ".join(f"{k} {round(v, 1)}" for k, v in YARD.items()))
     wlib.log("outline (ST-10, ST-11, ST-13): " + ", ".join(f"{k} {v}" for k, v in sorted(backdrop_kit.STATS.items())))
     wlib.log("entrances (P3): " + ", ".join(f"{k} {v}" for k, v in entrances.STAT.items()))
+    wlib.log("window rims (r3): " + ", ".join(f"{k} {v}" for k, v in window_rims.STATS.items()) + f", {sum(len(v) for v in RIMS.values()) * 2} tris near the walk routes")
     wlib.log("fill (U2): " + ", ".join(f"{k} {v}" for k, v in FILL.items()))
     if "--preview" in args:
         import buildings_preview

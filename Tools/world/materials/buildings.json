@@ -2331,6 +2331,63 @@
    1
   ]
  },
+ "IW_Window_LitRim": {
+  "albedo": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 24.0
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Window_LitRim_Night": {
+  "albedo": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 24.0
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Window_LitWarm": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WinLit/Bldg_WinLit_Color.png",
   "color": [
