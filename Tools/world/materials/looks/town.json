@@ -26,7 +26,9 @@
     "IW_Nature_Yard",
     "IW_Nature_ConcretePad",
     "IW_Nature_TreeGrate",
-    "IW_Rail_Ballast"
+    "IW_Rail_Ballast",
+    "IW_Rail_CrossingPanel",
+    "IW_Rail_Sleeper"
    ],
    "set": {
     "shader": "IW/Town",
@@ -361,6 +363,91 @@
     "tiling": [
      0.5,
      0.5
+    ]
+   }
+  },
+  {
+   "note": "sleepers and crossing panels are the same cast concrete, the panels dark with rubber and oil (P2)",
+   "match": [
+    "IW_Rail_Sleeper",
+    "IW_Rail_CrossingPanel"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ],
+    "props": {
+     "_Tone": 1.4,
+     "_Mottle": 0.36,
+     "_Dust": 0.6,
+     "_Moss": 0.3,
+     "_Gloss": 0.2
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_CrossingPanel"
+   ],
+   "set": {
+    "color": [
+     0.4,
+     0.395,
+     0.385
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_Sleeper"
+   ],
+   "set": {
+    "color": [
+     0.55,
+     0.53,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "bare earth behind fences and beside houses: the yard texture in the colour of the old one, whose streaks were 4 m long (P2)",
+   "match": [
+    "IW_Ground_Base",
+    "IW_Lot_Dirt"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Normal.png",
+    "tiling": [
+     0.333333,
+     0.333333
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Ground_Base"
+   ],
+   "set": {
+    "color": [
+     0.735,
+     0.696,
+     0.653
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Lot_Dirt"
+   ],
+   "set": {
+    "color": [
+     0.896,
+     0.849,
+     0.796
     ]
    }
   },

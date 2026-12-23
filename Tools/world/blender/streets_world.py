@@ -23,7 +23,7 @@ import streets_lib as S  # noqa: E402
 from streets_lib import MB, v2  # noqa: E402
 import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Vector, noise as _mnoise  # noqa: E402
 import streets_fill  # noqa: E402,F401  U2: registers IW_Fence_AluBars / IW_Fence_Bamboo* / IW_Lot_PadConcrete in streets_lib.REG
 
 PRIO = {"pref2": 6, "route122": 5, "railway_road": 3, "lane": 2, "backdrop": 1}
@@ -1917,32 +1917,62 @@ def build_railway(W, m, trk, cat):
     s_cr = (v2(cr["pos"]) - a).dot(t)
     road = W.roads[cr["road"]]
     cut = road["width"] / 2 + 1.0
-    zb = 0.05
 
     def P(s, o, z):
         q = a + t * s + n * o
         return (q.x, q.y, z)
-    # ballast bed: crest +-3.6 m, shoulders to +-4.6 m; split at the crossing; 25 m pieces
-    pieces = []
-    s = 0.0
-    for s1 in [s_cr - cut, s_cr + cut, Ltot]:
-        pass
-    segs = [(0.0, s_cr - cut), (s_cr + cut, Ltot)]
-    for s0, s1 in segs:
-        k = max(1, int((s1 - s0) / 25))
-        for i in range(k):
-            sa, sb2 = s0 + (s1 - s0) * i / k, s0 + (s1 - s0) * (i + 1) / k
-            prof = [(-4.6, -0.08), (-RAIL_BED_HALF, zb), (RAIL_BED_HALF, zb), (4.6, -0.08)]
-            for j in range(3):
-                o0, z0 = prof[j]
-                o1, z1 = prof[j + 1]
-                m.face([P(sa, o0, z0), P(sb2, o0, z0), P(sb2, o1, z1), P(sa, o1, z1)][::-1] if False else
-                       [P(sa, o1, z1), P(sb2, o1, z1), P(sb2, o0, z0), P(sa, o0, z0)], "IW_Rail_Ballast",
-                       [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)])
-            # bed ends at the crossing
-        for s_end, sgn in ((s0, -1), (s1, 1)):
+    # ballast bed: crest +-3.6 m, shoulders to +-4.6 m; split at the crossing; 25 m pieces. Graphics round 2 (P2): the crest lies 3 cm under the
+    # sleeper tops (it was 9 cm, the sleepers stood on a flat sheet), and for 40 m on both sides of the crossing the bed is heaped: 0.3 m grid,
+    # a few centimetres of lumps, more on the shoulders where the stones have rolled down
+    crest = 0.108
+    base = [(-4.6, -0.08), (-4.2, 0.012), (-RAIL_BED_HALF, crest - 0.012), (-2.9, crest), (2.9, crest), (RAIL_BED_HALF, crest - 0.012), (4.2, 0.012), (4.6, -0.08)]
+    cols = [-4.6, -4.4, -4.2, -4.0, -3.8, -3.6, -3.25, -2.9, -2.4, -1.9, -1.4, -0.9, -0.45, 0.0, 0.45, 0.9, 1.4, 1.9, 2.4, 2.9, 3.25, 3.6, 3.8, 4.0, 4.2, 4.4, 4.6]
+
+    def bz(o):
+        for (o0, z0), (o1, z1) in zip(base[:-1], base[1:]):
+            if o <= o1 + 1e-9:
+                return z0 + (z1 - z0) * (o - o0) / (o1 - o0)
+        return base[-1][1]
+
+    def lump(s, o, fade):
+        w = 1.0 if abs(o) > 3.4 else 0.75
+        if abs(o) > 4.55:
+            w = 0.0
+        q = _mnoise.noise(Vector((s * 1.3, o * 1.3, 3.1))) * 0.030 + _mnoise.noise(Vector((s * 3.4, o * 3.4, 7.7))) * 0.018
+        return min(q * w * fade, 0.024)
+
+    grid = {}                                          # one vertex per place: the light runs over the heap without facets
+
+    def V(s, o, z):
+        k = (round(s, 3), round(o, 3))
+        if k not in grid:
+            grid[k] = m.bm.verts.new(P(s, o, z))
+        return grid[k]
+
+    def strip(sa, sb2, os_, za, zb_):
+        for j in range(len(os_) - 1):
+            o0, o1 = os_[j], os_[j + 1]
+            m.face(None, "IW_Rail_Ballast", [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)], smooth=True,
+                   verts=[V(sa, o1, za[j + 1]), V(sb2, o1, zb_[j + 1]), V(sb2, o0, zb_[j]), V(sa, o0, za[j])])
+    for s0, s1, at_start in ((0.0, s_cr - cut, False), (s_cr + cut, Ltot, True)):
+        near = min(40.0, s1 - s0)
+        f0, f1 = (s0 + near, s1) if at_start else (s0, s1 - near)
+        flat = [z for _, z in base]
+        k = max(1, int((f1 - f0) / 25))
+        for i in range(k if f1 - f0 > 0.5 else 0):
+            strip(f0 + (f1 - f0) * i / k, f0 + (f1 - f0) * (i + 1) / k, [o for o, _ in base], flat, flat)
+        n0, n1 = (s0, s0 + near) if at_start else (s1 - near, s1)
+        k = max(1, int(round(near / 0.3)))
+        rows = []
+        for i in range(k + 1):
+            sv = n0 + (n1 - n0) * i / k
+            fade = min(1.0, (sv - n0) / 0.6, (n1 - sv) / 0.6)
+            rows.append((sv, [bz(o) + lump(sv, o, fade) for o in cols]))
+        for (sa, za), (sb2, zc) in zip(rows[:-1], rows[1:]):
+            strip(sa, sb2, cols, za, zc)
+        for s_end, sgn in ((s0, -1), (s1, 1)):         # bed ends at the crossing
             if 1.0 < s_end < Ltot - 1.0:
-                ring = [P(s_end, -4.6, -0.08), P(s_end, -RAIL_BED_HALF, zb), P(s_end, RAIL_BED_HALF, zb), P(s_end, 4.6, -0.08)]
+                ring = [P(s_end, o, z) for o, z in base]
                 m.face(ring if sgn > 0 else ring[::-1], "IW_Rail_Ballast", None)
     m = trk
     # sleepers (concrete, every 0.6 m) and rails (rust-brown sides, bright head)

@@ -183,12 +183,17 @@ def _drape(m, g, c, along, away, length, depth, cell, flip, stats, back):
         u = cu[a]
         return ((cell[0] + (1 - u if flip else u)) / 2, 1 - (cell[1] + 1 - cv[b]) / 4)
 
+    grid = {}                                          # one vertex per place: the light runs over the heap without facets
+
     def face(pts, uv):
         e = Vector(pts[1]) - Vector(pts[0])
         f = Vector(pts[3]) - Vector(pts[0])
         if e.cross(f).z < 0:
             pts, uv = pts[::-1], uv[::-1]
-        m.face(pts, MAT, uv, smooth=True)
+        for q in pts:
+            if q not in grid:
+                grid[q] = m.bm.verts.new(q)
+        m.face(None, MAT, uv, smooth=True, verts=[grid[q] for q in pts])
     for a in range(nu):
         for b in range(nv):
             q = [(a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1)]
