@@ -356,7 +356,7 @@ namespace Iwatsuki.EditorTools
             m.shader = sh; m.shaderKeywords = new string[0]; m.color = Color.clear; m.SetFloat("_Cutoff", 0.5f); m.SetOverrideTag("RenderType", ""); m.renderQueue = -1; EditorUtility.SetDirty(m); return m;
         }
 
-        const int SheetFields = 6;
+        const int SheetFields = 5;
 
         /// <summary>A flat rectangle of a scaffold becomes a sheet of 6 x 6 fields, tied at its edges; one in four has lost the ties of a lower corner.</summary>
         static bool SheetPiece(LifeMesh o, Iwatsuki_MeshTris d, int[] part, int[] ix, Vector3 inside, System.Random rng)
@@ -374,7 +374,7 @@ namespace Iwatsuki.EditorTools
                 float free = loose * 2.2f * Mathf.Exp(-((u - corner) * (u - corner) + w * w) / 0.10f);
                 o.v.Add(right * Mathf.Lerp(x0, x1, u) + n * (z + 0.004f) + Vector3.up * Mathf.Lerp(y0, y1, w)); o.n.Add(n); o.tan.Add(new Vector4(n.x, n.y, n.z, 1f)); o.a.Add(a + (b - a) * u + (c - a) * w); o.col.Add(Color.white);
                 o.d.Add(new Vector4(Mathf.Max(hold, free), u * (x1 - x0), 3f, ph));
-                if (i < N && j < N) { int q = k + j * (N + 1) + i; o.Tri(q, q + N + 1, q + N + 2); o.Tri(q, q + N + 2, q + 1); }
+                if (i < N && j < N) { int q = k + j * (N + 1) + i; o.Tri(q, q + N + 2, q + N + 1); o.Tri(q, q + 1, q + N + 2); }
             }
             return true;
         }

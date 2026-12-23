@@ -90,6 +90,13 @@ namespace Iwatsuki.EditorTools
             Check("meshes of moving cloth", n >= 3 && wrong.Count == 0, n + " meshes" + (wrong.Count > 0 ? "; wrong: " + string.Join(", ", wrong.ToArray()) : ""));
         }
 
+        static float FacesAgainstNormal(Mesh m)
+        {
+            var v = m.vertices; var n = m.normals; var t = m.triangles; int bad = 0;
+            for (int i = 0; i + 2 < t.Length; i += 3) if (Vector3.Dot(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]), n[t[i]] + n[t[i + 1]] + n[t[i + 2]]) < 0f) bad++;
+            return bad / Mathf.Max(1f, t.Length / 3f);
+        }
+
         static void Scene(IwTimeSet ts)
         {
             EditorSceneManager.OpenScene(IwWorldConfig.ScenePath(ts), OpenSceneMode.Single); string at = ts.name + ": ";
@@ -105,6 +112,8 @@ namespace Iwatsuki.EditorTools
             var moving = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Cloth")).ToList();
             var stuck = moving.Where(r => (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) != 0 || r.lightmapIndex >= 0 && r.lightmapIndex < 65000 && !r.name.StartsWith("ScaffoldNet_", StringComparison.Ordinal)).Select(r => r.name).ToArray();
             Check(at + "moving cloth is not in the static batch and lit by probes (scaffold sheets: a lightmap of their own)", moving.Count > 0 && stuck.Length == 0, moving.Count + " renderers" + (stuck.Length > 0 ? "; not: " + string.Join(", ", stuck.Take(8).ToArray()) : ""));
+            var turned = c.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterial != null && r.sharedMaterial.shader.name == "Iwatsuki/Cloth" && FacesAgainstNormal(r.GetComponent<MeshFilter>().sharedMesh) > 0.02f).Select(r => r.name).ToArray();
+            Check(at + "cloth: faces look where their normals look (else the light of the lamps falls on the back)", turned.Length == 0, turned.Length == 0 ? "all" : string.Join(", ", turned));
             var still = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Hidden")).ToList();
             Check(at + "chunks with a hidden slot keep their lightmap", still.Count == 0 || still.All(r => r.lightmapIndex >= 0 && r.lightmapIndex < 65000), still.Count + " chunks");
             if (c.switcher != null)

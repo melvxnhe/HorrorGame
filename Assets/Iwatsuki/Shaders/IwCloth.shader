@@ -60,6 +60,7 @@ Shader "Iwatsuki/Cloth"
             half3 Normal;
             fixed3 Emission;
             fixed Alpha;
+            half Side;                        // 1 = seen from the front of the surface, -1 = from its back
         };
 
         // Offset along the swing direction for a point h, s of the cloth. push = share of the wind on its face, -1..1.
@@ -122,7 +123,8 @@ Shader "Iwatsuki/Cloth"
             half crease = sin(p.x * 23 + 1.7 * sin(p.y * 6.1)) * 0.5 + sin(p.y * 17 + 2.3 * sin(p.x * 9.7) + 1.1) * 0.3 + sin(p.x * 61 + p.y * 13) * 0.2;
             o.Albedo = c.rgb * (1 + _Weave * 0.085 * crease);
             o.Alpha = 1;
-            o.Normal = half3(0, 0, IN.facing > 0 ? 1 : -1);
+            o.Side = IN.facing > 0 ? 1 : -1;
+            o.Normal = half3(0, 0, o.Side);
         }
 
         half4 LightingIwCloth (SurfaceOutputIwCloth s, half3 viewDir, UnityGI gi)
@@ -157,7 +159,8 @@ Shader "Iwatsuki/Cloth"
             #endif
             gi.indirect.diffuse = e;
         #else
-            gi = UnityGI_Base(data, 1, s.Normal);
+            gi = UnityGI_Base(data, 1, s.Normal * s.Side);                               // the lightmap belongs to the front; from behind its light comes through the cloth
+            gi.indirect.diffuse *= s.Side > 0 ? 1 : _Trans;
         #endif
         }
         ENDCG
