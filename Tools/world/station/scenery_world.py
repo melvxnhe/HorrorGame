@@ -305,8 +305,8 @@ class Stage:
 
     def rice(self, x0, x1, y0, y1, tone=0):
         """A paddy in August: a flat green top at knee height with fine rows, a dark edge towards the train, a wet ditch in front."""
-        g = plain("Q5_rice%d" % tone, ((0.29, 0.36, 0.17), (0.36, 0.39, 0.19))[tone], 0.9)
-        d = plain("Q5_riceside", (0.15, 0.19, 0.10), 0.95)
+        g = plain("Q5_rice%d" % tone, ((0.40, 0.47, 0.22), (0.48, 0.49, 0.25))[tone], 0.9)
+        d = plain("Q5_riceside", (0.22, 0.27, 0.13), 0.95)
         rng = random.Random(int(x0 * 13 + y0 * 7))
         n = max(1, int((y1 - y0) / 0.9))
         for i in range(n):                      # rows of tufts: a ragged edge against the next one, higher and lower
@@ -544,7 +544,7 @@ def line_near(s, side, phase):
             x += rng.uniform(2.2, 4.5)
         s.prop("Prop_Shed", x0 + (x1 - x0) * 0.62, y + 4.0, 180); s.prop("Prop_WaterBarrel", x0 + (x1 - x0) * 0.62 + 1.8, y + 3.8, 0)
 
-    s.ground("IW_Nature_DirtGrass", 0, s.loop, y - 0.4, y + 0.6, 0.01)
+    s.ground("IW_Nature_DirtGrass", 0, s.loop, y - 0.4, y + 4.2, 0.005)
     if side == "r":
         s.fence(0, 62, y, "link"); yards(1, 61, 3)
         s.fence(64, 100, y, "link"); car_park(64, 98, 84)
@@ -661,7 +661,7 @@ def line_far(s):
             u = x + 1.0
             while u < x + w - 5:
                 if rng.random() < (0.10 if not s.night else 0.17):
-                    c = rng.choice(((1.0, 0.76, 0.46), (1.0, 0.82, 0.56), (0.86, 0.94, 1.0))); s.box(glow_material("Q5_win%d" % int(c[2] * 100), c, 0.30 if not s.night else 0.20), u, u + 2.6, yy - 0.14, yy - 0.08, z + 0.95, z + 2.3)
+                    c = rng.choice(((1.0, 0.76, 0.46), (1.0, 0.82, 0.56), (0.86, 0.94, 1.0))); s.box(glow_material("Q5_win%d" % int(c[2] * 100), c, 0.22 if not s.night else 0.17), u, u + 2.6, yy - 0.14, yy - 0.08, z + 0.95, z + 2.3)
                 u += 4.6
             s.box(glow_material("Q5_stairs", (0.90, 0.96, 1.0), 0.22 if not s.night else 0.14), x + w - 2.4, x + w - 0.9, yy - 0.12, yy - 0.06, z + 1.75, z + 2.0)
     s.rod("IW_Bldg_WhitePanel", (390, 260, 0), (390, 260, 24), 2.2, 14); s.rod("IW_Bldg_WhitePanel", (390, 260, 24), (390, 260, 32), (2.2, 7.0), 18); s.rod("IW_Bldg_WhitePanel", (390, 260, 32), (390, 260, 36), 7.0, 18)      # water tower

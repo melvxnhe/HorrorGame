@@ -273,21 +273,54 @@ def posters():
 STATIONS = [("大宮", "01"), ("北大宮", "02"), ("大宮公園", "03"), ("大和田", "04"), ("七里", "05"), ("岩槻", "06"), ("東岩槻", "07"), ("豊春", "08"), ("八木崎", "09"), ("春日部", "10")]
 
 
+TRAINS = os.path.join(ROOT, "Assets", "Iwatsuki", "Layout", "iwatsuki_trains.json")
+sheet_times = {}                  # station -> direction -> the times on its sheet; goes into art.json, checked against the trains by --check
+
+
+def departures(station, direction):
+    """[(hour, minute, type, destination)] in the order of the service day, as the boards show them: RailTimetable.At and Hhmm (the second is cut off).
+    direction 0 = east (Kasukabe, Kashiwa), 1 = west (Omiya)."""
+    f = json.load(open(TRAINS, encoding="utf-8")); dwell = f["dwellSeconds"] / 60.0; out = []
+    for t in f["trains"]:
+        if t["dir"] != direction or (station == "higashi" and t["type"] != "local"): continue                     # expresses pass Higashi-Iwatsuki (RailNames.StopsAt)
+        if station == "iwatsuki": dep = t["event"] + (0 if direction == 0 else dwell)
+        else: dep = t["event"] + t["nextArr"] + dwell if direction == 0 else t["event"] + t["prevDep"]
+        m = int(math.floor(dep + 1e-6)) % 1440; out.append((m // 60, m % 60, t["type"], t["dest"]))
+    return sorted(out, key=lambda q: ((q[0] - 4) % 24, q[1]))
+
+
+def timetable(sid, station, name, tracks):
+    """The case 0.9 x 1.2 m: every train of the day at this station (critic: finding R4R-3)."""
+    W, H = 360, 480; red, green = (200, 40, 34), (20, 120, 70)
+    c = Canvas(W, H, (244, 244, 240)); c.rect(0, 0, W, 42, NAVY); c.text(12, 21, name, 25, WHITE, bold=True, anchor="lm"); c.text(W - 12, 21, "発車時刻表  平日", 16, WHITE, bold=True, anchor="rm")
+    sheet_times[station] = {}
+    for col, (direction, title, tint) in enumerate([(1, "%d番線  大宮方面" % tracks[0], (30, 80, 160)), (0, "%d番線  春日部・柏方面" % tracks[1], (196, 92, 20))]):
+        x0 = 6 + col * 176; w = 172; rows = {}
+        for h, m, kind, dest in departures(station, direction): rows.setdefault(h, []).append((m, red if kind != "local" else green if dest not in ("omiya", "kashiwa") else INK))
+        sheet_times[station]["west" if direction else "east"] = ["%02d:%02d" % (h, m) for h in rows for m, _ in rows[h]]
+        c.rect(x0, 48, x0 + w, 67, tint); c.text(x0 + w / 2, 57.5, title, 13, WHITE, bold=True, max_w=w - 8); lines = sum((len(v) + 7) // 8 for v in rows.values()); unit = 388.0 / (lines + 0.35 * len(rows)); y = 70.0
+        for k, (h, times) in enumerate(rows.items()):
+            n = (len(times) + 7) // 8; rh = unit * (n + 0.35); c.rect(x0, y, x0 + w, y + rh - 0.8, (226, 232, 240) if k % 2 else (252, 252, 250)); c.rect(x0, y, x0 + 20, y + rh - 0.8, tint); c.text(x0 + 10, y + rh / 2, str(h), 12.5, WHITE, bold=True)
+            for j, (m, ink) in enumerate(times): c.text(x0 + 30.5 + (j % 8) * 18.6, y + unit * (0.175 + 0.5 + j // 8), "%02d" % m, 10.8, ink, bold=True)
+            y += rh
+    if station == "iwatsuki": c.text(90, 470, "赤 = 区間急行", 9.5, red, bold=True, anchor="lm")
+    c.text(8, 470, "緑 = 途中どまり", 9.5, green, bold=True, anchor="lm"); c.text(W - 8, 470, "時刻は変わることがあります", 9, (110, 114, 120), anchor="rm")
+    add("station", sid, c, 0.9, 1.2)
+
+
+def check():
+    """The times on the sheets (art.json) are those of the trains. Exit code 1 if not: run this file again."""
+    d = json.load(open(os.path.join(OUT, "art.json"), encoding="utf-8")); p = next((a["printed"] for a in d if "printed" in a), {}); bad = 0
+    for st, sid in (("iwatsuki", "timetable"), ("higashi", "h_timetable")):
+        there = any(i["id"] == sid for a in d for i in a["items"])
+        for direction, k in ((1, "west"), (0, "east")):
+            want = ["%02d:%02d" % q[:2] for q in departures(st, direction)]; got = p.get(st, {}).get(k); ok = there and got == want; bad += not ok
+            print("%s printed timetable %s %s: %s" % ("PASS" if ok else "FAIL", st, k, "%d trains, first %s, last %s" % (len(want), want[0], want[-1]) if ok else "not the trains of iwatsuki_trains.json"))
+    return 1 if bad else 0
+
+
 def boards():
-    # timetable case 0.9 x 1.2
-    W, H = 360, 480
-    c = Canvas(W, H, (244, 244, 240)); c.rect(0, 0, W, 46, NAVY); c.text(W / 2, 23, "電車時刻表", 25, WHITE, bold=True)
-    r = rng(11)
-    for col, (name, tint) in enumerate([("平日", (30, 80, 160)), ("土曜・休日", (200, 60, 50))]):
-        x0 = 10 + col * 174
-        c.rect(x0, 54, x0 + 166, 74, tint); c.text(x0 + 83, 64, name, 14, WHITE, bold=True)
-        for k, h in enumerate(list(range(5, 24)) + [0]):
-            y = 78 + k * 19.6
-            c.rect(x0, y, x0 + 166, y + 18.6, (232, 236, 242) if k % 2 else (250, 250, 248)); c.rect(x0, y, x0 + 24, y + 18.6, tint); c.text(x0 + 12, y + 9.5, str(h), 13, WHITE, bold=True)
-            n = 3 if h in (5, 0, 23) else 6 if h in (7, 8, 17, 18) else 4; m = r.randint(0, 6)
-            for j in range(n):
-                c.text(x0 + 37 + j * 23, y + 9.5, "%02d" % min(59, int(m + j * 60 / n)), 13, INK if r.rand() > 0.25 else (200, 60, 50), bold=False)
-    add("station", "timetable", c, 0.9, 1.2)
+    timetable("timetable", "iwatsuki", "岩槻駅", (1, 3)); timetable("h_timetable", "higashi", "東岩槻駅", (1, 2))
 
     # line map 2.4 x 0.6
     W, H = 768, 192
@@ -596,8 +629,10 @@ def outside():
     a = a * np.where(pale, (1 + 0.05 * n + 0.02 * r.uniform(-1, 1, (H, 1)))[:, :, None], 1.0); low = np.clip((1.7 - y) / 0.7, 0, 1) ** 1.5 * (0.7 + 0.8 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.75; a = a * (1 - low) + np.array([0.25, 0.21, 0.17]) * low
     a -= (0.10 * np.clip(noise(512, 60, 143, 2)[:H, :W] - 0.35, 0, 1))[:, :, None] * pale; bug = r.rand(H, W) > 0.9988; a = np.where((bug & (y < 3.3))[:, :, None], a * 0.4 + 0.05, a); raw("cab_front", np.clip(a, 0, 1), 3.54, 2.6)
 
-    # what the train is: amber dots on black (its colour is its light)
-    W, H = 168, 48; c = Canvas(W, H, (0, 0, 0)); c.text(W * 0.30, H / 2, "普通", 36, (255, 150, 30), bold=True); c.text(W * 0.76, H * 0.52, "Local", 21, (255, 150, 30), bold=True); a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+    # the display of the train: both ends of its run and no type of train, because one picture serves both directions, the locals and the section expresses (finding R4R-4); amber dots on black (its colour is its light)
+    W, H = 168, 48; amber = (255, 150, 30); c = Canvas(W, H, (0, 0, 0)); c.text(46, H / 2, "大宮", 34, amber, bold=True); c.text(138, H / 2, "柏", 34, amber, bold=True); c.rect(91, 22, 111, 26, amber)
+    for s in (-1, 1): c.poly([(101 + s * 18, 24), (101 + s * 8, 14), (101 + s * 8, 34)], amber)
+    a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
     yy, xx = np.mgrid[0:H, 0:W]; a = a * np.where((xx % 3 < 2) & (yy % 3 < 2), 1.0, 0.45)[:, :, None]; raw("dest_led", a, 0.84, 0.24)
 
 
@@ -726,11 +761,13 @@ def surfaces():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--sheet"); ap.add_argument("--only", default=""); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--sheet"); ap.add_argument("--only", default=""); ap.add_argument("--check", action="store_true", help="only compare the printed timetables with the trains"); args = ap.parse_args()
+    if args.check: return check()
     os.makedirs(OUT, exist_ok=True)
     vending("vend_a", (28, 74, 150), 3, False); vending("vend_b", (168, 30, 32), 8, True); vending("vend_c", (228, 228, 224), 13, False)
     posters(); boards(); machines(); small(); swatches(); car()
     d = [pack("station", (2048, 2048), ("StationArt", "StationArt_Emission")), pack("car", (2048, 1024), ("CarArt", None))]
+    d[0]["printed"] = sheet_times
     with open(os.path.join(OUT, "art.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=0)
     if args.only != "atlas":
@@ -740,4 +777,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
