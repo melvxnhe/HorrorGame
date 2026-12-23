@@ -110,6 +110,7 @@ namespace Iwatsuki.EditorTools
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.sRGBTexture = !normal;
             ti.filterMode = FilterMode.Bilinear;                                            // §10.3 step 3: never point
+            if (CalmMips.ContainsKey(Path.GetFileName(assetPath).Replace("_Normal.", "_Color."))) ti.filterMode = FilterMode.Trilinear; // FR-571: else a line across the pavement where the mip level changes
             ti.mipmapEnabled = true;
             ti.wrapMode = TextureWrapMode.Repeat;
             ti.anisoLevel = 1;                                                              // quality level forces anisotropy on (§10.2 step 6)
@@ -131,6 +132,26 @@ namespace Iwatsuki.EditorTools
                 ti.maxTextureSize = 4096;
                 if (!assetPath.EndsWith("_Noise.png", StringComparison.Ordinal)) ti.wrapMode = TextureWrapMode.Clamp;
             }
+        }
+
+        /// <summary>Paving whose pattern stays strong at one's feet and calms down with distance (FR-571): share of the contrast that each mip level keeps (the last value holds for
+        /// the rest). 1080p, FOV 60: level 2 is read from 7 m on, level 3 from 15 m. The mean colour of every level stays.</summary>
+        static readonly System.Collections.Generic.Dictionary<string, float[]> CalmMips = new System.Collections.Generic.Dictionary<string, float[]>
+        {
+            { "TownRoad_Blocks_Color.png", new[] { 1f, 1f, 0.93f, 0.64f, 0.52f, 0.45f, 0.4f } },
+        };
+
+        void OnPostprocessTexture(Texture2D t)
+        {
+            float[] keep; if (!Ours(assetPath) || !CalmMips.TryGetValue(Path.GetFileName(assetPath), out keep) || t.mipmapCount < 2) return;
+            Color mean = t.GetPixels(t.mipmapCount - 1)[0];
+            for (int m = 0; m < t.mipmapCount; m++)
+            {
+                float k = keep[Math.Min(m, keep.Length - 1)]; if (k >= 1f) continue;
+                var c = t.GetPixels(m); for (int i = 0; i < c.Length; i++) c[i] = Color.LerpUnclamped(mean, c[i], k);
+                t.SetPixels(c, m);
+            }
+            t.Apply(false);
         }
 
         /// <summary>Largest side of a PNG (IHDR) or JPEG (SOF) file in pixels, 0 when unknown.</summary>

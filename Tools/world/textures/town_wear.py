@@ -165,6 +165,58 @@ def blob(field, c, r, val, facing=None, r2=None, soft=0.6, nz=None):
     field[w] = np.maximum(field[w], k)
 
 
+# The station plaza (li_plaza, walk2_009 to walk2_012: "one even grey plane"; FR-573). Everything lies on the grid of the setts of
+# streets_world.plaza_floor (0.6 x 0.3 m in running bond, u along the long edge). Places in world metres.
+RELAID = (((341.2, -0.9), 4.8, 1.8), ((348.6, 9.6), 3.0, 2.4), ((362.0, 16.4), 2.4, 1.5), ((327.6, 5.4), 3.6, 1.2))       # middle, size along u, across: opened for a pipe
+SPILLS = (((339.3, 1.7), 0.75, 0.95, 118, 2.0), ((337.0, 3.6), 0.50, 0.90, 60, 1.1), ((336.4, 1.9), 0.32, 0.90, 118, 0.8), ((343.6, 1.6), 0.45, 0.8, 75, 0.9), ((346.9, -1.9), 0.9, 0.8, 100, 1.7), ((350.3, 5.0), 0.5, 0.8, 145, 1.5),       # middle, half width, strength, heading, half length
+          ((361.5, 15.7), 0.50, 0.95, 30, 0.95), ((363.4, 17.0), 0.22, 0.9, None, None), ((360.6, 17.3), 0.55, 0.7, 60, 1.1), ((357.9, 14.4), 0.30, 0.8, 90, 0.5),
+          ((325.6, 6.6), 0.5, 0.8, 150, 1.2), ((328.6, 2.9), 0.8, 0.7, 130, 1.6))
+SWEEPER = ((337.6, 20.6), (340.2, 13.6), (345.4, 6.0), (347.6, -0.6), (343.0, -5.6), (336.2, -5.2))          # the cart of the cleaners turns here every morning: two wheels 1.1 m apart
+
+
+def plaza_wear(F, moss, gloss, n1, n3):
+    """Tone of the plaza sett by sett: worn ones and exchanged ones in clusters, places that were opened and laid again, spills, two wheel marks.
+    The mean tone of the plaza stays what it was."""
+    lot = next(q for q in L["lots"] if q["id"] == "lot_plaza_p8")
+    o = [np.array(q, float) for q in lot["outline"]]
+    w = window(lot["outline"], 0.3)
+    im = Image.new("L", (w[1].stop - w[1].start, w[0].stop - w[0].start), 0)
+    ImageDraw.Draw(im).polygon([(px(q)[0] - w[1].start, px(q)[1] - w[0].start) for q in lot["outline"]], fill=1)
+    m = np.asarray(im, bool)
+    t, n = (o[1] - o[0]) / np.linalg.norm(o[1] - o[0]), (o[3] - o[0]) / np.linalg.norm(o[3] - o[0])
+    dx, dz = XX[:, w[1]] - o[0][0], ZZ[w[0], :] - o[0][1]
+    u, v = dx * t[0] + dz * t[1], dx * n[0] + dz * n[1]
+    row = np.floor(v / 0.3).astype(int)
+    col = np.floor((u + 0.3 * ((row + 1) % 2)) / 0.6).astype(int)
+    g = np.random.default_rng(573)
+    r1, r2 = g.normal(0, 1, (160, 100)), g.random((160, 100))
+    a, b = np.clip(row, 0, 159), np.clip(col, 0, 99)
+    # clusters: in some places every third sett is another stone or worn through its skin, between them nearly none
+    crowd = smooth(-0.1, 1.5, n3[w] + 0.35 * n1[w])
+    k = 0.030 * np.clip(r1[a, b], -2, 2) - 0.25 * (r2[a, b] < 0.34 * crowd) + 0.14 * (r2[a, b] > 1 - 0.16 * crowd)
+    shine = np.zeros(m.shape)
+    for c, lu, lv in RELAID:
+        q = np.array(c) - o[0]
+        i0, i1 = np.round((q @ t + np.array([-lu, lu]) / 2) / 0.6)
+        j0, j1 = np.round((q @ n + np.array([-lv, lv]) / 2) / 0.3)
+        new = (col >= i0) & (col < i1) & (row >= j0) & (row < j1)
+        k = np.where(new, 0.115 + 0.055 * np.clip(r1[a, b], -1.5, 1.5), k)
+        shine -= 0.25 * new
+    wet = np.zeros((NZ, NX), np.float32)
+    for c, r, amt, h, r_2 in SPILLS:
+        blob(wet, c, r, amt, h, r_2, 0.55, n1)
+    p = Path(SWEEPER, 1.2)
+    wheels = np.exp(-((np.abs(p.o + 0.10 * n3[p.w]) - 0.55) / 0.10) ** 2) * smooth(0.0, 3.0, np.minimum(p.s, p.len - p.s)) * (~p.cap) * (0.45 + 0.55 * u01(n1[p.w]))
+    wet[p.w] = np.maximum(wet[p.w], 0.55 * wheels)
+    k = k - 0.48 * wet[w]
+    old = F[w][m].mean()
+    f = F[w] * np.exp(k)
+    F[w] = np.where(m, f * old / f[m].mean(), F[w])
+    gloss[w] = np.where(m, np.clip(gloss[w] + shine * gloss[w] + 0.35 * wet[w], 0, 1), gloss[w])
+    moss[w] = np.where(m, moss[w] * (1 - 0.5 * wet[w]), moss[w])
+    print("plaza        tone p5 %.2f  p95 %.2f, mean kept at %.3f" % (np.percentile(F[w][m], 5), np.percentile(F[w][m], 95), F[w][m].mean()))
+
+
 def main():
     prev = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
     os.makedirs(OUT, exist_ok=True)
@@ -418,6 +470,7 @@ def main():
         F[m] /= k
         print("%-12s tone mean before %.3f  p5 %.2f  p95 %.2f  drift %.3f  moss %.3f  gloss %.3f" % (
             nm, k, np.percentile(F[m & core], 5), np.percentile(F[m & core], 95), drift[m & core].mean(), moss[m & core].mean(), gloss[m & core].mean()))
+    plaza_wear(F, moss, gloss, n1, n3)
     # the outer 6 m fade to neutral (the shader clamps outside the rectangle)
     e = smooth(0.2, 6.0, np.minimum(np.minimum(XX - X0, X0 + NX * RES - XX), np.minimum(ZZ - Z0, Z0 + NZ * RES - ZZ)))
     W = [0.5 + (F * 0.5 - 0.5) * e, drift * e, moss * e, gloss * e]

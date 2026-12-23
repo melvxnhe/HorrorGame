@@ -9,7 +9,7 @@ had 8 mm per texel: a stone of the asphalt is 5 to 13 mm, so the road read as cl
   TownRoad_Blocks       interlocking pavers 0.2 x 0.1 m, terracotta and grey, 2 m tile (+ normal)
   TownRoad_Lids         gutter lids and cast-iron covers, atlas (LID_CELLS) (+ normal)
   TownRoad_Paint        road paint: brightness of the coat; A = how long the coat holds at this point (first gone: on stone tops, at cracks and chips)
-Deterministic. Run: nice /home/user/bpyvenv/bin/python Tools/world/textures/town_road.py [name ...]   (numpy, scipy, PIL)"""
+Deterministic. Run: nice /home/user/bpyvenv/bin/python Tools/world/textures/town_road.py [name ...]   (numpy, scipy, PIL); --check looks at the finished pictures"""
 import os
 import sys
 
@@ -165,9 +165,26 @@ def slabs():
     bump(h * cov * 0.9 - 0.0035 * joint - 0.0016 * arris + 0.0002 * fine, face * cov[..., None] * 0.7 + lean, m, "TownRoad_Slabs", 0.7, 0.9)
 
 
+def spread(crowd, k, width, m, taken=None):
+    """k stones of a running bond of 20 x 10, evenly spread but without a figure: a regular one shows as a 2 m repeat from standing height"""
+    gy, gx = np.mgrid[0:20, 0:10]
+    px, py = (gx * 0.2 - 0.1 * (gy % 2)) % m, gy * 0.1
+    on = np.zeros((20, 10), bool)
+    for _ in range(k):
+        a, b = np.unravel_index(np.argmin(crowd + 9 * on + (0 if taken is None else 9 * taken)), on.shape)
+        on[a, b] = True
+        dx, dy = np.abs(px - px[a, b]), np.abs(py - py[a, b])
+        d2 = np.minimum(dx, m - dx) ** 2 + np.minimum(dy, m - dy) ** 2
+        crowd = crowd + np.exp(-d2 / (2 * width ** 2))
+    return on
+
+
 def blocks():
     """interlocking pavers 0.2 x 0.1 m of the prefectural road (2 m tile, the pattern of the old tile): faded terracotta among grey-beige, bevelled,
-    worn to the stones, sand in the joints"""
+    worn to the stones, sand and dirt in the joints.
+    What makes them blocks under a warm lamp (FR-570): the line round each stone, 5 mm of dirt and the shaded bevel beside it. A difference in hue alone
+    (FR-496) disappears there. The lines are finer than a pixel from 9 m on, and IwImportRules.CalmMips takes contrast out of the small mip levels, so
+    that rows of 1 to 2 pixels do not flicker under the grain (critic r3 20)."""
     m = 2.0
     g = np.random.default_rng(340)
     fine, mid = tile_band(N, 150, 500, 341, 0.2), tile_band(N, 10, 70, 342, 1.0)
@@ -178,37 +195,29 @@ def blocks():
     i = (xs / 0.2).astype(int) % 10
     ex, ey = 0.1 - np.abs(xs % 0.2 - 0.1), 0.05 - np.abs(Y % 0.1 - 0.05)
     e = np.minimum(ex, ey) + 0.0009 * tile_band(N, 14, 70, 343, 0.9)
-    joint, bevel = 1 - smooth(0.0016, 0.0036, e), 1 - smooth(0.0036, 0.0085, e)
-    # a quarter of the stones is red, spread evenly but without a figure: a regular one shows as a 2 m repeat from standing height
-    red, pick = np.zeros((20, 10), bool), np.random.default_rng(351)
-    gy, gx = np.mgrid[0:20, 0:10]
-    px, py = (gx * 0.2 - 0.1 * (gy % 2)) % m, gy * 0.1
-    crowd = pick.random((20, 10)) * 0.30
-    for _ in range(50):
-        a, b = np.unravel_index(np.argmin(crowd + 9 * red), red.shape)
-        red[a, b] = True
-        dx, dy = np.abs(px - px[a, b]), np.abs(py - py[a, b])
-        d2 = np.minimum(dx, m - dx) ** 2 + np.minimum(dy, m - dy) ** 2
-        crowd += np.exp(-d2 / (2 * 0.17 ** 2))
+    joint, bevel = 1 - smooth(0.0026, 0.0049, e), 1 - smooth(0.0049, 0.0122, e)
+    red = spread(np.random.default_rng(351).random((20, 10)) * 0.30, 50, 0.17, m)              # a quarter of the stones
+    pick = np.random.default_rng(352)
+    dark = spread(pick.random((20, 10)) * 0.3, 34, 0.20, m, red)                               # and the grey ones are not all of one batch
+    light = spread(pick.random((20, 10)) * 0.3, 26, 0.22, m, red | dark)
     r1, r2 = g.normal(0, 1, (20, 10)), g.random((20, 10))
-    # the red stones differ in hue, hardly in brightness: from 8 m on a row of them is 1 to 2 pixels high, and a stone a third darker than its neighbours
-    # flickered under the grain (critic r3 20, FR-496)
-    col = np.where(red[j, i][..., None], np.array([0.555, 0.408, 0.358]), np.array([0.583, 0.556, 0.508]))
-    col = col * (1 + 0.045 * r1[j, i] + 0.040 * fine + 0.045 * mid)[..., None]
-    fade = (0.10 + 0.24 * r2[j, i])[..., None]
-    col = col * (1 - fade) + np.array([0.525, 0.50, 0.46]) * fade                    # the colour coat is worn off, more on some
+    stone = np.where(red[..., None], np.array([0.555, 0.345, 0.275]), np.array([0.583, 0.556, 0.508]))
+    stone = stone * (1 + 0.035 * np.clip(r1, -2, 2) - 0.09 * dark + 0.05 * light)[..., None]
+    fade = (0.03 + 0.12 * r2)[..., None]
+    stone = stone * (1 - fade) + np.array([0.525, 0.50, 0.46]) * fade                          # the colour coat is worn off, more on some
+    col = stone[j, i] * (1 + 0.040 * fine + 0.045 * mid)[..., None]
     cov, r, h, face = stones(350, ((0.0060, 0.50, 0.0011),), m)
     cov = cov * smooth(-0.4, 1.2, mid + 1.2 * (r2[j, i] - 0.5))
     tone = 0.47 + 0.24 * (r[..., 0] - 0.5)
     col = col + (np.stack([tone * 1.03, tone, tone * 0.95], -1) - col) * (cov * 0.55)[..., None]
-    col *= (1 - 0.17 * bevel)[..., None]
-    fill = np.array([0.30, 0.275, 0.225]) * (1 + 0.22 * fine)[..., None]
+    col *= (1 - 0.28 * bevel)[..., None]
+    fill = np.array([0.150, 0.135, 0.112]) * (1 + 0.22 * fine)[..., None]
     col = col * (1 - joint[..., None]) + fill * joint[..., None]
     col *= (1 - 0.28 * pores(345, m, 30, 0.008, 0.015))[..., None]
     old = np.asarray(Image.open(os.path.join(ROOT, "Assets/Iwatsuki/Art/Textures/Streets_PaveRedGrey/Streets_PaveRedGrey_Color.png")).convert("RGB"), np.float32).mean((0, 1)) / 255
     save(col * old / col.mean((0, 1)), "TownRoad_Blocks_Color")
     lean = g.normal(0, 0.022, (20, 10, 2))[j, i] * (1 - joint)[..., None]
-    bump(h * cov * 0.5 - 0.0040 * joint - 0.0022 * bevel + 0.0002 * fine, face * cov[..., None] * 0.4 + lean, m, "TownRoad_Blocks", 0.7, 0.8)
+    bump(h * cov * 0.5 - 0.0045 * joint - 0.0027 * bevel + 0.0002 * fine, face * cov[..., None] * 0.4 + lean, m, "TownRoad_Blocks", 0.7, 0.8)
 
 
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
@@ -257,7 +266,8 @@ def lids():
     # ---- cast iron: a height picture (white = raised), rust and sand in the hollows, bright where shoes and tyres rub
     S = 2
 
-    def cast(cell, draw, paint_=None, coat=0.85):
+    def cast(cell, draw, paint_=None, coat=0.85, bare=(0.40, 0.385, 0.365)):
+        """bare: what stands up and is rubbed: bright on a lid that people walk over, dark rust under the worn paint of a hydrant lid (FR-572)"""
         u0, v0, u1, v1 = LID_CELLS[cell]
         a, b, sz = int((1 - v1) * N), int(u0 * N), int((u1 - u0) * N)
         im = Image.new("L", (sz * S, sz * S), 0)
@@ -268,7 +278,7 @@ def lids():
         up = smooth(0.3, 0.8, k)
         rub = np.clip(up * (0.65 + 0.22 * md), 0, 1)
         iron = np.array([0.185, 0.170, 0.155]) * (1 + 0.14 * f + 0.10 * md)[..., None]
-        iron = iron + (np.array([0.40, 0.385, 0.365]) * (1 + 0.06 * f)[..., None] - iron) * rub[..., None]
+        iron = iron + (np.array(bare) * (1 + 0.06 * f)[..., None] - iron) * rub[..., None]
         sand = (1 - up) * smooth(-0.2, 1.4, md + 0.3 * f) * 0.6
         iron = iron + (np.array([0.36, 0.325, 0.265]) * (1 + 0.15 * f)[..., None] - iron) * sand[..., None]
         if paint_ is not None:
@@ -326,7 +336,8 @@ def lids():
     cast("sewer", sewer)
     cast("valve", round_lid("仕切弁", 0.17))
     cast("stop", round_lid("止水栓", 0.19), (0.20, 0.265, 0.36))
-    cast("hydrant", plate("消火栓", 0.22, 9), (0.60, 0.45, 0.13), 0.62)
+    # the paint is off where the lid stands up: dark letters on yellow. In the paint's own brightness (0.37 against 0.38) nobody could read them from 6 m
+    cast("hydrant", plate("消火栓", 0.285, 9), (0.63, 0.465, 0.13), 0.82, (0.150, 0.130, 0.112))
     cast("meter", plate("量水器", 0.20, 7), (0.30, 0.33, 0.36))
     save(col, "TownRoad_Lids_Color")
     bump(h, face, 1.2, "TownRoad_Lids", 0.6, 0.9)
@@ -458,6 +469,28 @@ def plaza():
 
 MAKE = {"asphalt": asphalt, "concrete": concrete, "slabs": slabs, "blocks": blocks, "lids": lids, "paint": paint, "seal": seal, "ballast": ballast, "gravel": gravel, "plaza": plaza}
 
+def check():
+    """The two faults of the critics' round 4 that a picture of the texture shows (FR-570, FR-572): pavers without joints, lids without letters."""
+    def lum(name):
+        return np.asarray(Image.open(os.path.join(OUT, name + ".png")).convert("RGB"), np.float64) @ (0.299, 0.587, 0.114) / 255
+    a, bad = lum("TownRoad_Blocks_Color"), []
+    y = np.arange(N) * 2.0 / N % 0.1                                      # across the rows of 0.1 m
+    line, middle = a[(y < 0.006) | (y > 0.094)].mean(), a[(y > 0.03) & (y < 0.07)].mean()
+    print("[town_road] pavers: line between the rows %.2f of the stone (at most 0.60)" % (line / middle))
+    if line > 0.60 * middle:
+        bad.append("pavers")
+    u0, v0, u1, v1 = LID_CELLS["hydrant"]
+    c = lum("TownRoad_Lids_Color")[int((1 - v1) * N):int((1 - v0) * N), int(u0 * N):int(u1 * N)]
+    c = c[int(0.36 * len(c)):int(0.64 * len(c)), int(0.10 * len(c)):int(0.90 * len(c))].reshape(-1)          # the word
+    lo, hi = np.percentile(c, (12, 75))
+    print("[town_road] hydrant lid: letters %.2f, ground %.2f (at least 0.18 apart)" % (lo, hi))
+    if hi - lo < 0.18:
+        bad.append("hydrant lid")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--check"]:
+        sys.exit(check())
     for k in sys.argv[1:] or MAKE:
         MAKE[k]()

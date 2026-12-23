@@ -13,7 +13,8 @@ no collider, no shadow (object name "..._decal").
 Where: the borders come from Tools/world/textures/town_ground_mask.png (town_wear.py), i.e. the same plan the painted wear map is drawn from.
 Never on road paint, never through a block wall, not under a building. Heights come from the finished chunks, so run it after
 streets_build.py, nature_build.py and buildings.py:
-    nice /home/user/bpyvenv/bin/python Tools/world/blender/streets_edges.py          (about a minute)"""
+    nice /home/user/bpyvenv/bin/python Tools/world/blender/streets_edges.py          (about a minute)
+    ... streets_edges.py --check          no hole in the finished ground (half a minute)"""
 import math
 import os
 import random
@@ -86,28 +87,84 @@ class Ground:
 
 
 STRIP_TILE, STRIP_REACH, BASE_Z = 0.5, 7.0, -0.08         # m
+FINE = 2                                                  # the strips look for open base plate in cells of RES / 2 (6 cm)
 
 
-def strips(g, cls, core, lay):
-    """Mesh of tiles over every place within STRIP_REACH of a street or a paved lot of the core where the base plate is the highest ground. The tiles
-    reach under the neighbours, which all lie higher, so their outline is never seen."""
+def house_feet():
+    """Where the walls of the buildings stand: plan lines (x0, y0, x1, y1) of every face that crosses 0.12 m or 0.6 m above the ground."""
+    wlib.reset_scene()
+    out = []
+    for fn in sorted(os.listdir(wlib.WORLD_DIR)):
+        if not fn.endswith(".fbx") or not fn.startswith(("Bldg_", "Cafe_Shell")) or "Backdrop" in fn:
+            continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(wlib.WORLD_DIR, fn))
+        new = list(set(bpy.data.objects) - before)
+        for o in new:
+            if o.type != "MESH":
+                continue
+            co = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+            for p in o.data.polygons:
+                v = co[list(p.vertices)]
+                lo, hi = v[:, 2].min(), v[:, 2].max()
+                if (lo < 0.10 and hi > 0.14) or (lo < 0.55 and hi > 0.65):
+                    i, j = divmod(int(((v[:, None, :2] - v[None, :, :2]) ** 2).sum(-1).argmax()), len(v))
+                    out.append((v[i, 0], v[i, 1], v[j, 0], v[j, 1]))
+        for o in new:
+            bpy.data.objects.remove(o)
+    wlib.reset_scene()
+    return out
+
+
+def open_plate(g, cls, core, lay, feet):
+    """Where the base plate is the highest ground and can be seen, within STRIP_REACH of a street or a paved lot of the core: cells of RES / FINE.
+    Inside the plan of a house that is every place one can look into from outside: under a balcony, before a door that stands back, between the
+    columns of a ground floor (C4D-9, FR-574). -> (cells, those of them inside a plan)"""
     nz, nx = cls.shape
-    top = Image.new("I", (nx, nz), 0)                    # 1 + (z + 1) in 0.1 mm of the highest upward face
-    d = ImageDraw.Draw(top)
+    fz, fx, res = nz * FINE, nx * FINE, RES / FINE
+
+    def grid(mode, draw):
+        im = Image.new(mode, (fx, fz), 0)
+        d = ImageDraw.Draw(im)
+        draw(d, lambda x, y: ((x - X0) / res - 0.5, (y - Z0) / res - 0.5))
+        return np.asarray(im)
+
+    def big(a):
+        return a.repeat(FINE, 0).repeat(FINE, 1)
     faces = []
     for o in g.faces:
         faces += o
     faces.sort(key=lambda f: f[0])
-    for z, pts in faces:
-        d.polygon([((x - X0) / RES - 0.5, (y - Z0) / RES - 0.5) for x, y in pts], fill=int(round((z + 1.0) * 10000)) + 1)
-    base = np.abs(np.asarray(top).astype(np.float64) / 10000 - 1.0 - BASE_Z) < 0.003
-    mound = Image.new("L", (nx, nz), 0)
-    ImageDraw.Draw(mound).polygon([((x - X0) / RES - 0.5, (y - Z0) / RES - 0.5) for x, y in lay["mound"]["outline"]], fill=1)
+
+    def draw_top(d, at):                                 # 1 + (z + 1) in 0.1 mm of the highest upward face
+        for z, pts in faces:
+            d.polygon([at(x, y) for x, y in pts], fill=int(round((z + 1.0) * 10000)) + 1)
+    base = np.abs(grid("I", draw_top).astype(np.int32) - 1 - int(round((1.0 + BASE_Z) * 10000))) < 30
+    mound = grid("L", lambda d, at: d.polygon([at(x, y) for x, y in lay["mound"]["outline"]], fill=1)) > 0
+    walls = grid("L", lambda d, at: [d.line([at(a, b), at(c, e)], fill=1) for a, b, c, e in feet]) > 0
+    house = big(cls == HOUSE)
     street_d = ndi.distance_transform_edt((cls != ROAD) & (cls != PAVE) & (cls != LOT)) * RES
-    open_ = base & (cls != HOUSE) & (cls != ROAD) & (np.asarray(mound) == 0) & core & (street_d < STRIP_REACH)
-    k = int(STRIP_TILE / RES)
-    n = open_[:nz // k * k, :nx // k * k].reshape(nz // k, k, nx // k, k).sum((1, 3))
-    want = n >= 2                                        # 0.03 m2
+    near = big(core & (street_d < STRIP_REACH)) & ~mound
+    # what can be seen of the ground inside a plan: walk in from outside through every gap wider than 0.5 m
+    shut = int(round(0.25 / res))                       # cells
+    ways, _ = ndi.label(big(core) & (~house | ~ndi.binary_dilation(walls, iterations=shut)))
+    out = np.unique(ways[~house])
+    into = ndi.binary_dilation(np.isin(ways, out[out > 0]), iterations=shut, mask=~walls) & house
+    return base & near & (into | ~big((cls == HOUSE) | (cls == ROAD))), into
+
+
+def strips(g, cls, core, lay, feet):
+    """Mesh of tiles over the open base plate. The tiles reach under the neighbours, which all lie higher, so their outline is never seen. A tile lies
+    wherever the plate shows in as much as one cell of 6 cm: where tiles with little open ground were left out, black teeth and wedges of the plate
+    stood along walls and pavements (C4D-9, C4G-6)."""
+    open_, into = open_plate(g, cls, core, lay, feet)
+    (fz, fx), res = open_.shape, RES / FINE
+    seen = ndi.binary_dilation(open_, np.ones((3, 3), bool))       # one cell under the neighbours: a wall or a kerb is a cell wide in this raster
+    k = int(STRIP_TILE / res)
+
+    def count(a):
+        return a[:fz // k * k, :fx // k * k].reshape(fz // k, k, fx // k, k).sum((1, 3))
+    want = count(seen) > 0
     m, tiles, left = S.MB(), int(want.sum()), want.copy()
     for j in range(want.shape[0]):                       # greedy rectangles, at most one 60 m cell wide or deep
         for i in range(want.shape[1]):
@@ -123,7 +180,8 @@ def strips(g, cls, core, lay):
             x, y, z = X0 + i * STRIP_TILE, Z0 + j * STRIP_TILE, BASE_Z + 0.004
             x1, y1 = x + w * STRIP_TILE, y + h * STRIP_TILE
             m.face([(x, y, z), (x1, y, z), (x1, y1, z), (x, y1, z)], "IW_Ground_Base", None)
-    wlib.log("strips:", int(open_.sum() * RES * RES), "m2 of base plate in sight,", tiles, "tiles,", len(m.bm.faces), "faces")
+    wlib.log("strips:", int(open_.sum() * res * res), "m2 of base plate in sight,", int((open_ & into).sum() * res * res), "of them inside the plan of a house,", tiles, "tiles,",
+             len(m.bm.faces), "faces")
     return m
 
 
@@ -322,9 +380,38 @@ def plaza_front(m, g, free, stats):
     stats["plaza front"] = stats.get("pieces", 0) - n0
 
 
-def build(out_dir=None):
+def plan():
+    """layout, kind of ground per cell, cells inside the walkable town"""
     lay = wlib.load_layout()
     cls = np.round(np.asarray(Image.open(MASK).convert("L"))[::-1] / 60.0).astype(np.uint8)
+    im = Image.new("L", (cls.shape[1], cls.shape[0]), 0)
+    ImageDraw.Draw(im).polygon([((q[0] - X0) / RES - 0.5, (q[1] - Z0) / RES - 0.5) for q in lay["boundaries"][0]["polyline"]], fill=1)
+    return lay, cls, np.asarray(im, bool)
+
+
+def check():
+    """The finished chunk leaves no base plate in sight (its light has one texel per 7 m: it shows as a black hole). Exit code 1 with the places."""
+    lay, cls, core = plan()
+    open_, _ = open_plate(Ground(), cls, core, lay, house_feet())
+    wlib.reset_scene()
+    bpy.ops.import_scene.fbx(filepath=os.path.join(wlib.WORLD_DIR, "Streets_Edges.fbx"))
+    res = RES / FINE
+    im = Image.new("L", (open_.shape[1], open_.shape[0]), 0)
+    d = ImageDraw.Draw(im)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name.startswith("Streets_Ground_Lots_strip"):
+            co = [o.matrix_world @ v.co for v in o.data.vertices]
+            for p in o.data.polygons:
+                d.polygon([((co[k].x - X0) / res - 0.5, (co[k].y - Z0) / res - 0.5) for k in p.vertices], fill=1)
+    lab, n = ndi.label(open_ & (np.asarray(im) == 0))
+    size = np.bincount(lab.ravel())[1:] * res * res
+    worst = [(X0 + c[1] * res, Z0 + c[0] * res, size[k]) for k in np.argsort(-size)[:5] for c in [ndi.center_of_mass(lab == k + 1)]]
+    wlib.log("ground closed: %.2f m2 of base plate in sight without a tile, %d places" % (size.sum(), n), "".join("; %.1f, %.1f: %.2f m2" % w for w in worst))
+    return 1 if size.sum() > 0.05 else 0
+
+
+def build(out_dir=None):
+    lay, cls, core = plan()
     nz, nx = cls.shape
     rng = random.Random("streets:edges")
 
@@ -337,7 +424,6 @@ def build(out_dir=None):
         return np.asarray(im, bool)
     walls = raster(lambda d: [d.line([px(q) for q in w["polyline"]], fill=1, width=2) for w in lay["walls"] if w["kind"] not in ("chainlink", "guardrail")])
     wall_d = ndi.distance_transform_edt(~walls) * RES
-    core = raster(lambda d: d.polygon([px(q) for q in lay["boundaries"][0]["polyline"]], fill=1))
     route = raster(lambda d: [d.line([px(q) for q in lay[k]], fill=1, width=2) for k in ("walk_route", "walk_route_2")])
     route_d = ndi.distance_transform_edt(~route) * RES
     use = np.zeros(cls.shape, np.uint8)
@@ -349,7 +435,7 @@ def build(out_dir=None):
             d.polygon([px(q) for q in lot["outline"]], fill=names.index(lot["use"]))
     use = np.asarray(im)
 
-    g = Ground()
+    g, feet = Ground(), house_feet()                      # both clear the scene: before the first piece is made
     m = S.MB()
     stats = {}
     taken = {}
@@ -464,7 +550,7 @@ def build(out_dir=None):
     S.clear_objects()
     winding.check_bm("Streets_Edges", m.bm, m.mats)
     ob = m.to_object("Streets_Edges_decal")
-    objs = ground_uv2.add(wlib.split_cells(ob)) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
+    objs = ground_uv2.add(wlib.split_cells(ob)) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay, feet).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")
     tris = S.export(objs, path)
     wlib.log("chunk Streets_Edges", tris, "tris,", len(objs), "objects")
@@ -472,4 +558,6 @@ def build(out_dir=None):
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(check())
     build()

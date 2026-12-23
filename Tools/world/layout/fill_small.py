@@ -39,7 +39,9 @@ PLACES = [
 
 
 # Three pieces of the plaza kit in the empty middle before the museum side, off the axis of the slabs (graphics loop round 3, FR-455): kit, (x, z), facing.
-PLAZA = [("Prop_Bench", (365.4, 16.9), 235.0), ("Prop_TrashBin", (366.5, 15.5), 235.0), ("Prop_Planter", (364.2, 18.5), 325.0)]
+PLAZA = [("Prop_Bench", (365.4, 16.9), 235.0), ("Prop_TrashBin", (366.5, 15.5), 235.0), ("Prop_Planter", (364.2, 18.5), 325.0),
+         # and three beside the way from the street to the museum, 6 m before whoever turns into the plaza there (li_plaza, walk2_010; FR-573)
+         ("Prop_Bench", (338.57, 0.57), 325.0), ("Prop_Planter", (339.95, 1.54), 55.0), ("Prop_TrashBin", (337.32, -0.30), 325.0)]
 
 
 def entries():
