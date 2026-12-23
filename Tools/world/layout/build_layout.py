@@ -1830,7 +1830,7 @@ PROP_NUDGE_PAIRS = {
     "pr_nobori_015": (0.00, -0.30, 0),                  # banner foot and cloth in the crates pr_crates_009: along the shop front
     "pr_curvemirror_008": (0.00, 0.15, 0),              # twin mirrors at the bend of lane_a: hood through the pole of pr_curvemirror_007
     "pr_bluesheet_002": (0.00, -0.15, 0),               # sheet over the foot of the gas bottles pr_gascylinder_002
-    "pr_roadworksbarrier_016": (-0.25, 0.10, 0),        # last of its row: feet through the ropes of pr_ropefence_008 / _009
+    "pr_roadworksbarrier_016": (-0.25, 0.10, 0),        # last of its row: touched the ropes of pr_ropefence_008 / _009
 }
 
 
