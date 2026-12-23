@@ -46,9 +46,11 @@ ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
       cutout=False, night=False, surface=None, night_off=False, note="", own=True, bump=1.0, spec=1.0, mirror=1.0, full=0.25, sheen=0.0,
-      sheen_col=None, transparent=None, night_em=None, night_col=None, late=False):
+      sheen_col=None, transparent=None, night_em=None, night_col=None, late=False, lamps=None, gloss=None):
     """own: the shader IW/Interior (highlights of baked lamps, the room mirrored, velvet, vertex colours; graphics loop r1, FR-211); outside faces,
-    glass and cutouts stay on Standard. night_em: a weaker emission for the night state instead of none."""
+    glass and cutouts stay on Standard. lamps: how strongly the lamps of the room stand in it (IwRoomLamps.cginc, FR-350; polished things from
+    smoothness 0.45 on unless told otherwise). gloss: (how much, middle): the smoothness follows the brightness of the albedo texture, so joints and
+    scratches are dull and a wiped tile shines more than its neighbour. night_em: a weaker emission for the night state instead of none."""
     d = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth, "metallic": metal,
          "emission": [round(c, 4) for c in emission] if emission else None, "emissionTex": emissionTex,
          "tiling": [round(t, 6) for t in tiling], "cutout": cutout, "night_only_emission": night}
@@ -63,6 +65,12 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
     elif own and not cutout:
         d["shader"] = "IW/Interior"
         d["props"] = {"_BakedSpec": spec, "_Mirror": mirror, "_MirrorFullAt": full, **ROOM}
+        if lamps is None:
+            lamps = 1.0 if smooth >= 0.45 and not emission else 0.0
+        if lamps:
+            d["props"]["_Lamps"] = lamps; d["props"]["_BakedSpec"] = round(spec * 0.6, 3); d["keywords"] = ["_LAMPS"]      # the soft highlight stays for what the table leaves out
+        if gloss:
+            d["props"]["_GlossVary"], d["props"]["_GlossMiddle"] = gloss
         if sheen:
             d["props"]["_Sheen"] = sheen; d["props"]["_SheenColor"] = list(sheen_col or (1, 1, 1))
             d["keywords"] = ["_SHEEN"]
@@ -80,10 +88,10 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
 
 
 # floors (surface = footsteps, S§5.2)
-M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.7, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.2, note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)")
+M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.78, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.1, gloss=(1.6, 0.74), note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)")
 M("IW_Cafe_Checker", (1, 1, 1), T("Checker"), T("Checker", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", note="風除室 checker")
 M("IW_Cafe_AntiSlip", (1, 1, 1), T("AntiSlip"), T("AntiSlip", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", mirror=0.5, bump=0.6, note="bar, kitchen, toilets")
-M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.62, tiling=(0.5, 0.5), surface="Wood", mirror=1.2, note="dark oak-look plank, waxed, back half")
+M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.7, tiling=(0.5, 0.5), surface="Wood", mirror=1.1, gloss=(1.0, 0.21), note="dark oak-look plank, waxed, back half")
 M("IW_Cafe_Carpet", (1, 1, 1), T("Carpet"), T("Carpet", "Normal"), 0.02, surface="Carpet", note="deep red worn carpet under the booths")
 M("IW_Cafe_Coir", (1, 1, 1), T("Coir"), T("Coir", "Normal"), 0.02, surface="Carpet")
 M("IW_Cafe_SlabConcrete", (0.62, 0.62, 0.60), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), surface="Paving", own=False, bump=0.4, note="side passage / yard slab")
@@ -93,6 +101,7 @@ M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), PAINT, PAINT_N, 0.1, tiling=P25, b
 M("IW_Cafe_CeilingCharcoal", (0.24, 0.225, 0.21), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.5, mirror=0.2, note="open ceiling painted charcoal")
 M("IW_Cafe_CeilingWhite", (0.90, 0.90, 0.87), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.3, mirror=0.2)
 M("IW_Cafe_KitchenPanel", (0.90, 0.91, 0.90), PAINT, PAINT_N, 0.45, tiling=P25, bump=0.12, mirror=0.5, note="white panel walls, kitchen")
+M("IW_Cafe_WhiteTile", (0.96, 0.96, 0.95), T("WhiteTile"), T("WhiteTile", "Normal"), 0.84, tiling=(2.0, 2.0), mirror=0.9, gloss=(1.4, 0.93), note="100 mm wall tiles of the kitchen (FR-352)")
 M("IW_Cafe_Dado", (1, 1, 1), T("Dado"), T("Dado", "Normal"), 0.4, tiling=(0.5, 1 / 1.1), bump=0.5, mirror=0.4, note="washable grey-green paint up to 1.1 m in the rooms the guests do not see (IN-9)")
 M("IW_Cafe_ToiletTile", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.5, tiling=(1 / 1.2, 1 / 1.2))
 M("IW_Cafe_Walnut", (1.25, 1.2, 1.15), T("Walnut"), T("Walnut", "Normal"), 0.5, tiling=(1.0, 1 / 1.1), spec=1.3, note="walnut wainscot panels, polished")
@@ -111,7 +120,7 @@ M("IW_Cafe_BlockWall", (0.70, 0.69, 0.66), PLASTER, PLASTER_N, 0.05, tiling=(0.5
 # metals
 M("IW_Cafe_SteelBlack", (0.10, 0.10, 0.105), None, None, 0.45, spec=1.2, mirror=0.8, note="black powder coat: a dielectric, so its edges catch light (IN-3; metallic 0.6 made it a hole)")
 M("IW_Cafe_SteelGrey", (0.52, 0.55, 0.57), None, None, 0.4, note="lockers, shutter boxes")
-M("IW_Cafe_Stainless", (0.80, 0.81, 0.82), BRUSH, BRUSH_N, 0.6, 0.3, tiling=(1.1, 1.1), bump=0.25, spec=1.4, note="brushed: with nothing sharp to mirror, metal keeps most of its light as a diffuse part (IN-3)")
+M("IW_Cafe_Stainless", (0.80, 0.81, 0.82), T("WorkSteel"), T("WorkSteel", "Normal"), 0.68, 0.3, bump=0.35, spec=1.4, gloss=(0.9, 0.78), note="brushed: with nothing sharp to mirror, metal keeps most of its light as a diffuse part (IN-3)")
 M("IW_Cafe_Brass", (0.80, 0.56, 0.26), BRUSH, None, 0.68, 0.35, tiling=(3.0, 3.0), spec=1.8, note="old brass, polished where hands go")
 M("IW_Cafe_AluFrame", (0.66, 0.67, 0.68), None, None, 0.45, 0.3)
 M("IW_Cafe_Duct", (0.17, 0.17, 0.18), BRUSH, None, 0.3, tiling=(0.7, 0.7), mirror=0.5, note="ducts and cable trays painted charcoal")
@@ -218,14 +227,16 @@ M("IW_Cafe_PhonePink", (0.88, 0.52, 0.60), None, None, 0.55, note="generic pink 
 # Colours that share one material in the café's chunks (MB.recolour; graphics loop r1): glazes, food, cloth. The kit pieces keep their own.
 M("IW_Cafe_Glaze", (0.93, 0.90, 0.85), None, None, 0.8, spec=1.3, note="cups, plates, pots: the glaze colour is the vertex colour")
 M("IW_Cafe_Food", (0.97, 0.93, 0.82), None, None, 0.55, note="pastry and food samples: the colour is the vertex colour")
-M("IW_Cafe_Cloth", (0.25, 0.25, 0.25), None, None, 0.05, mirror=0.0, note="towels, cushions, a jacket: the colour is the vertex colour")
+M("IW_Cafe_Cloth", (0.92, 0.92, 0.92), None, None, 0.05, mirror=0.0, note="towels, cushions, a jacket, cardboard, cork, soil: the colour is the vertex colour")
+M("IW_Cafe_Plain", (0.92, 0.92, 0.92), None, None, 0.38, lamps=0.7, note="plastic, enamel, paint, rubber: the colour is the vertex colour (FR-352: one draw call for what were eight)")
 
 
 def shared():
     t = {}
     for to, names in (("IW_Cafe_Glaze", ("Ceramic", "CeramicCream", "CeramicCobalt", "CeramicGreen", "CeramicBrown")),
                       ("IW_Cafe_Food", ("FoodRed", "FoodYellow", "FoodCream", "FoodGreen", "FoodBrown", "Crust")),
-                      ("IW_Cafe_Cloth", ("FabricGreen", "FabricBrown", "FabricNavy"))):
+                      ("IW_Cafe_Cloth", ("FabricGreen", "FabricBrown", "FabricNavy", "Cardboard", "Cork", "Cushion", "Soil")),
+                      ("IW_Cafe_Plain", ("PlasticWhite", "PlasticBlack", "Rubber", "CupPaper", "SteelGrey", "Leaf", "SafetyYellow", "ExitGreen", "Blind"))):
         base = MATERIALS[to]["color"]
         for n in names:
             t["IW_Cafe_" + n] = (to, tuple(min(1.0, c / b) for c, b in zip(MATERIALS["IW_Cafe_" + n]["color"], base)))
