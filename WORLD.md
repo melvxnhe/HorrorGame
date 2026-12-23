@@ -50,6 +50,7 @@ Helpers of the generators (phase FR; none of them runs alone unless it says so i
 | `streets_build.py` | `streets_vending.py`, `streets_poles.py`, `streets_small.py`, `streets_ao.py` (corner shade for `Iwatsuki/Prop`), `car_dress.py`, `ground_uv2.py` (lightmap UVs of flat ground) |
 | `nature_build.py` | `nature_trees.py`, `nature_mound.py`, `nature_shrine.py`, `nature_verge.py`, `nature_border.py`, `nature_ground.py`; picture: `nature_shrine_textures.py` |
 | vehicles, bus, taxi, ride body | `Tools/world/people/people.py` (puts a figure into a seat), `cabin_light.py` (light of the cabin lamps in the vertex colour) |
+| (run alone, stage `textures`) | `town_wear.py`, `town_ground.py`, `town_road.py`, `town_edges.py`, `street_things_textures.py`, `small_life.py` |
 | café | `cafe_work.py` (kitchen, staff room, yard), `item_paper.py` (paper of the pocket items) |
 
 Small props the layout names: `streets_kit.py --instances` after every change of the layout's props. One part of the committed layout can be written alone, the rest

@@ -147,7 +147,7 @@ Started 2026-12-21. The owner asked for a review of the whole game, then for all
 
 **State on 2026-12-23:** three review rounds and seven fix rounds are done; graphics rounds 1 and 2 are merged. The scenes are being built and baked from the merged state.
 
-> PLACEHOLDER(FR-final): the committed town scenes are still those of 43796a20 (2026-12-22, before graphics round 1). Write here the commit of the final scenes, the test table, the walk means, the texture sum of the merged registries (limit 290 MB), the build name and size.
+> `PLACEHOLDER(FR-final)`: the committed town scenes are still those of 43796a20 (2026-12-22, before graphics round 1). Write here the commit of the final scenes, the test table, the walk means, the texture sum of the merged registries (limit 290 MB), the build name and size.
 
 ### What is different in the game now
 

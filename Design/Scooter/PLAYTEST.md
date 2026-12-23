@@ -1,6 +1,6 @@
 # Scooter playtest (H38, H39)
 
-> **PLACEHOLDER, final build:** name of the zip files. Until then: HUMAN_TODO.md part 1.
+> `PLACEHOLDER(FR-final)`: name of the zip files. Until then: HUMAN_TODO.md part 1.
 
 The development build has the console (key left of 1, or F1): `share` shows the state, `share tp a` takes you to port A, `share signup` skips the sign-up, `share battery rental 0.08` empties the battery, `share stock b 0` empties a port.
 
