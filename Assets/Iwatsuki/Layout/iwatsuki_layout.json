@@ -68228,16 +68228,16 @@
   {
    "id": "lamp_g2_shrine_foot",
    "pos": [
-    22.175,
+    22.498,
     1.33,
-    80.024
+    80.147
    ],
    "kind": "votive",
    "facing": 137.0,
    "color": "warm",
    "mixed": false,
-   "range": 4.8,
-   "intensity": 1.3,
+   "range": 5.0,
+   "intensity": 2.2,
    "pole": null,
    "label": "I",
    "base": 0.02
@@ -68245,16 +68245,16 @@
   {
    "id": "lamp_g2_shrine_top",
    "pos": [
-    17.108,
+    16.977,
     5.98,
-    82.232
+    82.109
    ],
    "kind": "votive",
    "facing": 137.0,
    "color": "warm",
    "mixed": false,
-   "range": 4.8,
-   "intensity": 1.15,
+   "range": 5.0,
+   "intensity": 2.0,
    "pole": null,
    "label": "I",
    "base": 4.62
@@ -68262,19 +68262,19 @@
   {
    "id": "lamp_g2_shrine_hall",
    "pos": [
-    16.108,
-    6.72,
-    85.093
+    15.45,
+    6.62,
+    84.29
    ],
-   "kind": "eave_bulb",
+   "kind": "votive",
    "facing": 137.0,
    "color": "warm",
    "mixed": false,
-   "range": 4.6,
-   "intensity": 2.2,
+   "range": 4.5,
+   "intensity": 2.0,
    "pole": null,
    "label": "I",
-   "hang": 0.24
+   "bare": true
   },
   {
    "id": "lamp_g2_canopy_00",

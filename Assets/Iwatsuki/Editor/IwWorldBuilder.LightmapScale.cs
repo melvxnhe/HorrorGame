@@ -26,7 +26,7 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
-            Row("Nature_Mound", 3.5f, 3f, 2f),                           // steps 28 cm deep, and the pools of the shrine's lamps (FR-292)
+            Row("Nature_Mound", 3f, 2f, 0.75f),                           // steps 28 cm deep, and the pools of the shrine's lamps (FR-292)
             Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
         const float NearRoute = 12f, MidRoute = 30f;

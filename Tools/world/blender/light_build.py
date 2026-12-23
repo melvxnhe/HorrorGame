@@ -221,7 +221,7 @@ def main():
         S.REG.setdefault(n, {**d, "_pv": tuple(d.get("color") or (0.5, 0.5, 0.5))[:3]})
     groups = {}
     for lp in wlib.load_layout()["lamps"]:
-        if lp["kind"] in BUILD:
+        if lp["kind"] in BUILD and not lp.get("bare"):
             BUILD[lp["kind"]](groups.setdefault(place(lp), S.MB()), lp)
     objs = [mb.to_object(n) for n, mb in sorted(groups.items())]
     out = os.path.join(wlib.WORLD_DIR, "Light_Fittings.fbx")

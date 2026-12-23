@@ -63,23 +63,25 @@ namespace Game.EditorTools
         public static void PatchCafeMirrorBatch()
         {
             int code = 1;
-            try
-            {
-                bool ok = true;
-                foreach (var path in ScenePaths.Where(File.Exists))
-                {
-                    var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                    var c = new Ctx { scene = scene, sceneKey = KeyOf(path) };
-                    c.root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
-                    var cafe = c.root != null ? c.root.transform.Find(CafeRootName) : null;
-                    c.Check("cafe mirror patch " + c.sceneKey + ": " + RootName + "/" + CafeRootName + " present", cafe != null, scene.name);
-                    if (cafe != null) CafeKeepsItsMirror(c, cafe);
-                    ok &= c.fails == 0 && EditorSceneManager.SaveScene(scene);
-                }
-                code = ok ? 0 : 1;
-            }
+            try { code = PatchCafeMirror() ? 0 : 1; }
             catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
             EditorApplication.Exit(code);
+        }
+
+        public static bool PatchCafeMirror()
+        {
+            bool ok = true;
+            foreach (var path in ScenePaths.Where(File.Exists))
+            {
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                var c = new Ctx { scene = scene, sceneKey = KeyOf(path) };
+                c.root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+                var cafe = c.root != null ? c.root.transform.Find(CafeRootName) : null;
+                c.Check("cafe mirror patch " + c.sceneKey + ": " + RootName + "/" + CafeRootName + " present", cafe != null, scene.name);
+                if (cafe != null) CafeKeepsItsMirror(c, cafe);
+                ok &= c.fails == 0 && EditorSceneManager.SaveScene(scene);
+            }
+            return ok;
         }
     }
 }

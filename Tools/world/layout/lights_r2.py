@@ -4,7 +4,7 @@ builds Light_Fittings.fbx from these entries) and a light (IwWorldBuilder.Lighti
 
 build_layout.py calls run() after v2_lamps(). The committed layout has entries that later steps wrote (the cafe), so a change of these lamps alone goes in with
     python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout, touches nothing else
-Kinds: votive (wooden lantern post, pos = middle of the light box), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
+Kinds: votive (wooden lantern post, pos = middle of the light box; "bare" = the fitting is somebody else's), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
 canopy_eve (round lamp under the canopy; the second one is off at night), park_post (post with a flat round head), relay_mast (lamp on the mast beside a
 relay cabinet of the railway). All values are [I] (invented, plausible).
 """
@@ -39,7 +39,8 @@ def lamp(name, pos, kind, facing, rng, intensity, color="warm", **more):
 
 def make(layout_buildings, mound):
     out = []
-    # the shrine on the mound: a wooden lantern at the foot of the steps and one beside the torii, a bulb under the eave of the hall
+    # the shrine on the mound (FR-340): a wooden lantern at the foot of the steps and one beside the torii, clear of the cheek walls; the hall has its own
+    # paper lantern (nature_shrine.py, IW_Lamp_LanternShrine), so there is only a light here, no fitting ("bare")
     sx, sz = mound["shrine"]["stairs_from"]
     hx, hz = mound["shrine"]["pos"]
     n = math.hypot(hx - sx, hz - sz)
@@ -47,13 +48,9 @@ def make(layout_buildings, mound):
     px, pz = uz, -ux                                            # to the right of one who climbs
     def at(t, s, y):
         return [sx + ux * t + px * s, y, sz + uz * t + pz * s]
-    out.append(lamp("shrine_foot", at(-0.32, 0.98, 1.33), "votive", 137.0, 4.8, 1.3, base=0.02))
-    out.append(lamp("shrine_top", at(4.75, -1.22, 5.98), "votive", 137.0, 4.8, 1.15, base=4.62))
-    f = bdir(mound["shrine"]["facing"])
-    r = bdir(mound["shrine"]["facing"] + 90.0)
-    top = mound["top_height"]
-    out.append(lamp("shrine_hall", [hx + f[0] * 0.98 + r[0] * 0.0, top + 1.72, hz + f[1] * 0.98 + r[1] * 0.0], "eave_bulb", mound["shrine"]["facing"], 4.6, 2.2,
-                    hang=0.24))
+    out.append(lamp("shrine_foot", at(-0.45, 1.30, 1.33), "votive", 137.0, 5.0, 2.2, base=0.02))
+    out.append(lamp("shrine_top", at(4.75, -1.40, 5.98), "votive", 137.0, 5.0, 2.0, base=4.62))
+    out.append(lamp("shrine_hall", [15.45, 6.62, 84.29], "votive", mound["shrine"]["facing"], 4.5, 2.0, bare=True))
     # the plaza: the canopy from the street to the museum, posts at the bicycle stands and at two benches
     b = next(q for q in layout_buildings if q["id"] == CANOPY)
     a = bdir(b["facing"])
