@@ -4,7 +4,7 @@
 #   Tools/rebuild_all.sh                       goes on with an unfinished run (after an error, a restart of the machine, Ctrl-C), else starts one
 #   Tools/rebuild_all.sh --from world          a new run after a change of scene code: world, bakes, assembly, checks, tests, pictures, players
 #   Tools/rebuild_all.sh --keep-bakes          code, materials or things that take no baked light changed: patches instead of a new world, no bake
-#   Tools/rebuild_all.sh --quick --to checks   coarse bakes (3-9 minutes a scene) to judge a change by: never commit those scenes
+#   Tools/rebuild_all.sh --quick --to checks   coarse bakes (3-9 minutes a scene) to judge a change by: never commit those scenes; no player is built from them
 #   Tools/rebuild_all.sh --new ...             drops an unfinished run and starts the given one
 # Every step leaves a marker in Logs/rebuild/ when it is done; a run stops at its first failed step and goes on there. A picture run that was killed
 # goes on with the next picture. "soft" steps are measured, not a gate. A finished run is moved to Logs/rebuild_<date>/ with the output of every step.
@@ -102,7 +102,7 @@ finish|confirm_world|unity|$CONFIRM
 finish|occlusion|unity|Iwatsuki.EditorTools.IwWorldBuilder.OcclusionBatch
 checks|bake_links|run|python3 Tools/world/restore_cafe_ids.py --check
 checks|validate|unity|Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
-checks|scenes|unity|Game.EditorTools.GameSceneChecks.RunBatch
+checks|scenes|unity|Game.EditorTools.GameSceneChecks.RunBatch $TOWN_QUICK
 tests|tests|run|bash Tools/test_all.sh --skip bakelinks,validate,scenes --out $OUT/tests
 tests|ui_pages|run|bash Tools/game/ui_stress.sh rebuild
 captures|town_pictures|unity|Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes ${RES:-960x540} -iwSince $SINCE

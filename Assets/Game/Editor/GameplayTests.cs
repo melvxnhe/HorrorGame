@@ -1254,6 +1254,25 @@ namespace Game.EditorTools
             Check("FR 02-2: the hash follows the text of the files, not their order or line endings", same && other, same + "/" + other);
             string path = GameAssembler.ScenePaths[0], now = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(town);
             Check("FR 02-2: a world without a stamp or with another one is refused", GameSceneChecks.WorldProblem(path, now) == null && GameSceneChecks.WorldProblem(path, null) != null && GameSceneChecks.WorldProblem(path, "0123456789abcdef") != null, now);
+
+            // R4L-3: the light of a quick bake or with tried lamps is never built into a player, and a full bake of tried lamps is still a trial
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene(); var root = new GameObject(GameAssembler.IwRuntimeName); var ls = new LightingSettings(); var said = new List<string>();
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene); var s = root.AddComponent<Iwatsuki.IwWorldStamp>(); bool unknown;
+                Action<bool> ask = isTown => { string p = GameSceneChecks.BakeProblem(s, isTown, ls, out unknown); said.Add(unknown ? "?" : p == null ? "ok" : p.Substring(0, 5)); };
+                ls.indirectSampleCount = Iwatsuki.EditorTools.IwWorldConfig.IndirectSamples; ask(true); ask(false);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, true, false); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, true); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); Iwatsuki.EditorTools.IwWorldBuilder.StampTried(scene, true); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true); string word = s.bake;
+                Iwatsuki.EditorTools.IwWorldBuilder.StampTried(scene, false); Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true);
+                s.bake = ""; ls.indirectSampleCount = 96; ask(false);
+                string all = string.Join(" ", said);
+                Check("R4L-3: a quick bake, a bake with one state or tried lamps is refused, a scene that does not say is let through", all == "? ok ok quick trial trial trial ok quick" && word == "trial", all);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(ls); UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         // ================================================================== play mode in batch

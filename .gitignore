@@ -95,6 +95,10 @@ __pycache__/
 /Assets/Iwatsuki/Generated/Casters/
 /Assets/Iwatsuki/Generated/Casters.meta
 
+# Lab copies of the town scenes, to judge light by (IwWorldLab.cs)
+/Assets/Iwatsuki/Scenes/Lab/
+/Assets/Iwatsuki/Scenes/Lab.meta
+
 # Audio research (phase A): raw game audio, recordings and decompiled code never enter the repo (CLAUDE.md rule 5)
 /docs/fears-to-fathom-audio/**/*.wav
 /docs/fears-to-fathom-audio/**/*.ogg

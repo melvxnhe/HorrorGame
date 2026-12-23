@@ -1,11 +1,12 @@
 // IwWorldLab.cs  -  the light of a few places of the town in some minutes (graphics loop r2, P1). A bake of the whole town takes 4 minutes quick and
 // 11 to 20 in full, needs 6 GB, and most of what it computes is not in the picture. The lab is a copy of the built scene cut down to some places;
 // a run places lamps, sources, probes and ground effects again (IwWorldRelight.cs), lets only what stands in the named areas take part in the bake,
-// bakes at the real density with few samples and takes pictures. The scenes themselves are not touched; Scenes/Lab is never committed.
+// bakes at the real density with few samples and takes pictures. The scenes themselves are not touched; Scenes/Lab is not in git.
 //   Entry: Iwatsuki.EditorTools.IwWorldBuilder.LabBatch -iwLabFile <runs.json> -iwBakeQuick -iwOneState + the arguments of IwWorldCapture. The file:
 //     { "labs": { "W": "x,z,r;x,z,r" }, "runs": [ { "name": "n1", "lab": "W", "time": "Night", "only": "pv_W_", "balance": { "skyIntensity": 0.2 } } ] }
 //   A copy that is not there yet is made first (delete Scenes/Lab after a world build). The pictures of a run go to <-iwOut>/<name>; "only" = -iwOnly.
-//   A run without "lab" is the whole town itself (its scene is saved): evening and night with their walk sets in one Editor.
+//   A run without "lab" is the whole town itself (its scene is saved, marked as a quick bake or a trial, and no player is built from it: FR-500):
+//   evening and night with their walk sets in one Editor.
 //   "balance" = fields of IwTimeSet (numbers, or "r/g/b") or of IwWorldConfig, for this run alone. "keep": true = no bake, only pictures of the last light.
 // What lies outside the areas has no baked light in these pictures (it stands in the light of the probes): judge the areas only, never a walk mean.
 using System;
@@ -48,14 +49,14 @@ namespace Iwatsuki.EditorTools
                     {
                         foreach (var kv in IwJson.O(IwJson.Get(run, "balance")) ?? new Dictionary<string, object>()) back.Add(LabValue(ts, kv.Key, Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));
                         if (IwWorldConfig.SkyDuskExposure != sky.x || IwWorldConfig.SkyNightExposure != sky.y) { EnsureSkies(new Result()); back.Add(() => EnsureSkies(new Result())); }     // the materials take it, no bake
-                        bool town = string.IsNullOrEmpty(labName);
+                        bool town = string.IsNullOrEmpty(labName); triedValues = back.Count > 0;
                         if (!town) { labAreas = LabAreas(IwJson.S(labs, labName)); if (!File.Exists(LabScene(ts))) MakeLab(ts); }
                         if (!IwJson.B(run, "keep") && !Relight(ts, true)) Debug.LogError("FTF-BUILD lab " + name + ": not clean, pictures are taken all the same");
                         labAreas = null; IwWorldCapture.SceneOverride = town ? null : LabScene(ts); IwWorldCapture.TimeOverride = ts.name; IwWorldCapture.OutOverride = outDir + "/" + name; IwWorldCapture.OnlyOverride = IwJson.S(run, "only");
                         if (!IwWorldCapture.Execute()) code = 1;
                     }
                     catch (Exception e) { Debug.LogError("FTF-BUILD exception in lab " + name + ": " + e); code = 1; }
-                    finally { labAreas = null; foreach (var a in back) a(); }
+                    finally { labAreas = null; triedValues = false; foreach (var a in back) a(); }
                     Debug.Log("FTF-BUILD lab run " + name + " done in " + sw.Elapsed.TotalMinutes.ToString("F1", CultureInfo.InvariantCulture) + " min");
                 }
             }

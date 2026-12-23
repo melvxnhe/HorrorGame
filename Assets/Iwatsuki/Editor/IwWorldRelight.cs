@@ -29,6 +29,8 @@ namespace Iwatsuki.EditorTools
             IwWorldCapture.CaptureBatch();                                  // exits the Editor
         }
 
+        static bool triedValues;                                              // this run places the lamps with other values than IwWorldConfig has: the scene is not one to build a player from (FR-500)
+
         static bool RelightArgs()
         {
             string want = CmdArg("-iwScene") ?? "Evening";
@@ -37,7 +39,7 @@ namespace Iwatsuki.EditorTools
             {
                 var f = typeof(IwTimeSet).GetField(kv[0].Trim());
                 if (f == null || f.FieldType != typeof(float)) { Debug.LogError("FTF-BUILD relight: no balance value " + kv[0]); return false; }
-                f.SetValue(ts, float.Parse(kv[1], CultureInfo.InvariantCulture)); Debug.Log("FTF-BUILD relight: " + kv[0] + " = " + kv[1]);
+                f.SetValue(ts, float.Parse(kv[1], CultureInfo.InvariantCulture)); triedValues = true; Debug.Log("FTF-BUILD relight: " + kv[0] + " = " + kv[1]);
             }
             return Relight(ts, !CmdFlag("-iwNoBake"));
         }
@@ -87,7 +89,7 @@ namespace Iwatsuki.EditorTools
             BuildLamps(res, ts, L, lighting);
             BuildLightSources(res, ts, L, lighting);
             PlaceLightProbes(res, L, probes);
-            BuildGroundFx(res, ts, L, world);
+            BuildGroundFx(res, ts, L, world); StampTried(scene, triedValues);
             foreach (var t in roots.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "PlayerBike" || t.name.StartsWith("ShareScooter_", StringComparison.Ordinal)).ToList())
                 AddContactQuad(t.gameObject, t.name == "PlayerBike" ? "PlayerBike" : "ShareScooter", 0.5f, t.name == "PlayerBike" ? 1.86f : 1.75f, false);     // as GameAssembler does
             Debug.Log("FTF-BUILD relight " + ts.name + ": " + fresh.Count + " new props, " + res.fails + " FAIL, " + res.warns + " WARN");
