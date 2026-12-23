@@ -21,6 +21,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Game.EditorTools
@@ -298,6 +299,9 @@ namespace Game.EditorTools
                 DisplayChoice(mc);
                 PauseUnfocused(mc, game);
                 LeaveQuestion(mc, game);                                                // R2P-3
+                HeldKeys(mc, game);                                                     // R3F-4, R3F-8
+                MutedAtTheLoad(mc);                                                     // R3F-3
+                NotSaved(mc);                                                           // R3F-7
             }
             catch (Exception e) { Check("FR package F checks ran to the end", false, e); }
             finally
@@ -447,7 +451,7 @@ namespace Game.EditorTools
         static void HintLines(MenuController mc)
         {
             string longest = ""; foreach (var d in MenuSettingsTable.Rebinds) if (d.label.Length > longest.Length) longest = d.label;
-            var lines = new[] { MenuTexts.NavHint(false), MenuTexts.NavHint(true), MenuTexts.LoadHint(false), MenuTexts.LoadHint(true), MenuTexts.ReadHint(false), MenuTexts.ReadHint(true), MenuTexts.RebindHint,
+            var lines = new[] { MenuTexts.NavHint(false), MenuTexts.NavHint(true), MenuTexts.LoadHint(false), MenuTexts.LoadHint(true), MenuTexts.ReadHint(false), MenuTexts.ReadHint(true), MenuTexts.RebindHint, MenuTexts.SettingsNotSaved,
                                 "Left Shift was used by " + longest + ". The keys were swapped.", "Right Button is used by " + longest + ". Nothing was changed." };
             float w = 0f; string worst = "";
             foreach (var l in lines) { float x = mc.hintText.GetPreferredValues(l, float.PositiveInfinity, float.PositiveInfinity).x; if (x > w) { w = x; worst = l; } }
@@ -777,6 +781,72 @@ namespace Game.EditorTools
         }
 
         // ---- FR H
+        /// <summary>The player walks and pauses: the direction that is still held is no key press of the page. Alt with Enter belongs to the window.</summary>
+        static void HeldKeys(MenuController mc, GameRoot game)
+        {
+            Do(mc, "OnEnable");
+            using (var hands = new TestInput())
+                try
+                {
+                    var pause = mc.Page("pause"); Func<string> focus = () => mc.Top != null && mc.Top.Focused != null ? mc.Top.Focused.id : "none";
+                    Action frame = () => { Put(mc, "ignoreInputUntilFrame", -1); Do(mc, "Update"); };
+                    foreach (bool stick in new[] { false, true })
+                    {
+                        Action<float> walk = v => { if (stick) hands.Stick(new Vector2(0f, v)); else if (v != 0f) hands.Keys(v > 0f ? Key.W : Key.S); else hands.Keys(); };
+                        game.SetMode(GameMode.Playing); walk(1f); frame(); hands.Frame(); frame();
+                        Do(mc, "OpenPause"); string held = "";
+                        for (int i = 0; i < 4; i++) { hands.Frame(); frame(); held += focus() + " "; }
+                        if (stick) foreach (float v in new[] { 0.45f, 0.6f, 0.4f, 0.7f }) { walk(v); frame(); held += focus() + " "; }      // it trembles while it is held
+                        bool repeats = !float.IsPositiveInfinity(Get<float>(mc, "navRepeatV"));
+                        walk(0f); frame(); walk(-1f); frame(); string down = focus(); walk(0f); frame(); walk(1f); frame(); string up = focus(); walk(0f); frame();
+                        Check("R3F-4 pause with " + (stick ? "the stick" : "W") + " held: the focus stays on Resume, the next press moves it", held.Replace("resume ", "") == "" && !repeats && down != "resume" && down != "none" && up == "resume",
+                              held + "repeats " + repeats + ", then " + down + ", " + up);
+                        mc.Resume();
+                    }
+                    game.SetMode(GameMode.Playing); Do(mc, "OpenPause"); frame(); int chosen = 0; var was = pause.Find("resume").onSubmit; pause.Find("resume").onSubmit = () => chosen++;
+                    try
+                    {
+                        hands.Keys(Key.LeftAlt); frame(); hands.Keys(Key.LeftAlt, Key.Enter); frame(); int alt = chosen; hands.Keys(); frame(); hands.Keys(Key.Enter); frame(); hands.Keys(); frame();
+                        Check("R3F-8 Alt+Enter chooses nothing in a menu, Enter does", alt == 0 && chosen == 1, alt + " / " + chosen);
+                    }
+                    finally { pause.Find("resume").onSubmit = was; }
+                    mc.Resume();
+                }
+                finally { Do(mc, "OnDisable"); mc.ClearStack(); Time.timeScale = 1f; AudioListener.pause = false; }
+        }
+
+        /// <summary>A scene that loads while another window is in front: no focus event comes, the mute has to be there from the start.</summary>
+        static void MutedAtTheLoad(MenuController mc)
+        {
+            var focus = MenuController.WindowFocused; GameSettings.Current.muteWhenUnfocused = true; float behind = -1f, front = -1f;
+            try
+            {
+                foreach (bool f in new[] { false, true })
+                {
+                    MenuController.WindowFocused = () => f; Do(mc.applier, "OnEnable");
+                    if (f) front = AudioListener.volume; else behind = AudioListener.volume;
+                    Do(mc.applier, "OnDisable");
+                }
+                Check("R3F-3 mute without focus: a scene that loads behind another window is silent, one in front is not", behind == 0f && front == 1f, behind + " / " + front);
+            }
+            finally { MenuController.WindowFocused = focus; AudioListener.volume = 1f; }
+        }
+
+        /// <summary>The settings file cannot be written: the options pages say so instead of the keys, until a save works.</summary>
+        static void NotSaved(MenuController mc)
+        {
+            string good = GameSettings.PathOverride, file = Path.Combine(Path.GetDirectoryName(good), "no_folder"); File.WriteAllText(file, "x");
+            var log = Debug.unityLogger; bool on = log.logEnabled; mc.ClearStack(); mc.Push(mc.Page("options")); string before = mc.hintText.text;
+            try
+            {
+                GameSettings.PathOverride = Path.Combine(file, "settings.json"); log.logEnabled = false; Do(mc, "SaveSettingsNow"); log.logEnabled = on; string said = mc.hintText.text;
+                mc.Push(mc.Page("audio")); string below = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("main")); string main = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("options"));
+                GameSettings.PathOverride = good; Do(mc, "SaveSettingsNow"); string after = mc.hintText.text;
+                Check("R3F-7 options say that the settings are not saved, until a save works", said == MenuTexts.SettingsNotSaved && below == said && main != said && before == after && after != said, before + " | " + said + " | " + main + " | " + after);
+            }
+            finally { log.logEnabled = on; GameSettings.PathOverride = good; GameSettings.Save(); mc.ClearStack(); }
+        }
+
         /// <summary>15-12: the real GameSettings.Save (SettingsRoundTrip writes with its own copy of it), its .bak and Load.</summary>
         static void SettingsSave()
         {

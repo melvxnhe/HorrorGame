@@ -19,7 +19,10 @@ using FtfLook.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Game.EditorTools
 {
@@ -218,6 +221,7 @@ namespace Game.EditorTools
                 TestStartAndPapers();
                 TestBuildSeams(r);                                               // FR X
                 TestCafeHours(r);                                                // FR CN
+                TestKeys(r);                                                     // review round 3
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
             finally
@@ -1631,17 +1635,47 @@ namespace Game.EditorTools
                 s.ApplyInPlace(old);
                 Check("FR CN: a save of 20:00 from before this (locked and dark then) opens the café", look() == Open, look());
 
-                clock(22 * 60 + 1); r.player.Teleport(street, 0f, 0f); r.game.Blackout = true; h.Tick(); r.game.Blackout = false;
-                Check("FR CN: it closes at once while the picture is black for a trip", !h.IsOpen, look());
+                clock(22 * 60 + 1); r.game.Blackout = true;                                 // a trip has begun: the picture goes to black
+                var fade = r.game.switcher.fade; var wait = typeof(CafeHours).GetField("wait", BindingFlags.Instance | BindingFlags.NonPublic); float dark1 = -1f;
+                stand(street, set.position, 0);
+                foreach (float a in new[] { 0f, 0.3f, 0.7f, 0.98f, 1f })
+                {
+                    fade.Alpha = a; wait.SetValue(h, 0f); CallHook(h, "Update"); CallHook(h, "Update");
+                    if (!h.IsOpen && dark1 < 0f) dark1 = a;
+                }
+                Check("CL-1: it stays as it is in plain view while a trip fades, and closes once the picture is fully black", dark1 == 1f, "closed at alpha " + dark1);
+                fade.Alpha = 0f; h.Show(true, true); fade.Alpha = 1f; wait.SetValue(h, 1000f); CallHook(h, "Update"); fade.Alpha = 0f; r.game.Blackout = false;
+                Check("CL-1: ... in the first black frame, however short it is", !h.IsOpen, look());
                 SetStatic(typeof(CafeHours), "I", h);
                 string say = CafeHours.Run("cafe", "open")[0]; bool forced = h.IsOpen; h.Tick(); forced &= h.IsOpen; string auto = CafeHours.Run("cafe", "auto")[0]; SetStatic(typeof(CafeHours), "I", null);
                 Check("FR CN: dev console: cafe open / auto", forced && !h.IsOpen && say.Contains("open (forced)") && CafeHours.Run("cafe", "") != null && CafeHours.Run("tp", "cafe") == null, say + " / " + auto);
                 var data = JsonUtility.ToJson(GameState.Data);
                 Check("FR CN: both cafés keep their states apart in a save", data.Contains("night_open:cafe_front") && data.Contains("night:cafe_front"), "keys");
+
+                // what hides the café: a wall, not the invisible box at the edge of the town
+                h.Show(true, true); clock(22 * 60 + 5);
+                var edge = thing("edge of the town", new Vector3(0f, 3f, 50f)); edge.AddComponent<BoxCollider>().size = new Vector3(120f, 60f, 0.5f);
+                Check("CL-2: nothing changes in view behind an invisible box", stand(far, set.position, 20), look());
+                UnityEngine.Object.DestroyImmediate(edge); var wall = Box("wall", set, new Vector3(0f, 3f, 50f), new Vector3(120f, 60f, 0.5f));
+                Check("CL-2: ... and it closes behind a wall", !stand(far, set.position, 20), look());
+                UnityEngine.Object.DestroyImmediate(wall); Physics.SyncTransforms();
+
+                // a save of 22:05 from the evening or the day town loads into the night town
+                foreach (var town in new[] { "evening", "day" })
+                {
+                    r.game.sceneKey = town; r.player.Teleport(room, 0f, 0f); var sat = s.Capture(SaveKind.Manual, 1, "Café"); r.player.Teleport(street, 0f, 0f); var stood = s.Capture(SaveKind.Manual, 2, "Street"); r.game.sceneKey = "night";
+                    s.ApplyInPlace(sat); bool light = h.IsOpen && !front.locked && zone.Contains(r.player.transform.position) && stand(room, street, 20); s.ApplyInPlace(stood);
+                    Check("CL-3: saved in the open café of the " + town + " town at 22:05: loads into the open one; in the street into the closed one", light && !h.IsOpen, light + ", " + look());
+                }
+
+                // in the front door, 0.4 m outside the walls: that is inside for the clock, so for a save too
+                h.Show(true, true); Vector3 step = set.TransformPoint(new Vector3(0f, 0.1f, 7.4f));
+                bool held = stand(step, street, 20) && !zone.Contains(step); var onStep = s.Capture(SaveKind.Manual, 1, "Café"); s.ApplyInPlace(shut); bool closed = !h.IsOpen; s.ApplyInPlace(onStep);
+                Check("CL-4: a save made in its door at 22:05 loads into the open café", held && closed && h.IsOpen, held + "/" + closed + ", " + look());
             }
             finally
             {
-                h.Bind(null); r.game.sceneKey = key0; r.game.Blackout = false; r.game.SetMode(GameMode.Playing);
+                h.Bind(null); r.game.sceneKey = key0; r.game.Blackout = false; r.game.switcher.fade.Alpha = 0f; r.game.SetMode(GameMode.Playing);
                 foreach (var o in made) UnityEngine.Object.DestroyImmediate(o);
                 r.player.Teleport(Vector3.zero, 0f, 0f); s.NewGame();
             }
@@ -1655,6 +1689,57 @@ namespace Game.EditorTools
                     if (sc.Count > 0 && sc.Contains("evening") != sc.Contains(CafeHours.OpenScope)) bad += Iwatsuki.EditorTools.IwJson.S(d, "id") + " "; else same++;
                 }
             Check("FR CN: cafe.json: the open café of the night has exactly the evening's things", bad == "" && same > 100, same + " entries, wrong: " + bad);
+        }
+
+        // ---- review round 3
+        /// <summary>Real key presses in the close-up view and in the small lists: an action with several keys, a direction that is held already, Alt.</summary>
+        static void TestKeys(Rig r)
+        {
+            var iv = r.it.inspect; var use = GameInput.Asset != null ? GameInput.Interact : null; string why = "";
+            int e = -1; for (int i = 0; use != null && i < use.bindings.Count; i++) if (use.bindings[i].path == "<Keyboard>/e") e = i;
+            using (var hands = new TestInput())
+            {
+                Func<Action, bool> keeps = press =>                                        // the receipt in the hand, then these keys: is it in the pockets?
+                {
+                    GameState.NewGame("evening", 18 * 60 + 40); r.receipt.RestoreState("here"); r.game.SetMode(GameMode.Playing); Face(r, 9.6f);
+                    GameRoot.UiConsumedFrame = GameRoot.ResumedFrame = MenuController.PauseConsumedFrame = -1;      // edit mode: every test is the same frame
+                    r.it.Use(r.receipt); Steps(iv.Tick, 0.3f); bool open = iv.IsOpen;
+                    press();
+                    bool kept = GameState.HasItem("receipt") && !iv.IsOpen; why = open + "/" + kept + " " + (use != null ? use.bindings[e].effectivePath : "");
+                    if (iv.IsOpen) iv.ForceClose(); iv.FlushGate(); hands.Keys(); hands.Mouse();
+                    return open && kept;
+                };
+                Check("R3F-1: E keeps the item", keeps(() => { hands.Keys(Key.E); iv.Tick(0.02f); }), why);
+                Check("R3F-1: the left button alone turns it", !keeps(() => { hands.Mouse(MouseButton.Left); iv.Tick(0.02f); hands.Frame(); iv.Tick(0.02f); }), why);
+                Check("R3F-1: E keeps it while the left button turns it", keeps(() => { hands.Mouse(MouseButton.Left); iv.Tick(0.02f); hands.Keys(Key.E); iv.Tick(0.02f); }), why);
+                use.ApplyBindingOverride(e, "<Mouse>/backButton");
+                try
+                {
+                    Check("R3F-1: Interact on a side button of the mouse keeps it", keeps(() => { hands.Mouse(MouseButton.Back); iv.Tick(0.02f); }), why);
+                    Check("R3F-1: ... also while the left button turns it", keeps(() => { hands.Mouse(MouseButton.Left); iv.Tick(0.02f); hands.Mouse(MouseButton.Left, MouseButton.Back); iv.Tick(0.02f); }), why);
+                    var pick = new GameUiList(new RectTransform[4], new Graphic[4]); pick.Reset(2); hands.Mouse(MouseButton.Back);
+                    Check("R3F-1: ... and chooses the row of a list", pick.Tick() == 2, pick.selected);
+                }
+                finally { use.RemoveBindingOverride(e); hands.Mouse(); }
+
+                var list = new GameUiList(new RectTransform[4], new Graphic[4]);
+                hands.Keys(Key.S); list.Reset(0); list.Tick(); hands.Frame(); list.Tick(); int held = list.selected;
+                hands.Keys(); list.Tick(); hands.Keys(Key.S); list.Tick();
+                Check("R3F-4: a list that opens while S is held stays on its first row, the next press moves", held == 0 && list.selected == 1, held + " then " + list.selected);
+                hands.Keys(); hands.Keys(Key.LeftAlt); hands.Keys(Key.LeftAlt, Key.Enter); int alt = list.Tick(); hands.Keys(); hands.Keys(Key.Enter); int enter = list.Tick(); hands.Keys();
+                Check("R3F-8: Alt+Enter chooses nothing, Enter does", alt == -1 && enter == 1, alt + " / " + enter);
+
+                var phone = new GameObject("phone").AddComponent<PhoneController>(); var read = typeof(PhoneController).GetMethod("HandleInput", BindingFlags.Instance | BindingFlags.NonPublic); bool always = GameSettings.Current.phoneTabAlwaysUse;
+                try
+                {
+                    GameSettings.Current.phoneTabAlwaysUse = false; r.game.SetMode(GameMode.Playing); GameRoot.ResumedFrame = -1; r.game.SetPhone(PhoneState.Down); bool may = r.game.PhoneAllowed;
+                    hands.Keys(Key.LeftAlt); hands.Keys(Key.LeftAlt, Key.Tab); read.Invoke(phone, new object[] { r.game }); var away = r.game.PhoneMode;
+                    hands.Keys(); hands.Keys(Key.Tab); read.Invoke(phone, new object[] { r.game });
+                    Check("R3F-8: Alt+Tab leaves the phone in the pocket, Tab raises it", may && away == PhoneState.Down && r.game.PhoneMode == PhoneState.InHand, may + ", " + away + " / " + r.game.PhoneMode);
+                }
+                finally { GameSettings.Current.phoneTabAlwaysUse = always; r.game.SetPhone(PhoneState.Down); UnityEngine.Object.DestroyImmediate(phone.gameObject); hands.Keys(); }
+            }
+            r.receipt.RestoreState("here"); GameState.NewGame("evening", 18 * 60 + 40); Face(r, 0f);
         }
 
         // ---- the café in the real night town, after the load test (19:30, at the plaza)
