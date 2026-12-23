@@ -33,13 +33,18 @@ machines have priority 200 and give way first. Stations: 13 to 15 loops. Counted
 
 ## What the integrator runs, in this order
 
-1. `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.BuildTownProfileBatch` only if `town_sound.json` or the layout's emitters change in the merge
-  ; the committed asset is built from the committed JSON. `IwBeatTests` and `IwWorldValidate` say so when the asset is old.
+1. `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.BuildTownProfileBatch` only if `town_sound.json` or the layout's emitters change in the merge;
+   the committed asset is built from the committed JSON. `IwBeatTests` and `IwWorldValidate` say so when the asset is old.
 2. `Tools/unity/run_method.sh Game.EditorTools.GameAssembler.AssembleAllBatch` (**needed**: evening, night, day and the six rail scenes; no bake). It wires the five bus cabin clips in the three towns and, in the
    station scenes, the rail joints, the insects' profile and preset. Without it: bus silent inside as before, one joint clip, no insects at the stations; no error.
 3. Suites `IwBeatTests`, `IwTransitTests`, `TransitGameTests`, `MenuTests`, `RailTests`, `GameplayTests`; `bash Tools/verify_all.sh`; `bash Tools/unity/tests/town_audio/run.sh`.
 
-@SUITES@
+## Suites run on this branch (Unity 6000.3.29f1, batch)
+
+`IwBeatTests` 31/0, `IwTransitTests` 128/0, `TransitGameTests` 159/0, `RailTests` 144/0, `GameplayTests` 213/0, `CarRideTests` 50/0, `MenuTests` 122/0,
+`IwTrafficTests` 171/0. Run each suite in its own session: run after others in one session, `IwTrafficTests` showed 14 failures of its soak and `RailTests` 4 of its
+stairs; alone (traffic) or first (rail) they pass. Without Unity: compile check 12 of 12, `town_audio` test 84/84, `audio_levels` 132 lines PASS, `audio_check.py assets` on the
+station, town and transit clips 197 PASS, credits and secrets OK. **Not run:** `IwWorldValidate` (its new row is only compiled), the scene assembly, any audio render.
 
 ## What a person must hear
 
