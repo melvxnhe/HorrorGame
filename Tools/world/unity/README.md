@@ -5,9 +5,10 @@ Code: `Assets/Iwatsuki/Scripts/` (asmdef `Iwatsuki`: walker, time of day, night 
 world builder, bake, validator, capture). Neither references `LookLab` (rule 8 analogue); the LookLab side only keeps
 other scenes in the build list (`LookLabAssembler.SetBuildSettings`).
 
-None of this has run in a Unity Editor yet. It compiles offline (`compile_check.sh`), nothing more.
+**The run order now is `Tools/rebuild_all.sh`** (FR-89). The list below explains the single town steps; the game assembly, the station scenes and the
+occlusion data are not in it. Written for phase W, so some numbers are old; the code is right where the two differ.
 
-## Run order (Unity batch, `Tools/unity/run_method.sh <method>`)
+## The town steps one by one (Unity batch, `Tools/unity/run_method.sh <method>`)
 
 1. Only if the package assets are missing (fresh clone): `FtfLook.EditorTools.FtfLookAssetBuilder.BuildBatch`,
    `FtfLook.EditorTools.FtfRigBuilder.BuildBatch`, `FtfAudio.EditorTools.FtfAudioMixerBuilder.BuildBatch`,
@@ -57,12 +58,11 @@ Validator walkability (2026-12-09): for `walk_route` and `walk_route_2` ground e
   `Positional`, min distance 60 m) and the evening chime (2D one-shot, `Beds`); at most 7 voices, a source at gain 0 is stopped. Times and
   levels come from `Assets/Iwatsuki/Audio/Town/town_sound.json` (schema in the header of `IwWorldBuilder.Town.cs`) through the generated
   `IwTownSoundProfile.asset` (profile only: `IwWorldBuilder.BuildTownProfileBatch`; a missing clip is a FTF-CHECK FAIL line, the build still
-  finishes). The clock is `IwTownClock`: the scene start time (evening 18:40, night 23:30, day 10:00) + real time, or the game clock
+  finishes). The clock is `IwTownClock`: the scene start time (evening 18:40, night 23:30, day 10:00) + real time in a world without the game, or the game clock
   `GameState.Data.clockMinutes`, which `Game.GameRoot.Awake` installs as `IwTownClock.Source` / `Setter` (Iwatsuki never references Game).
   Dev console: `clock [HH:MM]`, `bell`, `chime`, `cicadas on|off`, `town`. Clip import rules: `IwTownAudioImportRules`. Logic tests
   without Unity: `bash Tools/unity/tests/town_audio/run.sh` (clock, curves, scheduler, voice cap, no per-frame allocation).
-- Skies: `Assets/Iwatsuki/Generated/Sky_Dusk.mat` / `Sky_Night.mat` (Skybox/Cubemap, the Look Lab values G1 / G22), built by the
-  world builder from the two credited Poly Haven HDRs in `Assets/LookLab/Art/Skies/` (the only Look Lab files the world reads).
+- Skies: `Iwatsuki/Sky` materials with the town's own pictures in `Assets/Iwatsuki/Art/Skies/` (`Tools/world/sky/make_skies.py`, FR-160).
 
 ## Integration rules (2026-12-08; mirrored by `Tools/world/blender/preview.py`)
 
@@ -86,7 +86,7 @@ practical lamps on too), Baked, except the layout's 6 `mixed: true` lamps (4 coo
 (0.86, 0.93, 1.0), lanterns the report's warm (0.91, 0.55, 0.35). Shop and window emissives switch through `IwNightEmissives`
 (`<name>` / `<name>_Night` materials). This differs from the Look Lab night (lamps off, §10.3 step 11): see the proposed rows.
 
-## Not verified (first Unity run)
+## Not verified (history: written before the first Unity run of 2026-12-09)
 
 - Everything listed as SHIMMED / STUBBED in the header of `compile_check.sh`, plus any API removed or made an error after Unity 2021.1.
 - The axis mapping (the probe check decides; the wrapper yaw 180 is derived, not observed).
@@ -97,7 +97,7 @@ practical lamps on too), Baked, except the layout's 6 `mixed: true` lamps (4 coo
 - Brightness: no world capture exists yet; the lamp, sun and ambient values are the Look Lab values, not tuned for streets.
 - Car spawners use FtfVehicleSpawner on a straight line between Route 122's first and last points.
 
-## Proposed DECISIONS rows
+## Proposed DECISIONS rows (history: taken over as rows W, some changed since)
 
 | Topic | Proposal | Reason |
 |---|---|---|

@@ -1,4 +1,23 @@
-# Tools: look verification
+# Tools
+
+First the scripts of the game (each explains itself in its first lines), then the look checker in detail.
+
+| Script | What it does |
+|---|---|
+| `setup_env.sh` | The Python environments of the generators and checkers, with fixed versions |
+| `rebuild_all.sh` | The one rebuild order, from the layout to the Windows build (`--list`, `--dry-run`, `--from`, `--only`) |
+| `test_all.sh` | Every test suite, one table at the end (`--list`, `--only`, `--all`) |
+| `verify_all.sh` | The checks that need no Unity: keys, credits, look, sound levels, bake links, prop list |
+| `check_secrets.py` | No key in the tree; must print OK before every commit |
+| `check_credits.py` | Every external file has its row in CREDITS.md, every CC BY work is on the game's credits page |
+| `audio_levels.py`, `audio_levels.json` | One level table for all sounds of the game, read from the code |
+| `fr_ledger.py` | Writes `Design/FullReview/LEDGER.md` |
+| `game/` | Scripted runs of the game: `town_smoke.sh`, `rail_smoke.sh`, `ride_shots.sh`, `render_census.sh` / `.bat`, `perf_walk.sh` / `.bat`, `ui_stress.sh`, `compile_check.sh`; the key file generator `make_inputactions.py`; the map (`map/`) |
+| `world/` | Generators of the town, the café, the stations and all vehicles: [world/README.md](world/README.md) |
+| `audio_synth/`, `town_audio/`, `town_life/`, `transit_audio/`, `car_audio/`, `bike_audio/`, `share_audio/`, `elevenlabs/` | Generators of the sounds |
+| `unity/` | Start the Editor or the Look Lab player without a window |
+
+# Look verification
 
 Scripts that check screenshots against the report's acceptance checks (§10.12 of
 `docs/fears-to-fathom-visuals/README.md`). The checker needs only Python 3 with numpy and Pillow, so it
@@ -23,10 +42,10 @@ All of them are bash, start the Editor headless under xvfb and read the Editor p
 | `unity/build.sh <windows\|linux>` | Builds the player into `Builds/` (git-ignored). |
 | `unity/player_capture.sh` | Runs the built Linux player with its capture flags and checks the frames; `WALK=1` adds the walk routes and `walk_mean.py`. |
 | `unity/player_tour.sh` | Functional key tour of the built Linux player: synthetic key presses drive the real debug keys; exit code 0 only if every check passed. |
-| `unity/tests/*/run.sh` | Three unit-test suites that compile and run outside the Editor. |
+| `unity/tests/*/run.sh` | Seven unit-test suites that compile and run outside the Editor (`audio_math`, `camera_feel`, `looklab`, `mic`, `step_event`, `town_audio`, `ui_timing`). |
 | `unity/checks/` | Shader and C# syntax checks without the Editor (glslang, standalone compile). |
-| `unity/dev_cycle.sh [set]` | Rebuilds the evening set and captures debug views (a leftover M2 helper). |
-| `unity/compile_check.sh`, `compile_check_pkg.sh` | Quick compile without the Editor. **Not reliable** (false errors seen 2026-12-03); trust the Editor's compile. |
+| `unity/log_guard.sh`, `log_allow.txt` | Fails a run whose log has an exception, a failed assertion or a crash, also when its exit code is 0 (FR-88). |
+| `unity/picture_diff.py` | Compares two folders of pictures pixel by pixel. |
 
 ## Usage
 
