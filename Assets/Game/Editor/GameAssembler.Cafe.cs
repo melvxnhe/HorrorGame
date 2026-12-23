@@ -432,13 +432,16 @@ namespace Game.EditorTools
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
-                  " Small_* colliders removed, " + small + " Small_* objects end at " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
+                  " Small_* colliders removed, " + small + " Small_* objects end at 16 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
         }
 
         /// <summary>Metres (at a field of view of 60) from the middle of a Small_* object up to which it is drawn: cups, plates and jars are two or
         /// three pixels then, behind the shop window. So the detail of the room costs the street nothing (critic r1: street views must not grow).</summary>
         const float CafeSmallDraw = 30f;
+
+        /// <summary>The kitchen, the staff room and the yard are behind walls and doors for everybody who stands farther away (FR-352, FR-354).</summary>
+        static float CafeSmallEnd(string name) { return name == "Small_Back" ? 16f : name == "Small_Yard" ? 20f : CafeSmallDraw; }
 
         /// <summary>One-level LODGroup that ends a Small_* object at CafeSmallDraw. True when it is in place.</summary>
         static bool CafeSmallDistance(Renderer r)
@@ -448,7 +451,7 @@ namespace Game.EditorTools
             g.fadeMode = LODFadeMode.None;
             g.SetLODs(new[] { new LOD(0.01f, new[] { r }) });
             g.RecalculateBounds();
-            float height = g.size / (2f * CafeSmallDraw * Mathf.Tan(30f * Mathf.Deg2Rad));       // share of the picture height at that distance
+            float height = g.size / (2f * CafeSmallEnd(r.name) * Mathf.Tan(30f * Mathf.Deg2Rad));       // share of the picture height at that distance
             g.SetLODs(new[] { new LOD(Mathf.Clamp(height, 0.005f, 0.95f), new[] { r }) });
             return g.size > 0f;
         }
