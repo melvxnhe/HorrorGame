@@ -69,6 +69,8 @@ namespace Game
         public FtfViewpointRig menuRig, walkingRig;
         [Tooltip("Own black fade (IMGUI, drawn over every canvas; the switcher's fade is busy with rig switches).")]
         public FtfScreenFade fade;
+        /// <summary>How black the menu's fade is now, 0..1 (WorldSound).</summary>
+        public float Black { get { return fade != null ? fade.Alpha : 0f; } }
         public MenuSettingsApplier applier;
         public MenuBackdropGlide glide;
         public FtfTitleCard loadingCard;
@@ -878,7 +880,7 @@ namespace Game
             if (fromMenu) StartCoroutine(RampMusic(0f, -80f, fadeSeconds));
             yield return FadeTo(1f, fadeSeconds);
             ClearStack();
-            Unpause();
+            Unpause();                                                                  // the old street runs on for the card, at -80 dB (WorldSound)
         }
 
         string[] CardLines(SaveData d)
@@ -919,6 +921,7 @@ namespace Game
             StopAllCoroutines();
             ClearStack();
             if (Time.timeScale == 0f) Unpause();
+            WorldSound.Open();
             SwapToWalking();
             if (loadingCard != null) loadingCard.Hide();
             busy = false;

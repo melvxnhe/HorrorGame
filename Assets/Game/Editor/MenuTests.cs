@@ -298,6 +298,7 @@ namespace Game.EditorTools
                 DisplayChoice(mc);
                 PauseUnfocused(mc, game);
                 LeaveQuestion(mc, game);                                                // R2P-3
+                WorldFade(mc, game);                                                    // R3A-5
             }
             catch (Exception e) { Check("FR package F checks ran to the end", false, e); }
             finally
@@ -596,6 +597,35 @@ namespace Game.EditorTools
                 mc.Resume();
             }
             finally { game.InCar = false; game.Saves = saves0; UnityEngine.Object.DestroyImmediate(s); mc.ClearStack(); Time.timeScale = 1f; AudioListener.pause = false; SaveSystem.InvalidateInfoCache(); }
+        }
+
+        /// <summary>Runs a routine and the routines it waits for to the end, without frames.</summary>
+        static void Drain(System.Collections.IEnumerator it) { for (int i = 0; i < 1000 && it.MoveNext(); i++) { var inner = it.Current as System.Collections.IEnumerator; if (inner != null) Drain(inner); } }
+
+        /// <summary>R3A-5 / FR-414: what the mixer gets when the pause menu is left for the title, and when play begins again.</summary>
+        static void WorldFade(MenuController mc, GameRoot game)
+        {
+            float l = 1f; string way = "";
+            foreach (float b in new[] { 0f, 0.25f, 0.5f, 1f, 0.6f, 0f }) { l = WorldSound.Step(l, true, b, false, 0.1f); way += l.ToString("0.00") + " "; }
+            Check("R3A-5 the world is never louder than the picture is bright, and silent behind the loading card", way == "1.00 0.75 0.50 0.00 0.00 0.00 ", way);
+            float held = WorldSound.Step(0f, false, 1f, true, 5f), t = 0f; l = 0f; while (l < 1f && t < 5f) { l = WorldSound.Step(l, false, 0f, false, 0.05f); t += 0.05f; }
+            Check("R3A-5 held in the menu, back within 1.5 s in play", held == 0f && t > 1.4f && t < 1.6f, held + ", " + t.ToString("0.00") + " s");
+
+            float fadeS = mc.fadeSeconds, black = mc.fade.Alpha;
+            try
+            {
+                WorldSound.Open(); mc.fadeSeconds = 0f; mc.fade.Alpha = 0f; GameSettings.Current.volFoley = 0.5f;
+                Func<string> mixer = () => { Do(mc.applier, "LateUpdate"); var w = new string[MenuSettingsApplier.MixerParams.Length]; for (int i = 0; i < w.Length; i++) w[i] = mc.applier.ParamDb(i).ToString("0"); return string.Join("/", w); };
+                game.SetMode(GameMode.Playing); string play = mixer();
+                Do(mc, "OpenPause"); string paused = mixer();
+                Drain((System.Collections.IEnumerator)Do(mc, "LeaveToBlack")); string left = mixer(); bool runs = !AudioListener.pause && Time.timeScale == 1f && game.Mode == GameMode.Loading;
+                mc.fade.Alpha = 0f; string card = mixer();                              // the card's black instead of the fade's
+                game.SetMode(GameMode.Playing); for (int i = 0; i < 20; i++) WorldSound.Tick(0.1f); string back = mixer();
+                Check("R3A-5 leaving from the pause menu: ambience, foley, voice and stings at -80 dB before the old scene runs again; menu sounds and music stay",
+                      play == "0/0/-6/0/0/0/0" && paused == play && left == "0/-80/-80/-80/-80/0/0" && card == left && runs, play + "  " + left + "  " + card);
+                Check("R3A-5 play begins: the player's own volumes again", back == play, back);
+            }
+            finally { mc.fadeSeconds = fadeS; mc.fade.Alpha = black; GameSettings.Current.volFoley = 1f; WorldSound.Open(); Time.timeScale = 1f; AudioListener.pause = false; mc.ClearStack(); game.SetMode(GameMode.Playing); }
         }
 
         static void PauseUnfocused(MenuController mc, GameRoot game)
