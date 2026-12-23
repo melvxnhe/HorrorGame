@@ -69,6 +69,8 @@ DASH, DARK, TRIMC, HEADL, SEAT, CARPET, MIRROR, LIGHT, ROOFL = list(CAB_MATS)
 METAL = VB.METAL                                    # IW_Veh_BikeMetal (buckle tongue, knob caps, handle levers)
 GLASS, PRIV = C.GLASS, C.PRIV
 
+with open(os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Textures", "Transit_TaxiDashSign", "taxi_atlas.json"), encoding="utf-8") as _f:
+    DASH_CELLS = json.load(_f)["cells"]             # the instruments share the taxi's digit atlas (taxi_textures.py writes it)
 ZF = 0.35                                           # cabin floor (streets_cars interior: zfl + 0.2)
 FL_WINDOW = 1                                       # index of the front door glass in TYPES["kei_tall"]["windows"]
 WINDOW_DROP = 0.62                                  # m: the glass top ends about 2 cm above the sill (fully down)
@@ -270,6 +272,12 @@ class Cabin:
         parts["GloveLid"] = (lid, hinge)
         self.glove = (cen + nrm * 0.012, (x1 - x0, zt - zbt))
 
+    @staticmethod
+    def cell(lights, pts, name):
+        """A small display that faces the back of the car: pts lower Blender -x corner, +x, up; Blender -x is on the reader's right."""
+        u0, v0, u1, v1 = DASH_CELLS[name]
+        lights.poly(pts, LIGHT, [(u1, v0), (u0, v0), (u0, v1), (u1, v1)], out=(0, 1, 0))
+
     def meter_and_stack(self, lights, eye_driver):
         m, P = self.m, self.P
         xm = -0.33
@@ -279,21 +287,29 @@ class Cabin:
             m.rbox(P(xm + s * 0.19, 1.02, 1.09), (0.026, 0.15, 0.11), 0.01, DASH)
         m.poly([P(xm - 0.18, 0.955, 1.035), P(xm + 0.18, 0.955, 1.035), P(xm + 0.18, 0.965, 1.14), P(xm - 0.18, 0.965, 1.14)],
                DARK, out=(0, 1, 0))
-        for s in (1, -1):
+        for s in (1, -1):                                                                        # speed left, revolutions right (seen by the driver)
             c = P(xm + s * 0.08, 0.966, 1.088) + Vector((0, 0.002, 0))
             nrm = (Vector(eye_driver) - c).normalized()
-            lights.disc(c + nrm * 0.003, nrm, 0.045, 16, LIGHT)
+            up = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
+            rt = up.cross(nrm)
+            u0, v0, u1, v1 = DASH_CELLS["ride_dial0" if s > 0 else "ride_dial1"]
+            ring = [(math.cos(2 * math.pi * i / 16), math.sin(2 * math.pi * i / 16)) for i in range(16)]
+            lights.poly([c + nrm * 0.003 + (rt * x + up * z) * 0.045 for x, z in ring], LIGHT,
+                        [(u0 + (u1 - u0) * (x + 1) / 2, v0 + (v1 - v0) * (z + 1) / 2) for x, z in ring], out=nrm)
             m.disc(c + nrm * 0.006, nrm, 0.009, 8, DARK)                  # needle hub
-            tip = c + nrm * 0.006 + Matrix.Rotation(math.radians(35 * s), 3, nrm) @ (Vector((0, 0, 1)) - nrm * nrm.z).normalized() * 0.036
-            m.cyl(c + nrm * 0.006, tip, 0.0025, 3, DARK, cap1=False)       # needle
-        lights.rbox(P(xm, 0.968, 1.06), (0.05, 0.004, 0.018), 0.001, LIGHT)  # odometer strip
+            d = Matrix.Rotation(math.radians(56 if s > 0 else 81), 3, nrm) @ up               # 40 km/h, 1500 rpm: fits a slow drive, does not shout in a stop
+            w = d.cross(nrm) * 0.0013
+            lu, lv = (DASH_CELLS["ride_lamp"][0] + DASH_CELLS["ride_lamp"][2]) / 2, (DASH_CELLS["ride_lamp"][1] + DASH_CELLS["ride_lamp"][3]) / 2
+            lights.poly([c + nrm * 0.005 - w, c + nrm * 0.005 + w, c + nrm * 0.005 + d * 0.037 + w * 0.5, c + nrm * 0.005 + d * 0.037 - w * 0.5],
+                        LIGHT, [(lu, lv)] * 4, out=nrm)                    # needle
+        self.cell(lights, [P(xm - 0.025, 0.971, 1.051), P(xm + 0.025, 0.971, 1.051), P(xm + 0.025, 0.971, 1.069), P(xm - 0.025, 0.971, 1.069)], "ride_odo")
         # centre stack (protrudes 4.5 cm from the dash face), radio, climate knobs, vents, dash shifter
         m.rbox(P(0, 1.10, 0.775), (0.26, 0.13, 0.44), 0.015, DASH)
         m.rbox(P(0, 1.06, (ZF + 0.56) / 2), (0.22, 0.12, 0.56 - ZF), 0.01, DARK)
         dface = 1.165
         m.rbox(P(0, dface + 0.006, 0.89), (0.20, 0.012, 0.10), 0.005, DARK)                     # radio bezel
-        lights.poly([P(-0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.92),
-                     P(-0.055, dface + 0.0125, 0.92)], LIGHT, out=(0, 1, 0))                    # radio display
+        self.cell(lights, [P(-0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.92),
+                           P(-0.055, dface + 0.0125, 0.92)], "ride_radio")                      # radio display
         for x in (-0.075, 0.075):
             m.cyl(P(x, dface + 0.012, 0.87), P(x, dface + 0.032, 0.87), 0.016, 10, DASH, cap_mat=METAL)   # radio knobs
         for x in (-0.03, 0.0, 0.03):

@@ -56,9 +56,10 @@ def lamp_points(ob, mat, spacing=0.35):
     return out
 
 
-def bake(objs, bvh, lamps, mats=None, gain=1.0, back=0.30, reach=1.2, inside=None):
+def bake(objs, bvh, lamps, mats=None, gain=1.0, back=0.30, reach=1.2, inside=None, dim=None):
     """Fills vertex blue of `objs`; mats = names of the materials that get light (None = all), the others get 0.
-    inside(p) = is the point in the cabin (faces outside stay dark). Red stays, or becomes 1."""
+    inside(p) = is the point in the cabin (faces outside stay dark); dim(p) = a share per place, e.g. a front lamp that is switched off.
+    Red stays, or becomes 1."""
     lp = np.array([tuple(p) for p, _, _ in lamps])
     ln = np.array([tuple(n) for _, n, _ in lamps])
     la = np.array([a for _, _, a in lamps])
@@ -110,7 +111,7 @@ def bake(objs, bvh, lamps, mats=None, gain=1.0, back=0.30, reach=1.2, inside=Non
                     for q in h:
                         hit = bvh.ray_cast(p, Vector(q), reach)
                         o += 1.0 if hit[0] is None else hit[3] / reach
-                    cache[k] = min((e + back * o / len(h)) * gain, 1.0)
+                    cache[k] = min((e + back * o / len(h)) * gain * (dim(p) if dim else 1.0), 1.0)
                 col[li, 2] = cache[k]
         at.data.foreach_set("color_srgb", col.astype(np.float32).ravel())
         q = np.array(list(cache.values()) or [0])

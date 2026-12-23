@@ -12,6 +12,16 @@ Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `afte
 | Lamps (FR-333) | built | A lit lamp shows its core, its bowl, the light line and the LED blocks of the brake lamp instead of a white or red slab. One map for all lamps, no extra draw. The rear plate is lit by its small lamp. |
 | Car details (FR-334) | built | Rain visors over the door windows, roof mouldings, rear wiper, inner mirror with drive recorder and inspection sticker, a silver sun shade behind the windscreen of two kinds of parked cars; hubcaps with ten spokes and brake dust (they were the brightest part of a car in the dark). No new material. |
 
+Every figure the game shows was looked for: the café, the shops, the trains and the platforms have none; the only people are the ones in and on vehicles.
+
+## What the integrator must run
+
+The committed inputs are enough; no download is needed.
+
+1. Blender (each a few seconds, `/home/user/bpyvenv/bin/python`): `Tools/world/textures/streets_cars_textures.py`, `Tools/world/blender/streets_kit.py` (parked cars), `Tools/world/traffic/vehicles_build.py` (runs the taxi, too), `Tools/world/transit/bus_build.py --notex`, `Tools/world/car/ride_body_build.py`, `Tools/world/bike/bike_build.py`, `Tools/world/share/share_build.py`.
+2. Unity: `IwMaterialBuilder.BuildBatch`, then the usual world build or, alone, `IwVehicleShots.CaptureBatch -vehBuild prefabs` (vehicle prefabs, no scene opened), then `GameAssembler.AssembleAllBatch` (player's bike and rental scooter).
+3. Light bakes: none for the vehicles (light probes only). The parked cars get a few small parts (visors, wiper): the next bake of the streets takes them along, none is needed for them alone.
+
 ## Register lines
 
 CREDITS (all CC0, so nothing for `credits.txt`):

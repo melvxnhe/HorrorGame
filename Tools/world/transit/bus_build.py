@@ -876,7 +876,8 @@ def cabin_light(objs, b0):
     lod0 = [o for o in objs if not o.name.endswith(("LOD1", "LOD2")) and not o.name.startswith("Wheel")]
     bvh = CL.soup(lod0, skip={GLASS, LAMPC, DEST, NEXT})
     lamps = CL.lamp_points(b0, LAMPC, 0.5)
-    st = CL.bake(lod0, bvh, lamps, CABIN_MATS, gain=1.8, inside=lambda p: abs(p.x) < HW - 0.02 and abs(p.y) < HL - 0.06 and FLOOR - 0.03 < p.z < CEIL + 0.02)
+    st = CL.bake(lod0, bvh, lamps, CABIN_MATS, gain=1.8, inside=lambda p: abs(p.x) < HW - 0.02 and abs(p.y) < HL - 0.06 and FLOOR - 0.03 < p.z < CEIL + 0.02,
+                 dim=lambda p: 0.42 + 0.58 * min(max((p.y + 2.75) / 0.9, 0.0), 1.0))         # the front lamp is off at night: no glare for the driver
     print("[bus] cabin light: %d lamp points; mean / max per object %s" % (len(lamps), st))
 
 

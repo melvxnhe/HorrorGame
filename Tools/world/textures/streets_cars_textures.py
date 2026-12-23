@@ -1,7 +1,7 @@
 """streets_cars_textures.py - procedural car textures of the vehicles owner (asset upgrade U1, 2026-12-09).
 
 Writes (own work: numpy + Pillow, fixed seeds, deterministic):
-  Assets/Iwatsuki/Art/Textures/Streets_CarDetail/Streets_CarDetail_Color.png + _Normal.png   1024 x 1024 atlas:
+  Assets/Iwatsuki/Art/Textures/Streets_CarDetail/Streets_CarDetail_Color.png 1024 x 1024 + _Normal.png 512 x 512, atlas:
       wheel faces (hubcap, black / silver steel wheel), tyre sidewall and tread, plates, grilles, small lenses, chrome
   Assets/Iwatsuki/Art/Textures/Streets_CarLamps/Streets_CarLamps_Color.png + _Normal.png     512 x 512 atlas:
       headlamp units (tall-wagon projector lamp, round lamp in a square bezel), tail lamps (vertical, horizontal, truck)
@@ -306,9 +306,10 @@ def detail_atlas():
         dust = np.clip((rn - 0.25) / 0.7, 0, 1) * (0.22 + 0.16 * n_)
         dust = np.maximum(dust, 0.5 * np.exp(-((rn - 0.97) / 0.05) ** 2))
         arr[y0:y1, x0:x1] *= k * (1 - dust[..., None] * np.array([0.72, 0.84, 1.0]))
-    h = np.asarray(hgt.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float64) / 255.0
-    nrm = _normal_from_height(h, 6.0)
-    return [_save("CarDetail", "Color", np.clip(arr, 0, 1), N), _save("CarDetail", "Normal", nrm, N)]
+    # normal map at half size (graphics round 2, P5: pays for a part of the figures' textures; the relief is soft anyway)
+    h = np.asarray(hgt.filter(ImageFilter.GaussianBlur(1.2)).resize((N // 2, N // 2), Image.BOX)).astype(np.float64) / 255.0
+    nrm = _normal_from_height(h, 3.6)
+    return [_save("CarDetail", "Color", np.clip(arr, 0, 1), N), _save("CarDetail", "Normal", nrm, N // 2)]
 
 
 def lamp_atlas():

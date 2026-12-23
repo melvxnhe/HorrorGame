@@ -1,4 +1,23 @@
 {
+ "IW_Car_DashLight": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Taxi_Body": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
@@ -139,9 +158,9 @@
  "IW_Taxi_Lace": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiLace/Transit_TaxiLace_Color.png",
   "color": [
-   1.0,
-   1.0,
-   1.0
+   0.74,
+   0.735,
+   0.71
   ],
   "cutout": true,
   "emission": null,
@@ -149,7 +168,7 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "smoothness": 0.05,
   "tiling": [
    1.0,
    1.0
@@ -218,23 +237,23 @@
   "transparent": 0.1
  },
  "IW_Taxi_PayScreen": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Color.png",
   "color": [
-   0.32,
-   0.46,
-   0.62
+   1.0,
+   1.0,
+   1.0
   ],
   "cutout": false,
   "emission": [
-   0.3,
-   0.48,
-   0.68
+   0.62,
+   0.62,
+   0.62
   ],
-  "emissionTex": null,
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Emission.png",
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.9,
+  "smoothness": 0.8,
   "tiling": [
    1.0,
    1.0
@@ -249,9 +268,9 @@
   ],
   "cutout": false,
   "emission": [
-   1.0,
-   1.0,
-   1.0
+   0.58,
+   0.57,
+   0.54
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_TaxiRoof/Transit_TaxiRoof_Emission.png",
   "metallic": 0.0,

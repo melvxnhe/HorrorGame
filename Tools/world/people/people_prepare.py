@@ -481,12 +481,12 @@ TONE = (0.86, 0.80, 0.76)                      # the source skins are lit pictur
 NAVY, BLACK = (0.045, 0.055, 0.09), (0.05, 0.05, 0.055)
 
 CHARS = {
-    "man": dict(sex="male", age=46, fat=0.22, height=0.12, skin="m2", brow="eyebrow006", hair=("short02", op_gray((0.20, 0.17, 0.15), 1.1)),
+    "man": dict(sex="male", age=46, fat=0.22, height=0.12, skin="m2", brow="eyebrow006", hair=("short02", op_gray((0.38, 0.33, 0.30), 1.1)),
                 clothes=[("polo", op_ao((0.62, 0.62, 0.62)), True), ("wool", op_mul((0.55, 0.56, 0.60)), False), ("shoes4", op_shoe((0.9, 0.9, 0.9)), False)],
                 poses=("ride", "drive_m")),
-    "woman": dict(sex="female", age=34, fat=0.0, height=0.16, skin="f1", brow="eyebrow003", hair=("bob01", op_gray((0.30, 0.24, 0.20), 1.3)),
+    "woman": dict(sex="female", age=34, fat=0.0, height=0.16, skin="f1", brow="eyebrow003", hair=("bob01", op_gray((0.51, 0.42, 0.36), 1.3)),
                   clothes=[("fsuit", op_mute(0.72, (0.98, 0.97, 1.02)), False), ("shoes4", op_shoe((0.8, 0.8, 0.8), (0.16, 0.14, 0.14)), False)], poses=("bus_f", "drive_f")),
-    "youth": dict(sex="male", age=25, fat=-0.15, height=0.17, skin="m1", brow="eyebrow001", hair=("short01", op_gray((0.26, 0.23, 0.21), 1.2)),
+    "youth": dict(sex="male", age=25, fat=-0.15, height=0.17, skin="m1", brow="eyebrow001", hair=("short01", op_gray((0.62, 0.56, 0.52), 1.2)),
                   clothes=[("tee6", (op_ao((0.80, 0.80, 0.79), 0.5), op_mul((0.62, 0.62, 0.66))), True), ("shoes5", op_mul((0.75, 0.75, 0.75)), False)], hand_px=2.4,
                   poses=("bus_phone", "cycle", "fp_bike", "fp_share")),
     "elder": dict(sex="female", age=82, fat=0.15, height=0.02, skin="f3", brow="eyebrow003", hair=("short03", op_gray((0.66, 0.63, 0.60), 1.5, 0.8)),
@@ -495,7 +495,7 @@ CHARS = {
     "taxi": dict(sex="male", age=64, fat=0.1, height=0.10, skin="m3", tone=(0.76, 0.80, 0.82), brow="eyebrow006", hair=("short04", op_gray((0.42, 0.41, 0.40), 1.7)),
                  clothes=[("suit", None, False), ("shoes4", op_shoe((0.8, 0.8, 0.8)), False)], hats={"": ("peaked", BLACK, (0.10, 0.10, 0.11))}, gloves=True,
                  poses=("taxi",)),
-    "busman": dict(sex="male", age=52, fat=0.3, height=0.13, skin="m2", brow="eyebrow006", hair=("short04", op_gray((0.18, 0.17, 0.16), 1.2)),
+    "busman": dict(sex="male", age=52, fat=0.3, height=0.13, skin="m2", brow="eyebrow006", hair=("short04", op_gray((0.36, 0.34, 0.32), 1.2)),
                    clothes=[("casual3", (op_ao((0.62, 0.68, 0.76), 0.6), op_gray((0.10, 0.11, 0.16), 2.2)), False), ("shoes4", op_shoe((0.8, 0.8, 0.8)), False)], hats={"": ("peaked", NAVY, (0.02, 0.025, 0.05))}, gloves=True,
                    poses=("busman",)),
     "worker": dict(sex="male", age=58, fat=-0.1, height=0.08, skin="m3", tone=(0.78, 0.80, 0.80), brow="eyebrow006", hair=("short04", op_gray((0.35, 0.33, 0.31), 1.5)),

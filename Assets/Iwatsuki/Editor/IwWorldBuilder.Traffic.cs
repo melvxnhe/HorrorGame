@@ -497,7 +497,7 @@ namespace Iwatsuki.EditorTools
             k.tailOn = LampMat("IW_Car_TailLamp", "On", new Color(2.4f, 0.12f, 0.07f), new Vector3(1f, 0f, 0f));
             k.brake = LampMat("IW_Car_TailLamp", "Brake", new Color(4.2f, 0.26f, 0.14f), new Vector3(0.35f, 1f, 0f));
             k.headOff = TlMat("IW_Car_Headlamp"); k.tailOff = TlMat("IW_Car_TailLamp");
-            k.plateOff = TlMat("IW_Car_Detail"); k.plateOn = LampMat("IW_Car_Detail", "On", new Color(0.62f, 0.60f, 0.52f), new Vector3(0f, 0f, 1f));
+            k.plateOff = TlMat("IW_Car_Detail"); k.plateOn = LampMat("IW_Car_Detail", "On", new Color(0.52f, 0.50f, 0.43f), new Vector3(0f, 0f, 1f));
             k.ind = ColourMat("TL_Indicator", Color.black, 0.5f, 0f);
             k.ind.EnableKeyword("_EMISSION"); k.ind.SetColor("_EmissionColor", new Color(2.0f, 1.0f, 0.08f)); k.ind.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             k.glowMat = RoadLightMat("TL_RoadGlow");
@@ -689,6 +689,9 @@ namespace Iwatsuki.EditorTools
                 if (rig.taxi != null) rig.taxi.bodyCollider = bc;
                 if (rig.bus != null) rig.bus.bodyCollider = bc;
                 AddContactQuad(root, name, rig.width, rig.length, !two, wheelPivots.Select(w => root.transform.InverseTransformPoint(w.position)).ToList());   // LI-12: stands on the road
+                // one light sample for the whole vehicle: a wheel or a driver that asked the probes on its own glowed in the light of a house front
+                var probe = new GameObject("ProbeAnchor").transform; probe.SetParent(root.transform, false); probe.localPosition = new Vector3(0f, 1.1f, 0f);
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true)) if (r.lightProbeUsage != UnityEngine.Rendering.LightProbeUsage.Off) r.probeAnchor = probe;
                 foreach (var tr in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, TrafficGenDir + "/" + name + ".prefab");
                 Check(res, "traffic: prefab " + name, prefab != null, rig.wheels.Length + " wheels, " + lampSets.Count + " lamp renderers, " + (il.Count + ir.Count) + " indicators");

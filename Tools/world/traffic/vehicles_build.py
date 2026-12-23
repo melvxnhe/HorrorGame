@@ -300,7 +300,7 @@ def bicycle():
             a = math.radians(a0 + (a1 - a0) * k / 12)
             pts.append(Vector((0, y + math.cos(a) * (r_t + 0.035), zA + math.sin(a) * (r_t + 0.035))))
         m.tube(pts, 0.026, 6, METAL)
-    m.cyl(Vector((0.06, yR - 0.05, 0.22)), Vector((0.10, yR + 0.08, 0.02)), 0.009, 5, METAL)   # kickstand (folded up-ish)
+    m.cyl(Vector((0.06, yR + 0.02, 0.27)), Vector((0.085, yR + 0.27, 0.215)), 0.009, 5, METAL)  # kickstand, folded up for the ride
     m.rbox((0, yF - 0.13, 0.62), (0.07, 0.08, 0.07), 0.02, METAL)                         # hub-dynamo lamp
     lamp_disc(m, (0, yF - 0.172, 0.62), (0, -1, 0), 0.026, 10, HEAD, "proj")
     lamp_disc(m, (0, yR + 0.27, 0.70), (0, 1, 0), 0.025, 8, TAIL, "tail_red")                                # rear reflector / lamp

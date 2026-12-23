@@ -41,13 +41,20 @@ namespace Iwatsuki.EditorTools
             string build = Arg("-vehBuild") ?? "";                                       // "mats,prefabs": the same Editor start builds materials and vehicle prefabs first
             if (build.Contains("mats")) Debug.Log("FTF-BUILD materials " + (IwMaterialBuilder.Build() ? "ok" : "with FAIL"));
             if (build.Contains("prefabs")) Debug.Log("FTF-BUILD vehicles " + (IwWorldBuilder.BuildVehicles() ? "ok" : "with FAIL"));
+            if (build != "" && Arg("-vehPoses") == null) { EditorApplication.Exit(0); return; }
+            if (!Prepare()) { EditorApplication.Exit(2); return; }
+            IwWorldCapture.CaptureBatch();
+        }
+
+        /// <summary>Reads -vehPoses (and -mipLimit) and places the vehicles in every scene that IwWorldCapture opens from now on.</summary>
+        public static bool Prepare()
+        {
             string path = Arg("-vehPoses");
-            if (build != "" && path == null) { EditorApplication.Exit(0); return; }
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) { Debug.LogError("FTF-CAPTURE vehicle poses missing: " + path); EditorApplication.Exit(2); return; }
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) { Debug.LogError("FTF-CAPTURE vehicle poses missing: " + path); return false; }
             spec = JsonUtility.FromJson<Spec>(File.ReadAllText(path));
             int mip; if (int.TryParse(Arg("-mipLimit"), out mip)) QualitySettings.globalTextureMipmapLimit = mip;      // a machine short of memory
-            IwWorldCapture.BeforeCapture += Pose;
-            IwWorldCapture.CaptureBatch();
+            IwWorldCapture.BeforeCapture -= Pose; IwWorldCapture.BeforeCapture += Pose;
+            return true;
         }
 
         static void Pose(IwTimeSet ts)

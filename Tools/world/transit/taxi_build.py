@@ -85,14 +85,16 @@ ACRYL, METAL, SEAT, DASH, TRIMIN = "IW_Taxi_Partition", "IW_Taxi_Metal", "IW_Tax
 HEADL, FLOOR = "IW_Taxi_Headliner", "IW_Taxi_Floor"
 # paint carries the shared car grime albedo like every streets_cars PAINT material (colour = tint)
 reg(BODYT, PAINT, C.GRIME, smooth=0.75, metal=0.35, pv=PAINT)
-reg(ROOF, W1, tex("TaxiRoof"), smooth=0.6, emission=[1.0, 1.0, 1.0], emissionTex=tex("TaxiRoof", "Emission"), pv=(0.95, 0.93, 0.85))
+reg(ROOF, W1, tex("TaxiRoof"), smooth=0.6, emission=[0.58, 0.57, 0.54], emissionTex=tex("TaxiRoof", "Emission"), pv=(0.95, 0.93, 0.85))
 reg(DECAL, W1, tex("TaxiDecal"), smooth=0.75, cutout=True, pv=(0.92, 0.92, 0.9))
 reg(STICKER, W1, tex("TaxiSticker"), smooth=0.6, cutout=True, pv=(0.9, 0.5, 0.5))
 reg(DASHSIGN, W1, tex("TaxiDashSign"), smooth=0.6, emission=[1.0, 1.0, 1.0], emissionTex=tex("TaxiDashSign", "Emission"), pv=(0.9, 0.2, 0.1))
 reg(DIGITS, W1, tex("TaxiDigits"), smooth=0.6, emission=[1.0, 1.0, 1.0], emissionTex=tex("TaxiDigits", "Emission"), pv=(0.3, 0.8, 0.5))
 reg(CARD, W1, tex("TaxiCabinCard"), smooth=0.35, pv=(0.9, 0.9, 0.85))
-reg(LACE, W1, tex("TaxiLace"), smooth=0.1, cutout=True, pv=(0.95, 0.95, 0.93))
-reg(PAY, (0.32, 0.46, 0.62), smooth=0.9, emission=[0.30, 0.48, 0.68])
+reg(LACE, (0.74, 0.735, 0.71), tex("TaxiLace"), smooth=0.05, cutout=True, pv=(0.6, 0.6, 0.57))      # cotton in a dark cabin, not a lamp
+PAY_UV = (0.0068, 0.0049, 0.5479, 0.3232)            # cell "pay" of taxi_atlas.json (checked against the file below)
+reg(PAY, W1, tex("TaxiDigits"), smooth=0.8, emission=[0.62, 0.62, 0.62], emissionTex=tex("TaxiDigits", "Emission"), pv=(0.2, 0.3, 0.42))
+reg("IW_Car_DashLight", W1, tex("TaxiDigits"), smooth=0.6, pv=(0.05, 0.05, 0.05))                       # the ride car's instruments, unlit; lit = amber, by the Unity builder
 reg(ACRYL, (0.82, 0.86, 0.88), smooth=0.95, transparent=0.10)
 reg(METAL, (0.55, 0.56, 0.57), smooth=0.7, metal=0.7)
 reg(SEAT, (0.075, 0.08, 0.095), smooth=0.15)
@@ -482,16 +484,31 @@ def headrest(m, x, y, z, lace_front, lace_back):
     m.rbox((x, y, z), (0.26, 0.11, 0.19), 0.04, SEAT, segs=2)
     for sx in (-0.07, 0.07):
         m.cyl((x + sx, y + 0.005, z - 0.10), (x + sx, y + 0.012, z - 0.16), 0.006, 6, METAL)
-    # lace sleeve over the headrest: front, top, back (each only where asked), scallops at the bottom
-    hx, hy, zb, zt = 0.135, 0.06, z - 0.085, z + 0.1
-    if lace_front:
-        poly(m, [(x - hx, y - hy, zb), (x + hx, y - hy, zb), (x + hx, y - hy, zt), (x - hx, y - hy, zt)], LACE,
-             [(0, 0), (1, 0), (1, 1), (0, 1)], out=(0, -1, 0))
-    if lace_back:
-        poly(m, [(x + hx, y + hy, zb), (x - hx, y + hy, zb), (x - hx, y + hy, zt), (x + hx, y + hy, zt)], LACE,
-             [(0, 0), (1, 0), (1, 1), (0, 1)], out=(0, 1, 0))
-    poly(m, [(x - hx, y - hy, zt), (x + hx, y - hy, zt), (x + hx, y + hy, zt + 0.004), (x - hx, y + hy, zt + 0.004)], LACE,
-         [(0, 0.5), (1, 0.5), (1, 1), (0, 1)], out=(0, 0, 1))
+    # lace sleeve over the headrest: one cloth from the front hem over the top to the back hem, rounded like the cushion under it
+    hx, hy, zb, zt, r = 0.137, 0.062, z - 0.085, z + 0.1, 0.045
+    fz = zb if lace_front else zt - 0.05
+    bz = zb if lace_back else zt - 0.05
+    arc = [(-hy + r - r * math.cos(a), zt - r + r * math.sin(a)) for a in (0.0, 0.52, 1.05, 1.57)]
+    prof = [(-hy, fz)] + ([(-hy - 0.004, (fz + zt - r) / 2)] if lace_front else []) + arc + [(-py, pz) for py, pz in reversed(arc)]
+    prof += ([(hy + 0.004, (bz + zt - r) / 2)] if lace_back else []) + [(hy, bz)]
+    lens = [0.0]
+    for p, q in zip(prof, prof[1:]):
+        lens.append(lens[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+    top = lens[-1] / 2
+    ts = (-1.0, -0.86, -0.5, 0.0, 0.5, 0.86, 1.0)
+
+    def pt(t, k):
+        e = max(0.0, (abs(t) - 0.5) / 0.5) ** 2                                            # the cloth closes round the ends of the cushion
+        py, pz = prof[k]
+        hem = 0.004 * math.sin(9.0 * t + 1.3 * (py > 0)) if k in (0, len(prof) - 1) else 0.0
+        return Vector((x + hx * t, y + py * (1 - 0.42 * e) + hem, zb + (pz - zb) * (1 - 0.11 * e)))
+    for k in range(len(prof) - 1):
+        va, vb = (max(0.03, 1 - abs(lens[j] - top) / max(top, 0.2)) for j in (k, k + 1))
+        for ta, tb in zip(ts, ts[1:]):
+            mid = (prof[k][0] + prof[k + 1][0]) / 2
+            up = 1.0 if 0.0 < abs(mid) < hy - 0.012 or mid == 0.0 else 0.2
+            poly(m, [pt(ta, k), pt(tb, k), pt(tb, k + 1), pt(ta, k + 1)], LACE,
+                 [((ta + 1) / 2, va), ((tb + 1) / 2, va), ((tb + 1) / 2, vb), ((ta + 1) / 2, vb)], out=(0, mid * 30, up))
 
 
 def seat(m, c, x, d, zt, w, bench=False):
@@ -595,7 +612,7 @@ def cabin(c, door_outline, glass_faces):
     m.panel(card_c, rt, upv, 0.17, 0.265, CARD)
     m.rbox(L(0, back + 0.008, 0.17), (0.21, 0.016, 0.135), 0.006, DASH, R=R)
     pay_c = L(0, back + 0.0165, 0.17)
-    m.panel(pay_c, rt, upv, 0.185, 0.11, PAY)
+    m.panel(pay_c, rt, upv, 0.185, 0.11, PAY, uv=PAY_UV)
     # ---- partition: clear acrylic over the front seat backs, aluminium frame
     yP = c.Y(D_PART)
     zp0, zp1, xp = 1.22, 1.64, 0.66
