@@ -98,6 +98,7 @@ def numbers():                                                                  
     listed = [l.split("|")[1] for l in re.findall(r'^  "(.*)"$', text("Tools/test_all.sh"), re.M)]
     start, shut = re.search(r"StartClock = (\d+) \* 60 \+ (\d+)", text("Assets/Game/Runtime/Core/SaveData.cs")), re.search(r"ClosesAt = (\d+) \* 60", text("Assets/Game/Runtime/Interaction/CafeHours.cs"))
     glass = json.loads(text("Tools/world/materials/buildings.json")); rim = sorted({v["props"]["_Strength"] for k, v in glass.items() if k.startswith("IW_Window_LitRim_")})
+    willow = next(l for l in lamps if l["id"] == "lamp_g2_plaza_willow")
     H, L = "HANDOVER.md", "LIGHTING.md"
     return [
         ("test suites", H, r"# (\d+) suites, and (\d+) long ones", [listed.count("yes"), listed.count("no")]),
@@ -108,6 +109,7 @@ def numbers():                                                                  
         ("glow of the sky", L, r"`SkyGlow`.*?\) x %s.*?\) x %s" % (num, num), both("glowIntensity")),
         ("indirect light", L, r"\| Indirect light x \| %s \| %s" % (num, num), both("indirectIntensity")),
         ("lamps of the layout", L, r"layout has (\d+) lamps .*?: (\d+) street lamps and (\d+) small", [len(lamps), len(lamps) - small, small]),
+        ("lamp under the willow", L, r"aimed %s degrees up, intensity %s in the layout" % (num, num), [willow["aim"], willow["intensity"]]),
         ("street-lamp fill", L, r"The fill has %s \(evening\) / %s" % (num, num), both("lampFillScale")),
         ("lamp factors", L, r"Strength factors.*?pole %s, lane %s, security %s, lantern %s, port %s, small %s .*?, park %s" % ((pair,) * 7), both(*(x + "LampScale" for x in "pole lane security lantern port small park".split()))),
         ("what glows", L, r"shop and sign %s, vending %s, phone box %s, porch %s" % ((pair,) * 4), both("shopLight", "vendingLight", "boothLight", "porchLight")),

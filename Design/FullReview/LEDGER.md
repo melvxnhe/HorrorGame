@@ -385,3 +385,7 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R5A-4 | 4 | Committed town sound profile is not what the generator writes (nothing to hear) | fixed (generated files) |
 | R5S-1 | 2 | The new lamp under the willow turns the flower ring into a ring of embers; the tree itself stays almost black | fixed (FR-509) |
 | R5S-2 | 3 | Older, in no ledger: props stand inside each other, one of them beside the cafe: a bicycle right through a flower box; twin letter boxes; two sheds | fixed (FR-511, r5tools) |
+| R6G-1 | 3 | LIGHTING.md 14.2 still gives the willow lamp and the lamp kinds of before c4lamps; check_docs passes all the same | fixed (LIGHTING.md, check_docs.py) |
+| R6G-2 | 4 | check_houses.py (light round windows, black plates, cable hooks) runs only after the bakes | fixed (rebuild_all.sh) |
+| R6M-1 | 4 | paper and climbing sign of one pole now in one plane | accepted: 140 cm² of paper and sign on one pole, millimetres apart |
+| R6M-2 | 4 | a few leaves of the moved tree at the mound lane go through the balcony of b_mlse_08 | accepted: half of what it was at the old place |

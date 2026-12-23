@@ -171,5 +171,9 @@
  "C4D-W3": "PLACEHOLDER(FR-final): an effect of the trial bake, to be seen on the full bake",
  "C4D-W4": "PLACEHOLDER(FR-final): an effect of the trial bake, to be seen on the full bake",
  "C4A-9": "PLACEHOLDER(FR-final): an effect of the trial bake, to be seen on the full bake",
- "C4B-5": "accepted: a dark car between two lamps"
+ "C4B-5": "accepted: a dark car between two lamps",
+ "R6G-1": "fixed (LIGHTING.md, check_docs.py)",
+ "R6G-2": "fixed (rebuild_all.sh)",
+ "R6M-1": "accepted: 140 cm² of paper and sign on one pole, millimetres apart",
+ "R6M-2": "accepted: half of what it was at the old place"
 }

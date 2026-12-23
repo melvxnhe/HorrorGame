@@ -1,0 +1,56 @@
+{
+ "area": "light: everything that decides the baked light (modes, lamps, probes, plant volumes, relight, captures)",
+ "verdict": "accept",
+ "findings": [],
+ "unsure": [
+  {
+   "what": "Day bake may stop the chain on 'no black light probes'. The last full day bake was at 69 of 8410 = 0.82 % (limit 1 %), and about 550 low probes under plants are new. The mixed sun should lower the share (lab block 1.08 % -> 0.33 %), but the lab had no plant probes. If it fails, Bake() returns false although the scene is already saved, and chainF stops before rail and finish.",
+   "decides": "line 'Day no black light probes beside the roads' in the bake_day log; if it is only just over 1 %, the baked scene is still usable: judge the listed points, do not bake again blindly",
+   "evidence": "IwWorldBuilder.Probes.cs BlackProbes; Lighting.cs BakeOpenScene (saves before the checks)",
+   "needs": "nothing"
+  },
+  {
+   "what": "Five free-standing vending machines get LightProbeProxyVolume in AutomaticLocal mode on renderers that are static-batched in a player (static batching is on, the machines stand turned). Only edit-mode pictures exist; how the engine takes the box of a batched renderer is not known to me. At worst the back is lit too bright or too dark.",
+   "decides": "one player picture of the back of pr_vendingmachine_008 next to the edit-mode one; if they differ: BoundingBoxMode.Custom with the box written at build time",
+   "evidence": "IwWorldBuilder.Plants.cs:118-131, ProjectSettings.asset:310-313",
+   "needs": "world build (no bake)"
+  },
+  {
+   "what": "Walk means are an estimate only: evening about 23.8 to 24.0 (limit 24.0, before 23.77), night about 12.2 to 12.4 (target about 12.5).",
+   "decides": "Tools/walk_mean.py on the walk sets right after each bake; the evening can be corrected with SkyDuskExposure without a bake if only the sky is too bright",
+   "evidence": "sum of the changes in the c4lamps, c4houses, c4sky and c4probe results",
+   "needs": "nothing"
+  },
+  {
+   "what": "lamp_g2_wall_mound_foot was raised after its lab picture (range 8 / 1.2 -> 9 / 1.4); the drive was 47 of 255 before, I expect 55 to 65. The final value has never been seen in a picture.",
+   "decides": "night picture of the mound foot after the bake",
+   "evidence": "Tools/world/layout/lights_r2.py, c4lamps_result.md",
+   "needs": "nothing"
+  },
+  {
+   "what": "Day ambient x1.15 has never been seen in a full picture; the sunlit road is estimated at about 132 of 255.",
+   "decides": "day set right after the day bake",
+   "evidence": "IwWorldConfig.cs Day, c4sky_result.md",
+   "needs": "nothing"
+  },
+  {
+   "what": "Probe budget: my estimate is about 14,200 of 14,500 (night). Not read from a build of the merged tree.",
+   "decides": "line 'light probes within the budget' in the world log, before the bake",
+   "evidence": "IwWorldBuilder.Probes.cs:23",
+   "needs": "nothing"
+  }
+ ],
+ "checked_ok": [
+  "Lamps against the NEW meshes of this rebuild (houses, streets, nature, 22:37 UTC): ray test of all 72 lamps, none inside or behind a mesh, no short blocked rays at the new ones; plaza_map 0.46 m, store_canopy 0.10 m under its soffit facing down, mound_foot 0.50 m, flats_gable 0.50 m, willow 0.40 m above the ground; result identical to the run on the older meshes",
+  "Light mode: only Day becomes Baked Indirect; evening, night and rail scenes keep Shadowmask; the .lighting file is written at world build and again at the bake; bake check and validator agree",
+  "Cafe Mixed lamps by day: indirect baked, direct and shadows at run time as before; switches work; no second light state by day; 22:00 switch exists only in the night scene",
+  "No light culling masks; shadow distances and layer distances treat the Mixed sun as before; quality Low has no wrong effect by day beyond the declared run-time lamp shadows",
+  "Mixed lamps in the layout: 7; overlap at most 2 in the earlier logs, the changed willow lamp does not reach the lanterns",
+  "Pinned door lamps on the new house models: exactly one porch lamp for b_p6l_04 and the gate lamp prop at its place",
+  "Window rims on the new house models: all 7 objects end in _glow_decal, stay out of the lightmap and of the bake",
+  "Plant light volumes on the new nature meshes: 29 + 32 renderers pass the 0.38 to 0.75 m rule, tops 1.18 and 2.06 m; the end marker has no collider, no static flags, no shadow",
+  "Layout difference to 7476e293: 15 small houses, 3 lamps new, 2 changed, 3 props more, 1 less, 1 plant less, 2 moved; nothing else",
+  "Day materials: emission off and lit windows dark at build and relight, also on a scene that already has _Day copies; no leftover of the old day ambient or sky turn",
+  "FillProbeVolumes runs with graphics under xvfb in captures and validation, and is not part of the bake"
+ ]
+}

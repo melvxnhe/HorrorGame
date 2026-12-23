@@ -501,6 +501,11 @@ def reflection_probes():
 WALLS_X = [C.X_KITCHEN_E, C.X_CORR_E, C.X_STAFF_E, C.X_WC_SPLIT]      # partitions along y (behind YS)
 
 
+# points of the grid that lie inside the counter, the back bar, the shelves or a bench: they bake black and darken what stands beside them (FR-608; cafe_faces.py looks)
+BURIED = ({(x, y, 0.5) for x in (0.6, 2.1) for y in (0.6, 2.05, 3.5, 4.95, 6.4, 7.85, 9.3)} | {(0.6, 2.05, 1.3), (2.1, 2.05, 1.3), (0.6, 13.65, 0.5), (0.6, 13.65, 1.3)}
+          | {(8.1, 0.6, 1.3), (11.1, 7.85, 0.5), (5.1, 13.65, 0.5)})
+
+
 def light_probes():
     pts = []
     zs = (0.5, 1.3, 2.2)
@@ -513,7 +518,7 @@ def light_probes():
             if y > YS and any(abs(x - w) < 0.2 for w in WALLS_X):
                 continue
             for z in zs:
-                if y > 7.2 and z > 2.4:
+                if y > 7.2 and z > 2.4 or (round(x, 2), round(y, 2), z) in BURIED:
                     continue
                 pts.append(U(x, y, z))
     # the doorways and the corridor get their own column

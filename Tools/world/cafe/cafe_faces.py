@@ -61,6 +61,7 @@ DOOR_PROXIES = [
 CONTENT = os.path.join(REPO, "Assets", "Game", "Content", "cafe.json")
 FRONT_FREE = 0.5
 HIDDEN_TOL = 0.3
+BURIED_TOL = 0.35           # part of all directions in which a light probe may see back faces first (a loose cup or a leaf near it is no harm)
 STRUCTURE = ("Int_Walls", "Int_Partitions", "Int_Ceiling", "Ext_Shell", "Floor_")
 
 # rooms: name -> sample points (x, y, z above FFL), inside the room, clear of furniture
@@ -192,6 +193,20 @@ def probe_sight(tree, meta):
     return fails
 
 
+def buried_probes(tree, meta, dirs):
+    """FR-608: no light probe inside a piece of furniture. Such a point sees back faces, bakes black and darkens moving things beside it."""
+    with open(CONTENT, encoding="utf-8") as f:
+        pts = [(*C.to_local(p[0], p[2]), p[1] - C.FFL) for p in json.load(f)["lightProbes"]]
+    fails = 0
+    for p in pts:
+        back = sum(1 for d in dirs for _, nrm, idx, _ in (tree.ray_cast(Vector(p), d, 30.0),) if idx is not None and nrm.dot(d) > 0 and meta[idx][0] != "(door proxy)" and not meta[idx][2])
+        if back > BURIED_TOL * len(dirs):
+            fails += 1
+            print("  FAIL light probe at %.2f, %.2f, %.2f sees back faces in %.0f %% of all directions" % (*p, 100.0 * back / len(dirs)))
+    print("[faces] light probes: %d tested, %d inside something" % (len(pts), fails))
+    return fails
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-v", action="store_true", help="list every back-face cluster")
@@ -224,7 +239,7 @@ def main():
         if bad or a.v:
             for k, v in sorted(clusters.items(), key=lambda kv: -kv[1])[:12]:
                 print("       %4d rays  %-16s %-24s near (%.1f, %.1f, %.1f)" % (v, k[0], k[1], k[2], k[3], k[4]))
-    fails += fridge_fronts(tree, meta) + probe_sight(tree, meta)
+    fails += fridge_fronts(tree, meta) + probe_sight(tree, meta) + buried_probes(tree, meta, fib_dirs(200))
     print("[faces] %s (%d failing rooms)" % ("OK" if fails == 0 else "FAILED", fails))
     sys.exit(1 if fails else 0)
 

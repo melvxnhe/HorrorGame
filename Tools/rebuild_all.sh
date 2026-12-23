@@ -65,6 +65,7 @@ meshes|cafe|run|$BPY Tools/world/cafe/cafe_build.py
 meshes|cafe_items|run|$BPY Tools/world/cafe/cafe_items.py
 meshes|streets_edges|run|$BPY Tools/world/blender/streets_edges.py
 meshes|ground_closed|run|$BPY Tools/world/blender/streets_edges.py --check
+meshes|houses_check|run|$BPY Tools/world/blender/check_houses.py
 meshes|clearance|run|$BPY Tools/world/upgrade/check_clearance.py
 meshes|ways_back|run|$BPY Tools/world/layout/check_ways_back.py
 models|vehicles|run|$BPY Tools/world/traffic/vehicles_build.py
