@@ -65,7 +65,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>Cells of thin pieces on the ground (edges, strips, contact shadows): beyond this distance from the middle of a cell they are less than
         /// a third of a pixel deep, or faded out (IwContactShadow.shader). One LODGroup with one level ends them there (FR-234).</summary>
         const float EndsNearMetres = 110f, ContactEndMetres = 95f;
-        static readonly string[] EndsNear = { "Streets_Edges", "Streets_Ground_Lots_strip" };
+        static readonly string[] EndsNear = { "Streets_Edges", "Streets_Ground_Lots_strip", "Nature_WeedsLow" };      // knee-high tufts: 3 pixels at 110 m (FR-342)
 
         static bool EndAt(GameObject go, float metres)
         {
