@@ -287,39 +287,39 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R4S-6 | 3 | A concrete car pad lies half across the lane at its bend | fixed (Q1) |
 | R4T-1 | 3 | An oncoming car that swings out for a bicycle drives through the car that passes the standing bus | fixed (Q8) |
 | R4T-2 | 4 | The soak rows about the timetable bus depend on the colour a traffic light has by chance | fixed (Q8) |
-| R5C-1 | 4 | The corridor's sensor lamp of the closed café still burns at the evening's strength (FR-497 left it out) |  |
-| R5C-2 | 4 | Lamp bodies and mirrored lamps in the closed café keep the evening's brightness when a wall switch is turned on |  |
-| R5D-1 | 3 | HANDOVER.md is one graphics round behind the code |  |
-| R5D-2 | 3 | VISUAL_LOG.md does not know graphics round 3 |  |
-| R5D-3 | 3 | LIGHTING.md contradicts itself and the code after round 3 |  |
-| R5D-4 | 4 | WORLD.md: layout schema, shader table and helper table lack the round 3 parts |  |
-| R5D-5 | 3 | HUMAN_TODO Q1 leaves two of the cafe's own contradictions out |  |
-| R5D-6 | 3 | HUMAN_TODO part 1 does not know round 3 |  |
-| R5D-7 | 4 | CLAUDE_MD_PROPOSAL.md names a branch that is not on GitHub |  |
-| R5D-8 | 4 | The number blocks at the head of the FR table end at P10 |  |
-| R5D-9 | 4 | HANDOVER's order for the view from the train renders all 44 pictures again |  |
-| R5D-10 | 4 | PLAN.md and GRAPHICS_LOOP.md name files that do not exist |  |
-| R5G-1 | 3 | The moth of the phone box now hangs in the air in front of the door |  |
-| R5G-2 | 4 | The place plate in the phone box names the station square, but the box stands at the museum |  |
-| R5G-3 | 4 | Edges of the furniture in the glass hall fray when seen from close by |  |
-| R5M-1 | 2 | The whole-game rebuild stops at its first step: the layout check refuses two of the new wall lamps |  |
-| R5M-2 | 4 | The wear map of the town is still the one of the layout before this round |  |
-| R5M-3 | 4 | The figure data files (.npz) are binaries outside Git LFS |  |
-| R5V-1 | 3 | R4V-1 is cured only while the bar is straight: the whole arm up to the shoulder turns with the bar, so at a turned bar the outer arm ends as a white capsule in the open air at ordinary look angles |  |
-| R5R-1 | 3 | The player walks through the three bicycles in front of the cafe on the north plaza of Higashi-Iwatsuki |  |
-| R5R-2 | 3 | Higashi-Iwatsuki still hangs the maps of Iwatsuki: 'you are here' at 岩槻駅, and 当駅 on 岩槻 in the route map |  |
-| R5H-1 | 2 | 13 binary .npz source meshes are plain git blobs, not Git LFS (hard rule 6) |  |
-| R5H-2 | 4 | The build ships a machine path and the owner's first name |  |
-| R5H-3 | 4 | The credits page in the game names works it does not use and leaves out two that it does |  |
-| R5H-4 | 4 | Graphics round 3: the +2 % budget is exceeded at Higashi and no decision accepts it |  |
-| R5H-5 | 4 | WORLD.md still states the old triangle budget |  |
-| R5U-1 | 3 | The digits under the phone's app icons do not follow the player's keys |  |
-| R5U-2 | 4 | Inspect view and taxi list keep the old key name after a rebind in the pause menu |  |
-| R5U-3 | 4 | Two station prompts lose their end when Interact has a longer key name |  |
-| R5U-4 | 4 | Two wrong spellings in English lines |  |
-| R5A-1 | 3 | Grass, earth and fallen leaves sound like pavement: 29 % of the ground the player can reach plays the wrong footstep set |  |
-| R5A-2 | 4 | The new outdoor unit on the café front (FR-494) is silent, while every other unit in the town now hums (FR-437) |  |
-| R5A-3 | 4 | The drinks machines of both stations are now the street's machines (FR-483), but silent |  |
-| R5A-4 | 4 | Committed town sound profile is not what the generator writes (nothing to hear) |  |
-| R5S-1 | 2 | The new lamp under the willow turns the flower ring into a ring of embers; the tree itself stays almost black |  |
-| R5S-2 | 3 | Older, in no ledger: props stand inside each other, one of them beside the cafe: a bicycle right through a flower box; twin letter boxes; two sheds |  |
+| R5C-1 | 4 | The corridor's sensor lamp of the closed café still burns at the evening's strength (FR-497 left it out) | fixed (FR-513) |
+| R5C-2 | 4 | Lamp bodies and mirrored lamps in the closed café keep the evening's brightness when a wall switch is turned on | fixed (r5screens) |
+| R5D-1 | 3 | HANDOVER.md is one graphics round behind the code | fixed (r5docs) |
+| R5D-2 | 3 | VISUAL_LOG.md does not know graphics round 3 | fixed (r5docs) |
+| R5D-3 | 3 | LIGHTING.md contradicts itself and the code after round 3 | fixed (r5docs) |
+| R5D-4 | 4 | WORLD.md: layout schema, shader table and helper table lack the round 3 parts | fixed (r5docs) |
+| R5D-5 | 3 | HUMAN_TODO Q1 leaves two of the cafe's own contradictions out | fixed (r5docs) |
+| R5D-6 | 3 | HUMAN_TODO part 1 does not know round 3 | fixed (r5docs) |
+| R5D-7 | 4 | CLAUDE_MD_PROPOSAL.md names a branch that is not on GitHub | fixed (r5docs) |
+| R5D-8 | 4 | The number blocks at the head of the FR table end at P10 | fixed (r5docs) |
+| R5D-9 | 4 | HANDOVER's order for the view from the train renders all 44 pictures again | fixed (r5docs) |
+| R5D-10 | 4 | PLAN.md and GRAPHICS_LOOP.md name files that do not exist | fixed (r5docs) |
+| R5G-1 | 3 | The moth of the phone box now hangs in the air in front of the door | fixed (FR-513) |
+| R5G-2 | 4 | The place plate in the phone box names the station square, but the box stands at the museum | fixed (r5screens) |
+| R5G-3 | 4 | Edges of the furniture in the glass hall fray when seen from close by | fixed (r5screens) |
+| R5M-1 | 2 | The whole-game rebuild stops at its first step: the layout check refuses two of the new wall lamps | fixed (FR-512) |
+| R5M-2 | 4 | The wear map of the town is still the one of the layout before this round | fixed (FR-512) |
+| R5M-3 | 4 | The figure data files (.npz) are binaries outside Git LFS | fixed (FR-512) |
+| R5V-1 | 3 | R4V-1 is cured only while the bar is straight: the whole arm up to the shoulder turns with the bar, so at a turned bar the outer arm ends as a white capsule in the open air at ordinary look angles | fixed (r5arms) |
+| R5R-1 | 3 | The player walks through the three bicycles in front of the cafe on the north plaza of Higashi-Iwatsuki | fixed (r5rail) |
+| R5R-2 | 3 | Higashi-Iwatsuki still hangs the maps of Iwatsuki: 'you are here' at 岩槻駅, and 当駅 on 岩槻 in the route map | fixed (r5rail) |
+| R5H-1 | 2 | 13 binary .npz source meshes are plain git blobs, not Git LFS (hard rule 6) | fixed (FR-512) |
+| R5H-2 | 4 | The build ships a machine path and the owner's first name | fixed (r5screens) |
+| R5H-3 | 4 | The credits page in the game names works it does not use and leaves out two that it does | fixed (r5screens) |
+| R5H-4 | 4 | Graphics round 3: the +2 % budget is exceeded at Higashi and no decision accepts it | fixed (r5docs) |
+| R5H-5 | 4 | WORLD.md still states the old triangle budget | fixed (r5docs) |
+| R5U-1 | 3 | The digits under the phone's app icons do not follow the player's keys | fixed (r5screens) |
+| R5U-2 | 4 | Inspect view and taxi list keep the old key name after a rebind in the pause menu | fixed (r5screens) |
+| R5U-3 | 4 | Two station prompts lose their end when Interact has a longer key name | fixed (r5screens) |
+| R5U-4 | 4 | Two wrong spellings in English lines | fixed (r5screens) |
+| R5A-1 | 3 | Grass, earth and fallen leaves sound like pavement: 29 % of the ground the player can reach plays the wrong footstep set | fixed (FR-510) |
+| R5A-2 | 4 | The new outdoor unit on the café front (FR-494) is silent, while every other unit in the town now hums (FR-437) | fixed (FR-513) |
+| R5A-3 | 4 | The drinks machines of both stations are now the street's machines (FR-483), but silent | fixed (r5rail) |
+| R5A-4 | 4 | Committed town sound profile is not what the generator writes (nothing to hear) | fixed (generated files) |
+| R5S-1 | 2 | The new lamp under the willow turns the flower ring into a ring of embers; the tree itself stays almost black | fixed (FR-509) |
+| R5S-2 | 3 | Older, in no ledger: props stand inside each other, one of them beside the cafe: a bicycle right through a flower box; twin letter boxes; two sheds | fixed (FR-511, r5tools) |
