@@ -145,7 +145,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 
 ## Round 3
 
-The critic's sentence for this round: a lamp that lights a room but not its own window frame reads as a sticker. Most of the work went into what stands beside a light, and into places where one stops and looks.
+(Q1 to Q8 are packages here, not the questions of HUMAN_TODO.md.) The critic's sentence for this round: a lamp that lights a room but not its own window frame reads as a sticker. Most of the work went into what stands beside a light, and into places where one stops and looks.
 
 ### Q1: houses and layout (FR-430..FR-439)
 - **Before:** black walls with lit windows that looked pasted on. One could climb over the flat roofs into closed yards and not get out again.
