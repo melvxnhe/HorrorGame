@@ -97,7 +97,7 @@ def numbers():                                                                  
     cafe = {l["id"]: l for l in json.loads(text("Assets/Game/Content/cafe.json"))["lights"]}
     listed = [l.split("|")[1] for l in re.findall(r'^  "(.*)"$', text("Tools/test_all.sh"), re.M)]
     start, shut = re.search(r"StartClock = (\d+) \* 60 \+ (\d+)", text("Assets/Game/Runtime/Core/SaveData.cs")), re.search(r"ClosesAt = (\d+) \* 60", text("Assets/Game/Runtime/Interaction/CafeHours.cs"))
-    glass = json.loads(text("Tools/world/materials/buildings.json")); rim = [glass[k]["props"]["_Strength"] for k in ("IW_Window_LitRim", "IW_Window_LitRim_Night")]
+    glass = json.loads(text("Tools/world/materials/buildings.json")); rim = sorted({v["props"]["_Strength"] for k, v in glass.items() if k.startswith("IW_Window_LitRim_")})
     H, L = "HANDOVER.md", "LIGHTING.md"
     return [
         ("test suites", H, r"# (\d+) suites, and (\d+) long ones", [listed.count("yes"), listed.count("no")]),
@@ -111,7 +111,7 @@ def numbers():                                                                  
         ("street-lamp fill", L, r"The fill has %s \(evening\) / %s" % (num, num), both("lampFillScale")),
         ("lamp factors", L, r"Strength factors.*?pole %s, lane %s, security %s, lantern %s, port %s, small %s .*?, park %s" % ((pair,) * 7), both(*(x + "LampScale" for x in "pole lane security lantern port small park".split()))),
         ("what glows", L, r"shop and sign %s, vending %s, phone box %s, porch %s" % ((pair,) * 4), both("shopLight", "vendingLight", "boothLight", "porchLight")),
-        ("light round lit windows", L, r"Strength %s with the tint .*? in the evening, %s without" % (num, num), rim),
+        ("light round lit windows", L, r"Strength %s of the light in the window" % num, rim),
         ("lightmap page", L, r"Pages of (\d+)", [n(config, "LightmapMaxSize")]),
         ("lamps of the closed café", L, r"two gains: %s, %s and %s .*?sensor %s" % ((num,) * 4), [round(cafe[k]["night"]["intensity"], 2 if k == "mixed_2" else 3) for k in ("mixed_1", "mixed_2", "mixed_3", "cafe_corr_sensor")]),
         ("station platforms", L, r"canopy tubes, %s at 岩槻 and %s at 東岩槻, at night x %s" % (num, num, num), [n(station, k) for k in ("CanopyLightIntensity", "HCanopyLightIntensity", "CanopyNight")]),
