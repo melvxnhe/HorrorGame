@@ -97,10 +97,9 @@ namespace Game.EditorTools
             {
                 float x = RailLayout.LineX0 + (k + 0.5f) * Cfg.SleeperPitch; if (Mathf.Abs(x) > real) continue; n++;
                 mb.QuadW(V3(x - hw, y1, z - len), V3(x - hw, y1, z + len), V3(x + hw, y1, z + len), V3(x + hw, y1, z - len), TrackUV(x - hw, -len), TrackUV(x - hw, len), TrackUV(x + hw, len), TrackUV(x + hw, -len), Vector3.up, "Track");
-                foreach (float s in new[] { -1f, 1f })
+                foreach (float s in new[] { -1f, 1f })                              // no end faces: the picture below shows the end of the sleeper
                 {
                     mb.QuadW(V3(x + s * hw, y0, z - len), V3(x + s * hw, y1, z - len), V3(x + s * hw, y1, z + len), V3(x + s * hw, y0, z + len), TrackUV(x + s * 0.085f, -len), TrackUV(x + s * 0.115f, -len), TrackUV(x + s * 0.115f, len), TrackUV(x + s * 0.085f, len), V3(s, 0f, 0f), "Track");
-                    mb.QuadW(V3(x - hw, y0, z + s * len), V3(x - hw, y1, z + s * len), V3(x + hw, y1, z + s * len), V3(x + hw, y0, z + s * len), TrackUV(x - hw, s * 0.93f), TrackUV(x - hw, s * 0.99f), TrackUV(x + hw, s * 0.99f), TrackUV(x + hw, s * 0.93f), V3(0f, 0f, s), "Track");
                 }
             }
             float off = Cfg.Gauge * 0.5f + 0.0325f;
@@ -206,7 +205,7 @@ namespace Game.EditorTools
             for (float x = x0 + 5f; x < x1 - 2f; x += 12.5f)
             {
                 if (blocked(x, 1.5f)) continue; float s = n % 2 == 0 ? 1f : -1f; n++;
-                var p = V3(x, y - 0.33f, mid + s * 0.62f); RBox(mb, p, Quaternion.Euler(22f * s, 0f, 0f), Vector3.zero, V3(0.26f, 0.17f, 0.15f), 0.02f, "SteelWhite"); mb.BoxMM(p + V3(-0.015f, 0.05f, -0.015f), p + V3(0.015f, 0.34f, 0.015f), "SteelWhite", FXN | FXP | FZN | FZP);
+                var p = V3(x, y - 0.33f, mid + s * 0.62f); LBox(mb, p, Quaternion.Euler(22f * s, 0f, 0f), Vector3.zero, V3(0.26f, 0.17f, 0.15f), "SteelWhite"); mb.BoxMM(p + V3(-0.015f, 0.05f, -0.015f), p + V3(0.015f, 0.34f, 0.015f), "SteelWhite", FXN | FXP | FZN | FZP);
                 if (n % 2 == 1) { var c = V3(x + 1.6f, y - 0.30f, mid + 0.55f); mb.Cyl(c, 0.07f, 0.09f, 8, "BoardBox", false); mb.BoxMM(c + V3(-0.02f, 0.09f, -0.02f), c + V3(0.02f, 0.32f, 0.02f), "SteelWhite", FXN | FXP | FZN | FZP); mb.BoxMM(c + V3(-0.06f, -0.02f, -0.06f), c + V3(0.06f, 0f, 0.06f), "BoardBox"); }
             }
         }
@@ -214,7 +213,7 @@ namespace Game.EditorTools
         /// <summary>Column of a canopy: round, painted in three colours (foot, band, shaft), with a flange, bolts' plate and a conduit up one side.</summary>
         static void CanopyColumn(MB mb, float x, float z, float yBand0, float yBand1, float yTop, string foot, string band)
         {
-            const float rad = 0.165f; const int n = 12;
+            const float rad = 0.165f; const int n = 10;
             Post(mb, x, z, rad, PTop, yBand0, n, foot); Post(mb, x, z, rad + 0.002f, yBand0, yBand1, n, band); Post(mb, x, z, rad, yBand1, yTop, n, "SteelWhite");
             mb.BoxMM(V3(x - 0.23f, PTop, z - 0.23f), V3(x + 0.23f, PTop + 0.025f, z + 0.23f), "Steel", FNoBottom);
             mb.BoxMM(V3(x + rad - 0.005f, PTop + 1.35f, z - 0.02f), V3(x + rad + 0.03f, yTop, z + 0.02f), "SteelWhite", FXP | FZN | FZP); mb.BoxMM(V3(x + rad - 0.01f, PTop + 1.22f, z - 0.05f), V3(x + rad + 0.055f, PTop + 1.38f, z + 0.05f), "BoardBox");
