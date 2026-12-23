@@ -1,0 +1,157 @@
+# Visual log of the graphics loop (phase FR)
+
+What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/` and `r2/`. Decisions: DECISIONS.md, the numbers in brackets.
+
+**How to read the costs.** "Views" are fixed cameras in the town, the same in every round. Triangles and draw calls are what the graphics card gets for one of them. Each count belongs to its own package; they do not add up to one number.
+**What never changed:** the filter with its numbers, the brightness of the walks (evening 23.5, night 12.5 of 255), the map, what the player can do, no real brands, no story hints.
+
+| Step | When | What |
+|---|---|---|
+| Start | 2026-12-21 | four critics look at the pictures of the town, the café and the stations. Their average scores of 10: evening light 3.3 to 4.5, night 2.6, materials 4.1, form 5.7, believability 4.2 (`r1/critic_*.json`, `R1_PLAN.md`) |
+| Round 1 | 2026-12-22 | seven packages V1 to V7, put together as G1, repairs in FIX4 |
+| Between | 2026-12-22 to 12-23 | LO: fewer draw calls, to pay for round 2. CN: the café is open at night |
+| Round 2 | 2026-12-23 | ten packages P1 to P10, each critic and builder in one |
+| Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
+
+`PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/` and `r2/`), most of them with quick, coarse bakes.
+
+## Round 1
+
+### V1: sky, sun, car paint, glass (FR-160..FR-167, FR-233)
+- **Before:** the sky was a photograph with a greenhouse in it, glass and paint mirrored nothing, driving cars had a white box as light.
+- **Now:** own painted dusk and night sky; the sun stands lower (6 degrees), so red light only reaches the upper walls; the moon stands where it gives the fronts form; window glass, car paint and see-through glass mirror the same sky with a dark row of houses; there are rooms behind lit windows; car lamps light the road.
+- **Left out:** a cone of light in the air (this look has no fog); a mirror in the asphalt (came in round 2).
+- **Cost:** no triangles; one small sky picture for the mirrors.
+
+### V2: lamps (FR-170..FR-177)
+- **Before:** street lamps lit nothing. Each road piece had one point of baked light. Shop windows did not reach the pavement.
+- **Now:** every lamp makes a pool with an edge and a weak light for the wall behind it; whatever glows (windows, signs, machines, doors) lights the ground in front of it; five small security lamps in the lanes, one stretch dark on purpose; about 13,000 light probes, so plants and cars take the light of their place; soft dark spots under cars, trees and poles; signals tint the road.
+- **Left out:** a painted pool on the ground: wall, plants and people beside it stayed black.
+- **Cost:** no new lamp with a shadow while playing.
+
+### V3: roads, ground, walls (FR-180..FR-186)
+- **Before:** red, olive and violet stripes in the lanes, flat grey roads, yards that floated 10 cm over the ground.
+- **Now:** flat ground has its light laid out as one plan of the town, so the stripes are gone; a painted map gives wheel tracks, repairs, dirt, moss and dust by place, without a pattern that repeats; soil, moss and leaves lie over the borders; the plaza has granite setts.
+- **Left out:** chipped kerbs (smaller than the grain); a mix of two ground materials by height (the map does it).
+- **Cost:** ground +3.7 % polygons, 26 MB textures (most of it the painted map).
+
+### V4: plants (FR-190..FR-199)
+- **Before:** trees were lumps; grass did not let light through.
+- **Now:** trees grown from limbs and leaf pads with gaps to the sky; own leaf shader with light from behind and a slow wind; a wild belt along the railway; roots, stones, ferns and bamboo grass on the mound.
+- **Left out:** gaps in the fence and the shoulder of the ballast.
+- **Cost:** triangles fall by up to 11 % in the views, shadows by 6 to 16 %.
+
+### V5: fronts and roofs (FR-200..FR-208)
+- **Before:** the same shop picture behind every window; bare roofs; second row of houses as boxes.
+- **Now:** eleven shops with a real room (doll shops with their red steps, sweets, pharmacy, estate agent ...), shutters, blinds or curtains at night; aerials, tanks, lift huts and washing on the roofs and balconies; painted signs on the side walls one really sees; 16 kinds of lit windows.
+- **Left out:** an outside staircase (one would try to climb it); two side walls nobody can see; ridge ends (looked like chimneys).
+- **Cost:** triangles +6.1 % on average, `li_shopwalk` +6 %, `st_shop_doll` +10 % (counted without the savings of V4).
+
+### V6: café (FR-210..FR-218)
+- **Before:** everything seemed to float, 42 lamps, dark boxes instead of machines, identical empty tables.
+- **Now:** its own layout of baked light; 87 lamps with islands of light on tables, queue and counter; brass, steel, stone and varnish differ; siphons, espresso machine, pastry case, velvet booths; used tables in the evening, all cleared at night; seven pocket items as models.
+- **Left out:** hand marks at the switches.
+- **Cost:** +6 to +12 % triangles inside. **Not reached:** the shop window from the street has 47 of the wanted 60.
+
+### V7: stations and train (FR-220..FR-229)
+- **Before:** halls near black, white blots in the ceilings, a dim car.
+- **Now:** visible ceiling panels that light the halls; windows of the train that mirror the car, weakly at dusk and strongly at night; seats, stickers, adverts, gate arrows, ticket machines, kiosk, clocks; lit plazas and shelters.
+- **Left out:** a second drawn mirror image of the car (the first is sharp enough).
+- **Cost:** lit windows beyond 110 m and hidden parts of the car were taken out to stay inside +5 %.
+
+### Put together: G1 and FIX4 (FR-230..FR-236, FR-250..FR-257)
+- **Repaired:** black strips before shops, a green cycle lane that glowed, a purple far sky, black weeds, burnt-out machine fronts at night; then the black boxes in the lettering of the bus, wrong calendars and prices, a television that hung in the street, cracks that looked painted.
+- **Cost of the round:** all views together triangles -7 %, draw calls +1 %, shadows -8 to -9 % (G1, plants included, before V5 to V7 came in); textures 314.8 MB, brought down to 282.4 MB; the round's own limit of +5 % is met with +4.9 % (FR-254).
+- **Walks:** evening 23.46 (full bake), night 12.71 (quick bake).
+
+| Package | Views judged | Votes: before / after / equal | Kept |
+|---|---|---|---|
+| V1 to V7 | `PLACEHOLDER(FR-final)` | | |
+
+## Between the rounds
+
+- **LO, fewer draw calls (FR-270..FR-274).** Houses with panes or fences now hide what is behind them, low things end earlier, the wood on the mound and the roof parts have simple far versions, a house throws its shadow with one or two pieces instead of dozens. Measured in the player over 60 views: draw calls -54 %, triangles -21 %. A third of the gain was the budget of round 2. The first version made the build 100 MB larger; FIX7 took that back (development build 1041 -> 904 MB; FR-420 on).
+- **CN, the café at night (FR-260..FR-266).** Open and lit until 22:00, then dark; both states have their own baked light in one scene. Cost: a second night bake (about 35 minutes), about 17 MB in the build.
+
+## Round 2
+
+### P1: light (FR-290..FR-294)
+- **Before:** hard moon shadows and red knife edges on the walls, pools like discs, shrine and doll shops black.
+- **Now:** soft light of the sky from two sides; lamp pools run out softly; 18 small lamps whose source one can see: paper lanterns at the shrine, round lamps under the canopy of the plaza, a bulb at two doll shops, a lamp on a railway cabinet.
+- **Left out:** light from house windows on the ground: at most 3 of 255, nobody would see it.
+- **Cost:** 3,742 triangles in all; at most +0.6 % triangles and +1.4 % draw calls in a view; two lights less that are computed while playing.
+
+### P2: ground (FR-300..FR-305)
+- **Before:** the road read as cloth under the lamps, hard flakes in the stop lines, flat borders.
+- **Now:** asphalt with stones that shine one by one under a lamp, paint that wears off over the high stones first, lids and gutters in several casts, low heaps of gravel and leaves with tufts of grass at the borders, broken stone in the track bed, uneven granite setts on the plaza.
+- **Left out:** deeper relief by a second texture (too costly); oil spots as extra pieces (the wear map has them).
+- **Cost:** triangles of the ground -19 %; shader a little cheaper than before.
+
+### P3: buildings (FR-310..FR-318)
+- **Before:** shop doors and house doors were black holes, dolls had few corners, the store was a picture.
+- **Now:** eight kinds of doors in porches up to 0.95 m deep, a hall light behind 87 of 309; a convenience store one can look into; dolls that hold at one metre; things on window sills; brick-pattern siding on 31 houses; notices and locks on shutters. The estate agent has a new name, because the old one was a real company.
+- **Left out:** nothing planned; four tests of the coarse bake have to be looked at again on the full one.
+- **Cost:** triangles +1.5 % on average, +3.1 % and +2.4 % in the two views that look at dolls (over the limit of 2 %, accepted); draw calls -15.6 %, because 31 plain paints are one material now.
+
+### P4: street things (FR-320..FR-324)
+- **Before:** drinks machines were burnt white, poles were sticks.
+- **Now:** machines with thirty real bottles behind the pane; poles with transformers, switch boxes, thick phone cables and adverts; dirt and chipped edges on everything that stands still; water bottles against cats, buckets, boxes and umbrella stands at walls; one bent bay in the railing by the mound.
+- **Left out:** nothing planned.
+- **Cost:** triangles -1.3 % and draw calls -2.3 % on average, worst view +2.1 %.
+
+### P5: vehicles and people (FR-330..FR-336)
+- **Before:** drivers were capsule dolls, the bus was black inside although its lamps shone.
+- **Now:** seven people in thirteen poses with faces, hands on the wheel and folds in their clothes; bus lamps that light seats and passengers; invented number plates; lamps with a core; rain visors, wipers, stickers; readable dials and pay screen; the player's own hands close round the bars.
+- **Left out:** people that walk or breathe (too costly on a dozen vehicles).
+- **Cost:** a car about +3,000 triangles and no draw call, the taxi 18,176 -> 25,502, the bus 20,135 -> 52,920; +5.7 MB textures.
+
+### P6: plants and shrine (FR-340..FR-344)
+- **Before:** the shrine was a few boxes, its steps hung in the air; green ended where the light began.
+- **Now:** a small old shrine with worn steps, torii, straw rope, curved copper roof, lanterns and stones; its outline stands against the dusk; tufts, climbers and shrubs where the lamps are; five garden trees beside lamps, two in bloom.
+- **Left out:** a hall one can look into; gravel as geometry; more trees on the plaza (P1's lamps do more).
+- **Cost:** plants 322,043 -> 334,103 triangles; views +0.4 % on average, `st_junction` +3.4 % (over the limit, accepted); textures +0.
+
+### P7: café (FR-350..FR-358)
+- **Before:** no crisp lamp in any polished thing, a bare kitchen and yard, a street lamp that painted the wall.
+- **Now:** lamps mirror in lacquer, brass, steel and in the window panes; kitchen, staff room and yard look used; shelves with cups and beans; half a curtain in the shop window; the closed café has three narrow stripes of street light.
+- **Left out:** damp stains on the yard wall: they came out as black slabs, the cause was not found.
+- **Cost:** +1.0 to +13.6 % triangles inside (over the limit in the small back rooms, far below the street views), draw calls -7.0 to +0.2 %, +1.2 MB. The shop window reached 57 of 60 in the lab.
+
+### P8: stations and train (FR-360..FR-367)
+- **Before:** flat platforms, benches as boards, plain taxi ranks, a violet and green patch at the gates of Higashi-Iwatsuki.
+- **Now:** a drawn track bed with sleepers, rust and oil; a proper platform edge; folded roofs with tubes in groups, half of them off at night; moulded seats; tiled walls; lit name boards; round train fronts; plazas with houses, trees and a bike park.
+- **Left out:** single sleepers along the whole line, 800 window panes, brighter tubes at night (the platforms were twice as bright), moulded seats in trains one only sees, shops one could look into at Higashi.
+- **Cost:** triangles 196,900 -> 152,500 (-23 %), +4.2 MB textures. The stations are 9 to 35 % brighter than in round 1.
+
+### P9: screen (FR-370..FR-378)
+- **Before:** the title picture had fallen back to a street without the café; menus and phone looked like a prototype.
+- **Now:** the title shows the café from the pavement opposite; menus with clear focus and quieter values; save pictures on the load page; the phone has metal, glass and app icons; eleven new pictures in the feed; a cleaner map; papers with folds and worn print.
+- **Left out:** a live mirror in the phone's glass (two drawn lights instead).
+- **Cost:** about +7 MB textures, nothing in the world. **Weak:** a signal mast and a pole still stand in the title picture.
+
+### P10: small life (FR-380..FR-389)
+- **Before:** nothing in the town moved but leaves and cars.
+- **Now:** banners and washing in the wind; midges and moths at lamps and machines; a gecko that walks a few centimetres; an old tube that stutters now and then; dripping hoses; curtain, fan and steam at the noodle shop; television light behind three curtains; five bats at dusk. It stands still in pause and in the menu; the tube is steady with "Reduce screen effects".
+- **Left out:** crows (too small to see at 80 m), wind chimes and an insect lamp (nothing without a sound), cobwebs, a breathing curtain (reads as a person).
+- **Cost:** +0.28 % triangles, +0.6 % draw calls, no lamp.
+
+### Put together
+- `PLACEHOLDER(FR-final)`: the count of all packages together (draw calls, triangles, textures), the walks on full bakes, and what had to be repaired between the packages.
+
+| Package | Views judged | Votes: before / after / equal | Kept |
+|---|---|---|---|
+| P1 to P10 | `PLACEHOLDER(FR-final)` | | |
+
+## Accepted over the limit
+
+Every package had +2 % triangles per view. Over it, with the reason in its result file: P3 (two doll views), P6 (`st_junction` with occlusion data), P7 (small back rooms of the café), P8 (views without track, seats of the car one rides in), P10 (`scaffold_near` +2.3 %).
+
+## Proposals that need the owner
+
+From the critics of round 1 (`r1/critic_light.json`, `r1/critic_ground.json`); none of these is built, because each breaks a rule or a decision.
+
+- **A damp road after a shower:** long reflections of lamps and signs. The strongest single change that is still possible, but it changes the weather of the story.
+- **Less even base light outdoors:** deeper dark between the lamps. It leaves the report's value (0.158, 0.162, 0.165).
+- **Real mirror images of the lanterns on the plaza floor:** needs a reflection probe outdoors, which FR-86 rules out in the evening and at night.
+
+The fourth proposal, a small lamp at the shrine, was built in round 2 (FR-292).
