@@ -52,6 +52,8 @@ bake_links() { # exit code 2 = the bake files are LFS pointers
 }
 step bake_links bake_links
 step prop_instances -lfs Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx -exe "$BPY" "$BPY" Tools/world/blender/streets_kit.py --check
+step ground_textures -lfs Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Blocks_Color.png -exe "$BPY" "$BPY" Tools/world/textures/town_road.py --check
+step ground_closed -lfs Assets/Iwatsuki/Art/World/Streets_Edges.fbx -exe "$BPY" bash -c '"$0" Tools/world/blender/streets_edges.py --check | grep "^.world"; exit ${PIPESTATUS[0]}' "$BPY"      # no hole in the ground beside a house (FR-574)
 figures() { # arms, legs and passengers as the player sees them in the built vehicles (R4V-1 to R4V-4); exit code 2 = a model is only an LFS pointer
   "$BPY" Tools/world/people/check_figures.py | grep '^\[figures\]'; local rc=${PIPESTATUS[0]}
   [ $rc -eq 2 ] && return 77; return $rc
