@@ -1,6 +1,8 @@
 # Car rides playtest (H35)
 
-Build: `Iwatsuki_Windows_CarRides_Dev_part1.zip` + `_part2.zip` from the project's builds folder, both extracted into the same folder, then `Iwatsuki.exe`. It is a development build: the dev console opens with the key left of 1 (or F1).
+> **PLACEHOLDER, final build:** name of the zip files. Until then: HUMAN_TODO.md part 1.
+
+Take the development build: only it has the dev console (key left of 1, or F1).
 
 Every ride in the game data is a placeholder and switched off (no story yet), so rides are started from the console.
 
@@ -18,7 +20,7 @@ Check: Does the seated view feel right (wider or narrower, the small tilt with t
 ## 2. The placeholder rides
 
 - `ride list` shows the two placeholder rides. `ride lift_placeholder_coinpark_cafe` sends one to its pick-up at the coin parking. `ride lift_placeholder_cafe_museum` has a 4 s stop on the way where you may get out.
-- Finish a ride once, start it again, and hold Use for 1.5 s while riding: it skips to the drop-off in a fade (only on rides you finished before).
+- Finish a ride once, start it again, and hold Use for 1.5 s while riding (one press when Options > Controls has long actions on "single press"): it skips to the drop-off in a fade (only on rides you finished before).
 
 ## 3. Things to try to break it
 
@@ -26,7 +28,7 @@ Check: Does the seated view feel right (wider or narrower, the small tilt with t
 - Walk away and never get in: the car drives off on its own after 3 minutes.
 - `ride end` while seated puts you down beside the car.
 - Open the phone, the pause menu and the dev console while riding. Load a save while riding.
-- Night (key N cycles evening / night / day): the dash glows, and the car has no headlight beam (no lights, by the project's rules).
+- Night (console `clock 19:30`, then walk into the station and back to the town): the dash glows, and the car has no headlight beam (no lights, by the project's rules).
 
 ## 4. Listening (H36)
 

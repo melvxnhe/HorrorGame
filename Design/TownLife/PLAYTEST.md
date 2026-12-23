@@ -1,15 +1,14 @@
 # Living Iwatsuki: playtest guide for Melvin
 
-There are two builds in the project's `builds` folder:
+Use the development build of the game (it has the dev console) for sections 1 to 6, and the release build for section 7. Both hold the whole game.
 
-- **`Iwatsuki_Windows_TownLife.zip`** is the release build. Use it for the performance walk (section 7).
-- **`Iwatsuki_Windows_TownLife_Dev_part1.zip`** and **`_part2.zip`** together are the development build, which has the dev console. Use it for sections 1 to 6. Extract both parts into the same folder. The project folder refuses files over 500 MB, so the build is split.
+> **PLACEHOLDER, final build:** name of the zip files. Until then: HUMAN_TODO.md part 1.
 
 To set up:
 
-1. Extract both Dev parts into one folder.
+1. Unzip all parts of the development build into one folder.
 2. Start `Iwatsuki.exe`.
-3. Choose New Game. The game starts at 17:58 on Fri 15 Aug.
+3. Choose New Game. The game starts at 17:58 on Friday 15 August.
 
 The dev console opens with the key left of 1 (^ on a German keyboard) or with F1. Commands used below:
 
@@ -18,7 +17,9 @@ The dev console opens with the key left of 1 (^ on a German keyboard) or with F1
 - `beats` and `beat <id>`
 - `spawn`: lists the spawn points; `spawn <id>` takes you there.
 
-Tell me what felt off. One line per item is enough (HUMAN_TODO H31).
+Keys in this paper are the first settings. All keys can be changed in Options > Controls.
+
+Tell me what felt off. One line per item is enough (HUMAN_TODO part 1; there the whole playtest stands in the order of one evening).
 
 ## 1. Phone in hand on Route 122 (17:58)
 
@@ -26,7 +27,7 @@ Tell me what felt off. One line per item is enough (HUMAN_TODO H31).
 2. Tap **Tab**: the phone comes up in your hand, low right, and you keep walking at 1.5 m/s.
 3. Read the messages and scroll スキマ while you walk.
 4. **Sprint** (Shift): the phone goes down. Tap Tab again.
-5. **Hold the right mouse button** for Focus (full phone). Let go to get back to walking with the phone in hand.
+5. **Hold the right mouse button** (or V) for Focus (full phone). Let go to get back to walking with the phone in hand.
 6. On a gamepad: hold LT for Focus. With LT held, the map zooms with RT or d-pad right and d-pad left.
 
 Questions:
@@ -56,11 +57,10 @@ Questions:
 - Are the timing and the sound believable?
 - Is the bell too loud or too quiet?
 
-## 3. Stand in the road, then on the tracks
+## 3. Stand in the road
 
 1. Stand in the middle of Route 122 while cars come. Cars brake, wait and tap the horn after about 6 s. They never hit you.
-2. Stand on the track beyond the crossing when a train is due. The train makes an emergency stop short of you with one long horn blast, then a few short taps while it waits.
-3. Step off. About 12 s later the train creeps past and then speeds up.
+2. The tracks: you cannot get onto them. The road over the crossing is closed by works, and that is right. (The train could stop for a person; it is tested, but no player can reach the place.)
 
 Questions:
 
@@ -90,7 +90,7 @@ Questions:
 
 Questions:
 
-- Which density feels like a real Obon evening?
+- Which density feels like a real evening in the holiday week of August?
 - Does High cost frame rate on your PC?
 
 ## 6. Sound balance and place beats
@@ -106,6 +106,7 @@ Questions:
 
 ## 7. Performance (H26)
 
-1. Use the release zip `Iwatsuki_Windows_TownLife.zip`. `perf_walk.bat` is already in it, next to `Iwatsuki.exe`.
+1. Use the release build. Copy `Tools/game/perf_walk.bat` from the repository next to `Iwatsuki.exe`.
 2. Double-click `perf_walk.bat`. It walks both routes in the evening scene, then in the night scene, about 6 minutes each. Don't touch the mouse or keyboard while it runs.
-3. Send me the `perf_results` folder it writes next to the exe.
+3. Do the same with `Tools/game/render_census.bat` in the folder of the **development** build (about 4 minutes; the picture stands still, that is right).
+4. Send me the `perf_results` folders that they write next to the exe.
