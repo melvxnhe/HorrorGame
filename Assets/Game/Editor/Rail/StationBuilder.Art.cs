@@ -1,5 +1,5 @@
 // StationBuilder.Art.cs  -  the pictures of Tools/world/station/station_art.py (graphics loop r1, IN-8, IN-16): one atlas for everything drawn
-// (vending machine fronts, posters, maps, ticket machine pages, gate arrows, bins, closed kiosk) with its own emission picture, so all of it is
+// (posters, maps, timetables, ticket machine pages, gate arrows, bins, closed kiosk) with its own emission picture, so all of it is
 // two materials: ArtLit (glows as strong as its emission picture says) and ArtFlat (paper and painted steel). Sizes and rectangles: art.json.
 using System;
 using System.Collections.Generic;

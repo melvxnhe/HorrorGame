@@ -304,13 +304,13 @@ namespace Game.EditorTools
                 Frame(plat, "Poster_StairB_N" + k, V3(x, PTop, RailLayout.Higashi.StairBZ.y), fN, 1.55f, k == 0 ? "poster_heat" : "poster_queue"); k++;
             }
             Frame(plat, "Poster_Esc_S", V3(-8.5f, PTop, HEscZ0), fS, 1.55f, "poster_lost"); Frame(plat, "Poster_Esc_N", V3(-8.5f, PTop, HEscZ1), fN, 1.55f, "poster_dolls");
-            // ---- halls: the closed wall of the passage, the wall beside the staff window, the north wall behind the gates
+            // ---- halls: the closed wall of the passage, the wall beside the staff window, the north wall behind the gates; maps and timetable are this station's own (FR-526)
             float gx1 = RailLayout.Higashi.GateX1, wx = HPassage.x0, nz = HPaid.z1;
             Frame(hall, "Timetable", V3(gx1, DeckY, 7.6f), fE, 1.55f, "h_timetable"); Frame(hall, "Poster_Touch", V3(gx1, DeckY, 8.75f), fE, 1.55f, "poster_touch");
-            Frame(hall, "Map_Hall", V3(wx, DeckY, 17.6f), fE, 1.55f, "areamap"); Frame(hall, "Poster_Hall_0", V3(wx, DeckY, 19.0f), fE, 1.55f, "poster_dolls"); Frame(hall, "Poster_Hall_1", V3(wx, DeckY, 20.1f), fE, 1.55f, "poster_festival");
+            Frame(hall, "Map_Hall", V3(wx, DeckY, 17.6f), fE, 1.55f, "h_areamap"); Frame(hall, "Poster_Hall_0", V3(wx, DeckY, 19.0f), fE, 1.55f, "poster_dolls"); Frame(hall, "Poster_Hall_1", V3(wx, DeckY, 20.1f), fE, 1.55f, "poster_festival");
             Frame(hall, "Notice_Hall", V3(wx, DeckY, 22.0f), fE, 1.55f, "notice", false); LeafletRack(hall, fc, "Leaflets", V3(wx, DeckY, 16.3f), fE);
             VendingMachine(fc, "Vending_Hall", V3(wx + 0.75f, DeckY, 24.6f), fE, 2);
-            Frame(hall, "Routemap", V3(17.4f, DeckY, nz), fS, 1.75f, "routemap"); Frame(hall, "Poster_Paid_0", V3(8.6f, DeckY, nz), fS, 1.55f, "poster_heat");
+            Frame(hall, "Routemap", V3(17.4f, DeckY, nz), fS, 1.75f, "h_routemap"); Frame(hall, "Poster_Paid_0", V3(8.6f, DeckY, nz), fS, 1.55f, "poster_heat");
             Extinguisher(hall, V3(6.6f, DeckY, nz), fS); Bins(hall, fc, "Bins_Hall", V3(20.4f, DeckY, nz - 0.46f), fS, false);
             Emit(plat, parent, Lit.Lightmap, 1.5f); Emit(hall, parent, Lit.Lightmap, 1.5f);
             Log("furniture: 3 vending machines, 1 clock, " + s_glows.Count + " glowing pieces with a Baked light each so far");
