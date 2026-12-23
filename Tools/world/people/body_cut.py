@@ -108,7 +108,7 @@ def loops(e):
     return res
 
 
-def dome(q, n, height, straight=0.0, rings=5, centre=None, end_open=None, narrow=1.0, room=0.05):
+def dome(q, n, height, straight=0.0, rings=4, centre=None, end_open=None, narrow=1.0, room=0.05):
     """Closes one loop: `straight` metres on along n, then a half ellipsoid of `height`. The cloth's picture runs on mirrored, to and fro over the last `room`
     metres before the cut; end_open = open sky (vertex red) at the pole; narrow = width of the end of the straight part; centre = a point the axis ends at
     (default: the middle of the loop)."""
@@ -130,7 +130,7 @@ def dome(q, n, height, straight=0.0, rings=5, centre=None, end_open=None, narrow
     rad = np.maximum(np.linalg.norm(rel, axis=2, keepdims=True), 1e-6)
     r0 = float((rad[..., 0].mean(1) * l).sum() / l.sum())
     prof = [(0.0, 1.0, 0.0, 0.0)]                                               # along n, width, slope angle of the normal, length of the way
-    ns = int(math.ceil(straight / 0.05)) if straight > 0 else 0
+    ns = int(math.ceil(straight / 0.1)) if straight > 0 else 0
     for i in range(1, ns + 1):
         prof.append((straight * i / ns, 1 + (narrow - 1) * i / ns, 0.0, straight * i / ns))
     for i in range(1, rings + 1):

@@ -253,12 +253,12 @@ def rider_legs(seat, hip=(0.95, 0.085, 0.0)):
         on = leg["P"][:, :, 0].mean(1) * sg > 0
         top = [q for q in BC.loops(edge) if q["P"][:, :, 0].mean() * sg > 0 and len(q["K"]) > 6]
         up = h.z - seat.z - CROTCH
-        s = BC.join(BC.pick(leg, on), *[BC.dome(q, (0, 0, 1), hip[1], straight=up, centre=h - Vector((sg * hip[2], 0, 0)), end_open=0.8, narrow=hip[0]) for q in top])
+        s = BC.join(BC.pick(leg, on), *[BC.dome(q, (0, 0, 1), hip[1], straight=up, centre=h - Vector((sg * hip[2], 0, 0)), end_open=0.8, narrow=hip[0], rings=3) for q in top])
         a = BC.turned(s, h, kn - h, down)
         obs.append(PE.add_soup("Rider_Thigh%s_LOD0" % side, BC.closed_cut(a, h + Vector((0, 0, -thigh)), down, 0.070, centre=h + Vector((0, 0, -thigh)), end_open=0.8),
                                str(z["char"]), h))
         b = BC.turned(BC.pick(leg, on), kn, an - kn, down)
-        obs.append(PE.add_soup("Rider_Shin%s_LOD0" % side, BC.closed_cut(b, kn, (0, 0, 1), 0.060, centre=kn, narrow=0.96), str(z["char"]), kn))
+        obs.append(PE.add_soup("Rider_Shin%s_LOD0" % side, BC.closed_cut(b, kn, (0, 0, 1), 0.060, centre=kn, narrow=0.96, rings=2), str(z["char"]), kn))
         joints[side] = {"hip": vs(h), "pedalX": round(-(sg * 0.14), 4)}
     return obs, joints, thigh, shin
 

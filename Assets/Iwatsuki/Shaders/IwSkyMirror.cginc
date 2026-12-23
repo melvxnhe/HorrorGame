@@ -55,13 +55,22 @@ inline half4 LightingIwMirror(SurfaceOutputIwMirror s, half3 viewDir, UnityGI gi
     #if !defined(LIGHTMAP_ON) && defined(IW_LAMP_STREAK)
     // the nearest baked lamps as one broad highlight: the main direction of the light probes (cars, bicycles)
     half3 domi = unity_SHAr.xyz * 0.3 + unity_SHAg.xyz * 0.59 + unity_SHAb.xyz * 0.11;
+    half3 around = half3(unity_SHAr.w, unity_SHAg.w, unity_SHAb.w);
     half len = length(domi);
-    m += half3(unity_SHAr.w, unity_SHAg.w, unity_SHAb.w) * (pow(saturate(dot(r, domi / max(len, 1e-4))), 28) * saturate(len * 6) * _LampStreak);
+    domi /= max(len, 1e-4);
+    m += around * (pow(saturate(dot(r, domi)), 28) * saturate(len * 6) * _LampStreak);
     #endif
     #ifdef _ALPHAPREMULTIPLY_ON
     c.a = 1 - (1 - c.a) * (1 - share);
     #endif
     c.rgb = c.rgb * (1 - share * 0.5) + m * share;
+    #if !defined(LIGHTMAP_ON) && defined(IW_LAMP_STREAK)
+    // the row of street lamps drawn along shoulder and roof edge (FR-465): a line where the surface mirrors the height of the lamps, the longer the row the
+    // less the bearing matters; not on lying surfaces (bonnet, roof), and little of it by day (the mirror's strength)
+    half up = r.y - clamp(domi.y, 0.1, 0.45); up *= up;
+    half edge = (exp(-70 * up) + 0.2 * exp(-7 * up)) * (1 - s.Normal.y * s.Normal.y) * saturate(0.55 + 0.45 * dot(normalize(r.xz + 1e-3), normalize(domi.xz + 1e-3)));
+    c.rgb += around * (edge * _LampLine * len / max(dot(around, half3(0.299, 0.587, 0.114)), 1e-3) * saturate(_IwSkyMirror.x * 0.5) * (0.3 + share) * s.Mirror);
+    #endif
 #endif
     return c;
 }
