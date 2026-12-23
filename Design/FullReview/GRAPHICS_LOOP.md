@@ -17,7 +17,7 @@ report's soft, smeared, grainy picture. Better light, depth, surfaces, silhouett
 A better picture that needs one of these rules broken is not built; it goes on the list of proposals for Melvin, with a picture if possible.
 
 ## One round
-1. **Pictures.** The fixed views (`graphics/views_town.json`, `views_interior.json`; stations and train through `RailCapture`), evening, night, day, 960x540, same camera every round.
+1. **Pictures.** The fixed views (`graphics/views/{ground,interior,light,streets}_{day,evening,night}.json`; stations and train through `RailCapture`, `graphics/views/rail_shots.txt`), evening, night, day, 960x540, same camera every round.
 2. **Critics** (fresh, Opus 5.6 xHigh, one per field: streets and buildings; ground, plants, props, vehicles; light and mood; interiors, stations, train). Each looks at every
    picture of the field, scores it 1-10 on light, materials, form, density, composition, believability, and lists the changes with the largest gain, with the place in the
    generator or material that causes the weakness.

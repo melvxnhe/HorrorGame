@@ -570,15 +570,15 @@ also lowers the walk mean below 23 (reflections 0 with all ranges 3.2: 22.62, st
 
 The Linux player agrees with the Editor capture: evening walk mean 23.78 (Editor 23.55), night 12.35 (12.33); single views within 0.5 in the evening (WalkLiving 27.91 / 27.46) and within 0.05 at night. Evening frames with p1 <= 6: 40 of 46 in the player (41 in the Editor). The menu rig now looks at the house from the south garden (pose `Menu`, DECISIONS LL21): 22.57 without the canvas, 25.9 with it in the player. Rows in LOOK_LOG "Final integration run".
 
-## 14. Light in the town (phase FR, both graphics rounds; DECISIONS FR-160..FR-199, FR-230..FR-236, FR-290..FR-344)
+## 14. Light in the town (phase FR, state after graphics round 3; DECISIONS FR-160..FR-199, FR-230..FR-236, FR-290..FR-344, FR-436, FR-438, FR-442, FR-465, FR-508, FR-509)
 
-All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Editor/IwWorldConfig.cs` ("THE LIGHT BALANCE"). Where they came from: `Design/FullReview/graphics/r1/V1_result.md`, `V2_result.md`, `G1_result.md` and `r2/P1_result.md`.
+All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Editor/IwWorldConfig.cs` ("THE LIGHT BALANCE"). Each number stands once in this section; change it here when you change the code. Where they came from: `Design/FullReview/graphics/r1/V1_result.md`, `V2_result.md`, `G1_result.md`, `r2/P1_result.md`, `r3/Q1_result.md`; the last tuning of the evening is FR-508.
 
 ### 14.1 Sky, sun, moon, mirrors
 
 | | Evening | Night | Day |
 |---|---|---|---|
-| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.76 | 0.55 | 0.55, turned by 149 degrees |
+| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.69 (FR-508) | 0.55 | 0.55, turned by 149 degrees |
 | `Sun` / `Moon`: colour | (0.49, 0.18, 0.16) | (0.14, 0.25, 0.34) | (1.0, 0.95, 0.86) |
 | ... azimuth of the object (the sky turns with it) | 287 | 120 | 245 |
 | ... mode, strength, elevation, width | Baked, 0.48, 13 degrees high, 32 wide | Baked, 0.20, 25 high, 7 wide | Realtime, 0.85, 42 high |
@@ -591,15 +591,17 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 - The rail scenes have the same wide Baked sun or moon and the same `SkyGlow` (`RailScenes.AddSky`, FR-482), turned by 43 degrees into their own axes, as `IwSky` turns the sky there. Inside the running train both are at half at night (FR-224). By day a rail scene would get the Realtime sun.
 - Wet-looking ground mirrors the sky at a grazing angle (`IW/Town`, `_SkySheen`; asphalt and road paint take a quarter, other ground an eighth) and shows the highlight of baked lamps. The highlight comes from the directional lightmap, so it needs `Directional` mode (FR-300). Both follow `ReflDusk` and the lamps by themselves.
 - Lamps of cars: head 3.0, tail 1.3, brake 3.0 (emission); their light on the road is 1.7 and 3.5 times the road's own colour at an ambient of 0.16.
+- Car paint draws the row of street lamps as a line along shoulder and roof edge (`_LampLine` in `Tools/world/materials/looks/vehicles.json`, FR-465). It is no light and needs no bake.
 
 ### 14.2 Lamps (`IwWorldBuilder.Lighting.cs`)
 
-- The layout has 62 lamps (`iwatsuki_layout.json`, "lamps"). A street lamp is two lights: a core spot and a Baked fill point (`Fill`, 7.5 m, 0.5 / 0.55 of the core) that reaches the wall behind the pole. Cone angles: pole 74 (7.2 m high, tilted 10 degrees), lane 96 (4.8 m), security lamp 100 (4.5 m), port post 100, lantern 86.
+- The layout has 69 lamps (`iwatsuki_layout.json`, "lamps"): 44 street lamps and 25 small ones. A street lamp is two lights: a core spot and a Baked fill point (`Fill`) that reaches the wall behind the pole. The fill has 0.5 (evening) / 0.55 (night) of the core, times 2.5 at road poles, 0.6 at security lamps and 0.5 at port posts, and reaches 4 to 8 m by kind. Cone angles: pole 74 (7.2 m high, tilted 10 degrees), lane 96 (4.8 m), security lamp 100 (4.5 m), port post 100, lantern 86.
 - The rim of a pool is soft: `IwWorldBakeLights.cs` gives the baker the inner angle, `LampInner` = 0.3 of the cone (FR-291). This holds for spots directly under `Lighting/Lamps`; station and café lamps are baked as Unity does it. The outer angle sets the size of a pool, and the size sets the walk mean more than the strength does.
-- Six street lamps keep a Mixed core (at most 2 overlap, limit 4), x1.5 with bounce / 1.5 against the steeper run-time falloff. Everything else is Baked. Strength varies by ±12 % by name; two tired lamps run at 72 %.
-- Strength factors, evening / night: pole 2.3 / 1.0, lane 2.5 / 1.0, security 2.2 / 1.15, lantern 1.9 / 1.05, port 1.35 / 0.55, small 1.1 / 0.6, park 1.9 / 0.95. By day all lamps are off.
+- Seven lamps are Mixed (at most 2 overlap, limit 4), x1.5 with bounce / 1.5 against the steeper run-time falloff: the core of six street lamps, and the spot under the willow. Everything else is Baked. Strength varies by ±12 % by name; two tired lamps run at 72 %.
+- Strength factors, evening / night: pole 2.3 / 1.0, lane 2.5 / 1.0, security 2.2 / 1.15, lantern 1.7 / 1.05, port 1.35 / 0.55, small 1.1 / 0.6 (all small kinds but the next two), park 1.9 / 0.95 (`park_post`, `relay_mast`). By day all lamps are off.
 - One long dark stretch on purpose: `rail_road_R01` and the retaining wall. The old tube at `lamp_sec_lane_mound_R03` is a box that takes baked light away for a moment (`Iwatsuki/LampDip`, FR-388), not a light.
-- Small lamps `lamp_g2_*` (FR-292; written by `Tools/world/layout/lights_r2.py`): kinds `votive`, `eave_bulb`, `canopy`, `canopy_eve`, `park_post`, `relay_mast`. One Baked light each, no fill. `canopy_eve` is off at night. `"bare": true` = the fitting belongs to somebody else (the paper lantern at the shrine hall). The fittings are the chunk `Light_Fittings` (`Tools/world/blender/light_build.py`), lit by probes, not in the bake, no shadow, because the light sits inside the lantern.
+- Small lamps `lamp_g2_*` (FR-292, FR-438; written by `Tools/world/layout/lights_r2.py`): kinds `votive`, `eave_bulb`, `canopy`, `canopy_eve`, `park_post`, `relay_mast`, `wall_arm` (enamel shade on an arm over a shutter, 146 degrees), `wall_box` (bulkhead lamp on a house wall, a point 0.24 m in front of it) and `ground_spot`. One light each, no fill. `canopy_eve` is off at night.
+- `ground_spot` is the lamp under the willow on the plaza (FR-509): 104 degrees wide, aimed 62 degrees up, intensity 3.0 in the layout. The lower edge of its cone is 10 degrees over the horizon, so it does not burn the flowers. It is Mixed, because the tree is lit by probes and a baked lamp would not reach it. `"bare": true` = the fitting belongs to somebody else (the paper lantern at the shrine hall); `"fitting"` = a fitting other than that of the kind (FR-456; no lamp uses it now). The fittings are the chunk `Light_Fittings` (`Tools/world/blender/light_build.py`), lit by probes, not in the bake, no shadow, because the light sits inside the lantern.
 
 ### 14.3 What glows gives light (`IwWorldBuilder.LightSources.cs`)
 
@@ -608,6 +610,8 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 - The shop rooms and the store are real rooms with vertex light (`IW_Bldg_ShopRoom`, `_Light` 2.0 evening, 0 at night but for one lamp, `_LampLeft`; `IW_Bldg_StoreRoom`). No lightmap, no probes, no shadow (`IwWorldBuilder.Fronts.cs`).
 - Doors: `IW_Window_LitDoor` = hall light behind the door glass, dark at night; `IW_Window_LitDoorAll` = on all night, dimmed. 87 of 309 doors in the evening, 12 at night (FR-310).
 - Windows: 29 % lit in the evening, 14 % at night (18 % with the back yards).
+- Light of a lit window on the wall round it (`Tools/world/blender/window_rims.py`, material `IW_Window_LitRim`, FR-436, FR-508): a copy of the wall 5 mm in front of it that brightens what is there. Strength 14 with the tint (0.75, 1, 0.85) in the evening, 24 without a tint at night, none by day. The tint takes the red of the dusk out. Not in the bake.
+- The big glass halls (`IW_HALL` in `IwWindow.shader`, FR-442) turn a little more than half of their lamps off at night. They learn that it is night from the sky material (`_Night`).
 - The night has gain x2.0 against x1.3, so what glows needs less emission there: twins `<Name>_Night` and `night_emission` in `Tools/world/materials/looks/night.json` (vending fronts and `IW_Vend_Kit` 0.6; FR-235).
 - By day the materials of `DayNoEmissionPrefixes` are dark (street lamps, lit windows, house fronts).
 
@@ -615,7 +619,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 
 - Density by chunk and by distance to the walk routes: `TexelTable` in `IwWorldBuilder.LightmapScale.cs`, for example roads 3.5 / 2.5 / 1.5 texels per metre (up to 12 m / 30 m / beyond), walls 3 / 2 / 0.75, houses 2.5 / 1.25 / 0.6, the shrine 10. The log line `FTF-BUILD lightmap density` gives the texels per chunk. A new chunk without a row gets 1.5.
 - Flat chunks bring their own lightmap UVs (`Tools/world/blender/ground_uv2.py`): a new one goes into `FILES` there and into `IwImportRules.PlanLightmapUv`. Buildings, walls, poles, railway and mound get them in the FBX import (`IwLightmapUv.cs`; a new kind goes into `GapFor`). A mesh without lightmap UVs is given to the probes before every bake (`EmptyLightmapUvs`).
-- Baked AO on, 1.5 m. Page 512, Shadowmask, Directional.
+- Baked AO on, 1.5 m. Pages of 1024, Shadowmask, Directional.
 - Lit by probes instead: wires, `Nature_MoundTrees`, `Nature_Weeds`, `Nature_WeedsVerge`, kit plants, `Light_Fittings`, `Nature_Shrine_detail` (own probe volume). Plant chunks have one LightProbeProxyVolume per cell, a point every 1.9 m (`IwWorldBuilder.Plants.cs`, FR-236). They cast baked shadow. A probe inside a crown is dark on purpose; one inside a trunk, a wall or the mound blackens the plants round it.
 - About 13,000 light probes plus the group `ShrineProbes` (`IwWorldBuilder.Probes.cs`): rings round lamps, props and trunks, rows along windows and lanes, heights 0.1 / 0.5 / 2.5 / 6 m. Bake check: at most 1 % black probes beside the roads.
 - Contact shadows and the coloured light of signals and crossing lamps lie on the ground as meshes (`IwWorldBuilder.LightPools.cs`, `IwLightBreath`; they end at 95 m, edges and strips at 110 m, FR-234). Lamp pools are in the lightmap only.
@@ -623,22 +627,24 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 - Cars, bus and taxi: the light of their own cabin lamps is in the vertex colour (`_CabinLight` in `Iwatsuki/Cabin` and `Iwatsuki/Person`, `Tools/world/blender/cabin_light.py`); one `ProbeAnchor` per vehicle gives the light from outside.
 - Far versions (mound wood, shop rooms) take their light from the place of the near version and have no lightmap (FR-272).
 
-## 15. The café (phase FR; DECISIONS FR-210..FR-218, FR-260..FR-266, FR-294, FR-350..FR-358)
+## 15. The café (phase FR; DECISIONS FR-210..FR-218, FR-260..FR-266, FR-294, FR-350..FR-358, FR-490..FR-497, FR-513)
 
 **Lightmap.** The café chunks bring their own second UV set (`Tools/world/cafe/cafe_lightmap.py`): charts to scale, two texels apart, a page per object. `density()` in `cafe_build.py` sets the texels per metre: guest floor 20, service floor 14, table tops 24, joinery tops and small things 20, walls 10, back of house 9, ceiling 8 / 5, undersides 6, outside 1 to 6, the rest 14.
-**Lamps** (`cafe_place.py`). All Baked but the three switch lamps (`mixed_1` to `mixed_3`, Mixed) and the corridor sensor. Open: cans over tables and queue, track over the work top, LED line on the counter, a wash down the oak wall, pendants with a weak lamp upwards, sconces, floor lamp, shelves, pastry case, menu glow, window head onto the pavement. Kitchen (`mixed_2`) 1.25 at 5.5 m, staff room (`mixed_3`) 1.1 at 3.8 m. Closed at night: street light through the grille as three narrow cones (31 degrees), pastry standby, monitor, insect lamp, a spot close behind the pass window, two exit signs; they carry `bounceIntensity` 2.5 to 5, because the bounce of the night is 0.1.
+**Lamps** (`cafe_place.py`). All Baked but the three switch lamps (`mixed_1` to `mixed_3`, Mixed) and the corridor sensor. Open: cans over tables and queue, track over the work top, LED line on the counter, a wash down the oak wall, pendants with a weak lamp upwards, sconces, floor lamp, shelves, pastry case, menu glow, window head onto the pavement. Kitchen (`mixed_2`) 1.25 at 5.5 m, staff room (`mixed_3`) 1.1 at 3.8 m. Closed at night: street light through the grille as three narrow cones (31 degrees), pastry standby, monitor, insect lamp, a spot close behind the pass window, two exit signs; they carry `bounceIntensity` 2.5 to 5, because the bounce of the night is 0.1. The lamp over the back door burns on after closing at 0.26 (evening 0.8, open at night 0.52), so the yard is not black (FR-492).
+In the closed café the switch lamps and the sensor lamp burn at 0.65 of their evening strength, the ratio of the two gains: 0.52, 0.81 and 0.715 (`mixed_1` to `mixed_3`, no bounce, FR-497), sensor 0.455 (evening 0.7, FR-513). The body of the sensor lamp lights and goes dark with its light (FR-490). By day the three lamp bodies outside (back door, meters, office window) are dark (FR-491).
 **Two lights in the night scene** (FR-260..FR-265). The café is open until 22:00, so `Iwatsuki_Night` is baked twice: first open (pages, probes and the three café pictures go to `Scenes/Iwatsuki_Night_Open/`, asset `IwLightState`), then closed, as the scene's own LightingData. `IwWorldBuilder.BakeStates` (`IwWorldSecondLight.cs`) does both in every bake of the night scene. `CafeHours` swaps them in play. What one state lacks lies 500 m under the ground for its bake, so both have the same layout; the bake and `GameSceneChecks` fail on any renderer that differs. The open state has the evening's lamps and glow x `LATE` 0.65 (small white rooms less: kitchen 0.43, staff 0.39, corridor 0.28), bounce x 5.5 inside and x 2.0 on the pavement. To look at a state: `-cafeState open|closed` with the scene captures, `cafe open|closed|auto` in the console. The walk means of the night are those of the closed state. The guest never sees the change: it waits until nobody can see the front (`IwSight`, FR-408).
 **Mirrors** (FR-350, FR-351). `IW/Interior` = Standard plus the highlight of baked lamps, the room's probe as a turned box, velvet sheen, vertex colours (`_BakedSpec`, `_Mirror`, `_Sheen`; all 0 = Standard). Polished things and the window glass (`IW/InteriorGlass`) also mirror the lamp bodies themselves: `lamp_images()` in `cafe_place.py` writes a table of up to 40 lamps per state into `cafe.json`, `IwRoomLamps` hands it to the shaders. These pictures light nothing. A lamp with `follow` goes out with its switch.
 **What stands outside** and touches a box of the café's three probes takes none of them (FR-266, FR-294; `GameAssembler.CafeMirror.cs`, all scenes). `GameAssembler.PatchCafeMirrorBatch` repairs built scenes without an assembly.
 
-## 16. Stations and train (phase FR; DECISIONS FR-220..FR-229, FR-360..FR-367, FR-480..)
+## 16. Stations and train (phase FR; DECISIONS FR-220..FR-229, FR-360..FR-367, FR-480..FR-488)
 
 Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every lamp and glow of the stations runs at 0.65 (gain 1.3 / 2.0).
 
-- Halls: one Baked rectangle per burning ceiling panel, 1.2 x 1.72 m, 1.0 (Iwatsuki) / 1.1 (Higashi), a weak rectangle from the floor back to the ceiling (0.24); stairs 1.2 at 5 m; Mixed spots over the gates 1.0 at 4.6 m. Hall probes 256 px, box-projected; every polished floor uses the probe of its own hall (FR-364). Floors have 2x, stairs 3x lightmap scale.
+- Halls: one Baked rectangle per burning ceiling panel, 1.2 x 1.72 m, 1.0 (Iwatsuki) / 1.1 (Higashi), a weak rectangle from the floor back to the ceiling (0.10); stairs 1.2 at 5 m; Mixed spots over the gates 1.0 at 4.6 m. Hall probes 256 px, box-projected; every polished floor uses the probe of its own hall (FR-364). Floors have 2x, stairs 3x lightmap scale.
 - Platforms: Baked points under the canopy tubes, 0.50 at 岩槻 and 0.64 at 東岩槻, at night x 1.5 on top of the night factor 0.65 (FR-486), range 7.5 m, every 5 m. One group is out in the evening, every second one at night (the last train is near).
 - Plazas: spots at 5.88 m, 125 degrees, 16 m; Mixed 2.0, Baked 1.1 (the same pool needs two numbers). Shelters 1.2, taxi rank 2.2.
-- What glows gives light: vending machines 3.0, station name 1.1, screens 0.5, shop 0.45, posters 0.35.
+- What glows gives light: vending machines 3.0, name board over the entrance 1.1, screens 0.5, shop 0.45, posters 0.35.
+- Entrances: a second, wide light in front of the name board for roof and walls, 1.1 at 岩槻 and 0.45 at 東岩槻; a warm lamp under the eave, 1.5 and 1.2 (FR-486).
 - Sun, moon and glow of the sky are Baked and wide, as in the town (14.1, FR-482): a change needs a bake.
 - Train: two rows of 8 Baked rectangles 0.95 under the lamp strips, bounce 0.45, lamp colour (0.94, 1.0, 0.94), two Mixed lamps 0.45 at 4.6 m; probe 512 px. The window glass mirrors 9 % at dusk, 50 % at night.
 
@@ -649,6 +655,7 @@ Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every 
 3. The shadow meshes of a player build (`IwShadowMerge`, FR-274) are not in the bake. They need no new bake.
 
 > `PLACEHOLDER(FR-final)`: walk means of both routes on the final full bakes, and the values of 14 to 16 that the lead changes for them. The scenes in the repository are still those of 2026-12-22 (43796a20), from before sections 14 to 16.
+> The number comes from `python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5`, the same for `walk2`, and `Iwatsuki_Night` with `--target 12.5`. `rebuild_all.sh` measures `walk` only. Last quick bake before FR-508: evening 23.03 and 26.08 (mean 24.55, too bright, hence FR-508), night 11.86 and 13.26 (mean 12.56).
 
 ## 18. Light lab and balance
 
@@ -665,4 +672,4 @@ Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every 
 Order and limits: `Design/FullReview/graphics/r2/P1_result.md`.
 **Memory**: a quick bake of the whole town beside two other Editors was killed on a 16 GB machine; a lab of one route takes about 3 GB.
 
-**Values after round 3** (FR-508): `SkyDuskExposure` 0.69, `lanternLampScale` 1.7 in the evening (poles 2.3, lanes 2.5, security 2.2 as before); night as before (1.0 / 1.0 / 1.15 / 1.05, sky 0.55). Glow round lit windows (`IW_Window_LitRim`): strength 14, tint (0.75, 1, 0.85) in the evening; 24, white at night. A relight builds the materials from the registries again: change a material's value in `Tools/world/materials/*.json`, not in the `.mat`.
+**Materials that glow** (windows, signs, the light round windows): a relight builds them again from the registries, so a value changed in the `.mat` is lost. Change it in the generator (for example `M("IW_Window_LitRim", ...)` in `buildings.py`) and in the registry it writes (`Tools/world/materials/*.json`), then run the material step. The light round windows needs no bake; a sign, shop window or machine also gives baked light and needs one.

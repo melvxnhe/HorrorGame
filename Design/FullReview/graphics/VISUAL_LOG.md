@@ -1,6 +1,6 @@
 # Visual log of the graphics loop (phase FR)
 
-What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/` and `r2/`. Decisions: DECISIONS.md, the numbers in brackets.
+What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/`, `r2/` and `r3/`. Decisions: DECISIONS.md, the numbers in brackets.
 
 **How to read the costs.** "Views" are fixed cameras in the town, the same in every round. Triangles and draw calls are what the graphics card gets for one of them. Each count belongs to its own package; they do not add up to one number.
 **What never changed:** the filter with its numbers, the brightness of the walks (evening 23.5, night 12.5 of 255), the map, what the player can do, no real brands, no story hints.
@@ -11,9 +11,10 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Round 1 | 2026-12-22 | seven packages V1 to V7, put together as G1, repairs in FIX4 |
 | Between | 2026-12-22 to 12-23 | LO: fewer draw calls, to pay for round 2. CN: the café is open at night |
 | Round 2 | 2026-12-23 | ten packages P1 to P10, each critic and builder in one |
+| Round 3 | 2026-12-23 | one critic lists twenty points (`R3_CRITIC.md`), eight packages Q1 to Q8 (`R3_PLAN.md`) work through them together with the findings of review round 4 |
 | Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
 
-`PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/` and `r2/`), most of them with quick, coarse bakes.
+`PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
 
 ## Round 1
 
@@ -142,9 +143,72 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 |---|---|---|---|
 | P1 to P10 | `PLACEHOLDER(FR-final)` | | |
 
+## Round 3
+
+(Q1 to Q8 are packages here, not the questions of HUMAN_TODO.md.) The critic's sentence for this round: a lamp that lights a room but not its own window frame reads as a sticker. Most of the work went into what stands beside a light, and into places where one stops and looks.
+
+### Q1: houses and layout (FR-430..FR-439)
+- **Before:** black walls with lit windows that looked pasted on. One could climb over the flat roofs into closed yards and not get out again.
+- **Now:** 211 lit windows near the two walks light the wall round them; six more lamps on dark house walls; parapets and rails close the way over the roofs, and a new check (`check_ways_back.py`) looks for such traps; shop lettering keeps its shape; a shoe cupboard behind the glass of house doors; the car at the bend of the lane is gone.
+- **Left out:** at night the light round the windows does nothing for `li_home`: the wall there is true black, and black stays black.
+- **Cost:** houses +0.4 % triangles, at most 13 draw calls in the whole town, 0 MB. The light round the windows needs no bake, the six lamps do.
+
+### Q2: glass, sky, goods, phone box (FR-440..FR-444)
+- **Before:** a pale block hung in the lit phone box; the night sky was an even grey; the glass hall on the plaza was empty; the same cat sat in many windows.
+- **Now:** a green card telephone with keys, slot and handset, shelf and books (to look at only, it has no function); broken cloud lit from below by the towns, at the same mean brightness; a furnished glass hall with half of its lamps off at night; 14 cats instead of 24, at least 21 m apart; the shelves of the convenience store hold blocks of equal packs.
+- **Left out:** the moon stays as it was.
+- **Cost:** 530 triangles in the phone box, else none; 0 MB; a few more steps in the shader of the hall's glass.
+
+### Q3: mound, plants, railway wall, plaza (FR-450..FR-457)
+- **Before:** the track bed and the rails were not visible at all: their faces looked down since the first build of the town, and Blender does not show that. The same was true for 89 timbers of the shrine and 122 stones. A 66 m wall by the railway was bare, shrubs grew through gates.
+- **Now:** all of it is turned the right way round and the generators check it; the wall has pipes, ivy, a torn bill, a plate and a drain in three groups; the fence is damaged in three places; leaves, chewing gum and a group of benches on the plaza; the lamp under the willow; no shrub in a gate, no grass on a gutter lid.
+- **Left out:** a third dark hollow at the edge of the wood; the two that were opened gain little.
+- **Cost:** mound 5,319 -> 6,015 triangles, trees 152,453 -> 154,698, walls and edges together +855, weeds 2,380 fewer; 0 MB; at most 7 draw calls.
+
+### Q4: vehicles and people (FR-460..FR-466)
+- **Before:** from the saddle one saw into the open ends of one's own arms and legs; the elbow of one bus passenger went through the wall and the shins of another through the floor; a post as wide as a window stood beside the seat in the bus; car paint was even and clean.
+- **Now:** arms and legs are closed, the shoulders lie behind the eye; all bus passengers sit inside; posts of 6 cm in the right place; dirt on the paint and a line of street lamps along the shoulder of a car; the bats fly above the roofs.
+- **Left out:** a body for the player; water marks on the glass; an inspection sticker.
+- **Cost:** own bike 7,569 -> 10,245 triangles, scooter 7,401 -> 9,032, other bicycles 6,873 -> 8,571, bus unchanged; 0 MB, no draw call.
+- **Not finished by this package:** with the bar turned, the outer arm still showed an open end. Review round 5 found it (R5V-1), package `r5arms` repairs it.
+
+### Q5: the view from the train, signs (FR-470..FR-475)
+- **Before:** four round trees and a flat band passed by for the whole ride. The printed timetables did not match the trains.
+- **Now:** 44 pictures, rendered from the town's own houses, lamps and trees, in three depths that move at their own speed; a picture comes back only after 3 km. Timetables show the real trains. Smaller, worn name boards. Own screens for the ticket machines that are out of order or asleep.
+- **Left out / weak:** the right side is darker than the left. Nobody has watched it move yet, it was judged on still pictures.
+- **Cost:** the same texture memory, five more flat pictures beside the train, more see-through layers in the window.
+
+### Q6: stations (FR-480..FR-488)
+- **Before:** a strip of sky under the fences, patches of sun in places without sun, drinks machines and plazas that looked poorer than the town.
+- **Now:** the gap is closed; own shapes for evening and night; the light of the sky is baked; machines, cars, trees and bicycles are those of the town; shops at Higashi-Iwatsuki have a room behind the glass; the platforms are back at the brightness of round 1; one ticket machine works in each station.
+- **Left out:** nothing planned. All pictures come from quick bakes.
+- **Cost:** triangles a little lower, draw calls higher (see "Accepted over the limit"), one more texture of 1024 x 512.
+
+### Q7: café (FR-490..FR-497)
+- **Before:** the closed front was one flat grey plate, the upper floor a bare box, the yard at night black.
+- **Now:** three roller curtains between posts; upper floor with pipes, an air conditioner, cables, curtains and stains; the lamp over the back door burns on after closing; rounder glass globes and cups; a quieter pavement; in the closed café at night the lamps by the switches burn at two thirds of their evening strength.
+- **Left out:** light under the edge of the bar; single slats as geometry.
+- **Cost:** front 68 -> 1,000 triangles, upper floor 1,350, new things in the room 6,750; 0 MB; 3 draw calls.
+
+### Q8: code (FR-500..FR-507)
+- **Seen by the player:** far kerbs and gutters keep their texture in the built game (computed for one gutter: 17.7 % of the pixels were wrong, 0.8 % now); window panes keep the glint of the sun; cars no longer drive through each other beside a standing bus; the feed on the phone has a shade at its top edge.
+- **Not seen:** every scene says what kind of bake it has, and the checks refuse a trial bake.
+- **Cost:** none in the picture.
+
+### Put together
+- **Brightness (FR-508).** With everything merged, quick bakes gave 24.55 of 255 as the mean of the two evening walks (target 23.5) and 12.56 at night (target 12.5). The evening sky went from 0.76 to 0.69, the street lanterns from 1.9 to 1.7, the light round lit windows from 24 to 14 in the evening, with a tint that takes the red of the dusk out of it. The night stays.
+- **The willow (FR-509).** Its lamp burnt out the ring of flowers and left the tree black. It is a spot from below now.
+- `PLACEHOLDER(FR-final)`: the walks on full bakes (`Tools/walk_mean.py`, LIGHTING.md section 17) and the count of the merged town (`Tools/game/render_census.sh`).
+
+| Package | Views judged | Votes: before / after / equal | Kept |
+|---|---|---|---|
+| Q1 to Q8 | `PLACEHOLDER(FR-final)` | | |
+
 ## Accepted over the limit
 
 Every package had +2 % triangles per view. Over it, with the reason in its result file: P3 (two doll views), P6 (`st_junction` with occlusion data), P7 (small back rooms of the café), P8 (views without track, seats of the car one rides in), P10 (`scaffold_near` +2.3 %).
+
+Round 3: Q6, the station of Higashi-Iwatsuki in the evening. Draw calls: `north_plaza` 432 -> 478 (+11 %), `paid_concourse` 310 -> 338 (+9 %), `island_train` 695 -> 723 (+4 %); triangles are lower than before. Accepted, nothing is cut: the plaza has shops, trees and bicycles for it, and a street view costs more than twice as much (`noodle`: 1,608 draw calls in round 2).
 
 ## Proposals that need the owner
 

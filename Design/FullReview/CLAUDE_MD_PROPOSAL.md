@@ -1,6 +1,6 @@
 # Proposal: a shorter CLAUDE.md
 
-For the owner to accept, change or refuse (HUMAN_TODO Q13, finding 15-9). **CLAUDE.md itself has not been changed.**
+For the owner to accept, change or refuse (HUMAN_TODO Q13, finding 15-9). **CLAUDE.md itself has not been changed.** When phase FR is on `main`, write "finished, on `main` since <date>" in place of the branch name in A and B.
 
 Why: CLAUDE.md is read at the start of every session. Its status part has grown to thirteen paragraphs about branches that are finished and combined, and it does not say how to rebuild or test the game. The text below says the same in about half the length. All details stand in HANDOVER.md, section by section.
 
@@ -13,7 +13,7 @@ Replaces everything from `## Status: read this first` up to the line before `## 
 
 The project is a playable first-person game world (Iwatsuki, one summer evening) without a story yet. A new session starts with [HANDOVER.md](HANDOVER.md): what exists, set-up of a fresh container, rebuild, checks, traps, open items. Then the DECISIONS rows of the area you touch.
 
-**In progress: phase FR** (full review of the whole game, repairs, graphics loop), integration branch `fr/int`: HANDOVER.md "Phase FR", `Design/FullReview/PLAN.md`, `GRAPHICS_LOOP.md`, DECISIONS FR-1 on.
+**In progress: phase FR** (full review of the whole game, repairs, graphics loop), branch `claude/project-thread-1dr5wr`: HANDOVER.md "Phase FR", `Design/FullReview/PLAN.md`, `GRAPHICS_LOOP.md`, DECISIONS FR-1 on.
 
 Before you change something, read its HANDOVER section and the papers named there:
 
@@ -40,7 +40,7 @@ Build what the human asks for in the session, and only that. The hard rules belo
 Then only this paragraph is added, after the paragraph "The four travel branches ...":
 
 ```
-**Phase FR (full review of the whole game, repairs, graphics loop) is in progress** on branch `fr/int`: read HANDOVER.md "Phase FR", `Design/FullReview/PLAN.md` and `GRAPHICS_LOOP.md` before touching anything in `Assets/Game/`, `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows FR-1 on. The rebuild order is `Tools/rebuild_all.sh`, the tests are `Tools/test_all.sh`; other orders in older papers are history.
+**Phase FR (full review of the whole game, repairs, graphics loop) is in progress** on branch `claude/project-thread-1dr5wr`: read HANDOVER.md "Phase FR", `Design/FullReview/PLAN.md` and `GRAPHICS_LOOP.md` before touching anything in `Assets/Game/`, `Assets/Iwatsuki/` or `Tools/world/`; decisions are DECISIONS rows FR-1 on. The rebuild order is `Tools/rebuild_all.sh`, the tests are `Tools/test_all.sh`; other orders in older papers are history.
 ```
 
 ## C. Small additions in the other parts

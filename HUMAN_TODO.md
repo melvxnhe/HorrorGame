@@ -3,13 +3,59 @@
 What only the owner can do: play, listen, look, decide. Claude does everything else and ticks items here when told.
 For each item one short line is enough: the number and "ok", or what felt wrong. The H-numbers stay the same as before, so older documents still fit.
 
-- **Part 1:** one playtest list, in the order of a play session.
-- **Part 2:** questions, each with a recommendation. Until you answer, the recommendation (or the state named there) stays in the game.
+- **First:** twelve questions and ten places. If you have little time, do only these two lists.
+- **Part 1:** the whole playtest, in the order of a play session.
+- **Part 2:** more about the twelve questions, then the small questions. Until you answer, the game stays as it is today.
 - **Part 3:** other things only you can do. **Part 4:** optional. **Part 5:** done. **Part 6:** the listening table of the Look Lab (H10).
+
+## Questions for you
+
+"Yes" means: do what I recommend. A line such as "Q2 yes, Q9 no" is enough.
+
+**You can answer these now:**
+
+| No. | Question | I recommend | The game today |
+|---|---|---|---|
+| Q2 | The first messages on the phone name a door code, a shutter key and a light switch that sticks. Shall I build them, or change the messages? | Build the three small things: they are the first task a player will try | None of the three exists. The back door opens with a key from your locker, every switch works at the first press |
+| Q1 | The papers in the café do not agree with the messages: different closing times, two names for the manager, wrong dates. Is any of that on purpose? | Let all papers follow the message "you lock up at 22:00" and give the manager one name | The café closes at 22:00. The papers still say 19:00 or 21:00 |
+| Q3 | "Home" on the phone map is an empty plot of land. Shall I take it off the map until a house stands there? | Yes, also off the taxi's list. The shrine and the museum stay on the map as places to walk to | A taxi drives you to the empty plot, your bike is parked there. At the shrine and the museum there is nothing to do |
+| Q18 | Only one ticket machine works in each station; the others are out of order or switched off. Do you like that? | Keep it, it makes the stations look used | Three machines at 岩槻 and two at 東岩槻, one of them works in each |
+| Q22 | Shall the roads be damp after a summer shower, with long reflections of the lamps? It is the strongest change of the picture that is left, but it changes the weather of your story. | Not now | The roads are dry |
+| Q9 | Shall the crickets at night go silent now and then for some seconds, in three dark places? Nothing else happens. | Leave it off, unless you like it: listen to it once (console `hush`, at night) | They never stop. The silence is built but switched off |
+| Q5 | Who shall take money from the player? | Leave it until the player earns wages, then let everybody take it | Bus, train and the taxi at 東岩槻 take money. The taxi in the town only gives a receipt, the rental scooter only shows the price |
+| Q14 | Five ideas: your bike and rental scooter on the map, scooters that other people take, one key to turn the bike round in a narrow lane, picture quality chosen by the graphics card, more sounds from houses late at night. Which do you want? | The bike and scooter on the map now, the rest later | None of them is built |
+| Q4 | The clip app on the phone is called "Sukima". A real Japanese manga app has that name. Which name do you want instead? | Any other name before the game is published. Search the app stores for your favourite first | It is still called "Sukima" |
+
+**You can answer these after you have played:**
+
+| No. | Question | I recommend | The game today |
+|---|---|---|---|
+| Q19 | Does the town look right: brightness, lamps, night sky, the light round lit windows, the shine on the cars? | Leave it as it is, unless a place bothers you. Then name the place | The average brightness of evening and night is set to the numbers of the look report. No person has judged the new pictures yet |
+| Q20 | Do the sounds sound right: insects, machines, station, bus, bike, café? | Leave them, and name only what is too loud, too quiet or wrong | The levels are computed. No person has judged them by ear yet |
+| Q21 | Does it feel right in the hand: the phone while walking, the steering of bike and scooter, the view that turns back to the road, the leaning? | Leave it. For most of this there is already a switch under Options | As built, with calmer steering at speed |
+
+The small questions are in part 2.
+
+## Look at these first
+
+Ten places. **On foot:** open the phone map in its large view (hold the right mouse button), choose the place as destination and follow the line. **Faster:** the console of the development build (key left of 1, or F1); the commands are in the last column.
+
+| | Place | What to look at | On foot | Console |
+|---|---|---|---|---|
+| 1 | Route 122, the start | Light on the walls round the lit windows, shine and dirt on the cars, people in the cars. Too dark, too bright? | A new game starts here | `spawn start` |
+| 2 | The café | First from across the street: front and upper floor. Then inside: bar, kitchen, back yard | Map: Yotaka Coffee | |
+| 3 | The square in front of the doll museum | The telephone box, the willow with its lamp, the glass hall, the benches, leaves on the ground | Map: Iwatsuki Ningyo Museum | `spawn plaza` |
+| 4 | The shrine and the road by the railway | The steps and the wood of the shrine; the long wall with pipes, ivy and a torn poster; the damaged fence; the tracks behind it | Map: Atago Shrine, then the road between the hill and the railway | `spawn mound` |
+| 5 | The level crossing | Barriers, bell, the passing train | From place 4 along the railway to the north-east | `spawn crossing`, then `train east` |
+| 6 | The train | The view from the window on both sides, once in the evening and once at night. Does it look like a real ride? | Map: Iwatsuki Station; charge your card at the machine that works | |
+| 7 | 東岩槻 station | Platform, and the square on the north side: shops, trees, bicycles | One stop with the train | |
+| 8 | Bike and rental scooter | Look down at your arms and hands, then turn the bar as far as it goes | Bike: "Home" on the map. Scooter: phone, key 4 | `bike tp` for the bike, `share tp a` for the scooter |
+| 9 | The bus | A seat at the window: posts, passengers, lamps, the street outside | One of the two bus stops on the map; the last bus leaves the museum at 18:17 | `bus next` moves the clock to two minutes before a bus |
+| 10 | The night | The sky, the lanes, the square; after 22:00 the café with its roller curtains down | Play on after 19:20 and walk into 岩槻 station and back | `clock 19:25`, then into the station and back; at the café `cafe closed` |
 
 ## Part 1: the playtest, in the order of a play session
 
-> `PLACEHOLDER(FR-final)`: name and place of the zip files of phase FR. Until then the builds in the project's `builds` folder are older than this list.
+> `PLACEHOLDER(FR-final)`: name and place of the zip files of phase FR (made with `Game.EditorTools.GameBuild.BuildWindows`, once without and once with `-ftfDev`, then `python3 Tools/unity/zip_split.py`). Until then the builds in the project's `builds` folder are older than this list.
 
 **Set-up.** Take the development build (it has the dev console: key left of 1, or F1). Unzip all parts into one folder, start `Iwatsuki.exe`, choose New Game. The game starts at 17:58 on Friday 15 August.
 One game minute is one real minute. With the console you can jump: type `clock 21:55`. **The light changes only at a load:** walk into the station and back to the town, or load a save.
@@ -31,24 +77,24 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 
 | No. | Do this | Tell me |
 |---|---|---|
-| B1 (H19) | Walk along Route 122 from the start place, look at doors, shop windows, signs, drinks machines, the people in the cars | Does it read as Iwatsuki? Lamp colours, sky, faces and hands: right or strange? |
+| B1 (H19) | Walk along Route 122 from the start place, look at doors, shop windows, signs, drinks machines, the people in the cars | Does it read as Iwatsuki? Lamp colours, sky, faces and hands: right or strange? The light round lit windows and the line of light on the cars: right or too strong? |
 | B2 (H25) | Stay outside at 18:00 (bell), and stand still for a moment at 18:40, 19:15 and 19:30 | The bell rings far away? Does one kind of insect hand over to the next without a gap? Is one of them too loud? |
 | B3 (H31) | Tab: phone in the hand while walking; hold the right mouse button for the large view; read and answer the messages, watch clips, open the map | Natural? Can you still see the road? Does "puts the phone away" at a door or a car make sense? Its own sounds (up, down, tap): question Q10 |
 | B4 (H44, H45, H46) | Be at the bus stop of the doll museum (岩槻人形博物館, the map shows it) before 18:17, ride to 本町三丁目: tap the card, press a stop button, get off | Does the bus appear out of nothing? Stop, bus and signs: look right? Sound: like sitting in a diesel bus? Gears, brake, doors, chime, coins, rattle; is the street quiet enough inside? |
-| B5 (H32, H33) | Ride the bike from home to the café and back | Steering is calmer now at speed: too calm, right, or still nervous? Lean and wider view: comfortable? Tyre, chain, ticks, wind, brakes, bell: do they start and stop softly? |
+| B5 (H32, H33) | Ride the bike from home to the café and back | Steering is calmer now at speed: too calm, right, or still nervous? Lean and wider view: comfortable? Your arms and hands when you look down and when you turn the bar? Tyre, chain, ticks, wind, brakes, bell: do they start and stop softly? |
 | B6 (H21) | The café in the evening: every room, behind the bar, kitchen, yard, back door. Open doors and drawers, use switches, take a thing, look at it close, read a notice | Does it look like a real café that is used? Light, glass, doors that swing. Sounds and room tone (fridge, fan): too loud, too quiet, wrong? |
 | B7 | Sit on the staff room bench, "Rest and save", then load the save | Is the picture of the save right? Does the game stop for a moment when it saves by itself? Does the sound go out and come back softly at the load? |
-| B8 (H38, H39) | Rental scooter: phone, key 4, sign up, rent at port A (coin park, Route 122 west), ride to the port in the coin park on Prefectural Road 2, return it, photo, receipt | Is the app easy? Speed, steering, kerbs? Motor, beeps, horn, stand: right level? |
+| B8 (H38, H39) | Rental scooter: phone, key 4, sign up, rent at port A (coin park, Route 122 west), ride to the port in the coin park on Prefectural Road 2, return it, photo, receipt | Is the app easy? Speed, steering, kerbs? Your arms and hands? Motor, beeps, horn, stand: right level? |
 | B9 (H44) | Call a taxi on the map: it comes in 1 to 2 minutes, a green pin shows where. Ride, "Stop here", pay, receipt. Also stop one in the street with E when 空車 is lit | Anything confusing? Is the street quiet enough inside? |
 | B10 (H29) | Stand at the signal of Route 122 for some minutes; stand in the road; try Options > Display > Town traffic Low and High | Cars believable? Horn after about 6 s fair? |
 | B11 (H28) | Walk past the houses. Console `beats` lists the sounds, `beat <id>` plays one | Neighbours, TV, kitchen, dog, wind chime, shutter: believable, right level? Some stand at other houses now |
-| B12 | Look closely for five minutes: the shrine; the doll shops on Prefectural Road 2; the convenience store; the lane by the mound, where you stand a minute under its lamp (midges, an old tube that stutters); the drinks machines (moths, a gecko); the scaffold on the station road; the noodle shop | Does anything flicker, look like a glitch, or draw the eye too much? Are holes in fences and leaves and their shadows clean? |
+| B12 | Look closely for five minutes: the shrine; the doll shops on Prefectural Road 2; the convenience store; the lane by the mound, where you stand a minute under its lamp (midges, an old tube that stutters); the drinks machines (moths, a gecko); the scaffold on the station road; the noodle shop; the telephone box at the museum (the telephone is only a model, you cannot use it) | Does anything flicker, look like a glitch, or draw the eye too much? Are holes in fences and leaves and their shadows clean? |
 
 ### C. One trip by train (any time before the last train)
 
 | No. | Do this | Tell me |
 |---|---|---|
-| C1 (H41) | Walk west into 岩槻 station, charge the card, touch in, find the platform, sit and wait, ride to 東岩槻, look out of the window, touch out, come back | Anything confusing or stuck? Both stations: bright enough, too bright, strange colours? |
+| C1 (H41) | Walk west into 岩槻 station, charge the card, touch in, find the platform, sit and wait, ride to 東岩槻, look out of the window on both sides, touch out, come back. Two of the three ticket machines at 岩槻 and one of the two at 東岩槻 are out of order or switched off on purpose | Anything confusing or stuck? The view from the window: like a real ride, or does it repeat? Both stations: bright enough, too bright, strange colours? |
 | C2 (H42) | Listen on the way: plaza against street, hall, gates (three beeps), platform hum, brakes, chime, melody, inside the car | Too loud, too soft, wrong? Do the rail joints still sound like one line? |
 | C3 | Once more after the last train: the taxi at 東岩槻 | Does it bring you home? |
 
@@ -57,9 +103,9 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 | No. | Do this | Tell me |
 |---|---|---|
 | D1 (H21) | Set `clock 19:25`, load the town again, look at the café from across the street, then go in | It is open until 22:00. Bright enough or too bright? |
-| D2 (H19) | Walk both main streets, the shrine and the lanes; turn quickly at house corners | Too dark, too bright, or right? Name the places. Does anything vanish or appear at the edge of a wall? |
+| D2 (H19) | Walk both main streets, the shrine and the lanes; turn quickly at house corners | Too dark, too bright, or right? Name the places. The clouds in the night sky: real? Does anything vanish or appear at the edge of a wall? |
 | D3 (H25) | Stand still in a dark lane, then go near a drinks machine | Night crickets: question Q9. The machine hums at arm's length and is gone after about ten steps? |
-| D4 (H21) | `clock 21:55`, walk far away from the café, wait until 22:00, come back | Now it is closed and dark. Did you see it change? (You should not) |
+| D4 (H21) | `clock 21:55`, walk far away from the café, wait until 22:00, come back | Now it is closed and dark; only the lamp over the back door burns on. The front with its roller curtains and the upper floor: do they look real? Did you see it change? (You should not) |
 
 ### E. With the console only
 
@@ -78,25 +124,40 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 
 ## Part 2: questions
 
+### More about the twelve questions
+
+- **Q1, the café's papers** (finding 14-15, R5D-5). What does not agree today:
+  - Closing time: the message says 22:00. The door and the window say 7:00-21:00 (last order 20:30). The notice for 13 to 16 August says 10:00-19:00, and the notice for the staff says 19:00 too.
+  - The staff plan gives the new worker the 15th off; that is the first day of the game. The late shift ends at 21:45.
+  - "Manager Saeki" stands on the papers, "Sugiura (manager)" writes the messages. Mori is called sick in a message, but is not on the plan.
+  - Dates: the picture of the security camera is from 11 August, the last line of the fridge list from the 12th. The game begins on the 15th.
+
+  With a "yes" I write: door and window 7:00-22:00 (last order 21:30), notices "open until 22:00", the new worker on duty on the 15th, one manager's name, Mori on the plan, camera 15 August, fridge list up to the evening of the 14th. It is a change of pictures and their English texts, the light need not be baked again. Which name shall the manager have?
+- **Q2, the first messages** (R2P-4). The door code is 2-0-8-6; the shutter key lies "in the staff room locker, top shelf"; the switch "by the staff door sticks, press it twice". Building the three is code. Changing the messages is only text.
+- **Q3, "Home"** (03-19, 13-19). Your bike stands on that plot. It can stay there, or move, for example to the coin park on Route 122.
+- **Q4, the clip app** (14-8). The name stands in the app and in a few of its texts; it is changed in one step.
+- **Q5, money** (13-9, H43). What you own at the start is a placeholder too: 1,240 yen on the card and 3,000 yen in cash.
+- **Q9, crickets** (R3A-9, FR-418). They are new: from about 18:45, full from 19:25, until 04:30. The silence would last 8 to 20 seconds.
+- **Q14, ideas** (04-18, 04-19, 04-20, 12-12, 07-10).
+- **Q18, ticket machines** (FR-488). The dead ones say so on their screens and give no prompt.
+- **Q22, damp road:** `Design/FullReview/graphics/VISUAL_LOG.md`, "Proposals that need the owner".
+
+### Small ones
+
 | No. | Question | Recommendation |
 |---|---|---|
-| Q1 | **The café's papers and messages do not agree** (finding 14-15). The notice says: closed from 19:00 on 13 to 16 August. The manager's message says: you lock up at 22:00. The staff plan gives the new worker the 15th off, which is the first game day. The order slip is from 20:12. "Manager Saeki" stands on papers, "Sugiura (manager)" writes messages. Mori is called sick but is not on the plan. | Follow the message, as the café itself does now: notice "open until 22:00", the new worker on duty on the 15th, one manager's name, Mori on the plan. Tell me which contradictions are meant for the story |
-| Q2 | **The first messages name things that do not exist** (R2P-4): a back door code 2-0-8-6, a shutter key in the locker, a switch that must be pressed twice. | Build the three small things, because they are the first task a player would try. Or change the messages |
-| Q3 | **"Home" on the map leads to an empty lot** (03-19), and the shrine, the museum plaza and home have nothing to do yet (13-19). | Take "Home" out of the map and the taxi list until a house stands there; keep the others as places to walk to |
-| Q4 | **The clip app "Sukima" has the name of a real Japanese manga app** (14-8). | Choose another name. A first try: search the app stores for your favourite; I change it in one step |
-| Q5 | **Who takes money?** (13-9, H43) Bus, train and the taxi at 東岩槻 do. The town taxi and the scooter only show a receipt. Your money is a placeholder (card 1,240 yen, cash 3,000 yen). | Keep it until wages exist, then let all of them take money at once |
 | Q6 | **Quality "Low" without contact shadows and edge smoothing?** (FR-63) It would be faster and look flatter. | Yes, if your numbers from F1 show that Low is hardly faster than Medium. Otherwise leave it |
 | Q7 | **Sound captions and speaker names:** the two options are hidden, because nothing uses them. | Build them together with the first spoken scene |
 | Q8 | **Saving by hand after 22:00:** the save bench is inside the closed café; without the back door key only autosaves go on. | Keep it. It fits a night scene, and autosaves work |
-| Q9 | **Night crickets** (from about 18:45, full from 19:25, until 04:30) are new. **Shall they stop now and then?** (R3A-9, FR-418) Built, but switched off: in three dark places they can fall silent for 8 to 20 s. Nothing happens then. Console `hush` at night plays it once. | Keep the crickets. The silence: listen to it once, then say yes or no. Without your word it stays off |
 | Q10 | **Quiet phone sounds** (up, down, tap) are new. | Keep them |
 | Q11 | **Car lifts** (05-11) are finished, but no event in the game starts one. | Leave them off until the story needs one |
 | Q12 | **The repository is 6.6 GB,** almost half of it old sound tests (15-14). | Delete the folders `Captures/audio/am1` to `am4` from the current state. They stay in the history |
 | Q13 | **CLAUDE.md** has thirteen long status paragraphs (15-9). | Take the shorter version in `Design/FullReview/CLAUDE_MD_PROPOSAL.md` |
-| Q14 | **Ideas from the review:** show your bike and rental on the map (04-18); scooters that other people take (04-19); turning on the spot in narrow lanes (04-20); choose the quality from the graphics card at the first start (12-12); more night sounds from houses (07-10); a road that is still damp after a shower, with long reflections of the lamps (the strongest change of the picture that is left, but it changes the weather of the story; `Design/FullReview/graphics/VISUAL_LOG.md`, "Proposals"). | Yes to the map icons, the rest later |
 | Q15 | **Icon, company and product name** are placeholders ("HorrorGame", version 0.2.0). | Needed only before you publish. The save folder has the company name in it, so change it before players have saves |
 | Q16 (H23, H34, H37, H40, H43) | **The picks in force** from the plans of phone, bike, car, scooter and train (names, year 2025, laws, lamps, seated passengers, subtitles of announcements ...). Lists: `Design/PhaseC/PLAN.md` "Open questions", section 2 of `Design/Bike/BUILD_PROMPT.md`, `Design/CarRides/BUILD_PROMPT.md`, `Design/Scooter/BUILD_PROMPT.md`, `Design/Train/BUILD_PROMPT.md` | Keep them all; tell me only what you do not like while playing |
 | Q17 (H43) | **Voices for the train announcements:** they need your OK on the lines first. | After the story lines, in one go |
+| Q23 | **Where may the story begin?** Places, walks, the level crossing, the train and the televisions in the houses can start something. Nothing does now. Lists: `Design/TownLife/STORY_HOOKS.md`, `Design/Train/STORY_HOOKS.md` | No hurry. I do not invent story text |
+| Q24 | **Two more ideas for the picture:** deeper dark between the lamps; real mirror images of the lanterns on the square of the museum (`VISUAL_LOG.md`, "Proposals"). | No. The first leaves the numbers of the look report, the second goes against an earlier decision (FR-86) |
 
 ## Part 3: other things only you can do
 
