@@ -151,6 +151,7 @@ namespace Game.EditorTools
             }
             MakeLight(root, "Entrance", LightType.Point, V3(xc, RailLayout.PlazaY + 3.2f, EastStairBottomZ - 0.3f), Quaternion.identity,     // under the eave, below the name (FR 06-13)
                       Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.5f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+            MakeLight(root, "Front_Spill", LightType.Point, V3(xc, RailLayout.PlazaY + 6.4f, EastStairBottomZ - 2.6f), Quaternion.identity, cool, 1.1f, 11f, LightmapBakeType.Baked);     // what the lit name throws on roof, gable and wings: the station stands out of the dark
             foreach (float bx in BusShelterX)
                 MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 1.2f, 4f, LightmapBakeType.Baked);
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank

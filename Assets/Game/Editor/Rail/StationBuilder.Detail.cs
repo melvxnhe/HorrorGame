@@ -23,16 +23,16 @@ namespace Game.EditorTools
             }
         }
 
-        /// <summary>A lumpy leaf mass: dome from `foot` up (whole = true: a closed crown round its middle), 7 x 4 faces, soft normals.</summary>
+        /// <summary>A lumpy leaf mass: dome from `foot` up (whole = true: a closed crown round its middle), 7 x 3 faces, soft normals.</summary>
         static void Bush(MB mb, Vector3 foot, Vector3 size, float yaw, int seed, bool whole = false)
         {
-            const int seg = 7, ring = 4; var r = new Rng((uint)(seed * 2654435761u + 5u)); var q = Yaw(yaw); var p = new Vector3[ring + 1, seg]; var n = new Vector3[ring + 1, seg]; Vector3 h = V3(size.x * 0.5f, whole ? size.y * 0.5f : size.y, size.z * 0.5f), c = whole ? foot + V3(0f, h.y, 0f) : foot;
+            const int seg = 7, ring = 3; var r = new Rng((uint)(seed * 2654435761u + 5u)); var q = Yaw(yaw); var p = new Vector3[ring + 1, seg]; var n = new Vector3[ring + 1, seg]; Vector3 h = V3(size.x * 0.5f, whole ? size.y * 0.5f : size.y, size.z * 0.5f), c = whole ? foot + V3(0f, h.y, 0f) : foot;
             for (int i = 0; i <= ring; i++) for (int k = 0; k < seg; k++)
                 {
                     float el = Mathf.Lerp(whole ? -78f : 0f, 90f, i / (float)ring) * Mathf.Deg2Rad, az = (k + 0.5f * (i & 1)) * Mathf.PI * 2f / seg, b = i == ring ? 1f : r.Range(0.80f, 1.10f), cx = Mathf.Pow(Mathf.Cos(el), 0.7f);
                     var d = V3(Mathf.Cos(az) * cx, Mathf.Sin(el), Mathf.Sin(az) * cx); p[i, k] = c + q * Vector3.Scale(d * b, h); n[i, k] = (q * V3(d.x / h.x, d.y / h.y, d.z / h.z)).normalized;
                 }
-            for (int i = 0; i < ring; i++) for (int k = 0; k < seg; k++) { int m = (k + 1) % seg; mb.QuadS(p[i, k], p[i, m], p[i + 1, m], p[i + 1, k], n[i, k], n[i, m], n[i + 1, m], n[i + 1, k], "Shrub"); }
+            for (int i = 0; i < ring; i++) for (int k = 0; k < seg; k++) { int m = (k + 1) % seg; if (i == ring - 1) mb.QuadS(p[i, k], p[i, m], p[ring, 0], p[ring, 0], n[i, k], n[i, m], n[ring, 0], n[ring, 0], "Shrub"); else mb.QuadS(p[i, k], p[i, m], p[i + 1, m], p[i + 1, k], n[i, k], n[i, m], n[i + 1, m], n[i + 1, k], "Shrub"); }
         }
 
         /// <summary>Box with rounded edges in the frame (p, r) of its object, centre lc: one strip per edge with the normals of both faces, so
@@ -73,6 +73,40 @@ namespace Game.EditorTools
                 float a0 = (i + 0.5f) * Mathf.PI * 2f / sides, a1 = (i + 1.5f) * Mathf.PI * 2f / sides; Vector3 d0 = V3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)), d1 = V3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)), c = V3(x, 0f, z);
                 mb.QuadS(c + d0 * rad + Vector3.up * y0, c + d0 * rad + Vector3.up * y1, c + d1 * rad + Vector3.up * y1, c + d1 * rad + Vector3.up * y0, d0, d0, d1, d1, mat);
             }
+        }
+
+        // ================================================================== houses round the station
+
+        /// <summary>A house of the surroundings with the facade picture of the town (Bldg_Facade: 8 cells of 4 m by 4 floors of 2.9 m, its lit windows in the
+        /// emission picture). Walls in whole cells, so no window is cut; only the walls that somebody in `seen` (x, z) can see are built.
+        /// Beyond 105 m a wall is one quad and the roof edge is left out.</summary>
+        static void TownHouse(MB mb, float px, float pz, float w, float d, float gy, float h, bool gable, int id, Rect seen)
+        {
+            const float floor = 2.9f; int n = Mathf.Clamp(Mathf.RoundToInt((h - 0.3f) / floor), 2, 6); float top = gy + n * floor, hx = w * 0.5f, hz = d * 0.5f; bool far = px * px + pz * pz > 105f * 105f; string mat = "SilWall" + (Hash(id, 3, 71) < 0.5f ? "A" : "B");
+            for (int s = 0; s < 4; s++)
+            {
+                bool ax = s < 2; float o = s % 2 == 0 ? -1f : 1f, face = ax ? px + o * hx : pz + o * hz;                 // 0, 1: faces at x; 2, 3: faces at z
+                if (o > 0f ? (ax ? seen.xMax : seen.yMax) <= face : (ax ? seen.xMin : seen.yMin) >= face) continue;
+                float len = ax ? d : w, u0 = Mathf.Floor(Hash(id, s, 72) * 8f) / 8f, u1 = u0 + Mathf.Max(1, Mathf.RoundToInt(len / 4f)) / 8f; var want = ax ? V3(o, 0f, 0f) : V3(0f, 0f, o);
+                System.Func<float, float, Vector3> P = (t, y) => ax ? V3(face, y, pz + t * hz) : V3(px + t * hx, y, face);
+                for (int k = 0; k < n; k += far ? n : k == 0 ? 2 : 1)
+                {
+                    int rows = far ? n : k == 0 ? 2 : 1, row = k == 0 ? (Hash(id, 0, 73) < 0.5f ? 0 : 2) : Hash(id, k, 74) < 0.5f ? 1 : 3; float y0 = gy + k * floor, y1 = y0 + rows * floor, v0 = row / 4f + 0.002f, v1 = (row + rows) / 4f - 0.002f, sh = k == 0 ? 0f : Mathf.Floor(Hash(id, k, 75) * 8f) / 8f;
+                    mb.QuadW(P(-1f, y0), P(-1f, y1), P(1f, y1), P(1f, y0), new Vector2(u0 + sh, v0), new Vector2(u0 + sh, v1), new Vector2(u1 + sh, v1), new Vector2(u1 + sh, v0), want, mat);
+                }
+            }
+            if (!gable && far) { mb.BoxMM(V3(px - hx, top - 0.1f, pz - hz), V3(px + hx, top, pz + hz), "SilRoof", FYP); return; }
+            if (!gable) { mb.BoxMM(V3(px - hx - 0.12f, top, pz - hz - 0.12f), V3(px + hx + 0.12f, top + 0.35f, pz + hz + 0.12f), "SilRoof", FNoBottom); return; }
+            float e = hz + 0.45f, x0 = px - hx - 0.4f, x1 = px + hx + 0.4f, rise = d * 0.25f; Vector3 r0 = V3(x0, top + rise, pz), r1 = V3(x1, top + rise, pz);
+            foreach (float s in new[] { -1f, 1f }) { mb.QuadN(V3(x0, top - 0.05f, pz + s * e), r0, r1, V3(x1, top - 0.05f, pz + s * e), V3(0f, e, s * rise), "SilRoof"); Vector3 g0 = V3(s < 0f ? x0 : x1, top - 0.05f, pz - e), g1 = V3(s < 0f ? x0 : x1, top - 0.05f, pz + e), g2 = s < 0f ? r0 : r1; mb.QuadS(g0, g1, g2, g2, V3(s, 0f, 0f), V3(s, 0f, 0f), V3(s, 0f, 0f), V3(s, 0f, 0f), "SilRoof"); }
+        }
+
+        /// <summary>Window in a wall facing +z: steel frame with a sill, two sashes, a lit room behind about every second one.</summary>
+        static void FacadeWindow(MB mb, float x0, float x1, float y0, float y1, float z)
+        {
+            string pane = Hash(Mathf.RoundToInt(x0 * 10f), Mathf.RoundToInt(y0 * 10f), 77) < (s_night ? 0.25f : 0.55f) ? "WindowCool" : "GlassDark"; float xm = (x0 + x1) * 0.5f;
+            mb.BoxMM(V3(x0 - 0.06f, y0 - 0.06f, z), V3(x1 + 0.06f, y1 + 0.06f, z + 0.05f), "WinFrame", FXN | FXP | FYN | FYP | FZP); mb.BoxMM(V3(x0 - 0.10f, y0 - 0.11f, z), V3(x1 + 0.10f, y0 - 0.06f, z + 0.12f), "WinFrame", FNoBottom);
+            mb.BoxMM(V3(x0, y0, z), V3(xm - 0.025f, y1, z + 0.055f), pane, FZP); mb.BoxMM(V3(xm + 0.025f, y0, z), V3(x1, y1, z + 0.055f), pane, FZP);
         }
 
         // ================================================================== track
@@ -171,12 +205,12 @@ namespace Game.EditorTools
 
         // ================================================================== canopy
 
-        /// <summary>Which tubes burn: the light of group k (5 m of canopy). They are not all of one age (LI-9); after the last trains but one the
-        /// station keeps two groups of three, so the platform is pools of light with the dark between them.</summary>
+        /// <summary>Which tubes burn: the light of group k (5 m of canopy). They are not all of one age (LI-9); at night the station keeps every second
+        /// group, so the platform is pools of light with the dark between them.</summary>
         static float CanopyGroup(int k)
         {
             float age = new[] { 1.10f, 0.80f, 1.0f, 0.65f, 1.05f, 0.9f, 0.75f }[((k % 7) + 7) % 7];
-            return s_night ? (((k % 3) + 3) % 3 == 1 ? 0f : age * 1.15f) : (k == 5 ? 0f : age);
+            return s_night ? ((k & 1) == 1 ? 0f : age * 1.3f) : (k == 5 ? 0f : age);
         }
         static int CanopyGroupAt(float x, float x0) { return Mathf.FloorToInt((x - x0) / 5f + 1e-3f); }
 

@@ -88,7 +88,7 @@ namespace Game.EditorTools
         public static class Cfg
         {
             // lighting (CLAUDE.md "Lighting"; station fixtures cool white = IwWorldConfig.CoolLamp)
-            public const float CanopyLightIntensity = 1.9f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
+            public const float CanopyLightIntensity = 1.35f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
             // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
             // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
             public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;

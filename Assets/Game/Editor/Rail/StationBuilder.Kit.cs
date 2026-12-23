@@ -468,8 +468,9 @@ namespace Game.EditorTools
             t["VendRed"] = S(0.62f, 0.09f, 0.09f, 0.5f, 0.05f); t["VendWhite"] = S(0.80f, 0.80f, 0.78f, 0.5f, 0.05f);
             t["VendBlue"] = S(0.10f, 0.26f, 0.56f, 0.5f, 0.05f);
             t["KobanWall"] = S(0.50f, 0.42f, 0.34f, 0.15f, 0f, "Concrete", 2f);
-            t["Silhouette"] = S(0.15f, 0.15f, 0.16f, 0.1f, 0f, "Concrete", 6f);
-            t["Silhouette2"] = S(0.20f, 0.19f, 0.18f, 0.1f, 0f, "Concrete", 6f);
+            foreach (var w in new[] { new KeyValuePair<string, Color>("SilWallA", new Color(0.62f, 0.56f, 0.47f)), new KeyValuePair<string, Color>("SilWallB", new Color(0.50f, 0.51f, 0.53f)) })      // houses round the station: the facades of the town
+                t[w.Key] = new MatSpec { color = w.Value, smooth = 0.1f, texAsset = TownTex("Bldg_Facade", "Color"), glow = TownTex("Bldg_Facade", s_night ? "EmissionNight" : "Emission"), emissive = true, emission = new Color(0.90f, 0.86f, 0.78f) * (s_night ? 1.7f : 1.2f) };
+            t["Silhouette2"] = S(0.36f, 0.34f, 0.31f, 0.1f, 0f, "Concrete", 6f);
             t["SilRoof"] = S(0.10f, 0.10f, 0.11f, 0.15f, 0f, "RoofTile", 3f);
             return t;
         }

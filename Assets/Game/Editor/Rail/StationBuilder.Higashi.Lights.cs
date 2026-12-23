@@ -106,6 +106,14 @@ namespace Game.EditorTools
                 }
             }
 
+            // ---- the entrances: warm lamp under the eave, what the lit name throws on the roof and the walls round it (as at Iwatsuki)
+            foreach (var e in new[] { V3((HL.NorthStairX.x + HL.NorthStairX.y) * 0.5f, 1f, HL.NorthStairBottomZ), V3((HL.SouthStairX.x + HL.SouthStairX.y) * 0.5f, -1f, HL.SouthStairBottomZ) })
+            {
+                string side = e.y > 0f ? "North" : "South";
+                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 3.2f, e.z + e.y * 0.3f), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.5f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                MakeLight(root, "Front_Spill_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 6.2f, e.z + e.y * 2.6f), Quaternion.identity, cool, 1.1f, 11f, LightmapBakeType.Baked);
+            }
+
             // ---- plazas: spot lights under the poles (the first pole of each plaza is Mixed), police-box lamp, vending, bike parking, shop fronts
             int plaza = 0;
             foreach (var set in new[] { new { n = "North", p = HNorthPoles }, new { n = "South", p = HSouthPoles } })
@@ -243,6 +251,8 @@ namespace Game.EditorTools
                 rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
             }
             AnchorFloors(root, "Hi_Floor_Paid", "Paid", "Hi_Floor_Passage", "Passage", "Hi_Floor_EastWing", "EastWing", "Hi_Floor_SouthDeck", "SouthDeck");
+            // the street stairs mirror the open sky, not the hall at their top (its windows lay as a red patch on the steps)
+            foreach (var r in s_station.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.StartsWith("Hi_Stair_North") || r.name.StartsWith("Hi_Stair_South")) r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks), " + areas.Length + " baked reflection probes");
         }
     }

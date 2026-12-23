@@ -110,12 +110,11 @@ namespace Game.EditorTools
             float bx0 = HCfg.BackRoomsX0;
             shell.BoxMM(V3(bx0, SlabBottom, P.z1 + WT), V3(S.x0 - WT, top, S.z1 + WT), "WallWhite", FXN | FZP | FYP);
             shell.BoxMM(V3(bx0, SlabBottom, P.z1 + WT), V3(S.x0 - WT, top, HCfg.Ground1FZ0), "DeckUnder", FYN);
-            for (float x = bx0 + 1.5f; x + 1.6f < S.x0; x += 3.5f)                                          // dark upper windows on the north face
-                shell.BoxMM(V3(x, sill, S.z1 + WT), V3(x + 1.6f, head, S.z1 + WT + 0.02f), "GlassDark", FZP);
+            for (float x = bx0 + 1.5f; x + 1.6f < S.x0; x += 3.5f) FacadeWindow(shell, x, x + 1.6f, sill, head, S.z1 + WT);      // staff rooms, some with light
             var g1 = new HRect(bx0, S.x1 + WT, HCfg.Ground1FZ0, S.z1 + WT);
             shell.BoxMM(V3(g1.x0, Cfg.GroundY, g1.z0), V3(g1.x1, SlabBottom, g1.z1), "WallWhite", FXN | FXP | FZN | FZP);
             for (float x = g1.x0 + 1.2f; x + 2f < HL.NorthStairX.x - 2.5f; x += 4f)
-                shell.BoxMM(V3(x, 1.0f, g1.z1), V3(x + 2f, 2.6f, g1.z1 + 0.02f), "GlassDark", FZP);
+                FacadeWindow(shell, x, x + 2f, 1.0f, 2.6f, g1.z1);
             var g2 = new HRect(D.x0, D.x1 + WT, D.z0 - WT, HCfg.SouthBlockZ1);                               // public toilets under the south deck
             SolidMM(shell, dc, "SouthBlock", V3(g2.x0, Cfg.GroundY, g2.z0), V3(g2.x1, SlabBottom, g2.z1), "WallWhite", FXN | FXP | FZN | FZP);
             foreach (float z in new[] { g2.z0 + 1.5f, g2.z0 + 3.4f })
@@ -558,6 +557,7 @@ namespace Game.EditorTools
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "Ceiling", FYN);
+            StationFront(mb, (s0 + e1) * 0.5f, zb, "front_higashi", dirZ);
             Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             Emit(eg, parent, Lit.Probe);
         }

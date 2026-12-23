@@ -310,9 +310,9 @@ namespace Game.EditorTools
             var silKeys = new[] { "NW", "NE", "SW", "SE" };
             var sil = new Dictionary<string, MB>();
             foreach (var k in silKeys) sil[k] = new MB("Silhouettes_" + k);
-            var win = new MB("Silhouette_Windows");
+            var seen = Rect.MinMaxRect(-100f, RailLayout.PlazaZ.x - RoadWidth - 25f, 100f, WestStairBottomZ + 30f);
             var rng = new Rng(0xC0FFEEu);
-            int buildings = 0, windows = 0;
+            int buildings = 0;
             const float cell = 16f;
             for (float gx = -280f; gx <= 280f; gx += cell)
                 for (float gz = -280f; gz <= 240f; gz += cell)
@@ -323,44 +323,14 @@ namespace Game.EditorTools
                     float h = dist < 90f ? rng.Range(5f, 10f) : rng.Range(6f, 18f);
                     bool gable = rng.Next() < 0.4f && h < 10f;
                     bool keep = rng.Next() < 0.78f;
-                    float wr = rng.Next(), wn = rng.Next();
+                    rng.Next(); rng.Next();
                     if (!keep || dist < 36f) continue;
                     if (!SilhouetteFree(px - w * 0.5f, px + w * 0.5f, pz - d * 0.5f, pz + d * 0.5f)) continue;
                     var mb = sil[(pz >= 0f ? "N" : "S") + (px >= 0f ? "E" : "W")];
-                    string mat = ((int)(gx / cell + gz / cell) & 1) == 0 ? "Silhouette" : "Silhouette2";
-                    mb.BoxMM(V3(px - w * 0.5f, gy, pz - d * 0.5f), V3(px + w * 0.5f, gy + h, pz + d * 0.5f), mat, FNoBottom);
-                    if (gable)
-                    {
-                        float rise = d * 0.5f * 0.5f;
-                        var poly = new List<Vector2> { new Vector2(-d * 0.5f - 0.3f, 0f), new Vector2(d * 0.5f + 0.3f, 0f), new Vector2(0f, rise) };
-                        mb.Prism(poly, V3(0f, gy + h, pz), Vector3.forward, Vector3.up, Vector3.right, px - w * 0.5f - 0.3f, px + w * 0.5f + 0.3f, "SilRoof");
-                    }
-                    buildings++;
-                    // lit windows on the face towards the station (some houses only)
-                    bool close = dist < 110f;                                       // more light in the houses that are seen as houses; the far ones are dots
-                    if (wr < (close ? 0.6f : 0.35f))
-                    {
-                        Vector3 n; float fc;
-                        if (Mathf.Abs(px) > Mathf.Abs(pz)) { n = px > 0 ? Vector3.left : Vector3.right; fc = px > 0 ? px - w * 0.5f : px + w * 0.5f; }
-                        else { n = pz > 0 ? Vector3.back : Vector3.forward; fc = pz > 0 ? pz - d * 0.5f : pz + d * 0.5f; }
-                        var taken = new HashSet<Vector2>(); int count = close ? 2 + (int)(wn * 7f) : 1 + (int)(wn * 5f);
-                        var wr2 = new Rng((uint)(buildings * 7919 + 13));
-                        float span = Mathf.Abs(n.x) > 0.5f ? d : w;
-                        for (int i = 0; i < count; i++)
-                        {
-                            float u = -span * 0.5f + 1f + 2.2f * Mathf.Floor(wr2.Next() * Mathf.Max(1f, (span - 2.8f) / 2.2f + 1f)), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
-                            if (fy + 1.3f > gy + h - 0.3f || !taken.Add(new Vector2(u, fy))) continue;                      // windows sit in rows and columns
-                            Vector3 a, b, c2, e;
-                            if (Mathf.Abs(n.x) > 0.5f) { float x = fc + n.x * 0.03f; a = V3(x, fy, pz + u); b = V3(x, fy + 1.2f, pz + u); c2 = V3(x, fy + 1.2f, pz + u + 0.9f); e = V3(x, fy, pz + u + 0.9f); }
-                            else { float z = fc + n.z * 0.03f; a = V3(px + u, fy, z); b = V3(px + u, fy + 1.2f, z); c2 = V3(px + u + 0.9f, fy + 1.2f, z); e = V3(px + u + 0.9f, fy, z); }
-                            win.QuadN(a, b, c2, e, n, wr2.Next() < 0.7f ? "WindowLit" : "WindowCool");
-                            windows++;
-                        }
-                    }
+                    TownHouse(mb, px, pz, w, d, gy, h, gable, ++buildings, seen);
                 }
             foreach (var k in silKeys) Emit(sil[k], parent, Lit.Probe);
-            Emit(win, parent, Lit.Probe);
-            Log("surroundings: road z " + F2(rz0) + ".." + F2(rz1) + " + station road south, ground tiles, line fences, " + buildings + " silhouette buildings, " + windows + " lit windows");
+            Log("surroundings: road z " + F2(rz0) + ".." + F2(rz1) + " + station road south, ground tiles, line fences, " + buildings + " houses");
         }
 
         /// <summary>Whether a silhouette footprint stays clear of the line corridor, the station / plaza / roads and the west stair.</summary>

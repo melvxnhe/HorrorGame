@@ -40,6 +40,14 @@
   "note": "lit name over the East entrance, towards the forecourt (6.4 m wide)"
  },
  {
+  "id": "front_higashi",
+  "file": "front_higashi.png",
+  "widthM": 5.12,
+  "heightM": 1.6,
+  "emissive": true,
+  "note": "lit name over the North and South entrances of Higashi-Iwatsuki (5.1 m wide)"
+ },
+ {
   "id": "exit_east",
   "file": "exit_east.png",
   "widthM": 1.6,
