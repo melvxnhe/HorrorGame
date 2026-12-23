@@ -4,7 +4,8 @@
 // Kinds: Button (Submit runs the action), Choice (left / right or Submit cycles a list), Slider (left / right steps, click / drag on the
 // bar sets it), Rebind (Submit starts an interactive rebind), Text (not focusable, a label only).
 // Look (RM C.2): the focused row brightens to `focusColor`; main-menu entries also move `nudge` canvas units (4 to the left), no
-// underline, no box. Option rows show a thin focus mark instead (they are left-aligned in the panel).
+// underline, no box. Option rows show a thin focus mark and a faint band instead (they are left-aligned in the panel); their value sits a
+// little behind the label while the row rests, a focused choice shows a chevron on each side of its value, a slider has a knob (FR-375).
 using System;
 using TMPro;
 using UnityEngine;
@@ -25,11 +26,21 @@ namespace Game
         public TMP_Text label;
         public TMP_Text value;
         public TMP_Text subLine;
+        [Tooltip("Third line of a save row (load page).")]
+        public TMP_Text extraLine;
         public RectTransform bar, barFill;
         public Graphic focusMark;
+        [Tooltip("Faint band behind the focused row.")]
+        public Graphic focusBand;
+        [Tooltip("Marks left and right of the value of a focused choice row.")]
+        public Graphic chevronLeft, chevronRight;
+        [Tooltip("Picture of a save row (load page).")]
+        public RawImage picture;
         [Header("Look")]
         public Color normalColor = new Color(0.86f, 0.86f, 0.86f, 1f);
         public Color focusColor = Color.white;
+        [Tooltip("Colour of the value while the row rests; alpha 0 = normalColor.")]
+        public Color valueColor = new Color(0f, 0f, 0f, 0f);
         [Tooltip("Label offset while focused, canvas units (main menu: (-4, 0), RM C.2).")]
         public Vector2 nudge;
         [Tooltip("Row height in canvas units (MenuPage stacks the visible rows).")]
@@ -57,6 +68,9 @@ namespace Game
         [NonSerialized] public Func<string> valueText;      // overrides the value column (rebind rows, load rows)
         [NonSerialized] public bool noWrap;                 // Left / Right stop at the ends of the list (resolutions)
 
+        /// <summary>Room beside a value for its chevron (canvas units).</summary>
+        public const float ChevronRoom = 14f;
+
         bool focused, restCaptured;
         Vector2 labelRest;
 
@@ -83,8 +97,10 @@ namespace Game
                 // only rows that move when focused touch the position: a fitted row's label rect is sized by Fit
                 if (nudge != Vector2.zero) label.rectTransform.anchoredPosition = labelRest + (f ? nudge : Vector2.zero);
             }
-            if (value != null) value.color = f ? focusColor : normalColor;
+            if (value != null) value.color = f ? focusColor : valueColor.a > 0f ? valueColor : normalColor;
             if (focusMark != null) focusMark.enabled = f;
+            if (focusBand != null) focusBand.enabled = f;
+            ShowChevrons();
             if (IsActionChoice) Refresh();                                              // "Load" <-> "<  Load  >"
         }
 
@@ -92,13 +108,28 @@ namespace Game
         /// only sign that there is a second choice (02-16); a click on an arrow changes the choice, a click elsewhere runs it.</summary>
         bool IsActionChoice { get { return kind == MenuRowKind.Choice && onSubmit != null && valueText == null; } }
 
-        /// <summary>-1 / +1 when the event lies on the "&lt;" / "&gt;" of a focused action choice, else 0.</summary>
+        void ShowChevrons()
+        {
+            if (chevronLeft == null && chevronRight == null) return;
+            bool on = false;
+            if (focused && kind == MenuRowKind.Choice) { var c = Choices; on = c != null && c.Length > 1; }
+            if (chevronLeft != null) chevronLeft.enabled = on;
+            if (chevronRight != null) chevronRight.enabled = on;
+        }
+
+        /// <summary>-1 / +1 when the event lies on the "&lt;" / "&gt;" of a focused choice, else 0.</summary>
         int ArrowAt(PointerEventData e)
         {
             var c = Choices;
-            if (!focused || !IsActionChoice || value == null || c == null || c.Length < 2) return 0;
+            if (!focused || kind != MenuRowKind.Choice || value == null || c == null || c.Length < 2) return 0;
             Vector2 local;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(value.rectTransform, e.position, e.enterEventCamera, out local)) return 0;
+            if (!IsActionChoice)
+            {
+                if (chevronLeft == null || chevronRight == null) return 0;
+                var vr = value.rectTransform.rect;                                       // the chevrons stand outside the value's rect
+                return local.x > vr.xMax ? 1 : local.x < vr.xMin && local.x > vr.xMin - ChevronRoom ? -1 : 0;
+            }
             return ArrowSide(local.x, value.textBounds.min.x, value.textBounds.max.x);
         }
 
@@ -152,7 +183,8 @@ namespace Game
             var rt = (RectTransform)transform;
             float w = rt.rect.width; if (w <= 1f) return;
             if (minHeight <= 0f) minHeight = height;
-            const float Left = 8f, Gap = 10f, ValueInset = 4f, MinValue = 40f, Pad = 6f;
+            bool room = chevronLeft != null || kind == MenuRowKind.Rebind && focusBand != null;                          // every value of a page ends at the same edge
+            float Left = focusBand != null ? 10f : 8f, Gap = room ? 10f + ChevronRoom : 10f, ValueInset = room ? ChevronRoom : 4f, MinValue = room ? 10f : 40f; const float Pad = 6f;
             float labelRight = labelRightInset, textH = 0f;
             if (value != null && kind != MenuRowKind.Slider)
             {
@@ -252,7 +284,7 @@ namespace Game
             if (e.button == PointerEventData.InputButton.Right && kind == MenuRowKind.Choice) { page.ClickFocus(this); if (Step(-1, !noWrap)) page.ValueChanged(this); return; }
             if (e.button != PointerEventData.InputButton.Left) return;
             int arrow = ArrowAt(e);
-            if (arrow != 0) { if (Step(arrow, true)) { if (page.owner != null) page.owner.PlayClick(); page.ValueChanged(this); } return; }
+            if (arrow != 0) { if (Step(arrow, !noWrap)) { if (page.owner != null) page.owner.PlayClick(); page.ValueChanged(this); } return; }
             page.SubmitItem(this);
         }
     }

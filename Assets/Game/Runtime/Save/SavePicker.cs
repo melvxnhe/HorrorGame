@@ -1,6 +1,6 @@
 // SavePicker.cs  -  the save-slot picker of a save point (Phase C, PLAN C4; RESEARCH_MENUS C.4): three manual slots with their
 // header (in-game date and time, place, play time) and Cancel; a filled slot asks "Overwrite this save?" with No focused. Crisp
-// overlay canvas over a flat black panel, Inter (Japanese date through GameplayFonts). Keyboard (arrows / W S, Enter / E) and mouse.
+// overlay canvas over a flat black panel, Inter, each slot with its picture (FR-376). Keyboard (arrows / W S, Enter / E) and mouse.
 // Holds GameRoot.SetUiModal(true) while open; released in LateUpdate so the closing Esc does not open the pause menu.
 // Review C1-A: frozen while paused (#6), ignores the Esc that resumed the game (#5) and the dev console (#2), closes itself (gate freed at
 // once) when the game leaves Playing / Paused (#7), and SaveSystem.ApplyInPlace closes it too.
@@ -21,6 +21,7 @@ namespace Game
         public Image[] highlights = new Image[0];
         public TextMeshProUGUI[] labels = new TextMeshProUGUI[0];
         public TextMeshProUGUI[] details = new TextMeshProUGUI[0];
+        [Tooltip("The slots' pictures.")] public RawImage[] pictures = new RawImage[0];
         public GameObject confirmPanel;
         [Tooltip("No, Yes.")] public RectTransform[] confirmButtons = new RectTransform[0];
         public Image[] confirmHighlights = new Image[0];
@@ -71,6 +72,7 @@ namespace Game
             {
                 var info = SaveSystem.Info(SaveKind.Manual, i + 1);
                 if (i < labels.Length && labels[i] != null) labels[i].text = "Slot " + (i + 1);
+                if (i < pictures.Length) SavePictures.Show(pictures[i], info.exists ? info.thumbnailPath : null);
                 if (details[i] != null) { if (detailLatin == null) detailLatin = details[i].font; GameplayFonts.Set(details[i], info.Detail, detailLatin); }
             }
             if (list == null) list = new GameUiList(rows, highlights);
@@ -83,6 +85,7 @@ namespace Game
         {
             if (!open) return;
             open = false; confirming = false;
+            SavePictures.Clear(pictures);
             if (group != null) { group.alpha = 0f; group.gameObject.SetActive(false); }
             if (confirmPanel != null) confirmPanel.SetActive(false);
             releaseGate = true;

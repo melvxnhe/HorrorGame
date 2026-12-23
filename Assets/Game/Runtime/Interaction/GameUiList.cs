@@ -14,7 +14,8 @@ namespace Game
         public int count;                 // rows in use (<= rows.Length)
         public int selected;
         public bool horizontal;           // left / right navigation (confirm box) instead of up / down
-        public Color normal = new Color(1f, 1f, 1f, 0f), hover = new Color(1f, 1f, 1f, 0.14f);
+        public Color normal = new Color(1f, 1f, 1f, 0f), hover = new Color(1f, 1f, 1f, 0.11f);
+        Graphic[] marks;                  // child "Mark" of a highlight: the thin bar at the left of the selected row, as in the menus (FR-375)
 
         InputAction navigate, point, submit;
         float lastAxis; Vector2 lastPoint; bool havePoint; int shown = -2;
@@ -22,6 +23,12 @@ namespace Game
         public GameUiList(RectTransform[] rows, Graphic[] highlights)
         {
             this.rows = rows; this.highlights = highlights; count = rows != null ? rows.Length : 0;
+            marks = new Graphic[highlights != null ? highlights.Length : 0];
+            for (int i = 0; i < marks.Length; i++)
+            {
+                var m = highlights[i] != null ? highlights[i].transform.Find("Mark") : null;
+                if (m != null) marks[i] = m.GetComponent<Graphic>();
+            }
             GameInput.Ensure();
             if (GameInput.UiMap != null)
             {
@@ -68,7 +75,11 @@ namespace Game
         {
             if (shown == selected || highlights == null) return;
             shown = selected;
-            for (int i = 0; i < highlights.Length; i++) if (highlights[i] != null) highlights[i].color = i == selected ? hover : normal;
+            for (int i = 0; i < highlights.Length; i++)
+            {
+                if (highlights[i] != null) highlights[i].color = i == selected ? hover : normal;
+                if (marks[i] != null) marks[i].enabled = i == selected;
+            }
         }
     }
 }

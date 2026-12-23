@@ -218,22 +218,23 @@ namespace Game.EditorTools
             TxImg(panel, TxPanel);
             tm.panel = panel;
             var title = TxRect("Title", panel);
-            TxAnchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(w - 32f, 18f));
-            tm.title = TxTxt(title, "Where to?", GameplayBuild.Bold, 12f, Color.white, TextAlignmentOptions.TopLeft);
+            TxAnchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -9f), new Vector2(w - 36f, 20f));
+            tm.title = TxTxt(title, "Where to?", GameplayBuild.Bold, 14f, Color.white, TextAlignmentOptions.Left);
+            GameplayBuild.Hairline(panel, 1f, -35.5f, 18f);
             tm.rows = new RectTransform[n]; tm.highlights = new Image[n]; tm.labels = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
                 var row = TxRect("Row" + (i + 1), panel);
                 TxAnchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -head - i * rowH), new Vector2(w - 16f, rowH - 4f));
-                tm.highlights[i] = TxImg(row, new Color(1f, 1f, 1f, 0f));
+                tm.highlights[i] = TxImg(row, new Color(1f, 1f, 1f, 0f)); GameplayBuild.RowMark(row);
                 var l = TxRect("Label", row);
-                TxAnchor(l, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(w - 40f, 18f));
+                TxAnchor(l, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(w - 36f, 18f));
                 tm.labels[i] = TxTxt(l, "", GameplayBuild.Medium, 11.5f, Color.white, TextAlignmentOptions.MidlineLeft);
                 tm.rows[i] = row;
                 row.gameObject.SetActive(false);
             }
             var ft = TxRect("Footer", panel);
-            TxAnchor(ft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 7f), new Vector2(w - 32f, 14f));
+            TxAnchor(ft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 8f), new Vector2(w - 36f, 14f));
             tm.footer = TxTxt(ft, "", GameplayBuild.Regular, 8.5f, TxGrey, TextAlignmentOptions.BottomLeft);
             root.gameObject.SetActive(false);
             return tm;

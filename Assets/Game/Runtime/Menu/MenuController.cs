@@ -241,7 +241,7 @@ namespace Game
             if (stack.Count == 0) return;
             var top = Top;
             if (settingsDirty && !DisplayUnkept) SaveSettingsNow();
-            top.Close();
+            top.Close(); DropSavePictures(top);
             stack.RemoveAt(stack.Count - 1); stackFocus.RemoveAt(stackFocus.Count - 1);
             var n = Top;
             if (n != null)
@@ -667,7 +667,7 @@ namespace Game
             if (c != null && c.subLine != null)
             {
                 var d = saves.Count > 0 ? saves[0] : null;
-                c.subLine.text = d == null ? "" : MenuTexts.ShortDate(d, c.subLine.font) + (string.IsNullOrEmpty(d.placeName) ? "" : " · " + d.placeName);
+                c.subLine.text = MenuTexts.When(d, c.subLine.font);
             }
         }
 
@@ -678,6 +678,8 @@ namespace Game
             {
                 var it = load.Find("save_" + i); if (it == null) continue;
                 loadMode[i] = 0;
+                SavePictures.Show(it.picture, null);
+                if (it.extraLine != null) it.extraLine.text = "";
                 if (i >= saves.Count + broken.Count) continue;
                 if (i >= saves.Count)
                 {
@@ -688,13 +690,22 @@ namespace Game
                     continue;
                 }
                 var d = saves[i];
-                if (it.label != null) it.label.text = MenuTexts.KindName(d) + "   " + MenuTexts.ShortDate(d, it.label.font);
-                if (it.subLine != null)
-                    it.subLine.text = (string.IsNullOrEmpty(d.placeName) ? "" : d.placeName + " · ") + (string.IsNullOrEmpty(d.chapterId) ? "" : d.chapterId + " · ")
-                                      + MenuTexts.PlayTime(d.playSeconds) + " · " + MenuTexts.RealDate(d);
+                string more = (string.IsNullOrEmpty(d.chapterId) ? "" : d.chapterId + " · ") + MenuTexts.PlayTime(d.playSeconds) + " · " + MenuTexts.RealDate(d);
+                bool three = it.extraLine != null;                                      // a scene from before FR-375 has two lines and no picture
+                if (it.label != null) it.label.text = three ? MenuTexts.KindName(d) : MenuTexts.KindName(d) + "   " + MenuTexts.ShortDate(d, it.label.font);
+                if (it.subLine != null) it.subLine.text = three ? MenuTexts.When(d, it.subLine.font) : (string.IsNullOrEmpty(d.placeName) ? "" : d.placeName + " · ") + more;
+                if (three) it.extraLine.text = more;
+                SavePictures.Show(it.picture, SaveSystem.Info(d.kind, d.slot).thumbnailPath);
                 it.choices = new[] { "Load", "Delete" };
             }
             load.Relayout();
+        }
+
+        /// <summary>The pictures of the load page live only while it is open.</summary>
+        static void DropSavePictures(MenuPage p)
+        {
+            if (p == null || p.pageId != "load") return;
+            for (int i = 0; i < p.items.Count; i++) if (p.items[i] != null) SavePictures.Show(p.items[i].picture, null);
         }
 
         void RefreshPauseTexts()
@@ -884,7 +895,7 @@ namespace Game
         string[] CardLines(SaveData d)
         {
             var f = loadingCard != null && loadingCard.title != null && loadingCard.title.text != null ? loadingCard.title.text.font : null;
-            return new[] { MenuTexts.LongDate(d, f), MenuTexts.Place(d, f) };
+            return new[] { MenuTexts.LongDate(d, f), loadingCard != null && loadingCard.title != null && loadingCard.title.text != null && loadingCard.title.text.richText ? MenuTexts.CardPlace(d, f) : MenuTexts.Place(d, f) };
         }
 
         IEnumerator TypeCard(string[] lines)

@@ -21,7 +21,7 @@ namespace Game
         public RectTransform[] rows = new RectTransform[0];
         public Image[] highlights = new Image[0];
         public TextMeshProUGUI[] labels = new TextMeshProUGUI[0];
-        [Tooltip("Row pitch in canvas units (the panel grows with the rows).")] public float rowHeight = 30f, headHeight = 34f, footHeight = 26f;
+        [Tooltip("Row pitch in canvas units (the panel grows with the rows).")] public float rowHeight = 30f, headHeight = 42f, footHeight = 28f;
 
         GameUiList list;
         Action<int> onPick;

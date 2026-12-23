@@ -31,7 +31,7 @@ namespace Game.EditorTools
             {
                 var ti = (TextureImporter)AssetImporter.GetAtPath(ArtDir + (gloss ? "/Items_Gloss.png" : "/Items_Color.png"));
                 ti.textureType = TextureImporterType.Default; ti.sRGBTexture = !gloss; ti.alphaSource = gloss ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-                ti.maxTextureSize = 1024; ti.mipmapEnabled = true; ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.maxTextureSize = gloss ? 1024 : 2048; ti.mipmapEnabled = true; ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp;
                 ti.textureCompression = gloss ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;      // small print must stay sharp
                 if (EditorUtility.IsDirty(ti)) ti.SaveAndReimport();
             }

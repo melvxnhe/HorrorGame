@@ -90,7 +90,7 @@ namespace Game
         {
             app.skin = skin;
             var root = (RectTransform)app.transform;
-            var bg = GameUi.Image("Bg", root, null, PhoneStyle.MapLand, true); GameUi.Stretch(bg.rectTransform);
+            var bg = GameUi.Image("Bg", root, null, PhoneStyle.MapLand, true); GameUi.Stretch(bg.rectTransform, 0f, 0f, 0f, -PhoneStyle.StatusH);
             app.viewport = GameUi.Stretch(GameUi.Rect("Viewport", root), 0f, 0f, 0f, -PhoneStyle.StatusH);   // the map reaches up under the status bar (FR-372)
             app.viewport.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             app.rotator = GameUi.Place(GameUi.Rect("Rotator", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -86f), Vector2.zero);

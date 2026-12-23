@@ -248,15 +248,30 @@ namespace Game
             WriteHint();
         }
 
+        public const float TranscriptMaxWidth = 480f, TranscriptPadX = 22f, TranscriptPadY = 16f;
+
+        /// <summary>Shows or hides what the paper says. The panel is as wide as the longest line needs (at most TranscriptMaxWidth) and as high
+        /// as the text; it is measured while it is shown (a text that was never active measures too small).</summary>
+        public void ShowTranscript(bool on)
+        {
+            if (transcriptPanel == null) return;
+            transcriptPanel.SetActive(on);
+            if (!on || transcriptText == null || string.IsNullOrEmpty(transcriptText.text)) return;
+            var r = (RectTransform)transcriptPanel.transform;
+            float w = Mathf.Min(transcriptText.GetPreferredValues(transcriptText.text, float.PositiveInfinity, float.PositiveInfinity).x + 2f, TranscriptMaxWidth - 2f * TranscriptPadX);
+            float h = transcriptText.GetPreferredValues(transcriptText.text, w, float.PositiveInfinity).y;
+            r.sizeDelta = new Vector2(Mathf.Ceil(w + 2f * TranscriptPadX), Mathf.Ceil(h + 2f * TranscriptPadY));
+        }
+
         /// <summary>The key line under the title; written again when the player changes between keyboard and pad (01-10).</summary>
         void WriteHint()
         {
             if (hintText == null || !IsOpen) return;
             GameInput.Ensure();
-            string h = GameInput.PadActive ? "Right stick  Rotate     LT / RT  Zoom" : "Drag  Rotate     Wheel  Zoom";
-            if (!string.IsNullOrEmpty(transcript)) h += "     " + GameInput.KeyLabel(GameInput.Read) + "  Read";
-            if (canKeep) h += "     " + (GameInput.PadActive ? GameInput.KeyLabel(GameInput.Interact) : KeyboardLabel(GameInput.Interact)) + "  Keep";
-            h += "     " + GameInput.KeyLabel(GameInput.Back) + "  Put back";
+            string h = GameInput.PadActive ? MenuTexts.Key("Right stick", "Rotate") + MenuTexts.Gap + MenuTexts.Key("LT / RT", "Zoom") : MenuTexts.Key("Drag", "Rotate") + MenuTexts.Gap + MenuTexts.Key("Wheel", "Zoom");
+            if (!string.IsNullOrEmpty(transcript)) h += MenuTexts.Gap + MenuTexts.Key(GameInput.KeyLabel(GameInput.Read), "Read");
+            if (canKeep) h += MenuTexts.Gap + MenuTexts.Key(GameInput.PadActive ? GameInput.KeyLabel(GameInput.Interact) : KeyboardLabel(GameInput.Interact), "Keep");
+            h += MenuTexts.Gap + MenuTexts.Key(GameInput.KeyLabel(GameInput.Back), "Put back");
             hintText.text = h;
         }
 
@@ -344,7 +359,7 @@ namespace Game
         {
             if (GameInput.Back.WasPressedThisFrame() || GameInput.Pause.WasPressedThisFrame()) { PutBack(); return; }
             if (canKeep && GameInput.Interact.WasPressedThisFrame() && !(GameInput.Interact.activeControl != null && GameInput.Interact.activeControl.device is Mouse)) { Keep(); return; }
-            if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) transcriptPanel.SetActive(!transcriptPanel.activeSelf);
+            if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) ShowTranscript(!transcriptPanel.activeSelf);
             if (GameInput.Drag.IsPressed() || GameInput.FromPad(GameInput.Look))       // mouse: hold and drag; pad: the right stick alone
             {
                 Vector2 d = GameInput.LookDegrees() * rotateDegreesPerDegree;

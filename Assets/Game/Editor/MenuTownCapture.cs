@@ -3,7 +3,7 @@
 // Opens the assembled, baked evening scene (never saved), switches to the menu rig with the Menu preset of the look (§10.5: no PPv2),
 // shows the page "main" on its own canvas (Screen Space - Camera, §10.6: rendered into the picture and smeared by the look) and writes
 // start, middle and end of the camera glide without saves, and the start with saves ("Continue" and its line), as PNG + sidecar JSON
-// into Captures/menu_town. Then: python3 Tools/look_check.py Captures/menu_town (mean 19.55-26.45, §10.12 "menu about 23").
+// into Captures/menu_town. With -menuPoses <json> it draws the menu over each pose of that list instead (to choose the backdrop). Then: python3 Tools/look_check.py Captures/menu_town (mean 19.55-26.45, §10.12 "menu about 23").
 // Edit mode: no cars, trains, sounds or fades; the picture is what a player sees some seconds after the start, without the traffic.
 using System;
 using System.Collections.Generic;
@@ -81,7 +81,9 @@ namespace Game.EditorTools
                 IwDrawDistance.Apply(RenderSettings.sun); IwDrawDistance.Apply(cam);
                 game.SetMode(GameMode.Menu);
 
-                string commit = IwEditorUtil.GitCommit();
+                string commit = IwEditorUtil.GitCommit(), posesFile = Arg("-menuPoses", "");
+                Scout[] scout = posesFile.Length > 0 ? JsonUtility.FromJson<ScoutList>("{\"items\":" + File.ReadAllText(posesFile) + "}").items : null;
+                Physics.SyncTransforms();
                 int n = 0, bad = 0;
                 Directory.CreateDirectory(outDir);
                 foreach (var res in Arg("-menuRes", "1920x1080,3440x1440").Split(','))
@@ -90,10 +92,24 @@ namespace Game.EditorTools
                     var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "MenuTownRT", antiAliasing = 1 };
                     rt.Create();
                     cam.targetTexture = rt; cam.aspect = w / (float)h;
-                    foreach (var (shot, at, withSaves) in new[] { ("glide_start", 0f, false), ("glide_middle", 0.5f, false), ("glide_end", 1f, false), ("with_saves", 0f, true) })
+                    var shots = new List<(string shot, float at, bool withSaves, Scout pose)>();
+                    if (scout != null)
+                    {
+                        var found = MenuPoseFinder.Find(IwLayout.Load());               // what the next assembly would take, without an assembly
+                        Debug.Log("FTF-CAPTURE menu pose finder: " + (found.found ? found.where + ", " + found.posA.ToString("F2") + " " + found.eulerA.ToString("F1") + ", " + found.distance.ToString("F1") + " m, " + found.angle.ToString("F0") + " deg, clear " + found.clearA + "/" + found.clearB + ", near " + found.near + ", posts " + found.posts : "nothing: ") + " " + found.note);
+                        foreach (var s in scout) shots.Add(("scout_" + s.name, 0f, false, s));
+                        if (found.found)
+                        {
+                            shots.Insert(0, ("found_start", 0f, false, new Scout { x = found.posA.x, z = found.posA.z, yaw = found.eulerA.y, pitch = found.eulerA.x }));
+                            shots.Insert(1, ("found_end", 0f, false, new Scout { x = found.posB.x, z = found.posB.z, yaw = found.eulerB.y, pitch = found.eulerB.x }));
+                        }
+                    }
+                    else { shots.Add(("glide_start", 0f, false, null)); shots.Add(("glide_middle", 0.5f, false, null)); shots.Add(("glide_end", 1f, false, null)); shots.Add(("with_saves", 0f, true, null)); }
+                    foreach (var (shot, at, withSaves, pose) in shots)
                     {
                         WriteSaves(saves, withSaves);
-                        glide.Apply(at);
+                        if (pose == null) glide.Apply(at);
+                        else rig.transform.SetPositionAndRotation(OnGround(pose), Quaternion.Euler(pose.pitch, pose.yaw, 0f));
                         ShowMain(menus, cam, w, h);
                         var tex = Render(cam, lookCam.look, rt, w, h);
                         double mean = MeanLuma(tex);
@@ -110,6 +126,17 @@ namespace Game.EditorTools
                 return n > 0 && bad == 0;
             }
             finally { SaveSystem.DirectoryOverride = saves0; SaveSystem.InvalidateInfoCache(); }
+        }
+
+        /// <summary>-menuPoses: a JSON array of poses to try for the backdrop, x / z in metres, eye height above the ground there (FR-370).</summary>
+        [Serializable] sealed class Scout { public string name; public float x, z, eye = MenuPoseFinder.EyeHeight, yaw, pitch; }
+        [Serializable] sealed class ScoutList { public Scout[] items; }
+
+        static Vector3 OnGround(Scout s)
+        {
+            RaycastHit h;
+            float g = Physics.Raycast(new Vector3(s.x, 2.5f, s.z), Vector3.down, out h, 10f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
+            return new Vector3(s.x, g + s.eye, s.z);
         }
 
         /// <summary>Private lifecycle methods of the run-time classes (UiStressTest does the same).</summary>
