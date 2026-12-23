@@ -1,0 +1,154 @@
+{
+ "group": "evening: gr_* and spawn_* (17 views, all rendered, all opened at full size and compared with g1 and r0)",
+ "state": "complete",
+ "faults": [
+  {
+   "id": "C4C-1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_rail_verge_960x540.png; also spawn_mound, spawn_crossing, gr_mound_foot, evening walk_007 to 012",
+   "where": "gr_rail_verge (0-440,225-340), spawn_mound (0-440,300-420), spawn_crossing (815-960,300-450): the board fence along the railway is black and reads as a hedge",
+   "cause": "Measured RGB of the boards, round 1 -> now: gr_rail_verge 24/22/20 -> 6/5/4, spawn_mound 22/19/18 -> 5/4/3, spawn_crossing 25/21/19 -> 6/6/5; house walls that face the same way did not change. Not the mesh of Q3, not the material, not vertex colours, not the plants (all checked). It is already black in P1's own quick bake (r2/P1/gr_rail_verge_evening.jpg) and still pale in P2's (r2/P2/a2), so it came with P1's light (FR-290). NOT PROVEN: board_fence() -> boards() in Tools/world/blender/streets_world.py (about 1808-1822) writes the sheet with m.quad2(..., two_sided=True): two opposite faces in exactly one plane, which a ray baker can take for the inside of a solid; at 1 texel per unit the sheet is only about 3 texels high, so the coarse bake may add to it.",
+   "fix": "Before the full bake: in boards() write two single sheets 2 cm apart (offset +-0.01 m along n) instead of one two-sided quad. After the bake measure spawn_mound (100-300,330-390): it must be about 20, not 5. Otherwise Q3's leaning bay, hole and glove (FR-454) cannot be seen from anywhere.",
+   "needs": "mesh + bake",
+   "confidence": "symptom certain (3 views, measured); cause medium"
+  },
+  {
+   "id": "C4C-2",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_willow_960x540.png; also spawn_plaza (a start view), (175-190,250-280), 221/179/114",
+   "where": "gr_willow (478-512,170-278): the foot of the willow burns orange-white like a flame, cut off by a straight edge 0.6 m over the ground, black below",
+   "cause": "lamp_g2_plaza_willow stands 1.35 m from the trunk (339.962,0.34,8.816; trunk 338.77,9.45) with intensity 3.0. Trunk 216/153/90 at a picture mean of 21: brighter than every window in the view. The edge is the lower rim of the cone: 62 degrees up, half angle 52 = 10 degrees over the horizon = 0.55 m high at the trunk. FR-509 cured the red flower ring this way and moved the glare to the trunk.",
+   "fix": "Tools/world/layout/lights_r2.py:80: position [340.757, 0.34, 8.393] (2.25 m from the trunk, still inside the ring of flowers at 2.5 m), intensity 3.0 -> 2.0, aim 62 -> 55; Assets/Iwatsuki/Editor/IwWorldBuilder.Lighting.cs:127: tilt 90+62 -> 90+55 (lower edge 3 degrees up = 0.45 m at the trunk, hidden by the flowers). By estimate the trunk falls to 80-110. Goal: at most half of the windows.",
+   "needs": "layout + code (Mixed lamp: direct light is live, its bounce comes with the bake)",
+   "confidence": "cause proven by geometry and pixels; new values are an estimate"
+  },
+  {
+   "id": "C4C-3",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_steps_960x540.png",
+   "where": "(415-527,184-279): leaf cards 0.6 to 1.1 m wide and twigs hang across the steps, 0.4 to 1.6 m over the treads; the player walks through them with the face",
+   "cause": "Proven. Tools/world/blender/nature_mound.py clear_way() (line 381) and in_way() (377) measure the free height of 2.6 m from M.height(). Along the first 3.1 m of the steps M.height() is 0.0, because the steps stand in front of the mound outline; the treads there are already 1.4 to 2.9 m high. So everything over z = 2.6 stays. In Nature_MoundTrees_c20_22: faces 23095, 23096, 23148, 23259-23263 at 1.4 to 2.5 m up the steps, 0.6 m left to 0.4 m right of the middle, z 2.64 to 3.75.",
+   "fix": "In both functions use ground = max(M.height(p), M.h_top_stairs * clamp((p - M.stairs_from).dot(M.stair_dir) / M.stair_run, 0, 1)); rebuild Nature_MoundTrees. About ten cards and some twigs go; the trees are lit by probes, no bake for them.",
+   "needs": "mesh",
+   "confidence": "certain"
+  },
+  {
+   "id": "C4C-4",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_spawn_west_960x540.png",
+   "where": "(900-960,90-110), garage house: the wall under the window sill is 166/115/52, the window itself 179/139/98; 40 pixels lower 91/62/33",
+   "cause": "window_rims.py lit_already() weakens a rim only beside layout lamps (LAMPS). The porch lamps come later in Unity (IwWorldBuilder.LightSources.cs, Src_Porch_*, intensity 2.0, range 4.5) and are not in that list, so the rim multiplies a wall that is already lit. Same family as C4A-3 (two rims on one wall).",
+   "fix": "Give lit_already() the bulbs of the houses as lamps (range 4.5), or cap the strength so that the wall never passes about half of the window.",
+   "needs": "mesh",
+   "confidence": "high"
+  },
+  {
+   "id": "C4C-5",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_willow_960x540.png; also spawn_plaza beside the willow",
+   "where": "gr_willow (195-228,205-247): pr_vendingmachine_008 is seen from BEHIND (front 325 degrees, eye at 96), and its back glows 100/110/112 like a blank screen; no lamp shines on it",
+   "cause": "The machine is lit by ONE blended light probe at the middle of its bounds (no probeAnchor and no volume for kit props), and the nearest probes stand 0.6 m in front of its own lit front (IwWorldBuilder.Probes.cs, vend). So the back gets the light of the front. Same value in round 1 (97/106/107).",
+   "fix": "Prop_VendingMachine*: LightProbeUsage.UseProxyVolume with a small volume (2x2x2), as IwWorldBuilder.Plants.cs does it for plants; probes in front and 0.35 m behind exist already. Back to about 20-30.",
+   "needs": "code",
+   "confidence": "position and facing certain; probe cause high, not tested"
+  },
+  {
+   "id": "C4C-6",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_lane_lot_960x540.png",
+   "where": "(452,468) (468,476) (494,486) (577,493) (630,522) (680,525) (96,388): small black tufts (RGB 0/0/0) on the lit grass beside the gutter",
+   "cause": "Tufts of 0.1 to 0.25 m in Nature_WeedsLow_c10_11 and Nature_Weeds_c10_11 (positions checked in the FBX; colours and normals of the cards are sound). They get no light from the light volume near the ground: the same fault as C4A-1, whose cause (lowest probes at 0.4 m) fits. Some were black in round 1; the lighter ground shows them now.",
+   "fix": "As C4A-1 (probes near the ground). Cheap safety net in Assets/Iwatsuki/Shaders/IwFoliage.shader, LightingIwFoliage_GI: never less than the flat ambient light times ao.",
+   "needs": "code (+ bake for new probes)",
+   "confidence": "symptom and object certain; cause by C4A-1"
+  },
+  {
+   "id": "C4C-7",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_rail_verge_960x540.png",
+   "where": "(845-875,285-330) and (935-960,355-385): tufts with white flowers stand on the lower bar of the guard rail at z 0.52, in the air",
+   "cause": "Seen here in the evening too: C4F-1 (nature_ground.py Site.ground() starts its ray 0.45 m over the ground and lands on the bar). Nature_Weeds_c09_11 has these cards at z 0.52.",
+   "fix": "As C4F-1.",
+   "needs": "mesh",
+   "confidence": "high for the first box (seen at six times size, not there in round 1); the second tuft may stand on the ground"
+  },
+  {
+   "id": "C4C-8",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_gate_960x540.png",
+   "where": "(150-240,255-297): the stone foot of the upper lantern glows pale on a black block",
+   "cause": "The 0.26 m foot (Tools/world/blender/light_build.py:106, STONE) takes a light probe beside the lamp; the 0.44 m block under it (nature_shrine.py, lampbase) is lightmapped and black.",
+   "fix": "Leave the foot out where the lantern stands on a block (base > 1), or make it half as bright. Look again after the full bake.",
+   "needs": "mesh",
+   "confidence": "high; may shrink with the full bake"
+  },
+  {
+   "id": "C4C-9",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_spawn_origin_960x540.png",
+   "where": "(155-200,263-286): the orange notice on the shutter is 160/86/24, three times the shutter (52/33/20)",
+   "cause": "Cell n_parking in shop_textures.py:1123 is close to pure orange, and the garage lamp shines on it.",
+   "fix": "Take the orange down by about a third.",
+   "needs": "materials",
+   "confidence": "high"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_rail_verge_960x540.png, spawn_mound, spawn_crossing",
+   "why": "railway fence pale in round 1, black now (C4C-1)"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_willow_960x540.png",
+   "why": "the burning trunk pulls the eye off the evening sky (C4C-2); everything else in the view is better"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_mound_foot_960x540.png",
+   "why": "the wood is still one black surface: mean 6.4 (round 1: 7.0), 95 of 100 pixels under 10 (12). The bamboo of FR-457 is only visible at three times the gain"
+  }
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_mound_foot_960x540.png",
+   "change": "By Q3's own rule take EDGE out of nature_mound.py (2,200 triangles), or give the trunks light: one small wall_box on the gable beside the car park (right edge of the picture), aimed at the bamboo at (-14.9,63.6), range 6, intensity about 1.2. Then black trunks stand before a lit hollow.",
+   "needs": "mesh, or layout + bake"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_plaza_trees_960x540.png",
+   "change": "The house with the warm windows is very good now, but the lower half is still empty slabs, with none of the leaves and gum of FR-455 in the first 8 m. Put one leaf cluster and one stain between the eye and the bench, at about (362.5,15.5).",
+   "needs": "mesh / layout"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_spawn_west_960x540.png, spawn_start",
+   "change": "The lit half door of b_mlse_00 is a sticker on a black wall: give IW_Window_LitDoor a rim (window_rims.py WHEN; same as C4A-7).",
+   "needs": "mesh"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_spawn_plaza_960x540.png",
+   "change": "The crape myrtle before lamp_g2_park_benches is lit evenly to the top. After the full bake its top should be dark against the red sky; if not, lower that lamp from 0.9 to 0.6.",
+   "needs": "look again after the bake"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_vending_960x540.png",
+   "change": "Nothing needed. If there is time: the wall over the machines lost its glow (29 -> 13); a little of it back would join the machines to the house.",
+   "needs": "bake"
+  }
+ ],
+ "good": [
+  "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_gate_960x540.png: the strongest picture of the group; from black (mean 4.7) to a lit gate",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_steps_960x540.png: from black (4.2) to steps one wants to climb; only the leaves (C4C-3) must go",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_vending_960x540.png: bottles, labels and buttons can be read, no white boxes any more; the gas cylinder beside them looks like a standing person: keep it",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_junipers_960x540.png: window and front door light the wall behind the black trees",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_bikes_960x540.png: bicycles, flowers and paving visible, still an evening",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_parked_cars_960x540.png: a real hall behind the glass, plates readable, dirty bumpers",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_lane_lot_960x540.png: lantern and steps of the shrine show behind the goldenrod",
+  "Iwatsuki_Evening_evening_WalkingLit_gr_plaza_trees_960x540.png: warm house front",
+  "Iwatsuki_Evening_evening_WalkingLit_spawn_origin_960x540.png: dark blocks 55 -> 17 of 100",
+  "Iwatsuki_Evening_evening_WalkingLit_spawn_start_960x540.png: still one of the best",
+  "Iwatsuki_Evening_evening_WalkingLit_spawn_plaza_960x540.png: apart from the trunk"
+ ],
+ "not_checked": [
+  "No Unity and no bake was run: C4C-1 and C4C-5 are not tested in the engine.",
+  "All pictures come from the coarse bake; C4C-1 and C4C-8 have to be looked at again after the full bake."
+ ]
+}

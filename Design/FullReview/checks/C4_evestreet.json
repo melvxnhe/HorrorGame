@@ -1,0 +1,175 @@
+{
+ "group": "evening *_st_* and *_li_* (22 views)",
+ "critic": "evestreet (D)",
+ "status": "complete: 22 of 22 pictures seen at full size and compared with g1",
+ "faults": [
+  {
+   "id": "C4D-1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_junction_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_junction_960x540.png (also walk_002)",
+   "where": "(95-320,80-310): garden tree v_g2_p1_south grows through the pedestrian signal pr_pedsignal_007; the signal head is gone inside the leaves (visible in g1)",
+   "cause": "PROVEN. Tools/world/layout/plants_r2.py:21 p1_south at (-32.94, 1.44), height 4.4, crown radius 1.7; pr_pedsignal_007 stands at (-33.95, 1.18), 1.04 m away, head 2.44-3.36 m up (streets_kit.py ped_signal). The crown starts at about 1.45 m. check_clearance only knows the trunk. The tree also stands on the open street corner, not in a yard, and covers three lit windows and the lit crossing: it is the largest and most saturated thing in the picture.",
+   "fix": "plants_r2.py TREES: take p1_south out, or move it at least 2.6 m away from the signal, into a yard. Add to the check: no post, sign, signal or mirror inside crown radius + 0.3 m. The same test also finds p6_cross at 1.54 m from pr_curvemirror_005 (radius 1.7).",
+   "needs": "layout + mesh",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-2",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_lane_corner_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_lane_tomare_960x540.png (= walk_018, C4A-6)",
+   "where": "st_lane_corner (0-120,185-262), (238-268,218-246), (305-345,230-250); st_lane_tomare (398-440,218-236): shrubs over the garden walls are neon green, from 60 m away they look like a green lamp",
+   "cause": "Same as C4A-6 (evewalk): the aoki and yatsude cells of Nature_WildAtlas (nature_wild_textures.py:197). Measured 33/50/20 (max 75/78/45), wall below it 18/14/13. Here it is severity 2, not 3: it is the only saturated area of the picture, 120 pixels wide in the foreground.",
+   "fix": "As C4A-6: aoki() and yatsude to about (62,84,36).",
+   "needs": "materials (texture)",
+   "confidence": "high for the symptom; cause taken from C4A-6"
+  },
+  {
+   "id": "C4D-3",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_junction_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_junction_960x540.png",
+   "where": "(790-830,80-128): the small bathroom window has a halo as big as that of a large window; it reads as a fog sprite",
+   "cause": "PROVEN in code. Tools/world/blender/window_rims.py:11 REACH (up 0.55, side 0.80, down 1.15) and the strength are the same for every window size (lines 88-89). Wall 53/58/47 above and 57/64/51 below the window, 18 beside it, window 150/156/123.",
+   "fix": "window_rims.py: scale reach and strength with k = min(1, sqrt(area / 1.6 m2)). Goes together with C4A-3, C4A-4 and C4C-4, which touch the same function.",
+   "needs": "mesh",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-4",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_axis_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_start_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_junction_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_junction_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_lamp_960x540.png",
+   "where": "li_axis (430,245-290), li_junction (870,220-300), li_lamp (558,130-190): poles look cut in two",
+   "cause": "streets_poles.py dress(): the anti-poster sheet (0.42-1.92 m) is as dark as the background: measured 18.6/16/15 against a background of 22/19/16.5, concrete above it 41.7. Texture base [0.40,0.44,0.40] in Tools/world/textures/street_things_textures.py (about line 403). Dark wrap adverts (cells 4, 8, 9, 14) at 2.8-4.15 m do the same higher up.",
+   "fix": "Sheet base to about [0.56,0.60,0.56]; wraps only from the adverts with a light ground.",
+   "needs": "materials (texture) + mesh for the wraps",
+   "confidence": "high for the measurement, medium for the values"
+  },
+  {
+   "id": "C4D-5",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_railroad_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_axis_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_start_960x540.png",
+   "where": "st_railroad (685-790,95-310): the gable behind the scaffold and the bicycle shelter burns out, and the lamp that does it cannot be seen",
+   "cause": "Same lamp as C4A-8, seen from the walk line. Peak 242/243/217 on the wall, the pool of the street lamp reaches 154/155/140: the wall wins against road, sign and sky. The fitting (lights_r2.py:35 flats_gable, y 2.50) projects to (738,216), exactly behind the roof of the bicycle shelter (y 215-222): light without a lamp.",
+   "fix": "lights_r2.py:35: height 2.50 -> 3.20 (fitting then at about y 194, over the shelter roof), strength 1.6 -> 1.0. Keep the lamp: the lit bicycles are the best new thing in this view.",
+   "needs": "layout + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-6",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_mound_wall_960x540.png",
+   "where": "li_gap (672,392); st_mound_wall (795-880,415-440): tufts with white flowers on the bars of the guard rail",
+   "cause": "C4F-1 / C4C-7 (nature_ground.py Site.ground() starts its ray 0.45 m over the ground). Two more places.",
+   "fix": "as C4F-1",
+   "needs": "mesh",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-7",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_lane_dark_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_shop_doll_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_lane_tomare_960x540.png",
+   "where": "st_lane_dark (125-420,290-525): about 15 black scraps on lit ground; st_curve (902,488), (708,366); st_shop_doll (350,460), (300,450); st_lane_tomare (165-215,315-360)",
+   "cause": "C4A-1 / C4C-6: weeds without light near the ground. st_lane_dark is the clearest place of all, because the new door lamp now lights the ground behind them.",
+   "fix": "as C4A-1 (probes at SoilHeight + 0.15 m, before the full bake)",
+   "needs": "code + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-8",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_lane_tomare_960x540.png",
+   "where": "(150-255,388-418): the hydrant lid is a blank yellow plate: no 消火栓, no pattern to be seen from 6 m",
+   "cause": "Tools/world/textures/town_road.py:329: ground (0.60,0.45,0.13), wear 0.62; letters and studs have nearly the same colour as the ground after the first mip levels.",
+   "fix": "Letters and studs darker (paint worn off to iron, about 0.25), or a yellow border 6 cm wide round a grey iron lid, as such lids are often marked.",
+   "needs": "materials (texture)",
+   "confidence": "medium"
+  },
+  {
+   "id": "C4D-9",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_lane_dark_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_r122_long_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_shop_doll_960x540.png",
+   "where": "st_lane_dark (205-345,295-330): black saw-tooth edge on the ground right under the lit door, the brightest spot of the view; st_r122_long (244-266,400-424), (300-314,343-357), (414-436,398-418): black triangles beside the pavement; st_shop_doll (435-475,370-385), (610-665,420-442): black notches at the shop's plinth",
+   "cause": "PROVEN for st_r122_long, same shape in the other two. Tools/world/blender/streets_edges.py:107-110: the ground strips over the black base plate are laid in tiles of 0.5 m on the world grid, but a tile with fewer than 2 open mask cells (0.03 m2) is left out (want = n >= 2). Worked back from the picture the triangles measure 0.023 to 0.026 m2 and their edges lie on x 148.5 / 146.0 and z -35.0 / -34.5, i.e. on that grid. Under the balcony of st_lane_dark the mask says HOUSE (line 107), so no tile is laid up to the recessed wall. What shows is the base plate with one light texel per 7 m. The triangles were there in round 1 too; the new door lamp and the paler ground make them plain.",
+   "fix": "streets_edges.py: line 110 want = n >= 1, and open_ widened by 1 cell; line 107: allow HOUSE cells up to 1.5 m from the edge of the footprint (inside a building the tiles lie under the floor, z -0.076). Run streets_edges.py (about a minute).",
+   "needs": "mesh + bake",
+   "confidence": "high for st_r122_long, medium-high for the other two (geometry not recomputed)"
+  }
+ ],
+ "worse": [
+  {
+   "id": "C4D-W1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_pref2_long_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_lantern_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_shopwalk_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_shopfront_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_shop_doll_960x540.png (same as C4A-W1)",
+   "where": "pavement of Prefectural Road 2; in st_pref2_long the lower half of the picture",
+   "cause": "FR-496, Tools/world/textures/town_road.py:196: red [0.555,0.408,0.358] against grey [0.583,0.556,0.508] is a hue difference, and under warm lamps hue disappears. Contrast g1 -> now: li_lantern 0.179 -> 0.102, li_shopwalk 0.153 -> 0.076, li_shopfront 0.172 -> 0.086, st_shop_doll 0.195 -> 0.118, st_pref2_long 0.298 -> 0.222 (mostly joints; the red stones are gone).",
+   "fix": "Middle way: red about [0.50,0.36,0.31] (12-14 % darker than grey instead of 28 % before and 0 now). st_pref2_long is the view to judge it.",
+   "needs": "materials (texture)",
+   "confidence": "high for the cause, medium for the value"
+  },
+  {
+   "id": "C4D-W2",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_lane_corner_960x540.png",
+   "where": "(170-260,175-250): the warm door lamp of house b_p6l_04 with its lit porch is gone; it was the only warm light at this corner in round 1 and round 2",
+   "cause": "The rendered evening scene has 31 Src_Porch lamps, none on this house (nearest: (74.6,112.9) and (80.1,98.3)). Two dice decide: buildings.py:2343 lamp_box() makes 30 % of the lamps unlit glass, IwWorldBuilder.LightSources.cs EveningDoors() lights about half, by a hash of the lamp position. Both fell differently when P3 rebuilt the porches (e319ba5d, eb7ae9e1). Which of the two it was is not proven.",
+   "fix": "Pin this door as pr_entrancelight_022 is pinned in EveningDoors(): on = true for a lamp within 4 m of (72.3,103.8); and lit_p = 1 for b_p6l_04 in buildings.py.",
+   "needs": "code (+ mesh) + bake",
+   "confidence": "high that it is gone, medium for the cause"
+  },
+  {
+   "id": "C4D-W3",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_mound_wall_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_backdrop_row_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_lamp_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png",
+   "where": "railway board fence, black instead of pale (C4C-1): NOT a fault to build for, it comes back with the full bake",
+   "cause": "PROVEN: it is the quick bake, not the mesh of Q3 and not P1's light (C4C-1 left this open). The same fence was 5/5/3 in graphics/r1/V5/st_curve_evening_after.jpg and st_backdrop_row_evening_after.jpg, which V5_result.md line 5 calls quick bakes (22 Dec, before FR-290), and 20/18/16 again in the full bake one hour later (graphics/r1/G1/st_curve_evening.jpg). g1 (full) 22/19/17, now 5/4/3. The quick bake has 1 texel per metre (IwWorldBuilder.Lighting.cs, -iwBakeQuick) and the fence is about one metre high.",
+   "fix": "Nothing before the full bake. After it st_curve (60-400,262-288) must read about 20. Only if it stays at 5: the two sheets of C4C-1.",
+   "needs": "bake (check only)",
+   "confidence": "high"
+  },
+  {
+   "id": "C4D-W4",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png",
+   "where": "lamp pool on the retaining wall",
+   "cause": "Unlit wall beside the pool 16/17/16 -> 31/22/21 (wide baked sun), lit wall 34/38/34 -> 34/30/27; 99th percentile 84 -> 63. The ivy curtain (15/13/8) hangs in the middle of the pool.",
+   "fix": "Judge again after the full bake; if still flat lamp_sec_rail_road_R03 1.0 -> 1.4.",
+   "needs": "layout + bake",
+   "confidence": "low (coarse bake)"
+  }
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_pref2_long_960x540.png",
+   "change": "Flattest picture of the group: mean 20.5, 99th percentile 46, nothing lit in the first 25 m. After the pavers (C4D-W1) one more thing in the near field: light the first house on the right (gate lamp pr_entrancelight_004 of house b_p2se_10 at (269.6,-28.5), about (675,250) in the picture), so that the wall with the round holes and the tree get an edge.",
+   "needs": "code (pin the door as in C4D-W2) + bake"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_mound_wall_960x540.png",
+   "change": "Nothing to build: the relay lamp and its lit weeds are the new far target. When the fence is pale again after the full bake the view is finished.",
+   "needs": "none"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_backdrop_row_960x540.png",
+   "change": "Leave it. The fence must come back (C4D-W3), it was the light band that parted road and houses.",
+   "needs": "bake"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_junction_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_junction_960x540.png",
+   "change": "Without the tree (C4D-1) the crossing, the signal and three lit windows are free again; this alone brings the 99th percentile (139 -> 105) back up.",
+   "needs": "layout"
+  }
+ ],
+ "good": [
+  "Iwatsuki_Evening_evening_WalkingLit_st_origin_fronts_960x540.png: lamp over the shutter, warm house door, orange sign; mean 17.9 -> 26.4, dark share 55 -> 17 %",
+  "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png: the lamp over the shutter gives the bend a target; bicycle, notice and trike readable; dark share 55 -> 23 %",
+  "Iwatsuki_Evening_evening_WalkingLit_st_lane_dark_960x540.png: lit entrance under the canopy, second lit window on the right; mean 13.2 -> 17.4 (only the black scraps must go)",
+  "Iwatsuki_Evening_evening_WalkingLit_st_shop_doll_960x540.png: dolls, planter, clock, no salmon light on the shelves",
+  "Iwatsuki_Evening_evening_WalkingLit_li_vending_960x540.png: bottles instead of burnt white",
+  "Iwatsuki_Evening_evening_WalkingLit_li_lamp_960x540.png: wall drawn by the lamp, sign readable",
+  "Iwatsuki_Evening_evening_WalkingLit_li_lantern_960x540.png: willow and bicycles lit",
+  "Iwatsuki_Evening_evening_WalkingLit_st_scaffold_cafe_960x540.png: cafe front through the scaffold, window reflections of the red sky",
+  "Iwatsuki_Evening_evening_WalkingLit_li_shopfront_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_shopwalk_960x540.png: everything above the pavement",
+  "Iwatsuki_Evening_evening_WalkingLit_st_railroad_960x540.png: light round the office windows, bicycles at the shelter (keep, only calm the gable)",
+  "Iwatsuki_Evening_evening_WalkingLit_st_lane_corner_960x540.png: salmon patch on the house gone, window light on the wall good",
+  "Iwatsuki_Evening_evening_WalkingLit_st_r122_long_960x540.png: as good as round 1, wheel tracks in the road and the lit office front (only the black triangles, C4D-9)"
+ ]
+}
