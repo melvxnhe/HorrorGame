@@ -19,7 +19,7 @@ namespace Game
         [Header("Wiring (filled by GameAssembler.Bike)")]
         [Tooltip("The AI bicycle rig of the stand-in mesh (wheels, crank, legs); optional.")] public Iwatsuki.IwVehicleRig rig;
         [Tooltip("Renderers of the stand-in rider's body and head (hidden always: the player is the rider).")] public Renderer[] riderBody = new Renderer[0];
-        [Tooltip("Renderers of the rider's legs and forearms (shown only while the player rides).")] public Renderer[] riderLegs = new Renderer[0];
+        [Tooltip("Renderers of the rider's legs, hands and arms (shown only while the player rides).")] public Renderer[] riderLegs = new Renderer[0];
         [Tooltip("Solid colliders while parked (interaction ray, blocking); off while ridden.")] public Collider[] solid = new Collider[0];
         [Tooltip("bike.json (profiles, spots, zones, prompts).")] public TextAsset contentJson;
 

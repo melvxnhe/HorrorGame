@@ -116,6 +116,7 @@ namespace Game.EditorTools
                 TestReview(b);
                 TestSeams(b);                                                    // FR S
                 TestRideHint(b);                                                 // R2P-5
+                TestArms(b);                                                     // R5V-1
             }
             finally
             {
@@ -938,6 +939,93 @@ namespace Game.EditorTools
                 Check("parking: the spot found instead lies outside the zone", found && !z.Contains(p), p.ToString("0.00"));
             }
             finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(ground); }
+        }
+
+        // ---- R5V-1
+        /// <summary>The rider's arms at every degree of the bar: the hand on its grip, no gap at wrist and elbow, bones of one length, the shoulder still in the
+        /// vehicle as long as the arm is long enough and never in front of the eye, the elbow bent like a person's and without a jump. turn = the vehicle's own
+        /// code puts the bar there; eyeZ = the eye in the vehicle. "" = good; seen = what was measured. Shared with ShareTests.</summary>
+        public static string ArmsWrong(RideArms arms, Transform steer, float eyeZ, Action<float> turn, out string seen)
+        {
+            seen = arms.sides.Length + " arms";
+            if (arms.sides.Length != 2 || steer == null) return "the model has no arms of three parts";
+            string bad = ""; float grip = 0f, gap = 0f, travel = 0f, still = 0f, front = 99f, low = 180f, high = 0f, jump = 0f, bone = 0f;
+            foreach (var a in arms.sides)
+            {
+                turn(0f);
+                float reach = (a.wrist - a.shoulder).magnitude;
+                if (a.hand.parent != steer || (a.upper.localPosition - a.shoulder).magnitude > 1e-4f || (a.fore.localPosition - a.elbow).magnitude > 1e-3f) bad += "not the pose of the model with the bar straight; ";
+                Vector3 held = steer.InverseTransformPoint(a.hand.position), last = Vector3.zero; bool any = false;
+                foreach (int way in new[] { 1, -1 })
+                {
+                    any = false;
+                    for (int deg = 0; deg <= 35; deg++)
+                    {
+                        turn(way * deg);
+                        if (Quaternion.Angle(steer.localRotation, Quaternion.identity) < deg - 0.1f) { bad += "the bar does not turn to " + way * deg + "; "; break; }
+                        var car = steer.parent;                                        // the vehicle; all joints in its space
+                        Vector3 wrist = car.InverseTransformPoint(a.hand.position), elbow = a.fore.localPosition, shoulder = a.upper.localPosition;
+                        grip = Mathf.Max(grip, (steer.InverseTransformPoint(a.hand.position) - held).magnitude + Quaternion.Angle(a.hand.rotation, steer.rotation) * 0.001f);
+                        gap = Mathf.Max(gap, Mathf.Max((elbow + a.fore.localRotation * (a.wrist - a.elbow) - wrist).magnitude, (shoulder + a.upper.localRotation * (a.elbow - a.shoulder) - elbow).magnitude));
+                        bone = Mathf.Max(bone, Mathf.Abs((elbow - shoulder).magnitude - (a.elbow - a.shoulder).magnitude));
+                        float moved = (shoulder - a.shoulder).magnitude, ang = Vector3.Angle(shoulder - elbow, wrist - elbow);
+                        if ((wrist - a.shoulder).magnitude <= reach) still = Mathf.Max(still, moved); else travel = Mathf.Max(travel, moved);
+                        front = Mathf.Min(front, eyeZ - shoulder.z); low = Mathf.Min(low, ang); high = Mathf.Max(high, ang);
+                        if (any) jump = Mathf.Max(jump, (elbow - last).magnitude);
+                        last = elbow; any = true;
+                    }
+                }
+            }
+            turn(0f);
+            seen = "hand off its grip " + (grip * 1000f).ToString("0.00") + " mm, gaps " + (gap * 1000f).ToString("0.00") + " mm, shoulder forward " + travel.ToString("0.000") + " m (inner side " + (still * 1000f).ToString("0.00") + " mm), "
+                + front.ToString("0.000") + " m behind the eye, elbow " + low.ToString("0") + "-" + high.ToString("0") + " deg, " + (jump * 1000f).ToString("0.0") + " mm a degree";
+            if (grip > 0.001f) bad += "a hand leaves its grip; ";
+            if (gap > 0.001f || bone > 0.001f) bad += "a joint opens; ";
+            if (still > 1e-4f) bad += "the shoulder moves although the arm is long enough; ";
+            if (travel > 0.25f || front < 0.01f) bad += "the shoulder comes too far forward; ";
+            if (low < 70f || high > 176f) bad += "an elbow no person has; ";
+            if (jump > 0.012f) bad += "the elbow jumps; ";
+            return bad;
+        }
+
+        /// <summary>The own bike model as the assembler builds it, ridden, its bar turned by BikeViewmodel.</summary>
+        static void TestArms(Bench b)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(GameAssembler.BikeModelPath);
+            if (model == null) { Check("arms: the bike's own model is there (R5V-1)", false, GameAssembler.BikeModelPath); return; }
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.BikeJsonPath); var r = b.rider;
+            if (r.Active) r.ForceDismount(null, true);
+            var root = new GameObject("ArmsBench");
+            try
+            {
+                var bike = GameAssembler.BuildBike(root.transform, null, json, BikeContent.Load(json != null ? json.text : null), model);
+                bike.locked = bike.lockOnPark = false; bike.Park(new Vector3(-35f, 0f, -20f), 90f); Physics.SyncTransforms();
+                var vm = bike.GetComponent<BikeViewmodel>();
+                const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var late = typeof(BikeViewmodel).GetMethod("LateUpdate", own); var steer = typeof(BikeRider).GetField("steer", own);
+                Action<float> turn = deg => { steer.SetValue(r, deg); late.Invoke(vm, null); };
+                int Drawn() { int n = 0; foreach (var x in bike.riderLegs) if (x.enabled) n++; return n; }
+                int parked = Drawn(); r.Mount(bike, true); int ridden = Drawn();
+                bike.Follow(bike.transform.position, 90f, 18f, 0f, false, 0.02f);                    // leaning: the arms belong to the bike, not to the ground
+                string seen, bad = ArmsWrong(vm.arms, vm.steer, -bike.Profile.seatBack, turn, out seen);
+                Check("arms: bike, bar from lock to lock: hands on the grips, shoulders still, elbows bend (R5V-1)", bad == "", bad + seen);
+                turn(35f); r.TryDismount(); int off = Drawn();
+                Check("arms: drawn only while riding, away at the start of getting off (R5V-1)", parked == 0 && ridden == bike.riderLegs.Length && ridden == 10 && off == 0, parked + " / " + ridden + " / " + off);
+                if (r.Active) r.ForceDismount(null, true);
+                r.Mount(bike, true); late.Invoke(vm, null);                                          // got off at full lock, on again: the first picture has the arms at the straight bar
+                bool fresh = vm.arms.sides.Length == 2; foreach (var a in vm.arms.sides) fresh &= (a.upper.localPosition - a.shoulder).magnitude < 1e-4f;
+                Check("arms: at the straight bar again after getting off at full lock (R5V-1)", fresh && vm.steer.localRotation == Quaternion.identity, vm.steer.localEulerAngles);
+                var set = (Action<Transform>)vm.arms.Set; var st = vm.steer; set(st);
+                long a0 = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 300; i++) set(st);
+                long a1 = GC.GetAllocatedBytesForCurrentThread();
+                Check("arms: 0 B allocated in 300 frames (R5V-1)", a1 - a0 == 0, (a1 - a0) + " B");
+            }
+            finally
+            {
+                if (r.Active) r.ForceDismount(null, true);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         // ---- R2P-5

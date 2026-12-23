@@ -33,6 +33,8 @@ namespace Game.EditorTools
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShareModelPath);
             if (model == null) c.Warn("share: own scooter model missing (" + ShareModelPath + "): primitive stand-in used");
             var sys = BuildShare(c.root.transform, json, content, model);
+            bool armed = true; foreach (var s in sys.scooters) armed &= s.arms.sides.Length == 2 && s.riderParts.Length == 6;
+            if (model != null) c.Check("share: the rider's arms follow the bar (2 arms of 3 parts on every scooter)", armed, sys.scooters.Length + " scooters");
             c.Check("share: one scooter per fleet row, one port per core port", sys.scooters.Length == content.fleet.Count && sys.ports.Length == core, sys.scooters.Length + " scooters, " + sys.ports.Length + " ports");
             foreach (var port in sys.ports)
             {
@@ -254,7 +256,7 @@ namespace Game.EditorTools
                 r.sharedMaterials = ms;
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-                bool fp = r.name.StartsWith("Forearm");
+                bool fp = IsArm(r.name);
                 r.shadowCastingMode = fp ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
                 r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
             }
@@ -277,20 +279,22 @@ namespace Game.EditorTools
             for (int i = 0; i < 4; i++) { var b = rend("Bar" + i + "_LOD0"); if (b != null) { if (steer != null) b.transform.SetParent(steer, true); bars.Add(b); } }
             var led = rend("LockLed_LOD0");
             var parts = new List<Renderer>();
-            foreach (var n in new[] { "ForearmL_LOD0", "ForearmR_LOD0" }) { var fa = rend(n); if (fa != null) { if (steer != null) fa.transform.SetParent(steer, true); parts.Add(fa); } }
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true)) if (IsArm(r.name)) parts.Add(r);
+            var arms = BuildArms(root.transform, steer, find, info);
             Vector3 axis = Vector3.up;
             if (info != null) { var ax = J.V3(J.Get(J.O(info, "steer"), "axis")); if (ax.HasValue && ax.Value.sqrMagnitude > 0.5f) axis = ax.Value.normalized; }
             var platePos = find("Plate_LOD0");
             var plate = platePos != null ? NumberPlate(root.transform, id, root.transform.InverseTransformPoint(platePos.position), m) : null;
             float wheelR = info != null ? J.F(info, "wheelRadius", 0.18f) : 0.18f;
             var s = WireScooter(root, id, m, wf, wr, steer, axis, lens, lens != null ? lens.sharedMaterial : null, speed, bars.ToArray(), led, plate, wheelR, parts.ToArray());
+            s.arms = arms;
             s.parked = BuildParked(s, m);
             return s;
         }
 
         /// <summary>The whole scooter as one mesh with one material, for the ones that stand parked further away (12-9): 16 parts with
         /// several materials each become one draw. All eight share the mesh; it is made from the first one, with the lamps and the display off. The
-        /// lock LED and the number stay their own renderers, the rider's forearms and the road glow are not in it.</summary>
+        /// lock LED and the number stay their own renderers, the rider's arms and the road glow are not in it.</summary>
         static Renderer BuildParked(ShareScooter s, ShareMats m)
         {
             if (m.parkedMesh == null) m.parkedMesh = MergeParked(s, m);
