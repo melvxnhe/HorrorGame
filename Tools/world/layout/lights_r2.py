@@ -37,7 +37,7 @@ WALLS = {                    # graphics round 3 (FR-438): house walls that were 
     # flats of the eighties: the end wall to the south. Between two planks of the stair landing (seen whole from st_railroad and walk_004; at 2.5 the roof of the bicycle shelter hides it, at
     # 3.05 to 3.25 a plank cuts it) and half a metre out of the pale wall, which burnt to white (FR-576)
     "flats_gable": ((-27.300, 2.95, 34.600), 180.0, "wall_box", 5.0, 1.0, {"reach": 0.44}),
-    "mound_foot": ((-17.930, 3.05, 61.470), 47.0, "wall_box", 8.0, 1.2, {"reach": 0.44}),      # corner of b_rrd_01 at the car park: the bamboo and the trunks at the foot of the mound (FR-577)
+    "mound_foot": ((-17.930, 3.05, 61.470), 47.0, "wall_box", 9.0, 1.4, {"reach": 0.44}),      # corner of b_rrd_01 at the car park: the bamboo and the trunks at the foot of the mound (FR-577)
 }
 ARM = 0.90                   # metres from the wall to the middle of the shade: far enough to shine past the shutter box (0.4 m deep) onto the shutter
 
