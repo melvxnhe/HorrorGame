@@ -44,6 +44,7 @@ namespace Game
         readonly Dictionary<string, Texture2D> stillByPath = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, VideoClip> videoByPath = new Dictionary<string, VideoClip>();
         readonly List<TextMeshProUGUI> commentRows = new List<TextMeshProUGUI>(8);
+        readonly List<Image> commentFaces = new List<Image>(8);
         VideoPlayer player;
         RenderTexture rt;
         int index;
@@ -63,44 +64,53 @@ namespace Game
             app.skin = skin;
             var root = (RectTransform)app.transform;
             var bg = GameUi.Image("Bg", root, null, PhoneStyle.SkBg, true); GameUi.Stretch(bg.rectTransform);
-            app.clipArea = GameUi.Stretch(GameUi.Rect("ClipArea", root));
+            // the picture reaches up under the status bar (FR-372), like the apps it stands for
+            app.clipArea = GameUi.Stretch(GameUi.Rect("ClipArea", root), 0f, 0f, 0f, -PhoneStyle.StatusH);
             app.clipArea.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             app.clipA = GameUi.Raw("ClipA", app.clipArea, null, Color.white); GameUi.Stretch(app.clipA.rectTransform);
             app.clipB = GameUi.Raw("ClipB", app.clipArea, null, Color.white); GameUi.Stretch(app.clipB.rectTransform);
             app.clipB.gameObject.SetActive(false);
-            // top gradient strip, lettermark and tabs (our own words)
-            var top = GameUi.TopStrip(GameUi.Rect("Top", root), 0f, 52f);
-            var shade = GameUi.Image("Shade", top, null, new Color(0f, 0f, 0f, 0.35f)); GameUi.Stretch(shade.rectTransform);
+            // soft dark edges behind the texts, no bars over the picture
+            var tshade = GameUi.Image("TopShade", root, skin.shade, new Color(0f, 0f, 0f, 0.55f));
+            GameUi.TopStrip(tshade.rectTransform, -PhoneStyle.StatusH, 150f); tshade.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            var bshade = GameUi.Image("BottomShade", root, skin.shade, new Color(0f, 0f, 0f, 0.78f)); GameUi.BottomStrip(bshade.rectTransform, 0f, 250f);
+            // name of the app and the two tabs (our own words)
+            var top = GameUi.TopStrip(GameUi.Rect("Top", root), 0f, 46f);
             var logo = GameUi.Text("Logo", top, skin.fontBold, 20f, PhoneStyle.SkAccent, TextAlignmentOptions.MidlineLeft, AppTitle);
-            GameUi.Stretch(logo.rectTransform, 14f, 0f, 200f, 0f);
-            var tabs = GameUi.Text("Tabs", top, skin.fontBold, 15f, Color.white, TextAlignmentOptions.MidlineRight, "Picks   ·   Following");
-            tabs.color = new Color(1f, 1f, 1f, 0.9f);
-            GameUi.Stretch(tabs.rectTransform, 120f, 0f, 16f, 0f);
-            // bottom shade and texts
-            var bottom = GameUi.BottomStrip(GameUi.Rect("Bottom", root), 0f, 132f);
-            var bshade = GameUi.Image("Shade", bottom, null, new Color(0f, 0f, 0f, 0.42f)); GameUi.Stretch(bshade.rectTransform);
-            app.handle = GameUi.Text("Handle", bottom, skin.fontBold, 17f, Color.white, TextAlignmentOptions.TopLeft, "@handle");
-            GameUi.TopStrip(app.handle.rectTransform, 12f, 24f); app.handle.rectTransform.offsetMin += new Vector2(14f, 0f); app.handle.rectTransform.offsetMax -= new Vector2(80f, 0f);
-            app.caption = GameUi.Text("Caption", bottom, skin.font, 15f, Color.white, TextAlignmentOptions.TopLeft, "");
-            GameUi.TopStrip(app.caption.rectTransform, 38f, 44f); app.caption.rectTransform.offsetMin += new Vector2(14f, 0f); app.caption.rectTransform.offsetMax -= new Vector2(80f, 0f);
+            GameUi.Stretch(logo.rectTransform, 18f, 0f, 250f, 0f);
+            var tab = GameUi.Text("TabPicks", top, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "Picks");
+            GameUi.Place(tab.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-104f, 0f), new Vector2(60f, 26f));
+            var under = GameUi.Image("TabLine", top, skin.round12, Color.white);
+            GameUi.Place(under.rectTransform, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-134f, -15f), new Vector2(24f, 3f)); PhoneUiBuilder.Fine(under, 1.5f);
+            var tab2 = GameUi.Text("TabFollowing", top, skin.fontMedium, 16f, new Color(1f, 1f, 1f, 0.68f), TextAlignmentOptions.Center, "Following");
+            GameUi.Place(tab2.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(84f, 26f));
+            // who, what, where; single lines are 1.45 em high or more, the height of a line with a letter of the fallback font (C-51)
+            var bottom = GameUi.BottomStrip(GameUi.Rect("Bottom", root), 0f, 150f);
+            app.handle = GameUi.Text("Handle", bottom, skin.fontBold, 17f, Color.white, TextAlignmentOptions.MidlineLeft, "@handle");
+            GameUi.TopStrip(app.handle.rectTransform, 10f, 28f); app.handle.rectTransform.offsetMin += new Vector2(18f, 0f); app.handle.rectTransform.offsetMax -= new Vector2(84f, 0f);
+            app.handle.enableWordWrapping = false;
+            app.caption = GameUi.Text("Caption", bottom, skin.font, 15f, new Color(1f, 1f, 1f, 0.95f), TextAlignmentOptions.TopLeft, "");
+            GameUi.TopStrip(app.caption.rectTransform, 40f, 48f); app.caption.rectTransform.offsetMin += new Vector2(18f, 0f); app.caption.rectTransform.offsetMax -= new Vector2(84f, 0f);
             var pin = GameUi.Image("Pin", bottom, skin.pin, PhoneStyle.SkAccent);
-            GameUi.Place(pin.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(14f, 16f), new Vector2(16f, 16f));
-            app.place = GameUi.Text("Place", bottom, skin.fontMedium, 16f, PhoneStyle.SkSoft, TextAlignmentOptions.BottomLeft, "");
-            GameUi.Place(app.place.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(34f, 14f), new Vector2(280f, 22f));
-            app.progress = GameUi.Image("Progress", root, null, new Color(1f, 0.69f, 0f, 0.9f));
+            GameUi.Place(pin.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(17f, 20f), new Vector2(17f, 17f));
+            app.place = GameUi.Text("Place", bottom, skin.fontMedium, 16f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.MidlineLeft, "");
+            GameUi.Place(app.place.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(39f, 16f), new Vector2(280f, 24f));
+            app.place.enableWordWrapping = false;
+            var track = GameUi.Image("Track", root, null, new Color(1f, 1f, 1f, 0.22f)); GameUi.BottomStrip(track.rectTransform, 0f, 3f);
+            app.progress = GameUi.Image("Progress", root, null, new Color(1f, 0.69f, 0f, 0.95f));
             var prt = app.progress.rectTransform; prt.anchorMin = new Vector2(0f, 0f); prt.anchorMax = new Vector2(0f, 0f); prt.pivot = Vector2.zero;
             prt.anchoredPosition = Vector2.zero; prt.sizeDelta = new Vector2(0f, 3f);
             // right column
             var col = GameUi.Rect("Column", root);
-            GameUi.Place(col, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-8f, 140f), new Vector2(60f, 290f));
+            GameUi.Place(col, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-10f, 26f), new Vector2(60f, 298f));
             app.avatar = GameUi.Image("Avatar", col, skin.circle, PhoneStyle.SkAccent);
             GameUi.Place(app.avatar.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(46f, 46f));
-            var ring = GameUi.Image("Ring", app.avatar.transform, skin.ring, Color.white); GameUi.Stretch(ring.rectTransform, -2f, -2f, -2f, -2f);
-            app.avatarLetter = GameUi.Text("Letter", app.avatar.transform, skin.fontBold, 20f, Color.black, TextAlignmentOptions.Center, "");
+            var ring = GameUi.Image("Ring", app.avatar.transform, skin.ring, Color.white); GameUi.Stretch(ring.rectTransform, -3f, -3f, -3f, -3f);
+            app.avatarLetter = GameUi.Text("Letter", app.avatar.transform, skin.fontBold, 20f, Color.white, TextAlignmentOptions.Center, "");
             GameUi.Stretch(app.avatarLetter.rectTransform);
-            app.likeButton = ColumnButton(col, skin, skin.heart, 70f, out app.heartIcon, out app.likeCount);
-            app.commentButton = ColumnButton(col, skin, skin.comment, 146f, out _, out app.commentCount);
-            app.shareButton = ColumnButton(col, skin, skin.share, 222f, out _, out app.shareCount);
+            app.likeButton = ColumnButton(col, skin, skin.heart, 72f, out app.heartIcon, out app.likeCount);
+            app.commentButton = ColumnButton(col, skin, skin.comment, 148f, out _, out app.commentCount);
+            app.shareButton = ColumnButton(col, skin, skin.share, 224f, out _, out app.shareCount);
             // paused mark, like pop, toast
             app.pausedIcon = GameUi.Image("Paused", root, skin.play, new Color(1f, 1f, 1f, 0.75f));
             GameUi.Place(app.pausedIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70f, 70f));
@@ -117,14 +127,16 @@ namespace Game
             app.commentSheet.offsetMin = app.commentSheet.offsetMax = Vector2.zero;
             var cbg = GameUi.Image("Bg", app.commentSheet, skin.round22, GameUi.Hex("#18191B"), true); GameUi.Stretch(cbg.rectTransform, 0f, -30f, 0f, 0f);
             app.commentTitle = GameUi.Text("Title", app.commentSheet, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "Comments");
-            GameUi.TopStrip(app.commentTitle.rectTransform, 6f, 30f);
+            GameUi.TopStrip(app.commentTitle.rectTransform, 12f, 28f);
+            var grip = GameUi.Image("Grip", app.commentSheet, skin.round12, new Color(1f, 1f, 1f, 0.28f));
+            GameUi.Place(grip.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(38f, 4f)); PhoneUiBuilder.Fine(grip, 2f);
             // 40 x 40 hit area (transparent) around the 24-unit icon: the icon alone was too small a target (UI stress test, C-49)
             app.commentClose = GameUi.Button("Close", app.commentSheet, null, new Color(1f, 1f, 1f, 0f));
-            GameUi.Place((RectTransform)app.commentClose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, 0f), new Vector2(40f, 40f));
+            GameUi.Place((RectTransform)app.commentClose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-8f, -6f), new Vector2(40f, 40f));
             var closeIcon = GameUi.Image("Icon", app.commentClose.transform, skin.back, Color.white);
-            GameUi.Place(closeIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
-            closeIcon.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
-            var area = GameUi.Stretch(GameUi.Rect("List", app.commentSheet), 0f, 0f, 0f, 42f);
+            GameUi.Place(closeIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f));
+            closeIcon.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var area = GameUi.Stretch(GameUi.Rect("List", app.commentSheet), 0f, 0f, 0f, 48f);
             var sr = area.gameObject.AddComponent<ScrollRect>();
             var vp = GameUi.Stretch(GameUi.Rect("Viewport", area)); vp.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
             var hit = GameUi.Image("Hit", vp, null, new Color(0f, 0f, 0f, 0f), true); GameUi.Stretch(hit.rectTransform);
@@ -140,12 +152,24 @@ namespace Game
             var b = GameUi.Button("Btn", col, null, new Color(0f, 0f, 0f, 0f));
             GameUi.Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(56f, 66f));
             iconImage = GameUi.Image("Icon", b.transform, icon, Color.white);
+            var drop = iconImage.gameObject.AddComponent<Shadow>(); drop.effectColor = new Color(0f, 0f, 0f, 0.35f); drop.effectDistance = new Vector2(0f, -1.5f);   // white on a bright sky
             GameUi.Place(iconImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(36f, 36f));
             count = GameUi.Text("Count", b.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "0");
             GameUi.Place(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(60f, 22f));   // 22: one line of Inter 15 is 18.2 high, a lower box drops the text
             count.enableWordWrapping = false;
             return b;
         }
+
+        public override Color StatusBack { get { return new Color(0f, 0f, 0f, 0f); } }                   // the clip shows through
+
+        static readonly Color[] Faces = { GameUi.Hex("#B5673B"), GameUi.Hex("#4F7A6B"), GameUi.Hex("#5C6F9E"), GameUi.Hex("#94556E"), GameUi.Hex("#8A7A3E"), GameUi.Hex("#5D5A66"), GameUi.Hex("#3F7C93") };
+        /// <summary>The colour behind an account's letter: one of a few, always the same for a name.</summary>
+        static Color FaceOf(string handle)
+        {
+            int h = 7; for (int i = 0; handle != null && i < handle.Length; i++) h = h * 31 + handle[i] & 0xffff;
+            return Faces[h % Faces.Length];
+        }
+        static string LetterOf(string handle) { return handle != null && handle.Length > 1 ? handle.Substring(1, 1).ToUpperInvariant() : ""; }
 
         // ------------------------------------------------------------------ run time
         public override void Init(PhoneController pc)
@@ -240,7 +264,7 @@ namespace Game
             if (!hasPosted) handle.text = current.handle; else RefreshAge();
             caption.text = current.caption;
             place.text = current.place;
-            avatarLetter.text = current.handle != null && current.handle.Length > 1 ? current.handle.Substring(1, 1).ToUpperInvariant() : "";
+            avatarLetter.text = LetterOf(current.handle); avatar.color = FaceOf(current.handle);
             int n = current.comments != null ? current.comments.Length : 0;
             commentCount.text = Count(n);
             shareCount.text = Count(current.shares);
@@ -518,7 +542,7 @@ namespace Game
             // active BEFORE the rows are made and measured: a TMP made under an inactive parent has not run Awake and measures its
             // text 10x too small, so the first opening showed the comments squashed to nothing (UI stress test)
             commentSheet.gameObject.SetActive(true);
-            float y = 6f;
+            float y = 10f;
             for (int i = 0; i < n; i++)
             {
                 while (commentRows.Count <= i)
@@ -526,16 +550,21 @@ namespace Game
                     var t = GameUi.Text("Comment" + commentRows.Count, commentContent, skin.font, 15f, Color.white, TextAlignmentOptions.TopLeft, "");
                     t.richText = true;
                     var r = t.rectTransform; r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
-                    commentRows.Add(t);
+                    var face = GameUi.Image("Face", r, skin.circle, Color.grey);                       // left of the text, moves with its row
+                    GameUi.Place(face.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -2f), new Vector2(34f, 34f));
+                    var letter = GameUi.Text("Letter", face.transform, skin.fontBold, PhoneStyle.MinText, Color.white, TextAlignmentOptions.Center, "");
+                    GameUi.Stretch(letter.rectTransform);
+                    commentRows.Add(t); commentFaces.Add(face);
                 }
                 var row = commentRows[i];
                 row.gameObject.SetActive(true);
                 var cm = current.comments[i];
                 row.text = "<color=#C9C9C9><b>" + Escape(cm.handle) + "</b></color>\n" + Escape(cm.text);
-                float w = commentContent.rect.width > 10f ? commentContent.rect.width - 32f : 360f;
+                commentFaces[i].color = FaceOf(cm.handle); commentFaces[i].GetComponentInChildren<TextMeshProUGUI>(true).text = LetterOf(cm.handle);
+                float w = commentContent.rect.width > 10f ? commentContent.rect.width - 82f : 334f;
                 float h = row.GetPreferredValues(row.text, w, 0f).y;
-                row.rectTransform.offsetMin = new Vector2(16f, -y - h); row.rectTransform.offsetMax = new Vector2(-16f, -y);
-                y += h + 14f;
+                row.rectTransform.offsetMin = new Vector2(62f, -y - h); row.rectTransform.offsetMax = new Vector2(-20f, -y);
+                y += Mathf.Max(h, 38f) + 16f;
             }
             for (int i = n; i < commentRows.Count; i++) commentRows[i].gameObject.SetActive(false);
             commentContent.sizeDelta = new Vector2(commentContent.sizeDelta.x, y);

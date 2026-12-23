@@ -11,8 +11,8 @@
 //   * the rail scenes (DECISIONS FR-102, MapLocation): in Iwatsuki station the dot stands on the station of the picture, in the train it
 //     runs along the railway while that is on the picture, in Higashi-Iwatsuki there is no dot; the card says where the player is. The
 //     destination is kept (no route) and the route is back in the town;
-//   * upright English name labels over the Japanese picture (DECISIONS FR-103): one per place, made in Init, in screen units; the
-//     destination's label wins every overlap.
+//   * the places (DECISIONS FR-103, FR-374): a round mark in the colour of its kind and an upright English name under it, made in Init, in
+//     screen units over the picture, which holds streets, houses and shop names only; the destination's label wins every overlap.
 //   * community-bus stops (transit, Design/Transit/BUILD_PROMPT.md B1): a place with symbol "bus" shows a teal strip under the card
 //     with the next departure of the direction that can be boarded there (iwatsuki_buses.json; "No buses today" on weekends and
 //     holidays, "No more buses today" after the last one); the text is rebuilt only when the minute or the day changes.
@@ -45,6 +45,7 @@ namespace Game
         public RawImage mapImage;
         public PhoneRouteLine route;
         public TextMeshProUGUI destName, remaining, nextTurn;
+        public Image cardMark, cardGlyph;
         public Button destButton, compassButton, clearButton;
         public Image compassIcon;
         public PhoneSkin skin;
@@ -90,9 +91,9 @@ namespace Game
             app.skin = skin;
             var root = (RectTransform)app.transform;
             var bg = GameUi.Image("Bg", root, null, PhoneStyle.MapLand, true); GameUi.Stretch(bg.rectTransform);
-            app.viewport = GameUi.Stretch(GameUi.Rect("Viewport", root));
+            app.viewport = GameUi.Stretch(GameUi.Rect("Viewport", root), 0f, 0f, 0f, -PhoneStyle.StatusH);   // the map reaches up under the status bar (FR-372)
             app.viewport.gameObject.AddComponent<RectMask2D>().padding = PhoneStyle.MaskSlop;
-            app.rotator = GameUi.Place(GameUi.Rect("Rotator", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), Vector2.zero);
+            app.rotator = GameUi.Place(GameUi.Rect("Rotator", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -86f), Vector2.zero);
             app.content = GameUi.Rect("Content", app.rotator);
             app.content.anchorMin = app.content.anchorMax = new Vector2(0.5f, 0.5f); app.content.pivot = new Vector2(0f, 1f);
             app.mapImage = GameUi.Raw("MapPicture", app.content, null, Color.white);
@@ -103,52 +104,59 @@ namespace Game
             app.route = rgo.gameObject.AddComponent<PhoneRouteLine>();
             app.route.raycastTarget = false;
             var pin = GameUi.Image("Destination", app.content, skin.pin, GameUi.Hex("#E4572E"));
-            app.destPin = pin.rectTransform; app.destPin.anchorMin = app.destPin.anchorMax = new Vector2(0f, 1f); app.destPin.pivot = new Vector2(0.5f, 0.05f);
-            app.destPin.sizeDelta = new Vector2(30f, 30f);
+            app.destPin = pin.rectTransform; app.destPin.anchorMin = app.destPin.anchorMax = new Vector2(0f, 1f); app.destPin.pivot = new Vector2(0.5f, 0.03f);
+            app.destPin.sizeDelta = new Vector2(40f, 40f);
             pin.gameObject.SetActive(false);
             // player: cone + dot with a white ring, at the rotator origin
-            app.playerMarker = GameUi.Place(GameUi.Rect("Player", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(24f, 24f));
+            app.playerMarker = GameUi.Place(GameUi.Rect("Player", app.viewport), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -86f), new Vector2(22f, 22f));
             var c = GameUi.Image("Cone", app.playerMarker, skin.cone, new Color(0.18f, 0.5f, 0.98f, 0.55f));
             app.cone = c.rectTransform; GameUi.Place(app.cone, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f));
             var ring = GameUi.Image("Ring", app.playerMarker, skin.circle, Color.white); GameUi.Stretch(ring.rectTransform, -4f, -4f, -4f, -4f);
             var dot = GameUi.Image("Dot", app.playerMarker, skin.circle, PhoneStyle.MapAccent); GameUi.Stretch(dot.rectTransform);
-            // top card
-            var card = GameUi.Image("Card", root, skin.round22, PhoneStyle.MapCard);
+            // top card: a mark of where it goes, its name, how far, the next turn
+            var card = GameUi.Image("Card", root, skin.round22, PhoneStyle.MapCard); PhoneUiBuilder.Drop(card, 2.5f, 0.2f);
             var crt = card.rectTransform; crt.anchorMin = new Vector2(0f, 1f); crt.anchorMax = new Vector2(1f, 1f); crt.pivot = new Vector2(0.5f, 1f);
-            crt.offsetMin = new Vector2(10f, -112f); crt.offsetMax = new Vector2(-10f, -10f);
-            app.destName = GameUi.Text("Destination", card.transform, skin.fontBold, 18f, PhoneStyle.MapCardText, TextAlignmentOptions.TopLeft, "Choose a destination");
-            GameUi.TopStrip(app.destName.rectTransform, 10f, 26f); app.destName.rectTransform.offsetMin += new Vector2(16f, 0f); app.destName.rectTransform.offsetMax -= new Vector2(16f, 0f);
+            crt.offsetMin = new Vector2(10f, -(CardTop + CardHeight)); crt.offsetMax = new Vector2(-10f, -CardTop);
+            app.cardMark = GameUi.Image("Mark", card.transform, skin.circle, PhoneStyle.MapSoft);
+            GameUi.Place(app.cardMark.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -14f), new Vector2(42f, 42f));
+            app.cardGlyph = GameUi.Image("Glyph", app.cardMark.transform, skin.pin, Color.white);
+            GameUi.Place(app.cardGlyph.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(25f, 25f));
+            app.destName = GameUi.Text("Destination", card.transform, skin.fontBold, 18f, PhoneStyle.MapCardText, TextAlignmentOptions.MidlineLeft, "Choose a destination");
+            GameUi.TopStrip(app.destName.rectTransform, 9f, 27f); app.destName.rectTransform.offsetMin += new Vector2(68f, 0f); app.destName.rectTransform.offsetMax -= new Vector2(14f, 0f);
             app.destName.enableWordWrapping = false;
-            app.remaining = GameUi.Text("Remaining", card.transform, skin.fontMedium, 16f, PhoneStyle.MapSoft, TextAlignmentOptions.TopLeft, "");
-            GameUi.TopStrip(app.remaining.rectTransform, 38f, 24f); app.remaining.rectTransform.offsetMin += new Vector2(16f, 0f);
-            app.nextTurn = GameUi.Text("NextTurn", card.transform, skin.fontMedium, 16f, PhoneStyle.MapAccent, TextAlignmentOptions.TopLeft, "");
-            GameUi.TopStrip(app.nextTurn.rectTransform, 64f, 24f); app.nextTurn.rectTransform.offsetMin += new Vector2(16f, 0f);
+            app.remaining = GameUi.Text("Remaining", card.transform, skin.fontMedium, 16f, PhoneStyle.MapSoft, TextAlignmentOptions.MidlineLeft, "");
+            GameUi.TopStrip(app.remaining.rectTransform, 36f, 24f); app.remaining.rectTransform.offsetMin += new Vector2(68f, 0f); app.remaining.rectTransform.offsetMax -= new Vector2(10f, 0f);
+            app.remaining.enableWordWrapping = false;
+            app.nextTurn = GameUi.Text("NextTurn", card.transform, skin.fontBold, 16f, PhoneStyle.MapAccent, TextAlignmentOptions.MidlineLeft, "");
+            GameUi.TopStrip(app.nextTurn.rectTransform, 67f, 25f); app.nextTurn.rectTransform.offsetMin += new Vector2(16f, 0f); app.nextTurn.rectTransform.offsetMax -= new Vector2(10f, 0f);
             app.nextTurn.enableWordWrapping = false;
             // buttons
-            app.destButton = GameUi.Button("DestinationButton", root, skin.round22, PhoneStyle.MapAccent);
-            GameUi.Place((RectTransform)app.destButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 14f), new Vector2(170f, 44f));
-            var dl = GameUi.Text("Label", app.destButton.transform, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "Destination");
-            GameUi.Stretch(dl.rectTransform);
-            app.compassButton = GameUi.Button("Compass", root, skin.circle, Color.white);
-            GameUi.Place((RectTransform)app.compassButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-12f, 14f), new Vector2(44f, 44f));
-            app.compassIcon = GameUi.Image("North", app.compassButton.transform, skin.north, GameUi.Hex("#E4572E"));
-            GameUi.Place(app.compassIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+            app.destButton = GameUi.Button("DestinationButton", root, skin.round22, PhoneStyle.MapAccent); PhoneUiBuilder.Drop(app.destButton.targetGraphic, 2f, 0.22f);
+            GameUi.Place((RectTransform)app.destButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 14f), new Vector2(176f, 46f));
+            var find = GameUi.Image("Icon", app.destButton.transform, skin.search, Color.white);
+            GameUi.Place(find.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(19f, 19f));
+            var dl = GameUi.Text("Label", app.destButton.transform, skin.fontBold, 16f, Color.white, TextAlignmentOptions.MidlineLeft, "Destination");
+            GameUi.Stretch(dl.rectTransform, 49f, 0f, 6f, 0f);
+            app.compassButton = GameUi.Button("Compass", root, skin.circle, Color.white); PhoneUiBuilder.Drop(app.compassButton.targetGraphic, 2f, 0.2f);
+            GameUi.Place((RectTransform)app.compassButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-12f, 14f), new Vector2(46f, 46f));
+            app.compassIcon = GameUi.Image("North", app.compassButton.transform, skin.north, GameUi.Hex("#D9482B"));
+            GameUi.Place(app.compassIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
             // destination picker
-            var pk = GameUi.Image("Picker", root, skin.round22, Color.white, true);
+            var pk = GameUi.Image("Picker", root, skin.round22, Color.white, true); PhoneUiBuilder.Drop(pk, 2.5f, 0.25f);
             app.picker = pk.rectTransform; app.picker.anchorMin = new Vector2(0f, 0f); app.picker.anchorMax = new Vector2(1f, 0f); app.picker.pivot = new Vector2(0.5f, 0f);
-            app.picker.offsetMin = new Vector2(8f, 66f); app.picker.offsetMax = new Vector2(-8f, 66f + 380f);
-            var ph = GameUi.Text("Title", app.picker, skin.fontBold, 16f, PhoneStyle.MapSoft, TextAlignmentOptions.MidlineLeft, "Where to?");
-            GameUi.TopStrip(ph.rectTransform, 6f, 30f); ph.rectTransform.offsetMin += new Vector2(16f, 0f);
-            app.pickerContent = GameUi.Stretch(GameUi.Rect("Rows", app.picker), 0f, 50f, 0f, 40f);
-            app.clearButton = GameUi.Button("Clear", app.picker, skin.round12, GameUi.Hex("#EFEBE4"));
-            GameUi.Place((RectTransform)app.clearButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(160f, 36f));
+            app.picker.offsetMin = new Vector2(8f, 70f); app.picker.offsetMax = new Vector2(-8f, 70f + 380f);
+            var ph = GameUi.Text("Title", app.picker, skin.fontBold, 18f, PhoneStyle.MapCardText, TextAlignmentOptions.MidlineLeft, "Where to?");
+            GameUi.TopStrip(ph.rectTransform, 10f, 30f); ph.rectTransform.offsetMin += new Vector2(18f, 0f);
+            app.pickerContent = GameUi.Stretch(GameUi.Rect("Rows", app.picker), 0f, 54f, 0f, 46f);
+            app.clearButton = GameUi.Button("Clear", app.picker, skin.round12, GameUi.Hex("#EFEDE8"));
+            GameUi.Place((RectTransform)app.clearButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(368f, 38f));
             var cl = GameUi.Text("Label", app.clearButton.transform, skin.fontMedium, 15f, PhoneStyle.MapCardText, TextAlignmentOptions.Center, "Clear route");
             GameUi.Stretch(cl.rectTransform);
             app.picker.gameObject.SetActive(false);
             // bus strip under the card (transit B1): hidden unless the destination is a bus stop
             var bs = GameUi.Image("BusStrip", root, skin.round12, new Color(0f, 116f / 255f, 108f / 255f, 0.94f));
             app.busStrip = bs.rectTransform; app.busStrip.anchorMin = new Vector2(0f, 1f); app.busStrip.anchorMax = new Vector2(1f, 1f); app.busStrip.pivot = new Vector2(0.5f, 1f);
-            app.busStrip.offsetMin = new Vector2(10f, -158f); app.busStrip.offsetMax = new Vector2(-10f, -118f);
+            app.busStrip.offsetMin = new Vector2(10f, -(StripTop + 40f)); app.busStrip.offsetMax = new Vector2(-10f, -StripTop);
             app.busText = GameUi.Text("BusText", bs.transform, skin.fontMedium, BusTextSize, Color.white, TextAlignmentOptions.MidlineLeft, "");
             GameUi.Stretch(app.busText.rectTransform, 12f, 2f, 12f, 2f);
             app.busText.enableWordWrapping = false; app.busText.overflowMode = TextOverflowModes.Ellipsis;
@@ -156,12 +164,17 @@ namespace Game
             app.busStrip.gameObject.SetActive(false);
             // "Call a taxi" (transit X2): the same slot under the card, right-aligned; under the bus strip while a taxi is on its way (TickTaxi)
             app.taxiButton = GameUi.Button("CallTaxi", root, skin.round22, PhoneStyle.MapAccent);
-            GameUi.Place((RectTransform)app.taxiButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -118f), new Vector2(176f, 40f));
+            GameUi.Place((RectTransform)app.taxiButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -StripTop), new Vector2(176f, 40f)); PhoneUiBuilder.Drop(app.taxiButton.targetGraphic, 2f, 0.22f);
             app.taxiText = GameUi.Text("Label", app.taxiButton.transform, skin.fontBold, 15f, Color.white, TextAlignmentOptions.Center, TaxiCall);
             GameUi.Stretch(app.taxiText.rectTransform, 8f, 0f, 8f, 0f);
             app.taxiText.enableWordWrapping = false; app.taxiText.overflowMode = TextOverflowModes.Ellipsis;
             app.taxiButton.gameObject.SetActive(false);
         }
+
+        // the card, and the strip slot under it
+        const float CardTop = 6f, CardHeight = 104f, StripTop = CardTop + CardHeight + 6f;
+        public override Color StatusBack { get { return night ? new Color(0.114f, 0.125f, 0.149f, 0.72f) : new Color(0.953f, 0.941f, 0.918f, 0.72f); } }
+        public override Color StatusInk { get { return night ? Color.white : PhoneStyle.StatusDark; } }
 
         public const string TaxiCall = "Call a taxi", TaxiComing = "Taxi coming · Cancel", TaxiHere = "Your taxi is here";
 
@@ -496,7 +509,7 @@ namespace Game
             TickPickup();
             if (taxiButton == null) return;
             bool low = busStrip != null && busStrip.gameObject.activeSelf;                 // a bus stop chosen while the taxi comes: the button moves under the strip
-            if (low != taxiLow) { taxiLow = low; ((RectTransform)taxiButton.transform).anchoredPosition = new Vector2(-10f, low ? -164f : -118f); }
+            if (low != taxiLow) { taxiLow = low; ((RectTransform)taxiButton.transform).anchoredPosition = new Vector2(-10f, low ? -(StripTop + 46f) : -StripTop); }
             int st = TaxiState(), min = st == 2 ? Mathf.CeilToInt(TaxiDirector.Current.CallMinutesLeft) : 0, show = st + min * 10;
             if (show == taxiShown) return;
             taxiShown = show;
@@ -580,6 +593,12 @@ namespace Game
             shownMetres = -1; railShown = -1;
             busShownMinute = -2; cardUse = useMode;
             if (dest == null) destPin.gameObject.SetActive(false);
+            if (cardMark != null)
+            {
+                string sym = dest != null && !HasPointDestination ? dest.symbol : "";
+                cardMark.color = dest == null ? new Color(0.79f, 0.78f, 0.76f) : HasPointDestination ? GameUi.Hex("#E4572E") : PhoneStyle.PoiColor(sym);
+                var g = skin != null ? skin.Poi(sym) : null; cardGlyph.sprite = g != null ? g : skin != null ? skin.pin : null;
+            }
             if (spot == MapSpot.Station || spot == MapSpot.Away || spot == MapSpot.Train) { RailCard(); return; }
             if (dest == null) { destName.text = "Choose a destination"; remaining.text = useMode ? "" : HoldLine(""); nextTurn.text = ""; return; }
             destName.text = dest.Label;
@@ -623,7 +642,10 @@ namespace Game
         }
 
         // ------------------------------------------------------------------ English labels (DECISIONS FR-103)
-        const float LabelHeight = 24f, LabelGap = 6f;
+        // 26 high: a line of the fallback font at 16 units (C-51); 16 units = 11.6 px in hand at 1080p (TL-9: 11 or more)
+        const float LabelHeight = 26f, LabelGap = 6f, MarkSize = 27f, LabelDrop = MarkSize * 0.5f + 3f;
+        RectTransform markLayer;
+        RectTransform[] marks = new RectTransform[0];
         RectTransform labelLayer;
         RectTransform[] labels = new RectTransform[0];
         TextMeshProUGUI[] labelText = new TextMeshProUGUI[0];
@@ -633,20 +655,23 @@ namespace Game
         Rect[] labelRect = new Rect[0];
         bool[] labelOn = new bool[0];
 
-        /// <summary>One upright label per place on a layer over the picture, under the player's dot. The picture keeps its Japanese labels
-        /// (C-52); it turns with the player, these do not.</summary>
+        /// <summary>One mark and one upright label per place on two layers over the picture, under the player's dot. The picture turns with
+        /// the player, these do not.</summary>
         void BuildLabels()
         {
             if (phone == null || phone.Places == null || skin == null) return;
+            markLayer = GameUi.Place(GameUi.Rect("Marks", viewport), rotator.anchorMin, rotator.pivot, rotator.anchoredPosition, Vector2.zero);
+            markLayer.SetSiblingIndex(rotator.GetSiblingIndex() + 1);
             labelLayer = GameUi.Place(GameUi.Rect("Labels", viewport), rotator.anchorMin, rotator.pivot, rotator.anchoredPosition, Vector2.zero);
-            labelLayer.SetSiblingIndex(rotator.GetSiblingIndex() + 1);
+            labelLayer.SetSiblingIndex(rotator.GetSiblingIndex() + 2);
             var ps = phone.Places.places; int n = ps.Length;
-            labels = new RectTransform[n]; labelText = new TextMeshProUGUI[n]; labelPlace = ps; labelWidth = new float[n]; labelRect = new Rect[n]; labelOn = new bool[n];
+            labels = new RectTransform[n]; marks = new RectTransform[n]; labelText = new TextMeshProUGUI[n]; labelPlace = ps; labelWidth = new float[n]; labelRect = new Rect[n]; labelOn = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 if (ps[i] == null) continue;
-                var bg = GameUi.Image("Label_" + ps[i].id, labelLayer, skin.round12, PhoneStyle.MapLabel);
-                var t = GameUi.Text("Name", bg.transform, skin.fontMedium, 15f, Color.white, TextAlignmentOptions.Center, !string.IsNullOrEmpty(ps[i].name_en) ? ps[i].name_en : ps[i].gloss);
+                var bg = GameUi.Image("Label_" + ps[i].id, labelLayer, skin.round12, night ? PhoneStyle.MapLabelNight : PhoneStyle.MapLabel);
+                marks[i] = PhoneUiBuilder.Mark("Mark_" + ps[i].id, markLayer, skin, ps[i].symbol, MarkSize, true);
+                var t = GameUi.Text("Name", bg.transform, skin.fontMedium, 16f, night ? PhoneStyle.MapLabelInkNight : PhoneStyle.MapLabelInk, TextAlignmentOptions.Center, !string.IsNullOrEmpty(ps[i].name_en) ? ps[i].name_en : ps[i].gloss);
                 t.enableWordWrapping = false;
                 GameUi.Stretch(t.rectTransform);
                 labelText[i] = t;
@@ -678,7 +703,7 @@ namespace Game
             bool strip = busStrip != null && busStrip.gameObject.activeSelf, cab = taxiButton != null && taxiButton.gameObject.activeSelf;
             bool list = picker != null && picker.gameObject.activeSelf;
             float left = v.width * -0.5f - o.x + 4f, right = v.width * 0.5f - o.x - 4f;
-            float low = v.height * -0.5f - o.y + (list ? picker.offsetMax.y + 4f : 64f), high = v.height * 0.5f - o.y - (strip && cab ? 208f : strip || cab ? 162f : 116f);
+            float low = v.height * -0.5f - o.y + (list ? picker.offsetMax.y + 4f : 66f), high = v.height * 0.5f - o.y - PhoneStyle.StatusH - (strip && cab ? StripTop + 90f : strip || cab ? StripTop + 44f : StripTop);
             float sin = Mathf.Sin(angle * Mathf.Deg2Rad), cos = Mathf.Cos(angle * Mathf.Deg2Rad);
             int first = -1;
             for (int i = 0; i < labels.Length; i++) if (labelPlace[i] != null && ReferenceEquals(labelPlace[i], dest)) first = i;
@@ -687,8 +712,12 @@ namespace Game
                 int i = k < 0 ? first : k;
                 if ((k >= 0 && k == first) || labels[i] == null) continue;
                 var d = (mt.ToLocal(labelPlace[i].Pos) - centre) * zoom;
-                // under the picture's own marker and small label (about 30 pixels)
-                var c = new Vector2(d.x * cos - d.y * sin, d.x * sin + d.y * cos - 30f * zoom - LabelHeight * 0.5f);
+                var at = new Vector2(d.x * cos - d.y * sin, d.x * sin + d.y * cos);
+                // the mark goes with the picture; the destination has its pin instead. The label stands under it
+                bool mark = i != first && Mathf.Abs(at.x) < v.width && Mathf.Abs(at.y) < v.height;
+                if (marks[i].gameObject.activeSelf != mark) marks[i].gameObject.SetActive(mark);
+                if (mark) marks[i].anchoredPosition = at;
+                var c = new Vector2(at.x, at.y - (i == first ? 6f : LabelDrop) - LabelHeight * 0.5f);
                 float gap = labelOn[i] ? 0f : LabelGap;
                 var q = new Rect(c.x - labelWidth[i] * 0.5f - gap, c.y - LabelHeight * 0.5f - gap, labelWidth[i] + 2f * gap, LabelHeight + 2f * gap);
                 bool on = q.xMin >= left && q.xMax <= right && q.yMin >= low && q.yMax <= high;
@@ -711,18 +740,20 @@ namespace Game
                 var b = GameUi.Button("Place_" + p.id, pickerContent, null, Color.white);
                 var rt = (RectTransform)b.transform;
                 rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
-                rt.offsetMin = new Vector2(8f, -y - 40f); rt.offsetMax = new Vector2(-8f, -y);
-                var pin = GameUi.Image("Pin", rt, skin.pin, p.routable ? PhoneStyle.MapAccent : PhoneStyle.MapSoft);
-                GameUi.Place(pin.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(20f, 20f));
-                var t = GameUi.Text("Name", rt, skin.fontMedium, 16f, PhoneStyle.MapCardText, TextAlignmentOptions.MidlineLeft, p.Label);
-                GameUi.Stretch(t.rectTransform, 38f, 0f, 8f, 0f);
+                rt.offsetMin = new Vector2(8f, -y - 42f); rt.offsetMax = new Vector2(-8f, -y);
+                var pin = PhoneUiBuilder.Mark("Pin", rt, skin, p.symbol, 30f, false);
+                GameUi.Place(pin, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(30f, 30f));
+                var t = GameUi.Text("Name", rt, skin.fontMedium, 16f, p.routable ? PhoneStyle.MapCardText : PhoneStyle.MapSoft, TextAlignmentOptions.MidlineLeft, p.Label);
+                GameUi.Stretch(t.rectTransform, 52f, 0f, 8f, 0f);
+                var line = GameUi.Image("Line", rt, null, new Color(0f, 0f, 0f, 0.07f));
+                line.rectTransform.anchorMin = Vector2.zero; line.rectTransform.anchorMax = new Vector2(1f, 0f); line.rectTransform.offsetMin = new Vector2(52f, -1.5f); line.rectTransform.offsetMax = new Vector2(-8f, -0.5f);
                 var id = p.id;
                 b.onClick.AddListener(() => { if (useMode) { SetDestination(id); picker.gameObject.SetActive(false); } });
                 pickerRows.Add(b);
-                y += 42f;
+                y += 44f;
             }
-            // the picker grows with its rows (the bus stops of transit B1 made 9): 50 title + rows + 50 for the Clear button
-            picker.offsetMax = new Vector2(picker.offsetMax.x, picker.offsetMin.y + Mathf.Max(380f, 100f + y));
+            // the picker grows with its rows (the bus stops of transit B1 made 9): 46 title + rows + 56 for the Clear button
+            picker.offsetMax = new Vector2(picker.offsetMax.x, picker.offsetMin.y + Mathf.Max(380f, 102f + y));
         }
     }
 }

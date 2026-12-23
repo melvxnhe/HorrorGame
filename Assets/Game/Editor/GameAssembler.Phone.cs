@@ -46,6 +46,7 @@ namespace Game.EditorTools
             // ---- UI (share.json first: the のりば label, letter and accent come from ShareContent.Current)
             var shareJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ShareJsonPath);
             ShareContent.Load(shareJson != null ? shareJson.text : null);
+            pc.night = c.night;
             PhoneUiBuilder.Build(pc);
             c.Check("phone: canvas and four apps built (Noriba at index 3, key 4)", pc.canvas != null && pc.apps != null && pc.apps.Length == 4 && pc.apps[3] is ShareApp,
                 pc.apps != null ? pc.apps.Length : 0);
