@@ -391,63 +391,6 @@
    1
   ]
  },
- "IW_Nature_ShrineDark": {
-  "albedo": null,
-  "color": [
-   0.06,
-   0.05,
-   0.04
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Nature_ShrineRoof": {
-  "albedo": null,
-  "color": [
-   0.22,
-   0.25,
-   0.24
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.3,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.25,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Nature_ShrineWood": {
-  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
-  "color": [
-   0.3,
-   0.22,
-   0.16
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.1,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Nature_Soil": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Soil/Nature_Soil_Color.png",
   "color": [
@@ -519,25 +462,6 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.1,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Nature_ToriiRed": {
-  "albedo": null,
-  "color": [
-   0.58,
-   0.2,
-   0.13
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.2,
   "tiling": [
    1,
    1

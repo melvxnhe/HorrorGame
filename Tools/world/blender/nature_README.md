@@ -34,7 +34,8 @@ nature_build.py after they change.
 
 | Chunk | Triangles | Content |
 |---|---|---|
-| Nature_Mound | 4 195 | earth mound on `layout.mound.outline` (CDT, 1 m grid, `top_height` 5.0), retaining wall on `retaining_wall.polyline` (3.8 m + 0.12 m coping, 0.35 m thick, foot at -0.3 m), bronze plaque at `retaining_wall.plaque` (0.45 x 0.34 m at 1.38 m), 25 stone steps (0.20 m rise) from `shrine.stairs_from` to the shrine platform, ground variety (U1: gravel forecourt r 3 m with edging stones, bare earth by the steps and memorial, moss on north slopes, leaf litter), torii, shrine (stone plinth, wooden body, gabled roof with long front slope, offertory box), two stone lanterns, two stepping stones, memorial stone at `memorial.pos` |
+| Nature_Mound | 5 319 | earth mound on `layout.mound.outline` (CDT, 1 m grid, `top_height` 5.0), retaining wall on `retaining_wall.polyline` (3.8 m + 0.12 m coping, 0.35 m thick, foot at -0.3 m), bronze plaque at `retaining_wall.plaque` (0.45 x 0.34 m at 1.38 m), ground variety (gravel forecourt r 3 m with edging stones, bare earth by the steps and memorial, moss on north slopes, leaf litter) |
+| Nature_Shrine | 8 459 | graphics round 2 (FR-340, `nature_shrine.py`): 25 worn steps (0.20 m rise) from `shrine.stairs_from` to the platform, cheek and dry stone walls, hand rail, torii with rope, hall, offertory box, two stone lanterns, memorial, koshin stone, two jizo, field stones; `Nature_Shrine_detail` = rope, paper, lattice, lanterns (probe light, no collider, not in the bake) |
 | Nature_MoundTrees | 158 998 | the 70 `on_mound` vegetation items (35 broadleaf, 21 bamboo, 14 shrub) at the mound surface height, plus understorey (1.7 m jittered grid) and a band of shrubs along the wall edge |
 | Nature_Ground | 7 636 | soft ground 2 cm above street level on lots `garden` (Grass004), `empty_lot` (DirtGrass), `vegetable_plot` (Soil with 0.9 m furrows, 0.2 m ridges, leafy crop rows on 3 of 4 ridges); `lot_hiraya_reserved` (W§9 player-house candidate) is flat DirtGrass, no furrows |
 | Nature_Weeds | 80 568 | August weed clumps (WeedAtlas species, crossed + splayed cards, rosette / moss ground cards): both sides of the railway board fences, railway lot edges and ballast shoulders, empty-lot margins and floors; U1: layout wall feet, front-yard block walls, lane edges, back of the pavement, kerb foot (tufts + moss strips), pole bases (1 group per 1-3 m); U1 round 2: every weed stands on the real ground of the street / building / nature chunks (ray cast at build time), none inside walls, poles or buildings, none in parked-car footprints + 0.2 m (+ 0.5 x clump height) or solid props (layout `props` positions read at build time, box from `Prop_Colliders.json` via `Prop_Instances.json`); kerb tufts on the L-gutter apron at the kerb face, kerb-less edges beyond the covered U-gutter; U1 round 3: ground tests in world space (building meshes too), flat ground cards 14 mm above the highest surface under each corner (lids, grates, decals, apron slopes) |
@@ -97,7 +98,7 @@ U1 opaque additions: `IW_Nature_Gravel`, `IW_Nature_MossGround`.
 Opaque: `IW_Tree_FoliageCore` (dark dense-leaf texture on the inner crown cores), `IW_Tree_Bark`, `IW_Tree_BambooCulm`,
 `IW_Tree_PotTerracotta`, `IW_Tree_PotPlastic`, `IW_Tree_String`, `IW_Tree_Stick`, `IW_Nature_LeafLitter`, `IW_Nature_Soil`,
 `IW_Nature_DirtGrass`, `IW_Nature_Grass`, `IW_Nature_RetainingWall`, `IW_Nature_Plaque` (metallic 0.6), `IW_Nature_Stone`,
-`IW_Nature_ShrineWood`, `IW_Nature_ShrineRoof`, `IW_Nature_ToriiRed`, `IW_Nature_ShrineDark`.
+`IW_Nature_Shrine` (one atlas for everything of the shrine), `IW_Lamp_LanternShrine` (paper lantern and lattice paper, dark by day); cutout with wind: `IW_Nature_ShrineCloth`.
 Atlas layout (2 x 2 quadrants, 2048 px since U1): LeafAtlas = broadleaf | juniper / pine | ginkgo; PlantAtlas = grass | weeds / bamboo | willow.
 WeedAtlas (2048 x 1024, 4 x 2): crabgrass | foxtail | fleabane | mugwort / dokudami | rosette (top) | moss (top) | dry grass (`nature_lib.WEED`).
 Each atlas cell's mean albedo is calibrated to the pre-U1 value (`nature_textures.calibrate`, brightness safety).
@@ -117,7 +118,7 @@ Suggest Nature_MoundTrees and Nature_Weeds as non-lightmapped (light probes) and
 - Trees (U1): trunk, scaffold limbs with second-order forks, one bowed branch per leaf clump; crowns = spaced clumps of spray
   cards with small dark cores (sky gaps, branch silhouettes). Baked mound trees use 80 % of the clumps with 15 cards (kit 22)
   and start their crowns lower (16 % of height).
-- Shrine, torii, lanterns, memorial and plaque are simple boxes / slabs / tubes. No readable inscription on the memorial.
+- The hall of the shrine cannot be looked into (a weak light behind the lattice). No readable inscription on the memorial.
 - Layout `weeds` / `grass_patch` items stay kit instances; Nature_Weeds only adds tufts the layout does not list.
 - The railway weeds are limited to the core (x -75..85, z 30..175).
 
@@ -129,7 +130,7 @@ Suggest Nature_MoundTrees and Nature_Weeds as non-lightmapped (light probes) and
    the memorial (to (4.35, 70.84), 2.4 m away). Ids unchanged; positions in `nature_baked_ids.json`.
 3. Steps: the layout's `stairs_from` is 8.5 m from the shrine, so 25 steps rise 5.0 m over 4.9 m (about 45°, steep shrine stairs
    "otokozaka"); torii at the stair top, shrine 2.9 m behind it. [I]
-4. Torii faded vermilion with a black kasagi, shrine wood dark brown, roof dark grey-green sheet metal: [I] (the brief gives no
+4. Torii faded vermilion with a black kasagi, shrine wood grey-brown, roof of green-brown copper: [I] (the brief gives no
    colours).
 5. Plaque text: 愛宕神社 (allowed real name, W§5a) plus illegible raised bars instead of an inscription.
 6. Kit names: "Tree_Broadleaf (2 variants)" is `Tree_Broadleaf_0` / `_1`; "Tree_Potted" is `Tree_Potted_0`..`_3` (variant % n).

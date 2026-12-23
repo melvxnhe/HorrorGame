@@ -535,6 +535,17 @@ def sky_window(mb, f0, M):
     wlib.log("sky window:", n, "leaf faces out")
 
 
+def thin_inside(mb, share=0.07):
+    """The shrine costs triangles, the wood pays for them: every second leaf face of the deepest `share` (vertex colour R after soften(): sees least sky,
+    stands behind a metre or more of other leaves on every side) goes out. No outline changes."""
+    leaf = [i for i in range(len(mb.faces)) if mb.mats[i] != NT.BARK and mb.cols[i]]
+    deep = sorted(leaf, key=lambda i: (sum(c[0] for c in mb.cols[i]), i))[:int(len(leaf) * share)]
+    out = set(deep[::2])
+    for a in ("faces", "uvs", "mats", "lnor", "cols"):
+        setattr(mb, a, [v for i, v in enumerate(getattr(mb, a)) if i not in out])
+    wlib.log("thin inside:", len(out), "leaf faces out")
+
+
 def build_mound_trees(lay, M):
     wlib.reset_scene()
     mb = NL.MB()
@@ -579,6 +590,7 @@ def build_mound_trees(lay, M):
     sky_window(mb, 0, M)
     # depth of the whole wood in one go: a leaf in the middle sees less sky than one at the rim (vertex colour R, bent normals)
     NT.soften(mb, 0, voxel=0.4, reach=3.6, keep=0.22, ground=None)
+    thin_inside(mb)
     floor = NL.MB()
     build_floor(floor, M, trunks)
     mb.extend(floor)

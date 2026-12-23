@@ -3412,7 +3412,7 @@
    "tris": 5319
   },
   "Nature_MoundTrees": {
-   "tris": 154477,
+   "tris": 152453,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -3468,29 +3468,29 @@
    }
   },
   "Nature_WeedsVerge": {
-   "tris": 31968,
-   "low_belt": 20468,
-   "railway": 17348,
-   "kudzu": 2376,
-   "lots": 2052,
-   "lot_clumps": 290,
+   "tris": 31670,
+   "low_belt": 20116,
+   "railway": 17420,
+   "kudzu": 2402,
+   "lots": 2144,
+   "lot_clumps": 334,
    "borders": {
-    "tufts": 1172,
-    "tuft_tris": 4284,
-    "climber_tris": 1436,
-    "feet": 808,
-    "feet_tris": 3144,
-    "shrubs": 111,
-    "shrub_tris": 1328
+    "tufts": 1128,
+    "tuft_tris": 4128,
+    "climber_tris": 1422,
+    "feet": 740,
+    "feet_tris": 2904,
+    "shrubs": 109,
+    "shrub_tris": 1250
    },
-   "drawn_in": 256,
+   "drawn_in": 196,
    "site": {
-    "skip_car": 25,
-    "skip_inside": 107,
+    "skip_car": 17,
+    "skip_inside": 103,
     "skip_solid": 6,
-    "snapped": 5666
+    "snapped": 5633
    }
   }
  },
- "chunk_tris_total": 336407
+ "chunk_tris_total": 334085
 }
