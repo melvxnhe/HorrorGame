@@ -218,7 +218,7 @@ namespace Iwatsuki.EditorTools
             sunColor = new Color(1.00f, 0.95f, 0.86f), sunIntensity = 0.85f,
             sunAzimuth = 245f, sunElevation = 42f, sunBounce = 1f,
             skyMaterial = SkyDayMat,
-            ambient = new Color(0.36f, 0.39f, 0.43f),
+            ambient = new Color(0.41f, 0.45f, 0.50f),                                           // FR-593: x1.15 with the brighter sky (0.36, 0.39, 0.43 before)
             reflectionIntensity = 0.5f, indirectIntensity = 1.0f,
             preset = "WalkingLit",
         };

@@ -584,6 +584,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 | ... mode, strength, elevation, width | Baked, 0.48, 13 degrees high, 32 wide | Baked, 0.20, 25 high, 7 wide | Mixed for its bounced light only (`sunBounce` 1, scene mode Baked Indirect, FR-593), 0.85, 42 high; light and shadows at run time |
 | `SkyGlow` (second Baked directional light, FR-290) | (0.40, 0.30, 0.42) x 0.3 from 300 / 38, 80 wide: the afterglow | (0.36, 0.33, 0.36) x 0.12 from 200 / 24, 75 wide: the town's light over the roofs | none |
 | Indirect light x | 0.55 | 0.1 | 1.0 |
+| Flat ambient | the report's (0.158, 0.162, 0.165) | the same | (0.41, 0.45, 0.50) (FR-593) |
 | Global reflection intensity | 0 | 0 | 0.5 |
 | Sky mirrored in glass, paint, metal (`ReflDusk` / `ReflNight` / `ReflDay`), full from a baked luma of | 2.4, 0.06 | 2.0, 0.03 | 0.5, 0.25 |
 
