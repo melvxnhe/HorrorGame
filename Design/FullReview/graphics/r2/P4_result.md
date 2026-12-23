@@ -66,7 +66,10 @@ Generated files that are changed in this tree and **not committed on purpose** (
 | Unity: compile, materials, patch of kits and three chunks, evening / night / day | 12 assemblies ok; 0 FAIL, 0 WARN, no missing material |
 | `check_secrets.py` | OK before every commit |
 
-Quick bake (light on the new poles): see "Bake" below, not finished yet.
+**Bake.** The new pole and railing meshes were only seen without baked light: in the evening pictures `ba_st_start`, `ba_st_mound_wall`, `ba_li_gap` and `ba_pole_xfmr` the shafts are black where round 1
+shows a lit one. That is the missing bake, not the look. Two quick bakes were started; the first was ended by the restart of the machine, the second got no free Unity slot. What is known without it: the
+import packs the lightmap UVs of all 36 pole meshes without a warning (`FTF-BUILD lightmap UVs Streets_Poles`: 813 charts, 1118 of 3256 m2; round 1: 651 charts, 893 of 2848 m2, so +14 % of page).
+**Look at these four views first after the full bake**, and at the title.
 
 Not run here: full bakes, walk means, `IwWorldValidate`, the built player.
 
@@ -79,7 +82,7 @@ Not run here: full bakes, walk means, `IwWorldValidate`, the built player.
 
 - Bus stops, benches, boards, signals, crossing gear, the post box and the planters keep their shape; they only got the new shader (what is in `looks/props.json`). The curved mirror and the recycling cage are untouched.
 - The clutter is hardly seen in dark lanes in the evening (cat bottles and the umbrella stand by a lit shop are seen). It pays off by day and near lamps.
-- `IW_Small_Pet` (cat bottles, vinyl umbrellas) looked like china in the dusk; darker, with light at the edges only, since the last commit.
+- `IW_Small_Pet` (cat bottles, vinyl umbrellas) looked like china in the dusk; darker, with light at the edges only, since commit 69b0a932; not seen in a picture yet.
 - Sleeve adverts hang at 4.6 m and are read only when lit from below; they work as an outline, not as a sign.
 - The bent bay of the railing is seen by day only.
 
