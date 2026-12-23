@@ -391,12 +391,15 @@ def lights():
     # its light through the pass window onto the siphon bar: a lamp close behind the opening, so the cone misses the kitchen wall
     add("night_pass", 1.35, YS + 0.75, 1.5, [0.62, 0.58, 1.0], 6.0, 1.0, scenes=["night"], kind="Spot", spot=aim(1.35, YS + 0.75, 1.5, 1.55, 9.0, 1.0, 38.0), radius=0.05, night=dark())
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
-    night_mixed = {"bounceIntensity": 0.0}
-    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
+    # the closed café by night, a wall switch turned on: no bounce is baked there, and the night's gain is 2.0, not 1.3 (§10.5). At the evening's
+    # intensity what a lamp hits directly stood half as high again as in the evening: 1.25 x 2.0 (FR-497, R4 light unsure 1). LATE = 1.3 / 2.0
+    def night_mixed(i):
+        return {"bounceIntensity": 0.0, "intensity": round(i * LATE, 3)}
+    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed(0.8))
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
     # FR-352/353: 0.8 -> 1.25 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed(1.25))
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed(1.1))
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.

@@ -5374,7 +5374,8 @@
    "switch": 1,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.52
    },
    "night_open": {
     "intensity": 0.52,
@@ -5411,7 +5412,8 @@
    "switch": 2,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.812
    },
    "night_open": {
     "intensity": 0.537,
@@ -5448,7 +5450,8 @@
    "switch": 3,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.715
    },
    "night_open": {
     "intensity": 0.429,
