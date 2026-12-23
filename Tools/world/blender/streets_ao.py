@@ -18,6 +18,7 @@ _REG = {}
 
 REACH, RAYS = 0.35, 24
 AT = 0.5               # a corner is measured this share of the way to the middle of its face
+LARGE = 0.02           # m2: from here on at four more places of its quarter (one place alone can lie under a louvre or a handle, and that would darken the whole side)
 
 
 def _dirs(n):
@@ -48,6 +49,12 @@ def _open(solid, grid, o, q):
         d = q @ Vector(d); a, b = (t.ray_cast(o, d, REACH) if t else (None,) for t in (solid, grid))
         s += (1.0 if a[0] is None else math.sqrt(a[3] / REACH)) * (1.0 if b[0] is None else 0.5 + 0.5 * math.sqrt(b[3] / REACH))
     return s / RAYS
+
+
+def _spots(v, a, b, c, large):
+    """Places that stand for the corner v of a face with the neighbours a and b and the middle c."""
+    m = v.lerp(c, AT)
+    return [m] + ([v.lerp(c, 0.25), v.lerp(c, 0.75), m.lerp(a, 0.25), m.lerp(b, 0.25)] if large else [])
 
 
 def bake(ob):
@@ -84,11 +91,13 @@ def bake(ob):
             continue
         edge = 1.0 if width[p.index] < 0.014 and big.get(p.index, 0) > 0.04 else 0.0
         nn, c, q = p.normal, p.center, p.normal.to_track_quat("Z", "Y")
-        for li in p.loop_indices:
-            v = vs[me.loops[li].vertex_index]
+        ring = list(p.vertices)
+        for j, li in enumerate(p.loop_indices):
+            v = vs[ring[j]]
             k = at[li] = key(v) + (round(nn.x * 20), round(nn.y * 20), round(nn.z * 20))
             e = seen.setdefault(k, [0.0, 0.0]); a = max(p.area, 1e-9)
-            e[0] += a * _open(solid, grid, v.lerp(c, AT) + nn * 0.002, q); e[1] += a
+            spots = _spots(v, vs[ring[j - 1]], vs[ring[(j + 1) % len(ring)]], c, p.area > LARGE)
+            e[0] += a * sum(_open(solid, grid, o + nn * 0.002, q) for o in spots) / len(spots); e[1] += a
             col[li, 1] = 1.0 - edge
     for li, k in at.items():
         col[li, 0] = 0.22 + 0.78 * seen[k][0] / seen[k][1]

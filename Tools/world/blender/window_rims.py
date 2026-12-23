@@ -10,7 +10,7 @@ of its own burnt out, one without got nothing.)
   uv 2    the wall's own uv (metres)
   colour  rgb = mean light of the opening (its cell in the emission atlas; none where a blind hangs before it) x the wall's colour, alpha = when it burns:
           1 evening, 0.5 evening and night, 0 night
-  size    reach and strength x k = min(1, sqrt(open area / 1.6 m2)): a bathroom window lights a hand's breadth of wall, a living room window a metre
+  size    reach and strength x k = min(1, sqrt(lit area / 1.6 m2)): a bathroom window or the pane of a house door lights a hand's breadth of wall, a living room window a metre
 One material per wall picture (IW_Window_LitRim_<picture>), one object per chunk, "<chunk>_glow_decal": no collider, no shadow, no lightmap.
 """
 import math
@@ -36,22 +36,19 @@ def set_routes(*routes):
 
 
 def cell_light(path, q, tint):
-    """Mean of one cell of the emission atlas x the material's emission, 0..1 (the brightest cells of the atlas come out at about 1)."""
+    """(light, share): mean light of the lit part of one cell of the emission atlas x the material's emission, 0..1 (the brightest cells come out at about 1), and
+    how much of the cell is lit: all of a window, only the pane of a door."""
     from PIL import Image
     if path not in _CELLS:
         im = Image.open(path).convert("RGB").resize((256, 256))
         _CELLS[path] = im.load()
     px = _CELLS[path]
     x0, x1, y0, y1 = int(q[0] * 256) + 6, int(q[2] * 256) - 6, int((1 - q[3]) * 256) + 6, int((1 - q[1]) * 256) - 6
-    s = [0, 0, 0]
-    for y in range(y0, y1, 3):
-        for x in range(x0, x1, 3):
-            for k in range(3):
-                s[k] += px[x, y][k]
-    n = len(range(y0, y1, 3)) * len(range(x0, x1, 3)) * 255.0
-    c = [s[k] / n * tint[k] for k in range(3)]
+    seen = [px[x, y] for y in range(y0, y1, 3) for x in range(x0, x1, 3)]
+    lit = [p for p in seen if max(p) > 13] or [(0, 0, 0)]
+    c = [sum(p[k] for p in lit) / len(lit) / 255.0 * tint[k] for k in range(3)]
     y = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]
-    return [min(1.0, y + 0.65 * (v - y)) for v in c]          # a wall mixes the light of lamp, cloth and room: less colour than the curtain itself
+    return [min(1.0, y + 0.65 * (v - y)) for v in c], len(lit) / len(seen)          # a wall mixes the light of lamp, cloth and room: less colour than the curtain itself
 
 
 class Rims:
@@ -60,15 +57,15 @@ class Rims:
     def __init__(self):
         self.want, self.V, self.F, self.UV, self.W, self.C, self.N, self.M, self.mat = [], [], [], [], [], [], [], [], []      # W = the wall's own uv, M = middle of the opening
 
-    def note(self, mb, F, rect, mat, light):
-        """rect = the part of the opening that light comes out of."""
+    def note(self, mb, F, rect, mat, light, lit=1.0):
+        """rect = the part of the opening that is not behind a blind, light and lit = cell_light() of what is in it."""
         for when, share in WHEN.get(mat, ()):
-            self.want.append((mb, F, rect, when, [share * v for v in light]))
+            self.want.append((mb, F, rect, when, [share * v for v in light], lit))
 
     def flush(self, walls, wall_look):
         """Called when the walls of `walls` are written: they know their openings now. wall_look(material) -> (name of its picture, colour)."""
-        for mb, F, (a0, a1, z0, z1), when, light in self.want:
-            n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) / FULL))
+        for mb, F, (a0, a1, z0, z1), when, light, lit in self.want:
+            n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) * lit / FULL))
             for w in walls:
                 if w.mb is not mb or w.d[0] * F.r[0] + w.d[1] * F.r[1] < 0.999:
                     continue

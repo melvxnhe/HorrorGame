@@ -925,7 +925,7 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
 def rim(mb, F, rect, g, q, picture="WinLit"):
     """Light of a lit opening on the wall round it (window_rims.py); rect = the part that is not behind a blind, q = its cell in the emission atlas."""
     if CTX.rims is not None and g in window_rims.WHEN:
-        CTX.rims.note(mb, F, rect, g, window_rims.cell_light(os.path.join(REPO, T(picture, "Emission")), q, MATERIALS[g]["emission"]))
+        CTX.rims.note(mb, F, rect, g, *window_rims.cell_light(os.path.join(REPO, T(picture, "Emission")), q, MATERIALS[g]["emission"]))
 
 
 def grille_bars(mb, F, a0, a1, z0, z1, d, mat="IW_Bldg_AluFrame"):
