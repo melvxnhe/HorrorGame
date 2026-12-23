@@ -74,7 +74,7 @@ def grade(a, tod, gain=1.0):
 
 
 # How much of the true light the strips show: (evening, night). The evening's sky light is right as it is; at night a camera sees less than the painted sky gives
-EXPOSURE = {"far": (0.75, 1.0), "mid": (1.25, 1.0), "near_l": (1.25, 1.0), "near_r": (1.25, 1.0)}
+EXPOSURE = {"far": (0.85, 1.0), "mid": (1.6, 1.0), "near_l": (1.6, 1.0), "near_r": (1.6, 1.0)}         # evening, night
 
 
 def tile_name(layer, k, tod, phase=0):
@@ -96,22 +96,24 @@ def jobs():
         yield "far", 0, 0, tod, "scenery_far_%s.png" % tod
 
 
-def render(job, samples, scale, tmp):
+def render(job, samples, scale, tmp, share=1.0, n=1):
+    """n pictures side by side, from the one of `job` on: one scene, one render. Returns a list."""
     import bpy
     import scenery_world as W
     lay, k, phase, tod, _ = job
     sp = LAYERS[lay]; w, h = int(sp["w"] * scale), int(sp["h"] * scale); m = 0 if lay == "far" else int(MARGIN * scale)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    W.setup(samples, w + 2 * m, h)
+    W.setup(samples, int((n * w + 2 * m) * share), int(h * share))
     models = W.Models(tod == NIGHT)
     loop, sx = sp["tile"] * sp.get("tiles", 1) * sp.get("sx", 1.0), sp.get("sx", 1.0)
-    st = W.Stage(models, loop, k * sp["tile"] * sx, (k + 1) * sp["tile"] * sx, 12 if sx == 1 else 60, tod)
+    st = W.Stage(models, loop, k * sp["tile"] * sx, (k + n) * sp["tile"] * sx, 12 if sx == 1 else 60, tod)
     W.line_mid(st) if lay == "mid" else W.line_far(st) if lay == "far" else W.line_near(st, lay[-1], phase)
     st.S.build()
-    W.set_world(tod, sp["look"]); W.set_camera(sp, k, m * sp["tile"] / w)
+    W.set_world(tod, sp["look"]); W.set_camera(sp, k, m * sp["tile"] / w, n)
     a = W.shoot(os.path.join(tmp, "scn_%d.exr" % os.getpid()))
     if models.mats.missing: print("  WARN materials not in the registry:", sorted(models.mats.missing))
-    return a[:, m:w + m]
+    if share != 1.0: a = np.clip(np.dstack([np.asarray(Image.fromarray(a[..., c]).resize((n * w + 2 * m, h), Image.BICUBIC)) for c in range(4)]), 0, None)      # with its margins, so the joints stay right
+    return [a[:, m + i * w:m + (i + 1) * w] for i in range(n)]
 
 
 # ----------------------------------------------------------------------------------------------------- ground
@@ -150,7 +152,7 @@ def build_ground(tod, seed=6406):
     return Image.fromarray((np.clip(srgb(lin) / EMISSION[tod], 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
 
 
-FLAT = {EVENING: (0.030, 0.020, 0.018), NIGHT: (0.0016, 0.0017, 0.0022)}         # linear light on level ground under the open sky (irradiance / pi)
+FLAT = {EVENING: (0.042, 0.028, 0.025), NIGHT: (0.0016, 0.0017, 0.0022)}         # linear light on level ground under the open sky (irradiance / pi)
 
 
 # ----------------------------------------------------------------------------------------------------- scenery.json
@@ -188,6 +190,8 @@ def main():
     ap.add_argument("--only", help="layers (far, mid, near_l, near_r) or file names, comma-separated")
     ap.add_argument("--tod", choices=(EVENING, NIGHT))
     ap.add_argument("--samples", type=int, default=6, help="per pixel; denoised, so 5 or 6 are enough"); ap.add_argument("--scale", type=float, default=1.0, help="0.25 = a quick look")
+    ap.add_argument("--render", type=float, default=1.0, help="0.7 = render at 70 %% of the size and enlarge: half the time")
+    ap.add_argument("--group", type=int, default=4, help="pictures of a loop rendered in one go: reading the models takes longer than the light")
     ap.add_argument("--json", action="store_true"); ap.add_argument("--keep", action="store_true", help="also keep the linear renders (.npy, 16 bit) beside the pictures")
     ap.add_argument("--missing", action="store_true", help="only pictures that are not there yet")
     a = ap.parse_args()
@@ -195,13 +199,16 @@ def main():
     write_json(a.out)
     if a.json: return
     only = a.only.split(",") if a.only else None
-    for job in jobs():
-        lay, k, phase, tod, fn = job; path = os.path.join(a.out, fn)
-        if (only and lay not in only and fn not in only) or (a.tod and tod != a.tod) or (a.missing and os.path.exists(path)): continue
-        px = render(job, a.samples, a.scale, "/tmp")
-        if a.keep: np.save(path[:-4] + ".npy", px.astype(np.float16))
-        im = grade(px, tod, EXPOSURE[lay][tod == NIGHT]); im.save(path, optimize=True)
-        print("wrote", fn, im.size, flush=True)
+    todo = [j for j in jobs() if not ((only and j[0] not in only and j[4] not in only) or (a.tod and j[3] != a.tod) or (a.missing and os.path.exists(os.path.join(a.out, j[4]))))]
+    todo.sort(key=lambda j: (j[3] == NIGHT, j[2]))              # the second picture of the crossing after the long rows
+    while todo:
+        run = [todo.pop(0)]
+        while todo and len(run) < a.group and todo[0][0] == run[0][0] and todo[0][1] == run[-1][1] + 1 and todo[0][2:4] == run[0][2:4]: run.append(todo.pop(0))
+        for (lay, k, phase, tod, fn), px in zip(run, render(run[0], a.samples, a.scale, "/tmp", a.render, len(run))):
+            path = os.path.join(a.out, fn)
+            if a.keep: np.save(path[:-4] + ".npy", px.astype(np.float16))
+            im = grade(px, tod, EXPOSURE[lay][tod == NIGHT]); im.save(path, optimize=True)
+            print("wrote", fn, im.size, flush=True)
 
 
 if __name__ == "__main__":

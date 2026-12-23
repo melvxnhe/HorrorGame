@@ -407,15 +407,15 @@ def set_world(tod, look):
     nt.links.new(env.outputs[0], bg.inputs["Color"]); nt.links.new(bg.outputs[0], out.inputs["Surface"])
 
 
-def set_camera(spec, tile, extra=0.0):
-    """The slit in front of tile `tile`; extra = metres of strip drawn beyond both ends."""
+def set_camera(spec, tile, extra=0.0, n=1):
+    """The slit in front of n tiles from `tile` on; extra = metres of strip drawn beyond both ends."""
     import cycles.osl as cosl
     sc = bpy.context.scene
     cam = bpy.data.cameras.new("slit"); o = bpy.data.objects.new("slit", cam); sc.collection.objects.link(o); sc.camera = o
     o.rotation_euler = (math.pi / 2, 0, 0)
     cam.clip_start, cam.clip_end = 0.1, 5000.0
     t = bpy.data.texts.new("slit.osl")
-    t.write(SLIT % dict(x0=tile * spec["tile"] - extra, w=spec["tile"] + 2 * extra, sx=spec.get("sx", 1.0), eye=EYE, top=spec["y0"] + spec["height"], h=spec["height"], dist=spec["dist"]))
+    t.write(SLIT % dict(x0=tile * spec["tile"] - extra, w=n * spec["tile"] + 2 * extra, sx=spec.get("sx", 1.0), eye=EYE, top=spec["y0"] + spec["height"], h=spec["height"], dist=spec["dist"]))
     cam.type = "CUSTOM"; cam.custom_mode = "INTERNAL"; cam.custom_shader = t
     ok, _, code, digest = cosl.update_internal_script(lambda a, b: print("OSL", a, b), t)
     assert ok, "slit camera does not compile"
