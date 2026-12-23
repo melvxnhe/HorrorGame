@@ -24,23 +24,28 @@ def join(*parts):
     return {k: np.concatenate([p[k] for p in parts]) for k in KEYS + ("K",)}
 
 
-def turned(s, pivot, a, b):
-    """The soup turned about `pivot` so that direction a becomes direction b."""
+def swing(a, b):
+    """The shortest turn that brings direction a to direction b (Quaternion.FromToRotation), as a matrix."""
     a, b = np.array(a, float) / np.linalg.norm(a), np.array(b, float) / np.linalg.norm(b)
     k, c = np.cross(a, b), float(a @ b)
     x = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    r = np.eye(3) + x + x @ x / (1 + c)
+    return np.eye(3) + x + x @ x / (1 + c)
+
+
+def turned(s, pivot, a, b):
+    """The soup turned about `pivot` so that direction a becomes direction b."""
+    r = swing(a, b)
     return dict(s, P=(s["P"] - pivot) @ r.T + pivot, N=s["N"] @ r.T)
 
 
 def cut(s, at, n):
     """Keeps what lies on the side the normal n points away from; triangles across the plane are split. -> soup, edges of the cut (dict like a soup with two
-    corners, in the direction of a lid that closes it, and "G": change of the uv per metre along n on the skin next to it)."""
+    corners, in the direction of a lid that closes it, and "G": change of the uv per metre along n on the skin next to it, "I": the triangle it comes from)."""
     n = np.array(n, float) / np.linalg.norm(n)
     d = (s["P"] - np.array(at, float)) @ n
     inside = d <= 0
     c = inside.sum(1)
-    out, edges = [pick(s, c == 3)], {k: [] for k in KEYS + ("K", "G")}
+    out, edges = [pick(s, c == 3)], {k: [] for k in KEYS + ("K", "G", "I")}
     new = {k: [] for k in KEYS + ("K",)}
     for i in np.where((c == 1) | (c == 2))[0]:
         poly, cross = [], {}
@@ -65,6 +70,7 @@ def cut(s, at, n):
         for k in KEYS:
             edges[k].append([cross["in"][k], cross["out"][k]])
         edges["K"].append(s["K"][i])
+        edges["I"].append(i)
         edges["G"].append((np.stack([u[1] - u[0], u[2] - u[0]], 1) @ w) / max(l, 1e-6) ** 2 * l if l > 0.05 else np.zeros(2))
     if new["K"]:
         out.append({k: np.array(v, dtype=int if k == "K" else float).reshape((-1,) + s[k].shape[1:]) for k, v in new.items()})
@@ -103,9 +109,40 @@ def loops(e):
             pb = np.where(ids[k, 0] == b)[0][0]
             for f in KEYS:
                 q[f] = np.concatenate([q[f], np.stack([q[f][pa, 1], q[f][pa, 1] if f == "U" else q[f][pb, 0]])[None]])
-            q["K"], q["G"] = np.append(q["K"], q["K"][pa]), np.concatenate([q["G"], q["G"][pa][None]])
+            q["K"], q["I"], q["G"] = np.append(q["K"], q["K"][pa]), np.append(q["I"], q["I"][pa]), np.concatenate([q["G"], q["G"][pa][None]])
         res.append(q)
     return res
+
+
+def middle(q):
+    """The middle of a loop, every edge by its length."""
+    l = np.linalg.norm(q["P"][:, 1] - q["P"][:, 0], axis=1)
+    return (q["P"].mean(1) * l[:, None]).sum(0) / max(l.sum(), 1e-9)
+
+
+def halves(s, at, n):
+    """Two parts of one tube: what lies before the plane at `at` (the side n points away from) and what lies behind it, each with its loop of the cut. Skin that
+    crosses the plane beside the tube (fingers that bend back over the wrist) is not cut and goes with the part behind."""
+    n = np.array(n, float) / np.linalg.norm(n)
+    near = min(loops(cut(s, at, n)[1]), key=lambda x: np.linalg.norm(middle(x) - at))
+    i = _ids(near["P"])
+    if set(i[:, 0]) != set(i[:, 1]):
+        raise SystemExit("body_cut: the cut at %s does not meet a closed tube" % np.round(at, 3))
+    c = ((s["P"] - np.array(at, float)) @ n <= 0).sum(1)
+    beside = (c > 0) & (c < 3)
+    beside[near["I"]] = False
+    (a, qa), (b, qb) = (cut(pick(s, ~beside), at, n * sg) for sg in (1, -1))
+    ids = _ids(a["P"])
+    par = np.arange(ids.max() + 1)                                             # connected pieces before the plane: the tube and what belongs to the fingers
+    while True:
+        new = par.copy()
+        np.minimum.at(new, ids.ravel(), np.repeat(par[ids].min(1), 3))
+        if (new == par).all():
+            break
+        par = new
+    piece = par[ids[:, 0]]
+    tube = piece == piece[np.argmin(np.linalg.norm(a["P"][:, 0] - qa["P"][0, 0], axis=1))]
+    return (pick(a, tube), loops(qa)[0]), (join(b, pick(a, ~tube), pick(s, beside)), loops(qb)[0])
 
 
 def dome(q, n, height, straight=0.0, rings=4, centre=None, end_open=None, narrow=1.0, room=0.05):
@@ -114,7 +151,7 @@ def dome(q, n, height, straight=0.0, rings=4, centre=None, end_open=None, narrow
     (default: the middle of the loop)."""
     n = np.array(n, float) / np.linalg.norm(n)
     l = np.linalg.norm(q["P"][:, 1] - q["P"][:, 0], axis=1)
-    mid = (q["P"].mean(1) * l[:, None]).sum(0) / max(l.sum(), 1e-9)
+    mid = middle(q)
     end = mid if centre is None else np.array(centre, float)
     end = end + n * ((mid - end) @ n)
     m = len(q["K"])

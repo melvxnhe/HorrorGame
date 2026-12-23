@@ -2,7 +2,8 @@
 // DECISIONS BK-8, BK-4). Everything here is the world bike itself, not a separate first-person copy: from the eye (1.52 m, 0.15 m
 // behind the bike origin) the nearest first-person vertex is 0.44 m away with the bar turned 35 deg (Tools/world/bike/bike_build.py
 // checks it on every build), so the camera's near plane (0.1 m) never cuts the bar, the arms or the basket.
-//   steer     the bar, fork, front wheel, basket, lamp and the forearms turn about the head-tube axis by the rider's steer angle
+//   steer     the bar, fork, front wheel, basket, lamp and the hands turn about the head-tube axis by the rider's steer angle
+//   arms      forearms and upper arms follow the hands from shoulders that stay with the bike (RideArms, FR-520)
 //   levers    both brake levers pull toward the grips with the brake input (smoothed, 0.08 s)
 //   bell      the thumb lever flicks on BikeRider.BellRung
 //   stand     the centre stand folds up while ridden, down when parked (0.25 s)
@@ -20,6 +21,7 @@ namespace Game
         public PlayerBike bike;
         public Transform steer;
         [Tooltip("Head-tube axis in the steer pivot's local space (vehicle space).")] public Vector3 steerAxis = Vector3.up;
+        public RideArms arms = new RideArms();
         public Transform leverL, leverR, bellLever, stand;
         public float leverPullDeg = 14f, bellFlickDeg = 28f, standUpDeg = 100f;
         public Renderer lens;
@@ -48,6 +50,7 @@ namespace Game
             float sAng = ridden ? r.Steer : lastSteer;
             lastSteer = sAng;
             if (steer != null) steer.localRotation = Quaternion.AngleAxis(sAng, steerAxis);
+            if (ridden) arms.Set(steer);                                             // not drawn on a parked bike
 
             float brake = ridden ? Mathf.Clamp01(r.BrakeInput) : 0f;
             pull = Mathf.MoveTowards(pull, brake, dt / 0.08f);

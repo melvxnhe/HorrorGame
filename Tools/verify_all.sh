@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
 # tests, the game's own foley clips, the level table and mix check of the whole game, the bake links of the generated scenes, the prop list
-# of the streets generator, the guard over Unity logs, the rebuild order.
+# of the streets generator, the people in the built vehicles, the guard over Unity logs, the rebuild order.
 # Usage: Tools/verify_all.sh            (about 3 minutes; exit 0 only if every step passes)
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
@@ -45,6 +45,13 @@ station_pictures() { # the view from the train has no joints and stays dark enou
   "$BPY" Tools/world/station/scenery_view.py --check && "$BPY" Tools/world/station/station_art.py --check
 }
 step station_pictures station_pictures
+figures() { # arms, legs and passengers as the player sees them in the built vehicles (R4V-1 to R4V-4, R5V-1); exit code 2 = a model is only an LFS pointer
+  if [ ! -x "$BPY" ]; then echo "figures: NOT CHECKED (no bpy)"; return 0; fi
+  "$BPY" Tools/world/people/check_figures.py | grep '^\[figures\]'; local rc=${PIPESTATUS[0]}
+  if [ $rc -eq 2 ]; then echo "figures: NOT CHECKED in full (git lfs pull first)"; return 0; fi
+  return $rc
+}
+step figures figures
 step log_guard bash Tools/unity/tests/log_guard_test.sh
 step rebuild_order bash Tools/rebuild_all.sh --check                       # every generator has its place in the one rebuild order (FR-423)
 step rebuild_resume bash Tools/rebuild_all.sh --selftest

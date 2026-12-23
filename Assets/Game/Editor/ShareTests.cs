@@ -62,6 +62,7 @@ namespace Game.EditorTools
                 TestReview(b, sys);
                 TestSignsAndParked(sys);
                 TestSeams(b, sys);                                               // FR S
+                TestArms(b, sys);                                                // R5V-1
             }
             finally
             {
@@ -621,6 +622,35 @@ namespace Game.EditorTools
             b.rig.game.SetPhone(PhoneState.Down);
             Check("rent: refused to get on (phone up) = no rental, the reason on the scooter's prompt", !m.HasRental && !r.Active && s3.Locked, s3.Prompt);
             r.useScripted = false;
+        }
+
+        // ---- R5V-1
+        /// <summary>The rider's arms on the scooter, the bar turned by its own Follow; the same measures as on the bike.</summary>
+        static void TestArms(RideTests.Bench b, ShareSystem sys)
+        {
+            var r = b.rider; ShareScooter s = null;
+            foreach (var x in sys.scooters) if (!x.Hidden && !x.Ridden && !x.RentedByPlayer) { s = x; break; }
+            if (s == null || s.parked == null) { Check("arms: the scooter's own model is there (R5V-1)", false, GameAssembler.ShareModelPath); return; }
+            if (r.Active) r.ForceDismount(null, true);
+            Vector3 at = s.transform.position; float yaw = s.Yaw;
+            var steer = typeof(BikeRider).GetField("steer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Func<int> drawn = () => { int n = 0; foreach (var x in s.riderParts) if (x.enabled) n++; return n; };
+            try
+            {
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();
+                int parked = drawn(); r.Mount(s, true); int ridden = drawn();
+                Action<float> turn = deg => { steer.SetValue(r, deg); s.Follow(new Vector3(-35f, 0.02f, 36f), 90f, 14f, 0f, false, 1f); };      // 1 s: the bar follows with 120 deg/s
+                string seen, bad = RideTests.ArmsWrong(s.arms, s.steer, -s.Profile.seatBack, turn, out seen);
+                Check("arms: scooter, bar from lock to lock: hands on the grips, shoulders still, elbows bend (R5V-1)", bad == "", bad + seen);
+                turn(-35f); r.ForceDismount(null, true); int off = drawn();
+                bool fresh = s.arms.sides.Length == 2; foreach (var a in s.arms.sides) fresh &= (a.upper.localPosition - a.shoulder).magnitude < 1e-4f;
+                Check("arms: drawn only while riding, at the straight bar again once parked (R5V-1)", parked == 0 && ridden == 6 && off == 0 && fresh, parked + " / " + ridden + " / " + off + ", " + fresh);
+            }
+            finally
+            {
+                if (r.Active) r.ForceDismount(null, true);
+                s.Park(at, yaw); Physics.SyncTransforms();
+            }
         }
 
         // ---- FR S

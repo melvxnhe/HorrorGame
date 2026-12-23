@@ -67,22 +67,35 @@ def add_soup(name, s, char, origin):
     return ob
 
 
-def arm(name, pose, side, origin, end=0.60):
-    """One arm (side +1 = left) of a first-person pose with hand, sleeve and shoulder, closed at the shoulder: the sleeve is cut square to the upper arm
-    (`end` = share of the way from elbow to shoulder joint) and rounded off with its own cloth."""
+def arm(pose, side, origin, end=0.60):
+    """One arm (side +1 = left) of a first-person pose as three objects: Hand<S>_LOD0 (origin at the wrist) that stays on the grip, Forearm<S>_LOD0 (origin
+    where the builder wants it) and Upperarm<S>_LOD0 with the sleeve (origin at the shoulder), which the run-time sets with the two bones of arm_pose().
+    Wrist and elbow are cut where the tube of the skin is round, a ball of the same skin on one side and a flat lid on the other, so they are closed at every
+    bend (FR-520). The sleeve ends square to the upper arm (`end` = share of the way from elbow to shoulder joint), rounded off with its own cloth.
+    -> objects, {"shoulder", "elbow", "wrist"} (Blender world, bar straight)"""
     z, j = load(pose), joints(pose)
-    k = "l" if side > 0 else "r"
+    k, sd = ("l", "L") if side > 0 else ("r", "R")
     hip = FP_SEAT[pose]
     s = BC.soup(z, hip)
     s = BC.pick(s, s["P"][:, :, 0].mean(1) * side > 0)
-    a, b = j["lowerarm_" + k] + hip, j["upperarm_" + k] + hip
+    w, a, b = (j[n + k] + hip for n in ("hand_", "lowerarm_", "upperarm_"))
     cloth = s["K"] == 3
+    skin, sleeve = BC.pick(s, ~cloth), BC.pick(s, cloth)
+    n = (a - w) / np.linalg.norm(a - w)
+    (tube, qw), (hand, qh) = BC.halves(skin, w + n * 0.012, -n)
+    u = (b - a) / np.linalg.norm(b - a)
+    m = (n + u) / np.linalg.norm(n + u)                                          # half way between the two bones: nothing is lost or doubled in the pose itself
+    (fore, qe), (upper, qu) = BC.halves(tube, a, m)
+    wrist, elbow = BC.middle(qh), BC.middle(qe)
+    hand = BC.join(hand, BC.dome(qh, n, 0.024, rings=2))
+    fore = BC.join(fore, BC.dome(qw, -n, 0.006, rings=1), BC.dome(qe, m, 0.040, rings=3))
     at = a + (b - a) * end
-    skin = BC.closed_cut(BC.pick(s, ~cloth), at, b - a, 0.02, whole=True, rings=3)
-    sleeve = BC.closed_cut(BC.pick(s, cloth), at, b - a, 0.060, straight=0.05, whole=True, end_open=0.95, room=0.03,
+    upper = BC.join(BC.closed_cut(upper, at, u, 0.02, whole=True, rings=1), BC.dome(qu, -m, 0.008, rings=1))
+    sleeve = BC.closed_cut(sleeve, at, u, 0.060, straight=0.05, whole=True, end_open=0.95, room=0.03, rings=3,
                            centre=b + np.array((-side * 0.03, 0.0, 0.0)))                     # the shoulder leans towards the neck
-    s = BC.join(skin, sleeve)
-    return add_soup(name, s, str(z["char"]), origin)
+    c = str(z["char"])
+    return ([add_soup("Hand%s_LOD0" % sd, hand, c, wrist), add_soup("Forearm%s_LOD0" % sd, fore, c, origin), add_soup("Upperarm%s_LOD0" % sd, BC.join(upper, sleeve), c, b)],
+            {"shoulder": b, "elbow": elbow, "wrist": wrist})
 
 
 def spin(p, pivot, axis, deg):
@@ -90,6 +103,41 @@ def spin(p, pivot, axis, deg):
     k, a = np.array(axis, float) / np.linalg.norm(axis), math.radians(deg)
     d = np.asarray(p, float) - np.array(pivot, float)
     return d * math.cos(a) + np.cross(k, d) * math.sin(a) + (d @ k)[..., None] * k * (1 - math.cos(a)) + np.array(pivot, float)
+
+
+def reach(shoulder, elbow, wrist, now):
+    """Where the run-time puts shoulder and elbow when the wrist is at `now` (RideArms.Reach, the same maths). The first three are the
+    pose with the bar straight. The shoulder stays where it is as long as the arm is long enough; towards the end of the arm it comes forward by what is
+    missing (along the arm of the pose), as a rider leans, softly, so that the elbow never snaps straight. The elbow bends to the side it has in the pose."""
+    s, e, w, g = (np.array(q, float) for q in (shoulder, elbow, wrist, now))
+    l1, l2, rest = np.linalg.norm(e - s), np.linalg.norm(w - e), np.linalg.norm(w - s)
+    d, out, fwd = g - s, e - s, (w - s) / rest
+    ln, soft = np.linalg.norm(d), (l1 + l2) * 0.998 - rest
+    if ln > rest:
+        ln = rest + soft * (1 - math.exp(-(ln - rest) / soft))
+        a = float(d @ fwd)
+        s = s + fwd * (a - math.sqrt(max(a * a - float(d @ d) + ln * ln, 0.0)))
+        d = g - s
+    d = d / np.linalg.norm(d)
+    out = out - d * (out @ d)
+    c = np.clip((l1 * l1 + ln * ln - l2 * l2) / (2 * l1 * ln), -1, 1)
+    return s, s + (d * c + out / np.linalg.norm(out) * math.sqrt(1 - c * c)) * l1
+
+
+def arm_moves(joints, pivot, axis, deg):
+    """The arms with the bar turned by deg: {object name: function from points of the pose to points now}. joints = {"L"/"R": arm()'s joints}."""
+    def part(o, a, o1, b):
+        m = BC.swing(a, b)
+        return lambda p: (np.asarray(p, float) - o) @ m.T + o1
+    r = {}
+    for sd, j in joints.items():
+        s, e, w = (np.array(j[k], float) for k in ("shoulder", "elbow", "wrist"))
+        w1 = spin(w, pivot, axis, deg)
+        s1, e1 = reach(s, e, w, w1)
+        r["Hand%s_LOD0" % sd] = lambda p: spin(p, pivot, axis, deg)
+        r["Forearm%s_LOD0" % sd] = part(e, w - e, e1, w1 - e1)
+        r["Upperarm%s_LOD0" % sd] = part(s, e - s, s1, e1 - s1)
+    return r
 
 
 def belt(m, ob, hip, mat, inboard=1, width=0.046):

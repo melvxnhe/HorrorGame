@@ -19,7 +19,8 @@ namespace Game
         public string vehicleId = "";
         public ShareSystem system;
         [Tooltip("Solid colliders while parked (interaction ray, blocking); off while ridden.")] public Collider[] solid = new Collider[0];
-        [Tooltip("Forearms and legs of the rider (first-person parts), shown only while the player rides.")] public Renderer[] riderParts = new Renderer[0];
+        [Tooltip("Hands and arms of the rider (first-person parts), shown only while the player rides.")] public Renderer[] riderParts = new Renderer[0];
+        [Tooltip("The same arms as joints: they follow the bar.")] public RideArms arms = new RideArms();
         public Transform wheelF, wheelR, steer;
         public float wheelRadius = 0.18f;
         public Vector3 steerAxis = Vector3.up;
@@ -175,6 +176,7 @@ namespace Game
         {
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             if (steer != null) steer.localRotation = steerRest;
+            arms.Set(steer);
             steerShown = 0f;
         }
 
@@ -193,6 +195,7 @@ namespace Game
             {
                 steerShown = Mathf.MoveTowards(steerShown, rider.Steer, 120f * dt);          // degrees, already limited to the speed (04-10)
                 steer.localRotation = steerRest * Quaternion.AngleAxis(steerShown, steerAxis);
+                arms.Set(steer);
             }
             if (system != null && Ridden && RentedByPlayer) system.Model.Drive(Mathf.Abs(ds));
         }

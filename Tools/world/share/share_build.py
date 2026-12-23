@@ -16,7 +16,8 @@ Writes Assets/Game/Art/Share/:
                        LockLed_LOD0    lock LED on the top of the tail, at the rear
                        Plate_LOD0      white 10 x 10 cm number plate (answer 11; blank, the number is a TextMesh in Unity);
                                        origin on the centre of its outer (rear) face
-                       ForearmL_LOD0 / ForearmR_LOD0   first-person forearms + hands on the grips (origin at the elbow)
+                       HandL/R_LOD0, ForearmL/R_LOD0, UpperarmL/R_LOD0   the player's arms in three parts (first person only), like the bike's: the hand
+                                       turns with the bar, RideArms.cs sets the other two between wrist and shoulder ("arms" in the JSON, FR-520)
                        Frame_LOD0, Deck_LOD0, Body_LOD0, Seat_LOD0, Stand_LOD0   static parts (the side stand modelled DOWN,
                                        origin on its pivot; "stand.upDeg" about vehicle x folds it back)
   ShareScooter.json  dimensions, pivots, axes and the material table in VEHICLE space (Unity axes of the scooter root: x right,
@@ -329,27 +330,29 @@ def battery_bars(disp, sn):
 
 def forearms():
     """The player's own arms on the bar (Tools/world/people, pose "fp_share": hands round the grips, thumb by the throttle, short sleeves)."""
-    obs, elbows = [], {}
+    obs, origins, joints = [], {}, {}
     for sg, side in ((1, "L"), (-1, "R")):
-        e = Vector((sg * 0.27, 0.03, 1.09))
-        obs.append(PE.arm("Forearm%s_LOD0" % side, "fp_share", sg, e))
-        elbows[side] = e
-    return obs, elbows
+        origins[side] = Vector((sg * 0.27, 0.03, 1.09))
+        o, joints[side] = PE.arm("fp_share", sg, origins[side])
+        obs += o
+    return obs, origins, joints
 
 
-FIRST_PERSON = ("Steer", "Forearm", "LampLens", "SpeedLamp", "Bar")
+ARMS = ("Hand", "Forearm", "Upperarm")
+FIRST_PERSON = ("Steer", "LampLens", "SpeedLamp", "Bar") + ARMS
 
 
-def near_check(objs, axis):
+def near_check(objs, axis, arms):
     """Smallest distance from the eye to any first-person vertex, bar straight and turned +-35 deg."""
     worst, who = 99.0, ""
     bpy.context.view_layer.update()
     for ang in (0.0, STEER_MAX, -STEER_MAX):
         R = Matrix.Rotation(math.radians(ang), 4, axis)
+        moves = PE.arm_moves(arms, HEAD_BOT, axis, ang)
         for ob in objs:
             for v in ob.data.vertices:
                 w = ob.matrix_world @ v.co
-                w = HEAD_BOT + (R @ (w - HEAD_BOT).to_4d()).to_3d()
+                w = Vector(moves[ob.name](w)) if ob.name in moves else HEAD_BOT + (R @ (w - HEAD_BOT).to_4d()).to_3d()
                 d = (w - EYE).length
                 if d < worst:
                     worst, who = d, "%s at %+.0f deg" % (ob.name, ang)
@@ -358,7 +361,7 @@ def near_check(objs, axis):
 
 # ------------------------------------------------------------------------------------------------ verification
 REQUIRED = ["WheelF_LOD0", "WheelR_LOD0", "Steer_LOD0", "LampLens_LOD0", "SpeedLamp_LOD0", "Bar0_LOD0", "Bar1_LOD0", "Bar2_LOD0",
-            "Bar3_LOD0", "LockLed_LOD0", "Plate_LOD0", "ForearmL_LOD0", "ForearmR_LOD0"]
+            "Bar3_LOD0", "LockLed_LOD0", "Plate_LOD0", "HandL_LOD0", "HandR_LOD0", "ForearmL_LOD0", "ForearmR_LOD0", "UpperarmL_LOD0", "UpperarmR_LOD0"]
 
 
 def reimport(path):
@@ -476,7 +479,7 @@ def previews(folder):
     me.materials.append(gm)
     sc.collection.objects.link(g)
     for o in obs.values():
-        if o.name.startswith("Forearm"):
+        if o.name.startswith(ARMS):
             o.hide_render = True
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     sc.collection.objects.link(cam)
@@ -484,7 +487,7 @@ def previews(folder):
 
     def shot(name, loc, target, lens=50.0, show_arms=False):
         for o in obs.values():
-            if o.name.startswith("Forearm"):
+            if o.name.startswith(ARMS):
                 o.hide_render = not show_arms
         cam.location = Vector(loc)
         d = Vector(target) - Vector(loc)
@@ -523,17 +526,17 @@ def main():
     bars, bar_cs = battery_bars(disp, sn)
     obs += [lens, sp] + bars
     obs += wheels()
-    fa, elbows = forearms()
+    fa, elbows, arms = forearms()
     obs += fa
     axis = steer_axis()
-    worst, who = near_check([o for o in obs if o.name.startswith(FIRST_PERSON)], axis)
+    worst, who = near_check([o for o in obs if o.name.startswith(FIRST_PERSON)], axis, arms)
     tris = S.export(obs, FBX)
     wlib.log("share", "ShareScooter", tris, "tris;", "nearest first-person vertex", round(worst, 3), "m (", who, ")")
     if worst < NEAR_MIN:
         raise SystemExit("near-plane check FAILED: %.3f m < %.2f m (%s)" % (worst, NEAR_MIN, who))
     ax = Vector(V.vs(axis))
     bpy.context.view_layer.update()
-    xs = [(ob.matrix_world @ v.co) for ob in obs if not ob.name.startswith("Forearm") for v in ob.data.vertices]
+    xs = [(ob.matrix_world @ v.co) for ob in obs if not ob.name.startswith(ARMS) for v in ob.data.vertices]
     length = max(p.y for p in xs) - min(p.y for p in xs)
     width = max(p.x for p in xs) - min(p.x for p in xs)
     height = max(p.z for p in xs)
@@ -542,6 +545,8 @@ def main():
         "LampLens_LOD0": V.vs(lens_c), "SpeedLamp_LOD0": V.vs(sp_c), "LockLed_LOD0": V.vs(led_c), "Plate_LOD0": V.vs(plate_face),
         "ForearmL_LOD0": V.vs(elbows["L"]), "ForearmR_LOD0": V.vs(elbows["R"]), "Stand_LOD0": V.vs(stand_piv),
     }
+    for sd, a in arms.items():
+        pivots["Hand%s_LOD0" % sd], pivots["Upperarm%s_LOD0" % sd] = V.vs(a["wrist"]), V.vs(a["shoulder"])
     for i, c in enumerate(bar_cs):
         pivots["Bar%d_LOD0" % i] = V.vs(c)
     for n in ("Frame_LOD0", "Deck_LOD0", "Body_LOD0", "Seat_LOD0"):
@@ -564,9 +569,10 @@ def main():
         "stand": {"name": "Stand_LOD0", "pos": pivots["Stand_LOD0"], "upDeg": STAND_UP_DEG, "axis": [1, 0, 0],
                   "note": "modelled down; rotate about vehicle x by upDeg to fold it back"},
         "forearms": {"L": pivots["ForearmL_LOD0"], "R": pivots["ForearmR_LOD0"]},
+        "arms": {s: {k: V.vs(p) for k, p in a.items()} for s, a in arms.items()},
         "eye": V.vs(EYE), "nearestFirstPerson": round(worst, 3),
         "parts": ["WheelF_LOD0", "WheelR_LOD0", "Steer_LOD0", "LampLens_LOD0", "SpeedLamp_LOD0", "Bar0_LOD0", "Bar1_LOD0", "Bar2_LOD0",
-                  "Bar3_LOD0", "LockLed_LOD0", "Plate_LOD0", "ForearmL_LOD0", "ForearmR_LOD0", "Frame_LOD0", "Deck_LOD0", "Body_LOD0",
+                  "Bar3_LOD0", "LockLed_LOD0", "Plate_LOD0", "HandL_LOD0", "HandR_LOD0", "ForearmL_LOD0", "ForearmR_LOD0", "UpperarmL_LOD0", "UpperarmR_LOD0", "Frame_LOD0", "Deck_LOD0", "Body_LOD0",
                   "Seat_LOD0", "Stand_LOD0"],
         "materials": {n: {"color": list(c), "smoothness": sm, "metallic": me} for n, (c, sm, me) in MATS.items()},
         "tris": tris,

@@ -14,8 +14,9 @@ Writes Assets/Game/Art/Bike/:
                      Crank_LOD0      crank, pedals, chain ring (origin on the bottom bracket)
                      Stand_LOD0      the centre stand (両立スタンド), modelled DOWN; origin on its pivot at the rear axle,
                                      "standUpDeg" folds it up
-                     ForearmL_LOD0 / ForearmR_LOD0   the player's arms from the hands on the grips to the shoulder (first person only; closed at the
-                                     shoulder, nowhere nearer than 0.44 m to the eye; near plane of the camera 0.1 m)
+                     HandL/R_LOD0, ForearmL/R_LOD0, UpperarmL/R_LOD0   the player's arms in three parts (first person only; nowhere nearer than 0.44 m to
+                                     the eye; near plane of the camera 0.1 m): the hand turns with the bar, forearm and upper arm are set by
+                                     RideArms.cs between the wrist and the shoulder ("arms" in the JSON), every joint a closed ball (FR-520)
                      Rider_ThighL/R_LOD0, Rider_ShinL/R_LOD0   the player's legs (origins at hip and knee, hanging down; the
                                      IwVehicleRig leg IK puts the feet on the pedals), same convention as Veh_Bicycle
   PlayerBike.json  dimensions, pivots, axes and the material table, all in VEHICLE space (Unity axes of the bike root:
@@ -234,12 +235,12 @@ def stand():
 
 def forearms():
     """The player's own arms on the bar (Tools/world/people, pose "fp_bike": hands round the grips, short sleeves in mid-August)."""
-    obs, elbows = [], {}
+    obs, origins, joints = [], {}, {}
     for sg, side in ((1, "L"), (-1, "R")):
-        e = Vector((sg * 0.25, 0.02, 1.14))
-        obs.append(PE.arm("Forearm%s_LOD0" % side, "fp_bike", sg, e))
-        elbows[side] = e
-    return obs, elbows
+        origins[side] = Vector((sg * 0.25, 0.02, 1.14))
+        o, joints[side] = PE.arm("fp_bike", sg, origins[side])
+        obs += o
+    return obs, origins, joints
 
 
 def legs():
@@ -247,16 +248,19 @@ def legs():
     return V.rider_legs(SEAT_TOP + Vector((0, 0.06, 0)))
 
 
-def near_check(objs, axis):
+def near_check(objs, axis, arms):
     """Smallest distance from the eye to any first-person vertex, bar straight and turned +-35 deg."""
     worst, who = 99.0, ""
     V.bpy.context.view_layer.update()          # matrix_world is stale right after set_origin
     for ang in (0.0, 35.0, -35.0):
         R = Matrix.Rotation(math.radians(ang), 4, axis)
+        moves = PE.arm_moves(arms, HEAD_BOT, axis, ang)
         for ob in objs:
-            turns = ob.name.startswith(("Steer", "Lever", "Bell", "Forearm", "LampLens"))
+            turns = ob.name.startswith(("Steer", "Lever", "Bell", "LampLens"))
             for v in ob.data.vertices:
                 w = ob.matrix_world @ v.co
+                if ob.name in moves:
+                    w = Vector(moves[ob.name](w))
                 if turns:
                     w = HEAD_BOT + (R @ (w - HEAD_BOT).to_4d()).to_3d()
                 d = (w - EYE).length
@@ -280,13 +284,13 @@ def main():
     obs.append(crank())
     sd, stand_piv = stand()
     obs.append(sd)
-    fa, elbows = forearms()
+    fa, elbows, arms = forearms()
     obs += fa
     lg, joints, thigh, shin = legs()
     obs += lg
     axis = steer_axis()
-    fp = [o for o in obs if o.name.startswith(("Steer", "Lever", "Bell", "Forearm", "LampLens", "Rider_"))]
-    worst, who = near_check(fp, axis)
+    fp = [o for o in obs if o.name.startswith(("Steer", "Lever", "Bell", "Hand", "Forearm", "Upperarm", "LampLens", "Rider_"))]
+    worst, who = near_check(fp, axis, arms)
     tris = S.export(obs, os.path.join(OUT, "PlayerBike.fbx"))
     wlib.log("bike", "PlayerBike", tris, "tris;", "nearest first-person vertex", round(worst, 3), "m (", who, ")")
     if worst < NEAR_MIN:
@@ -305,6 +309,7 @@ def main():
         "crank": {"pos": V.vs(BB), "length": CRANK},
         "stand": {"name": "Stand_LOD0", "pos": V.vs(stand_piv), "upDeg": STAND_UP_DEG},
         "forearms": {"L": V.vs(elbows["L"]), "R": V.vs(elbows["R"])},
+        "arms": {s: {k: V.vs(p) for k, p in a.items()} for s, a in arms.items()},
         "thigh": thigh, "shin": shin, "legs": joints,
         "eye": V.vs(EYE), "nearestFirstPerson": round(worst, 3),
         "materials": {n: {"color": list(c), "smoothness": sm, "metallic": me} for n, (c, sm, me, em) in MATS.items()},
