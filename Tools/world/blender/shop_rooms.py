@@ -114,8 +114,9 @@ class Room:
         self.box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], cell, glow=glow, bottom=d != 2 and lo[2] > 1.2)
 
     # ------------------------------------------------------------------------------------------- light
-    def lamp(self, pos, rgb, power):
-        self.lamps.append((pos, rgb, power))
+    def lamp(self, pos, rgb, power, reach=0.0):
+        """reach: a small lamp that lights only what stands near it (m), 0 = the whole room."""
+        self.lamps.append((pos, rgb, power, reach))
 
     def light(self):
         """Light per corner (0..1 = half of LIGHT): lamps with cos and distance, shadows by rays, darker corners."""
@@ -149,14 +150,16 @@ class Room:
                 ao = 1.0 - 0.85 * hit / len(dirs)
                 up = 0.75 + 0.25 * n[2]
                 L = [c * up * ao * (1.0 - 0.9 * min(0.0, n[1])) for c in self.amb]      # faces towards the street get what the front throws back
-                for pos, rgb, power in self.lamps:
+                for pos, rgb, power, reach in self.lamps:
                     dv = Vector(pos) - q; dist = dv.length
+                    if reach and dist >= reach:
+                        continue
                     dv /= dist
                     c = nv.dot(dv)
                     c = max(0.0, c * 0.85 + 0.15)
                     if c <= 0:
                         continue
-                    e = power * c / (dist * dist + 0.35)
+                    e = power * c / (dist * dist + 0.35) * ((1.0 - (dist / reach) ** 2) ** 2 if reach else 1.0)
                     if e < 0.004:
                         continue
                     if bvh.ray_cast(q, dv, dist - 0.06)[0] is not None:
@@ -515,6 +518,7 @@ def glass_case(R, xc, y0, z, w=0.42, d=0.33, h=0.54, robe="kimono_red", back="pa
         seated(R, xc + w * 0.23, y0 + d * 0.5, z + 0.05, 0.20, "kimono_empress", False)
     else:
         standing(R, xc, y0 + d * 0.52, z + 0.05, h * 0.78, robe)
+    R.lamp((xc, y0 - 0.05, z + h - 0.05), WARM, 0.52, 0.75)        # the small lamp of the case: without it the faces are in the shadow of the lid
 
 
 def case_wall(R, x0, x1, y0, z0, cols, rows, robes, deep=0.36):
