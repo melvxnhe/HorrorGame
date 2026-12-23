@@ -9,8 +9,12 @@ import os
 import bpy
 import numpy as np
 
+import body_cut as BC
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = os.path.join(HERE, "..", "materials", "people.json")
+# seat point (Blender axes of the vehicle) of the player's own arms, for the pose (people_prepare.py) and the builders of bike and scooter
+FP_SEAT = {"fp_bike": np.array((0.0, 0.56, 0.510)), "fp_share": np.array((0.0, 0.44, 0.455))}
 
 
 def load(pose):
@@ -28,54 +32,64 @@ def material(char):
     return bpy.data.materials.get(name) or bpy.data.materials.new(name)
 
 
-def add(name, pose, hip, yaw=0.0, keep=None, origin=None, shift=(0, 0, 0)):
+def add(name, pose, hip, yaw=0.0, keep=None, origin=None, shift=(0, 0, 0), mirror=False):
     """The figure as object `name`: seat point at `hip` (world, Blender), turned by yaw degrees. keep = mask over its triangles, origin = object origin
-    (default hip), shift = offset in the figure's own axes."""
+    (default hip), shift = offset in the figure's own axes, mirror = left and right changed."""
     z = load(pose)
     a = math.radians(yaw)
     r = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
-    o = np.array(hip if origin is None else origin, float)
-    v = (z["V"].astype(float) + np.array(shift, float)) @ r.T + np.array(hip, float) - o
-    t, uv, n, k = z["T"].astype(int), z["U"].astype(float), (z["N"] / 127.0) @ r.T, np.arange(len(z["T"]))
-    if keep is not None:
-        k = np.where(keep)[0]
-    t, uv, n = t[k], uv[k], n[k]
-    used, inv = np.unique(t, return_inverse=True)
+    s = BC.soup(z, shift, keep)
+    if mirror:
+        s = {k: v[:, [0, 2, 1]] * (np.array((-1, 1, 1)) if k in ("P", "N") else 1) if k != "K" else v for k, v in s.items()}
+    s["P"], s["N"] = s["P"] @ r.T + np.array(hip, float), s["N"] @ r.T
+    return add_soup(name, s, str(z["char"]), hip if origin is None else origin)
+
+
+def add_soup(name, s, char, origin):
+    """A part of a figure (body_cut.py, world coordinates) as object `name` with the figure's material."""
+    o = np.array(origin, float)
+    ids, first, inv = np.unique(np.round(s["P"].reshape(-1, 3) * 5e4).astype(np.int64), axis=0, return_index=True, return_inverse=True)
     t = inv.reshape(-1, 3)
-    c = z["C"][used] / 255.0
+    ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
+    t, uv, n, c = t[ok], s["U"][ok], s["N"][ok], s["C"][ok]
     me = bpy.data.meshes.new(name)
-    me.from_pydata([tuple(p) for p in v[used]], [], [tuple(map(int, q)) for q in t])
-    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.ravel())
+    me.from_pydata([tuple(p) for p in s["P"].reshape(-1, 3)[first] - o], [], [tuple(map(int, q)) for q in t])
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
     me.polygons.foreach_set("use_smooth", [True] * len(t))
     me.normals_split_custom_set([tuple(q) for q in n.reshape(-1, 3)])
-    col = np.concatenate([c, np.zeros((len(c), 1)), np.ones((len(c), 1))], 1)[t.ravel()]
+    c = c.reshape(-1, 2)
+    col = np.concatenate([c, np.zeros((len(c), 1)), np.ones((len(c), 1))], 1)
     me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", col.astype(np.float32).ravel())
-    me.materials.append(material(str(z["char"])))
+    me.materials.append(material(char))
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob.location = tuple(o)
     return ob
 
 
-def centres(pose):
-    """Triangle centres in the figure's own space, to cut a figure into parts (add(keep=...))."""
-    z = load(pose)
-    return z["V"].astype(float)[z["T"].astype(int)].mean(1), z["K"]
+def arm(name, pose, side, origin, end=0.60):
+    """One arm (side +1 = left) of a first-person pose with hand, sleeve and shoulder, closed at the shoulder: the sleeve is cut square to the upper arm
+    (`end` = share of the way from elbow to shoulder joint) and rounded off with its own cloth."""
+    z, j = load(pose), joints(pose)
+    k = "l" if side > 0 else "r"
+    hip = FP_SEAT[pose]
+    s = BC.soup(z, hip)
+    s = BC.pick(s, s["P"][:, :, 0].mean(1) * side > 0)
+    a, b = j["lowerarm_" + k] + hip, j["upperarm_" + k] + hip
+    cloth = s["K"] == 3
+    at = a + (b - a) * end
+    skin = BC.closed_cut(BC.pick(s, ~cloth), at, b - a, 0.02, whole=True, rings=3)
+    sleeve = BC.closed_cut(BC.pick(s, cloth), at, b - a, 0.060, straight=0.05, whole=True, end_open=0.95, room=0.03,
+                           centre=b + np.array((-side * 0.03, 0.0, 0.0)))                     # the shoulder leans towards the neck
+    s = BC.join(skin, sleeve)
+    return add_soup(name, s, str(z["char"]), origin)
 
 
-def arm_keep(pose, hip, side, eye, pivot, axis, near=0.37, turn=35.0):
-    """Triangles of one arm (side +1 = left) of a first-person pose that never come nearer than `near` to the eye while the bar turns +-turn degrees about
-    `axis` through `pivot` (the arms turn with it): the upper arm beside the camera is cut away."""
-    z = load(pose)
-    v, t = z["V"].astype(float) + np.array(hip, float), z["T"].astype(int)
-    ok = np.ones(len(v), bool)
-    k = np.array(axis, float) / np.linalg.norm(axis)
-    p, e = np.array(pivot, float), np.array(eye, float)
-    for a in np.radians([0.0, turn, -turn]):
-        d = v - p
-        w = d * math.cos(a) + np.cross(k, d) * math.sin(a) + np.outer(d @ k, k) * (1 - math.cos(a)) + p
-        ok &= np.linalg.norm(w - e, axis=1) > near
-    return ok[t].all(1) & (v[t].mean(1)[:, 0] * side > 0)
+def spin(p, pivot, axis, deg):
+    """Points turned about an axis through pivot."""
+    k, a = np.array(axis, float) / np.linalg.norm(axis), math.radians(deg)
+    d = np.asarray(p, float) - np.array(pivot, float)
+    return d * math.cos(a) + np.cross(k, d) * math.sin(a) + (d @ k)[..., None] * k * (1 - math.cos(a)) + np.array(pivot, float)
 
 
 def belt(m, ob, hip, mat, inboard=1, width=0.046):

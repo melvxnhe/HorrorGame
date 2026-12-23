@@ -274,7 +274,7 @@ def in_ranges(s, rngs):
 
 
 def cell(reg, s, z0, z1, lod):
-    """(outer material | None, kind) for the outline segment starting at coordinate s, band z0-z1. kind: solid, glass, open, door."""
+    """(outer material | None, kind) for the outline segment with its middle at coordinate s, band z0-z1. kind: solid, glass, open, door."""
     zm = (z0 + z1) / 2
     g = GLASS if lod == 0 else GLASS_LOD
     if reg in ("front", "cFL", "cFR"):
@@ -317,7 +317,9 @@ def shell(m, lod):
         a, b = P[i], P[(i + 1) % n]
         row = []
         for j in range(len(zl) - 1):
-            row.append(cell(a["reg"], a["s"] if a["reg"] in ("front", "rear", "left", "right") else 0.0, zl[j], zl[j + 1], lod))
+            # by the middle of the segment: the outline runs backwards along the right side and the rear, so by its start every post there stood one segment
+            # too far on and was as wide as the window beside it (FR-464)
+            row.append(cell(a["reg"], (a["s"] + b["s"]) / 2 if a["reg"] == b["reg"] else a["s"], zl[j], zl[j + 1], lod))
         info.append(row)
     for i in range(n):
         a, b = P[i], P[(i + 1) % n]
@@ -837,11 +839,11 @@ def figures(objs):
     objs.append(PE.merge(drv, m.to_object("Belt_worn")))
     sd = {s[0]: s for s in SEATS}
     out = []
-    for name, sid, pose in (("Passenger_0", "bus_2", "bus_bag"), ("Passenger_1", "bus_5", "bus_phone"), ("Passenger_2", "bus_8", "bus_f")):
+    for name, sid, pose in (("Passenger_0", "bus_2", "bus_bag"), ("Passenger_1", "bus_5", "bus_phone"), ("Passenger_2", "bus_7", "bus_f")):
         _, sx, sy, zc, yaw, fz, pri, kind = sd[sid]
         R = rz(yaw)
-        hp = R @ Vector((0, 0.06, 0)) + Vector((sx, sy, zc))
-        ob = PE.add(name, pose, hp, yaw)
+        hp = R @ Vector((0.02 if pose == "bus_phone" else 0.0, 0.06, 0)) + Vector((sx, sy, zc))         # his elbow clear of the wall (FR-462)
+        ob = PE.add(name, pose, hp, yaw, mirror=pose == "bus_f")                     # she looks out of the window beside her, on the right (FR-463)
 
         def P(a, b, c):
             return R @ Vector((a, b, c)) + hp

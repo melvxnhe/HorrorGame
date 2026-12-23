@@ -225,22 +225,41 @@ def spoke_wheel(m, cen, r_tyre, w, r_rim, spokes, hub_r=0.03):
         S.MB.lathe(m, tuple(c + Vector((w * 0.35, 0, 0))), [(r_rim - 0.01, 0.0), (r_rim * 0.5, -0.02), (0.0, -0.03)], 16, METAL, axis=ax)
 
 
-def rider_legs(seat):
-    """Thighs and shins of the pose "cycle" as four objects with their origins at hip and knee, legs hanging straight. Each piece keeps a little of its
-    neighbour, so the bent knee and the hip stay closed. -> objects, joints (vehicle space), thigh length, shin length (knee to the sole)"""
-    J = PE.joints("cycle")
-    cen, _ = PE.centres("cycle")
+CROTCH = -0.03                          # pose "cycle", above the seat point: below it each leg is a tube of its own
+
+
+def rider_body(seat):
+    """The cyclist of the pose "cycle" without his legs: the trousers end square beside the saddle, closed."""
     z = PE.load("cycle")
-    trousers = z["C"][z["T"].astype(int)][:, :, 1].mean(1) < 128          # the hem of the shirt stays with the body
+    s = PE.BC.soup(z, seat)
+    cloth = s["C"][:, :, 1].mean(1) < 0.5                                   # all but the shirt, which stays whole
+    s = PE.BC.join(PE.BC.pick(s, ~cloth), PE.BC.closed_cut(PE.BC.pick(s, cloth), (0, 0, seat[2] + CROTCH), (0, 0, -1), 0.03))
+    return PE.add_soup("Rider_Body_LOD0", s, str(z["char"]), seat)
+
+
+def rider_legs(seat, hip=(0.95, 0.085, 0.0)):
+    """Thighs and shins of the pose "cycle" as four objects with their origins at hip and knee. Each hangs exactly straight down from its origin (the run-time
+    IK turns "down" onto the direction of the bone) and ends in a ball of its own cloth round the joint: closed and without a gap at every angle of the
+    pedals (FR-461). hip = width, height and inward shift (m) of the round end at the hip: slim under a shirt, full where nothing covers it. -> objects, joints (vehicle space), thigh length, shin length (knee to the sole)"""
+    J, BC, z = PE.joints("cycle"), PE.BC, PE.load("cycle")
     obs, joints = [], {}
-    seat = Vector(seat)
+    seat, down = Vector(seat), (0, 0, -1)
+    leg = BC.soup(z, seat)
+    leg = BC.pick(leg, leg["C"][:, :, 1].mean(1) < 0.5)
+    leg, edge = BC.cut(leg, seat + Vector((0, 0, CROTCH)), (0, 0, 1))
     for sg, side, k in ((1, "L", "l"), (-1, "R", "r")):
-        h, kn, an = (Vector(J[n + k]) for n in ("thigh_", "calf_", "foot_"))
-        on = ((cen[:, 0] > 0) == (sg > 0)) & (cen[:, 2] < h.z + 0.02) & (abs(cen[:, 1] - h.y) < 0.24) & trousers      # not the hands in front
-        obs.append(PE.add("Rider_Thigh%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] > kn.z - 0.05), origin=seat + h))
-        obs.append(PE.add("Rider_Shin%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] < kn.z + 0.05), origin=seat + kn))
+        h, kn, an = (seat + Vector(J[n + k]) for n in ("thigh_", "calf_", "foot_"))
         thigh, shin = (h - kn).length, (kn - an).length + 0.075
-        joints[side] = {"hip": vs(seat + h), "pedalX": round(-(sg * 0.14), 4)}
+        on = leg["P"][:, :, 0].mean(1) * sg > 0
+        top = [q for q in BC.loops(edge) if q["P"][:, :, 0].mean() * sg > 0 and len(q["K"]) > 6]
+        up = h.z - seat.z - CROTCH
+        s = BC.join(BC.pick(leg, on), *[BC.dome(q, (0, 0, 1), hip[1], straight=up, centre=h - Vector((sg * hip[2], 0, 0)), end_open=0.8, narrow=hip[0]) for q in top])
+        a = BC.turned(s, h, kn - h, down)
+        obs.append(PE.add_soup("Rider_Thigh%s_LOD0" % side, BC.closed_cut(a, h + Vector((0, 0, -thigh)), down, 0.070, centre=h + Vector((0, 0, -thigh)), end_open=0.8),
+                               str(z["char"]), h))
+        b = BC.turned(BC.pick(leg, on), kn, an - kn, down)
+        obs.append(PE.add_soup("Rider_Shin%s_LOD0" % side, BC.closed_cut(b, kn, (0, 0, 1), 0.060, centre=kn, narrow=0.96), str(z["char"]), kn))
+        joints[side] = {"hip": vs(h), "pedalX": round(-(sg * 0.14), 4)}
     return obs, joints, thigh, shin
 
 
@@ -314,13 +333,10 @@ def bicycle():
         m.rbox(p + Vector((sg * 0.05, 0, 0)), (0.09, 0.06, 0.02), 0.006, DARK)
     S.MB.lathe(m, tuple(bb + Vector((-0.075, 0, 0))), [(0.10, 0.0), (0.10, 0.006)], 16, METAL, axis=(1, 0, 0))   # chainring
     obs.append(set_origin(m.to_object("Crank_LOD0"), bb))
-    # the rider (Tools/world/people, pose "cycle"): on the saddle, hands on the grips, legs hanging straight. Thigh and shin are cut off at hip and
-    # knee and turned by the run-time IK; each piece keeps a little of its neighbour, so the bent knee and the hip stay closed.
+    # the rider (Tools/world/people, pose "cycle"): on the saddle, hands on the grips; thighs and shins are turned by the run-time IK
     seat = Vector((0, 0.28, 0.86))
-    J = PE.joints("cycle")
-    cen, _ = PE.centres("cycle")
-    obs.append(PE.add("Rider_Body_LOD0", "cycle", seat, keep=cen[:, 2] > J["thigh_l"][2] - 0.13))
-    legs, joints, thigh, shin = rider_legs(seat)
+    obs.append(rider_body(seat))
+    legs, joints, thigh, shin = rider_legs(seat, (0.74, 0.06, 0.012))
     obs += legs
     path = os.path.join(OUT, "Veh_Bicycle.fbx")
     tris = S.export(obs, path)

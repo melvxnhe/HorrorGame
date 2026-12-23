@@ -14,8 +14,8 @@ Writes Assets/Game/Art/Bike/:
                      Crank_LOD0      crank, pedals, chain ring (origin on the bottom bracket)
                      Stand_LOD0      the centre stand (両立スタンド), modelled DOWN; origin on its pivot at the rear axle,
                                      "standUpDeg" folds it up
-                     ForearmL_LOD0 / ForearmR_LOD0   the player's forearms and hands on the grips (first person only;
-                                     the elbows stay >= 0.35 m from the eye, near plane 0.3)
+                     ForearmL_LOD0 / ForearmR_LOD0   the player's arms from the hands on the grips to the shoulder (first person only; closed at the
+                                     shoulder, nowhere nearer than 0.44 m to the eye; near plane of the camera 0.1 m)
                      Rider_ThighL/R_LOD0, Rider_ShinL/R_LOD0   the player's legs (origins at hip and knee, hanging down; the
                                      IwVehicleRig leg IK puts the feet on the pedals), same convention as Veh_Bicycle
   PlayerBike.json  dimensions, pivots, axes and the material table, all in VEHICLE space (Unity axes of the bike root:
@@ -237,12 +237,9 @@ def forearms():
     obs, elbows = [], {}
     for sg, side in ((1, "L"), (-1, "R")):
         e = Vector((sg * 0.25, 0.02, 1.14))
-        obs.append(PE.add("Forearm%s_LOD0" % side, "fp_bike", ARM_SEAT, keep=PE.arm_keep("fp_bike", ARM_SEAT, sg, EYE, HEAD_BOT, steer_axis()), origin=e))
+        obs.append(PE.arm("Forearm%s_LOD0" % side, "fp_bike", sg, e))
         elbows[side] = e
     return obs, elbows
-
-
-ARM_SEAT = Vector((0, 0.28, 0.77))      # seat point of the arms' pose (people_prepare.py P_fp_bike)
 
 
 def legs():
