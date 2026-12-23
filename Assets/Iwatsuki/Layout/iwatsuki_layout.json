@@ -70365,15 +70365,20 @@
    "id": "pr_curvemirror_008",
    "kit": "Prop_CurveMirror",
    "pos": [
-    -2.3,
+    -2.16,
     0.0,
-    -22.59
+    -22.63
    ],
    "facing": 195.0,
    "variant": 1,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 2
+   "mirrors": 2,
+   "pair_nudge": [
+    0.0,
+    0.15,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_009",
@@ -72717,14 +72722,19 @@
    "id": "pr_roadworksbarrier_016",
    "kit": "Prop_RoadworksBarrier",
    "pos": [
-    215.19,
+    214.93,
     0.0,
-    -61.64
+    -61.7
    ],
    "facing": 55.0,
    "variant": 8,
    "label": "I",
-   "site": "pref2sw"
+   "site": "pref2sw",
+   "pair_nudge": [
+    -0.25,
+    0.1,
+    0
+   ]
   },
   {
    "id": "pr_roadworkssign_002",
@@ -74915,11 +74925,11 @@
    "id": "pr_bicycle_040",
    "kit": "Prop_Bicycle",
    "pos": [
-    327.68,
+    328.26,
     0.0,
-    11.69
+    11.39
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -74930,11 +74940,11 @@
    "id": "pr_bicycle_041",
    "kit": "Prop_Bicycle",
    "pos": [
-    328.18,
+    328.82,
     0.0,
-    12.04
+    11.54
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 1,
    "label": "I",
    "u2": true,
@@ -74945,11 +74955,11 @@
    "id": "pr_bicycle_042",
    "kit": "Prop_Bicycle",
    "pos": [
-    328.69,
+    329.72,
     0.0,
-    12.4
+    12.17
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -74960,11 +74970,11 @@
    "id": "pr_bicycle_043",
    "kit": "Prop_Bicycle",
    "pos": [
-    329.2,
+    330.06,
     0.0,
-    12.76
+    12.65
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -74989,11 +74999,11 @@
    "id": "pr_bicycle_044",
    "kit": "Prop_Bicycle",
    "pos": [
-    330.79,
+    331.37,
     0.0,
-    13.87
+    13.57
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -75004,11 +75014,11 @@
    "id": "pr_bicycle_045",
    "kit": "Prop_Bicycle",
    "pos": [
-    331.3,
+    331.93,
     0.0,
-    14.22
+    13.72
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -75019,11 +75029,11 @@
    "id": "pr_bicycle_046",
    "kit": "Prop_Bicycle",
    "pos": [
-    331.81,
+    332.83,
     0.0,
-    14.58
+    14.35
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -75034,11 +75044,11 @@
    "id": "pr_bicycle_047",
    "kit": "Prop_Bicycle",
    "pos": [
-    332.31,
+    333.17,
     0.0,
-    14.94
+    14.83
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -75532,11 +75542,11 @@
    "id": "pr_bicycle_048",
    "kit": "Prop_Bicycle",
    "pos": [
-    291.35,
+    291.68,
     0.0,
-    -19.24
+    -19.36
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -75547,11 +75557,11 @@
    "id": "pr_bicycle_049",
    "kit": "Prop_Bicycle",
    "pos": [
-    291.84,
+    292.58,
     0.0,
-    -18.9
+    -18.73
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -75576,11 +75586,11 @@
    "id": "pr_bicycle_050",
    "kit": "Prop_Bicycle",
    "pos": [
-    294.3,
+    294.63,
     0.0,
-    -17.18
+    -17.29
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -75591,11 +75601,11 @@
    "id": "pr_bicycle_051",
    "kit": "Prop_Bicycle",
    "pos": [
-    294.79,
+    295.53,
     0.0,
-    -16.83
+    -16.66
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -75606,11 +75616,11 @@
    "id": "pr_bicycle_052",
    "kit": "Prop_Bicycle",
    "pos": [
-    295.28,
+    296.09,
     0.0,
-    -16.49
+    -16.51
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75635,11 +75645,11 @@
    "id": "pr_bicycle_053",
    "kit": "Prop_Bicycle",
    "pos": [
-    297.25,
+    297.57,
     0.0,
-    -15.11
+    -15.23
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 5,
    "label": "I",
    "u2": true,
@@ -75650,11 +75660,11 @@
    "id": "pr_bicycle_054",
    "kit": "Prop_Bicycle",
    "pos": [
-    297.74,
+    298.13,
     0.0,
-    -14.77
+    -15.08
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -75665,11 +75675,11 @@
    "id": "pr_bicycle_055",
    "kit": "Prop_Bicycle",
    "pos": [
-    298.23,
+    298.47,
     0.0,
-    -14.42
+    -14.6
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75680,11 +75690,11 @@
    "id": "pr_bicycle_056",
    "kit": "Prop_Bicycle",
    "pos": [
-    298.72,
+    299.03,
     0.0,
-    -14.08
+    -14.45
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75695,11 +75705,11 @@
    "id": "pr_bicycle_057",
    "kit": "Prop_Bicycle",
    "pos": [
-    299.21,
+    299.37,
     0.0,
-    -13.74
+    -13.97
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 5,
    "label": "I",
    "u2": true,
@@ -77233,15 +77243,20 @@
    "id": "pr_bluesheet_002",
    "kit": "Prop_BlueSheet",
    "pos": [
-    -1.04,
+    -1.0,
     0.0,
-    24.62
+    24.77
    ],
    "facing": 284.3,
    "variant": 0,
    "label": "I",
    "u2": true,
-   "lot": "lot_u2_372"
+   "lot": "lot_u2_372",
+   "pair_nudge": [
+    0.0,
+    -0.15,
+    0
+   ]
   },
   {
    "id": "pr_tirestack_003",
@@ -78262,15 +78277,20 @@
    "id": "pr_nobori_015",
    "kit": "Prop_Nobori",
    "pos": [
-    34.96,
+    35.25,
     0.0,
-    -11.25
+    -11.31
    ],
    "facing": 11.23,
    "variant": 3,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122s_01"
+   "front_of": "b_r122s_01",
+   "pair_nudge": [
+    0.0,
+    -0.3,
+    0
+   ]
   },
   {
    "id": "pr_shoprack_009",

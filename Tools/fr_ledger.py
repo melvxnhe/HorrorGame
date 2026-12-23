@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Writes Design/FullReview/LEDGER.md: one row per finding with verdict, package and state (phase FR). State comes from packages/<ID>_state.json when it exists."""
-import glob, json, os, re
+"""Writes Design/FullReview/LEDGER.md: one row per finding with verdict, package and state (phase FR). State comes from packages/<ID>_state.json when it exists.
+  python3 Tools/fr_ledger.py            writes the file
+  python3 Tools/fr_ledger.py --check    writes nothing: exit code 1 when the file is not what would be written (a step of verify_all.sh)"""
+import argparse, glob, json, os, re, sys
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--check", action="store_true", help="compare only")
+args = ap.parse_args()
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Design", "FullReview")
 def expand(t):
     ids = set(re.findall(r"\b(\d\d-V?\d+)\b", t))
@@ -32,5 +37,12 @@ for f in sorted(f for q in ("R[0-9]_*.json", "FIX[0-9]*.json", "CNLO.json") for 
     for x in json.load(open(f, encoding="utf-8"))["findings"]:
         t = x["title"].replace("|", "/").replace("\n", " ")
         out.append(f"| {x['id']} | {x['severity']} | {t[:200]} | {later.get(x['id'], '')} |")
-open(os.path.join(R, "LEDGER.md"), "w", encoding="utf-8").write("\n".join(out) + "\n")
+path, text = os.path.join(R, "LEDGER.md"), "\n".join(out) + "\n"
+if args.check:
+    have = open(path, encoding="utf-8").read().split("\n") if os.path.exists(path) else []
+    odd = [i for i, (a, b) in enumerate(zip(have, text.split("\n"))) if a != b]
+    if have == text.split("\n"): print("ledger --check: PASS,", len(out) - 11, "rows"); sys.exit(0)
+    print("ledger --check: FAIL, LEDGER.md is older than its sources%s; run Tools/fr_ledger.py" % (" (line %d: %s)" % (odd[0] + 1, have[odd[0]][:80]) if odd else " (%d lines, not %d)" % (len(have), len(out) + 1)))
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(text)
 print("ledger rows:", len(out) - 11)

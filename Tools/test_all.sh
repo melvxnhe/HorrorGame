@@ -14,6 +14,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # name | run by default | command (U = Unity batch method)
 SUITES=(
   "offline|yes|bash Tools/verify_all.sh"
+  "lookcheck|yes|python3 Tools/test_look_check.py"
   "bakelinks|yes|python3 Tools/world/restore_cafe_ids.py --check"
   "compile|yes|bash Tools/game/compile_check.sh all"
   "validate|yes|U Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch"
@@ -30,6 +31,7 @@ SUITES=(
   "train|yes|U Iwatsuki.EditorTools.IwTrainTests.RunBatch"
   "beat|yes|U Iwatsuki.EditorTools.IwBeatTests.RunBatch"
   "transit|yes|U Iwatsuki.EditorTools.IwTransitTests.RunBatch"
+  "smalllife|yes|U Iwatsuki.EditorTools.IwSmallLifeTests.RunBatch"
   "gameplayplay|yes|U Game.EditorTools.GameplayTests.RunPlayBatch"
   "gameplayload|yes|U Game.EditorTools.GameplayTests.RunLoadBatch"
   "rideplay|yes|U Game.EditorTools.RideTests.RunPlayBatch"
@@ -39,7 +41,7 @@ SUITES=(
   "railsmoke|no|bash Tools/game/rail_smoke.sh"
   "townsmoke|no|bash Tools/game/town_smoke.sh"
 )
-RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE|FTF-SMOKE total'
+RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |not a full run|FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE|FTF-SMOKE total|controls as intended'
 
 ALL=0; ONLY=""; SKIP=""; OUT=""
 while [ $# -gt 0 ]; do case "$1" in
