@@ -565,7 +565,7 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
-                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at); ClosedMachines(scene, at, hi);
+                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
@@ -679,13 +679,74 @@ namespace Game.EditorTools
             Check(at + ": meshes and materials of its own time of day", wrong.Count == 0 && (twins > 5) == night, twins + " night twins in use, wrong: " + string.Join(", ", wrong.Take(5)));
         }
 
-        /// <summary>FR-483: the drinks machines are the street's, each with its materials and one lamp in front.</summary>
-        static void TownKits(Scene scene, string at)
+        /// <summary>FR-483: the drinks machines are the street's, each with its materials and one lamp in front; FR-527: and its hum.</summary>
+        static void TownKits(Scene scene, string at, string station)
         {
-            var root = All<Transform>(scene).FirstOrDefault(t => t.name == "TownKits"); if (root == null) { Check(at + ": town kits", false, "no TownKits"); return; }
+            var root = All<Transform>(scene).FirstOrDefault(t => t.name == StationRoom.Kits); if (root == null) { Check(at + ": town kits", false, "no TownKits"); return; }
             int bare = root.GetComponentsInChildren<MeshRenderer>(true).Count(r => r.sharedMaterials.Any(m => m == null)), machines = 0; foreach (Transform t in root) if (t.name.StartsWith("Vending_")) machines++;
             int lamps = All<Light>(scene).Count(l => l.name.StartsWith("Glow_Vending_"));
             Check(at + ": drinks machines of the street, with materials and a lamp each", machines > 3 && machines == lamps && bare == 0, machines + " machines, " + lamps + " lamps, " + root.childCount + " kits, " + bare + " without a material");
+            var snd = All<RailSounds>(scene).FirstOrDefault(); var town = snd != null ? snd.town : null; var hums = StationRoom.Machines(town, root, station); int hall = hums.Count(h => h.wallDb < 0f);
+            Check(at + ": every drinks machine hums, one of them in the hall", hums.Length == machines && machines > 3 && hall == 1 && hums.All(h => town.hums[h.hum].clip != null), hums.Length + " of " + machines + " hum, " + hall + " in the hall");
+        }
+
+        /// <summary>R5R-2 / FR-526: the area map and the route map in the hall say 現在地 and 当駅 of this station, and the timetable is its own: 東岩槻 had hung
+        /// the two maps of 岩槻. Which pictures hang there is read from the texture coordinates of the furniture.</summary>
+        static void OwnMaps(Scene scene, string at, string station)
+        {
+            var uv = new HashSet<Vector2Int>(); Func<Vector2, Vector2Int> px = q => new Vector2Int(Mathf.RoundToInt(q.x * 2048f), Mathf.RoundToInt(q.y * 2048f));
+            foreach (var f in All<MeshFilter>(scene)) if (f.name.Contains("Furniture_") && f.sharedMesh != null) foreach (var q in f.sharedMesh.uv) uv.Add(px(q));
+            var rects = StationBuilder.StationArtRects(); var here = StationBuilder.MapStations(); string own = RailNames.Get(station).ja, sheet = station == RailNames.Higashi ? "h_timetable" : "timetable";
+            var hung = rects.Where(r => uv.Contains(px(r.Value.min)) && uv.Contains(px(r.Value.max))).Select(r => r.Key).ToList(); var maps = hung.Where(here.ContainsKey).ToList(); var sheets = hung.Where(i => i.EndsWith("timetable", StringComparison.Ordinal)).ToList();
+            Check(at + ": maps and timetable of its own station", maps.Count == 2 && maps.All(m => here[m] == own) && sheets.Count == 1 && sheets[0] == sheet, string.Join(", ", maps.Select(m => m + " (" + here[m] + ")").Concat(sheets)));
+        }
+
+        /// <summary>R5R-1 / FR-525: nothing that one sees lets the player walk through it. First every place where he can stand, from the arrival points on (a grid of
+        /// 0.3 m, capsule of 0.3 x 1.8 m, steps up to 0.45 m); then every point of the station's meshes 0.3 to 1.75 m over such a place: a collider must be
+        /// within 0.5 m of it (tips of handrails and poster frames are). The town's kits: none stands where the player can stand.</summary>
+        static void SolidThings(Scene scene, string at, bool hi)
+        {
+            const float cell = 0.3f, step = 0.45f; const QueryTriggerInteraction no = QueryTriggerInteraction.Ignore; var stand = new Dictionary<long, List<float>>(); var todo = new Stack<Vector3>(); int places = 0;
+            Func<float, float, long> key = (x, z) => ((long)Mathf.RoundToInt(x / cell) << 32) | (uint)Mathf.RoundToInt(z / cell); List<float> on;
+            Func<float, float, float, float, bool> free = (x, y, z, r) => !Physics.CheckCapsule(new Vector3(x, y + 0.35f + r, z), new Vector3(x, y + 1.8f - r, z), r, ~0, no);
+            Action<float, float, float> go = (x, y, z) =>
+            {
+                RaycastHit h; x = Mathf.RoundToInt(x / cell) * cell; z = Mathf.RoundToInt(z / cell) * cell;
+                if (!Physics.Raycast(new Vector3(x, y + step, z), Vector3.down, out h, step + 0.6f, ~0, no) || h.normal.y < 0.7f) return;
+                List<float> l; long k = key(x, z); if (!stand.TryGetValue(k, out l)) stand[k] = l = new List<float>(2);
+                foreach (float q in l) if (Mathf.Abs(q - h.point.y) < 0.3f) return;
+                if (!free(x, h.point.y, z, 0.3f)) return;
+                l.Add(h.point.y); places++; todo.Push(new Vector3(x, h.point.y, z));
+            };
+            foreach (var s in hi ? new[] { HL.SpawnNorth, HL.SpawnSouth, HL.SpawnIsland } : new[] { RailLayout.SpawnFromTown, new Vector3(0f, RailLayout.PlatformTopY, -10f), new Vector3(0f, RailLayout.ConcourseY, 0f) }) go(s.x, s.y, s.z);
+            while (todo.Count > 0) { var p = todo.Pop(); go(p.x + cell, p.y, p.z); go(p.x - cell, p.y, p.z); go(p.x, p.y, p.z + cell); go(p.x, p.y, p.z - cell); }
+
+            float low = stand.Values.SelectMany(l => l).DefaultIfEmpty(0f).Min(); var open = new List<string>(); int meshes = 0;
+            foreach (var r in All<MeshRenderer>(scene))
+            {
+                var f = r.GetComponent<MeshFilter>(); var mesh = f != null ? f.sharedMesh : null; if (mesh == null || !r.enabled || !r.gameObject.activeInHierarchy || !AssetDatabase.GetAssetPath(mesh).StartsWith("Assets/Iwatsuki/Station/Meshes/", StringComparison.Ordinal)) continue;
+                var v = mesh.vertices; var t = mesh.triangles; for (int i = 0; i < v.Length; i++) v[i] = r.transform.TransformPoint(v[i]); meshes++; int bad = 0; var first = Vector3.zero;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 a = v[t[i]], b = v[t[i + 1]] - a, c = v[t[i + 2]] - a; if (Mathf.Max(a.y, Mathf.Max(a.y + b.y, a.y + c.y)) < low + 0.3f) continue;
+                    int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(Mathf.Max(b.sqrMagnitude, Mathf.Max(c.sqrMagnitude, (c - b).sqrMagnitude))) / 0.15f), 1, 300);
+                    for (int m = 0; m <= n; m++)
+                        for (int k = 0; k <= n - m; k++)
+                        {
+                            var p = a + b * ((float)m / n) + c * ((float)k / n); if (!stand.TryGetValue(key(p.x, p.z), out on)) continue;
+                            foreach (float y in on) if (p.y > y + 0.3f && p.y < y + 1.75f && free(p.x, y, p.z, 0.5f)) { if (bad++ == 0) first = p; break; }
+                        }
+                }
+                if (bad > 0) open.Add(r.name + " at " + first.ToString("0.0") + " (" + bad + " points)");
+            }
+            var kits = All<Transform>(scene).FirstOrDefault(q => q.name == StationRoom.Kits);
+            if (kits != null)
+                foreach (Transform q in kits)
+                {
+                    var rs = q.GetComponentsInChildren<MeshRenderer>(true); if (rs.Length == 0) continue; var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    if (stand.TryGetValue(key(b.center.x, b.center.z), out on) && on.Any(y => Mathf.Abs(y - b.min.y) < 0.3f)) open.Add(q.name + " at " + b.center.ToString("0.0"));
+                }
+            Check(at + ": the player cannot walk through anything he sees", places > 30000 && meshes > 20 && open.Count == 0, places + " places, " + meshes + " meshes, open: " + string.Join(", ", open.Take(6)));
         }
 
         /// <summary>FR-488: one ticket machine of each station works, the others are out of order or asleep and cannot be used.</summary>
@@ -949,7 +1010,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>R3A-6 / FR-415: a station has the insects of the hour from the town's own profile, fainter on the platforms, without the town's
-        /// bell, chime and machines; and what the assembler wires is enough for it.</summary>
+        /// bell and chime; R5A-3 / FR-527: its own drinks machines hum, not the places of the town; and what the assembler wires is enough for it.</summary>
         static void StationInsects()
         {
             const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -961,13 +1022,24 @@ namespace Game.EditorTools
                 cur.Invoke(null, new object[] { null });
                 RailWiring.Sounds(go.transform); var snd = go.GetComponentInChildren<RailSounds>(true); int clips = 0; foreach (var id in RailJoints.Ids) if (snd.Clip(id) != null) clips++;
                 Check("station sounds as the assembler wires them: insects' profile and preset, all rail joints", snd.town != null && snd.townBed != null && clips == RailJoints.Ids.Length, clips + " joints");
-                var room = go.AddComponent<StationRoom>(); var make = typeof(StationRoom).GetMethod("Town", own);
-                var t = make.Invoke(room, new object[] { snd }) as Iwatsuki.IwTownSoundscape;
+                var kits = new GameObject(StationRoom.Kits).transform; kits.SetParent(go.transform, false); var stands = new Dictionary<string, Vector3> { { "Vending_P1_0", new Vector3(-15.9f, RailLayout.PlatformTopY, -12.7f) }, { "Vending_Hall", new Vector3(RailLayout.PassageX.x + 0.6f, RailLayout.ConcourseY, -7.4f) }, { "Bike_0", Vector3.zero } };
+                foreach (var s in stands) { var m = new GameObject(s.Key).transform; m.SetParent(kits, false); m.position = s.Value; }
+                var room = go.AddComponent<StationRoom>(); var make = typeof(StationRoom).GetMethod("Town", own); var machines = StationRoom.Machines(snd.town, kits, RailNames.Iwatsuki);
+                var t = make.Invoke(room, new object[] { snd, machines }) as Iwatsuki.IwTownSoundscape;
                 if (t != null) typeof(Iwatsuki.IwTownSoundscape).GetMethod("Awake", own).Invoke(t, null);
-                int beds = 0, others = 0; foreach (var s in go.GetComponentsInChildren<AudioSource>(true)) if (s.transform.parent != null && t != null && s.transform.parent == t.transform) { if (s.name.StartsWith("Bed_") && s.loop && s.clip != null) beds++; else if (s.name != "Chime") others++; }
-                Check("station insects: the beds of the town, no bell, no machines", t != null && t.isActiveAndEnabled && t.profile == snd.town && beds >= 5 && others == 0 && t.Hums == null && t.bellAnchor == null && !t.townPlaces, beds + " beds, " + others + " others");
+                int beds = 0, humming = 0, others = 0; foreach (var s in go.GetComponentsInChildren<AudioSource>(true)) if (s.transform.parent != null && t != null && s.transform.parent == t.transform) { if (s.name.StartsWith("Bed_") && s.loop && s.clip != null) beds++; else if (s.name.StartsWith("Hum") && s.loop) humming++; else if (s.name != "Chime") others++; }
+                Check("station insects: the beds of the town, no bell, two voices for the machines", t != null && t.isActiveAndEnabled && t.profile == snd.town && beds >= 5 && others == 0 && humming == Iwatsuki.IwTownHums.Voices && t.Hums != null && t.bellAnchor == null && !t.townPlaces, beds + " beds, " + humming + " for machines, " + others + " others");
+                if (t != null && t.Hums != null)
+                {
+                    // the level at arm's length is the street's, on the platform and in the hall; through the floor of the hall it is HallBedDb lower; no place of the town sounds here
+                    float street = FtfAudioMath.DbToLin(snd.town.hums[machines[0].hum].db), indoors = FtfAudioMath.DbToLin(StationRoom.HallBedDb);
+                    Func<Vector3, float, string, float> heard = (ear, outside, id) => { t.Hums.Choose(ear); for (int i = 0; i < 30; i++) t.Hums.Step(outside, 1f, 0.1f); float sum = 0f; for (int i = 0; i < Iwatsuki.IwTownHums.Voices; i++) if (id == null || t.Hums.Spot(i) == id) sum += t.Hums.Volume(i); return sum / street; };
+                    Vector3 up = Vector3.up * 1.6f, front = Vector3.forward; float p1 = heard(stands["Vending_P1_0"] + up + front, 1f, "Vending_P1_0"), hall1 = heard(stands["Vending_Hall"] + up + front, indoors, "Vending_Hall"), wall = heard(stands["Vending_Hall"] + up + front, 1f, "Vending_Hall"), town = heard(snd.town.humSpots[0].pos, 1f, null);
+                    Check("station machines: as loud as in the street on the platform and in the hall, quieter through its walls", machines.Length == 2 && Mathf.Abs(p1 - 1f) < 0.01f && Mathf.Abs(hall1 - 1f) < 0.01f && Mathf.Abs(wall - indoors) < 0.01f && town == 0f,
+                          machines.Length + " machines, x " + p1.ToString("0.00") + " / " + hall1.ToString("0.00") + " / " + wall.ToString("0.00") + ", at a place of the town " + town.ToString("0.00"));
+                }
                 cur.Invoke(null, new object[] { t });
-                Check("station insects: one layer only", make.Invoke(room, new object[] { snd }) == null, "ok");
+                Check("station insects: one layer only", make.Invoke(room, new object[] { snd, machines }) == null, "ok");
             }
             finally { cur.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
         }
