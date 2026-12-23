@@ -374,8 +374,27 @@ def build_shrine(M, trunks):
     return r
 
 
+def way_ground(M, x, y):
+    """Height somebody stands at on the way up. The first 3.1 m of the steps stand before the outline of the mound: M.height() is 0 there, the treads are
+    up to 2.9 m high, and leaves hung over them at face height (C4C-3, FR-557)."""
+    t = (Vector((x, y)) - M.stairs_from).dot(M.stair_dir) / M.stair_run
+    return max(M.height((x, y)), M.h_top_stairs * min(1.0, max(0.0, t)))
+
+
 def in_way(M):
-    return lambda p: M.path_dist((p[0], p[1])) < CLEAR_W and p[2] < M.height((p[0], p[1])) + CLEAR_H + 0.15
+    return lambda p: M.path_dist((p[0], p[1])) < CLEAR_W and p[2] < way_ground(M, p[0], p[1]) + CLEAR_H + 0.15
+
+
+def way_blocked(mb, M, half=0.8, low=0.5):
+    """Leaf cards whose middle hangs over the way at the height of a walker (0.5 to 2.3 m over the steps, 0.8 m to both sides)."""
+    out = []
+    for f, m in zip(mb.faces, mb.mats):
+        if m == NT.BARK or not m.endswith("Atlas"):
+            continue
+        c = sum((Vector(mb.co[i]) for i in f), Vector((0, 0, 0))) / len(f)
+        if M.path_dist((c.x, c.y)) < half and low < c.z - way_ground(M, c.x, c.y) < 2.3:
+            out.append((round(c.x, 2), round(c.y, 2), round(c.z, 2), m))
+    return out
 
 
 def clear_way(mb, f0, M):
@@ -387,7 +406,7 @@ def clear_way(mb, f0, M):
         if thin:
             for v in mb.faces[i]:
                 x, y, z = mb.co[v]
-                if M.path_dist((x, y)) < CLEAR_W and z < M.height((x, y)) + CLEAR_H:
+                if M.path_dist((x, y)) < CLEAR_W and z < way_ground(M, x, y) + CLEAR_H:
                     ok = False
                     break
         if ok:
@@ -836,6 +855,8 @@ def build_mound_trees(lay, M):
     build_floor(floor, M, trunks)
     mb.extend(floor)
     trunks += wood_edge(mb, M)
+    hang = way_blocked(mb, M)
+    assert len(hang) == 0, "%d leaf cards hang across the steps: %s" % (len(hang), hang[:12])
     ob = mb.to_object("Nature_MoundTrees")
     # FR-91: the densest mesh of the town (159 k triangles on 62 x 73 m) is cut finer than the others
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), wlib.split_wide([ob], cell=30.0, min_width=30.0))

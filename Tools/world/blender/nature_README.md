@@ -18,6 +18,8 @@ Fill pass U2 (2026-12-09): `Tools/world/fill/nature_U2.md` (new kinds flower_bed
 Asset upgrade U1 (2026-12-09): see `Tools/world/upgrade/nature_U1.md` (what changed, before/after tris, albedo means, renders; sections "Round 2" and "Round 3").
 The weeds build reads the world chunks of the streets and buildings owners (ground snap, walls) and the layout props (parked cars): re-run
 nature_build.py after they change.
+The build stops by itself when a weed stands in the air (`Site.floating`, more than 12 cm over the ground; bars, posts and signs are no ground:
+`BARS`, FR-555) or a leaf card hangs across the shrine steps (`way_blocked`, FR-557).
 
 | Script | Does |
 |---|---|

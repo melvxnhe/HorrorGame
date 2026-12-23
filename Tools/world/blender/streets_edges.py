@@ -271,6 +271,57 @@ def plaza(m, g, free, stats):
             stats["gum"] = stats.get("gum", 0) + 1
 
 
+# FR-561 (C4C, C4A, C4F "better"): from the eye the first 8 m of the plaza were bare slabs. The leaves of the zelkovas lie where water and wind leave them:
+# along the slot drain down the middle and along the western border, at the edge of a crown, and in one blown crescent before the benches on the museum side.
+# Two layers deep, and wider than the dark granite beside the slot: on the granite alone nobody sees them.
+# (foot, heading of the line they lie along, heading they were blown from, lengths of the line in m, single ones up the wind)
+FRONT = (((338.5, 3.13), 55.0, 145.0, 3.4, 3), ((341.9, 5.51), 55.0, 325.0, 0.9, 1), ((350.2, 11.33), 55.0, 145.0, 2.6, 3), ((353.9, 13.92), 55.0, 325.0, 0.9, 1),
+         ((357.5, 16.44), 55.0, 145.0, 3.4, 3), ((362.6, 20.02), 55.0, 325.0, 1.7, 2),                      # the slot drain
+         ((325.9, 7.10), 145.0, 55.0, 2.5, 2), ((328.0, 4.10), 145.0, 55.0, 0.9, 1),                        # western border, before the hall
+         ((337.2, -1.70), 100.0, 190.0, 2.5, 3),                                                            # edge of the crown of v_street_tree_001
+         ((359.95, 12.35), 55.0, 325.0, 1.7, 2))                                                            # foot of the notice board
+CRESCENT = ((362.5, 15.5), 100.0, 0.95)                # middle, heading of the wind, radius
+
+
+def plaza_front(m, g, free, stats):
+    r = random.Random("edges:plaza front")
+    way = lambda deg: Vector((math.sin(math.radians(deg)), math.cos(math.radians(deg))))
+    n0 = stats.get("pieces", 0)
+
+    def lay_down(p, u, away, length, depth, cell, layer=0):
+        m.bm.verts.ensure_lookup_table()
+        v0 = len(m.bm.verts)
+        drape(m, g, p, u, away, length, depth, cell, r.random() < 0.5, stats)
+        m.bm.verts.ensure_lookup_table()
+        for k in range(v0, len(m.bm.verts)):           # the second layer 5 mm over the first: no two sheets in one plane
+            m.bm.verts[k].co.z += 0.005 * layer
+
+    def single(p, gap):
+        if free(p, gap):
+            u = way(r.uniform(0, 360))
+            lay_down(p, u, Vector((-u.y, u.x)), r.uniform(0.8, 1.1), r.uniform(0.40, 0.56), SCATTER)
+    for (x, y), line, wind, run, loose in FRONT:
+        c, t, w = Vector((x, y)), way(line), way(wind)
+        n = max(1, round(run / 0.85))
+        for k in range(n):
+            u = (k + 0.5) / n - 0.5
+            lay_down(c + t * u * run + w * r.uniform(0.0, 0.05), t, w, r.uniform(1.0, 1.2), r.uniform(0.42, 0.62), DRIFT)
+            if n > 1 and abs(u) < 0.45:                # deeper in the middle, thin towards the ends
+                lay_down(c + t * (u * 0.8 * run + r.uniform(-0.15, 0.15)) + w * r.uniform(0.10, 0.24), t, w, r.uniform(0.9, 1.15), r.uniform(0.40, 0.56), DRIFT, 1)
+        for k in range(loose):
+            single(c + t * r.uniform(-0.6, 0.6) * (run + 0.8) + w * r.uniform(0.75, 1.9), 0.5)
+    (x, y), wind, rad = CRESCENT
+    c, w = Vector((x, y)), way(wind)
+    for a, q, run in ((-64.0, 0.85, 0.80), (-14.0, 1.05, 1.10), (30.0, 0.80, 0.90)):          # open to the wind, thicker on one side
+        d = way(wind + a)
+        lay_down(c + d * rad * q, Vector((-d.y, d.x)), -d, run, r.uniform(0.40, 0.55), DRIFT)
+        if a != 30.0:
+            lay_down(c + d * rad * (q - 0.12), Vector((-d.y, d.x)), -d, 0.85 * run, r.uniform(0.36, 0.5), DRIFT, 1)
+    for k in range(4):
+        single(c - w * r.uniform(-0.2, 1.7) + Vector((-w.y, w.x)) * r.uniform(-0.9, 0.9), 0.45)
+    stats["plaza front"] = stats.get("pieces", 0) - n0
+
+
 def build(out_dir=None):
     lay = wlib.load_layout()
     cls = np.round(np.asarray(Image.open(MASK).convert("L"))[::-1] / 60.0).astype(np.uint8)
@@ -407,6 +458,7 @@ def build(out_dir=None):
             t = Vector((math.cos(a + 1.3), math.sin(a + 1.3)))
             drape(m, g, p, t, Vector((-t.y, t.x)), 1.1, 0.56, PETALS if v["kind"] == "crape_myrtle" else SCATTER, r.random() < 0.5, stats)
     plaza(m, g, free, stats)
+    plaza_front(m, g, free, stats)
     wlib.log("edges:", n1, "pieces on borders and wall feet,", stats.get("pieces", 0) - n1, "leaves and petals;", stats)
 
     S.clear_objects()

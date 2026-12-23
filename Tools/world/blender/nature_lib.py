@@ -89,7 +89,8 @@ MATERIALS = {
     "IW_Nature_GardenPole": _m((0.32, 0.50, 0.32), smooth=0.4),
     "IW_Nature_Brick": _m((0.58, 0.38, 0.28), smooth=0.1),
     # U2 round 2 (review nature S1): street / plaza trees get their own lighter leaves (U1 trees keep IW_Tree_LeafAtlas, 0.20)
-    "IW_Tree_StreetLeafAtlas": _leaf("StreetLeafAtlas"),
+    # inside 0.2 (others 0.35): a street tree has one light probe for the whole crown; a darker core keeps its volume beside a lamp (C4B-3, FR-560)
+    "IW_Tree_StreetLeafAtlas": _leaf("StreetLeafAtlas", inside=0.20),
     # graphics loop: the leaves of the grown trees on the mound and in the gardens (same atlas as the street trees, darker: old evergreen wood)
     "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.82, 0.76, 0.66)),
     # kudzu, goldenrod / horseweed, susuki, sasa, fern, aoki, yatsude, palm fan (4 x 2 cells, WILD rects)

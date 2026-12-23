@@ -8,6 +8,7 @@
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -194,9 +195,23 @@ def fern(rng):
     return im
 
 
+# aoki and yatsude: leathery leaves, a grey olive green. (0.18, 0.34, 0.10) was the most saturated colour of the atlas (green 1.77 x red): over a garden
+# wall in lamp light it read as a green lamp (C4A-6, C4D-2; FR-558). Now 1.35 x red and 2.3 x blue, like susuki and sasa.
+SHADE_GREEN = (0.232, 0.338, 0.138)
+
+
+def _aged(rng, col):
+    """Every fifth leaf is an old one: darker, half of them brownish. Without them the shrub is one even tone."""
+    if rng.random() > 0.2:
+        return col
+    k = rng.uniform(0.50, 0.72)
+    r, g, b = (0.92, 0.70, 0.72) if rng.random() < 0.5 else (0.85, 0.90, 0.95)
+    return tuple(int(c * q * k * 1.15) for c, q in zip(col, (r * 1.25, g, b)))
+
+
 def aoki(rng):
     im, d = _new()
-    base = (0.18, 0.34, 0.10)
+    base, old = SHADE_GREEN, random.Random("nature:wildatlas:aoki:old")
     heads = sorted(((rng.uniform(0.16, 0.84), rng.uniform(0.32, 0.84)) for _ in range(11)), key=lambda s: -s[1])
     for x0, h in heads:
         x1, y1 = S * x0, S * (1 - h)
@@ -206,7 +221,7 @@ def aoki(rng):
         for k in range(n):
             a = -math.pi / 2 + (k - (n - 1) / 2) / n * 5.4 + rng.uniform(-0.2, 0.2)
             L = rng.uniform(0.13, 0.19) * S
-            col = NT.jitter_col(rng, base, 0.03, lit * rng.uniform(0.8, 1.2))
+            col = _aged(old, NT.jitter_col(rng, base, 0.03, lit * rng.uniform(0.8, 1.2)))
             poly = NT.leaf_poly(x1, y1, L, L * 0.40, a, pts=8, tip=0.7)
             if not all(_in(px, py, 4) for px, py in poly):
                 continue
@@ -216,13 +231,13 @@ def aoki(rng):
                 qx = x1 + math.cos(a) * L * t - math.sin(a) * L * u
                 qy = y1 + math.sin(a) * L * t + math.cos(a) * L * u
                 r = rng.uniform(1.6, 3.6)
-                d.ellipse((qx - r, qy - r, qx + r, qy + r), fill=(128, 136, 52, 255))
+                d.ellipse((qx - r, qy - r, qx + r, qy + r), fill=(124, 128, 66, 255))
     return im
 
 
 def yatsude(rng):
     im, d = _new()
-    base = (0.17, 0.32, 0.11)
+    base, old = SHADE_GREEN, random.Random("nature:wildatlas:yatsude:old")
     heads = sorted(((rng.uniform(0.2, 0.8), rng.uniform(0.28, 0.80)) for _ in range(9)), key=lambda s: -s[1])
     for x0, h in heads:
         x1, y1 = S * x0, S * (1 - h)
@@ -233,7 +248,7 @@ def yatsude(rng):
         for k in range(n):
             a = -math.pi / 2 + (k - (n - 1) / 2) / n * 5.3 + rng.uniform(-0.05, 0.05)
             L = R * (1.0 - 0.28 * abs(k - (n - 1) / 2) / (n / 2))
-            col = NT.jitter_col(rng, base, 0.02, lit * rng.uniform(0.88, 1.15))
+            col = _aged(old, NT.jitter_col(rng, base, 0.02, lit * rng.uniform(0.88, 1.15)))
             _leaf(d, x1, y1, L, L * 0.44, a, col, rib=1.35, tip=0.75)
         d.ellipse((x1 - R * 0.13, y1 - R * 0.13, x1 + R * 0.13, y1 + R * 0.13), fill=NT.jitter_col(rng, base, 0.02, lit) + (255,))
     return im

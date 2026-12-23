@@ -833,7 +833,7 @@
   "night_only_emission": false,
   "normal": null,
   "props": {
-   "_Inside": 0.35,
+   "_Inside": 0.2,
    "_Sway": 0.04,
    "_Trans": 0.7,
    "_TransTint": [

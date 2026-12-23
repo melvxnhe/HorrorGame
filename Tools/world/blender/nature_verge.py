@@ -263,6 +263,8 @@ def _build(lay):
                 x, y = R.xy(s, math.copysign(lim, t))
                 m.co[i] = (x, y, c[2])
                 moved += 1
+    air = NG._SITE.floating(mb) + NG._SITE.floating(low)
+    assert len(air) == 0, "%d weeds stand in the air: %s" % (len(air), air[:20])
     obs = [mb.to_object("Nature_WeedsVerge"), low.to_object("Nature_WeedsLow")]
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_WeedsVerge.fbx"), wlib.split_wide(obs))
     n_all = mb.tris() + low.tris()
