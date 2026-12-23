@@ -114,8 +114,9 @@ class Room:
         self.box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], cell, glow=glow, bottom=d != 2 and lo[2] > 1.2)
 
     # ------------------------------------------------------------------------------------------- light
-    def lamp(self, pos, rgb, power):
-        self.lamps.append((pos, rgb, power))
+    def lamp(self, pos, rgb, power, reach=0.0):
+        """reach: a small lamp that lights only what stands near it (m), 0 = the whole room."""
+        self.lamps.append((pos, rgb, power, reach))
 
     def light(self):
         """Light per corner (0..1 = half of LIGHT): lamps with cos and distance, shadows by rays, darker corners."""
@@ -149,14 +150,16 @@ class Room:
                 ao = 1.0 - 0.85 * hit / len(dirs)
                 up = 0.75 + 0.25 * n[2]
                 L = [c * up * ao * (1.0 - 0.9 * min(0.0, n[1])) for c in self.amb]      # faces towards the street get what the front throws back
-                for pos, rgb, power in self.lamps:
+                for pos, rgb, power, reach in self.lamps:
                     dv = Vector(pos) - q; dist = dv.length
+                    if reach and dist >= reach:
+                        continue
                     dv /= dist
                     c = nv.dot(dv)
                     c = max(0.0, c * 0.85 + 0.15)
                     if c <= 0:
                         continue
-                    e = power * c / (dist * dist + 0.35)
+                    e = power * c / (dist * dist + 0.35) * ((1.0 - (dist / reach) ** 2) ** 2 if reach else 1.0)
                     if e < 0.004:
                         continue
                     if bvh.ray_cast(q, dv, dist - 0.06)[0] is not None:
@@ -266,36 +269,160 @@ def table(R, x, y, z, w=0.62, d=0.55, h=0.70, cell="planks_dark"):
 
 
 # ----------------------------------------------------------------------------------------------- dolls and their stands
-def head_(R, x, y, z, r, cell, n=8):
-    R.lathe(x, y, z, [(-r * 1.1, r * 0.30, r * 0.30), (-r * 0.72, r * 0.80, r * 0.76), (0.0, r, r * 0.94), (r * 0.62, r * 0.84, r * 0.82), (r * 1.08, 0.0, 0.0)], cell, n=n, cap=False)
+# Dolls (P3, graphics loop r2: they have to hold at one metre). Everything is a patch of rows around an upright axis: row = (dz, rx, ry, dx, dy), lon in
+# degrees from the front (0 = towards the street, + = right as seen from there); the back is never built.
+def patch(R, x, y, z, rows, lon, m, cell, uv=None, flip=False):
+    P_ = [[(x + r_[3] + math.sin(math.radians(lon[0] + (lon[1] - lon[0]) * i / m)) * r_[1], y + r_[4] - math.cos(math.radians(lon[0] + (lon[1] - lon[0]) * i / m)) * r_[2], z + r_[0])
+           for i in range(m + 1)] for r_ in [tuple(q) + (0.0,) * (5 - len(q)) for q in rows]]
+    return sheet(R, P_, cell, uv, flip)
+
+
+def sheet(R, P_, cell, uv=None, flip=False, lift=0.0):
+    """Rows of points, bottom to top, left to right seen from outside: smooth normals, planar or running picture coordinates."""
+    n, m = len(P_), len(P_[0])
+    N = []
+    for k in range(n):
+        for i in range(m):
+            a, b = P_[k][min(m - 1, i + 1)], P_[k][max(0, i - 1)]; c, d = P_[min(n - 1, k + 1)][i], P_[max(0, k - 1)][i]
+            du, dv = _sub(a, b), _sub(c, d)
+            if sum(q * q for q in du) < 1e-12: du = (1.0, 0.0, 0.0)
+            v = _cross(du, dv); l = math.sqrt(sum(q * q for q in v))
+            N.append(tuple(q / l for q in v) if l > 1e-12 else (0.0, 0.0, 1.0))
+    if flip: N = [tuple(-q for q in v) for v in N]
+    if lift: N = [_norm((v[0], v[1], v[2] + lift)) for v in N]
+    for k in range(n - 1):
+        for i in range(m - 1):
+            q = [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]
+            if flip: q = q[::-1]
+            p, nn, t = [], [], []
+            for kk, ii in q:
+                w = P_[kk][ii]
+                if any(max(abs(w[c] - o[c]) for c in range(3)) < 1e-6 for o in p): continue
+                p.append(w); nn.append(N[kk * m + ii]); t.append(uv(kk, ii, w) if uv else (ii / (m - 1), kk / (n - 1)))
+            if len(p) >= 3: R.face(p, cell, t, nn)
+
+
+def ribbon(R, pts, w, cell, s=1, stripes=False):
+    """Flat strip along points (top to bottom) in front of a body; s = side of the wearer it widens to, stripes: the cell's rows run along it."""
+    for (xa, ya, za), (xb, yb, zb) in zip(pts[:-1], pts[1:]):
+        q = [(xb, yb, zb), (xb + s * w, yb + 0.10 * w, zb), (xa + s * w, ya + 0.35 * w, za), (xa, ya, za)]
+        t = [(0, 0), (0, 1), (1, 1), (1, 0)] if stripes else [(0, 0), (1, 0), (1, 1), (0, 1)]
+        R.face(q if s > 0 else q[::-1], cell, t if s > 0 else t[::-1])
+
+
+def head_(R, x, y, z, r, kind, m=8, hair="bob"):
+    """Head of a doll: chin, cheeks and nose in the shape, the painted face from the front, the hair as its own body around it."""
+    rows = [(-1.10, 0.20, 0.18, 0, -0.10), (-0.90, 0.54, 0.52, 0, -0.08), (-0.45, 0.86, 0.84, 0, -0.02), (0.05, 0.97, 0.94), (0.50, 0.95, 0.93), (1.0, 0.60, 0.62)]
+    if m < 6: rows = [rows[0], rows[1], rows[3], rows[5]]
+    rows = [tuple(c * r for c in q) for q in rows]
+    P_ = []
+    for k, q in enumerate(rows):
+        q = tuple(q) + (0.0,) * (5 - len(q)); P_.append([])
+        for i in range(m + 1):
+            a = math.radians(-96 + 192 * i / m)
+            nose = -0.085 * r if m >= 6 and k == 2 and i == m // 2 else 0.0
+            P_[-1].append((x + math.sin(a) * q[1], y + q[4] - math.cos(a) * q[2] + nose, z + q[0]))
+    sheet(R, P_, "face_" + kind, lambda k, i, w: (0.5 + (w[0] - x) / (2.0 * r), (w[2] - z + 1.12 * r) / (2.2 * r)), lift=0.55)      # white faces catch the ceiling light
+    hv = lambda lo, hi: (lambda k, i, w: (0.5 + (w[0] - x) / (2.6 * r), min(1.0, max(0.0, (w[2] - z - lo * r) / ((hi - lo) * r)))))
+    H = lambda rr: [tuple(c * r for c in q) for q in rr]
+    if hair == "bob":           # straight fringe, straight sides down to the jaw
+        patch(R, x, y, z, H([(0.24, 1.10, 1.09), (0.62, 1.12, 1.10), (0.98, 0.78, 0.80), (1.17, 0.0, 0.0, 0, 0.1)] if m >= 6 else [(0.24, 1.10, 1.09), (0.80, 1.0, 1.0), (1.17, 0.0, 0.0, 0, 0.1)]),
+              (-125, 125), m, "hair", hv(-0.2, 1.17))
+        for s in (-1, 1):
+            lo = (50, 128) if s > 0 else (-128, -50)
+            patch(R, x, y, z, H([(-1.02, 1.20, 1.14), (-0.35, 1.18, 1.13), (0.26, 1.10, 1.09)]), lo, 3 if m >= 6 else 2, "hair", hv(-1.1, 1.6))
+            e = math.radians(50) * s                                                      # cut edge of the hair towards the cheek
+            q = [(x + math.sin(e) * k * r, y - math.cos(e) * k2 * r, z + zz * r) for zz, k, k2 in ((-1.02, 0.86, 0.80), (-1.02, 1.20, 1.14), (0.26, 1.10, 1.09), (0.26, 0.92, 0.90))]
+            R.face(q[::-1] if s > 0 else q, "hair", [(0.1, 0.1), (0.2, 0.1), (0.2, 0.7), (0.1, 0.7)])
+    else:                       # drawn back from the forehead; the lady's hair stands out wide at the sides
+        base = 0.52 if kind == "f" else 0.46
+        patch(R, x, y, z, H([(base, 1.04, 1.02), (0.84, 0.90, 0.92), (1.14, 0.0, 0.0, 0, 0.1)]), (-125, 125), m, "hair", hv(0.1, 1.2))
+        for s in (-1, 1):
+            lo = (56, 130) if s > 0 else (-130, -56)
+            wide = 1.42 if kind == "f" else 1.06
+            patch(R, x, y, z, H([(-0.62, 0.96, 0.94), (-0.15, wide, 1.04), (base + 0.02, 1.05, 1.03)]), lo, 2, "hair", hv(-1.4, 1.2))
 
 
 def seated(R, x, y, z, h, robe, male=None, n=8, hat=True, sleeves=True):
-    """Seated court doll (hina): spreading robe, wide sleeves, painted head. h = height without hat."""
-    R.lathe(x, y, z, [(0.0, h * 0.50, h * 0.36), (h * 0.10, h * 0.49, h * 0.35), (h * 0.34, h * 0.31, h * 0.23), (h * 0.54, h * 0.20, h * 0.15), (h * 0.63, h * 0.07, h * 0.07)], robe, n=n, cap=False)
+    """Seated court doll (hina): spreading robe, wide sleeves with the edges of the robes below, layered collar, fan or baton. h = height without hat."""
+    m = 8 if n >= 10 else (6 if n >= 8 else 4)
+    fine = n >= 8
+    S = lambda rr: [tuple(c * h for c in q) for q in rr]
+    robe_uv = lambda k, i, w: (0.5 + (w[0] - x) / (1.3 * h), (w[2] - z) / (0.64 * h))
+    patch(R, x, y, z, S([(0.0, 0.47, 0.35), (0.07, 0.48, 0.36), (0.26, 0.33, 0.26), (0.46, 0.21, 0.165), (0.57, 0.165, 0.125), (0.635, 0.06, 0.06)] if fine else
+                        [(0.0, 0.47, 0.35), (0.10, 0.46, 0.35), (0.34, 0.28, 0.22), (0.56, 0.17, 0.13), (0.635, 0.06, 0.06)]), (-120, 120), m, robe, robe_uv)
     if sleeves:
         for s in (-1, 1):
-            a, b, c = (x + s * h * 0.17, y - h * 0.10, z + h * 0.55), (x + s * h * 0.66, y - h * 0.10, z + h * 0.05), (x + s * h * 0.20, y - h * 0.31, z + h * 0.02)
-            d = (x + s * h * 0.52, y - h * 0.02, z + h * 0.40)
-            q = [a, c, b, d]
-            R.face(q if s < 0 else q[::-1], robe, [(0.2, 0.9), (0.1, 0.1), (0.9, 0.1), (0.9, 0.8)] if s < 0 else [(0.9, 0.8), (0.9, 0.1), (0.1, 0.1), (0.2, 0.9)])
-    head_(R, x, y - h * 0.01, z + h * 0.80, h * 0.155, "head_m" if male else "head_f", n=n)
-    if hat and male:
-        R.lathe(x, y + h * 0.02, z + h * 0.93, [(0, h * 0.10, h * 0.09), (h * 0.09, h * 0.075, h * 0.07)], "black", n=6)
-        R.box(x - h * 0.018, x + h * 0.018, y + h * 0.05, y + h * 0.07, z + h * 1.0, z + h * 1.36, "black")
-    elif hat:
-        R.lathe(x, y - h * 0.02, z + h * 0.945, [(0, h * 0.085, h * 0.075), (h * 0.05, h * 0.11, h * 0.095), (h * 0.13, h * 0.02, h * 0.02)], "gold", n=6, cap=False)
+            G = [[(0.10, -0.17, 0.38), (0.26, -0.27, 0.13), (0.42, -0.35, 0.03)], [(0.15, -0.13, 0.49), (0.37, -0.20, 0.29), (0.62, -0.23, 0.13)],
+                 [(0.16, -0.01, 0.575), (0.41, -0.02, 0.42), (0.67, -0.05, 0.22)]]
+            G = [[(x + s * a * h, y + b * h, z + c * h) for a, b, c in g] for g in G]
+            if s < 0: G = [g[::-1] for g in G]
+            sheet(R, G, robe, lambda k, i, w: (0.5 + (w[0] - x) / (1.5 * h), (w[1] - y + 0.4 * h) / (0.5 * h)))
+            if fine:            # layered edge along the opening of the sleeve
+                e = [g[-1] if s > 0 else g[0] for g in G]
+                o = [(p[0] + s * 0.035 * h, p[1] - 0.030 * h, p[2] - 0.030 * h) for p in e]
+                E_ = [[a, b] if s > 0 else [b, a] for a, b in zip(e, o)]
+                sheet(R, E_, "robe_layers", lambda k, i, w: (k / 2.0, 1.0 - i if s > 0 else i))
+    if fine:                    # collars crossing on the chest
+        for k, c in enumerate(("robe_layers", "white")):
+            q, e = 0.014 * (1 - k), 0.004 * k
+            for s in (-1, 1):
+                ribbon(R, [(x + s * (0.036 + q) * h, y - (0.070 + e) * h, z + 0.645 * h), (x + s * (0.020 + q) * h, y - (0.134 + e) * h, z + 0.575 * h),
+                           (x - s * 0.006 * h, y - (0.168 + e) * h - (0.002 * h if s > 0 else 0), z + 0.470 * h)], (0.052 - 0.030 * k) * h, c, s, c == "robe_layers")
+        R.lathe(x, y - 0.01 * h, z + 0.62 * h, [(0, 0.045 * h, 0.045 * h), (0.07 * h, 0.040 * h, 0.040 * h)], "ivory" if "ivory" in R.c else "white", n=6, cap=False)
+        if male:
+            R.box(x - 0.020 * h, x + 0.020 * h, y - 0.33 * h, y - 0.318 * h, z + 0.20 * h, z + 0.44 * h, "box_paper")
+        elif n >= 8:
+            c0 = (x, y - 0.345 * h, z + 0.185 * h); K = 6                                    # open fan
+            for i in range(K):
+                a0, a1 = math.pi * (1 - (i + 0.35) / (K + 0.7) * 1.0), math.pi * (1 - (i + 1.35) / (K + 0.7))
+                pt = lambda a: (c0[0] + math.cos(a) * 0.19 * h, c0[1] - 0.012 * h * (i % 2), c0[2] + math.sin(a) * 0.19 * h)
+                R.face([c0, pt(a1), pt(a0)], "fan", [(0.5, 0.0), (0.5 + 0.5 * math.cos(a1), math.sin(a1)), (0.5 + 0.5 * math.cos(a0), math.sin(a0))])
+        for s in (-1, 1):       # fingers at the sleeve openings
+            R.lathe(x + s * 0.035 * h, y - 0.335 * h, z + 0.205 * h, [(-0.024 * h, 0.012 * h, 0.012 * h), (0.0, 0.024 * h, 0.020 * h), (0.024 * h, 0.0, 0.0)], "white", n=5, cap=False)
+    zt = z + h * 0.800; r = h * 0.140
+    head_(R, x, y - h * 0.01, zt, r, "m" if male else "f", 8 if n >= 10 else (6 if fine else 4), "court")
+    if hat and male:            # cap with its stiff tail
+        R.lathe(x, y + 0.02 * h, zt + 0.80 * r, [(0, r * 0.74, r * 0.72), (r * 0.42, r * 0.60, r * 0.58)], "black", n=8)
+        R.box(x - r * 0.22, x + r * 0.22, y + r * 0.45, y + r * 0.80, zt + 0.8 * r, zt + r * 1.75, "black")
+        q = [(x - r * 0.20, y + r * 0.70, zt + r * 1.7), (x + r * 0.20, y + r * 0.70, zt + r * 1.7), (x + r * 0.24, y + r * 0.95, zt + r * 3.3), (x - r * 0.24, y + r * 0.95, zt + r * 3.3)]
+        R.face(q, "black")
+        if fine: R.bar((x - r * 0.95, y - 0.15 * r, zt + r * 1.02), (x + r * 0.95, y - 0.15 * r, zt + r * 1.02), r * 0.07, "gold")
+    elif hat:                   # crown: band, five points, strings of beads at both sides
+        R.lathe(x, y - 0.01 * h, zt + 0.90 * r, [(0, r * 0.70, r * 0.68), (r * 0.26, r * 0.64, r * 0.62)], "gold", n=8, cap=False)
+        if fine:
+            for i in range(5):
+                a = math.radians(-64 + 32 * i); w = r * 0.13; hh = r * (0.95 if i == 2 else 0.62)
+                cx, cy = x + math.sin(a) * r * 0.64, y - 0.01 * h - math.cos(a) * r * 0.62; tx, ty = math.cos(a) * w, math.sin(a) * w
+                R.face([(cx - tx, cy - ty, zt + 1.16 * r), (cx + tx, cy + ty, zt + 1.16 * r), (cx, cy, zt + 1.16 * r + hh)], "gold")
+            for s in (-1, 1):
+                a, b = x + s * r * 0.98, y - r * 0.62
+                R.face([(a - r * 0.03, b, zt - r * 0.35), (a + r * 0.03, b, zt - r * 0.35), (a + r * 0.03, b, zt + r * 0.98), (a - r * 0.03, b, zt + r * 0.98)], "gold")
 
 
 def standing(R, x, y, z, h, robe, n=8):
-    """Standing doll in a kimono (Ichimatsu)."""
-    R.lathe(x, y, z, [(0.0, h * 0.165, h * 0.12), (h * 0.33, h * 0.155, h * 0.115)], robe, n=n, cap=False, uvr=(0, 0, 1, 0.5))
-    R.lathe(x, y, z + h * 0.33, [(0.0, h * 0.165, h * 0.125), (h * 0.15, h * 0.165, h * 0.125)], "gold", n=n, cap=False)
-    R.lathe(x, y, z + h * 0.48, [(0.0, h * 0.155, h * 0.115), (h * 0.12, h * 0.165, h * 0.11), (h * 0.185, h * 0.06, h * 0.06)], robe, n=n, cap=False, uvr=(0, 0.5, 1, 1))
-    for s in (-1, 1):
-        x0, x1 = sorted((x + s * h * 0.13, x + s * h * 0.225))
-        R.box(x0, x1, y - h * 0.09, y + h * 0.03, z + h * 0.18, z + h * 0.60, robe)
-    head_(R, x, y, z + h * 0.80, h * 0.135, "head_bob", n=n)
+    """Standing doll in a long-sleeved kimono (Ichimatsu)."""
+    m = 8 if n >= 10 else 6
+    S = lambda rr: [tuple(c * h for c in q) for q in rr]
+    u = lambda lo, hi: (lambda k, i, w: (0.5 + (w[0] - x) / (0.42 * h), lo + (hi - lo) * (w[2] - z) / (0.70 * h)))
+    patch(R, x, y, z, S([(0.0, 0.158, 0.120), (0.05, 0.166, 0.126), (0.36, 0.142, 0.108)]), (-118, 118), m, robe, u(0.0, 1.0))
+    patch(R, x, y, z, S([(0.36, 0.148, 0.115), (0.53, 0.146, 0.114)]), (-118, 118), m, "obi", lambda k, i, w: (0.5 + (w[0] - x) / (0.34 * h), k))
+    patch(R, x, y, z, S([(0.53, 0.138, 0.108), (0.61, 0.142, 0.100), (0.665, 0.105, 0.080), (0.70, 0.045, 0.045)]), (-118, 118), m, robe, u(0.0, 1.0))
+    R.lathe(x, y - 0.005 * h, z + 0.685 * h, [(0, 0.043 * h, 0.043 * h), (0.06 * h, 0.040 * h, 0.040 * h)], "white", n=6, cap=False)
+    for k, c in enumerate(("red", "white")):                # collar: the wearer's left side lies on top
+        for s in (1, -1):
+            q, e = 0.011 * (1 - k), 0.0025 * k + (0.001 if s < 0 else 0)
+            ribbon(R, [(x + s * (0.034 + q) * h, y - (0.056 + e) * h, z + 0.708 * h), (x + s * (0.020 + q) * h, y - (0.104 + e) * h, z + 0.625 * h),
+                       (x - s * (0.012 - q) * h, y - (0.1145 + e) * h, z + 0.528 * h)], (0.036 - 0.018 * k) * h, c, s)
+    R.face([(x + 0.050 * h, y - 0.1225 * h, z + 0.004 * h), (x + 0.062 * h, y - 0.1205 * h, z + 0.004 * h), (x + 0.024 * h, y - 0.1155 * h, z + 0.36 * h), (x + 0.018 * h, y - 0.1160 * h, z + 0.36 * h)], "red")
+    for s in (-1, 1):                                        # long sleeves, hanging a little away from the body, a red lining, the hands before them
+        rows = S([(0.105, 0.040, 0.032, s * 0.226, -0.005), (0.140, 0.060, 0.052, s * 0.224, -0.005), (0.40, 0.056, 0.054, s * 0.192, -0.012), (0.56, 0.044, 0.056, s * 0.160, -0.008), (0.655, 0.020, 0.036, s * 0.118, 0.0)])
+        patch(R, x, y, z, rows, (-90, 130) if s > 0 else (-130, 90), 5, robe, lambda k, i, w: (0.5 + (w[0] - x) / (0.52 * h), (w[2] - z) / (0.70 * h)))
+        ribbon(R, [(x + s * 0.146 * h, y - 0.070 * h, z + 0.43 * h), (x + s * 0.172 * h, y - 0.060 * h, z + 0.15 * h)], 0.012 * h, "red", s)
+        R.lathe(x + s * 0.150 * h, y - 0.078 * h, z + 0.375 * h, [(-0.034 * h, 0.012 * h, 0.010 * h), (-0.008 * h, 0.023 * h, 0.016 * h), (0.028 * h, 0.014 * h, 0.014 * h)], "white", n=6, cap=False)
+    for s in (-1, 1):                                        # white socks under the hem
+        R.box(x + s * 0.042 * h - 0.022 * h, x + s * 0.042 * h + 0.022 * h, y - 0.140 * h, y - 0.09 * h, z, z + 0.022 * h, "white")
+    head_(R, x, y - 0.012 * h, z + h * 0.842, h * 0.122, "child", m)
 
 
 def bonbori(R, x, y, z, h=0.34):
@@ -337,7 +464,7 @@ def stepped_stand(R, xc, y0, z0, w=1.36, steps=7, rise=0.185, run=0.165):
     screen(R, xc - 0.46, xc + 0.46, yt + 0.09, top, 0.34)
     for s, robe, m in ((-1, "kimono_emperor", True), (1, "kimono_empress", False)):
         R.box(xc + s * 0.21 - 0.13, xc + s * 0.21 + 0.13, yt - 0.10, yt + 0.09, top, top + 0.03, "tatami")
-        seated(R, xc + s * 0.21, yt, top + 0.03, 0.215, robe, m)
+        seated(R, xc + s * 0.21, yt, top + 0.03, 0.215, robe, m, n=8)
     for s in (-1, 1):
         bonbori(R, xc + s * 0.56, yt - 0.02, top, 0.32)
 
@@ -391,6 +518,7 @@ def glass_case(R, xc, y0, z, w=0.42, d=0.33, h=0.54, robe="kimono_red", back="pa
         seated(R, xc + w * 0.23, y0 + d * 0.5, z + 0.05, 0.20, "kimono_empress", False)
     else:
         standing(R, xc, y0 + d * 0.52, z + 0.05, h * 0.78, robe)
+    R.lamp((xc, y0 - 0.05, z + h - 0.05), WARM, 0.52, 0.75)        # the small lamp of the case: without it the faces are in the shadow of the lid
 
 
 def case_wall(R, x0, x1, y0, z0, cols, rows, robes, deep=0.36):
@@ -528,7 +656,7 @@ def doll_shop(R, bays, door, kind):
         elif what == "standing":
             for q, (dxx, h, robe) in enumerate(((-0.55, 0.42, "kimono_pink"), (-0.18, 0.52, "kimono_red"), (0.20, 0.48, "kimono_green"), (0.56, 0.40, "kimono_blue"))):
                 R.box(xc + dxx - 0.13, xc + dxx + 0.13, 0.42 + 0.06 * (q % 2), 0.68 + 0.06 * (q % 2), zp, zp + 0.40 + 0.10 * (q % 2), "lacquer")
-                standing(R, xc + dxx, 0.55 + 0.06 * (q % 2), zp + 0.40 + 0.10 * (q % 2), h, robe)
+                standing(R, xc + dxx, 0.55 + 0.06 * (q % 2), zp + 0.40 + 0.10 * (q % 2), h, robe, n=10)
         elif what == "bench":                                                                   # work bench: heads on sticks, cloth, tools
             counter(R, xc - 0.75, xc + 0.75, 0.55, 1.05, zp, 0.55, "planks_light")
             for q in range(6):
@@ -827,7 +955,69 @@ def office(R, bays, door, kind):
         tube_lamp(R, R.W * (q + 0.5) / n, 1.2, R.H, 1.2, col, 0.7)
 
 
-THEMES = {"doll": (doll_shop, 2.6), "sweets": (sweets, 2.4), "pharmacy": (pharmacy, 2.8), "cafe": (cafe, 2.8), "estate": (estate, 2.4),
+def store(R, bays, door, kind):
+    """The convenience store (P3): white light, drinks fridges along the back, chilled wall at the right end, shelves across, magazines at the window,
+    register, coffee and machines at the left. Own atlas (textures/store_textures.py). Nobody in it."""
+    W, D, H, f = R.W, R.D, R.H, R.floor
+    R.amb = (0.46, 0.46, 0.45)
+    R.grid((0, 0, f), (W, 0, 0), (0, D, 0), "floor", 14, 5, rep=(14, 5))
+    R.grid((0, D, H), (W, 0, 0), (0, -D, 0), "ceiling", 11, 4, rep=(11, 4), glow=(0.66, 0.66, 0.645, 0.0))   # white floor and shelves light it from below
+    R.grid((0, D, f), (W, 0, 0), (0, 0, H - f), "white", 11, 2)
+    R.grid((0, 0, f), (0, D, 0), (0, 0, H - f), "white", 4, 2)
+    R.grid((W, D, f), (0, -D, 0), (0, 0, H - f), "white", 4, 2)
+    for k in range(6):                                                                          # drinks behind glass, lit from inside
+        x = 7.1 + 2.25 * k; R.quad(x, x + 2.25, f + 0.12, f + 2.10, D - 0.42, "fridge", glow=(0.86, 0.885, 0.91, 0.0))
+    R.box(7.1, 20.6, D - 0.45, D - 0.05, f + 2.10, f + 2.42, "purple", front="purple", seg=6, sides=True); R.quad(7.1, 20.6, f + 2.10, f + 2.18, D - 0.455, "yellow", nu=6)
+    R.box(7.1, 20.6, D - 0.44, D - 0.05, f, f + 0.12, "dark", seg=6)
+    for k in range(2):                                                                          # chilled wall with rice balls and lunch boxes
+        y1 = D - 0.75 - 2.45 * k; R.grid((W - 0.55, y1, f + 0.35), (0, -2.45, 0), (0, 0, 1.75), "cooler", glow=(0.86, 0.88, 0.90, 0.0))
+    R.grid((W - 0.62, D - 0.75, f), (0, -4.9, 0), (0, 0, 0.35), "metal", 2, 1); R.box(W - 0.62, W - 0.02, D - 5.65, D - 0.75, f + 2.10, f + 2.40, "purple", bottom=True)
+    R.quad(W - 0.62, W - 0.02, f, f + 2.10, D - 5.66, "white")
+    goods = ("snack", "cups", "daily")
+    for k, x in enumerate((7.15, 8.95, 12.75, 14.55, 16.35, 18.15)):                             # shelves across the room, their ends towards the street
+        x0, x1, y0, y1, h = x - 0.42, x + 0.42, 1.85, 5.15, 1.42
+        R.box(x0, x1, y0, y1, f, f + 0.12, "dark", sides=True)
+        a, b, c = goods[k % 3], goods[(k + 1) % 3], goods[(k + 2) % 3]
+        R.quad(x0, x1, f + 0.12, f + h, y0, c, uv=(0.10 * (k % 4), 0, 0.10 * (k % 4) + 0.44, 1), nv=2)
+        R.grid((x0, y1, f + 0.12), (0, y0 - y1, 0), (0, 0, h - 0.12), a, 2, 1, rep=(2, 1)); R.grid((x1, y0, f + 0.12), (0, y1 - y0, 0), (0, 0, h - 0.12), b, 2, 1, rep=(2, 1))
+        for q in range(4):                                                                      # boards stand out in front of the goods
+            z = f + 0.12 + (h - 0.12) * q / 4
+            R.box(x0 - 0.02, x1 + 0.02, y0 - 0.09, y0 + 0.02, z - 0.012, z + 0.012, "white", bottom=z > 1.4)
+        R.box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1, f + h, f + h + 0.03, "white", seg=1)
+        R.quad(x0 + 0.06, x1 - 0.06, f + h + 0.03, f + h + 0.22, y0 + 0.02, "h_" + c)
+    xd = (bays[door][0] + bays[door][1]) / 2 if door is not None else W / 2
+    R.box(xd - 0.55, xd + 0.55, 3.4, 4.2, f, f + 0.55, "purple"); R.box(xd - 0.50, xd + 0.50, 3.45, 4.15, f + 0.55, f + 0.95, "snack", front="snack", top="yellow")
+    R.grid((xd - 0.85, 0.12, f + 0.004), (1.7, 0, 0), (0, 1.1, 0), "grey")
+    for q in range(3):                                                                          # magazines along the window
+        x0 = xd + 1.10 + 1.90 * q
+        R.box(x0, x0 + 1.86, 0.30, 0.62, f, f + 0.42, "white"); u, v = (0, 0.25, 0.0833)[q], (0.25, 0.0833, 0)[q]      # 9 of the 12 covers, other ones in every rack
+        R.grid((x0, 0.24, f + 0.42), (1.86, 0, 0), (0, 0.10, 0.40), "mags", uv=(u, 0, u + 0.75, 1)); R.grid((x0, 0.40, f + 0.84), (1.86, 0, 0), (0, 0.10, 0.40), "mags", uv=(v, 0, v + 0.75, 1))
+        R.box(x0, x0 + 1.86, 0.30, 0.42, f + 0.80, f + 0.84, "metal"); R.box(x0, x0 + 1.86, 0.50, 0.62, f + 0.42, f + 1.26, "metal")
+    # register: counter with stripe, two tills, warm food, packets behind; coffee, copier and cash machine along the left wall
+    R.box(1.55, 6.0, 2.70, 3.35, f, f + 0.96, "white", front="counter", seg=2)
+    for x in (2.6, 4.3):
+        R.box(x - 0.18, x + 0.18, 2.95, 3.25, f + 0.96, f + 1.06, "dark"); R.box(x - 0.17, x + 0.17, 3.05, 3.10, f + 1.08, f + 1.34, "dark", front="blue")
+    R.box(5.15, 5.85, 2.80, 3.25, f + 0.96, f + 1.42, "metal", front="hotcase", glow=None); R.quad(5.19, 5.81, f + 1.00, f + 1.38, 2.79, "hotcase", glow=(1.25, 1.15, 0.95, 0.0))
+    R.quad(1.6, 3.9, f + 1.12, f + 2.02, D - 0.30, "packets", nu=1); R.box(1.5, 4.0, D - 0.32, D, f + 2.02, f + 2.10, "white"); R.box(1.5, 5.4, D - 0.45, D, f, f + 0.95, "white", seg=2)
+    R.quad(4.3, 5.1, f + 0.95, f + 2.0, D - 0.012, "grey"); R.quad(4.25, 5.25, f + 2.15, f + 2.45, D - 0.012, "purple")
+    for x, c in ((0.70, "coffee"), (1.15, "coffee")):
+        R.box(x - 0.19, x + 0.19, 2.75, 3.20, f + 0.92, f + 1.46, "dark", front=c)
+    R.box(0.40, 1.50, 2.70, 3.30, f, f + 0.92, "white", front="counter")
+    R.box(0.02, 0.62, 0.95, 1.55, f, f + 1.58, "atm", front="white", top="white"); R.box(0.02, 0.70, 1.68, 2.40, f, f + 1.06, "copier", front="white", top="grey")
+    # posters on the glass and the sticker of the automatic door
+    for x, c, w in ((bays[0][0] + 0.45, "p_copy", 0.56), (bays[1][0] + 0.35, "p_noodle", 0.60), (bays[2][0] + 0.85, "p_rice", 0.60), (bays[-1][0] + 0.60, "p_cream", 0.60), (bays[-2][0] + 1.0, "p_noodle", 0.52)):
+        R.quad(x, x + w, f + 1.05, f + 1.05 + w * 1.43, 0.020, c, glow=(0.60, 0.60, 0.58, 0.0))
+    for s in (-0.30, 0.18):
+        R.quad(xd + s, xd + s + 0.12, f + 1.28, f + 1.40, 0.026, "auto", glow=(0.7, 0.7, 0.7, 0.0))
+    for y in (1.05, 3.05, 5.0):                                                                 # rows of flat lamps
+        for k in range(9):
+            x = 1.4 + 2.33 * k; R.grid((x - 0.62, y + 0.14, H - 0.012), (1.24, 0, 0), (0, -0.28, 0), "lamp", glow=(1.7, 1.7, 1.66, 0.0))
+    for y in (1.05, 3.2):
+        for k in range(6):
+            R.lamp((W * (k + 0.5) / 6, y, H - 0.10), (1.0, 1.0, 0.98), 1.85)
+
+
+THEMES = {"store": (store, 6.4), "doll": (doll_shop, 2.6), "sweets": (sweets, 2.4), "pharmacy": (pharmacy, 2.8), "cafe": (cafe, 2.8), "estate": (estate, 2.4),
           "tatami": (tatami, 2.6), "noodle": (noodle, 2.4), "clinic": (clinic, 2.5), "office": (office, 2.5)}
 
 
@@ -845,12 +1035,12 @@ def sliding_door(R, x0, x1, h, wood):
     R.box(x0, x1, 0.02, 0.11, h, h + 0.07, wood, bottom=True)
 
 
-def build(cells, theme, kind, bays, door, z_floor, z_head, h_ceiling, seed, noren=None, wood="wood_dark", night_lamp=False, sash=True):
+def build(cells, theme, kind, bays, door, z_floor, z_head, h_ceiling, seed, noren=None, wood="wood_dark", night_lamp=False, sash=True, fittings=True):
     """The room behind a front whose bays are [(x0, x1)] in front coordinates starting at bays[0][0] = 0."""
     fn, D = THEMES[theme]
     R = Room(cells, bays[-1][1], D, h_ceiling, z_floor, seed)
     fn(R, bays, door, kind)
-    if door is not None:
+    if door is not None and fittings:
         x0, x1 = bays[door]
         sliding_door(R, x0 + 0.05, x1 - 0.05, z_floor + 2.0, wood)
         zo = 1.16 if noren else 1.40

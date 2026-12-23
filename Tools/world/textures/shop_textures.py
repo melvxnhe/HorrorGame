@@ -294,34 +294,112 @@ for _n, _p in {"kimono_emperor": kimono((40, 28, 52), [(150, 118, 60), (92, 70, 
                "kimono_pink": kimono((226, 156, 164), [(248, 240, 232), (196, 60, 70), (240, 210, 130)], 49),
                "kimono_green": kimono((62, 112, 92), [(240, 226, 200), (226, 110, 90), (236, 196, 100)], 50),
                "kimono_purple": kimono((104, 62, 122), [(240, 226, 236), (236, 190, 100), (200, 140, 200)], 51)}.items():
-    CELLS[_n] = (128, 128, _p)
+    CELLS[_n] = (192, 192, _p) if _n in ("kimono_emperor", "kimono_empress", "kimono_red", "kimono_blue", "kimono_pink", "kimono_green", "kimono_purple") else (128, 128, _p)
 
 
-def head(hair, fringe, lips, side=0.30):
-    """Doll head as a wrap-around picture: face in the middle third, hair at the sides and behind."""
+def face(kind):
+    """Painted doll face seen from the front (P3, graphics loop r2): white ground (gofun) with soft shade towards the cheeks, brows, eyes, a small red
+    mouth. child = Ichimatsu doll with open glass eyes; f, m = court dolls with narrow eyes, the lady with brows high on the forehead."""
     def paint(w, h):
-        im = flat(w, h, (244, 234, 222)); d = ImageDraw.Draw(im)
-        d.rectangle([0, 0, w * side, h], fill=hair); d.rectangle([w * (1 - side), 0, w, h], fill=hair)
-        d.rectangle([0, 0, w, h * fringe], fill=hair)
-        if fringe < 0.4:                                      # hairline in two soft arcs, clear of the brows
-            for k in (0.0, 0.5):
-                x0 = w * side + k * w * (1 - 2 * side)
-                d.pieslice([x0 - 3, h * (fringe - 0.10), x0 + w * (0.5 - side) + 3, h * (fringe + 0.07)], 0, 180, fill=hair)
-        cx = w / 2
-        for s in (-1, 1):
-            ex = cx + s * w * 0.085
-            d.ellipse([ex - w * 0.036, h * 0.535, ex + w * 0.036, h * 0.575], fill=(36, 26, 24))
-            d.arc([ex - w * 0.045, h * 0.40, ex + w * 0.045, h * 0.47], 200, 340, fill=(130, 116, 108), width=3)
-            d.ellipse([ex + s * w * 0.02 - w * 0.03, h * 0.62, ex + s * w * 0.02 + w * 0.03, h * 0.68], fill=(244, 214, 204))
-        d.line([(cx, h * 0.58), (cx - w * 0.006, h * 0.64)], fill=(222, 202, 188), width=3)
-        d.ellipse([cx - w * 0.024, h * 0.715, cx + w * 0.024, h * 0.755], fill=lips)
-        return im.filter(ImageFilter.GaussianBlur(1.0))
+        k = 3; W, H = w * k, h * k
+        y, x = np.mgrid[0:H, 0:W]; xx, yy = (x / W - 0.5) * 2, y / H
+        v = 1.0 - 0.20 * np.clip(np.abs(xx) - 0.35, 0, 1) ** 1.3 - 0.10 * np.clip(yy - 0.80, 0, 1) * 5 * 0.6
+        a = np.stack([v * 246, v * 236 - 5 * np.abs(xx), v * 224 - 12 * np.abs(xx)], -1)
+        for s_ in (-1, 1):                                                           # blush
+            g = np.exp(-(((xx - s_ * 0.44) / 0.24) ** 2 + ((yy - 0.645) / 0.075) ** 2))[..., None]
+            a = a * (1 - 0.20 * g) + np.array([236, 158, 146.0]) * 0.20 * g
+        g = np.exp(-((xx / 0.075) ** 2 + ((yy - 0.60) / 0.05) ** 2))[..., None]; a = a * (1 - 0.35 * g) + np.array([255, 250, 242.0]) * 0.35 * g      # nose
+        g = np.exp(-((xx / 0.13) ** 2 + ((yy - 0.672) / 0.014) ** 2))[..., None]; a = a * (1 - 0.24 * g) + np.array([186, 140, 126.0]) * 0.24 * g
+        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+        P = lambda u, q: ((0.5 + u / 2) * W, q * H)
+        ink, br = (34, 24, 24), (86, 66, 62)
+        for s_ in (-1, 1):
+            if kind == "child":
+                ex, ey, ew, eh = 0.40 * s_, 0.535, 0.150, 0.036
+                pts = [P(ex + ew * math.cos(t) * s_, ey - eh * math.sin(t) * (1.0 if math.sin(t) > 0 else 0.62)) for t in np.linspace(0, 2 * math.pi, 40)]
+                d.polygon(pts, fill=(250, 248, 244))
+                m = Image.new("L", im.size, 0); ImageDraw.Draw(m).polygon(pts, fill=255)
+                ir = Image.new("RGB", im.size); q = ImageDraw.Draw(ir); mk = Image.new("L", im.size, 0); qm = ImageDraw.Draw(mk)
+                cx, cy = P(ex - 0.012 * s_, ey - 0.004); rr = 0.040 * H
+                q.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(44, 28, 22)); q.ellipse([cx - rr * 0.5, cy - rr * 0.5, cx + rr * 0.5, cy + rr * 0.5], fill=(10, 8, 8))
+                q.ellipse([cx - rr * 0.55, cy - rr * 0.75, cx - rr * 0.10, cy - rr * 0.30], fill=(238, 240, 240)); qm.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=255)
+                im.paste(ir, (0, 0), Image.fromarray(np.minimum(np.asarray(m), np.asarray(mk)))); d = ImageDraw.Draw(im)
+                up = [P(ex + ew * 1.08 * math.cos(t) * s_, ey - eh * 1.10 * math.sin(t)) for t in np.linspace(0.02, math.pi - 0.02, 24)]
+                d.line(up, fill=ink, width=int(0.012 * H), joint="curve")
+                d.line([P(ex + (t - 0.5) * 0.34 * s_, 0.425 - 0.026 * math.sin(math.pi * min(1, t * 1.1)) + 0.012 * t) for t in np.linspace(0, 1, 16)], fill=br, width=int(0.010 * H), joint="curve")
+            else:
+                ex, ey, ew = 0.38 * s_, 0.555, 0.165
+                lid = [P(ex + (t - 0.5) * 2 * ew * s_, ey - 0.012 * math.sin(math.pi * t) + 0.006 * (1 - t)) for t in np.linspace(0, 1, 20)]
+                low = [P(ex + (t - 0.5) * 1.8 * ew * s_, ey + 0.012 * math.sin(math.pi * t) + 0.006 * (1 - t)) for t in np.linspace(0, 1, 20)]
+                d.polygon(lid + low[::-1], fill=(238, 232, 226)); c0 = P(ex, ey + 0.001)
+                d.ellipse([c0[0] - 0.013 * H, c0[1] - 0.012 * H, c0[0] + 0.013 * H, c0[1] + 0.011 * H], fill=(30, 20, 20))
+                d.line(lid, fill=ink, width=int(0.010 * H), joint="curve")
+                if kind == "f":
+                    g = np.exp(-(((xx - s_ * 0.33) / 0.13) ** 2 + ((yy - 0.325) / 0.022) ** 2)) * 0.62
+                    b = np.asarray(im, float); b = b * (1 - g[..., None]) + np.array([92, 82, 82.0]) * g[..., None]
+                    im = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+                else:
+                    d.line([P(ex + (t - 0.5) * 0.34 * s_, 0.455 - 0.022 * math.sin(math.pi * t) + 0.014 * t) for t in np.linspace(0, 1, 16)], fill=(70, 56, 54), width=int(0.013 * H), joint="curve")
+        my, mw = 0.745, 0.115 if kind != "m" else 0.13                                                      # mouth
+        red = (188, 44, 40) if kind != "m" else (170, 78, 68)
+        d.polygon([P(-mw, my), P(-mw * 0.45, my - 0.017), P(0, my - 0.010), P(mw * 0.45, my - 0.017), P(mw, my), P(mw * 0.5, my + 0.020), P(0, my + 0.026), P(-mw * 0.5, my + 0.020)], fill=red)
+        d.line([P(-mw * 0.95, my + 0.001), P(0, my + 0.004), P(mw * 0.95, my + 0.001)], fill=(120, 24, 24), width=max(2, int(0.005 * H)))
+        return im.resize((w, h), Image.LANCZOS)
     return paint
 
 
-CELLS["head_f"] = (128, 128, head((24, 20, 22), 0.30, (190, 50, 46)))
-CELLS["head_m"] = (128, 128, head((28, 24, 26), 0.26, (188, 96, 84), 0.33))
-CELLS["head_bob"] = (128, 128, head((22, 18, 20), 0.44, (196, 54, 50), 0.31))
+for _n in ("child", "f", "m"):
+    CELLS["face_" + _n] = (160, 192, face(_n))
+
+
+@cell("hair", 96, 96)
+def _hair(w, h):
+    """Black doll hair: fine strands and the ring of light around the crown."""
+    y, x = np.mgrid[0:h, 0:w]; yy = y / h
+    st = np.asarray(Image.fromarray((np.random.default_rng(61).random((2, w)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255
+    v = 20 + 16 * st + 58 * np.exp(-((yy - 0.36) / 0.07) ** 2) * (0.35 + 0.9 * st) + 10 * (1 - yy)
+    return Image.fromarray(np.clip(np.stack([v * 1.05, v * 0.94, v * 0.94], -1), 0, 255).astype(np.uint8))
+
+
+@cell("obi", 192, 64)
+def _obi(w, h):
+    """Brocade sash with its red cord and a white bow in the middle."""
+    r = np.random.default_rng(62); im = shade(flat(w, h, (206, 164, 74)), 0.10, 10, 62); d = ImageDraw.Draw(im)
+    for i in range(17):
+        for j in range(5):
+            cx, cy, q = w * (i + 0.5 * (j % 2)) / 16, h * (j + 0.5) / 5, h * 0.085
+            c = [(150, 40, 44), (52, 92, 84), (238, 226, 190)][int(r.integers(3))]
+            d.polygon([(cx, cy - q), (cx + q, cy), (cx, cy + q), (cx - q, cy)], fill=c)
+    d.rectangle([0, 0, w, h * 0.11], fill=(222, 128, 134)); d.rectangle([0, h * 0.90, w, h], fill=(140, 104, 40))
+    d.rectangle([0, h * 0.46, w, h * 0.60], fill=(178, 34, 36))
+    for i in range(48):
+        d.line([(w * i / 48, h * 0.60), (w * (i + 0.7) / 48, h * 0.46)], fill=(222, 96, 84), width=2)
+    d.ellipse([w * 0.475, h * 0.40, w * 0.525, h * 0.66], fill=(244, 236, 220)); d.ellipse([w * 0.489, h * 0.46, w * 0.511, h * 0.60], fill=(190, 40, 40))
+    return im
+
+
+@cell("robe_layers", 64, 64)
+def _layers(w, h):
+    """Edges of the robes worn over each other, from outside to inside."""
+    im = flat(w, h, (240, 234, 222)); d = ImageDraw.Draw(im)
+    for i, c in enumerate(((190, 40, 42), (244, 238, 226), (226, 150, 70), (244, 238, 226), (96, 146, 100), (244, 238, 226), (214, 120, 140), (244, 238, 226), (110, 74, 128))):
+        d.rectangle([0, h * i / 9, w, h * (i + 0.80) / 9], fill=c); d.line([(0, h * (i + 0.80) / 9), (w, h * (i + 0.80) / 9)], fill=(120, 96, 80), width=2)
+    return im
+
+
+@cell("fan", 128, 64)
+def _fan(w, h):
+    """Open court fan, the pivot at the lower middle; outside it the colour of the robe's shade."""
+    im = flat(w, h, (222, 178, 84)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, w, h * 0.10], fill=(196, 40, 42))
+    for i, (u, v, c) in enumerate(((0.28, 0.36, (196, 60, 60)), (0.40, 0.26, (240, 232, 214)), (0.52, 0.32, (60, 104, 72)), (0.64, 0.26, (196, 60, 60)), (0.74, 0.38, (240, 232, 214)))):
+        for k in range(5):
+            a = k * 1.2566 + i; q = h * 0.055
+            d.ellipse([u * w + math.cos(a) * q - q, v * h + math.sin(a) * q - q, u * w + math.cos(a) * q + q, v * h + math.sin(a) * q + q], fill=c)
+    for i in range(13):
+        a = math.pi * (i + 0.5) / 13
+        d.line([(w / 2, h), (w / 2 + math.cos(a) * w * 0.7, h - math.sin(a) * h * 1.4)], fill=(150, 108, 44), width=2)
+    return im
 
 
 def box_front(label, base, ink, band=None, sub=None, vertical=True):
@@ -755,7 +833,7 @@ def tex_shop_goods():
 
 # =============================================================================================== closed fronts (night)
 SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi",
-              "obaido", "hibari", "hiiragi", "arai",
+              "obaido", "hibari", "tsukishiro", "arai",
               "kaneko", "grey", "grey_rust", "cream",
               "green", "blue_dent", "blind", "curtain"]
 
@@ -827,7 +905,7 @@ def tex_shop_shutters():
          "chihagi": lambda: _painted(w, h, (112, 104, 96), (222, 212, 190), "千 萩", ["人形工房", "見学は店主まで"], 204, frame=False, rust=0.5),
          "obaido": lambda: _painted(w, h, (212, 200, 170), (150, 90, 24), "黄梅堂", ["和菓子・お赤飯", "午前九時〜午後六時", "定休日 月曜日"], 205, pic=_pic_flower, rust=0.25),
          "hibari": lambda: _painted(w, h, (168, 196, 180), (24, 96, 70), "ひばり堂 薬局", ["処方せん受付", "午前九時〜午後七時", "日曜・祝日 休"], 206, rust=0.2),
-         "hiiragi": lambda: _painted(w, h, (186, 194, 202), (28, 62, 120), "ひいらぎ 不動産", ["賃貸・売買・管理", "定休日 水曜日"], 207, rust=0.15),
+         "tsukishiro": lambda: _painted(w, h, (186, 194, 202), (28, 62, 120), "つきしろ 不動産", ["賃貸・売買・管理", "定休日 水曜日"], 207, rust=0.15),
          "arai": lambda: _painted(w, h, (146, 146, 138), (36, 66, 42), "荒井畳店", ["畳・襖・障子", "日曜 休"], 208, rust=0.55),
          "kaneko": lambda: _painted(w, h, (122, 60, 48), (232, 214, 170), "かねこ", ["麺 処", "昼 十一時〜 夜 五時〜", "定休日 木曜日"], 209, rust=0.4),
          "grey": lambda: _slats(w, h, (176, 178, 176), 210, rust=0.1),
@@ -893,52 +971,29 @@ def closed_fronts(n):
     return im
 
 
-def store_front(n):
-    """Convenience store seen through the glass: four shelf fields, snacks, drinks, magazines, boxed meals; lamp field on top."""
-    S = 2; W = n * S
-    im = Image.new("RGB", (W, W), (226, 229, 226)); d = ImageDraw.Draw(im); r = np.random.default_rng(302)
-    pal = [[(222, 170, 60), (196, 62, 50), (66, 110, 160), (236, 226, 200), (110, 150, 80), (150, 90, 60)],
-           [(60, 120, 170), (222, 226, 226), (70, 140, 96), (206, 80, 56), (240, 212, 110), (120, 80, 50)],
-           [(206, 90, 100), (90, 130, 180), (238, 232, 214), (230, 180, 90), (90, 90, 110), (150, 190, 170)],
-           [(196, 150, 100), (232, 222, 200), (176, 62, 52), (92, 128, 74), (226, 196, 120), (240, 238, 232)]]
-    d.rectangle([0, 0, W, 70 * S], fill=(250, 251, 248))
-    for f in range(4):
-        x0, x1 = (f * 256 + 14) * S, (f * 256 + 254) * S
-        for s in range(5):
-            y = (220 + s * 140) * S
-            d.rectangle([x0, y - 40 * S, x1, y - 22 * S], fill=(176, 180, 178))
-            _packs(d, x0 + 4, x1 - 4, y + 90 * S, 104 * S, r, pal[f], None, (0.055, 0.11) if f != 1 else (0.035, 0.05), 240 * S, f == 1)
-            d.rectangle([x0, y + 90 * S, x1, y + 100 * S], fill=(186, 188, 186))
-            for q in range(6):
-                d.rectangle([x0 + (8 + 40 * q) * S, y + 92 * S, x0 + (26 + 40 * q) * S, y + 99 * S], fill=(244, 240, 200) if q % 3 else (214, 70, 60))
-        d.rectangle([f * 256 * S, 0, (f * 256 + 12) * S, W], fill=(90, 92, 95))
-    return im.resize((n, n), Image.LANCZOS)
-
-
 # =============================================================================================== marks on blank walls (ST-13)
 MARKS = {}          # name -> (x, y, w, h) in the 2048 x 1024 atlas; index json holds the uv rects
 
 
-def _worn(mask_seed, w, h, lo=0.34, k=13, cells=7):
-    n = noise(w, h, cells, mask_seed, 6)
-    return np.clip((n - lo) * k, 0, 1)
-
-
 def _paint_sign(w, h, base, lines, seed, border=None, lo=0.30, base_a=0.94, band=None):
-    """Sign painted straight on the wall long ago: base coat and letters both flaking, rain streaks. RGBA."""
-    im = flat(w, h, base); d = ImageDraw.Draw(im)
+    """Sign painted straight on the wall long ago: rain streaks, the base coat flaking in many small scales (more towards the edges and the foot), the
+    letters, a second coat of paint, nearly whole: one must be able to read it from across the street (r2 P3). RGBA."""
+    im = flat(w, h, base); d = ImageDraw.Draw(im); lm = Image.new("L", (w, h)); dl = ImageDraw.Draw(lm)
     if band:
         d.rectangle([0, h * band[0], w, h * band[1]], fill=band[2])
     if border:
         d.rectangle([w * 0.02, h * 0.03, w * 0.98, h * 0.97], outline=border, width=int(h * 0.025))
     for text, y, size, col, fp in lines:
-        center_text(d, (w * 0.05, h * (y - size / 2), w * 0.95, h * (y + size / 2)), text, fp, h * size, col)
-    a = np.asarray(im, float)
+        center_text(d, (w * 0.04, h * (y - size / 2), w * 0.96, h * (y + size / 2)), text, fp, h * size, col)
+        center_text(dl, (w * 0.04, h * (y - size / 2), w * 0.96, h * (y + size / 2)), text, fp, h * size, 255)
+    a = np.asarray(im, float); letters = np.asarray(lm.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3)), float) / 255
     y = np.linspace(0, 1, h)[:, None]
     st = np.clip((noise(w, 4, 30, seed + 4, 3)[0] - 0.52) * 4, 0, 1)[None, :]
     k = (0.86 + 0.16 * noise(w, h, 4, seed + 5)) * (1 - 0.28 * st * (0.2 + 0.8 * y))
     a = a * k[..., None]
-    alpha = _worn(seed, w, h, lo) * base_a
+    x = np.linspace(-1, 1, w)[None, :]; rim = np.clip(np.maximum(np.abs(x) - 0.62, np.abs(2 * y - 1) - 0.55) / 0.42, 0, 1) + 0.25 * y
+    n = 0.35 * noise(w, h, 8, seed, 5) + 0.65 * noise(w, h, 34, seed + 9, 4)
+    alpha = np.clip((n - (lo + 0.03 + 0.13 * rim - 0.16 * letters)) * 15, 0, 1) * base_a * (0.93 + 0.07 * noise(w, h, 90, seed + 11, 2))
     e = np.minimum(np.minimum(np.linspace(0, 1, w)[None, :], np.linspace(1, 0, w)[None, :]) * w, np.minimum(y, 1 - y) * h)
     alpha = alpha * np.clip((e - 6 * noise(w, h, 40, seed + 7, 2)) / 4, 0, 1)
     return np.dstack([np.clip(a, 0, 255), alpha * 255])
@@ -961,13 +1016,11 @@ def tex_wall_marks():
         e = 2
         index[name] = [round((x + e) / W, 6), round(1 - (y + h - e) / H, 6), round((x + w - e) / W, 6), round(1 - (y + e) / H, 6)]
     SB, SR, SE = bt.SANS_B, bt.SANS_R, bt.SERIF_B
-    put("sign_parking", 0, 0, 512, 340, _paint_sign(512 * S, 340 * S, (226, 222, 206), [("月極駐車場", 0.34, 0.34, (28, 52, 116), SB), ("空きあります", 0.64, 0.17, (170, 40, 34), SB),
-                                                                                       ("奥の砂利敷き 八台", 0.85, 0.11, (60, 60, 60), SR)], 401, (28, 52, 116), 0.27))
-    put("sign_daily", 512, 0, 512, 340, _paint_sign(512 * S, 340 * S, (150, 44, 36), [("日用品", 0.32, 0.40, (236, 226, 200), SB), ("金物・荒物・雑貨", 0.72, 0.18, (236, 226, 200), SB)],
-                                                    402, None, 0.31, 0.9, (0.54, 0.565, (232, 200, 110))))
-    put("sign_rent", 1024, 0, 512, 340, _paint_sign(512 * S, 340 * S, (232, 206, 84), [("貸店舗", 0.32, 0.40, (40, 36, 36), SB), ("二階事務所も可", 0.68, 0.15, (150, 34, 30), SB),
-                                                                                     ("お問合せは 当ビル管理室へ", 0.87, 0.10, (40, 36, 36), SR)], 403, (40, 36, 36), 0.20))
-    put("sign_miso", 1536, 0, 512, 340, _paint_sign(512 * S, 340 * S, (52, 66, 92), [("味噌 醤油", 0.36, 0.34, (222, 214, 190), SE), ("量り売り", 0.74, 0.20, (222, 214, 190), SE)], 404, None, 0.30, 0.92))
+    put("sign_parking", 0, 0, 512, 340, _paint_sign(512 * S, 340 * S, (226, 222, 206), [("月極駐車場", 0.33, 0.46, (24, 46, 112), SB), ("空きあります", 0.72, 0.26, (176, 34, 30), SB)], 401, (24, 46, 112), 0.27))
+    put("sign_daily", 512, 0, 512, 340, _paint_sign(512 * S, 340 * S, (146, 38, 32), [("日用品", 0.31, 0.50, (246, 238, 214), SB), ("金物・荒物・雑貨", 0.78, 0.24, (246, 238, 214), SB)],
+                                                    402, None, 0.29, 0.95, (0.585, 0.615, (236, 204, 110))))
+    put("sign_rent", 1024, 0, 512, 340, _paint_sign(512 * S, 340 * S, (238, 212, 84), [("貸店舗", 0.35, 0.54, (28, 26, 28), SB), ("二階事務所も可", 0.79, 0.22, (170, 26, 24), SB)], 403, (28, 26, 28), 0.24))
+    put("sign_miso", 1536, 0, 512, 340, _paint_sign(512 * S, 340 * S, (44, 58, 88), [("味噌 醤油", 0.34, 0.44, (240, 234, 212), SE), ("量り売り", 0.77, 0.27, (240, 234, 212), SE)], 404, None, 0.29, 0.95))
 
     def patch(seed, w, h, c, rag=0.10):
         w *= S; h *= S
@@ -1036,6 +1089,44 @@ def tex_wall_marks():
             d.polygon(pts, fill=c); d.line([x, y, pts[0][0], pts[0][1]], fill=(int(96 * g), int(120 * g), int(70 * g), 255), width=2)
         return np.asarray(im, float)
     put("ivy", 1536, 344, 512, 512, ivy(441, 512, 512))
+
+    # r2 P3: what hangs on closed shutters: enamel plates and paper behind tape
+    def notice(seed, w, h, base, lines, paper=True, border=None, holes=False):
+        w *= S; h *= S
+        im = flat(w, h, base); d = ImageDraw.Draw(im); r = np.random.default_rng(seed)
+        if border:
+            d.rectangle([w * 0.025, w * 0.025, w * 0.975, h - w * 0.025], outline=border, width=max(3, int(w * 0.014)))
+        for text, x0, y0, x1, y1, col, fp, vert in lines:
+            center_text(d, (w * x0, h * y0, w * x1, h * y1), text, fp, (h * (y1 - y0)) if not vert else w * (x1 - x0), col, vertical=vert)
+        if holes:
+            for x in (0.06, 0.94):
+                d.ellipse([w * x - 7, h * 0.09 - 7, w * x + 7, h * 0.09 + 7], fill=(70, 66, 62))
+        a = np.asarray(im, float); yy, xx = np.mgrid[0:h, 0:w]
+        if paper:                                                  # waves of paper that got damp, sun-bleached, tape on the corners
+            a = a * (0.90 + 0.13 * noise(w, h, 5, seed + 1, 3))[..., None] * (0.97 + 0.03 * np.sin(yy / h * 23 + 4 * noise(w, h, 3, seed + 2, 2)))[..., None]
+            tone = np.array((214, 204, 170.0))
+            for cx, cy, s in ((0, 0, 1), (w, 0, -1), (0, h, -1), (w, h, 1)):
+                m = np.clip(1 - np.abs((xx - cx) + s * (yy - cy)) / (0.085 * w) * 1.0, 0, 1)
+                m = (m > 0.45) * (np.hypot(xx - cx, yy - cy) < 0.13 * w)
+                a = np.where(m[..., None], a * 0.45 + tone * 0.55, a)
+        else:                                                      # rust at the screws and the edge, streaks below
+            e = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)) / w
+            rust = np.clip((noise(w, h, 14, seed + 3) - 0.42 - 6 * e) * 6, 0, 1)[..., None] * 0.85
+            a = a * (1 - rust) + np.array((112, 62, 36.0)) * rust
+            a = a * (0.88 + 0.16 * noise(w, h, 5, seed + 1, 3))[..., None]
+        al = np.full((h, w), 255.0)
+        if paper:
+            e = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)); al = np.clip((e - 5 * noise(w, h, 60, seed + 5, 2)) / 3, 0, 1) * 255
+        return np.dstack([np.clip(a, 0, 255), al])
+    K, R_, N = (34, 32, 34), (186, 34, 30), (24, 44, 104)
+    put("n_holiday", 8, 684, 300, 200, notice(451, 300, 200, (232, 228, 216), [("定休日", 0.08, 0.10, 0.92, 0.48, R_, SB, False), ("毎週 水曜日", 0.10, 0.56, 0.90, 0.88, K, SB, False)], False, R_, True))
+    put("n_parking", 320, 684, 360, 230, notice(452, 360, 230, (236, 204, 60), [("シャッター前", 0.08, 0.08, 0.92, 0.34, K, SB, False), ("駐車禁止", 0.06, 0.36, 0.94, 0.72, R_, SB, False),
+                                                                              ("車が出入りします", 0.10, 0.76, 0.90, 0.92, K, SB, False)], False, K, True))
+    put("n_closed", 692, 684, 330, 232, notice(453, 330, 232, (236, 233, 224), [("本日の営業は", 0.10, 0.10, 0.90, 0.32, N, SE, False), ("終了しました", 0.08, 0.34, 0.92, 0.62, N, SE, False),
+                                                                             ("またのお越しをお待ちしております", 0.08, 0.74, 0.92, 0.88, K, SR, False)]))
+    put("n_obon", 1034, 684, 210, 300, notice(454, 210, 300, (240, 236, 222), [("夏季休業のお知らせ", 0.76, 0.06, 0.92, 0.94, R_, SE, True), ("八月十三日より", 0.53, 0.08, 0.66, 0.80, K, SE, True),
+                                                                            ("八月十六日まで", 0.36, 0.08, 0.49, 0.80, K, SE, True), ("お休みします　店主", 0.12, 0.20, 0.25, 0.94, K, SE, True)]))
+    put("n_flyer", 1256, 684, 250, 84, notice(455, 250, 84, (226, 224, 214), [("チラシ お断り", 0.12, 0.18, 0.88, 0.82, K, SB, False)], False, None, True))
     d = os.path.join(bt.TEX, "Bldg_WallMarks")
     os.makedirs(d, exist_ok=True)
     Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(d, "Bldg_WallMarks_Color.png"), optimize=True)

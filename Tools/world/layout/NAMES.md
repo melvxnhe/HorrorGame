@@ -5,8 +5,8 @@ Written by `build_layout.py`; do not edit by hand. Every private shop, apartment
 | Name | Note |
 |---|---|
 | たばこ小松 | invented; tobacco shop |
+| つきしろ不動産 | invented; estate agent |
 | ともしびマート | invented convenience-store chain (purple / yellow on white; no real chain uses it) |
-| ひいらぎ不動産 | invented; estate agent |
 | ひばり堂薬局 | invented; pharmacy, red sign on the roof edge |
 | ひばり駐車場 | invented coin-parking operator (no パーク / タイムズ / リパーク: real brands) |
 | ひばり駐車場 管理事務所 | invented; parking office in the white house |

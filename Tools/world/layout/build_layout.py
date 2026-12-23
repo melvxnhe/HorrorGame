@@ -278,7 +278,7 @@ SHOP_POOL = [
     ("田端酒店", "liquor shop"), ("クリーニング白鷺", "dry cleaner"), ("理容カワセ", "barber"), ("中島精肉店", "butcher"),
     ("花の木村", "florist"), ("大和屋豆腐店", "tofu shop"), ("たばこ小松", "tobacco shop"), ("電器の三浦", "electrical shop"),
     ("荒井畳店", "tatami maker"), ("和菓子 松乃井", "sweets shop"), ("青柳表具店", "mounting / framing shop"),
-    ("鍵の岡本", "locksmith"), ("米穀 丸三", "rice dealer"), ("手芸の小鳩", "craft shop"), ("ひいらぎ不動産", "estate agent"),
+    ("鍵の岡本", "locksmith"), ("米穀 丸三", "rice dealer"), ("手芸の小鳩", "craft shop"), ("つきしろ不動産", "estate agent"),
     ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("久禮田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
     ("麺処 かねこ", "noodle shop"),
 ]
@@ -1446,7 +1446,7 @@ BANNERS = {
     "pr_nobori_b_007": "水ようかん", "pr_nobori_b_008": "営業中",    # 菓子処 黄梅堂
     "pr_nobori_009": "営業中",        # 野辺モータース
     "pr_nobori_010": "大売出し",      # 手芸の小鳩
-    "pr_nobori_011": "入居者募集",    # ひいらぎ不動産
+    "pr_nobori_011": "入居者募集",    # つきしろ不動産
     "pr_nobori_014": "営業中",        # 久禮田印房
     "pr_nobori_016": "氷",            # 麺処 かねこ (its two other banners say 冷やし中華)
     "pr_nobori_b_010": "雛人形", "pr_nobori_b_011": "営業中",        # 人形工房 千萩

@@ -82,6 +82,11 @@ def normal_from_height(h, strength=4.0):
     return np.stack([nx / l * 0.5 + 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5 + 0.5], -1)
 
 
+def half(a):
+    """Mean of 2 x 2 pixels: soft surfaces that are never seen from near are stored at half size (P3: pays for doors, siding and porch tiles)."""
+    return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+
+
 def save(name, color, normal=None, emission=None, alpha=None):
     d = os.path.join(TEX, "Bldg_" + name)
     os.makedirs(d, exist_ok=True)
@@ -176,6 +181,29 @@ def tex_brick():
     rgb *= (1 - 0.18 * streaks(n, rng, strength=0.8))[..., None]
     h = np.where(joint, 0.0, 1.0) + 0.1 * fbm(n, 64, rng, 2)
     save("BrickTile", rgb, normal_from_height(h, 3.0))
+
+
+def tex_siding_brick():
+    """Ceramic siding of the last thirty years (yogyo-kei): boards of 455 mm with a pressed brick bond, 24 x 8 bricks on 1.82 x 1.82 m, off-white; the
+    materials tint it. Shade from brick to brick, thin shadow in the joints, a lap line per board. (P3, graphics loop r2)"""
+    rng = np.random.default_rng(1310); n = 1024
+    y, x = np.mgrid[0:n, 0:n] / n
+    row = np.floor(y * 24).astype(int); fy = (y * 24) % 1
+    X = (x * 8 + 0.5 * (row % 2)) % 8; col = np.floor(X).astype(int); fx = X % 1
+    ex = np.minimum(fx, 1 - fx) * 227.5; ey = np.minimum(fy, 1 - fy) * 75.8                 # mm to the edge of the brick
+    e = np.minimum(ex, ey)
+    lut = rng.random((24, 8)); lut2 = rng.random((24, 8))
+    t = lut[row, col]
+    v = 0.885 + 0.10 * (t - 0.5) - np.where(lut2[row, col] < 0.10, 0.085, 0.0)
+    grain = fbm(n, 40, rng, 4)
+    v = v * (0.96 + 0.08 * grain) + 0.03 * (rng.random((n, n)) - 0.5)
+    v = v * np.where(e < 3.2, 0.74 + 0.05 * e, 1.0) * np.where((ey < 7) & (fy > 0.5), 0.93, 1.0)          # joint, shadow under each course
+    lap = (row % 6 == 5) & (fy > 0.93)
+    v = np.where(lap, v * 0.70, v)
+    v *= 1 - 0.12 * streaks(n, rng, strength=0.6)
+    warm = 0.02 * (lut2[row, col] - 0.5)
+    h = np.clip(e / 6.0, 0, 1) * (0.80 + 0.20 * t) + 0.16 * grain - 0.25 * lap
+    save("SidingBrick", np.clip(np.stack([v + warm, v, v - warm], -1), 0, 1), normal_from_height(h, 3.2))
 
 
 def tex_mosaic():
@@ -287,7 +315,7 @@ def tex_roofseam():
     seam = np.exp(-((f - 0.5) / 0.025) ** 2)
     v = 0.78 + 0.2 * seam[None, :] + 0.05 * (fbm(n, 4, rng, 4, aniso=(1, 6)) - 0.5)
     v = v * (1 - 0.1 * streaks(n, rng).T[::-1])
-    save("RoofSeam", grey3(np.clip(v, 0, 1)), normal_from_height(np.tile(seam[None, :], (n, 1)), 6.0))
+    save("RoofSeam", half(grey3(np.clip(v, 0, 1))), half(normal_from_height(np.tile(seam[None, :], (n, 1)), 6.0)))
 
 
 def tex_roofslate():
@@ -324,7 +352,7 @@ def tex_flatroof():
     v = 0.55 + 0.1 * (fbm(n, 3, rng, 6) - 0.5)
     pond = np.clip((fbm(n, 2, rng, 4) - 0.55) * 3, 0, 1)
     v *= 1 - 0.3 * pond
-    save("FlatRoof", grey3(v))
+    save("FlatRoof", half(grey3(v)))
 
 
 # ----------------------------------------------------------------------------------------------- openings
@@ -361,6 +389,20 @@ def _sash_frame(d, n, x0, y0, x1, y1, col=(176, 178, 176)):
     d.line([x0 + w // 2 + n // 60, y0, x0 + w // 2 + n // 60, y1], fill=tuple(int(c * 0.74) for c in col), width=2)
 
 
+_THINGS = {}
+
+
+def _things(i, h, blur=0.0):
+    """Silhouette i of win_things.py (0..1, 1 = something stands there) at cell size h."""
+    import win_things
+    if h not in _THINGS:
+        _THINGS[h] = 1.0 - win_things.things(h * 4)
+    o = _THINGS[h][(i // 4) * h:(i // 4 + 1) * h, (i % 4) * h:(i % 4 + 1) * h]
+    if blur:
+        o = np.asarray(Image.fromarray((o * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur)), float) / 255
+    return o[..., None]
+
+
 def _win_cell(kind, k, h, rng):
     """One window cell (h x h, RGB 0..1). kind "dark" (unlit glass) or "lit" (lit room). U2 fill: 16 cells per atlas, rows
     0: plain glass / room, 1: lace and curtains, 2: blinds, screens, shoji, 3: small frosted (bath, toilet, stair)."""
@@ -371,18 +413,20 @@ def _win_cell(kind, k, h, rng):
         return np.stack([f * col[0], f * col[1], f * col[2]], -1)
     if kind == "dark":
         room = np.stack([0.10 + 0.10 * (1 - g), 0.11 + 0.10 * (1 - g), 0.13 + 0.12 * (1 - g)], -1)
+        # P3 (graphics loop r2): things on the sill catch the last light of the street against the dark room (win_things.py)
+        onsill = lambda a, i, c=(0.30, 0.29, 0.27): a * (1 - 0.8 * _things(i, h)) + np.array(c) * 0.8 * _things(i, h) * (1.15 - 0.5 * yy)[..., None]
         if k == 0:
-            a = room
-        elif k == 1:     # room with a shelf / boxes silhouette
+            a = onsill(room, 4, (0.24, 0.30, 0.22))
+        elif k == 1:     # room with a cupboard, books and a beckoning cat on the sill
             a = room.copy()
-            a[(yy > 0.55) & (xx > 0.15) & (xx < 0.6)] *= 0.6
-            a[(yy > 0.62) & (yy < 0.66)] = [0.22, 0.2, 0.18]
+            a[(yy > 0.40) & (xx > 0.55) & (xx < 0.92)] *= 0.6
+            a = onsill(a, 3, (0.36, 0.33, 0.28))
         elif k == 2:     # brighter sky reflection, diagonal sheen
             sheen = 0.10 * np.clip(1 - np.abs((xx + yy) - 0.9) * 4, 0, 1)
             a = room + (0.10 * (1 - g) + sheen)[..., None]
         elif k == 3:     # beige curtains half drawn, dark gap
             a = room.copy(); m = (xx < 0.35) | (xx > 0.75)
-            a[m] = cur((0.62, 0.55, 0.44))[m]
+            a = onsill(a, 1, (0.24, 0.31, 0.22)); a[m] = cur((0.62, 0.55, 0.44))[m]
         elif k == 4:     # lace
             lace = 0.30 + 0.06 * np.sin(xx * 60 * math.pi)
             a = np.stack([lace, lace * 0.98, lace * 0.95], -1)
@@ -398,7 +442,7 @@ def _win_cell(kind, k, h, rng):
             bl = 0.25 + 0.08 * ((np.arange(h) // max(2, h // 56)) % 2)[:, None] * np.ones((1, h))
             a = np.stack([bl, bl, bl * 1.02], -1)
         elif k == 9:     # roll screen half down
-            a = room.copy(); m = yy < 0.55
+            a = onsill(room, 2, (0.32, 0.30, 0.26)); m = yy < 0.55
             a[m] = [0.46, 0.45, 0.42]; a[(yy > 0.54) & (yy < 0.57)] = [0.3, 0.3, 0.3]
         elif k == 10:    # shoji paper behind the glass (unlit)
             a = np.stack([0.50 + 0 * xx, 0.48 + 0 * xx, 0.42 + 0 * xx], -1)
@@ -410,8 +454,7 @@ def _win_cell(kind, k, h, rng):
             fr = 0.42 + 0.05 * tnoise(h, 32, 32, rng)
             a = np.stack([fr, fr * 1.01, fr * 1.03], -1)
             if k == 13:  # bottles on the bath sill
-                for cx, w_, ht in ((0.2, 0.06, 0.3), (0.32, 0.05, 0.22), (0.7, 0.07, 0.26)):
-                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.7
+                a = a * (1 - 0.34 * _things(2, h, 6.0))
             elif k == 14:  # wired glass
                 a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.75
             elif k == 15:  # patterned glass, darker
@@ -459,14 +502,12 @@ def _win_cell(kind, k, h, rng):
         elif k == 11:    # kitchen: cold tube, bottles and a pan on the sill
             v = 0.80 - 0.34 * yy + 0.4 * (yy < 0.07)
             a = rgb(v, COO)
-            for cx, w_, ht in ((0.12, 0.030, 0.30), (0.20, 0.022, 0.24), (0.27, 0.034, 0.20), (0.62, 0.10, 0.15), (0.84, 0.026, 0.33), (0.91, 0.034, 0.22)):
-                a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.05)] *= 0.34
+            a = a * (1 - 0.80 * _things(9, h, 1.5))
         else:            # small frosted panes: bath, bottles on the sill, cold stair, patterned
             fr = 0.86 + 0.10 * tnoise(h, 32, 32, rng)
             a = rgb(fr * (0.40 + 0.75 * spot(0.5, 0.05, 0.7, 1.0)), (AMB, WRM, COO, NEU)[k - 12])
             if k == 13:
-                for cx, w_, ht in ((0.2, 0.06, 0.3), (0.32, 0.05, 0.22), (0.7, 0.07, 0.26)):
-                    a[(np.abs(xx - cx) < w_) & (yy > 1 - ht - 0.08) & (yy < 0.92)] *= 0.55
+                a = a * (1 - 0.52 * _things(2, h, 6.0))
             elif k == 14:
                 a[((xx * 16) % 1 < 0.05) | ((yy * 16) % 1 < 0.05)] *= 0.7
             elif k == 15:
@@ -530,13 +571,16 @@ def tex_windows():
             em = em * np.where(top > 0.62, (0.62 + 0.30 * (1 - np.exp(-(top - 0.62) / 0.30))) / np.maximum(top, 1e-6), 1.0)
         outs[kind] = (img, em)
     save("WinDark", outs["dark"][0])
-    save("WinLit", outs["lit"][0], emission=outs["lit"][1])
+    # P3: the colour of a lit pane hardly shows (the room is emission): half size, and its alpha channel is the picture of the things on the sill,
+    # which the shader Iwatsuki/Window hangs behind the glass of rooms (win_things.py)
+    import win_things
+    save("WinLit", to_img(outs["lit"][0]).resize((n // 2, n // 2), Image.LANCZOS), emission=outs["lit"][1], alpha=win_things.things(n // 2))
 
 
 def tex_shopfront():
     """Picture fronts that have no room of their own (ST-9): ShopFront 2 x 2 = offices and shops with drawn blinds, a half drawn curtain, a
-    counter in the dark, plants (goods in the part that shader Iwatsuki/Window repeats as shelves: glass.json _ShopPic); StoreFront = the
-    convenience store: one shelf picture every 0.25 u."""
+    counter in the dark, plants (goods in the part that shader Iwatsuki/Window repeats as shelves: glass.json _ShopPic). The convenience store has a
+    real room since graphics loop r2 (tex_store_goods)."""
     import shop_textures as st
     n = 1024; h = n // 2
     img = st.closed_fronts(n)
@@ -549,29 +593,12 @@ def tex_shopfront():
         _sash_frame(dm, n, (k % 2) * h + 3, (k // 2) * h + 3, (k % 2) * h + h - 4, (k // 2) * h + h - 4, col=(255, 255, 255))
     fr = np.asarray(m).max(-1) > 100
     save("ShopFront", img, emission=to_img(np.clip(a * 0.9, 0, 1) * (~fr)[..., None]))
-    store = st.store_front(1024)
-    save("StoreFront", store, emission=store)
 
 
 def tex_doors():
-    """Door atlas 2 x 2: house entrance (brown aluminium + glass slit), apartment steel door (no numbers),
-    shop glass door, plain service door. UV quadrant per door."""
-    n = 1024; h = n // 2
-    img = Image.new("RGB", (n, n)); d = ImageDraw.Draw(img)
-    # 0 house door: brown with vertical glass strip
-    d.rectangle([0, 0, h, h], fill=(78, 62, 50)); d.rectangle([60, 40, 110, h - 40], fill=(40, 45, 50))
-    d.rectangle([h - 110, h // 2 - 30, h - 96, h // 2 + 30], fill=(190, 180, 160))
-    # 1 apartment steel door: beige-grey panel, lever handle, newspaper slot, peephole (no room number)
-    d.rectangle([h, 0, n, h], fill=(168, 160, 145)); d.rectangle([h + 20, 20, n - 20, h - 20], outline=(120, 115, 105), width=6)
-    d.rectangle([n - 120, h // 2 - 8, n - 60, h // 2 + 8], fill=(200, 200, 200)); d.rectangle([h + 180, 330, h + 330, 350], fill=(90, 90, 90))
-    d.ellipse([h + 248, 120, h + 262, 134], fill=(60, 60, 60))
-    # 2 shop glass door
-    d.rectangle([0, h, h, n], fill=(70, 70, 70)); d.rectangle([24, h + 24, h - 24, n - 24], fill=(60, 72, 80))
-    d.rectangle([h // 2 - 4, h + 24, h // 2 + 4, n - 24], fill=(70, 70, 70))
-    # 3 service door: grey steel
-    d.rectangle([h, h, n, n], fill=(120, 124, 126)); d.rectangle([h + 16, h + 16, n - 16, n - 16], outline=(90, 92, 94), width=5)
-    d.rectangle([n - 110, h + h // 2 - 6, n - 60, h + h // 2 + 6], fill=(60, 60, 60))
-    save("Door", img)
+    """Door atlas 4 x 2 and what shines through the doors in the evening: door_textures.py (graphics loop r2, FR-310)."""
+    import door_textures
+    door_textures.tex_doors(); door_textures.tex_porch_tile()
 
 
 def tex_acunit():
@@ -697,7 +724,7 @@ def tex_earth():
     rgb = np.stack([0.36 + 0.1 * v, 0.30 + 0.08 * v, 0.22 + 0.06 * v], -1)
     gcol = np.stack([0.22 + 0.08 * v, 0.30 + 0.1 * v, 0.14 + 0.04 * v], -1)
     rgb = rgb * (1 - grass[..., None]) + gcol * grass[..., None]
-    save("Earth", rgb)
+    save("Earth", half(rgb))
 
 
 FACADE_BAYS = (              # rows from the ground up, eight bays of 4.0 m each; storey 2.9 m. Lit cells: FACADE_LIT
@@ -1126,6 +1153,12 @@ def tex_shop_goods():
     shop_textures.tex_shop_goods()
 
 
+def tex_store_goods():
+    """Goods, fridges and posters of the convenience store (store_textures.py; graphics loop r2, FR-314)."""
+    import store_textures
+    store_textures.tex_store_goods()
+
+
 def tex_shop_shutters():
     import shop_textures
     shop_textures.tex_shop_shutters()
@@ -1136,10 +1169,10 @@ def tex_wall_marks():
     shop_textures.tex_wall_marks()
 
 
-ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
+ALL = [tex_mortar, tex_siding, tex_siding_brick, tex_panel, tex_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete,
        tex_rooftile, tex_roofslate, tex_roofseam, tex_flatroof, tex_shutter, tex_amado, tex_windows, tex_shopfront, tex_doors,
        tex_acunit, tex_cutouts, tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade,
-       tex_station_panel, tex_signs, tex_yard, tex_sudare, tex_shop_goods, tex_shop_shutters, tex_wall_marks]
+       tex_station_panel, tex_signs, tex_yard, tex_sudare, tex_shop_goods, tex_store_goods, tex_shop_shutters, tex_wall_marks]
 
 if __name__ == "__main__":
     sys.modules["buildings_textures"] = sys.modules["__main__"]     # shop_textures imports this file by its name

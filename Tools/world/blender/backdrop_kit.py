@@ -8,7 +8,7 @@ import math
 import random
 
 STEEL, DARK, ALU, WHITE, RAIL = "IW_Bldg_SteelGrey", "IW_Bldg_SteelDark", "IW_Bldg_AluFrame", "IW_Bldg_WhitePanel", "IW_Bldg_Rail"
-CLOTH = ("IW_Bldg_ClothWhite", "IW_Bldg_ClothBlue", "IW_Bldg_ClothWhite", "IW_Bldg_ClothYellow")
+CLOTH = ("IW_Bldg_FabricWhite", "IW_Bldg_FabricBlue", "IW_Bldg_FabricWhite", "IW_Bldg_FabricYellow")
 TV_BEARING = 163.0          # compass bearing of the big transmitter south of the town: every aerial points there, as in real towns
 STATS = {}
 

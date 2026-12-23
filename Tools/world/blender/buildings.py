@@ -25,12 +25,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402
 import shop_rooms  # noqa: E402
 import backdrop_kit  # noqa: E402
+import entrances  # noqa: E402
 import bpy  # noqa: E402
 
 REPO = wlib.REPO
 TEXREL = "Assets/Iwatsuki/Art/Textures"
 SIGN_INDEX = os.path.join(REPO, TEXREL, "Bldg_SignBand", "Bldg_Signs_index.json")
 GOODS_INDEX = os.path.join(REPO, TEXREL, "Bldg_ShopGoods", "Bldg_ShopGoods_index.json")
+STORE_INDEX = os.path.join(REPO, TEXREL, "Bldg_StoreGoods", "Bldg_StoreGoods_index.json")
 MARKS_INDEX = os.path.join(REPO, TEXREL, "Bldg_WallMarks", "Bldg_WallMarks_index.json")
 MAT_JSON = os.path.join(REPO, "Tools", "world", "materials", "buildings.json")
 Z = (0.0, 0.0, 1.0)
@@ -42,6 +44,7 @@ def T(name, kind="Color"):
 
 
 MATERIALS = {}
+STORE_LIGHT = (0.77, 0.76, 0.71)     # mean of the old emission picture of the store front
 
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
@@ -80,7 +83,12 @@ M("IW_Bldg_TimberDark", (1, 1, 1), T("Timber"), T("Timber", "Normal"), 0.15, til
 M("IW_Bldg_Louvre", (1, 1, 1), T("Louvre"), T("Louvre", "Normal"), 0.15, tiling=(0.5, 0.5),
   note="dark timber-look louvres of museum and hall (W§3.6)")
 M("IW_Bldg_Concrete", (0.92, 0.92, 0.90), T("Concrete"), None, 0.05, tiling=(0.25, 0.25))
-M("IW_Bldg_Base", (0.62, 0.62, 0.61), T("Concrete"), None, 0.05, tiling=(0.25, 0.25), note="foundation band")
+M("IW_Bldg_Base", (0.62, 0.62, 0.60), T("Mortar"), T("Mortar", "Normal"), 0.05, tiling=(0.25, 0.25),
+  note="foundation band; P3: smooth cement mortar (the rough concrete picture was a speckled dark band at the feet of the houses)")
+# P3: ceramic siding (yogyo-kei) of the ground floors, three colours of one off-white brick bond, about as bright as the mortar it replaces
+M("IW_Bldg_SidingBrickCream", (0.93, 0.84, 0.70), T("SidingBrick"), T("SidingBrick", "Normal"), 0.18, tiling=(1 / 1.82, 1 / 1.82))
+M("IW_Bldg_SidingBrickGrey", (0.72, 0.73, 0.73), T("SidingBrick"), T("SidingBrick", "Normal"), 0.18, tiling=(1 / 1.82, 1 / 1.82))
+M("IW_Bldg_SidingBrickBrown", (0.66, 0.50, 0.40), T("SidingBrick"), T("SidingBrick", "Normal"), 0.18, tiling=(1 / 1.82, 1 / 1.82))
 M("IW_Bldg_ConcretePad", (0.80, 0.80, 0.78), T("Concrete"), None, 0.05, tiling=(0.25, 0.25), note="parking pads")
 M("IW_Bldg_Stone", (0.66, 0.64, 0.60), T("Concrete"), None, 0.1, tiling=(0.25, 0.25))
 M("IW_Bldg_BlockWall", (1, 1, 1), T("Block"), T("Block", "Normal"), 0.05, tiling=(0.5, 0.5),
@@ -111,6 +119,8 @@ M("IW_Bldg_ClothBlue", (0.62, 0.72, 0.84), None, None, 0.05)
 M("IW_Bldg_ClothPink", (0.86, 0.70, 0.72), None, None, 0.05)
 M("IW_Bldg_ClothYellow", (0.92, 0.86, 0.60), None, None, 0.05)
 M("IW_Bldg_ClothGrey", (0.66, 0.67, 0.68), None, None, 0.05)
+for q in ("White", "Blue", "Pink", "Yellow", "Grey"):     # the same colours for cloth that does not hang on a line (umbrellas, petals, the far backdrop): part of IW_Bldg_Parts
+    M("IW_Bldg_Fabric" + q, MATERIALS["IW_Bldg_Cloth" + q]["color"][:3], None, None, 0.05)
 M("IW_Bldg_DishWhite", (0.80, 0.80, 0.78), None, None, 0.4, note="BS satellite dish")
 M("IW_Bldg_SolarCollector", (0.30, 0.34, 0.40), None, None, 0.75, 0.2, note="solar water heater collector glazing (太陽熱温水器)")
 M("IW_Bldg_DrumBlue", (0.36, 0.48, 0.62), None, None, 0.35, 0.3, note="steel drum / clutter of the back-land workshops")
@@ -155,10 +165,20 @@ M("IW_Bldg_Fence", (1, 1, 1), T("Fence"), None, 0.3, 0.3, cutout=True)
 M("IW_Bldg_Grille", (0.9, 0.9, 0.9), T("Grille"), None, 0.4, 0.5, cutout=True)
 M("IW_Bldg_Lattice", (1, 1, 1), T("Lattice"), None, 0.1, cutout=True, note="machiya lattice (W§4 D)")
 M("IW_Bldg_ScaffoldNet", (1, 1, 1), T("ScaffoldNet"), None, 0.05, cutout=True, tiling=(0.5, 0.5))
-M("IW_Bldg_Door", (1, 1, 1), T("Door"), None, 0.3)
+M("IW_Bldg_Door", (1, 1, 1), T("Door"), None, 0.3, note="4 x 2 door leaves (textures/door_textures.py)")
+M("IW_Window_LitDoor", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"),
+  note="P3: the hall light is on behind the frosted glass, evening only")
+M("IW_Window_LitDoor_Night", (1, 1, 1), T("Door"), None, 0.3, note="night state of IW_Window_LitDoor: the hall is dark")
+M("IW_Window_LitDoorAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night (the name begins like the lit windows, so the day scene puts it out)")
+M("IW_Window_LitDoorAll_Night", (1, 1, 1), T("Door"), None, 0.3, emission=(0.27, 0.25, 0.23), emissionTex=T("Door", "Emission"),
+  note="night gain is x2.0 instead of x1.3 (rule of FR-20); one lamp instead of two")
+M("IW_Bldg_PorchTile", (0.74, 0.54, 0.44), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="P3: porch floor and steps, terracotta tile 300 mm")
+M("IW_Bldg_PorchTileGrey", (0.76, 0.75, 0.72), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="the same tile, stone grey")
 M("IW_Bldg_ACBody", (0.85, 0.84, 0.80), None, None, 0.3)
 M("IW_Bldg_ACFront", (1, 1, 1), T("ACUnit"), None, 0.3)
 M("IW_Bldg_Solar", (1, 1, 1), T("Solar"), None, 0.75, 0.2, tiling=(1.0, 1 / 1.65), note="museum roof solar panels (W§2.1 P10)")
+M("IW_Bldg_Parts", (1.0, 1.0, 1.0), T("Parts"), None, 1.0, 1.0, extra={"keywords": ["_METALLICGLOSSMAP"], "props": {"_MetallicGlossMap": T("Parts", "Metal")}},
+  note="all plain painted parts (frames, pipes, pots, cloth): one paint per cell, written by write_parts() from the entries of this registry (FR-316)")
 M("IW_Bldg_Bronze", (0.30, 0.24, 0.17), None, None, 0.45, 0.8, note="bell (W§3.7)")
 M("IW_Bldg_PilotisFloor", (1, 1, 1), T("PilotisFloor"), None, 0.1, note="clinic pilotis floor, bay numbers (W§3.3)")
 # windows (W§8 evening = many lit windows, night = "a few lit windows"; review 2026-12-09): of the core windows ~15 % are lit in
@@ -198,8 +218,14 @@ for _n, _e in {"Doll": (0.52, 0.43, 0.32), "Sweet": (0.50, 0.42, 0.31), "Cool": 
 M("IW_Bldg_ShopGlassLit_Keep", (0.05, 0.055, 0.055), None, None, 0.96, emission=(0.52, 0.43, 0.32), transparent=0.06, extra={"shader": "Iwatsuki/Shop Pane"},
   note="pane of the one shop that leaves a lamp on at night")
 M("IW_Bldg_ShopGlassLit_Keep_Night", (0.05, 0.055, 0.055), None, None, 0.96, emission=(0.07, 0.045, 0.024), transparent=0.06, extra={"shader": "Iwatsuki/Shop Pane"})
-M("IW_Bldg_StoreGlass", (1, 1, 1), T("StoreFront"), None, 0.85, emission=(1.0, 1.0, 0.97), emissionTex=T("StoreFront", "Emission"),
-  note="convenience store, the brightest place at night (W§8)")
+# P3 (graphics loop r2): the convenience store has a real room too, open and bright in the evening and at night (the brightest place at night, W§8). Its
+# pane is clear glass; the emission is not drawn, it is the light on the car park and stays what the mean of the old shelf picture was.
+M("IW_Bldg_StoreGlass", (0.05, 0.055, 0.055), None, None, 0.96, emission=STORE_LIGHT, transparent=0.06, extra={"shader": "Iwatsuki/Shop Pane"},
+  note="clear pane of the convenience store")
+M("IW_Bldg_StoreRoom", (1, 1, 1), T("StoreGoods"), None, 0.30, note="room of the convenience store, light in the vertex colours",
+  extra={"shader": "Iwatsuki/Shop Room", "props": {"_Light": 2.0, "_LampLeft": [0, 0, 0, 1]}})
+M("IW_Bldg_StoreRoom_Night", (1, 1, 1), T("StoreGoods"), None, 0.30, note="the same light at night (night gain x2.0 instead of x1.3, rule of FR-20)",
+  extra={"shader": "Iwatsuki/Shop Room", "props": {"_Light": 1.3, "_LampLeft": [0, 0, 0, 1]}})
 M("IW_Bldg_CivicGlass", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, tiling=(1 / 3, 1 / 3))
 M("IW_Bldg_CivicGlassLit", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, emission=(0.95, 0.86, 0.70),
   emissionTex=T("CurtainWall", "Emission"), tiling=(1 / 3, 1 / 3), note="lit lobby / café / station concourse")
@@ -261,6 +287,37 @@ def seed_of(*parts):
 
 
 # =============================================================================================== mesh builder
+KEEP = ("IW_Bldg_ACBody", "IW_Bldg_PipeGrey", "IW_Bldg_SteelDark")      # in no building mesh any more (FR-316), but C# asks the registry for them (hose, kitchen fan, curtain rod)
+PARTS_GRID = 8          # cells per side of Bldg_Parts (8 px each)
+
+
+def parts_cells():
+    """name -> uv of its cell, for every material that is only a paint: no picture, no light, no own shader, not see-through. Not the laundry
+    (IW_Bldg_Cloth*): the small life code (IwWorldBuilder.SmallLife.cs) finds it by its material and lets it swing."""
+    if not PARTS:
+        k = 0
+        for n, m in MATERIALS.items():
+            if n != "IW_Bldg_Parts" and not n.startswith("IW_Bldg_Cloth") and not (m["albedo"] or m["normal"] or m["emission"] or m["emissionTex"] or m["cutout"] or "transparent" in m or "shader" in m or "props" in m):
+                PARTS[n] = ((k % PARTS_GRID + 0.5) / PARTS_GRID, 1 - (k // PARTS_GRID + 0.5) / PARTS_GRID); k += 1
+        assert k <= PARTS_GRID ** 2, k
+    return PARTS
+
+
+def write_parts():
+    """Bldg_Parts_Color = the paints, Bldg_Parts_Metal = metallic (red) and smoothness (alpha) as the Standard shader reads them."""
+    from PIL import Image
+    c = Image.new("RGB", (PARTS_GRID * 8,) * 2, (128, 128, 128)); g = Image.new("RGBA", c.size, (0, 0, 0, 40))
+    for n, (u, v) in parts_cells().items():
+        m = MATERIALS[n]; x, y = int(u * PARTS_GRID) * 8, int((1 - v) * PARTS_GRID) * 8
+        c.paste(tuple(round(255 * q) for q in m["color"][:3]), (x, y, x + 8, y + 8))
+        g.paste((round(255 * m["metallic"]),) * 3 + (round(255 * m["smoothness"]),), (x, y, x + 8, y + 8))
+    for im, kind in ((c, "Color"), (g, "Metal")):
+        p = os.path.join(REPO, T("Parts", kind)); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
+
+
+PARTS = {}
+
+
 class MB:
     """Polygon soup with per-face material and UVs; vertices not shared (flat shading)."""
 
@@ -308,7 +365,20 @@ class MB:
         for f, uv, mi in zip(other.F, other.UV, other.MI):
             self.F.append(tuple(i + b for i in f)); self.UV.append(uv); self.MI.append(self._m(other.mats[mi]))
 
+    def share_parts(self):
+        """FR-316: plain painted parts (frames, pipes, pots, cloth ...) draw together: one material, the paint is one cell of a small picture."""
+        cells = parts_cells(); mats, mi, index = [], [], {}
+        for k, i in enumerate(self.MI):
+            n = self.mats[i]
+            if n in cells:
+                self.UV[k] = [cells[n]] * len(self.F[k]); n = "IW_Bldg_Parts"
+            if n not in index:
+                index[n] = len(mats); mats.append(n)
+            mi.append(index[n])
+        self.mats, self._mi, self.MI = mats, index, mi
+
     def to_object(self, name, location=(0, 0, 0), collection=None):
+        self.share_parts()
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.V, [], self.F)
         uvl = me.uv_layers.new(name="UVMap")
@@ -345,7 +415,7 @@ def room_object(name, rooms, rot, loc, collection):
     uvl.data.foreach_set("uv", [q for i in li for q in UV_[i]])
     col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     col.data.foreach_set("color_srgb", [q for i in li for q in C_[i]])
-    me.materials.append(get_bmat("IW_Bldg_ShopRoom"))
+    me.materials.append(get_bmat("IW_Bldg_StoreRoom" if rooms[0][2].c is STORE_GOODS else "IW_Bldg_ShopRoom"))
     me.update()
     ob = bpy.data.objects.new(name, me)
     ob.location = loc
@@ -510,6 +580,7 @@ class _Ctx:
     xf = None       # U1 round 2: (rot, x, y) of the current building, local -> world
     poles = []      # U1 round 2: layout poles as (x, y, height) in Blender world coordinates
     cars = []       # U1 round 2: layout car props as (id, kit, x, y, facing)
+    props = []      # P3: all other layout props with a collider as (x, y, facing, half width, half length)
     vrng = None     # U2 fill: third random generator per building (U1 / old sequences stay identical)
     fill = None     # U2 fill: per-building fill settings while a core building is built (None: no fill)
     roof_style = None   # U2: roofing style the last add_roof chose ("jtile", "slate", "metal")
@@ -537,6 +608,31 @@ def to_local(wx, wy):
     c, s_ = math.cos(rot), math.sin(rot)
     dx, dy = wx - cx, wy - cy
     return (dx * c + dy * s_, -dx * s_ + dy * c)
+
+
+def load_props(L):
+    with open(os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Kit", "Prop_Colliders.json"), encoding="utf-8") as f:
+        box_of = json.load(f)["colliders"]
+    CTX.props = [(p["pos"][0], p["pos"][2], float(p.get("facing", 0.0)), box_of[p["kit"]]["size"][0] / 2, box_of[p["kit"]]["size"][2] / 2)
+                 for p in L.get("props", []) if p["kit"] in box_of and p["kit"] not in CAR_DIMS]
+
+
+def props_on(F, a0, a1, reach):
+    """P3: layout props that stand in front of the facade: their (a from, a to, d from) on it, nearer than reach."""
+    out = []
+    if CTX.xf is None:
+        return out
+    for x, y, fc, hw, hl in CTX.props:
+        if abs(x - CTX.xf[1]) + abs(y - CTX.xf[2]) > 45:
+            continue
+        q = to_local(x, y); v = (q[0] - F.o[0], q[1] - F.o[1])
+        a, d = v[0] * F.r[0] + v[1] * F.r[1], v[0] * F.n[0] + v[1] * F.n[1]
+        t = math.radians(fc); o = to_local(CTX.xf[1] + math.sin(t), CTX.xf[2] + math.cos(t))        # forward of the prop, local
+        fa, fd = abs(o[0] * F.r[0] + o[1] * F.r[1]), abs(o[0] * F.n[0] + o[1] * F.n[1])
+        ha, hd = fa * hl + fd * hw, fd * hl + fa * hw
+        if d > -0.2 and d - hd < reach and a + ha > a0 and a - ha < a1:
+            out.append((a - ha, a + ha, d - hd))
+    return out
 
 
 def poles_on(F, a0, a1, z, reach):
@@ -819,21 +915,16 @@ def grille_bars(mb, F, a0, a1, z0, z1, d, mat="IW_Bldg_AluFrame"):
             fbox(mb, F, aa, aa + 0.02, zz, zz + 0.03, 0.0, d - 0.02, mat)
 
 
-def door(mb, F, a, w, h, k, z=0.0, canopy=True, steps=0.0, frame="IW_Bldg_AluFrame", side_steps=0, landing=0.35):
+def door(mb, F, a, w, h, kind, z=0.0, canopy=True, steps=0.0, frame="IW_Bldg_AluFrame", side_steps=0, landing=0.35):
     """Entrance door (R§2.5). U1: leaf set 70 mm back in an opening, frame 30 mm proud with reveals, dark threshold gap;
     canopy 0.85 deep slab with drip edge and two brackets at 2.3-2.4 m; porch steps of 0.15-0.18 rise, tread 0.30.
     U1 round 2: side_steps = +1 / -1 turns the porch steps along the wall (a `landing` deep landing at the door, the risers
-    stepping down towards +F.r / -F.r) where a parked car stands in front of the door; the canopy is cut back around a pole."""
+    stepping down towards +F.r / -F.r) where a parked car stands in front of the door; the canopy is cut back around a pole.
+    P3 (graphics loop r2): kind = a cell of the door atlas (entrances.DOOR_CELLS) or a tuple to choose from; the leaf with its
+    handle comes from entrances.doorset."""
     dm = dmb(mb)
-    a0, a1 = a - w / 2 - 0.06, a + w / 2 + 0.06
-    ofs = 0.0 if cut(mb, F, a0, a1, z, z + h + 0.06) else 0.08
-    bk, pr = -0.10 + ofs, 0.03 + ofs
-    fbox(dm, F, a0, a1, z + h, z + h + 0.06, bk, pr, frame)
-    fbox(dm, F, a0, a - w / 2, z, z + h, bk, pr, frame, extra_skip=[Z])
-    fbox(dm, F, a + w / 2, a1, z, z + h, bk, pr, frame, extra_skip=[Z])
-    frect(mb, F, a - w / 2, a + w / 2, z + 0.012, z + h, pr - 0.10, "IW_Bldg_Door", rect_uv(quv(k)))
-    frect(mb, F, a - w / 2, a + w / 2, z, z + 0.012, pr - 0.098, "IW_Bldg_SteelDark")            # dark gap under the leaf
-    fbox(dm, F, a - w / 2, a + w / 2, z - 0.01, z + 0.004, bk, pr + 0.01, "IW_Bldg_SteelGrey")   # threshold
+    r = entrances.rng("door", round(a, 2), round(F.n[0], 1), round(F.n[1], 1), round(z, 1))
+    entrances.doorset(mb, F, a, w, h, z, kind if isinstance(kind, str) else r.choice(kind), r, frame)
     if canopy:
         cd = 0.85
         zc = z + h + 0.22
@@ -886,13 +977,37 @@ def shutter(mb, F, a0, a1, h, paint=None):
             frect(mb, F, p0, p1, 0.015, h, 0.16, "IW_Bldg_ShutterPaint", rect_uv(q))
             if i:
                 fbox(dm, F, p0 - 0.035, p0 + 0.035, 0.0, h, 0.10, 0.196, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
+    shutter_things(F, dm, a0, a1, h, n if paint is not None else 1, paint is not None)
     fbox(dm, F, a0, a1, 0.015, 0.07, 0.15, 0.19, "IW_Bldg_SteelDark", skip_back=False)        # bottom rail
     frect(mb, F, a0, a1, 0.0, 0.09, 0.145, "IW_Bldg_SteelDark")                               # dark backing in the gap
     fbox(mb, F, a0 - 0.09, a0, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
     fbox(mb, F, a1, a1 + 0.09, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
 
 
-SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi", "obaido", "hibari", "hiiragi", "arai",
+def shutter_things(F, dm, a0, a1, h, n, shop):
+    """P3: what a closed shutter carries: lock with its two bolts, grips on the bottom rail, a letter slot, one or two notices (own random numbers)."""
+    r = entrances.rng("shutter", round(a0, 2), round(a1, 2)); w = (a1 - a0) / n
+    slot = r.randrange(n); used = []
+    for i in range(n):
+        m = a0 + w * (i + 0.5)
+        bevel_slab(dm, F, m - 0.06, m + 0.06, 0.42, 0.50, 0.16, 0.176, "IW_Bldg_SteelGrey", bev=0.004)
+        for s in (-1, 1):
+            fbox(dm, F, m + s * 0.27 - 0.05, m + s * 0.27 + 0.05, 0.075, 0.095, 0.188, 0.215, "IW_Bldg_SteelGrey", skip_back=False)
+        if shop and i == slot and w > 1.2:
+            bevel_slab(dm, F, m + 0.30, m + 0.62, 0.96, 1.05, 0.16, 0.178, "IW_Bldg_AluFrame", bev=0.005)
+            fbox(dm, F, m + 0.33, m + 0.59, 0.985, 1.025, 0.178, 0.181, "IW_Bldg_SteelDark")
+    if CTX.dec is None:
+        return
+    kinds = [("n_closed", 0.42, 0.295), ("n_holiday", 0.36, 0.24), ("n_obon", 0.30, 0.43), ("n_parking", 0.46, 0.294)] if shop else [("n_parking", 0.52, 0.332)]
+    r.shuffle(kinds)
+    for k in range(2 if shop and n > 1 and r.random() < 0.45 else (1 if r.random() < (0.85 if shop else 0.6) else 0)):
+        name, nw, nh = kinds[k]; i = r.choice([j for j in range(n) if j not in used]); used.append(i)
+        x = a0 + w * (i + 0.5) + r.uniform(-0.22, 0.12) * w; z = r.uniform(1.28, 1.45) - nh / 2 + 0.1
+        mark(F, name, x, z, nw, nh, d=0.176)
+        FILL["notices"] = FILL.get("notices", 0) + 1
+
+
+SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi", "obaido", "hibari", "tsukishiro", "arai",
               "kaneko", "grey", "grey_rust", "cream", "green", "blue_dent", "blind", "curtain"]     # textures/shop_textures.py
 # ST-9: building -> theme, variant, pane material, painted shutter, the plain shutters beside it, curtain over the door
 SHOP_ROOMS = {
@@ -903,12 +1018,29 @@ SHOP_ROOMS = {
     "b_pref2_yellowsign": ("sweets", "", "Sweet", "obaido", ("cream",), "noren_kobai"),
     "b_west_pharmacy3": ("pharmacy", "", "Cool", "hibari", ("green",), None),
     "b_mound_apartment80s": ("cafe", "", "Cafe", "curtain", ("curtain",), None),
-    "b_r122n_06": ("estate", "", "Cool", "hiiragi", ("blue_dent",), None),
+    "b_r122n_06": ("estate", "", "Cool", "tsukishiro", ("blue_dent",), None),
     "b_r122s_02": ("tatami", "", "Cool", "arai", ("grey_rust",), None),
-    "b_p2nw_02": ("noodle", "", "Sweet", "kaneko", ("grey_rust",), "noren_soba"),
+    "b_p2nw_02": ("noodle", "", "Sweet", "kaneko", ("grey_rust",), None),              # its curtain hangs outside and moves (iwatsuki_smalllife.json, FR-381)
     "b_p2_clinic": ("clinic", "", "Cool", "blind", ("blind",), None),
 }
 GOODS = {}
+STORE_GOODS = {}
+
+
+def store_room(mb, F, a0, a1, h, bays, door_at, floor):
+    """P3: opening, clear panes (own object with the collider in the old glass plane) and the room of the convenience store."""
+    CTX.shop_floor = floor
+    if not room_cut(mb, F, a0, a1, h, bays[door_at]):
+        wlib.log("store room without an opening", CTX.bid)
+        return False
+    R = shop_rooms.build(STORE_GOODS, "store", "", [(p0 - a0, p1 - a0) for p0, p1 in bays], door_at, floor + 0.006, h - 0.08, h + 0.02, seed_of(CTX.bid, "room"),
+                         sash=False, fittings=False)
+    CTX.rooms.append((F, a0, R))
+    pm = MB()
+    for i, (p0, p1) in enumerate(bays):
+        frect(pm, F, p0, p1, floor if i == door_at else 0.25, h - 0.08, 0.03, "IW_Bldg_StoreGlass", rect_uv((0, 0, 1, 1)))
+    CTX.panes.append(pm)
+    return True
 
 
 def room_cut(mb, F, a0, a1, h, door_bay=None):
@@ -948,6 +1080,32 @@ def shop_room(mb, F, a0, a1, h, bays, door_at, spec, floor, frame, opened=False)
     return True
 
 
+def shop_door(mb, F, q0, q1, h, gm, frame, lit):
+    """P3: door bay of a closed shop: one leaf of 0.92 m with its card and a fixed pane beside it; a wooden house has a sliding pair."""
+    r = entrances.rng("shop door", round(q0, 2))
+    dm, d = dmb(mb), 0.03
+    if frame == "IW_Bldg_TimberDark":
+        mid = (q0 + q1) / 2
+        m = entrances.leaf_material("timber", r, 0.75 if lit else 0.25)
+        frect(mb, F, q0, mid + 0.04, 0.02, h, d + 0.024, m, entrances.door_uv("timber"))
+        frect(mb, F, mid - 0.04, q1, 0.02, h, d, m, entrances.door_uv("timber", True))
+        fbox(dm, F, mid + 0.034, mid + 0.042, 0.02, h, d, d + 0.028, frame, extra_skip=[Z])
+        fbox(mb, F, q0, q1, 0.0, 0.03, 0.0, 0.08, "IW_Bldg_Stone")
+        return
+    w = min(0.92, q1 - q0)
+    left = r.random() < 0.5
+    a0, a1 = (q0, q0 + w) if left else (q1 - w, q1)
+    frect(mb, F, a0, a1, 0.03, h, d, "IW_Bldg_Door", entrances.door_uv("shop"))
+    entrances.hardware(dm, F, a0, a1, 0.03, h, d, "shop", False)
+    fbox(mb, F, q0, q1, 0.0, 0.03, 0.0, 0.07, "IW_Bldg_Stone")
+    g0, g1 = (a1, q1) if left else (q0, a0)
+    if g1 - g0 > 0.12:
+        x = g0 if left else g1
+        fbox(dm, F, x - 0.02, x + 0.02, 0.03, h, 0.0, 0.075, frame, extra_skip=[Z])
+        frect(mb, F, g0, g1, 0.25, h, d, gm, rect_uv((0.06, 0.55, 0.06 + 0.40 * min(1.0, (g1 - g0) / 1.6), 0.90)))
+        fbox(mb, F, g0, g1, 0.03, 0.25, 0.0, 0.06, "IW_Bldg_SteelDark")
+
+
 def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame", door_at=None, floor=0.1, opened=False, office=False):
     n = max(1, int(math.ceil((a1 - a0) / 2.0)))
     pw = (a1 - a0) / n
@@ -973,17 +1131,20 @@ def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame",
                     fbox(mb, F, p0, p1, 0.0, floor, 0, 0.06, "IW_Bldg_Concrete")
             return
     gm = "IW_Bldg_StoreGlass" if store else ("IW_Bldg_ShopGlassLit" if lit else "IW_Bldg_ShopGlass")
+    room = store and CTX.rooms is not None and store_room(mb, F, a0, a1, h, [(a0 + i * pw, a0 + (i + 1) * pw) for i in range(n)], n // 2, floor)
     for i in range(n):
         p0, p1 = a0 + i * pw, a0 + (i + 1) * pw
         if door_at is not None and i == door_at:
-            frect(mb, F, p0 + 0.04, p1 - 0.04, 0.0, min(2.1, h - 0.3), 0.03, "IW_Bldg_Door", rect_uv(quv(2)))
+            shop_door(mb, F, p0 + 0.04, p1 - 0.04, min(2.1, h - 0.3), gm, frame, lit)
             frect(mb, F, p0 + 0.04, p1 - 0.04, min(2.1, h - 0.3), h - 0.08, 0.03, gm,
                   rect_uv((0.05, 0.75, 0.45, 0.95)) if not store else None)
         else:
             uv = [(0, 0), (1, 0), (1, 1), (0, 1)] if store else rect_uv(quv(rng.randrange(4)))
-            frect(mb, F, p0, p1, 0.25, h - 0.08, 0.03, gm, uv)
+            if not room:
+                frect(mb, F, p0, p1, 0.25, h - 0.08, 0.03, gm, uv)
             if store and i == n // 2:      # ST-9: the automatic door is glass down to the floor, two leaves in slim frames
-                frect(mb, F, p0, p1, 0.03, 0.25, 0.03, gm, rect_uv((0, 0, 1, 0.03)))
+                if not room:
+                    frect(mb, F, p0, p1, 0.03, 0.25, 0.03, gm, rect_uv((0, 0, 1, 0.03)))
                 dm = dmb(mb); mid = (p0 + p1) / 2
                 for q0, q1 in ((p0 + 0.04, p0 + 0.09), (mid - 0.055, mid - 0.005), (mid + 0.005, mid + 0.055), (p1 - 0.09, p1 - 0.04)):
                     fbox(dm, F, q0, q1, 0.03, 2.2, 0.03, 0.07, frame)
@@ -2185,25 +2346,50 @@ def pot_plant(dm, F, a, z, d, v):
     soil = ring(r * 0.94, z + h - 0.025)
     dm.poly_n(soil, Z, "IW_Bldg_SteelBrown")
     lm = "IW_Bldg_PlantLeaf" if v.random() < 0.6 else "IW_Bldg_PlantLeafDark"
-    if v.random() < 0.7:   # bushy blob (octahedron-like, 6 x 2 faces)
+    # P3: single leaves instead of a green diamond (the draws of the U2 row stay the same: 2 for a bush, 4 for a tall plant)
+    bush = v.random() < 0.7
+    if bush:
         br = min(0.22, r * (1.2 + 0.8 * v.random()))
-        zc = z + h + br * 0.6
-        top, bot = (c[0], c[1], zc + br * 0.9), (c[0], c[1], z + h - 0.02)
-        eq = [(c[0] + br * math.cos(2 * math.pi * i / 6 + 0.3), c[1] + br * math.sin(2 * math.pi * i / 6 + 0.3), zc) for i in range(6)]
-        for i in range(6):
-            j = (i + 1) % 6
-            dm.poly_n([eq[i], eq[j], top], norm((eq[i][0] + eq[j][0] - 2 * c[0], eq[i][1] + eq[j][1] - 2 * c[1], 0.6)), lm)
-            dm.poly_n([eq[j], eq[i], bot], norm((eq[i][0] + eq[j][0] - 2 * c[0], eq[i][1] + eq[j][1] - 2 * c[1], -0.6)), lm)
-    else:                  # tall plant: three crossed leaf cards (both faces)
+    else:
         th = 0.45 + 0.45 * v.random()
-        for k in range(3):
-            ang = math.pi * k / 3 + v.random() * 0.3
-            ex, ey = math.cos(ang) * r * 1.3, math.sin(ang) * r * 1.3
-            q = [(c[0] - ex * 0.3, c[1] - ey * 0.3, z + h - 0.02), (c[0] + ex * 0.3, c[1] + ey * 0.3, z + h - 0.02),
-                 (c[0] + ex, c[1] + ey, z + h + th), (c[0] - ex, c[1] - ey, z + h + th)]
-            nn = norm((-ey, ex, 0.0))
-            dm.poly_n(q, nn, lm)
-            dm.poly_n(q, mul(nn, -1), lm)
+        for _ in range(3):
+            v.random()
+    q = random.Random(int((r * 7919 + h * 104729) * 1e6))
+    zt = z + h - 0.02
+
+    def leaf(base, tip, side, fold):
+        """One leaf: two triangles over a mid rib, seen from both sides."""
+        m_ = add(mul(add(base, tip), 0.5), (0, 0, fold))
+        a_, b_ = add(m_, side), sub(m_, side)
+        for t in ((base, a_, tip), (tip, b_, base)):
+            dm.poly(list(t), lm); dm.poly(list(t)[::-1], lm)
+    if bush:               # leaves all over a ball of shoots
+        n_ = 17
+        for i in range(n_):
+            t = i * 2.39996; el = 0.12 + 1.30 * ((i + 0.5) / n_)          # golden angle, from the rim up to the crown
+            rr = br * q.uniform(0.75, 1.10)
+            o = (math.cos(t) * math.cos(el), math.sin(t) * math.cos(el), math.sin(el))
+            b0 = (c[0] + o[0] * rr * 0.25, c[1] + o[1] * rr * 0.25, zt + o[2] * rr * 0.55)
+            tip = (c[0] + o[0] * rr, c[1] + o[1] * rr, zt + 0.02 + o[2] * rr * 1.45 - 0.03 * math.cos(el))
+            w_ = br * q.uniform(0.26, 0.36)
+            leaf(b0, tip, (-math.sin(t) * w_, math.cos(t) * w_, q.uniform(-0.3, 0.3) * w_), 0.012)
+        if q.random() < 0.45:          # a few blossoms
+            fm = q.choice(("IW_Bldg_FabricPink", "IW_Bldg_FabricWhite", "IW_Bldg_FabricYellow"))
+            for i in range(5):
+                t, rr = q.uniform(0, 6.28), br * q.uniform(0.2, 0.95)
+                p_ = (c[0] + math.cos(t) * rr, c[1] + math.sin(t) * rr, zt + br * 1.5 * math.sqrt(max(0.1, 1 - (rr / br) ** 2)) + 0.012)
+                k = 0.020
+                nn = norm((math.cos(t) * rr, math.sin(t) * rr, br * 0.8)); e1 = norm(cross(nn, Z)) if abs(nn[2]) < 0.99 else (1.0, 0.0, 0.0); e2 = cross(nn, e1)
+                dm.poly_n([add(p_, mul(e1, k)), add(p_, mul(e2, k)), sub(p_, mul(e1, k)), sub(p_, mul(e2, k))], nn, fm)
+    else:                  # tall blades that bend over (aspidistra, agapanthus)
+        for i in range(9):
+            t = i * 2.39996 + q.uniform(-0.2, 0.2); L_ = th * q.uniform(0.62, 1.0); lean = q.uniform(0.16, 0.55)
+            o = (math.cos(t), math.sin(t)); s_ = (-o[1] * 0.026, o[0] * 0.026, 0.0)
+            p0 = (c[0] + o[0] * 0.03, c[1] + o[1] * 0.03, zt)
+            p1 = (c[0] + o[0] * (0.03 + lean * L_ * 0.45), c[1] + o[1] * (0.03 + lean * L_ * 0.45), zt + L_ * 0.66)
+            p2 = (c[0] + o[0] * (0.03 + lean * L_ * 1.05), c[1] + o[1] * (0.03 + lean * L_ * 1.05), zt + L_ * 0.86)
+            for f in ([sub(p0, mul(s_, 0.5)), add(p0, mul(s_, 0.5)), add(p1, s_), sub(p1, s_)], [sub(p1, s_), add(p1, s_), p2]):
+                dm.poly(f, lm); dm.poly(f[::-1], lm)
 
 
 CLOTH = ("IW_Bldg_ClothWhite", "IW_Bldg_ClothWhite", "IW_Bldg_ClothBlue", "IW_Bldg_ClothPink", "IW_Bldg_ClothYellow", "IW_Bldg_ClothGrey")
@@ -2392,7 +2578,8 @@ def back_door(mb, F, a, base, occ):
     """勝手口: back door 0.78 x 1.85 in an opening, small steel canopy (霧除け) 0.45 deep, one or two block steps, a lamp."""
     dm, v = dmb(mb), V()
     FILL["back_doors"] += 1
-    door(mb, F, a, 0.78, 1.85, int(v.random() * 4), z=base, canopy=False,
+    v.random()      # (the old choice of the leaf: the U2 row stays in step)
+    door(mb, F, a, 0.78, 1.85, ("back", "back", "back", "back", "steel", "flat"), z=base, canopy=False,
          frame="IW_Bldg_AluFrame" if v.random() < 0.7 else "IW_Bldg_SteelDark")
     zc = base + 1.85 + 0.16
     cm = ("IW_Bldg_SteelGrey", "IW_Bldg_Fascia", "IW_Bldg_FasciaBrown")[int(v.random() * 3)]
@@ -2696,7 +2883,8 @@ def build_workshop(mb, b, rng):
     if form == "prefab":
         dw = 0.8
         ad = 0.75 if left else W - 0.75
-        door(mb, F, ad, dw, 1.95, int(v.random() * 4), z=base, canopy=False, frame="IW_Bldg_AluFrame")
+        v.random()
+        door(mb, F, ad, dw, 1.95, ("steel", "back", "flat"), z=base, canopy=False, frame="IW_Bldg_AluFrame")
         lamp_box(dmb(mb), F, ad + (0.62 if left else -0.62), min(top - 0.3, base + 2.1), lit_p=lamp_p)
         nwin = 1 if W < 4.6 else 2
         for k in range(nwin):
@@ -2722,7 +2910,8 @@ def build_workshop(mb, b, rng):
         if rest[1] - rest[0] > 1.15:   # side door (or a front window) beside the opening
             ad = (rest[0] + rest[1]) / 2
             if form == "open" or v.random() < 0.7:
-                door(mb, F, ad, 0.78, 1.9, int(v.random() * 4), z=base, canopy=False, frame="IW_Bldg_SteelDark")
+                v.random()
+                door(mb, F, ad, 0.78, 1.9, ("steel", "steel", "back"), z=base, canopy=False, frame="IW_Bldg_SteelDark")
                 lamp_box(dmb(mb), F, ad, min(top - 0.35, base + 2.05), lit_p=lamp_p)
             else:
                 window(mb, F, ad, base + 1.1, min(1.2, rest[1] - rest[0] - 0.3), 0.8, v, small=True, grille=v.random() < 0.5)
@@ -2890,6 +3079,34 @@ def tv_antenna(mb, x, y, z0, rng):
         pipe4(mb, (x, y, z0 + h * 0.7), (x + sx * 0.9, y + 0.5, z0 - 0.3), 0.012, "IW_Bldg_SteelDark")
 
 
+def siding_below(b, wm):
+    """P3: material of the ground floor of a younger pitched-roof house (about half of the mortar and panel houses), else None. One seed per house."""
+    if b["type"] != "A" or b["roof"] == "hip_tile" or wm not in ("IW_Bldg_MortarBeige", "IW_Bldg_MortarGrey", "IW_Bldg_WhitePanel", "IW_Bldg_PlasterWhite",
+                                                                   "IW_Bldg_ConcreteWhite", "IW_Bldg_SidingMetal"):
+        return None
+    r = entrances.rng("siding").random()
+    if r >= 0.56:
+        return None
+    if wm == "IW_Bldg_MortarBeige":
+        return "IW_Bldg_SidingBrickBrown" if r < 0.19 else "IW_Bldg_SidingBrickCream"
+    return "IW_Bldg_SidingBrickBrown" if r < 0.13 else ("IW_Bldg_SidingBrickCream" if r < 0.24 else "IW_Bldg_SidingBrickGrey")
+
+
+def base_vents(mb, Fs, base, skip):
+    """P3: openings of the crawl space (yukashita kanki-ko) in the foundation of a wooden house, 400 x 150 mm with bars, every 2.6 m on three sides."""
+    dm = dmb(mb)
+    for i, F in enumerate((Fs[0], Fs[1], Fs[3])):
+        for a in slots(F.L, 1.0, 3.4):
+            if i == 0 and skip[0] - 0.3 < a < skip[1] + 0.3:
+                continue
+            z0, z1 = base * 0.42, base * 0.42 + 0.15
+            frect(dm, F, a - 0.20, a + 0.20, z0, z1, 0.004, "IW_Bldg_SteelDark")
+            fbox(dm, F, a - 0.215, a + 0.215, z1, z1 + 0.015, 0.0, 0.014, "IW_Bldg_SteelGrey")
+            for k in range(4):
+                x = a - 0.12 + 0.08 * k
+                frect(dm, F, x - 0.007, x + 0.007, z0, z1, 0.008, "IW_Bldg_SteelGrey")
+
+
 def build_house(mb, b, rng):
     """W§4 A: two-storey detached house (also the fallback for 1-storey and odd types)."""
     W, D = b["size"]; wm = wall_mat_of(b)
@@ -2897,7 +3114,16 @@ def build_house(mb, b, rng):
     fl, sh, z_eave = storey_plan(b, base)
     top = z_eave if b["roof"] not in ("flat", "shed") else (float(b["height"]) if b["roof"] == "flat" else float(b["height"]) - 0.9)
     box(mb, -W / 2, W / 2, -D / 2, D / 2, 0, base, "IW_Bldg_Base")
-    walls(mb, rect(W, D), base, top, wm, bevel=0.0 if wm in TRIM_WALLS else 0.012)
+    low, bev = siding_below(b, wm) if len(fl) > 1 else None, 0.0 if wm in TRIM_WALLS else 0.012
+    if low:      # P3: ceramic siding up to the belt board under the first floor
+        zb = fl[1] - 0.16
+        walls(mb, rect(W, D), base, zb, low, bevel=bev)
+        walls(mb, rect(W, D), zb, top, wm, bevel=bev)
+        belt = "IW_Bldg_FasciaBrown" if entrances.rng("belt").random() < 0.35 else "IW_Bldg_Fascia"
+        for i, F_ in enumerate(rect_facades(-W / 2, W / 2, -D / 2, D / 2)):
+            bevel_slab(dmb(mb), F_, -0.020 - 0.002 * (i % 2), F_.L + 0.020 + 0.002 * (i % 2), zb - 0.075, zb + 0.075, 0.0, 0.020, belt, bev=0.006)
+    else:
+        walls(mb, rect(W, D), base, top, wm, bevel=bev)
     add_roof(mb, b, W, D, z_eave, wm, rng)
     amado = "IW_Bldg_AmadoBrown" if rng.random() < 0.35 else "IW_Bldg_Amado"
     Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
@@ -2913,8 +3139,16 @@ def build_house(mb, b, rng):
     yd = float(b.get("yard_depth", 1.0) or 0.0)
     if fill_on() and not sside and yd < 0.95:   # U2: front on a narrow passage: the porch steps run along the wall
         sside, land = (1 if a_door < W / 2 else -1), max(0.25, min(0.35, yd - 0.05))
-    door(mb, F, a_door, 0.9, 2.05, 0, z=base, steps=base, side_steps=sside, landing=land)
-    porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.05 + 0.22)
+    # P3: recessed porch; older roofs get a sliding pair, the others a panelled or a plain modern leaf
+    near = [a for a in slots(W, 1.3, 2.6) if abs(a - a_door) >= 1.5]
+    lim = (max([0.24] + [a + 1.02 for a in near if a < a_door]), min([W - 0.24] + [a - 1.02 for a in near if a > a_door]))
+    style = "slide" if b["roof"] == "hip_tile" or CTX.roof_style == "jtile" and entrances.rng("style").random() < 0.35 else (
+        "carved" if entrances.rng("style2").random() < 0.55 else "modern")
+    if not (b["type"] == "A" and entrances.entrance(mb, F, a_door, base, style, low or wm, lim, roof_mat_of(b), sside, land, base)):
+        door(mb, F, a_door, 0.9, 2.05, "carved" if style == "slide" else style, z=base, steps=base, side_steps=sside, landing=land)
+        porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.05 + 0.22)
+    if b["type"] == "A" and entrances.rng("vents").random() < 0.75:
+        base_vents(mb, Fs, base, (min(lim[0], a_door - 1.0), a_door + 1.0) if a_door < W / 2 else (a_door - 1.0, max(lim[1], a_door + 1.0)))
     # ground floor front windows
     for a in slots(W, 1.3, 2.6):
         if abs(a - a_door) < 1.5:
@@ -2987,9 +3221,12 @@ def build_box_house(mb, b, rng):
     Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
     F = Fs[0]
     a_door = split * 0.5
-    door(mb, F, a_door, 0.9, 2.1, 0, z=base, canopy=False, frame="IW_Bldg_SteelDark")
-    fbox(mb, F, a_door - 0.9, a_door + 0.9, base + 2.3, base + 2.42, 0, 1.0, "IW_Bldg_SteelDark")
-    porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.3)
+    r_ = entrances.rng("inner").random()      # P3: recessed porch, half of them lined with wood
+    if not entrances.entrance(mb, F, a_door, base, "modern", other, (0.24, split - 0.16), slab=True,
+                              inner="IW_Bldg_TimberDark" if r_ < 0.5 else wm):
+        door(mb, F, a_door, 0.9, 2.1, "modern", z=base, canopy=False, frame="IW_Bldg_SteelDark")
+        porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.3)
+    fbox(mb, F, a_door - 0.9, a_door + 0.9, base + 2.3 + 0.02, base + 2.42, 0, 1.0, "IW_Bldg_SteelDark")
     for k, zf in enumerate(fl):
         n = 1 + (rng.random() < 0.6)
         for i in range(n):
@@ -3045,7 +3282,7 @@ def build_shop_house(mb, b, rng):
         s0 = 0.4 if left else W - 0.4 - sw
         shutter(mb, F, s0, s0 + sw, 2.5)
         ad = s0 + sw + 0.9 if left else s0 - 0.9
-        door(mb, F, ad, 0.85, 2.0, 0, z=base, canopy=True)
+        door(mb, F, ad, 0.85, 2.0, ("carved", "carved", "modern"), z=base, canopy=True)
         porch_lamp(mb, F, ad, 0.85, base, z_canopy=base + 2.0 + 0.22)
         if W - sw > 3.6:
             window(mb, F, (ad + (W - 0.3 if left else 0.3)) / 2, 1.0, 0.6, 0.75, rng, small=True, grille=True)
@@ -3056,7 +3293,7 @@ def build_shop_house(mb, b, rng):
         lit_sign = b["id"] in SHOP_ROOMS or lit_sign and (lit_front or r5 < 0.34)
     else:  # shop_shutter
         shutter(mb, F, 0.35, W - 1.45, zt - 0.5, paint=random.Random(seed_of(b["id"], b["variant"], "v5 shutter")))
-        door(mb, F, W - 0.85, 0.8, 2.0, 3, z=base, canopy=False)
+        door(mb, F, W - 0.85, 0.8, 2.0, ("carved", "back", "steel"), z=base, canopy=False)
     if store:   # convenience store fascia, lit (W§3.3, W§8)
         fbox(mb, F, -0.2, W + 0.2, zt, top - 0.15, 0, 0.3, "IW_Bldg_WhitePanel", extra_skip=[(0, 0, -1)])
         r = SIGNS["band"]["store"]
@@ -3195,7 +3432,7 @@ def build_apartment(mb, b, rng):
     for k, zf in enumerate(fl):
         for i in range(nu):
             a = uw * i
-            door(body, Fc, a + uw * 0.28, 0.85, 2.0, 1, z=zf, canopy=False)
+            door(body, Fc, a + uw * 0.28, 0.85, 2.0, "flat", z=zf, canopy=False)
             fbox(body, Fc, a + uw * 0.28 + 0.6, a + uw * 0.28 + 1.1, zf + 0.9, zf + 1.75, 0, 0.24, "IW_Bldg_SteelGrey")
             window(body, Fc, a + uw * 0.72, zf + 1.1, 0.9, 0.85, rng, small=True, grille=True)
             # balcony side
@@ -4017,6 +4254,9 @@ def chunk_of(b):
     return "Bldg_Backdrop_South"
 
 
+entrances.bind(globals())
+
+
 def material_preview_colors():
     """Workbench colour per material: mean albedo texture x colour (sRGB), lit materials brightened."""
     from PIL import Image
@@ -4077,8 +4317,11 @@ def main():
         SIGNS.update(json.load(f))
     with open(GOODS_INDEX, encoding="utf-8") as f:
         GOODS.update(json.load(f))
+    with open(STORE_INDEX, encoding="utf-8") as f:
+        STORE_GOODS.update(json.load(f))
     with open(MARKS_INDEX, encoding="utf-8") as f:
         MARKS.update(json.load(f))
+    write_parts()
     PREVIEW.update(material_preview_colors())
     wlib.reset_scene()
     L = wlib.load_layout()
@@ -4086,6 +4329,7 @@ def main():
     CTX.poles = [(p["pos"][0], p["pos"][1], float(p.get("height", 12.0))) for p in L.get("poles", [])]
     CTX.cars = [(p["id"], p["kit"], p["pos"][0], p["pos"][2], float(p.get("facing", 0.0))) for p in L.get("props", [])
                 if p["kit"] in CAR_DIMS]
+    load_props(L)
     PLAN.update(backdrop_kit.plan(L))
     chunks = {}
     core_tris = 0
@@ -4198,7 +4442,7 @@ def main():
     total = sum(r["tris"] for r in report.values())
     used = sorted({m.name for o in bpy.data.objects if o.type == "MESH" for m in o.data.materials})
     # a used material's <name>_Night state (IwNightEmissives swap, 2026-12-09) is listed too, though no mesh carries it
-    keep = set(used) | {k for k in MATERIALS if k.endswith("_Night") and k[:-len("_Night")] in used}
+    keep = set(used) | set(KEEP) | {k for k in MATERIALS if k.endswith("_Night") and k[:-len("_Night")] in used}
     out = {k: {kk: vv for kk, vv in v.items() if kk != "note" or vv} for k, v in MATERIALS.items() if k in keep}
     os.makedirs(os.path.dirname(MAT_JSON), exist_ok=True)
     with open(MAT_JSON, "w", encoding="utf-8") as f:
@@ -4210,6 +4454,7 @@ def main():
     wlib.log(f"total {total} tris in {len(report)} chunks, {len(out)} materials, windows {STATS}, {time.time() - t0:.1f} s")
     wlib.log("front yards (U1 round 2): " + ", ".join(f"{k} {round(v, 1)}" for k, v in YARD.items()))
     wlib.log("outline (ST-10, ST-11, ST-13): " + ", ".join(f"{k} {v}" for k, v in sorted(backdrop_kit.STATS.items())))
+    wlib.log("entrances (P3): " + ", ".join(f"{k} {v}" for k, v in entrances.STAT.items()))
     wlib.log("fill (U2): " + ", ".join(f"{k} {v}" for k, v in FILL.items()))
     if "--preview" in args:
         import buildings_preview
