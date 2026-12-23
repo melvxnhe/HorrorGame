@@ -173,6 +173,21 @@ namespace Game.EditorTools
             var again = SaveSystem.Migrate(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(lifted)));
             int cards = 0; foreach (var p in again.pockets) if (p == IcCard.ItemId) cards++;
             Check("migrating twice keeps one card", cards == 1, cards);
+
+            // R3A-8 / FR-417: the night drone once per game night, on whatever way the player comes into it
+            var n = new SaveData { clockMinutes = 19 * 60 + 21, savedUtc = "n1" }; string way = "";
+            Action<string, float> go = (key, clock) => { n.clockMinutes = clock; way += SceneAmbience.TakeDrone(n, key) ? "1" : "0"; };
+            go("train_night", 19 * 60 + 21); go("st_higashi_iwatsuki_night", 19 * 60 + 25); go("night", 20 * 60); go("night", 26 * 60); go("evening", 42 * 60); go("night", 44 * 60); go("st_iwatsuki_night", 45 * 60);
+            Check("night drone: not in the carriage, at the first station or town scene of the night, not again after midnight, the next night again", way == "0100010", way);
+            var loaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(n)); bool cont = SceneAmbience.TakeDrone(loaded, "night");
+            Func<string, string, SaveData> file = (scene, utc) => SaveSystem.Migrate(JsonUtility.FromJson<SaveData>("{\"saveVersion\":1,\"savedUtc\":\"" + utc + "\",\"scene\":\"" + scene + "\",\"clockMinutes\":1290}"));
+            bool oldNight = SceneAmbience.TakeDrone(file("night", "o1"), "night"), first = SceneAmbience.TakeDrone(file("evening", "o2"), "night"), sameFile = SceneAmbience.TakeDrone(file("evening", "o2"), "night");
+            Check("night drone: not on Continue or after death, not for an old save of the night town, once for a save made at dusk", !cont && !oldNight && first && !sameFile, cont + "/" + oldNight + "/" + first + "/" + sameFile);
+            var night = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>(FtfAudio.EditorTools.FtfAudioPresetBuilder.NightProfilePath);
+            var heard = SceneAmbience.ProfileFor(night, "night", true); var quiet = SceneAmbience.ProfileFor(night, "night", false); var car = SceneAmbience.ProfileFor(night, "train_night", false);
+            Check("night drone: the scene's own profile the first time, then one without it whose bed starts at once; the carriage 10 dB lower", heard == night && night.drone != null && quiet != night && quiet.drone == null && quiet.bedStartDelay == 0f
+                  && quiet.bed == night.bed && quiet.bedLoudDb == night.bedLoudDb && car.drone == null && Mathf.Approximately(car.bedLoudDb, night.bedLoudDb - 10f), quiet.name + ", " + car.name);
+            UnityEngine.Object.DestroyImmediate(quiet); UnityEngine.Object.DestroyImmediate(car);
         }
 
         static void Scenes()

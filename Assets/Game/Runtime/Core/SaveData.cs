@@ -35,6 +35,7 @@ namespace Game
         public Vector3 playerPos;
         public float playerYaw, playerPitch;
         public bool crouched;
+        public int droneNight = -1;               // game night (NightNow) whose opening drone was heard (SceneAmbience, FR-417); -1 = none
 
         // ---- story
         public List<FlagEntry> flags = new List<FlagEntry>();
@@ -63,6 +64,8 @@ namespace Game
         /// <summary>Calendar day of the clock now: dayIndex plus the midnights the clock has passed. The clock itself is never normalised
         /// (timetables and rides compare absolute minutes).</summary>
         public int DayNow { get { return dayIndex + Mathf.FloorToInt(clockMinutes / 1440f); } }
+        /// <summary>Game night of the clock now: the day its evening belongs to; the hours after midnight still count to the evening before.</summary>
+        public int NightNow { get { return dayIndex + Mathf.FloorToInt((clockMinutes - 720f) / 1440f); } }
         public int GetFlag(string key, int fallback = 0)
         {
             foreach (var f in flags) if (f.key == key) return f.value;
