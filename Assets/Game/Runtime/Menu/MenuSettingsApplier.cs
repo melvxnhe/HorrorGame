@@ -174,7 +174,7 @@ namespace Game
         //      textures are the same on every level.
         /// <summary>Metres beyond which small props cast no shadow / are not drawn, per level. For Iwatsuki.IwDrawDistance (package H).</summary>
         public static readonly Vector2[] PropDistances = { new Vector2(20f, 60f), new Vector2(30f, 120f), new Vector2(40f, 200f) };
-        /// <summary>Proposal FR-63, off until Melvin decides: Low also without contact shadows (AO) and edge smoothing (MSAA).</summary>
+        /// <summary>Proposal FR-63, off until the owner decides: Low also without contact shadows (AO) and edge smoothing (MSAA).</summary>
         public static bool LowDropsAoAndMsaa = false;
 
         void ApplyQuality(int quality, bool force)

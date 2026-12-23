@@ -50,7 +50,7 @@ The platforms are within 11 % of round 1 (Higashi night `platform_mid` -9 %, Iwa
 
 ### Asks of package Q5 (FR-487, FR-488)
 
-- Train window: distances, speeds, blended shader, queues, defaults: the same code as `Q5_cruise.patch`, **do not apply that patch again**.
+- Train window: distances, speeds, blended shader, queues, defaults: the same code as Q5's patch.
 - Ticket machines: one works, one is out of order (Iwatsuki), one asleep. The working one shows its idle text in the editor's pictures, too. Higashi has its own timetable. New views `left` of the running train.
 
 ### Found on the way

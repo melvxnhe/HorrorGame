@@ -1,5 +1,5 @@
 // CafeHours.cs  -  the café in the night town: open and lit until closing time, closed and dark after it (package CN, DECISIONS FR-260..FR-265;
-// Melvin 2026-12-22: "Keep it open and lit until 22:00 ... It goes dark and locked at 22:00"). Only the night scene has this component; the
+// the owner, 2026-12-22: "Keep it open and lit until 22:00 ... It goes dark and locked at 22:00"). Only the night scene has this component; the
 // evening and day scenes always show the open café.
 // The night scene is baked twice, closed (its own LightingData) and open (IwLightState). This component shows one of the two: lightmap pages, light
 // probes, the three reflection probes of the rooms, lit or dark materials, chairs on the floor or on the tables, shutters, plaque, locks,
@@ -106,6 +106,8 @@ namespace Game
         /// <summary>A save of the evening or the day town (SaveSystem.Capture): the café is never closed there, whatever the clock says, and the load goes
         /// to the night town when it is late (CL-3).</summary>
         public static void CaptureOpen(SaveData d, string sceneKey) { if (GameScenes.IsTown(sceneKey) && sceneKey != "night") d.SetObject(StateKey, "open"); }
+        /// <summary>A save from before the café had hours: made in the evening café after 22:00 it wakes up in the open one too (FR-609).</summary>
+        public static void LiftOld(SaveData d) { if (d.GetObject(StateKey) == null) CaptureOpen(d, d.scene); }
 
         /// <summary>A save is about to be put into this scene (also one loaded in place): the café first, then the states of its doors.</summary>
         void OnApplying(SaveData d) { unseen = 0; Show(Wanted(d), true); }

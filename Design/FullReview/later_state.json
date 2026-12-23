@@ -175,5 +175,11 @@
  "R6G-1": "fixed (LIGHTING.md, check_docs.py)",
  "R6G-2": "fixed (rebuild_all.sh)",
  "R6M-1": "accepted: 140 cm² of paper and sign on one pole, millimetres apart",
- "R6M-2": "accepted: half of what it was at the old place"
+ "R6M-2": "accepted: half of what it was at the old place",
+ "R7-1": "fixed (.gitattributes)",
+ "R7-2": "PLACEHOLDER(FR-final): after the last assembly",
+ "R7-3": "fixed (FR-87)",
+ "R7-4": "fixed (FR-609)",
+ "R7-5": "fixed",
+ "R7-6": "fixed in the new comments; the papers stay as they are in a private repository"
 }

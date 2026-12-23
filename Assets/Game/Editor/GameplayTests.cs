@@ -1816,6 +1816,10 @@ namespace Game.EditorTools
                 var data = JsonUtility.ToJson(GameState.Data);
                 Check("FR CN: both cafés keep their states apart in a save", data.Contains("night_open:cafe_front") && data.Contains("night:cafe_front"), "keys");
 
+                // a save from before the café had hours (FR-609)
+                Func<string, string> lifted = scene => SaveSystem.Migrate(new SaveData { saveVersion = SaveData.CurrentVersion, scene = scene, clockMinutes = 22 * 60 + 30 }).GetObject("night:cafe_hours");
+                Check("R7-4: an old save of the evening town stays in the open café after 22:00, one of the night town or a station does not", lifted("evening") == "open" && lifted("day") == "open" && string.IsNullOrEmpty(lifted("night")) && string.IsNullOrEmpty(lifted("st_iwatsuki_evening")), lifted("evening") + " / " + lifted("night"));
+
                 // what hides the café: a wall, not the invisible box at the edge of the town
                 h.Show(true, true); clock(22 * 60 + 5);
                 var edge = thing("edge of the town", new Vector3(0f, 3f, 50f)); edge.AddComponent<BoxCollider>().size = new Vector3(120f, 60f, 0.5f);

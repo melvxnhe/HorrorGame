@@ -193,6 +193,7 @@ namespace Game
             if (d.phone == null) d.phone = new PhoneSave();
             if (d.droneNight < 0 && GameScenes.TimeOf(d.scene) == "night") d.droneNight = d.NightNow;      // made in the night town before FR-417: heard
             if (d.bike == null) d.bike = new BikeSave();                       // saves from before the bike: parked at home (Design/Bike)
+            CafeHours.LiftOld(d);              // saves from before the café closed at 22:00
             LiftPhone(d.phone);
             IcCard.Lift(d);                    // rail section (train ride R1): old saves get the PASMO card and the placeholder money
             d.saveVersion = SaveData.CurrentVersion;

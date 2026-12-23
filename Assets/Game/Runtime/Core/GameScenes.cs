@@ -36,7 +36,7 @@ namespace Game
             if (key == "day" || key.EndsWith("_day", StringComparison.Ordinal)) return "day";
             return "evening";
         }
-        /// <summary>Time of day the town shows for a clock value (DECISIONS FR-2, Melvin 2026-12-21): day 04:50-16:29, evening 16:30-19:19,
+        /// <summary>Time of day the town shows for a clock value (DECISIONS FR-2): day 04:50-16:29, evening 16:30-19:19,
         /// night 19:20-04:49. Used at every scene load that happens anyway; a player who stays outdoors keeps the light until the next one.
         /// The evening light is baked for 18:40 with the sunset at 18:32, so 19:20 is about the end of dusk.</summary>
         public const int DayFrom = 4 * 60 + 50, EveningFrom = 16 * 60 + 30, NightFrom = 19 * 60 + 20;

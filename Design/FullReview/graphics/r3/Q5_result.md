@@ -22,7 +22,7 @@ Loops of 768 and 614.4 m: the same pair of near and mid pictures meets again aft
 Files: `Tools/world/station/scenery.py` (layers, grading, ground, scenery.json), `scenery_world.py` (the models and the three lines), `scenery_view.py` (what a passenger sees, without Unity; `--check`),
 `Assets/Iwatsuki/Shaders/IwScenery.shader`.
 
-**Proof.** Unity (this tree with `Q5_cruise.patch`, the carriage of round 2, the look filter from `Tools/ftf_reference.py`): `unity_train_before`, `unity_train_evening_after`, `unity_train_night_after`, six places of the ride each.
+**Proof.** Unity (this tree with the patch of the cruise scenery, the carriage of round 2, the look filter from `Tools/ftf_reference.py`): `unity_train_before`, `unity_train_evening_after`, `unity_train_night_after`, six places of the ride each.
 The shader compiles without error; at night the carriage still stands mirrored in the pane, now with small sharp lights behind it. Without Unity (`scenery_view.py`: layers at their real distances and speeds, pane, filter):
 `evening_left_*`, `evening_right_*`, `night_*`, `strip_near_r_evening` (one whole loop). `scenery_view.py --check` (joints, cut tops, brightness): the old pictures fail six lines, the new ones pass all 26.
 
@@ -76,7 +76,7 @@ The blue field is not empty in the game (`FareMachine.Idle` writes into it); it 
 
 ## Asks (Q6, C#)
 
-1. to 4. are ready as `Design/FullReview/graphics/r3/Q5_cruise.patch` (`git apply` on the tree of Q6 works, compiled here): `CarriageBuilder.Cruise.cs`, `RailTests.cs`, the comment of `SceneryStrip.cs`:
+1. to 4. were handed over as a patch and are merged (with Q6): `CarriageBuilder.Cruise.cs`, `RailTests.cs`, the comment of `SceneryStrip.cs`:
    - `MidZL = 28f, MidZR = 26f`; `FarParallax = 1f / 6f`. NearZL 9.0, NearZR 6.5, FarZL 42, FarZR 40 stay.
    - `SceneryMaterial`: strips with alpha use the shader `Iwatsuki/Scenery`, queues far 2900, mid 2910, near 2920 (the panes are 3000). With the old cut-out material the pictures also work, roof edges and wires then show steps.
    - `LoadSceneryConfig` defaults: far 204.8 m, 12.8 m, y0 -1, 4096 x 256; mid 4 x 153.6 m, 14.4 m, -1; near 8 x 96 m, 9 m, -0.5 (4096 x 384); ground bands far_l and far_r end at 44 m.
