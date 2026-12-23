@@ -502,6 +502,7 @@ namespace Iwatsuki.EditorTools
                     {
                         t.Step(s); bus = sim.Spawn(IwTrafficSim.VType.Bus, seg, Mathf.Max(4f, at - 30f), 3f, 12f);
                         if (bus == null) continue;
+                        if (sim.V.Any(o => o != bus && o.active && Touch(bus, o))) { sim.Despawn(bus); continue; }      // its rear reaches into the turn, where a car may still stand
                         t.sys.Bind(bus); ride = t.sys.PinVehicle(bus, req);
                     }
                     if (ride == null) continue;
