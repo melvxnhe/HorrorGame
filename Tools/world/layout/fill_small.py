@@ -38,16 +38,22 @@ PLACES = [
 ]
 
 
+# Three pieces of the plaza kit in the empty middle before the museum side, off the axis of the slabs (graphics loop round 3, FR-455): kit, (x, z), facing.
+PLAZA = [("Prop_Bench", (365.4, 16.9), 235.0), ("Prop_TrashBin", (366.5, 15.5), 235.0), ("Prop_Planter", (364.2, 18.5), 325.0)]
+
+
 def entries():
     out = []
     for i, (kit, (x, z), (nx, nz), _what) in enumerate(PLACES):
         d = DEPTH[kit] + GAP
         out.append({"id": "pr_p4_%03d" % (i + 1), "kit": kit, "pos": [round(x + nx * d, 3), 0.0, round(z + nz * d, 3)],
                     "facing": round(math.degrees(math.atan2(nx, nz)) % 360.0, 2), "variant": i % 4, "label": "I", "p4": True})
+    for i, (kit, (x, z), facing) in enumerate(PLAZA):
+        out.append({"id": "pr_p4_plaza_%d" % (i + 1), "kit": kit, "pos": [x, 0.0, z], "facing": facing, "variant": i, "label": "I", "p4": True})
     return out
 
 
 def apply(props):
     """Replaces the pr_p4_* entries of a props list."""
     props[:] = [p for p in props if not str(p["id"]).startswith("pr_p4_")] + entries()
-    print("P4 small: %d pieces" % len(PLACES))
+    print("P4 small: %d pieces" % (len(PLACES) + len(PLAZA)))

@@ -65,6 +65,7 @@ meshes|cafe|run|$BPY Tools/world/cafe/cafe_build.py
 meshes|cafe_items|run|$BPY Tools/world/cafe/cafe_items.py
 meshes|streets_edges|run|$BPY Tools/world/blender/streets_edges.py
 meshes|clearance|run|$BPY Tools/world/upgrade/check_clearance.py
+meshes|ways_back|run|$BPY Tools/world/layout/check_ways_back.py
 models|vehicles|run|$BPY Tools/world/traffic/vehicles_build.py
 models|trains|run|$BPY Tools/world/trains/trains_build.py
 models|bus_stops|run|$BPY Tools/world/transit/transit_build.py
@@ -73,7 +74,7 @@ models|bus|run|$BPY Tools/world/transit/bus_build.py
 models|bike|run|$BPY Tools/world/bike/bike_build.py
 models|scooter|run|$BPY Tools/world/share/share_signs.py && $BPY Tools/world/share/share_build.py
 models|ride_body|run|$BPY Tools/world/car/ride_body_build.py
-models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/scenery.py
+models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/scenery.py --missing
 import|project|unity|FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
 import|reimport|unity|Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 import|materials|unity|Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch
@@ -126,7 +127,7 @@ Tools/town_life/process.py Tools/town_life/traffic_audio.py Tools/town_life/trai
 Tools/world/people/people_prepare.py the figures: committed, their source data is not in the repository
 Tools/world/layout/draw_map.py Tools/world/layout/validate_layout.py Tools/world/layout/clearance_closeups.py Tools/world/fill/ layout tools; build_layout.py runs the first two
 Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/unity/axis_probe.py measuring tools
-_preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py previews and checks
+scenery_view.py _preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py previews and checks
 "
 
 # ------------------------------------------------------------------ --check, --selftest

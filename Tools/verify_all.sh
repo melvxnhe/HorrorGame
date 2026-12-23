@@ -40,6 +40,11 @@ prop_instances() {
   "$BPY" Tools/world/blender/streets_kit.py --check
 }
 step prop_instances prop_instances
+station_pictures() { # the view from the train has no joints and stays dark enough; the printed timetables show the trains of the boards (R4R-3)
+  if [ ! -x "$BPY" ]; then echo "station_pictures: NOT CHECKED (no bpy)"; return 0; fi
+  "$BPY" Tools/world/station/scenery_view.py --check && "$BPY" Tools/world/station/station_art.py --check
+}
+step station_pictures station_pictures
 step log_guard bash Tools/unity/tests/log_guard_test.sh
 step rebuild_order bash Tools/rebuild_all.sh --check                       # every generator has its place in the one rebuild order (FR-423)
 step rebuild_resume bash Tools/rebuild_all.sh --selftest

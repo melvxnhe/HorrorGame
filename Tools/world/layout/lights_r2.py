@@ -76,6 +76,8 @@ def make(layout_buildings, mound):
     out.append(lamp("park_bikes", [329.75, 3.45, 14.49], "park_post", 145.0, 9.0, 1.0, "cool"))
     out.append(lamp("park_benches", [350.95, 3.45, 18.35], "park_post", 145.0, 9.0, 0.9, "cool"))
     out.append(lamp("park_square", [351.76, 3.45, -5.87], "park_post", 325.0, 9.0, 1.0, "cool"))
+    # under the willow, from the bed up into its strands (FR-455). Mixed: the tree is lit by probes, a baked lamp would not reach it; no other Mixed lamp on the plaza
+    out.append(lamp("plaza_willow", [339.962, 0.34, 8.816], "votive", 298.0, 7.0, 2.0, fitting="ground_spot", aim=62.0, mixed=True))
     # the doll shops on the prefectural road: one bulb each under the pent roof
     for i, (bid, (al, dep, y, hang)) in enumerate(EAVE.items()):
         b = next(q for q in layout_buildings if q["id"] == bid)

@@ -68469,6 +68469,24 @@
    "label": "I"
   },
   {
+   "id": "lamp_g2_plaza_willow",
+   "pos": [
+    339.962,
+    0.34,
+    8.816
+   ],
+   "kind": "votive",
+   "facing": 298.0,
+   "color": "warm",
+   "mixed": true,
+   "range": 7.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "fitting": "ground_spot",
+   "aim": 62.0
+  },
+  {
    "id": "lamp_g2_eave_pref2_dollshop2",
    "pos": [
     244.53,
@@ -80895,6 +80913,45 @@
    ],
    "facing": 317.0,
    "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_1",
+   "kit": "Prop_Bench",
+   "pos": [
+    365.4,
+    0.0,
+    16.9
+   ],
+   "facing": 235.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_2",
+   "kit": "Prop_TrashBin",
+   "pos": [
+    366.5,
+    0.0,
+    15.5
+   ],
+   "facing": 235.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_3",
+   "kit": "Prop_Planter",
+   "pos": [
+    364.2,
+    0.0,
+    18.5
+   ],
+   "facing": 325.0,
+   "variant": 2,
    "label": "I",
    "p4": true
   }
