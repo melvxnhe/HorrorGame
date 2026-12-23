@@ -138,6 +138,10 @@ namespace Game.EditorTools
                 ids.Add(e.id); clips.Add(c);
             }
             rs.ids = ids.ToArray(); rs.clips = clips.ToArray();
+            // the insects of the plazas (StationRoom, FR-415); the carriage scenes carry them too and never use them
+            rs.town = AssetDatabase.LoadAssetAtPath<Iwatsuki.IwTownSoundProfile>(Iwatsuki.EditorTools.IwWorldBuilder.TownProfilePath); if (rs.town == null) Missing(Iwatsuki.EditorTools.IwWorldBuilder.TownProfilePath);
+            string bed = FtfAudio.EditorTools.FtfAudioPresetBuilder.SourcePath("Bed2D");
+            rs.townBed = AssetDatabase.LoadAssetAtPath<FtfAudioSourcePreset>(bed); if (rs.townBed == null) Missing(bed);
             Log("sounds: " + ids.Count + " clips");
         }
 

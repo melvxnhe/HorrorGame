@@ -1,6 +1,8 @@
 // StationRoom.cs  -  the room tone of a station (finding 11-7, DECISIONS FR-13): the 2F hall and the roofed platforms had only the outdoor bed.
 //   hall        inside the concourse boxes of RailLayout the 2D bed concourse_room plays and the outdoor bed goes down by HallBedDb
 //   platforms   platform_hum (lamps, transformer) from three points under each roof, 3D, full level within 4 m
+//   insects     the town's layer (IwTownSoundscape, same profile, hours and levels) without its bell, chime and machines (R3A-6, FR-415):
+//               as in the street on the plazas, PlatformDb lower from the platforms' height up (roofs, covered stairs), 14 dB lower in the hall
 // Added by RailSounds.Start in the station scenes (no scene change). The boxes are IwIndoorZones and the bed offset is
 // IwIndoorZone.BedOffsetAt, the rule the town layer uses for its buildings: whoever sets the offset sets the same number.
 // Four box tests a second, no allocation per frame.
@@ -16,9 +18,11 @@ namespace Game
         public const float HallBedDb = -8f;                                        // outdoor bed inside the hall (glass front, open stairs)
         public const float HallDb = -14.9f, HumDb = -16.3f;                        // evening: R_E - 4 and R_E - 8
         public const float NightDb = -4f;                                          // both at night
+        public const float PlatformDb = -8f;                                       // insects under the platform roofs
         const float Ramp = 0.75f, Tick = 0.25f, HumMinDistance = 4f, LampY = 3f;   // ramp: S§4.2; LampY above the platform
 
         FtfAmbienceController amb;
+        IwTownSoundscape town;
         AudioSource hall;
         AudioSource[] hum = new AudioSource[0];
         float hallGain, humGain, tickT;
@@ -31,6 +35,7 @@ namespace Game
             amb = FindFirstObjectByType<FtfAmbienceController>();
             foreach (var b in HallBoxes(station)) Zone(b);
             if (snd == null) return;
+            town = Town(snd);
             float night = GameScenes.TimeOf(key) == "night" ? NightDb : 0f;
             hallGain = Mathf.Pow(10f, (HallDb + night) / 20f) * snd.GainOf("concourse_room");
             humGain = Mathf.Pow(10f, (HumDb + night) / 20f) * snd.GainOf("platform_hum");
@@ -51,14 +56,32 @@ namespace Game
             if (tickT <= 0f && amb != null)
             {
                 tickT = Tick;
-                float db = IwIndoorZone.BedOffsetAt(amb.ListenerPosition());
+                var ear = amb.ListenerPosition();
+                float db = IwIndoorZone.BedOffsetAt(ear);
                 inHall = db < 0f;
+                if (town != null) town.PlaceDb = InsectDb(ear, inHall);
                 amb.SetBedOffset(db);
             }
             float d = Time.deltaTime / Ramp;
             if (hall != null) hall.volume = Mathf.MoveTowards(hall.volume, inHall ? hallGain : 0f, d * hallGain);
             for (int i = 0; i < hum.Length; i++) hum[i].volume = Mathf.MoveTowards(hum[i].volume, humGain, d * humGain);
         }
+
+        /// <summary>The insects of the hour, from the town's profile; null when the scene has none wired (built before FR-415) or already one.</summary>
+        IwTownSoundscape Town(RailSounds snd)
+        {
+            if (snd.town == null || IwTownSoundscape.Current != null) return null;
+            var go = new GameObject("Insects"); go.SetActive(false); go.transform.SetParent(transform, false);      // Awake reads the fields
+            var t = go.AddComponent<IwTownSoundscape>();
+            t.profile = snd.town; t.bedPreset = snd.townBed; t.townPlaces = false; t.ambience = amb;
+            t.timeOfDay = FindFirstObjectByType<IwTimeOfDay>();
+            if (FtfListenerFollower.Current != null) t.listener = FtfListenerFollower.Current.transform;
+            go.SetActive(true);
+            return t;
+        }
+
+        /// <summary>Extra level of the insects at an ear: 0 on the plazas, PlatformDb from the platforms up; the hall has its zones.</summary>
+        public static float InsectDb(Vector3 ear, bool hall) { return !hall && ear.y > RailLayout.PlatformTopY + 1f && ear.y < RailLayout.ConcourseY ? PlatformDb : 0f; }
 
         void Zone(Bounds b)
         {
