@@ -206,6 +206,10 @@ def end_cap(m, smp, o1, o2, z0, z1, mat, forward):
 
 
 # -------------------------------------------------------------------------------------------- U1 kerbs, gutters, grates, covers
+# graphics round 2 (P2): everything that covers a hole shares one texture; cells in UV (u0, v0, u1, v1), the same table as LID_CELLS in
+# Tools/world/textures/town_road.py
+LID_CELLS = {"gutter0": (0, .75, .5, 1), "gutter1": (.5, .75, 1, 1), "gutter2": (0, .5, .5, .75), "gutter3": (.5, .5, 1, .75), "sewer": (0, 0, .5, .5),
+             "valve": (.5, .25, .75, .5), "stop": (.75, .25, 1, .5), "hydrant": (.5, 0, .75, .25), "meter": (.75, 0, 1, .25)}
 KERB_W = 0.18          # kerb block top width (歩車道境界ブロック B, RESEARCH 3.1)
 APRON_W = 0.40         # L-gutter apron width
 UNIT = 0.6             # kerb / L-gutter / lid unit length
@@ -640,7 +644,14 @@ def lid_run(m, md, path, s0, s1, sgn, hw, zf, gw=0.36, grate_every=12, W=None, b
         sa, sb = a + (GAP / 2 if k > 0 else 0.0), b - (GAP / 2 if k < len(us) - 1 else 0.0)
         e = 0.005
         ring_t = [Q(sa + e, -lw + e, zt), Q(sb - e, -lw + e, zt), Q(sb - e, lw - e, zt), Q(sa + e, lw - e, zt)]
-        face_toward(m, ring_t, "IW_Gutter_Lid", (0, 0, 1), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        # P2: four casts, turned at random, so that a row of lids is a row of single slabs (own numbers: the place is the seed)
+        h_ = wlib_hash("lid:%.2f:%.2f" % (p0.x, p0.y))
+        u0, v0, u1, v1 = LID_CELLS["gutter%d" % (0, 0, 0, 1, 1, 2, 2, 3)[h_ % 8]]
+        if h_ // 8 % 2:
+            u0, u1 = u1, u0
+        if h_ // 16 % 2:
+            v0, v1 = v1, v0
+        face_toward(m, ring_t, "IW_Gutter_Lid", (0, 0, 1), uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
         # bevels and sides of the lid
         ring_b = [Q(sa, -lw, zt - e), Q(sb, -lw, zt - e), Q(sb, lw, zt - e), Q(sa, lw, zt - e)]
         ring_d = [Q(sa, -lw, zt - 0.06), Q(sb, -lw, zt - 0.06), Q(sb, lw, zt - 0.06), Q(sa, lw, zt - 0.06)]
@@ -717,10 +728,29 @@ def manhole(mk, c, t, z, rng, foot=None):
                 (math.cos(a0 + math.pi / n), math.sin(a0 + math.pi / n), 0)
             face_toward(mk, [P(a0, ri - 0.002, za), P(a1, ri - 0.002, za), P(a1, ri - 0.002, zb), P(a0, ri - 0.002, zb)],
                         "IW_Grate_Steel" if zl > zf_ else "IW_Pit_Dark", want)
-    mk.disc((c.x, c.y, zl), (0, 0, 1), ri - 0.002, n, "IW_Road_Manhole", up=(t.x, t.y, 0))
+    mk.disc((c.x, c.y, zl), (0, 0, 1), ri - 0.002, n, "IW_Road_Manhole", up=(t.x, t.y, 0), cell=LID_CELLS["sewer"])
     if foot is not None:
         foot.add(outer, "manhole")
     return outer
+
+
+def small_lid(mk, c, t, z, kind, foot):
+    """Water works in the road (P2): sluice valve 仕切弁 (0.25 m), stop valve 止水栓 (0.17 m), hydrant 消火栓 (0.52 x 0.52 m), each in a collar of newer
+    asphalt; one layer (Z_L1) with the other decals, 20 to 30 triangles."""
+    nn = Vector((-t.y, t.x))
+    zp = z + Z_L1
+    R, sides = {"valve": (0.125, 12), "stop": (0.085, 10), "hydrant": (0.26, 4)}[kind]
+    cr = R + (0.10 if kind != "stop" else 0.07)
+    if kind == "hydrant":
+        ring = [c - t * R - nn * R, c + t * R - nn * R, c + t * R + nn * R, c - t * R + nn * R]
+    else:
+        ring = [c + (t * math.cos(2 * math.pi * i / sides) + nn * math.sin(2 * math.pi * i / sides)) * R for i in range(sides)]
+    u0, v0, u1, v1 = LID_CELLS[kind]
+    face_toward(mk, [(p.x, p.y, zp + 0.003) for p in ring], "IW_Road_Manhole", (0, 0, 1),
+                [(u0 + (u1 - u0) * (0.5 + 0.495 * (p - c).dot(nn) / R), v0 + (v1 - v0) * (0.5 - 0.495 * (p - c).dot(t) / R)) for p in ring])
+    q = [c - t * cr - nn * cr, c + t * cr - nn * cr, c + t * cr + nn * cr, c - t * cr + nn * cr]
+    face_toward(mk, [(p.x, p.y, zp) for p in q], "IW_Road_Patch", (0, 0, 1))
+    foot.add(q, "lid")
 
 
 def crack_seal(mk, pts, zf, avoid, foot, hw_=0.025):
@@ -1006,6 +1036,27 @@ def build_road(W, rid, m, mk, md=None):
                 crack_seal(mk, pts3, zf, L1_AVOID, W.foot_l1)
             s_at += rng.uniform(6, 18)
 
+    # P2: valve and hydrant lids of the water main and the house connections, one every 7-16 m, between the paint lines and clear of
+    # every other decal. Own numbers, laid last, so nothing that was there moves.
+    if core and md is not None:
+        rng3 = __import__("random").Random("streets:p2lids:" + rid)
+        lines = paint_lines(W, rid, True)
+        s_at, k = rng3.uniform(2, 9), 0
+        while s_at < smps[-1][2] - 2:
+            i = min(range(n), key=lambda q: abs(smps[q][2] - s_at))
+            kind = "hydrant" if hw > 2.4 and k % 9 == 4 else "valve" if rng3.random() < 0.4 else "stop"
+            half = {"hydrant": 0.38, "valve": 0.24, "stop": 0.17}[kind]
+            k += 1
+            for _ in range(6):
+                off = rng3.choice([-1, 1]) * (hw - APRON_W * (1 if r.get("sidewalk_left") or r.get("sidewalk_right") else 0) - half - rng3.uniform(0.08, 1.1))
+                c = pt(smps[i], off)
+                if W.blocked(c, rid, "edge") or abs(W.rail_d(c)) < 6 or any(abs(off - o) < half + w_ / 2 + 0.03 for o, w_, *_x in lines):
+                    continue
+                if not any(f.hit(circle_poly(c, half * 1.42), 0.03) for f in L1_AVOID):
+                    small_lid(mk, c, Vector((smps[i][1].y, -smps[i][1].x)).normalized(), zf(c), kind, W.foot_l1)
+                    break
+            s_at += rng3.uniform(7, 16)
+
     # paint (W§5): centre line, edge lines, coloured strip
     pz = lambda p: W.z(rid, p) + Z_PAINT  # noqa: E731
     for off, wdt, mat, dashed, mode in paint_lines(W, rid, md is not None):
@@ -1098,7 +1149,7 @@ def road_frame(W, rid, p):
 
 # -------------------------------------------------------------------------------------------- U1 round 2: road paint with thickness
 PAINT_T = 0.003            # thermoplastic paint 1.5-3 mm (RESEARCH 3.3): the side face; the top stays 8 mm over the road (decal order)
-PAINT_STEP = 0.25          # outline resolution along a paint run
+PAINT_STEP = 0.4           # outline resolution along a paint run
 
 
 def _hn(seed, i):
@@ -1114,10 +1165,10 @@ def _vnoise(seed, x):
     return _hn(seed, i) * (1 - t) + _hn(seed, i + 1) * t
 
 
-def paint_run(mk, path, o1, o2, zf, mat, seed, worn=1.0, cap_ends=True):
+def paint_run(mk, path, o1, o2, zf, mat, seed, worn=1.0):
     """Paint strip between offsets o1 < o2 (left normal) along `path` = [(p2, left normal2, s)] (>= 2 samples): the top at zf(p)
-    with a ragged, slightly eroded outline (smooth 0-8 mm erosion + a few chips 15-45 mm deep and 0.1-0.4 m long, deterministic per
-    `seed`), and PAINT_T side faces on both long edges and the ends. UV of the top: u = offset (m), v = s (m)."""
+    with an outline that wanders 0-8 mm (deterministic per `seed`). P2: chips and thin places come from the paint texture and IW/Town (finer
+    than any mesh: the cut chips of 15-45 mm stood in the stop lines like flakes), and the 3 mm side faces are gone (two thirds of all paint triangles, never seen). UV of the top: u = offset (m), v = s (m)."""
     o1, o2 = min(o1, o2), max(o1, o2)
     wdt = o2 - o1
     s0, s1 = path[0][2], path[-1][2]
@@ -1136,15 +1187,6 @@ def paint_run(mk, path, o1, o2, zf, mat, seed, worn=1.0, cap_ends=True):
 
     def erosion(side):
         e = [worn * 0.008 * _vnoise("%s%s" % (seed, side), sv / 0.7) for sv in ss]
-        k = 1
-        while k < len(ss) - 1:
-            if _hn("%schip%s" % (seed, side), k) < 0.06 * worn:
-                depth = 0.015 + 0.03 * _hn("%sdepth%s" % (seed, side), k)
-                ln = 1 + int(_hn("%slen%s" % (seed, side), k) * 2)
-                for q in range(k, min(len(ss) - 1, k + ln)):
-                    e[q] += depth
-                k += ln + 2
-            k += 1
         return [min(cap, x) for x in e]
     eL, eR = erosion("L"), erosion("R")
     L_, R_ = [], []
@@ -1156,24 +1198,6 @@ def paint_run(mk, path, o1, o2, zf, mat, seed, worn=1.0, cap_ends=True):
         mk.face([(L_[k].x, L_[k].y, zs[k]), (L_[k + 1].x, L_[k + 1].y, zs[k + 1]), (R_[k + 1].x, R_[k + 1].y, zs[k + 1]),
                  (R_[k].x, R_[k].y, zs[k])], mat, [(o1 + eL[k], ss[k]), (o1 + eL[k + 1], ss[k + 1]), (o2 - eR[k + 1], ss[k + 1]),
                                                    (o2 - eR[k], ss[k])])
-        # side faces (outward), PAINT_T tall, foot 1 mm further out (rounded thermoplastic edge)
-        for E, sgn, e_ in ((L_, -1, eL), (R_, 1, eR)):
-            nn0, nn1 = pts[k][1], pts[k + 1][1]
-            A, B = E[k], E[k + 1]
-            Af, Bf = A + nn0 * (0.001 * sgn), B + nn1 * (0.001 * sgn)
-            q = [(A.x, A.y, zs[k]), (Af.x, Af.y, zs[k] - PAINT_T), (Bf.x, Bf.y, zs[k + 1] - PAINT_T), (B.x, B.y, zs[k + 1])]
-            uv = [(ss[k], 0.0), (ss[k], -PAINT_T), (ss[k + 1], -PAINT_T), (ss[k + 1], 0.0)]
-            if sgn < 0:
-                face_toward(mk, q, mat, (-nn0.x, -nn0.y, 0), uv)
-            else:
-                face_toward(mk, q, mat, (nn0.x, nn0.y, 0), uv)
-    if cap_ends:
-        for k, sg in ((0, -1), (n, 1)):
-            t = Vector((pts[k][1].y, -pts[k][1].x)).normalized() * sg      # forward (left normal turned -90 deg), outward at each end
-            A, B = L_[k], R_[k]
-            q = [(A.x, A.y, zs[k]), (B.x, B.y, zs[k]), (B.x + t.x * 0.001, B.y + t.y * 0.001, zs[k] - PAINT_T),
-                 (A.x + t.x * 0.001, A.y + t.y * 0.001, zs[k] - PAINT_T)]
-            face_toward(mk, q, mat, (t.x, t.y, 0), [(o1, 0), (o2, 0), (o2, -PAINT_T), (o1, -PAINT_T)])
 
 
 def paint_rect(mk, c, along, w, l, z, mat, seed, worn=1.0):
