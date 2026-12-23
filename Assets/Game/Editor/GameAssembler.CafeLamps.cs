@@ -40,7 +40,7 @@ namespace Game.EditorTools
                 if (!string.IsNullOrEmpty(follow) && !s.lightById.TryGetValue(follow, out l.follow)) lost.Add(l.name + " -> " + follow);
                 lamps.Add(l);
             }
-            m.lamps = lamps.ToArray(); m.open = !night; m.openLook = night ? J.F(doc, "lampLate", 1f) : 1f; m.Refresh();
+            m.lamps = lamps.ToArray(); m.open = !night; m.openLook = night ? J.F(doc, "lampLate", 1f) : s.c.sceneKey == "day" ? J.F(doc, "lampDay", 1f) : 1f; m.Refresh();
             int inOpen = lamps.Count(l => l.open), inClosed = lamps.Count(l => l.closed);
             s.c.Check("cafe: lamps for the reflections (at most " + IwRoomLamps.Most + ", FR-350)", lost.Count == 0 && inOpen > 0 && inOpen <= IwRoomLamps.Most && inClosed <= IwRoomLamps.Most,
                       inOpen + " in the open café" + (night ? ", " + inClosed + " in the closed one" : "") + ", " + lamps.Count(l => l.follow != null) + " follow a switch" + (lost.Count > 0 ? "; no light: " + string.Join(", ", lost.ToArray()) : ""));

@@ -111,6 +111,7 @@
    "verb": "Use",
    "lockedPrompt": "Locked",
    "inBake": true,
+   "probeSides": 0.21,
    "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, or the lamp over it lights the corridor's floor through the opening (FR-492)",
    "scenes": [
     "evening",
@@ -2152,18 +2153,18 @@
   },
   {
    "id": "fridge_kitchen_left",
-   "kit": "Cafe_Fridge_Door_Tall",
+   "kit": "Cafe_Fridge_Door_Tall_L",
    "local": [
     1.02,
-    10.82,
+    11.4,
     0.06
    ],
    "pos": [
-    236.5984,
+    236.2657,
     0.24,
-    -13.7925
+    -13.3174
    ],
-   "facing": 55.0,
+   "facing": 235.0,
    "scenes": [
     "evening",
     "night",
@@ -6112,11 +6113,11 @@
     2.38,
     -26.3445
    ],
-   "radius": 0.035,
+   "radius": 0.014,
    "color": [
-    3.0,
-    2.34,
-    1.65
+    2.2,
+    1.716,
+    1.21
    ],
    "scenes": [
     "evening",
@@ -6142,11 +6143,11 @@
     2.38,
     -24.9519
    ],
-   "radius": 0.035,
+   "radius": 0.014,
    "color": [
-    3.0,
-    2.34,
-    1.65
+    2.2,
+    1.716,
+    1.21
    ],
    "scenes": [
     "evening",
@@ -6172,11 +6173,11 @@
     2.38,
     -23.5594
    ],
-   "radius": 0.035,
+   "radius": 0.014,
    "color": [
-    3.0,
-    2.34,
-    1.65
+    2.2,
+    1.716,
+    1.21
    ],
    "scenes": [
     "evening",
@@ -6654,6 +6655,7 @@
   }
  ],
  "lampLate": 0.65,
+ "lampDay": 0.35,
  "lampFrame": [
   243.64,
   -22.0707,
@@ -7822,34 +7824,49 @@
    -28.8715
   ],
   [
-   232.5546,
+   230.3308,
    0.68,
-   -13.4744
+   -16.5575
   ],
   [
-   232.5546,
+   230.3308,
    1.48,
-   -13.4744
+   -16.5575
   ],
   [
-   232.5546,
+   230.3308,
    2.38,
-   -13.4744
+   -16.5575
   ],
   [
-   231.9237,
+   232.3768,
    0.68,
-   -12.5733
+   -13.2204
   ],
   [
-   231.9237,
+   232.3768,
    1.48,
-   -12.5733
+   -13.2204
   ],
   [
-   231.9237,
-   2.38,
-   -12.5733
+   232.3768,
+   2.13,
+   -13.2204
+  ],
+  [
+   232.1474,
+   0.68,
+   -12.8928
+  ],
+  [
+   232.1474,
+   1.48,
+   -12.8928
+  ],
+  [
+   232.1474,
+   2.13,
+   -12.8928
   ]
  ],
  "savePoint": "cafe_save_bench",
@@ -7934,9 +7951,9 @@
   },
   "Int_Walls": {
    "side": 140,
-   "charts": 42,
-   "area": 110.3568,
-   "uv": 0.547489
+   "charts": 55,
+   "area": 111.3549,
+   "uv": 0.55615
   },
   "Int_Partitions": {
    "side": 181,
@@ -7963,16 +7980,16 @@
    "uv": 0.440874
   },
   "Int_BarProps": {
-   "side": 190,
-   "charts": 1078,
-   "area": 28.0121,
-   "uv": 0.217865
+   "side": 192,
+   "charts": 1143,
+   "area": 27.8337,
+   "uv": 0.213816
   },
   "Small_Bar": {
-   "side": 187,
-   "charts": 1040,
-   "area": 8.7731,
-   "uv": 0.183205
+   "side": 191,
+   "charts": 1044,
+   "area": 8.7826,
+   "uv": 0.176146
   },
   "Small_Rims": {
    "side": 20,
@@ -7994,9 +8011,9 @@
   },
   "Small_Floor": {
    "side": 140,
-   "charts": 621,
-   "area": 4.1784,
-   "uv": 0.111291
+   "charts": 635,
+   "area": 4.1984,
+   "uv": 0.11423
   },
   "Small_Open": {
    "side": 108,
@@ -8005,10 +8022,10 @@
    "uv": 0.139885
   },
   "Int_BackProps": {
-   "side": 142,
-   "charts": 721,
-   "area": 24.7508,
-   "uv": 0.178865
+   "side": 141,
+   "charts": 719,
+   "area": 24.6878,
+   "uv": 0.181162
   },
   "Small_Back": {
    "side": 146,

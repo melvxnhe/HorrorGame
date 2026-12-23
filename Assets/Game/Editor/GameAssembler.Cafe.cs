@@ -652,6 +652,20 @@ namespace Game.EditorTools
 
         // ------------------------------------------------------------------ interactables (CD§7)
 
+        /// <summary>A leaf between two rooms whose faces are two renderers: each takes its light `off` metres before the leaf on its own side (FR-585).</summary>
+        static void CafeProbeSides(CafeState s, GameObject go, float off)
+        {
+            var t = go.transform; int front = 0, back = 0;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                float side = Vector3.Dot(r.bounds.center - t.position, t.forward); string n = side > 0f ? "ProbesBack" : "ProbesFront";
+                var a = t.Find(n); if (a == null) { a = new GameObject(n).transform; a.SetParent(t, false); }
+                a.position = r.bounds.center + t.forward * ((side > 0f ? off : -off) - side); r.probeAnchor = a;
+                if (side > 0f) back++; else front++;
+            }
+            s.c.Check("cafe: each face of " + go.name + " is lit from its own side (FR-585)", front == 1 && back == 1, front + " front, " + back + " back, " + off.ToString("0.00") + " m before the leaf");
+        }
+
         static void CafeInteractable(CafeState s, Dictionary<string, object> d)
         {
             if (d == null || !CafeInScene(s.c, d)) return;
@@ -761,6 +775,7 @@ namespace Game.EditorTools
             CafeId(go, id);
             if (J.B(d, "inBake"))                                                       // FR-492: shut in the bake (it moves all the same: only this flag, no batching)
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.ContributeGI);
+            if (J.Has(d, "probeSides")) CafeProbeSides(s, go, J.F(d, "probeSides"));
             // generic component fields for every scene (e.g. the staff door's swingBothWays, review C1-B), then the scene overrides
             var fields = J.O(d, "fields");
             if (fields != null && main != null)

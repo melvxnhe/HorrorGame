@@ -8,7 +8,7 @@ for ~10 texels/m), `Ext_*` exterior, `Floor_*` one footstep surface each (IwWorl
 import math
 
 import cafe_common as C
-from cafe_shapes import disc  # noqa: E402
+from cafe_shapes import disc, lathe  # noqa: E402
 from cafe_lib import MB, box, cyl, sphere, wall_with_holes, rod, slab
 
 WT, PT = C.WALL_T, C.PART_T
@@ -143,6 +143,10 @@ def shell():
     # back-door threshold (the 0.2 m wall depth had no floor: a slot into the slab, cafe_faces) and the kitchen window's frame
     # with frosted ribbed glass (the hole was open to the yard)
     box(iw, C.BACK_DOOR_X0, C.BACK_DOOR_X1, Y1, C.DEPTH, -0.02, 0.0, "IW_Cafe_Stainless", skip="z")
+    # the stops the leaf shuts against (its inner face is y 13.875), on the corridor side: the reveal behind them has texels of half a metre that hold the lamp
+    # over the door and stood as a warm strip beside the shut door (C4E-5, FR-585)
+    for (a, b, c0, c1) in ((C.BACK_DOOR_X0, C.BACK_DOOR_X0 + 0.022, 0.0, 2.05), (C.BACK_DOOR_X1 - 0.04, C.BACK_DOOR_X1, 0.0, 2.05), (C.BACK_DOOR_X0 + 0.022, C.BACK_DOOR_X1 - 0.04, 2.028, 2.05)):
+        box(iw, a, b, Y1 - 0.004, Y1 + 0.072, c0, c1, "IW_Cafe_SteelGrey", skip="z" if c0 < 1.0 else "Z")
     kx0, kx1, kz0, kz1 = 1.8, 2.6, 1.5, 2.1
     for (a, b, c0, c1) in ((kx0, kx1, kz0, kz0 + 0.04), (kx0, kx1, kz1 - 0.04, kz1), (kx0, kx0 + 0.04, kz0, kz1), (kx1 - 0.04, kx1, kz0, kz1),
                            ((kx0 + kx1) / 2 - 0.015, (kx0 + kx1) / 2 + 0.015, kz0, kz1)):
@@ -592,9 +596,10 @@ def oshibori(mb, mb_s, x0, x1, y0, y1, z, face="+x"):
             box(mb_s, x0 + 0.05 + k * 0.06, x0 + 0.1 + k * 0.06, y0 + 0.03, y1 - 0.04, z + 0.06, z + 0.11, "IW_Cafe_CupPaper")
 
 
-def sugar_pot(mb, x, y, z):
-    cyl(mb, x, y, z, z + 0.06, 0.04, "IW_Cafe_Ceramic", n=10, r1=0.045, caps=(False, False))
-    cyl(mb, x, y, z + 0.06, z + 0.07, 0.047, "IW_Cafe_Ceramic", n=10, r1=0.02, caps=(False, True))
+def sugar_pot(mb, x, y, z, n=12):
+    """Glazed pot with a lid and a knob. n = 20 where a guest sits before it (FR-588: ten corners beside round cups)."""
+    lathe(mb, (x, y, z), [(0.036, 0.0), (0.043, 0.012), (0.046, 0.036), (0.043, 0.058)], "IW_Cafe_Ceramic", n=n)
+    lathe(mb, (x, y, z), [(0.047, 0.058), (0.047, 0.063), (0.03, 0.072), (0.006, 0.075)] + ([(0.011, 0.082), (0.007, 0.088), (0.0, 0.089)] if n > 12 else [(0.01, 0.084), (0.0, 0.088)]), "IW_Cafe_Ceramic", n=n, creases=(1, 3))
 
 
 def napkin_holder(mb, x, y, z, along="x"):
@@ -712,16 +717,10 @@ def props():
     # rims and reflections of the glass balls stand a few mm before them: in the bake they would black the balls out (FR-495), GameAssembler keeps them out of it
     rims = MB()
     D.siphon_corner(bar, bar_s, rims)                                                   # IN-10
-    # pink rotary phone on the siphon counter (review B7, generic, no logo)
-    box(bar, 2.08, 2.32, 9.42, 9.64, 1.0, 1.09, "IW_Cafe_PhonePink")
-    box(bar, 2.1, 2.3, 9.44, 9.62, 1.09, 1.11, "IW_Cafe_PhonePink")
-    cyl(bar, 2.2, 1.12, 9.38, 9.68, 0.022, "IW_Cafe_PhonePink", n=8, axis="y")
-    for y in (9.39, 9.67):
-        cyl(bar, 2.2, y, 1.1, 1.14, 0.035, "IW_Cafe_PhonePink", n=8)
-    cyl(bar, 9.53, 1.045, 2.32, 2.33, 0.04, "IW_Cafe_PlasticWhite", n=12, axis="x")
+    D.telephone(bar, 2.2, 9.53, 1.0, turn=-14.0)                                        # on the siphon counter (review B7, FR-588)
     # table items on the siphon counter (review B3)
     for y in (7.9, 9.1):
-        sugar_pot(bar_s, 2.38, y, 1.0)
+        sugar_pot(bar_s, 2.38, y, 1.0, n=20)
     # siphon-counter pendants (3 small glass, 2700 K)
     for y in (7.8, 8.6, 9.4):
         D.globe(bar, rims, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
@@ -901,11 +900,10 @@ def props():
             box(bk_s, 0.25 + k * 0.27, 0.48 + k * 0.27, 13.45, 13.75, z, z + 0.25 + (k % 2) * 0.1, "IW_Cafe_Cardboard")
     for k in range(5):
         cyl(bk_s, 0.27 + k * 0.05, 12.4, 1.53, 1.75, 0.02, "IW_Cafe_Glass", n=6)        # syrup bottles on the wall shelf
-    box(bk, 0.98, 1.02, 11.0, 11.05, 1.5, 1.7, "IW_Cafe_PlasticWhite")                # thermometer
-    sign_quad(bk, (1.03, 11.6, 1.6), "+x", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "fridge_temp"))
+    box(bk, 1.041, 1.055, 11.0, 11.05, 1.5, 1.7, "IW_Cafe_PlasticWhite")              # thermometer, on the fridge's leaf (front at x 1.04; it and the papers were inside it, FR-584)
     sign_quad(bk, (3.47, 12.6, 1.5), "-x", 0.2, 0.3, "IW_Cafe_Paper", cellr("paper", "handwash_poster"))
     sign_quad(bk, (3.47, 11.33, 1.72), "-x", 0.36, 0.09, "IW_Cafe_SignsFlat", cellr("signs", "handwash"))
-    sign_quad(bk, (1.03, 11.24, 1.2), "+x", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "fridge_log"))      # it hung in front of the window
+    sign_quad(bk, (1.042, 11.22, 1.2), "+x", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "fridge_log"))      # it hung in front of the window
     sign_quad(bk, (2.25, YS + 0.07, 2.3), "+y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "gas_check"))
     cyl(bk, 1.8, YS + 0.07, 2.15, 2.19, 0.13, "IW_Cafe_SteelBlack", n=12, axis="y")
     sign_quad(bk, (1.8, YS + 0.111, 2.17), "+y", 0.24, 0.24, "IW_Cafe_Paper", cellr("paper", "clock"))
@@ -913,7 +911,7 @@ def props():
     sign_quad(bk, (3.475, 10.79, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))
     split_ac(bk, 0.2, 11.0, 11.8, 2.1, "x")                                            # wall split AC above the fridge (B1)
     # corridor (review D1): nothing stands on the floor or hangs into the 1.10 m; its extinguisher is in the staff room by the door
-    sign_quad(bk, (4.15, Y1 - 0.01, 2.2), "-y", 0.6, 0.21, "IW_Cafe_SignsAlways", cellr("signs", "exit"))
+    sign_quad(bk, (4.15, Y1 - 0.061, 2.205), "-y", 0.58, 0.2, "IW_Cafe_SignsAlways", cellr("signs", "exit"))      # on its box as the one in front: it was behind it, a green plate (FR-589)
     box(bk, 3.85, 4.45, Y1 - 0.06, Y1 - 0.011, 2.1, 2.31, "IW_Cafe_ExitGreen")
     sign_quad(bk, (4.15, YS + 0.061, 2.2), "+y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "staff_only_en"))
     ymid = (C.Y_SIDE_DOOR0 + C.Y_SIDE_DOOR1) / 2

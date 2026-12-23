@@ -37,6 +37,7 @@ OPEN = ["evening", "night_open", "day"]
 # keeps 0.1 of the bounce instead of 0.55 (IwWorldConfig indirectIntensity): the lamps give this share, their bounce is multiplied back.
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
 LATE_BOUNCE = 5.5
+DAY_LOOK = 0.35             # the pictures of the lamps in glass and lacquer by day (C4G-3, FR-586): at full strength two tubes glowed over the sky outside
 LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
 BACK_LAMP_SHUT = 0.26       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
@@ -71,6 +72,12 @@ def r3(v):
     return [round(float(a), 4) for a in v]
 
 
+# Light probes either side of the back door (local y), between the lamp of that side and the leaf (y 13.9), so that a lamp never lies behind its probe as seen
+# from the leaf. The two faces of the leaf are two renderers, each lit at `probeSides` metres before it (GameAssembler.Cafe): one blend of both sides for the
+# whole leaf made its inside warm from the yard lamp and its outside green from the exit sign (C4E-5, FR-585)
+BACK_PROBE_IN, BACK_PROBE_OUT = Y1 - 0.09, Y1 + 0.31
+
+
 # ================================================================================================ interactables
 def interactables():
     it = []
@@ -92,7 +99,7 @@ def interactables():
     door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0),
          note="corridor -> staff room (y 11.55-12.40), swings into the staff room")
     door("cafe_door_back", "Cafe_Door_Back", C.BACK_DOOR_X0 + 0.01, Y1 + C.WALL_T / 2, (1, 0), (0, 1), locked=True, keyItemId="back_door_key",
-         lockedPrompt="Locked", inBake=True,
+         lockedPrompt="Locked", inBake=True, probeSides=round(BACK_PROBE_OUT - Y1 - C.WALL_T / 2, 3),
          note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, "
               "or the lamp over it lights the corridor's floor through the opening (FR-492)")
     door("cafe_door_wc", "Cafe_Door_WC", 8.32, C.Y_TOILET_LOBBY, (1, 0), (0, 1), note="standard WC, swings into the WC")
@@ -281,9 +288,9 @@ def props():
     P("fix_staff", "Cafe_Fixture_Panel", 6.3, 12.2, C.CEIL_LOW, C.F_STREET)
     # corridor motion-sensor bulkhead (review D5): its Realtime light is cafe_corr_sensor
     P("fix_corr_sensor", "Cafe_Fixture_Sensor", 4.15, 12.2, C.CEIL_LOW, C.F_STREET)
-    # ---- the kitchen fridge's left door (static; the right one is cafe_fridge_kitchen)
-    f, _ = hinge((0, 1), (1, 0))
-    P("fridge_kitchen_left", "Cafe_Fridge_Door_Tall", 1.02, 10.82, 0.06, f)
+    # ---- the kitchen fridge's other door (static, cafe_fridge_kitchen opens): from the middle to the guest-room side, front into the room. It hung
+    # inside out, gasket to the room (C4E-2, FR-584): one kit cannot serve both leaves
+    P("fridge_kitchen_left", "Cafe_Fridge_Door_Tall_L", 1.02, 11.40, 0.06, B(1, 0))
     return pr
 
 
@@ -446,7 +453,7 @@ def lamp_images():
     for k, (x, y) in enumerate(C.BANQ_TABLES):
         add("banquette_%d" % (k + 1), x, y, 1.67, 0.10, K2400, 2.6)
     for k, y in enumerate((2.8, 4.5, 6.2)):
-        add("window_%d" % (k + 1), 11.45, y, 2.2, 0.035, K2700, 3.0, tube=(0.0, 0.58, 0.0))
+        add("window_%d" % (k + 1), 11.45, y, 2.2, 0.014, K2700, 2.2, tube=(0.0, 0.58, 0.0))     # a flat strip that shines down: from the side a line, not a tube of 7 cm (C4E-4, FR-586)
     add("floorlamp", 11.55, 10.3, 1.52, 0.17, K2400, 2.0)
     # the LED line under the ledge: seen from the floor and the panels in front of the counter only
     add("counter_line", 2.44, 4.1, 1.02, 0.009, K2400, 1.6, box=(2.44, 0.0, 6.0, YS), tube=(0.0, 3.08, 0.0))
@@ -511,9 +518,12 @@ def light_probes():
                 pts.append(U(x, y, z))
     # the doorways and the corridor get their own column
     for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6),
-                   (4.15, Y1 - 0.4), (4.15, Y1 + 0.7)):          # either side of the back door: it hung on probes out in the town and went black
+                   (7.74, 12.15)):                               # before the notice board (x 7.83): it hung on the dark toilet behind its wall (C4E-6, FR-585)
         for z in zs:
             pts.append(U(x, y, z))
+    for y in (BACK_PROBE_IN, BACK_PROBE_OUT):                    # the back door; the highest under the exit sign's box (z 2.1) and the yard lamp's glass (z 2.26)
+        for z in (0.5, 1.3, 1.95):
+            pts.append(U(4.15, y, z))
     return pts
 
 
@@ -532,6 +542,7 @@ def content():
         "lights": lights(),
         "lampImages": lamp_images(),
         "lampLate": LATE,                                                         # the lamps look weaker in the open café of the night scene, as their materials do
+        "lampDay": DAY_LOOK,
         "lampFrame": [round(v, 4) for v in (*C.to_world(0.0, 0.0), *C.SW)],      # the axes of the plan: origin (world x, z), direction of x
         "reflectionProbes": reflection_probes(),
         "lightProbes": light_probes(),

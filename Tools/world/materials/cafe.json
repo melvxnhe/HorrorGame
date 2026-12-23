@@ -1380,9 +1380,9 @@
  "IW_Cafe_GlassRibbed": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Color.png",
   "color": [
-   1,
-   1,
-   1
+   0.45,
+   0.5,
+   0.5
   ],
   "cutout": false,
   "emission": null,
@@ -1390,6 +1390,7 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Normal.png",
+  "note": "opaque: what shows is mostly the darker room behind it, not a white sheet (C4E-7, FR-587; it was 1, 1, 1 and the brightest thing of the closed café)",
   "smoothness": 0.85,
   "tiling": [
    1,

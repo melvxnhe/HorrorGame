@@ -142,7 +142,8 @@ M("IW_Cafe_Cork", (0.66, 0.50, 0.33), None, None, 0.03, mirror=0.0, note="notice
 M("IW_Cafe_Cushion", (0.65, 0.55, 0.40), None, None, 0.05, mirror=0.0)
 # glass (separate materials: the lead chooses transparent or reflective, WORLD.md / brief)
 M("IW_Cafe_Glass", (0.55, 0.62, 0.64), None, None, 0.92, 0.1, own=False, note="clear glass; opaque dark-reflective placeholder, lead decides transparent or reflective")
-M("IW_Cafe_GlassRibbed", (1, 1, 1), T("RibbedGlass"), T("RibbedGlass", "Normal"), 0.85, own=False)
+M("IW_Cafe_GlassRibbed", (0.45, 0.50, 0.50), T("RibbedGlass"), T("RibbedGlass", "Normal"), 0.85, own=False,
+  note="opaque: what shows is mostly the darker room behind it, not a white sheet (C4E-7, FR-587; it was 1, 1, 1 and the brightest thing of the closed café)")
 M("IW_Cafe_StainedGlass", (1, 1, 1), T("StainedGlass"), None, 0.8, note="stained-glass transom (unlit)")
 M("IW_Cafe_Mirror", (0.80, 0.82, 0.83), None, None, 0.97, 1.0, own=False)
 M("IW_Cafe_Blind", (0.86, 0.85, 0.80), None, None, 0.1)

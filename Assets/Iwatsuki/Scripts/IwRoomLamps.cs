@@ -30,7 +30,7 @@ namespace Iwatsuki
         [Tooltip("Origin of the room's axes (world x, z), cosine and sine of its yaw.")] public Vector4 frame;
         public Lamp[] lamps = new Lamp[0];
         [Tooltip("The café is open (night scene: CafeHours).")] public bool open = true;
-        [Tooltip("Brightness of the pictures while it is open, and of the lamps with a switch at any time: below 1 in the night scene, whose picture is turned up more than the evening's. What burns on its own after closing (exit signs, standby lamps) is set for the night as it is.")] public float openLook = 1f;
+        [Tooltip("Brightness of the pictures while it is open, and of the lamps with a switch at any time: below 1 in the night scene, whose picture is turned up more than the evening's, and by day (content `lampDay`, FR-586), when a paper shade is no brighter than the wall next to it. What burns on its own after closing (exit signs, standby lamps) is set for the night as it is.")] public float openLook = 1f;
 
         static readonly int Pos = Shader.PropertyToID("_IwLampPos"), Axis = Shader.PropertyToID("_IwLampAxis"), Tint = Shader.PropertyToID("_IwLampColor"),
                             Box = Shader.PropertyToID("_IwLampBox"), Frame = Shader.PropertyToID("_IwLampFrame"), Count = Shader.PropertyToID("_IwLampCount");

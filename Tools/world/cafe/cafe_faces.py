@@ -58,6 +58,8 @@ DOOR_PROXIES = [
     ("y", 1.02, 10.82, 11.98, 0.06, 1.82),                                         # kitchen fridge doors
     ("y", 1.56, 3.62, 4.76, 0.09, 0.77),                                           # milk fridge door
 ]
+CONTENT = os.path.join(REPO, "Assets", "Game", "Content", "cafe.json")
+FRONT_FREE = 0.5
 STRUCTURE = ("Int_Walls", "Int_Partitions", "Int_Ceiling", "Ext_Shell", "Floor_")
 
 # rooms: name -> sample points (x, y, z above FFL), inside the room, clear of furniture
@@ -127,6 +129,28 @@ def build_tree():
     return BVHTree.FromPolygons([Vector(v) for v in V], F, all_triangles=False, epsilon=0.0), meta
 
 
+def fridge_fronts(tree, meta):
+    """C4E-2 (FR-584): the front (handle side) of every fridge leaf looks into the room, not into its own appliance (the second kitchen
+    door hung inside out: the gasket and a buried handle). A ray from the leaf's middle along its front must run free for FRONT_FREE."""
+    with open(CONTENT, encoding="utf-8") as f:
+        d = json.load(f)
+    n = fails = 0
+    for e in d["props"] + d["interactables"]:
+        if not e.get("kit", "").startswith("Cafe_Fridge_Door"):
+            continue
+        fx, fy = min(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: abs((C.bearing_of_local(*v) - e["facing"] + 180.0) % 360.0 - 180.0))
+        x, y, z = e["local"]
+        up = 1.5 if "Tall" in e["kit"] else 0.3                                                # above the cold table that stands before the left leaf
+        o = Vector((x + fy * 0.28 + fx * 0.025, y - fx * 0.28 + fy * 0.025, z + up))        # the leaf runs along the kit's +X
+        _, _, idx, dist = tree.ray_cast(o, Vector((fx, fy, 0.0)), FRONT_FREE)
+        n += 1
+        if idx is not None:
+            fails += 1
+            print("  FAIL %-20s its front looks into %s after %.2f m" % (e["id"], meta[idx][0], dist))
+    print("[faces] fridge fronts: %d leaves, %d inside out" % (n, fails))
+    return fails + (n < 3)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-v", action="store_true", help="list every back-face cluster")
@@ -159,6 +183,7 @@ def main():
         if bad or a.v:
             for k, v in sorted(clusters.items(), key=lambda kv: -kv[1])[:12]:
                 print("       %4d rays  %-16s %-24s near (%.1f, %.1f, %.1f)" % (v, k[0], k[1], k[2], k[3], k[4]))
+    fails += fridge_fronts(tree, meta)
     print("[faces] %s (%d failing rooms)" % ("OK" if fails == 0 else "FAILED", fails))
     sys.exit(1 if fails else 0)
 
