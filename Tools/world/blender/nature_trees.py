@@ -520,6 +520,14 @@ def street_tree(mb, rng, variant, q=1.0):
         _finish(mb, f0, 5.6)
 
 
+def yard_tree(mb, rng, variant, q=1.0):
+    """Small trees of the front gardens that stand in the light of a street lamp (FR-343): 0 a round evergreen, 1 a crape myrtle. No grate."""
+    if variant == 1:
+        return street_tree(mb, rng, 2, q)
+    f0 = grown(mb, rng, (0.0, 0.0, 0.0), 4.4, 1.75, "camphor", 0.085, q, mat=STREET, zmin=1.45, n_rim=34, bare=4)[1]
+    _finish(mb, f0, 4.4)
+
+
 def garden_tree(mb, rng, base, H, R, form, q=1.0, low=False, trunk_r=None, rects=ZEL, n_rim=46, bare=9, cards=3, soft=True, wood=1.0, fill=1.0, size=1.0, avoid=None):
     """Old trees of the mound and the gardens (camphor, oak, zelkova, cherry): thick trunk, WoodLeafAtlas (darker leaves)."""
     rt = trunk_r or (0.030 * H + 0.05 if form == "cherry" else 0.026 * H + 0.09)

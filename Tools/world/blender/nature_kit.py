@@ -69,6 +69,8 @@ KIT_U2 = [
     ("Tree_StreetTree_C", "crape_myrtle", lambda mb, r, q: NF.street_tree(mb, r, 2, q), "U2 r2: crape myrtle 4.2 m in pink bloom, 1.2 m tree grate"),
     ("Tree_StreetTree_D", "street_tree", lambda mb, r, q: NF.street_tree(mb, r, 3, q), "GR-5: young ginkgo 7.4 m, a narrow spire"),
     ("Tree_StreetTree_E", "street_tree", lambda mb, r, q: NF.street_tree(mb, r, 4, q), "GR-5: cherry 5.6 m, a wide low umbrella"),
+    ("Tree_GardenTree", "garden_tree", lambda mb, r, q: NT.yard_tree(mb, r, 0, q), "round evergreen of a front garden (金木犀 / 木斛), 4.4 m, for a place beside a street lamp (FR-343)"),
+    ("Tree_GardenTree_B", "garden_tree", lambda mb, r, q: NT.yard_tree(mb, r, 1, q), "crape myrtle in bloom without a grate, 4.1 m (FR-343)"),
     ("Tree_VineWall", "vine_wall", lambda mb, r, q: NF.vine_wall(mb, r, q), "ivy patch 2 m wide on a wall face (local y = 0), grows to -Y"),
     ("Tree_GardenMix", "garden_mix", lambda mb, r, q: NF.garden_mix(mb, r, 0, q), "front-garden mix 1.5 m: shrub, rocks, flowers, moss"),
     ("Tree_GardenMix_B", "garden_mix", lambda mb, r, q: NF.garden_mix(mb, r, 1, q), "front-garden mix 1.5 m, lower shrub"),
@@ -78,7 +80,7 @@ KIT_U2 = [
 ]
 LOD_MIN = 1000
 LOD1_MAX = 0.30
-TREES = ("street_tree", "crape_myrtle", "cherry", "broadleaf")
+TREES = ("street_tree", "crape_myrtle", "cherry", "broadleaf", "garden_tree")
 U2_BUDGET = {k: 7000 for k in TREES}      # every other U2 piece <= 3000 tris LOD0
 
 

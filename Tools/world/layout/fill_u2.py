@@ -66,7 +66,7 @@ def _pr(kit):
 
 
 WALL_HW = 0.2       # a prop box keeps this from a wall centre line (block 0.15 thick + cap / posts + 0.05 margin)
-TRUNK_KINDS = ("street_tree", "crape_myrtle", "broadleaf", "cherry", "ginkgo", "pine_niwaki", "juniper_column", "weeping_willow",
+TRUNK_KINDS = ("street_tree", "crape_myrtle", "garden_tree", "broadleaf", "cherry", "ginkgo", "pine_niwaki", "juniper_column", "weeping_willow",
                "bamboo")
 THIN_POSTS = ("Prop_CurveMirror", "Prop_Sign", "Prop_PedSignal", "Prop_CrossingLights", "Prop_TrafficSignalArm", "Prop_PSign",
               "Prop_StorePoleSign", "Prop_HydrantSign", "Prop_PoleClock", "Prop_BusStop")

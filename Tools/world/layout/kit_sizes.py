@@ -65,7 +65,7 @@ VEG_BLOCK = {
     "weeds": None, "grass_patch": None, "tall_weeds": None, "vine_wall": None,
     "potted": 0.3, "potted_cluster": 0.6, "garden_mix": 0.7, "flower_bed": 0.5, "green_curtain": 0.3,
     "crop_row": 0.5, "sunflower": 0.4, "shrub": 0.8, "hedge": 0.6, "juniper_column": 0.5, "pine_niwaki": 0.5,
-    "street_tree": 0.6, "crape_myrtle": 0.6, "cherry": 0.4, "broadleaf": 0.5, "bamboo": 0.6, "ginkgo": 0.6, "weeping_willow": 1.2,
+    "street_tree": 0.6, "crape_myrtle": 0.6, "garden_tree": 0.4, "cherry": 0.4, "broadleaf": 0.5, "bamboo": 0.6, "ginkgo": 0.6, "weeping_willow": 1.2,
 }
 # plants that are rows / strips along their facing axis (length, width) rather than discs
 VEG_STRIP = {"crop_row": (3.0, 0.6), "flower_bed": (1.0, 0.5), "green_curtain": (1.8, 0.3), "vine_wall": (2.0, 0.1)}

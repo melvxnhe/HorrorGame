@@ -107888,6 +107888,81 @@
    "variant": 3,
    "label": "I",
    "note": "potted olive by the café door (CD§4)"
+  },
+  {
+   "id": "v_g2_lane_mound",
+   "kind": "garden_tree",
+   "pos": [
+    31.06,
+    66.44
+   ],
+   "height": 4.6,
+   "radius": 1.75,
+   "facing": 40.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_lane_mound_far",
+   "kind": "garden_tree",
+   "pos": [
+    55.44,
+    88.31
+   ],
+   "height": 4.3,
+   "radius": 1.8,
+   "facing": 205.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_p6_cross",
+   "kind": "garden_tree",
+   "pos": [
+    48.31,
+    127.81
+   ],
+   "height": 4.4,
+   "radius": 1.7,
+   "facing": 110.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_p1_south",
+   "kind": "garden_tree",
+   "pos": [
+    -32.94,
+    1.44
+   ],
+   "height": 4.4,
+   "radius": 1.7,
+   "facing": 300.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_pref2",
+   "kind": "garden_tree",
+   "pos": [
+    277.44,
+    -20.06
+   ],
+   "height": 4.4,
+   "radius": 1.85,
+   "facing": 75.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
   }
  ],
  "emitters": [

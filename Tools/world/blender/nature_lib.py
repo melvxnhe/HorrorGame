@@ -1789,6 +1789,8 @@ KIND_TO_KIT = {
     # U2 round 2 (review nature S1): crape myrtle in pink August bloom, its own kind so the street_tree variants keep their pieces
     "crape_myrtle": {"pieces": ["Tree_StreetTree_C"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
                      "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"},
+    "garden_tree": {"pieces": ["Tree_GardenTree", "Tree_GardenTree_B"], "scale_clamp": [0.85, 1.15], "collider": "trunk",
+                    "note": "yard tree beside a street lamp (Tools/world/layout/plants_r2.py): 0 round evergreen 4.4 m, 1 crape myrtle in bloom 4.1 m; crown r 1.7-1.9 m, trunk 0.7 m clear of walls"},
     "vine_wall": {"pieces": ["Tree_VineWall"], "scale_clamp": [0.7, 1.3], "collider": "none",
                   "note": "origin on the wall foot line (wall face = local y 0), facing = the wall face's outward bearing; 2 m wide at scale 1; height 1.6-2.6"},
     "garden_mix": {"pieces": ["Tree_GardenMix", "Tree_GardenMix_B"], "scale_clamp": [0.8, 1.25], "collider": "box",
