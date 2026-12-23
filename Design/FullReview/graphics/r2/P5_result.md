@@ -19,6 +19,37 @@ Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `afte
 
 Every figure the game shows was looked for: the café, the shops, the trains and the platforms have none; the only people are the ones in and on vehicles.
 
+## Numbers
+
+Triangles and draws (mesh and material pairs) of the nearest level of detail; the far levels are unchanged.
+
+| Vehicle | Triangles before -> after | Draws before -> after |
+|---|---|---|
+| Hatch / KeiTall / KeiHeight | 12 158 -> 14 931 / 11 268 -> 14 160 / 10 962 -> 13 867 | 9 -> 9 each |
+| KeiVan / KeiTruck / Minivan | 10 924 -> 13 877 / 7 538 -> 10 137 / 13 232 -> 16 144 | 9 / 8 / 9, unchanged |
+| Taxi | 18 176 -> 25 502 | 42 -> 37 |
+| Bus with driver and three passengers | 20 135 -> 52 920 | 89 -> 76 |
+| Ride car (cabin, only while the player rides) | 17 806 -> 25 896 | 31 -> 27 |
+| Bicycle / scooter with rider | 3 225 -> 6 873 / 2 890 -> 5 811 | 22 -> 17 / 15 -> 11 |
+| Player's bike / rental scooter | 4 177 -> 7 619 / 5 442 -> 7 444 | 30 -> 28 / 41 -> 39 |
+| Parked cars (8 kinds, in the fixed views) | + 226 to + 422 each (1.7 to 3.4 % of the car) | unchanged |
+
+The fixed views hold no driving vehicles, so only the parked cars count there: a view with ten of them gains about 3 500 triangles and no draw. The largest single price is a full bus close by: + 33 000 triangles, 13 draws less.
+
+Texture memory: + 5.7 MB (seven figures + 6.5, lamp map + 0.2, car detail normal map at half size - 1.0; pay screen and instruments 0). The sum of the registries in this branch is 287.9 MB (`IwMaterialBuilder`, limit 290): if the packages together go over it, take the figures to 512 first (- 3.0 MB; `size=512` in `CHARS`, needs the data packs).
+
+Checked against the start of the branch by a comparison of all 13 vehicle models: no object is gone or new, every pivot, wheel, door, socket, seat, lamp and sign is where it was. Only the figures themselves have another origin and size (`Driver_LOD0`, `Rider_*`, `Forearm*`, the leg lengths of the riders in the JSON files, which the code reads).
+
+## Pictures
+
+`/home/user/fr_work/graphics/r2/P5/before/` and `after/` (same names, 960x540, with the filter). Best pairs: `bus_seat_night`, `bus_driver_out_night`, `taxi_out_night`, `bicycle_night`, `minivan_rear_night`; new views without a counterpart: `taxi_seat_*`, `taxi_driver_evening`, `ride_seat_*`.
+
+## Tests
+
+2026-12-23, on this branch: traffic 171 PASS, transit 126, ride 118, car 50, transitgame 156, all 0 FAIL. share: see below.
+
+Found by the share suite and repaired: in a freshly started Editor the assembler (`GameAssembler.AssembleAllBatch`) and `ShareTests` stopped with an exception, because the figures' materials were looked up in a cache that only a world build filled.
+
 ## What the integrator must run
 
 The committed inputs are enough; no download is needed.
