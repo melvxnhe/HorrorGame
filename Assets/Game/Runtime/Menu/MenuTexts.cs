@@ -1,8 +1,8 @@
 // MenuTexts.cs  -  every text of the menus in one place, our own wording (rule 5; Phase C menus, RESEARCH_MENUS C.1-C.6). The game's name
 // on the title is "IWATSUKI". The credits page shows Resources/Credits/credits.txt (written with CREDITS.md; DECISIONS FR-60). Credits,
 // notices and the first-launch notice are put into their pages at run time (MenuController.BindAll), so a change here needs no new
-// assembly. Dates: Japanese "8月15日 (金) 21:40" when the font can draw it, otherwise an English form
-// (the project's UI fonts Inter / VT323 have no Japanese glyphs; a CJK fallback font is a request to the lead, see the menus report).
+// assembly. Dates are English everywhere ("Fri 15 Aug, 21:40"; FR-371): the player reads no Japanese (C-52), the phone's text is English,
+// and the title-card font would have drawn the digits next to kanji of another font. JapaneseDates = true brings the old form back.
 using System.Globalization;
 using TMPro;
 using UnityEngine;
@@ -93,20 +93,25 @@ namespace Game
         public const string MicPageHint = "Say something: the bar shows your level, the mark is the trigger level.";
         public const string RebindHint = "Press a key  (Esc or pad B cancels)";
         // the hint line under the panel, for the device in use (GameInput.PadActive)
-        public static string NavHint(bool pad) { return pad ? "A  Select      B  Back      Left / Right  Change" : "Enter  Select      Esc  Back      Left / Right  Change"; }
+        /// <summary>"Esc  Back" with the key in a lighter grey: for a text with rich text on, in the menu grey.</summary>
+        public static string Key(string key, string does) { return "<color=#D6D6D6>" + key + "</color>  " + does; }
+        public const string Gap = "      ";
+        public static string NavHint(bool pad) { return pad ? Key("A", "Select") + Gap + Key("B", "Back") + Gap + Key("Left / Right", "Change") : Key("Enter", "Select") + Gap + Key("Esc", "Back") + Gap + Key("Left / Right", "Change"); }
         public static string LoadHint(bool pad)
         {
-            return pad ? "A  Select      B  Back      Left / Right  Load / Delete" : "Enter  Select    Esc  Back    Left / Right, right click  Load / Delete";
+            return pad ? Key("A", "Select") + Gap + Key("B", "Back") + Gap + Key("Left / Right", "Load / Delete")
+                       : Key("Enter", "Select") + "    " + Key("Esc", "Back") + "    " + Key("Left / Right, right click", "Load / Delete");
         }
-        public static string ReadHint(bool pad) { return pad ? "B  Back      Up / Down  Scroll" : "Esc  Back      Up / Down, mouse wheel  Scroll"; }
+        public static string ReadHint(bool pad) { return pad ? Key("B", "Back") + Gap + Key("Up / Down", "Scroll") : Key("Esc", "Back") + Gap + Key("Up / Down, mouse wheel", "Scroll"); }
 
         // ---- dates (in-game) -------------------------------------------------------------------------------------------------------
+        public static readonly bool JapaneseDates = false;
         static readonly string[] JaDaysLong = { "日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日" };      // DayOfWeek order
 
-        /// <summary>True when the font (or its fallbacks) can draw Japanese date text.</summary>
+        /// <summary>True when dates are to be Japanese and the font (or its fallbacks) can draw them.</summary>
         public static bool CanDrawJapanese(TMP_FontAsset font)
         {
-            if (font == null) return false;
+            if (!JapaneseDates || font == null) return false;
             try { return font.HasCharacter('月', true, false) && font.HasCharacter('日', true, false); } catch { return false; }
         }
 
@@ -139,6 +144,12 @@ namespace Game
             if (d != null && !string.IsNullOrEmpty(d.placeName)) return d.placeName;
             return CanDrawJapanese(font) ? "岩槻 本町" : "Iwatsuki, Honcho";
         }
+
+        /// <summary>Place line of the loading card, smaller than the date above it.</summary>
+        public static string CardPlace(SaveData d, TMP_FontAsset font) { return "<size=62%>" + Place(d, font) + "</size>"; }
+
+        /// <summary>What a save header says in one line: "Fri 15 Aug, 21:40 · Café staff room".</summary>
+        public static string When(SaveData d, TMP_FontAsset font) { return d == null ? "" : ShortDate(d, font) + (string.IsNullOrEmpty(d.placeName) ? "" : " · " + d.placeName); }
 
         public static string PlayTime(double seconds)
         {

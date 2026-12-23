@@ -47,13 +47,13 @@ namespace Game
         {
             get { return kind == SaveKind.Auto ? (slot == 0 ? "Autosave" : "Previous autosave") : "Slot " + slot; }
         }
-        /// <summary>"8月15日 (金) 21:40 · Café staff room · 42 min played", "Empty", or why a file cannot be used.</summary>
+        /// <summary>"Fri 15 Aug, 21:40 · Café staff room · 42 min played", "Empty", or why a file cannot be used.</summary>
         public string Detail
         {
             get
             {
                 if (!exists || header == null) return !unreadable ? "Empty" : newer ? "From a newer version of the game" : "Cannot be read";
-                return header.ClockLabel() + "  ·  " + (string.IsNullOrEmpty(header.placeName) ? "-" : header.placeName) + "  ·  " + MenuTexts.PlayTime(header.playSeconds) + " played";
+                return MenuTexts.ShortDate(header, null) + "  ·  " + (string.IsNullOrEmpty(header.placeName) ? "" : header.placeName + "  ·  ") + MenuTexts.PlayTime(header.playSeconds) + " played";
             }
         }
     }

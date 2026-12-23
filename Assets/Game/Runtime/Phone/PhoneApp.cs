@@ -13,6 +13,10 @@ namespace Game
 
         public bool Visible { get; private set; }
 
+        /// <summary>The status bar over this app: its ground (may be clear, the app's picture then reaches up under it) and its ink.</summary>
+        public virtual Color StatusBack { get { return new Color(0f, 0f, 0f, 0.92f); } }
+        public virtual Color StatusInk { get { return PhoneStyle.StatusText; } }
+
         /// <summary>Once, after the controller loaded the content (run time only).</summary>
         public virtual void Init(PhoneController pc) { phone = pc; }
 

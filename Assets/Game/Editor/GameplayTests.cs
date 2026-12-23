@@ -1003,6 +1003,7 @@ namespace Game.EditorTools
             Check("FR 14-4: ... nor does the open view", r.it.inspect.transcriptText.text.Length > 20 && !r.it.inspect.transcriptText.text.Contains("placeholder"), r.it.inspect.transcriptText.text);
             CallHook(r.it.inspect, "OnEnable");
             GameInput.SetPadForTests(true); string pad = r.it.inspect.hintText.text; GameInput.SetPadForTests(false); string key = r.it.inspect.hintText.text;
+            pad = System.Text.RegularExpressions.Regex.Replace(pad, "<[^>]+>", ""); key = System.Text.RegularExpressions.Regex.Replace(key, "<[^>]+>", "");      // without the colour of the keys (FR-375)
             CallHook(r.it.inspect, "OnDisable");
             Check("FR 01-10: the inspect hints follow the device", pad.Contains("X  Read") && pad.Contains("B  Put back") && key.Contains("R  Read"), pad + " / " + key);
             r.it.inspect.ForceClose(); r.it.inspect.FlushGate();
@@ -1490,7 +1491,7 @@ namespace Game.EditorTools
             r.save.WriteManual(2, "Header test", false);
             r.save.picker.Open("Test bench", r.save);
             string line = r.save.picker.details[1].text;
-            Check("picker: the slot line is date, clock, place and time played", line == "8月15日 (金) 18:40  ·  Header test  ·  0 min played", line);
+            Check("picker: the slot line is date, clock, place and time played", line == "Fri 15 Aug, 18:40  ·  Header test  ·  0 min played", line);
             r.save.picker.Choose(SaveSystem.ManualSlots); r.save.picker.FlushGate();
             SaveSystem.Delete(SaveKind.Manual, 2);
             GameState.Adopt(state);

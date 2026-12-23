@@ -1,5 +1,6 @@
 // PhoneImportRules.cs  -  import settings of the phone's art (PLAN C3 / C7), so a fresh import gives the same result every time:
-//   Assets/Game/Art/Phone/Icons  white sprites, 9-slice borders on the rounded panels (make_icons.py sizes), no mipmaps;
+//   Assets/Game/Art/Phone/Icons  sprites at 2 pixels per canvas unit, 9-slice borders on the rounded panels (make_icons.py sizes), mipmaps
+//                                (glyphs are shown at a third of their size);
 //   Assets/Game/Art/Phone/Feed   540x960 stills: no mipmaps, max 1024, high-quality compression, clamp;
 //   Assets/Game/Art/Map          3300x1260 map pictures at 4 px/m: max 4096, uncompressed (thin lines and kana must stay sharp),
 //                                mipmaps on (the map is shown at 0.275x / 0.55x / 1.1x), trilinear, clamp.
@@ -18,10 +19,11 @@ namespace Game.EditorTools
         {
             switch (fileName)
             {
-                case "ph_round22": return 24;
-                case "ph_round12": return 14;
-                case "ph_body": return 60;
-                case "ph_screen": return 48;
+                case "ph_round22": return 48;
+                case "ph_round12": return 28;
+                case "ph_body": case "ph_frame": return 126;
+                case "ph_screen": return 102;
+                case "ph_shadow": return 120;
                 default: return 0;
             }
         }
@@ -34,16 +36,16 @@ namespace Game.EditorTools
             {
                 ti.textureType = TextureImporterType.Sprite;
                 ti.spriteImportMode = SpriteImportMode.Single;
-                ti.mipmapEnabled = false;
+                int b = BorderOf(System.IO.Path.GetFileNameWithoutExtension(p));
+                ti.mipmapEnabled = b == 0; ti.npotScale = TextureImporterNPOTScale.None;
                 ti.alphaIsTransparency = true;
                 ti.wrapMode = TextureWrapMode.Clamp;
-                ti.filterMode = FilterMode.Bilinear;
+                ti.filterMode = b == 0 ? FilterMode.Trilinear : FilterMode.Bilinear;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
-                int b = BorderOf(System.IO.Path.GetFileNameWithoutExtension(p));
                 var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);
                 s.spriteMeshType = SpriteMeshType.FullRect;
                 s.spriteBorder = new Vector4(b, b, b, b);
-                s.spritePixelsPerUnit = 100f;
+                s.spritePixelsPerUnit = 200f;
                 ti.SetTextureSettings(s);
             }
             else if (p.StartsWith(Feed))

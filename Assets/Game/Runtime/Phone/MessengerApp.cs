@@ -23,7 +23,8 @@ namespace Game
         const float Pad = 14f, BubbleMax = 278f, TextSize = 18f, SheetHeight = 3f * 46f + 34f;
 
         [Header("Built objects (PhoneUiBuilder / BuildUi)")]
-        public TextMeshProUGUI title;
+        public TextMeshProUGUI title, headerLetter;
+        public Image headerFace;
         public Button backButton;
         public RectTransform listView, listContent, threadView, threadContent, replySheet, inputBar;
         public ScrollRect listScroll, threadScroll;
@@ -57,11 +58,16 @@ namespace Game
             var header = GameUi.TopStrip(GameUi.Rect("Header", root), 0f, 54f);
             var hb = GameUi.Image("Bg", header, null, PhoneStyle.MsgAccent); GameUi.Stretch(hb.rectTransform);
             var back = GameUi.Button("Back", header, skin.back, Color.white);
-            GameUi.Place((RectTransform)back.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(28f, 28f));
+            GameUi.Place((RectTransform)back.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(26f, 26f));
             app.backButton = back;
             var title = GameUi.Text("Title", header, skin.fontBold, 20f, Color.white, TextAlignmentOptions.MidlineLeft, AppTitle);
             GameUi.Stretch(title.rectTransform, 48f, 0f, 16f, 0f);
             app.title = title;
+            app.headerFace = GameUi.Image("Face", header, skin.circle, Color.gray);                       // who is on the other end, in a conversation
+            GameUi.Place(app.headerFace.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(44f, 0f), new Vector2(36f, 36f));
+            app.headerLetter = GameUi.Text("Letter", app.headerFace.transform, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "");
+            GameUi.Stretch(app.headerLetter.rectTransform);
+            app.headerFace.gameObject.SetActive(false);
 
             // thread list
             app.listView = GameUi.Stretch(GameUi.Rect("List", root), 0f, 0f, 0f, 54f);
@@ -74,17 +80,19 @@ namespace Game
             app.inputBar = GameUi.BottomStrip(GameUi.Rect("InputBar", app.threadView), 0f, 58f);
             var ib = GameUi.Image("Bg", app.inputBar, null, Color.white); GameUi.Stretch(ib.rectTransform);
             var field = GameUi.Image("Field", app.inputBar, skin.round22, GameUi.Hex("#EFEBE4"));
-            GameUi.Stretch(field.rectTransform, 12f, 9f, 60f, 9f);
+            GameUi.Stretch(field.rectTransform, 12f, 8f, 62f, 8f);
+            var top = GameUi.Image("Line", app.inputBar, null, new Color(0f, 0f, 0f, 0.07f)); GameUi.TopStrip(top.rectTransform, 0f, 1f);
             app.inputText = GameUi.Text("Text", field.transform, skin.font, 16f, PhoneStyle.MsgMeta, TextAlignmentOptions.MidlineLeft, "Message");
             GameUi.Stretch(app.inputText.rectTransform, 14f, 0f, 10f, 0f);
             app.inputText.enableWordWrapping = false; app.inputText.overflowMode = TextOverflowModes.Masking;
             var send = GameUi.Image("Send", app.inputBar, skin.circle, PhoneStyle.MsgAccent);
-            GameUi.Place(send.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(38f, 38f));
+            GameUi.Place(send.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(40f, 40f));
             var arrow = GameUi.Image("Arrow", send.transform, skin.share, Color.white);
-            GameUi.Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f));
+            GameUi.Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-1.5f, -1f), new Vector2(20f, 20f));
             // reply sheet with up to 3 choices
             app.replySheet = GameUi.BottomStrip(GameUi.Rect("ReplySheet", app.threadView), 58f, SheetHeight);
             var rs = GameUi.Image("Bg", app.replySheet, null, GameUi.Hex("#E9E4DB"), true); GameUi.Stretch(rs.rectTransform);
+            var rl = GameUi.Image("Line", app.replySheet, null, new Color(0f, 0f, 0f, 0.07f)); GameUi.TopStrip(rl.rectTransform, 0f, 1f);
             var hint = GameUi.Text("Hint", app.replySheet, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.MsgMeta, TextAlignmentOptions.MidlineLeft, "Reply");
             GameUi.TopStrip(hint.rectTransform, 4f, 24f); hint.rectTransform.offsetMin += new Vector2(16f, 0f);
             app.choiceButtons = new Button[3]; app.choiceTexts = new TextMeshProUGUI[3];
@@ -205,6 +213,7 @@ namespace Game
             backButton.gameObject.SetActive(true);
             var t = M.Thread(id);
             title.text = t != null ? t.contact : "";
+            HeaderFor(t);
             if (M != null) M.MarkThreadRead(id);
             dirty = true;
             scrollToEnd = true;
@@ -224,9 +233,21 @@ namespace Game
             threadView.gameObject.SetActive(false);
             backButton.gameObject.SetActive(false);
             title.text = AppTitle;
+            HeaderFor(null);
             FirstRow();
             dirty = true;
         }
+
+        /// <summary>The header of a conversation has the contact's face between the arrow and the name.</summary>
+        void HeaderFor(MsgThread t)
+        {
+            if (headerFace == null) return;                                                            // a scene built before FR-372
+            headerFace.gameObject.SetActive(t != null);
+            title.rectTransform.offsetMin = new Vector2(t != null ? 90f : 20f, 0f);
+            if (t != null) { headerFace.color = PhoneContent.ParseColor(t.avatarColor, Color.gray); headerLetter.text = t.avatarLetter; }
+        }
+
+        public override Color StatusBack { get { return PhoneStyle.MsgAccent; } }
 
         bool scrollToEnd;
 
@@ -325,7 +346,7 @@ namespace Game
             M.VisibleThreads(visible);
             if (keep != null) walkIndex = Mathf.Max(0, visible.IndexOf(keep));
             rowsBound = true;
-            float y = 0f, h = 78f;
+            float y = 0f, h = 84f;
             for (int i = 0; i < visible.Count; i++)
             {
                 var r = ListRowAt(i);
@@ -340,6 +361,7 @@ namespace Game
                 int un = M.UnreadCount(t.id);
                 r.badge.gameObject.SetActive(un > 0);
                 r.badgeText.text = un.ToString();
+                r.preview.color = un > 0 ? PhoneStyle.MsgInText : PhoneStyle.MsgMeta;                 // a new message stands out also without its number
                 y += h;
             }
             for (int i = visible.Count; i < listRows.Count; i++) listRows[i].rt.gameObject.SetActive(false);
@@ -354,21 +376,21 @@ namespace Game
                 var b = GameUi.Button("Row" + listRows.Count, listContent, null, PhoneStyle.MsgRow);
                 r.button = b; r.rt = (RectTransform)b.transform;
                 r.rt.anchorMin = new Vector2(0f, 1f); r.rt.anchorMax = new Vector2(1f, 1f); r.rt.pivot = new Vector2(0.5f, 1f);
-                r.rt.sizeDelta = new Vector2(0f, 77f);
+                r.rt.sizeDelta = new Vector2(0f, 83f);
                 var line = GameUi.Image("Line", r.rt, null, PhoneStyle.MsgDivider);
                 line.rectTransform.anchorMin = new Vector2(0f, 0f); line.rectTransform.anchorMax = new Vector2(1f, 0f); line.rectTransform.pivot = new Vector2(0.5f, 1f);
-                line.rectTransform.offsetMin = new Vector2(78f, -1f); line.rectTransform.offsetMax = new Vector2(0f, 0f);
+                line.rectTransform.offsetMin = new Vector2(82f, -1f); line.rectTransform.offsetMax = new Vector2(0f, 0f);
                 r.avatar = GameUi.Image("Avatar", r.rt, skin.circle, Color.gray);
-                GameUi.Place(r.avatar.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(48f, 48f));
+                GameUi.Place(r.avatar.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(52f, 52f));
                 r.letter = GameUi.Text("Letter", r.avatar.transform, skin.fontBold, 20f, Color.white, TextAlignmentOptions.Center, "");
                 GameUi.Stretch(r.letter.rectTransform);
                 r.name = GameUi.Text("Name", r.rt, skin.fontBold, 18f, PhoneStyle.MsgInText, TextAlignmentOptions.BottomLeft, "");
                 r.name.rectTransform.anchorMin = new Vector2(0f, 0.5f); r.name.rectTransform.anchorMax = new Vector2(1f, 1f);
-                r.name.rectTransform.offsetMin = new Vector2(78f, 2f); r.name.rectTransform.offsetMax = new Vector2(-50f, -6f);   // 30 high: the Japanese fallback line fits (UI stress test)
+                r.name.rectTransform.offsetMin = new Vector2(82f, 1f); r.name.rectTransform.offsetMax = new Vector2(-50f, -10f);   // 30 high: the Japanese fallback line fits (UI stress test)
                 r.name.enableWordWrapping = false;
-                r.preview = GameUi.Text("Preview", r.rt, skin.font, 15f, PhoneStyle.MsgMeta, TextAlignmentOptions.TopLeft, "");
+                r.preview = GameUi.Text("Preview", r.rt, skin.font, 16f, PhoneStyle.MsgMeta, TextAlignmentOptions.TopLeft, "");
                 r.preview.rectTransform.anchorMin = new Vector2(0f, 0f); r.preview.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-                r.preview.rectTransform.offsetMin = new Vector2(78f, 10f); r.preview.rectTransform.offsetMax = new Vector2(-50f, -3f);
+                r.preview.rectTransform.offsetMin = new Vector2(82f, 13f); r.preview.rectTransform.offsetMax = new Vector2(-50f, -2f);
                 r.preview.enableWordWrapping = false;
                 r.badge = GameUi.Image("Badge", r.rt, skin.circle, PhoneStyle.MsgBadge);
                 GameUi.Place(r.badge.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(24f, 24f));
@@ -514,7 +536,7 @@ namespace Game
                 GameUi.Place(r.avatar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, 0f), new Vector2(36f, 36f));
                 r.avatarLetter = GameUi.Text("Letter", r.avatar.transform, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "");
                 GameUi.Stretch(r.avatarLetter.rectTransform);
-                r.bubble = GameUi.Image("Bubble", r.rt, skin.round22, Color.white);
+                r.bubble = GameUi.Image("Bubble", r.rt, skin.round22, Color.white); PhoneUiBuilder.Fine(r.bubble, 12f * 12f / 18f); PhoneUiBuilder.Drop(r.bubble, 1.2f, 0.08f);
                 r.text = GameUi.Text("Text", r.bubble.transform, skin.font, TextSize, PhoneStyle.MsgInText, TextAlignmentOptions.TopLeft, "");
                 r.text.overflowMode = TextOverflowModes.Overflow;
                 r.dots = new Image[3];

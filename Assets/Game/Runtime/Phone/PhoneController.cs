@@ -33,6 +33,20 @@ namespace Game
     {
         public TMP_FontAsset font, fontMedium, fontBold;
         public Sprite round22, round12, body, screen, circle, ring, heart, heartOutline, comment, share, pin, back, play, cone, north, search;
+        public Sprite frame, shadow, glare, shade, check;                                               // the device; a soft edge; a tick
+        public Sprite appMessages, appFeed, appMap, appShare;                                           // dock icons (coloured)
+        public Sprite poiCafe, poiHome, poiStation, poiShrine, poiMuseum, poiBell, poiStore, poiBus;    // places on the map
+
+        /// <summary>The glyph of a place symbol of places.json; null for an unknown one.</summary>
+        public Sprite Poi(string symbol)
+        {
+            switch (symbol)
+            {
+                case "cafe": return poiCafe; case "home": return poiHome; case "station": return poiStation; case "shrine": return poiShrine;
+                case "museum": return poiMuseum; case "bell": return poiBell; case "store": return poiStore; case "bus": return poiBus;
+                default: return null;
+            }
+        }
     }
 
     [DefaultExecutionOrder(-100)]
@@ -51,7 +65,8 @@ namespace Game
         public PhoneSkin skin = new PhoneSkin();
         [Tooltip("Invented carrier name in the status bar (no real carrier).")] public string carrierName = "AONAMI";
         [Range(0, 4)] public int signalBars = 3;
-        public float useHeightFraction = 0.8f, inHandHeightFraction = 0.63f, screenMargin = 36f;
+        [Tooltip("Height of the phone on the screen: held up, and in the hand. The same width as before the taller body (FR-372).")] public float useHeightFraction = 0.86f, inHandHeightFraction = 0.68f, screenMargin = 36f;
+        [Tooltip("Night light on the body and a darker screen (set by the assembler in the night scenes).")] public bool night;
         public float raiseSeconds = 0.25f, lowerSeconds = 0.2f;
         [Header("Phone in hand (Town life M1)")]
         [Tooltip("Step sway at 1080p, UI units: down per step and sideways (alternating feet).")] public float swayDown = 6f, swaySide = 2f;
@@ -72,7 +87,10 @@ namespace Game
         public RectTransform canvasRect, phoneRoot, screen;
         public Image dim;
         public TextMeshProUGUI clockText, carrierText, batteryText;
-        public Image batteryFill;
+        public Image batteryFill, statusBack;
+        public Image[] batteryFrame = new Image[0];
+        public RectTransform dockSelected, glare;
+        public TextMeshProUGUI[] dockKeys = new TextMeshProUGUI[0];
         public Image[] signal = new Image[0];
         public PhoneApp[] apps = new PhoneApp[0];
         public Button[] dockButtons = new Button[0];
@@ -174,6 +192,7 @@ namespace Game
             Messages.StartIfFresh();
             ApplyPose(0f, 0f);
             if (canvas != null) canvas.enabled = false;
+            StatusStyle();
             RefreshDock();
         }
 
@@ -249,8 +268,24 @@ namespace Game
             CurrentApp = a;
             Save.lastApp = a.appId;
             if (up > 0f) a.Show();
+            StatusStyle();
             RefreshDock();
         }
+
+        /// <summary>The status bar takes the colours of the app under it.</summary>
+        void StatusStyle()
+        {
+            if (CurrentApp == null) return;
+            var ink = CurrentApp.StatusInk; statusInk = ink;
+            if (statusBack != null) statusBack.color = CurrentApp.StatusBack;
+            if (clockText != null) clockText.color = ink;
+            if (batteryText != null) batteryText.color = ink;
+            if (carrierText != null) carrierText.color = new Color(ink.r, ink.g, ink.b, 0.75f);
+            for (int i = 0; i < batteryFrame.Length; i++) if (batteryFrame[i] != null) batteryFrame[i].color = new Color(ink.r, ink.g, ink.b, 0.4f);
+            shownBars = shownBattery = -1;
+            RefreshStatus();
+        }
+        Color statusInk = Color.white;
 
         // ------------------------------------------------------------------ frame
         void Update()
@@ -555,6 +590,12 @@ namespace Game
             phoneRoot.localScale = new Vector3(s, s, 1f);
             phoneRoot.anchoredPosition = pos + sway + new Vector2(0f, -(1f - eu) * drop);
             phoneRoot.localRotation = Quaternion.Euler(0f, 0f, lean * k * (1080f / H));
+            // the reflection runs over the glass as the phone turns and while it comes up
+            if (glare != null)
+            {
+                var g = new Vector2(lean * 9f, (1f - eu) * 120f);
+                if ((g - glare.anchoredPosition).sqrMagnitude > 0.04f) glare.anchoredPosition = g;
+            }
             if (dim != null) { var c = dim.color; c.a = dimAlpha * e * eu; dim.color = c; dim.enabled = c.a > 0.001f; }
         }
 
@@ -628,12 +669,12 @@ namespace Game
             {
                 shownBattery = bat;
                 if (batteryText != null) batteryText.text = bat + "%";
-                if (batteryFill != null) { var rt = batteryFill.rectTransform; rt.anchorMax = new Vector2(Mathf.Max(0.05f, bat / 100f), 1f); batteryFill.color = bat <= 15 ? GameUi.Hex("#E4572E") : Color.white; }
+                if (batteryFill != null) { var rt = batteryFill.rectTransform; rt.anchorMax = new Vector2(Mathf.Max(0.05f, bat / 100f), 1f); batteryFill.color = bat <= 15 ? GameUi.Hex("#E4572E") : statusInk; }
             }
             if (signalBars != shownBars)
             {
                 shownBars = signalBars;
-                for (int i = 0; i < signal.Length; i++) if (signal[i] != null) signal[i].color = new Color(1f, 1f, 1f, i < signalBars ? 1f : 0.28f);
+                for (int i = 0; i < signal.Length; i++) if (signal[i] != null) signal[i].color = new Color(statusInk.r, statusInk.g, statusInk.b, i < signalBars ? 1f : 0.28f);
             }
         }
 
@@ -650,8 +691,12 @@ namespace Game
             for (int i = 0; i < dockIcons.Length && i < apps.Length; i++)
             {
                 if (dockIcons[i] == null) continue;
-                var c = dockIcons[i].color; float a = apps[i] == CurrentApp ? 1f : 0.55f;
-                if (!Mathf.Approximately(c.a, a)) { c.a = a; dockIcons[i].color = c; }
+                bool on = apps[i] == CurrentApp;
+                var c = dockIcons[i].color; float a = on ? 1f : 0.72f;
+                if (Mathf.Approximately(c.a, a)) continue;
+                c.a = a; dockIcons[i].color = c;
+                if (i < dockKeys.Length && dockKeys[i] != null) dockKeys[i].color = new Color(1f, 1f, 1f, on ? 0.95f : 0.5f);
+                if (on && dockSelected != null) dockSelected.anchoredPosition = new Vector2(PhoneStyle.DockX(i), dockSelected.anchoredPosition.y);
             }
         }
 

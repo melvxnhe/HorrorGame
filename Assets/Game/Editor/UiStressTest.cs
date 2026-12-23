@@ -523,8 +523,27 @@ namespace Game.EditorTools
                 FakeSave(SaveKind.Manual, 3, 300, "", ""),
             };
             for (int i = 0; i < n && i < list.Count; i++)
-                File.WriteAllText(SaveSystem.PathOf(list[i].kind, list[i].slot), JsonUtility.ToJson(list[i], true));
+            {
+                string file = SaveSystem.PathOf(list[i].kind, list[i].slot);
+                if (i < 4) list[i].thumbnailFile = FakePicture(i, Path.ChangeExtension(file, ".png"));     // the oldest has none
+                File.WriteAllText(file, JsonUtility.ToJson(list[i], true));
+            }
             SaveSystem.InvalidateInfoCache();
+        }
+
+        /// <summary>A 320 x 180 picture for a made-up save: a piece of one of the feed's pictures of the town.</summary>
+        static string FakePicture(int i, string path)
+        {
+            var src = Directory.GetFiles("Assets/Game/Art/Phone/Feed", "*.jpg"); if (src.Length == 0) return "";
+            Array.Sort(src, StringComparer.Ordinal);
+            var t = new Texture2D(2, 2); var o = new Texture2D(320, 180, TextureFormat.RGB24, false);
+            try
+            {
+                if (!t.LoadImage(File.ReadAllBytes(src[i * 3 % src.Length]))) return "";                       // git-lfs pointer: no picture
+                for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) o.SetPixel(x, y, t.GetPixelBilinear((x + 0.5f) / 320f, 0.42f + (y + 0.5f) / 320f * t.width / t.height));
+                File.WriteAllBytes(path, o.EncodeToPNG()); return Path.GetFileName(path);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(t); UnityEngine.Object.DestroyImmediate(o); }
         }
 
         // ================================================================================================================ content
@@ -785,7 +804,7 @@ namespace Game.EditorTools
         {
             e.game.SetMode(GameMode.Playing);
             if (!e.inspect.IsOpen) e.inspect.OpenItem(item, null, e.eye);
-            if (transcript && e.inspect.transcriptPanel != null) e.inspect.transcriptPanel.SetActive(true);
+            if (transcript) e.inspect.ShowTranscript(true);
         }
 
         static void InspectKeep(Env e)
@@ -896,7 +915,7 @@ namespace Game.EditorTools
                     e.game.SetMode(GameMode.Loading);
                     var d = FakeSave(SaveKind.Auto, 0, 0, lng ? JpPlace : "Café staff room", "");
                     var f = e.card.title != null && e.card.title.text != null ? e.card.title.text.font : null;
-                    if (!e.card.IsShowing) { e.card.Play(new[] { MenuTexts.LongDate(d, f), MenuTexts.Place(d, f) }); e.card.Skip(); }
+                    if (!e.card.IsShowing) { e.card.Play(new[] { MenuTexts.LongDate(d, f), MenuTexts.CardPlace(d, f) }); e.card.Skip(); }
                 } });
             }
 

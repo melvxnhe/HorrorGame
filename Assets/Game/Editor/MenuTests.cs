@@ -195,8 +195,8 @@ namespace Game.EditorTools
             bool style = main != null;
             if (main != null) foreach (var it in main.items)
                     style &= it.label != null && it.label.font == a.interBold && Near(it.label.fontSize, 26f) && it.label.alignment == TextAlignmentOptions.Right &&
-                             Near(it.normalColor.r, 0.86f) && it.focusColor == Color.white && it.nudge == new Vector2(-4f, 0f);
-            Check("ui.main entries Inter Bold 26, right-aligned, off-white 0.86, focus white + 4 left (RM C.2)", style, "");
+                             Near(it.normalColor.r * 1.36f, 0.82f, 0.01f) && it.focusColor == Color.white && it.nudge == new Vector2(-4f, 0f);
+            Check("ui.main entries Inter Bold 26, right-aligned, off-white 0.82 after the menu gain, focus white + 4 left (RM C.2, FR-375)", style, "");
             Check("ui.wordmark in the U9 red, top right", mc.wordmark != null && mc.wordmark.color == MenuBuilder.WordmarkRed && mc.wordmark.alignment == TextAlignmentOptions.Right, mc.wordmark != null ? mc.wordmark.text : "null");
             Check("ui.Continue has the date / place line", main != null && main.Find("continue") != null && main.Find("continue").subLine != null, "");
             Check("ui.version label bottom left", mc.versionLabel != null && ((RectTransform)mc.versionLabel.transform).anchorMin == Vector2.zero, "");
@@ -769,6 +769,7 @@ namespace Game.EditorTools
                     overlapB = MenuPoseFinder.Overlaps(glide.positionB - Vector3.up * MenuPoseFinder.EyeHeight),
                     clearA = targets != null ? MenuPoseFinder.ClearRays(glide.positionA, targets) : 0,
                     clearB = targets != null ? MenuPoseFinder.ClearRays(glide.positionB, targets) : 0,
+                    near = MenuPoseFinder.NearHits(glide.positionA, glide.eulerA) + MenuPoseFinder.NearHits(glide.positionB, glide.eulerB),
                 };
                 GameAssembler.CheckPose(ctx, p);
                 Check("pose.glide timing 40 s travel, 5 s hold", glide.travelSeconds == 40f && glide.holdSeconds == 5f, glide.travelSeconds + "/" + glide.holdSeconds);

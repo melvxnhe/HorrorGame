@@ -4,8 +4,9 @@ stood in for each. Run with the bpy venv from the repository root, then Game.Edi
     /home/user/bpyvenv/bin/python Tools/world/cafe/cafe_items.py [--preview out.png]
 
 Writes  Assets/Game/Art/Items/Items.fbx              one object per item, named by its id in Assets/Game/Content/items.json
-        Assets/Game/Art/Items/Items_Color.png        one 1024 atlas; the words on it are the ones of items.json
-        Assets/Game/Art/Items/Items_Gloss.png        metallic (red) and smoothness (alpha)
+        Assets/Game/Art/Items/Items_Color.png        one 2048 atlas, laid out in a 1024 square; the words on it are the ones of items.json
+        Assets/Game/Art/Items/Items_Gloss.png        1024, metallic (red) and smoothness (alpha)
+--atlas draws only the two pictures (the models stay as they are; the papers' surface is item_paper.py, FR-378).
 Own drawing and own wording throughout; fonts Noto CJK and Klee One (SIL OFL, CREDITS.md). The IC card is an invented one, no real card's name,
 colours or animal. Things are drawn lying flat, printed side up, top edge towards +Y; main() turns them so that InspectView shows them upright."""
 import json
@@ -22,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 
 import cafe as T  # noqa: E402  (Tools/world/textures/cafe.py: fonts, noise, the nightjar)
 import cafe_lib as L  # noqa: E402
+import item_paper as P  # noqa: E402
 import wlib  # noqa: E402
 from cafe_lib import MB, add, mul, norm, sub  # noqa: E402
 from cafe_shapes import lathe, tube  # noqa: E402
@@ -39,7 +41,7 @@ INK, PEN, BLUE = (44, 42, 40), (34, 40, 74), (40, 60, 120)
 # ------------------------------------------------------------------------------------------------ the atlas
 def atlas():
     rng = np.random.default_rng(2508)
-    im = Image.new("RGB", (N, N), (120, 118, 112)); d = ImageDraw.Draw(im)
+    K = P.K; im = Image.new("RGB", (N * K, N * K), (120, 118, 112)); d = P.Draw(im)                             # drawn in units of the 1024 layout
     met, smo = np.zeros((N, N), np.float32), np.full((N, N), 0.15, np.float32)
 
     def region(k):
@@ -49,9 +51,9 @@ def atlas():
     def fill(k, col, m=0.0, s=0.15, noise=0.05, base=6):
         x0, y0, x1, y1 = R[k]
         n = T.fbm(256, base, rng, 4)
-        a = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((x1 - x0, y1 - y0), Image.BICUBIC)).astype(np.float32) / 255.0
+        a = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize(((x1 - x0) * K, (y1 - y0) * K), Image.BICUBIC)).astype(np.float32) / 255.0
         q = np.array(col, np.float32)[None, None, :] * (1.0 + (a - 0.5)[..., None] * 2 * noise)
-        im.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)), (x0, y0))
+        im.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)), (x0 * K, y0 * K))
         ys, xs = region(k); met[ys, xs] = m; smo[ys, xs] = s
 
     f = T.font
@@ -65,9 +67,8 @@ def atlas():
         d.text((x0 + 30, y), ln, font=f(T.SANS_R, 20), fill=INK); y += 29 if ln else 12
     d.line((x0 + 30, y0 + 412, x0 + 262, y0 + 414), fill=(170, 60, 48), width=3)
     d.text((x1 - 30, y1 - 58), "店長", font=f(T.HAND, 30), fill=PEN, anchor="ra")
-    for a, b in (((x0, y0 + 256), (x1, y0 + 256)), ((x0 + 181, y0), (x0 + 181, y1))):
-        d.line((*a, *b), fill=(208, 203, 190), width=3); d.line((a[0] + 2 * (a[0] == b[0]), a[1] + 2 * (a[1] == b[1]), b[0] + 2 * (a[0] == b[0]), b[1] + 2 * (a[1] == b[1])), fill=(246, 243, 234), width=2)
     d.ellipse((x0 + 176, y0 + 12, x0 + 185, y0 + 21), fill=(96, 92, 84))                                 # the hole of the pin
+    P.finish(im, R["notice"], "notice", rng)
     # ---- order slip, pad paper with green rules, handwriting, a coffee ring
     fill("slip", (232, 230, 216)); x0, y0, x1, y1 = R["slip"]; G = (92, 138, 112)
     for k in range(9):                                                                                    # torn along the pad's perforation
@@ -82,10 +83,12 @@ def atlas():
     for k, (a, b) in enumerate((("ブレンド (H)", "1"), ("アイスラテ", "1"), ("チーズトースト", "1"))):
         d.text((x0 + 20 + k * 2, y0 + 100 + k * 40), a, font=f(T.HAND, 23), fill=PEN); d.text((x1 - 42, y0 + 98 + k * 40), b, font=f(T.HAND, 26), fill=PEN)
     d.text((x1 - 18, y1 - 48), "20:12", font=f(T.HAND, 28), fill=PEN, anchor="ra"); d.text((x0 + 14, y1 - 44), "よたか珈琲店", font=f(T.SANS_R, 15), fill=G)
-    ov = Image.new("L", (N, N), 0); o = ImageDraw.Draw(ov); cx, cy = x0 + 84, y0 + 372
+    ov = Image.new("L", im.size, 0); o = P.Draw(ov); cx, cy = x0 + 84, y0 + 372
     o.ellipse((cx - 62, cy - 62, cx + 62, cy + 62), outline=120, width=7); o.arc((cx - 59, cy - 65, cx + 65, cy + 59), 20, 230, fill=190, width=5); o.ellipse((cx + 74, cy + 50, cx + 84, cy + 60), fill=130)
-    ov = ov.filter(ImageFilter.GaussianBlur(1.2)); im.paste(Image.new("RGB", (N, N), (124, 78, 40)), (0, 0), ov.point(lambda v: int(v * 0.62)))
-    fill("slip_back", (226, 224, 210))
+    ov = ov.filter(ImageFilter.GaussianBlur(1.2 * K)); grain = np.clip(0.75 + 0.45 * P.noise(*ov.size, 26, rng, 3), 0, 1.1)            # the ring dried unevenly
+    ov = Image.fromarray(np.clip(np.asarray(ov) * 0.62 * grain, 0, 255).astype(np.uint8)); im.paste(Image.new("RGB", im.size, (124, 78, 40)), (0, 0), ov)
+    P.finish(im, R["slip"], "slip", rng)
+    fill("slip_back", (226, 224, 210)); P.finish(im, R["slip_back"], "plain", rng)
     # ---- the café's receipt: thermal print, thirteen coffees
     fill("receipt", (236, 234, 230), s=0.35, noise=0.025); x0, y0, x1, y1 = R["receipt"]; g = (62, 62, 68)
     T.nightjar(d, (x0 + x1) / 2, y0 + 40, 24, g, (236, 234, 230))
@@ -98,8 +101,7 @@ def atlas():
     row(y0 + 232, "合計", "¥6,240", 22, T.SANS_B); row(y0 + 268, "お預り 現金", "6,240", 15); row(y0 + 290, "お釣り", "0", 15); d.line((x0 + 10, y0 + 318, x1 - 10, y0 + 318), fill=g, width=1)
     row(y0 + 328, "点数", "13点", 15); T.text_center(d, (x0 + 14, y0 + 372, x1 - 14, y0 + 392), "またのお越しを", T.SANS_R, g)
     T.text_center(d, (x0 + 14, y0 + 394, x1 - 14, y0 + 414), "お待ちしております", T.SANS_R, g)
-    for y in range(y0 + 440, y1, 6):
-        d.line((x0, y, x1, y), fill=(232, 230, 226), width=1)
+    P.finish(im, R["receipt"], "receipt", rng)
     fill("thermal_back", (228, 226, 220), s=0.2, noise=0.02)
     # ---- the taxi's receipt: labels printed; what stands behind them is the ride's (transcript), here worn thermal print
     fill("taxi", (238, 236, 230), s=0.35, noise=0.025); x0, y0, x1, y1 = R["taxi"]; x0_, x1_ = x0, x1
@@ -109,18 +111,16 @@ def atlas():
     for k, (a, w) in enumerate((("日付", 92), ("時刻", 48), ("乗車", 112), ("降車", 100), ("運賃", 64))):
         y = y0 + 122 + k * 40
         d.text((x0 + 14, y), a, font=f(T.SANS_R, 19), fill=g)
-        for q in range(w // 9):                                                                           # rubbed print: marks, no letters
-            if rng.random() < 0.85:
-                xx = x1 - 16 - q * 9
-                d.rectangle((xx - 6, y + 6 + int(rng.integers(0, 4)), xx, y + 19 - int(rng.integers(0, 5))), fill=tuple(int(c) for c in np.array((150, 150, 152)) + rng.integers(-18, 30)))
+        P.rubbed(im, (x1 - 14 - w, y, x1 - 12, y + 26), "".join(str(c) for c in rng.integers(0, 10, max(2, w // 11))), f(T.SANS_R, 18), (92, 92, 98), rng)      # no letters: they are the ride's
     d.line((x0 + 10, y0 + 326, x1 - 10, y0 + 326), fill=g, width=1)
     T.text_center(d, (x0 + 30, y0 + 338, x1 - 30, y0 + 362), "カードでお支払い済み", T.SANS_R, g); T.text_center(d, (x0 + 30, y0 + 384, x1 - 30, y0 + 414), TX.COMPANY, T.SANS_B, g)
     T.text_center(d, (x0 + 20, y0 + 424, x1 - 20, y0 + 444), "ご乗車ありがとうございました", T.SANS_R, g)
-    fill("paper", (229, 225, 213))
+    P.finish(im, R["taxi"], "taxi", rng)
+    fill("paper", (229, 225, 213)); P.finish(im, R["paper"], "plain", rng)
     # ---- IC card, invented: dusk over a field with one line of rails
-    x0, y0, x1, y1 = R["card"]; H = y1 - y0; W = x1 - x0
+    x0, y0, x1, y1 = R["card"]; H = (y1 - y0) * K; W = (x1 - x0) * K
     t = np.linspace(0, 1, H)[:, None, None]; sky = np.array((38, 58, 86.0)) * (1 - t) + np.array((206, 128, 84.0)) * t
-    im.paste(Image.fromarray(np.broadcast_to(sky, (H, W, 3)).astype(np.uint8)), (x0, y0))
+    im.paste(Image.fromarray(np.broadcast_to(sky, (H, W, 3)).astype(np.uint8)), (x0 * K, y0 * K))
     d.polygon([(x0, y1 - 62), (x0 + 90, y1 - 84), (x0 + 190, y1 - 70), (x1, y1 - 92), (x1, y1), (x0, y1)], fill=(32, 44, 48))
     for k in range(3):
         d.line((x0, y1 - 18 - k * 9, x1, y1 - 40 - k * 13), fill=(196, 178, 140) if k != 1 else (90, 92, 88), width=3)
@@ -136,28 +136,28 @@ def atlas():
     d.text((x1 - 14, y1 - 24), "IC 0815 4471 2093", font=f(T.SANS_R, 12), fill=(90, 94, 100), anchor="ra")
     # ---- apron: brown twill with the stitched name
     def twill(k, stitched):
-        x0, y0, x1, y1 = R[k]; h, w = y1 - y0, x1 - x0
+        x0, y0, x1, y1 = R[k]; h, w = (y1 - y0) * K, (x1 - x0) * K
         yy, xx = np.mgrid[0:h, 0:w]
-        tw = 0.92 + 0.10 * (((xx + yy) % 6) < 3) - 0.05 * ((xx % 3) == 0)
+        tw = 0.92 + 0.10 * (((xx + yy) % (6 * K)) < 3 * K) - 0.05 * ((xx % (3 * K)) < K)
         big = np.asarray(Image.fromarray((T.fbm(256, 4, rng, 4) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255.0
         a = np.array((92, 62, 42.0))[None, None, :] * (tw * (0.86 + 0.28 * big))[..., None]
-        im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (x0, y0)); ys, xs = region(k); smo[ys, xs] = 0.04
+        im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (x0 * K, y0 * K)); ys, xs = region(k); smo[ys, xs] = 0.04
         if not stitched:
             return
         th = Image.new("L", (w, h), 0); q = ImageDraw.Draw(th)
-        T.text_center(q, (w * 0.20, h * 0.40, w * 0.80, h * 0.62), "よたか珈琲店", T.SERIF_B, 255); T.nightjar(q, w * 0.5, h * 0.24, 30, 255, 0)
+        T.text_center(q, (w * 0.20, h * 0.40, w * 0.80, h * 0.62), "よたか珈琲店", T.SERIF_B, 255); T.nightjar(q, w * 0.5, h * 0.24, 30 * K, 255, 0)
         m = np.asarray(th).astype(np.float32) / 255.0
-        st = 0.72 + 0.28 * (((xx * 0.8 + yy * 0.35) % 5) < 3.2)                                            # single stitches
-        sh = np.asarray(th.filter(ImageFilter.GaussianBlur(1.5)).transform(th.size, Image.AFFINE, (1, 0, -1.5, 0, 1, -2))).astype(np.float32) / 255.0
-        base = np.asarray(im.crop(R[k])).astype(np.float32) * (1 - 0.45 * sh[..., None])
-        im.paste(Image.fromarray(np.clip(base * (1 - m[..., None]) + np.array((214, 188, 138.0)) * (st * m)[..., None], 0, 255).astype(np.uint8)), (x0, y0))
-        for yh in (10, h - 12):                                                                           # hem seams
-            for xs_ in range(0, w, 9):
+        st = 0.72 + 0.28 * (((xx * 0.8 + yy * 0.35) % (5 * K)) < 3.2 * K)                                            # single stitches
+        sh = np.asarray(th.filter(ImageFilter.GaussianBlur(1.5 * K)).transform(th.size, Image.AFFINE, (1, 0, -1.5 * K, 0, 1, -2 * K))).astype(np.float32) / 255.0
+        base = np.asarray(im.crop(tuple(v * K for v in R[k]))).astype(np.float32) * (1 - 0.45 * sh[..., None])
+        im.paste(Image.fromarray(np.clip(base * (1 - m[..., None]) + np.array((214, 188, 138.0)) * (st * m)[..., None], 0, 255).astype(np.uint8)), (x0 * K, y0 * K))
+        for yh in (10, y1 - y0 - 12):                                                                     # hem seams
+            for xs_ in range(0, x1 - x0, 9):
                 d.line((x0 + xs_, y0 + yh, x0 + xs_ + 5, y0 + yh), fill=(140, 102, 70), width=2)
     twill("apron", True); twill("cloth", False)
     # ---- key tag: paper label under scratched plastic; metal; plastic
     fill("tag", (228, 222, 202), s=0.55); x0, y0, x1, y1 = R["tag"]
-    d.text((x0 + 14, y0 + 4), "裏口", font=f(T.HAND, 44), fill=PEN); d.text((x0 + 110, y0 + 12), "BACK DOOR", font=f(T.HAND, 25), fill=PEN)
+    d.text((x0 + 14, y0 + 4), "裏口", font=f(T.HAND, 44), fill=PEN); d.text((x0 + 110, y0 + 14), "BACK DOOR", font=f(T.HAND, 22), fill=PEN)
     d.text((x0 + 14, y0 + 62), "閉店後はロッカー3へ", font=f(T.HAND, 24), fill=PEN); d.line((x0 + 14, y0 + 94, x1 - 24, y0 + 96), fill=(170, 60, 48), width=2)
     for _ in range(26):
         a, b = rng.integers(x0, x1 - 30), rng.integers(y0, y1); d.line((a, b, a + int(rng.integers(8, 30)), b + int(rng.integers(-5, 6))), fill=(238, 234, 220), width=1)
@@ -350,6 +350,8 @@ ITEMS = {"apron": apron, "back_door_key": back_door_key, "order_slip": order_sli
 
 def main():
     atlas()
+    if "--atlas" in sys.argv:
+        return
     with open(os.path.join(T.REPO, "Assets", "Game", "Content", "items.json"), encoding="utf-8") as f:
         ids = [d["id"] for d in json.load(f)["items"]]
     if sorted(ids) != sorted(ITEMS):

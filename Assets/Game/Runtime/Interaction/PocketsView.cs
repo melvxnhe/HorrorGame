@@ -29,7 +29,7 @@ namespace Game
         public Interactor interactor;
 
         /// <summary>Panel measures in canvas units (GameplayBuild.BuildPockets): 8 rows make 440 of the 450 the canvas is high.</summary>
-        public const float HeadHeight = 34f, RowPitch = 47f, FootHeight = 30f, LineHeight = 21f;
+        public const float HeadHeight = 37f, RowPitch = 47f, FootHeight = 30f, LineHeight = 21f;
         const int MaxRows = GameState.PocketLimit + GameState.OwnItems;
 
         GameUiList list;
