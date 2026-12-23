@@ -203,7 +203,13 @@ def shrubs(mb, rng, a, b, back, h, light, keep):
                 sink, _, z = NG._placed(mb, (q.x, q.y), 0.0, 0.4)
                 kind = NL.W_AOKI if rng.random() < 0.68 else NL.W_YATSUDE
                 H = h + rng.uniform(0.35, 0.85)
+                v0 = len(sink.co)
                 NT.ground_plant(sink, rng, (q.x, q.y, z), H, kind, n=4, w=H * rng.uniform(0.80, 0.98), spread=0.10, lean=0.16)
+                for i in range(v0, len(sink.co)):                                    # the cards are wider than the bed is deep: nothing through the wall
+                    c = Vector(sink.co[i])
+                    over = (Vector((c.x, c.y)) - a).dot(-back) - (0.06 if c.z > z + h else -0.15)
+                    if over > 0:
+                        sink.co[i] = (c.x + back.x * over, c.y + back.y * over, c.z)
                 n += 1
                 if rng.random() < 0.40:                                              # ivy that lies over the coping and hangs down the road side
                     for k in range(rng.randint(4, 7)):
