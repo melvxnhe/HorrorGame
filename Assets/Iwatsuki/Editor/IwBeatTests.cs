@@ -101,6 +101,7 @@ namespace Iwatsuki.EditorTools
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
             Indoors(json, clips);
+            Town();
             return Finish();
         }
 
@@ -177,6 +178,26 @@ namespace Iwatsuki.EditorTools
                 Check("indoors: the ambience bed is unchanged at offset 0 and 12 dB lower at -12", Mathf.Approximately(open, -20f) && Mathf.Abs(shut + 32f) < 1e-3f && Mathf.Approximately(amb.BedTargetDb, open), open + " / " + shut + " dB");
             }
             finally { outside.SetValue(null, was); UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(profile); }
+        }
+
+        /// <summary>What the scenes load (the asset, not the JSON): insects from New Game to the night, machines that hum, no hush (FR-412, 413, 418).
+        /// How the layer plays them: Tools/unity/tests/town_audio.</summary>
+        static void Town()
+        {
+            var p = AssetDatabase.LoadAssetAtPath<IwTownSoundProfile>(IwWorldBuilder.TownProfilePath);
+            Check("town: the profile asset is built from the town_sound.json of today", IwWorldBuilder.TownProfileCurrent(), p != null ? p.species.Length + " species" : "no asset");
+            if (p == null) return;
+            float least = 0f, at = 0f;
+            for (float m = 17 * 60 + 58; m <= 19 * 60 + 30; m += 1f)
+            {
+                float sum = 0f; foreach (var s in p.species) { float db = p.SpeciesDb(s, m, m < 19 * 60 + 20 ? "evening" : "night"); if (db > IwTownSoundProfile.SilentDb) sum += Mathf.Pow(10f, db / 10f); }
+                float v = sum > 0f ? 10f * Mathf.Log10(sum) - 23f : -99f; if (v < least) { least = v; at = m; }          // every bed clip is -23 LUFS-I
+            }
+            Check("town: insects without a hole from 17:58 to 19:30 (at least R_E - 8.5 LUFS)", least >= -39.6f, least + " at " + IwTownClock.Format(at));
+            int near = 0; foreach (var s in p.humSpots) if (s.hum >= 0 && s.hum < p.hums.Length && p.hums[s.hum].clip != null) near++;
+            Check("town: machines hum at their places in the layout", p.hums.Length == 3 && near == p.humSpots.Length && near > 0, p.hums.Length + " kinds, " + near + " of " + p.humSpots.Length + " places");
+            var L = IwLayout.Load(); bool there = p.humSpots.All(s => L.emitters.Any(e => e.id == s.id && (e.pos - s.pos).magnitude < 0.01f));
+            Check("town: the places are those of the layout; the crickets' hush is off", there && !p.hushEnabled, p.hushPlaces.Length + " places for the hush");
         }
 
         static bool Finish() { Debug.Log("FTF-CHECK beats summary: " + passes + " PASS, " + fails + " FAIL"); return fails == 0; }

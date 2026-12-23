@@ -59,6 +59,28 @@ namespace Iwatsuki
         [Tooltip("Minutes of day; PLACEHOLDER 17:00 (research R1). The game date is always 15 August, so one list.")] public float[] chimeTimes = { 17 * 60 };
         public float chimeDb = -20f;
 
+        /// <summary>A machine that hums in the street (IwTownHums): one kind of layout emitter.</summary>
+        [Serializable]
+        public class Hum
+        {
+            [Tooltip("Kind of the layout emitter (vending_hum, ac_unit, transformer_hum).")] public string id = "";
+            public AudioClip clip;
+            [Tooltip("Level (dB on the clip) within the min distance.")] public float db = -12f;
+            [Tooltip("Logarithmic roll-off from here (m); silent from the max distance on.")] public float minDistance = 1f, maxDistance = 14f;
+        }
+        [Serializable] public class HumSpot { public string id = ""; public int hum; public Vector3 pos; }
+
+        [Header("Machines in the street (places copied from the layout by the generator)")]
+        public Hum[] hums = new Hum[0];
+        public HumSpot[] humSpots = new HumSpot[0];
+
+        [Header("Crickets that stop (IwTownHush); off, the owner decides")]
+        public bool hushEnabled = false;
+        [Tooltip("Species id that falls silent.")] public string hushSpecies = "crickets";
+        [Tooltip("Chance per visit of a place, and the rest after one (real seconds).")] public float hushChance = 0.25f, hushRestSeconds = 480f;
+        public float hushFadeOut = 1.5f, hushQuietMin = 8f, hushQuietMax = 20f, hushFadeIn = 6f;
+        [Tooltip("Places: x, z, radius (m).")] public Vector3[] hushPlaces = new Vector3[0];
+
         [Header("Global")]
         [Tooltip("Max change of a cicada source's level in dB per second (smooths the 4 Hz steps and clock jumps; review S2: a linear-gain slew was a step at -30 dBFS).")] public float gainSlewDbPerSecond = 20f;
         [Tooltip("Cicada fade-in at scene start / after a hold (s), from fadeInFromDb (review S2, as the ambience bed's 3 s from -40 dB, S§4.2).")] public float sceneFadeInSeconds = 3f;

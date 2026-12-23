@@ -17,6 +17,8 @@
 //                      at_hotspots: bool, hotspot_db (optional, extra dB at hotspots, default 0), activity: [[time, dB offset], ...]}]   activity: linear in dB, wraps at 24:00, <= -80 = silent
 //   bell             {clip, times: [time, ...], db, min_distance, max_distance}
 //   chime            {clip, times: [time, ...], db}   (one list: the game date is always 15 August)
+//   hums             [{id, clip, db, min_distance, max_distance}]   machines in the street; id = kind of the layout emitters they stand at (FR-413)
+//   hush             {enabled, species, chance, rest_seconds, fade_out_seconds, quiet_seconds: [min, max], fade_in_seconds, places: [{x, z, radius}]}   (FR-418)
 // Missing keys keep the IwTownSoundProfile defaults. Profile only: Iwatsuki.EditorTools.IwWorldBuilder.BuildTownProfileBatch.
 using System;
 using System.Collections.Generic;
@@ -151,6 +153,16 @@ namespace Iwatsuki.EditorTools
             return p;
         }
 
+        /// <summary>True when the profile asset holds what town_sound.json and the layout say now (FR-412: new hours in the JSON are not heard
+        /// before BuildTownProfileBatch has run).</summary>
+        public static bool TownProfileCurrent()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<IwTownSoundProfile>(TownProfilePath); if (asset == null || !File.Exists(TownJsonPath)) return false;
+            var p = ScriptableObject.CreateInstance<IwTownSoundProfile>();
+            try { p.name = asset.name; FillTownProfile(new Result(), p, J.O(IwJson.Parse(File.ReadAllText(TownJsonPath)))); return EditorJsonUtility.ToJson(p) == EditorJsonUtility.ToJson(asset); }
+            finally { UnityEngine.Object.DestroyImmediate(p); }
+        }
+
         static void FillTownProfile(Result res, IwTownSoundProfile p, Dictionary<string, object> root)
         {
             p.placeholder = J.B(root, "placeholder", true);
@@ -226,6 +238,35 @@ namespace Iwatsuki.EditorTools
                 p.chimeTimes = TownTimes(res, J.A(ch, "times"), "chime", p.chimeTimes);
                 p.chimeDb = J.F(ch, "db", p.chimeDb);
             }
+            FillHums(res, p, J.A(root, "hums"));
+            var q = J.O(root, "hush");
+            if (q != null)
+            {
+                p.hushEnabled = J.B(q, "enabled", false); p.hushSpecies = J.S(q, "species", p.hushSpecies);
+                p.hushChance = J.F(q, "chance", p.hushChance); p.hushRestSeconds = J.F(q, "rest_seconds", p.hushRestSeconds);
+                p.hushFadeOut = J.F(q, "fade_out_seconds", p.hushFadeOut); p.hushFadeIn = J.F(q, "fade_in_seconds", p.hushFadeIn);
+                var span = J.A(q, "quiet_seconds"); if (span != null && span.Count == 2) { p.hushQuietMin = J.F(span[0], p.hushQuietMin); p.hushQuietMax = J.F(span[1], p.hushQuietMax); }
+                p.hushPlaces = (J.A(q, "places") ?? new List<object>()).Select(J.O).Where(o => o != null).Select(o => new Vector3(J.F(o, "x"), J.F(o, "z"), J.F(o, "radius", 12f))).ToArray();
+            }
+        }
+
+        /// <summary>Kinds and levels from the JSON, places from the layout: the scenes need no rebuild when either changes.</summary>
+        static void FillHums(Result res, IwTownSoundProfile p, List<object> list)
+        {
+            var L = IwLayout.Load();
+            var kinds = new List<IwTownSoundProfile.Hum>(); var spots = new List<IwTownSoundProfile.HumSpot>();
+            foreach (var d in (list ?? new List<object>()).Select(J.O))
+            {
+                if (d == null) continue;
+                var h = new IwTownSoundProfile.Hum { id = J.S(d, "id", "") };
+                h.clip = TownClip(res, J.S(d, "clip"), "hum " + h.id);
+                h.db = J.F(d, "db", h.db); h.minDistance = J.F(d, "min_distance", h.minDistance); h.maxDistance = J.F(d, "max_distance", h.maxDistance);
+                var at = L.EmittersOf(h.id);
+                Check(res, "town hum " + h.id + ": emitters in the layout", at.Count > 0, at.Count);
+                foreach (var e in at) spots.Add(new IwTownSoundProfile.HumSpot { id = e.id, hum = kinds.Count, pos = e.pos });
+                kinds.Add(h);
+            }
+            p.hums = kinds.ToArray(); p.humSpots = spots.ToArray();
         }
 
         /// <summary>Loads a clip by asset path. Null / "" = no clip (silent, no line). A path that does not load = FTF-CHECK FAIL (the build continues).</summary>

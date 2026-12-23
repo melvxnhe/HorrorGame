@@ -112,6 +112,7 @@ namespace Iwatsuki
                     Print("bell | chime               ring the bell / play the evening chime now");
                     Print("cicadas on|off             cicadas back / faded out (2 s)");
                     Print("town                       town sound state: clock, voices, gains");
+                    Print("hush                       the crickets stop once, to listen to it (switched off in the game)");
                     Print("beats [off|on]             place beats: list with cooldowns, or turn them off / on");
                     Print("beat <id>                  play a place beat now (no zone, window or cooldown test)");
                     Print("trains                     trains in the world, crossing state, the next bells");
@@ -168,6 +169,10 @@ namespace Iwatsuki
                     if (csc == null) { Print("no town soundscape in this scene"); break; }
                     if (arg != "on" && arg != "off") { Print("cicadas are " + (csc.CicadasSuppressed ? "off" : "on") + ". Use: cicadas on | off"); break; }
                     csc.SetCicadasSuppressed(arg == "off", 2f); Print("cicadas " + arg);
+                    break;
+                case "hush":
+                    var hsc = IwTownSoundscape.Current;
+                    Print(hsc != null && hsc.Hush() ? "the crickets stop (off in the game: town_sound.json, hush)" : "no crickets now");
                     break;
                 case "town":
                     var town = IwTownSoundscape.Current;

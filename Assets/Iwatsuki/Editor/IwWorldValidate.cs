@@ -383,7 +383,9 @@ namespace Iwatsuki.EditorTools
             total += 2;
             if (p.bellClip == null) { missing++; names.Add("bell"); }
             if (p.chimeClip == null) { missing++; names.Add("chime"); }
+            foreach (var k in p.hums) { total++; if (k.clip == null) { missing++; names.Add(k.id); } }
             Check(n + "town clips present", missing == 0, (total - missing) + " of " + total + (missing > 0 ? ", missing: " + string.Join(", ", names.ToArray()) : ""));
+            Check(n + "town profile is the one of town_sound.json (else run BuildTownProfileBatch)", IwWorldBuilder.TownProfileCurrent(), p.name);
             if (p.bellTimes == null || p.bellTimes.Length == 0) Warn(n + "town: no bell times");
             if (p.chimeTimes == null || p.chimeTimes.Length == 0) Warn(n + "town: no chime times");
         }
