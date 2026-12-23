@@ -73,7 +73,7 @@ namespace Game
         }
 
         /// <summary>Label of an action for the device in use (01-10): the keyboard / mouse binding ("E"), or with a gamepad in hand the
-        /// pad button ("A"). An action without a pad binding keeps its key. Rebuilt texts listen to DeviceChanged.</summary>
+        /// pad button ("A"). An action without a pad binding keeps its key. Rebuilt texts listen to DeviceChanged and GameSettings.Changed.</summary>
         public static string KeyLabel(InputAction a) { return KeyLabel(a, PadActive); }
         public static string KeyLabel(InputAction a, bool pad)
         {
@@ -89,8 +89,27 @@ namespace Game
                     if (!string.IsNullOrEmpty(g)) return g;
                 }
             }
-            string s = a.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+            string s = a.GetBindingDisplayString(OwnKey(a), InputBinding.DisplayStringOptions.DontIncludeInteractions);
             return string.IsNullOrEmpty(s) ? a.name : s;
+        }
+
+        static readonly string[] shortKeys = { "Context Menu", "Menu", "Print Screen", "PrtSc", "Scroll Lock", "ScrLk", "Numpad ", "Num ", "Page ", "Pg ", "Pause/Break", "Pause", " Arrow", "", "Control", "Ctrl", "Right ", "R ", "Left ", "L " };
+        /// <summary>A key name as it is printed on the key, for a place too narrow for the whole word ("Numpad Enter" -> "Num Enter"). Names it does not know stay.</summary>
+        public static string ShortKey(string name)
+        {
+            for (int i = 0; i + 1 < shortKeys.Length; i += 2) name = name.Replace(shortKeys[i], shortKeys[i + 1]);
+            return name;
+        }
+
+        /// <summary>The binding that names `a`: the key the player bound himself, else the first one. "Put back" and "Use the phone" have two, and the Controls
+        /// page binds the second (Q, V); their mouse button stays, but the lines have to say the key he chose (FR-599).</summary>
+        static int OwnKey(InputAction a)
+        {
+            var b = a.bindings;
+            for (int i = 0; i < b.Count; i++)
+                if (!b[i].isComposite && !b[i].isPartOfComposite && !IsPadBinding(b[i]) && !string.IsNullOrEmpty(b[i].effectivePath)
+                    && !string.Equals(b[i].effectivePath, b[i].path, System.StringComparison.OrdinalIgnoreCase)) return i;
+            return 0;
         }
 
         // ---- one key of an action, while another action holds one of its other keys

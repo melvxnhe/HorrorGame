@@ -209,9 +209,11 @@ namespace Game
             {
                 var t = dockKeys[i]; if (t == null) continue;
                 var a = i == 0 ? GameInput.App1 : i == 1 ? GameInput.App2 : i == 2 ? GameInput.App3 : GameInput.App4;
-                t.rectTransform.sizeDelta = new Vector2(PhoneStyle.DockKeyW, t.rectTransform.sizeDelta.y);
+                float room = PhoneStyle.DockKeyWidth(i); t.rectTransform.sizeDelta = new Vector2(room, t.rectTransform.sizeDelta.y);
                 t.fontSizeMax = PhoneStyle.MinText; t.fontSizeMin = PhoneStyle.DockKeyMin; t.enableAutoSizing = true; t.textWrappingMode = TextWrappingModes.NoWrap;
-                t.text = GameInput.PadActive || a == null ? "" : GameInput.KeyLabel(a);
+                string key = GameInput.PadActive || a == null ? "" : GameInput.KeyLabel(a);
+                if (key.Length > 1 && t.GetPreferredValues(key, float.PositiveInfinity, float.PositiveInfinity).x * PhoneStyle.DockKeyMin / PhoneStyle.MinText > room) key = GameInput.ShortKey(key);
+                t.text = key;
             }
         }
 
