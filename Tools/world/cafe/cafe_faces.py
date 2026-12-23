@@ -38,6 +38,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import cafe_common as C  # noqa: E402
 import cafe_geo as G  # noqa: E402
+import cafe_lib as L  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 ATLAS_INDEX = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Textures", "Cafe_Signs", "Cafe_Atlas_index.json")
@@ -103,7 +104,9 @@ def build_tree():
         for name, mb in objs.items():
             b = len(V)
             V.extend(mb.V)
-            for f, mi in zip(mb.F, mb.MI):
+            for f, mi, lm in zip(mb.F, mb.MI, mb.L):
+                if lm is not None and lm[0] in L.RIMS:          # the rim of a glass ball: Unity culls its near half on purpose (cafe_shapes.bulb)
+                    continue
                 F.append([i + b for i in f])
                 pts = [Vector(mb.V[i]) for i in f]
                 cen = sum(pts, Vector((0, 0, 0))) / len(pts)

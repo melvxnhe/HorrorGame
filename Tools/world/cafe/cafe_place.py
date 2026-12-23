@@ -38,6 +38,7 @@ OPEN = ["evening", "night_open", "day"]
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
 LATE_BOUNCE = 5.5
 LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
+BACK_LAMP_SHUT = 0.26       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
@@ -91,7 +92,9 @@ def interactables():
     door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0),
          note="corridor -> staff room (y 11.55-12.40), swings into the staff room")
     door("cafe_door_back", "Cafe_Door_Back", C.BACK_DOOR_X0 + 0.01, Y1 + C.WALL_T / 2, (1, 0), (0, 1), locked=True, keyItemId="back_door_key",
-         lockedPrompt="Locked", note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)")
+         lockedPrompt="Locked", inBake=True,
+         note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, "
+              "or the lamp over it lights the corridor's floor through the opening (FR-492)")
     door("cafe_door_wc", "Cafe_Door_WC", 8.32, C.Y_TOILET_LOBBY, (1, 0), (0, 1), note="standard WC, swings into the WC")
     door("cafe_door_upstairs", "Cafe_Door_Upper", C.UPPER_DOOR_X1, C.DEPTH + 0.03, (-1, 0), (0, 1), hz=C.FLOOR2, locked=True, keyItemId="",
          lockedPrompt="Locked", note="upper-floor office door on the external stair's landing (review A4; office not modelled): always locked")
@@ -210,6 +213,7 @@ def interactables():
 
 
 # ================================================================================================ static kit placements
+CURTAIN_X, POST_X = (2.10, 6.00, 9.90), (0.15, 4.05, 7.95, 11.85)      # middle of the curtains and posts of the front shutter (FR-493)
 PULLED = 1                 # the chair on the +y side of the first two-top
 
 
@@ -258,7 +262,13 @@ def props():
     P("nobori_soda", "Cafe_Nobori_Soda", 7.55, -0.75, -C.FFL + 0.15, C.F_STREET, scenes=OPEN)
     P("kori_flag", "Cafe_KoriFlag", 1.6, -0.97, 2.4, C.F_STREET, scenes=OPEN)
     P("furin", "Cafe_Furin", 11.75, -0.22, C.FASCIA0, C.F_STREET, scenes=OPEN)
-    P("shutter_front", "Cafe_Shutter_Front", 6.0, -0.035, 0.0, C.F_STREET, scenes=["night"])
+    # the front shutter (FR-493): three curtains and four posts, each its own thing with its own collider, so one can be up while the others are down.
+    # The posts stand in line with the mullions at x 4.05 and 7.9, clear of the door (10.5-11.5), 8 cm deep: the pavement keeps its width
+    for k, x in enumerate(CURTAIN_X):
+        P("shutter_front_%d" % (k + 1), "Cafe_RollCurtain_%d" % (k + 1), x, -0.035, 0.0, C.F_STREET, scenes=["night"])
+    P("shutter_name", "Cafe_PaintedName", CURTAIN_X[1], -0.035, 0.0, C.F_STREET, scenes=["night"])          # belongs to curtain 2
+    for k, x in enumerate(POST_X):
+        P("shutter_post_%d" % (k + 1), "Cafe_RollPost", x, -0.035, 0.0, C.F_STREET, scenes=["night"])
     P("shutter_side", "Cafe_Shutter_Side", C.WIDTH + 0.12, 4.5, 0.12, C.F_SW, scenes=["night"])
     # ---- night floor: wet strips and the caution sign (CD§6)
     for k, (x, y) in enumerate(((4.0, 4.2), (5.9, 4.2), (7.9, 3.9), (9.8, 4.6))):
@@ -352,7 +362,9 @@ def lights():
     add("showcase", 8.65, 0.35, 1.6, COOL, 1.6, 1.8)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
         add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
-    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night_open"])      # IN-9
+    # IN-9; FR-492: it burns on after closing time, at a third, the only light of the yard then (its body: IW_Cafe_LightBack_Night)
+    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night", "night_open"],
+        night={"intensity": BACK_LAMP_SHUT, "bounceIntensity": LATE_BOUNCE_OUT})
     add("yard_lamp", 7.95, C.DEPTH + 0.22, 2.2, K2700, 4.6, 0.6, scenes=["evening", "night_open"], radius=0.05)      # FR-354: over the meters, where the crew sits
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
@@ -380,12 +392,15 @@ def lights():
     # its light through the pass window onto the siphon bar: a lamp close behind the opening, so the cone misses the kitchen wall
     add("night_pass", 1.35, YS + 0.75, 1.5, [0.62, 0.58, 1.0], 6.0, 1.0, scenes=["night"], kind="Spot", spot=aim(1.35, YS + 0.75, 1.5, 1.55, 9.0, 1.0, 38.0), radius=0.05, night=dark())
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
-    night_mixed = {"bounceIntensity": 0.0}
-    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
+    # the closed café by night, a wall switch turned on: no bounce is baked there, and the night's gain is 2.0, not 1.3 (§10.5). At the evening's
+    # intensity what a lamp hits directly stood half as high again as in the evening: 1.25 x 2.0 (FR-497, R4 light unsure 1). LATE = 1.3 / 2.0
+    def night_mixed(i):
+        return {"bounceIntensity": 0.0, "intensity": round(i * LATE, 3)}
+    add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed(0.8))
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
     # FR-352/353: 0.8 -> 1.25 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed(1.25))
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed(1.1))
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.

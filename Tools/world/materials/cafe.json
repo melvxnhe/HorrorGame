@@ -2174,6 +2174,138 @@
    1
   ]
  },
+ "IW_Cafe_LightBack": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.78,
+   0.52
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "the bulkhead lamp over the back door: as LightWarm, but it burns on, weakly, when the café is closed (FR-492)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightBack_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   0.65,
+   0.507,
+   0.338
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightBack in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightBack_Night": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   0.33,
+   0.25,
+   0.165
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightBack (standby)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightCool": {
   "albedo": null,
   "color": [
@@ -3135,6 +3267,26 @@
    1
   ]
  },
+ "IW_Cafe_Notice": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WallMarks/Bldg_WallMarks_Color.png",
+  "color": [
+   0.94,
+   0.93,
+   0.9
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "closing notice on the shutter: a cell of the wall marks atlas, opaque",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_OakLight": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_OakLight/Cafe_OakLight_Color.png",
   "color": [
@@ -4008,7 +4160,48 @@
   "metallic": 0.3,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Cafe_Shutter/Cafe_Shutter_Normal.png",
-  "smoothness": 0.3,
+  "note": "slats of 75 mm; IW/Interior for the dirt in the vertex colours and so that a baked street lamp draws a line of light on every slat (FR-493)",
+  "props": {
+   "_BakedSpec": 1.8,
+   "_Mirror": 0.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.42,
+  "tiling": [
+   1,
+   0.833333
+  ]
+ },
+ "IW_Cafe_ShutterPaint": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Vinyl/Cafe_Vinyl_Color.png",
+  "color": [
+   0.2,
+   0.13,
+   0.09
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "the shop name painted on the shutter",
+  "smoothness": 0.1,
   "tiling": [
    1,
    1
@@ -4904,6 +5097,27 @@
    1,
    1
   ]
+ },
+ "IW_Cafe_WallMarks": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_WallMarks/Bldg_WallMarks_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "rust, soot and lime runs on the upper floor (critic r3 4, FR-494); 12 mm off the wall as in buildings.py",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ],
+  "transparent": 1.0
  },
  "IW_Cafe_Walnut": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Walnut/Cafe_Walnut_Color.png",

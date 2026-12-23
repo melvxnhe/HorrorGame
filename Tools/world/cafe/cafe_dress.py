@@ -6,8 +6,8 @@ import math
 
 import cafe_common as C
 from cafe_lib import MB, add, box, cyl, mul, rod, sphere
-from cafe_shapes import (arc, button, channel_back, cup, cup_stack, disc, lathe, paper_cup, rbox, ring_stain, roll_profile, seat_profile, sweep,
-                         tube, tumbler)
+from cafe_shapes import (arc, bulb, button, channel_back, cup, cup_stack, disc, lathe, paper_cup, rbox, ring_stain, roll_profile, seat_profile, sweep,
+                         tube, tumbler, window_glint)
 
 STEEL, BRASS, BLACK, WOOD = "IW_Cafe_Stainless", "IW_Cafe_Brass", "IW_Cafe_SteelBlack", "IW_Cafe_WalnutPlain"
 CER, PAPER, CREAM, BROWN = "IW_Cafe_Ceramic", "IW_Cafe_CupPaper", "IW_Cafe_FoodCream", "IW_Cafe_FoodBrown"
@@ -183,7 +183,7 @@ def espresso(bar, s):
         cyl(bar, x, y, zr, zr + 0.045, 0.004, STEEL, n=4, caps=(False, False))
     for k in range(8):
         x, y = 1.80 + (k // 4) * 0.13, 3.72 + (k % 4) * 0.19 + (k // 4) * 0.03
-        cup(s, x, y, zr, CER, r=0.041, h=0.058, n=8, saucer=False, fill=CER, handle=0.6 * k, inner=False, lite=True)
+        cup(s, x, y, zr, CER, r=0.041, h=0.058, n=12, saucer=False, fill=CER, handle=0.6 * k, inner=False, lite=True)
     quad(s, (x1 + 0.0112, 4.01, zt + 0.345), "+x", 0.11, 0.11, "bird")
     # tamper mat, tamper, cloths, knock box, milk jugs
     rbox(s, 1.70, 1.92, 4.44, 4.54, zt, zt + 0.012, "IW_Cafe_Rubber", b=0.003, skip="z")
@@ -231,8 +231,9 @@ def back_bar(bar, s):
         lathe(s, (x, y, zz), [(0.029, 0), (0.029, 0.15), (0.011, 0.19), (0.011, 0.215)], m, n=6)
         lathe(s, (x, y, zz), [(0.0295, 0.045), (0.0295, 0.12)], PAPER, n=6)
         cyl(s, x, y, zz + 0.215, zz + 0.235, 0.013, BLACK, n=5, caps=(False, True))
-    for k in range(5):                                                                                     # paper cups upside down, two sizes
-        cup_stack(s, 0.41, 3.2 + k * 0.28, z, 3 + (k * 2) % 3, r=0.043 if k % 3 else 0.036, step=0.024, n=8)
+    # paper cups upside down: two stacks pushed together, one far off, one cup left out (critic r3 20: five stacks 28 cm apart looked like a pattern)
+    for (x, y, count, r) in ((0.40, 3.22, 5, 0.043), (0.435, 3.318, 3, 0.043), (0.385, 4.27, 4, 0.036), (0.50, 3.56, 1, 0.043)):
+        cup_stack(s, x, y, z, count, r=r, step=0.024, n=12)
     for k in range(3):
         cyl(s, 0.45, 4.72 + k * 0.12, z, z + 0.07 + k * 0.02, 0.046, "IW_Cafe_PlasticWhite", n=10)          # lids
         lathe(s, (0.45, 5.12 + k * 0.095, z), [(0.036, 0), (0.044, 0.09)], "IW_Cafe_Cardboard", n=8)        # sleeves
@@ -294,29 +295,32 @@ def shelf_goods(s):
 
 
 # ================================================================================================ the siphon corner (hero of the room)
-def siphon(bar, s, y, z, brewing=False):
-    """A siphon on its burner: brass stand, dark amber coffee in the lit bulb, clear funnel with a bright rim (IN-10)."""
+def siphon(bar, s, rims, y, z, brewing=False):
+    """A siphon on its burner: brass stand, dark amber coffee in the lit bulb, clear funnel with a bright rim (IN-10). rims: the object outside the bake."""
     x = 1.82
     lathe(bar, (x, y, z), [(0.062, 0), (0.062, 0.028), (0.05, 0.036), (0.05, 0.05), (0.04, 0.052)], BLACK, n=12, creases=(1, 3))
     disc(bar, (x, y, z + 0.0515), 0.041, "IW_Cafe_HeaterGlow", n=12)
     lathe(bar, (x, y, z + 0.052), [(0.043, 0), (0.036, 0.004)], STEEL, n=12)
     zb = z + 0.142                                                                                         # centre of the lower bulb
-    if not brewing:
-        sphere(s, x, y, zb, 0.065, "IW_Cafe_SiphonCoffee", n=14, m=8, zcut=(-1.0, 0.0))
-        sphere(s, x, y, zb, 0.065, "IW_Cafe_GlassDark", n=14, m=8, zcut=(0.0, 0.95))
-        lathe(s, (x, y, zb), [(0.0655, -0.002), (0.0655, 0.002)], "IW_Cafe_GlassRim", n=16)
-    else:
-        sphere(s, x, y, zb, 0.065, "IW_Cafe_SiphonCoffee", n=14, m=8, zcut=(-1.0, -0.55)); sphere(s, x, y, zb, 0.065, "IW_Cafe_GlassDark", n=14, m=8, zcut=(-0.6, 0.95))
+    # the bulb: coffee lit from the burner below, darker up to its level; smoked glass above it; the rim of the glass round both; a window in it
+    COF, c0, lev = "IW_Cafe_SiphonCoffee", (x, y, zb), 0.12 if not brewing else -0.55
+    glow = lambda h: 0.30 + 0.70 * max(0.0, 1.0 - ((h + 0.62) / 0.75) ** 2)
+    bulb(s, c0, 0.0632, COF, glow, n=22, m=7 if not brewing else 4, zcut=(-1.0, lev), tint=(1.0, 0.80, 0.55))
+    bulb(s, c0, 0.0632, "IW_Cafe_GlassDark", lambda h: 0.75 + 0.5 * max(0.0, h), n=22, m=6, zcut=(lev, 0.95), tint=(1.0, 1.0, 1.0))
+    bulb(rims, c0, 0.0668, "IW_Cafe_GlassDark", lambda h: 0.45, n=22, m=6, zcut=(-1.0, 0.92), tint=(1.0, 0.6, 0.35), inside=True)
+    rl = 0.0636 * math.sqrt(1 - lev * lev)
+    lathe(s, (x, y, zb + 0.0636 * lev), [(rl, -0.0016), (rl, 0.0016)], "IW_Cafe_GlassRim", n=24)
+    window_glint(rims, c0, 0.0642, (0.72, -0.50, 0.42), 0.024, 0.016, "IW_Cafe_GlassRim")
     zn = zb + 0.062
     lathe(s, (x, y, zn), [(0.021, 0), (0.021, 0.018)], "IW_Cafe_GlassRim", n=12)
     lathe(bar, (x, y, zn + 0.014), [(0.026, 0), (0.028, 0.008), (0.026, 0.016)], BRASS, n=12)              # collar
     zf = zn + 0.03
-    lathe(s, (x, y, zf), [(0.013, 0), (0.022, 0.012), (0.046, 0.04), (0.053, 0.085), (0.054, 0.17)], "IW_Cafe_GlassSmall", n=14)
-    lathe(s, (x, y, zf + 0.17), [(0.056, 0), (0.056, 0.004), (0.049, 0.004)], "IW_Cafe_GlassRim", n=14)
+    lathe(s, (x, y, zf), [(0.013, 0), (0.022, 0.012), (0.046, 0.04), (0.053, 0.085), (0.054, 0.17)], "IW_Cafe_GlassSmall", n=20)
+    lathe(s, (x, y, zf + 0.17), [(0.056, 0), (0.056, 0.004), (0.049, 0.004)], "IW_Cafe_GlassRim", n=20)
     lathe(s, (x, y, zf), [(0.0225, 0.0115), (0.0225, 0.014)], "IW_Cafe_GlassRim", n=12)
     if brewing:
-        lathe(s, (x, y, zf), [(0.02, 0.013), (0.043, 0.04), (0.0505, 0.115)], "IW_Cafe_SiphonCoffee", n=14)
-        disc(s, (x, y, zf + 0.115), 0.0505, "IW_Cafe_Crust", n=16)
+        lathe(s, (x, y, zf), [(0.02, 0.013), (0.043, 0.04), (0.0505, 0.115)], "IW_Cafe_SiphonCoffee", n=20)
+        disc(s, (x, y, zf + 0.115), 0.0505, "IW_Cafe_Crust", n=20)
         rod(s, (x - 0.01, y + 0.02, zf + 0.06), (x + 0.045, y - 0.03, zf + 0.27), 0.005, "IW_Cafe_OakLight", n=4)
     # stand: foot plate, upright, clamp and handle on the staff side
     rbox(bar, x - 0.13, x - 0.085, y - 0.03, y + 0.03, z, z + 0.012, BRASS, b=0.004, skip="z")
@@ -326,10 +330,10 @@ def siphon(bar, s, y, z, brewing=False):
     tube(bar, [(x - 0.107, y, zn + 0.022), (x - 0.16, y, zn + 0.03), (x - 0.225, y, zn + 0.0)], 0.012, WOOD, n=8, rs=[0.007, 0.012, 0.014])
 
 
-def siphon_corner(bar, s):
+def siphon_corner(bar, s, rims):
     z = 1.0
     for k, y in enumerate((7.8, 8.4, 9.0)):
-        siphon(bar, s, y, z, brewing=k == 1)
+        siphon(bar, s, rims, y, z, brewing=k == 1)
     # between the siphons: stirrers in a jar, a funnel in its stand, a folded cloth, a milk pot
     lathe(s, (1.8, 8.1, z), [(0.036, 0), (0.038, 0.1)], "IW_Cafe_GlassSmall", n=12); lathe(s, (1.8, 8.1, z + 0.1), [(0.0385, 0), (0.0385, 0.004), (0.034, 0.004)], "IW_Cafe_GlassRim", n=12)
     lathe(s, (1.8, 8.1, z), [(0.037, 0.002), (0.037, 0.01)], "IW_Cafe_GlassRim", n=12)
@@ -384,12 +388,14 @@ def siphon_corner(bar, s):
         bar.poly_n([(0.42, 7.45, zz - 0.0005), (0.44, 7.45, zz - 0.0005), (0.44, 10.25, zz - 0.0005), (0.42, 10.25, zz - 0.0005)], (0, 0, -1), "IW_Cafe_LedLine")
 
 
-def globe(mb, x, y, z, r, zc, mat="IW_Cafe_LightGlobe", n=18, m=8):
-    """Opal globe on a rod with a brass cap (IN-10)."""
+def globe(mb, rims, x, y, z, r, zc, mat="IW_Cafe_LightGlobe"):
+    """Opal globe on a rod with a brass cap (IN-10): the lamp shows in its middle, the glass is brown at the rim, a window stands in it (critic r3 11)."""
     cyl(mb, x, y, z + r + 0.03, zc, 0.005, BRASS, n=5, caps=(False, False))
     lathe(mb, (x, y, z + r * 0.86), [(r * 0.52, 0.0), (r * 0.5, 0.018), (0.008, 0.05)], BRASS, n=12)
     lathe(mb, (x, y, zc - 0.025), [(0.012, 0), (0.045, 0.025)], BRASS, n=10)
-    sphere(mb, x, y, z, r, mat, n=n, m=m, zcut=(-1.0, 0.93))
+    bulb(mb, (x, y, z), r * 0.95, mat, lambda h: 1.0 - 0.58 * abs(h + 0.08) ** 2.4, zcut=(-1.0, 0.93))
+    bulb(rims, (x, y, z), r, mat, lambda h: 0.34 - 0.10 * h * h, m=7, zcut=(-1.0, 0.90), tint=(1.0, 0.62, 0.30), inside=True)
+    window_glint(rims, (x, y, z), r * 0.958, (0.62, -0.62, 0.42), 0.036, 0.022, "IW_Cafe_LightLinear")
 
 
 def amber_shade(mb, x, y, z0, z1, r, zc, n=12):
@@ -550,7 +556,7 @@ def in_use():
     menu_open(s, x - 0.08, y + 0.24, zt, 14)
     tumbler(s, x - 0.2, y + 0.06, zt, water="IW_Cafe_Water", level=0.75); tumbler(s, x + 0.21, y - 0.14, zt, water="IW_Cafe_Water", level=0.3)
     # booth 1: one cup left
-    cup(s, C.BOOTH_X[0] + 0.12, C.BOOTH_Y - 0.28, zt, "IW_Cafe_CeramicBrown", handle=0.3, fill="IW_Cafe_CeramicBrown", level=0.2, n=8); oshibori_used(s, C.BOOTH_X[0] - 0.02, C.BOOTH_Y - 0.2, zt, 0.2)
+    cup(s, C.BOOTH_X[0] + 0.12, C.BOOTH_Y - 0.28, zt, "IW_Cafe_CeramicBrown", handle=0.3, fill="IW_Cafe_CeramicBrown", level=0.2); oshibori_used(s, C.BOOTH_X[0] - 0.02, C.BOOTH_Y - 0.2, zt, 0.2)
     # siphon counter, second stool: newspaper folded, a cup, glasses of water
     quad_sheet(s, 2.32, 8.62, 1.0, 0.27, 0.2, "newspaper", 97)
     cup(s, 2.33, 8.3, 1.0, "IW_Cafe_CeramicCream", handle=0.2, level=0.55); tumbler(s, 2.18, 8.16, 1.0, water="IW_Cafe_Water", level=0.7)
@@ -558,12 +564,12 @@ def in_use():
     # return shelf: a tray with dishes (on top of the stacked trays)
     z = 0.968
     rbox(s, 2.61, 2.93, 6.88, 7.1, z, z + 0.012, WOOD, b=0.004, skip="z")
-    cup(s, 2.70, 6.95, z + 0.012, CER, handle=1.0, level=0.2, fill=CER, n=8); cup(s, 2.84, 7.03, z + 0.012, CER, handle=-0.8, level=0.35, saucer=False, n=8); tumbler(s, 2.86, 6.93, z + 0.012, water="IW_Cafe_IcedCoffee", level=0.15)
+    cup(s, 2.70, 6.95, z + 0.012, CER, handle=1.0, level=0.2, fill=CER, n=12); cup(s, 2.84, 7.03, z + 0.012, CER, handle=-0.8, level=0.35, saucer=False, n=12); tumbler(s, 2.86, 6.93, z + 0.012, water="IW_Cafe_IcedCoffee", level=0.15)
     # window counter: paper cup with lid beside a phone-size notebook
     paper_cup(s, 11.55, 4.0, 1.0, lid=True, sleeve=True); rbox(s, 11.47, 11.57, 4.14, 4.29, 1.0, 1.012, "IW_Cafe_FabricNavy", b=0.003, skip="z"); rod(s, (11.5, 4.31, 1.004), (11.56, 4.18, 1.0165), 0.004, BRASS, n=5)
     paper_cup(s, 11.6, 5.9, 1.0, lid=False)
     # low table of the sofas: cup beside the reading newspaper (interactable, stays); a jacket over the sofa's arm
-    cup(s, 10.66, 9.2, 0.42, "IW_Cafe_CeramicGreen", handle=2.9, level=0.5, n=8)
+    cup(s, 10.66, 9.2, 0.42, "IW_Cafe_CeramicGreen", handle=2.9, level=0.5)
     jacket(s)
     # banquette: umbrella leaning at the seat end, a paper bag on the seat
     paper_bag(s, 6.02, 0.42, 0.472, 0.25)
@@ -600,7 +606,7 @@ def fork(mb, x, y, z, a):
 
 
 def iced(mb, x, y, z, drink="IW_Cafe_IcedCoffee", cream=False):
-    tumbler(mb, x, y, z, r=0.036, h=0.13, water=drink, level=0.72 if not cream else 0.5, n=12)
+    tumbler(mb, x, y, z, r=0.036, h=0.13, water=drink, level=0.72 if not cream else 0.5, n=18)
     if cream:
         sphere(mb, x, y, z + 0.066, 0.026, CREAM, n=10, m=6, zcut=(0.0, 1.0))
     else:
@@ -786,7 +792,7 @@ def yard(o, zg):
     z = 2.32
     for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
         lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
-        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
+        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightBack" if x < 5.0 else "IW_Cafe_LightWarm", n=10, axis="y")
     # rain pipe, brackets, shoe (its stain was a sheet 2 mm in front of the plaster: the bake left it black, FR-354)
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)

@@ -143,6 +143,9 @@ TRACK = None           # cafe_build sets a list here: every MB created is logged
 _LM = [0]                # running number of lightmap strips (cafe_lightmap.py "wrap")
 
 
+RIMS = set()             # strips meant to be seen from within only (the rim round a glass ball, cafe_shapes.bulb): cafe_faces leaves them out
+
+
 def lm_key():
     _LM[0] += 1
     return _LM[0]
@@ -219,6 +222,8 @@ class MB:
             if l is not None:
                 if l[0] not in keys:
                     keys[l[0]] = lm_key()
+                    if l[0] in RIMS:
+                        RIMS.add(keys[l[0]])
                 l = (keys[l[0]], l[1])
             self.L.append(l)
 

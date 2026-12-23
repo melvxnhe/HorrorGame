@@ -21,9 +21,9 @@ ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_inde
 # fails the build when one is missing or empty, when a chunk exports an object not listed here, or when a filled MB made by
 # shell() / props() / outside() reaches no chunk. The list also goes into cafe.json "chunkObjects" for GameAssembler.CafeChunks.
 EXPECTED_OBJECTS = {
-    "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Int_Walls",
+    "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Ext_Decals", "Int_Walls",
                    "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
-    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar"],
+    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar", "Small_Rims"],
     "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
     "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
     "Cafe_Outside": ["Ext_Outside", "Small_Yard"],
@@ -210,7 +210,11 @@ def shell():
     box(ext, 2.6, 3.2, 12.5, 13.1, C.ROOF + 0.55, C.ROOF + 0.6, "IW_Cafe_Stainless")
     box(ext, 2.75, 3.05, 12.65, 12.95, C.ROOF + 0.6, C.ROOF + 0.75, "IW_Cafe_Duct", skip="z")
     box(ext, 5.0, 5.8, 9.0, 9.8, C.ROOF, C.ROOF + 0.35, "IW_Cafe_SteelGrey", skip="z")
+    import cafe_facade
+    dec = MB()
+    cafe_facade.window_life(ext); cafe_facade.upper_floor(ext, dec)                  # critic r3 4 (FR-494)
     o["Ext_Shell"] = ext
+    o["Ext_Decals"] = dec                                                             # rain, rust, soot: no collider (the name)
     # review C2-B X1: the interior faces of the outer walls (NE, SW, back), the front bulkhead and the front exit sign. They were
     # built into `iw` but never exported, so Unity (back-face culling) showed the yard and the sky through the back rooms' walls.
     # cafe_build.check_exported() now fails the build if an expected object (EXPECTED_OBJECTS) or a filled MB is not exported.
@@ -324,7 +328,7 @@ def upper_window(mb, side, a0, a1, z0, z1, lit):
     m = (a0 + a1) / 2
     B(m - 0.02, m + 0.02, 0.03, 0.08, z0, z1, "IW_Cafe_AluFrame")
     B(a0 + t, a1 - t, 0.05, 0.055, z0 + t, z1 - t, "IW_Cafe_Glass", skip="")
-    B(a0 + t, a1 - t, 0.14, 0.15, z0 + t, z1 - t, "IW_Cafe_WindowLit" if lit else "IW_Cafe_Blind", skip="")
+    B(a0 + t, a1 - t, 0.151, 0.155, z0 + t, z1 - t, "IW_Cafe_Blind")                 # closes the hole; what is seen stands before it (cafe_facade.window_life)
     # sill and reveals
     B(a0 - 0.05, a1 + 0.05, -0.06, 0.02, z0 - 0.04, z0, "IW_Cafe_AluFrame")
     B(a0, a1, 0.08, 0.2, z0, z0 + 0.001, "IW_Cafe_ExtPlaster")
@@ -705,7 +709,9 @@ def props():
     box(bar, 2.62, 2.66, 1.47, 1.67, 1.07, 1.37, "IW_Cafe_SteelBlack")              # board between the two menus (open edges, cafe_faces)
     sign_quad(bar, (2.619, 1.57, 1.22), "-x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_1"))
     sign_quad(bar, (2.661, 1.57, 1.22), "+x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_2"))
-    D.siphon_corner(bar, bar_s)                                                         # IN-10
+    # rims and reflections of the glass balls stand a few mm before them: in the bake they would black the balls out (FR-495), GameAssembler keeps them out of it
+    rims = MB()
+    D.siphon_corner(bar, bar_s, rims)                                                   # IN-10
     # pink rotary phone on the siphon counter (review B7, generic, no logo)
     box(bar, 2.08, 2.32, 9.42, 9.64, 1.0, 1.09, "IW_Cafe_PhonePink")
     box(bar, 2.1, 2.3, 9.44, 9.62, 1.09, 1.11, "IW_Cafe_PhonePink")
@@ -718,8 +724,8 @@ def props():
         sugar_pot(bar_s, 2.38, y, 1.0)
     # siphon-counter pendants (3 small glass, 2700 K)
     for y in (7.8, 8.6, 9.4):
-        D.globe(bar, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
-    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s}}
+        D.globe(bar, rims, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
+    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s, "Small_Rims": rims}}
 
     # ---------------- floor: tables, stools, sofa corner, condiments, lamps, plants, prints, clock
     fl, fl_s = MB(), MB()

@@ -1623,11 +1623,15 @@ namespace Game.EditorTools
             fix.GetComponent<Renderer>().sharedMaterial = dark;
             var sw = Stateful<LightSwitch>(thing("switch", new Vector3(-3f, 1f, 0f)), "cafe_switch"); sw.lights = new[] { lamp }; sw.emissiveRenderers = new[] { fix.GetComponent<Renderer>() }; sw.on = false;
             var shutter = thing("shutter", new Vector3(0f, 0f, 7.1f)); var chair = thing("chair", new Vector3(1f, 0f, 3f)); chair.SetActive(false);
+            // R4L-1: the corridor's sensor lamp: its light and its body (off in the closed café until somebody stands there)
+            var opal = Box("opal", set, new Vector3(-2f, 2.9f, 3f), Vector3.one * 0.2f).GetComponent<Renderer>(); opal.sharedMaterials = new[] { lit, dark }; var night = thing("sensor lamp", new Vector3(-2f, 2.8f, 3f)).AddComponent<Light>();
+            var eye = thing("SensorZone", new Vector3(-2f, 1f, 3f)); eye.AddComponent<BoxCollider>().isTrigger = true; var ml = eye.AddComponent<MotionLight>(); ml.target = night; ml.body = opal; ml.bodySlot = 1; ml.bodyLit = lit; ml.bodyDark = dark;
             var h = Stateful<CafeHours>(thing("Hours", Vector3.zero), CafeHours.Id);
             Func<Component, string, string, CafeHours.Thing> both = (c, closed, open) => new CafeHours.Thing { id = c.GetComponent<GamePersistentId>(), closed = closed, open = open };
             h.zone = zone; h.closedOnly = new[] { shutter }; h.openOnly = new[] { chair }; h.switches = new[] { sw };
-            h.slots = new[] { new CafeHours.Slot { renderer = fix.GetComponent<Renderer>(), index = 0, closed = dark, open = lit } };
-            h.lamps = new[] { new CafeHours.Lamp { light = lamp, closed = 0.8f, open = 0.5f, closedOn = true, openOn = true } };
+            h.slots = new[] { new CafeHours.Slot { renderer = fix.GetComponent<Renderer>(), index = 0, closed = dark, open = lit }, new CafeHours.Slot { renderer = opal, index = 1, closed = dark, open = lit } };
+            h.lamps = new[] { new CafeHours.Lamp { light = lamp, closed = 0.8f, open = 0.5f, closedOn = true, openOn = true }, new CafeHours.Lamp { light = night, closed = 0.7f, open = 0.5f, closedOn = false, openOn = true } };
+            h.sensors = new[] { ml };
             h.things = new[] { both(door, "", ""), both(front, "l=1", "l=0"), both(till, "o=1", "o=0"), both(sw, "on=0", "on=1") };
             // FR-350: the lamps mirrored in stone and brass: one with a switch, one of the open café, one that is left on after closing
             var img = thing("LampImages", Vector3.zero).AddComponent<Iwatsuki.IwRoomLamps>(); h.lampImages = img; img.open = false;
@@ -1668,6 +1672,11 @@ namespace Game.EditorTools
                 Check("FR CN: far away and nobody looks: closed, dark and locked, doors as the closed café has them", !stand(far, away, 6) && look() == Closed && fix.GetComponent<Renderer>().sharedMaterial == dark, look());
                 litNow = mirrored(); sw.RestoreState("on=1"); offNow = mirrored(); sw.RestoreState("on=0");
                 Check("FR-350: after closing time only the lamps that are left on are mirrored, and the switch brings its own back", litNow == 1 && offNow == 2 && mirrored() == 1, "dark " + litNow + ", switch on " + offNow);
+                Func<string> bulb = () => (night.enabled ? "light" : "no light") + (opal.sharedMaterials[1] == lit ? " lit" : " dark") + (opal.sharedMaterials[0] == lit ? "" : " WRONG SLOT");
+                string b0 = bulb(); ml.Tick(true, 1.0f); string b1 = bulb(); ml.Tick(true, 0.3f); string b2 = bulb(); ml.Tick(false, 19f); string b3 = bulb(); ml.Tick(false, 1.5f); string b4 = bulb();
+                Check("R4L-1: the sensor lamp of the closed café: its body goes on and off with its light", b0 == "no light dark" && b1 == b0 && b2 == "light lit" && b3 == b2 && b4 == b0, b0 + ", 1.0 s " + b1 + ", 1.3 s " + b2 + ", 19 s gone " + b3 + ", 20.5 s " + b4);
+                ml.Tick(true, 2f); h.Show(true, false); string b5 = bulb(); ml.Tick(false, 100f); b5 += "/" + bulb(); h.Show(false, false);
+                Check("R4L-1: ... open café: always lit; closed again: dark", b5 == "light lit/light lit" && bulb() == b0, b5 + ", then " + bulb());
                 door.RestoreState("o=1;l=0;s=-1"); var shut = s.Capture(SaveKind.Manual, 3, "Street"); door.RestoreState("o=0;l=0;s=1");
 
                 s.ApplyInPlace(at2150);

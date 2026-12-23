@@ -14,7 +14,7 @@ namespace Game.EditorTools
 {
     public static partial class GameAssembler
     {
-        const string CafeLampImagesName = "LampImages", CafeLampBodies = "Int_Lamps";
+        const string CafeLampImagesName = "LampImages", CafeLampBodies = "Int_Lamps", CafeGlassRims = "Small_Rims";
 
         /// <summary>The table of lamp bodies. After the lights (a lamp follows its switch) and before CafeNight (which takes it to the café's hours).</summary>
         static IwRoomLamps CafeLampImages(CafeState s, Dictionary<string, object> doc)
@@ -45,6 +45,34 @@ namespace Game.EditorTools
             s.c.Check("cafe: lamps for the reflections (at most " + IwRoomLamps.Most + ", FR-350)", lost.Count == 0 && inOpen > 0 && inOpen <= IwRoomLamps.Most && inClosed <= IwRoomLamps.Most,
                       inOpen + " in the open café" + (night ? ", " + inClosed + " in the closed one" : "") + ", " + lamps.Count(l => l.follow != null) + " follow a switch" + (lost.Count > 0 ? "; no light: " + string.Join(", ", lost.ToArray()) : ""));
             return m;
+        }
+
+        /// <summary>The corridor's sensor lamp has a body ("fixture" of its light in cafe.json): it goes on and off with the light (R4L-1, FR-490). After the props,
+        /// which bring the body. In a scene that starts with the light on nothing is swapped.</summary>
+        static void CafeSensorBodies(CafeState s, Dictionary<string, object> doc)
+        {
+            int wired = 0; var bad = new List<string>();
+            foreach (var o in J.A(doc, "lights") ?? new List<object>())
+            {
+                var d = J.O(o); if (d == null || !CafeListed(d, s.c.sceneKey) || J.O(d, "trigger") == null) continue;
+                string id = J.S(d, "id"), fixture = J.S(d, "fixture", ""); Light l; GameObject f;
+                var zone = s.lights.Find("SensorZone_" + id); var ml = zone != null ? zone.GetComponent<MotionLight>() : null;
+                if (ml == null || !s.lightById.TryGetValue(id, out l) || !s.propById.TryGetValue(fixture, out f)) { bad.Add(id + " -> " + fixture); continue; }
+                foreach (var r in f.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        string n = mats[i] != null ? IwMaterialBuilder.CleanName(mats[i].name) : "";
+                        foreach (var suffix in new[] { IwMaterialBuilder.NightSuffix, CafeLateSuffix }) if (n.EndsWith(suffix, StringComparison.Ordinal)) n = n.Substring(0, n.Length - suffix.Length);
+                        var dark = CafeRegistryMaterial(n + IwMaterialBuilder.NightSuffix); if (dark == null) continue;      // the one slot that is dark while the lamp is off
+                        ml.body = r; ml.bodySlot = i; ml.bodyDark = dark;
+                        ml.bodyLit = s.c.night ? CafeRegistryMaterial(n + CafeLateSuffix) : CafeRegistryMaterial(n);
+                    }
+                }
+                if (ml.body == null || ml.bodyLit == null || !ml.bodyLit.IsKeywordEnabled("_EMISSION")) bad.Add(id + ": no lit material on " + fixture); else wired++;
+            }
+            s.c.Check("cafe: a lamp with a sensor is seen to burn (R4L-1)", bad.Count == 0 && wired == s.zones, bad.Count == 0 ? wired + " of " + s.zones : string.Join(", ", bad.ToArray()));
         }
 
         /// <summary>Gives the clear glass the room it hangs in (the box the registry gives the polished stone).</summary>

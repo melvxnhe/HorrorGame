@@ -110,7 +110,8 @@
    "keyItemId": "back_door_key",
    "verb": "Use",
    "lockedPrompt": "Locked",
-   "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)",
+   "inBake": true,
+   "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, or the lamp over it lights the corridor's floor through the opening (FR-492)",
    "scenes": [
     "evening",
     "night",
@@ -1793,8 +1794,26 @@
    ]
   },
   {
-   "id": "shutter_front",
-   "kit": "Cafe_Shutter_Front",
+   "id": "shutter_front_1",
+   "kit": "Cafe_RollCurtain_1",
+   "local": [
+    2.1,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    241.9399,
+    0.18,
+    -23.3038
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_front_2",
+   "kit": "Cafe_RollCurtain_2",
    "local": [
     6.0,
     -0.035,
@@ -1804,6 +1823,114 @@
     238.7452,
     0.18,
     -25.5408
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_front_3",
+   "kit": "Cafe_RollCurtain_3",
+   "local": [
+    9.9,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    235.5505,
+    0.18,
+    -27.7777
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_name",
+   "kit": "Cafe_PaintedName",
+   "local": [
+    6.0,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    238.7452,
+    0.18,
+    -25.5408
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_post_1",
+   "kit": "Cafe_RollPost",
+   "local": [
+    0.15,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    243.5372,
+    0.18,
+    -22.1854
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_post_2",
+   "kit": "Cafe_RollPost",
+   "local": [
+    4.05,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    240.3425,
+    0.18,
+    -24.4223
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_post_3",
+   "kit": "Cafe_RollPost",
+   "local": [
+    7.95,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    237.1478,
+    0.18,
+    -26.6593
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
+   "id": "shutter_post_4",
+   "kit": "Cafe_RollPost",
+   "local": [
+    11.85,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    233.9531,
+    0.18,
+    -28.8962
    ],
    "facing": 145.0,
    "scenes": [
@@ -4625,10 +4752,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night",
     "night_open"
    ],
    "switch": 0,
    "shadows": "Soft",
+   "night": {
+    "intensity": 0.26,
+    "bounceIntensity": 2.0
+   },
    "night_open": {
     "intensity": 0.52,
     "bounceIntensity": 2.0
@@ -5260,7 +5392,8 @@
    "switch": 1,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.52
    },
    "night_open": {
     "intensity": 0.52,
@@ -5297,7 +5430,8 @@
    "switch": 2,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.812
    },
    "night_open": {
     "intensity": 0.537,
@@ -5334,7 +5468,8 @@
    "switch": 3,
    "shadows": "Soft",
    "night": {
-    "bounceIntensity": 0.0
+    "bounceIntensity": 0.0,
+    "intensity": 0.715
    },
    "night_open": {
     "intensity": 0.429,
@@ -7725,6 +7860,7 @@
    "Floor_Wood",
    "Floor_Carpet",
    "Ext_Shell",
+   "Ext_Decals",
    "Int_Walls",
    "Int_Partitions",
    "Int_Cladding",
@@ -7733,7 +7869,8 @@
   ],
   "Cafe_Props_Bar": [
    "Int_BarProps",
-   "Small_Bar"
+   "Small_Bar",
+   "Small_Rims"
   ],
   "Cafe_Props_Floor": [
    "Int_FloorProps",
@@ -7783,10 +7920,16 @@
    "uv": 0.4365
   },
   "Ext_Shell": {
-   "side": 211,
-   "charts": 699,
-   "area": 1634.9113,
-   "uv": 0.298159
+   "side": 238,
+   "charts": 961,
+   "area": 1655.6214,
+   "uv": 0.285228
+  },
+  "Ext_Decals": {
+   "side": 33,
+   "charts": 23,
+   "area": 11.8669,
+   "uv": 0.225502
   },
   "Int_Walls": {
    "side": 140,
@@ -7825,10 +7968,16 @@
    "uv": 0.217865
   },
   "Small_Bar": {
-   "side": 188,
-   "charts": 1052,
-   "area": 8.8017,
-   "uv": 0.183534
+   "side": 187,
+   "charts": 1040,
+   "area": 8.7731,
+   "uv": 0.183205
+  },
+  "Small_Rims": {
+   "side": 20,
+   "charts": 18,
+   "area": 0.4423,
+   "uv": 0.031787
   },
   "Int_FloorProps": {
    "side": 350,
@@ -7839,8 +7988,8 @@
   "Int_Lamps": {
    "side": 70,
    "charts": 82,
-   "area": 4.0875,
-   "uv": 0.274314
+   "area": 4.065,
+   "uv": 0.274897
   },
   "Small_Floor": {
    "side": 140,
@@ -7851,8 +8000,8 @@
   "Small_Open": {
    "side": 108,
    "charts": 413,
-   "area": 2.0488,
-   "uv": 0.139666
+   "area": 2.0705,
+   "uv": 0.139885
   },
   "Int_BackProps": {
    "side": 142,
@@ -7863,13 +8012,13 @@
   "Small_Back": {
    "side": 146,
    "charts": 950,
-   "area": 11.4508,
+   "area": 11.4514,
    "uv": 0.112446
   },
   "Small_Staff": {
    "side": 103,
    "charts": 492,
-   "area": 3.2736,
+   "area": 3.2743,
    "uv": 0.095794
   },
   "Ext_Outside": {
@@ -7883,6 +8032,30 @@
    "charts": 322,
    "area": 6.6182,
    "uv": 0.121509
+  },
+  "Cafe_RollCurtain_1": {
+   "side": 67,
+   "charts": 26,
+   "area": 23.6648,
+   "uv": 0.369936
+  },
+  "Cafe_RollCurtain_2": {
+   "side": 67,
+   "charts": 25,
+   "area": 23.6876,
+   "uv": 0.371875
+  },
+  "Cafe_RollCurtain_3": {
+   "side": 69,
+   "charts": 35,
+   "area": 23.7076,
+   "uv": 0.352923
+  },
+  "Cafe_RollPost": {
+   "side": 36,
+   "charts": 21,
+   "area": 1.5618,
+   "uv": 0.171255
   },
   "Cafe_WetStrip_Decal": {
    "side": 55,

@@ -82,6 +82,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "lights") ?? new List<object>()) CafeLight(s, J.O(o));
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
+            CafeSensorBodies(s, doc);
             CafeProbes(s, doc);
             s.lampImages = CafeLampImages(s, doc);
             CafeLeftovers(s);
@@ -381,10 +382,10 @@ namespace Game.EditorTools
             var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
             // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
             var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
-            int found = 0, scaled = 0, stripped = 0, small = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
+            int found = 0, scaled = 0, stripped = 0, small = 0, dark = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
             var expected = J.O(doc, "chunkObjects");
             var missingObjs = new List<string>();
-            bool intWalls = false;
+            bool intWalls = false, rims = false;
             foreach (var n in names)
             {
                 var t = all.FirstOrDefault(x => x.name == n && x.parent != null && x.parent.name == "Chunks");
@@ -408,6 +409,13 @@ namespace Game.EditorTools
                         if (mc != null) { UnityEngine.Object.DestroyImmediate(mc); stripped++; }
                         if (CafeSmallDistance(r)) small++;
                     }
+                    // FR-495: the rims of the glass balls stand a few mm before the balls, seen from within: the baker would find the balls' texels behind back faces
+                    if (on == CafeGlassRims)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(r.gameObject, GameObjectUtility.GetStaticEditorFlags(r.gameObject) & ~(StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic));
+                        r.receiveGI = ReceiveGI.LightProbes; r.lightProbeUsage = LightProbeUsage.BlendProbes; r.shadowCastingMode = ShadowCastingMode.Off;
+                        rims = true; continue;
+                    }
                     string pageName = want.Count == 1 && !want.Contains(on) ? want[0] : on;      // a single-object FBX may carry the chunk's name
                     float side = CafePage(r, pages, pageName);
                     if (side > 0f) { scaled++; texels += side * side; } else noPage.Add(n + "/" + on);
@@ -415,6 +423,7 @@ namespace Game.EditorTools
                     var only = J.A(onlyIn, pageName);
                     if (only != null) { bool here = only.Any(k => k as string == c.sceneKey); if (r.gameObject.activeSelf != here) r.gameObject.SetActive(here); if (!here) absent.Add(on);
                                         if (c.sceneKey == "night" && !here && only.Any(k => k as string == CafeHours.OpenScope)) s.openOnly.Add(r.gameObject); }
+                    if (c.sceneKey == "day" && on.StartsWith("Ext_", StringComparison.Ordinal)) dark += CafeDayLamps(r);
                     if (s.glass != null)
                     {
                         var mats = r.sharedMaterials; bool ch = false;
@@ -432,9 +441,28 @@ namespace Game.EditorTools
             if (expected != null)
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
+            c.Check("cafe: the rims of the glass balls are outside the bake (FR-495)", rims, CafeGlassRims);
+            if (c.sceneKey == "day") c.Check("cafe: no lamp body outside glows by day (R4L-2)", dark >= 3, dark + " of 3 dark (back door, meters, office)");
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
                   " Small_* colliders removed, " + small + " Small_* objects end at 5.6 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+        }
+
+        /// <summary>Lamps outside the café that burn in the evening and at night only: over the back door, over the meters, behind the office's blind. By day their
+        /// bodies wear the dark state (R4L-2, FR-491): no light belongs to them then. Signs stay lit while the shop is open.</summary>
+        static readonly string[] CafeDuskLamps = { "IW_Cafe_LightWarm", "IW_Cafe_LightBack", "IW_Cafe_WindowLit" };
+        static int CafeDayLamps(Renderer r)
+        {
+            var mats = r.sharedMaterials; int n = 0;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                string name = mats[i] != null ? IwMaterialBuilder.CleanName(mats[i].name) : "", lamp = CafeDuskLamps.FirstOrDefault(x => name == x || name == x + IwMaterialBuilder.NightSuffix);
+                if (lamp == null) continue;
+                var off = CafeRegistryMaterial((lamp == "IW_Cafe_LightBack" ? "IW_Cafe_LightWarm" : lamp) + IwMaterialBuilder.NightSuffix);     // the back lamp's own night state burns
+                if (off != null) { mats[i] = off; n++; }
+            }
+            if (n > 0) r.sharedMaterials = mats;
+            return n;
         }
 
         /// <summary>Metres (at a field of view of 60) from the middle of a Small_* object up to which it is drawn: cups, plates and jars are two or
@@ -588,12 +616,15 @@ namespace Game.EditorTools
             CafeNightSide(s, d, go);
             s.propsPlaced++;
             if (kit == null) return;
-            if (kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
+            bool roll = kit.StartsWith("Cafe_Roll", StringComparison.Ordinal);
+            if (roll || kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
             {
-                // night shutters are part of the building for that scene: static and lightmapped like the chunks
+                // night shutters are part of the building for that scene: static and lightmapped like the chunks. The front has three curtains and four
+                // posts (FR-493), each with its own box: any of them can be up. Their lightmap pages come from cafe_build.py, the side grille's from Unity
                 foreach (var t in go.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
+                if (roll && !go.GetComponentsInChildren<MeshRenderer>(true).All(r => CafePage(r, s.pages, kit) > 0f)) s.c.Check("cafe: shutter " + id + " has its lightmap page", false, "cafe.json lightmap has no " + kit);
                 CafeBox(go, false);
             }
             else if (kit.StartsWith("Cafe_WetStrip", StringComparison.Ordinal))
@@ -728,6 +759,8 @@ namespace Game.EditorTools
                 main = it;
             }
             CafeId(go, id);
+            if (J.B(d, "inBake"))                                                       // FR-492: shut in the bake (it moves all the same: only this flag, no batching)
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.ContributeGI);
             // generic component fields for every scene (e.g. the staff door's swingBothWays, review C1-B), then the scene overrides
             var fields = J.O(d, "fields");
             if (fields != null && main != null)
@@ -804,8 +837,9 @@ namespace Game.EditorTools
             if (c.night)
             {
                 var chairsUp = s.props.Cast<Transform>().Count(t => t.name.StartsWith("chair_", StringComparison.Ordinal) && t.name.EndsWith("_night", StringComparison.Ordinal));
-                c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && s.propById.ContainsKey("shutter_front") && s.propById.ContainsKey("caution"),
-                        chairsUp + " chairs up");
+                int curtains = s.propById.Keys.Count(k => k.StartsWith("shutter_front_", StringComparison.Ordinal)), posts = s.propById.Keys.Count(k => k.StartsWith("shutter_post_", StringComparison.Ordinal));
+                c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && curtains == 3 && posts == 4 && s.propById.ContainsKey("shutter_side") && s.propById.ContainsKey("caution"),
+                        chairsUp + " chairs up, " + curtains + " curtains, " + posts + " posts");
             }
             Light sensor;
             c.Check("cafe: corridor sensor light (Realtime, id cafe_corr_sensor)", s.lightById.TryGetValue("cafe_corr_sensor", out sensor) &&
