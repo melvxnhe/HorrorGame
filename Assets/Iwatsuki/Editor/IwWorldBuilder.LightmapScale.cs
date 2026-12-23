@@ -26,14 +26,15 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
-            Row("Nature_Mound", 1.5f, 1f, 0.75f),
+            Row("Nature_Shrine", 10f, 10f, 10f),                        // steps, stones, hall: 150 m2 that are looked at from a metre away (FR-340)
+            Row("Nature_Mound", 3f, 2f, 0.75f),
             Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
         const float NearRoute = 12f, MidRoute = 30f;
 
         /// <summary>Overhead lines: a few black pixels each; one probe does. Leaf cards: they filled 40 % of the first page with charts of one texel
         /// (probe volumes: IwWorldBuilder.Plants.cs).</summary>
-        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds" };
+        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds", "Nature_Shrine_detail" };
 
         static KeyValuePair<string, float[]> Row(string prefix, float near, float mid, float far) { return new KeyValuePair<string, float[]>(prefix, new[] { near, mid, far }); }
         static List<List<Vector2>> routes;
