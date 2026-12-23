@@ -255,7 +255,7 @@ Open: the owner's listening (H10), microphone on Windows (H11), sounds too close
 Contract [WORLD.md](WORLD.md); generators [Tools/world/README.md](Tools/world/README.md); rows W1-W33, U1-*, U2-*, and from phase FR: FR-82..FR-86, FR-90..FR-95, FR-160..FR-257, FR-270..FR-274. The later passes U1 (cars, building depth) and U2 (filled empty land) are in `Tools/world/upgrade/` and `Tools/world/fill/`.
 
 - Everything starts from one file, `Assets/Iwatsuki/Layout/iwatsuki_layout.json`, written by `Tools/world/layout/build_layout.py` and then changed by `Tools/world/cafe/cafe_layout.py`. `build_layout.py --banners` writes only the words of the banners.
-- The dev console (key left of 1, or F1) exists in the Editor and in `-ftfDev` builds: `help` lists all commands, for example `time night`, `spawn origin`, `clock 21:55`, `cafe auto`, `fly`.
+- The dev console (key left of 1, or F1) exists in the Editor and in `-ftfDev` builds: `help` lists all commands, for example `spawn origin`, `clock 21:55`, `cafe open`, `fly`. `time` and the key N are switched off in the game: set the clock, then load a save or walk into the station and back.
 - Pictures: `IwWorldCapture.CaptureBatch` with `-iwScene`, `-iwRes`, `-iwOnly`, `-iwNoWalk`, `-iwOut`; the flags are explained at the top of the file. The walk sets at 1920x1080 take four times as long as at 960x540.
 - `check_walkable.py`, `Tools/world/upgrade/check_clearance.py` and `Tools/world/fill/audit_empty.py` must pass after a layout change.
 - Every name on a sign is invented and listed in `Tools/world/layout/NAMES.md`.
