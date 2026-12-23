@@ -29,7 +29,7 @@ namespace Iwatsuki.EditorTools
         /// The .meta files hold the same sizes, so a pull re-imports just these.</summary>
         static readonly System.Collections.Generic.Dictionary<int, string[]> SmallTextures = new System.Collections.Generic.Dictionary<int, string[]>
         {
-            { 1024, new[] { "Nature_LeafAtlas", "Nature_StreetLeafAtlas" } },
+            { 1024, new[] { "Nature_LeafAtlas", "Nature_StreetLeafAtlas", "Nature_PlantAtlas" } },
             { 512, new[] { "Bldg_RoofSlate", "Bldg_RoofTile", "Cafe_Mosaic", "Streets_ChainLink", "Streets_Fill_ABoard", "Streets_Fill_Clock",
                           "Streets_Fill_Smoking", "Streets_Fill_Warn", "Streets_GutterLid", "Streets_Manhole", "Streets_PedSig_Green",
                           "Streets_PedSig_Red", "Streets_Roadworks_Lamp", "Streets_Sign_Address2", "Streets_Sign_Address3",
