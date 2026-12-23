@@ -62,24 +62,26 @@ class Ground:
                         continue
                     co = np.array([o.matrix_world @ v.co for v in o.data.vertices])
                     self.faces.append([(float(co[list(p.vertices), 2].mean()), co[list(p.vertices), :2].tolist()) for p in o.data.polygons if (o.matrix_world.to_3x3() @ p.normal).z > 0.3])
+                    names = [q.name if q else "" for q in o.data.materials] or [""]
+                    lid = [names[p.material_index].startswith(("IW_Gutter_Lid", "IW_Kerb_Joint")) for p in o.data.polygons]
                     self.parts.append((co[:, 0].min(), co[:, 1].min(), co[:, 0].max(), co[:, 1].max(), "arking" in o.name,
-                                       BVHTree.FromPolygons([Vector(c) for c in co], [list(p.vertices) for p in o.data.polygons])))
+                                       BVHTree.FromPolygons([Vector(c) for c in co], [list(p.vertices) for p in o.data.polygons]), lid))
         wlib.reset_scene()
 
     def top(self, x, y):
-        """(z, on paint) or None"""
+        """(z, on paint, on a gutter lid) or None"""
         best = None
-        for x0, y0, x1, y1, paint, t in self.parts:
+        for x0, y0, x1, y1, paint, t, lid in self.parts:
             if not (x0 <= x <= x1 and y0 <= y <= y1):
                 continue
             z = 0.24
             while True:
-                loc, nor, _, _ = t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), z + 0.12)
+                loc, nor, at, _ = t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), z + 0.12)
                 if loc is None or nor.z > 0.3:
                     break
                 z = loc.z - 1e-4
             if loc is not None and (best is None or loc.z > best[0]):
-                best = (loc.z, paint)
+                best = (loc.z, paint, lid[at])
         return best
 
 
@@ -221,7 +223,7 @@ def _drape(m, g, c, along, away, length, depth, cell, flip, stats, back):
 def tuft(m, g, p, r):
     """two crossed cards, seen from both sides (8 triangles)"""
     h = g.top(p.x, p.y)
-    if h is None or h[1]:
+    if h is None or h[1] or h[2]:                                      # not on paint, not on a gutter lid (FR-452)
         return
     hgt, k, t0 = r.uniform(0.06, 0.16), r.randrange(4), r.uniform(0, math.pi)
     w = hgt * 1.25

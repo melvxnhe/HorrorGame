@@ -44,6 +44,7 @@ SOLID_MARGIN = 0.04
 # chunks the weeds stand on / must not grow through (ground snap + inside test); not wires, lamps, paint, detail parts
 GROUND_CHUNKS = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Walls", "Streets_Railway", "Streets_Poles",
                  "Bldg_", "Nature_Ground", "Nature_Mound.")
+LIDS = ("IW_Gutter_Lid", "IW_Kerb_Joint")
 GROUND_SKIP = ("detail", "decal", "wire", "cable", "marking", "lamp", "backdrop")
 
 
@@ -89,6 +90,7 @@ class Site:
         import bpy
         self.foot = car_footprints(lay)
         self.trees = []
+        self.mats = []          # per ground mesh: the material name of every face (what a plant stands on, FR-451)
         self.stats = {}
         wlib.reset_scene()
         objs = []
@@ -109,6 +111,8 @@ class Site:
             M = o.matrix_world
             me = o.evaluated_get(dg).to_mesh()
             T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+            names = [m.name.split(".")[0] if m else "" for m in o.data.materials] or [""]
+            self.last = [names[f.material_index] for f in me.polygons]
             o.evaluated_get(dg).to_mesh_clear()
             return T
         self.caps = []          # U1 r3: lids, grates, decals (not ground, but flat cards must lie above them, REVIEW_U1_2 N3)
@@ -119,6 +123,7 @@ class Site:
                     self.caps.append(bvh(o))
                 continue
             self.trees.append(bvh(o))
+            self.mats.append(self.last)
         wlib.log("weeds site: %d ground meshes from the world chunks, %d car / prop footprints" % (len(self.trees), len(self.foot)))
         wlib.reset_scene()
 
@@ -147,6 +152,28 @@ class Site:
             if loc is not None and (best is None or loc.z > best):
                 best = loc.z
         return best
+
+    def under(self, p, top=0.9):
+        """(height, material) of the highest upward surface under p, looked at from `top` metres, or (None, "")."""
+        best = (None, "")
+        for T, names in zip(self.trees, self.mats):
+            o = Vector((p[0], p[1], top))
+            loc, nor, idx, d = T.ray_cast(o, Vector((0, 0, -1)), top + 0.3)
+            while loc is not None and nor.z <= 0.3:
+                loc, nor, idx, d = T.ray_cast(loc + Vector((0, 0, -1e-4)), Vector((0, 0, -1)), loc.z + 0.3)
+            if loc is not None and (best[0] is None or loc.z > best[0]):
+                best = (loc.z, names[idx])
+        return best
+
+    def face(self, p, side, z, reach=0.45, slack=0.20):
+        """True if somebody who looks at the wall line at p from the side `side` (unit vector) sees a wall there at height z."""
+        o = Vector((p[0] + side[0] * reach, p[1] + side[1] * reach, z))
+        d = Vector((-side[0], -side[1], 0.0))
+        for T in self.trees:
+            loc, nor, idx, t = T.ray_cast(o, d, reach + slack)
+            if loc is not None and t > reach - slack and abs(nor.z) < 0.5:
+                return True
+        return False
 
     def ground(self, p, zg):
         """Highest upward surface under p within [zg - 0.6, zg + 0.45] (None if no chunk below), and whether p is inside a
@@ -197,6 +224,9 @@ class Site:
                 self.count("moved_out")
                 if self.in_footprint(q, h):
                     break
+            if self.under(q, gz + 0.1)[1] in LIDS:            # nothing grows on a gutter lid: at a distance it is a black tooth on the brightest strip (FR-452)
+                self.count("skip_lid")
+                return None
             if abs(gz - z) > 0.01:
                 self.count("snapped")
             return q, gz
