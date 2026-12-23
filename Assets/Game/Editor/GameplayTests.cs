@@ -1254,6 +1254,25 @@ namespace Game.EditorTools
             Check("FR 02-2: the hash follows the text of the files, not their order or line endings", same && other, same + "/" + other);
             string path = GameAssembler.ScenePaths[0], now = Iwatsuki.EditorTools.IwEditorUtil.HashFiles(town);
             Check("FR 02-2: a world without a stamp or with another one is refused", GameSceneChecks.WorldProblem(path, now) == null && GameSceneChecks.WorldProblem(path, null) != null && GameSceneChecks.WorldProblem(path, "0123456789abcdef") != null, now);
+
+            // R4L-3: the light of a quick bake or with tried lamps is never built into a player, and a full bake of tried lamps is still a trial
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene(); var root = new GameObject(GameAssembler.IwRuntimeName); var ls = new LightingSettings(); var said = new List<string>();
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene); var s = root.AddComponent<Iwatsuki.IwWorldStamp>(); bool unknown;
+                Action<bool> ask = isTown => { string p = GameSceneChecks.BakeProblem(s, isTown, ls, out unknown); said.Add(unknown ? "?" : p == null ? "ok" : p.Substring(0, 5)); };
+                ls.indirectSampleCount = Iwatsuki.EditorTools.IwWorldConfig.IndirectSamples; ask(true); ask(false);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, true, false); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, true); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); Iwatsuki.EditorTools.IwWorldBuilder.StampTried(scene, true); ask(true);
+                Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true); string word = s.bake;
+                Iwatsuki.EditorTools.IwWorldBuilder.StampTried(scene, false); Iwatsuki.EditorTools.IwWorldBuilder.StampBake(scene, false, false); ask(true);
+                s.bake = ""; ls.indirectSampleCount = 96; ask(false);
+                string all = string.Join(" ", said);
+                Check("R4L-3: a quick bake, a bake with one state or tried lamps is refused, a scene that does not say is let through", all == "? ok ok quick trial trial trial ok quick" && word == "trial", all);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(ls); UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         // ================================================================== play mode in batch
@@ -1429,6 +1448,23 @@ namespace Game.EditorTools
                 case 23:
                     if (phaseT < 2.5f) break;
                     PlayCheck("R3F-2: ... and then comes", due != null && due.isPlaying && due.time > 0.2f && due.time < 1.6f, due != null ? due.isPlaying + " at " + due.time.ToString("0.00") : "none");
+                    AudioListener.pause = true; phase = 24; phaseT = 0f; break;
+                case 24:   // R4_sound: the device changes while the pause menu is open
+                    if (phaseT < 0.5f) break;
+                    wasAt.Clear(); foreach (var q in goesOn) wasAt.Add(q.time);
+                    AudioSettings.Reset(AudioSettings.GetConfiguration());
+                    phase = 25; phaseT = 0f; break;
+                case 25:
+                    if (phaseT < 0.7f) break;
+                    string ran = ""; for (int i = 0; i < goesOn.Count; i++) if (Mathf.Abs(goesOn[i].time - wasAt[i]) > 0.1f) ran += goesOn[i].name + " " + wasAt[i].ToString("0.0") + " -> " + goesOn[i].time.ToString("0.0") + "; ";
+                    PlayCheck("R4 sound: the output device changes in the pause menu: the pause holds and nothing sounds behind it", AudioListener.pause && ran == "", "pause " + AudioListener.pause + " " + ran);
+                    AudioListener.pause = false; phase = 26; phaseT = 0f; break;
+                case 26:
+                    if (phaseT < 0.7f) break;
+                    string dead = ""; for (int i = 0; i < goesOn.Count; i++) if (!goesOn[i].isPlaying || Mathf.Abs(Mathf.Repeat(goesOn[i].time - wasAt[i], goesOn[i].clip.length) - 1f) > 0.8f) dead += goesOn[i].name + " " + wasAt[i].ToString("0.0") + " -> " + (goesOn[i].isPlaying ? goesOn[i].time.ToString("0.0") : "off") + "; ";
+                    PlayCheck("R4 sound: ... and after the pause everything goes on where it was", goesOn.Count == 4 && dead == "", dead == "" ? "4 sources" : dead);
+                    var melody = RailSounds.I.PlayAt("hall", Vector3.zero); for (int i = 0; i < 12; i++) RailSounds.I.PlayAt("clack", Vector3.zero);
+                    PlayCheck("R4A-2: twelve rail joints do not cut the departure melody", melody != null && melody.isPlaying && melody.clip == RailSounds.I.clips[0], melody != null ? melody.isPlaying + " " + melody.clip.name : "none");
                     phase = 8; FinishPlay(); break;
             }
         }
@@ -1443,7 +1479,7 @@ namespace Game.EditorTools
             go.AddComponent<FtfAudioRoot>().mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/FtfAudio/Mixer/FtfAudioMixer.mixer");
             var play = go.AddComponent<FtfAudioPlayer>(); var drone = go.AddComponent<FtfUiAudio>(); drone.menuDrone = clip("FtfMenu_Drone");
             var bed = go.AddComponent<FtfAmbienceController>(); bed.profile = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>("Assets/FtfAudio/Presets/FtfAmbience_Evening.asset"); bed.humAnchor = hum;
-            var station = go.AddComponent<RailSounds>(); station.ids = new[] { "hall" }; station.clips = new[] { bed.profile.bed };
+            var station = go.AddComponent<RailSounds>(); station.ids = new[] { "hall", "clack" }; station.clips = new[] { bed.profile.bed, AudioClip.Create("clack", 14400, 1, 48000, false) };
             go.SetActive(true); CallHook(bed, "Start"); CallHook(drone, "EnterMenu"); bed.enabled = false;
             goesOn.Clear(); wasAt.Clear(); goesOn.Add(bed.BedSource); goesOn.Add(hum.GetComponent<AudioSource>()); goesOn.Add(station.Loop("hall", go.transform));
             foreach (var s in go.GetComponentsInChildren<AudioSource>()) if (s.name == "MenuDrone") goesOn.Add(s);

@@ -1,6 +1,6 @@
 // RailSounds.cs  -  plays the station and train sounds (Assets/Iwatsuki/Station/Audio, ids of sounds.json; Tools/world/station/rail_audio.py)
 // through the FtfAudio mixer (audio rule: no new mixer, no effects; Design/Train/SOUNDS.md). One per station scene, wired by RailWiring.
-//   one-shots   a small pool of 3D AudioSources (default 8) reused round-robin; gate and machine sounds go to Foley/Props, speaker sounds
+//   one-shots   a small pool of 3D AudioSources (default 8): one that is silent, else the one that is nearest to its end; gate and machine sounds go to Foley/Props, speaker sounds
 //               (chimes, melody) and train sounds to Ambience/Positional.
 //   loops       Loop() hands out a dedicated AudioSource (the trains' rolling and motor layers, room tones); the owner moves it.
 // Levels: the gate sounds are set from their measured loudness (DefaultGain, finding 11-2), the rest are first guesses (not calibrated on
@@ -76,13 +76,27 @@ namespace Game
             return id == "gate_low" ? 0.22f : id == "gate_error" ? 0.35f : id == "gate_ok" ? 0.50f : 1f;
         }
 
+        /// <summary>A source of the pool that is silent, in turn. When all sound, the one with the least left: the joints of the next train must not cut the
+        /// departure melody (R4A-2; the turn alone did it in 42 of 293 melodies of the timetable).</summary>
+        AudioSource Free()
+        {
+            int best = next; float least = float.MaxValue;
+            for (int k = 0; k < pool.Length; k++)
+            {
+                int i = (next + k) % pool.Length; var s = pool[i];
+                float left = s.isPlaying && s.clip != null ? (s.clip.length - s.time) / Mathf.Max(0.01f, Mathf.Abs(s.pitch)) : 0f;
+                if (left >= least) continue;
+                least = left; best = i; if (left <= 0f) break;
+            }
+            next = (best + 1) % pool.Length; return pool[best];
+        }
+
         /// <summary>One-shot at a world position. minDistance: metres of full level (speakers ~4, gates ~1).</summary>
         public AudioSource PlayAt(string id, Vector3 pos, RailGroup group = RailGroup.Positional, float volume = 1f, float minDistance = 2f, float pitch = 1f)
         {
             int i = IndexOf(id);
             if (i < 0 || i >= clips.Length || clips[i] == null || pool == null) return null;
-            var s = pool[next]; next = (next + 1) % pool.Length;
-            s.Stop();
+            var s = Free(); s.Stop();
             s.transform.position = pos;
             s.clip = clips[i]; s.loop = false; s.pitch = pitch;
             s.volume = Mathf.Clamp01(volume * Gain(i));

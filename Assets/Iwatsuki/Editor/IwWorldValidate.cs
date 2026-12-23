@@ -481,6 +481,16 @@ namespace Iwatsuki.EditorTools
                 now["s"] = higher; bool other = IwShadowMerge.Changed("test", now); int kept = IwShadowMerge.Built("test", now, true).Count;      // a build that kept the old casters all the same
                 now["s"] = one; IwShadowMerge.Changed("test", now); bool killed = IwShadowMerge.Changed("test", now);                              // no Built: the build was killed
                 Check("the cache of a build is used only when its casters are the prepared ones", first && !again && other && killed && bad == 0 && kept == 1, "first " + first + ", unchanged " + again + ", changed " + other + ", killed " + killed + ", old casters found " + kept);
+                // R4_build: the file of the casters is made again (deleted, or other casters in between): the same meshes, the same print, but other ids
+                now["s"] = one; string file = IwShadowMerge.SharedFile; IwShadowMerge.SharedFile = "Assets/ShadowCastersTest.asset"; AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile);
+                Func<string> store = () => { var set = new Dictionary<string, Mesh>(); town(3f, -1, "one", set); IwShadowMerge.Store(set); return IwShadowMerge.Ids(); };
+                try
+                {
+                    string a = store(); IwShadowMerge.Changed("ids", now); File.WriteAllText(IwShadowMerge.Open + "/s.txt", one); IwShadowMerge.Built("ids", now, true); string b = store(); bool sameFile = !IwShadowMerge.Changed("ids", now); IwShadowMerge.Built("ids", now, true);
+                    AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile); string c = store(); bool newFile = IwShadowMerge.Changed("ids", now); IwShadowMerge.Built("ids", now, true);
+                    Check("casters in a file that was made again: the scenes of the last build are not used", a == b && a != c && sameFile && newFile, a + " / " + b + " / " + c + ", same file " + sameFile + ", new file " + newFile);
+                }
+                finally { AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile); IwShadowMerge.SharedFile = file; }
             }
             finally
             {
@@ -498,7 +508,8 @@ namespace Iwatsuki.EditorTools
                 var shader = Shader.Find(s.Key); string path = AssetDatabase.GetAssetPath(shader); if (shader == null) { wrong += s.Key + " is gone; "; continue; }
                 if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;               // Standard: both only behind the keywords and LIGHTMAP_ON
                 string code = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "//[^\n]*", "");
-                if (code.IndexOf("tangent", StringComparison.OrdinalIgnoreCase) >= 0 || code.Contains("UnpackNormal") || code.Contains("UnpackScaleNormal") && !(s.Value && code.Contains("shader_feature_local _NORMALMAP"))) wrong += s.Key + " reads tangents; ";
+                string always = s.Value && code.Contains("shader_feature_local _NORMALMAP") ? System.Text.RegularExpressions.Regex.Replace(code, "#ifdef _NORMALMAP[^#]*#endif", "") : code;      // what is there without a normal map
+                if (System.Text.RegularExpressions.Regex.IsMatch(always, @"tangent|UnpackNormal|UnpackScaleNormal|\bo\.Normal\s*=(?!\s*s\.Normal)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) wrong += s.Key + " reads tangents; ";      // a surface shader that writes o.Normal does (R4B-1)
                 if (System.Text.RegularExpressions.Regex.IsMatch(code, "texcoord1|uv2_|uv1_", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) wrong += s.Key + " reads the second coordinates; ";
             }
             Check("the shaders whose meshes lose vertex data in a player do not read it", wrong == "", wrong == "" ? IwMeshTrim.Shaders.Count + " shaders" : wrong);
@@ -515,6 +526,47 @@ namespace Iwatsuki.EditorTools
                 Check("the trimmed copy lacks nothing else", !c.HasVertexAttribute(VertexAttribute.Tangent) && !c.HasVertexAttribute(VertexAttribute.TexCoord1) && c.HasVertexAttribute(VertexAttribute.Normal) && c.HasVertexAttribute(VertexAttribute.TexCoord0) && c.vertexCount == 3 && c.GetIndexCount(0) == 3 && m.HasVertexAttribute(VertexAttribute.Tangent), string.Join(", ", c.GetVertexAttributes().Select(x => x.attribute.ToString())));
             }
             finally { foreach (var x in new UnityEngine.Object[] { go, plain, bumpy, other, m, c }) if (x != null) UnityEngine.Object.DestroyImmediate(x); }
+            CheckCoordinates();
+        }
+
+        /// <summary>R4B-2, FR-502: the texture coordinates of a player lie near 0, moved by whole repeats of every texture on the piece, and only where the shader repeats.</summary>
+        static void CheckCoordinates()
+        {
+            string wrong = "";
+            foreach (var n in IwMeshTrim.Repeating)
+            {
+                string path = AssetDatabase.GetAssetPath(Shader.Find(n)); if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;
+                string code = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "//[^\n]*", ""); code = System.Text.RegularExpressions.Regex.Replace(code, @"float2 uv_MainTex;|tex2D\(_\w+, IN\.uv_MainTex\)", "");
+                if (code.Contains("uv_MainTex") || code.IndexOf("texcoord", StringComparison.OrdinalIgnoreCase) >= 0) wrong += n + " uses the coordinates for more than reading a texture; ";
+            }
+            var all = AssetDatabase.FindAssets("t:Material", new[] { IwWorldConfig.Root + "/Materials" }).Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<Material>).Where(x => x != null).GroupBy(x => x.name).ToDictionary(x => x.Key, x => x.First()); int twins = 0;
+            foreach (var x in all.Values) foreach (var end in new[] { "_Night", "_Late", "_Day" })
+            {
+                Material own; if (!x.name.EndsWith(end, StringComparison.Ordinal) || !all.TryGetValue(x.name.Substring(0, x.name.Length - end.Length), out own)) continue;
+                twins++; if (own.HasProperty("_MainTex") && x.HasProperty("_MainTex") && own.mainTextureScale != x.mainTextureScale) wrong += x.name + " has another scale than " + own.name + "; ";      // swapped at run time
+            }
+            Check("shaders and materials whose texture coordinates are moved in a player only repeat", wrong == "" && twins > 0, wrong == "" ? IwMeshTrim.Repeating.Length + " shaders, " + twins + " twins" : wrong);
+
+            var tex = new Texture2D(2, 2) { wrapMode = TextureWrapMode.Repeat }; var edge = new Texture2D(2, 2) { wrapMode = TextureWrapMode.Clamp }; var go = new GameObject("uv_test") { hideFlags = HideFlags.HideAndDontSave };
+            Func<string, Texture, float, Material> mat = (sh, t, scale) => new Material(Shader.Find(sh)) { mainTexture = t, mainTextureScale = new Vector2(scale, scale) };
+            var a = mat("Standard", tex, 0.4f); var b = mat("Standard", tex, 0.25f); var clamp = mat("Standard", edge, 1f); var pane = mat("Iwatsuki/Window", tex, 1f);
+            // four pieces: 0 with a, 1 with a and b (they share a corner), 2 with the clamped texture, 3 with the window; and 4 near 0
+            var uv = new List<Vector2>(); foreach (float u in new[] { 361.239f, 361.239f, 300f, 300f, 0.3f }) { uv.Add(new Vector2(u, -170.02f)); uv.Add(new Vector2(u + 0.106f, -170.02f)); uv.Add(new Vector2(u, -169.9f)); uv.Add(new Vector2(u + 0.106f, -169.9f)); }
+            for (int i = 16; i < 20; i++) uv[i] = new Vector2(uv[i].x, 0.5f);
+            var m = new Mesh { vertices = uv.Select(x => new Vector3(x.x, x.y, 0f)).ToArray(), uv = uv.ToArray(), subMeshCount = 4 }; Func<int, int[]> quad = k => new[] { 4 * k, 4 * k + 2, 4 * k + 1, 4 * k + 1, 4 * k + 2, 4 * k + 3 };
+            m.SetTriangles(quad(0).Concat(quad(1).Take(3)).Concat(quad(4)).ToArray(), 0); m.SetTriangles(quad(1).Skip(3).ToArray(), 1); m.SetTriangles(quad(2), 2); m.SetTriangles(quad(3), 3);
+            try
+            {
+                var mats = new[] { a, b, clamp, pane }; var at = IwMeshTrim.Rebased(m, mats); string said = ""; var off = new Vector2[5]; bool together = true;
+                for (int k = 0; k < 5; k++) { off[k] = uv[4 * k] - at[4 * k]; for (int i = 1; i < 4; i++) together &= (uv[4 * k + i] - at[4 * k + i] - off[k]).magnitude < 1e-3f; said += off[k].x + "," + off[k].y + "  "; }
+                Func<float, float, bool> whole = (x, step) => Mathf.Abs(x / step - Mathf.Round(x / step)) < 1e-4f;
+                bool repeats = whole(off[0].x, 5f) && whole(off[0].y, 5f) && whole(off[1].x, 20f) && whole(off[1].y, 20f), stay = off[2] == Vector2.zero && off[3] == Vector2.zero && off[4] == Vector2.zero;
+                float before = IwMeshTrim.Error(uv.Take(8).ToArray()), after = IwMeshTrim.Error(at.Take(8).ToArray());
+                Check("a piece of a street far from the origin is moved by whole repeats, all its corners together, its 16-bit error is gone", together && repeats && stay && before > 0.05f && after < 0.006f, said + "error " + before.ToString("0.000") + " -> " + after.ToString("0.000"));
+                go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = mats; string loose = IwMeshTrim.Steps(r); GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic); string word = IwMeshTrim.Steps(r); r.sharedMaterials = new[] { pane }; string none = IwMeshTrim.Steps(r);
+                Check("only a mesh of a static batch with a texture that repeats gets other coordinates", loose == "" && word == "5,5 4,4 0,0 0,0" && none == "", "'" + loose + "' / '" + word + "' / '" + none + "'");
+            }
+            finally { foreach (var x in new UnityEngine.Object[] { go, m, a, b, clamp, pane, tex, edge }) if (x != null) UnityEngine.Object.DestroyImmediate(x); }
         }
     }
 }

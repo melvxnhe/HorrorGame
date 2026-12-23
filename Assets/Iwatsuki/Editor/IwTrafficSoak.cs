@@ -298,6 +298,7 @@ namespace Iwatsuki.EditorTools
                 Corner(town);
                 OutOfSight(town);
                 StandingBus(town);
+                PasserAndSwing(town);
                 TimetableBus(town);
                 Queues(g);
                 ParkedCar(g);
@@ -501,6 +502,7 @@ namespace Iwatsuki.EditorTools
                     {
                         t.Step(s); bus = sim.Spawn(IwTrafficSim.VType.Bus, seg, Mathf.Max(4f, at - 30f), 3f, 12f);
                         if (bus == null) continue;
+                        if (sim.V.Any(o => o != bus && o.active && Touch(bus, o))) { sim.Despawn(bus); continue; }      // its rear reaches into the turn, where a car may still stand
                         t.sys.Bind(bus); ride = t.sys.PinVehicle(bus, req);
                     }
                     if (ride == null) continue;
@@ -532,12 +534,48 @@ namespace Iwatsuki.EditorTools
                     ride.End(); t.sys.Release(bus);
                 }
                 string where = "soak standing bus at " + way[0].Substring(8);
-                check(where + ": at most 3 vehicles behind it on average, 6 at any time, nobody for longer than 45 s", stands == 5 && sumQueue <= 3 * stands && maxQueue <= 6 && longest <= 45f,
+                // 240 such rows with other seeds: 3.4 on average, 6 and 30 s at most; when nobody drives round it 4.4 to 10.8 and 116 s and more
+                check(where + ": at most 4 vehicles behind it on average, 8 at any time, nobody for longer than 45 s", stands == 5 && sumQueue <= 4 * stands && maxQueue <= 8 && longest <= 45f,
                       stands + " stands of " + hold + " s, longest queues " + (sumQueue / Mathf.Max(1f, stands)).ToString("0.0") + " on average, " + maxQueue + " at most, longest wait " + longest.ToString("0") + " s");
                 check(where + ": the others drive round it and touch nobody", passed >= 5 * stands && touch == 0, passed + " passed, " + touch + " steps touching" + who);
                 check(where + ": let go, it pulls away within 15 s", slowest < 15f, slowest.ToString("0.0") + " s at most");
             }
             t.Clear();
+        }
+
+        /// <summary>R4T-1: a taxi is on its way round the standing bus when a minivan comes round the corner towards it, behind a bicycle. The old code let the minivan swing
+        /// out for the bicycle, and the two drove through each other beside the bus. 40 starts: how far away it comes, how far the bicycle is ahead of it.</summary>
+        static void PasserAndSwing(Town t)
+        {
+            var pole = J.A(J.O(J.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles").Select(J.O).First(p => J.S(p, "id") == "busstop_museum_0"); var g = t.sys.graph; var sim = t.sys.Sim;
+            var point = J.V3(J.Get(pole, "stopPoint")).Value; int seg; float at; new IwRoutePlanner(g).NearestLanePoint(point, IwTrafficSim.VType.Bus, true, out seg, out at);
+            string id = g.segs[seg].id; int other = g.IndexOf(id.EndsWith("_fc", StringComparison.Ordinal) ? id.Replace("_fc", "_bc") : id.Replace("_bc", "_fc")); float there = g.segs[other].length - at;
+            int met = 0, touch = 0, starts = 0, through = 0; string who = ""; bool hadPlayer = sim.hasPlayer;
+            foreach (float away in new[] { 20f, 25f, 30f, 35f, 40f, 45f, 50f, 55f })
+                foreach (float ahead in new[] { 5f, 8f, 11f, 14f, 17f })
+                {
+                    t.Clear(); sim.hasPlayer = false;
+                    var bus = sim.Spawn(IwTrafficSim.VType.Bus, seg, at - 12f, 3f, 2f); if (bus == null) continue;
+                    t.sys.Bind(bus); var ride = t.sys.PinVehicle(bus, new IwRideRequest { type = IwTrafficSim.VType.Bus, ownerRemoves = true, id = "soak_bus", stops = new[] { new IwRideStopDef { point = point, kerb = true, dwell = 5f, hold = true } } });
+                    for (float x = 0f; x < 30f && !bus.atStop; x += Dt) sim.Step(Dt);
+                    var taxi = sim.Spawn(IwTrafficSim.VType.Taxi, seg, at - bus.Half - 16f, 5f, 2f);
+                    for (float x = 0f; x < 20f && taxi != null && taxi.passLane < 0; x += Dt) sim.Step(Dt);
+                    var bike = sim.Spawn(IwTrafficSim.VType.Bicycle, other, there - away + ahead, 4f, 1f); var van = sim.Spawn(IwTrafficSim.VType.Minivan, other, there - away, 8f, 1f);
+                    if (taxi != null && taxi.passLane >= 0 && bike != null && van != null)
+                    {
+                        starts++; bool beside = false, hit = false;
+                        for (float x = 0f; x < 15f && van.active && van.seg == other; x += Dt)
+                        {
+                            sim.Step(Dt); if (Vector3.Distance(van.pos, taxi.pos) < 6f) beside = true;
+                            if (Touch(van, taxi)) { hit = true; if (who.Length == 0) who = ", first: minivan from " + away + " m, bicycle " + ahead + " m ahead, lateral " + van.lateral.ToString("0.00") + " and " + taxi.lateral.ToString("0.00"); }
+                            if (van.s > there + 25f) { through++; break; }
+                        }
+                        if (beside) met++; if (hit) touch++;
+                    }
+                    ride.End(); t.sys.Release(bus);
+                }
+            t.Clear(); sim.hasPlayer = hadPlayer;
+            check("soak standing bus: a minivan behind a bicycle does not swing out into the taxi that comes round the bus", starts >= 30 && met >= 15 && through >= starts * 3 / 4 && touch == 0, starts + " starts, " + met + " met beside each other, " + through + " vans past the bus within 15 s, " + touch + " touched" + who);
         }
 
         /// <summary>The timetable bus itself on an empty road: its idling engine and its doors follow the level of the street while the listener is in a building
@@ -576,6 +614,7 @@ namespace Iwatsuki.EditorTools
                     {
                         Vector3 p = bus.Ride.Veh.pos, eye = p + new Vector3(0f, 60f, -80f);
                         t.cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(p - eye) * Quaternion.Euler(0f, away, 0f));
+                        t.sig.clockOffset += Dt;                                                         // the lights go on as in the game: which colour stood there by chance decided about the rows below (R4T-2)
                         s.StepForTests(Dt);
                     }
                 };

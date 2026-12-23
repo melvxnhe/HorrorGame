@@ -783,7 +783,7 @@ namespace Iwatsuki
                 for (int i = 0; i < c0; i++)
                 {
                     var w = V[segList[f.seg * MaxPerSeg + i]];
-                    if (w.active && w.spec.twoWheeler && Mathf.Abs(w.s - f.s) < f.Half + w.Half + 5f) { f.swingTarget = -0.5f; break; }
+                    if (w.active && w.spec.twoWheeler && Mathf.Abs(w.s - f.s) < f.Half + w.Half + 5f && !WaitsBehind(f, w)) { f.swingTarget = -0.5f; break; }
                 }
             }
             // 0b. round a car parked at the kerb where the road ends for it (FR-52), slowly
@@ -1006,6 +1006,7 @@ namespace Iwatsuki
         /// how far ahead it looks, how fast it passes, how slowly it swings out right behind, and how far over the lane centre its right side may
         /// come: the lanes of a road lie 3.5 m apart or more, so even then it misses what comes the other way.</summary>
         public const float StandRoom = 4.5f, StandLook = 25f, StandSpeed = 5.5f, StandSwingSpeed = 2.3f, StandReach = 2.55f;
+        const float PasserLook = 60f;          // how far ahead of an oncoming car somebody who passes a standing ride counts
         const float StandNear = 4.5f;          // closer than this it only goes on once it has swung clear
 
         /// <summary>Lanes where one can be passed: the other direction has a lane of its own.</summary>
@@ -1154,6 +1155,22 @@ namespace Iwatsuki
             return false;
         }
 
+        /// <summary>f does not swing out for the two-wheeler w now: somebody who drives round a ride at the kerb comes towards it over the middle of the road (FR-501).
+        /// He looked before he went, but f can have come round a corner since. Too late when f is beside w already or cannot slow down behind it any more.</summary>
+        bool WaitsBehind(Veh f, Veh w)
+        {
+            float closing = w.s > f.s ? Mathf.Max(0f, f.v - w.v) : 0f;
+            if (Mathf.Abs(w.s - f.s) < f.Half + w.Half + 0.2f + closing * closing / 8f) return false;                  // 4 m/s2; 0.2: nearer than one that waits ever comes (0.3)
+            for (int i = 0; i < MaxVehicles; i++)
+            {
+                var o = V[i];
+                if (o == f || !o.active || o.passLane < 0 || o.fwd.x * f.fwd.x + o.fwd.z * f.fwd.z > -0.5f) continue;
+                float dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, along = dx * f.fwd.x + dz * f.fwd.z;
+                if (along > -f.Half - o.Half && along < PasserLook && Mathf.Abs(-dx * f.fwd.z + dz * f.fwd.x) < 8f) return true;
+            }
+            return false;
+        }
+
         /// <summary>A car is beside this two-wheeler or closing up on it.</summary>
         bool Follows(Veh f)
         {
@@ -1215,6 +1232,7 @@ namespace Iwatsuki
             // pass it: swing out while close
             float d = w.s - f.s;
             if (w.seg == f.seg && f.stopDist < 2f * KerbApproach && d > f.Half + w.Half + 0.5f) return false;      // its own stop is near: not into the kerb in front of it
+            if (WaitsBehind(f, w)) return false;                                                                   // until the other one is past (FR-501)
             if (w.seg == f.seg && d < f.spec.length + 6f) f.swingTarget = Mathf.Min(f.swingTarget, -0.5f);
             return true;
         }

@@ -6,7 +6,7 @@
 //   Game.EditorTools.GameBuild.BuildLinux     -> Builds/Linux-Game/Iwatsuki.x86_64
 //   Game.EditorTools.GameBuild.SetBuildSettingsBatch   (puts the nine game scenes first in EditorBuildSettings, keeps the others)
 // -ftfDev: development build with the scripting define GAME_DEV (the world's dev console exists only then; a release build has none).
-// Before the build: FtfProjectSetup.Validate, GameSceneChecks (all nine scenes assembled by the current code, baked, with occlusion data) and
+// Before the build: FtfProjectSetup.Validate, GameSceneChecks (all nine scenes assembled by the current code, fully baked, with occlusion data) and
 // the licence files. Any FAIL = no player and exit code 1; -allowIncomplete turns the scene FAILs into warnings (development only).
 // After it: <player folder>/Licences/ (CREDITS.md and every font licence) and StreamingAssets/build.json (BuildInfo).
 using System;

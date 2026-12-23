@@ -98,8 +98,29 @@ namespace Iwatsuki.EditorTools
             return ok;
         }
 
-        /// <summary>Lightmapping.Bake for a scene; with a second state both, the scene's own one last.</summary>
+        // ------------------------------------------------------------------ what kind of bake (FR-500, R4L-3)
+
+        /// <summary>Every bake of a town scene. The scene is saved after it, so its world stamp says what light it has.</summary>
         static bool BakeStates(IwTimeSet ts, Scene scene, Result res)
+        {
+            if (!BakeBoth(ts, scene, res)) return false;
+            StampBake(scene, CmdFlag("-iwBakeQuick"), CmdFlag("-iwOneState")); return true;
+        }
+
+        static Iwatsuki.IwWorldStamp StampOf(Scene scene) { return scene.GetRootGameObjects().Where(g => g.name == RuntimeRootName).Select(g => g.GetComponent<Iwatsuki.IwWorldStamp>()).FirstOrDefault(s => s != null); }
+
+        /// <summary>Lamps with tried values stay in a saved scene: a full bake of it later is still a trial. Placed again with the values of IwWorldConfig they are not.</summary>
+        public static void StampTried(Scene scene, bool tried) { var s = StampOf(scene); if (s != null) { s.triedValues = tried; EditorUtility.SetDirty(s); } }
+
+        /// <summary>GameSceneChecks builds no player with anything but "full".</summary>
+        public static void StampBake(Scene scene, bool quick, bool oneState)
+        {
+            var s = StampOf(scene); if (s == null) return;
+            s.bake = quick ? "quick" : s.triedValues || oneState ? "trial" : "full"; EditorUtility.SetDirty(s); Debug.Log("FTF-BAKE " + scene.name + " says: " + s.bake + " bake");
+        }
+
+        /// <summary>Lightmapping.Bake for a scene; with a second state both, the scene's own one last.</summary>
+        static bool BakeBoth(IwTimeSet ts, Scene scene, Result res)
         {
             var second = SecondLight != null && labAreas == null && !CmdFlag("-iwOneState") ? SecondLight(ts, scene) : null;      // -iwOneState: for judging the town's light, never a final bake
             if (second == null) return BakeLights("");

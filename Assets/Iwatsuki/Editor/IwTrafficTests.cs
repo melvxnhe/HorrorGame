@@ -100,6 +100,9 @@ namespace Iwatsuki.EditorTools
                 PinnedRide(g, sc, true);
                 SystemRides(g);
                 NoAllocRide(g, sc);
+                Func<Type, int> order = t => { var o = (DefaultExecutionOrder)Attribute.GetCustomAttribute(t, typeof(DefaultExecutionOrder)); return o != null ? o.order : 0; };
+                Check("sound: the ear is compared with the cabin's zone before the vehicles move (both from the last frame)", order(typeof(IwTownSoundscape)) < Math.Min(order(typeof(IwTrafficSystem)), order(typeof(IwBusSystem))) && order(typeof(IwTimeOfDay)) < order(typeof(IwTownSoundscape)),
+                      "time of day " + order(typeof(IwTimeOfDay)) + ", street sound " + order(typeof(IwTownSoundscape)) + ", traffic " + order(typeof(IwTrafficSystem)) + ", bus " + order(typeof(IwBusSystem)));
                 IwTrafficSoak.Run(g, Check);                       // what the player sees (07-13)
             }
             finally { UnityEngine.Object.DestroyImmediate(sgo); }

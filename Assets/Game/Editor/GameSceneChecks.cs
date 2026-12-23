@@ -2,10 +2,11 @@
 // build and writes no player when something is wrong; the scenes are generated, so a stale one looks fine in the Editor and is wrong in the
 // game (keys without a menu row, a dead phone app, lamps without their bake). Per scene, read only:
 //   file there and no Git LFS pointer; GameRuntime in it, assembled by the current generator code (AssemblyStamp = GameAssembler.SourceHash);
-//   the world under it built by the current world generator (IwWorldStamp, FR-134);
+//   the world under it built by the current world generator (IwWorldStamp, FR-134), its light no quick bake and no trial (FR-500);
 //   every menu option and key row; the four phone apps in key order; LightingData there, every baked light and probe with bake output;
 //   town scenes: occlusion data; no café object shares its lightmap texels with another object (IN-4).
 // Batch: Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch   Lines: FTF-CHECK build scene <name>: PASS|FAIL. Exit 0 = no FAIL.
+//        With -iwBakeQuick (rebuild_all.sh --quick) a quick bake is a WARN there; GameBuild always refuses it.
 //        Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.ConfirmWorldBatch   writes the current world hash into the scenes without
 //        building anything: only for scenes that ARE up to date (built before the stamp existed, a comment-only edit, or the patch batch of the
 //        changed part has run). Keeps the bakes.
@@ -29,7 +30,7 @@ namespace Game.EditorTools
         public static void RunBatch()
         {
             int code = 1;
-            try { code = Run(GameBuild.Scenes).Count == 0 ? 0 : 1; }
+            try { code = Run(GameBuild.Scenes, Array.IndexOf(Environment.GetCommandLineArgs(), "-iwBakeQuick") >= 0).Count == 0 ? 0 : 1; }
             catch (Exception e) { Debug.LogError("FTF-CHECK build scenes exception: " + e); }
             EditorApplication.Exit(code);
         }
@@ -82,15 +83,27 @@ namespace Game.EditorTools
                    (GameAssembler.ScenePaths.Contains(path) ? "IwWorldBuilder.BuildAllBatch" : "RailScenes.BuildAllBatch") + "), or GameSceneChecks.ConfirmWorldBatch when nothing in the scene changed";
         }
 
+        /// <summary>What is wrong with the kind of bake a scene has; null = a full one, or a town scene from before FR-500 that says nothing (unknown).
+        /// A town scene says it itself, a rail scene keeps the settings of its last bake.</summary>
+        public static string BakeProblem(IwWorldStamp s, bool town, LightingSettings ls, out bool unknown)
+        {
+            string bake = s != null ? s.bake : null; unknown = town && string.IsNullOrEmpty(bake);
+            if (ls != null && ls.indirectSampleCount < IwWorldConfig.IndirectSamples) bake = "quick";
+            if (s != null && s.triedValues) bake = "trial";
+            if (string.IsNullOrEmpty(bake) || bake == "full") return null;
+            unknown = false;
+            return bake + " bake, only for judging light: " + (!town ? "build and bake it again without -railQuick" : s.triedValues ? "place the lamps with the values of IwWorldConfig (RelightBatch without -iwBalance)" : "bake it again without -iwBakeQuick / -iwOneState");
+        }
+
         /// <summary>One line per problem over all scenes; empty = ready to build. Leaves the last scene open.</summary>
-        public static List<string> Run(IEnumerable<string> scenes)
+        public static List<string> Run(IEnumerable<string> scenes, bool quickBakes = false)
         {
             var all = new List<string>();
             string source = GameAssembler.SourceHash();
             foreach (var path in scenes)
             {
                 List<string> bad;
-                try { bad = Check(path, source); }
+                try { bad = Check(path, source, quickBakes); }
                 catch (Exception e) { bad = new List<string> { "check stopped: " + e.Message }; }
                 string line = "FTF-CHECK build scene " + Path.GetFileNameWithoutExtension(path) + ": " + (bad.Count == 0 ? "PASS" : "FAIL " + string.Join("; ", bad.ToArray()));
                 if (bad.Count == 0) Debug.Log(line); else Debug.LogError(line);
@@ -100,7 +113,7 @@ namespace Game.EditorTools
             return all;
         }
 
-        static List<string> Check(string path, string source)
+        static List<string> Check(string path, string source, bool quickBakes)
         {
             var bad = new List<string>();
             if (!File.Exists(path)) { bad.Add("scene file missing"); return bad; }
@@ -117,6 +130,10 @@ namespace Game.EditorTools
             var world = Object.FindFirstObjectByType<IwWorldStamp>(FindObjectsInactive.Include);
             string stale = WorldProblem(path, world != null ? world.source : null);
             if (stale != null) bad.Add(stale);
+            LightingSettings ls; bool unknown; if (!Lightmapping.TryGetLightingSettings(out ls)) ls = null;
+            string light = BakeProblem(world, GameAssembler.ScenePaths.Contains(path), ls, out unknown);
+            if (light != null && !(quickBakes && light.StartsWith("quick", StringComparison.Ordinal))) bad.Add(light);
+            else if (light != null || unknown) Debug.LogWarning("FTF-CHECK WARN build scene " + Path.GetFileNameWithoutExtension(path) + ": " + (light ?? "does not say whether its bake is a full one (baked before FR-500)"));
 
             var rows = new HashSet<string>(Object.FindObjectsByType<MenuRow>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(r => r.id), StringComparer.Ordinal);
             var missing = MenuSettingsTable.All.Select(d => d.id).Concat(MenuSettingsTable.Rebinds.Select(d => d.id)).Where(id => !rows.Contains(id)).ToArray();
