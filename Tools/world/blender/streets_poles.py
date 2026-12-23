@@ -19,6 +19,10 @@ THINGS, STEEL, GALV, WIRE, TEL, PORC, TANK, GREY = ("IW_Pole_Things", "IW_Pole_S
                                                    "IW_Pole_Transformer", "IW_Pole_Steel")      # few materials: every one more is a draw in each of 18 cells
 
 
+# wrap adverts with a ground darker than the concrete: they cut the pole in two at dusk (FR-565); on sleeve signs, which hang free, they stay
+DARK_ADS = {i for i, a in enumerate(TT.ADS) if 0.3 * a[3][0] + 0.55 * a[3][1] + 0.15 * a[3][2] < 80}
+
+
 def uvc(cell, inset=1.5):
     x0, y0, x1, y1 = TT.PCELLS[cell]
     return ((x0 + inset) / 1024.0, 1 - (y1 - inset) / 1024.0, (x1 - inset) / 1024.0, 1 - (y0 + inset) / 1024.0)
@@ -253,8 +257,11 @@ def dress(SW, p, m, near, guest=None):
     ad = P.pick("ad", 16)
     wrap = P.pick("wrap", 5) < (3 if main else 2) and near < 40
     if wrap:
+        k = (ad + 5) % 16
+        while k in DARK_ADS:
+            k = (k + 1) % 16
         for t in (math.pi / 2, -math.pi / 2):                               # the names look along the road
-            arc(m, P, t, math.pi / 2 * 0.985, 2.8, 4.15, "ad%d" % ((ad + 5) % 16), 0.007, 6)
+            arc(m, P, t, math.pi / 2 * 0.985, 2.8, 4.15, "ad%d" % k, 0.007, 6)
     # ---- sleeve sign over the edge of the road
     if has_sign(P, p):
         z0 = 4.62

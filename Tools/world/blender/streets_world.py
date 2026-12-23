@@ -2401,6 +2401,9 @@ def catenary(p0, p1, sag, segs):
 
 
 # ---------------------------------------------------------------- U1 round 2: wire routing against the building meshes (review Streets 1)
+SOFT = ("Window", "Glass", "Sign", "Door", "Amado", "Shutter", "StoreGoods")
+
+
 class Obstacles:
     """Building volumes the cables must clear. Read-only import of the buildings owner's Assets/Iwatsuki/Art/World/Bldg_*.fbx (b_<id> and
     b_<id>_detail merged per building, backdrop merged chunks as one each); the imported data is removed again at once. Without those
@@ -2411,9 +2414,9 @@ class Obstacles:
         from mathutils.bvhtree import BVHTree
         import bpy
         import glob
-        self.full, self.main, self.box = {}, {}, {}
+        self.full, self.main, self.box, self.soft = {}, {}, {}, {}        # soft: windows, doors, shutters and signs of a building, nothing is screwed to them (FR-564)
         files = sorted(glob.glob(os.path.join(wlib.WORLD_DIR, "Bldg_*.fbx"))) if use_fbx else []
-        geo = {}
+        geo, softs = {}, {}
         if files:
             before = {k: set(getattr(bpy.data, k)) for k in ("objects", "meshes", "materials", "images", "collections")}
             for fn in files:
@@ -2433,6 +2436,12 @@ class Obstacles:
                     g["ps"] += [tuple(i + off for i in q) for q in ps]
                     if not name.endswith("_detail"):
                         g["mvs"], g["mps"] = vs, ps
+                    names = [m.name if m else "" for m in o.data.materials]
+                    soft = [q.vertices[:] for q in o.data.polygons if any(t in names[q.material_index] for t in SOFT)]
+                    if soft and not name.endswith("_decal"):
+                        home = bid[:-5] if bid.endswith(("_pane", "_shop")) else bid
+                        v0, p0 = softs.setdefault(home, ([], []))
+                        n0 = len(v0); v0 += vs; p0 += [tuple(i + n0 for i in q) for q in soft]
             for k in ("objects", "meshes", "materials", "images", "collections"):
                 coll = getattr(bpy.data, k)
                 for d in [d for d in coll if d not in before[k]]:
@@ -2449,6 +2458,7 @@ class Obstacles:
                 ps = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
                 geo[b["id"]] = {"vs": vs, "ps": ps, "mvs": vs, "mps": ps}
             self.source = "layout footprints"
+        self.soft = {k: BVHTree.FromPolygons(v, q) for k, (v, q) in softs.items()}
         for bid, g in geo.items():
             if not g["ps"]:
                 continue
@@ -2569,7 +2579,8 @@ def carriageway_low(W, pts, need=5.0):
 def drop_hooks(W, obst, pa, w):
     """Service-drop end on the building's near wall (U1 round 2): the layout end point is replaced by a hook 0.12 m off the wall facing
     the pole, at 3.0-5.0 m (preferred 4.5 m, RESEARCH 2.8 'service drops at 3.5-5 m'), and only where every cable of the drop clears
-    all buildings (its own included, except the last 0.45 m) and stays >= 5 m over carriageways. Returns (wall point, wall normal,
+    all buildings (its own included, except the last 0.45 m) and stays >= 5 m over carriageways, never on or within 0.2 m of a window, a
+    door, a shutter or a sign (FR-564: 33 of 156 were); a finer second round of places for the houses the first leaves without. Returns (wall point, wall normal,
     [cable ends]) or None (drop not built)."""
     bid = w.get("building")
     t = obst.main.get(bid) if bid else None
@@ -2588,9 +2599,10 @@ def drop_hooks(W, obst, pa, w):
         return None
     dirn = to_c.normalized()
     lat = Vector((-dirn.y, dirn.x))
-    best = None
-    for z in (4.5, 4.2, 4.8, 3.9, 5.0, 3.6, 3.3, 3.0):
-        for lo in (0.0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6):
+    best, soft = None, obst.soft.get(bid)
+    for z, los in [(z, (0.0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6)) for z in (4.5, 4.2, 4.8, 3.9, 5.0, 3.6, 3.3, 3.0)] + \
+            [(z, (0.6, -0.6, 1.8, -1.8, 3.0, -3.0, 4.2, -4.2, 4.8, -4.8)) for z in (4.5, 4.2, 4.8, 3.9, 5.2, 3.6, 5.5, 5.8)]:
+        for lo in los:
             tgt2 = c + lat * lo
             o = Vector((pos.x, pos.y, z))
             d = Vector((tgt2.x - pos.x, tgt2.y - pos.y, 0.0))
@@ -2603,6 +2615,8 @@ def drop_hooks(W, obst, pa, w):
             if abs(hn.z) > 0.3 or hn.dot(Vector((pos.x - hp.x, pos.y - hp.y, 0)).normalized()) < 0.35:
                 continue
             nh = Vector((hn.x, hn.y, 0)).normalized()
+            if soft and any(soft.find_nearest(hp - Vector((0, 0, 0.15 * i)), 0.2)[0] is not None for i in range(cnt)):
+                continue
             hook = hp + nh * 0.12
             ends, ok = [], True
             for i in range(cnt):

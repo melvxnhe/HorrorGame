@@ -2331,8 +2331,8 @@
    1
   ]
  },
- "IW_Window_LitRim": {
-  "albedo": null,
+ "IW_Window_LitRim_BrickTile": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Color.png",
   "color": [
    1,
    1,
@@ -2340,28 +2340,27 @@
   ],
   "cutout": false,
   "emission": [
-   0.75,
    1,
-   0.85
+   1,
+   1
   ],
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
   "props": {
    "_Night": 0.0,
-   "_Strength": 14.0
+   "_Strength": 0.55
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
   "tiling": [
-   1,
-   1
+   0.5,
+   0.5
   ]
  },
- "IW_Window_LitRim_Night": {
-  "albedo": null,
+ "IW_Window_LitRim_BrickTile_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_BrickTile/Bldg_BrickTile_Color.png",
   "color": [
    1,
    1,
@@ -2379,13 +2378,349 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 24.0
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Window_LitRim_Mortar": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Window_LitRim_Mortar_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Window_LitRim_Mosaic": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mosaic/Bldg_Mosaic_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
   "tiling": [
    1,
    1
+  ]
+ },
+ "IW_Window_LitRim_Mosaic_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mosaic/Bldg_Mosaic_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Window_LitRim_Panel": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Panel/Bldg_Panel_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Window_LitRim_Panel_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Panel/Bldg_Panel_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.25,
+   0.25
+  ]
+ },
+ "IW_Window_LitRim_Siding": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Window_LitRim_SidingBrick": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.549451,
+   0.549451
+  ]
+ },
+ "IW_Window_LitRim_SidingBrick_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.549451,
+   0.549451
+  ]
+ },
+ "IW_Window_LitRim_Siding_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Window_LitRim_Timber": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Timber/Bldg_Timber_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 0.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
+  ]
+ },
+ "IW_Window_LitRim_Timber_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Timber/Bldg_Timber_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1,
+   1,
+   1
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Night": 1.0,
+   "_Strength": 0.55
+  },
+  "shader": "Iwatsuki/Window Rim",
+  "smoothness": 0.1,
+  "tiling": [
+   0.5,
+   0.5
   ]
  },
  "IW_Window_LitWarm": {

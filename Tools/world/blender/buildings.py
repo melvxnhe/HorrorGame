@@ -200,9 +200,21 @@ M("IW_Window_LitWarmEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night
 M("IW_Window_LitCoolEve", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72, 0.80, 0.88), emissionTex=T("WinLit", "Emission"),
   note="fluorescent-lit window in the evening only (offices close)")
 M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitCoolEve: unlit")
-M("IW_Window_LitRim", (1, 1, 1), emission=(0.75, 1, 0.85), note="r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
-  extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 14.0, "_Night": 0.0}})
-M("IW_Window_LitRim_Night", (1, 1, 1), emission=(1, 1, 1), extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 24.0, "_Night": 1.0}})
+RIM = 0.55      # light of a full-size window on the wall at its frame, as a share of the window's own (window_rims.py, FR-562)
+
+
+def rim_look(wall):
+    """Wall material -> (name of its picture, colour) for the light of the windows on it; makes the rim's material. Walls with the same picture share one: the
+    wall's colour goes into the vertex colours. The name begins like the lit windows, so the day scene puts it out."""
+    m = MATERIALS[wall]; picture = os.path.basename(m["albedo"]).replace("Bldg_", "").replace("_Color.png", "") if m["albedo"] else "Plain"
+    for night in (0.0, 1.0):
+        n = window_rims.MATERIAL + picture + ("_Night" if night else "")
+        if n not in MATERIALS:
+            M(n, (1, 1, 1), m["albedo"], tiling=m["tiling"], emission=(1, 1, 1), extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": RIM, "_Night": night}})
+        assert MATERIALS[n]["tiling"] == m["tiling"], (wall, "one rim material per picture and tiling")
+    return picture, m["color"]
+
+
 M("IW_Bldg_ShopGlass", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85, note="closed shop, interior dim")
 M("IW_Bldg_ShopGlassLit", (1, 1, 1), T("ShopFront"), None, 0.8, emission=(0.85, 0.80, 0.68),
   emissionTex=T("ShopFront", "Emission"), note="open shop, lit interior")
@@ -725,7 +737,7 @@ def wallq(mb, a, b, z0, z1, mat):
 
 def flush_walls():
     if CTX.rims is not None:
-        CTX.rims.flush(CTX.walls or [])
+        CTX.rims.flush(CTX.walls or [], rim_look)
     if CTX.walls:
         for w in CTX.walls:
             w.emit()
@@ -856,9 +868,7 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             g, q = amado, (0, 0, 1, 1); STATS["amado_closed"] += 1
     else:
         g, q = glass
-    dm = dmb(mb)
-    if CTX.rims is not None and g in window_rims.WHEN:
-        CTX.rims.note(mb, F, (a0, a1, z0, z1), g, window_rims.cell_light(os.path.join(REPO, T("WinLit", "Emission")), q, MATERIALS[g]["emission"]))
+    dm = dmb(mb); zt = z1
     if cheap:
         frect(mb, F, a0, a1, z0, iz0, 0.02, frame); frect(mb, F, a0, a1, iz1, z1, 0.02, frame)
         frect(mb, F, a0, ia0, iz0, iz1, 0.02, frame); frect(mb, F, ia1, a1, iz0, iz1, 0.02, frame)
@@ -907,8 +917,15 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
         else:
             grille_bars(dm, F, a0 - 0.02, a1 + 0.02, z0 - 0.01, z1 + 0.02, 0.085)
     if fill_on() and not cheap and not small and not office and not g.startswith("IW_Bldg_Amado"):   # U2: summer sudare
-        window_sudare(dm, F, a0, a1, z0, z1, bool(amado), h)
+        zt = min(zt, window_sudare(dm, F, a0, a1, z0, z1, bool(amado), h) or zt)
+    rim(mb, F, (a0, a1, z0, zt), g, q)
     return g
+
+
+def rim(mb, F, rect, g, q, picture="WinLit"):
+    """Light of a lit opening on the wall round it (window_rims.py); rect = the part that is not behind a blind, q = its cell in the emission atlas."""
+    if CTX.rims is not None and g in window_rims.WHEN:
+        CTX.rims.note(mb, F, rect, g, window_rims.cell_light(os.path.join(REPO, T(picture, "Emission")), q, MATERIALS[g]["emission"]))
 
 
 def grille_bars(mb, F, a0, a1, z0, z1, d, mat="IW_Bldg_AluFrame"):
@@ -2385,17 +2402,20 @@ def sudare(dm, F, a0, a1, ztop, zbot, d):
 
 
 def window_sudare(dm, F, a0, a1, z0, z1, has_box, h):
-    """Maybe hang a sudare over a just-built window (frame a0..a1, z0..z1), per the builder's SUDARE_P (mid-August)."""
+    """Maybe hang a sudare over a just-built window (frame a0..a1, z0..z1), per the builder's SUDARE_P (mid-August). Returns the height of its lower
+    edge."""
     p = (CTX.fill or {}).get("sudare_p", 0.0)
     if p <= 0 or a1 - a0 < 0.8:
-        return
+        return None
     v = V()
     if v.random() >= p:
-        return
+        return None
     d = 0.27 if has_box else 0.13
     ztop = z1 + (0.30 if has_box else 0.10)
     drop = (z1 - z0) * (0.55 + 0.4 * v.random()) + (0.30 if has_box else 0.10)
-    sudare(dm, F, a0 - 0.06, a1 + 0.06, ztop, max(z0 + 0.15, ztop - drop), d)
+    zb = max(z0 + 0.15, ztop - drop)
+    sudare(dm, F, a0 - 0.06, a1 + 0.06, ztop, zb, d)
+    return zb
 
 
 def pot_plant(dm, F, a, z, d, v):
@@ -4413,7 +4433,6 @@ def main():
     CTX.lanes = [([tuple(p[:2]) for p in r["polyline"]], r["width"] / 2) for r in L["roads"] if r["kind"] == "lane" and r.get("zone") == "core"]
     load_props(L)
     window_rims.set_routes(L["walk_route"], L["walk_route_2"])
-    window_rims.LAMPS.extend((l["pos"][0], l["pos"][2], l["pos"][1], l["range"]) for l in L["lamps"])
     PLAN.update(backdrop_kit.plan(L))
     chunks = {}
     core_tris = 0
@@ -4523,7 +4542,7 @@ def main():
             objs.append(decals.to_object(ch + "_decal", collection=col))
         rims = [p for b, *_ in chunks[ch] for p in RIMS.get(b["id"], [])]
         if rims:       # r3: light of the lit windows on the wall round them ("_decal": no collider, no shadow; IwWorldBuilder.Fronts.cs: no lightmap)
-            objs.append(window_rims.to_object(bpy, ch + "_glow_decal", rims, get_bmat(window_rims.MATERIAL), col))
+            objs.append(window_rims.to_object(bpy, ch + "_glow_decal", rims, get_bmat, col))
             wlib.log(f"{ch}: window rims {2 * len(rims)} tris")
         tris = wlib.tri_count(objs)
         report[ch] = {"objects": len(objs), "buildings": len(chunks[ch]), "tris": tris}
