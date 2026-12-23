@@ -6,7 +6,9 @@ build_layout.py calls run() after v2_lamps(). The committed layout has entries t
     python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout, touches nothing else
 Kinds: votive (wooden lantern post, pos = middle of the light box; "bare" = the fitting is somebody else's), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
 canopy_eve (round lamp under the canopy; the second one is off at night), park_post (post with a flat round head), relay_mast (lamp on the mast beside a
-relay cabinet of the railway), wall_arm (enamel shade on a bent arm out of a wall) and wall_box (bulkhead lamp on a wall). All values are [I] (invented, plausible).
+relay cabinet of the railway), wall_arm (enamel shade on a bent arm out of a wall), wall_box (bulkhead lamp on a wall; `reach` = metres from the fitting to the light, only where a
+pale wall would burn), ground_spot (`aim` = degrees over the horizon), board_arm (enamel shade on an arm over a notice board) and soffit_row (flat panels under the canopy of a shop,
+one area light for the row: `size` = length and depth). All values are [I] (invented, plausible).
 """
 import json
 import math
@@ -32,9 +34,17 @@ WALLS = {                    # graphics round 3 (FR-438): house walls that were 
     "junipers": ((12.030, 2.02, 10.012), 191.2, "wall_box", 4.5, 1.6),        # beside the house door behind the junipers
     "home_side": ((34.850, 2.38, 86.247), 227.0, "wall_box", 4.5, 1.6),       # the side of the house with the blue roof, over the empty lot
     "flats_mlse": ((48.923, 2.25, 79.053), 317.0, "wall_box", 4.5, 1.6),      # flats on the mound lane, under the first corridor
-    "flats_gable": ((-27.600, 2.50, 34.600), 180.0, "wall_box", 5.0, 1.6),    # flats of the eighties: the end wall to the south
+    # flats of the eighties: the end wall to the south. Between two planks of the stair landing (seen whole from st_railroad and walk_004; at 2.5 the roof of the bicycle shelter hides it, at
+    # 3.05 to 3.25 a plank cuts it) and half a metre out of the pale wall, which burnt to white (FR-576)
+    "flats_gable": ((-27.300, 2.95, 34.600), 180.0, "wall_box", 5.0, 1.0, {"reach": 0.44}),
+    "mound_foot": ((-17.930, 3.05, 61.470), 47.0, "wall_box", 9.0, 1.4, {"reach": 0.44}),      # corner of b_rrd_01 at the car park: the bamboo and the trunks at the foot of the mound (FR-577)
 }
 ARM = 0.90                   # metres from the wall to the middle of the shade: far enough to shine past the shutter box (0.4 m deep) onto the shutter
+
+
+SPOT = (338.77, 9.45), 280.0, 2.20       # the willow's trunk, the way the lamp looks, metres between them
+BOARD = (359.910, 12.040), 325.0         # pr_infoboard_002, the town map on the plaza: middle of its face, where it looks
+STORE = "b_p3_store", 2.60, 6.53, 7.70   # the convenience store: underside of its canopy; glass and front edge of the canopy, metres before the middle of the house
 
 
 def bdir(b):
@@ -76,8 +86,19 @@ def make(layout_buildings, mound):
     out.append(lamp("park_bikes", [329.75, 3.45, 14.49], "park_post", 145.0, 9.0, 1.0, "cool"))
     out.append(lamp("park_benches", [350.95, 3.45, 18.35], "park_post", 145.0, 9.0, 0.9, "cool"))
     out.append(lamp("park_square", [351.76, 3.45, -5.87], "park_post", 325.0, 9.0, 1.0, "cool"))
-    # under the willow, from the bed up into its strands (FR-455, FR-509: a spot, not a point light, or the red flowers of the ring burn). Mixed: the tree is lit by probes, a baked lamp would not reach it; no other Mixed lamp on the plaza
-    out.append(lamp("plaza_willow", [339.962, 0.34, 8.816], "ground_spot", 298.0, 7.0, 3.0, aim=62.0, mixed=True))
+    # under the willow, from the bed up into its strands (FR-455, FR-509: a spot, not a point light, or the red flowers of the ring burn). Mixed: the tree is lit by probes, a baked lamp would not reach
+    # it; no other Mixed lamp within its box. 2.2 m from the trunk and half as strong on it (FR-578: at 1.35 m the bark was brighter than every window); no leaf within 0.8 m before the glass
+    (tx, tz), az, off = SPOT
+    d = bdir(az)
+    out.append(lamp("plaza_willow", [tx - d[0] * off, 0.34, tz - d[1] * off], "ground_spot", az, 7.0, 2.2, aim=55.0, mixed=True))
+    # over the town map between the museum and the canopy: the walk goes towards it (FR-579)
+    (bx, bz), look = BOARD
+    d = bdir(look)
+    out.append(lamp("plaza_map", [bx + d[0] * 0.52, 2.27, bz + d[1] * 0.52], "board_arm", look, 4.5, 1.4, arm=0.52, top=1.92))
+    # the convenience store: panels under its canopy, so that the shop stands on lit ground (FR-580)
+    b = next(q for q in layout_buildings if q["id"] == STORE[0])
+    d, m = bdir(b["facing"]), (STORE[2] + STORE[3]) * 0.5
+    out.append(lamp("store_canopy", [b["center"][0] + d[0] * m, STORE[1], b["center"][1] + d[1] * m], "soffit_row", b["facing"], 10.0, 1.0, "cool", size=[b["size"][0] - 1.6, 0.5], count=7))
     # the doll shops on the prefectural road: one bulb each under the pent roof
     for i, (bid, (al, dep, y, hang)) in enumerate(EAVE.items()):
         b = next(q for q in layout_buildings if q["id"] == bid)
@@ -89,9 +110,9 @@ def make(layout_buildings, mound):
     d = bdir(fx)
     foot = (-2.40 + d[0] * 0.75, 96.10 + d[1] * 0.75)
     out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.5, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
-    for name, ((x, y, z), look, kind, rng, strength) in WALLS.items():
+    for name, ((x, y, z), look, kind, rng, strength, *more) in WALLS.items():
         d, f = ARM if kind == "wall_arm" else 0.06, bdir(look)
-        out.append(lamp("wall_" + name, [x + f[0] * d, y, z + f[1] * d], kind, look, rng, strength, "cool" if name.startswith("flats") else "warm", **({"arm": ARM} if kind == "wall_arm" else {})))
+        out.append(lamp("wall_" + name, [x + f[0] * d, y, z + f[1] * d], kind, look, rng, strength, "cool" if name.startswith(("flats", "mound")) else "warm", **({"arm": ARM} if kind == "wall_arm" else more[0] if more else {})))
     return out
 
 
