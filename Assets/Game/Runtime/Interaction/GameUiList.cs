@@ -1,5 +1,5 @@
 // GameUiList.cs  -  keyboard + mouse selection for the small game lists (pockets, save-slot picker, confirm box) without an
-// EventSystem (Phase C, PLAN C2/C4): arrows / W S move, Enter / Space / E (keyboard) activate, mouse hover selects and a left click
+// EventSystem (Phase C, PLAN C2/C4): arrows / W S move, Enter / Space / E (Interact without the click) activate, mouse hover selects and a left click
 // activates. Reads GameInput actions only (UI map Navigate / Point / Submit, Player map Move / Drag / Interact). No allocation per frame.
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,10 +31,18 @@ namespace Game
             }
         }
 
-        /// <summary>Call when the list opens: keyboard focus on `index`, mouse must move before it hovers.</summary>
+        /// <summary>Call when the list opens: keyboard focus on `index`, mouse must move before it hovers, and a direction that is held already (the
+        /// player was walking) moves nothing until it has been let go (R3F-4).</summary>
         public void Reset(int index)
         {
-            selected = Mathf.Clamp(index, 0, Mathf.Max(0, count - 1)); lastAxis = 0f; havePoint = false; shown = -2; Refresh();
+            selected = Mathf.Clamp(index, 0, Mathf.Max(0, count - 1)); lastAxis = Axis(); havePoint = false; shown = -2; Refresh();
+        }
+
+        float Axis()
+        {
+            Vector2 nav = navigate != null ? navigate.ReadValue<Vector2>() : Vector2.zero;
+            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > nav.sqrMagnitude) nav = m; }
+            return horizontal ? nav.x : -nav.y;
         }
 
         /// <summary>Index activated this frame, or -1.</summary>
@@ -42,9 +50,7 @@ namespace Game
         {
             if (count <= 0) return -1;
             // keyboard navigation (edge-triggered)
-            Vector2 nav = navigate != null ? navigate.ReadValue<Vector2>() : Vector2.zero;
-            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > nav.sqrMagnitude) nav = m; }
-            float axis = horizontal ? nav.x : -nav.y;
+            float axis = Axis();
             if (Mathf.Abs(axis) > 0.5f && Mathf.Abs(lastAxis) <= 0.5f) selected = (selected + (axis > 0f ? 1 : -1) + count) % count;
             lastAxis = axis;
             // mouse hover / click
@@ -59,8 +65,8 @@ namespace Game
             }
             Refresh();
             if (GameInput.Drag != null && GameInput.Drag.WasPressedThisFrame() && under >= 0) { selected = under; Refresh(); return under; }
-            if (submit != null && submit.WasPressedThisFrame()) return selected;
-            if (GameInput.Interact != null && GameInput.Interact.WasPressedThisFrame() && !(GameInput.Interact.activeControl != null && GameInput.Interact.activeControl.device is Mouse)) return selected;
+            if (submit != null && submit.WasPressedThisFrame() && !GameInput.WindowsKey) return selected;
+            if (GameInput.PressedBeside(GameInput.Interact, GameInput.Drag)) return selected;      // a click is the line above (R3F-1)
             return -1;
         }
 

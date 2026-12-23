@@ -93,6 +93,22 @@ namespace Game
             return string.IsNullOrEmpty(s) ? a.name : s;
         }
 
+        // ---- one key of an action, while another action holds one of its other keys
+        /// <summary>`a` was pressed this frame with a key that `other` does not use: E or a side button of the mouse for Interact, not the left button that
+        /// turns the item (`other` = Drag). It asks the keys, not the action: an action whose one key is held down does not report a second one (R3F-1).
+        /// No allocation.</summary>
+        public static bool PressedBeside(InputAction a, InputAction other)
+        {
+            if (a == null || !a.enabled) return false;
+            var cs = a.controls;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var b = cs[i] as UnityEngine.InputSystem.Controls.ButtonControl;
+                if (b != null && b.wasPressedThisFrame && !Uses(other, b)) return true;
+            }
+            return false;
+        }
+
         // ---- the phone in the hand (FR-240): its own keys keep their meaning, every other key of an action still works
         /// <summary>`a` was pressed this frame with a key the phone in the hand does not use (E, not the left mouse or the pad's A: those
         /// select on the phone). No allocation.</summary>
@@ -110,14 +126,29 @@ namespace Game
 
         static bool PhoneUses(InputControl c)
         {
-            for (int i = 0; i < phoneActions.Length; i++)
-            {
-                if (phoneActions[i] == null) continue;
-                var cs = phoneActions[i].controls;
-                for (int k = 0; k < cs.Count; k++)
-                    if (cs[k] == c || cs[k].parent == c || cs[k] == c.parent || (cs[k].parent == c.parent && c.parent is UnityEngine.InputSystem.Controls.DpadControl)) return true;
-            }
+            for (int i = 0; i < phoneActions.Length; i++) if (Uses(phoneActions[i], c)) return true;
             return false;
+        }
+
+        static bool Uses(InputAction a, InputControl c)
+        {
+            if (a == null) return false;
+            var cs = a.controls;
+            for (int k = 0; k < cs.Count; k++)
+                if (cs[k] == c || cs[k].parent == c || cs[k] == c.parent || (cs[k].parent == c.parent && c.parent is UnityEngine.InputSystem.Controls.DpadControl)) return true;
+            return false;
+        }
+
+        /// <summary>Tab, Enter or Space went down with Alt held: the player switches windows, full screen or opens the window's menu, he does not raise the
+        /// phone or choose a row (R3F-8). Asked where Phone or Submit acts on a press.</summary>
+        public static bool WindowsKey
+        {
+            get
+            {
+                var k = Keyboard.current;
+                return k != null && (k.leftAltKey.isPressed || k.rightAltKey.isPressed)
+                    && (k.tabKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame);
+            }
         }
 
         /// <summary>The label of the first key of `a` that works beside the phone in the hand, for the device in use; null when the phone

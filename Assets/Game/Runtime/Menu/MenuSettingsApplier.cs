@@ -10,7 +10,8 @@
 //     let FtfUiAudio add a user offset itself). MusicVol also carries `musicOffsetDb`, which MenuController ramps for the menu drone
 //     (-40 dB -> 0 over 3 s at boot, to silence over 1 s when the game starts, RM C.1 / C.3).
 //     T1 / T2 toggles go to FtfUiAudio.Current (incomingMessageSound, titleCardBedFade, rigSwitchDuckDb -12 / 0, A106). Mono = a
-//     MenuMonoDownmix on the AudioListener. Mute when unfocused = AudioListener.volume 0 while the window has no focus.
+//     MenuMonoDownmix on the AudioListener. Mute when unfocused = AudioListener.volume 0 while the window has no focus, also in a scene that
+//     loads without it.
 //   * Subtitles: size / font / colour / box on every FtfSubtitle of the scene (FtfLook untouched: the text component is restyled, a
 //     MenuSubtitleBox sibling is added); title-card typing speed on every FtfTitleCard.
 //   * Microphone: the game's FtfMicInput opens / closes with "Use microphone", device and threshold (sensitivityDb = -10 - threshold,
@@ -67,6 +68,7 @@ namespace Game
         void OnEnable()
         {
             Current = this;
+            focused = MenuController.WindowFocused();                 // a scene that loads behind another window: OnApplicationFocus comes on a change only (R3F-3)
             GameSettings.Changed += OnChanged;
             FillResolutions();
             FillMicDevices();

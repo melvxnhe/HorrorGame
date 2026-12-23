@@ -2,7 +2,7 @@
 // (its meshes and materials only, no scripts or colliders; baked lightmap index kept so it keeps its own light) moves from where the
 // object is to 0.35 m in front of the camera in 0.25 s (ease-out). Behind it a flat black quad at 60 % dims the world (Game/InspectDim,
 // ZTest Always / ZWrite On, the copy draws after it). Hold the left mouse button and move to rotate (pitch clamped to 80 degrees),
-// wheel zooms 0.22-0.5 m, R shows the English transcript crisp on the overlay canvas, E (keyboard) keeps the item when allowed,
+// wheel zooms 0.22-0.5 m, R shows the English transcript crisp on the overlay canvas, E (any key of Interact but that button) keeps the item when allowed,
 // RMB / Q / Esc put it back (the copy returns in 0.25 s and the original shows again). Time keeps running (RP R5.8, as the phone).
 // The original's renderers are hidden while the copy is out. Copies are scaled to a common size (bounding radius 9 cm) so a key and
 // a notice board both fill the view. The gate (GameRoot.SetInspecting(false)) is released in LateUpdate of the closing frame so the
@@ -265,7 +265,7 @@ namespace Game
         {
             if (a == null) return "?";
             for (int i = 0; i < a.bindings.Count; i++)
-                if (a.bindings[i].effectivePath != null && a.bindings[i].effectivePath.StartsWith("<Keyboard>"))
+                if (a.bindings[i].effectivePath != null && a.bindings[i].effectivePath.StartsWith("<Keyboard>", StringComparison.Ordinal))
                     return a.GetBindingDisplayString(i);
             return GameInput.KeyLabel(a);
         }
@@ -343,7 +343,7 @@ namespace Game
         void ReadInput(float dt)
         {
             if (GameInput.Back.WasPressedThisFrame() || GameInput.Pause.WasPressedThisFrame()) { PutBack(); return; }
-            if (canKeep && GameInput.Interact.WasPressedThisFrame() && !(GameInput.Interact.activeControl != null && GameInput.Interact.activeControl.device is Mouse)) { Keep(); return; }
+            if (canKeep && GameInput.PressedBeside(GameInput.Interact, GameInput.Drag)) { Keep(); return; }      // every key of Interact but the one that turns the item (R3F-1)
             if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) transcriptPanel.SetActive(!transcriptPanel.activeSelf);
             if (GameInput.Drag.IsPressed() || GameInput.FromPad(GameInput.Look))       // mouse: hold and drag; pad: the right stick alone
             {
