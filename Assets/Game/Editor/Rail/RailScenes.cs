@@ -52,7 +52,7 @@ namespace Game.EditorTools
 
         static bool s_noBake;                                                    // step "make"
         /// <summary>Several steps in one Editor: -railSeq=build:Train:evening;shot:Train_Interior_Evening;bake:Higashi:night (shot: as -railOnly of
-        /// RailCapture, 960 x 540; make: build without the bake; test: RailTests; car: writes meshes and materials of the moving trains again, no bake needed). With -railQuick to judge a change.</summary>
+        /// RailCapture, 960 x 540; make: build without the bake; test: RailTests; materials: the town's materials; car: writes meshes and materials of the moving trains again, no bake needed). With -railQuick to judge a change.</summary>
         public static void SeqBatch()
         {
             Batch(() =>
@@ -64,6 +64,7 @@ namespace Game.EditorTools
                     if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
                     else if (p[0] == "car") done = CarriageBuilder.RebuildTrainAssets();
                     else if (p[0] == "test") done = RailTests.Run();
+                    else if (p[0] == "materials") done = IwMaterialBuilder.Build();                // the town kits of the stations need them (FR-483)
                     else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; s_noBake = p[0] == "make"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); s_noBake = false; }
                     Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
                 }

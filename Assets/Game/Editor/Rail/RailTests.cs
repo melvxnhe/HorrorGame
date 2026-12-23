@@ -4,6 +4,7 @@
 // Lines: FTF-CHECK rail <name>: PASS / FAIL <detail>; exit 0 = no FAIL.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using TMPro;
@@ -564,12 +565,19 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
+                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
                     }
                     finally { if (!open) EditorSceneManager.CloseScene(scene, true); }
                 }
+            }
+            foreach (bool night in new[] { false, true })                                       // the running train has the same sky
+            {
+                string path = RailScenes.PathOf(RailScenes.Kind.Train, night), at = "train " + (night ? "night" : "evening"); bool open = SceneManager.GetSceneByPath(path).isLoaded;
+                try { var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); try { SkyLight(scene, at); } finally { if (!open) EditorSceneManager.CloseScene(scene, true); } }
+                catch (Exception e) { Check(at + ": scene opens", false, e.Message); }
             }
         }
 
@@ -580,10 +588,104 @@ namespace Game.EditorTools
             var lamps = All<Light>(scene).Where(l => l.transform.parent != null && l.transform.parent.name == StationNames.Lights).ToList();
             if (!night) { foreach (var l in lamps) evening[l.name] = l.intensity; Check(at + ": station lamps", lamps.Count > 20, lamps.Count); return; }
             var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight) > 0.005f; }).ToList();
-            var names = new HashSet<string>(lamps.Select(l => l.name)); var off = evening.Keys.Where(n => !names.Contains(n)).ToList(); var odd = off.Where(n => !n.StartsWith("Canopy_") && !n.StartsWith("BikePark_")).ToList();      // FR-361: at night only groups of tubes are off
+            var names = new HashSet<string>(lamps.Select(l => l.name)); var off = evening.Keys.Where(n => !names.Contains(n)).ToList(); var odd = off.Where(n => !n.StartsWith("Canopy_") && !n.StartsWith("BikePark_") && !n.Contains("Cafe")).ToList();      // FR-361, FR-484: at night only groups of tubes are off
             Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening", lamps.Count > 20 && bad.Count == 0,
                   lamps.Count + " lamps, wrong: " + string.Join(", ", bad.Take(5).Select(l => l.name + " " + l.intensity)));
-            Check(at + ": only tubes of the canopies and the bike park are off", off.Count > 0 && off.Count < evening.Count / 3 && odd.Count == 0, off.Count + " of " + evening.Count + " off, others: " + string.Join(", ", odd.Take(5)));
+            Check(at + ": only tubes of the canopies and the bike park and the café are off", off.Count > 0 && off.Count < evening.Count / 3 && odd.Count == 0, off.Count + " of " + evening.Count + " off, others: " + string.Join(", ", odd.Take(5)));
+        }
+
+        /// <summary>World positions of the triangles (their centres) of one material in a mesh.</summary>
+        static List<Vector3> Parts(MeshRenderer r, string material)
+        {
+            var l = new List<Vector3>(); var mesh = r.GetComponent<MeshFilter>().sharedMesh; var v = mesh.vertices; var m = r.sharedMaterials;
+            for (int s = 0; s < m.Length; s++)
+            {
+                if (m[s] == null || (m[s].name != material && m[s].name != material + "_Night")) continue; var t = mesh.GetTriangles(s);
+                for (int i = 0; i < t.Length; i += 3) l.Add(r.transform.TransformPoint((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f));
+            }
+            return l;
+        }
+
+        /// <summary>R4R-2: a lamp under the canopy or in the bike park hangs under a tube that burns, and tubes that burn have a lamp: evening and night
+        /// had written one mesh file, so one of the two scenes showed the other's tubes.</summary>
+        static void Tubes(Scene scene, string at)
+        {
+            var lamps = All<Light>(scene).Where(l => l.name.StartsWith("Canopy_") || l.name.StartsWith("BikePark_")).Select(l => l.transform.position).ToList();
+            foreach (var r in All<MeshRenderer>(scene).Where(x => x.name == "Canopy_P1" || x.name == "Canopy_Island" || x.name == "Hi_Canopy" || x.name == "PlazaProps"))
+            {
+                bool park = r.name == "PlazaProps"; var lit = Parts(r, "Station_LedPanel"); var b = r.bounds; float reach = park ? 1.2f : 2.6f;      // a stretch of canopy is 5 m long with its lamps in the middle
+                var mine = lamps.Where(p => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z - 0.5f && p.z < b.max.z + 0.5f && Mathf.Abs(p.y - (park ? p.y : b.center.y)) < 2.5f).ToList();
+                Func<Vector3, Vector3, bool> near = (p, q) => Mathf.Abs(p.x - q.x) < reach && Mathf.Abs(p.z - q.z) < 3f && Mathf.Abs(p.y - q.y) < 1.2f;
+                int dark = mine.Count(p => !lit.Any(q => near(p, q))), alone = lit.Count(q => !mine.Any(p => near(p, q)));
+                Check(at + ": lamps and burning tubes of " + r.name + " belong together", mine.Count > 3 && lit.Count > 0 && dark == 0 && alone <= lit.Count * (park ? 0f : 0.25f),
+                      mine.Count + " lamps, " + dark + " under a dark tube; " + lit.Count / 6 + " burning tubes, " + alone / 6 + " without a lamp");                 // some: no lamp beside a departure board
+            }
+        }
+
+        /// <summary>R4R-1: whoever looks down at the foot of the railway fences sees ground, not sky: an upward face under every point 0.6 m to both sides.</summary>
+        static void FencesClosed(Scene scene, string at, bool hi)
+        {
+            var fences = hi ? new[] { -HL.FenceZ, HL.FenceZ } : new[] { StationBuilder.Cfg.CorridorZ0, RailLayout.NorthFenceZ };
+            var tris = fences.Select(z => new List<Vector3>()).ToArray();
+            foreach (var f in All<MeshFilter>(scene))
+            {
+                var r = f.GetComponent<MeshRenderer>(); if (r == null || f.sharedMesh == null || !f.sharedMesh.isReadable) continue; var b = r.bounds;
+                if (b.min.y > 1.3f || !fences.Any(z => b.min.z < z + 0.7f && b.max.z > z - 0.7f)) continue;
+                var v = f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray(); var t = f.sharedMesh.triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 a = v[t[i]], c = v[t[i + 1]], d = v[t[i + 2]]; if (Vector3.Cross(c - a, d - a).normalized.y < 0.3f || Mathf.Min(a.y, Mathf.Min(c.y, d.y)) > 1.3f) continue;
+                    float lo = Mathf.Min(a.z, Mathf.Min(c.z, d.z)), up = Mathf.Max(a.z, Mathf.Max(c.z, d.z));
+                    for (int k = 0; k < fences.Length; k++) if (lo < fences[k] + 0.7f && up > fences[k] - 0.7f) { tris[k].Add(a); tris[k].Add(c); tris[k].Add(d); }
+                }
+            }
+            for (int k = 0; k < fences.Length; k++)
+            {
+                int n = 0, open = 0; string first = ""; var l = tris[k];
+                for (float x = RailLayout.LineX0 + 3.1f; x < RailLayout.LineX1; x += 7.3f)
+                    for (float dz = -0.6f; dz <= 0.601f; dz += 0.0923f)
+                    {
+                        var p = new Vector2(x, fences[k] + dz); bool under = false;
+                        for (int i = 0; i < l.Count && !under; i += 3)
+                        {
+                            float s0 = Side(p, l[i], l[i + 1]), s1 = Side(p, l[i + 1], l[i + 2]), s2 = Side(p, l[i + 2], l[i]);
+                            under = (s0 >= -1e-5f && s1 >= -1e-5f && s2 >= -1e-5f) || (s0 <= 1e-5f && s1 <= 1e-5f && s2 <= 1e-5f);
+                        }
+                        n++; if (!under) { open++; if (first == "") first = ", first at x " + x.ToString("0.0") + " z " + p.y.ToString("0.00"); }
+                    }
+                Check(at + ": no sky under the fence at z " + fences[k].ToString("0.0"), n > 1000 && open == 0, open + " of " + n + " points open" + first);
+            }
+        }
+        static float Side(Vector2 p, Vector3 a, Vector3 b) { return (b.x - a.x) * (p.y - a.z) - (b.z - a.z) * (p.x - a.x); }
+
+        /// <summary>FR-482: the light of the sky is in the lightmap. A sun with hard edges came back as salmon patches (critic of round 2, point 9).</summary>
+        static void SkyLight(Scene scene, string at)
+        {
+            var sky = All<Light>(scene).Where(l => l.type == LightType.Directional && l.isActiveAndEnabled).ToList(); var hard = sky.Where(l => l.lightmapBakeType != LightmapBakeType.Baked).ToList();
+            Check(at + ": sun, moon and sky glow are Baked", sky.Count == 2 && hard.Count == 0, string.Join(", ", sky.Select(l => l.name + " " + l.lightmapBakeType)));
+        }
+
+        /// <summary>FR-481: what has a file for the night uses it at night and only then (each scene is built in an Editor run of its own, so the build cannot see it).</summary>
+        static void TimeTwins(Scene scene, string at, bool night)
+        {
+            var wrong = new SortedSet<string>(StringComparer.Ordinal); int twins = 0;
+            Action<UnityEngine.Object> look = o =>
+            {
+                string p = o != null ? AssetDatabase.GetAssetPath(o) : ""; if (!p.StartsWith("Assets/Iwatsuki/Station/", StringComparison.Ordinal)) return;
+                string stem = p.Substring(0, p.LastIndexOf('.')), ext = p.Substring(stem.Length); bool own = stem.EndsWith("_Night", StringComparison.Ordinal); if (own) twins++;
+                if (own ? !night : night && File.Exists(stem + "_Night" + ext)) wrong.Add(Path.GetFileName(p));
+            };
+            foreach (var f in All<MeshFilter>(scene)) look(f.sharedMesh); foreach (var r in All<MeshRenderer>(scene)) foreach (var m in r.sharedMaterials) look(m);
+            Check(at + ": meshes and materials of its own time of day", wrong.Count == 0 && (twins > 5) == night, twins + " night twins in use, wrong: " + string.Join(", ", wrong.Take(5)));
+        }
+
+        /// <summary>FR-483: the drinks machines are the street's, each with its materials and one lamp in front.</summary>
+        static void TownKits(Scene scene, string at)
+        {
+            var root = All<Transform>(scene).FirstOrDefault(t => t.name == "TownKits"); if (root == null) { Check(at + ": town kits", false, "no TownKits"); return; }
+            int bare = root.GetComponentsInChildren<MeshRenderer>(true).Count(r => r.sharedMaterials.Any(m => m == null)), machines = 0; foreach (Transform t in root) if (t.name.StartsWith("Vending_")) machines++;
+            int lamps = All<Light>(scene).Count(l => l.name.StartsWith("Glow_Vending_"));
+            Check(at + ": drinks machines of the street, with materials and a lamp each", machines > 3 && machines == lamps && bare == 0, machines + " machines, " + lamps + " lamps, " + root.childCount + " kits, " + bare + " without a material");
         }
 
         /// <summary>The centre rail stops a player who walks across it (06-11); the roof lies on the walls all the way down (06-12).</summary>

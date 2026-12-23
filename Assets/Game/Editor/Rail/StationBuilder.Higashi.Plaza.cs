@@ -26,29 +26,16 @@ namespace Game.EditorTools
             ColMM(pc, name, a, b);
         }
 
-        /// <summary>Planted island inside a car loop: kerb, soil, shrubs, two small trees; collider.</summary>
+        /// <summary>Planted island inside a car loop: kerb, soil, shrubs, two street trees (FR-484); collider.</summary>
         static void HPlantedIsland(MB props, Transform pc, string name, float x0, float x1, float z0, float z1, int seed)
         {
             float Y = RailLayout.PlazaY, ay = Y - 0.15f;
             props.BoxMM(V3(x0, ay, z0), V3(x1, Y + 0.25f, z1), "Kerb", FNoBottom);
             props.BoxMM(V3(x0 + 0.2f, Y + 0.25f, z0 + 0.2f), V3(x1 - 0.2f, Y + 0.27f, z1 - 0.2f), "Soil", FYP);
             Shrubs(props, x0 + 0.6f, x1 - 0.6f, z0 + 0.6f, z1 - 0.6f, Y + 0.27f, seed);
-            var r = new Rng((uint)(seed * 7919 + 3));
-            for (int i = 0; i < 2; i++)
-            {
-                float tx = r.Range(x0 + 1.5f, x1 - 1.5f), tz = r.Range(z0 + 1.5f, z1 - 1.5f), th = r.Range(3.5f, 5f);
-                props.Cyl(V3(tx, Y + 0.27f, tz), 0.12f, th * 0.55f, 6, "Soil", false);
-                {
-                    // crown: a core, five lumps round it, three on top; three large ones read as a clipped block against the sky
-                    float yw = r.Range(0f, 45f);
-                    for (int b = 0; b < 9; b++)
-                    {
-                        float rad = b == 0 ? 0f : b < 6 ? r.Range(0.55f, 0.78f) : 0.38f, s = b == 0 ? 1.7f : b < 6 ? r.Range(1.0f, 1.35f) : r.Range(0.95f, 1.2f), sy = b == 0 ? th * 0.34f : s * 0.85f;
-                        float y = th * (b == 0 ? 0.66f : b < 6 ? 0.55f + 0.035f * (b * 2 % 5) : r.Range(0.79f, 0.87f)); var o = Yaw(b < 6 ? yw + b * 72f : yw + 36f + b * 120f) * V3(rad, 0f, 0f);
-                        Bush(props, V3(tx + o.x, Y + 0.27f + y - sy * 0.5f, tz + o.z), V3(s, sy, s), yw + b * 40f, seed * 17 + i * 9 + b, true);
-                    }
-                }
-            }
+            var r = new Rng((uint)(seed * 7919 + 3)); float half = (x1 - x0) * 0.5f;
+            for (int i = 0; i < 2; i++)                                             // two young street trees of the town, one to each side of the lamp pole
+                TownKit("Tree_StreetTree_B", name + "_Tree_" + i, V3(x0 + i * half + r.Range(1.6f, half - 1.6f), Y + 0.23f, r.Range(z0 + 1.6f, z1 - 1.6f)), Yaw(r.Range(0f, 360f)), -1, null, null, i == 0 ? r.Range(1.0f, 1.12f) : r.Range(0.78f, 0.9f));
             ColMM(pc, name, V3(x0, ay, z0), V3(x1, Y + 0.9f, z1));
         }
 
@@ -64,38 +51,19 @@ namespace Game.EditorTools
         }
 
         /// <summary>Vending machine (StationBuilder.Furniture.cs) with its back at `back`, front facing `n` (a horizontal axis).</summary>
-        static void HVending(MB props, Transform pc, string name, Vector3 back, Vector3 n, int kind)
+        static void HVending(Transform pc, string name, Vector3 back, Vector3 n, int kind)
         {
-            VendingMachine(props, pc, name, back + n * 0.76f, Quaternion.LookRotation(-n), kind);
+            VendingMachine(pc, name, back + n * 0.76f, Quaternion.LookRotation(-n), kind);
         }
 
-        /// <summary>A parked car / van (simple boxes) centred at c, long axis along x (alongX) or z.</summary>
-        static void HCar(MB mb, Transform pc, string name, Vector3 c, bool alongX, float len, string body, bool van)
+        /// <summary>Small shop / house block (no names): footprint r, front facing `n` (±x or ±z), `kind` 0 a shop with its lights on, 1 shutter down with a
+        /// poster on it, 2 dark window with a room behind it + door, 3 house (dark windows, one lit), 4 a café (lit in the evening, closed at night);
+        /// 2-storey windows when tall; optional gable roof. Kinds 0, 2 and 4 have a real room behind the glass (rooms, glass; FR-484).</summary>
+        static void HShop(MB mb, MB rooms, MB glass, HRect r, Vector3 n, float h, string wallMat, int kind, bool gable, int seed)
         {
-            float w = 1.72f, h = van ? 1.95f : 1.45f;
-            var rot = alongX ? Quaternion.identity : Yaw(90f);
-            Vector3 X = rot * Vector3.right, Z = rot * Vector3.forward;
-            mb.Box(c + Vector3.up * (0.25f + (van ? 0.85f : 0.4f) * 0.5f), V3(len, van ? 0.85f : 0.4f, w), rot, body);
-            float cabLen = van ? len * 0.78f : len * 0.5f, cabOff = van ? -len * 0.08f : -len * 0.05f, cabH = h - (van ? 1.1f : 0.65f);
-            mb.Box(c + X * cabOff + Vector3.up * (h - cabH * 0.5f), V3(cabLen, cabH, w - 0.06f), rot, body);
-            mb.Box(c + X * cabOff + Vector3.up * (h - cabH * 0.5f), V3(cabLen + 0.02f, cabH * 0.7f, w - 0.02f), rot, "Hi_CarGlass", FZN | FZP | FXN | FXP);
-            foreach (float sx in new[] { -0.36f, 0.36f })
-                foreach (float sz in new[] { -1f, 1f })
-                    mb.Box(c + X * (sx * len) + Z * (sz * (w * 0.5f - 0.1f)) + Vector3.up * 0.3f, V3(0.6f, 0.6f, 0.22f), rot, "Hi_BikeDark");
-            if (pc != null)
-            {
-                var half = alongX ? V3(len * 0.5f, 0f, w * 0.5f) : V3(w * 0.5f, 0f, len * 0.5f);
-                ColMM(pc, name, V3(c.x - half.x, c.y, c.z - half.z), V3(c.x + half.x, c.y + h, c.z + half.z));
-            }
-        }
-
-        /// <summary>Small shop / house block (no names): footprint r, front facing `n` (±x or ±z), `kind` 0 lit shop front, 1 shutters,
-        /// 2 dark glass + door, 3 house (dark windows, one lit); 2-storey windows when tall; optional gable roof.</summary>
-        static void HShop(MB mb, HRect r, Vector3 n, float h, string wallMat, int kind, bool gable, int seed)
-        {
-            float Y = RailLayout.PlazaY;
-            mb.BoxMM(V3(r.x0, Cfg.GroundY, r.z0), V3(r.x1, Y + h, r.z1), wallMat, FNoBottom);
+            float Y = RailLayout.PlazaY; bool room = kind == 0 || kind == 2 || kind == 4;
             bool alongX = Mathf.Abs(n.z) > 0.5f;
+            mb.BoxMM(V3(r.x0, Cfg.GroundY, r.z0), V3(r.x1, Y + h, r.z1), wallMat, FNoBottom & ~(!room ? 0 : alongX ? (n.z < 0f ? FZN : FZP) : (n.x < 0f ? FXN : FXP)));
             float face = alongX ? (n.z < 0f ? r.z0 : r.z1) : (n.x < 0f ? r.x0 : r.x1);
             float a0 = alongX ? r.x0 : r.z0, a1 = alongX ? r.x1 : r.z1;
             float o = alongX ? n.z : n.x;
@@ -105,22 +73,35 @@ namespace Game.EditorTools
                 BoxAP(mb, alongX, b0, b1, Mathf.Min(p0, p1), Mathf.Max(p0, p1), y0, y1, mat, alongX ? (o < 0f ? FZN : FZP) | FXN | FXP | FYP | FYN : (o < 0f ? FXN : FXP) | FZN | FZP | FYP | FYN);
             };
             var rg = new Rng((uint)(seed * 2654435761u + 11u));
-            if (kind == 0)
+            // the frame of the front: origin on the pavement in its middle, local x to the right of somebody who looks in, local z into the house
+            var fp = alongX ? V3((a0 + a1) * 0.5f, Y, face) : V3(face, Y, (a0 + a1) * 0.5f); var fr = Quaternion.LookRotation(-n); float hw = (a1 - a0) * 0.5f;
+            if (room)
             {
-                // lit window with shelves behind it, one picture per 3 to 4 m, posts between them
-                float b0 = a0 + 0.5f, b1 = a1 - 0.5f; int cnt = Mathf.Max(1, Mathf.RoundToInt((b1 - b0) / 3.5f)); float w = (b1 - b0) / cnt; var fr = Quaternion.LookRotation(-n);
-                for (int i = 0; i < cnt; i++) { float a = b0 + (i + 0.5f) * w; ArtQuad(mb, alongX ? V3(a, Y, face) : V3(face, Y, a), fr, V3(0f, 1.40f, -0.02f), "shop", "ArtLit", w, 2.4f); }
-                for (int i = 0; i <= cnt; i++) panel(b0 + i * w - 0.05f, b0 + i * w + 0.05f, Y, Y + 2.62f, "WinFrame", 0.08f);
-                panel(b0, b1, Y, Y + 0.2f, "WinFrame", 0.06f);
+                float g = kind == 2 ? (alongX == (o < 0f) ? 1f : -1f) : 0f, w0 = -hw + 0.5f, w1 = hw - 0.5f, sill = kind == 2 ? 0.45f : 0.12f; const float head = 2.55f;      // kind 2: 1.5 m less on the side of the door
+                if (g > 0f) w1 = hw - 2.0f; else if (g < 0f) w0 = -hw + 2.0f;
+                System.Action<float, float, float, float> wall = (x0, x1, y0, y1) => mb.QuadN(fp + fr * V3(x0, y0, 0f), fp + fr * V3(x0, y1, 0f), fp + fr * V3(x1, y1, 0f), fp + fr * V3(x1, y0, 0f), n, wallMat);
+                wall(-hw, w0, Cfg.GroundY - Y, head); wall(w1, hw, Cfg.GroundY - Y, head); wall(w0, w1, Cfg.GroundY - Y, sill); wall(-hw, hw, head, h);
+                HRoom(rooms, fp, fr, w0, w1, sill, head, kind, seed);
+                // the pane, 6 cm deep in its frame: posts every 1.5 to 2 m, sill and head
+                int cnt = Mathf.Max(1, Mathf.RoundToInt((w1 - w0) / 1.8f));
+                for (int i = 0; i <= cnt; i++) LBox(rooms, fp, fr, V3(Mathf.Lerp(w0, w1, i / (float)cnt), (sill + head) * 0.5f, 0.03f), V3(0.06f, head - sill, 0.10f), "WinFrame", FXN | FXP | FZN);
+                foreach (float y in new[] { sill + 0.03f, head - 0.04f }) LBox(rooms, fp, fr, V3((w0 + w1) * 0.5f, y, 0.03f), V3(w1 - w0, 0.08f, 0.10f), "WinFrame", FYN | FYP | FZN);
+                glass.QuadN(fp + fr * V3(w0, sill, 0.06f), fp + fr * V3(w0, head, 0.06f), fp + fr * V3(w1, head, 0.06f), fp + fr * V3(w1, sill, 0.06f), n, "Glass");
+                if (kind == 2) panel(a1 - 1.7f, a1 - 0.6f, Y, Y + 2.2f, "DoorPanel", 0.04f);
             }
-            else if (kind == 1) panel(a0 + 0.5f, a1 - 0.5f, Y, Y + 2.5f, "Shutter", 0.04f);
-            else if (kind == 2) { panel(a0 + 0.5f, a1 - 2.0f, Y + 0.3f, Y + 2.5f, "GlassDark", 0.02f); panel(a1 - 1.7f, a1 - 0.6f, Y, Y + 2.2f, "DoorPanel", 0.04f); }
+            else if (kind == 1)
+            {
+                panel(a0 + 0.5f, a1 - 0.5f, Y, Y + 2.5f, "Shutter", 0.04f); panel(a0 + 0.42f, a1 - 0.42f, Y + 2.5f, Y + 2.68f, "WinFrame", 0.14f);      // the box the shutter rolls into
+                foreach (float x in new[] { a0 + 0.46f, (a0 + a1) * 0.5f, a1 - 0.46f }) panel(x - 0.05f, x + 0.05f, Y, Y + 2.5f, "WinFrame", 0.07f);
+                ArtQuad(mb, fp, fr, V3(-hw * 0.42f, 1.45f, -0.045f), "poster_festival", "ArtFlat"); LBox(mb, fp, fr, V3(hw * 0.38f, 1.42f, -0.043f), V3(0.42f, 0.30f, 0.005f), "WallWhite", FZN);      // a poster and a small notice, too small to read
+                for (int i = 0; i < 3; i++) LBox(mb, fp, fr, V3(hw * 0.38f, 1.49f - i * 0.06f, -0.048f), V3(0.30f - i * 0.06f, 0.018f, 0.002f), "MachineDark", FZN);
+            }
             else
             {
                 panel((a0 + a1) * 0.5f - 0.5f, (a0 + a1) * 0.5f + 0.5f, Y, Y + 2.0f, "DoorPanel", 0.04f);
                 panel(a0 + 0.8f, a0 + 2.2f, Y + 0.9f, Y + 2.1f, rg.Next() < 0.4f ? "WindowLit" : "GlassDark", 0.02f);
             }
-            if (kind <= 2) panel(a0 + 0.2f, a1 - 0.2f, Y + 2.7f, Y + 2.82f, "SteelWhite", 0.9f);           // awning
+            if (kind != 3) panel(a0 + 0.2f, a1 - 0.2f, Y + 2.72f, Y + 2.82f, "SteelWhite", 0.9f);           // awning
             if (h > 5f)
                 for (float a = a0 + 1.0f; a + 1.4f < a1 - 0.6f; a += 2.6f)
                 {
@@ -137,8 +118,77 @@ namespace Game.EditorTools
             else mb.BoxMM(V3(r.x0 - 0.05f, Y + h, r.z0 - 0.05f), V3(r.x1 + 0.05f, Y + h + 0.3f, r.z1 + 0.05f), "WallWhite", FNoBottom);   // parapet
         }
 
-        /// <summary>Covered bike parking: posts, a light roof, rows of racks and simple bicycles (deterministic gaps).</summary>
-        static void HBikePark(MB mb, HRect r, int seed)
+        /// <summary>What one sees behind a shop window: a room between x0 and x1 of the front's frame, floor, walls, ceiling and what stands in it; its lamp is a Baked
+        /// rectangle under the ceiling (AddGlow). kind 0 shop, 2 closed and dark, 4 café (at night the chairs are on the tables and the lamp is off).</summary>
+        static void HRoom(MB mb, Vector3 p, Quaternion r, float x0, float x1, float sill, float head, int kind, int seed)
+        {
+            bool shut = kind == 4 && mb.Night; float D = kind == 2 ? 2.6f : kind == 0 ? 4.8f : 5.4f, H = head + 0.12f, xm = (x0 + x1) * 0.5f, W = x1 - x0; var rg = new Rng((uint)(seed * 6151 + 5));
+            string floor = kind == 0 ? "FloorTile" : kind == 4 ? "Desk" : "DeckUnder", wall = kind == 4 ? "Hi_CafeWall" : kind == 0 ? "WallInner" : "Hi_ShopWall", ceil = kind == 4 ? "Hi_CafeWall" : "Ceiling";
+            System.Action<Vector3, Vector3, Vector3, Vector3, Vector3, string> q = (a, b, c, d, want, mat) => mb.QuadN(p + r * a, p + r * b, p + r * c, p + r * d, r * want, mat);
+            const float f = 0.03f, z0 = 0.08f;
+            q(V3(x0, f, z0), V3(x0, f, D), V3(x1, f, D), V3(x1, f, z0), Vector3.up, floor); q(V3(x0, H, z0), V3(x0, H, D), V3(x1, H, D), V3(x1, H, z0), Vector3.down, ceil);
+            q(V3(x0, f, D), V3(x0, H, D), V3(x1, H, D), V3(x1, f, D), Vector3.back, wall);
+            q(V3(x0, f, z0), V3(x0, H, z0), V3(x0, H, D), V3(x0, f, D), Vector3.right, wall); q(V3(x1, f, z0), V3(x1, H, z0), V3(x1, H, D), V3(x1, f, D), Vector3.left, wall);
+            if (kind == 0)
+            {
+                // shelves along the back wall and two rows in the room (the goods of the picture "shop"), a counter with a register, two rows of ceiling lamps, posters in the window
+                int cnt = Mathf.Max(1, Mathf.RoundToInt((W - 2.4f) / 3.5f)); float w = (W - 2.4f) / cnt;
+                for (int i = 0; i < cnt; i++) { float x = x0 + 0.1f + (i + 0.5f) * w; LBox(mb, p, r, V3(x, 1.10f, D - 0.2f), V3(w - 0.04f, 2.2f, 0.4f), "WallWhite", FXN | FXP | FYP); ArtQuad(mb, p, r, V3(x, 1.12f, D - 0.41f), "shop", "ArtFlat", w - 0.06f, 2.16f); }
+                for (int row = 0; row < 2; row++)
+                {
+                    float z = 1.55f + row * 1.45f, l = (W - 2.6f - 0.9f) * 0.5f;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = x0 + 0.55f + l * 0.5f + i * (l + 0.9f) + row * 0.25f; LBox(mb, p, r, V3(x, 0.66f, z + 0.25f), V3(l, 1.32f, 0.5f), "WallWhite", FXN | FXP | FYP | FZP);
+                        ArtPart(mb, p, r, V3(x, 0.68f, z - 0.005f), "shop", new Rect((row * 0.13f + i * 0.21f) % 0.3f, 0f, Mathf.Min(0.7f, l / 3.5f), 0.50f), "ArtFlat", l, 1.26f);
+                        for (int k = 0; k < 6; k++) LBox(mb, p, r, V3(x - l * 0.5f + (k + 0.5f) * l / 6f, 1.38f, z + 0.2f), V3(0.26f, rg.Range(0.08f, 0.2f), 0.2f), k % 3 == 0 ? "Hi_Carton" : k % 3 == 1 ? "BellRed" : "SteelWhite", FNoBottom & ~FZP);
+                    }
+                }
+                LBox(mb, p, r, V3(x1 - 1.0f, 0.5f, 2.4f), V3(0.7f, 1.0f, 2.8f), "SteelWhite", FNoBottom & ~FXP); LBox(mb, p, r, V3(x1 - 1.0f, 1.03f, 2.4f), V3(0.76f, 0.05f, 2.86f), "Desk");
+                LBox(mb, p, r, V3(x1 - 0.95f, 1.22f, 1.7f), V3(0.34f, 0.34f, 0.36f), "MachineDark", FNoBottom); LBox(mb, p, r, V3(x1 - 0.95f, 1.28f, 3.0f), V3(0.42f, 0.45f, 0.7f), "Stainless", FNoBottom);
+                foreach (float z in new[] { 1.1f, 3.0f }) LBox(mb, p, r, V3(xm, H - 0.03f, z), V3(W - 1.0f, 0.05f, 0.16f), "LedPanel", FYN | FZN | FZP);
+                ArtQuad(mb, p, r, V3(x0 + 0.65f, 1.5f, 0.075f), "poster_heat", "ArtFlat"); ArtQuad(mb, p, r, V3(x1 - 0.65f, 1.5f, 0.075f), "poster_festival", "ArtFlat");
+                AddGlow("Shop", p, r, V3(xm, H - 0.08f, D * 0.48f), W - 1.0f, 2.2f, 0.55f, 90f);
+            }
+            else if (kind == 4)
+            {
+                // counter with a shelf behind it, a door frame, three tables under three lamps, one picture
+                LBox(mb, p, r, V3(xm + 0.8f, 0.52f, D - 1.35f), V3(W * 0.55f, 1.04f, 0.55f), "Hi_CafeWood", FNoBottom); LBox(mb, p, r, V3(xm + 0.8f, 1.06f, D - 1.35f), V3(W * 0.55f + 0.08f, 0.05f, 0.64f), "MachineDark");
+                foreach (float y in new[] { 1.45f, 1.85f })
+                {
+                    LBox(mb, p, r, V3(xm + 0.8f, y, D - 0.13f), V3(W * 0.5f, 0.035f, 0.24f), "Hi_CafeWood", FNoBottom | FYN);
+                    for (int k = 0; k < 9; k++) { float bh = rg.Range(0.10f, 0.27f); LBox(mb, p, r, V3(xm + 0.8f + (k - 4) * W * 0.053f, y + 0.02f + bh * 0.5f, D - 0.13f), V3(0.10f, bh, 0.10f), k % 3 == 0 ? "SteelWhite" : k % 3 == 1 ? "MachineDark" : "Hi_Carton", FNoBottom & ~FZP); }
+                }
+                LBox(mb, p, r, V3(xm + 1.9f, 1.27f, D - 1.35f), V3(0.5f, 0.38f, 0.42f), "Stainless", FNoBottom);
+                Frame(mb, "Cafe", p + r * V3(x0 + 1.2f, 0f, D), r, 1.55f, "poster_dolls", false);
+                for (int i = 0; i < 3; i++)
+                {
+                    var t = V3(Mathf.Lerp(x0, x1, 0.2f + 0.3f * i), 0f, i == 1 ? 2.2f : 1.15f);
+                    LBox(mb, p, r, t + V3(0f, 0.72f, 0f), V3(0.72f, 0.035f, 0.72f), "Hi_CafeWood"); LBox(mb, p, r, t + V3(0f, 0.36f, 0f), V3(0.07f, 0.70f, 0.07f), "MachineDark", FXN | FXP | FZN | FZP); LBox(mb, p, r, t + V3(0f, 0.045f, 0f), V3(0.42f, 0.03f, 0.42f), "MachineDark", FNoBottom);
+                    foreach (float s in new[] { -1f, 1f }) HChair(mb, p + r * (t + (shut ? V3(s * 0.16f, 1.19f, 0f) : V3(s * 0.62f, f, rg.Range(-0.08f, 0.08f)))), r * Yaw(s * 90f + rg.Range(-14f, 14f)) * (shut ? Quaternion.Euler(180f, 0f, 0f) : Quaternion.identity), "Hi_CafeWood");
+                    LBox(mb, p, r, t + V3(0f, (H + 1.75f) * 0.5f, 0f), V3(0.012f, H - 1.75f, 0.012f), "HandrailBlack", FXN | FXP | FZN | FZP); LBox(mb, p, r, t + V3(0f, 1.68f, 0f), V3(0.20f, 0.15f, 0.20f), shut ? "LedOff" : "WindowLit");
+                }
+                if (!shut) AddGlow("Cafe", p, r, V3(xm, H - 0.08f, D * 0.45f), W - 1.5f, 2.4f, 0.42f, 90f, new Color(1f, 0.72f, 0.44f));
+            }
+            else
+            {
+                // closed for good: a chair and two cartons behind the pane, a blind half down, a shelf without goods
+                HChair(mb, p + r * V3(xm - 0.35f, f, 0.75f), r * Yaw(200f), "Hi_CafeWood"); LBox(mb, p, r, V3(xm + 0.55f, f + 0.17f, 0.8f), V3(0.48f, 0.34f, 0.36f), "Hi_Carton", FNoBottom); LBox(mb, p, r * Yaw(12f), V3(xm + 0.42f, f + 0.46f, 0.92f), V3(0.38f, 0.24f, 0.30f), "Hi_Carton", FNoBottom);
+                for (int k = 0; k < 9; k++) LBox(mb, p, r, V3(Mathf.Lerp(x0, x1, 0.27f), head - 0.10f - k * 0.10f, 0.16f), V3(W * 0.5f, 0.085f, 0.012f), "SteelWhite", FZN | FYP | FYN);
+                for (int k = 0; k < 4; k++) LBox(mb, p, r, V3(x1 - 0.9f, 0.35f + k * 0.45f, D - 0.22f), V3(1.5f, 0.03f, 0.40f), "SteelWhite", FNoBottom | FYN);
+                foreach (float x in new[] { x1 - 1.64f, x1 - 0.16f }) LBox(mb, p, r, V3(x, 0.9f, D - 0.22f), V3(0.04f, 1.8f, 0.40f), "SteelWhite", FXN | FXP | FZN | FYP);
+            }
+        }
+
+        /// <summary>A plain chair (54 triangles), the sitter looks along local -z.</summary>
+        static void HChair(MB mb, Vector3 p, Quaternion r, string mat)
+        {
+            LBox(mb, p, r, V3(0f, 0.44f, 0f), V3(0.40f, 0.035f, 0.40f), mat); LBox(mb, p, r, V3(0f, 0.72f, 0.19f), V3(0.38f, 0.20f, 0.025f), mat);
+            foreach (float x in new[] { -0.18f, 0.18f }) { LBox(mb, p, r, V3(x, 0.41f, 0.18f), V3(0.03f, 0.82f, 0.03f), mat, FXN | FXP | FZN | FZP); LBox(mb, p, r, V3(x, 0.22f, -0.18f), V3(0.03f, 0.44f, 0.03f), mat, FXN | FXP | FZN | FZP); }
+        }
+
+        /// <summary>Covered bike parking: posts, a light roof, rows of racks and bicycles as pictures (BikeCard; deterministic gaps, no two alike in place, lean and turn).</summary>
+        static void HBikePark(MB mb, MB bikes, HRect r, int seed)
         {
             float Y = RailLayout.PlazaY, rh = 2.4f;
             bool alongX = r.x1 - r.x0 >= r.z1 - r.z0;
@@ -157,10 +207,9 @@ namespace Game.EditorTools
                 for (float a = a0 + 0.6f; a < a1 - 0.6f; a += 0.6f)
                 {
                     if (rg.Next() < 0.3f) continue;
-                    // a bicycle across the rack: two wheels (thin boxes) and a frame bar
-                    foreach (float s in new[] { -0.55f, 0.55f }) BoxAP(mb, alongX, a - 0.02f, a + 0.02f, pc + s - 0.33f, pc + s + 0.33f, Y + 0.02f, Y + 0.68f, "Hi_BikeDark");
-                    BoxAP(mb, alongX, a - 0.02f, a + 0.02f, pc - 0.55f, pc + 0.55f, Y + 0.55f, Y + 0.6f, "Hi_BikeDark");
-                    BoxAP(mb, alongX, a - 0.12f, a + 0.12f, pc + 0.35f, pc + 0.55f, Y + 0.85f, Y + 0.88f, "Hi_BikeDark");
+                    // across the rack, most of them nose first; the rack holds the front wheel, so the rear ends stand unevenly
+                    bool back = rg.Next() < 0.12f; float off = rg.Range(-0.10f, 0.14f); var at = alongX ? V3(a, Y, pc + off) : V3(pc + off, Y, a);
+                    BikeCard(bikes, at, Yaw((alongX ? 0f : 90f) + (back ? 180f : 0f) + rg.Range(-7f, 7f)) * Quaternion.Euler(0f, 0f, rg.Range(-7f, 7f)), (int)(rg.Next() * 4f) % 4);
                 }
             }
         }
@@ -175,7 +224,7 @@ namespace Game.EditorTools
             Vector2 lx = HCfg.NLoopX, lz = HCfg.NLoopZ, acc = HCfg.NAccessZ;
             var ground = new MB("Hi_NorthGround");
             var props = new MB("Hi_NorthProps"); var shafts = new MB("Hi_NorthPoles");
-            var shops = new MB("Hi_NorthShops");
+            var shops = new MB("Hi_NorthShops"); var rooms = new MB("Hi_NorthRooms"); var panes = new MB("Hi_NorthPanes"); var bikes = new MB("Hi_NorthBikes");
 
             // ---- paving round the loop, the one-way loop road and its way out west, the planted island
             HWalk(ground, pc, "Walk_S", R.x0, R.x1, R.z0, lz.x);
@@ -244,23 +293,29 @@ namespace Game.EditorTools
             // building; no names). North edge (fronts face -z), west side across the west street (fronts face +x)
             var north = new[]
             {
-                new { r = new HRect(R.x0, R.x0 + 10f, R.z1, R.z1 + 10f), h = 6.8f, mat = "Hi_CafeBlue", k = 0, g = true },
+                new { r = new HRect(R.x0, R.x0 + 10f, R.z1, R.z1 + 10f), h = 6.8f, mat = "Hi_CafeBlue", k = 4, g = true },
                 new { r = new HRect(R.x0 + 10.5f, R.x0 + 20f, R.z1, R.z1 + 12f), h = 4.2f, mat = "Hi_ShopWall", k = 0, g = false },
                 new { r = new HRect(R.x0 + 20.5f, R.x0 + 30f, R.z1, R.z1 + 11f), h = 7.0f, mat = "Hi_ShopWall", k = 2, g = false },
                 new { r = new HRect(R.x0 + 30.5f, HCfg.KobanX.x - 0.5f, R.z1, R.z1 + 10f), h = 7.0f, mat = "WallWhite", k = 1, g = false },
-                new { r = new HRect(HCfg.KobanX.y + 0.5f, HCfg.KobanX.y + 13f, R.z1, R.z1 + 10f), h = 7.2f, mat = "Hi_ShopWall", k = 0, g = false },
+                new { r = new HRect(HCfg.KobanX.y + 0.5f, HCfg.KobanX.y + 13f, R.z1, R.z1 + 10f), h = 7.2f, mat = "Hi_ShopWall", k = 2, g = false },
             };
-            for (int i = 0; i < north.Length; i++) HShop(shops, north[i].r, Vector3.back, north[i].h, north[i].mat, north[i].k, north[i].g, 300 + i);
+            for (int i = 0; i < north.Length; i++) HShop(shops, rooms, panes, north[i].r, Vector3.back, north[i].h, north[i].mat, north[i].k, north[i].g, 300 + i);
             float wx1 = HCfg.NWestStreetX.x - 2f;
             var west = new[] { new Vector2(R.z0 + 1f, R.z0 + 9f), new Vector2(R.z0 + 10f, R.z0 + 18f), new Vector2(R.z0 + 19.5f, R.z0 + 27.5f), new Vector2(R.z0 + 29f, R.z1 + 1f) };
             var fromPlaza = Rect.MinMaxRect(wx1 + 1f, -40f, 110f, R.z1 + 25f);
             for (int i = 0; i < west.Length; i++)                                      // houses across the west street with the town's facades (FR-363)
                 TownHouse(shops, wx1 - 5f - (i % 2) * 0.8f, (west[i].x + west[i].y) * 0.5f, 10f, west[i].y - west[i].x, Cfg.GroundY, i == 1 ? 9f : 6.2f, i % 2 == 0, 900 + i, fromPlaza);
 
+            // ---- bicycles: two of the town's own at the railing, one fallen, three in front of the café (FR-484)
+            TownKit("Prop_Bicycle", "Bike_0", V3(-1.3f, Y, R.z0 + 1.05f), Yaw(8f) * Quaternion.Euler(0f, 0f, 4f)); TownKit("Prop_Bicycle", "Bike_1", V3(-0.4f, Y, R.z0 + 1.0f), Yaw(-11f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_3");
+            TownKit("Prop_Bicycle", "Bike_Fallen", V3(1.0f, Y + 0.02f, R.z0 + 1.35f), Yaw(38f) * Quaternion.Euler(0f, 0f, 72f), -1, "IW_Bike_Frame", "IW_Bike_Frame_1");
+            ColMM(pc, "Bikes", V3(-1.7f, Y, R.z0 + 0.1f), V3(0f, Y + 1.1f, R.z0 + 2.0f)); ColMM(pc, "Bike_Fallen", V3(-0.2f, Y, R.z0 + 0.7f), V3(1.6f, Y + 0.45f, R.z0 + 2.1f));
+            for (int i = 0; i < 3; i++) BikeCard(bikes, V3(R.x0 + 1.6f + i * 0.7f, Y, R.z1 - 1.05f), Yaw(170f + i * 11f) * Quaternion.Euler(0f, 0f, 5f), i + 1);
+
             // ---- lamp poles, vending machines at the stair foot, planters
             foreach (var p in HNorthPoles) HPole(props, shafts, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);
-            HVending(props, pc, "Vending_0", V3(HL.NorthStairX.x - 2.9f, Y, R.z0 + 0.05f), Vector3.forward, 0);
-            HVending(props, pc, "Vending_1", V3(HL.NorthStairX.x - 1.8f, Y, R.z0 + 0.05f), Vector3.forward, 1);
+            HVending(pc, "Vending_0", V3(HL.NorthStairX.x - 2.9f, Y, R.z0 + 0.05f), Vector3.forward, 0);
+            HVending(pc, "Vending_1", V3(HL.NorthStairX.x - 1.8f, Y, R.z0 + 0.05f), Vector3.forward, 1);
             foreach (var pl in new[] { new Vector4(R.x0 + 4f, R.z0 + 2f, R.x0 + 7f, R.z0 + 4f), new Vector4(lx.y + 4f, lz.x + 4f, lx.y + 6f, lz.y - 4f) })
             {
                 props.BoxMM(V3(pl.x, Y, pl.y), V3(pl.z, Y + 0.5f, pl.w), "Kerb", FNoBottom);
@@ -289,7 +344,7 @@ namespace Game.EditorTools
 
             // ---- beyond the plaza: car park north of track 2 west of the building, bike parking east of it (research §4)
             var crng = new Rng(0x5EEDu);
-            string[] bodies = { "Hi_CarBody0", "Hi_CarBody1", "Hi_CarBody2", "Hi_CarBody3" };
+            string[] bodies = { "Hi_CarBody0", "Hi_CarBody1", "Hi_CarBody2", "Hi_CarBody3" }; int parked = 0;
             foreach (var cx in new[] { HCfg.NCarParkX, HCfg.NCarPark2X })
             {
                 var cp = new HRect(cx.x, cx.y, HCfg.NCarParkZ.x, HCfg.NCarParkZ.y);
@@ -299,14 +354,16 @@ namespace Game.EditorTools
                     {
                         ground.QuadN(V3(x, ay + 0.002f, rowZ - 2.5f), V3(x, ay + 0.002f, rowZ + 2.5f), V3(x + 0.12f, ay + 0.002f, rowZ + 2.5f), V3(x + 0.12f, ay + 0.002f, rowZ - 2.5f), Vector3.up, "RoadLine");
                         float pr = crng.Next(), bi = crng.Next();
-                        if (pr < 0.55f) HCar(props, null, null, V3(x + 1.25f, ay, rowZ), false, 4.3f, bodies[(int)(bi * 4f) % 4], false);
+                        if (pr >= 0.55f) continue; int k = (int)(bi * 64f); var way = Yaw(k % 3 == 0 ? 180f : 0f);
+                        // the row at the plaza's railing: cars of the town (their far version); the others are pictures from the train and the platform
+                        if (cx.y > R.x0 && rowZ > cp.z0 + 5f) KitCar(null, "Parked_" + parked++, V3(x + 1.25f, ay, rowZ), way, k % 4, k / 4 % 8); else FarCar(props, V3(x + 1.25f, ay, rowZ), way * Yaw(90f), 3.5f + k % 5 * 0.2f, bodies[k % 4]);
                     }
             }
-            HBikePark(props, new HRect(HCfg.NBikeX.x, HCfg.NBikeX.y, HCfg.NBikeZ.x, HCfg.NBikeZ.y), 401);
+            HBikePark(props, bikes, new HRect(HCfg.NBikeX.x, HCfg.NBikeX.y, HCfg.NBikeZ.x, HCfg.NBikeZ.y), 401);
 
             Emit(ground, parent);
             Emit(props, parent); EmitShafts(shafts, parent);
-            Emit(shops, parent);
+            Emit(shops, parent); Emit(rooms, parent); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
             Log("north plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": loop road, island, bus stop, taxi pole, police box, " + (north.Length + west.Length) +
                 " shop fronts, car park, bike parking, boundary");
         }
@@ -332,7 +389,7 @@ namespace Game.EditorTools
             Vector2 lx = HL.SouthLoopX, lz = HL.SouthLoopZ;
             var ground = new MB("Hi_SouthGround");
             var props = new MB("Hi_SouthProps"); var shafts = new MB("Hi_SouthPoles");
-            var shops = new MB("Hi_SouthShops");
+            var shops = new MB("Hi_SouthShops"); var rooms = new MB("Hi_SouthRooms"); var panes = new MB("Hi_SouthPanes"); var bikes = new MB("Hi_SouthBikes");
 
             HWalk(ground, pc, "Walk_N", R.x0, R.x1, lz.y, R.z1);
             HWalk(ground, pc, "Walk_S", R.x0, R.x1, R.z0, lz.x);
@@ -352,20 +409,21 @@ namespace Game.EditorTools
             var ix = HCfg.SIslandX; var iz = HCfg.SIslandZ;
             HPlantedIsland(props, pc, "Island", ix.x, ix.y, iz.x, iz.y, 233);
             // one white van-like vehicle in a drop-off bay (research §2, aerial), one more car
-            HCar(props, pc, "Van", V3(lx.x + 9f + 3f, ay, bay0 + 1.3f), true, 4.7f, "Hi_CarBody0", true);
-            HCar(props, pc, "Car", V3(lx.x + 21f + 3f, ay, bay0 + 1.3f), true, 4.3f, "Hi_CarBody3", false);
+            KitCar(pc, "Van", V3(lx.x + 9f + 3f, ay, bay0 + 1.3f), Yaw(90f), 2, 0, 0.25f); KitCar(pc, "Car", V3(lx.x + 21f + 3f, ay, bay0 + 1.3f), Yaw(-90f), 0, 6, 0.25f);      // the near version only from 7 m on
+            TownKit("Prop_Bicycle", "Bike_0", V3(R.x1 - 1.1f, Y, R.z0 + 2.2f), Yaw(-90f) * Quaternion.Euler(0f, 0f, 4f)); TownKit("Prop_Bicycle", "Bike_1", V3(R.x1 - 1.0f, Y, R.z0 + 3.1f), Yaw(-81f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_2");
+            ColMM(pc, "Bikes", V3(R.x1 - 2.1f, Y, R.z0 + 1.8f), V3(R.x1, Y + 1.1f, R.z0 + 3.5f));
 
             // ---- covered bike parking east of the plaza (beyond its boundary), shop fronts west of it
-            HBikePark(props, new HRect(HL.SouthBikeX.x, HL.SouthBikeX.y, HCfg.SBikeZ.x, HCfg.SBikeZ.y), 431);
+            HBikePark(props, bikes, new HRect(HL.SouthBikeX.x, HL.SouthBikeX.y, HCfg.SBikeZ.x, HCfg.SBikeZ.y), 431);
             float fx = R.x0 - 1.0f;
-            HShop(shops, new HRect(fx - 10f, fx, R.z0 + 2f, R.z0 + 12f), Vector3.right, 7.0f, "Hi_ShopWall", 0, false, 500);
-            HShop(shops, new HRect(fx - 10f, fx, R.z0 + 13f, R.z0 + 25f), Vector3.right, 6.8f, "WallWhite", 1, false, 501);
+            HShop(shops, rooms, panes, new HRect(fx - 10f, fx, R.z0 + 2f, R.z0 + 12f), Vector3.right, 7.0f, "Hi_ShopWall", 0, false, 500);
+            HShop(shops, rooms, panes, new HRect(fx - 10f, fx, R.z0 + 13f, R.z0 + 25f), Vector3.right, 6.8f, "WallWhite", 1, false, 501);
 
             // ---- lamp poles, vending machines by the stair foot, a bench on the forecourt
             foreach (var p in HSouthPoles) HPole(props, shafts, pc, p, (p.x > ix.x && p.x < ix.y && p.y > iz.x && p.y < iz.y) ? Y + 0.27f : Y);
             float vx = HL.SouthStairX.y + 1.4f, vz = HL.SouthStairBottomZ - 1.2f;
-            HVending(props, pc, "Vending_0", V3(vx + 0.85f, Y, vz), Vector3.left, 0);
-            HVending(props, pc, "Vending_1", V3(vx + 0.85f, Y, vz - 1.1f), Vector3.left, 1);
+            HVending(pc, "Vending_0", V3(vx + 0.85f, Y, vz), Vector3.left, 0);
+            HVending(pc, "Vending_1", V3(vx + 0.85f, Y, vz - 1.1f), Vector3.left, 1);
             {
                 float bx = HL.SouthStairX.x - 2.5f, bz = HL.SouthStairBottomZ - 3f;
                 props.BoxMM(V3(bx - 0.9f, Y + 0.42f, bz - 0.25f), V3(bx + 0.9f, Y + 0.46f, bz + 0.25f), "Stainless");
@@ -384,7 +442,7 @@ namespace Game.EditorTools
 
             Emit(ground, parent);
             Emit(props, parent); EmitShafts(shafts, parent);
-            Emit(shops, parent);
+            Emit(shops, parent); Emit(rooms, parent); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
             Log("south plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": car loop, planted island, drop-off bays, van, covered bike parking, 2 shop fronts, boundary");
         }
 

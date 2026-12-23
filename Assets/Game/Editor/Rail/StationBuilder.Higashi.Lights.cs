@@ -132,9 +132,9 @@ namespace Game.EditorTools
             foreach (var bk in new[] { new Vector3(HCfg.NBikeX.x + 6f, 0f, (HCfg.NBikeZ.x + HCfg.NBikeZ.y) * 0.5f), new Vector3(HCfg.NBikeX.y - 6f, 0f, (HCfg.NBikeZ.x + HCfg.NBikeZ.y) * 0.5f),
                                        new Vector3((HL.SouthBikeX.x + HL.SouthBikeX.y) * 0.5f, 0f, HCfg.SBikeZ.x + 6f), new Vector3((HL.SouthBikeX.x + HL.SouthBikeX.y) * 0.5f, 0f, HCfg.SBikeZ.y - 6f) })
                 MakeLight(root, "BikePark_" + F2(bk.x) + "_" + F2(bk.z), LightType.Point, V3(bk.x, RailLayout.PlazaY + 2.2f, bk.z), Quaternion.identity, cool, Cfg.SmallLightIntensity, 6f, LightmapBakeType.Baked);
-            // lit shop fronts on the north edge (the store and the café): a soft point in front of each
-            foreach (float sx in new[] { R.x0 + 5f, R.x0 + 15.25f, HCfg.KobanX.y + 6.75f })
-                MakeLight(root, "ShopFront_" + F2(sx), LightType.Point, V3(sx, RailLayout.PlazaY + 2.4f, R.z1 - 1.2f), Quaternion.identity, new Color(0.92f, 0.92f, 0.88f), 0.6f, 5f, LightmapBakeType.Baked);
+            // lit shop fronts on the north edge (the store, the café): a soft point in front of each
+            MakeLight(root, "ShopFront", LightType.Point, V3(R.x0 + 15.25f, RailLayout.PlazaY + 2.4f, R.z1 - 1.2f), Quaternion.identity, new Color(0.92f, 0.92f, 0.88f), 0.6f, 5f, LightmapBakeType.Baked);
+            if (!s_night) MakeLight(root, "CafeFront", LightType.Point, V3(R.x0 + 5f, RailLayout.PlazaY + 2.2f, R.z1 - 1.2f), Quaternion.identity, new Color(1f, 0.74f, 0.48f), 0.6f, 5f, LightmapBakeType.Baked);      // closed at night (HRoom)
             // under the south deck (pilotis, toilets) and at the stair feet outside
             MakeLight(root, "SouthDeck_Under", LightType.Point, V3(HSouthDeck.Cx, SlabBottom - 0.4f, (HCfg.SouthBlockZ1 + HSouthDeck.z1) * 0.5f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 5f, LightmapBakeType.Baked);
 

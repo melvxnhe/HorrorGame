@@ -165,6 +165,7 @@ namespace Game.EditorTools
             var geo = Node(s_station, StationNames.Geometry).transform;
             var cols = Node(s_station, StationNames.Colliders).transform;
             var signs = Node(s_station, StationNames.Signs).transform;
+            s_kits = Node(geo, "TownKits").transform;                               // StationBuilder.TownKit.cs
             LoadSigns();
 
             BuildTracks(geo);                    // StationBuilder.Track.cs

@@ -165,7 +165,7 @@ namespace Game.EditorTools
             for (int i = 0; i < VendingX.Length; i++)
             {
                 float vx = VendingX[i], fz = Z1 - 0.8f;
-                VendingMachine(props, pc, "Vending_" + i, V3(vx, Y, fz), Quaternion.identity, i);
+                VendingMachine(pc, "Vending_" + i, V3(vx, Y, fz), Quaternion.identity, i);
             }
             Bins(props, pc, "Bins_Plaza", V3(VendingX[1] - 1.25f, Y, Z1 - 0.6f), Quaternion.identity, false);
 
