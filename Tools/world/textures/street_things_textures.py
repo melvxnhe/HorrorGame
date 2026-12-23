@@ -1,7 +1,7 @@
 """street_things_textures.py - printed parts of the street things (graphics loop round 2, P4; DECISIONS FR-320, FR-321).
 
 One picture for everything printed on a drinks machine (goods, price strips, buttons, header bands, coin panel, adverts, stickers) and one for its
-glow; they replace the three pairs of machine fronts of streets_textures.tex_vending(). One more picture for what hangs on poles (adverts, plates).
+glow; they replace the three pairs of machine fronts Streets_Vend_Red, _BlueWhite, _White. One more picture for what hangs on poles (adverts, plates).
 Own work: Pillow drawing + numpy noise, fixed seeds, deterministic, drawn four times as large and scaled down. Japanese text: Noto Sans / Serif CJK JP
 (SIL OFL 1.1). All names of drinks are plain words (緑茶, 麦茶, ブラック); shop names come from Tools/world/layout/NAMES.md. No maker, no phone number.
 
