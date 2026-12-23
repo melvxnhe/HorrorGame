@@ -133,17 +133,17 @@ namespace Iwatsuki.EditorTools
         public const int MaxMixedOverlap = 4;                                          // shadowmask channels (§10.3 step 6)
         // Core cones (graphics loop r1, LI-7 / ST-5; was one 120 degree spot for every head, which lit the road evenly): full angle and tilt from
         // straight down towards the lamp's facing. The cone's own falloff is the pool's edge.
-        public const float PoleSpotAngle = 74f, PoleSpotTilt = 10f;                    // 7.2 m: the pool ends 5.4 m from its middle
-        public const float LaneSpotAngle = 96f, LaneSpotTilt = 10f;                    // 4.8 m: 5.3 m
-        public const float SecuritySpotAngle = 100f, SecuritySpotTilt = 8f;            // 4.5 m, tight
-        public const float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
+        public static float PoleSpotAngle = 74f, PoleSpotTilt = 10f;                    // 7.2 m: the pool ends 5.4 m from its middle
+        public static float LaneSpotAngle = 96f, LaneSpotTilt = 10f;                    // 4.8 m: 5.3 m
+        public static float SecuritySpotAngle = 100f, SecuritySpotTilt = 8f;            // 4.5 m, tight
+        public static float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
         public const float LaneLampMaxY = 6f;                                          // a pole_arm head below this is a lane lamp
-        public const float LanternSpotAngle = 86f;                                     // lanterns: one cone straight down from the post's middle (4.2 m on the ground) in the wide glow of the fill
+        public static float LanternSpotAngle = 86f;                                     // lanterns: one cone straight down from the post's middle (4.2 m on the ground) in the wide glow of the fill
         public const float LampFillRange = 7.5f;                                       // road poles (7.2 m: ends at the road); the smaller lamps in LampKind (IwWorldBuilder.Lighting.cs)
         // The Mixed lamps the player stands under light at run time with the legacy falloff in gamma space (0.1 at 7 m of 12), so the same number
         // is far dimmer than in a bake: their realtime core gets this factor, their bounce its inverse.
         public const float MixedCoreBoost = 1.5f;
-        public const float LampInner = 0.3f;                                           // FR-291: share of a street lamp's cone in full light, then a smooth fall to its rim
+        public static float LampInner = 0.3f;                                           // FR-291: share of a street lamp's cone in full light, then a smooth fall to its rim
         // The small lamps of FR-292: a bulb behind paper, a bulb under an enamel shade (both redder than the lantern posts), the plaza's neutral white.
         public static readonly Color PaperLamp = new Color(1.00f, 0.60f, 0.30f), BulbLamp = new Color(1.00f, 0.66f, 0.38f), CanopyLamp = new Color(0.95f, 0.96f, 0.92f);
         public static readonly Color SecurityLamp = new Color(0.86f, 0.95f, 0.92f), SecurityLampGreen = new Color(0.80f, 1.00f, 0.82f);
@@ -185,7 +185,7 @@ namespace Iwatsuki.EditorTools
             glowColor = new Color(0.40f, 0.30f, 0.42f), glowIntensity = 0.3f, glowAzimuth = 300f, glowElevation = 38f, glowAngle = 80f,
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.55f,                              // U2 (DECISIONS U2-5): 0.5 -> 0.7; graphics loop r1: dark between the pools
-            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f, smallLampScale = 1.0f, parkLampScale = 1.6f,
+            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f, smallLampScale = 1.1f, parkLampScale = 1.9f,
             shopLight = 0.85f, signLight = 0.85f, vendingLight = 1f, boothLight = 1f, porchLight = 1f, breathStrength = 1f,
             preset = "WalkingLit",
         };
@@ -196,13 +196,13 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.25f,                  // colour §10.3 step 7; 0.48 there, lower here so that the lamps lead on the fronts of Route 122 (FR-231)
             sunAzimuth = 120f, sunElevation = 25f,                                              // LI-3: the moon rises in the ESE, so the walls along the walk lie in shade and the lamps lead (was WNW 15)
-            skyAngle = 7f, skyElevation = 25f, skyIntensity = 0.22f,
-            glowColor = new Color(0.36f, 0.33f, 0.36f), glowIntensity = 0.16f, glowAzimuth = 200f, glowElevation = 24f, glowAngle = 75f,
+            skyAngle = 7f, skyElevation = 25f, skyIntensity = 0.20f,
+            glowColor = new Color(0.36f, 0.33f, 0.36f), glowIntensity = 0.12f, glowAzimuth = 200f, glowElevation = 24f, glowAngle = 75f,
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.80f, laneLampScale = 0.82f, securityLampScale = 0.9f, lanternLampScale = 0.9f, portLampScale = 0.55f, lampFillScale = 0.55f, smallLampScale = 0.45f, parkLampScale = 0.7f,
+            poleLampScale = 1.0f, laneLampScale = 1.0f, securityLampScale = 1.15f, lanternLampScale = 1.05f, portLampScale = 0.55f, lampFillScale = 0.55f, smallLampScale = 0.6f, parkLampScale = 0.95f,
             shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.7f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };

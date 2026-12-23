@@ -18,7 +18,7 @@ namespace Iwatsuki.EditorTools
     public static partial class IwWorldBuilder
     {
         public const string SourcesRootName = "Sources";
-        public const string LightGenDir = IwWorldConfig.GeneratedDir + "/Light";
+        public static string LightGenDir { get { return labAreas != null ? LabDir + "/Light_" + labName : IwWorldConfig.GeneratedDir + "/Light"; } }      // a lab (IwWorldLab.cs) keeps its meshes to itself
 
         enum SourceKind { Shop, Store, Civic, Sign, Vending, Window, Porch, Booth }
 

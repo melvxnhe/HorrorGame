@@ -2,13 +2,15 @@
 // 11 to 20 in full, needs 6 GB, and most of what it computes is not in the picture. The lab is a copy of the built scene cut down to some places;
 // a run places lamps, sources, probes and ground effects again (IwWorldRelight.cs), lets only what stands in the named areas take part in the bake,
 // bakes at the real density with few samples and takes pictures. The scenes themselves are not touched; Scenes/Lab is never committed.
-//   1. Iwatsuki.EditorTools.IwWorldBuilder.LabMakeBatch -iwLab "x,z,r;x,z,r"       the cut-down copies of the evening and the night (one run, no bake)
-//   2. Iwatsuki.EditorTools.IwWorldBuilder.LabBatch -iwScene Evening|Night -iwLab "x,z,r;x,z,r" [-iwBalance ...] + the arguments of IwWorldCapture
-//          -iwLabKeep: no bake, only the pictures of the run before (another sky, another material)
+//   Entry: Iwatsuki.EditorTools.IwWorldBuilder.LabBatch -iwLabFile <runs.json> -iwBakeQuick -iwOneState + the arguments of IwWorldCapture. The file:
+//     { "labs": { "W": "x,z,r;x,z,r" }, "runs": [ { "name": "n1", "lab": "W", "time": "Night", "only": "pv_W_", "balance": { "skyIntensity": 0.2 } } ] }
+//   A copy that is not there yet is made first (delete Scenes/Lab after a world build). The pictures of a run go to <-iwOut>/<name>; "only" = -iwOnly.
+//   "balance" = fields of IwTimeSet (numbers, or "r/g/b") or of IwWorldConfig, for this run alone. "keep": true = no bake, only pictures of the last light.
 // What lies outside the areas has no baked light in these pictures (it stands in the light of the probes): judge the areas only, never a walk mean.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -19,43 +21,59 @@ namespace Iwatsuki.EditorTools
     public static partial class IwWorldBuilder
     {
         const string LabDir = IwWorldConfig.SceneDir + "/Lab";
-        static string LabScene(IwTimeSet ts) { return LabDir + "/IwLab_" + ts.name + ".unity"; }
-        const float LabView = 95f;                                            // what stands this far outside the areas stays in the copy as the picture's background
+        static string LabScene(IwTimeSet ts) { return LabDir + "/IwLab_" + labName + "_" + ts.name + ".unity"; }
+        static string labName;
+        const float LabView = 45f;                                            // what stands this far outside the areas stays in the copy as the picture's background
         const float LabLightReach = 14f, LabWide = 70f;                       // lamps this far outside an area still shine into it; wider renderers (backdrop, cells) get few texels
         static List<Vector3> labAreas;                                        // x, z, radius; null = no lab
 
-        static List<Vector3> LabArg() { return (CmdArg("-iwLab") ?? "").Split(';').Select(a => a.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()).Select(v => new Vector3(v[0], v[1], v[2])).ToList(); }
-
-        public static void LabMakeBatch()
-        {
-            int code = 1;
-            try
-            {
-                labAreas = LabArg(); AssetDatabase.DeleteAsset(LabDir); IwEditorUtil.EnsureFolder(LabDir);
-                foreach (var ts in new[] { IwWorldConfig.Evening, IwWorldConfig.Night })
-                {
-                    var scene = EditorSceneManager.OpenScene(IwWorldConfig.ScenePath(ts), OpenSceneMode.Single);
-                    EditorSceneManager.SaveScene(scene, LabScene(ts)); scene = EditorSceneManager.OpenScene(LabScene(ts), OpenSceneMode.Single);
-                    CutDown(); EditorSceneManager.SaveScene(scene);
-                }
-                code = 0;
-            }
-            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
-            finally { labAreas = null; }
-            EditorApplication.Exit(code);
-        }
+        static List<Vector3> LabAreas(string spec) { return spec.Split(';').Select(a => a.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()).Select(v => new Vector3(v[0], v[1], v[2])).ToList(); }
 
         public static void LabBatch()
         {
-            ResetGeneratedAssetFlags(); var at = (CmdArg("-iwScene") ?? "Evening") == "Night" ? IwWorldConfig.Night : IwWorldConfig.Evening;
+            ResetGeneratedAssetFlags(); int code = 0; string outDir = CmdArg("-iwOut") ?? IwWorldConfig.CaptureDir;
             try
             {
-                if (!CmdFlag("-iwLabKeep")) { labAreas = LabArg(); if (!RelightArgs()) Debug.LogError("FTF-BUILD lab: not clean, pictures are taken all the same"); }
+                var doc = IwJson.O(IwJson.Parse(File.ReadAllText(CmdArg("-iwLabFile")))); var labs = IwJson.O(IwJson.Get(doc, "labs"));
+                foreach (var o in IwJson.A(doc, "runs"))
+                {
+                    var run = IwJson.O(o); string name = IwJson.S(run, "name"); labName = IwJson.S(run, "lab");
+                    var ts = IwWorldConfig.All.First(t => string.Equals(t.name, IwJson.S(run, "time"), StringComparison.OrdinalIgnoreCase));
+                    var back = new List<Action>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+                    try
+                    {
+                        foreach (var kv in IwJson.O(IwJson.Get(run, "balance")) ?? new Dictionary<string, object>()) back.Add(LabValue(ts, kv.Key, Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));
+                        labAreas = LabAreas(IwJson.S(labs, labName));
+                        if (!File.Exists(LabScene(ts))) MakeLab(ts);
+                        if (!IwJson.B(run, "keep") && !Relight(ts, true)) Debug.LogError("FTF-BUILD lab " + name + ": not clean, pictures are taken all the same");
+                        labAreas = null; IwWorldCapture.SceneOverride = LabScene(ts); IwWorldCapture.TimeOverride = ts.name; IwWorldCapture.OutOverride = outDir + "/" + name; IwWorldCapture.OnlyOverride = IwJson.S(run, "only");
+                        if (!IwWorldCapture.Execute()) code = 1;
+                    }
+                    catch (Exception e) { Debug.LogError("FTF-BUILD exception in lab " + name + ": " + e); code = 1; }
+                    finally { labAreas = null; foreach (var a in back) a(); }
+                    Debug.Log("FTF-BUILD lab run " + name + " done in " + sw.Elapsed.TotalMinutes.ToString("F1", CultureInfo.InvariantCulture) + " min");
+                }
             }
-            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); }
-            finally { labAreas = null; }
-            IwWorldCapture.SceneOverride = LabScene(at);
-            IwWorldCapture.CaptureBatch();                                    // exits the Editor
+            catch (Exception e) { Debug.LogError("FTF-BUILD exception: " + e); code = 1; }
+            EditorApplication.Exit(code);
+        }
+
+        /// <summary>Sets one value of the light balance and returns what puts the old one back.</summary>
+        static Action LabValue(IwTimeSet ts, string name, string value)
+        {
+            var f = typeof(IwTimeSet).GetField(name); object owner = ts; if (f == null) { f = typeof(IwWorldConfig).GetField(name); owner = null; }
+            if (f == null || f.IsLiteral) throw new ArgumentException("no balance value " + name);
+            object old = f.GetValue(owner); var v = value.Split('/').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            f.SetValue(owner, f.FieldType == typeof(Color) ? new Color(v[0], v[1], v[2]) : (object)v[0]);
+            return () => f.SetValue(owner, old);
+        }
+
+        static void MakeLab(IwTimeSet ts)
+        {
+            IwEditorUtil.EnsureFolder(LabDir);
+            var scene = EditorSceneManager.OpenScene(IwWorldConfig.ScenePath(ts), OpenSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, LabScene(ts)); scene = EditorSceneManager.OpenScene(LabScene(ts), OpenSceneMode.Single);
+            CutDown(); EditorSceneManager.SaveScene(scene);
         }
 
         /// <summary>Takes out of the open copy what stands far from every area (the skyline stays): the Editor needs a third of the memory for it.</summary>

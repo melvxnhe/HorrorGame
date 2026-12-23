@@ -38,6 +38,8 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Another scene file than the time set's own (IwWorldLab.cs); null = the town scene.</summary>
         public static string SceneOverride;
+        /// <summary>The lab's own -iwScene, -iwOut and -iwOnly for one of several runs; null = the command line.</summary>
+        public static string TimeOverride, OutOverride, OnlyOverride;
 
         class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
         [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch; }
@@ -62,7 +64,7 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
-        static bool Execute()
+        internal static bool Execute()
         {
             int W = 1920, H = 1080;
             var res = Arg("-iwRes");
@@ -70,8 +72,8 @@ namespace Iwatsuki.EditorTools
             float step = 6f;
             float.TryParse(Environment.GetEnvironmentVariable("IW_WALK_STEP") ?? "6", NumberStyles.Float, CultureInfo.InvariantCulture, out step);
             if (step < 0.5f) step = 6f;
-            string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
-            string commit = IwEditorUtil.GitCommit(), outDir = Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
+            string only = OnlyOverride ?? Arg("-iwOnly"), sceneArg = TimeOverride ?? Arg("-iwScene");
+            string commit = IwEditorUtil.GitCommit(), outDir = OutOverride ?? Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
             bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion"), cullCheck = Flag("-iwCullCheck") && !noOcclusion;
             int n = 0, bad = 0;
             foreach (var ts in IwWorldConfig.All)

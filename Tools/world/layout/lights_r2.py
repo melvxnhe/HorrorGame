@@ -19,7 +19,7 @@ PREFIX = "lamp_g2_"
 CANOPY = "b_plaza_canopy"
 CANOPY_UNDER = 2.78          # underside of the roof between the beams
 CANOPY_STEP = 8.0            # a lamp in every second bay
-CANOPY_ON = (1, 4, 7)        # of nine: the ones that burn all night
+CANOPY_ON = (1, 3, 5, 7)     # of nine: the ones that burn all night
 EAVE = {                     # doll shops: under the pent roof in front of the glass: metres along the front (from its middle), out of it, height, up to the roof
     "b_pref2_dollshop2": (1.7, 0.70, 2.78, 0.45),
     "b_p2se_08": (-1.9, 0.70, 2.78, 0.45),
@@ -47,14 +47,14 @@ def make(layout_buildings, mound):
     px, pz = uz, -ux                                            # to the right of one who climbs
     def at(t, s, y):
         return [sx + ux * t + px * s, y, sz + uz * t + pz * s]
-    out.append(lamp("shrine_foot", at(-0.32, 0.98, 1.33), "votive", 137.0, 4.2, 1.0, base=0.02))
-    out.append(lamp("shrine_top", at(4.75, -1.22, 5.98), "votive", 137.0, 4.6, 0.9, base=4.62))
+    out.append(lamp("shrine_foot", at(-0.32, 0.98, 1.33), "votive", 137.0, 4.8, 1.3, base=0.02))
+    out.append(lamp("shrine_top", at(4.75, -1.22, 5.98), "votive", 137.0, 4.8, 1.15, base=4.62))
     f = bdir(mound["shrine"]["facing"])
     r = bdir(mound["shrine"]["facing"] + 90.0)
     top = mound["top_height"]
-    out.append(lamp("shrine_hall", [hx + f[0] * 0.98 + r[0] * 0.0, top + 1.72, hz + f[1] * 0.98 + r[1] * 0.0], "eave_bulb", mound["shrine"]["facing"], 3.6, 0.8,
+    out.append(lamp("shrine_hall", [hx + f[0] * 0.98 + r[0] * 0.0, top + 1.72, hz + f[1] * 0.98 + r[1] * 0.0], "eave_bulb", mound["shrine"]["facing"], 4.6, 1.3,
                     hang=0.24))
-    # the plaza: the canopy from the street to the museum, a post at the bicycle stands, one at the benches
+    # the plaza: the canopy from the street to the museum, posts at the bicycle stands and at two benches
     b = next(q for q in layout_buildings if q["id"] == CANOPY)
     a = bdir(b["facing"])
     half = b["size"][1] * 0.5
@@ -62,11 +62,12 @@ def make(layout_buildings, mound):
     t = half - 2.0
     while t > -half + 1.0:
         out.append(lamp("canopy_%02d" % k, [b["center"][0] + a[0] * t, CANOPY_UNDER - 0.13, b["center"][1] + a[1] * t], "canopy" if k in CANOPY_ON else "canopy_eve",
-                        b["facing"], 5.5, 1.0, "cool"))
+                        b["facing"], 5.5, 1.7, "cool"))
         k += 1
         t -= CANOPY_STEP
     out.append(lamp("park_bikes", [329.75, 3.45, 14.49], "park_post", 145.0, 9.0, 1.0, "cool"))
     out.append(lamp("park_benches", [350.95, 3.45, 18.35], "park_post", 145.0, 9.0, 0.9, "cool"))
+    out.append(lamp("park_square", [351.76, 3.45, -5.87], "park_post", 325.0, 9.0, 1.0, "cool"))
     # the doll shops on the prefectural road: one bulb each under the pent roof
     for i, (bid, (al, dep, y, hang)) in enumerate(EAVE.items()):
         b = next(q for q in layout_buildings if q["id"] == bid)
