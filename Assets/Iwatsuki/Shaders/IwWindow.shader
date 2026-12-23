@@ -236,7 +236,9 @@ Shader "Iwatsuki/Window"
             #endif
             #ifdef IW_HALL
             {
-                float2 m = uv * float2(lt, lb);                                                         // metres along the wall and up
+                // metres along the wall and up. The differences of neighbouring pixels carry rounding: 0.3 % of 20 m is 6 cm, and the edges of what stands in the hall
+                // frayed close by (R5G-3). A wall with a hall has 3 m per texture, so the nearest half metre takes the noise out down to 0.2 m from the glass at 2160 rows
+                float2 m = uv * (round(float2(lt, lb) * 2) * 0.5);
                 float3 R = float3(1e4, 4.3, 6.5); float y = m.y - floor(m.y / R.y) * R.y;
                 float3 inv = 1 / (abs(d) + 1e-4) * (d < 0 ? -1 : 1);
                 float ty = ((d.y > 0 ? R.y : 0) - y) * inv.y, tz = R.z * inv.z, t = min(ty, tz);

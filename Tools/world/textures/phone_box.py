@@ -10,6 +10,7 @@ of the emergency services only the two numbers 110 and 119.
 
 Run:  /home/user/bpyvenv/bin/python Tools/world/textures/phone_box.py [preview.png]     (also run by streets_fill_textures.py)
 """
+import json
 import os
 import sys
 
@@ -40,6 +41,7 @@ PAINTS = {                                       # sRGB 0-255: the box is lit by
 }
 PX, PY, PS = 4, 960, 56                          # row of plain paints: first corner, size
 FACE_MM = (195.0, 320.0)
+PLACE = "人形博物館前"                              # what the plate says of where the box stands; `main` holds it against the layout (R5G-2: it named the station square, 609 m away)
 KEYS = [(14 + 32 * c, 106 + 26 * r, 27, 20) for r in range(4) for c in range(3)]             # x, y, w, h in mm on the face
 G = PAINTS["green"]
 
@@ -151,7 +153,7 @@ def how_to(img):
 def plates(img):
     p = Pen(img, "place", 200, 60)
     p.rect(0, 0, 200, 60, (152, 154, 146)); p.rect(2, 2, 198, 58, None, line=(28, 76, 52), lw=1.6); p.text(8, 16, "この電話の場所", 11, (28, 76, 52), anchor="lm")
-    p.text(100, 39, "駅前広場  第 4 号", 21, (26, 30, 30))
+    p.text(100, 39, PLACE + "  第 4 号", 18, (26, 30, 30))
     p = Pen(img, "nobill", 90, 60)
     p.rect(0, 0, 90, 60, (150, 146, 128)); p.rect(3, 3, 87, 57, None, line=(140, 30, 24), lw=2.4); p.text(45, 22, "はり紙", 20, (140, 30, 24)); p.text(45, 43, "禁止", 20, (140, 30, 24))
     p = Pen(img, "sticker", 90, 64)
@@ -266,7 +268,17 @@ def paint():
     return tuple(i.resize((N, N), Image.LANCZOS) for i in (img, glow(img, em)))
 
 
+def stands_at():
+    """The named place next to the box: (name, metres from the box to where the way to it ends)."""
+    a = os.path.join(T.REPO, "Assets")
+    x, _, z = next(p["pos"] for p in json.load(open(os.path.join(a, "Iwatsuki/Layout/iwatsuki_layout.json"), encoding="utf-8"))["props"] if p["kit"] == "Prop_PhoneBooth")
+    return min(((p["name_ja"], np.hypot(p["routeX"] - x, p["routeZ"] - z)) for p in json.load(open(os.path.join(a, "Game/Content/places.json"), encoding="utf-8"))["places"] if p["name_ja"]), key=lambda t: t[1])
+
+
 def main(preview=None):
+    name, far = stands_at()
+    if PLACE.rstrip("前") not in name or far > 40:
+        sys.exit("phone_box: the plate says %s, the box stands %.0f m from %s" % (PLACE, far, name))
     img, em = paint()
     T.save("Fill_PhoneHeader", img); T.save("Fill_PhoneHeader", em, "Emission")
     if preview:
