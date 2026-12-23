@@ -299,9 +299,9 @@ def plaza_front(m, g, free, stats):
                 drape(m, g, p, u, Vector((-u.y, u.x)), r.uniform(0.8, 1.1), r.uniform(0.40, 0.56), SCATTER, r.random() < 0.5, stats)
     (x, y), wind, rad = CRESCENT
     c, w = Vector((x, y)), way(wind)
-    for k in (-1, 0, 1):                               # a crescent, open to the wind
-        d = way(wind + 48.0 * k)
-        drape(m, g, c + d * rad, Vector((-d.y, d.x)), -d, 0.95, r.uniform(0.36, 0.5), DRIFT, r.random() < 0.5, stats)
+    for a, q, run in ((-64.0, 0.85, 0.80), (-14.0, 1.05, 1.10), (30.0, 0.80, 0.90)):          # open to the wind, thicker on one side
+        d = way(wind + a)
+        drape(m, g, c + d * rad * q, Vector((-d.y, d.x)), -d, run, r.uniform(0.36, 0.52), DRIFT, r.random() < 0.5, stats)
     for k in range(4):
         p = c - w * r.uniform(-0.2, 1.7) + Vector((-w.y, w.x)) * r.uniform(-0.9, 0.9)
         if free(p, 0.45):
