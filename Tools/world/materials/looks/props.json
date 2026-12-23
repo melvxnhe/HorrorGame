@@ -40,12 +40,11 @@
    }
   },
   {
-   "note": "drinks machines, zinc cans and clear bottles: cleaner, polished, dirt only low down",
+   "note": "drinks machines and zinc cans: cleaner, polished, dirt only low down",
    "match": [
     "IW_Vend_Body_*",
     "IW_Vend_Dark",
-    "IW_Small_Zinc",
-    "IW_Small_Pet"
+    "IW_Small_Zinc"
    ],
    "set": {
     "shader": "Iwatsuki/Prop",
@@ -62,6 +61,28 @@
      "_LampStreak": 0.6
     },
     "smoothness": 0.55
+   }
+  },
+  {
+   "note": "clear bottles and umbrellas of vinyl: dark in the middle, all light at the edges, hardly any dirt",
+   "match": [
+    "IW_Small_Pet"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.08,
+     "_Foot": 0.1,
+     "_Dust": 0.25,
+     "_Chip": 0.0,
+     "_Rust": 0.0,
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.75,
+     "_MirrorPower": 2.5,
+     "_LampStreak": 1.4
+    },
+    "smoothness": 0.8
    }
   },
   {

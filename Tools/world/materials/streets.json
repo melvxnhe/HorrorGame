@@ -4594,9 +4594,9 @@
  "IW_Small_Pet": {
   "albedo": null,
   "color": [
-   0.6,
-   0.68,
-   0.7
+   0.33,
+   0.41,
+   0.42
   ],
   "cutout": false,
   "emission": null,

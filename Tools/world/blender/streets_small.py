@@ -26,7 +26,7 @@ def _box(cx, cy, cz, sx, sy, sz):
 COLLIDERS = {"Prop_ACUnit": _box(0.0, 0.6, 0.0825, 0.8, 1.2, 0.485), "Prop_StoneBollard": _box(0.0, 0.4, 0.0, 0.22, 0.8, 0.22), "Prop_SignStop": _box(0.0, 1.1, -0.01, 0.2447, 2.2, 0.09),
              "Prop_RoadworksBarrier": _box(0.0, 0.595, 0.0, 1.8, 1.19, 0.55), "Prop_ShopRack": _box(0.0, 0.7, 0.0612, 1.19, 1.4, 0.5622)}
 COLLIDERS.update({"Prop_BicycleShelter" + v: _box(0.0, 1.1, -0.05, w, 2.2, 1.96) for v, w in (("", 3.6), ("_B4", 3.6), ("_B5", 3.6), ("_B6", 4.2), ("_B7", 4.8))})
-F.reg("IW_Small_Pet", (0.60, 0.68, 0.70), smooth=0.9)                          # clear bottle full of water: pale, all edge light
+F.reg("IW_Small_Pet", (0.33, 0.41, 0.42), smooth=0.9)                          # clear bottle full of water: shows the dark wall behind it, light only at its edges
 F.reg("IW_Small_Zinc", (0.56, 0.58, 0.58), smooth=0.5, metal=0.4)
 F.reg("IW_Small_Bristle", (0.62, 0.50, 0.30), smooth=0.05)
 F.reg("IW_Small_Foam", (0.86, 0.87, 0.86), smooth=0.2)

@@ -27,11 +27,25 @@ All names and texts are invented; no phone numbers, no brands, nothing of the st
 | Drinks machine | 298, 10 materials | 1488, 7 materials (second level 312) |
 | Textures of the registries (Unity's sum) | limit 290 MB | 280.4 MB |
 
+## P9's title picture
+
+Eye (234.28, 1.52, -47.05), yaw 25.7: **no pole and no sign was moved, added or taken away there**; the signal masts and signs are untouched. What changed on the poles that stood there already:
+
+| Pole | In the picture | New on it |
+|---|---|---|
+| `pole_pref2_R02` (248.6, -34.3), same pavement | right, behind the entries | wrap advert at 2.8 to 4.15 m, line switch box under the arms, telephone joint box, bundle to the next pole; no sleeve sign, no riser pipe |
+| `pole_pref2_L02` (231.6, -36.2), café side | outside on the left | riser pipe, joint box; no advert |
+| `pole_pref2_R01` (218.4, -55.4) | behind the eye | sleeve sign |
+
+Umbrella stand `pr_p4_019` (252.0, -37.4) stands at the wall of the doll shop, near the right edge. It has no collider, so `MenuPoseFinder` finds the same pose.
+
 ## Changes in files of P2
 
 - `streets_lib.py`: records of `IW_Vend_Front_*`, `IW_Vend_Kit`, `IW_Vend_Goods`, `IW_Pole_Things`.
 - `streets_world.py`: `build_poles` calls `streets_poles.py`; step bolts with three sides; thin cables with 3-4 sides; the mound railing calls `SM.guard_pipe`.
 - `streets_textures.py`: `tex_vending` removed (the three old fronts are gone).
+
+Generated files that are changed in this tree and **not committed on purpose** (the steps below write them again): `Art/Kit/Prop_*.fbx(.meta)`, `Prop_Instances.json`, `Prop_Colliders.json`, `Generated/Kit/*.prefab`, `Materials/IW_*.mat`, `Generated/Light/*`, scenes. `Editor/ZzP4Probe.cs` is a scratch tool and stays out.
 
 ## The integrator must run
 
@@ -65,11 +79,12 @@ Not run here: full bakes, walk means, `IwWorldValidate`, the built player.
 
 - Bus stops, benches, boards, signals, crossing gear, the post box and the planters keep their shape; they only got the new shader (what is in `looks/props.json`). The curved mirror and the recycling cage are untouched.
 - The clutter is hardly seen in dark lanes in the evening (cat bottles and the umbrella stand by a lit shop are seen). It pays off by day and near lamps.
+- `IW_Small_Pet` (cat bottles, vinyl umbrellas) looked like china in the dusk; darker, with light at the edges only, since the last commit.
 - Sleeve adverts hang at 4.6 m and are read only when lit from below; they work as an outline, not as a sign.
 - The bent bay of the railing is seen by day only.
 
 ## Lines for the tracking files
 
-- LOOK_LOG: `P4 street things, 35 evening + 8 night + 12 day pictures (patch, no full bake), 0 FAIL; look_check not run (no walk set)`.
+- LOOK_LOG: `P4 street things, 35 evening + 8 night + 24 day pictures (patch, no full bake), 0 FAIL; look_check not run (no walk set)`.
 - HANDOVER traps: `Iwatsuki/Prop` reads the noise by world position, so it must not be used for things that move (they keep `Iwatsuki/Paint`). `streets_ao.py` skips meshes that already have a "Col" layer.
 
