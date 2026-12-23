@@ -331,7 +331,7 @@ namespace Game.EditorTools
             {
                 var p = HL.TicketMachine0 + V3(i * HL.TicketMachinePitch, 0f, 0f);
                 var root = Anchor(tmRoot, "Machine" + i, p, rTm);
-                MachineBody(mb, root, p, rTm, HCfg.MachineDepth, "ticket_machine", "Hi_TicketMachine_" + i);
+                MachineBody(mb, root, p, rTm, HCfg.MachineDepth, "ticket_machine", "Hi_TicketMachine_" + i, i == 1 ? "tm_sleep" : null);
             }
             // fare chart from Higashi-Iwatsuki above the machines, on the office face
             var fc = SignSize("h_fare_chart");

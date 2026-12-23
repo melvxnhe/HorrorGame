@@ -151,15 +151,23 @@ namespace Game.EditorTools
             return tex;
         }
 
-        /// <summary>Triangles and draws (renderer x material slot) in the picture, nothing hidden by walls: the measure of IwDrawCount for the town.</summary>
+        /// <summary>Triangles and draws (renderer x material slot) in the picture, nothing hidden by walls: the measure of IwDrawCount for the town.
+        /// Of a thing with levels of detail only the one that is drawn from here (the kits of the town); sceneTris = all levels.</summary>
         static string Count(Camera cam)
         {
+            var idle = new HashSet<Renderer>();
+            foreach (var g in UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var s = g.transform.lossyScale; float d = Mathf.Max(0.01f, Vector3.Distance(cam.transform.position, g.transform.TransformPoint(g.localReferencePoint)));
+                float h = g.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)) * QualitySettings.lodBias / (2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                bool taken = false; foreach (var l in g.GetLODs()) { bool on = !taken && h >= l.screenRelativeTransitionHeight; taken |= on; if (!on) foreach (var r in l.renderers) if (r != null) idle.Add(r); }
+            }
             var planes = GeometryUtility.CalculateFrustumPlanes(cam); long tris = 0, draws = 0, all = 0;
             foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 var mf = r.GetComponent<MeshFilter>(); if (!r.enabled || mf == null || mf.sharedMesh == null) continue;
                 long t = 0; for (int i = 0; i < mf.sharedMesh.subMeshCount; i++) t += (long)mf.sharedMesh.GetIndexCount(i) / 3;
-                all += t; if (!GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                all += t; if (idle.Contains(r) || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
                 tris += t; draws += r.sharedMaterials.Length;
             }
             return " tris=" + tris + " draws=" + draws + " sceneTris=" + all;

@@ -57,12 +57,12 @@ namespace Game.EditorTools
                 foreach (var r in HStairFoot) if (x > r.x0 - 0.5f && x < r.x1 + 0.5f) { st = r; inStair = true; }
                 if (!inStair)
                 {
-                    canopy += CanopyLights(root, "Canopy", k, x, mid - 2.3f, mid + 2.3f);
+                    canopy += CanopyLights(root, "Canopy", Cfg.HCanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                     continue;
                 }
                 bool board = false; foreach (float b in HL.PlatformBoardX) if (Mathf.Abs(b - x) < 1.3f) board = true;
                 if (board) continue;
-                canopy += CanopyLights(root, "Canopy", k, x, (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f);
+                canopy += CanopyLights(root, "Canopy", Cfg.HCanopyLightIntensity, k, x, (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f);
             }
             mixed.Add(MakeLight(root, "Mixed_Island_EscFoot", LightType.Point, V3(mixEsc, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             mixed.Add(MakeLight(root, "Mixed_Island_StairBFoot", LightType.Point, V3(mixB, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
@@ -110,8 +110,8 @@ namespace Game.EditorTools
             foreach (var e in new[] { V3((HL.NorthStairX.x + HL.NorthStairX.y) * 0.5f, 1f, HL.NorthStairBottomZ), V3((HL.SouthStairX.x + HL.SouthStairX.y) * 0.5f, -1f, HL.SouthStairBottomZ) })
             {
                 string side = e.y > 0f ? "North" : "South";
-                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 3.2f, e.z + e.y * 0.3f), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.5f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
-                MakeLight(root, "Front_Spill_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 6.2f, e.z + e.y * 2.6f), Quaternion.identity, cool, 1.1f, 11f, LightmapBakeType.Baked);
+                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 3.2f, e.z + e.y * 0.3f), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.2f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                MakeLight(root, "Front_Spill_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 6.2f, e.z + e.y * 2.6f), Quaternion.identity, cool, 0.45f, 11f, LightmapBakeType.Baked);      // 1.1 for the old board of 8.2 m2, now 3.2 m2
             }
 
             // ---- plazas: spot lights under the poles (the first pole of each plaza is Mixed), police-box lamp, vending, bike parking, shop fronts

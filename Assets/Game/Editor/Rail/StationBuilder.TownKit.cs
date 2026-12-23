@@ -15,9 +15,10 @@ namespace Game.EditorTools
     {
         static Transform s_kits;                                                    // Geometry/TownKits of the station that is being built
 
-        /// <summary>A kit of the town with its foot at p; its front looks along local -z like every piece of furniture here. lod: -1 = all levels with the
-        /// town's switch heights (the near one from `near` of the screen height), 1 = the far version only. paint: material slot -> other material.</summary>
-        static GameObject TownKit(string kit, string name, Vector3 p, Quaternion r, int lod = -1, string bodySlot = null, string body = null, float scale = 1f, float near = 0f)
+        /// <summary>A kit of the town with its foot at p; its front looks along local -z like every piece of furniture here. lod: -1 = all levels, 1 = the
+        /// far version only. body: other material for the slot bodySlot. near / gone: metres up to which the near version is drawn and from which nothing is
+        /// (0 = the town's switch heights): a station has no occlusion culling, so what stands behind the building is drawn, too.</summary>
+        static GameObject TownKit(string kit, string name, Vector3 p, Quaternion r, int lod = -1, string bodySlot = null, string body = null, float scale = 1f, float near = 0f, float gone = 0f)
         {
             string path = IwWorldConfig.KitArtDir + "/" + kit + ".fbx"; var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (model == null) { Warn("no town kit " + path); return null; }
@@ -27,13 +28,16 @@ namespace Game.EditorTools
             var group = inst.GetComponentInChildren<LODGroup>(true);
             if (group != null && lod >= 0)
             {
-                UnityEngine.Object.DestroyImmediate(group);
+                UnityEngine.Object.DestroyImmediate(group); group = null;
                 foreach (var x in inst.GetComponentsInChildren<Renderer>(true)) if (!x.name.EndsWith("_LOD" + lod, StringComparison.Ordinal)) UnityEngine.Object.DestroyImmediate(x.gameObject);
             }
-            else if (group != null)
+            if (group != null || gone > 0f)
             {
-                var l = group.GetLODs(); l[0].screenRelativeTransitionHeight = near > 0f ? near : IwWorldConfig.KitLod0ScreenHeight; l[l.Length - 1].screenRelativeTransitionHeight = IwWorldConfig.KitLodCullScreenHeight;
-                group.SetLODs(l); group.RecalculateBounds();
+                if (group == null) { group = inst.AddComponent<LODGroup>(); group.SetLODs(new[] { new LOD(0.1f, inst.GetComponentsInChildren<Renderer>(true)) }); }
+                group.RecalculateBounds(); var l = group.GetLODs(); var ls = group.transform.lossyScale; float at1m = group.size * Mathf.Max(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z)) / (2f * Mathf.Tan(30f * Mathf.Deg2Rad));      // screen height at 1 m, 60 degrees
+                l[l.Length - 1].screenRelativeTransitionHeight = gone > 0f ? at1m / gone : IwWorldConfig.KitLodCullScreenHeight;
+                if (l.Length > 1) l[0].screenRelativeTransitionHeight = Mathf.Clamp(near > 0f ? at1m / near : IwWorldConfig.KitLod0ScreenHeight, l[l.Length - 1].screenRelativeTransitionHeight + 0.01f, 0.95f);
+                group.SetLODs(l);
             }
             foreach (var t in inst.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticFlags & ~StaticEditorFlags.OccluderStatic);
             int found = 0;
@@ -58,6 +62,7 @@ namespace Game.EditorTools
 
         // ================================================================== parked bicycles (picture cards) and cars far away
 
+        const float BikeGone = 26f;                                                  // a kit bicycle has 2,000 triangles and no far version
         const float BikeLen = 1.92f, BikeHigh = 1.15f;                              // cell of the picture BikeCards.png (Tools/world/station/bike_card.py)
 
         /// <summary>A bicycle of 30 triangles: the town's own one as a picture from the side, with a basket, handlebar and saddle that have width.
@@ -92,10 +97,10 @@ namespace Game.EditorTools
 
         static readonly string[] CarKits = { "Prop_Car_Hatch", "Prop_KeiCar", "Prop_KeiCar_Van", "Prop_Minivan" }, CarPaints = { "White", "Black", "Silver", "PinkBeige", "DarkBlue", "Red", "Grey", "PaleBlue" };
 
-        /// <summary>A car of the town, nose along local -z. near = 0: the far version alone (2,000 triangles).</summary>
+        /// <summary>A car of the town, nose along local -z. near = 0: the far version alone (2,000 triangles), else metres.</summary>
         static void KitCar(Transform cols, string name, Vector3 p, Quaternion r, int kit, int paint, float near = 0f)
         {
-            TownKit(CarKits[kit], name, p, r, near > 0f ? -1 : 1, "IW_Car_Body", "IW_Car_Body_" + CarPaints[paint], 1f, near);
+            TownKit(CarKits[kit], name, p, r, near > 0f ? -1 : 1, "IW_Car_Body", "IW_Car_Body_" + CarPaints[paint], 1f, near, 60f);
             if (cols != null) Col(cols, name, p + Vector3.up * 0.85f, V3(1.75f, 1.7f, kit == 0 || kit == 3 ? 4.2f : 3.4f), r);
         }
     }

@@ -5,7 +5,7 @@
 // speed * parallax / metresPerTile per second through a MaterialPropertyBlock (_MainTex_ST; the Standard shader samples albedo, alpha and
 // emission with it). Quads stand at their real distance, so parallax = 1 is physically right; the far skyline uses < 1 to read further away.
 // Optional "flickers": transforms moved along x and wrapped every flickerWrap metres: the catenary masts close to the window, and the
-// tiles of the near and mid layers (6 x 128 m and 3 x 204.8 m, one quad and texture each, finding 06-3: one tile came back every 6 s).
+// tiles of the near and mid layers (8 x 96 m and 4 x 153.6 m, one quad and texture each, finding 06-3: one tile came back every 6 s).
 // One tile may flash between two pictures (the lamps of the level crossing).
 // No allocation per frame. The ride sets `speed` (or SetSpeedAll); `night` swaps the evening / night texture (SetNightAll).
 using System.Collections.Generic;
@@ -21,7 +21,7 @@ namespace Game
         [Tooltip("Layer factor: 1 = the quad's real distance; < 1 = reads further away (far skyline).")]
         public float parallax = 1f;
         [Tooltip("World metres covered by one repeat of the texture along the quad (scenery.json metresPerTile).")]
-        public float metresPerTile = 128f;
+        public float metresPerTile = 96f;
         [Tooltip("The quad's u runs along -x (the strip on the car's -z side, seen from inside).")]
         public bool mirrored;
         [Tooltip("Initial texture offset (0..1), so the two sides do not start in step.")]

@@ -19,9 +19,9 @@ namespace Game.EditorTools
     {
         // ------------------------------------------------------------------ cruise set numbers
         public const float NearZL = 9.0f, NearZR = 6.5f;      // strip distances from the car's centre line (m)
-        public const float MidZL = 20f, MidZR = 18f;
+        public const float MidZL = 28f, MidZR = 26f;
         public const float FarZL = 42f, FarZR = 40f;
-        public const float FarParallax = 0.5f;                  // the far skyline reads twice as far away
+        public const float FarParallax = 1f / 6f;               // the far skyline reads six times as far away (FR-487)
         const float FarHalf = 280f, GroundHalf = 280f;
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
         // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
@@ -107,12 +107,12 @@ namespace Game.EditorTools
             }
             else Warn(log, path + " missing (run Tools/world/station/scenery.py): using the built-in defaults and grey strips");
             // defaults = scenery.py LAYERS / GROUND (keep in step)
-            Func<string, float, float, float, int, SceneryLayer> L = (id, tile, h, y0, n) =>
+            Func<string, float, float, float, int, int, SceneryLayer> L = (id, tile, h, y0, n, px) =>
             {
                 var l = new SceneryLayer
                 {
-                    id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = 512,
-                    metresPerTile = tile, heightM = h, y0 = y0, alpha = n > 0, tiles = new SceneryTile[n], markers = new SceneryMarker[0]
+                    id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = px,
+                    metresPerTile = tile, heightM = h, y0 = y0, alpha = true, tiles = new SceneryTile[n], markers = new SceneryMarker[0]
                 };
                 for (int i = 0; i < n; i++) l.tiles[i] = new SceneryTile { evening = "scenery_" + id + "_" + i + "_evening.png", night = "scenery_" + id + "_" + i + "_night.png" };
                 return l;
@@ -120,12 +120,12 @@ namespace Game.EditorTools
             return new SceneryConfig
             {
                 groundY = -0.2f,
-                layers = new[] { L("far", 320f, 40f, -8f, 0), L("mid", 204.8f, 25.6f, -1f, 3), L("near_l", 128f, 16f, -0.5f, 6), L("near_r", 128f, 16f, -0.5f, 6) },
+                layers = new[] { L("far", 204.8f, 12.8f, -1f, 0, 256), L("mid", 153.6f, 14.4f, -1f, 4, 384), L("near_l", 96f, 9f, -0.5f, 8, 384), L("near_r", 96f, 9f, -0.5f, 8, 384) },
                 ground = new SceneryGround
                 {
                     id = "ground", evening = "scenery_ground_evening.png", night = "scenery_ground_night.png", widthPx = 1024, heightPx = 512, metresPerTile = 32f, otherTrackZ = 3.8f,
-                    bands = new[] { new SceneryBand { name = "near_l", row0 = 0, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_l", row0 = 128, rows = 128, z0 = 12f, z1 = 80f },
-                                    new SceneryBand { name = "near_r", row0 = 256, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_r", row0 = 384, rows = 128, z0 = 12f, z1 = 80f } }
+                    bands = new[] { new SceneryBand { name = "near_l", row0 = 0, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_l", row0 = 128, rows = 128, z0 = 12f, z1 = 44f },
+                                    new SceneryBand { name = "near_r", row0 = 256, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_r", row0 = 384, rows = 128, z0 = 12f, z1 = 44f } }
                 }
             };
         }
@@ -173,7 +173,9 @@ namespace Game.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        /// <summary>Scn_{id}_{Evening|Night}: emissive Standard material painted "as lit" (black albedo, no specular, no reflections).</summary>
+        /// <summary>Scn_{id}_{Evening|Night}: the picture "as lit". With alpha the blended Iwatsuki/Scenery, drawn far, mid, near after the sky and
+        /// before the panes (a cut edge shows its pixels as steps along roofs and wires, FR-487); else an emissive Standard material (black albedo, no
+        /// specular, no reflections).</summary>
         static Material SceneryMaterial(string id, bool alpha, bool night, Texture2D tex)
         {
             string name = "Scn_" + id + (night ? "_Night" : "_Evening");
@@ -181,6 +183,14 @@ namespace Game.EditorTools
             if (s_mats.TryGetValue(name, out m) && m != null && m.GetTexture("_MainTex") == tex) return m;
             m = MakeMat(name, mm =>
             {
+                var blended = alpha && tex != null ? Shader.Find("Iwatsuki/Scenery") : null;
+                if (blended != null)
+                {
+                    mm.shader = blended;
+                    mm.SetTexture("_MainTex", tex); mm.SetTexture("_EmissionMap", tex); mm.SetColor("_EmissionColor", night ? SceneryEmissionNight : SceneryEmissionEvening);
+                    mm.renderQueue = SceneryQueue(id);
+                    return;
+                }
                 if (alpha) Cutout(mm); else Opaque(mm);
                 NoSpecular(mm);
                 if (tex != null)
@@ -198,6 +208,8 @@ namespace Game.EditorTools
             s_mats[name] = m;
             return m;
         }
+
+        public static int SceneryQueue(string id) { return id.StartsWith("far", StringComparison.Ordinal) ? 2900 : id.StartsWith("mid", StringComparison.Ordinal) ? 2910 : 2920; }
 
         // ------------------------------------------------------------------ scenery
         static void BuildScenery(Transform root, bool night, List<string> log)
@@ -345,12 +357,14 @@ namespace Game.EditorTools
                     var root = GameObject.Find(CarNames.CruiseRoot);
                     var sc = root != null ? root.transform.Find(CarNames.Scenery) : null;
                     if (sc == null) { Debug.LogError("FTF-CHECK rail tiles " + scene.name + ": no " + CarNames.CruiseRoot + "/" + CarNames.Scenery + ": FAIL"); ok = false; continue; }
-                    foreach (var name in new[] { StripName("mid", 1), StripName("mid", -1), StripName("near_l", 1), StripName("near_r", -1) })
+                    foreach (var name in new[] { StripName("far", 1), StripName("far", -1), StripName("mid", 1), StripName("mid", -1), StripName("near_l", 1), StripName("near_r", -1) })
                     {
                         var old = sc.Find(name);
                         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
                     }
-                    TiledLayers(sc, LoadSceneryConfig(log), night, log);
+                    var cfg = LoadSceneryConfig(log);
+                    Strip(sc, cfg, "far", +1, FarZL, FarParallax, FarHalf, 0.00f, night, log); Strip(sc, cfg, "far", -1, FarZR, FarParallax, FarHalf, 0.47f, night, log);
+                    TiledLayers(sc, cfg, night, log);
                     UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
                     UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
                     bool clean = !log.Exists(l => l.Contains("WARN"));

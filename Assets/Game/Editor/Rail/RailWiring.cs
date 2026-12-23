@@ -197,10 +197,11 @@ namespace Game.EditorTools
         // ------------------------------------------------------------------ machines and the staff window
         static void Machines(Transform st, TMP_FontAsset font, List<TicketGate> gates)
         {
-            int n = 0;
+            int n = 0, closed = 0;
             for (int i = 0; i < 8; i++)
             {
                 var m = st.Find("TicketMachines/Machine" + i); if (m == null) break;
+                if (m.Find("Screen") == null) { closed++; continue; }                          // out of order or asleep (FR-488): nothing to use
                 if (Machine(m, FareMachine.Mode.Charge, font)) n++;
             }
             var fa = st.Find("FareAdjust");
@@ -216,7 +217,7 @@ namespace Game.EditorTools
                     var w = Ensure<StaffWindow>(u.gameObject); w.wideLane = wide; w.paidSide = side == "UsePaid";
                 }
             }
-            Log("machines: " + n + " ticket machines, fare adjustment " + (fa != null) + ", staff window " + (sw != null));
+            Log("machines: " + n + " ticket machines (" + closed + " closed), fare adjustment " + (fa != null) + ", staff window " + (sw != null));
         }
         static bool Machine(Transform root, FareMachine.Mode mode, TMP_FontAsset font)
         {
@@ -225,6 +226,7 @@ namespace Game.EditorTools
             var scr = root.Find("Screen");
             if (scr == null) Missing(root.name + "/Screen");
             else fm.screen = ScreenText(scr, font, "Text", TextAlignmentOptions.Center, new Color(0.9f, 0.95f, 1f), 0.9f);
+            if (fm.screen != null) fm.screen.text = FareMachine.IdleText(mode);
             return true;
         }
 

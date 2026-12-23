@@ -58,10 +58,10 @@ namespace Game.EditorTools
 
         /// <summary>Baked lights of a stretch of canopy (group k = 5 m, Cfg.CanopyLightStep): one under every row that burns (CanopyGroup), so a wide
         /// island is lit to both edges.</summary>
-        static int CanopyLights(Transform root, string name, int k, float x, params float[] rows)
+        static int CanopyLights(Transform root, string name, float strength, int k, float x, params float[] rows)
         {
-            float g = CanopyGroup(k, s_night); if (g <= 0f) return 0;
-            foreach (float z in rows) MakeLight(root, name + "_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.45f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, Cfg.CanopyLightIntensity * g, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+            float g = CanopyGroup(k, s_night) * strength * (s_night ? Cfg.CanopyNight : 1f); if (g <= 0f) return 0;
+            foreach (float z in rows) MakeLight(root, name + "_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.45f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, g, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             return rows.Length;
         }
 
@@ -101,8 +101,8 @@ namespace Game.EditorTools
                 for (float x = Cfg.CanopyX0 + 2.5f; x <= Cfg.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
                 {
                     k++; if (InStairZoneX(x, 0.5f) || Mathf.Abs(x - mixedStairX) < 0.5f) continue;
-                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", k, x, mid + 0.55f); }
-                    else canopy += CanopyLights(root, "Canopy_Island", k, x, mid - 2.3f, mid + 2.3f);
+                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", Cfg.CanopyLightIntensity, k, x, mid + 0.55f); }
+                    else canopy += CanopyLights(root, "Canopy_Island", Cfg.CanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                 }
                 mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             }

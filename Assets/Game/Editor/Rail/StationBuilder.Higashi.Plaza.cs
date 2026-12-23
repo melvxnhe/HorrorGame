@@ -35,7 +35,7 @@ namespace Game.EditorTools
             Shrubs(props, x0 + 0.6f, x1 - 0.6f, z0 + 0.6f, z1 - 0.6f, Y + 0.27f, seed);
             var r = new Rng((uint)(seed * 7919 + 3)); float half = (x1 - x0) * 0.5f;
             for (int i = 0; i < 2; i++)                                             // two young street trees of the town, one to each side of the lamp pole
-                TownKit("Tree_StreetTree_B", name + "_Tree_" + i, V3(x0 + i * half + r.Range(1.6f, half - 1.6f), Y + 0.23f, r.Range(z0 + 1.6f, z1 - 1.6f)), Yaw(r.Range(0f, 360f)), -1, null, null, i == 0 ? r.Range(1.0f, 1.12f) : r.Range(0.78f, 0.9f));
+                TownKit("Tree_StreetTree_B", name + "_Tree_" + i, V3(x0 + i * half + r.Range(1.6f, half - 1.6f), Y + 0.23f, r.Range(z0 + 1.6f, z1 - 1.6f)), Yaw(r.Range(0f, 360f)), -1, null, null, i == 0 ? r.Range(1.0f, 1.12f) : r.Range(0.78f, 0.9f), 18f);
             ColMM(pc, name, V3(x0, ay, z0), V3(x1, Y + 0.9f, z1));
         }
 
@@ -148,7 +148,7 @@ namespace Game.EditorTools
                 LBox(mb, p, r, V3(x1 - 0.95f, 1.22f, 1.7f), V3(0.34f, 0.34f, 0.36f), "MachineDark", FNoBottom); LBox(mb, p, r, V3(x1 - 0.95f, 1.28f, 3.0f), V3(0.42f, 0.45f, 0.7f), "Stainless", FNoBottom);
                 foreach (float z in new[] { 1.1f, 3.0f }) LBox(mb, p, r, V3(xm, H - 0.03f, z), V3(W - 1.0f, 0.05f, 0.16f), "LedPanel", FYN | FZN | FZP);
                 ArtQuad(mb, p, r, V3(x0 + 0.65f, 1.5f, 0.075f), "poster_heat", "ArtFlat"); ArtQuad(mb, p, r, V3(x1 - 0.65f, 1.5f, 0.075f), "poster_festival", "ArtFlat");
-                AddGlow("Shop", p, r, V3(xm, H - 0.08f, D * 0.48f), W - 1.0f, 2.2f, 0.55f, 90f);
+                AddGlow("Shop", p, r, V3(xm, H - 0.08f, D * 0.48f), W - 1.0f, 2.2f, 2.0f, 90f);
             }
             else if (kind == 4)
             {
@@ -168,7 +168,7 @@ namespace Game.EditorTools
                     foreach (float s in new[] { -1f, 1f }) HChair(mb, p + r * (t + (shut ? V3(s * 0.16f, 1.19f, 0f) : V3(s * 0.62f, f, rg.Range(-0.08f, 0.08f)))), r * Yaw(s * 90f + rg.Range(-14f, 14f)) * (shut ? Quaternion.Euler(180f, 0f, 0f) : Quaternion.identity), "Hi_CafeWood");
                     LBox(mb, p, r, t + V3(0f, (H + 1.75f) * 0.5f, 0f), V3(0.012f, H - 1.75f, 0.012f), "HandrailBlack", FXN | FXP | FZN | FZP); LBox(mb, p, r, t + V3(0f, 1.68f, 0f), V3(0.20f, 0.15f, 0.20f), shut ? "LedOff" : "WindowLit");
                 }
-                if (!shut) AddGlow("Cafe", p, r, V3(xm, H - 0.08f, D * 0.45f), W - 1.5f, 2.4f, 0.42f, 90f, new Color(1f, 0.72f, 0.44f));
+                if (!shut) AddGlow("Cafe", p, r, V3(xm, H - 0.08f, D * 0.45f), W - 1.5f, 2.4f, 1.5f, 90f, new Color(1f, 0.72f, 0.44f));
             }
             else
             {
@@ -177,6 +177,7 @@ namespace Game.EditorTools
                 for (int k = 0; k < 9; k++) LBox(mb, p, r, V3(Mathf.Lerp(x0, x1, 0.27f), head - 0.10f - k * 0.10f, 0.16f), V3(W * 0.5f, 0.085f, 0.012f), "SteelWhite", FZN | FYP | FYN);
                 for (int k = 0; k < 4; k++) LBox(mb, p, r, V3(x1 - 0.9f, 0.35f + k * 0.45f, D - 0.22f), V3(1.5f, 0.03f, 0.40f), "SteelWhite", FNoBottom | FYN);
                 foreach (float x in new[] { x1 - 1.64f, x1 - 0.16f }) LBox(mb, p, r, V3(x, 0.9f, D - 0.22f), V3(0.04f, 1.8f, 0.40f), "SteelWhite", FXN | FXP | FZN | FYP);
+                AddGlow("Closed", p, r, V3(xm, H - 0.08f, D * 0.4f), W - 1.0f, 1.2f, 0.4f, 90f);      // what falls in from the street: enough to see the chair
             }
         }
 
@@ -307,8 +308,8 @@ namespace Game.EditorTools
                 TownHouse(shops, wx1 - 5f - (i % 2) * 0.8f, (west[i].x + west[i].y) * 0.5f, 10f, west[i].y - west[i].x, Cfg.GroundY, i == 1 ? 9f : 6.2f, i % 2 == 0, 900 + i, fromPlaza);
 
             // ---- bicycles: two of the town's own at the railing, one fallen, three in front of the café (FR-484)
-            TownKit("Prop_Bicycle", "Bike_0", V3(-1.3f, Y, R.z0 + 1.05f), Yaw(8f) * Quaternion.Euler(0f, 0f, 4f)); TownKit("Prop_Bicycle", "Bike_1", V3(-0.4f, Y, R.z0 + 1.0f), Yaw(-11f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_3");
-            TownKit("Prop_Bicycle", "Bike_Fallen", V3(1.0f, Y + 0.02f, R.z0 + 1.35f), Yaw(38f) * Quaternion.Euler(0f, 0f, 72f), -1, "IW_Bike_Frame", "IW_Bike_Frame_1");
+            TownKit("Prop_Bicycle", "Bike_0", V3(-1.3f, Y, R.z0 + 1.05f), Yaw(8f) * Quaternion.Euler(0f, 0f, 4f), gone: BikeGone); TownKit("Prop_Bicycle", "Bike_1", V3(-0.4f, Y, R.z0 + 1.0f), Yaw(-11f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_3", gone: BikeGone);
+            TownKit("Prop_Bicycle", "Bike_Fallen", V3(1.0f, Y + 0.02f, R.z0 + 1.35f), Yaw(38f) * Quaternion.Euler(0f, 0f, 72f), -1, "IW_Bike_Frame", "IW_Bike_Frame_1", gone: BikeGone);
             ColMM(pc, "Bikes", V3(-1.7f, Y, R.z0 + 0.1f), V3(0f, Y + 1.1f, R.z0 + 2.0f)); ColMM(pc, "Bike_Fallen", V3(-0.2f, Y, R.z0 + 0.7f), V3(1.6f, Y + 0.45f, R.z0 + 2.1f));
             for (int i = 0; i < 3; i++) BikeCard(bikes, V3(R.x0 + 1.6f + i * 0.7f, Y, R.z1 - 1.05f), Yaw(170f + i * 11f) * Quaternion.Euler(0f, 0f, 5f), i + 1);
 
@@ -409,8 +410,8 @@ namespace Game.EditorTools
             var ix = HCfg.SIslandX; var iz = HCfg.SIslandZ;
             HPlantedIsland(props, pc, "Island", ix.x, ix.y, iz.x, iz.y, 233);
             // one white van-like vehicle in a drop-off bay (research §2, aerial), one more car
-            KitCar(pc, "Van", V3(lx.x + 9f + 3f, ay, bay0 + 1.3f), Yaw(90f), 2, 0, 0.25f); KitCar(pc, "Car", V3(lx.x + 21f + 3f, ay, bay0 + 1.3f), Yaw(-90f), 0, 6, 0.25f);      // the near version only from 7 m on
-            TownKit("Prop_Bicycle", "Bike_0", V3(R.x1 - 1.1f, Y, R.z0 + 2.2f), Yaw(-90f) * Quaternion.Euler(0f, 0f, 4f)); TownKit("Prop_Bicycle", "Bike_1", V3(R.x1 - 1.0f, Y, R.z0 + 3.1f), Yaw(-81f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_2");
+            KitCar(pc, "Van", V3(lx.x + 9f + 3f, ay, bay0 + 1.3f), Yaw(90f), 2, 0, 8f); KitCar(pc, "Car", V3(lx.x + 21f + 3f, ay, bay0 + 1.3f), Yaw(-90f), 0, 6, 8f);      // the near version (13,000 triangles) only up to 8 m
+            TownKit("Prop_Bicycle", "Bike_0", V3(R.x1 - 1.1f, Y, R.z0 + 2.2f), Yaw(-90f) * Quaternion.Euler(0f, 0f, 4f), gone: BikeGone); TownKit("Prop_Bicycle", "Bike_1", V3(R.x1 - 1.0f, Y, R.z0 + 3.1f), Yaw(-81f) * Quaternion.Euler(0f, 0f, 5f), -1, "IW_Bike_Frame", "IW_Bike_Frame_2", gone: BikeGone);
             ColMM(pc, "Bikes", V3(R.x1 - 2.1f, Y, R.z0 + 1.8f), V3(R.x1, Y + 1.1f, R.z0 + 3.5f));
 
             // ---- covered bike parking east of the plaza (beyond its boundary), shop fronts west of it

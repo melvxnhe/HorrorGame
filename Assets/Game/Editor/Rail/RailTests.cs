@@ -525,7 +525,7 @@ namespace Game.EditorTools
         {
             var by = new Dictionary<string, Material>();
             foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Iwatsuki/Station/Materials" }))
-            { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid)); if (m != null && m.HasProperty("_EmissionColor")) by[AssetDatabase.GetAssetPath(m)] = m; }
+            { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid)); if (m != null && m.HasProperty("_EmissionColor") && m.shader.name != "Iwatsuki/Scenery") by[AssetDatabase.GetAssetPath(m)] = m; }      // the window pictures need no keyword
             var dark = new List<string>(); var wrong = new List<string>(); int lit = 0, pairs = 0;
             foreach (var kv in by)
             {
@@ -565,7 +565,7 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
-                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at);
+                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at); ClosedMachines(scene, at, hi);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
@@ -576,7 +576,7 @@ namespace Game.EditorTools
             foreach (bool night in new[] { false, true })                                       // the running train has the same sky
             {
                 string path = RailScenes.PathOf(RailScenes.Kind.Train, night), at = "train " + (night ? "night" : "evening"); bool open = SceneManager.GetSceneByPath(path).isLoaded;
-                try { var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); try { SkyLight(scene, at); } finally { if (!open) EditorSceneManager.CloseScene(scene, true); } }
+                try { var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); try { SkyLight(scene, at); SceneryBlend(scene, at); } finally { if (!open) EditorSceneManager.CloseScene(scene, true); } }
                 catch (Exception e) { Check(at + ": scene opens", false, e.Message); }
             }
         }
@@ -587,9 +587,9 @@ namespace Game.EditorTools
         {
             var lamps = All<Light>(scene).Where(l => l.transform.parent != null && l.transform.parent.name == StationNames.Lights).ToList();
             if (!night) { foreach (var l in lamps) evening[l.name] = l.intensity; Check(at + ": station lamps", lamps.Count > 20, lamps.Count); return; }
-            var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight) > 0.005f; }).ToList();
+            var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight * (l.name.StartsWith("Canopy_") ? StationBuilder.Cfg.CanopyNight : 1f)) > 0.005f; }).ToList();      // FR-486: the platform tubes that burn carry the dark ones
             var names = new HashSet<string>(lamps.Select(l => l.name)); var off = evening.Keys.Where(n => !names.Contains(n)).ToList(); var odd = off.Where(n => !n.StartsWith("Canopy_") && !n.StartsWith("BikePark_") && !n.Contains("Cafe")).ToList();      // FR-361, FR-484: at night only groups of tubes are off
-            Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening", lamps.Count > 20 && bad.Count == 0,
+            Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening, platforms x " + (StationBuilder.Cfg.NightLight * StationBuilder.Cfg.CanopyNight).ToString("0.00"), lamps.Count > 20 && bad.Count == 0,
                   lamps.Count + " lamps, wrong: " + string.Join(", ", bad.Take(5).Select(l => l.name + " " + l.intensity)));
             Check(at + ": only tubes of the canopies and the bike park and the café are off", off.Count > 0 && off.Count < evening.Count / 3 && odd.Count == 0, off.Count + " of " + evening.Count + " off, others: " + string.Join(", ", odd.Take(5)));
         }
@@ -688,6 +688,32 @@ namespace Game.EditorTools
             Check(at + ": drinks machines of the street, with materials and a lamp each", machines > 3 && machines == lamps && bare == 0, machines + " machines, " + lamps + " lamps, " + root.childCount + " kits, " + bare + " without a material");
         }
 
+        /// <summary>FR-488: one ticket machine of each station works, the others are out of order or asleep and cannot be used.</summary>
+        static void ClosedMachines(Scene scene, string at, bool hi)
+        {
+            var root = All<Transform>(scene).FirstOrDefault(t => t.name == StationNames.TicketMachines); int all = 0, use = 0; string bad = "";
+            if (root != null)
+                foreach (Transform m in root)
+                {
+                    bool screen = m.Find(StationNames.Screen) != null, works = m.GetComponentInChildren<FareMachine>(true) != null; all++; if (works) use++;
+                    if (screen != works || m.GetComponentInChildren<Collider>(true) == null) bad += " " + m.name;
+                }
+            Check(at + ": one ticket machine works, the others are closed", all == (hi ? 2 : 3) && use == 1 && bad == "", all + " machines, " + use + " in use" + bad);
+        }
+
+        /// <summary>FR-487: the window pictures are blended, drawn from the far one to the near one, all before the panes.</summary>
+        static void SceneryBlend(Scene scene, string at)
+        {
+            int n = 0; string bad = "";
+            foreach (var r in All<MeshRenderer>(scene))
+            {
+                var m = r.sharedMaterial; if (m == null || !m.name.StartsWith("Scn_", StringComparison.Ordinal)) continue;
+                string id = m.name.Substring(4); int want = id.StartsWith("far") ? 2900 : id.StartsWith("mid") ? 2910 : id.StartsWith("near") ? 2920 : 0; if (want == 0) continue;
+                n++; if (m.shader.name != "Iwatsuki/Scenery" || m.renderQueue != want) bad += " " + m.name + " " + m.shader.name + " " + m.renderQueue;
+            }
+            Check(at + ": scenery blended, far before mid before near before the panes", n >= 20 && bad == "", n + " pictures" + bad);
+        }
+
         /// <summary>The centre rail stops a player who walks across it (06-11); the roof lies on the walls all the way down (06-12).</summary>
         static void StreetStairs(Scene scene, string at, Street s)
         {
@@ -779,7 +805,7 @@ namespace Game.EditorTools
                         if (!string.IsNullOrEmpty(f)) { if (!files.Add(f) || !System.IO.File.Exists(CarriageBuilder.SceneryDir + "/" + f)) missing++; }
                 if (l.id == "near_r") { loop = n * l.metresPerTile; foreach (var m in l.markers) if (m.name == "crossing" && !string.IsNullOrEmpty(l.tiles[m.tile].nightB)) crossings++; }
             }
-            Check("scenery: every tile has its own picture", tiles == 15 && missing == 0 && files.Count == 2 * tiles + 2, shape + files.Count + " files, " + missing + " missing or twice");
+            Check("scenery: every tile has its own picture", tiles == 20 && missing == 0 && files.Count == 2 * tiles + 2, shape + files.Count + " files, " + missing + " missing or twice");
             Check("scenery: one flashing level crossing per loop, at most 4 passes a ride", crossings == 1 && loop > 0f && Math.Ceiling(longest / loop) <= 4, (longest / Math.Max(1f, loop)).ToString("0.0") + " loops of " + loop + " m in " + longest.ToString("0") + " m");
 
             // 06-8, 06-17: the seat decides the track, the prompt names the train

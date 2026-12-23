@@ -929,5 +929,29 @@
   ],
   "yaw": 182,
   "pitch": 4
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "views",
+  "name": "left",
+  "pos": [
+   0,
+   2.3,
+   -1.02
+  ],
+  "yaw": 0,
+  "pitch": -2
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "views",
+  "name": "left",
+  "pos": [
+   0,
+   2.3,
+   -1.02
+  ],
+  "yaw": 0,
+  "pitch": -2
  }
 ]

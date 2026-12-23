@@ -88,7 +88,7 @@ namespace Game.EditorTools
         /// behind it lies 0.74 to 0.80 m behind p. Its window throws light on the floor in front.</summary>
         static void VendingMachine(Transform cols, string name, Vector3 p, Quaternion r, int kind)
         {
-            TownKit(VendKits[kind], name, p + r * V3(0f, 0f, 0.33f), r);
+            TownKit(VendKits[kind], name, p + r * V3(0f, 0f, 0.33f), r, gone: 70f);
             BoxAround(cols, name, p, r, V3(0f, 0.935f, 0.33f), V3(1.03f, 1.87f, 0.82f));
             AddGlow(name, p, r, V3(0f, 1.22f, -0.13f), 0.86f, 0.95f, Cfg.VendingGlow);
         }
@@ -295,7 +295,7 @@ namespace Game.EditorTools
             // ---- island
             VendingMachine(fc, "Vending_Island_0", V3(31.35f, PTop, mid - 0.74f), fS, 1); VendingMachine(fc, "Vending_Island_1", V3(31.35f, PTop, mid + 0.74f), fN, 0);
             Bins(plat, fc, "Bins_Island", V3(46.5f, PTop, mid - 0.3f), fS, true);
-            StandingCase(plat, fc, "Case_Island", V3(28.3f, PTop, mid), fS, "timetable", "timetable");
+            StandingCase(plat, fc, "Case_Island", V3(28.3f, PTop, mid), fS, "h_timetable", "h_timetable");
             HangingClock(plat, "Island", V3(34.9f, CanopyY - 0.80f, mid), 90f, CanopyY - 0.35f);
             int k = 0;
             foreach (float x in new[] { 13.2f, 19.0f })
@@ -306,7 +306,7 @@ namespace Game.EditorTools
             Frame(plat, "Poster_Esc_S", V3(-8.5f, PTop, HEscZ0), fS, 1.55f, "poster_lost"); Frame(plat, "Poster_Esc_N", V3(-8.5f, PTop, HEscZ1), fN, 1.55f, "poster_dolls");
             // ---- halls: the closed wall of the passage, the wall beside the staff window, the north wall behind the gates
             float gx1 = RailLayout.Higashi.GateX1, wx = HPassage.x0, nz = HPaid.z1;
-            Frame(hall, "Timetable", V3(gx1, DeckY, 7.6f), fE, 1.55f, "timetable"); Frame(hall, "Poster_Touch", V3(gx1, DeckY, 8.75f), fE, 1.55f, "poster_touch");
+            Frame(hall, "Timetable", V3(gx1, DeckY, 7.6f), fE, 1.55f, "h_timetable"); Frame(hall, "Poster_Touch", V3(gx1, DeckY, 8.75f), fE, 1.55f, "poster_touch");
             Frame(hall, "Map_Hall", V3(wx, DeckY, 17.6f), fE, 1.55f, "areamap"); Frame(hall, "Poster_Hall_0", V3(wx, DeckY, 19.0f), fE, 1.55f, "poster_dolls"); Frame(hall, "Poster_Hall_1", V3(wx, DeckY, 20.1f), fE, 1.55f, "poster_festival");
             Frame(hall, "Notice_Hall", V3(wx, DeckY, 22.0f), fE, 1.55f, "notice", false); LeafletRack(hall, fc, "Leaflets", V3(wx, DeckY, 16.3f), fE);
             VendingMachine(fc, "Vending_Hall", V3(wx + 0.75f, DeckY, 24.6f), fE, 2);
