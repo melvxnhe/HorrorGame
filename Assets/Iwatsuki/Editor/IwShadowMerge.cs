@@ -4,32 +4,127 @@
 // and normals, shadows only; parts with holes or glass get a second one with their own materials. The renderers of the picture then cast none.
 // It happens while the player is built (static batching comes after), never in a scene file: a renderer without shadow casting would be left out
 // of the shadows of the next light bake. IwWorldCapture -iwShadowMerge does the same in the open scene, to compare pictures.
+// The three town scenes have the same houses (FR-420): GameBuild calls Prepare first, which writes every different caster once into SharedPath (made
+// for each build, not in git), and the scenes of the player point at those meshes instead of holding 43 MB each.
+// An incremental build keeps a scene that Unity finds unchanged, with the casters of the build before (FR-421): Prepare also takes a print of what the
+// merge leaves in each scene, and GameBuild builds without the cache when the last player got something else (Changed, Built).
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace Iwatsuki.EditorTools
 {
-    [BuildCallbackVersion(3)]                                                                    // raise it with every change of what comes out: an incremental build keeps the old casters otherwise
+    [BuildCallbackVersion(4)]                                                                    // counts only for a player that GameBuild did not make: there the prints see every change
     public sealed class IwShadowMerge : IProcessSceneWithReport
     {
-        public const string Suffix = "_shadow";
+        public const string Suffix = "_shadow", SharedPath = IwWorldConfig.GeneratedDir + "/Casters/ShadowCasters.asset";
         public int callbackOrder { get { return 0; } }
 
         /// <summary>report is null when the Editor enters play mode: the scene stays as it is there.</summary>
-        public void OnProcessScene(Scene scene, BuildReport report) { if (report != null) Merge(scene); }
+        public void OnProcessScene(Scene scene, BuildReport report)
+        {
+            if (report == null || Merge(scene, Shared()) == 0) return;
+            Directory.CreateDirectory(Open); File.WriteAllText(Open + "/" + scene.name + ".txt", Print(scene));
+            IwMeshTrim.Trim(scene);
+        }
 
-        /// <summary>Returns the number of shadow casters made.</summary>
-        public static int Merge(Scene scene)
+        // ------------------------------------------------------------------ one set of casters for all town scenes
+
+        /// <summary>Makes the casters of the town scenes, writes each different mesh once into SharedPath and returns the print of every scene. The scenes are not saved.</summary>
+        public static Dictionary<string, string> Prepare()
+        {
+            var prints = new Dictionary<string, string>(); var meshes = new Dictionary<string, Mesh>();
+            foreach (var path in IwWorldConfig.All.Select(IwWorldConfig.ScenePath).Where(File.Exists))
+            {
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                if (Merge(scene, meshes, true) > 0) prints[scene.name] = Print(scene);
+            }
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);           // the merged scene must not be saved by anybody
+            var had = Shared(); int kept = had.Keys.Count(meshes.ContainsKey);
+            if (kept != had.Count || kept != meshes.Count)
+            {
+                var set = AssetDatabase.LoadAssetAtPath<IwShadowCasterSet>(SharedPath);
+                if (set == null) { Directory.CreateDirectory(Path.GetDirectoryName(SharedPath)); set = ScriptableObject.CreateInstance<IwShadowCasterSet>(); AssetDatabase.CreateAsset(set, SharedPath); }
+                foreach (var m in had) if (!meshes.ContainsKey(m.Key)) UnityEngine.Object.DestroyImmediate(m.Value, true);
+                foreach (var m in meshes)
+                {
+                    if (had.ContainsKey(m.Key)) continue;
+                    m.Value.hideFlags = HideFlags.None; AssetDatabase.AddObjectToAsset(m.Value, set);
+                    if (m.Value.HasVertexAttribute(VertexAttribute.TexCoord0)) continue;           // stays readable: the build would round the picture coordinates of the others to 16 bits, and holes would move
+                    var o = new SerializedObject(m.Value); o.FindProperty("m_IsReadable").boolValue = false; o.ApplyModifiedPropertiesWithoutUndo();
+                }
+                EditorUtility.SetDirty(set); AssetDatabase.SaveAssetIfDirty(set);
+            }
+            foreach (var m in meshes) if (had.ContainsKey(m.Key)) UnityEngine.Object.DestroyImmediate(m.Value);
+            Debug.Log("FTF-BUILD shadow casters: " + meshes.Count + " meshes for " + prints.Count + " town scenes, " + kept + " of them there already");
+            return prints;
+        }
+
+        /// <summary>The meshes in SharedPath by their key, the last word of the name.</summary>
+        public static Dictionary<string, Mesh> Shared()
+        {
+            return File.Exists(SharedPath) ? AssetDatabase.LoadAllAssetsAtPath(SharedPath).OfType<Mesh>().ToDictionary(m => m.name.Substring(m.name.LastIndexOf(' ') + 1)) : new Dictionary<string, Mesh>();
+        }
+
+        // ------------------------------------------------------------------ never the casters of an older build
+
+        internal static string Records = "Library/IwShadowCasters";
+        internal static string Open { get { return Records + "/open"; } }                        // there while a player is built; after a build that was killed it still is
+
+        /// <summary>Did the last player of this kind ("StandaloneLinux64-dev") get other casters than Prepare found now, or is it unknown? Then its cache must not be used.</summary>
+        public static bool Changed(string build, Dictionary<string, string> prints)
+        {
+            if (Directory.Exists(Open)) Directory.Delete(Records, true);
+            Directory.CreateDirectory(Open); string kept = Records + "/" + build + "/";
+            return prints.Any(p => !File.Exists(kept + p.Key + ".txt") || File.ReadAllText(kept + p.Key + ".txt") != p.Value);
+        }
+
+        /// <summary>After the build: what its scenes got is the record for the next one. Returns the scenes whose player version is not the prepared one.</summary>
+        public static List<string> Built(string build, Dictionary<string, string> prints, bool ok)
+        {
+            string kept = Records + "/" + build + "/";
+            if (!ok) { Directory.Delete(Records, true); return new List<string>(); }
+            Directory.CreateDirectory(kept);
+            foreach (var f in Directory.GetFiles(Open)) File.Copy(f, kept + Path.GetFileName(f), true);
+            Directory.Delete(Open, true);
+            return prints.Where(p => !File.Exists(kept + p.Key + ".txt") || File.ReadAllText(kept + p.Key + ".txt") != p.Value).Select(p => p.Key).ToList();
+        }
+
+        /// <summary>What the merge left in the scene, in one number: every caster with its mesh, materials, place, LOD and switches, what casts none for it, what IwMeshTrim will take from which mesh, and the code of both.</summary>
+        internal static string Print(Scene scene)
+        {
+            var h = new Hash128(); int n = 0;
+            foreach (var code in new[] { "IwShadowMerge", "IwMeshTrim" }) h.Append(File.ReadAllText("Assets/Iwatsuki/Editor/" + code + ".cs"));          // what the two do to a scene and nobody can see in it before static batching
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.shadowCastingMode != ShadowCastingMode.ShadowsOnly || !r.name.EndsWith(Suffix, StringComparison.Ordinal)) continue;
+                    var g = r.GetComponentInParent<LODGroup>(true); string mats = ""; n++;
+                    foreach (var m in r.sharedMaterials) { string guid; long id; mats += AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m, out guid, out id) ? guid + id : m.shader.name; }
+                    h.Append(IwEditorUtil.PathOf(r.transform) + r.transform.localToWorldMatrix.ToString("R") + r.GetComponent<MeshFilter>().sharedMesh.name + mats + r.gameObject.layer + r.enabled + r.receiveShadows + r.lightProbeUsage + r.reflectionProbeUsage +
+                             GameObjectUtility.GetStaticEditorFlags(r.gameObject) + (g != null ? Array.FindIndex(g.GetLODs(), l => l.renderers.Contains(r)) : -1));
+                    foreach (var o in r.transform.parent.GetComponents<MeshRenderer>()) h.Append(o.shadowCastingMode.ToString());
+                }
+            foreach (var root in scene.GetRootGameObjects())                                          // what IwMeshTrim takes away hangs on materials too
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { var d = IwMeshTrim.Unused(r); if (d != IwMeshTrim.Drop.None) h.Append(IwEditorUtil.PathOf(r.transform) + d); }
+            return n + " casters " + h;
+        }
+
+        // ------------------------------------------------------------------ the merge
+
+        /// <summary>Returns the number of shadow casters made. Meshes that are in `shared` are taken from there; the others stay in the scene, or go into `shared` with fill.</summary>
+        public static int Merge(Scene scene, Dictionary<string, Mesh> shared = null, bool fill = false)
         {
             var world = scene.GetRootGameObjects().FirstOrDefault(g => g.name == IwWorldBuilder.WorldRootName); if (world == null) return 0;
-            int made = 0, before = 0, after = 0, left = 0; float bytes = 0f; var solid = new Material(Shader.Find("Standard")) { name = "ShadowSolid" };
+            int made = 0, before = 0, after = 0, left = 0, own = 0; float bytes = 0f; var solid = new Material(Shader.Find("Standard")) { name = "ShadowSolid" };
             var kits = new Dictionary<string, Caster[]>();                                       // the copies of a prop share their casters
             var levels = new Dictionary<Renderer, KeyValuePair<LODGroup, int>>();
             foreach (var g in world.GetComponentsInChildren<LODGroup>()) { var l = g.GetLODs(); for (int i = 0; i < l.Length; i++) foreach (var r in l[i].renderers) if (r != null) levels[r] = new KeyValuePair<LODGroup, int>(g, i); }
@@ -49,6 +144,11 @@ namespace Iwatsuki.EditorTools
                         left += slots * copies.Count; foreach (var c in casters) UnityEngine.Object.DestroyImmediate(c.mesh); continue;
                     }
                     bytes += size;
+                    foreach (var c in casters)
+                    {
+                        Mesh there; if (shared != null && shared.TryGetValue(c.key, out there)) { UnityEngine.Object.DestroyImmediate(c.mesh); c.mesh = there; continue; }
+                        if (fill) { c.mesh.hideFlags = HideFlags.DontSave; shared[c.key] = c.mesh; } else own++;       // DontSave: opening the next scene destroys other meshes
+                    }
                     foreach (var list in copies)
                     {
                         foreach (var c in casters) Add(list[0], c, levels);
@@ -57,7 +157,8 @@ namespace Iwatsuki.EditorTools
                     }
                 }
             }
-            if (made > 0) Debug.Log("FTF-BUILD shadow merge " + scene.name + ": " + made + " casters, " + before + " -> " + after + " material slots (" + left + " left as they are), meshes " + (bytes / 1e6f).ToString("0.0") + " MB");
+            if (made > 0) Debug.Log("FTF-BUILD shadow merge " + scene.name + ": " + made + " casters, " + before + " -> " + after + " material slots (" + left + " left as they are), meshes " + (bytes / 1e6f).ToString("0.0") + " MB, " + own + " of them in the scene itself");
+            if (own > 0 && shared != null) Debug.LogWarning("FTF-BUILD WARN " + scene.name + " holds " + own + " shadow casters of its own: build the player with GameBuild, which shares them");
             return made;
         }
 
@@ -67,7 +168,7 @@ namespace Iwatsuki.EditorTools
 
         sealed class Caster
         {
-            public Mesh mesh; public Material[] materials; public bool holes;
+            public Mesh mesh; public Material[] materials; public bool holes; public string key;
             public float Bytes { get { return mesh.vertexCount * (holes ? 24f : 16f) + Enumerable.Range(0, mesh.subMeshCount).Sum(s => (float)mesh.GetIndexCount(s)) * (mesh.indexFormat == IndexFormat.UInt16 ? 2f : 4f); } }
         }
 
@@ -137,7 +238,9 @@ namespace Iwatsuki.EditorTools
             var buffer = new Corner[v.Count]; for (int i = 0; i < buffer.Length; i++) buffer[i] = new Corner { p = v[i], x = Byte(n[i].x), y = Byte(n[i].y), z = Byte(n[i].z) };
             o.SetVertexBufferData(buffer, 0, 0, buffer.Length); if (holes) o.SetVertexBufferData(uv, 0, 0, uv.Count, 1);
             o.subMeshCount = order.Count; for (int s = 0; s < order.Count; s++) o.SetTriangles(parts[order[s]], s, false);
-            o.RecalculateBounds(); return new Caster { mesh = o, materials = order.ToArray(), holes = holes };
+            o.RecalculateBounds();
+            var h = new Hash128(); h.Append(buffer); if (holes) h.Append(uv); foreach (var m in order) { h.Append(parts[m]); h.Append(parts[m].Count); }
+            o.name += " " + h; return new Caster { mesh = o, materials = order.ToArray(), holes = holes, key = h.ToString() };
         }
     }
 }

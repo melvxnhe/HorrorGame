@@ -3,7 +3,7 @@
 // Views: Tools/world/station/shots.json, an array of {scene, set, name, pos [x,y,z], yaw, pitch, clock "HH:MM" (optional)}; scene is a
 // rail scene file name (e.g. "Iwatsuki_Station_Evening"). With a clock the game clock is set and every PlatformTrain is stepped to it,
 // so a timetabled train stands at the platform in the picture. Output: Captures/rail/<scene>/<set>/.
-// Entry: Game.EditorTools.RailCapture.CaptureBatch [-railRes 960x540] [-railOnly <substr>]
+// Entry: Game.EditorTools.RailCapture.CaptureBatch [-railRes 960x540] [-railOnly <substr>] [-iwSince <seconds since 1970> (IwCaptureMemory.Made)]
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -59,7 +59,7 @@ namespace Game.EditorTools
             if (!File.Exists(ShotsPath)) { Debug.LogError("FTF-CAPTURE no " + ShotsPath); return false; }
             var list = JsonUtility.FromJson<ShotsJ>("{\"items\":" + File.ReadAllText(ShotsPath) + "}");
             string commit = IwEditorUtil.GitCommit();
-            int n = 0, bad = 0;
+            int n = 0, bad = 0, kept = 0;
             foreach (var group in list.items.Where(s => s != null && s.pos != null && s.pos.Length == 3).GroupBy(s => s.scene))
             {
                 if (only != null && !group.Any(s => only.Split(',').Any((group.Key + "_" + s.name + "_").Contains))) continue;
@@ -78,28 +78,30 @@ namespace Game.EditorTools
                 lookCam.Apply(preset);
                 cam.fieldOfView = Fov;
                 var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "RailCaptureRT", antiAliasing = 1 };
-                rt.Create();
+                rt.Create(); int taken = 0; IwCaptureMemory.Free("scene open");
                 foreach (var s in group)
                 {
                     string file = group.Key + "_" + s.name + "_" + W + "x" + H;
                     if (only != null && !only.Split(',').Any(file.Contains)) continue;                       // -railOnly a,b: any of them
                     PoseClock(string.IsNullOrEmpty(s.clock) ? (night ? "23:30" : "18:50") : s.clock);    // boards show the timetable at this clock (review R1 flow #24)
                     string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
-                    Directory.CreateDirectory(dir);
+                    Directory.CreateDirectory(dir); string json = Path.Combine(dir, file + ".json");
+                    if (IwCaptureMemory.Made(json)) { n++; kept++; continue; }
                     var pos = new Vector3(s.pos[0], s.pos[1], s.pos[2]); var rot = Quaternion.Euler(s.pitch, s.yaw, 0f);
                     cam.transform.SetPositionAndRotation(pos, rot);
                     var tex = Render(cam, look, rt, W, H);
                     double mean = MeanLuma(tex);
                     File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
-                    File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
+                    File.WriteAllText(json, Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
                     UnityEngine.Object.DestroyImmediate(tex);
-                    n++; bool ok = mean > 0.05; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + Count(cam));
+                    if (taken++ == 0) IwCaptureMemory.Free("first picture");
+                    n++; bool ok = mean > 0.05; if (!ok) { bad++; IwCaptureMemory.Unmake(json); }
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + Count(cam) + " [" + IwCaptureMemory.Megabytes("VmRSS") + " MB]");
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
             }
-            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + OutDir);
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, " + (kept > 0 ? kept + " of them made before the run was killed, " : "") + "out=" + OutDir);
             return bad == 0 && n > 0;
         }
 

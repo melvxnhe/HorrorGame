@@ -91,6 +91,10 @@ __pycache__/
 # Player output
 /Builds/
 
+# Shadow casters that the three town scenes share in a player: written by every player build and by -iwShadowMerge (FR-420)
+/Assets/Iwatsuki/Generated/Casters/
+/Assets/Iwatsuki/Generated/Casters.meta
+
 # Audio research (phase A): raw game audio, recordings and decompiled code never enter the repo (CLAUDE.md rule 5)
 /docs/fears-to-fathom-audio/**/*.wav
 /docs/fears-to-fathom-audio/**/*.ogg

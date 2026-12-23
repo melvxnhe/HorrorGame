@@ -6,6 +6,7 @@
 //   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
 //   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
 //   rendering: occlusion data, flat chunks without shadows, small kit pieces on their layer, no zero-intensity probe (CheckPerf, CheckKitLayers)
+//   shadow casters of a player build: shared between scenes, never those of an older build (CheckCasters)
 //   kit props wear the material swaps of Prop_Instances.json; the Player object stands clear of every driving line (CheckStart, FR 07-1)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
@@ -55,6 +56,7 @@ namespace Iwatsuki.EditorTools
             CheckAssemblies();
             CheckBuildSettings();
             CheckKitLayers();
+            CheckCasters(); CheckTrim();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -446,6 +448,73 @@ namespace Iwatsuki.EditorTools
         {
             string path = c.name; for (var t = c.transform.parent; t != null && path.Length < 80; t = t.parent) path = t.name + "/" + path;
             if (!blocked.ContainsKey(path)) blocked[path] = "(" + F(at.x) + ", " + F(at.y) + ", " + F(at.z) + ")";
+        }
+
+        // ---- FR FIX7: shared shadow casters, prints of a build, distance of low things
+        /// <summary>A small town in a scene of its own: two scenes with the same house share one caster (FR-420); another mesh, another material or a killed build is noticed (FR-421).</summary>
+        static void CheckCasters()
+        {
+            foreach (var d in new[] { new Vector2(200f, 100f), new Vector2(120f, 60f), new Vector2(60f, 60f), new Vector2(0f, 0f) })     // High, Medium, Low, no limit
+                Check("low things end at " + F(d.y) + " m when small ones end at " + F(d.x) + " m", Mathf.Approximately(IwDrawDistance.LowDistance(d.x), d.y), F(IwDrawDistance.LowDistance(d.x)));
+            var solid = new[] { new Material(Shader.Find("Standard")) { name = "a" }, new Material(Shader.Find("Standard")) { name = "b" } }; var made = new List<Mesh>();
+            Func<float, int, string, Dictionary<string, Mesh>, string> town = (height, queue, name, casters) =>
+            {
+                var scene = EditorSceneManager.NewPreviewScene(); var world = new GameObject(IwWorldBuilder.WorldRootName); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(world, scene);
+                var chunks = new GameObject("Chunks").transform; chunks.SetParent(world.transform, false); var house = new GameObject("b_test"); house.transform.SetParent(chunks, false);
+                var m = new Mesh { vertices = new[] { Vector3.zero, Vector3.right, new Vector3(0f, height, 0f), Vector3.forward }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, subMeshCount = 2 }; made.Add(m);
+                m.SetTriangles(new[] { 0, 1, 2 }, 0); m.SetTriangles(new[] { 1, 2, 3 }, 1); solid[1].renderQueue = queue;
+                house.AddComponent<MeshFilter>().sharedMesh = m; house.AddComponent<MeshRenderer>().sharedMaterials = solid; GameObjectUtility.SetStaticEditorFlags(house, StaticEditorFlags.BatchingStatic);
+                int n = IwShadowMerge.Merge(scene, casters, true); string print = n + ": " + IwShadowMerge.Print(scene); EditorSceneManager.ClosePreviewScene(scene); return print;
+            };
+            var all = new Dictionary<string, Mesh>(); string old = IwShadowMerge.Records; IwShadowMerge.Records = "Temp/IwShadowCastersTest"; if (Directory.Exists(IwShadowMerge.Records)) Directory.Delete(IwShadowMerge.Records, true);
+            try
+            {
+                string one = town(3f, -1, "one", all), two = town(3f, -1, "two", all); int same = all.Count;
+                Check("two scenes with the same house share its shadow caster", one.StartsWith("1: ", StringComparison.Ordinal) && one == two && same == 1 && all.Values.All(m => (m.hideFlags & HideFlags.DontSave) == HideFlags.DontSave), one + " / " + two + ", " + same + " meshes, flags " + all.Values.First().hideFlags);
+                string higher = town(4f, -1, "one", all), holes = town(3f, (int)RenderQueue.AlphaTest, "one", all);
+                Check("another mesh or material gives another print", higher != one && holes != one && higher != holes, higher + " / " + holes);
+                var now = new Dictionary<string, string> { { "s", one } }; Func<string, bool, List<string>> build = (print, ok) =>
+                {
+                    File.WriteAllText(IwShadowMerge.Open + "/s.txt", print); return IwShadowMerge.Built("test", now, ok);
+                };
+                bool first = IwShadowMerge.Changed("test", now); int bad = build(one, true).Count; bool again = IwShadowMerge.Changed("test", now); bad += IwShadowMerge.Built("test", now, true).Count;      // the second build kept the scene
+                now["s"] = higher; bool other = IwShadowMerge.Changed("test", now); int kept = IwShadowMerge.Built("test", now, true).Count;      // a build that kept the old casters all the same
+                now["s"] = one; IwShadowMerge.Changed("test", now); bool killed = IwShadowMerge.Changed("test", now);                              // no Built: the build was killed
+                Check("the cache of a build is used only when its casters are the prepared ones", first && !again && other && killed && bad == 0 && kept == 1, "first " + first + ", unchanged " + again + ", changed " + other + ", killed " + killed + ", old casters found " + kept);
+            }
+            finally
+            {
+                if (Directory.Exists(IwShadowMerge.Records)) Directory.Delete(IwShadowMerge.Records, true); IwShadowMerge.Records = old;
+                foreach (var m in all.Values.Concat(made)) UnityEngine.Object.DestroyImmediate(m); foreach (var m in solid) UnityEngine.Object.DestroyImmediate(m);
+            }
+        }
+
+        /// <summary>IwMeshTrim takes away only what no shader reads (FR-426): its table against the sources of the shaders, and a mesh with and without need of its tangents and lightmap coordinates.</summary>
+        static void CheckTrim()
+        {
+            string wrong = "";
+            foreach (var s in IwMeshTrim.Shaders)
+            {
+                var shader = Shader.Find(s.Key); string path = AssetDatabase.GetAssetPath(shader); if (shader == null) { wrong += s.Key + " is gone; "; continue; }
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;               // Standard: both only behind the keywords and LIGHTMAP_ON
+                string code = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "//[^\n]*", "");
+                if (code.IndexOf("tangent", StringComparison.OrdinalIgnoreCase) >= 0 || code.Contains("UnpackNormal") || code.Contains("UnpackScaleNormal") && !(s.Value && code.Contains("shader_feature_local _NORMALMAP"))) wrong += s.Key + " reads tangents; ";
+                if (System.Text.RegularExpressions.Regex.IsMatch(code, "texcoord1|uv2_|uv1_", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) wrong += s.Key + " reads the second coordinates; ";
+            }
+            Check("the shaders whose meshes lose vertex data in a player do not read it", wrong == "", wrong == "" ? IwMeshTrim.Shaders.Count + " shaders" : wrong);
+            var go = new GameObject("trim_test") { hideFlags = HideFlags.HideAndDontSave }; var plain = new Material(Shader.Find("Standard")); var bumpy = new Material(Shader.Find("Standard")); bumpy.EnableKeyword("_NORMALMAP"); var other = new Material(Shader.Find("Iwatsuki/LightPool"));
+            var three = new[] { Vector3.zero, Vector3.up, Vector3.right }; var flat = new Vector2[3];
+            var m = new Mesh { vertices = three, normals = three, tangents = new Vector4[3], uv = flat, uv2 = flat }; m.SetTriangles(new[] { 0, 1, 2 }, 0); Mesh c = null;
+            try
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+                Func<Material, IwMeshTrim.Drop> with = x => { r.sharedMaterials = new[] { plain, x }; return IwMeshTrim.Unused(r); }; const IwMeshTrim.Drop both = IwMeshTrim.Drop.Tangents | IwMeshTrim.Drop.Lightmap;
+                var a = with(plain); var b = with(bumpy); var o = with(other); GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI); r.receiveGI = ReceiveGI.Lightmaps; var lit = with(plain); GameObjectUtility.SetStaticEditorFlags(go, 0); var moves = with(plain);
+                Check("a static mesh keeps the tangents of a normal map and the coordinates of a lightmap, and only those", a == both && b == IwMeshTrim.Drop.Lightmap && lit == IwMeshTrim.Drop.Tangents && o == IwMeshTrim.Drop.None && moves == IwMeshTrim.Drop.None, a + " / " + b + " / " + lit + " / " + o + " / " + moves);
+                c = IwMeshTrim.Copy(m, both);
+                Check("the trimmed copy lacks nothing else", !c.HasVertexAttribute(VertexAttribute.Tangent) && !c.HasVertexAttribute(VertexAttribute.TexCoord1) && c.HasVertexAttribute(VertexAttribute.Normal) && c.HasVertexAttribute(VertexAttribute.TexCoord0) && c.vertexCount == 3 && c.GetIndexCount(0) == 3 && m.HasVertexAttribute(VertexAttribute.Tangent), string.Join(", ", c.GetVertexAttributes().Select(x => x.attribute.ToString())));
+            }
+            finally { foreach (var x in new UnityEngine.Object[] { go, plain, bumpy, other, m, c }) if (x != null) UnityEngine.Object.DestroyImmediate(x); }
         }
     }
 }
