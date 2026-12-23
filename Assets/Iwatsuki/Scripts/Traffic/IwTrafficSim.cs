@@ -1160,7 +1160,7 @@ namespace Iwatsuki
         bool WaitsBehind(Veh f, Veh w)
         {
             float closing = w.s > f.s ? Mathf.Max(0f, f.v - w.v) : 0f;
-            if (Mathf.Abs(w.s - f.s) < f.Half + w.Half + 0.5f + closing * closing / 8f) return false;                  // 4 m/s2
+            if (Mathf.Abs(w.s - f.s) < f.Half + w.Half + 0.2f + closing * closing / 8f) return false;                  // 4 m/s2; 0.2: nearer than one that waits ever comes (0.3)
             for (int i = 0; i < MaxVehicles; i++)
             {
                 var o = V[i];

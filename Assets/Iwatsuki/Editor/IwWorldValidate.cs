@@ -481,6 +481,16 @@ namespace Iwatsuki.EditorTools
                 now["s"] = higher; bool other = IwShadowMerge.Changed("test", now); int kept = IwShadowMerge.Built("test", now, true).Count;      // a build that kept the old casters all the same
                 now["s"] = one; IwShadowMerge.Changed("test", now); bool killed = IwShadowMerge.Changed("test", now);                              // no Built: the build was killed
                 Check("the cache of a build is used only when its casters are the prepared ones", first && !again && other && killed && bad == 0 && kept == 1, "first " + first + ", unchanged " + again + ", changed " + other + ", killed " + killed + ", old casters found " + kept);
+                // R4_build: the file of the casters is made again (deleted, or other casters in between): the same meshes, the same print, but other ids
+                now["s"] = one; string file = IwShadowMerge.SharedFile; IwShadowMerge.SharedFile = "Assets/ShadowCastersTest.asset"; AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile);
+                Func<string> store = () => { var set = new Dictionary<string, Mesh>(); town(3f, -1, "one", set); IwShadowMerge.Store(set); return IwShadowMerge.Ids(); };
+                try
+                {
+                    string a = store(); IwShadowMerge.Changed("ids", now); File.WriteAllText(IwShadowMerge.Open + "/s.txt", one); IwShadowMerge.Built("ids", now, true); string b = store(); bool sameFile = !IwShadowMerge.Changed("ids", now); IwShadowMerge.Built("ids", now, true);
+                    AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile); string c = store(); bool newFile = IwShadowMerge.Changed("ids", now); IwShadowMerge.Built("ids", now, true);
+                    Check("casters in a file that was made again: the scenes of the last build are not used", a == b && a != c && sameFile && newFile, a + " / " + b + " / " + c + ", same file " + sameFile + ", new file " + newFile);
+                }
+                finally { AssetDatabase.DeleteAsset(IwShadowMerge.SharedFile); IwShadowMerge.SharedFile = file; }
             }
             finally
             {

@@ -7,7 +7,8 @@
 // The three town scenes have the same houses (FR-420): GameBuild calls Prepare first, which writes every different caster once into SharedPath (made
 // for each build, not in git), and the scenes of the player point at those meshes instead of holding 43 MB each.
 // An incremental build keeps a scene that Unity finds unchanged, with the casters of the build before (FR-421): Prepare also takes a print of what the
-// merge leaves in each scene, and GameBuild builds without the cache when the last player got something else (Changed, Built).
+// merge leaves in each scene, and GameBuild builds without the cache when the last player got something else (Changed, Built) - or when SharedPath
+// was written anew since (Ids): the same meshes then have other ids, and a kept scene would look for the old ones and have no shadows (R4_build).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -48,11 +49,21 @@ namespace Iwatsuki.EditorTools
                 if (Merge(scene, meshes, true) > 0) prints[scene.name] = Print(scene);
             }
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);           // the merged scene must not be saved by anybody
+            int kept = Store(meshes);
+            Debug.Log("FTF-BUILD shadow casters: " + meshes.Count + " meshes for " + prints.Count + " town scenes, " + kept + " of them there already");
+            return prints;
+        }
+
+        internal static string SharedFile = SharedPath;                                           // another one in the test
+
+        /// <summary>Brings the file up to the given meshes and returns how many of them were there already; the ones that are not needed are destroyed.</summary>
+        internal static int Store(Dictionary<string, Mesh> meshes)
+        {
             var had = Shared(); int kept = had.Keys.Count(meshes.ContainsKey);
             if (kept != had.Count || kept != meshes.Count)
             {
-                var set = AssetDatabase.LoadAssetAtPath<IwShadowCasterSet>(SharedPath);
-                if (set == null) { Directory.CreateDirectory(Path.GetDirectoryName(SharedPath)); set = ScriptableObject.CreateInstance<IwShadowCasterSet>(); AssetDatabase.CreateAsset(set, SharedPath); }
+                var set = AssetDatabase.LoadAssetAtPath<IwShadowCasterSet>(SharedFile);
+                if (set == null) { Directory.CreateDirectory(Path.GetDirectoryName(SharedFile)); set = ScriptableObject.CreateInstance<IwShadowCasterSet>(); AssetDatabase.CreateAsset(set, SharedFile); }
                 foreach (var m in had) if (!meshes.ContainsKey(m.Key)) UnityEngine.Object.DestroyImmediate(m.Value, true);
                 foreach (var m in meshes)
                 {
@@ -64,14 +75,13 @@ namespace Iwatsuki.EditorTools
                 EditorUtility.SetDirty(set); AssetDatabase.SaveAssetIfDirty(set);
             }
             foreach (var m in meshes) if (had.ContainsKey(m.Key)) UnityEngine.Object.DestroyImmediate(m.Value);
-            Debug.Log("FTF-BUILD shadow casters: " + meshes.Count + " meshes for " + prints.Count + " town scenes, " + kept + " of them there already");
-            return prints;
+            return kept;
         }
 
-        /// <summary>The meshes in SharedPath by their key, the last word of the name.</summary>
+        /// <summary>The meshes in SharedFile by their key, the last word of the name.</summary>
         public static Dictionary<string, Mesh> Shared()
         {
-            return File.Exists(SharedPath) ? AssetDatabase.LoadAllAssetsAtPath(SharedPath).OfType<Mesh>().ToDictionary(m => m.name.Substring(m.name.LastIndexOf(' ') + 1)) : new Dictionary<string, Mesh>();
+            return File.Exists(SharedFile) ? AssetDatabase.LoadAllAssetsAtPath(SharedFile).OfType<Mesh>().ToDictionary(m => m.name.Substring(m.name.LastIndexOf(' ') + 1)) : new Dictionary<string, Mesh>();
         }
 
         // ------------------------------------------------------------------ never the casters of an older build
@@ -79,11 +89,22 @@ namespace Iwatsuki.EditorTools
         internal static string Records = "Library/IwShadowCasters";
         internal static string Open { get { return Records + "/open"; } }                        // there while a player is built; after a build that was killed it still is
 
+        const string IdFile = "ShadowCasters.id";
+
+        /// <summary>What the scenes of a player point at: the ids of the meshes in SharedFile, in one number. Other ones when the file was made again, also with the same meshes.</summary>
+        internal static string Ids()
+        {
+            var h = new Hash128(); var l = new List<string>(); string guid; long id;
+            foreach (var m in Shared().Values) l.Add(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m, out guid, out id) ? guid + " " + id : "none");
+            l.Sort(StringComparer.Ordinal); foreach (var s in l) h.Append(s); return l.Count + " meshes " + h;
+        }
+
         /// <summary>Did the last player of this kind ("StandaloneLinux64-dev") get other casters than Prepare found now, or is it unknown? Then its cache must not be used.</summary>
         public static bool Changed(string build, Dictionary<string, string> prints)
         {
             if (Directory.Exists(Open)) Directory.Delete(Records, true);
             Directory.CreateDirectory(Open); string kept = Records + "/" + build + "/";
+            if (!File.Exists(kept + IdFile) || File.ReadAllText(kept + IdFile) != Ids()) return true;
             return prints.Any(p => !File.Exists(kept + p.Key + ".txt") || File.ReadAllText(kept + p.Key + ".txt") != p.Value);
         }
 
@@ -94,7 +115,7 @@ namespace Iwatsuki.EditorTools
             if (!ok) { Directory.Delete(Records, true); return new List<string>(); }
             Directory.CreateDirectory(kept);
             foreach (var f in Directory.GetFiles(Open)) File.Copy(f, kept + Path.GetFileName(f), true);
-            Directory.Delete(Open, true);
+            Directory.Delete(Open, true); File.WriteAllText(kept + IdFile, Ids());
             return prints.Where(p => !File.Exists(kept + p.Key + ".txt") || File.ReadAllText(kept + p.Key + ".txt") != p.Value).Select(p => p.Key).ToList();
         }
 
