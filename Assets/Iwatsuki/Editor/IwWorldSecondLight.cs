@@ -49,17 +49,26 @@ namespace Iwatsuki.EditorTools
             public readonly SortedDictionary<string, string> places = new SortedDictionary<string, string>(StringComparer.Ordinal);
             public int renderers, pages;
 
-            public string Hash()
-            {
-                using (var sha = SHA1.Create())
-                    return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", places.Select(kv => kv.Key + "=" + kv.Value).ToArray()))).Take(10).Select(b => b.ToString("x2")).ToArray());
-            }
             public List<string> Differences(LightLayout other)
             {
                 var l = new List<string>(); string v;
                 foreach (var kv in places) if (!other.places.TryGetValue(kv.Key, out v)) l.Add(kv.Key + ": only in one"); else if (v != kv.Value) l.Add(kv.Key + ": " + kv.Value + " / " + v);
                 foreach (var k in other.places.Keys) if (!places.ContainsKey(k)) l.Add(k + ": only in one");
                 return l;
+            }
+        }
+
+        /// <summary>The bake of the open scene: a hash of its page files. All places and lamp channels come from that bake, so a second light fits the scene as long as
+        /// these files are the ones it was made with; assembling or patching the scene does not change them.</summary>
+        public static string OwnPages()
+        {
+            using (var sha = SHA1.Create())
+            {
+                var b = new StringBuilder();
+                foreach (var m in LightmapSettings.lightmaps)
+                    foreach (var t in new[] { m.lightmapColor, m.lightmapDir, m.shadowMask })
+                    { string p = t != null ? AssetDatabase.GetAssetPath(t) : ""; b.Append(File.Exists(p) ? Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(p))) : "none").Append(' '); }
+                return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(b.ToString())).Take(10).Select(x => x.ToString("x2")).ToArray());
             }
         }
 
@@ -107,7 +116,7 @@ namespace Iwatsuki.EditorTools
                 Check(res, ts.name + " both states have every renderer in the same place of the same page (" + second.name + ")", diff.Count == 0 && own.renderers > 0,
                       own.renderers + " renderers, " + own.pages + " pages, " + diff.Count + " differ" + (diff.Count > 0 ? ": " + string.Join("; ", diff.Take(6).ToArray()) : ""));
                 var asset = AssetDatabase.LoadAssetAtPath<IwLightState>(SecondLightPath(ts.sceneName, second.name));      // read again: unloaded for the second bake
-                asset.layout = own.Hash();
+                asset.bake = OwnPages();
                 ShareEqualPages(asset, dir);
                 EditorUtility.SetDirty(asset); AssetDatabase.SaveAssets();
                 Check(res, ts.name + " the second light has pages, light probes and reflection pictures (" + second.name + ")", SecondLightProblem(asset, second.probes) == null, SecondLightProblem(asset, second.probes) ?? asset.pages.Length + " pages, " + asset.probes.count + " light probes, " + asset.reflections.Length + " pictures");
@@ -148,7 +157,7 @@ namespace Iwatsuki.EditorTools
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(assetPath)) if (o is LightProbes) { AssetDatabase.RemoveObjectFromAsset(o); UnityEngine.Object.DestroyImmediate(o, true); }
             var lp = LightmapSettings.lightProbes != null ? UnityEngine.Object.Instantiate(LightmapSettings.lightProbes) : null;
             if (lp != null) { lp.name = "LightProbes"; AssetDatabase.AddObjectToAsset(lp, a); }
-            a.pages = pages; a.reflections = pictures; a.probes = lp; a.source = st.source; a.layout = "";
+            a.pages = pages; a.reflections = pictures; a.probes = lp; a.source = st.source; a.bake = "";
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
             foreach (var f in Directory.GetFiles(dir)) { var p = f.Replace('\\', '/'); if (!p.EndsWith(".meta", StringComparison.Ordinal) && !used.Contains(p)) AssetDatabase.DeleteAsset(p); }      // a page an earlier bake had more
         }

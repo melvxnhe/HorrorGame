@@ -139,7 +139,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>The café that is open until 22:00 in the night scene (package CN): its component and its own baked light are there, and that light fits the
-        /// scene: same pages, every renderer at the same place, same light probes. Null = fine.</summary>
+        /// scene: same pages, same light probes, and made in the same run as the scene's own bake (that run compares every renderer). Null = fine.</summary>
         public static string CafeProblem()
         {
             var h = Object.FindFirstObjectByType<CafeHours>(FindObjectsInactive.Include);
@@ -149,8 +149,10 @@ namespace Game.EditorTools
             var pointers = Directory.Exists(dir) ? Directory.GetFiles(dir).Where(f => !f.EndsWith(".meta", StringComparison.Ordinal) && IsPointer(f)).ToArray() : new string[0];
             if (pointers.Length > 0) return pointers.Length + " files of the open café's light are Git LFS pointers (git lfs pull)";
             string bad = IwWorldBuilder.SecondLightProblem(h.openLight, h.probes);
-            if (bad == null && IwWorldBuilder.ReadLightLayout().Hash() != h.openLight.layout) bad = "the scene was baked again without it, its objects lie elsewhere on the pages";
-            return bad == null ? null : "light of the open café: " + bad + " (IwWorldBuilder.BakeNightBatch)";
+            if (bad == null && IwWorldBuilder.OwnPages() != h.openLight.bake) bad = "the scene was baked again without it, its objects lie elsewhere on the pages";
+            if (bad != null) return "light of the open café: " + bad + " (IwWorldBuilder.BakeNightBatch)";
+            var outside = GameAssembler.CafeMirroredOutside(h);                       // a world patch can put it back
+            return outside.Count == 0 ? null : outside.Count + " things of the town take the reflection of the lit café, e.g. " + outside[0].name + " (GameAssembler.AssembleAllBatch)";
         }
 
         /// <summary>Café objects whose texels on the lightmap page are also used by another object (graphics loop r1, IN-4: that painted dots of foreign
