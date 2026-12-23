@@ -28,7 +28,7 @@ for f in sorted(glob.glob(os.path.join(R, "verify", "*.json"))):
         out.append(f"| {i} | {x['severity']} | {x['verdict']} | {same} | {t[:170]} | {', '.join(k)} | {st} |")
 out += ["", "## Later review rounds", "", "| Id | Sev | What | State |", "|---|---|---|---|"]
 later = json.load(open(os.path.join(R, "later_state.json"), encoding="utf-8")) if os.path.exists(os.path.join(R, "later_state.json")) else {}
-for f in sorted(glob.glob(os.path.join(R, "checks", "R[0-9]_*.json"))):
+for f in sorted(glob.glob(os.path.join(R, "checks", "R[0-9]_*.json")) + glob.glob(os.path.join(R, "checks", "FIX[0-9]*.json"))):
     for x in json.load(open(f, encoding="utf-8"))["findings"]:
         t = x["title"].replace("|", "/").replace("\n", " ")
         out.append(f"| {x['id']} | {x['severity']} | {t[:200]} | {later.get(x['id'], '')} |")

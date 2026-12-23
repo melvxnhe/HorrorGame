@@ -212,6 +212,8 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 
 | Id | Sev | What | State |
 |---|---|---|---|
+| F34-1 | 3 | First card: a press of Enter, Space or A to skip the notice switches 'Reduce screen effects' on | fixed by the lead |
+| F34-2 | 4 | Feed: 'last train already went by' is posted at 00:41, but the last train passes at 00:49 | fixed by the lead |
 | R2G-1 | 3 | Loading in place a save that has no object states for this time of day keeps the abandoned run's doors, locks, drawers and lights | fixed (FIX3) |
 | R2G-2 | 3 | Rental scooter with an empty battery: the app says 'In a free slot at ' with no port and does not say that the ride can end here | fixed (FIX3) |
 | R2X-1 | 2 | The lettering on the community bus is drawn as black boxes: its cut-out material was moved to a shader that has no cut-out | fixed (FIX4) |

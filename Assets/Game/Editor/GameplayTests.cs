@@ -1490,7 +1490,7 @@ namespace Game.EditorTools
             r.save.WriteManual(2, "Header test", false);
             r.save.picker.Open("Test bench", r.save);
             string line = r.save.picker.details[1].text;
-            Check("picker: the slot line is date, clock, place and time played", line == "8月15日 (金) 18:40  ·  Header test  ·  0:00 played", line);
+            Check("picker: the slot line is date, clock, place and time played", line == "8月15日 (金) 18:40  ·  Header test  ·  0 min played", line);
             r.save.picker.Choose(SaveSystem.ManualSlots); r.save.picker.FlushGate();
             SaveSystem.Delete(SaveKind.Manual, 2);
             GameState.Adopt(state);

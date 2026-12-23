@@ -48,6 +48,8 @@ namespace Game
         [NonSerialized] public Action onCancel;
         [NonSerialized] public Action onOpened;
         [NonSerialized] public int defaultFocus = -1;
+        /// <summary>Opens without a lit row: a press of Submit does nothing until the player has moved to a row (the first card, F34-1).</summary>
+        [NonSerialized] public bool opensUnfocused;
 
         /// <summary>Canvas units the list moves per wheel notch, and per Up / Down on a reading page (about two option rows).</summary>
         public const float ScrollStep = 40f;
@@ -89,7 +91,7 @@ namespace Game
             int want = -1;
             if (!string.IsNullOrEmpty(focusId)) { var f = Find(focusId); if (f != null && f.Focusable) want = items.IndexOf(f); }
             if (want < 0 && defaultFocus >= 0 && defaultFocus < items.Count && items[defaultFocus] != null && items[defaultFocus].Focusable) want = defaultFocus;
-            if (want < 0) want = NextFocusable(-1, 1);
+            if (want < 0 && !opensUnfocused) want = NextFocusable(-1, 1);
             SetFocus(want, false);
             var h = onOpened; if (h != null) h();
         }

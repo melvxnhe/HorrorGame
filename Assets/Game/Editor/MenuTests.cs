@@ -368,10 +368,11 @@ namespace Game.EditorTools
             bool was = GameSettings.Current.reduceScreenEffects; GameSettings.Current.reduceScreenEffects = false;
             var card = mc.Page("fl_notice"); Put(mc, "noticeOpenedAt", Time.unscaledTime); mc.Push(card);
             var row = card.Find("reduceScreenEffects"); var go = card.Find("continue");
-            bool first = row != null && row.gameObject.activeSelf && row.Focusable && card.Focused == row && !go.gameObject.activeSelf;
-            card.Step(1); bool on = GameSettings.Current.reduceScreenEffects;
-            Put(mc, "noticeOpenedAt", -1000f); Do(mc, "TickNotice");
-            Check("R2P-9 first card: 'Reduce screen effects' works before Continue is there, then Continue has the focus", first && on && go.gameObject.activeSelf && card.Focused == go && row.gameObject.activeSelf && GameSettings.Current.reduceScreenEffects,
+            bool first = row != null && row.gameObject.activeSelf && row.Focusable && card.Focused == null && !go.gameObject.activeSelf;
+            card.Submit(); bool skipped = !GameSettings.Current.reduceScreenEffects;          // a press to get past the card changes nothing (F34-1)
+            card.Move(1); bool moved = card.Focused == row; card.Step(1); bool on = GameSettings.Current.reduceScreenEffects;
+            Put(mc, "noticeOpenedAt", -1000f); Do(mc, "TickNotice"); bool kept = card.Focused == row && go.gameObject.activeSelf; card.Move(1);
+            Check("R2P-9 first card: 'Reduce screen effects' works before Continue is there, a press before that changes nothing, the switch keeps the focus", first && skipped && moved && kept && on && go.gameObject.activeSelf && card.Focused == go && row.gameObject.activeSelf && GameSettings.Current.reduceScreenEffects,
                   "row " + (row != null) + ", first " + first + ", on " + on + ", focus " + (card.Focused != null ? card.Focused.id : "none"));
             GameSettings.Current.reduceScreenEffects = was; mc.ClearStack();
         }

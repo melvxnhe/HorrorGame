@@ -611,7 +611,7 @@ namespace Game
             var n = Page("fl_notice");
             if (n != null)
             {
-                Bind(n, "continue", () => cardAdvance = true, () => Time.unscaledTime - noticeOpenedAt >= cardMinimum); n.onOpened = () => noticeOpenedAt = Time.unscaledTime;
+                Bind(n, "continue", () => cardAdvance = true, () => Time.unscaledTime - noticeOpenedAt >= cardMinimum); n.onOpened = () => noticeOpenedAt = Time.unscaledTime; n.opensUnfocused = true;
                 if (n.fitBody != null) n.fitBody.text = n.Find("reduceScreenEffects") != null ? MenuTexts.NoticeCard : MenuTexts.NoticeBody;      // a scene from before R2P-9 has no such row
             }
             var b = Page("fl_brightness");
@@ -754,7 +754,7 @@ namespace Game
         void TickNotice()
         {
             var n = Top; var c = n != null ? n.Find("continue") : null;
-            if (c != null && !c.gameObject.activeSelf && Time.unscaledTime - noticeOpenedAt >= cardMinimum) { n.Relayout(); n.FocusId("continue"); }
+            if (c != null && !c.gameObject.activeSelf && Time.unscaledTime - noticeOpenedAt >= cardMinimum) { n.Relayout(); if (n.Focused == null) n.FocusId("continue"); }      // a player who is on the switch keeps it (F34-1)
         }
 
         void ShowMain()
