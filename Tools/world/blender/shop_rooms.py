@@ -984,13 +984,14 @@ def store(R, bays, door, kind):
             z = f + 0.12 + (h - 0.12) * q / 4
             R.box(x0 - 0.02, x1 + 0.02, y0 - 0.09, y0 + 0.02, z - 0.012, z + 0.012, "white", bottom=z > 1.4)
         R.box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1, f + h, f + h + 0.03, "white", seg=1)
-        R.quad(x0 + 0.06, x1 - 0.06, f + h + 0.03, f + h + 0.22, y0 + 0.02, "yellow" if k % 2 else "red")
+        R.quad(x0 + 0.06, x1 - 0.06, f + h + 0.03, f + h + 0.22, y0 + 0.02, "h_" + c)
     xd = (bays[door][0] + bays[door][1]) / 2 if door is not None else W / 2
     R.box(xd - 0.55, xd + 0.55, 3.4, 4.2, f, f + 0.55, "purple"); R.box(xd - 0.50, xd + 0.50, 3.45, 4.15, f + 0.55, f + 0.95, "snack", front="snack", top="yellow")
     R.grid((xd - 0.85, 0.12, f + 0.004), (1.7, 0, 0), (0, 1.1, 0), "grey")
     for q in range(3):                                                                          # magazines along the window
         x0 = xd + 1.10 + 1.90 * q
-        R.box(x0, x0 + 1.86, 0.30, 0.62, f, f + 0.42, "white"); R.grid((x0, 0.24, f + 0.42), (1.86, 0, 0), (0, 0.10, 0.40), "mags"); R.grid((x0, 0.40, f + 0.84), (1.86, 0, 0), (0, 0.10, 0.40), "mags", uv=(0.36, 0, 1, 1))
+        R.box(x0, x0 + 1.86, 0.30, 0.62, f, f + 0.42, "white"); u, v = (0, 0.25, 0.0833)[q], (0.25, 0.0833, 0)[q]      # 9 of the 12 covers, other ones in every rack
+        R.grid((x0, 0.24, f + 0.42), (1.86, 0, 0), (0, 0.10, 0.40), "mags", uv=(u, 0, u + 0.75, 1)); R.grid((x0, 0.40, f + 0.84), (1.86, 0, 0), (0, 0.10, 0.40), "mags", uv=(v, 0, v + 0.75, 1))
         R.box(x0, x0 + 1.86, 0.30, 0.42, f + 0.80, f + 0.84, "metal"); R.box(x0, x0 + 1.86, 0.50, 0.62, f + 0.42, f + 1.26, "metal")
     # register: counter with stripe, two tills, warm food, packets behind; coffee, copier and cash machine along the left wall
     R.box(1.55, 6.0, 2.70, 3.35, f, f + 0.96, "white", front="counter", seg=2)

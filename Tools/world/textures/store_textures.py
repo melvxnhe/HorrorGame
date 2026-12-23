@@ -116,17 +116,50 @@ def _fridge(w, h):
     d.rectangle([0, 0, w, h * 0.022], fill=(92, 96, 100)); d.rectangle([0, h * 0.965, w, h], fill=(70, 74, 78)); return im
 
 
-@cell("mags", 320, 72)
+@cell("mags", 528, 88)
 def _mags(w, h):
-    r = np.random.default_rng(206); im = Image.new("RGB", (w, h), (70, 74, 78)); d = ImageDraw.Draw(im); n = 11
+    """Two hands' width of magazines: every cover its own colour, picture and layout; only words like "summer issue" on them."""
+    r = np.random.default_rng(206); im = Image.new("RGB", (w, h), (70, 74, 78)); d = ImageDraw.Draw(im); n = 12
+    bg = [(120, 176, 206), (238, 232, 214), (214, 92, 70), (244, 206, 96), (72, 96, 74), (236, 178, 186), (40, 52, 84), (150, 186, 120), (226, 226, 228), (232, 146, 74), (112, 84, 128), (206, 214, 188)]
     for i in range(n):
-        x0, x1 = w * (i + 0.05) / n, w * (i + 0.95) / n; c = PAL[int(r.integers(len(PAL)))]; g = mix(c, (255, 255, 255), 0.35)
-        d.rectangle([x0, h * 0.06, x1, h], fill=g); d.rectangle([x0, h * 0.06, x1, h * 0.24], fill=c); d.rectangle([x0 + (x1 - x0) * 0.1, h * 0.10, x0 + (x1 - x0) * 0.85, h * 0.20], fill=(250, 248, 240))
-        k = int(r.integers(3)); X = (x0 + x1) / 2
-        if k == 0: d.polygon([(x0 + 4, h * 0.9), (X, h * 0.40), (x1 - 4, h * 0.9)], fill=(84, 122, 88)); d.ellipse([X + 6, h * 0.32, X + 18, h * 0.48], fill=(250, 220, 120))
-        elif k == 1: d.ellipse([x0 + 8, h * 0.42, x1 - 8, h * 0.86], fill=(224, 150, 84)); d.ellipse([x0 + 16, h * 0.50, x1 - 16, h * 0.74], fill=(250, 240, 214))
-        else: d.rectangle([x0 + 6, h * 0.5, x1 - 6, h * 0.72], fill=mix(c, (0, 0, 0), 0.4)); d.ellipse([x0 + 9, h * 0.64, x0 + 19, h * 0.82], fill=(30, 30, 32)); d.ellipse([x1 - 19, h * 0.64, x1 - 9, h * 0.82], fill=(30, 30, 32))
+        x0, x1, y0 = w * (i + 0.04) / n, w * (i + 0.96) / n, h * float(r.uniform(0.04, 0.12)); q = x1 - x0; c = bg[i]; dark = sum(c) < 330; ink = (250, 246, 232) if dark or i in (2, 9) else (44, 40, 52)
+        X = lambda t, x0=x0, q=q: x0 + q * t
+        Y = lambda t, y0=y0: y0 + (h - y0) * t
+        d.rectangle([x0, y0, x1, h], fill=c); k = i % 6
+        if k == 0:                                                                                       # sea, sky and a hill
+            d.rectangle([x0, Y(0.62), x1, Y(0.80)], fill=(48, 110, 150)); d.polygon([(x0, Y(0.62)), (X(0.35), Y(0.40)), (X(0.8), Y(0.62))], fill=(78, 122, 92)); d.rectangle([x0, Y(0.80), x1, h], fill=(222, 204, 158))
+        elif k == 1:                                                                                     # a dish from above
+            d.ellipse([X(0.10), Y(0.40), X(0.90), Y(0.82)], fill=(250, 250, 248)); d.ellipse([X(0.20), Y(0.45), X(0.80), Y(0.77)], fill=(204, 132, 66)); d.pieslice([X(0.22), Y(0.46), X(0.78), Y(0.76)], 200, 310, fill=(98, 152, 72)); d.ellipse([X(0.44), Y(0.54), X(0.62), Y(0.66)], fill=(246, 206, 84))
+        elif k == 2:                                                                                     # car on a road
+            d.rectangle([x0, Y(0.70), x1, h], fill=(96, 98, 104)); d.rounded_rectangle([X(0.12), Y(0.56), X(0.90), Y(0.72)], q * 0.08, fill=(238, 238, 236)); d.polygon([(X(0.26), Y(0.57)), (X(0.38), Y(0.45)), (X(0.70), Y(0.45)), (X(0.80), Y(0.57))], fill=(150, 184, 200))
+            for t in (0.28, 0.72): d.ellipse([X(t - 0.09), Y(0.66), X(t + 0.09), Y(0.78)], fill=(28, 28, 30))
+        elif k == 3:                                                                                     # flowers
+            for t, u, v in ((0.28, 0.56, (214, 70, 92)), (0.66, 0.50, (236, 120, 60)), (0.46, 0.72, (250, 244, 236)), (0.80, 0.74, (188, 70, 130))):
+                for a in range(6): d.ellipse([X(t + 0.10 * math.cos(a * 1.047)) - q * 0.08, Y(u + 0.055 * math.sin(a * 1.047)) - q * 0.08, X(t + 0.10 * math.cos(a * 1.047)) + q * 0.08, Y(u + 0.055 * math.sin(a * 1.047)) + q * 0.08], fill=v)
+                d.ellipse([X(t) - q * 0.05, Y(u) - q * 0.05, X(t) + q * 0.05, Y(u) + q * 0.05], fill=(240, 200, 80))
+        elif k == 4:                                                                                     # number puzzle
+            d.rectangle([X(0.14), Y(0.40), X(0.86), Y(0.84)], fill=(250, 250, 246))
+            for t in range(7): d.line([X(0.14 + 0.12 * t), Y(0.40), X(0.14 + 0.12 * t), Y(0.84)], fill=(60, 60, 70), width=1); d.line([X(0.14), Y(0.40 + 0.0733 * t), X(0.86), Y(0.40 + 0.0733 * t)], fill=(60, 60, 70), width=1)
+            for t in range(9): u, v = r.integers(0, 6, 2); d.rectangle([X(0.165 + 0.12 * u), Y(0.415 + 0.0733 * v), X(0.235 + 0.12 * u), Y(0.46 + 0.0733 * v)], fill=(60, 60, 70))
+        else:                                                                                            # railway line towards the hills
+            d.rectangle([x0, Y(0.42), x1, Y(0.60)], fill=(110, 140, 120)); d.rectangle([x0, Y(0.60), x1, h], fill=(150, 134, 112)); d.line([(X(0.20), h), (X(0.47), Y(0.60))], fill=(70, 66, 66), width=3); d.line([(X(0.90), h), (X(0.55), Y(0.60))], fill=(70, 66, 66), width=3)
+        st.center_text(d, (X(0.04), Y(0.02), X(0.96), Y(0.26)), ("夏号", "特集", "八月号", "保存版")[i % 4], bt.SANS_B, h * 0.23, ink)
+        d.rectangle([X(0.10), Y(0.29), X(0.90), Y(0.325)], fill=ink); d.rectangle([X(0.10), Y(0.35), X(float(r.uniform(0.45, 0.8))), Y(0.375)], fill=ink)
+        for t in range(3): d.rectangle([X(0.08), Y(0.865 + 0.042 * t), X(float(r.uniform(0.4, 0.9))), Y(0.885 + 0.042 * t)], fill=(250, 248, 240) if t % 2 else (232, 60, 52))
+        d.line([x1 - 1, y0, x1 - 1, h], fill=mix(c, (0, 0, 0), 0.45), width=2)
     return im
+
+
+def _header(bg, ink, text):
+    """Card on top of a shelf: what stands in it."""
+    def paint(w, h):
+        im = Image.new("RGB", (w, h), bg); d = ImageDraw.Draw(im); d.rectangle([w * 0.012, h * 0.06, w * 0.988, h * 0.94], outline=ink, width=max(2, int(h * 0.04))); st.center_text(d, (w * 0.05, h * 0.10, w * 0.95, h * 0.90), text, bt.SANS_B, h * 0.62, ink); return im
+    return paint
+
+
+CELLS["h_snack"] = (168, 44, _header((190, 44, 40), (252, 246, 226), "お菓子"))
+CELLS["h_cups"] = (168, 44, _header((238, 196, 62), (120, 34, 30), "カップ麺"))
+CELLS["h_daily"] = (168, 44, _header((60, 110, 170), (248, 248, 240), "日用品"))
 
 
 @cell("packets", 256, 128)
